@@ -28,6 +28,10 @@
 -- A washer, a dryer or a washer-dryer gets one button, the gears, that opens
 -- its face card (ObjectCardLaundry) in place of vanilla's laundry buttons;
 -- ZeD.ObjectCardLaundry.useFace is the one switch back to the plain ones.
+-- A dishwasher the Dishes mod runs gets the same: the gears open its face card
+-- (ObjectCardDishwasher) in place of Dishes' Turn on / Cycle buttons, and
+-- ZeD.ObjectCardDishwasher.useFace is its switch back; with the plain ones,
+-- Dishes' Turn on is the power icon, lit while it runs.
 -- A mod that puts buttons straight onto the game's inventory page (not in the
 -- handler lists) gets them here through CT.addProvider, called from its
 -- ModSupport file (Easy Drop'n'Loot: ModSupport/KADropnLoot.lua).
@@ -49,6 +53,7 @@
 require "ZeD/Tr"
 require "ZeD/ObjectCards"
 require "ZeD/ObjectCardLaundry"
+require "ZeD/ObjectCardDishwasher"
 require "ZeD/ContainerGates"
 
 ZeD = ZeD or {}
@@ -94,6 +99,8 @@ local VANILLA = {
     ISLootWindowObjectControlHandler_AddFuelOption                 = "ContextMenu_GeneratorAddFuel",
     ISLootWindowObjectControlHandler_RemoveCampfire                = "UI_ZeD_Controls_TakeApart",
     ISLootWindowObjectControlHandler_AddCorpseToCampfire           = "ContextMenu_AddCorpse",
+    -- (the Dishes mod's switch is the game's Turn On / Turn Off: the washers' button case, as its hint)
+    ISLootWindowObjectControlHandler_DishesDishwasherToggle        = true,
 }
 -- vanilla's object controls many objects share draw as icons (ZeD's pixel
 -- icons, ZeD.PxIcon, the wheels' style); the rest stay words. The rule: a
@@ -105,6 +112,7 @@ local VANILLA_ICON = {
     ISLootWindowObjectControlHandler_ClothingDryerToggle          = "power",
     ISLootWindowObjectControlHandler_CombinationWasherDryerToggle = "power",
     ISLootWindowObjectControlHandler_PropaneBarbecueToggle        = "power",
+    ISLootWindowObjectControlHandler_DishesDishwasherToggle       = "power",   -- (the Dishes mod's)
     ISLootWindowObjectControlHandler_StoveSettings                = "gears",
     ISLootWindowObjectControlHandler_LightFireOption              = "match",
     ISLootWindowObjectControlHandler_AddFuelOption                = "campfire",
@@ -122,6 +130,11 @@ local LAUNDRY = {
     ISLootWindowObjectControlHandler_ClothingDryerToggle           = true,
     ISLootWindowObjectControlHandler_CombinationWasherDryerSetMode = true,
     ISLootWindowObjectControlHandler_CombinationWasherDryerToggle  = true,
+}
+-- the Dishes mod's dishwasher buttons: the dishwasher face card's one button takes their place while it shows
+local DISHWASHER = {
+    ISLootWindowObjectControlHandler_DishesDishwasherToggle = true,
+    ISLootWindowObjectControlHandler_DishesDishwasherMode   = true,
 }
 
 local function isFloor(inv) return inv ~= nil and inv:getType() == "floor" end
@@ -442,9 +455,12 @@ local function objectSpecs(content, inv, object)
     -- a laundry machine: its face card (one button, below), else vanilla's plain buttons as they always were
     local LD = ZeD.ObjectCardLaundry
     local face = LD ~= nil and LD.useFace(object)
+    -- a dishwasher the Dishes mod runs: the same, its face card in place of Dishes' two buttons
+    local DC = ZeD.ObjectCardDishwasher
+    local dface = DC ~= nil and DC.useFace(object)
     for _, cls in ipairs(list) do
         local typ = cls.Type
-        if not OURS[typ] and not (face and LAUNDRY[typ]) then
+        if not OURS[typ] and not (face and LAUNDRY[typ]) and not (dface and DISHWASHER[typ]) then
             local h = cc.handlers[cls]
             if not h then
                 local ok, made = pcall(cls.new, cls)
@@ -501,6 +517,7 @@ local function objectSpecs(content, inv, object)
         end
     end
     if face then specs[#specs + 1] = LD.rowSpec(playerObj, object) end
+    if dface then specs[#specs + 1] = DC.rowSpec(playerObj, object) end
     return specs
 end
 

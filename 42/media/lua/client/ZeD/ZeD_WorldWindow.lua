@@ -2864,6 +2864,13 @@ local function buildWorldContainers(playerObj)
                                     if translated ~= transKey then
                                         title = translated
                                     end
+                                    -- a dishwasher the Dishes mod runs is titled by its make, as Dishes
+                                    -- names it ("ValuTech Dishwasher"); without Dishes it keeps the game's word
+                                    local DWm = Dishes and Dishes.Dishwasher
+                                    if DWm and DWm.title then
+                                        local okT, dwTitle = pcall(DWm.title, o)
+                                        if okT and dwTitle and dwTitle ~= "" then title = dwTitle end
+                                    end
 
                                     local locked = false
                                     if instanceof(o, "IsoThumpable") then
