@@ -16,7 +16,7 @@ solid, as the real ones and the game's tile are, so its load does not show; the 
 the dishes in it, while the hood is up.
 
 Live state (state() below): power, running, noPower, noWater, water 0..5, hasItems, modeFull / modeWash / modeDry,
-phWash / phRinse / phDry, cycleF; the industrial face's `hood` picture draws while it runs (hood down)."""
+phWash / phRinse / phDry, cycleF (the dials), cycleText (the Premium Technologies readout, h:mm); the industrial face's `hood` picture draws while it runs (hood down)."""
 import math
 
 import numpy as np
@@ -104,6 +104,24 @@ def kick(p, W, H, case):
     return H - 14
 
 
+TEAL, TEAL_GHOST = "#52f2d6", "#0a201d"         # the Premium Technologies microwave's display, the same make
+
+
+def cycle_display(p, right, y, zp, ink):
+    """the Premium Technologies cycle readout (director, Nov 15 2026: a digital display, not a dial): a teal display
+    under glass, the time the cycle has left (h:mm; stopped, the length of the cycle set), CYCLE under it. Code feeds
+    cycleText; the figures are dark without power"""
+    d = p.d
+    n, cw, ch, pitch = 4, 5, 9, 7
+    w, h = n * pitch + 5, ch + 6
+    x = right - w
+    window_glass(p, x, y, w, h, face="vfd", bezel="blackp", depth=1.2, on=zp, r=1, bezel_t=1, lens=True)
+    p.part("digits", src="cycleText", x=x + 3, y=y + 3, cw=cw, ch=ch, pitch=pitch, st=1, n=n, color=TEAL, ghost=TEAL_GHOST,
+           align="r")
+    p.ink_rect(x + 3, y + 3, n * pitch, ch, "cycle figures")
+    p.label("CYCLE", x + w // 2, y + h + 3, ink, align="c", auto_ink=False)
+
+
 # =================================================================================== the home dishwashers
 def home(W, kind, worn_):
     narrow, Wf, H = _geom(W, ASPECT_HOME)
@@ -132,13 +150,14 @@ def home(W, kind, worn_):
     # row 1: the brand at the left, the cycle gauge and START at the right
     bx = sx + sw - 18
     start_button(p, bx, sy + 12, zp, ink=ink, cap="lb_white")
-    L.cycle_gauge(p, bx - 34, sy + 11, 8, zp, ink=ink, label=True)
     if prem:
-        dw_ = 60
-        d.slab(Mask(Wf, H).rrect(sx + 8, sy + 5, dw_, 20, 2).get(), 0.8, "lb_white", bevel=0.8, polish=0.5, on=zp)
-        p.label("PREMIUM", sx + 8 + dw_ // 2, sy + 9, "lb_blue_dk", align="c", auto_ink=False)
-        p.label("TECHNOLOGIES", sx + 8 + dw_ // 2, sy + 16, "lb_blue_dk", align="c", auto_ink=False)
+        cycle_display(p, bx - 19, sy + 4, zp, ink)
+        dw_ = 54                                      # the badge: a silver label, black letters (director, Nov 15)
+        d.slab(Mask(Wf, H).rrect(sx + 8, sy + 5, dw_, 20, 2).get(), 0.8, "alu", bevel=0.8, polish=0.9, on=zp)
+        p.label("PREMIUM", sx + 8 + dw_ // 2, sy + 9, "paint_k", align="c", auto_ink=False)
+        p.label("TECHNOLOGIES", sx + 8 + dw_ // 2, sy + 16, "paint_k", align="c", auto_ink=False)
     else:
+        L.cycle_gauge(p, bx - 34, sy + 11, 8, zp, ink=ink, label=True)
         MB.valutech_logo(p, sx + 8 + 36, sy + 8)
         p.label("DISHWASHER", sx + 8, sy + 19, ink, auto_ink=False)
     # row 2: the cycle keys
@@ -295,13 +314,16 @@ def industrial(W=392, worn_=True, dishes=False, hood_down=False):
 
 
 # =================================================================================== state, variants
-def state(kind, running=False, powered=True, water=5, items=False, mode="full", phase=None, cycle=0.0):
+def state(kind, running=False, powered=True, water=5, items=False, mode="full", phase=None, cycle=0.0, left=None):
     """the live state for the previews (and the names Code feeds): kind valutech / premium / industrial"""
     s = dict(power=powered, running=running and powered, noPower=not powered, hasItems=items, cycleF=cycle,
              water=water, noWater=powered and water <= 0)
     s.update(modeFull=powered and mode == "full", modeWash=powered and mode == "wash", modeDry=powered and mode == "dry")
     for ph_ in ("phWash", "phRinse", "phDry"): s[ph_] = bool(running and powered and phase == ph_)
     if kind == "industrial": s["hood"] = bool(running and powered)
+    if kind == "premium":                             # the readout: the time left, or the cycle's length when stopped
+        mins = left if left is not None else 70
+        s["cycleText"] = "%d:%02d" % (mins // 60, mins % 60)
     return s
 
 
