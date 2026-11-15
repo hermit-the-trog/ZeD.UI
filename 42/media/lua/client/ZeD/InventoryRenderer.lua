@@ -60,6 +60,23 @@ function ZeD.InventoryRenderer.catLabel(key)
     return s
 end
 
+-- The name a row draws. The Dishes mod writes a dish's state into its name ("Dirty Plate"), but a dish that holds
+-- fluid (a bowl, a mug, a pot) is named by the game's fluid code ("Empty Bowl") and the word never shows: here it
+-- goes in front, in Dishes' own word, unless the name already starts with it. Without Dishes, the item's name.
+local function shownName(item)
+    local nm = item:getName()
+    local D = Dishes
+    if not (nm and D and D.getState and D.isDish and D.isDish(item)) then return nm end
+    local st = D.getState(item)
+    local key = (st == "dirty" and "UI_Dishes_Dirty") or (st == "wet" and "UI_Dishes_Wet") or nil
+    if not key then return nm end
+    local word = getText(key)
+    if word == key or word == "" then return nm end
+    if string.lower(string.sub(nm, 1, #word)) == string.lower(word) then return nm end
+    return word .. " " .. nm
+end
+ZeD.InventoryRenderer.shownName = shownName
+
 -- the COND / AMT column's share: the item's one bar, its condition or how full it is (ItemMeter.lua, punch list
 -- 152); no bar sorts below an empty one
 local function getCondPct(item)
@@ -1388,7 +1405,7 @@ local function drawGridCell(self, GV, item, cx, cy)
     end
     queueMark(self, item, nil, nil, 0, ax, cy, cell, cell)   -- (waiting to move: the bar along its foot)
     if over then
-        local nm = item:getName() or "?"
+        local nm = shownName(item) or "?"
         if count > 1 then nm = nm .. " (" .. count .. ")" end
         self._gridHintCand = { key = item, text = nm, read = rs, x = ax, y = cy, w = cell, h = cell }
         if ZeD.InvTip and not cuesOn() then   -- (the loot card, Alt the game's tooltip: punch list 146)
@@ -2513,7 +2530,7 @@ local function renderItemList(self)
                 A.drawTriangleDown(self, xOff + nameX, y + math.floor((rowH - tri) / 2), tri, htc or T.toneLo or T.textDim)
                 local hsuf = " (" .. tostring(hs.count) .. ")"
                 local hroom = nameW - tri - T.px(6)
-                local hname = truncateText(hs.rep:getName() or "???", T.fontF2, hroom - ZeD.TM:MeasureStringX(T.fontF2, hsuf)) .. hsuf
+                local hname = truncateText(shownName(hs.rep) or "???", T.fontF2, hroom - ZeD.TM:MeasureStringX(T.fontF2, hsuf)) .. hsuf
                 local hc = htc or T.toneNorm
                 dT(hname, nameX + tri + T.px(6), y + math.floor((rowH - bodyFH) / 2), hc.r, hc.g, hc.b, hc.a or 1, T.fontF2)
                 if showCat then
@@ -2586,7 +2603,7 @@ local function renderItemList(self)
         -- Name (truncated to column width), with the stack's triangle / count
         local textY  = y + math.floor((rowH - bodyFH) / 2)
         local nameColor = focusTxt or (dimA < 1 and T.textDim) or (isSelected and T.toneHi or T.toneNorm)
-        local baseName = item:getName() or "???"
+        local baseName = shownName(item) or "???"
         local suffix = ""
         local chevW = 0
         if isStackHead then
