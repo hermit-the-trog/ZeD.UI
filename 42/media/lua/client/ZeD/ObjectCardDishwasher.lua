@@ -363,17 +363,28 @@ local function cabSliver(card, sx, sw, y, k, H, C)
     local kickTop = math.floor(H * 0.954 + 0.5)
     band(0, 5, "top"); band(5, kickTop, "frame"); band(kickTop, H, "kick")
 end
--- the wall tile: off-white glaze (no large bright white on the card), grey grout, a tile about 28 art px square
--- (4 1/4 inch beside the machine's 24 inch front), rows from the face's foot and columns from its edges
-local TILE = { size = 28, face = "#cfd2cd", hi = "#dcdeda", lo = "#b3b7b2", grout = "#8a8f8b", speck = "#c2c5c0" }
+-- the wall tile: white glaze and grey grout as printed, shown at the paper tone (ZeD.PAPER_TONE, the level the
+-- director set for every big light surface: no large bright white beside a dark game); a tile about 28 art px
+-- square (4 1/4 inch beside the machine's 24 inch front), rows from the face's foot and columns from its edges
+local TILE_PRINTED = { size = 28, face = "#edefea", hi = "#f7f9f5", lo = "#d1d4cf", grout = "#9ea3a0", speck = "#e0e3de" }
+local TILE = nil
+local function tileColors()
+    if TILE then return TILE end
+    TILE = { size = TILE_PRINTED.size }
+    for k, v in pairs(TILE_PRINTED) do
+        if k ~= "size" then TILE[k] = ZeD.paperTone and ZeD.paperTone(P.color(v)) or P.color(v) end
+    end
+    return TILE
+end
 local function tileClip(cv, x, y, w, h, hex, x0, x1, H)
     local a, b = math.max(x, x0), math.min(x + w, x1)
     local c, d = math.max(y, 0), math.min(y + h, H)
-    if b > a and d > c then P.rect(cv, a, c, b - a, d - c, P.color(hex)) end
+    if b > a and d > c then P.rect(cv, a, c, b - a, d - c, P.color(hex)) end   -- (hex: a colour table)
 end
 -- one side of tiled wall from art x0 for aw; edge = the art x the columns start from (the face's edge)
 local function tileSide(cv, x0, aw, H, edge, seed)
     if aw <= 0 then return end
+    local TILE = tileColors()
     local x1, s, r = x0 + aw, TILE.size, rng(seed)
     tileClip(cv, x0, 0, aw, H, TILE.grout, x0, x1, H)
     local c0 = math.floor((x0 - edge) / s) - 1
@@ -395,7 +406,7 @@ local function tileSide(cv, x0, aw, H, edge, seed)
 end
 local function tileSliver(card, sx, sw, y, k, H)
     if sw <= 0 then return end
-    local c = P.color(TILE.face)
+    local c = tileColors().face
     card:drawRect(sx, y, sw, H * k, 1, c.r, c.g, c.b)
 end
 --- The industrial machine's wall, the card's width across and behind the face (it shows round the machine's edges
