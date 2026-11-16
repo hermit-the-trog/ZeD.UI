@@ -29,9 +29,10 @@
 -- its face card (ObjectCardLaundry) in place of vanilla's laundry buttons;
 -- ZeD.ObjectCardLaundry.useFace is the one switch back to the plain ones.
 -- A dishwasher the Dishes mod runs gets the same: the gears open its face card
--- (ObjectCardDishwasher) in place of Dishes' Turn on / Cycle buttons, and
--- ZeD.ObjectCardDishwasher.useFace is its switch back; with the plain ones,
--- Dishes' Turn on is the power icon, lit while it runs.
+-- (ObjectCardDishwasher) in place of Dishes' Cycle button, beside Dishes'
+-- Turn on, the power icon, lit while it runs (an oven's pair: the switch and
+-- the settings); ZeD.ObjectCardDishwasher.useFace is the switch back to the
+-- plain buttons.
 -- A mod that puts buttons straight onto the game's inventory page (not in the
 -- handler lists) gets them here through CT.addProvider, called from its
 -- ModSupport file (Easy Drop'n'Loot: ModSupport/KADropnLoot.lua).
@@ -131,9 +132,8 @@ local LAUNDRY = {
     ISLootWindowObjectControlHandler_CombinationWasherDryerSetMode = true,
     ISLootWindowObjectControlHandler_CombinationWasherDryerToggle  = true,
 }
--- the Dishes mod's dishwasher buttons: the dishwasher face card's one button takes their place while it shows
+-- the Dishes mod's Cycle button: the dishwasher face card's gears take its place while it shows (its Turn on stays)
 local DISHWASHER = {
-    ISLootWindowObjectControlHandler_DishesDishwasherToggle = true,
     ISLootWindowObjectControlHandler_DishesDishwasherMode   = true,
 }
 
@@ -455,7 +455,7 @@ local function objectSpecs(content, inv, object)
     -- a laundry machine: its face card (one button, below), else vanilla's plain buttons as they always were
     local LD = ZeD.ObjectCardLaundry
     local face = LD ~= nil and LD.useFace(object)
-    -- a dishwasher the Dishes mod runs: the same, its face card in place of Dishes' two buttons
+    -- a dishwasher the Dishes mod runs: the same, its face card in place of Dishes' Cycle button
     local DC = ZeD.ObjectCardDishwasher
     local dface = DC ~= nil and DC.useFace(object)
     for _, cls in ipairs(list) do

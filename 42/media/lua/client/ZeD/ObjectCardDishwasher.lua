@@ -266,6 +266,120 @@ local function insideText(d)
     return ZeD.tr(d.n == 1 and "UI_ZeD_Laundry_ItemsOne" or "UI_ZeD_Laundry_ItemsMany", d.n)
 end
 
+-- ---------------------------------------------------------------------------
+-- the kitchen either side of the face (director, Nov 15 2026: the picture fills the card, no empty card beside
+-- it). The face keeps the machine's own shape, so the room left over either side is base cabinets under a
+-- countertop, drawn to whatever width is left at the face's zoom: honey oak beside the home machines, stainless
+-- beside the industrial one. Their rows line up with the face: the drawers with its control panel, the toe kick
+-- with its kick plate.
+-- ---------------------------------------------------------------------------
+local CAB = {
+    oak = { top = "#d6cbb0", topHi = "#ebe2cb", topLo = "#9f927a", frame = "#a46f38", hi = "#c08a4e", lo = "#7a4e24",
+            line = "#4a2e16", grain = "#93602f", panel = "#b07940", metal = "#cfa846", metalLo = "#6f5418", kick = "#2a221c" },
+    steel = { top = "#c6cbcf", topHi = "#eceff1", topLo = "#8a9095", frame = "#a6acb1", hi = "#d0d5d9", lo = "#7a8085",
+              line = "#474c50", grain = "#979da2", panel = "#b0b6bb", metal = "#e2e6e8", metalLo = "#686e73", kick = "#2b2e30" },
+}
+local function cabC(C, key) return P.color(C[key]) end
+-- a small repeatable number stream (kept under 2^31: Kahlua's % breaks past it)
+local function rng(seed)
+    local s = (seed % 65521) + 1
+    return function(n) s = (s * 75 + 74) % 65537; return s % n end
+end
+-- a raised panel: dark line round it, light top and left, dark bottom and right, a few grain streaks
+local function cabPanel(cv, x, y, w, h, C, across, r)
+    if w < 3 or h < 3 then return end
+    P.rect(cv, x - 1, y - 1, w + 2, h + 2, cabC(C, "line"), 0.55)
+    P.rect(cv, x, y, w, h, cabC(C, "panel"))
+    local g = cabC(C, "grain")
+    if across then
+        for i = 1, math.max(1, math.floor(h / 6)) do
+            local gx = x + 2 + r(math.max(1, math.floor(w / 3)))
+            P.rect(cv, gx, y + 2 + r(math.max(1, h - 4)), math.max(2, math.floor(w / 3) + r(math.max(1, math.floor(w / 2)))), 1, g)
+        end
+    else
+        for i = 1, math.max(1, math.floor(w / 6)) do
+            local gy = y + 2 + r(math.max(1, math.floor(h / 3)))
+            P.rect(cv, x + 2 + r(math.max(1, w - 4)), gy, 1, math.max(3, math.floor(h / 3) + r(math.max(1, math.floor(h / 2)))), g)
+        end
+    end
+    P.rect(cv, x, y, w, 1, cabC(C, "hi"))
+    P.rect(cv, x, y, 1, h, cabC(C, "hi"))
+    P.rect(cv, x, y + h - 1, w, 1, cabC(C, "lo"))
+    P.rect(cv, x + w - 1, y, 1, h, cabC(C, "lo"))
+end
+-- one cabinet: drawer over door; knobAt = 1 puts the door's knob at its right, -1 at its left
+local function cabUnit(cv, ux, uw, H, C, knobAt, r)
+    local drawerBot = math.floor(H * 0.235 + 0.5)
+    local kickTop = math.floor(H * 0.954 + 0.5)
+    P.rect(cv, ux, 6, uw, kickTop - 6, cabC(C, "frame"))
+    P.rect(cv, ux, 6, 1, kickTop - 6, cabC(C, "line"), 0.6)
+    P.rect(cv, ux + uw - 1, 6, 1, kickTop - 6, cabC(C, "line"), 0.6)
+    if uw >= 16 then
+        -- the drawer and its pull
+        local dx, dw = ux + 4, uw - 8
+        cabPanel(cv, dx, 10, dw, drawerBot - 12, C, true, r)
+        local pw = math.max(6, math.min(18, math.floor(dw / 3)))
+        local py = 10 + math.floor((drawerBot - 12) / 2) - 1
+        P.rect(cv, dx + math.floor((dw - pw) / 2), py, pw, 2, cabC(C, "metal"))
+        P.rect(cv, dx + math.floor((dw - pw) / 2), py + 2, pw, 1, cabC(C, "metalLo"))
+        -- the door: its frame, the raised field inside it and the knob
+        local ty, th = drawerBot + 4, kickTop - drawerBot - 9
+        cabPanel(cv, dx, ty, dw, th, C, false, r)
+        if dw > 22 and th > 30 then
+            local m = math.max(4, math.floor(dw / 8))
+            P.rect(cv, dx + m - 1, ty + m - 1, dw - m * 2 + 2, th - m * 2 + 2, cabC(C, "lo"))
+            P.rect(cv, dx + m, ty + m, dw - m * 2, th - m * 2, cabC(C, "hi"))
+            cabPanel(cv, dx + m + 1, ty + m + 1, dw - m * 2 - 2, th - m * 2 - 2, C, false, r)
+        end
+        local kx = knobAt > 0 and (dx + dw - 6) or (dx + 3)
+        P.rect(cv, kx, ty + 6, 3, 3, cabC(C, "metal"))
+        P.rect(cv, kx, ty + 9, 3, 1, cabC(C, "metalLo"))
+    end
+    -- the toe kick, set back
+    P.rect(cv, ux, kickTop, uw, H - kickTop, cabC(C, "kick"))
+    P.rect(cv, ux, kickTop, uw, 1, cabC(C, "line"))
+end
+-- one side: the countertop edge over cabinets about 100 art px each, from art x0 for aw; inward = the side the
+-- machine is on (1 = right), so the knobs sit by the machine
+local function cabSide(cv, x0, aw, H, C, inward, seed)
+    if aw <= 0 then return end
+    local r = rng(seed)
+    local n = math.max(1, math.floor(aw / 100 + 0.5))
+    local ux = x0
+    for i = 1, n do
+        local uw = (i == n) and (x0 + aw - ux) or math.floor(aw / n)
+        cabUnit(cv, ux, uw, H, C, inward, r)
+        ux = ux + uw
+    end
+    -- the countertop's edge, a shadow under it
+    P.rect(cv, x0, 0, aw, 5, cabC(C, "top"))
+    P.rect(cv, x0, 0, aw, 1, cabC(C, "topHi"))
+    P.rect(cv, x0, 4, aw, 1, cabC(C, "topLo"))
+    P.rect(cv, x0, 5, aw, 1, cabC(C, "line"), 0.5)
+end
+-- a column of screen pixels narrower than one art pixel at the card's edge, in the cabinets' colours
+local function cabSliver(card, sx, sw, y, k, H, C)
+    if sw <= 0 then return end
+    local function band(y0, y1, key) local c = cabC(C, key); card:drawRect(sx, y + y0 * k, sw, (y1 - y0) * k, 1, c.r, c.g, c.b) end
+    local kickTop = math.floor(H * 0.954 + 0.5)
+    band(0, 5, "top"); band(5, kickTop, "frame"); band(kickTop, H, "kick")
+end
+--- The cabinets either side of a face drawn at screen x px0 (art 0) and zoom k, filling x .. x + w.
+local function drawCabinets(card, x, y, w, px0, des, k, faceId)
+    local C = (P.baseId(faceId) == "dw_industrial") and CAB.steel or CAB.oak
+    local H = des.h
+    local cv = P.canvas(card, px0, y, k)
+    local lg = px0 - x
+    local la = math.floor(lg / k)
+    cabSide(cv, -la, la, H, C, 1, 7)
+    cabSliver(card, x, lg - la * k, y, k, H, C)
+    local rx = px0 + des.w * k
+    local rg = x + w - rx
+    local ra = math.floor(rg / k)
+    cabSide(cv, des.w, ra, H, C, -1, 13)
+    cabSliver(card, rx + ra * k, rg - ra * k, y, k, H, C)
+end
+
 -- the face (whole zoom, centred), its controls as zones, and the lines under it
 local function drawFace(card, x, y, w, t)
     local T = ZeD.T
@@ -283,6 +397,7 @@ local function drawFace(card, x, y, w, t)
     t._k = k
     local px0 = x + PL.centre(w, des.w, k)
     local cv = P.canvas(card, px0, y, k)
+    drawCabinets(card, x, y, w, px0, des, k, faceId)
     local st = plateState(t, d)
     t._st = st
     PL.draw(cv, des, st, { tex = plateTex, now = getTimestampMs() })
