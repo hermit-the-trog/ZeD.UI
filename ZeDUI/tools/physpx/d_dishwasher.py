@@ -235,9 +235,13 @@ def _dishes(p, x0, x1, base_y, s, seed):
         d.well(Mask(d.W, d.H).rect(gx, int(base_y - bh + 2), 1, bh - 4).get(), 0.6, "blackp", bevel=0.2)
 
 
-def industrial(W=392, worn_=True, dishes=False, hood_down=False):
-    """Wash-O-Matic industrial hood dishwasher (appliances_cooking_01_64..67): the hood on its two columns over the
-    rack (raised: the rack and its load show; down while it runs), the cabinet under it with the controls, the legs"""
+def industrial(W=392, worn_=True, dishes=False, hood="none"):
+    """Wash-O-Matic industrial hood dishwasher (appliances_cooking_01_64..67), as the game's tile has it (director,
+    Nov 15): the hood rides a track at each side exactly as tall as the hood, so raised it sits on top of the track
+    over the open rack, and closed it covers the track with nothing above it. Its handle is a bar on two arms from
+    pivots low on the hood's sides: up near the hood's top while it is raised, swung out and down to waist height while
+    it is closed, where it is lifted from. hood: "none" (the base picture: the face's other layers go over it), "up"
+    (stopped) or "down" (running); the cabinet under it with the controls, the legs"""
     narrow, Wf, H = _geom(W, ASPECT_IND)
     p = Plate("dw_industrial" + ("_n" if narrow else ""), Wf, H, seed=631, title="Wash-O-Matic industrial dishwasher")
     d = p.d
@@ -245,29 +249,32 @@ def industrial(W=392, worn_=True, dishes=False, hood_down=False):
     leg_h = max(8, int(H * 0.05))
     cab_bot = H - leg_h
     pw = L.phase_w(LEGENDS, FILL)
-    ctrl_h = 56 + (13 if 10 + pw + 8 + L.METER_W <= Wf - 12 else 29) + 6     # badge, keys, the status rows
+    LIP = 7                                            # the room under the closed hood where its handle hangs
+    ctrl_h = LIP + 56 + (13 if 10 + pw + 8 + L.METER_W <= Wf - 12 else 29) + 6     # handle room, badge, keys, status
     cab_top = min(int(H * 0.62), cab_bot - ctrl_h)
     col_w = max(6, int(Wf * 0.05))
     # the legs and their feet
     for lx in (6, Wf - 6 - col_w):
         d.slab(Mask(Wf, H).rect(lx + 1, cab_bot - 2, col_w - 2, leg_h).get(), 2.0, "steel", bevel=0.8, polish=0.9)
         d.slab(Mask(Wf, H).rrect(lx - 1, H - 4, col_w + 2, 4, 1).get(), 2.2, "blackp", bevel=0.6, polish=0.4)
-    # the two columns the hood rides on, the crossbar at the top
-    for cx_ in (4, Wf - 4 - col_w):
-        d.slab(Mask(Wf, H).rect(cx_, 4, col_w, cab_top - 4).get(), 3.0, "dw_steel", bevel=1.0, polish=0.85)
-        d.grain_brushed(Mask(Wf, H).rect(cx_, 4, col_w, cab_top - 4).get(), 0.02, seed=633)
-    d.slab(Mask(Wf, H).rect(4, 4, Wf - 8, col_w).get(), 3.0, "dw_steel", bevel=1.0, polish=0.85)
-    # the chamber between the columns: the back wall, the wash arm, the rack on its rails
-    ch_x0, ch_x1 = 4 + col_w, Wf - 4 - col_w
+    # the hood's height: the raised hood and the track under it share the room over the rack
     rack_y = cab_top - 4
-    hood_h = int(H * 0.27)
-    ch_top = 4 + col_w + hood_h + 2
-    back = Mask(Wf, H).rect(ch_x0, 4 + col_w, ch_x1 - ch_x0, rack_y - 4 - col_w).get()
+    top = 4
+    hood_h = (rack_y - top) // 2
+    tr_top = rack_y - hood_h                            # the track's top: the raised hood's foot
+    # the two tracks the hood rides on, as tall as the hood, from the cabinet up
+    for cx_ in (4, Wf - 4 - col_w):
+        m = Mask(Wf, H).rect(cx_, tr_top, col_w, rack_y - tr_top + 4).get()
+        d.slab(m, 3.0, "dw_steel", bevel=1.0, polish=0.85)
+        d.grain_brushed(m, 0.02, seed=633)
+    # the chamber between the tracks: the back wall, the rinse pipes, the wash arm, the rack
+    ch_x0, ch_x1 = 4 + col_w, Wf - 4 - col_w
+    back = Mask(Wf, H).rect(ch_x0, tr_top, ch_x1 - ch_x0, rack_y - tr_top).get()
     d.flat(back, Z_FACE - 8, "dw_steel_dk", polish=0.5)
     d.grain_brushed(back, 0.015, seed=635)
-    d.dark[back] = 0.10 + 0.14 * np.clip((d.YY[back] - (4 + col_w)) / max(1, rack_y - 4 - col_w), 0, 1)   # deeper toward the rack
-    for px_ in (ch_x0 + 8, ch_x1 - 10):                 # the rinse pipes down the back wall to the wash arm
-        d.slab(Mask(Wf, H).rect(px_, 4 + col_w + 2, 3, rack_y - 6 - col_w).get(), 1.4, "steel", bevel=0.5, polish=1.0, on=Z_FACE - 8)
+    d.dark[back] = 0.10 + 0.14 * np.clip((d.YY[back] - tr_top) / max(1, rack_y - tr_top), 0, 1)   # deeper toward the rack
+    for px_ in (ch_x0 + 8, ch_x1 - 10):
+        d.slab(Mask(Wf, H).rect(px_, tr_top + 2, 3, rack_y - tr_top - 4).get(), 1.4, "steel", bevel=0.5, polish=1.0, on=Z_FACE - 8)
     arm_y = rack_y + 1
     d.slab(Mask(Wf, H).rrect(ch_x0 + 6, arm_y, ch_x1 - ch_x0 - 12, 3, 1).get(), 1.0, "steel", bevel=0.4, polish=1.0,
            on=Z_FACE - 7)
@@ -277,39 +284,61 @@ def industrial(W=392, worn_=True, dishes=False, hood_down=False):
     d.slab(rack, 1.2, "dw_wire", bevel=0.4, polish=0.8, on=Z_FACE - 4)
     for gx in range(ch_x0 + 4, ch_x1 - 3, max(3, int(4 * s))):
         d.well(Mask(Wf, H).rect(gx, rack_y - 5, 1, 3).get(), 0.5, "blackp", bevel=0.2)
-    # the hood: a stainless box, the handle bar across its front, its knob at each end
-    hy = (rack_y - hood_h) if hood_down else (4 + col_w + 1)
-    hood = Mask(Wf, H).rrect(2, hy, Wf - 4, hood_h, 3).get()
-    d.slab(hood, Z_FACE + 1.0, "dw_steel", bevel=1.6, polish=0.8)
-    d.dark[hood] = 0                                   # (the back wall's shadow stays behind it)
-    d.grain_brushed(hood, 0.02, seed=637)
-    d.seam(Mask(Wf, H).rect(4, hy + hood_h - 6, Wf - 8, 1).get(), 0.45)
-    bar_y = hy + hood_h - 3
-    d.cyl(1, bar_y - 2, Wf - 2, 4, 2.0, "chrome", axis="h", polish=1.0, on=Z_FACE + 1.0)
-    for ex in (3, Wf - 4):
-        d.dome(ex, bar_y, 3.0, 3.0, 1.2, "blackp", polish=0.6, on=Z_FACE + 3.0)
-    p.hit("door", ch_x0, ch_top - 2, ch_x1 - ch_x0, rack_y - ch_top + 2)       # the same with the hood up or down
+    p.hit("door", ch_x0, tr_top, ch_x1 - ch_x0, rack_y - tr_top)       # the chamber, with the hood up or down
+    hood_m, handle = None, None
+    if hood in ("up", "down"):
+        # the hood: a stainless box on the track (raised: on top of it; closed: over it, down to the cabinet)
+        hy = top if hood == "up" else tr_top
+        hood_m = Mask(Wf, H).rrect(2, hy, Wf - 4, hood_h + (4 if hood == "down" else 0), 3).get()
+        d.slab(hood_m, Z_FACE + 1.0, "dw_steel", bevel=1.6, polish=0.8)
+        d.dark[hood_m] = 0                                 # (the back wall's shadow stays behind it)
+        d.grain_brushed(hood_m, 0.02, seed=637)
+        hb = hy + hood_h + (4 if hood == "down" else 0)    # the hood's foot
+        d.seam(Mask(Wf, H).rect(4, hb - 6, Wf - 8, 1).get(), 0.45)
+        handle = (hy, hb)
+    def _handle():
+        # the handle: pivots low on the hood's sides, two arms, the bar across the front (drawn after the cabinet,
+        # which the closed hood's bar hangs in front of)
+        piv_y = hb - max(8, int(hood_h * 0.22))
+        if hood == "up":
+            bar_y = hy + max(6, int(hood_h * 0.28))        # up near the hood's top
+            ends = (1, Wf - 2)
+        else:
+            bar_y = cab_top + 5                           # swung out and down: waist height, clear of the hood
+            ends = (0, Wf - 1)                            # (out toward the viewer, a touch wider)
+        for px_, ex in ((3, ends[0]), (Wf - 4, ends[1])):
+            arm = line_mask(d, px_, piv_y, ex, bar_y, 2.2)
+            d.slab(arm, 1.6, "chrome", bevel=0.6, polish=1.0, on=Z_FACE + 2.0)
+        bt = 5 if hood == "down" else 4                   # nearer the viewer swung out: a little heavier
+        if hood == "down":                                # its shadow on the cabinet under the bar
+            d.seam(Mask(Wf, H).rect(ends[0] + 3, bar_y + 3, ends[1] - ends[0] - 6, 2).get(), 0.45)
+        d.cyl(ends[0], bar_y - 2, ends[1] - ends[0] + 1, bt, 2.4, "chrome", axis="h", polish=1.0, on=Z_FACE + 3.0)
+        for ex in (3, Wf - 4):
+            d.dome(ex, piv_y, 3.0, 3.0, 1.2, "blackp", polish=0.6, on=Z_FACE + 3.0)
+
     # the cabinet under the rack: the badge, the controls, the phase lamps in the dark slot the tile shows
     cab = Mask(Wf, H).rrect(2, cab_top, Wf - 4, cab_bot - cab_top, 2).get()
     d.slab(cab, Z_FACE, "dw_steel", bevel=1.4, polish=0.75)
     d.grain_brushed(cab, 0.02, seed=639)
+    if handle:
+        _handle()
     zp = Z_FACE
     ink = "paint_k"
     cx0 = 10
     badge_w = 62
-    d.slab(Mask(Wf, H).rrect(cx0, cab_top + 6, badge_w, 18, 2).get(), 0.8, "blackp", bevel=0.8, polish=0.5, on=zp)
-    p.label("WASH-O-MATIC", cx0 + badge_w // 2, cab_top + 9, "paint_w", align="c", auto_ink=False)
-    p.label("INDUSTRIAL", cx0 + badge_w // 2, cab_top + 16, "lb_grey", align="c", auto_ink=False)
+    d.slab(Mask(Wf, H).rrect(cx0, cab_top + LIP + 6, badge_w, 18, 2).get(), 0.8, "blackp", bevel=0.8, polish=0.5, on=zp)
+    p.label("WASH-O-MATIC", cx0 + badge_w // 2, cab_top + LIP + 9, "paint_w", align="c", auto_ink=False)
+    p.label("INDUSTRIAL", cx0 + badge_w // 2, cab_top + LIP + 16, "lb_grey", align="c", auto_ink=False)
     bx = Wf - 22
-    start_button(p, bx, cab_top + 14, zp, ink=ink, cap="lb_white")
-    L.cycle_gauge(p, bx - 34, cab_top + 13, 8, zp, ink=ink, label=True)
+    start_button(p, bx, cab_top + LIP + 14, zp, ink=ink, cap="lb_white")
+    L.cycle_gauge(p, bx - 34, cab_top + LIP + 13, 8, zp, ink=ink, label=True)
     avail = Wf - 20
     kw = int(min(34, (avail - 6) / 3))
-    mode_keys(p, cx0, cab_top + 38, kw, 12, zp, mat="blackp", lab_mat="paint_w")
-    status_rows(p, Wf, cx0, cab_top + 56, zp, ink)
+    mode_keys(p, cx0, cab_top + LIP + 38, kw, 12, zp, mat="blackp", lab_mat="paint_w")
+    status_rows(p, Wf, cx0, cab_top + LIP + 56, zp, ink)
     if worn_:
         WR.grime(d, d.solid & ~back, amount=0.08, seed=643)
-        WR.scuffs(d, cab | hood, 0.0006, seed=645, amount=-0.04)
+        WR.scuffs(d, cab | hood_m if hood_m is not None else cab, 0.0006, seed=645, amount=-0.04)
     return p
 
 
@@ -327,8 +356,10 @@ def state(kind, running=False, powered=True, water=5, items=False, mode="full", 
     return s
 
 
-# the industrial machine's load shows on the rack (hasItems); its hood comes down over the rack while it runs: the hood
-# picture goes after the dishes, so it covers them
+# the industrial machine's load shows on the rack (hasItems); its hood sits raised on its track while it is stopped and
+# comes down over the rack while it runs (the base picture has no hood, so the raised one goes when the hood comes down
+# and nothing shows above the closed hood): the hood pictures go after the dishes, so the closed one covers them
 VARIANTS = {"valutech": [], "premium": [],
-            "industrial": [("dishes", "hasItems", True, {"dishes": True}), ("hood", "hood", True, {"hood_down": True})]}
+            "industrial": [("dishes", "hasItems", True, {"dishes": True}), ("hoodup", "hood", False, {"hood": "up"}),
+                           ("hood", "hood", True, {"hood": "down"})]}
 WIDE = {"valutech": valutech, "premium": premium, "industrial": industrial}
