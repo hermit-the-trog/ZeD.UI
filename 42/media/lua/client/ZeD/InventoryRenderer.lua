@@ -60,9 +60,9 @@ function ZeD.InventoryRenderer.catLabel(key)
     return s
 end
 
--- The name a row draws. The Dishes mod writes a dish's state into its name ("Dirty Plate"), but a dish that holds
+-- The name a row draws. The Dishes mod writes a dish's state after its name ("Plate (Dirty)"), but a dish that holds
 -- fluid (a bowl, a mug, a pot) is named by the game's fluid code ("Empty Bowl") and the word never shows: here it
--- goes in front, in Dishes' own word, unless the name already starts with it. Without Dishes, the item's name.
+-- goes after, in Dishes' own word, unless the name already ends with it. Without Dishes, the item's name.
 local function shownName(item)
     local nm = item:getName()
     local D = Dishes
@@ -72,8 +72,9 @@ local function shownName(item)
     if not key then return nm end
     local word = getText(key)
     if word == key or word == "" then return nm end
-    if string.lower(string.sub(nm, 1, #word)) == string.lower(word) then return nm end
-    return word .. " " .. nm
+    local tail = " (" .. word .. ")"
+    if string.lower(string.sub(nm, -#tail)) == string.lower(tail) then return nm end
+    return nm .. tail
 end
 ZeD.InventoryRenderer.shownName = shownName
 
