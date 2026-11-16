@@ -269,15 +269,14 @@ end
 -- ---------------------------------------------------------------------------
 -- the kitchen either side of the face (director, Nov 15 2026: the picture fills the card, no empty card beside
 -- it). The face keeps the machine's own shape, so the room left over either side is base cabinets under a
--- countertop, drawn to whatever width is left at the face's zoom: honey oak beside the home machines, stainless
--- beside the industrial one. Their rows line up with the face: the drawers with its control panel, the toe kick
--- with its kick plate.
+-- countertop, drawn to whatever width is left at the face's zoom: honey oak beside the home machines. Their rows
+-- line up with the face: the drawers with its control panel, the toe kick with its kick plate. Beside the
+-- industrial one, a restaurant's wall instead (director, Nov 15: no cabinets, the white square tile of the day,
+-- 4 1/4 inch, not subway): tileWall.
 -- ---------------------------------------------------------------------------
 local CAB = {
     oak = { top = "#d6cbb0", topHi = "#ebe2cb", topLo = "#9f927a", frame = "#a46f38", hi = "#c08a4e", lo = "#7a4e24",
             line = "#4a2e16", grain = "#93602f", panel = "#b07940", metal = "#cfa846", metalLo = "#6f5418", kick = "#2a221c" },
-    steel = { top = "#c6cbcf", topHi = "#eceff1", topLo = "#8a9095", frame = "#a6acb1", hi = "#d0d5d9", lo = "#7a8085",
-              line = "#474c50", grain = "#979da2", panel = "#b0b6bb", metal = "#e2e6e8", metalLo = "#686e73", kick = "#2b2e30" },
 }
 local function cabC(C, key) return P.color(C[key]) end
 -- a small repeatable number stream (kept under 2^31: Kahlua's % breaks past it)
@@ -364,9 +363,61 @@ local function cabSliver(card, sx, sw, y, k, H, C)
     local kickTop = math.floor(H * 0.954 + 0.5)
     band(0, 5, "top"); band(5, kickTop, "frame"); band(kickTop, H, "kick")
 end
---- The cabinets either side of a face drawn at screen x px0 (art 0) and zoom k, filling x .. x + w.
+-- the wall tile: off-white glaze (no large bright white on the card), grey grout, a tile about 28 art px square
+-- (4 1/4 inch beside the machine's 24 inch front), rows from the face's foot and columns from its edges
+local TILE = { size = 28, face = "#cfd2cd", hi = "#dcdeda", lo = "#b3b7b2", grout = "#8a8f8b", speck = "#c2c5c0" }
+local function tileClip(cv, x, y, w, h, hex, x0, x1, H)
+    local a, b = math.max(x, x0), math.min(x + w, x1)
+    local c, d = math.max(y, 0), math.min(y + h, H)
+    if b > a and d > c then P.rect(cv, a, c, b - a, d - c, P.color(hex)) end
+end
+-- one side of tiled wall from art x0 for aw; edge = the art x the columns start from (the face's edge)
+local function tileSide(cv, x0, aw, H, edge, seed)
+    if aw <= 0 then return end
+    local x1, s, r = x0 + aw, TILE.size, rng(seed)
+    tileClip(cv, x0, 0, aw, H, TILE.grout, x0, x1, H)
+    local c0 = math.floor((x0 - edge) / s) - 1
+    local c1 = math.floor((x1 - edge) / s) + 1
+    local rows = math.floor(H / s) + 2
+    for row = 0, rows do
+        local ty = H - (row + 1) * s
+        for col = c0, c1 do
+            local tx = edge + col * s
+            -- the tile inside its grout: glaze, light top and left, shaded bottom and right, a speck or two
+            tileClip(cv, tx + 1, ty + 1, s - 1, s - 1, TILE.face, x0, x1, H)
+            tileClip(cv, tx + 1, ty + 1, s - 1, 1, TILE.hi, x0, x1, H)
+            tileClip(cv, tx + 1, ty + 1, 1, s - 1, TILE.hi, x0, x1, H)
+            tileClip(cv, tx + 1, ty + s - 1, s - 1, 1, TILE.lo, x0, x1, H)
+            tileClip(cv, tx + s - 1, ty + 1, 1, s - 1, TILE.lo, x0, x1, H)
+            for _ = 1, r(3) do tileClip(cv, tx + 3 + r(s - 6), ty + 3 + r(s - 6), 1, 1, TILE.speck, x0, x1, H) end
+        end
+    end
+end
+local function tileSliver(card, sx, sw, y, k, H)
+    if sw <= 0 then return end
+    local c = P.color(TILE.face)
+    card:drawRect(sx, y, sw, H * k, 1, c.r, c.g, c.b)
+end
+--- The industrial machine's wall, the card's width across and behind the face (it shows round the machine's edges
+--- and between its legs), as drawCabinets.
+local function tileWall(card, x, y, w, px0, des, k)
+    local H = des.h
+    local cv = P.canvas(card, px0, y, k)
+    local lg = px0 - x
+    local la = math.floor(lg / k)
+    local rx = px0 + des.w * k
+    local rg = x + w - rx
+    local ra = math.floor(rg / k)
+    tileSide(cv, -la, la + des.w + ra, H, 0, 7)
+    tileSliver(card, x, lg - la * k, y, k, H)
+    tileSliver(card, rx + ra * k, rg - ra * k, y, k, H)
+end
+
+--- The cabinets either side of a face drawn at screen x px0 (art 0) and zoom k, filling x .. x + w (the industrial
+--- machine: its tiled wall).
 local function drawCabinets(card, x, y, w, px0, des, k, faceId)
-    local C = (P.baseId(faceId) == "dw_industrial") and CAB.steel or CAB.oak
+    if P.baseId(faceId) == "dw_industrial" then return tileWall(card, x, y, w, px0, des, k) end
+    local C = CAB.oak
     local H = des.h
     local cv = P.canvas(card, px0, y, k)
     local lg = px0 - x
