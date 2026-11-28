@@ -1370,8 +1370,11 @@ Q.step(5, function()
         Q.check(false, "balloon line: ZeD.Balloon.lineAround is loaded"); return
     end
     RT.pairOpen()
-    RT.charTab("health")
-    RT.worldTab("craft")
+    -- (both halves of each window pinned out, so the list and the drawer show side by side and the line is drawn:
+    -- by now the pointer timers or the pad's aim have rolled the list side; the put back returns the pins)
+    for _, w in ipairs({ RT.cw(), RT.ww() }) do
+        if w and w._halves and ZeD.Halves then pcall(ZeD.Halves.setPin, w, nil, true) end
+    end
     BL.orig = B.lineAround
     B.lineAround = function(win, ...)
         local n = BL.orig(win, ...)
@@ -1379,11 +1382,15 @@ Q.step(5, function()
         return n
     end
 end)
+X.tabStep("c", "health")
+X.tabStep("w", "craft")
 Q.waitFor(10, 300, function()
     local c, w = RT.cw(), RT.ww()
     return c and w and c._dividerX ~= nil and w._dividerX ~= nil
 end, function(ok)
-    if not Q.check(ok, "balloon line: both windows show a drawer beside the list (the line is there)") then return end
+    local c, w = RT.cw(), RT.ww()
+    if not Q.check(ok, "balloon line: both windows show a drawer beside the list (the line is there)",
+        "Character " .. tostring(c and c._activeTab) .. " line " .. tostring(c and c._dividerX) .. ", World " .. tostring(w and w._activeTab) .. " line " .. tostring(w and w._dividerX)) then return end
     BL.hooked = BL.hook(RT.cw()) and BL.hook(RT.ww())
     if not Q.check(BL.hooked, "balloon line: the windows' content panels take the staged hint") then return end
     BL.on = true

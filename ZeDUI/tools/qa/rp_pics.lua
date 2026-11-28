@@ -1258,6 +1258,10 @@ function H.blOff()
         if L and L._qaBl then L.render = L._qaBl; L._qaBl = nil end
     end
     if S.bl.orig then ZeD.Balloon.lineAround = S.bl.orig; S.bl.orig = nil end
+    for _, e in ipairs(S.bl.pins or {}) do
+        pcall(ZeD.Halves.setPin, e.w, "inv", e.inv == true); pcall(ZeD.Halves.setPin, e.w, "drawer", e.drawer == true)
+    end
+    S.bl.pins = nil
 end
 H.OFF.balloon_line = function() return S.bl.off end
 Q.step(5, function()
@@ -1265,6 +1269,15 @@ Q.step(5, function()
         S.bl.off = true; Q.skip("7: the balloon line picture", "ZeD.Balloon.lineAround is not loaded"); return
     end
     RT.pairOpen()
+    -- (both halves pinned out, so the list and the drawer show side by side and the line is drawn: the pointer is
+    -- parked off the windows, which rolls the list side; the pins as they were come back in H.blOff)
+    S.bl.pins = {}
+    for _, w in ipairs({ RT.cw(), RT.ww() }) do
+        if w and w._halves and ZeD.Halves then
+            S.bl.pins[#S.bl.pins + 1] = { w = w, inv = ZeD.Halves.isPinned(w, "inv"), drawer = ZeD.Halves.isPinned(w, "drawer") }
+            pcall(ZeD.Halves.setPin, w, nil, true)
+        end
+    end
     RT.charTab("health")
     RT.worldTab("craft")
     S.bl.orig = ZeD.Balloon.lineAround
