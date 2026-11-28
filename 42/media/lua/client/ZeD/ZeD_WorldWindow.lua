@@ -5979,7 +5979,8 @@ function ZeD_WorldWindow.toggle(playerNum)
             local brd = T.borderS
             local y0 = self:titleBarHeight()
             local y1 = self:getHeight() - self:footerHeight()
-            if y1 > y0 then self:drawRect(win._dividerX, y0, T.px(1), y1 - y0, brd.a or 1, brd.r, brd.g, brd.b) end
+            -- (a balloon over the line draws over it: the line leaves out its rows; Hermit, Nov 28 2026)
+            ZeD.Balloon.lineAround(self, win._dividerX, y0, y1, T.px(1), brd.a or 1, brd.r, brd.g, brd.b)
         end
         saveWorldStateThrottled(self)  -- keep the remembered layout current (about once a second)
     end
