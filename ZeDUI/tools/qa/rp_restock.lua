@@ -57,13 +57,29 @@ end
 -- square and the squares in front of him on screen (+x, +y) and beside him all free, so nothing stands before him
 S.OPEN = { { 0, 0 }, { -3, -3 }, { -4, 0 }, { 0, -4 }, { -6, -2 }, { -2, -6 }, { 4, -4 }, { -4, 4 }, { -6, -6 } }
 S.CLEAR = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 }, { 1, 2 }, { 2, 2 }, { -1, 0 }, { 0, -1 }, { -1, 1 }, { 1, -1 } }
+-- (Nov 28 2026, QA: the second take found no spot: grass and weeds are objects too. Open is walkable, no tree, no
+-- vehicle, nothing solid; the crate's own squares still use H.isFree)
+function H.open(sq)
+    local good = false
+    pcall(function()
+        good = sq ~= nil and sq:getFloor() ~= nil and sq:isFree(false) and not sq:HasTree() and sq:getVehicleContainer() == nil
+    end)
+    return good
+end
+-- a square a crate can stand on: open, nothing lying there
+function H.crateOk(sq)
+    local none = false
+    pcall(function() none = sq:getWorldObjects():size() == 0 end)
+    return H.open(sq) and none
+end
 function H.openSpot()
     local h = S.home
     for _, o in ipairs(S.OPEN) do
         local all = true
-        for _, c in ipairs(S.CLEAR) do
+        for i, c in ipairs(S.CLEAR) do
             local sq = getCell():getGridSquare(math.floor(h.x) + o[1] + c[1], math.floor(h.y) + o[2] + c[2], math.floor(h.z))
-            if not H.isFree(sq) then all = false; break end
+            local crate = (c[1] == -1 and c[2] == 0) or (c[1] == 0 and c[2] == -1)
+            if not ((crate and H.crateOk(sq)) or (not crate and H.open(sq))) then all = false; break end
         end
         if all then return { x = math.floor(h.x) + o[1] + 0.5, y = math.floor(h.y) + o[2] + 0.5, z = h.z, dx = o[1], dy = o[2] } end
     end
@@ -80,7 +96,7 @@ end
 function H.mkCrate()
     for _, o in ipairs(S.RING1) do
         local sq = H.sq(o[1], o[2])
-        if sq and H.isFree(sq) then
+        if sq and ((S.spot and H.crateOk(sq)) or H.isFree(sq)) then
             local c = nil
             pcall(function()
                 local obj = IsoObject.new(getCell(), sq, "carpentry_01_16")
