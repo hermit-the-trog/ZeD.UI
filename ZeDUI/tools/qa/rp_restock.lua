@@ -196,16 +196,23 @@ end
 
 -- ===================================================================== the picture
 -- want() holds for 3 frames running (a step lasts about a second), then Zomboid/Screenshots/rp_<name>.png
-function H.shot(name, what, want, max)
+-- (giveUp() true: the state is past, stop waiting, a FAIL; Nov 28 2026: a step picture that waited out let the done
+-- note fade before the done picture looked for it)
+function H.shot(name, what, want, max, giveUp)
     local st = { n = 0 }
     waitFor(1, max, function()
         local ok = false
         pcall(function() ok = want() and true or false end)
         if ok then st.n = st.n + 1 else st.n = 0 end
-        return st.n >= 3
+        if st.n >= 3 then return true end
+        local past = false
+        if giveUp then pcall(function() past = giveUp() and true or false end) end
+        if past then st.past = true; return true end
+        return false
     end, function(ok)
         local _, job, b = H.shows()
-        if Q.check(ok, "picture rp_" .. name .. ": " .. what .. " (on screen 3 frames)", H.said(job, b)) then
+        if st.past and st.n < 3 then ok = false end
+        if Q.check(ok, "picture rp_" .. name .. ": " .. what .. " (on screen 3 frames)", H.said(job, b) .. (st.past and "; the run ended first" or "")) then
             local file = "rp_" .. name .. ".png"
             local okS, e = pcall(function() getCore():TakeFullScreenshot(file) end)
             if okS then
@@ -285,7 +292,7 @@ H.shot("restock_step", "a restock under way: the thought bubble over his head na
     local nm = nil
     pcall(function() nm = S.item:getDisplayName() end)
     return ok and job and job.tone ~= "good" and nm ~= nil and job.line ~= nil and string.find(job.line, nm, 1, true) == 1
-end, 600)
+end, 600, function() return S.run and S.run.done end)
 H.shot("restock_done", "the list done: the green check over his head, the thought bubble's line gone", function()
     local check = false
     for _, n in ipairs((ZeD.Bubbles and ZeD.Bubbles._notes and ZeD.Bubbles._notes[S.pn]) or {}) do
