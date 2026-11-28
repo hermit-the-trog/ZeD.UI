@@ -1682,20 +1682,22 @@ function H.guideBack()
     pcall(function() UIManager.getSpeedControls():SetCurrentGameSpeed(sp) end)
     if ZEDQA_SPEED then pcall(ZEDQA_SPEED, sp) else pcall(setGameSpeed, sp) end
 end
--- 8m. the pinned restock to-do (ZeD_RestockPin): a loadout made for the test (ZeD.Lists, the Loadouts page's model)
--- asks for one thing the character lacks, which waits in the crate beside them; applied and restocked the Casual way
--- (ZeD_Restock.start), the to-do pins at the screen's left edge, on screen; the thing comes out of the crate into the
--- inventory (in reach: no walk), and once the list is done the pin goes. Put back: the list deleted, the applied
+-- 8m. the restock's step over the head (Loadouts' ZeD_RestockLine on ZeD's ZeD.ActionBar.addLine; Hermit, Nov 28
+-- 2026: the to-do pinned at the screen's left edge is gone): a loadout made for the test (ZeD.Lists, the Loadouts
+-- page's model) asks for one thing the character lacks, which waits in the crate beside them; applied and restocked
+-- the Casual way (ZeD_Restock.start), its step is what the thought bubble over his head draws (the action bar
+-- layer's drawn state, ZeD.ActionBar.verboseText) and no pin is loaded; the thing comes out of the crate into the
+-- inventory (in reach: no walk); once the list is done the bubble says it is done, then the line goes. Put back: the list deleted, the applied
 -- loadout, home, trip and run as found, the switches, the thing taken away.
 step(4, function()
     local L, R, St = ZeD.Lists, ZeD.Restock, H.loadOpt()
     if not (L or (St and St.loadoutsOption)) then
         -- (ZeD alone after the split: Loadouts and Restock are the add-on's, and it is not loaded)
-        Q.skip("restock: the to-do pins at the screen's left edge while it runs", "ZeD-GUI: Loadouts is not loaded: Restock is the add-on's since the split")
+        Q.skip("restock: its step shows in the thought bubble over his head while it runs", "ZeD-GUI: Loadouts is not loaded: Restock is the add-on's since the split")
         return
     end
-    if not (L and L.create and R and R.start and ZeD.RestockPin and St and St.loadoutsOption and St.restockOption) then
-        Q.check(false, "restock: ZeD.Lists, ZeD.Restock, the pin and their switches are loaded"); return
+    if not (L and L.create and R and R.start and ZeD.RestockLine and ZeD.ActionBar and ZeD.ActionBar.lineFor and St and St.loadoutsOption and St.restockOption) then
+        Q.check(false, "restock: ZeD.Lists, ZeD.Restock, the over-head line and their switches are loaded"); return
     end
     local inv = S.p:getInventory()
     for _, ft in ipairs({ "Base.Twine", "Base.Screwdriver", "Base.Saw", "Base.Scissors", "Base.Hammer" }) do
@@ -1765,17 +1767,39 @@ function H.rsUnshed()
     end
     S.rsShed = nil
 end
-function H.pin() local P = ZeD.RestockPin; return P and P.panels and P.panels[S.pn] end
-waitFor(4, 300, function() local pin = H.pin(); return S.rsRun == nil or (pin ~= nil and pin:isVisible()) end, function(ok)
+-- what the thought bubble over his head draws this frame (the layer's own drawn state), and the restock's line
+function H.rsBubble()
+    local AB = ZeD.ActionBar
+    local layer = AB and AB._layers and AB._layers[S.pn]
+    local st = layer and layer._drawSt
+    if not st then return nil end
+    local ok, L1, _, L2 = pcall(AB.verboseText, st)
+    if not ok then return nil end
+    return { st = st, L1 = L1, L2 = L2 }
+end
+function H.rsShows()
+    local AB, RL = ZeD.ActionBar, ZeD.RestockLine
+    local job = RL and RL.line(S.pn)
+    local b = H.rsBubble()
+    if not (job and b) then return false, job, b end
+    local want2 = (job.line and job.line ~= "") and AB.lineText(job.line) or nil
+    local shows = (b.st.jobLine ~= nil and b.L2 == want2)
+        or (b.st.phase == "job" and b.L1 == AB.lineText(job.head or "") and (want2 == nil or b.L2 == want2))
+    return shows, job, b
+end
+waitFor(4, 300, function() return S.rsRun == nil or (H.rsShows()) end, function(ok)
     if not S.rsRun then return end
-    local pin = H.pin()
-    local x = pin and pin:getX() or -1
-    Q.check(ok and x >= 0 and x < getCore():getScreenWidth() / 4, "restock: the to-do pins at the screen's left edge while it runs",
-        "pin " .. tostring(pin ~= nil) .. " at x " .. tostring(x) .. ", mode " .. tostring(S.rsRun.mode))
-    RT.bounds(Q, "the pinned restock to-do")
+    local shows, job, b = H.rsShows()
+    local _, id = ZeD.ActionBar.lineFor(S.pn)
+    Q.check(ok and id == "restock" and ZeD.RestockPin == nil and ZeD_RestockPin == nil,
+        "restock: its step shows in the thought bubble over his head while it runs",
+        "line " .. tostring(job and job.head) .. " / " .. tostring(job and job.line) .. "; bubble " .. tostring(b and b.L1) .. " / "
+            .. tostring(b and b.L2) .. "; from " .. tostring(id) .. "; pin loaded " .. tostring(ZeD.RestockPin ~= nil or ZeD_RestockPin ~= nil))
 end)
 waitFor(4, 1200, function()
     if not S.rsRun then return true end
+    local job = ZeD.RestockLine.line(S.pn)
+    if job and job.tone == "good" then S.rsDoneSeen = true end
     return S.rsRun.done == true and H.where(S.rsItem) ~= S.crate
 end, function(ok)
     if not S.rsRun then return end
@@ -1783,9 +1807,14 @@ end, function(ok)
     Q.check(ok and c ~= nil and c:isInCharacterInventory(S.p), "restock: the missing thing comes out of the crate to the character, the list done",
         "done " .. tostring(S.rsRun.done) .. ", stopped " .. tostring(S.rsRun.stopped))
 end)
-waitFor(4, 900, function() return S.rsRun == nil or H.pin() == nil end, function(ok)
+waitFor(4, 900, function()
+    if S.rsRun == nil then return true end
+    local job = ZeD.RestockLine.line(S.pn)
+    if job and job.tone == "good" then S.rsDoneSeen = true end
+    return S.rsDoneSeen == true and ZeD.ActionBar.lineFor(S.pn) == nil
+end, function(ok)
     if not S.rsRun then return end
-    Q.check(ok, "restock: the list done, the pin goes after its last line")
+    Q.check(ok, "restock: the list done, the bubble says so, then its line goes", "done seen " .. tostring(S.rsDoneSeen))
     H.restockBack()
 end)
 function H.restockBack()
@@ -1793,7 +1822,6 @@ function H.restockBack()
     local L, R, St = ZeD.Lists, ZeD.Restock, H.loadOpt()
     pcall(function() if S.rsRun and not S.rsRun.done then R.stop(S.p, nil) end end)
     pcall(function() R.runs[S.pn] = S.rs.run end)
-    pcall(function() ZeD.RestockPin.hide(S.pn) end)
     pcall(function() R.setLoadout(S.p, S.rs.loadout) end)
     pcall(function() if S.rs.id then L.delete(S.p, S.rs.id) end end)
     pcall(function() local s = L.store(S.p); s.home, s.trip, s.nextId = S.rs.home, S.rs.trip, S.rs.nextId end)
