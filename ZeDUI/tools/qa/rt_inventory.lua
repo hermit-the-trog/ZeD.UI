@@ -1806,6 +1806,9 @@ waitFor(4, 300, function()
         if not S.rsSeen then S.rsSeen = { job = job, b = b, id = id } end
         if H.rsNames(job) then S.rsNamed = { job = job, b = b, id = id } end
     end
+    -- (a run done before its line was named: stop here, so the check's note is still up for the waits below)
+    if H.rsCheck() then S.rsDoneSeen = true end
+    if S.rsRun.done then return true end
     return S.rsNamed ~= nil
 end, function(ok)
     if not S.rsRun then return end
