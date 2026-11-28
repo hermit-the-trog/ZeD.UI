@@ -1,10 +1,13 @@
 -- ZeDUI/tools/qa/rp_restock.lua  (Nov 28 2026, QA; tag rp_restock): in game, on the QA save with ZeD + Loadouts, built
 -- on rt_kit.lua (run it first: rp_restock.txt). Two pictures for the director's 1.0 visual report, full-screen shots
 -- (getCore():TakeFullScreenshot) saved to Zomboid/Screenshots as rp_<name>.png:
---   rp_restock_step  a restock under way: its step in the thought bubble over his head (Loadouts' ZeD_RestockLine on
+--   rp_restock_step  a restock under way: its step in the thought bubble over his head, naming the thing it gets
+--                    next, where it is and the count ("SCREWDRIVER, CRATE, 1 OF 1"; Hermit, Nov 28 2026: "name the
+--                    next item"; Loadouts' ZeD_RestockLine on
 --                    ZeD's ZeD.ActionBar.addLine; Hermit, Nov 28 2026, "Yes, number one": the to-do pinned at the
 --                    screen's left edge is gone)
---   rp_restock_done  the list done: the bubble says so, before its line goes
+--   rp_restock_done  the list done: the small bubble with the green check over his head (ZeD.Bubbles.noteIcon,
+--                    Hermit, Nov 28 2026), the thought bubble's line gone
 -- The staging is rt_inventory.lua 8m's: a loadout made for the picture (ZeD.Lists) asks for one thing he lacks, which
 -- waits in a crate beside him; applied and restocked the Casual way (ZeD.Restock.start). Both windows are shut for the
 -- pictures, and he is set on open ground with the crate behind him, so nothing stands in front of him. Each picture waits for the bubble to draw the restock's own line (the
@@ -277,13 +280,18 @@ step(20, function()
     Q.check(S.run ~= nil, "the restock starts")
     if not S.run then S.off = true end
 end)
-H.shot("restock_step", "a restock under way: its step in the thought bubble over his head", function()
+H.shot("restock_step", "a restock under way: the thought bubble over his head names the thing, where it is and the count", function()
     local ok, job = H.shows()
-    return ok and job and job.tone ~= "good"
+    local nm = nil
+    pcall(function() nm = S.item:getDisplayName() end)
+    return ok and job and job.tone ~= "good" and nm ~= nil and job.line ~= nil and string.find(job.line, nm, 1, true) == 1
 end, 600)
-H.shot("restock_done", "the list done: the bubble says so", function()
-    local ok, job = H.shows()
-    return ok and job and job.tone == "good"
+H.shot("restock_done", "the list done: the green check over his head, the thought bubble's line gone", function()
+    local check = false
+    for _, n in ipairs((ZeD.Bubbles and ZeD.Bubbles._notes and ZeD.Bubbles._notes[S.pn]) or {}) do
+        if n.kind == "check" then check = true end
+    end
+    return check and ZeD.RestockLine.line(S.pn) == nil
 end, 1500)
 waitFor(4, 900, function() return ZeD.ActionBar.lineFor(S.pn) == nil end, function(ok)
     local c = H.where(S.item)

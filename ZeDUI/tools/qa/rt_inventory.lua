@@ -1687,7 +1687,10 @@ end
 -- page's model) asks for one thing the character lacks, which waits in the crate beside them; applied and restocked
 -- the Casual way (ZeD_Restock.start), its step is what the thought bubble over his head draws (the action bar
 -- layer's drawn state, ZeD.ActionBar.verboseText) and no pin is loaded; the thing comes out of the crate into the
--- inventory (in reach: no walk); once the list is done the bubble says it is done, then the line goes. Put back: the list deleted, the applied
+-- inventory (in reach: no walk); while it runs the bubble names the thing, where it is and the count ("Screwdriver,
+-- Crate, 1 of 1"; Hermit, Nov 28 2026: "name the next item"); once the list is done the bubble says it is done, then
+-- the line goes (Hermit, Nov 28 2026: the done state is a small bubble with a green check, ZeD.Bubbles.noteIcon,
+-- among the over-head notes; the thought bubble's line goes at once). Put back: the list deleted, the applied
 -- loadout, home, trip and run as found, the switches, the thing taken away.
 step(4, function()
     local L, R, St = ZeD.Lists, ZeD.Restock, H.loadOpt()
@@ -1787,19 +1790,45 @@ function H.rsShows()
         or (b.st.phase == "job" and b.L1 == AB.lineText(job.head or "") and (want2 == nil or b.L2 == want2))
     return shows, job, b
 end
-waitFor(4, 300, function() return S.rsRun == nil or (H.rsShows()) end, function(ok)
-    if not S.rsRun then return end
+-- the thing's name as the restock's line gives it: the start of the line, the count after it ("1 of 1")
+function H.rsNames(job)
+    local nm = nil
+    pcall(function() nm = S.rsItem:getDisplayName() end)
+    local line = job and job.line
+    if not (nm and line) then return false end
+    return string.find(line, nm, 1, true) == 1 and string.find(line, ZeD.tr("UI_ZeD_Line_Count", 1, 1), 1, true) ~= nil
+end
+waitFor(4, 300, function()
+    if S.rsRun == nil then return true end
     local shows, job, b = H.rsShows()
-    local _, id = ZeD.ActionBar.lineFor(S.pn)
-    Q.check(ok and id == "restock" and ZeD.RestockPin == nil and ZeD_RestockPin == nil,
+    if shows then
+        local _, id = ZeD.ActionBar.lineFor(S.pn)
+        if not S.rsSeen then S.rsSeen = { job = job, b = b, id = id } end
+        if H.rsNames(job) then S.rsNamed = { job = job, b = b, id = id } end
+    end
+    return S.rsNamed ~= nil
+end, function(ok)
+    if not S.rsRun then return end
+    local seen = S.rsNamed or S.rsSeen
+    local job, b, id = seen and seen.job, seen and seen.b, seen and seen.id
+    Q.check(seen ~= nil and id == "restock" and ZeD.RestockPin == nil and ZeD_RestockPin == nil,
         "restock: its step shows in the thought bubble over his head while it runs",
         "line " .. tostring(job and job.head) .. " / " .. tostring(job and job.line) .. "; bubble " .. tostring(b and b.L1) .. " / "
             .. tostring(b and b.L2) .. "; from " .. tostring(id) .. "; pin loaded " .. tostring(ZeD.RestockPin ~= nil or ZeD_RestockPin ~= nil))
+    Q.check(S.rsNamed ~= nil, "restock: the bubble names the thing it gets next, where it is and the count",
+        "want " .. tostring(S.rsItem and S.rsItem:getDisplayName()) .. ", ... " .. ZeD.tr("UI_ZeD_Line_Count", 1, 1) .. "; saw "
+            .. tostring(job and job.line) .. " (bubble " .. tostring(b and b.L2) .. ")")
 end)
+-- the green check among the over-head notes (ZeD_Bubbles: { kind = "check" } in B._notes[pn])
+function H.rsCheck()
+    for _, n in ipairs((ZeD.Bubbles and ZeD.Bubbles._notes and ZeD.Bubbles._notes[S.pn]) or {}) do
+        if n.kind == "check" then return true end
+    end
+    return false
+end
 waitFor(4, 1200, function()
     if not S.rsRun then return true end
-    local job = ZeD.RestockLine.line(S.pn)
-    if job and job.tone == "good" then S.rsDoneSeen = true end
+    if H.rsCheck() then S.rsDoneSeen = true end
     return S.rsRun.done == true and H.where(S.rsItem) ~= S.crate
 end, function(ok)
     if not S.rsRun then return end
@@ -1809,12 +1838,12 @@ end, function(ok)
 end)
 waitFor(4, 900, function()
     if S.rsRun == nil then return true end
-    local job = ZeD.RestockLine.line(S.pn)
-    if job and job.tone == "good" then S.rsDoneSeen = true end
-    return S.rsDoneSeen == true and ZeD.ActionBar.lineFor(S.pn) == nil
+    if H.rsCheck() then S.rsDoneSeen = true end
+    return S.rsDoneSeen == true and ZeD.ActionBar.lineFor(S.pn) == nil and ZeD.RestockLine.line(S.pn) == nil
 end, function(ok)
     if not S.rsRun then return end
-    Q.check(ok, "restock: the list done, the bubble says so, then its line goes", "done seen " .. tostring(S.rsDoneSeen))
+    Q.check(ok, "restock: the list done, a green check shows over his head and the bubble's line goes",
+        "check seen " .. tostring(S.rsDoneSeen) .. ", line " .. tostring(ZeD.RestockLine.line(S.pn) ~= nil) .. ", bar line " .. tostring(ZeD.ActionBar.lineFor(S.pn) ~= nil))
     H.restockBack()
 end)
 function H.restockBack()
