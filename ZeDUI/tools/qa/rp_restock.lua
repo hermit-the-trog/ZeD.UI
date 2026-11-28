@@ -7,7 +7,7 @@
 --   rp_restock_done  the list done: the bubble says so, before its line goes
 -- The staging is rt_inventory.lua 8m's: a loadout made for the picture (ZeD.Lists) asks for one thing he lacks, which
 -- waits in a crate beside him; applied and restocked the Casual way (ZeD.Restock.start). Both windows are shut for the
--- pictures, so nothing stands in front of him. Each picture waits for the bubble to draw the restock's own line (the
+-- pictures, and he is set on open ground with the crate behind him, so nothing stands in front of him. Each picture waits for the bubble to draw the restock's own line (the
 -- action bar layer's drawn state, ZeD.ActionBar.verboseText, against ZeD.RestockLine.line) for 3 frames; a state that
 -- never shows is a FAIL and no picture is taken.
 -- NEVER: a real loadout or list touched, anything kept.
@@ -26,7 +26,8 @@ local Q = RT.make("rp_restock")
 local S = { shots = {}, shed = {} }
 local H = {}
 S.p, S.pn = RT.p, RT.pn
-S.RING1 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 } }
+-- (the crate behind him on screen first, so it never stands in front of him)
+S.RING1 = { { -1, 0 }, { 0, -1 }, { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }
 
 -- a step that does nothing once the part was skipped or failed (the put-back steps use Q.step itself)
 local function step(n, fn) Q.step(n, function() if S.off then return end; fn() end) end
@@ -43,8 +44,30 @@ function H.loadOpt()
 end
 function H.where(it) local c = nil; pcall(function() c = it:getContainer() end); return c end
 function H.sq(dx, dy)
-    local h = S.home
+    local h = S.spot or S.home
     return getCell():getGridSquare(math.floor(h.x) + dx, math.floor(h.y) + dy, math.floor(h.z))
+end
+function H.goTo(x, y, z)
+    pcall(function()
+        S.p:setX(x); S.p:setY(y); S.p:setZ(z)
+        S.p:setLastX(x); S.p:setLastY(y); S.p:setLastZ(z)
+    end)
+end
+-- (Nov 28 2026, QA: the first take had a hen house of the QA save in front of his legs) open ground for the picture: his
+-- square and the squares in front of him on screen (+x, +y) and beside him all free, so nothing stands before him
+S.OPEN = { { 0, 0 }, { -3, -3 }, { -4, 0 }, { 0, -4 }, { -6, -2 }, { -2, -6 }, { 4, -4 }, { -4, 4 }, { -6, -6 } }
+S.CLEAR = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 }, { 1, 2 }, { 2, 2 }, { -1, 0 }, { 0, -1 }, { -1, 1 }, { 1, -1 } }
+function H.openSpot()
+    local h = S.home
+    for _, o in ipairs(S.OPEN) do
+        local all = true
+        for _, c in ipairs(S.CLEAR) do
+            local sq = getCell():getGridSquare(math.floor(h.x) + o[1] + c[1], math.floor(h.y) + o[2] + c[2], math.floor(h.z))
+            if not H.isFree(sq) then all = false; break end
+        end
+        if all then return { x = math.floor(h.x) + o[1] + 0.5, y = math.floor(h.y) + o[2] + 0.5, z = h.z, dx = o[1], dy = o[2] } end
+    end
+    return nil
 end
 function H.isFree(sq)
     local good = false
@@ -203,6 +226,13 @@ step(4, function()
         if not S.type and not have then S.type = ft end
     end
     if not Q.check(S.type ~= nil, "a kind of thing he lacks is found") then S.off = true; return end
+    S.spot = H.openSpot()
+    if S.spot then
+        H.goTo(S.spot.x, S.spot.y, S.spot.z)
+        Q.say("open ground for the pictures: " .. S.spot.dx .. "," .. S.spot.dy .. " from where he stood")
+    else
+        Q.say("NOTE no open ground near him: the pictures are taken where he stands")
+    end
     S.crate = H.mkCrate()
     if not Q.check(S.crate ~= nil, "a crate beside him") then S.off = true; return end
     pcall(function() S.item = S.crate.inv:AddItem(S.type) end)
@@ -261,6 +291,7 @@ Q.step(5, function()
     pcall(function() S.p:setTimedActionInstantCheat(S.instWas) end)
     H.removeItem(S.item)
     if S.crate then H.unshed(); H.removeObj(S.crate.obj) end
+    if S.spot then H.goTo(S.home.x, S.home.y, S.home.z) end
     if S.pairWas then RT.pairOpen() else RT.pairShut() end
 end)
 Q.step(10, function()
@@ -272,6 +303,9 @@ Q.step(10, function()
         Q.check(St.loadoutsOption:getValue() == S.rs.load and St.restockOption:getValue() == S.rs.mode, "put back: the Loadouts and Restock switches as found")
     end
     Q.check(RT.isOpen() == (S.pairWas and true or false), "put back: the windows as found")
+    local dx, dy = 99, 99
+    pcall(function() dx, dy = math.abs(S.p:getX() - S.home.x), math.abs(S.p:getY() - S.home.y) end)
+    Q.check(dx < 0.6 and dy < 0.6, "put back: he stands where he stood", math.floor(S.p:getX()) .. "," .. math.floor(S.p:getY()))
     Q.say("pictures: " .. #S.shots .. " in Zomboid/Screenshots: " .. table.concat(S.shots, " "))
 end)
 Q.start()
