@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/rt_windows_only.txt (Nov 28 2026, QA): rt_windows alone, on the kit (a rerun after a test fit).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rt_windows.lua | rt_win | timeout=1800

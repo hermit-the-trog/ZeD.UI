@@ -1376,9 +1376,14 @@ Q.step(5, function()
         if w and w._halves and ZeD.Halves then pcall(ZeD.Halves.setPin, w, nil, true) end
     end
     BL.orig = B.lineAround
+    -- (what each window's line met, recorded as it draws: one balloon is held at a time, so the cover read later is
+    -- the last window's; the slot's key tells the staged balloon from a real hover hint under the pointer)
     B.lineAround = function(win, ...)
         local n = BL.orig(win, ...)
+        local cv, sl = B._cover, B._slot
         BL.got[win] = n
+        BL.cov = BL.cov or {}
+        BL.cov[win] = { x0 = cv and cv.x0, x1 = cv and cv.x1, key = sl and sl.key }
         return n
     end
 end)
@@ -1404,7 +1409,7 @@ for _, side in ipairs({ { "c", "balloon line: the Character window's line leaves
     end, function(ok)
         if not BL.on then return end
         local w = (side[1] == "c") and RT.cw() or RT.ww()
-        local cv = ZeD.Balloon._cover
+        local cv = BL.cov and BL.cov[w]
         local lx = w and w._dividerX and (w:getAbsoluteX() + w._dividerX) or -1
         local spans = cv and cv.x0 <= lx and cv.x1 > lx
         Q.check(ok and spans, side[2],
@@ -1414,14 +1419,23 @@ end
 Q.step(2, function()
     BL.on = false
     BL.unhook(RT.cw()); BL.unhook(RT.ww())
-    BL.got = {}
+    BL.got, BL.cov = {}, {}
 end)
+function BL.whole(w)
+    local n = w and BL.got[w]
+    if n == nil then return false end
+    if n == 1 then return true end
+    local cv = BL.cov and BL.cov[w]
+    return cv ~= nil and cv.key ~= "qa:balloonline"   -- (a real hint under the pointer cuts it, as it should)
+end
 Q.waitFor(10, 120, function()
     local c, w = RT.cw(), RT.ww()
-    return c and w and BL.got[c] == 1 and BL.got[w] == 1
+    return c and w and BL.whole(c) and BL.whole(w)
 end, function(ok)
+    local c, w = RT.cw(), RT.ww()
+    local function said(x) local cv = BL.cov and BL.cov[x]; return tostring(x and BL.got[x]) .. " (balloon " .. tostring(cv and cv.key) .. ")" end
     Q.check(ok, "balloon line: once the balloon is down, the line is whole again (both windows)",
-        "Character " .. tostring(BL.got[RT.cw()]) .. ", World " .. tostring(BL.got[RT.ww()]))
+        "Character " .. said(c) .. ", World " .. said(w))
     if BL.orig then ZeD.Balloon.lineAround = BL.orig; BL.orig = nil end
 end)
 
