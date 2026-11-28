@@ -615,6 +615,42 @@ local function eyeNote(pn)
     return n
 end
 
+-- (Hermit, Nov 28 2026: "a green check, in a smaller bubble", for a job done, as the speed and eye bubbles show
+-- their icons.) An icon note: a small bubble holding a drawn mark, kept in the notes' stack for NOTE_MS and faded
+-- like the others. B.noteIcon(pn, "check") adds one (kind = "check"); the same kind again restarts its time.
+-- The check is the balloons' own 7 x 7 mark (Balloon.lua's CHECK), in the positive colour.
+B.ICON_ROWS = { check = { "......#", ".....##", "#...##.", "##.##..", ".###...", "..#....", "......." } }
+B.ICON_W, B.ICON_H = 7, 7
+function B.noteIcon(pn, kind)
+    if not B.ICON_ROWS[kind] then return nil end
+    local list = B._notes[pn]
+    if not list then list = {}; B._notes[pn] = list end
+    local ms = getTimestampMs()
+    for i = #list, 1, -1 do
+        if list[i].kind == kind then
+            local n = table.remove(list, i)
+            n.ms = ms
+            list[#list + 1] = n
+            return n
+        end
+    end
+    local n = { text = "", lines = { "" }, tw = B.ICON_W, kind = kind, icon = kind, ms = ms }
+    list[#list + 1] = n
+    while #list > B.NOTE_N do table.remove(list, 1) end
+    return n
+end
+-- an icon's mark at (x, y) units, in c
+function B.drawIcon(cv, kind, x, y, c, a)
+    local rows = B.ICON_ROWS[kind]
+    if not rows then return end
+    for j = 1, #rows do
+        local row = rows[j]
+        for i = 1, #row do
+            if row:sub(i, i) == "#" then rectA(cv, x + i - 1, y + j - 1, 1, 1, c, a) end
+        end
+    end
+end
+
 -- the notes to draw for a player now (each with .a, its alpha), or nil
 function B.notes(pn, ms)
     local list = B._notes[pn]
@@ -700,6 +736,8 @@ function B.drawNotes(cv, T, L)
         end
         if n.eye then
             B.drawEye(cv, tx, n.y + math.floor((n.h - B.EYE_H) / 2), a)
+        elseif n.icon then
+            B.drawIcon(cv, n.icon, tx, n.y + math.floor((n.h - B.ICON_H) / 2), T.positive, a)
         elseif n.speed then
             B.drawSpeedGlyph(cv, n.speed, tx, n.y + B.PAD, T.text, a)
         else

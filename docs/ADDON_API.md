@@ -143,7 +143,11 @@ For a job that runs many actions in a row. While an action runs, `line` takes th
 item's name goes); while none runs, the bubble shows `head` over `line` and no bar. `tone` colours the head: `"good"`
 at the job's end, `"dim"` for a stop; return the end for a moment, then nil. Both lines are drawn in capitals in the
 3 x 5 face, cut at `ZeD.ActionBar.LINE_MAX` (40). The bubble is the Detailed one while a line is up, whatever the
-Action bar setting. Loadouts: the restock's step ("Walking to 2 of 3 | 0:40 left") and its end ("Restock done").
+Action bar setting. Loadouts: the restock's step ("Screwdriver, Crate, 1 of 3", "Walking to 2 of 3 | 0:40 left").
+
+`ZeD.Bubbles.noteIcon(pn, "check")`: a small bubble over the head holding a green check, in the stack with the speed
+and search bubbles, for `ZeD.Bubbles.NOTE_MS` and then faded. The same kind again restarts its time. Loadouts shows it
+when a restock is done, and returns no line for the thought bubble from then on.
 
 ### Right-click rows
 
