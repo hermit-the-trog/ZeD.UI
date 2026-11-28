@@ -445,6 +445,32 @@ Q.step(2, function()
     Q.check(S.apple and S.bat and S.book and S.pencil, "an apple, a bat, a book and a pencil are given",
         H.nm(S.apple) .. ", " .. H.nm(S.bat) .. ", " .. H.nm(S.book) .. ", " .. H.nm(S.pencil))
 end)
+-- (Nov 28 2026, QA: ZeD_HerbalName.lua, Build's K3/K17. A berry made with instanceItem, never put in any container,
+-- so nothing to take back. The expected name is the game's own rule (ISInventoryPane.lua:2107-2127), read from what
+-- this character knows; the apple is not packaged, so the game shows its nutrition only to a Nutritionist.)
+Q.step(1, function()
+    local berry = nil
+    pcall(function() berry = instanceItem("Base.BerryBlue") end)
+    if not (berry and ZeD.herbalName) then
+        Q.check(false, "a berry is named as the game's list names it", "no berry or no ZeD.herbalName")
+    else
+        local knows = false
+        pcall(function() knows = S.p:isRecipeActuallyKnown("Herbalist") == true end)
+        local want = getText("IGUI_UnknownBerry")
+        if knows then want = ((berry:getPoisonPower() or 0) > 0) and getText("IGUI_PoisonousBerry") or getText("IGUI_Berry") end
+        local got = ZeD.herbalName(berry, S.p)
+        Q.check(got == want, "a berry is named as the game's list names it",
+            tostring(got) .. " (want " .. want .. ", Herbalist " .. tostring(knows) .. ")")
+    end
+    local nut = false
+    for _, id in ipairs({ "NUTRITIONIST", "NUTRITIONIST2" }) do
+        pcall(function() if CharacterTrait and CharacterTrait[id] and S.p:hasTrait(CharacterTrait[id]) then nut = true end end)
+    end
+    local seen = ZeD.seesNutrition and ZeD.seesNutrition(S.apple, S.p)
+    Q.check(ZeD.seesNutrition ~= nil and (seen == true) == nut,
+        "an unpackaged apple shows its nutrition only to a Nutritionist",
+        "shown " .. tostring(seen) .. ", Nutritionist " .. tostring(nut))
+end)
 Q.step(20, function()
     RT.worldTab("loot")
     local c = H.content()
