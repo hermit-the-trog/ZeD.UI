@@ -1338,9 +1338,93 @@ Q.step(10, function()
     S.cm = nil
 end)
 
+-- ===================================================================== the drawer's line under a balloon
+-- (Nov 28 2026, QA: Hermit, "when there's a bubble, there's a line going through it". Build's fix/balloonline:
+-- the window draws its drawer/inventory line after its children through ZeD.Balloon.lineAround, which leaves out
+-- the rows of a balloon drawn this frame inside the window. Staged the real way: a hint balloon drawn by the
+-- window's own content panel in its render, anchored on the divider; the window's render then draws the line.
+-- lineAround is wrapped only to read what it returns. Both wrappers come off, and the line is whole again.)
+local BL = { got = {}, on = false }
+function BL.hook(w)
+    local c = w and w._mainContent
+    if not c or c._qaBlRender then return false end
+    c._qaBlRender = c.render
+    c.render = function(self, ...)
+        self._qaBlRender(self, ...)
+        if not BL.on then return end
+        local dx = w._dividerX
+        if not dx then return end
+        local ax = w:getAbsoluteX() + dx - self:getAbsoluteX()
+        local ay = math.floor((w:getAbsoluteY() + w:getHeight() / 2) - self:getAbsoluteY())
+        pcall(ZeD.Atoms.drawHintBox, self, "QA: a balloon across the drawer's line", ax, ay, nil, "above", "qa:balloonline")
+    end
+    return true
+end
+function BL.unhook(w)
+    local c = w and w._mainContent
+    if c and c._qaBlRender then c.render = c._qaBlRender; c._qaBlRender = nil end
+end
+Q.step(5, function()
+    local B = ZeD.Balloon
+    if not (B and B.lineAround and ZeD.Atoms and ZeD.Atoms.drawHintBox) then
+        Q.check(false, "balloon line: ZeD.Balloon.lineAround is loaded"); return
+    end
+    RT.pairOpen()
+    RT.charTab("health")
+    RT.worldTab("craft")
+    BL.orig = B.lineAround
+    B.lineAround = function(win, ...)
+        local n = BL.orig(win, ...)
+        BL.got[win] = n
+        return n
+    end
+end)
+Q.waitFor(10, 300, function()
+    local c, w = RT.cw(), RT.ww()
+    return c and w and c._dividerX ~= nil and w._dividerX ~= nil
+end, function(ok)
+    if not Q.check(ok, "balloon line: both windows show a drawer beside the list (the line is there)") then return end
+    BL.hooked = BL.hook(RT.cw()) and BL.hook(RT.ww())
+    if not Q.check(BL.hooked, "balloon line: the windows' content panels take the staged hint") then return end
+    BL.on = true
+end)
+for _, side in ipairs({ { "c", "balloon line: the Character window's line leaves out the balloon's rows" },
+    { "w", "balloon line: the World window's line leaves out the balloon's rows" } }) do
+    Q.waitFor(10, 120, function()
+        local w = (side[1] == "c") and RT.cw() or RT.ww()
+        local n = w and BL.got[w]
+        return not BL.on or (n ~= nil and n ~= 1)
+    end, function(ok)
+        if not BL.on then return end
+        local w = (side[1] == "c") and RT.cw() or RT.ww()
+        local cv = ZeD.Balloon._cover
+        local lx = w and w._dividerX and (w:getAbsoluteX() + w._dividerX) or -1
+        local spans = cv and cv.x0 <= lx and cv.x1 > lx
+        Q.check(ok and spans, side[2],
+            "pieces " .. tostring(w and BL.got[w]) .. ", line x " .. tostring(lx) .. ", balloon x " .. tostring(cv and cv.x0) .. " to " .. tostring(cv and cv.x1))
+    end)
+end
+Q.step(2, function()
+    BL.on = false
+    BL.unhook(RT.cw()); BL.unhook(RT.ww())
+    BL.got = {}
+end)
+Q.waitFor(10, 120, function()
+    local c, w = RT.cw(), RT.ww()
+    return c and w and BL.got[c] == 1 and BL.got[w] == 1
+end, function(ok)
+    Q.check(ok, "balloon line: once the balloon is down, the line is whole again (both windows)",
+        "Character " .. tostring(BL.got[RT.cw()]) .. ", World " .. tostring(BL.got[RT.ww()]))
+    if BL.orig then ZeD.Balloon.lineAround = BL.orig; BL.orig = nil end
+end)
+
 -- ===================================================================== put back
 Q.mark()
 Q.step(5, function()
+    -- (the balloon line's wrappers, if the run jumped here from inside that section)
+    BL.on = false
+    BL.unhook(RT.cw()); BL.unhook(RT.ww())
+    if BL.orig then ZeD.Balloon.lineAround = BL.orig; BL.orig = nil end
     RT.pad("Y", nil)
     -- (section 10, if the run jumped here: the chord, the wheel's gesture settings, the wheels, the Controller map)
     X.chordBack()
