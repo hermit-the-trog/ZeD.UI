@@ -1011,7 +1011,7 @@ function S.k42stage()
         return
     end
     -- ZeD's own errors are filed under ZeD's mod name (ZeD_Messages fileError: the stack's "((MOD:name))")
-    k.ours = "ZeD-GUI [BETA]"
+    k.ours = "ZeD-GUI"
     pcall(function()
         local mi = getModInfoByID("ZeD_UI")
         if mi then k.ours = tostring(mi:getName()) end

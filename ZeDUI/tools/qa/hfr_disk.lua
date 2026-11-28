@@ -13,7 +13,7 @@ local T0 = 0
 local function at(n, fn) T0 = T0 + n; steps[#steps + 1] = { n = (T0 > 2) and (T0 + OFF) or T0, fn = fn } end
 local keep = {}
 local K = {}
-local WANT = { ZeD_UI = "ZeD-GUI [BETA]", ZeDMultiSlot = "ZeD-GUI: Multi-Slot [BETA]", ZeD_Picks = "ZeD-GUI: Picks" }
+local WANT = { ZeD_UI = "ZeD-GUI", ZeDMultiSlot = "ZeD-GUI: Multi-Slot [BETA]", ZeD_Picks = "ZeD-GUI: Picks" }
 
 function K.shot(name)
     pcall(function() Mouse.setXY(4, 4); Mouse.setCursorVisible(false) end)

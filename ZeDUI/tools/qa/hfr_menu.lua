@@ -162,7 +162,7 @@ at(20, function()
         return f
     end
     keep.realList = getSteamWorkshopStagedItems
-    local stand = { fake("Mod Template", "Mod Template", nil, 0), fake("ZeD-GUI", "ZeD-GUI [BETA]", "3824968485", 0) }
+    local stand = { fake("Mod Template", "Mod Template", nil, 0), fake("ZeD-GUI", "ZeD-GUI", "3824968485", 0) }
     getSteamWorkshopStagedItems = function() return { size = function() return #stand end, get = function(_, i) return stand[i + 1] end } end
     MM.showView("workshop")
 end)
@@ -172,7 +172,7 @@ at(30, function()
     for i, it in ipairs(w.items or {}) do say("ws item " .. i .. " " .. tostring(it:getTitle())) end
     local function find(title) for i, it in ipairs(w.items or {}) do if tostring(it:getTitle()) == title then return i end end end
     keep.iNew = find("Mod Template")
-    keep.iUpd = find("ZeD-GUI [BETA]")
+    keep.iUpd = find("ZeD-GUI")
     if keep.iNew then w:pick(keep.iNew); w.vis = 0; w.fscroll = 0 end
 end)
 at(25, function() K.shot("B_upload_public") end)
