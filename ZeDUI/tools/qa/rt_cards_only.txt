@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/rt_cards_only.txt (Nov 28 2026, QA): rt_cards alone, on the kit (a rerun after a test fit).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rt_cards.lua | rt_cards | timeout=1800

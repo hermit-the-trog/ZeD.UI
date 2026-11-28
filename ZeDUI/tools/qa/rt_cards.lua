@@ -458,8 +458,10 @@ Q.step(1, function()
         pcall(function() knows = S.p:isRecipeActuallyKnown("Herbalist") == true end)
         local want = getText("IGUI_UnknownBerry")
         if knows then want = ((berry:getPoisonPower() or 0) > 0) and getText("IGUI_PoisonousBerry") or getText("IGUI_Berry") end
+        -- (the name read back is item:getName(player), as the game's list reads it, so it carries the freshness:
+        -- "Unknown Berry (Fresh)"; the game's name leads it)
         local got = ZeD.herbalName(berry, S.p)
-        Q.check(got == want, "a berry is named as the game's list names it",
+        Q.check(type(got) == "string" and got:sub(1, #want) == want, "a berry is named as the game's list names it",
             tostring(got) .. " (want " .. want .. ", Herbalist " .. tostring(knows) .. ")")
     end
     local nut = false
@@ -1076,9 +1078,22 @@ Q.waitFor(4, 1500, function() return not S.genArm or not H.genOn() end, function
 end)
 Q.waitFor(4, 300, function() local e = H.entry(); return not S.genArm or (e and e.t and e.t.d and e.t.d.fuel == 0 and e.t.d.on == false) end, function(ok)
     if not S.genArm then return end
+    -- (Nov 28 2026, QA: since Build's PW1/PW4 (58ea13680, Nov 26) a press on a switch that can't start says why
+    -- over his head, so the zone has a run that is only the reason (t.powerWhy), never the toggle. The check presses
+    -- it: no action is queued, the engine stays off, and the card holds a reason.)
     local z, v = H.zoneFid("gen:engine"), H.verb("power")
-    Q.check(ok and (z == nil or z.run == nil) and not (v and v.enabled), "generator: with no fuel the engine switch refuses (nothing to run)",
-        "zone run " .. tostring(z and z.run ~= nil) .. ", verb on " .. tostring(v and v.enabled))
+    local e = H.entry()
+    S.genNoFuel = { ok = ok, why = e and e.t and e.t.powerWhy, verb = v and v.enabled, run = z and z.run ~= nil }
+    H.stopActions()
+    if z and z.run then pcall(z.run, H.ocard(), S.p) end
+end)
+Q.step(30, function()
+    if not S.genArm then return end
+    local n = S.genNoFuel or {}
+    local q = H.queueHead()
+    Q.check(n.ok and n.why ~= nil and not n.verb and q == "none" and not H.genOn(),
+        "generator: with no fuel the engine switch refuses (nothing to run)",
+        "reason " .. tostring(n.why) .. ", zone run " .. tostring(n.run) .. ", verb on " .. tostring(n.verb) .. ", queued " .. q .. ", on " .. tostring(H.genOn()))
     H.closeCard()
 end)
 Q.step(2, function()
