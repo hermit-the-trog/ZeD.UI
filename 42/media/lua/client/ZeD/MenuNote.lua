@@ -12,7 +12,8 @@
 -- ============================================================================
 
 ZeD = ZeD or {}
--- (1.0, Hermit, Nov 28 2026: "Version 1.0 / Thank you"; VERSION 1.0 is 11 letters, so it takes two lines)
-ZeD.MenuNote = { "VERSION", "1.0", "THANK YOU" }
+-- (1.0, Hermit, Nov 28 2026: "The note on the corkboard says V1.0. Below it should say please help translate. Just
+-- those three words, one on each line.")
+ZeD.MenuNote = { "PLEASE", "HELP", "TRANSLATE" }
 
 return ZeD.MenuNote
