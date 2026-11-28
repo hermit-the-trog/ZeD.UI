@@ -955,7 +955,11 @@ end)
 Q.waitFor(2, 300, function()
     if S.h.off then return true end
     local t = H.tt()
-    return t ~= nil and t.d ~= nil and t.d.roostShown == true
+    -- (with the door open a hen walks out by day: she is put back on her perch until the card lists her)
+    if t and t.d and t.d.roostShown == true and #(t.d.birds or {}) == 0 and S.hen then
+        pcall(function() S.hen:getData():setPreferredHutchPosition(0); S.hutch:addAnimalInside(S.hen) end)
+    end
+    return t ~= nil and t.d ~= nil and t.d.roostShown == true and #(t.d.birds or {}) > 0
 end, function(ok)
     if S.h.off then return end
     if not Q.check(ok, "3: the hen house's door is open, so the card lists its birds") then S.h.off = true end
