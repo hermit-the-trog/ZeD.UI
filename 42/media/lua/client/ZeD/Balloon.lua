@@ -554,6 +554,7 @@ local function drawTailRaw(p, box, pl, ox, oy)
         -- the frame under the tail's base opens into the box
         local oyy = down and (box.y + box.h - bwPx) or box.y
         rect(p, x0 + bwc * cell, oyy, (n - 2 * bwc) * cell, bwPx, fill)
+        return x0, down and (box.y + box.h) or (box.y - n * cell), n * cell, n * cell
     else
         local y0 = B.tailOrigin(sbox, pl, bwc) - oy
         local left = pl.side == "right"   -- a balloon right of its control has the tail on its left edge
@@ -567,6 +568,7 @@ local function drawTailRaw(p, box, pl, ox, oy)
         end
         local oxx = left and box.x or (box.x + box.w - bwPx)
         rect(p, oxx, y0 + bwc * cell, bwPx, (n - 2 * bwc) * cell, fill)
+        return left and (box.x - n * cell) or (box.x + box.w), y0, n * cell, n * cell
     end
 end
 
@@ -734,6 +736,8 @@ function B.dismiss()
 end
 
 local _box = { x = 0, y = 0, w = 0, h = 0 }
+B._cover = { p = nil, t = -1e9, x0 = 0, y0 = 0, x1 = 0, y1 = 0 }
+B.COVER_MS = 50   -- a cover drawn longer ago than this is from a frame before (the window's line is whole again)
 
 --- Draw the balloon for content on panel p, pointing at the control's rectangle a (screen px).
 --- opts = { key, prio (2 for the menus), since, owner (whose balloon it is: B.redrawHeld), noClaim }.
@@ -755,9 +759,21 @@ function B.draw(p, c, a, pref, opts)
     local x, y = pl.x - ox, pl.y - oy
     B.drawBox(p, c, x, y, lay)
     _box.x, _box.y, _box.w, _box.h = x, y, lay.w, lay.h
+    -- the balloon's cover in screen px: the box with its shadow (one hairline right and down), then the tail
+    -- (B.lineAround: a window's structure line drawn after its children skips it; Hermit, Nov 28 2026)
+    local u = ZeD.T.hair
+    local cv = B._cover
+    cv.p, cv.t = p, now()
+    cv.x0, cv.y0, cv.x1, cv.y1 = pl.x, pl.y, pl.x + lay.w + u, pl.y + lay.h + u
     -- (QA B12) opts.noTail: a caption with no pointer, as the wheels' approved look (zed_wheels_v1: centered over the
     -- ring); the tail pointed at the top slice whatever the wheel named
-    if not opts.noTail then drawTail(p, _box, pl, ox, oy) end
+    if not opts.noTail then
+        local tx, ty, tw, th = drawTail(p, _box, pl, ox, oy)
+        if tx then
+            cv.x0, cv.y0 = math.min(cv.x0, tx + ox), math.min(cv.y0, ty + oy)
+            cv.x1, cv.y1 = math.max(cv.x1, tx + ox + tw), math.max(cv.y1, ty + oy + th)
+        end
+    end
     -- the slot
     local t = now()
     if S.key ~= key then
@@ -786,6 +802,27 @@ function B.redrawHeld(owner, p)
     if S.owner ~= owner or not S.content or not B.held() then return false end
     if now() - S.t < 4 then return true end   -- (drawn this frame already: the overlay and a hint layer both ask)
     return B.draw(p, S.content, S.anchor, S.pref, { key = S.key, prio = S.prio, since = S.since, owner = owner }) ~= nil
+end
+
+--- A window's vertical structure line from y0 to y1 at x (window px, w wide), drawn by the window after its
+--- children: it leaves out the rows a balloon drawn this frame inside win covers, so the balloon sits over the
+--- line (Hermit, Nov 28 2026: the drawer's divider ran through hints and cards). Returns the pieces drawn.
+function B.lineAround(win, x, y0, y1, w, a, r, g, b)
+    local cv = B._cover
+    local ax, ay = win:getAbsoluteX(), win:getAbsoluteY()
+    local cut = cv.p and now() - cv.t <= B.COVER_MS and ZeD.Atoms and ZeD.Atoms.isAncestor(win, cv.p)
+        and ax + x < cv.x1 and ax + x + w > cv.x0
+    if not cut then
+        if y1 > y0 then win:drawRect(x, y0, w, y1 - y0, a, r, g, b) end
+        return 1
+    end
+    local c0, c1 = cv.y0 - ay, cv.y1 - ay
+    local n = 0
+    local e = math.min(y1, c0)
+    if e > y0 then win:drawRect(x, y0, w, e - y0, a, r, g, b); n = n + 1 end
+    local s = math.max(y0, c1)
+    if y1 > s then win:drawRect(x, s, w, y1 - s, a, r, g, b); n = n + 1 end
+    return n
 end
 
 --- The room a balloon for c takes above a control: its height and the tail (the belt stacks the game's
