@@ -559,7 +559,8 @@ function AB.verboseText(st)
     local R1 = ""
     if st.qn > 1 and st.phase ~= "walk" then R1 = tostring(st.phase == "done" and st.qn or st.qi + 1) .. "/" .. tostring(st.qn) end
     local L2, R2 = "", ""
-    if st.phase == "walk" then L2 = st.next and ZeD.tr("UI_ZeD_ActionBar_Then", st.next) or "" else L2 = st.item or "" end
+    if st.jobLine then L2 = st.jobLine   -- (an add-on's job line in place of the item: AB.addLine)
+    elseif st.phase == "walk" then L2 = st.next and ZeD.tr("UI_ZeD_ActionBar_Then", st.next) or "" else L2 = st.item or "" end
     -- (QA's visual noise audit 18, Nov 20 2026: the count, a percent and the bar said the progress three ways and the
     -- percent cut the item's name; the percent goes, the bar says it. An action with no end keeps its time so far.)
     if (st.phase == "work" or st.phase == "stopped") and st.noend then
@@ -619,6 +620,45 @@ function AB.verboseWidth(st)
     return math.max(60, iw + math.max(w1, w2))
 end
 
+-- ---------------------------------------------------------------------------
+-- A JOB'S LINE (an add-on point, ZeD.API 1). An add-on whose job runs many actions in a row puts its step in the
+-- thought bubble: ZeD.ActionBar.addLine(id, fn) with fn(pn) -> { head = ..., line = ..., tone = "good" | "dim" | nil }
+-- or nil (no job). While an action runs, line takes the bubble's second line (the item's place); while none runs
+-- (waiting, between steps), the bubble shows head over line and no bar. tone colours the head: "good" for the job's
+-- end, "dim" for a stop. The bubble is the Detailed one while a line is up, whatever the Action bar setting: the
+-- line is words. fn runs in pcall; an error is logged once and leaves the line out. The same id again replaces the
+-- earlier one. (Hermit, Nov 28 2026: Loadouts' restock to-do no longer pins at the screen's left edge.)
+-- ---------------------------------------------------------------------------
+AB._lineReg = AB._lineReg or {}
+function AB.addLine(id, fn)
+    if type(fn) ~= "function" then return end
+    for i, e in ipairs(AB._lineReg) do
+        if e.id == id then AB._lineReg[i] = { id = id, fn = fn }; return end
+    end
+    AB._lineReg[#AB._lineReg + 1] = { id = id, fn = fn }
+end
+
+AB.LINE_MAX = 40   -- a job's line in the 3 x 5 face: capitals, cut here with three dots
+function AB.lineText(s)
+    s = ZeD.upper(tostring(s or ""))
+    s = (s:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
+    if #s > AB.LINE_MAX then s = (s:sub(1, AB.LINE_MAX - 3):gsub(" $", "")) .. "..." end
+    return s
+end
+
+--- The first add-on line up for player pn, or nil.
+function AB.lineFor(pn)
+    for _, e in ipairs(AB._lineReg) do
+        local ok, r = pcall(e.fn, pn)
+        if not ok then
+            if ZeD.logOnce then ZeD.logOnce("actionbar line " .. tostring(e.id), tostring(r)) end
+        elseif type(r) == "table" and ((r.line and r.line ~= "") or (r.head and r.head ~= "")) then
+            return r, e.id
+        end
+    end
+    return nil
+end
+
 -- the plain box, no thought bubble: nothing in the game draws it; ZeDUI/tools/qa/test_actionbar.py
 -- renders it outside the game
 function AB.drawVerbose(cv, T, st, a, ms)
@@ -637,6 +677,8 @@ AB.BAR_H = 6
 function AB.drawVerboseBody(cv, T, st, a, ms, px, py, bw)
     local L1, R1, L2, R2 = AB.verboseText(st)
     local c1 = st.phase == "done" and T.positive or ((st.phase == "stopped" or st.phase == "walk") and AB._dim or T.accent)
+    -- (a job's line alone: its head in the accent, the positive colour at its end, dimmed when it stopped)
+    if st.phase == "job" then c1 = (st.tone == "good" and T.positive) or (st.tone == "dim" and AB._dim) or T.accent end
     local rc = st.phase == "stopped" and AB._dim or T.text
     local lc = st.phase == "stopped" and AB._dim or AB._legend
     -- P.text draws its rects at alpha 1 with the colour's rgb: the colour's own alpha and
@@ -658,7 +700,7 @@ function AB.drawVerboseBody(cv, T, st, a, ms, px, py, bw)
     txt(R1, px + bw, py, rc, "57t", "r")
     txt(L2, tx, py + 11, lc, "35t")
     txt(R2, px + bw, py + 11, lc, "35t", "r")
-    if iconed then return end
+    if iconed or st.phase == "job" then return end   -- (a job's line alone has no bar: no action runs)
     local bh = AB.BAR_H
     local bx, by = px, py + 18
     local fx, fy, fwid, fh = bx + 1, by + 1, bw - 2, bh - 2      -- inside the frame
@@ -758,6 +800,21 @@ function ZeD_ActionBarLayer:prerender()
         end
     end
     if not a or a <= 0 then st = nil end
+    -- an add-on's job line (AB.addLine): under a running action's name, or the bubble's two lines when none runs
+    local job = (#AB._lineReg > 0) and AB.lineFor(pn) or nil
+    if job then
+        if st then
+            st.jobLine = (job.line and job.line ~= "") and AB.lineText(job.line) or nil
+        else
+            local js = self._jobSt or {}
+            self._jobSt = js
+            js.phase, js.label, js.item, js.tone = "job", AB.lineText(job.head or ""), AB.lineText(job.line or ""), job.tone
+            js.noend, js.frac, js.qi, js.qn, js.el, js.icon, js.jobLine = true, 0, 0, 1, 0, nil, nil
+            st, a = js, 1
+        end
+    elseif st then
+        st.jobLine = nil
+    end
     -- what the character says over their head (ZeD_Bubbles: read from the engine, drawn here)
     local Bb = ZeD.Bubbles
     pcall(Bb.poll, pn, chr)
@@ -781,7 +838,8 @@ function ZeD_ActionBarLayer:prerender()
     local L = self._lay or {}
     self._lay = L
     local W, H = AB.sizeSimple()
-    local bar = st and (mode == "simple" and "simple" or "thought") or nil
+    -- (a job's line is words: the Detailed bubble while one is up, whatever the setting)
+    local bar = st and ((mode == "simple" and not job) and "simple" or "thought") or nil
     Bb.layout(L, bar, st and bar == "thought" and AB.verboseWidth(st) or 0, sp, math.floor((screenR - HX) / k), W, H, AB.GAP)
     Bb.layoutNotes(L, notes, math.floor((screenR - HX) / k))
     local x0, y0, x1, y1 = HX + L.x0 * k, HY + L.y0 * k, HX + L.x1 * k, HY + L.y1 * k

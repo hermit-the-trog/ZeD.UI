@@ -21,6 +21,7 @@
 --     ZeD.ItemCard.addGen            a value the card's model is rebuilt on
 --     ZeD.Options.addGroup / addRows / joinPreset   (shared/ZeD/AddonOptions.lua)
 --     ZeD.PxIcon.addWarm / addMark   pixel icons warmed early, an icon's mark color
+--     ZeD.ActionBar.addLine          a job's step in the thought bubble over the head
 --     (older points: ZeD_CharacterWindow.addTab, ZeD.Belt.addBox, ZeD.GridLayout.register,
 --     ZeD.ItemRules.register, ZeD.ContainerControls.addProvider, ZeD.HealthTab.addExtras,
 --     ZeD.ObjectCards.register; docs/reference/HOOK_MAP.md)
