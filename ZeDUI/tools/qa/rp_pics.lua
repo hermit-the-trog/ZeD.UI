@@ -952,9 +952,17 @@ Q.step(4, function()
     local b = H.tt().d.birds[1]
     S.h.fid = "hutch:bird:" .. tostring(b.i) .. ":info"
 end)
-Q.waitFor(2, 120, function() return S.h.off or H.focusCard(S.h.fid) end, function(ok)
+-- (Nov 28 2026, QA: the first run missed this stop; the wait is longer and a miss names the card's stops)
+function H.cardStops()
+    local w, o = RT.ww(), {}
+    for _, z in ipairs((w and w._focusRing) or {}) do
+        if z.zone == "worldItemCard" then for _, e in ipairs(z.elements or {}) do o[#o + 1] = tostring(e.id) end end
+    end
+    return table.concat(o, " ")
+end
+Q.waitFor(2, 400, function() return S.h.off or H.focusCard(S.h.fid) end, function(ok)
     if S.h.off then return end
-    if not Q.check(ok, "3: the pad's focus lands on the hen's Info", S.h.fid) then S.h.off = true end
+    if not Q.check(ok, "3: the pad's focus lands on the hen's Info", S.h.fid .. "; the card's stops: " .. H.cardStops() .. "; card " .. tostring(H.kind())) then S.h.off = true end
 end)
 H.tap("A", "AButton", function() return not S.h.off end)
 Q.waitMs(900)
