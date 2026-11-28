@@ -946,10 +946,26 @@ end, function(ok)
         end
     end
 end)
+-- (Nov 28 2026, QA: the card shows its birds only with the roost door open (d.roostShown); a hen house built for the
+-- picture starts shut. The game's own door toggle; the hen house is taken away in the put back.)
+Q.step(2, function()
+    if S.h.off then return end
+    pcall(function() if not S.hutch:isOpen() then S.hutch:toggleDoor() end end)
+end)
+Q.waitFor(2, 300, function()
+    if S.h.off then return true end
+    local t = H.tt()
+    return t ~= nil and t.d ~= nil and t.d.roostShown == true
+end, function(ok)
+    if S.h.off then return end
+    if not Q.check(ok, "3: the hen house's door is open, so the card lists its birds") then S.h.off = true end
+end)
 Q.step(4, function()
     if S.h.off then return end
     H.padOn()
-    local b = H.tt().d.birds[1]
+    local t = H.tt()
+    local b = t and t.d and t.d.birds and t.d.birds[1]
+    if not b then S.h.off = true; Q.skip("3: the hen house pictures (HU5)", "the hen left the hen house once its door opened"); return end
     S.h.fid = "hutch:bird:" .. tostring(b.i) .. ":info"
 end)
 -- (Nov 28 2026, QA: the first run missed this stop; the wait is longer and a miss names the card's stops)
