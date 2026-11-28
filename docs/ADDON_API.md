@@ -131,6 +131,20 @@ Before 1.0 ZeD's own `Settings.lua` made the two under ZeD's owner. The add-on c
 `ZeD.PxIcon.addMark(id, "blue" | "red" | "gold")`: the color of an icon's plus, minus or arrow (an id ZeD colors keeps
 its color). The pictures live in `media/textures/ZeD/wheel/<size>/zw_<id>.png` (and `_mk.png` for the mark).
 
+### Over the head: a job's line in the thought bubble (`ZeD_ActionBar.lua`)
+
+```lua
+ZeD.ActionBar.addLine("restock", function(pn)
+    return { head = "Restock", line = "Bandage x2 from the Bathroom Cabinet", tone = nil }   -- nil: no job
+end)
+```
+
+For a job that runs many actions in a row. While an action runs, `line` takes the bubble's second line (where the
+item's name goes); while none runs, the bubble shows `head` over `line` and no bar. `tone` colours the head: `"good"`
+at the job's end, `"dim"` for a stop; return the end for a moment, then nil. Both lines are drawn in capitals in the
+3 x 5 face, cut at `ZeD.ActionBar.LINE_MAX` (40). The bubble is the Detailed one while a line is up, whatever the
+Action bar setting. Loadouts: the restock's step ("Walking to 2 of 3 | 0:40 left") and its end ("Restock done").
+
 ### Right-click rows
 
 A row added to the game's context menu shows in ZeD's menu as it is (`ContextMenuRegistry.lua`). Fields ZeD reads on
