@@ -1,0 +1,11 @@
+# ZeDUI/tools/qa/tet_check.txt (Nov 29 2026, QA): Inventory Tetris beside ZeD-GUI (Hermit: "QA checks it"). The save's
+# mods: ZeD_UI with INVENTORY_TETRIS (3775513231) or INVENTORY_TETRIS + EQUIPMENT_UI (3397561666). rt_inventory.lua is
+# ZeD's own moves (the drag both ways, pad X both ways) with Tetris on; tet_check.lua is the grid, the step-aside and
+# the safe-mode baseline with Tetris's own moves. gallery_unload.lua first: the QA character's bag is full, and
+# Tetris drops a thing with no room in its grid on the floor (the first run's pan never reached the bag).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+gallery_unload.lua | unl | timeout=120
+rt_inventory.lua | rt_inv | timeout=1800
+tet_check.lua | tet | timeout=600
+gallery_reload.lua | rel | timeout=120

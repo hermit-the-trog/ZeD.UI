@@ -1,0 +1,3 @@
+# ZeDUI/tools/qa/tet_base.txt (Nov 29 2026, QA): Inventory Tetris with ZeD OFF, the baseline for tet_check.txt.
+#   zedqa_mods_run.ps1 -NoZeD -ModList <EQUIPMENT_UI, INVENTORY_TETRIS, ZeDQAShim> -Mode fullscreen4k -Manifest tet_base.txt
+tet_base.lua | tetb | timeout=120

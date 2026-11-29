@@ -1,6 +1,6 @@
--- (Nov 20 2026, QA: OUT OF DATE since beta 21. This script sets one or more of the retired per-piece Simple switches,
--- which nothing reads now (one Style switch: ZeD.Settings.lookStyleOption, 1 Full, 2 Lite). A Simple leg runs against
--- Full; a Full pick is a no-op. To reuse it, set lookStyleOption instead (the value only). Not in the release test.)
+-- (Nov 29 2026, QA, the 1.0 gallery retake: the retired per-piece Simple switches are now ZeD.Settings.lookStyleOption,
+-- 1 Full, 2 Lite. Each "Simple" leg below sets Lite on that one switch and Full after; the picture names stay. Before
+-- this, from Nov 20, a Simple leg ran against Full.)
 -- ZeDUI/tools/qa/gallery_b19_b.lua  (Nov 17 2026, QA): the beta 19 gallery recapture, second half
 -- (ZeDUI/workshop/gallery/B19_RECAPTURE.md). Spreads 35, 38, 39, 40, 42, 45, 47, 48, 53, 54 and six new captures.
 -- Run after gallery_b11_look.lua (Dark, PZ Teal, the debug readout off), gallery_daylight.lua, gallery_b10_glasses.lua
@@ -258,7 +258,7 @@ S.step(10, function()
     pcall(function() S.zdaWas = p:isZombiesDontAttack() end)
     S.todWas = getGameTime():getTimeOfDay()
     S.optWas = {}
-    for _, k in ipairs({ "watchPlaceOption", "watchStyleOption", "dashStyleOption", "devicesStyleOption", "beltStyleOption",
+    for _, k in ipairs({ "watchPlaceOption", "lookStyleOption",
                          "glyphOption", "gridTintOption", "appliancesOption", "safeModeOption", "messagesCatchOption", "messagesToastOption" }) do
         local o = St[k]
         if o then S.optWas[k] = o:getValue() end
@@ -266,8 +266,8 @@ S.step(10, function()
     if ZEDQA_LAYOUT_SNAP then S.snap = ZEDQA_LAYOUT_SNAP() end
     S.findKit()
     -- Full everywhere, tiles plain, safe mode off (the rows' defaults)
-    S.setOpt(St.gridTintOption, 1); S.setOpt(St.devicesStyleOption, 1); S.setOpt(St.dashStyleOption, 1)
-    S.setOpt(St.beltStyleOption, 1); S.setOpt(St.watchStyleOption, 1); S.setOpt(St.safeModeOption, 1)
+    S.setOpt(St.gridTintOption, 1); S.setOpt(St.lookStyleOption, 1); S.setOpt(St.lookStyleOption, 1)
+    S.setOpt(St.lookStyleOption, 1); S.setOpt(St.lookStyleOption, 1); S.setOpt(St.safeModeOption, 1)
     pcall(function() ZeD.applyTheme((GAL_LOOK and GAL_LOOK[1]) or "dark", (GAL_LOOK and GAL_LOOK[2]) or "teal", S.look[3]) end)
     if ZEDQA_HOME then pcall(ZEDQA_HOME, "gb19b") end
     if ZEDQA_SPEED then ZEDQA_SPEED(1) elseif getGameSpeed() ~= 1 then setGameSpeed(1) end
@@ -484,7 +484,7 @@ S.step(10, function()
         return
     end
     S.moveTo(S.Car.v:getX() + 2.5, S.Car.v:getY() + 0.5, S.Car.v:getZ())
-    S.setOpt(S.St.dashStyleOption, 1)
+    S.setOpt(S.St.lookStyleOption, 1)
 end)
 S.step(30, function()
     if not S.Car.v then return end
@@ -503,7 +503,7 @@ S.step(30, function()
 end)
 S.step(20, function()
     if not S.Car.v then return end
-    S.setOpt(S.St.dashStyleOption, 2)
+    S.setOpt(S.St.lookStyleOption, 2)
     local ok, e = pcall(ZeD.Seats.toggle, S.p, S.Car.v)
     if not ok then S.say("ERR seat key (Simple): " .. tostring(e)) end
 end)
@@ -553,7 +553,7 @@ S.step(30, function() if S.Car.inside then S.shot("gb_plain_dash") end end)
 -- the CD receiver up close, the Full dashboard
 S.step(10, function()
     if not S.Car.inside then return end
-    S.setOpt(S.St.dashStyleOption, 1)
+    S.setOpt(S.St.lookStyleOption, 1)
     local v = S.Car.v
     local part = v:getPartById("Radio")
     if not part then S.notTaken("g5_car_radio", "the sedan has no Radio part"); S.Car.noRadio = true; return end
@@ -594,7 +594,7 @@ end)
 S.step(30, function()
     if not S.Car.v then return end
     if ZEDQA_CAR_AWAY then ZEDQA_CAR_AWAY(S.Car.v, S.Car.key) end
-    S.setOpt(S.St.dashStyleOption, 1)
+    S.setOpt(S.St.lookStyleOption, 1)
 end)
 S.step(40, function() S.moveTo(S.home.x, S.home.y, S.home.z) end)
 
@@ -827,7 +827,7 @@ S.step(10, function() pcall(S.Focus.releaseFocus); S.lock(false); S.pairShut() e
 
 -- ===================================================================== 45 full or simple (away)
 S.step(10, function()
-    S.setOpt(S.St.watchStyleOption, 2)
+    S.setOpt(S.St.lookStyleOption, 2)
     S.setOpt(S.St.watchPlaceOption, 2)
     S.wear("DigitalBlack")
 end)
@@ -835,16 +835,16 @@ S.step(30, function() S.pre() end)
 S.step(30, function() S.shot("gb_simple_watch") end)
 S.step(5, function()
     S.wear(nil)
-    S.setOpt(S.St.watchStyleOption, 1)
+    S.setOpt(S.St.lookStyleOption, 1)
     S.setOpt(S.St.watchPlaceOption, S.optWas.watchPlaceOption)
-    S.setOpt(S.St.beltStyleOption, 2)
+    S.setOpt(S.St.lookStyleOption, 2)
 end)
 S.step(10, function() S.pre() end)
 S.step(30, function() S.shot("gb_simple_belt") end)
-S.step(5, function() S.setOpt(S.St.beltStyleOption, 1) end)
+S.step(5, function() S.setOpt(S.St.lookStyleOption, 1) end)
 S.R = {}
 S.step(10, function()
-    S.setOpt(S.St.devicesStyleOption, 2)
+    S.setOpt(S.St.lookStyleOption, 2)
     S.R.prim, S.R.sec = S.p:getPrimaryHandItem(), S.p:getSecondaryHandItem()
     S.R.radio = S.give("Base.RadioBlack")
     local dd = S.R.radio and S.R.radio:getDeviceData()
@@ -877,7 +877,7 @@ S.step(10, function()
     local w = S.cw(); if S.R.hc then w:setHeight(S.R.hc); S.ww():setHeight(S.R.hw) end
     pcall(function() S.R.radio:getDeviceData():setIsTurnedOn(false) end)
     S.p:setPrimaryHandItem(S.R.prim); S.p:setSecondaryHandItem(S.R.sec)
-    S.setOpt(S.St.devicesStyleOption, 1)
+    S.setOpt(S.St.lookStyleOption, 1)
     pcall(S.CW.openTab, S.pn, "loot")
     S.pairShut()
 end)

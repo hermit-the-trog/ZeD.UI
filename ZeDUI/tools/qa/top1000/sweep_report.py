@@ -132,6 +132,16 @@ for r in rows:
     r["tested_mod"] = res[1]
     r["result_note"] = res[2]
     r["tested_on"] = ("%s (%s)" % (HASH, res[3])) if res[3] else ""
+# the director's calls after a check in the game (a sweep sees errors, not a mod's own screens): these win
+CONFLICTS = {
+    # Inventory Tetris, both items (Hermit, Nov 29 2026: "inventory Tetris does not work. It is not compatible. It is
+    # similar to Neat UI where it just replaces the inventory screens." QA's tet_check.lua: with ZeD on, its grids never show)
+    "3397561666": "replaces the inventory screens; pick one (Hermit, Nov 29 2026, after QA's check in the game: with ZeD on, Tetris's grids never show)",
+    "3775513231": "replaces the inventory screens; pick one (Hermit, Nov 29 2026, after QA's check in the game: with ZeD on, Tetris's grids never show)",
+}
+for r in rows:
+    if r["workshop_id"] in CONFLICTS:
+        r["zed_result"], r["result_note"] = "Conflict", CONFLICTS[r["workshop_id"]]
 # a broken mod whose community fix is in the list and loads with no errors: say so on the broken one
 for r in rows:
     if r["zed_result"].startswith("Breaks"):

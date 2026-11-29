@@ -1,6 +1,6 @@
--- (Nov 20 2026, QA: OUT OF DATE since beta 21. This script sets one or more of the retired per-piece Simple switches,
--- which nothing reads now (one Style switch: ZeD.Settings.lookStyleOption, 1 Full, 2 Lite). A Simple leg runs against
--- Full; a Full pick is a no-op. To reuse it, set lookStyleOption instead (the value only). Not in the release test.)
+-- (Nov 29 2026, QA, the 1.0 gallery retake: the retired per-piece Simple switches are now ZeD.Settings.lookStyleOption,
+-- 1 Full, 2 Lite. Each "Simple" leg below sets Lite on that one switch and Full after; the picture names stay. Before
+-- this, from Nov 20, a Simple leg ran against Full.)
 -- ZeDUI/tools/qa/gallery_v1_c3_b.lua  (Nov 17 2026, QA): the ZeD-GUI 1.0 gallery's lived-in retakes, part b: chapters
 -- 64 Controller, 66 Quick Actions and 73 Immersive or Simple, all on the West Point Fossoil's forecourt beside the pump
 -- and the story's station wagon (spot pump). Same content and settings as the captures they replace; the new rule: the
@@ -86,14 +86,14 @@ Q.step(10, function()
     B.wins = C3.snapWins()
     B.prim, B.sec = B.p:getPrimaryHandItem(), B.p:getSecondaryHandItem()
     B.home = { x = B.p:getX(), y = B.p:getY(), z = B.p:getZ() }
-    for _, k in ipairs({ "watchPlaceOption", "watchStyleOption", "dashStyleOption", "devicesStyleOption", "beltStyleOption", "glyphOption" }) do
+    for _, k in ipairs({ "watchPlaceOption", "lookStyleOption", "glyphOption" }) do
         local o = B.St[k]
         if o then B.optWas[k] = o:getValue() end
     end
     B.padStateWas = B.MM.padState
     B.forceWas = B.MM.forceGamepad
     B.findKit()
-    B.setOpt(B.St.devicesStyleOption, 1); B.setOpt(B.St.dashStyleOption, 1); B.setOpt(B.St.beltStyleOption, 1); B.setOpt(B.St.watchStyleOption, 1)
+    B.setOpt(B.St.lookStyleOption, 1); B.setOpt(B.St.lookStyleOption, 1); B.setOpt(B.St.lookStyleOption, 1); B.setOpt(B.St.lookStyleOption, 1)
     C3.theme((GAL_LOOK and GAL_LOOK[1]) or "dark", (GAL_LOOK and GAL_LOOK[2]) or "teal", B.look[3])
     C3.listView(true)
     C3.go(Q, "pump", "SE")
@@ -205,7 +205,7 @@ end)
 -- ===================================================================== 73 Immersive or Simple (the same spot)
 Q.step(10, function()
     C3.pairShut()
-    B.setOpt(B.St.watchStyleOption, 2)
+    B.setOpt(B.St.lookStyleOption, 2)
     B.setOpt(B.St.watchPlaceOption, 2)
     B.wear("DigitalBlack")
 end)
@@ -213,14 +213,14 @@ Q.step(60, function() C3.park() end)
 Q.step(10, function() Q.shot("gb_simple_watch") end)
 Q.step(5, function()
     B.wear(nil)
-    B.setOpt(B.St.watchStyleOption, 1)
+    B.setOpt(B.St.lookStyleOption, 1)
     B.setOpt(B.St.watchPlaceOption, B.optWas.watchPlaceOption)
-    B.setOpt(B.St.beltStyleOption, 2)
+    B.setOpt(B.St.lookStyleOption, 2)
 end)
 Q.step(40, function() Q.shot("gb_simple_belt") end)
-Q.step(5, function() B.setOpt(B.St.beltStyleOption, 1) end)
+Q.step(5, function() B.setOpt(B.St.lookStyleOption, 1) end)
 Q.step(10, function()
-    B.setOpt(B.St.devicesStyleOption, 2)
+    B.setOpt(B.St.lookStyleOption, 2)
     B.radio = B.give("Base.RadioBlack")
     local dd = B.radio and B.radio:getDeviceData()
     if dd then dd:setHasBattery(true); dd:setPower(0.8); dd:setIsTurnedOn(true); dd:setDeviceVolume(0.5); dd:setChannel(98000) end
@@ -245,7 +245,7 @@ Q.step(10, function()
     local w = C3.CW(); if B.hc then w:setHeight(B.hc); C3.WW():setHeight(B.hw) end
     pcall(function() B.radio:getDeviceData():setIsTurnedOn(false) end)
     B.p:setPrimaryHandItem(B.prim); B.p:setSecondaryHandItem(B.sec)
-    B.setOpt(B.St.devicesStyleOption, 1)
+    B.setOpt(B.St.lookStyleOption, 1)
     C3.charTab("loot")
     C3.pairShut()
 end)
@@ -280,7 +280,7 @@ Q.waitFor(10, 600, function() return STORY and STORY.car and ZEDQA_CAR_READY and
     local okE, why = ZEDQA_CAR_ENTER(v, 0)
     if not okE then B.carWhy = why; return end
     B.inside = true
-    B.setOpt(B.St.dashStyleOption, 2)
+    B.setOpt(B.St.lookStyleOption, 2)
     pcall(function() v:setKeysInIgnition(true) end)
     B.tries, B.t = 0, 0
 end)

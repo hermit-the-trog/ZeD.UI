@@ -1,0 +1,20 @@
+# ZeDUI/tools/qa/gallery_v2_story.txt (Nov 29 2026, QA): the 1.0 gallery retake on current main (Hermit: "Retake all
+# of them"), the Fossoil story: every story_* beat (gallery_story_shots.lua) and journal_kills_1. gallery_b11_t1b.txt's
+# run with the 1.0 rules added (the glasses, the console hidden, the load under its limit); gallery_nov1_story.lua left
+# out (none of its pictures is in the 1.0 book).
+#   zedqa_mods_run.ps1 -ModList zed_only_mods.txt -Mode fullscreen4k -Manifest gallery_v2_story.txt   (QA only)
+zedqa_prelude.lua | pre | timeout=120
+zedqa_pin_windows.lua | pnw | timeout=60
+gallery_b11_look.lua | g14l | timeout=60
+gallery_daylight.lua | day | timeout=120
+gallery_b10_glasses.lua | gls | timeout=60
+gallery_hidecon.lua | hcn | timeout=60
+gallery_story_stage.lua | sts | timeout=600
+gallery_unload.lua | unl | timeout=120
+gallery_story_shots.lua | stz | timeout=1500
+gallery_reload.lua | rel | timeout=120
+gallery_story_teardown.lua | stt | timeout=600
+gallery_b11_look.lua | g14l2 | timeout=60
+gallery_hidecon.lua | hcn2 | timeout=60
+gallery_journal_kills.lua | jk | timeout=300
+gallery_t14_end.lua | g14e | timeout=60

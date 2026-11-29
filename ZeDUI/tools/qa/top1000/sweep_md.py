@@ -12,7 +12,7 @@ link = lambda r: "[%s](https://steamcommunity.com/sharedfiles/filedetails/?id=%s
 cell = lambda s: (s or "").replace("|", "/").replace("\n", " ")
 subs = lambda r: int(r["subscribers"] or 0)
 ORDER = ["Supported, loads with no errors", "Supported, loads (the mod's own errors)", "Loads with no errors", "Loads (the mod's own errors)",
-         "Problem with ZeD", "Errors, not yet compared with ZeD off", "Breaks the game on 42.22", "Did not load", "Not testable", "Not tested"]
+         "Conflict", "Problem with ZeD", "Errors, not yet compared with ZeD off", "Breaks the game on 42.22", "Did not load", "Not testable", "Not tested"]
 L = ["<!-- sweep results: begin -->", "## Tested with ZeD in game (Nov 28-29 2026, QA)", "",
      "Every entry was turned on in the QA save with ZeD-GUI last, in batches of about 50, and played through the same "
      "checks the collection run uses: ZeD's start check and step aside, both windows on every tab, the right-click menus, "
@@ -50,6 +50,7 @@ def table(title, pick, cols=("note",), limit=None, intro=None):
     L.append("")
 
 
+table("Conflicts", lambda r: r["zed_result"] == "Conflict")
 table("Problems with ZeD", lambda r: r["zed_result"] == "Problem with ZeD")
 table("Breaks the game on 42.22, with or without ZeD", lambda r: r["zed_result"] == "Breaks the game on 42.22")
 table("Did not load", lambda r: r["zed_result"] == "Did not load")
