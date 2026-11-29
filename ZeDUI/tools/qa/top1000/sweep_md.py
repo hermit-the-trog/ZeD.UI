@@ -11,7 +11,7 @@ cnt = collections.Counter(r["zed_result"] for r in rows)
 link = lambda r: "[%s](https://steamcommunity.com/sharedfiles/filedetails/?id=%s)" % (r["name"].replace("|", "/").replace("[", "(").replace("]", ")"), r["workshop_id"])
 cell = lambda s: (s or "").replace("|", "/").replace("\n", " ")
 subs = lambda r: int(r["subscribers"] or 0)
-ORDER = ["Supported, compatible", "Supported, compatible (the mod's own errors)", "Compatible", "Compatible (the mod's own errors)",
+ORDER = ["Supported, loads with no errors", "Supported, loads (the mod's own errors)", "Loads with no errors", "Loads (the mod's own errors)",
          "Problem with ZeD", "Errors, not yet compared with ZeD off", "Breaks the game on 42.22", "Did not load", "Not testable", "Not tested"]
 L = ["<!-- sweep results: begin -->", "## Tested with ZeD in game (Nov 28-29 2026, QA)", "",
      "Every entry was turned on in the QA save with ZeD-GUI last, in batches of about 50, and played through the same "
@@ -24,8 +24,12 @@ L = ["<!-- sweep results: begin -->", "## Tested with ZeD in game (Nov 28-29 202
 for k in ORDER + sorted(set(cnt) - set(ORDER)):
     if cnt.get(k):
         L.append("| %s | %d |" % (k, cnt[k]))
-L += ["", "Compatible means it loaded and ran beside ZeD with no Lua error from ZeD's side. With the mod's own errors "
-      "means it logs Lua errors on 42.22 whether ZeD is on or off.", ""]
+# (Hermit, Nov 29 2026: "We can't say that it's compatible if you haven't checked.")
+L += ["", "Loads with no errors means it loaded and ran beside ZeD through those checks with no Lua error from ZeD's "
+      "side. It does not mean the mod's own parts were seen working: a mod that draws in a game window ZeD replaces "
+      "(the inventory, for one) can load with no errors and still not show. Say \"compatible\" or \"works with\" "
+      "only for a mod checked in the game. The mod's own errors means it logs Lua errors on 42.22 whether ZeD is "
+      "on or off.", ""]
 
 
 def table(title, pick, cols=("note",), limit=None, intro=None):
@@ -53,7 +57,7 @@ table("Errors not yet compared with ZeD off", lambda r: r["zed_result"].startswi
 table("Not testable here", lambda r: r["zed_result"] == "Not testable", limit=60,
       intro="Mostly Java mods (they need ZombieBuddy's files copied into the game's folder by hand), mods made only for "
             "other game versions, and items gone from Steam.")
-table("Compatible, with the mod's own errors (the 40 most subscribed)", lambda r: r["zed_result"].endswith("(the mod's own errors)"), limit=40)
+table("Loads, with the mod's own errors (the 40 most subscribed)", lambda r: r["zed_result"].endswith("(the mod's own errors)"), limit=40)
 if os.path.isfile(FIND):
     L += ["### What the sweep found on ZeD's side", ""]
     for ln in open(FIND, encoding="utf-8"):

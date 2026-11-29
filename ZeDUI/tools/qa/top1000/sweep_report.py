@@ -55,7 +55,7 @@ def judge(e, facts, errs, names, batch):
         return ("Not testable", "", e.get("why", ""), batch)
     if e.get("status") == "breaks" and "floods Lua errors" in e.get("why", ""):
         # (set aside so its batch could be judged: it throws every frame with ZeD on or off, and ZeD is not why)
-        return ("Compatible (the mod's own errors)", "", e.get("why", ""), batch)
+        return ("Loads (the mod's own errors)", "", e.get("why", ""), batch)
     if e.get("status") == "breaks":
         return ("Breaks the game on 42.22", "", e.get("why", ""), batch)
     if e.get("status") == "untestable":
@@ -86,9 +86,11 @@ def judge(e, facts, errs, names, batch):
         if wo is None:
             return ("Errors, not yet compared with ZeD off", mid, "%d Lua error(s) in its code with ZeD on%s: %s" % (n, " (ZeD in the trace)" if zed else "", "; ".join(at)), batch)
         if own:
-            return ("Compatible (the mod's own errors)", mid, "%d Lua error(s) thrown in its own code, the same with ZeD off: %s" % (n, "; ".join(at)) + ("; " + "; ".join(notes) if notes else ""), batch)
+            return ("Loads (the mod's own errors)", mid, "%d Lua error(s) thrown in its own code, the same with ZeD off: %s" % (n, "; ".join(at)) + ("; " + "; ".join(notes) if notes else ""), batch)
         return ("Problem with ZeD", mid, "%d Lua error(s) in its code only with ZeD on%s: %s" % (n, " (ZeD in the trace)" if zed else "", "; ".join(at)) + ("; " + "; ".join(notes) if notes else ""), batch)
-    return ("Compatible", mid, "; ".join(notes), batch)
+    # (Hermit, Nov 29 2026: "We can't say that it's compatible if you haven't checked." The sweep sees errors, not the
+    # mod's own parts working, so its best result is "Loads with no errors", never "Compatible".)
+    return ("Loads with no errors", mid, "; ".join(notes), batch)
 
 
 for b in plan["batches"]:
@@ -117,7 +119,7 @@ for b in plan["batches"]:
 cw = batch_facts("cw47", CW_CON)
 for e in plan["in_collection_run"]:
     note = ""
-    result[e["wsid"]] = ("Compatible" if cw["ran"] else "Not tested", "", "tested in the collection run (52 mods at once)", "cw47")
+    result[e["wsid"]] = ("Loads with no errors" if cw["ran"] else "Not tested", "", "tested in the collection run (52 mods at once)", "cw47")
 
 cols = ["zed_result", "tested_mod", "result_note", "tested_on"]
 fields = list(rows[0].keys())
@@ -126,17 +128,17 @@ for c in cols:
         fields.append(c)
 for r in rows:
     res = result.get(r["workshop_id"], ("Not tested", "", "", ""))
-    r["zed_result"] = ("Supported, " + res[0][0].lower() + res[0][1:]) if r.get("zed_support") and res[0].startswith("Compatible") else res[0]
+    r["zed_result"] = ("Supported, " + res[0][0].lower() + res[0][1:]) if r.get("zed_support") and res[0].startswith("Loads") else res[0]
     r["tested_mod"] = res[1]
     r["result_note"] = res[2]
     r["tested_on"] = ("%s (%s)" % (HASH, res[3])) if res[3] else ""
-# a broken mod whose community fix is in the list and tested compatible: say so on the broken one
+# a broken mod whose community fix is in the list and loads with no errors: say so on the broken one
 for r in rows:
     if r["zed_result"].startswith("Breaks"):
         base = r["name"].split("[")[0].strip()
         for f in rows:
-            if f is not r and f["name"].startswith(base) and re.search(r"fix|compatib", f["name"], re.I) and f["zed_result"].startswith(("Compatible", "Supported")):
-                r["result_note"] += "; the list's #%s (%s) tested compatible" % (f["n"], f["name"])
+            if f is not r and f["name"].startswith(base) and re.search(r"fix|compatib", f["name"], re.I) and f["zed_result"].startswith(("Loads", "Supported")):
+                r["result_note"] += "; the list's #%s (%s) loads with no errors" % (f["n"], f["name"])
 with open(sweep.CSV, "w", encoding="utf-8-sig", newline="") as f:
     w = csv.DictWriter(f, fieldnames=fields)
     w.writeheader()
