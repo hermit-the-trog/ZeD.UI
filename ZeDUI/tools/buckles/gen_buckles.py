@@ -953,14 +953,19 @@ def engineer():
 def metalworker():
     b = make_plate("metalworker")
     sh = FIELD_H + 0.3
-    shell = M().ellipse(C, 14, 10.5, 9.5).poly([(19, 15), (38, 15), (35, 24), (31, 26.5), (26, 26.5), (22, 24)])   # hood
+    # (Hermit, Nov 28 2026: the faceplate "a little too Daft Punk robotic") a welding hood as it is: a shield-shaped
+    # shell, wide at the brow and angled down to a chin, a crease down the middle, a small lens window in a raised frame
+    # (dark green glass), the headgear pivots at the sides
+    shell = M().poly([(C - 9.5, 5.5), (C + 9.5, 5.5), (C + 11.5, 9.5), (C + 11.5, 17.5), (C + 7.5, 23.5), (C, 26.5),
+                      (C - 7.5, 23.5), (C - 11.5, 17.5), (C - 11.5, 9.5)])
     b.relief(shell, height=2.1, bevel=3.0, on=sh, polish=0.85)
-    b.relief(M().rect(20, 9, 17, 8), height=0.8, bevel=1, on="current", flat=True)                   # lens frame
-    b.relief(M().rect(21, 10, 15, 6).get(), height=0.2, bevel=1, on=sh + 2.4, mat="green", flat=True, polish=1.0)   # (Nov 28 2026: the lens green)
-    for y_ in range(10, 16):
-        for x_ in range(21, 36): b.lock[(x_, y_)] = 2 if y_ > 11 else 3                                # dark welding glass
-    b.lock[(22, 10)] = 7; b.lock[(23, 10)] = 6; b.lock[(22, 11)] = 6
-    for sgn in (-1, 1): b.dome(C + sgn * 10.5, 14.5, 1.6, 1.6, height=2.2, on=sh, polish=1.0)        # headgear pivots
+    b.relief(M().line([(C, 16.5), (C, 25.5)], 1.0).get(0.5), height=0.4, bevel=1, on="current", flat=True, polish=1.0)   # the crease
+    b.relief(M().rect(23, 9, 11, 6), height=0.8, bevel=1, on="current", flat=True)                     # lens frame
+    b.relief(M().rect(24, 10, 9, 4).get(), height=0.2, bevel=1, on=sh + 2.4, mat="green", flat=True, polish=1.0)   # the lens, green
+    for y_ in range(10, 14):
+        for x_ in range(24, 33): b.lock[(x_, y_)] = 2 if y_ > 10 else 3                                # dark welding glass
+    b.lock[(24, 10)] = 7; b.lock[(25, 10)] = 6
+    for sgn in (-1, 1): b.dome(C + sgn * 11.5, 13.0, 1.6, 1.6, height=2.2, on=sh, polish=1.0)          # headgear pivots
     sh = sh
     # the arc, a light blue gemstone (Hermit, Nov 28 2026): a four-point star cut stone, lit from the upper left, its
     # facets stepping down to the lower right, a cross of smaller points behind it
