@@ -626,7 +626,7 @@ local function verbsFor(part, chr)
     if part:getId() == "lightbar" then add("repairLightbar") end
     if hasType and not item and part:getTable("install") then add("install") end
     if hasType and item then
-        local fixes = FixingManager.getFixes(item)
+        local fixes = ZeD.getFixes(item)
         if part:getScriptPart():isRepairMechanic() and fixes and not fixes:isEmpty() then add("fix") end
     end
     if part:isContainer() and part:getContainerContentType() == "Air" and item then
@@ -770,7 +770,7 @@ local function fixRows(part, chr)
     local rows = {}
     local item = part:getInventoryItem()
     if not item then return rows end
-    local fixes = FixingManager.getFixes(item)
+    local fixes = ZeD.getFixes(item)
     if not fixes then return rows end
     for fi = 0, fixes:size() - 1 do
         local fixing = fixes:get(fi)
@@ -1815,7 +1815,7 @@ function MT.repairOnlyOff(part)
         local item = part:getInventoryItem()
         local itype = part:getItemType()
         if item and itype and not itype:isEmpty() and not part:getScriptPart():isRepairMechanic() then
-            local fixes = FixingManager.getFixes(item)
+            local fixes = ZeD.getFixes(item)
             yes = fixes ~= nil and not fixes:isEmpty()
         end
     end)

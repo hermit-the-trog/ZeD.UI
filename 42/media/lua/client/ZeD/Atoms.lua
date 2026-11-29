@@ -1975,6 +1975,16 @@ end
 -- The least room a player's part needs for ZeD's pair with a drawer open, in design units (the director, Nov 13 2026,
 -- choice A: below it that player gets the game's own windows). At the game's scale on a 1080p TV a half fits (960 x
 -- 1080) and a quarter (960 x 540) does not; a 4K TV's quarters fit at 1.75; the Steam Deck's halves (640 x 800) do not.
+-- An item's repairs from the game (FixingManager.getFixes), or nil. A mod's fixing script with no RequiredItem
+-- makes getFixes throw a Java NullPointerException (QA sweep sw17, Nov 29 2026); the item cards and the car
+-- screen ask from their render, so a throw reads as no repairs and the window keeps drawing.
+function ZeD.getFixes(item)
+    if not (FixingManager and item) then return nil end
+    local ok, list = pcall(FixingManager.getFixes, item)
+    if ok then return list end
+    return nil
+end
+
 ZeD.SPLIT_MIN_W, ZeD.SPLIT_MIN_H = 960, 600
 function ZeD.partFits(pn)
     local _, _, w, h = ZeD.playerRect(pn)

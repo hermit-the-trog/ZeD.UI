@@ -454,7 +454,7 @@ VERB_DISPATCH.pad_all = function(card) queueRepairAll(card, "pad_all", false) en
 -- fixing's and the fixer's index plus the fixer's name as the game shows it, or nil. (KISS #57: the Repair button's
 -- help line names it, so one click never spends a fixer he did not know about)
 local function firstFixer(player, item)
-    local fixingList = FixingManager and FixingManager.getFixes(item)
+    local fixingList = ZeD.getFixes(item)
     if not fixingList or fixingList:isEmpty() then return nil end
     for fi = 0, fixingList:size() - 1 do
         local fixing = fixingList:get(fi)
@@ -489,7 +489,8 @@ local function tryFixingManager(card)
     end
     -- No fixer in the bags: the character says what the repair needs (a
     -- greyed verb still answers a press with its reason)
-    if FixingManager.getFixes(item) and not FixingManager.getFixes(item):isEmpty() then noteNeeds(card, "repair") end
+    local fixList = ZeD.getFixes(item)
+    if fixList and not fixList:isEmpty() then noteNeeds(card, "repair") end
 end
 
 VERB_DISPATCH.repair  = function(card) tryFixingManager(card) end
@@ -600,7 +601,7 @@ end
 
 -- the item's vanilla repairs (FixingManager): whether it has any, and whether a fixer is in the bags
 local function fixState(player, item)
-    local list = FixingManager and FixingManager.getFixes(item)
+    local list = ZeD.getFixes(item)
     if not list or list:isEmpty() then return false, false end
     for fi = 0, list:size() - 1 do
         local fixing = list:get(fi)

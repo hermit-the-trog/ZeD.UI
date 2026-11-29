@@ -112,6 +112,7 @@ local function load(src)
     function ui:doPartContextMenu(part) self.context = { part = part }; W.menus[#W.menus + 1] = self.context end
     getPlayerMechanicsUI = function() return ui end
     ZeD = {
+        getFixes = function(item) return FixingManager.getFixes(item) end,   -- (Atoms.lua's guard)
         tr = function(k, ...)
             local t, args = WORDS[k] or k, { ... }
             return (string.gsub(t, "%%(%d)", function(n) local v = args[tonumber(n)]; return v ~= nil and tostring(v) or ("%" .. n) end))

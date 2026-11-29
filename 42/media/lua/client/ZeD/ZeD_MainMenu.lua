@@ -1079,14 +1079,16 @@ function MM.openPauseMods(name, file)
     if m and m:isVisible() then show(); return true end
     local ok = pcall(function() ZeD.openPauseScreen() end)   -- (punch list 241: past the Escape takers)
     if not ok then return false end
+    -- (OnTickEvenPaused: the pause screen pauses the game, and OnTick doesn't fire while it is paused)
+    local ev = Events.OnTickEvenPaused or Events.OnTick
     local n = 0
     local function tick()
         n = n + 1
         if n < 3 then return end
-        Events.OnTick.Remove(tick)
+        ev.Remove(tick)
         show()
     end
-    Events.OnTick.Add(tick)
+    ev.Add(tick)
     return true
 end
 

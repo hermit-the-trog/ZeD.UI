@@ -128,6 +128,7 @@ local function load(src)
     W.ui = ui
     getPlayerMechanicsUI = function() return ui end
     ZeD = {
+        getFixes = function(item) return FixingManager.getFixes(item) end,   -- (Atoms.lua's guard)
         tr = function(k, ...) return WORDS[k] or k end,
         trBare = function(k) return WORDS[k] or k end,
         textCase = function(s) return s end,
