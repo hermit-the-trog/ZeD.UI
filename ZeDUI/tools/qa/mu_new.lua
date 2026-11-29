@@ -1453,6 +1453,37 @@ function X.trLook()
         keep.prof0 = X.prof().listboxProf.selected or 1
         w:clearTraits()
         K.errCheck("NG46: Traits open")
+        -- NG65 (Hermit, Nov 28 2026: "Use the belt buckle art in the new game professions selection"): each occupation
+        -- with a buckle (42/media/textures/ZeD/buckles, the belt's 25) draws it in its row; one without (a mod's) keeps
+        -- its own picture. ZeD_MainMenuTraitsBuckle(pr) is the texture the row draws, nil for its own.
+        local BUCKLES = { burgerflipper = 1, burglar = 1, chef = 1, constructionworker = 1, electrician = 1, engineer = 1,
+            farmer = 1, fireofficer = 1, fisherman = 1, lumberjack = 1, mechanics = 1, metalworker = 1, nurse = 1,
+            parkranger = 1, policeofficer = 1, rancher = 1, repairman = 1, securityguard = 1, smither = 1, unemployed = 1,
+            veteran = 1, fitnessinstructor = 1, carpenter = 1, tailor = 1, doctor = 1 }
+        local bad, n, nb = {}, 0, 0
+        if type(ZeD_MainMenuTraitsBuckle) ~= "function" then
+            bad[#bad + 1] = "ZeD_MainMenuTraitsBuckle is not loaded"
+        else
+            for _, it in ipairs(X.prof().listboxProf.items or {}) do
+                local pr = it.item
+                local id = nil
+                pcall(function() id = tostring(pr:getType():getName()) end)
+                id = id and string.lower(id):match("([^:]+)$")
+                local tex = nil
+                pcall(function() tex = ZeD_MainMenuTraitsBuckle(pr) end)
+                local tn = nil
+                pcall(function() tn = tex and tostring(tex:getName()) end)
+                n = n + 1
+                if id and BUCKLES[id] then
+                    nb = nb + 1
+                    if not (tn and string.find(tn, "buckle_" .. id, 1, true)) then bad[#bad + 1] = tostring(id) .. " draws " .. tostring(tn) end
+                elseif tex ~= nil then
+                    bad[#bad + 1] = tostring(id) .. " has no buckle file but draws " .. tostring(tn)
+                end
+            end
+        end
+        check(#bad == 0 and nb > 0, "NG65: each occupation row draws its belt buckle; one without a buckle keeps its own picture",
+            n .. " occupations, " .. nb .. " with a buckle" .. (#bad > 0 and ("; " .. K.short(bad)) or ""))
     end))
     each("NG46: the title's points and Next follow the game's PointToSpend after each kind of change", 250, 10000, function()
         if keep.noPath or MM.view ~= "traits" then return {} end
