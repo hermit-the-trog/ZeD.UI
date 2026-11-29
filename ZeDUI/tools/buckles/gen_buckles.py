@@ -63,7 +63,7 @@ PLATES = {
     "unemployed":         ("brass",     lambda: shape_rect("round", 5), {}),
     "fireofficer":        ("brass",     shape_concave, {}),
     "parkranger":         ("pewter",    shape_arch, {}),
-    "constructionworker": ("steel",     shape_round, {}),                 # (Hermit, Nov 28 2026: round)
+    "constructionworker": ("steel",     lambda: shape_saw(depth=1.7, teeth=32), {"beads": False}),   # (Hermit, Nov 28 2026: round; a saw blade, finer than Timber's)
     "securityguard":      ("silver",    shape_oval, {}),                 # (Nov 28 2026: oval; the round plate was narrower than SECURITY)
     "carpenter":          ("copper",    lambda: shape_rect("square"), {}),
     "chef":               ("silver",    shape_octagon, {}),
