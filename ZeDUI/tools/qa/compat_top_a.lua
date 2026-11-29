@@ -81,7 +81,15 @@ Q.step(10, function()
     if w and w._mainContent then w._mainContent._selectedItems = {}; pcall(w._updateDrawer, w._mainContent) end
     local sq = getCell():getGridSquare(math.floor(S.home.x) + 4, math.floor(S.home.y), math.floor(S.home.z))
     local ok, err = pcall(function() S.v = addVehicleDebug("Base.isoContainer2", IsoDirections.S, nil, sq) end)
-    Q.check(ok and S.v ~= nil, "Containers!: its container (Base.isoContainer2) placed beside him", tostring(err))
+    -- (Nov 28 2026: with the mod not loaded, an unknown name spawned an ordinary car; the vehicle's own script name)
+    local sn = nil
+    pcall(function() sn = S.v:getScriptName() end)
+    Q.check(ok and S.v ~= nil and sn ~= nil and string.find(tostring(sn), "isoContainer2", 1, true) ~= nil,
+        "Containers!: its container (Base.isoContainer2) placed beside him", "the vehicle's script " .. tostring(sn) .. (err and ("; " .. tostring(err)) or ""))
+    if not (sn and string.find(tostring(sn), "isoContainer2", 1, true)) then
+        pcall(function() S.v:permanentlyRemove() end)
+        S.v = nil
+    end
     S.ov = ISCarMechanicsOverlay and ISCarMechanicsOverlay.CarList and ISCarMechanicsOverlay.CarList["Base.isoContainer2"]
     Q.say("the mod's mechanics picture entry: " .. tostring(S.ov and S.ov.imgPrefix))
 end)

@@ -51,7 +51,8 @@ local function onFE()
         end
         say("the game's lists: " .. good .. " positive, " .. bad .. " negative; ZeD's trait screen: " .. rows .. " trait rows")
         check(w ~= nil and w:isVisible(), "ZeD's trait screen is up")
-        check(good > 48, "the game's positive traits are more than plain Build 42's 48 (More Traits added some)", good .. " positive")
+        -- (Nov 28 2026: plain 42.22.2 with ZeD lists 49 positive, measured at the main menu tonight without More Traits)
+        check(good > 49, "the game's positive traits are more than plain Build 42's 49 (More Traits added some)", good .. " positive")
         check(rows == good + bad, "ZeD's trait screen lists every trait the game lists, More Traits' among them", rows .. " rows for " .. (good + bad))
     elseif S.t == 180 then
         pcall(function() Mouse.setCursorVisible(false) end)
