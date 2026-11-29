@@ -21,8 +21,10 @@ local Q = RT.make("rp_dish")
 local S = { p = RT.p, pn = RT.pn, placed = {}, given = {}, shots = {} }
 local H = {}
 S.RING1 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 } }
-S.KINDS = { { id = "valutech", tile = "appliances_cooking_01_72" }, { id = "premium", tile = "appliances_cooking_01_76" },
-            { id = "industrial", tile = "appliances_cooking_01_64" } }
+-- (Nov 28 2026, first run: the Wash-O-Matic's _64 made no container; its four tiles are tried for the one that does)
+S.KINDS = { { id = "valutech", tiles = { "appliances_cooking_01_72" } }, { id = "premium", tiles = { "appliances_cooking_01_76" } },
+            { id = "industrial", tiles = { "appliances_cooking_01_64", "appliances_cooking_01_65", "appliances_cooking_01_66", "appliances_cooking_01_67" } } }
+S.RING2 = { { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 }, { 2, 2 }, { -2, -2 }, { 2, -2 }, { -2, 2 } }
 
 -- ===================================================================== small things (rp_pics')
 function H.lang() local l = "EN"; pcall(function() l = tostring(Translator.getLanguage()) end); return l end
@@ -95,21 +97,30 @@ function H.removeObj(obj)
         pcall(function() sq:RecalcProperties() end)
     end
 end
-function H.place(tile)
-    for _, o in ipairs(S.RING1) do
-        local sq = H.sq(o[1], o[2])
-        if sq and H.isFree(sq) then
-            local obj = nil
-            pcall(function()
-                obj = IsoObject.new(getCell(), sq, tile)
-                obj:createContainersFromSpriteProperties()
-                sq:AddTileObject(obj)
-            end)
-            if obj then S.placed[#S.placed + 1] = obj; return obj end
+function H.place(tiles)
+    for _, tile in ipairs(tiles) do
+        for _, o in ipairs(S.RING1) do
+            local sq = H.sq(o[1], o[2])
+            if sq and H.isFree(sq) then
+                local obj = nil
+                pcall(function()
+                    obj = IsoObject.new(getCell(), sq, tile)
+                    obj:createContainersFromSpriteProperties()
+                end)
+                if obj and obj:getContainer() then
+                    pcall(function() sq:AddTileObject(obj) end)
+                    S.placed[#S.placed + 1] = obj
+                    return obj, tile
+                end
+                break   -- (this tile has no container: the next tile, on a free square)
+            end
         end
     end
     return nil
 end
+-- (Nov 28 2026: the QA save has no grid power; Dishes shows Turn on and Cycle only on a powered machine and runs only
+-- with power. A generator two tiles away, as bx_cook.lua stages one; Dishes' Dry cycle needs no water.)
+function H.powered(obj) local p = false; pcall(function() p = obj:getContainer():isPowered() end); return p end
 function H.shot(name, what, want, max, proof)
     local st = { n = 0 }
     Q.waitFor(1, max or 600, function()
@@ -142,7 +153,18 @@ Q.step(2, function()
     pcall(function() on = getActivatedMods():contains("Dishes") end)
     Q.say("language " .. H.lang() .. ", Dishes on " .. tostring(on) .. ", ZeD's dishwasher card " .. tostring(ZeD.ObjectCardDishwasher ~= nil))
     S.off = not Q.check(on and H.dw() ~= nil and ZeD.ObjectCardDishwasher ~= nil, "Dishes and ZeD's dishwasher card are loaded")
+    for _, o in ipairs(S.RING2) do
+        local sq = H.sq(o[1], o[2])
+        if not S.gen and sq and H.isFree(sq) then
+            pcall(function()
+                S.gen = IsoGenerator.new(instanceItem("Base.Generator"), getCell(), sq)
+                S.gen:setFuel(60); S.gen:setCondition(100); S.gen:setConnected(true); S.gen:setActivated(true)
+            end)
+        end
+    end
+    Q.say("a generator beside him for power: " .. tostring(S.gen ~= nil))
 end)
+Q.waitMs(3000)
 
 -- ===================================================================== each dishwasher: the row, the card
 for _, K in ipairs(S.KINDS) do
@@ -150,11 +172,16 @@ for _, K in ipairs(S.KINDS) do
     Q.step(5, function()
         if S.off then return end
         H.closeCard()
-        k.obj = H.place(K.tile)
+        k.obj, k.tile = H.place(K.tiles)
         k.inv = k.obj and k.obj:getContainer()
-        if not Q.check(k.inv ~= nil and H.dw().isDishwasher(k.obj), K.id .. ": a dishwasher (" .. K.tile .. ") placed beside him, Dishes' own", tostring(k.inv)) then k.off = true; return end
+        if not Q.check(k.inv ~= nil and H.dw().isDishwasher(k.obj), K.id .. ": a dishwasher (" .. tostring(k.tile) .. ") placed beside him, Dishes' own", tostring(k.inv)) then k.off = true; return end
         pcall(function() k.inv:setExplored(true) end)
         for _ = 1, 2 do pcall(function() local it = k.inv:AddItem("Base.Plate"); Dishes.markDirty(it) end) end
+        H.lootRefresh()
+    end)
+    Q.waitFor(5, 600, function() return S.off or k.off or H.powered(k.obj) end, function(ok)
+        if S.off or k.off then return end
+        k.pw = Q.check(ok, K.id .. ": the generator powers it (Dishes shows Turn on and Cycle only on a powered machine)")
         H.lootRefresh()
     end)
     Q.waitFor(5, 600, function() return S.off or k.off or H.inList(k.inv) ~= nil end, function(ok)
@@ -162,15 +189,17 @@ for _, K in ipairs(S.KINDS) do
         Q.check(ok, K.id .. ": the dishwasher is in the World window's container list")
         pcall(ZeD_WorldWindow.selectContainer, k.inv, 60, S.pn)
     end)
-    Q.waitFor(5, 600, function() return S.off or k.off or H.ccIdx("obj:ZeDDishwasher") ~= nil end, function(ok)
+    Q.waitFor(5, 600, function() return S.off or k.off or (H.ccIdx("obj:ZeDDishwasher") ~= nil and (not k.pw or #H.hitKeys() > 4)) end, function(ok)
         if S.off or k.off then return end
         local keys = H.hitKeys()
-        local cyc, tog = false, false
+        local cyc, tog, panel = false, false, false
         for _, key in ipairs(keys) do
             if string.find(key, "DishesDishwasherMode", 1, true) then cyc = true end
             if string.find(key, "DishesDishwasherToggle", 1, true) then tog = true end
+            if string.find(key, "DishesDishwasherPanel", 1, true) then panel = true end
         end
-        Q.check(ok and not cyc and tog, K.id .. ": the row has ZeD's gears in place of Dishes' Cycle button, Dishes' Turn on beside it", table.concat(keys, ", "))
+        Q.check(ok and not cyc and (tog or not k.pw), K.id .. ": the row has ZeD's gears in place of Dishes' Cycle button, Dishes' Turn on beside it", table.concat(keys, ", "))
+        if panel then Q.say("NOTE " .. K.id .. ": Dishes' own Front panel button is on the row beside ZeD's gears (both open a panel for the machine)") end
         if not (ok and H.pressGears("obj:ZeDDishwasher")) then pcall(function() ZeD.ObjectCardDishwasher.open(S.p, k.obj) end) end
     end)
     Q.waitFor(2, 600, function()
@@ -187,17 +216,19 @@ for _, K in ipairs(S.KINDS) do
         function() local d = H.tt() and H.tt().d; return tostring(d and d.name) end)
 
     if K.id == "valutech" then
-        -- the cycle set while stopped: the face's Wash key (Dishes' own action, after the walk)
+        -- the cycle set while stopped: the face's Dry key (Dishes' own action, after the walk; Dry needs no water,
+        -- and the QA save has none on the mains)
         Q.step(3, function()
             if S.off or k.off then return end
             k.mode0 = H.state(k.obj).mode
-            k.wash = H.press("dwf:mode_wash")
-            Q.say("valutech: the cycle was " .. tostring(k.mode0) .. "; the Wash key pressed " .. tostring(k.wash))
+            k.wash = H.press("dwf:mode_dry")
+            Q.say("valutech: the cycle was " .. tostring(k.mode0) .. "; the Dry key pressed " .. tostring(k.wash))
         end)
-        Q.waitFor(5, 1200, function() return S.off or k.off or not k.wash or H.state(k.obj).mode == "wash" end, function(ok)
+        Q.waitFor(5, 1200, function() return S.off or k.off or not k.wash or H.state(k.obj).mode == "dry" end, function(ok)
             if S.off or k.off then return end
-            Q.check(k.wash and ok, "valutech: the cycle set while stopped (Wash): Dishes' mode reads wash", tostring(H.state(k.obj).mode))
+            Q.check(k.wash and ok, "valutech: the cycle set while stopped (Dry): Dishes' mode reads dry", tostring(H.state(k.obj).mode))
         end)
+        Q.waitMs(1500)
         -- Start: Dishes runs it only with power, water and dishes; the band says what stops it
         Q.step(5, function()
             if S.off or k.off then return end
@@ -265,6 +296,7 @@ Q.step(5, function()
     pcall(function() S.p:StopAllActionQueue() end)
     H.closeCard()
     for _, o in ipairs(S.placed) do H.removeObj(o) end
+    if S.gen then pcall(function() S.gen:setActivated(false); S.gen:setConnected(false) end); H.removeObj(S.gen); pcall(function() S.gen:remove() end) end
     for _, it in ipairs(S.given) do pcall(function() if it and it:getContainer() then it:getContainer():Remove(it) end end) end
     pcall(function()
         local st = S.p:getModData().ZeD_GridViews
