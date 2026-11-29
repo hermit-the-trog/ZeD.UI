@@ -386,6 +386,7 @@ local OPTS
 local NOTES
 
 -- one game start: a fresh world (the game's classes, ZeD, then the mods in MODLIST order), the windows built
+UNSUPPORT = {}   -- mod ids taken off ZeD's supported list for a section (set before start)
 local function start(modlist, opts)
     opts = opts or {}
     MODLIST = modlist
@@ -412,6 +413,7 @@ local function start(modlist, opts)
                     for _, s in ipairs(SCREENS) do ZeD.Safe.setPieceOption(s, OPTS[s]) end
                 end
             end
+            for uid in pairs(UNSUPPORT) do ZeD.StepAside.SUPPORTED[uid] = nil end   -- (a supported mod standing in for one ZeD does not support)
         elseif FAKE_SRC[MODS[id].dir .. "/42/media/lua/client/" .. id .. ".lua"] then
             local p = MODS[id].dir .. "/42/media/lua/client/" .. id .. ".lua"
             local okf, e = runFile(p, FAKE_SRC[p])
@@ -495,6 +497,13 @@ local BASE = { "ZeD_UI" }
 -- ---------------------------------------------------------------------------
 print("-- WO: Wounds Overhaul after ZeD")
 -- ---------------------------------------------------------------------------
+-- (Nov 28 2026) ZeD supports WO (ModSupport/WoundsOverhaul.lua): with ZeD's list on, its Health page takes nothing
+start(before(BASE, "WoundsOverhaul"))
+ZeD.StepAside.check()
+check("WO supported: nothing handed back, no notice", handedBack() == "" and #NOTES == 0, handedBack() .. " " .. #NOTES)
+-- the hand-back itself is still tested on WO's real files, as a mod ZeD did not support (to the end of STICK)
+UNSUPPORT.WoundsOverhaul = true
+FILES = {}
 local win, loaded = start(before(BASE, "WoundsOverhaul"))
 check("WO's files load", loaded.WoundsOverhaul and loaded.WoundsOverhaul.n > 30 and #loaded.WoundsOverhaul.bad == 0,
     loaded.WoundsOverhaul and (loaded.WoundsOverhaul.n .. " files, " .. table.concat(loaded.WoundsOverhaul.bad, " | ")))
@@ -591,6 +600,7 @@ start({ "FakeWrapper", "ZeD_UI" })
 ZeD.StepAside.check()
 check("ORDER: a wrapper before ZeD still nothing", handedBack() == "", handedBack())
 
+UNSUPPORT.WoundsOverhaul = nil   -- (SEVEN: the mods as ZeD ships, WO supported)
 -- ---------------------------------------------------------------------------
 print("-- SEVEN: the seven mods QA has")
 -- ---------------------------------------------------------------------------
@@ -617,6 +627,7 @@ for sc, f in pairs(raw7) do
         (f.id == "Clear_SkillSheet" and sc == "charinfo") or (f.id == "VIF_DualRender_B42" and sc == "windows"), f.id .. " " .. tostring(f.why))
 end
 
+UNSUPPORT.WoundsOverhaul = true   -- (FAKE and ALL: WO stands in for a mod that takes a screen again)
 -- ---------------------------------------------------------------------------
 print("-- FAKE: a mod replacing the inventory, a mod wrapping it")
 -- ---------------------------------------------------------------------------
@@ -774,6 +785,26 @@ do
     MODS.FakeInventory.reportDir = "C:/Games/Steam/steamapps/workshop/content/108600/1234567890/a/very/long/library/path/mods/FakeInventory"
     shape("a file found by its folder under mods/ (another path than the mod's): replacing", "function ISHotbar:render()\nend\n", "ISHotbar", "render", true)
     MODS.FakeInventory.reportDir = nil
+end
+
+UNSUPPORT.WoundsOverhaul = nil
+start(BASE)   -- (ZeD as it ships: its own list)
+-- (QA, Nov 28 2026: Wounds Overhaul was supported but missing here, so the start check handed Character info back to
+-- the game) every ModSupport file's MOD_ID is in SUPPORTED, so a supported mod never reads as a taker
+do
+    local dir = CLIENT .. "ZeD/ModSupport/"
+    local ls = io.popen('dir /b "' .. dir:gsub("/", "\\") .. '*.lua" 2>nul') or io.popen('ls "' .. dir .. '"')
+    local n, missing = 0, {}
+    for f in ls:lines() do
+        local fh = io.open(dir .. f, "r")
+        if fh then
+            local src = fh:read("*a"); fh:close()
+            local id = src:match('MOD_ID%s*=%s*"([^"]+)"')
+            if id then n = n + 1; if not ZeD.StepAside.SUPPORTED[id] then missing[#missing + 1] = id end end
+        end
+    end
+    ls:close()
+    check("every ModSupport MOD_ID is in step aside's SUPPORTED (" .. n .. " files read)", n > 20 and #missing == 0, table.concat(missing, ", "))
 end
 
 QUIET = false

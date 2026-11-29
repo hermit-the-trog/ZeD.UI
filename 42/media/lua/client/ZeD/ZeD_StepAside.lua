@@ -64,6 +64,11 @@ for _, id in ipairs({
     "ImmersiveSearching", "ItemConditionRestored", "KADropnLoot", "MapSymbolSizeSlider", "MaskFilterIndicator",
     "MaskaradsSummerCar", "POM", "SPNCC", "SkillRecoveryJournal", "ThisIsYourLife", "VIF_DualRender_B42",
     "WoundExpansion", "moodle_quarters", "nm_nested_containers", "traitsAsSkills",
+    -- (QA, Nov 28 2026: Wounds Overhaul's panel sits in the game's Character Info window, so without its id here the
+    -- start check handed charinfo back to the game and ZeD's own Wounds Overhaul support never showed)
+    "WoundsOverhaul", "MinimalSidebar", "CustomMapLabels", "ResponsiveUI", "VehicleSwissKnife",
+    -- supported outside ModSupport: the hair and beard pages (ZeD_HairBeard) and the Mods screen's folders
+    "improvedhairmenubuild42", "NeatUI_Hairstyler", "SpnHairAPI", "ModFolders",
 }) do SA.SUPPORTED[id] = true end
 function SA.support(id) if id then SA.SUPPORTED[tostring(id):gsub("^\\", "")] = true end end
 
