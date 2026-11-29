@@ -78,7 +78,7 @@ PLATES = {
     "electrician":        ("copper",    shape_octagon, {}),
     "engineer":           ("steel",     lambda: shape_rect("chamfer", 9), {"beads": False}),   # (smooth rim: it carries the rulers; the corners cut for the bits)
     "metalworker":        ("steel",     lambda: shape_rect("square"), {}),
-    "mechanics":          ("silver",    lambda: shape_rect("round", 4), {"beads": False, "stipple": 0}),   # (Nov 28 2026: a Kentucky licence plate)
+    "mechanics":          ("brass",     lambda: shape_rect("round", 4), {"beads": False, "stipple": 0}),   # (Nov 28 2026: a Kentucky licence plate, in brass)
     "smither":            ("iron",      lambda: shape_rect("chamfer", 4), {}),
     "tailor":             ("silver",    shape_cushion, {}),
     "rancher":            ("silver",    shape_oval, {"beads": False, "rope": True}),
@@ -961,10 +961,14 @@ def wrench(b, p_open, p_tail, on, hand=1, mat=None, k=1.0):
     b.relief(head & ~mouth, height=1.7, bevel=1.1, on=on, mat=mat, polish=1.0)
     b.dome(p_tail[0], p_tail[1], 1.5 * k, 1.5 * k, height=1.2, on=on, mat=mat, polish=0.9)
 
-PLATE_GLYPHS = {   # the heavy letters the plate needs that BOLD lacks, drawn to match it (8 rows)
-    "W": ["##...##", "##...##", "##...##", "##.#.##", "##.#.##", "#######", "###.###", "##...##"],
-    "R": ["#####.", "##..##", "##..##", "#####.", "####..", "##.##.", "##..##", "##..##"],
-    "N": ["##..##", "###.##", "######", "##.###", "##..##", "##..##", "##..##", "##..##"],
+PLATE_GLYPHS = {   # WRENCH for the plate, 10 rows, every stroke 2 px across or down (Hermit, Nov 28 2026: "the horizontal line
+                   # weight ... the same as the vertical line weight")
+    "W": ["##....##"] * 5 + ["##.##.##"] * 3 + ["########"] * 2,
+    "R": ["#####.", "######", "##..##", "##..##", "######", "#####.", "##.##.", "##..##", "##..##", "##..##"],
+    "E": ["#####", "#####", "##...", "##...", "####.", "####.", "##...", "##...", "#####", "#####"],
+    "N": ["##..##", "###.##", "######", "######", "##.###", "##..##", "##..##", "##..##", "##..##", "##..##"],
+    "C": [".#####", "######", "##....", "##....", "##....", "##....", "##....", "##....", "######", ".#####"],
+    "H": ["##..##"] * 4 + ["######"] * 2 + ["##..##"] * 4,
 }
 
 
@@ -978,7 +982,7 @@ def mechanics():
     # top; under it a thin blue band, a spire of Churchill Downs at each end, the county a flicker of white in it; the
     # number; Bluegrass State a short broken stroke along the foot (Hermit: "Bluegrass and Knox do not need to be
     # legible": the small print of a plate)
-    glyphs = dict(BOLD); glyphs.update(PLATE_GLYPHS)
+    glyphs = PLATE_GLYPHS
     b.relief(small_text("KENTUCKY", int(round(C - small_w("KENTUCKY") / 2.0)) + 1, 6), height=0.5, bevel=0.6, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
     band = M().rect(8, 12, 41, 3).get()
     b.relief(band, height=0.4, bevel=0.5, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
@@ -989,18 +993,20 @@ def mechanics():
     b.paint(county, "white")
     for y_, x_ in zip(*np.nonzero(band)): b.lock[(int(x_), int(y_))] = 7 if county[y_, x_] else 4
     small = np.zeros((H, W), bool)                                                                       # BLUEGRASS STATE, small print
-    for x in list(range(15, 26)) + list(range(28, 32)) + list(range(34, 43)): small[29, x] = True
-    for x in (15, 18, 22, 25, 28, 31, 34, 37, 40): small[28, x] = True
+    for x in list(range(15, 26)) + list(range(28, 32)) + list(range(34, 43)): small[31, x] = True        # (low, by the foot)
+    for x in (15, 18, 22, 25, 28, 31, 34, 37, 40): small[30, x] = True
     b.relief(small, height=0.4, bevel=0.5, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
     num = "WRENCH"
     nw = sum(len(glyphs[c][0]) + 1 for c in num) - 1
-    x = int(round(C - nw / 2.0)) + 1; m = np.zeros((H, W), bool)
-    for c in num:
-        m |= rows_mask(glyphs[c], x, 17); x += len(glyphs[c][0]) + 1
+    x = int(round(C - nw / 2.0)) - 2; m = np.zeros((H, W), bool)                                       # (Hermit: 3 px left of where it sat)
+    for c in num:                                                                                        # (Hermit: taller) 10 rows
+        m |= rows_mask(glyphs[c], x, 16); x += len(glyphs[c][0]) + 1
     b.relief(m, height=1.2, bevel=0.8, on=FIELD_H + 0.2, mat="blue", polish=1.0)                        # the number, embossed
+    # (Hermit, Nov 28 2026: "it's still a belt buckle ... a nice belt buckle ... brass, pewter, silver, not white") the
+    # plate is the buckle's own metal; only the lettering and the band are enamel. Its face light ("much lighter metal"),
+    # a faint brushed grain across it
     bare = b.field & ~b.raised
-    b.paint(bare, "white")                                                                              # the plate's white
-    for y_, x_ in zip(*np.nonzero(bare)): b.lock[(int(x_), int(y_))] = 6                                  #  clean and bright
+    for y_, x_ in zip(*np.nonzero(bare)): b.lock[(int(x_), int(y_))] = 5 if y_ % 3 == 0 else 6
     for (x0, y0) in ((6.5, 6.5), (50.5, 6.5), (6.5, 32.5), (50.5, 32.5)):                                # a bolt in each corner
         head = M().ellipse(x0, y0, 2.6, 2.6).get()
         b.relief(head, height=1.0, bevel=1.0, on="current", mat="silver", polish=1.0)
