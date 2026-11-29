@@ -27,7 +27,7 @@ if not (la and lb and va and vb) then print("action_bar_line_sim: " .. checks ..
 local logged = {}
 ZeD = { upper = string.upper, logOnce = function(k, m) logged[#logged + 1] = k end,
         tr = function(k, a) if k == "UI_ZeD_ActionBar_Then" then return "THEN " .. tostring(a) end; return k end }
-local AB = {}
+local AB = { _ends = {} }
 local fn = assert(loadstring("local AB = ...\n" .. src:sub(la, lb - 1) .. src:sub(va, vb + 4)))
 fn(AB)
 
@@ -72,6 +72,16 @@ check("WORDS: a job alone, its head over its line, no count", L1 == "RESTOCK" an
 
 -- WIRE (the layer's own code)
 check("WIRE: the layer asks for the line", src:find("AB.lineFor(pn)", 1, true) ~= nil)
+-- END (Hermit, Nov 28 2026: "The check says done. It doesn't need to say done, done.")
+AB._ends[0] = { ms = 1, st = {} }; AB._ends[1] = { ms = 1, st = {} }
+AB.clearEnd(0)
+check("END: clearEnd drops that player's DONE bubble", AB._ends[0] == nil and AB._ends[1] ~= nil)
+AB.clearEnd(nil)
+check("END: clearEnd with no player does nothing", AB._ends[1] ~= nil)
+local pa = src:find("local job = (#AB._lineReg > 0) and AB.lineFor(pn) or nil", 1, true)
+local pb = src:find("local ok, st = pcall(AB.state, chr, pn)", 1, true)
+check("END: the layer asks for the line before it picks the end to draw (a clear lands the same frame)", pa and pb and pa < pb)
+check("END: the add-on API lists clearEnd", io.open(ROOT .. "42/media/lua/client/ZeD/ZeD_AddonAPI.lua", "rb"):read("*a"):find("ZeD.ActionBar.clearEnd", 1, true) ~= nil)
 check("WIRE: the Detailed bubble while a line is up", src:find('(mode == "simple" and not job) and "simple" or "thought"', 1, true) ~= nil)
 check("WIRE: a job alone has no bar", src:find('if iconed or st.phase == "job" then return end', 1, true) ~= nil)
 check("WIRE: the line is cleared when the job goes", src:find("st.jobLine = nil", 1, true) ~= nil)
