@@ -136,7 +136,7 @@ for r in rows:
 CONFLICTS = {
     # Inventory Tetris, both items (Hermit, Nov 29 2026: "inventory Tetris does not work. It is not compatible. It is
     # similar to Neat UI where it just replaces the inventory screens." QA's tet_check.lua: with ZeD on, its grids never show)
-    "3397561666": "replaces the inventory screens; pick one (Hermit, Nov 29 2026, after QA's check in the game: with ZeD on, Tetris's grids never show)",
+    "3397561666": "replaces the inventory screens; pick one (Hermit, Nov 29 2026, after QA's check in the game: with ZeD on, Tetris's grids never show); this older item also throws Lua errors every frame on 42.22 with ZeD off (QA's tet_base.lua, Nov 29)",
     "3775513231": "replaces the inventory screens; pick one (Hermit, Nov 29 2026, after QA's check in the game: with ZeD on, Tetris's grids never show)",
 }
 for r in rows:
