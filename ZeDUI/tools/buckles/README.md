@@ -49,7 +49,7 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - Gold: burglar (blue globe, red stones).
   - Gold plate: doctor, burger flipper.
   - Silver plate: security (oval), chef (French blue enamel field), tailor, rancher, fitness (a thin frame round a black enamel sign).
-  - Steel: construction, engineer (bronze truss bridge), metalworker.
+  - Steel: construction, engineer (bronze equations), metalworker.
   - Bronze: angler (turquoise water).
   - Copper: carpenter, electrician (brass bolt, red ribbon).
   - Black iron with brass ribbons: lumberjack, mechanic, smither.
@@ -76,4 +76,4 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **Doctor:** the caduceus's snakes in green enamel and a ruby on its finial.
   - **Fire Dept:** the hydrant in safety yellow, Timber's crossed axes behind it in silver (`crossed_axes()`, shared).
   - **Timber:** the log and both axes in bronze on the black iron.
-  - **Engineer:** a truss bridge in profile in place of the gears (the director's pick over a circuit board), in bronze: its top chord between sloped end posts, verticals and diagonals sloping to the middle, on two piers, no water. Its smooth rim carries rulers, a different scale on each edge (inches in sixteenths, centimetres, quarter inches, millimetres), and a silver screw holds each corner, each with a different drive: Phillips, hex, star, flathead (the director).
+  - **Engineer:** a list of common equations in raised bronze letters, like a reference card (the director, after a gear pair and a truss bridge): E=MC2, F=MA, V=IR on the left, W=FD, A=pi R2, P=IV on the right (`EQ_GLYPHS` adds =, pi and a small squared 2 to the stamping font). Its smooth rim carries rulers, a different scale on each edge (inches in sixteenths, centimetres, quarter inches, millimetres), and a silver screw holds each corner, each with a different drive: Phillips, hex, star, flathead (the director).

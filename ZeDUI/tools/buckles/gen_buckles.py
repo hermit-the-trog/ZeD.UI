@@ -832,25 +832,36 @@ def gear(b, cx, cy, r, teeth, tooth_h, height, on, bore, tw=1.4):
     if bore: b.cut(M().ellipse(cx, cy, bore, bore), 0.8)
     return m
 
+EQ_GLYPHS = {"=": ["000", "111", "000", "111", "000"],
+             "^": ["11", "01", "10", "11", "00"],                                                     # a small raised 2 (squared)
+             "p": ["000", "111", "101", "101", "101"]}                                                # pi
+
+
+def eq_mask(t, x, y):
+    """t in the stamping font with = , pi (p) and squared (^) added"""
+    m = np.zeros((H, W), bool)
+    for ch in t:
+        g = EQ_GLYPHS.get(ch) or FONT[ch]
+        for r, row in enumerate(g):
+            for c, v in enumerate(row):
+                if v == "1" and 0 <= x + c < W and 0 <= y + r < H: m[y + r, x + c] = True
+        x += len(g[0]) + 1
+    return m
+
+
+def eq_w(t): return sum(len((EQ_GLYPHS.get(ch) or FONT[ch])[0]) + 1 for ch in t) - 1
+
+
 def engineer():
-    """A truss bridge in profile (Hermit, Nov 28 2026: the bridge, in place of the gears; in bronze, no water under
-    it). A through truss, its top chord between sloped end posts, verticals and diagonals in each panel, on two piers"""
+    """A list of common equations (Hermit, Nov 28 2026: "instead of a bridge, it's a list of common equations"), in
+    raised bronze letters on the steel like a reference card, two columns of three; rulers on the rim and a screw in each
+    corner (below)"""
     b = make_plate("engineer")
-    on = FIELD_H + 0.3
-    yt, yd = 9.5, 20.0                                                                                # top chord, deck
-    xs = [13.0, 19.2, 25.4, 31.6, 37.8, 44.0]                                                         # the panel points
-    truss = M()
-    truss.line([(xs[0], yt), (xs[-1], yt)], 1.3)                                                       # top chord
-    truss.line([(7.5, yd), (xs[0], yt)], 1.3).line([(49.5, yd), (xs[-1], yt)], 1.3)                  # end posts
-    for x in xs: truss.line([(x, yt), (x, yd)], 0.9)                                                  # verticals
-    for i in range(len(xs) - 1):                                                                      # diagonals, sloping to the middle
-        x0, x1 = xs[i], xs[i + 1]
-        if x1 <= C: truss.line([(x0, yt), (x1, yd)], 0.9)
-        else: truss.line([(x0, yd), (x1, yt)], 0.9)
-    b.relief(truss.get(0.4), height=1.3, bevel=0.8, on=on, mat="bronze", flat=True, polish=1.0)
-    b.relief(M().rect(6, yd, 45, 2), height=1.6, bevel=0.8, on=on, mat="bronze", polish=1.0)        # the deck
-    for px in (16, 39):                                                                               # stone piers
-        b.relief(M().rect(px, yd + 2, 3, 5), height=1.4, bevel=0.8, on=FIELD_H + 0.2, polish=0.6)
+    cols = (["E=MC^", "F=MA", "V=IR"], ["W=FD", "A=pR^", "P=IV"])                       # (PV=NRT was too long to sit beside E=MC2)
+    xs = (8, 33)
+    for col, x0 in zip(cols, xs):
+        for k, t in enumerate(col):
+            b.relief(eq_mask(t, x0, 8 + k * 6), height=0.6, bevel=0.6, on=FIELD_H + 0.1, mat="bronze", flat=True, polish=1.0)
     b.ribbon("ENGINEER")
     # (Hermit, Nov 28 2026: "each corner is a different bit, Phillips, hex, star, flathead ... different measurements on
     # each edge") rulers cut along the rim, a different scale on each edge, and a screw in each corner, each with a
