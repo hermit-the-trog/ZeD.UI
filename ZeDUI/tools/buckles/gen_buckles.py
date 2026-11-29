@@ -980,7 +980,7 @@ def tailor(k=0.86):
     b = make_plate("tailor")
     mb = FIELD_H + 0.2
     ox, oy = C, 26.0
-    def P(pts): return [(ox + (x - ox) * k, oy + (y - oy) * k) for x, y in pts]
+    def P(pts): return [(ox + (x - ox) * k, oy + (y - oy) * k + 1) for x, y in pts]          # (+1: Hermit, Nov 28 2026, the machine 1 px lower)
     def R(x, y, w, h): return M().poly(P([(x, y), (x + w, y), (x + w, y + h), (x, y + h)]))
     def E(cx, cy, rx, ry): (px, py), = P([(cx, cy)]); return M().ellipse(px, py, rx * k, ry * k)
     # the wooden-look base and the bed plate
@@ -1007,7 +1007,7 @@ def tailor(k=0.86):
     (sx, sy), = P([(31.5, 5.6)])
     b.relief(M().rect(round(sx) - 1, round(sy) - 2, 1, 2), height=1.0, bevel=1, on=mb + 0.6, mat="silver", flat=True)
     b.cylinder(round(sx) - 3, round(sy) - 3, 5, 2, height=1.2, on=mb + 1.4, mat="red", polish=0.7)              # the spool
-    b.ribbon("TAILOR")
+    b.ribbon("TAILOR", y=29)                                                    # (1 px lower, with the machine)
     return b
 
 
