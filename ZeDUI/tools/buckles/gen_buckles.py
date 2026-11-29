@@ -721,7 +721,17 @@ def electrician():
     apart with a spark connection in between ... the spark in the center ... two ... rods coming from each side"). A
     steel rod comes in from each side of the plate through a white ceramic insulator and ends in a point; a bright
     spark jumps the gap between them in the middle, a few sparks thrown off it. LOCAL 369 on a red ribbon in brass"""
-    b = make_plate("electrician")
+    # (Hermit, Nov 28 2026: "a couple notch cutouts in the top for different gauge wires ... not just form, it also has
+    # some function ... so they can measure wire gauges") three slots of falling width cut through the top edge, the
+    # wire gauge on a stripper; cut from the plate's outline before its rim is raised, so each slot has a beveled edge
+    metal, shp, kw = PLATES["electrician"]
+    m = shp().get()
+    ty = int(np.nonzero(m[:, int(C)])[0].min())                                                     # the plate's top edge
+    slots = np.zeros((H, W), bool)
+    for x0, w in ((19, 3), (28, 2), (37, 1)):
+        slots[:ty + 5, x0:x0 + w] = True
+    b = Buckle(metal).plate(m & ~slots, **kw)
+    b.ribbon_metal = RIBBON_METAL.get("electrician")
     on = FIELD_H + 0.3
     cy = 15.5
     for sgn in (-1, 1):
