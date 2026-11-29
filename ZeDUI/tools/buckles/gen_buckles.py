@@ -110,7 +110,7 @@ def farmer():
     b.cylinder(38, 10, 8, 16, height=2.0)                                                            # silo
     b.dome(42, 10.5, 4, 3.2, height=2.2, on=FIELD_H + 0.4)
     for y in (14, 18, 22): b.relief(M().rect(38, y, 8, 1).get(), height=0.25, bevel=1, on="current", flat=True)
-    b.ribbon("FARMER")
+    b.ribbon("FARMER", style="green", letters="white")                         # (Hermit, Nov 28 2026: a green ribbon)
     return b
 
 
