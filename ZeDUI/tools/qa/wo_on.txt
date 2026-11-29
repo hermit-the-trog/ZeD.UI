@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/wo_on.txt (Nov 28 2026, QA): Wounds Overhaul with ZeD (wo_on.lua, bx_mods' checks), the step-aside fix's confirm
+# run; wo_on_mods.txt + ZeD_UI through zedqa_mods_run.ps1, Wounds Overhaul copied in from the Workshop folder.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+wo_on.lua | wo_on | timeout=900
