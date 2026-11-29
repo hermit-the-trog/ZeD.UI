@@ -142,6 +142,9 @@ S.mark()
 S.still(30, function()
     local pi = getPlayerInventory(S.pn)
     S.menuUp = false
+    -- (Nov 29 2026, the new world: the menu shot was not taken once; say which of the two was missing)
+    if not S.apple then S.apple = S.give("Base.Apple"); S.say("the apple was missing: given again, " .. tostring(S.apple ~= nil)) end
+    if not pi then S.say("ERR no vanilla inventory page for player " .. tostring(S.pn)) end
     if not (S.apple and pi) then return end
     ISInventoryPaneContextMenu.createMenu(S.pn, true, { S.apple }, pi:getX() + math.floor(pi:getWidth() * 0.42), pi:getY() + math.floor(pi:getHeight() * 0.30))
     S.menuUp = true

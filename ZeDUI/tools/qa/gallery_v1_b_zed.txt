@@ -7,6 +7,7 @@
 # Pictures in Zomboid/Screenshots: g1_46_craft_zed, g1_04_build_zed, g1_59_fishing, g1_63_now_wheel,
 # g1_63_now_wheel_point, g1_65_wheel_belt, g1_65_help_pad. 05 is gallery_v1_b_setup.txt (ZeD Multi-Slot on).
 zedqa_prelude.lua | pre | timeout=120
+gallery_v2_world.lua | wld | timeout=60
 gallery_v2_tidy.lua | tdy | timeout=60   # (Nov 29 2026: GAL_TIDY, broken furniture pieces taken away at each place)
 zedqa_pin_windows.lua | pnw | timeout=60
 gallery_b11_look.lua | g14l | timeout=60

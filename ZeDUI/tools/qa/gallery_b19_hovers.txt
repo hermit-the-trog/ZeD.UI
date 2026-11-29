@@ -2,6 +2,7 @@
 # light tooltips of beta 16 (Build / the director): zqa_mood_left/bottom/right_hover (chapters 37, 51) and
 # story_11_smoke_break (chapter 51, the Agitated balloon). Under the load limit (gallery_unload / gallery_reload).
 zedqa_prelude.lua | pre | timeout=120
+gallery_v2_world.lua | wld | timeout=60
 zedqa_pin_windows.lua | pnw | timeout=60
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120

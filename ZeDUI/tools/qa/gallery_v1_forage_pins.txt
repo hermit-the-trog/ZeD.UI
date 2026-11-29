@@ -2,6 +2,7 @@
 # with beta 20's foraging pins and the pointer hand, staged at the QA home (gallery_v1_forage_pins.lua).
 #   zedqa_run.ps1 -Mode fullscreen4k -Manifest gallery_v1_forage_pins.txt -Report gallery_v1_forage_pins   (QA only)
 zedqa_prelude.lua | pre | timeout=120
+gallery_v2_world.lua | wld | timeout=60
 gallery_v2_tidy.lua | tdy | timeout=60   # (Nov 29 2026: GAL_TIDY, broken furniture pieces taken away at each place)
 zedqa_pin_windows.lua | pnw | timeout=60
 gallery_b11_look.lua | g14l | timeout=60

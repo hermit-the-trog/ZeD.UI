@@ -617,6 +617,7 @@ if want("04b") then
     S.step(30, function()
         local w = Z.WW()
         if not (w and T4.id) then return end
+        if ST.need then ST.need({ { "Base.Jack", 1 }, { "Base.LugWrench", 1 } }) end   -- (Nov 29 2026: the tools, back from the unload)
         local s = MT.getState(w)
         -- the two-column tab (Nov 3 2026, 0.3.0-beta2): the tire's card open in the right column, as a click on its
         -- row opens it, with Install chosen
@@ -700,6 +701,7 @@ if want("05") then
         if m then m:close() end
         ST.parkMouse()
         if not P.win then return end
+        if ST.need then ST.need({ { "Base.Hammer", 1 }, { "Base.Plank", 3 }, { "Base.Nails", 6 } }) end   -- (Nov 29 2026)
         -- the hammer in the right hand, a plank in the left; three planks queued back to back
         p:setPrimaryHandItem(ST.find("Base.Hammer"))
         p:setSecondaryHandItem(ST.find("Base.Plank"))
@@ -743,6 +745,7 @@ if want("06") then
             if not q and ST.inRoom(x, y) and ST.free(ST.sqAt(x, y)) then q = { x, y } end
         end
         ST.tpSq(q or b)
+        if ST.need then ST.need({ { "Base.Bleach", 1 }, { "Base.DishCloth", 1 } }) end   -- (Nov 29 2026)
         ISWorldObjectContextMenu.doCleanBlood(p, ST.sqAt(b[1], b[2]))
     end)
     S.zoomTo(0.75)
@@ -762,6 +765,10 @@ if want("07") then
         ST.gt:setTimeOfDay(13.5)
         ST.tpSq(P.stock)
         ST.face("SE")
+        -- (Nov 29 2026) the shelf stock, back in the backpack from the unload
+        if ST.need and ST.bags and ST.bags.back then
+            ST.need({ { "Base.Pop", 2 }, { "Base.Pop2", 1 }, { "Base.Crisps", 1 }, { "Base.Crisps2", 1 }, { "Base.Chocolate", 1 } }, ST.bags.back:getInventory())
+        end
         Z.openPair()
     end)
     S.zoomTo(1.0)
@@ -853,6 +860,7 @@ if want("09") then
         local pump = F9.pump or (P.pump and P.pump.o)
         local q = pump and ST.outNear(pump:getSquare():getX(), pump:getSquare():getY(), 2)
         if q then ST.tpSq(q) end
+        if ST.need then ST.need({ { "Base.PetrolCan", 1 } }) end   -- (Nov 29 2026)
         F9.can = ST.find("Base.PetrolCan")
         if F9.can then p:setSecondaryHandItem(F9.can) end
         if pump and F9.can then ISTimedActionQueue.add(ISTakeFuel:new(p, pump, F9.can)) end
@@ -899,6 +907,7 @@ if want("11") then
     S.step(10, function()
         ST.gt:setTimeOfDay(16.0)
         ST.queueZombies(false)
+        if ST.need then ST.need({ { "Base.CigaretteSingle", 1 }, { "Base.Lighter", 1 } }) end   -- (Nov 29 2026)
         Z.closePair()
         ST.tpSq(P.smoke)
         ST.face("SE")

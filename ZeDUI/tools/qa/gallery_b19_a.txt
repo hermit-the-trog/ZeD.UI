@@ -6,6 +6,7 @@
 # gallery_b19_a.lua runs twice: gb19a at the mall lot (GAL staged), gb19ah at the QA home after the teardown.
 # The straight retakes of 26 (four half-card faces), 27 (two-way) and 34 (belt) are their own scripts, as in beta 13.
 zedqa_prelude.lua | pre | timeout=120
+gallery_v2_world.lua | wld | timeout=60
 zedqa_pin_windows.lua | pnw | timeout=60
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120

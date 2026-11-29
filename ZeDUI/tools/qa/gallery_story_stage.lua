@@ -264,6 +264,49 @@ function ST.find(ft, container)
     end
     return nil
 end
+-- (Nov 29 2026, the gallery's new world) the beat's own tools, back from the unload's stash. The new Angel carries 12 kg,
+-- not the old QA character's 20, so gallery_unload.lua took his whole kit out (33 things: the planks, hammer, jack, lug
+-- wrench, gas can, bleach, the backpack's stock) and every timed action of the story was refused ("no ISBarricadeAction
+-- in progress"). ST.need({ { "Base.Plank", 3 }, ... }, container) first puts the last beat's tools back in the stash
+-- (so the load stays light and the Heavy Load moodle stays off), then brings each wanted thing back from
+-- GAL_UNLOAD.stash into the container (the main inventory unless named), or adds a new one when the stash has none.
+-- gallery_reload.lua puts back whatever is still in the stash at the end; the run's world is reset after.
+ST.lent = ST.lent or {}
+function ST.need(list, container)
+    local U = GAL_UNLOAD
+    local into = container or ST.inv
+    for _, e in ipairs(ST.lent) do
+        pcall(function()
+            if e.it:getContainer() == e.c then
+                e.c:Remove(e.it)
+                if U and U.stash then U.stash[#U.stash + 1] = { it = e.it, c = e.c } end
+            end
+        end)
+    end
+    ST.lent = {}
+    local got = {}
+    for _, w in ipairs(list) do
+        local ft, n = w[1], w[2] or 1
+        local have = 0
+        pcall(function() have = into:getCountType((ft:gsub("^Base%.", ""))) end)
+        for _, e in ipairs((U and U.stash) or {}) do
+            if have >= n then break end
+            if not e.back and e.it:getFullType() == ft then
+                local ok = pcall(function() into:AddItem(e.it) end)
+                if ok then e.back = true; have = have + 1; ST.lent[#ST.lent + 1] = { it = e.it, c = into } end
+            end
+        end
+        while have < n do
+            local it = nil
+            pcall(function() it = into:AddItem(ft) end)
+            if not it then break end
+            have = have + 1
+            ST.lent[#ST.lent + 1] = { it = it, c = into }
+        end
+        got[#got + 1] = (ft:gsub("^Base%.", "")) .. " " .. have .. "/" .. n
+    end
+    print("ZEDQA stz need: " .. table.concat(got, ", "))
+end
 -- the running timed action, its type and its progress
 function ST.action()
     local q = ISTimedActionQueue.getTimedActionQueue(p)
@@ -733,6 +776,13 @@ function ST.makeCharacter(say)
     end
     for name, b in pairs(ST.BOOSTS) do pcall(function() xp:setPerkBoost(Perks[name], b) end) end
     pcall(function() SyncXp(p) end)
+    -- (Nov 29 2026, the new world) Strength 9 and Strong, but the new Angel's carry limit read 12 kg: raised so the beat
+    -- with three planks in hand stays under the limit, with no Heavy Load moodle (the old QA character's was 20)
+    pcall(function()
+        local short = 22 - p:getMaxWeight()
+        if short > 0 then p:setMaxWeightBase(p:getMaxWeightBase() + short) end
+        say("carry limit " .. tostring(p:getMaxWeight()) .. " kg (base " .. tostring(p:getMaxWeightBase()) .. ")")
+    end)
     say("profession " .. tostring(desc:getCharacterProfession()) .. " | traits " .. table.concat(names, " ") .. " | skills " .. table.concat(lv, " "))
 end
 

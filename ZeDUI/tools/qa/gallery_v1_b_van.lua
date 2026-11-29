@@ -24,7 +24,14 @@ if ZeD and ZeD_CharacterWindow then
     return
 end
 S.RECIPE = "MakeMolotovCocktail"
-function S.win() local w = nil; pcall(function() w = ISEntityUI.GetWindowInstance(S.pn, "HandcraftWindow") end); return w end
+-- (Nov 29 2026, the gallery's new world: the game logged "could not find style for 'ISHandcraftWindow'", and a window
+-- built without its style has no xuiStyleName, so ISEntityUI files it under "Default": look there too.)
+function S.win()
+    local w = nil
+    pcall(function() w = ISEntityUI.GetWindowInstance(S.pn, "HandcraftWindow") end)
+    if not w then pcall(function() w = ISEntityUI.GetWindowInstance(S.pn, "Default") end) end
+    return w
+end
 -- the game's build line ("42.22.2 ... pzBullet(...)", WaterMarkUI from ISVersionWaterMark.lua) hidden for the run
 -- by the game's own element walk, and shown again at the end. No ZeD calls.
 function S.watermark(show)

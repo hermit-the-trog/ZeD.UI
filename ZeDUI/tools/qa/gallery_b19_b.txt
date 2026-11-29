@@ -4,6 +4,7 @@
 # Main-menu pictures (desk_05_trash_computer, mm4_01/02/03) are not in this run: gallery_b11_menus_run.ps1.
 #   zedqa_run.ps1 -Mode fullscreen4k -Manifest gallery_b19_b.txt -Report gallery_b19_b   (QA only)
 zedqa_prelude.lua | pre | timeout=120
+gallery_v2_world.lua | wld | timeout=60
 zedqa_pin_windows.lua | pnw | timeout=60
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120
