@@ -231,6 +231,7 @@ def fireoff():
     b.dome(C, 19.5, 3.4, 3.4, height=1.4, on="current")                                             # pumper cap
     b.relief(M().rect(27, 18, 3, 3), height=0.45, bevel=1, on="current", flat=True)
     b.cut(M().rect(23, 23, 11, 1).get(), 0.25)
+    b.paint(b.raised & ~M().rect(7, 26, 43, 1).get(), "yellow")                                     # (Hermit, Nov 28 2026: the hydrant yellow)
     b.ribbon("FIRE DEPT", style="red", letters="brass", pad=3)
     return b
 
@@ -456,7 +457,7 @@ def doctor():
     eb = FIELD_H + 0.2
     # the staff, its ball finial and the wings spread from just under the ball
     b.relief(M().rect(28, 7, 1, 25), height=1.2, bevel=1, on=eb, polish=1.0)
-    b.dome(C, 6.0, 1.6, 1.6, height=1.4, on=eb, polish=1.0)
+    b.dome(C, 6.0, 1.6, 1.6, height=1.4, on=eb, mat="red", polish=1.0)                               # (Nov 28 2026) a ruby on the finial
     lw = [(27.6, 9.0), (24, 7.6), (20, 6.4), (15.5, 5.6), (13.0, 6.0), (15.0, 7.2), (13.4, 8.0), (16.4, 8.8),
           (15.4, 9.8), (19.0, 10.2), (18.6, 11.2), (22.6, 11.2), (27.6, 12.4)]
     wings = M().poly(lw).poly(mirror(lw))
@@ -473,7 +474,7 @@ def doctor():
         pts = [(C + sgn * 2.6 * math.sin((y - 13.5) / 3.6 * math.pi) * (1.0 - (y - 13) / 40), y) for y in np.linspace(14.5, 29.5, 40)]
         sn = tube(pts, [1.25] * len(pts), sn)
         sn = tube([(C + sgn * 2.0, 14.6), (C + sgn * 2.6, 13.2), (C + sgn * 1.4, 12.6)], [1.6, 1.8, 1.2], sn)
-    b.relief(sn, height=1.0, bevel=1.0, on=eb + 0.4, polish=1.0)
+    b.relief(sn, height=1.0, bevel=1.0, on=eb + 0.4, mat="green", polish=1.0)                       # (Hermit, Nov 28 2026: colour) green snakes
     # the letters, raised and buffed
     m = rows_mask(SERIF_M, 9, 15)
     d = rows_mask(SERIF_D, 37, 15)
@@ -595,17 +596,17 @@ def lumberjack():
     for sgn in (-1, 1):
         top = (C + sgn * 13.5, 8.5); bot = (C - sgn * 12, 24)
         u = (top[0] - bot[0], top[1] - bot[1])
-        b.relief(tube([bot, top], [2.8, 2.6]), height=1.3, bevel=1.0, on=FIELD_H + 0.1)
+        b.relief(tube([bot, top], [2.8, 2.6]), height=1.3, bevel=1.0, on=FIELD_H + 0.1, mat="bronze")   # (Hermit, Nov 28 2026: bronze)
         head = M().poly(local(top, u, [(-1.9, -2.8 * sgn), (1.9, -2.8 * sgn), (2.1, 2.5 * sgn), (4.2, 7.0 * sgn), (-4.2, 7.0 * sgn), (-2.1, 2.5 * sgn)]))
-        b.relief(head, height=1.6, bevel=1.1, on=FIELD_H + 0.3, polish=1.0)
+        b.relief(head, height=1.6, bevel=1.1, on=FIELD_H + 0.3, mat="bronze", polish=1.0)
         edge = local(top, u, [(-4.0, 6.6 * sgn), (4.0, 6.6 * sgn)])
-        b.relief(M().line(edge, 0.8).get(0.4), height=0.25, bevel=1, on="current", flat=True, polish=1.0)
+        b.relief(M().line(edge, 0.8).get(0.4), height=0.25, bevel=1, on="current", mat="bronze", flat=True, polish=1.0)
     # the log across the bottom, end grain to the left
     lg = FIELD_H + 0.6
-    b.cylinder(10, 20, 38, 7, height=1.9, axis="h", on=lg)
+    b.cylinder(10, 20, 38, 7, height=1.9, axis="h", on=lg, mat="bronze")
     for (x, y, w) in ((15, 22, 4), (22, 24, 5), (31, 21, 4), (39, 24, 4), (43, 22, 3)):
         b.cut(M().rect(x, y, w, 1), 0.3)
-    b.relief(M().ellipse(10.5, 23.5, 3, 3.6), height=2.0, bevel=1.2, on=lg, polish=0.4)
+    b.relief(M().ellipse(10.5, 23.5, 3, 3.6), height=2.0, bevel=1.2, on=lg, mat="bronze", polish=0.4)
     b.cut(M().ellipse(10.5, 23.5, 1.8, 2.3).get() & ~M().ellipse(10.5, 23.5, 1.0, 1.4).get(), 0.25)
     b.ribbon("TIMBER")
     return b
@@ -941,21 +942,30 @@ def tailor(k=0.86):
 def rancher():
     b = make_plate("rancher")
     sk = FIELD_H + 0.3
+    # (Hermit, Nov 28 2026: "The turquoise stone in Rancher needs to be larger. So the bull skull will need to be
+    # enlarged") the skull and horns 15 percent larger, grown up from the snout, so a larger stone sits in the brow
+    k = 1.15
+    T = lambda x, y: (C + (x - C) * k, 25.5 + (y - 25.5) * k)
     for sgn in (-1, 1):                                                                                # horns
-        pts = [(C + sgn * 5, 13), (C + sgn * 10, 13.2), (C + sgn * 14, 12.6), (C + sgn * 16.6, 11.2), (C + sgn * 17.4, 8.8)]
-        b.relief(tube(pts, [4.2, 3.4, 2.6, 1.9, 1.0]), height=1.9, bevel=1.4, on=sk, polish=1.0)
-        for x in (C + sgn * 8.5, C + sgn * 12): b.cut(M().line([(x, 11.6), (x + sgn * 0.6, 14.4)], 0.6).get(0.45), 0.2)
-    skull = M().ellipse(C, 14, 6.4, 5.5).poly([(22.5, 14), (34.5, 14), (33, 20), (31.5, 25.5), (25.5, 25.5), (24, 20)])
+        # (the horns keep their size and sweep: grown with the skull, their upturned tips ran into the rim)
+        pts = [(C + sgn * 5, 12), (C + sgn * 10, 12.2), (C + sgn * 14, 11.6), (C + sgn * 16.6, 10.2), (C + sgn * 17.4, 7.8)]
+        b.relief(tube(pts, [4.4, 3.4, 2.6, 1.9, 1.0]), height=1.9, bevel=1.4, on=sk, polish=1.0)
+        for x in (C + sgn * 8.5, C + sgn * 12): b.cut(M().line([(x, 10.6), (x + sgn * 0.6, 13.4)], 0.6).get(0.45), 0.2)
+    ex, ey = T(C, 14)
+    skull = M().ellipse(ex, ey, 6.4 * k, 5.5 * k).poly([T(22.5, 14), T(34.5, 14), T(33, 20), T(31.5, 25.5), T(25.5, 25.5), T(24, 20)])
     b.relief(skull, height=2.2, bevel=2.2, on=sk + 0.4, polish=0.9)
-    for sgn in (-1, 1): b.cut(M().ellipse(C + sgn * 3.5, 15.5, 1.6, 1.8), 0.7)
+    for sgn in (-1, 1):
+        ox, oy = T(C + sgn * 3.5, 16.2)
+        b.cut(M().ellipse(ox, oy, 1.6 * k, 1.8 * k), 0.7)
     b.cut(pix((27, 23), (30, 23)), 0.5)
-    b.cut(M().line([(C, 18.5), (C, 21)], 0.8).get(0.5), 0.2)
-    # (Nov 28 2026) a turquoise stone set in the steer's brow, in a silver bezel
-    stone = M().ellipse(C, 12.0, 2.4, 2.1).get()
+    b.cut(M().line([T(C, 19.5), T(C, 21.5)], 0.8).get(0.5), 0.2)
+    # a turquoise stone set in the steer's brow, in a silver bezel
+    sx, sy = T(C, 13.2)
+    stone = M().ellipse(sx, sy, 3.2, 2.4).get()
     b.relief(ndi.binary_dilation(stone) | stone, height=0.5, bevel=0.8, on="current", polish=1.0)
-    b.dome(C, 12.0, 2.4, 2.1, height=0.9, on="current", mat="turq")
-    for y_, x_ in zip(*np.nonzero(stone)): b.lock[(int(x_), int(y_))] = 5 if (y_ + 0.5) < 12.0 else 4
-    b.lock[(int(C - 1), 11)] = 7
+    b.dome(sx, sy, 3.2, 2.4, height=0.9, on="current", mat="turq")
+    for y_, x_ in zip(*np.nonzero(stone)): b.lock[(int(x_), int(y_))] = 6 if (x_ + 0.5 < sx and y_ + 0.5 < sy) else 5 if (y_ + 0.5) < sy + 1 else 4
+    b.lock[(int(sx - 1.5), int(sy - 1))] = 7
     b.ribbon("RANCH")
     return b
 
