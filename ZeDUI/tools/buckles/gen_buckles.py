@@ -277,19 +277,19 @@ def chef():
     for x in (23, 26, 31, 34): b.cut(M().rect(x, 17, 1, 9), 0.25)
     b.relief(M().rect(20, 16, 17, 2), height=0.3, bevel=1, on="current", flat=True)
     b.cut(M().rect(20, 18, 17, 1), 0.25)
-    # fork, left
+    # fork, left (Hermit, Nov 28 2026: the fork and the knife sat too high; both 2 px lower, the handles a little shorter)
     fk = M()
-    for x in (9, 11, 13): fk.rect(x, 6, 1, 6)
-    fk.poly([(8.6, 11), (14.4, 11), (13, 15), (10, 15)]).rect(10.5, 14, 2, 12)
+    for x in (9, 11, 13): fk.rect(x, 8, 1, 6)
+    fk.poly([(8.6, 13), (14.4, 13), (13, 17), (10, 17)]).rect(10.5, 16, 2, 11)
     b.relief(fk, height=1.4, bevel=1.0)
     # chef's knife, right, point up (Hermit, Nov 28 2026: a kitchen knife, not a hunting knife): a broad blade with a
     # straight spine on the left, a deep heel, the edge curving up to the point; no guard; a slim bolster and a riveted
     # handle in line with the spine, the heel standing out past it on the edge side
-    kn = M().poly([(42, 4.4), (43.6, 5.4), (45.8, 7.8), (47.6, 11.0), (48.8, 14.4), (49.2, 17.4), (42, 17.4)])
+    kn = M().poly([(42, 6.4), (43.6, 7.4), (45.8, 9.8), (47.6, 13.0), (48.8, 16.4), (49.2, 19.4), (42, 19.4)])
     b.relief(kn, height=1.2, bevel=0.8, polish=1.0)
-    b.relief(M().rect(42, 17.4, 4, 1.6), height=1.5, bevel=1)                                        # the bolster
-    b.cylinder(42, 19, 4, 7, height=1.5)                                                             # the handle, in line with the spine
-    b.cut(pix((44, 21), (44, 24)), 0.3)                                                              # rivets
+    b.relief(M().rect(42, 19.4, 4, 1.6), height=1.5, bevel=1)                                        # the bolster
+    b.cylinder(42, 21, 4, 6, height=1.5)                                                             # the handle, in line with the spine
+    b.cut(pix((44, 22), (44, 25)), 0.3)                                                              # rivets
     b.ribbon("CHEF")
     return b
 
