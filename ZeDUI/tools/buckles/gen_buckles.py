@@ -235,7 +235,7 @@ def pine(m, cx, top, tiers, w0, dw, dy):
 def parkranger():
     b = make_plate("parkranger")
     ridge = M().poly([(6, 22), (12, 15), (16, 18), (22, 12), (28, 17), (34, 11), (40, 16), (45, 13), (51, 19), (51, 26), (6, 26)])
-    b.relief(ridge, height=0.55, bevel=1.4, polish=0.3)
+    b.relief(ridge, height=0.55, bevel=1.4, mat="bronze", polish=0.3)                                # (Hermit, Nov 28 2026: the range in bronze)
     for cx, top, tiers, w0, dw, dy, hgt in ((13.5, 12, 3, 2.0, 1.4, 3.3, 1.5), (43.5, 12, 3, 2.0, 1.4, 3.3, 1.5), (C, 5, 4, 2.4, 1.8, 4.0, 1.9)):
         m = pine(M(), cx, top, tiers, w0, dw, dy)
         b.relief(m, height=hgt, bevel=1.5, on=FIELD_H + 0.3, mat="green")                             # (Nov 28 2026: green pines)
@@ -837,8 +837,16 @@ def metalworker():
     b.lock[(22, 10)] = 7; b.lock[(23, 10)] = 6; b.lock[(22, 11)] = 6
     for sgn in (-1, 1): b.dome(C + sgn * 10.5, 14.5, 1.6, 1.6, height=2.2, on=sh, polish=1.0)        # headgear pivots
     sh = sh
-    b.relief(M().poly(star_pts(44.5, 21.5, 5.2, 1.3, n=4, rot=-90)), height=1.4, pyramid=True, polish=1.0)   # the arc
-    b.relief(M().poly(star_pts(44.5, 21.5, 3.4, 0.9, n=4, rot=-45)), height=1.0, pyramid=True, polish=1.0)
+    # the arc, a light blue gemstone (Hermit, Nov 28 2026): a four-point star cut stone, lit from the upper left, its
+    # facets stepping down to the lower right, a cross of smaller points behind it
+    gem = M().poly(star_pts(44.5, 21.5, 5.2, 1.3, n=4, rot=-90)).get()
+    back = M().poly(star_pts(44.5, 21.5, 3.4, 0.9, n=4, rot=-45)).get()
+    b.relief(back, height=1.0, pyramid=True, mat="frenchblue", polish=1.0)
+    b.relief(gem, height=1.4, pyramid=True, mat="frenchblue", polish=1.0)
+    for y_, x_ in zip(*np.nonzero(gem | back)):
+        dx, dy = x_ + 0.5 - 44.5, y_ + 0.5 - 21.5
+        b.lock[(int(x_), int(y_))] = 7 if (dx <= 0 and dy <= 0) else 6 if (dx <= 0 or dy <= 0) else 5
+    b.lock[(44, 21)] = 7
     for (x, y) in ((39, 25), (48, 17), (49, 25), (40, 17)): b.relief(pix((x, y)), height=0.7, bevel=1, flat=True, polish=1.0)
     b.ribbon("LOCAL 110")
     return b
