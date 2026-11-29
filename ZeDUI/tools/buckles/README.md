@@ -48,7 +48,7 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - Brass: police, unemployed, fire, repairman, veteran.
   - Gold: burglar (blue globe, red stones).
   - Gold plate: doctor, burger flipper.
-  - Silver plate: security (oval), chef (French blue enamel field), tailor, rancher, fitness (a thin frame round a black enamel sign).
+  - Silver plate: security (oval), chef (a platter with handles, French blue enamel field), tailor, rancher, fitness (a thin frame round a black enamel sign).
   - Steel: construction (round), engineer (bronze equations), metalworker.
   - Bronze: angler (turquoise water).
   - Copper: carpenter, electrician (brass bolt, red ribbon).
@@ -79,3 +79,5 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **Engineer:** a list of common equations in raised bronze letters, like a reference card (the director, after a gear pair and a truss bridge): E=MC2, F=MA, V=IR on the left, W=FD, A=pi R2, P=IV on the right (`EQ_GLYPHS` adds =, pi and a small squared 2 to the stamping font). Its smooth rim carries rulers, a different scale on each edge (inches in sixteenths, centimetres, quarter inches, millimetres), and a driver bit comes out of each cut corner, seen side on so the buckle can be held at its edge for leverage (the director): Phillips, hex, star, flathead, each in a steel collar. The ribbon has no tails here; they would hang into the lower bits.
   - **Tucked behind the ribbon** (the director: the ribbon dominated and the pictures sat high): `LOWER` in `gen_buckles.py` slides a buckle's picture down a few pixels just before its ribbon is drawn (`Buckle.lower(n)`, the bare plate restored behind it), so its foot tucks behind the ribbon. Applied to 15 (Garage became a plate); not Chef, Tailor, Burglar, Electrician, Engineer or the Burger Flipper, which already sit on or behind their ribbon or are laid out round their top.
   - **Construction:** a round plate, its edge a fine-toothed saw blade, 32 shallow teeth (`shape_saw(depth=1.7, teeth=32)`; the director); LOCAL189 (no space, for a narrower ribbon) hangs past it like a banner across a medal.
+  - **Chef as a serving platter** (the director): the octagon drawn narrower with a small loop handle out from each side (`shape_platter`); the fork and knife 1 px in.
+  - **Softer corners:** Carpenter and Welder, the two square-cornered plates, now round 3 px at the corners (the director: "soften the edges up a little").

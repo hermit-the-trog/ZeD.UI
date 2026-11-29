@@ -65,8 +65,8 @@ PLATES = {
     "parkranger":         ("pewter",    shape_arch, {}),
     "constructionworker": ("steel",     lambda: shape_saw(depth=1.7, teeth=32), {"beads": False}),   # (Hermit, Nov 28 2026: round; a saw blade, finer than Timber's)
     "securityguard":      ("silver",    shape_oval, {}),                 # (Nov 28 2026: oval; the round plate was narrower than SECURITY)
-    "carpenter":          ("copper",    lambda: shape_rect("square"), {}),
-    "chef":               ("silver",    shape_octagon, {}),
+    "carpenter":          ("copper",    lambda: shape_rect("round", 3), {}),   # (Nov 28 2026: the square corners softened)
+    "chef":               ("silver",    lambda: shape_platter(), {}),     # (Nov 28 2026: a silver serving platter)
     "repairman":          ("brass",     lambda: shape_rect("round", 5), {}),
     "fisherman":          ("bronze",    shape_oval, {"beads": False, "rope": True, "stipple": 0.12}),
     "doctor":             ("goldplate", shape_octagon, {}),
@@ -77,7 +77,7 @@ PLATES = {
     "burgerflipper":      ("goldplate", lambda: shape_rect("round", 5), {}),
     "electrician":        ("copper",    shape_octagon, {}),
     "engineer":           ("steel",     lambda: shape_rect("chamfer", 9), {"beads": False}),   # (smooth rim: it carries the rulers; the corners cut for the bits)
-    "metalworker":        ("steel",     lambda: shape_rect("square"), {}),
+    "metalworker":        ("steel",     lambda: shape_rect("round", 3), {}),   # (Nov 28 2026: the square corners softened)
     "mechanics":          ("brass",     lambda: shape_rect("round", 4), {"beads": False, "stipple": 0}),   # (Nov 28 2026: a Kentucky licence plate, in brass)
     "smither":            ("iron",      lambda: shape_rect("chamfer", 4), {}),
     "tailor":             ("silver",    shape_cushion, {}),
@@ -103,6 +103,18 @@ def shape_saw(r=18.5, depth=2.8, teeth=20, cx=28.5, cy=19.5):
         for a, rr in ((a0, r - depth), (a1, r), (a2, r - depth)):
             pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
     return M().poly(pts)
+
+
+def shape_platter():
+    """a silver serving platter (Hermit, Nov 28 2026: "the left and right edge of the chef buckle ... small handles"): the
+    octagon drawn narrower, a small loop handle out from the middle of each side"""
+    m = M().poly([(13, 1), (44, 1), (52, 9), (52, 30), (44, 38), (13, 38), (5, 30), (5, 9)])
+    for x0 in (1, 50):                                                                               # the handles
+        m.d.rounded_rectangle([x0 * SS, 14 * SS, (x0 + 6) * SS - 1, 26 * SS - 1], radius=2 * SS, fill=255)
+    g = m.get()
+    for hx in (3, 53):                                                                               # the loops' openings
+        g &= ~M().rect(hx, 17, 1, 6).get()
+    return g
 
 
 def make_plate(name):
@@ -368,17 +380,17 @@ def chef():
         b.lock[(32, y)] = 5 if y < 25 else 4; b.lock[(33, y)] = 4 if y < 25 else 3
     # fork, left (Hermit, Nov 28 2026: the fork and the knife sat too high; both 2 px lower, the handles a little shorter)
     fk = M()
-    for x in (9, 11, 13): fk.rect(x, 8, 1, 6)
-    fk.poly([(8.6, 13), (14.4, 13), (13, 17), (10, 17)]).rect(10.5, 16, 2, 14)                       # (Hermit: longer, more below; then one more pixel)
+    for x in (10, 12, 14): fk.rect(x, 8, 1, 6)                                                       # (1 px in: the platter is narrower)
+    fk.poly([(9.6, 13), (15.4, 13), (14, 17), (11, 17)]).rect(11.5, 16, 2, 14)                       # (Hermit: longer, more below; then one more pixel)
     b.relief(fk, height=1.4, bevel=1.0)
     # chef's knife, right, point up (Hermit, Nov 28 2026: a kitchen knife, not a hunting knife): a broad blade with a
     # straight spine on the left, a deep heel, the edge curving up to the point; no guard; a slim bolster and a riveted
     # handle in line with the spine, the heel standing out past it on the edge side
-    kn = M().poly([(42, 6.4), (43.6, 7.4), (45.8, 9.8), (47.6, 13.0), (48.8, 16.4), (49.2, 19.4), (42, 19.4)])
+    kn = M().poly([(41, 6.4), (42.6, 7.4), (44.8, 9.8), (46.6, 13.0), (47.8, 16.4), (48.2, 19.4), (41, 19.4)])   # (1 px in)
     b.relief(kn, height=1.2, bevel=0.8, polish=1.0)
-    b.relief(M().rect(42, 19.4, 4, 1.6), height=1.5, bevel=1)                                        # the bolster
-    b.cylinder(42, 21, 4, 9, height=1.5)                                                             # the handle, in line with the spine (longer)
-    b.cut(pix((44, 23), (44, 27)), 0.3)                                                              # rivets
+    b.relief(M().rect(41, 19.4, 4, 1.6), height=1.5, bevel=1)                                        # the bolster
+    b.cylinder(41, 21, 4, 9, height=1.5)                                                             # the handle, in line with the spine (longer)
+    b.cut(pix((43, 23), (43, 27)), 0.3)                                                              # rivets
     # (Hermit, Nov 28 2026: "Make the chef badge a French blue, like a Le Cordon Bleu") French blue enamel in the
     # field inside the silver rim, the toque and the cutlery standing in silver; CHEF on a French blue ribbon
     b.paint(b.field & ~b.raised, "frenchblue")
