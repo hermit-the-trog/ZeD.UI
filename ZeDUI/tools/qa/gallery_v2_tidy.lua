@@ -59,4 +59,6 @@ GAL_TIDY = function(cx, cy, z, r, say)
     return #gone
 end
 print("ZEDQA tdy defined")
-print("ZEDQA tdy DONE")
+-- (DONE a tick later: the runner counts DONE only after its own "[ZeD.QA] run #N" line, printed when this file returns)
+local function done() Events.OnTick.Remove(done); print("ZEDQA tdy DONE") end
+Events.OnTick.Add(done)
