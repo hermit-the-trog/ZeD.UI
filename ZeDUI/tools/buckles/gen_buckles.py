@@ -357,10 +357,17 @@ def fisherman():
     b.cut(M().poly(mouth), 0.6)
     tip = local(org, u, [(14.2, 3.0)])[0]                                                            # the line, to the lure in its jaw
     b.relief(M().line([(15, 5.4), (24, 6.2), (tip[0], tip[1])], 0.7).get(0.35), height=0.4, bevel=1, flat=True, polish=1.0)
-    # the water it leaps from: a small wave each side, low on the plate, drawn by the pixel (Nov 28 2026: in place of
-    # the arc under the fish, which read as a stray bar)
-    for x0, y0 in ((12, 23), (37, 23)):
-        b.relief(pix(*[(x0 + i, y0 + dy) for i, dy in enumerate((1, 0, 0, 1, 1, 0, 0, 1))]), height=0.7, bevel=1, flat=True, polish=1.0)
+    # the water it leaps from (Hermit, Nov 28 2026: "Add some turquoise ... below the fish ... to represent some
+    # waves"): a band of turquoise enamel under the fish, its top rolling in long low waves, bright on the crests and
+    # deeper below; on the bare field only, so the fish stays in front of it
+    top = {x: 22 + (0, 0, 1, 1, 1, 1, 0, 0, -1, -1, -1, -1)[(x + 3) % 12] // 1 for x in range(7, 51)}
+    water = np.zeros((H, W), bool)
+    for x, t in top.items(): water[t:26, x] = True
+    water &= b.field & ~b.raised
+    b.relief(water, height=0.4, bevel=0.5, on=FIELD_H + 0.05, mat="turq", flat=True, polish=1.0)
+    for y_, x_ in zip(*np.nonzero(water)):
+        d = y_ - top[int(x_)]
+        b.lock[(int(x_), int(y_))] = 6 if d == 0 else 4 if d == 1 else 3 if d < 3 else 2
     b.ribbon("ANGLER")
     b.patina |= b.field & ~b.raised                                                                # (Nov 28 2026) the field antiqued dark, as a trophy buckle's, so the polished bass stands off it
     return b

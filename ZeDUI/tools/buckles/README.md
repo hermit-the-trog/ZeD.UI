@@ -50,7 +50,7 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - Gold plate: doctor, burger flipper.
   - Silver plate: security (oval), chef (French blue enamel field), tailor, rancher, fitness (a thin frame round a black enamel sign).
   - Steel: construction, engineer, metalworker.
-  - Bronze: angler.
+  - Bronze: angler (turquoise water).
   - Copper: carpenter, electrician (brass bolt, red ribbon).
   - Black iron with brass ribbons: lumberjack, mechanic, smither.
 - **Round 2 (Oct 25 2026), five redrawn:**
@@ -67,4 +67,4 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **Electrician:** the creases between the fingers are shallow, a soft shadow, and each knuckle is lit. Cut deep and black they read as "111" at 1x. The bolt is brass and LOCAL 369 sits on a red ribbon in brass letters.
   - **Garage:** the crossed wrenches are a quarter heavier and in chrome (`wrench(..., mat="silver", k=1.25)`). Thin and in the plate's own iron they sank into it.
   - **Security:** a wide oval silver plate in place of the round one, so SECURITY sits inside the plate; the star a touch smaller.
-  - **Angler:** the field antiqued dark (patina), as a trophy buckle's, so the polished bass stands off it; the bass leaps a little more (20 degrees); a small wave each side in place of the arc under the fish, which read as a stray bar. The jaw opens low on the head, under the eye, as a bass's does.
+  - **Angler:** the field antiqued dark (patina), as a trophy buckle's, so the polished bass stands off it; the bass leaps a little more (20 degrees); a band of turquoise enamel water under the fish, its top rolling in long low waves (the director), in place of the arc under the fish, which read as a stray bar. The jaw opens low on the head, under the eye, as a bass's does.
