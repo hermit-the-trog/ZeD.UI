@@ -97,10 +97,12 @@ def make_plate(name):
 def farmer():
     b = make_plate("farmer")
     b.relief(M().rect(6, 26, 45, 1), height=0.6, bevel=1)                                           # ground
+    # (Hermit, Nov 28 2026: a white picket fence) four pickets with pointed tops on two rails
     fence = M()
-    for x in (7, 11): fence.rect(x, 19, 1, 7)
-    fence.rect(6, 21, 10, 1)
-    b.relief(fence, height=0.8, bevel=1)
+    for x in (7, 9, 11, 13): fence.rect(x, 20, 1, 6)
+    fence.rect(6, 21, 10, 1).rect(6, 24, 10, 1)
+    b.relief(fence, height=0.8, bevel=1, mat="white", flat=True, polish=1.0)
+    b.relief(pix((7, 19), (9, 19), (11, 19), (13, 19)), height=0.8, bevel=1, mat="white", flat=True, polish=1.0)   # the points
     barn = M().poly([(14, 17), (17, 11), (24.5, 7), (32, 11), (35, 17)]).rect(16, 16, 18, 10)
     b.relief(barn, height=1.7, bevel=1.6, mat="red")                                                # (Nov 28 2026: barn red)
     b.cut(M().rect(20, 18, 9, 1).rect(20, 18, 1, 8).rect(28, 18, 1, 8), 0.6)                      # door frame
