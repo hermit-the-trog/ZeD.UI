@@ -78,7 +78,7 @@ PLATES = {
     "electrician":        ("copper",    shape_octagon, {}),
     "engineer":           ("steel",     lambda: shape_rect("chamfer", 9), {"beads": False}),   # (smooth rim: it carries the rulers; the corners cut for the bits)
     "metalworker":        ("steel",     lambda: shape_rect("square"), {}),
-    "mechanics":          ("iron",      shape_concave, {}),
+    "mechanics":          ("iron",      lambda: shape_rect("round", 4), {"beads": False}),   # (Nov 28 2026: a licence plate, not Timber's shape)
     "smither":            ("iron",      lambda: shape_rect("chamfer", 4), {}),
     "tailor":             ("silver",    shape_cushion, {}),
     "rancher":            ("silver",    shape_oval, {"beads": False, "rope": True}),
@@ -967,6 +967,12 @@ def mechanics():
     wrench(b, (40.5, 8.5), (15.5, 25), FIELD_H + 0.1, hand=1, mat="silver", k=1.25)
     wrench(b, (16.5, 8.5), (41.5, 25), FIELD_H + 0.8, hand=-1, mat="silver", k=1.25)
     b.ribbon("GARAGE")
+    # (Hermit, Nov 28 2026: a licence plate) a bolt in each corner, as a plate is held on, drawn over the ribbon's tails
+    for (x, y) in ((6.5, 6.5), (50.5, 6.5), (6.5, 32.5), (50.5, 32.5)):
+        head = M().ellipse(x, y, 2.6, 2.6).get()
+        b.relief(head, height=1.0, bevel=1.0, on="current", mat="silver", polish=1.0)
+        for y_, x_ in zip(*np.nonzero(head)): b.lock[(int(x_), int(y_))] = 6 if (x_ + 0.5 < x and y_ + 0.5 < y) else 5 if (x_ + 0.5 < x or y_ + 0.5 < y) else 4
+        for dx in (-1, 0, 1): b.lock[(int(x) + dx, int(y))] = 1                                       # the slot
     return b
 
 
