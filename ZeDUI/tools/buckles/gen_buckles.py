@@ -723,14 +723,15 @@ def electrician():
     spark jumps the gap between them in the middle, a few sparks thrown off it. LOCAL 369 on a red ribbon in brass"""
     # (Hermit, Nov 28 2026: "a couple notch cutouts in the top for different gauge wires ... not just form, it also has
     # some function ... so they can measure wire gauges") three slots of falling width cut through the top edge, the
-    # wire gauge on a stripper, each with its size stamped under it (3, 2, 1). Cut after the rim is raised, with only a
+    # wire gauge on a stripper, each with its size stamped under it: 10, 12, 14, the house wires (AWG counts up as the
+    # wire gets thinner; Hermit caught 3, 2, 1 running the wrong way). Cut after the rim is raised, with only a
     # thin edge round each (Hermit: "less of a border"; cut before, the rim looped round every slot)
     b = make_plate("electrician")
     ty = int(np.nonzero(b.solid[:, int(C)])[0].min())                                               # the plate's top edge
     slots = np.zeros((H, W), bool)
-    for x0, w, num, nx in ((19, 3, "3", 19), (28, 2, "2", 28), (37, 1, "1", 36)):
+    for x0, w, num in ((14, 3, "10"), (28, 2, "12"), (42, 1, "14")):     # spread out, so each size has room
         slots[:ty + 5, x0:x0 + w] = True
-        b.cut(text_mask(num, nx, ty + 8), 0.45)
+        b.cut(text_mask(num, int(round(x0 + (w - 1) / 2.0 - (text_w(num) - 1) / 2.0)), ty + 8), 0.45)
     edge = ndi.binary_dilation(slots) & ~slots & b.solid
     b.solid &= ~slots; b.field &= ~slots; b.raised &= ~slots; b.patina &= ~slots
     b.h[slots] = 0; b.mat[slots] = -1
