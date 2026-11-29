@@ -40,8 +40,10 @@ def modinfo(folder):
         v = ver(d)
         if v and v <= GAME and os.path.isfile(os.path.join(folder, d, "mod.info")) and (bv is None or v > bv):
             best, bv = os.path.join(folder, d, "mod.info"), v
-    if not best and os.path.isfile(os.path.join(folder, "mod.info")):
-        best = os.path.join(folder, "mod.info")
+    # (Nov 28 2026: some Build 42 mods keep their only mod.info under common/: Auto Loot, Better Auto Mechanics)
+    for alt in ("mod.info", os.path.join("common", "mod.info")):
+        if not best and os.path.isfile(os.path.join(folder, alt)):
+            best = os.path.join(folder, alt)
     if not best:
         return None
     t = open(best, encoding="utf-8", errors="replace").read()
