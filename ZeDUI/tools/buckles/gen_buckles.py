@@ -290,7 +290,10 @@ def chef():
     b.relief(M().rect(42, 19.4, 4, 1.6), height=1.5, bevel=1)                                        # the bolster
     b.cylinder(42, 21, 4, 9, height=1.5)                                                             # the handle, in line with the spine (longer)
     b.cut(pix((44, 23), (44, 27)), 0.3)                                                              # rivets
-    b.ribbon("CHEF")
+    # (Hermit, Nov 28 2026: "Make the chef badge a French blue, like a Le Cordon Bleu") French blue enamel in the
+    # field inside the silver rim, the toque and the cutlery standing in silver; CHEF on a French blue ribbon
+    b.paint(b.field & ~b.raised, "frenchblue")
+    b.ribbon("CHEF", style="frenchblue", letters="white")
     return b
 
 
