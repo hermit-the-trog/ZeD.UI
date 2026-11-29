@@ -65,8 +65,8 @@ PLATES = {
     "parkranger":         ("pewter",    shape_arch, {}),
     "constructionworker": ("steel",     lambda: shape_saw(depth=1.7, teeth=32), {"beads": False}),   # (Hermit, Nov 28 2026: round; a saw blade, finer than Timber's)
     "securityguard":      ("silver",    shape_oval, {}),                 # (Nov 28 2026: oval; the round plate was narrower than SECURITY)
-    "carpenter":          ("copper",    lambda: shape_rect("square"), {}),
-    "chef":               ("silver",    shape_octagon, {}),
+    "carpenter":          ("copper",    lambda: shape_rect("round", 3), {}),   # (Nov 28 2026: the square corners softened)
+    "chef":               ("silver",    lambda: shape_platter(), {}),     # (Nov 28 2026: a silver serving platter)
     "repairman":          ("brass",     lambda: shape_rect("round", 5), {}),
     "fisherman":          ("bronze",    shape_oval, {"beads": False, "rope": True, "stipple": 0.12}),
     "doctor":             ("goldplate", shape_octagon, {}),
@@ -77,7 +77,7 @@ PLATES = {
     "burgerflipper":      ("goldplate", lambda: shape_rect("round", 5), {}),
     "electrician":        ("copper",    shape_octagon, {}),
     "engineer":           ("steel",     lambda: shape_rect("chamfer", 9), {"beads": False}),   # (smooth rim: it carries the rulers; the corners cut for the bits)
-    "metalworker":        ("steel",     lambda: shape_rect("square"), {}),
+    "metalworker":        ("steel",     lambda: shape_rect("round", 3), {}),   # (Nov 28 2026: the square corners softened)
     "mechanics":          ("brass",     lambda: shape_rect("round", 4), {"beads": False, "stipple": 0}),   # (Nov 28 2026: a Kentucky licence plate, in brass)
     "smither":            ("iron",      lambda: shape_rect("chamfer", 4), {}),
     "tailor":             ("silver",    shape_cushion, {}),
@@ -103,6 +103,18 @@ def shape_saw(r=18.5, depth=2.8, teeth=20, cx=28.5, cy=19.5):
         for a, rr in ((a0, r - depth), (a1, r), (a2, r - depth)):
             pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
     return M().poly(pts)
+
+
+def shape_platter():
+    """a silver serving platter (Hermit, Nov 28 2026: "the left and right edge of the chef buckle ... small handles"): the
+    octagon drawn narrower, a small loop handle out from the middle of each side"""
+    m = M().poly([(13, 1), (44, 1), (52, 9), (52, 30), (44, 38), (13, 38), (5, 30), (5, 9)])
+    for x0 in (1, 50):                                                                               # the handles
+        m.d.rounded_rectangle([x0 * SS, 14 * SS, (x0 + 6) * SS - 1, 26 * SS - 1], radius=2 * SS, fill=255)
+    g = m.get()
+    for hx in (3, 53):                                                                               # the loops' openings
+        g &= ~M().rect(hx, 17, 1, 6).get()
+    return g
 
 
 def make_plate(name):
@@ -146,8 +158,9 @@ def farmer():
 def police():
     b = make_plate("policeofficer")
     chief = M().rect(10, 5, 38, 7).get() & b.field
-    b.relief(chief, height=1.6, bevel=1.0, polish=1.0)
-    b.cut(text_mask("POLICE", 28 - text_w("POLICE") // 2, 6), 0.45)
+    # (Hermit, Nov 28 2026: "Police banner background should be blue") the banner in blue enamel, POLICE raised in brass
+    b.relief(chief, height=1.6, bevel=1.0, mat="blue", polish=1.0)
+    b.relief(text_mask("POLICE", 28 - text_w("POLICE") // 2, 6), height=0.45, bevel=0.6, on="current", mat="brass", flat=True, polish=1.0)
     # (Hermit, Nov 28 2026: "Police needs like a crest on each side of the star") a laurel sprig curving up each side
     # of the star, a wreath as on a badge
     # (Nov 28 2026: the right sprig was a blob, its leaves cropped by the narrowing shield) the left sprig drawn once,
@@ -367,17 +380,17 @@ def chef():
         b.lock[(32, y)] = 5 if y < 25 else 4; b.lock[(33, y)] = 4 if y < 25 else 3
     # fork, left (Hermit, Nov 28 2026: the fork and the knife sat too high; both 2 px lower, the handles a little shorter)
     fk = M()
-    for x in (9, 11, 13): fk.rect(x, 8, 1, 6)
-    fk.poly([(8.6, 13), (14.4, 13), (13, 17), (10, 17)]).rect(10.5, 16, 2, 14)                       # (Hermit: longer, more below; then one more pixel)
+    for x in (10, 12, 14): fk.rect(x, 8, 1, 6)                                                       # (1 px in: the platter is narrower)
+    fk.poly([(9.6, 13), (15.4, 13), (14, 17), (11, 17)]).rect(11.5, 16, 2, 14)                       # (Hermit: longer, more below; then one more pixel)
     b.relief(fk, height=1.4, bevel=1.0)
     # chef's knife, right, point up (Hermit, Nov 28 2026: a kitchen knife, not a hunting knife): a broad blade with a
     # straight spine on the left, a deep heel, the edge curving up to the point; no guard; a slim bolster and a riveted
     # handle in line with the spine, the heel standing out past it on the edge side
-    kn = M().poly([(42, 6.4), (43.6, 7.4), (45.8, 9.8), (47.6, 13.0), (48.8, 16.4), (49.2, 19.4), (42, 19.4)])
+    kn = M().poly([(41, 6.4), (42.6, 7.4), (44.8, 9.8), (46.6, 13.0), (47.8, 16.4), (48.2, 19.4), (41, 19.4)])   # (1 px in)
     b.relief(kn, height=1.2, bevel=0.8, polish=1.0)
-    b.relief(M().rect(42, 19.4, 4, 1.6), height=1.5, bevel=1)                                        # the bolster
-    b.cylinder(42, 21, 4, 9, height=1.5)                                                             # the handle, in line with the spine (longer)
-    b.cut(pix((44, 23), (44, 27)), 0.3)                                                              # rivets
+    b.relief(M().rect(41, 19.4, 4, 1.6), height=1.5, bevel=1)                                        # the bolster
+    b.cylinder(41, 21, 4, 9, height=1.5)                                                             # the handle, in line with the spine (longer)
+    b.cut(pix((43, 23), (43, 27)), 0.3)                                                              # rivets
     # (Hermit, Nov 28 2026: "Make the chef badge a French blue, like a Le Cordon Bleu") French blue enamel in the
     # field inside the silver rim, the toque and the cutlery standing in silver; CHEF on a French blue ribbon
     b.paint(b.field & ~b.raised, "frenchblue")
@@ -940,14 +953,19 @@ def engineer():
 def metalworker():
     b = make_plate("metalworker")
     sh = FIELD_H + 0.3
-    shell = M().ellipse(C, 14, 10.5, 9.5).poly([(19, 15), (38, 15), (35, 24), (31, 26.5), (26, 26.5), (22, 24)])   # hood
-    b.relief(shell, height=2.1, bevel=3.0, on=sh, polish=0.85)
-    b.relief(M().rect(20, 9, 17, 8), height=0.8, bevel=1, on="current", flat=True)                   # lens frame
-    b.relief(M().rect(21, 10, 15, 6).get(), height=0.2, bevel=1, on=sh + 2.4, mat="green", flat=True, polish=1.0)   # (Nov 28 2026: the lens green)
-    for y_ in range(10, 16):
-        for x_ in range(21, 36): b.lock[(x_, y_)] = 2 if y_ > 11 else 3                                # dark welding glass
-    b.lock[(22, 10)] = 7; b.lock[(23, 10)] = 6; b.lock[(22, 11)] = 6
-    for sgn in (-1, 1): b.dome(C + sgn * 10.5, 14.5, 1.6, 1.6, height=2.2, on=sh, polish=1.0)        # headgear pivots
+    # (Hermit, Nov 28 2026: the faceplate "a little too Daft Punk robotic"; then two photos of the real thing) a classic
+    # welding hood: a tall rounded oblong shell, a small rectangular lens a third of the way down in a thick raised
+    # frame (dark green glass), a knob at the side where the headgear pivots
+    hood = M(); hood.d.rounded_rectangle([(C - 9.5) * SS, 4.5 * SS, (C + 9.5) * SS - 1, 33 * SS - 1], radius=8.5 * SS, fill=255)
+    b.relief(hood, height=2.0, bevel=5.0, on=sh, polish=0.85)                                         # (a soft, even dome)
+    frame = M().rect(23, 10, 12, 6).get()
+    b.cut(ndi.binary_dilation(frame) & ~frame, 0.5)                                                    # a groove round the frame
+    b.relief(frame, height=1.0, bevel=0.8, on="current", polish=1.0)                                   # the lens frame, thick, about half the hood's width
+    b.relief(M().rect(25, 12, 8, 2).get(), height=0.2, bevel=1, on=sh + 2.3, mat="green", flat=True, polish=1.0)   # the lens
+    for y_ in range(12, 14):
+        for x_ in range(25, 33): b.lock[(x_, y_)] = 2 if y_ > 12 else 3                                # dark welding glass
+    b.lock[(25, 12)] = 7; b.lock[(26, 12)] = 6
+    b.dome(C + 10.2, 15.5, 1.5, 1.7, height=2.0, on=sh, mat="black", polish=1.0)                       # the pivot knob
     sh = sh
     # the arc, a light blue gemstone (Hermit, Nov 28 2026): a four-point star cut stone, lit from the upper left, its
     # facets stepping down to the lower right, a cross of smaller points behind it
@@ -960,6 +978,7 @@ def metalworker():
         b.lock[(int(x_), int(y_))] = 7 if (dx <= 0 and dy <= 0) else 6 if (dx <= 0 or dy <= 0) else 5
     b.lock[(44, 21)] = 7
     for (x, y) in ((39, 25), (48, 17), (49, 25), (40, 17)): b.relief(pix((x, y)), height=0.7, bevel=1, flat=True, polish=1.0)
+    b.slide_x = -3                                                                                     # (Hermit, Nov 28 2026: the helmet and spark a bit left)
     b.ribbon("LOCAL 110")
     return b
 
@@ -1066,7 +1085,7 @@ def tailor(k=1.05):
     b = make_plate("tailor")
     mb = FIELD_H + 0.2
     ox, oy = C, 26.0
-    def P(pts): return [(C + (x - 31.4) * k, 29.6 + (y - 23.0) * k) for x, y in pts]            # the bed's foot (y 23) on the ribbon's top
+    def P(pts): return [(C + (x - 31.4) * k * 0.92, 29.6 + (y - 23.0) * k) for x, y in pts]     # the bed's foot (y 23) on the ribbon's top; 8% narrower (Hermit)
     def R(x, y, w, h): return M().poly(P([(x, y), (x + w, y), (x + w, y + h), (x, y + h)]))
     def E(cx, cy, rx, ry): (px, py), = P([(cx, cy)]); return M().ellipse(px, py, rx * k, ry * k)
     # the bed plate (the ribbon is its base)
@@ -1123,7 +1142,14 @@ def rancher():
     b.dome(sx, sy, 3.2, 2.4, height=0.9, on="current", mat="turq")
     for y_, x_ in zip(*np.nonzero(stone)): b.lock[(int(x_), int(y_))] = 6 if (x_ + 0.5 < sx and y_ + 0.5 < sy) else 5 if (y_ + 0.5) < sy + 1 else 4
     b.lock[(int(sx - 1.5), int(sy - 1))] = 7
+    # (Hermit, Nov 28 2026: "add some shadow around the turquoise stone so it looks set better") a dark ring round the
+    # bezel, deepest on the lower right, away from the light
+    bez = ndi.binary_dilation(stone)
+    ring = ndi.binary_dilation(bez) & ~bez & b.solid
+    for y_, x_ in zip(*np.nonzero(ring)):
+        b.lock[(int(x_), int(y_))] = 1 if (x_ + 0.5 >= sx or y_ + 0.5 >= sy) else 2
     b.ribbon("RANCH")
+    b.patina |= b.field & ~b.raised                                                                # (Hermit, Nov 28 2026) the field darkened, antiqued
     return b
 
 
