@@ -983,16 +983,17 @@ def smither():
     return b
 
 
-def tailor(k=0.86):
-    """drawn at full size, then scaled by k about the base's bottom centre so the machine sits smaller on the plate"""
+def tailor(k=1.05):
+    """(Hermit, Nov 28 2026: "The base of the sewing machine should be the tailor's ribbon ... give the body of the
+    sewing machine more space") no wooden base: the machine's bed sits on the TAILOR ribbon, and the machine is drawn
+    larger (k) in the room the base took, centred on the plate"""
     b = make_plate("tailor")
     mb = FIELD_H + 0.2
     ox, oy = C, 26.0
-    def P(pts): return [(ox + (x - ox) * k, oy + (y - oy) * k + 1) for x, y in pts]          # (+1: Hermit, Nov 28 2026, the machine 1 px lower)
+    def P(pts): return [(C + (x - 31.4) * k, 29.6 + (y - 23.0) * k) for x, y in pts]            # the bed's foot (y 23) on the ribbon's top
     def R(x, y, w, h): return M().poly(P([(x, y), (x + w, y), (x + w, y + h), (x, y + h)]))
     def E(cx, cy, rx, ry): (px, py), = P([(cx, cy)]); return M().ellipse(px, py, rx * k, ry * k)
-    # the wooden-look base and the bed plate
-    b.relief(R(7, 23, 43, 3), height=1.4, bevel=1.0, on=mb, polish=0.5)
+    # the bed plate (the ribbon is its base)
     bed = R(9, 20, 39, 3).get()
     b.relief(bed, height=1.5, bevel=1.0, on=mb + 0.4, mat="black", polish=1.0)
     # the arm: a flared pillar at the right, the arm arching over (higher at the pillar), the head dropping at the left
