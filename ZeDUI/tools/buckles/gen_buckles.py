@@ -105,6 +105,7 @@ def farmer():
     b.relief(barn, height=1.7, bevel=1.6, mat="red")                                                # (Nov 28 2026: barn red)
     b.cut(M().rect(20, 18, 9, 1).rect(20, 18, 1, 8).rect(28, 18, 1, 8), 0.6)                      # door frame
     b.cut(M().line([(21, 19), (27.5, 25)], 1).line([(27.5, 19), (21, 25)], 1), 0.45)               # X brace
+    b.paint(M().rect(20, 18, 9, 8).get() & b.solid, "white")                                        # (Hermit, Nov 28 2026: the door white)
     b.cut(M().rect(23, 11, 3, 3), 0.7)                                                               # hay loft
     b.cut(M().line([(16.5, 15.5), (32.5, 15.5)], 1), 0.35)                                           # eave
     b.cylinder(38, 10, 8, 16, height=2.0)                                                            # silo
@@ -244,7 +245,7 @@ def parkranger():
             b.cut(M().line([(cx - w + 0.6, y), (cx + w - 0.6, y)], 0.8).get(0.5) & m.get(), 0.35)
         tx = int(cx); b.relief(M().rect(tx - 1 if cx == C else tx - 1, top + tiers * dy + 2, 3 if cx == C else 2, 2), height=1.0, bevel=1, on=FIELD_H + 0.3)
     b.relief(M().rect(6, 26, 45, 1), height=0.5, bevel=1)
-    b.ribbon("RANGER")
+    b.ribbon("RANGER", style="yellow")                                         # (Hermit, Nov 28 2026: a yellow ribbon)
     return b
 
 
