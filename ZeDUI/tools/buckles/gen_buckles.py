@@ -78,7 +78,7 @@ PLATES = {
     "electrician":        ("copper",    shape_octagon, {}),
     "engineer":           ("steel",     lambda: shape_rect("chamfer", 9), {"beads": False}),   # (smooth rim: it carries the rulers; the corners cut for the bits)
     "metalworker":        ("steel",     lambda: shape_rect("square"), {}),
-    "mechanics":          ("iron",      shape_concave, {}),
+    "mechanics":          ("brass",     lambda: shape_rect("round", 4), {"beads": False, "stipple": 0}),   # (Nov 28 2026: a Kentucky licence plate, in brass)
     "smither":            ("iron",      lambda: shape_rect("chamfer", 4), {}),
     "tailor":             ("silver",    shape_cushion, {}),
     "rancher":            ("silver",    shape_oval, {"beads": False, "rope": True}),
@@ -86,10 +86,19 @@ PLATES = {
 RIBBON_METAL = {"lumberjack": "brass", "mechanics": "brass", "smither": "brass"}   # applied brass scrolls on black iron
 
 
+# (Hermit, Nov 28 2026: the pictures sat high, the ribbon dominating) how far each picture slides down before its ribbon
+# is drawn, its foot tucked behind the ribbon. Not Chef, Tailor, Burglar, Electrician, Engineer or the Burger Flipper:
+# they already sit on or behind their ribbon, or are laid out round their top
+LOWER = {"farmer": 3, "unemployed": 3, "fireofficer": 3, "parkranger": 3, "constructionworker": 2, "securityguard": 3,
+         "carpenter": 3, "repairman": 3, "fisherman": 2, "veteran": 3, "nurse": 2, "lumberjack": 3, "metalworker": 3,
+         "smither": 3, "rancher": 3}
+
+
 def make_plate(name):
     metal, shp, kw = PLATES[name]
     b = Buckle(metal).plate(shp(), **kw)
     b.ribbon_metal = RIBBON_METAL.get(name)
+    b.lower_by = LOWER.get(name, 0)
     return b
 
 
@@ -130,16 +139,24 @@ def police():
     b.cut(text_mask("POLICE", 28 - text_w("POLICE") // 2, 6), 0.45)
     # (Hermit, Nov 28 2026: "Police needs like a crest on each side of the star") a laurel sprig curving up each side
     # of the star, a wreath as on a badge
-    for sgn in (-1, 1):
-        stem = [(C + sgn * 5.5, 32.5), (C + sgn * 10.5, 30.0), (C + sgn * 13.6, 25.5), (C + sgn * 14.2, 20.0), (C + sgn * 13.0, 15.0)]
-        b.relief(tube(stem, [1, 1, 1, 1, 1]).get() & b.field, height=0.7, bevel=1, on=FIELD_H + 0.1, mat="silver")   # silver on the brass: a two-tone badge
-        for i in range(len(stem) - 1):
-            (x0, y0), (x1, y1) = stem[i], stem[i + 1]
-            a_ = math.atan2(y1 - y0, x1 - x0)
-            for t, side in ((0.3, 1), (0.8, -1)):
-                x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-                nx, ny = -math.sin(a_) * side, math.cos(a_) * side
-                b.relief(M().poly(leaf(x + nx * 1.7, y + ny * 1.7, a_ + side * 0.6, L=3.0, Wd=1.5)).get() & b.field, height=1.1, bevel=1.0, on=FIELD_H + 0.1, mat="silver", polish=1.0)
+    # (Nov 28 2026: the right sprig was a blob, its leaves cropped by the narrowing shield) the left sprig drawn once,
+    # its leaves kept whole (one the shield's edge would crop is left out), and mirrored for the right, so both match
+    stem = [(22.5, 29.0), (19.6, 26.4), (17.2, 23.0), (15.8, 19.4), (15.6, 15.2)]                 # up the strip of shield beside the star
+    stem_m = tube(stem, [1, 1, 1, 1, 1]).get() & b.field
+    leaves = np.zeros((H, W), bool)
+    for i in range(len(stem) - 1):
+        (x0, y0), (x1, y1) = stem[i], stem[i + 1]
+        a_ = math.atan2(y1 - y0, x1 - x0)
+        for t, side in ((0.3, 1), (0.8, -1)):
+            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            nx, ny = -math.sin(a_) * side, math.cos(a_) * side
+            lf = M().poly(leaf(x + nx * 1.3, y + ny * 1.3, a_ + side * 0.6, L=2.2, Wd=1.0)).get()
+            if (lf & ~b.field).any(): continue                                                         # it would be cropped
+            leaves |= lf
+    for m_ in (stem_m, np.fliplr(stem_m)):
+        b.relief(m_ & b.field, height=0.7, bevel=1, on=FIELD_H + 0.1, mat="silver")                    # silver on the brass: a two-tone badge
+    for m_ in (leaves, np.fliplr(leaves)):
+        b.relief(m_ & b.field, height=1.1, bevel=1.0, on=FIELD_H + 0.1, mat="silver", polish=1.0)
     b.relief(M().poly(star_pts(C, 23.5, 10.5, 4.3)), height=2.2, pyramid=True, polish=1.0)
     b.dome(C, 23.5, 2.2, 2.2, height=0.7, on="current")
     return b
@@ -944,12 +961,57 @@ def wrench(b, p_open, p_tail, on, hand=1, mat=None, k=1.0):
     b.relief(head & ~mouth, height=1.7, bevel=1.1, on=on, mat=mat, polish=1.0)
     b.dome(p_tail[0], p_tail[1], 1.5 * k, 1.5 * k, height=1.2, on=on, mat=mat, polish=0.9)
 
+PLATE_GLYPHS = {   # WRENCH for the plate, 10 rows, every stroke 2 px across or down (Hermit, Nov 28 2026: "the horizontal line
+                   # weight ... the same as the vertical line weight")
+    "W": ["##....##"] * 5 + ["##.##.##"] * 3 + ["########"] * 2,
+    "R": ["#####.", "######", "##..##", "##..##", "######", "#####.", "##.##.", "##..##", "##..##", "##..##"],
+    "E": ["#####", "#####", "##...", "##...", "####.", "####.", "##...", "##...", "#####", "#####"],
+    "N": ["##..##", "###.##", "######", "######", "##.###", "##..##", "##..##", "##..##", "##..##", "##..##"],
+    "C": [".#####", "######", "##....", "##....", "##....", "##....", "##....", "##....", "######", ".#####"],
+    "H": ["##..##"] * 4 + ["######"] * 2 + ["##..##"] * 4,
+}
+
+
 def mechanics():
+    """A Kentucky licence plate of 1993 (Hermit, Nov 28 2026: "lean into it. It should be a Kentucky license plate, and
+    the license plate number should be something that spells something related to mechanic. Wrench?"), laid out as the
+    1988-1998 plate: white enamel in a silver rim, the vanity number WRENCH embossed in blue, a slotted bolt in each
+    corner"""
     b = make_plate("mechanics")
-    # (Nov 28 2026: heavier and in chrome; thin and in the plate's own iron they sank into it)
-    wrench(b, (40.5, 8.5), (15.5, 25), FIELD_H + 0.1, hand=1, mat="silver", k=1.25)
-    wrench(b, (16.5, 8.5), (41.5, 25), FIELD_H + 0.8, hand=-1, mat="silver", k=1.25)
-    b.ribbon("GARAGE")
+    # (Hermit, Nov 28 2026, from a chart of Kentucky plates: the 1988-1998 plate, the one of 1993) KENTUCKY across the
+    # top; under it a thin blue band, a spire of Churchill Downs at each end, the county a flicker of white in it; the
+    # number; Bluegrass State a short broken stroke along the foot (Hermit: "Bluegrass and Knox do not need to be
+    # legible": the small print of a plate)
+    glyphs = PLATE_GLYPHS
+    b.relief(small_text("KENTUCKY", int(round(C - small_w("KENTUCKY") / 2.0)) + 1, 6), height=0.5, bevel=0.6, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
+    band = M().rect(8, 12, 41, 3).get()
+    b.relief(band, height=0.4, bevel=0.5, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
+    for sx in (10.5, 46.5):                                                                              # the twin spires
+        b.relief(M().poly([(sx - 1.6, 12), (sx + 1.6, 12), (sx, 7.5)]), height=0.4, bevel=0.5, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
+    county = np.zeros((H, W), bool)
+    for x in (24, 25, 27, 29, 30, 32, 33): county[13, x] = True                                           # KNOX, a flicker of white
+    b.paint(county, "white")
+    for y_, x_ in zip(*np.nonzero(band)): b.lock[(int(x_), int(y_))] = 7 if county[y_, x_] else 4
+    small = np.zeros((H, W), bool)                                                                       # BLUEGRASS STATE, small print
+    for x in list(range(15, 26)) + list(range(28, 32)) + list(range(34, 43)): small[31, x] = True        # (low, by the foot)
+    for x in (15, 18, 22, 25, 28, 31, 34, 37, 40): small[30, x] = True
+    b.relief(small, height=0.4, bevel=0.5, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
+    num = "WRENCH"
+    nw = sum(len(glyphs[c][0]) + 1 for c in num) - 1
+    x = int(round(C - nw / 2.0)) - 1; m = np.zeros((H, W), bool)                                       # (Hermit: 2 px left of where it first sat)
+    for c in num:                                                                                        # (Hermit: taller) 10 rows
+        m |= rows_mask(glyphs[c], x, 17); x += len(glyphs[c][0]) + 1
+    b.relief(m, height=1.2, bevel=0.8, on=FIELD_H + 0.2, mat="blue", polish=1.0)                        # the number, embossed
+    # (Hermit, Nov 28 2026: "it's still a belt buckle ... a nice belt buckle ... brass, pewter, silver, not white") the
+    # plate is the buckle's own metal; only the lettering and the band are enamel. Its face light ("much lighter metal"),
+    # a faint brushed grain across it
+    bare = b.field & ~b.raised
+    for y_, x_ in zip(*np.nonzero(bare)): b.lock[(int(x_), int(y_))] = 5 if y_ % 3 == 0 else 6
+    for (x0, y0) in ((6.5, 6.5), (50.5, 6.5), (6.5, 32.5), (50.5, 32.5)):                                # a bolt in each corner
+        head = M().ellipse(x0, y0, 2.6, 2.6).get()
+        b.relief(head, height=1.0, bevel=1.0, on="current", mat="silver", polish=1.0)
+        for y_, x_ in zip(*np.nonzero(head)): b.lock[(int(x_), int(y_))] = 6 if (x_ + 0.5 < x0 and y_ + 0.5 < y0) else 5 if (x_ + 0.5 < x0 or y_ + 0.5 < y0) else 4
+        for dx in (-1, 0, 1): b.lock[(int(x0) + dx, int(y0))] = 1                                       # the slot
     return b
 
 
@@ -975,16 +1037,17 @@ def smither():
     return b
 
 
-def tailor(k=0.86):
-    """drawn at full size, then scaled by k about the base's bottom centre so the machine sits smaller on the plate"""
+def tailor(k=1.05):
+    """(Hermit, Nov 28 2026: "The base of the sewing machine should be the tailor's ribbon ... give the body of the
+    sewing machine more space") no wooden base: the machine's bed sits on the TAILOR ribbon, and the machine is drawn
+    larger (k) in the room the base took, centred on the plate"""
     b = make_plate("tailor")
     mb = FIELD_H + 0.2
     ox, oy = C, 26.0
-    def P(pts): return [(ox + (x - ox) * k, oy + (y - oy) * k) for x, y in pts]
+    def P(pts): return [(C + (x - 31.4) * k, 29.6 + (y - 23.0) * k) for x, y in pts]            # the bed's foot (y 23) on the ribbon's top
     def R(x, y, w, h): return M().poly(P([(x, y), (x + w, y), (x + w, y + h), (x, y + h)]))
     def E(cx, cy, rx, ry): (px, py), = P([(cx, cy)]); return M().ellipse(px, py, rx * k, ry * k)
-    # the wooden-look base and the bed plate
-    b.relief(R(7, 23, 43, 3), height=1.4, bevel=1.0, on=mb, polish=0.5)
+    # the bed plate (the ribbon is its base)
     bed = R(9, 20, 39, 3).get()
     b.relief(bed, height=1.5, bevel=1.0, on=mb + 0.4, mat="black", polish=1.0)
     # the arm: a flared pillar at the right, the arm arching over (higher at the pillar), the head dropping at the left
@@ -1007,7 +1070,7 @@ def tailor(k=0.86):
     (sx, sy), = P([(31.5, 5.6)])
     b.relief(M().rect(round(sx) - 1, round(sy) - 2, 1, 2), height=1.0, bevel=1, on=mb + 0.6, mat="silver", flat=True)
     b.cylinder(round(sx) - 3, round(sy) - 3, 5, 2, height=1.2, on=mb + 1.4, mat="red", polish=0.7)              # the spool
-    b.ribbon("TAILOR")
+    b.ribbon("TAILOR", y=29)                                                    # (1 px lower, with the machine)
     return b
 
 

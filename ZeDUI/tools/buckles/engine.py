@@ -190,10 +190,36 @@ class Buckle:
         s.h[m] = h[m]; s.mat[m] = MATS.index(s.metal); s.solid |= m
         s.field = inner.copy()
         s.polish[m & ~inner] = 1.0
+        s.lower_by = 0
         if stipple:
             pits = (s.rng.random((H, W)) < 0.05) & inner
             s.h[pits] -= stipple * 1.25
         s.plate_mask = m
+        s.h_plate, s.mat_plate, s.polish_plate = s.h.copy(), s.mat.copy(), s.polish.copy()   # the bare plate, for lower()
+        return s
+
+    # ---- lower: slide everything raised so far down n px, the plate restored behind it (Hermit, Nov 28 2026: "allowing
+    #      things to be behind the ribbon would also allow them to fit into the buckle better instead of being
+    #      positioned so high"); the ribbon, drawn next, covers the picture's foot
+    def lower(s, n):
+        if n <= 0: return s
+        emb = s.raised.copy()
+        src = {k: getattr(s, k).copy() for k in ("h", "mat", "polish", "patina")}
+        s.h[emb] = s.h_plate[emb]; s.mat[emb] = s.mat_plate[emb]; s.polish[emb] = s.polish_plate[emb]
+        s.patina[emb] = False; s.raised[emb] = False
+        s.solid[emb & ~s.plate_mask] = False
+        dest = np.zeros_like(emb); dest[n:, :] = emb[:-n, :]
+        dest &= s.plate_mask
+        for k, a in src.items():
+            moved = np.zeros_like(a); moved[n:, :] = a[:-n, :]
+            getattr(s, k)[dest] = moved[dest]
+        s.raised |= dest; s.solid |= dest
+        lock = {}
+        for (x, y), v in s.lock.items():
+            if emb[y, x]:
+                if y + n < H and dest[y + n, x]: lock[(x, y + n)] = v
+            else: lock[(x, y)] = v
+        s.lock = lock
         return s
 
     # ---- relief: a mask raised above what is under it, with a rounded shoulder
@@ -252,6 +278,7 @@ class Buckle:
 
     # ---- scroll ribbon: band with folded ends and notched tails
     def ribbon(s, word, y=28, cx=CX, style="metal", pad=3, letters="cut", tails=True, mat=None, tail_len=4):
+        if getattr(s, "lower_by", 0): s.lower(s.lower_by); s.lower_by = 0                  # tuck the picture down first
         tw = text_w(word); bw = tw + 2 * pad
         if bw % 2 == 0: bw += 1                    # odd width so it centres on the centre column
         bx = cx - bw // 2
