@@ -852,18 +852,45 @@ function ST.removeZombie(z)
     pcall(function() z:removeFromWorld() end)
     pcall(function() z:removeFromSquare() end)
 end
--- passive zombies round the forecourt (8-18 squares out)
+-- passive zombies round the forecourt. (Nov 29 2026, the 1.0 gallery retake; Hermit: "What are the zombies nearby
+-- doing? ... It needs to look like somebody's actually playing the game and not QA screenshots.") Before: seven within
+-- 8-18 squares, every one facing the store, frozen. Now: the native zombies within 22 squares are taken away (the run's
+-- save is put back after, zedqa_mods_run.ps1), three stand far out at the lot's edges, each facing its own way, and one
+-- lies dead by the edge of the lot, as after a fight. The customer queue (beat 10) is the story's own and stays.
+function ST.clearNear(say)
+    local n = 0
+    pcall(function()
+        local l = getCell():getZombieList()
+        local gone = {}
+        for i = 0, l:size() - 1 do
+            local z = l:get(i)
+            if math.abs(z:getX() - ST.P.centre[1]) < 22 and math.abs(z:getY() - ST.P.centre[2]) < 22 then gone[#gone + 1] = z end
+        end
+        for _, z in ipairs(gone) do ST.removeZombie(z); n = n + 1 end
+    end)
+    say("native zombies within 22 squares of the store taken away: " .. n)
+end
 function ST.outsideZombies(say)
     local c = ST.P.centre
-    local spots = { { -12, -6 }, { -9, 10 }, { 12, -9 }, { 14, 6 }, { -16, 2 }, { 4, 15 }, { 9, 13 } }
+    -- far out, and each facing a different way (a point past it, not the store)
+    local spots = { { -26, -14, -40, -10 }, { 24, 18, 30, 40 }, { -20, 24, -44, 30 } }
     for _, o in ipairs(spots) do
         local q = ST.outNear(c[1] + o[1], c[2] + o[2], 4)
         if q then
-            local z = ST.zombie(q[1], q[2], c[1], c[2])
+            local z = ST.zombie(q[1], q[2], c[1] + o[3], c[2] + o[4])
             if z then ST.A.zombies[#ST.A.zombies + 1] = z end
         end
     end
-    say("passive zombies outside: " .. #ST.A.zombies)
+    -- one down, at the lot's edge
+    local q = ST.outNear(c[1] + 11, c[2] - 13, 4)
+    if q then
+        local z = ST.zombie(q[1], q[2], q[1] + 1, q[2])
+        if z then
+            pcall(function() z:setHealth(0); z:Kill(nil) end)
+            ST.A.zombies[#ST.A.zombies + 1] = z
+        end
+    end
+    say("passive zombies outside: " .. #ST.A.zombies .. " (one of them dead)")
 end
 -- the customer queue in front of the counter (beat 10)
 function ST.queueZombies(on)
@@ -1087,7 +1114,7 @@ S.step(5, function()
     local g = v:getPartById("GasTank")
     say(string.format("car fuel %.1f / %.1f", g:getContainerContentAmount(), g:getContainerCapacity()))
 end)
-S.step(5, function() ST.calmNatives(say); ST.outsideZombies(say); ST.blood(say) end)
+S.step(5, function() ST.clearNear(say); ST.calmNatives(say); ST.outsideZombies(say); ST.blood(say) end)
 S.step(5, function() if ZeD then ST.seed(say) end end)
 S.step(30, function()
     ST.tpSq(ST.P.smoke)
