@@ -72,7 +72,7 @@ PLATES = {
     "doctor":             ("goldplate", shape_octagon, {}),
     "veteran":            ("brass",     lambda: shape_rect("chamfer", 4), {}),
     "nurse":              ("pewter",    shape_cushion, {}),
-    "lumberjack":         ("iron",      shape_round, {}),                 # (Hermit, Nov 28 2026: round)
+    "lumberjack":         ("iron",      lambda: shape_saw(), {"beads": False}),   # (Hermit, Nov 28 2026: round; its edge a saw blade)
     "fitnessinstructor":  ("silver",    lambda: shape_rect("round", 4), {"rim": 2, "beads": False, "stipple": 0}),
     "burgerflipper":      ("goldplate", lambda: shape_rect("round", 5), {}),
     "electrician":        ("copper",    shape_octagon, {}),
@@ -92,6 +92,17 @@ RIBBON_METAL = {"lumberjack": "brass", "mechanics": "brass", "smither": "brass"}
 LOWER = {"farmer": 3, "unemployed": 3, "fireofficer": 3, "parkranger": 3, "constructionworker": 2, "securityguard": 3,
          "carpenter": 3, "repairman": 3, "fisherman": 2, "veteran": 3, "nurse": 2, "lumberjack": 3, "metalworker": 3,
          "smither": 3, "rancher": 3}
+
+
+def shape_saw(r=18.5, depth=2.8, teeth=20, cx=28.5, cy=19.5):
+    """a circular saw blade: sawtooth teeth round a circle, each rising slowly to its tip and dropping sharp, all one way
+    (Hermit, Nov 28 2026: "The edge of the timber buckle should be a saw blade")"""
+    pts = []
+    for i in range(teeth):
+        a0 = 2 * math.pi * i / teeth; a1 = 2 * math.pi * (i + 0.82) / teeth; a2 = 2 * math.pi * (i + 0.84) / teeth
+        for a, rr in ((a0, r - depth), (a1, r), (a2, r - depth)):
+            pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    return M().poly(pts)
 
 
 def make_plate(name):
@@ -628,6 +639,7 @@ def crossed_axes(b, mat="bronze", handle=None, k=1.0):
 
 def lumberjack():
     b = make_plate("lumberjack")
+    b.paint(b.plate_mask & ~b.field, "steel")                                                        # the blade's toothed rim in bright steel
     crossed_axes(b, "bronze", handle="red", k=0.8)                                                     # (Hermit, Nov 28 2026: bronze heads, red handles; smaller for the round plate)
     # the log across the bottom, end grain to the left
     lg = FIELD_H + 0.6
