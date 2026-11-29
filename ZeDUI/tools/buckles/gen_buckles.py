@@ -277,6 +277,11 @@ def chef():
     for x in (23, 26, 31, 34): b.cut(M().rect(x, 17, 1, 9), 0.25)
     b.relief(M().rect(20, 16, 17, 2), height=0.3, bevel=1, on="current", flat=True)
     b.cut(M().rect(20, 18, 17, 1), 0.25)
+    # (Hermit, Nov 28 2026: "make the right vertical stripe on the cap red ... like they are the head chef") the
+    # band's rightmost pleat in red, the one streak
+    b.paint(M().rect(35, 19, 2, 7).get() & b.solid, "red")                                 # under the band's top line
+    for y in range(19, 26):                                                                  # a clear red, lit on its left
+        b.lock[(35, y)] = 5 if y < 25 else 4; b.lock[(36, y)] = 4 if y < 25 else 3
     # fork, left (Hermit, Nov 28 2026: the fork and the knife sat too high; both 2 px lower, the handles a little shorter)
     fk = M()
     for x in (9, 11, 13): fk.rect(x, 8, 1, 6)
