@@ -292,6 +292,12 @@ class Buckle:
         if mat: rmat = mat
         elif style == "metal": rmat = getattr(s, "ribbon_metal", None) or s.metal
         else: rmat = style
+        # (Hermit, Nov 28 2026: "make sure that all ribbons are drawn on top ... shapes ... bleed and morph into them")
+        # the ribbon on top of whatever picture is under it: the picture may stand no taller than the ribbon's top right
+        # at its edge (2 px round it), so it cannot cast a shadow on the ribbon; and any pixel colour locked earlier is
+        # cleared wherever the ribbon covers. The ribbon's own height is unchanged, so its colour is as before
+        base = FIELD_H
+        drawn = band.copy()
         if tails:
             for side in (-1, 1):
                 fx = bx - 1 if side < 0 else bx + bw          # the fold column next to the band
@@ -304,9 +310,13 @@ class Buckle:
                 # V notch at the free end
                 nx = tx0 - side * (tail_len - 1)
                 tail &= ~pix((nx, y + 4), (nx, y + 5), (nx, y + 6), (nx + side, y + 5))
-                s.relief(tail, height=1.35, bevel=1.0, on=FIELD_H, mat=rmat, polish=0.6)
-                s.relief(fold, height=1.0, bevel=1.0, on=FIELD_H, mat=rmat, polish=0.2, flat=True)
-        s.relief(band, height=1.75, bevel=1.2, on=FIELD_H, mat=rmat, polish=1.0)
+                s.relief(tail, height=1.35, bevel=1.0, on=base, mat=rmat, polish=0.6)
+                s.relief(fold, height=1.0, bevel=1.0, on=base, mat=rmat, polish=0.2, flat=True)
+                drawn |= tail | fold
+        edge = ndi.binary_dilation(drawn, iterations=2) & ~drawn & s.raised
+        s.h[edge] = np.minimum(s.h[edge], FIELD_H + 1.75 + 0.5)
+        s.relief(band, height=1.75, bevel=1.2, on=base, mat=rmat, polish=1.0)
+        s.lock = {k: v for k, v in s.lock.items() if not drawn[k[1], k[0]]}
         tx = cx - tw // 2
         tm = text_mask(word, tx, y + 1)
         if letters == "cut":

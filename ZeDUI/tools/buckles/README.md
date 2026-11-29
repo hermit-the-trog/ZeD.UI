@@ -81,3 +81,4 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **Construction:** a round plate, its edge a fine-toothed saw blade, 32 shallow teeth (`shape_saw(depth=1.7, teeth=32)`; the director); LOCAL189 (no space, for a narrower ribbon) hangs past it like a banner across a medal.
   - **Chef as a serving platter** (the director): the octagon drawn narrower with a small loop handle out from each side (`shape_platter`); the fork and knife 1 px in.
   - **Softer corners:** Carpenter and Welder, the two square-cornered plates, now round 3 px at the corners (the director: "soften the edges up a little").
+  - **Ribbons on top** (the director: shapes bled into them): `ribbon()` clears any pixel colour locked earlier wherever the ribbon covers, and caps the picture's height in the 2 px round the ribbon at the ribbon's own top, so nothing tucked behind it shades it. The ribbon's height is unchanged, so its colour is as before.
