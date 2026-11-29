@@ -1025,14 +1025,17 @@ def smither():
     b.relief(M().rect(18, 13, 23, 1), height=0.3, bevel=1, on="current", flat=True, polish=1.0)       # the face, polished
     foot = M().poly([(24, 21), (34, 21), (37.5, 26), (20.5, 26)])
     b.relief(foot, height=1.7, bevel=1.3, on=av)
+    yy = np.mgrid[0:H, 0:W][0]
+    b.paint(foot.get() & (yy >= 21) & (yy <= 22), "brass")                                             # (Hermit, Nov 28 2026) the waist's ring in the ribbon's brass
     b.cut(M().rect(37, 14, 1, 2), 0.4)                                                                 # hardy hole
     # hammer above, mid-swing: head and handle
     hm = FIELD_H + 0.3
     b.relief(tube([(44.5, 4.0), (34, 10.5)], [2.4, 2.4]), height=1.2, bevel=1.0, on=hm)
     head = M().poly(local((34, 10), (10.5, -6.5), [(-2.2, -4.8), (2.2, -4.8), (2.5, 4.8), (-2.5, 4.8)]))
     b.relief(head, height=1.8, bevel=1.1, on=hm, polish=1.0)
-    for (x, y) in ((26, 9), (24, 11), (27, 6), (22, 8)):                                               # sparks off the face
-        b.relief(pix((x, y)), height=0.6, bevel=1, flat=True, polish=1.0)
+    for (x, y) in ((26, 9), (24, 11), (27, 6), (22, 8)):                                               # sparks off the face: very
+        b.relief(pix((x, y)), height=0.6, bevel=1, flat=True, mat="amber", polish=1.0)                 #  small amber gems (Hermit)
+        b.lock[(x, y)] = 7 if (x, y) == (27, 6) else 6
     b.ribbon("FORGE")
     return b
 
