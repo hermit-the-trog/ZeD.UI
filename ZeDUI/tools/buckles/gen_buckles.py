@@ -134,6 +134,19 @@ def burglar():
     b.ribbon_metal = None
     on = FIELD_H + 0.3
     gx, gy, r = C, 15.5, 7.6
+    # gaudy (Hermit, Nov 28 2026: "Add more texture ... in the background, add more gaudiness"): a raised rope border
+    # inside the crest's edge, and a bright-cut sunburst fanning out from the globe across the gold
+    cm = crest.get()
+    d_in = ndi.distance_transform_edt(cm)
+    band = (d_in >= 6) & (d_in < 7.2)
+    yy, xx = np.mgrid[0:H, 0:W]
+    rope = band & ((xx + 2 * yy) % 3 != 2)
+    b.relief(rope, height=0.6, bevel=0.6, on=FIELD_H, flat=True, polish=1.0)
+    ang = np.degrees(np.arctan2(yy + 0.5 - gy, xx + 0.5 - gx)) % 360
+    dist = np.hypot(xx + 0.5 - gx, yy + 0.5 - gy)
+    rays = ((ang % 12) < 5.0) & (dist > r + 2.5) & b.field & ~b.raised & (d_in > 7.5)
+    b.cut(rays, 0.4, patina=False)
+    for y_, x_ in zip(*np.nonzero(b.field & ~b.raised & ~rays & (dist > r + 2.5) & (d_in > 7.5))): b.lock[(int(x_), int(y_))] = 5   # the gold between the rays polished bright
     # the globe: blue enamel, a gold ring round it, gold lines of latitude and longitude over it
     b.relief(M().ellipse(gx, gy, r + 1.4, r + 1.4), height=1.6, bevel=1.0, on=on, polish=1.0)
     b.relief(M().ellipse(gx, gy, r, r), height=2.0, bevel=2.6, on=on + 0.2, mat="blue", polish=1.0)
@@ -144,9 +157,11 @@ def burglar():
     grid.d.ellipse([(gx - 4.2) * SS, (gy - r) * SS, (gx + 4.2) * SS - 1, (gy + r) * SS - 1], outline=255, width=int(0.8 * SS))
     b.relief(grid.get(0.4) & disc, height=0.4, bevel=0.6, on="current", mat="gold", flat=True, polish=1.0)
     # rhinestones out on the wings, and two at the globe's shoulders
-    for (x, y, rr) in ((9.5, 19.5, 1.7), (47.5, 19.5, 1.7), (15.5, 13.0, 1.2), (41.5, 13.0, 1.2), (15.5, 26.0, 1.2), (41.5, 26.0, 1.2)):
+    for (x, y, rr) in ((16.5, 15.5, 1.7), (40.5, 15.5, 1.7), (19.3, 8.6, 1.2), (37.7, 8.6, 1.2), (19.3, 22.4, 1.2), (37.7, 22.4, 1.2)):   # (Hermit: in close round the globe)
         b.relief(M().ellipse(x, y, rr + 0.9, rr + 0.9), height=1.3, bevel=0.8, on=on, polish=1.0)   # the setting
         b.dome(x, y, rr, rr, height=1.0, on="current", mat="red")
+        stone = M().ellipse(x, y, rr, rr).get()
+        for y_, x_ in zip(*np.nonzero(stone)): b.lock[(int(x_), int(y_))] = 3 if (y_ + 0.5) > y else 4   # deep ruby
         b.lock[(int(x - 0.5), int(y - 0.5))] = 7                                                    # its sparkle
     b.ribbon("CHAMP", style="red", letters="gold")
     return b

@@ -40,7 +40,7 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
 ## Decisions
 
 - **Size:** 58 x 40, the director's pick. The words are part of the design.
-- **Burglar:** a stolen wrestling title. Since Nov 28 2026 the centre plate off somebody's championship belt: a wide gold crest pointed at the sides, a blue enamel globe in gold grid lines, red rhinestones, CHAMP on a red ribbon. The director: rodeo is "too much of a Rockies and West thing"; wrestling was what people watched in 1993. Generic, no real promotion's belt.
+- **Burglar:** a stolen wrestling title. Since Nov 28 2026 the centre plate off somebody's championship belt: a wide gold crest pointed at the sides, a blue enamel globe in gold grid lines, six ruby rhinestones set close round it, a polished sunburst fanning out across the gold inside a raised rope border (the director: "more gaudiness"), CHAMP on a red ribbon. The director: rodeo is "too much of a Rockies and West thing"; wrestling was what people watched in 1993. Generic, no real promotion's belt.
 - **Unemployed:** the plain KENTUCKY plate. Neither it nor the burglar points to a job, on purpose.
 - **Spiffo's:** won, reading BEST FLIPPER and SPIFFOS '91.
 - **Metals:**
