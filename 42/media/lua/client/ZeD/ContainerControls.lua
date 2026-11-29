@@ -139,9 +139,12 @@ local LAUNDRY = {
     ISLootWindowObjectControlHandler_CombinationWasherDryerSetMode = true,
     ISLootWindowObjectControlHandler_CombinationWasherDryerToggle  = true,
 }
--- the Dishes mod's Cycle button: the dishwasher face card's gears take its place while it shows (its Turn on stays)
+-- the Dishes mod's Cycle and Front Panel buttons: the dishwasher face card's gears take their place while it shows
+-- (its Turn on stays). Front Panel opens Dishes' own pop-out face, the same machine's panel a second time (QA, Nov 28
+-- 2026: the row read Front Panel beside the gears)
 local DISHWASHER = {
     ISLootWindowObjectControlHandler_DishesDishwasherMode   = true,
+    ISLootWindowObjectControlHandler_DishesDishwasherPanel  = true,
 }
 
 local function isFloor(inv) return inv ~= nil and inv:getType() == "floor" end
