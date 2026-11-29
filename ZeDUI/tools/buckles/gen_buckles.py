@@ -858,7 +858,7 @@ def engineer():
     corner (below)"""
     b = make_plate("engineer")
     cols = (["E=MC^", "F=MA", "V=IR"], ["W=FD", "A=pR^", "P=IV"])                       # (PV=NRT was too long to sit beside E=MC2)
-    xs = (9, 33)                                                                                       # (clear of the cut corners)
+    xs = (10, 33)                                                                                      # (clear of the cut corners; the left column 1 px in, Hermit)
     for col, x0 in zip(cols, xs):
         for k, t in enumerate(col):
             b.relief(eq_mask(t, x0, 9 + k * 6), height=0.6, bevel=0.6, on=FIELD_H + 0.1, mat="bronze", flat=True, polish=1.0)
