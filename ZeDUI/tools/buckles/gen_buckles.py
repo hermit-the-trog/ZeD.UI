@@ -303,7 +303,7 @@ def constructionworker():
         b.relief(M().arc(C + dx * 0.15, 20, abs(dx) + 0.6, 13.4, 200 if dx < 0 else 270, 270 if dx < 0 else 340, 1.2).get(0.5) & dome, height=0.45, bevel=1, on="current", flat=True, polish=1.0)
     b.relief(M().rect(27, 6.5, 3, 13).get() & dome, height=0.5, bevel=1, on="current", flat=True, polish=1.0)   # centre rib
     b.paint((dome | brim) & b.solid, "yellow")                                                      # the ribs yellow too
-    b.ribbon("LOCAL 189")
+    b.ribbon("LOCAL189")                                                         # (Hermit, Nov 28 2026: no space, a narrower ribbon)
     return b
 
 def securityguard():
