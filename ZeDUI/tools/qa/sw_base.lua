@@ -66,6 +66,14 @@ local function onTick()
             local m = getPlayerContextMenu(0)
             if m then m:hideAndChildren() end
         end)
+    elseif S.t == 420 then
+        -- (Nov 29 2026: sw18 ran out of Java memory in WorldMapRenderer while ZeD's Maps tab drew the map: the game's
+        -- own world map opened here too, so a map that cannot be drawn with these mods shows with ZeD off as well)
+        act("the game's own world map opened", function() ISWorldMap.ShowWorldMap(0) end)
+    elseif S.t == 720 then
+        act("the game's own world map closed", function()
+            if ISWorldMap_instance then ISWorldMap_instance:close() end
+        end)
     elseif S.t == 900 then
         local n = errs()
         if n == nil then say("NOTE this game has no Lua error counter")

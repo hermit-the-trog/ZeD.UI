@@ -51,11 +51,20 @@ result = {}   # wsid -> (result, tested mod, note, batch)
 
 
 def judge(e, facts, errs, names, batch):
+    if e.get("status") == "breaks" and e.get("why", "").startswith("needs "):
+        return ("Not testable", "", e.get("why", ""), batch)
+    if e.get("status") == "breaks" and "floods Lua errors" in e.get("why", ""):
+        # (set aside so its batch could be judged: it throws every frame with ZeD on or off, and ZeD is not why)
+        return ("Compatible (the mod's own errors)", "", e.get("why", ""), batch)
     if e.get("status") == "breaks":
         return ("Breaks the game on 42.22", "", e.get("why", ""), batch)
     if e.get("status") == "untestable":
         return ("Not testable", "", e.get("why", ""), batch)
     mid = e.get("mod", "")
+    if mid == "ZeD_UI_never" or mid == "ZombieBuddy":
+        # (Nov 29 2026: ZombieBuddy is the Java mods' installer; without its files copied into the game folder by hand
+        # it only shows its install notice and errors, so it is not tested here, like the Java mods it serves)
+        return ("Not testable", mid, "a Java mod installer: its files must be copied into the game's own folder by hand (not done on the QA machine); without them it shows an install notice and logs errors", batch)
     if not facts["ran"]:
         return ("Not tested", mid, "the batch's run did not reach its checks", batch)
     if mid in facts["not_on"]:
@@ -121,6 +130,13 @@ for r in rows:
     r["tested_mod"] = res[1]
     r["result_note"] = res[2]
     r["tested_on"] = ("%s (%s)" % (HASH, res[3])) if res[3] else ""
+# a broken mod whose community fix is in the list and tested compatible: say so on the broken one
+for r in rows:
+    if r["zed_result"].startswith("Breaks"):
+        base = r["name"].split("[")[0].strip()
+        for f in rows:
+            if f is not r and f["name"].startswith(base) and re.search(r"fix|compatib", f["name"], re.I) and f["zed_result"].startswith(("Compatible", "Supported")):
+                r["result_note"] += "; the list's #%s (%s) tested compatible" % (f["n"], f["name"])
 with open(sweep.CSV, "w", encoding="utf-8-sig", newline="") as f:
     w = csv.DictWriter(f, fieldnames=fields)
     w.writeheader()

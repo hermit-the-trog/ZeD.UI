@@ -150,7 +150,7 @@ def index():
             if w in idx["items"] or not os.path.isdir(os.path.join(r, w, "mods")):
                 continue
             ms = item_mods(w) or []
-            idx["items"][w] = [{"id": m["id"], "require": m.get("require", [])} for m in ms if m.get("b42") and m.get("id")]
+            idx["items"][w] = [{"id": m["id"], "require": m.get("require", []), "java": bool(m.get("java") or "ZombieBuddy" in m.get("require", []))} for m in ms if m.get("b42") and m.get("id")]
     jsave(ip, idx)
     by = {}
     for w, ms in idx["items"].items():
@@ -250,12 +250,8 @@ def prep(name):
             rec["why"] = "a Java mod: it needs ZombieBuddy's files copied into the game's own folder by hand (not done on the QA machine)"
             entries.append(rec)
             continue
-        if "%" in m["id"]:
-            # (Nov 28 2026: sw02's save list dropped whole with 50%metalweight in it; the menu took the same list)
-            rec["status"] = "breaks"
-            rec["why"] = "a save holding it loads with ZeD alone: the game drops the whole mod list (its mod id, %s, has a percent sign)" % m["id"]
-            entries.append(rec)
-            continue
+        # (Nov 29 2026: a percent sign in a mod id was suspected for sw02's dropped list and cleared: 50% metal weight
+        # alone loads and runs with ZeD, swmw; the drop was Project Viewpoint's versionMax)
         rec["mod"] = m["id"]
         rec["mods_in_item"] = [x["id"] for x in ms if x.get("id")]
         rec["require"] = m["require"]
@@ -293,17 +289,43 @@ def prep(name):
                 continue
             if ws:
                 w = sorted(ws, key=lambda x: (0 if x.startswith("3") else 1, x))[0]
-                have[q] = {"mod": q, "wsid": w, "require": next((m["require"] for m in idx["items"][w] if m["id"] == q), []), "is_req": True}
+                rm = next((m for m in idx["items"][w] if m["id"] == q), {})
+                if rm.get("java") or q == "ZombieBuddy":
+                    # (Nov 29 2026: DeadWorks RVs need PZVoxelStudioViewpoint, a Java mod: ZombieBuddy's files by hand)
+                    setaside[q] = "a Java mod: it needs ZombieBuddy's files copied into the game's own folder by hand (not done on the QA machine)"
+                    continue
+                have[q] = {"mod": q, "wsid": w, "require": rm.get("require", []), "is_req": True}
                 reqws.append(w)
                 chosen.append(have[q])
+    # a requirement whose own requirement was found nowhere cannot be turned on either (sw17: an unmet requirement of
+    # a requirement made 42.22 drop the save's whole list)
+    for r in chosen:
+        if r.get("is_req"):
+            lost = [q for q in r["require"] if q not in have and q not in setaside]
+            if lost:
+                setaside[r["mod"]] = "needs %s (not found on Steam's page or here)" % lost[0]
+    # what is set aside reaches what needs it, through requirements too (an RV needs a framework needing a Java mod)
+    for rnd in range(6):
+        for r in chosen:
+            if r["mod"] in setaside:
+                continue
+            hit = [q for q in r["require"] if q in setaside]
+            if hit:
+                setaside[r["mod"]] = "needs %s: %s" % (hit[0], setaside[hit[0]])
+                have.pop(r["mod"], None)
+                if r.get("is_req"):
+                    r["status"] = "unused"    # (a requirement nothing usable is left to need: not turned on)
     for r in chosen:
         if r.get("is_req"):
             continue
         miss = [q for q in r["require"] if q not in have]
         gone = [q for q in miss if q in setaside]
+        if r["mod"] in setaside and not gone:
+            gone = [r["mod"]]
         if gone:
-            r["status"] = "breaks"
-            r["why"] = "needs %s, set aside: %s" % (gone[0], setaside[gone[0]])
+            why = setaside[gone[0]]
+            r["status"] = "untestable" if "Java mod" in why else "breaks"
+            r["why"] = ("needs %s, set aside: %s" % (gone[0], why)) if gone[0] != r["mod"] else why
         elif miss:
             r["status"] = "untestable"
             r["why"] = "needs " + ", ".join(miss) + " (not found on Steam's page or here)"
