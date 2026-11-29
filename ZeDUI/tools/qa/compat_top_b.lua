@@ -45,7 +45,8 @@ Q.step(20, function()
     local zt = {}
     pcall(function() for _, t in ipairs(RT.tabs(RT.charStrip()) or {}) do zt[#zt + 1] = tostring(t.id or t.key or t.name or t) end end)
     -- (Nov 28 2026: "kill" alone matched Skills; KillCount's own tab name)
-    local function isKc(n) n = string.lower(n); return string.find(n, "killcount", 1, true) or string.find(n, "kill count", 1, true) or string.find(n, "kills", 1, true) end
+    -- (and "kills" alone matched "skills": the whole name only)
+    local function isKc(n) n = string.lower(n); return n == "kills" or n == "killcount" or string.find(n, "killcount", 1, true) or string.find(n, "kill count", 1, true) end
     local kc = false
     for _, n in ipairs(gv) do if isKc(n) then kc = true end end
     Q.say("the game's character info window: " .. tostring(iw ~= nil) .. ", its tabs: " .. table.concat(gv, ", "))
