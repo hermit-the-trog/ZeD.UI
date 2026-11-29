@@ -723,17 +723,20 @@ def electrician():
     spark jumps the gap between them in the middle, a few sparks thrown off it. LOCAL 369 on a red ribbon in brass"""
     # (Hermit, Nov 28 2026: "a couple notch cutouts in the top for different gauge wires ... not just form, it also has
     # some function ... so they can measure wire gauges") three slots of falling width cut through the top edge, the
-    # wire gauge on a stripper; cut from the plate's outline before its rim is raised, so each slot has a beveled edge
-    metal, shp, kw = PLATES["electrician"]
-    m = shp().get()
-    ty = int(np.nonzero(m[:, int(C)])[0].min())                                                     # the plate's top edge
+    # wire gauge on a stripper, each with its size stamped under it (3, 2, 1). Cut after the rim is raised, with only a
+    # thin edge round each (Hermit: "less of a border"; cut before, the rim looped round every slot)
+    b = make_plate("electrician")
+    ty = int(np.nonzero(b.solid[:, int(C)])[0].min())                                               # the plate's top edge
     slots = np.zeros((H, W), bool)
-    for x0, w in ((19, 3), (28, 2), (37, 1)):
+    for x0, w, num, nx in ((19, 3, "3", 19), (28, 2, "2", 28), (37, 1, "1", 36)):
         slots[:ty + 5, x0:x0 + w] = True
-    b = Buckle(metal).plate(m & ~slots, **kw)
-    b.ribbon_metal = RIBBON_METAL.get("electrician")
+        b.cut(text_mask(num, nx, ty + 8), 0.45)
+    edge = ndi.binary_dilation(slots) & ~slots & b.solid
+    b.solid &= ~slots; b.field &= ~slots; b.raised &= ~slots; b.patina &= ~slots
+    b.h[slots] = 0; b.mat[slots] = -1
+    b.h[edge] -= 0.5                                                                                # the slot's thin edge
     on = FIELD_H + 0.3
-    cy = 15.5
+    cy = 20.5                                                                                         # (Hermit: rods and spark 5 px lower)
     for sgn in (-1, 1):
         x_out, x_tip = C + sgn * 23.5, C + sgn * 6.5                                                 # the plate's edge, the point
         b.relief(tube([(x_out, cy), (C + sgn * 11.0, cy)], [4.0, 4.0]), height=1.5, bevel=1.2, on=on, mat="steel", polish=1.0)
@@ -747,13 +750,13 @@ def electrician():
     # the spark: a jagged arc leaping the gap from point to point, white hot, a fork off it, a tight gold glow, sparks
     main = [(C - 6.5, cy), (C - 4.0, cy - 3.4), (C - 1.4, cy + 2.4), (C + 1.2, cy - 3.0), (C + 3.8, cy + 2.6), (C + 6.5, cy)]
     arc = M().line(main, 1.0).get(0.4)
-    arc |= M().line([(C + 1.2, cy - 3.0), (C + 2.6, cy - 6.2)], 0.9).get(0.4)
+    arc |= M().line([(C - 1.4, cy + 2.4), (C - 2.6, cy + 4.8)], 0.9).get(0.4)                         # the fork, down (clear of the numbers)
     glow = ndi.binary_dilation(arc) & ~arc & b.field & ~b.raised
     b.relief(glow, height=0.3, bevel=0.5, on=FIELD_H + 0.1, mat="goldplate", flat=True, polish=1.0)
     b.relief(arc, height=0.8, bevel=0.5, on=on + 0.4, mat="goldplate", flat=True, polish=1.0)
     for y_, x_ in zip(*np.nonzero(glow)): b.lock[(int(x_), int(y_))] = 4
     for y_, x_ in zip(*np.nonzero(arc)): b.lock[(int(x_), int(y_))] = 7
-    for (x, y) in ((C - 5.0, cy - 5.5), (C + 5.5, cy - 5.0), (C - 4.5, cy + 5.0), (C + 5.0, cy + 5.5)):
+    for (x, y) in ((C - 5.0, cy - 5.0), (C + 5.5, cy - 4.5), (C + 5.0, cy + 4.5)):
         b.relief(pix((int(x), int(y))), height=0.5, bevel=1, on=FIELD_H + 0.1, mat="goldplate", flat=True, polish=1.0)
         b.lock[(int(x), int(y))] = 6
     b.ribbon("LOCAL 369", style="red", letters="brass")                     # (Hermit: LOCAL 369 red)
