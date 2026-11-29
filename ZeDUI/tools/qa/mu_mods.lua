@@ -926,6 +926,35 @@ function X.rowsOnOff()
     after(300, M(function(w)
         if keep.noCascade then return end
         check(not w:changed() and K.asFound(), "MM20: Undo changes puts the mods and the order back", K.activeIds())
+        -- (Nov 28 2026, Build's ask: with the 52-mod list Undo left changed() true; for every mod out of step after the
+        -- Undo, and for Improved Hair Menu, its picker and NeatUI Hairstyler always: the model's fields, the game's
+        -- answer, the window's problem, and whether its incompatible list holds a mod that is on. Prints only.)
+        local m = K.model()
+        local function incOn(d)
+            local on = {}
+            pcall(function()
+                local inc = d.incompatibleWith
+                local list = (type(inc) == "table") and inc or K.jlist(inc)
+                for _, x in ipairs(list or {}) do
+                    local id = tostring(x):gsub("^\\", "")
+                    if m.mods[id] and m.mods[id].isActive then on[#on + 1] = id end
+                end
+            end)
+            return table.concat(on, ",")
+        end
+        local function dump(id, d)
+            local game, prob = nil, nil
+            pcall(function() game = m:isModActive(id) end)
+            pcall(function() prob = w.problemRun and w:problemRun(d) or w:problem(d) end)
+            note("MM20 dump: " .. tostring(id) .. " isActive " .. tostring(d.isActive) .. " defaultActive " .. tostring(d.defaultActive)
+                .. " model:isModActive " .. tostring(game) .. " problem " .. tostring(prob) .. " incompatible-and-on [" .. incOn(d) .. "]")
+        end
+        local n = 0
+        for id, d in pairs(m.mods or {}) do
+            local named = id == "improvedhairmenubuild42" or id == "ihm_picker" or id == "NeatUI_Hairstyler"
+            if d.isActive ~= d.defaultActive or named then dump(id, d); n = n + 1 end
+        end
+        note("MM20 dump: " .. n .. " mod(s) printed; changed() " .. tostring(w:changed()))
         note("MM20: a mod with two needs is not staged (no such mod installed here)")
         K.errCheck("MM20")
     end))
