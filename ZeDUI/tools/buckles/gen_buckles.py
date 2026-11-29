@@ -130,16 +130,24 @@ def police():
     b.cut(text_mask("POLICE", 28 - text_w("POLICE") // 2, 6), 0.45)
     # (Hermit, Nov 28 2026: "Police needs like a crest on each side of the star") a laurel sprig curving up each side
     # of the star, a wreath as on a badge
-    for sgn in (-1, 1):
-        stem = [(C + sgn * 5.5, 32.5), (C + sgn * 10.5, 30.0), (C + sgn * 13.6, 25.5), (C + sgn * 14.2, 20.0), (C + sgn * 13.0, 15.0)]
-        b.relief(tube(stem, [1, 1, 1, 1, 1]).get() & b.field, height=0.7, bevel=1, on=FIELD_H + 0.1, mat="silver")   # silver on the brass: a two-tone badge
-        for i in range(len(stem) - 1):
-            (x0, y0), (x1, y1) = stem[i], stem[i + 1]
-            a_ = math.atan2(y1 - y0, x1 - x0)
-            for t, side in ((0.3, 1), (0.8, -1)):
-                x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-                nx, ny = -math.sin(a_) * side, math.cos(a_) * side
-                b.relief(M().poly(leaf(x + nx * 1.7, y + ny * 1.7, a_ + side * 0.6, L=3.0, Wd=1.5)).get() & b.field, height=1.1, bevel=1.0, on=FIELD_H + 0.1, mat="silver", polish=1.0)
+    # (Nov 28 2026: the right sprig was a blob, its leaves cropped by the narrowing shield) the left sprig drawn once,
+    # its leaves kept whole (one the shield's edge would crop is left out), and mirrored for the right, so both match
+    stem = [(22.5, 29.0), (19.6, 26.4), (17.2, 23.0), (15.8, 19.4), (15.6, 15.2)]                 # up the strip of shield beside the star
+    stem_m = tube(stem, [1, 1, 1, 1, 1]).get() & b.field
+    leaves = np.zeros((H, W), bool)
+    for i in range(len(stem) - 1):
+        (x0, y0), (x1, y1) = stem[i], stem[i + 1]
+        a_ = math.atan2(y1 - y0, x1 - x0)
+        for t, side in ((0.3, 1), (0.8, -1)):
+            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            nx, ny = -math.sin(a_) * side, math.cos(a_) * side
+            lf = M().poly(leaf(x + nx * 1.3, y + ny * 1.3, a_ + side * 0.6, L=2.2, Wd=1.0)).get()
+            if (lf & ~b.field).any(): continue                                                         # it would be cropped
+            leaves |= lf
+    for m_ in (stem_m, np.fliplr(stem_m)):
+        b.relief(m_ & b.field, height=0.7, bevel=1, on=FIELD_H + 0.1, mat="silver")                    # silver on the brass: a two-tone badge
+    for m_ in (leaves, np.fliplr(leaves)):
+        b.relief(m_ & b.field, height=1.1, bevel=1.0, on=FIELD_H + 0.1, mat="silver", polish=1.0)
     b.relief(M().poly(star_pts(C, 23.5, 10.5, 4.3)), height=2.2, pyramid=True, polish=1.0)
     b.dome(C, 23.5, 2.2, 2.2, height=0.7, on="current")
     return b

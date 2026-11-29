@@ -71,7 +71,7 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **Forge:** a narrower anvil, its horn shorter, the waist and foot in step (the director: "too wide ... the proportions are off").
   - **Security:** five bronze stars on the silver: the big one in the middle and two smaller ones each side, stepping down and out (the director, after a flashlight and walkie-talkie were tried); SECURITY on a bronze ribbon.
   - **Kentucky:** KENTUCKY on a Kentucky blue ribbon in white letters.
-  - **Police:** a silver laurel sprig curving up each side of the star, a two-tone badge's wreath.
+  - **Police:** a silver laurel sprig curving up each side of the star, a two-tone badge's wreath: drawn once up the strip of shield beside the star and mirrored, its leaves kept whole (the right one had been a blob, cropped by the narrowing shield).
   - **A little colour** (the director): Ranger's pines in green enamel before a bronze range and RANGER on a yellow ribbon, Farmer's barn in barn red, its doorway open with an amber stone domed like a hay pile in it, a white picket fence by it, and FARMER on a green ribbon in white letters, a larger turquoise stone in Rancher's steer brow (the skull 15 percent larger to hold it, the horns kept), Welder's lens in dark green welding glass and the arc a light blue four-point star gem, Construction's hard hat in safety yellow. `green` and `yellow` are new ramps, last in `RAMPS`.
   - **Doctor:** the caduceus's snakes in green enamel and a ruby on its finial.
   - **Fire Dept:** the hydrant in safety yellow, Timber's crossed axes behind it in silver (`crossed_axes()`, shared).
