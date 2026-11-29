@@ -1,0 +1,3 @@
+# ZeDUI/tools/qa/set_pages.txt (Nov 29 2026, QA): the game's Settings pages in ZeD's Options from the pause menu
+zedqa_prelude.lua | pre | timeout=120
+sw/set_pages_game.lua | setp | timeout=180
