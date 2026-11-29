@@ -57,7 +57,7 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **Veteran:** the heraldic eagle of the game's veteran seal. The wings are raised and built feather by feather, the head is white, and the breast shield has a blue chief and red and white pales. There's an olive branch and arrows.
   - **Fitness:** the Body Chisel Gym & Fitness sign: BODY over CHISEL in heavy cream letters (`BOLD`), a red line through each word, the chisel stroke into the B, GYM&FITNESS under it. The spaces are dropped because the full line is 48 px and the field is 49.
   - **Carpenter:** a bench plane: an iron body, a steel frog, a brass depth wheel, and the knob and tote in the plate's copper.
-  - **Tailor:** an old black sewing machine with gold trim, drawn at 105% (`tailor(k)`), its bed sitting on the TAILOR ribbon: the ribbon is its base (the director, Nov 28 2026; the wooden base is gone).
+  - **Tailor:** an old black sewing machine with gold trim, drawn at 105% tall and 8% narrower than that (`tailor(k)`), its bed sitting on the TAILOR ribbon: the ribbon is its base (the director, Nov 28 2026; the wooden base is gone).
   - **Doctor:** a winged caduceus between serif M and D (`SERIF_M`, `SERIF_D`), with no ribbon.
   - **New enamels in `engine.py`:** `blue` and `white`, and an `&` in the 3x5 font.
 - **Legibility:** blind-read twice with the words cropped. Everything that failed was redrawn.

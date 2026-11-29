@@ -1067,7 +1067,7 @@ def tailor(k=1.05):
     b = make_plate("tailor")
     mb = FIELD_H + 0.2
     ox, oy = C, 26.0
-    def P(pts): return [(C + (x - 31.4) * k, 29.6 + (y - 23.0) * k) for x, y in pts]            # the bed's foot (y 23) on the ribbon's top
+    def P(pts): return [(C + (x - 31.4) * k * 0.92, 29.6 + (y - 23.0) * k) for x, y in pts]     # the bed's foot (y 23) on the ribbon's top; 8% narrower (Hermit)
     def R(x, y, w, h): return M().poly(P([(x, y), (x + w, y), (x + w, y + h), (x, y + h)]))
     def E(cx, cy, rx, ry): (px, py), = P([(cx, cy)]); return M().ellipse(px, py, rx * k, ry * k)
     # the bed plate (the ribbon is its base)
