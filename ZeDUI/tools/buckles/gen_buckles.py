@@ -86,10 +86,19 @@ PLATES = {
 RIBBON_METAL = {"lumberjack": "brass", "mechanics": "brass", "smither": "brass"}   # applied brass scrolls on black iron
 
 
+# (Hermit, Nov 28 2026: the pictures sat high, the ribbon dominating) how far each picture slides down before its ribbon
+# is drawn, its foot tucked behind the ribbon. Not Chef, Tailor, Burglar, Electrician, Engineer or the Burger Flipper:
+# they already sit on or behind their ribbon, or are laid out round their top
+LOWER = {"farmer": 3, "unemployed": 3, "fireofficer": 3, "parkranger": 3, "constructionworker": 2, "securityguard": 3,
+         "carpenter": 3, "repairman": 3, "fisherman": 2, "veteran": 3, "nurse": 2, "lumberjack": 3, "metalworker": 3,
+         "mechanics": 3, "smither": 3, "rancher": 3}
+
+
 def make_plate(name):
     metal, shp, kw = PLATES[name]
     b = Buckle(metal).plate(shp(), **kw)
     b.ribbon_metal = RIBBON_METAL.get(name)
+    b.lower_by = LOWER.get(name, 0)
     return b
 
 
