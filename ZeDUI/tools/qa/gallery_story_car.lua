@@ -71,7 +71,7 @@ S.poll(30, 4000, function()
     C.ci = C.ci + 1
     C.cand = C.cands and C.cands[C.ci]
     if not C.cand then return true end
-    C.car = ST.spawnCar("Base.CarStationWagon", IsoDirections[C.cand.dir], C.cand.x, C.cand.y)
+    C.car = ST.spawnCar("Base.PickUpTruck", IsoDirections[C.cand.dir], C.cand.x, C.cand.y)
     C.wait = 40
     return false
 end)

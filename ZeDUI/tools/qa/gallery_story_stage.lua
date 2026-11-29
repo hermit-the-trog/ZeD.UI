@@ -483,39 +483,31 @@ end
 -- ===========================================================================
 -- THE CHARACTER: kit (as gallery_v3_stage.lua), profession, traits, skills
 -- ===========================================================================
+-- (Nov 29 2026, the director: "It's like the middle of winter ... New character, new world, no crap on the ground."
+-- The gallery's new world starts on July 9 1993 (gallery_v2_newsave.lua): a summer outfit for a man getting a gas
+-- station running again, one backpack, sunglasses. Before: an army jacket, a hunting vest, gloves, kneepads, a chest
+-- rig and four bags.)
 ST.KIT = {
     wear = {
         { "Base.Tshirt_DefaultTEXTURE_TINT", "Base.Tshirt_DefaultTEXTURE" },
-        { "Base.Shirt_Lumberjack", "Base.Shirt_Denim" },
-        { "Base.Jacket_ArmyOliveDrab", "Base.Jacket_Black" },
-        { "Base.Vest_Hunting_Khaki", "Base.Vest_BulletCivilian" },
         { "Base.Trousers_Denim", "Base.Trousers_JeanBaggy" },
-        { "Base.Socks_Heavy", "Base.Socks_Ankle" },
-        { "Base.Shoes_ArmyBoots", "Base.Shoes_HikingBoots" },
-        { "Base.Gloves_LeatherGlovesBlack", "Base.Gloves_LeatherGloves" },
-        { "Base.Hat_BaseballCapGreen", "Base.Hat_BaseballCap" },
+        { "Base.Socks_Ankle", "Base.Socks_Heavy" },
+        { "Base.Shoes_TrainerTINT", "Base.Shoes_BlueTrainers", "Base.Shoes_HikingBoots" },
+        { "Base.Hat_BaseballCap", "Base.Hat_BaseballCapBlue" },
         { "Base.Belt2" },
-        { "Base.HolsterSimple_Black", "Base.HolsterSimple" },
-        { "Base.Kneepad_Left_Tactical" }, { "Base.Kneepad_Right_Tactical" },
         { "Base.WristWatch_Left_DigitalBlack" },
-        -- plain aviators: prescription glasses blur the whole world unless the character really is
-        -- short-sighted (measured Nov 17 2026: sharpness 26 with them, 347 without)
-        ST.ss and { "Base.Glasses_Prescription_Aviators", "Base.Glasses_Aviators" } or { "Base.Glasses_Aviators" },
-        { "Base.Bag_ALICEpack_Army", "Base.Bag_ALICEpack" },
-        { "Base.Bag_ChestRig" },
+        { "Base.Glasses_Sun", "Base.Glasses_Aviators" },
+        { "Base.Bag_Schoolbag", "Base.Bag_NormalHikingBag", "Base.Bag_ALICEpack" },
         { "Base.Bag_FannyPackBack" },
-        { "Base.Bag_Satchel_Leather", "Base.Bag_Satchel" },
     },
     belt = { { "Base.HuntingKnife" }, { "Base.Hammer" } },
-    holster = { "Base.Pistol" },
-    back = { "Base.Shotgun", "Base.Axe" },
+    holster = {},
+    back = { "Base.BaseballBat", "Base.Axe" },
     bags = {
         -- the backpack: the stock for the shelves
         back = { "Base.Pop", "Base.Pop", "Base.Pop2", "Base.Pop3", "Base.Crisps", "Base.Crisps2", "Base.Crisps3", "Base.Chocolate",
-                 "Base.CandyPackage", "Base.MintCandy", "Base.Gum", "Base.CigaretteCarton", "Base.WaterBottle" },
-        webbing = { "Base.Bandage", "Base.Disinfectant", "Base.Bullets9mmBox" },
-        fannypackback = { "Base.Lighter", "Base.Pencil" },
-        satchel = { "Base.Notebook", "Base.Peanuts" },
+                 "Base.CandyPackage", "Base.MintCandy", "Base.Gum", "Base.CigaretteCarton", "Base.WaterBottle", "Base.Notebook" },
+        fannypackback = { "Base.Lighter", "Base.Pencil", "Base.Bandage" },
     },
     -- main inventory: the tools and props of the beats
     loose = { "Base.Plank", "Base.Plank", "Base.Plank", "Base.Nails", "Base.Nails", "Base.Nails", "Base.Nails", "Base.Nails", "Base.Nails",
@@ -1095,7 +1087,7 @@ S.poll(5, 3000, function()
     C.ci = C.ci + 1
     C.cand = C.cands and C.cands[C.ci]
     if not C.cand then return true end
-    C.car = ST.spawnCar("Base.CarStationWagon", IsoDirections[C.cand.dir], C.cand.x, C.cand.y) or ST.spawnCar("Base.CarNormal", IsoDirections[C.cand.dir], C.cand.x, C.cand.y)
+    C.car = ST.spawnCar("Base.PickUpTruck", IsoDirections[C.cand.dir], C.cand.x, C.cand.y) or ST.spawnCar("Base.CarNormal", IsoDirections[C.cand.dir], C.cand.x, C.cand.y)
     C.wait = 40
     return false
 end)
@@ -1104,7 +1096,7 @@ S.step(5, function()
     if not v then
         say("ERR no car placement reached the pump: the car goes on the first clear square near the pump")
         local q = ST.P.pump and ST.outNear(ST.P.pump.x, ST.P.pump.y + 3, 6)
-        if q then ST.car = ST.spawnCar("Base.CarStationWagon", IsoDirections.E, q[1], q[2]) end
+        if q then ST.car = ST.spawnCar("Base.PickUpTruck", IsoDirections.E, q[1], q[2]) end
         v = ST.car
         if not v then return end
     end

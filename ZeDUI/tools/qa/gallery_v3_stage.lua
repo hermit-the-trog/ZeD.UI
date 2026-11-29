@@ -294,7 +294,7 @@ S.step(10, function() G.arm() end)
 -- the car east of the character, facing east: its trunk at the character's end
 S.step(10, function()
     local s = G.spot
-    K2.car = G.spawnCar("Base.CarStationWagon", IsoDirections.E, 0, s.px + 4, s.py)
+    K2.car = G.spawnCar("Base.PickUpTruck", IsoDirections.E, 0, s.px + 4, s.py)
     if not K2.car then K2.car = G.spawnCar("Base.CarNormal", IsoDirections.E, 0, s.px + 4, s.py) end
     G.car = K2.car
 end)
