@@ -1037,6 +1037,12 @@ def smither():
     for (x, y) in ((26, 9), (24, 11), (27, 6), (22, 8)):                                               # sparks off the face: very
         b.relief(pix((x, y)), height=0.6, bevel=1, flat=True, mat="amber", polish=1.0)                 #  small amber gems (Hermit)
         b.lock[(x, y)] = 7 if (x, y) == (27, 6) else 6
+    # (Hermit, Nov 28 2026: "two lines below the hammerhead striking the anvil ... also need gems encrusted") the two
+    # bright strokes where the head meets the anvil, set with amber like the sparks
+    strike = [(35, 14), (36, 14), (34, 15), (35, 15), (38, 13), (38, 14), (38, 15), (37, 16)]
+    b.paint(pix(*strike) & b.solid, "amber")
+    for (x, y) in strike: b.lock[(x, y)] = 6
+    b.lock[(38, 13)] = 7; b.lock[(36, 14)] = 7
     b.ribbon("FORGE")
     return b
 
