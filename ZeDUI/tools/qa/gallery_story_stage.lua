@@ -1112,6 +1112,29 @@ S.step(5, function()
     ST.clearNear(say); ST.calmNatives(say); ST.outsideZombies(say); ST.blood(say)
 end)
 S.step(5, function() if ZeD then ST.seed(say) end end)
+-- (Nov 29 2026, the gallery's new world: Angel has never been inside the store, so the game drew its rooms black.
+-- He walks through them once (a square every 3 inside the building, looking four ways), and the store's lights go on,
+-- so the interior shots are seen and lit, as a player's would be after a look round.)
+do
+    local tour = {}
+    S.step(2, function()
+        local c = ST.P.centre
+        for dy = -10, 10, 3 do
+            for dx = -12, 12, 3 do
+                local q = ST.sqAt(math.floor(c[1]) + dx, math.floor(c[2]) + dy)
+                local inRoom = false
+                pcall(function() inRoom = q ~= nil and q:getRoom() ~= nil and q:isFree(false) end)
+                if inRoom then tour[#tour + 1] = { q:getX(), q:getY() } end
+            end
+        end
+        say("the store walked through: " .. #tour .. " squares inside")
+    end)
+    for i = 1, 40 do
+        S.step(2, function() local q = tour[i]; if q then ST.tpSq(q) end end)
+        for _, d in ipairs({ "N", "E", "S", "W" }) do S.step(2, function() if tour[i] then ST.face(d) end end) end
+    end
+    S.step(5, function() pcall(function() ST.lights(true) end); say("the store's lights on: " .. #ST.A.lights) end)
+end
 S.step(30, function()
     ST.tpSq(ST.P.smoke)
     ST.face("SE")
