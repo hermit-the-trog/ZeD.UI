@@ -149,6 +149,10 @@ Action bar setting. Loadouts: the restock's step ("Screwdriver, Crate, 1 of 3", 
 and search bubbles, for `ZeD.Bubbles.NOTE_MS` and then faded. The same kind again restarts its time. Loadouts shows it
 when a restock is done, and returns no line for the thought bubble from then on.
 
+`ZeD.ActionBar.clearEnd(pn)`: drops the last action's end bubble (its DONE or stopped state, held a moment before it
+fades) for player `pn`. For a job that shows its own end: Loadouts calls it with its check, so the bubble does not say
+done twice.
+
 ### Right-click rows
 
 A row added to the game's context menu shows in ZeD's menu as it is (`ContextMenuRegistry.lua`). Fields ZeD reads on

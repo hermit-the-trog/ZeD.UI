@@ -22,6 +22,7 @@
 --     ZeD.Options.addGroup / addRows / joinPreset   (shared/ZeD/AddonOptions.lua)
 --     ZeD.PxIcon.addWarm / addMark   pixel icons warmed early, an icon's mark color
 --     ZeD.ActionBar.addLine          a job's step in the thought bubble over the head
+--     ZeD.ActionBar.clearEnd         drop the last action's DONE bubble (a job that shows its own end)
 --     ZeD.Bubbles.noteIcon           a small bubble over the head with a mark (a job done: "check")
 --     (older points: ZeD_CharacterWindow.addTab, ZeD.Belt.addBox, ZeD.GridLayout.register,
 --     ZeD.ItemRules.register, ZeD.ContainerControls.addProvider, ZeD.HealthTab.addExtras,

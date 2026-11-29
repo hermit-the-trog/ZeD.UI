@@ -646,6 +646,13 @@ function AB.lineText(s)
     return s
 end
 
+--- Drop player pn's action end: the "DONE" (or stopped) bubble the last action leaves for a moment. For an add-on
+--- whose job shows its own end (Loadouts' green check: Hermit, Nov 28 2026, "The check says done. It doesn't need to
+--- say done, done."). The end lives in AB._ends[pn]; nil means none is drawn.
+function AB.clearEnd(pn)
+    if pn ~= nil then AB._ends[pn] = nil end
+end
+
 --- The first add-on line up for player pn, or nil.
 function AB.lineFor(pn)
     for _, e in ipairs(AB._lineReg) do
@@ -786,6 +793,8 @@ function ZeD_ActionBarLayer:prerender()
     self._drawSt, self._drawSp, self._drawNotes = nil, nil, nil
     if not T or not chr or chr:isDead() or chr:isAsleep() then return end
     local ms = nowMs()
+    -- an add-on's job line first: its job may drop the last action's end this frame (AB.clearEnd)
+    local job = (#AB._lineReg > 0) and AB.lineFor(pn) or nil
     local ok, st = pcall(AB.state, chr, pn)
     if not ok then st = nil end
     local a = 1
@@ -801,7 +810,6 @@ function ZeD_ActionBarLayer:prerender()
     end
     if not a or a <= 0 then st = nil end
     -- an add-on's job line (AB.addLine): under a running action's name, or the bubble's two lines when none runs
-    local job = (#AB._lineReg > 0) and AB.lineFor(pn) or nil
     if job then
         if st then
             st.jobLine = (job.line and job.line ~= "") and AB.lineText(job.line) or nil
