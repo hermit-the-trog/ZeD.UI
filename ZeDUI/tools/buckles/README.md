@@ -49,7 +49,7 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - Gold: burglar (blue globe, red stones).
   - Gold plate: doctor, burger flipper.
   - Silver plate: security (oval), chef (French blue enamel field), tailor, rancher, fitness (a thin frame round a black enamel sign).
-  - Steel: construction, engineer (bronze equations), metalworker.
+  - Steel: construction (round), engineer (bronze equations), metalworker.
   - Bronze: angler (turquoise water).
   - Copper: carpenter, electrician (brass bolt, red ribbon).
   - Black iron with brass ribbons: lumberjack, smither. Garage is a white Kentucky licence plate.
@@ -75,6 +75,7 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **A little colour** (the director): Ranger's pines in green enamel before a bronze range and RANGER on a yellow ribbon, Farmer's barn in barn red, its doorway open with an amber stone domed like a hay pile in it, a white picket fence by it, and FARMER on a green ribbon in white letters, a larger turquoise stone in Rancher's steer brow (the skull 15 percent larger to hold it, the horns kept), Welder's lens in dark green welding glass and the arc a light blue four-point star gem, Construction's hard hat in safety yellow. `green` and `yellow` are new ramps, last in `RAMPS`.
   - **Doctor:** the caduceus's snakes in green enamel and a ruby on its finial.
   - **Fire Dept:** the hydrant in safety yellow, Timber's crossed axes behind it in silver (`crossed_axes()`, shared).
-  - **Timber:** the log and both axes in bronze on the black iron.
+  - **Timber:** a round plate (the director), the log and both axe heads in bronze on the black iron, the axe handles red; the axes and log drawn smaller to sit on the round plate. The ribbon may hang past the plate's edge: "It is okay for things to go outside of the belt frame" (the director).
   - **Engineer:** a list of common equations in raised bronze letters, like a reference card (the director, after a gear pair and a truss bridge): E=MC2, F=MA, V=IR on the left, W=FD, A=pi R2, P=IV on the right (`EQ_GLYPHS` adds =, pi and a small squared 2 to the stamping font). Its smooth rim carries rulers, a different scale on each edge (inches in sixteenths, centimetres, quarter inches, millimetres), and a driver bit comes out of each cut corner, seen side on so the buckle can be held at its edge for leverage (the director): Phillips, hex, star, flathead, each in a steel collar. The ribbon has no tails here; they would hang into the lower bits.
   - **Tucked behind the ribbon** (the director: the ribbon dominated and the pictures sat high): `LOWER` in `gen_buckles.py` slides a buckle's picture down a few pixels just before its ribbon is drawn (`Buckle.lower(n)`, the bare plate restored behind it), so its foot tucks behind the ribbon. Applied to 15 (Garage became a plate); not Chef, Tailor, Burglar, Electrician, Engineer or the Burger Flipper, which already sit on or behind their ribbon or are laid out round their top.
+  - **Construction:** a round plate (the director); LOCAL 189 hangs past it like a banner across a medal.

@@ -63,7 +63,7 @@ PLATES = {
     "unemployed":         ("brass",     lambda: shape_rect("round", 5), {}),
     "fireofficer":        ("brass",     shape_concave, {}),
     "parkranger":         ("pewter",    shape_arch, {}),
-    "constructionworker": ("steel",     shape_hex, {}),
+    "constructionworker": ("steel",     shape_round, {}),                 # (Hermit, Nov 28 2026: round)
     "securityguard":      ("silver",    shape_oval, {}),                 # (Nov 28 2026: oval; the round plate was narrower than SECURITY)
     "carpenter":          ("copper",    lambda: shape_rect("square"), {}),
     "chef":               ("silver",    shape_octagon, {}),
@@ -72,7 +72,7 @@ PLATES = {
     "doctor":             ("goldplate", shape_octagon, {}),
     "veteran":            ("brass",     lambda: shape_rect("chamfer", 4), {}),
     "nurse":              ("pewter",    shape_cushion, {}),
-    "lumberjack":         ("iron",      shape_concave, {}),
+    "lumberjack":         ("iron",      shape_round, {}),                 # (Hermit, Nov 28 2026: round)
     "fitnessinstructor":  ("silver",    lambda: shape_rect("round", 4), {"rim": 2, "beads": False, "stipple": 0}),
     "burgerflipper":      ("goldplate", lambda: shape_rect("round", 5), {}),
     "electrician":        ("copper",    shape_octagon, {}),
@@ -613,28 +613,29 @@ def nurse():
     b.ribbon("NURSE", style="red", letters="white")
     return b
 
-def crossed_axes(b, mat="bronze"):
-    """two axes crossed, heads up and out (Timber's; Fire Dept's behind its hydrant, Nov 28 2026)"""
+def crossed_axes(b, mat="bronze", handle=None, k=1.0):
+    """two axes crossed, heads up and out (Timber's; Fire Dept's behind its hydrant, Nov 28 2026); k scales the pair
+    about its crossing (Timber's round plate is narrower)"""
     for sgn in (-1, 1):
-        top = (C + sgn * 13.5, 8.5); bot = (C - sgn * 12, 24)
+        top = (C + sgn * 13.5 * k, 16 + (8.5 - 16) * k); bot = (C - sgn * 12 * k, 16 + (24 - 16) * k)
         u = (top[0] - bot[0], top[1] - bot[1])
-        b.relief(tube([bot, top], [2.8, 2.6]), height=1.3, bevel=1.0, on=FIELD_H + 0.1, mat=mat)
-        head = M().poly(local(top, u, [(-1.9, -2.8 * sgn), (1.9, -2.8 * sgn), (2.1, 2.5 * sgn), (4.2, 7.0 * sgn), (-4.2, 7.0 * sgn), (-2.1, 2.5 * sgn)]))
+        b.relief(tube([bot, top], [2.8, 2.6]), height=1.3, bevel=1.0, on=FIELD_H + 0.1, mat=handle or mat)
+        head = M().poly(local(top, u, [(x_ * k, y_ * k) for x_, y_ in [(-1.9, -2.8 * sgn), (1.9, -2.8 * sgn), (2.1, 2.5 * sgn), (4.2, 7.0 * sgn), (-4.2, 7.0 * sgn), (-2.1, 2.5 * sgn)]]))
         b.relief(head, height=1.6, bevel=1.1, on=FIELD_H + 0.3, mat=mat, polish=1.0)
-        edge = local(top, u, [(-4.0, 6.6 * sgn), (4.0, 6.6 * sgn)])
+        edge = local(top, u, [(-4.0 * k, 6.6 * sgn * k), (4.0 * k, 6.6 * sgn * k)])
         b.relief(M().line(edge, 0.8).get(0.4), height=0.25, bevel=1, on="current", mat=mat, flat=True, polish=1.0)
 
 
 def lumberjack():
     b = make_plate("lumberjack")
-    crossed_axes(b, "bronze")                                                                          # (Hermit, Nov 28 2026: bronze)
+    crossed_axes(b, "bronze", handle="red", k=0.8)                                                     # (Hermit, Nov 28 2026: bronze heads, red handles; smaller for the round plate)
     # the log across the bottom, end grain to the left
     lg = FIELD_H + 0.6
-    b.cylinder(10, 20, 38, 7, height=1.9, axis="h", on=lg, mat="bronze")
-    for (x, y, w) in ((15, 22, 4), (22, 24, 5), (31, 21, 4), (39, 24, 4), (43, 22, 3)):
+    b.cylinder(15, 20, 28, 6, height=1.9, axis="h", on=lg, mat="bronze")                           # (narrower, inside the round plate)
+    for (x, y, w) in ((19, 22, 3), (24, 24, 4), (31, 21, 4), (37, 23, 3)):
         b.cut(M().rect(x, y, w, 1), 0.3)
-    b.relief(M().ellipse(10.5, 23.5, 3, 3.6), height=2.0, bevel=1.2, on=lg, mat="bronze", polish=0.4)
-    b.cut(M().ellipse(10.5, 23.5, 1.8, 2.3).get() & ~M().ellipse(10.5, 23.5, 1.0, 1.4).get(), 0.25)
+    b.relief(M().ellipse(15.5, 23.0, 2.6, 3.2), height=2.0, bevel=1.2, on=lg, mat="bronze", polish=0.4)
+    b.cut(M().ellipse(15.5, 23.0, 1.6, 2.0).get() & ~M().ellipse(15.5, 23.0, 0.9, 1.2).get(), 0.25)
     b.ribbon("TIMBER")
     return b
 
@@ -1020,7 +1021,7 @@ def smither():
     av = FIELD_H + 0.3
     # (Hermit, Nov 28 2026: "The anvil is too wide ... the proportions are off") narrower, the horn shorter, the waist
     # and the foot in step with it
-    body = M().poly([(11, 14.5), (18, 13), (41, 13), (41, 18), (36, 19), (33.5, 21), (24.5, 21), (22, 19), (18, 17.5)])
+    body = M().poly([(12, 14.5), (18, 13), (41, 13), (41, 18), (36, 19), (33.5, 21), (24.5, 21), (22, 19), (18, 17.5)])
     b.relief(body, height=2.1, bevel=1.6, on=av, polish=0.9)
     b.relief(M().rect(18, 13, 23, 1), height=0.3, bevel=1, on="current", flat=True, polish=1.0)       # the face, polished
     foot = M().poly([(24, 21), (34, 21), (37.5, 26), (20.5, 26)])
