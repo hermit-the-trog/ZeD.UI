@@ -280,7 +280,7 @@ def chef():
     # fork, left (Hermit, Nov 28 2026: the fork and the knife sat too high; both 2 px lower, the handles a little shorter)
     fk = M()
     for x in (9, 11, 13): fk.rect(x, 8, 1, 6)
-    fk.poly([(8.6, 13), (14.4, 13), (13, 17), (10, 17)]).rect(10.5, 16, 2, 11)
+    fk.poly([(8.6, 13), (14.4, 13), (13, 17), (10, 17)]).rect(10.5, 16, 2, 14)                       # (Hermit: longer, more below; then one more pixel)
     b.relief(fk, height=1.4, bevel=1.0)
     # chef's knife, right, point up (Hermit, Nov 28 2026: a kitchen knife, not a hunting knife): a broad blade with a
     # straight spine on the left, a deep heel, the edge curving up to the point; no guard; a slim bolster and a riveted
@@ -288,8 +288,8 @@ def chef():
     kn = M().poly([(42, 6.4), (43.6, 7.4), (45.8, 9.8), (47.6, 13.0), (48.8, 16.4), (49.2, 19.4), (42, 19.4)])
     b.relief(kn, height=1.2, bevel=0.8, polish=1.0)
     b.relief(M().rect(42, 19.4, 4, 1.6), height=1.5, bevel=1)                                        # the bolster
-    b.cylinder(42, 21, 4, 6, height=1.5)                                                             # the handle, in line with the spine
-    b.cut(pix((44, 22), (44, 25)), 0.3)                                                              # rivets
+    b.cylinder(42, 21, 4, 9, height=1.5)                                                             # the handle, in line with the spine (longer)
+    b.cut(pix((44, 23), (44, 27)), 0.3)                                                              # rivets
     b.ribbon("CHEF")
     return b
 
@@ -511,26 +511,16 @@ def nurse():
     b.relief(M().ellipse(27.0, 25.0, 4.6, 1.3), height=1.5, bevel=1.0, on=on, mat="brass", polish=1.0)
     b.dome(27.0, 15.6, 3.0, 1.5, height=1.0, on="current", mat="brass")
     b.dome(27.0, 13.6, 0.9, 0.9, height=0.6, on="current", mat="brass")
-    # the light it gives: a warm halo on the plate round the flame, solid near it and stippled at its edge (only the bare
-    # field takes it; the laurel and the lamp keep their own metal)
-    fx, fy = 40.4, 10.2
-    yy, xx = np.mgrid[0:H, 0:W]
-    d = np.hypot(xx + 0.5 - fx, (yy + 0.5 - fy) * 1.1)
-    bare = b.field & ~b.raised
-    halo = (d < 4.6) & bare
-    edge = (d >= 4.6) & (d < 6.4) & ((xx + yy) % 2 == 0) & bare
-    b.paint(halo | edge, "gold")
-    for y_, x_ in zip(*np.nonzero(halo | edge)):                             # lit: warmest by the flame, fading out
-        b.lock[(int(x_), int(y_))] = 5 if d[y_, x_] < 3.4 else 4 if d[y_, x_] < 4.6 else 3
-    # the flame at the spout's tip, the brightest thing on the plate: a darker gold rim, lemon inside, near white at the
-    # heart, low in the flame where it burns hottest
-    flame = M().poly([(40.4, 5.2), (41.9, 7.8), (42.7, 10.4), (42.2, 12.8), (40.4, 14.4), (38.6, 12.8), (38.1, 10.4), (38.9, 7.8)])
-    b.relief(flame, height=1.4, bevel=1.0, on=FIELD_H + 0.7, mat="goldplate", polish=1.0)
-    fm = flame.get()
-    rim = fm & ~ndi.binary_erosion(fm)
-    heart = M().ellipse(40.4, 11.6, 1.3, 1.9).get() & fm
-    for y_, x_ in zip(*np.nonzero(fm)):
-        b.lock[(int(x_), int(y_))] = 7 if heart[y_, x_] else 3 if rim[y_, x_] else 6
+    # (Hermit, Nov 28 2026: "Instead of trying to do a flame on a piece of metal, why not use a gemstone there? Amber,
+    # perhaps?") the flame is an amber stone cut to a flame's shape, a polished cabochon in a brass bezel at the spout
+    fx, fy = 40.4, 10.0
+    stone = M().poly([(40.4, 5.6), (42.2, 8.0), (43.2, 10.6), (42.6, 13.0), (40.4, 14.6), (38.2, 13.0), (37.6, 10.6), (38.6, 8.0)])
+    sm = stone.get()
+    bezel = ndi.binary_dilation(sm) & ~sm
+    b.relief(bezel | sm, height=1.6, bevel=1.0, on=FIELD_H + 0.6, mat="brass", polish=1.0)      # the bezel
+    b.relief(sm, height=1.6, bevel=2.6, on="current", mat="amber", polish=1.0)                   # the stone, domed
+    b.cut(M().line([(39.6, 9.8), (41.2, 13.0)], 0.8).get(0.5) & ndi.binary_erosion(sm), 0.2, patina=False)   # the light inside it
+    b.lock[(39, 8)] = 7; b.lock[(39, 9)] = 7; b.lock[(40, 8)] = 6                            # its catch-light
     b.ribbon("NURSE", style="red", letters="white")
     return b
 

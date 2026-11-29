@@ -50,6 +50,8 @@ RAMPS = {
     "blue":   ["#0c1430", "#14204a", "#1d2e66", "#283f84", "#3652a2", "#4d6bbd", "#7590d4", "#b4c6ee"],
     "white":  ["#4a4740", "#6b675d", "#8d897d", "#aeaa9c", "#cbc7b8", "#e0dccd", "#efebdf", "#fbf9f2"],
     "black":  ["#121110", "#1b1a18", "#252321", "#302e2b", "#3c3a36", "#4a4743", "#5c5954", "#7a7670"],
+    # amber: the nurse's lamp stone (Nov 28 2026), honey to deep orange, last so the other materials keep their place
+    "amber":  ["#2c1203", "#4c2005", "#723209", "#97470e", "#bb6114", "#d8801f", "#eea640", "#ffd98a"],
 }
 RAMPS = {k: [hx(c) for c in v] for k, v in RAMPS.items()}
 MATS = list(RAMPS)
