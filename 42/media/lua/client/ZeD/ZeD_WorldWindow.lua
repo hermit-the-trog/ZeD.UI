@@ -4076,6 +4076,7 @@ function ZeD_WorldWindow.toggle(playerNum)
     -- Maps tab state
     win._mapDragging        = false
     win._worldMapPanel      = nil
+    win._worldMapPanelSpare = nil   -- (the unfolded map kept between unfolds: MapsTab.lua)
     win._worldMapFailed     = false
     win._mapActiveTool      = nil
     win._mapActiveColor     = 1
