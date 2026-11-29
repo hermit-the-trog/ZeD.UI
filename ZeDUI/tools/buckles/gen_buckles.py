@@ -969,20 +969,30 @@ PLATE_GLYPHS = {   # the heavy letters the plate needs that BOLD lacks, drawn to
 
 
 def mechanics():
-    """A Kentucky licence plate (Hermit, Nov 28 2026: "lean into it. It should be a Kentucky license plate, and the
-    license plate number should be something that spells something related to mechanic. Wrench?"). White enamel in a
-    silver rim, KENTUCKY across the top, the vanity number WRENCH embossed in blue, KNOX (the county) along the foot,
-    a slotted bolt in each corner"""
+    """A Kentucky licence plate of 1993 (Hermit, Nov 28 2026: "lean into it. It should be a Kentucky license plate, and
+    the license plate number should be something that spells something related to mechanic. Wrench?"), laid out as the
+    1988-1998 plate: white enamel in a silver rim, the vanity number WRENCH embossed in blue, a slotted bolt in each
+    corner"""
     b = make_plate("mechanics")
+    # (Hermit, Nov 28 2026, from a chart of Kentucky plates: the 1988-1998 plate, the one of 1993) KENTUCKY across the
+    # top; under it a blue band, the county (KNOX) in white, a spire of Churchill Downs at each end; the number; and
+    # BLUEGRASS along the foot (Bluegrass State in full is too wide for the plate)
     glyphs = dict(BOLD); glyphs.update(PLATE_GLYPHS)
+    for word, y in (("KENTUCKY", 6), ("BLUEGRASS", 28)):
+        b.relief(small_text(word, int(round(C - small_w(word) / 2.0)) + 1, y), height=0.5, bevel=0.6, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
+    band = M().rect(8, 12, 41, 6).get()
+    b.relief(band, height=0.4, bevel=0.5, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
+    for sx in (10.5, 46.5):                                                                              # the twin spires
+        b.relief(M().poly([(sx - 1.6, 12), (sx + 1.6, 12), (sx, 7.0)]), height=0.4, bevel=0.5, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
+    county = small_text("KNOX", int(round(C - small_w("KNOX") / 2.0)) + 1, 12) & band
+    b.paint(county, "white")                                                                             # the county in white on the band
+    for y_, x_ in zip(*np.nonzero(band)): b.lock[(int(x_), int(y_))] = 7 if county[y_, x_] else 4       #  flat, so it reads
     num = "WRENCH"
     nw = sum(len(glyphs[c][0]) + 1 for c in num) - 1
     x = int(round(C - nw / 2.0)) + 1; m = np.zeros((H, W), bool)
     for c in num:
-        m |= rows_mask(glyphs[c], x, 15); x += len(glyphs[c][0]) + 1
+        m |= rows_mask(glyphs[c], x, 19); x += len(glyphs[c][0]) + 1
     b.relief(m, height=1.2, bevel=0.8, on=FIELD_H + 0.2, mat="blue", polish=1.0)                        # the number, embossed
-    for word, y in (("KENTUCKY", 6), ("KNOX", 27)):
-        b.relief(small_text(word, int(round(C - small_w(word) / 2.0)) + 1, y), height=0.5, bevel=0.6, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
     bare = b.field & ~b.raised
     b.paint(bare, "white")                                                                              # the plate's white
     for y_, x_ in zip(*np.nonzero(bare)): b.lock[(int(x_), int(y_))] = 6                                  #  clean and bright
