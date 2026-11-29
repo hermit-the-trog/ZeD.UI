@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/rp_dish_off.txt (Nov 28 2026, QA): ZeD with Dishes OFF and a game dishwasher (rp_dish_off.lua): no errors,
+# the game's word, no face card. Run through zedqa_run.ps1 on the QA save with its usual list (Dishes not in it).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rp_dish_off.lua | rp_dish_off | timeout=300

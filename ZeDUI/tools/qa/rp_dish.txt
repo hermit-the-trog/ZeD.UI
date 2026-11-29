@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/rp_dish.txt (Nov 28 2026, QA): ZeD's dishwasher support with Dishes on (rp_dish.lua): the three
+# dishwashers' face cards, the gears row, the cycle set and Start/Stop, the Dirty / Wet tags. The save's list: Dishes +
+# ZeD_UI (rp_dish_mods.txt through zedqa_mods_run.ps1). A run with the game's language set to FR gives the non-English card.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rp_dish.lua | rp_dish | timeout=900
