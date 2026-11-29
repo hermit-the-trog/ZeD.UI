@@ -975,23 +975,28 @@ def mechanics():
     corner"""
     b = make_plate("mechanics")
     # (Hermit, Nov 28 2026, from a chart of Kentucky plates: the 1988-1998 plate, the one of 1993) KENTUCKY across the
-    # top; under it a blue band, the county (KNOX) in white, a spire of Churchill Downs at each end; the number; and
-    # BLUEGRASS along the foot (Bluegrass State in full is too wide for the plate)
+    # top; under it a thin blue band, a spire of Churchill Downs at each end, the county a flicker of white in it; the
+    # number; Bluegrass State a short broken stroke along the foot (Hermit: "Bluegrass and Knox do not need to be
+    # legible": the small print of a plate)
     glyphs = dict(BOLD); glyphs.update(PLATE_GLYPHS)
-    for word, y in (("KENTUCKY", 6), ("BLUEGRASS", 28)):
-        b.relief(small_text(word, int(round(C - small_w(word) / 2.0)) + 1, y), height=0.5, bevel=0.6, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
-    band = M().rect(8, 12, 41, 6).get()
+    b.relief(small_text("KENTUCKY", int(round(C - small_w("KENTUCKY") / 2.0)) + 1, 6), height=0.5, bevel=0.6, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
+    band = M().rect(8, 12, 41, 3).get()
     b.relief(band, height=0.4, bevel=0.5, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
     for sx in (10.5, 46.5):                                                                              # the twin spires
-        b.relief(M().poly([(sx - 1.6, 12), (sx + 1.6, 12), (sx, 7.0)]), height=0.4, bevel=0.5, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
-    county = small_text("KNOX", int(round(C - small_w("KNOX") / 2.0)) + 1, 12) & band
-    b.paint(county, "white")                                                                             # the county in white on the band
-    for y_, x_ in zip(*np.nonzero(band)): b.lock[(int(x_), int(y_))] = 7 if county[y_, x_] else 4       #  flat, so it reads
+        b.relief(M().poly([(sx - 1.6, 12), (sx + 1.6, 12), (sx, 7.5)]), height=0.4, bevel=0.5, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
+    county = np.zeros((H, W), bool)
+    for x in (24, 25, 27, 29, 30, 32, 33): county[13, x] = True                                           # KNOX, a flicker of white
+    b.paint(county, "white")
+    for y_, x_ in zip(*np.nonzero(band)): b.lock[(int(x_), int(y_))] = 7 if county[y_, x_] else 4
+    small = np.zeros((H, W), bool)                                                                       # BLUEGRASS STATE, small print
+    for x in list(range(15, 26)) + list(range(28, 32)) + list(range(34, 43)): small[29, x] = True
+    for x in (15, 18, 22, 25, 28, 31, 34, 37, 40): small[28, x] = True
+    b.relief(small, height=0.4, bevel=0.5, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
     num = "WRENCH"
     nw = sum(len(glyphs[c][0]) + 1 for c in num) - 1
     x = int(round(C - nw / 2.0)) + 1; m = np.zeros((H, W), bool)
     for c in num:
-        m |= rows_mask(glyphs[c], x, 19); x += len(glyphs[c][0]) + 1
+        m |= rows_mask(glyphs[c], x, 17); x += len(glyphs[c][0]) + 1
     b.relief(m, height=1.2, bevel=0.8, on=FIELD_H + 0.2, mat="blue", polish=1.0)                        # the number, embossed
     bare = b.field & ~b.raised
     b.paint(bare, "white")                                                                              # the plate's white
