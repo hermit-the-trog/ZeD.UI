@@ -76,7 +76,7 @@ PLATES = {
     "fitnessinstructor":  ("silver",    lambda: shape_rect("round", 4), {"rim": 2, "beads": False, "stipple": 0}),
     "burgerflipper":      ("goldplate", lambda: shape_rect("round", 5), {}),
     "electrician":        ("copper",    shape_octagon, {}),
-    "engineer":           ("steel",     lambda: shape_rect("square"), {"beads": False}),   # (smooth rim: it carries the rulers)
+    "engineer":           ("steel",     lambda: shape_rect("chamfer", 9), {"beads": False}),   # (smooth rim: it carries the rulers; the corners cut for the bits)
     "metalworker":        ("steel",     lambda: shape_rect("square"), {}),
     "mechanics":          ("iron",      shape_concave, {}),
     "smither":            ("iron",      lambda: shape_rect("chamfer", 4), {}),
@@ -858,36 +858,53 @@ def engineer():
     corner (below)"""
     b = make_plate("engineer")
     cols = (["E=MC^", "F=MA", "V=IR"], ["W=FD", "A=pR^", "P=IV"])                       # (PV=NRT was too long to sit beside E=MC2)
-    xs = (8, 33)
+    xs = (9, 33)                                                                                       # (clear of the cut corners)
     for col, x0 in zip(cols, xs):
         for k, t in enumerate(col):
-            b.relief(eq_mask(t, x0, 8 + k * 6), height=0.6, bevel=0.6, on=FIELD_H + 0.1, mat="bronze", flat=True, polish=1.0)
-    b.ribbon("ENGINEER")
+            b.relief(eq_mask(t, x0, 9 + k * 6), height=0.6, bevel=0.6, on=FIELD_H + 0.1, mat="bronze", flat=True, polish=1.0)
+    b.ribbon("ENGINEER", tails=False)                                                              # (no tails: the bits come out of the lower corners)
     # (Hermit, Nov 28 2026: "each corner is a different bit, Phillips, hex, star, flathead ... different measurements on
     # each edge") rulers cut along the rim, a different scale on each edge, and a screw in each corner, each with a
     # different drive, holding the plate on (drawn last: the ribbon's tails tuck under the lower two)
-    for i, x in enumerate(range(10, 47, 2)):                                                          # top: inches in sixteenths
+    for i, x in enumerate(range(12, 45, 2)):                                                          # top: inches in sixteenths
         L = 2 if i % 4 == 0 else 1
         b.cut(pix(*[(x, y) for y in range(2, 2 + L)]), 0.5)
-    for i, x in enumerate(range(10, 47, 2)):                                                          # bottom: centimetres
+    for i, x in enumerate(range(12, 45, 2)):                                                          # bottom: centimetres
         L = 2 if i % 5 == 0 else 1
         b.cut(pix(*[(x, y) for y in range(37 - L, 37)]), 0.5)
-    for i, y in enumerate(range(10, 29, 3)):                                                          # left: quarter inches
+    for i, y in enumerate(range(12, 27, 3)):                                                          # left: quarter inches
         L = 2 if i % 2 == 0 else 1
         b.cut(pix(*[(x, y) for x in range(2, 2 + L)]), 0.5)
-    for i, y in enumerate(range(10, 29, 2)):                                                          # right: millimetres
+    for i, y in enumerate(range(12, 27, 2)):                                                          # right: millimetres
         L = 2 if i % 4 == 0 else 1
         b.cut(pix(*[(x, y) for x in range(55 - L, 55)]), 0.5)
-    drives = {(4.5, 4.5): [(4, 3), (4, 4), (4, 5), (3, 4), (5, 4)],                                 # Phillips
-              (51.5, 4.5): [(51, 3), (52, 3), (50, 4), (53, 4), (51, 5), (52, 5)],                   # hex: a hexagon's outline
-              (4.5, 33.5): [(4, 33), (3, 32), (5, 32), (3, 34), (5, 34)],                            # star
-              (51.5, 33.5): [(50, 33), (51, 33), (52, 33), (53, 33)]}                                  # flathead
-    for (cx, cy), recess in drives.items():
-        head = M().ellipse(cx, cy, 3.0, 3.0).get()
-        b.relief(head, height=1.2, bevel=1.4, on="current", mat="silver", polish=1.0)
-        for y_, x_ in zip(*np.nonzero(head)):
-            b.lock[(int(x_), int(y_))] = 6 if (x_ + 0.5 < cx and y_ + 0.5 < cy) else 5 if (x_ + 0.5 < cx or y_ + 0.5 < cy) else 4
-        for (x, y) in recess: b.lock[(x, y)] = 1                                                     # the drive, cut dark
+    # (Hermit, Nov 28 2026: "You wouldn't be able to see the bit heads because it would be in profile coming out the
+    # corners. So you could hold the belt at edge. Get more leverage that way.") a driver bit comes out of each cut
+    # corner, seen side on: Phillips (tapered to a point), flathead (a squared blade), hex (straight, its detent
+    # groove near the end), star (a toothed end); each seated in a collar at the corner
+    def bit(base, tip, kind):
+        bx, by = base; tx, ty = tip
+        L = math.hypot(tx - bx, ty - by); ux, uy = (tx - bx) / L, (ty - by) / L
+        at = lambda t: (bx + ux * t, by + uy * t)
+        b.relief(tube([at(0), at(1.6)], [3.6, 3.6]), height=1.6, bevel=1.0, on="current", mat="steel", polish=1.0)   # the collar
+        if kind == "phillips":
+            b.relief(tube([at(1.6), at(L - 2.4), at(L)], [2.4, 2.4, 0.6]), height=1.3, bevel=0.9, on="current", mat="silver", polish=1.0)
+        elif kind == "flat":
+            b.relief(tube([at(1.6), at(L - 1.6)], [2.4, 2.4]), height=1.3, bevel=0.9, on="current", mat="silver", polish=1.0)
+            vx, vy = -uy, ux
+            e0, e1 = at(L - 1.6), at(L)
+            b.relief(M().poly([(e0[0] + vx * 1.2, e0[1] + vy * 1.2), (e1[0] + vx * 1.6, e1[1] + vy * 1.6),
+                               (e1[0] - vx * 1.6, e1[1] - vy * 1.6), (e0[0] - vx * 1.2, e0[1] - vy * 1.2)]), height=1.2, bevel=0.6, on="current", mat="silver", polish=1.0)
+        else:
+            b.relief(tube([at(1.6), at(L)], [2.4, 2.4]), height=1.3, bevel=0.9, on="current", mat="silver", polish=1.0)
+            if kind == "hex":
+                b.cut(tube([at(L - 2.2), at(L - 1.7)], [2.6, 2.6]).get(), 0.35)                       # the detent groove
+            else:
+                for t in (L - 0.6, L - 1.8): b.cut(pix((int(at(t)[0]), int(at(t)[1]))), 0.35)        # the star's teeth
+    bit((6.6, 6.6), (1.2, 1.2), "phillips")                                                          # from the middle of each cut corner, out
+    bit((49.4, 6.6), (54.8, 1.2), "hex")
+    bit((6.6, 31.4), (1.2, 36.8), "star")
+    bit((49.4, 31.4), (54.8, 36.8), "flat")
     return b
 
 def metalworker():
