@@ -112,7 +112,19 @@ function H.place(tiles)
                     S.placed[#S.placed + 1] = obj
                     return obj, tile
                 end
-                break   -- (this tile has no container: the next tile, on a free square)
+                -- (Nov 28 2026: the game files the Wash-O-Matic's tiles as an oven with no compartment; Dishes gives it one
+                -- as an object is added, DW.takeOver (its OnObjectAdded). Placed here, then handed to the same function.)
+                if obj and Dishes and Dishes.Dishwasher and Dishes.Dishwasher.takeOver then
+                    pcall(function() sq:AddTileObject(obj) end)
+                    local got = obj
+                    pcall(function() got = Dishes.Dishwasher.takeOver(obj) or obj end)
+                    if got and got:getContainer() then
+                        S.placed[#S.placed + 1] = got
+                        return got, tile
+                    end
+                    H.removeObj(got)
+                end
+                break   -- (this tile makes no dishwasher: the next tile, on a free square)
             end
         end
     end
