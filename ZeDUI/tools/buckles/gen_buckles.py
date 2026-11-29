@@ -282,12 +282,14 @@ def chef():
     for x in (9, 11, 13): fk.rect(x, 6, 1, 6)
     fk.poly([(8.6, 11), (14.4, 11), (13, 15), (10, 15)]).rect(10.5, 14, 2, 12)
     b.relief(fk, height=1.4, bevel=1.0)
-    # chef's knife, right: point up, edge on the right, bolster, riveted handle
-    kn = M().poly([(46, 4.5), (48, 9), (48, 17), (44, 17), (44, 10)])
-    b.relief(kn, height=1.2, bevel=1.0, polish=1.0)
-    b.relief(M().rect(43.5, 17, 5, 2), height=1.5, bevel=1)
-    b.cylinder(44, 19, 4, 7, height=1.5)
-    b.cut(pix((46, 21), (46, 24)), 0.3)
+    # chef's knife, right, point up (Hermit, Nov 28 2026: a kitchen knife, not a hunting knife): a broad blade with a
+    # straight spine on the left, a deep heel, the edge curving up to the point; no guard; a slim bolster and a riveted
+    # handle in line with the spine, the heel standing out past it on the edge side
+    kn = M().poly([(42, 4.4), (43.6, 5.4), (45.8, 7.8), (47.6, 11.0), (48.8, 14.4), (49.2, 17.4), (42, 17.4)])
+    b.relief(kn, height=1.2, bevel=0.8, polish=1.0)
+    b.relief(M().rect(42, 17.4, 4, 1.6), height=1.5, bevel=1)                                        # the bolster
+    b.cylinder(42, 19, 4, 7, height=1.5)                                                             # the handle, in line with the spine
+    b.cut(pix((44, 21), (44, 24)), 0.3)                                                              # rivets
     b.ribbon("CHEF")
     return b
 
@@ -493,7 +495,7 @@ def nurse():
     b = make_plate("nurse")
     cross = M().rect(24.5, 4.5, 8, 22).rect(17.5, 11.5, 22, 8)
     b.relief(cross, height=2.2, pyramid=True, on=FIELD_H + 0.4, polish=1.0)
-    b.ribbon("RN", style="red", letters="pewter")
+    b.ribbon("RN", style="red", letters="white")                       # (Nov 28 2026: white, to read on the red)
     return b
 
 def lumberjack():
