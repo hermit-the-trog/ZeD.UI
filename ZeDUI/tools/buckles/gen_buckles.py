@@ -973,6 +973,7 @@ def metalworker():
         b.lock[(int(x_), int(y_))] = 7 if (dx <= 0 and dy <= 0) else 6 if (dx <= 0 or dy <= 0) else 5
     b.lock[(44, 21)] = 7
     for (x, y) in ((39, 25), (48, 17), (49, 25), (40, 17)): b.relief(pix((x, y)), height=0.7, bevel=1, flat=True, polish=1.0)
+    b.slide_x = -3                                                                                     # (Hermit, Nov 28 2026: the helmet and spark a bit left)
     b.ribbon("LOCAL 110")
     return b
 
