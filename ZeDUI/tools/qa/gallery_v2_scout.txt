@@ -1,0 +1,11 @@
+# Nov 29 2026, QA: the 1.0 gallery's location scout at the Fossoil (gallery_v2_scout.lua): the story stage, then Angel
+# at twelve spots round the station at three zooms, windows shut. New world only (galw_body.ps1 Fresh first).
+zedqa_prelude.lua | pre | timeout=120
+gallery_v2_world.lua | wld | timeout=60
+gallery_v2_tidy.lua | tdy | timeout=60
+gallery_b11_look.lua | g14l | timeout=60
+gallery_daylight.lua | day | timeout=120
+gallery_b10_glasses.lua | gls | timeout=60
+gallery_hidecon.lua | hcn | timeout=60
+gallery_story_stage.lua | sts | timeout=600
+gallery_v2_scout.lua | sct | timeout=400
