@@ -28,6 +28,12 @@ end)
 pcall(function() getClimateManager():stopWeatherAndThunder() end)
 say("weather: " .. held .. " climate values (fog, rain, cloud) held at 0")
 
+-- zoom: one step closer than the game's own list (the director, Nov 29: "on 4K you can zoom in more if you add another
+-- zoom level"). The game's 2x list stops at 25%; the steps below keep the quarter spacing the gallery scripts count in
+-- (their zoomTo steps (now - target) / 0.25) and add 12.5% under it.
+pcall(function() setZoomLevels(2.5, 2.25, 2.0, 1.75, 1.5, 1.25, 1.0, 0.75, 0.5, 0.25, 0.125) end)
+pcall(function() say(string.format("zoom levels: down to %.3f (now %.2f)", getCore():getMinZoom(), getCore():getZoom(0))) end)
+
 -- buildings: every one within R squares marked explored
 local R, STEP = 45, 3
 local done, count = {}, 0
