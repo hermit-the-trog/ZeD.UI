@@ -1123,7 +1123,14 @@ def rancher():
     b.dome(sx, sy, 3.2, 2.4, height=0.9, on="current", mat="turq")
     for y_, x_ in zip(*np.nonzero(stone)): b.lock[(int(x_), int(y_))] = 6 if (x_ + 0.5 < sx and y_ + 0.5 < sy) else 5 if (y_ + 0.5) < sy + 1 else 4
     b.lock[(int(sx - 1.5), int(sy - 1))] = 7
+    # (Hermit, Nov 28 2026: "add some shadow around the turquoise stone so it looks set better") a dark ring round the
+    # bezel, deepest on the lower right, away from the light
+    bez = ndi.binary_dilation(stone)
+    ring = ndi.binary_dilation(bez) & ~bez & b.solid
+    for y_, x_ in zip(*np.nonzero(ring)):
+        b.lock[(int(x_), int(y_))] = 1 if (x_ + 0.5 >= sx or y_ + 0.5 >= sy) else 2
     b.ribbon("RANCH")
+    b.patina |= b.field & ~b.raised                                                                # (Hermit, Nov 28 2026) the field darkened, antiqued
     return b
 
 
