@@ -50,11 +50,19 @@ RAMPS = {
     "blue":   ["#0c1430", "#14204a", "#1d2e66", "#283f84", "#3652a2", "#4d6bbd", "#7590d4", "#b4c6ee"],
     "white":  ["#4a4740", "#6b675d", "#8d897d", "#aeaa9c", "#cbc7b8", "#e0dccd", "#efebdf", "#fbf9f2"],
     "black":  ["#121110", "#1b1a18", "#252321", "#302e2b", "#3c3a36", "#4a4743", "#5c5954", "#7a7670"],
+    # amber: the nurse's lamp stone (Nov 28 2026), honey to deep orange, last so the other materials keep their place
+    "amber":  ["#2c1203", "#4c2005", "#723209", "#97470e", "#bb6114", "#d8801f", "#eea640", "#ffd98a"],
+    # French blue enamel: the chef's field and ribbon (Nov 28 2026, Hermit: "a French blue, like a Le Cordon Bleu")
+    "frenchblue": ["#071a36", "#0b2b57", "#0f3e7a", "#14559c", "#1b6cbc", "#3487d2", "#66a8e4", "#aed3f4"],
+    # Nov 28 2026, a little colour on the plain metal buckles: forest green enamel (the ranger's pines, the welder's
+    # lens) and safety yellow (the hard hat)
+    "green":  ["#0b1d10", "#12301a", "#1a4425", "#245a32", "#307242", "#438d55", "#68ad77", "#a3d4ab"],
+    "yellow": ["#3a2c04", "#5e4807", "#86680b", "#ad8a10", "#d2ab18", "#e8c62e", "#f6df5e", "#fff3a8"],
 }
 RAMPS = {k: [hx(c) for c in v] for k, v in RAMPS.items()}
 MATS = list(RAMPS)
 OUTLINE = (27, 23, 20)
-MAT_OFFSET = {"red": -0.20, "black": -0.05, "turq": 0.02, "blue": -0.12, "white": 0.10}     # enamel sits darker and flatter than metal
+MAT_OFFSET = {"red": -0.20, "black": -0.05, "turq": 0.02, "blue": -0.12, "white": 0.10, "frenchblue": -0.12}     # enamel sits darker and flatter than metal
 RAISED_BOOST = {"iron": 0.16}                                   # blackened metal: the worn high points shine
 
 # ------------------------------------------------------------------ 3x5 pixel font, variable width

@@ -59,12 +59,12 @@ def rows_mask(rows, ox, oy, ch="#"):
 PLATES = {
     "farmer":             ("pewter",    lambda: shape_rect("chamfer", 4), {}),
     "policeofficer":      ("brass",     shape_shield, {}),
-    "burglar":            ("gold",      shape_oval, {"stipple": 0.12}),
+    "burglar":            ("gold",      shape_oval, {"stipple": 0.12}),    # (unused since Nov 28 2026: burglar() builds its own crest)
     "unemployed":         ("brass",     lambda: shape_rect("round", 5), {}),
     "fireofficer":        ("brass",     shape_concave, {}),
     "parkranger":         ("pewter",    shape_arch, {}),
     "constructionworker": ("steel",     shape_hex, {}),
-    "securityguard":      ("silver",    shape_round, {}),
+    "securityguard":      ("silver",    shape_oval, {}),                 # (Nov 28 2026: oval; the round plate was narrower than SECURITY)
     "carpenter":          ("copper",    lambda: shape_rect("square"), {}),
     "chef":               ("silver",    shape_octagon, {}),
     "repairman":          ("brass",     lambda: shape_rect("round", 5), {}),
@@ -76,7 +76,7 @@ PLATES = {
     "fitnessinstructor":  ("silver",    lambda: shape_rect("round", 4), {"rim": 2, "beads": False, "stipple": 0}),
     "burgerflipper":      ("goldplate", lambda: shape_rect("round", 5), {}),
     "electrician":        ("copper",    shape_octagon, {}),
-    "engineer":           ("steel",     lambda: shape_rect("square"), {}),
+    "engineer":           ("steel",     lambda: shape_rect("chamfer", 9), {"beads": False}),   # (smooth rim: it carries the rulers; the corners cut for the bits)
     "metalworker":        ("steel",     lambda: shape_rect("square"), {}),
     "mechanics":          ("iron",      shape_concave, {}),
     "smither":            ("iron",      lambda: shape_rect("chamfer", 4), {}),
@@ -97,20 +97,29 @@ def make_plate(name):
 def farmer():
     b = make_plate("farmer")
     b.relief(M().rect(6, 26, 45, 1), height=0.6, bevel=1)                                           # ground
+    # (Hermit, Nov 28 2026: a white picket fence) four pickets with pointed tops on two rails
     fence = M()
-    for x in (7, 11): fence.rect(x, 19, 1, 7)
-    fence.rect(6, 21, 10, 1)
-    b.relief(fence, height=0.8, bevel=1)
+    for x in (7, 9, 11, 13): fence.rect(x, 20, 1, 6)
+    fence.rect(6, 21, 10, 1).rect(6, 24, 10, 1)
+    b.relief(fence, height=0.8, bevel=1, mat="white", flat=True, polish=1.0)
+    b.relief(pix((7, 19), (9, 19), (11, 19), (13, 19)), height=0.8, bevel=1, mat="white", flat=True, polish=1.0)   # the points
     barn = M().poly([(14, 17), (17, 11), (24.5, 7), (32, 11), (35, 17)]).rect(16, 16, 18, 10)
-    b.relief(barn, height=1.7, bevel=1.6)
-    b.cut(M().rect(20, 18, 9, 1).rect(20, 18, 1, 8).rect(28, 18, 1, 8), 0.6)                      # door frame
-    b.cut(M().line([(21, 19), (27.5, 25)], 1).line([(27.5, 19), (21, 25)], 1), 0.45)               # X brace
+    b.relief(barn, height=1.7, bevel=1.6, mat="red")                                                # (Nov 28 2026: barn red)
+    # (Hermit, Nov 28 2026: "Remove the barn door. Instead put an amber gem in there to represent hay pile") the
+    # doorway open and dark, an amber stone domed like a hay pile in it, lit from the upper left
+    door = M().rect(20, 18, 9, 8).get()
+    b.cut(door, 0.8)
+    hay = M().ellipse(24.5, 26.0, 3.4, 4.2).get() & door
+    b.relief(hay, height=1.2, bevel=1.6, on="current", mat="amber", polish=1.0)
+    for y_, x_ in zip(*np.nonzero(hay)):
+        b.lock[(int(x_), int(y_))] = 6 if (x_ < 24 and y_ < 23) else 5 if y_ < 24 else 4
+    b.lock[(23, 22)] = 7
     b.cut(M().rect(23, 11, 3, 3), 0.7)                                                               # hay loft
     b.cut(M().line([(16.5, 15.5), (32.5, 15.5)], 1), 0.35)                                           # eave
     b.cylinder(38, 10, 8, 16, height=2.0)                                                            # silo
     b.dome(42, 10.5, 4, 3.2, height=2.2, on=FIELD_H + 0.4)
     for y in (14, 18, 22): b.relief(M().rect(38, y, 8, 1).get(), height=0.25, bevel=1, on="current", flat=True)
-    b.ribbon("FARMER")
+    b.ribbon("FARMER", style="green", letters="white")                         # (Hermit, Nov 28 2026: a green ribbon)
     return b
 
 
@@ -119,29 +128,63 @@ def police():
     chief = M().rect(10, 5, 38, 7).get() & b.field
     b.relief(chief, height=1.6, bevel=1.0, polish=1.0)
     b.cut(text_mask("POLICE", 28 - text_w("POLICE") // 2, 6), 0.45)
+    # (Hermit, Nov 28 2026: "Police needs like a crest on each side of the star") a laurel sprig curving up each side
+    # of the star, a wreath as on a badge
+    for sgn in (-1, 1):
+        stem = [(C + sgn * 5.5, 32.5), (C + sgn * 10.5, 30.0), (C + sgn * 13.6, 25.5), (C + sgn * 14.2, 20.0), (C + sgn * 13.0, 15.0)]
+        b.relief(tube(stem, [1, 1, 1, 1, 1]).get() & b.field, height=0.7, bevel=1, on=FIELD_H + 0.1, mat="silver")   # silver on the brass: a two-tone badge
+        for i in range(len(stem) - 1):
+            (x0, y0), (x1, y1) = stem[i], stem[i + 1]
+            a_ = math.atan2(y1 - y0, x1 - x0)
+            for t, side in ((0.3, 1), (0.8, -1)):
+                x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                nx, ny = -math.sin(a_) * side, math.cos(a_) * side
+                b.relief(M().poly(leaf(x + nx * 1.7, y + ny * 1.7, a_ + side * 0.6, L=3.0, Wd=1.5)).get() & b.field, height=1.1, bevel=1.0, on=FIELD_H + 0.1, mat="silver", polish=1.0)
     b.relief(M().poly(star_pts(C, 23.5, 10.5, 4.3)), height=2.2, pyramid=True, polish=1.0)
     b.dome(C, 23.5, 2.2, 2.2, height=0.7, on="current")
     return b
 
 
 def burglar():
-    b = make_plate("burglar")
-    b.relief(M().ellipse(C, 16.5, 9, 7), height=1.4, bevel=1.2, polish=1.0)                         # bezel
-    ring = M().ellipse(C, 16.5, 9, 7).get() & ~M().ellipse(C, 16.5, 7, 5).get()
-    for y, x in zip(*np.nonzero(ring)):
-        if (x + y) % 2 == 0: b.h[y, x] += 0.45
-    b.dome(C, 16.5, 6.2, 4.6, height=2.0, on=FIELD_H + 0.9, mat="turq")                             # the stone
-    b.cut(M().line([(25, 14), (27, 15.5), (29, 15), (31, 17.5)], 1).get() & M().ellipse(C, 16.5, 6, 4.4).get(), 0.25, patina=False)
-    rays = M()                                                                                       # short bright-cut rays
-    for a in range(0, 360, 24):
-        if 45 <= a <= 135: continue
-        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
-        rays.line([(C + 11.5 * ca, 16.5 + 9 * sa), (C + 17.5 * ca, 17.5 + 12.5 * sa)], 0.8)
-    b.cut(rays.get(0.5) & b.field & ~M().ellipse(C, 16.5, 9.5, 7.5).get(), 0.14, patina=False)
-    word = "CHAMP"; tw = text_w(word); px0 = 28 - (tw + 5) // 2
-    plaque = M(); plaque.d.rounded_rectangle([px0 * SS, 25 * SS, (px0 + tw + 5) * SS - 1, 32 * SS - 1], radius=2 * SS, fill=255)
-    b.relief(plaque, height=1.5, bevel=1.0, polish=1.0)
-    b.cut(text_mask(word, px0 + 3, 26), 0.45)
+    """A stolen wrestling title (Hermit, Nov 28 2026: rodeo is "too much of a Rockies and West thing ... wrestling in that
+    day was very popular"). The burglar wears the centre plate off somebody's championship belt: a wide gold crest
+    pointed at the sides, a blue enamel globe in gold grid lines, red rhinestones out on the wings, CHAMP on a red
+    ribbon. A generic title, no real promotion's"""
+    crest = M().poly([(2.5, 19.5), (9, 9), (18, 3.5), (39, 3.5), (48, 9), (54.5, 19.5), (48, 30), (39, 35.5), (18, 35.5), (9, 30)])
+    b = Buckle("gold").plate(crest.get(), stipple=0.1)
+    b.ribbon_metal = None
+    on = FIELD_H + 0.3
+    gx, gy, r = C, 15.5, 7.6
+    # gaudy (Hermit, Nov 28 2026: "Add more texture ... in the background, add more gaudiness"): a raised rope border
+    # inside the crest's edge, and a bright-cut sunburst fanning out from the globe across the gold
+    cm = crest.get()
+    d_in = ndi.distance_transform_edt(cm)
+    band = (d_in >= 6) & (d_in < 7.2)
+    yy, xx = np.mgrid[0:H, 0:W]
+    rope = band & ((xx + 2 * yy) % 3 != 2)
+    b.relief(rope, height=0.6, bevel=0.6, on=FIELD_H, flat=True, polish=1.0)
+    ang = np.degrees(np.arctan2(yy + 0.5 - gy, xx + 0.5 - gx)) % 360
+    dist = np.hypot(xx + 0.5 - gx, yy + 0.5 - gy)
+    rays = ((ang % 12) < 5.0) & (dist > r + 2.5) & b.field & ~b.raised & (d_in > 7.5)
+    b.cut(rays, 0.4, patina=False)
+    for y_, x_ in zip(*np.nonzero(b.field & ~b.raised & ~rays & (dist > r + 2.5) & (d_in > 7.5))): b.lock[(int(x_), int(y_))] = 5   # the gold between the rays polished bright
+    # the globe: blue enamel, a gold ring round it, gold lines of latitude and longitude over it
+    b.relief(M().ellipse(gx, gy, r + 1.4, r + 1.4), height=1.6, bevel=1.0, on=on, polish=1.0)
+    b.relief(M().ellipse(gx, gy, r, r), height=2.0, bevel=2.6, on=on + 0.2, mat="blue", polish=1.0)
+    disc = M().ellipse(gx, gy, r - 0.4, r - 0.4).get()
+    grid = M()
+    grid.line([(gx - r, gy), (gx + r, gy)], 0.8)                                                   # the equator
+    grid.line([(gx, gy - r), (gx, gy + r)], 0.8)                                                   # a meridian, and one pair curving
+    grid.d.ellipse([(gx - 4.2) * SS, (gy - r) * SS, (gx + 4.2) * SS - 1, (gy + r) * SS - 1], outline=255, width=int(0.8 * SS))
+    b.relief(grid.get(0.4) & disc, height=0.4, bevel=0.6, on="current", mat="gold", flat=True, polish=1.0)
+    # rhinestones out on the wings, and two at the globe's shoulders
+    for (x, y, rr) in ((16.5, 15.5, 1.7), (40.5, 15.5, 1.7), (19.3, 8.6, 1.2), (37.7, 8.6, 1.2), (19.3, 22.4, 1.2), (37.7, 22.4, 1.2)):   # (Hermit: in close round the globe)
+        b.relief(M().ellipse(x, y, rr + 0.9, rr + 0.9), height=1.3, bevel=0.8, on=on, polish=1.0)   # the setting
+        b.dome(x, y, rr, rr, height=1.0, on="current", mat="red")
+        stone = M().ellipse(x, y, rr, rr).get()
+        for y_, x_ in zip(*np.nonzero(stone)): b.lock[(int(x_), int(y_))] = 3 if (y_ + 0.5) > y else 4   # deep ruby
+        b.lock[(int(x - 0.5), int(y - 0.5))] = 7                                                    # its sparkle
+    b.ribbon("CHAMP", style="red", letters="gold")
     return b
 
 KY_LONLAT = [(-89.42, 36.50), (-89.13, 36.98), (-88.70, 37.08), (-88.47, 37.07), (-88.08, 37.47), (-88.03, 37.80),
@@ -162,7 +205,7 @@ def ky_poly(x0, x1, ytop):
 def unemployed():
     b = make_plate("unemployed")
     b.relief(M().poly(ky_poly(9, 48, 7)), height=1.8, bevel=1.8, polish=1.0)
-    b.ribbon("KENTUCKY", pad=2)
+    b.ribbon("KENTUCKY", pad=2, style="frenchblue", letters="white")      # (Hermit, Nov 28 2026: Kentucky blue)
     return b
 
 
@@ -173,7 +216,9 @@ def axe_head(origin, u, flip=1):
 
 def fireoff():
     b = make_plate("fireofficer")
-    hyd = FIELD_H + 0.4
+    crossed_axes(b, "silver")                                                                          # (Hermit, Nov 28 2026: Timber's crossed axes behind the hydrant, in silver)
+    hyd = FIELD_H + 2.0                                                                                # (the hydrant stands in front of them)
+    axes = b.raised.copy()
     b.relief(M().rect(7, 26, 43, 1), height=0.5, bevel=1)                                           # pavement
     b.cylinder(22, 25, 13, 2, height=1.2, axis="h", on=hyd)                                          # base flange
     for x in (23, 33): b.dome(x + 0.5, 25.5, 0.8, 0.8, height=0.5, on="current")
@@ -188,6 +233,9 @@ def fireoff():
     b.dome(C, 19.5, 3.4, 3.4, height=1.4, on="current")                                             # pumper cap
     b.relief(M().rect(27, 18, 3, 3), height=0.45, bevel=1, on="current", flat=True)
     b.cut(M().rect(23, 23, 11, 1).get(), 0.25)
+    hydrant = b.raised & ~M().rect(7, 26, 43, 1).get()
+    hydrant &= ~axes | (b.h > FIELD_H + 2.0)                                                       # the hydrant only, not the axes behind it
+    b.paint(hydrant, "yellow")                                                                      # (Hermit, Nov 28 2026: the hydrant yellow)
     b.ribbon("FIRE DEPT", style="red", letters="brass", pad=3)
     return b
 
@@ -201,16 +249,16 @@ def pine(m, cx, top, tiers, w0, dw, dy):
 def parkranger():
     b = make_plate("parkranger")
     ridge = M().poly([(6, 22), (12, 15), (16, 18), (22, 12), (28, 17), (34, 11), (40, 16), (45, 13), (51, 19), (51, 26), (6, 26)])
-    b.relief(ridge, height=0.55, bevel=1.4, polish=0.3)
+    b.relief(ridge, height=0.55, bevel=1.4, mat="bronze", polish=0.3)                                # (Hermit, Nov 28 2026: the range in bronze)
     for cx, top, tiers, w0, dw, dy, hgt in ((13.5, 12, 3, 2.0, 1.4, 3.3, 1.5), (43.5, 12, 3, 2.0, 1.4, 3.3, 1.5), (C, 5, 4, 2.4, 1.8, 4.0, 1.9)):
         m = pine(M(), cx, top, tiers, w0, dw, dy)
-        b.relief(m, height=hgt, bevel=1.5, on=FIELD_H + 0.3)
+        b.relief(m, height=hgt, bevel=1.5, on=FIELD_H + 0.3, mat="green")                             # (Nov 28 2026: green pines)
         for i in range(1, tiers):                                                                     # bough breaks
             y = top + i * dy + 2.6; w = w0 + (i - 1) * dw
             b.cut(M().line([(cx - w + 0.6, y), (cx + w - 0.6, y)], 0.8).get(0.5) & m.get(), 0.35)
         tx = int(cx); b.relief(M().rect(tx - 1 if cx == C else tx - 1, top + tiers * dy + 2, 3 if cx == C else 2, 2), height=1.0, bevel=1, on=FIELD_H + 0.3)
     b.relief(M().rect(6, 26, 45, 1), height=0.5, bevel=1)
-    b.ribbon("RANGER")
+    b.ribbon("RANGER", style="yellow")                                         # (Hermit, Nov 28 2026: a yellow ribbon)
     return b
 
 
@@ -220,20 +268,27 @@ def constructionworker():
     hb = FIELD_H + 0.3
     yy = np.mgrid[0:H, 0:W][0]
     brim = M().poly([(15, 19.2), (17.5, 18), (39.5, 18), (42, 19.2), (40.5, 21), (35, 23.6), (28.5, 25.6), (22, 23.6), (16.5, 21)]).get()
-    b.relief(brim, height=1.5, bevel=1.6, on=hb, polish=1.0)
+    b.relief(brim, height=1.5, bevel=1.6, on=hb, mat="yellow", polish=1.0)                       # (Nov 28 2026: safety yellow)
     dome = M().ellipse(C, 20, 11.5, 14).get() & (yy < 20)
-    b.relief(dome, height=2.4, bevel=4.2, on=hb + 0.5, polish=0.95)
+    b.relief(dome, height=2.4, bevel=4.2, on=hb + 0.5, mat="yellow", polish=0.95)
     for dx in (-4.5, 4.5):                                                                           # side ribs
         b.relief(M().arc(C + dx * 0.15, 20, abs(dx) + 0.6, 13.4, 200 if dx < 0 else 270, 270 if dx < 0 else 340, 1.2).get(0.5) & dome, height=0.45, bevel=1, on="current", flat=True, polish=1.0)
     b.relief(M().rect(27, 6.5, 3, 13).get() & dome, height=0.5, bevel=1, on="current", flat=True, polish=1.0)   # centre rib
+    b.paint((dome | brim) & b.solid, "yellow")                                                      # the ribs yellow too
     b.ribbon("LOCAL 189")
     return b
 
 def securityguard():
     b = make_plate("securityguard")
-    b.relief(M().poly(star_pts(C, 16.5, 11, 4.5)), height=2.2, pyramid=True, polish=1.0)
-    b.dome(C, 16.5, 2.2, 2.2, height=0.7, on="current")
-    b.ribbon("SECURITY", y=27)
+    # (Hermit, Nov 28 2026: the stars and the ribbon bronze, on the silver plate)
+    b.relief(M().poly(star_pts(C, 15.0, 9.2, 3.8)), height=2.2, pyramid=True, mat="bronze", polish=1.0)
+    b.dome(C, 15.0, 1.9, 1.9, height=0.7, on="current", mat="bronze")
+    # (Hermit, Nov 28 2026: "just put 5 stars, 1 big star and then 2 on each side of the big star") two smaller stars
+    # each side of the big one, stepping down and out in an arc
+    for sgn in (-1, 1):
+        for (dx, y, R, r) in ((13.5, 17.0, 3.8, 1.6), (19.0, 20.0, 3.0, 1.25)):
+            b.relief(M().poly(star_pts(C + sgn * dx, y, R, r)).get() & b.field, height=1.4, bevel=0.7, mat="bronze", polish=1.0)
+    b.ribbon("SECURITY", y=27, mat="bronze")
     return b
 
 
@@ -277,18 +332,28 @@ def chef():
     for x in (23, 26, 31, 34): b.cut(M().rect(x, 17, 1, 9), 0.25)
     b.relief(M().rect(20, 16, 17, 2), height=0.3, bevel=1, on="current", flat=True)
     b.cut(M().rect(20, 18, 17, 1), 0.25)
-    # fork, left
+    # (Hermit, Nov 28 2026: "make the right vertical stripe on the cap red ... like they are the head chef") the
+    # band's second pleat from the right in red, the one streak (Hermit: not the last one, a little more left)
+    b.paint(M().rect(32, 19, 2, 7).get() & b.solid, "red")                                 # under the band's top line
+    for y in range(19, 26):                                                                  # a clear red, lit on its left
+        b.lock[(32, y)] = 5 if y < 25 else 4; b.lock[(33, y)] = 4 if y < 25 else 3
+    # fork, left (Hermit, Nov 28 2026: the fork and the knife sat too high; both 2 px lower, the handles a little shorter)
     fk = M()
-    for x in (9, 11, 13): fk.rect(x, 6, 1, 6)
-    fk.poly([(8.6, 11), (14.4, 11), (13, 15), (10, 15)]).rect(10.5, 14, 2, 12)
+    for x in (9, 11, 13): fk.rect(x, 8, 1, 6)
+    fk.poly([(8.6, 13), (14.4, 13), (13, 17), (10, 17)]).rect(10.5, 16, 2, 14)                       # (Hermit: longer, more below; then one more pixel)
     b.relief(fk, height=1.4, bevel=1.0)
-    # chef's knife, right: point up, edge on the right, bolster, riveted handle
-    kn = M().poly([(46, 4.5), (48, 9), (48, 17), (44, 17), (44, 10)])
-    b.relief(kn, height=1.2, bevel=1.0, polish=1.0)
-    b.relief(M().rect(43.5, 17, 5, 2), height=1.5, bevel=1)
-    b.cylinder(44, 19, 4, 7, height=1.5)
-    b.cut(pix((46, 21), (46, 24)), 0.3)
-    b.ribbon("CHEF")
+    # chef's knife, right, point up (Hermit, Nov 28 2026: a kitchen knife, not a hunting knife): a broad blade with a
+    # straight spine on the left, a deep heel, the edge curving up to the point; no guard; a slim bolster and a riveted
+    # handle in line with the spine, the heel standing out past it on the edge side
+    kn = M().poly([(42, 6.4), (43.6, 7.4), (45.8, 9.8), (47.6, 13.0), (48.8, 16.4), (49.2, 19.4), (42, 19.4)])
+    b.relief(kn, height=1.2, bevel=0.8, polish=1.0)
+    b.relief(M().rect(42, 19.4, 4, 1.6), height=1.5, bevel=1)                                        # the bolster
+    b.cylinder(42, 21, 4, 9, height=1.5)                                                             # the handle, in line with the spine (longer)
+    b.cut(pix((44, 23), (44, 27)), 0.3)                                                              # rivets
+    # (Hermit, Nov 28 2026: "Make the chef badge a French blue, like a Le Cordon Bleu") French blue enamel in the
+    # field inside the silver rim, the toque and the cutlery standing in silver; CHEF on a French blue ribbon
+    b.paint(b.field & ~b.raised, "frenchblue")
+    b.ribbon("CHEF", style="frenchblue", letters="white")
     return b
 
 
@@ -316,9 +381,9 @@ def repairman():
     b.ribbon("FIX IT")
     return b
 
-BASS = {   # largemouth bass in profile, head at +s; units are pixels, origin mid-body
-    "body": [(-13, -1.6), (-8, -4.2), (-2, -6.2), (4, -6.6), (9, -5.6), (12.5, -3.6), (15.5, -1.4), (13.4, 0.6), (16.4, 2.4),
-             (13, 4.6), (8, 5.8), (2, 6.2), (-4, 5.2), (-9, 3.2), (-13, 1.6)],
+BASS = {   # largemouth bass in profile, head at +s; units are pixels, origin mid-body (Nov 28 2026: the jaw low on the head, under the eye)
+    "body": [(-13, -1.6), (-8, -4.2), (-2, -6.2), (4, -6.6), (9, -5.6), (12.5, -3.6), (15.0, -1.4), (16.4, 1.8), (12.8, 3.0), (15.6, 4.6),
+             (13, 5.6), (8, 5.8), (2, 6.2), (-4, 5.2), (-9, 3.2), (-13, 1.6)],
     "tail": [(-12, -1.4), (-18, -6.2), (-16.6, 0), (-18, 6.2), (-12, 1.4)],
     "spiny": [(-4, -5.4), (-3, -10), (-1, -8.6), (0.5, -10.2), (2, -8.6), (3.5, -9.6), (5, -6.4)],
     "soft": [(-11, -2.6), (-9, -7.6), (-5.5, -5.2)],
@@ -329,7 +394,7 @@ BASS = {   # largemouth bass in profile, head at +s; units are pixels, origin mi
 
 def fisherman():
     b = make_plate("fisherman")
-    org = (27.5, 15.5); u = (math.cos(math.radians(-14)), math.sin(math.radians(-14)))
+    org = (27.5, 15.5); u = (math.cos(math.radians(-20)), math.sin(math.radians(-20)))          # (Nov 28 2026: leaping a little more)
     P = lambda key: local(org, u, BASS[key])
     fb = FIELD_H + 0.2
     for key, hgt in (("tail", 1.2), ("spiny", 1.0), ("soft", 1.0), ("anal", 1.0), ("pelvic", 1.0)):
@@ -343,14 +408,23 @@ def fisherman():
     b.cut(M().line(local(org, u, [(9.4, -4.2), (8.4, 0), (9.4, 4)]), 0.7).get(0.45) & body, 0.4)     # gill cover
     e = local(org, u, [(12, -2.4)])[0]
     b.dome(e[0], e[1], 1.3, 1.2, height=0.6, on="current", polish=1.0); b.cut(pix((int(e[0]), int(e[1]))), 0.45)
-    mouth = local(org, u, [(15.6, -0.6), (12.6, 0.8), (15.6, 1.8)])
+    mouth = local(org, u, [(16.4, 2.0), (12.4, 3.0), (15.6, 4.2)])                 # (Hermit, Nov 28 2026: lower; a bass's mouth sits low)
     b.cut(M().poly(mouth), 0.6)
-    tip = local(org, u, [(14.2, 0.8)])[0]                                                            # the line, to the lure in its jaw
+    tip = local(org, u, [(14.2, 3.0)])[0]                                                            # the line, to the lure in its jaw
     b.relief(M().line([(15, 5.4), (24, 6.2), (tip[0], tip[1])], 0.7).get(0.35), height=0.4, bevel=1, flat=True, polish=1.0)
-    for (x, y, rx) in ((10.5, 26.4, 1.0), (13.5, 25.2, 0.8), (40, 24.6, 0.8), (43, 25.8, 1.0)):     # splash
-        b.dome(x, y, rx, rx, height=0.7, polish=1.0)
-    b.relief(M().arc(27, 26.5, 13, 1.4, 180, 360, 1.0), height=0.5, bevel=1)
+    # the water it leaps from (Hermit, Nov 28 2026: "Add some turquoise ... below the fish ... to represent some
+    # waves"): a band of turquoise enamel under the fish, its top rolling in long low waves, bright on the crests and
+    # deeper below; on the bare field only, so the fish stays in front of it
+    top = {x: 22 + (0, 0, 1, 1, 1, 1, 0, 0, -1, -1, -1, -1)[(x + 3) % 12] // 1 for x in range(7, 51)}
+    water = np.zeros((H, W), bool)
+    for x, t in top.items(): water[t:26, x] = True
+    water &= b.field & ~b.raised
+    b.relief(water, height=0.4, bevel=0.5, on=FIELD_H + 0.05, mat="turq", flat=True, polish=1.0)
+    for y_, x_ in zip(*np.nonzero(water)):
+        d = y_ - top[int(x_)]
+        b.lock[(int(x_), int(y_))] = 6 if d == 0 else 4 if d == 1 else 3 if d < 3 else 2
     b.ribbon("ANGLER")
+    b.patina |= b.field & ~b.raised                                                                # (Nov 28 2026) the field antiqued dark, as a trophy buckle's, so the polished bass stands off it
     return b
 
 SERIF_M = [
@@ -388,7 +462,7 @@ def doctor():
     eb = FIELD_H + 0.2
     # the staff, its ball finial and the wings spread from just under the ball
     b.relief(M().rect(28, 7, 1, 25), height=1.2, bevel=1, on=eb, polish=1.0)
-    b.dome(C, 6.0, 1.6, 1.6, height=1.4, on=eb, polish=1.0)
+    b.dome(C, 6.0, 1.6, 1.6, height=1.4, on=eb, mat="red", polish=1.0)                               # (Nov 28 2026) a ruby on the finial
     lw = [(27.6, 9.0), (24, 7.6), (20, 6.4), (15.5, 5.6), (13.0, 6.0), (15.0, 7.2), (13.4, 8.0), (16.4, 8.8),
           (15.4, 9.8), (19.0, 10.2), (18.6, 11.2), (22.6, 11.2), (27.6, 12.4)]
     wings = M().poly(lw).poly(mirror(lw))
@@ -405,7 +479,7 @@ def doctor():
         pts = [(C + sgn * 2.6 * math.sin((y - 13.5) / 3.6 * math.pi) * (1.0 - (y - 13) / 40), y) for y in np.linspace(14.5, 29.5, 40)]
         sn = tube(pts, [1.25] * len(pts), sn)
         sn = tube([(C + sgn * 2.0, 14.6), (C + sgn * 2.6, 13.2), (C + sgn * 1.4, 12.6)], [1.6, 1.8, 1.2], sn)
-    b.relief(sn, height=1.0, bevel=1.0, on=eb + 0.4, polish=1.0)
+    b.relief(sn, height=1.0, bevel=1.0, on=eb + 0.4, mat="green", polish=1.0)                       # (Hermit, Nov 28 2026: colour) green snakes
     # the letters, raised and buffed
     m = rows_mask(SERIF_M, 9, 15)
     d = rows_mask(SERIF_D, 37, 15)
@@ -490,28 +564,59 @@ def laurel(b, sgn, base=(None, 25)):
 
 
 def nurse():
+    """Florence Nightingale's lamp, lit, in a laurel wreath (Hermit, Nov 28 2026: the cross and RN "shows no respect to
+    nurses at all"; the lamp, "light it up"). The lady with the lamp is nursing's own emblem, the one on the pins nurses
+    are given when they graduate. A brass oil lamp facing right, its flame burning at the spout with a glow round it,
+    laurel up both sides, NURSE in white on a red ribbon"""
     b = make_plate("nurse")
-    cross = M().rect(24.5, 4.5, 8, 22).rect(17.5, 11.5, 22, 8)
-    b.relief(cross, height=2.2, pyramid=True, on=FIELD_H + 0.4, polish=1.0)
-    b.ribbon("RN", style="red", letters="pewter")
+    for sgn in (-1, 1): laurel(b, sgn)
+    on = FIELD_H + 0.3
+    # the handle, a loop at the back
+    b.relief(tube([(21.0, 17.6), (18.6, 17.0), (17.6, 19.2), (18.6, 21.6), (21.0, 21.6)], [1.5, 1.5, 1.5, 1.5, 1.5]),
+             height=1.3, bevel=1.0, on=on, mat="brass", polish=0.9)
+    # the spout, tapering up and out to the right
+    b.relief(M().poly([(32.5, 17.0), (37.0, 15.6), (39.6, 14.6), (40.2, 15.8), (37.6, 18.4), (33.0, 21.2)]),
+             height=1.5, bevel=1.0, on=on, mat="brass", polish=1.0)
+    # the body, the foot under it, the lid and its knob on top
+    b.relief(M().ellipse(27.0, 19.4, 7.4, 3.9), height=2.2, bevel=2.4, on=on, mat="brass", polish=1.0)
+    b.relief(M().rect(25, 23, 4, 1.6), height=1.6, bevel=1.0, on=on, mat="brass")
+    b.relief(M().ellipse(27.0, 25.0, 4.6, 1.3), height=1.5, bevel=1.0, on=on, mat="brass", polish=1.0)
+    b.dome(27.0, 15.6, 3.0, 1.5, height=1.0, on="current", mat="brass")
+    b.dome(27.0, 13.6, 0.9, 0.9, height=0.6, on="current", mat="brass")
+    # (Hermit, Nov 28 2026: "Instead of trying to do a flame on a piece of metal, why not use a gemstone there? Amber,
+    # perhaps?") the flame is an amber stone cut to a flame's shape, a polished cabochon in a brass bezel at the spout
+    fx, fy = 40.4, 10.0
+    stone = M().poly([(40.4, 5.6), (42.2, 8.0), (43.2, 10.6), (42.6, 13.0), (40.4, 14.6), (38.2, 13.0), (37.6, 10.6), (38.6, 8.0)])
+    sm = stone.get()
+    bezel = ndi.binary_dilation(sm) & ~sm
+    b.relief(bezel | sm, height=1.6, bevel=1.0, on=FIELD_H + 0.6, mat="brass", polish=1.0)      # the bezel
+    b.relief(sm, height=1.6, bevel=2.6, on="current", mat="amber", polish=1.0)                   # the stone, domed
+    b.cut(M().line([(39.6, 9.8), (41.2, 13.0)], 0.8).get(0.5) & ndi.binary_erosion(sm), 0.2, patina=False)   # the light inside it
+    b.lock[(39, 8)] = 7; b.lock[(39, 9)] = 7; b.lock[(40, 8)] = 6                            # its catch-light
+    b.ribbon("NURSE", style="red", letters="white")
     return b
 
-def lumberjack():
-    b = make_plate("lumberjack")
+def crossed_axes(b, mat="bronze"):
+    """two axes crossed, heads up and out (Timber's; Fire Dept's behind its hydrant, Nov 28 2026)"""
     for sgn in (-1, 1):
         top = (C + sgn * 13.5, 8.5); bot = (C - sgn * 12, 24)
         u = (top[0] - bot[0], top[1] - bot[1])
-        b.relief(tube([bot, top], [2.8, 2.6]), height=1.3, bevel=1.0, on=FIELD_H + 0.1)
+        b.relief(tube([bot, top], [2.8, 2.6]), height=1.3, bevel=1.0, on=FIELD_H + 0.1, mat=mat)
         head = M().poly(local(top, u, [(-1.9, -2.8 * sgn), (1.9, -2.8 * sgn), (2.1, 2.5 * sgn), (4.2, 7.0 * sgn), (-4.2, 7.0 * sgn), (-2.1, 2.5 * sgn)]))
-        b.relief(head, height=1.6, bevel=1.1, on=FIELD_H + 0.3, polish=1.0)
+        b.relief(head, height=1.6, bevel=1.1, on=FIELD_H + 0.3, mat=mat, polish=1.0)
         edge = local(top, u, [(-4.0, 6.6 * sgn), (4.0, 6.6 * sgn)])
-        b.relief(M().line(edge, 0.8).get(0.4), height=0.25, bevel=1, on="current", flat=True, polish=1.0)
+        b.relief(M().line(edge, 0.8).get(0.4), height=0.25, bevel=1, on="current", mat=mat, flat=True, polish=1.0)
+
+
+def lumberjack():
+    b = make_plate("lumberjack")
+    crossed_axes(b, "bronze")                                                                          # (Hermit, Nov 28 2026: bronze)
     # the log across the bottom, end grain to the left
     lg = FIELD_H + 0.6
-    b.cylinder(10, 20, 38, 7, height=1.9, axis="h", on=lg)
+    b.cylinder(10, 20, 38, 7, height=1.9, axis="h", on=lg, mat="bronze")
     for (x, y, w) in ((15, 22, 4), (22, 24, 5), (31, 21, 4), (39, 24, 4), (43, 22, 3)):
         b.cut(M().rect(x, y, w, 1), 0.3)
-    b.relief(M().ellipse(10.5, 23.5, 3, 3.6), height=2.0, bevel=1.2, on=lg, polish=0.4)
+    b.relief(M().ellipse(10.5, 23.5, 3, 3.6), height=2.0, bevel=1.2, on=lg, mat="bronze", polish=0.4)
     b.cut(M().ellipse(10.5, 23.5, 1.8, 2.3).get() & ~M().ellipse(10.5, 23.5, 1.0, 1.4).get(), 0.25)
     b.ribbon("TIMBER")
     return b
@@ -667,15 +772,55 @@ def fist3(b, ox, oy, arm_len=11, arm_w=(5, 14), sleeve=True):
     b.relief(allm, height=1.9, bevel=1.4, on=fa, polish=0.95)                                        # the hand as one mass
     thumb = ms.get("T", 0) | ms.get("n", 0)
     b.relief(thumb, height=0.9, bevel=1.0, on="current", polish=1.0)                                 # thumb stands proud of the fingers
-    b.cut(ms["c"], 0.55)                                                                              # creases stop inside the hand
+    b.cut(ms["c"], 0.22, patina=False)                                                                # creases stop inside the hand (Nov 28 2026: shallow, a soft shadow; cut deep and black they read "111")
     if "n" in ms: b.cut(ms["n"], 0.25, patina=False)
+    for kx in (3, 7, 11, 15): b.lock[(ox + kx, oy)] = 7               # each knuckle catches the light
 
 def electrician():
+    """A spark gap (Hermit, Nov 28 2026: the union fist throwing a bolt would not draw at this size; "two points spread
+    apart with a spark connection in between ... the spark in the center ... two ... rods coming from each side"). A
+    steel rod comes in from each side of the plate through a white ceramic insulator and ends in a point; a bright
+    spark jumps the gap between them in the middle, a few sparks thrown off it. LOCAL 369 on a red ribbon in brass"""
+    # (Hermit, Nov 28 2026: "a couple notch cutouts in the top for different gauge wires ... not just form, it also has
+    # some function ... so they can measure wire gauges") three slots of falling width cut through the top edge, the
+    # wire gauge on a stripper, each with its size stamped under it: 10, 12, 14, the house wires (AWG counts up as the
+    # wire gets thinner; Hermit caught 3, 2, 1 running the wrong way). Cut after the rim is raised, with only a
+    # thin edge round each (Hermit: "less of a border"; cut before, the rim looped round every slot)
     b = make_plate("electrician")
-    pts = [(px + 8, py + 0.5) for px, py in STAND]
-    b.relief(M().poly(pts), height=2.0, bevel=1.0, on=FIELD_H + 0.2, polish=1.0)
-    fist3(b, 11, 6, sleeve=False)                                                                      # raised fist closing on the bolt's edge
-    b.ribbon("LOCAL 369")
+    ty = int(np.nonzero(b.solid[:, int(C)])[0].min())                                               # the plate's top edge
+    slots = np.zeros((H, W), bool)
+    for x0, w, num in ((14, 3, "10"), (28, 2, "12"), (42, 1, "14")):     # spread out, so each size has room
+        slots[:ty + 5, x0:x0 + w] = True
+        b.cut(text_mask(num, int(round(x0 + (w - 1) / 2.0 - (text_w(num) - 1) / 2.0)), ty + 8), 0.45)
+    edge = ndi.binary_dilation(slots) & ~slots & b.solid
+    b.solid &= ~slots; b.field &= ~slots; b.raised &= ~slots; b.patina &= ~slots
+    b.h[slots] = 0; b.mat[slots] = -1
+    b.h[edge] -= 0.5                                                                                # the slot's thin edge
+    on = FIELD_H + 0.3
+    cy = 20.5                                                                                         # (Hermit: rods and spark 5 px lower)
+    for sgn in (-1, 1):
+        x_out, x_tip = C + sgn * 23.5, C + sgn * 6.5                                                 # the plate's edge, the point
+        b.relief(tube([(x_out, cy), (C + sgn * 11.0, cy)], [4.0, 4.0]), height=1.5, bevel=1.2, on=on, mat="steel", polish=1.0)
+        b.relief(M().poly([(C + sgn * 11.2, cy - 2.0), (x_tip, cy - 0.3), (x_tip, cy + 0.3), (C + sgn * 11.2, cy + 2.0)]),
+                 height=1.6, bevel=0.8, on=on, mat="steel", polish=1.0)                                # the point
+        # a porcelain insulator on the rod: a white drum with two grooves cut round it, three ribs
+        x0, x1 = sorted((C + sgn * 14.5, C + sgn * 20.5))
+        ins = M(); ins.d.rounded_rectangle([x0 * SS, (cy - 3.0) * SS, x1 * SS - 1, (cy + 3.0) * SS - 1], radius=1.2 * SS, fill=255)
+        b.relief(ins, height=1.9, bevel=1.0, on=on, mat="white", polish=1.0)
+        for gx in (x0 + 2, x0 + 4): b.cut(M().rect(int(gx), int(cy - 2.5), 1, 5).get(), 0.45, patina=False)
+    # the spark: a jagged arc leaping the gap from point to point, white hot, a fork off it, a tight gold glow, sparks
+    main = [(C - 6.5, cy), (C - 4.0, cy - 3.4), (C - 1.4, cy + 2.4), (C + 1.2, cy - 3.0), (C + 3.8, cy + 2.6), (C + 6.5, cy)]
+    arc = M().line(main, 1.0).get(0.4)
+    arc |= M().line([(C - 1.4, cy + 2.4), (C - 2.6, cy + 4.8)], 0.9).get(0.4)                         # the fork, down (clear of the numbers)
+    glow = ndi.binary_dilation(arc) & ~arc & b.field & ~b.raised
+    b.relief(glow, height=0.3, bevel=0.5, on=FIELD_H + 0.1, mat="goldplate", flat=True, polish=1.0)
+    b.relief(arc, height=0.8, bevel=0.5, on=on + 0.4, mat="goldplate", flat=True, polish=1.0)
+    for y_, x_ in zip(*np.nonzero(glow)): b.lock[(int(x_), int(y_))] = 4
+    for y_, x_ in zip(*np.nonzero(arc)): b.lock[(int(x_), int(y_))] = 7
+    for (x, y) in ((C - 5.0, cy - 5.0), (C + 5.5, cy - 4.5), (C + 5.0, cy + 4.5)):
+        b.relief(pix((int(x), int(y))), height=0.5, bevel=1, on=FIELD_H + 0.1, mat="goldplate", flat=True, polish=1.0)
+        b.lock[(int(x), int(y))] = 6
+    b.ribbon("LOCAL 369", style="red", letters="brass")                     # (Hermit: LOCAL 369 red)
     return b
 
 def gear(b, cx, cy, r, teeth, tooth_h, height, on, bore, tw=1.4):
@@ -687,17 +832,79 @@ def gear(b, cx, cy, r, teeth, tooth_h, height, on, bore, tw=1.4):
     if bore: b.cut(M().ellipse(cx, cy, bore, bore), 0.8)
     return m
 
+EQ_GLYPHS = {"=": ["000", "111", "000", "111", "000"],
+             "^": ["11", "01", "10", "11", "00"],                                                     # a small raised 2 (squared)
+             "p": ["000", "111", "101", "101", "101"]}                                                # pi
+
+
+def eq_mask(t, x, y):
+    """t in the stamping font with = , pi (p) and squared (^) added"""
+    m = np.zeros((H, W), bool)
+    for ch in t:
+        g = EQ_GLYPHS.get(ch) or FONT[ch]
+        for r, row in enumerate(g):
+            for c, v in enumerate(row):
+                if v == "1" and 0 <= x + c < W and 0 <= y + r < H: m[y + r, x + c] = True
+        x += len(g[0]) + 1
+    return m
+
+
+def eq_w(t): return sum(len((EQ_GLYPHS.get(ch) or FONT[ch])[0]) + 1 for ch in t) - 1
+
+
 def engineer():
+    """A list of common equations (Hermit, Nov 28 2026: "instead of a bridge, it's a list of common equations"), in
+    raised bronze letters on the steel like a reference card, two columns of three; rulers on the rim and a screw in each
+    corner (below)"""
     b = make_plate("engineer")
-    gear(b, 38.5, 19, 5.6, 9, 2.2, 1.6, FIELD_H + 0.2, 0, tw=1.25)
-    b.dome(38.5, 19, 2.2, 2.2, height=0.7, on="current", polish=1.0); b.cut(pix((38, 18), (38, 19)), 0.6)
-    gear(b, 22.5, 14.5, 8.0, 12, 2.4, 1.9, FIELD_H + 0.6, 0, tw=1.3)
-    b.dome(22.5, 14.5, 3.4, 3.4, height=1.1, on="current", polish=1.0)                                 # boss
-    b.cut(M().ellipse(22.5, 14.5, 1.2, 1.2), 0.9)                                                      # bore
-    for k in range(4):                                                                                  # spokes between boss and rim
-        a = math.pi / 4 + k * math.pi / 2
-        b.cut(M().ellipse(22.5 + 5.6 * math.cos(a), 14.5 + 5.6 * math.sin(a), 0.9, 0.9), 0.35)
-    b.ribbon("ENGINEER")
+    cols = (["E=MC^", "F=MA", "V=IR"], ["W=FD", "A=pR^", "P=IV"])                       # (PV=NRT was too long to sit beside E=MC2)
+    xs = (8, 33)                                                                                       # (Hermit: the left column out to 8 for optical balance; the E's corner sits in the cut corner's shadow)
+    for col, x0 in zip(cols, xs):
+        for k, t in enumerate(col):
+            b.relief(eq_mask(t, x0, 9 + k * 6), height=0.6, bevel=0.6, on=FIELD_H + 0.1, mat="bronze", flat=True, polish=1.0)
+    b.ribbon("ENGINEER", tails=False)                                                              # (no tails: the bits come out of the lower corners)
+    # (Hermit, Nov 28 2026: "each corner is a different bit, Phillips, hex, star, flathead ... different measurements on
+    # each edge") rulers cut along the rim, a different scale on each edge, and a screw in each corner, each with a
+    # different drive, holding the plate on (drawn last: the ribbon's tails tuck under the lower two)
+    for i, x in enumerate(range(12, 45, 2)):                                                          # top: inches in sixteenths
+        L = 2 if i % 4 == 0 else 1
+        b.cut(pix(*[(x, y) for y in range(2, 2 + L)]), 0.5)
+    for i, x in enumerate(range(12, 45, 2)):                                                          # bottom: centimetres
+        L = 2 if i % 5 == 0 else 1
+        b.cut(pix(*[(x, y) for y in range(37 - L, 37)]), 0.5)
+    for i, y in enumerate(range(12, 27, 3)):                                                          # left: quarter inches
+        L = 2 if i % 2 == 0 else 1
+        b.cut(pix(*[(x, y) for x in range(2, 2 + L)]), 0.5)
+    for i, y in enumerate(range(12, 27, 2)):                                                          # right: millimetres
+        L = 2 if i % 4 == 0 else 1
+        b.cut(pix(*[(x, y) for x in range(55 - L, 55)]), 0.5)
+    # (Hermit, Nov 28 2026: "You wouldn't be able to see the bit heads because it would be in profile coming out the
+    # corners. So you could hold the belt at edge. Get more leverage that way.") a driver bit comes out of each cut
+    # corner, seen side on: Phillips (tapered to a point), flathead (a squared blade), hex (straight, its detent
+    # groove near the end), star (a toothed end); each seated in a collar at the corner
+    def bit(base, tip, kind):
+        bx, by = base; tx, ty = tip
+        L = math.hypot(tx - bx, ty - by); ux, uy = (tx - bx) / L, (ty - by) / L
+        at = lambda t: (bx + ux * t, by + uy * t)
+        b.relief(tube([at(0), at(1.6)], [3.6, 3.6]), height=1.6, bevel=1.0, on="current", mat="steel", polish=1.0)   # the collar
+        if kind == "phillips":
+            b.relief(tube([at(1.6), at(L - 2.4), at(L)], [2.4, 2.4, 0.6]), height=1.3, bevel=0.9, on="current", mat="silver", polish=1.0)
+        elif kind == "flat":
+            b.relief(tube([at(1.6), at(L - 1.6)], [2.4, 2.4]), height=1.3, bevel=0.9, on="current", mat="silver", polish=1.0)
+            vx, vy = -uy, ux
+            e0, e1 = at(L - 1.6), at(L)
+            b.relief(M().poly([(e0[0] + vx * 1.2, e0[1] + vy * 1.2), (e1[0] + vx * 1.6, e1[1] + vy * 1.6),
+                               (e1[0] - vx * 1.6, e1[1] - vy * 1.6), (e0[0] - vx * 1.2, e0[1] - vy * 1.2)]), height=1.2, bevel=0.6, on="current", mat="silver", polish=1.0)
+        else:
+            b.relief(tube([at(1.6), at(L)], [2.4, 2.4]), height=1.3, bevel=0.9, on="current", mat="silver", polish=1.0)
+            if kind == "hex":
+                b.cut(tube([at(L - 2.2), at(L - 1.7)], [2.6, 2.6]).get(), 0.35)                       # the detent groove
+            else:
+                for t in (L - 0.6, L - 1.8): b.cut(pix((int(at(t)[0]), int(at(t)[1]))), 0.35)        # the star's teeth
+    bit((6.6, 6.6), (1.2, 1.2), "phillips")                                                          # from the middle of each cut corner, out
+    bit((49.4, 6.6), (54.8, 1.2), "hex")
+    bit((6.6, 31.4), (1.2, 36.8), "star")
+    bit((49.4, 31.4), (54.8, 36.8), "flat")
     return b
 
 def metalworker():
@@ -706,31 +913,42 @@ def metalworker():
     shell = M().ellipse(C, 14, 10.5, 9.5).poly([(19, 15), (38, 15), (35, 24), (31, 26.5), (26, 26.5), (22, 24)])   # hood
     b.relief(shell, height=2.1, bevel=3.0, on=sh, polish=0.85)
     b.relief(M().rect(20, 9, 17, 8), height=0.8, bevel=1, on="current", flat=True)                   # lens frame
-    b.relief(M().rect(21, 10, 15, 6).get(), height=0.2, bevel=1, on=sh + 2.4, mat="black", flat=True, polish=1.0)
+    b.relief(M().rect(21, 10, 15, 6).get(), height=0.2, bevel=1, on=sh + 2.4, mat="green", flat=True, polish=1.0)   # (Nov 28 2026: the lens green)
+    for y_ in range(10, 16):
+        for x_ in range(21, 36): b.lock[(x_, y_)] = 2 if y_ > 11 else 3                                # dark welding glass
     b.lock[(22, 10)] = 7; b.lock[(23, 10)] = 6; b.lock[(22, 11)] = 6
     for sgn in (-1, 1): b.dome(C + sgn * 10.5, 14.5, 1.6, 1.6, height=2.2, on=sh, polish=1.0)        # headgear pivots
     sh = sh
-    b.relief(M().poly(star_pts(44.5, 21.5, 5.2, 1.3, n=4, rot=-90)), height=1.4, pyramid=True, polish=1.0)   # the arc
-    b.relief(M().poly(star_pts(44.5, 21.5, 3.4, 0.9, n=4, rot=-45)), height=1.0, pyramid=True, polish=1.0)
+    # the arc, a light blue gemstone (Hermit, Nov 28 2026): a four-point star cut stone, lit from the upper left, its
+    # facets stepping down to the lower right, a cross of smaller points behind it
+    gem = M().poly(star_pts(44.5, 21.5, 5.2, 1.3, n=4, rot=-90)).get()
+    back = M().poly(star_pts(44.5, 21.5, 3.4, 0.9, n=4, rot=-45)).get()
+    b.relief(back, height=1.0, pyramid=True, mat="frenchblue", polish=1.0)
+    b.relief(gem, height=1.4, pyramid=True, mat="frenchblue", polish=1.0)
+    for y_, x_ in zip(*np.nonzero(gem | back)):
+        dx, dy = x_ + 0.5 - 44.5, y_ + 0.5 - 21.5
+        b.lock[(int(x_), int(y_))] = 7 if (dx <= 0 and dy <= 0) else 6 if (dx <= 0 or dy <= 0) else 5
+    b.lock[(44, 21)] = 7
     for (x, y) in ((39, 25), (48, 17), (49, 25), (40, 17)): b.relief(pix((x, y)), height=0.7, bevel=1, flat=True, polish=1.0)
     b.ribbon("LOCAL 110")
     return b
 
-def wrench(b, p_open, p_tail, on, hand=1):
+def wrench(b, p_open, p_tail, on, hand=1, mat=None, k=1.0):
     ux, uy = p_open[0] - p_tail[0], p_open[1] - p_tail[1]; L = math.hypot(ux, uy); ux, uy = ux / L, uy / L
     a = math.radians(15 * hand); jx, jy = ux * math.cos(a) - uy * math.sin(a), ux * math.sin(a) + uy * math.cos(a)
     neck = (p_open[0] - ux * 3.2, p_open[1] - uy * 3.2)
-    b.relief(tube([p_tail, neck], [2.6, 2.8]), height=1.2, bevel=1.0, on=on, polish=1.0)
-    b.relief(M().line([p_tail, neck], 0.7).get(0.5), height=0.25, bevel=1, on="current", flat=True, polish=1.0)   # centre rib
-    head = M().ellipse(p_open[0], p_open[1], 4.4, 4.4).get() | tube([neck, p_open], [3.0, 5.0]).get()
+    b.relief(tube([p_tail, neck], [2.6 * k, 2.8 * k]), height=1.2, bevel=1.0, on=on, mat=mat, polish=1.0)
+    b.relief(M().line([p_tail, neck], 0.7).get(0.5), height=0.25, bevel=1, on="current", mat=mat, flat=True, polish=1.0)   # centre rib
+    head = M().ellipse(p_open[0], p_open[1], 4.4 * k, 4.4 * k).get() | tube([neck, p_open], [3.0 * k, 5.0 * k]).get()
     mouth = M().poly(local(p_open, (jx, jy), [(-0.2, -1.55), (6.0, -1.9), (6.0, 1.9), (-0.2, 1.55)])).get() | M().ellipse(p_open[0] - jx * 0.2, p_open[1] - jy * 0.2, 1.55, 1.55).get()
-    b.relief(head & ~mouth, height=1.7, bevel=1.1, on=on, polish=1.0)
-    b.dome(p_tail[0], p_tail[1], 1.5, 1.5, height=1.2, on=on, polish=0.9)
+    b.relief(head & ~mouth, height=1.7, bevel=1.1, on=on, mat=mat, polish=1.0)
+    b.dome(p_tail[0], p_tail[1], 1.5 * k, 1.5 * k, height=1.2, on=on, mat=mat, polish=0.9)
 
 def mechanics():
     b = make_plate("mechanics")
-    wrench(b, (40.5, 8.5), (15.5, 25), FIELD_H + 0.1, hand=1)
-    wrench(b, (16.5, 8.5), (41.5, 25), FIELD_H + 0.8, hand=-1)
+    # (Nov 28 2026: heavier and in chrome; thin and in the plate's own iron they sank into it)
+    wrench(b, (40.5, 8.5), (15.5, 25), FIELD_H + 0.1, hand=1, mat="silver", k=1.25)
+    wrench(b, (16.5, 8.5), (41.5, 25), FIELD_H + 0.8, hand=-1, mat="silver", k=1.25)
     b.ribbon("GARAGE")
     return b
 
@@ -738,12 +956,14 @@ def mechanics():
 def smither():
     b = make_plate("smither")
     av = FIELD_H + 0.3
-    body = M().poly([(6, 14.5), (15, 13), (44, 13), (44, 18), (37, 19), (34, 21), (22, 21), (19, 19), (15, 17.5)])
+    # (Hermit, Nov 28 2026: "The anvil is too wide ... the proportions are off") narrower, the horn shorter, the waist
+    # and the foot in step with it
+    body = M().poly([(11, 14.5), (18, 13), (41, 13), (41, 18), (36, 19), (33.5, 21), (24.5, 21), (22, 19), (18, 17.5)])
     b.relief(body, height=2.1, bevel=1.6, on=av, polish=0.9)
-    b.relief(M().rect(15, 13, 29, 1), height=0.3, bevel=1, on="current", flat=True, polish=1.0)       # the face, polished
-    foot = M().poly([(20, 21), (36, 21), (40, 26), (16, 26)])
+    b.relief(M().rect(18, 13, 23, 1), height=0.3, bevel=1, on="current", flat=True, polish=1.0)       # the face, polished
+    foot = M().poly([(24, 21), (34, 21), (37.5, 26), (20.5, 26)])
     b.relief(foot, height=1.7, bevel=1.3, on=av)
-    b.cut(M().rect(39, 14, 1, 2), 0.4)                                                                 # hardy hole
+    b.cut(M().rect(37, 14, 1, 2), 0.4)                                                                 # hardy hole
     # hammer above, mid-swing: head and handle
     hm = FIELD_H + 0.3
     b.relief(tube([(44.5, 4.0), (34, 10.5)], [2.4, 2.4]), height=1.2, bevel=1.0, on=hm)
@@ -794,15 +1014,30 @@ def tailor(k=0.86):
 def rancher():
     b = make_plate("rancher")
     sk = FIELD_H + 0.3
+    # (Hermit, Nov 28 2026: "The turquoise stone in Rancher needs to be larger. So the bull skull will need to be
+    # enlarged") the skull and horns 15 percent larger, grown up from the snout, so a larger stone sits in the brow
+    k = 1.15
+    T = lambda x, y: (C + (x - C) * k, 25.5 + (y - 25.5) * k)
     for sgn in (-1, 1):                                                                                # horns
-        pts = [(C + sgn * 5, 13), (C + sgn * 10, 13.2), (C + sgn * 14, 12.6), (C + sgn * 16.6, 11.2), (C + sgn * 17.4, 8.8)]
-        b.relief(tube(pts, [4.2, 3.4, 2.6, 1.9, 1.0]), height=1.9, bevel=1.4, on=sk, polish=1.0)
-        for x in (C + sgn * 8.5, C + sgn * 12): b.cut(M().line([(x, 11.6), (x + sgn * 0.6, 14.4)], 0.6).get(0.45), 0.2)
-    skull = M().ellipse(C, 14, 6.4, 5.5).poly([(22.5, 14), (34.5, 14), (33, 20), (31.5, 25.5), (25.5, 25.5), (24, 20)])
+        # (the horns keep their size and sweep: grown with the skull, their upturned tips ran into the rim)
+        pts = [(C + sgn * 5, 12), (C + sgn * 10, 12.2), (C + sgn * 14, 11.6), (C + sgn * 16.6, 10.2), (C + sgn * 17.4, 7.8)]
+        b.relief(tube(pts, [4.4, 3.4, 2.6, 1.9, 1.0]), height=1.9, bevel=1.4, on=sk, polish=1.0)
+        for x in (C + sgn * 8.5, C + sgn * 12): b.cut(M().line([(x, 10.6), (x + sgn * 0.6, 13.4)], 0.6).get(0.45), 0.2)
+    ex, ey = T(C, 14)
+    skull = M().ellipse(ex, ey, 6.4 * k, 5.5 * k).poly([T(22.5, 14), T(34.5, 14), T(33, 20), T(31.5, 25.5), T(25.5, 25.5), T(24, 20)])
     b.relief(skull, height=2.2, bevel=2.2, on=sk + 0.4, polish=0.9)
-    for sgn in (-1, 1): b.cut(M().ellipse(C + sgn * 3.5, 15.5, 1.6, 1.8), 0.7)
+    for sgn in (-1, 1):
+        ox, oy = T(C + sgn * 3.5, 16.2)
+        b.cut(M().ellipse(ox, oy, 1.6 * k, 1.8 * k), 0.7)
     b.cut(pix((27, 23), (30, 23)), 0.5)
-    b.cut(M().line([(C, 18.5), (C, 21)], 0.8).get(0.5), 0.2)
+    b.cut(M().line([T(C, 19.5), T(C, 21.5)], 0.8).get(0.5), 0.2)
+    # a turquoise stone set in the steer's brow, in a silver bezel
+    sx, sy = T(C, 13.2)
+    stone = M().ellipse(sx, sy, 3.2, 2.4).get()
+    b.relief(ndi.binary_dilation(stone) | stone, height=0.5, bevel=0.8, on="current", polish=1.0)
+    b.dome(sx, sy, 3.2, 2.4, height=0.9, on="current", mat="turq")
+    for y_, x_ in zip(*np.nonzero(stone)): b.lock[(int(x_), int(y_))] = 6 if (x_ + 0.5 < sx and y_ + 0.5 < sy) else 5 if (y_ + 0.5) < sy + 1 else 4
+    b.lock[(int(sx - 1.5), int(sy - 1))] = 7
     b.ribbon("RANCH")
     return b
 

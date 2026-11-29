@@ -33,25 +33,25 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
 
 - `PLATES` in `gen_buckles.py` sets each profession's metal and plate shape.
 - Each emblem is a function.
-- The electrician's fist is drawn pixel by pixel in `FIST`.
+- The electrician's spark gap is drawn in `electrician()`; the old fist sprite (`FIST`) is kept but unused.
 - `engine.py` holds the metal ramps (sampled from vanilla's medals, coins and badges), the plate shapes, the ribbon and the lighting.
 - The belt preview shows vanilla icons in the slots if you first run `pz_unpack.py` on `media/texturepacks/UI2.pack`. Without them the slots render empty.
 
 ## Decisions
 
 - **Size:** 58 x 40, the director's pick. The words are part of the design.
-- **Burglar:** a stolen gold CHAMP buckle.
+- **Burglar:** a stolen wrestling title. Since Nov 28 2026 the centre plate off somebody's championship belt: a wide gold crest pointed at the sides, a blue enamel globe in gold grid lines, six ruby rhinestones set close round it, a polished sunburst fanning out across the gold inside a raised rope border (the director: "more gaudiness"), CHAMP on a red ribbon. The director: rodeo is "too much of a Rockies and West thing"; wrestling was what people watched in 1993. Generic, no real promotion's belt.
 - **Unemployed:** the plain KENTUCKY plate. Neither it nor the burglar points to a job, on purpose.
 - **Spiffo's:** won, reading BEST FLIPPER and SPIFFOS '91.
 - **Metals:**
   - Pewter: farmer, ranger, nurse.
   - Brass: police, unemployed, fire, repairman, veteran.
-  - Gold: burglar.
+  - Gold: burglar (blue globe, red stones).
   - Gold plate: doctor, burger flipper.
-  - Silver plate: security, chef, tailor, rancher, fitness (a thin frame round a black enamel sign).
-  - Steel: construction, engineer, metalworker.
-  - Bronze: angler.
-  - Copper: carpenter, electrician.
+  - Silver plate: security (oval), chef (French blue enamel field), tailor, rancher, fitness (a thin frame round a black enamel sign).
+  - Steel: construction, engineer (bronze equations), metalworker.
+  - Bronze: angler (turquoise water).
+  - Copper: carpenter, electrician (brass bolt, red ribbon).
   - Black iron with brass ribbons: lumberjack, mechanic, smither.
 - **Round 2 (Oct 25 2026), five redrawn:**
   - **Veteran:** the heraldic eagle of the game's veteran seal. The wings are raised and built feather by feather, the head is white, and the breast shield has a blue chief and red and white pales. There's an olive branch and arrows.
@@ -61,3 +61,19 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **Doctor:** a winged caduceus between serif M and D (`SERIF_M`, `SERIF_D`), with no ribbon.
   - **New enamels in `engine.py`:** `blue` and `white`, and an `&` in the 3x5 font.
 - **Legibility:** blind-read twice with the words cropped. Everything that failed was redrawn.
+- **Final pass (Nov 28 2026):**
+  - **Chef:** the knife is a chef's knife, not a hunting knife: a broad blade with a straight spine, a deep heel and the edge curving up to the point, no guard, the handle in line with the spine. The fork and the knife sit 2 px lower, level with the toque, and their handles run 3 px further down. The field is French blue enamel inside the silver rim, CHEF in white on a French blue ribbon (the director: "a French blue, like a Le Cordon Bleu"); `frenchblue` is a new ramp, last in `RAMPS`. The toque band's second pleat from the right is red, the head chef's stripe.
+  - **Nurse:** redrawn. Florence Nightingale's lamp in a laurel wreath: a brass oil lamp, an amber stone cut to a flame's shape set in a brass bezel at its spout (the director: a gemstone, not a flame on metal), NURSE in white on a red ribbon. The old cross and RN "shows no respect to nurses at all" (the director); the lamp is nursing's own emblem, the one on the pins nurses are given when they graduate. `amber` is a new ramp in `engine.py`, last in `RAMPS` so every other material keeps its index.
+  - **Electrician:** redrawn as a spark gap (the director: the union fist throwing a bolt would not draw at this size). A steel rod comes in from each side through a ribbed porcelain insulator and ends in a point; a white-hot spark jumps the gap in the middle with a tight gold glow and a few sparks. LOCAL 369 on a red ribbon in brass letters. Three slots of falling width (3, 2 and 1 px) are cut through the top edge, a wire gauge, so the union's giveaway is useful too (the director), each with its size stamped under it: 10, 12 and 14, the house wires, widest to narrowest (AWG counts up as the wire gets thinner). They are cut after the rim is raised, with only a thin edge, so the rim does not loop round them. The rods and spark sit low on the plate, under the numbers. The fist sprite (`FIST`, `fist3`) stays in the file, unused.
+  - **Garage:** the crossed wrenches are a quarter heavier and in chrome (`wrench(..., mat="silver", k=1.25)`). Thin and in the plate's own iron they sank into it.
+  - **Security:** a wide oval silver plate in place of the round one, so SECURITY sits inside the plate; the star a touch smaller.
+  - **Angler:** the field antiqued dark (patina), as a trophy buckle's, so the polished bass stands off it; the bass leaps a little more (20 degrees); a band of turquoise enamel water under the fish, its top rolling in long low waves (the director), in place of the arc under the fish, which read as a stray bar. The jaw opens low on the head, under the eye, as a bass's does.
+  - **Forge:** a narrower anvil, its horn shorter, the waist and foot in step (the director: "too wide ... the proportions are off").
+  - **Security:** five bronze stars on the silver: the big one in the middle and two smaller ones each side, stepping down and out (the director, after a flashlight and walkie-talkie were tried); SECURITY on a bronze ribbon.
+  - **Kentucky:** KENTUCKY on a Kentucky blue ribbon in white letters.
+  - **Police:** a silver laurel sprig curving up each side of the star, a two-tone badge's wreath.
+  - **A little colour** (the director): Ranger's pines in green enamel before a bronze range and RANGER on a yellow ribbon, Farmer's barn in barn red, its doorway open with an amber stone domed like a hay pile in it, a white picket fence by it, and FARMER on a green ribbon in white letters, a larger turquoise stone in Rancher's steer brow (the skull 15 percent larger to hold it, the horns kept), Welder's lens in dark green welding glass and the arc a light blue four-point star gem, Construction's hard hat in safety yellow. `green` and `yellow` are new ramps, last in `RAMPS`.
+  - **Doctor:** the caduceus's snakes in green enamel and a ruby on its finial.
+  - **Fire Dept:** the hydrant in safety yellow, Timber's crossed axes behind it in silver (`crossed_axes()`, shared).
+  - **Timber:** the log and both axes in bronze on the black iron.
+  - **Engineer:** a list of common equations in raised bronze letters, like a reference card (the director, after a gear pair and a truss bridge): E=MC2, F=MA, V=IR on the left, W=FD, A=pi R2, P=IV on the right (`EQ_GLYPHS` adds =, pi and a small squared 2 to the stamping font). Its smooth rim carries rulers, a different scale on each edge (inches in sixteenths, centimetres, quarter inches, millimetres), and a driver bit comes out of each cut corner, seen side on so the buckle can be held at its edge for leverage (the director): Phillips, hex, star, flathead, each in a steel collar. The ribbon has no tails here; they would hang into the lower bits.
