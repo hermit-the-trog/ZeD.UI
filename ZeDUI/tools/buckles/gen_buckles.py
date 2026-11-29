@@ -216,7 +216,9 @@ def axe_head(origin, u, flip=1):
 
 def fireoff():
     b = make_plate("fireofficer")
-    hyd = FIELD_H + 0.4
+    crossed_axes(b, "bronze")                                                                          # (Hermit, Nov 28 2026: Timber's crossed axes behind the hydrant)
+    hyd = FIELD_H + 2.0                                                                                # (the hydrant stands in front of them)
+    axes = b.raised.copy()
     b.relief(M().rect(7, 26, 43, 1), height=0.5, bevel=1)                                           # pavement
     b.cylinder(22, 25, 13, 2, height=1.2, axis="h", on=hyd)                                          # base flange
     for x in (23, 33): b.dome(x + 0.5, 25.5, 0.8, 0.8, height=0.5, on="current")
@@ -231,7 +233,9 @@ def fireoff():
     b.dome(C, 19.5, 3.4, 3.4, height=1.4, on="current")                                             # pumper cap
     b.relief(M().rect(27, 18, 3, 3), height=0.45, bevel=1, on="current", flat=True)
     b.cut(M().rect(23, 23, 11, 1).get(), 0.25)
-    b.paint(b.raised & ~M().rect(7, 26, 43, 1).get(), "yellow")                                     # (Hermit, Nov 28 2026: the hydrant yellow)
+    hydrant = b.raised & ~M().rect(7, 26, 43, 1).get()
+    hydrant &= ~axes | (b.h > FIELD_H + 2.0)                                                       # the hydrant only, not the axes behind it
+    b.paint(hydrant, "yellow")                                                                      # (Hermit, Nov 28 2026: the hydrant yellow)
     b.ribbon("FIRE DEPT", style="red", letters="brass", pad=3)
     return b
 
@@ -592,16 +596,21 @@ def nurse():
     b.ribbon("NURSE", style="red", letters="white")
     return b
 
-def lumberjack():
-    b = make_plate("lumberjack")
+def crossed_axes(b, mat="bronze"):
+    """two axes crossed, heads up and out (Timber's; Fire Dept's behind its hydrant, Nov 28 2026)"""
     for sgn in (-1, 1):
         top = (C + sgn * 13.5, 8.5); bot = (C - sgn * 12, 24)
         u = (top[0] - bot[0], top[1] - bot[1])
-        b.relief(tube([bot, top], [2.8, 2.6]), height=1.3, bevel=1.0, on=FIELD_H + 0.1, mat="bronze")   # (Hermit, Nov 28 2026: bronze)
+        b.relief(tube([bot, top], [2.8, 2.6]), height=1.3, bevel=1.0, on=FIELD_H + 0.1, mat=mat)
         head = M().poly(local(top, u, [(-1.9, -2.8 * sgn), (1.9, -2.8 * sgn), (2.1, 2.5 * sgn), (4.2, 7.0 * sgn), (-4.2, 7.0 * sgn), (-2.1, 2.5 * sgn)]))
-        b.relief(head, height=1.6, bevel=1.1, on=FIELD_H + 0.3, mat="bronze", polish=1.0)
+        b.relief(head, height=1.6, bevel=1.1, on=FIELD_H + 0.3, mat=mat, polish=1.0)
         edge = local(top, u, [(-4.0, 6.6 * sgn), (4.0, 6.6 * sgn)])
-        b.relief(M().line(edge, 0.8).get(0.4), height=0.25, bevel=1, on="current", mat="bronze", flat=True, polish=1.0)
+        b.relief(M().line(edge, 0.8).get(0.4), height=0.25, bevel=1, on="current", mat=mat, flat=True, polish=1.0)
+
+
+def lumberjack():
+    b = make_plate("lumberjack")
+    crossed_axes(b, "bronze")                                                                          # (Hermit, Nov 28 2026: bronze)
     # the log across the bottom, end grain to the left
     lg = FIELD_H + 0.6
     b.cylinder(10, 20, 38, 7, height=1.9, axis="h", on=lg, mat="bronze")
@@ -824,9 +833,8 @@ def gear(b, cx, cy, r, teeth, tooth_h, height, on, bore, tw=1.4):
     return m
 
 def engineer():
-    """A steel truss bridge in profile (Hermit, Nov 28 2026: the bridge, in place of the gears). A through truss in
-    red-painted steel, its top chord between sloped end posts, verticals and diagonals in each panel, on two stone
-    piers over a strip of blue water"""
+    """A truss bridge in profile (Hermit, Nov 28 2026: the bridge, in place of the gears; in bronze, no water under
+    it). A through truss, its top chord between sloped end posts, verticals and diagonals in each panel, on two piers"""
     b = make_plate("engineer")
     on = FIELD_H + 0.3
     yt, yd = 9.5, 20.0                                                                                # top chord, deck
@@ -839,18 +847,10 @@ def engineer():
         x0, x1 = xs[i], xs[i + 1]
         if x1 <= C: truss.line([(x0, yt), (x1, yd)], 0.9)
         else: truss.line([(x0, yd), (x1, yt)], 0.9)
-    b.relief(truss.get(0.4), height=1.3, bevel=0.8, on=on, mat="red", flat=True, polish=1.0)
-    b.relief(M().rect(6, yd, 45, 2), height=1.6, bevel=0.8, on=on, mat="red", polish=1.0)           # the deck
+    b.relief(truss.get(0.4), height=1.3, bevel=0.8, on=on, mat="bronze", flat=True, polish=1.0)
+    b.relief(M().rect(6, yd, 45, 2), height=1.6, bevel=0.8, on=on, mat="bronze", polish=1.0)        # the deck
     for px in (16, 39):                                                                               # stone piers
         b.relief(M().rect(px, yd + 2, 3, 5), height=1.4, bevel=0.8, on=FIELD_H + 0.2, polish=0.6)
-    # the water under it: blue enamel, a rolling top, on the bare field
-    yy, xx = np.mgrid[0:H, 0:W]
-    top = {x: 24 + (0, 0, 1, 1)[x % 4] for x in range(5, 53)}
-    water = np.zeros((H, W), bool)
-    for x, t in top.items(): water[t:27, x] = True
-    water &= b.field & ~b.raised
-    b.relief(water, height=0.3, bevel=0.5, on=FIELD_H + 0.05, mat="frenchblue", flat=True, polish=1.0)
-    for y_, x_ in zip(*np.nonzero(water)): b.lock[(int(x_), int(y_))] = 6 if y_ == top[int(x_)] else 4
     b.ribbon("ENGINEER")
     return b
 
