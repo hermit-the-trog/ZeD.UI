@@ -146,8 +146,9 @@ def farmer():
 def police():
     b = make_plate("policeofficer")
     chief = M().rect(10, 5, 38, 7).get() & b.field
-    b.relief(chief, height=1.6, bevel=1.0, polish=1.0)
-    b.cut(text_mask("POLICE", 28 - text_w("POLICE") // 2, 6), 0.45)
+    # (Hermit, Nov 28 2026: "Police banner background should be blue") the banner in blue enamel, POLICE raised in brass
+    b.relief(chief, height=1.6, bevel=1.0, mat="blue", polish=1.0)
+    b.relief(text_mask("POLICE", 28 - text_w("POLICE") // 2, 6), height=0.45, bevel=0.6, on="current", mat="brass", flat=True, polish=1.0)
     # (Hermit, Nov 28 2026: "Police needs like a crest on each side of the star") a laurel sprig curving up each side
     # of the star, a wreath as on a badge
     # (Nov 28 2026: the right sprig was a blob, its leaves cropped by the narrowing shield) the left sprig drawn once,
