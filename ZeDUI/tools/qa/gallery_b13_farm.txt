@@ -1,5 +1,6 @@
 # Nov 13 2026: the beta 13 Farm and Ranch pictures at the director's farm (zedqa_farm_spot.lua after the prelude), Teal, 4K.
 zedqa_prelude.lua | pre | timeout=120
+gallery_v2_safe.lua | sfe | timeout=60
 zedqa_farm_spot.lua | farm | timeout=120
 gallery_b11_look.lua | g14l | timeout=60
 gallery_b10_glasses.lua | gls | timeout=60
