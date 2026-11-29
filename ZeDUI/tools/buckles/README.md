@@ -76,4 +76,4 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **Doctor:** the caduceus's snakes in green enamel and a ruby on its finial.
   - **Fire Dept:** the hydrant in safety yellow, Timber's crossed axes behind it in silver (`crossed_axes()`, shared).
   - **Timber:** the log and both axes in bronze on the black iron.
-  - **Engineer:** a truss bridge in profile in place of the gears (the director's pick over a circuit board), in bronze: its top chord between sloped end posts, verticals and diagonals sloping to the middle, on two piers, no water.
+  - **Engineer:** a truss bridge in profile in place of the gears (the director's pick over a circuit board), in bronze: its top chord between sloped end posts, verticals and diagonals sloping to the middle, on two piers, no water. Its smooth rim carries rulers, a different scale on each edge (inches in sixteenths, centimetres, quarter inches, millimetres), and a silver screw holds each corner, each with a different drive: Phillips, hex, star, flathead (the director).

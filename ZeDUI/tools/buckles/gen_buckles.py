@@ -76,7 +76,7 @@ PLATES = {
     "fitnessinstructor":  ("silver",    lambda: shape_rect("round", 4), {"rim": 2, "beads": False, "stipple": 0}),
     "burgerflipper":      ("goldplate", lambda: shape_rect("round", 5), {}),
     "electrician":        ("copper",    shape_octagon, {}),
-    "engineer":           ("steel",     lambda: shape_rect("square"), {}),
+    "engineer":           ("steel",     lambda: shape_rect("square"), {"beads": False}),   # (smooth rim: it carries the rulers)
     "metalworker":        ("steel",     lambda: shape_rect("square"), {}),
     "mechanics":          ("iron",      shape_concave, {}),
     "smither":            ("iron",      lambda: shape_rect("chamfer", 4), {}),
@@ -852,6 +852,31 @@ def engineer():
     for px in (16, 39):                                                                               # stone piers
         b.relief(M().rect(px, yd + 2, 3, 5), height=1.4, bevel=0.8, on=FIELD_H + 0.2, polish=0.6)
     b.ribbon("ENGINEER")
+    # (Hermit, Nov 28 2026: "each corner is a different bit, Phillips, hex, star, flathead ... different measurements on
+    # each edge") rulers cut along the rim, a different scale on each edge, and a screw in each corner, each with a
+    # different drive, holding the plate on (drawn last: the ribbon's tails tuck under the lower two)
+    for i, x in enumerate(range(10, 47, 2)):                                                          # top: inches in sixteenths
+        L = 2 if i % 4 == 0 else 1
+        b.cut(pix(*[(x, y) for y in range(2, 2 + L)]), 0.5)
+    for i, x in enumerate(range(10, 47, 2)):                                                          # bottom: centimetres
+        L = 2 if i % 5 == 0 else 1
+        b.cut(pix(*[(x, y) for y in range(37 - L, 37)]), 0.5)
+    for i, y in enumerate(range(10, 29, 3)):                                                          # left: quarter inches
+        L = 2 if i % 2 == 0 else 1
+        b.cut(pix(*[(x, y) for x in range(2, 2 + L)]), 0.5)
+    for i, y in enumerate(range(10, 29, 2)):                                                          # right: millimetres
+        L = 2 if i % 4 == 0 else 1
+        b.cut(pix(*[(x, y) for x in range(55 - L, 55)]), 0.5)
+    drives = {(4.5, 4.5): [(4, 3), (4, 4), (4, 5), (3, 4), (5, 4)],                                 # Phillips
+              (51.5, 4.5): [(51, 3), (52, 3), (50, 4), (53, 4), (51, 5), (52, 5)],                   # hex: a hexagon's outline
+              (4.5, 33.5): [(4, 33), (3, 32), (5, 32), (3, 34), (5, 34)],                            # star
+              (51.5, 33.5): [(50, 33), (51, 33), (52, 33), (53, 33)]}                                  # flathead
+    for (cx, cy), recess in drives.items():
+        head = M().ellipse(cx, cy, 3.0, 3.0).get()
+        b.relief(head, height=1.2, bevel=1.4, on="current", mat="silver", polish=1.0)
+        for y_, x_ in zip(*np.nonzero(head)):
+            b.lock[(int(x_), int(y_))] = 6 if (x_ + 0.5 < cx and y_ + 0.5 < cy) else 5 if (x_ + 0.5 < cx or y_ + 0.5 < cy) else 4
+        for (x, y) in recess: b.lock[(x, y)] = 1                                                     # the drive, cut dark
     return b
 
 def metalworker():
