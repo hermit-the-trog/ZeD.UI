@@ -1,0 +1,18 @@
+# ZeDUI/tools/qa/gallery_v2_lf.txt (Nov 29 2026, QA): the 1.0 gallery's chapter 60 "Lite or Full": lf_<thing>_full /
+# lf_<thing>_lite pairs (watch, belt, radio, card, dashboard) and lf_setup_style, on the Fossoil forecourt.
+#   zedqa_mods_run.ps1 -ModList zed_only_mods.txt -Mode fullscreen4k -Manifest gallery_v2_lf.txt   (QA only)
+zedqa_prelude.lua | pre | timeout=120
+zedqa_pin_windows.lua | pnw | timeout=60
+gallery_b11_look.lua | g14l | timeout=60
+gallery_daylight.lua | day | timeout=300
+gallery_b10_glasses.lua | gls | timeout=60
+gallery_hidecon.lua | hcn | timeout=60
+gallery_story_stage.lua | sts | timeout=600
+gallery_b11_look.lua | g14l2 | timeout=60
+gallery_unload.lua | unl | timeout=240
+gallery_v1_c3_common.lua | c3m | timeout=60
+gallery_v2_lf.lua | lf | timeout=1500
+gallery_reload.lua | rel | timeout=60
+gallery_story_teardown.lua | stt | timeout=600
+gallery_b11_look.lua | g14l3 | timeout=60
+gallery_t14_end.lua | g14e | timeout=60
