@@ -27,6 +27,7 @@ local function prof() return MainScreen and MainScreen.instance and MainScreen.i
 local function finish()
     pcall(function() prof():setVisible(false) end)
     pcall(function() MainScreen.instance.bottomPanel:setVisible(true) end)
+    pcall(function() if S.dbgHidden then DebugScenarios.instance:setVisible(true) end end)
     check(not (prof() and prof():isVisible()), "put back: the occupation screen is hidden, the main menu back")
     say("end: " .. S.passes .. " pass, " .. S.fails .. " fail")
     say(S.fails == 0 and ("VERDICT PASS " .. S.passes) or ("VERDICT FAIL " .. S.fails))
@@ -37,6 +38,11 @@ local function onFE()
     if S.t == 60 then
         local ok, err = pcall(function()
             MainScreen.instance.bottomPanel:setVisible(false)
+            -- (the -debug launch's DebugScenarios box: the game's own path takes it away before a game starts,
+            -- MainScreen.lua; hidden here for the picture, shown again in the put back)
+            if DebugScenarios and DebugScenarios.instance and DebugScenarios.instance:isVisible() then
+                DebugScenarios.instance:setVisible(false); S.dbgHidden = true
+            end
             pcall(function() MapSpawnSelect.instance:useDefaultSpawnRegion() end)
             local p = prof()
             p.previousScreen = "MainScreen"
