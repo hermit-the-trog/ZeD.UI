@@ -953,19 +953,19 @@ def engineer():
 def metalworker():
     b = make_plate("metalworker")
     sh = FIELD_H + 0.3
-    # (Hermit, Nov 28 2026: the faceplate "a little too Daft Punk robotic") a welding hood as it is: a shield-shaped
-    # shell, wide at the brow and angled down to a chin, a crease down the middle, a small lens window in a raised frame
-    # (dark green glass), the headgear pivots at the sides
-    shell = M().poly([(C - 9.5, 5.5), (C + 9.5, 5.5), (C + 11.5, 9.5), (C + 11.5, 17.5), (C + 7.5, 23.5), (C, 26.5),
-                      (C - 7.5, 23.5), (C - 11.5, 17.5), (C - 11.5, 9.5)])
-    b.relief(shell, height=2.1, bevel=3.0, on=sh, polish=0.85)
-    b.relief(M().line([(C, 16.5), (C, 25.5)], 1.0).get(0.5), height=0.4, bevel=1, on="current", flat=True, polish=1.0)   # the crease
-    b.relief(M().rect(23, 9, 11, 6), height=0.8, bevel=1, on="current", flat=True)                     # lens frame
-    b.relief(M().rect(24, 10, 9, 4).get(), height=0.2, bevel=1, on=sh + 2.4, mat="green", flat=True, polish=1.0)   # the lens, green
-    for y_ in range(10, 14):
-        for x_ in range(24, 33): b.lock[(x_, y_)] = 2 if y_ > 10 else 3                                # dark welding glass
-    b.lock[(24, 10)] = 7; b.lock[(25, 10)] = 6
-    for sgn in (-1, 1): b.dome(C + sgn * 11.5, 13.0, 1.6, 1.6, height=2.2, on=sh, polish=1.0)          # headgear pivots
+    # (Hermit, Nov 28 2026: the faceplate "a little too Daft Punk robotic"; then two photos of the real thing) a classic
+    # welding hood: a tall rounded oblong shell, a small rectangular lens a third of the way down in a thick raised
+    # frame (dark green glass), a knob at the side where the headgear pivots
+    hood = M(); hood.d.rounded_rectangle([(C - 9.5) * SS, 4.5 * SS, (C + 9.5) * SS - 1, 33 * SS - 1], radius=8.5 * SS, fill=255)
+    b.relief(hood, height=2.0, bevel=5.0, on=sh, polish=0.85)                                         # (a soft, even dome)
+    frame = M().rect(23, 10, 12, 6).get()
+    b.cut(ndi.binary_dilation(frame) & ~frame, 0.5)                                                    # a groove round the frame
+    b.relief(frame, height=1.0, bevel=0.8, on="current", polish=1.0)                                   # the lens frame, thick, about half the hood's width
+    b.relief(M().rect(25, 12, 8, 2).get(), height=0.2, bevel=1, on=sh + 2.3, mat="green", flat=True, polish=1.0)   # the lens
+    for y_ in range(12, 14):
+        for x_ in range(25, 33): b.lock[(x_, y_)] = 2 if y_ > 12 else 3                                # dark welding glass
+    b.lock[(25, 12)] = 7; b.lock[(26, 12)] = 6
+    b.dome(C + 10.2, 15.5, 1.5, 1.7, height=2.0, on=sh, mat="black", polish=1.0)                       # the pivot knob
     sh = sh
     # the arc, a light blue gemstone (Hermit, Nov 28 2026): a four-point star cut stone, lit from the upper left, its
     # facets stepping down to the lower right, a cross of smaller points behind it
