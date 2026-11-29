@@ -31,6 +31,17 @@ end
 local function onTick()
     S.t = S.t + 1
     local p = getSpecificPlayer(0)
+    -- (Nov 28 2026: in sw03 a mod held the game paused at the start and OnTick never fired: this runs on
+    -- OnTickEvenPaused and puts the speed back to 1 while the game is paused, so the mods' own ticks run too)
+    if S.t % 60 == 2 then
+        local paused = false
+        pcall(function() paused = isGamePaused() end)
+        if paused then
+            S.unpaused = (S.unpaused or 0) + 1
+            pcall(function() local sc = UIManager.getSpeedControls(); if sc then sc:SetCurrentGameSpeed(1) end end)
+            if S.unpaused <= 3 then say("NOTE the game was paused at tick " .. S.t .. ": speed put to 1") end
+        end
+    end
     if S.t == 1 then
         S.e0 = errs()
         local mods = {}
@@ -60,11 +71,12 @@ local function onTick()
         if n == nil then say("NOTE this game has no Lua error counter")
         else check(n == S.e0, "with ZeD off: no new Lua error while he stood, the inventory showed and a right-click menu came and went", "errors at the start " .. tostring(S.e0) .. ", now " .. tostring(n)) end
         say("NOTE Lua errors at the end " .. tostring(n))
-        Events.OnTick.Remove(onTick)
+        S.ev.Remove(onTick)
         say("end: " .. S.passes .. " pass, " .. S.fails .. " fail")
         say(S.fails == 0 and ("VERDICT PASS " .. S.passes) or ("VERDICT FAIL " .. S.fails))
         say("DONE")
     end
 end
 say("start")
-Events.OnTick.Add(onTick)
+S.ev = Events.OnTickEvenPaused or Events.OnTick
+S.ev.Add(onTick)
