@@ -17,7 +17,7 @@ local SPOTS = {
     { "smoke",  13,   7, "SW" }, { "west",   -11,  3, "E" },  { "back",   0, -7, "S" },  { "road",    4, 34, "N" },
     { "inside",  0,   0, "S" },  { "clerk",   -7,  2, "E" },  { "corner", 12, -6, "SW" }, { "lot",   -8, 16, "NE" },
 }
-local ZOOMS = { 0.5, 1.0, 1.75 }
+local ZOOMS = { 0.125, 0.25, 0.5 }   -- (Nov 29 2026, second scout: the close zooms, with the 12.5% step of gallery_v2_world.lua)
 local jobs = {}
 for _, s in ipairs(SPOTS) do for _, z in ipairs(ZOOMS) do jobs[#jobs + 1] = { s = s, z = z } end end
 local J = { i = 0, t = 0, phase = "go" }
@@ -56,7 +56,7 @@ local function tick()
         if J.t == 1 then closeAll() end
         if J.t >= 75 then
             local j = jobs[J.i]
-            local name = string.format("scout_%s_%s", j.s[1], tostring(j.z):gsub("%.", ""))
+            local name = string.format("scout_%s_%03d", j.s[1], math.floor(j.z * 1000 + 0.5))
             core:TakeFullScreenshot(name)
             say(string.format("%s at %d,%d facing %s zoom %.2f", name, math.floor(p:getX()), math.floor(p:getY()), j.s[4], core:getZoom(0)))
             J.phase, J.t = "go", 0
