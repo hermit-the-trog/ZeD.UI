@@ -1839,14 +1839,30 @@ end, function(ok)
     Q.check(ok and c ~= nil and c:isInCharacterInventory(S.p), "restock: the missing thing comes out of the crate to the character, the list done",
         "done " .. tostring(S.rsRun.done) .. ", stopped " .. tostring(S.rsRun.stopped))
 end)
+-- (Hermit, Nov 28 2026: "The check is enough. The check says done. It doesn't need to say done, done.") the last
+-- action's own end in the thought bubble (ZeD.ActionBar._ends[pn], drawn as a "done" state) while the check is up
+function H.rsEnd()
+    local AB = ZeD.ActionBar
+    if AB._ends and AB._ends[S.pn] ~= nil then return true end
+    local layer = AB._layers and AB._layers[S.pn]
+    local st = layer and layer._drawSt
+    return st ~= nil and st.phase == "done"
+end
 waitFor(4, 900, function()
     if S.rsRun == nil then return true end
     if H.rsCheck() then S.rsDoneSeen = true end
-    return S.rsDoneSeen == true and ZeD.ActionBar.lineFor(S.pn) == nil and ZeD.RestockLine.line(S.pn) == nil
+    -- (watched for 90 ticks from the check, so an end that lands a frame late is seen too)
+    if S.rsDoneSeen then
+        S.rsWatch = (S.rsWatch or 0) + 1
+        if H.rsEnd() then S.rsEndSeen = true end
+    end
+    return S.rsDoneSeen == true and (S.rsWatch or 0) >= 90 and ZeD.ActionBar.lineFor(S.pn) == nil and ZeD.RestockLine.line(S.pn) == nil
 end, function(ok)
     if not S.rsRun then return end
     Q.check(ok, "restock: the list done, a green check shows over his head and the bubble's line goes",
         "check seen " .. tostring(S.rsDoneSeen) .. ", line " .. tostring(ZeD.RestockLine.line(S.pn) ~= nil) .. ", bar line " .. tostring(ZeD.ActionBar.lineFor(S.pn) ~= nil))
+    Q.check(ok and not S.rsEndSeen, "restock: the check alone says done (no action Done bubble under it)",
+        "the action's end seen while the check was up: " .. tostring(S.rsEndSeen == true) .. " (watched " .. tostring(S.rsWatch) .. " ticks)")
     H.restockBack()
 end)
 function H.restockBack()

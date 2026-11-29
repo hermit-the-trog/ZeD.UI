@@ -7,7 +7,7 @@
 --                    ZeD's ZeD.ActionBar.addLine; Hermit, Nov 28 2026, "Yes, number one": the to-do pinned at the
 --                    screen's left edge is gone)
 --   rp_restock_done  the list done: the small bubble with the green check over his head (ZeD.Bubbles.noteIcon,
---                    Hermit, Nov 28 2026), the thought bubble's line gone
+--                    Hermit, Nov 28 2026), the thought bubble's line gone and no action Done bubble under it
 -- The staging is rt_inventory.lua 8m's: a loadout made for the picture (ZeD.Lists) asks for one thing he lacks, which
 -- waits in a crate beside him; applied and restocked the Casual way (ZeD.Restock.start). Both windows are shut for the
 -- pictures, and he is set on open ground with the crate behind him, so nothing stands in front of him. Each picture waits for the bubble to draw the restock's own line (the
@@ -298,7 +298,12 @@ H.shot("restock_done", "the list done: the green check over his head, the though
     for _, n in ipairs((ZeD.Bubbles and ZeD.Bubbles._notes and ZeD.Bubbles._notes[S.pn]) or {}) do
         if n.kind == "check" then check = true end
     end
-    return check and ZeD.RestockLine.line(S.pn) == nil
+    -- (Hermit, Nov 28 2026: "The check is enough": no action Done bubble under it, ZeD.ActionBar._ends[pn])
+    local AB = ZeD.ActionBar
+    local layer = AB._layers and AB._layers[S.pn]
+    local st = layer and layer._drawSt
+    local ended = (AB._ends and AB._ends[S.pn] ~= nil) or (st ~= nil and st.phase == "done")
+    return check and not ended and ZeD.RestockLine.line(S.pn) == nil
 end, 1500)
 waitFor(4, 900, function() return ZeD.ActionBar.lineFor(S.pn) == nil end, function(ok)
     local c = H.where(S.item)
