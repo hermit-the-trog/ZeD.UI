@@ -10,6 +10,7 @@
 # g1_39_identity_traits, g1_39_skills_tall (39 and 40 both), g1_35_stew_plan, g1_35_dish_list, g1_25_left,
 # g1_25_bottom, g1_25_right. grep "ZEDQA g1z" (shots, "load ..." lines, "box ..." lines, "moved ...", "not taken").
 zedqa_prelude.lua | pre | timeout=120
+gallery_v2_tidy.lua | tdy | timeout=60   # (Nov 29 2026: GAL_TIDY, broken furniture pieces taken away at each place)
 zedqa_pin_windows.lua | pnw | timeout=60
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120

@@ -4,6 +4,7 @@
 # out (none of its pictures is in the 1.0 book).
 #   zedqa_mods_run.ps1 -ModList zed_only_mods.txt -Mode fullscreen4k -Manifest gallery_v2_story.txt   (QA only)
 zedqa_prelude.lua | pre | timeout=120
+gallery_v2_tidy.lua | tdy | timeout=60   # (Nov 29 2026: GAL_TIDY, broken furniture pieces taken away at each place)
 zedqa_pin_windows.lua | pnw | timeout=60
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120

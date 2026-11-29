@@ -390,6 +390,8 @@ function C1.go(Q, key)
         C1.tp(s.x + 0.5, s.y + 0.5, 0)
         C1.face(P.dir)
         local n = C1.clearZombies(s.x, s.y, 30)
+        -- (Nov 29 2026, the director: "half a bench ... in the parking lot": broken furniture pieces go)
+        if GAL_TIDY then pcall(GAL_TIDY, s.x, s.y, 0, 35, Q.say) end
         local sq = C1.sqAt(s.x, s.y, 0)
         C1.here = key .. " " .. s.x .. "," .. s.y
         Q.say(string.format("place %s: %s | square %d,%d room %s floor %s | %d zombies within 30 squares taken out of the world",

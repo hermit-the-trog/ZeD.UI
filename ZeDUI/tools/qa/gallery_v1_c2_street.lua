@@ -5,8 +5,8 @@
 --        clothes worn wet (70), the air at 2 C with wind 0.6, the Thermal tab's views 5, 7 and 1)
 --   47 Building          zed_50_building   (gallery_v3_zed.lua: the Building tab, the first unlocked recipe open)
 --   48 Foraging and Furniture  zed_51_forage, zed_52_furniture   (gallery_nov1_lot.lua: Search on in the street's own
---        zone, More detail open, finds in the list; a movable piece (the first named outdoor seat the game moves, the
---        Outdoor Bench family first) under the pointer on a clear square, the pointer shown: the hover is the point)
+--        zone, More detail open, finds in the list; a movable piece (a potted plant, the director's pick, Nov 29: one
+--        tile, never half a piece) under the pointer on a clear square, the pointer shown: the hover is the point)
 --   53 Dashboards        zqa_r6p_taxi_extras   (zedqa_dash_r6_parts.lua: a taxi on the street, key in, engine running,
 --        lights on, the meter's flag down, three riders: the extras)
 -- THE NEW RULE: the Character window at the left edge, the World window at the right edge; the character and the store
@@ -26,6 +26,8 @@ S.step(5, function()
 end)
 C2.goWestPoint(S)
 S.step(2, function()
+    -- (Nov 29 2026, the director: "half a bench ... in the parking lot of the gas station": broken furniture pieces go)
+    if GAL_TIDY then pcall(GAL_TIDY, math.floor(S.v.p:getX()), math.floor(S.v.p:getY()), 0, 35, S.say) end
     S.v.spot = C2.street(S)
     if not S.v.spot then S.say("ERR no clear paved square on the street in front of the Fossoil") end
 end)
@@ -203,7 +205,10 @@ S.step(2, function()
 end)
 
 -- ===================================================================== 48 Furniture (gallery_nov1_lot.lua's furniture)
-S.v.FU = { families = { { "furniture_seating_outdoor_01_", 0, 23 }, { "furniture_seating_indoor_01_", 0, 15 },
+-- (Nov 29 2026, the director: "For any screenshot where you're showing moving furniture, use a potted plant. Large
+-- pieces of furniture are often broken up into multiple pieces, and when you put one down, it's only half or a piece of
+-- it." The plants first: the game's own random potted plants, vegetation_indoor_01_7 to _12, one tile each.)
+S.v.FU = { families = { { "vegetation_indoor_01_", 7, 12 }, { "furniture_seating_outdoor_01_", 0, 23 }, { "furniture_seating_indoor_01_", 0, 15 },
                         { "furniture_seating_indoor_02_", 0, 15 }, { "furniture_tables_low_01_", 0, 15 },
                         { "trashcontainers_01_", 0, 23 }, { "furniture_storage_02_", 16, 23 } } }
 function S.v.FU.screenOf(x, y)
