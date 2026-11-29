@@ -59,7 +59,7 @@ def rows_mask(rows, ox, oy, ch="#"):
 PLATES = {
     "farmer":             ("pewter",    lambda: shape_rect("chamfer", 4), {}),
     "policeofficer":      ("brass",     shape_shield, {}),
-    "burglar":            ("gold",      shape_oval, {"stipple": 0.12}),
+    "burglar":            ("gold",      shape_oval, {"stipple": 0.12}),    # (unused since Nov 28 2026: burglar() builds its own crest)
     "unemployed":         ("brass",     lambda: shape_rect("round", 5), {}),
     "fireofficer":        ("brass",     shape_concave, {}),
     "parkranger":         ("pewter",    shape_arch, {}),
@@ -125,23 +125,30 @@ def police():
 
 
 def burglar():
-    b = make_plate("burglar")
-    b.relief(M().ellipse(C, 16.5, 9, 7), height=1.4, bevel=1.2, polish=1.0)                         # bezel
-    ring = M().ellipse(C, 16.5, 9, 7).get() & ~M().ellipse(C, 16.5, 7, 5).get()
-    for y, x in zip(*np.nonzero(ring)):
-        if (x + y) % 2 == 0: b.h[y, x] += 0.45
-    b.dome(C, 16.5, 6.2, 4.6, height=2.0, on=FIELD_H + 0.9, mat="turq")                             # the stone
-    b.cut(M().line([(25, 14), (27, 15.5), (29, 15), (31, 17.5)], 1).get() & M().ellipse(C, 16.5, 6, 4.4).get(), 0.25, patina=False)
-    rays = M()                                                                                       # short bright-cut rays
-    for a in range(0, 360, 24):
-        if 45 <= a <= 135: continue
-        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
-        rays.line([(C + 11.5 * ca, 16.5 + 9 * sa), (C + 17.5 * ca, 17.5 + 12.5 * sa)], 0.8)
-    b.cut(rays.get(0.5) & b.field & ~M().ellipse(C, 16.5, 9.5, 7.5).get(), 0.14, patina=False)
-    word = "CHAMP"; tw = text_w(word); px0 = 28 - (tw + 5) // 2
-    plaque = M(); plaque.d.rounded_rectangle([px0 * SS, 25 * SS, (px0 + tw + 5) * SS - 1, 32 * SS - 1], radius=2 * SS, fill=255)
-    b.relief(plaque, height=1.5, bevel=1.0, polish=1.0)
-    b.cut(text_mask(word, px0 + 3, 26), 0.45)
+    """A stolen wrestling title (Hermit, Nov 28 2026: rodeo is "too much of a Rockies and West thing ... wrestling in that
+    day was very popular"). The burglar wears the centre plate off somebody's championship belt: a wide gold crest
+    pointed at the sides, a blue enamel globe in gold grid lines, red rhinestones out on the wings, CHAMP on a red
+    ribbon. A generic title, no real promotion's"""
+    crest = M().poly([(2.5, 19.5), (9, 9), (18, 3.5), (39, 3.5), (48, 9), (54.5, 19.5), (48, 30), (39, 35.5), (18, 35.5), (9, 30)])
+    b = Buckle("gold").plate(crest.get(), stipple=0.1)
+    b.ribbon_metal = None
+    on = FIELD_H + 0.3
+    gx, gy, r = C, 15.5, 7.6
+    # the globe: blue enamel, a gold ring round it, gold lines of latitude and longitude over it
+    b.relief(M().ellipse(gx, gy, r + 1.4, r + 1.4), height=1.6, bevel=1.0, on=on, polish=1.0)
+    b.relief(M().ellipse(gx, gy, r, r), height=2.0, bevel=2.6, on=on + 0.2, mat="blue", polish=1.0)
+    disc = M().ellipse(gx, gy, r - 0.4, r - 0.4).get()
+    grid = M()
+    grid.line([(gx - r, gy), (gx + r, gy)], 0.8)                                                   # the equator
+    grid.line([(gx, gy - r), (gx, gy + r)], 0.8)                                                   # a meridian, and one pair curving
+    grid.d.ellipse([(gx - 4.2) * SS, (gy - r) * SS, (gx + 4.2) * SS - 1, (gy + r) * SS - 1], outline=255, width=int(0.8 * SS))
+    b.relief(grid.get(0.4) & disc, height=0.4, bevel=0.6, on="current", mat="gold", flat=True, polish=1.0)
+    # rhinestones out on the wings, and two at the globe's shoulders
+    for (x, y, rr) in ((9.5, 19.5, 1.7), (47.5, 19.5, 1.7), (15.5, 13.0, 1.2), (41.5, 13.0, 1.2), (15.5, 26.0, 1.2), (41.5, 26.0, 1.2)):
+        b.relief(M().ellipse(x, y, rr + 0.9, rr + 0.9), height=1.3, bevel=0.8, on=on, polish=1.0)   # the setting
+        b.dome(x, y, rr, rr, height=1.0, on="current", mat="red")
+        b.lock[(int(x - 0.5), int(y - 0.5))] = 7                                                    # its sparkle
+    b.ribbon("CHAMP", style="red", letters="gold")
     return b
 
 KY_LONLAT = [(-89.42, 36.50), (-89.13, 36.98), (-88.70, 37.08), (-88.47, 37.07), (-88.08, 37.47), (-88.03, 37.80),

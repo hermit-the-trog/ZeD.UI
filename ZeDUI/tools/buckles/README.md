@@ -40,13 +40,13 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
 ## Decisions
 
 - **Size:** 58 x 40, the director's pick. The words are part of the design.
-- **Burglar:** a stolen gold CHAMP buckle.
+- **Burglar:** a stolen wrestling title. Since Nov 28 2026 the centre plate off somebody's championship belt: a wide gold crest pointed at the sides, a blue enamel globe in gold grid lines, red rhinestones, CHAMP on a red ribbon. The director: rodeo is "too much of a Rockies and West thing"; wrestling was what people watched in 1993. Generic, no real promotion's belt.
 - **Unemployed:** the plain KENTUCKY plate. Neither it nor the burglar points to a job, on purpose.
 - **Spiffo's:** won, reading BEST FLIPPER and SPIFFOS '91.
 - **Metals:**
   - Pewter: farmer, ranger, nurse.
   - Brass: police, unemployed, fire, repairman, veteran.
-  - Gold: burglar.
+  - Gold: burglar (blue globe, red stones).
   - Gold plate: doctor, burger flipper.
   - Silver plate: security (oval), chef (French blue enamel field), tailor, rancher, fitness (a thin frame round a black enamel sign).
   - Steel: construction, engineer, metalworker.
