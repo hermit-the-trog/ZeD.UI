@@ -1,5 +1,5 @@
 """Heap probe: how much Java memory the running game holds at named moments, measured with the game's own JDK
-tools (jre64/bin/jcmd.exe, nothing installed).
+tools (a JDK's jcmd.exe: the game's jre64 has none; nothing installed).
 
     python ZeDUI/tools/qa/heap_probe.py watch OUTDIR          measure at every [ZEDMEM] mark the game prints
     python ZeDUI/tools/qa/heap_probe.py now OUTDIR NAME       measure once, now
@@ -14,7 +14,9 @@ A ZeD-off and a ZeD-on run with the same marks, then `diff`, show what ZeD itsel
 import os, re, subprocess, sys, time
 
 PZ = r"E:\Project Zomboid\steamapps\common\ProjectZomboid"
-JCMD = os.path.join(PZ, "jre64", "bin", "jcmd.exe")
+# (the game's jre64 ships no jcmd; a JDK's jcmd reads the Java 25 game fine: QA, Nov 29)
+JCMD = next((p for p in (os.path.join(PZ, "jre64", "bin", "jcmd.exe"), r"C:\Program Files\Java\jdk-19\bin\jcmd.exe")
+             if os.path.exists(p)), "jcmd")
 HOME = os.path.join(os.path.expanduser("~"), "Zomboid")
 CONSOLE = os.path.join(HOME, "console.txt")
 ACK = os.path.join(HOME, "Lua", "zedmem_ack.txt")
@@ -26,6 +28,12 @@ def game_pid():
     for line in out.splitlines():
         if "zombie" in line.lower() or "MainScreenState" in line:
             return line.split()[0]
+    # (the game's launcher exe may not show in jcmd -l: its PID from tasklist, as QA's watcher does)
+    tl = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True, errors="replace").stdout
+    for line in tl.splitlines():
+        cells = [c.strip('"') for c in line.split('","')]
+        if len(cells) > 1 and cells[0].lower().startswith("projectzomboid"):
+            return cells[1]
     raise SystemExit("no running game found by jcmd -l:\n" + out)
 
 
