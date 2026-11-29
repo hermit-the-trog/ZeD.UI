@@ -326,9 +326,9 @@ def repairman():
     b.ribbon("FIX IT")
     return b
 
-BASS = {   # largemouth bass in profile, head at +s; units are pixels, origin mid-body
-    "body": [(-13, -1.6), (-8, -4.2), (-2, -6.2), (4, -6.6), (9, -5.6), (12.5, -3.6), (15.5, -1.4), (13.4, 0.6), (16.4, 2.4),
-             (13, 4.6), (8, 5.8), (2, 6.2), (-4, 5.2), (-9, 3.2), (-13, 1.6)],
+BASS = {   # largemouth bass in profile, head at +s; units are pixels, origin mid-body (Nov 28 2026: the jaw low on the head, under the eye)
+    "body": [(-13, -1.6), (-8, -4.2), (-2, -6.2), (4, -6.6), (9, -5.6), (12.5, -3.6), (15.0, -1.4), (16.4, 1.8), (12.8, 3.0), (15.6, 4.6),
+             (13, 5.6), (8, 5.8), (2, 6.2), (-4, 5.2), (-9, 3.2), (-13, 1.6)],
     "tail": [(-12, -1.4), (-18, -6.2), (-16.6, 0), (-18, 6.2), (-12, 1.4)],
     "spiny": [(-4, -5.4), (-3, -10), (-1, -8.6), (0.5, -10.2), (2, -8.6), (3.5, -9.6), (5, -6.4)],
     "soft": [(-11, -2.6), (-9, -7.6), (-5.5, -5.2)],
@@ -353,9 +353,9 @@ def fisherman():
     b.cut(M().line(local(org, u, [(9.4, -4.2), (8.4, 0), (9.4, 4)]), 0.7).get(0.45) & body, 0.4)     # gill cover
     e = local(org, u, [(12, -2.4)])[0]
     b.dome(e[0], e[1], 1.3, 1.2, height=0.6, on="current", polish=1.0); b.cut(pix((int(e[0]), int(e[1]))), 0.45)
-    mouth = local(org, u, [(15.6, -0.6), (12.6, 0.8), (15.6, 1.8)])
+    mouth = local(org, u, [(16.4, 2.0), (12.4, 3.0), (15.6, 4.2)])                 # (Hermit, Nov 28 2026: lower; a bass's mouth sits low)
     b.cut(M().poly(mouth), 0.6)
-    tip = local(org, u, [(14.2, 0.8)])[0]                                                            # the line, to the lure in its jaw
+    tip = local(org, u, [(14.2, 3.0)])[0]                                                            # the line, to the lure in its jaw
     b.relief(M().line([(15, 5.4), (24, 6.2), (tip[0], tip[1])], 0.7).get(0.35), height=0.4, bevel=1, flat=True, polish=1.0)
     # the water it leaps from: a small wave each side, low on the plate, drawn by the pixel (Nov 28 2026: in place of
     # the arc under the fish, which read as a stray bar)
@@ -712,9 +712,9 @@ def fist3(b, ox, oy, arm_len=11, arm_w=(5, 14), sleeve=True):
 def electrician():
     b = make_plate("electrician")
     pts = [(px + 8, py + 0.5) for px, py in STAND]
-    b.relief(M().poly(pts), height=2.0, bevel=1.0, on=FIELD_H + 0.2, polish=1.0)
+    b.relief(M().poly(pts), height=2.0, bevel=1.0, on=FIELD_H + 0.2, mat="brass", polish=1.0)       # the bolt in brass (Hermit, Nov 28 2026)
     fist3(b, 11, 6, sleeve=False)                                                                      # raised fist closing on the bolt's edge
-    b.ribbon("LOCAL 369")
+    b.ribbon("LOCAL 369", style="red", letters="brass")                     # (Hermit: LOCAL 369 red)
     return b
 
 def gear(b, cx, cy, r, teeth, tooth_h, height, on, bore, tw=1.4):
