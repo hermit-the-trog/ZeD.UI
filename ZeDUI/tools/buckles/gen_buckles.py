@@ -78,7 +78,7 @@ PLATES = {
     "electrician":        ("copper",    shape_octagon, {}),
     "engineer":           ("steel",     lambda: shape_rect("chamfer", 9), {"beads": False}),   # (smooth rim: it carries the rulers; the corners cut for the bits)
     "metalworker":        ("steel",     lambda: shape_rect("square"), {}),
-    "mechanics":          ("iron",      lambda: shape_rect("round", 4), {"beads": False}),   # (Nov 28 2026: a licence plate, not Timber's shape)
+    "mechanics":          ("silver",    lambda: shape_rect("round", 4), {"beads": False, "stipple": 0}),   # (Nov 28 2026: a Kentucky licence plate)
     "smither":            ("iron",      lambda: shape_rect("chamfer", 4), {}),
     "tailor":             ("silver",    shape_cushion, {}),
     "rancher":            ("silver",    shape_oval, {"beads": False, "rope": True}),
@@ -91,7 +91,7 @@ RIBBON_METAL = {"lumberjack": "brass", "mechanics": "brass", "smither": "brass"}
 # they already sit on or behind their ribbon, or are laid out round their top
 LOWER = {"farmer": 3, "unemployed": 3, "fireofficer": 3, "parkranger": 3, "constructionworker": 2, "securityguard": 3,
          "carpenter": 3, "repairman": 3, "fisherman": 2, "veteran": 3, "nurse": 2, "lumberjack": 3, "metalworker": 3,
-         "mechanics": 3, "smither": 3, "rancher": 3}
+         "smither": 3, "rancher": 3}
 
 
 def make_plate(name):
@@ -961,18 +961,36 @@ def wrench(b, p_open, p_tail, on, hand=1, mat=None, k=1.0):
     b.relief(head & ~mouth, height=1.7, bevel=1.1, on=on, mat=mat, polish=1.0)
     b.dome(p_tail[0], p_tail[1], 1.5 * k, 1.5 * k, height=1.2, on=on, mat=mat, polish=0.9)
 
+PLATE_GLYPHS = {   # the heavy letters the plate needs that BOLD lacks, drawn to match it (8 rows)
+    "W": ["##...##", "##...##", "##...##", "##.#.##", "##.#.##", "#######", "###.###", "##...##"],
+    "R": ["#####.", "##..##", "##..##", "#####.", "####..", "##.##.", "##..##", "##..##"],
+    "N": ["##..##", "###.##", "######", "##.###", "##..##", "##..##", "##..##", "##..##"],
+}
+
+
 def mechanics():
+    """A Kentucky licence plate (Hermit, Nov 28 2026: "lean into it. It should be a Kentucky license plate, and the
+    license plate number should be something that spells something related to mechanic. Wrench?"). White enamel in a
+    silver rim, KENTUCKY across the top, the vanity number WRENCH embossed in blue, KNOX (the county) along the foot,
+    a slotted bolt in each corner"""
     b = make_plate("mechanics")
-    # (Nov 28 2026: heavier and in chrome; thin and in the plate's own iron they sank into it)
-    wrench(b, (40.5, 8.5), (15.5, 25), FIELD_H + 0.1, hand=1, mat="silver", k=1.25)
-    wrench(b, (16.5, 8.5), (41.5, 25), FIELD_H + 0.8, hand=-1, mat="silver", k=1.25)
-    b.ribbon("GARAGE")
-    # (Hermit, Nov 28 2026: a licence plate) a bolt in each corner, as a plate is held on, drawn over the ribbon's tails
-    for (x, y) in ((6.5, 6.5), (50.5, 6.5), (6.5, 32.5), (50.5, 32.5)):
-        head = M().ellipse(x, y, 2.6, 2.6).get()
+    glyphs = dict(BOLD); glyphs.update(PLATE_GLYPHS)
+    num = "WRENCH"
+    nw = sum(len(glyphs[c][0]) + 1 for c in num) - 1
+    x = int(round(C - nw / 2.0)) + 1; m = np.zeros((H, W), bool)
+    for c in num:
+        m |= rows_mask(glyphs[c], x, 15); x += len(glyphs[c][0]) + 1
+    b.relief(m, height=1.2, bevel=0.8, on=FIELD_H + 0.2, mat="blue", polish=1.0)                        # the number, embossed
+    for word, y in (("KENTUCKY", 6), ("KNOX", 27)):
+        b.relief(small_text(word, int(round(C - small_w(word) / 2.0)) + 1, y), height=0.5, bevel=0.6, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
+    bare = b.field & ~b.raised
+    b.paint(bare, "white")                                                                              # the plate's white
+    for y_, x_ in zip(*np.nonzero(bare)): b.lock[(int(x_), int(y_))] = 6                                  #  clean and bright
+    for (x0, y0) in ((6.5, 6.5), (50.5, 6.5), (6.5, 32.5), (50.5, 32.5)):                                # a bolt in each corner
+        head = M().ellipse(x0, y0, 2.6, 2.6).get()
         b.relief(head, height=1.0, bevel=1.0, on="current", mat="silver", polish=1.0)
-        for y_, x_ in zip(*np.nonzero(head)): b.lock[(int(x_), int(y_))] = 6 if (x_ + 0.5 < x and y_ + 0.5 < y) else 5 if (x_ + 0.5 < x or y_ + 0.5 < y) else 4
-        for dx in (-1, 0, 1): b.lock[(int(x) + dx, int(y))] = 1                                       # the slot
+        for y_, x_ in zip(*np.nonzero(head)): b.lock[(int(x_), int(y_))] = 6 if (x_ + 0.5 < x0 and y_ + 0.5 < y0) else 5 if (x_ + 0.5 < x0 or y_ + 0.5 < y0) else 4
+        for dx in (-1, 0, 1): b.lock[(int(x0) + dx, int(y0))] = 1                                       # the slot
     return b
 
 
