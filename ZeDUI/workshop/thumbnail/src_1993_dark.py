@@ -235,11 +235,11 @@ def card():
     t = "USER INTERFACE"; w = A.tw(t, F57, gap=2) + 1
     line(t, LEFT, L1993["blue2"][0], NAVY, shadow=T90)
     yy = L1993["all"][0]
-    t = "BE TOO?"; w = A.tw(t, F57, gap=2, scale=2) + 2
+    t = "BE TWO?"; w = A.tw(t, F57, gap=2, scale=2) + 2                    # (Hermit, Nov 28 2026: "be TWO?", the play on the two windows)
     x = LEFT
     for dx, dy, c in ((2, 2, T90), (0, 0, NAVY)):
-        A.text(t, x + dx, yy + 2 + dy, c, F57, gap=2, scale=2)
-        A.text(t, x + 1 + dx, yy + 2 + dy, c, F57, gap=2, scale=2)
+        for bx in (0, 1, 2):                                               # (Hermit: "Can BE TWO be bolder?") 3 px of
+            A.text(t, x + bx + dx, yy + 2 + dy, c, F57, gap=2, scale=2)      #  weight, the letters still apart
     tape_draw(A, 0)
     return A
 
@@ -388,6 +388,12 @@ MARK_GOLD = (255, 255, 254)                                              # SUPER
 MARK_RWB = (255, 254, 255)                                               # ALL-IN-TWO's marker, made red, white and blue by rwbify
 
 
+# (Hermit, Nov 28 2026: "Make the button a little taller and a little bit wider, and move the text and the button down
+# a little") the button 24 rows, from 76 to 99, between SUPERCHARGED (its foot at 68) and UI UPGRADE (its top at 108):
+# 7 rows above it, 8 below; Vanilla in its middle, 4 rows over the letters and 4 under
+BTN_Y0, BTN_Y1, BTN_TXT = 76, 99, 81
+
+
 def scene2_art():
     """ALL-IN-ONE on the band (was THE ONE MOD) (the director, Nov 11 2026: "the one mod, supercharged vanilla UI upgrade"), then
     SUPERCHARGED, VANILLA big in the text color on a red shadow, UI UPGRADE, all white like scene 1's lines"""
@@ -407,15 +413,22 @@ def scene2_art():
         A.text(part, x + 1, 48, col, F57, gap=3); x = A.text(part, x, 48, col, F57, gap=3)
     t = "SUPERCHARGED"; w = A.tw(t, F57, gap=2) + 1; x = 63 - w // 2
     A.text(t, x, 62, MARK_GOLD, F57, gap=2); A.text(t, x + 1, 62, MARK_GOLD, F57, gap=2)   # gold (goldify, in add)
-    t = "VANILLA"; w = A.tw(t, F57, gap=2, scale=2); x = 64 - w // 2
+    # (Hermit, Nov 28 2026, after the game's own buttons: "the text in the button is supposed to be white, and it is
+    # sentence case") Vanilla, in the mixed-case face (lc_font, as the add-on covers' captions), white
+    import importlib.util as _ilu
+    _sp = _ilu.spec_from_file_location("lc_font", os.path.join(os.path.dirname(os.path.abspath(__file__)), "lc_font.py"))
+    _lc = _ilu.module_from_spec(_sp); _sp.loader.exec_module(_lc)
+    MIXF = _lc.face(F57)
+    t = "Vanilla"; w = A.tw(t, MIXF, gap=2, scale=2); x = 64 - w // 2
     # (1.0, Hermit, Nov 28 2026: "make the vanilla text look like Project Zomboid colors, default colors") drawn as the
     # game's own button (ISButton: a black fill, a 0.7 grey frame, white words), no ZeD shadow
     # (Hermit, Nov 28 2026: "the highlight green ... of the default vanilla green box") the game's accept button: its good
     # highlight colour (0, 1, 0 by default) as a 25 percent fill over the window and a solid border, white words
     VG = (0, 255, 0); fill = tuple(int(round(VG[i] * 0.25 + BASE[i] * 0.75)) for i in range(3))
-    A.R(x - 4, 76, x + w + 4, 97, fill); A.d.rectangle([x - 4, 76, x + w + 4, 97], outline=VG)
+    PADB = 12                                                              # (Hermit: the button wider each side of Vanilla)
+    A.R(x - PADB, BTN_Y0, x + w + PADB, BTN_Y1, fill); A.d.rectangle([x - PADB, BTN_Y0, x + w + PADB, BTN_Y1], outline=VG)
     for dx in (0, 1):
-        A.text(t, x + dx, 80, WHT, F57, gap=2, scale=2)
+        A.text(t, x + dx, BTN_TXT, WHT, MIXF, gap=2, scale=2)
     t = "UI UPGRADE"; w = A.tw(t, F57, gap=3) + 1; x = 63 - w // 2
     A.text(t, x, 108, WHT, F57, gap=3); A.text(t, x + 1, 108, WHT, F57, gap=3)
     return A
@@ -427,8 +440,8 @@ S2 = np.asarray(scene2_art().im).copy()
 S2W = S2.copy()
 _vgb = np.all(S2 == np.array((0, 255, 0)), axis=-1); _vys, _vxs = np.nonzero(_vgb)
 _vin = S2[_vys.min() + 1:_vys.max(), _vxs.min() + 1:_vxs.max()]
-_vin[np.all(_vin == np.array(WHT), axis=-1)] = (0, 255, 0)
-S2_ROWS = {"the": (34, 40), "word": (48, 54), "super": (62, 68), "vanilla": (76, 97), "upgrade": (108, 114)}
+# (Hermit, Nov 28 2026: the letters white, as the game's own buttons; the green and the red are the button's only)
+S2_ROWS = {"the": (34, 40), "word": (48, 54), "super": (62, 68), "vanilla": (BTN_Y0, BTN_Y1), "upgrade": (108, 114)}
 
 
 def flames(img, phase, grow=1.0):
@@ -656,6 +669,67 @@ y0, y1 = S2_ROWS["vanilla"]
 before = page.copy()                                                     # the card without the button
 page[y0:y1 + 1] = S2[y0:y1 + 1]
 hold(page, BEAT)                                                         # VANILLA, a beat
+# (Hermit, Nov 28 2026: "have a cursor pointer come on screen, stage right, click on vanilla while the button is green,
+# and then exit stage right") the arrow pointer slides in from the right, settles on the button, clicks it (the
+# button's fill lights up while it is down) and slides back out to the right; then the button turns red
+POINTER = ["B.........",
+           "BB........",
+           "BWB.......",
+           "BWWB......",
+           "BWWWB.....",
+           "BWWWWB....",
+           "BWWWWWB...",
+           "BWWWWWWB..",
+           "BWWWWWWWB.",
+           "BWWWWBBBBB",
+           "BWWBWWB...",
+           "BWB.BWWB..",
+           "BB..BWWB..",
+           "B....BWWB.",
+           ".....BWWB.",
+           "......BB.."]
+
+
+def pointer(img, x, y):
+    """the arrow over everything, its tip at (x, y)"""
+    img = img.copy()
+    for j, row in enumerate(POINTER):
+        for i, ch in enumerate(row):
+            px, py = int(round(x)) + i, int(round(y)) + j
+            if ch != "." and 0 <= px < G and 0 <= py < G:
+                img[py, px] = (0, 0, 0) if ch == "B" else (255, 255, 255)
+    return img
+
+
+_gb = np.all(page == np.array((0, 255, 0)), axis=-1); _gys, _gxs = np.nonzero(_gb)
+_gf = np.array([int(round(0 * 0.25 + BASE[i] * 0.75)) if i != 1 else int(round(255 * 0.25 + BASE[1] * 0.75)) for i in range(3)])
+PRESSED = page.copy()                                                    # the button held down: its fill lit
+_pr = PRESSED[_gys.min() + 1:_gys.max(), _gxs.min() + 1:_gxs.max()]
+_pr[np.all(_pr == _gf, axis=-1)] = [int(round(255 * 0.5 + BASE[1] * 0.5)) if i == 1 else int(round(BASE[i] * 0.5)) for i in range(3)]
+TIP = (84.0, 88.0)                                                       # on the button, between the letters' feet
+IN0, OUT1 = (131.0, 108.0), (131.0, 70.0)                                # off the right edge
+
+
+def glide(a, b, n, ms, img, ease):
+    global ph, off
+    for k in range(1, n + 1):
+        t = k / float(n); e = 1 - (1 - t) ** 2 if ease == "out" else t * t
+        add(pointer(img.copy(), a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e), ms)   # (ph and off untouched: the
+                                                                         #  smoke after it, and the approved still, unchanged)
+
+
+def still(img, ms):
+    global ph, off
+    add(pointer(img.copy(), TIP[0], TIP[1]), ms)
+
+
+glide(IN0, TIP, 8, 60, page, "out")                                      # in from stage right
+still(page, 200)                                                         # it settles
+still(PRESSED, 80); still(PRESSED, 80)                                   # click: the button down (two frames, so the
+                                                                         #  palette, read from every other frame, sees it)
+still(page, 200)                                                         # and up
+glide(TIP, OUT1, 6, 60, page, "in")                                      # out stage right
+add(page.copy(), 140)
 # (1.0, Hermit, Nov 28 2026: "the game's positive button transitioning with grid lines to ... red, the negative color")
 # the button turns from the game's accept green to its cancel red (bad highlight, 1, 0, 0 by default) on its scan
 # lines: the even rows sweep red down the button, then the odd rows fill in, the border turning red midway
@@ -697,7 +771,7 @@ page = RED_BTN.copy()
 hold(page, 280)                                                          # red, a beat
 u0, u1 = S2_ROWS["upgrade"]; page[u0:u1 + 1] = S2[u0:u1 + 1]; before[u0:u1 + 1] = S2[u0:u1 + 1]
 hold(page, BEAT)                                                         # UI UPGRADE, a beat, then VANILLA blows
-_vw = np.all(S2W[80:95] == np.array(WHT), axis=-1)                        # its letters' white, in the button
+_vw = np.all(S2W[BTN_TXT:BTN_TXT + 15] == np.array(WHT), axis=-1)                        # its letters' white, in the button
 _cols = np.nonzero(_vw.any(axis=0))[0]
 LETTERS = []
 _runs = []
@@ -709,8 +783,8 @@ for a, b in _runs:
     m = _vw[:, a:b + 1]
     ys = np.nonzero(m.any(axis=1))[0]
     spr = np.zeros((ys.max() - ys.min() + 1, b - a + 1, 4), np.uint8)
-    spr[m[ys.min():ys.max() + 1]] = (255, 0, 0, 255)                     # (red: the button's colour when it blows)
-    cx, cy = (a + b) / 2.0, 80 + (ys.min() + ys.max()) / 2.0
+    spr[m[ys.min():ys.max() + 1]] = (255, 255, 255, 255)                 # (white: the button's words, as the game's)
+    cx, cy = (a + b) / 2.0, BTN_TXT + (ys.min() + ys.max()) / 2.0
     dx, dy = cx - EX_C[0], cy - EX_C[1] - 6
     n = max(1e-3, (dx * dx + dy * dy) ** 0.5)
     LETTERS.append({"img": Image.fromarray(spr, "RGBA"), "x": cx, "y": cy, "vx": dx / n * float(_lr.uniform(5, 9)),
@@ -902,6 +976,23 @@ def logo(img, y):
             U.text(ch, x + 1, sy, col, F57, gap=sg); x = U.text(ch, x, sy, col, F57, gap=sg)
             li += 1
     sa = np.asarray(sub); sm = np.any(sa != 0, axis=-1)
+    # (Hermit, Nov 28 2026: "After DOUBLE FREEDOM are both on screen, they grow just a tad bit larger") once FREEDOM is
+    # up, the line grows to GROW_TO over GROW_N frames, eased, about its own middle, and stays that size
+    if SUB.get("g") is not None:
+        k = min(1.0, SUB["g"] / float(GROW_N)); k = k * k * (3 - 2 * k)
+        z = 1 + (GROW_TO - 1) * k
+        SUB["g"] += 1
+        if z > 1.001:
+            ys_, xs_ = np.nonzero(sm)
+            y0_, y1_, x0_, x1_ = ys_.min(), ys_.max() + 1, xs_.min(), xs_.max() + 1
+            spr = np.zeros((y1_ - y0_, x1_ - x0_, 4), np.uint8)
+            spr[..., :3] = sa[y0_:y1_, x0_:x1_]; spr[..., 3] = np.where(sm[y0_:y1_, x0_:x1_], 255, 0)
+            im = Image.fromarray(spr, "RGBA")
+            im = im.resize((int(round(im.width * z)), int(round(im.height * z))), Image.NEAREST)
+            cx_, cy_ = (x0_ + x1_) / 2.0, (y0_ + y1_) / 2.0
+            lay = Image.new("RGBA", (G, G), (0, 0, 0, 0))
+            lay.paste(im, (int(round(cx_ - im.width / 2.0)), int(round(cy_ - im.height / 2.0))), im)
+            la = np.asarray(lay); sm = la[..., 3] > 0; sa = la[..., :3]
     arr[sm] = sa[sm]
     out = img.copy()
     m = np.any(arr != 0, axis=-1); m[:BODY[0], :] = False; m[BODY[1] + 1:, :] = False; m[:, :7] = False; m[:, 120:] = False
@@ -1035,6 +1126,7 @@ def stand(i, n, ms, flight=None, flight2=None):
 # second eagle.") The words and their shells now come with the eagles, below: DOUBLE as the small far eagle passes the
 # name, with the red shell; FREEDOM as the big one slows behind it, with the white shell and then the blue
 REV = {"t": None}
+GROW_AFTER, GROW_N, GROW_TO = 5, 10, 1.14                                # (a tad: 14 percent, over 10 frames)
 for i in range(7):                                                       # it stands proud over the ashes
     stand(i, 7, 140)
 SKY["t"] = 0
@@ -1047,6 +1139,7 @@ for f in range(max(FLIGHT2, BIG_LAG + FLIGHT1)):                         # the f
     if f == DOUBLE_AT: SUB["on"] = True; SUB["words"] = 1                 # DOUBLE, with the small eagle
     if f == FREEDOM_AT: SUB["words"] = 2                                   # FREEDOM, with the big one
     if f1 == BIG_MID: STILL_AT = len(frames)                             # (the still: the close eagle at the name)
+    if f == FREEDOM_AT + GROW_AFTER: SUB["g"] = 0                         # both words up a moment: they start to grow
     stand(8, 0, 80, f1 if 0 <= f1 < FLIGHT1 else None, f if f < FLIGHT2 else None)
 REV["t"] = None
 for i in range(4):                                                       # and it stands on
