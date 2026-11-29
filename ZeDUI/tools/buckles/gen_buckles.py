@@ -216,7 +216,7 @@ def axe_head(origin, u, flip=1):
 
 def fireoff():
     b = make_plate("fireofficer")
-    crossed_axes(b, "bronze")                                                                          # (Hermit, Nov 28 2026: Timber's crossed axes behind the hydrant)
+    crossed_axes(b, "silver")                                                                          # (Hermit, Nov 28 2026: Timber's crossed axes behind the hydrant, in silver)
     hyd = FIELD_H + 2.0                                                                                # (the hydrant stands in front of them)
     axes = b.raised.copy()
     b.relief(M().rect(7, 26, 43, 1), height=0.5, bevel=1)                                           # pavement

@@ -74,6 +74,6 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **Police:** a silver laurel sprig curving up each side of the star, a two-tone badge's wreath.
   - **A little colour** (the director): Ranger's pines in green enamel before a bronze range and RANGER on a yellow ribbon, Farmer's barn in barn red, its doorway open with an amber stone domed like a hay pile in it, a white picket fence by it, and FARMER on a green ribbon in white letters, a larger turquoise stone in Rancher's steer brow (the skull 15 percent larger to hold it, the horns kept), Welder's lens in dark green welding glass and the arc a light blue four-point star gem, Construction's hard hat in safety yellow. `green` and `yellow` are new ramps, last in `RAMPS`.
   - **Doctor:** the caduceus's snakes in green enamel and a ruby on its finial.
-  - **Fire Dept:** the hydrant in safety yellow, Timber's crossed bronze axes behind it (`crossed_axes()`, shared).
+  - **Fire Dept:** the hydrant in safety yellow, Timber's crossed axes behind it in silver (`crossed_axes()`, shared).
   - **Timber:** the log and both axes in bronze on the black iron.
   - **Engineer:** a truss bridge in profile in place of the gears (the director's pick over a circuit board), in bronze: its top chord between sloped end posts, verticals and diagonals sloping to the middle, on two piers, no water.
