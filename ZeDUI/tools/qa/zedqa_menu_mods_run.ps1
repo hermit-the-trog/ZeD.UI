@@ -20,7 +20,9 @@ param(
     [int]$TimeoutSec = 300,
     [int]$Width = 0,    # (Nov 2 2026) with -Height: a window of that size (pzlaunchwin.ps1 -MainMenu), ZeD's UI scale Auto,
     [int]$Height = 0,   #   the fullscreen options put back after (pzrestorewin.ps1); 0 = fullscreen at 1.75x as before
-    [string]$Maps = ""   # (Oct 26 2026, compat round 3) a file of map folder names for default.txt's maps section (Muldraugh, KY added last)
+    [string]$Maps = "",   # (Oct 26 2026, compat round 3) a file of map folder names for default.txt's maps section (Muldraugh, KY added last)
+    [switch]$NoZeD        # (Nov 28 2026, QA) no ZeD_UI in default.txt, the ZeD-off main menu: -ModList holds ZeDQAShim, whose
+                          #   bridge arms at the main menu the same way (its own copy of ZeD's QA bridge)
 )
 $ErrorActionPreference = "Stop"
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -57,7 +59,8 @@ foreach ($n in @("ModFolders.cfg", "ZeD_folder_colors.txt")) {
 try {
     $mapLines = ""
     if ($Maps) { $mapLines = ((@(Get-Content $Maps | ForEach-Object { $_.Trim() } | Where-Object { $_ }) + @("Muldraugh, KY") | ForEach-Object { "    map = $_," }) -join "`r`n") + "`r`n" }
-    $ids = @(Get-Content $ModList | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne "ZeD_UI" }) + @("ZeD_UI")
+    $ids = @(Get-Content $ModList | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne "ZeD_UI" })
+    if (-not $NoZeD) { $ids += @("ZeD_UI") }
     Write-T $Default ("VERSION = 1,`r`n`r`nmods`r`n{`r`n" + (($ids | ForEach-Object { "    mod = $_," }) -join "`r`n") + "`r`n}`r`n`r`nmaps`r`n{`r`n" + $mapLines + "}`r`n")
     $lines = @(($keepOptions -split "\r?\n") | Where-Object { $_ -ne "" -and $_ -notmatch '\|ZeD_UI\|uiScale\|' })
     if ($Width -le 0) { $lines += "combobox|ZeD_UI|uiScale|7" }   # (windowed: no line, ZeD's Auto)
