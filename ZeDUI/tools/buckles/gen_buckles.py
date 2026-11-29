@@ -998,9 +998,9 @@ def mechanics():
     b.relief(small, height=0.4, bevel=0.5, on=FIELD_H + 0.1, mat="blue", flat=True, polish=1.0)
     num = "WRENCH"
     nw = sum(len(glyphs[c][0]) + 1 for c in num) - 1
-    x = int(round(C - nw / 2.0)) - 2; m = np.zeros((H, W), bool)                                       # (Hermit: 3 px left of where it sat)
+    x = int(round(C - nw / 2.0)) - 1; m = np.zeros((H, W), bool)                                       # (Hermit: 2 px left of where it first sat)
     for c in num:                                                                                        # (Hermit: taller) 10 rows
-        m |= rows_mask(glyphs[c], x, 16); x += len(glyphs[c][0]) + 1
+        m |= rows_mask(glyphs[c], x, 17); x += len(glyphs[c][0]) + 1
     b.relief(m, height=1.2, bevel=0.8, on=FIELD_H + 0.2, mat="blue", polish=1.0)                        # the number, embossed
     # (Hermit, Nov 28 2026: "it's still a belt buckle ... a nice belt buckle ... brass, pewter, silver, not white") the
     # plate is the buckle's own metal; only the lettering and the band are enamel. Its face light ("much lighter metal"),
