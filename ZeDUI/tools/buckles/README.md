@@ -49,7 +49,7 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - Gold: burglar (blue globe, red stones).
   - Gold plate: doctor, burger flipper.
   - Silver plate: security (oval), chef (French blue enamel field), tailor, rancher, fitness (a thin frame round a black enamel sign).
-  - Steel: construction, engineer, metalworker.
+  - Steel: construction, engineer (red truss bridge), metalworker.
   - Bronze: angler (turquoise water).
   - Copper: carpenter, electrician (brass bolt, red ribbon).
   - Black iron with brass ribbons: lumberjack, mechanic, smither.
@@ -69,10 +69,11 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **Security:** a wide oval silver plate in place of the round one, so SECURITY sits inside the plate; the star a touch smaller.
   - **Angler:** the field antiqued dark (patina), as a trophy buckle's, so the polished bass stands off it; the bass leaps a little more (20 degrees); a band of turquoise enamel water under the fish, its top rolling in long low waves (the director), in place of the arc under the fish, which read as a stray bar. The jaw opens low on the head, under the eye, as a bass's does.
   - **Forge:** a narrower anvil, its horn shorter, the waist and foot in step (the director: "too wide ... the proportions are off").
-  - **Security:** five stars: the big one in the middle and two smaller ones each side, stepping down and out (the director, after a flashlight and walkie-talkie were tried).
+  - **Security:** five bronze stars on the silver: the big one in the middle and two smaller ones each side, stepping down and out (the director, after a flashlight and walkie-talkie were tried); SECURITY on a bronze ribbon.
   - **Kentucky:** KENTUCKY on a Kentucky blue ribbon in white letters.
   - **Police:** a silver laurel sprig curving up each side of the star, a two-tone badge's wreath.
   - **A little colour** (the director): Ranger's pines in green enamel before a bronze range and RANGER on a yellow ribbon, Farmer's barn in barn red, its doorway open with an amber stone domed like a hay pile in it, a white picket fence by it, and FARMER on a green ribbon in white letters, a larger turquoise stone in Rancher's steer brow (the skull 15 percent larger to hold it, the horns kept), Welder's lens in dark green welding glass and the arc a light blue four-point star gem, Construction's hard hat in safety yellow. `green` and `yellow` are new ramps, last in `RAMPS`.
   - **Doctor:** the caduceus's snakes in green enamel and a ruby on its finial.
   - **Fire Dept:** the hydrant in safety yellow.
   - **Timber:** the log and both axes in bronze on the black iron.
+  - **Engineer:** a steel truss bridge in profile in place of the gears (the director's pick over a circuit board): red-painted steel, its top chord between sloped end posts, verticals and diagonals sloping to the middle, on two stone piers over blue water.

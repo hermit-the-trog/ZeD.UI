@@ -276,14 +276,15 @@ def constructionworker():
 
 def securityguard():
     b = make_plate("securityguard")
-    b.relief(M().poly(star_pts(C, 15.0, 9.2, 3.8)), height=2.2, pyramid=True, polish=1.0)
-    b.dome(C, 15.0, 1.9, 1.9, height=0.7, on="current")
+    # (Hermit, Nov 28 2026: the stars and the ribbon bronze, on the silver plate)
+    b.relief(M().poly(star_pts(C, 15.0, 9.2, 3.8)), height=2.2, pyramid=True, mat="bronze", polish=1.0)
+    b.dome(C, 15.0, 1.9, 1.9, height=0.7, on="current", mat="bronze")
     # (Hermit, Nov 28 2026: "just put 5 stars, 1 big star and then 2 on each side of the big star") two smaller stars
     # each side of the big one, stepping down and out in an arc
     for sgn in (-1, 1):
         for (dx, y, R, r) in ((13.5, 17.0, 3.8, 1.6), (19.0, 20.0, 3.0, 1.25)):
-            b.relief(M().poly(star_pts(C + sgn * dx, y, R, r)).get() & b.field, height=1.4, bevel=0.7, polish=1.0)
-    b.ribbon("SECURITY", y=27)
+            b.relief(M().poly(star_pts(C + sgn * dx, y, R, r)).get() & b.field, height=1.4, bevel=0.7, mat="bronze", polish=1.0)
+    b.ribbon("SECURITY", y=27, mat="bronze")
     return b
 
 
@@ -823,15 +824,33 @@ def gear(b, cx, cy, r, teeth, tooth_h, height, on, bore, tw=1.4):
     return m
 
 def engineer():
+    """A steel truss bridge in profile (Hermit, Nov 28 2026: the bridge, in place of the gears). A through truss in
+    red-painted steel, its top chord between sloped end posts, verticals and diagonals in each panel, on two stone
+    piers over a strip of blue water"""
     b = make_plate("engineer")
-    gear(b, 38.5, 19, 5.6, 9, 2.2, 1.6, FIELD_H + 0.2, 0, tw=1.25)
-    b.dome(38.5, 19, 2.2, 2.2, height=0.7, on="current", polish=1.0); b.cut(pix((38, 18), (38, 19)), 0.6)
-    gear(b, 22.5, 14.5, 8.0, 12, 2.4, 1.9, FIELD_H + 0.6, 0, tw=1.3)
-    b.dome(22.5, 14.5, 3.4, 3.4, height=1.1, on="current", polish=1.0)                                 # boss
-    b.cut(M().ellipse(22.5, 14.5, 1.2, 1.2), 0.9)                                                      # bore
-    for k in range(4):                                                                                  # spokes between boss and rim
-        a = math.pi / 4 + k * math.pi / 2
-        b.cut(M().ellipse(22.5 + 5.6 * math.cos(a), 14.5 + 5.6 * math.sin(a), 0.9, 0.9), 0.35)
+    on = FIELD_H + 0.3
+    yt, yd = 9.5, 20.0                                                                                # top chord, deck
+    xs = [13.0, 19.2, 25.4, 31.6, 37.8, 44.0]                                                         # the panel points
+    truss = M()
+    truss.line([(xs[0], yt), (xs[-1], yt)], 1.3)                                                       # top chord
+    truss.line([(7.5, yd), (xs[0], yt)], 1.3).line([(49.5, yd), (xs[-1], yt)], 1.3)                  # end posts
+    for x in xs: truss.line([(x, yt), (x, yd)], 0.9)                                                  # verticals
+    for i in range(len(xs) - 1):                                                                      # diagonals, sloping to the middle
+        x0, x1 = xs[i], xs[i + 1]
+        if x1 <= C: truss.line([(x0, yt), (x1, yd)], 0.9)
+        else: truss.line([(x0, yd), (x1, yt)], 0.9)
+    b.relief(truss.get(0.4), height=1.3, bevel=0.8, on=on, mat="red", flat=True, polish=1.0)
+    b.relief(M().rect(6, yd, 45, 2), height=1.6, bevel=0.8, on=on, mat="red", polish=1.0)           # the deck
+    for px in (16, 39):                                                                               # stone piers
+        b.relief(M().rect(px, yd + 2, 3, 5), height=1.4, bevel=0.8, on=FIELD_H + 0.2, polish=0.6)
+    # the water under it: blue enamel, a rolling top, on the bare field
+    yy, xx = np.mgrid[0:H, 0:W]
+    top = {x: 24 + (0, 0, 1, 1)[x % 4] for x in range(5, 53)}
+    water = np.zeros((H, W), bool)
+    for x, t in top.items(): water[t:27, x] = True
+    water &= b.field & ~b.raised
+    b.relief(water, height=0.3, bevel=0.5, on=FIELD_H + 0.05, mat="frenchblue", flat=True, polish=1.0)
+    for y_, x_ in zip(*np.nonzero(water)): b.lock[(int(x_), int(y_))] = 6 if y_ == top[int(x_)] else 4
     b.ribbon("ENGINEER")
     return b
 
