@@ -105,9 +105,15 @@ def farmer():
     b.relief(pix((7, 19), (9, 19), (11, 19), (13, 19)), height=0.8, bevel=1, mat="white", flat=True, polish=1.0)   # the points
     barn = M().poly([(14, 17), (17, 11), (24.5, 7), (32, 11), (35, 17)]).rect(16, 16, 18, 10)
     b.relief(barn, height=1.7, bevel=1.6, mat="red")                                                # (Nov 28 2026: barn red)
-    b.cut(M().rect(20, 18, 9, 1).rect(20, 18, 1, 8).rect(28, 18, 1, 8), 0.6)                      # door frame
-    b.cut(M().line([(21, 19), (27.5, 25)], 1).line([(27.5, 19), (21, 25)], 1), 0.45)               # X brace
-    b.paint(M().rect(20, 18, 9, 8).get() & b.solid, "white")                                        # (Hermit, Nov 28 2026: the door white)
+    # (Hermit, Nov 28 2026: "Remove the barn door. Instead put an amber gem in there to represent hay pile") the
+    # doorway open and dark, an amber stone domed like a hay pile in it, lit from the upper left
+    door = M().rect(20, 18, 9, 8).get()
+    b.cut(door, 0.8)
+    hay = M().ellipse(24.5, 26.0, 3.4, 4.2).get() & door
+    b.relief(hay, height=1.2, bevel=1.6, on="current", mat="amber", polish=1.0)
+    for y_, x_ in zip(*np.nonzero(hay)):
+        b.lock[(int(x_), int(y_))] = 6 if (x_ < 24 and y_ < 23) else 5 if y_ < 24 else 4
+    b.lock[(23, 22)] = 7
     b.cut(M().rect(23, 11, 3, 3), 0.7)                                                               # hay loft
     b.cut(M().line([(16.5, 15.5), (32.5, 15.5)], 1), 0.35)                                           # eave
     b.cylinder(38, 10, 8, 16, height=2.0)                                                            # silo
