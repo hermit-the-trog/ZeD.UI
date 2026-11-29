@@ -33,7 +33,7 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
 
 - `PLATES` in `gen_buckles.py` sets each profession's metal and plate shape.
 - Each emblem is a function.
-- The electrician's fist is drawn pixel by pixel in `FIST`.
+- The electrician's spark gap is drawn in `electrician()`; the old fist sprite (`FIST`) is kept but unused.
 - `engine.py` holds the metal ramps (sampled from vanilla's medals, coins and badges), the plate shapes, the ribbon and the lighting.
 - The belt preview shows vanilla icons in the slots if you first run `pz_unpack.py` on `media/texturepacks/UI2.pack`. Without them the slots render empty.
 
@@ -64,7 +64,7 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
 - **Final pass (Nov 28 2026):**
   - **Chef:** the knife is a chef's knife, not a hunting knife: a broad blade with a straight spine, a deep heel and the edge curving up to the point, no guard, the handle in line with the spine. The fork and the knife sit 2 px lower, level with the toque, and their handles run 3 px further down. The field is French blue enamel inside the silver rim, CHEF in white on a French blue ribbon (the director: "a French blue, like a Le Cordon Bleu"); `frenchblue` is a new ramp, last in `RAMPS`. The toque band's second pleat from the right is red, the head chef's stripe.
   - **Nurse:** redrawn. Florence Nightingale's lamp in a laurel wreath: a brass oil lamp, an amber stone cut to a flame's shape set in a brass bezel at its spout (the director: a gemstone, not a flame on metal), NURSE in white on a red ribbon. The old cross and RN "shows no respect to nurses at all" (the director); the lamp is nursing's own emblem, the one on the pins nurses are given when they graduate. `amber` is a new ramp in `engine.py`, last in `RAMPS` so every other material keeps its index.
-  - **Electrician:** the creases between the fingers are shallow, a soft shadow, and each knuckle is lit. Cut deep and black they read as "111" at 1x. The bolt is brass and LOCAL 369 sits on a red ribbon in brass letters.
+  - **Electrician:** redrawn as a spark gap (the director: the union fist throwing a bolt would not draw at this size). A steel rod comes in from each side through a ribbed porcelain insulator and ends in a point; a white-hot spark jumps the gap in the middle with a tight gold glow and a few sparks. LOCAL 369 on a red ribbon in brass letters. The fist sprite (`FIST`, `fist3`) stays in the file, unused.
   - **Garage:** the crossed wrenches are a quarter heavier and in chrome (`wrench(..., mat="silver", k=1.25)`). Thin and in the plate's own iron they sank into it.
   - **Security:** a wide oval silver plate in place of the round one, so SECURITY sits inside the plate; the star a touch smaller.
   - **Angler:** the field antiqued dark (patina), as a trophy buckle's, so the polished bass stands off it; the bass leaps a little more (20 degrees); a band of turquoise enamel water under the fish, its top rolling in long low waves (the director), in place of the arc under the fish, which read as a stray bar. The jaw opens low on the head, under the eye, as a bass's does.

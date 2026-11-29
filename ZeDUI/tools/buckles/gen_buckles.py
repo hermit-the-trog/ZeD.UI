@@ -717,10 +717,35 @@ def fist3(b, ox, oy, arm_len=11, arm_w=(5, 14), sleeve=True):
     for kx in (3, 7, 11, 15): b.lock[(ox + kx, oy)] = 7               # each knuckle catches the light
 
 def electrician():
+    """A spark gap (Hermit, Nov 28 2026: the union fist throwing a bolt would not draw at this size; "two points spread
+    apart with a spark connection in between ... the spark in the center ... two ... rods coming from each side"). A
+    steel rod comes in from each side of the plate through a white ceramic insulator and ends in a point; a bright
+    spark jumps the gap between them in the middle, a few sparks thrown off it. LOCAL 369 on a red ribbon in brass"""
     b = make_plate("electrician")
-    pts = [(px + 8, py + 0.5) for px, py in STAND]
-    b.relief(M().poly(pts), height=2.0, bevel=1.0, on=FIELD_H + 0.2, mat="brass", polish=1.0)       # the bolt in brass (Hermit, Nov 28 2026)
-    fist3(b, 11, 6, sleeve=False)                                                                      # raised fist closing on the bolt's edge
+    on = FIELD_H + 0.3
+    cy = 15.5
+    for sgn in (-1, 1):
+        x_out, x_tip = C + sgn * 23.5, C + sgn * 6.5                                                 # the plate's edge, the point
+        b.relief(tube([(x_out, cy), (C + sgn * 11.0, cy)], [4.0, 4.0]), height=1.5, bevel=1.2, on=on, mat="steel", polish=1.0)
+        b.relief(M().poly([(C + sgn * 11.2, cy - 2.0), (x_tip, cy - 0.3), (x_tip, cy + 0.3), (C + sgn * 11.2, cy + 2.0)]),
+                 height=1.6, bevel=0.8, on=on, mat="steel", polish=1.0)                                # the point
+        # a porcelain insulator on the rod: a white drum with two grooves cut round it, three ribs
+        x0, x1 = sorted((C + sgn * 14.5, C + sgn * 20.5))
+        ins = M(); ins.d.rounded_rectangle([x0 * SS, (cy - 3.0) * SS, x1 * SS - 1, (cy + 3.0) * SS - 1], radius=1.2 * SS, fill=255)
+        b.relief(ins, height=1.9, bevel=1.0, on=on, mat="white", polish=1.0)
+        for gx in (x0 + 2, x0 + 4): b.cut(M().rect(int(gx), int(cy - 2.5), 1, 5).get(), 0.45, patina=False)
+    # the spark: a jagged arc leaping the gap from point to point, white hot, a fork off it, a tight gold glow, sparks
+    main = [(C - 6.5, cy), (C - 4.0, cy - 3.4), (C - 1.4, cy + 2.4), (C + 1.2, cy - 3.0), (C + 3.8, cy + 2.6), (C + 6.5, cy)]
+    arc = M().line(main, 1.0).get(0.4)
+    arc |= M().line([(C + 1.2, cy - 3.0), (C + 2.6, cy - 6.2)], 0.9).get(0.4)
+    glow = ndi.binary_dilation(arc) & ~arc & b.field & ~b.raised
+    b.relief(glow, height=0.3, bevel=0.5, on=FIELD_H + 0.1, mat="goldplate", flat=True, polish=1.0)
+    b.relief(arc, height=0.8, bevel=0.5, on=on + 0.4, mat="goldplate", flat=True, polish=1.0)
+    for y_, x_ in zip(*np.nonzero(glow)): b.lock[(int(x_), int(y_))] = 4
+    for y_, x_ in zip(*np.nonzero(arc)): b.lock[(int(x_), int(y_))] = 7
+    for (x, y) in ((C - 5.0, cy - 5.5), (C + 5.5, cy - 5.0), (C - 4.5, cy + 5.0), (C + 5.0, cy + 5.5)):
+        b.relief(pix((int(x), int(y))), height=0.5, bevel=1, on=FIELD_H + 0.1, mat="goldplate", flat=True, polish=1.0)
+        b.lock[(int(x), int(y))] = 6
     b.ribbon("LOCAL 369", style="red", letters="brass")                     # (Hermit: LOCAL 369 red)
     return b
 
