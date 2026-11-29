@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/compat_top_a.txt (Nov 28 2026, QA): the top-1,000 audit's installed "test first" mods with ZeD on
+# (compat_top_a.lua). The save's mod list: compat_top_a_mods.txt + ZeD_UI, through zedqa_mods_run.ps1; Authentic Z and
+# Containers! are copied from the Workshop folder into Zomboid/mods for the run (-nosteam) and taken out after.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+compat_top_a.lua | ctop | timeout=600
