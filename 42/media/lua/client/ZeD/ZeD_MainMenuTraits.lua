@@ -30,10 +30,32 @@ local U  = MM.U
 local UI = MM.ui
 
 -- design units
-local HEAD_H, PROF_H, TRAIT_H, SKILL_H = 26, 44, 30, 26
+local HEAD_H, PROF_H, TRAIT_H, SKILL_H = 26, 50, 30, 26   -- (PROF_H 50, was 44: room for the buckle at a whole multiple)
 local PROF_PIC_W, PROF_PIC_H, TRAIT_ICON = 42, 30, 18
 local HELP_H = 54
 local SHARE = { 0.34, 0.31, 0.35 }
+
+-- (Hermit, Nov 28 2026: "Use the belt buckle art in the new game professions selection") each profession row shows the
+-- belt's buckle for it (media/textures/ZeD/buckles/buckle_<id>.png, 58 x 40 texels, ZeD_Belt.lua), drawn at the
+-- largest whole multiple that fits the row, nearest filtered, so its pixels stay square. The id is the profession's
+-- name after "base:", as the belt reads it. A profession with no buckle (a mod's) keeps its own icon.
+local BUCKLE_DIR, BUCKLE_W, BUCKLE_H, NEAREST = "media/textures/ZeD/buckles/buckle_", 58, 40, 3
+local _buckles = {}
+local function profBuckle(pr)
+    local id = nil
+    pcall(function() id = pr:getType():getName() end)
+    if id == nil then return nil end
+    id = string.lower(tostring(id)):match("([^:]+)$")
+    if not id then return nil end
+    local t = _buckles[id]
+    if t == nil then
+        t = false
+        pcall(function() t = Texture.getSharedTexture(BUCKLE_DIR .. id .. ".png", NEAREST) or false end)
+        _buckles[id] = t
+    end
+    return t or nil
+end
+ZeD_MainMenuTraitsBuckle = profBuckle   -- (for QA's check: the texture a profession row draws, or nil)
 
 local function ms() return MainScreen and MainScreen.instance end
 local function prof() local m = ms(); return m and m.charCreationProfession end
@@ -431,9 +453,17 @@ function ZeD_MMTraits:drawRow(r, x, y, w, h, onFocus)
     local midY = y + math.floor(h / 2)
     if r.kind == "prof" then
         local pr = r.item.item
-        local tex = pr:getTexture()
         local pw, ph = T.px(PROF_PIC_W), T.px(PROF_PIC_H)
-        if tex then self:drawTextureScaledAspect(tex, x + T.px(8), midY - math.floor(ph / 2), pw, ph, 1, 1, 1, 1) end
+        local buckle = profBuckle(pr)
+        if buckle then
+            -- the belt's buckle, the largest whole multiple that fits the row with a little room
+            local k = math.max(1, math.floor((h - T.px(4)) / BUCKLE_H))
+            pw, ph = BUCKLE_W * k, BUCKLE_H * k
+            self:drawTextureScaled(buckle, x + T.px(8), midY - math.floor(ph / 2), pw, ph, 1, 1, 1, 1)
+        else
+            local tex = pr:getTexture()
+            if tex then self:drawTextureScaledAspect(tex, x + T.px(8), midY - math.floor(ph / 2), pw, ph, 1, 1, 1, 1) end
+        end
         local cost = signed(pr:getCost())
         local cw = MM.textW(f2, cost)
         self:drawText(cost, x + w - T.px(10) - cw, midY - math.floor(MM.fontH(f2) / 2), d.r, d.g, d.b, d.a or 1, f2)
