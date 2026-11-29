@@ -63,7 +63,7 @@ PLATES = {
     "unemployed":         ("brass",     lambda: shape_rect("round", 5), {}),
     "fireofficer":        ("brass",     shape_concave, {}),
     "parkranger":         ("pewter",    shape_arch, {}),
-    "constructionworker": ("steel",     shape_round, {}),                 # (Hermit, Nov 28 2026: round)
+    "constructionworker": ("steel",     lambda: shape_saw(depth=1.7, teeth=32), {"beads": False}),   # (Hermit, Nov 28 2026: round; a saw blade, finer than Timber's)
     "securityguard":      ("silver",    shape_oval, {}),                 # (Nov 28 2026: oval; the round plate was narrower than SECURITY)
     "carpenter":          ("copper",    lambda: shape_rect("square"), {}),
     "chef":               ("silver",    shape_octagon, {}),
@@ -72,7 +72,7 @@ PLATES = {
     "doctor":             ("goldplate", shape_octagon, {}),
     "veteran":            ("brass",     lambda: shape_rect("chamfer", 4), {}),
     "nurse":              ("pewter",    shape_cushion, {}),
-    "lumberjack":         ("iron",      shape_round, {}),                 # (Hermit, Nov 28 2026: round)
+    "lumberjack":         ("iron",      lambda: shape_saw(), {"beads": False}),   # (Hermit, Nov 28 2026: round; its edge a saw blade)
     "fitnessinstructor":  ("silver",    lambda: shape_rect("round", 4), {"rim": 2, "beads": False, "stipple": 0}),
     "burgerflipper":      ("goldplate", lambda: shape_rect("round", 5), {}),
     "electrician":        ("copper",    shape_octagon, {}),
@@ -92,6 +92,17 @@ RIBBON_METAL = {"lumberjack": "brass", "mechanics": "brass", "smither": "brass"}
 LOWER = {"farmer": 3, "unemployed": 3, "fireofficer": 3, "parkranger": 3, "constructionworker": 2, "securityguard": 3,
          "carpenter": 3, "repairman": 3, "fisherman": 2, "veteran": 3, "nurse": 2, "lumberjack": 3, "metalworker": 3,
          "smither": 3, "rancher": 3}
+
+
+def shape_saw(r=18.5, depth=2.8, teeth=20, cx=28.5, cy=19.5):
+    """a circular saw blade: sawtooth teeth round a circle, each rising slowly to its tip and dropping sharp, all one way
+    (Hermit, Nov 28 2026: "The edge of the timber buckle should be a saw blade")"""
+    pts = []
+    for i in range(teeth):
+        a0 = 2 * math.pi * i / teeth; a1 = 2 * math.pi * (i + 0.82) / teeth; a2 = 2 * math.pi * (i + 0.84) / teeth
+        for a, rr in ((a0, r - depth), (a1, r), (a2, r - depth)):
+            pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    return M().poly(pts)
 
 
 def make_plate(name):
@@ -292,7 +303,7 @@ def constructionworker():
         b.relief(M().arc(C + dx * 0.15, 20, abs(dx) + 0.6, 13.4, 200 if dx < 0 else 270, 270 if dx < 0 else 340, 1.2).get(0.5) & dome, height=0.45, bevel=1, on="current", flat=True, polish=1.0)
     b.relief(M().rect(27, 6.5, 3, 13).get() & dome, height=0.5, bevel=1, on="current", flat=True, polish=1.0)   # centre rib
     b.paint((dome | brim) & b.solid, "yellow")                                                      # the ribs yellow too
-    b.ribbon("LOCAL 189")
+    b.ribbon("LOCAL189")                                                         # (Hermit, Nov 28 2026: no space, a narrower ribbon)
     return b
 
 def securityguard():
@@ -628,6 +639,7 @@ def crossed_axes(b, mat="bronze", handle=None, k=1.0):
 
 def lumberjack():
     b = make_plate("lumberjack")
+    b.paint(b.plate_mask & ~b.field, "steel")                                                        # the blade's toothed rim in bright steel
     crossed_axes(b, "bronze", handle="red", k=0.8)                                                     # (Hermit, Nov 28 2026: bronze heads, red handles; smaller for the round plate)
     # the log across the bottom, end grain to the left
     lg = FIELD_H + 0.6
@@ -636,7 +648,7 @@ def lumberjack():
         b.cut(M().rect(x, y, w, 1), 0.3)
     b.relief(M().ellipse(15.5, 23.0, 2.6, 3.2), height=2.0, bevel=1.2, on=lg, mat="bronze", polish=0.4)
     b.cut(M().ellipse(15.5, 23.0, 1.6, 2.0).get() & ~M().ellipse(15.5, 23.0, 0.9, 1.2).get(), 0.25)
-    b.ribbon("TIMBER")
+    b.ribbon("LUMBER")                                                           # (Hermit, Nov 28 2026: LUMBER, not TIMBER)
     return b
 
 
@@ -1037,6 +1049,12 @@ def smither():
     for (x, y) in ((26, 9), (24, 11), (27, 6), (22, 8)):                                               # sparks off the face: very
         b.relief(pix((x, y)), height=0.6, bevel=1, flat=True, mat="amber", polish=1.0)                 #  small amber gems (Hermit)
         b.lock[(x, y)] = 7 if (x, y) == (27, 6) else 6
+    # (Hermit, Nov 28 2026: "two lines below the hammerhead striking the anvil ... also need gems encrusted") the two
+    # bright strokes where the head meets the anvil, set with amber like the sparks
+    strike = [(35, 14), (36, 14), (34, 15), (35, 15), (38, 13), (38, 14), (38, 15), (37, 16)]
+    b.paint(pix(*strike) & b.solid, "amber")
+    for (x, y) in strike: b.lock[(x, y)] = 6
+    b.lock[(38, 13)] = 7; b.lock[(36, 14)] = 7
     b.ribbon("FORGE")
     return b
 
