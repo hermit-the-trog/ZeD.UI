@@ -304,7 +304,22 @@ end
 -- own footer strip says themeFooter = false and goes without until it moves onto the line.
 function ZeD_Window:footerHeight()
     if self.themeFooter == false then return 0 end
+    if self.footerWhenUsed and self._footIdle then return 0 end
     return ZeD.T.px(HELP_H)
+end
+
+-- A window with footerWhenUsed (the Character and World windows) folds its help line away while it has nothing to
+-- say: not in use (ZeD_Window:_inUse, the pointer on it or the pad's focus), no status line of its own (the picked
+-- line), no resize under way. Worked out once a frame, in the frame's draw, so every footerHeight of the frame
+-- agrees (QA's visual noise audit 9, Nov 20 2026: a blank strip at the foot of the window most of the time).
+function ZeD_Window:_footerIdleNow()
+    if self._rzLit or self.resizing or self.moving then return false end
+    if self:_inUse() then return false end
+    if self.getStatusLine then
+        local ok, s = pcall(self.getStatusLine, self)
+        if ok and s and s ~= "" then return false end
+    end
+    return true
 end
 
 -- A window of player 2 to 4 draws in that player's own theme in split view (PlayerTheme.lua): the switch goes
@@ -838,6 +853,8 @@ function ZeD_Window:_drawFrame()
     end
     -- this window's own see-through (solid while in use), after the accent's surfaces
     self:_swapSurfaces()
+    -- the help line folded away while there is nothing to say (footerWhenUsed: footerHeight)
+    if self.footerWhenUsed then self._footIdle = self:_footerIdleNow() end
 
     self:_keepOverlayLast()
     ZeD.Surface.beginFrame(self)
@@ -929,8 +946,13 @@ local function _promptsFor(el, win)
     end
     labels = labels or {}
     local pA, pH, pX, pB = _pv(el.promptA, win, el), _pv(el.promptHold, win, el), _pv(el.promptX, win, el), _pv(el.promptB, win, el)
-    if el.onActivate     and pA ~= false then out[#out + 1] = { glyph = "A", label = pA or ZeD.tr(labels.a or "UI_ZeD_Prompt_Select") } end
-    if el.onHoldActivate and pH ~= false then out[#out + 1] = { glyph = "A", label = ZeD.tr("UI_ZeD_Prompt_Hold", pH or ZeD.tr(labels.hold or "UI_ZeD_Prompt_Use")) } end
+    -- (QA's visual noise audit, Words: "(A) Card  (A) Smoke (hold)" showed A twice; with both, one prompt reads
+    -- "(A) Card, hold: Smoke")
+    local aTap = (el.onActivate and pA ~= false) and (pA or ZeD.tr(labels.a or "UI_ZeD_Prompt_Select")) or nil
+    local aHold = (el.onHoldActivate and pH ~= false) and (pH or ZeD.tr(labels.hold or "UI_ZeD_Prompt_Use")) or nil
+    if aTap and aHold then out[#out + 1] = { glyph = "A", label = ZeD.tr("UI_ZeD_Prompt_TapHold", aTap, aHold) }
+    elseif aTap then out[#out + 1] = { glyph = "A", label = aTap }
+    elseif aHold then out[#out + 1] = { glyph = "A", label = ZeD.tr("UI_ZeD_Prompt_Hold", aHold) } end
     if el.onContextMenu  then if pX ~= false then out[#out + 1] = { glyph = "X", label = pX or ZeD.tr(labels.x or "UI_ZeD_Prompt_Menu") } end
     elseif el.onReset    then out[#out + 1] = { glyph = "X", label = ZeD.tr("UI_ZeD_Prompt_Reset") } end
     if el.onCancel       and pB ~= false then out[#out + 1] = { glyph = "B", label = pB or ZeD.tr(labels.b or "UI_ZeD_Prompt_Back") } end
@@ -959,6 +981,10 @@ function ZeD_Window:_footerPrompts()
     local Focus, Det = I and I.Focus, I and I.Detector
     if not (Det and Det.getMode and Det.getMode(self.playerNum) == "gamepad") then return nil end
     if not (Focus and Focus.getFocusedWindow and Focus.getFocusedWindow(self.playerNum) == self) then return nil end
+    -- (Nov 15 2026, add-on hooks: while X holds a thing in place mode, GridLayout.lua, the line reads its own buttons:
+    -- D-pad Move, A Turn, X Place (let go), B Cancel)
+    local placing = ZeD.GridLayout and ZeD.GridLayout.padPrompts(self.playerNum)
+    if placing then return placing end
     local el = Focus.getFocusedElement and Focus.getFocusedElement(self)
     local prompts = _promptsFor(el, self)
     pcall(_addListPrompts, self, prompts)
@@ -1096,12 +1122,33 @@ function ZeD_Window:_drawHelpLine(p, w, h, lit)
     if fH > 0 then
         local fY = h - fH
         local fw = frameW(T)
+        local prompts = self:_footerPrompts()
+        local says = (prompts and #prompts > 0) or (text and text ~= "") or lit
+        -- (QA's visual noise audit 9, Nov 20 2026: a strip with nothing to say is not drawn. It keeps its room, so
+        -- nothing moves under the pointer, and wears the body's surface; a help line, the controller's prompts or
+        -- a resize handle bring the strip back.)
+        if not says then
+            -- (under a button band, the main menu's, the band's own surface: the band runs to the foot)
+            local bandEnd = self._bandY and self._bandH and (self._bandY + self._bandH)
+            local under = bandEnd and math.abs(bandEnd - fY) <= T.px(2)
+            -- (the director, Nov 22 2026: "It's not drawing the border lines in the footer when there is no hint":
+            -- an empty strip is drawn as the strip, with its line, just without words; under a button band it stays
+            -- the band's own surface, which already ends in its line)
+            if under then
+                ZeD.Surface.fill(p, 0, fY, w - grow, fH, "surf2")
+            else
+                ZeD.Surface.fill(p, 0, fY, w - grow, fH, "surf2")
+                local bs0 = T.borderS
+                p:drawRect(fw, fY, w - 2 * fw, T.hair, bs0.a, bs0.r, bs0.g, bs0.b)
+            end
+            if grow > 0 then drawGrow(p, w - grow, h - grow, grow, false, false) end
+            return
+        end
         ZeD.Surface.fill(p, 0, fY, w - grow, fH, "surf2")
         local bs = T.borderS
         p:drawRect(fw, fY, w - 2 * fw, T.hair, bs.a, bs.r, bs.g, bs.b)
         local x0 = (lit == "sw") and (grow + T.px(6)) or T.px(10)
         local maxX = w - grow - T.px(10)
-        local prompts = self:_footerPrompts()
         if prompts and #prompts > 0 then
             drawPrompts(p, prompts, x0, fY, fH, maxX, self.playerNum)
         else
@@ -1114,7 +1161,8 @@ function ZeD_Window:_drawHelpLine(p, w, h, lit)
             end
         end
     end
-    if grow > 0 then drawGrow(p, w - grow, h - grow, grow, lit == "se", false) end
+    -- (the grow box goes with a folded help line: the pointer on the window brings both back)
+    if grow > 0 and not (fH == 0 and self.footerWhenUsed) then drawGrow(p, w - grow, h - grow, grow, lit == "se", false) end
 end
 
 -- the handle of the edge the pointer rests on (or drags): a ridged grip in the accent at the
@@ -1537,6 +1585,11 @@ local function resetWorld(worldWin, defW, defH, gap, screenW, screenL, screenT)
     worldWin._drawerCapLost = 0
     worldWin._lastSetX = worldWin:getX()
     worldWin._preDrawerW = nil
+    -- Back to Loot, as the Character window above and as a press on Loot does (the strip lights Loot and the
+    -- Loot-only code, a container click opening Loot columns, runs again); the size is the reset's own, below,
+    -- not the Loot press's snap width (QA B5-4)
+    worldWin._activeTab = "loot"
+    worldWin._tabUnder = nil
     worldWin._drawerOpen = false
     worldWin._drawerEffW = 0
     worldWin._prevEffW   = 0
@@ -1580,6 +1633,9 @@ function ZeD_Window.resetLayout(which, pn)
         if w and w._rolled and ZeD.Curtain and ZeD.Curtain.finishUnroll then ZeD.Curtain.finishUnroll(w) end
         -- (a drawer its half folded is forgotten: the reset's Loot is what gets saved, WindowHalves)
         if w and w._halves and ZeD.Halves then ZeD.Halves.forgetFold(w) end
+        -- (a window rolled up by the hover comes down first, as goPair does, so the new height is not undone by the
+        -- old preShadeHeight on the next hover) (beast W6)
+        if w and w.windowShaded then w:setWindowShaded(false) end
     end
     if charWin then resetChar(charWin, defW, defH, gap, screenW, screenL, screenT) end
     if worldWin then resetWorld(worldWin, defW, defH, gap, screenW, screenL, screenT) end
@@ -1745,7 +1801,7 @@ function ZeD_Window:update()
         self:openWindowMenu()
     elseif act == "pin" then
         self:setPinned(not self.pinned)
-    elseif (act == "pin:inv" or act == "pin:drawer") and ZeD.Halves then
+    elseif (act == "pin:inv" or act == "pin:drawer" or act == "pin:both") and ZeD.Halves then
         ZeD.Halves.togglePin(self, act:sub(5))
     end
     self:_autoCollapse()
@@ -1793,10 +1849,8 @@ end
 function ZeD_Window:onJoypadDown(button, joypadData)
     -- (Nov 14 2026, punch list 187: Start pauses with a ZeD window holding the pad, as the game's own windows do;
     -- the game routes every button to the focused window, and ZeD's dispatcher has no action for Start)
-    if button == Joypad.Start and joypadData and joypadData.controller and joypadData.controller.onPauseButtonPressed then
-        joypadData.controller:onPauseButtonPressed()
-        return
-    end
+    -- (the one helper every pad holder calls: ZeD.padStart, ZeD_Panel.lua, punch list 263)
+    if ZeD.padStart and ZeD.padStart(button, joypadData, self.playerNum) then return end
     -- (Nov 14 2026, punch list 184: a game cursor up (Place item, a build) while this window holds the pad: the
     -- press is the cursor's, and the windows roll up as the game's inventory does)
     local F = ZeD and ZeD.Input and ZeD.Input.Focus

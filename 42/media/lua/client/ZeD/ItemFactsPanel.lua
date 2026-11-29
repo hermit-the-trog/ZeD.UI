@@ -26,6 +26,7 @@
 -- ============================================================================
 
 require "ZeD/Tr"
+require "ZeD/ZeD_HerbalName"   -- (ZeD.seesNutrition: the game's rule for who reads nutrition, QA K17)
 ZeD = ZeD or {}
 ZeD.ItemFactsPanel = ZeD.ItemFactsPanel or {}
 
@@ -181,7 +182,7 @@ end
 -- ---------------------------------------------------------------------------
 -- NutritionFacts - food
 -- ---------------------------------------------------------------------------
-function M.NutritionFacts(item)
+function M.NutritionFacts(item, playerNum)
     if not item then return nil end
     if not (instanceof and instanceof(item, "Food")) then return nil end
 
@@ -191,7 +192,8 @@ function M.NutritionFacts(item)
     local protein  = safeGet(item, "getProteins")
     local fat      = safeGet(item, "getLipids")
     local carbs    = safeGet(item, "getCarbohydrates")
-    local sickness = safeGet(item, "getPoisonPower")  -- 0 if not poisoned/raw
+    -- (no poison row: the game's food tooltip never shows poison, and the card showed "Sickness risk +10%" on a
+    -- poisonous berry the game hides, with or without Herbalist; QA K3, Nov 25 2026)
     local boredom  = safeGet(item, "getBoredomChange")
     local happy    = safeGet(item, "getUnhappyChange")
 
@@ -209,21 +211,31 @@ function M.NutritionFacts(item)
         },
     }
 
-    -- Group 2: macro nutrients
-    panel.groups[#panel.groups + 1] = {
-        rows = {
-            {label = getText("Tooltip_food_Calories"), value = cal     and tostring(math.floor(cal     + 0.5))             or "-"},
-            {label = getText("Tooltip_food_Prots"),    value = protein and string.format("%d g", math.floor(protein + 0.5)) or "-"},
-            {label = getText("Tooltip_food_Fat"),      value = fat     and string.format("%d g", math.floor(fat     + 0.5)) or "-"},
-            {label = getText("Tooltip_food_Carbs"),    value = carbs   and string.format("%d g", math.floor(carbs   + 0.5)) or "-"},
-        },
-    }
+    -- Group 2: macro nutrients, only where the game's tooltip lists them: a Nutritionist, or a packaged food whose
+    -- label the player can read (Food.DoTooltip; ZeD_HerbalName.lua). A packaged food the player can't read gets the
+    -- game's one Nutrition line with the reason, as the tooltip does (QA K17, Nov 25 2026)
+    local seen, why = true, nil
+    if ZeD.seesNutrition then
+        seen, why = ZeD.seesNutrition(item, getSpecificPlayer and getSpecificPlayer(playerNum or 0) or nil)
+    end
+    if seen then
+        panel.groups[#panel.groups + 1] = {
+            rows = {
+                {label = getText("Tooltip_food_Calories"), value = cal     and tostring(math.floor(cal     + 0.5))             or "-"},
+                {label = getText("Tooltip_food_Prots"),    value = protein and string.format("%d g", math.floor(protein + 0.5)) or "-"},
+                {label = getText("Tooltip_food_Fat"),      value = fat     and string.format("%d g", math.floor(fat     + 0.5)) or "-"},
+                {label = getText("Tooltip_food_Carbs"),    value = carbs   and string.format("%d g", math.floor(carbs   + 0.5)) or "-"},
+            },
+        }
+    elseif why then
+        panel.groups[#panel.groups + 1] = {
+            rows = { {label = getText("Tooltip_food_Nutrition"), value = getText(why), valueClass = "dim"} },
+        }
+    end
 
     -- Group 3: secondary effects
     panel.groups[#panel.groups + 1] = {
         rows = {
-            {label = ZeD.tr("UI_ZeD_Card_SicknessRisk"), value = (sickness and sickness > 0) and string.format("+%d%%", sickness) or "0%",
-             valueClass = (sickness and sickness > 0) and "bad" or "dim"},
             {label = getText("Tooltip_food_Boredom"),    value = boredom and string.format("%+d", math.floor(boredom + 0.5)) or "-",
              valueClass = (boredom or 0) > 0 and "warn" or nil},
             {label = ZeD.tr("UI_ZeD_Card_Happiness"),    value = happy   and string.format("%+d", math.floor(-happy  + 0.5)) or "-"},
@@ -248,6 +260,27 @@ function M.NutritionFacts(item)
             rows[#rows + 1] = {label = getText("Tooltip_food_Fresh"), value = getText("Tooltip_food_Rotten"), valueClass = "bad"}
         elseif safeGet(item, "isFresh") then
             rows[#rows + 1] = {label = getText("Tooltip_food_Fresh"), value = getText("Tooltip_food_Fresh"), valueClass = "good"}
+        elseif (safeGet(item, "getOffAge") or 0) > 0 and (safeGet(item, "getOffAgeMax") or 0) < 1000000000 then
+            -- neither fresh nor rotten: stale, as the loot card says (QA B10-3)
+            rows[#rows + 1] = {label = getText("Tooltip_food_Fresh"), value = getText("Tooltip_food_Stale"), valueClass = "warn"}
+        end
+        -- one row for freezing: "Frozen" once solid, "Freezing" with its percent while it freezes or thaws. Warn
+        -- only while frozen and the food is not one meant to be frozen (the penalties need the flag) (QA B10-3)
+        do
+            local frozen = safeGet(item, "isFrozen")
+            local ftime  = safeGet(item, "getFreezingTime") or 0
+            if frozen or ftime > 0 then
+                local good = false
+                if frozen then
+                    local ok, tagged = pcall(function() return ItemTag and item:hasTag(ItemTag.GOOD_FROZEN) end)
+                    good = (ok and tagged) or safeGet(item, "getType") == "Icecream"
+                end
+                local value
+                if ftime > 0 and ftime < 100 then value = string.format("%d%%", math.floor(ftime + 0.5))
+                else value = getText("Tooltip_food_Frozen") end
+                rows[#rows + 1] = {label = frozen and getText("Tooltip_food_Frozen") or getText("IGUI_invpanel_FreezingTime"),
+                    value = value, valueClass = (frozen and not good) and "warn" or nil}
+            end
         end
         panel.groups[#panel.groups + 1] = { rows = rows }
     end
@@ -313,14 +346,19 @@ function M.CombatFacts(item)
         local cap = safeGet(item, "getMaxAmmo")
         if cap then ammoStr = ammoStr .. " | " .. string.format("%d / %d", safeGet(item, "getCurrentAmmoCount") or 0, cap) end
     end
-    panel.groups[#panel.groups + 1] = {
-        rows = {
-            {label = getText("Tooltip_weapon_Condition"), value = (cond and condMax) and string.format("%d / %d", cond, condMax) or "-",
-             valueClass = _condClass(ratio), mirrorKey = "condition"},
-            {label = getText("Tooltip_weapon_Ammo"),      value = ammoStr,
-             valueClass = (not hasAmmo) and "dim" or nil},
-        },
+    -- a jammed gun says so on its own row under Condition, as a bag shows Tainted (QA B5-11, B8-1): beside the
+    -- rounds it made the line wider than the narrow card (QA B8-1)
+    local jammed = safeGet(item, "isJammed") == true
+    local g3rows = {
+        {label = getText("Tooltip_weapon_Condition"), value = (cond and condMax) and string.format("%d / %d", cond, condMax) or "-",
+         valueClass = _condClass(ratio), mirrorKey = "condition"},
     }
+    -- the label alone with the red square, no value (QA B8-1)
+    if jammed then g3rows[#g3rows + 1] = {label = (ZeD.ItemCard and ZeD.ItemCard.jammedWords and ZeD.ItemCard.jammedWords()) or ZeD.tr("UI_ZeD_Jammed"),
+                                            value = "", valueClass = "bad"} end   -- (names the Rack key: KISS #54)
+    g3rows[#g3rows + 1] = {label = getText("Tooltip_weapon_Ammo"), value = ammoStr,
+                           valueClass = (not hasAmmo) and "dim" or nil}
+    panel.groups[#panel.groups + 1] = { rows = g3rows }
 
     return panel
 end

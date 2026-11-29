@@ -22,6 +22,9 @@ require "ZeD/ReadMarks"
 require "ZeD/ContainerGates"   -- (a mod that hides a container's things until searched: ModSupport files)
 require "ZeD/ContainerGroups"  -- (a mod that files things into groups of its own: ModSupport files)
 require "ZeD/InventoryFilter"  -- (the window's Filter: its state, matching and bar)
+require "ZeD/GridLayout"       -- (Nov 15 2026, add-on hooks: an add-on's grid layout, item spans and placing)
+require "ZeD/ItemRules"        -- (Nov 15 2026, add-on hooks: an add-on's rule about what may go where)
+require "ZeD/ZeD_HerbalName"   -- (berries and mushrooms named as the game's list names them: QA K3, Nov 25 2026)
 
 ZeD = ZeD or {}
 
@@ -44,10 +47,26 @@ function ZeD.InventoryRenderer.catKey(item)
     if dc and dc ~= "" then return dc end
     return item:getCategory() or "Other"
 end
+-- (KISS #11) The group worn and held things stand in at the top of the player's own list, when the Worn and held
+-- setting lists them there (Settings.wornInList): its key, and the question the list asks.
+ZeD.InventoryRenderer.WORN_KEY = "zed:worn"
+function ZeD.InventoryRenderer.wornListed()
+    return ZeD.Settings and ZeD.Settings.wornInList and ZeD.Settings.wornInList() or false
+end
+-- The game's own mark for a worn or held thing (its small equipped icon, drawn over the row's icon corner), for a row
+-- of the worn group. (x, y, size: the row's icon box.)
+function ZeD.InventoryRenderer.drawWornMark(panel, x, y, size)
+    local R = ZeD.InventoryRenderer
+    if R._wornTex == nil then R._wornTex = getTexture("media/ui/icon.png") or false end
+    if not R._wornTex then return end
+    local m = math.max(8, math.floor(size / 2))
+    panel:drawTextureScaled(R._wornTex, x + size - m, y + size - m, m, m, 1, 1, 1, 1)
+end
 -- (kept per key: rows ask every frame; dropped when the game's language changes, ZeD._trGen)
 local _catLbl, _catGen = {}, -1
 function ZeD.InventoryRenderer.catLabel(key)
     key = tostring(key)
+    if key == ZeD.InventoryRenderer.WORN_KEY then return ZeD.tr("UI_ZeD_Inv_WornHeld") end   -- (KISS #11)
     -- a mod's group (ContainerGroups.lua): its words, asked fresh (a folder can be renamed)
     local own = ZeD.ContainerGroups.label(key)
     if own then return own end
@@ -315,6 +334,9 @@ local function ccLayout(self, hdrY, barH, colW)
     if CTL and self._ccSide and not self._compactMode and hdrY > barH then
         local ok, h = pcall(CTL.layout, self, colW)
         if ok then self._ccH = h or 0 else ZeD.logOnce("ContainerControls layout", h) end
+    elseif CTL and self._compactMode and hdrY > barH and CTL.headLootOn(self) then
+        -- (Transfer in the footer, the director, Nov 22 2026) a Loot column's own foot: its Take all (drawColumnFoot)
+        self._ccH = ZeD.Molecules.bandH()
     else
         self._ccMarks = nil
         if self._cc then self._cc.layout = nil end
@@ -322,6 +344,7 @@ local function ccLayout(self, hdrY, barH, colW)
 end
 
 local function ccDraw(self, colW, xOff)
+    if self._compactMode then return ZeD.InventoryRenderer.drawColumnFoot(self, self._gv, xOff, colW) end
     local ok, e = pcall(ZeD.ContainerControls.draw, self, self:getHeight() - self._ccH, colW, xOff, true)
     if not ok then ZeD.logOnce("ContainerControls draw", e) end
 end
@@ -419,6 +442,48 @@ function ZeD.InventoryRenderer.flipGridKey(key, playerObj)
     return true
 end
 
+-- (List columns, the director, Nov 22 2026) the sort a list draws with: its own, but a sort on the Status column
+-- while the list has dropped it sorts by Name (the heading underlines Name, the only key with a heading that
+-- matches). The choice itself is kept, so the Status sort comes back with the column when the list widens. A sort by
+-- Category stays as it is with its column hidden: it groups the rows under category headings, which say it. The
+-- grid has no columns and every key, so it keeps every sort. Asks the grid choice only on that rare case.
+function ZeD.InventoryRenderer.listSort(panel, col, showCond)
+    if col ~= "cond" or showCond then return col end
+    local p = panel._playerObj
+    if ZeD.InventoryRenderer.isGridKey(containerKeyOf(panel._inventory, p), p or getSpecificPlayer(0)) then return col end
+    return "name"
+end
+
+-- ---------------------------------------------------------------------------
+-- (Grid width, the director, Nov 22 2026: "In grid mode, can the width of the inventory hug the grid width? That
+-- is, shrink to reduce white space.") The width a grid column takes for whole cells: its left pad, n cells and the
+-- n - 1 gaps between them, its right pad and the scrollbar's gutter (the grid keeps it as the list does; gridState's
+-- cols is the inverse of this). colW: the width to snap (px); how: "up" (the least whole width at or past colW),
+-- true (the nearest whole width: a drag), else the widest whole width at or under it. Always at least one cell.
+-- Returns the width (px).
+function ZeD.InventoryRenderer.gridHugW(colW, how)
+    local T = ZeD.T
+    local step = T.px(GRID_CELL) + T.px(GRID_GAP)
+    local frame = T.sp.sm * 2 + T.sp.scrollbarW - T.px(GRID_GAP)   -- (n cells and n - 1 gaps: n steps less a gap)
+    local n = (colW - frame) / step
+    if how == "up" then n = math.ceil(n - 1e-6) elseif how then n = math.floor(n + 0.5) else n = math.floor(n + 1e-6) end
+    return math.max(1, n) * step + frame
+end
+
+-- The inventory side's width (px) for n grid columns side by side (Loot columns: n - 1 transfer strips xferW wide
+-- between them; one column: n = 1, xferW 0) snapped to whole cells, each column as gridHugW snaps it (how). Never
+-- under the narrowest whole width: one column, the widest at or under the inventory's 200-unit minimum (three cells;
+-- the heading stacks its name over the weight there, headStacks); several, the least at or past MIN_COL_W, so the
+-- windows' eviction (a column under MIN_COL_W) never fires on a snap.
+function ZeD.InventoryRenderer.hugInvW(invW, n, xferW, how)
+    local R, T = ZeD.InventoryRenderer, ZeD.T
+    n, xferW = math.max(1, n or 1), xferW or 0
+    local per = R.gridHugW((invW - (n - 1) * xferW) / n, how)
+    local least = (n > 1) and R.gridHugW(T.px(R.MIN_COL_W), "up") or R.gridHugW(T.px(200))
+    if per < least then per = least end
+    return n * per + (n - 1) * xferW
+end
+
 -- ---------------------------------------------------------------------------
 -- The controller's L3 / R3 in a window: view-only changes (sort, List |
 -- Grid), and only while a window holds the pad. They act on the list the
@@ -435,19 +500,29 @@ local function padList(win)
     return cnt, cs
 end
 
--- L3: the next sort column (Name, Category, Condition, Weight, round again), A-Z first
+-- L3: a second press on a sort reverses it (as a second header click does), the press after that
+-- goes on to the next column (Name, Category, Condition, Weight, round again), A-Z first
 function ZeD.InventoryRenderer.padSort(win)
     local cnt, cs = padList(win)
     if not cnt then return false end
     local cur = (cs and cs.sortCol) or cnt._sortCol or "name"
-    local i = 1
-    for k, c in ipairs(SORT_COLS) do if c == cur then i = k end end
-    local nxt = SORT_COLS[i % #SORT_COLS + 1]
+    local asc
+    if cs then asc = cs.sortAsc else asc = cnt._sortAsc end
+    local nxt, nxtAsc = cur, false
+    if asc == false then
+        local i = 1
+        for k, c in ipairs(SORT_COLS) do if c == cur then i = k end end
+        nxt, nxtAsc = SORT_COLS[i % #SORT_COLS + 1], true
+        -- (List columns, the director, Nov 22 2026) a list whose Status column is hidden skips it: that sort would
+        -- show as Name (listSort), a press that seemed to do nothing. The grid has every key (its bar lists them).
+        local shown = cs or cnt
+        if nxt == "cond" and shown._showCond == false then nxt = SORT_COLS[(i + 1) % #SORT_COLS + 1] end
+    end
     if cs then
-        cs.sortCol, cs.sortAsc = nxt, true
+        cs.sortCol, cs.sortAsc = nxt, nxtAsc
         if cs.scroll then cs.scroll:setScrollPos(0) end
     else
-        cnt._sortCol, cnt._sortAsc = nxt, true
+        cnt._sortCol, cnt._sortAsc = nxt, nxtAsc
         if cnt._scroll then cnt._scroll:setScrollPos(0) end
     end
     pcall(function() ZeD.uiSound("UISelectListItem") end)
@@ -474,8 +549,14 @@ function ZeD.InventoryRenderer.padPrompts(win)
     local c = idx and win._containers and win._containers[idx]
     local key = c and c.inventory and containerKey(c.inventory, win._playerObj or getSpecificPlayer(0))
     local grid = key and ZeD.InventoryRenderer.isGridKey(key, win._playerObj)
-    return { { glyph = "L3", label = ZeD.tr("UI_ZeD_Prompt_Sort") },
-             { glyph = "R3", label = ZeD.tr(grid and "UI_ZeD_Settings_ViewList" or "UI_ZeD_Settings_ViewGrid") } }
+    local out = { { glyph = "L3", label = ZeD.tr("UI_ZeD_Prompt_Sort") },
+                  { glyph = "R3", label = ZeD.tr(grid and "UI_ZeD_Settings_ViewList" or "UI_ZeD_Settings_ViewGrid") } }
+    -- (loot KISS call 1, the director, Nov 24 2026) on a container's rows in the World window, the way to Loot all:
+    -- "Left X Take all", after L3 and R3 so a narrow line drops those first
+    local WW = ZeD_WorldWindow
+    local hint = WW and WW.padTakeAllHint and WW.padTakeAllHint(win)
+    if hint then out[#out + 1] = hint end
+    return out
 end
 
 -- a heading zone was clicked: the view button's "view:flip:<key>"; the Filter's "view:filter:<key>" and its bar's
@@ -494,7 +575,32 @@ function ZeD.InventoryRenderer.onViewZone(zid, content)
         else ZeD.InvFilter.act(S, key) end
         return
     end
+    if view == "all" then   -- (KISS #45: Pick all)
+        if content and content.zedSelectAll then content:zedSelectAll() end
+        return
+    end
     if view == "flip" then ZeD.InventoryRenderer.flipGridKey(key, content and content._playerObj) end
+    if view == "lootall" then ZeD.InventoryRenderer.lootAllOf(content, key) end   -- (KISS #18; key: its column's)
+end
+
+-- The heading's Loot all (the World window's list): everything wanted in the container on show comes over, as the
+-- band's Loot all does. (KISS #18)
+-- key: the heading's container key (its toggle's); in a Loot view of several columns the column with that key is
+-- the one taken from, not the list the panel was last bound to. (Header order, the director, Nov 22 2026)
+function ZeD.InventoryRenderer.lootAllOf(content, key)
+    local po = content and content._playerObj
+    local src = content and content._inventory
+    local cols = content and content._colStates
+    if key and cols and #cols > 1 then
+        src = nil
+        for _, cs in ipairs(cols) do
+            if cs.inventory and containerKey(cs.inventory, po) == key then src = cs.inventory; break end
+        end
+    end
+    if not (po and src) then return end
+    if isGamePaused() then return end
+    -- (Nov 22 2026, "Number 1": into the bag on show, where the band's Loot all put them; it is the only one now)
+    ZeD.ContainerControls.lootAllFrom(po, src, ZeD.ContainerControls.otherInventory(content))
 end
 
 -- Double-click a row: vanilla's quick use. In your main inventory the item's
@@ -502,13 +608,38 @@ end
 -- inventory (ISInventoryPane:onMouseUp's rule). True when this click was the
 -- second of a pair, so the window skips its select / drag.
 local DBL_MS = 400
-function ZeD.InventoryRenderer.doubleClick(win, item, playerNum)
+-- colIdx: the column the click is in (a multi-column view); the earlier release has cleared _dragSourceCol by now,
+-- so the caller names it (QA K2 review)
+-- shift: Shift is held (the game's Shift + double-click: a garment taken from elsewhere is worn too, L1-5). The first
+-- click of a pair still does its Shift selection in the window; only the second one is the quick use.
+function ZeD.InventoryRenderer.doubleClick(win, item, playerNum, colIdx, shift)
     local now = getTimestampMs()
     local last = win._zedLastClick
     win._zedLastClick = { item = item, t = now }
     if not (last and last.item == item and now - last.t <= DBL_MS) then return false end
     win._zedLastClick = nil
-    ZeD.InventoryRenderer.quickUse(item, playerNum)
+    -- a closed stack's row is the whole stack, as vanilla's double-click takes it (its rows beyond the first all
+    -- come over); an open stack's row, or a thing already in the main inventory, is the one thing (QA K2-8)
+    local rows = nil
+    local src = item and item:getContainer()
+    local pl = getSpecificPlayer(playerNum)
+    if src and pl and src ~= pl:getInventory() and ZeD.InventoryRenderer.dragItems then
+        local keepCol = win._dragSourceCol
+        win._dragSourceCol = colIdx   -- dragItems reads the stacks of this column
+        local all = ZeD.InventoryRenderer.dragItems(win, { item }, src)
+        win._dragSourceCol = keepCol
+        if all and #all > 1 then rows = all end
+    end
+    -- the game wears only from a stack's own row (ISInventoryPane:onMouseDoubleClick's group row), not from one
+    -- thing of an opened stack: a thing whose stack holds more but came alone is such a thing (L1-5)
+    local wear = shift == true
+    if wear and not rows then
+        local cs = colIdx and win._colStates and win._colStates[colIdx] or nil
+        local stacks = (cs and cs.stacks) or win._stacks
+        local stk = stacks and stacks[item]
+        if stk and stk.count and stk.count > 1 then wear = false end
+    end
+    ZeD.InventoryRenderer.quickUse(item, playerNum, rows, wear)
     return true
 end
 
@@ -629,6 +760,35 @@ function ZeD.InventoryRenderer.padPromptB(w, el)
     if ZeD.InventoryRenderer.padMarkCount(w) == 0 then return false end
     return ZeD.tr("UI_ZeD_Inv_PromptClearMarks")
 end
+-- (KISS #30) Is this row's thing in the player's own bags (the main inventory or a bag they carry)? Hold A runs the game's
+-- quick use there and marks everywhere else.
+function ZeD.InventoryRenderer.padOwnBags(w, el)
+    local po = getSpecificPlayer(ZeD.playerNumOf(w))
+    local c = el and el.item and el.item:getContainer()
+    if not (po and c) then return false end
+    if c == po:getInventory() then return true end
+    local ok, r = pcall(function() return c:isInCharacterInventory(po) end)
+    return ok and r and true or false
+end
+-- (KISS #30) The word of the game's quick use of a thing (what hold X and, in his own bags, hold A run: the game's
+-- double-click): Eat, Drink, Take Pills, Bandage. nil when the thing has none we name.
+function ZeD.InventoryRenderer.padQuickWord(item)
+    if not item then return nil end
+    local R = ZeD.InventoryRenderer
+    if R.padIsFood(item) then return R.padEatWord(item) end
+    if R.padIsDrink(item) then return R.padDrinkWord(item) end
+    local okB, canB = pcall(function() return item:isCanBandage() end)
+    if okB and canB then return getText("ContextMenu_Bandage") end
+    if R.padIsUse(item) then
+        local okT, pill = pcall(function() return item:hasTag(ItemTag.CONSUMABLE) end)
+        if okT and pill then
+            local ok, own = pcall(function() return item:getCustomMenuOption() end)
+            if ok and own and own ~= "" then return tostring(own) end
+            return getText("ContextMenu_Take_pills")
+        end
+    end
+    return nil
+end
 -- (Nov 14 2026, punch list 223: X is the game's grab, so its word says where the row goes: Grab from the World
 -- window, Drop onto the floor, Move into a container; the marked words of the band's own button with marks.
 -- Nowhere to go (your side with no container across): no X.)
@@ -636,23 +796,31 @@ function ZeD.InventoryRenderer.padPromptX(w, el)
     local cnt = w and w._mainContent
     local CT = ZeD.ContainerControls
     local dest = cnt and CT and CT.otherInventory and CT.otherInventory(cnt)
-    if not dest then return false end
+    -- (KISS #30) hold X is the game's quick use, now named beside the tap: "Grab, hold: Eat"
+    local quick = el and el.item and ZeD.InventoryRenderer.padQuickWord(el.item)
+    if not dest then
+        if quick then return ZeD.tr("UI_ZeD_Prompt_Hold", quick) end
+        return false
+    end
     local toFloor = dest:getType() == "floor"
     local mine = cnt._ccSide == "char"
     if ZeD.InventoryRenderer.padMarkCount(w) > 0 then
         if not mine then return ZeD.tr("UI_ZeD_Controls_TakeMarked") end
         return ZeD.tr(toFloor and "UI_ZeD_Controls_DropMarked" or "UI_ZeD_Controls_MoveMarked")
     end
-    if not mine then return getText("ContextMenu_Grab") end
-    return toFloor and getText("ContextMenu_Drop") or ZeD.tr("UI_ZeD_Inv_PromptMove")
+    local tap
+    if not mine then tap = getText("ContextMenu_Grab")
+    else tap = toFloor and getText("ContextMenu_Drop") or ZeD.tr("UI_ZeD_Inv_PromptMove") end
+    if quick then return ZeD.tr("UI_ZeD_Prompt_TapHold", tap, quick) end
+    return tap
 end
 function ZeD.InventoryRenderer.padPromptHold(w, el)
-    -- (Nov 14 2026, punch list 225: on food, hold A eats: "Eat (hold)", the card's own word for it)
-    if el and ZeD.InventoryRenderer.padIsFood(el.item) then return ZeD.InventoryRenderer.padEatWord(el.item) end
-    -- (Nov 14 2026, punch list 228q: on a drink, hold A drinks: "Drink (hold)")
-    if el and ZeD.InventoryRenderer.padIsDrink(el.item) then return ZeD.InventoryRenderer.padDrinkWord(el.item) end
-    -- (Nov 14 2026, punch list 228q follow-up: on pills, smokes and the rest the card Uses, hold A uses: "Use (hold)")
-    if el and ZeD.InventoryRenderer.padIsUse(el.item) then return ZeD.InventoryRenderer.padUseWord() end
+    -- (KISS #30) in his own bags hold A runs the game's quick use and names it (Eat, Drink, Take Pills, Bandage);
+    -- anywhere else (a crate, the floor) hold A always marks, so a fridge of food can be marked
+    if el and ZeD.InventoryRenderer.padOwnBags(w, el) then
+        local quick = ZeD.InventoryRenderer.padQuickWord(el.item)
+        if quick then return quick end
+    end
     local sel = padSel(w, el)
     local marked = sel and el and el.item and sel[el.item]
     return ZeD.tr(marked and "UI_ZeD_Inv_PromptUnmark" or "UI_ZeD_Inv_PromptMark")
@@ -688,6 +856,11 @@ function ZeD.InventoryRenderer.padEat(w, el)
     local playerObj = getSpecificPlayer(pn)
     if not (item and playerObj and item:getContainer()) then return end
     if playerObj.isAsleep and playerObj:isAsleep() then return end
+    -- the card's own rule and verb (QA K1-2): stuffed, nothing (the game grays its Eat); else the eat that
+    -- runs the opening recipe first (ZeD_QuickWheel's)
+    local IC, Q = ZeD.ItemCard, ZeD.QuickWheel
+    if IC and IC.eatOff and IC.eatOff(item, playerObj) then return end
+    if Q and Q.eat then Q.eat(playerObj, item); return end
     if ISInventoryPaneContextMenu and ISInventoryPaneContextMenu.eatItem then ISInventoryPaneContextMenu.eatItem(item, 1, pn) end
 end
 -- (Nov 14 2026, punch list 228q: a drink is a hold too. A bottle, a can of pop, a canteen: the card's test for its
@@ -695,6 +868,10 @@ end
 -- bleach and petrol included, since the card's Drink was a tap)
 function ZeD.InventoryRenderer.padIsDrink(item)
     if not item then return false end
+    -- the card's own rule (QA K1-2): only a beverage the game offers Drink on, so a held A never drinks
+    -- bleach, gasoline or rubbing alcohol; anything else held marks
+    local IC = ZeD.ItemCard
+    if IC and IC.canDrink then return (IC.canDrink(item)) and true or false end
     local okF, fc = pcall(function() return item:getFluidContainer() end)
     if not (okF and fc) then return false end
     local okE, empty = pcall(function() return fc:isEmpty() end)
@@ -715,6 +892,13 @@ function ZeD.InventoryRenderer.padDrink(w, el)
     local playerObj = getSpecificPlayer(pn)
     if not (item and playerObj and item:getContainer()) then return end
     if playerObj.isAsleep and playerObj:isAsleep() then return end
+    -- the card's rule and verb (QA K1-2): grayed (too full) does nothing; water by thirst, another drink whole
+    local IC, Q = ZeD.ItemCard, ZeD.QuickWheel
+    if IC and IC.canDrink then
+        local ok, off = IC.canDrink(item, playerObj)
+        if not ok or off then return end
+    end
+    if Q and Q.drink then Q.drink(playerObj, item); return end
     local CM = ISInventoryPaneContextMenu
     if CM and CM.onDrinkFluid then CM.onDrinkFluid(item, 1, playerObj, nil, item) end
 end
@@ -726,7 +910,8 @@ function ZeD.InventoryRenderer.padIsUse(item)
     local IC = ZeD.ItemCard
     if not (IC and IC.categoryOf) then return false end
     local ok, cat = pcall(IC.categoryOf, item)
-    return ok and cat == "Drainable"
+    -- a drainable gets Use only where the card gives it one: wipes and thread don't (QA K2 review)
+    return ok and cat == "Drainable" and IC.drainableUse and IC.drainableUse(item) or false
 end
 -- the card's Use word
 function ZeD.InventoryRenderer.padUseWord()
@@ -767,6 +952,27 @@ function ZeD.InventoryRenderer.padMove(w, el)
         padRefresh(w, cnt)
     end
 end
+-- (loot KISS call 5, the director, Nov 24 2026) Is this row a closed stack in the World window, of things not his,
+-- with nothing marked? Then A is the game's menu straight away (Grab one, Grab half, Grab all: ContainerControls'
+-- doGrabMenu wrap, KISS #31), as the game's A on its loot page, and B opens the stack (the game's B,
+-- ISInventoryPane:doJoypadExpandCollapse). A closed stack in his own bags keeps A opening it.
+function ZeD.InventoryRenderer.padStackMenu(w, el)
+    if not (el and el.item and w) then return false end
+    local WW = ZeD_WorldWindow
+    if not (WW and WW.getWindow and WW.getWindow(ZeD.playerNumOf(w)) == w) then return false end
+    if ZeD.InventoryRenderer.padMarkCount(w) > 0 then return false end   -- (marks: the menu would be theirs)
+    if ZeD.InventoryRenderer.padOwnBags(w, el) then return false end
+    return padIsStack(w, el)
+end
+-- (call 5) B may open the stack: padStackMenu, in a list (a grid shows no open stacks)
+function ZeD.InventoryRenderer.padStackOpens(w, el)
+    if not ZeD.InventoryRenderer.padStackMenu(w, el) then return false end
+    local po = w._playerObj or getSpecificPlayer(ZeD.playerNumOf(w))
+    local inv = el.item:getContainer()
+    local key = inv and containerKey(inv, po)
+    return not (key and ZeD.InventoryRenderer.isGridKey(key, po))
+end
+
 -- an item row's or cell's controller buttons, on top of what its builder gave it: the builder's onContextMenu
 -- (the game's menu) moves to A on an open card, X becomes the move, hold A on food eats
 function ZeD.InventoryRenderer.padItemButtons(el)
@@ -774,21 +980,52 @@ function ZeD.InventoryRenderer.padItemButtons(el)
     el.onItemMenu = menu
     el.onActivate = function(w, e)
         if menu and ZeD.InventoryRenderer.padCardOpen(w, e) then return menu(w, e) end
+        if menu and ZeD.InventoryRenderer.padStackMenu(w, e) then return menu(w, e) end   -- (loot KISS call 5)
         if tap then return tap(w, e) end
+    end
+    -- (loot KISS call 5) B on such a stack opens it (A, its old way, is the menu now); a running action is still
+    -- B's first, as the game's B; marks are still B's to clear (padCancel)
+    local cancel, promptB = el.onCancel, el.promptB
+    el.onCancel = function(w, e)
+        if tap and ZeD.InventoryRenderer.padStackOpens(w, e) then
+            local F = ZeD.Input and ZeD.Input.Focus
+            if F and F.actionToCancel and F.actionToCancel(ZeD.playerNumOf(w)) then return false end
+            tap(w, e)
+            return true
+        end
+        if cancel then return cancel(w, e) end
+        return false
+    end
+    el.promptB = function(w, e)
+        if tap and ZeD.InventoryRenderer.padStackOpens(w, e) then
+            local F = ZeD.Input and ZeD.Input.Focus
+            if F and F.actionToCancel and F.actionToCancel(ZeD.playerNumOf(w)) then return false end
+            return ZeD.tr("IGUI_Open")
+        end
+        if not cancel then return false end   -- (no B here before: none now)
+        if type(promptB) == "function" then return promptB(w, e) end
+        return promptB
     end
     el.onContextMenu = ZeD.InventoryRenderer.padMove
     el.onHoldActivate = function(w, e)
-        if ZeD.InventoryRenderer.padIsFood(e.item) then return ZeD.InventoryRenderer.padEat(w, e) end
-        if ZeD.InventoryRenderer.padIsDrink(e.item) then return ZeD.InventoryRenderer.padDrink(w, e) end   -- (punch list 228q)
-        if ZeD.InventoryRenderer.padIsUse(e.item) then return ZeD.InventoryRenderer.padUse(w, e) end
+        -- (KISS #30) the quick use only in his own bags (food, a drink, pills, a bandage); elsewhere hold A marks
+        if ZeD.InventoryRenderer.padOwnBags(w, e) and ZeD.InventoryRenderer.padQuickWord(e.item) then
+            if ZeD.InventoryRenderer.padIsFood(e.item) then return ZeD.InventoryRenderer.padEat(w, e) end
+            if ZeD.InventoryRenderer.padIsDrink(e.item) then return ZeD.InventoryRenderer.padDrink(w, e) end   -- (punch list 228q)
+            return ZeD.InventoryRenderer.padUse(w, e)   -- (pills, a bandage: the game's double-click)
+        end
         if mark then return mark(w, e) end
     end
     el.promptA = function(w, e)
         if menu and ZeD.InventoryRenderer.padCardOpen(w, e) then return ZeD.tr("UI_ZeD_Prompt_Menu") end
+        if menu and ZeD.InventoryRenderer.padStackMenu(w, e) then return ZeD.tr("UI_ZeD_Prompt_Menu") end   -- (loot KISS call 5)
         return nil
     end
     el.promptX = ZeD.InventoryRenderer.padPromptX
     el.promptHold = ZeD.InventoryRenderer.padPromptHold
+    -- (Nov 15 2026, add-on hooks: with an add-on's grid layout on, X held on a cell of its grid places the thing,
+    -- GridLayout.lua; elsewhere, and without an add-on, X held stays the quick use)
+    ZeD.GridLayout.padButtons(el)
     return el
 end
 
@@ -860,22 +1097,86 @@ function ZeD.InventoryRenderer.headElements(heads, yMap, x, w, view, colIdx, con
     return els
 end
 
+-- (Nov 16 2026, punch list 256) A category's heading as a controller stop: A folds or opens it, as a click does. It
+-- carries no item; the list's scroll follows "cat:<category>" (the renderer stamps the heading's place under it).
+-- The window's remembered row is the category's first row (nil while it is folded).
+local function catFolds(w, el)
+    local cnt = w and w._mainContent
+    local cs = el.colIdx and cnt and cnt._colStates and cnt._colStates[el.colIdx] or nil
+    return (cs and cs.collapsedGroups) or (cnt and cnt._collapsedGroups)
+end
+local function catFocus(w, el)
+    local cnt = w._mainContent
+    if cnt then cnt._gpFocusedRowItem = el.yKey end
+    if el.colIdx then
+        w._gpFocusedMCItem, w._gpFocusedMCColIdx = el.rep, el.colIdx
+    else
+        w._gpFocusedRowItem = el.rep
+    end
+end
+local function catToggle(w, el)
+    local folds = catFolds(w, el)
+    if not folds then return end
+    if folds[el.cat] then folds[el.cat] = nil else folds[el.cat] = true end
+    pcall(function() ZeD.uiSound("UISelectListItem") end)
+end
+local function catPromptA(w, el)
+    local folds = catFolds(w, el)
+    return ZeD.tr((folds and folds[el.cat]) and "UI_ZeD_Prompt_Unfold" or "UI_ZeD_Prompt_Fold")
+end
+--- The stops for a list's category headings (cats: the renderer's _catHeads / a column's catHeads, in order; groups:
+--- its rows by category, for each heading's first row; yMap, x, w, view, colIdx, containerIdx, inv: as headElements).
+--- Appended to the item rows' stops by each list's builder; a heading not drawn this frame (no place in yMap) has none.
+function ZeD.InventoryRenderer.catElements(cats, groups, yMap, x, w, view, colIdx, containerIdx, inv)
+    local els = {}
+    if not (cats and yMap) then return els end
+    local T = ZeD.T
+    local hh = (T and T.sp and T.sp.catHdrH) or (T and T.rowH) or 26
+    for _, cat in ipairs(cats) do
+        local yKey = "cat:" .. tostring(cat)
+        local y = yMap[yKey]
+        if y then
+            local rows = groups and groups[cat]
+            els[#els + 1] = {
+                x = x, y = y, w = w, h = hh,
+                id = "cathead:" .. tostring(colIdx or 0) .. ":" .. tostring(cat),
+                isCatHead = true, cat = cat, catInv = inv, rep = rows and rows[1] or nil, yKey = yKey,
+                colIdx = colIdx, mcSlot = colIdx, containerIdx = containerIdx,
+                offscreen = (view and view.top and view.bottom and (y + hh <= view.top or y >= view.bottom)) or nil,
+                onFocus = catFocus, onActivate = catToggle, promptA = catPromptA,
+                onCancel = ZeD.InventoryRenderer.padCancel, promptB = ZeD.InventoryRenderer.padPromptB,
+            }
+        end
+    end
+    return els
+end
+
 -- The quick use itself, for the double-click and the controller's hold X on
 -- a row. Vanilla's basic action does nothing for a thing in a crate, so, as
 -- vanilla's double-click does, a thing elsewhere comes over first.
-function ZeD.InventoryRenderer.quickUse(item, playerNum)
+-- wear: the game's Shift + double-click, each garment that comes over (not a broken one) is put on after (L1-5)
+function ZeD.InventoryRenderer.quickUse(item, playerNum, rows, wear)   -- rows: the closed stack's things, if it is one (QA K2-8)
     local playerObj = getSpecificPlayer(playerNum)
     local src = item and item:getContainer()
     if not (playerObj and src) then return end
     local mainInv = playerObj:getInventory()
-    if src == mainInv then
+    -- (into the bag on show, as the game's double-click fills its page's selected bag; a Shift + double-click wears,
+    -- so it comes to the main inventory first. A thing already in that bag is used, as in the game. QA's loot KISS)
+    local dest = wear and mainInv or ZeD.ContainerControls.takeDest(playerObj) or mainInv
+    if src == mainInv or src == dest then
         ISInventoryPane.doContextualDblClick({ player = playerNum }, item)
     elseif isForceDropHeavyItem and isForceDropHeavyItem(item) then
         ISInventoryPaneContextMenu.equipHeavyItem(playerObj, item)
     elseif not (item:isHumanCorpse() and playerObj:getVehicle()) then
         local floor = src:getType() == "floor"
         if floor or luautils.walkToContainer(src, playerNum) then
-            ZeD.ContainerControls.moveItems(playerObj, { item }, mainInv)
+            ZeD.ContainerControls.moveItems(playerObj, rows or { item }, dest)
+            if not wear and ZeD.SmartAttach then ZeD.SmartAttach.after(playerObj, rows or { item }) end   -- (smart attach, the director, Nov 24 2026)
+            if wear then
+                for _, it in ipairs(rows or { item }) do
+                    if instanceof(it, "Clothing") and not it:isBroken() then ISTimedActionQueue.add(ISWearClothing:new(playerObj, it)) end
+                end
+            end
         end
     end
 end
@@ -916,6 +1217,22 @@ function ZeD.InventoryRenderer.toggleElements(rects)
                 onActivate = function(w, el) ZeD.InventoryRenderer.flipGridKey(el.key, w and w._playerObj) end,
             }
             if r.view == "filter" or r.view == "fbar" then filterElement(el) end
+            if r.view == "all" then
+                -- (KISS #45) A on Pick all picks every row, as the click does
+                el.promptA = ZeD.tr("UI_ZeD_Inv_PickAll")
+                el.onActivate = function(w, e)
+                    local cnt = w and w._mainContent
+                    if cnt and cnt.zedSelectAll then cnt:zedSelectAll() end
+                end
+            end
+            if r.view == "lootall" then
+                -- (KISS #18) the heading's Loot all: A takes everything wanted from the container on show
+                el.promptA = ZeD.ContainerControls.lootAllLabel()
+                el.onActivate = function(w, e)
+                    local cnt = w and w._mainContent
+                    if cnt then ZeD.InventoryRenderer.lootAllOf(cnt, e.key) end   -- (its own column's: Header order, Nov 22 2026)
+                end
+            end
             els[#els + 1] = el
         end
     end
@@ -938,8 +1255,8 @@ function ZeD.InventoryRenderer.keepToggleIdx(win, zoneName, els, idx)
     for _, z in ipairs(ring) do
         if z.zone == zoneName then
             local fe = z.elements and z.elements[z.focusedElementIdx or 1]
-            -- (an open stack's header too, punch list 245: it carries no item either)
-            if fe and (fe.isViewToggle or fe.isStackHead) then
+            -- (an open stack's header too, punch list 245, and a category's heading, 256: they carry no item either)
+            if fe and (fe.isViewToggle or fe.isStackHead or fe.isCatHead) then
                 for i, el in ipairs(els) do if el.id == fe.id then return i end end
             end
             return idx
@@ -970,20 +1287,16 @@ local function gpFocusedItem(item, pn)
 end
 
 -- (Nov 14 2026, punch list 227b, the director: the pointer's quick look at a row, the loot card, on the controller's
--- row too.) The row or cell the pad rests on asks for the card once it has rested PAD_TIP_MS, as a pointer resting on
--- it would; it stands beside the row (there is no pointer to stand by). Moving on starts the wait again.
-local PAD_TIP_MS = 400
+-- row too.) The row or cell the pad rests on asks for the card at once, as a pointer resting on
+-- it would; it stands beside the row (there is no pointer to stand by).
+-- (Nov 17 2026, the director: "Controller tooltips, item info tooltips. Those need to be instant on controller, just
+-- like they are on mouse." The pointer's card never waited; the pad's waited 400 ms on each row. It shows at once now,
+-- on the frame the pad lands on the row or cell.)
 local _padTipRect = { x = 0, y = 0, w = 0, h = 0 }
 local function padTip(self, item, x, y, w, h, count)
     if not ZeD.InvTip then return end
-    local now = getTimestampMs()
-    local f = ZeD.InvTip._frame or 0
-    local fresh = self._padTipItem ~= item or (self._padTipFrame or -9) < f - 1   -- (moved on, or came back after a while)
-    self._padTipFrame = f
-    if fresh then self._padTipItem, self._padTipSince = item, now; return end
-    if now - (self._padTipSince or now) < PAD_TIP_MS then return end
     _padTipRect.x, _padTipRect.y, _padTipRect.w, _padTipRect.h = x, y, w, h
-    ZeD.InvTip.want(self, item, _padTipRect, count, true)
+    ZeD.InvTip.want(self, item, _padTipRect, count, true, nil, true)
 end
 
 local function gpFocusedToggle(id, pn)
@@ -1007,6 +1320,17 @@ local function gpFocusedHead(key, inv, pn)
     return _itemFocus
 end
 
+-- (Nov 16 2026, punch list 256) is the controller on this list's category heading? As gpFocusedHead; nil when not.
+local function gpFocusedCat(cat, inv, pn)
+    local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
+    local focWin = Focus and Focus.getFocusedWindow and Focus.getFocusedWindow(pn) or nil
+    local focEl = (focWin and Focus.liveElement) and Focus.liveElement(focWin) or nil
+    if not (focEl ~= nil and focEl.isCatHead and focEl.cat == cat and focEl.catInv == inv) then return nil end
+    local zone = Focus.liveZone and Focus.liveZone(focWin) or nil
+    _itemFocus.win, _itemFocus.zone = focWin, zone and zone.zone or ""
+    return _itemFocus
+end
+
 -- the pointer's hover is off while the controller's mark shows (the mouse
 -- clears the mark; a pointer left resting never paints a second highlight)
 local function cuesOn()
@@ -1016,13 +1340,61 @@ end
 
 local _tipRect = { x = 0, y = 0, w = 0, h = 0 }   -- (the hovered row or cell, handed to ZeD.InvTip.want)
 
+-- What a row asks the game about its item, kept a short while: the picture, the name, the belt slot, the
+-- bar, the cooking state and the weight. Every visible row asked about a dozen of these every frame (a
+-- stack's head asked them of every item in the stack), the bulk of the lists' 3 ms a draw at 4K. The whole
+-- table starts over every ROW_KEEP_MS and on every container event (the models' number), so a rename, a
+-- worn condition or a drained lighter shows at most a quarter second late, and nothing is kept for long.
+-- (QA's speed audit, Nov 20 2026, finding 2)
+local ROW_KEEP_MS = 250
+local _rowKeep, _rowKeepAt, _rowKeepGen = {}, 0, -1
+local function rowRec(key)
+    local now = ZeD._nowMs or getTimestampMs()
+    local IR = ZeD.InventoryRenderer
+    local gen = IR.modelGen and IR.modelGen() or 0
+    if now - _rowKeepAt >= ROW_KEEP_MS or now < _rowKeepAt or gen ~= _rowKeepGen then
+        _rowKeep, _rowKeepAt, _rowKeepGen = {}, now, gen
+    end
+    local r = _rowKeep[key]
+    if not r then r = {}; _rowKeep[key] = r end
+    return r
+end
+ZeD.InventoryRenderer.rowRec = rowRec   -- (weightText and stackWeight reach it here: QA's sims lift them out alone)
+local function keptTex(item)
+    local r = rowRec(item)
+    if r.tex == nil then r.tex = item:getTex() or false end
+    return r.tex or nil
+end
+local function keptName(item)
+    local r = rowRec(item)
+    if r.name == nil then r.name = shownName(item) or "???" end   -- (with Dishes on, "Bowl (Dirty)": shownName)
+    return r.name
+end
+local function keptSlot(item)
+    local r = rowRec(item)
+    if r.slot == nil then
+        local ok, s = pcall(item.getAttachedSlot, item)
+        r.slot = (ok and s) or false
+    end
+    return r.slot or nil
+end
+
 -- An item waiting to move (punch list 146, after the streamer's clips: vanilla's rows say "Moving to container" with
 -- a bar while he reads on): "Moving" in the category column (wordW > 0) and a thin bar along the row's or cell's
 -- foot, filling as it goes. True when the item is waiting.
 -- (Nov 14 2026, punch list 222, the director ate a raw pork chop: nothing on its row said it was still cooking.)
 -- Food on a lit stove, oven or fire: how far along (0..1) and whether it is now burning; nil when not cooking.
 -- Read only for Food rows; heating is the food's own heat above 1.6, the game's test (ISInventoryPane).
+local cookStateNow
 local function cookState(item)
+    -- (kept with the row's record: see rowRec)
+    local r = rowRec(item)
+    if r.cDone then return r.cp, r.cb end
+    r.cp, r.cb = cookStateNow(item)
+    r.cDone = true
+    return r.cp, r.cb
+end
+cookStateNow = function(item)
     if not (instanceof and instanceof(item, "Food")) then return nil end
     local ok, p, burning = pcall(function()
         if not item:isCookable() or item:isBurnt() then return nil end
@@ -1139,13 +1511,16 @@ local function filterFrame(self, multi)
     end
 end
 
--- a column's model drew: its matches join the window's count; its rows dim by self._fres while something narrows
+-- a column's model drew: its matches join the window's count (from the whole model). Returns the model to draw:
+-- while something narrows, the one with the rows that don't match left out (IF.view: loot KISS call 7, the
+-- director, Nov 24 2026; they used to stay, dimmed), else M itself.
 local function filterColumn(self, M)
     local S = self._zedFilter
-    if not (S and S.shown and S.open) then self._fres = nil; return end
+    if not (S and S.shown and S.open) then self._fres = nil; return M end
     local res = IFL.result(S, M)
     IFL.frameAdd(S, res)
     self._fres = res.active and res or nil
+    return IFL.view(M, res)
 end
 
 -- the frame's end: the bar, after the columns, so its count is this frame's
@@ -1161,7 +1536,8 @@ local function filterEnd(self)
 end
 
 -- a row or a cell that does not match: faded toward the window's base, in place. Its hit zone stays, so it is still
--- picked, dragged and given its menu.
+-- picked, dragged and given its menu. (Since loot KISS call 7 a row that doesn't match is hidden, IF.view; this is
+-- left for a stack's row kept because another thing in the stack matches, a renamed one.)
 local function filterDim(self, x, y, w, h)
     local b = ZeD.T.base
     self:drawRect(x, y, w, h, IFL.DIM_A, b.r, b.g, b.b)
@@ -1190,6 +1566,7 @@ local function gridState(self, inv, playerObj, colW, scrollW, padX, childParent)
     local GV = { key = containerKeyOf(inv, playerObj), toggles = {}, child = childParent, player = playerObj or getSpecificPlayer(0) }
     GV.on   = ZeD.InventoryRenderer.isGridKey(GV.key, GV.player)
     GV.cell = T.px(GRID_CELL)
+    GV.zedCell = GV.cell   -- (ZeD's own square, kept: an add-on's layout sets GV.cell to its own; drawShapeCell)
     GV.gap  = T.px(GRID_GAP)
     GV.cols = math.max(1, math.floor((colW - scrollW - padX * 2 + GV.gap) / (GV.cell + GV.gap)))
     self._gridCell = GV.on and GV.cell or nil
@@ -1209,11 +1586,21 @@ end
 
 -- The view button: one icon button showing the view on show (the list's picture in list view, the grid's in grid
 -- view), solid accent as the chosen view; a press flips to the other (the director, Nov 11: one button, not a List
--- and a Grid side by side). Ends at column-local x `right`, in the column heading (top barH, height areaH); names
+-- and a Grid side by side). Starts at column-local x `left`, in the column heading (top barH, height areaH); names
 -- its view in a hint after the pause (the library's). Stamps GV.toggles (panel coords). Returns the width taken
--- (with its gap).
+-- (with its gap). (Buttons right, the director, Nov 22 2026: "Buttons in headers and footers. Let's keep it
+-- consistent, move them to the right, because on any dialogue or in other places, they're always on the right."
+-- The heading reads [icon] [name] ... [weight and count] [buttons], the buttons at its right end in a dialog's
+-- order, Take all first; this replaces the same morning's buttons-first order.)
+-- measure: true returns the width only, drawing and stamping nothing (the heading works out the name's room first).
 local _viewOpts = {}
-local function drawViewToggle(self, GV, xOff, right, barH, areaH, padX)
+local _liteOpen = { fill = { r = 0, g = 0, b = 0, a = 0 } }
+local function liteOpen()   -- (Lite's Filter key while its bar is open: the selection wash under the word)
+    local ac, f = ZeD.T.accent, _liteOpen.fill
+    f.r, f.g, f.b, f.a = ac.r, ac.g, ac.b, ZeD.T.selectionA
+    return _liteOpen
+end
+local function drawViewToggle(self, GV, xOff, left, barH, areaH, padX, measure)
     if not GV.key then return 0 end
     local T = ZeD.T
     local M = ZeD.Molecules
@@ -1223,9 +1610,47 @@ local function drawViewToggle(self, GV, xOff, right, barH, areaH, padX)
     local S = self._zedFilter
     local withF = S ~= nil and S.shown
     local fgap = T.px(6)
-    local tW = bw + (withF and (bw + fgap) or 0)
-    local tx = xOff + right - tW
+    -- (beta 21, Lite: the two keys say what they are in words, "Filter" and "List" or "Grid", in place of the funnel
+    -- and the view's picture: the director's answer to "buttons not obvious")
+    -- (Name first, QA's Lite finding, Nov 22 2026: a short heading's buttons give way before its name, GV.headLevel
+    -- from headFit: 1 Lite's words become the pictures, 2 no view flip, 3 no Filter either, 4 no Pick all either)
+    local lvl = GV.headLevel or 0
+    local lite = M.lite and M.lite() and lvl < 1
+    if lvl >= 3 and withF then
+        withF = false
+        -- (the Filter's key gave way, its open bar has not: the bar's stops still ride with the toggles)
+        if S.open and not measure then for _, r in ipairs(S.rects) do GV.toggles[#GV.toggles + 1] = r end end
+    end
+    local grid0 = GV.on and true or false
+    local fWord = ZeD.tr("UI_ZeD_Inv_Filter")
+    local vWord = grid0 and ZeD.tr("UI_ZeD_Inv_GridView") or getText("IGUI_CraftingWindow_ListView")
+    local fw = lite and M.buttonW(fWord) or bw
+    local vw = lite and M.buttonW(vWord) or bw
+    -- (Selection in the header, the director, Nov 22 2026: "Transfer buttons, always in the footer. Selection buttons,
+    -- always in the header." The heading's Take all (KISS #18) went back to the footer: ContainerControls' band, and
+    -- a Loot column's own foot, drawColumnFoot. The heading holds Pick all, the Filter and the view flip only.)
+    -- (KISS #45) a Pick all button beside the Filter (the window's zedSelectAll picks every row of the column)
+    local allWord = ZeD.tr("UI_ZeD_Inv_PickAll")
+    local allOn = lvl < 4
+    local flipOn = lvl < 2
+    local aw = M.buttonW(allWord)
+    local tW = (flipOn and vw or 0) + (withF and (fw + fgap) or 0) + (allOn and (aw + fgap) or 0)
+    if not flipOn and tW > 0 then tW = tW - fgap end   -- (the last button has no gap after it)
+    if tW <= 0 then return 0 end
+    if measure then return tW + padX end
+    local tx = xOff + left   -- (left: where the heading puts the run, at its right end: Buttons right)
     local ty = barH + math.floor((areaH - bw) / 2)
+    if allOn then
+        local id = "view:all:" .. GV.key
+        local o = _viewOpts
+        o.active, o.hover = false, ZeD.Atoms.mouseIn(self, tx, ty, aw, bw)
+        o.disabled = nil
+        o.focus, o.hint, o.id = gpFocusedToggle(id, ZeD.playerNumOf(self)), allWord, id
+        o.help = ZeD.tr("UI_ZeD_Inv_PickAllHelp")
+        M.drawButton(self, tx, ty, aw, bw, allWord, "default", false, nil, o)
+        GV.toggles[#GV.toggles + 1] = { x = tx, y = ty, w = aw, h = bw, view = "all", key = GV.key, id = id }
+        tx = tx + aw + fgap
+    end
     if withF then
         local id = "view:filter:" .. GV.key
         local o = _viewOpts
@@ -1233,26 +1658,43 @@ local function drawViewToggle(self, GV, xOff, right, barH, areaH, padX)
         o.focus, o.hint, o.id = gpFocusedToggle(id, ZeD.playerNumOf(self)), ZeD.tr("UI_ZeD_Inv_Filter"), id
         o.help = ZeD.tr("UI_ZeD_Inv_FilterHelp")
         o.iconSize = math.min(T.px(16), bw - T.px(6))
-        M.drawIconButton(self, tx, ty, bw, "filter", o)   -- (the ZeD pixel funnel)
-        GV.toggles[#GV.toggles + 1] = { x = tx, y = ty, w = bw, h = bw, view = "filter", key = GV.key, id = id }
-        tx = tx + bw + fgap
+        if lite then
+            o.hover = ZeD.Atoms.mouseIn(self, tx, ty, fw, bw)
+            M.drawButton(self, tx, ty, fw, bw, fWord, "default", false, S.open and liteOpen() or nil, o)
+        else
+            o.marks = T.marks   -- (its drop in the theme's blue at rest, as the menu's marks: Icon color, Nov 22 2026)
+            M.drawIconButton(self, tx, ty, bw, "filter", o)   -- (the ZeD pixel funnel)
+            o.marks = nil
+        end
+        GV.toggles[#GV.toggles + 1] = { x = tx, y = ty, w = fw, h = bw, view = "filter", key = GV.key, id = id }
+        tx = tx + fw + fgap
         -- the bar's stops ride with every column's toggles: the controller reaches them from any column, and their
         -- zones go in before the rows' (a cell scrolled half under the bar never takes its press)
         if S.open then
             for _, r in ipairs(S.rects) do GV.toggles[#GV.toggles + 1] = r end
         end
     end
+    if not flipOn then return tW + padX end
     -- (one id whichever view is on show: the pad's stop keeps its place across the flip)
     local grid = GV.on and true or false
     local id = "view:flip:" .. GV.key
     local o = _viewOpts
-    o.active, o.hover = true, ZeD.Atoms.mouseIn(self, tx, ty, bw, bw)
+    -- (QA's visual noise audit 37, Nov 20 2026: drawn solid it was the brightest thing in every heading, and it is a
+    -- view switch, not an action; an outline now, as the Filter button beside it)
+    o.active, o.hover = false, ZeD.Atoms.mouseIn(self, tx, ty, bw, bw)
     o.focus, o.id = gpFocusedToggle(id, ZeD.playerNumOf(self)), id
     o.hint = grid and ZeD.tr("UI_ZeD_Inv_GridView") or getText("IGUI_CraftingWindow_ListView")
     o.help = ZeD.tr(grid and "UI_ZeD_Inv_GridHelp" or "UI_ZeD_Inv_ListHelp")
     o.iconSize = math.min(T.px(16), bw - T.px(6))
-    M.drawIconButton(self, tx, ty, bw, grid and "view_grid" or "view_list", o)   -- (ZeD pixel icons)
-    GV.toggles[#GV.toggles + 1] = { x = tx, y = ty, w = bw, h = bw, view = "flip", key = GV.key, id = id }
+    if lite then
+        o.hover = ZeD.Atoms.mouseIn(self, tx, ty, vw, bw)
+        M.drawButton(self, tx, ty, vw, bw, vWord, "default", false, nil, o)
+    else
+        o.marks = T.marks   -- (the bullets or the first tile in the theme's blue at rest: Icon color, Nov 22 2026)
+        M.drawIconButton(self, tx, ty, bw, grid and "view_grid" or "view_list", o)   -- (ZeD pixel icons)
+        o.marks = nil
+    end
+    GV.toggles[#GV.toggles + 1] = { x = tx, y = ty, w = vw, h = bw, view = "flip", key = GV.key, id = id }
     return tW + padX
 end
 
@@ -1260,23 +1702,48 @@ end
 -- icon: its condition in a status bar's five segments, or how full it is in the fill bar's ten (ItemMeter.lua,
 -- punch list 152). Returns its top (or the cell's bottom when there is none) and true while the pointer is on it
 -- (its help line: "Condition 64%", "Remaining 50%"). 52 units less 6: 34 px at 0.75.
-local function drawCellCondition(self, item, ax, cy, cell, stackInfo)
+-- (Nov 15 2026, add-on hooks: cell is the cell's width; ch its height, nil for a square cell. A cell an add-on's
+-- layout spans over several squares (GridLayout.lua) is wider or taller than it is the other way.)
+local function drawCellCondition(self, item, ax, cy, cell, stackInfo, ch, thin, segs, geo)
     local T = ZeD.T
     local IM = ZeD.ItemMeter
+    ch = ch or cell   -- (a square cell: as tall as it is wide, as every cell was before)
     local kind, f = IM.ofStack(item, stackInfo and stackInfo.count > 1 and stackInfo.items or nil)   -- (162)
-    if kind == nil or kind == "hidden" then return cy + cell, false end
+    if kind == nil or kind == "hidden" then return cy + ch, false end
     local fc, graduated = IM.style(kind)
-    local bh = T.px(5)
-    local by = cy + cell - T.px(3) - bh
-    local hov = ZeD.Atoms.drawFillBar(self, ax + T.px(3), by, cell - T.px(6), f, graduated, fc, bh, IM.label(kind))
+    local bx, bw, bh = ax + T.px(3), cell - T.px(6), T.px(5)
+    local by = cy + ch - T.px(3) - bh
+    if geo then
+        -- (Nov 18 2026, the director, Multi-Slot: "The status bar should take up the whole bottom. There should be no
+        -- padding on the left, right, or bottom, and it should sit at the bottom of the tile. That way it can fill the
+        -- tile and be larger." A shaped cell's strip runs the last square's whole width and sits on its foot, just
+        -- inside the shape's dark outline, so the outline stays closed; on the left it runs to the square's edge where
+        -- the square joins another. 8 units tall (5 before); a one-square shape's 6 (3 before), so its picture, which
+        -- fills most of the square, keeps its look.)
+        -- (Nov 18 2026: the strip moved to the first square; each side that joins another square has no outline, so
+        -- the strip runs to the square's edge there)
+        local t = geo.t or 0
+        local li, ri, bi = geo.lopen and 0 or t, geo.ropen and 0 or t, geo.bopen and 0 or t
+        bh = thin and T.px(6) or T.px(8)
+        bx, bw, by = ax + li, cell - li - ri, cy + ch - bi - bh
+    elseif thin then
+        -- (Nov 17 2026, Multi-Slot 0.2, QA: thin, a one-square shape: a slim strip along the square's very foot)
+        bh = T.px(3); by = cy + ch - T.px(1) - bh
+    end
+    -- (segs: a shaped cell's strip, three segments, the director Nov 17 2026; nil every other cell, as before)
+    local hov = ZeD.Atoms.drawFillBar(self, bx, by, bw, f, graduated, fc, bh, IM.label(kind), segs)
     return by, hov
 end
 
 -- A stack's total weight, summed as vanilla's inventory sums a stack
 -- (ISInventoryPane: getUnequippedWeight of each).
 local function stackWeight(stackInfo)
+    local RR = ZeD.InventoryRenderer.rowRec
+    local r = RR and RR(stackInfo) or {}   -- (kept a short while: see rowRec)
+    if r.total then return r.total end
     local total = 0
     for _, si in ipairs(stackInfo.items) do total = total + (si:getUnequippedWeight() or 0) end
+    r.total = total
     return total
 end
 
@@ -1285,7 +1752,10 @@ end
 -- own). A total wider than room in font drops its
 -- decimal ("(120)"), then gives way to the item's own.
 local function weightText(item, stackInfo, font, room)
-    local unit = string.format("%.1f", item:getUnequippedWeight() or 0)
+    local RR = ZeD.InventoryRenderer.rowRec
+    local r = RR and RR(item) or {}   -- (the item's own weight, worded once a while: see rowRec)
+    local unit = r.unit
+    if not unit then unit = string.format("%.1f", item:getUnequippedWeight() or 0); r.unit = unit end
     if not (stackInfo and stackInfo.count > 1 and stackInfo.items) then return unit end
     local total = stackWeight(stackInfo)
     local s = "(" .. string.format("%.1f", total) .. ")"
@@ -1316,52 +1786,221 @@ local function wtFit(cw, set, room, minName)
     return set - math.max(0, give)
 end
 
+-- (Nov 16 2026, Multi-Slot 0.2, GridLayout version 2) a shape's rects (a flat list of x, y, w, h from its geo) filled
+-- at ox, oy; and is the point mx, my (relative to the shape's box) on one of them
+local function paintRects(self, list, ox, oy, a, r, g, b)
+    for k = 1, #list, 4 do self:drawRect(ox + list[k], oy + list[k + 1], list[k + 2], list[k + 3], a, r, g, b) end
+end
+local function onRects(list, mx, my)
+    for k = 1, #list, 4 do
+        if mx >= list[k] and mx < list[k] + list[k + 2] and my >= list[k + 1] and my < list[k + 1] + list[k + 3] then return true end
+    end
+    return false
+end
+
+-- One SHAPED cell (an add-on's layout, GridLayout version 2; geo is its drawing, made once with the layout): each
+-- square filled with the item's tint (always on here: the director's approved shapes are all tinted; a plain tile
+-- where the item has no main color), the gaps between its squares one shade darker, a dark outline round the shape.
+-- The game's picture sits in the FIRST square (top row, leftmost) at one size for every item; the weight is at the
+-- top right of the top row's run (or of the square below the picture, when the run is one square); the condition strip, the count
+-- and the read mark are on the LAST square (bottom row, rightmost). Hover, selection, the Filter's dim and the
+-- click zones cover the shape's squares only: the holes in its box are not the item's. The controller's mark sits on
+-- the first square. No tables or strings made here but the hint's, as drawGridCell.
+local function drawShapeCell(self, GV, item, cx, cy, g)
+    local T = ZeD.T
+    local xOff = GV.xOff
+    local cw, ch, sq = g.bw, g.bh, g.cell
+    GV.ymap[item] = cy
+    GV.xmap[item] = xOff + cx
+    if cy + ch <= GV.top or cy >= GV.h then return end
+    local ax = xOff + cx
+    local ac = T.accent
+    local tex = item:getTex()
+    local fa, fr, fg, fb
+    if ZeD.GridTint then fr, fg, fb = ZeD.GridTint.of(T, tex, true) end
+    if fr then
+        fa = T.surf1.a or 1
+    else
+        local st = T.stripe
+        fa, fr, fg, fb = st.a, st.r, st.g, st.b
+    end
+    paintRects(self, g.fill, ax, cy, fa, fr, fg, fb)
+    paintRects(self, g.gaps, ax, cy, fa, fr * 0.8, fg * 0.8, fb * 0.8)           -- (one shade darker)
+    local isSelected = GV.sel and GV.sel[item]
+    local over = GV.mouseIn and not cuesOn() and GV.my >= GV.top and GV.my < GV.top + GV.visH
+                 and onRects(g.hits, GV.lmx - cx, GV.my - cy)
+    if isSelected then
+        paintRects(self, g.hits, ax, cy, T.selectionA, ac.r, ac.g, ac.b)
+    elseif over or (self._ccMarks and ccMarked(self, item)) then
+        local hv = T.hover
+        paintRects(self, g.hits, ax, cy, hv.a, hv.r, hv.g, hv.b)
+    end
+    paintRects(self, g.edges, ax, cy, 1, fr * 0.45, fg * 0.45, fb * 0.45)       -- (the dark outline)
+    local stackInfo = self._stacks and self._stacks[item]
+    local count = (stackInfo and stackInfo.count) or 1
+    local fo = gpFocusedItem(item, ZeD.playerNumOf(self))
+    if fo then
+        ZeD.Focus.mark(self, ax + g.fx, cy + g.fy, sq, sq, fo)
+        padTip(self, item, ax, cy, cw, ch, count)
+    end
+    -- (Nov 17 2026, QA's 0.2 pass: on a ONE-square shape the picture fills most of the square, so the labels gave
+    -- way to it: no weight chip there (the item's card has it), the count small at the top right, the condition a slim
+    -- strip along the foot. And no chip is ever wider than its square: "(10)" spilled over the next item.)
+    -- (Nov 18 2026, the director, Multi-Slot at a bigger square: "picture and labels side by side, see things at a
+    -- glance". A one-square shape at least three quarters of ZeD's own cell (Multi-Slot draws them at four fifths) is
+    -- labeled as ZeD's own cell is: the weight top right, the count in its usual font above the strip, the full strip.
+    -- A smaller square, another provider's scale, keeps the slim fallback above.)
+    -- (Nov 18 2026, the director: "move status and numbers back to icon tile". Every label now sits on the first
+    -- square, with the picture, on every shape, so this rule is the same for every shape: one = the slim fallback.)
+    local one = not (GV.zedCell and sq >= math.floor(GV.zedCell * 0.75))
+    -- the picture, in the first square
+    local isz = (GV.L and GV.L.isz) or math.floor(sq * 0.8)
+    local rs = ZeD.ReadMarks.state(GV.player, item)
+    if tex then
+        local ia = (rs and rs.st == "r" and ZeD.ReadMarks.dimOn()) and 0.5 or 1
+        local o = math.floor((sq - isz) / 2)
+        local px, py = ax + g.fx + o, cy + g.fy + o
+        -- (Build's call, Nov 18 2026: on a labeled one-square shape smaller than ZeD's own cell, the picture stands
+        -- above the strip rather than under it: as big as fits over the strip, never bigger than it was, centred across
+        -- and put just under the square's top outline. The weight chip still takes the top right corner, as on ZeD's
+        -- own cells.)
+        if not one and GV.zedCell and sq < GV.zedCell - 1 and not rs then
+            local t = g.t or 0
+            local room = sq - t - T.px(8) - (g.bopen and 0 or t) - T.px(1)
+            if room < isz then isz = math.max(1, room) end
+            px, py = ax + g.fx + math.floor((sq - isz) / 2), cy + g.fy + t + T.px(1)
+        end
+        self:drawTextureScaledAspect(tex, px, py, isz, isz, ia, 1, 1, 1)
+    end
+    -- the condition strip along the first square's foot (a readable item: its read mark instead)
+    local lx, ly = ax + g.ix, cy + g.iy
+    local condTop, condHov = ly + sq, false
+    if not rs then condTop, condHov = drawCellCondition(self, item, lx, ly, sq, stackInfo, sq, one, 3, g) end   -- (three segments: the director)
+    local f5 = T.fontF5
+    local s1 = T.surf1
+    -- the weight, top right of the first square (not in the slim fallback)
+    if not one then
+        local wtStr = weightText(item, stackInfo, f5, g.wroom - T.px(6))
+        local wtw = ZeD.TM:MeasureStringX(f5, wtStr)
+        local wr, wt = ax + g.wx + sq, cy + g.wy
+        self:drawRect(wr - wtw - T.px(5), wt + T.px(1), wtw + T.px(4), GV.f5FH, s1.a or 1, s1.r, s1.g, s1.b)
+        local th = T.accentText or T.text
+        self:drawText(wtStr, wr - wtw - T.px(3), wt + T.px(1), th.r, th.g, th.b, th.a or 1, f5)
+    end
+    -- the count: bottom right of the first square, above the condition strip (one square: top right, small); the
+    -- small font when the usual one is wider than the square, and never past the square's left edge
+    if count > 1 then
+        local cs = "(" .. count .. ")"
+        local fc, fh = T.fontF1, GV.secFH
+        local cw2 = ZeD.TM:MeasureStringX(fc, cs)
+        if one or cw2 + T.px(5) > sq then
+            fc, fh = f5, GV.f5FH
+            cw2 = ZeD.TM:MeasureStringX(fc, cs)
+        end
+        local chipW = math.min(cw2 + T.px(4), sq - T.px(2))
+        local cx2 = lx + sq - chipW - T.px(1)
+        local cy2 = one and (ly + T.px(1)) or math.min(ly + sq - fh - T.px(4), condTop - fh - T.px(1))
+        self:drawRect(cx2, cy2, chipW, fh, s1.a or 1, s1.r, s1.g, s1.b)
+        local tc = T.text
+        self:drawText(cs, cx2 + math.floor((chipW - cw2) / 2), cy2, tc.r, tc.g, tc.b, tc.a or 1, fc)
+    end
+    GV._beltW = 0
+    if rs then
+        local RM = ZeD.ReadMarks
+        local ms = RM.markSize()
+        RM.drawMark(self, lx + T.px(3), ly + sq - ms - T.px(3), rs.st)
+        if rs.next and RM.nextOn() then RM.drawUp(self, ax + g.fx + T.px(2), cy + g.fy + T.px(2)) end
+    end
+    queueMark(self, item, nil, nil, 0, ax + g.fx, cy + g.fy, sq, sq)   -- (waiting to move: the bar along its first square)
+    if over then
+        local nm = item:getName() or "?"
+        if count > 1 then nm = nm .. " (" .. count .. ")" end
+        self._gridHintCand = { key = item, text = nm, read = rs, x = ax, y = cy, w = cw, h = ch }
+        if ZeD.InvTip and not cuesOn() then
+            local r = _tipRect
+            r.x, r.y, r.w, r.h = ax, cy, cw, ch
+            ZeD.InvTip.want(self, item, r, count, true)
+        end
+        if not condHov then ZeD.Help.set(self, ZeD.tr("UI_ZeD_Inv_RowHelpLoot", nm)) end
+    end
+    -- the Filter: a match takes the accent outline while text is typed; no match dims its squares
+    local fres = self._fres
+    if fres then
+        if fres.match[item] then
+            if fres.ql ~= "" then paintRects(self, g.edges, ax, cy, 1, ac.r, ac.g, ac.b) end
+        elseif not fo then
+            local h = g.hits
+            for k = 1, #h, 4 do filterDim(self, ax + h[k], cy + h[k + 1], h[k + 2], h[k + 3]) end
+        end
+    end
+    -- the click zones: the shape's squares and the gaps between them, never its holes
+    local h = g.hits
+    for k = 1, #h, 4 do self:addHitZone(item, ax + h[k], cy + h[k + 1], h[k + 2], h[k + 3]) end
+end
+
 -- One cell: the icon, the stack's weight top right, its count bottom right, the
 -- condition strip along the bottom, a BELT n key square; hover T.hover, selected
 -- the T.selectionA wash, the controller's focus mark under the icon. Its hit zone
 -- is the item itself, as a row's is.
-local function drawGridCell(self, GV, item, cx, cy)
+-- (Nov 15 2026, add-on hooks: cw, ch are the cell's width and height in px, nil for ZeD's own square cell. An add-on's
+-- layout (GridLayout.lua) spans a cell over several squares: everything below is drawn on the span, the hit zone is
+-- the whole span, and the icon grows to fit it, up to twice its square size. With cw and ch nil every number below
+-- is the one it was before.)
+local function drawGridCell(self, GV, item, cx, cy, cw, ch, geo)
+    if geo then return drawShapeCell(self, GV, item, cx, cy, geo) end   -- (a shape: GridLayout version 2)
     local T = ZeD.T
     local cell, xOff = GV.cell, GV.xOff
+    cw, ch = cw or cell, ch or cell   -- (a square cell when no span is given)
     GV.ymap[item] = cy
     GV.xmap[item] = xOff + cx
-    if cy + cell <= GV.top or cy >= GV.h then return end
+    if cy + ch <= GV.top or cy >= GV.h then return end
     local ax = xOff + cx
     local ac, bs = T.accent, T.borderS
-    local st = T.stripe
-    self:drawRect(ax, cy, cell, cell, st.a, st.r, st.g, st.b)
-    self:drawRectBorder(ax, cy, cell, cell, bs.a or 1, bs.r, bs.g, bs.b)
+    local tex = item:getTex()
+    -- the fill: a soft tint of the item's main color with "Item-colored tiles" on (GridTint.lua; the director,
+    -- Nov 16 2026), at the window surface's alpha so See-through holds; else the plain stripe
+    local gr, gg, gb
+    if ZeD.GridTint then gr, gg, gb = ZeD.GridTint.of(T, tex) end
+    if gr then
+        self:drawRect(ax, cy, cw, ch, T.surf1.a or 1, gr, gg, gb)
+    else
+        local st = T.stripe
+        self:drawRect(ax, cy, cw, ch, st.a, st.r, st.g, st.b)
+    end
+    self:drawRectBorder(ax, cy, cw, ch, bs.a or 1, bs.r, bs.g, bs.b)
     local isSelected = GV.sel and GV.sel[item]
     -- the pointer (its name in a hint, and the help line) / the controller
-    local over = GV.mouseIn and not cuesOn() and GV.lmx >= cx and GV.lmx < cx + cell and GV.my >= cy and GV.my < cy + cell
+    local over = GV.mouseIn and not cuesOn() and GV.lmx >= cx and GV.lmx < cx + cw and GV.my >= cy and GV.my < cy + ch
                  and GV.my >= GV.top and GV.my < GV.top + GV.visH
     if isSelected then
-        self:drawRect(ax, cy, cell, cell, T.selectionA, ac.r, ac.g, ac.b)
+        self:drawRect(ax, cy, cw, ch, T.selectionA, ac.r, ac.g, ac.b)
     elseif over or (self._ccMarks and ccMarked(self, item)) then
         -- (rows a pointed-at Same type button would move read as pointed at too)
         local hv = T.hover
-        self:drawRect(ax, cy, cell, cell, hv.a, hv.r, hv.g, hv.b)
+        self:drawRect(ax, cy, cw, ch, hv.a, hv.r, hv.g, hv.b)
     end
     local fo = gpFocusedItem(item, ZeD.playerNumOf(self))
     if fo then
-        ZeD.Focus.mark(self, ax, cy, cell, cell, fo)
+        ZeD.Focus.mark(self, ax, cy, cw, ch, fo)
         local si = self._stacks and self._stacks[item]
-        padTip(self, item, ax, cy, cell, cell, si and si.count or 1)
+        padTip(self, item, ax, cy, cw, ch, si and si.count or 1)
     end
     local stackInfo = self._stacks and self._stacks[item]
     local count = (stackInfo and stackInfo.count) or 1
-    local tex = item:getTex()
     local isz = math.floor(cell * 32 / 52)
+    -- (the icon's box on a span: the same share of the span as of a square, at most twice the square's icon; the
+    -- texture keeps its own shape inside it. On a square cell both are isz, as before.)
+    local iw, ih = math.min(math.floor(cw * 32 / 52), isz * 2), math.min(math.floor(ch * 32 / 52), isz * 2)
     -- the read mark (ReadMarks.lua): read items faded when "Dim read items" is on
     local rs = ZeD.ReadMarks.state(GV.player, item)
     if tex then
         local ia = (rs and rs.st == "r" and ZeD.ReadMarks.dimOn()) and 0.5 or 1
-        self:drawTextureScaledAspect(tex, ax + math.floor((cell - isz) / 2), cy + math.floor((cell - isz) / 2), isz, isz, ia, 1, 1, 1)
+        self:drawTextureScaledAspect(tex, ax + math.floor((cw - iw) / 2), cy + math.floor((ch - ih) / 2), iw, ih, ia, 1, 1, 1)
     end
     -- condition, the framed strip along the bottom (the list's colours); a readable
     -- item shows its read mark instead, as the list's COND column does
-    local condTop, condHov = cy + cell, false
-    if not rs then condTop, condHov = drawCellCondition(self, item, ax, cy, cell, stackInfo) end
+    local condTop, condHov = cy + ch, false
+    if not rs then condTop, condHov = drawCellCondition(self, item, ax, cy, cw, stackInfo, ch) end
     -- on the belt: its key, top left (the list's BELT n tag), drawn below; measured here for the weight's room
     local f5 = T.fontF5
     local okAS, aslot = pcall(function() return item:getAttachedSlot() end)
@@ -1370,23 +2009,23 @@ local function drawGridCell(self, GV, item, cx, cy)
     -- the weight, top right: the item's own, a stack's total in brackets (the grid opens no
     -- stacks: the card has each one's own); short of the key or the next level's arrow (ReadMarks.drawUp, 5 x 4)
     local leftW = (kw > 0 and kw + T.px(2) or 0) + ((rs and rs.next and ZeD.ReadMarks.nextOn()) and T.px(9) or 0)
-    local wtStr = weightText(item, stackInfo, f5, cell - T.px(6) - leftW)
+    local wtStr = weightText(item, stackInfo, f5, cw - T.px(6) - leftW)
     local wtw = ZeD.TM:MeasureStringX(f5, wtStr)
     -- (the chips fill from the window's surface token, at the see-through value like the rest of
     -- the window: no literal alpha; they are small and sit over the cell, so they are not claimed)
     local s1 = T.surf1
-    self:drawRect(ax + cell - wtw - T.px(5), cy + T.px(1), wtw + T.px(4), GV.f5FH, s1.a or 1, s1.r, s1.g, s1.b)
+    self:drawRect(ax + cw - wtw - T.px(5), cy + T.px(1), wtw + T.px(4), GV.f5FH, s1.a or 1, s1.r, s1.g, s1.b)
     local th = T.accentText or T.text
-    self:drawText(wtStr, ax + cell - wtw - T.px(3), cy + T.px(1), th.r, th.g, th.b, th.a or 1, f5)
+    self:drawText(wtStr, ax + cw - wtw - T.px(3), cy + T.px(1), th.r, th.g, th.b, th.a or 1, f5)
     -- the count, bottom right (above the condition strip)
     if count > 1 then
         local cs = "(" .. count .. ")"   -- (Nov 15 2026, the director: counts read as the game's, "(3)", like the totals' weight)
         local f1 = T.fontF1
         local cw2 = ZeD.TM:MeasureStringX(f1, cs)
-        local cy2 = math.min(cy + cell - GV.secFH - T.px(4), condTop - GV.secFH - T.px(1))
-        self:drawRect(ax + cell - cw2 - T.px(5), cy2, cw2 + T.px(4), GV.secFH, s1.a or 1, s1.r, s1.g, s1.b)
+        local cy2 = math.min(cy + ch - GV.secFH - T.px(4), condTop - GV.secFH - T.px(1))
+        self:drawRect(ax + cw - cw2 - T.px(5), cy2, cw2 + T.px(4), GV.secFH, s1.a or 1, s1.r, s1.g, s1.b)
         local tc = T.text
-        self:drawText(cs, ax + cell - cw2 - T.px(3), cy2, tc.r, tc.g, tc.b, tc.a or 1, f1)
+        self:drawText(cs, ax + cw - cw2 - T.px(3), cy2, tc.r, tc.g, tc.b, tc.a or 1, f1)
     end
     -- the belt key (measured above)
     if k then
@@ -1401,17 +2040,17 @@ local function drawGridCell(self, GV, item, cx, cy)
     if rs then
         local RM = ZeD.ReadMarks
         local ms = RM.markSize()
-        RM.drawMark(self, ax + T.px(3), cy + cell - ms - T.px(3), rs.st)
+        RM.drawMark(self, ax + T.px(3), cy + ch - ms - T.px(3), rs.st)
         if rs.next and RM.nextOn() then RM.drawUp(self, ax + T.px(2) + (GV._beltW > 0 and GV._beltW + T.px(2) or 0), cy + T.px(2)) end
     end
-    queueMark(self, item, nil, nil, 0, ax, cy, cell, cell)   -- (waiting to move: the bar along its foot)
+    queueMark(self, item, nil, nil, 0, ax, cy, cw, ch)   -- (waiting to move: the bar along its foot)
     if over then
         local nm = shownName(item) or "?"
         if count > 1 then nm = nm .. " (" .. count .. ")" end
-        self._gridHintCand = { key = item, text = nm, read = rs, x = ax, y = cy, w = cell, h = cell }
+        self._gridHintCand = { key = item, text = nm, read = rs, x = ax, y = cy, w = cw, h = ch }
         if ZeD.InvTip and not cuesOn() then   -- (the loot card, Alt the game's tooltip: punch list 146)
             local r = _tipRect
-            r.x, r.y, r.w, r.h = ax, cy, cell, cell
+            r.x, r.y, r.w, r.h = ax, cy, cw, ch
             ZeD.InvTip.want(self, item, r, count, true)   -- (beside the cell, not over it)
         end
         if not condHov then ZeD.Help.set(self, ZeD.tr("UI_ZeD_Inv_RowHelpLoot", nm)) end   -- (on the strip: its condition)
@@ -1421,12 +2060,12 @@ local function drawGridCell(self, GV, item, cx, cy)
     local fr = self._fres
     if fr then
         if fr.match[item] then
-            if fr.ql ~= "" then ZeD.Atoms.frame(self, ax, cy, cell, cell, T.accent) end
+            if fr.ql ~= "" then ZeD.Atoms.frame(self, ax, cy, cw, ch, T.accent) end
         elseif not fo then
-            filterDim(self, ax, cy, cell, cell)
+            filterDim(self, ax, cy, cw, ch)
         end
     end
-    self:addHitZone(item, ax, cy, cell, cell)
+    self:addHitZone(item, ax, cy, cw, ch)
 end
 
 -- A list of items as cells from y; returns the y after them
@@ -1443,8 +2082,9 @@ local function drawGridList(self, GV, list, y)
     return y + gridH(GV, n)
 end
 
--- The column's heading: the container's icon and name on the left; its
--- weight over its item count on the right, the view button left of them.
+-- The column's heading: its buttons at the left, then the container's icon and
+-- name; its weight over its item count on the right. (Header order, the director,
+-- Nov 22 2026: the buttons and the icon and name switched places.)
 -- (Kept out of renderItemList: in -debug the game's compiler keeps every
 -- local a function declares, block or not, and stops at 200; renderItemList
 -- runs close to that limit.)
@@ -1454,25 +2094,35 @@ local function drawColumnHeading(self, GV, xOff, colW, barH, hdrY, padX, secFH, 
     local T = ZeD.T
     local infoAreaH = hdrY - barH - (self._fbarH or 0)   -- (the Filter bar, while open, sits under the heading)
     local wtStr  = ci.stats or ""
-    local cntStr = ci.count  or ""
+    -- (Nov 15 2026, add-on hooks: an add-on's layout may word this line itself, "15 / 30 squares", GridLayout.lua)
+    local cntStr = (GV.L and GV.L.headLine) or ci.count  or ""
     local wtW    = ZeD.TM:MeasureStringX(T.fontF1, wtStr)
     local cntW   = ZeD.TM:MeasureStringX(T.fontF5, cntStr)
     local gap    = T.px(2)
     local f4FH   = ZeD.TM:getFontHeight(T.fontF4)
-    if self._compactMode and (f4FH + gap + secFH) <= infoAreaH then
+    -- (Name first, Nov 22 2026: the buttons give way before the name does; headFit sets GV.headLevel)
+    ZeD.InventoryRenderer.headFit(self, GV, colW, padX, infoAreaH, f4FH)
+    -- (Grid width, the director, Nov 22 2026: a grid hugging its cells runs down to three; there the heading takes
+    -- this same narrow step where one row would drop the weight, so the buttons, the name and the weight all stay)
+    if (self._compactMode or ZeD.InventoryRenderer.headStacks(self, GV, colW, padX, wtW, f4FH, infoAreaH))
+       and (f4FH + gap + secFH) <= infoAreaH then
         -- A column among several is narrow (about 210 px): the weight stack and the toggle on the
         -- right would leave the name three or four letters ("Sma..."). Here the name takes the whole line
-        -- (the toggle is the only thing right of it), and the weight and the item count sit under it.
-        local togW = drawViewToggle(self, GV, xOff, colW - padX, barH, infoAreaH, padX)
+        -- left of the buttons, and the weight and the item count sit under it.
+        -- (Buttons right, the director, Nov 22 2026: the buttons at the heading's right end, the name and weight
+        -- from its left edge)
+        local togW = drawViewToggle(self, GV, xOff, padX, barH, infoAreaH, padX, true)   -- (their width, with a pad)
+        drawViewToggle(self, GV, xOff, colW - togW, barH, infoAreaH, padX)
         local totalH = f4FH + gap + secFH
         local topY   = barH + math.floor((infoAreaH - totalH) / 2)
         local htc, ntc = T.toneHi, T.toneNorm
         local cx = padX
+        local lineX = cx         -- (the weight line starts under the icon)
         if ci.texture then
             ZeD.Atoms.drawIcon(self, ci.texture, xOff + cx, topY, f4FH, 1, T.iconTone or T.iconWhite)
             cx = cx + f4FH + T.sp.iconGap
         end
-        local maxNameW = colW - togW - cx - padX
+        local maxNameW = colW - togW - cx - padX   -- (ends a pad short of the buttons)
         if maxNameW > 0 then
             local name = ZeD.Atoms.truncateText(ci.name or "", T.fontF4, maxNameW)
             self:drawText(name, xOff + cx, topY, ntc.r, ntc.g, ntc.b, ntc.a, T.fontF4)
@@ -1481,9 +2131,9 @@ local function drawColumnHeading(self, GV, xOff, colW, barH, hdrY, padX, secFH, 
         local lineY = topY + f4FH + gap
         local lineW = colW - togW - padX * 2
         if wtW <= lineW then
-            self:drawText(wtStr, xOff + padX, lineY, htc.r, htc.g, htc.b, htc.a, T.fontF1)
-            local cx2 = padX + wtW + T.px(8)
-            if cx2 + cntW <= padX + lineW then
+            self:drawText(wtStr, xOff + lineX, lineY, htc.r, htc.g, htc.b, htc.a, T.fontF1)
+            local cx2 = lineX + wtW + T.px(8)
+            if cx2 + cntW <= lineX + lineW then
                 self:drawText(cntStr, xOff + cx2, lineY + math.max(0, secFH - f5FH), ntc.r, ntc.g, ntc.b, ntc.a, T.fontF5)
             end
         end
@@ -1494,17 +2144,18 @@ local function drawColumnHeading(self, GV, xOff, colW, barH, hdrY, padX, secFH, 
     -- weight (the window's foot line says both); centred, it would run up over the title
     -- bar's own weight
     local stackH = secFH + gap + f5FH
+    -- (no count, an empty list: the weight alone, centred; QA's visual noise audit 2, Nov 20 2026)
+    if cntStr == "" then cntStr, cntW, stackH = nil, 0, secFH end
     if stackH > infoAreaH then cntStr, cntW, stackH = nil, 0, secFH end
     if stackH > infoAreaH then wtStr, wtW, stackH = nil, 0, 0 end
     -- and where the stack would cut the container's name (a narrow window at Large text: "Invent..."), the count
     -- goes, then the weight; the title bar shows the weight and the foot line the count. The buttons' width is
-    -- drawViewToggle's, worked out ahead.
+    -- drawViewToggle's own, measured (Header order, Nov 22 2026: it counts every button now, Loot all and Pick
+    -- all too; the old sum had only the Filter and the view button).
+    local togW = drawViewToggle(self, GV, xOff, padX, barH, infoAreaH, padX, true)
     do
-        local bw = math.max(T.px(16), math.min(T.buttonH, infoAreaH - T.px(4)))
-        local fs = self._zedFilter
-        local togW = GV.key and (bw + ((fs ~= nil and fs.shown) and (bw + T.px(6)) or 0) + padX) or 0
-        local lead = padX + (ci.texture and (f4FH + T.sp.iconGap) or 0)
-        local need = lead + ZeD.TM:MeasureStringX(T.fontF4, ci.name or "") + padX * 2 + togW
+        local lead = padX + togW + (ci.texture and (f4FH + T.sp.iconGap) or 0)
+        local need = lead + ZeD.TM:MeasureStringX(T.fontF4, ci.name or "") + padX * 2
         if cntStr and need + math.max(wtW, cntW) > colW then cntStr, cntW = nil, 0 end
         if wtStr and need + wtW > colW then wtStr, wtW = nil, 0 end
     end
@@ -1512,22 +2163,83 @@ local function drawColumnHeading(self, GV, xOff, colW, barH, hdrY, padX, secFH, 
     local stackY = barH + math.max(0, math.floor((infoAreaH - stackH) / 2))
     local htc    = T.toneHi
     local ntc    = T.toneNorm
-    if wtStr then self:drawText(wtStr, xOff + colW - wtW - padX, stackY, htc.r, htc.g, htc.b, htc.a, T.fontF1) end
-    if cntStr then self:drawText(cntStr, xOff + colW - cntW - padX, stackY + secFH + gap, ntc.r, ntc.g, ntc.b, ntc.a, T.fontF5) end
-    -- the view button, left of the weight (the zones go in after the hit zones are cleared)
-    stackW = stackW + drawViewToggle(self, GV, xOff, colW - stackW - padX * 2, barH, infoAreaH, padX)
-    -- Left: icon + name (F4 norm), vertically centred in info area
+    -- (Buttons right, the director, Nov 22 2026: the stack sits left of the buttons, which end the heading)
+    local stackR = colW - togW - padX   -- (the stack's right edge: a pad short of the buttons)
+    if wtStr then self:drawText(wtStr, xOff + stackR - wtW, stackY, htc.r, htc.g, htc.b, htc.a, T.fontF1) end
+    if cntStr then self:drawText(cntStr, xOff + stackR - cntW, stackY + secFH + gap, ntc.r, ntc.g, ntc.b, ntc.a, T.fontF5) end
+    -- the buttons at the right end (the zones go in after the hit zones are cleared)
+    drawViewToggle(self, GV, xOff, colW - togW, barH, infoAreaH, padX)
+    -- then icon + name (F4 norm) from the heading's left edge, vertically centred in info area; the name truncates
+    -- first, before the weight and the buttons
     local nameY = barH + math.floor((infoAreaH - f4FH) / 2)
     local cx    = padX
     if ci.texture then
         ZeD.Atoms.drawIcon(self, ci.texture, xOff + cx, nameY, f4FH, 1, T.iconTone or T.iconWhite)
         cx = cx + f4FH + T.sp.iconGap
     end
-    local maxNameW = colW - stackW - cx - padX * 2
+    local maxNameW = stackR - stackW - cx - padX
     if maxNameW > 0 then
         local name = ZeD.Atoms.truncateText(ci.name or "", T.fontF4, maxNameW)
         self:drawText(name, xOff + cx, nameY, ntc.r, ntc.g, ntc.b, ntc.a, T.fontF4)
     end
+end
+
+-- (Transfer in the footer, the director, Nov 22 2026: "Transfer buttons, always in the footer. Selection buttons,
+-- always in the header.") A Loot column's foot: the band's surface along the column's bottom (self._ccH high, set by
+-- ccLayout) and its own Take all at the right end, as a dialog's footer. Its stop and its press are the heading's
+-- old Take all's ("view:lootall:<key>", lootAllOf takes from this column's container), so the pad finds it in the
+-- column's own zone: Down past the column's last row lands on it (FocusManager's Focus._lootAllWrap, matched by key).
+local _footOpts = {}
+function ZeD.InventoryRenderer.drawColumnFoot(self, GV, xOff, colW)
+    if not (GV and GV.key) then return end
+    local T, M, A = ZeD.T, ZeD.Molecules, ZeD.Atoms
+    local CTL = ZeD.ContainerControls
+    local h = self._ccH
+    local top = self:getHeight() - h
+    ZeD.Surface.fill(self, xOff, top, colW, h, "surf2")
+    A.drawDividerH(self, xOff, top, colW, true)
+    local word = CTL.lootAllLabel()
+    local padX = T.px(CTL.PAD_X or 10)
+    local bw = T.buttonH
+    local lw = math.min(M.buttonW(word), colW - padX * 2)
+    local tx, ty = xOff + colW - padX - lw, top + math.floor((h - bw) / 2)
+    local id = "view:lootall:" .. GV.key
+    local o = _footOpts
+    o.active, o.hover = false, A.mouseIn(self, tx, ty, lw, bw)
+    o.disabled = not CTL.headLootEnabled(self)
+    o.focus, o.hint, o.id, o.help = gpFocusedToggle(id, ZeD.playerNumOf(self)), word, id, word
+    M.drawButton(self, tx, ty, lw, bw, word, "default", false, nil, o)
+    GV.toggles[#GV.toggles + 1] = { x = tx, y = ty, w = lw, h = bw, view = "lootall", key = GV.key, id = id }
+end
+
+-- (Name first, QA's Lite finding, Nov 22 2026; the director's rule "name always wins") How far a heading's buttons give
+-- way so its name keeps at least its first three letters and the dots: GV.headLevel, the first level that fits (0 all
+-- as they are; 1 Lite's words drawn as the pictures, as in Full; 2 the view flip goes, the least used, R3 still
+-- flips; 3 the Filter goes too; 4 Pick all goes too, the window's own Pick all key still picks). The weight and
+-- count give way after that, by drawColumnHeading's own rule. Measures only (five widths at most).
+function ZeD.InventoryRenderer.headFit(self, GV, colW, padX, areaH, f4FH)
+    GV.headLevel = 0
+    local ci = self._containerInfo
+    if not (ci and GV.key) then return end
+    local T, tm = ZeD.T, ZeD.TM
+    local name = ci.name or ""
+    local nameMin = math.min(tm:MeasureStringX(T.fontF4, name), tm:MeasureStringX(T.fontF4, name:sub(1, 3) .. "..."))
+    local lead = padX + (ci.texture and (f4FH + T.sp.iconGap) or 0) + nameMin + padX * 2   -- (a pad each side of the name)
+    for lvl = 0, 4 do
+        GV.headLevel = lvl
+        if lead + drawViewToggle(self, GV, 0, padX, 0, areaH, padX, true) <= colW then return end
+    end
+end
+
+-- (Grid width, the director, Nov 22 2026) does a grid's heading on one row lose its weight to the name (the test
+-- drawColumnHeading's one-row layout makes below)? Then it takes the stacked step, the name over the weight, as a
+-- column among several does. A list keeps its one row as before. wtW: the weight's width (0: none).
+function ZeD.InventoryRenderer.headStacks(self, GV, colW, padX, wtW, f4FH, areaH)
+    if not (GV and GV.on) or (wtW or 0) <= 0 then return false end
+    local T, ci = ZeD.T, self._containerInfo
+    local togW = drawViewToggle(self, GV, 0, padX, 0, areaH, padX, true)   -- (measure only: draws nothing)
+    local lead = padX + togW + (ci.texture and (f4FH + T.sp.iconGap) or 0)
+    return lead + ZeD.TM:MeasureStringX(T.fontF4, ci.name or "") + padX * 2 + wtW > colW
 end
 
 -- The grid by category: each category's heading (as the list's: fold on a
@@ -1538,6 +2250,8 @@ local _catOpts = {}
 local function drawCatRow(self, x, y, w, h, cat, n, isClosed, hover, inset)
     local o = _catOpts
     o.hover, o.h, o.inset = hover, h, inset
+    o.focus = gpFocusedCat(cat, self._inventory, ZeD.playerNumOf(self))   -- (punch list 256: the pad's stop)
+    if o.focus then o.hover = false end
     ZeD.Molecules.drawCategoryRow(self, x, y, w, ZeD.InventoryRenderer.catLabel(cat), n, not isClosed, o)
     -- (while the Filter narrows, a category with nothing matching dims with its rows)
     local fr = self._fres
@@ -1550,6 +2264,7 @@ local function drawGridGroups(self, GV, catOrder, groups, collapsed, stackedGrou
     local T = ZeD.T
     for _, cat in ipairs(catOrder) do
         local isClosed = collapsed[cat]
+        if GV.ymap then GV.ymap["cat:" .. cat] = y end   -- (the heading's place: its pad stop, punch list 256)
         if y + catHdrH > GV.top and y < GV.h then
             local hover = GV.mouseIn and not cuesOn() and GV.my >= y and GV.my < y + catHdrH and GV.lmx < scrollX
             drawCatRow(self, xOff, y, scrollX, catHdrH, cat, #groups[cat], isClosed, hover, GV.padX + T.px(2))
@@ -1632,16 +2347,20 @@ end
 ZeD.InventoryRenderer._readTagW = readTagW
 
 -- Which of the Category and Status columns a list row keeps, given the room past the name's least width (room)
--- and the two columns' widths. Both when both fit; else Status drops first, then Category, as always. With read
--- marks on, Category gives way before Status when Status alone fits: Status carries the read word (Unread, Read),
--- and the row's category is the group heading over it (punch list 175f(1): at Large text the Status column
--- dropped and the tag lost its word). Returns showCond, showCat.
-local function fitColumns(room, catW, condW, readOn)
-    if catW + condW <= room then return true, true end
-    if readOn and condW <= room then return true, false end
-    return false, catW <= room
+-- and the two columns' widths. (List columns, the director, Nov 22 2026: "Name always wins. Weight comes in second
+-- place. Category comes in third place. And if there's room, it shows condition.") The name and the weight always
+-- stay; Category shows when it fits; Status only after Category, and only where the name still keeps condName more
+-- than its least width (COND_NAME_U), so the usual 372-unit list shows the category, not the bar. Read marks no
+-- longer win Status the room: with Status hidden the mark and its word sit after the name (readTagW), as at
+-- Large text. Returns showCond, showCat.
+local function fitColumns(room, catW, condW, condName)
+    if catW > room then return false, false end
+    return catW + condW + (condName or 0) <= room, true
 end
 ZeD.InventoryRenderer._fitColumns = fitColumns
+-- the least width (design units) a name keeps beside the Status column: past MIN_NAME's 100 (List columns, the
+-- director, Nov 22 2026)
+ZeD.InventoryRenderer.COND_NAME_U = 140
 
 -- A grid cell names its item in a hint, a readable row or cell shows its read
 -- card: the library's hover boxes, asked of the window's overlay (which keeps
@@ -1677,6 +2396,9 @@ local _modelGen, _modelPhases = 0, 0
 function ZeD.InventoryRenderer.dirtyModels()
     _modelGen = _modelGen + 1
 end
+-- the number dirtyModels moves: the container buttons rebuild when it does
+-- (ContainerControls; QA's speed audit, Nov 20 2026)
+function ZeD.InventoryRenderer.modelGen() return _modelGen end
 if Events then
     if Events.OnContainerUpdate then Events.OnContainerUpdate.Add(ZeD.InventoryRenderer.dirtyModels) end
     if Events.OnClothingUpdated then
@@ -1808,23 +2530,39 @@ local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, col
     -- what the player wears and holds, once for the list (an item held elsewhere: asked item by item)
     local held = isPlayerInv and items and heldSet(playerObj, inv) or nil
     local nShown = 0   -- (the things the rows show: the heading and the help line count these)
+    -- (KISS #11) with the setting on, what is worn or held stays in the list, in a group of its own at the end (the director, Nov 23 2026)
+    local wornOn = isPlayerInv and ZeD.InventoryRenderer.wornListed()
+    local wornRows = {}   -- (the worn and held things, for the flat lists)
     if items then
         for i = 0, items:size() - 1 do
             local item = items:get(i)
             local shown = item and not item:isHidden()
+            local isWorn = false
             if shown and isPlayerInv then
-                if held and item:getContainer() == inv then shown = not held[item]
-                else shown = not heldByPlayer(playerObj, item) end
+                if held and item:getContainer() == inv then isWorn = held[item] and true or false
+                else isWorn = heldByPlayer(playerObj, item) end
+                if isWorn and not wornOn then shown = false end   -- (the Equipment tab shows it)
             end
             if shown and (not gate or ZeD.ContainerGates.keeps(gate, item)) then
                 -- a mod's group first (ContainerGroups.lua: a folder the player filed it in), else its category
                 local cat = ZeD.ContainerGroups.groupOf(item, inv, playerObj, isPlayerInv) or ZeD.InventoryRenderer.catKey(item)
+                if isWorn then cat = ZeD.InventoryRenderer.WORN_KEY end   -- (KISS #11)
                 catOf[item] = cat
+                -- the game's list ages every food it draws, and in single player nothing else does: a steak in a
+                -- freezer never froze while only this list showed it. Once per item per model build (about every
+                -- second per visible column), as vanilla's refreshContainer does (QA B5-9)
+                if instanceof and instanceof(item, "Food") then
+                    pcall(item.updateAge, item)
+                    -- and names its berries and mushrooms as it lists them, the name kept on the item (setName), before
+                    -- the sort reads names (ISInventoryPane.lua:2107-2127; ZeD_HerbalName.lua; QA K3, Nov 25 2026)
+                    if ZeD.herbalName then pcall(ZeD.herbalName, item, playerObj) end
+                end
                 if not groups[cat] then
                     groups[cat] = {}
                     catOrder[#catOrder + 1] = cat
                 end
                 groups[cat][#groups[cat] + 1] = item
+                if isWorn then wornRows[#wornRows + 1] = item end   -- (KISS #11)
                 nShown = nShown + 1
             end
         end
@@ -1901,6 +2639,16 @@ local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, col
     if useGroups then
         -- (a mod's ranked groups first, ContainerGroups.lua; then the categories, either way)
         ZeD.ContainerGroups.sortKeys(catOrder, not (sortCol == "cat" and not sortAsc))
+        -- (KISS #11) the worn and held group stands last, whichever way the rest is sorted: what is in the pockets
+        -- before what is worn, as the game's list does (its sorts put equipped things last; the director, Nov 23 2026:
+        -- "you want to access the things that are in your pockets before the things that you're wearing")
+        for ci = 1, #catOrder - 1 do
+            if catOrder[ci] == ZeD.InventoryRenderer.WORN_KEY then
+                table.remove(catOrder, ci)
+                catOrder[#catOrder + 1] = ZeD.InventoryRenderer.WORN_KEY
+                break
+            end
+        end
         for _, cat in ipairs(catOrder) do
             sortItems(groups[cat], sortCol, sortAsc)
             if not (collapsed and collapsed[cat]) then
@@ -1924,11 +2672,17 @@ local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, col
         local all = {}
         for _, cat in ipairs(catOrder) do
             for _, item in ipairs(groups[cat]) do
-                all[#all + 1] = item
+                if catOf[item] ~= ZeD.InventoryRenderer.WORN_KEY then all[#all + 1] = item end   -- (KISS #11: worn ones last, below)
             end
         end
         sortItems(all, sortCol, sortAsc)
         emitStacks(all)
+        -- (KISS #11) what is worn or held ends the flat list, sorted among themselves (as the game's sorts put
+        -- equipped things last: the director, Nov 23 2026)
+        if #wornRows > 0 then
+            sortItems(wornRows, sortCol, sortAsc)
+            emitStacks(wornRows)
+        end
     end
 
     return {
@@ -1946,8 +2700,11 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     local n = items and items:size() or -1
     local w = inv and inv:getCapacityWeight() or -1
     local ph, sh = nil, nil
+    local wo = false   -- (KISS #11: the Worn and held choice and how many things are worn; the list is built again when they change)
     if isPlayerInv then
         ph, sh = playerObj:getPrimaryHandItem(), playerObj:getSecondaryHandItem()
+        local okW, wn = pcall(function() return playerObj:getWornItems():size() end)
+        wo = tostring(ZeD.InventoryRenderer.wornListed()) .. ":" .. tostring(okW and wn or 0)
     end
     local cf, ef = foldKey(collapsed), foldKey(expandedStacks)
     -- a mod's gate: its signature changes as it lets more show (ContainerGates.lua)
@@ -1972,7 +2729,7 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     -- within MODEL_EVENT_MS of the last build: it waits that long), nothing it is built from changed
     if c and now < c.due and now >= c.t and (c.gen == _modelGen or now - c.t < MODEL_EVENT_MS)
        and c.n == n and c.w == w and c.sortCol == sortCol
-       and c.sortAsc == sortAsc and c.cf == cf and c.ef == ef and c.ph == ph and c.sh == sh
+       and c.sortAsc == sortAsc and c.cf == cf and c.ef == ef and c.ph == ph and c.sh == sh and c.wo == wo
        and c.isP == isPlayerInv and c.gs == gs and c.gg == gg then
         return c.m
     end
@@ -1989,7 +2746,7 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     end
     c.t, c.due, c.gen = now, modelDue(now, self._modelPhase), _modelGen
     c.n, c.w, c.sortCol, c.sortAsc = n, w, sortCol, sortAsc
-    c.cf, c.ef, c.ph, c.sh, c.isP, c.gs, c.gg = cf, ef, ph, sh, isPlayerInv, gs, gg
+    c.cf, c.ef, c.ph, c.sh, c.isP, c.gs, c.gg, c.wo = cf, ef, ph, sh, isPlayerInv, gs, gg, wo
     c.m = buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, collapsed, expandedStacks)
     return c.m
 end
@@ -2003,6 +2760,54 @@ function ZeD.InventoryRenderer.shownCount(panel, inv, playerObj)
     local c = cache and cache[inv]
     if c and c.m and c.m.nShown then return c.m.nShown end
     return ZeD.ContainerGates.count(inv, playerObj)
+end
+
+--- How many things the list of inv would show, worked out on its own (no list needed): the number a rolled-up
+--- inventory tab gives, which must match the heading when it rolls down. Same filter as buildItemModel: not hidden,
+--- not worn or held (the player's own main inventory only), and what a mod's gate keeps. The list stops drawing
+--- while its side is rolled, so shownCount's model would be stale there; this counts itself, at most every 250 ms
+--- and again at once when the item count, worn count, hands or the gate change (QA B10-5).
+function ZeD.InventoryRenderer.liveCount(inv, playerObj)
+    local items = inv and inv:getItems()
+    if not items then return 0 end
+    local R = ZeD.InventoryRenderer
+    local cache = R._liveCache
+    if not cache then cache = {}; R._liveCache = cache; R._liveCacheN = 0 end
+    local gate = ZeD.ContainerGates.get(inv, playerObj)
+    local isP = playerObj and inv == playerObj:getInventory() or false
+    local size = items:size()
+    local wornN, ph, sh = 0, nil, nil
+    if isP then
+        local okW, wn = pcall(function() return playerObj:getWornItems():size() end)
+        wornN = okW and wn or 0
+        ph, sh = playerObj:getPrimaryHandItem(), playerObj:getSecondaryHandItem()
+    end
+    local sig = gate and gate.sig or nil
+    local now = getTimestampMs()
+    local c = cache[inv]
+    if c and c.size == size and c.wornN == wornN and c.ph == ph and c.sh == sh and c.sig == sig and now - c.t < 250 then
+        return c.n
+    end
+    local held = isP and heldSet(playerObj, inv) or nil
+    local n = 0
+    for i = 0, size - 1 do
+        local item = items:get(i)
+        local shown = item and not item:isHidden()
+        if shown and isP and not ZeD.InventoryRenderer.wornListed() then   -- (KISS #11: listed, the worn count too)
+            if held and item:getContainer() == inv then shown = not held[item]
+            else shown = not heldByPlayer(playerObj, item) end
+        end
+        if shown and (not gate or ZeD.ContainerGates.keeps(gate, item)) then n = n + 1 end
+    end
+    if not c then
+        -- (a handful of containers at a time: start over rather than keep every one ever seen)
+        if R._liveCacheN >= 64 then cache = {}; R._liveCache = cache; R._liveCacheN = 0 end
+        c = {}
+        cache[inv] = c
+        R._liveCacheN = R._liveCacheN + 1
+    end
+    c.size, c.wornN, c.ph, c.sh, c.sig, c.t, c.n = size, wornN, ph, sh, sig, now, n
+    return n
 end
 
 -- ============================================================================
@@ -2136,7 +2941,13 @@ local function renderItemList(self)
         -- common category ("Literature") and a weight in the columns' own
         -- fonts, so Large text shows "Literature" whole, not "Liter..."
         colWData = {
-            cat  = math.ceil(math.min(ZeD.TM:MeasureStringX(T.fontF1, ZeD.InventoryRenderer.catLabel("Literature")), T.px(96)) + padX * 2),
+            -- (bug B2 of QA's visual noise audit, Nov 20 2026: "Tool / ..." and "Fire So..." in every capture, the two
+            -- most common long ones, while Status beside them had room; measured on them too, up to 120 units,
+            -- the room taken from the name, which has the most)
+            cat  = math.ceil(math.min(math.max(ZeD.TM:MeasureStringX(T.fontF1, ZeD.InventoryRenderer.catLabel("Literature")),
+                                               ZeD.TM:MeasureStringX(T.fontF1, ZeD.InventoryRenderer.catLabel("ToolWeapon")),
+                                               ZeD.TM:MeasureStringX(T.fontF1, ZeD.InventoryRenderer.catLabel("FireSource"))),
+                                      T.px(120)) + padX * 2),
             -- (a book's read status takes the column, a dot and a word; room
             -- for the one-word statuses, so the column still shows in the default window; longer ones shorten)
             -- (and room for its heading, "Cond / Amt", whole: up to 90 units of F5, past that it shortens; the cap
@@ -2163,25 +2974,23 @@ local function renderItemList(self)
     local MIN_NAME = T.px(100)   -- (names before categories: at Large text the category drops before names crush)
     local catColW  = colWData.cat
     local condColW = colWData.cond
-    local wtColW   = colWData.wt
+    -- (a column among several, Loot columns: the compact weight column, never resized)
+    local wtColW   = self._compactMode and colWData.wtC or colWData.wt
     local showCond = true
     local showCat  = true
 
-    -- Force compact in multi-column: NAME + WT only
-    if self._compactMode then
-        showCond = false
-        condColW = 0
-        showCat  = false
-        catColW  = 0
-        wtColW   = wtFit(colWData, colWData.wtC, colW - nameX - padX - scrollW, MIN_NAME)
-    else
-        local wtD = colWData.wt - wtShare(colWData, colWData.wt)   -- (the unit's width: the bracket drops no column)
-        -- (Status first, then Category; with read marks on, Category before Status: fitColumns)
-        showCond, showCat = fitColumns(colW - nameX - wtD - padX - scrollW - MIN_NAME, catColW, condColW, readOn)
-        if not showCond then condColW = 0 end
-        if not showCat then catColW = 0 end
-        wtColW = wtFit(colWData, colWData.wt, colW - nameX - catColW - condColW - padX - scrollW, MIN_NAME)
-    end
+    -- (List columns, the director, Nov 22 2026) one priority for every list, a column among several too (it used to
+    -- show the name and the weight alone): the name, the weight, then Category where it fits, then Status where the
+    -- name keeps COND_NAME_U beside it (fitColumns). The widths were measured once above, so this is sums only.
+    local wtD = wtColW - wtShare(colWData, wtColW)   -- (the unit's width: the bracket drops no column)
+    showCond, showCat = fitColumns(colW - nameX - wtD - padX - scrollW - MIN_NAME, catColW, condColW,
+        T.px(ZeD.InventoryRenderer.COND_NAME_U) - MIN_NAME)
+    if not showCond then condColW = 0 end
+    if not showCat then catColW = 0 end
+    wtColW = wtFit(colWData, wtColW, colW - nameX - catColW - condColW - padX - scrollW, MIN_NAME)
+    -- (the panel keeps which show: the controller's L3 sort skips a hidden Status, renderMultiColumnContent copies
+    -- them to each column; fields, not locals: this function is near Kahlua's 200-local limit)
+    self._showCat, self._showCond = showCat, showCond
 
     -- Column X positions (all column-local, 0-based)
     local nameW   = colW - nameX - catColW - condColW - wtColW - padX - scrollW
@@ -2215,7 +3024,8 @@ local function renderItemList(self)
     local playerObj = self._playerObj
     local isPlayerInv = playerObj and inv and inv == playerObj:getInventory()
 
-    local sortCol  = self._sortCol or "name"
+    -- (List columns, the director, Nov 22 2026: a sort on a column the list has dropped falls back; listSort)
+    local sortCol  = ZeD.InventoryRenderer.listSort(self, self._sortCol or "name", showCond)
     local sortAsc  = self._sortAsc
     local collapsed = self._collapsedGroups
 
@@ -2224,11 +3034,15 @@ local function renderItemList(self)
     self._expandedStacks = self._expandedStacks or {}
     -- (Nov 15 2026, punch list 245: the grid opens no stacks, a stack is one cell; its model is built as if every
     -- stack were shut, so an open one in the list never takes its cell away)
-    local M = itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, collapsed,
+    -- (Nov 15 2026, add-on hooks: with an add-on's grid layout on, the grid's model ignores the folds, so the add-on
+    -- is handed every item; GridLayout.modelFolds hands the folds back untouched otherwise)
+    local M = itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, ZeD.GridLayout.modelFolds(collapsed, inv, playerObj, self),
         ZeD.InventoryRenderer.isGridKey(containerKeyOf(inv, playerObj), playerObj or getSpecificPlayer(0)) and NO_OPEN or self._expandedStacks)
     -- a container this list starts showing while on screen: a mod's pick hook (ContainerGates.seen)
     ZeD.ContainerGates.seen(self, inv, playerObj)
-    filterColumn(self, M)   -- (this list's matches, kept until the filter or the model changes)
+    -- (this list's matches, kept until the filter or the model changes; M becomes the matching rows only while the
+    -- Filter narrows: loot KISS call 7, the director, Nov 24 2026)
+    M = filterColumn(self, M)
     local groups, catOrder, flatItems = M.groups, M.catOrder, M.flatItems
     local useGroups, stackedGroups, catRowCount = M.useGroups, M.stackedGroups, M.catRowCount
     local childParent = M.childParent
@@ -2251,9 +3065,32 @@ local function renderItemList(self)
     -- (one table: renderItemList sits near Kahlua's 200-local limit; the grid's
     -- drawing lives in drawGridList / drawViewToggle, outside this function)
     self._gv = gridState(self, inv, playerObj, colW, scrollW, padX, childParent)
+    -- (Nov 15 2026, add-on hooks: an add-on's layout for this grid, GridLayout.lua: kept until the model rebuilds, it
+    -- sets self._gv.L and the rows the pad and the drag read; nothing without an add-on. No new locals here: this
+    -- function sits near Kahlua's 200-local limit)
+    ZeD.GridLayout.attach(self, self._gv, M, inv, playerObj, useGroups, catHdrH, colW - scrollW - padX * 2)
+    -- (List columns, Nov 22 2026: the grid's bar has every sort key, so nothing counts as hidden there)
+    if self._gv.on then self._showCat, self._showCond = true, true end
+    -- (Grid width, the director, Nov 22 2026) a list alone on its panel tells the window whether it hugs: a grid of
+    -- ZeD's own cells (an add-on's layout sizes its own squares, so it is left as it is). renderMultiColumnContent
+    -- sets these for side-by-side columns. The windows read them (ZeD.Halves.gridHug).
+    if not self._compactMode then
+        self._hugN = (self._gv.on and not self._gv.L) and 1 or nil
+        self._hugXfer, self._hugCols = 0, 1
+    end
+
+    -- No head row over an empty list (QA's visual noise audit 2, Nov 20 2026: "Name Cat Status Wt" over "Nothing
+    -- here.") nor over a grid, which has no columns (audit 36): the grid's sort keys come with its Filter bar, under
+    -- it while the bar is open; the controller's L3 sorts either way. (No new local: this function is near Kahlua's
+    -- 200-local limit.)
+    if #catOrder == 0 or (self._gv.on and not (self._zedFilter and self._zedFilter.shown and self._zedFilter.open)) then
+        colHdrH = 0
+    end
 
     local totalContentH = 0
-    if useGroups then
+    if self._gv.L then
+        totalContentH = self._gv.L.totalH   -- (the add-on's grid: its height worked out with the layout)
+    elseif useGroups then
         for _, cat in ipairs(catOrder) do
             totalContentH = totalContentH + catHdrH
             if self._gv.on then
@@ -2265,6 +3102,10 @@ local function renderItemList(self)
     else
         totalContentH = self._gv.on and gridH(self._gv, gridCount(self._gv, flatItems)) or ((#flatItems + #M.heads) * rowH)
     end
+    -- (KISS #11) the Worn and held line ends the list when what is worn stays on the Equipment tab: one more row
+    -- (ContainerControls.wornLineOn; a flag on the panel, as this function is near Kahlua's 200 locals)
+    self._wornLine = not self._gv.on and ZeD.ContainerControls.wornLineOn(self) or false
+    if self._wornLine then totalContentH = totalContentH + rowH end
 
     local contentTop = hdrY + colHdrH
     local visibleH   = h - contentTop - self._ccH   -- (the container buttons' row below)
@@ -2332,6 +3173,7 @@ local function renderItemList(self)
     colDefs[#colDefs + 1] = {ZeD.tr("UI_ZeD_Inv_ColWt"),   "wt",   wtX + padX,   wtX,    wtColW, wtX + wtColW - padX}
     -- the grid has no columns: its bar carries the same sort keys end to end
     if self._gv.on then colDefs = gridSortDefs(padX, scroll.visible and (colW - scrollW) or colW) end
+    if colHdrH == 0 then colDefs = {} end   -- (no head row: above)
 
     -- Divider hit zones (registered BEFORE header zones for priority)
     local DIV_W = T.px(6)
@@ -2457,6 +3299,8 @@ local function renderItemList(self)
         end
         self._lastPinnedRowItem = self._gpFocusedRowItem
     end
+    -- (Nov 15 2026, add-on hooks: the pad's place mode keeps its ghost in view the same way, GridLayout.lua)
+    ZeD.GridLayout.followPad(self, inv, scroll, totalContentH, visibleH, contentTop)
     -- Fresh map for this frame's stamps (cleared each frame so stale items
     -- don't accumulate).
     itemRenderYMap = {}
@@ -2484,7 +3328,7 @@ local function renderItemList(self)
     for _, def in ipairs(colDefs) do
         hZ("hdr:" .. def[2], def[4], hdrY, def[5], colHdrH)
     end
-    if self._ccH > 0 then ZeD.ContainerControls.addZones(self) end
+    if self._ccH > 0 and not self._compactMode then ZeD.ContainerControls.addZones(self) end   -- (a column's foot: its toggle)
     -- the view button (its rects are panel coords already)
     addToggleZones(self, self._gv)
 
@@ -2525,16 +3369,21 @@ local function renderItemList(self)
                 end
                 if hfo then ZeD.Focus.mark(self, xOff, y, scrollX, rowH, hfo) end
                 local htc = hfo and (T.textOnFocus or T.toneNorm) or nil
-                local htex = hs.rep:getTex()
+                local htex = keptTex(hs.rep)
                 if htex then dTS(htex, padX, y + math.floor((rowH - iconW) / 2), iconW, iconW, 1, 1, 1, 1) end
                 local tri = math.min(T.px(8), rowH - T.px(4))
                 A.drawTriangleDown(self, xOff + nameX, y + math.floor((rowH - tri) / 2), tri, htc or T.toneLo or T.textDim)
                 local hsuf = " (" .. tostring(hs.count) .. ")"
                 local hroom = nameW - tri - T.px(6)
-                local hname = truncateText(shownName(hs.rep) or "???", T.fontF2, hroom - ZeD.TM:MeasureStringX(T.fontF2, hsuf)) .. hsuf
+                -- (bug B4 of QA's visual noise audit, Nov 20 2026: "Apple (Fr... (3)" over three whole "Apple (Fresh)"
+                -- rows. A name that does not fit with its count takes the Category cell's room too; the closed stack's
+                -- row and the group heading still say the category)
+                local hspill = showCat and ZeD.TM:MeasureStringX(T.fontF2, keptName(hs.rep) .. hsuf) > hroom
+                if hspill then hroom = hroom + catColW end
+                local hname = truncateText(keptName(hs.rep), T.fontF2, hroom - ZeD.TM:MeasureStringX(T.fontF2, hsuf)) .. hsuf
                 local hc = htc or T.toneNorm
                 dT(hname, nameX + tri + T.px(6), y + math.floor((rowH - bodyFH) / 2), hc.r, hc.g, hc.b, hc.a or 1, T.fontF2)
-                if showCat then
+                if showCat and not hspill then
                     local hcat = truncateText(ZeD.InventoryRenderer.catLabel(self._catOf[hs.rep] or ZeD.InventoryRenderer.catKey(hs.rep)),
                         T.fontF1, catColW - padX * 2)
                     local cc = htc or T.toneHi
@@ -2594,17 +3443,21 @@ local function renderItemList(self)
 
         -- Icon (children don't show icon; stack header shows icon of rep)
         if not isChild then
-            local tex = item:getTex()
+            local tex = keptTex(item)   -- (kept: rowRec)
             if tex then
                 local iconY = y + math.floor((rowH - iconW) / 2)
                 dTS(tex, padX, iconY, iconW, iconW, dimA, 1, 1, 1)
+                -- (KISS #11) a worn or held thing wears the game's equipped mark
+                if self._catOf and self._catOf[item] == ZeD.InventoryRenderer.WORN_KEY then
+                    ZeD.InventoryRenderer.drawWornMark(self, xOff + padX, iconY, iconW)
+                end
             end
         end
 
         -- Name (truncated to column width), with the stack's triangle / count
         local textY  = y + math.floor((rowH - bodyFH) / 2)
         local nameColor = focusTxt or (dimA < 1 and T.textDim) or (isSelected and T.toneHi or T.toneNorm)
-        local baseName = shownName(item) or "???"
+        local baseName = keptName(item)   -- (kept: rowRec)
         local suffix = ""
         local chevW = 0
         if isStackHead then
@@ -2648,8 +3501,8 @@ local function renderItemList(self)
 
         -- On the belt: a Belt n tag after the name (n = the key that draws it),
         -- where vanilla puts its small hotbar icon
-        local okAS, aslot = pcall(item.getAttachedSlot, item)
-        if okAS and aslot and aslot > 0 and ZeD.Belt and ZeD.Belt.tagFor then
+        local aslot = keptSlot(item)   -- (kept: rowRec)
+        if aslot and aslot > 0 and ZeD.Belt and ZeD.Belt.tagFor then
             local tag = ZeD.Belt.tagFor(aslot)
             if afterName + tagW(tag) <= nameX + nameW then rowTag(self, xOff + afterName, y, rowH, tag, focusTxt, T.info) end
         end
@@ -2669,7 +3522,9 @@ local function renderItemList(self)
 
         if showCat then
             -- (waiting to move: "Moving" in place of the category, a bar along the row's foot; punch list 146)
-            if not queueMark(self, item, catX + padX, secTextY, catColW - padX * 2, xOff, y, scrollX, rowH) then
+            -- (an open stack's own rows leave the category to the stack's header row: they show only what can differ,
+            -- the name with its freshness, the condition and the weight; QA's visual noise audit 35, Nov 20 2026)
+            if not queueMark(self, item, catX + padX, secTextY, catColW - padX * 2, xOff, y, scrollX, rowH) and not isChild then
                 local catLabel = truncateText(ZeD.InventoryRenderer.catLabel(self._catOf[item] or ZeD.InventoryRenderer.catKey(item)), T.fontF1,
                     catColW - padX * 2 + (condFree and condColW or 0))
                 local cc = focusTxt or T.toneHi
@@ -2713,7 +3568,10 @@ local function renderItemList(self)
 
 
     if self._gv.on then
-        if useGroups then
+        if self._gv.L then
+            -- (Nov 15 2026, add-on hooks: the add-on's layout draws its cells, spans and strips, GridLayout.lua)
+            y = ZeD.GridLayout.draw(self, self._gv, y, scrollX, catHdrH)
+        elseif useGroups then
             y = drawGridGroups(self, self._gv, catOrder, groups, collapsed, stackedGroups, y, scrollX, catHdrH)
         else
             y = drawGridList(self, self._gv, flatItems, y)
@@ -2724,6 +3582,7 @@ local function renderItemList(self)
             local isClosed = collapsed[cat]
 
             -- Category row ("v Weapons (4)": the library's category row; a press folds it)
+            itemRenderYMap["cat:" .. cat] = y   -- (its place, before the cull: the pad's stop and its scroll follow, 256)
             if y + catHdrH > contentTop and y < h then
                 drawCatRow(self, xOff, y, scrollX, catHdrH, cat, #catGroup, isClosed,
                     mouseInCol and not cuesOn() and my >= y and my < y + catHdrH and localMx < scrollX, padX + T.px(2))
@@ -2747,6 +3606,10 @@ local function renderItemList(self)
             drawItemRow(item)
         end
     end
+    -- (KISS #11) the Worn and held line, under the last row
+    if self._wornLine then
+        ZeD.ContainerControls.drawWornLine(self, xOff, y, scrollX, rowH, contentTop, contentTop + visibleH)
+    end
 
     self:clearStencilRect()
 
@@ -2757,10 +3620,13 @@ local function renderItemList(self)
     -- EMPTY STATE
     -- --------------------------------------------------------
     -- (the library's empty line: F2 dim, at the list's text inset, 8u under its header)
-    if #catOrder == 0 then
+    if #catOrder == 0 and not self._wornLine then   -- (KISS #11: the Worn and held line stands in for it)
         -- (a mod's gate words its own: "Not searched.")
+        -- (the Filter hid every row of a list that has things: "Nothing matches", the Filter bar's word, never
+        -- "Nothing here."; loot KISS call 7, the director, Nov 24 2026)
         ZeD.Molecules.drawEmptyLine(self, xOff + padX, contentTop + T.px(8), scrollX - padX * 2,
-            ZeD.ContainerGates.emptyText(inv, playerObj) or ZeD.tr("UI_ZeD_Inv_Empty"))
+            (self._fres and self._fres.total > 0 and ZeD.tr("UI_ZeD_Inv_FilterNone"))
+            or ZeD.ContainerGates.emptyText(inv, playerObj) or ZeD.tr("UI_ZeD_Inv_Empty"))
     end
 
     -- --------------------------------------------------------
@@ -2773,6 +3639,9 @@ local function renderItemList(self)
 
     -- a grid cell (its item's name) or the view button names itself
     drawGridHint(self, self._gv, xOff, colW, contentTop)
+    -- (Nov 15 2026, add-on hooks: a drag over this list that an add-on's rule refuses says why on the help line,
+    -- ItemRules.lua; nothing without a rule)
+    ZeD.ItemRules.dragOver(self, inv)
 end
 
 -- ============================================================================
@@ -3046,6 +3915,9 @@ local function renderMultiColumnContent(self)
             cs.stacks          = self._stacks
             cs.childParent     = self._childParent
             cs.openHeads       = self._openHeads   -- (punch list 245: its open stacks' header rows)
+            cs.catHeads        = self._useGroups and self._catOrder or nil   -- (punch list 256: its category headings)
+            cs.catGroups       = self._stackedGroups
+            cs._showCond       = self._showCond   -- (List columns, Nov 22 2026: the pad's L3 skips a hidden Status)
         else
             renderItemList(self)
         end
@@ -3082,6 +3954,10 @@ local function renderMultiColumnContent(self)
     -- Clear all hit zones once
     self:clearHitZones()
 
+    -- (Grid width, the director, Nov 22 2026) the windows hug side-by-side columns only when every one is a grid of
+    -- ZeD's own cells (one list among them keeps the list's width); set after the columns draw, read next frame
+    local allGrid = true
+
     -- the window's one Filter across these columns: which containers show, where its bar sits
     filterFrame(self, true)
 
@@ -3101,7 +3977,8 @@ local function renderMultiColumnContent(self)
             -- (a mod's gate: its words for the weight, and only the things it lets show)
             local statsStr = ZeD.ContainerGates.status(inv, self._playerObj) or ZeD.Atoms.loadText(weight, capacity)
             local itemCount = inv and ZeD.InventoryRenderer.shownCount(self, inv, self._playerObj) or 0   -- (as the rows)
-            local countStr  = ZeD.tr(itemCount == 1 and "UI_ZeD_Inv_ItemsOne" or "UI_ZeD_Inv_ItemsMany", itemCount)
+            -- (QA's visual noise audit 2, Nov 20 2026: an empty column says "Nothing here." alone, no "0 items")
+            local countStr  = (itemCount == 0) and "" or ZeD.tr(itemCount == 1 and "UI_ZeD_Inv_ItemsOne" or "UI_ZeD_Inv_ItemsMany", itemCount)
 
             -- Bind column state onto self
             self._inventory         = cs.inventory
@@ -3142,6 +4019,10 @@ local function renderMultiColumnContent(self)
             cs.stacks          = self._stacks
             cs.childParent     = self._childParent
             cs.openHeads       = self._openHeads   -- (punch list 245: its open stacks' header rows)
+            cs.catHeads        = self._useGroups and self._catOrder or nil   -- (punch list 256: its category headings)
+            cs.catGroups       = self._stackedGroups
+            cs._showCond       = self._showCond   -- (List columns, Nov 22 2026: the pad's L3 skips a hidden Status)
+            if not (self._gv and self._gv.on and not self._gv.L) then allGrid = false end
             -- Each column keeps its own row-Y map, so the per-column controller
             -- zones (charMC1.., worldMC1..) can read each row's y to move between
             -- rows. Each column's renderItemList call writes to
@@ -3159,8 +4040,15 @@ local function renderMultiColumnContent(self)
             cs.itemRenderXMap  = self._itemRenderXMap
             cs.gridCell        = self._gridCell
             cs.viewToggleRects = self._viewToggleRects
+            -- (Nov 15 2026, add-on hooks: an add-on's spans and its layout's number, GridLayout.lua; nil without one)
+            cs.itemRenderWMap  = self._itemRenderWMap
+            cs.itemRenderHMap  = self._itemRenderHMap
+            cs.gridLayoutGen   = self._gridLayoutGen
         end
     end
+
+    self._hugN = allGrid and N or nil
+    self._hugXfer, self._hugCols = xferW, N
 
     -- Draw XFER strips between columns
     local activeCol = self._activeCol or 1
@@ -3320,6 +4208,8 @@ local function dragItems(content, items, srcInventory)
     return out
 end
 
+ZeD.InventoryRenderer.dragItems = dragItems   -- (the double-click takes a closed stack the way a drag does, QA K2-8)
+
 local function handleDrop(content, items, srcInventory)
     if not items or #items == 0 then return end
     ZeD.InventoryRenderer.dirtyModels()   -- (a drop moves things: every list model rebuilds)
@@ -3334,10 +4224,17 @@ local function handleDrop(content, items, srcInventory)
         if ok and took then return end
     end
 
-    -- Over the belt (HUD): attach to a slot or equip into a hand. The belt
+    -- Over a body part or a wound row on the Health tab: the game's own treatment drop (a bandage on a wound) (QA K2-7)
+    if ZeD.HealthTab and ZeD.HealthTab.takeDrop then
+        local ok, took = pcall(ZeD.HealthTab.takeDrop, playerNum, items)
+        if ok and took then return end
+    end
+
+    -- Over the belt (HUD): attach to a slot, equip into a hand, or into the bag button's bag (with the list and its
+    -- container, so a row brings its closed stack: Belt row, Nov 23 2026). The belt
     -- answers first, or a release over it would drop the items on the floor.
     if ZeD.Belt and ZeD.Belt.takeDrop then
-        local ok, took = pcall(ZeD.Belt.takeDrop, playerNum, items)
+        local ok, took = pcall(ZeD.Belt.takeDrop, playerNum, items, content, srcContainer)
         if ok and took then return end
     end
 
@@ -3346,11 +4243,20 @@ local function handleDrop(content, items, srcInventory)
     -- above take the one thing). An Equip slot's drag is no list's (no source set).
     if content._dragSourceInv ~= nil then items = dragItems(content, items, srcContainer) end
 
+    -- (Nov 15 2026, add-on hooks: released over an add-on's grid, GridLayout.lua: its drop goes first; a place it
+    -- refused, or a move inside the one container it took, ends the drop here)
+    if ZeD.GridLayout.takeDrop(content, items, srcContainer) then return end
+
     -- A rolled-up side's tab (WindowCurtain) takes the drop for its container;
     -- otherwise: is the mouse over a different column (multi-column transfer)
     local destContainer = ZeD.Curtain and ZeD.Curtain.dropTarget and ZeD.Curtain.dropTarget() or nil
     local mx = content:getMouseX()
-    local dropColIdx, dropCs = getColumnAtX(content, mx)
+    -- A column counts only while the pointer is inside the list top to bottom too: a release above
+    -- or below the window (or over another window) at a column's X must fall through to the floor
+    -- and cross-window checks, not land in that column's container. (beast W1)
+    local myIn = content:getMouseY()
+    local dropColIdx, dropCs = nil, nil
+    if myIn >= 0 and myIn < content:getHeight() then dropColIdx, dropCs = getColumnAtX(content, mx) end
     if not destContainer and dropColIdx and dropCs and dropCs.inventory ~= srcContainer then
         destContainer = dropCs.inventory
     end
@@ -3439,9 +4345,19 @@ local function handleDrop(content, items, srcInventory)
     -- tab, the card, a locked container's button), and never from the floor.
     if not destContainer and (srcIsFloor or pointerOverUI()) then return end
 
+    -- Seated in a car, things go out to the ground only through the seat's door window when it is open, broken
+    -- out or missing, as vanilla's loot pane rules (ISInventoryPane.lua ~1913-1931) (beast W5)
+    if (destIsFloor or not destContainer) and not srcIsFloor and ZeD.InventoryRenderer.carWindowShut(playerObj) then return end
+
     -- A mod's gate refuses things put into this container (ContainerGates.lua: Immersive
     -- Searching's never-searched container, as its hasRoomFor refuses them in vanilla's lists)
     if destContainer and not destIsFloor and ZeD.ContainerGates.refuses(destContainer, playerObj) then return end
+
+    -- (Nov 15 2026, add-on hooks: things an add-on's rule refuses stay where they are; the first reason shows once in
+    -- the notice over the head, ItemRules.lua. Without a rule the same list comes back)
+    items = ZeD.ItemRules.filter(items, destContainer, playerObj, srcContainer)
+    -- (the menu's best guess: a drag is a move too; the floor is never noted. QA lv_calls, Nov 24 2026)
+    if destContainer and not destIsFloor and #items > 0 and ZeD.MenuGuess then ZeD.MenuGuess.noteMove(playerObj, destContainer) end
 
     for _, item in ipairs(items) do
         local cur = item:getContainer()
@@ -3457,11 +4373,72 @@ local function handleDrop(content, items, srcInventory)
             ZeD_WorldWindow.transferFromFloor(playerObj, item, destContainer)
         elseif destContainer:isItemAllowed(item) then
             -- vanilla's own transfer time (as its loot window's drag and drop)
-            ISTimedActionQueue.add(
-                ISInventoryTransferUtil.newInventoryTransferAction(playerObj, item, srcContainer, destContainer)
-            )
+            local move = ISInventoryTransferUtil.newInventoryTransferAction(playerObj, item, srcContainer, destContainer)
+            move._zedApart = true   -- (a drag: never part of an action's run, ZeD_PutBack.lua) (L1-3)
+            ISTimedActionQueue.add(move)
         end
     end
+end
+
+-- ============================================================================
+-- NO ROOM (KISS #19). While a mouse drag from a ZeD list is over a container that cannot take what it carries (not
+-- enough room by weight, or the container refuses a thing), the drag chip turns the danger color and reads "No room"
+-- (Molecules.DragState:drawGhost asks this each frame). The game tints such rows red during its drag; a dead drop said
+-- nothing. The container under the pointer is found as the drop finds it: another column, the other window's list
+-- or column, a container's button, a rolled side's tab, a window's title bar.
+-- ============================================================================
+local _room = { rows = nil, dest = nil, t = 0, bad = false }   -- (asked again at most every 250 ms per drag and container)
+function ZeD.InventoryRenderer.dragNoRoom(pn)
+    local content, drag = ZeD.GridLayout.mouseDrag(pn)
+    if not (content and drag and drag.items and content._dragSourceInv ~= nil) then return false end
+    local src = content._dragSourceInv
+    local playerObj = content._playerObj or getSpecificPlayer(pn)
+    if not playerObj then return false end
+    -- the container under the pointer
+    local dest = ZeD.Curtain and ZeD.Curtain.dropTarget and ZeD.Curtain.dropTarget() or nil
+    if not dest then
+        local mx, my = content:getMouseX(), content:getMouseY()
+        if my >= 0 and my < content:getHeight() then
+            local _, cs = getColumnAtX(content, mx)
+            if cs then dest = cs.inventory end
+        end
+    end
+    local charWin = ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow(pn)
+    local worldWin = ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(pn)
+    if not dest then
+        local other = nil
+        if charWin and charWin._contentPanel and charWin._contentPanel ~= content and charWin._contentPanel:isMouseOver() then
+            other = charWin._contentPanel
+        end
+        if not other and worldWin and worldWin._contentPanel and worldWin._contentPanel ~= content and worldWin._contentPanel:isMouseOver() then
+            other = worldWin._contentPanel
+        end
+        if other then
+            local _, cs = getColumnAtX(other, getMouseX() - other:getAbsoluteX())
+            dest = cs and cs.inventory or other._inventory
+        end
+    end
+    if not dest then dest = stripDropTarget(charWin) or stripDropTarget(worldWin) end
+    if not dest then
+        local srcWin = (charWin and charWin._contentPanel == content and charWin)
+            or (worldWin and worldWin._contentPanel == content and worldWin) or nil
+        dest = titleBarDropTarget(charWin, srcWin) or titleBarDropTarget(worldWin, srcWin)
+    end
+    -- nothing under the pointer, the same container, or the floor: no weight limit to read here
+    if not dest or dest == src or dest:getType() == "floor" then return false end
+    local now = getTimestampMs()
+    if _room.rows == drag.items and _room.dest == dest and now >= _room.t and now - _room.t < 250 then return _room.bad end
+    local bad = false
+    local total = 0
+    for _, item in ipairs(dragItems(content, drag.items, src)) do
+        if item:getContainer() ~= dest then
+            total = total + (item:getUnequippedWeight() or 0)
+            if not dest:isItemAllowed(item) then bad = true end
+        end
+    end
+    if not bad and total > 0 and not dest:hasRoomFor(playerObj, total) then bad = true end
+    _room.rows, _room.dest, _room.t, _room.bad = drag.items, dest, now, bad
+    return bad
 end
 
 -- ============================================================================
@@ -3469,6 +4446,28 @@ end
 -- The rest of the public table: the Character and World windows read these,
 -- the Equip tab its drops (handleDrop), and the F6 test window (TestInventory).
 -- ============================================================================
+
+--- (beast W5, QA B6-9) true when the player sits in a car and the seat's door window is shut: things then cannot go
+--- out to the ground (vanilla's loot pane test, ISInventoryPane.lua ~1913-1931; its Drop option is greyed the same way).
+--- A window broken out, missing or open, or no window at all, lets them out. Every way ZeD drops to the floor asks it.
+function ZeD.InventoryRenderer.carWindowShut(playerObj)
+    local shut = false
+    pcall(function()
+        local vehicle = playerObj and playerObj:getVehicle()
+        if not vehicle then return end
+        local door = vehicle:getPassengerDoor(vehicle:getSeat(playerObj))
+        -- an open door lets things out too (vanilla's Drop option checks the door before the window)
+        local dd = door and door:getDoor()
+        if dd and dd:isOpen() then return end
+        local windowPart = VehicleUtils.getChildWindow(door)
+        -- a window part with a pane in it (not one already smashed out) that can open and is closed
+        if windowPart and (not windowPart:getItemType() or windowPart:getInventoryItem()) then
+            local window = windowPart:getWindow()
+            if window and window:isOpenable() and not window:isOpen() then shut = true end
+        end
+    end)
+    return shut
+end
 
 ZeD.InventoryRenderer.renderItemList            = renderItemList
 ZeD.InventoryRenderer.renderMultiColumnContent   = renderMultiColumnContent
@@ -3487,3 +4486,7 @@ ZeD.InventoryRenderer.getColumnAtX               = getColumnAtX
 ZeD.InventoryRenderer.MIN_COL_W                  = MIN_COL_W
 ZeD.InventoryRenderer.COMFORT_COL_W              = COMFORT_COL_W
 ZeD.InventoryRenderer.getXferW                   = getXferW
+-- (Nov 15 2026, add-on hooks: GridLayout.lua draws an add-on's cells and headings with the grid's own parts)
+ZeD.InventoryRenderer._drawGridCell              = drawGridCell
+ZeD.InventoryRenderer._drawCatRow                = drawCatRow
+ZeD.InventoryRenderer._containerKeyOf            = containerKeyOf

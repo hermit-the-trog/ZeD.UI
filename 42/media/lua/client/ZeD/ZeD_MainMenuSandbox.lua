@@ -153,7 +153,12 @@ function ZeD_MMSandbox:rowsFor(page)
             elseif st.type == "enum" then kind = "combo"
             elseif st.advancedCombo then kind = "adv"
             elseif st.type == "entry" or st.type == "string" then kind = "entry" end
-            if kind then rows[#rows + 1] = { kind = kind, control = ctl, label = tostring(st.translatedName or st.name), name = st.name, setting = st } end
+            local label = tostring(st.translatedName or st.name)
+            -- NG30 (Nov 27 2026): the two debug-only shutoff rows take vanilla's debug label (SandboxOptions.lua:658-660)
+            if getDebug() and (st.name == "WaterShutModifier" or st.name == "ElecShutModifier") then
+                label = getText("IGUI_DebugContext_Title") .. " " .. getText("Sandbox_" .. st.name)
+            end
+            if kind then rows[#rows + 1] = { kind = kind, control = ctl, label = label, name = st.name, setting = st } end
         end
     end
     self._rows[page.raw] = rows
@@ -280,6 +285,13 @@ function ZeD_MMSandbox:startCell(r)
     self.cell:focus()
     pcall(function() self.cell:selectAll() end)   -- typing replaces the number, as in a spreadsheet cell
     MM.clickSound()
+    -- with a controller the pad keyboard opens on the cell (punch list 252); closing it keeps a valid number, as a
+    -- click elsewhere does, and the hand stays on the row
+    local KB = ZeD.Keyboard
+    if MM.gamepad() and KB and KB.edit then
+        local jd = MM.joypad and MM.joypad() or nil
+        KB.edit(self.cell, jd and jd.player or 0, { jd = jd, onAccept = function() self:commitCell() end })
+    end
 end
 
 function ZeD_MMSandbox:cellValid()
@@ -552,12 +564,18 @@ function ZeD_MMSandbox:savePreset()
     s:settingsFromUI(options)
     options:savePresetFile(name)
     s:loadPresets()
+    -- NG39 (Nov 27 2026): the saved file is chosen, not a built-in of the same name (vanilla's loop took the first
+    -- "Apocalypse", the built-in, so the built-in's values loaded over the player's)
+    local pick
     for i, p in ipairs(s.presets) do
-        if p.name == name then
-            s.presetList.selected = i
-            s:onPresetChange()
-            break
+        if p.name == name and (p.userDefined or not pick) then
+            pick = i
+            if p.userDefined then break end
         end
+    end
+    if pick then
+        s.presetList.selected = pick
+        s:onPresetChange()
     end
     self:setConfirm(false)
     self:refreshDiff(true)
@@ -638,7 +656,10 @@ function ZeD_MMSandbox:buildStrip(stripY, stripH, w)
         local firstBtn = w
         for _, b in ipairs(self._specs) do if b.row == row then firstBtn = math.min(firstBtn, b.x) end end
         local fh = T.px(24)
-        UI.styleEntry(self.field, fx, stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx), fh)
+        local fy, fw = stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx)
+        UI.styleEntry(self.field, fx, fy, fw, fh)
+        -- the preset name's controller stop, left of the buttons: A opens the pad keyboard (punch list 252)
+        if UI.fieldStop then UI.fieldStop(self, self.field, "field:band", fx, fy, fw, fh, row, 0) end
     else
         UI.stripSpecs(self, stripY, w, row,
             { { "back", getText("UI_btn_back"), function() self:back() end } },

@@ -327,32 +327,132 @@ end
 --- True when ZeD has a pixel icon of this id.
 function PXI.has(id) return id ~= nil and pxTex(16, id) ~= nil end
 
---- The color of icon `id`'s mark (ZeD.PxIconMark: "add" blue, "remove" red), or nil when it has none.
---- set: a pair { add =, remove = } (the theme's, T.marks, on a theme surface), or nil for the paper's pair
---- (ZeD.Ctx.markAdd / markRemove: the strip and the wheels).
-function PXI.markColor(id, set)
-    local kind = id and ZeD.PxIconMark and ZeD.PxIconMark[id]
+-- Pixel icons the right-click strip and list draw that ContextPxIcons does not name: ZeD's own rows (QA B8-2).
+-- (an add-on's own rows add theirs with PXI.addWarm, below)
+local WARM_EXTRA = { "backpack", "plus", "trash" }
+local _warmed = {}   -- box size -> true once asked (cleared never: a size is asked once per game)
+PXI._warmAdded = PXI._warmAdded or {}   -- the add-ons' icon ids (PXI.addWarm)
+
+-- ask the game for icon id's picture (and its marks' pictures) at size px: the texture starts loading
+local function warmOne(size, id)
+    local base = PXI.DIR .. size .. "/zw_" .. id
+    pcall(Texture.getSharedTexture, base .. ".png", 3)
+    local sm = ZeD.PxIconStripMark and ZeD.PxIconStripMark[id]
+    if (ZeD.PxIconMark and ZeD.PxIconMark[id]) or sm then
+        pcall(Texture.getSharedTexture, base .. "_mk.png", 3)
+    end
+    -- (a strip icon with more than one mark: its further pictures, _mk2 and on; the Filter, Nov 22 2026)
+    if type(sm) == "table" then
+        for i = 2, #sm do pcall(Texture.getSharedTexture, base .. "_mk" .. i .. ".png", 3) end
+    end
+end
+
+--- Ask the game for every strip/list icon's picture at the size PXI.tex would draw in a box of `box` px, so the
+--- background load starts before a cell first draws (a loose picture is blank until it has loaded: knowledge bank
+--- Q247). The answers are NOT kept: an early answer could be nil if the texture system is not ready yet. Same flag
+--- (3 = nearest) as pxTex, because a texture's first load fixes its filtering (Q205). Once per box size. (QA B8-2)
+function PXI.warm(box)
+    box = tonumber(box) or 16
+    if _warmed[box] then return end
+    local map = ZeD.ContextPxIcons
+    if not map then return end   -- the icon table is not loaded yet: try again on the next call
+    _warmed[box] = true
+    -- the size PXI.tex would pick: the largest drawing not above the box, 16 under 16
+    local size = 16
+    for _, s in ipairs(PXI.SIZES) do
+        if s <= box then size = s; break end
+    end
+    _warmed[box] = size   -- (the size asked at this box: an add-on's icons added later are asked there too)
+    for _, id in pairs(map) do warmOne(size, id) end
+    for _, id in ipairs(WARM_EXTRA) do warmOne(size, id) end
+    for _, id in ipairs(PXI._warmAdded) do warmOne(size, id) end
+    -- (the inventory strips' icons and their marks: Icon color, the director, Nov 22 2026)
+    for id in pairs(ZeD.PxIconStripMark or {}) do warmOne(size, id) end
+end
+
+--- (1.0 add-on API, ZeD_AddonAPI.lua) An add-on's pixel icons its right-click rows and lists draw, warmed with
+--- ZeD's own so they never draw blank the first time. ids: a list of ZeD pixel icon ids. Any time: icons added after
+--- the warm-up are asked for at once.
+function PXI.addWarm(ids)
+    if type(ids) ~= "table" then return end
+    for _, id in ipairs(ids) do
+        if type(id) == "string" then
+            local have = false
+            for _, old in ipairs(PXI._warmAdded) do if old == id then have = true end end
+            if not have then
+                PXI._warmAdded[#PXI._warmAdded + 1] = id
+                for _, size in pairs(_warmed) do
+                    if type(size) == "number" then warmOne(size, id) end
+                end
+            end
+        end
+    end
+end
+
+--- (1.0 add-on API) The color of an icon's mark (its plus, minus or arrow): "blue", "red" or "gold", as
+--- ZeD.PxIconMark holds them. An id ZeD already colors keeps its color. Draws zw_<id>_mk.png over the ink.
+function PXI.addMark(id, color)
+    if type(id) ~= "string" or (color ~= "blue" and color ~= "red" and color ~= "gold") then return false end
+    ZeD.PxIconMark = ZeD.PxIconMark or {}
+    if ZeD.PxIconMark[id] == nil then ZeD.PxIconMark[id] = color end
+    return true
+end
+
+--- Warm at the strip's and list's icon box (T.px(16)) now. (QA B8-2)
+function PXI.warmNow()
+    local T = ZeD.T
+    pcall(PXI.warm, (T and T.px and T.px(16)) or 16)
+end
+pcall(PXI.warmNow)   -- at game start (Lua load); ContextPxIcons may not be loaded yet, so also on OnGameStart (QA B8-2)
+if Events and Events.OnGameStart then Events.OnGameStart.Add(PXI.warmNow) end
+
+--- The color of icon `id`'s mark (ZeD.PxIconMark: "blue", "red" or "gold"; the older "add" reads as blue and
+--- "remove" as red), or nil when it has none.
+--- set: the theme's set { blue =, red =, gold = } (T.marks, on a theme surface; an older pair { add =, remove = }
+--- still works), or nil for the paper's set (ZeD.Ctx.markBlue / markRed / markGold: the strip and the wheels).
+--- kind: the mark's color named by the caller ("blue", "red" or "gold"), in place of ZeD.PxIconMark's: the inventory
+--- strips' buttons (ZeD.PxIconStripMark, a Same type that puts in). (Icon color, the director, Nov 22 2026)
+local MARK_KIND = { add = "blue", remove = "red", blue = "blue", red = "red", gold = "gold" }
+local MARK_PAPER = { blue = "markBlue", red = "markRed", gold = "markGold" }
+local MARK_OLD = { blue = "add", red = "remove" }
+function PXI.markColor(id, set, kind)
+    kind = MARK_KIND[kind or (id and ZeD.PxIconMark and ZeD.PxIconMark[id])]
     if not kind then return nil end
-    if type(set) == "table" and set.add then return (kind == "add") and set.add or set.remove end
+    if type(set) == "table" then
+        local c = set[kind] or (MARK_OLD[kind] and set[MARK_OLD[kind]])
+        if c then return c end
+        if set.add or set.blue then return nil end   -- (a set without this color: leave the mark ink)
+    end
     local C = ZeD.Ctx
-    return C and ((kind == "add") and C.markAdd or C.markRemove) or nil
+    return C and (C[MARK_PAPER[kind]] or (kind == "blue" and C.markAdd) or (kind == "red" and C.markRemove)) or nil
 end
 
 --- Draw pixel icon `id` centred in the box (x, y, box), tinted (default T.text).
 --- marks: also draw the icon's mark in its color over the tint (punch list 138), the mark's own picture
---- (zw_<id>_mk.png at the same size) over the whole icon: true for the paper's pair, or a pair { add =, remove = }
+--- (zw_<id>_mk.png at the same size) over the whole icon: true for the paper's set, or a set { blue =, red =, gold = }
 --- (T.marks on a theme surface). Callers ask for it at rest only: a pointed cell or row draws the whole icon in its
 --- one tint, marks included.
-function ZeD.Atoms.drawPxIcon(panel, id, x, y, box, alpha, tint, marks)
+--- markKind: the mark's color by name, in place of ZeD.PxIconMark's (PXI.markColor; the inventory strips: Icon color,
+--- the director, Nov 22 2026). A list of names is an icon with more than one mark, each its own color: the first
+--- name colors zw_<id>_mk.png, the second zw_<id>_mk2.png, and on (the strip's Filter: red and blue in, blue out).
+function ZeD.Atoms.drawPxIcon(panel, id, x, y, box, alpha, tint, marks, markKind)
     local tex, s = PXI.tex(id, box)
     if not tex then return end
     local c = tint or ZeD.T.text
     local o = math.floor((box - s) / 2)
     panel:drawTextureScaledAspect(tex, x + o, y + o, s, s, alpha or 1, c.r, c.g, c.b)
     if marks then
-        local mc = PXI.markColor(id, marks)
-        local mt = mc and pxTex(s, id .. "_mk")
-        if mt then panel:drawTextureScaledAspect(mt, x + o, y + o, s, s, alpha or 1, mc.r, mc.g, mc.b) end
+        if type(markKind) == "table" then
+            for i, k in ipairs(markKind) do
+                local mc = PXI.markColor(id, marks, k)
+                local mt = mc and pxTex(s, id .. "_mk" .. (i > 1 and tostring(i) or ""))
+                if mt then panel:drawTextureScaledAspect(mt, x + o, y + o, s, s, alpha or 1, mc.r, mc.g, mc.b) end
+            end
+        else
+            local mc = PXI.markColor(id, marks, markKind)
+            local mt = mc and pxTex(s, id .. "_mk")
+            if mt then panel:drawTextureScaledAspect(mt, x + o, y + o, s, s, alpha or 1, mc.r, mc.g, mc.b) end
+        end
     end
 end
 
@@ -443,11 +543,12 @@ end
 
 --- How many of a status bar's five segments a share lights: rounded up, so any share above nothing lights one and
 --- only a whole one lights all five (95% reads as full, a broken item as empty)
-function ZeD.Atoms.statusSegsLit(percent)
+function ZeD.Atoms.statusSegsLit(percent, n)
+    n = n or STATUS_SEGS   -- (n: a status bar of fewer segments, a shaped grid's small square: three)
     local p = percent or 0
     if p <= 0 then return 0 end
-    if p >= 1 then return STATUS_SEGS end
-    return math.max(1, math.ceil(p * STATUS_SEGS - 1e-6))   -- (the 1e-6: 0.6 * 5 is 3.0000000000000004)
+    if p >= 1 then return n end
+    return math.max(1, math.ceil(p * n - 1e-6))   -- (the 1e-6: 0.6 * 5 is 3.0000000000000004)
 end
 
 --- The status color of a share (a condition, a health, 0 to 1), by the segments it lights on a status bar: four or
@@ -516,7 +617,9 @@ function ZeD.Atoms.drawSegFill(panel, x, y, w, h, n, k, color)
     return ZeD.Atoms.mouseIn(panel, x, y, w, h)
 end
 
-function ZeD.Atoms.drawFillBar(panel, x, y, w, percent, graduated, fillColor, h, label)
+-- segs (optional, Nov 17 2026, the director: "3 bars, 3 segments" in Multi-Slot's shaped grid): the strip's segment
+-- count in place of the usual five (status) or ten (amount); nil keeps those.
+function ZeD.Atoms.drawFillBar(panel, x, y, w, percent, graduated, fillColor, h, label, segs)
     local T = ZeD.T
     h = h or T.fillBarH
     percent = math.max(0.0, math.min(1.0, percent or 0))
@@ -524,9 +627,9 @@ function ZeD.Atoms.drawFillBar(panel, x, y, w, percent, graduated, fillColor, h,
     if not fc then fc = graduated and ZeD.Atoms.statusColor(percent) or T.accent end
     local hov
     if graduated then
-        hov = ZeD.Atoms.drawSegFill(panel, x, y, w, h, STATUS_SEGS, ZeD.Atoms.statusSegsLit(percent), fc)
+        hov = ZeD.Atoms.drawSegFill(panel, x, y, w, h, segs or STATUS_SEGS, ZeD.Atoms.statusSegsLit(percent, segs), fc)
     else
-        hov = ZeD.Atoms.drawSegFill(panel, x, y, w, h, FILL_SEGS, ZeD.Atoms.fillSegsLit(percent), fc)
+        hov = ZeD.Atoms.drawSegFill(panel, x, y, w, h, segs or FILL_SEGS, ZeD.Atoms.fillSegsLit(percent, segs), fc)
     end
     if hov and ZeD.Help then ZeD.Help.set(panel, ZeD.Atoms.fillBarHelp(percent, label)) end
     return hov
@@ -1630,7 +1733,9 @@ ZeD.Atoms.drawCrossGlyph = drawCrossGlyph   -- (the cards' close key draws the s
 --- @param compact  If true, 220w sizing preset; otherwise 480w preset
 --- @param opts     Optional { focus = the ZeD.Focus.mark opts (or true) when Cancel has the
 ---                 controller's focus, hover (nil: the pointer is tested here), help (the
----                 help line's words; default "Cancel: stop doing this"), win }
+---                 help line's words; default "Cancel: stop doing this"), win,
+---                 noCancel (true: no Cancel button and outRect left empty, for a band
+---                 nothing can stop, e.g. food cooking on a stove) }
 --- @return height  Total vertical pixels consumed (so caller can place the next element)
 local _pbCancel = {}
 function ZeD.Atoms.drawProgressBand(panel, x, y, w, mode, label, percent, timeStr, outRect, compact, opts)
@@ -1661,6 +1766,8 @@ function ZeD.Atoms.drawProgressBand(panel, x, y, w, mode, label, percent, timeSt
     local btnY = y + padTop + math.floor((innerH - btnS) / 2)
     local colX = x + padX
     local colR = btnX - T.px(8)
+    -- no Cancel: the rows take its room too (beast W4)
+    if opts.noCancel then colR = x + w - padX end
     local rowY = y + padTop + math.floor((innerH - colH) / 2)
 
     -- Row 1: the status mark and the words, the percent at the right, the time before it
@@ -1668,10 +1775,14 @@ function ZeD.Atoms.drawProgressBand(panel, x, y, w, mode, label, percent, timeSt
     A.drawStatusDot(panel, colX, rowY + math.floor((labelH - sq) / 2), markC, sq)
     local lx = colX + sq + T.px(6)
     local tc = T.text
-    local pctStr = string.format("%d%%", math.floor((percent or 0) * 100))
-    local pctX = colR - tm:MeasureStringX(font, pctStr)
-    panel:drawText(pctStr, pctX, rowY, tc.r, tc.g, tc.b, tc.a or 1, font)
-    local wordsR = pctX - T.px(8)
+    -- (opts.noPercent: the bar alone says it; QA's visual noise audit 18, Nov 20 2026, the Vehicle tab's band)
+    local wordsR = colR
+    if not opts.noPercent then
+        local pctStr = string.format("%d%%", math.floor((percent or 0) * 100))
+        local pctX = colR - tm:MeasureStringX(font, pctStr)
+        panel:drawText(pctStr, pctX, rowY, tc.r, tc.g, tc.b, tc.a or 1, font)
+        wordsR = pctX - T.px(8)
+    end
     local lab = textCase(label or "")
     local labelW = tm:MeasureStringX(font, lab)
     if timeStr and timeStr ~= "" then
@@ -1690,7 +1801,12 @@ function ZeD.Atoms.drawProgressBand(panel, x, y, w, mode, label, percent, timeSt
     -- Row 2: the framed fill bar in the mode's colour
     A.drawSmoothBar(panel, colX, rowY + labelH + gapV, math.max(T.px(8), colR - colX), percent or 0, false, markC, barH)
 
-    -- Cancel: the icon button with an X (its hint names it; its help says what a press does)
+    -- Cancel: the icon button with an X (its hint names it; its help says what a press does).
+    -- Skipped with opts.noCancel, and outRect then stays empty so no click or pad stop lands. (beast W4)
+    if opts.noCancel then
+        A.drawDividerH(panel, x, y + totalH - T.line(T.borderW), w, false)
+        return totalH
+    end
     local o = _pbCancel
     if opts.hover ~= nil then o.hover = opts.hover else o.hover = A.mouseIn(panel, btnX, btnY, btnS, btnS) end
     o.focus, o.win = opts.focus, opts.win
@@ -1722,8 +1838,9 @@ end
 --   "dispose" danger   (the bin)
 -- The narrow card's chip is the icon alone. No tinted fill, no coloured words.
 -- ============================================================================
-ZeD.Atoms.FLAG_ICON = { fav = "star", nocraft = "craft_off", dispose = "trash", lists = "view_list" }
--- (lists: the loadouts' list icon; ZeD_Lists.lua's L.ICON.loadout sets it once loaded, so a swap there follows)
+ZeD.Atoms.FLAG_ICON = ZeD.Atoms.FLAG_ICON or {}
+ZeD.Atoms.FLAG_ICON.fav, ZeD.Atoms.FLAG_ICON.nocraft, ZeD.Atoms.FLAG_ICON.dispose = "star", "craft_off", "trash"
+-- (an add-on's mark puts its own icon here: ZeD.ItemCard.addMark's def.icon)
 ZeD.Atoms.FLAG_CHIP_H = 22   -- design units: the chip's height (the 16u icon box and 3u each side)
 
 --- A flag chip's width (compact: the icon alone).

@@ -40,16 +40,16 @@
 --                              commits); else onHoldContext once (a list row: quick use)
 --   B                        — fire focused element's onCancel if defined; else NO-OP
 --                              (no shade-all fallback; purely contextual cancel)
---   Y tap                    — toggle paired visibility (open both/hide both/unhide both)
+--   Y tap                    — open both, or close both (KISS #25); rolled ones come down
 --   Y hold (>=400ms)         — close every registered window (full lifecycle teardown)
 --   L3 / R3                  — the focused list's next sort / list or grid view, nothing else
 --   Right stick |v|² > 0.81  — roll up every registered window + release focus (aiming escape)
 --
 -- WINDOW-PAIR INVARIANT (gamepad mode):
---   Both Character and World are always open as a pair on gamepad. LB/RB rely
---   on this; Y maintains it. ZeD_CharacterWindow.ensureBothOpenForGamepad(0)
---   runs on the flip to gamepad (this file's ZeD_InputModeChanged listener),
---   on Y-tap and on LB / RB, as a safety net.
+--   On a pad, Character and World open and close as a pair. LB/RB rely
+--   on this; Y maintains it. ZeD_CharacterWindow.ensureBothOpenForGamepad(pn)
+--   runs on Y-tap and on LB / RB, as a safety net; the flip to a pad opens
+--   nothing (KISS #14).
 --
 -- PSEUDO-FOCUSABLE D-PAD INTERCEPT (unified contract):
 --   Any element may declare onDpadDir(w, el, dir) — a callback that fires
@@ -644,6 +644,20 @@ function Focus.getFocusedWindow(pn)
     return s and s.win
 end
 
+--- A card opened in the other window by a press (the Admin tab's Open safehouse, a ticket's Player card, View
+--- safehouse, the PvP marker): on a controller the pad goes with it to w, so the card's landing is where the pad is.
+--- Only when another of the player's windows holds the pad (fromPad: the press was the pad's, whatever holds it).
+--- Nothing on the mouse and keyboard.
+function Focus.follow(w, fromPad)
+    if not w then return end
+    local pn = _pnOf(w)
+    local s = _st[pn]
+    if s and s.win == w then return end
+    if not (fromPad or (s and s.win)) then return end
+    if _modeOf(pn) ~= "gamepad" then return end
+    Focus.claimFocus(w)
+end
+
 --- The window a pad press that reached w (one of its stubs) is for, or nil: w itself while it holds the pad.
 --- (Nov 14 2026, punch list 212 playtest: the engine's joypad focus went back to the Character window while ZeD's
 --- was on the World window, and every press after, the bumpers too, reached the Character window and was dropped.)
@@ -816,6 +830,19 @@ function Focus.setRingZoneElements(w, zoneRef, elements, preserveIdx)
     local idx = _resolveZoneIdx(w, zoneRef)
     if not idx or not elements then return end
     local zone = w._focusRing[idx]
+    -- (Nov 16 2026, QA's beta 17 run: the Journal's delete question opened on Delete.) A stop marked land = true
+    -- (a question's Cancel) takes the focus when the stops are swapped and the focused one is gone, never a clamped
+    -- index that may be the answer that acts.
+    if not preserveIdx then
+        local old = zone.elements and zone.elements[zone.focusedElementIdx or 1]
+        local oldId = old and old.id
+        local stays, landAt = false, nil
+        for i, e in ipairs(elements) do
+            if oldId ~= nil and e.id == oldId then stays = true end
+            if e.land and not landAt then landAt = i end
+        end
+        if landAt and not stays then preserveIdx = landAt end
+    end
     zone.elements = elements
     if preserveIdx then
         zone.focusedElementIdx = _clampIdx(preserveIdx, elements)
@@ -1259,6 +1286,11 @@ local function _applyFlatLanding(w, locator, oldFlatIdx, newFlatIdx)
     if not newZone then return end
 
     newZone.focusedElementIdx = newLoc.elementIdx
+    -- (KISS #18) a zone can name the element the D-pad lands on when it comes in from another zone (the container
+    -- band: Loot all, never the button that happens to sit under the row it left)
+    if oldZoneIdx ~= newZoneIdx and newZone.entryElementIdx and newZone.elements[newZone.entryElementIdx] then
+        newZone.focusedElementIdx = newZone.entryElementIdx
+    end
     w._focusIdx               = newZoneIdx
     w._focusPendingEntry      = nil   -- the player put focus somewhere: no entry seed after this
 
@@ -1315,6 +1347,11 @@ end
 --- A move that crossed from window w into window other lands on other's nearest stop that way from src (one of
 --- w's flat stops), then that stop's zone's own landing rule (zone.landOn), as a move inside a window does.
 function Focus._landFrom(w, other, src, dir)
+    -- (Nov 15 2026, the director: a window may name its own landing from the side, the World window its containers)
+    if other._padLandFromSide then
+        local okH, done = pcall(other._padLandFromSide, other, dir)
+        if okH and done then return end
+    end
     local els, loc = _collectFlat(other)
     if #els == 0 then return end
     local dx, dy = w:getX() - other:getX(), w:getY() - other:getY()
@@ -1758,12 +1795,192 @@ end
 -- element's drag handler (see the intercept below). True when it did.
 local function _xDragMove(w, dir)
     local s = _st[_pnOf(w)]
-    if not (s and s.xHeld and s.xUsed and s.xEl and s.xEl.onHoldContextDrag) then return false end
+    -- (Nov 15 2026, add-on hooks: s.xDrag, only once the hold armed a drag; a hold that became the quick use, holdDragIf
+    -- said no, leaves the D-pad to move the focus as before)
+    if not (s and s.xHeld and s.xUsed and s.xDrag and s.xEl and s.xEl.onHoldContextDrag) then return false end
     local el = s.xEl
     _fireCb("element.onHoldContextDrag(dir)",
         function(ww, ee) el.onHoldContextDrag(ww, ee, dir) end,
         s.xWin or w, el)
     return true
+end
+
+-- ---------------------------------------------------------------------------
+-- PAD SCROLL (Nov 16 2026, punch list 258): the shared rule for a scrolled view.
+-- Scrolling used to follow the focus only, so words above a view's first stop or
+-- below its last (a long item card, a letter, a part card's lines) never came
+-- into view by pad. The rule, the one Messages, the Reader and the Prompt kept:
+-- Up or Down from a stop inside a scrolled view with more of it that way moves
+-- to the next stop when that stop shows or is one step away; else the view
+-- scrolls one step and the focus stays. The move leaves the view only once its
+-- end shows. A surface opts in by giving its stops a scrollView (a table, or a
+-- function (w, el) that returns one), made by Focus.scrollView:
+--   { key, y, h, off, span, set = function(newOff), step? }
+-- key names the view (stops with the same key are in it); y / h are its shown
+-- part in the same space as its stops' y; off the scroll now and span the most
+-- it can scroll (px); set scrolls it. A stop that scrolls with the view and has
+-- gone out of sight moves as if at the view's edge; one fixed outside the view
+-- that reads it too (a card's back key, a band's verb) says scrollFixed = true.
+-- The main menu's windows use the same rule through Focus.padScroll.
+-- ---------------------------------------------------------------------------
+
+--- A scrolled view for stops' scrollView (see PAD SCROLL above). Nil when it does not scroll.
+function Focus.scrollView(key, y, h, off, span, set, step)
+    if not (type(span) == "number" and span > 0.5 and type(set) == "function") then return nil end
+    return { key = key, y = y or 0, h = h or 0, off = off or 0, span = span, set = set, step = step }
+end
+
+--- Give every stop in els that has no view of its own the view v (nil v: nothing). Returns els.
+function Focus.tagScroll(els, v)
+    if type(els) ~= "table" or type(v) ~= "table" then return els end
+    for _, el in ipairs(els) do
+        if type(el) == "table" and el.scrollView == nil then el.scrollView = v end
+    end
+    return els
+end
+
+-- the step of a view: its own, else 60 (scaled), never more than half the view
+local function _scrollStep(v)
+    if type(v.step) == "number" and v.step > 0 then return v.step end
+    local s = (ZeD.T and ZeD.T.px) and ZeD.T.px(60) or 60
+    local half = math.floor((v.h or 0) / 2)
+    if half > 0 and s > half then s = half end
+    return math.max(1, s)
+end
+
+--- The rule itself: v the view of the stop the move starts from, dir the D-pad's way, tv the view of the stop the
+--- move would land on (nil: none, or outside any view), tr its rectangle ({ y, h }, in v's space; nil: none). Scrolls
+--- v a step and returns true when the view keeps the press; false lets the move go on.
+function Focus.padScroll(v, dir, tv, tr)
+    if type(v) ~= "table" or type(v.set) ~= "function" or not (dir == "up" or dir == "down") then return false end
+    local off, span = v.off or 0, v.span or 0
+    if span <= 0.5 then return false end
+    local more = (dir == "down" and off < span - 0.5) or (dir == "up" and off > 0.5)
+    if not more then return false end
+    local step = _scrollStep(v)
+    if type(tv) == "table" and tv.key ~= nil and tv.key == v.key and type(tr) == "table"
+       and type(tr.y) == "number" then
+        -- the next stop in the same view, in sight or a step away: the move goes there (its follow brings it in)
+        local th = tr.h or 0
+        if dir == "down" and tr.y + th <= v.y + v.h + step then return false end
+        if dir == "up" and tr.y >= v.y - step then return false end
+    end
+    local n = off + ((dir == "down") and step or -step)
+    if n < 0 then n = 0 elseif n > span then n = span end
+    local ok, err = pcall(v.set, n)
+    if not ok then print("[ZeD.Input] Focus: padScroll set failed: " .. tostring(err)); return false end
+    pcall(function() ZeD.uiSound("UISelectListItem") end)
+    return true
+end
+
+-- a stop's scrollView, read (a function gives it fresh)
+local function _viewOf(w, el)
+    local v = el and el.scrollView
+    if type(v) == "function" then
+        local ok, r = pcall(v, w, el)
+        v = ok and r or nil
+    end
+    if type(v) == "table" then return v end
+    return nil
+end
+
+-- (Transfer in the footer, the director, Nov 22 2026: "Transfer buttons, always in the footer. Selection buttons,
+-- always in the header.") Down past a list's last row lands on its footer's first move: a Loot column's own Take all
+-- (its foot, InventoryRenderer.drawColumnFoot, a "lootall" stop in the column's zone, matched by the column's
+-- container key), else the window's band entry, the World window's Take all or the Character window's Transfer all
+-- ("take" / "xfer"), never To floor or Same type. fromFlat: the focused stop; toFlat: the spatial pick, nil when
+-- there was none. Returns a flat index, or nil to keep the pick. A pick in the same zone is another row (or the
+-- column's own foot): no wrap. Only from a row (an item's stop). (Kept on Focus, not a file local: this file is large.)
+function Focus._lootAllWrap(w, locator, fromFlat, toFlat)
+    local fl = fromFlat and locator[fromFlat]
+    if not fl then return nil end
+    local ring = w._focusRing
+    local fz = ring[fl.zoneIdx]
+    local fe = fz and fz.elements and fz.elements[fl.elementIdx]
+    if not fe or fe.isViewToggle or not fe.item or Focus._BAND_ZONES[fz.zone] then return nil end
+    -- a row of a Loot column (fe.colIdx): its own column's Take all, matched by the toggle's key
+    local key
+    local cnt = w._mainContent
+    local cs = fe.colIdx and cnt and cnt._colStates and cnt._colStates[fe.colIdx]
+    if cs and cs.inventory and ZeD.InventoryRenderer and ZeD.InventoryRenderer.containerKey then
+        key = ZeD.InventoryRenderer.containerKey(cs.inventory, cnt._playerObj)
+    end
+    local tl = toFlat and locator[toFlat]
+    if tl and tl.zoneIdx == fl.zoneIdx then
+        -- (another row, or this column's own foot: kept; another column's Take all, never)
+        local te = fz.elements[tl.elementIdx]
+        if not (te and te.view == "lootall" and key and te.key ~= key) then return nil end
+    end
+    local first, band
+    for fi = 1, #locator do
+        local loc = locator[fi]
+        local z = ring[loc.zoneIdx]
+        local e = z and z.elements and z.elements[loc.elementIdx]
+        if e and loc.zoneIdx == fl.zoneIdx and e.isViewToggle and e.view == "lootall" then
+            if not key or e.key == key then return fi end
+            first = first or fi
+        elseif e and not band and Focus._BAND_ZONES[z.zone] and (e.ccKey == "take" or e.ccKey == "xfer") then
+            band = fi
+        end
+    end
+    return first or band
+end
+
+-- (Header order, the director, Nov 22 2026; Transfer in the footer, the same day) The loop round a list: Up with
+-- nothing above it in the window (from the title bar, or a heading with no bar over it) wraps on round to the band's
+-- first button, and Down from the band goes to the list's first row on show (no row: the heading's Pick all). The
+-- loop both ways: rows, Down, the band's Take all / Transfer all, Down, rows; rows, Up, the heading's Pick all, Up,
+-- title bar, Up, band. Only where the list has a heading with Pick all and a band, in both windows.
+-- fromFlat: the focused stop; toFlat: the spatial pick (nil: none). Returns a flat index, or nil to keep the pick.
+Focus._BAND_ZONES = { charCtl = true, worldCtl = true }   -- (on Focus, not a file local: this file is large)
+function Focus._bandWrap(w, locator, fromFlat, toFlat, dir)
+    local fl = fromFlat and locator[fromFlat]
+    if not fl or (dir ~= "up" and dir ~= "down") then return nil end
+    local ring = w._focusRing
+    local fz = ring[fl.zoneIdx]
+    local fromBand = fz and Focus._BAND_ZONES[fz.zone] or false
+    -- the heading's Pick all (its zone is the list's) and the band's first button
+    local lootFi, bandFi
+    for fi = 1, #locator do
+        local loc = locator[fi]
+        local z = ring[loc.zoneIdx]
+        local e = z and z.elements and z.elements[loc.elementIdx]
+        if e then
+            if not lootFi and e.isViewToggle and e.view == "all" then lootFi = fi end
+            if Focus._BAND_ZONES[z.zone] and (not bandFi or loc.elementIdx < locator[bandFi].elementIdx) then bandFi = fi end
+        end
+    end
+    if not (lootFi and bandFi) then return nil end
+    local lz = locator[lootFi].zoneIdx
+    -- the list's top (or, with last, bottom) row on show: an item's row
+    local function edgeRow(last)
+        local best, bestY
+        for fi = 1, #locator do
+            local loc = locator[fi]
+            local e = loc.zoneIdx == lz and ring[lz].elements[loc.elementIdx]
+            if e and e.item and not e.offscreen and type(e.y) == "number"
+                and (not bestY or (last and e.y > bestY) or (not last and e.y < bestY)) then
+                best, bestY = fi, e.y
+            end
+        end
+        return best
+    end
+    if dir == "up" then
+        if not fromBand then
+            if toFlat then return nil end   -- (something above: kept)
+            return bandFi
+        end
+        -- (QA PAD 3, Nov 22 2026) Up from the band: the list's last row on show, not the heading's Pick all the
+        -- spatial pick may land on (the buttons at the right end line up); a pick that is already a row is kept
+        local te = toFlat and locator[toFlat]
+        local tz = te and ring[te.zoneIdx]
+        local tel = tz and tz.elements and tz.elements[te.elementIdx]
+        if tel and te.zoneIdx == lz and tel.item then return nil end
+        return edgeRow(true) or lootFi
+    end
+    if not fromBand then return nil end
+    -- Down from the band: the list's top row on show (an item's row), else its heading's Pick all
+    return edgeRow(false) or lootFi
 end
 
 local function _handleSpatialNav(w, dir)
@@ -1799,6 +2016,23 @@ local function _handleSpatialNav(w, dir)
         end
     end
 
+    -- PAD SCROLL (punch list 258, above): a stop in a scrolled view with more of it this way scrolls the view a
+    -- step unless the move lands on a stop of the same view in sight or a step away. (The dry run below finds where
+    -- the move would land; it sees _preview set, so it never comes back in here.)
+    if not _preview and (dir == "up" or dir == "down") and focEl and focEl.scrollView then
+        local v = _viewOf(w, focEl)
+        if v then
+            local r = Focus.previewMove(w, dir)
+            local te = r and r.el
+            local tv = te and _viewOf(w, te) or nil
+            local tr = te and type(te.y) == "number" and { y = te.y, h = te.h or 0 } or nil
+            if Focus.padScroll(v, dir, tv, tr) then
+                print("[ZeD.Input] Focus: pad scroll " .. dir .. " (" .. tostring(v.key) .. ") [" .. _label(w) .. "]" .. _who(_pnOf(w)))
+                return
+            end
+        end
+    end
+
     -- Generic flat spatial nav. Collect every element from focusable zones,
     -- find the focused element's flat position, then run the two-tier picker
     -- (lined up, else off to the side) through the rules below.
@@ -1806,6 +2040,21 @@ local function _handleSpatialNav(w, dir)
     if #elements == 0 then return end
 
     local fromIdx = _findCurrentFlatIdx(w, locator) or 1
+
+    -- (PAD SCROLL, punch list 258) A stop its view has scrolled out of sight (the pad scroll read on past it) moves
+    -- as if it sat at the view's edge it went out by: Down at the end of a long card then reaches the foot under it,
+    -- not the header the stop now lies above. Only the picker's copy moves. (A stop fixed outside the view that
+    -- reads it too, a card's back key or a band's verb, says scrollFixed: it moves from where it is.)
+    if focEl and focEl.scrollView and not focEl.scrollFixed and elements[fromIdx] and type(focEl.y) == "number" then
+        local v = _viewOf(w, focEl)
+        local fe = elements[fromIdx]
+        if v and fe._origRef == focEl then
+            local oy = fe.y - focEl.y
+            local top, bot, fh = v.y + oy, v.y + v.h + oy, fe.h or 0
+            if fe.y + fh <= top then fe.y = top
+            elseif fe.y >= bot then fe.y = math.max(top, bot - fh) end
+        end
+    end
 
     -- Back the way you came. The press opposite
     -- to the last move returns to the control that move left, wherever the
@@ -1824,6 +2073,7 @@ local function _handleSpatialNav(w, dir)
             if z and e and z.zone == last.fromZone and e.id == last.fromId then
                 if _preview then
                     _preview.zone, _preview.id, _preview.pass = z.zone, e.id, "back"
+                    _preview.el = e
                     return
                 end
                 w._navLast = { fromZone = fromNow.zone, fromId = fromNowEl.id, dir = dir, toZone = z.zone, toId = e.id }
@@ -1941,6 +2191,17 @@ local function _handleSpatialNav(w, dir)
         local tz = tl and w._focusRing[tl.zoneIdx] and w._focusRing[tl.zoneIdx].zone
         local fz = fl and w._focusRing[fl.zoneIdx] and w._focusRing[fl.zoneIdx].zone
         if type(tz) == "string" and tz:sub(-9) == "TitlePins" and tz ~= fz then newPickIdx = nil end
+    end
+    -- (Transfer in the footer, Nov 22 2026) Down from a list's last row with nothing under it: the footer's Take all
+    if not newPickIdx and dir == "down" then
+        local wrap = Focus._lootAllWrap(w, locator, _findCurrentFlatIdx(w, locator), nil)
+        if wrap then searchEls, searchLoc, newPickIdx, pass = elements, locator, wrap, "wrap" end
+    end
+    -- (Header order, Nov 22 2026) Up with nothing above: on round to the footer band; Down from the band with
+    -- nothing under it: the list's first row (Focus._bandWrap)
+    if not newPickIdx and (dir == "up" or dir == "down") then
+        local wrap = Focus._bandWrap(w, locator, _findCurrentFlatIdx(w, locator), nil, dir)
+        if wrap then searchEls, searchLoc, newPickIdx, pass = elements, locator, wrap, "wrap" end
     end
     if not newPickIdx then
         -- nothing more that way in this window: Left / Right go on to the
@@ -2118,10 +2379,40 @@ local function _handleSpatialNav(w, dir)
         end
     end
 
+    -- (KISS #18; Selection in the header, the director, Nov 22 2026) Up from a list row onto the list's heading lands
+    -- on its first button, Pick all, whatever heading button sits nearest the row (the heading's Take all went to
+    -- the footer: Up never lands on a move)
+    if dir == "up" and locator[logFromIdx] then
+        local fz = w._focusRing[locator[logFromIdx].zoneIdx]
+        local fe = fz and fz.elements and fz.elements[locator[logFromIdx].elementIdx]
+        local tzi = locator[newFlatIdx].zoneIdx
+        local tz = w._focusRing[tzi]
+        local te = tz and tz.elements and tz.elements[locator[newFlatIdx].elementIdx]
+        if fe and not fe.isViewToggle and te and te.isViewToggle and te.view ~= "all" and te.view ~= "lootall" then
+            for fi = 1, #locator do
+                local loc = locator[fi]
+                local e = loc.zoneIdx == tzi and tz.elements[loc.elementIdx]
+                if e and e.view == "all" and e.key == te.key then newFlatIdx = fi; break end
+            end
+        end
+    end
+    -- (Transfer in the footer, Nov 22 2026) Down from a list's last row onto anything outside the list (the drawer's
+    -- foot, a band button that is not its first move): the footer's Take all or Transfer all instead
+    if dir == "down" and newFlatIdx ~= logFromIdx then
+        local wrap = Focus._lootAllWrap(w, locator, logFromIdx, newFlatIdx)
+        if wrap then newFlatIdx, pass = wrap, "wrap" end
+    end
+    -- (Header order, Nov 22 2026) Down from the footer band onto anything (the drawer's foot beside it): the list's
+    -- first row on show instead
+    if (dir == "down" or dir == "up") and newFlatIdx ~= logFromIdx then   -- (up: QA PAD 3, the band's Up)
+        local wrap = Focus._bandWrap(w, locator, logFromIdx, newFlatIdx, dir)
+        if wrap then newFlatIdx, pass = wrap, "wrap" end
+    end
     if _preview then
         local z = w._focusRing[locator[newFlatIdx].zoneIdx]
         local e = z and z.elements and z.elements[locator[newFlatIdx].elementIdx]
         _preview.zone, _preview.id, _preview.pass = z and z.zone, e and e.id, pass
+        _preview.el = e   -- (the stop itself: the pad scroll's dry run reads its view and place)
         return
     end
     -- remember this move, for the way back (above)
@@ -2251,9 +2542,19 @@ local function _closeAllWindows(pn)
     Focus.releaseFocus(pn)
 end
 
+-- (KISS #8) Where a Y lands: near a container the World window's Loot, on that container's first row, and after a Y
+-- that hid the pair the row it left (ZeD_WorldWindow.padYLand); else the Character window, as before. A field on
+-- Focus, not a local (this file is near Kahlua's local limit).
+function Focus.yLand(pn, charWin, back)
+    local WW = ZeD_WorldWindow
+    local ok, took = false, false
+    if WW and WW.padYLand then ok, took = pcall(WW.padYLand, pn, back) end
+    if not (ok and took) and charWin then Focus.claimFocus(charWin) end
+end
+
 -- Y tap: player pn's paired visibility toggle.
 --   both closed   → open both (Character focus)
---   both visible  → hide both (windowshade, release focus)
+--   both visible  → close both, release focus (KISS #25)
 --   both shaded   → unhide both (Character focus)
 --   mixed         → normalize via ensureBothOpenForGamepad + unhide all,
 --                   focus Character (gamepad invariant: paired)
@@ -2273,7 +2574,7 @@ local function _handleYTap(pn)
             CW.toggleBothPaired(pn)
         end
         local charWin = CW.getWindow and CW.getWindow(pn)
-        if charWin then Focus.claimFocus(charWin) end
+        Focus.yLand(pn, charWin, true)   -- (KISS #8: a Y that closed the pair kept its row; KISS #25)
         print("[ZeD.Input] Focus: Y tap - opened pair, Character focus" .. _who(pn))
         return
     end
@@ -2282,11 +2583,9 @@ local function _handleYTap(pn)
     if charOpen ~= worldOpen then
         if CW.ensureBothOpenForGamepad then CW.ensureBothOpenForGamepad(pn) end
         local charWin = CW.getWindow and CW.getWindow(pn)
-        if charWin then
-            Focus.showWin(charWin)
-            Focus.claimFocus(charWin)
-        end
+        if charWin then Focus.showWin(charWin) end
         Focus.showWin(WW.getWindow and WW.getWindow(pn))
+        Focus.yLand(pn, charWin, true)   -- (KISS #8; after both show, so the World window can take it)
         print("[ZeD.Input] Focus: Y tap - normalized pair, Character focus" .. _who(pn))
         return
     end
@@ -2304,17 +2603,23 @@ local function _handleYTap(pn)
     local bothVisible = (not charShaded) and (not worldShaded)
 
     if bothVisible then
-        if charWin.setWindowShaded  then charWin:setWindowShaded(true)  end
-        if worldWin.setWindowShaded then worldWin:setWindowShaded(true) end
+        local t0 = getTimestampMs()   -- (217: the hide's timing, Focus.lagClose)
+        -- (the row the pad is on, for the next Y to return to: KISS #8)
+        if WW.padYRemember then pcall(WW.padYRemember, pn) end
+        -- A tap of Y closes both, as the game's Y puts its inventory away; they used to roll to two bars that only a
+        -- hold cleared. (KISS #25)
+        if WW.close then pcall(WW.close, pn) end
+        if CW.isOpen and CW.isOpen(pn) and CW.toggle then pcall(CW.toggle, pn) end
         Focus.releaseFocus(pn)
-        print("[ZeD.Input] Focus: Y tap - hide pair" .. _who(pn))
+        print("[ZeD.Input] Focus: Y tap - close pair" .. _who(pn))
+        Focus.lagClose(t0)
         return
     end
 
     if bothShaded then
         Focus.showWin(charWin)
         Focus.showWin(worldWin)
-        Focus.claimFocus(charWin)
+        Focus.yLand(pn, charWin, true)   -- (KISS #8)
         print("[ZeD.Input] Focus: Y tap - unhide pair, Character focus" .. _who(pn))
         return
     end
@@ -2322,7 +2627,7 @@ local function _handleYTap(pn)
     -- One shaded one not: normalize to both-visible.
     if charShaded  then Focus.showWin(charWin)  end
     if worldShaded then Focus.showWin(worldWin) end
-    Focus.claimFocus(charWin)
+    Focus.yLand(pn, charWin, true)   -- (KISS #8)
     print("[ZeD.Input] Focus: Y tap - normalized visibility, Character focus" .. _who(pn))
 end
 
@@ -2348,6 +2653,34 @@ local function _pressPn(w, joypadData)
     return pn
 end
 
+-- (KISS #34) In a window, a bumper held with A, B, X, Y, L3 or R3 runs that quick action (ZeD_QuickChords), as it
+-- does in the world, and never turns a tab: the bumper's step is called off, and any step back its hold already made
+-- is undone. The face button does nothing else. True when the press was a chord. A field, not a local (this file is
+-- near Kahlua's local limit).
+function Focus.padChord(pn, s, button)
+    -- (one bumper down: both down are the zoom's, and the second bumper called the step off without a chord)
+    if not s.bHeld or (s.bCancel and not s.bChord) then return false end
+    local face = nil
+    for k, f in pairs({ AButton = "A", BButton = "B", XButton = "X", YButton = "Y", LStickButton = "L3", RStickButton = "R3" }) do
+        if Joypad[k] ~= nil and Joypad[k] == button then face = f end
+    end
+    if not face then return false end
+    s.bCancel, s.bChord = true, true
+    local steps = s.bSteps or 0
+    s.bSteps = 0
+    for _ = 1, steps do _stepTab(s.bHeld, pn, 1) end
+    local Q = ZeD.QuickChords
+    local p = getSpecificPlayer(pn)
+    -- (as in the world: not paused, not dead, not in safe mode)
+    if Q and Q.run and p and not p:isDead() and getGameSpeed() > 0 and not (ZeD.Safe and ZeD.Safe.on()) then
+        local chord = ((s.bHeld == "char") and "LB" or "RB") .. "+" .. face
+        local ok, err = pcall(Q.run, p, chord)
+        if not ok then print("[ZeD.Input] Focus: chord " .. chord .. ": " .. tostring(err)) end
+        Q.lastChord = chord
+    end
+    return true
+end
+
 --- A pad button went down while w holds the pad (w's onJoypadDown stub calls
 --- this). Shows the focus marks, names the button through ActionMap and
 --- routes it: A, X and Y arm their tap-vs-hold timers (settled on the tick),
@@ -2361,8 +2694,12 @@ function Focus.dispatchJoypadDown(w, button, joypadData)
     local s = _S(pn)
     _fresh(w)
     _showCues(s)
+    -- (Nov 15 2026, add-on hooks: while X holds a thing in place mode, GridLayout.lua, A turns it and B cancels;
+    -- nothing else sees those presses. Nothing without an add-on's grid layout)
+    if ZeD.GridLayout and ZeD.GridLayout.padButton(pn, button) then return end
     -- B also hides the balloon that is up until the focus moves on (B still does its own job)
     if button == Joypad.BButton and ZeD.Balloon and ZeD.Balloon.dismiss then ZeD.Balloon.dismiss() end
+    if Focus.padChord(pn, s, button) then return end   -- (a bumper held: the quick action, KISS #34)
     local actions = ZeD.Input.Action and ZeD.Input.Action.fromGamepadButton
                     and ZeD.Input.Action.fromGamepadButton(button)
     if not actions then return end
@@ -2401,7 +2738,7 @@ function Focus.dispatchJoypadDown(w, button, joypadData)
             if s.bHeld then
                 if s.bHeld ~= side then s.bCancel = true end
             else
-                s.bHeld, s.bStart, s.bLast, s.bCancel = side, getTimestampMs(), 0, false
+                s.bHeld, s.bStart, s.bLast, s.bCancel, s.bChord, s.bSteps = side, getTimestampMs(), 0, false, nil, 0
             end
             return
         elseif aid == "cancel" then
@@ -2629,6 +2966,8 @@ local function _dropHolds(s)
     if s.wsLatched then s.wsLatched = false end
     if s.aHeld     then if s.aWin then s.aWin._gpPaint = nil end; s.aHeld = false; s.aUsed = false; s.aWin = nil end
     if s.xHeld     then s.xHeld = false; s.xUsed = false; s.xWin = nil; s.xEl = nil end
+    -- (Nov 15 2026, add-on hooks: a place mode cut short places nothing, GridLayout.lua)
+    if s.xDrag     then s.xDrag = nil; if ZeD.GridLayout then ZeD.GridLayout.padCancel(s.pn) end end
     if s.bHeld     then s.bHeld = nil; s.bLast = 0; s.bCancel = false end
 end
 
@@ -2741,14 +3080,22 @@ local function _holdTicks(s, jid, pn)
         if stillDown then
             if (not s.xUsed) and (getTimestampMs() - s.xStart) >= X_HOLD_MS then
                 local el = s.xEl
-                if el and el.onHoldContextDrag then
+                -- (Nov 15 2026, add-on hooks: an element may say at the hold whether it drags, holdDragIf(w, el): an
+                -- item cell with an add-on's grid layout places, GridLayout.padCan; where it says no the hold falls
+                -- to onHoldContext, the quick use. Elements without holdDragIf drag as before)
+                if el and el.onHoldContextDrag and (not el.holdDragIf or el.holdDragIf(s.xWin or s.win, el)) then
                     _fireCb("element.onHoldContextDrag(arm)",
                         function(w, e) el.onHoldContextDrag(w, e, nil) end,
                         s.xWin or s.win, el)
                     s.xUsed = true
+                    s.xDrag = true
                 elseif el and el.onHoldContext then
-                    -- a one-shot hold with no drag (hold X on a row is the quick use)
-                    _fireCb("element.onHoldContext", el.onHoldContext, s.xWin or s.win, el)
+                    -- a one-shot hold with no drag (hold X on a row is the quick use); paused, only where it is a
+                    -- move into his inventory (ZeD_PausedLook.blocksUse, KISS #41)
+                    local PL = ZeD.PausedLook
+                    if not (PL and PL.blocksUse and PL.blocksUse(s.xWin or s.win, el)) then
+                        _fireCb("element.onHoldContext", el.onHoldContext, s.xWin or s.win, el)
+                    end
                     s.xUsed = true
                 end
             end
@@ -2769,6 +3116,7 @@ local function _holdTicks(s, jid, pn)
             s.xHeld  = false
             s.xStart = 0
             s.xUsed  = false
+            s.xDrag  = nil
             s.xWin   = nil
             s.xEl    = nil
         end
@@ -2786,10 +3134,17 @@ local function _holdTicks(s, jid, pn)
                and (s.bLast == 0 or t - s.bLast >= BUMP_REPEAT_MS) then
                 s.bLast = t
                 _stepTab(side, pn, -1)
+                s.bSteps = (s.bSteps or 0) + 1   -- (a chord after it undoes it: Focus.padChord, KISS #34)
             end
         else
-            if s.win and not s.bCancel and s.bLast == 0 then _stepTab(side, pn, 1) end
-            s.bHeld, s.bStart, s.bLast, s.bCancel = nil, 0, 0, false
+            if s.win and not s.bCancel and s.bLast == 0 then
+                -- (loot KISS call 2, the director, Nov 24 2026) RB tapped on the World window's rows goes to the next
+                -- container, as the game's RB does; anywhere else it turns the tabs
+                local WW = ZeD_WorldWindow
+                local took = side == "world" and WW and WW.padNextContainer and WW.padNextContainer(pn)
+                if not took then _stepTab(side, pn, 1) end
+            end
+            s.bHeld, s.bStart, s.bLast, s.bCancel, s.bChord, s.bSteps = nil, 0, 0, false, nil, 0
         end
     end
 end
@@ -3051,6 +3406,34 @@ local function _watchPointer()
 end
 if Events.OnRenderTick then Events.OnRenderTick.Add(_watchPointer) end
 
+-- ---------------------------------------------------------------------------
+-- THE Y TAP'S HIDE, TIMED (punch list 217 (beta 19, Nov 16 2026): timing only, no fix yet). The director saw one large
+-- hitch as the windows close. Each hide prints one line: what the hide itself cost (rolling both windows up and
+-- letting go of the pad) and the gaps to the next few frames, so QA sees whether the hitch is in the hide or after it.
+-- grep "[ZeD.LagClose]". Not behind a flag: ZeD has no debug switch of its own, and it is one line a hide, as the
+-- Y tap's own "[ZeD.Input]" lines are. (Fields on Focus, not locals: this file is near Kahlua's local limit.)
+-- ---------------------------------------------------------------------------
+Focus.LAG_FRAMES = 5
+Focus._lag = nil
+--- The hide began at t0 (getTimestampMs) and has just ended: time the frames after it.
+function Focus.lagClose(t0)
+    local now = getTimestampMs()
+    Focus._lag = { t0 = t0, cost = now - t0, last = now, gaps = {} }
+end
+--- Each frame (OnRenderTick): the gap since the last; the line once LAG_FRAMES are in.
+function Focus.lagCloseTick()
+    local L = Focus._lag
+    if not L then return end
+    local now = getTimestampMs()
+    L.gaps[#L.gaps + 1] = tostring(now - L.last)
+    L.last = now
+    if #L.gaps < Focus.LAG_FRAMES then return end
+    Focus._lag = nil
+    print("[ZeD.LagClose] hide " .. tostring(L.cost) .. " ms | next frames " .. table.concat(L.gaps, " ")
+        .. " ms | hide to last frame " .. tostring(now - L.t0) .. " ms")
+end
+if Events.OnRenderTick then Events.OnRenderTick.Add(function() Focus.lagCloseTick() end) end
+
 -- A player's number can come back with another pad and another character (a
 -- respawn, or a new player in a dead player's number). Players 2-4 start over
 -- (their painted run cleared, their next tick starting from the pad as it
@@ -3078,19 +3461,12 @@ if Events.OnPlayerDeath then
     end)
 end
 
--- Window-pair invariant. On kbm→gamepad transition, ensure both windows
--- are open as a pair (gamepad-only invariant; mouse mode keeps asymmetric
--- open/closed state). Late-binds ZeD_CharacterWindow because that module
--- loads after this one (Input/* is a separate dir from the windows). The
--- mode is player 1's, and so are the marks it hides.
+-- The input switching. The mode is player 1's, and so are the marks it hides. The switch to a pad opens nothing:
+-- a touch of the screen or a key and then the stick used to pop both windows open over the game mid-walk; Y opens
+-- them when he wants them (and LB / RB, the wheels, still open the pair as before). (KISS #14)
 local function _onModeChanged(newMode, oldMode)
     -- the mouse or keyboard took over: the focus marks go (the focus itself stays)
     if newMode == "kbm" then _hideCues(_st0) end
-    if newMode == "gamepad" and oldMode ~= "gamepad" then
-        if ZeD_CharacterWindow and ZeD_CharacterWindow.ensureBothOpenForGamepad then
-            pcall(ZeD_CharacterWindow.ensureBothOpenForGamepad, 0)
-        end
-    end
 end
 Events.ZeD_InputModeChanged.Add(_onModeChanged)
 

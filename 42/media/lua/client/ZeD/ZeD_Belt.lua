@@ -12,7 +12,9 @@
 -- theme-neutral: the character's profession buckle, 25
 -- designs, the plain KENTUCKY plate for any other), the hotbar slots as ZeD boxes on the strap (a little taller
 -- than it) on either side of the buckle in key order, the hands as circles
--- beside it. The boxes follow the ZeD base and accent.
+-- beside it. Every box on the row is the wheels' white block (paper, a one-unit
+-- ink edge, System 7's hard shadow: WHITE BLOCKS below), the same in every theme;
+-- the accent marks a key's tag, the speed in use and a drop that fits.
 --
 -- Vanilla's ISHotbar instance stays the data model (its slots, attachments,
 -- refresh on clothing changes, key handlers); Overrides/Belt.lua parks its
@@ -24,7 +26,8 @@
 --
 -- Two forms (the "Belt" option, a full and a simple version, as the
 -- action bar and the context menu have): Full, the leather strap with each slot's material and the profession buckle;
--- Simple, the same hands, slots, ammo tab, wrist watch and note with no strap and no buckle, the slots evenly
+-- Simple (Lite), the same hands, slots and ammo tab with no strap, no buckle and no wrist watch (Lite takes the
+-- watch off the belt: ZeD_Watch.lua W.beltMode), the slots evenly
 -- spaced after the hands, the middle of the slots on the screen's centre (where Full puts its buckle, so the slots
 -- stay put while the hands change). Everything the belt does is the same in both.
 -- ============================================================================
@@ -56,8 +59,9 @@ local STRAP_H = 30
 local BOTTOM = 16          -- above the bottom of the screen
 local DRAG_PX = 5          -- design units before a press becomes a drag
 local WRIST = 8            -- the mini watch's gap from its hand circle (WatchMini.lua)
-local LAMP = 38            -- the Messages note (MESSAGES_SPEC.md), last on the right, while Messages keeps anything
--- on a server: the chat key next to the Messages note (LAMP's size), and the PvP marker
+local LAMP = 38            -- an icon button's size: the bag button, the chat key and the Messages notice's place on the
+                           -- row (its element is ZeD_ErrorBox.lua's; Belt row, the director, Nov 23 2026)
+-- on a server: the chat key at the row's right end (LAMP's size), and the PvP marker
 -- (a status dot and "PvP on" / "PvP off", the seconds left while it switches, an outline inside a non-PvP zone)
 local PVP_H, PVP_PAD = 26, 8
 local AMMO_W = 100         -- the ammo tab's words and rounds, one segment per round. The tab comes out from under the
@@ -73,10 +77,7 @@ local SIMPLE_GAP = 6   -- the Simple belt's gap between slots (no strap material
 
 -- the Simple belt (the "Belt" option's second item), read as the belt lays out
 function B.simple()
-    local o = ZeD.Settings and ZeD.Settings.beltStyleOption
-    if not o then return false end
-    local ok, v = pcall(o.getValue, o)
-    return ok and v == 2
+    return ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite() or false   -- (Lite or Full, beta 21)
 end
 
 local function col(c) return c.r, c.g, c.b end
@@ -336,22 +337,25 @@ function B.keyLabel(i)
 end
 
 -- slot type -> the key of its short name on the box (Back is vanilla's own word, below)
+-- (a slot on one side names only its kind; its side is the L / R mark in the box's top right corner: the director,
+-- Nov 23 2026: "a left and right indicator up in the corner" rather than "Belt L, Belt R")
 local SHORT = {
-    SmallBeltLeft = "UI_ZeD_Belt_SlotBeltL", SmallBeltRight = "UI_ZeD_Belt_SlotBeltR",
-    HolsterRight = "UI_ZeD_Belt_SlotHolster", HolsterLeft = "UI_ZeD_Belt_SlotHolsterL",
+    SmallBeltLeft = "UI_ZeD_Belt_SlotBelt", SmallBeltRight = "UI_ZeD_Belt_SlotBelt",
+    HolsterRight = "UI_ZeD_Belt_SlotHolster", HolsterLeft = "UI_ZeD_Belt_SlotHolster",
     HolsterShoulder = "UI_ZeD_Belt_SlotShoulder", HolsterAnkle = "UI_ZeD_Belt_SlotAnkle",
-    WebbingLeft = "UI_ZeD_Belt_SlotWebL", WebbingRight = "UI_ZeD_Belt_SlotWebR",
+    WebbingLeft = "UI_ZeD_Belt_SlotWeb", WebbingRight = "UI_ZeD_Belt_SlotWeb",
     BedrollBottom = "UI_ZeD_Belt_SlotPack", BedrollBottomBig = "UI_ZeD_Belt_SlotPack", BedrollBottomALICE = "UI_ZeD_Belt_SlotPack",
 }
 ZeD.trDefaults({
     UI_ZeD_Belt_SlotBeltL = "Belt L", UI_ZeD_Belt_SlotBeltR = "Belt R", UI_ZeD_Belt_SlotHolster = "Holster",
     UI_ZeD_Belt_SlotHolsterL = "Holster L", UI_ZeD_Belt_SlotShoulder = "Shoulder", UI_ZeD_Belt_SlotAnkle = "Ankle",
     UI_ZeD_Belt_SlotWebL = "Web L", UI_ZeD_Belt_SlotWebR = "Web R", UI_ZeD_Belt_SlotPack = "Pack",
+    UI_ZeD_Belt_SlotBelt = "Belt", UI_ZeD_Belt_SlotWeb = "Web", UI_ZeD_Belt_SideL = "L", UI_ZeD_Belt_SideR = "R",
     UI_ZeD_Belt_Tag = "Belt %1", UI_ZeD_Belt_InHand = "In hand",
     UI_ZeD_Belt_SlotKey = "%1 | key %2", UI_ZeD_Belt_Watch = "Watch", UI_ZeD_Belt_WatchSpeed = "Speed | %1x",
     UI_ZeD_Belt_WatchStart = "Start", UI_ZeD_Belt_WatchLight = "Light", UI_ZeD_Belt_WatchTuck = "%1 | Tuck away",
     UI_ZeD_Belt_WatchFull = "%1 | Full watch", UI_ZeD_Belt_Replace = "Replace %1",
-    UI_ZeD_Belt_InBags = "In your bags", UI_ZeD_Belt_BestLight = "Best light: %1",
+    UI_ZeD_Belt_InBags = "Also on you", UI_ZeD_Belt_BestLight = "Best light: %1",
     UI_ZeD_Belt_AmmoEmpty = "Empty", UI_ZeD_Belt_AmmoMags = "%1 mag", UI_ZeD_Belt_AmmoRounds = "%1 rds",
     UI_ZeD_Belt_AmmoBoxes = "+%1 box", UI_ZeD_Belt_AmmoGunEmpty = "%1 | empty",
     UI_ZeD_Belt_AmmoInMag = "%1 | %2 in the magazine", UI_ZeD_Belt_AmmoInCyl = "%1 | %2 in the cylinder",
@@ -408,6 +412,51 @@ function B.handName(which)
     c[k] = s
     return s
 end
+-- slot type -> its side ("L" / "R"), for the mark in the box's top right corner; a slot with no side has none
+local SIDE = {
+    SmallBeltLeft = "L", SmallBeltRight = "R", HolsterLeft = "L", HolsterRight = "R",
+    WebbingLeft = "L", WebbingRight = "R",
+}
+B.SIDE = SIDE
+-- the side tags' two inks, the same in every theme: the near black and the toned-down white the accent tags' text
+-- uses (no pure white: the whites are toned down)
+local SIDE_BLACK = { r = 0x0C / 255, g = 0x0C / 255, b = 0x0C / 255 }
+local SIDE_WHITE = { r = 0xF2 / 255, g = 0xF0 / 255, b = 0xEC / 255 }
+B.SIDE_BLACK, B.SIDE_WHITE = SIDE_BLACK, SIDE_WHITE
+-- a lit lamp's amber, the same in every theme (a light that is on glows; it is not a status word)
+local LAMP_ON = { r = 1.0, g = 0.78, b = 0.24 }
+B.LAMP_ON = LAMP_ON
+-- WHITE BLOCKS (the director, Nov 23 2026: "The icon frames on the belt and other icons on the HUD strip currently
+-- just look way too modern and boring. We have on the rotary wheels, there are those white block frames. We could do
+-- something like that. I think that would read better than the current cleanly drawn square and circles."; then, of
+-- the hands, "Keep B round. Stay round."): every box on the belt row is the wheels' cell (ZeD_Wheel.lua drawCell,
+-- ZeD.Molecules.drawContextCell): paper, a one-unit ink edge and System 7's hard shadow (ZeD.Atoms.drawHardShadow),
+-- in the context strip's locked paper and ink, so the row reads the same in every theme. The hands stay round: a
+-- paper disc, a one-unit ink ring, the same shadow as a disc one unit right and down. On the paper: the pictures in
+-- their own colors, the icons and words in ink (an empty slot's name dimmed). The accent still marks a key's tag, the
+-- speed in use (the wheel's pointed cell: the accent with its bright edge) and a drop that fits; a box that will not
+-- take what is dragged goes grey under an ink wash.
+local PAPER = { r = 0.95, g = 0.95, b = 0.95, a = 1 }
+local INK = { r = 0.08, g = 0.08, b = 0.08, a = 1 }
+local INK_DIM = { r = 0.08, g = 0.08, b = 0.08, a = 0.6 }   -- an empty slot's name
+local SHADOW = { r = 0, g = 0, b = 0, a = 1 }               -- (at 0.5, as drawHardShadow)
+local NO_A = 0.45                                           -- the ink wash on a box that will not take the drag
+B.PAPER, B.INK = PAPER, INK
+--- The side mark's word for a slot type (the player's language: "L" / "R" in English), or nil for a slot with no side.
+function B.sideMark(slotType)
+    local sd = SIDE[slotType or ""]
+    if not sd then return nil end
+    -- (kept with the other names until the language changes: no frame rebuilds it)
+    local c = names().short
+    local k = "side:" .. sd
+    local s = c[k]
+    if not s then
+        s = ZeD.tr(sd == "L" and "UI_ZeD_Belt_SideL" or "UI_ZeD_Belt_SideR")
+        c[k] = s
+    end
+    return s
+end
+
 function B.slotName(slot)
     if not slot then return "" end
     local c = names().slot
@@ -454,7 +503,7 @@ end
 --                       the condition's graduated colors),
 --                       or nil to leave the item to the next meter and then to ZeD's own condition. where: "slot" or
 --                       "hand". Item Condition Restored (ModSupport/ItemConditionRestored.lua) is the first.
---   B.addBox(id, spec)  a box of the mod's own, a slot's size, after the strap (before the Messages note), while
+--   B.addBox(id, spec)  a box of the mod's own, a slot's size, after the strap (before the speed keys), while
 --                       spec.state(playerObj) returns a table: { item, meter (0..1 or nil: no strip), kind, lit (the
 --                       lamp of a light that is on), badge (a few characters on the box's top left, as a slot's key),
 --                       key (a string: a change lays the belt out again) }. spec.hint(st) words the hover hint;
@@ -487,7 +536,7 @@ end
 -- B.addSplit(id, fn): fn(hud) gives the belt's real Java element while a mod is drawing this frame through a stand-in
 -- of its own (the element moved, or its javaObject swapped for one that changes every draw), for the hotbar's part of
 -- the belt only: the strap, the buckle and the slots take the mod's drawing; the hands, the ammo tab, the watch, the
--- Messages note, the chat key, the PvP marker, other mods' boxes, the hover boxes and the tooltip are drawn on the
+-- bag button, the speed keys, the chat key, the PvP marker, other mods' boxes, the hover boxes and the tooltip are drawn on the
 -- real element at the belt's home. nil: no split this frame. (So Auto-Hide Hotbar hides
 -- the belt's item slots only.)
 B._splits = B._splits or {}
@@ -504,7 +553,8 @@ end
 -- something) fades the belt's parts the same way. spec.frame(hud) runs once at the start of each frame the belt draws
 -- (the mod's own step); spec.alpha(hud, kind, box) returns 0..1 for a part or nil to leave it. kind: "strap" (the
 -- strap and the buckle), "slot" (box.i), "hand" (box.which "p" or "s"), "ammo" (the tab under the main hand), "watch",
--- "lamp" (the Messages note), "chat", "pvp", "extra" (another mod's box). Providers multiply. Every draw of the part
+-- "bag", "speed", "chat", "pvp", "extra" (another mod's box) (the Messages notice's place, "notice", is drawn by its own
+-- element, ZeD_ErrorBox.lua, and does not fade). Providers multiply. Every draw of the part
 -- goes through a stand-in for the belt's Java element that scales its alpha; a part at 0 is not drawn. While a mod
 -- holds the belt's drawing with B.addSplit (Auto-Hide Hotbar) the fade stands aside for that frame.
 B._alphas = B._alphas or {}
@@ -659,6 +709,7 @@ function B.ammo(playerObj)
     a.chambered = call(gun, "isRoundChambered") == true
     a.max = math.max(1, call(gun, "getMaxAmmo") or 1)
     a.n = a.inGun + (a.chambered and 1 or 0)
+    a.jammed = call(gun, "isJammed") == true  -- a jammed gun says so, not its rounds (QA B5-11)
     a.f = math.min(1, a.n / a.max)
     a.mag = call(gun, "getMagazineType")
     a.chamber = call(gun, "haveChamber") ~= false
@@ -682,9 +733,20 @@ function B.ammo(playerObj)
 end
 
 -- the hover's two lines: what is in the gun, and what is carried
+-- "Jammed, press X" with the player's own Rack key, plain "Jammed" when it is unbound (the card's words: KISS #54)
+function B.jammedWords()
+    local IC = ZeD.ItemCard
+    if IC and IC.jammedWords then
+        local ok, w = pcall(IC.jammedWords)
+        if ok and type(w) == "string" and w ~= "" then return w end
+    end
+    return ZeD.tr("UI_ZeD_Jammed")
+end
+
 function B.ammoLines(a)
     local l1
-    if a.n == 0 then l1 = ZeD.tr("UI_ZeD_Belt_AmmoGunEmpty", a.name)
+    if a.jammed then l1 = B.jammedWords() .. ": " .. a.name  -- (QA B5-11; the Rack key named: KISS #54)
+    elseif a.n == 0 then l1 = ZeD.tr("UI_ZeD_Belt_AmmoGunEmpty", a.name)
     else
         local k = a.mag and "UI_ZeD_Belt_AmmoInMag" or ((not a.chamber) and "UI_ZeD_Belt_AmmoInCyl" or "UI_ZeD_Belt_AmmoLoaded")
         l1 = ZeD.tr(k, a.name, a.inGun)
@@ -705,7 +767,8 @@ end
 
 -- the box's words: the count ("12+1", "Empty") and what is carried under it (two short lines)
 function B.ammoWords(a)
-    local count = (a.n == 0) and ZeD.textCase(ZeD.tr("UI_ZeD_Belt_AmmoEmpty")) or (a.chambered and (tostring(a.inGun) .. "+1") or tostring(a.inGun))
+    -- (the tab's big count keeps the short "Jammed": its width is laid out for "88+1"; the hover card names the Rack key)
+    local count = a.jammed and ZeD.textCase(ZeD.tr("UI_ZeD_Jammed")) or (a.n == 0) and ZeD.textCase(ZeD.tr("UI_ZeD_Belt_AmmoEmpty")) or (a.chambered and (tostring(a.inGun) .. "+1") or tostring(a.inGun))
     local s1, s2
     if a.loaded > 0 then
         s1, s2 = ZeD.tr("UI_ZeD_Belt_AmmoMags", a.loaded), ZeD.tr("UI_ZeD_Belt_AmmoRounds", a.loose)
@@ -892,16 +955,57 @@ end
 
 function ZeD_BeltHUD:player() return getSpecificPlayer(self.playerNum) end
 
--- Should the belt show? (not dead, not in a vehicle seat, UI not toggled off,
+-- Should the belt show? (not dead, not in the driver's seat, UI not toggled off,
 -- not in safe mode: SafeMode.lua, vanilla's hotbar is back then)
+-- p at the wheel of v (a car that can't say: read as the driver's, the belt hidden as before) (KISS #56)
+function B.driving(v, p)
+    local ok, d = pcall(function() return v:isDriver(p) end)
+    return (not ok) or d == true
+end
 function ZeD_BeltHUD:wanted()
     if ZeD.Safe.on("belt") then return false end
     local p = self:player()
     if not p or p:isDead() then return false end
-    if p:getVehicle() then return false end
+    -- (only the driver loses it, to the dash, as the game hides its own bar only from the driver (ISHotbar);
+    -- a passenger keeps the belt: KISS #56)
+    local v = p:getVehicle()
+    if v and B.driving(v, p) then return false end
     if ISUIHandler and ISUIHandler.allUIVisible == false then return false end
     if tostring(getCore():getGameMode()) == "Tutorial" then return false end
     return B.hotbar(self.playerNum) ~= nil
+end
+
+-- THE SPEED KEYS STAY PUT (time controls, the director, Nov 22 2026: "put the time controls in the same spot no matter
+-- what"): while the belt hides from the driver (KISS #56) the panel stays up at its home with the speed keys alone,
+-- laid out as the whole belt is, so the keys never move; nothing else of the belt draws or takes a click. Not on a
+-- server (the server sets the time), and not where the whole belt is away for another reason (safe mode, the UI
+-- hidden, the tutorial, no character).
+function ZeD_BeltHUD:keysOnly()
+    -- (the driver's seat first: the cheap test that rules out most ticks)
+    local p = self:player()
+    if not p or p:isDead() then return false end
+    local v = p:getVehicle()
+    if not (v and B.driving(v, p)) then return false end
+    if (isClient and isClient()) or ZeD.Safe.on("belt") then return false end
+    if ISUIHandler and ISUIHandler.allUIVisible == false then return false end
+    if tostring(getCore():getGameMode()) == "Tutorial" then return false end
+    return B.hotbar(self.playerNum) ~= nil
+end
+
+-- The driver's speed keys over a dash (QA 4K, Nov 22 2026: at the belt's home they drew inside the dash's plate).
+-- Given the panel's home top sy, its boxes (panel pixels), the dash's top edge on screen (nil: no dash up) and the gap,
+-- returns the panel's top: sy when the keys already clear the dash, else lifted so the lowest key's bottom stands gap
+-- above the dash's top (the same rule the hint strip keeps). Only the top changes: the keys keep their x.
+function B.keysClearOfDash(boxes, sy, dashTop, gap)
+    if not dashTop then return sy end
+    local bot = nil   -- the lowest key's bottom edge, in panel pixels
+    for _, b in ipairs(boxes or {}) do
+        if b.kind == "speed" and (not bot or b.y + b.h > bot) then bot = b.y + b.h end
+    end
+    if not bot then return sy end
+    local limit = dashTop - gap   -- (where the keys' bottom may reach at most)
+    if sy + bot > limit then return limit - bot end
+    return sy
 end
 
 -- The layout, kept while nothing it is built from changes (a draw-cost saving): the token table
@@ -915,9 +1019,10 @@ function ZeD_BeltHUD:_layoutCached(slots)
     if ZeD.Watch and ZeD.Watch.beltWatch then wItem, wPlate, wWrist = ZeD.Watch.beltWatch(p) end
     local L = self._lk
     local n = #slots
-    local lamp = ZeD.Messages and ZeD.Messages.count() > 0 or false
     local chat = (ZeD.Chat and ZeD.Chat.onBelt and ZeD.Chat.onBelt()) or false
     local pvp = B.pvpWords(p) or false
+    -- (the Messages notice's place on player one's row: Belt row, the director, Nov 23 2026)
+    local notice = B.noticeOnRow(self.playerNum)
     -- (the gun's capacity too: the ammo tab is as wide as its rounds need)
     local am = self:_ammoState(p)
     local ammo = am and (tostring(am.max) .. (am.chamber and "c" or "")) or false
@@ -928,8 +1033,8 @@ function ZeD_BeltHUD:_layoutCached(slots)
     local simple = B.simple()
     local xsig = self:_extrasNow(p)    -- (other mods' boxes, B.addBox: which show, and their layout keys)
     local dirty = L == nil or L.T ~= T or L.p ~= p or L.n ~= n or L.wItem ~= wItem or L.wPlate ~= wPlate
-        or L.wWrist ~= wWrist or L.lamp ~= lamp or L.ammo ~= ammo or L.two ~= two or L.simple ~= simple or L.chat ~= chat or L.pvp ~= pvp
-        or L.xsig ~= xsig or not self._provAt or now - self._provAt > 1000
+        or L.wWrist ~= wWrist or L.ammo ~= ammo or L.two ~= two or L.simple ~= simple or L.chat ~= chat or L.pvp ~= pvp
+        or L.notice ~= notice or L.xsig ~= xsig or not self._provAt or now - self._provAt > 1000
     if not dirty then
         local types = L.types
         for i = 1, n do
@@ -938,15 +1043,16 @@ function ZeD_BeltHUD:_layoutCached(slots)
         end
     end
     if dirty then
-        self._tailChat, self._tailPvp = chat, pvp
-        local w, h = self:_layout(slots, wItem, wPlate, wWrist, lamp, ammo, two)
+        self._tailChat, self._tailPvp, self._tailNotice = chat, pvp, notice
+        local w, h = self:_layout(slots, wItem, wPlate, wWrist, ammo, two)
         local types = {}
         for i = 1, n do
             local s = slots[i]
             types[i] = s and s.slot and s.slot.slotType
         end
-        self._lk = { T = T, p = p, n = n, wItem = wItem, wPlate = wPlate, wWrist = wWrist, lamp = lamp, ammo = ammo, two = two,
-                     simple = simple, types = types, w = w, h = h, chat = chat, pvp = pvp, xsig = xsig }
+        self._lk = { T = T, p = p, n = n, wItem = wItem, wPlate = wPlate, wWrist = wWrist, ammo = ammo, two = two,
+                     simple = simple, types = types, w = w, h = h, chat = chat, pvp = pvp, notice = notice,
+                     xsig = xsig }
         return w, h
     end
     for _, b in ipairs(self._boxes) do
@@ -1000,7 +1106,171 @@ function ZeD_BeltHUD:_extraMenu(b, pad)
 end
 
 -- Layout: boxes keyed for hit testing; returns the panel size
-function ZeD_BeltHUD:_layout(slots, wItem, wPlate, wWrist, lamp, ammo, two)
+-- THE GAME'S SPEED KEYS AT THE BELT ROW'S RIGHT END (KISS #22; the one place for them, time controls, the director,
+-- Nov 22 2026): a row of five, one press each, as the game's corner keys
+-- (Pause, Play, Fast forward x1 and x2, Wait), the one in use lit. On a server the server sets the time: no row.
+B.SPEED_KEY, B.SPEED_GAP = 20, 2                         -- a key's size and the gap between keys (design units)
+-- the gap that sets the bag button off the belt on its left and the speed keys off it on its right: about one
+-- icon's worth, the bag button's own size (LAMP) (Belt row, the director, Nov 22 2026; the speed keys took the
+-- Messages note's place: time controls, the director, Nov 22 2026)
+B.ICON_GAP = LAMP
+B.SPEED_ICONS = { [0] = "pause", "play", "ff1", "ff2", "wait" }
+B.SPEED_WORDS = { [0] = "UI_optionscreen_binding_Pause", "IGUI_BackButton_Play", "IGUI_BackButton_FF1", "IGUI_BackButton_FF2", "IGUI_BackButton_FF3" }
+-- the row's boxes from x, on the belt's right, an icon's gap (B.ICON_GAP) after its end; returns the new x
+-- (time controls, the director, Nov 22 2026: "Time controls to the right side of the belt, not on the left. And
+-- since the note's moving into the corner, they can take the spot where the note was.")
+function ZeD_BeltHUD:_speedBoxes(boxes, x, h)
+    if isClient() then return x end
+    local px = ZeD.T.px
+    local k, g = px(B.SPEED_KEY), px(B.SPEED_GAP)
+    x = x + px(B.ICON_GAP)
+    for n = 0, 4 do
+        boxes[#boxes + 1] = { kind = "speed", n = n, x = x, y = math.floor((h - k) / 2), w = k, h = k }
+        x = x + k + ((n < 4) and g or 0)
+    end
+    return x
+end
+-- the speed in use, as the watch reads it (0 paused .. 4 Wait)
+function B.speedNow()
+    local sc = UIManager.getSpeedControls()
+    return sc and sc:getCurrentGameSpeed() or 1
+end
+-- a speed key pressed: the watch's own speed keys (ZeD_Watch's _setSpeed, through the game's speed controls)
+function B.speedKey(n)
+    pcall(function() ZeD.uiSound("UIActivateButton") end)
+    if ZeD.Watch and ZeD.Watch.act then ZeD.Watch.act("speed" .. tostring(n)) end
+end
+-- the bag button pressed: the windows as the inventory key opens them (mouse), or the pad's Y tap (pad: both open, the
+-- pad in the Character window) (KISS #16)
+-- With a bag picked (B.bagChosen) it opens the windows on that bag alone; the Pocket (the main inventory) as before.
+-- (Belt row, the director, Nov 22 2026)
+function B.bagAct(pn, pad)
+    local CW = ZeD_CharacterWindow
+    if not CW then return end
+    pcall(function() ZeD.uiSound("UIActivateButton") end)
+    local okP, pick = pcall(B.bagChosen, getSpecificPlayer(pn or 0), pn)
+    if not okP then pick = nil end
+    local inv = pick and pick.id and pick.inv   -- nil: the Pocket
+    if not pad then
+        -- a second click on the bag already showing alone closes the pair, as the Pocket's second click does
+        local both = CW.isOpen and CW.isOpen(pn) and ZeD_WorldWindow and ZeD_WorldWindow.isOpen and ZeD_WorldWindow.isOpen(pn)
+        if not inv or (both and CW.showsBagAlone and CW.showsBagAlone(pn, inv)) then
+            if CW.toggleBothPaired then CW.toggleBothPaired(pn) end
+            return
+        end
+        if not both and CW.toggleBothPaired then CW.toggleBothPaired(pn) end   -- (opens only what is shut)
+        if CW.showBagAlone then pcall(CW.showBagAlone, pn, inv) end
+        return
+    end
+    if CW.ensureBothOpenForGamepad then pcall(CW.ensureBothOpenForGamepad, pn) end
+    local win = CW.getWindow and CW.getWindow(pn)
+    local F = ZeD.Input and ZeD.Input.Focus
+    if win and F and F.claimFocus then pcall(F.claimFocus, win) end
+    if inv and CW.showBagAlone then pcall(CW.showBagAlone, pn, inv) end
+end
+-- THE BUCKLE OPENS INFO (buckle, the director, Nov 22 2026: "Clicking LMB on the belt buckle opens up the character
+-- tab."): a left click on Full's profession buckle opens the Character window on its Info tab (the game's "Info" page,
+-- tab id "identity"), as the game's Info key does: shut, it opens on Info; open on another tab, it goes to Info;
+-- showing Info after this click opened it, it closes again (KISS #25, Overrides/CharacterInfo.lua openTab's toggle).
+-- Lite has no buckle. The buckle is not a pad stop (the pad walks the boxes).
+B.BUCKLE_TAB = "identity"
+function B.buckleAct(pn)
+    pcall(function() ZeD.uiSound("UIActivateButton") end)
+    local CW = ZeD_CharacterWindow
+    local ok, done = false, false
+    if CW and CW.openTab then ok, done = pcall(CW.openTab, pn or 0, B.BUCKLE_TAB, true) end
+    if ok and done then return end
+    -- (ZeD's windows given back: the game's own window on its Info page, as the game's key opens it)
+    pcall(function()
+        local w = getPlayerInfoPanel(pn or 0)
+        if w then w:toggleView(xpSystemText and xpSystemText.info or getText("IGUI_XP_Info")) end
+    end)
+end
+-- true over the buckle's place (Full only: Lite has none), x and y in the belt's pixels
+function ZeD_BeltHUD:_overBuckle(x, y)
+    local k = self._buckle
+    return k ~= nil and not B.simple() and x >= k.x and x < k.x + k.w and y >= k.y and y < k.y + k.h
+end
+
+-- the bag button's hover words: the game's "Inventory" and its key, or the picked bag's name
+function B.bagWords(pn)
+    local okP, pick = pcall(B.bagChosen, getSpecificPlayer(pn or 0), pn)
+    if not okP then pick = nil end
+    if pick and pick.id then return pick.name end
+    local name = getText("IGUI_InventoryTooltip")
+    local ok, key = pcall(function()
+        local code = getCore():getKey("Toggle Inventory")
+        return (code and code ~= 0) and getKeyName(code) or nil
+    end)
+    if ok and key and key ~= "" then return ZeD.tr("UI_ZeD_Belt_SlotKey", name, key) end
+    return name
+end
+
+-- THE BAG BUTTON'S PICK (Belt row, the director, Nov 22 2026): a right-click (the pad's X) lists the Pocket and every
+-- bag he has on; the one picked is the button's icon and what its click opens, kept per character in his modData as
+-- { id, type } (never the item itself). A picked bag he no longer has on falls back to the Pocket, the pick kept for
+-- when it comes back on.
+B.BAG_KEY = "ZeD_BeltBag"
+B._bagCache = {}
+-- the Pocket and the bags he has on (the Character window's strip's rule: a container he wears or holds), in his
+-- inventory's order: { name, tex, inv, id (nil for the Pocket), ftype }
+function B.bagList(p)
+    local list = { { name = getText("IGUI_InventoryTooltip"), tex = getTexture("media/ui/Container_Pocket.png"), inv = p:getInventory() } }
+    local items = p:getInventory():getItems()
+    for i = 0, items:size() - 1 do
+        local it = items:get(i)
+        if call(it, "getCategory") == "Container" and p:isEquipped(it) and call(it, "getInventory") then
+            list[#list + 1] = { name = it:getName(), tex = it:getTex(), inv = it:getInventory(), id = it:getID(), ftype = it:getFullType() }
+        end
+    end
+    return list
+end
+-- the picked entry (the Pocket when none is picked or the bag is not on him), looked up twice a second
+function B.bagChosen(p, pn)
+    if not p then return nil end
+    local c = B._bagCache[pn or 0]
+    local now = getTimestampMs and getTimestampMs() or 0
+    if c and c.p == p and now - c.at < 500 then return c.e end
+    local list = B.bagList(p)
+    local rec = p:getModData()[B.BAG_KEY]
+    local e = list[1]
+    if type(rec) == "table" and rec.id then
+        -- the same bag by its id; else one of the same kind (the same backpack swapped for another)
+        local byType = nil
+        for i = 2, #list do
+            if list[i].id == rec.id then e = list[i]; byType = nil; break end
+            if not byType and list[i].ftype == rec.type then byType = list[i] end
+        end
+        if byType then e = byType end
+    end
+    B._bagCache[pn or 0] = { p = p, at = now, e = e }
+    return e
+end
+-- a pick from the list (ISContextMenu calls target, then the params: the target is nil)
+function B.bagPick(_, pn, id, ftype)
+    local p = getSpecificPlayer(pn or 0)
+    if not p then return end
+    p:getModData()[B.BAG_KEY] = id and { id = id, type = ftype } or nil
+    B._bagCache[pn or 0] = nil
+end
+-- the list as a ZeD context menu at (x, y), each row with its bag's icon; returns the menu
+function B.bagMenu(pn, x, y)
+    local p = getSpecificPlayer(pn or 0)
+    if not p then return nil end
+    local ctx = ISContextMenu.get(pn or 0, x, y)
+    -- the rows in the order added (the Pocket first), each drawn with its own icon, not ZeD's name-to-icon map
+    -- (QA belt row run, Nov 22 2026)
+    ctx.zedKeepOrder = true
+    for _, e in ipairs(B.bagList(p)) do
+        local opt = ctx:addOption(e.name, nil, B.bagPick, pn or 0, e.id, e.ftype)
+        opt.iconTexture = e.tex
+    end
+    return ctx
+end
+-- (the row, left to right: the bag button, an icon's gap, the belt, an icon's gap, the speed keys (always, none on a
+-- server), an icon's gap, the Messages notice (player one's row), then the chat key and the PvP marker on a server.
+-- Belt row, the director, Nov 23 2026: "Belt, space, time, space, messages, chat")
+function ZeD_BeltHUD:_layout(slots, wItem, wPlate, wWrist, ammo, two)
     local T = ZeD.T
     local px = T.px
     local n = #slots
@@ -1023,6 +1293,12 @@ function ZeD_BeltHUD:_layout(slots, wItem, wPlate, wWrist, lamp, ammo, two)
     local handY = math.floor((h - hand) / 2)
     local by = math.floor((h - box) / 2)
     local watchBox = wItem and { kind = "watch", item = wItem, plate = wPlate, wrist = wWrist, y = math.floor((h - mh) / 2), w = mw, h = mh } or nil
+    -- the bag button first: one click or one A opens both windows (KISS #16), then a gap of one icon (the bag
+    -- button's size) before the belt (Belt row, the director, Nov 22 2026: "it adds a little separation from the
+    -- belt"). The speed keys are on the belt's right now (time controls, the director, Nov 22 2026)
+    local bagW = px(LAMP)
+    boxes[#boxes + 1] = { kind = "bag", x = x, y = math.floor((h - bagW) / 2), w = bagW, h = bagW }
+    x = x + bagW + px(B.ICON_GAP)
     if watchBox and wWrist ~= "right" then
         watchBox.x = x
         boxes[#boxes + 1] = watchBox
@@ -1061,7 +1337,10 @@ function ZeD_BeltHUD:_layout(slots, wItem, wPlate, wWrist, lamp, ammo, two)
         boxes[#boxes + 1] = watchBox
         x = x + mw
     end
-    x = x + px(END_GAP)
+    -- the hands and the belt are set apart by the same icon's gap as the bag button and the speed keys (the
+    -- director, Nov 23 2026: "Add a space between primary and the belt ... watch, secondary, primary, watch, space,
+    -- belt"; every group's space even)
+    x = x + px(B.ICON_GAP)
     if B.simple() then
         -- the Simple belt: the slots evenly spaced after the hands, no strap and no buckle. The middle of the slots
         -- goes on the screen's centre, as Full's buckle does (centred on its own width, a second
@@ -1074,15 +1353,15 @@ function ZeD_BeltHUD:_layout(slots, wItem, wPlate, wWrist, lamp, ammo, two)
         if n > 0 then x = x - px(SIMPLE_GAP) end
         self._anchorX = math.floor((slotsX + x) / 2)
         x = self:_extraBoxes(boxes, x, by, box)
-        if lamp then
-            x = x + px(END_GAP)
-            local lw = px(LAMP)
-            boxes[#boxes + 1] = { kind = "lamp", x = x, y = math.floor((h - lw) / 2), w = lw, h = lw }
-            x = x + lw
-        end
+        -- the game's speed keys (KISS #22), always, an icon's gap off the belt where the Messages note was: the one
+        -- place for the time controls (time controls, the director, Nov 22 2026: "put the time controls in the same spot
+        -- no matter what"; none on a server, _speedBoxes)
+        x = self:_speedBoxes(boxes, x, h)
         x = self:_tailBoxes(boxes, x, h)
         self._boxes = boxes
         self._strap, self._buckle, self._runs, self._closure = nil, nil, nil, nil
+        -- (the layout cache's once-a-second clock, as the full belt sets it: without it Lite re-laid out every frame) (beast W41)
+        self._provAt = getTimestampMs and getTimestampMs() or 0
         return x, h
     end
     self._anchorX = nil
@@ -1113,13 +1392,10 @@ function ZeD_BeltHUD:_layout(slots, wItem, wPlate, wWrist, lamp, ammo, two)
     local strapW = x - strapX
     -- other mods' boxes (B.addBox), past the strap's end
     x = self:_extraBoxes(boxes, x, by, box)
-    -- the Messages note, last on the right, past the strap's end (only while Messages keeps anything)
-    if lamp then
-        x = x + px(END_GAP)
-        local lw = px(LAMP)
-        boxes[#boxes + 1] = { kind = "lamp", x = x, y = math.floor((h - lw) / 2), w = lw, h = lw }
-        x = x + lw
-    end
+    -- the game's speed keys (KISS #22), always, an icon's gap past the strap's end where the Messages note was: the one
+    -- place for the time controls (time controls, the director, Nov 22 2026: "put the time controls in the same spot no
+    -- matter what"; none on a server, _speedBoxes)
+    x = self:_speedBoxes(boxes, x, h)
     x = self:_tailBoxes(boxes, x, h)
     self._boxes = boxes
     local strapH = STRAP_H * T.art   -- the strap art's height at its whole zoom (STRAP_TEX_H texels)
@@ -1185,10 +1461,48 @@ local function draggedItems()
     return nil
 end
 
+-- THE BAG BUTTON TAKES A DROP (Belt row, the director, Nov 23 2026: "Bag lights, speed keys grey"). Of the dragged
+-- items, the ones the bag the button has picked (B.bagChosen: the Pocket, the main inventory, by default) can take:
+-- not already in it, not the bag itself, allowed by the bag's own rules (isItemAllowed), let through by an add-on's
+-- rule (ZeD.ItemRules) and with room for their weight (hasRoomFor); none while a mod's gate refuses the bag
+-- (ZeD.ContainerGates). Returns the bag's container (nil: no character or no bag) and the list.
+function B.bagTakes(pn, items)
+    local p = getSpecificPlayer(pn or 0)
+    if not (p and items) then return nil, {} end
+    local okP, pick = pcall(B.bagChosen, p, pn)
+    local dest = okP and pick and pick.inv or nil
+    if not dest then return nil, {} end
+    local G, IRu = ZeD.ContainerGates, ZeD.ItemRules
+    if G and G.refuses and G.refuses(dest, p) then return dest, {} end
+    local out = {}
+    for _, it in ipairs(items) do
+        local src = call(it, "getContainer")
+        local ok = src ~= dest and call(it, "getInventory") ~= dest   -- (in that bag already; the bag itself)
+        if ok then ok = call(dest, "isItemAllowed", it) == true end
+        if ok and IRu and IRu.check then ok = IRu.check(it, dest, p, src) == true end
+        -- (its own weight must fit what the bag has left: the move takes them one by one, as the game's transfer)
+        if ok then ok = call(dest, "hasRoomFor", p, call(it, "getUnequippedWeight") or 0) == true end
+        if ok then out[#out + 1] = it end
+    end
+    return dest, out
+end
+
 -- What a box would do with the current drag: "fit" / "no" / nil
 function ZeD_BeltHUD:_dropState(b, items)
     if not items then return nil end
-    if b.kind == "watch" or b.kind == "lamp" or b.kind == "ammo" or b.kind == "chat" or b.kind == "pvp" or b.kind == "extra" then return "no" end
+    if b.kind == "bag" then
+        -- (asked again at most every 250 ms for one drag: a long drag list costs a rule check an item)
+        local now = getTimestampMs and getTimestampMs() or 0
+        local c = self._bagDrop
+        local d = ISMouseDrag and ISMouseDrag.dragging
+        if not (c and c.d == d and c.n == #items and now >= c.at and now - c.at < 250) then
+            local _, list = B.bagTakes(self.playerNum, items)
+            c = { d = d, n = #items, at = now, fit = #list > 0 }
+            self._bagDrop = c
+        end
+        return c.fit and "fit" or "no"
+    end
+    if b.kind == "notice" or b.kind == "speed" or b.kind == "watch" or b.kind == "ammo" or b.kind == "chat" or b.kind == "pvp" or b.kind == "extra" then return "no" end
     if b.kind == "hand" then
         for _, it in ipairs(items) do if B.handTakes(it) then return "fit", it end end
         return "no"
@@ -1317,6 +1631,17 @@ local function roundDraw(p, x, y, e, a, c)
 end
 local function disc(p, x, y, s, a, c) roundDraw(p, x, y, roundShape(s, nil), a, c) end
 local function ring(p, x, y, s, t, a, c) roundDraw(p, x, y, roundShape(s, t), a, c) end
+-- a white block's hard shadow (WHITE BLOCKS): System 7's one unit right and down at 0.5, round under a round box
+local function blockShadow(p, x, y, w, h, round)
+    local u = ZeD.T.hair
+    if round then disc(p, x + u, y + u, w, 0.5, SHADOW) else ZeD.Atoms.drawHardShadow(p, x, y, w, h) end
+end
+-- a white block's one-unit edge (the ink, or c): T.hair one-pixel borders, nested, as frameBox drew its lines. The
+-- belt draws every frame, so this is one Java call a pixel of the edge's width where ZeD.Atoms.frame makes four
+local function inkEdge(p, x, y, w, h, c)
+    c = c or INK
+    for i = 0, ZeD.T.hair - 1 do p:drawRectBorder(x + i, y + i, w - 2 * i, h - 2 * i, c.a or 1, c.r, c.g, c.b) end
+end
 -- the part of a round shape inside (rx, ry, rw, rh) of its box: the same picture, cut (or its rows, cut)
 local function roundDrawPart(p, x, y, e, a, c, rx, ry, rw, rh)
     local x0, y0 = math.max(rx, e.ox), math.max(ry, e.oy)
@@ -1638,14 +1963,14 @@ local SLOT_PIC = 28
 function ZeD_BeltHUD:_drawBox(b, o)
     local T, tm = ZeD.T, ZeD.TM
     local p1 = T.px(1)
-    -- (the peeking off hand holds the main hand's item: a busy hand's fill)
-    local bg = (o.item or o.peek) and T.surf2 or T.surf1
     local round = b.kind == "hand"
     -- a fill over the whole box: the hands' a circle, the slots' a square
     local function fill(a, c)
         if round then disc(self, b.x, b.y, b.w, a, c) else self:drawRect(b.x, b.y, b.w, b.h, a, col(c)) end
     end
-    fill(0.95, bg)
+    -- the white block: its hard shadow, then the paper (WHITE BLOCKS)
+    blockShadow(self, b.x, b.y, b.w, b.h, round)
+    fill(1, PAPER)
     if o.state == "fit" then fill(0.14, T.accent) end
     if o.state == "fitHover" then fill(0.22, T.accent) end
     -- the controller's mark, or the pointer's wash: under the picture and the words
@@ -1666,7 +1991,7 @@ function ZeD_BeltHUD:_drawBox(b, o)
     elseif o.icon then
         -- an empty hand's icon, dim like the slots' names, centred in the ring (the main hand's larger)
         local box = T.px((b.which == "p") and HAND_ICON or HAND_ICON_OFF)
-        local dc = onFocus and T.textOnFocus or T.textDim
+        local dc = onFocus and T.textOnFocus or INK
         ZeD.Atoms.drawPxIcon(self, o.icon, b.x + math.floor((b.w - box) / 2), b.y + math.floor((b.h - box) / 2), box, dc.a or 1, dc)
     elseif o.label then
         local f5 = T.fontF5
@@ -1679,15 +2004,14 @@ function ZeD_BeltHUD:_drawBox(b, o)
             label = label:gsub("%s+$", "") .. "."
             lw = tm:MeasureStringX(f5, label)
         end
-        local dc = onFocus and T.textOnFocus or T.textDim
+        local dc = onFocus and T.textOnFocus or INK_DIM
         self:drawText(label, b.x + math.floor((b.w - lw) / 2), b.y + math.floor((b.h - tm:getFontHeight(f5)) / 2), dc.r, dc.g, dc.b, dc.a or 1, f5)
     end
-    -- border: dashed accent while drawn, accent while a drop fits, else the line (round on the hands)
+    -- border: dashed accent while drawn, accent while a drop fits, else the block's ink edge (round on the hands)
     if round then
-        -- (two design units: the hands' circles carry a thicker outline than the slots' one-unit frame)
         if o.state == "fit" then ring(self, b.x, b.y, b.w, p1 * 2, 1, T.accent)
         elseif o.state == "fitHover" then ring(self, b.x, b.y, b.w, p1 * 3, 1, T.accent)
-        else local fs = T.frameS or T.borderS; ring(self, b.x, b.y, b.w, p1 * 2, fs.a or 1, fs) end
+        else ring(self, b.x, b.y, b.w, T.hair, 1, INK) end
     elseif o.inHand then
         dashedBorder(self, b.x, b.y, b.w, b.h, T.accent, p1)
     elseif o.state == "fit" then
@@ -1696,7 +2020,7 @@ function ZeD_BeltHUD:_drawBox(b, o)
         self:drawRectBorder(b.x, b.y, b.w, b.h, 1, col(T.accent))
         self:drawRectBorder(b.x + p1, b.y + p1, b.w - p1 * 2, b.h - p1 * 2, 1, col(T.accent))
     else
-        frameBox(self, b.x, b.y, b.w, b.h, T)
+        inkEdge(self, b.x, b.y, b.w, b.h)
     end
     -- the foot: In hand as a tag, or the condition (the framed ring inside the hands' outline, the framed strip on
     -- the slots)
@@ -1733,18 +2057,45 @@ function ZeD_BeltHUD:_drawBox(b, o)
         local tc = o.key and T.textOnAccent or (o.badge and T.text) or T.textDim
         self:drawText(txt, b.x + math.floor((kw - tm:MeasureStringX(f1, txt)) / 2), b.y, tc.r, tc.g, tc.b, 1, f1)
     end
+    -- the side the slot is on, in the top right corner, as the key sits in the top left (the director, Nov 23 2026)
+    local sideH = 0
+    if o.side and not round then
+        local f1 = T.fontF1
+        local sh = tm:getFontHeight(f1)
+        -- (a longer side word, e.g. Turkish "Sol" / "Sag", may not crowd the key's tag: past half the box less a
+        -- gap it is cut to its first letter)
+        local side = o.side
+        local maxW = math.floor(b.w / 2) - T.px(2)
+        if tm:MeasureStringX(f1, side) + T.px(6) > maxW then
+            side = side:match("^[\1-\127\194-\244][\128-\191]*") or side
+        end
+        local sw = math.min(math.max(tm:MeasureStringX(f1, side) + T.px(6), sh), maxW)
+        -- left and right are each other's negative, in every theme (the director, Nov 23 2026: "Black box, white
+        -- text" for one, "Black text, white box" for the other): L the black box, R the white box
+        local boxC = o.sideR and SIDE_WHITE or SIDE_BLACK
+        local tc = o.sideR and SIDE_BLACK or SIDE_WHITE
+        self:drawRect(b.x + b.w - sw, b.y, sw, sh, 1, boxC.r, boxC.g, boxC.b)
+        -- (the white box on the paper: its ink edge, carrying on the block's own)
+        if o.sideR then inkEdge(self, b.x + b.w - sw, b.y, sw, sh, SIDE_BLACK) end
+        self:drawText(side, b.x + b.w - sw + math.floor((sw - tm:MeasureStringX(f1, side)) / 2), b.y, tc.r, tc.g, tc.b, 1, f1)
+        sideH = sh
+    end
     -- a light or walkie that is on
     if o.lit and not o.inHand then
         local d = T.px(6)
-        local lx, ly = b.x + b.w - d - T.px(3), b.y + T.px(3)
+        local lx, ly = b.x + b.w - d - T.px(3), b.y + T.px(3) + sideH   -- (under the side mark)
         if round then                                       -- on the circle's upper right, inside its edge
             local rad = b.w / 2
             lx = b.x + math.floor(rad + rad * 0.62 - d / 2) - T.px(2); ly = b.y + math.floor(rad - rad * 0.62 - d / 2) + T.px(2)
         end
         -- a lamp on a lit light: hardware, so it stays round (status marks are squares; a lamp is a lamp)
-        ZeD.Atoms.drawLamp(self, lx, ly, d, T.warningText)
+        -- a lamp that is on glows the same in every theme: a bright amber on a thin near-black rim (QA, Nov 23 2026:
+        -- the warning text colour it drew in is darkened to read as text, and in Light it was a brown dot, unlit)
+        local p1 = T.px(1)
+        ZeD.Atoms.drawLamp(self, lx - p1, ly - p1, d + 2 * p1, SIDE_BLACK)
+        ZeD.Atoms.drawLamp(self, lx, ly, d, LAMP_ON)
     end
-    if o.state == "no" then fill(0.6, T.base) end
+    if o.state == "no" then fill(NO_A, INK) end
 end
 
 -- a press on the chat key or the PvP marker (pad: from the controller)
@@ -1753,7 +2104,13 @@ function B.tailAct(kind, pad)
         if ZeD.Chat and ZeD.Chat.toggle then ZeD.Chat.toggle(pad) end
     elseif kind == "pvp" then
         -- the marker is a marker: the switch is in the Server tab, which it opens
-        if ZeD_CharacterWindow and ZeD_CharacterWindow.openTab then pcall(ZeD_CharacterWindow.openTab, 0, "server") end
+        if ZeD_CharacterWindow and ZeD_CharacterWindow.openTab then
+            local ok, shown = pcall(ZeD_CharacterWindow.openTab, 0, "server")
+            -- (pressed on the controller: the pad goes to the Server tab, where the switch is)
+            if pad and ok and shown and ZeD.AdminTab and ZeD.AdminTab.padFollow and ZeD_CharacterWindow.getWindow then
+                ZeD.AdminTab.padFollow(ZeD_CharacterWindow.getWindow(0), true)
+            end
+        end
     end
 end
 
@@ -1769,12 +2126,50 @@ function B.pvpWords(p)
     return t .. (pv.zone and "|z" or "")
 end
 
--- the tail after the Messages note: the chat key, then the PvP marker; returns the new x
+-- THE MESSAGES NOTICE ON THE ROW (Belt row, the director, Nov 23 2026: "Belt, space, time, space, messages, chat"; and,
+-- asked whether he meant the Messages notice back on the row before chat: "Yes"). Player one's row keeps a place for
+-- ZeD's Messages notice an icon's gap after the speed keys (after the belt on a server), the chat key an icon's gap
+-- after it. The notice stays its own element (ZeD_ErrorBox.lua: its look, count, click, hint, the error marker and
+-- Messages' balloons); it stands on this place while the belt draws (B.noticeScreen) and falls back to the screen's
+-- corner when the belt is away (driving, hidden, dead, safe mode), so an error is never lost. The pad walks onto it
+-- in row order; A opens Messages.
+-- true when player pn's row has the notice's place: player one's, while the notice may show at all (E.rowWanted)
+function B.noticeOnRow(pn)
+    if (pn or 0) ~= 0 then return false end   -- (one notice for the whole screen, as the game's box was one)
+    local E = ZeD.ErrorBox
+    return E ~= nil and E.rowWanted ~= nil and E.rowWanted() == true
+end
+-- the notice's place, an icon's gap after x (the row's even group space); returns the new x
+function ZeD_BeltHUD:_noticeBox(boxes, x, h)
+    if not self._tailNotice then return x end
+    local px = ZeD.T.px
+    x = x + px(B.ICON_GAP)
+    local lw = px(LAMP)   -- (the notice's own size, E.NOTE_U, is the same 38 units)
+    boxes[#boxes + 1] = { kind = "notice", x = x, y = math.floor((h - lw) / 2), w = lw, h = lw }
+    return x + lw
+end
+-- Where the notice stands on player pn's row: its screen x, y and size, or nil while the belt is not drawn or has no
+-- place for it (the notice then stands in the screen's corner). The belt's home, not a mod's slide for one frame.
+function B.noticeScreen(pn)
+    local hud = B._huds[pn or 0]
+    if not (hud and hud._drawn and hud:getIsVisible() and hud:wanted()) then return nil end
+    for _, b in ipairs(hud._boxes) do
+        if b.kind == "notice" then
+            return (hud._homeX or hud:getX()) + b.x, (hud._homeY or hud:getY()) + b.y, b.w
+        end
+    end
+    return nil
+end
+
+-- the tail at the row's right end (after the belt, or the speed keys): the Messages notice's place, the chat key,
+-- then the PvP marker; returns the new x
 function ZeD_BeltHUD:_tailBoxes(boxes, x, h)
     local T = ZeD.T
     local px = T.px
+    x = self:_noticeBox(boxes, x, h)
     if self._tailChat then
-        x = x + px(END_GAP)
+        -- (the speed keys and the chat key: the row's even group space, the director, Nov 23 2026)
+        x = x + px(B.ICON_GAP)
         local lw = px(LAMP)
         boxes[#boxes + 1] = { kind = "chat", x = x, y = math.floor((h - lw) / 2), w = lw, h = lw }
         x = x + lw
@@ -1793,18 +2188,19 @@ function ZeD_BeltHUD:_tailBoxes(boxes, x, h)
     return x
 end
 
--- the chat key: a box with a speech balloon in whole pixels and the count of new lines, as the Messages note
+-- the chat key: a box with a speech balloon in whole pixels and the count of new lines, as the Messages notice
 function ZeD_BeltHUD:_drawChat(b, focus, hover)
     local T = ZeD.T
-    local s1, bd, ac = T.surf1, T.borderS, T.accent
-    self:drawRect(b.x, b.y, b.w, b.h, 0.92, s1.r, s1.g, s1.b)
+    local s1, ac = PAPER, T.accent      -- (the white block: the balloon in ink, its words' dots in the paper)
+    blockShadow(self, b.x, b.y, b.w, b.h, false)
+    self:drawRect(b.x, b.y, b.w, b.h, 1, s1.r, s1.g, s1.b)
     if focus then padMark(self, b, false)
     elseif hover then hoverWash(self, b, false) end
-    self:drawRectBorder(b.x, b.y, b.w, b.h, 1, bd.r, bd.g, bd.b)
+    inkEdge(self, b.x, b.y, b.w, b.h)
     local k = math.max(1, math.floor(b.h / 19))
     local bw, bh = 12 * k, 8 * k
     local bx, by = b.x + math.floor((b.w - bw) / 2), b.y + math.floor((b.h - bh - 2 * k) / 2)
-    local c = T.text
+    local c = INK
     self:drawRect(bx + k, by, bw - 2 * k, bh, 1, c.r, c.g, c.b)
     self:drawRect(bx, by + k, bw, bh - 2 * k, 1, c.r, c.g, c.b)
     self:drawRect(bx + 2 * k, by + bh, 2 * k, k, 1, c.r, c.g, c.b)
@@ -1828,52 +2224,85 @@ end
 -- accent while inside a non-PvP zone
 function ZeD_BeltHUD:_drawPvp(b, focus, hover)
     local T = ZeD.T
-    local s1, bd = T.surf1, T.borderS
-    self:drawRect(b.x, b.y, b.w, b.h, 0.92, s1.r, s1.g, s1.b)
+    blockShadow(self, b.x, b.y, b.w, b.h, false)
+    self:drawRect(b.x, b.y, b.w, b.h, 1, PAPER.r, PAPER.g, PAPER.b)
     if focus then padMark(self, b, false)
     elseif hover then hoverWash(self, b, false) end
-    local oc = b.zone and T.accent or bd
-    self:drawRectBorder(b.x, b.y, b.w, b.h, 1, oc.r, oc.g, oc.b)
+    -- (the block's ink edge; the accent's double line inside a non-PvP zone)
+    local oc = b.zone and T.accent or INK
+    inkEdge(self, b.x, b.y, b.w, b.h, oc)
     if b.zone then self:drawRectBorder(b.x + T.px(2), b.y + T.px(2), b.w - T.px(4), b.h - T.px(4), 1, oc.r, oc.g, oc.b) end
     local pv = B._pvp
     local ds = T.px(6)
     local dc = (pv and pv.on) and T.danger or T.positive
     local fh = ZeD.TM:getFontHeight(T.fontF2)
     ZeD.Atoms.drawStatusDot(self, b.x + T.px(PVP_PAD), b.y + math.floor((b.h - ds) / 2), dc, ds)
-    local tc = T.text
+    local tc = INK
     self:drawText(b.words, b.x + T.px(PVP_PAD) + ds + T.px(4), b.y + math.floor((b.h - fh) / 2), tc.r, tc.g, tc.b, tc.a or 1, T.fontF2)
 end
 
--- the Messages note (MESSAGES_SPEC.md): a box with a paper note (the map flyer's, no pin) and the count of what is
--- new (the danger red when an error is new, the accent for a note)
-local lampTex = nil
-function ZeD_BeltHUD:_drawLamp(b, focus, hover)
+-- a button box (the bag, a speed key: KISS #16, #22): the white block, the hover wash or the pad's mark, an icon. The
+-- speed in use is the wheel's pointed cell: the accent, its bright edge, the icon in the accent's text color.
+-- state: a drag's, as _drawBox draws it on a slot: "fit" / "fitHover" the accent's wash and edge (the bag button
+-- while its bag can take the drag), "no" the ink wash over it all (Belt row, the director, Nov 23 2026)
+function ZeD_BeltHUD:_drawButton(b, focus, hover, icon, lit, state)
     local T = ZeD.T
-    local s1, bd, ac = T.surf1, T.borderS, T.accent
-    self:drawRect(b.x, b.y, b.w, b.h, 0.92, s1.r, s1.g, s1.b)
+    blockShadow(self, b.x, b.y, b.w, b.h, false)
+    local fill = lit and T.accent or PAPER
+    self:drawRect(b.x, b.y, b.w, b.h, 1, fill.r, fill.g, fill.b)
+    if state == "fit" then self:drawRect(b.x, b.y, b.w, b.h, 0.14, col(T.accent)) end
+    if state == "fitHover" then self:drawRect(b.x, b.y, b.w, b.h, 0.22, col(T.accent)) end
     if focus then padMark(self, b, false)
     elseif hover then hoverWash(self, b, false) end
-    self:drawRectBorder(b.x, b.y, b.w, b.h, 1, bd.r, bd.g, bd.b)
-    -- the map's flyer note without its pin, pixel art at a whole zoom
-    if lampTex == nil then lampTex = getTexture("media/textures/ZeD/icons/msg_note.png") or false end
-    if lampTex then
-        local k = math.max(1, math.floor(b.h * 0.75 / 14))
-        local iw, ih = 13 * k, 14 * k
-        self:drawTextureScaledAspect(lampTex, b.x + math.floor((b.w - iw) / 2), b.y + math.floor((b.h - ih) / 2), iw, ih, 1, 1, 1, 1)
+    if state == "fit" then
+        self:drawRectBorder(b.x, b.y, b.w, b.h, 1, col(T.accent))
+    elseif state == "fitHover" then
+        -- (the pointer on it: the accent's edge doubled, as a slot's)
+        local p1 = T.px(1)
+        self:drawRectBorder(b.x, b.y, b.w, b.h, 1, col(T.accent))
+        self:drawRectBorder(b.x + p1, b.y + p1, b.w - p1 * 2, b.h - p1 * 2, 1, col(T.accent))
+    else
+        inkEdge(self, b.x, b.y, b.w, b.h, lit and (T.accentBright or T.accent) or INK)
     end
-    local un, err = ZeD.Messages.unread()
-    if un > 0 then
-        local t = tostring(un > 99 and "99" or un)
-        local f = T.fontF1
-        local tw, th = ZeD.TM:MeasureStringX(f, t), ZeD.TM:getFontHeight(f)
-        local pw, ph = tw + T.px(6), th + T.px(2)
-        local bx, by = b.x + b.w - pw + T.px(4), b.y - T.px(4)
-        local c = err and T.danger or ac
-        local ink = T.base or { r = 0.05, g = 0.05, b = 0.05 }
-        self:drawRect(bx, by, pw, ph, 1, c.r, c.g, c.b)
-        self:drawText(t, bx + T.px(3), by + T.px(1), ink.r, ink.g, ink.b, 1, f)
+    local ib = math.floor(b.h * 0.7)
+    local ink = lit and (T.textOnAccent or T.base or T.text) or INK
+    if type(icon) == "string" then
+        ZeD.Atoms.drawPxIcon(self, icon, b.x + math.floor((b.w - ib) / 2), b.y + math.floor((b.h - ib) / 2), ib, 1, ink)
+    elseif icon then
+        -- a texture (the bag button's Pocket or picked bag): its own colors, as the Character window's strip draws it
+        self:drawTextureScaledAspect(icon, b.x + math.floor((b.w - ib) / 2), b.y + math.floor((b.h - ib) / 2), ib, ib, 1, 1, 1, 1)
     end
+    -- (a box that will not take the drag: the ink wash over the block, the slots' NO_A)
+    if state == "no" then self:drawRect(b.x, b.y, b.w, b.h, NO_A, col(INK)) end
 end
+
+-- What the Messages note's count says (KISS #42): "ours" a new error from ZeD itself, "note" a new note (no error of
+-- ours), "others" only other mods' or the game's new errors; nil nothing new. An error's source is the mod its stack
+-- names (ZeD_Messages fileError), ZeD's by its mod name.
+function B.isZeDSource(name)
+    name = tostring(name or "")
+    if name:sub(1, 7) == "ZeD-GUI" then return true end
+    local ok, mine = pcall(function() local mi = getModInfoByID("ZeD_UI"); return mi and mi:getName() end)
+    return ok and mine ~= nil and name == tostring(mine)
+end
+function B.lampTone()
+    local M = ZeD.Messages
+    local ours, note, others = false, false, false
+    for name, s in pairs(M and M.sources or {}) do
+        for _, it in ipairs(s.items or {}) do
+            if not it.read then
+                if s.kind ~= "err" then note = true
+                elseif B.isZeDSource(name) then ours = true
+                else others = true end
+            end
+        end
+    end
+    if ours then return "ours" elseif note then return "note" elseif others then return "others" end
+    return nil
+end
+
+-- (the Messages note that stood here is the notice in the screen's corner now, ZeD_ErrorBox.lua; B.lampTone above
+-- still says its count's color: Error box, the director, Nov 22 2026)
 
 -- the gun's state (B.ammo), counted again every AMMO_MS and at once when the main hand changes
 function ZeD_BeltHUD:_ammoState(p)
@@ -1938,7 +2367,7 @@ end
 -- slots' condition strips show their empty part.
 function B.ammoInk(a)
     local T = ZeD.T
-    local low = a.n == 0 or a.f <= 0.25
+    local low = a.jammed or a.n == 0 or a.f <= 0.25  -- (a jam reads red: QA B5-11)
     return {
         fill = (low and T.danger) or (a.f > 0.5 and T.text) or T.warningText,
         text = T.text,
@@ -1956,8 +2385,10 @@ end
 -- round set apart at the front
 function ZeD_BeltHUD:_drawAmmo(t, a)
     local T, tm, A = ZeD.T, ZeD.TM, ZeD.Atoms
-    local s2 = T.surf2
-    self:drawRect(t.x, t.y, t.w, t.h, 0.95, s2.r, s2.g, s2.b)
+    -- the white block, as every other box on the row (WHITE BLOCKS; the director, Nov 24 2026: the ammo tab "did not
+    -- receive the updated background and framing"): its hard shadow, then the paper
+    blockShadow(self, t.x, t.y, t.w, t.h, false)
+    self:drawRect(t.x, t.y, t.w, t.h, 1, PAPER.r, PAPER.g, PAPER.b)
     -- (the words and rounds: the part of the tab out from under the circle)
     local b = { x = t.cx or t.x, y = t.y, w = t.x + t.w - (t.cx or t.x), h = t.h }
     local ink = B.ammoInk(a)
@@ -1979,22 +2410,20 @@ function ZeD_BeltHUD:_drawAmmo(t, a)
     local cf = T.fontF3
     local ch = tm:getFontHeight(cf)
     local cx, cy = b.x + T.px(4 + AMMO_ICON + 6), b.y + math.floor((topH - ch) / 2)
-    local tc = ink.text
+    local tc = INK   -- (ink on the paper; ammoInk's text is for a dark ground)
     self:drawText(count, cx, cy, tc.r, tc.g, tc.b, tc.a or 1, cf)
     if ink.mark then
         A.drawStatusDot(self, cx + tm:MeasureStringX(cf, count) + T.px(4), cy + math.floor((ch - T.px(6)) / 2), ink.mark, T.px(6))
     end
-    local f5, dc = T.fontF5, T.textDim
+    local f5, dc = T.fontF5, INK_DIM   -- (what is carried: dimmed ink, as an empty slot's name)
     local f5h = tm:getFontHeight(f5)
     local lines = s2w and 2 or 1
     local ly = b.y + math.floor((topH - f5h * lines) / 2)
     local rx = b.x + b.w - T.px(5)
     A.drawTextRight(self, s1, rx, ly, f5, dc)
     if s2w then A.drawTextRight(self, s2w, rx, ly + f5h, f5, dc) end
-    -- the outline, the hands' own (two units, T.frameS): the tab reads as part of the gun's circle
-    local fs, p1 = T.frameS or T.borderS, T.px(1)
-    self:drawRectBorder(t.x, t.y, t.w, t.h, fs.a or 1, fs.r, fs.g, fs.b)
-    self:drawRectBorder(t.x + p1, t.y + p1, t.w - 2 * p1, t.h - 2 * p1, fs.a or 1, fs.r, fs.g, fs.b)
+    -- the block's one-unit ink edge, the hands' ring's own weight: the tab reads as part of the gun's circle
+    inkEdge(self, t.x, t.y, t.w, t.h)
     -- the rounds, inside the strip's frame and a pixel clear of it
     local bw = T.line(T.borderW)
     local ix, iy, iw, ih = sx + bw, sy + bw, sw - 2 * bw, stripH - 2 * bw
@@ -2046,7 +2475,20 @@ function ZeD_BeltHUD:_prerender()
     local T = ZeD.T
     if not T then return end
     local p = self:player()
-    if not self:wanted() then self._drawn = false; return end
+    -- (a drag whose release never came, the button no longer down: drop it, so the icon cannot stay on the pointer) (beast W40)
+    -- (also a press that armed no drag, and also while the belt is hidden: a press left armed would pass onMouseUp's
+    -- same-box test after the next press that starts off the belt) (QA B6-18)
+    if (self._out or self._press) and not isMouseButtonDown(0) then
+        self._out, self._press = nil, nil
+        self:setCapture(false)
+    end
+    -- (the driver: the speed keys alone, in their own place: keysOnly)
+    local keysOnly = false
+    if not self:wanted() then
+        self._drawn = false
+        keysOnly = self:keysOnly()
+        if not keysOnly then self._keysDrawn = false; return end
+    end
     if ZeD.trTestOn then ZeD.trTestOn() end   -- keeps the test-language state fresh for the kept names
     local slots = B.slots(self.playerNum)
     local w, h = self:_layoutCached(slots)
@@ -2056,6 +2498,18 @@ function ZeD_BeltHUD:_prerender()
     local bx = b and (b.x + math.floor(b.w / 2)) or self._anchorX or math.floor(w / 2)   -- (Simple: the slots' middle)
     local sx = getPlayerScreenLeft(self.playerNum) + math.floor(getPlayerScreenWidth(self.playerNum) / 2) - bx
     local sy = getPlayerScreenTop(self.playerNum) + getPlayerScreenHeight(self.playerNum) - h - T.px(BOTTOM)
+    if keysOnly then
+        -- the driver's keys stand just above a dash that is up, never on it; the x stays (QA 4K, Nov 22 2026).
+        -- The panel itself moves, so the mouse and pad hits (panel pixels) follow the keys drawn
+        local dash = ZeD.Dashboard and ZeD.Dashboard.getInstance and ZeD.Dashboard.getInstance(self.playerNum)
+        -- (QA, Nov 22 2026: on the first frame the dash stands at 0,0 until its _layout puts it flush on the screen's
+        -- bottom edge; lifting over that sent the keys to the top for a frame, so no lift until it is laid out)
+        local pn = self.playerNum
+        local laidOut = dash and math.abs(dash:getY() + dash:getHeight() - (getPlayerScreenTop(pn) + getPlayerScreenHeight(pn))) <= 1
+        if dash and laidOut and dash:getIsVisible() and dash.vehicle then
+            sy = B.keysClearOfDash(self._boxes, sy, dash:getY(), T.px(6))
+        end
+    end
     -- (while a mod holds the belt for its drawing, B.addHold: set only when the home moves, so the mod's slide for this
     -- frame stands; the mod puts the belt back after, and visibilityTick puts it home between frames)
     if B.held(self) then
@@ -2068,6 +2522,8 @@ function ZeD_BeltHUD:_prerender()
     end
     if self:getWidth() ~= w then self:setWidth(w) end
     if self:getHeight() ~= h then self:setHeight(h) end
+    self._keysDrawn = true
+    if keysOnly then self:_drawKeysOnly(); return end
     self._drawn = true
     -- (B.addAlpha: a mod that fades the HUD; its steps for this frame)
     if #B._alphas > 0 then B.alphaFrame(self) else self._alphaOn = false end
@@ -2097,7 +2553,10 @@ function ZeD_BeltHUD:_prerender()
     local dragging = (not self._out) and draggedItems() or nil
     local pri, sec = p:getPrimaryHandItem(), p:getSecondaryHandItem()
     local two = pri ~= nil and pri == sec
-    local gpTarget = self._gp and not self._gp.inList and self:_gpBox() or nil
+    -- (the pad's place is kept while the full watch has the pad: no mark here then, only where the pad is)
+    local jdHere = JoypadState and JoypadState.players and JoypadState.players[(self.playerNum or 0) + 1]
+    local padHere = self._gp ~= nil and not (jdHere and jdHere.focus ~= self)
+    local gpTarget = padHere and not self._gp.inList and self:_gpBox() or nil
     self._hover = nil
     -- the ammo tab first: it comes out from under the main hand
     for _, b in ipairs(self._boxes) do
@@ -2115,9 +2574,28 @@ function ZeD_BeltHUD:_prerender()
         if split then drawPart(self, split, b.kind == "slot") end
         if fade then B.fadeTo(self, B.alphaFor(self, b.kind, b)) end
         local o = {}
-        if b.kind == "lamp" then
-            self:_drawLamp(b, gpTarget == b, b == over and not dragging)
+        if b.kind == "bag" then
+            -- (the picked bag's icon, the Pocket's by default: Belt row, the director, Nov 22 2026)
+            local okP, pick = pcall(B.bagChosen, self:player(), self.playerNum)
+            if not okP then pick = nil end
+            -- (a drag lights it while the picked bag can take something, else greys it, as the slots: Belt row, the
+            -- director, Nov 23 2026)
+            local st = nil
+            if dragging then
+                st = (self:_dropState(b, dragging) == "fit") and ((b == over) and "fitHover" or "fit") or "no"
+            end
+            self:_drawButton(b, gpTarget == b, b == over and not dragging, (pick and pick.tex) or "backpack", false, st)   -- (KISS #16)
             if b == over and not dragging then self._hover = { b = b } end
+        elseif b.kind == "speed" then
+            -- the key of the speed in use lit (Wait's key for any speed past it) (KISS #22)
+            local sp = B.speedNow()
+            local lit = (sp == b.n) or (b.n == 4 and sp > 4)
+            -- (a drag greys them: boxes that cannot take it. Belt row, the director, Nov 23 2026)
+            self:_drawButton(b, gpTarget == b, b == over and not dragging, B.SPEED_ICONS[b.n], lit, dragging and "no" or nil)
+            if b == over and not dragging then self._hover = { b = b } end
+        elseif b.kind == "notice" then
+            -- (the Messages notice's place: its own element draws it there, with its hint and the pad's mark,
+            -- ZeD_ErrorBox.lua; the belt draws nothing here)
         elseif b.kind == "chat" then
             self:_drawChat(b, gpTarget == b, b == over and not dragging)
             if b == over and not dragging then self._hover = { b = b } end
@@ -2151,9 +2629,11 @@ function ZeD_BeltHUD:_prerender()
         else
             local s = b.s
             o.item, o.key, o.label, o.inHand = s.item, s.key, s.short, s.inHand
+            o.side = B.sideMark(s.slot and s.slot.slotType)
+            o.sideR = o.side ~= nil and SIDE[s.slot.slotType] == "R"
             o.lit = s.item and not instanceof(s.item, "HandWeapon") and call(s.item, "canBeActivated") and call(s.item, "isActivated")
         end
-        if b.kind ~= "watch" and b.kind ~= "lamp" and b.kind ~= "ammo" and b.kind ~= "chat" and b.kind ~= "pvp" then
+        if b.kind ~= "bag" and b.kind ~= "speed" and b.kind ~= "watch" and b.kind ~= "ammo" and b.kind ~= "chat" and b.kind ~= "pvp" and b.kind ~= "notice" then
             -- a drag in progress lights the boxes that take it (and dims the rest)
             if dragging then
                 local st = self:_dropState(b, dragging)
@@ -2196,9 +2676,13 @@ function ZeD_BeltHUD:_prerender()
         hintKey, hintText = "slot" .. hv.b.i, s.key and ZeD.tr("UI_ZeD_Belt_SlotKey", s.name, s.key) or s.name
     elseif hv and hv.b.kind == "hand" then
         hintKey, hintText = "hand" .. hv.b.which, B.handName(hv.b.which)
-    elseif hv and hv.b.kind == "lamp" then
-        local un = ZeD.Messages.unread()
-        hintKey, hintText = "lamp", ZeD.tr(un > 0 and "UI_ZeD_Msg_LampNew" or "UI_ZeD_Msg_Title", un)
+    elseif hv and hv.b.kind == "bag" then
+        hintKey, hintText = "bag", B.bagWords(self.playerNum)
+    elseif hv and hv.b.kind == "speed" then
+        hintKey, hintText = "speed" .. hv.b.n, getText(B.SPEED_WORDS[hv.b.n])
+    elseif not hv and not dragging and not self._out and self:_overBuckle(mx, my) then
+        -- the buckle: the tab its click opens, the game's word for it (buckle, the director, Nov 22 2026)
+        hintKey, hintText = "buckle", getText("IGUI_XP_Info")
     elseif hv and hv.b.kind == "chat" then
         local un = ZeD.Chat and ZeD.Chat.unread and ZeD.Chat.unread() or 0
         hintKey, hintText = "chat", ZeD.tr(un > 0 and "UI_ZeD_Chat_KeyNew" or "UI_ZeD_Chat_Title", un)
@@ -2225,11 +2709,19 @@ function ZeD_BeltHUD:_prerender()
         hintKey, hintText = "slot" .. gpTarget.i, s.key and ZeD.tr("UI_ZeD_Belt_SlotKey", s.name, s.key) or s.name
     elseif not hv and gpTarget and gpTarget.kind == "hand" then
         hintKey, hintText = "hand" .. gpTarget.which, B.handName(gpTarget.which)
+    elseif not hv and gpTarget and gpTarget.kind == "bag" then
+        hintKey, hintText = "bag", B.bagWords(self.playerNum)
+    elseif not hv and gpTarget and gpTarget.kind == "speed" then
+        hintKey, hintText = "speed" .. gpTarget.n, getText(B.SPEED_WORDS[gpTarget.n])
+    elseif not hv and gpTarget and gpTarget.kind == "watch" then
+        -- (the pad on the watch: A opens the full watch, punch list 250)
+        hintKey, hintText = "watchpad", ZeD.tr("UI_ZeD_Belt_WatchFull", call(gpTarget.item, "getDisplayName") or ZeD.tr("UI_ZeD_Belt_Watch"))
     end
     -- the hint's balloon stands above its box; the game's item box stands above the balloon
-    local hb = (hv and hv.b) or (hintText and gpTarget) or nil
+    local hb = (hv and hv.b) or (hintKey == "buckle" and self._buckle) or (hintText and gpTarget) or nil
     if hintText and hb then
-        A.requestHint(self, hintKey, hintText, self, hb, (not hv) and HINT_NOW or nil)
+        -- (the pointer on the buckle waits the usual hover delay; the pad's focus shows at once)
+        A.requestHint(self, hintKey, hintText, self, hb, (not hv and hintKey ~= "buckle") and HINT_NOW or nil)
         local hc = self._hintC
         if not hc or hc.title ~= hintText then hc = { kind = "plain", title = hintText }; self._hintC = hc end
         tipUp = ZeD.Balloon and ZeD.Balloon.stackHeight(hc) or nil
@@ -2249,12 +2741,29 @@ function ZeD_BeltHUD:_prerender()
             self:drawTextureScaledAspect(tex, mx + T.px(10), my - T.px(4), isz, isz, 0.85, 1, 1, 1)
         end
     end
-    if self._gp then self:_drawPadList() end
+    if padHere then self:_drawPadList() end
     -- the controller's mark (the hand, corners or ants) and the hover box, last, so nothing covers them
     ZeD.Focus.drawOverlay(self, self)
 end
 
 function ZeD_BeltHUD:render() end
+
+-- the driver's frame (keysOnly): the speed keys where the whole belt puts them, their hover wash and hint, nothing else
+-- (time controls, the director, Nov 22 2026)
+function ZeD_BeltHUD:_drawKeysOnly()
+    local mx, my = self:getMouseX(), self:getMouseY()
+    local over = nil
+    local sp = B.speedNow()
+    for _, b in ipairs(self._boxes) do
+        if b.kind == "speed" then
+            local hover = mx >= b.x and my >= b.y and mx < b.x + b.w and my < b.y + b.h
+            if hover then over = b end
+            self:_drawButton(b, false, hover, B.SPEED_ICONS[b.n], (sp == b.n) or (b.n == 4 and sp > 4))
+        end
+    end
+    if over then ZeD.Atoms.requestHint(self, "speed" .. over.n, getText(B.SPEED_WORDS[over.n]), self, over, nil) end
+    ZeD.Focus.drawOverlay(self, self)
+end
 
 -- THE HELD ITEM'S CARD (punch list 135; the director, Nov 9 2026: "Balloon it too"; Nov 11, after hovering the main
 -- hand with an item held: "belt tooltips for items is still vanilla game UI"; rulings: the loot card, Alt for the
@@ -2300,12 +2809,21 @@ end
 -- Mouse (a top-level panel gets its own events; clicks off a box pass through)
 -- ----------------------------------------------------------------------------
 function ZeD_BeltHUD:onMouseDown(x, y)
-    if not self._drawn then return false end
+    if not self._drawn then
+        -- the driver's speed keys alone (keysOnly): only they take a click
+        if not self._keysDrawn then return false end
+        local k = self:boxAt(x, y)
+        if k and k.kind == "speed" then B.speedKey(k.n); return true end
+        return false
+    end
     local b = self:boxAt(x, y)
+    if not b and self:_overBuckle(x, y) then B.buckleAct(self.playerNum); return true end   -- (the buckle: Info)
     if not b then return false end
-    if b.kind == "lamp" then
-        pcall(function() ZeD.uiSound("UIActivateButton") end)
-        ZeD.Messages.open()
+    if b.kind == "bag" then B.bagAct(self.playerNum, false); return true end   -- (KISS #16)
+    if b.kind == "speed" then B.speedKey(b.n); return true end              -- (KISS #22)
+    if b.kind == "notice" then
+        -- (the notice's own element is on top and takes the click first; one that reaches the belt opens Messages too)
+        if ZeD.ErrorBox and ZeD.ErrorBox.press then ZeD.ErrorBox.press() end
         return true
     end
     if b.kind == "chat" or b.kind == "pvp" then
@@ -2366,7 +2884,13 @@ function ZeD_BeltHUD:_finishOut(x, y)
 end
 
 function ZeD_BeltHUD:onMouseUp(x, y)
-    if not self._drawn then return false end
+    if not self._drawn then
+        -- (a belt that is not showing drops any drag it was holding, so it cannot stay armed) (beast W40)
+        self._out = nil
+        self._press = nil
+        self:setCapture(false)
+        return false
+    end
     if self._out and self._out.active then return self:_finishOut(x, y) end
     self._out = nil
     self:setCapture(false)
@@ -2381,6 +2905,14 @@ function ZeD_BeltHUD:onMouseUp(x, y)
         -- another mod's box: its menu, on the release (a menu opened on the press could take the release)
         pcall(function() ZeD.uiSound("UIActivateButton") end)
         self:_extraMenu(b, false)
+    elseif b.kind == "hand" then
+        -- a click on a hand puts its item away, as the pad's A does (QA K2-2)
+        local pl = getSpecificPlayer(self.playerNum)
+        local item = pl and (b.which == "p" and pl:getPrimaryHandItem() or pl:getSecondaryHandItem())
+        if item then
+            pcall(function() ZeD.uiSound("UIActivateButton") end)
+            ISInventoryPaneContextMenu.unequipItem(item, self.playerNum)
+        end
     end
     return true
 end
@@ -2395,7 +2927,9 @@ function ZeD_BeltHUD:onRightMouseUp(x, y)
     if not self._drawn then return false end
     local b = self:boxAt(x, y)
     if not b then return false end
-    if b.kind == "watch" or b.kind == "lamp" or b.kind == "ammo" or b.kind == "chat" or b.kind == "pvp" then return true end
+    -- the bag button: the list of the Pocket and his bags, to pick the button's (Belt row, the director, Nov 22 2026)
+    if b.kind == "bag" then B.bagMenu(self.playerNum, getMouseX(), getMouseY()); return true end
+    if b.kind == "speed" or b.kind == "watch" or b.kind == "ammo" or b.kind == "chat" or b.kind == "pvp" or b.kind == "notice" then return true end
     if b.kind == "extra" then self:_extraMenu(b, false); return true end
     local p = self:player()
     if b.kind == "slot" then
@@ -2409,14 +2943,32 @@ end
 function ZeD_BeltHUD:onRightMouseDown(x, y) return self._drawn and self:boxAt(x, y) ~= nil end
 
 -- A drop from a ZeD inventory list over the belt (InventoryRenderer.handleDrop
--- asks first): attach to a slot, or equip into a hand. True when taken.
-function B.takeDrop(playerNum, items)
+-- asks first): attach to a slot, equip into a hand, or into the bag the bag button has picked. True when taken.
+-- content, srcInv: the list the drag came from and its container (handleDrop's), so a dragged row brings its whole
+-- closed stack into the bag as a drop on a list does
+function B.takeDrop(playerNum, items, content, srcInv)
     local hud = B._huds[playerNum or 0]
     if not (hud and hud._drawn and items and #items > 0) then return false end
     local mx, my = hud:getMouseX(), hud:getMouseY()
     if mx < 0 or my < 0 or mx >= hud:getWidth() or my >= hud:getHeight() then return false end
+    -- (KISS #41) paused, a drop on the belt does nothing (it would equip): taken, so it doesn't fall to the floor
+    if ZeD.PausedLook and ZeD.PausedLook.on and ZeD.PausedLook.on() == true then return true end
     local b = hud:boxAt(mx, my)
-    if not b or b.kind == "watch" or b.kind == "lamp" or b.kind == "ammo" or b.kind == "chat" or b.kind == "pvp" or b.kind == "extra" then return true end   -- over the strap, the watch, the ammo box or the Messages note: no drop to the floor either
+    if b and b.kind == "bag" then
+        -- the bag button: the items its bag can take go in through ZeD's own move (ContainerControls.moveItems: the
+        -- gates, the add-on rules and the game's transfer, from the floor too); the rest stay where they are
+        -- (Belt row, the director, Nov 23 2026)
+        local IR = ZeD.InventoryRenderer
+        if content and content._dragSourceInv ~= nil and IR and IR.dragItems then
+            local okD, all = pcall(IR.dragItems, content, items, srcInv or content._inventory)
+            if okD and type(all) == "table" then items = all end
+        end
+        local dest, list = B.bagTakes(playerNum, items)
+        local CT = ZeD.ContainerControls
+        if dest and #list > 0 and CT and CT.moveItems then CT.moveItems(getSpecificPlayer(playerNum or 0), list, dest) end
+        return true
+    end
+    if not b or b.kind == "notice" or b.kind == "speed" or b.kind == "watch" or b.kind == "ammo" or b.kind == "chat" or b.kind == "pvp" or b.kind == "extra" then return true end   -- over the strap, the watch, the ammo box, a key: no drop to the floor either
     local st, it = hud:_dropState(b, items)
     if st ~= "fit" then return true end
     if b.kind == "hand" then
@@ -2455,7 +3007,10 @@ function B.boxScreen(i, pn)
 end
 
 -- ----------------------------------------------------------------------------
--- Controller: D-pad Left focuses the belt (Overrides/Belt.lua routes it)
+-- Controller: the Character wheel's Belt slice gives the belt the pad (ZeD_DpadWheels.lua, H.beltSlice; D-pad Left
+-- opens the wheel since beta 6). Punch list 250 (Nov 16 2026): it lands on the first slot; Left / Right walk the
+-- boxes, Up opens IN YOUR BAGS; B, or a direction with nowhere to go, gives the pad back to the game. On the watch
+-- A opens the full watch with the pad on it (B there comes back here, on the watch), X starts or pauses, Y lights it.
 -- ----------------------------------------------------------------------------
 function ZeD_BeltHUD:_gpBox()
     local g = self._gp
@@ -2483,6 +3038,10 @@ end
 -- (control returns to the spot it came from)
 function ZeD_BeltHUD:_leavePad()
     self._gp = nil
+    -- (the full watch opened from here holds the pad: it is the watch's to give back, never taken from it here)
+    local jd = JoypadState and JoypadState.players and JoypadState.players[(self.playerNum or 0) + 1]
+    local wi = ZeD.Watch and ZeD.Watch.getInstance and ZeD.Watch.getInstance()
+    if jd and wi and jd.focus == wi then return end
     setJoypadFocus(self.playerNum, nil)
     -- (a player whose windows are the game's own, ZeD.windowsFor: their pad goes back to their game; the others
     -- back to their own focused ZeD window)
@@ -2501,6 +3060,8 @@ function ZeD_BeltHUD:_padStep(i, d)
     while self._boxes[i] and self._boxes[i].kind == "ammo" do i = i + d end
     return self._boxes[i] and i or nil
 end
+-- (the Messages notice is a box on the row now, "notice", walked in row order: the pad's mark on it is drawn by its
+-- own element, ZeD.ErrorBox.padOn; A opens Messages. Belt row, the director, Nov 23 2026)
 function ZeD_BeltHUD:onJoypadDirLeft()
     local g = self._gp
     if not g or g.inList then return end
@@ -2527,7 +3088,8 @@ function ZeD_BeltHUD:onJoypadDirDown()
     if g.row < #g.list then g.row = g.row + 1 else g.inList = false end
 end
 
-function ZeD_BeltHUD:onJoypadDown(button)
+function ZeD_BeltHUD:onJoypadDown(button, joypadData)
+    if ZeD.padStart and ZeD.padStart(button, joypadData, self.playerNum) then return end   -- (Start pauses: punch list 263)
     local g = self._gp
     if not g then return end
     local p = self:player()
@@ -2545,12 +3107,36 @@ function ZeD_BeltHUD:onJoypadDown(button)
     end
     local b = self:_gpBox()
     if not b then return end
-    if b.kind == "lamp" then
-        if button == Joypad.AButton then ZeD.Messages.open() end
+    if b.kind == "bag" then
+        -- A: both windows, the pad in the Character window, as Y's tap (KISS #16)
+        if button == Joypad.AButton then self._gp = nil; B.bagAct(self.playerNum, true)
+        elseif button == Joypad.XButton then
+            -- X: the pick list (the press that opens a slot's or a hand's menu), the pad in it, back to this box after
+            -- (Belt row, the director, Nov 22 2026)
+            local ctx = B.bagMenu(self.playerNum, self:getAbsoluteX() + b.x + math.floor(b.w / 2), self:getAbsoluteY() + b.y)
+            if ctx then
+                ctx.origin = self
+                ctx.mouseOver = 1
+                setJoypadFocus(self.playerNum, ctx)
+            end
+        end
+        return
+    end
+    if b.kind == "speed" then
+        if button == Joypad.AButton then B.speedKey(b.n) end   -- (KISS #22)
+        return
+    end
+    if b.kind == "notice" then
+        -- A on the Messages notice: the pad leaves the belt and Messages opens, as a click on it
+        if button == Joypad.AButton then
+            self:_leavePad()
+            local E = ZeD.ErrorBox
+            if E and E.press then E.press() end
+        end
         return
     end
     if b.kind == "chat" or b.kind == "pvp" then
-        if button == Joypad.AButton then B.tailAct(b.kind, true) end
+        if button == Joypad.AButton then B.tailAct(b.kind, self.playerNum or true) end
         return
     end
     if b.kind == "extra" then
@@ -2566,8 +3152,10 @@ function ZeD_BeltHUD:onJoypadDown(button)
         return
     end
     if b.kind == "watch" then
-        if button == Joypad.AButton then ZeD.Watch.act("start")
-        elseif button == Joypad.XButton then ZeD.Watch.act("speed")
+        -- A: the full watch, the pad on it (its setting, speed and alarm; B there comes back to this box)
+        if button == Joypad.AButton then
+            if not (ZeD.Watch.padOpen and ZeD.Watch.padOpen(self.playerNum, self)) then ZeD.Watch.act("face") end
+        elseif button == Joypad.XButton then ZeD.Watch.act("start")
         elseif button == Joypad.YButton and ZeD.Watch.hasLight(b.plate) then ZeD.Watch.act("light") end   -- Timez glow, CaZio bulb
         return
     end
@@ -2597,11 +3185,19 @@ end
 
 function ZeD_BeltHUD:onLoseJoypadFocus(joypadData)
     -- a context menu opened from X takes focus; come back to the belt after it
+    -- (and the full watch opened from the belt's watch: the belt keeps its place for the pad's way back)
     local ctx = getPlayerContextMenu(self.playerNum)
-    if not (ctx and ctx:isAnyVisible()) then self._gp = nil end
+    if not (ctx and ctx:isAnyVisible()) and not self._padHandoff then self._gp = nil end
+    self._padHandoff = nil
 end
 function ZeD_BeltHUD:onGainJoypadFocus(joypadData)
     if not self._gp then self._gp = { idx = self:_firstSlotIdx(), inList = false, row = 1, list = B.otherWeapons(self:player()) } end
+end
+--- The pad back from what the belt opened (the full watch): true when the belt took it, on the box it left from.
+function ZeD_BeltHUD:padReturn()
+    if not (self._gp and self:wanted() and self._drawn) then self._gp = nil; return false end
+    setJoypadFocus(self.playerNum, self)
+    return true
 end
 
 -- IN YOUR BAGS: the rest of vanilla's D-pad Left wheel, above the belt
@@ -2668,33 +3264,27 @@ end
 -- pn: the local player's number (nil: the first player's belt)
 function B.getHUD(pn) return B._huds[pn or 0] end
 
--- Where ZeD's notices come out. Every notice is a speech or thought bubble popping out of the one notification
--- icon that keeps errors and other mods' pop-ups, so they all come from one
--- place: the top middle of the Messages note on the belt, in screen pixels, while the belt and its note are on
--- the screen; nil otherwise (in a vehicle seat, the UI hidden, safe mode, nothing kept: ZeD_MessagesWindow's
--- bubbles then come from the bottom middle of the screen, above the dash when one shows).
--- pn: the player the notice is for: that player's belt (B._huds[pn], a belt per player), else player one's
-function B.noteAnchor(pn)
-    local hud = B._huds and B._huds[pn or 0]
-    if not hud then hud = (B._huds and B._huds[0]) or B._hud end
-    if not (hud and hud._drawn and hud:getIsVisible()) then return nil end
-    for _, b in ipairs(hud._boxes or {}) do
-        if b.kind == "lamp" then return hud:getX() + b.x + math.floor(b.w / 2), hud:getY() + b.y end
-    end
-    return nil
-end
+-- (Where ZeD's notices come out: the Messages notice, ZeD.ErrorBox.anchor, on player one's row while the belt draws
+-- (B.noticeScreen), else in the screen's corner. Belt row, the director, Nov 23 2026)
 
 -- hidden while it should not show (a top-level panel would still catch clicks)
 local function visibilityTick()
     for _, hud in pairs(B._huds) do
         local want = hud:wanted()
-        if want ~= hud:getIsVisible() then hud:setVisible(want) end
+        -- (the driver keeps the panel up for the speed keys alone, keysOnly: time controls, the director, Nov 22 2026)
+        local vis = want or (hud.keysOnly ~= nil and hud:keysOnly())
+        if vis ~= hud:getIsVisible() then hud:setVisible(vis) end
         -- back home between frames (a mod that slides the belt while it draws: Auto-Hide Hotbar; _prerender)
         if want and hud._homeX and (hud:getX() ~= hud._homeX or hud:getY() ~= hud._homeY) then
             hud:setX(hud._homeX); hud:setY(hud._homeY)
         end
         if not want then
             hud._drawn = false
+            -- (no mouse-up reaches a hidden belt: drop a drag it was holding) (beast W40)
+            if hud._out or hud._press then
+                hud._out, hud._press = nil, nil
+                hud:setCapture(false)
+            end
             if hud._tip then hud._tip:setVisible(false) end
             if hud._gp then hud:_leavePad() end
         end

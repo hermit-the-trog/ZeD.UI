@@ -225,6 +225,12 @@ function Restore-ZeDSettings([string]$Keep) {
 # vanilla text in a capture can't drift (the Mac rig's "Scale with window height" blew it up at 4K, Nov 10). The
 # director's own line goes back once the game has closed; a missing key is added for the run and taken out after.
 $PinFontSize = 2
+# (Nov 25 2026, the director: "change the font size in the QA runs for 4K to 26 pixel instead of 19 pixel": a 4K run
+# pins fontSize=3 (26px); the windowed runs (1280x800 and the rest) keep 19px. ZEDQA_FONTSIZE below still wins.)
+if ($Mode -eq "fullscreen4k") { $PinFontSize = 3 }
+# (Nov 17 2026, the director: a vanilla capture is taken at the vanilla game's default font setting. The game's own default
+# is 6, "Scale with window height" (Core: IntegerConfigOption("fontSize", 1, 6, 6)); zedqa_mods_run.ps1 -NoZeD sets it.)
+if ($env:ZEDQA_FONTSIZE -match '^[1-6]$') { $PinFontSize = [int]$env:ZEDQA_FONTSIZE }
 function Set-FontSize {
     $t = Read-Text $OptionsIni
     if ($null -eq $t) { Add-Note "font size NOT pinned (no options.ini)"; return }
@@ -401,7 +407,10 @@ function Read-Manifest([string]$Path) {
         }
         $full = [System.IO.Path]::GetFullPath((Join-Path $QaDir $rel))
         $name = [System.IO.Path]::GetFileName($full)
-        if (-not $full.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { $problems.Add("line ${no}: $rel is outside $QaDir"); continue }
+        # (Nov 15 2026) ZEDQA_EXTRA_QADIR: an add-on's own tests folder (stage_branch_run.ps1 -ExtraQaDir); a manifest line may name a script there by its full path
+        $extraRoot = $(if ($env:ZEDQA_EXTRA_QADIR) { [System.IO.Path]::GetFullPath($env:ZEDQA_EXTRA_QADIR).TrimEnd("\") + "\" } else { $null })
+        if ($extraRoot -and [System.IO.Path]::IsPathRooted($rel)) { $full = [System.IO.Path]::GetFullPath($rel); $name = [System.IO.Path]::GetFileName($full) }
+        if (-not ($full.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -or ($extraRoot -and $full.StartsWith($extraRoot, [StringComparison]::OrdinalIgnoreCase)))) { $problems.Add("line ${no}: $rel is outside $QaDir"); continue }
         if ($name -notmatch '\.lua$') { $problems.Add("line ${no}: $rel is not a .lua script"); continue }
         if (-not (Test-Path -LiteralPath $full)) { $problems.Add("line ${no}: $rel not found"); continue }
         $bad = @($NeverRun | Where-Object { $name.ToLowerInvariant() -match $_ })
@@ -672,7 +681,7 @@ function Stop-Game {
 function Measure-Window([string]$Text, [string]$Tag, [string]$EndRegex, [string]$ExpectRegex, [string[]]$OtherTags = @()) {
     $v = [pscustomobject]@{
         Done = $false; OkFalse = $false; Responded = $false; MainMenu = $false; Paused = $false
-        Runs = 0; ErrLines = 0; Exceptions = 0; Expected = 0
+        Runs = 0; ErrLines = 0; Exceptions = 0; Expected = 0; Verdict = $false; Checks = 0
         Late = [ordered]@{}
         Lines = (New-Object System.Collections.Generic.List[string])
     }
@@ -721,6 +730,9 @@ function Measure-Window([string]$Text, [string]$Tag, [string]$EndRegex, [string]
             if ($ran -and (Test-DoneLine $head $Tag $EndRegex)) { $v.Done = $true }
             if ($head -cmatch '\b(ERR|FAIL)\b' -or $head -match 'spawn failed|step error|step \d+ failed') { $v.ErrLines++ }
             if ($head -match 'ERR OnTick never ran') { $v.Paused = $true }
+            # (Nov 18 2026, the release test, rt_kit.lua: a script's own failed checks make it FAIL, not WARN)
+            if ($head -cmatch 'VERDICT FAIL') { $v.Verdict = $true }
+            if ($head -cmatch ' (PASS|FAIL) ') { $v.Checks++ }
             continue
         }
         $all = $head
@@ -845,11 +857,16 @@ function Invoke-QaScript($Item, $Res) {
     if ($v.Exceptions -gt 0) { $Res.Notes.Add("$($v.Exceptions) Java exception(s) in the log") }
     if ($v.Expected -gt 0) { $Res.Notes.Add("$($v.Expected) expected exception(s) ignored (expect=)") }
     if ($v.ErrLines -gt 0) { $Res.Notes.Add("$($v.ErrLines) ERR line(s)") }
+    if ($v.Verdict) { $Res.Notes.Add("its own checks failed (VERDICT FAIL)") }
+    # (Nov 18 2026, the director: a test that checks nothing must never come back) in the release test every script
+    # but the prelude and the kit prints PASS / FAIL lines; one that prints none fails as "checks nothing"
+    $noChecks = ($Manifest -match 'release_test' -and $Item.Tag -notin @('pre', 'rtk') -and $v.Checks -eq 0 -and $v.Done)
+    if ($noChecks) { $Res.Notes.Add("checks nothing: no PASS or FAIL line (the release test needs real checks)") }
     if ($v.Runs -gt 1) { $Res.Notes.Add("the script ran twice (re-bump)") }
     foreach ($lt in $v.Late.Keys) { $Res.Notes.Add("late output from $lt ($($v.Late[$lt]) line(s), not counted)") }
     if (-not $v.Done -and -not $timedOut) { $Res.Notes.Add("no DONE") }
     if ($Res.Abort) { $Res.Notes.Add($Res.Abort) }
-    $Res.Status = $(if ($v.OkFalse -or $v.Exceptions -gt 0 -or $lost) { "FAIL" }
+    $Res.Status = $(if ($v.OkFalse -or $v.Exceptions -gt 0 -or $lost -or $v.Verdict -or $noChecks) { "FAIL" }
         elseif (-not $v.Done) { "TIMEOUT" }
         elseif ($v.ErrLines -gt 0 -or $v.Runs -gt 1) { "WARN" }
         else { "PASS" })
@@ -1005,6 +1022,20 @@ if ($MyInvocation.InvocationName -eq '.') { return }
 try { $items = Read-Manifest $Manifest }
 catch { Write-Output "zedqa_run: not starting: $($_.Exception.Message)"; exit 2 }
 
+# (Nov 18 2026, the director: an intake when something is added or removed) the release test runs only while its
+# ledger is whole: rt_coverage.ps1 checks FEATURE_MAP.md against the code and release_test.txt (a gap, a removed
+# feature still listed, a new file with no row); the game is not started while it fails.
+if ($Manifest -match 'release_test' -and -not $Check) {
+    $cov = & pwsh -NoProfile -File (Join-Path $PSScriptRoot "rt_coverage.ps1") 2>&1
+    $covCode = $LASTEXITCODE
+    Write-Output ($cov | Select-Object -Last 1)
+    if ($covCode -ne 0) {
+        $cov | Where-Object { $_ -match '^FAIL' } | Select-Object -First 20 | ForEach-Object { Write-Output "  $_" }
+        Write-Output "zedqa_run: not starting: the release test's ledger has problems (pwsh -File ZeDUI/tools/qa/rt_coverage.ps1 lists them)"
+        exit 2
+    }
+}
+
 if ($Check) {
     Write-Host "Manifest $Manifest : $($items.Count) scripts"
     $k = 0
@@ -1091,6 +1122,17 @@ foreach ($it in $items) {
 Write-Host "zedqa_run: $($items.Count) scripts, $Mode; report $Report"
 try {
     Set-Lock "busy"   # (inside the try: the finally below always writes "free")
+    # (Nov 19 2026, QA: the keyboard map checks change the director's key file, Zomboid/Lua/keysB42.ini. Every run
+    # keeps its bytes and writes them back at the end, so line endings and all come back exact. ZEDQA_KEEPKEYS=1 skips
+    # that, for kbmap_run.ps1's restart pair, which carries one key across two launches and restores it itself.)
+    $script:KeysIni = Join-Path $LuaDir "keysB42.ini"
+    $script:KeysWas = $null
+    if (Test-Path -LiteralPath $script:KeysIni) { $script:KeysWas = [IO.File]::ReadAllBytes($script:KeysIni) }
+    # (the same for the tour's word, Zomboid/Lua/ZeD_tutorial.txt: rt_tour starts and stops the tour, and Stop writes
+    # "0"; the file comes back as it was, or goes again when there was none)
+    $script:TutFile = Join-Path $LuaDir "ZeD_tutorial.txt"
+    $script:TutHad = Test-Path -LiteralPath $script:TutFile
+    $script:TutWas = $(if ($script:TutHad) { [IO.File]::ReadAllBytes($script:TutFile) } else { $null })
     Reset-ZeDSettings $Mode $KeepIni
     Set-FontSize
     if ($Mode -eq "windowed") { Start-GameWindowed } else { Start-Game4K }
@@ -1139,6 +1181,29 @@ finally {
         else { Add-Note "-KeepOpen: options.ini still has the run's fontSize=$PinFontSize" }
         if (-not $KeepOpen) { Restore-ZeDSettings $KeepIni }
         else { Add-Note "-KeepOpen: ZeD settings are still the test's; the director's file is $KeepIni" }
+        if ($script:KeysWas -and -not $env:ZEDQA_KEEPKEYS -and -not $KeepOpen -and -not (Test-GameRunning)) {
+            $now = $null
+            if (Test-Path -LiteralPath $script:KeysIni) { $now = [IO.File]::ReadAllBytes($script:KeysIni) }
+            $same = ($null -ne $now) -and ($now.Length -eq $script:KeysWas.Length) -and ([Convert]::ToBase64String($now) -eq [Convert]::ToBase64String($script:KeysWas))
+            if (-not $same) {
+                [IO.File]::WriteAllBytes($script:KeysIni, $script:KeysWas)
+                Add-Note "keysB42.ini put back byte for byte (the run had changed it)"
+            }
+        }
+        if (-not $KeepOpen -and -not (Test-GameRunning)) {
+            $tutNow = Test-Path -LiteralPath $script:TutFile
+            if ($script:TutHad) {
+                $now = $(if ($tutNow) { [IO.File]::ReadAllBytes($script:TutFile) } else { $null })
+                if (-not ($now -and [Convert]::ToBase64String($now) -eq [Convert]::ToBase64String($script:TutWas))) {
+                    [IO.File]::WriteAllBytes($script:TutFile, $script:TutWas)
+                    Add-Note "ZeD_tutorial.txt put back byte for byte (the run had changed it)"
+                }
+            }
+            elseif ($tutNow) {
+                Remove-Item -LiteralPath $script:TutFile -Force
+                Add-Note "ZeD_tutorial.txt removed (there was none before the run)"
+            }
+        }
         $info.Finished = Get-Date
         Write-Report $results $Report $info
     }

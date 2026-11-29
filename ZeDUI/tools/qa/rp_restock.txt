@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/rp_restock.txt (Nov 28 2026, QA): the 1.0 visual report's restock pictures (rp_restock_*.png), on the
+# kit, on the QA save with ZeD + Loadouts:
+#   pwsh -File ZeDUI/tools/qa/zedqa_run.ps1 -Manifest ZeDUI/tools/qa/rp_restock.txt -Mode fullscreen4k -Report rp_restock_4k
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rp_restock.lua | rp_restock | timeout=600

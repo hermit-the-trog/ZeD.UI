@@ -106,7 +106,7 @@ function ZeD_MMMods:new()
     o.hideInc = false        -- Hide incompatible: mods that are off and cannot be turned on leave the list
     o.sel = nil
     o.scroll, o.dscroll = 0, 0
-    o.confirm = false        -- false | "back" | "template" | "save" | "paste" | "delete" | "update" | "rename" | "dup" | "turnoff" | "reset"
+    o.confirm = false        -- false | "back" | "template" | "save" | "paste" | "delete" | "update" | "rename" | "dup" | "turnoff" | "reset" | "preplace"
     o.preset = nil           -- the profile last loaded or saved
     o.psel = nil             -- the Profiles page's picked profile (nil: "No mods")
     o.note = nil             -- { text, untilMs }: what a toggle or a preset did
@@ -152,15 +152,19 @@ function ZeD_MMMods:onShow()
     ZeD.ModSafety.reset()
     ZeD.ModPicks.reset()
     if ZeD.ModReset then ZeD.ModReset.forget() end
-    self._resetPending = nil
+    -- (MM5, Nov 27 2026: a reload the last visit left waiting, a mod's settings reset or its files switched, stays
+    -- waiting until Accept: leaving for Options and back no longer forgets it. accept clears them)
+    local keepReset, keepFiles, keepPicks = self._resetPending, self._filesChanged, self._picksRefreshed
+    self._accepting, self._leaveGo, self._leaveAfter = nil, nil, nil   -- (DK19, MM2: askLeave)
     self._picksOffWith = nil   -- (toggle: the mod that took ZeD picks off on this visit)
     self._optSeen, self._optKept, self._palette = {}, {}, nil
     local wrote = 0
     pcall(function() wrote = ZeD.ModPicks.sync(jlist(getActivatedMods())) end)
-    self._picksRefreshed = wrote > 0
+    self._picksRefreshed = keepPicks or wrote > 0
+    self._resetPending = keepReset
     -- the Files tab (ZeD_MainMenuModsFiles): read afresh; an error card's Open in Mods left its file
     -- for this visit (ZeD_ModFiles.takeJump): that mod picked, on its Files tab, at that file
-    self.fileSel, self._filesSeen, self._filesChanged, self._fileJump = nil, {}, nil, nil
+    self.fileSel, self._filesSeen, self._filesChanged, self._fileJump = nil, {}, keepFiles, nil
     -- (the list's mods are read after the screen shows: the jump waits for them, resolveJump)
     self._pendingJump = nil
     if ZeD.ModFiles then
@@ -374,7 +378,9 @@ function ZeD_MMMods:problemRun(d)
         local vmin, vmax = "", ""
         pcall(function() local v = d.modInfo:getVersionMin(); if v then vmin = v:toString() end end)
         pcall(function() local v = d.modInfo:getVersionMax(); if v then vmax = v:toString() end end)
-        if vmin ~= "" or vmax ~= "" then return ZeD.tr("UI_ZeD_Mods_ProbVersionRange", vmin ~= "" and vmin or "?", vmax ~= "" and vmax or "?") end
+        -- (QA's visual noise audit 26, Nov 20 2026: an open end says "any", as the pane's Game row does, not "?")
+        local any = ZeD.tr("UI_ZeD_Mods_Any")
+        if vmin ~= "" or vmax ~= "" then return ZeD.tr("UI_ZeD_Mods_ProbVersionRange", vmin ~= "" and vmin or any, vmax ~= "" and vmax or any) end
         return ZeD.tr("UI_ZeD_Mods_ProbVersion")
     end
     if not d.isAvailable then
@@ -623,7 +629,15 @@ function ZeD_MMMods:accept()
         force = not needed
     end
     if self.helperLast then self:helperLast() end
+    -- (DK19, MM2: the move a leave question held back, when this Accept is its answer; and no second question on
+    -- the way out, vanilla's redirects included)
+    local go = self._leaveAfter
+    self._leaveAfter = nil
+    self._accepting = true
     m:acceptChanges()        -- Load / New Game land back on the monitor through the redirects
+    self._accepting = nil
+    -- (MM5: the player's own list accepted, nothing waits for a reload any more)
+    if not (server or m.isNewGame or m.loadGameFolder) then self._resetPending, self._filesChanged, self._picksRefreshed = nil, nil, nil end
     if force then
         ms().bottomPanel:setVisible(false)
         getCore():ResetLua("default", "modsChanged")
@@ -632,6 +646,7 @@ function ZeD_MMMods:accept()
     if inst.joyfocus then inst:clearJoypadFocus(); inst.joyfocus.focus = inst.returnToUI; updateJoypadFocus(inst.joyfocus) end
     -- server settings' mods: the settings window is back on the monitor (its redirect); the
     -- controller goes to the desk, not to vanilla's hidden screen
+    if go then MM.leaveRun(go); return end
     if server then if MM.view == "mods" then MM.toVanilla() else MM.showView(MM.view) end; return end
     if MM.view == "mods" and ms() and ms().bottomPanel:isVisible() then MM.showView("main") end
 end
@@ -643,11 +658,27 @@ function ZeD_MMMods:defaultOnSet()
     return want
 end
 
+-- the load order the screen opened with: the running order of the mods on again, then any other
+-- mod on (Undo changes and Discard changes both write it)
+function ZeD_MMMods:openedOrder()
+    local m = model()
+    local order, seen = {}, {}
+    if not m then return order end
+    for _, id in ipairs(jlist(getActivatedMods())) do
+        if m.mods[id] and m.mods[id].isActive then order[#order + 1] = id; seen[id] = true end
+    end
+    for _, id in ipairs(jlist(m:getActiveMods():getMods())) do if not seen[id] then order[#order + 1] = id end end
+    return order
+end
+
 -- vanilla's NO answer: every changed mod back to how it was, favourites too, then accept
 function ZeD_MMMods:discard()
     local m = model()
     if not m then return end
     self:applyOnSet(self:defaultOnSet(), true)
+    -- (MM64, Nov 27 2026: the load order goes back too, as Undo changes does; its help says Discard
+    -- throws away what you changed, and a changed order stayed)
+    self:saveOrder(self:openedOrder())
     for _, d in pairs(m.mods or {}) do
         m.favs[d.modId] = d.defaultFav
         d.favorite = d.defaultFav
@@ -683,12 +714,7 @@ function ZeD_MMMods:revert()
     if not m then return end
     self._picksOffWith = nil   -- (the set the screen opened with stands, picks included: see picksSettle)
     self:applyOnSet(self:defaultOnSet(), true)
-    local order, seen = {}, {}
-    for _, id in ipairs(jlist(getActivatedMods())) do
-        if m.mods[id] and m.mods[id].isActive then order[#order + 1] = id; seen[id] = true end
-    end
-    for _, id in ipairs(jlist(m:getActiveMods():getMods())) do if not seen[id] then order[#order + 1] = id end end
-    self:saveOrder(order)
+    self:saveOrder(self:openedOrder())
     self:dirty()
     MM.clickSound()
     self:say(ZeD.tr("UI_ZeD_Mods_SayDiscarded"))
@@ -711,8 +737,25 @@ end
 
 function ZeD_MMMods:back()
     if self.page == "picks" then self:leavePicks(); return end
-    if self.page ~= "list" then self:leaveOrder(false); return end
+    -- (MM4, Nov 27 2026: the close box on Profiles took it for an order page; a Rename, Duplicate or
+    -- Delete question open there followed onto the list page. Profiles' own way out closes it.)
+    if self.page == "profiles" then self:leaveProfiles(); MM.clickSound(); return end
+    if self.page ~= "list" then self:orderBack(); return end   -- (MO40, Nov 27 2026: after a move it asks)
     if self:changed() then self:setConfirm("back") else self:accept() end
+end
+
+-- (DK19, MM2, Nov 27 2026) Left any way but Back or Accept (the menu bar, an icon, Quit to restart, the power
+-- button) with mods turned on or off: the list page first, as Back goes, then Back's question; Discard changes or
+-- Keep goes on with the move (accept, MM.leaveGuard). Nothing changed: the move goes through as before.
+function ZeD_MMMods:askLeave(go, view)
+    -- (MO40, Nov 27 2026: on the load or map order page after a move, "Keep the new order?" first; its answer goes on)
+    if not self._accepting and self:orderMoved() then return self:orderBack(go) end
+    if self._accepting or not self:changed() then return false end
+    if self.page ~= "list" then self:back() end
+    if self.page ~= "list" or not self:changed() then return false end
+    self:setConfirm("back")
+    self._leaveGo = go
+    return true
 end
 
 -- PROFILES
@@ -737,7 +780,8 @@ local function extrasSave() O.save() end
 local function presetIds(p)
     local ids, set = {}, {}
     for k, v in pairs(p or {}) do
-        local id = (type(v) == "string" and v ~= "" and not v:match("^%d+$")) and v or tostring(k):match("^[^\\]+")
+        -- (MM57, Nov 27 2026: the first run between backslashes, as vanilla's split; "\ModId" gave nil)
+        local id = (type(v) == "string" and v ~= "" and not v:match("^%d+$")) and v or tostring(k):match("[^\\]+")
         if id and not set[id] then set[id] = true; ids[#ids + 1] = id end
     end
     O.sort(ids)   -- (not table.sort: 1,500 ids in order overflow the game's quicksort, ZeD_ModOrder)
@@ -909,7 +953,8 @@ function ZeD_MMMods:savePreset()          -- New...: the band's field holds the 
 end
 
 function ZeD_MMMods:updateProfile()
-    local name = self.psel
+    -- the profile the Replace question opened on; called with no question open (a script), the picked one (QA B6-3)
+    local name = (self.confirm == "update" and self._pTarget) or self.psel
     if not name then return end
     self:writeProfile(name)
     self:setConfirm(false)
@@ -918,7 +963,7 @@ end
 
 function ZeD_MMMods:renameProfile()
     local m = model()
-    local old, new = self.psel, self.field:getText()
+    local old, new = self._pTarget, self.field:getText()   -- (the profile the question opened on) (beast W38)
     if not (m and old and self:nameFree(new, old)) then return end
     if new ~= old then
         m.presets[new], m.presets[old] = m.presets[old], nil
@@ -935,7 +980,7 @@ end
 
 function ZeD_MMMods:duplicateProfile()
     local m = model()
-    local old, new = self.psel, self.field:getText()
+    local old, new = self._pTarget, self.field:getText()   -- (the profile the question opened on) (beast W38)
     if not (m and old and self:nameFree(new)) then return end
     local copy = {}
     for k, v in pairs(m.presets[old] or {}) do copy[k] = v end
@@ -954,7 +999,8 @@ end
 
 function ZeD_MMMods:deletePreset()
     local m = model()
-    local name = self.psel
+    -- the profile the Delete question opened on; called with no question open (a script), the picked one (QA B6-3)
+    local name = (self.confirm == "delete" and self._pTarget) or self.psel
     if not (m and name) then return end
     m.presets[name] = nil
     m:saveModDataToFile()
@@ -982,29 +1028,37 @@ function ZeD_MMMods:copyPreset()
 end
 
 -- a pasted share text (vanilla's addSharedPreset), its order kept as written
-function ZeD_MMMods:pastePreset()
+-- (MM53, Nov 27 2026: the name is read first, as vanilla reads it. A name already a profile asks before
+-- it is replaced (the "preplace" question; replace = its answer) and then says it was replaced; it once
+-- replaced at once and said "Nothing to add". A name no profile may take is refused with its reason.)
+function ZeD_MMMods:pastePreset(replace)
     local m = model()
-    local txt = self.field:getText()
+    local txt = replace and self._pasteText or self.field:getText()
     if not (m and txt and txt ~= "") then return end
-    local before = {}
-    for name in pairs(m.presets) do before[name] = true end
+    local sep = txt:find(":", 1, true)
+    local pname = sep and txt:sub(1, sep - 1) or ""
+    if pname == "" then self:setConfirm(false); self:say(ZeD.tr("UI_ZeD_Mods_SayNothingToAdd")); return end
+    if not self:nameFree(pname, pname) then self:setConfirm(false); self:say(ZeD.tr("UI_ZeD_Mods_SayPasteBadName", pname)); return end
+    local existed = m.presets[pname] ~= nil
+    if existed and not replace then
+        self:setConfirm(false)
+        self._pasteText = txt
+        self:setConfirm("preplace")
+        return
+    end
     m:addSharedPreset({ internal = "OK", parent = { entry = { getText = function() return txt end } } })
     m:saveModDataToFile()
     self:setConfirm(false)
-    for name in pairs(m.presets) do
-        if not before[name] then
-            local order = {}
-            local body = txt:match(":(.*)$") or ""
-            for v in body:gmatch("[^;]+") do local id = v:match("^[^\\]+"); if id and id:match("%S") then order[#order + 1] = id end end
-            extra(name)
-            O.entries()[name] = { order = order, saved = stamp() }
-            extrasSave()
-            self.psel = name
-            self:say(ZeD.tr("UI_ZeD_Mods_SayAdded", name))
-            return
-        end
-    end
-    self:say(ZeD.tr("UI_ZeD_Mods_SayNothingToAdd"))
+    if not m.presets[pname] then self:say(ZeD.tr("UI_ZeD_Mods_SayNothingToAdd")); return end
+    local order = {}
+    local body = txt:sub(sep + 1)
+    -- (MM57, Nov 27 2026: the first run between backslashes, as vanilla's split; "\ModId" ids were dropped)
+    for v in body:gmatch("[^;]+") do local id = v:match("[^\\]+"); if id and id:match("%S") then order[#order + 1] = id end end
+    extra(pname)
+    O.entries()[pname] = { order = order, saved = stamp() }
+    extrasSave()
+    self.psel = pname
+    self:say(ZeD.tr(existed and "UI_ZeD_Mods_SayPasteReplaced" or "UI_ZeD_Mods_SayAdded", pname))
 end
 
 function ZeD_MMMods:moreItems()
@@ -1078,18 +1132,24 @@ end
 -- The answer the controller lands on when a question opens: a question that
 -- can lose or write work lands on the answer that stays; Discard, Save, Delete need a deliberate move.
 local SAFE_ANSWER = { back = "confirm:no", delete = "confirm:no", update = "confirm:no", reset = "confirm:no",
-                      fdelete = "confirm:no", turnoff = "confirm:keep", sreplace = "confirm:no" }
+                      fdelete = "confirm:no", turnoff = "confirm:keep", sreplace = "confirm:no",
+                      preplace = "confirm:no", homepage = "confirm:no", orderkeep = "confirm:no" }   -- (preplace: Paste over a profile, MM53; homepage: MM31)
 --- Open a question in the band (false closes it); a FIELD_MODES mode also shows the band's text field.
 function ZeD_MMMods:setConfirm(mode)
     if self.confirm == mode then return end
+    self._leaveGo = nil   -- (DK19: a move held back by askLeave goes with its question)
     -- (a question opened from no question: the controller's stop it was asked from, for B to come back to; a caller that
     -- named its own button keeps it. The leave question once had none, and B, B left the focus on nothing)
     if mode and not self.confirm and self._backFocus == nil then self._backFocus = self.focusId end
     self.confirm = mode
     MM.ctx.open = nil
+    -- Rename, Duplicate, Delete and Replace keep the profile they were opened on, as folders keep _fTarget
+    -- (beast W38, QA B6-3)
+    if mode == "rename" or mode == "dup" or mode == "delete" or mode == "update" then self._pTarget = self.psel
+    elseif not mode then self._pTarget = nil; self._pasteText = nil end   -- (a closed question keeps no target to act on later) (QA B6-3; the pasted text, MM53)
     if FIELD_MODES[mode] then
         local pre = ""
-        if mode == "rename" then pre = self.psel or "" elseif mode == "dup" then pre = ZeD.tr("UI_ZeD_Mods_CopyName", self.psel or "")
+        if mode == "rename" then pre = self._pTarget or "" elseif mode == "dup" then pre = ZeD.tr("UI_ZeD_Mods_CopyName", self._pTarget or "")
         elseif mode == "frename" then pre = self._fieldPre or "" end
         self.field:setText(pre)
         self.field:setVisible(true)
@@ -1123,7 +1183,9 @@ function ZeD_MMMods:prerender()
     elseif self.page == "picks" then section = "UI_ZeD_Mods_TitlePicks"
     else section = server and "UI_ZeD_Mods_TitleServer" or "UI_ZeD_Mods_Title" end
     self.title = ZeD.tr("UI_ZeD_Mods_TitleFmt", ZeD.tr(section))
-    self.titleStats = { { text = ZeD.tr("UI_ZeD_Mods_StatOn", on, all), color = (on > 0) and T.positive or T.textDim } }
+    -- (QA's visual noise audit 7, Nov 20 2026: "1 of 12 on" sat in the title bar and the foot as well as on
+    -- the tabs; the tabs say it)
+    self.titleStats = {}
     local inUse = self:profileInUse()
     if inUse then table.insert(self.titleStats, 1, { text = inUse, color = T.accent }) end
     ZeD_Window.prerender(self)
@@ -1152,10 +1214,10 @@ function ZeD_MMMods:prerender()
     if self.filesFrameEnd then self:filesFrameEnd() end   -- (no Files tab this frame: its open file is shut)
 end
 
--- the footer line when nothing is under the pointer: how many mods are on
+-- the footer line when nothing is under the pointer: nothing (QA's visual noise audit 7, Nov 20 2026: it was
+-- the tabs' count again; the folders add picked rows and an unread file, ZeD_MainMenuModsFolders.lua)
 function ZeD_MMMods:getStatusLine()
-    local all, on = self:counts()
-    return ZeD.tr("UI_ZeD_Mods_StatOn", on, all)
+    return nil
 end
 
 function ZeD_MMMods:render()
@@ -1174,9 +1236,18 @@ function ZeD_MMMods:buildStrip(stripY, stripH, w)
         -- Cancel stays; Discard changes drops what was done; Keep (vanilla's word) goes on with it
         UI.stripSpecs(self, stripY, w, row, {}, {
             { "confirm:no", ZeD.tr("UI_ZeD_MMWord_KeepEditing"), function() self:setConfirm(false) end, "default", false, ZeD.tr("UI_ZeD_MMHelp_KeepEditing") },
-            { "confirm:discard", ZeD.tr("UI_ZeD_MMWord_DiscardChanges"), function() self:discard() end, "danger", false, ZeD.tr("UI_ZeD_MMHelp_DiscardChanges") },
-            { "confirm:yes", getText("ContextMenu_Keep"), function() self:accept() end, "primary" } },
+            -- (DK19: either goes on with the move askLeave held back, through accept)
+            { "confirm:discard", ZeD.tr("UI_ZeD_MMWord_DiscardChanges"), function() self._leaveAfter = self._leaveGo; self:discard() end, "danger", false, ZeD.tr("UI_ZeD_MMHelp_DiscardChanges") },
+            { "confirm:yes", getText("ContextMenu_Keep"), function() self._leaveAfter = self._leaveGo; self:accept() end, "primary" } },
             ZeD.tr("UI_ZeD_Mods_AskKeep"))
+    elseif self.confirm == "orderkeep" then
+        self:orderKeepStrip(stripY, w, row)   -- (MO40, Nov 27 2026: ZeD_MainMenuModsOrder)
+    elseif self.confirm == "homepage" then
+        -- (MM31, Nov 27 2026: the game's question and its Yes / No)
+        UI.stripSpecs(self, stripY, w, row, {}, {
+            { "confirm:no", getText("UI_No"), function() self:setConfirm(false) end },
+            { "confirm:yes", getText("UI_Yes"), function() local u = self._homeUrl; self._homeUrl = nil; self:setConfirm(false); if u and u ~= "" then openUrl(u) end end, "primary" } },
+            getText("UI_mods_openModUrl"))
     elseif self.confirm == "template" then
         UI.stripSpecs(self, stripY, w, row, {}, {
             cancel,
@@ -1190,13 +1261,21 @@ function ZeD_MMMods:buildStrip(stripY, stripH, w)
         UI.stripSpecs(self, stripY, w, row, {}, {
             cancel,
             { "confirm:yes", getText("UI_btn_delete"), function() self:deletePreset() end, "danger", false, ZeD.tr("UI_ZeD_MMHelp_DeleteProfile") } },
-            ZeD.tr("UI_ZeD_Mods_AskDelete", tostring(self.psel)))
+            ZeD.tr("UI_ZeD_Mods_AskDelete", tostring(self._pTarget)))   -- (QA B6-3)
     elseif self.confirm == "update" then
         local _, on = self:counts()
         UI.stripSpecs(self, stripY, w, row, {}, {
             cancel,
             { "confirm:yes", ZeD.tr("UI_ZeD_Mods_Replace"), function() self:updateProfile() end, "primary" } },
-            ZeD.tr(on == 1 and "UI_ZeD_Mods_AskReplaceOne" or "UI_ZeD_Mods_AskReplaceMany", tostring(self.psel), on))
+            ZeD.tr(on == 1 and "UI_ZeD_Mods_AskReplaceOne" or "UI_ZeD_Mods_AskReplaceMany", tostring(self._pTarget), on))   -- (QA B6-3)
+    elseif self.confirm == "preplace" then
+        -- (MM53, Nov 27 2026: a pasted text named for a profile there already asks first)
+        local t = self._pasteText or ""
+        local pname = t:sub(1, (t:find(":", 1, true) or 1) - 1)
+        UI.stripSpecs(self, stripY, w, row, {}, {
+            cancel,
+            { "confirm:yes", ZeD.tr("UI_ZeD_Mods_Replace"), function() self:pastePreset(true) end, "primary" } },
+            ZeD.tr("UI_ZeD_Mods_AskPasteReplace", pname))
     elseif (self.confirm == "fnew" or self.confirm == "frename" or self.confirm == "fdelete") and self.folderStrip then
         self:folderStrip(stripY, stripH, w, row)
     elseif FIELD_MODES[self.confirm] then
@@ -1205,7 +1284,7 @@ function ZeD_MMMods:buildStrip(stripY, stripH, w)
         local text = self.field:getText()
         local valid
         if c == "paste" then valid = text and text:find(":", 1, true) ~= nil
-        elseif c == "rename" then valid = self:nameFree(text, self.psel)
+        elseif c == "rename" then valid = self:nameFree(text, self._pTarget)   -- (beast W38)
         else valid = self:nameFree(text) end
         local fx = UI.stripSpecs(self, stripY, w, row, {}, {
             cancel,
@@ -1220,12 +1299,18 @@ function ZeD_MMMods:buildStrip(stripY, stripH, w)
         local selDiff = self:profileDiff({ name = self.psel })
         local inUse = isUser and selDiff.inUse
         local loadOff = selDiff.noChange
+        -- (QA MM25, director's pick Nov 27 2026: No mods turns ZeD-GUI off too, as the game's own list does; the
+        -- band says so in a plain line while No mods is picked and ZeD-GUI is on)
+        local zedOff = nil
+        local zm = model() and model().mods and model().mods["ZeD_UI"]
+        if not isUser and zm and zm.isActive then zedOff = ZeD.tr("UI_ZeD_Mods_NoModsZeD") end
         UI.stripSpecs(self, stripY, w, row,
             { { "back", getText("UI_btn_back"), function() self:leaveProfiles(); MM.clickSound() end } },
             { { "new", ZeD.tr("UI_ZeD_Mods_BtnNew"), function() self:setConfirm("save") end },
               { "update", ZeD.tr("UI_ZeD_Mods_BtnUpdate"), function() self:setConfirm("update") end, "default", not isUser or inUse },
               { "more", ZeD.tr("UI_ZeD_Saves_More"), function() self:openMore() end },
-              { "load", getText("UI_mainscreen_load"), function() self:loadProfile({ name = self.psel }) end, "primary", loadOff } })
+              { "load", getText("UI_mainscreen_load"), function() self:loadProfile({ name = self.psel }) end, "primary", loadOff } },
+            zedOff, zedOff ~= nil)
     elseif self.page == "picks" then
         self:pickStrip(stripY, w, row)
     elseif self.page ~= "list" then
@@ -1244,7 +1329,9 @@ function ZeD_MMMods:buildStrip(stripY, stripH, w)
         -- (the Simple view: no folders, profiles or load order; Map order still shows when maps clash)
         local simple = self:simple()
         if self.folderNewSpec and self.filter ~= "ws" and not simple then rights[1] = self:folderNewSpec() end
-        if not simple then
+        -- (beta 21, Lite: "If vanilla does it, so does Lite": the game's own mods screen keeps saved mod lists and an
+        -- order, so Lite keeps Profiles and Load order; only folders go)
+        if not simple or (ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite()) then
             rights[#rights + 1] = { "profiles", ZeD.tr("UI_ZeD_Mods_BtnProfiles"), function() self:enterProfiles() end }
             rights[#rights + 1] = { "order", ZeD.tr("UI_ZeD_Mods_BtnLoadOrder"), function() self:enterOrder("order") end }
         end
@@ -1273,11 +1360,13 @@ local function tagMark(variant) local T = ZeD.T; return TAG_MARK[variant] and T[
 local function tagW(text, variant)
     return ZeD.Atoms.tagW(text, tagMark(variant) ~= nil)
 end
-local function rowTag(p, text, x, y, variant)
+local function rowTag(p, text, x, y, variant, onFocus)
     local T = ZeD.T
     local w = tagW(text, variant)
     local b = T.base
-    p:drawRect(x, y, w, T.px(16), 1, b.r, b.g, b.b)
+    -- QA's visual audit B9, Nov 20 2026: on the selected row the base backing read as a black block behind
+    -- the "2 conflicts" chip; a selected or focused row draws the tag straight on its fill.
+    if not onFocus then p:drawRect(x, y, w, T.px(16), 1, b.r, b.g, b.b) end
     ZeD.Molecules.drawTag(p, x, y, text, tagMark(variant), { font = T.fontF1 })
 end
 
@@ -1529,6 +1618,9 @@ function ZeD_MMMods:drawModRow(d, x, ry, rw, rh, vy, vh, gp, rid, indent, star)
                 local bd = T.onBand
                 self:drawRect(x + T.px(1), ry, rw, rh, bd.a or 1, bd.r, bd.g, bd.b)
             end
+            -- (beta 21: the row's folder color, ZeD_MainMenuModsFolders.lua, over the band and under the words)
+            local tint = self._rowTint
+            if tint then self:drawRect(x + T.px(1), ry, rw, rh, ZeD_MMMods.FOLDER_TINT_A or 0.18, tint.r, tint.g, tint.b) end
             local onFocus = MM.rowLook(self, x + T.px(1), ry, rw, rh, isSel, (not gp) and MM.ctx.hot == "mods:row:" .. d.modId, gp and self.focusId == rid)
             if (not gp) and MM.ctx.hot == "mods:row:" .. d.modId then ZeD.Help.set(self, ZeD.tr("UI_ZeD_MMHelp_ModRow")) end
             self:drawRect(x + T.px(1), ry + rh - T.px(1), rw, T.px(1), T.border.a, T.border.r, T.border.g, T.border.b)
@@ -1567,23 +1659,23 @@ function ZeD_MMMods:drawModRow(d, x, ry, rw, rh, vy, vh, gp, rid, indent, star)
             for ci, chip in ipairs(self:rowChips(d)) do
                 local ctext = chip[1]
                 chipR = chipR - tagW(ctext, chip[2])
-                rowTag(self, ctext, chipR, ry + math.floor((rh - T.px(16)) / 2), chip[2])
+                rowTag(self, ctext, chipR, ry + math.floor((rh - T.px(16)) / 2), chip[2], onFocus or isSel)
                 chipR = chipR - T.px(6)
             end
             local maxW = chipR - T.px(4) - nx
-            local l1y = ry + T.px(5)
+            -- (QA's visual noise audit 25, Nov 20 2026: the mod's ID no longer sits under every name; the pane's
+            -- ModID row has it and Find still matches it. The second line is only for what is wrong.)
+            local l1y = prob and (ry + T.px(5)) or (ry + math.floor((rh - MM.fontH(f2)) / 2))
             self:drawText(ZeD.Atoms.truncateText(tostring(d.name), f2, maxW), nx, l1y, nameC.r, nameC.g, nameC.b, nameC.a or 1, f2)
-            local f3, dim = T.fontF3, onFocus and T.textOnFocus or T.textDim
-            local l2y = ry + rh - T.px(5) - MM.fontH(f3)
-            local lx = nx
-            local sub = tostring(d.modId)
             if prob then
+                local f3, dim = T.fontF3, onFocus and T.textOnFocus or T.textDim
+                local l2y = ry + rh - T.px(5) - MM.fontH(f3)
+                local lx = nx
                 local dsz = T.px(7)
                 ZeD.Atoms.drawStatusDot(self, lx, l2y + math.floor((MM.fontH(f3) - dsz) / 2), T.danger, dsz)
                 lx = lx + dsz + T.px(5)
-                sub = prob
+                self:drawText(ZeD.Atoms.truncateText(prob, f3, maxW - (lx - nx)), lx, l2y, dim.r, dim.g, dim.b, dim.a or 1, f3)
             end
-            self:drawText(ZeD.Atoms.truncateText(sub, f3, maxW - (lx - nx)), lx, l2y, dim.r, dim.g, dim.b, dim.a or 1, f3)
             -- the favourite star
             local sx = x + rw - T.px(10) - starW
             local sy = ry + math.floor((rh - starW) / 2)
@@ -1664,7 +1756,7 @@ function ZeD_MMMods:drawWsRows(x, y, w, h, vy)
                 local tag = fresh and ZeD.tr("UI_ZeD_Mods_ChipUpdated") or (WS_TAG_TEXT[it.state] and ZeD.tr(WS_TAG_TEXT[it.state]) or "")
                 local variant = fresh and "accent" or WS_TAG[it.state]
                 tx = tx - tagW(tag, variant)
-                rowTag(self, tag, tx, ry + math.floor((rh - T.px(16)) / 2), variant)
+                rowTag(self, tag, tx, ry + math.floor((rh - T.px(16)) / 2), variant, onFocus or self.wsSel == it.id)
             end
             local maxW = tx - T.px(8) - nx
             local tc = onFocus and T.textOnFocus or T.textHead
@@ -1766,6 +1858,7 @@ function ZeD_MMMods:drawDetail(x, y, w, h)
     vh = vh - helpH
     self._helpEntry = nil
     self._detail = { x = x, y = vy, w = w, h = vh }
+    local padI0 = #self._specs + 1   -- (punch list 258: the pane's own stops start here, MM.panePad)
     self:setStencilRect(x + T.px(1), vy + T.px(1), w - T.px(2), vh - T.px(2))
     local cy = vy + pad - self.dscroll
     -- the picture, then the name, author, the verbs
@@ -1823,14 +1916,18 @@ function ZeD_MMMods:drawDetail(x, y, w, h)
                                           row = 500, col = #self._specs + 1, x = bx, y = by, w = bw, h = bh, clipTop = vy, clipBot = vy + vh }
         bx = bx + bw + T.px(6)
     end
-    verb("toggle", ZeD.tr(d.isActive and "ContextMenu_Turn_Off" or "ContextMenu_Turn_On"), function() self:toggle(d) end, d.isActive and "default" or "primary", (not d.isActive) and prob ~= nil)
+    -- (QA's visual noise audit 24, Nov 20 2026: Turn on was drawn as a main action beside Accept; Accept is the
+    -- one main action, Turn on a plain button. It stays: a controller's way to the row's check box.)
+    verb("toggle", ZeD.tr(d.isActive and "ContextMenu_Turn_Off" or "ContextMenu_Turn_On"), function() self:toggle(d) end, "default", (not d.isActive) and prob ~= nil)
     verb("fav", ZeD.tr(d.favorite and "UI_ZeD_Mods_VerbUnfavourite" or "UI_ZeD_Mods_VerbFavourite"), function() self:toggleFav(d) end)
     -- Move to folder... (the controller's way to the row's folder menu: ZeD_MainMenuModsFolders)
     if self.folderVerb and self.filter ~= "ws" and not self:simple() then verb("fmove", ZeD.tr("UI_ZeD_Folders_VerbMove"), function() self:folderVerb(d) end) end
     local wid, src, url = nil, "", ""
     pcall(function() wid = info:getWorkshopID(); src = tostring(info:getSource() or ""); url = tostring(info:getUrl() or "") end)
     if wid and wid ~= "" then verb("workshop", ZeD.tr("UI_ZeD_Workshop_OpenInSteam"), function() MS.openInSteam(wid) end) end
-    if url ~= "" then verb("homepage", ZeD.tr("Homepage"), function() openUrl(url) end) end
+    -- (QA MM31, director's pick Nov 27 2026: Homepage asks before the browser opens, in the game's words
+    -- (ModInfoPanelParam's UI_mods_openModUrl); the pad lands on No)
+    if url ~= "" then verb("homepage", ZeD.tr("Homepage"), function() self._homeUrl = url; self:setConfirm("homepage") end) end
     cy = math.max(cy + (ptex and psz or 0), by + bh) + T.px(12)
     -- the tabs: About, Options, Sandbox, Conflicts (ZeD_MainMenuModsPanes)
     cy = self:drawDetailTabs(d, x, w, cy, vy, vh)
@@ -1845,6 +1942,8 @@ function ZeD_MMMods:drawDetail(x, y, w, h)
     local contentH = cy + self.dscroll - vy + pad
     self._detail.contentH = contentH
     self.dscroll = math.max(0, math.min(self.dscroll, math.max(0, contentH - vh)))
+    MM.panePad(self, padI0, MM.paneView("mods:detail", vy, vh, self.dscroll, contentH, function(n) self.dscroll = n end),
+        self._detail, function(s) return s.paneStop or s.clipTop ~= nil end)
     if helpH > 0 then self:drawHelpBand(x, vy + vh, w, helpH) end
 end
 
@@ -1854,7 +1953,15 @@ function ZeD_MMMods:drawAbout(d, ix, iw, cy, vy, vh, prob, wid)
     local m = model()
     local info = d.modInfo
     local f2, f1 = T.fontF2, T.fontF1
-    -- what is wrong, as vanilla knows it
+    -- what is wrong, as vanilla knows it. (QA's visual noise audit 26, Nov 20 2026: the line gives the verdict and
+    -- the rows under it the detail: a game version gives "Made for another game version" over the Game row, a
+    -- missing need "Cannot run" over the Needs list. The list's rows keep the whole line.)
+    if prob then
+        local runs = true
+        pcall(function() runs = info:isAvailableSelf() ~= false end)
+        if not runs then prob = ZeD.tr("UI_ZeD_Mods_ProbVersion")
+        elseif not d.isAvailable and #jlist(info:getRequire()) > 0 then prob = ZeD.tr("UI_ZeD_Mods_ProbCannot") end
+    end
     if prob then
         local dsz = T.px(7)
         ZeD.Atoms.drawStatusDot(self, ix, cy + math.floor((MM.fontH(f2) - dsz) / 2), T.danger, dsz)
@@ -2006,13 +2113,7 @@ function ZeD_MMMods:drawConflicts(d, ix, iw, cy, vy, vh)
     cy = cy + T.px(4)
     local la, dim, txt, head = T.accent, T.textDim, T.text, T.textHead
     local kvH = T.px(KV_ROW_H)
-    local head1 = ZeD.tr("UI_ZeD_Mods_ConflictsHead")
-    self:drawText(head1, ix, cy, la.r, la.g, la.b, la.a or 1, f1)
-    if #list > 0 then
-        local lw = MM.textW(f1, head1)
-        self:drawText(tostring(#list), ix + lw + T.px(8), cy, dim.r, dim.g, dim.b, dim.a or 1, f1)
-    end
-    cy = cy + kvH
+    -- (QA's visual noise audit 26, Nov 20 2026: no "Conflicts 2" heading under the tab that says "Conflicts 2")
     if not loaded then return self:paneText(ZeD.tr("UI_ZeD_Mods_ConflictsLater"), ix, cy, iw, f2, dim) + T.px(4) end
     if not MS.res.done then return self:paneText(ZeD.tr("UI_ZeD_Mods_ConflictsChecking"), ix, cy, iw, f2, dim) + T.px(4) end
     if #list == 0 then cy = self:paneText(ZeD.tr("UI_ZeD_Mods_ConflictsNone"), ix, cy, iw, f2, dim) end
@@ -2083,6 +2184,7 @@ function ZeD_MMMods:drawWsDetail(x, vy, w, vh)
     local pad = T.px(DETAIL_PAD)
     local ix, iw = x + pad, w - pad * 2
     self._detail = { x = x, y = vy, w = w, h = vh }
+    local padI0 = #self._specs + 1   -- (punch list 258: the pane's own stops start here, MM.panePad)
     self:setStencilRect(x + T.px(1), vy + T.px(1), w - T.px(2), vh - T.px(2))
     local cy = vy + pad - self.dscroll
     local hf = ZeD.Font.sdf.head
@@ -2120,6 +2222,8 @@ function ZeD_MMMods:drawWsDetail(x, vy, w, vh)
     local contentH = cy + self.dscroll - vy + pad
     self._detail.contentH = contentH
     self.dscroll = math.max(0, math.min(self.dscroll, math.max(0, contentH - vh)))
+    MM.panePad(self, padI0, MM.paneView("mods:detail", vy, vh, self.dscroll, contentH, function(n) self.dscroll = n end),
+        self._detail, function(s) return s.paneStop or s.clipTop ~= nil end)
 end
 
 -- the Profiles page: the profiles on the left, what loading the picked one would do on the right
@@ -2184,6 +2288,7 @@ function ZeD_MMMods:drawProfiles(x, y, w, h)
     local bs = T.borderS
     ZeD.Atoms.frame(self, px0, y, pw0, h, bs)
     self._detail = { x = px0, y = y, w = pw0, h = h }
+    local padI0 = #self._specs + 1   -- (punch list 258: the pane's own stops start here, MM.panePad)
     local pad = T.px(DETAIL_PAD)
     local ix, iw = px0 + pad, pw0 - pad * 2
     self:setStencilRect(px0 + T.px(1), y + T.px(1), pw0 - T.px(2), h - T.px(2))
@@ -2312,10 +2417,13 @@ function ZeD_MMMods:drawProfiles(x, y, w, h)
     local contentH = cy + self.dscroll - y + pad
     self._detail.contentH = contentH
     self.dscroll = math.max(0, math.min(self.dscroll, math.max(0, contentH - h)))
+    MM.panePad(self, padI0, MM.paneView("mods:detail", y, h, self.dscroll, contentH, function(n) self.dscroll = n end),
+        self._detail, function(s) return s.paneStop or s.clipTop ~= nil end)
 end
 
 -- a click picks the profile; a second click on it soon after loads it
 function ZeD_MMMods:clickProfile(p, i)
+    if self.confirm then return end   -- (the rows wait while a question is open, as joyDir does) (beast W38)
     local t = MM.now()
     if self.psel == p.name and self._lastPClick and t - self._lastPClick < 450 then
         self._lastPClick = nil
@@ -2331,7 +2439,10 @@ end
 -- CONTROLLER + KEYS ---------------------------------------------------------------
 
 function ZeD_MMMods:joyDir(dir)
-    if FIELD_MODES[self.confirm] then
+    -- (a profile question keeps the focus in the band too: up or down onto a profile row would pick it) (QA B6-3)
+    -- (MM31, MO40, Nov 27 2026: Homepage's and the order page's questions too)
+    if FIELD_MODES[self.confirm] or self.confirm == "delete" or self.confirm == "update" or self.confirm == "preplace"
+        or self.confirm == "homepage" or self.confirm == "orderkeep" then
         if dir == "left" or dir == "right" then ZeD_MMWindow.joyDir(self, dir) end
         return
     end
@@ -2343,7 +2454,10 @@ function ZeD_MMMods:joyDir(dir)
             end
         end
     end
+    local before = self.focusId
     ZeD_MMWindow.joyDir(self, dir)
+    -- (Nov 16 2026, punch list 258: a press the pane's pad scroll kept (MM.panePad) moved no focus: nothing to follow)
+    if self.focusId == before then return end
     for _, b in ipairs(self._specs) do
         -- a stop in the info pane (its tabs, option rows): the pane scrolls to show it
         -- (the picker's two choice cards are stops too: nothing scrolls for them)
@@ -2535,6 +2649,15 @@ function MM.openMods()
     local inst = ModSelector and ModSelector.instance
     if not (m and inst) or m.delay > 0 then return end
     MM.ctx.open = nil
+    -- (MM2, Nov 27 2026: Mods picked again while the window is up with a change waiting reloaded the list and made the
+    -- change its baseline: the player's own list stays as it is; a save's, a new game's or a server's asks Back's
+    -- question first, MM.leaveGuard)
+    local up = MM.view == "mods" and MM.root and MM.root.modsWin
+    if up and up.changed and up:changed() then
+        local md = inst.model
+        if not (md.isNewGame or md.loadGameFolder or md.isServerSettingsMods) then return end
+        if MM.leaveGuard(MM.openMods, "mods") then return end
+    end
     inst.model.isNewGame = false
     inst.model.loadGameFolder = nil
     inst.model.isServerSettingsMods = false

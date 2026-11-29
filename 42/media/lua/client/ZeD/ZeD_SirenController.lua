@@ -110,7 +110,8 @@ function ZeD_SirenController:close()
     self:setVisible(false)
     self:removeFromUIManager()
     if JoypadState.players[self.playerNum + 1] and JoypadState.players[self.playerNum + 1].focus == self then
-        setJoypadFocus(self.playerNum, nil)
+        -- (punch list 228f (beta 19, Nov 16 2026): the pad goes back where it came from, as the seat chooser's does)
+        if ZeD.Seats and ZeD.Seats.padBack then ZeD.Seats.padBack(self) else setJoypadFocus(self.playerNum, nil) end
     end
 end
 
@@ -330,6 +331,7 @@ function ZeD_SirenController:padItems()
         { glyph = "B", label = ZeD.tr("UI_ZeD_Hud_PutAway") } }
 end
 function ZeD_SirenController:onJoypadDown(button, joypadData)
+    if ZeD.padStart and ZeD.padStart(button, joypadData, self.playerNum) then return end   -- (Start pauses: punch list 263)
     if button == Joypad.BButton then
         if self._grab then self._grab = false; sound("UISelectListItem"); return end
         self:close()
@@ -367,7 +369,10 @@ function S.toggle(character)
     prop:setVisible(true)
     prop:addToUIManager()
     prop:setAlwaysOnTop(true)
-    if JoypadState.players[pn + 1] then setJoypadFocus(pn, prop) end
+    if JoypadState.players[pn + 1] then
+        if ZeD.Seats and ZeD.Seats.padFrom then ZeD.Seats.padFrom(prop, pn) end   -- (228f: what held the pad, for close)
+        setJoypadFocus(pn, prop)
+    end
 end
 
 --- Escape (the prompts' key hook asks): the controller on screen goes away; true when one did

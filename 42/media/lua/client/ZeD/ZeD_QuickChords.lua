@@ -32,6 +32,7 @@
 
 require "ISUI/Gamepad/JoyPadSetup"
 require "ZeD/Tr"
+require "ISUI/ISFirearmRadialMenu"   -- (its RB is wrapped below, QA K1-4)
 require "ZeD/SafeMode"
 
 ZeD = ZeD or {}
@@ -63,7 +64,8 @@ Q.DEFAULTS = {
     ["RB+A"]  = { "character:5",   { "UI_ZeD_Wheel_Character", "UI_ZeD_Wheel_Medicine" } },
     ["RB+B"]  = { "character:2",   { "UI_ZeD_Wheel_Character", "UI_ZeD_Wheel_Weapons" } },
     ["RB+X"]  = { "character:8:2", { "UI_ZeD_Wheel_Character", "UI_ZeD_Wheel_Use", "ContextMenu_Read" } },
-    ["RB+Y"]  = { "world:2:1",     { "UI_ZeD_Wheel_World", "UI_ZeD_Wheel_Map", "IGUI_WorldMap_Toggle" } },
+    -- (the World wheel's Map slice opens the map itself now, no inner ring: KISS #36)
+    ["RB+Y"]  = { "world:2",       { "UI_ZeD_Wheel_World", "UI_ZeD_Wheel_Map" } },
     ["RB+L3"] = { "now:3",         { "UI_ZeD_Wheel_HereNow", "UI_ZeD_Wheel_AutoWalk" } },
     ["RB+R3"] = { "now:2",         { "UI_ZeD_Wheel_HereNow", "UI_ZeD_Wheel_Crouch" } },
 }
@@ -135,8 +137,30 @@ local function load()
     end
 end
 
+-- (QA OP24, director's pick Nov 27 2026: in Options a chord pick or X is a change like any row's: it waits for Apply,
+-- and Discard brings the old chords back. Options holds the chords while it is open: picks change the list in memory
+-- (the rows and the help show them) and the file is written only at Apply. A holder that went away without an answer
+-- (its window no longer shown) drops what it held, as a Discard, before the next look.)
+local hold = nil   -- { snap = chord -> copy of the store's entry (false = none), alive = fn }
+
+local function copyEntry(s)
+    if not s then return false end
+    local w = {}
+    for i, v in ipairs(s.words or {}) do w[i] = v end
+    return { path = s.path, words = w }
+end
+local function sameEntry(a, b)
+    if not a or not b then return (not a) == (not b) end
+    if a.path ~= b.path then return false end
+    local wa, wb = a.words or {}, b.words or {}
+    if #wa ~= #wb then return false end
+    for i = 1, #wa do if wa[i] ~= wb[i] then return false end end
+    return true
+end
+
 local function save()
     if unread then return end
+    if hold then return end   -- (OP24: held by Options; written at Apply, Q.commit)
     -- (the whole text first: a Lua error on the way leaves the file as it was)
     local buf = {}
     local w = { write = function(_, s) buf[#buf + 1] = s end }
@@ -148,9 +172,66 @@ local function save()
     keepFile(table.concat(buf))
 end
 
+-- the store read, and a hold whose window went away without Apply or Discard dropped (OP24, Nov 27 2026)
+local function ready()
+    if not store then load() end
+    if hold and hold.alive then
+        local ok, live = pcall(hold.alive)
+        if not (ok and live) then
+            for _, c in ipairs(Q.CHORDS) do store[c] = copyEntry(hold.snap[c]) or nil end
+            hold = nil
+        end
+    end
+end
+
+--- (OP24) Options opened: chord picks wait for Apply. alive() says the holder is still shown.
+--- A hold already there (a window that never answered) is dropped first.
+function Q.hold(alive)
+    if not store then load() end
+    if hold then for _, c in ipairs(Q.CHORDS) do store[c] = copyEntry(hold.snap[c]) or nil end end
+    local snap = {}
+    for _, c in ipairs(Q.CHORDS) do snap[c] = copyEntry(store[c]) end
+    hold = { snap = snap, alive = alive }
+end
+--- (OP24) How many chords differ from what they were when the hold began (or at the last Apply).
+function Q.pendingCount()
+    if not hold then return 0 end
+    ready()
+    if not hold then return 0 end
+    local n = 0
+    for _, c in ipairs(Q.CHORDS) do if not sameEntry(store[c], hold.snap[c]) then n = n + 1 end end
+    return n
+end
+--- (OP24) Is this chord changed and not applied yet?
+function Q.isPending(chord)
+    if not hold then return false end
+    ready()
+    return hold ~= nil and not sameEntry(store[chord], hold.snap[chord])
+end
+--- (OP24) Apply: the chords as they are now go in the file; the hold goes on from here.
+function Q.commit()
+    if not store then load() end
+    local h = hold
+    hold = nil
+    save()
+    if h then Q.hold(h.alive) end
+end
+--- (OP24) Discard: the chords back as they were when the hold began (or at the last Apply); the hold goes on.
+function Q.revert()
+    if not hold then return end
+    if not store then load() end
+    for _, c in ipairs(Q.CHORDS) do store[c] = copyEntry(hold.snap[c]) or nil end
+end
+--- (OP24) Options closed: anything not applied is dropped and saves are at once again.
+function Q.release()
+    Q.revert()
+    hold = nil
+end
+function Q.held() return hold ~= nil end
+
 --- The chord's path (nil = nothing) and its words, for showing.
 function Q.get(chord)
-    if not store then load() end
+    ready()
     local s = store[chord]
     if s then return s.path, s.words end
     local d = Q.DEFAULTS[chord]
@@ -160,9 +241,9 @@ function Q.get(chord)
     return d[1], w
 end
 
---- Give a chord a path and the words to show for it; saved at once.
+--- Give a chord a path and the words to show for it; saved at once (while Options holds them, at its Apply: OP24).
 function Q.set(chord, path, words)
-    if not store then load() end
+    ready()
     local w = {}
     for i, s in ipairs(words or {}) do w[i] = tostring(s):gsub("[\t\r\n|]", " ") end
     store[chord] = { path = path, words = w }
@@ -172,7 +253,7 @@ end
 function Q.clear(chord) Q.set(chord, nil, {}) end
 --- Is the chord as it starts (no line of its own in the file)?
 function Q.isDefault(chord)
-    if not store then load() end
+    ready()
     return store[chord] == nil
 end
 --- The name of the chord's default action (the last of its words), or "None".
@@ -180,10 +261,10 @@ function Q.defaultName(chord)
     local d = Q.DEFAULTS[chord]
     return d and word(d[2][#d[2]]) or ZeD.tr("UI_ZeD_Chord_None")
 end
-function Q.reload() store = nil end   -- (the file is read again on the next look)
+function Q.reload() if hold then return end; store = nil end   -- (the file is read again on the next look)  (not while Options holds picks: OP24)
 --- Put a chord back to its default.
 function Q.reset(chord)
-    if not store then load() end
+    ready()
     store[chord] = nil
     save()
 end
@@ -213,6 +294,8 @@ end
 function Q.resolve(p, pn, path)
     local D = ZeD.DpadWheels
     if not (D and D.B and path) then return nil end
+    -- a chord saved on the old Map ring's World map slice is the Map slice now, which opens the map itself (KISS #36)
+    if path == "world:2:1" then path = "world:2" end
     local segs = {}
     for s in path:gmatch("[^:]+") do segs[#segs + 1] = s end
     local wheel = segs[1]
@@ -277,6 +360,7 @@ function Q.run(p, chord)
         act = bestOf(e, p, pn, 0)
         if not act then say(p, ZeD.tr("UI_ZeD_Wheel_NotNow")); return false end
     end
+    if act.off then say(p, act.off); return false end   -- (a pick that is there but can't run says why: Weapons with only the one in hand, QA K1-5)
     if not act.run then return false end
     local ok, err = pcall(act.run, p, pn)
     if not ok then print("[ZeD] QuickChords: " .. chord .. " (" .. path .. "): " .. tostring(err)) end
@@ -298,16 +382,26 @@ function Q.catalog(p, pn)
     for _, wheel in ipairs(Q.WHEELS) do
         local title = ZeD.tr(WHEEL_TITLE[wheel])
         local acts = {}
+        -- (QA's visual noise audit, Words, Nov 20 2026: "Zoom: opens its wheel", "Zoom > Zoom 75%" and "View > OPTIONS".
+        -- A wheel the game fills reads "Zoom ...", a slice drops its parent's name from its front, and a name the
+        -- game writes in capitals reads in sentence case.)
         local function add(path, words, how)
             local w = {}
-            for i = 2, #words do w[#w + 1] = words[i] end
+            for i = 2, #words do
+                local s = tostring(words[i] or "")
+                local parent = (i > 2) and tostring(words[i - 1] or "") or nil
+                if parent and #s > #parent + 1 and s:sub(1, #parent + 1) == parent .. " " then s = s:sub(#parent + 2) end
+                if #s > 3 and s == s:upper() and s ~= s:lower() then s = s:sub(1, 1) .. s:sub(2):lower() end
+                w[#w + 1] = s
+            end
             local text = table.concat(w, CH)
-            if how then text = text .. ": " .. how end
+            if how == ZeD.tr("UI_ZeD_Chord_OpensWheel") then text = text .. " ..."
+            elseif how then text = text .. ": " .. how end
             acts[#acts + 1] = { path = path, words = words, text = text }
         end
         local function how(e) return (e.best or e.pick) and ZeD.tr("UI_ZeD_Chord_BestPick") or ZeD.tr("UI_ZeD_Chord_OpensWheel") end
         for i, e in ipairs(safe(D.B[wheel], p, pn) or {}) do
-            local name = Q.cleanName(e.name)
+            local name = Q.cleanName(e.word or e.name)   -- (word: a slice's steady name, the light's)
             local path = wheel .. ":" .. i
             if e.fill then add(path, { title, name }, ZeD.tr("UI_ZeD_Chord_OpensWheel"))
             elseif e.run then add(path, { title, name })
@@ -369,12 +463,85 @@ function Q.onPress(joypadData, button)
     local mine = consumed[joypadData.id]
     if not mine then mine = {}; consumed[joypadData.id] = mine end
     mine[button] = true
+    if bump == "RB" then Q.rbClaimed[joypadData.player] = { up = 0 } end   -- (this RB is the chord's, not the game's reload: QA K1-4)
     local chord = bump .. "+" .. face
+    -- (a use of the hint strip's first hours' line, "LB or RB + button Quick actions": KISS #26)
+    if ZeD.HintStrip and ZeD.HintStrip.taught then pcall(ZeD.HintStrip.taught, "chords") end
     local ok, err = pcall(Q.run, p, chord)
     if not ok then print("[ZeD] QuickChords: " .. chord .. ": " .. tostring(err)) end
     Q.lastChord = chord   -- (the last chord pressed, kept for testing)
     return true
 end
+
+-- ---------------------------------------------------------------------------
+-- RB kept from the game's reload while it is half of a chord or of the zoom (QA K1-4)
+-- ---------------------------------------------------------------------------
+-- With a gun in hand the game reloads on an RB tapped (under half a second) and opens its firearm wheel on
+-- an RB held (ISFirearmRadialMenu.onJoypadButtonReleased / onRepeatRBumper). ZeD takes only the face
+-- button of a chord, so RB + A for a painkiller also swapped the magazine, and LB + RB (the zoom) too.
+-- player number -> { up = ticks RB has been up } while ZeD owns that RB press
+Q.rbClaimed = Q.rbClaimed or {}
+
+-- the pad's id for a player, nil when that player has none
+local function padOf(pn)
+    local jd = JoypadState and JoypadState.players and JoypadState.players[pn + 1]
+    return jd and jd.id or nil
+end
+
+-- is this player's RB press ZeD's? A chord claimed it (Q.onPress), or LB is down with it: the zoom
+local function rbClaimedNow(pn)
+    if Q.rbClaimed[pn] then return true end
+    local jid = padOf(pn)
+    if jid ~= nil and JoypadButton.LeftBump:isDown(jid) and JoypadButton.RightBump:isDown(jid) then
+        Q.rbClaimed[pn] = { up = 0 }
+        return true
+    end
+    return false
+end
+
+-- A claim whose release never reached the game's prompts (a window took the pad meanwhile) would block
+-- the next lone RB's reload: it goes once RB has been up a few ticks (a few, so the release itself,
+-- which may come a tick after RB reads up, still finds it)
+local function rbClaimTick()
+    local gone = nil
+    for pn, c in pairs(Q.rbClaimed) do
+        local jid = padOf(pn)
+        if jid ~= nil and JoypadButton.RightBump:isDown(jid) then c.up = 0 else c.up = c.up + 1 end
+        if c.up >= 3 then gone = gone or {}; gone[#gone + 1] = pn end
+    end
+    for _, pn in ipairs(gone or {}) do Q.rbClaimed[pn] = nil end   -- (dropped after the walk, not during it)
+end
+
+-- wraps the game's firearm wheel once (the _zedChords flag keeps a second call from wrapping the wrapper)
+local function applyFirearm()
+    if not ISFirearmRadialMenu or ISFirearmRadialMenu._zedChords then return end
+    ISFirearmRadialMenu._zedChords = true
+    local origRepeat = ISFirearmRadialMenu.onRepeatRBumper
+    ISFirearmRadialMenu.onRepeatRBumper = function(buttonPrompt, ...)
+        -- RB held as half of a chord or the zoom: no firearm wheel
+        if buttonPrompt and buttonPrompt.player and rbClaimedNow(buttonPrompt.player) then return end
+        return origRepeat(buttonPrompt, ...)
+    end
+    local origRelease = ISFirearmRadialMenu.onJoypadButtonReleased
+    ISFirearmRadialMenu.onJoypadButtonReleased = function(buttonPrompt, button, joypadData, ...)
+        local pn = buttonPrompt and buttonPrompt.player
+        if button == Joypad.RBumper and pn and Q.rbClaimed[pn] then
+            Q.rbClaimed[pn] = nil
+            -- the game's own release still runs, so its press time is cleared for the next RB, with the
+            -- reload stood down for this one call
+            local R = ISReloadWeaponAction
+            local begin = R and R.BeginAutomaticReload
+            if begin then R.BeginAutomaticReload = function() end end
+            local ok, err = pcall(origRelease, buttonPrompt, button, joypadData, ...)
+            if begin then R.BeginAutomaticReload = begin end
+            if not ok then print("[ZeD] QuickChords: firearm release: " .. tostring(err)) end
+            return
+        end
+        return origRelease(buttonPrompt, button, joypadData, ...)   -- (RB alone: the game's reload, untouched)
+    end
+    Events.OnTick.Add(rbClaimTick)
+end
+Q._applyFirearm = applyFirearm
 
 -- wraps vanilla's press and release once: it runs at load and again at game boot, and the _zedChords flag
 -- keeps the second call from wrapping the wrapper
@@ -412,3 +579,5 @@ end
 
 Events.OnGameBoot.Add(apply)
 apply()
+Events.OnGameBoot.Add(applyFirearm)   -- (QA K1-4)
+applyFirearm()

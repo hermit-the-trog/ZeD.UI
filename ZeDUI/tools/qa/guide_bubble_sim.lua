@@ -147,7 +147,8 @@ assert(loadfile(CLIENT .. "ZeD_GuideBubble.lua"))()
 local G = ZeD.GuideBubble
 check("the bubble driver loads", G and G.tick and G.start)
 
-local EXACT = "New to Knox County? Check out this handy survival guide. Stop alt-tabbing for information: click this bubble or press F1 instead. You can dismiss this bubble at any time."
+-- (QA's visual noise audit, Words, Nov 20 2026, approved by the director: the bubble cut to its first half)
+local EXACT = "New to Knox County? The survival guide: click here or press F1."
 local SHOW = G.FIRST_MS
 
 local function reset(opts)
@@ -302,7 +303,7 @@ check("the tutorial never arms it", G.st == nil)
 reset(); OPTION_GUIDE = false; G.start()
 check("the game's Show the guide on startup, unticked, keeps the bubble away", G.st == nil)
 reset(); TOAST_ON = false; G.tick(CLOCK); advance(G.FIRST_MS)
-check("balloons off in ZeD setup: no balloon, the offer ends, and the flag is not spent", toastCount() == 0 and G.st.done and FILES["ZeD_guidebubble.txt"] == nil)
+check("balloons off in ZeD setup: the bubble still shows (force), the first-game pointer to F1 (QA K1-15)", toastCount() == 1 and not G.st.done and FILES["ZeD_guidebubble.txt"] ~= nil)
 reset(); DEAD = true; G.tick(CLOCK); advance(G.FIRST_MS * 2)
 check("a dead player one waits (no clock, no bubble)", toastCount() == 0 and G.st.t0 == nil)
 reset()
@@ -386,6 +387,29 @@ for _, l in ipairs(langs) do
     end
     local b = string.match(s, '"UI_ZeD_Guide_Bubble": "(.-)",\r?\n')
     check(l .. " bubble keeps its %1", b and string.find(b, "%1", 1, true) ~= nil)
+end
+
+-- (Nov 17 2026, the director: the pop-ups are light, as the tooltips are) the notice balloons, the guide's offer and a
+-- mod's note out of the belt, draw in the tooltips' light palette, not the theme's surface
+do
+    local bs = (slurp(ROOT .. "42/media/lua/client/ZeD/ZeD_Bubbles.lua"):gsub(string.char(13) .. string.char(10), string.char(10)))
+    local body = bs:match("function B%.drawNoticeBalloons%(.-\nend\n") or ""
+    check("LIGHT: the notice balloons take the tooltips' light palette",
+        body:find("ZeD.Balloon.LIGHT", 1, true) ~= nil and body:find("B.roundBox(cv, n.x, n.y, n.w, n.h, fill, ink, a)", 1, true) ~= nil)
+    check("LIGHT: their words are the palette's near-black", body:find("words, a * (words.a or 1)", 1, true) ~= nil)
+    local mw = slurp(ROOT .. "42/media/lua/client/ZeD/ZeD_MessagesWindow.lua")
+    check("LIGHT: the hover wash on them shows on light grey", mw:find("local hv = LP and LP.borderS or ZeD.T.hover", 1, true) ~= nil)
+    -- (the director, the same day: the moodle's thought bubble, and the action bar, Simple and Detailed, are light too)
+    local md = slurp(ROOT .. "42/media/lua/client/ZeD/ZeD_Moodles.lua")
+    check("LIGHT: the moodle's thought bubble draws inside the light palette",
+        md:find("if Bl and Bl.inLight then return Bl.inLight(self._drawChipRaw, self, m, idx, on, ox, oy) end", 1, true) ~= nil)
+    local ab = slurp(ROOT .. "42/media/lua/client/ZeD/ZeD_ActionBar.lua")
+    check("LIGHT: everything over the head (the bar, Simple and Detailed; the speech; the notes) draws inside the light palette",
+        ab:find("if Bl and Bl.inLight then Bl.inLight(drawOverhead, self, st, sp, L, k, cv) else drawOverhead(self, st, sp, L, k, cv) end", 1, true) ~= nil
+        and ab:find("if sp then ZeD.Bubbles.drawSpeech(cv, LT, L, self._drawSpA) end", 1, true) ~= nil
+        and ab:find("if self._drawNotes then ZeD.Bubbles.drawNotes(cv, LT, L) end", 1, true) ~= nil)
+    check("LIGHT: the shared colors are synced from the palette before the bar draws, and from the theme after",
+        ab:find("ZeD.Bubbles.syncColours(T)\n    if L.bar == \"simple\" then", 1, true) ~= nil or ab:find("ZeD.Bubbles.syncColours(T)\r\n    if L.bar == \"simple\" then", 1, true) ~= nil)
 end
 
 print("guide_bubble_sim: " .. checks .. " checks, " .. failed .. " failed")

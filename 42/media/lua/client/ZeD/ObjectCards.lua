@@ -23,14 +23,20 @@
 --                                check = { id, label, on, disabled, help, run },
 --                                buttons = { { id, label, variant, disabled, help, run }, ... }
 --                                (the main one last) }; run(player, t, card). Taken over
---                                def.status; a question still takes the band first.
+--                                def.status; a question still takes the band first. A kind with its own band
+--                                has no verbs: they would sit in the same band (the trade card's are none).
 --   def.pxIcon(t) (optional)  -> a ZeD pixel icon id for the header, when def.icon has no picture
 --   def.vehicleOk (optional)  -> true: the card stays open in a vehicle (a medical check in
 --                                the same car, a trade)
 --   def.onKey(t, key, card) (optional) -> true when the card takes the key
 --                                (asked only while the pointer is over the card)
+--   def.onCancel(t, card) (optional) -> true when the kind spent the pad's B itself (a menu it
+--                                put up shuts first); false lets the card's own B run
 -- Verbs: { id, label, enabled, primary, danger, run(player, t, card), jump = fid,
 --          confirm = "question", help, sensible, needs, hint, needsLine }.
+-- The verbs are push buttons in the band at the foot (the kind's state line at
+-- their left), the primary one rightmost, a danger one leftmost; what a greyed
+-- or hidden one needs reads under the name (Hermit, Nov 26 2026).
 -- A verb with jump moves the view (and the controller focus) to a list in the
 -- body; one with confirm asks in the band at the foot first (danger when it
 -- cannot be undone). The card stays open within OC.LEASH tiles of the object.
@@ -47,6 +53,7 @@
 -- ============================================================================
 
 require "ZeD/Molecules"
+require "ZeD/CookClock"
 
 ZeD = ZeD or {}
 ZeD.ObjectCards = ZeD.ObjectCards or {}
@@ -148,13 +155,40 @@ function OC.whereOf(item, player)
 end
 
 -- Open the card on an object (World window opens if needed).
-function OC.open(player, kindId, obj)
+-- back: the entry of the card this one is opened from (OC.current). Its close (the close key, B) and, for a kind
+-- that asks for it (t._returnNow: the fluid card once its pour is done), the end of its work bring that card back,
+-- which reads fresh. The trough's Transfer left the fluid card up after the pour, and the trough card never came
+-- back to show the new level (QA TG7, Nov 26 2026).
+function OC.open(player, kindId, obj, back)
     local def = OC.kinds[kindId]
     if not (def and player and obj) then return false end
     if not (ZeD_WorldWindow and ZeD_WorldWindow.openObjectCard) then return false end
+    -- A kind that closes in a vehicle says no here, so the hook that asked hands the call back to the game's own
+    -- window; it said yes and the card shut on its first frame, and seated nothing opened at all (QA FL5, Nov 26 2026).
+    if call(player, "getVehicle") and not def.vehicleOk then return false end
     local t = def.resolve(player, obj)
     if not t then return false end
-    return ZeD_WorldWindow.openObjectCard(player:getPlayerNum(), { def = def, t = t }) and true or false
+    return ZeD_WorldWindow.openObjectCard(player:getPlayerNum(), { def = def, t = t, back = back }) and true or false
+end
+
+-- The entry of the card open in player's World window, or nil (what a card hands OC.open as back).
+function OC.current(player)
+    if not (player and ZeD_WorldWindow and ZeD_WorldWindow.getObjectCard) then return nil end
+    local card = ZeD_WorldWindow.getObjectCard(player:getPlayerNum())
+    return card and card.entry or nil
+end
+
+-- Bring back the card of entry back in player pn's window. False when it cannot be had again (its object is
+-- gone, the player is seated or dead): then the caller closes as before. The Animals tab uses it too: a bird
+-- opened from the hutch card's Info goes back to that card (QA TG7 / HU5, Nov 26 2026).
+function OC.backTo(pn, back)
+    if not (back and back.def and back.t and ZeD_WorldWindow and ZeD_WorldWindow.openObjectCard) then return false end
+    local p = getSpecificPlayer(pn or 0)
+    if not p or p:isDead() or (p:getVehicle() and not back.def.vehicleOk) then return false end
+    local okV, v = pcall(back.def.valid, back.t)
+    if not (okV and v) then return false end
+    back._held, back._ownQ = nil, nil   -- (the leash's hold starts over, as on a fresh open)
+    return ZeD_WorldWindow.openObjectCard(pn or 0, back) == true
 end
 
 -- Open the card on an object that may be out of reach (the Animals tab lists
@@ -183,13 +217,27 @@ function OC.openNear(player, kindId, obj, sq)
     local def = OC.kinds[kindId]
     if not (def and player and obj) then return false end
     local leash = def.leash or OC.LEASH
+    if call(player, "getVehicle") and not def.vehicleOk then return false end   -- (no walk from a seat: QA FL5, Nov 26 2026)
     if sq and (math.floor(player:getZ()) ~= sq:getZ() or OC.squareDist(player, sq) > leash - 0.5) then
         if luautils.walkAdj(player, sq) then
             ISTimedActionQueue.add(ZeDOpenCardAction:new(player, kindId, obj))
+            return true
         end
-        return true
+        -- no way there: say no, so a hook hands the call back to the game's own handler rather than doing
+        -- nothing (QA PW9 / FI9, Nov 26 2026)
+        return false
     end
     return OC.open(player, kindId, obj)
+end
+
+-- (Nov 15 2026, pop-outs) A machine's face in a card (the generator, the propane grill, the laundry): a click on it
+-- away from its controls pops the face out on its own (FacePop.lua), or puts it away when it shows. The kind stamps
+-- this before its controls, so a control's zone, stamped after, takes its own clicks. Not a controller stop: the
+-- header's button is (def.popOut, drawHeader).
+function OC.faceZone(card, x, y, w, h, obj)
+    if not (card and card.zone and obj) or card.Type ~= "ZeD_ObjectCard" then return end
+    card:zone({ fid = "oc:face", x = x, y = y, w = w, h = h, body = true, nofocus = true,
+        run = function(cc, p) if ZeD.FacePop and ZeD.FacePop.toggle then ZeD.FacePop.toggle(p, obj) end end })
 end
 
 -- Sprite icon for a world object (a hutch, a trough): the tile's own icon.
@@ -231,13 +279,40 @@ local function browsePhase(e)
     return e._zedPhase
 end
 
+-- (Nov 15 2026, QA's beta 16 pass, p336: "put the tank in" from the grill's card walked a path that swung 6.5
+-- tiles out and back, and the leash closed the card on the way.) What the card itself starts (a press on the card,
+-- its pop-out, a key) holds the leash while those actions are queued (the walk, then the action); then the leash
+-- applies as before (OC.tick). (QA PL3/OC5, Nov 26 2026: the hold was any action, so a walk the card never started
+-- kept the laundry's card open 8 tiles off and the placement card at 6. OC.ownRun marks the actions a press adds
+-- to the queue with the card's entry, and only those hold it.)
+
+-- Run fn(a, b) for the card entry e (a zone's run, a key, a pop-out's control) and mark each action it adds to
+-- player's queue as the card's own, for the leash's hold. e nil: just runs fn.
+function OC.ownRun(e, player, fn, a, b)
+    local TAQ = ISTimedActionQueue
+    if not (e and player and TAQ and TAQ.getTimedActionQueue) then return fn(a, b) end
+    local before = {}
+    local okQ, q = pcall(TAQ.getTimedActionQueue, player)
+    if okQ and q and type(q.queue) == "table" then
+        for _, act in ipairs(q.queue) do before[act] = true end
+    end
+    local r = fn(a, b)
+    okQ, q = pcall(TAQ.getTimedActionQueue, player)
+    if okQ and q and type(q.queue) == "table" then
+        for _, act in ipairs(q.queue) do
+            if type(act) == "table" and not before[act] then act._zedCard = e; e._ownQ = true end
+        end
+    end
+    return r
+end
+
 -- Per-frame upkeep for the open entry: validity, leash, data and browse list.
 -- Returns false when the card should close.
 function OC.tick(e, player)
     local def, t = e.def, e.t
     if not (t and def.valid(t)) then
         -- a kind that keeps going (farm plots) steps to the next one in reach
-        if not def.keepOnLoss then return false end
+        if not def.keepOnLoss then OC.closeWhy = "the object is gone (valid false)"; return false end
         local ok, list = pcall(def.nearby, player)
         if not (ok and list) then return false end
         local live = {}
@@ -253,13 +328,46 @@ function OC.tick(e, player)
         e._browseT = 0
         t = e.t
     end
-    if (player:getVehicle() and not def.vehicleOk) or player:isDead() then return false end
+    if (player:getVehicle() and not def.vehicleOk) or player:isDead() then OC.closeWhy = "in a vehicle or dead"; return false end
     -- the leash applies to a card about a tile (a fluid card about your own
     -- bottles has none)
     local sq = t.sq
     local leash = def.leash or OC.LEASH
-    if sq and (math.floor(player:getZ()) ~= sq:getZ() or OC.squareDist(player, sq) > leash + 0.5) then
-        return false
+    -- (the hold: one of the card's own actions is still queued, OC.ownRun; the queue is read only once the card
+    -- has queued something. Read in place, no helper and no closure: it runs every frame the card is open.)
+    local held = false
+    local TAQ = ISTimedActionQueue
+    if e._ownQ and TAQ then
+        local okQ, q = pcall(TAQ.getTimedActionQueue, player)
+        if okQ and q ~= nil and type(q.queue) == "table" then
+            for _, act in ipairs(q.queue) do
+                if type(act) == "table" and act._zedCard == e then held = true; break end
+            end
+        end
+        if not held then e._ownQ = nil end
+    end
+    e._held = held or nil
+    if sq and not held then
+        -- a kind that stands in for a game window keeps that window's rule (def.gameDist): the game's DistToProper
+        -- from his square to the object's against its own limit, the placement window's 3 (QA PL3, Nov 26 2026: the
+        -- old 3 + 0.5 from the square's middle left the card open at the game's 3.16)
+        local far, dist = math.floor(player:getZ()) ~= sq:getZ(), nil
+        -- a kind may read reach as the game's own window does in its own way (def.farFrom: the hutch's DistToProper
+        -- from the entry square past 5; QA HU8, Nov 26 2026)
+        if not far and def.farFrom then
+            far = def.farFrom(t, player) == true
+        elseif not far and def.gameDist then
+            local psq = player:getCurrentSquare()
+            dist = psq and psq:DistToProper(sq) or 999
+            far = dist > leash
+        elseif not far then
+            dist = OC.squareDist(player, sq)
+            far = dist > leash + 0.5
+        end
+        if far then
+            OC.closeWhy = string.format("out of reach (leash): %.2f tiles of %s, player z %.3f, square z %d, player at %.2f,%.2f", dist or OC.squareDist(player, sq), tostring(leash), player:getZ(), sq:getZ(), player:getX(), player:getY())
+            return false
+        end
     end
     local now = getTimestampMs()
     t._refreshT = (t._refreshT or OC.REFRESH) + sixtieths(t, "_refreshAt", now)
@@ -276,6 +384,12 @@ function OC.tick(e, player)
         e.list = ok and list or { t }
         e.idx = 1
         for i, o in ipairs(e.list) do if o.key == t.key then e.idx = i end end
+    end
+    -- the kind's work is done and the card it came from waits: close, which takes the player back there (QA TG7)
+    if t._returnNow and e.back then
+        t._returnNow = nil
+        OC.closeWhy = "done: back to the card it was opened from"
+        return false
     end
     return true
 end
@@ -416,13 +530,16 @@ function UI.meter(card, x, y, w, label, value, dotC, pct, fillC, zone, lockText)
     local bh = T.fillBarH
     -- ten segments; the help line the meter's own reading ("Water 64%", or the word a low
     -- skill reads), none while the skill locks it
-    if A.drawSegFill(card, x, by, w, bh, A.FILL_SEGS, lockText and 0 or A.fillSegsLit(math.max(0, math.min(100, pct or 0)) / 100),
+    -- QA's visual audit B7, Nov 20 2026: a lock tag was drawn over the bar's right end; locked, the bar stops
+    -- short and the tag sits in the room after it.
+    local barW = lockText and math.max(A.FILL_SEGS, w - UI.tagW(lockText) - T.px(6)) or w
+    if A.drawSegFill(card, x, by, barW, bh, A.FILL_SEGS, lockText and 0 or A.fillSegsLit(math.max(0, math.min(100, pct or 0)) / 100),
             fillC or ac) and not lockText and value and value ~= "" then
         ZeD.Help.set(card, ZeD.tr("UI_ZeD_Bar_Help", A.textCase(label), value))
     end
     if lockText then
         local tw = UI.tagW(lockText)
-        UI.tag(card, x + w - tw - T.px(6), by + math.floor((bh - T.px(16)) / 2), lockText)
+        UI.tag(card, x + w - tw, by + math.floor((bh - T.px(16)) / 2), lockText)
     elseif zone then
         local zx = x + math.floor(w * zone[1] / 100)
         local zw = math.floor(w * (zone[2] - zone[1]) / 100)
@@ -500,6 +617,16 @@ function UI.pick(card, x, y, w, opts)
     local bx = x + w - bw - T.px(2)
     local by = y + math.floor((h - bh) / 2)
     local rx = bx - T.px(8)
+    -- (a full kind drawn at the half card, the director's call OC4, Nov 26 2026: the where, then the tag, give way
+    -- when the name would keep less than 40 units, else the where was drawn over the icon and the name vanished)
+    local nx0 = x + T.px(2) + isz + T.px(8)
+    local need = T.px(40)
+    local whereW = opts.where and (tm:MeasureStringX(T.fontF1, opts.where) + T.px(10)) or 0
+    local tagW = opts.tag and (UI.tagW(opts.tag, opts.tagC ~= nil and opts.tagC ~= T.textDim) + T.px(10)) or 0
+    local gainW = opts.gain and (tm:MeasureStringX(T.fontF3, opts.gain) + T.px(20)) or 0
+    local showWhere, showTag = opts.where ~= nil, opts.tag ~= nil
+    if showWhere and rx - gainW - tagW - whereW - nx0 < need then showWhere = false end
+    if showTag and rx - gainW - tagW - nx0 < need then showTag = false end
     if opts.gain then
         local gf = T.fontF3
         local gw = tm:MeasureStringX(gf, opts.gain)
@@ -507,13 +634,13 @@ function UI.pick(card, x, y, w, opts)
         A.drawStatusDot(card, rx - gw - T.px(10), y + math.floor((h - T.px(6)) / 2), opts.gainC or T.positive, T.px(6))
         rx = rx - gw - T.px(10) - T.px(10)
     end
-    if opts.tag then
+    if showTag then
         local tc = (opts.tagC ~= T.textDim) and opts.tagC or nil
         local tw = UI.tagW(opts.tag, tc ~= nil)
         UI.tag(card, rx - tw, y + math.floor((h - T.px(16)) / 2), opts.tag, tc)
         rx = rx - tw - T.px(10)
     end
-    if opts.where then
+    if showWhere then
         local lf = T.fontF1
         local lw = tm:MeasureStringX(lf, opts.where)
         card:drawText(opts.where, rx - lw, y + math.floor((h - tm:getFontHeight(lf)) / 2), T.textDim.r, T.textDim.g, T.textDim.b, T.textDim.a or 1, lf)
@@ -609,20 +736,23 @@ function UI.cookRows(card, x, y, w, container, on)
                 local toBurn = call(it, "getMinutesToBurn") or 0
                 -- (punch list 224: by the food's own heat, the game's test; an oven on with no power or gas heats nothing)
                 local hot = on and not call(it, "isFrozen") and (call(it, "getHeat") or 0) > 1.6
+                -- the minutes left are game minutes at this food's measured rate (ZeD.CookClock), nil until
+                -- one is measured: the row shows its percent then (QA K12, Nov 25 2026)
+                local CC = ZeD.CookClock
                 if call(it, "isBurnt") then
                     tag, mode, p = ZeD.tr("IGUI_invpanel_Burnt"), "dng", 1
                 elseif call(it, "isCooked") or (toCook > 0 and ct >= toCook) then
                     if hot then
                         tag, mode = ZeD.tr("IGUI_invpanel_Burning"), "dng"
                         p = math.max(0, math.min(1, (ct - toCook) / math.max(1, toBurn - toCook)))
-                        left = math.max(0, math.ceil(toBurn - ct))
+                        left = CC and CC.minutesLeft(it, ct, toBurn, hot) or nil
                     else
                         tag, mode = ZeD.tr("Tooltip_food_Cooked"), "pos"
                     end
                 else
                     p = toCook > 0 and math.max(0, math.min(1, ct / toCook)) or 0
                     tag, mode = hot and ZeD.tr("IGUI_invpanel_Cooking") or ZeD.tr("UI_ZeD_ObjCard_TagRaw"), hot and "acc" or "dim"
-                    left = hot and math.max(0, math.ceil(toCook - ct)) or nil
+                    left = (hot and CC) and CC.minutesLeft(it, ct, toCook, hot) or nil
                 end
             end
             local isz = T.px(16)
@@ -899,6 +1029,13 @@ function ZeD_ObjectCard:focusOf(fid)
 end
 
 function ZeD_ObjectCard:close()
+    -- a card opened from another card goes back to it (the close key, B, its work done; QA TG7, Nov 26 2026)
+    local back = self.entry and self.entry.back
+    if back and OC.backTo(self.playerNum, back) then
+        if ZeD_WorldWindow then ZeD_WorldWindow._closeWhy = nil end
+        return
+    end
+    if ZeD_WorldWindow and not ZeD_WorldWindow._closeWhy then ZeD_WorldWindow._closeWhy = "the card's close (close key, B or a verb)" end
     if ZeD_WorldWindow and ZeD_WorldWindow.closeObjectCard then ZeD_WorldWindow.closeObjectCard(self.playerNum) end
 end
 
@@ -909,8 +1046,12 @@ function ZeD_ObjectCard:press(v)
     local e = self.entry
     if not (player and e) then return end
     if v.confirm then
-        self._confirm = { text = v.confirm, yes = v.label, run = v.run, danger = v.danger and true or false, help = v.help }
-        self._pendingFocus = "oc:confirm:yes"
+        -- (QA FA4, Nov 26 2026: a farm card that stepped to the next plot kept the question up, and Yes dug up the
+        -- neighbour. The question remembers the object it asked about and is good for that one only.)
+        self._confirm = { text = v.confirm, yes = v.label, run = v.run, danger = v.danger and true or false, help = v.help,
+            key = e.t and e.t.key }
+        -- (Nov 16 2026) a question opens on Cancel (digging up a crop, taking a grill apart, emptying), so a second A cannot act
+        self._pendingFocus = "oc:confirm:no"
         return
     end
     if v.jump then
@@ -1006,8 +1147,43 @@ local function tagMark(c, markC)
     return s
 end
 
+-- (Name first, QA Nov 23 2026: the laundry's half card read "Wh..."; the director's rule, as the inventory headings'
+-- InventoryRenderer.headFit) How far the header's right-hand buttons give way so the name keeps its room. Returns
+-- the level, the first that fits the whole name: 0 all shown; 1 the full-view key goes (the face still pops out
+-- from a click on the face, a click on the machine in the world, A at the machine, or its info row: FacePop.lua);
+-- 2 the "n / m" count goes too (the arrows stay). When even level 2 cuts the name, it stays at 2 unless that leaves
+-- less than three letters and the dots; then 3: the arrows go too (walking to the next one still opens its card).
+-- w: the card's width; cx: where the name starts; hasPop / browse: the buttons this card has; countW: the count's
+-- width; pillW: the state tag's width with its gap (0: none). Measures only.
+function ZeD_ObjectCard:headFit(w, cx, name, hasPop, browse, countW, pillW)
+    local T, tm = ZeD.T, ZeD.TM
+    local nf, bsz = T.fontF4, T.buttonH
+    local nameW = tm:MeasureStringX(nf, name)
+    -- (the tag and its gap beside the name; a narrow card's tag moves to its own row when the name needs the room:
+    -- drawHeader's pillBelow)
+    local tagW = (pillW > 0 and w >= T.px(300)) and (pillW + T.px(10)) or 0
+    -- (the last level that changes anything: no arrows, no count to drop; no key, nothing at level 1)
+    local top = browse and 2 or (hasPop and 1 or 0)
+    local room2 = 0
+    for lvl = 0, top do
+        local r = w - T.px(8) - cx - tagW
+        if hasPop and lvl < 1 then r = r - bsz - T.px(10) end              -- (the full-view key and its gap)
+        if browse then
+            r = r - bsz * 2 - T.px(6) - T.px(10)                           -- (the two arrows, their gaps)
+            if lvl < 2 then r = r - countW - T.px(6) end                   -- (the count between them)
+        end
+        if nameW <= r then return lvl end
+        room2 = r
+    end
+    -- (the floor: three letters and the dots, or the whole name when it is shorter)
+    local floorW = math.min(nameW, tm:MeasureStringX(nf, string.sub(name, 1, 3) .. "..."))
+    if browse and room2 < floorW then return 3 end
+    return top
+end
+
 -- The header (37u, a structure line under): the back key, the thing's icon, its name and state
--- tag, and on the right the browse buttons when more of the same kind are in reach.
+-- tag, and on the right the browse buttons when more of the same kind are in reach. The buttons give way to the
+-- name (headFit); a button that gives way is not drawn and stamps no zone, so it has no click and no pad stop.
 function ZeD_ObjectCard:drawHeader(e, hh, win)
     local T, tm = ZeD.T, ZeD.TM
     local def, t = e.def, e.t
@@ -1032,32 +1208,58 @@ function ZeD_ObjectCard:drawHeader(e, hh, win)
         if px then A.drawPxIcon(self, px, cx + T.px(2), iy + T.px(2), isz - 2 * T.px(2)) end
     end
     cx = cx + isz + T.px(8)
-    -- browse (right)
     local rightX = w - T.px(8)
-    if e.list and #e.list > 1 then
-        local f3 = T.fontF3
-        local txt = tostring(e.idx or 1) .. " / " .. tostring(#e.list)
+    -- (Nov 15 2026, pop-outs) a machine's face pops out on its own: the button the radio tab has (expand, or contract
+    -- while it shows). (Nov 15 2026, punch list 248, the director: in the header's top right corner, right of the
+    -- browse arrows, so the controller always has a stop at the top of a face, as the radio tab and the craft tab's
+    -- stations have). It is the first to give way to the name (headFit).
+    -- (the name, its tag and the browse count first: headFit weighs them against the buttons)
+    local f3 = T.fontF3
+    local pillTxt, pillC, pillMark = kindCall(e, def.pill, t)
+    local mark = pillTxt and tagMark(pillC, pillMark) or nil
+    local pillW = pillTxt and (UI.tagW(pillTxt, mark ~= nil) + T.px(8)) or 0
+    local nf = T.fontF4
+    local name = tostring(kindCall(e, def.title, t) or "?")
+    local hasPop = (def.popOut and kindCall(e, def.popOut, t) and t.obj) and true or false
+    local browse = (e.list and #e.list > 1) and true or false
+    local txt = browse and (tostring(e.idx or 1) .. " / " .. tostring(#e.list)) or ""
+    local tw = browse and tm:MeasureStringX(f3, txt) or 0
+    local fit = self:headFit(w, cx, name, hasPop, browse, tw, pillW)
+    self._headFit = fit   -- (for the sims and QA: 0 all shown, 1 no full-view key, 2 no count, 3 no arrows)
+    if hasPop and fit < 1 then
+        local TF = ZeD.TwoWayFull
+        local open = TF and TF.showingObj and TF.showingObj(self.playerNum, t.obj) or false
+        local popX = rightX - bsz
+        local hint = ZeD.tr(open and "UI_ZeD_Radio_CloseFullView" or "UI_ZeD_Radio_FullView")
+        M.drawIconButton(self, popX, by, bsz, open and "contract" or "expand", { hover = hv == "oc:pop", focus = self:focusOf("oc:pop"),
+            hint = hint, id = "oc:pop", win = win })
+        local obj = t.obj
+        self:zone({ fid = "oc:pop", x = popX, y = by, w = bsz, h = bsz, help = hint,
+            run = function(cc, p) if ZeD.FacePop and ZeD.FacePop.toggle then ZeD.FacePop.toggle(p, obj) end end })
+        rightX = popX - T.px(10)
+    end
+    -- browse (right, left of the pop-out button)
+    if browse and fit < 3 then
         local nextX = rightX - bsz
         M.drawIconButton(self, nextX, by, bsz, GLYPH_NEXT, { hover = hv == "oc:next", focus = self:focusOf("oc:next"),
             hint = ZeD.tr("UI_ZeD_ObjCard_Next"), id = "oc:next", win = win })
         self:zone({ fid = "oc:next", x = nextX, y = by, w = bsz, h = bsz, help = ZeD.tr("UI_ZeD_ObjCard_HelpNext"),
             run = function() OC.browse(e, 1); self._confirm = nil; self.scroll:setScrollPos(0) end })
-        local tw = tm:MeasureStringX(f3, txt)
-        local tx = nextX - T.px(6) - tw
-        self:drawText(txt, tx, by + math.floor((bsz - tm:getFontHeight(f3)) / 2), T.textDim.r, T.textDim.g, T.textDim.b, T.textDim.a or 1, f3)
-        local prevX = tx - T.px(6) - bsz
+        -- (the count "n / m" between the arrows, unless it gave way to the name: then the arrows sit side by side)
+        local prevX = nextX - T.px(6) - bsz
+        if fit < 2 then
+            local tx = nextX - T.px(6) - tw
+            self:drawText(txt, tx, by + math.floor((bsz - tm:getFontHeight(f3)) / 2), T.textDim.r, T.textDim.g, T.textDim.b, T.textDim.a or 1, f3)
+            prevX = tx - T.px(6) - bsz
+        end
         M.drawIconButton(self, prevX, by, bsz, GLYPH_PREV, { hover = hv == "oc:prev", focus = self:focusOf("oc:prev"),
             hint = ZeD.tr("UI_ZeD_ObjCard_Prev"), id = "oc:prev", win = win })
         self:zone({ fid = "oc:prev", x = prevX, y = by, w = bsz, h = bsz, help = ZeD.tr("UI_ZeD_ObjCard_HelpPrev"),
             run = function() OC.browse(e, -1); self._confirm = nil; self.scroll:setScrollPos(0) end })
         rightX = prevX - T.px(10)
     end
-    local pillTxt, pillC, pillMark = kindCall(e, def.pill, t)
-    local mark = pillTxt and tagMark(pillC, pillMark) or nil
-    local pillW = pillTxt and (UI.tagW(pillTxt, mark ~= nil) + T.px(8)) or 0
-    local nf = T.fontF4
-    local name = kindCall(e, def.title, t) or "?"
-    local nameRoom = rightX - cx - pillW - T.px(10)
+    -- (the tag's room and its gap; with no tag the name runs to the buttons' own gap: QA Nov 23 2026)
+    local nameRoom = rightX - cx - (pillTxt and (pillW + T.px(10)) or 0)
     -- A narrow card (the half card, 220) with no room for the whole name beside the tag:
     -- the tag goes to a row of its own under the header (prerender draws it), and the name takes the
     -- whole row. A full card never does this, so its header is unchanged.
@@ -1093,12 +1295,15 @@ function ZeD_ObjectCard:drawPillRow(y, txt, mark)
     return ty + T.px(16)
 end
 
--- the verbs in the order they read: the primary one first, the one that starts a question last
+-- the verbs in the order the band at the foot reads them, left to right: the one that starts a
+-- question first, then the rest, the primary one last, at the right where a band's default sits.
+-- A primary verb that can't run keeps its place, greyed, so the default spot never moves
+-- (Hermit, Nov 26 2026: the object cards' verbs go to the band at the foot, as the Mechanics tab's do).
 local function inOrder(list)
     local first, mid, last = {}, {}, {}
     for _, v in ipairs(list) do
-        if v.primary and v.enabled ~= false then first[#first + 1] = v
-        elseif v.danger then last[#last + 1] = v
+        if v.primary then last[#last + 1] = v
+        elseif v.danger then first[#first + 1] = v
         else mid[#mid + 1] = v end
     end
     for _, v in ipairs(mid) do first[#first + 1] = v end
@@ -1106,8 +1311,10 @@ local function inOrder(list)
     return first
 end
 
--- The verbs for the thing, under its name: push buttons (hidden actions per the ZeD setup: a
--- greyed verb with its NEEDS line, or one folded row that opens to them). Returns the y under.
+-- The verbs for the thing: which show (hidden actions per the ZeD setup), where the controller lands,
+-- and under the name only what they need: a greyed verb's NEEDS line, or the one folded row that
+-- opens to the hidden ones. The push buttons themselves are drawn in the band at the foot
+-- (drawVerbBand). Returns the y under.
 function ZeD_ObjectCard:drawVerbs(e, y, win)
     local T = ZeD.T
     local DS = ZeD.Disclose
@@ -1130,34 +1337,17 @@ function ZeD_ObjectCard:drawVerbs(e, y, win)
         end
     end
     self._mainFid = mainFid
-    if #shown == 0 and #hidden == 0 then return y end
-
-    local padX, gap = T.px(8), T.px(6)
-    local bh = T.buttonH
-    local hv = self._hoverFid
-    local vx, vy = padX, y + T.px(6)
-    local maxX = w - padX
-    for i, v in ipairs(shown) do
-        local fid = "oc:verb:" .. tostring(v.id or i)
-        local bw = M.buttonW(v.label)
-        local label = v.label
-        -- A button wider than the whole row (a long verb in the half card, 220, in some languages):
-        -- it is cut to the row, its words ending in "...". The help line still names the verb.
-        if bw > maxX - padX then
-            bw = maxX - padX
-            label = A.truncateText(ZeD.btnCase(label or ""), T.fontF3, bw - T.sp.buttonPadX * 2)
-        end
-        if vx + bw > maxX and vx > padX then vx = padX; vy = vy + bh + gap end
-        UI.button(self, vx, vy, label, { w = bw, h = bh, primary = v.primary and v.enabled ~= false, danger = v.danger,
-            disabled = v.enabled == false, hover = hv == fid, focus = self:focusOf(fid) })
-        local vv = v
-        self:zone({ fid = fid, x = vx, y = vy, w = bw, h = bh, run = function() self:press(vv) end, verb = true,
-            primary = (fid == mainFid) or nil, help = v.help })
-        vx = vx + bw + gap
-    end
-    local cy = (#shown > 0) and (vy + bh + T.px(6)) or (y + T.px(2))
-    -- Show all: one NEEDS line for each greyed verb
+    local greyed = false
     if setting == "all" then
+        for _, v in ipairs(shown) do if not v.canDo then greyed = true; break end end
+    end
+    if #hidden == 0 and not greyed then return y end
+
+    local padX = T.px(8)
+    local hv = self._hoverFid
+    local cy = y + T.px(6)
+    -- Show all: one NEEDS line for each greyed verb
+    if greyed then
         for _, v in ipairs(shown) do
             if not v.canDo then cy = cy + M.drawNeedsLine(self, padX, cy, w - 2 * padX, DS.needsLine(v)) + T.px(4) end
         end
@@ -1192,6 +1382,11 @@ end
 -- as M.drawBand reckons it: the edges, the band's buttons and their gaps, and the dot before the words.
 -- Returns the wrapped lines, or nil when the line fits the band.
 local NO_LABELS = {}   -- (a state line's band: no buttons)
+-- A half card: a kind marked half, or a full kind drawn at the half card where the drawer is held in (the World
+-- window's held-in rule, the director's call OC4, Nov 26 2026). Under 300 units, as drawHeader reckons a narrow card.
+local function narrowCard(def, w)
+    return (def and def.half) or w < ZeD.T.px(300)
+end
 local function footLines(self, w, text, labels)
     if not (text and text ~= "") then return nil end
     local T = ZeD.T
@@ -1277,19 +1472,96 @@ local function drawOwnFoot(self, e, foot, fy, w, win)
     end
 end
 
+-- The verbs' rows in the band at the foot, top row first: as many as fit on a row, packed from the
+-- right so the primary verb ends the bottom row; a card too narrow for them all (the half card, 220,
+-- or long words in some languages) gets a second row above. A button wider than the whole row is cut
+-- to it, its words ending in "..."; the help line still names the verb. Each item: { v, fid, label, bw }.
+local function verbRows(self, w)
+    local T = ZeD.T
+    local shown = self._shown or {}
+    if #shown == 0 then return nil end
+    local edge, gap = T.px(8), T.px(8)   -- (M.drawBand's own edge and gap)
+    local room = w - 2 * edge
+    local rows, row, used = {}, {}, 0
+    for i = #shown, 1, -1 do
+        local v = shown[i]
+        local label = v.label or ""
+        local bw = M.buttonW(label)
+        if bw > room then
+            bw = room
+            label = A.truncateText(ZeD.btnCase(label), T.fontF3, bw - T.sp.buttonPadX * 2)
+        end
+        if #row > 0 and used + gap + bw > room then
+            table.insert(rows, 1, row)
+            row, used = {}, 0
+        end
+        table.insert(row, 1, { v = v, fid = "oc:verb:" .. tostring(v.id or i), label = label, bw = bw })
+        used = used + ((#row > 1) and gap or 0) + bw
+    end
+    table.insert(rows, 1, row)
+    return rows
+end
+
+-- the bottom row's labels, for the room a state line has beside them (footLines)
+local function rowLabels(row)
+    local out = {}
+    for i, b in ipairs(row) do out[i] = b.label end
+    return out
+end
+
+-- Draw the verbs' band at fy: the state line's strip over it when its words don't fit beside the
+-- buttons, then the rows. Each verb is a controller stop pinned with the band (foot = true).
+function ZeD_ObjectCard:drawVerbBand(rows, fy, w, status, lines, win)
+    local T = ZeD.T
+    local hv = self._hoverFid
+    local by = fy
+    if lines then by = by + drawFootStrip(self, by, w, lines, status and status.c) end
+    for ri, row in ipairs(rows) do
+        local last = ri == #rows
+        local spec = { win = win, buttons = {}, noLine = (by > fy) or nil }
+        if last and status and status.text and not lines then spec.status = { text = status.text, color = status.c } end
+        for j, b in ipairs(row) do
+            local v = b.v
+            local can = v.enabled ~= false
+            spec.buttons[j] = { label = b.label, w = b.bw, id = b.fid, help = v.help, disabled = not can,
+                variant = (v.primary and can and "primary") or (v.danger and "danger") or nil,
+                hover = hv == b.fid, focus = self:focusOf(b.fid) }
+        end
+        local _, rects = M.drawBand(self, 0, by, w, spec)
+        for j, b in ipairs(row) do
+            local r = rects.buttons[j]
+            if r then
+                local vv = b.v
+                self:zone({ fid = b.fid, x = r.x, y = r.y, w = r.w, h = r.h, foot = true, verb = true,
+                    primary = (b.fid == self._mainFid) or nil, help = vv.help, run = function() self:press(vv) end })
+            end
+        end
+        by = by + M.bandH()
+    end
+end
+
+-- The card's upkeep (OC.tick), closing it when the tick says so. False when it closed.
+-- (a card kind's own calls run every frame: a throw closes the card or drops that piece,
+-- logged once, rather than repeating each frame)
+function ZeD_ObjectCard:keep(e, player)
+    local okT, alive = pcall(OC.tick, e, player)
+    if not okT then ZeD.logOnce("ObjectCards tick " .. tostring(e.def and e.def.id), alive) end
+    if not (okT and alive) then
+        if ZeD_WorldWindow then ZeD_WorldWindow._closeWhy = "card tick: " .. tostring(okT and OC.closeWhy or alive) end
+        OC.closeWhy = nil
+        self:close()
+        return false
+    end
+    return true
+end
+
 function ZeD_ObjectCard:prerender()
     local e = self.entry
     if not e then return end
     local player = self:player()
     if not player then return end
-    -- (a card kind's own calls run every frame: a throw closes the card or drops that piece,
-    -- logged once, rather than repeating each frame)
-    local okT, alive = pcall(OC.tick, e, player)
-    if not okT then ZeD.logOnce("ObjectCards tick " .. tostring(e.def and e.def.id), alive) end
-    if not (okT and alive) then
-        self:close()
-        return
-    end
+    self._drawnAt = getTimestampMs()   -- (the upkeep off the draw leaves a drawn card to this, OC.upkeep)
+    if not self:keep(e, player) then return end
     local T, tm = ZeD.T, ZeD.TM
     local w, h = self:getWidth(), self:getHeight()
     self._lastZones = self._zones
@@ -1301,6 +1573,12 @@ function ZeD_ObjectCard:prerender()
     fm.win, fm.zone = win, "worldItemCard"
     self:updateHover()
     local def, t = e.def, e.t
+    -- (QA FA4, Nov 26 2026) the card now shows another object than the one the question asked about: the question
+    -- goes without acting
+    if self._confirm and self._confirm.key ~= (t and t.key) then
+        self._confirm = nil
+        self._pendingFocus = "oc:back"
+    end
 
     self:drawBackground(w, h)
     local hh = T.stripH   -- row 1, the shared strip
@@ -1317,15 +1595,17 @@ function ZeD_ObjectCard:prerender()
         self._wantGrab = nil
     end
 
-    -- BODY (one scrolling unit); the band at the foot holds a question, or the kind's state line
+    -- BODY (one scrolling unit); the band at the foot holds a question, else the kind's own band, else the verbs with the
+    -- kind's state line, else the state line alone
     local footH, status = 0, nil
     local foot = nil     -- (def.foot's band: the card's own actions)
     local fLines = nil   -- (a half card's foot words, wrapped into a strip when the band cannot hold them)
+    local vRows = nil    -- (the verbs' rows in the band at the foot)
     local cf = self._confirm
     if cf then
         footH = M.bandH()
         -- (the question band's two buttons: Cancel, then the verb's own word)
-        if def.half then fLines = footLines(self, w, cf.text, { ZeD.tr("UI_Cancel"), cf.yes }) end
+        if narrowCard(def, w) then fLines = footLines(self, w, cf.text, { ZeD.tr("UI_Cancel"), cf.yes }) end
         if fLines then footH = footH + footStripH(fLines) end
     elseif def.foot then
         -- the card's own actions in the band (the trade's Seal offer, Cancel and Accept deal)
@@ -1336,12 +1616,24 @@ function ZeD_ObjectCard:prerender()
         elseif not fok then
             ZeD.logOnce("ObjectCards foot " .. tostring(def.id), fs)
         end
-    elseif def.status then
-        local sok, st = pcall(def.status, t)
-        if sok and st and st.text then
+    else
+        local st = nil
+        if def.status then
+            local sok, s = pcall(def.status, t)
+            if sok and s and s.text then st = s end
+        end
+        vRows = verbRows(self, w)
+        if vRows then
+            -- the verbs' band (a row more when they don't fit one), the state line at its left; words too long
+            -- for the room beside the buttons go in a strip over the band, at either width
+            status = st
+            footH = #vRows * M.bandH()
+            if st then fLines = footLines(self, w, st.text, rowLabels(vRows[#vRows])) end
+            if fLines then footH = footH + footStripH(fLines) end
+        elseif st then
             status = st
             footH = M.bandH()
-            if def.half then fLines = footLines(self, w, st.text, NO_LABELS) end
+            if narrowCard(def, w) then fLines = footLines(self, w, st.text, NO_LABELS) end
             -- (a state line has no buttons, so the strip stands in for the band)
             if fLines then footH = footStripH(fLines) end
         end
@@ -1383,12 +1675,24 @@ function ZeD_ObjectCard:prerender()
     -- jump / follow focus inside the body
     local target = self._jumpTo or self._fid
     if target and needs and target ~= self._followId then
+        -- (Nov 16 2026, punch list 257: the topmost stop is the card's top: a stop in the fixed header over the body
+        -- (the pop-out button) or the body's highest one scrolls the body to the very top, the art over it with it)
+        local topY
         for _, z in ipairs(self._zones) do
+            if z.fid and z.body and not z.nofocus and (not topY or z.y < topY) then topY = z.y end
+        end
+        for _, z in ipairs(self._zones) do
+            if z.fid == target and not z.body and z.y + (z.h or 0) <= viewY + 1 then
+                if off > 0 then scroll:setScrollPos(0) end
+                self._followId = target
+                break
+            end
             if z.fid == target and z.body then
                 local span = math.max(1, totalH - viewH)
                 local cy = z.y - viewY + off
                 local newOff = off
-                if cy < off + T.px(8) then newOff = cy - T.px(8)
+                if topY and z.y <= topY + 1 and cy + z.h <= viewH - T.px(8) then newOff = 0
+                elseif cy < off + T.px(8) then newOff = cy - T.px(8)
                 elseif cy + z.h > off + viewH - T.px(8) then newOff = cy + z.h - viewH + T.px(8) end
                 newOff = math.max(0, math.min(span, newOff))
                 if newOff ~= off then scroll:setScrollPos(newOff / span) end
@@ -1399,7 +1703,7 @@ function ZeD_ObjectCard:prerender()
     end
     self._jumpTo = nil
 
-    -- the band at the foot: the question before the act that asks one, else the kind's state line
+    -- the band at the foot: the question before the act that asks one, else the kind's own band, the verbs or the state line
     local fy = h - footH
     if cf then
         UI.claim(self, 0, fy, w, footH)
@@ -1418,7 +1722,14 @@ function ZeD_ObjectCard:prerender()
             run = function()
                 self._confirm = nil
                 local p = self:player()
-                if p and cf.run then
+                -- (QA FA4: checked again at the press, so Yes never acts on an object it did not ask about)
+                local tNow = e.t
+                local same = tNow ~= nil and tNow.key == cf.key
+                if same and def.valid then
+                    local vok, v = pcall(def.valid, tNow)
+                    same = vok and v and true or false
+                end
+                if p and cf.run and same then
                     local ok2, err = pcall(cf.run, p, e.t, self)
                     if not ok2 then print("[ZeD] ObjectCards: confirm failed: " .. tostring(err)) end
                     e.t._refreshT = OC.REFRESH - 3
@@ -1427,6 +1738,9 @@ function ZeD_ObjectCard:prerender()
     elseif foot then
         UI.claim(self, 0, fy, w, footH)
         drawOwnFoot(self, e, foot, fy, w, win)
+    elseif vRows then
+        UI.claim(self, 0, fy, w, footH)
+        self:drawVerbBand(vRows, fy, w, status, fLines, win)
     elseif status then
         UI.claim(self, 0, fy, w, footH)
         if fLines then
@@ -1501,7 +1815,8 @@ function ZeD_ObjectCard:_pointer()
     end
     if self._wasDown and not down and self._pressFid then
         local z = inside and self:zoneAt(mx, my)
-        if z and z.fid == self._pressFid and z.run then z.run(self, self:player()) end
+        -- (the card's own: what it queues holds the leash, OC.ownRun)
+        if z and z.fid == self._pressFid and z.run then OC.ownRun(self.entry, self:player(), z.run, self, self:player()) end
         self._pressFid = nil
     end
     self._wasDown = down
@@ -1539,8 +1854,37 @@ function OC.cardKey(key, pn)
     local card = ZeD_WorldWindow and ZeD_WorldWindow.getObjectCard and ZeD_WorldWindow.getObjectCard(pn)
     local e = card and card.entry
     if not (e and e.def.onKey and card:pointerOver()) then return end
-    local ok, err = pcall(e.def.onKey, e.t, key, card, true)
+    local ok, err = pcall(OC.ownRun, e, card:player(), function() return e.def.onKey(e.t, key, card, true) end)
     if not ok then print("[ZeD] ObjectCards: key failed: " .. tostring(err)) end
+end
+
+-- (QA PL1/OC2, Nov 26 2026) The upkeep off the draw: a card in a rolled-up or hidden window draws nothing, so
+-- its prerender never ran the leash, valid() or the placement's end, and the card stayed open past its leash with
+-- the game's placement on. A few times a second, each open card not drawn lately gets its tick here.
+-- (every tick: a walk at fast-forward crosses more than a tile in 250 ms, and the placement card was still open at
+-- the game's 4.00 past its 3; the tick's refresh and browse keep their own pace, so this costs the leash alone.
+-- QA PL3 second pass, Nov 26 2026)
+OC.UPKEEP_MS = 0
+OC.UNDRAWN_MS = 100   -- (not drawn for this long: the window is rolled up or hidden)
+function OC.upkeep()
+    local now = getTimestampMs()
+    if now - (OC._upkeepAt or 0) < OC.UPKEEP_MS then return end
+    OC._upkeepAt = now
+    if not (ZeD_WorldWindow and ZeD_WorldWindow.getObjectCard) then return end
+    for pn = 0, 3 do
+        local card = ZeD_WorldWindow.getObjectCard(pn)
+        local e = card and card.entry
+        if e and now - (card._drawnAt or 0) > OC.UNDRAWN_MS then   -- (a drawn card ticks in its own prerender)
+            local player = getSpecificPlayer(pn)
+            if player then card:keep(e, player) end
+        end
+    end
+end
+if Events and Events.OnTick then
+    -- (a hot reload swaps the hook rather than adding a second)
+    if OC._upkeepHook then Events.OnTick.Remove(OC._upkeepHook) end
+    OC._upkeepHook = function() OC.upkeep() end
+    Events.OnTick.Add(OC._upkeepHook)
 end
 
 -- The World window asks for key events once a card that reads keys opens
@@ -1581,8 +1925,15 @@ function ZeD_ObjectCard:buildFocusables(win)
                 x = z.x, y = z.body and (z.y + off) or z.y, w = z.w, h = z.h, id = z.fid, zone = z,
                 isPrimary = z.primary,   -- (where a move into the card lands)
                 onFocus = function(w, el) end,
-                onActivate = function(w, el) if zz.run then zz.run(card, card:player()) end end,
+                onActivate = function(w, el) if zz.run then OC.ownRun(card.entry, card:player(), zz.run, card, card:player()) end end,
                 onCancel = function(w, el)
+                    -- (QA MD4, Nov 26 2026) a kind's own B first (the medic card shuts the game's treatment menu
+                    -- it put up, and the card stays): def.onCancel(t, card) true spends the B
+                    local ce = card.entry
+                    if ce and ce.def and ce.def.onCancel then
+                        local okC, took = pcall(ce.def.onCancel, ce.t, card)
+                        if okC and took then return true end
+                    end
                     if card._confirm then card._confirm = nil else card:close() end
                 end,
                 onDpadDir = zz.dpad and function(w, el, dir)

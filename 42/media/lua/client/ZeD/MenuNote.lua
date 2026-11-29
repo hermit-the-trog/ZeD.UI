@@ -12,6 +12,8 @@
 -- ============================================================================
 
 ZeD = ZeD or {}
-ZeD.MenuNote = { "CONTROLLER", "BUG FIXES" }
+-- (1.0, Hermit, Nov 28 2026: "The note on the corkboard says V1.0. Below it should say please help translate. Just
+-- those three words, one on each line.")
+ZeD.MenuNote = { "PLEASE", "HELP", "TRANSLATE" }
 
 return ZeD.MenuNote

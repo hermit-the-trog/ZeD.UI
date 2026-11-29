@@ -66,8 +66,28 @@ local function isSmoke(it)
     return isSmokable(it) and _safe(function() return instanceof(it, "Food") end, false)
 end
 
-local function isFood(it)
+-- the game's double-click test for food (vanilla ISInventoryPane 990-995): never burnt food, food the
+-- character knows is poison, or raw food the game marks dangerous uncooked (raw chicken) (QA K1-3)
+local function unsafeFood(it, playerObj)
+    if _safe(function() return it:isBurnt() end, false) then return true end
+    if playerObj and _safe(function() return playerObj:isKnownPoison(it) end, false) then return true end
+    return _safe(function() return it:isbDangerousUncooked() and not it:isCooked() end, false)
+end
+
+-- fluid the character knows is tainted (the game's own word for it: bleach, or tainted water when the
+-- sandbox shows it); the game's double-click never drinks it (vanilla ISInventoryPane 1039, 1063) (QA K1-3)
+local function knownTainted(it)
+    -- (QA K1 review: most things have no fluid container; the bare call threw for every food, pill or book in a
+    -- quick list, and the game logs a throw inside pcall under -debug)
+    return _safe(function()
+        local fc = it.getFluidContainer and it:getFluidContainer()
+        return fc ~= nil and fc:isTaintedStatusKnown() == true
+    end, false)
+end
+
+local function isFood(it, playerObj)
     if _safe(function() return it:getCategory() end, "") ~= "Food" then return false end
+    if unsafeFood(it, playerObj) then return false end   -- (QA K1-3)
     if isSmokable(it) then return false end
     if _safe(function() return it:getScriptItem():isCantEat() and not it:getScriptItem():getOpeningRecipe() end, false) then return false end
     local opt = _safe(function() return it:getCustomMenuOption() end, nil)
@@ -75,8 +95,9 @@ local function isFood(it)
     return _safe(function() return it:getHungChange() < 0 end, false) or _safe(function() return it:getOpeningRecipe() ~= nil end, false)
 end
 
-local function isFoodDrink(it)
+local function isFoodDrink(it, playerObj)
     return _safe(function() return it:getCategory() end, "") == "Food" and not isSmokable(it)
+        and not unsafeFood(it, playerObj)   -- (QA K1-3)
         and _safe(function() return it:getCustomMenuOption() end, nil) == drinkWord()
 end
 
@@ -122,6 +143,7 @@ local function byKind(list, better)
     local kinds, order = {}, {}
     for _, it in ipairs(list) do
         local ft = _safe(function() return it:getFullType() end, tostring(it))
+        if knownTainted(it) then ft = ft .. "|tainted" end   -- (a known-tainted bottle never folds into clean ones, QA K1-3)
         local k = kinds[ft]
         if not k then k = { item = it, n = 0 }; kinds[ft] = k; order[#order + 1] = k end
         k.n = k.n + 1
@@ -235,7 +257,8 @@ local GROUPS = {
     { id = "eat", label = "ContextMenu_Eat", test = isFood, act = eat,
       better = function(a, b) return spoilRank(a) < spoilRank(b) end, order = function(x, y) return spoilRank(x.item) < spoilRank(y.item) end,
       off = function(p) return Q.tooFull(p) end },
-    { id = "drink", label = "ContextMenu_Drink", test = function(it) return isWater(it) or isBeverage(it) or isFoodDrink(it) end, act = drink,
+    { id = "drink", label = "ContextMenu_Drink", act = drink,
+      test = function(it, p) return (isWater(it) or isBeverage(it) or isFoodDrink(it, p)) and not knownTainted(it) end,   -- (QA K1-3)
       order = function(x, y) return (isWater(x.item) and 0 or 1) < (isWater(y.item) and 0 or 1) end },
     { id = "smoke", label = "ContextMenu_Smoke", test = isSmoke, act = smoke, usable = canLight },
     { id = "pills", label = "ContextMenu_Take_pills", test = isPills, act = pills },
@@ -249,7 +272,7 @@ function Q.collect(playerObj, g)
     if g.off and g.off(playerObj) then return {} end
     local list = {}
     for _, it in ipairs(carried(playerObj)) do
-        if g.test(it) and (not g.usable or g.usable(playerObj, it)) then list[#list + 1] = it end
+        if g.test(it, playerObj) and (not g.usable or g.usable(playerObj, it)) then list[#list + 1] = it end
     end
     local kinds = byKind(list, g.better)
     if g.order then table.sort(kinds, g.order) end
@@ -311,3 +334,73 @@ function Q.group(id)
 end
 Q.hurt = hurt
 Q.isWater = isWater
+-- the eat and drink verbs, for the item card's Eat and Drink and the controller's held A (QA K1-2):
+-- eat runs the opening recipe first (a sealed can opened, then eaten); drink sips water by thirst
+Q.eat = eat
+Q.drink = drink
+
+-- ---------------------------------------------------------------------------
+-- QUICK EAT, DRINK AND TREAT BY MOUSE (KISS #49): a click on the Hungry, Thirsty or a wound moodle (Bleeding,
+-- Injured) opens the short list the pad's Character wheel shows for Eat, Drink or Medicine, the best pick first, as a
+-- right-click menu at the pointer. The lists are the wheel's own (ZeD_DpadWheels: H.quick, C.medicine), so they keep
+-- its safe rules: no raw meat or known poison, no tainted water, never a good bandage off (QA K1-1 to K1-3).
+-- ZeD_Moodles.lua asks on a click; nil means not one of these, and the click goes on to the world.
+-- ---------------------------------------------------------------------------
+Q.MOODLE_LIST = { HUNGRY = "eat", THIRST = "drink", BLEEDING = "medicine", INJURED = "medicine" }
+
+--- The list for a moodle key ("HUNGRY" ...): entries { name, detail, run, off }, the best first; nil: not one of these.
+function Q.moodleList(playerObj, key)
+    local D = ZeD.DpadWheels
+    local what = Q.MOODLE_LIST[key]
+    if not (what and D and D.H) then return nil end
+    local pn = playerObj:getPlayerNum()
+    if what ~= "medicine" then
+        local list = D.H.quick(playerObj, what) or {}
+        if #list == 0 then
+            -- (the wheel's own reasons: "Can't eat more" when full, else nothing to eat or drink)
+            local why = (what == "eat" and Q.tooFull and Q.tooFull(playerObj)) and getText("Tooltip_CantEatMore")
+                or ZeD.tr(what == "eat" and "UI_ZeD_Wheel_NothingToEat" or "UI_ZeD_Wheel_NothingToDrink")
+            return {}, why
+        end
+        return list
+    end
+    local list = (D.C and D.C.medicine and D.C.medicine(playerObj, pn)) or {}
+    -- the pad's quick pick for Medicine first (the worst wound's treatment), as its chord takes it
+    local best = D.C and D.C.medicinePick and D.C.medicinePick(playerObj, pn)
+    if best then
+        local out = { best }
+        for _, e in ipairs(list) do if e ~= best and not (best.key and e.key == best.key and e.name == best.name) then out[#out + 1] = e end end
+        list = out
+    end
+    return list
+end
+
+--- A click on moodle `key` for player pn at screen x, y: the menu, true when it was one of these moodles.
+function Q.moodleMenu(pn, key, x, y)
+    if not Q.MOODLE_LIST[key] then return false end
+    local p = getSpecificPlayer(pn)
+    if not p or p:isDead() then return false end
+    if getGameSpeed and getGameSpeed() <= 0 then return false end   -- (paused: as the windows, nothing done)
+    local list, why = Q.moodleList(p, key)
+    if not list then return false end
+    if #list == 0 then
+        if why and HaloTextHelper then pcall(HaloTextHelper.addBadText, p, why) end
+        return true
+    end
+    local ctx = ISContextMenu.get(pn, x, y)
+    for _, e in ipairs(list) do
+        local label = e.name or "?"
+        if e.detail and e.detail ~= "" then label = label .. " | " .. tostring(e.detail) end
+        local opt = ctx:addOption(label, p, function(pl) if e.run then e.run(pl, pn) end end)
+        if e.off or not e.run then
+            opt.notAvailable = true
+            if e.off then
+                local tip = ISToolTip:new()
+                tip:initialise()
+                tip.description = tostring(e.off)
+                opt.toolTip = tip
+            end
+        end
+    end
+    return true
+end

@@ -24,8 +24,8 @@
 -- aiming escape rolls only the unpinned halves (FocusManager).
 --
 -- The pins are kept with the character (modData ZeD_WinPinned: charInv,
--- charTabs, worldInv, worldTabs). An older save's single pin (char, world)
--- pins both halves. The single key stays written as "both halves pinned" for
+-- charTabs, worldInv, worldTabs). The tab side starts pinned (KISS #9). An
+-- older save's single pin (char, world) pins both halves. The single key stays written as "both halves pinned" for
 -- anything that still reads it.
 --
 -- A window opts in with ZeD.Halves.attach(win, spec), after ZeD.Curtain.attach:
@@ -53,6 +53,7 @@ local ENDS = { "left", "right" }
 --- older code set it straight on the window.
 function H.isPinned(win, half)
     local s = win._halves
+    if half == "both" then return (s and s.inv.pinned and s.drawer.pinned) or win.pinned == true end
     return (s and s[half] and s[half].pinned) or win.pinned == true
 end
 
@@ -82,6 +83,16 @@ local function load(win)
             i, d = old, old
             t[s.key .. "Inv"], t[s.key .. "Tabs"] = i, d
         end
+        -- The tab side starts pinned: Health, Skills or Craft stay open while he reads them, until he closes the
+        -- page or unpins it; the inventory side keeps rolling as the game's does. Once per window for a save from
+        -- before (its unpinned tab side was the old default, not his pick); an unpin after that stays. (KISS #9)
+        -- (the once-flag lives beside the pins, not in them: a QA script that sets the pins table anew keeps it)
+        local once = md.ZeD_WinPinnedK9 or {}
+        md.ZeD_WinPinnedK9 = once
+        if not once[s.key] then
+            d = true
+            t[s.key .. "Tabs"], once[s.key] = true, true
+        end
         s.inv.pinned, s.drawer.pinned = i == true, d == true
     end)
     win.pinned = s.inv.pinned and s.drawer.pinned
@@ -108,12 +119,14 @@ end
 
 function H.togglePin(win, half)
     local s = win._halves
+    if s and half == "both" then H.setPin(win, nil, not H.isPinned(win, "both")); return end
     if s and s[half] then H.setPin(win, half, not s[half].pinned) end
 end
 
 --- The help line's words for a half's pin.
 function H.help(win, half)
     local on = H.isPinned(win, half)
+    if half == "both" then return ZeD.tr(on and "UI_ZeD_Win_HelpUnpin" or "UI_ZeD_Win_HelpPin") end
     if half == "inv" then
         return ZeD.tr(on and "UI_ZeD_Win_HelpUnpinInv" or "UI_ZeD_Win_HelpPinInv")
     end
@@ -129,6 +142,27 @@ function H.halfAt(win, e)
     return (win._halves.side == e) and "drawer" or "inv"
 end
 
+--- True while neither half has rolled: the window shows as one, and one pin (at the right end, where the window's
+--- single pin always was) pins both halves. (QA's visual noise audit 22, Nov 20 2026: two identical pins in one
+--- title bar.) A half that rolls by itself splits them again: each half's own pin at its own end.
+function H.joined(win)
+    local s = win._halves
+    return s ~= nil and not s.inv.rolled and not s.drawer.rolled and not win._rolled and not s.foldTab
+end
+
+--- What the pin at one end of the bar pins: "both" while the halves are joined, else that end's half.
+function H.pinHalf(win, e)
+    if H.joined(win) then return "both" end
+    return H.halfAt(win, e)
+end
+
+-- a pin's pointer state ("both" keeps its own)
+local function pinState(s, half)
+    local st = s[half]
+    if not st then st = { hover = false }; s[half] = st end
+    return st
+end
+
 -- the inventory's pin is on the rod while the curtain holds it rolled
 local function onRod(win, half)
     return half == "inv" and win._rolled and not win.windowShaded
@@ -140,6 +174,7 @@ end
 function H.pinRect(win, e)
     local s = win._halves
     if not s or onRod(win, H.halfAt(win, e)) then return nil end
+    if e == "left" and H.joined(win) then return nil end   -- (one pin while joined: H.joined)
     local T = ZeD.T
     local sz = T.closeBoxSz
     local r = s[e .. "Rect"]
@@ -193,8 +228,8 @@ function H.drawTitlePins(win)
     for _, e in ipairs(ENDS) do
         local r = H.pinRect(win, e)
         if r then
-            local half = H.halfAt(win, e)
-            ZeD_Window.drawPinBox(win, r, H.isPinned(win, half), s[half].hover)
+            local half = H.pinHalf(win, e)
+            ZeD_Window.drawPinBox(win, r, H.isPinned(win, half), pinState(s, half).hover)
             if focusOn(win, half) and ZeD.Focus and ZeD.Focus.mark then
                 ZeD.Focus.mark(win, r.x, r.y, r.w, r.h, { win = win })
             end
@@ -222,8 +257,8 @@ function H.watch(win, mx, my, down, fresh)
     local s = win._halves
     local on = win:pointerOn()
     for _, e in ipairs(ENDS) do
-        local half = H.halfAt(win, e)
-        local st = s[half]
+        local half = H.pinHalf(win, e)
+        local st = pinState(s, half)
         local r = H.pinRect(win, e)
         if r then
             local inside = on and mx >= r.x and mx < r.x + r.w and my >= r.y and my < r.y + r.h or false
@@ -258,6 +293,33 @@ local function pinElement(half, x, y, w, h, box)
     }
 end
 
+--- Left / Right on a title-bar stop (its onDpadDir): the next stop along the bar, in order. (Nov 16 2026, QA's
+--- beta 19 pass on 214: the window box sits inside the bag pin's stop, which is as wide as the bag strip, so the
+--- D-pad's geometry found nothing to the pin's right.) At either end of the bar, or Up / Down, it hands the move to
+--- the usual pick (false): off the side to the other window, down into the window.
+function H.barStep(w, el, dir)
+    if dir ~= "left" and dir ~= "right" then return false end
+    local name = w._halves and w._halves.zone
+    for zi, z in ipairs(w._focusRing or {}) do
+        if z.zone == name then
+            local els = z.elements or {}
+            for j = 1, #els do
+                if els[j] == el then
+                    local k = j + ((dir == "right") and 1 or -1)
+                    local t = els[k]
+                    if not (t and t.onDpadDir == H.barStep) then return false end   -- (the end, or the rod's pin)
+                    w._focusIdx = zi
+                    z.focusedElementIdx = k
+                    if t.onFocus then t.onFocus(w, t) end
+                    pcall(function() ZeD.uiSound("UISelectListItem") end)
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
 --- The pins as controller stops, window-local, left to right (the rod's pin
 --- where the rod is). A pin on the bar is a stop as wide as the strip under it
 --- (the tab strip under the drawer's, the bag strip under the inventory's): the
@@ -270,8 +332,8 @@ function H.padElements(win)
     for _, e in ipairs(ENDS) do
         local r = H.pinRect(win, e)
         if r then
-            local half = H.halfAt(win, e)
-            local strip = (half == "drawer") and win[s.strip] or win._containerStrip
+            local half = H.pinHalf(win, e)
+            local strip = (H.halfAt(win, e) == "drawer") and win[s.strip] or win._containerStrip
             local x, w = r.x, r.w
             if strip and strip:isVisible() and strip:getWidth() > 0 then x, w = strip:getX(), strip:getWidth() end
             out[#out + 1] = pinElement(half, x, r.y, w, r.h, r)
@@ -289,6 +351,7 @@ function H.padElements(win)
     if box then
         out[#out + 1] = {
             x = box.x, y = box.y, w = box.w, h = box.h, id = "windowbox",
+            tipRect = { x = box.x, y = box.y, w = box.w, h = box.h },   -- (the balloon points at the box itself)
             tip = ZeD.tr("UI_ZeD_WinMenu_Help"), tipSide = "below",   -- (punch list 230: the pointer's help words)
             promptA = function() return ZeD.tr("UI_ZeD_Prompt_Menu") end,
             onFocus = function() end,
@@ -296,6 +359,30 @@ function H.padElements(win)
         }
     end
     table.sort(out, function(a, b) return a.x < b.x end)
+    -- (Nov 16 2026, QA's beta 19 pass on 214: Up from the inventory column's heading, its Filter button, lined up with
+    -- no title-bar stop, so the window box was out of the D-pad's reach. The stops on the bar now share its whole
+    -- width: a gap between two stops goes to the stop on its LEFT (the first stop also reaches the window's left
+    -- edge, and a gap after the last stop goes to it). A stop is never made narrower, and the pins at the bar's right
+    -- end keep their own width, so Up from the top tab and the top bag still land on their pins (a pin stretched over
+    -- the bar would lose to the box on the D-pad's distance test). Up from anywhere at the window's top lands on the
+    -- bar, and Right walks to the box. The marks still draw on the pins' and the box's own squares; the rod's pin,
+    -- outside the window, is left as it is.)
+    local ww = win:getWidth()
+    local inside = {}
+    for _, el in ipairs(out) do
+        if el.x >= 0 and el.x < ww then
+            inside[#inside + 1] = el
+            el.onDpadDir = H.barStep   -- (Left / Right walk the bar in order: the box sits inside the bag pin's stop)
+        end
+    end
+    for i, el in ipairs(inside) do
+        if i == 1 and el.x > 0 then el.w, el.x = el.w + el.x, 0 end
+        local nextX = (i < #inside) and inside[i + 1].x or ww
+        local reach = 0
+        for j = 1, i - 1 do reach = math.max(reach, inside[j].x + inside[j].w) end
+        -- (the gap to the next stop, or to the window's edge when nothing before already reaches it)
+        if el.x + el.w < nextX and (i < #inside or reach < ww) then el.w = nextX - el.x end
+    end
     return out
 end
 
@@ -796,10 +883,90 @@ end
 --- curtain still answer every other caller: a shade or unshade from anywhere
 --- else (a double-click, Y, a tab's key) rolls or unrolls both halves with it,
 --- and a roll or unroll of the curtain by hand moves the inventory half.
+-- ---------------------------------------------------------------------------
+-- Grid width (the director, Nov 22 2026: "In grid mode, can the width of the inventory hug the grid width? That is,
+-- shrink to reduce white space.")
+-- While the inventory side shows only grids of ZeD's own cells (content._hugN, set by InventoryRenderer each frame:
+-- the number of columns, side by side or one), the window's width is set so the side is whole cells and their
+-- margins (InventoryRenderer.hugInvW): at rest the widest whole width at or under what it has, so the grid shrinks;
+-- under a resize drag the nearest whole width, worked out again from the pointer each frame, so the drag snaps by
+-- whole cells and is never fought. The tab half and the drawer are left as they are: only the window's width
+-- changes, by the inventory side's difference. The edge kept is the one not dragged; at rest the window's own (the
+-- Character window's right edge, its anchor; the World window's left). Back to a list, the side gets its list width
+-- again: one column, the window's saved inventory width (_baseInvW, never changed while hugging); side-by-side
+-- columns, the width they had before hugging when their count is the same. Left alone while a drawer slides, while
+-- the cap holds back part of an opened drawer (_drawerCapLost: given back as it closes), rolled or hidden.
+-- ---------------------------------------------------------------------------
+
+-- Resize the window so its inventory side goes from invW to want (px), within maxW; returns the side's new width.
+local function hugResize(win, invW, want, maxW)
+    local w0, x0 = win:getWidth(), win:getX()
+    local nw = math.min(w0 + (want - invW), maxW)
+    if nw == w0 then return invW end
+    -- (Java's setWidth clamps to minimumWidth: lower it first; the window sets its own again after this, H.invMin)
+    if nw < (win.minimumWidth or 0) then win.minimumWidth = nw end
+    win:setWidth(nw)
+    local keepRight
+    if win._resizing then
+        keepRight = (win._resizeMode == "w" or win._resizeMode == "sw")   -- (the left edge is the one dragged)
+    else
+        keepRight = win._anchorRightEdge ~= nil
+    end
+    -- (width first, then x: setX clamps against the current width)
+    if keepRight then win:setX(x0 + w0 - win:getWidth()) end
+    if win._lastSetX ~= nil then win._lastSetX = win:getX() end
+    if win._anchorRightEdge ~= nil then win._anchorRightEdge = win:getX() + win:getWidth() - (win._drawerCapPush or 0) end
+    return invW + (win:getWidth() - w0)
+end
+
+--- The window's inventory side after the grid's hug (call where the side's width is the residual, every frame).
+--- invW: the side's width (px); still: no drawer sliding this frame; maxW: the window's widest. Returns the width.
+function H.gridHug(win, content, invW, still, maxW)
+    local R = ZeD.InventoryRenderer
+    if not (R and R.hugInvW and content) then return invW end
+    if not still or win._rolled or invW <= 0 or not content:getIsVisible() or (win._drawerCapLost or 0) > 0 then
+        return invW
+    end
+    local n = content._hugN
+    local g = win._gridHug
+    if not n then
+        if not g then return invW end
+        -- back to a list: its width again
+        win._gridHug = nil
+        local want
+        if g.n == 1 and (content._hugCols or 1) == 1 and (win._drawerEffW or 0) < 1 then
+            want = ZeD.T.px(win._baseInvW or 372)
+        elseif g.n == (content._hugCols or 1) then
+            want = g.from
+        end
+        if not want then return invW end
+        return hugResize(win, invW, want, maxW)
+    end
+    -- (a new count of columns starts from the width it has now: the windows set that count's own width first)
+    if not g or g.n ~= n then win._gridHug = { n = n, from = invW } end
+    local xfer = content._hugXfer or 0
+    local want = R.hugInvW(invW, n, xfer, win._resizing == true)
+    -- (the nearest whole width may be past the window's widest: the one under it)
+    if want > invW and win:getWidth() + (want - invW) > maxW then want = R.hugInvW(invW, n, xfer, false) end
+    if want == invW then return invW end
+    return hugResize(win, invW, want, maxW)
+end
+
+--- The least inventory side the window allows (px): its 200 units, or, while one grid column hugs, the narrowest
+--- whole width (three cells, a little under 200 units), so the window's minimum never holds it past its cells.
+function H.invMin(win, content)
+    local T, R = ZeD.T, ZeD.InventoryRenderer
+    local least = T.px(200)
+    if win._gridHug and content and content._hugN == 1 and R and R.hugInvW then
+        least = math.min(least, R.hugInvW(0, 1, 0, false))
+    end
+    return least
+end
+
 function H.attach(win, spec)
     win._halves = spec
     spec.inv = { pinned = false, rolled = false, hand = false }
-    spec.drawer = { pinned = false, rolled = false }
+    spec.drawer = { pinned = true, rolled = false }   -- (the tab side starts pinned, KISS #9)
     load(win)
     local baseShade = win.setWindowShaded
     win.setWindowShaded = function(self, shaded)

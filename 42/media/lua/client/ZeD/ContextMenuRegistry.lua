@@ -669,6 +669,19 @@ local function objectIconOf(option)
     return nil
 end
 
+--- True when the game's menu (or the menu its submenu hangs from) set zedKeepOrder = true: both looks keep its
+--- rows in the order they were added and draw each option's own iconTexture (no name-to-icon map, no regrouping,
+--- no pins first, no "More" flattening). ISContextMenu.get clears it (Overrides/ContextMenu.lua), so a caller sets
+--- it after get, before the next frame. (QA belt row run, Nov 22 2026)
+function Registry.keepsOrder(menu)
+    local m, hops = menu, 0
+    while type(m) == "table" and hops < 8 do
+        if m.zedKeepOrder == true then return true end
+        m, hops = m.parent, hops + 1
+    end
+    return false
+end
+
 -- Translate a single vanilla option into an ActionDef
 local function makeActionDef(option, index, vanillaMenu, target)
     local def = {}
@@ -684,9 +697,19 @@ local function makeActionDef(option, index, vanillaMenu, target)
     -- them to the cell's foreground color (iconTintable = true). Vanilla's
     -- iconTexture / itemForTexture are already colored and must not be
     -- tinted: an item sprite collapsed to one color is destroyed.
-    def.iconTexture, def.pxIcon = resolveIconForName(option.name)
+    -- A menu that set zedKeepOrder (the belt's bag menu) draws each row's own icon as it was added: no
+    -- name-to-icon map, no bag fallback, no tint, and one group for every row, so no rule splits the rows.
+    -- (QA belt row run, Nov 22 2026)
+    local keep = Registry.keepsOrder ~= nil and Registry.keepsOrder(vanillaMenu)
+    if keep then
+        def.category = "ACTION"
+        def.iconTexture = option.iconTexture or nil
+    else
+        def.iconTexture, def.pxIcon = resolveIconForName(option.name)
+    end
     if def.iconTexture then
-        def.iconTintable = true
+        -- (a kept-order row's own texture is already colored: never tinted)
+        def.iconTintable = not keep
     else
         def.iconTexture = option.iconTexture or nil
         if not def.iconTexture and option.itemForTexture and option.itemForTexture.getTexture then
@@ -702,7 +725,38 @@ local function makeActionDef(option, index, vanillaMenu, target)
     if option.zedPx and ZeD.PxIcon and ZeD.PxIcon.has(option.zedPx) then
         def.iconTexture, def.pxIcon, def.iconTintable = ZeD.PxIcon.tex(option.zedPx, 16), option.zedPx, true
     end
-    if not def.iconTexture then   -- (punch list 200; untinted, cropped to its drawn pixels)
+    -- (Nov 21 2026, QA B0-1) A row whose target is a bag (vanilla's Move to lists each worn or
+    -- held bag by its own name, with the bag's ItemContainer as param1) gets the backpack icon
+    -- when its name found none: Fanny Pack, Leather Satchel and every modded bag read alike.
+    if not keep and not def.iconTexture and ZeD.PxIcon and ZeD.PxIcon.has("backpack") then
+        local ok, isBag = pcall(function()
+            local c = option.param1
+            return c and instanceof(c, "ItemContainer") and c:getContainingItem() ~= nil
+        end)
+        if ok and isBag then
+            def.iconTexture, def.pxIcon, def.iconTintable = ZeD.PxIcon.tex("backpack", 16), "backpack", true
+        end
+    end
+    -- (QA rt_menus, Nov 24 2026: "no icon: Corpse") A row that moves things into a container named by its own name
+    -- (Move to's loot row, called after the World window's container on show: a body, a car's trunk, a crate) gets
+    -- that container's picture from the World window's strip, else the game's box. The container is the option's
+    -- param1 (ZeD's Move to), or the game's loot page's for its Put in / loot row (onPutItems, param1 the player).
+    if not keep and not def.iconTexture and ZeD_WorldWindow and ZeD_WorldWindow.containerIcon then
+        local ok, inv, pn = pcall(function()
+            local c = option.param1
+            if c and instanceof(c, "ItemContainer") then return c, option.param2 end
+            if ISInventoryPaneContextMenu and option.onSelect == ISInventoryPaneContextMenu.onPutItems and type(c) == "number" then
+                local lp = getPlayerLoot(c)
+                return lp and lp.inventory, c
+            end
+            return nil
+        end)
+        if ok and inv then
+            def.iconTexture = ZeD_WorldWindow.containerIcon(inv, type(pn) == "number" and pn or 0)
+            def.iconTrim = def.iconTexture ~= nil   -- (the game's container art: colored, cropped like an object's)
+        end
+    end
+    if not keep and not def.iconTexture then   -- (punch list 200; untinted, cropped to its drawn pixels)
         def.iconTexture = objectIconOf(option)
         def.iconTrim = def.iconTexture ~= nil
     end
@@ -904,6 +958,11 @@ function Registry.buildActionsFromVanilla(options, target, vanillaMenu)
     for i, opt in ipairs(options) do
         tree[#tree + 1] = makeActionDef(opt, i, vanillaMenu, target)
     end
+    -- a kept-order menu stays as built; the mark tells applyPins to leave it be (QA belt row run, Nov 22 2026)
+    if Registry.keepsOrder(vanillaMenu) then
+        tree.zedKeepOrder = true
+        return tree
+    end
     flattenMoreSubmenus(tree)
     return tree
 end
@@ -949,6 +1008,8 @@ end
 --- Lua's table.sort is not stable, so the order comes from buckets instead:
 --- pinned in input order, then the rest in input order.
 function Registry.applyPins(tree, _target, pn)
+    -- (a kept-order menu's rows stay in the order they were added: Registry.keepsOrder) (QA belt row run, Nov 22 2026)
+    if tree and tree.zedKeepOrder then return tree end
     local pins = getPinsModData(pn) or {}
     -- Mark pinned flags first
     for _, def in ipairs(tree) do
@@ -1086,6 +1147,28 @@ local function isJavaList(v)
     return type(v) == "userdata" and v.size ~= nil and v.get ~= nil
 end
 
+-- A world right-click's target as the game really sends it: a Lua table of IsoObjects (vanilla's
+-- ISObjectClickHandler builds it), where an inventory right-click's table holds items. The first entry tells
+-- them apart: a userdata that is no InventoryItem is a world object (QA B5-5)
+local function isWorldTable(v)
+    if type(v) ~= "table" then return false end
+    local first = v[1]
+    if type(first) ~= "userdata" then return false end
+    return not (instanceof and instanceof(first, "InventoryItem"))
+end
+
+-- A world target of either kind: how many objects it holds, and the one at index i (0-based, as a Java list is)
+local function worldCount(list)
+    if type(list) == "table" then return #list end
+    local sz = 0
+    pcall(function() sz = list:size() end)
+    return sz
+end
+local function worldGet(list, i)
+    if type(list) == "table" then return list[i + 1] end
+    return list:get(i)
+end
+
 -- The first InventoryItem of an inventory selection. An inventory right-click
 -- sends either { item1, item2, ... } or an ISInventoryPane-style wrapper
 -- { items = { item1, ... }, ... }; both are read.
@@ -1105,7 +1188,7 @@ function Registry.getMetaFor(target)
     if not target then return "" end
     -- a world right-click (a Java ArrayList): no item meta applies - the
     -- target card shows the object's name and the meta stays empty
-    if isJavaList(target) then return "" end
+    if isJavaList(target) or isWorldTable(target) then return "" end
     -- an inventory right-click: the first selected item speaks for the selection
     local item = target
     if type(target) == "table" then
@@ -1135,12 +1218,11 @@ end
 --   3. any IsoDeadBody
 -- Nothing fits: returns nil, and the caller shows the floor.
 local function pickWorldObject(list)
-    if not isJavaList(list) then return nil end
-    local sz = 0
-    pcall(function() sz = list:size() end)
+    if not (isJavaList(list) or isWorldTable(list)) then return nil end
+    local sz = worldCount(list)
     -- Pass 1: characters
     for i = 0, sz - 1 do
-        local obj = list:get(i)
+        local obj = worldGet(list, i)
         if obj and safeCall(obj, "getDescriptor") then
             return obj, (safeCall(obj, "getFullName")
                          or safeCall(obj, "getDisplayName")
@@ -1150,7 +1232,7 @@ local function pickWorldObject(list)
     end
     -- Pass 2: named objects
     for i = 0, sz - 1 do
-        local obj = list:get(i)
+        local obj = worldGet(list, i)
         if obj then
             local name = safeCall(obj, "getName") or safeCall(obj, "getObjectName")
             if name and name ~= "" and name ~= "null" and name ~= "IsoObject" then
@@ -1160,7 +1242,7 @@ local function pickWorldObject(list)
     end
     -- Pass 3: corpses, by class name (the getCorpse / isCorpse flags vary)
     for i = 0, sz - 1 do
-        local obj = list:get(i)
+        local obj = worldGet(list, i)
         if obj then
             local cls = safeCall(obj, "getClass")
             local clsName = cls and safeCall(cls, "getName") or ""
@@ -1179,7 +1261,7 @@ function Registry.getTargetDisplay(target)
     if not target then return "", nil end
 
     -- a world right-click (a Java ArrayList)
-    if isJavaList(target) then
+    if isJavaList(target) or isWorldTable(target) then
         local obj, name = pickWorldObject(target)
         if obj and name then
             local tex = safeCall(obj, "getTexture") or safeCall(obj, "getSprite")

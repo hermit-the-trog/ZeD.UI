@@ -18,7 +18,7 @@
 --
 -- The game's behaviour is kept: F1 and the controller's Help wheel toggle it, the game pauses
 -- while it is open, and other windows open it on a topic (SurvivalGuide.openEntry). F1 opens it on
--- the topic for what you are doing (the active Character or World tab). It no longer opens by
+-- the topic for what you are doing (the active Character or World tab), else the book on its contents (KISS #61). It no longer opens by
 -- itself when a game starts (punch list 122): ZeD_GuideBubble.lua offers it as a bubble out of
 -- the belt's Messages icon, once ever.
 -- ============================================================================
@@ -701,9 +701,15 @@ Rules.SurvivalGuide_eating_drinking_title = function()
                 seen[ft] = true
                 local sc = it:getScriptItem()
                 local fresh, rot = sc and sc:getDaysFresh() or 0, sc and sc:getDaysTotallyRotten() or 0
-                local kcal = 0
-                pcall(function() kcal = it:getCalories() end)
-                rows[#rows + 1] = { tostring(it:getDisplayName()), (fresh > 0 and fresh < 1000000) and fmt(fresh) or "-", (rot > 0 and rot < 1000000) and fmt(rot) or "-", fmt(kcal) }
+                -- calories only where the game's food tooltip shows them: the Nutritionist trait, or a packaged
+                -- food whose label the character can read (ZeD.seesNutrition); the name as the game shows it
+                -- to this character, Herbalist berries and mushrooms included (ZeD.herbalName; QA K3/K17, Nov 25 2026)
+                local kcal = "-"
+                if ZeD.seesNutrition and ZeD.seesNutrition(it, p) then
+                    pcall(function() kcal = fmt(it:getCalories()) end)
+                end
+                local name = (ZeD.herbalName and ZeD.herbalName(it, p)) or it:getDisplayName()
+                rows[#rows + 1] = { tostring(name), (fresh > 0 and fresh < 1000000) and fmt(fresh) or "-", (rot > 0 and rot < 1000000) and fmt(rot) or "-", kcal }
             end
         end
     end)
@@ -877,8 +883,15 @@ function ZeD_GuideWindow:buildList(g)
     for _, s in ipairs(self.sections or {}) do
         local shown = {}
         for _, t in ipairs(s.topics) do if matches(t, q) then shown[#shown + 1] = t end end
-        if q == "" or #shown > 0 then
-            local folded = q == "" and self.closed[s.id]
+        -- (QA's visual noise audit, Words, Nov 20 2026: a Find put every hit under its own section head with "(1)";
+        -- the hits are one flat list now, each with its section as a dim word at the right)
+        if q ~= "" then
+            for _, t in ipairs(shown) do
+                g.rows[#g.rows + 1] = { x = 0, y = y, w = g.list.w, h = rowH, topic = t, id = t.id, chapter = s.title }
+                y = y + rowH
+            end
+        elseif #shown > 0 or q == "" then
+            local folded = self.closed[s.id]
             g.rows[#g.rows + 1] = { x = 0, y = y, w = g.list.w, h = catH, section = s, count = #shown, folded = folded, id = "s:" .. s.id }
             y = y + catH
             if not folded then
@@ -1256,7 +1269,15 @@ function ZeD_GuideWindow:prerender()
                 local onFocus = focus and ZeD.Focus.mark(self, r.x, r.y, r.w, r.h, focusOpts(self), nil)
                 local col = onFocus and T.textOnFocus or tc
                 local nx = r.x + px(U.PAD) * 2 + px(4)
-                self:drawText(A.truncateText(r.topic.title, T.fontF2, r.w - (nx - r.x) - px(U.PAD)), nx, r.y + math.floor((r.h - fh(T.fontF2)) / 2), col.r, col.g, col.b, col.a or 1, T.fontF2)
+                local right = r.x + r.w - px(U.PAD)
+                if r.chapter then
+                    local cw = math.min(tw(T.fontF1, r.chapter), math.floor(r.w * 0.4))
+                    local ch = A.truncateText(r.chapter, T.fontF1, cw)
+                    local cc = onFocus and T.textOnFocus or td
+                    self:drawText(ch, right - tw(T.fontF1, ch), r.y + math.floor((r.h - fh(T.fontF1)) / 2), cc.r, cc.g, cc.b, cc.a or 1, T.fontF1)
+                    right = right - tw(T.fontF1, ch) - px(8)
+                end
+                self:drawText(A.truncateText(r.topic.title, T.fontF2, right - nx), nx, r.y + math.floor((r.h - fh(T.fontF2)) / 2), col.r, col.g, col.b, col.a or 1, T.fontF2)
             end
         end
     end
@@ -1577,6 +1598,7 @@ local function listIndex(self)
 end
 
 function ZeD_GuideWindow:onJoypadDown(button, joypadData)
+    if ZeD.padStart and ZeD.padStart(button, joypadData, self.playerNum) then return end   -- (Start pauses: punch list 263)
     if button == Joypad.BButton then self:close(); return end
     if button == Joypad.LBumper then self:step(-1); self.zone = "list"; return end
     if button == Joypad.RBumper then self:step(1); self.zone = "list"; return end
@@ -1695,12 +1717,12 @@ end
 
 --- Open on a topic: an id (tostring of a SurvivalGuideEntry) or a title key; the book or the window. Every open
 --- hides the spoilers again and reads the rules afresh.
-function W.open(pn, want)
+function W.open(pn, want, atContents)
     -- (the guide opened by any road ends the first-game bubble: nothing is left to offer)
     if ZeD.GuideBubble and ZeD.GuideBubble.done then ZeD.GuideBubble.done("opened") end
     W.spoil = {}
     W._rulesC = {}
-    if W.useBook() then return ZeD.GuideBook.open(pn or 0, want) end
+    if W.useBook() then return ZeD.GuideBook.open(pn or 0, want, atContents) end
     return W.openWindow(pn, want)
 end
 
@@ -1749,7 +1771,9 @@ function W.toggle(pn)
     if win and win:isReallyVisible() then win:close(); return end
     local B = ZeD.GuideBook
     if B and B.isOpen and B.isOpen(pn or 0) then B.close(pn or 0); return end
-    W.open(pn, W.contextTopicKey())
+    -- (KISS #61: with no tab topic to land on, the book opens on its contents)
+    local topic = W.contextTopicKey()
+    W.open(pn, topic, topic == nil)
 end
 
 --- Escape closes an open guide, window or book (ZeD.EscapeTakers); true when it took the key.

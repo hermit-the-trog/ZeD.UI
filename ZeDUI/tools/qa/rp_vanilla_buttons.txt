@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/rp_vanilla_buttons.txt  (Nov 28 2026, QA): the game's own green and red buttons with ZeD OFF, a
+# reference picture for the director (rp_vanilla_buttons.lua). The runner writes the save's mod list with ZeDQAShim in
+# place of ZeD_UI:
+#   zedqa_mods_run.ps1 -ModList gallery_v1_b_van_mods.txt -NoZeD -Mode fullscreen4k -Manifest rp_vanilla_buttons.txt
+#   zedqa_mods_run.ps1 -ModList gallery_v1_b_van_mods.txt -NoZeD -Mode windowed -Width 1280 -Height 800 -Manifest rp_vanilla_buttons.txt
+rp_vanilla_buttons.lua | rpvb | timeout=120

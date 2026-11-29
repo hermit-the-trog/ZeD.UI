@@ -11,7 +11,8 @@
 -- it (the plain words for what the pointer is over, the controller's prompts).
 -- Mouse and controller (D-pad between the list, the cards' buttons and the band;
 -- A presses, B closes; the cards are a panel A takes and the D-pad scrolls, B lets
--- go). Its notices are speech balloons out of the Messages note on the belt for
+-- go). Its notices are speech balloons out of the Messages notice in the screen's
+-- corner (ZeD_ErrorBox.lua; the belt's note before, Nov 22 2026) for
 -- six seconds, so every notice comes out of the one place
 -- (they were corner toasts once; ZeD_Bubbles.layoutNoticeBalloons); a click
 -- opens the window on that source.
@@ -118,7 +119,11 @@ function ZeD_MessagesWindow:close()
     self:removeFromUIManager()
     -- (a guest's window leaves player one's own focus where it is)
     local own = JoypadState.players[self.playerNum + 1]
-    if own and (not wasGuest or own.focus == self) then setJoypadFocus(self.playerNum, nil) end
+    -- (punch list 228f (beta 19, Nov 16 2026): the player's own window gives the pad back where it came from, as the
+    -- seat chooser does (ZeD.Seats.padBack); it left it on nothing)
+    local Se = ZeD.Seats
+    if own and not wasGuest and Se and Se.padBack then Se.padBack(self)
+    elseif own and (not wasGuest or own.focus == self) then setJoypadFocus(self.playerNum, nil) end
 end
 
 -- the sources in list order, and the chosen one (the first when none or gone)
@@ -337,6 +342,7 @@ function ZeD_MessagesWindow:layout()
     sb.visible = g.needsBar == true
     sb.width, sb.arrowH = sbW, sbW
     sb.x, sb.y, sb.height = w - sbW, ca.y, ca.h
+    sb.inRight = true   -- (its rect holds the window's right line: the bar's line is the frame's)
     sb:setBarSize(ca.h / math.max(1, ch))
     if not sb.dragging then sb.scrollPos = maxS > 0 and math.min(1, self.scroll / maxS) or 0 end
     g.sb = sb
@@ -443,6 +449,13 @@ function ZeD_MessagesWindow:prerender()
         Mo.drawEmptyLine(self, px(U.PAD), g.list.y + px(8), g.list.w - px(U.PAD) * 2, tr("UI_ZeD_Msg_None"))
     end
 
+    -- (punch list 228i (beta 19, Nov 16 2026): the window box holds the pad, its mark, as the chat window draws its
+    -- own; Organisms draws the box's mark only for a window on ZeD's focus ring, and this one keeps its own zones)
+    if joy and self.zone == "box" then
+        local wb = self:windowBoxRect()
+        if wb then ZeD.Focus.mark(self, wb.x, wb.y, wb.w, wb.h, focusOpts(self), nil) end
+    end
+
     -- the cards (clipped to their area)
     local ca = g.cardsArea
     -- (the controller on the panel: its mark; taken with no button in view focused, a ring. Nov 15 2026, punch
@@ -467,7 +480,9 @@ function ZeD_MessagesWindow:prerender()
                 kcol = (it.tone == "good" and T.positive) or (it.tone == "bad" and T.danger) or T.textDim
             end
             local kw = Mo.drawTag(self, c.x + px(U.CARD_PAD), hy, tr(kindKey), kcol)
-            local meta = self.sel .. " | " .. tostring(it.when or "") .. ((it.done and it.answer) and (" | " .. tr("UI_ZeD_Msg_Answered", it.answer)) or "")
+            -- (QA's visual noise audit 39, Nov 20 2026: each note repeated the source picked in the list; the head
+            -- says when only)
+            local meta = tostring(it.when or "") .. ((it.done and it.answer) and (" | " .. tr("UI_ZeD_Msg_Answered", it.answer)) or "")
             self:drawText(A.truncateText(meta, T.fontF1, c.w - kw - px(U.CARD_PAD) * 3), c.x + px(U.CARD_PAD) * 2 + kw, c.y + math.floor((px(U.CARD_HEAD_H) - fh(T.fontF1)) / 2), td.r, td.g, td.b, td.a or 1, T.fontF1)
             A.drawDividerH(self, c.x, c.y + px(U.CARD_HEAD_H), c.w, false)
             -- the text
@@ -487,7 +502,9 @@ function ZeD_MessagesWindow:prerender()
                 local o = _cardBtn
                 o.hover, o.focus, o.win = hov, focused and focusOpts(self) or nil, self
                 o.help = (b.ticket and tr("UI_ZeD_Tk_NoteOpenHelp")) or (b.bans and tr("UI_ZeD_Adm_NoteOpenHelp")) or (b.invite and tr("UI_ZeD_Cl_NoteOpenHelp")) or (b.copy and tr("UI_ZeD_Msg_HelpCopy")) or (b.openMods and tr("UI_ZeD_Msg_HelpOpenInMods")) or tr("UI_ZeD_Msg_HelpCardButton", b.label)
-                Mo.drawButton(self, b.x, b.y, b.w, b.h, b.label, b.primary and "primary" or "default", self._down == b, nil, o)
+                -- (audit 39: two cards' "Ok" and "Mark all read" all wore the accent; the band's verb keeps it, a
+                -- card's buttons are plain)
+                Mo.drawButton(self, b.x, b.y, b.w, b.h, b.label, "default", self._down == b, nil, o)
             end
         end
     end
@@ -543,6 +560,8 @@ function ZeD_MessagesWindow:getFooterPrompts()
     local move = P and P.padNote and P.padNote(tr("UI_ZeD_Msg_DpadMove")) or tr("UI_ZeD_Msg_DpadMove")
     -- (the cards' panel, Nov 15 2026, punch list 236: on it, A takes it; taken, the D-pad scrolls, A presses the
     -- button in view and B lets go)
+    -- (228i: on the window box, A pulls its menu down)
+    if self.zone == "box" then return { move, { glyph = "A", label = tr("UI_ZeD_Prompt_Menu") }, { glyph = "B", label = getText("UI_Close") } } end
     if self.zone == "cards" and not self.asking then
         if not self.cardsGrab then
             return { move, { glyph = "A", label = tr("UI_ZeD_Terms_PromptScroll") }, { glyph = "B", label = getText("UI_Close") } }
@@ -831,6 +850,7 @@ local function padScroll(self, dir)
 end
 
 function ZeD_MessagesWindow:onJoypadDown(button, joypadData)
+    if ZeD.padStart and ZeD.padStart(button, joypadData, self.playerNum) then return end   -- (Start pauses: punch list 263)
     if button == Joypad.BButton then
         if self.asking then self:cancelAsk()
         elseif self.zone == "cards" and self.cardsGrab then self:grabCards(false); sound("UISelectListItem")
@@ -838,6 +858,14 @@ function ZeD_MessagesWindow:onJoypadDown(button, joypadData)
         return
     end
     if button ~= Joypad.AButton then return end
+    if self.zone == "box" then
+        -- (punch list 228i (beta 19, Nov 16 2026): the window box's menu, as a click on it; B or a choice gives the
+        -- pad back here (the menu's origin), as the chat window's box does)
+        self:openWindowMenu()
+        local WM = ZeD.WindowMenu
+        if WM and WM.current and WM.current.win == self then WM.current.origin = self end
+        return
+    end
     if self.zone == "cards" then
         if not self.cardsGrab then self:grabCards(true); sound("UISelectListItem")
         else
@@ -852,8 +880,14 @@ function ZeD_MessagesWindow:onJoypadDirUp()
     if self.zone == "list" then
         local s = sourcesInOrder(self)
         for i, n in ipairs(s) do if n == self.sel and i > 1 then self:choose(s[i - 1]); sound("UISelectListItem"); return end end
+        -- (punch list 228i (beta 19, Nov 16 2026): Up from the top row reaches the window box, as Up from the tabs does in
+        -- the Character and World windows)
+        if self:windowBoxRect() then self.zone = "box"; sound("UISelectListItem") end
     elseif self.zone == "cards" then
-        if self.cardsGrab then padScroll(self, -1) end
+        -- (punch list 228n (beta 19, Nov 16 2026): the panel let go, Up did nothing; it goes to the zone above it, the
+        -- window box (the list when there is none))
+        if self.cardsGrab then padScroll(self, -1)
+        else self.zone = self:windowBoxRect() and "box" or "list"; sound("UISelectListItem") end
     elseif self.zone == "foot" then
         if self._g and #self._g.cards > 0 then self.zone = "cards"; self.cardsGrab = nil else self.zone = "list" end
         sound("UISelectListItem")
@@ -861,6 +895,12 @@ function ZeD_MessagesWindow:onJoypadDirUp()
 end
 
 function ZeD_MessagesWindow:onJoypadDirDown()
+    -- (228i: Down from the window box, to the panel under it, else the list)
+    if self.zone == "box" then
+        if self._g and #self._g.cards > 0 then self.zone = "cards"; self.cardsGrab = nil else self.zone = "list" end
+        sound("UISelectListItem")
+        return
+    end
     if self.zone == "list" then
         local s = sourcesInOrder(self)
         for i, n in ipairs(s) do
@@ -918,6 +958,8 @@ function W.open(pn, name)
     MS.toasts = {}
     local jd = JoypadState.players[pn + 1]
     if jd then
+        -- (punch list 228f (beta 19, Nov 16 2026): what held the pad, for close)
+        if ZeD.Seats and ZeD.Seats.padFrom then ZeD.Seats.padFrom(win, pn) end
         jd.focus = win
         updateJoypadFocus(jd)
     end
@@ -1058,13 +1100,15 @@ function ZeD_DashNote:onMouseDown(x, y)
     return true
 end
 
--- where a player's balloons come from (screen pixels), and whether they point at a note: that player's belt note,
--- else the dash's note while driving, else the bottom middle of that player's screen without a tail
+-- where a player's balloons come from (screen pixels), and whether they point at a note: the Messages notice in the
+-- screen's corner while it shows on that player's part of the screen (the belt's note before: Error box, the
+-- director, Nov 22 2026), else the dash's note while driving, else the bottom middle of that player's screen without a
+-- tail
 function W.noticeAnchor(pn)
     pn = pn or 0
-    local B = ZeD.Belt
+    local E = ZeD.ErrorBox
     local ax, ay = nil, nil
-    if B and B.noteAnchor then ax, ay = B.noteAnchor(pn) end
+    if E and E.anchor then ax, ay = E.anchor(pn) end
     if ax then return ax, ay - ZeD.T.px(U.NOTICE_LIFT), true end
     if pn == 0 then
         local nx, ny, nw = W.dashNoteRect()
@@ -1169,10 +1213,14 @@ function ZeD_MessagesToasts:render()
     ZeD.Bubbles.drawNoticeBalloons(cv, ZeD.T, list, self._tail, 1)
     -- the pointer over a balloon: the hover wash on it (a click opens Messages there)
     local mx, my = self:getMouseX(), self:getMouseY()
-    local hv = ZeD.T.hover
+    -- (Nov 17 2026: the balloons are light now, the tooltips' palette; the wash is a faint shade of its dark line,
+    -- as the theme's own hover, a faint white on Dark, would not show on light grey)
+    local LP = ZeD.Balloon and ZeD.Balloon.LIGHT
+    local hv = LP and LP.borderS or ZeD.T.hover
+    local ha = LP and 0.14 or (hv.a or 1)
     for _, b in ipairs(self._boxes or {}) do
         if mx >= b.x and mx < b.x + b.w and my >= b.y and my < b.y + b.h then
-            ISUIElement.drawRect(self, b.x + k, b.y + k, b.w - 2 * k, b.h - 2 * k, hv.a or 1, hv.r, hv.g, hv.b)
+            ISUIElement.drawRect(self, b.x + k, b.y + k, b.w - 2 * k, b.h - 2 * k, ha, hv.r, hv.g, hv.b)
         end
     end
 end

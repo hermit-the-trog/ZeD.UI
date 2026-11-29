@@ -14,7 +14,8 @@
 --   cond      a weapon or tool: its condition                  Axe | 7/10
 -- Items are found by their id in what the player carries; one put down shows nothing until it is back.
 -- Kept in the player's modData ZeD_Pins = { { k, id, name, ft }, ... } oldest first; ft, an item's full type, finds
--- the same kind of item when its id is gone (ZeD_PinnedSkills, the old skill pins, is read once into it).
+-- the same kind of item when its id is gone (ZeD_PinnedSkills, the old skill pins, is read once into it). A skill
+-- pin's id is the perk's id ("Woodwork"), its shown name found at draw (QA S15, Nov 27 2026).
 -- ============================================================================
 
 ZeD = ZeD or {}
@@ -22,6 +23,38 @@ ZeD.Pins = ZeD.Pins or {}
 local P = ZeD.Pins
 
 P.MAX = 3
+
+-- the perk id a skill pin's key names (an id, a shown name or an old English name), or nil
+local function skillId(key)
+    local SK = ZeD.SkillsTab
+    return SK and SK.perkIdOf and SK.perkIdOf(key) or nil
+end
+
+-- A skill pin kept by its shown name (before pins kept the perk's id) is moved to the id once the game's perks can
+-- be looked up; one whose name matches no perk in this language is dropped, as it showed nothing on the title bar
+-- yet still counted toward the three ("2 shown of 3 counted"). e.perk marks one already kept by id, so the title
+-- bar's every-frame ask does no lookups. (QA S15, Nov 27 2026)
+local function migrateSkills(L)
+    local SK = ZeD.SkillsTab
+    local i = 1
+    local ready = nil
+    while i <= #L do
+        local e = L[i]
+        if e.k == "skill" and not e.perk then
+            if ready == nil then ready = (SK and SK.perksReady and SK.perksReady()) and true or false end
+            if not ready then return end
+            local pid = skillId(e.id)
+            if pid then
+                e.id, e.perk, e.name = pid, true, nil
+                i = i + 1
+            else
+                table.remove(L, i)
+            end
+        else
+            i = i + 1
+        end
+    end
+end
 
 local function list(p)
     if not p then return {} end
@@ -31,11 +64,14 @@ local function list(p)
         for _, name in ipairs(md.ZeD_PinnedSkills or {}) do md.ZeD_Pins[#md.ZeD_Pins + 1] = { k = "skill", id = name } end
         md.ZeD_PinnedSkills = nil
     end
+    migrateSkills(md.ZeD_Pins)
     return md.ZeD_Pins
 end
 P.list = list
 
 function P.find(p, k, id)
+    -- (a skill is asked for by its shown name or its id; it is kept by its id)
+    if k == "skill" then id = skillId(id) or id end
     for i, e in ipairs(list(p)) do if e.k == k and tostring(e.id) == tostring(id) then return i end end
     return nil
 end
@@ -45,14 +81,44 @@ function P.isPinned(p, k, id) return P.find(p, k, id) ~= nil end
 -- (the title bar asks every frame, so the guarded calls are named
 -- functions, not a closure per pin per frame)
 local function carriedById(p, id) return p:getInventory():getItemWithIDRecursiv(tonumber(id)) end
-local function carriedByType(p, ft) return p:getInventory():getFirstTypeRecurse(ft) end
+local function carriedByType(p, ft) return p:getInventory():getAllTypeRecurse(ft) end
+-- ids found this session (module-local, never saved): a pin whose id was found once is not re-targeted by type when
+-- its item is put down (beast W7)
+local foundIds = {}
+-- each pin's built title bar entry, by kind and id (P.stats; cleared in P.toggle)
+local entryCache = {}
+-- the language (ZeD._trGen) and the test language the cache was built for (QA B6-8)
+local entryGen, entryTest = nil, nil
+-- is this item's id the id of any pin in the list?
+local function heldByAPin(p, it)
+    local iid = tostring(it:getID())
+    for _, o in ipairs(list(p)) do if tostring(o.id) == iid then return true end end
+    return false
+end
 local function itemOf(p, id, e)
     local ok, it = pcall(carriedById, p, id)
-    if ok and it then return it end
-    -- (the same kind of thing you carry, when its id is not found: ids may not survive the game loading again)
-    if e and e.ft then
-        local ok2, it2 = pcall(carriedByType, p, e.ft)
-        if ok2 and it2 then e.id = it2:getID(); return it2 end
+    if ok and it then
+        foundIds[tostring(id)] = true
+        -- (this pin's id is known to survive a load: it is never re-targeted by type again) (QA B6-10)
+        if e and not e.byId then e.byId = true end
+        return it
+    end
+    -- (the same kind of thing you carry, when its id is not found: only for a record made before ids were trusted
+    -- (no byId mark), as ids did not survive a load then. A pin made now keeps its own id and shows nothing while its
+    -- item is in a crate, the car or on the floor, never another item of its kind. Not for a pin whose id has been
+    -- found this session, and never an item another pin already holds) (beast W7, QA B6-10)
+    if e and e.ft and not e.byId and not foundIds[tostring(id)] then
+        local ok2, all = pcall(carriedByType, p, e.ft)
+        if ok2 and all then
+            for i = 0, all:size() - 1 do
+                local it2 = all:get(i)
+                if it2 and not heldByAPin(p, it2) then
+                    e.id = it2:getID()
+                    foundIds[tostring(e.id)] = true
+                    return it2
+                end
+            end
+        end
     end
     return nil
 end
@@ -73,11 +139,21 @@ function P.toggle(p, k, id, name)
     local i = P.find(p, k, id)
     if i then table.remove(L, i); return false end
     local ft = nil
-    if k ~= "skill" then
+    local perk = nil
+    if k == "skill" then
+        -- (kept by the perk's id, never the words this language shows; the note still says the name) (QA S15,
+        -- Nov 27 2026)
+        local pid = skillId(id)
+        if pid then id, perk = pid, true end
+    else
         local it = itemOf(p, id)
         if it then pcall(function() ft = it:getFullType() end) end
     end
-    L[#L + 1] = { k = k, id = id, name = name, ft = ft }
+    -- (a pin made again starts from fresh words)
+    entryCache[k .. tostring(id)] = nil
+    -- (an item pin made now is by id only, never moved to another item of its kind after a load) (QA B6-10)
+    L[#L + 1] = { k = k, id = id, name = (k ~= "skill") and name or nil, ft = ft, byId = (k ~= "skill") or nil,
+        perk = perk }
     if #L > P.MAX then
         local gone = table.remove(L, 1)
         local pn = p:getPlayerNum()
@@ -87,10 +163,13 @@ function P.toggle(p, k, id, name)
     return true
 end
 
---- The skill names pinned (the Skills tab marks their rows).
+--- The skill names pinned, as this language shows them (the Skills tab marks its rows by the shown name).
 function P.skillNames(p)
     local out = {}
-    for _, e in ipairs(list(p)) do if e.k == "skill" then out[#out + 1] = e.id end end
+    local SK = ZeD.SkillsTab
+    for _, e in ipairs(list(p)) do
+        if e.k == "skill" then out[#out + 1] = (SK and SK.shownName and SK.shownName(e.id)) or e.id end
+    end
     return out
 end
 
@@ -161,6 +240,13 @@ end
 function P.stats(p)
     local T = ZeD.T
     local out = {}
+    -- (the kept entries hold words in the language they were built in: dropped when the language or the test
+    -- language changes, as ZeD.tr's own cache is) (QA B6-8)
+    local trSt = ZeD._trState
+    local trOn = (trSt and trSt.on) and true or false
+    if entryGen ~= ZeD._trGen or entryTest ~= trOn then
+        entryCache, entryGen, entryTest = {}, ZeD._trGen, trOn
+    end
     for _, e in ipairs(list(p)) do
         -- the pin's words with its name, then with the name cut shorter (alts): the title bar fits the whole row
         -- in the longest forms it can, and drops a pin rather than show numbers with no word to them
@@ -186,9 +272,25 @@ function P.stats(p)
             end
         end
         if mode then
+            -- the entry built last time, handed back while the values match (beast W10): the title bar asks every
+            -- frame and the numbers change a few times a minute. Module-local, keyed by kind and id, never saved.
+            local v1, v2, v3 = a1, a2, nil
+            if mode == "level" then v1, v2, v3 = pd.level, pd.xpInLevel, pd.xpForLevel end
+            local ck = e.k .. tostring(e.id)
+            local c = entryCache[ck]
+            if c and c.mode == mode and c.full == full and c.key == key and c.v1 == v1 and c.v2 == v2
+                and c.v3 == v3 and c.color == color then
+                out[#out + 1] = c.entry
+            else
             local text = pinForm(mode, pd, key, a1, a2, shortName(full, SHORT))
-            local alts = { pinForm(mode, pd, key, a1, a2, shortName(full, 8)) }
-            out[#out + 1] = { text = text, color = color, alts = alts }
+            -- QA's visual audit B3, Nov 20 2026: a name of eight letters or fewer ("Cooking") had no shorter form,
+            -- so the pin kept its whole length while the character's name was cut to "Ange...". A last form cuts
+            -- the pin's name to four letters and the dots, so the pin gives way before the name does.
+            local alts = { pinForm(mode, pd, key, a1, a2, shortName(full, 8)), pinForm(mode, pd, key, a1, a2, shortName(full, 5)) }
+            local entry = { text = text, color = color, alts = alts }
+            entryCache[ck] = { mode = mode, full = full, key = key, v1 = v1, v2 = v2, v3 = v3, color = color, entry = entry }
+            out[#out + 1] = entry
+            end
         end
     end
     return out

@@ -122,6 +122,9 @@ function ZeD_MMWorkshop:onShow()
     if self._fromEditor then   -- (back from the description editor: the form stays as it was; only the folder is read again)
         self._fromEditor = nil; self.focusId = nil; self:checkContents(); return
     end
+    -- (DK58, Nov 27 2026: left by the menu bar, an icon or the power button while an upload waits for Steam and
+    -- come back to: the window is as it was, still waiting, so Steam's answer lands and Upload stays off)
+    if self.busy then self.focusId = nil; return end
     self.busy = nil
     self.note = nil
     self.scroll, self.fscroll = 0, 0
@@ -315,11 +318,25 @@ end
 function ZeD_MMWorkshop:back()
     if self.busy then return end
     if self.confirm then self:setConfirm(false); return end
-    local any = false
-    for _ in pairs(self.unsaved) do any = true end
-    if any then self:setConfirm("leave"); return end
+    if self:anyUnsaved() then self:setConfirm("leave"); return end
     MM.clickSound()
     MM.showView("main")
+end
+
+--- True while a folder's edits are not saved.
+function ZeD_MMWorkshop:anyUnsaved()
+    for _ in pairs(self.unsaved or {}) do return true end
+    return false
+end
+
+-- (DK19, DK59, Nov 27 2026) Left any way but Back (the menu bar, an icon, the power button) with edits not saved:
+-- Back's question first; Discard changes or Save then goes on with the move (MM.leaveGuard). An upload waiting for
+-- Steam is let go: the window keeps it (onShow, DK58). The description editor is the window's own step.
+function ZeD_MMWorkshop:askLeave(go, view)
+    if view == "wsdesc" or self.busy or not self:anyUnsaved() then return false end
+    self:setConfirm("leave")
+    self._leaveGo = go
+    return true
 end
 
 -- The answer the controller lands on when a question opens: a question that
@@ -327,6 +344,7 @@ end
 local SAFE_ANSWER = { leave = "confirm:cancel", upload = "confirm:no" }
 function ZeD_MMWorkshop:setConfirm(mode)
     if self.confirm == mode then return end
+    self._leaveGo = nil   -- (DK19: a move held back by askLeave goes with its question)
     -- (B on a question goes back to the stop it was asked from)
     if mode and not self.confirm then self._backFocus = self.focusId end
     self.confirm = mode
@@ -470,26 +488,57 @@ function ZeD_MMWorkshop:drawFolders(x, y, w, h)
     if #self.items == 0 then
         ZeD.Molecules.drawEmptyLine(self, x + T.px(10), vy, w - T.px(20), ZeD.tr("UI_ZeD_Workshop_NoFolders"))
     end
+    -- (Nov 16 2026, punch list 260) The folders scroll: the wheel over them, their bar, and the controller (a row
+    -- below or above the ones in sight is a stop for the list's own Up and Down, and the list follows the focus).
+    -- Folders past the foot were out of reach of both before.
+    local vh = y + h - T.px(1) - vy
+    local total = #self.items * rh
+    local sbW = T.sp.scrollbarW
+    local over = total > vh
+    local most = math.max(0, total - vh)
+    if gp and self.focusId ~= self._rowFollow then
+        self._rowFollow = self.focusId
+        local fi = tonumber(string.match(tostring(self.focusId), "^frow:(%d+)$"))
+        if fi then
+            local r0 = (fi - 1) * rh
+            if r0 < (self.scroll or 0) then self.scroll = r0
+            elseif r0 + rh > (self.scroll or 0) + vh then self.scroll = r0 + rh - vh end
+        end
+    end
+    self.scroll = math.max(0, math.min(self.scroll or 0, most))
+    if over then w = w - sbW end
+    self._folderBox = { x = x, y = vy, w = w + (over and sbW or 0), h = vh }
+    local clip = { y = vy, h = vh }
+    self:setStencilRect(x + T.px(1), vy, w - T.px(1), vh)
     for i, it in ipairs(self.items) do
-        local ry = vy + (i - 1) * rh
-        if ry + rh > y + h then break end
+        local ry = vy + (i - 1) * rh - self.scroll
         local rid = "frow:" .. i
-        self._specs[#self._specs + 1] = { id = rid, listRow = true, row = i, col = 1, x = x + T.px(1), y = ry, w = w - T.px(2), h = rh,
+        self._specs[#self._specs + 1] = { id = rid, listRow = true, listId = "wsfolders", clip = clip, row = i, col = 1, x = x + T.px(1), y = ry, w = w - T.px(2), h = rh,
                                           chosen = (i == self.sel), fn = function() self:pick(i) end }
-        local onFocus = MM.rowLook(self, x + T.px(1), ry, w - 2 * T.px(1), rh, i == self.sel, (not gp) and MM.ctx.hot == "ws:row:" .. i, gp and self.focusId == rid)
-        if (not gp) and MM.ctx.hot == "ws:row:" .. i then ZeD.Help.set(self, ZeD.tr("UI_ZeD_MMHelp_WsFolder")) end
-        self:drawRect(x + T.px(1), ry + rh - T.px(1), w - T.px(2), T.px(1), T.border.a, T.border.r, T.border.g, T.border.b)
-        local title = (i == self.sel) and BB.trim(self.titleE:getText()) or BB.trim(tostring(it:getTitle() or ""))
-        if title == "" then title = tostring(it:getFolderName()) end
-        local tx = x + T.px(10)
-        local tc = onFocus and T.textOnFocus or T.textHead
-        local dm = onFocus and T.textOnFocus or dim
-        self:drawText(ZeD.Atoms.truncateText(title, f2, w - T.px(20)), tx, ry + T.px(6), tc.r, tc.g, tc.b, tc.a or 1, f2)
-        local id = it:getID()
-        local sub = id and ZeD.tr("UI_ZeD_Workshop_OnWorkshop", tostring(id)) or ZeD.tr("UI_ZeD_Workshop_NotOnWorkshop")
-        if self.unsaved[it:getFolderName()] then sub = sub .. MM.DOT .. ZeD.tr("UI_ZeD_Workshop_NotSaved") end
-        self:drawText(ZeD.Atoms.truncateText(sub, f3, w - T.px(20)), tx, ry + rh - T.px(6) - MM.fontH(f3), dm.r, dm.g, dm.b, dm.a or 1, f3)
-        self._hits[#self._hits + 1] = { id = "ws:row:" .. i, x = ax + x, y = ay + ry, w = w, h = rh, fn = function() self:pick(i); self.focusId = rid end }
+        if ry + rh > vy and ry < vy + vh then
+            local onFocus = MM.rowLook(self, x + T.px(1), ry, w - 2 * T.px(1), rh, i == self.sel, (not gp) and MM.ctx.hot == "ws:row:" .. i, gp and self.focusId == rid)
+            if (not gp) and MM.ctx.hot == "ws:row:" .. i then ZeD.Help.set(self, ZeD.tr("UI_ZeD_MMHelp_WsFolder")) end
+            self:drawRect(x + T.px(1), ry + rh - T.px(1), w - T.px(2), T.px(1), T.border.a, T.border.r, T.border.g, T.border.b)
+            local title = (i == self.sel) and BB.trim(self.titleE:getText()) or BB.trim(tostring(it:getTitle() or ""))
+            if title == "" then title = tostring(it:getFolderName()) end
+            local tx = x + T.px(10)
+            local tc = onFocus and T.textOnFocus or T.textHead
+            local dm = onFocus and T.textOnFocus or dim
+            self:drawText(ZeD.Atoms.truncateText(title, f2, w - T.px(20)), tx, ry + T.px(6), tc.r, tc.g, tc.b, tc.a or 1, f2)
+            local id = it:getID()
+            local sub = id and ZeD.tr("UI_ZeD_Workshop_OnWorkshop", tostring(id)) or ZeD.tr("UI_ZeD_Workshop_NotOnWorkshop")
+            if self.unsaved[it:getFolderName()] then sub = sub .. MM.DOT .. ZeD.tr("UI_ZeD_Workshop_NotSaved") end
+            self:drawText(ZeD.Atoms.truncateText(sub, f3, w - T.px(20)), tx, ry + rh - T.px(6) - MM.fontH(f3), dm.r, dm.g, dm.b, dm.a or 1, f3)
+            -- (the part of the row in sight takes the press)
+            local hy = math.max(ry, vy)
+            self._hits[#self._hits + 1] = { id = "ws:row:" .. i, x = ax + x, y = ay + hy, w = w, h = math.min(ry + rh, vy + vh) - hy,
+                                            fn = function() self:pick(i); self.focusId = rid end }
+        end
+    end
+    self:clearStencilRect()
+    if over then
+        MM.scrollBar(self, "ws:ftrack", x + w - T.px(1), vy, sbW, vh,   -- (14u inside the box line: QA scroll bar audit)
+            self.scroll, total, function(v) self.scroll = v end, { step = rh })
     end
 end
 
@@ -564,12 +613,29 @@ function ZeD_MMWorkshop:drawForm(x, y, w, h)
         return
     end
     self:setStencilRect(x + T.px(1), top + T.px(1), w - T.px(2), y + h - top - T.px(2))
+    local padI0 = #self._specs + 1   -- (punch list 258: the form's own stops start here)
     local cy = top + pad - self.fscroll
     cy = self:formTop(it, ix, iw, cy)
     cy = self:formBottom(it, ix, iw, cy)
     self:clearStencilRect()
     local contentH = cy + self.fscroll - top + pad
-    self.fscroll = math.max(0, math.min(self.fscroll, math.max(0, contentH - (y + h - top))))
+    local vh = y + h - top
+    self.fscroll = math.max(0, math.min(self.fscroll, math.max(0, contentH - vh)))
+    -- (Nov 16 2026, punch list 258: the form is one scrolled view for the pad: a control the focus lands on is
+    -- scrolled into sight once, and Up and Down read the words above the first control and below the last
+    -- (MM.panePad))
+    if MM.gamepad() and self.focusId ~= self._formFollow then
+        self._formFollow = self.focusId
+        for i = padI0, #self._specs do
+            local s = self._specs[i]
+            if s.id == self.focusId and s.clipTop and s.y and s.h then
+                if s.y < top then self.fscroll = math.max(0, self.fscroll - (top - s.y) - T.px(8))
+                elseif s.y + s.h > top + vh then self.fscroll = math.min(math.max(0, contentH - vh), self.fscroll + (s.y + s.h - top - vh) + T.px(8)) end
+            end
+        end
+    end
+    MM.panePad(self, padI0, MM.paneView("ws:form", top, vh, self.fscroll, contentH, function(n) self.fscroll = n end),
+        self._fv, function(s) return s.clipTop ~= nil end)
 end
 
 local function label(self, text, x, y, h)
@@ -596,7 +662,13 @@ function ZeD_MMWorkshop:formTop(it, ix, iw, cy)
             "default", 300, i, false, { radio = true, on = (self.vis == v[1]) }) + T.px(10)
     end
     cy = cy + bh + T.px(4)
-    cy = self:paneText(ZeD.tr(VIS_SEEN[self.vis] or VIS_SEEN[0]), vx, cy, vw, f3, dim) + T.px(8)
+    -- (QA's visual noise audit, Words, Nov 20 2026: "Seen by everyone." under a lit Public said the button again;
+    -- the line shows for Hidden and Unlisted, the two a name does not explain)
+    if self.vis == 2 or self.vis == 3 then
+        cy = self:paneText(ZeD.tr(VIS_SEEN[self.vis]), vx, cy, vw, f3, dim) + T.px(8)
+    else
+        cy = cy + T.px(4)
+    end
     -- the tags: each on or off, checkboxes
     label(self, ZeD.textCase(ZeD.trBare("UI_WorkshopSubmit_ItemTags")), ix, cy, bh)
     bx = vx
@@ -670,7 +742,10 @@ function ZeD_MMWorkshop:formBottom(it, ix, iw, cy)
     -- CHANGE NOTE
     label(self, ZeD.tr("UI_ZeD_Workshop_LabelChangeNote"), ix, cy, T.px(24))
     cy = cy + self:formEntry(self.noteE, "f:note", vx, cy, vw, self:noteH(vw), 450) + T.px(4)
-    cy = self:paneText(ZeD.tr(it:getID() and "UI_ZeD_Workshop_NoteHelpUpdate" or "UI_ZeD_Workshop_NoteHelpNew"), vx, cy, vw, f3, dim) + T.px(10)
+    -- (QA's visual noise audit, Words, Nov 20 2026: an update's change note needs no line saying what a change
+    -- note is; a first upload keeps its line, since nothing shows until then)
+    if it:getID() then cy = cy + T.px(6)
+    else cy = self:paneText(ZeD.tr("UI_ZeD_Workshop_NoteHelpNew"), vx, cy, vw, f3, dim) + T.px(10) end
     -- WHAT GOES UP
     label(self, ZeD.tr("UI_ZeD_Workshop_LabelWhatGoesUp"), ix, cy, T.px(20))
     local dsz = T.px(7)
@@ -733,14 +808,17 @@ function ZeD_MMWorkshop:buildStrip(stripY, stripH, w)
         -- Cancel stays; Discard changes drops what was edited; Save keeps it
         UI.stripSpecs(self, stripY, w, row, {}, {
             { "confirm:cancel", ZeD.tr("UI_ZeD_MMWord_KeepEditing"), function() self:setConfirm(false) end, "default", false, ZeD.tr("UI_ZeD_MMHelp_KeepEditing") },
+            -- (DK19: either goes on with the move askLeave held back, else to the main window as Back does)
             { "confirm:no", ZeD.tr("UI_ZeD_MMWord_DiscardChanges"), function()
                 for _, x in ipairs(self.items) do pcall(function() x:readWorkshopTxt() end) end
-                self.unsaved = {}; self:setConfirm(false); MM.showView("main") end, "danger" },   -- (setConfirm clicks)
+                local go = self._leaveGo
+                self.unsaved = {}; self:setConfirm(false); MM.leaveRun(go, "main") end, "danger" },   -- (setConfirm clicks)
             { "confirm:yes", getText("UI_btn_save"), function()
                 self:apply()
                 for _, x in ipairs(self.items) do if self.unsaved[x:getFolderName()] or x == self:item() then writeItem(x) end end
                 keepSave()
-                self.unsaved = {}; self:setConfirm(false); MM.showView("main") end, "primary" } },
+                local go = self._leaveGo
+                self.unsaved = {}; self:setConfirm(false); MM.leaveRun(go, "main") end, "primary" } },
             ZeD.tr("UI_ZeD_Workshop_AskSave"))
     else
         -- (was `it and self:blocker() or ...`, which read "Nothing to upload" whenever
@@ -820,6 +898,12 @@ function ZeD_MMWorkshop:wheel(del)
     local T = ZeD.T
     local fv = self._fv
     local mx, my = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()
+    -- (punch list 260: the folder list, a row a tick)
+    local fb = self._folderBox
+    if fb and mx >= fb.x and mx <= fb.x + fb.w and my >= fb.y and my <= fb.y + fb.h then
+        self.scroll = math.max(0, (self.scroll or 0) + del * T.px(ROW_H))
+        return true
+    end
     if fv and mx >= fv.x and mx <= fv.x + fv.w and my >= fv.y and my <= fv.y + fv.h then
         self.fscroll = self.fscroll + del * T.px(40)
         return true

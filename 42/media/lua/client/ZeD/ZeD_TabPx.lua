@@ -11,7 +11,8 @@
 --   * the pointer's hover is the T.hover wash; the controller's focus is the
 --     player's focus mark (ZeD.Focus.mark), on the active tab too
 -- Everything is coloured from ZeD.T every frame, so all 3 bases x 9 accents
--- keep working; nothing is baked in colour.
+-- keep working; nothing is baked in colour, but the 14 tabs' color icons
+-- (the director, Nov 25 2026: TP.colorSet, below), drawn in their own colors.
 --
 -- The icons: ZeDUI/tools/tabpx/icons.py, exported as five white tone masks
 -- and a shadow mask per icon (media/textures/ZeD/TabIcons/px/<id>_<tone>.png),
@@ -23,6 +24,7 @@
 -- ============================================================================
 
 require "ZeD/ZeD_PixelParts"
+require "ZeD/ZeD_TabColorArt"   -- (the tabs' color icons: TP.drawIcon)
 
 ZeD = ZeD or {}
 ZeD.TabPx = ZeD.TabPx or {}
@@ -108,6 +110,7 @@ local function rect(el, x, y, w, h, c, a) if w > 0 and h > 0 then el:drawRect(x,
 -- one tab
 -- ---------------------------------------------------------------------------
 local _markOpts = {}
+local _washBg = {}
 --- Draw one tab inside (x, y, w, h) of el: its background (the active panel, or
 --- the hover wash), the controller's focus mark and its icon. `line` = the
 --- strip's 1-pixel line width (T.px(1)).
@@ -116,16 +119,24 @@ local _markOpts = {}
 --- opts (optional): { focus = the ZeD.Focus.mark opts ({ win, zone }) when this tab
 --- has the controller's focus, help = the help line's words (pass them only while
 --- the pointer is over the tab) }
-function TP.drawTab(el, x, y, w, h, id, isActive, isWashed, line, opts)
+-- The lit tab's panel: the accent, its bottom and right in shade, its top and left catching the light. The shown
+-- container's button draws the same one (ZeD.GridTint.stripCell), so the two strips have one selected look (the
+-- director, Nov 26 2026: "the same selection type that's on the tabs").
+function TP.drawLitPanel(el, x, y, w, h, line)
     local T = ZeD.T
     local acc, bright = T.accent, T.accentBright or T.accent
     local b = line or 1
+    rect(el, x, y, w, h, shade(_c, acc, 0.85))
+    rect(el, x, y + h - 2 * b, w, 2 * b, shade(_c, acc, 0.55))        -- the bottom falls into shade
+    rect(el, x + w - b, y, b, h, shade(_c, acc, 0.60))                -- and the right
+    rect(el, x, y, w, b, shade(_c, bright, 1.10))                    -- the top catches the light
+    rect(el, x, y, b, h, shade(_c, bright, 1.05))                    -- and the left
+end
+
+function TP.drawTab(el, x, y, w, h, id, isActive, isWashed, line, opts)
+    local T = ZeD.T
     if isActive then
-        rect(el, x, y, w, h, shade(_c, acc, 0.85))
-        rect(el, x, y + h - 2 * b, w, 2 * b, shade(_c, acc, 0.55))        -- the bottom falls into shade
-        rect(el, x + w - b, y, b, h, shade(_c, acc, 0.60))                -- and the right
-        rect(el, x, y, w, b, shade(_c, bright, 1.10))                    -- the top catches the light
-        rect(el, x, y, b, h, shade(_c, bright, 1.05))                    -- and the left
+        TP.drawLitPanel(el, x, y, w, h, line)
     elseif isWashed then
         local hv = T.hover
         rect(el, x, y, w, h, hv, hv.a)
@@ -141,8 +152,15 @@ function TP.drawTab(el, x, y, w, h, id, isActive, isWashed, line, opts)
         end
         if opts.help and ZeD.Help and ZeD.Help.set then ZeD.Help.set(el, opts.help) end
     end
-    -- (on the one-wash mark the icon takes its pressed-in tones, which lean to the ink that reads on the accent)
-    TP.drawIcon(el, id, x + math.floor(w / 2), y + math.floor(h / 2), isActive or onWash)
+    -- (on the one-wash mark the icon takes its pressed-in tones, which lean to the ink that reads on the accent; a
+    -- color icon there picks its set against that mark's wash, not the lit panel: QA's read, Nov 25 2026)
+    local bg = nil
+    if onWash and not isActive then
+        local T = ZeD.T
+        local s1 = T.surf1 or T.base
+        bg = mix(_washBg, s1, T.accent, 0.55)
+    end
+    TP.drawIcon(el, id, x + math.floor(w / 2), y + math.floor(h / 2), isActive or onWash, bg)
 end
 
 -- an icon's six pictures (the shadow, then the five tones), looked up once
@@ -157,12 +175,68 @@ local function iconTex(id)
     return t
 end
 
+-- ---------------------------------------------------------------------------
+-- THE ICONS IN COLOR (the director, Nov 25 2026; mock-up ZeDUI/mockups/container_tabs_color_v4.html, the picks
+-- "Multicolor" and "Lit accent panel"). A tab with color art (ZeD.TabColorArt, made by ZeDUI/tools/tabpx/
+-- color_icons.py with its pictures in TabIcons/color/) draws it in its own three colors, in place of the accent
+-- tones: the Dark set on Dark and High contrast, the darker Light set on Light; on the lit accent panel (the shown
+-- tab, or the controller's one-wash mark) whichever set has more of its pixels 3:1 or more off the panel. The same
+-- one-pixel shadow under it. Tabs with no color art (the add-ons' and the server's tabs) keep the accent tones.
+-- ---------------------------------------------------------------------------
+TP.COLOR_DIR = "media/textures/ZeD/TabIcons/color/"
+local _color = {}
+local function colorTex(id)
+    local t = _color[id]
+    if t then return t end
+    local P = ZeD.Px
+    -- ("zedtabc_": a name no game texture shares; the game also finds a texture by its bare name, and "health" drew
+    -- another picture, QA Nov 25 2026)
+    local base = TP.COLOR_DIR .. "zedtabc_" .. id
+    t = { dark = P.tex(base .. ".png") or false, light = P.tex(base .. "_light.png") or false,
+          sh = P.tex(base .. "_sh.png") or false }
+    _color[id] = t
+    return t
+end
+-- the share of a set's pixels standing 3:1 or more off bg
+local function share(set, bg)
+    local n, ok = 0, 0
+    for _, c in ipairs(set) do
+        n = n + c.n
+        if ZeD.contrast(c, bg) >= 3 then ok = ok + c.n end
+    end
+    return n > 0 and ok / n or 0
+end
+TP._colorShare = share
+local _panel = {}
+--- Which color set a tab draws: "dark" or "light" (nil: it has no color art). bg: what is behind it when that is
+--- not the lit panel (the controller's one-wash mark)
+function TP.colorSet(id, isActive, bg)
+    local art = ZeD.TabColorArt and ZeD.TabColorArt[id]
+    if not art then return nil end
+    local T = ZeD.T
+    if isActive then
+        bg = bg or shade(_panel, T.accent, 0.85)
+        return (share(art.light, bg) > share(art.dark, bg)) and "light" or "dark"
+    end
+    return (T.baseKey == "light") and "light" or "dark"
+end
+
 -- the icon centred on (cx, cy)
-function TP.drawIcon(el, id, cx, cy, isActive)
+function TP.drawIcon(el, id, cx, cy, isActive, bg)
     if not TP.ICONS[id] then return false end
     local k = TP.k()
     local sz = 16 * k
     local ix, iy = cx - math.floor(sz / 2), cy - math.floor(sz / 2)
+    local set = TP.colorSet(id, isActive, bg)
+    if set then
+        local ct = colorTex(id)
+        local pic = ct[set]
+        if pic then
+            if ct.sh then el:drawTextureScaled(ct.sh, ix + k, iy + k, sz, sz, isActive and 0.25 or 0.55, 0, 0, 0) end
+            el:drawTextureScaled(pic, ix, iy, sz, sz, 1, 1, 1, 1)
+            return true
+        end
+    end
     local it = iconTex(id)
     local sh = it.sh
     if sh then el:drawTextureScaled(sh, ix + k, iy + k, sz, sz, isActive and 0.25 or 0.55, 0, 0, 0) end

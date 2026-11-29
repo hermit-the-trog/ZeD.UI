@@ -93,6 +93,15 @@ function WR.padFollow(pn, getWin)
     Events.OnTick.Add(tick)
 end
 
+-- the window the route opened on its tab comes down whole, as a bumper or Y brings it (WindowHalves.showAll)
+-- (QA R51, Nov 27 2026: at 4K the pointer was away from the World window, both its halves had rolled by
+-- themselves, and openTab's unshade was put back by the halves on their next update: the tab sat on Radio, the
+-- drawer open, the whole window rolled to its bar, and nothing drew the radio)
+local function showWhole(win)
+    if win and win._halves and ZeD.Halves and ZeD.Halves.showAll then pcall(ZeD.Halves.showAll, win) end
+end
+WR.showWhole = showWhole
+
 local function pairForPad(pn)
     if isPad(pn) and ZeD_CharacterWindow and ZeD_CharacterWindow.ensureBothOpenForGamepad then
         pcall(ZeD_CharacterWindow.ensureBothOpenForGamepad, pn)
@@ -255,6 +264,7 @@ local function radioItem(chr, item)
     win._radios = RT.buildEquippedRadios(chr)
     win._radioIdx = indexOf(win._radios, item) or 1
     win._radioFollow = item
+    showWhole(win)
     WR.padFollow(pn, charWin)
     return true
 end
@@ -291,6 +301,7 @@ local function worldDevice(chr, dev)
     win._radios = RT.buildWorldRadios(chr)
     win._radioIdx = indexOf(win._radios, dev) or 1
     win._radioFollow = dev
+    showWhole(win)
     WR.padFollow(pn, worldWin)
     return true
 end
@@ -315,7 +326,17 @@ function WR.radio(chr, dev)
         if carRadio(chr, dev) then return true end
         return worldDevice(chr, dev)
     end
-    if instanceof(dev, "IsoWaveSignal") then return worldDevice(chr, dev) end
+    if instanceof(dev, "IsoWaveSignal") then
+        -- (Nov 15 2026, pop-outs: with faces on, a set in the world with a face pops it out on its own beside the
+        -- player (FacePop.lua) in place of the World window's Radio tab; a click on it in the world was already
+        -- handled there. Faces off, or a set with no face: the tab, as before.)
+        local FPm = ZeD.FacePop
+        if FPm and FPm.takeRadio then
+            if not WR.sameFloor(chr, dev) then return true end   -- (another floor opens nothing, as below)
+            if WR.inReach(chr, dev) and FPm.takeRadio(chr, dev) then return true end
+        end
+        return worldDevice(chr, dev)
+    end
     return false
 end
 

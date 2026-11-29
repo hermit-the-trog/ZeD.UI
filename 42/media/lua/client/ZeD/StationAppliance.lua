@@ -45,6 +45,7 @@ require "ZeD/Stations"
 require "ZeD/ZeD_PixelParts"
 require "ZeD/ZeD_Plate"
 require "ZeD/PhysPx"
+require "ZeD/CookClock"
 
 ZeD = ZeD or {}
 ZeD.StationAppliance = ZeD.StationAppliance or {}
@@ -466,6 +467,9 @@ local function contents(st)
                 -- (punch list 224: Cooking / Burning by the food's own heat, the game's test: an oven on with no power
                 -- or gas reads Activated but heats nothing)
                 local hot = on and not call(it, "isFrozen") and (call(it, "getHeat") or 0) > 1.6
+                -- the minutes left are game minutes at this food's measured rate (ZeD.CookClock), nil until
+                -- one is measured: the row shows its percent then (QA K12, Nov 25 2026)
+                local CC = ZeD.CookClock
                 if call(it, "isBurnt") then
                     row.tag, row.mode, row.p = "IGUI_invpanel_Burnt", "danger", 1
                 elseif call(it, "isCooked") or (toCook > 0 and ct >= toCook) then
@@ -476,11 +480,11 @@ local function contents(st)
                     else
                         row.tag, row.mode, row.p = "Tooltip_food_Cooked", "pos", nil   -- done and safe: no bar
                     end
-                    row.left = math.max(0, math.ceil(toBurn - ct))
+                    row.left = CC and CC.minutesLeft(it, ct, toBurn, hot) or nil
                 else
                     row.p = toCook > 0 and math.max(0, math.min(1, ct / toCook)) or 0
                     row.tag, row.mode = hot and "IGUI_invpanel_Cooking" or "UI_ZeD_Appliance_Raw", hot and "warn" or "dim"
-                    row.left = math.max(0, math.ceil(toCook - ct))
+                    row.left = CC and CC.minutesLeft(it, ct, toCook, hot) or nil
                 end
             end
             out[#out + 1] = row
@@ -769,7 +773,7 @@ local function pReadout(panel, x0, y, w, x, draw)
     local colW = math.floor((w - 2 * pad - (x.iconW or 0)) / 2)
     local ty = y + T.px(8)
     local by = ty + h1 + T.px(2)
-    local ac, tc, dc = T.accent, T.text, T.textDim
+    local ac, tc, dc = T.textDim, T.text, T.textDim   -- (card labels dim, not accent: visual noise audit 47)
     local cx1, cx2 = x0 + pad, x0 + pad + colW
     panel:drawText(A.textCase(l1), cx1, ty, ac.r, ac.g, ac.b, 1, f1)
     panel:drawText(A.textCase(l2), cx2, ty, ac.r, ac.g, ac.b, 1, f1)
@@ -830,6 +834,26 @@ local function markWhole(panel, x, id, cx, cy, cw, ch)
     return ZeD.Focus.mark(panel, cx, cy, cw, ch, fo ~= true and fo or nil) == true
 end
 
+-- (beta 21, Lite: an on/off row as two radio buttons, each its word beside it, in the room the two keys take: "more
+-- radio buttons than click buttons", the director, Nov 18 2026; the zones stay the keys' own)
+local function liteOn() return ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite() or false end
+local function pRadios(panel, x, cx, cy, sw, ch, on, ink)
+    local T, A = ZeD.T, ZeD.Atoms
+    local rs = A.radioSize()
+    local f = T.fontF3
+    local fh = ZeD.TM:getFontHeight(f)
+    local tc = ink and T.textOnFocus or T.text
+    local a = x.enabled and 1 or T.disabledAlpha
+    for i = 1, 2 do
+        local isOn = i == 2
+        local bx = cx + (i - 1) * (sw + T.px(2))
+        A.drawRadio(panel, bx, cy + math.floor((ch - rs) / 2), on == isOn,
+            { hover = hovered(panel, x, bx, cy, sw, ch) and on ~= isOn, disabled = not x.enabled })
+        panel:drawText(ZeD.tr(isOn and "UI_On" or "UI_Off"), bx + rs + T.px(4), cy + math.floor((ch - fh) / 2),
+            tc.r, tc.g, tc.b, (tc.a or 1) * a, f)
+    end
+end
+
 -- the control's parts at (cx, cy) and their zones
 local function pControl(panel, x, rw, cx, cy, ch)
     local T = ZeD.T
@@ -853,25 +877,36 @@ local function pControl(panel, x, rw, cx, cy, ch)
         -- the ON and OFF keys: each half its key, the side the hand left it at selected
         local sw = pSegW()
         local on = x.r.active
-        pButton(panel, x, cx, cy, sw, ch, ZeD.tr("UI_Off"), "off", not on)
+        if liteOn() then
+            -- (QA's bug hunt 10, Nov 20 2026: the mark follows whichever of the two keys the controller is on)
+            local fk = (x.fid == "craft:a:off") and "off" or "on"
+            pRadios(panel, x, cx, cy, sw, ch, on, markWhole(panel, x, fk, cx, cy, 2 * sw + T.px(2), ch))
+        else
+            pButton(panel, x, cx, cy, sw, ch, ZeD.tr("UI_Off"), "off", not on)
+            pButton(panel, x, cx + sw + T.px(2), cy, sw, ch, ZeD.tr("UI_On"), "on", on)
+        end
         stamp(x, "off", "press", cx, cy, sw, ch)
-        pButton(panel, x, cx + sw + T.px(2), cy, sw, ch, ZeD.tr("UI_On"), "on", on)
         stamp(x, "on", "press", cx + sw + T.px(2), cy, sw, ch)
     elseif t == "switch" then
         -- a rocker or a toggle: one control (a press throws it)
         local sw = pSegW()
         local on = x.r.active
         local ink = markWhole(panel, x, rw.id, cx, cy, 2 * sw + T.px(2), ch)
-        for i = 1, 2 do
-            local isOn = i == 2
-            local sel = on == isOn
-            local col = sel and selColors(ink) or (ink and inkColors() or nil)
-            pButton(panel, x, cx + (i - 1) * (sw + T.px(2)), cy, sw, ch, ZeD.tr(isOn and "UI_On" or "UI_Off"), rw.id, false, col, true)
+        if liteOn() then pRadios(panel, x, cx, cy, sw, ch, on, ink)
+        else
+            for i = 1, 2 do
+                local isOn = i == 2
+                local sel = on == isOn
+                local col = sel and selColors(ink) or (ink and inkColors() or nil)
+                pButton(panel, x, cx + (i - 1) * (sw + T.px(2)), cy, sw, ch, ZeD.tr(isOn and "UI_On" or "UI_Off"), rw.id, false, col, true)
+            end
         end
         stamp(x, rw.id, "press", cx, cy, 2 * sw + T.px(2), ch)
     elseif t == "key" then
-        local bw = ctlW(rw)
-        pButton(panel, x, cx, cy, bw, ch, ZeD.tr(KEYROW[rw.id].word), rw.id, false)
+        -- (the key carries its row's value: pRow sets x._keyText / x._keyOn for this row)
+        local word = x._keyText or ZeD.tr(KEYROW[rw.id].word)
+        local bw = ZeD.Molecules.buttonW(word)
+        pButton(panel, x, cx, cy, bw, ch, word, rw.id, x._keyOn == true)
         stamp(x, rw.id, "press", cx, cy, bw, ch)
     end
 end
@@ -912,6 +947,14 @@ local function pRow(panel, x0, y, w, x, rw, draw)
     local label = A.textCase(rowLabel(rw))
     local text, dot = rowVal(x, rw)
     local cw = ctlW(rw)
+    -- (QA's visual noise audit 4, Nov 20 2026: "Power level Med [Power level]" said the label twice; a key's
+    -- button now carries the value, "Power level [Med]", lit while it runs, and the row has no value of its own)
+    x._keyText, x._keyOn = nil, nil
+    if rw.t == "key" and text and text ~= "" then
+        x._keyText, x._keyOn = text, dot ~= nil
+        cw = ZeD.Molecules.buttonW(text)
+        text, dot = nil, nil
+    end
     local lw = tm:MeasureStringX(T.fontF1, label)
     local vw = (text and text ~= "") and (tm:MeasureStringX(T.fontF2, text) + T.px(10)) or 0
     local h
@@ -925,7 +968,7 @@ local function pRow(panel, x0, y, w, x, rw, draw)
         h = two and (lh + lh) or lh
     end
     if not draw then return h end
-    local ac = T.accent
+    local ac = T.textDim   -- (card labels dim, not accent: visual noise audit 47)
     local lx = x0 + pad
     local right = x0 + w - pad
     local bh = T.buttonH
@@ -941,6 +984,7 @@ local function pRow(panel, x0, y, w, x, rw, draw)
         pValue(panel, lx + lw + gap, y, vRight - (lx + lw + gap), lh, text, dot)
         if cw > 0 then pControl(panel, x, rw, right - cw, y + math.floor((lh - bh) / 2), bh) end
     end
+    x._keyText, x._keyOn = nil, nil
     A.drawDividerH(panel, lx, y + h - T.line(T.borderW), inner)
     return h
 end
@@ -1010,6 +1054,59 @@ local function plateTex(name)
     return P.tex((X and X.texdir or "media/textures/ZeD/physpx/") .. name .. ".png")
 end
 
+--- The plate on its own at (px0, y), zoom k, its controls stamped into zones as the view's ("plate" zones, fid
+--- craft:a:<id>). The Craft tab's view draws it (render below) and so does the face's pop-out (FacePop.lua, Nov 15
+--- 2026, pop-outs). o (all optional): fid the controller's focused id, grabId the knob its A grabbed, markOpts the
+--- focus mark's opts, noHover no pointer wash (a list is open over it), r / pad the reading and the keypad's memory
+--- (read here when missing). Returns zones.
+function SA.drawPlate(panel, px0, y, k, st, des, pid, zones, o)
+    local T = ZeD.T
+    o = o or {}
+    local r, pad = o.r or read(st), o.pad or padOf(st)
+    local fid, grabId = o.fid, o.grabId
+    local cv = P.canvas(panel, px0, y, k)
+    local pst = plateState(st, pid, r, pad)
+    PL.draw(cv, des, pst, { tex = plateTex, now = now() })
+    -- the controls: focus cue, a key's press, the click areas (panel px). A knob keeps its
+    -- own light as the focus cue (it is the hardware's); a key takes the controller's mark.
+    local list = PL.controls(des, pst)
+    local held = pad.pressId and (now() - (pad.pressT or 0) < PRESS_MS) and pad.pressId or nil
+    for _, c in ipairs(list) do
+        local cfid = "craft:a:" .. c.id
+        if c.enabled then
+            local zx, zy, zw, zh = px0 + c.x * k, y + c.y * k, c.w * k, c.h * k
+            if held == c.id and c.kind ~= "turn" then PL.cue(cv, c, P.BLACK, 0.30) end
+            -- the pointer over a key: the library's hover wash (a knob keeps its ring)
+            if c.kind ~= "turn" and ZeD.Atoms.mouseIn(panel, zx, zy, zw, zh) and not o.noHover then
+                PL.hoverKey(cv, c)
+            end
+            if fid == cfid and c.kind == "turn" and grabId == cfid then
+                PL.grabCue(cv, c, T.accent, 0.30)   -- (grabbed: the press shade a held key has, under the ring)
+            elseif fid == cfid then
+                if c.kind == "turn" then PL.cue(cv, c, T.accent, 0.55)
+                else PL.markKey(panel, c, px0, y, k, o.markOpts) end
+            end
+            zones[#zones + 1] = { type = "plate", fid = cfid, id = c.id, kind = c.kind, pid = pid,
+                                  x = zx, y = zy, w = zw, h = zh }
+        end
+    end
+    return zones
+end
+
+-- each control's name (Nov 15 2026, pop-outs: the pop-out's prompt, A and the name, and its help line); nil = "Press"
+local NAME = { on = "UI_On", off = "UI_Off", onoff = "IGUI_RadioPower", start = "UI_ZeD_PlainStation_Start",
+    heat = "IGUI_Temperature", power = "UI_ZeD_PlainStation_PowerLevel", timer = "IGUI_Timer",
+    bake = "UI_ZeD_PlainStation_Bake", broil = "UI_ZeD_PlainStation_Broil", timecook = "UI_ZeD_PlainStation_TimeCook",
+    clearoff = "UI_ZeD_PlainStation_ClearOff", cancel = "UI_Cancel", stop = "UI_ZeD_PlainStation_StopClear",
+    up = "UI_ZeD_PlainStation_Adjust", down = "UI_ZeD_PlainStation_Adjust" }
+function SA.controlName(id)
+    if not id then return nil end
+    local dg = id:match("^d(%d)$")
+    if dg then return dg end
+    local key = NAME[id]
+    return key and ZeD.tr(key) or nil
+end
+
 -- the pop-out window (StationPopout.lua): which station each player has in its own window
 SA.popped = SA.popped or {}
 function SA.isPopped(player, st)
@@ -1028,6 +1125,7 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
     local player = win._playerObj
     state._lastZones = state.zones
     state.zones = {}
+    state._plateRect = nil
     if opts then state._gpFocusedId = opts.fid else state._gpFocusedId = ST.focusedId(win) end
     local fid = state._gpFocusedId
     -- (Nov 14 2026, punch list 228k on the stations: the knob the controller's A grabbed: the pop-out's, else the
@@ -1120,39 +1218,20 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
         cyy = cyy + cardH + T.px(10)
     elseif des then
         local px0 = x + PL.centre(cw, des.w, k)
-        local cv = P.canvas(panel, px0, cyy, k)
-        local pst = plateState(st, pid, r, pad)
-        PL.draw(cv, des, pst, { tex = plateTex, now = now() })
-        -- the controls: focus cue, a key's press, the click areas (panel px). A knob keeps its
-        -- own light as the focus cue (it is the hardware's); a key takes the controller's mark.
-        local list = PL.controls(des, pst)
-        local held = pad.pressId and (now() - (pad.pressT or 0) < PRESS_MS) and pad.pressId or nil
-        for _, c in ipairs(list) do
-            local cfid = "craft:a:" .. c.id
-            if c.enabled then
-                local zx, zy, zw, zh = px0 + c.x * k, cyy + c.y * k, c.w * k, c.h * k
-                if held == c.id and c.kind ~= "turn" then PL.cue(cv, c, P.BLACK, 0.30) end
-                -- the pointer over a key: the library's hover wash (a knob keeps its ring)
-                if c.kind ~= "turn" and ZeD.Atoms.mouseIn(panel, zx, zy, zw, zh) and not (state.stDropdownOpen) then
-                    PL.hoverKey(cv, c)
-                end
-                if fid == cfid and c.kind == "turn" and grabId == cfid then
-                    PL.grabCue(cv, c, T.accent, 0.30)   -- (grabbed: the press shade a held key has, under the ring)
-                elseif fid == cfid then
-                    if c.kind == "turn" then PL.cue(cv, c, T.accent, 0.55)
-                    else PL.markKey(panel, c, px0, cyy, k, opts and opts.markOpts or nil) end
-                end
-                zones[#zones + 1] = { type = "plate", fid = cfid, id = c.id, kind = c.kind, pid = pid,
-                                      x = zx, y = zy, w = zw, h = zh }
-            end
-        end
+        SA.drawPlate(panel, px0, cyy, k, st, des, pid, zones,
+            { fid = fid, grabId = grabId, markOpts = opts and opts.markOpts or nil, noHover = state.stDropdownOpen, r = r, pad = pad })
+        -- (Nov 15 2026, pop-outs: the plate's rect, for a click on it away from its controls)
+        state._plateRect = { x = px0, y = cyy, w = des.w * k, h = des.h * k }
         cyy = cyy + plH + T.px(6)
-        -- in the tab: open it in its own window (an icon button at the plate's top right, its hint on hover)
+        -- in the tab: the face popped out on its own (an icon button at the plate's top right, its hint on hover; Nov 15
+        -- 2026, pop-outs: the radio tab's full view button, expand, or contract while it shows)
         if not opts then
             local bs = T.buttonH
             local bx, by = x + cw - bs - T.px(6), viewY + T.px(8) - off
-            local hint = ZeD.tr("UI_ZeD_Appliance_PopOut")
-            ZeD.Molecules.drawIconButton(panel, bx, by, bs, POP_ICON,
+            local TF = ZeD.TwoWayFull
+            local shown = TF and TF.showingObj and player and TF.showingObj(player:getPlayerNum(), st.obj) or false
+            local hint = ZeD.tr(shown and "UI_ZeD_Radio_CloseFullView" or "UI_ZeD_Radio_FullView")
+            ZeD.Molecules.drawIconButton(panel, bx, by, bs, shown and "contract" or "expand",
                 { hover = A.mouseIn(panel, bx, by, bs, bs), focus = (fid == "craft:a:popout") or nil,
                   hint = hint, help = hint, id = "craft:a:popout" })
             zones[#zones + 1] = { type = "popout", fid = "craft:a:popout", x = bx, y = by, w = bs, h = bs }
@@ -1227,6 +1306,12 @@ local function hit(z, x, y) return x >= z.x and x < z.x + z.w and y >= z.y and y
 --- clicked, a key presses; the tab's pop-out button opens the station in its own window, its "bring it
 --- back" closes that window.
 local function act(player, st, z, dir)
+    -- (Nov 15 2026, pop-outs: with faces on, the button pops the face out on its own, frameless (FacePop.lua), and puts
+    -- it away again; with faces off the plain card opens in its own window, as before)
+    if z.type == "popout" and not devicesSimple() and ZeD.FacePop and ZeD.FacePop.toggle then
+        ZeD.FacePop.toggle(player, st.obj, nil, st)
+        return
+    end
     if z.type == "popout" then if ZeD.StationPopout then ZeD.StationPopout.open(player, st) end; return end
     if z.type == "popin" then if ZeD.StationPopout then ZeD.StationPopout.close(player) end; return end
     if z.kind == "turn" then SA.turn(player, st, z.pid, z.id, dir or 1)
@@ -1244,6 +1329,11 @@ function SA.onClick(win, state, st, x, y)
             act(player, st, z, (x < z.x + z.w / 2) and -1 or 1)   -- knobs: left half down, right half up
             return true
         end
+    end
+    -- (Nov 15 2026, pop-outs: a click on the plate away from its controls pops the face out, or puts it away)
+    local pr = state._plateRect
+    if pr and hit(pr, x, y) and not devicesSimple() and ZeD.FacePop and ZeD.FacePop.toggle then
+        ZeD.FacePop.toggle(player, st.obj, nil, st)
     end
     return true
 end

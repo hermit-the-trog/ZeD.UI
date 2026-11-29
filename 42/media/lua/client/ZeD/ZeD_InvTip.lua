@@ -40,11 +40,13 @@ local blocked   -- (below)
 --- of every window (ZeD_LootCard's layer, below), or with Alt held, the game's tooltip (shown before the next frame).
 --- pref = "above": the card stands above rect, its tail on it, rather than by the pointer (the belt's boxes: the
 --- belt keeps its own game box for Alt, so it asks only without Alt).
-function IT.want(owner, item, rect, count, beside, pref)
+--- pad = true: asked for the controller's focused stop (InventoryRenderer's padTip, EquipmentTab.itemTip). Such a card
+--- shows only in the frame it was asked for, never a frame late (below).
+function IT.want(owner, item, rect, count, beside, pref, pad)
     if not (owner and item) then return end
     local w = IT._want
     if not w then w = {}; IT._want = w end
-    w.owner, w.item, w.frame = owner, item, IT._frame
+    w.owner, w.item, w.frame, w.pad = owner, item, IT._frame, pad == true
     w.alt = altDown()
     w.content = nil
     if w.alt or not (rect and ZeD.LootCard) then return end
@@ -95,8 +97,20 @@ function IT.showLayer()
     Layer.prerender = function() end
     Layer.render = function(self)
         local w = IT._want
-        -- (this frame's, or the last frame's when the layer draws before the lists do)
-        if not (w and w.content and w.frame >= IT._frame - 1 and ZeD.Balloon) then return end
+        -- (this frame's, or the last frame's when the layer draws before the lists do. Not for the controller's card:
+        -- its stops always ask before the layer draws, and the grace kept the previous stop's card up for one frame on
+        -- a stop with no item, an Equipment group heading or an empty doll box: QA, Nov 17 2026.)
+        if not (w and w.content and ZeD.Balloon) then return end
+        if w.frame < IT._frame - 1 then return end
+        -- (QA's second probe, Nov 17 2026: the stale card on an empty stop was the previous stop's ask, made the frame
+        -- before and not marked pad, so the grace let it through. So the rule goes by the window, not by the ask:
+        -- while the controller's mark shows in the asking window, the card draws only when asked this frame and only
+        -- when the stop the pad is on now names this item.)
+        local live, its = IT.padStop(w)
+        if w.pad or live then
+            if w.frame < IT._frame then return end
+            if live ~= nil and its ~= w.item then return end
+        end
         local a = IT._rect or {}
         IT._rect = a
         a.x, a.y, a.w, a.h, a.below, a.noFlip = w.ox + w.ax, w.oy + w.ay, w.aw or 1, w.ah, nil, nil
@@ -110,6 +124,20 @@ function IT.showLayer()
     Layer:addToUIManager()
     Layer:setAlwaysOnTop(true)
     IT._layer = Layer
+end
+
+--- The controller in the asking window: live = true while its mark shows there (its = the item the stop it is on
+--- names: a row's or cell's item, a slot's, or a belt row's, kept on its zone; nil for a stop with none), false while
+--- it doesn't, nil where the window or the focus can't be read.
+function IT.padStop(w)
+    local F = ZeD.Input and ZeD.Input.Focus
+    local A = ZeD.Atoms
+    if not (F and F.liveZone and F.liveElement and A and A.windowOf) then return nil end
+    local win = A.windowOf(w.owner)
+    if not win then return nil end
+    if not F.liveZone(win) then return false end
+    local el = F.liveElement(win)
+    return true, el and (el.item or (el.zone and el.zone.item)) or nil
 end
 
 --- True when owner asked for item's tooltip this frame (its own hover box then stays away: one box at the pointer).
@@ -217,6 +245,16 @@ local function readQueue(chr)
             end
             Q.map[it] = d
             Q.any = true
+            -- (Nov 18 2026: once a move starts, the game folds the moves queued after it into its queueList and takes
+            -- them off the queue (ISInventoryTransferAction:checkQueueList), so the third and later waiting rows lost
+            -- their mark. They wait too.)
+            if type(act.queueList) == "table" then
+                for _, e in ipairs(act.queueList) do
+                    for _, x in ipairs(type(e) == "table" and e.items or {}) do
+                        if Q.map[x] == nil then Q.map[x] = 0 end
+                    end
+                end
+            end
         end
     end
 end

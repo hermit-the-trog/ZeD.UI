@@ -15,6 +15,7 @@ require "ZeD/Atoms"
 require "ZeD/AtomExtensions"
 require "ZeD/Molecules"
 require "ZeD/MapsTabExt"
+require "ZeD/ZeD_Popups"
 require "ISUI/Maps/ISMapDefinitions"
 
 ZeD = ZeD or {}
@@ -163,14 +164,28 @@ local function _editAllowed(ink)
 end
 
 -- The colour to mark with: the chosen one while its pen is at hand, else the
--- first colour that is (vanilla picks the first pen it finds the same way).
+-- first one at hand in the game's own order (ISWorldMapSymbols: a black pen,
+-- then a pencil, red, blue, green). (QA MP33, the director's call, Nov 27 2026:
+-- with no colour chosen ZeD took the pencil before the pen, its swatch order.)
+-- MAP_COLORS indices: 1 Pencil, 2 Pen, 3 Blue, 4 Red, 5 Green.
+local GAME_INK_ORDER = { 2, 1, 4, 3, 5 }
 local function _inkColor(win, ink)
-    local c = win._mapActiveColor or 1
-    if ink.pen[c] then return c end
-    for i = 1, #MAP_COLORS do
-        if ink.pen[i] then win._mapActiveColor = i; return i end
+    local c = win._mapActiveColor
+    if c and ink.pen[c] then return c end
+    for _, i in ipairs(GAME_INK_ORDER) do
+        if i <= #MAP_COLORS and ink.pen[i] then win._mapActiveColor = i; return i end
     end
     return nil
+end
+-- the ink the toolbar shows as in use and the cursor previews: the chosen one, else the one a mark would
+-- take now (the game's order, as _inkColor), else the first swatch
+local function _inkShown(win)
+    if win._mapActiveColor then return win._mapActiveColor end
+    local ink = _mapInk(win._playerObj)
+    for _, i in ipairs(GAME_INK_ORDER) do
+        if i <= #MAP_COLORS and ink.pen[i] then return i end
+    end
+    return 1
 end
 
 -- the next colour round from cur that has its pen
@@ -325,6 +340,11 @@ local function _closeStyleMenu(win, fromPad)
     if fromPad then _padLand(win, "map:style:menu") end
 end
 
+-- ZeD.Popups' hooks for the style list (ZeD_Popups.lua: a press elsewhere, the tab hidden, an action or a walk
+-- shuts it; the director, Nov 23 2026). On the module table: this file keeps no more file-level locals.
+function ZeD.MapsTab.styleMenuIsOpen(win) return win._mapStyleMenuOpen == true end
+function ZeD.MapsTab.closeStyleMenu(win) _closeStyleMenu(win, false) end
+
 -- A press (tab coordinates) while the list is open: a choice is taken, and any
 -- press shuts the list. True when the list was open (the press was its).
 local function _styleMenuClick(win, x, y)
@@ -380,6 +400,9 @@ function ZeD_WorldMap:instantiate()
     -- showed whatever the character had explored)
     self.mapAPI:setBoolean("Isometric", false)
     self.mapAPI:setBoolean("DebugInfo", false)
+    -- the game's closest zoom (its own map sets it, ISWorldMap.lua; the engine's default stops at 18, where ZeD's
+    -- map opens, so the wheel could not zoom in at all: QA's release test, Nov 18 2026)
+    pcall(function() self.mapAPI:setMaxZoom(24.0) end)
     self.mapAPI:setBoolean("HideUnvisited", true)
     -- the game's own dots for players, as the server allows (the Players On
     -- Map mod draws its own squares and names over them)
@@ -484,6 +507,12 @@ local function initSurvey(mp)
     scaleLabels(mp)
     if MapUtils.overlayPaper then
         MapUtils.overlayPaper(mp)
+    end
+    -- the paper-map colours for the theme, the woodland marks and the lakes (MapsSurvey.lua); the game's own look
+    -- stays if that fails
+    if ZeD.MapsSurvey and ZeD.MapsSurvey.restyle then
+        local ok, err = pcall(ZeD.MapsSurvey.restyle, mp)
+        if not ok and ZeD.Safe and ZeD.Safe.fault then ZeD.Safe.fault("survey colours", err) end
     end
     -- (the marks and notes, and the map's own labels, are vanilla's store, drawn
     -- by the engine through the item bound in instantiate: MapNotes.lua)
@@ -790,6 +819,8 @@ local function _openAnnotContextMenu(mp, absX, absY, sym, api, fromPad)
             if pwin._mapTextEntry then
                 pwin._mapTextEntry:setText(N.textOf(sym) or "")
                 pwin._mapTextEntry:setVisible(true)
+                -- by the pad, the keyboard opens on the note's words to change them (QA B3, Nov 27 2026)
+                if fromPad then ZeD.MapsTab.noteKeyboard(pwin) end
             end
         end
     end)
@@ -1065,10 +1096,20 @@ local function _drawStyleMenu(target, win, ox, oy)
     o.focus = o.focusId and FOCUS or nil
     o.minW = geo.w
     local mp = win._worldMapPanel
-    local _, _, zs = ZeD.Molecules.drawSortMenuList(target, geo.x - ox, geo.y - oy, _styleModes,
+    local lw, lh, zs = ZeD.Molecules.drawSortMenuList(target, geo.x - ox, geo.y - oy, _styleModes,
         mp and mp.style or "survey", hoverId, o)
     for _, z in ipairs(zs or {}) do z.x, z.y = z.x + ox, z.y + oy end
     win._mapStyleMenuZones = zs
+    -- the list and its box (both kept in the tab's coordinates: less ox, oy on the target) count as inside
+    local po = ZeD.Popups and ZeD.Popups.opts(win, "maps:style", ZeD.MapsTab.styleMenuIsOpen, win.playerNum or 0)
+    local bz = win._mapStyleMenuZone
+    if not po then   -- (ZeD.Popups not loaded: nothing to tell)
+    elseif bz then
+        ZeD.Popups.shownAt(po.key, target, ZeD.MapsTab.closeStyleMenu, po, geo.x - ox, geo.y - oy, lw, lh,
+            bz.x - ox, bz.y - oy, bz.w, bz.h)
+    else
+        ZeD.Popups.shownAt(po.key, target, ZeD.MapsTab.closeStyleMenu, po, geo.x - ox, geo.y - oy, lw, lh)
+    end
     if hoverId then ZeD.Help.set(target, ZeD.tr(STYLE_HELP[hoverId])) end
 end
 
@@ -1086,7 +1127,7 @@ function ZeD_WorldMap:renderToolCursor()
     if mx < 0 or my < 0 or mx > self:getWidth() or my > self:getHeight() then return end
     if win._mapEdit then return end   -- (rewording a note: the next click puts the words on it)
 
-    local c = MAP_COLORS[win._mapActiveColor or 1] or MAP_COLORS[1]
+    local c = MAP_COLORS[_inkShown(win)] or MAP_COLORS[1]
     local previewText = (win._mapTextEntry and win._mapTextEntry:getText()) or ZeD.tr("UI_ZeD_Map_NoteDefault")
     _previewMark(self, win._mapActiveTool, mx, my, c, 0.5, previewText)
 end
@@ -1133,7 +1174,7 @@ function ZeD_WorldMap:renderGamepadCursor()
     -- Tool preview at cursor when a tool is armed, so the user sees what
     -- A-press will place. Mirrors renderToolCursor's mouse-preview styling.
     if win._mapActiveTool and not win._mapEdit then
-        local c = MAP_COLORS[win._mapActiveColor or 1] or MAP_COLORS[1]
+        local c = MAP_COLORS[_inkShown(win)] or MAP_COLORS[1]
         local previewText = (win._mapTextEntry and win._mapTextEntry:getText()) or ZeD.tr("UI_ZeD_Map_NoteDefault")
         _previewMark(self, win._mapActiveTool, cx, cy, c, 0.5, previewText)
     end
@@ -1144,6 +1185,7 @@ end
 function ZeD_WorldMap:render()
     self._drawnMs = getTimestampMs()   -- (requestStyle: drawn lately, so restyle after a hold)
     if self._pendingZoom then self:_zoomTo(self._pendingZoom) end
+    if ZeD.MapsSurvey and ZeD.MapsSurvey.watch then ZeD.MapsSurvey.watch(self) end   -- (a theme change recolours Survey)
     self._gpCursorLive = false
     -- what sits ON the map (stash icons, flyer pins and their pulse, previews, the
     -- extensions' marks) is clipped to the map: a pin by the edge never hangs over
@@ -1276,7 +1318,7 @@ local function _swatch(panel, win, ci, sx, sy, sz, ink, focId, hov)
     panel:drawRect(sx, sy, sz, sz, a, c.r, c.g, c.b)
     -- (vanilla's inks are dark: the edge keeps each swatch apart from the toolbar)
     A.frame(panel, sx, sy, sz, sz, T.borderS, a)
-    if has and ci == (win._mapActiveColor or 1) then
+    if has and ci == (_inkShown(win)) then
         local u = T.hair
         A.frame(panel, sx - u, sy - u, sz + 2 * u, sz + 2 * u, T.text)
     end
@@ -1478,7 +1520,7 @@ local function renderMapToolbar(panel, win, x, y, w)
     if _toolRowW(bs, btnGap, inkW, sGap, 0, nInk, false) > room then nInk = 0 end
     -- the inks shown: the first nInk, the last of them swapped for the ink in use when
     -- that one is further along
-    local inkUse = win._mapActiveColor or 1
+    local inkUse = _inkShown(win)
     local _, textWhy = _toolAllowed("text", ink)
 
     -- Row one: the disclosure, the pinned marks, the note, a line, the inks
@@ -1494,14 +1536,18 @@ local function renderMapToolbar(panel, win, x, y, w)
         end
     end
     curX = curX + sGap
+    -- (QA's visual noise audit 48, Nov 20 2026: five ink squares sat over the map whatever the hand held. They show
+    -- while a drawing tool (a mark or the note) is picked; their room stays, so nothing on the row moves.)
+    local inksOn = win._mapActiveTool ~= nil
     if showNote then
         _toolButton(panel, win, "text", _textGlyph("Aa"), "UI_ZeD_Map_NoteDefault", curX, by, bs, "map:tool:text", focId, textWhy, false, false, hov)
         curX = curX + bs + btnGap * 2
         -- a content line between the tools and the inks
-        ZeD.Atoms.drawDividerV(panel, curX, by, bs, false)
+        if inksOn then ZeD.Atoms.drawDividerV(panel, curX, by, bs, false) end
         curX = curX + T.hair + btnGap * 2
     end
     local colY = y + math.floor((rowH - colSz) / 2)
+    if not inksOn then nInk = 0 end
     for k = 1, nInk do
         local ci = k
         if k == nInk and inkUse > nInk and inkUse <= #MAP_COLORS then ci = inkUse end
@@ -1559,11 +1605,34 @@ end
 
 local _bandSpec = {}
 
+-- (Nov 20 2026, the director with QA's visual noise audit 48: the light map switch lives here, beside Survey / Color
+-- / Paper, where the map is; ZeD setup no longer lists it. It writes the mapLight option (ZeD.Settings), which the
+-- Survey colours read (MapsSurvey.lua M.key) and restyle from at once. Shown where it has an effect: the Survey map
+-- under the Dark theme.)
+local function _lightShown(win)
+    if win._mapPaperItem or not (ZeD.Settings and ZeD.Settings.mapLightOption and ZeD.Settings.mapLight) then return false end
+    if (ZeD.currentBase or "dark") ~= "dark" then return false end
+    local mp = win._worldMapPanel
+    return ((mp and mp.style) or "survey") == "survey"
+end
+local function _lightW()
+    local T = ZeD.T
+    return T.checkboxSz + T.px(RADIO_GAP) + ZeD.TM:MeasureStringX(T.fontF1, ZeD.tr("UI_ZeD_Map_LightMap"))
+end
+--- The light map switch flipped (the mouse, the pad): written and saved as ZeD setup would
+function ZeD.MapsTab.toggleLight()
+    local o = ZeD.Settings and ZeD.Settings.mapLightOption
+    if not o then return end
+    local on = ZeD.Settings.mapLight()
+    pcall(function() o:setValue(on and 1 or 2) end)
+    if ZeD.Settings.save then ZeD.Settings.save() end
+end
+
 -- the height at the card's foot, w wide: the question's, the band's, or 0
 local function _bandH(panel, win, w)
     local askH = Ext.askH(win, w)
     if askH > 0 then return askH end
-    if (ZeD.MapsTab.hasPaper() and not win._mapPaperItem) or Ext.buttonsW(win, panel, ZeD.T.buttonH, true) > 0 then
+    if (ZeD.MapsTab.hasPaper() and not win._mapPaperItem) or _lightShown(win) or Ext.buttonsW(win, panel, ZeD.T.buttonH, true) > 0 then
         return ZeD.Molecules.bandH()
     end
     return 0
@@ -1587,7 +1656,23 @@ local function renderMapBand(panel, win, x, y, w, footH, focId)
         Ext.drawButtons(panel, win, right, by, bh, focId, true)
         right = right - gap
     end
+    local light = _lightShown(win) and (x + edge + _lightW() <= right)
+    if light then right = right - _lightW() - T.px(CHOICE_GAP) end
     _styleChoice(panel, win, x + edge, right, by, bh, focId, not win._mapStyleMenuOpen)
+    if light then
+        -- the light map switch, after the styles (a checkbox: on = the map in its Light colours)
+        local A = ZeD.Atoms
+        local lx, lw = right + T.px(CHOICE_GAP), _lightW()
+        local hover = (not win._mapStyleMenuOpen) and A.mouseIn(panel, lx, by, lw, bh)
+        local onFocus = (focId == "map:style:light") and ZeD.Focus.mark(panel, lx - T.px(2), by, lw + T.px(4), bh, FOCUS)
+        A.drawCheckbox(panel, lx, by + math.floor((bh - T.checkboxSz) / 2), ZeD.Settings.mapLight(), hover, false)
+        local tc = onFocus and T.textOnFocus or T.text
+        panel:drawText(ZeD.tr("UI_ZeD_Map_LightMap"), lx + T.checkboxSz + T.px(RADIO_GAP),
+            by + math.floor((bh - ZeD.TM:getFontHeight(T.fontF1)) / 2), tc.r, tc.g, tc.b, tc.a or 1, T.fontF1)
+        if hover then ZeD.Help.set(panel, ZeD.tr("UI_ZeD_Map_HelpLightMap")) end
+        local zs = win._mapStyleZones
+        zs[#zs + 1] = { id = "light", x = lx, y = by, w = lw, h = bh }
+    end
 end
 
 -- ============================================================================
@@ -1603,10 +1688,16 @@ end
 
 -- Vanilla's world-map rules hold on the tab and the pop-out too: no map where
 -- the server or sandbox turns the world map off (or in the Tutorial), and none
--- to read in the dark where the map needs light. The light is looked at twice
--- a second; while either rule refuses, the refusal is drawn in place of the
--- toolbar and map, which stay hidden, and true is returned.
-local _light = { t = -1 }
+-- to read in the dark where the map needs light. While either rule refuses,
+-- the refusal is drawn in place of the toolbar and map, which stay hidden, and
+-- true is returned.
+-- The light is looked at as the map opens: the tab shown after a gap in its
+-- drawing, or the map unfolded (openPopout clears win._mapLight.seen). An open
+-- map stays open into the dark, as the game keeps its own (ISWorldMap.
+-- ToggleWorldMap checks only on opening); a map refused for the dark looks
+-- again twice a second, so it comes back with the light. (QA B12, Nov 27 2026)
+local LIGHT_GAP_MS = 500
+local MAP_RETRY_MS = 1000   -- (a world map that failed to build is tried again after this: QA B13)
 local function _mapBlocked(panel, win, x, y, w, h)
     local msg = nil
     -- a paper map is read wherever the game let it be (its own light check, at the menu)
@@ -1615,11 +1706,15 @@ local function _mapBlocked(panel, win, x, y, w, h)
         msg = ZeD.tr("UI_ZeD_Map_Unavailable")
     else
         local now = getTimestampMs()
-        if _light.who ~= win._playerObj or now - _light.t >= 500 then
-            _light.who, _light.t = win._playerObj, now
-            _light.dark = ZeD.MapsTab.tooDark(win._playerObj)
+        local L = win._mapLight
+        if not L then L = { t = -1 }; win._mapLight = L end
+        local opening = L.who ~= win._playerObj or not L.seen or now - L.seen > LIGHT_GAP_MS
+        if opening or (L.dark and now - L.t >= 500) then
+            L.who, L.t = win._playerObj, now
+            L.dark = ZeD.MapsTab.tooDark(win._playerObj)
         end
-        if _light.dark then msg = ZeD.trBare("ContextMenu_TooDark") end   -- (vanilla's words, as vanilla writes them)
+        L.seen = now
+        if L.dark then msg = ZeD.trBare("ContextMenu_TooDark") end   -- (vanilla's words, as vanilla writes them)
     end
     win._mapBlocked = msg ~= nil
     if not msg then return false end
@@ -1704,8 +1799,11 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
         w = w - sideW
     end
 
-    -- Lazy-create the world map panel
-    if not win._worldMapPanel and (win._mapPaperItem or not win._worldMapFailed) then
+    -- Lazy-create the world map panel. A world map that failed to build is tried
+    -- again a second later (the tab still showing, or its next show), not kept
+    -- "unavailable" for the World window's life (QA B13, Nov 27 2026).
+    local retry = win._worldMapFailed and getTimestampMs() - (win._worldMapFailedAt or 0) >= MAP_RETRY_MS
+    if not win._worldMapPanel and (win._mapPaperItem or not win._worldMapFailed or retry) then
         local ok, err = pcall(function()
             local mp = ZeD_WorldMap:new(x, mapY, w, mapH, win._playerObj)
             mp._parentWin = win
@@ -1719,7 +1817,13 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
         end)
         if not ok then
             -- a paper map that cannot be shown goes to the game's window (PaperMap.lua)
-            if win._mapPaperItem and ZeD.PaperMap then ZeD.PaperMap.failed(win, err) else win._worldMapFailed = true end
+            if win._mapPaperItem and ZeD.PaperMap then ZeD.PaperMap.failed(win, err)
+            else
+                if not win._worldMapFailed then print("[ZeD] map not built: " .. tostring(err)) end
+                win._worldMapFailed, win._worldMapFailedAt = true, getTimestampMs()
+            end
+        elseif win._worldMapPanel then
+            win._worldMapFailed, win._worldMapFailedAt = false, nil
         end
     end
 
@@ -1774,7 +1878,7 @@ function ZeD.MapsTab.onClick(win, x, y)
     -- SURVEY / COLOR / PAPER: a radio button, or the pop-up menu's box (opens its list)
     for _, z in ipairs(win._mapStyleZones or {}) do
         if x >= z.x and x <= z.x + z.w and y >= z.y and y <= z.y + z.h then
-            ZeD.MapsTab.setStyle(win, z.id)
+            if z.id == "light" then ZeD.MapsTab.toggleLight() else ZeD.MapsTab.setStyle(win, z.id) end
             return
         end
     end
@@ -1909,7 +2013,9 @@ local function _addStyleEls(win, elements)
             x = sz.x, y = sz.y, w = sz.w, h = sz.h,
             id = "map:style:" .. sz.id,
             styleId = sz.id,
-            onActivate = function(w, el2) ZeD.MapsTab.setStyle(w, el2.styleId) end,
+            onActivate = function(w, el2)
+                if el2.styleId == "light" then ZeD.MapsTab.toggleLight() else ZeD.MapsTab.setStyle(w, el2.styleId) end
+            end,
         }
     end
     if win._mapStyleMenuZone then
@@ -2032,6 +2138,17 @@ function ZeD.MapsTab.buildFocusables(win)
     -- the key's controls, the side list's rows.
     Ext.addFocusables(win, elements, false)
 
+    -- 3e. The note box (the note in hand): A opens the pad's keyboard on it, so a pad note carries
+    -- its own words, not whatever the box last held (QA B3, Nov 27 2026).
+    local te = win._mapTextEntry
+    if te and win._mapActiveTool == "text" and te:isVisible() then
+        elements[#elements + 1] = {
+            x = te:getX(), y = te:getY(), w = te:getWidth(), h = te:getHeight(),
+            id = "map:note",
+            onActivate = function(w, _el) ZeD.MapsTab.noteKeyboard(w) end,
+        }
+    end
+
     -- 4. Canvas cursor pseudo-focusable (between the header and the band). Bounds = the map
     -- panel's bbox inside the content panel, so cone-nav from toolbar
     -- elements naturally drops onto the canvas when the user D-pads down.
@@ -2107,6 +2224,22 @@ function ZeD.MapsTab.buildFocusables(win)
     Ext.addFocusables(win, elements, true)
 
     return elements
+end
+
+--- The pad's keyboard on the note box (the note stop's A, Edit note by the pad), as the inventory
+--- Filter's field opens it; the keyboard gives the controller back to the window when it shuts.
+--- Without a pad the box takes the keys. (QA B3, Nov 27 2026)
+function ZeD.MapsTab.noteKeyboard(win)
+    local te = win and win._mapTextEntry
+    if not te then return false end
+    local pn = win.playerNum or 0
+    local jd = JoypadState and JoypadState.players and JoypadState.players[pn + 1]
+    if jd and OnScreenKeyboard and OnScreenKeyboard.Show then
+        local ok, osk = pcall(OnScreenKeyboard.Show, pn, te, jd)
+        if ok and osk then return true end
+    end
+    pcall(function() te:focus() end)
+    return false
 end
 
 -- ============================================================================
@@ -2309,7 +2442,11 @@ local function _mapPadTick()
     _pad.t = now
     for pn = 0, 3 do _mapPadHold(pn, _mapPadPlayer(pn, now, dt) == true) end
 end
-if Events and Events.OnTick then Events.OnTick.Add(_mapPadTick) end
+-- OnTick does not fire while the game is paused, so the stick cursor and the trigger zoom would be dead on a paused
+-- map. OnTickEvenPaused fires every frame, paused or not, so it is the one driver (not also OnTick: that would run
+-- the tick twice per frame while the game runs). OnTick stays as the fallback where the event does not exist. (beast W54)
+if Events and Events.OnTickEvenPaused then Events.OnTickEvenPaused.Add(_mapPadTick)
+elseif Events and Events.OnTick then Events.OnTick.Add(_mapPadTick) end
 
 -- ============================================================================
 -- POP-OUT -- "unfold" the map into a large centred window.
@@ -2343,6 +2480,17 @@ function ZeD.MapsTab._renderPopout(content, win, pop)
 
     local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
     if not Focus or not pop._focusRing then return end
+    -- With the mouse and keyboard in use the stops wait (Focus.stopsMayWait); the first controller press, landing or
+    -- stop list brings them up to date through pop._focusFresh, as the World window does (beast W42)
+    if not pop._focusFresh then pop._focusFresh = function(p) ZeD.MapsTab._buildPopoutStops(content, win, p) end end
+    if Focus.stopsMayWait and Focus.stopsMayWait(pop) then return end
+    ZeD.MapsTab._buildPopoutStops(content, win, pop)
+end
+
+-- Builds the unfolded map's focus stops from the world window's map controls and hands them to the pop-out's ring.
+function ZeD.MapsTab._buildPopoutStops(content, win, pop)
+    local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
+    if not Focus or not pop._focusRing or win._mapPopout ~= pop then return end
     win._mapBuildingForPopout = true
     local ok, src = pcall(ZeD.MapsTab.buildFocusables, win)
     win._mapBuildingForPopout = false
@@ -2350,6 +2498,7 @@ function ZeD.MapsTab._renderPopout(content, win, pop)
 
     -- Re-bind callbacks to the world window; B folds the map on any element.
     local wrapped = {}
+    local promptFold = win._mapPaperItem and ZeD.tr("UI_Close") or ZeD.tr("UI_ZeD_Map_PadFold")   -- once, not per element (beast W42)
     for i = 1, #src do
         local el = src[i]
         local e = {}
@@ -2364,7 +2513,7 @@ function ZeD.MapsTab._renderPopout(content, win, pop)
             e.onCancel = function(_, ee) return el.onCancel(win, ee) end
         else
             e.onCancel = function(_, _ee) ZeD.MapsTab.closePopout(win) end
-            e.promptB  = win._mapPaperItem and ZeD.tr("UI_Close") or ZeD.tr("UI_ZeD_Map_PadFold")
+            e.promptB  = promptFold
         end
         wrapped[#wrapped + 1] = e
     end
@@ -2386,11 +2535,32 @@ function ZeD.MapsTab._renderPopout(content, win, pop)
     Focus.setZoneFocusable(pop, "popMapContent", #wrapped > 0)
 end
 
+-- Escape (the prompts' key hook asks, as for the car radio): an open map pop-out closes and the
+-- game's pause menu stays shut. Registered below under ZeD.EscapeTakers. (QA K2-6)
+ZeD.MapsTab._openPops = ZeD.MapsTab._openPops or {}
+function ZeD.MapsTab.takeEscape()
+    for win in pairs(ZeD.MapsTab._openPops) do
+        local pop = win._mapPopout
+        if pop and pop:isReallyVisible() then
+            -- a focused note box keeps Escape (as the prompts' text boxes do), so a note being typed is not lost (QA K2 review)
+            local te = win._mapTextEntry
+            if te and te.isFocused and te:isFocused() and te:isReallyVisible() then return false end
+            ZeD.MapsTab.closePopout(win)
+            return true
+        end
+        if not pop then ZeD.MapsTab._openPops[win] = nil end   -- (a stale entry goes)
+    end
+    return false
+end
+ZeD.EscapeTakers = ZeD.EscapeTakers or {}
+ZeD.EscapeTakers.mapPopout = ZeD.MapsTab.takeEscape
+
 -- paperItem: a map item read from the inventory (PaperMap.lua) is shown in the
 -- window in place of the world map, under its own name.
 function ZeD.MapsTab.openPopout(win, paperItem)
     local T = ZeD.T
     if not win or win._mapPopout then return end
+    if win._mapLight then win._mapLight.seen = nil end   -- (unfolding opens the map: the light is looked at, QA B12)
     local sw = getCore():getScreenWidth()
     local sh = getCore():getScreenHeight()
     local pw = math.max(T.px(600), math.floor(sw * 0.72))
@@ -2470,6 +2640,7 @@ function ZeD.MapsTab.openPopout(win, paperItem)
     win._mapPaperItem = paperItem
     if paperItem then win._mapActiveTool, win._mapEdit = nil, nil end   -- (no world map tool carries onto the paper)
     win._mapPopout = pop
+    ZeD.MapsTab._openPops[win] = true   -- (Escape finds the open map through this) (QA K2-6)
 
     -- Gamepad registration: one content zone, elements rebuilt per frame.
     pop._focusRing = {
@@ -2498,7 +2669,9 @@ function ZeD.MapsTab.closePopout(win, keepWorld)
     local pop = win and win._mapPopout
     if not pop then return end
     local paper = win._mapPaperItem ~= nil
+    local paperItem = win._mapPaperItem
     win._mapPopout = nil
+    ZeD.MapsTab._openPops[win] = nil
     win._mapPaperItem = nil
     win._mapDragging = false
     win._mapStyleMenuOpen = nil
@@ -2524,9 +2697,23 @@ function ZeD.MapsTab.closePopout(win, keepWorld)
         -- the paper closes with it (PaperMap.lua)
         pcall(function() win._playerObj:playSoundLocal("MapClose") end)
         if ZeD.PaperMap and ZeD.PaperMap.closed then pcall(ZeD.PaperMap.closed, win, pop, keepWorld) end
+        -- (Put things back on: the read's move back, held while the paper was up, goes now: ZeD_PutBack.lua)
+        if ZeD.PutBack and ZeD.PutBack.release then pcall(ZeD.PutBack.release, paperItem) end
         return
     end
     pcall(function() ZeD.uiSound("UIActivateTab") end)
+    -- The world map put away by the Map key again, B or Escape: a World window the map opened only for itself
+    -- closes with it, as the game's second press puts its map away (Overrides/WorldMap.lua marks it). A fold from
+    -- the window itself (keepWorld) keeps it. (KISS #25)
+    local owns = win._mapOwnsWindow
+    win._mapOwnsWindow = nil
+    if owns and not keepWorld and ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.close then
+        local pn = win.playerNum or 0
+        if ZeD_WorldWindow.getWindow(pn) == win then
+            ZeD_WorldWindow.close(pn)
+            return
+        end
+    end
     -- the controller lands back on the unfold button it left from, not on
     -- the tab column
     if Focus and Focus.focusByIdSoon then

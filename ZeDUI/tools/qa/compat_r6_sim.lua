@@ -75,7 +75,7 @@ Perks = { Fitness = "Fitness", Strength = "Strength", Sprinting = "Sprinting", A
           Carving = "Carving", Crafting = "Crafting", None = "None" }
 CharacterTrait = { FAST_LEARNER = "FL", SLOW_LEARNER = "SL", PACIFIST = "PA", CRAFTY = "CR" }
 local function perk(t, parent)
-    return { getType = function() return t end, getName = function() return t end, getParent = function() return parent or "Combat" end,
+    return { getType = function() return t end, getId = function() return t end, getName = function() return t end, getParent = function() return parent or "Combat" end,
              getXpForLevel = function() return 100 end, getXp1 = function() return 75 end }
 end
 local P = { Fitness = perk("Fitness", "Passiv"), Strength = perk("Strength", "Passiv"), Sprinting = perk("Sprinting", "Agility"),
@@ -204,7 +204,7 @@ local buildModel = loadModel()
 check("the list model cut from InventoryRenderer.lua", buildModel ~= nil)
 makeSorter = function() return function(x, y) return x.id < y.id end end
 stackWeight = function() return 0 end
-ZeD.InventoryRenderer = { catKey = function(it) return it.cat or "Misc" end }
+ZeD.InventoryRenderer = { catKey = function(it) return it.cat or "Misc" end, wornListed = function() return false end, WORN_KEY = "zed:worn" }   -- (KISS #11: the old, worn-hidden list)
 ZeD.ContainerGates = { get = function() return nil end, keeps = function() return true end }
 local function invOf(things)
     local t = {}

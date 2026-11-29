@@ -1,6 +1,6 @@
 -- ZeD-UI/42/media/lua/client/ZeD/JournalTab.lua
 -- ============================================================================
--- JOURNAL TAB — client; the Character window's journal drawer. Five pages,
+-- JOURNAL TAB — client; the Character window's journal drawer. Four pages and an add-on's (addPage),
 -- picked from the tab strip under the tab's title (the search at the title's
 -- right). Each page's own controls sit in a band at its foot; Notebooks has
 -- none.
@@ -11,7 +11,7 @@
 --   Papers:    carried newspapers, flyers, brochures; quick look (ZeD_JournalReaders)
 --   Recipes:   every craft + build recipe grouped by category, read-only
 --              (CraftingCore draws it)
---   Loadouts:  the saved loadouts and outfits and their lines (ZeD_JournalLists)
+--   an add-on's pages after them (ZeD.JournalTab.addPage; Loadouts is one)
 -- ============================================================================
 
 require "ZeD/Tokens"
@@ -21,11 +21,12 @@ require "ZeD/Molecules"
 require "ZeD/CraftingCore"
 require "ZeD/RadioTab"   -- (ZeD.SubTabs, the sub-page tab strip)
 require "ZeD/ZeD_JournalReaders"
-require "ZeD/ZeD_JournalLists"
 require "ZeD/KillTracker"
+require "ZeD/ZeD_AddonAPI"
 
 ZeD = ZeD or {}
-ZeD.JournalTab = {}
+-- (kept when it is there: an add-on's pages registered before this file loads stay)
+ZeD.JournalTab = ZeD.JournalTab or {}
 
 -- The controller's mark options for the element with this id: set only when the
 -- window is the focused one, the controller is in use and that element has the focus.
@@ -112,18 +113,80 @@ local truncText = ZeD.Atoms.truncateText
 local _killsOpts = {}   -- the kills head's opts (M.drawCategoryRow), reused each frame
 
 -- The pages the header's tab strip offers. The Character window reads these
--- by index (win._journalSubTab): 1 Journal, 2 Notebooks, 3 Papers, 4 Recipes.
+-- by index (win._journalSubTab): 1 Journal, 2 Notebooks, 3 Papers, 4 Recipes,
+-- then an add-on's pages (addPage, below) from 5 on, in their order.
 local SUB_TABS = {
     { id = "journal",   key = "UI_ZeD_Journal_TabJournal" },
     { id = "notebooks", key = "UI_ZeD_Journal_TabNotebooks" },
     { id = "papers",    key = "UI_ZeD_Journal_TabPapers" },
     { id = "recipes",   key = "IGUI_LiteratureUI_Recipes" },   -- (the game's own "Recipes")
-    -- on the end, so 1 to 4 keep their numbers
-    { id = "loadouts",  key = "UI_ZeD_Journal_TabLoadouts" },
 }
--- Loadouts is in the tab strip only while Loadouts and outfits is on (Settings.lua)
+local OWN_PAGES = #SUB_TABS   -- ZeD's own pages; an add-on's come after, so 1 to 4 keep their numbers
+
+-- ============================================================================
+-- PLUG-IN POINT: A PAGE OF THE JOURNAL (1.0 add-on API; docs/ADDON_API.md)
+--   ZeD.JournalTab.addPage(id, def), def:
+--     key                 the tab's words (a translation key, or plain words)
+--     order               lower comes first after ZeD's four pages (default 100)
+--     visible()           false: not in the strip (an open page then goes back to the first)
+--     render(panel, win, x, y, w, h)   draw the page under the header
+--     onClick(win, x, y) / onRightClick(win, x, y)   true when taken (drawer coords)
+--     focusables(win)     its controller stops (a list; _focusIdx lands the focus)
+--     modal(win)          true: its stops alone hold the pad (a question band)
+--     scroll(win)         the ZeD_ScrollbarState the wheel moves
+--     scrollKey(win)      a string; the stops are built again when it changes
+--     syncChildren(win, shown)   every frame: show or hide its own child panels
+--     searchField(win)    its search box (an ISTextEntryBox it made) while it has one, else nil:
+--                         the header's search stop focuses it
+--     placeSearch(win, x, y, w, h)   put its search box where the header's search goes
+--     listOpen(win) / shutList(win)  its own pop-up list open / shut it (the Page strip, the tab left)
+-- Nothing registered: the strip holds ZeD's four pages, as before.
+-- ============================================================================
+ZeD.JournalTab._pages = ZeD.JournalTab._pages or { list = {}, byId = {}, rev = 0 }   -- (a registry, the shape ZeD.API.registry makes: nothing needs the API until one registers)
+
+-- the strip's list: ZeD's four pages, then the registered ones in their order (an index is kept by id)
+local function syncPages()
+    for i = #SUB_TABS, OWN_PAGES + 1, -1 do SUB_TABS[i] = nil end
+    for _, def in ipairs(ZeD.JournalTab._pages.list) do
+        SUB_TABS[#SUB_TABS + 1] = { id = def.id, key = def.key or def.id, def = def }
+    end
+end
+
+function ZeD.JournalTab.addPage(id, def)
+    local ok = ZeD.API.add(ZeD.JournalTab._pages, "journal page", id, def)
+    if ok then syncPages() end
+    return ok
+end
+syncPages()   -- (pages added before this file loaded)
+
+-- the registered page at index idx (nil for ZeD's own and an index past the end)
+local function addPageAt(idx)
+    local tab = idx and SUB_TABS[idx]
+    return tab and tab.def or nil
+end
+ZeD.JournalTab.pageDef = addPageAt
+
+-- call the open page's def[name](win, ...) safely when it has one (nil otherwise)
+local function pageCall(win, name, ...)
+    local def = addPageAt(win and win._journalSubTab)
+    if not (def and def[name]) then return nil end
+    return ZeD.API.call("journal page " .. def.id .. " " .. name, def[name], win, ...)
+end
+ZeD.JournalTab.pageCall = pageCall
+
+-- An add-on's page is in the tab strip only while its visible() says so
 local function subTabShown(tab)
-    return tab.id ~= "loadouts" or (ZeD.Lists ~= nil and ZeD.Lists.on())
+    local def = tab and tab.def
+    if not (def and def.visible) then return true end
+    return ZeD.API.call("journal page " .. def.id .. " visible", def.visible) and true or false
+end
+
+--- The index of the page with this id (ZeD's "journal", "notebooks", "papers", "recipes", or an add-on's), or nil.
+function ZeD.JournalTab.pageIndex(id)
+    for i, tab in ipairs(SUB_TABS) do
+        if tab.id == id then return i end
+    end
+    return nil
 end
 
 -- ============================================================================
@@ -265,8 +328,13 @@ end
 --- notebook, the character writes the words there first (the tags stay in the log only) and the
 --- box and ticks clear once it is written. True when it took the save.
 function ZeD.JournalTab.save(win, text)
-    if not win or not text or text == "" then return false end
+    -- (QA B6, Nov 27 2026: four spaces were kept as an entry, and Into wrote a blank line: only
+    -- whitespace is nothing to save)
+    if not win or not text or not text:find("%S") then return false end
     local JR = ZeD.JournalReaders
+    -- (QA J20, Nov 27 2026: a second Save while the line went into the notebook wrote it twice and
+    -- logged it twice. Save is greyed then, and a press, the mouse's or the pad's A, does nothing.)
+    if JR.logBusy and JR.logBusy(win) then return true end
     local tags = ZeD.JournalTab.pickedTags(win)
     if JR.saveLog(win, text, tags) then return true end
     JR.addLogEntry(win, text, nil, tags)
@@ -333,7 +401,9 @@ local function drawPicks(panel, win, x, y, w, vy0, vy1)
         -- the checkbox: the tag's square, hollow off, filled on
         local by = iy + math.floor((rowH - box) / 2)
         if on then A.drawStatusDot(panel, ix, by, tagColor(t, false), box)
-        else A.drawStatusHollow(panel, ix, by, tagColor(t, false), box) end
+        -- (QA's visual noise audit 42, Nov 20 2026: eight picks in six colors over the writing box; a pick is one
+        -- quiet color until it is ticked, then its own)
+        else A.drawStatusHollow(panel, ix, by, T.textDim, box) end
         local tc = (washed and T.textOnFocus) or (on and tagColor(t, true)) or (hov and T.text) or T.textSec
         panel:drawText(it.word, ix + box + gap, iy + math.floor((rowH - fh3) / 2), tc.r, tc.g, tc.b, tc.a or 1, f3)
         local z = it.zone
@@ -512,6 +582,12 @@ local function wrappedLines(entry, font, width)
     byEntry[entry] = { text = text, lines = lines }
     _wrapCount = _wrapCount + 1
     return lines
+end
+
+--- An entry's height down to its divider, as the log lays it out: the head row, the gap, each of its
+--- n lines (bodyH and lineGap under it), and xs. The alternate entry's stripe is this tall.
+function ZeD.JournalTab.entryH(headH, rowGap, n, bodyH, lineGap, xs)
+    return headH + rowGap + n * (bodyH + lineGap) + xs
 end
 
 -- The month groups for the entries the search leaves (its words in what was
@@ -782,7 +858,7 @@ function ZeD.JournalTab.gatherRecipeData(playerObj, win)
         local learned = true
         if entry.needLearn then
             learned = false
-            pcall(function() if playerObj:isRecipeKnown(entry.recipe) then learned = true end end)
+            pcall(function() if playerObj:isRecipeKnown(entry.recipe, true) then learned = true end end)   -- (really known: QA B11-2)
         end
 
         -- Status: known recipes show as craftable-style, unknown as locked
@@ -890,6 +966,26 @@ end
 
 local _reachProbe = {}   -- an entry's head row as inPadReach reads a rect (one table, refilled per entry)
 
+-- (QA B10, Nov 27 2026: an old entry 70 days after a July 9 start read "Day 69" where the
+-- calendar gives Day 71; the day was counted on 30-day months. The game keeps the real calendar,
+-- so the count does too: the month lengths and the Gregorian leap years.)
+local _monthDays = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }
+
+--- Days from a fixed origin to a date as the game stores it (month and day from 0); two dates'
+--- difference is the days between them.
+function ZeD.JournalTab.dayNumber(year, month0, day0)
+    year = math.floor(tonumber(year) or 0)
+    month0 = math.max(0, math.min(11, math.floor(tonumber(month0) or 0)))
+    local y = year - 1
+    local n = y * 365 + math.floor(y / 4) - math.floor(y / 100) + math.floor(y / 400)
+    local leap = (year % 4 == 0 and year % 100 ~= 0) or year % 400 == 0
+    for m = 1, month0 do
+        n = n + _monthDays[m]
+        if m == 2 and leap then n = n + 1 end
+    end
+    return n + math.floor(tonumber(day0) or 0)
+end
+
 local function renderJournal(panel, win, x, y, w, h)
     local T    = ZeD.T
     local A    = ZeD.Atoms
@@ -977,6 +1073,10 @@ local function renderJournal(panel, win, x, y, w, h)
         -- (Save is in the band, which does not scroll)
         if gpFocusedId == "journal:__kills" and win._journalKillsZone then
             ty, th = win._journalKillsZone.y, win._journalKillsZone.h
+        elseif gpFocusedId == "journal:__write" and win._journalWriteZone then
+            ty, th = win._journalWriteZone.y, win._journalWriteZone.h
+        elseif gpFocusedId == "jr:into" and win._journalIntoZone then
+            ty, th = win._journalIntoZone.y, win._journalIntoZone.h
         elseif win._journalGroupZones then
             for _, z in ipairs(win._journalGroupZones) do
                 if ("journal:group:" .. tostring(z.id)) == gpFocusedId then
@@ -1080,14 +1180,26 @@ local function renderJournal(panel, win, x, y, w, h)
         local _, entryR = M.bandRoom(panel, x, drawW, T.px(80))
         entryBox:setWidth(entryR - x)
         entryBox:setHeight(T.px(ENTRY_INPUT_H))
+        -- the controller's stop on it (punch list 252: A opens the pad keyboard) and its mark
+        local wz = win._journalWriteZone or {}
+        win._journalWriteZone = wz
+        wz.x, wz.y, wz.w, wz.h = x, curY, entryR - x, T.px(ENTRY_INPUT_H)
+        local wf = focusOf(win, "journal:__write")
+        if wf and ZeD.Focus and ZeD.Focus.mark then ZeD.Focus.mark(panel, wz.x, wz.y, wz.w, wz.h, wf) end
         curY = curY + T.px(ENTRY_INPUT_H) + T.sp.xs
     end
     -- the tag picks under it (ticked ones go with the entry on Save)
     curY = curY + drawPicks(panel, win, x, curY, drawW, y, y + h) + T.sp.xs
+    win._journalIntoZone = nil
     if intoShown then
         -- Into: the log only, or a carried notebook the character writes it in too (it stays
-        -- with the write box)
-        ZeD.JournalReaders.drawLogInto(panel, win, x, curY, drawW, T.buttonH)
+        -- with the write box); its place for the controller's scroll-follow (punch list 254)
+        local iw = ZeD.JournalReaders.drawLogInto(panel, win, x, curY, drawW, T.buttonH)
+        if iw and iw > 0 then
+            local iz = win._journalIntoKeep or {}
+            win._journalIntoKeep, win._journalIntoZone = iz, iz
+            iz.x, iz.y, iz.w, iz.h = x, curY, iw, T.buttonH
+        end
         curY = curY + T.buttonH + T.sp.sm
     end
 
@@ -1136,33 +1248,38 @@ local function renderJournal(panel, win, x, y, w, h)
             if not collapsed then
                 local entryIdx = 0
                 for _, wrapped in ipairs(group.entries) do
-                    -- Alternating entry stripe
+                    local entry = wrapped.entry
+                    local lines = wrappedLines(entry, T.fontF2, drawW)
+                    -- Alternating entry stripe, the entry's whole height (QA J8, Nov 27 2026: it covered
+                    -- the date and one line, so a long striped entry read as two)
                     if entryIdx % 2 == 1 then
                         local st = T.stripe
-                        panel:drawRect(x, curY, drawW, bodyH + headH + T.sp.xs, st.a, st.r, st.g, st.b)
+                        panel:drawRect(x, curY, drawW, ZeD.JournalTab.entryH(headH, T.sp.rowGap, #lines, bodyH, T.px(2), T.sp.xs),
+                            st.a, st.r, st.g, st.b)
                     end
                     entryIdx = entryIdx + 1
-                    local entry = wrapped.entry
                     -- The stamp is built once per entry and language state (the loop draws every
                     -- entry each frame, and a translated phrase costs more than a concatenation).
                     local dateStr = wrapped.stamp
                     if dateStr == nil or wrapped.stampKey ~= stampKey then
                         local monthStr = MONTHS[(entry.month or 0) + 1] and ZeD.tr(MONTHS[(entry.month or 0) + 1]) or "???"
                         local dayStr   = tostring((entry.day or 0) + 1)
-                        local yearStr  = tostring(entry.year or 0)
                         local hourStr  = string.format("%02d:%02d", entry.hour or 0, entry.minute or 0)
 
                         -- Compute survival day (stored on new entries; derive for old ones)
                         local survDay = entry.survivalDay
                         if not survDay then
                             local gt = getGameTime()
-                            local entryEpoch = (entry.year or 0) * 360 + (entry.month or 0) * 30 + (entry.day or 0)
-                            local startEpoch = gt:getStartYear() * 360 + gt:getStartMonth() * 30 + gt:getStartDay()
-                            survDay = math.max(1, entryEpoch - startEpoch + 1)
+                            local dayNo = ZeD.JournalTab.dayNumber
+                            survDay = math.max(1, dayNo(entry.year or 0, entry.month or 0, entry.day or 0)
+                                - dayNo(gt:getStartYear(), gt:getStartMonth(), gt:getStartDay()) + 1)
                         end
 
-                        dateStr = ZeD.tr("UI_ZeD_Journal_EntryStamp", survDay, monthStr, dayStr, yearStr)
-                            .. " - " .. hourStr
+                        -- (QA's visual noise audit 42, Nov 20 2026: "Day 7  Jul 23, 1993 - 10:05" under "July, Year
+                        -- 1993". The year is the group's: "Day 7  Jul 23  10:05", from the day and short date phrases
+                        -- the tickets use, so each language keeps its own day and month order)
+                        dateStr = ZeD.tr("UI_ZeD_Tk_Day", survDay) .. "  " .. ZeD.tr("UI_ZeD_Tk_ShortDate", monthStr, dayStr)
+                            .. "  " .. hourStr
                         -- written into a notebook too: which, and the page
                         if entry.source and entry.source.name then
                             dateStr = dateStr .. " | " .. ZeD.tr("UI_ZeD_Journal_EntrySource", tostring(entry.source.name), tostring(entry.source.page))
@@ -1197,7 +1314,6 @@ local function renderJournal(panel, win, x, y, w, h)
 
                     curY = curY + headH + T.sp.rowGap
 
-                    local lines = wrappedLines(entry, T.fontF2, drawW)
                     for _, line in ipairs(lines) do
                         A.drawBody(panel, line, x, curY)
                         curY = curY + bodyH + T.px(2)
@@ -1245,6 +1361,10 @@ local function renderJournal(panel, win, x, y, w, h)
             local _, roomR = M.bandRoom(panel, outerX, outerW, btnW + 2 * T.px(8))
             local btnX, btnY = roomR - T.px(8) - btnW, by + T.px(5)
             if saveBtn:getX() ~= btnX or saveBtn:getY() ~= btnY then saveBtn:setX(btnX); saveBtn:setY(btnY) end
+            -- greyed while a line ZeD queued is still going into a notebook (QA J20, Nov 27 2026)
+            local JR = ZeD.JournalReaders
+            saveBtn._zedOpts = saveBtn._zedOpts or {}
+            saveBtn._zedOpts.disabled = (JR and JR.logBusy and JR.logBusy(win)) and true or nil
             -- Controller: stamp the save button's hit zone and mark it BEHIND the button's
             -- own render (the button is a drawer child, drawn after this panel, and
             -- transparent, so the mark shows through).
@@ -1280,7 +1400,47 @@ function ZeD.JournalTab.askDelete(win, entry, index)
     elseif type(tbl) == "table" and tbl.entryIdx then tbl = entries[tbl.entryIdx] end
     if type(tbl) ~= "table" then return end
     win._journalAsk = { entry = tbl }
+    ZeD.JournalTab._asking[win] = true
 end
+
+-- (QA B12, Nov 27 2026: after a visit to Skills the question was still up about the same entry.
+-- The question belongs to the Journal tab: the windows asking are watched each frame and the
+-- question goes once the tab is left or the window is shut. Only windows with a question are
+-- in the list, so nothing runs while none asks.)
+ZeD.JournalTab._asking = ZeD.JournalTab._asking or {}
+
+--- Drop the delete question when its window no longer shows the Journal tab. True when it dropped one.
+function ZeD.JournalTab.dropStaleAsk(win)
+    if not (win and win._journalAsk) then return false end
+    local shown = win._activeTab == "journal" and win._drawerMode == "tab" and win._drawerOpen ~= false
+    if shown and win.isVisible then
+        local ok, vis = pcall(win.isVisible, win)
+        if ok and vis == false then shown = false end
+    end
+    -- (QA's leak check, Nov 27 2026: a window shut with the question up still answered visible once
+    -- off the UI manager, so it stayed in the watch, read every frame. Only the player's open
+    -- Character window (ZeD_CharacterWindow.getWindow, nil once shut) keeps a question.)
+    local CW = ZeD_CharacterWindow
+    if shown and CW and CW.getWindow then
+        local ok, open = pcall(CW.getWindow, win.playerNum or 0)
+        if ok and open ~= win then shown = false end
+    end
+    if shown then return false end
+    win._journalAsk, win._journalAskRects = nil, nil
+    return true
+end
+
+local function watchAsks()
+    local list = ZeD.JournalTab._asking
+    local gone
+    for win in pairs(list) do
+        ZeD.JournalTab.dropStaleAsk(win)
+        if not win._journalAsk then gone = gone or {}; gone[#gone + 1] = win end
+    end
+    if gone then for _, w in ipairs(gone) do list[w] = nil end end
+end
+ZeD.JournalTab._watchAsks = watchAsks
+if Events and Events.OnPreUIDraw then Events.OnPreUIDraw.Add(watchAsks) end
 
 --- Delete the entry the question is about (the Delete answer); does nothing without one.
 function ZeD.JournalTab.confirmDelete(win)
@@ -1291,6 +1451,8 @@ function ZeD.JournalTab.confirmDelete(win)
     for i, e in ipairs(entries) do
         if e == ask.entry then
             table.remove(entries, i)
+            -- the controller lands on the entry that took its place, else the one before it (JT.land)
+            win._journalLand = { entry = entries[i] or entries[i - 1], at = i }
             break
         end
     end
@@ -1298,9 +1460,40 @@ function ZeD.JournalTab.confirmDelete(win)
     win._journalGroupCache = nil
 end
 
---- Drop the question (the Cancel answer).
+--- Drop the question (the Cancel answer): the controller goes back to the entry's delete cross.
 function ZeD.JournalTab.cancelDelete(win)
-    if win then win._journalAsk, win._journalAskRects = nil, nil end
+    if not win then return end
+    local ask = win._journalAsk
+    win._journalAsk, win._journalAskRects = nil, nil
+    if ask and ask.entry then win._journalLand = { entry = ask.entry } end
+end
+
+--- Where the controller lands after the delete question (the Log page's builder calls it with its stops): the
+-- entry's delete cross on Cancel; after Delete the next entry's, else the one before. An entry out of the pad's
+-- reach gives the nearest cross. Sets elements._focusIdx.
+function ZeD.JournalTab.land(win, elements)
+    local l = win and win._journalLand
+    if not (l and elements) then return end
+    win._journalLand = nil
+    local entries = journalEntries(win)
+    if not (entries and l.entry) then return end
+    local want = l.at
+    for i, e in ipairs(entries) do
+        if e == l.entry then want = i; break end
+    end
+    if not want then return end
+    local best, bestD = nil, nil
+    for i, el in ipairs(elements) do
+        if el.journalKind == "delete" and el.entryIdx then
+            local d = math.abs(el.entryIdx - want)
+            if not bestD or d < bestD then best, bestD = i, d end
+        end
+    end
+    if best then elements._focusIdx = best
+    elseif (l.tries or 0) < 5 then
+        l.tries = (l.tries or 0) + 1   -- (the crosses not stamped yet: tried again on the next builds)
+        win._journalLand = l
+    end
 end
 
 --- A click on the question band's buttons (the Character window's click path reaches it
@@ -1321,7 +1514,7 @@ function ZeD.JournalTab.askFocusables(win)
     if not r then return {} end
     local out = {}
     if r.cancel then
-        out[#out + 1] = { x = r.cancel.x, y = r.cancel.y, w = r.cancel.w, h = r.cancel.h, id = "journal:ask:cancel",
+        out[#out + 1] = { x = r.cancel.x, y = r.cancel.y, w = r.cancel.w, h = r.cancel.h, id = "journal:ask:cancel", land = true,
             onFocus = function() end,
             onActivate = function(w) ZeD.JournalTab.cancelDelete(w) end,
             onCancel = function(w) ZeD.JournalTab.cancelDelete(w) end }
@@ -1360,6 +1553,17 @@ local _jrecipeConfig = {
     buildLabel  = nil,
     readOnly    = true,
     startAction = nil,
+    -- (KISS #40) the band's key: the picked recipe opened in the Craft or Build tab, by RecipeIndex.open
+    openLabel   = function(rd)
+        local e = rd and rd.entry
+        if not (e and e.recipe) then return nil end
+        return ZeD.tr(e.source == "build" and "UI_ZeD_Craft_OpenInBuild" or "UI_ZeD_Craft_OpenInCraft")
+    end,
+    openAction  = function(win, state, rd)
+        local RI, e = ZeD.RecipeIndex, rd and rd.entry
+        if not (RI and e and e.recipe) then return end
+        RI.open(win._playerObj, RI.rec(e.recipe, e.source == "build" and "build" or "craft"))
+    end,
 }
 
 local function getJRecipeState(win)
@@ -1442,8 +1646,8 @@ local function cuesOn()
     return F and F.cuesVisible and F.cuesVisible() or false
 end
 
--- A page's own list open (Recipes: Category, Sort, Show; Papers: Show; Loadouts: the
--- filter): its rows alone are the controller's stops.
+-- A page's own list open (Recipes: Category, Sort, Show; Papers: Show; an add-on's page:
+-- its listOpen): its rows alone are the controller's stops.
 function ZeD.JournalTab.pageListOpen(win)
     local sub = win and win._journalSubTab or 1
     if sub == 4 then
@@ -1453,8 +1657,8 @@ function ZeD.JournalTab.pageListOpen(win)
             or (s.showMenuOpen and s._showMenuZones)) and true or false
     elseif sub == 3 then
         return ZeD.JournalReaders.listOpen(win)
-    elseif sub == 5 and ZeD.JournalLists then
-        return ZeD.JournalLists.listOpen(win)
+    elseif sub > OWN_PAGES then
+        return pageCall(win, "listOpen") and true or false
     end
     return false
 end
@@ -1464,14 +1668,30 @@ local function shutPageLists(win)
     local s = win._jrecipeState
     if s then s.catDropdownOpen, s.sortMenuOpen, s.showMenuOpen = false, false, false end
     ZeD.JournalReaders.shutList(win)
-    if ZeD.JournalLists then ZeD.JournalLists.shutList(win) end
+    -- (every add-on page's own list, not only the open page's)
+    for _, def in ipairs(ZeD.JournalTab._pages.list) do
+        if def.shutList then ZeD.API.call("journal page " .. def.id .. " shutList", def.shutList, win) end
+    end
 end
 
---- Open a page of the Journal (1 Journal, 2 Notebooks, 3 Papers, 4 Recipes, 5 Loadouts):
+-- The page picked is kept for the session, per player (QA J1, the director's call, Nov 27 2026): the
+-- Character window is made again on each open, so the page lives here and the new window starts on it
+-- (ZeD_CharacterWindow.toggle asks keptPage). A page gone since (an add-on's switched off) falls back to
+-- the log in render.
+ZeD.JournalTab._kept = ZeD.JournalTab._kept or {}
+function ZeD.JournalTab.keptPage(playerNum)
+    local idx = (ZeD.JournalTab._kept or {})[playerNum or 0]
+    if idx and SUB_TABS[idx] then return idx end
+    return 1
+end
+
+--- Open a page of the Journal (1 Journal, 2 Notebooks, 3 Papers, 4 Recipes, 5 on an add-on's):
 -- the search fields clear, so a stale filter does not follow to another page.
 function ZeD.JournalTab.setPage(win, idx)
     if not (win and SUB_TABS[idx]) or win._journalSubTab == idx then return end
     win._journalSubTab = idx
+    ZeD.JournalTab._kept = ZeD.JournalTab._kept or {}
+    ZeD.JournalTab._kept[win.playerNum or 0] = idx
     if win._journalSearch then win._journalSearch:clear() end
     if win._jrecipeSearch then win._jrecipeSearch:clear() end
     if win._flyerSearch   then win._flyerSearch:clear() end
@@ -1483,10 +1703,60 @@ function ZeD.JournalTab.setPage(win, idx)
     end
 end
 
+--- Open the Journal page with this id (ZeD's or an add-on's) on win, or on player number pn's
+--- Character window (the window must be open on the Journal tab to show it: ZeD_CharacterWindow.openTab).
+--- True when the page is there to open.
+function ZeD.JournalTab.openPage(winOrPn, pageId)
+    local win = winOrPn
+    if type(winOrPn) == "number" then
+        win = ZeD_CharacterWindow and ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow(winOrPn)
+    end
+    local idx = ZeD.JournalTab.pageIndex(pageId)
+    if not (win and idx) then return false end
+    ZeD.JournalTab.setPage(win, idx)
+    return true
+end
+
+-- The open add-on page's parts the Character window asks for (each nil / false / {} with none open)
+--- The open add-on page's scroll (the wheel's), or nil.
+function ZeD.JournalTab.pageScroll(win) return pageCall(win, "scroll") end
+--- The open add-on page's controller stops and whether they hold the pad alone (modal).
+function ZeD.JournalTab.pageFocusables(win)
+    if not addPageAt(win and win._journalSubTab) then return {}, false end
+    local els = pageCall(win, "focusables")
+    if type(els) ~= "table" then els = {} end
+    return els, pageCall(win, "modal") and true or false
+end
+--- A press on the open add-on page; true when taken.
+function ZeD.JournalTab.pageClick(win, x, y) return pageCall(win, "onClick", x, y) and true or false end
+function ZeD.JournalTab.pageRightClick(win, x, y) return pageCall(win, "onRightClick", x, y) and true or false end
+--- What moves the open add-on page's stops (nil with none open).
+function ZeD.JournalTab.pageScrollKey(win)
+    if not addPageAt(win and win._journalSubTab) then return nil end
+    return tostring(pageCall(win, "scrollKey") or "")
+end
+--- Every add-on page shows or hides its own children (shown: the Journal tab is up on that page).
+function ZeD.JournalTab.syncPageChildren(win, journalShown)
+    local cur = win and win._journalSubTab or 1
+    for i = OWN_PAGES + 1, #SUB_TABS do
+        local def = SUB_TABS[i].def
+        if def and def.syncChildren then
+            ZeD.API.call("journal page " .. def.id .. " syncChildren", def.syncChildren, win, journalShown and cur == i)
+        end
+    end
+end
+
 -- The page's search field at (x, y, w, h); a page whose list has no search right now
 -- (a paper's quick look) shows the box greyed.
 local function placeSearch(panel, win, page, x, y, w, h)
     local f = nil
+    -- the controller's stop on the page's search (punch list 252; JT.headerFocusables): stamped
+    -- here for the Journal, Notebooks, Papers and Loadouts pages (Recipes' is CraftingCore's)
+    local fz = win._journalFindZone or {}
+    win._journalFindZone = fz
+    fz.x, fz.y, fz.w, fz.h, fz.field = x, y, w, h, nil
+    local pdef = page > OWN_PAGES and addPageAt(page) or nil
+    if pdef and pdef.searchField then fz.field = pageCall(win, "searchField") end
     if page == 1 then f = win._journalSearch
     elseif page == 2 or page == 3 then
         if ZeD.JournalReaders.searchVisible(win, page) then
@@ -1496,13 +1766,19 @@ local function placeSearch(panel, win, page, x, y, w, h)
     elseif page == 4 then
         ZeD.CraftingCore.placeSearch(win, _jrecipeConfig, getJRecipeState(win), x, y, w, h)
         return
-    elseif page == 5 and ZeD.JournalLists then
-        ZeD.JournalLists.placeSearch(win, x, y, w, h)
+    elseif page > OWN_PAGES then
+        -- an add-on's page places its own search box (none: the header's place stays empty)
+        if pdef and pdef.placeSearch then pageCall(win, "placeSearch", x, y, w, h) end
+        local mf = fz.field and focusOf(win, "journal:__find")
+        if mf and ZeD.Focus and ZeD.Focus.mark then ZeD.Focus.mark(panel, x, y, w, h, mf) end
         return
     end
     if f then
         if f:getX() ~= x or f:getY() ~= y then f:setX(x); f:setY(y) end
         if f:getWidth() ~= w or f:getHeight() ~= h then f:setWidth(w); f:setHeight(h) end
+        fz.field = f
+        local mf = focusOf(win, "journal:__find")
+        if mf and ZeD.Focus and ZeD.Focus.mark then ZeD.Focus.mark(panel, x, y, w, h, mf) end
         return
     end
     -- greyed: the frame and the page's search words, dim
@@ -1530,11 +1806,10 @@ local function drawHeader(panel, win, x, y, w)
     local ih = T.inputH
     local rowY = y + math.floor((headerH - ih) / 2)
     local cur = win._journalSubTab or 1
-    -- row 1: the tab's title (no fold: the arrow is off), the page's search at its right
-    local title = ZeD.tr("UI_ZeD_Char_TabJournal")
-    M.drawTabHeader(panel, x, y, w, title, false, false, true)
-    local titleR = x + M.getTabPad() + ZeD.TM:MeasureStringX(T.fontF4, A.textCase(title))
-    local sx = math.max(titleR + gap * 2, x + math.floor(w * 0.35))
+    -- row 1: the page's search across it (QA's visual noise audit 3, Nov 20 2026: the word "Journal" stood here under
+    -- the title bar's "+ Journal" and over the first page's tab, also "Journal" then, now "Log"; the search has the row)
+    M.drawTabHeader(panel, x, y, w, "", false, false, true)
+    local sx = x + M.getTabPad()
     placeSearch(panel, win, cur, sx, rowY, x + w - pad - sx, ih)
     -- row 2: the pages
     local items, at = pageItems(cur)
@@ -1603,6 +1878,102 @@ local function helpPrompt(t)
     return p
 end
 
+-- (QA J40, Nov 27 2026: Down from an entry's tag went to Save, past the next entry: an entry with no
+-- tags has only its cross, which sits right of where the tags end, so nothing in its row lined up
+-- under the tag and Save in the band did. Up and Down from a tag now go to the next row's nearest
+-- stop, its tag or its cross, when that row comes before what the plain pick would take.)
+-- (QA J41, Nov 27 2026: on a log of 80 entries Down from the first cross went del:1, del:2, then
+-- Save. The rows past the view's foot are stops, but Save in the band sits nearer than the next of
+-- them, so the plain pick left the log at its last row on show. A cross and a month head now step
+-- as a tag does, and a pick that leaves the log (Save below, the header above) gives way to the log's
+-- own stop that way while there is one; the scroll-follow then brings it into view.)
+local ROW_KINDS = { tag = true, delete = true }
+local FROM_KINDS = { tag = true, delete = true, group = true }
+-- the stops that scroll with the log (the rest, the header and Save in the band, stay put)
+local LOG_KINDS = { tag = true, delete = true, group = true, tagPick = true, into = true, write = true, kills = true }
+local function midY(e) return e.y + (e.h or 0) * 0.5 end
+local function midX(e) return e.x + (e.w or 0) * 0.5 end
+
+--- Where Up or Down from an entry's tag or cross, or a month head, goes when the plain pick would
+--- skip a log row or leave the log: the next row's stop nearest across (a tag or the cross), the
+--- log's own nearest stop that way when it comes first (a month head), or nil to leave it to the plain pick.
+function ZeD.JournalTab.rowStep(elements, from, dir)
+    if not (elements and from and FROM_KINDS[from.journalKind]) then return nil end
+    if dir ~= "up" and dir ~= "down" then return nil end
+    local sgn = (dir == "down") and 1 or -1
+    local fy, fx = midY(from), midX(from)
+    -- the next row that way: the nearest row stop past this one
+    local rowD = nil
+    for i = 1, #elements do
+        local e = elements[i]
+        if e ~= from and ROW_KINDS[e.journalKind] and type(e.y) == "number" then
+            local d = (midY(e) - fy) * sgn
+            if d > 0.5 and (not rowD or d < rowD) then rowD = d end
+        end
+    end
+    local best, bestX = nil, nil
+    if rowD then
+        for i = 1, #elements do
+            local e = elements[i]
+            if e ~= from and ROW_KINDS[e.journalKind] and type(e.y) == "number" and math.abs((midY(e) - fy) * sgn - rowD) < 1 then
+                local dx = math.abs(midX(e) - fx)
+                if not bestX or dx < bestX then best, bestX = e, dx end
+            end
+        end
+    end
+    -- what the plain pick takes (lined up first, then any that way), and the same pick among the log's stops
+    local SN = ZeD.SpatialNav
+    if not (SN and SN.cost) then return best end
+    local pick, pTier, pCost = nil, nil, nil
+    local lpick, lTier, lCost = nil, nil, nil
+    for i = 1, #elements do
+        local e = elements[i]
+        if e ~= from and type(e.y) == "number" then
+            local tier, c = SN.cost(from, e, dir)
+            if tier then
+                if pTier == nil or tier < pTier or (tier == pTier and c < pCost) then pick, pTier, pCost = e, tier, c end
+                if LOG_KINDS[e.journalKind] and (lTier == nil or tier < lTier or (tier == lTier and c < lCost)) then
+                    lpick, lTier, lCost = e, tier, c
+                end
+            end
+        end
+    end
+    -- a pick in the log no further than the next row (that row itself, or a month head before it): left to it
+    if pick and LOG_KINDS[pick.journalKind] then
+        if not best or (midY(pick) - fy) * sgn <= rowD + 0.5 then return nil end
+        return best
+    end
+    -- the pick leaves the log while some of it lies that way, out of view: the log's own stop first
+    if lpick and (not best or (midY(lpick) - fy) * sgn <= rowD + 0.5) then return lpick end
+    return best
+end
+
+-- a log row's stop's Up and Down, a tag's, a cross's or a month head's (the Focus manager's
+-- onDpadDir: false hands the move to its plain pick)
+local function tagDpad(w, el, dir)
+    if dir ~= "up" and dir ~= "down" then return false end
+    local F = ZeD.Input and ZeD.Input.Focus
+    if not (F and F.focusWhere and w and w._focusRing) then return false end
+    for _, z in ipairs(w._focusRing) do
+        local els = z.elements
+        if els then
+            local mine = nil
+            for i = 1, #els do if els[i] == el or (els[i].id == el.id) then mine = els[i]; break end end
+            if mine then
+                local to = ZeD.JournalTab.rowStep(els, mine, dir)
+                if not to then return false end
+                local id = to.id
+                if not F.focusWhere(w, z.zone, function(e) return e.id == id end) then return false end
+                pcall(function() ZeD.uiSound("UISelectListItem") end)
+                return true
+            end
+        end
+    end
+    return false
+end
+-- (the Character window's crosses and month heads share it: one function for every stop, QA J41, Nov 27 2026)
+ZeD.JournalTab.rowDpad = tagDpad
+
 --- The controller's stops for the tags: the eight picks (left and right walk them, A ticks or
 --- unticks), then each tag on an entry near the view (A puts its word in the search). The help
 --- band names the tag and what it is for beside the prompts.
@@ -1618,7 +1989,7 @@ function ZeD.JournalTab.tagFocusables(win)
         if ZeD.JournalTab.inPadReach(win, z) then
             local t = TAG_BY[z.k]
             out[#out + 1] = { x = z.x, y = z.y, w = z.w, h = z.h, id = z.id, journalKind = "tag", tagKey = z.k,
-                entryIdx = z.entryIdx, onFocus = noFocus, onActivate = tagActivate,
+                entryIdx = z.entryIdx, onFocus = noFocus, onActivate = tagActivate, onDpadDir = tagDpad,
                 promptA = ZeD.tr("UI_ZeD_Journal_TagShow", ZeD.tr(t.key)), extraPrompts = helpPrompt(t) }
         end
     end
@@ -1643,6 +2014,8 @@ function ZeD.JournalTab.padKey(win)
     local pz, tz, gz = win._journalPickZones, win._journalTagZones, win._journalGroupZones
     return tostring(pz and pz[1] and pz[1].y) .. ":" .. tostring(pz and pz[#pz] and pz[#pz].y) .. ":" .. tostring(tz and #tz)
         .. ":" .. tostring(gz and gz[1] and gz[1].y) .. ":" .. tostring(win._journalSearchText)
+        -- (the Into picker comes and goes with a carried notebook, and its width with the notebook's name)
+        .. ":" .. tostring(win._journalIntoZone and win._journalIntoZone.w)
 end
 
 --- A click on the header: a tab opens its page; the rest of the header takes its clicks too (nothing
@@ -1676,13 +2049,30 @@ end
 local function tabActivate(w, el) ZeD.JournalTab.setPage(w, el.page) end
 local function tabFocus() end
 
---- The header's controller stops: the pages' tabs ("jtab:<page>", left to right).
+-- the page's search stop: A opens the pad keyboard on it (punch list 252); the keyboard's RT or B
+-- gives the pad back to the box
+local function findActivate(w, el)
+    local z = w._journalFindZone
+    local KB = ZeD.Keyboard
+    if not (z and z.field and KB and KB.edit) then return end
+    local pn = (w._playerObj and w._playerObj:getPlayerNum()) or w.playerNum or 0
+    KB.edit(z.field, pn)
+end
+
+--- The header's controller stops: the page's search (right of the title; not on Recipes, whose
+--- search is CraftingCore's stop) and the pages' tabs ("jtab:<page>", left to right).
 function ZeD.JournalTab.headerFocusables(win)
     local out = {}
     if not win then return out end
     for _, z in ipairs(win._journalTabZones or {}) do
         out[#out + 1] = { x = z.x, y = z.y, w = z.w, h = z.h, id = "jtab:" .. tostring(z.page),
             journalKind = "pageTab", page = z.page, onFocus = tabFocus, onActivate = tabActivate }
+    end
+    -- (after the tabs, so landing on the tab still puts the hand on a page tab, not the search)
+    local fz = win._journalFindZone
+    if fz and fz.field and fz.field:isVisible() and (win._journalSubTab or 1) ~= 4 then
+        out[#out + 1] = { x = fz.x, y = fz.y, w = fz.w, h = fz.h, id = "journal:__find", journalKind = "find",
+            promptA = ZeD.tr("UI_ZeD_Inv_PromptType"), onFocus = tabFocus, onActivate = findActivate }
     end
     return out
 end
@@ -1700,7 +2090,7 @@ function ZeD.JournalTab.listsOpen(win)
     local s = win._jrecipeState
     if s and (s.catDropdownOpen or s.sortMenuOpen or s.showMenuOpen) then return true end
     local sub = win._journalSubTab or 1
-    return (sub == 3 or sub == 5) and ZeD.JournalTab.pageListOpen(win) or false
+    return (sub == 3 or sub > OWN_PAGES) and ZeD.JournalTab.pageListOpen(win) or false
 end
 
 --- The Page list open: never now (the pages are a tab strip, punch list 175 C4); kept for the window's builder.
@@ -1716,7 +2106,7 @@ function ZeD.JournalTab.render(panel, win, x, y, w, h)
     if not (win._journalSubTab and SUB_TABS[win._journalSubTab]) then
         win._journalSubTab = 1
     end
-    -- a page switched off while it was open (Loadouts): back to the log
+    -- a page switched off while it was open (an add-on's visible() false): back to the log
     if not subTabShown(SUB_TABS[win._journalSubTab]) then
         win._journalSubTab = 1
     end
@@ -1732,7 +2122,7 @@ function ZeD.JournalTab.render(panel, win, x, y, w, h)
     local contentY = y + headerH
     local contentH = h - headerH
 
-    -- Route to the open page (1 Journal, 2 Notebooks, 3 Papers, 4 Recipes, 5 Loadouts)
+    -- Route to the open page (1 Journal, 2 Notebooks, 3 Papers, 4 Recipes, 5 on an add-on's)
     local activeIdx = win._journalSubTab
     if activeIdx == 1 then
         renderJournal(panel, win, x, contentY, w, contentH)
@@ -1742,8 +2132,9 @@ function ZeD.JournalTab.render(panel, win, x, y, w, h)
         ZeD.JournalReaders.renderPapers(panel, win, x, contentY, w, contentH)
     elseif activeIdx == 4 then
         renderRecipes(panel, win, x, contentY, w, contentH)
-    elseif activeIdx == 5 and ZeD.JournalLists then
-        ZeD.JournalLists.render(panel, win, x, contentY, w, contentH)
+    elseif activeIdx > OWN_PAGES then
+        local def = addPageAt(activeIdx)
+        if def and def.render then ZeD.API.call("journal page " .. def.id .. " render", def.render, panel, win, x, contentY, w, contentH) end
     end
 
 end

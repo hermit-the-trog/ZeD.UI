@@ -13,9 +13,97 @@ require "ISUI/ISPanel"
 require "ZeD/Atoms"
 require "ZeD/AtomExtensions"
 require "ZeD/Molecules"
+require "ZeD/ZeD_AddonAPI"
+require "ZeD/ZeD_HerbalName"   -- (berry and mushroom names, who reads nutrition: QA K3/K17)
 ZeD = ZeD or {}
 ZeD_ItemCard = ISPanel:derive("ZeD_ItemCard")
 ZeD.ItemCard = ZeD.ItemCard or {}
+
+-- ============================================================================
+-- PLUG-IN POINTS ON THE ITEM CARD (1.0 add-on API; docs/ADDON_API.md)
+--   ZeD.ItemCard.addMark(id, def): a mark on the mark strip, after Favorite, No craft and Dispose.
+--     order                   lower first among the add-ons' marks (default 100)
+--     state(item, pn)         -> { on = bool, text = words after it (dim, while there is room),
+--                             hint = the help line over it } or nil (nil: no mark on this card)
+--     icon                    its ZeD pixel icon id (lit in the accent while on)
+--     label                   its words (a translation key, or plain words)
+--     activate(card, rect, pad)  a press on it (rect: its screen rect; pad: true from the controller)
+--     ZeD gives it the pad stop "toggle_<id>", the pointer's press, the hover and the focus mark;
+--     Lite (no mark strip) shows none.
+--   ZeD.ItemCard.addSection(id, def): a section in the card's body, after the facts, before "Used to make".
+--     order                   lower first (default 100)
+--     draw(card, item, x, y, w, compact) -> its height (0: nothing drawn)
+--   ZeD.ItemCard.addGen(id, fn): fn() -> a value; the card's model is built again when it changes
+--     (a mark's state is part of the model, kept for a moment, so a change must say so).
+-- Nothing registered: the strip has its three marks, the body its own sections, as before.
+-- ============================================================================
+ZeD.ItemCard._marks = ZeD.ItemCard._marks or { list = {}, byId = {}, rev = 0 }   -- (a registry, the shape ZeD.API.registry makes: nothing needs the API until one registers)
+ZeD.ItemCard._sections = ZeD.ItemCard._sections or { list = {}, byId = {}, rev = 0 }
+ZeD.ItemCard._gens = ZeD.ItemCard._gens or { list = {}, byId = {}, rev = 0 }
+ZeD.ItemCard._genSeen = ZeD.ItemCard._genSeen or {}
+ZeD.ItemCard._genN = ZeD.ItemCard._genN or 0
+
+function ZeD.ItemCard.addMark(id, def)
+    if type(def) ~= "table" then return false end
+    -- (the names the card uses each frame, made once: the model's fields and the pad stop)
+    def._textKey, def._hintKey, def._stopId = tostring(id) .. "Text", tostring(id) .. "Hint", "toggle_" .. tostring(id)
+    local ok = ZeD.API.add(ZeD.ItemCard._marks, "card mark", id, def)
+    -- its icon on the chip (ZeD.Atoms.drawFlagChip draws FLAG_ICON[kind])
+    if ok and def.icon and ZeD.Atoms and type(ZeD.Atoms.FLAG_ICON) == "table" then ZeD.Atoms.FLAG_ICON[id] = def.icon end
+    return ok
+end
+function ZeD.ItemCard.addSection(id, def)
+    return ZeD.API.add(ZeD.ItemCard._sections, "card section", id, def)
+end
+function ZeD.ItemCard.addGen(id, fn)
+    if type(fn) ~= "function" then return false end
+    return ZeD.API.add(ZeD.ItemCard._gens, "card gen", id, { fn = fn })
+end
+
+--- A number that changes whenever any registered gen's value changes (it joins the model's cache key).
+function ZeD.ItemCard.genKey()
+    local seen = ZeD.ItemCard._genSeen
+    for _, def in ipairs(ZeD.ItemCard._gens.list) do
+        local v = ZeD.API.call("card gen " .. def.id, def.fn)
+        if v ~= seen[def.id] then
+            seen[def.id] = v
+            ZeD.ItemCard._genN = ZeD.ItemCard._genN + 1
+        end
+    end
+    return ZeD.ItemCard._genN
+end
+
+--- The registered marks' states into the model's marks m: m[id] = on, m[id .. "Text"], m[id .. "Hint"]
+--- (a mark whose state is nil is left out: no chip, no stop).
+function ZeD.ItemCard.markStates(m, item, pn)
+    for _, def in ipairs(ZeD.ItemCard._marks.list) do
+        local st = def.state and ZeD.API.call("card mark " .. def.id .. " state", def.state, item, pn)
+        if type(st) == "table" then
+            m[def.id] = st.on and true or false
+            m[def._textKey] = st.text
+            m[def._hintKey] = st.hint
+        end
+    end
+end
+
+--- Draw the registered body sections from y down; returns their height together.
+function ZeD.ItemCard.drawSections(card, item, x, y, w, compact)
+    local h = 0
+    for _, def in ipairs(ZeD.ItemCard._sections.list) do
+        if def.draw then
+            h = h + (tonumber((ZeD.API.call("card section " .. def.id .. " draw", def.draw, card, item, x, y + h, w, compact))) or 0)
+        end
+    end
+    return h
+end
+
+--- A registered mark pressed (pad: from the controller): its activate, with its rect on the screen.
+function ZeD.ItemCard.activateMark(card, id, pad)
+    local def = ZeD.ItemCard._marks.byId[id]
+    local r = card and card._markRects and card._markRects[id]
+    if not (def and def.activate and r and card.item) then return end
+    ZeD.API.call("card mark " .. id .. " activate", def.activate, card, r, pad and true or false)
+end
 -- A body row is a controller stop only while all of it is inside the body's view (card-local top..bottom)
 function ZeD.ItemCard.rowInView(y, h, top, bottom)
     if not (top and bottom) then return true end
@@ -84,12 +172,49 @@ local function formatWeapon(item)
     local t = safeGet(item,"getTreeDamage"); if t and t>0 then table.insert(s,{label="Tree dmg",value=string.format("%.0f",t)}) end
     return s
 end
+-- (KISS #29) Bandage on a bandage's card: the worst wound with no bandage on it, worst first as the Health tab and the
+-- Medicine chord rank them (DpadWheels.H.partRank, then the less healthy part, then the body's order); the game's own
+-- applyBandage brings the bandage over and runs ISApplyBandage. Nothing to bandage: the character says so.
+ZeD.ItemCard.bandageWorst = function(player, item)
+    local okB, best = pcall(function()
+        local H = ZeD.DpadWheels and ZeD.DpadWheels.H
+        local parts = player:getBodyDamage():getBodyParts()
+        local pick, pr, ph = nil, 99, 1000
+        for i = 0, parts:size() - 1 do
+            local bp = parts:get(i)
+            if not bp:bandaged() and (bp:bitten() or bp:bleeding() or bp:scratched() or bp:isCut() or bp:deepWounded()
+               or bp:getBurnTime() > 0) then
+                local rank = (H and H.partRank and H.partRank(player, bp)) or 5
+                local health = bp:getHealth()
+                if rank < pr or (rank == pr and health < ph) then pick, pr, ph = bp, rank, health end
+            end
+        end
+        return pick
+    end)
+    if okB and best then
+        ISInventoryPaneContextMenu.applyBandage(item, best, player:getPlayerNum())
+    else
+        pcall(function() player:setHaloNote(ZeD.tr("UI_ZeD_Card_NoWoundToBandage")) end)
+    end
+end
+-- (KISS #54) "Jammed, press X": the jam says which key racks it, wherever a card shows Jammed. The key is the player's
+-- own Rack Firearm binding (the game's name for it); a key that is not bound, or any trouble reading it, gives plain Jammed.
+ZeD.ItemCard.jammedWords = function()
+    local okK, name = pcall(function()
+        local code = getCore():getKey("Rack Firearm")
+        if not code or code == 0 then return nil end
+        return getKeyName(code)
+    end)
+    if okK and name and name ~= "" then return ZeD.tr("UI_ZeD_JammedKey", tostring(name)) end
+    return ZeD.tr("UI_ZeD_Jammed")
+end
 local function formatFirearm(item)
     local s = {}
     local mn,mx = safeGet(item,"getMinDamage"),safeGet(item,"getMaxDamage")
     if mn and mx then table.insert(s,{label="Damage",value=string.format("%.1f - %.1f",mn,mx)}) end
     local r = safeGet(item,"getMaxRange"); if r and r>0 then table.insert(s,{label="Range",value=string.format("%.1f",r)}) end
     local c = safeGet(item,"getCriticalChance"); if c and c>0 then table.insert(s,{label="Crit",value=math.floor(c).."%"}) end
+    if safeGet(item,"isJammed") == true then table.insert(s,{label="Status",value=ZeD.ItemCard.jammedWords(),color=ZeD.T.danger}) end  -- (QA B5-11, KISS #54)
     local cur,mx2 = safeGet(item,"getCurrentAmmoCount"),safeGet(item,"getMaxAmmo")
     if mx2 and mx2>0 then table.insert(s,{label="Ammo",value=(cur or 0).."/"..mx2}) end
     -- (getAmmoType is an AmmoType object, not a string: ammoOf reads it and finds the ammo's own name;
@@ -105,7 +230,7 @@ local function formatFood(item)
     local t=safeGet(item,"getThirstChange"); if t and t~=0 then local v=math.floor(t*100); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
     local b=safeGet(item,"getUnhappyChange") or safeGet(item,"getBoredomChange"); if b and b~=0 then local v=math.floor(b); table.insert(s,{label="Boredom",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
     local alc=safeGet(item,"getAlcoholPower"); if alc and alc>0 then table.insert(s,{label="Alcohol",value=string.format("%.1f",alc),color=T.warning}) end
-    local poi=safeGet(item,"getPoisonPower"); if poi and poi>0 then table.insert(s,{label="Poison",value=string.format("%.0f",poi),color=T.danger}) end
+    -- (no Poison row: the game's food tooltip never shows poison power; QA K3, Nov 25 2026)
     local heat=safeGet(item,"getHeat")
     if heat and heat>1.3 then table.insert(s,{label="Temp",value="Hot",color=T.warning})
     elseif heat and heat<0.5 then table.insert(s,{label="Temp",value="Cold",color=T.info}) end
@@ -198,8 +323,11 @@ end
 -- preview: the item you would craft, and the one of yours it upgrades)
 ZeD.itemFacts = function(item) return getStatsForItem(item), getBarsForItem(item), getItemCategory(item) end
 
-local function getNutritionForItem(item)
+local function getNutritionForItem(item, playerNum)
     if not instanceof(item, "Food") then return {} end
+    -- the label only where the game's tooltip lists nutrition: a Nutritionist, or a packaged food the player can
+    -- read (ZeD.seesNutrition, ZeD_HerbalName.lua; QA K17, Nov 25 2026)
+    if ZeD.seesNutrition and not ZeD.seesNutrition(item, getSpecificPlayer(playerNum or 0)) then return {} end
     local n = {}
     -- Serving size: the whole item is one serving; its weight stands in
     local wt = safeGet(item,"getActualWeight") or safeGet(item,"getWeight") or 0
@@ -298,50 +426,54 @@ local function noteNeeds(card, key)
     end
 end
 
-VERB_DISPATCH.repair_all = function(card)
+-- Repair (onlyHoles true) or Pad (false) every part of a garment through vanilla's
+-- ISInventoryPaneContextMenu.repairAllClothing: it takes a fresh fabric for each part (one
+-- action used to share one fabric, so the second failed once the first ate it), moves on to the
+-- next thread when one runs low, and its repairClothing first carries the fabric, thread, needle
+-- and garment out of bags or off the floor into the main inventory, where ISRepairClothing needs
+-- them. (beast W2)
+local function queueRepairAll(card, key, onlyHoles)
     local player = getSpecificPlayer(card.playerNum)
     if not player then return end
     local item = card.item
     local parts = safeGet(item, "getCoveredParts")
     if not parts then return end
     local needle, thread, fabric = findClothingMaterials(player)
-    if not needle then noteNeeds(card, "repair_all"); return end
-    for i = 0, parts:size() - 1 do
-        local part   = parts:get(i)
-        local visual = safeGet(item, "getVisual")
-        local hc = 0
-        if visual then
-            local ok, v = pcall(function() return visual:getHole(part) end)
-            if ok and v then hc = v end
-        end
-        local patch = safeGet(item, "getPatchType", part)
-        if hc > 0 and not patch then
-            ISTimedActionQueue.add(ISRepairClothing:new(player, item, part, fabric, thread, needle))
-        end
-    end
+    if not needle then noteNeeds(card, key); return end
+    -- vanilla wants a plain Lua list of parts, not the Java ArrayList (beast W2)
+    local list = {}
+    for i = 0, parts:size() - 1 do list[#list + 1] = parts:get(i) end
+    ISInventoryPaneContextMenu.repairAllClothing(player, item, list, fabric, thread, needle, onlyHoles)
 end
 
-VERB_DISPATCH.pad_all = function(card)
-    local player = getSpecificPlayer(card.playerNum)
-    if not player then return end
-    local item = card.item
-    local parts = safeGet(item, "getCoveredParts")
-    if not parts then return end
-    local needle, thread, fabric = findClothingMaterials(player)
-    if not needle then noteNeeds(card, "pad_all"); return end
-    for i = 0, parts:size() - 1 do
-        local part   = parts:get(i)
-        local visual = safeGet(item, "getVisual")
-        local hc = 0
-        if visual then
-            local ok, v = pcall(function() return visual:getHole(part) end)
-            if ok and v then hc = v end
-        end
-        local patch = safeGet(item, "getPatchType", part)
-        if hc == 0 and not patch then
-            ISTimedActionQueue.add(ISRepairClothing:new(player, item, part, fabric, thread, needle))
+VERB_DISPATCH.repair_all = function(card) queueRepairAll(card, "repair_all", true) end
+
+VERB_DISPATCH.pad_all = function(card) queueRepairAll(card, "pad_all", false) end
+
+-- The first available fixer for the item: the one a Repair press spends (the game's strongest first). Returns the
+-- fixing's and the fixer's index plus the fixer's name as the game shows it, or nil. (KISS #57: the Repair button's
+-- help line names it, so one click never spends a fixer he did not know about)
+local function firstFixer(player, item)
+    local fixingList = FixingManager and FixingManager.getFixes(item)
+    if not fixingList or fixingList:isEmpty() then return nil end
+    for fi = 0, fixingList:size() - 1 do
+        local fixing = fixingList:get(fi)
+        for xi = 0, fixing:getFixers():size() - 1 do
+            local fixer = fixing:getFixers():get(xi)
+            if fixing:haveThisFixer(player, fixer, item) then
+                -- the item's own display name (as the game's repair menu shows it); the raw type if it has none
+                local full = fixing:getModule():getName() .. "." .. fixer:getFixerName()
+                local okN, nm = pcall(getItemNameFromFullType, full)
+                if not (okN and nm and nm ~= "") then nm = fixer:getFixerName() end
+                return fi, xi, nm
+            end
         end
     end
+    return nil
+end
+ZeD.ItemCard.firstFixerName = function(player, item)
+    local _, _, nm = firstFixer(player, item)
+    return nm
 end
 
 -- Shared: find the first available fixer for a given fixing, then delegate to
@@ -350,28 +482,27 @@ local function tryFixingManager(card)
     local player = getSpecificPlayer(card.playerNum)
     if not player then return end
     local item = card.item
-    local fixingList = FixingManager.getFixes(item)
-    if not fixingList or fixingList:isEmpty() then return end
-    -- Use first fixing with an available fixer
-    for fi = 0, fixingList:size() - 1 do
-        local fixing = fixingList:get(fi)
-        for xi = 0, fixing:getFixers():size() - 1 do
-            local fixer = fixing:getFixers():get(xi)
-            if fixing:haveThisFixer(player, fixer, item) then
-                ISInventoryPaneContextMenu.onFix(item, card.playerNum, fi, xi)
-                return
-            end
-        end
+    local fi, xi = firstFixer(player, item)
+    if fi then
+        ISInventoryPaneContextMenu.onFix(item, card.playerNum, fi, xi)
+        return
     end
     -- No fixer in the bags: the character says what the repair needs (a
     -- greyed verb still answers a press with its reason)
-    noteNeeds(card, "repair")
+    if FixingManager.getFixes(item) and not FixingManager.getFixes(item):isEmpty() then noteNeeds(card, "repair") end
 end
 
 VERB_DISPATCH.repair  = function(card) tryFixingManager(card) end
 
--- the nearest water within two tiles of the player (vanilla's wash reach), or nil
-local function waterInReach(player)
+-- the nearest water within two tiles of the player (vanilla's wash reach), or nil. With item: only water that holds
+-- enough to wash it (ISWashClothing.GetRequiredWater, as the game's own menu asks; a nearer source with a little
+-- water left made the wash stop at once, Nov 18 2026)
+local function waterInReach(player, item)
+    local need = 0
+    if item and ISWashClothing and ISWashClothing.GetRequiredWater then
+        local okN, n = pcall(ISWashClothing.GetRequiredWater, item)
+        if okN and type(n) == "number" then need = n end
+    end
     local sq = player:getCurrentSquare()
     local best, bestD = nil, nil
     if sq then
@@ -382,7 +513,7 @@ local function waterInReach(player)
                 local objs = s and s:getObjects()
                 for i = 0, (objs and objs:size() or 0) - 1 do
                     local o = objs:get(i)
-                    local ok, has = pcall(function() return o:hasWater() and o:getFluidAmount() > 0 end)
+                    local ok, has = pcall(function() local a = o:hasWater() and o:getFluidAmount() or 0; return a > 0 and a >= need end)
                     local d = dx * dx + dy * dy
                     if ok and has and (not bestD or d < bestD) then best, bestD = o, d end
                 end
@@ -429,7 +560,7 @@ end
 VERB_DISPATCH.wash = function(card)
     local player = getSpecificPlayer(card.playerNum)
     if not (player and card.item) then return end
-    local best = waterInReach(player)
+    local best = waterInReach(player, card.item)
     if not best then note(player, ZeD.tr("UI_ZeD_Card_NoWaterInReach")); return end
     local soap = player:getInventory():getSoapList(nil, true)
     ISWorldObjectContextMenu.onWashClothing(player, best, soap, nil, card.item)
@@ -488,13 +619,14 @@ local function workOutAbility(card, key)
     local VT = ZeD.ItemCard and ZeD.ItemCard.verbText
     if key == "repair_all" or key == "pad_all" then
         local holes, pads = holesAndPads(item)
-        a.sensible = (key == "repair_all") and holes > 0 or pads > 0
+        -- (Nov 18 2026: "x and a or b" made Repair all sensible with no holes whenever a pad was possible)
+        if key == "repair_all" then a.sensible = holes > 0 else a.sensible = pads > 0 end
         a.canDo = findClothingMaterials(player) ~= nil
         a.needs = ZeD.tr("UI_ZeD_Card_NeedsSewing")
         a.hint = ZeD.tr(key == "repair_all" and "UI_ZeD_Card_HintRepairHoles" or "UI_ZeD_Card_HintPad")
         a.label = VT and VT(key == "repair_all" and "REPAIR" or "PAD")
     elseif key == "wash" then
-        a.canDo = waterInReach(player) ~= nil
+        a.canDo = waterInReach(player, item) ~= nil
         a.needs = ZeD.tr("UI_ZeD_Card_NeedsWater")
         a.hint = ZeD.tr("UI_ZeD_Card_HintWash")
         a.label = VT and VT("WASH")
@@ -789,7 +921,8 @@ function ZeD_ItemCard:_onZonePress(zoneIdx, zone, rect)
         -- Repair hole — find materials via shared helper
         local needle, thread, fabric = findClothingMaterials(player)
         if needle then
-            ISTimedActionQueue.add(ISRepairClothing:new(player, item, part, fabric, thread, needle))
+            -- vanilla's repairClothing brings the materials and garment out of bags first (beast W2)
+            ISInventoryPaneContextMenu.repairClothing(player, item, part, fabric, thread, needle)
         end
     elseif patchObj then
         -- Remove patch — needs needle only
@@ -802,6 +935,9 @@ function ZeD_ItemCard:_onZonePress(zoneIdx, zone, rect)
     end
 end
 function ZeD_ItemCard:setItem(item)
+    -- a berry or mushroom gets the name the game's list gives it before the card shows it (ZeD_HerbalName.lua;
+    -- QA K3, Nov 25 2026)
+    if item and ZeD.herbalName then pcall(ZeD.herbalName, item, getSpecificPlayer(self.playerNum or 0)) end
     self.item = item
     self._model = nil   -- the card's model (ItemCardOrganism.lua) is built again for it
     self:_loadFoldStates()
@@ -860,22 +996,20 @@ function ZeD_ItemCard:_dispatchProgressCancel()
     if not mgr then return end
     local active = mgr.getActiveAction(self.item)
     if not active then return end
+    -- the cooking band has no action to stop (its X is hidden); never wipe the queue for it (beast W4)
+    if active.kind == "cooking" then return end
     local action = active._action
     if action and action.forceStop then
         pcall(action.forceStop, action)
     elseif action and action.stop then
         pcall(action.stop, action)
     else
-        -- Fallback: clear the player's entire queue. Bigger hammer but
-        -- safe — the user explicitly clicked cancel.
+        -- Fallback: stop what the player is doing, the way vanilla's own cancel does.
+        -- ISTimedActionQueue.clear stops the running action (StopAllActionQueue) and then
+        -- clears the queue; clearQueue alone left the running action going. (beast W4)
         local p = getSpecificPlayer(self.playerNum or 0)
-        if p and ISTimedActionQueue and ISTimedActionQueue.queues then
-            local q = ISTimedActionQueue.getTimedActionQueue(p)  -- queues are keyed by character, not playerNum
-            -- Never forceStop queued-but-unstarted actions — vanilla's
-            -- ISBaseTimedAction:forceStop indexes self.action, which is nil
-            -- until start(), and throws. ISTimedActionQueue:clearQueue is the
-            -- vanilla-safe way to drop the whole queue.
-            if q and q.clearQueue then pcall(q.clearQueue, q) end
+        if p and ISTimedActionQueue and ISTimedActionQueue.clear then
+            pcall(ISTimedActionQueue.clear, p)
         end
     end
     -- Clear the manager's active state so the Band stops rendering even
@@ -942,19 +1076,27 @@ function ZeD_ItemCard:_dispatchHeaderVerb(label)
             ISTimedActionQueue.add(ISUnequipAction:new(player, item, 50))
         end
     elseif label == "DROP" then
-        if CM.onDropItems then CM.onDropItems(items, playerNum) end
+        -- seated with the window shut, nothing goes out to the ground, as vanilla greys its Drop (QA B6-9)
+        if CM.onDropItems and not ZeD.InventoryRenderer.carWindowShut(player) then CM.onDropItems(items, playerNum) end
     elseif label == "TAKE" then
         -- (Nov 14 2026, punch list 227: the button reads Grab, the game's word, and is the same move as X on a World
         -- window row: ContainerControls.grabItems walks over, a heavy thing alone goes in the hands, the floor's
         -- things go by ZeD_WorldWindow.transferFromFloor, all into your inventory)
         local CT = ZeD.ContainerControls
         if CT and CT.grabItems then
-            CT.grabItems(player, items, player:getInventory())
+            CT.grabItems(player, items, CT.takeDest and CT.takeDest(player) or player:getInventory())   -- (the bag on show)
+            if ZeD.SmartAttach then ZeD.SmartAttach.after(player, items) end   -- (smart attach, the director, Nov 24 2026)
         elseif CM.onGrabItems then
             CM.onGrabItems(items, playerNum)
         end
     elseif label == "EAT" then
-        if CM.eatItem then
+        -- stuffed: nothing, as the game's grayed Eat; else the quick wheel's eat, which runs the opening
+        -- recipe first (a sealed can is opened, then eaten), as the game's Open and eat does (QA K1-2)
+        if ZeD.ItemCard.eatOff and ZeD.ItemCard.eatOff(item, player) then return end
+        local Q = ZeD.QuickWheel
+        if Q and Q.eat then
+            Q.eat(player, item)
+        elseif CM.eatItem then
             CM.eatItem(item, 1, playerNum)
         end
     elseif label == "READ" then
@@ -967,6 +1109,9 @@ function ZeD_ItemCard:_dispatchHeaderVerb(label)
                 CM.readItem(item, playerNum)
             end
         end
+    elseif label == "BANDAGE" then
+        -- (KISS #29) this bandage on the worst wound that has none (the K1-1 care order), the game's own timed action
+        ZeD.ItemCard.bandageWorst(player, item)
     elseif label == "USE" then
         -- Drainable / generic — fall through to contextual double-click
         local stub = {player = playerNum}
@@ -975,11 +1120,26 @@ function ZeD_ItemCard:_dispatchHeaderVerb(label)
         end
     -- the verbs vanilla keeps in the context menu only
     elseif label == "DRINK" then
-        if CM.onDrinkFluid then CM.onDrinkFluid(item, 1, player, nil, item) end
+        -- only where the game offers Drink (ZeD.ItemCard.canDrink), and as its double-click drinks: water
+        -- by thirst, another beverage whole (ZeD_QuickWheel's drink) (QA K1-2)
+        local IC = ZeD.ItemCard
+        if IC.canDrink then
+            local ok, off = IC.canDrink(item, player)
+            if not ok or off then return end
+        end
+        local Q = ZeD.QuickWheel
+        if Q and Q.drink then
+            Q.drink(player, item)
+        elseif CM.onDrinkFluid then
+            CM.onDrinkFluid(item, 1, player, nil, item)
+        end
     elseif label == "WEAR" then
         if CM.onWearItems then CM.onWearItems(items, playerNum) end
     elseif label == "OFF HAND" then
         if CM.OnSecondWeapon then CM.OnSecondWeapon(items, playerNum) end
+    elseif label == "TWO HANDS" then
+        -- the game's Equip in Both Hands (the director's call 8, Nov 25 2026)
+        if CM.OnTwoHandsEquip then CM.OnTwoHandsEquip(items, playerNum) end
     elseif label == "MORE" then
         -- the item's whole context menu (ZeD's look, the player's choice of
         -- strip or list), opened under the MORE button
@@ -1068,6 +1228,8 @@ function ZeD_ItemCard:_loadFoldStates()
     end
     self._foldStates = {
         clothing_zones     = foldDefault("clothing_zones",   true),
+        -- (a garment whose zones all read its own figure starts shut: ItemCardOrganism, QA's visual noise audit 34)
+        clothing_zones_uniform = foldDefault("clothing_zones_uniform", false),
         food_nutrition     = foldDefault("food_nutrition",   true),
         food_ingredients   = foldDefault("food_ingredients", false),
     }
@@ -1205,7 +1367,7 @@ function ZeD_ItemCard:_calcBodyH()
             end
         end
     elseif cat == "Food" then
-        local nutrition   = getNutritionForItem(item)
+        local nutrition   = getNutritionForItem(item, self.playerNum)
         local ingredients = getIngredientsForItem(item)
 
         -- Nutrition disclosure
@@ -1354,12 +1516,15 @@ function ZeD_ItemCard:_pointer()
     self.verbHover    = newVerbHover
     self.verbWasDown  = down and (newVerbHover ~= nil)
 
-    -- The mark strip's Lists button: released on it, the lists' pop-up
-    do
-        local r = self._listsRect
-        local inL = r and mx >= r.x and mx < r.x + r.w and my >= r.y and my < r.y + r.h or false
-        if self._listsWasDown and not down and inL then self:openListsPopup() end
-        self._listsWasDown = down and inL
+    -- An add-on's mark on the strip (ZeD.ItemCard.addMark): released on it, its activate
+    if self._markRects then
+        local wd = self._markWasDown
+        if not wd then wd = {}; self._markWasDown = wd end
+        for id, r in pairs(self._markRects) do
+            local inM = r and mx >= r.x and mx < r.x + r.w and my >= r.y and my < r.y + r.h or false
+            if wd[id] and not down and inM then ZeD.ItemCard.activateMark(self, id, false) end
+            wd[id] = down and inM
+        end
     end
 
     -- Fold toggle click detection (disclosure headers in scrollable body)
@@ -1495,6 +1660,8 @@ function ZeD_ItemCard:prerender()
                 self._sb.width  = T.sp.scrollbarW
                 self._sb.arrowH = T.sp.scrollbarW
                 self._sb.x      = self:getWidth() - T.sp.scrollbarW
+                -- lying over a tab at its right, the card draws its own right line inside its rect
+                self._sb.inRight = (self.overlayEdge == "right") or self.overlayFrame == true
                 self._sb.y      = headH
                 self._sb.height = viewH
                 self._sb:setBarSize(viewH / contentH)
@@ -1520,10 +1687,21 @@ end
 --- host sets card.overlayEdge = "left" / "right" (nil: none; the window's own
 --- lines bound the card). Drawn last in the card's render, from top to bottom.
 function ZeD_ItemCard:drawOverlayEdge()
-    local edge = self.overlayEdge
-    if edge ~= "left" and edge ~= "right" then return end
     local T = ZeD.T
     local bs = T.borderS
+    -- Over another layer (a tab's card, the World window's tab card) the card draws the house 1 px line all round,
+    -- so it reads as its own layer and does not blend into the card under it; the host sets overlayFrame (the
+    -- director, Nov 26 2026: "make sure that item card has a border line so it doesnt blend into the tab card")
+    if self.overlayFrame then
+        local f, w, h = T.px(1), self:getWidth(), self:getHeight()
+        self:drawRect(0, 0, w, f, bs.a or 1, bs.r, bs.g, bs.b)
+        self:drawRect(0, h - f, w, f, bs.a or 1, bs.r, bs.g, bs.b)
+        self:drawRect(0, 0, f, h, bs.a or 1, bs.r, bs.g, bs.b)
+        self:drawRect(w - f, 0, f, h, bs.a or 1, bs.r, bs.g, bs.b)
+        return
+    end
+    local edge = self.overlayEdge
+    if edge ~= "left" and edge ~= "right" then return end
     local x = (edge == "left") and 0 or (self:getWidth() - T.px(1))
     self:drawRect(x, 0, T.px(1), self:getHeight(), bs.a or 1, bs.r, bs.g, bs.b)
 end
@@ -1635,7 +1813,7 @@ end
 -- Return the card's focusable elements, in order: the progress band's
 -- Cancel (while an action runs), the header verbs (the primary is where the
 -- controller lands), the name row, the folded row and its greyed verbs, the
--- mark chips (FAV / PROTECT / UNWANTED), the Lists mark, then the care verbs.
+-- mark chips (FAV / PROTECT / UNWANTED), an add-on's marks (addMark), then the care verbs.
 function ZeD_ItemCard:getActionStripElements()
     if not self.item then return {} end
     local els  = {}
@@ -1669,7 +1847,7 @@ function ZeD_ItemCard:getActionStripElements()
     local hb = self._backBarRects
     if hb and hb.verbs and self._lastHeaderVerbs then
         local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
-        local firstStrip, anyPrimary = nil, false
+        local firstStrip, anyPrimary, moreEl = nil, false, nil
         for i, r in ipairs(hb.verbs) do
             local v = self._lastHeaderVerbs[i]
             if r and r.x and v and v.label then
@@ -1693,10 +1871,13 @@ function ZeD_ItemCard:getActionStripElements()
                     e.onActivate, e.onHoldActivate, e.promptHold = nil, run, v.label
                 end
                 firstStrip = firstStrip or els[#els]
+                if v.isMore then moreEl = els[#els] end
                 if v.primary then anyPrimary = true end
             end
         end
-        if firstStrip and not anyPrimary then firstStrip.isPrimary = true end
+        -- with no main verb the pad lands on More, never on Drop (A on the row opened the card, A again dropped it);
+        -- with no More either, nothing is pre-selected (QA K2 review)
+        if firstStrip and not anyPrimary and moreEl then moreEl.isPrimary = true end
     end
 
     -- The name row: A renames through the prompt (the controller keyboard
@@ -1758,15 +1939,18 @@ function ZeD_ItemCard:getActionStripElements()
         end
     end
 
-    -- the Lists mark: A opens the lists' pop-up (it takes the pad; B closes it, back here)
-    if self._listsRect then
-        local r = self._listsRect
-        els[#els + 1] = {
-            x = r.x, y = r.y, w = r.w, h = r.h,
-            id = "toggle_lists",
-            onFocus = function() card._gpFocusedBtnId = "toggle_lists" end,
-            onActivate = function() card:openListsPopup() end,
-        }
+    -- an add-on's marks (ZeD.ItemCard.addMark): A is its activate, as a press is
+    for _, def in ipairs(ZeD.ItemCard._marks and ZeD.ItemCard._marks.list or {}) do
+        local r = self._markRects and self._markRects[def.id]
+        if r then
+            local eid, mid = def._stopId, def.id
+            els[#els + 1] = {
+                x = r.x, y = r.y, w = r.w, h = r.h,
+                id = eid,
+                onFocus = function() card._gpFocusedBtnId = eid end,
+                onActivate = function() ZeD.ItemCard.activateMark(card, mid, true) end,
+            }
+        end
     end
 
     for i, vdef in ipairs(self._verbDefs or {}) do
@@ -1815,14 +1999,51 @@ function ZeD_ItemCard:gpDpad(w, e, dir, zoneName)
         self:scrollToPrevDisclosure()
         return true
     end
+    -- (Nov 16 2026, punch list 258: the footer's verbs wait until the card is read to its foot. Down goes to the next
+    -- control of the card's own below; with none, the card scrolls on, a section or else a step (the pad scroll's,
+    -- FocusManager.lua), and only once its foot shows does Down go on to the verbs.)
+    local maxScroll = 0
+    if self._sb and self._sb.visible then maxScroll = math.max(0, (self._contentH or 0) - self:viewH()) end
+    local cur = self._scrollPixels or 0
+    local more = cur < maxScroll - 0.5
     local z = F and F.getFocusedZone and F.getFocusedZone(w)
     local N = ZeD.SpatialNav
     if e and z and z.elements and N then
+        -- (a control the reading scrolled out above the card's head lies over the action strip: from there the
+        -- strip is no move down, the next control under it is, picked here as the spatial move would)
+        local hidden = false
         for _, x in ipairs(z.elements) do
-            if x ~= e and N.cost(e, x, "down") then return false end
+            if x.isStrip and x ~= e and not e.isStrip and N.cost(e, x, "down") then hidden = true end
+        end
+        local best, bt, bc = nil, nil, nil
+        for _, x in ipairs(z.elements) do
+            if x ~= e and not (more and x.isFooter) and not (hidden and x.isStrip) then
+                local t, c = N.cost(e, x, "down")
+                if t then
+                    if not hidden then return false end
+                    if not bt or t < bt or (t == bt and c < bc) then best, bt, bc = x, t, c end
+                end
+            end
+        end
+        if best and F and F.focusWhere then
+            if F.focusWhere(w, zoneName, function(x) return x == best end) then
+                pcall(function() ZeD.uiSound("UISelectListItem") end)
+                return true
+            end
+            return false
         end
     end
+    if not more then return false end
     self:scrollToNextDisclosure()
+    if (self._scrollPixels or 0) <= cur + 0.5 and F and F.padScroll then
+        local card = self
+        F.padScroll(F.scrollView("itemcard", 0, self:viewH(), cur, maxScroll, function(n)
+            card._scrollPixels = n
+            card._sb:setScrollPos(n / maxScroll)
+        end), "down")
+    else
+        pcall(function() ZeD.uiSound("UISelectListItem") end)
+    end
     return true
 end
 
@@ -1885,16 +2106,6 @@ function ZeD_ItemCard:focusFor(id)
     if not ZeD.Atoms.isAncestor(w, self) then return nil end
     _cardFocus.win, _cardFocus.zone = w, zone.zone
     return _cardFocus
-end
-
---- The mark strip's Lists button: the loadouts and outfits by name, with checkboxes
---- (ZeD_ListsMenu.lua), dropped from the button's lower left
-function ZeD_ItemCard:openListsPopup()
-    local r = self._listsRect
-    local LU = ZeD.ListsUI
-    if not (r and LU and self.item) then return end
-    pcall(function() ZeD.uiSound("UIActivateButton") end)
-    LU.openPopup(self.playerNum or 0, self.item, r.x - ZeD.T.px(4), r.y + r.h + ZeD.T.px(4))
 end
 
 --- Open or fold the card's folded row (remembered per item category for the session)
@@ -1998,7 +2209,8 @@ function ZeD.ItemDetail.dispatchZoneAction(player, item, part, action)
     if action == "repair" then
         local needle, thread, fabric = findClothingMaterials(player)
         if needle then
-            ISTimedActionQueue.add(ISRepairClothing:new(player, item, part, fabric, thread, needle))
+            -- vanilla's repairClothing brings the materials and garment out of bags first (beast W2)
+            ISInventoryPaneContextMenu.repairClothing(player, item, part, fabric, thread, needle)
         end
     elseif action == "remove-patch" then
         local inv = player:getInventory()

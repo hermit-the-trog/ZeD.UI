@@ -1,3 +1,6 @@
+-- (Nov 20 2026, QA: OUT OF DATE since beta 21. This script sets one or more of the retired per-piece Simple switches,
+-- which nothing reads now (one Style switch: ZeD.Settings.lookStyleOption, 1 Full, 2 Lite). A Simple leg runs against
+-- Full; a Full pick is a no-op. To reuse it, set lookStyleOption instead (the value only). Not in the release test.)
 -- ZeDUI/tools/qa/belt_mods_sim.lua  (Nov 7 2026, Build): the belt's two new general hooks (ZeD.Belt.addMeter,
 -- ZeD.Belt.addBox) and the four ModSupport files that use them or sit beside them, with no game running. The real
 -- ZeD_Belt.lua and the real ModSupport files run on Lua 5.1 stubs of the game, ZeD's library and the four mods. The
@@ -10,7 +13,7 @@
 --   ICR      Item Condition Restored's number on the strips and rings: liquid in T.info, its one-color styles in
 --            T.positive, multicolor graduated, None and items it has nothing for back to ZeD's own condition; a
 --            meter that throws is skipped
---   MASK     Mask Filter Indicator's box: after the strap and before the Messages note, the mask's picture, its filter
+--   MASK     Mask Filter Indicator's box: after the strap (and before the speed keys), the mask's picture, its filter
 --            on the strip, the spares badge, the lamp (tank on, filter draining), Alert only when low, the hint, the
 --            mod's menu from a click, a right-click, A and X (the pad's anchored on the box, focus in it), no drop on it,
 --            the mod's strip parked while the belt is in charge and its own again in safe mode
@@ -18,7 +21,7 @@
 --            in safe mode), keepShown for ZeD's windows (its keepInventory option) and for a belt in use; the slide the
 --            mod sets for a frame is not undone by the belt, and the belt is home again between frames; the split
 --            (Nov 7 2026, the director: the slots only): the strap, buckle and slots through the mod's stand-in where it
---            slid them, the hands and the Messages note on the real element at home, and without the split all of it
+--            slid them, the hands and the bag button on the real element at home, and without the split all of it
 --   MSB      Minimal Sidebar: the belt's fade (ZeD.Belt.addAlpha) with the mod's rates and options: the strap, buckle and slots
 --            fade out until the pointer is within the margin, a hand that holds something stays and an empty one fades,
 --            Animation Speed scales both, Enable Mod off draws the belt as it is, the controller, a drag and a menu keep it
@@ -154,6 +157,7 @@ end
 local function installGlobals()
     Events = newEvents()
     getTimestampMs = function() return env.clock end
+    isMouseButtonDown = function() return env.mouseDown == true end   -- (the belt drops a drag whose button is up, beast W40)
     getText = function(k, ...) return k end
     getTextOrNull = function() return nil end
     getCore = function()
@@ -180,6 +184,8 @@ local function installGlobals()
     getSoundManager = function() return { playUISound = function() end } end
     setJoypadFocus = function(n, what) env.joyFocus = what end
     Joypad = { AButton = 1, BButton = 2, XButton = 3, YButton = 4 }
+    -- (the speed keys draw on every belt now, the game's speed read for the one lit: time controls, Nov 22 2026)
+    UIManager = { getSpeedControls = function() return { getCurrentGameSpeed = function() return 1 end } end }
     ISUIHandler = nil
     ISMouseDrag = nil
     ISToolTipInv = { new = function(_, it)
@@ -241,7 +247,7 @@ local function installZeD()
     ZeD.textCase = function(s) return s end
     ZeD.logOnce = function(key, msg) env.errors[#env.errors + 1] = tostring(key) .. ": " .. tostring(msg) end
     ZeD.Safe = { on = function() return env.safe end, guard = function(self, fn) return fn(self) end, register = function() end }
-    ZeD.Settings = { beltStyleOption = { getValue = function() return env.simple and 2 or 1 end }, ammoBoxOn = function() return false end }
+    ZeD.Settings = { lite = function() return env.simple == true end, beltStyleOption = { getValue = function() return env.simple and 2 or 1 end }, ammoBoxOn = function() return false end }   -- (beta 21: the belt's plain form is Lite's)
     ZeD.Watch = { beltWatch = function() return nil end }
     ZeD.WatchMini = { size = function() return 44, 46 end }
     ZeD.Messages = { count = function() return env.messages end, unread = function() return 0 end, open = function() end }
@@ -400,6 +406,83 @@ do
     if a then OLD = OLD:sub(1, a - 1) .. "tm:MeasureStringX(f5, ZeD.textCase(text))" .. OLD:sub(a + #was) end
 end
 if OLD == "" then print("(git show " .. BASE .. " gave nothing: the SAME section is skipped)") end
+-- (KISS #16, Nov 22 2026: the bag button at the belt's left end is new on purpose; this compares everything else the
+-- belt draws, so the SAME runs use the belt with that one box left out)
+local NEW_SAME = (NEW:gsub("\r\n", "\n"))   -- (a checkout with Windows line ends: the search below uses LF)
+do
+    local bag = '    boxes[#boxes + 1] = { kind = "bag", x = x, y = math.floor((h - bagW) / 2), w = bagW, h = bagW }\n'
+        .. '    x = x + bagW + px(B.ICON_GAP)\n'
+    local a = NEW_SAME:find(bag, 1, true)
+    if a then NEW_SAME = NEW_SAME:sub(1, a - 1) .. NEW_SAME:sub(a + #bag) end
+    check("SAME: the bag button found to leave out", a ~= nil)
+    -- (the Messages note left the belt for the screen's corner and the speed keys took its place, an icon's gap
+    -- off the belt, on every belt but a server's: Error box and time controls, the director, Nov 22 2026. The SAME
+    -- runs keep the note's count at 0 and wear no watch, so the old belt drew neither; the speed keys are new on
+    -- purpose and left out here, so the rest is compared as before)
+    local nSp
+    NEW_SAME, nSp = NEW_SAME:gsub("\n *x = self:_speedBoxes%(boxes, x, h%)", "")
+    check("SAME: the speed keys found to leave out (Lite and Full)", nSp == 2, nSp)
+    -- (the Messages notice's place on the row, after the speed keys and before the chat key, is new on purpose: Belt
+    -- row, the director, Nov 23 2026. The SAME runs have no ZeD.ErrorBox, so no place is made; it is left out here too)
+    local nNo
+    NEW_SAME, nNo = NEW_SAME:gsub("\n *x = self:_noticeBox%(boxes, x, h%)", "")
+    check("SAME: the Messages notice's place found to leave out", nNo == 1, nNo)
+    -- (the side mark in a slot's top right corner, and the plain "Belt" / "Web" / "Holster" it lets the empty slot
+    -- say, are new on purpose: the director, Nov 23 2026. The SAME runs put the old names back and the mark out)
+    local nSide, nB, nH, nW
+    NEW_SAME, nSide = NEW_SAME:gsub("\n *o%.side = B%.sideMark%(s%.slot and s%.slot%.slotType%)", "")
+    NEW_SAME, nB = NEW_SAME:gsub('SmallBeltLeft = "UI_ZeD_Belt_SlotBelt", SmallBeltRight = "UI_ZeD_Belt_SlotBelt"',
+        'SmallBeltLeft = "UI_ZeD_Belt_SlotBeltL", SmallBeltRight = "UI_ZeD_Belt_SlotBeltR"')
+    NEW_SAME, nH = NEW_SAME:gsub('HolsterLeft = "UI_ZeD_Belt_SlotHolster"', 'HolsterLeft = "UI_ZeD_Belt_SlotHolsterL"')
+    NEW_SAME, nW = NEW_SAME:gsub('WebbingLeft = "UI_ZeD_Belt_SlotWeb", WebbingRight = "UI_ZeD_Belt_SlotWeb"',
+        'WebbingLeft = "UI_ZeD_Belt_SlotWebL", WebbingRight = "UI_ZeD_Belt_SlotWebR"')
+    check("SAME: the side mark and the plain names found to put back", nSide == 1 and nB == 1 and nH == 1 and nW == 1,
+        tostring(nSide) .. tostring(nB) .. tostring(nH) .. tostring(nW))
+    -- (the hands and the belt set an icon's gap apart, the row's even group space, are new on purpose: the director,
+    -- Nov 23 2026. The SAME runs put the old END_GAP back)
+    local nGap
+    NEW_SAME, nGap = NEW_SAME:gsub("\n    x = x %+ px%(B%.ICON_GAP%)\n    if B%.simple%(%) then", "\n    x = x + px(END_GAP)\n    if B.simple() then")
+    check("SAME: the hands' new gap found to put back", nGap == 1, nGap)
+    -- (the white blocks, the director, Nov 23 2026: every box on the row is the wheels' cell, paper with a one-unit
+    -- ink edge and System 7's hard shadow, the hands round; new on purpose. The SAME runs put the boxes' old fills,
+    -- edges and inks back, so the rest is compared as before. The bag, the speed keys, the chat key and the PvP
+    -- marker are not on the SAME belts, nor a drag or a side mark, so only the slots' and the hands' drawing is put back)
+    local UNBLOCK = {
+        { [==[
+    -- (the peeking off hand holds the main hand's item: a busy hand's fill)
+    local bg = (o.item or o.peek) and T.surf2 or T.surf1
+    local round = b.kind == "hand"
+    -- a fill over the whole box: the hands' a circle, the slots' a square
+    local function fill(a, c)
+        if round then disc(self, b.x, b.y, b.w, a, c) else self:drawRect(b.x, b.y, b.w, b.h, a, col(c)) end
+    end
+    fill(0.95, bg)
+]==], [==[
+    local round = b.kind == "hand"
+    -- a fill over the whole box: the hands' a circle, the slots' a square
+    local function fill(a, c)
+        if round then disc(self, b.x, b.y, b.w, a, c) else self:drawRect(b.x, b.y, b.w, b.h, a, col(c)) end
+    end
+    -- the white block: its hard shadow, then the paper (WHITE BLOCKS)
+    blockShadow(self, b.x, b.y, b.w, b.h, round)
+    fill(1, PAPER)
+]==] },
+        { "local dc = onFocus and T.textOnFocus or T.textDim\n        ZeD.Atoms.drawPxIcon",
+          "local dc = onFocus and T.textOnFocus or INK\n        ZeD.Atoms.drawPxIcon" },
+        { "local dc = onFocus and T.textOnFocus or T.textDim\n        self:drawText(label",
+          "local dc = onFocus and T.textOnFocus or INK_DIM\n        self:drawText(label" },
+        { "else local fs = T.frameS or T.borderS; ring(self, b.x, b.y, b.w, p1 * 2, fs.a or 1, fs) end",
+          "else ring(self, b.x, b.y, b.w, T.hair, 1, INK) end" },
+        { "        frameBox(self, b.x, b.y, b.w, b.h, T)\n    end\n    -- the foot",
+          "        inkEdge(self, b.x, b.y, b.w, b.h)\n    end\n    -- the foot" },
+    }
+    local nBlk = 0
+    for _, pair in ipairs(UNBLOCK) do
+        local a = NEW_SAME:find(pair[2], 1, true)
+        if a then NEW_SAME = NEW_SAME:sub(1, a - 1) .. pair[1] .. NEW_SAME:sub(a + #pair[2]); nBlk = nBlk + 1 end
+    end
+    check("SAME: the white blocks found to put back", nBlk == #UNBLOCK, nBlk)
+end
 
 -- ---------------------------------------------------------------------------
 section("SAME: no mod on, the belt as before")
@@ -423,7 +506,7 @@ if OLD ~= "" then
             -- director's call, and belt_ring_sim checks them; this compares everything else the belt draws)
             boot(OLD); env.simple = simple; scenario(n); ZeD.Belt.cond = function() return nil end
             local a = frame(); local a2 = frame()
-            boot(NEW); env.simple = simple; scenario(n); ZeD.Belt.cond = function() return nil end
+            boot(NEW_SAME); env.simple = simple; scenario(n); ZeD.Belt.cond = function() return nil end
             local b = frame(); local b2 = frame()
             local nLines = select(2, string.gsub(b, "\n", "")) + 1
             check("SAME the frame draws (" .. (simple and "Simple" or "Full") .. " " .. n .. ")", nLines > 40, nLines)
@@ -497,9 +580,11 @@ env.spares = 2
 env.clock = env.clock + 1000
 frame()
 local xb, xi = boxOf("extra")
-local lb, li = boxOf("lamp")
 check("MASK the box is there", xb ~= nil)
-check("MASK after the strap, before the Messages note", xb and lb and xi < li and xb.x > hud._strap.x + hud._strap.w - 1 and xb.x < lb.x)
+-- (the Messages note left the belt, Nov 22 2026: the box is the last after the strap with no watch on)
+check("MASK after the strap, before the speed keys", xb and hud._boxes[xi + 1] and hud._boxes[xi + 1].kind == "speed"
+    and xb.x > hud._strap.x + hud._strap.w - 1)
+check("MASK no Messages note on the belt (it is in the screen's corner)", boxOf("lamp") == nil)
 check("MASK a slot's size", xb and xb.w == 44 and xb.h == 44)
 check("MASK the filter on the strip, graduated", #env.bars >= 1 and env.bars[#env.bars].f == 0.64 and env.bars[#env.bars].graduated == true)
 local log2 = table.concat(LOG, "\n")
@@ -625,7 +710,7 @@ check("AHB the slide holds through the belt's drawing", hud._y == homeY + 40)
 fire("OnTick")
 check("AHB home again between frames", hud._y == homeY)
 -- the slots only (the director, Nov 7 2026): while the mod draws, the strap, buckle and slots go through its stand-in
--- where it slid them; the hands, the Messages note and the rest on the real element at home
+-- where it slid them; the hands, the bag button and the rest on the real element at home
 do
     local seen = {}
     local function spy(name)
@@ -639,7 +724,7 @@ do
         return orig
     end
     local spied = {}
-    for _, n in ipairs({ "_drawBox", "_drawStrap", "_drawBuckle", "_drawLamp" }) do spied[n] = spy(n) end
+    for _, n in ipairs({ "_drawBox", "_drawStrap", "_drawBuckle", "_drawButton" }) do spied[n] = spy(n) end
     local real = { tag = "real" }
     function real:getX() return self._x end
     function real:getY() return self._y end
@@ -667,8 +752,9 @@ do
     check("AHB split: the slots through the mod's fade, where it slid them", (slid.slot or 0) == 3 and home.slot == nil, (slid.slot or 0) .. "/" .. tostring(home.slot))
     check("AHB split: the strap and buckle with them", slid._drawStrap == 1 and slid._drawBuckle == 1 and home._drawStrap == nil)
     check("AHB split: the hands stay, at home and unfaded", home.hand == 2 and slid.hand == nil, tostring(home.hand) .. "/" .. tostring(slid.hand))
-    check("AHB split: the Messages note stays", home._drawLamp == 1 and slid._drawLamp == nil)
-    check("AHB split: nothing drawn anywhere else", #seen == (slid.slot or 0) + 2 + 2 + 1, #seen)
+    -- (the buttons: the bag button and the five speed keys, Nov 22 2026)
+    check("AHB split: the bag button and the speed keys stay", home._drawButton == 6 and slid._drawButton == nil, home._drawButton)
+    check("AHB split: nothing drawn anywhere else", #seen == (slid.slot or 0) + 2 + 2 + 6, #seen)
     check("AHB split: the real element at home after the drawing (the mod restores its own after)", real._x == hx and real._y == hy)
     hud._ahbBusy, hud.javaObject = nil, real
     -- slid with no fade this frame: the javaObject is the real one, only moved
@@ -684,7 +770,7 @@ do
     seen = {}
     frame()
     local all = kinds("real", hy)
-    check("AHB no split between the mod's frames", (all.slot or 0) == 3 and all.hand == 2 and #seen == 8, #seen)
+    check("AHB no split between the mod's frames", (all.slot or 0) == 3 and all.hand == 2 and #seen == 13, #seen)
     -- the proof can fail: without the split hook the hands slide and fade with the slots (the whole belt hid)
     ZeD.Belt._splits = {}
     real._x, real._y = hx, hy + 40
@@ -734,7 +820,7 @@ end
 local msbSeen
 local function msbSpy()
     local spied = {}
-    for _, name in ipairs({ "_drawBox", "_drawStrap", "_drawBuckle", "_drawLamp" }) do
+    for _, name in ipairs({ "_drawBox", "_drawStrap", "_drawBuckle", "_drawButton" }) do
         local orig = ZeD_BeltHUD[name]
         spied[name] = orig
         ZeD_BeltHUD[name] = function(self, b, ...)
@@ -772,7 +858,8 @@ check("MSB the file answers with the mod on", type(MS) == "table")
 check("MSB the belt has one alpha provider", #ZeD.Belt._alphas == 1)
 local real0 = hud.javaObject
 local spied = msbSpy()
--- the pointer far away: the strap, buckle and slots fade out; the held hand stays; the empty hand fades; the note stays
+-- the pointer far away: the strap, buckle and slots fade out; the held hand stays; the empty hand fades; the bag button
+-- stays
 env.mouseX, env.mouseY = -500, -500
 msbRun(1)
 check("MSB the first frame starts shown and begins to fade (1.0x: a tenth of the gap)", math.abs(msbAlpha("slot") - 0.9) < 0.001, msbAlpha("slot"))
@@ -781,7 +868,7 @@ check("MSB far pointer: the slots fade out", msbAlpha("slot") == 0, msbAlpha("sl
 check("MSB the strap and the buckle fade with them", msbAlpha("_drawStrap") == 0 and msbAlpha("_drawBuckle") == 0)
 check("MSB the hand that holds something stays", msbAlpha("hand", "p") == 1, msbAlpha("hand", "p"))
 check("MSB the empty hand fades", msbAlpha("hand", "s") == 0, msbAlpha("hand", "s"))
-check("MSB the Messages note stays", msbAlpha("_drawLamp") == 1, msbAlpha("_drawLamp"))
+check("MSB the bag button stays", msbAlpha("_drawButton") == 1, msbAlpha("_drawButton"))
 check("MSB the belt's element is the real one after the drawing", hud.javaObject == real0)
 -- a faded part draws nothing through the stand-in; a half-faded one draws at half
 do
@@ -821,10 +908,12 @@ check("MSB the controller on the belt keeps it shown", msbAlpha("slot") == 1, ms
 hud._gp = nil
 msbRun(120)
 check("MSB the controller off: it fades again", msbAlpha("slot") == 0)
+env.mouseDown = true   -- (the button is held during the drag)
 hud._out = { active = true }
 msbRun(120)
 check("MSB a slot dragged off the belt keeps it shown", msbAlpha("slot") == 1)
 hud._out = nil
+env.mouseDown = false
 msbRun(120)
 env.ctx.visible = true
 msbRun(30)
@@ -1108,6 +1197,341 @@ do
     local log = frame()
     check("METER the hand ring of a bottle in the liquid blue", log:find(string.format("%.4f", ZeD.T.info.r), 1, true) ~= nil)
     ZeD.ItemMeter = nil
+end
+
+-- ---------------------------------------------------------------------------
+section("ROW: the belt row and the bag button's pick (Belt row, the director, Nov 22 2026)")
+-- ---------------------------------------------------------------------------
+-- Left to right: [bag button] (an icon's gap) [the belt: watch, hands, strap] (an icon's gap, where the Messages note
+-- was) [speed keys] [chat, PvP], in Full and Lite; the speed keys only with a watch on, none on a server (time controls,
+-- the director, Nov 22 2026; the note is in the screen's corner, ZeD_ErrorBox.lua). The bag button's right-click lists
+-- the Pocket and every bag he has on; the pick is kept in his modData as { id, type }, draws as the button's icon and
+-- is what its click opens; a bag he no longer has on falls back to the Pocket.
+do
+    boot(NEW)
+    local B = ZeD.Belt
+    local hud = B.getHUD()
+    local watch = item({ name = "Watch" })
+    local function kinds(boxes)
+        local t = {}
+        for _, b in ipairs(boxes) do t[#t + 1] = b.kind .. (b.n ~= nil and tostring(b.n) or "") .. (b.which or "") end
+        return table.concat(t, ",")
+    end
+    local slots2 = { { slot = { slotType = "SmallBeltLeft" } }, { slot = { slotType = "SmallBeltRight" } } }
+    local function find(boxes, kind)
+        for _, b in ipairs(boxes) do if b.kind == kind then return b end end
+    end
+    for _, simple in ipairs({ false, true }) do
+        env.simple = simple
+        local tag = simple and "Lite" or "Full"
+        for _, wrist in ipairs({ "left", "right" }) do
+            hud:_layout(slots2, watch, nil, wrist, false, false)
+            local bx = hud._boxes
+            local order = kinds(bx)
+            local want = (wrist == "left") and "bag,watch,hands,handp,slot,slot,speed0,speed1,speed2,speed3,speed4"
+                or "bag,hands,handp,watch,slot,slot,speed0,speed1,speed2,speed3,speed4"
+            check("ROW " .. tag .. " " .. wrist .. " wrist: bag, the belt, the speed keys in that order", order == want, order)
+            local bag, sp0 = find(bx, "bag"), find(bx, "speed")
+            local first = bx[2]   -- the belt's first box after the bag (the watch or the off hand)
+            check("ROW " .. tag .. " " .. wrist .. ": the bag button first, at the row's left end", bag.x == 0, bag.x)
+            check("ROW " .. tag .. " " .. wrist .. ": the bag button an icon (its own width) off the belt",
+                first.x - (bag.x + bag.w) == bag.w and B.ICON_GAP == 38, first.x - (bag.x + bag.w))
+            -- (the belt's right end: Full's strap, Lite's last slot)
+            local endX = hud._strap and (hud._strap.x + hud._strap.w) or (bx[6].x + bx[6].w)
+            check("ROW " .. tag .. " " .. wrist .. ": the first speed key an icon off the belt (the note's old place)",
+                sp0.x - endX == bag.w, sp0.x - endX)
+            check("ROW " .. tag .. " " .. wrist .. ": no Messages note on the belt", find(bx, "lamp") == nil)
+        end
+        hud:_layout({}, nil, nil, nil, false, false)
+        -- (the speed keys with or without a watch: "put the time controls in the same spot no matter what", Nov 22 2026)
+        check("ROW " .. tag .. " no watch: the speed keys all the same, the bag button first",
+            kinds(hud._boxes) == "bag,hands,handp,speed0,speed1,speed2,speed3,speed4", kinds(hud._boxes))
+        isClient = function() return true end
+        hud:_layout({}, watch, nil, "left", false, false)
+        check("ROW " .. tag .. " on a server: no speed keys", kinds(hud._boxes) == "bag,watch,hands,handp", kinds(hud._boxes))
+        isClient = function() return false end
+    end
+    env.simple = false
+
+    -- his bags: a backpack he wears and a satchel in his hand; a third bag only carried (not on him)
+    local p = env.player
+    p.md = {}
+    function p:getModData() return self.md end
+    local function bag(id, ftype, name)
+        local b = item({ name = name })
+        b.binv = { name = name .. "Inv" }
+        function b:getCategory() return "Container" end
+        function b:getInventory() return self.binv end
+        function b:getName() return name end
+        function b:getTex() return { name = name .. "Tex" } end
+        function b:getID() return id end
+        function b:getFullType() return ftype end
+        return b
+    end
+    local pack = bag(11, "Base.Bag_ALICEpack", "ALICE Pack")
+    local satchel = bag(12, "Base.Bag_Satchel", "Satchel")
+    local spare = bag(13, "Base.Bag_Schoolbag", "School Bag")
+    local onHim = { [pack] = true, [satchel] = true }
+    local main = { name = "MainInv" }
+    local carried = { pack, satchel, spare }
+    function p:getInventory() return { getItems = function() return list(carried) end, name = "MainInv", main = main } end
+    function p:isEquipped(it) return onHim[it] == true end
+    local mainInv = p:getInventory()
+
+    local made = nil
+    ISContextMenu = { get = function(pn, x, y)
+        made = { options = {} }
+        function made:addOption(name, target, fn, a1, a2, a3)
+            local o = { name = name, target = target, fn = fn, a = { a1, a2, a3 } }
+            self.options[#self.options + 1] = o
+            return o
+        end
+        return made
+    end }
+    getTexture = function(path) return { name = path } end
+    local function pick(i) local o = made.options[i]; o.fn(o.target, o.a[1], o.a[2], o.a[3]) end
+
+    local list1 = B.bagList(p)
+    check("ROW the list: the Pocket and the two bags on him, not the one only carried", #list1 == 3 and list1[1].id == nil
+        and list1[2].id == 11 and list1[3].id == 12, #list1)
+    check("ROW the Pocket's word is the game's (the window's main button)", list1[1].name == "IGUI_InventoryTooltip", list1[1].name)
+    check("ROW the Pocket's icon is the game's pocket", list1[1].tex and list1[1].tex.name == "media/ui/Container_Pocket.png")
+    check("ROW nothing picked: the Pocket", B.bagChosen(p, 0).id == nil)
+
+    hud._boxes = nil
+    hud:_layout({}, nil, nil, nil, false, false)
+    hud._drawn = true
+    local bb = hud._boxes[1]
+    check("ROW a right-click on the bag button: the list, each row with its icon", hud:onRightMouseUp(bb.x + 2, bb.y + 2) == true
+        and made and #made.options == 3 and made.options[3].name == "Satchel" and made.options[3].iconTexture.name == "SatchelTex",
+        made and #made.options)
+    pick(3)
+    check("ROW picked: kept in his modData as id and type (never the item)", type(p.md.ZeD_BeltBag) == "table"
+        and p.md.ZeD_BeltBag.id == 12 and p.md.ZeD_BeltBag.type == "Base.Bag_Satchel" and p.md.ZeD_BeltBag.item == nil)
+    check("ROW picked: the button's entry is the satchel", B.bagChosen(p, 0).id == 12)
+    check("ROW picked: the hover words are its name", B.bagWords(0) == "Satchel", B.bagWords(0))
+
+    -- the click: both windows, then the satchel alone; again while it shows alone: the pair closes
+    local calls = {}
+    local open, shows = false, false
+    ZeD_CharacterWindow = {
+        isOpen = function() return open end,
+        toggleBothPaired = function() calls[#calls + 1] = "toggle"; open = not open end,
+        showBagAlone = function(pn, inv) calls[#calls + 1] = "alone:" .. tostring(inv and inv.name); shows = true; return true end,
+        showsBagAlone = function() return shows end,
+        ensureBothOpenForGamepad = function() calls[#calls + 1] = "padOpen"; open = true end,
+        getWindow = function() return nil end,
+    }
+    ZeD_WorldWindow = { isOpen = function() return open end }
+    B.bagAct(0, false)
+    check("ROW a click with the satchel picked: the pair opens on it alone", table.concat(calls, ",") == "toggle,alone:SatchelInv", table.concat(calls, ","))
+    calls = {}
+    B.bagAct(0, false)
+    check("ROW a second click while it shows alone: the pair closes", table.concat(calls, ",") == "toggle" and open == false, table.concat(calls, ","))
+    calls = {}; shows = false
+    B.bagAct(0, true)
+    check("ROW the pad's A: both open, the satchel alone", table.concat(calls, ",") == "padOpen,alone:SatchelInv", table.concat(calls, ","))
+
+    -- the satchel taken off: the Pocket, as today (the pick kept for when it comes back)
+    onHim[satchel] = nil
+    env.clock = env.clock + 1000
+    check("ROW the picked bag off him: the Pocket", B.bagChosen(p, 0).id == nil)
+    calls = {}; open = false
+    B.bagAct(0, false)
+    check("ROW then a click opens the pair as today", table.concat(calls, ",") == "toggle", table.concat(calls, ","))
+    check("ROW the pick kept", p.md.ZeD_BeltBag and p.md.ZeD_BeltBag.id == 12)
+    onHim[satchel] = true
+    env.clock = env.clock + 1000
+    check("ROW back on: the satchel again", B.bagChosen(p, 0).id == 12)
+
+    -- the pad's X: the same list, the pad in it
+    hud._gp = { idx = 1, inList = false, row = 1, list = {} }
+    hud._gpBox = function() return bb end
+    made = nil
+    env.joyFocus = nil
+    hud:onJoypadDown(Joypad.XButton)
+    check("ROW the pad's X on the bag button: the list, the pad in it", made ~= nil and #made.options == 3 and made.origin == hud)
+    pick(1)
+    env.clock = env.clock + 1000
+    check("ROW the Pocket picked again: the pick cleared", p.md.ZeD_BeltBag == nil and B.bagChosen(p, 0).id == nil)
+    ZeD_CharacterWindow, ZeD_WorldWindow = nil, nil
+end
+
+-- ---------------------------------------------------------------------------
+section("NOTE: no old note on the belt, the pad on the row's Messages notice, the buckle opens Info (Nov 22-23 2026)")
+-- ---------------------------------------------------------------------------
+-- Error box, the director, Nov 22 2026: the old note ("lamp") left the belt; Belt row, the director, Nov 23 2026: the
+-- Messages notice (ZeD_ErrorBox.lua's element) is back on the row after the speed keys, a "notice" box the pad walks in
+-- row order; A on it opens Messages, Left and Right walk on as on any box. Buckle, the director, Nov 22
+-- 2026: a left click on Full's buckle opens the Character window on Info ("identity"), as the game's key does (the
+-- same toggle, KISS #25); a hover hint names the tab; Lite has no buckle.
+do
+    boot(NEW)
+    local B = ZeD.Belt
+    local hud = B.getHUD()
+    env.messages = 3
+    env.player.pri, env.player.sec = nil, nil
+    env.hotbar.attachedItems = { [1] = item({ name = "Knife", class = "HandWeapon", cond = 6, condMax = 10 }) }
+    frame()
+    local function has(kind) for _, b in ipairs(hud._boxes) do if b.kind == kind then return true end end return false end
+    check("NOTE Messages keeps lines: still no note on the belt", not has("lamp"))
+    check("NOTE no _drawLamp left on the belt", ZeD_BeltHUD._drawLamp == nil and B.noteAnchor == nil)
+
+    -- the pad: the Messages notice is the row's box after the speed keys (single player: the row's last)
+    local rowOn, pressed = true, 0
+    ZeD.windowsFor = ZeD.windowsFor or function() return false end   -- (leaving the pad asks whose windows these are)
+    ZeD.ErrorBox = { rowWanted = function() return rowOn end, press = function() pressed = pressed + 1 end }
+    frame()
+    local last = hud._boxes[#hud._boxes]
+    check("NOTE the notice's place: the row's last box in single player", last and last.kind == "notice")
+    check("NOTE ... right after the last speed key", hud._boxes[#hud._boxes - 1] and hud._boxes[#hud._boxes - 1].kind == "speed"
+        and hud._boxes[#hud._boxes - 1].n == 4)
+    hud._gp = { idx = #hud._boxes - 1, inList = false, row = 1, list = {} }
+    env.joyFocus = hud
+    hud:onJoypadDirRight()
+    check("NOTE Right from the last speed key: on the notice (row order)", hud._gp and hud._gp.idx == #hud._boxes
+        and hud:_gpBox() == last)
+    hud:onJoypadDirLeft()
+    check("NOTE Left: back on the last speed key", hud._gp and hud._gp.idx == #hud._boxes - 1)
+    hud:onJoypadDirRight()
+    hud:onJoypadDown(Joypad.AButton)
+    check("NOTE A on the notice: Messages (the notice's press), the pad off the belt", pressed == 1 and hud._gp == nil)
+    hud._gp = { idx = #hud._boxes, inList = false, row = 1, list = {} }
+    hud:onJoypadDirRight()
+    check("NOTE Right past the notice (the row's end): the pad leaves", hud._gp == nil)
+    hud._gp = { idx = #hud._boxes, inList = false, row = 1, list = {} }
+    hud:onJoypadDown(Joypad.BButton)
+    check("NOTE B on the notice: the pad leaves", hud._gp == nil)
+    -- the belt draws nothing on the notice's place (its own element does)
+    local L = frame()
+    check("NOTE the belt draws nothing in the notice's place", not L:find("drawRect " .. string.format("%.4f", last.x) .. " ", 1, true))
+    rowOn = false
+    frame()
+    check("NOTE the notice may not show (safe mode, no Messages): no place on the row", hud._boxes[#hud._boxes].kind == "speed")
+    ZeD.ErrorBox = nil
+    frame()
+    check("NOTE no ZeD_ErrorBox at all: no place, the row ends on the speed keys", hud._boxes[#hud._boxes].kind == "speed")
+    hud._gp = { idx = #hud._boxes, inList = false, row = 1, list = {} }
+    hud:onJoypadDirRight()
+    check("NOTE ... Right past the end leaves, as before", hud._gp == nil)
+
+    -- the buckle
+    local calls = {}
+    ZeD_CharacterWindow = { openTab = function(pn, tab, tog) calls[#calls + 1] = tostring(pn) .. ":" .. tab .. ":" .. tostring(tog); return true end }
+    frame()
+    local k = hud._buckle
+    check("NOTE Full has a buckle", k ~= nil)
+    if k then
+        hud._drawn = true
+        local took = hud:onMouseDown(k.x + 2, k.y + 2)
+        check("NOTE a click on the buckle: Info, the key's toggle", took == true and calls[1] == "0:identity:true", calls[1])
+        env.mouseX, env.mouseY = hud._x + k.x + 3, hud._y + k.y + 3
+        env.hints = {}
+        frame()
+        local hint = nil
+        for _, h in ipairs(env.hints) do if h.key == "buckle" then hint = h end end
+        check("NOTE the buckle's hint names the tab (the game's Info)", hint and hint.words == "IGUI_XP_Info", hint and hint.words)
+        env.mouseX, env.mouseY = -100, -100
+        -- ZeD's windows given back: openTab says no, the game's own window on Info
+        local viewed = nil
+        ZeD_CharacterWindow.openTab = function() return false end
+        getPlayerInfoPanel = function() return { toggleView = function(_, v) viewed = v end } end
+        hud:onMouseDown(k.x + 2, k.y + 2)
+        check("NOTE the windows given back: the game's own window on Info", viewed ~= nil, viewed)
+        getPlayerInfoPanel = nil
+    end
+    env.simple = true
+    calls = {}
+    ZeD_CharacterWindow.openTab = function(pn, tab, tog) calls[#calls + 1] = tab; return true end
+    frame()
+    check("NOTE Lite: no buckle", hud._buckle == nil and hud:_overBuckle(0, 0) == false)
+    env.simple = false
+    ZeD_CharacterWindow = nil
+    env.messages = 0
+
+    -- THE SPEED KEYS STAY PUT (time controls, the director, Nov 22 2026: "put the time controls in the same spot no
+    -- matter what"): the driver loses the belt (KISS #56) but keeps the speed keys, drawn alone where the whole belt
+    -- puts them; none on a server
+    for _, simple in ipairs({ false, true }) do
+        env.simple = simple
+        local tag = simple and "Lite" or "Full"
+        env.mouseX, env.mouseY = -100, -100
+        frame()
+        local home = {}
+        for _, b in ipairs(hud._boxes) do if b.kind == "speed" then home[b.n] = { hud._x + b.x, hud._y + b.y } end end
+        check("KEYS " .. tag .. ": five speed keys on foot, no watch", home[0] ~= nil and home[4] ~= nil)
+        local p = env.player
+        local car = { isDriver = function() return true end }
+        p.getVehicle = function() return car end
+        check("KEYS " .. tag .. " driving: the belt is not wanted, the keys are", hud:wanted() == false and hud:keysOnly() == true)
+        local seen = {}
+        local origBtn, origBox = ZeD_BeltHUD._drawButton, ZeD_BeltHUD._drawBox
+        ZeD_BeltHUD._drawButton = function(self, b, ...) seen[#seen + 1] = b.kind; return origBtn(self, b, ...) end
+        ZeD_BeltHUD._drawBox = function(self, b, ...) seen[#seen + 1] = b.kind; return origBox(self, b, ...) end
+        frame()
+        ZeD_BeltHUD._drawButton, ZeD_BeltHUD._drawBox = origBtn, origBox
+        check("KEYS " .. tag .. " driving: only the five speed keys draw", table.concat(seen, ",") == "speed,speed,speed,speed,speed", table.concat(seen, ","))
+        local same = true
+        for _, b in ipairs(hud._boxes) do
+            if b.kind == "speed" and not (home[b.n] and home[b.n][1] == hud._x + b.x and home[b.n][2] == hud._y + b.y) then same = false end
+        end
+        check("KEYS " .. tag .. " driving: the keys in the very same screen spot", same)
+        local pressed = nil
+        local origKey = B.speedKey
+        B.speedKey = function(n) pressed = n end
+        local k2, sl = nil, nil
+        for _, b in ipairs(hud._boxes) do
+            if b.kind == "speed" and b.n == 2 then k2 = b end
+            if b.kind == "hand" and not sl then sl = b end
+        end
+        check("KEYS " .. tag .. " driving: a click on a key presses it", hud:onMouseDown(k2.x + 1, k2.y + 1) == true and pressed == 2, pressed)
+        check("KEYS " .. tag .. " driving: a click where a hand would be passes through", hud:onMouseDown(sl.x + 2, sl.y + 2) == false)
+        B.speedKey = origKey
+        isClient = function() return true end
+        check("KEYS " .. tag .. " driving on a server: no keys", hud:keysOnly() == false)
+        isClient = function() return false end
+        p.getVehicle = function() return nil end
+        frame()
+        check("KEYS " .. tag .. " out of the car: the whole belt again", hud._drawn == true)
+    end
+    env.simple = false
+end
+
+-- ---------------------------------------------------------------------------
+section("SIDE: the belt's left and right slots carry L / R in the top right corner (the director, Nov 23 2026)")
+-- ---------------------------------------------------------------------------
+do
+    boot(NEW); env.simple = false; scenario(2)
+    local log = frame()
+    check("SIDE the empty left and right belt slots say Belt, not Belt L / Belt R",
+        log:find("drawText Belt ", 1, true) ~= nil and not log:find("drawText Belt L", 1, true)
+        and not log:find("drawText Belt R", 1, true))
+    check("SIDE an L and an R are drawn", log:find("drawText L ", 1, true) ~= nil and log:find("drawText R ", 1, true) ~= nil)
+    check("SIDE the Back slot has no side mark", ZeD.Belt.sideMark("Back") == nil)
+    check("SIDE the left slots read L, the right R", ZeD.Belt.sideMark("SmallBeltLeft") == "L"
+        and ZeD.Belt.sideMark("HolsterRight") == "R" and ZeD.Belt.sideMark("WebbingLeft") == "L")
+    -- L and R are each other's negative (the director, Nov 23 2026): L a black box with white text, R the reverse
+    check("SIDE L is the black box, R the white box", NEW:find("local boxC = o.sideR and SIDE_WHITE or SIDE_BLACK", 1, true) ~= nil
+        and NEW:find("local tc = o.sideR and SIDE_BLACK or SIDE_WHITE", 1, true) ~= nil
+        and NEW:find('o.sideR = o.side ~= nil and SIDE[s.slot.slotType] == "R"', 1, true) ~= nil)
+    check("SIDE the inks: near black and the toned-down white", ZeD.Belt.SIDE_BLACK and ZeD.Belt.SIDE_BLACK.r < 0.1
+        and ZeD.Belt.SIDE_WHITE and ZeD.Belt.SIDE_WHITE.r > 0.9 and ZeD.Belt.SIDE_WHITE.r < 1)
+    -- a lit lamp glows the same in every theme: bright amber on a near-black rim (QA, Nov 23 2026)
+    check("LAMP a lit lamp draws in the fixed amber on a rim, not the warning text colour",
+        ZeD.Belt.LAMP_ON and ZeD.Belt.LAMP_ON.r == 1.0 and ZeD.Belt.LAMP_ON.g > 0.7
+        and NEW:find("ZeD.Atoms.drawLamp(self, lx, ly, d, LAMP_ON)", 1, true) ~= nil
+        and NEW:find("ZeD.Atoms.drawLamp(self, lx - p1, ly - p1, d + 2 * p1, SIDE_BLACK)", 1, true) ~= nil
+        and not NEW:find("drawLamp(self, lx, ly, d, T.warningText)", 1, true))
+    -- (QA's note: a long side word is cut to its first letter, a whole UTF-8 character)
+    local pat = NEW:match('side:match%("(%^%[[^"]+)"%)')
+    check("SIDE a long side word is cut by the first-letter pattern", pat ~= nil)
+    if pat then
+        local p2 = loadstring('return "' .. pat .. '"')()
+        check("SIDE the cut keeps a whole letter (Sag -> S, a CJK side whole)",
+            ("Sa\196\159"):match(p2) == "S" and ("\229\183\166"):match(p2) == "\229\183\166")
+    end
+    check("SIDE the left belt's empty name is the plain word", ZeD.Belt.shortName("SmallBeltLeft") == "Belt"
+        and ZeD.Belt.shortName("WebbingRight") == "Web" and ZeD.Belt.shortName("HolsterLeft") == "Holster")
 end
 
 print(string.format("belt_mods_sim: %d checks, %d failed", checks, failed))

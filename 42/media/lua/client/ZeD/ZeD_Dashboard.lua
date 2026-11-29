@@ -73,15 +73,50 @@ local MODEL_DESIGN = {
     PickUpVan = "bulldriver", OffRoad = "rancher", CarTaxi = "taxi", VanAmbulance = "ambulance", RaceCar = "race",
 }
 local LIVERY_DESIGN = {
-    { "ambulance", "ambulance" }, { "hosp", "ambulance" }, { "fire", "fire" }, { "police", "police" }, { "sheriff", "police" },
+    { "ambulance", "ambulance" }, { "fire", "fire" }, { "police", "police" }, { "sheriff", "police" },
     { "trooper", "police" }, { "swat", "police" }, { "kst", "police" }, { "louisvillepd", "police" }, { "louisvillecounty", "police" },
-    { "westpoint", "police" }, { "ranger", "ranger" }, { "taxi", "taxi" }, { "race", "race" },
+    { "westpoint", "police" }, { "ranger", "ranger" }, { "taxi", "taxi" },
 }
+-- (beast W22: "race" and "hosp" are gone from the list. RaceCar* is already the race design through MODEL_DESIGN, and
+-- StepVan_SouthEasternHosp is South Eastern Hospitality's catering van, not an ambulance)
+-- the game's own burnt wrecks whose script name does not start with a car family's name
+local VANILLA_LIVERY = { AmbulanceBurnt = "ambulance", NormalCarBurntPolice = "police", TaxiBurnt = "taxi" }
+-- does the script name start with one of the game's own car families (MODEL_DESIGN)? A modded car's name does not
+-- ("92fordRanger"), so it never gets a service livery from a word in its name (beast W22)
+local function _vanillaFamily(n)
+    for model in pairs(MODEL_DESIGN) do
+        if n:sub(1, #model) == model then return true end
+    end
+    return false
+end
+-- is word (lower case) in the name as a whole CamelCase / underscore token: it starts the name, follows "_" or starts a
+-- capital, and ends the name or is followed by "_", a capital or a digit ("Firebird" and "Spitfire" are not "Fire")
+local function _liveryHit(n, low, word)
+    local from = 1
+    while true do
+        local s = low:find(word, from, true)
+        if not s then return false end
+        local e = s + #word
+        local startOk = (s == 1) or (n:sub(s - 1, s - 1) == "_") or (n:sub(s, s):match("%u") ~= nil)
+        local nextCh = n:sub(e, e)
+        local endOk = (e > #n) or (nextCh == "_") or (nextCh:match("[%u%d]") ~= nil)
+        if startOk and endOk then return true end
+        from = s + 1
+    end
+end
+-- (beta 21, the director, Nov 18 2026: Lite gives every car one dash, "the black 1990s late model": the Dash Elite
+-- in its black cabin)
+D.LITE_DESIGN, D.LITE_CABIN = "dashelite", "v_black"
+local function isLite() return ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite() or false end
 local function _designFor(scriptName)
+    if isLite() and DP.designs[D.LITE_DESIGN] then return DP.designs[D.LITE_DESIGN], D.LITE_DESIGN, true end
     local n = tostring(scriptName or ""):gsub("^Base%.", "")
     local low = n:lower()
-    for _, pair in ipairs(LIVERY_DESIGN) do
-        if low:find(pair[1], 1, true) then return DP.designs[pair[2]], pair[2], true end
+    if VANILLA_LIVERY[n] then return DP.designs[VANILLA_LIVERY[n]], VANILLA_LIVERY[n], true end
+    if _vanillaFamily(n) then
+        for _, pair in ipairs(LIVERY_DESIGN) do
+            if _liveryHit(n, low, pair[1]) then return DP.designs[pair[2]], pair[2], true end
+        end
     end
     local best, bestLen = nil, 0
     for model, id in pairs(MODEL_DESIGN) do
@@ -117,6 +152,9 @@ local MAKERS = { CHEVALIER = "chevalier", DASH = "dash", FRANKLIN = "franklin", 
 local FAMILY_CAR = { { "StepVan", "CHEVALIER", "STEP VAN" } }
 -- the service a fleet livery names leads its unit plate ("Meade Sheriff" -> SHERIFF, "State Trooper" -> TROOPER)
 local SERVICES = { "POLICE", "SHERIFF", "TROOPER", "SWAT", "RANGER", "FIRE", "AMBULANCE", "TAXI" }
+-- the French fleet names put the service after the model ("Dash Bulldriver de Pompiers"); these words stand for a service
+-- there (the others, "Police" and "SWAT", are already in SERVICES) (QA B7-7)
+local SERVICE_WORDS = { POMPIERS = "FIRE", FORESTIER = "RANGER", PATROUILLEURS = "TROOPER" }
 
 local function _join(words, i, j)
     local s = ""
@@ -165,12 +203,30 @@ local function _badges(design, vehicle, scriptName, ownFamily)
         model = (fi < #words) and _join(words, fi + 1, #words) or make
     end
     local fleet = nil
-    for _, s in ipairs(SERVICES) do if livery:find(s, 1, true) then fleet = s; break end end
+    for _, s in ipairs(SERVICES) do
+        -- a whole word of the livery ("RANGER" in "PARK RANGER", not in "FORD RANGER" -> only a livery word counts) (beast W22)
+        if (" " .. livery .. " "):find(" " .. s .. " ", 1, true) then fleet = s; break end
+    end
+    -- a game car whose name leads with the maker ("Dash Bulldriver de Pompiers") has no livery before it: the service
+    -- is among the words after the maker; read the maker first, so the livery is not taken to be the maker (QA B7-7)
+    local fleetWord = nil   -- the service as the car's own name says it, painted on the plate (the director, Nov 21 2026)
+    if not fleet and mi and ownFamily and livery == "" then
+        for i = mi + 1, #words do
+            local w = words[i]
+            local svc = SERVICE_WORDS[w]
+            if not svc then
+                for _, s in ipairs(SERVICES) do if w == s then svc = s; break end end
+            end
+            -- (the director, Nov 21 2026: in French the service word is French too, so the plate paints the name's own
+            -- word, "POMPIERS - CAMION 17"; the English service still picks the unit word, CAMION for a fire engine)
+            if svc then fleet = svc; fleetWord = w; break end
+        end
+    end
     fleet = fleet or livery:match("^(%S+)") or make
     local id = 0; pcall(function() id = vehicle:getId() or 0 end)
     local wordKey = (fleet == "TAXI") and "UI_ZeD_Dash_UnitCab" or ((fleet == "FIRE") and "UI_ZeD_Dash_UnitEngine" or "UI_ZeD_Dash_UnitUnit")
     -- painted on the car: a plain hyphen, never a middle dot
-    local unit = ZeD.tr(wordKey, fleet, string.format("%02d", 10 + (id % 90)))
+    local unit = ZeD.tr(wordKey, fleetWord or fleet, string.format("%02d", 10 + (id % 90)))
     local sub = design.sub or ""
     local tag = (sub ~= "" and not model:find(sub, 1, true)) and sub or ""
     return { full = make .. " " .. model, make = make, model = model, sub = sub, tag = tag, unit = unit, livery = livery, name = name,
@@ -201,23 +257,15 @@ local function _partCond(vehicle, id)
     if it ~= nil and not _get(it, "isEmpty", true) and _get(part, "getInventoryItem", nil) == nil then return nil end
     return _get(part, "getCondition", nil)
 end
-local function _state(vehicle, chr)
-    local st = {}
-    st.running  = _get(vehicle, "isEngineRunning", false)
-    st.started  = _get(vehicle, "isEngineStarted", false)
-    -- the starter turning: the engine's own state (BaseVehicle.engineStateTypes). tryStartEngine sets Starting for a
-    -- moment, then the whole crank reads StartingSuccess until it runs (Running), or StartingFailed (RetryingStarting
-    -- on another try) until it gives up (Idle); the vanilla dashboard's isStarting() where the state cannot be read
-    local es = _get(vehicle, "getEngineState", nil)
-    st.engState = es and tostring(es) or nil
-    if st.engState then st.cranking = CRANKING[st.engState] == true and not st.running
-    else st.cranking = _get(vehicle, "isStarting", false) and not st.running end
-    st.keysIn   = _get(vehicle, "isKeysInIgnition", false)
-    st.hotwired = _get(vehicle, "isHotwired", false)
+-- (QA's speed audit 3, Nov 20 2026: the whole car was read from the game every frame, about 58 calls. What moves
+-- with the driving is read each frame; the parts, locks, fuel, battery, heater and key are read into keep._slow
+-- every SLOW_MS and copied in. keep is the dash (prerender); without one, every field is read fresh. A new car, a new
+-- character and any action from the dash (_fire) read it fresh on the next frame.)
+local SLOW_MS = 200
+local SLOW_KEYS = { "hasKey", "fuelRaw", "battRaw", "engineCond", "engWarn", "battCond", "heaterCond", "hlL", "hlR",
+    "allLocked", "anyLocked", "hasTrunk", "trunkLocked", "hasHeater", "heaterOn", "heaterTemp", "fan", "ac" }
+local function _slowRead(vehicle, chr, st)
     st.hasKey   = _safe(function() return chr:getInventory():haveThisKeyId(vehicle:getKeyId()) ~= nil end, false)
-    st.speed    = math.abs(_get(vehicle, "getCurrentSpeedKmHour", 0))
-    st.rpmRaw   = st.running and _get(vehicle, "getEngineSpeed", 0) or 0
-    st.gear     = _safe(function() return tostring(vehicle:getTransmissionNumberLetter()) end, "D")
     local tank = _safe(function() return vehicle:getPartById("GasTank") end, nil)
     st.fuelRaw = 0
     if tank and _get(tank, "isContainer", false) then
@@ -232,10 +280,6 @@ local function _state(vehicle, chr)
     st.heaterCond = _partCond(vehicle, "Heater")
     st.hlL = _partCond(vehicle, "HeadlightLeft")
     st.hlR = _partCond(vehicle, "HeadlightRight")
-    st.lights   = _get(vehicle, "getHeadlightsOn", false)
-    -- the dash lights burn on the headlight switch while the lamps can actually light (vanilla's own test, its
-    -- dashboard's lights icon: switched on and getHeadlightCanEmmitLight)
-    st.dashLit  = st.lights and _get(vehicle, "getHeadlightCanEmmitLight", false) or false
     st.allLocked = _get(vehicle, "areAllDoorsLocked", false)
     st.anyLocked = _get(vehicle, "isAnyDoorLocked", false)
     st.hasTrunk  = _safe(function() return vehicle:getPartById("TruckBed") ~= nil end, false)
@@ -248,6 +292,39 @@ local function _state(vehicle, chr)
     local mag = math.abs(st.heaterTemp)
     st.fan = (not st.heaterOn) and 0 or (mag >= 21 and 3 or (mag >= 12 and 2 or 1))
     st.ac = st.heaterOn and st.heaterTemp < 0
+end
+local function _state(vehicle, chr, keep)
+    local st = {}
+    st.running  = _get(vehicle, "isEngineRunning", false)
+    st.started  = _get(vehicle, "isEngineStarted", false)
+    -- the starter turning: the engine's own state (BaseVehicle.engineStateTypes). tryStartEngine sets Starting for a
+    -- moment, then the whole crank reads StartingSuccess until it runs (Running), or StartingFailed (RetryingStarting
+    -- on another try) until it gives up (Idle); the vanilla dashboard's isStarting() where the state cannot be read
+    local es = _get(vehicle, "getEngineState", nil)
+    st.engState = es and tostring(es) or nil
+    if st.engState then st.cranking = CRANKING[st.engState] == true and not st.running
+    else st.cranking = _get(vehicle, "isStarting", false) and not st.running end
+    st.keysIn   = _get(vehicle, "isKeysInIgnition", false)
+    st.hotwired = _get(vehicle, "isHotwired", false)
+    st.speed    = math.abs(_get(vehicle, "getCurrentSpeedKmHour", 0))
+    st.rpmRaw   = st.running and _get(vehicle, "getEngineSpeed", 0) or 0
+    st.gear     = _safe(function() return tostring(vehicle:getTransmissionNumberLetter()) end, "D")
+    if keep then
+        local now = getTimestampMs()
+        local sl = keep._slow
+        if not sl or keep._slowCar ~= vehicle or keep._slowChr ~= chr or not keep._slowAt or now - keep._slowAt >= SLOW_MS then
+            sl = sl or {}
+            _slowRead(vehicle, chr, sl)
+            keep._slow, keep._slowCar, keep._slowChr, keep._slowAt = sl, vehicle, chr, now
+        end
+        for i = 1, #SLOW_KEYS do local kk = SLOW_KEYS[i]; st[kk] = sl[kk] end
+    else
+        _slowRead(vehicle, chr, st)
+    end
+    st.lights   = _get(vehicle, "getHeadlightsOn", false)
+    -- the dash lights burn on the headlight switch while the lamps can actually light (vanilla's own test, its
+    -- dashboard's lights icon: switched on and getHeadlightCanEmmitLight)
+    st.dashLit  = st.lights and _get(vehicle, "getHeadlightCanEmmitLight", false) or false
     -- the fitted radio, read the same way its close-up reads it (ZeD_RadioOps)
     local radio  = _safe(function() return vehicle:getPartById("Radio") end, nil)
     st.radioPart = radio
@@ -347,6 +424,9 @@ function D.derive(st, mem, dtMs)
         local cur = mem[key]
         if cur == nil then cur = FROM_REST[key] and 0 or target end
         if tau and dtMs > 0 then cur = cur + (target - cur) * (dtMs / (tau + dtMs)) else cur = tau and cur or target end
+        -- (an eased reading never lands on its target: snapped once within 1e-4, so a resting needle
+        -- keeps one angle and the needle cache in ZeD_PixelParts hits. QA's speed audit, Nov 20 2026)
+        if tau and math.abs(target - cur) < 1e-4 then cur = target end
         mem[key] = cur
         st[key] = cur
     end
@@ -487,7 +567,7 @@ local function _sendHeater(chr, v, on, temp)
 end
 local ACT = {}
 ACT.ignition = function(chr, v, st, secondary)
-    if secondary then if st.keysIn and not st.running then v:setKeysInIgnition(false) end; return end
+    if secondary then if st.keysIn and not st.running and not st.started then v:setKeysInIgnition(false) end; return end
     if st.running then ISVehicleMenu.onShutOff(chr); return end
     if st.keysIn or st.hotwired then ISVehicleMenu.onStartEngine(chr); return end
     if st.hasKey then v:setKeysInIgnition(true); return end
@@ -638,7 +718,7 @@ ZeD.trDefaults({
     UI_ZeD_Dash_PromptDefrost = "Defrost", UI_ZeD_Dash_PromptClimateOff = "Climate off", UI_ZeD_Dash_PromptPress = "Press",
     UI_ZeD_Dash_PromptRemoveKey = "Remove key", UI_ZeD_Dash_PromptTuneMinus = "Tune -", UI_ZeD_Dash_PromptSeekBack = "Seek back",
     UI_ZeD_Dash_PromptStore = "Store", UI_ZeD_Dash_PromptDrive = "Drive", UI_ZeD_Dash_Passenger = "PASSENGER",
-    UI_ZeD_Dash_HintAxb = "A %1  X %2  B %3", UI_ZeD_Dash_HintAb = "A %1  B %2", UI_ZeD_Dash_HintWheel = "D-pad Right: Vehicle / Dashboard",
+    UI_ZeD_Dash_HintAxb = "A %1  X %2  B %3", UI_ZeD_Dash_HintAb = "A %1  B %2", UI_ZeD_Dash_HintWheel = "D-pad Right: Vehicle / Dashboard", UI_ZeD_Dash_HintWheelUp = "D-pad Up: Vehicle / Dashboard",
     UI_ZeD_Dash_UnitCab = "%1 - CAB %2", UI_ZeD_Dash_UnitEngine = "%1 - ENGINE %2", UI_ZeD_Dash_UnitUnit = "%1 - UNIT %2",
     UI_ZeD_Dash_AshOpen = "Open ash tray", UI_ZeD_Dash_AshClose = "Close ash tray",
     UI_ZeD_Dash_MeterOn = "Meter on", UI_ZeD_Dash_MeterOff = "Meter off",
@@ -804,9 +884,9 @@ end
 function ZeD_Dashboard:_element(id, hr, st)
     -- X offers the secondary verb only when it can happen: "Remove key" needs a key in the lock
     local secondary = SECONDARY[id]
-    if id == "ignition" and not st.keysIn then secondary = nil end
+    if id == "ignition" and (not st.keysIn or st.started) then secondary = nil end
     if id == "odoButton" and not st.odoTrip then secondary = nil end     -- (zeroing waits for the trip to show)
-    self._elements[#self._elements + 1] = {
+    local el = {
         x = hr.x, y = hr.y, w = hr.w, h = hr.h, id = "dash:" .. id,
         promptA = self._pad and ZeD.tr(_promptKey(id, st)) or nil,
         promptX = (self._pad and secondary) and ZeD.tr(secondary) or nil,
@@ -815,6 +895,32 @@ function ZeD_Dashboard:_element(id, hr, st)
         onContextMenu = function(win, el) if secondary then win:_fire(id, true) end end,
         onCancel = function(win, el) win:_release(); win:_unregister() end,
     }
+    self._elements[#self._elements + 1] = el
+    if id == "vol" then self:_volKnob(el, st) end
+end
+
+-- The volume knob on the controller, as on the radios up close: A grabs it, the D-pad turns it down (Left / Down) and
+-- up (Right / Up), stopping at nothing and at full, A or B lets go; X pushes it for power (a rocker set's power is its
+-- rocker). The mouse keeps its clicks and the wheel. The hint's words are this frame's (the plate draws strings).
+function ZeD_Dashboard:_volKnob(el, st)
+    local Fo = ZeD.Input and ZeD.Input.Focus
+    if not (Fo and Fo.knobStop) then return end
+    local rocker = st.radio and ROCKER[st.radio.kind]
+    Fo.knobStop(el, function(win, e, d)
+        local chr = getSpecificPlayer(win.playerNum)
+        local s = win._st
+        if chr and s and s.radioPart and win._driver and getGameSpeed() ~= 0 then RO.volStep(chr, s.radioPart, d, false) end
+    end, { press = (not rocker) and function(win) win:_fire("pwr", false) end or nil })
+    if rocker then el.onContextMenu = nil end
+    local held = Fo.knobGrabbed(self, el.id)
+    if self._pad then
+        el.promptA = ZeD.tr(held and "UI_ZeD_Prompt_KnobLetGo" or "UI_ZeD_Prompt_KnobGrab")
+        el.promptX = (not rocker and not held) and ZeD.tr(_promptKey("pwr", st)) or nil
+        el.promptBWord = held and ZeD.tr("UI_ZeD_Prompt_KnobLetGo") or nil
+        el.promptB = el.promptBWord or ZeD.tr("UI_ZeD_Dash_PromptDrive")
+    else
+        el.promptA, el.promptX, el.promptB = nil, nil, nil
+    end
 end
 
 -- a control of the simple strip, already drawn: its click area (screen pixels in the panel) and its focus element
@@ -1377,7 +1483,7 @@ local function _cabinOf(vehicle, des, designId)
     local list = des.cabins
     if not list or #list == 0 then return nil, nil end
     local Pr = ZeD.DashProto
-    local want = D.qaCabin
+    local want = D.qaCabin or (isLite() and designId == D.LITE_DESIGN and D.LITE_CABIN or nil)
     if not want and Pr and Pr.carCabin then
         local b, r = Pr.carCabin(vehicle)
         want = Pr.cabinFor(designId, b, r)
@@ -2117,9 +2223,9 @@ function ZeD_Dashboard:_plain(des, st, k)
         if fe then
             prompts = { { glyph = "A", label = fe.promptA or ZeD.tr("UI_ZeD_Dash_PromptPress") } }
             if fe.promptX then prompts[#prompts + 1] = { glyph = "X", label = fe.promptX } end
-            prompts[#prompts + 1] = { glyph = "B", label = ZeD.tr("UI_ZeD_Dash_PromptDrive") }
+            prompts[#prompts + 1] = { glyph = "B", label = fe.promptBWord or ZeD.tr("UI_ZeD_Dash_PromptDrive") }
         else
-            prompts = { ZeD.tr("UI_ZeD_Dash_HintWheel") }
+            prompts = { ZeD.tr("UI_ZeD_Dash_HintWheelUp") }   -- (seated, D-pad Up is the car's wheel: KISS #20)
         end
         ZeD.PadGlyphs.drawStrip(self, 0, bodyH, W, prompts)
     end
@@ -2163,7 +2269,9 @@ function ZeD_Dashboard:prerender()
     self._lastMs = now
     self._driver = _safe(function() return vehicle:isDriver(chr) end, false)
     if self._odoCar and not self._driver then self:_odoLeave() end    -- (moved out of the driver's seat)
-    local st = _state(vehicle, chr)
+    -- (no dash for a passenger, as in the game: one that missed the seat change goes now; KISS #56)
+    if not self._driver then self:setVisible(false); self:_release(); self:_unregister(); return end
+    local st = _state(vehicle, chr, self)
     local pubV = ZeD.ModSupport and ZeD.ModSupport.VSKDash
     if pubV then
         if self._driver then st.pub = pubV.read(vehicle, chr, self._mem) else st.pub = pubV.figures(vehicle, self._mem) end
@@ -2181,7 +2289,9 @@ function ZeD_Dashboard:prerender()
     local trs = ZeD._trState
     local trOn = (trs and trs.on) and true or false
     local des, designId, ownFamily
-    if bk and bk.v == vehicle and bk.s == scriptName and bk.gen == ZeD._trGen and bk.on == trOn and bk.qa == D.qaCabin then
+    local lite = isLite()
+    if bk and bk.v == vehicle and bk.s == scriptName and bk.gen == ZeD._trGen and bk.on == trOn and bk.qa == D.qaCabin
+       and bk.lite == lite then
         des, designId, ownFamily = bk.des, bk.id, bk.own
     else
         des, designId, ownFamily = _designFor(scriptName)
@@ -2193,7 +2303,7 @@ function ZeD_Dashboard:prerender()
         for name in pairs(des.sprites or {}) do tex(names and names[name] or name) end
         self._badge = _badges(des, vehicle, scriptName, ownFamily)
         self._badgeKey = { v = vehicle, s = scriptName, gen = ZeD._trGen, on = trOn, des = des, id = designId, own = ownFamily,
-                           qa = D.qaCabin }
+                           qa = D.qaCabin, lite = lite }
     end
     self._designId = designId
     if st.pub then
@@ -2261,7 +2371,7 @@ function ZeD_Dashboard:prerender()
             -- (ZeD_PadGlyphs)
             local segs = { { "A", self._focEl.promptA or ZeD.tr("UI_ZeD_Dash_PromptPress") } }
             if self._focEl.promptX then segs[#segs + 1] = { "X", self._focEl.promptX } end
-            segs[#segs + 1] = { "B", ZeD.tr("UI_ZeD_Dash_PromptDrive") }
+            segs[#segs + 1] = { "B", self._focEl.promptBWord or ZeD.tr("UI_ZeD_Dash_PromptDrive") }
             local x = DP.hintRight
             -- (a dark strip behind the hint, like a printed label's tape: it reads on every cabin color, the wood and tan
             -- ones included; QA, beta 12 release pass)
@@ -2279,10 +2389,10 @@ function ZeD_Dashboard:prerender()
             end
         else
             if self._focEl then
-                local pa, pb = self._focEl.promptA or ZeD.tr("UI_ZeD_Dash_PromptPress"), ZeD.tr("UI_ZeD_Dash_PromptDrive")
+                local pa, pb = self._focEl.promptA or ZeD.tr("UI_ZeD_Dash_PromptPress"), self._focEl.promptBWord or ZeD.tr("UI_ZeD_Dash_PromptDrive")
                 hint = self._focEl.promptX and ZeD.tr("UI_ZeD_Dash_HintAxb", pa, self._focEl.promptX, pb) or ZeD.tr("UI_ZeD_Dash_HintAb", pa, pb)
             else
-                hint = ZeD.tr("UI_ZeD_Dash_HintWheel")
+                hint = ZeD.tr("UI_ZeD_Dash_HintWheelUp")   -- (seated, D-pad Up is the car's wheel: KISS #20)
             end
             -- right-aligned in the room every plate leaves plain at the top edge's right end (DashPx.hintRight), on its
             -- dark strip
@@ -2292,6 +2402,7 @@ function ZeD_Dashboard:prerender()
         end
     end
     self:_lampHover(des, st, k)
+    if not self._lampHov then self:_switchHover(st) end   -- (a switch names itself on hover: KISS #46)
     self:_ring(Focus)
 end
 
@@ -2299,6 +2410,13 @@ end
 -- ids, so the controller stays on the same control when the form changes mid-drive)
 function ZeD_Dashboard:_ring(Focus)
     if Focus and Focus.setRingZoneElements then
+        -- the pad's first stop (plate and Lite strip both come here) is the ignition, whatever order the plate drew its controls in (QA K2-5)
+        for i, e in ipairs(self._elements) do
+            if e.id == "dash:ignition" then
+                if i > 1 then table.remove(self._elements, i); table.insert(self._elements, 1, e) end
+                break
+            end
+        end
         local zone = self._focusRing[1]
         local oldEl = zone.elements[zone.focusedElementIdx or 1]
         local keep = nil
@@ -2345,6 +2463,44 @@ function ZeD_Dashboard:_lampHover(des, st, k)
     ZeD.Atoms.requestDetailCard(self, "lamp:" .. hz.id, { title = name, lines = lines }, self, lr)
 end
 
+-- A SWITCH NAMES ITSELF ON HOVER (KISS #46), in the game's words (its dashboard's hover texts) and its state; a dead
+-- one too (the key with no key in reach says the game's "No Key for this car found."). The rest name what they do.
+local function _onOff(on) return getText(on and "UI_On" or "UI_Off") end
+function D.switchWords(id, st)
+    st = st or {}
+    if id == "ignition" then
+        if st.hotwired then return getText("Tooltip_Dashboard_Hotwired") end
+        if st.keysIn then return getText("Tooltip_Dashboard_KeysIgnition") end
+        if st.hasKey then return getText("Tooltip_Dashboard_PutKeysInIgnition") end
+        return getText("Tooltip_Dashboard_NoKey")
+    end
+    if id == "lights" then return getText("Tooltip_Dashboard_Headlights") .. " | " .. _onOff(st.lights) end
+    if id == "lock" then return getText("Tooltip_Dashboard_LockedDoors") .. " | " .. _onOff(st.anyLocked) end
+    if id == "trunk" then return getText(st.trunkLocked and "Tooltip_Dashboard_TrunkLocked" or "Tooltip_Dashboard_TrunkUnlocked") end
+    if id == "heat" then return getText("Tooltip_Dashboard_Heater") .. " | " .. _onOff(st.heaterOn) end
+    if id == "pwr" or id == "vol" or id == "radio" then return getText("Tooltip_Dashboard_Radio") .. " | " .. _onOff(st.radioSwitch) end
+    if id == "cruise" then
+        local ok, w = pcall(function()
+            return getText("Tooltip_Dashboard_SpeedRegulator", getKeyName(Keyboard.KEY_LSHIFT),
+                getKeyName(getCore():getKey(KeybindId.FORWARD)), getKeyName(getCore():getKey(KeybindId.BACKWARD)))
+        end)
+        if ok and w then return w .. " | " .. _onOff(st.cruise) end
+    end
+    return ZeD.tr(_promptKey(id, st))
+end
+-- the switch under the pointer (live or dead: _control keeps both in _hit), its words in the library's hint
+function ZeD_Dashboard:_switchHover(st)
+    if not (self._over and st) then return end
+    local mx, my = self:getMouseX(), self:getMouseY()
+    for _, hr in ipairs(self._hit or {}) do
+        if mx >= hr.x and mx < hr.x + hr.w and my >= hr.y and my < hr.y + hr.h then
+            local ok, words = pcall(D.switchWords, hr.id, st)
+            if ok and words and words ~= "" then ZeD.Atoms.requestHint(self, "sw:" .. hr.id, words, self, hr) end
+            return
+        end
+    end
+end
+
 function ZeD_Dashboard:_fire(id, secondary)
     local chr = getSpecificPlayer(self.playerNum)
     local v = self.vehicle
@@ -2356,6 +2512,7 @@ function ZeD_Dashboard:_fire(id, secondary)
     -- the key turned to start: the dash shows it on its way (ZeD_Dashboard:_keyPos)
     if id == "ignition" and not secondary and st.keysIn and not st.running then self._keyTurn = getTimestampMs() end
     local ok, err = pcall(fn, chr, v, st, secondary, self)
+    self._slowAt = nil   -- (the action's result is read fresh on the next frame: speed audit 3)
     if not ok then print("[ZeD] Dashboard: action " .. tostring(id) .. " failed: " .. tostring(err)) end
 end
 
@@ -2440,11 +2597,16 @@ function D.show(character)
     local pn = character.getPlayerNum and character:getPlayerNum() or 0
     local inst = D.install(pn)
     local vehicle = character:getVehicle()
-    if vehicle then
+    if vehicle and vehicle:isDriver(character) then
         inst.vehicle = vehicle
         inst:setVisible(true)
         -- (the driver's seat leaves the D-pad with the wheels: Vehicle > Dashboard hands it over)
-        if not vehicle:isDriver(character) then inst:_release(); inst:_unregister() end
+    elseif vehicle then
+        -- a passenger gets no dash, as in the game (ISVehicleDashboard shows only to the driver); the belt stays
+        -- on the screen instead (ZeD_Belt wanted: KISS #56)
+        if inst._odoCar then pcall(inst._odoLeave, inst) end    -- (moved over from the wheel: the last miles first)
+        inst.vehicle = nil
+        inst:setVisible(false); inst:_release(); inst:_unregister()
     else
         if inst._odoCar then pcall(inst._odoLeave, inst) end    -- (the last miles first: a hidden dash draws nothing)
         inst:setVisible(false); inst:_release(); inst:_unregister()

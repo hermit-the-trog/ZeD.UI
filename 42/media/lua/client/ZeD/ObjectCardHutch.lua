@@ -48,6 +48,17 @@ function def.resolve(player, obj)
     return { obj = h, sq = sq, key = OC.keyOf(h:getSquare(), "hutch") }
 end
 
+-- Out of reach as the game's window reads it: the player's square past 5 from the entry square (DistToProper,
+-- ISHutchUI:prerender). The shared leash's 5 + 0.5 from the square's center kept the card up at 5.10
+-- (QA HU8, Nov 26 2026).
+function def.farFrom(t, player)
+    local cs = player and player:getCurrentSquare()
+    if not (cs and t.sq) then return true end
+    local ok, dist = pcall(function() return cs:DistToProper(t.sq) end)
+    if not (ok and dist) then return OC.squareDist(player, t.sq) > def.leash + 0.5 end
+    return dist > def.leash
+end
+
 function def.valid(t)
     local h = t.obj
     return h ~= nil and h:getSquare() ~= nil and (call(h, "getObjectIndex") or 0) >= 0
@@ -88,6 +99,7 @@ local function grabEggs(p, h, boxes, t)
     unequipHands(p)
     ISTimedActionQueue.add(ISHutchGrabEgg:new(p, boxes[1].nest, h))
     if t then
+        t.eggLast = boxes[1].nest   -- the box queued last: still full when idle means the player cancelled (beast W33)
         t.eggChain = {}
         for k = 2, #boxes do t.eggChain[#t.eggChain + 1] = boxes[k].nest end
     end
@@ -97,10 +109,21 @@ local function chainEggs(t, player)
     local chain = t.eggChain
     if not (chain and #chain > 0) then return end
     if ISTimedActionQueue.isPlayerDoingAction(player) then return end
+    -- idle while the box queued last still has eggs: a finished grab always empties its box, so the player cancelled
+    -- (a move key, Esc, an attack): drop the rest of the chain instead of restarting it (beast W33)
+    if t.eggLast and (call(t.eggLast, "getEggsNb") or 0) > 0 then t.eggChain = nil; t.eggLast = nil; return end
     while #chain > 0 do
         local nest = table.remove(chain, 1)
-        if (call(nest, "getEggsNb") or 0) > 0 then
+        local hen = false     -- a hen has sat down on the box since: leave it (the same test as the card's free list)
+        for _, b in ipairs(t.d and t.d.boxes or {}) do
+            if b.nest == nest and call(t.obj, "getAnimalInNestBox", b.i) then hen = true end
+        end
+        if not hen and (call(nest, "getEggsNb") or 0) > 0 then
+            -- the same walk and empty hands as the first grab, so it is taken from the entry square (beast W33)
+            if not luautils.walkAdj(player, t.obj:getEntrySq()) then t.eggChain = nil; t.eggLast = nil; return end
+            unequipHands(player)
             ISTimedActionQueue.add(ISHutchGrabEgg:new(player, nest, t.obj))
+            t.eggLast = nest
             return
         end
     end
@@ -131,11 +154,24 @@ local function showBird(p, animal)
     -- the window of the player who pressed INFO
     local pn = p:getPlayerNum()
     local win = ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(pn)
+    -- this card, kept as the bird page's way back: B and the page's Back bring it up again (QA HU5, Nov 26 2026)
+    local back = OC.current and OC.current(p) or nil
     if ZeD_WorldWindow.closeObjectCard then ZeD_WorldWindow.closeObjectCard(pn) end
     if ZeD_WorldWindow.openTab then ZeD_WorldWindow.openTab(pn, "animals") end
     win = ZeD_WorldWindow.getWindow(pn)
     local AT = ZeD.AnimalsTab
-    if win and AT and AT.showAnimal then AT.showAnimal(win, animal) end
+    if win and AT and AT.showAnimal then
+        -- (the way back is set before the page opens: the page's pad stops are built as it opens, and a way back
+        -- set after them never reached its B; QA HU5 second pass, Nov 26 2026. navigate keeps it for this bird.)
+        if AT.setReturnCard then AT.setReturnCard(win, back, animal) end
+        AT.showAnimal(win, animal)
+        -- the pad's focus goes onto the bird page (its breadcrumb, the page's own way back), so B lands on a stop
+        -- that carries the way back: it stayed on the window's floor strip, and B there went nowhere (QA HU5 third
+        -- pass, Nov 26 2026: "stop view:all:type:floor, its own B false")
+        win._animalsNavFocusTarget = "breadcrumb"
+        local F = ZeD.Input and ZeD.Input.Focus
+        if F and F.focusPrimarySoon then F.focusPrimarySoon(win, "worldTabContent", 2) end
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -263,10 +299,15 @@ function def.refresh(t, player)
         hatchVerb()
     end
     if d.carry then
-        -- a full hutch takes no more (the verb is gone); with both doors shut it waits for one open
+        -- a full hutch or one with both doors shut takes no bird now: Put in stays, greyed with the game's own
+        -- reason (ISHutchMenu's tooltips; full wins, as its last one does). It vanished with no word when the hutch
+        -- was full (QA HU4, Nov 26 2026)
         local full = d.count >= d.max
-        verbs[#verbs + 1] = { id = "putin", label = ZeD.tr("UI_ZeD_Hutch_PutIn"), enabled = not d.allClosed, sensible = not full,
-            needs = ZeD.tr("UI_ZeD_Hutch_NeedsOpen"), hint = ZeD.tr("UI_ZeD_Hutch_HintPutIn"), help = ZeD.tr("UI_ZeD_Hutch_HelpPutIn"),
+        local why = nil
+        if full then why = txt("IGUI_PutAnimalInHutch_HutchFull", "Hutch is full.")
+        elseif d.allClosed then why = txt("IGUI_PutAnimalInHutch_DoorsClosed", "You need to have either door or eggs door open.") end
+        verbs[#verbs + 1] = { id = "putin", label = ZeD.tr("UI_ZeD_Hutch_PutIn"), enabled = why == nil,
+            needs = ZeD.tr("UI_ZeD_Hutch_NeedsOpen"), needsLine = why, hint = ZeD.tr("UI_ZeD_Hutch_HintPutIn"), help = ZeD.tr("UI_ZeD_Hutch_HelpPutIn"),
             run = function(p, tt) tt.eggChain = nil; ISHutchMenu.onPutAnimalInsideHutch(tt.obj, p) end }
     end
     t.verbs = verbs
@@ -429,24 +470,13 @@ function def.body(card, x, y, w, t, player)
     local gap = T.px(8)
     local HW = UI.HW
 
-    -- the two doors: a full square when open, a hollow one when shut, then the words
-    local tm = ZeD.TM
-    local f1 = T.fontF1
-    local lx = x + T.px(2)
-    for _, door in ipairs({ { d.doorOpen, d.doorOpen and ZeD.tr("UI_ZeD_Hutch_DoorOpen") or ZeD.tr("UI_ZeD_Hutch_DoorShut") },
-                            { d.hatchOpen, d.hatchOpen and ZeD.tr("UI_ZeD_Hutch_HatchOpen") or ZeD.tr("UI_ZeD_Hutch_HatchShut") } }) do
-        local word = ZeD.textCase(door[2])
-        local my = y + math.floor((T.px(18) - T.px(6)) / 2)
-        if door[1] then ZeD.Atoms.drawStatusDot(card, lx, my, T.positive, T.px(6))
-        else ZeD.Atoms.drawStatusHollow(card, lx, my, T.textDim, T.px(6)) end
-        card:drawText(word, lx + T.px(12), y + T.px(9) - math.floor(tm:getFontHeight(f1) / 2), T.text.r, T.text.g, T.text.b, T.text.a or 1, f1)
-        lx = lx + T.px(12) + tm:MeasureStringX(f1, word) + T.px(22)
-    end
-    y = y + T.px(18) + gap
+    -- (QA's visual noise audit 32, Nov 20 2026: a row of "Door open" and "Egg hatch open" chips sat over the
+    -- "Close door" and "Close hatch" buttons that already say each door's state; the chip row is gone)
 
-    -- egg laying boxes
+    -- egg laying boxes ("Eggs: 9"; the boxes are drawn, so no "| 4 boxes"). The game's own count words: one
+    -- egg read "1 eggs", and ZeD's words were English in every language (QA HU7, Nov 26 2026)
     y = y + UI.section(card, x, y, w, txt("IGUI_Hutch_EggLayingBox", "Egg Laying Boxes"),
-        d.boxesShown and ZeD.tr("UI_ZeD_Hutch_EggsBoxes", d.eggs, #d.boxes) or ZeD.tr("UI_ZeD_Hutch_Boxes", #d.boxes))
+        d.boxesShown and ZeD.tr("IGUI_Hutch_EggsNb", d.eggs) or ZeD.tr("UI_ZeD_Hutch_Boxes", #d.boxes))
     y = y + T.px(6)
     if not d.boxesShown then
         y = y + closedPlate(card, x, y, w, ZeD.tr("UI_ZeD_Hutch_BothShut"))
@@ -464,7 +494,9 @@ function def.body(card, x, y, w, t, player)
     y = y + gap
 
     -- coop roosting
-    y = y + UI.section(card, x, y, w, txt("IGUI_Hutch_CoopRoosting", "Coop Roosting"), tostring(d.count) .. " / " .. tostring(d.max))
+    -- (audit 32 and its Words table: the one building was "Hutches", "Henhouse" and "Coop Roosting"; the perches
+    -- section is "Birds", as its empty line "No birds inside." says, and the building is the Henhouse)
+    y = y + UI.section(card, x, y, w, ZeD.tr("UI_ZeD_Hutch_Birds"), tostring(d.count) .. " / " .. tostring(d.max))
     if not d.roostShown then
         y = y + T.px(6)
         y = y + closedPlate(card, x, y, w, ZeD.tr("UI_ZeD_Hutch_DoorShut"))

@@ -29,6 +29,7 @@ require "ISUI/ISPanel"
 require "ZeD/ZeD_Panel"
 require "ZeD/Atoms"
 require "ZeD/ContextMenuRegistry"
+require "ZeD/ZeD_Popups"
 
 ZeD_ContextList = ZeD_Panel:derive("ZeD_ContextList")
 
@@ -75,13 +76,24 @@ local function checked(def)
 end
 local function live(def) return def and not def.heading end
 
--- a level's rows: the actions with a rule between groups (the strip's categories)
+-- (QA's visual noise audit 44, Nov 20 2026: ten actions and five rules, "Eat", "Drop" and "Rename" each alone
+-- between two. The list rules off four groups: use, move, mark, manage. The registry's seven categories fold into
+-- them; a menu's own categories (the loadouts' menus) are their own groups, as before. The strip is unchanged.)
+local LIST_GROUP = { USE = "use", ACTION = "use", CRAFT = "use", EQUIP = "move", TRANSFER = "move",
+                     INFO = "mark", ADMIN = "manage" }
+local function groupOf(def)
+    local c = def.category
+    return (c ~= nil and LIST_GROUP[c]) or c
+end
+
+-- a level's rows: the actions with a rule between groups
 local function rowsOf(items)
     local rows, last = {}, nil
     for _, def in ipairs(items) do
-        if last and def.category ~= last then rows[#rows + 1] = { sep = true } end
+        local g = groupOf(def)
+        if last and g ~= last then rows[#rows + 1] = { sep = true } end
         rows[#rows + 1] = { def = def }
-        last = def.category
+        last = g
     end
     return rows
 end
@@ -140,7 +152,7 @@ local WALK_OFF_TILES = 2
 local function standAt(pn)
     local p = getSpecificPlayer and getSpecificPlayer(pn)
     if not p then return nil end
-    local ok, at = pcall(function() return { x = p:getX(), y = p:getY(), z = p:getZ() } end)
+    local ok, at = pcall(function() return { x = p:getX(), y = p:getY(), z = p:getZ(), veh = p:getVehicle() } end)   -- (veh: the car it sits in, or nil; beast W12)
     return ok and at or nil
 end
 
@@ -158,8 +170,35 @@ function ZeD_ContextList:open()
         x = psL + math.floor((psW - top.w) / 2)
         y = psT + psH - top.h - ZeD.T.px(140)
     end
-    self:_place(top, x, y, nil)
     top.sel = self:_firstLive(top, 1, 1) or 1
+    -- The menu's best guess is the row it opens on (Overrides/ContextMenu.lua sets _zedGuessIdx). Opened by the mouse,
+    -- the list opens with that row under the pointer, clamped to the screen as before; a row the clamp moves off the
+    -- pointer stays lit as the selection until the mouse moves (_guessHold). (smart menu, the director, Nov 24 2026)
+    local gDef = self._zedGuessIdx and top.items[self._zedGuessIdx]
+    local gRow = nil
+    for ri, r in ipairs(top.rows) do
+        if gDef and r.def == gDef then gRow = ri; break end
+    end
+    self._guessHold = false
+    local ry = nil   -- (the guessed row's top, from the level's top, when it goes under the pointer)
+    if gRow then
+        top.sel = gRow
+        if self._zedGuessUnder and self.anchorMode ~= "dock" and ZeD.MenuGuess then
+            local T = ZeD.T
+            ry = T.px(PAD_Y) + (top.head and T.px(HEAD_H) or 0)
+            for ri = 1, gRow - 1 do ry = ry + (top.rows[ri].sep and T.px(SEP_H) or T.px(ROW_H)) end
+            -- (the pointer a margin in from the row's left edge, at its middle height)
+            x, y = ZeD.MenuGuess.place(self._anchorX, self._anchorY, T.px(PAD_X), ry + math.floor(T.px(ROW_H) / 2),
+                top.w, T.px(ROW_H) / 2, top.w, top.h, getCore():getScreenWidth(), getCore():getScreenHeight(), T.px(8))
+        end
+    end
+    self:_place(top, x, y, nil)
+    if ry then
+        -- the clamp moved the row off the pointer: it stays lit as the selection anyway
+        local ax, ay = self._anchorX, self._anchorY
+        local onRow = ax >= top.x and ax < top.x + top.w and ay >= top.y + ry and ay < top.y + ry + ZeD.T.px(ROW_H)
+        self._guessHold = not onRow
+    end
     self._levels = { top }
     -- opened by the pad, the first row is marked at once; with the mouse, only the row it is on
     -- (the list's own player's input: in split screen each player's is their own)
@@ -249,7 +288,22 @@ function ZeD_ContextList:confirm(li)
     if not (r and live(r.def)) then return end
     if disabled(r.def, self._ctx.target) then return end
     if self:_openSub(li, true) then return end
-    if r.def.onFire then pcall(r.def.onFire, self._ctx.target) end
+    -- (an item menu remembers the pick for its kind of item: the next one starts there; smart menu, the director,
+    -- Nov 24 2026)
+    if self._zedGuessType and ZeD.MenuGuess then
+        local names, parents = self:_pathTo(li), {}
+        names[#names + 1] = r.def.name
+        for k = 1, li - 1 do
+            local pr = self._levels[k] and self._levels[k + 1] and self._levels[k].rows[self._levels[k + 1].parentRow]
+            if pr and pr.def then parents[#parents + 1] = pr.def end
+        end
+        pcall(ZeD.MenuGuess.notePick, self.player, self._zedGuessType, names, r.def, parents)
+    end
+    -- (fired through ZeD.Popups.firing: an action the row queues does not shut a list that stays open, keepOpen)
+    if r.def.onFire then
+        if ZeD.Popups then pcall(ZeD.Popups.firing, r.def.onFire, self._ctx.target)
+        else pcall(r.def.onFire, self._ctx.target) end
+    end
     if r.def.keepOpen and self._ctx.open then return end
     self:close()
 end
@@ -311,8 +365,19 @@ end
 -- drawing
 -- ----------------------------------------------------------------------------
 local _focus, _dim = { focused = true, pad = true }, {}
+
+-- ZeD.Popups' hooks (ZeD_Popups.lua, the director, Nov 23 2026): the list shuts itself on a press outside, Esc / B
+-- and walking away; ZeD.Popups adds the rest of rule c: an action queued, or a key meant for the game.
+function ZeD_ContextList.popIsOpen(l) return l._ctx.open == true end
+function ZeD_ContextList.popClose(l) l:close() end
+
 function ZeD_ContextList:prerender()
     if not self._ctx.open then return end
+    if ZeD.Popups then
+        local po = ZeD.Popups.opts(self, "ctx", ZeD_ContextList.popIsOpen, self.player)
+        po.selfClosing, po.noMove = true, true
+        ZeD.Popups.shown(po.key, nil, ZeD_ContextList.popClose, po)
+    end
     self:clearHitZones()
     local hl = nil   -- the row that lights the game's outline, found while the rows draw
     local A = ZeD.Atoms
@@ -336,7 +401,7 @@ function ZeD_ContextList:prerender()
             local name, tex = ZeD.ContextMenu.Registry.getTargetDisplay(self._ctx.target)
             -- a menu of its own may name itself (the mark strip's "Crowbar in lists", its icon)
             if self.headText then name, tex = self.headText, nil end
-            local d = T.textDim
+            local d = T.text   -- (the heading in the rows' own text color, every theme: the director, Nov 22 2026, "match the rows")
             local tx = x + padX
             if self.headPx then
                 local isz = T.px(ICON)
@@ -370,6 +435,9 @@ function ZeD_ContextList:prerender()
                 r.y = cy - y
                 local off = disabled(def, self._ctx.target)
                 local over = li == topLi and mx >= x and mx < x + w and my >= cy and my < cy + rowH
+                -- (the best guess the clamp kept off the pointer reads as pointed until the mouse moves; smart menu,
+                -- the director, Nov 24 2026)
+                if li == 1 and self._guessHold then over = true end
                 local isSel = (lv.sel == ri)
                 local openParent = self._levels[li + 1] and self._levels[li + 1].parentRow == ri
                 -- the row the cue is on, the deepest level's winning (a submenu with nothing picked
@@ -548,6 +616,10 @@ function ZeD_ContextList:_walkedOff()
     if not now then return false end
     local at = self._openAt
     if not at then self._openAt = now; return false end   -- (a list that did not come through :open: from here)
+    -- (beast W12: a seated player moves with the car, so the walk-off rule only applies on foot; getting in, out
+    -- or changing vehicle still closes the list)
+    if now.veh ~= at.veh then return true end
+    if now.veh then return false end
     local dx, dy = now.x - at.x, now.y - at.y
     return dx * dx + dy * dy > WALK_OFF_TILES * WALK_OFF_TILES or math.floor(now.z) ~= math.floor(at.z)
 end
@@ -586,6 +658,7 @@ function ZeD_ContextList:update()
     end
     self._lastMx, self._lastMy = mx, my
     self._nav = "mouse"
+    self._guessHold = false   -- (the mouse moved: the pointer picks again; smart menu, the director, Nov 24 2026)
     local li, ri = rowAt(self, mx, my)
     if not li then return end
     local lv = self._levels[li]

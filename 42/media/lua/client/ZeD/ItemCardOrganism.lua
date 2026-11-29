@@ -19,6 +19,7 @@
 -- ============================================================================
 
 require "ZeD/Tr"
+require "ZeD/ZeD_HerbalName"   -- (berry and mushroom names: QA K3)
 ZeD = ZeD or {}
 ZeD.ItemCard = ZeD.ItemCard or {}
 
@@ -29,8 +30,9 @@ ZeD.ItemCard.VERB_KEYS = {
     EQUIP = "UI_ZeD_Card_VerbEquip", UNEQUIP = "ContextMenu_Unequip", DROP = "ContextMenu_Drop",
     TAKE = "ContextMenu_Grab", EAT = "ContextMenu_Eat", READ = "ContextMenu_Read",   -- (TAKE reads Grab: punch list 227)
     USE = "UI_ZeD_Card_VerbUse", DRINK = "ContextMenu_Drink", WEAR = "ContextMenu_Wear",
-    ["OFF HAND"] = "UI_ZeD_Card_VerbOffHand", MORE = "ContextMenu_More",
+    ["OFF HAND"] = "UI_ZeD_Card_VerbOffHand", ["TWO HANDS"] = "UI_ZeD_Card_VerbTwoHands", MORE = "ContextMenu_More",
     WASH = "ContextMenu_Wash", REPAIR = "ContextMenu_Repair",
+    BANDAGE = "ContextMenu_Bandage",   -- (KISS #29: a bandage's card bandages, in the game's word)
     PAD = "UI_ZeD_Card_VerbPad", SHARPEN = "UI_ZeD_Card_VerbSharpen",
 }
 function ZeD.ItemCard.verbText(id)
@@ -361,6 +363,51 @@ local function categoryOf(item)
     return "Item"
 end
 
+-- The card's Drink and the controller's held A share this one rule (QA K1-2): Drink only where the
+-- game's own menu and double-click offer it (vanilla ISInventoryPaneContextMenu 437-443 and 2318-2322,
+-- ISInventoryPane 1039): fluid in it, not sealed, a beverage (water, pop, beer: never bleach, gasoline
+-- or rubbing alcohol), not known to be tainted, in a container of 3 L or less. Bleach keeps its Drink
+-- in the right-click menu only. Returns ok, then the game's reason when it is there but grayed
+-- (stuffed, and the drink feeds you: Too full to eat more).
+function ZeD.ItemCard.canDrink(item, playerObj)
+    local fc = safeGet(item, "getFluidContainer")
+    if not fc or safeGet(fc, "isEmpty") or safeGet(item, "isSealed") then return false end
+    local fluid = safeGet(fc, "getPrimaryFluid")
+    local okB, bev = pcall(function() return fluid:isCategory(FluidCategory.Beverage) end)
+    if not (okB and bev) then return false end
+    if safeGet(fc, "isTaintedStatusKnown") then return false end
+    local cap = safeGet(fc, "getCapacity")
+    if cap and cap > 3.0 then return false end
+    if playerObj and ZeD.ItemCard.tooFull(playerObj) then
+        local okH, feeds = pcall(function() return fc:getProperties():getHungerChange() ~= 0 end)
+        if okH and feeds then return true, "Tooltip_CantEatMore" end
+    end
+    return true
+end
+
+-- Stuffed: the game lets nothing more be eaten (vanilla ISInventoryPaneContextMenu 499-503 grays its Eat
+-- with Tooltip_CantEatMore; the Well Fed moodle at 3 or more, ZeD_QuickWheel's Q.tooFull) (QA K1-2)
+function ZeD.ItemCard.tooFull(playerObj)
+    local ok, full = pcall(function() return playerObj:getMoodles():getMoodleLevel(MoodleType.FOOD_EATEN) >= 3 end)
+    return ok and full or false
+end
+
+-- The card's Eat and the controller's held A share this one rule (QA K1-2): the game grays Eat when
+-- stuffed, on food that feeds (hunger below 0; a cigarette, which feeds nothing, is never grayed).
+-- Returns the game's reason key when grayed, else nil.
+-- Does a drainable get the card's Use? Only a consumable that isn't a poison-show one (pills, smokes): the game's
+-- double-click does nothing on wipes or thread. The card's verb and the pad row's hold-A share this (QA K2 review)
+function ZeD.ItemCard.drainableUse(item)
+    local okT, usable = pcall(function() return item:hasTag(ItemTag.CONSUMABLE) and not item:hasTag(ItemTag.SHOW_POISON) end)
+    return okT and usable and true or false
+end
+function ZeD.ItemCard.eatOff(item, playerObj)
+    if not playerObj or not ZeD.ItemCard.tooFull(playerObj) then return nil end
+    local h = safeGet(item, "getHungChange")
+    if h and h < 0 then return "Tooltip_CantEatMore" end
+    return nil
+end
+
 -- ---------------------------------------------------------------------------
 -- Marks (FAV / NO-CRAFT / DISPOSE) - what the flag strip's chips show.
 -- Fav is the game's own favorite flag; nocraft and dispose read through
@@ -381,17 +428,9 @@ local function readMarks(item, playerNum)
         if ok2 then nc = v2 and true or false end
     end
     local m = {fav = fav, nocraft = nc, dispose = dis}
-    -- the fourth mark: lit when the item is on any loadout or outfit (ZeD_Lists.lua).
-    -- While Loadouts and outfits is off (Settings.lua) there is no mark at all: no button, no stop
-    local L, LU = ZeD.Lists, ZeD.ListsUI
-    local p = L and L.on() and getSpecificPlayer(playerNum or 0)
-    if p then
-        local ok3, hits = pcall(L.listsWith, p, item)
-        hits = ok3 and hits or {}
-        m.lists = #hits > 0
-        m.listsText = LU and LU.inText(p, item) or nil
-        m.listsHint = (#hits > 0) and ZeD.tr("UI_ZeD_Lists_HelpMarkIn", L.namesFor(p, item)) or ZeD.tr("UI_ZeD_Lists_HelpMark")
-    end
+    -- an add-on's marks after the three (ZeD.ItemCard.addMark): m[id], m[id .. "Text"], m[id .. "Hint"];
+    -- a mark whose state is nil (its add-on switched off) is no button and no stop
+    if ZeD.ItemCard and ZeD.ItemCard.markStates then ZeD.ItemCard.markStates(m, item, playerNum or 0) end
     return m
 end
 
@@ -401,7 +440,18 @@ end
 -- cluster out right-aligned: the last entry (MORE) sits at the right edge,
 -- the primary (first) leftmost of the cluster.
 -- ---------------------------------------------------------------------------
-local function headerVerbsForContext(ctx, item)
+-- DROP: seated with the window shut nothing goes out to the ground, so it is grayed with the game's
+-- reason, as the game's own Drop and the loot To floor are (QA eq_tab 14)
+local function dropVerb(playerObj)
+    local v = {id = "DROP", label = ZeD.ItemCard.verbText("DROP"), primary = false}
+    local IR = ZeD.InventoryRenderer
+    if playerObj and IR and IR.carWindowShut and IR.carWindowShut(playerObj) then
+        v.disabled, v.offHelp = true, getText("ContextMenu_DropFromVehicle")
+    end
+    return v
+end
+
+local function headerVerbsForContext(ctx, item, playerObj)   -- (playerObj: the stuffed test, QA K1-2)
     if not item then return {} end
     local cat = categoryOf(item)
 
@@ -412,11 +462,24 @@ local function headerVerbsForContext(ctx, item)
     local VT = ZeD.ItemCard.verbText
     local more = {id = "MORE", label = VT("MORE"), primary = false, isMore = true}
     if ctx == "equipped" then
-        return {
-            {id = "UNEQUIP", label = VT("UNEQUIP"), primary = true},
-            {id = "DROP",    label = VT("DROP"),    primary = false},
-            more,
-        }
+        local out = { {id = "UNEQUIP", label = VT("UNEQUIP"), primary = true} }
+        -- a weapon in hand: Off hand and Two hands are buttons of their own, not only under More (the director's
+        -- call 8, Nov 25 2026). Off hand while it is in the main hand; Two hands while it is not in both.
+        -- keepCompact: the 220 card keeps them where they fit (compactVerbs)
+        if (cat == "Weapon" or cat == "Firearm") and playerObj then
+            local pri, sec = playerObj:getPrimaryHandItem(), playerObj:getSecondaryHandItem()
+            if pri == item or sec == item then
+                if pri == item then out[#out + 1] = {id = "OFF HAND", label = VT("OFF HAND"), primary = false, keepCompact = true} end
+                -- (as the game offers Equip in Both Hands: a two-handed weapon, or one that needs both hands; QA's read)
+                local twoOK = safeGet(item, "isTwoHandWeapon") == true or safeGet(item, "isRequiresEquippedBothHands") == true
+                if twoOK and not (pri == item and sec == item) then
+                    out[#out + 1] = {id = "TWO HANDS", label = VT("TWO HANDS"), primary = false, keepCompact = true}
+                end
+            end
+        end
+        out[#out + 1] = dropVerb(playerObj)
+        out[#out + 1] = more
+        return out
     end
 
     -- inventory, container and ground share the same primary verb logic, modulo TAKE
@@ -426,7 +489,8 @@ local function headerVerbsForContext(ctx, item)
     -- over first themselves, from the floor container the World window shares, as the game's context menu does.)
     local primary
     if cat == "Clothing" then
-        primary = {id = "EQUIP", label = VT("EQUIP"), primary = true}
+        -- (QA K1-13) clothes read Wear, the game's word, as a backpack's does; the same EQUIP action runs
+        primary = {id = "EQUIP", label = VT("WEAR"), primary = true}
     elseif cat == "Weapon" or cat == "Firearm" then
         primary = {id = "EQUIP", label = VT("EQUIP"), primary = true}
     elseif cat == "Food" then
@@ -435,15 +499,30 @@ local function headerVerbsForContext(ctx, item)
         -- drinks or chews it. EAT on a cigarette would read wrong.
         local own = safeGet(item, "getCustomMenuOption")
         primary = {id = "EAT", label = (own and own ~= "") and tostring(own) or VT("EAT"), primary = true}
+        -- stuffed: grayed with the game's reason, as its own Eat is (QA K1-2)
+        local off = ZeD.ItemCard.eatOff(item, playerObj)
+        if off then primary.disabled, primary.offHelp = true, getText(off) end
     elseif cat == "Literature" then
         primary = {id = "READ", label = VT("READ"), primary = true}
     elseif cat == "Drainable" then
-        primary = {id = "USE", label = VT("USE"), primary = true}
+        -- USE is the game's double-click, which only takes pills and smokes (consumable, not a poison-show one):
+        -- wipes, thread and the other drainables get no Use, it would do nothing (QA K2-7)
+        if ZeD.ItemCard.drainableUse(item) then
+            -- (KISS #29) pills read the game's own words, Take Pills; a smoke keeps Use. Same USE action either way.
+            local okS, smoke = pcall(function() return item:hasTag(ItemTag.SMOKABLE) end)
+            local word = (okS and not smoke) and getText("ContextMenu_Take_pills") or VT("USE")
+            primary = {id = "USE", label = word, primary = true}
+        end
     elseif cat == "Fluid" then
-        -- DRINK: so bottles and canteens have a card verb at all
-        local fc = safeGet(item, "getFluidContainer")
-        local empty = fc and safeGet(fc, "isEmpty")
-        if fc and not empty and not safeGet(item, "isSealed") then primary = {id = "DRINK", label = VT("DRINK"), primary = true} end
+        -- DRINK: so bottles and canteens have a card verb at all; only where the game offers it (QA K1-2)
+        local ok, off = ZeD.ItemCard.canDrink(item, playerObj)
+        if ok then
+            primary = {id = "DRINK", label = VT("DRINK"), primary = true}
+            if off then primary.disabled, primary.offHelp = true, getText(off) end
+        end
+    elseif safeGet(item, "isCanBandage") == true then
+        -- (KISS #29) a bandage's card bandages the worst wound, the game's Bandage (ItemCard's BANDAGE)
+        primary = {id = "BANDAGE", label = VT("BANDAGE"), primary = true}
     elseif cat == "Container" then
         -- WEAR: so a backpack can be put on from its card
         local loc = safeGet(item, "canBeEquipped")
@@ -459,7 +538,7 @@ local function headerVerbsForContext(ctx, item)
     if ctx == "container" or ctx == "ground" then
         table.insert(verbs, 1, {id = "TAKE", label = VT("TAKE"), primary = (primary == nil)})
     elseif ctx == "inventory" then
-        verbs[#verbs + 1] = {id = "DROP", label = VT("DROP"), primary = false}
+        verbs[#verbs + 1] = dropVerb(playerObj)
     end
     verbs[#verbs + 1] = more
     return verbs
@@ -523,7 +602,9 @@ local function topStatsForItem(item, playerNum)
         local IR = ZeD.InventoryRenderer
         rows[#rows + 1] = {label = ZeD.tr("UI_ZeD_Card_Kind"),
                            value = (IR and IR.catLabel) and IR.catLabel(subtype) or tostring(subtype)}
-        local wt = safeGet(item, "getActualWeight") or safeGet(item, "getWeight") or 0
+        -- getUnequippedWeight as the lists, the picked line and the game's tooltip read it (a gun with its magazine
+        -- and rounds, a bag with its contents); safeGet is a pcall, so the bare weight is the fallback (QA B8-1b)
+        local wt = safeGet(item, "getUnequippedWeight") or safeGet(item, "getActualWeight") or safeGet(item, "getWeight") or 0
         rows[#rows + 1] = {label = ZeD.tr("UI_ZeD_Weight"), value = string.format("%.1f kg", wt)}
     end
 
@@ -619,8 +700,8 @@ end
 -- a container, on the ground), the item moving container, its condition, the
 -- favorite mark, its uses, fluid (and a fluid container sealed or opened) or rounds, a bite eaten, food cooked, burnt or gone off, the
 -- pages read, a bag's contents, an action starting
--- or ending (ItemActionManager.gen), a mark set (ActionStrip.gen), a loadout
--- changed (Lists.gen) or the switch, a mod's facts panel registered
+-- or ending (ItemActionManager.gen), a mark set (ActionStrip.gen), an add-on's
+-- value (ZeD.ItemCard.addGen: Loadouts' lists changed or its switch), a mod's facts panel registered
 -- (ItemFactsPanel.gen), the language or the test language, the theme or the
 -- text size (a new ZeD.T); setItem and the fold toggles drop it (ItemCard.lua,
 -- self._model = nil). What must move every frame is drawn live: the
@@ -672,18 +753,15 @@ end
 
 -- the generations kept outside the card that the model hangs on (nil when a module is not loaded)
 local function gens()
-    local IAM, AS, FP, L = ZeD.ItemActionManager, ZeD.ActionStrip, ZeD.ItemFactsPanel, ZeD.Lists
-    local listsOn = false
-    if L and L.on then
-        local ok, v = pcall(L.on)
-        listsOn = ok and v and true or false
-    end
+    local IAM, AS, FP, IC = ZeD.ItemActionManager, ZeD.ActionStrip, ZeD.ItemFactsPanel, ZeD.ItemCard
+    -- (the add-ons' values, ZeD.ItemCard.addGen: one number that moves when any of them changes)
+    local addonGen = IC and IC.genKey and IC.genKey() or 0
     local testOn = false
     if ZeD.trTestOn then
         local ok, v = pcall(ZeD.trTestOn)
         testOn = ok and v and true or false
     end
-    return IAM and IAM.gen, AS and AS.gen, FP and FP.gen, L and L.gen, listsOn,
+    return IAM and IAM.gen, AS and AS.gen, FP and FP.gen, addonGen, false,
         ZeD.T, ZeD._trGen, testOn
 end
 
@@ -692,9 +770,12 @@ local function buildModel(card, item, ctx, playerNum, now, g1, g2, g3, g4, g5, g
         item = item, ctx = ctx, pn = playerNum, at = now,
         g1 = g1, g2 = g2, g3 = g3, g4 = g4, g5 = g5, g6 = g6, g7 = g7, g8 = g8,
     }
+    -- a berry or mushroom named as the game's list names it, before the title reads getDisplayName (ZeD_HerbalName.lua;
+    -- QA K3, Nov 25 2026)
+    if ZeD.herbalName then pcall(ZeD.herbalName, item, getSpecificPlayer(playerNum or 0)) end
     m.cat    = categoryOf(item)
     m.marks  = readMarks(item, playerNum)
-    m.verbs  = headerVerbsForContext(ctx, item)
+    m.verbs  = headerVerbsForContext(ctx, item, getSpecificPlayer(playerNum or 0))
     m.stats  = topStatsForItem(item, playerNum)
     m.facts  = ZeD.ItemFactsPanel and ZeD.ItemFactsPanel.factsFor(item, playerNum) or nil
     local fk = m.facts and m.facts._key
@@ -769,8 +850,16 @@ local function stampGamepadFields(card, markRects, verbStripRects, verbList, can
     card.toggleRects[1] = markRects and abs(markRects.fav)
     card.toggleRects[2] = markRects and abs(markRects.nocraft)
     card.toggleRects[3] = markRects and abs(markRects.dispose)
-    -- the Lists mark (not a toggle: it opens the lists' pop-up; ItemCard.lua)
-    card._listsRect = markRects and markRects.lists and markRects.lists.x and abs(markRects.lists) or nil
+    -- an add-on's marks (not toggles: each its own activate; ZeD.ItemCard.addMark), by id
+    local mr = nil
+    for _, def in ipairs(ZeD.ItemCard and ZeD.ItemCard._marks and ZeD.ItemCard._marks.list or {}) do
+        local r = markRects and markRects[def.id]
+        if r and r.x then
+            mr = mr or {}
+            mr[def.id] = abs(r)
+        end
+    end
+    card._markRects = mr
 
     -- Maintenance verb strip → verbRects + _verbDefs (gamepad: A activates).
     card.verbRects = {}
@@ -825,6 +914,29 @@ local function renderClothingBody(card, item, x, y, w, compact, scrollOff, conte
     if #zones > 0 then
         local discKey = "clothing_zones"
         local expanded = (card._foldStates and card._foldStates[discKey]) ~= false
+        -- (QA's visual noise audit 34, Nov 20 2026: a jacket read "Zones 60%", a bar, then Upper, Lower and Back each
+        -- with a bar and "60%", one number five times. Where every zone is at the garment's own figure and none has
+        -- anything to do or show, the fold starts shut, under a key of its own, so opening it is kept apart from the
+        -- usual Zones fold; and shut, the header gives the figure alone, no bar.)
+        local uniform = true
+        do
+            local cm = safeGet(item, "getConditionMax") or 1
+            local all = math.floor(math.max(0, math.min(1, (safeGet(item, "getCondition") or cm) / math.max(1, cm))) * 100)
+            -- (a zone with a press of its own, a repair or a patch to take off, keeps the fold open: the controller
+            -- reaches the zones' buttons only while they show)
+            local flag1 = zones[1].dock and zones[1].dock.flag or "-"
+            for _, zc in ipairs(zones) do
+                if zc.action or zc.soiled or ((zc.dock and zc.dock.flag) or "-") ~= flag1
+                   or math.abs((zc.pct or 100) - all) > 1 then
+                    uniform = false
+                    break
+                end
+            end
+        end
+        if uniform then
+            discKey = "clothing_zones_uniform"
+            expanded = (card._foldStates and card._foldStates[discKey]) == true
+        end
 
         -- Padding tokens scale with font height. Generous breathing is the
         -- house rule (6-10px at the small font; 2px reads as nothing, 4px as
@@ -926,10 +1038,10 @@ local function renderClothingBody(card, item, x, y, w, compact, scrollOff, conte
                 ZeD.Atoms.drawStatusDot(card, sumX - T.px(4) - sq, textY + math.floor((fontH - sq) / 2), condColor, sq)
                 local sumLeftEdge = sumX - T.px(4) - sq - T.px(8)
 
-                -- Seg-bar fills middle (between label end and % left edge)
+                -- Seg-bar fills middle (between label end and % left edge); none over zones that all read the same
                 local barX = labelEndX
                 local barW = sumLeftEdge - barX
-                if barW > T.px(20) then
+                if barW > T.px(20) and not uniform then
                     local barH = math.max(math.floor(fontH * 0.7), T.px(10))
                     local barY = cy + math.floor((hdrH - barH) / 2)
                     _drawZoneSegBar(card, barX, barY, barW, barH, zones)
@@ -958,8 +1070,10 @@ local function renderClothingBody(card, item, x, y, w, compact, scrollOff, conte
             -- 480w: skip - already composed inline in the disclosure header.
             if compact then
                 cy = cy + padAfterDisclosureBeforeSegBar
-                _drawZoneSegBar(card, x, cy, w, segH, zones)
-                cy = cy + segH + padAfterSegBar
+                if not uniform then
+                    _drawZoneSegBar(card, x, cy, w, segH, zones)
+                    cy = cy + segH + padAfterSegBar
+                end
 
                 if soil and ZeD.ItemDetail and ZeD.ItemDetail.drawSoilRow then
                     cy = cy + ZeD.ItemDetail.drawSoilRow(card, x, cy, w, soil)
@@ -1124,8 +1238,9 @@ end
 -- ---------------------------------------------------------------------------
 -- The narrow card's header verbs: its main verb and MORE (everything else is in MORE's menu), with Grab before
 -- them when the thing is in the world's container (Nov 14 2026, punch list 227, the design lead: "the top two
--- options ... up there for controller"; Grab is not one of the two). Grab gives way when the three would not fit
--- beside the close key (drawCardBackBar's compact sizes; X on the row still grabs).
+-- options ... up there for controller"; Grab is not one of the two). When the three would not fit
+-- beside the close key (drawCardBackBar's compact sizes), Grab stays and the main verb goes into More instead: the
+-- thing is not his yet, so Grab is the button he needs (loot KISS call 4, the director, Nov 24 2026).
 -- ---------------------------------------------------------------------------
 local function compactVerbs(verbs, w)
     local primary
@@ -1144,7 +1259,32 @@ local function compactVerbs(verbs, w)
         for _, v in ipairs({ grab, out[1], out[2] }) do
             need = need + ZeD.TM:MeasureStringX(T.fontF3, ZeD.btnCase(v.label or "")) + pad * 2 + gap
         end
-        if need <= room then table.insert(out, 1, grab) end
+        if need <= room then
+            table.insert(out, 1, grab)
+        else
+            -- no room for all three: Grab and More stay, and the main verb goes into More (its menu is the item's
+            -- whole context menu, which holds it) (loot KISS call 4, the director, Nov 24 2026)
+            out = moreV and { grab, moreV } or { grab }
+        end
+    end
+    -- the hand buttons on an equipped weapon's card stay where the row has room for them, before More;
+    -- else they are in More's menu as before (the director's call 8: Lite and the 220 card)
+    local T = ZeD.T
+    local gap, pad = T.px(4), T.px(8)
+    local room = w - T.px(4) * 2 - (T.buttonH - T.px(4)) - gap
+    local function used()
+        local n = 0
+        for _, v in ipairs(out) do n = n + ZeD.TM:MeasureStringX(T.fontF3, ZeD.btnCase(v.label or "")) + pad * 2 + gap end
+        return n
+    end
+    for _, v in ipairs(verbs) do
+        if v.keepCompact then
+            local add = ZeD.TM:MeasureStringX(T.fontF3, ZeD.btnCase(v.label or "")) + pad * 2 + gap
+            if used() + add <= room then
+                local at = (out[#out] == moreV) and #out or (#out + 1)
+                table.insert(out, at, v)
+            end
+        end
     end
     return out
 end
@@ -1156,13 +1296,19 @@ local VERB_HELP = {
     EQUIP = "UI_ZeD_Card_HelpEquip", UNEQUIP = "UI_ZeD_Card_HelpUnequip", DROP = "UI_ZeD_Card_HelpDrop",
     TAKE = "UI_ZeD_Card_HelpTake", EAT = "UI_ZeD_Card_HelpEat", READ = "UI_ZeD_Card_HelpRead",
     USE = "UI_ZeD_Card_HelpUse", DRINK = "UI_ZeD_Card_HelpDrink", WEAR = "UI_ZeD_Card_HelpWear",
-    ["OFF HAND"] = "UI_ZeD_Card_HelpOffHand", MORE = "UI_ZeD_Card_HelpMore",
+    BANDAGE = "UI_ZeD_Card_HelpBandage", ["OFF HAND"] = "UI_ZeD_Card_HelpOffHand", MORE = "UI_ZeD_Card_HelpMore",
+    ["TWO HANDS"] = "UI_ZeD_Card_HelpTwoHands",
     wash = "UI_ZeD_Card_HelpWash", repair_all = "UI_ZeD_Card_HelpRepairHoles", pad_all = "UI_ZeD_Card_HelpPad",
     repair = "UI_ZeD_Card_HelpRepair", sharpen = "UI_ZeD_Card_HelpSharpen",
 }
-local function verbHelp(id, label)
+local function verbHelp(id, label, card)
     local k = VERB_HELP[id]
     if not k then return nil end
+    -- (KISS #57) Repair names the fixer one click will spend: "Repair: repair it with Duct Tape"
+    if id == "repair" and card and card.item and ZeD.ItemCard and ZeD.ItemCard.firstFixerName then
+        local okF, nm = pcall(ZeD.ItemCard.firstFixerName, getSpecificPlayer(card.playerNum or 0), card.item)
+        if okF and nm then return ZeD.tr("UI_ZeD_Card_HelpRepairWith", ZeD.btnCase(label or ""), nm) end
+    end
     return ZeD.tr(k, ZeD.btnCase(label or ""))
 end
 
@@ -1196,7 +1342,7 @@ local function drawCareBand(card, y, w, verbs, progressActive)
         b.label, b.id = v.label, v.key
         b.disabled = (progressActive or v.canDo == false) and true or false
         b.focus = card.focusFor and card:focusFor("verb_" .. tostring(v.key)) or nil
-        b.help = verbHelp(v.key, v.label)
+        b.help = verbHelp(v.key, v.label, card)
     end
     local _, out = ZeD.Molecules.drawBand(card, 0, y, w, _careSpec)
     return out.buttons
@@ -1232,26 +1378,6 @@ local function drawCareNeeds(card, x, y, w, shown, hidden)
     card._moreVerbs, card._moreVerbRects = hidden, {}
     for i, r in ipairs(verbRects or {}) do card._moreVerbRects[i] = { x = ax + r.x, y = ay + r.y, w = r.w, h = r.h } end
     return h + rh
-end
-
--- The "In lists" section: each loadout or outfit the item is on, with the
--- line's place and rule. Nothing when it is on none, or Loadouts and outfits is off. Returns the height.
-local function drawInLists(card, item, x, y, w, compact)
-    local L = ZeD.Lists
-    local p = L and L.on() and getSpecificPlayer(card.playerNum or 0)
-    if not p then return 0 end
-    local ok, hits = pcall(L.listsWith, p, item)
-    if not ok or #hits == 0 then return 0 end
-    local M, T = ZeD.Molecules, ZeD.T
-    local gap = math.max(compact and T.px(14) or T.px(16), math.floor((T.fontF4H or ZeD.TM:getFontHeight(T.fontF4)) * 1.0))
-    local cy = y + gap
-    cy = cy + M.drawFactsTitle(card, x, cy, w, ZeD.tr("UI_ZeD_Lists_InListsTitle"), compact)
-    cy = cy + M.drawFactsRuleThick(card, x, cy, w) + T.px(2)
-    for _, h in ipairs(hits) do
-        local ln = h.line
-        cy = cy + M.drawFactsRow(card, x, cy, w, h.list.name, L.placeText(ln.place) .. ", " .. L.ruleText(ln), nil, true)
-    end
-    return cy - y
 end
 
 -- What the character can make with the item: the game's own list of the recipes the item goes
@@ -1339,7 +1465,7 @@ function ZeD_ItemCard:renderBody(ctx)
     self._foldHitRects  = {}
     self._zoneDockRects = {}
     local backBarRects  = {back = nil, verbs = {}}
-    local flagRects     = {fav = {}, nocraft = {}, dispose = {}, lists = {}}
+    local flagRects     = {fav = {}, nocraft = {}, dispose = {}}   -- (an add-on mark's rect: Molecules makes it)
     local verbStripRects = {}
     local cancelRect    = nil
 
@@ -1357,7 +1483,7 @@ function ZeD_ItemCard:renderBody(ctx)
     local displayName = safeGet(item, "getDisplayName") or "???"
     -- each verb's help line words and, on the one the controller is on, its focus mark
     for i, v in ipairs(headerVerbs) do
-        v.help = verbHelp(v.id, v.label)
+        v.help = v.offHelp or verbHelp(v.id, v.label, self)   -- (a grayed verb says the game's reason, QA K1-2)
         v.focus = self.focusFor and self:focusFor("hverb_" .. i) or nil
     end
     -- the back key's focus mark (when the controller is on it) and its help line words
@@ -1428,12 +1554,17 @@ function ZeD_ItemCard:renderBody(ctx)
     if self.focusFor then
         fp.fav, fp.nocraft, fp.dispose =
             self:focusFor("toggle_fav"), self:focusFor("toggle_protect"), self:focusFor("toggle_unwanted")
-        fp.lists = self:focusFor("toggle_lists")
+        -- (an add-on's marks: their stops are "toggle_<id>", ZeD.ItemCard.addMark)
+        for _, def in ipairs(ZeD.ItemCard and ZeD.ItemCard._marks and ZeD.ItemCard._marks.list or {}) do fp[def.id] = self:focusFor(def._stopId) end
     else
-        fp.fav, fp.nocraft, fp.dispose, fp.lists = nil, nil, nil, nil
+        fp.fav, fp.nocraft, fp.dispose = nil, nil, nil
+        for _, def in ipairs(ZeD.ItemCard and ZeD.ItemCard._marks and ZeD.ItemCard._marks.list or {}) do fp[def.id] = nil end
     end
     fo.win = self
-    local fsH = M.drawCardFlagStrip(self, 0, cy, w, marks, compact, flagRects, fo)
+    -- (beta 21, Lite: the marks strip (Favorite, No-craft, Dispose, an add-on's) is ZeD's own; Lite leaves it out, and the game's
+    -- Favorite is still in More, the full right-click menu. No rects, so no clicks and no controller stops land there.)
+    local fsH = 0
+    if not (ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite()) then fsH = M.drawCardFlagStrip(self, 0, cy, w, marks, compact, flagRects, fo) end
     self._flagRects = flagRects
     cy = cy + (fsH or 0)
 
@@ -1442,6 +1573,10 @@ function ZeD_ItemCard:renderBody(ctx)
     local pbo = self._progressOpts
     if not pbo then pbo = {}; self._progressOpts = pbo end
     pbo.focus = self.focusFor and self:focusFor("cancel_band") or nil   -- Cancel's mark, under its icon
+    -- Cooking is not a timed action (the food cooks while it sits on the heat), so there is
+    -- nothing for the band's X to stop: the band shows without it. (beast W4)
+    local pba = ZeD.ItemActionManager and ZeD.ItemActionManager.getActiveAction(item)
+    pbo.noCancel = (pba and pba.kind == "cooking") or nil
     local pbH = M.drawCardProgressBand(self, 0, cy, w, item, compact, cancelRect, pbo)
     cy = cy + (pbH or 0)
     if pbH == 0 then cancelRect = nil end
@@ -1479,8 +1614,8 @@ function ZeD_ItemCard:renderBody(ctx)
                 bodyX, bodyY - scrollOff, innerW, compact, scrollOff,
                 self._headH + bodyH, model)
         end
-        -- the loadouts and outfits it is on
-        contentH = (contentH or 0) + drawInLists(self, item, bodyX, bodyY - scrollOff + (contentH or 0), innerW, compact)
+        -- an add-on's sections (ZeD.ItemCard.addSection; Loadouts: the loadouts and outfits it is on)
+        contentH = (contentH or 0) + ZeD.ItemCard.drawSections(self, item, bodyX, bodyY - scrollOff + (contentH or 0), innerW, compact)
         -- what the character can make with it
         contentH = (contentH or 0) + drawMakes(self, item, bodyX, bodyY - scrollOff + (contentH or 0), innerW, compact,
             self._headH, self._headH + bodyH)

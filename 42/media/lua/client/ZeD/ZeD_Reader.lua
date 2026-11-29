@@ -149,7 +149,11 @@ function ZeD_Reader:close()
     P.vanillaHide()
     self:setVisible(false)
     self:removeFromUIManager()
-    if JoypadState.players[self.playerNum + 1] then setJoypadFocus(self.playerNum, nil) end
+    -- (punch list 228f (beta 19, Nov 16 2026): the pad goes back where it came from, as the seat chooser's does; it
+    -- left it on nothing)
+    if JoypadState.players[self.playerNum + 1] then
+        if ZeD.Seats and ZeD.Seats.padBack then ZeD.Seats.padBack(self) else setJoypadFocus(self.playerNum, nil) end
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -217,6 +221,11 @@ function ZeD_Reader:prerender()
     local g = self:layout()
     ZeD_Window.prerender(self)
     self.minimumWidth, self.minimumHeight = 0, 0
+    -- (punch list 228i (beta 19, Nov 16 2026): the window box holds the pad, its mark, as the chat window draws its own)
+    if self.padBox and self.joyfocus and ZeD.Focus and ZeD.Focus.mark then
+        local wb = self:windowBoxRect()
+        if wb then ZeD.Focus.mark(self, wb.x, wb.y, wb.w, wb.h, { win = self }) end
+    end
     local u = T.hair
     -- the canvas
     local c = g.canvas
@@ -248,6 +257,7 @@ function ZeD_Reader:drawPaper(c)
     local mx, my = math.max(0, (pw - c.w) / 2 + 40), math.max(0, (ph - c.h) / 2 + 40)
     self.panX = math.max(-mx, math.min(mx, self.panX))
     self.panY = math.max(-my, math.min(my, self.panY))
+    self._panMaxY = my   -- (228i: the pan's top, for Up to the window box)
     local ox = c.x + math.floor((c.w - pw) / 2 + self.panX)
     local oy = c.y + math.floor((c.h - ph) / 2 + self.panY)
     -- the page as the game draws it; ZeD's own setting of it only if that cannot be built
@@ -378,27 +388,8 @@ function ZeD_Reader:drawSide(s)
     local tc, td = T.text, T.textDim
     local hv, ac = T.hover, T.accent
     local u = T.hair
-    -- This piece
-    y = section(self, ZeD.tr("UI_ZeD_Reader_HeadPiece"), s, y)
-    local function kv(k, v, mark)
-        self:drawText(ZeD.textCase(k), x, y + T.px(2), td.r, td.g, td.b, td.a or 1, T.fontF1)
-        local vx = x + T.px(64)
-        if mark then
-            local dsz = T.px(6)
-            local dy = y + math.floor((fh(f2) - dsz) / 2)
-            if mark.hollow then A.drawStatusHollow(self, vx, dy, mark.color, dsz) else A.drawStatusDot(self, vx, dy, mark.color, dsz) end
-            vx = vx + dsz + T.px(6)
-        end
-        self:drawText(A.truncateText(v, f2, x + w - vx), vx, y, tc.r, tc.g, tc.b, tc.a or 1, f2)
-        y = y + fh(f2) + T.px(5)
-    end
-    kv(ZeD.tr("UI_ZeD_Reader_LabelKind"), P.kindName(P.kind(self.item)))
-    local date = P.title(self.media):match(" %- (.+)$")
-    if date then kv(ZeD.tr("UI_ZeD_Reader_LabelDate"), date) end
-    local read = self:isRead()
-    kv(ZeD.tr("UI_ZeD_Reader_LabelRead"), read and getText("UI_Yes") or ZeD.tr("UI_ZeD_Reader_NotYet"),
-        read and { color = T.positive } or { color = td, hollow = true })
-    y = y + T.px(10)
+    -- (QA's visual noise audit 19, Nov 20 2026: the "This piece" block, kind, date and read, repeated the title
+    -- bar, which names the piece and its date and ends in the Read mark. The column starts at the stories.)
     -- On this page: its stories (a press jumps to it in Words)
     local heads = P.headlines(self.page)
     if #heads > 0 then
@@ -556,6 +547,8 @@ function ZeD_Reader:getFooterPrompts()
         out[#out + 1] = back
         return out
     end
+    -- (228i: on the window box, A pulls its menu down)
+    if self.padBox then return { { glyph = "A", label = ZeD.tr("UI_ZeD_Prompt_Menu") }, { glyph = "B", label = getText("UI_Close") } } end
     local out = {}
     local mv = ZeD.tr(self.view == "paper" and "UI_ZeD_Prompt_DPadMove" or "UI_ZeD_Prompt_DPadScroll")
     out[#out + 1] = note and note(mv) or mv
@@ -765,7 +758,16 @@ function ZeD_Reader:onJoypadNotebook(button)
     elseif button == Joypad.Back then self:toggleLock() end
 end
 function ZeD_Reader:onJoypadDown(button, joypadData)
+    if ZeD.padStart and ZeD.padStart(button, joypadData, self.playerNum) then return end   -- (Start pauses: punch list 263)
     if self.mode == "notebook" then return self:onJoypadNotebook(button) end
+    if self.padBox and button == Joypad.AButton then
+        -- (punch list 228i (beta 19, Nov 16 2026): the window box's menu, as a click on it; B or a choice gives the pad
+        -- back here (the menu's origin), as the chat window's box does)
+        self:openWindowMenu()
+        local WM = ZeD.WindowMenu
+        if WM and WM.current and WM.current.win == self then WM.current.origin = self end
+        return
+    end
     if button == Joypad.BButton then self:close()
     elseif button == Joypad.LBumper or button == Joypad.RBumper then
         if self.page then self:setView(self.view == "paper" and "words" or "paper") end
@@ -774,8 +776,18 @@ function ZeD_Reader:onJoypadDown(button, joypadData)
     elseif button == Joypad.AButton then if #self.places > 0 then self:showPlace(1) end end
 end
 local STEP = 60
-function ZeD_Reader:onJoypadDirUp() if self.mode == "notebook" then return end; if self.view == "paper" then self.panY = self.panY + ZeD.T.px(STEP) else self.wscroll = self.wscroll - ZeD.T.px(STEP) end end
-function ZeD_Reader:onJoypadDirDown() if self.mode == "notebook" then return end; if self.view == "paper" then self.panY = self.panY - ZeD.T.px(STEP) else self.wscroll = self.wscroll + ZeD.T.px(STEP) end end
+-- (punch list 228i (beta 19, Nov 16 2026): the page at its top, Up reaches the window box (its menu on A); Down comes
+-- back to the page. The page is the window's one stop, so its top is its "top row".)
+function ZeD_Reader:atTop()
+    if self.view == "paper" and self.page then return self.panY >= (self._panMaxY or 0) end
+    return (self.wscroll or 0) <= 0
+end
+function ZeD_Reader:onJoypadDirUp()
+    if self.mode == "notebook" or self.padBox then return end
+    if self:atTop() and self:windowBoxRect() then self.padBox = true; sound("UISelectListItem"); return end
+    if self.view == "paper" then self.panY = self.panY + ZeD.T.px(STEP) else self.wscroll = self.wscroll - ZeD.T.px(STEP) end
+end
+function ZeD_Reader:onJoypadDirDown() if self.mode == "notebook" then return end; if self.padBox then self.padBox = nil; sound("UISelectListItem"); return end; if self.view == "paper" then self.panY = self.panY - ZeD.T.px(STEP) else self.wscroll = self.wscroll + ZeD.T.px(STEP) end end
 function ZeD_Reader:onJoypadDirLeft() if self.mode == "notebook" then return self:turnPage(-1) end; if self.view == "paper" then self.panX = self.panX + ZeD.T.px(STEP) end end
 function ZeD_Reader:onJoypadDirRight() if self.mode == "notebook" then return self:turnPage(1) end; if self.view == "paper" then self.panX = self.panX - ZeD.T.px(STEP) end end
 
@@ -948,8 +960,10 @@ function ZeD_Reader:drawRail(r)
         local num = tostring(i)
         self:drawText(num, r.x + T.px(32) - tw(f3, num), y + math.floor((rh - fh(f3)) / 2), td.r, td.g, td.b, td.a or 1, f3)
         local words = firstWords(self.pages[i])
-        local c = words and tc or td
-        self:drawText(A.truncateText(words or ZeD.tr("UI_ZeD_Reader_Blank"), f2, r.w - T.px(52)), r.x + T.px(42), y + math.floor((rh - fh(f2)) / 2), c.r, c.g, c.b, c.a or 1, f2)
+        -- (QA's visual noise audit 19, Nov 20 2026: nine rows each said "Blank"; a blank page is its dim number only)
+        if words then
+            self:drawText(A.truncateText(words, f2, r.w - T.px(52)), r.x + T.px(42), y + math.floor((rh - fh(f2)) / 2), tc.r, tc.g, tc.b, tc.a or 1, f2)
+        end
         self:drawRect(r.x + u, y + rh - u, r.w - 2 * u, u, T.border.a, T.border.r, T.border.g, T.border.b)
         hit(self, id, r.x, y, r.w, rh, function() self:goPage(i) end, ZeD.tr("UI_ZeD_Reader_HelpPage"))
         y = y + rh
@@ -1129,7 +1143,9 @@ local function show(win)
     win:addToUIManager()
     win:bringToTop()
     local pn = win.playerNum
+    win.padBox = nil   -- (228i: the window box's stop starts let go)
     if JoypadState.players[pn + 1] then
+        if ZeD.Seats and ZeD.Seats.padFrom then ZeD.Seats.padFrom(win, pn) end   -- (228f: what held the pad, for close)
         JoypadState.players[pn + 1].focus = win
         updateJoypadFocus(JoypadState.players[pn + 1])
     end

@@ -99,8 +99,15 @@ function ZeD_Keyboard:new()
     o.keepOnScreen = false
     o.anchorLeft, o.anchorRight, o.anchorTop, o.anchorBottom = true, false, true, false
     o._focus = { 3, 6 }   -- vanilla's first key: g
+    -- (QA's visual noise audit 8, Nov 20 2026: no Theme and Accent menu on the keyboard)
+    o.noWindowBox = true
     return o
 end
+
+-- (QA's visual noise audit 8, Nov 20 2026: no help line under the keys. Each key that a controller button works
+-- names that button on its face (X Delete, Y Space, LT Shift, L3 Caps, RT Accept, LB, RB, B Back), and the D-pad
+-- and A move and press as everywhere.)
+function ZeD_Keyboard:footerHeight() return 0 end
 
 function ZeD_Keyboard:createChildren()
     ZeD_Window.createChildren(self)
@@ -237,8 +244,19 @@ function ZeD_Keyboard:hide()
         -- then sets prevFocus = jd.focus names the keyboard; it falls back to what held the pad before it opened)
         local back = self.prevFocus
         if back == self then back = self._zedPrev end
-        jd.focus = back or e
-        if updateJoypadFocus then updateJoypadFocus(jd) end
+        if back then
+            jd.focus = back
+            if updateJoypadFocus then updateJoypadFocus(jd) end
+        else
+            -- (punch list 228g (beta 19, Nov 16 2026): with nothing named, the pad went to the bare text box, which
+            -- takes no press. It goes back as a ZeD menu's does (Focus.menuClosed): the focused ZeD window, else the game)
+            local Fo = ZeD.Input and ZeD.Input.Focus
+            local pn = self.playerNum or jd.player or 0
+            if not (Fo and Fo.menuClosed and pcall(Fo.menuClosed, self, pn)) then
+                jd.focus = nil
+                if updateJoypadFocus then updateJoypadFocus(jd) end
+            end
+        end
     end
     self.joyfocus = nil
     self.textEntryBox = nil
@@ -472,8 +490,8 @@ function ZeD_Keyboard:prerender()
         for j, r in ipairs(row) do
             local k = r.k
             local focused = focusOn and self._focus[1] == i and self._focus[2] == j
-            local hover = (not focusOn) and self._hover == r
-            local down = self._down == r and hover
+            local hover = (not focusOn) and self._hover ~= nil and self._hover.k == k   -- (compare key defs: layout() makes new rect tables every frame, beast W11)
+            local down = self._down ~= nil and self._down.k == k and hover
             local on = (k.id == "caps" and self.capsLock) or (k.id == "shift" and self.shiftDown and not self.capsLock)
             local variant = (k.primary or on) and "primary" or "default"
             local o = _keyOpts
@@ -538,7 +556,8 @@ end
 function ZeD_Keyboard:onMouseUp(x, y)
     local d = self._down
     self._down = nil
-    if d and self:keyAt(x, y) == d then self:pressKey(d.k) end
+    local u = self:keyAt(x, y)
+    if d and u and u.k == d.k then self:pressKey(d.k) end   -- (key defs, not rect tables: layout() rebuilds the rects every frame, beast W11)
     return true
 end
 
@@ -692,6 +711,48 @@ function KB.get()
     end
     return KB.instance
 end
+
+-- ---------------------------------------------------------------------------
+-- A on a text box (punch list 252): the one way every ZeD text box takes the controller
+-- ---------------------------------------------------------------------------
+--- The text box inside a ZeD field: a ZeD_SearchField's input, a ZeD_TextEntry's entry, else the box itself.
+function KB.entryOf(box)
+    if type(box) ~= "table" then return nil end
+    return box.input or box._entry or box
+end
+
+--- A on a text box's stop: ZeD's pad keyboard opens on the box for player pn (opts.jd: the controller, when the
+--- caller has its own, as the main menu does). The keyboard takes the pad, and when it closes (RT or B) it gives
+--- the pad back to what held it, so the hand is on the box again. Then the box lets go of the game's keyboard (a
+--- box that keeps it swallows every key and the pad's A in game) unless opts.keepCaret. opts.onAccept, if given,
+--- runs after that. With no keyboard to open (or no box) the box takes the caret, as a click gives it.
+--- Returns true when the keyboard opened.
+function KB.edit(box, pn, opts)
+    local e = KB.entryOf(box)
+    if not (e and e.javaObject) then return false end
+    opts = opts or {}
+    pn = tonumber(pn) or 0
+    local jd = opts.jd or (JoypadState and JoypadState.players and JoypadState.players[pn + 1])
+    if jd and jd.player ~= nil and opts.jd then pn = jd.player end
+    if OnScreenKeyboard and OnScreenKeyboard.Show then
+        local ok, osk = pcall(OnScreenKeyboard.Show, pn, e, jd)
+        if ok and osk then
+            if osk.textEntryBox == e then
+                local after = opts.onAccept
+                local keep = opts.keepCaret
+                local function done()
+                    if not keep and e.javaObject and e:isFocused() then pcall(function() e:unfocus() end) end
+                    if after then after(e) end
+                end
+                osk.onAccept, osk.onCancel = done, done
+            end
+            return true
+        end
+    end
+    pcall(function() e:focus() end)
+    return false
+end
+ZeD.padType = KB.edit
 
 --- True while the keyboard is up on a field.
 function KB.isVisible()

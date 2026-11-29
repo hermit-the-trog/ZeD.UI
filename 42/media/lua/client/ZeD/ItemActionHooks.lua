@@ -103,9 +103,14 @@ local function _pollPlayer(p)
     local kind, label = _classifyAction(head)
     if not kind then head = nil end  -- treat as "no relevant action"
 
+    -- A head with no item (fixing a generator, say) counts as no action too.
+    -- This returned early before, so the action before it never got its
+    -- "complete" and a finished book kept its reading band until the next
+    -- action ended (QA's speed audit, Nov 20 2026).
+    local item = head and _actionItem(head) or nil
+    if not item then head = nil end
+
     if head then
-        local item = _actionItem(head)
-        if not item then return end
 
         if not last or last.action ~= head then
             -- Action transitioned — emit complete on previous, start on new
@@ -262,18 +267,22 @@ local function _pollReadingFallback(p)
             end
         end
 
+        -- Carry the read action at the queue head when it reads this book: the queue poll just
+        -- reported it, and passing nil here wiped that each tick, so the band's X could never stop
+        -- the reading. (beast W4)
+        local readAction = (headItem == book and _classifyAction(head) == "reading") and head or nil
         local prev = _readActiveItem[pn]
         if prev ~= book then
             if prev then _safeNotify(prev, "complete", nil) end
             _safeNotify(book, "start", {
                 kind = "reading", label = ZeD.tr("UI_ZeD_ItemAct_Reading"),
-                percent = percent, _action = nil,
+                percent = percent, _action = readAction,
             })
             _readActiveItem[pn] = book
         else
             _safeNotify(book, "tick", {
                 kind = "reading", label = ZeD.tr("UI_ZeD_ItemAct_Reading"),
-                percent = percent, _action = nil,
+                percent = percent, _action = readAction,
             })
         end
     else

@@ -4,6 +4,9 @@
 -- organism (ZeD_SeatChooser, a ZeD_Window). The hook is Overrides/Seats.lua
 -- (ISVehicleMenu.onShowSeatUI: the wheel's Switch Seat and Enter Vehicle, the
 -- seat key).
+-- Nov 15 2026, seat pop-out: this window is the Simple style's (ZeD setup's
+-- Dashboard row on Simple). The Immersive style pops the car's cabin out instead
+-- (ZeD_SeatPopout.lua), and borrows this file's rules and actions unchanged.
 --
 -- It sits where vanilla's does (the middle of the player's screen, re-centred
 -- every frame), at the same size. The car is vanilla's own seat-chooser outline,
@@ -134,7 +137,32 @@ end
 function ZeD_SeatChooser:close()
     self:setVisible(false)
     self:removeFromUIManager()
-    if JoypadState.players[self.playerNum + 1] then setJoypadFocus(self.playerNum, nil) end
+    S.padBack(self)
+end
+
+--- The chooser (or the seat pop-out) closed: the pad goes back where it came from (self.origin, what held it when it
+--- opened: the car's dash, a ZeD window) while that is still up, else to the focused ZeD window, else to the game, as
+--- a ZeD menu does (Focus.menuClosed).
+function S.padBack(self)
+    local pn = self.playerNum or 0
+    if not JoypadState.players[pn + 1] then return end
+    local Fo = ZeD.Input and ZeD.Input.Focus
+    if Fo and Fo.menuClosed then
+        local ok = pcall(Fo.menuClosed, self, pn)
+        if ok then return end
+    end
+    setJoypadFocus(pn, nil)
+end
+
+--- What holds player pn's pad as the chooser (or the pop-out) w opens: where B or a seat taken gives it back.
+function S.padFrom(w, pn)
+    local jp = JoypadState.players[pn + 1]
+    local f = jp and jp.focus or nil
+    -- (a ZeD window holding the pad, the dash among them, gets it back through ZeD's own focus, which knows if it
+    -- still wants it: the dash lets go when you leave the driver's seat)
+    local Fo = ZeD.Input and ZeD.Input.Focus
+    if f and Fo and Fo.getFocusedWindow and Fo.getFocusedWindow(pn) == f then f = nil end
+    w.origin = (f ~= w) and f or nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -158,6 +186,7 @@ function ZeD_SeatChooser:readSeats()
         if inside then
             local off = inside:getOffset()
             st.dx, st.dy = -off:get(0) * scale + ox, -off:get(2) * scale + oy
+            st.ox, st.oz = off:get(0), off:get(2)   -- (the raw offsets: the pop-out groups its rows by them, Nov 15 2026)
         end
         local occupied = v:isSeatOccupied(i)
         local who = v:getCharacter(i)
@@ -192,7 +221,7 @@ function ZeD_SeatChooser:readSeats()
             local outside = pngr and pngr:getPositionById("outside")
             if can and outside then
                 local off = outside:getOffset()
-                doors[n] = { n = n, i = i, dx = -off:get(0) * scale, dy = -off:get(2) * scale + oy }
+                doors[n] = { n = n, i = i, dx = -off:get(0) * scale, dy = -off:get(2) * scale + oy, ox = off:get(0), oz = off:get(2) }
             end
         end
     end
@@ -572,7 +601,8 @@ function ZeD_SeatChooser:update()
     ZeD_Window.update(self)   -- the window box, the resize edges and the close box (closeAction)
     -- the car gone from the world or the character dead: it closes, rather than reading a
     -- vanished vehicle every frame
-    if not (self.vehicle and self.vehicle:getSquare()) or self.character:isDead() then self:close(); return end
+    local gone = ZeD.carGone and ZeD.carGone(self.vehicle) or not (self.vehicle and self.vehicle:getSquare())   -- (a removed car still has a square) (QA B7-6)
+    if gone or self.character:isDead() then self:close(); return end
     -- the controller that holds it
     local jf = nil
     local jd = JoypadState and JoypadState.players and JoypadState.players[self.playerNum + 1]
@@ -620,6 +650,7 @@ function ZeD_SeatChooser:onLoseJoypadFocus(joypadData) self.joyfocus = nil end
 
 -- the D-pad arrives as onJoypadDir* (and as onJoypadDown too): only the Dir path moves
 function ZeD_SeatChooser:onJoypadDown(button, joypadData)
+    if ZeD.padStart and ZeD.padStart(button, joypadData, self.playerNum) then return end   -- (Start pauses: punch list 263; the seat pop-out shares this)
     if button == Joypad.AButton then self:useSeat(self.joypadSeat - 1)
     elseif button == Joypad.XButton then self:exitSeat(self.joypadSeat - 1)
     elseif button == Joypad.BButton then self:close() end
@@ -640,8 +671,17 @@ end
 function S.toggle(playerObj, vehicle)
     local speed = UIManager.getSpeedControls()
     if speed and speed:getCurrentGameSpeed() == 0 then return end   -- vanilla: not while paused
+    -- (Nov 15 2026, QA's beta 16 pass: a car with no seats, a smashed or burnt wreck, opens nothing, neither the
+    -- cabin nor this window. The game's own menu offers "Enter vehicle" only where the script has passengers; the
+    -- seat key reaches here for any car with wheels.)
+    local okC, nSeats = pcall(function() return vehicle:getScript():getPassengerCount() end)
+    if not (okC and nSeats and nSeats > 0) then return end
     local pn = playerObj:getPlayerNum()
     local win = S.windows[pn]
+    -- (Nov 15 2026, seat pop-out: in the Immersive style the cabin pops out instead, ZeD_SeatPopout.lua; a car it
+    -- can't lay out as rows gets this window. The Simple style keeps this window.)
+    local shown = win and win.character == playerObj and win:isReallyVisible()
+    if not shown and S.popToggle and S.immersive and S.immersive() and S.popToggle(playerObj, vehicle) then return end
     if not win or win.character ~= playerObj then
         win = ZeD_SeatChooser:new(playerObj)
         win:initialise()
@@ -657,6 +697,7 @@ function S.toggle(playerObj, vehicle)
     win:addToUIManager()
     win:setAlwaysOnTop(true)
     if JoypadState.players[pn + 1] then
+        S.padFrom(win, pn)
         JoypadState.players[pn + 1].focus = win
         updateJoypadFocus(JoypadState.players[pn + 1])
     end
@@ -666,6 +707,10 @@ end
 function S.takeEscape()
     for _, win in pairs(S.windows) do
         if win and win:isReallyVisible() then win:close(); return true end
+    end
+    -- (Nov 15 2026, seat pop-out: and the cabin, ZeD_SeatPopout.lua)
+    for _, p in pairs(S.popouts or {}) do
+        if p and p:isReallyVisible() then p:close(); return true end
     end
     return false
 end

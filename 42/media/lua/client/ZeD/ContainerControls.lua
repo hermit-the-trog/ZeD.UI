@@ -56,6 +56,7 @@ require "ZeD/ObjectCards"
 require "ZeD/ObjectCardLaundry"
 require "ZeD/ObjectCardDishwasher"
 require "ZeD/ContainerGates"
+require "ZeD/ItemRules"        -- (Nov 15 2026, add-on hooks: an add-on's rule about what may go where)
 
 ZeD = ZeD or {}
 ZeD.ContainerControls = ZeD.ContainerControls or {}
@@ -65,7 +66,13 @@ local CT = ZeD.ContainerControls
 CT.PAD_X   = 8     -- design units: the band's edges
 CT.GAP     = 8     -- between buttons (4 between two icons)
 CT.DIV_PAD = 5     -- each side of the divider before the container's own buttons
-CT.REFRESH = 15    -- frames between rebuilding the button set (sooner when items change)
+CT.REFRESH_MS = 1000   -- ms: the safety beat for rebuilding the button set when nothing it watches moved
+CT.EVENT_MS   = 250    -- ms: a container event rebuilds it at most this often (a transfer fires many)
+-- (These were 15 frames, a rebuild 4 times a second at 60 Hz and 10 at 144, whether
+-- or not anything changed: a 300-item crate cost thousands of game calls each time.
+-- Now the row is rebuilt when its signature changes (containers, counts, gates,
+-- marks), soon after a container event, and once a second anyway for what none of
+-- those catch, a favorite or an item equipped, say. QA's speed audit, Nov 20 2026.)
 
 -- vanilla's moves, done here on the ZeD windows' containers
 local OURS = {
@@ -210,15 +217,24 @@ end
 -- ----------------------------------------------------------------------------
 --- Moves items into dest, each by vanilla's transfer action; dest = the floor
 --- drops them instead (favourites stay put). A container whose gate refuses
---- things takes nothing.
-function CT.moveItems(playerObj, items, dest)
+--- things takes nothing. unequip = true (Move To on a held item): a held or worn item is taken off just before its own
+--- transfer, so a refused move leaves it in the hand (L1-1).
+function CT.moveItems(playerObj, items, dest, unequip)
     if not (playerObj and dest and items and #items > 0) then return end
     -- a mod's gate refuses things into this container (ContainerGates.lua: never searched)
     if not isFloor(dest) and ZeD.ContainerGates.refuses(dest, playerObj) then return end
     local pn = playerObj:getPlayerNum()
     local floor = zedFloor(pn)
+    -- (Nov 15 2026, add-on hooks: things an add-on's rule refuses stay where they are, the first reason once over the
+    -- head, ItemRules.lua; every move below comes through here: Take all, Transfer all, Same type, the pad's X grab.
+    -- Without a rule the same list comes back.)
+    items = ZeD.ItemRules.filter(items, dest, playerObj, nil)
+    if #items == 0 then return end
+    if ZeD.MenuGuess then ZeD.MenuGuess.noteMove(playerObj, dest) end   -- (the next item menu may start on moving there; smart menu, the director, Nov 24 2026)
     sortForTransfer(items)
     if isFloor(dest) then
+        -- seated with the window shut, nothing goes out to the ground (QA B6-9)
+        if ZeD.InventoryRenderer.carWindowShut(playerObj) then return end
         local drop = {}
         for _, item in ipairs(items) do
             if not item:isFavorite() and item:getContainer() ~= floor then drop[#drop + 1] = item end
@@ -238,7 +254,15 @@ function CT.moveItems(playerObj, items, dest)
                 ISTimedActionQueue.add(ISGrabCorpseItem:new(playerObj, item))
                 break
             end
-            ISTimedActionQueue.add(ISInventoryTransferUtil.newInventoryTransferAction(playerObj, item, src, dest))
+            -- take it off first, only now the move is sure to be queued (L1-1)
+            if unequip and playerObj:isEquipped(item) then
+                local off = ISUnequipAction:new(playerObj, item, 50)
+                off._zedApart = true   -- (a move the player asked for, never part of an action's run: ZeD_PutBack.lua) (L1-3)
+                ISTimedActionQueue.add(off)
+            end
+            local move = ISInventoryTransferUtil.newInventoryTransferAction(playerObj, item, src, dest)
+            move._zedApart = true   -- (the player's own move: Put things back never counts it as an action's) (L1-3)
+            ISTimedActionQueue.add(move)
         end
     end
 end
@@ -297,6 +321,7 @@ function CT.takeAll(playerObj, src, dest)
         return
     end
     CT.moveItems(playerObj, items, dest)
+    if ZeD.SmartAttach then ZeD.SmartAttach.after(playerObj, items) end   -- (smart attach, the director, Nov 24 2026)
 end
 
 --- Transfer all from src into dest (walks to dest first unless it is the floor).
@@ -367,6 +392,45 @@ local function otherInventory(content)
 end
 CT.otherInventory = otherInventory
 
+--- Where a take lands: the bag on show in the Character window, else his main inventory. The game's own takes fill its
+--- inventory page's selected bag (ISInventoryPane's double-click: getPlayerInventory(pn).inventory), and ZeD's Loot all
+--- and pad X on a row already went to the bag on show (the director, Nov 24 2026); the double-click, the card's Grab,
+--- pad X on a container's button and the item menu's Loot all now land there too. (QA's loot KISS test, Nov 24 2026)
+function CT.takeDest(playerObj)
+    if not playerObj then return nil end
+    local cc = charContent(playerObj:getPlayerNum())
+    return (cc and cc._ccEntry and cc._inventory) or playerObj:getInventory()
+end
+
+-- Transfer all's destination: the other window's container, or, from your side with the World window shut (or with
+-- no container across), the floor at your feet, as the game's own Transfer all does: its hidden loot pane is the floor
+-- then (ISInventoryPane:transferAll, toFloor). Only Transfer all falls back; a single row's move (the controller's X,
+-- a drag) keeps "nowhere to go" so nothing drops by accident. (The director, Nov 24 2026: "transfer all would
+-- transfer to the floor, wouldn't it?")
+local function transferDest(content)
+    local d = otherInventory(content)
+    if d or content._ccSide ~= "char" then return d end
+    local pn = ZeD.playerNumOf(content)
+    if ISInventoryPage and ISInventoryPage.GetFloorContainer then return ISInventoryPage.GetFloorContainer(pn) end
+    return zedFloor(pn)
+end
+CT.transferDest = transferDest
+
+--- True when dest can't take these things: it refuses one of them, or their weight (the ones not in it already) does
+--- not fit. The drag chip's own test (InventoryRenderer.dragNoRoom); the floor has no limit here.
+--- (loot KISS call 6, the director, Nov 24 2026)
+function CT.noRoom(playerObj, items, dest)
+    if not (playerObj and dest and items) or isFloor(dest) then return false end
+    local total = 0
+    for _, item in ipairs(items) do
+        if item:getContainer() ~= dest then
+            if not dest:isItemAllowed(item) then return true end
+            total = total + (item:getUnequippedWeight() or 0)
+        end
+    end
+    return total > 0 and not dest:hasRoomFor(playerObj, total)
+end
+
 --- (Nov 14 2026, punch list 223: the controller's X on a row is the game's grab, ISInventoryPane:doGrabOnJoypadSelected)
 --- The items go to the other window's container by the band's own move (CT.moveItems: the game's transfer actions,
 --- the floor's rules, a gate's refusal). From the World window: walk to the container first, as Take does, and a
@@ -375,7 +439,18 @@ function CT.moveToOther(content, items)
     local playerObj = content and content._playerObj
     local dest = content and otherInventory(content)
     if not (playerObj and dest and items and #items > 0) then return false end
-    if content._ccSide ~= "char" then return CT.grabItems(playerObj, items, dest) end
+    if playerObj.isAsleep and playerObj:isAsleep() then return false end   -- (both moves below refuse asleep too)
+    -- (loot KISS call 6, the director, Nov 24 2026) a bag that can't take them: "No room" over his head, nothing moves.
+    -- A heavy thing alone out of the world goes into the hands, not the bag, so it is not asked.
+    local heavyGrab = content._ccSide ~= "char" and #items == 1 and isForceDropHeavyItem and isForceDropHeavyItem(items[1])
+    if not heavyGrab and CT.noRoom(playerObj, items, dest) then
+        if ZeD.Bubbles and ZeD.Bubbles.note then
+            pcall(ZeD.Bubbles.note, playerObj:getPlayerNum(), ZeD.tr("UI_ZeD_Drag_NoRoom"), "bad")
+        end
+        CT.lastNoRoom = getTimestampMs and getTimestampMs() or 0   -- (QA reads it: when pad X last said No room)
+        return false
+    end
+    if content._ccSide ~= "char" then local ok = CT.grabItems(playerObj, items, dest); if ok and ZeD.SmartAttach then ZeD.SmartAttach.after(playerObj, items) end; return ok end   -- (smart attach, the director, Nov 24 2026)
     if playerObj.isAsleep and playerObj:isAsleep() then return false end
     CT.moveItems(playerObj, items, dest)
     return true
@@ -573,7 +648,7 @@ end
 --           (help is the footer's line while the pointer rests on the button;
 --           primary = true draws it as the main button).
 -- Specs become words after the divider, with the container's own buttons.
--- Called when the row is rebuilt (every REFRESH frames, sooner when items change),
+-- Called when the row is rebuilt (once a second, sooner when items change),
 -- inside pcall, so a provider that fails costs its buttons, never the row.
 -- ----------------------------------------------------------------------------
 CT.providers = CT.providers or {}
@@ -610,6 +685,19 @@ local function markedSet(items)
     return set
 end
 
+-- (beta 21, Lite: "If vanilla does it, so does Lite". The game has Same type and Same type nearby too, in its
+-- inventory page and loot page handlers (TransferSameType, TakeSameType), so Lite keeps them (QA's loot KISS test,
+-- Nov 24 2026); the trim stays for a move the game lacks)
+local LITE_DROP = {}
+local function liteTrim(moves)
+    if not (ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite()) then return moves end
+    for i = #moves, 1, -1 do
+        if moves[i] and LITE_DROP[moves[i].id] then table.remove(moves, i) end
+    end
+    return moves
+end
+CT._liteTrim = liteTrim   -- (the test sim's way in)
+
 local function buildChar(content)
     local playerObj = content._playerObj
     local inv = content._inventory
@@ -618,23 +706,26 @@ local function buildChar(content)
     local marked = markedOf(content)
     if marked then
         -- the controller's marks: with rows marked, the move is of the marked rows only
-        local toFloor = dest ~= nil and isFloor(dest)
+        local xdest = transferDest(content)
+        local toFloor = xdest ~= nil and isFloor(xdest)
         moves[#moves + 1] = { id = "xfer", label = ZeD.tr(toFloor and "UI_ZeD_Controls_DropMarked" or "UI_ZeD_Controls_MoveMarked"),
-            enabled = dest ~= nil, marks = markedSet(marked),
+            enabled = xdest ~= nil, marks = markedSet(marked),
             icon = "tray_out", hint = ZeD.tr(toFloor and "UI_ZeD_Controls_HintDropMarked" or "UI_ZeD_Controls_HintMoveMarked", #marked),
             run = function(ct)
-                local d = otherInventory(ct)
+                local d = transferDest(ct)
                 local items = markedOf(ct)
                 if not (items and d) then return end
                 ZeD.InventoryRenderer.padClearMarksOf(ct)
                 CT.moveItems(playerObj, items, d)
             end }
     else
-        local xfer = transferAllItems(playerObj, inv, dest)
-        moves[#moves + 1] = { id = "xfer", label = sentence(getText("IGUI_invpage_Transfer_all")), enabled = dest ~= nil and #xfer > 0,
-            icon = "tray_out", hint = sentence(getText("IGUI_invpage_Transfer_all")),
+        local xdest = transferDest(content)
+        local xfer = transferAllItems(playerObj, inv, xdest)
+        moves[#moves + 1] = { id = "xfer", label = sentence(getText("IGUI_invpage_Transfer_all")), enabled = xdest ~= nil and #xfer > 0,
+            -- (no icon: Transfer all is a word button, a wrong guess dropped loose things on the floor; KISS #7)
+            hint = sentence(getText("IGUI_invpage_Transfer_all")),
             run = function(ct)
-                local d = otherInventory(ct)
+                local d = transferDest(ct)
                 CT.moveItems(playerObj, transferAllItems(playerObj, ct._inventory, d), d)
             end }
     end
@@ -642,6 +733,7 @@ local function buildChar(content)
     local same, sameSet = sameTypeItems(inv, dest, keep)
     moves[#moves + 1] = { id = "same", label = ZeD.tr("UI_ZeD_Controls_SameType"), enabled = #same > 0, marks = sameSet,
         icon = "same_type", hint = ZeD.tr("UI_ZeD_Controls_HintPutInKinds"),
+        mark = "red",   -- (Put in: the menu's red; the World window's Same type takes, blue. Icon color, Nov 22 2026)
         run = function(ct)
             local d = otherInventory(ct)
             CT.moveItems(playerObj, (sameTypeItems(ct._inventory, d, keep)), d)
@@ -654,7 +746,75 @@ local function buildChar(content)
                 CT.moveItems(playerObj, step.items, step.dest)
             end
         end }
-    return moves, addProviderSpecs(inventorySpecs(content, inv), "char", content, inv, dest)
+    return liteTrim(moves), addProviderSpecs(inventorySpecs(content, inv), "char", content, inv, dest)
+end
+
+--- Loot all: everything wanted in src comes over to d, as the band's Loot all does (walks there first unless src is
+--- the floor; a lone heavy thing is equipped the game's way). The one place the band's button, the list heading's
+--- and the controller's X on a container's button take from. (KISS #18)
+function CT.lootAll(playerObj, src, d)
+    if not (playerObj and src and d) then return end
+    local pn = playerObj:getPlayerNum()
+    if not isFloor(src) and not luautils.walkToContainer(src, pn) then return end
+    local items, heavy, n = takeAllItems(playerObj, src)
+    if heavy and n == 1 then
+        ISInventoryPaneContextMenu.equipHeavyItem(playerObj, heavy)
+        return
+    end
+    CT.moveItems(playerObj, items, d)
+    if ZeD.SmartAttach then ZeD.SmartAttach.after(playerObj, items) end   -- (smart attach, the director, Nov 24 2026)
+end
+
+--- The words of the Loot all buttons (the game's, sentence case): the band's and the list heading's. (KISS #18)
+function CT.lootAllLabel() return sentence(getText("IGUI_invpage_Loot_all")) end
+
+--- True when a World window Loot column (a column among several, _compactMode) shows its own foot with Take all
+--- (InventoryRenderer.drawColumnFoot). The window's single list has the band's Take all instead. (KISS #18;
+--- Transfer in the footer, the director, Nov 22 2026: no Take all in any heading.)
+function CT.headLootOn(content)
+    return content ~= nil and content._ccSide == "world" and content._compactMode == true
+        and content._playerObj ~= nil and content._inventory ~= nil
+end
+
+-- A Loot column's "anything to take", per container: asked every frame by each column's heading, so the answer is
+-- kept a moment (the band's row keeps its own the same way). (Header order, the director, Nov 22 2026)
+CT._colLoot, CT._colLootN = CT._colLoot or {}, CT._colLootN or 0
+CT.COL_LOOT_MS = 500
+
+--- True when the heading's Loot all has something to take (as the band's row last built it said). (KISS #18;
+--- Nov 22 2026: read from cc.lootEnabled, the band no longer has a Loot all of its own)
+function CT.headLootEnabled(content)
+    if content and content._compactMode then
+        -- a column among several: its own container, not the window's (Header order, the director, Nov 22 2026)
+        local inv, po = content._inventory, content._playerObj
+        if not (inv and po) then return false end
+        local now = getTimestampMs()
+        local c = CT._colLoot[inv]
+        if not c or now - c.at > CT.COL_LOOT_MS or now < c.at then
+            if not c then
+                -- (a new container: past 64 kept, start over, so the containers walked away from are let go)
+                if CT._colLootN >= 64 then CT._colLoot, CT._colLootN = {}, 0 end
+                CT._colLootN = CT._colLootN + 1
+                c = {}
+            end
+            c.at, c.on = now, not inv:isEmptyOrUnwanted(po)
+            CT._colLoot[inv] = c
+        end
+        return c.on
+    end
+    local cc = content and content._cc
+    return (cc and cc.lootEnabled) and true or false
+end
+
+--- Loot all from src into the player's own inventory: what the World window's X on a container's button runs
+--- (KISS #18). False when there is nothing wanted to take.
+-- dest: where the things go; nil is his main inventory. (Nov 22 2026, "Number 1": the heading's Loot all, now the
+-- only one, passes the band's own destination, the bag on show in the Character window, as the band's did.)
+function CT.lootAllFrom(playerObj, src, dest)
+    if not (playerObj and src) then return false end
+    if src:isEmptyOrUnwanted(playerObj) then return false end
+    CT.lootAll(playerObj, src, dest or playerObj:getInventory())
+    return true
 end
 
 local function buildWorld(content)
@@ -678,19 +838,16 @@ local function buildWorld(content)
                 CT.moveItems(playerObj, items, d)
             end }
     else
-        moves[#moves + 1] = { id = "take", label = sentence(getText("IGUI_invpage_Loot_all")), enabled = not inv:isEmptyOrUnwanted(playerObj),
-            icon = "tray_in", hint = sentence(getText("IGUI_invpage_Loot_all")),
-            run = function(ct)
-                local src, d = ct._inventory, otherInventory(ct)
-                if not isFloor(src) and not luautils.walkToContainer(src, pn) then return end
-                local items, heavy, n = takeAllItems(playerObj, src)
-                if heavy and n == 1 then
-                    ISInventoryPaneContextMenu.equipHeavyItem(playerObj, heavy)
-                    return
-                end
-                CT.moveItems(playerObj, items, d)
-            end }
+        -- (Transfer in the footer, the director, Nov 22 2026: "Transfer buttons, always in the footer. Selection
+        -- buttons, always in the header." Take all is back in the band, first, after the same day's "Number 1" had
+        -- moved it to the heading)
+        moves[#moves + 1] = { id = "take", label = CT.lootAllLabel(), enabled = not inv:isEmptyOrUnwanted(playerObj),
+            -- (no icon: Loot all is a word button; KISS #7)
+            hint = CT.lootAllLabel(),
+            run = function(ct) CT.lootAll(playerObj, ct._inventory, otherInventory(ct)) end }   -- (KISS #18: one place)
     end
+    local cc = content._cc
+    if cc then cc.lootEnabled = not inv:isEmptyOrUnwanted(playerObj) end
     local keep = function(item) return not item:isFavorite() and not item:isUnwanted(playerObj) end
     local same, sameSet = sameTypeItems(inv, dest, keep)
     moves[#moves + 1] = { id = "same", label = ZeD.tr("UI_ZeD_Controls_SameType"), enabled = #same > 0, marks = sameSet,
@@ -701,13 +858,22 @@ local function buildWorld(content)
             CT.moveItems(playerObj, (sameTypeItems(src, d, keep)), d)
         end }
     if not onFloor then
-        moves[#moves + 1] = { id = "floor", label = ZeD.tr("UI_ZeD_Controls_ToFloor"), enabled = not inv:isEmpty(),
+        -- seated with the window shut it greys and says why, as the game greys its Drop (ISInventoryPaneContextMenu,
+        -- ContextMenu_DropFromVehicle) (QA's loot KISS test, Nov 24 2026)
+        local shut = ZeD.InventoryRenderer.carWindowShut(playerObj)
+        moves[#moves + 1] = { id = "floor", label = ZeD.tr("UI_ZeD_Controls_ToFloor"), enabled = not inv:isEmpty() and not shut,
             icon = "to_floor", hint = ZeD.tr("UI_ZeD_Controls_HintToFloor"),
+            help = shut and getText("ContextMenu_DropFromVehicle") or nil,
             run = function(ct)
+                -- seated with the window shut, nothing goes out to the ground: ZeD's other floor moves refuse the
+                -- same way (moveItems, handleDrop; QA B6-9) (L1-4)
+                if ZeD.InventoryRenderer.carWindowShut(playerObj) then return end
                 local src = ct._inventory
                 local items = {}
                 local it = src:getItems()
                 for i = 0, it:size() - 1 do items[#items + 1] = it:get(i) end
+                -- (Nov 15 2026, add-on hooks: what an add-on's rule refuses stays, ItemRules.lua)
+                items = ZeD.ItemRules.filter(items, ISInventoryPage.GetFloorContainer(pn), playerObj, src)
                 if #items > 0 then
                     ISInventoryPaneContextMenu.onMoveItemsTo(items, ISInventoryPage.GetFloorContainer(pn), pn)
                 end
@@ -733,7 +899,7 @@ local function buildWorld(content)
     local words, icons = {}, {}
     for _, o in ipairs(objs) do if o.icon then icons[#icons + 1] = o else words[#words + 1] = o end end
     for _, o in ipairs(icons) do words[#words + 1] = o end
-    return moves, words
+    return liteTrim(moves), words
 end
 
 -- ----------------------------------------------------------------------------
@@ -783,7 +949,7 @@ end
 
 local function refresh(content)
     local cc = content._cc
-    cc.tick = (cc.tick or 0) + 1
+    local now = getTimestampMs()
     local other = otherInventory(content)
     -- (the containers and their sizes compared as they are: a signature string
     -- built every frame cost two Java toString calls)
@@ -795,12 +961,15 @@ local function refresh(content)
     local m = (R and R.padMarkCountOf) and R.padMarkCountOf(content) or 0   -- (the controller's marks)
     local same = cc.sigSet and cc.sigInv == inv and cc.sigN1 == n1 and cc.sigOther == other and cc.sigN2 == n2
         and cc.sigG1 == g1 and cc.sigG2 == g2 and cc.sigM == m
-    if same and cc.tick - cc.frame < CT.REFRESH and cc.moves then return end
+    -- (a container event anywhere: the lists' model number moved; rebuilt soon, not every frame of a transfer)
+    local gen = (R and R.modelGen) and R.modelGen() or 0
+    local age = now - cc.frame   -- (cc.frame: the clock at the last build; -1000 asks for one now)
+    if same and cc.moves and age < CT.REFRESH_MS and (cc.sigGen == gen or age < CT.EVENT_MS) then return end
     if not same and cc.invSeen ~= inv then cc.ask = nil; cc.sx = {} end   -- another container: no pending question, the ribbons from their start
     cc.invSeen = inv
     cc.sigSet, cc.sigInv, cc.sigN1, cc.sigOther, cc.sigN2 = true, inv, n1, other, n2
     cc.sigG1, cc.sigG2, cc.sigM = g1, g2, m
-    cc.frame = cc.tick
+    cc.frame, cc.sigGen = now, gen
     local ok, moves, objs
     if content._ccSide == "char" then ok, moves, objs = pcall(buildChar, content)
     else ok, moves, objs = pcall(buildWorld, content) end
@@ -838,8 +1007,11 @@ local function gapBetween(a, b)
 end
 
 -- Lays the band's buttons out between x0 and x1 (column-local): the moves
--- (icons, from the left), a divider, the container's own buttons (words first,
--- then icons, at the right). When they do not fit: one ribbon between two
+-- (icons), a divider, the container's own buttons (words first, then icons), the
+-- whole run right-aligned at x1 as a dialog's footer (Buttons right, the director,
+-- Nov 22 2026: "move them to the right, because on any dialogue or in other places,
+-- they're always on the right"; the moves used to start at the band's left). The
+-- order among them is kept. When they do not fit: one ribbon between two
 -- arrows, each rect keeping tx, its place along the ribbon (draw scrolls it);
 -- divX is the divider's place the same way.
 local function layRow(moves, objs, x0, x1)
@@ -861,7 +1033,9 @@ local function layRow(moves, objs, x0, x1)
     local row = { rects = rects, x0 = x0, x1 = x1 }
     local ox
     if total <= x1 - x0 then
-        for _, r in ipairs(rects) do r.tx = x0 + r.tx end
+        -- (the moves start where the run ends at x1: the band's spare room is left of them, Buttons right)
+        local lead = x0 + (x1 - x0) - total
+        for _, r in ipairs(rects) do r.tx = lead + r.tx end
         ox = x1 - objW
         if both then row.divX = ox - T.px(CT.DIV_PAD) - T.px(1) end
     else
@@ -971,6 +1145,9 @@ local function drawStrip(content, strip, name, top, h, xOff)
                 -- (Delete all's bin keeps the warning colour; the rest the text colour)
                 o.tint = danger and T.danger or nil
                 o.iconSize = isz
+                -- (Icon color, the director, Nov 22 2026: the icon's mark in the theme's color at rest, as the
+                -- right-click menu's; s.mark names it where the button's side picks it, a Same type that puts in)
+                o.marks, o.markKind = T.marks, s and s.mark or nil
                 M.drawIconButton(content, x, y, bh, r.icon, o)
             else
                 local o = _ccBtn
@@ -1036,6 +1213,62 @@ local function drawGateLine(content, B, top, h, xOff)
             A.drawSmoothBar(content, bx, top + math.floor((h - bh) / 2), bw, band.progress, false, nil, bh)
         end
     end
+end
+
+-- ----------------------------------------------------------------------------
+-- THE WORN AND HELD LINE (KISS #11, option 2 of the Worn and held setting): with the things you wear and hold kept off
+-- the inventory list (they stand on the Equipment tab), the list ends with one line, "Worn and held: Equipment",
+-- which opens that tab. It stands in for "Nothing here." while you wear things. The renderer asks wornLineOn, adds a
+-- row's height to the list, and draws the line under the last row; a press on it is one more hit of the band (the
+-- window already sends "cc:" presses here), so the controller's ring zone has it as a stop too.
+-- ----------------------------------------------------------------------------
+--- True when this list (your own inventory, one container on show) should end with the line.
+function CT.wornLineOn(content)
+    if not (content and content._ccSide == "char" and content._playerObj and content._inventory) then return false end
+    local po = content._playerObj
+    if content._inventory ~= po:getInventory() then return false end
+    local R = ZeD.InventoryRenderer
+    if R and R.wornListed and R.wornListed() then return false end   -- (they are in the list: no line)
+    local ok, n = pcall(function()
+        local c = po:getWornItems():size()
+        if po:getPrimaryHandItem() then c = c + 1 end
+        if po:getSecondaryHandItem() then c = c + 1 end
+        return c
+    end)
+    return ok and n > 0
+end
+
+--- Draws the line at y (content-local), w wide and h tall, when it is in view between top and bottom, and makes it a
+--- hit of the band. xOff = the list column's x.
+function CT.drawWornLine(content, xOff, y, w, h, top, bottom)
+    local cc = content._cc
+    if not (cc and cc.hits) then return end
+    if y + h <= top or y >= bottom then return end
+    local T, A = ZeD.T, ZeD.Atoms
+    local label = ZeD.tr("UI_ZeD_Inv_WornLine")
+    local hover = content:isMouseOver() and A.mouseIn(content, xOff, y, w, h)
+    local focused = focusedKey(content) == "wornline"
+    if hover then
+        local hv = T.hover
+        content:drawRect(xOff, y, w, h, hv.a, hv.r, hv.g, hv.b)
+    end
+    if focused then
+        _ccFocus.win, _ccFocus.zone = content._ccWin, zoneName(content)
+        ZeD.Focus.mark(content, xOff, y, w, h, _ccFocus)
+    end
+    local tc = focused and (T.textOnFocus or T.toneNorm) or T.toneNorm
+    local f2 = T.fontF2
+    local pad = T.px(CT.PAD_X + 4)
+    content:drawText(A.truncateText(label, f2, w - pad * 2), xOff + pad, y + math.floor((h - ZeD.TM:getFontHeight(f2)) / 2),
+        tc.r, tc.g, tc.b, tc.a or 1, f2)
+    local spec = { id = "wornline", label = label, enabled = true, hint = label,
+        run = function(ct)
+            local pn = ZeD.playerNumOf(ct)
+            if ZeD_CharacterWindow and ZeD_CharacterWindow.openTab then ZeD_CharacterWindow.openTab(pn, "equip", false) end
+        end }
+    cc.hits[#cc.hits + 1] = { key = "wornline", label = label, spec = spec, x = xOff, y = y, w = w, h = h, enabled = true,
+        vx = xOff, vw = w }
+    content:addHitZone("cc:" .. #cc.hits, xOff, y, w, h)
 end
 
 --- Draws the band at top (content-local; xOff = the list column's x). The band
@@ -1194,6 +1427,84 @@ function CT.syncFocus(win, content)
             onCancel = (cc and cc.ask) and function() CT.cancelAsk(content) end or nil,
         }
     end
-    F.setRingZoneElements(win, zn, els)
+    -- (Nov 16 2026, QA's audit: a second A on "Remove all" emptied the trash.) A question opening lands the focus on
+    -- Cancel, never on the answer that acts; when it closes the focus goes back to the button that asked.
+    local seat
+    local asking = cc and cc.ask ~= nil
+    if asking and not cc.askSeated then
+        local old = zone.elements and zone.elements[zone.focusedElementIdx or 1]
+        cc.askFrom = old and old.ccKey
+        for i, e in ipairs(els) do if e.ccKey == "no" then seat = i; break end end
+        cc.askSeated = seat ~= nil   -- the band not drawn yet: seat it on the frame it is
+    elseif cc and not asking and cc.askSeated then
+        for i, e in ipairs(els) do if e.ccKey == cc.askFrom then seat = i; break end end
+        cc.askSeated, cc.askFrom = nil, nil
+    end
+    -- (KISS #18; Transfer in the footer, the director, Nov 22 2026) Down into the band always lands on its first
+    -- move: the World window's Take all (or Take marked), the Character window's Transfer all (or Move marked), never
+    -- To floor or Same type. FocusManager's Focus._lootAllWrap sends Down past the list's last row here too.
+    zone.entryElementIdx = nil
+    for i, e in ipairs(els) do if e.ccKey == "take" or e.ccKey == "xfer" then zone.entryElementIdx = i; break end end
+    F.setRingZoneElements(win, zn, els, seat)
     F.setZoneFocusable(win, zn, #els > 0)
+end
+
+-- ----------------------------------------------------------------------------
+-- GRAB ONE, GRAB HALF, GRAB ALL (KISS #31)
+-- The game's right-click menu offers "Grab one / Grab half / Grab all" on a stack row of its own list, and only "Grab"
+-- on single things. ZeD's lists hand the menu a closed stack as its things, so a stack of 60 rounds got a Grab that
+-- took all 60. The game's doGrabMenu is wrapped: when the things it is given are exactly one closed stack of ZeD's
+-- lists, it adds the game's three choices (the same options and handlers the game's stack row gets; the handlers
+-- take any list of things). Anything else goes to the game's own doGrabMenu unchanged.
+-- ----------------------------------------------------------------------------
+-- is this list of things exactly one closed stack of a ZeD list (the main list or a column of either window)?
+local function isWholeStack(items, pn)
+    if type(items) ~= "table" or #items < 2 then return false end
+    for _, it in ipairs(items) do
+        if not instanceof(it, "InventoryItem") then return false end
+    end
+    local function fits(stacks)
+        if type(stacks) ~= "table" then return false end
+        for _, it in ipairs(items) do
+            local st = stacks[it]
+            if st and st.count == #items and st.items then
+                -- every thing of the list is in that stack
+                local inStack = {}
+                for _, s in ipairs(st.items) do inStack[s] = true end
+                for _, x in ipairs(items) do if not inStack[x] then return false end end
+                return true
+            end
+        end
+        return false
+    end
+    for _, W in ipairs({ ZeD_CharacterWindow, ZeD_WorldWindow }) do
+        local win = W and W.getWindow and W.getWindow(pn)
+        local c = win and win._mainContent
+        if c then
+            if fits(c._stacks) then return true end
+            for _, cs in ipairs(c._colStates or {}) do
+                if fits(cs.stacks) then return true end
+            end
+        end
+    end
+    return false
+end
+CT._isWholeStack = isWholeStack   -- (the test sim's way in)
+
+if ISInventoryPaneContextMenu and ISInventoryPaneContextMenu.doGrabMenu and not ISInventoryPaneContextMenu._zedGrabWrapped then
+    ISInventoryPaneContextMenu._zedGrabWrapped = true
+    local origGrabMenu = ISInventoryPaneContextMenu.doGrabMenu
+    ISInventoryPaneContextMenu.doGrabMenu = function(context, items, player)
+        local ok, whole = pcall(isWholeStack, items, player)
+        if ok and whole then
+            local dest = getPlayerInventory(player).inventory
+            -- (as the game's own stack row: a corpse or generator, or a thing the bag refuses, gets no Grab at all)
+            if isForceDropHeavyItem(items[1]) or not dest:isItemAllowed(items[1]) then return end
+            context:addOption(getText("ContextMenu_Grab_one"), items, ISInventoryPaneContextMenu.onGrabOneItems, player)
+            context:addOption(getText("ContextMenu_Grab_half"), items, ISInventoryPaneContextMenu.onGrabHalfItems, player)
+            context:addOption(getText("ContextMenu_Grab_all"), items, ISInventoryPaneContextMenu.onGrabItems, player)
+            return
+        end
+        return origGrabMenu(context, items, player)
+    end
 end

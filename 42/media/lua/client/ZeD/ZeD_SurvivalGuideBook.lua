@@ -93,7 +93,8 @@ ZeD.GuideAds = {
 local TOP = 34
 
 local INK = { r = 0.137, g = 0.165, b = 0.227 }
--- PAPER is the stock's own color, kept for words printed in it on ink; PAGE is the sheet as drawn, at the
+-- PAPER is the stock's own color (the thumb index's number on its dark tab; the ads never print in it: one ink,
+-- the director, Nov 22 2026); PAGE is the sheet as drawn, at the
 -- paper tone (Tokens.lua: no large near-white areas)
 local PAPER = { r = 0.961, g = 0.925, b = 0.824 }
 local PAGE = ZeD.paperTone(PAPER)
@@ -1574,7 +1575,9 @@ local function houseAdTry(w, u, g, sz, down)
         yy = yy + bp * U.LEAD
         text(F.text, l.s, ix, yy, bp, INK, l.w, "inner")
     end
-    -- the price in a black box at the right: its words, half its size clear on each side
+    -- the price in a ruled box at the right: its words, half its size clear on each side. The book prints in its one
+    -- ink on the paper, never paper-colored words on an ink block, so the box is the frame's weight of rule and the
+    -- price is in the ink (One ink, the director, Nov 22 2026)
     yy = yy + bp * U.LEAD * 0.8 * g
     local boxY = yy
     local pp = sz.price
@@ -1592,11 +1595,11 @@ local function houseAdTry(w, u, g, sz, down)
     local pH = unit5 * (0.64 + 0.36 * (math.max(#pls, 2) - 1))
     local px0 = ix + iw - priceW
     L.price = { x = px0, y = pY, w = priceW, h = pH, pad = pp * 0.5 }
-    rect(px0, pY, priceW, pH, INK, "price")
+    for i = 0, lw - 1 do border(px0 + i, pY + i, priceW - i * 2, pH - i * 2, "price") end
     local pc = px0 + priceW / 2
     for i, l in ipairs(pls) do
         local by = (#pls == 1) and (pY + pH * 0.6) or (pY + unit5 * (0.42 + 0.36 * (i - 1)))
-        text(F.sansB, l.s, pc - l.w / 2, by, pp, PAPER, l.w, "price", "price")
+        text(F.sansB, l.s, pc - l.w / 2, by, pp, INK, l.w, "price", "price")
     end
     -- the titles, each with its tick box, in a ruled box at the left
     local listW = iw - priceW - 10 * u
@@ -1952,6 +1955,7 @@ end
 function ZeD_GuideBook:onGainJoypadFocus(jd) self.joyfocus = jd end
 function ZeD_GuideBook:onLoseJoypadFocus(jd) self.joyfocus = nil end
 function ZeD_GuideBook:onJoypadDown(button, jd)
+    if ZeD.padStart and ZeD.padStart(button, jd, self.playerNum) then return end   -- (Start pauses: punch list 263)
     if button == Joypad.BButton then B.close(self.playerNum)
     elseif button == Joypad.LBumper then self:turn(-1)
     elseif button == Joypad.RBumper then self:turn(1)
@@ -1994,7 +1998,7 @@ end
 -- ---------------------------------------------------------------------------
 --- Open player pn's book on a topic (an id, tostring of a SurvivalGuideEntry, or a title key), else at its first
 --- spread. The game pauses while it is open, and the game's "Game Paused" box is hidden.
-function B.open(pn, want)
+function B.open(pn, want, atContents)
     pn = pn or 0
     local bk = B.books[pn]
     if not bk then
@@ -2010,6 +2014,10 @@ function B.open(pn, want)
         local id = want
         if not bk.byId[id] then for _, t in ipairs(bk.flat) do if t.titleKey == want then id = t.id end end end
         if bk.byId[id] then bk:goToTopic(id) end
+    elseif atContents then
+        -- (KISS #61: F1 with no tab topic opens on the contents, not the copyright and title pages; the spread that
+        -- holds the contents' first page, as goToPage finds it, without the page-turn sound)
+        bk.spread = math.floor(((bk.contentsPage or 3) + 1) / 2)
     else
         bk.spread = 1
     end

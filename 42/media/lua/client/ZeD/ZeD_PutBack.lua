@@ -43,6 +43,11 @@ PB.on = on
 local LEAD = { ISInventoryTransferAction = true, ISEquipWeaponAction = true, ISUnequipAction = true, ISWalkToTimedAction = true,
                ISPathFindAction = true, ISWaitWhileGettingUp = true, ISGetUpAction = true, ISOpenCloseDoor = true, ISGrabCorpseItem = true }
 local EQUIP = { ISEquipWeaponAction = true, ISUnequipAction = true }
+-- actions the game queues from the end of their own move in, on a later tick (a run of their own): the move is
+-- tied to them by the thing (PB.carried)
+local CARRY = { ISReadMapItem = true }
+PB.CARRY_MS = 30000    -- (the move's run is kept this long for the action that follows it)
+PB.carried = PB.carried or {}   -- item -> { chr, m (where it came from), ms }
 
 local tick = 0
 Events.OnTick.Add(function() tick = tick + 1 end)
@@ -50,6 +55,9 @@ Events.OnTick.Add(function() tick = tick + 1 end)
 local runs = {}       -- character -> the run being queued this tick
 local byMain = {}     -- main action -> its run
 PB.queuing = false    -- (ZeD's own moves back are never noted as a run)
+-- things on their way into the main inventory by a move the player asked for (an action marked _zedApart: ZeD's
+-- Move To, Loot all, a drag). They are never an action's leftovers to put back. item -> true (L1-3)
+PB.incoming = PB.incoming or {}
 -- (a test hook: zedqa_put_back.lua sets PB.debug for a line per step)
 local function trace(s) if PB.debug then print("[ZeD] PutBack: " .. s) end end
 
@@ -63,13 +71,29 @@ end
 -- an action queued: part of this tick's run for its character
 function PB.noted(action)
     if PB.queuing or not on() or type(action) ~= "table" then return end
+    -- a move the player asked for (ZeD's Move To, Loot all, a drag) is never part of an action's run, even when it
+    -- is queued in the same tick as the action; what it brings in is remembered so it is not taken for the
+    -- action's new thing either (QA lv_move 15) (L1-3)
+    if action._zedApart then
+        if action.Type == "ISInventoryTransferAction" and action.item then PB.incoming[action.item] = true end
+        return
+    end
     local chr = action.character
     if not (chr and instanceof(chr, "IsoPlayer") and chr:isLocalPlayer()) then return end
     local run = runs[chr]
     if not run or run.tick ~= tick then
-        run = { chr = chr, tick = tick, moved = {}, order = {}, gameBack = {}, equips = false,
+        -- a run of moves only, with no action of its own (the game's Read Map: the move in, and the read queued
+        -- by the move's end, ticks later): its moves are kept a while for the action that follows from them
+        if run and not run.main and #run.order > 0 then
+            for _, item in ipairs(run.order) do PB.carried[item] = { chr = chr, m = run.moved[item], ms = run.ms or 0 } end
+        end
+        run = { chr = chr, tick = tick, ms = getTimestampMs(), moved = {}, order = {}, gameBack = {}, equips = false,
                 hands = { chr:getPrimaryHandItem(), chr:getSecondaryHandItem() }, before = itemsOf(chr:getInventory()) }
         runs[chr] = run
+        -- (what has already arrived is in run.before, so it can never look new: it needs no remembering) (L1-3)
+        local arrived = {}
+        for item in pairs(PB.incoming) do if run.before[item] then arrived[#arrived + 1] = item end end
+        for _, item in ipairs(arrived) do PB.incoming[item] = nil end
     end
     local t = action.Type
     local main = chr:getInventory()
@@ -90,6 +114,18 @@ function PB.noted(action)
         if run.main then byMain[run.main] = nil end
         run.main = action
         byMain[action] = run
+        -- the game's Read Map queues the read from the move's end (ISInventoryPaneContextMenu.onCheckMap called
+        -- again), a later tick: the move in is the read's own, tied by the map (QA MP53, Nov 27 2026)
+        local item = action.item
+        local c = item and PB.carried[item]
+        if c then
+            PB.carried[item] = nil
+            if CARRY[t] and c.chr == chr and c.m and getTimestampMs() - c.ms <= PB.CARRY_MS and not run.moved[item] then
+                run.order[#run.order + 1] = item
+                run.moved[item] = c.m
+                trace("  carried in: " .. tostring(item:getFullType()) .. " from the run before")
+            end
+        end
     end
 end
 
@@ -119,9 +155,27 @@ local function finish(run)
     -- one thing used up and something new in its place (an opened can, an empty bottle): that goes back there
     if #gone == 1 then
         local fresh = {}
-        for item in pairs(now) do if not run.before[item] and not run.moved[item] then fresh[#fresh + 1] = item end end
+        for item in pairs(now) do if not run.before[item] and not run.moved[item] and not PB.incoming[item] then fresh[#fresh + 1] = item end end
         if #fresh >= 1 and #fresh <= 2 then for _, item in ipairs(fresh) do backs[#backs + 1] = { item, gone[1].src } end end
     end
+    -- An action whose thing stays out while it is used after the action ends: the game's Read Map ends with the
+    -- paper up (ISReadMapItem:showUI), and the window shuts when the map leaves the main inventory. It is marked
+    -- _zedBackLater (Overrides/PaperMap.lua) and its moves back wait until the paper is put away (PB.release).
+    -- (QA MP53 / J29, the director's call, Nov 27 2026: with Put things back on, a read map goes back where it
+    -- came from, like any other thing.)
+    local mainA = run.main
+    if mainA and mainA._zedBackLater and mainA.item and (#backs > 0 or run.equips) then
+        PB.held[mainA.item] = { run = run, backs = backs }
+        trace("  held until " .. tostring(mainA.item:getFullType()) .. " is put away")
+        return
+    end
+    PB.queueBacks(run, backs)
+end
+
+-- the moves back and the hands as they were, by the game's own actions
+function PB.queueBacks(run, backs)
+    local chr = run.chr
+    local main = chr:getInventory()
     PB.queuing = true
     local ok, err = pcall(function()
         local held = { chr:getPrimaryHandItem(), chr:getSecondaryHandItem() }
@@ -146,7 +200,21 @@ local function finish(run)
     PB.queuing = false
     if not ok then print("[ZeD] PutBack: " .. tostring(err)) end
     PB.last = { backs = #backs, equips = run.equips }   -- (the last run's result, for zedqa_put_back.lua)
-    trace("  " .. #backs .. " back, " .. #gone .. " used up")
+    trace("  " .. #backs .. " back")
+end
+
+-- runs whose moves back wait for a thing to be put away (an item -> { run, backs })
+PB.held = PB.held or {}
+--- The thing is put away (the paper map folded: MapsTab.closePopout): its run's moves back go now. A thing
+--- that has left the main inventory since is left where it is (the game's move checks it).
+function PB.release(item)
+    local h = item and PB.held[item]
+    if not h then return false end
+    PB.held[item] = nil
+    if not on() then return false end
+    local ok, err = pcall(PB.queueBacks, h.run, h.backs)
+    if not ok then print("[ZeD] PutBack: " .. tostring(err)) end
+    return ok
 end
 
 -- wraps the queue once: it runs at load and again at game boot, and the _zedPutBack flag on vanilla's table

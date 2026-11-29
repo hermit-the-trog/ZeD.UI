@@ -5,8 +5,8 @@
 --            the scale word picks vanilla's low / middle / high word, and a frame makes no new zone tables.
 --   HEALTH   the four blocks (Moodles, Fitness, Regularity, Muscle Strain) from a stand-in read: rows, the picked exercise
 --            in the wash, a Regularity row picks the exercise for the band, the measure equals the draw.
---   SOURCE   what the approval asked that a stand-in cannot show: no gradient left on the Thermal tab, the Loadouts
---            switch drawn as radio buttons, the fill throttled (read on a clock, not every frame), the strings keyed.
+--   SOURCE   what the approval asked that a stand-in cannot show: no gradient left on the Thermal tab (the Loadouts
+--            switch's checks went with the add-on ZeD-GUI: Loadouts: its tests/source_sim.lua), the fill throttled (read on a clock, not every frame), the strings keyed.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/tab_fill_sim.lua
 -- It prints FAIL lines and a last line "tab_fill_sim: N checks, M failed", and exits 1 if any failed.
 
@@ -263,6 +263,11 @@ do
             read = function() return { dd = {}, presets = {}, battery = true, hasBattery = true, charge = 0.8, min = 88000, max = 108000 } end,
             heardLines = function() return HEARD end,
         }
+        -- (QA B2, Nov 27 2026: the headphones row follows the game's rule, a portable set that is not a TV)
+        ZeD.TwoWay = { press = noop, phonesOk = function(dd)
+            return dd ~= nil and dd.getIsPortable ~= nil and dd.getIsPortable() == true
+                and not (dd.getIsTelevision ~= nil and dd.getIsTelevision() == true)
+        end }
         local chunk, err = loadstring(src:sub(a, b - 1), "=RadioTab.lua (cut)")
         check("the radio fill cuts and loads", chunk ~= nil, err)
         if chunk then
@@ -319,7 +324,8 @@ do
                 for _, r in ipairs(tw.fill.power) do out[r.id] = r end
                 return out
             end
-            -- a TV: the numbers its dial shows, the headphones row kept (its PHONES jack works), no frequency range
+            -- a TV: the numbers its dial shows, no headphones row (QA B2, Nov 27 2026: the game takes none on a TV), no
+            -- frequency range
             DD = { getIsTwoWay = function() return false end, getIsTelevision = function() return true end }
             PRESETS = { { name = "", freq = 200 }, { name = "", freq = 201 }, { name = "", freq = 5000 } }
             ZeD.Rtv.stopOf = function(f)
@@ -330,13 +336,17 @@ do
             pr = tw.fill.presets
             local pw = powerIds()
             check("a TV: no frequency range", pw["fill:radio:range"] == nil)
-            check("a TV: its headphones row kept", pw["fill:radio:phones"] ~= nil)
+            check("a TV: no headphones row", pw["fill:radio:phones"] == nil)
             check("a TV: its channels by the dial's number", pr[1].value == "02" and pr[2].value == "03" and pr[3].value == nil,
                 tostring(pr[1].value) .. " " .. tostring(pr[2].value) .. " " .. tostring(pr[3].value))
             -- a radio keeps its frequency range
             DD = {}
             draw()
             check("a radio keeps its frequency range", powerIds()["fill:radio:range"] ~= nil)
+            -- a portable radio keeps its headphones row
+            DD = { getIsPortable = function() return true end }
+            draw()
+            check("a portable radio keeps its headphones row", powerIds()["fill:radio:phones"] ~= nil)
         end
     end
     local en = readFile("42/media/lua/shared/Translate/EN/UI.json") or ""
@@ -351,33 +361,8 @@ do
     check("Thermal: Body Heat Generation read", th:find("getHeatGenerationUI", 1, true) ~= nil)
     check("Thermal: the readings no longer swap for a part", th:find("_renderDetailView(", 1, true) == nil)
     check("Thermal: the picked block's words made only on a change", th:find("c.data == data and c.part == part", 1, true) ~= nil)
-    local jl = readFile("42/media/lua/client/ZeD/ZeD_JournalLists.lua") or ""
-    check("Loadouts: the switch is radio buttons", jl:find("A.drawRadio(", 1, true) ~= nil)
-    check("Loadouts: no segmented pill left", jl:find("panel:drawRect(sx, y, sw, h, 1, ac.r", 1, true) == nil)
-    check("Loadouts: opens on a list", jl:find('L.all(p, "loadout")[1]', 1, true) ~= nil)
-    check("Loadouts: ready X of Y in the head", jl:find('"UI_ZeD_EqBar_Ready"', 1, true) ~= nil)
-    do
-        -- (design review C5: the band's three buttons have exactly one default button, Save loadout)
-        local src = jl:gsub("\r\n", "\n")
-        local a = src:find("local BAND_BTNS = {", 1, true)
-        local e = a and src:find("\n}\n", a, true)
-        local f = e and loadstring("return " .. src:sub(a + #"local BAND_BTNS = ", e + 1))
-        local ok, btns = false, nil
-        if f then ok, btns = pcall(f) end
-        local prim, ids = {}, {}
-        if ok and type(btns) == "table" then
-            for _, d in ipairs(btns) do
-                ids[#ids + 1] = d[1]
-                if d[4] == "primary" then prim[#prim + 1] = d[1] end
-            end
-        end
-        check("Loadouts band: three buttons, exactly one default (primary), Save loadout",
-            #ids == 3 and #prim == 1 and prim[1] == "carry" and btns[1][2] == "UI_ZeD_Lists_SaveCarryShort",
-            table.concat(ids, ",") .. " / " .. table.concat(prim, ","))
-        check("Loadouts band: the buttons draw with their variant",
-            src:find("function() BAND_FN[id](win) end, d[4],", 1, true) ~= nil)
-    end
-    check("Loadouts: the standing read on a clock", jl:find("now - c.at < 500", 1, true) ~= nil)
+    -- (the Loadouts page's checks went with ZeD_JournalLists.lua to the add-on ZeD-GUI: Loadouts, Nov 23 2026: its
+    -- tests/source_sim.lua, PAGE)
     local rt = readFile("42/media/lua/client/ZeD/RadioTab.lua") or ""
     check("Radio: the blocks read on a clock", rt:find("now - tw.fillAt >= 500", 1, true) ~= nil)
     check("Radio: a channel row tunes on its press", rt:find("O.recall(win._playerObj, dev, idx)", 1, true) ~= nil)

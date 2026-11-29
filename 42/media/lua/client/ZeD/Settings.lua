@@ -160,9 +160,16 @@ end
 -- ----- TEXT SIZE -----
 textSize = opts:addComboBox("textSize", ZeD.tr("UI_ZeD_Settings_TextSize"),
     ZeD.tr("UI_ZeD_Settings_TextSizeTip"))
-for i, label in ipairs(sizeLabels) do
-    textSize:addItem(ZeD.tr(label), sizeKeys[i] == "small")  -- default: small
+-- Default: Large on a screen under 1080 tall (the Deck, 720p), Small above. Only a default: a saved pick wins. (KISS #12)
+local defaultSizeKey = "small"
+do
+    local okH, _, screenH = pcall(function() return ZeD.Scale.screenSize() end)
+    if okH and type(screenH) == "number" and screenH < ZeD.Scale.BASE_H then defaultSizeKey = "large" end
 end
+for i, label in ipairs(sizeLabels) do
+    textSize:addItem(ZeD.tr(label), sizeKeys[i] == defaultSizeKey)  -- default: by screen height (KISS #12)
+end
+ZeD.Settings.defaultSizeKey = defaultSizeKey
 
 -- ----- STATUS COLORS -----
 -- Good, warning and bad everywhere (condition and health bars, their readings, checks and crosses): each theme's
@@ -188,6 +195,8 @@ local function applyScale(idx)
     if ZeD.Scale then
         ZeD.Scale.userScale = (type(v) == "number") and v or nil
         ZeD.Scale.refresh()   -- the Scale tick hook re-applies the theme and reopens the windows
+        -- (beast W36) OnTick stops while paused, so the re-theme runs now; the windows still reopen on resume
+        if ZeD.Scale.applyRootNow then pcall(ZeD.Scale.applyRootNow) end
     end
 end
 -- (onChange and onChangeApply both get the option, then the new index)
@@ -243,16 +252,6 @@ equipView:addItem(ZeD.tr("UI_ZeD_Settings_ViewList"), true)  -- default: the lis
 equipView:addItem(ZeD.tr("UI_ZeD_Settings_ViewDoll"), false)
 ZeD.Settings.equipViewOption = equipView
 
--- ----- RESTOCK -----
--- How the Equip tab's Restock and Unpack go (ZeD_Restock.lua reads it each time): Hardcore takes
--- from what is in reach now, Casual (the default) as containers come into reach, Accessible walks
--- the building for you. The choice lives here, never in a first-run question.
-local restock = opts:addComboBox("restock", ZeD.tr("UI_ZeD_Settings_Restock"), ZeD.tr("UI_ZeD_Settings_RestockTip"))
-restock:addItem(ZeD.tr("UI_ZeD_Settings_RestockHardcore"), false)
-restock:addItem(ZeD.tr("UI_ZeD_Settings_RestockCasual"), true)   -- default
-restock:addItem(ZeD.tr("UI_ZeD_Settings_RestockAccessible"), false)
-ZeD.Settings.restockOption = restock
-
 -- ----- THE OTHER VIEW CHOICES: all lists or all grids for the most used
 -- menus -----
 -- The inventory's view for every container that hasn't one of its own (each
@@ -265,9 +264,32 @@ ZeD.Settings.inventoryViewOption = invView
 -- The right-click menu: the strip of icons, or a list of words (ZeD_ContextList).
 local ctxStyle = opts:addComboBox("contextStyle", ZeD.tr("UI_ZeD_Settings_ContextMenu"),
     ZeD.tr("UI_ZeD_Settings_ContextMenuTip"))
-ctxStyle:addItem(ZeD.tr("UI_ZeD_Settings_ContextStrip"), true)   -- default: the strip
-ctxStyle:addItem(ZeD.tr("UI_ZeD_Settings_ViewList"), false)
+-- The order is unchanged (a saved 1 is still the strip, 2 the list); only the default moved to
+-- the word list for new players, and the strip stays a choice in ZeD setup (KISS #7).
+ctxStyle:addItem(ZeD.tr("UI_ZeD_Settings_ContextStrip"), false)
+ctxStyle:addItem(ZeD.tr("UI_ZeD_Settings_ViewList"), true)   -- default: the list (KISS #7)
 ZeD.Settings.contextStyleOption = ctxStyle
+-- The right-click menu on an item opens on its best guess (ZeD_MenuGuess.lua): Eat when hungry, the container just
+-- moved into, the last pick on that kind of item, its main use. Item 1 Off, item 2 On (an on/off row); On is the
+-- default, Lite too (it changes no look). (smart menu, the director, Nov 24 2026)
+local menuGuess = opts:addComboBox("menuGuess", ZeD.tr("UI_ZeD_Settings_MenuGuess"), ZeD.tr("UI_ZeD_Settings_MenuGuessTip"))
+menuGuess:addItem(getText("UI_Off"), false)
+menuGuess:addItem(getText("UI_On"), true)   -- default
+ZeD.Settings.menuGuessOption = menuGuess
+-- What you wear and hold: in their own group at the top of the inventory list (the default), or only on the
+-- Equipment tab, with one line at the list's end that opens the tab (InventoryRenderer, ContainerControls; KISS #11).
+local wornList = opts:addComboBox("wornInList", ZeD.tr("UI_ZeD_Settings_WornList"),
+    ZeD.tr("UI_ZeD_Settings_WornListTip"))
+wornList:addItem(ZeD.tr("UI_ZeD_Settings_WornListTop"), true)   -- default: a group at the top of the list
+wornList:addItem(ZeD.tr("UI_ZeD_Settings_WornListTab"), false)
+ZeD.Settings.wornListOption = wornList
+--- True when worn and held things are listed in the inventory list (the choice's first item, the default; true too
+--- before the option exists). (KISS #11)
+function ZeD.Settings.wornInList()
+    local o = ZeD.Settings.wornListOption
+    local ok, v = pcall(function() return o and o:getValue() end)
+    return not (ok and v == 2)
+end
 -- The watch you wear: a small one on the belt, outside the hand of its wrist
 -- (WatchMini.lua; its face pops the full watch up), or the full watch in the
 -- top right corner as before. No watch worn: the tape deck keys stay in the corner.
@@ -465,7 +487,9 @@ local solidInUse = opts:addComboBox("solidInUse", ZeD.tr("UI_ZeD_Settings_SolidI
 solidInUse:addItem(getText("UI_Off"), true)   -- default
 solidInUse:addItem(getText("UI_On"), false)
 ZeD.Settings.solidInUseOption = solidInUse
-ZeD.Settings.solidInUse = function() return (liveIdx(solidInUse) or 1) == 2 end
+-- (QA's visual noise audit, ZeD setup, Nov 20 2026: "Make it the rule: a window in use is solid." The option stays
+-- saved and settable, so nothing that writes it breaks, but a window in use is always solid now and the row is gone.)
+ZeD.Settings.solidInUse = function() return true end
 -- Blink the low-health pixel: the Character window's health pixel blinks at 20% health and under
 -- (ZeD_Window.pixelLit reads this every frame, so a pick holds at once). Off holds it solid red,
 -- for anyone who finds a blink hard to bear. On for a new player.
@@ -474,7 +498,22 @@ local healthBlink = opts:addComboBox("healthBlink", ZeD.tr("UI_ZeD_Settings_Heal
 healthBlink:addItem(getText("UI_Off"), false)
 healthBlink:addItem(getText("UI_On"), true)   -- default
 ZeD.Settings.healthBlinkOption = healthBlink
-ZeD.Settings.healthBlink = function() return (liveIdx(healthBlink) or 2) == 2 end
+-- (QA's visual noise audit, ZeD setup, Nov 20 2026: "A setting for one pixel. Pick solid red and be done." The pixel
+-- holds solid red at low health whatever the saved option says; the option stays saved, its row is gone.)
+ZeD.Settings.healthBlink = function() return false end
+-- Item-colored tiles (the director, Nov 16 2026): each grid tile in the inventory takes a soft tint of its item's
+-- main color in place of the plain fill (InventoryRenderer's gridTint reads this every frame). Off for a new player.
+local gridTint = opts:addComboBox("gridTint", ZeD.tr("UI_ZeD_Settings_GridTint"), ZeD.tr("UI_ZeD_Settings_GridTintTip"))
+gridTint:addItem(getText("UI_Off"), true)   -- default
+gridTint:addItem(getText("UI_On"), false)
+ZeD.Settings.gridTintOption = gridTint
+-- (QA's visual noise audit, ZeD setup, Nov 20 2026: "let Full turn it on and Lite off." The tiles follow Style: tinted
+-- in Full, plain in Lite. The option stays saved, its row is gone. ZeD.Settings.lite is defined further down and read
+-- when this runs, as things draw.)
+ZeD.Settings.gridTint = function()
+    local lite = ZeD.Settings.lite
+    return not (lite and lite())
+end
 -- Controller highlight: how the element the controller is on is marked (ZeD.Focus draws it and
 -- reads ZeD.Settings.focusStyle() every frame). The pointing hand for a new player.
 local focusKeys   = { "hand", "corners", "wash", "ants" }
@@ -529,18 +568,9 @@ ZeD.Settings.hiddenActions = function()
     return (ok and hiddenKeys[tonumber(i) or 1]) or "folded"
 end
 
--- ----- LOADOUTS AND OUTFITS (one switch for all of it; Restock follows
--- Loadouts) -----
--- The Equip tab's Loadouts fold and its to-do, the Journal's Loadouts page, the item card's Lists mark, the
--- right-click Save to outfit / Save to loadout, the controller's Loadouts ring, and Restock with its pinned
--- list. Off hides them all and Restock does nothing; the saved loadouts and outfits stay with the character,
--- so turning it back on brings every one back. Each place asks ZeD.Lists.on() as it draws, so a change applies
--- at once. Off for a new player; a player who had ZeD before this switch keeps it on (see the additions, below).
-local loadouts = opts:addComboBox("loadouts", ZeD.tr("UI_ZeD_Settings_Loadouts"), ZeD.tr("UI_ZeD_Settings_LoadoutsTip"))
-loadouts:addItem(getText("UI_Off"), true)   -- default
-loadouts:addItem(getText("UI_On"), false)   -- (item 1 Off, item 2 On: ZeD setup's on/off switch)
-ZeD.Settings.loadoutsOption = loadouts
-ZeD.Settings.loadoutsOn = function() return (loadouts:getValue() or 1) == 2 end
+-- (1.0, Nov 23 2026) Loadouts and outfits, and Restock, are the add-on ZeD-GUI: Loadouts now: it makes the two
+-- options under its own owner (ZeDLoadouts) and carries a player's saved "loadouts" and "restock" from ZeD_UI's
+-- lines with ZeD.Settings.savedValue, below.
 
 -- ----- THE ADDITIONS' PRESET -----
 -- Vanilla (a new player's start), Vanilla Plus, Vanilla Accessible, or Custom: what the switches for the things
@@ -568,12 +598,71 @@ for _, sc in ipairs({
     { "screenWheels",    "wheels",    "UI_ZeD_Settings_ScreenWheels" },
     { "screenCharInfo",  "charinfo",  "UI_ZeD_Settings_ScreenCharInfo" },
     { "screenConsole",   "console",   "UI_ZeD_Settings_ScreenConsole" },   -- (debug mode only: the Lua console)
+    -- (the game's red error box: ZeD hides it and stands its own notice there; On brings the game's box back,
+    -- ZeD_ErrorBox.lua) (Error box, the director, Nov 22 2026)
+    { "screenErrorBox",  "errorbox",  "UI_ZeD_Settings_ScreenErrorBox" },
 }) do
     local o = opts:addComboBox(sc[1], ZeD.tr(sc[3]), ZeD.tr(sc[3] .. "Tip"))
     o:addItem(getText("UI_Off"), true)   -- default: ZeD's
     o:addItem(getText("UI_On"), false)   -- the game's own
     ZeD.Settings.screenOptions[sc[2]] = o
     if ZeD.Safe and ZeD.Safe.setPieceOption then ZeD.Safe.setPieceOption(sc[2], o) end
+end
+
+-- ----- LITE OR FULL (beta 21, the director, Nov 18 2026) -----
+-- One switch in place of the eight Immersive-or-Simple ones (action bar, belt, devices, watch, dash, guide, mods
+-- screen, identity card). The director: "If vanilla does it, so does Lite... Everything you can do in vanilla with
+-- very little extra." Lite: every one of those in its plain form, plain buttons (one bolder line, filled, Yes in the
+-- player's good color and No in the bad one from the game's Accessibility options), the watch a plain clock in the
+-- corner, one dashboard for every car, and the extras the game itself does not have put away. Full is the default.
+-- The eight old switches stay in ModOptions.ini (a save from before keeps reading) but no longer show; each helper
+-- below now answers from this one.
+local lookStyle = opts:addComboBox("lookStyle", ZeD.tr("UI_ZeD_Settings_LookStyle"), ZeD.tr("UI_ZeD_Settings_LookStyleTip"))
+lookStyle:addItem(ZeD.tr("UI_ZeD_Settings_Full"), true)   -- default
+lookStyle:addItem(ZeD.tr("UI_ZeD_Settings_Lite"), false)
+ZeD.Settings.lookStyleOption = lookStyle
+-- (QA's bug hunt ST-1, Nov 20 2026: an upgrade from beta 20 ignored the eight Simple switches. A player who had all
+-- eight on, the whole plain look, starts in Lite, once (Lua/ZeD_style_carry.txt remembers); one who had some on
+-- starts in Full, as the change note says.)
+local CARRY_FILE = "ZeD_style_carry.txt"
+function ZeD.Settings.carryStyle()
+    local ok, r = pcall(function() return getFileReader(CARRY_FILE, false) end)
+    if ok and r then pcall(function() r:close() end); return false end
+    local all = true
+    for _, id in ipairs({ "actionBar", "beltStyle", "devicesStyle", "watchStyle", "dashStyle", "guideStyle", "modsStyle", "identityStyle" }) do
+        local o = opts.dict and opts.dict[id]
+        local okv, v = pcall(function() return o and o:getValue() end)
+        if not (okv and v == 2) then all = false; break end
+    end
+    local wok, w = pcall(function() return getFileWriter(CARRY_FILE, true, false) end)
+    if wok and w then pcall(function() w:write("1"); w:close() end) end
+    if all and lookStyle:getValue() ~= 2 then
+        lookStyle:setValue(2)
+        if PZAPI and PZAPI.ModOptions and PZAPI.ModOptions.save then pcall(PZAPI.ModOptions.save, PZAPI.ModOptions) end
+        return true
+    end
+    return false
+end
+if Events and Events.OnMainMenuEnter then Events.OnMainMenuEnter.Add(function() pcall(ZeD.Settings.carryStyle) end) end
+
+--- True in Lite (read as things draw, so a change applies at once).
+function ZeD.Settings.lite()
+    local ok, v = pcall(lookStyle.getValue, lookStyle)
+    return ok and v == 2
+end
+
+-- ----- THE MAP, ALWAYS LIGHT (beta 21, the director, Nov 19 2026) -----
+-- "a toggle for seeing, in dark mode, seeing the map in light mode. Similar to how you can be in dark mode in
+-- Outlook, but still read the message in light mode." Follows the theme (the default) or Always light: the Survey map
+-- takes its Light colors whatever the theme, but in High contrast, which keeps its own (MapsSurvey.lua M.key).
+local mapLight = opts:addComboBox("mapLight", ZeD.tr("UI_ZeD_Settings_MapLight"), ZeD.tr("UI_ZeD_Settings_MapLightTip"))
+mapLight:addItem(ZeD.tr("UI_ZeD_Settings_MapFollows"), true)   -- default
+mapLight:addItem(ZeD.tr("UI_ZeD_Settings_MapAlwaysLight"), false)
+ZeD.Settings.mapLightOption = mapLight
+--- True while the map is always light (read as it draws).
+function ZeD.Settings.mapLight()
+    local ok, v = pcall(mapLight.getValue, mapLight)
+    return ok and v == 2
 end
 
 -- ----- THE BELT'S FORM: a full and a simple version, as for the action bar -----
@@ -595,20 +684,18 @@ ZeD.Settings.devicesStyleOption = devicesStyle
 --- True while the devices are drawn as simple cards (read as they draw, so a change applies at once).
 --- watchSimple, dashSimple, guideSimple, modsSimple and identitySimple below answer the same for theirs.
 function ZeD.Settings.devicesSimple()
-    local ok, v = pcall(devicesStyle.getValue, devicesStyle)
-    return ok and v == 2
+    return ZeD.Settings.lite()   -- (Lite or Full, beta 21)
 end
 
 -- ----- THE WATCH'S FORM -----
 -- Immersive: the watch you wear, drawn as itself (and the tape deck keys with none). Simple: a plain clock box with the
--- same readings and buttons, and a plain time box for the small one on the belt.
+-- same readings and buttons. (Lite has no watch on the belt: ZeD_Watch.lua W.beltMode.)
 local watchStyle = opts:addComboBox("watchStyle", ZeD.tr("UI_ZeD_Settings_WatchStyle"), ZeD.tr("UI_ZeD_Settings_WatchStyleTip"))
 watchStyle:addItem(ZeD.tr("UI_ZeD_Settings_Immersive"), true)   -- default
 watchStyle:addItem(ZeD.tr("UI_ZeD_Settings_ActionBarSimple"), false)
 ZeD.Settings.watchStyleOption = watchStyle
 function ZeD.Settings.watchSimple()
-    local ok, v = pcall(watchStyle.getValue, watchStyle)
-    return ok and v == 2
+    return ZeD.Settings.lite()   -- (Lite or Full, beta 21)
 end
 
 -- ----- THE DASHBOARD'S FORM -----
@@ -619,8 +706,9 @@ dashStyle:addItem(ZeD.tr("UI_ZeD_Settings_Immersive"), true)   -- default
 dashStyle:addItem(ZeD.tr("UI_ZeD_Settings_ActionBarSimple"), false)
 ZeD.Settings.dashStyleOption = dashStyle
 function ZeD.Settings.dashSimple()
-    local ok, v = pcall(dashStyle.getValue, dashStyle)
-    return ok and v == 2
+    -- (beta 21: Lite's dash is not the plain strip but one pixel dash for every car, the black Dash Elite:
+    -- ZeD_Dashboard.lua D.LITE_DESIGN; the plain strip is retired with the Dashboard row)
+    return false
 end
 
 -- ----- THE SURVIVAL GUIDE'S FORM -----
@@ -631,8 +719,7 @@ guideStyle:addItem(ZeD.tr("UI_ZeD_Settings_Immersive"), true)   -- default
 guideStyle:addItem(ZeD.tr("UI_ZeD_Settings_ActionBarSimple"), false)
 ZeD.Settings.guideStyleOption = guideStyle
 function ZeD.Settings.guideSimple()
-    local ok, v = pcall(guideStyle.getValue, guideStyle)
-    return ok and v == 2
+    return ZeD.Settings.lite()   -- (Lite or Full, beta 21)
 end
 
 -- ----- THE MODS SCREEN'S FORM: a Simple view for newcomers, asked for on the Workshop -----
@@ -643,8 +730,7 @@ modsStyle:addItem(ZeD.tr("UI_ZeD_Settings_ActionBarVerbose"), true)   -- default
 modsStyle:addItem(ZeD.tr("UI_ZeD_Settings_ActionBarSimple"), false)
 ZeD.Settings.modsStyleOption = modsStyle
 function ZeD.Settings.modsSimple()
-    local ok, v = pcall(modsStyle.getValue, modsStyle)
-    return ok and v == 2
+    return ZeD.Settings.lite()   -- (Lite or Full, beta 21)
 end
 
 -- ----- THE IDENTITY CARD'S FORM: everything is either Immersive or Simple -----
@@ -654,8 +740,7 @@ identityStyle:addItem(ZeD.tr("UI_ZeD_Settings_Immersive"), true)   -- default
 identityStyle:addItem(ZeD.tr("UI_ZeD_Settings_ActionBarSimple"), false)
 ZeD.Settings.identityStyleOption = identityStyle
 function ZeD.Settings.identitySimple()
-    local ok, v = pcall(identityStyle.getValue, identityStyle)
-    return ok and v == 2
+    return ZeD.Settings.lite()   -- (Lite or Full, beta 21)
 end
 
 -- ----- THE HIDDEN FACTS: Vanilla Plus gates them; only Vanilla Access opens them from the start -----
@@ -703,6 +788,22 @@ uiSounds:addItem(getText("UI_Off"), false)
 ZeD.Settings.uiSoundsOption = uiSounds
 ZeD.Settings.uiSoundVolume = function() return uiSoundKeys[liveIdx(uiSounds) or 1] or 1 end
 
+-- ----- ADDITIONAL APPLIANCE SUPPORT (Nov 15 2026, appliances) -----
+-- Makes more of the game's appliances work, the espresso machine first (Appliances.lua reads it each time a menu or
+-- the A prompt is built, so a change applies at once). An addition, shown in ZeD setup's Additions group, and off in every
+-- preset, Vanilla Plus included: a player gets it only by switching it on. Off, ZeD adds nothing to any appliance.
+local appliances = onSwitch("appliances", "UI_ZeD_Settings_Appliances", "UI_ZeD_Settings_AppliancesTip")
+ZeD.Settings.appliancesOption = appliances
+ZeD.Settings.appliancesOn = function() return (appliances:getValue() or 1) == 2 end
+
+-- ----- ATTACH LOOTED TOOLS AND WEAPONS (smart attach, the director, Nov 24 2026) -----
+-- A plain take of something that hangs on the belt or back puts it on an empty slot, and a weapon that breaks in the
+-- hands is swapped for the most worn spare (ZeD_SmartAttach.lua reads it each time, so a change applies at once).
+-- An addition: on in the Access preset, off in Vanilla and Plus (and so in Lite).
+local smartAttach = onSwitch("smartAttach", "UI_ZeD_Settings_SmartAttach", "UI_ZeD_Settings_SmartAttachTip")
+ZeD.Settings.smartAttachOption = smartAttach
+ZeD.Settings.smartAttachOn = function() return (smartAttach:getValue() or 1) == 2 end
+
 -- ----- THE KEYS OF THE OPTION NAMES -----
 -- ModOptions keeps each name as the text the option was made with, which is read once, here at
 -- file load, so the test language could never stretch it. Each option also keeps the key of its
@@ -716,22 +817,25 @@ do
         statusColors = "UI_ZeD_Settings_StatusColors",
         moodlePlace = "UI_ZeD_Settings_Moodles", equipView = "UI_ZeD_Settings_EquipView",
         inventoryView = "UI_ZeD_Settings_Inventory", contextStyle = "UI_ZeD_Settings_ContextMenu",
+        menuGuess = "UI_ZeD_Settings_MenuGuess",
+        wornInList = "UI_ZeD_Settings_WornList",
         watchPlace = "UI_ZeD_Settings_Watch", actionBar = "UI_ZeD_Settings_ActionBar",
         charAccent = "UI_ZeD_Settings_CharAccent", worldAccent = "UI_ZeD_Settings_WorldAccent",
         glyphDisplay = "UI_ZeD_Settings_Glyphs", inputModeLock = "UI_ZeD_Settings_InputLock",
         safeMode = "UI_ZeD_Settings_SafeMode", testLanguage = "UI_ZeD_Settings_TestLanguage",
         putBack = "UI_ZeD_Settings_PutBack", seeThrough = "UI_ZeD_Settings_SeeThrough",
-        solidInUse = "UI_ZeD_Settings_SolidInUse", healthBlink = "UI_ZeD_Settings_HealthBlink", focusStyle = "UI_ZeD_Settings_FocusStyle",
+        solidInUse = "UI_ZeD_Settings_SolidInUse", healthBlink = "UI_ZeD_Settings_HealthBlink", gridTint = "UI_ZeD_Settings_GridTint", focusStyle = "UI_ZeD_Settings_FocusStyle",
         hiddenActions = "UI_ZeD_Settings_HiddenActions",
         messagesCatch = "UI_ZeD_Settings_MsgCatch", messagesToast = "UI_ZeD_Settings_MsgToast", haloBubble = "UI_ZeD_Settings_HaloBubble", hintStrip = "UI_ZeD_Settings_HintStrip",
         sandboxInGame = "UI_ZeD_Settings_SandboxIG", dimRead = "UI_ZeD_Settings_DimRead",
         ammoBox = "UI_ZeD_Settings_AmmoBox", readMarks = "UI_ZeD_Settings_ReadMarks", readNext = "UI_ZeD_Settings_ReadNext",
         dashLamps = "UI_ZeD_Settings_DashLamps", moodleNotices = "UI_ZeD_Settings_MoodleNotices",
-        loadouts = "UI_ZeD_Settings_Loadouts", additionsPreset = "UI_ZeD_Settings_Preset",
+        additionsPreset = "UI_ZeD_Settings_Preset",
         screenWindows = "UI_ZeD_Settings_ScreenWindows", screenBelt = "UI_ZeD_Settings_ScreenBelt",
         screenWatch = "UI_ZeD_Settings_ScreenWatch", screenDashboard = "UI_ZeD_Settings_ScreenDashboard",
         screenMoodles = "UI_ZeD_Settings_ScreenMoodles", screenWheels = "UI_ZeD_Settings_ScreenWheels",
-        screenCharInfo = "UI_ZeD_Settings_ScreenCharInfo", screenConsole = "UI_ZeD_Settings_ScreenConsole", beltStyle = "UI_ZeD_Settings_Belt",
+        screenCharInfo = "UI_ZeD_Settings_ScreenCharInfo", screenConsole = "UI_ZeD_Settings_ScreenConsole",
+        screenErrorBox = "UI_ZeD_Settings_ScreenErrorBox", beltStyle = "UI_ZeD_Settings_Belt",
         devicesStyle = "UI_ZeD_Settings_Devices", watchStyle = "UI_ZeD_Settings_WatchStyle", dashStyle = "UI_ZeD_Settings_Dash",
         guideStyle = "UI_ZeD_Settings_Guide", modsStyle = "UI_ZeD_Settings_Mods", identityStyle = "UI_ZeD_Settings_Identity",
         hiddenFacts = "UI_ZeD_Settings_HiddenFacts",
@@ -739,6 +843,11 @@ do
         wheelToggle = "UI_ZeD_Settings_WheelToggle", wheelDeadZone = "UI_ZeD_Settings_WheelDeadZone",
         autoLearn = "UI_ZeD_Settings_AutoLearn", runSneak = "UI_ZeD_Settings_RunSneak",
         uiSounds = "UI_ZeD_Settings_UiSounds",
+        appliances = "UI_ZeD_Settings_Appliances",
+        smartAttach = "UI_ZeD_Settings_SmartAttach",   -- (smart attach, the director, Nov 24 2026)
+        -- (QA B10-1) Style and Map had no entry, so they had no default: Defaults skipped them and the help
+        -- band showed no "Default:" for them
+        lookStyle = "UI_ZeD_Settings_LookStyle", mapLight = "UI_ZeD_Settings_MapLight",
     }
     for id, key in pairs(nameKeys) do
         local o = opts.dict and opts.dict[id]
@@ -769,46 +878,65 @@ local function setUpAdditions()
     local OFF, ON = 1, 2
     local CUSTOM = 4
     local CUSTOM_FILE = "ZeD_custom_additions.txt"   -- (Zomboid/Lua: <option id>=<item>, a line each)
-    -- every addition a preset sets, by option id (restock: 1 Hardcore, 2 Casual, 3 Accessible)
+    -- every addition a preset sets, by option id; an add-on's option joins with ZeD.Options.joinPreset (below), its
+    -- key "<owner>.<id>" (an option ZeD makes for an add-on, owner ZeD_UI, keeps its plain id)
     local IDS = { "ammoBox", "readMarks", "readNext", "dimRead", "dashLamps", "moodleNotices",
-                  "messagesCatch", "messagesToast", "putBack", "sandboxInGame", "loadouts", "restock", "devicesStyle", "watchStyle", "dashStyle",
-                  "guideStyle", "modsStyle", "identityStyle", "haloBubble", "hiddenFacts", "autoLearn" }
+                  "messagesCatch", "messagesToast", "putBack", "sandboxInGame", "devicesStyle", "watchStyle", "dashStyle",
+                  "guideStyle", "modsStyle", "identityStyle", "haloBubble", "hiddenFacts", "autoLearn", "appliances",
+                  "smartAttach" }   -- (smart attach, the director, Nov 24 2026)
     -- THE PRESETS, by the preset's item: the item each addition is set to. An id a preset leaves out is left as
-    -- it is and does not count when the values are matched to a preset (Vanilla leaves Restock: it does nothing
-    -- while Loadouts is off). A new addition joins by putting its id in IDS and a row in each preset,
-    -- as the Full-or-simple rows did (Immersive for Vanilla Plus, Simple for Vanilla Accessible).
+    -- it is and does not count when the values are matched to a preset. A new addition of ZeD's joins by putting
+    -- its id in IDS and a row in each preset, as the Full-or-simple rows did (Immersive for Vanilla Plus, Simple
+    -- for Vanilla Accessible); an add-on's by ZeD.Options.joinPreset.
     local PRESETS = {
         -- 1 Vanilla: every addition off
         { ammoBox = OFF, readMarks = OFF, readNext = OFF, dimRead = OFF, dashLamps = OFF, moodleNotices = OFF,
-          messagesCatch = OFF, messagesToast = OFF, putBack = OFF, sandboxInGame = OFF, loadouts = OFF, haloBubble = OFF,
-          hiddenFacts = 1, autoLearn = OFF },
-        -- 2 Vanilla Plus: every addition on, Restock Casual
+          messagesCatch = OFF, messagesToast = OFF, putBack = OFF, sandboxInGame = OFF, haloBubble = OFF,
+          hiddenFacts = 1, autoLearn = OFF, appliances = OFF, smartAttach = OFF },
+        -- 2 Vanilla Plus: every addition on (Additional appliance support stays off: Nov 15 2026, appliances)
         { ammoBox = ON, readMarks = ON, readNext = ON, dimRead = ON, dashLamps = ON, moodleNotices = ON,
-          messagesCatch = ON, messagesToast = ON, putBack = ON, sandboxInGame = ON, loadouts = ON, restock = 2,
+          messagesCatch = ON, messagesToast = ON, putBack = ON, sandboxInGame = ON,
           devicesStyle = 1, watchStyle = 1, dashStyle = 1, guideStyle = 1, modsStyle = 1, identityStyle = 1, haloBubble = ON,
-          hiddenFacts = 1, autoLearn = OFF },
-        -- 3 Vanilla Accessible: every addition on, Restock Accessible
+          hiddenFacts = 1, autoLearn = OFF, appliances = OFF, smartAttach = OFF },
+        -- 3 Vanilla Accessible: every addition on (Additional appliance support off, as in every preset)
         { ammoBox = ON, readMarks = ON, readNext = ON, dimRead = ON, dashLamps = ON, moodleNotices = ON,
-          messagesCatch = ON, messagesToast = ON, putBack = ON, sandboxInGame = ON, loadouts = ON, restock = 3,
+          messagesCatch = ON, messagesToast = ON, putBack = ON, sandboxInGame = ON,
           devicesStyle = 2, watchStyle = 2, dashStyle = 2, guideStyle = 2, modsStyle = 2, identityStyle = 2, haloBubble = ON,
-          hiddenFacts = 2, autoLearn = ON },
+          hiddenFacts = 2, autoLearn = ON, appliances = OFF, smartAttach = ON },   -- (smart attach: Access only)
     }
     ZeD.Settings.ADDITION_IDS = IDS
     ZeD.Settings.ADDITION_PRESETS = PRESETS
 
-    local function opt(id) return opts.dict and opts.dict[id] end
+    -- an addition's option by its key: ZeD's own by id, an add-on's by "<owner>.<id>" (ZeD.Options.joinPreset)
+    local function opt(id)
+        local own, oid = string.match(id, "^([%w_]+)%.([%w_]+)$")
+        if own then
+            local zo = PZAPI and PZAPI.ModOptions and PZAPI.ModOptions:getOptions(own)
+            return zo and zo.dict and zo.dict[oid] or nil
+        end
+        return opts.dict and opts.dict[id]
+    end
     local function live(id) local o = opt(id); return o and liveIdx(o) end      -- the pick on the screen
     local function stored(id) local o = opt(id); return o and o:getValue() end  -- the value applied
     -- the preset the values make (read(id): an addition's item), else Custom
+    -- (QA's complexity audit, Nov 20 2026: the retired style rows still counted, so a beta 20 player with one Simple
+    -- pick read Custom with no row to put right. They are hidden now and leave the comparison.)
+    local HIDDEN = { devicesStyle = true, watchStyle = true, dashStyle = true, guideStyle = true, modsStyle = true, identityStyle = true }
     local function presetOf(read)
         for i, set in ipairs(PRESETS) do
             local same = true
             for id, v in pairs(set) do
-                if read(id) ~= v then same = false; break end
+                if not HIDDEN[id] and read(id) ~= v then same = false; break end
             end
             if same then return i end
         end
         return CUSTOM
+    end
+    --- (QA B3-2, the director: "Keep and show them") true while the APPLIED additions are not the Vanilla preset.
+    --- A player who reached Lite with extras on (the beta 20 carry, an early beta 21 Lite pick, a setup file) keeps
+    --- them, and ZeD setup shows the Additions group in Lite until they are back on Vanilla.
+    function ZeD.Settings.additionsOffVanilla()
+        return presetOf(stored) ~= 1
     end
 
     -- the Custom set: kept in the file at Apply; held for the screen while a preset is tried over it
@@ -835,7 +963,7 @@ local function setUpAdditions()
         local ok2 = pcall(function()
             local l = r:readLine()
             while l do
-                local id, v = l:match("^(%w+)=(%d+)")
+                local id, v = l:match("^([%w_%.]+)=(%d+)")   -- (an add-on's key is "<owner>.<id>")
                 if id then out[id] = tonumber(v) end
                 l = r:readLine()
             end
@@ -888,10 +1016,58 @@ local function setUpAdditions()
         end
         ZeD.Settings.syncAdditionsPreset()
     end
+    -- (beta 21) Lite picked: the additions are set to the Vanilla preset, as a pick of Vanilla would ("If vanilla does
+    -- it, so does Lite"; the Custom set is held and kept as a pick of a preset keeps it). Back to Full, the Additions
+    -- group shows again and any preset can be picked there.
+    function ZeD.Settings.pickAdditionsPreset(i)
+        local el = additionsPreset.element
+        if el then el.selected = i end
+        additionsPreset.onChange(nil, i)
+    end
+    -- (QA's complexity audit BUG 1, Nov 20 2026: Lite picked on the Select wheel set the option only, so the additions
+    -- stayed as they were. Every way to pick Lite now puts the Vanilla preset onto the options themselves.)
+    function ZeD.Settings.liteAdditions()
+        for id, v in pairs(PRESETS[1] or {}) do
+            local o = opt(id)   -- (an add-on's joined option too)
+            if o and o.setValue then pcall(o.setValue, o, v) end
+        end
+        if additionsPreset.setValue then pcall(additionsPreset.setValue, additionsPreset, 1) end
+        pcall(ZeD.Settings.pickAdditionsPreset, 1)
+    end
+    -- (beast W35) on the options screens a Lite pick changes the controls only, until Apply: liteAdditions wrote the
+    -- stored values at once, so Discard could not bring the additions back. The Select wheel, which saves at once,
+    -- still calls liteAdditions itself (ZeD_DpadWheels.lua Z.actionBarWheel).
+    -- (QA B6-4) Lite picked keeps the additions' picks as they were (liteFrom); Full picked again puts them back, so
+    -- an Apply pressed later for anything else does not save every addition Off. Only while they still read Vanilla:
+    -- a pick made in between is the player's and stays.
+    local liteFrom = nil
+    lookStyle.onChange = function(_, sel)
+        sel = tonumber(sel)
+        if sel == 2 then
+            if not liteFrom then
+                liteFrom = {}
+                for _, id in ipairs(IDS) do liteFrom[id] = live(id) end
+            end
+            pcall(ZeD.Settings.pickAdditionsPreset, 1)
+        elseif sel == 1 and liteFrom then
+            local back = liteFrom
+            liteFrom = nil
+            if presetOf(live) ~= 1 then return end   -- (changed since Lite: left as the player set them)
+            busy = true
+            for _, id in ipairs(IDS) do
+                local o, v = opt(id), back[id]
+                -- (only a control on the screen: with no screen, setLive would write the stored value)
+                if o and o.element and v and o.values and o.values[v] then pcall(setLive, o, v) end
+            end
+            busy = false
+            ZeD.Settings.syncAdditionsPreset()
+        end
+    end
 
     -- Apply, on ZeD setup or the game's Mods page (MainOptions:apply calls each mod's options:apply())
     opts.apply = function(self)
         held = nil
+        liteFrom = nil   -- (applied: Full picked later starts from the stored picks) (QA B6-4)
         local want = presetOf(stored)
         if additionsPreset:getValue() ~= want then additionsPreset:setValue(want) end
         if want == CUSTOM then saveCustom(stored) end
@@ -947,13 +1123,17 @@ local function setUpAdditions()
         saveModOptions()
     end
     -- the options window's discard: the hand picks held for Custom go with the rest
-    function ZeD.Settings.forgetHeldCustom() held = nil end
+    function ZeD.Settings.forgetHeldCustom() held = nil; liteFrom = nil end
+    -- (QA B10-1) Defaults sets Style back to Full along with every addition: the picks Lite kept must not come back
+    function ZeD.Settings.forgetLiteFrom() liteFrom = nil end   -- (and the picks Lite kept) (QA B6-4)
 
     -- A player who had ZeD before the additions' switches has ZeD's lines in ModOptions.ini. An addition that
-    -- was on for them with no line of its own (Loadouts had no switch; a switch newer than their last save)
+    -- was on for them with no line of its own (a switch newer than their last save)
     -- starts on, as they had it: existing players keep their saved settings. Read here, at file load, before the game reads the
-    -- file into the options (a saved line still wins) and after the defaults above were noted.
-    local WAS_ON = { "ammoBox", "readMarks", "readNext", "dashLamps", "moodleNotices", "messagesCatch", "messagesToast", "loadouts" }
+    -- file into the options (a saved line still wins) and after the defaults above were noted. (An add-on's option
+    -- joined with ZeD.Options.joinPreset's wasOn gets the same, in ZeD.Settings.joinAddition below.)
+    local WAS_ON = { "ammoBox", "readMarks", "readNext", "dashLamps", "moodleNotices", "messagesCatch", "messagesToast" }
+    local iniHad, iniVal = false, {}   -- (every owner's saved lines, by "<owner>.<id>": joinAddition and savedValue)
     local ok, r = pcall(function() return getFileReader("ModOptions.ini", false) end)
     if ok and r then
         local had, has, val = false, {}, {}
@@ -962,10 +1142,13 @@ local function setUpAdditions()
             while l do
                 local id, v = l:match("|ZeD_UI|([%w_]+)|(%d*)")
                 if id then had = true; has[id] = true; val[id] = tonumber(v) end
+                local own, oid, ov = l:match("|([%w_]+)|([%w_]+)|(%d*)")
+                if own then iniVal[own .. "." .. oid] = tonumber(ov) or false end
                 l = r:readLine()
             end
         end)
         pcall(function() r:close() end)
+        iniHad = had
         savedHas = has
         if had then
             for _, id in ipairs(WAS_ON) do
@@ -977,13 +1160,46 @@ local function setUpAdditions()
             -- reading Custom. The Identity row joined in beta 6, and Hidden facts after beta 7.)
             if val.additionsPreset == 3 then
                 -- (Recipes skills teach joined the presets after the rest: item 2 is On)
-                for _, id in ipairs({ "devicesStyle", "watchStyle", "dashStyle", "identityStyle", "hiddenFacts", "autoLearn" }) do
+                -- (Attach looted tools and weapons joined on Nov 24 2026: an Access player gets it On, smart attach)
+                for _, id in ipairs({ "devicesStyle", "watchStyle", "dashStyle", "identityStyle", "hiddenFacts", "autoLearn", "smartAttach" }) do
                     local o = opt(id)
                     if o and not has[id] then o:setValue(2) end
                 end
             end
         end
     end
+
+    --- (1.0 add-on API) A value saved in ModOptions.ini as the game started, by its owner and option id: the item
+    --- number, false for a line with no number, nil when there is no line. (An add-on whose option moved from ZeD's
+    --- owner to its own carries the player's value with savedValue("ZeD_UI", id).)
+    function ZeD.Settings.savedValue(owner, id)
+        return iniVal[tostring(owner) .. "." .. tostring(id)]
+    end
+
+    --- (1.0 add-on API) An option joins the additions (ZeD.Options.joinPreset; shared/ZeD/AddonOptions.lua has the
+    --- fields): its key in IDS, its item in each preset, a change to it re-reads the preset, and wasOn for a player
+    --- who had ZeD's options saved with no line for it.
+    function ZeD.Settings.joinAddition(j)
+        if type(j) ~= "table" then return false end
+        local key = (j.owner == "ZeD_UI") and j.id or (tostring(j.owner) .. "." .. tostring(j.id))
+        local o = opt(key)
+        if not o then
+            if ZeD.Options and ZeD.Options.logOnce then
+                ZeD.Options.logOnce("join:" .. key, "joinPreset: no option " .. key .. " (make it before joining): left out")
+            end
+            return false
+        end
+        local have = false
+        for _, k in ipairs(IDS) do if k == key then have = true end end
+        if not have then IDS[#IDS + 1] = key end
+        for i = 1, #PRESETS do PRESETS[i][key] = j.presets and j.presets[i] or nil end
+        o.onChange = function() ZeD.Settings.syncAdditionsPreset() end
+        -- start on for a player who had ZeD before this option (their file has ZeD's lines, none for it)
+        if j.wasOn and iniHad and iniVal[tostring(j.owner) .. "." .. tostring(j.id)] == nil then o:setValue(j.wasOn) end
+        return true
+    end
+    -- the options that joined before this file loaded (an add-on's file loading first)
+    for _, j in ipairs(ZeD.Options and ZeD.Options.presetJoins or {}) do ZeD.Settings.joinAddition(j) end
 end
 setUpAdditions()
 
@@ -1066,6 +1282,10 @@ function ZeD.Settings.setSolidInUse(on)
 end
 function ZeD.Settings.setHealthBlink(on)
     healthBlink:setValue(on and 2 or 1)
+    saveModOptions()
+end
+function ZeD.Settings.setGridTint(on)
+    gridTint:setValue(on and 2 or 1)
     saveModOptions()
 end
 function ZeD.Settings.setFocusStyle(key)
@@ -1283,3 +1503,72 @@ local function cycleNext(list, current)
     return list[1]
 end
 ZeD.Settings.cycleNext = cycleNext
+
+-- ---------------------------------------------------------------------------
+-- (beta 21) THE FIRST-LAUNCH SETUP AND A SETUP CARRIED BETWEEN MACHINES
+-- The director, Nov 18 2026: "Pick their own experience including settings with preview on first launch ... can be
+-- skipped and they get the setup we default to", and "there should be a choice to load a previous setup". A setup
+-- is every ZeD option's value, one "<option id>=<item>" line each, in Zomboid/Lua/ZeD_setup.txt: Save setup writes
+-- it, Load a setup reads it (from this machine or copied from another). ZeD_MainMenuWelcome.lua is the window.
+-- ---------------------------------------------------------------------------
+ZeD.Settings.opts = opts
+ZeD.Settings.SETUP_FILE = "ZeD_setup.txt"
+--- The theme, accent, text size, see-through and status colors put on screen from the options as they stand.
+function ZeD.Settings.applyThemeNow() applyFromOptions() end
+--- ModOptions.ini written now.
+ZeD.Settings.saveNow = saveModOptions
+
+--- Every ZeD option's value to the setup file. True when it wrote.
+function ZeD.Settings.saveSetup(file)
+    local ok, w = pcall(function() return getFileWriter(file or ZeD.Settings.SETUP_FILE, true, false) end)
+    if not (ok and w) then return false end
+    local wrote = pcall(function()
+        w:write("ZeD-GUI setup; <option id>=<item>\n")
+        for _, o in ipairs(opts.data or {}) do   -- (PZAPI.ModOptions: the options in order, by id in .dict)
+            local id = o.id
+            local v = (o.type ~= "multipletickbox" and o.getValue) and o:getValue() or nil
+            if id and v ~= nil and type(v) ~= "table" then w:write(tostring(id) .. "=" .. tostring(v) .. "\n") end
+        end
+    end)
+    pcall(function() w:close() end)
+    return wrote
+end
+
+--- True while a setup file is there to load.
+function ZeD.Settings.hasSetup(file)
+    local ok, r = pcall(function() return getFileReader(file or ZeD.Settings.SETUP_FILE, false) end)
+    if ok and r then pcall(function() r:close() end); return true end
+    return false
+end
+
+--- The setup file's values onto the options, the theme on screen and ModOptions.ini saved. The count it set, or nil.
+function ZeD.Settings.loadSetup(file)
+    local ok, r = pcall(function() return getFileReader(file or ZeD.Settings.SETUP_FILE, false) end)
+    if not (ok and r) then return nil end
+    local n = 0
+    pcall(function()
+        local l = r:readLine()
+        while l do
+            local id, v = l:match("^([%w_]+)=(.+)$")
+            local o = id and opts.dict and opts.dict[id]
+            -- (QA's bug hunt P2, Nov 20 2026: a hand-edited or broken file put any value onto any option, 99 for the
+            -- UI scale and "abc" for a list, and saved it to ModOptions.ini. Only a value the option can hold is
+            -- taken: a list takes a whole number from 1 to its length, a tick box true or false. The rest is skipped.)
+            local val
+            if o and o.type == "combobox" then
+                local i = tonumber(v)
+                if i and i == math.floor(i) and i >= 1 and i <= #(o.values or {}) then val = i end
+            elseif o and o.type == "tickbox" then
+                if v == "true" then val = true elseif v == "false" then val = false end
+            end
+            if val ~= nil and o.setValue then
+                if pcall(function() o:setValue(val) end) then n = n + 1 end
+            end
+            l = r:readLine()
+        end
+    end)
+    pcall(function() r:close() end)
+    applyFromOptions()
+    saveModOptions()
+    return n
+end

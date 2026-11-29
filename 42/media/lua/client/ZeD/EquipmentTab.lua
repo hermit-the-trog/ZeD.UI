@@ -17,11 +17,158 @@ require "ZeD/Molecules"
 require "ZeD/ZeD_BodyFigure"
 require "ZeD/ProtectionTab"
 require "ZeD/EquipDoll"
-require "ZeD/ZeD_EquipLoadout"
-require "ZeD/ZeD_RestockPin"
+require "ZeD/ZeD_AddonAPI"
 
 ZeD = ZeD or {}
-ZeD.EquipmentTab = {}
+-- (kept when it is there: an add-on's sections registered before this file loads stay)
+ZeD.EquipmentTab = ZeD.EquipmentTab or {}
+
+-- ============================================================================
+-- PLUG-IN POINT: SECTIONS UNDER THE DOLL AND THE LISTS (1.0 add-on API; docs/ADDON_API.md)
+--   ZeD.EquipmentTab.addSection(id, def), def:
+--     order               lower draws first (default 100)
+--     visible(win)        false: no height, no drawing, no stops (default: shown)
+--     beginFrame(win)     every frame the tab draws, before anything (start the frame's zones)
+--     h(win, w)           its height at width w (the doll's width, so its rows do not move
+--                         with the scrollbar)
+--     draw(panel, win, x, y, w, view) -> height drawn; view = the tab scroll's rect in the
+--                         panel's coords (what lies outside it takes no press)
+--     onClick(win, x, y)  true when it took the press (drawer coords)
+--     focusables(win, elements)  append its controller stops (list and doll views)
+--     land(win, elements) every build of the stops: set elements._focusIdx to land the focus
+--     scrollKey(win)      a string; the stops are built again when it changes
+--     takeover(win)       nil, or { render(panel, win, x, y, w, h), focusables(win),
+--                         scroll(win), scrollKey(win), onClick(win, x, y) }: the section
+--                         takes the whole drawer (where the item card opens). While it does,
+--                         ZeD hides the card, the slots' zones and the tab's scroll, and the
+--                         controller's stops are the takeover's alone (modal).
+-- Nothing registered: the tab draws, scrolls and takes the pad exactly as with none.
+-- ============================================================================
+ZeD.EquipmentTab._sections = ZeD.EquipmentTab._sections or { list = {}, byId = {}, rev = 0 }   -- (a registry, the shape ZeD.API.registry makes: nothing needs the API until one registers)
+
+function ZeD.EquipmentTab.addSection(id, def)
+    return ZeD.API.add(ZeD.EquipmentTab._sections, "equip section", id, def)
+end
+
+-- a section shown this frame (its visible(), pcall'd; an error hides it)
+function ZeD.EquipmentTab._shown(win, def)
+    if not def.visible then return true end
+    return ZeD.API.call("equip section " .. def.id .. " visible", def.visible, win) and true or false
+end
+
+--- Every section's beginFrame (the tab calls it first each frame).
+function ZeD.EquipmentTab.extBegin(win)
+    for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
+        if def.beginFrame then ZeD.API.call("equip section " .. def.id .. " beginFrame", def.beginFrame, win) end
+    end
+end
+
+--- The takeover holding the drawer now, or nil (the first section that asks).
+function ZeD.EquipmentTab.extTakeover(win)
+    if not win then return nil end
+    for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
+        if def.takeover then
+            local t = ZeD.API.call("equip section " .. def.id .. " takeover", def.takeover, win)
+            if type(t) == "table" then t._def = def; return t end
+        end
+    end
+    return nil
+end
+
+--- The sections' height together at width w (0 with none shown).
+function ZeD.EquipmentTab.extH(win, w)
+    local h = 0
+    for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
+        if def.h and ZeD.EquipmentTab._shown(win, def) then
+            h = h + (tonumber((ZeD.API.call("equip section " .. def.id .. " h", def.h, win, w))) or 0)
+        end
+    end
+    return h
+end
+
+--- Draw the sections from y down; returns the height drawn.
+function ZeD.EquipmentTab.extDraw(panel, win, x, y, w, view)
+    local h = 0
+    for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
+        if def.draw and ZeD.EquipmentTab._shown(win, def) then
+            h = h + (tonumber((ZeD.API.call("equip section " .. def.id .. " draw", def.draw, panel, win, x, y + h, w, view))) or 0)
+        end
+    end
+    return h
+end
+
+--- A press in the drawer: the takeover's (it takes every press it claims), else a section's. True when taken.
+function ZeD.EquipmentTab.extClick(win, x, y)
+    for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
+        if def.onClick and ZeD.API.call("equip section " .. def.id .. " onClick", def.onClick, win, x, y) then return true end
+    end
+    return false
+end
+
+--- The sections' controller stops, appended to the tab's own; then where each lands the focus.
+function ZeD.EquipmentTab.extFocusables(win, elements)
+    for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
+        if def.focusables and ZeD.EquipmentTab._shown(win, def) then
+            ZeD.API.call("equip section " .. def.id .. " focusables", def.focusables, win, elements)
+        end
+    end
+    for _, def in ipairs(ZeD.EquipmentTab._sections.list) do
+        if def.land then ZeD.API.call("equip section " .. def.id .. " land", def.land, win, elements) end
+    end
+end
+
+--- The takeover's stops (modal), or nil when none holds the drawer.
+function ZeD.EquipmentTab.extTakeoverFocusables(win)
+    local t = ZeD.EquipmentTab.extTakeover(win)
+    if not t then return nil end
+    return ZeD.API.call("equip takeover " .. t._def.id .. " focusables", t.focusables, win) or {}
+end
+
+--- The scroll the wheel moves: the takeover's, else nil (the tab's own).
+function ZeD.EquipmentTab.extScroll(win)
+    local t = ZeD.EquipmentTab.extTakeover(win)
+    if not (t and t.scroll) then return nil end
+    return ZeD.API.call("equip takeover " .. t._def.id .. " scroll", t.scroll, win)
+end
+
+--- What moves the sections' stops ("" with none).
+function ZeD.EquipmentTab.extScrollKey(win)
+    local list = ZeD.EquipmentTab._sections.list
+    if #list == 0 then return "" end
+    local parts = {}
+    for _, def in ipairs(list) do
+        if def.scrollKey then parts[#parts + 1] = tostring(ZeD.API.call("equip section " .. def.id .. " scrollKey", def.scrollKey, win) or "") end
+    end
+    return table.concat(parts, ";")
+end
+
+-- ----------------------------------------------------------------------------
+-- The Equip tab's state an add-on may read or set (instead of the window's fields)
+-- ----------------------------------------------------------------------------
+--- The id of the Equip tab's stop the controller is on (nil: none yet).
+function ZeD.EquipmentTab.focus(win) return win and win._gpFocusedEquipSlot or nil end
+--- Put the controller's focus on the stop with this id (nil: the tab picks its first stop again).
+function ZeD.EquipmentTab.setFocus(win, id) if win then win._gpFocusedEquipSlot = id end end
+--- Close the slot's item card (back to the list or the doll).
+function ZeD.EquipmentTab.clearSelection(win) if win then win._equipSelected = nil end end
+--- True while the item is still on the character: worn, in a hand or on a belt slot.
+--- (False once it is unequipped into the bag or dropped; the card's pin reads it.)
+function ZeD.EquipmentTab.stillOn(playerObj, item)
+    if not (playerObj and item) then return false end
+    if item:getContainer() ~= playerObj:getInventory() then return false end   -- dropped or moved away
+    if playerObj:getPrimaryHandItem() == item or playerObj:getSecondaryHandItem() == item then return true end
+    local worn = playerObj:getWornItems()
+    if worn then
+        local ok, on = pcall(worn.contains, worn, item)
+        if ok and on then return true end
+    end
+    if item.getAttachedSlot and (item:getAttachedSlot() or -1) > -1 then return true end   -- on the belt
+    return false
+end
+--- Tell the pad's scroll-follow where a stop is (y in the drawer), so focusing it scrolls it into view.
+function ZeD.EquipmentTab.followY(win, id, y)
+    if win and win._equipSlotYMap and id then win._equipSlotYMap[id] = y end
+end
 
 -- The tab's data refreshes run on the clock, not on frames drawn: 15 frames is 250 ms at 60 FPS
 -- but runs 2.4-4 times as often at 144-240 Hz. True once periodMs has
@@ -65,12 +212,12 @@ local EQUIP_GROUPS = {
         { type = "HAT", vkey = "UI_ClothingType_Hat",   locs = {"hat", "fullhat", "fullsuithead", "fullsuitheadscba"} },
         { type = "EYE", key = "UI_ZeD_Equip_Eyewear",   locs = {"eyes", "lefteye", "righteye"} },
         { type = "MSK", vkey = "UI_ClothingType_Mask",  locs = {"mask", "maskeyes", "maskfull"} },
-        { type = "EAR", vkey = "UI_ClothingType_Ears",  locs = {"ears", "eartop"} },
+        { type = "EAR", vkey = "UI_ClothingType_Ears",  locs = {"ears", "eartop", "nose"} },   -- nose: by the ears, as the doll's Ears | Nose band (beast W3)
         { type = "SCF", vkey = "UI_ClothingType_Scarf", locs = {"scarf", "necktexture"} },
     }},
     { id = "torso", key = "UI_ZeD_Equip_GroupTorso", slots = {
         { type = "OUT", key = "UI_ZeD_Equip_Outer",         locs = {"jacket", "jacketdown", "jacketbulky", "jacketsuit", "boilersuit", "fullsuit", "fulltop", "bathrobe", "fullrobe", "bodycostume", "sweater", "jersey", "sweaterhat", "jackethat", "jackethatbulky"} },
-        { type = "INR", key = "UI_ZeD_Equip_Inner",         locs = {"tshirt", "tanktop", "shirt", "shortsleeveshirt", "torso1", "torso1legs1", "torsoextra"} },
+        { type = "INR", key = "UI_ZeD_Equip_Inner",         locs = {"tshirt", "tanktop", "shirt", "shortsleeveshirt", "torso1", "torso1legs1", "torsoextra", "bellybutton"} },   -- bellybutton: the doll's Torso (beast W3)
         { type = "VST", vkey = "UI_ClothingType_Vest",      locs = {"torsoextravest", "torsoextravestbullet", "cuirass", "gorget", "vesttexture", "shoulderholster"} },
         { type = "UND", vkey = "UI_ClothingType_Underwear", locs = {"underwear", "underweartop", "underwearbottom", "underwearextra1", "underwearextra2"} },
         { type = "NKL", vkey = "UI_ClothingType_Neck",      locs = {"necklace", "necklacelong", "neck"} },
@@ -80,10 +227,10 @@ local EQUIP_GROUPS = {
         { type = "WCH", key = "UI_ZeD_Equip_Wrist",     locs = {"leftwrist", "rightwrist"} },
         { type = "RNG", key = "UI_ZeD_Equip_Ring",      locs = {"leftmiddlefinger", "rightmiddlefinger", "leftringfinger", "rightringfinger"} },
         { type = "ARM", key = "UI_ZeD_Equip_Arms",      locs = {"leftarm", "rightarm", "forearmleft", "forearmright", "elbowleft", "elbowright"} },
-        { type = "SHD", key = "UI_ZeD_Equip_Shoulder",  locs = {"shoulderpadleft", "shoulderpadright", "sportshoulderpad", "sportshoulderpaddontop"} },
+        { type = "SHD", key = "UI_ZeD_Equip_Shoulder",  locs = {"shoulderpadleft", "shoulderpadright", "sportshoulderpad", "sportshoulderpadontop"} },   -- (one d: vanilla's spelling) (beast W3)
     }},
     { id = "legs", key = "UI_ZeD_Equip_GroupLegs", slots = {
-        { type = "PNT", vkey = "UI_ClothingType_Pants", locs = {"pants", "pantsskinny", "pantsextra", "shortpants", "shortsshort", "legs1", "skirt", "longskirt", "dress", "longdress"} },
+        { type = "PNT", vkey = "UI_ClothingType_Pants", locs = {"pants", "pantsskinny", "pantsextra", "shortpants", "shortsshort", "legs1", "skirt", "longskirt", "dress", "longdress", "codpiece"} },   -- codpiece: the doll's Legs (beast W3)
         { type = "SOC", vkey = "UI_ClothingType_Socks", locs = {"socks"} },
         { type = "BOT", vkey = "UI_ClothingType_Shoes", locs = {"shoes"} },
         { type = "KNE", key = "UI_ZeD_Equip_KneeLeg",   locs = {"kneeleft", "kneeright", "calfleft", "calfright", "calflefttexture", "calfrighttexture", "thighleft", "thighright", "gaiterleft", "gaiterright"} },
@@ -91,7 +238,7 @@ local EQUIP_GROUPS = {
     { id = "held", key = "UI_ZeD_Equip_GroupHeld", slots = {
         { type = "PRI", vkey = "IGUI_PrimaryTooltip",   locs = {"__primary"} },
         { type = "SEC", vkey = "IGUI_SecondaryTooltip", locs = {"__secondary"} },
-        { type = "BAG", key = "UI_ZeD_Equip_BackBag",   locs = {"back", "satchel"} },
+        { type = "BAG", key = "UI_ZeD_Equip_BackBag",   locs = {"back", "satchel", "scba", "scbanotank", "tail"} },   -- air tank and tail: the doll's Back (beast W3)
         { type = "BLT", vkey = "UI_ClothingType_Belt",  locs = {"belt", "beltextra", "fannypackfront", "fannypackback", "webbing", "ankleholster", "ammostrap"} },
     }},
 }
@@ -122,7 +269,7 @@ local SHORT_KEY = {
     BLT = "UI_ZeD_Equip_Short_BLT",
 }
 function ZeD.EquipmentTab.shortOf(def)
-    local k = def and SHORT_KEY[def.type]
+    local k = def and SHORT_KEY[def.layerOf or def.type]   -- a layer row reads as its slot (beast W3)
     if k then return ZeD.tr(k) end
     return ZeD.EquipmentTab.wordsOf(def)
 end
@@ -138,6 +285,148 @@ for gi, group in ipairs(EQUIP_GROUPS) do
             end
         end
     end
+end
+
+-- ============================================================================
+-- WEARING FROM AN EMPTY SLOT, TAKING OFF BY A DOUBLE-CLICK, A HAND'S DROP
+-- (the director's calls 5 and 9, Nov 25 2026). An empty slot (a list row or a doll box, a click or
+-- the pad's A) opens a list of what the player carries that fits it, as ATTACH does for a belt slot;
+-- a pick wears it by the game's own Wear (onWearItems), or takes a weapon in that hand.
+-- ============================================================================
+local function _wornLocOf(item)
+    local sg = ZeD.Atoms.safeGet
+    local l = nil
+    if sg(item, "IsClothing") or sg(item, "IsInventoryContainer") then l = sg(item, "getBodyLocation") end
+    if l == nil or tostring(l) == "" then l = sg(item, "canBeEquipped") end
+    if l == nil or tostring(l) == "" then return nil end
+    local ls = string.lower(tostring(l))
+    local c = ls:find(":")
+    if c then ls = ls:sub(c + 1) end
+    return (ls:gsub("_", ""))
+end
+
+--- A hand slot's key: the list's PRI / SEC, the doll's Main / Off. Returns isHand, isMainHand.
+function ZeD.EquipmentTab.handOf(key)
+    if key == "PRI" or key == "doll:main" then return true, true end
+    if key == "SEC" or key == "doll:off" then return true, false end
+    return false, false
+end
+
+--- True when a carried item goes in the slot (key: a list slot type or a doll key): a weapon for a
+--- hand; else a thing worn where that slot shows it (bands: the doll's small slots are showing).
+function ZeD.EquipmentTab.fits(key, item, bands)
+    if not item then return false end
+    if ZeD.EquipmentTab.handOf(key) then
+        return instanceof(item, "HandWeapon") and (ZeD.Atoms.safeGet(item, "getCondition") or 0) > 0
+    end
+    local loc = _wornLocOf(item)
+    if not loc then return false end
+    if ZeD.EquipDoll and ZeD.EquipDoll.isDollKey(key) then return ZeD.EquipDoll.slotForLoc(loc, bands) == key:sub(6) end
+    local m = LOCATION_TO_SLOT[loc]
+    return m ~= nil and EQUIP_GROUPS[m.gi].slots[m.si].type == key
+end
+
+--- What the player carries that fits the slot and is not on: the main inventory and the bags in it,
+--- one of each name (a stack of socks is one pick).
+function ZeD.EquipmentTab.fitting(playerObj, key, bands)
+    local out, seen = {}, {}
+    local function scan(inv, depth)
+        local items = inv and inv:getItems()
+        if not items then return end
+        for n = 0, items:size() - 1 do
+            local it = items:get(n)
+            if it and not ZeD.EquipmentTab.stillOn(playerObj, it) and ZeD.EquipmentTab.fits(key, it, bands) then
+                local nm = it:getDisplayName()
+                if not seen[nm] then seen[nm] = true; out[#out + 1] = it end
+            end
+            if depth < 1 and it and instanceof(it, "InventoryContainer") then
+                local ok, sub = pcall(it.getInventory, it)
+                if ok and sub then scan(sub, depth + 1) end
+            end
+        end
+    end
+    scan(playerObj:getInventory(), 0)
+    return out
+end
+
+--- Put an item in a hand by the game's own equips: the main hand (a two-handed weapon goes to both),
+--- or the off hand.
+function ZeD.EquipmentTab.toHand(item, pn, main)
+    local CM = ISInventoryPaneContextMenu
+    if main then
+        local ok, two = pcall(item.isTwoHandWeapon, item)
+        if ok and two and CM.OnTwoHandsEquip then CM.OnTwoHandsEquip({ item }, pn)
+        elseif CM.OnPrimaryWeapon then CM.OnPrimaryWeapon({ item }, pn) end
+    elseif CM.OnSecondWeapon then
+        CM.OnSecondWeapon({ item }, pn)
+    end
+end
+local function _wearPicked(item, pn) ISInventoryPaneContextMenu.onWearItems({ item }, pn) end
+local function _handPicked(item, pn, main) ZeD.EquipmentTab.toHand(item, pn, main) end
+
+--- The empty slot's list at (absX, absY), screen: what fits; a pick wears it, or takes it in the hand.
+--- Nothing fits: one grayed line, the game's None. Returns the menu.
+function ZeD.EquipmentTab.openWearMenu(win, key, absX, absY)
+    local pn = win.playerNum or 0
+    local p = win._playerObj or getSpecificPlayer(pn)
+    if not p then return nil end
+    local hand, main = ZeD.EquipmentTab.handOf(key)
+    local context = ISContextMenu.get(pn, absX or getMouseX(), absY or getMouseY())
+    local list = ZeD.EquipmentTab.fitting(p, key, win._equipDollBands)
+    for _, it in ipairs(list) do
+        local opt
+        if hand then opt = context:addOption(it:getDisplayName(), it, _handPicked, pn, main)
+        else opt = context:addOption(it:getDisplayName(), it, _wearPicked, pn) end
+        opt.itemForTexture = it
+    end
+    if #list == 0 then
+        local o = context:addOption(getText("IGUI_None"))
+        o.notAvailable = true
+    end
+    ZeD.EquipmentTab.lastWearMenu = { key = key, n = #list }   -- (for QA's checks)
+    return context
+end
+
+--- Take a worn or held thing off: a belt thing comes off the belt, the rest by the game's Unequip.
+function ZeD.EquipmentTab.takeOff(win, item)
+    if not (win and item) then return end
+    local pn = win.playerNum or 0
+    if (ZeD.Atoms.safeGet(item, "getAttachedSlot") or -1) > -1 and ZeD.Belt and ZeD.Belt.detach then
+        ZeD.Belt.detach(pn, item)
+    elseif ISInventoryPaneContextMenu.unequipItem then
+        ISInventoryPaneContextMenu.unequipItem(item, pn)
+    end
+    win._equipCache, win._equipDollTimer = nil, 99
+    ZeD.EquipmentTab.lastTakeOff = item   -- (for QA's checks)
+end
+
+-- A click on a filled slot waits this long for a second one: two take it off, one opens its card
+ZeD.EquipmentTab.DOUBLE_MS = 300
+
+--- A click on a filled belt row of the list (not its button): two in time take the thing off the belt
+--- (the list's belt rows are not slot zones, so pressSlot never sees them; QA's read, Nov 25 2026)
+function ZeD.EquipmentTab.beltRowClick(win, zone)
+    if not (win and zone and zone.item) then return false end
+    local now = getTimestampMs()
+    local w1 = win._beltClickWait
+    if w1 and w1.item == zone.item and now - w1.t <= ZeD.EquipmentTab.DOUBLE_MS then
+        win._beltClickWait = nil
+        ZeD.EquipmentTab.takeOff(win, zone.item)
+    else
+        win._beltClickWait = { item = zone.item, t = now }
+    end
+    return true
+end
+
+--- The empty slot under (x, y), drawer-local: a list row or a doll box (not a belt slot: its own ATTACH).
+function ZeD.EquipmentTab.emptyAt(win, x, y)
+    if not win or win._equipSelected then return nil end
+    for _, list in ipairs({ win._equipListEmpty or {}, win._equipDollEmpty or {} }) do
+        for _, z in ipairs(list) do
+            if z.type and x >= z.x and x <= z.x + z.w and y >= z.y and y <= z.y + z.h then return z end
+        end
+    end
+    return nil
 end
 
 -- ============================================================================
@@ -189,10 +478,23 @@ function ZeD.EquipmentTab.itemTip(panel, win, item, x, y, w, h, over, focused)
     local F = ZeD.Input and ZeD.Input.Focus
     local cues = F and F.cuesVisible and F.cuesVisible(win and win.playerNum) or false
     local pad = false
-    if focused and cues then pad = F.padRested and F.padRested(win) or false end
+    -- (Nov 17 2026, the director: the item card is instant on the controller, as under the pointer: no rest to wait
+    -- out, only a focus mark showing on this stop; restedMs is nil while no mark shows in this window)
+    if focused and cues then pad = (F.restedMs and F.restedMs(win) ~= nil) or false end
+    -- (QA, Nov 17 2026: on a group heading the previous row's card stayed up. The row's "focused" is the slot the
+    -- tab remembers, which only a slot stop changes; the 400 ms wait used to hide that. The card now also asks the
+    -- stop the pad is really on: never a group heading, and, where the stop names its item, this item.)
+    -- (QA's rerun, Nov 17 2026: still stale on an empty doll box and the loadouts' fold. Those stops carry no item,
+    -- and "no item" let the remembered row through. The stop must now name this very item: a slot's own item, or a
+    -- belt row's, kept on its zone.)
+    if pad and F.liveElement then
+        local el = F.liveElement(win)
+        local its = el and (el.item or (el.zone and el.zone.item)) or nil
+        if its ~= item then pad = false end
+    end
     if not (pad or (over and not cues)) then return end
     _tipR.x, _tipR.y, _tipR.w, _tipR.h = x, y, w, h
-    IT.want(panel, item, _tipR, nil, pad)
+    IT.want(panel, item, _tipR, nil, pad, nil, pad)
 end
 
 -- A row's condition: the framed strip (ZeD.Atoms.drawFillBar, five segments) at the list
@@ -333,7 +635,9 @@ calcEquipColumnsRaw = function(w, win)
     local wtColW   = cw.wt
 
     -- Fixed-width protection columns
-    local protColW = math.floor(PROT_COL_W * scale)
+    -- the column is 32u at least and as wide as its longest head word, so "Scratch" and "Bullet" show whole in any
+    -- language; the narrow-card steps below shrink it back to the same measure (QA K1 review: K1-13)
+    local protColW = math.max(math.floor(PROT_COL_W * scale), (getNarrowColW()))
 
     -- Name fills remaining space
     local rightCols = slotColW + condColW + protColW * 3 + wtColW + padX
@@ -353,7 +657,11 @@ calcEquipColumnsRaw = function(w, win)
     -- three protection columns together).
     local slotShort, slotPad, wtPad, protOn, wtOn = false, padX, padX, true, true
     local need = (win and win._equipNameNeed) or 0
-    if not (win and win._equipColWidths) and nameW < need then
+    -- A width the player dragged is kept while the row fits: the steps then only run when the
+    -- name would fall under its 40u least, i.e. the columns would run past the card's edge (the
+    -- half card, Large text), and they go only as far as giving the name that least back (QA eq_tab 7, S6)
+    if win and win._equipColWidths then need = T.px(40) end
+    if nameW < need then
         local tight = T.px(4)
         local sw = getShortColW() - sp.sm * 2 + tight * 2
         if sw < slotColW then
@@ -504,13 +812,26 @@ function ZeD.EquipmentTab.gatherData(playerObj)
                     local mapping = LOCATION_TO_SLOT[locStr]
                     if mapping then
                         local slot = groups[mapping.gi].slots[mapping.si]
-                        -- Only fill if empty: the first match in worn order wins
+                        -- The first match in worn order (the outermost) fills the slot's row
                         if not slot.item then
                             slot.item   = item
                             slot.cond   = condRatio(item)
                             slot.tex    = getItemTexture(item)
                             slot.attach = getAttachCount(item)
                             slot.prot   = getProtection(item)
+                        else
+                            -- Every further item worn in the slot (a tank top under a T-shirt, a second
+                            -- ring) gets a row of its own under it, so nothing worn is hidden: the main
+                            -- inventory list leaves worn items out. Its own type ("INR#2") keeps its
+                            -- selection, focus and Find match apart from the slot's. (beast W3)
+                            slot.layers = slot.layers or {}
+                            local n = #slot.layers + 2
+                            slot.layers[#slot.layers + 1] = {
+                                type = slot.type .. "#" .. n, layerOf = slot.type,
+                                key = slot.key, vkey = slot.vkey,
+                                item = item, cond = condRatio(item), tex = getItemTexture(item),
+                                attach = getAttachCount(item), prot = getProtection(item),
+                            }
                         end
                     end
                 end
@@ -529,6 +850,8 @@ function ZeD.EquipmentTab.gatherData(playerObj)
             groups[5].slots[si].attach = 0
             groups[5].slots[si].prot   = getProtection(pri)
         elseif sDef.type == "SEC" and sec then
+            -- the same weapon in both hands: the off hand's row shows it dimmed, "both hands" (the director's call 7)
+            if sec == pri then groups[5].slots[si].bothHands = pri; groups[5].slots[si].tex = getItemTexture(pri) end
             if sec ~= pri then
                 groups[5].slots[si].item   = sec
                 groups[5].slots[si].cond   = condRatio(sec)
@@ -536,6 +859,22 @@ function ZeD.EquipmentTab.gatherData(playerObj)
                 groups[5].slots[si].attach = 0
                 groups[5].slots[si].prot   = getProtection(sec)
             end
+        end
+    end
+
+    -- Put each slot's extra worn items in as rows right after it (after the hands above, which
+    -- find their slots by index). (beast W3)
+    for _, g in ipairs(groups) do
+        local hasLayers = false
+        for _, s in ipairs(g.slots) do if s.layers then hasLayers = true; break end end
+        if hasLayers then
+            local rows = {}
+            for _, s in ipairs(g.slots) do
+                rows[#rows + 1] = s
+                for _, l in ipairs(s.layers or {}) do rows[#rows + 1] = l end
+                s.layers = nil
+            end
+            g.slots = rows
         end
     end
 
@@ -564,11 +903,13 @@ local function _ensureDefBodyFigure(win)
     return win._equipDefBodyFigure
 end
 
-local function _drawDefenseFigure(panel, win, protData, px, py, pw, ph)
+local function _drawDefenseFigure(panel, win, protData, px, py, pw, ph, frame)
     local fig = _ensureDefBodyFigure(win)
     if protData.isFemale ~= nil then
         fig:setSex(protData.isFemale)
     end
+    -- the height chart in the frame's margins, under the figure (Figure frame, Nov 22 2026)
+    if frame then fig:drawChart(panel, frame) end
     -- (no clearColors: every part the figure maps is coloured again below each frame, in tables it reuses)
     local ALL_PARTS    = ZeD.ProtectionTab.ALL_PARTS
     local PART_TO_FIG  = ZeD.ProtectionTab.PART_TO_FIGURE
@@ -591,10 +932,12 @@ local function _measureDefenseDashboard(win, protData, w)
     -- The defense body always shows (no disclosure of its own); the pinned
     -- header toggles the equipped INVENTORY list instead.
     local pad    = ZeD.Molecules.getTabPad()
-    local figH = T.sp.figureH
     local rightColH = ZeD.ProtectionTab._measureRightColumn(protData)
     -- no top padding here: render puts figureGap above the body instead
-    local contentH = math.max(figH, rightColH) + pad
+    -- (the figure in its frame, the left half, the stats the right half or under it on a narrow card: measured at
+    -- the narrowest the body draws, the scroll bar showing) (Figure frame, the director, Nov 22 2026)
+    local L = ZeD.Molecules.layoutZoneA(0, 0, w - T.sp.scrollbarW)
+    local contentH = ZeD.Molecules.figureZoneH(L, rightColH) + pad
     return headerH + contentH
 end
 
@@ -678,13 +1021,12 @@ local function _drawDefenseDashboard(panel, win, protData, x, y, w, bodyOnly)
     -- --- Dashboard content ---
     local secH  = ZeD.TM:getFontHeight(T.fontF1)
 
-    local figW = T.sp.figureW
-    local figH = T.sp.figureH
     local contentY = y + headerH
-    local layout = ZeD.Molecules.layoutZoneA(x, contentY, w, figW, figH)
+    local layout = ZeD.Molecules.layoutZoneA(x, contentY, w)
 
-    -- Left column: body figure
-    _drawDefenseFigure(panel, win, protData, layout.figX, layout.figY, figW, figH)
+    -- Left half: the body figure in its frame, at the layout's whole zoom (Figure frame, the director, Nov 22 2026)
+    M.drawFigureFrame(panel, layout)
+    _drawDefenseFigure(panel, win, protData, layout.figX, layout.figY, layout.figW, layout.figH, layout)
 
     -- Right column: hover detail OR default stats
     local rightX = layout.rightX
@@ -755,7 +1097,7 @@ local function _drawDefenseDashboard(panel, win, protData, x, y, w, bodyOnly)
     end
 
     local rightColH = ZeD.ProtectionTab._measureRightColumn(protData)
-    local totalH = math.max(figH, rightColH) + pad * 2
+    local totalH = M.figureZoneH(layout, rightColH) + pad * 2   -- (the frame and the stats) (Figure frame, the director, Nov 22 2026)
     return headerH + totalH
 end
 
@@ -809,6 +1151,11 @@ local function _drawSlotRow(panel, slot, selected, x, y, w, rowIdx, win, why, q)
         local hv = T.hover
         panel:drawRect(x, y, w, rowH, hv.a, hv.r, hv.g, hv.b)
         ZeD.Help.set(panel, ZeD.tr("UI_ZeD_Doll_SlotHelp", safeGet(slot.item, "getDisplayName") or "?"))
+    elseif not slot.item and eqHover(panel, win, x, y, w, rowH) then
+        -- an empty row: a press opens what fits it (the director's call 5)
+        local hv = T.hover
+        panel:drawRect(x, y, w, rowH, hv.a, hv.r, hv.g, hv.b)
+        ZeD.Help.set(panel, ZeD.tr("UI_ZeD_Doll_EmptyHint", ZeD.EquipmentTab.wordsOf(slot)))
     end
 
     -- Being dragged: dimmed, as the inventory lists dim the rows they carry
@@ -835,12 +1182,18 @@ local function _drawSlotRow(panel, slot, selected, x, y, w, rowIdx, win, why, q)
     local iconX = x + c.padX
     local iconY = y + math.floor((rowH - c.iconW) / 2)
     if slot.tex then
-        panel:drawTextureScaledAspect(slot.tex, iconX, iconY, c.iconW, c.iconW, 1, 1, 1, 1)
+        panel:drawTextureScaledAspect(slot.tex, iconX, iconY, c.iconW, c.iconW, empty and 0.4 or 1, 1, 1, 1)   -- (both hands: dimmed)
     end
 
     -- Name
     local textY = y + math.floor((rowH - bodyFH) / 2)
-    if empty then
+    if empty and slot.bothHands then
+        -- the main hand's two-handed weapon, dimmed: "Shotgun (both hands)" (the director's call 7)
+        local dc = washed and T.textOnFocus or (T.textDim or T.textSec)
+        -- the words alone, "(both hands)": a long name cut them off (QA's pictures, Sledgehammer); the icon is the weapon
+        local name = ZeD.tr("UI_ZeD_Equip_BothHands", ""):gsub("^%s+", ""):gsub("%s+$", "")
+        panel:drawText(A.truncateText(name, T.fontF2, c.nameW), x + c.nameX, textY, dc.r, dc.g, dc.b, dc.a or 0.6, T.fontF2)
+    elseif empty then
         local dc = washed and T.textOnFocus or (T.textDim or T.textSec)
         panel:drawText("---", x + c.nameX, textY, dc.r, dc.g, dc.b, dc.a or 0.28, T.fontF2)
     else
@@ -923,10 +1276,9 @@ local function _beltSlots(win, expanded)
     if not (B and B.slots) then return {} end
     local ok, slots = pcall(B.slots, win.playerNum or 0)
     if not ok or not slots then return {} end
-    if expanded then return slots end
-    local out = {}
-    for _, s in ipairs(slots) do if s.item then out[#out + 1] = s end end
-    return out
+    -- every slot, the empty ones too, open or folded: an empty slot is where a thing can go (the director's
+    -- call 6, Nov 25 2026; expanded is kept for the callers)
+    return slots
 end
 
 -- two lines: the item over the slot
@@ -1180,6 +1532,8 @@ function ZeD.EquipmentTab._handleAction(win, actionId, slot)
         -- Vanilla drop handles unequip + transfer to ground
         -- dropItem expects playerNum (integer), not playerObj
         local pNum = player:getPlayerNum()
+        -- seated with the window shut, nothing goes out to the ground, as vanilla greys its Drop (QA B6-9)
+        if ZeD.InventoryRenderer.carWindowShut(player) then return end
         ISInventoryPaneContextMenu.dropItem(slot.item, pNum)
         win._equipSelected = nil
         win._equipCache = nil
@@ -1309,7 +1663,18 @@ function ZeD.EquipmentTab.dragRelease(win, panel)
         d:cancel()
         local zone = win._equipPress
         win._equipPress = nil
-        if zone then selectSlot(win, zone.type) end
+        if zone then
+            -- a second click on the same thing in time takes it off; one alone opens its card when the
+            -- time is up (render) (the director's call 5, Nov 25 2026)
+            local now = getTimestampMs()
+            local w1 = win._equipClickWait
+            if w1 and w1.item == zone.item and now - w1.t <= ZeD.EquipmentTab.DOUBLE_MS then
+                win._equipClickWait = nil
+                ZeD.EquipmentTab.takeOff(win, zone.item)
+            else
+                win._equipClickWait = { type = zone.type, item = zone.item, t = now }
+            end
+        end
         return true
     end
     return false
@@ -1350,26 +1715,43 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
     -- ================================================================
     -- CARD MODE — selected slot inspection
     -- ================================================================
+    -- a single click's card, once the double-click's time is up
+    -- (a wait the tab never drew through, a tab switch or a fold, is dropped, not opened late: QA's read)
+    local cw1 = win._equipClickWait
+    if cw1 then
+        local age = getTimestampMs() - cw1.t
+        if age > ZeD.EquipmentTab.DOUBLE_MS + 500 then
+            win._equipClickWait = nil
+        elseif age > ZeD.EquipmentTab.DOUBLE_MS then
+            win._equipClickWait = nil
+            if not win._equipSelected then selectSlot(win, cw1.type) end
+        end
+    end
     -- a new selection starts at its outermost layer
     if win._equipSelected ~= win._equipSelPrev then
         win._equipSelPrev = win._equipSelected
         win._equipLayer = 1
+        -- and a fresh pin: the card pins what it shows on this opening, never a thing an earlier card
+        -- showed in the same slot (the back arrow, a tab switch or clearSelection all pass through nil
+        -- here first, so a garment swapped in since opens its card; QA eq_tab 8)
+        win._equipPinKey, win._equipPinItem = nil, nil
     end
     win._equipLayerZones = nil
     win._equipDollEmpty = nil
     win._equipDollShown = false   -- the doll's model + line layer follow this (CharacterWindow)
     win._equipViewZones = nil
-    -- The loadouts' bar and to-do (ZeD_EquipLoadout.lua): the to-do opens where the card opens
-    local EL = ZeD.EquipLoadout
-    if EL then EL.beginFrame(win) end
-    if EL and EL.todoOpen(win) then
+    -- An add-on's sections start their frame; a takeover (addSection's def.takeover) holds the
+    -- drawer where the card opens: the card, the slots' zones and the scroll are put away first
+    ZeD.EquipmentTab.extBegin(win)
+    local takeover = ZeD.EquipmentTab.extTakeover(win)
+    if takeover then
         if panel._equipCard then panel._equipCard:setVisible(false) end
         win._equipSelected = nil
         win._equipSlotZones, win._equipBeltZones, win._equipGroupZones = {}, {}, {}
         win._equipDefenseZone = nil
         if win._equipScroll then win._equipScroll.visible = false end
         win._equipDollStale = true   -- (the doll gathers once when it shows again)
-        EL.renderTodo(panel, win, x, y, w, h)
+        ZeD.API.call("equip takeover " .. takeover._def.id .. " render", takeover.render, panel, win, x, y, w, h)
         return
     end
     if win._equipSelected then
@@ -1394,9 +1776,21 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
             end
         end
 
+        -- The card is pinned to the thing it shows, not only to its slot: once that thing is off the
+        -- character (the card's Unequip or Drop finished), a layered slot would resolve to the layer
+        -- under it (the sweater under a taken-off jacket, the other ring). The card closes instead,
+        -- as a single-layer slot's does, and the focus goes back to the slot (QA eq_tab 3b/3c/3e, S1).
+        -- A layer change on the strip keeps the old thing on, so the pin just follows it.
+        if selSlot and selSlot.item and win._equipPinKey == win._equipSelected and win._equipPinItem
+           and win._equipPinItem ~= selSlot.item and not ZeD.EquipmentTab.stillOn(win._playerObj, win._equipPinItem) then
+            selSlot = nil
+        end
+        win._equipPinKey = win._equipSelected
+        win._equipPinItem = selSlot and selSlot.item or nil
         -- If selected item was unequipped externally, revert to list mode
         if not selSlot or not selSlot.item then
             win._equipSelected = nil
+            win._equipPinKey, win._equipPinItem = nil, nil
         else
             -- Card mode delegates to a ZeD_ItemCard child — the same organism
             -- the inventory drawer uses. The tab keeps its own card instance
@@ -1458,11 +1852,10 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
     -- Column headers (20px) always in scroll area
     local headerH = T.stripH   -- row 1
     local listExpanded = win._equipListExpanded
-    -- the loadouts: a fold under the doll and the lists, shut until opened, in both views
-    -- (ZeD_EquipLoadout.lua). It is measured and drawn at the doll's width, so its rows
-    -- do not change with the scrollbar.
+    -- an add-on's sections (addSection) under the doll and the lists, in both views. They are
+    -- measured and drawn at the doll's width, so their rows do not change with the scrollbar.
     local loW = w - T.sp.scrollbarW
-    local loH = EL and EL.sectionH(win, loW) or 0
+    local loH = ZeD.EquipmentTab.extH(win, loW)
 
     -- Measure scrollable content
     local defDashH = _measureDefenseDashboard(win, protData, w)
@@ -1595,7 +1988,9 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
     -- Zone arrays — reset indices
     local gzi = 0
     local szi = 0
+    local ezi = 0
     local beltZones = {}
+    win._equipListEmpty = win._equipListEmpty or {}
 
     if dollView then
         -- the doll in place of the list (EquipDoll.lua); it stamps the slot,
@@ -1661,6 +2056,14 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
                     -- the Find text: a row that doesn't match is dimmed in place
                     if findRes and not why then TF.dim(panel, x, drawY, contentW, T.rowH) end
 
+                    -- an empty row: a press or the pad's A opens what fits it (the director's call 5)
+                    if not s.item and not s.layerOf then
+                        ezi = ezi + 1
+                        local ez = win._equipListEmpty[ezi] or {}
+                        ez.x, ez.y, ez.w, ez.h, ez.type = x, drawY, contentW, T.rowH, s.type
+                        win._equipListEmpty[ezi] = ez
+                        win._equipSlotYMap[s.type] = drawY
+                    end
                     -- Store slot zone + stamp Y for gamepad scroll-follow (only if item present)
                     if s.item then
                         szi = szi + 1
@@ -1692,9 +2095,9 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
     end
     win._equipBeltZones = beltZones
 
-    -- the loadouts' fold, under the doll and the lists
-    if EL and loH > 0 then
-        drawY = drawY + EL.drawSection(panel, win, x, drawY, loW, { x = x, y = scrollY, w = contentW, h = scrollH })
+    -- the add-ons' sections, under the doll and the lists
+    if loH > 0 then
+        drawY = drawY + ZeD.EquipmentTab.extDraw(panel, win, x, drawY, loW, { x = x, y = scrollY, w = contentW, h = scrollH })
     end
 
     -- Defense body (figure + stats) — always shown at the bottom of the tab,
@@ -1719,6 +2122,7 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
     -- Trim excess zones
     for i = gzi + 1, #win._equipGroupZones do win._equipGroupZones[i] = nil end
     for i = szi + 1, #win._equipSlotZones  do win._equipSlotZones[i]  = nil end
+    for i = ezi + 1, #win._equipListEmpty  do win._equipListEmpty[i]  = nil end
 
     panel:clearStencilRect()
 

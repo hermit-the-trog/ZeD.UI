@@ -102,8 +102,12 @@ end
 
 -- Drop the object card from the drawer. Declared above all its consumers
 -- (tab switches, MC entry, item selection, the public close).
-local function dropObjectCard(win)
+local function dropObjectCard(win, why)
     if not win or not win._drawerObject then return end
+    -- (Nov 15 2026, QA's beta 16 pass, p336: the grill's card closed under the test with no word why; each drop now
+    -- says which path took it, one line per close, not per frame)
+    print("[ZeD] WorldWindow: object card dropped (" .. tostring(why or ZeD_WorldWindow._closeWhy or "?") .. ")")
+    ZeD_WorldWindow._closeWhy = nil
     -- a pinned card (the trade) stays through tab switches, item cards and the
     -- like; only its own close (closeObjectCard: the close key, B, Cancel) takes it away
     local pd = win._drawerObject.def
@@ -342,6 +346,88 @@ end
 -- win._containerOrder, forces sortMode = "dist", and rebuilds the strip's
 -- stops around the moved container. The floor container is pinned and not
 -- reorderable.
+-- (KISS #18) X on a container's button in the strip takes all from it into his inventory, as the band's Take all does
+-- (ContainerControls.lootAllFrom). Module fields, not locals: this file is near Kahlua's local limit.
+function ZeD_WorldWindow.padTakeAll(w, el)
+    local cnt = w and w._containers and w._containers[el.containerIdx]
+    if not (cnt and cnt.inventory and not cnt.locked and w._playerObj and ZeD.ContainerControls) then return end
+    if ZeD.ContainerControls.lootAllFrom(w._playerObj, cnt.inventory, ZeD.ContainerControls.takeDest(w._playerObj)) then pcall(function() ZeD.uiSound("UIActivateButton") end) end
+end
+--- The X prompt on a container's button: the game's Take all, hidden while nothing there is wanted (or it is locked).
+function ZeD_WorldWindow.padTakeAllPrompt(w, el)
+    local cnt = w and w._containers and w._containers[el.containerIdx]
+    local po = w and w._playerObj
+    if not (cnt and cnt.inventory and po) or cnt.locked then return false end
+    local ok, none = pcall(function() return cnt.inventory:isEmptyOrUnwanted(po) end)
+    if not ok or none then return false end
+    local s = getText("IGUI_invpage_Loot_all")
+    return s:sub(1, 1) .. s:sub(2):lower()   -- (sentence case, as the band's button)
+end
+
+-- True while player pn's pad is on the World window's own list (the worldMainInv zone: its rows, an open stack's or a
+-- category's heading), one container on show and no columns. Returns the window too. (loot KISS calls 1 and 2, the
+-- director, Nov 24 2026)
+function ZeD_WorldWindow.padOnRows(w)
+    local F = ZeD.Input and ZeD.Input.Focus
+    if not (w and F and F.getFocusedZone) then return false end
+    local z = F.getFocusedZone(w)
+    if not (z and z.zone == "worldMainInv") then return false end
+    if w._mcSelected and #w._mcSelected > 0 then return false end   -- (columns: Left and RB mean other things there)
+    -- (another tab showing a container viewed over the selection: Left lands on the selection's button, not this one)
+    if w._viewedContainer and w._viewedContainer ~= w._activeContainer then return false end
+    return w._activeContainer ~= nil
+end
+
+--- (loot KISS call 1, the director, Nov 24 2026) The help line's way to Loot all while the pad is on a container's
+--- rows: "Left X Take all" (Left lands on the container's button, _worldStripLandOn; X there is padTakeAll). The
+--- word is the X prompt's on that button, so it hides when that one does (nothing wanted, locked). nil: no prompt.
+function ZeD_WorldWindow.padTakeAllHint(w)
+    if not ZeD_WorldWindow.padOnRows(w) then return nil end
+    local word = ZeD_WorldWindow.padTakeAllPrompt(w, { containerIdx = w._activeContainer })
+    if not word then return nil end
+    -- (the left arrow, then X: ZeD_PadGlyphs draws them as the D-pad's left arm and the X button)
+    return { glyph = "\226\134\144 X", label = word }
+end
+
+--- (loot KISS call 2, the director, Nov 24 2026) RB tapped while the pad is on the list's rows: the next container,
+--- as the game's RB on its loot page (ISInventoryPage:selectNextContainer, nextUnlockedContainer with wrap): down the
+--- strip's order (the Floor at the top, then the list as drawn), past locked ones, round to the top after the last.
+--- It is A on that container's button (its rows show, the pad goes on to its first row). True when it took the press;
+--- false leaves RB to turn the tabs, as everywhere else.
+function ZeD_WorldWindow.padNextContainer(pn)
+    local w = ZeD_WorldWindow.getWindow(pn or 0)   -- (_worldWins is declared further down the file)
+    local F = ZeD.Input and ZeD.Input.Focus
+    if not (w and F and F.getFocusedWindow and F.getFocusedWindow(pn or 0) == w) then return false end
+    if not ZeD_WorldWindow.padOnRows(w) then return false end
+    local cnts = w._containers or {}
+    -- the strip's order: the Floor (last in the list, drawn at the top), then the others as drawn
+    local order = {}
+    if cnts[#cnts] and cnts[#cnts].isFloor then order[1] = #cnts end
+    for _, ci in ipairs(_worldStripListOrder(w)) do order[#order + 1] = ci end
+    local at = 0
+    for i, ci in ipairs(order) do if ci == w._activeContainer then at = i; break end end
+    local pick = nil
+    -- (every other container once; all of them when the one on show is not on the strip)
+    for step = 1, (at == 0) and #order or (#order - 1) do
+        -- (at + step, wrapped to 1..#order; both sides positive, so Kahlua's % is safe here)
+        local ci = order[((at - 1 + step) % #order) + 1]
+        if ci and cnts[ci] and not cnts[ci].locked then pick = ci; break end
+    end
+    if not pick then return true end   -- (no other open container: RB does nothing here, as the game's)
+    -- A on that container's button, as a tap on the strip (onActivate: shows it, the pad goes to its first row)
+    local zone = nil
+    for _, z in ipairs(w._focusRing or {}) do if z.zone == "worldContainerStrip" then zone = z; break end end
+    for _, e in ipairs((zone and zone.elements) or {}) do
+        if e.containerIdx == pick and e.onActivate then
+            pcall(function() ZeD.uiSound("UISelectListItem") end)
+            local ok, err = pcall(e.onActivate, w, e)
+            if not ok then print("[ZeD] World: RB next container: " .. tostring(err)) end
+            return true
+        end
+    end
+    return true
+end
+
 local function _gpReorderWorldContainer(win, containerIdx, dir)
     if not win or not containerIdx then return end
     local containers = win._containers
@@ -431,6 +517,7 @@ _buildWorldLootFocusables = function(win)
             x = 0, y = stripY, w = T.px(CONTAINER_STRIP_W), h = T.stripH - T.px(1),
             id = "container:" .. tostring(floorIdx),
             containerIdx = floorIdx,
+            onContextMenu = ZeD_WorldWindow.padTakeAll, promptX = ZeD_WorldWindow.padTakeAllPrompt,   -- (X: Take all, KISS #18)
             inventory = floorCnt.inventory,
             -- onFocus mutates nothing: D-pad cycling on the strip moves the
             -- focus cue only — the active container (=the currently-displayed
@@ -460,7 +547,8 @@ _buildWorldLootFocusables = function(win)
                 end
                 w._activeContainer = el.containerIdx
                 w._viewedContainer = nil
-                w._mainVisible     = isFloor
+                -- (shown, floor or not: a hold A after it adds a column beside it, KISS #10)
+                w._mainVisible     = true
                 -- the pad goes on to the container's first item (once its
                 -- rows have drawn); an empty one keeps the focus here
                 local inv = cnt and cnt.inventory
@@ -501,6 +589,7 @@ _buildWorldLootFocusables = function(win)
             x = 0, y = cy, w = T.px(CONTAINER_STRIP_W), h = T.px(CONTAINER_BTN_SZ),
             id = "container:" .. tostring(ci),
             containerIdx = ci,
+            onContextMenu = ZeD_WorldWindow.padTakeAll, promptX = ZeD_WorldWindow.padTakeAllPrompt,   -- (X: Take all, KISS #18)
             inventory = win._containers[ci] and win._containers[ci].inventory,
             -- onFocus mutates nothing: D-pad cycling on the strip moves the
             -- focus cue only — the active container (=the currently-displayed
@@ -527,7 +616,7 @@ _buildWorldLootFocusables = function(win)
                 end
                 w._activeContainer = el.containerIdx
                 w._viewedContainer = nil
-                w._mainVisible     = isFloor
+                w._mainVisible     = true   -- (shown: a hold A after it adds a column beside it, KISS #10)
                 -- the pad goes on to the container's first item (once its
                 -- rows have drawn); an empty one keeps the focus here
                 local inv = cnt and cnt.inventory
@@ -806,8 +895,8 @@ end
 -- Submode pills: focus paints, A switches. Disclosures toggle via A
 -- (onActivate) AND L/R tree-nav. Rosters + zone cards navigate via
 -- AT.navigate. Alerts stay readout-only. Zone creation collapses the ring to
--- one zone-draw stop (below); the zone rename / remove confirmation footers
--- get no stops here — they take the mouse.
+-- one zone-draw stop (below); the zone's rename and remove, and their answers,
+-- are stops from AT.zoneStops (punch list 253).
 local function _buildAnimalsFocusables(win)
     if not win then return {} end
     local AT = ZeD and ZeD.AnimalsTab
@@ -984,6 +1073,12 @@ local function _buildAnimalsFocusables(win)
                         -- user mid-ring (on the sort button, for one).
                         w._animalsNavFocusTarget = "breadcrumb"
                     end,
+                    -- X: the zone's menu, Rename and Remove zone (punch list 253)
+                    sx = zc.sx, sy = zc.sy,
+                    onContextMenu = function(w, el)
+                        if AT.zoneMenu then AT.zoneMenu(w, el.zoneName, el.sx, el.sy, true, el.id) end
+                    end,
+                    promptX = ZeD.tr("UI_ZeD_Prompt_Menu"),
                 }
             end
         end
@@ -1063,6 +1158,12 @@ local function _buildAnimalsFocusables(win)
                 end,
             }
         end
+        -- (Nov 16 2026, punch list 253) The zone's own controls: its name (A renames, X the zone's menu), the band's
+        -- Rename and Remove zone; while a rename is open its box (A: the keyboard) with Reset, Cancel and Save; while
+        -- the remove question is open its Cancel and Remove. B on the rename or the question is Cancel.
+        if AT.zoneStops then
+            for _, e in ipairs(AT.zoneStops(win)) do elements[#elements + 1] = e end
+        end
     elseif state.submode == "butcher" then
         -- Butcher roster rows (the overview); a row opens the animal view,
         -- whose breadcrumb leads back here. The zones exist only while the
@@ -1091,6 +1192,8 @@ local function _buildAnimalsFocusables(win)
     -- ranch/animal: submode pills + breadcrumb, the hutch link and (with
     -- animal cheats) the genome editor; the rest of the detail is readout.
 
+    -- a bird the hutch card's Info opened: B goes back to that card (QA HU5, Nov 26 2026)
+    if AT.withReturn then AT.withReturn(win, elements) end
     return elements
 end
 
@@ -1114,8 +1217,10 @@ end
 -- cursor on success — getCell():setDrag()).
 local function _buildWorldBuildFocusables(win)
     if not (ZeD and ZeD.CraftingCore and ZeD.BuildingTab) then return {} end
-    return ZeD.CraftingCore.buildFocusables(win, win and win._buildState,
+    local els = ZeD.CraftingCore.buildFocusables(win, win and win._buildState,
         "build", "ZeD_BuildPins", ZeD.BuildingTab.startBuild)
+    if ZeD.BuildingTab.cardCancels then ZeD.BuildingTab.cardCancels(win, els) end
+    return els
 end
 
 -- Build panel-level focusables for a World tab (the worldTabContent zone).
@@ -1207,7 +1312,10 @@ _buildWorldMCColumnFocusables = function(win, slot)
         local item = items[i]
         local yCoord = yMap[item] or (i * rowH)
         elements[#elements + 1] = {
-            x = (xMap[item] or colX), y = yCoord, w = gcell or colW, h = gcell or rowH,
+            -- (Nov 15 2026, add-on hooks: a spanned cell's own size, GridLayout.lua; nil maps without one)
+            x = (xMap[item] or colX), y = yCoord,
+            w = (cs.itemRenderWMap and cs.itemRenderWMap[item]) or gcell or colW,
+            h = (cs.itemRenderHMap and cs.itemRenderHMap[item]) or gcell or rowH,
             id = "mcrow:" .. slot .. ":" .. tostring(i),
             item = item,
             itemIndex = i,
@@ -1288,6 +1396,10 @@ _buildWorldMCColumnFocusables = function(win, slot)
     for _, e in ipairs(ZeD.InventoryRenderer.headElements(cs.openHeads, yMap, colX, colW, cs.rowView, slot, cs.containerIdx, cs.inventory)) do
         elements[#elements + 1] = e
     end
+    -- a category's heading: a stop of its own (Nov 16 2026, punch list 256; A folds or opens it)
+    for _, e in ipairs(ZeD.InventoryRenderer.catElements(cs.catHeads, cs.catGroups, yMap, colX, colW, cs.rowView, slot, cs.containerIdx, cs.inventory)) do
+        elements[#elements + 1] = e
+    end
     -- rows out of the column's view: for the column's own Up / Down only
     ZeD.Input.Focus.markOffscreen(elements, cs.rowView)
     -- the column's view button
@@ -1361,6 +1473,7 @@ local function _worldMCColumnDirty(win, slot, cs)
     local nToggles = (cs.viewToggleRects and #cs.viewToggleRects or 0) + 4096 * ZeD.InventoryRenderer.filterGen(win._mainContent)   -- (the Filter's stops move)
     if snap and snap.n == n and snap.scrollPos == scrollPos and snap.y1 == y1
        and snap.gridCell == cs.gridCell and snap.renderX == cs.renderX
+       and snap.glg == cs.gridLayoutGen   -- (Nov 15 2026, add-on hooks: a new add-on layout moves the cells)
        and snap.renderW == cs.renderW and snap.rowH == ZeD.T.rowH
        and snap.containerIdx == cs.containerIdx and snap.nToggles == nToggles
        and snap.vb == (cs.rowView and cs.rowView.bottom) then   -- (the view: which rows are out of it)
@@ -1375,7 +1488,7 @@ local function _worldMCColumnDirty(win, slot, cs)
     for i = 1, n do copy[i] = items[i] end
     win._lastMCSnap[slot] = {
         n = n, items = copy, scrollPos = scrollPos, y1 = y1,
-        gridCell = cs.gridCell, renderX = cs.renderX, renderW = cs.renderW,
+        gridCell = cs.gridCell, renderX = cs.renderX, renderW = cs.renderW, glg = cs.gridLayoutGen,
         rowH = ZeD.T.rowH, containerIdx = cs.containerIdx, nToggles = nToggles,
         vb = cs.rowView and cs.rowView.bottom,
     }
@@ -1553,7 +1666,11 @@ _buildWorldInvRowFocusables = function(win)
     -- (Nov 14 2026, punch list 202: an empty container still has its column's view button and Filter: no rows,
     -- but those stops stay, so Right from the strip lands on them and not on the footer's Take all)
     if not items or #items == 0 then
-        return ZeD.InventoryRenderer.toggleElements(c._viewToggleRects)
+        -- (punch list 256: every category folded leaves no rows, but their headings stay stops to open them by)
+        local els = ZeD.InventoryRenderer.catElements(c._useGroups and c._catOrder or nil, c._stackedGroups, c._itemRenderYMap,
+            0, ZeD.T.px(200), c._rowView, nil, nil, c._inventory)
+        for _, e in ipairs(ZeD.InventoryRenderer.toggleElements(c._viewToggleRects)) do els[#els + 1] = e end
+        return els
     end
     local elements = {}
     -- Bounds must be distinct per element so the cone-nav algorithm can
@@ -1569,7 +1686,11 @@ _buildWorldInvRowFocusables = function(win)
         local item = items[i]
         local yCoord = yMap[item] or (i * rowH)
         elements[#elements + 1] = {
-            x = (xMap[item] or 0), y = yCoord, w = gcell or T.px(200), h = gcell or rowH,
+            -- (Nov 15 2026, add-on hooks: a cell an add-on's layout spans over several squares has its own size,
+            -- GridLayout.lua; without one the maps are nil and every cell is gcell square, as before)
+            x = (xMap[item] or 0), y = yCoord,
+            w = (c._itemRenderWMap and c._itemRenderWMap[item]) or gcell or T.px(200),
+            h = (c._itemRenderHMap and c._itemRenderHMap[item]) or gcell or rowH,
             id = "invrow:" .. tostring(i),
             item = item,
             itemIndex = i,
@@ -1654,6 +1775,10 @@ _buildWorldInvRowFocusables = function(win)
     end
     -- an open stack's header row: a stop of its own (Nov 15 2026, punch list 245; A on it shuts the stack)
     for _, e in ipairs(ZeD.InventoryRenderer.headElements(c._openHeads, yMap, 0, T.px(200), c._rowView, nil, nil, c._inventory)) do
+        elements[#elements + 1] = e
+    end
+    -- a category's heading: a stop of its own (Nov 16 2026, punch list 256; A folds or opens it)
+    for _, e in ipairs(ZeD.InventoryRenderer.catElements(c._useGroups and c._catOrder or nil, c._stackedGroups, yMap, 0, T.px(200), c._rowView, nil, nil, c._inventory)) do
         elements[#elements + 1] = e
     end
     -- seed only when nothing is remembered: a rebuild (scroll, an item gone) must not
@@ -1989,31 +2114,34 @@ local function drawWorldTabStrip(self, win)
         local sep = T.borderS
         self:drawRect(0, rowY, w, T.px(1), sep.a, sep.r, sep.g, sep.b)
 
-        local halfW = math.floor(w / 2)
+        -- the row's inside, two equal halves with the line between, each arrow centred in its half (the director)
+        local L, M, M2, R = A.stripArrowHalves(w, "own", "edge")   -- (the tabs: its own line left, the frame just past the right)
+        local arrowSz = T.px(5)
+        local arY = rowY + T.px(1) + math.floor((arrowRowH - T.px(1) - arrowSz) / 2)
+        A.stripArrowLine(self, M, M2, rowY, h)
 
         -- Up button (left half)
-        local hoverUp = canScrollUp and (mx >= 0 and mx < halfW and my >= rowY and my < h) and not cuesOn
+        local hoverUp = canScrollUp and (mx >= L and mx < M and my >= rowY and my < h) and not cuesOn
         if hoverUp then
             local hv = T.hover   -- (the hover wash)
-            self:drawRect(T.px(1), rowY + T.px(1), halfW - T.px(1), arrowRowH - T.px(1), hv.a, hv.r, hv.g, hv.b)
+            self:drawRect(L, rowY + T.px(1), M - L, arrowRowH - T.px(1), hv.a, hv.r, hv.g, hv.b)
         end
         local upC = canScrollUp and (hoverUp and T.text or T.textDim) or T.border
-        local arrowSz = T.px(5)
-        A.drawTriangleUp(self, math.floor((halfW - arrowSz) / 2), rowY + math.floor((arrowRowH - arrowSz) / 2), arrowSz, upC)
+        A.drawTriangleUp(self, A.stripArrowX(L, M, arrowSz), arY, arrowSz, upC)
         if canScrollUp then
-            self:addHitZone("tab_scroll_up", 0, rowY, halfW, arrowRowH)
+            self:addHitZone("tab_scroll_up", 0, rowY, M, arrowRowH)
         end
 
         -- Down button (right half)
-        local hoverDn = canScrollDown and (mx >= halfW and mx < w and my >= rowY and my < h) and not cuesOn
+        local hoverDn = canScrollDown and (mx >= M2 and mx < w and my >= rowY and my < h) and not cuesOn
         if hoverDn then
             local hv = T.hover   -- (the hover wash)
-            self:drawRect(halfW, rowY + T.px(1), w - halfW, arrowRowH - T.px(1), hv.a, hv.r, hv.g, hv.b)
+            self:drawRect(M2, rowY + T.px(1), R - M2, arrowRowH - T.px(1), hv.a, hv.r, hv.g, hv.b)
         end
         local dnC = canScrollDown and (hoverDn and T.text or T.textDim) or T.border
-        A.drawTriangleDown(self, halfW + math.floor((halfW - arrowSz) / 2), rowY + math.floor((arrowRowH - arrowSz) / 2), arrowSz, dnC)
+        A.drawTriangleDown(self, A.stripArrowX(M2, R, arrowSz), arY, arrowSz, dnC)
         if canScrollDown then
-            self:addHitZone("tab_scroll_down", halfW, rowY, halfW, arrowRowH)
+            self:addHitZone("tab_scroll_down", M2, rowY, w - M2, arrowRowH)
         end
     else
         win._actionTabScrollOffset = 0
@@ -2036,7 +2164,7 @@ local function drawWorldTabStrip(self, win)
     for _, tab in ipairs(WORLD_TABS) do
         if not isTabVisible(tab, win) then
             -- If the hidden tab was active, fall back to loot
-            if tab.id == win._activeTab then win._activeTab = "loot"; lootDrawerFallback(win) end
+            if tab.id == win._activeTab then if ZeD_WorldWindow._tabLeft then ZeD_WorldWindow._tabLeft(win) end; win._activeTab = "loot"; lootDrawerFallback(win) end
         else
             -- Group separator
             if tab.group ~= lastGroup then
@@ -2090,6 +2218,31 @@ local function drawWorldTabStrip(self, win)
     self:clearStencilRect()
 end
 
+--- The drawer's width for an open object card, in screen px (def: the card's kind; base: the tab's card under it, 0
+--- when there is none; heldIn: the window cannot hold the full card beside the inventory's minimum, the tabs' own
+--- rule, ZeD_WorldWindow.heldIn). A kind marked half (the padlock, the recipe preview) is the half card, over a wider
+--- tab's card as an item card lies; every other kind is the full card, but the half card where the drawer is held in.
+--- The one place the object card's drawer width is decided: QA's runs that picture a card at another width (336, 220)
+--- set it here, so the drawer itself is that wide and the card still fills it (they once narrowed only the card and
+--- left an empty strip before the tabs: object card fill).
+--- (QA OC4: at 1280 wide with the inventory open the full card left the inventory 88 units, where a tab's card gives
+--- way to the half card. The object card now gives way by the same rule. The director's call OC4, Nov 26 2026)
+function ZeD_WorldWindow.objectDrawerW(def, base, heldIn)
+    local T = ZeD.T
+    -- (held in, only a kind whose body is laid out for the half card gives way: def.halfOk. The hook, placement,
+    -- farm, fire, power and hutch bodies still overlap or spill at 220, so they keep the full card until they get
+    -- a half layout; the director's call OC4, Nov 26 2026)
+    if (def and def.half) or (heldIn and def and def.halfOk) then return math.max(base or 0, T.px(ITEM_CARD_W)) end
+    return T.px(OBJECT_CARD_W)
+end
+
+--- The object card's width in a drawer effectiveW px wide: the whole drawer, so its scroll bar sits against the tab
+--- strip; a half kind over a wider tab's card keeps the half card (the tab shows beside it). (object card fill)
+function ZeD_WorldWindow.objectCardW(def, effectiveW)
+    if def and def.half then return math.min(effectiveW, ZeD.T.px(ITEM_CARD_W)) end
+    return effectiveW
+end
+
 --- A tab's card in the World window: the half card or the full card, never a width between
 --- (want: the tab's own width; heldIn: the window cannot hold the full card beside the
 --- inventory). The radio tab is the full card wherever it fits, but for a half-card device
@@ -2100,6 +2253,21 @@ function ZeD_WorldWindow.tabCardW(tabId, want, half, full, heldIn, halfDev)
     return (want <= half) and half or full
 end
 
+--- The window is capped at half the screen, so on a small screen or a large text size a full card would squeeze the
+--- inventory beside it below its minimum: true where the full card (full, screen px) and the inventory's
+--- INV_MIN_BESIDE_CARD do not fit together, and the card gives way to the half card, never a width in between.
+--- Multi-column Loot lifts the cap, so it is left alone there; with the inventory hidden nothing is held in.
+--- (A rolled side (WindowCurtain) keeps the cap: the drawer stays as wide as it was, so a roll and an unroll only take
+--- the side away and give it back. Lifting the cap while rolled widened the drawer, shoved the window against the
+--- screen edge and left it elsewhere and at another size after the unroll.)
+--- One rule for a tab's card and an object card (the director's call OC4, Nov 26 2026).
+function ZeD_WorldWindow.heldIn(win, full)
+    local T = ZeD.T
+    if not (win and win._invDrawerOpen and #(win._mcSelected or {}) == 0) then return false end
+    local maxW = win._maxWinW or math.floor(ZeD.screenOf(win) * 0.5)
+    return maxW - T.px(CONTAINER_STRIP_W) - T.px(ACTION_TAB_STRIP_W) - T.px(INV_MIN_BESIDE_CARD) < full
+end
+
 -- Drawer width dispatch — mode-driven. MC columns live in content, not drawer.
 local function getWorldTargetDrawerW(win)
     local T = ZeD.T
@@ -2107,24 +2275,12 @@ local function getWorldTargetDrawerW(win)
     if win._drawerOpen then
         local half, full = T.px(DRAWER_W), T.px(TAB_DRAWER_W)
         local base = 0
+        local heldIn = ZeD_WorldWindow.heldIn(win, full)
         if win._drawerMode == "item" then base = half
         elseif win._drawerMode == "tab" then
             base = T.px(getWorldTabDrawerW(win._activeTab))
-            -- The window is capped at half the screen, so on a small screen or a
-            -- large text size a full card would squeeze the inventory beside it
-            -- below its minimum. The inventory gives way first, down to INV_MIN_BESIDE_CARD
-            -- (it scrolls anyway); where even that does not fit with the full card, the
-            -- tab gets the half card, never a width in between. Multi-column Loot lifts the
-            -- cap, so it is left alone there.
-            -- (A rolled side (WindowCurtain) keeps the cap: the drawer stays as wide as it
-            -- was, so a roll and an unroll only take the side away and give it back. Lifting
-            -- the cap while rolled widened the drawer, shoved the window against the screen
-            -- edge and left it elsewhere and at another size after the unroll.)
-            local heldIn = false
-            if win._invDrawerOpen and #(win._mcSelected or {}) == 0 then
-                local maxW = win._maxWinW or math.floor(ZeD.screenOf(win) * 0.5)
-                heldIn = maxW - T.px(CONTAINER_STRIP_W) - T.px(ACTION_TAB_STRIP_W) - T.px(INV_MIN_BESIDE_CARD) < full
-            end
+            -- The inventory gives way first, down to INV_MIN_BESIDE_CARD (it scrolls anyway); where even that
+            -- does not fit with the full card, the tab gets the half card (heldIn, ZeD_WorldWindow.heldIn).
             -- a two-way radio: a walkie's tab is the half card wherever one of its widths fits
             -- it, else the full card; a ham set's is the full card, or the card a walkie's width
             -- fits with the set's narrow face where the drawer is held in. Never a width between the two.
@@ -2137,12 +2293,10 @@ local function getWorldTargetDrawerW(win)
                 and ZeD.RadioTab.halfCard(win, half) or false
             base = ZeD_WorldWindow.tabCardW(win._activeTab, base, half, full, heldIn, halfDev)
         end
-        -- the object card needs the full card, over a tab or on its own
+        -- the object card needs the full card, over a tab or on its own, but the half card where the drawer is held in
         -- (a kind marked half, the recipe preview, is the half card over the tab's card like an item card)
         if win._drawerObject and win._drawerItem == nil then
-            local d = win._drawerObject.def
-            if d and d.half then return math.max(base, T.px(ITEM_CARD_W)) end
-            return T.px(OBJECT_CARD_W)
+            return ZeD_WorldWindow.objectDrawerW(win._drawerObject.def, base, heldIn)
         end
         return base
     end
@@ -2320,7 +2474,7 @@ end
 -- The first extra column opens: the object card (unless pinned) and an item
 -- card close (a tab's drawer stays), the selection clears, the inventory shows.
 local function enterWorldMC(win, content)
-    dropObjectCard(win)
+    dropObjectCard(win, "a second column opened")
     if win._drawerMode == "item" then
         win._drawerItem = nil
         win._tabUnder = nil
@@ -2371,14 +2525,29 @@ _switchWorldTabForNav = function(win, content, tabId)
     if win._activeTab == tabId then
         -- (a drawer folded by the pointer keeps its tab selected: A on that tab brings it back)
         if ZeD.Halves and ZeD.Halves.foldedTab and ZeD.Halves.foldedTab(win) == tabId then ZeD.Halves.showAll(win); return true end
+        -- A on the tab already open folds it, as a click on it does (the strip's same-tab branch) (QA K2 review)
+        if tabId ~= "loot" and win._drawerOpen and win._drawerMode == "tab" then
+            if not win._invDrawerOpen then
+                win._invDrawerOpen = true
+                win._invDrawerTargetW = ZeD.T.px(win._baseInvW or 372)
+            end
+            if ZeD_WorldWindow._tabLeft then ZeD_WorldWindow._tabLeft(win) end   -- (QA K1 review: K1-9)
+            win._activeTab  = "loot"
+            win._drawerOpen = false
+            win._drawerMode = nil
+            win._tabUnder   = nil
+            if _syncWorldRingZones then _syncWorldRingZones(win, content) end
+            return true
+        end
         return false
     end
     local T = ZeD.T
-    dropObjectCard(win)
+    dropObjectCard(win, "tab switch " .. tostring(tabId))
 
     if tabId == "loot" then
         -- (a rolled side comes down first: the snap below measures the whole window)
         if win._rolled then ZeD.Curtain.finishUnroll(win) end
+        if ZeD_WorldWindow._tabLeft then ZeD_WorldWindow._tabLeft(win) end   -- (QA K1 review: K1-9)
         win._activeTab  = "loot"
         win._drawerMode = nil
         win._drawerOpen = false
@@ -2408,6 +2577,7 @@ _switchWorldTabForNav = function(win, content, tabId)
         win:setWidth(snapW)
         settleCapPush(win)
     end
+    if ZeD_WorldWindow._tabLeft then ZeD_WorldWindow._tabLeft(win) end   -- (QA K1 review: K1-9)
     win._activeTab  = tabId
     win._drawerMode = "tab"
     win._drawerOpen = true
@@ -2481,6 +2651,13 @@ mcToggleWorldContainer = function(win, content, cIdx)
                 end
             end
         else
+            -- (KISS #10: Ctrl-click or hold A on the Floor while a container is on show alone adds the Floor beside it:
+            -- the shown one becomes a column first, so the Floor does not take its place)
+            local cur = containers[win._activeContainer]
+            if #(win._mcSelected) == 0 and win._mainVisible and cur and not cur.isFloor then
+                win._mcSelected[1] = win._activeContainer
+                enterWorldMC(win, content)
+            end
             if #(win._mcSelected) == 0 then
                 content._inventory = containers[cIdx].inventory
                 content._selectedItems = {}
@@ -2559,6 +2736,23 @@ mcToggleWorldContainer = function(win, content, cIdx)
     -- The column set changed — refresh the ring so the worldMC zones match
     -- the new _mcSelected.
     if _syncWorldRingZones then _syncWorldRingZones(win, content) end
+end
+
+-- (KISS #10) A plain click on a container's picture on Loot: that container alone. Any columns close, the list
+-- shows it, nothing stays picked. It counts as shown (_mainVisible), so a Ctrl-click or the pad's hold A after it
+-- adds a column beside it rather than in its place. A module field, not a local (this file is near Kahlua's limit).
+function ZeD_WorldWindow._showAlone(win, content, cIdx)
+    if not (win and content and win._containers and win._containers[cIdx]) then return end
+    local hadCols = #(win._mcSelected or {}) > 0
+    if hadCols and exitWorldMC then exitWorldMC(win, content) end
+    win._activeContainer = cIdx
+    win._viewedContainer = nil
+    win._mainVisible = true
+    content._inventory = win._containers[cIdx].inventory
+    content._selectedItems = {}
+    content._lastClickedItem = nil
+    -- (the columns' stops go with them)
+    if hadCols and _syncWorldRingZones then _syncWorldRingZones(win, content) end
 end
 
 -- ============================================================================
@@ -2649,6 +2843,21 @@ local function applyWorldState(win, ws)
     local w = T.px(wU)
     local h = math.max(win.minimumHeight or T.px(220), math.min(T.px(ws.h or 600), screenH - T.px(20)))
     if y + h > screenT + screenH then y = math.max(screenT, screenT + screenH - h) end
+    -- Where not even the smallest inventory fits beside a full card at the kept (left) edge, the saved 444-unit width
+    -- would be clamped wider than the window was: use the fresh-open width, measured from the kept edge BEFORE the
+    -- clamp pulls the window left (QA B9-2)
+    local preFrom, preTo
+    if ZeD.Scale and ZeD.Scale.fitInvW then
+        local _, noRoom = ZeD.Scale.fitInvW(T, math.min(win._maxWinW or math.floor(screenW * 0.5), screenL + screenW - x), CONTAINER_STRIP_W + ACTION_TAB_STRIP_W)
+        if noRoom then
+            local freshU = ZeD.Scale.fitInvW(T, math.min(win._maxWinW or math.floor(screenW * 0.5), screenW - (math.floor(screenW / 2) + T.px(5))), CONTAINER_STRIP_W + ACTION_TAB_STRIP_W)
+            if type(freshU) == "number" and wU - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W > freshU then
+                preFrom, preTo = wU - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W, freshU
+                wU = CONTAINER_STRIP_W + freshU + ACTION_TAB_STRIP_W
+                w = T.px(wU)
+            end
+        end
+    end
     x = math.max(screenL, math.min(x, screenL + screenW - w))
     -- a saved width wider than this screen lets a full card open beside it without shifting: the fitting width
     -- (ZeD.Scale.fitInvW; the director, Nov 11 2026; the window grows right, so its left edge stays)
@@ -2660,6 +2869,8 @@ local function applyWorldState(win, ws)
         wU = CONTAINER_STRIP_W + fitU + ACTION_TAB_STRIP_W
         w = T.px(wU)
     end
+    -- (narrowed before the clamp above: the saved width is still the one it came from) (QA B9-2)
+    if preTo then win._fitFromInvW, win._fitInvW = preFrom, preTo end
     win:setX(x)
     win:setY(y)
     win:setWidth(w)
@@ -2673,6 +2884,10 @@ local function applyWorldState(win, ws)
     win._baseInvW         = restoredInvW                               -- design units
     win._prevDesiredW     = nil
     fitWorldToScreen(win)         -- (and the window's own minimums against the screen)
+    -- (pushed off its kept place to stay on screen: then it may sit on the Character window; the two are spread
+    -- apart, ZeD_CharacterWindow.unpilePair) (QA B5-7)
+    win._restorePushed = win:getX() ~= T.px(xU) or nil
+    if ZeD_CharacterWindow and ZeD_CharacterWindow.unpilePair then ZeD_CharacterWindow.unpilePair(win) end
 
     -- Restore active tab
     if ws.activeTab then
@@ -2764,184 +2979,234 @@ local function buildWorldContainers(playerObj)
 
     local vehicleSeen = {}  -- dedup vehicles across tiles
 
-    for dy = -1, 1 do
-        for dx = -1, 1 do
-            local gs = getCell():getGridSquare(cx + dx, cy + dy, cz)
+    -- Seated in a vehicle: like vanilla's loot window (ISInventoryPage.refreshBackpacks' seated branch),
+    -- list only that car's containers the seat can reach and the bags in them, the truck bed last.
+    -- No 3x3 scan (no floor items, furniture or corpses beside the car, no filling unexplored ones as
+    -- you drive past). No Floor either: seated, the list is the car's alone (KISS #13). (beast W5)
+    local seatedIn = playerObj:getVehicle()
+    if seatedIn then
+        for pass = 1, 2 do   -- pass 1: every part but the truck bed; pass 2: the truck bed
+            for pi = 0, seatedIn:getPartCount() - 1 do
+                local part = seatedIn:getPartByIndex(pi)
+                if part and part:getItemContainer() and seatedIn:canAccessContainer(pi, playerObj)
+                   and ((part:getId() == "TruckBed") == (pass == 2)) then
+                    local pCont = part:getItemContainer()
+                    local pType = tostring(pCont:getType())
+                    containers[#containers + 1] = {
+                        inventory = pCont,
+                        name = getTextOrNull("IGUI_VehiclePart" .. pType) or part:getCategory() or "Vehicle",
+                        texture = resolveContainerIcon(pType)
+                              or resolveContainerIcon(tostring(part:getId())) or resolveContainerIcon(part:getCategory() or ""),
+                        isFloor = false,
+                        sourceType = "vehicle",
+                        partId = part:getId(),   -- (the glove box is where the list lands seated) (KISS #13)
+                    }
+                    -- the bags on the seats and in the trunk (not the glove box's), as vanilla
+                    if part:getId() and part:getId() ~= "GloveBox" then
+                        local pItems = pCont:getItems()
+                        for bi = 0, pItems:size() - 1 do
+                            local bag = pItems:get(bi)
+                            if bag and bag:getCategory() == "Container" then
+                                containers[#containers + 1] = {
+                                    inventory = bag:getInventory(),
+                                    name = bag:getName(),
+                                    texture = bag:getTex(),
+                                    isFloor = false,
+                                    sourceType = "vehicle_container",
+                                }
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    else
+        for dy = -1, 1 do
+            for dx = -1, 1 do
+                local gs = getCell():getGridSquare(cx + dx, cy + dy, cz)
 
-            -- Wall penetration check
-            if gs and gs ~= currentSq and currentSq then
-                if not currentSq:canReachTo(gs) then
+                -- Wall penetration check
+                if gs and gs ~= currentSq and currentSq then
+                    if not currentSq:canReachTo(gs) then
+                        gs = nil
+                    end
+                end
+
+                -- Safehouse permission check (multiplayer)
+                if gs and isClient() and not SafeHouse.isSafehouseAllowLoot(gs, playerObj) then
                     gs = nil
                 end
-            end
 
-            -- Safehouse permission check (multiplayer)
-            if gs and isClient() and not SafeHouse.isSafehouseAllowLoot(gs, playerObj) then
-                gs = nil
-            end
-
-            if gs then
-                -- A. Ground items (IsoWorldInventoryObject)
-                local wobs = gs:getWorldObjects()
-                if wobs then
-                    for i = 0, wobs:size() - 1 do
-                        local o = wobs:get(i)
-                        if o and o:getItem() then
-                            local item = o:getItem()
-                            floorC:AddItem(item)
-                            -- Item-containers on the ground (dropped backpacks)
-                            if item:getCategory() == "Container" then
-                                containers[#containers + 1] = {
-                                    inventory = item:getInventory(),
-                                    name = item:getName(),
-                                    texture = item:getTex(),
-                                    isFloor = false,
-                                    sourceType = "ground_container",
-                                }
-                            end
-                        end
-                    end
-                end
-
-                -- B. Static moving objects (corpses)
-                local sobs = gs:getStaticMovingObjects()
-                if sobs then
-                    for i = 0, sobs:size() - 1 do
-                        local so = sobs:get(i)
-                        if so and so:getContainer() then
-                            -- Skip animal bodies
-                            local isAnimal = instanceof(so, "IsoDeadBody") and so:isAnimal()
-                            if not isAnimal then
-                                local corpseType = "inventorymale"
-                                local desc = instanceof(so, "IsoDeadBody") and so:getDescription() or nil
-                                if desc and desc.isFemale and pcall(function() if desc:isFemale() then corpseType = "inventoryfemale" end end) then end
-                                -- a nameless body is titled by vanilla's own word for it ("Corpse")
-                                local title = getText("IGUI_ContainerTitle_" .. corpseType)
-                                if instanceof(so, "IsoDeadBody") then
-                                    -- The player's own corpse (and some B42 bodies) hands
-                                    -- back a description without getForename/getSurname — this
-                                    -- threw "Object tried to call nil" every frame after a death.
-                                    pcall(function()
-                                        local desc = so:getDescription()
-                                        if desc and desc.getForename and desc.getSurname then
-                                            local fore, sur = desc:getForename(), desc:getSurname()
-                                            if fore and sur then title = fore .. " " .. sur end
-                                        end
-                                    end)
+                if gs then
+                    -- A. Ground items (IsoWorldInventoryObject)
+                    local wobs = gs:getWorldObjects()
+                    if wobs then
+                        for i = 0, wobs:size() - 1 do
+                            local o = wobs:get(i)
+                            if o and o:getItem() then
+                                local item = o:getItem()
+                                floorC:AddItem(item)
+                                -- Item-containers on the ground (dropped backpacks)
+                                if item:getCategory() == "Container" then
+                                    containers[#containers + 1] = {
+                                        inventory = item:getInventory(),
+                                        name = item:getName(),
+                                        texture = item:getTex(),
+                                        isFloor = false,
+                                        sourceType = "ground_container",
+                                        sq = gs,   -- (the square it is on: the one he faces shows first) (KISS #13)
+                                    }
                                 end
-                                containers[#containers + 1] = {
-                                    inventory = so:getContainer(),
-                                    name = title,
-                                    texture = resolveContainerIcon(corpseType),
-                                    isFloor = false,
-                                    sourceType = "corpse",
-                                }
                             end
                         end
                     end
-                end
 
-                -- C. IsoObjects with containers (furniture, appliances)
-                local obs = gs:getObjects()
-                if obs then
-                    for i = 0, obs:size() - 1 do
-                        local o = obs:get(i)
-                        if o then
-                            local count = 0
-                            if o.getContainerCount then
-                                count = o:getContainerCount()
+                    -- B. Static moving objects (corpses)
+                    local sobs = gs:getStaticMovingObjects()
+                    if sobs then
+                        for i = 0, sobs:size() - 1 do
+                            local so = sobs:get(i)
+                            if so and so:getContainer() then
+                                -- Skip animal bodies
+                                local isAnimal = instanceof(so, "IsoDeadBody") and so:isAnimal()
+                                if not isAnimal then
+                                    local corpseType = "inventorymale"
+                                    local desc = instanceof(so, "IsoDeadBody") and so:getDescription() or nil
+                                    if desc and desc.isFemale and pcall(function() if desc:isFemale() then corpseType = "inventoryfemale" end end) then end
+                                    -- a nameless body is titled by vanilla's own word for it ("Corpse")
+                                    local title = getText("IGUI_ContainerTitle_" .. corpseType)
+                                    if instanceof(so, "IsoDeadBody") then
+                                        -- The player's own corpse (and some B42 bodies) hands
+                                        -- back a description without getForename/getSurname — this
+                                        -- threw "Object tried to call nil" every frame after a death.
+                                        pcall(function()
+                                            local desc = so:getDescription()
+                                            if desc and desc.getForename and desc.getSurname then
+                                                local fore, sur = desc:getForename(), desc:getSurname()
+                                                if fore and sur then title = fore .. " " .. sur end
+                                            end
+                                        end)
+                                    end
+                                    containers[#containers + 1] = {
+                                        inventory = so:getContainer(),
+                                        name = title,
+                                        texture = resolveContainerIcon(corpseType),
+                                        isFloor = false,
+                                        sourceType = "corpse",
+                                        sq = gs,   -- (KISS #13)
+                                    }
+                                end
                             end
-                            for ci = 0, count - 1 do
-                                local container = o:getContainerByIndex(ci)
-                                if container then
-                                    local title = container:getType()
-                                    if o:getName() and o:getName() ~= "" then
-                                        title = o:getName()
-                                    end
-                                    -- Translate container type
-                                    local transKey = "IGUI_ContainerTitle_" .. container:getType()
-                                    local translated = getText(transKey)
-                                    if translated ~= transKey then
-                                        title = translated
-                                    end
-                                    -- a dishwasher the Dishes mod runs is titled by its make, as Dishes
-                                    -- names it ("ValuTech Dishwasher"); without Dishes it keeps the game's word
-                                    local DWm = Dishes and Dishes.Dishwasher
-                                    if DWm and DWm.title then
-                                        local okT, dwTitle = pcall(DWm.title, o)
-                                        if okT and dwTitle and dwTitle ~= "" then title = dwTitle end
-                                    end
+                        end
+                    end
 
-                                    local locked = false
-                                    if instanceof(o, "IsoThumpable") then
-                                        locked = o:isLockedToCharacter(playerObj)
-                                        if o:isLockedByPadlock() then
-                                            if playerObj:getInventory():haveThisKeyId(o:getKeyId()) then
-                                                locked = false
+                    -- C. IsoObjects with containers (furniture, appliances)
+                    local obs = gs:getObjects()
+                    if obs then
+                        for i = 0, obs:size() - 1 do
+                            local o = obs:get(i)
+                            if o then
+                                local count = 0
+                                if o.getContainerCount then
+                                    count = o:getContainerCount()
+                                end
+                                for ci = 0, count - 1 do
+                                    local container = o:getContainerByIndex(ci)
+                                    if container then
+                                        local title = container:getType()
+                                        if o:getName() and o:getName() ~= "" then
+                                            title = o:getName()
+                                        end
+                                        -- Translate container type
+                                        local transKey = "IGUI_ContainerTitle_" .. container:getType()
+                                        local translated = getText(transKey)
+                                        if translated ~= transKey then
+                                            title = translated
+                                        end
+                                        -- a dishwasher the Dishes mod runs is titled by its make, as Dishes
+                                        -- names it ("ValuTech Dishwasher"); without Dishes it keeps the game's word
+                                        local DWm = Dishes and Dishes.Dishwasher
+                                        if DWm and DWm.title then
+                                            local okT, dwTitle = pcall(DWm.title, o)
+                                            if okT and dwTitle and dwTitle ~= "" then title = dwTitle end
+                                        end
+                                        -- a container renamed the game's way shows its own name (ISInventoryPage) (L1-7)
+                                        local custom = container.getCustomName and container:getCustomName()
+                                        if custom then title = custom end
+
+                                        local locked = false
+                                        if instanceof(o, "IsoThumpable") then
+                                            locked = o:isLockedToCharacter(playerObj)
+                                            if o:isLockedByPadlock() then
+                                                if playerObj:getInventory():haveThisKeyId(o:getKeyId()) then
+                                                    locked = false
+                                                end
                                             end
                                         end
-                                    end
 
-                                    containers[#containers + 1] = {
-                                        inventory = container,
-                                        name = title,
-                                        texture = resolveContainerIcon(container:getType()),
-                                        isFloor = false,
-                                        sourceType = "object",
-                                        locked = locked,
-                                        isoObject = o,
-                                    }
+                                        containers[#containers + 1] = {
+                                            inventory = container,
+                                            name = title,
+                                            texture = resolveContainerIcon(container:getType()),
+                                            isFloor = false,
+                                            sourceType = "object",
+                                            sq = gs,   -- (KISS #13)
+                                            locked = locked,
+                                            isoObject = o,
+                                        }
 
-                                    -- Request server items for unexplored containers
-                                    if not container:isExplored() then
-                                        if isClient() then
-                                            container:requestServerItemsForContainer()
-                                        else
-                                            ItemPicker.fillContainer(container, playerObj)
+                                        -- Request server items for unexplored containers
+                                        if not container:isExplored() then
+                                            if isClient() then
+                                                container:requestServerItemsForContainer()
+                                            else
+                                                ItemPicker.fillContainer(container, playerObj)
+                                            end
+                                            container:setExplored(true)
                                         end
-                                        container:setExplored(true)
                                     end
                                 end
                             end
                         end
                     end
-                end
 
-                -- D. Vehicles
-                local vehicle = gs:getVehicleContainer()
-                if vehicle and not vehicleSeen[vehicle] then
-                    vehicleSeen[vehicle] = true
-                    local partCount = vehicle:getPartCount()
-                    for pi = 0, partCount - 1 do
-                        local part = vehicle:getPartByIndex(pi)
-                        if part and part:getItemContainer()
-                           and vehicle:canAccessContainer(pi, playerObj) then
-                            -- vanilla's name for the container (Trunk, Food Container...)
-                            local partName = getTextOrNull("IGUI_VehiclePart" .. tostring(part:getItemContainer():getType()))
-                                             or part:getCategory() or "Vehicle"
-                            local vehType = part:getCategory() or ""
-                            containers[#containers + 1] = {
-                                inventory = part:getItemContainer(),
-                                name = partName,
-                                texture = resolveContainerIcon(tostring(part:getItemContainer():getType()))
-                                      or resolveContainerIcon(tostring(part:getId())) or resolveContainerIcon(vehType),
-                                isFloor = false,
-                                sourceType = "vehicle",
-                            }
-                            -- Bags on the seats and in the trunk get a button of their own,
-                            -- as in vanilla's loot window (not the glove box's)
-                            if part:getId() and part:getId() ~= "GloveBox" then
-                                local pItems = part:getItemContainer():getItems()
-                                for bi = 0, pItems:size() - 1 do
-                                    local bag = pItems:get(bi)
-                                    if bag and bag:getCategory() == "Container" then
-                                        containers[#containers + 1] = {
-                                            inventory = bag:getInventory(),
-                                            name = bag:getName(),
-                                            texture = bag:getTex(),
-                                            isFloor = false,
-                                            sourceType = "vehicle_container",
-                                        }
+                    -- D. Vehicles
+                    local vehicle = gs:getVehicleContainer()
+                    if vehicle and not vehicleSeen[vehicle] then
+                        vehicleSeen[vehicle] = true
+                        local partCount = vehicle:getPartCount()
+                        for pi = 0, partCount - 1 do
+                            local part = vehicle:getPartByIndex(pi)
+                            if part and part:getItemContainer()
+                               and vehicle:canAccessContainer(pi, playerObj) then
+                                -- vanilla's name for the container (Trunk, Food Container...)
+                                local partName = getTextOrNull("IGUI_VehiclePart" .. tostring(part:getItemContainer():getType()))
+                                                 or part:getCategory() or "Vehicle"
+                                local vehType = part:getCategory() or ""
+                                containers[#containers + 1] = {
+                                    inventory = part:getItemContainer(),
+                                    name = partName,
+                                    texture = resolveContainerIcon(tostring(part:getItemContainer():getType()))
+                                          or resolveContainerIcon(tostring(part:getId())) or resolveContainerIcon(vehType),
+                                    isFloor = false,
+                                    sourceType = "vehicle",
+                                    sq = gs,   -- (KISS #13)
+                                }
+                                -- Bags on the seats and in the trunk get a button of their own,
+                                -- as in vanilla's loot window (not the glove box's)
+                                if part:getId() and part:getId() ~= "GloveBox" then
+                                    local pItems = part:getItemContainer():getItems()
+                                    for bi = 0, pItems:size() - 1 do
+                                        local bag = pItems:get(bi)
+                                        if bag and bag:getCategory() == "Container" then
+                                            containers[#containers + 1] = {
+                                                inventory = bag:getInventory(),
+                                                name = bag:getName(),
+                                                texture = bag:getTex(),
+                                                isFloor = false,
+                                                sourceType = "vehicle_container",
+                                            }
+                                        end
                                     end
                                 end
                             end
@@ -2950,16 +3215,20 @@ local function buildWorldContainers(playerObj)
                 end
             end
         end
-    end
+    end   -- (the seated branch above) (beast W5)
 
-    -- Floor container always last in the list (the strip draws it pinned at the top)
-    containers[#containers + 1] = {
-        inventory = floorC,
-        name = getTextOrNull("IGUI_ContainerTitle_floor") or "Floor",
-        texture = resolveContainerIcon("floor"),
-        isFloor = true,
-        sourceType = "floor",
-    }
+    -- Floor container always last in the list (the strip draws it pinned at the top). Seated, none: the Floor beside
+    -- a car is always empty, and the list lands on the glove box or his seat instead (KISS #13). The strip, its
+    -- stops and the columns all test isFloor, so a list with no Floor draws the car's buttons alone.
+    if not seatedIn then
+        containers[#containers + 1] = {
+            inventory = floorC,
+            name = getTextOrNull("IGUI_ContainerTitle_floor") or "Floor",
+            texture = resolveContainerIcon("floor"),
+            isFloor = true,
+            sourceType = "floor",
+        }
+    end
 
     -- other mods' containers (ExtraContainers.lua): each one placed after the
     -- container it is carried in; the floor stays last
@@ -2971,6 +3240,52 @@ end
 -- CONTAINER STRIP — LEFT EDGE (mirrored from character window's right edge)
 -- Floor pinned top, sort row, scrollable container list below.
 -- ============================================================================
+
+-- ----------------------------------------------------------------------------
+-- (KISS #13) THE CONTAINER HE FACES SHOWS, as the game's loot page does (ISInventoryPage.refreshBackpacks):
+--   * seated: the glove box, else his own seat's container, else the car's first (there is no Floor seated);
+--   * on foot: the first container on the square he faces (the game's lookSquare, one step along getDir), else
+--     the first one in reach that is not locked, else the Floor.
+-- Returns an index into win._containers. faceOnly: only the faced square counts (nil when nothing is on it), for
+-- the turn rule in the strip's refresh. A field on the module table, not a local: this file is near Kahlua's limit.
+-- ----------------------------------------------------------------------------
+function ZeD_WorldWindow._pickShown(win, playerObj, faceOnly)
+    local list = win._containers or {}
+    if not playerObj then return #list > 0 and #list or nil end
+    local veh = playerObj:getVehicle()
+    if veh then
+        if faceOnly then return nil end
+        -- his seat's own container (the game's way to it: ISWorldObjectContextMenu, the seat UI)
+        local seatInv = nil
+        pcall(function()
+            local part = veh:getPartForSeatContainer(veh:getSeat(playerObj))
+            seatInv = part and part:getItemContainer() or nil
+        end)
+        local glove, seat = nil, nil
+        for i, c in ipairs(list) do
+            if c.partId == "GloveBox" and not glove then glove = i end
+            if seatInv and c.inventory == seatInv then seat = i end
+        end
+        return glove or seat or (#list > 0 and 1 or nil)
+    end
+    -- the square he faces: one step along his direction, as the game's lookSquare
+    local dir = playerObj:getDir()
+    local dx, dy = 0, 0
+    if dir == IsoDirections.NW or dir == IsoDirections.W or dir == IsoDirections.SW then dx = -1 end
+    if dir == IsoDirections.NE or dir == IsoDirections.E or dir == IsoDirections.SE then dx = 1 end
+    if dir == IsoDirections.NW or dir == IsoDirections.N or dir == IsoDirections.NE then dy = -1 end
+    if dir == IsoDirections.SW or dir == IsoDirections.S or dir == IsoDirections.SE then dy = 1 end
+    local lookSq = getCell():getGridSquare(math.floor(playerObj:getX()) + dx, math.floor(playerObj:getY()) + dy,
+                                           math.floor(playerObj:getZ()))
+    for i, c in ipairs(list) do
+        if lookSq and c.sq == lookSq and not c.locked and not c.isFloor then return i end
+    end
+    if faceOnly then return nil end
+    for i, c in ipairs(list) do
+        if not c.isFloor and not c.locked then return i end
+    end
+    return #list > 0 and #list or nil   -- (the Floor, always last)
+end
 
 -- A container viewed from another tab (a strip click there sets
 -- win._viewedContainer) wins over the list's selection, but only while the
@@ -2987,7 +3302,7 @@ local function _holdWorldView(win)
     local viewed, active = list[view], list[win._activeContainer]
     if viewed and win._activeTab == "loot" then
         win._activeContainer = view
-        win._mainVisible = viewed.isFloor and true or false
+        win._mainVisible = true   -- (KISS #10, as a plain click)
         win._viewedContainer, win._viewedOver = nil, nil
     elseif not viewed or not active or active.inventory ~= win._viewedOver then
         win._viewedContainer, win._viewedOver = nil, nil
@@ -3036,7 +3351,9 @@ local function drawWorldContainerStrip(self, win, content)
     local plSq = win._playerObj and win._playerObj:getCurrentSquare()
     local forced = (win._containerTimer or 0) >= 30
     local due = forced or nowMs >= (win._containerDueMs or 0)
-    if not due and (plSq ~= win._containerSq or win._containersDirty) then
+    -- (a turn reads the list again too: the container he now faces shows, KISS #13)
+    local plDir = win._playerObj and win._playerObj:getDir()
+    if not due and (plSq ~= win._containerSq or win._containersDirty or plDir ~= win._lookDir) then
         due = nowMs - (win._containerAtMs or 0) >= WREF.soonMs
     end
     if not due then
@@ -3050,7 +3367,8 @@ local function drawWorldContainerStrip(self, win, content)
 
         -- Remap _activeContainer by inventory identity (not raw index)
         local oldActive = oldContainers and oldContainers[win._activeContainer]
-        local newActiveIdx = #win._containers  -- default to floor
+        -- (gone, the container he faces or the first in reach shows, not the Floor: KISS #13)
+        local newActiveIdx = ZeD_WorldWindow._pickShown(win, win._playerObj) or #win._containers
         local activeGone = oldActive ~= nil
         if oldActive then
             for i, c in ipairs(win._containers) do
@@ -3058,6 +3376,31 @@ local function drawWorldContainerStrip(self, win, content)
                     newActiveIdx = i
                     activeGone = false
                     break
+                end
+            end
+        end
+        -- (KISS #13) As the game's page: a turn shows the first container on the square he now faces, and a list
+        -- that was the Floor alone shows the first container that comes into reach. Not while columns are open
+        -- (his own layout), nor while he works (a move turns him to its container, ISInventoryTransferAction: the
+        -- turn is taken as seen, so the list holds still under the move).
+        do
+            local faceDir = win._playerObj and win._playerObj:getDir()
+            local turned = faceDir ~= win._lookDir
+            win._lookDir = faceDir
+            local busy = win._playerObj and ((ISTimedActionQueue and ISTimedActionQueue.isPlayerDoingAction
+                and ISTimedActionQueue.isPlayerDoingAction(win._playerObj)) or win._playerObj:shouldBeTurning())
+            if #(win._mcSelected or {}) == 0 and not busy then
+                local pick = nil
+                if turned then pick = ZeD_WorldWindow._pickShown(win, win._playerObj, true) end
+                if not pick and oldActive and oldActive.isFloor and oldContainers and #oldContainers == 1
+                   and #win._containers > 1 then
+                    pick = ZeD_WorldWindow._pickShown(win, win._playerObj)
+                end
+                if pick and pick ~= newActiveIdx then
+                    newActiveIdx = pick
+                    win._mainVisible = true
+                    content._selectedItems = {}
+                    content._lastClickedItem = nil
                 end
             end
         end
@@ -3184,16 +3527,15 @@ local function drawWorldContainerStrip(self, win, content)
         end
         -- the one selected look (the shown container), the hover wash, then the controller's mark
         local floorOn = mainVis and (isActive or isMC)
-        if floorOn then
-            local ac = T.accent
-            self:drawRect(0, curY, w - T.px(1), floorH, selA, ac.r, ac.g, ac.b)
-        elseif isHover then
-            local hv = T.hover
-            self:drawRect(0, curY, w - T.px(1), floorH, hv.a, hv.r, hv.g, hv.b)
-        end
+        -- (on the button's tint of its picture's color, with a one-hairline frame when shown: the director, Nov 25 2026)
+        local cL, _, _, cR = A.stripArrowHalves(w, "frame", "own")
+        -- (the button's fill and the shown one's frame inside the strip's own lines, the insets its scroll row uses:
+        -- the frame's right side lay half under the right line, 2 px of its 4 at 4K, QA ctab3, Nov 25 2026)
+        ZeD.GridTint.stripCell(self, cL, curY, cR - cL, floorH, floorCnt.texture or ZeD.genericContainerTex(), floorOn, isHover)
         if isHover then ZeD.Help.set(self, ZeD.tr("UI_ZeD_World_FloorHelp")) end
         local onFocusF = false
         if gpFocusedCI == floorIdx then
+            stripFocus.solid = floorOn and true or false   -- (on the lit panel the mark leaves out its wash, as on a lit tab)
             onFocusF = ZeD.Focus.mark(self, 0, curY, w - T.px(1), floorH, stripFocus)
         end
 
@@ -3220,7 +3562,8 @@ local function drawWorldContainerStrip(self, win, content)
         -- (floor toggle = visibility, not membership), so position derived
         -- from mcCount instead of lookup.
         local mcCountF = #(win._mcSelected or {})
-        if mainVis and mcCountF > 0 then
+        -- (only while the Floor is the shown one: a crate shown with columns beside it carries the number, KISS #10)
+        if mainVis and isActive and mcCountF > 0 then
             local badge = tostring(mcCountF + 1)
             local bx = T.px(4)
             local by = curY + floorH - fontH - T.px(1)
@@ -3264,7 +3607,11 @@ local function drawWorldContainerStrip(self, win, content)
     local sortColor = isActive and T.toneNorm or T.toneLo
     local labelX = math.floor((w - labelW) / 2)
     local labelY = sortRowY + math.floor((sortRowH - f5H) / 2)
-    self:drawText(sortLabel, labelX, labelY, sortColor.r, sortColor.g, sortColor.b, sortColor.a, f5Font)
+    -- (QA's visual noise audit 23, Nov 20 2026: "Dist" read as a column head over the buttons; the usual order says
+    -- nothing, its word shows while the pointer is on the row. The row still takes the click and gives its help.)
+    if isActive or isSortHover then
+        self:drawText(sortLabel, labelX, labelY, sortColor.r, sortColor.g, sortColor.b, sortColor.a, f5Font)
+    end
     if isActive then
         self:drawRect(labelX, labelY + f5H, labelW, T.px(1), sortColor.a, sortColor.r, sortColor.g, sortColor.b)
     end
@@ -3332,22 +3679,20 @@ local function drawWorldContainerStrip(self, win, content)
             -- One selected look for a shown container (active, viewed, or one of
             -- the Loot tab's columns): the T.selectionA wash; else the hover wash.
             -- The controller's mark goes on after, so it shows on a selected one.
-            if isOn then
-                local ac = T.accent
-                self:drawRect(0, drawY, w - T.px(1), T.px(CONTAINER_BTN_SZ), selA, ac.r, ac.g, ac.b)
-            elseif isHover then
-                local hv = T.hover
-                self:drawRect(0, drawY, w - T.px(1), T.px(CONTAINER_BTN_SZ), hv.a, hv.r, hv.g, hv.b)
-            end
+            -- (on the button's tint of its picture's color: ZeD.GridTint.stripCell, the director, Nov 25 2026)
+            local cL, _, _, cR = A.stripArrowHalves(w, "frame", "own")
+            ZeD.GridTint.stripCell(self, cL, drawY, cR - cL, T.px(CONTAINER_BTN_SZ),
+                cnt.texture or ZeD.genericContainerTex(), isOn, isHover)
             if isHover then
                 ZeD.Help.set(self, ZeD.tr(cnt.locked and "UI_ZeD_World_LockedHelp" or "UI_ZeD_World_ContainerHelp", cnt.name or ""))
             end
             local onFocusC = false
             if gpFocusedCI == ci then
+                stripFocus.solid = isOn and true or false
                 onFocusC = ZeD.Focus.mark(self, 0, drawY, w - T.px(1), T.px(CONTAINER_BTN_SZ), stripFocus)
             end
 
-            -- (a locked container: its dim icon and the padlock below say it; no tinted fill)
+            -- (a locked container: its dim icon and the padlock below say it, on the same tint as any other)
 
             -- Icon (the game's own box when it has none of its own; ZeD.genericContainerTex)
             local tex = cnt.texture or ZeD.genericContainerTex()
@@ -3379,6 +3724,13 @@ local function drawWorldContainerStrip(self, win, content)
             end
 
             -- MC column badge number (bottom-left corner, mirrored from char window)
+            -- (the container on show with columns beside it is the last column, as the Floor's badge, KISS #10)
+            local mcCountL = #(win._mcSelected or {})
+            if isActive and not isMC and win._activeTab == "loot" and mcCountL > 0 then
+                local bc = onFocusC and T.textOnFocus or T.text
+                self:drawText(tostring(mcCountL + 1), T.px(4), drawY + T.px(CONTAINER_BTN_SZ) - fontH - T.px(1),
+                              bc.r, bc.g, bc.b, bc.a, font)
+            end
             if isMC then
                 local mcIdx = nil
                 for mi, mci in ipairs(win._mcSelected or {}) do
@@ -3408,27 +3760,28 @@ local function drawWorldContainerStrip(self, win, content)
         local arrowY = h - scrollArrowH
         ZeD.Surface.fill(self, 0, arrowY, w - T.px(1), scrollArrowH, "surf2")
         A.drawDividerH(self, 0, arrowY, w - T.px(1), true)
-        local halfW = math.floor(w / 2)
-        if not cuesOn and my >= arrowY and my < h and mx >= 0 and mx < w - T.px(1) then
+        -- the row's inside between the strip's lines, two equal halves; each arrow centred in its half
+        local L, M, M2, R = A.stripArrowHalves(w, "frame", "own")   -- (the containers: the divider left, its own line right)
+        local aS = T.px(5)
+        if not cuesOn and my >= arrowY and my < h and ((mx >= L and mx < M) or (mx >= M2 and mx < R)) then
             local hv = T.hover
-            local hx = (mx < halfW) and 0 or halfW
-            self:drawRect(hx, arrowY + T.px(1), ((mx < halfW) and halfW or (w - T.px(1) - halfW)), scrollArrowH - T.px(1), hv.a, hv.r, hv.g, hv.b)
+            local hx, hw = L, M - L
+            if mx >= M2 then hx, hw = M2, R - M2 end
+            self:drawRect(hx, arrowY + T.px(1), hw, scrollArrowH - T.px(1), hv.a, hv.r, hv.g, hv.b)
         end
+        A.stripArrowLine(self, M, M2, arrowY, h)
+        local arY = arrowY + T.px(1) + math.floor((scrollArrowH - T.px(1) - aS) / 2)   -- (centred under the row's top line)
 
         -- Up arrow (left half)
         local arrowColor = scrollOff > 0 and T.text or T.textDim
-        local upX = math.floor(w / 4)
-        local upY = arrowY + math.floor(scrollArrowH / 2) - T.px(1)
-        A.drawTriangleUp(self, upX, upY, T.px(5), arrowColor)
-        self:addHitZone("scroll_up", 0, arrowY, math.floor(w / 2), scrollArrowH)
+        A.drawTriangleUp(self, A.stripArrowX(L, M, aS), arY, aS, arrowColor)
+        self:addHitZone("scroll_up", 0, arrowY, M, scrollArrowH)
 
         -- Down arrow (right half)
         local maxScroll = totalListH - listAreaH
         local downColor = scrollOff < maxScroll and T.text or T.textDim
-        local dnX = math.floor(w * 3 / 4)
-        local dnY = arrowY + math.floor(scrollArrowH / 2) - T.px(1)
-        A.drawTriangleDown(self, dnX, dnY, T.px(5), downColor)
-        self:addHitZone("scroll_down", math.floor(w / 2), arrowY, math.floor(w / 2), scrollArrowH)
+        A.drawTriangleDown(self, A.stripArrowX(M2, R, aS), arY, aS, downColor)
+        self:addHitZone("scroll_down", M2, arrowY, w - M2, scrollArrowH)
     end
 end
 
@@ -3442,6 +3795,50 @@ end
 --- True while the World window is open. pn: whose window (nil: the first player's).
 function ZeD_WorldWindow.isOpen(pn)
     return _worldWins[pn or 0] ~= nil
+end
+
+--- The picture the strip shows for a container: its button's own (a body, a car's part, a crate) while the window
+--- lists it, else the game's icon for its type, else the game's box. Never nil. (A menu row that names a container,
+--- Move to's loot row among them, draws it: QA rt_menus, Nov 24 2026, "no icon: Corpse".)
+function ZeD_WorldWindow.containerIcon(inv, pn)
+    if not inv then return ZeD.genericContainerTex() end
+    local win = _worldWins[pn or 0]
+    for _, c in ipairs(win and win._containers or {}) do
+        if c.inventory == inv and c.texture then return c.texture end
+    end
+    local ok, t = pcall(function() return inv:getType() end)
+    return (ok and t and resolveContainerIcon(t)) or ZeD.genericContainerTex()
+end
+
+--- The game's hidden loot page put on the container this window shows. The item menu's "Put in Container (X)" and the
+--- Move to submenu's loot entry read that page (getPlayerLoot(pn).inventory, ISInventoryPaneContextMenu), so they name
+--- and fill what he sees, never a crate or a body the page last held. With the window shut the page goes on the floor,
+--- where the game drops both rows. Returns the page's old fields when it changed them (old.open: the window is up),
+--- else nil. (QA's loot KISS test, Nov 24 2026: the battery went into a body beside the crate on show)
+function ZeD_WorldWindow.syncLootPage(pn)
+    pn = pn or 0
+    if ZeD.Safe.on("windows") or not ZeD.windowsFor(pn) then return nil end
+    local vl = getPlayerLoot(pn)
+    if not (vl and vl.inventoryPane) then return nil end
+    local win = _worldWins[pn]
+    local c = win and win._containers and win._containers[win._viewedContainer or win._activeContainer]
+    local inv, name = c and c.inventory, c and c.name
+    local open = inv ~= nil
+    if not inv then inv = ISInventoryPage.GetFloorContainer and ISInventoryPage.GetFloorContainer(pn) end
+    if not inv or (vl.inventory == inv and vl.inventoryPane.inventory == inv) then return nil end
+    local old = { inventory = vl.inventory, pane = vl.inventoryPane.inventory, last = vl.inventoryPane.lastinventory,
+                  title = vl.title, open = open }
+    vl.inventory, vl.inventoryPane.inventory, vl.inventoryPane.lastinventory = inv, inv, inv
+    if name then vl.title = name end
+    return old
+end
+--- Gives the page back what syncLootPage changed (the menu's build with the window shut: the window's own way in,
+--- "open on the page's container", stays as it was).
+function ZeD_WorldWindow.restoreLootPage(pn, old)
+    local vl = old and getPlayerLoot(pn or 0)
+    if not (vl and vl.inventoryPane) then return end
+    vl.inventory, vl.inventoryPane.inventory, vl.inventoryPane.lastinventory = old.inventory, old.pane, old.last
+    vl.title = old.title
 end
 
 --- Rebuilds the controller's stops for the tab now showing (Reset windows calls
@@ -3488,7 +3885,9 @@ function ZeD_WorldWindow.transferFromFloor(playerObj, item, destInv)
     local src = item:getContainer()
     if not src or src:getType() ~= "floor" or src == destInv then return false end
     if not destInv:isItemAllowed(item) then return false end
-    ISTimedActionQueue.add(ISInventoryTransferUtil.newInventoryTransferAction(playerObj, item, src, destInv))
+    local move = ISInventoryTransferUtil.newInventoryTransferAction(playerObj, item, src, destInv)
+    move._zedApart = true   -- (the player's own move: Put things back never counts it as an action's, ZeD_PutBack.lua) (L1-3)
+    ISTimedActionQueue.add(move)
     return true
 end
 
@@ -3529,8 +3928,20 @@ end
 -- left up with no World window behind it.
 local function _closeWorldWindow(w)
     ZeD_WorldWindow._endZoneDraw()
+    pcall(ZeD_WorldWindow._unlightAll, w)   -- (nothing stays lit in the world once the window closes, KISS #44)
     saveWorldState(w)
     if ZeD.MapsTab and ZeD.MapsTab.closePopout then ZeD.MapsTab.closePopout(w, true) end
+    -- a look at a car ends with the window, and the hood it opened shuts (QA K1-9)
+    if ZeD.MechanicsTab and ZeD.MechanicsTab.endLooks then
+        pcall(ZeD.MechanicsTab.endLooks, w._playerObj or getSpecificPlayer(w.playerNum or 0))
+    end
+    -- the build cursor the Build tab started goes with the window, as the game's build window's close clears
+    -- its cursor (ISBuildPanel.lua:405-407) (QA cb sweep, Nov 25 2026, B5)
+    if ZeD.BuildingTab and ZeD.BuildingTab.dropCursor then pcall(ZeD.BuildingTab.dropCursor, w.playerNum or 0) end
+    -- the object card goes with the window through its own drop, so its kind tidies up: the placement card saves and
+    -- ends the game's placement and its gizmo, the laundry hands the focus back (QA PL1/OC2, Nov 26 2026: the close
+    -- box and U left isDoingExtendedPlacement on and the gizmo up). A pinned trade stays pinned, as on a tab switch.
+    pcall(dropObjectCard, w, "the World window closed")
     -- unregisterWindow releases focus if this window holds it
     if ZeD and ZeD.Input and ZeD.Input.Focus then ZeD.Input.Focus.unregisterWindow(w) end
     w:removeFromUIManager()
@@ -3583,6 +3994,10 @@ function ZeD_WorldWindow.toggle(playerNum)
     win.minimumHeight = T.px(220)
     win._maxWinW = maxWinW
     win.playerNum = playerNum   -- (read as `win.playerNum or 0` by the roll-up and the cards)
+    -- the help line folds away while the window has nothing to say (QA's visual noise audit 9, Nov 20 2026)
+    -- (Build, Nov 20: off. Folding the strip moved the window's foot and its grow box as the pointer came and went;
+    -- the shared frame already draws an empty strip as plain body, which keeps the window still.)
+    win.footerWhenUsed = false
 
     _worldWins[playerNum] = win
 
@@ -3613,9 +4028,11 @@ function ZeD_WorldWindow.toggle(playerNum)
     -- Player ref
     win._playerObj = playerObj
 
-    -- Container state (floor is always last — default active)
+    -- Container state (floor is always last). The one shown first is the one he faces, seated the glove box or
+    -- his seat (KISS #13; the game's loot page), the Floor only when nothing else is in reach.
     win._containers = buildWorldContainers(playerObj)
-    win._activeContainer = #win._containers
+    win._activeContainer = ZeD_WorldWindow._pickShown(win, playerObj) or #win._containers
+    win._lookDir = playerObj:getDir()
     win._containerTimer = 0
     do
         local t0, sq0 = getTimestampMs(), playerObj:getCurrentSquare()
@@ -3845,6 +4262,25 @@ function ZeD_WorldWindow.toggle(playerNum)
         -- it has rows (the rows draw a frame after the window opens); see
         -- Focus.ensureEntry
         win._focusEntryZone    = "worldMainInv"
+        -- (Nov 15 2026, the director: Right from the Character window is "probably where they want to go": the
+        -- container buttons, on a container other than the floor when there is one (the one showing, else the first),
+        -- the floor when it is the only one. It saves the press over and then down. Focus only: A still opens it.)
+        win._padLandFromSide = function(w, dir)
+            if dir ~= "right" then return false end
+            local F = ZeD.Input and ZeD.Input.Focus
+            local cnts = w._containers or {}
+            local function isFloor(i) return cnts[i] ~= nil and cnts[i].isFloor == true end
+            local want = nil
+            if w._activeContainer and cnts[w._activeContainer] and not isFloor(w._activeContainer) then want = w._activeContainer end
+            local pick = function(e)
+                if want then return e.containerIdx == want end
+                return e.containerIdx ~= nil and not isFloor(e.containerIdx)
+            end
+            local got = F and F.focusWhere(w, "worldContainerStrip", pick)
+            if not got and F then got = F.focusWhere(w, "worldContainerStrip", function(e) return e.containerIdx ~= nil end) end
+            if got then pcall(function() ZeD.uiSound("UISelectListItem") end) end
+            return got ~= nil
+        end
         win._focusPendingEntry = true
 
         -- (Nov 14 2026, punch list: not while the pair opens with the pad already on a ZeD window)
@@ -3904,8 +4340,13 @@ function ZeD_WorldWindow.toggle(playerNum)
             local cnt = win._containers[zid]
             if not cnt.locked then
                 if win._activeTab == "loot" then
-                    -- Loot tab: MC toggle (multi-column)
-                    mcToggleWorldContainer(win, content, zid)
+                    -- (KISS #10) Loot tab: a plain click shows this container alone, as the game's container
+                    -- button and the pad's tap A do; Ctrl-click adds it as a column (multi-column), as hold A does
+                    if isCtrlKeyDown() then
+                        mcToggleWorldContainer(win, content, zid)
+                    else
+                        ZeD_WorldWindow._showAlone(win, content, zid)
+                    end
                 else
                     -- Other tabs: toggle inventory drawer or switch container
                     local currentView = win._viewedContainer or win._activeContainer
@@ -4127,6 +4568,7 @@ function ZeD_WorldWindow.toggle(playerNum)
             -- the World window is mirrored); alone in the drawer the window's own lines
             -- bound it (the divider or the strip's edge, the waterfall's edge, the help line)
             card.overlayEdge = (win._drawerMode == "tab" and card:getWidth() < effectiveW) and "right" or nil
+            card.overlayFrame = (win._drawerMode == "tab")   -- (a line all round over a tab: the director, Nov 26 2026)
 
             -- Background fill: surface 1 at the window's see-through, claimed so the
             -- body is not drawn under it as well (one layer, ZeD.Surface)
@@ -4137,7 +4579,8 @@ function ZeD_WorldWindow.toggle(playerNum)
         elseif showObj then
             self:setX(drawer:getX())
             local od = win._drawerObject and win._drawerObject.def
-            self:setWidth(math.min(effectiveW, T.px((od and od.half) and ITEM_CARD_W or OBJECT_CARD_W)))
+            -- the card fills the drawer it is given (no strip left between its scroll bar and the tabs) (object card fill)
+            self:setWidth(ZeD_WorldWindow.objectCardW(od, effectiveW))
             objCard:setX(0)
             objCard:setY(0)
             objCard:setWidth(self:getWidth())
@@ -4254,9 +4697,13 @@ function ZeD_WorldWindow.toggle(playerNum)
         local stripW = win._rolled and 0 or T.px(CONTAINER_STRIP_W)
         local invW = win._rolled and 0 or (win:getWidth() - stripW - effectiveW - T.px(ACTION_TAB_STRIP_W))
         invW = math.max(invW, 0)
+        -- (Grid width, the director, Nov 22 2026) a grid side hugs its whole cells: the window's width follows
+        -- (ZeD.Halves.gridHug; at rest or under a drag, never while a drawer slides)
+        invW = ZeD.Halves.gridHug(win, content, invW, drawerDelta == 0, maxW)
 
         -- Track baseInvW ONLY when user manually resized (not from our snaps).
-        if drawerDelta == 0 and effectiveW == 0 and not mcActive and invW > 0 then
+        -- (nor while a grid hugs its cells: _baseInvW stays the list's width, given back when the list returns)
+        if drawerDelta == 0 and effectiveW == 0 and not mcActive and invW > 0 and not win._gridHug then
             local expectedW = T.px(CONTAINER_STRIP_W) + T.px(win._baseInvW or 372) + T.px(ACTION_TAB_STRIP_W)
             if win:getWidth() ~= expectedW then
                 -- _baseInvW is stored in design units (screen px / T.scale);
@@ -4268,7 +4715,53 @@ function ZeD_WorldWindow.toggle(playerNum)
         -- Dynamic minimum
         local bh = win:getBodyHeight()
         -- (never above the maximum, so a resize drag and the cap above agree)
-        win.minimumWidth = math.min(maxW, stripW + (win._invDrawerOpen and not win._rolled and T.px(200) or 0) + effectiveW + T.px(ACTION_TAB_STRIP_W))
+        -- (the inventory's least: 200 units, a little under while a grid hugs three cells, ZeD.Halves.invMin)
+        win.minimumWidth = math.min(maxW, stripW + (win._invDrawerOpen and not win._rolled and ZeD.Halves.invMin(win, content) or 0) + effectiveW + T.px(ACTION_TAB_STRIP_W))
+
+        -- (QA OC7, Nov 26 2026) the columns an object card pushed out come back when it closes: at 1280x800 three
+        -- columns and the lock card did not fit, one went, and after the card only two came back. Put back in front,
+        -- as they were; the eviction below takes them again if the window still has no room.
+        -- (they wait for the room: the drawer slides shut over a few frames, and a column put back on the first one was
+        -- taken again by the eviction below while the card's width was still there; QA OC7 second pass. Given up
+        -- after a few seconds, or when the columns change in between.)
+        local fits = false
+        if win._mcEvicted and not win._drawerObject and mcActive and #(win._mcSelected) > 0 then
+            local R0 = getR()
+            local n = #win._mcSelected + #win._mcEvicted + (win._mainVisible and 1 or 0)
+            local xw = T.px(R0.getXferW and R0.getXferW(n) or 32)
+            fits = (invW - (n - 1) * xw) / n >= T.px(R0.MIN_COL_W or 140)
+            win._mcEvictedAt = win._mcEvictedAt or getTimestampMs()
+            if not fits and getTimestampMs() - win._mcEvictedAt > 3000 then win._mcEvicted, win._mcEvictedAt = nil, nil end
+        elseif win._mcEvicted and not win._drawerObject then
+            win._mcEvicted, win._mcEvictedAt = nil, nil
+        end
+        if win._mcEvicted and fits then
+            local back = win._mcEvicted
+            win._mcEvicted, win._mcEvictedAt = nil, nil
+            if mcActive and #(win._mcSelected) > 0 then
+                for i = #back, 1, -1 do
+                    local ci = back[i]
+                    local have = false
+                    for _, c in ipairs(win._mcSelected) do if c == ci then have = true; break end end
+                    if not have and win._containers and win._containers[ci] then table.insert(win._mcSelected, 1, ci) end
+                end
+                local colSel = {}
+                for _, ci in ipairs(win._mcSelected) do colSel[#colSel + 1] = ci end
+                if win._mainVisible then
+                    local activeInMc = false
+                    for _, ci in ipairs(win._mcSelected) do
+                        if ci == win._activeContainer then activeInMc = true; break end
+                    end
+                    if not activeInMc then colSel[#colSel + 1] = win._activeContainer end
+                end
+                content._selectedContainers = colSel
+                content._containers = win._containers
+                getR().rebuildColStates(content)
+                content._activeCol = #colSel
+                win._invDrawerTargetW = computeInvDrawerTargetWorld(win)
+                if _syncWorldRingZones then _syncWorldRingZones(win, content) end
+            end
+        end
 
         -- ── MC eviction ──────────────────────────────────────────
         if mcActive and #(win._mcSelected) > 0 then
@@ -4280,7 +4773,13 @@ function ZeD_WorldWindow.toggle(playerNum)
             local perCol = totalCols > 0 and (usable / totalCols) or 0
             local evicted = false
             while perCol < minColW and #win._mcSelected > 0 do
-                table.remove(win._mcSelected, 1)
+                local gone = table.remove(win._mcSelected, 1)
+                -- (an object card's room: kept, to come back when the card closes; QA OC7)
+                if win._drawerObject then
+                    win._mcEvicted = win._mcEvicted or {}
+                    win._mcEvicted[#win._mcEvicted + 1] = gone
+                    win._mcEvictedAt = nil   -- (the wait for room starts once the card is gone)
+                end
                 totalCols = #win._mcSelected + (win._mainVisible and 1 or 0)   -- (a hidden floor takes no column: one extra stays)
                 xferW = T.px(R.getXferW and R.getXferW(totalCols) or 32)
                 usable = invW - (totalCols - 1) * xferW
@@ -4376,7 +4875,7 @@ function ZeD_WorldWindow.toggle(playerNum)
         if effectiveW > 0 and (not mcActive or win._drawerMode == "item" or win._drawerMode == "tab") then
             local dh = self:getHeight()
             -- Always stencil-clip drawer content to prevent child overflow (dropdowns, etc.)
-            self:setStencilRect(0, 0, effectiveW, dh)
+            self:setStencilRect(0, 0, effectiveW + ZeD.T.px(1), dh + ZeD.T.px(1))   -- (+1 hairline: a scroll bar's right and bottom lines land on the divider and footer rule; QA sb_edges)
 
             -- Drawer background fill (theme-aware tonal separation)
             local db = T.drawerBg
@@ -4397,7 +4896,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                     -- (an object card lies there the same way)
                     local od = win._drawerObject and win._drawerObject.def
                     local coverL = (win._drawerItem ~= nil) and math.min(effectiveW, T.px(ITEM_CARD_W))
-                        or ((win._drawerObject ~= nil) and math.min(effectiveW, T.px((od and od.half) and ITEM_CARD_W or OBJECT_CARD_W))) or nil
+                        or ((win._drawerObject ~= nil) and ZeD_WorldWindow.objectCardW(od, effectiveW)) or nil
                     if coverL and coverL > 0 then
                         self:clearStencilRect()
                         self:setStencilRect(coverL, 0, effectiveW - coverL, dh)
@@ -4432,7 +4931,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                     for _ = 1, (self._zedStencilN or 0) - clipsBefore + self._coverClears do self:clearStencilRect() end
                     if not okR then
                         self:clearStencilRect()
-                        self:setStencilRect(0, 0, effectiveW, dh)
+                        self:setStencilRect(0, 0, effectiveW + ZeD.T.px(1), dh + ZeD.T.px(1))   -- (+1 hairline: a scroll bar's right and bottom lines land on the divider and footer rule; QA sb_edges)
                         ZeD.logOnce("world tab " .. tostring(win._activeTab), errR)
                     end
                 else
@@ -4451,6 +4950,9 @@ function ZeD_WorldWindow.toggle(playerNum)
         if win._drawerMode == "tab" and win._activeTab == "radio" and ZeD.RadioTab.onWheel(win, del, self:getMouseX(), self:getMouseY()) then
             return true
         end
+        -- unfolded, the drawer holds only the fold-back placeholder and win._worldMapPanel is the unfolded
+        -- window's map: the wheel here zooms nothing (QA B9, Nov 27 2026)
+        if win._drawerMode == "tab" and win._activeTab == "maps" and win._mapPopout then return true end
         if win._drawerMode == "tab" and win._activeTab == "maps" and win._worldMapPanel then
             win._worldMapPanel:onMouseWheel(del)
             return true
@@ -4642,7 +5144,7 @@ function ZeD_WorldWindow.toggle(playerNum)
             -- switches as usual.
             if win._drawerObject then
                 local overTab = win._drawerMode == "tab" and win._drawerOpen and tabId == win._activeTab
-                dropObjectCard(win)
+                dropObjectCard(win, "tab clicked " .. tostring(tabId))
                 if overTab then
                     if _syncWorldRingZones then _syncWorldRingZones(win, content) end
                     return true
@@ -4654,6 +5156,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                 -- A rolled side comes down first: the snap below measures the
                 -- whole window (the side was added on top of it afterwards).
                 if win._rolled then ZeD.Curtain.finishUnroll(win) end
+                if ZeD_WorldWindow._tabLeft then ZeD_WorldWindow._tabLeft(win) end   -- (QA K1 review: K1-9)
                 win._activeTab  = "loot"
                 win._drawerMode = nil
                 win._drawerOpen = false
@@ -4679,6 +5182,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                         win._invDrawerOpen = true
                         win._invDrawerTargetW = T.px(win._baseInvW or 372)
                     end
+                    if ZeD_WorldWindow._tabLeft then ZeD_WorldWindow._tabLeft(win) end   -- (QA K1 review: K1-9)
                     win._activeTab  = "loot"  -- back to inventory-only = loot view
                     win._drawerOpen = false
                     win._drawerMode = nil
@@ -4702,6 +5206,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                     settleCapPush(win)
                 end
                 -- Now open drawer from clean base
+                if ZeD_WorldWindow._tabLeft then ZeD_WorldWindow._tabLeft(win) end   -- (QA K1 review: K1-9)
                 win._activeTab  = tabId
                 win._drawerMode = "tab"
                 win._drawerOpen = true
@@ -4908,16 +5413,17 @@ function ZeD_WorldWindow.toggle(playerNum)
                     name    = cnt.name,
                     texture = not cnt.isFloor and cnt.texture or nil,
                     stats   = cnt.isFloor and "" or ZeD.ContainerGates.status(cInv, win._playerObj) or ZeD.Atoms.loadText(cWeight, cMax),
-                    count   = ZeD.tr(cItems == 1 and "UI_ZeD_Inv_ItemsOne" or "UI_ZeD_Inv_ItemsMany", cItems),
+                    -- (QA's visual noise audit 2, Nov 20 2026: an empty list says "Nothing here." alone, no "0 items")
+                    count   = (cItems == 0) and "" or ZeD.tr(cItems == 1 and "UI_ZeD_Inv_ItemsOne" or "UI_ZeD_Inv_ItemsMany", cItems),
                 }
 
-                -- the title is the container's name (the open tab follows it, below); its
-                -- count is a title stat
+                -- the title is the container's name (the open tab follows it, below). (QA's visual noise audit 1,
+                -- Nov 20 2026: its count was a title stat too, over the heading's own count; the heading keeps it)
                 win._titleBase = cnt.name
-                win._titleCount = self._containerInfo.count
+                win._titleCount = nil
                 self._inventory = cInv
-                -- the help line's own words: "48 items", or "3 of 48 picked | 4.2 kg" while rows are
-                -- picked (InventoryPicked.lua); no weight at rest, the heading shows it. The one column
+                -- the help line's own words: "3 of 48 picked | 4.2 kg" while rows are picked
+                -- (InventoryPicked.lua); nothing at rest, the heading counts. The one column
                 -- left of several keeps its picks in its column state, so that counts too.
                 win._statusLine = ZeD.InventoryPicked.line(self,
                     (#mcSel > 0 and not win._mainVisible) and self._colStates or nil, cItems,
@@ -5047,6 +5553,10 @@ function ZeD_WorldWindow.toggle(playerNum)
                         -- recipe's; the next frame's stops could match the old count and ends, and the
                         -- box would go without its stop at 1280x720, UI scale 2.0, Large text)
                         .. ":" .. tostring(stk._bandSingle) .. ":" .. tostring(stk._bandSel)
+                        -- (the list itself: a search, a category or a Show that filters it rebuilds the sections, and
+                        -- the rows' stops must follow; the scroll and geometry alone stayed the same, so a pad player
+                        -- who searched could not move onto the results: QA cb_calls, Nov 25 2026)
+                        .. ":" .. tostring(stk._sections) .. ":" .. tostring(stk._sectionsTotalH or 0)
                     -- stations: binding, station dropdown and station-view controls
                     if win._activeTab == "craft" and ZeD.CraftingTab and ZeD.CraftingTab.focusKey then
                         scrollKey = scrollKey .. ":" .. tostring(ZeD.CraftingTab.focusKey(win))
@@ -5233,7 +5743,8 @@ function ZeD_WorldWindow.toggle(playerNum)
                         win._lastMcActiveForMainInv = mcActive
                     end
                     -- Rebuild on the rows' places too (scroll, list or grid, width)
-                    local geo = tostring(self._scroll and self._scroll.scrollPos) .. ":" .. tostring(self._gridCell)
+                    -- (Nov 15 2026, add-on hooks: and an add-on layout's number, GridLayout.lua: a new layout moves the cells)
+                    local geo = tostring(self._scroll and self._scroll.scrollPos) .. ":" .. tostring(self._gridCell) .. ":" .. tostring(self._gridLayoutGen)
                         .. ":" .. tostring(self._renderW or self:getWidth()) .. ":" .. #(self._viewToggleRects or {}) .. ":" .. ZeD.InventoryRenderer.filterGen(self)
                         .. ":" .. tostring(self._rowView and self._rowView.bottom)   -- (the list's view: which rows are out of it)
                     if win._lastInvRowGeo ~= geo then win._lastInvRowGeo = geo; dirty = true end
@@ -5244,7 +5755,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                         if z.zone == "worldMainInv" then
                             local fe = z.elements and z.elements[z.focusedElementIdx or 1]
                             -- (an open stack's header too: no item; punch list 245)
-                            if fe and (fe.isViewToggle or fe.isStackHead) then keepId = fe.id end
+                            if fe and (fe.isViewToggle or fe.isStackHead or fe.isCatHead) then keepId = fe.id end
                         end
                     end
 
@@ -5420,9 +5931,15 @@ function ZeD_WorldWindow.toggle(playerNum)
                 end
                 if keepIdx and objCard._pendingFocus == wantId then objCard._pendingFocus = nil end
                 if not keepIdx and objCard._grabFocus then
-                    -- first verb, else the back button
+                    -- the primary verb, else the first verb, else the back button (the verbs sit in the band at the
+                    -- foot, a danger one leftmost, so the first is no longer the main one: Hermit, Nov 26 2026)
                     for i, el in ipairs(cardEls) do
-                        if string.sub(el.id or "", 1, 8) == "oc:verb:" then keepIdx = i; break end
+                        if el.isPrimary and string.sub(el.id or "", 1, 8) == "oc:verb:" then keepIdx = i; break end
+                    end
+                    if not keepIdx then
+                        for i, el in ipairs(cardEls) do
+                            if string.sub(el.id or "", 1, 8) == "oc:verb:" then keepIdx = i; break end
+                        end
                     end
                     keepIdx = keepIdx or 1
                 end
@@ -5469,7 +5986,8 @@ function ZeD_WorldWindow.toggle(playerNum)
             local brd = T.borderS
             local y0 = self:titleBarHeight()
             local y1 = self:getHeight() - self:footerHeight()
-            if y1 > y0 then self:drawRect(win._dividerX, y0, T.px(1), y1 - y0, brd.a or 1, brd.r, brd.g, brd.b) end
+            -- (a balloon over the line draws over it: the line leaves out its rows; Hermit, Nov 28 2026)
+            ZeD.Balloon.lineAround(self, win._dividerX, y0, y1, T.px(1), brd.a or 1, brd.r, brd.g, brd.b)
         end
         saveWorldStateThrottled(self)  -- keep the remembered layout current (about once a second)
     end
@@ -5483,12 +6001,17 @@ function ZeD_WorldWindow.toggle(playerNum)
                 and #(win._mcSelected or {}) == 0 and (win._rolled or content:isVisible())
         end,
         chip = function()
-            local e = win._containers and win._containers[win._activeContainer]
+            -- (the container the list shows: a mouse pick on a non-Loot tab sets only the view) (QA B11-3)
+            local e = win._containers and win._containers[win._viewedContainer or win._activeContainer]
             local inv = e and e.inventory
-            return e and e.name or ZeD.tr("UI_ZeD_World_Title"), inv and inv:getItems():size() or 0
+            -- (what the list shows, not the raw count: a gate mod hides some) (QA B10-5)
+            return e and e.name or ZeD.tr("UI_ZeD_World_Title"), inv and ZeD.InventoryRenderer.liveCount(inv, win._playerObj) or 0
         end,
         dropInv = function()
-            local e = win._containers and win._containers[win._activeContainer]
+            local e = win._containers and win._containers[win._viewedContainer or win._activeContainer]   -- (QA B11-3)
+            -- the rolled list is frozen and the game's transfer has no distance check: a container out of reach takes
+            -- no drop, as the title-bar drop refuses it (QA B11-3)
+            if e and not e.isFloor and not ZeD_WorldWindow.inReach(e.inventory, win.playerNum) then return nil end
             return e and e.inventory
         end,
         title = function()
@@ -5526,8 +6049,12 @@ function ZeD_WorldWindow.toggle(playerNum)
         local srcIsFloor  = srcInv ~= nil and srcInv:getType() == "floor"
         local destIsFloor = destInv ~= nil and destInv:getType() == "floor"
         if srcIsFloor and destIsFloor then return end
+        -- seated with the window shut, nothing goes out to the ground (QA B6-9)
+        if destIsFloor and ZeD.InventoryRenderer.carWindowShut(playerObj) then return end
         -- a mod's gate refuses things into this container (ContainerGates.lua: never searched)
         if destInv and not destIsFloor and ZeD.ContainerGates.refuses(destInv, playerObj) then return end
+        -- (Nov 15 2026, add-on hooks: what an add-on's rule refuses stays, the first reason over the head, ItemRules.lua)
+        items = ZeD.ItemRules.filter(items, destInv, playerObj, srcInv)
 
         for _, item in ipairs(items) do
             if destIsFloor then
@@ -5538,9 +6065,9 @@ function ZeD_WorldWindow.toggle(playerNum)
                 ZeD_WorldWindow.transferFromFloor(playerObj, item, destInv)
             else
                 if item:getContainer() == srcInv and destInv:isItemAllowed(item) then
-                    ISTimedActionQueue.add(
-                        ISInventoryTransferUtil.newInventoryTransferAction(playerObj, item, srcInv, destInv)
-                    )
+                    local move = ISInventoryTransferUtil.newInventoryTransferAction(playerObj, item, srcInv, destInv)
+                    move._zedApart = true   -- (a drag: never part of an action's run, ZeD_PutBack.lua) (L1-3)
+                    ISTimedActionQueue.add(move)
                 end
             end
         end
@@ -5571,6 +6098,9 @@ function ZeD_WorldWindow.toggle(playerNum)
         local colStates = contentPanel._colStates
         if not colStates then return false end
         local mx = contentPanel:getMouseX()
+        -- only a release inside the list top to bottom picks a column; outside it falls through (beast W1)
+        local my = contentPanel:getMouseY()
+        if my < 0 or my >= contentPanel:getHeight() then return false end
         local _, dropCs = getColumnAtX(contentPanel, mx)
         if not dropCs then return false end
         local destInv = dropCs.inventory
@@ -5579,6 +6109,9 @@ function ZeD_WorldWindow.toggle(playerNum)
         local srcIsFloor  = _isFloor(srcContainer)
         local destIsFloor = _isFloor(destInv)
         if not srcIsFloor and not destIsFloor then return false end
+        -- (Nov 15 2026, add-on hooks: released over an add-on's grid, its drop first; a refused place moves nothing,
+        -- GridLayout.lua. False without one)
+        if ZeD.GridLayout.active() and ZeD.GridLayout.takeDrop(contentPanel, ZeD.InventoryRenderer.dragItems(contentPanel, items, srcContainer), srcContainer) then return true end
         doTransfer(contentPanel, items, srcContainer, destInv)
         return true
     end
@@ -5613,6 +6146,8 @@ function ZeD_WorldWindow.toggle(playerNum)
             local ccZone = self:hitZoneAt(x, y)
             local ccId = ccZone and ccZone.id
             if type(ccId) == "string" and ccId:sub(1, 3) == "cc:" and ZeD.ContainerControls then
+                -- (paused, the container buttons wait for play with the other actions: KISS #41)
+                if ZeD.PausedLook and ZeD.PausedLook.on() == true then return true end
                 ZeD.ContainerControls.press(self, tonumber(ccId:sub(4)))
                 return true
             end
@@ -5748,8 +6283,10 @@ function ZeD_WorldWindow.toggle(playerNum)
         local item = zid
         if type(item) == "string" then return true end  -- not an item
         -- double-click: vanilla's quick use (InventoryRenderer.doubleClick)
-        if not isCtrlKeyDown() and not isShiftKeyDown() and self._playerObj
-            and ZeD.InventoryRenderer.doubleClick(self, item, self._playerObj:getPlayerNum()) then
+        -- (Shift too, as the game: Shift + double-click takes a garment and wears it; the first click of the pair
+        -- still does Shift's run selection below, L1-5)
+        if not isCtrlKeyDown() and self._playerObj
+            and ZeD.InventoryRenderer.doubleClick(self, item, self._playerObj:getPlayerNum(), (getColumnAtX(self, x)), isShiftKeyDown()) then
             self._deferredSelect = nil
             return true
         end
@@ -5775,8 +6312,10 @@ function ZeD_WorldWindow.toggle(playerNum)
             self._dragSourceInv = self._inventory
         end
 
-        local isCtrl  = isKeyDown(Keyboard.KEY_LCONTROL) or isKeyDown(Keyboard.KEY_RCONTROL)
-        local isShift = isKeyDown(Keyboard.KEY_LSHIFT) or isKeyDown(Keyboard.KEY_RSHIFT)
+        -- (the game's own readers, as the Character window's copy of this click and this function's double-click
+        -- guard use; Nov 18 2026, QA's release test could not reach the keys read directly)
+        local isCtrl  = isCtrlKeyDown()
+        local isShift = isShiftKeyDown()
 
         if isCtrl then
             self._padMarks = true   -- (picking rows: the card stays shut, even at one; punch list 146)
@@ -5872,6 +6411,10 @@ function ZeD_WorldWindow.toggle(playerNum)
                and not tryFloorTransfer(self, items, self._dragSourceInv) then
                 handleDrop(self, items, self._dragSourceInv)
             end
+            -- (the rows let go over another list: this list lets go of their picks too) (QA B5-10)
+            if ZeD_CharacterWindow and ZeD_CharacterWindow.letGoOfDragged then
+                ZeD_CharacterWindow.letGoOfDragged(self, items, self._dragSourceInv, x, y)
+            end
             self:setCapture(false)
             self._deferredSelect = nil
             self._dragSourceCol = nil
@@ -5942,6 +6485,10 @@ function ZeD_WorldWindow.toggle(playerNum)
                and not tryFloorTransfer(self, items, self._dragSourceInv) then
                 handleDrop(self, items, self._dragSourceInv)
             end
+            -- (released outside this list: it lets go of the dragged rows' picks, as the game's list does) (QA B5-10)
+            if ZeD_CharacterWindow and ZeD_CharacterWindow.letGoOfDragged then
+                ZeD_CharacterWindow.letGoOfDragged(self, items, self._dragSourceInv)
+            end
             self:setCapture(false)
             self._deferredSelect = nil
             self._dragSourceCol = nil
@@ -6002,6 +6549,9 @@ function ZeD_WorldWindow.toggle(playerNum)
     end
 
     content.onMouseWheel = function(self, del)
+        -- (Nov 15 2026, add-on hooks: during a drag over an add-on's grid the wheel turns the dragged thing,
+        -- GridLayout.lua; nothing without one)
+        if ZeD.GridLayout.dragTurn() then return true end
         -- over the container buttons' ribbon: it scrolls sideways
         if ZeD.ContainerControls and ZeD.ContainerControls.wheel(self, del) then return true end
         -- MC: scroll the column under mouse
@@ -6035,6 +6585,7 @@ function ZeD_WorldWindow.toggle(playerNum)
 
     content.onRightMouseUp = function(self, x, y)
         if self._drag:isActive() or self._drag:isPending() then return true end
+        if ZeD.PausedLook and ZeD.PausedLook.on() == true then return true end   -- (paused: no item menu, as the game's; KISS #41)
 
         local colIdx, colCs = getColumnAtX(self, x)
         local inv = (colCs and colCs.inventory) or self._inventory
@@ -6072,6 +6623,8 @@ function ZeD_WorldWindow.toggle(playerNum)
         -- (Loot with the drawer left in tab mode folds every frame the window shows, not only when the drawer draws)
         lootDrawerFallback(self)
         composeWorldTitle(self)
+        -- the container on show lit in the world (KISS #44; pcall: a light never stops the window drawing)
+        pcall(ZeD_WorldWindow._lightShown, self)
         origPrerender(self)
     end
 end
@@ -6118,7 +6671,9 @@ function ZeD_WorldWindow.openObjectCard(playerNum, entry)
     if not (win and win._objectCard) then return false end
     local content = win._mainContent
     if content then
-        if #(win._mcSelected or {}) > 0 and exitWorldMC then exitWorldMC(win, content) end
+        -- (QA OC7, Nov 26 2026) the Loot columns stay: a card opened from the game's menu or a locked crate's
+        -- button closed his extra columns (2 to 0) and never gave them back. The drawer sits beside the columns
+        -- as the item card does; only a new column opened under a card still takes the card (enterWorldMC).
         content._selectedItems = {}
         content._lastClickedItem = nil
     end
@@ -6158,7 +6713,7 @@ function ZeD_WorldWindow.closeObjectCard(pn)
     -- (the card's own close: a pinned card goes too, and its kind hears it was the player's close)
     win._forceDrop = true
     ZeD_WorldWindow._closingCard = true
-    local ok, err = pcall(dropObjectCard, win)
+    local ok, err = pcall(dropObjectCard, win, ZeD_WorldWindow._closeWhy or "closeObjectCard, from outside the card (a route, a tab, a trade)")
     win._forceDrop = nil
     ZeD_WorldWindow._closingCard = nil
     if not ok then print("[ZeD] WorldWindow: closing the card failed: " .. tostring(err)) end
@@ -6188,7 +6743,7 @@ function ZeD_WorldWindow.selectContainer(inv, tries, pn)
                 if content and #(win._mcSelected or {}) > 0 and exitWorldMC then exitWorldMC(win, content) end
                 win._activeContainer = i
                 win._viewedContainer = nil
-                win._mainVisible = c.isFloor and true or false
+                win._mainVisible = true   -- (shown: a Ctrl-click or hold A after it adds a column beside it, KISS #10)
                 if content then
                     content._inventory = inv
                     content._selectedItems = {}
@@ -6231,6 +6786,315 @@ function ZeD_WorldWindow.selectContainer(inv, tries, pn)
     return false
 end
 
+-- ----------------------------------------------------------------------------
+-- (KISS #44) THE CONTAINER ON SHOW IS LIT IN THE WORLD, as the game's loot page lights it
+-- (ISInventoryPage:updateContainerHighlight and onMouseOverButton, read in the game's files):
+--   * the container on show (and each open Loot column) in the game's object highlight color, and outlined too
+--     while the game's own option "container outline" is on (getCore():getOptionDoContainerOutline());
+--   * the one under the pointer on the strip (or under the pad's mark there) outlined in the world item color,
+--     only with that option on, as the game's hover.
+-- The World window's list rolled away or the window rolled up: nothing is lit. A container with no object in the
+-- world (the Floor, a bag in a crate) and the player himself are never lit, as in the game. Another piece of the
+-- game lighting an object (the right-click menu's hover, through ISInventoryPage.OnObjectHighlighted) keeps it: ZeD
+-- leaves that object alone until it lets go, as the game's page does. Lit objects: win._lit[obj] = true.
+-- Module fields, not locals: this file is near Kahlua's limit.
+-- ----------------------------------------------------------------------------
+ZeD_WorldWindow._litElsewhere = ZeD_WorldWindow._litElsewhere or { {}, {}, {}, {} }
+
+-- the object a container belongs to in the world (the game's ISInventoryPage:getContainerParent), or nil
+function ZeD_WorldWindow._parentOf(inv)
+    if not inv then return nil end
+    local par = inv:getParent()
+    if par then return par end
+    local item = inv:getContainingItem()
+    return item and item:getWorldItem() or nil
+end
+
+function ZeD_WorldWindow._unlight(pn, obj)
+    pcall(function()
+        obj:setHighlighted(pn, false, false)
+        obj:setOutlineHighlight(pn, false)
+        obj:setOutlineHlAttached(pn, false)
+    end)
+end
+
+-- (QA belt row run, Nov 22 2026: #44 at 4K, crate A stayed lit after a plain click showed crate B.) What ZeD lit is
+-- kept per player, not per window: a light a World window left (one closed by a path that did not put it out, or one
+-- built again over it) is still known, so the window on show puts it out once it is no longer wanted.
+ZeD_WorldWindow._litFor = ZeD_WorldWindow._litFor or {}
+function ZeD_WorldWindow._litTable(pn)
+    local t = ZeD_WorldWindow._litFor[pn + 1]
+    if not t then t = {}; ZeD_WorldWindow._litFor[pn + 1] = t end
+    return t
+end
+
+-- Another piece of the game holds the light on an object only while a menu of that player is up (the right-click
+-- menu's hover, the disassemble menu: they let go when it closes). With no menu up, a mark left behind is stale and
+-- dropped, so ZeD can put the object out. (QA belt row run, Nov 22 2026)
+function ZeD_WorldWindow._elsewhereHolds(pn, obj)
+    local elsewhere = ZeD_WorldWindow._litElsewhere[pn + 1]
+    if not (elsewhere and elsewhere[obj]) then return false end
+    local up = false
+    pcall(function()
+        local c = getPlayerContextMenu(pn)
+        up = c ~= nil and (c:getIsVisible() or (c._zedMenu ~= nil and c._zedMenu._ctx ~= nil and c._zedMenu._ctx.open == true))
+    end)
+    if not up then elsewhere[obj] = nil end
+    return up
+end
+
+function ZeD_WorldWindow._unlightAll(win)
+    if not win then return end
+    local pn = win.playerNum or 0
+    local lit = ZeD_WorldWindow._litTable(pn)
+    -- (keys gathered first: a table is not changed while pairs walks it, Kahlua)
+    local objs = {}
+    for obj in pairs(lit) do objs[#objs + 1] = obj end
+    for _, obj in ipairs(objs) do
+        if not ZeD_WorldWindow._elsewhereHolds(pn, obj) then ZeD_WorldWindow._unlight(pn, obj) end
+        lit[obj] = nil
+    end
+    win._lit = lit
+end
+
+function ZeD_WorldWindow._lightShown(win)
+    local pn = win.playerNum or 0
+    -- (a World window that is not the player's window now lights nothing: only the one on show decides) (QA belt row
+    -- run, Nov 22 2026)
+    if _worldWins[pn] ~= win then return end
+    local list = win._containers or {}
+    local want = {}   -- object -> "show" | "hover"
+    local function add(ci, kind)
+        local c = ci and list[ci]
+        local obj = c and not c.isFloor and ZeD_WorldWindow._parentOf(c.inventory) or nil
+        -- (never the player himself; a body is lit, as the game's test)
+        if obj and ((not instanceof(obj, "IsoPlayer")) or instanceof(obj, "IsoDeadBody")) and not want[obj] then
+            want[obj] = kind
+        end
+    end
+    -- the list on show: not rolled up, its side not rolled under the rod
+    if not (win.windowShaded or win._rolled) then
+        if win._activeTab == "loot" then
+            if #(win._mcSelected or {}) == 0 or win._mainVisible then add(win._activeContainer, "show") end
+            for _, ci in ipairs(win._mcSelected or {}) do add(ci, "show") end
+        elseif win._invDrawerOpen then
+            add(win._viewedContainer or win._activeContainer, "show")
+        end
+        -- the strip's button under the pointer, or under the pad's mark
+        local strip = win._containerStrip
+        local hoverCI = nil
+        if strip and strip:isMouseOver() then
+            local z = strip:hitZoneAt(strip:getMouseX(), strip:getMouseY())
+            if z and type(z.id) == "number" then hoverCI = z.id end
+        end
+        local Focus = ZeD.Input and ZeD.Input.Focus
+        local zone = Focus and Focus.liveZone and Focus.liveZone(win)
+        if not hoverCI and zone and zone.zone == "worldContainerStrip" then
+            local el = Focus.liveElement(win)
+            hoverCI = el and el.containerIdx or nil
+        end
+        if hoverCI then add(hoverCI, "hover") end
+    end
+    local outline = getCore():getOptionDoContainerOutline()
+    local lit = ZeD_WorldWindow._litTable(pn)
+    -- what is no longer on show goes dark: highlight and outline off (keys gathered first: a table is not changed
+    -- while pairs walks it, Kahlua) (QA belt row run, Nov 22 2026)
+    local gone = {}
+    for obj in pairs(lit) do
+        if not want[obj] then gone[#gone + 1] = obj end
+    end
+    for _, obj in ipairs(gone) do
+        if not ZeD_WorldWindow._elsewhereHolds(pn, obj) then ZeD_WorldWindow._unlight(pn, obj) end
+        lit[obj] = nil
+    end
+    -- the rest is lit every frame, as the game's page does it (another light on the object may have ended)
+    for obj, kind in pairs(want) do
+        if ZeD_WorldWindow._elsewhereHolds(pn, obj) then
+            lit[obj] = nil
+        elseif kind == "show" then
+            pcall(function()
+                local col = getCore():getObjectHighlitedColor()
+                obj:setHighlighted(pn, true, false)
+                obj:setOutlineHighlight(pn, outline and true or false)
+                obj:setOutlineHlAttached(pn, outline and true or false)
+                if outline then obj:setOutlineHighlightCol(pn, col:getR(), col:getG(), col:getB(), 1) end
+                obj:setHighlightColor(pn, col)
+            end)
+            lit[obj] = true
+        elseif outline then
+            pcall(function()
+                local col = getCore():getWorldItemHighlightColor()
+                obj:setHighlighted(pn, false, false)
+                obj:setOutlineHighlight(pn, true)
+                obj:setOutlineHlAttached(pn, true)
+                obj:setOutlineHighlightCol(pn, col:getR(), col:getG(), col:getB(), 1)
+            end)
+            lit[obj] = true
+        elseif lit[obj] then
+            -- (the outline option turned off while it was lit: dark)
+            ZeD_WorldWindow._unlight(pn, obj)
+            lit[obj] = nil
+        end
+    end
+    win._lit = lit
+end
+
+-- Another piece of the game lighting an object tells the game's pages (ISInventoryPage.OnObjectHighlighted): ZeD
+-- hears it too, so it never paints over that light (KISS #44). Wrapped once; the game's own pages still hear it.
+if ISInventoryPage and ISInventoryPage.OnObjectHighlighted and not ZeD_WorldWindow._hlWrapped then
+    ZeD_WorldWindow._hlWrapped = true
+    ZeD_WorldWindow._hlOrig = ISInventoryPage.OnObjectHighlighted
+    ISInventoryPage.OnObjectHighlighted = function(playerNum, object, isHighlighted)
+        local t = ZeD_WorldWindow._litElsewhere[(playerNum or 0) + 1]
+        if t and object then t[object] = isHighlighted or nil end
+        return ZeD_WorldWindow._hlOrig(playerNum, object, isHighlighted)
+    end
+end
+
+-- (QA #44, Nov 22 2026) The game's own loot and inventory pages light their container too. ZeD hides them, but a
+-- hidden page is still updated (the engine's UIElement.update tests only "enabled", not "visible"), and
+-- ISInventoryPage:update calls updateContainerHighlight every 100 ms: the hidden loot page lit the container it had
+-- picked itself (the crate he faces, crate A) again and again, so A stayed lit after a click showed crate B, however
+-- often ZeD put it out. While ZeD's windows stand in for the pages, a hidden page lights nothing: its last light goes
+-- out once and it lets go of it. A page on show (safe mode, a page shown for a frame) works as the game's.
+function ZeD_WorldWindow._pageLightIsZeDs(page)
+    if not page or page:getIsVisible() then return false end
+    if ZeD.Safe and ZeD.Safe.on("windows") then return false end
+    return ZeD.windowsFor(page.player or 0) == true
+end
+
+function ZeD_WorldWindow._pageLightOut(page)
+    local inv = page.coloredInv
+    if not inv then return end
+    page.coloredInv = nil
+    local pn = page.player or 0
+    local obj = ZeD_WorldWindow._parentOf(inv)
+    -- (left lit when ZeD's World window lights it itself, or when a menu holds its light)
+    if obj and not ZeD_WorldWindow._litTable(pn)[obj] and not ZeD_WorldWindow._elsewhereHolds(pn, obj) then
+        ZeD_WorldWindow._unlight(pn, obj)
+    end
+end
+
+if ISInventoryPage and ISInventoryPage.updateContainerHighlight and not ZeD_WorldWindow._pageHlWrapped then
+    ZeD_WorldWindow._pageHlWrapped = true
+    ZeD_WorldWindow._pageHlOrig = ISInventoryPage.updateContainerHighlight
+    ISInventoryPage.updateContainerHighlight = function(self)
+        if ZeD_WorldWindow._pageLightIsZeDs(self) then return ZeD_WorldWindow._pageLightOut(self) end
+        return ZeD_WorldWindow._pageHlOrig(self)
+    end
+end
+
+-- ----------------------------------------------------------------------------
+-- (KISS #8) WHERE THE PAD'S Y LANDS. The Y tap (FocusManager's _handleYTap, through Focus.yLand) still opens or
+-- shows both windows; only the landing is here:
+--   * a Y that hid the pair kept the row the pad was on (padYRemember); the next Y returns to it while it is
+--     still there (its window open, a World row's container still in reach); by a container, only when it is a
+--     row of the container he faces now (loot KISS call 3, the director, Nov 24 2026);
+--   * else, near a container (one in reach that is not locked, seated the car's), the pad lands in the World
+--     window on Loot, on the container he faces (KISS #13; shown even when the old one is still in reach, call 3):
+--     its first row, or its button on the strip when it is empty;
+--   * else nothing here: the caller lands on the Character window, as before.
+-- Returns true when it took the pad. Module fields, not locals: this file is near Kahlua's limit.
+-- ----------------------------------------------------------------------------
+ZeD_WorldWindow._padYLeft = ZeD_WorldWindow._padYLeft or {}
+
+--- The pair is about to hide on a Y: keep where player pn's pad is (window, zone, row).
+function ZeD_WorldWindow.padYRemember(pn)
+    pn = pn or 0
+    ZeD_WorldWindow._padYLeft[pn] = nil
+    local F = ZeD.Input and ZeD.Input.Focus
+    local w = F and F.getFocusedWindow and F.getFocusedWindow(pn)
+    if not w then return end
+    local z = F.getFocusedZone(w)
+    local el = F.getFocusedElement(w)
+    -- (which of the pair it was: a Y tap now closes the pair, so the next Y finds the row in the windows built anew;
+    -- KISS #25)
+    local cw = ZeD_CharacterWindow and ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow(pn)
+    local kind = (w == _worldWins[pn] and "world") or (w == cw and "char") or nil
+    ZeD_WorldWindow._padYLeft[pn] = { win = w, kind = kind, zone = z and z.zone, id = el and el.id, item = el and el.item }
+end
+
+--- (loot KISS call 3, the director, Nov 24 2026) The container the World window would show for him now (a fresh look:
+--- the one on the square he faces, else the first in reach, _pickShown), or nil when no container that is not locked
+--- is in reach (the Floor alone does not count).
+function ZeD_WorldWindow._padYFaced(ww)
+    local po = ww and ww._playerObj
+    if not po then return nil end
+    local list = buildWorldContainers(po)
+    local near = false
+    for _, c in ipairs(list) do
+        if not c.isFloor and not c.locked then near = true; break end
+    end
+    if not near then return nil end
+    local i = ZeD_WorldWindow._pickShown({ _containers = list }, po)
+    return i and list[i] and list[i].inventory or nil
+end
+
+--- Player pn's Y landing (above). back: the pair was hidden and comes back (a remembered row may count).
+function ZeD_WorldWindow.padYLand(pn, back)
+    pn = pn or 0
+    local F = ZeD.Input and ZeD.Input.Focus
+    if not (F and F.claimFocus and F.focusSoon) then return false end
+    local ww = _worldWins[pn]
+    local cw = ZeD_CharacterWindow and ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow(pn)
+    local mem = ZeD_WorldWindow._padYLeft[pn]
+    ZeD_WorldWindow._padYLeft[pn] = nil
+    -- (the window of the pair it was on, as built now: the Y that closed the pair took the old ones, KISS #25)
+    if mem and mem.kind then mem.win = (mem.kind == "world") and ww or cw end
+    -- (loot KISS call 3, the director, Nov 24 2026) the container he faces now, when one is in reach (nil: none)
+    local faced = ZeD_WorldWindow._padYFaced(ww)
+    -- a later Y: back to the row it left
+    if back and mem and mem.win and (mem.win == ww or mem.win == cw) then
+        local still = true
+        if faced then
+            -- (call 3) by a container the pad lands on the one he faces: the row it left comes back only when it is
+            -- a row of that same container (anything else, the Character window's too, gives way to it)
+            still = mem.win == ww and mem.item ~= nil and mem.item:getContainer() == faced
+        elseif mem.item and mem.win == ww then
+            local inv = mem.item:getContainer()
+            still = inv ~= nil and ZeD_WorldWindow.inReach(inv, pn)
+        end
+        if still then
+            F.claimFocus(mem.win)
+            if mem.zone and (mem.item or mem.id) then
+                F.focusSoon(mem.win, mem.zone, function(e)
+                    if mem.item then return e.item == mem.item end
+                    return e.id == mem.id
+                end, 1)
+            end
+            return true
+        end
+    end
+    -- near a container: the World window's Loot, on the container he faces
+    if not (ww and ww._playerObj and ww._mainContent) then return false end
+    if not faced then return false end   -- (no container in reach that is not locked)
+    -- (the list is read afresh on its next drawing: a turn or a walk while the pair was hidden shows the container
+    -- he now faces, the strip's refresh, KISS #13)
+    ww._containerTimer = 30
+    -- (call 3) the faced container is the one on show, even when the old one is still in reach: by index when the
+    -- list has it already (the refresh keeps it by its inventory); else the refresh's turn rule shows the one on the
+    -- square he faces. Not while columns are open (his own layout, as the refresh's rule).
+    if #(ww._mcSelected or {}) == 0 then
+        local idx = nil
+        for i, c in ipairs(ww._containers or {}) do if c.inventory == faced then idx = i; break end end
+        if idx then
+            if idx ~= ww._activeContainer and ww._mainContent then ww._mainContent._selectedItems = {} end
+            ww._activeContainer, ww._viewedContainer, ww._mainVisible = idx, nil, true
+        else
+            ww._lookDir = nil
+        end
+    end
+    if ww._activeTab ~= "loot" and _switchWorldTabForNav then _switchWorldTabForNav(ww, ww._mainContent, "loot") end
+    F.claimFocus(ww)
+    -- first its button on the strip (an empty container keeps the pad there, as a tap A on it), then its first row
+    F.focusSoon(ww, "worldContainerStrip", function(e) return e.containerIdx == ww._activeContainer end, 2)
+    F.focusSoon(ww, "worldMainInv", function(e)
+        local c = ww._containers and ww._containers[ww._activeContainer]
+        return e.item ~= nil and c ~= nil and e.item:getContainer() == c.inventory
+    end, 3)
+    return true
+end
+
 --- Shows a tab from code (stations, the crafting and build keys, wheels,
 --- routes), opening the window first when needed. Replays a tab-strip click
 --- so every side effect (multi-select exit, drawer growth, gamepad ring
@@ -6241,9 +7105,11 @@ end
 --- can't open.
 function ZeD_WorldWindow.openTab(playerNum, tabId, toggle)
     if not ZeD.windowsFor(playerNum) then return false end   -- (split-screen: the game's own, ZeD.windowsFor)
+    local opened = false   -- (this press opened the window: KISS #25)
     if not _worldWins[playerNum or 0] then
         local ok = pcall(ZeD_WorldWindow.open, playerNum or 0)
         if not ok then return false end
+        opened = true
     end
     local win = _worldWins[playerNum or 0]
     if not win then return false end
@@ -6253,6 +7119,14 @@ function ZeD_WorldWindow.openTab(playerNum, tabId, toggle)
         win:setWindowShaded(false)
         win._outSince = getTimestampMs() + 500
     end
+    -- The same key again (Crafting, Build) closes what it opened, as the game's second press closes its window: a
+    -- World window this key opened on this tab closes again; one that was up already only folds the tab. (KISS #25)
+    if toggle and win._keyOpenedTab == tabId and ZeD_WorldWindow.isTabShowing(tabId, playerNum) then
+        win._keyOpenedTab = nil
+        ZeD_WorldWindow.close(playerNum or 0)
+        return true
+    end
+    win._keyOpenedTab = (toggle and opened) and tabId or nil
     if ZeD_WorldWindow.isTabShowing(tabId, playerNum) and not toggle then return true end
     local wantClick = true
     local function attempt()
@@ -6280,6 +7154,14 @@ function ZeD_WorldWindow.openTab(playerNum, tabId, toggle)
     return true
 end
 
+-- Called just before the window leaves a tab. Leaving the Vehicle tab no longer ends the look: Loot to fetch the jack,
+-- the trailer's Open and Info, a folded drawer all came back to "Not inspected" and a shut hood. The look now ends
+-- only when he walks past six tiles (MechanicsTab's reach check) or the window closes, as the game's window does.
+-- Kept as the one place a tab change can hand off to. (the director's call, M7, Nov 26 2026)
+function ZeD_WorldWindow._tabLeft(win)
+    if not win or win._activeTab ~= "vehicle" then return end
+end
+
 -- A livestock zone drawing in progress ends with the window: AnimalsTab holds
 -- the world menu off and the zones shown while one runs
 function ZeD_WorldWindow._endZoneDraw()
@@ -6300,6 +7182,8 @@ end
 --- ordinary close fails on it. pn: whose window (nil: the first player's).
 function ZeD_WorldWindow.forceClose(pn)
     ZeD_WorldWindow._endZoneDraw()
+    -- (nothing it lit stays lit, whichever way the close goes) (QA belt row run, Nov 22 2026)
+    if _worldWins[pn or 0] then pcall(ZeD_WorldWindow._unlightAll, _worldWins[pn or 0]) end
     local ok = pcall(ZeD_WorldWindow.close, pn)
     if ok and not _worldWins[pn or 0] then return end
     local w = _worldWins[pn or 0]
@@ -6433,13 +7317,17 @@ local function _lootPageWatchFor(pn)
     if not _worldWins[pn] then ZeD_WorldWindow.open(pn) end
     local win = _worldWins[pn]
     if not win then return end
-    if win.windowShaded then
-        win._autoShaded = false
-        win:setWindowShaded(false)
-    end
     -- (an unpinned window rolls up again a moment after the pointer is away: counted from the click, a little
     -- longer than the hover's wait, as the game's page counts from -30 after a click)
     win._outSince = now + 500
+    if win._halves and ZeD.Halves and ZeD.Halves.showAll then
+        -- (the halves' own "come and look": the whole window down, and an inventory side the pointer rolled
+        -- under its rod comes down too, as a bumper or Y brings it; a side rolled by hand stays) (QA B5-1)
+        ZeD.Halves.showAll(win)
+    elseif win.windowShaded then
+        win._autoShaded = false
+        win:setWindowShaded(false)
+    end
     if inv then ZeD_WorldWindow.selectContainer(inv, 60, pn) end
 end
 local function _lootPageWatch()

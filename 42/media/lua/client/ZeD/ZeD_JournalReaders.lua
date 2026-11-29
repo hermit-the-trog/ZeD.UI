@@ -32,6 +32,7 @@ require "ZeD/ZeD_PrintPage"
 require "ZeD/ZeD_Reader"
 require "ZeD/ZeD_WriteNoteAction"
 require "ZeD/ZeD_TabFill"
+require "ZeD/ZeD_Popups"
 require "ZeD/ReadMarks"   -- (UI_ZeD_Read_Unread: the one word for an unread piece, as the item lists; punch list 175a, A2)
 
 ZeD = ZeD or {}
@@ -422,6 +423,27 @@ local function readPiece(win, e)
     end
 end
 
+-- The read of this piece is queued or running: the game's queue holds an action on its item (the read, or the
+-- move into the main inventory before it). (QA J32 / J43, the director's call, Nov 27 2026)
+local function readRunning(p, item)
+    if not (p and item and ISTimedActionQueue and ISTimedActionQueue.getTimedActionQueue) then return false end
+    local q = ISTimedActionQueue.getTimedActionQueue(p)
+    for _, a in ipairs((q and q.queue) or {}) do
+        if a and a.item == item then return true end
+    end
+    return false
+end
+-- The pad's B on Read: while the read started here runs, B stops it, as the game's B stops an action; with no
+-- read running B goes back to the list, as before.
+local function readCancel(win, e, back)
+    local p = win and win._playerObj
+    if readRunning(p, e and e.item) then
+        local ok = pcall(stopDoingActionThatCanBeCancelled, p)
+        if ok then return true end
+    end
+    return back()
+end
+
 -- a section head, not folding: the one section style (the small mono line of the fold heads, as Moodles, Fitness and
 -- the blocks under "No notebook on you", 20u, its line under it; punch list 175a, D6), no triangle as it does not
 -- fold; returns the y under it
@@ -508,28 +530,14 @@ local function renderPaperLook(panel, win, x, y, w, h, e)
         panel:drawRectBorder(lx, cy, thW, thH, bd.a * 0.5, bd.r, bd.g, bd.b)
         local rx = lx + thW + T.sp.md
         local rw = lx + lw - rx
-        local ry = section(panel, ZeD.tr("UI_ZeD_Reader_HeadPiece"), rx, cy, rw)
-        local ac, tc = T.textDim, T.text
-        local function kv(k, v, dot)
-            panel:drawText(ZeD.textCase(k), rx, ry + T.px(2), ac.r, ac.g, ac.b, ac.a or 1, f1)
-            local vx = rx + T.px(52)
-            if dot then
-                local dsz = T.px(6)
-                ZeD.Atoms.drawStatusDot(panel, vx, ry + math.floor((fh(f2) - dsz) / 2), dot, dsz)
-                vx = vx + dsz + T.px(6)
-            end
-            panel:drawText(trunc(v, f2, rx + rw - vx), vx, ry, tc.r, tc.g, tc.b, tc.a or 1, f2)
-            ry = ry + fh(f2) + T.px(5)
-        end
-        kv(ZeD.tr("UI_ZeD_Reader_LabelKind"), P.kindName(e.kind))
-        if e.date then kv(ZeD.tr("UI_ZeD_Reader_LabelDate"), e.date) end
-        kv(ZeD.tr("UI_ZeD_Reader_LabelRead"), e.read and getText("UI_Yes") or ZeD.tr("UI_ZeD_Reader_NotYet"), e.read and T.positive or T.textDim)
-        ry = ry + T.sp.sm
+        -- (QA's visual noise audit 19, Nov 20 2026: the "This piece" block, kind, date and read, repeated the title above
+        -- it; the Read button says it is unread, the places say it was read)
+        local ry = cy
         if not e.read then
             -- reading is vanilla's action: light, time, then the words and the places
             local dark = p:tooDarkToRead()
             button(panel, win, "read", rx, ry, getText("ContextMenu_Read"), function() readPiece(win, e) end, "primary",
-                { disabled = dark, cancel = back, help = ZeD.tr("UI_ZeD_Papers_HelpRead") })
+                { disabled = dark, cancel = function() return readCancel(win, e, back) end, help = ZeD.tr("UI_ZeD_Papers_HelpRead") })
             ry = ry + T.buttonH + T.px(4)
             if dark then
                 -- why it is greyed: one NEEDS line
@@ -642,8 +650,15 @@ local function drawPapersBand(panel, win, x, y, w, frozen)
         local f = focusOf(win, "jr:showRow:" .. m.id)
         if f then mo.focusId, mo.focus = m.id, f; break end
     end
-    local _, _, zs = M.drawSortMenuList(panel, bx, by - M.popupListH(#modes), modes, s.filter, hoverId, mo)
+    local gy = by - M.popupListH(#modes)
+    local lw, lh, zs = M.drawSortMenuList(panel, bx, gy, modes, s.filter, hoverId, mo)
     s.showZones = zs
+    -- the list and its box count as inside; a press elsewhere, the page hidden, an action or a walk shuts it
+    -- (ZeD_Popups.lua, the director, Nov 23 2026)
+    if ZeD.Popups then
+        local po = ZeD.Popups.opts(win, "papers", J.showIsOpen, win.playerNum or 0)
+        ZeD.Popups.shownAt(po.key, panel, J.shutList, po, bx, gy, lw, lh, bx, by, bw, bh)
+    end
     for _, z in ipairs(zs) do
         local fid = z.id
         zone(win, { id = "showRow:" .. fid, x = z.x, y = z.y, w = z.w, h = z.h, fixed = true, row = true,
@@ -677,6 +692,8 @@ function J.listOpen(win)
     local s = st(win)
     return s.showOpen == true and s.showZones ~= nil
 end
+--- True while the band's Show list is open (ZeD.Popups lets go of a list its owner shut).
+function J.showIsOpen(win) return st(win).showOpen == true end
 --- Shut the band's Show list.
 function J.shutList(win)
     local s = st(win)
@@ -732,6 +749,12 @@ local function pageOf(win, b)
     return s.nbPage[id]
 end
 
+--- The Notebooks page bar's width without Open full: "<", the page line, ">" (each arrow a
+--- button, its letter and the padding either side) and the gaps between them.
+function J.pageBarW(lessW, lineW, moreW, padX, gap)
+    return (lessW + padX * 2) + gap + lineW + gap + (moreW + padX * 2)
+end
+
 function J.writeNote(win)
     local s = st(win)
     local p = win._playerObj
@@ -739,6 +762,9 @@ function J.writeNote(win)
     local _, b = current(win, books)
     local e = win._jrNote
     if not (b and e) then return end
+    -- (QA B2, Nov 27 2026: Enter now writes too, and it is not greyed as Write is while the line
+    -- goes down: one write at a time)
+    if s.pending and ISTimedActionQueue.hasAction(s.pending) then return end
     local text = (e:getText() or ""):gsub("\n", " "):gsub("^%s+", ""):gsub("%s+$", "")
     if text == "" then e:focus(); return end
     local why = N.why(p, b)
@@ -747,7 +773,7 @@ function J.writeNote(win)
     if not N.fits(N.append(N.page(b, page), text)) then s.msg = ZeD.tr("UI_ZeD_Notebook_NoRoomPage"); return end
     s.msg = nil
     sound("UIActivateButton")
-    s.pending = N.write(p, b, page, text, function()
+    s.pending, s.pendingQ = N.write(p, b, page, text, function()
         if win._jrNote then win._jrNote:clear() end
         s.pending = nil
     end)
@@ -924,18 +950,28 @@ function J.renderNotebooks(panel, win, x, y, w, h)
         -- the page bar: < Page n of N >, Open full
         local page = pageOf(win, b)
         local all = b:getPageToWrite()
+        local fl = ZeD.tr("UI_ZeD_Papers_OpenFull")
+        local fw = tw(f3, ZeD.btnCase(fl)) + T.sp.md * 2
+        -- (QA J45, Nov 27 2026: at the half card ">" ran under Open full, in normal and Large text.
+        -- When the bar does not fit on one row, Open full takes its own row under it, at the right;
+        -- when the arrows and the page line alone do not fit, the line shortens to "n/N".)
+        local pl = ZeD.tr("UI_ZeD_Reader_PageOf", page, all)
+        local navW = J.pageBarW(tw(f3, "<"), tw(f3, pl), tw(f3, ">"), T.sp.md, T.px(6))
+        if navW > pw then
+            pl = tostring(page) .. "/" .. tostring(all)
+            navW = J.pageBarW(tw(f3, "<"), tw(f3, pl), tw(f3, ">"), T.sp.md, T.px(6))
+        end
+        local stacked = navW + T.sp.sm + fw > pw
         local bx = px
         bx = bx + button(panel, win, "prev", bx, py, "<", function() s.nbPage[b:getID()] = page - 1; s.msg = nil end, "default", { disabled = page <= 1 }) + T.px(6)
-        local pl = ZeD.tr("UI_ZeD_Reader_PageOf", page, all)
         panel:drawText(pl, bx, py + math.floor((T.buttonH - fh(f3)) / 2), dc.r, dc.g, dc.b, dc.a or 1, f3)
         bx = bx + tw(f3, pl) + T.px(6)
         button(panel, win, "next", bx, py, ">", function() s.nbPage[b:getID()] = page + 1; s.msg = nil end, "default", { disabled = page >= all })
+        if stacked then py = py + T.buttonH + T.sp.sm end
         local other = N.otherLock(p, b)
         local editable = N.hasWritingTool(p) and not other
         local canOpen = editable or not b:isEmptyPages()
-        local fl = ZeD.tr("UI_ZeD_Papers_OpenFull")
-        local fw = tw(f3, ZeD.btnCase(fl)) + T.sp.md * 2
-        button(panel, win, "full", px + pw - fw, py, fl, function()
+        button(panel, win, "full", px + math.max(0, pw - fw), py, fl, function()
             ISInventoryPaneContextMenu.onWriteSomething(b, editable, p:getPlayerNum())
         end, "default", { disabled = not canOpen or p:tooDarkToRead() })
         py = py + T.buttonH + T.sp.sm
@@ -955,6 +991,15 @@ function J.renderNotebooks(panel, win, x, y, w, h)
         panel:drawRectBorder(fr.x, fr.y, fr.w, fr.h, bs.a, bs.r, bs.g, bs.b)
         -- (the field shows only whole, inside the tab's view)
         fieldShown = why == nil and fr.y >= s.clip.y and fr.y + fr.h <= s.clip.y + s.clip.h
+        -- the controller's stop on the note (punch list 252): A opens the pad keyboard on it
+        if fieldShown then
+            markFocus(panel, win, "jr:note", fr.x, fr.y, fr.w, fr.h)
+            zone(win, { id = "note", x = fr.x, y = fr.y, w = fr.w, h = fr.h, promptA = ZeD.tr("UI_ZeD_Inv_PromptType"),
+                fn = function()
+                    local KB = ZeD.Keyboard
+                    if KB and KB.edit then KB.edit(field, p and p:getPlayerNum() or 0) end
+                end })
+        end
         local writing = s.pending and ISTimedActionQueue.hasAction(s.pending)
         if not writing then s.pending = nil end
         button(panel, win, "write", px + pw - ww, py, wl, function() J.writeNote(win) end, "primary", { disabled = why ~= nil or writing })
@@ -1055,6 +1100,27 @@ function J.drawLogInto(panel, win, x, y, maxW, h)
     return pw
 end
 
+--- The Into picker as a controller stop on the Journal page (punch list 254; "jr:into"): A steps it as a click
+--- does (the log only, then each carried notebook). nil while it is not drawn (no notebook carried).
+local function intoZone(win)
+    for _, z in ipairs(win and win._jrZones or {}) do
+        if z.id == "into" and z.fn then return z end
+    end
+    return nil
+end
+-- (the press asks for the zone drawn last: its closure knows the notebook picked now)
+local function intoActivate(w)
+    local z = intoZone(w)
+    if z then z.fn() end
+end
+local function intoNoFocus() end
+function J.intoFocusable(win)
+    local z = intoZone(win)
+    if not z then return nil end
+    return { x = z.x, y = z.y, w = z.w, h = z.h, id = "jr:into", journalKind = "into",
+        onFocus = intoNoFocus, onActivate = intoActivate }
+end
+
 --- A log entry, as the Journal's Save makes it; `source` names where it was written too, `tags`
 --- the ticked tags' keys (nil: none; JournalTab's TAGS).
 function J.addLogEntry(win, text, source, tags)
@@ -1077,11 +1143,29 @@ function J.addLogEntry(win, text, source, tags)
     win._journalCache = nil
 end
 
+--- True while a line ZeD queued for this player is still on its way to a notebook: the move out of
+--- the bag or the write itself (Save's Into, or the quick note), or any of ZeD's writes in his queue.
+-- (QA J20, Nov 27 2026: a second Save while the Into write ran queued the same line again: two
+-- lines on the page and two entries. Save is greyed and refused while this holds. The actions each
+-- press queued are kept and looked up in the game's queue, as the Craft tab's craftBusy does.)
+function J.logBusy(win)
+    local s = st(win)
+    local p = win and win._playerObj
+    if not p then return false end
+    if s.logQueued and N.busy(p, s.logQueued) then return true end
+    s.logQueued = nil
+    if s.pendingQ and N.busy(p, s.pendingQ) then return true end
+    s.pendingQ = nil
+    local ok, has = pcall(ISTimedActionQueue.hasActionType, p, "ZeD_WriteNoteAction")
+    return ok and has == true
+end
+
 --- Save with a notebook picked: the character writes the words there, then the log keeps them
 --- with the tags (the notebook's page gets the words only). Returns true when it took the save
 --- (written, writing, or why not shown); the box and the ticks clear once it is written.
 function J.saveLog(win, text, tags)
     local s = st(win)
+    if J.logBusy(win) then return true end   -- (QA J20: one write at a time; the press is ignored)
     local b = logBook(win)
     if not b then return false end
     local p = win._playerObj
@@ -1092,7 +1176,7 @@ function J.saveLog(win, text, tags)
     if not page then s.logMsg = ZeD.tr("UI_ZeD_Notebook_NoRoomIn", b:getName()); return true end
     s.logMsg = nil
     local name = b:getName()
-    s.logPending = N.write(p, b, page, text, function(pg)
+    s.logPending, s.logQueued = N.write(p, b, page, text, function(pg)
         J.addLogEntry(win, text, { name = name, page = pg }, tags)
         if win._journalInput then win._journalInput:clear() end
         if ZeD.JournalTab and ZeD.JournalTab.clearPicks then ZeD.JournalTab.clearPicks(win) end
@@ -1148,6 +1232,7 @@ function J.focusables(win)
                 onFocus = function() end,
             }
             if z.fn then el.onActivate = function() z.fn() end end
+            if z.promptA then el.promptA = z.promptA end
             if z.cancel then el.onCancel = function() z.cancel() end end
             if z.dpad then
                 el.isGridScroll = true

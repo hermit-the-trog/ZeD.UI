@@ -30,10 +30,32 @@ local U  = MM.U
 local UI = MM.ui
 
 -- design units
-local HEAD_H, PROF_H, TRAIT_H, SKILL_H = 26, 44, 30, 26
+local HEAD_H, PROF_H, TRAIT_H, SKILL_H = 26, 60, 30, 26   -- (PROF_H 60: was 50, the buckles crowded at 4K; Hermit, Nov 28 2026: "space them out")
 local PROF_PIC_W, PROF_PIC_H, TRAIT_ICON = 42, 30, 18
 local HELP_H = 54
 local SHARE = { 0.34, 0.31, 0.35 }
+
+-- (Hermit, Nov 28 2026: "Use the belt buckle art in the new game professions selection") each profession row shows the
+-- belt's buckle for it (media/textures/ZeD/buckles/buckle_<id>.png, 58 x 40 texels, ZeD_Belt.lua), drawn at the
+-- largest whole multiple that fits the row, nearest filtered, so its pixels stay square. The id is the profession's
+-- name after "base:", as the belt reads it. A profession with no buckle (a mod's) keeps its own icon.
+local BUCKLE_DIR, BUCKLE_W, BUCKLE_H, NEAREST = "media/textures/ZeD/buckles/buckle_", 58, 40, 3
+local _buckles = {}
+local function profBuckle(pr)
+    local id = nil
+    pcall(function() id = pr:getType():getName() end)
+    if id == nil then return nil end
+    id = string.lower(tostring(id)):match("([^:]+)$")
+    if not id then return nil end
+    local t = _buckles[id]
+    if t == nil then
+        t = false
+        pcall(function() t = Texture.getSharedTexture(BUCKLE_DIR .. id .. ".png", NEAREST) or false end)
+        _buckles[id] = t
+    end
+    return t or nil
+end
+ZeD_MainMenuTraitsBuckle = profBuckle   -- (for QA's check: the texture a profession row draws, or nil)
 
 local function ms() return MainScreen and MainScreen.instance end
 local function prof() local m = ms(); return m and m.charCreationProfession end
@@ -45,8 +67,16 @@ local function signed(n)
 end
 
 -- a description's lines, plain (vanilla's tooltips use "\n" between facts)
+-- (kept per text, font and width: NG50's band height measures every row's description each frame)
+local helpMemo, helpMemoN = {}, 0
 local function helpLines(text, font, w)
+    local key = tostring(text or "") .. "|" .. tostring(font) .. "|" .. tostring(w)
+    local hit = helpMemo[key]
+    if hit then return hit end
+    if helpMemoN > 600 then helpMemo, helpMemoN = {}, 0 end
     local out = {}
+    helpMemo[key] = out
+    helpMemoN = helpMemoN + 1
     for line in (tostring(text or "") .. "\n"):gmatch("([^\n]*)\n") do
         local p = UI.plain(line)
         if p ~= "" then
@@ -64,7 +94,7 @@ function ZeD_MMTraits:new()
     o.noResetControl = true
     o.scroll = { 0, 0, 0 }
     o.jcol, o.jidx = 1, 1
-    o.confirm = false      -- false | "save" | "delete"
+    o.confirm = false      -- false | "save" | "replace" | "delete"
     return o
 end
 
@@ -183,10 +213,18 @@ function ZeD_MMTraits:loadBuild(i)
 end
 
 -- vanilla's saveBuildStep2 with the name from the band's field (its name rules)
-function ZeD_MMTraits:saveBuild()
+-- NG51 (Nov 27 2026): a name a build already has asks first (vanilla wrote over it with no question);
+-- replace = true is the question's yes, with the name held from the field
+function ZeD_MMTraits:saveBuild(replace)
     local p = prof()
-    local name = self.field:getText() or ""
+    local name = replace and (self._replaceName or "") or (self.field:getText() or "")
     if not p or not p:saveBuildValidate(name) then return end
+    if not replace and p:presetExists(name) then
+        self._replaceName = name
+        self:setConfirm("replace")
+        return
+    end
+    self._replaceName = nil
     p:saveBuildStep2({ internal = "OK", parent = { entry = { getText = function() return name end } } }, nil)
     self:setConfirm(false)
     MM.clickSound()
@@ -211,7 +249,7 @@ end
 
 -- The answer the controller lands on when a question opens: a question that
 -- can lose or write work lands on the answer that stays; Discard, Save, Delete need a deliberate move.
-local SAFE_ANSWER = { delete = "confirm:no" }
+local SAFE_ANSWER = { delete = "confirm:no", replace = "confirm:no" }
 function ZeD_MMTraits:setConfirm(mode)
     if self.confirm == mode then return end
     -- (B on a question goes back to the stop it was asked from)
@@ -221,7 +259,16 @@ function ZeD_MMTraits:setConfirm(mode)
     if mode == "save" then
         local p = prof()
         local text = p and p.savedBuilds.options[p.savedBuilds.selected] or ""
-        if text == "" and p then text = p:getSelectedProf():getUIName() end
+        if text == "" and p then
+            -- NG51 (Nov 27 2026): as vanilla's saveBuildStep1, the occupation's name numbered past the builds that
+            -- have it ("Chef 1", "Chef 2")
+            text = p:getSelectedProf():getUIName()
+            if p:presetExists(text) then
+                local n = 1
+                while p:presetExists(text .. " " .. n) do n = n + 1 end
+                text = text .. " " .. n
+            end
+        end
         self.field:setText(tostring(text))
         self.field:setVisible(true)
         self.field:focus()
@@ -296,11 +343,15 @@ function ZeD_MMTraits:prerender()
     local pad = T.px(U.STACK_PAD)
     local stripH = MM.bandH()
     local stripY = h - self:footerHeight() - stripH
-    local helpH = T.px(HELP_H)
     local bodyY = tb + pad
+    local cols = self:columns()
+    -- NG50 (Nov 27 2026): the band grows to the longest description any row (or the occupation line) can show,
+    -- so a 5 to 7 line occupation reads whole; one height for every row, so the columns hold still under the pointer
+    -- (capped at half the room: the columns keep the rest and scroll as before)
+    local helpH = math.min(self:helpHeight(cols, w - pad * 2, pts), math.floor((stripY - pad - bodyY) / 2))
+    helpH = math.max(T.px(HELP_H), helpH)
     local colH = stripY - pad - helpH - pad - bodyY
     local inner = w - pad * 4
-    local cols = self:columns()
     self._cols = cols
     self._hover = nil
     local x = pad
@@ -346,6 +397,8 @@ function ZeD_MMTraits:drawColumn(c, x, y, w, h, rows)
     self.scroll[c] = math.max(0, math.min(self.scroll[c] or 0, math.max(0, total - vh)))
     self._colBox = self._colBox or {}
     self._colBox[c] = { x = x, y = vy, w = w, h = vh }
+    self._colTotal = self._colTotal or {}
+    self._colTotal[c] = total   -- (the column's whole height: the pad scroll, joyDir)
     local gp = MM.gamepad()
     local mx, my = getMouseX() - ax, getMouseY() - ay
     self:setStencilRect(x + T.px(1), vy, w - T.px(2), vh)
@@ -400,9 +453,18 @@ function ZeD_MMTraits:drawRow(r, x, y, w, h, onFocus)
     local midY = y + math.floor(h / 2)
     if r.kind == "prof" then
         local pr = r.item.item
-        local tex = pr:getTexture()
         local pw, ph = T.px(PROF_PIC_W), T.px(PROF_PIC_H)
-        if tex then self:drawTextureScaledAspect(tex, x + T.px(8), midY - math.floor(ph / 2), pw, ph, 1, 1, 1, 1) end
+        local buckle = profBuckle(pr)
+        if buckle then
+            -- the belt's buckle, the largest whole multiple that fills no more than 80 percent of the row, so a gap
+            -- stays between one profession's buckle and the next at every UI scale
+            local k = math.max(1, math.floor(h * 0.8 / BUCKLE_H))
+            pw, ph = BUCKLE_W * k, BUCKLE_H * k
+            self:drawTextureScaled(buckle, x + T.px(8), midY - math.floor(ph / 2), pw, ph, 1, 1, 1, 1)
+        else
+            local tex = pr:getTexture()
+            if tex then self:drawTextureScaledAspect(tex, x + T.px(8), midY - math.floor(ph / 2), pw, ph, 1, 1, 1, 1) end
+        end
         local cost = signed(pr:getCost())
         local cw = MM.textW(f2, cost)
         self:drawText(cost, x + w - T.px(10) - cw, midY - math.floor(MM.fontH(f2) / 2), d.r, d.g, d.b, d.a or 1, f2)
@@ -451,6 +513,30 @@ function ZeD_MMTraits:drawRow(r, x, y, w, h, onFocus)
     end
 end
 
+-- the chosen occupation's line (the band with nothing under the pointer)
+local function profSummary()
+    local p = prof()
+    local it = p and p.listboxProf.items[p.listboxProf.selected or 0]
+    if it then return tostring(it.text) .. ": " .. tostring(it.tooltip or "") end
+    return nil
+end
+
+-- NG50 (Nov 27 2026): the band's height for the most lines any of its texts takes at this width
+function ZeD_MMTraits:helpHeight(cols, w, pts)
+    local T = ZeD.T
+    local f2 = T.fontF2
+    local lw = w - T.px(24)
+    local n = #helpLines(profSummary() or "", f2, lw)
+    if pts < 0 then n = math.max(n, #helpLines(getText("UI_charactercreation_needpoints"), f2, lw)) end
+    for c = 1, 3 do
+        for _, r in ipairs(cols[c] or {}) do
+            if r.help and r.help ~= "" then n = math.max(n, #helpLines(r.help, f2, lw)) end
+        end
+    end
+    -- (as drawHelp lays them: 7 above, each line its height plus 2, 4 below)
+    return T.px(7) + n * (MM.fontH(f2) + T.px(2)) + T.px(4)
+end
+
 -- the band: what the row under the pointer (or the controller) does
 function ZeD_MMTraits:drawHelp(x, y, w, h, pts)
     local T = ZeD.T
@@ -461,11 +547,7 @@ function ZeD_MMTraits:drawHelp(x, y, w, h, pts)
     local text = r and r.help or nil
     if (not text or text == "") and pts < 0 then text = getText("UI_charactercreation_needpoints") end
     -- nothing under the pointer: what the chosen occupation does
-    if not text or text == "" then
-        local p = prof()
-        local it = p and p.listboxProf.items[p.listboxProf.selected or 0]
-        if it then text = tostring(it.text) .. ": " .. tostring(it.tooltip or "") end
-    end
+    if not text or text == "" then text = profSummary() end
     if not text or text == "" then return end
     local f2, tc = T.fontF2, T.text
     local ly = y + T.px(7)
@@ -490,6 +572,17 @@ function ZeD_MMTraits:buildStrip(stripY, stripH, w, pts)
         for _, b in ipairs(self._specs) do if b.row == row then firstBtn = math.min(firstBtn, b.x) end end
         local fh = T.px(24)
         UI.styleEntry(self.field, fx, stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx), fh)
+    elseif self.confirm == "replace" then
+        -- NG51 (Nov 27 2026): Cancel goes back to the name with it still typed
+        local name = tostring(self._replaceName or "")
+        UI.stripSpecs(self, stripY, w, row, {}, {
+            { "confirm:no", getText("UI_btn_cancel"), function()
+                self:setConfirm("save")
+                self.field:setText(name)
+                if ZeD.selectDefault then ZeD.selectDefault(self.field) end
+            end },
+            { "confirm:yes", ZeD.tr("UI_ZeD_Traits_Replace"), function() self:saveBuild(true) end, "danger" } },
+            ZeD.tr("UI_ZeD_Traits_AskReplace", name))
     elseif self.confirm == "delete" then
         local p = prof()
         UI.stripSpecs(self, stripY, w, row, {}, {
@@ -538,6 +631,22 @@ function ZeD_MMTraits:joyDir(dir)
         return ZeD_MMWindow.joyDir(self, dir)
     end
     if not self.focusId then self:setJoy(self.jcol, self.jidx); return end
+    -- (Nov 16 2026, punch list 258: the pad scroll, FocusManager.lua's rule: a column with more of it that way scrolls a
+    -- step unless the next row is in sight or a step away, so the starting skills under the chosen traits, and any
+    -- words above the first row, are read before Down goes on to the band)
+    if dir == "up" or dir == "down" then
+        local Fo = ZeD.Input and ZeD.Input.Focus
+        local c = self.jcol
+        local box = self._colBox and self._colBox[c]
+        local list = self._colFocus and self._colFocus[c] or {}
+        local total = self._colTotal and self._colTotal[c] or 0
+        if Fo and Fo.scrollView and Fo.padScroll and box then
+            local v = Fo.scrollView("traits:" .. c, self.scroll[c] or 0, box.h, self.scroll[c] or 0, total - box.h,
+                function(n) self.scroll[c] = n end)
+            local nf = list[self.jidx + ((dir == "up") and -1 or 1)]
+            if v and Fo.padScroll(v, dir, nf and v or nil, nf and { y = nf.ry, h = nf.rh } or nil) then return end
+        end
+    end
     if dir == "up" then self:setJoy(self.jcol, self.jidx - 1)
     elseif dir == "down" then
         if self.jidx >= #(self._colFocus[self.jcol] or {}) then self.focusId = "next"; MM.hoverSound()

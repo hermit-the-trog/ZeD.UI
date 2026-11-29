@@ -73,6 +73,7 @@ UIFont = setmetatable({}, { __index = function(_, k) return k end })
 local ROOTSC = 1
 ZeD = {}
 ZeD.Scale = { root = function() return ROOTSC end }
+ZeD.GridTint = { stripCell = function() end }   -- (the container buttons' tint, Nov 25 2026: not what this sim measures)
 ZeD.Text = { checkRoleFonts = function() return false end }
 -- a role font's line: the face's 77/64 of its px at the root (the atlas metrics); a character 0.6 of the px
 local function fontPx(f) return (ZeD.T and ZeD.T.fontPx and ZeD.T.fontPx[f]) or 10 end
@@ -212,6 +213,9 @@ ZeD.Atoms = setmetatable({
     surfaceFill = noop, mouseIn = function() return false end,
     textCase = function(s) return s end, truncateText = function(s) return s end,
     drawTriangleDown = noop, drawTriangleRight = noop, drawTriangleUp = noop, syncHintLayer = noop,
+    -- (the strip buttons' and scroll rows' insets, Nov 25 2026: a hairline each side, enough for the rows' lines)
+    stripArrowHalves = function(w) return 1, math.floor(w / 2), math.floor(w / 2) + 1, w - 1 end,
+    stripArrowX = function(a, b, s) return a + math.floor((b - a - s) / 2) end,
 }, { __index = function() return noop end })
 ZeD.Surface = { fill = noop }
 ZeD.Help = { set = noop }
@@ -327,9 +331,9 @@ local function windowChecks(label, pieces, tabFn, stripFn, mainId, sortId, first
                     L.list and L.list.y == r1 + r2, L.list and (L.list.y .. " vs " .. (r1 + r2)))
                 local word
                 for _, t in ipairs(L.stripTexts) do if tostring(t.s):find("Sort") then word = t end end
-                check(tag .. ": the sort row's word is in the sort font", word and T.sortFont and word.font == T.sortFont, word and word.font)
-                check(tag .. ": the sort row's word sits inside row 2", word and word.y >= r1 and word.y + ZeD.TM:getFontHeight(word.font) <= r1 + r2,
-                    word and word.y)
+                -- (Nov 20 2026, QA's visual noise audit 23: the usual order, by distance, shows no word; the row stays,
+                -- its word comes with the pointer on it or another order)
+                check(tag .. ": the sort row shows no word at the usual order", word == nil, word and word.s)
             end
         end
     end
@@ -382,7 +386,7 @@ check("CONTENT the column header's words are in the sort font", hdrBlock:find("T
 check("CONTENT the grid's sort keys are measured in the sort font", (cutFn(IRS, "local function gridSortDefs(") or ""):find("T.sortFont", 1, true) ~= nil)
 -- nothing copies the rows at load
 for _, rel in ipairs({ "Molecules.lua", "CraftingCore.lua", "MapsTab.lua", "EquipmentTab.lua", "MechanicsTab.lua", "RadioTab.lua",
-                       "CookingTab.lua", "ObjectCards.lua", "ZeD_EquipLoadout.lua", "ForagingTab.lua" }) do
+                       "CookingTab.lua", "ObjectCards.lua", "ForagingTab.lua" }) do   -- (ZeD_EquipLoadout.lua: the add-on's tests)
     local src = readFile(CL .. rel)
     local copy = src:match("\nlocal [%w_]+%s*=%s*%(?ZeD%.Spacing and ZeD%.Spacing%.tabHeaderH%)?[^\n]*")
               or src:match("\nlocal [%w_]+%s*=%s*%(?ZeD%.Spacing and ZeD%.Spacing%.colHdrH%)?[^\n]*")
@@ -453,11 +457,12 @@ do
                 local state = { zones = {} }
                 local used = ST.renderViewHeader(p, { _playerObj = {} }, 0, 0, 400, state, { name = "Bench" })
                 local z = state.zones[1]
-                -- (Nov 12 2026, design review C1: the tab's title on row 1, the select on the strip under it)
-                check("TABS station header " .. size .. " x" .. root .. ": the title row and the strip, each row 1 high",
-                    used == 2 * T.stripH, tostring(used) .. " vs " .. tostring(T.stripH))
-                check("TABS station header " .. size .. " x" .. root .. ": its select centered in the strip under the title",
-                    z and type(T.stripH) == "number" and math.abs((z.y + z.h / 2) - (T.stripH + T.stripH / 2)) <= 1, z and z.y)
+                -- (Nov 20 2026, QA's visual noise audit 3: the title row is gone, the title bar names the tab; the
+                -- select takes row 1)
+                check("TABS station header " .. size .. " x" .. root .. ": the strip alone, row 1 high",
+                    used == T.stripH, tostring(used) .. " vs " .. tostring(T.stripH))
+                check("TABS station header " .. size .. " x" .. root .. ": its select centered in row 1",
+                    z and type(T.stripH) == "number" and math.abs((z.y + z.h / 2) - (T.stripH / 2)) <= 1, z and z.y)
             end
         end
     end

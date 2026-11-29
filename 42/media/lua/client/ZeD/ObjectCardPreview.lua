@@ -23,12 +23,17 @@ local OC = ZeD.ObjectCards
 local UI = OC.ui
 local call = OC.call
 
-local def = { id = "preview", half = true }
+-- vehicleOk: the preview shows what a recipe makes; it acts on nothing in the world, so it stays usable seated, as
+-- the Craft tab is (QA, Nov 26 2026: seated in a parked car the preview could not open once OC.open refused every
+-- kind without vehicleOk, the FL5 hand-back)
+local def = { id = "preview", half = true, vehicleOk = true }
 
 -- the faces' names as the compass letters ZeD already has
 local FACE_KEYS = { N = "UI_ZeD_Track_CompassN", E = "UI_ZeD_Track_CompassE", S = "UI_ZeD_Track_CompassS", W = "UI_ZeD_Track_CompassW" }
 local PICTURE_H = 220        -- design units: the picture box on a build card
 local ITEM_ICON = 40         -- the item's picture on a craft card
+-- the game's face index (0 N, 1 W, 2 S, 3 E) as the build cursor's nSprite (1 W, 2 N, 3 E, 4 S): ISBuildIsoEntity:getFace
+local NSPRITE_OF = { [0] = 2, [1] = 1, [2] = 4, [3] = 3 }
 
 -- o: { entry, rd, state, win, config } from CraftingCore.openPreview
 function def.resolve(player, o)
@@ -57,8 +62,9 @@ local function buildData(d, t, player)
     local okL, logic = pcall(function()
         local l = BuildLogic.new(player, nil, nil)
         -- (getSelectedBuildObject reads a recipe-to-entity lookup that only getAllBuildableRecipes fills:
-        -- without this call it threw on every refresh)
-        l:getAllBuildableRecipes()
+        -- without this call it threw on every refresh; and, as the game's ISBuildPanel and BuildingTab do, the list
+        -- is set back with setRecipes, or getSelectedBuildObject throws a NullPointerException: QA B5-8)
+        l:setRecipes(l:getAllBuildableRecipes())
         l:setRecipe(e.recipe)
         return l
     end)
@@ -70,7 +76,8 @@ local function buildData(d, t, player)
         for i = 0, 3 do
             local f = call(info, "getFace", i)
             if f then
-                local face = { name = tostring(call(f, "getFaceName") or ""), tiles = {} }
+                -- (idx: the game's face index, 0 N, 1 W, 2 S, 3 E, so the cursor can start on it: B6)
+                local face = { name = tostring(call(f, "getFaceName") or ""), tiles = {}, idx = i }
                 local fw, fh, fz = call(f, "getWidth") or 1, call(f, "getHeight") or 1, call(f, "getzLayers") or 1
                 for z = 0, fz - 1 do
                     for y = 0, fh - 1 do
@@ -178,19 +185,28 @@ local function craftData(d, t, player)
     d.outName = (out and out.name) or e.displayName
     local inv = call(player, "getInventory")
     -- An output written through a mapper (the item you get follows the item you put in: nails on a bat
-    -- give that bat's spiked kind) lists no possible result items; its mapper does. The result whose
-    -- pattern you carry is the one shown, else the mapper's first.
+    -- give that bat's spiked kind; Divide Food's bowl follows the food). Its possible results are the
+    -- mapper's, so the gate is the mapper itself, not an empty type list (that never opened: QA B11-1).
+    -- The result shown: the one the drawer's gather got from the game for what is in reach
+    -- (rd.outItems, CC.resolveMappedOutputs), else the one whose pattern you carry, else the mapper's first.
     local mappedBase = nil
-    if #types == 0 then
+    do
         local okM, results, mapper = pcall(function()
-            local outs = e.recipe:getOutputs()
-            local o0 = outs and outs:size() > 0 and outs:get(0) or nil
+            local o0 = out and out.outputRef or nil
+            if not o0 then
+                local outs = e.recipe:getOutputs()
+                o0 = outs and outs:size() > 0 and outs:get(0) or nil
+            end
             local mp = o0 and o0:getOutputMapper() or nil
             return mp and mp:getResultItems() or nil, mp
         end)
         if okM and results and results:size() > 0 then
-            local pick = nil
+            types = {}   -- (the mapper's results, listed once below; QA B11-1)
+            local o = t.obj
+            local rd = o and ((o.state and o.state._rdLast and o.state._rdLast.entry == e) and o.state._rdLast or o.rd) or nil
+            local pick = rd and rd.outItems and rd.outItems[1] or nil
             for i = 0, results:size() - 1 do
+                if pick then break end   -- (the game already named it for what is in reach)
                 local r = results:get(i)
                 local pat = call(mapper, "getPatternForResult", r)
                 if pat then
@@ -281,8 +297,11 @@ function def.refresh(t, player)
     local e, o = t.entry, t.obj
     local d = { words = e.description }
     if o.config.prefix == "build" then
-        -- (worked out once per card: the engine's recipe list is built for it)
-        if not t._bd then t._bd = {}; buildData(t._bd, t, player) end
+        -- (worked out once per skill level: the engine's recipe list is built for it, so not every refresh; a level
+        -- gained with the card open works it out again, as the strength grows with it. QA PV3, Nov 26 2026: Carpentry
+        -- 2 to 4 left the log fence at 300 where the game's is 400)
+        local lvl = call(t.entry.recipe, "getHighestRelevantSkillLevel", player) or 0
+        if not t._bd or t._bdLvl ~= lvl then t._bd = {}; t._bdLvl = lvl; buildData(t._bd, t, player) end
         for k, v in pairs(t._bd) do d[k] = v end
     else
         craftData(d, t, player)
@@ -300,6 +319,13 @@ function def.refresh(t, player)
         id = "go", label = ZeD.btnCase and ZeD.btnCase(getText(labelKey)) or getText(labelKey), primary = true,
         enabled = can and true or false, needs = needs, hint = ZeD.tr("UI_ZeD_Preview_HintGo"),
         run = function(pl, tt, card)
+            -- the facing on show at the press, read from the card itself (B6, QA cb sweep rerun, Nov 25 2026: the
+            -- one left by the last draw could be a step behind, and the cursor started on the face the card opened on)
+            local tc = tt or t
+            local fc = tc and tc.d and tc.d.faces and tc.d.faces[tc.face]
+            if fc and fc.idx and o.state then
+                o.state._buildFace = { name = tc.entry.name, nSprite = NSPRITE_OF[fc.idx] }
+            end
             card:close()
             if o.config.startAction then o.config.startAction(o.win, o.state) end
         end,
@@ -353,6 +379,11 @@ function def.body(card, x, y, w, t, player)
             if t.face < 1 then t.face = n elseif t.face > n then t.face = 1 end
         end
         local face = (n > 0) and d.faces[t.face] or nil
+        -- (B6, QA cb sweep, Nov 25 2026) the facing shown is left on the drawer's state, so Build (here or the
+        -- drawer's) starts the cursor on it: the cursor's nSprite for the game's face index
+        if face and face.idx and t.obj.state then
+            t.obj.state._buildFace = { name = t.entry.name, nSprite = NSPRITE_OF[face.idx] }
+        end
         local boxH = T.px(PICTURE_H)
         UI.fill(card, x, cy, w, boxH, "surf2")
         if face then
@@ -369,11 +400,14 @@ function def.body(card, x, y, w, t, player)
             local bw = UI.buttonW("<")
             UI.button(card, x, cy, "<", { w = bw, h = bh, hover = UI.hovered(card, "oc:faceL"), focus = card:focusOf("oc:faceL") })
             -- (the index wraps at the press itself, so it is never 0 or past the end between frames)
+            -- (B6, QA cb sweep, Nov 25 2026) The faces are listed in the game's index order, N W S E, and ">" stepped
+            -- that way, the opposite of the build cursor's RB and R (W N E S, ISBuildingObject). ">" now steps as RB
+            -- turns (back down the list) and "<" as LB, so the card and the cursor turn the same way.
             card:zone({ fid = "oc:faceL", x = x, y = cy, w = bw, h = bh, body = true, help = ZeD.tr("UI_ZeD_Preview_TurnLeft"),
-                run = function() t.face = (t.face > 1) and (t.face - 1) or n end })
+                run = function() t.face = (t.face < n) and (t.face + 1) or 1 end })
             UI.button(card, x + w - bw, cy, ">", { w = bw, h = bh, hover = UI.hovered(card, "oc:faceR"), focus = card:focusOf("oc:faceR") })
             card:zone({ fid = "oc:faceR", x = x + w - bw, y = cy, w = bw, h = bh, body = true, help = ZeD.tr("UI_ZeD_Preview_TurnRight"),
-                run = function() t.face = (t.face < n) and (t.face + 1) or 1 end })
+                run = function() t.face = (t.face > 1) and (t.face - 1) or n end })
             local nm = face and face.name or ""
             if FACE_KEYS[nm] then nm = ZeD.tr(FACE_KEYS[nm]) end
             local label = (nm ~= "") and ZeD.tr("UI_ZeD_Preview_Facing", nm) or ""

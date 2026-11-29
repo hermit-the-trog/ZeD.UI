@@ -8,6 +8,9 @@
 -- Under it the fill blocks: the moodles that are on, Fitness and Strength,
 -- each exercise's regularity (a row picks it for the band) and muscle strain.
 -- The footer band is pinned: the exercise pop-up, the session time, Start.
+-- With an injury the tab is a treatment card (the director, Nov 23 2026): the
+-- summary's column lists the hurt parts and muscle strain, worst first, and
+-- the band picks a part and Treat opens the game's treatment menu for it.
 -- What the tab reveals follows vanilla's health panel at the viewer's First
 -- Aid level, and a part's treatment menu is vanilla's own. Other mods add
 -- wound details through EXTRAS; the medical check of another player
@@ -21,6 +24,7 @@ require "ZeD/Molecules"
 require "ZeD/ZeD_BodyFigure"
 require "XpSystem/ISUI/ISHealthPanel"
 require "ZeD/ZeD_TabFill"
+require "ZeD/ZeD_Popups"
 
 ZeD = ZeD or {}
 ZeD.HealthTab = {}
@@ -263,7 +267,13 @@ end
 -- Each getter the rules read more than once is read once into a
 -- local (the same values: nothing changes the part in between); the part's stiffness and pain go
 -- back to gatherData, so it does not read them again.
-local function classifyConditions(bp, doctorLevel)
+-- What it reads of the wounds and their care it keeps in SEEN as it goes, for the body figure's
+-- marks (ZeD_BodyFigure.woundsFrom): one table, filled again for each part, so the figure reads
+-- nothing of the part a second time (Design, Nov 22 2026). gatherData adds held.
+local SEEN = {}
+-- panelWords: the words vanilla's panel writes for a doctor looking at someone else ("Scratched", "Burned"),
+-- for the medical check card; the Health tab keeps its own short ones (QA MD2, Nov 26 2026)
+local function classifyConditions(bp, doctorLevel, panelWords)
     local conds = {}
     local doc = doctorLevel or 0
     local cheat = ISHealthPanel and ISHealthPanel.cheat
@@ -271,17 +281,22 @@ local function classifyConditions(bp, doctorLevel)
     local fractureT = bp:getFractureTime()
     local splint = bp:getSplintFactor()
     local word
+    local seen = SEEN                       -- what the figure's marks read (SEEN above), filled as the list reads
+    seen.bandaged, seen.fracture, seen.splint = bandaged, fractureT > 0, splint > 0
 
     -- The words are vanilla's own health-panel words where it has them (IGUI_health_*);
     -- the few it lacks are ZeD keys. They are read here, every time the tab re-reads the
     -- body (a few times a second), so a change of language shows within moments.
-    if bp:bitten() then
+    seen.bitten = bp:bitten()
+    if seen.bitten then
         conds[#conds + 1] = { label = getText("IGUI_health_Bitten"), severity = "critical" }
     end
-    if bp:bleeding() then
+    seen.bleed = bp:bleeding()
+    if seen.bleed then
         conds[#conds + 1] = { label = getText("IGUI_health_Bleeding"), severity = "danger" }
     end
-    if bp:deepWounded() then
+    seen.deep = bp:deepWounded()
+    if seen.deep then
         word = nil
         if doc > 4 or cheat then
             local t = bp:getDeepWoundTime()
@@ -290,8 +305,9 @@ local function classifyConditions(bp, doctorLevel)
         end
         conds[#conds + 1] = { label = qualify(getText("IGUI_health_DeepWound"), word), severity = "danger" }
     end
-    if bp:isInfectedWound() and not bandaged
-       and (doc > 8 or bp:getWoundInfectionLevel() * 10 >= (2.5 - doc) or cheat) then
+    seen.infected = bp:isInfectedWound() and not bandaged
+       and (doc > 8 or bp:getWoundInfectionLevel() * 10 >= (2.5 - doc) or cheat) or false
+    if seen.infected then
         conds[#conds + 1] = { label = getText("IGUI_health_Infected"), severity = "danger" }
     end
     if fractureT > 0 and splint == 0 then
@@ -302,23 +318,27 @@ local function classifyConditions(bp, doctorLevel)
         end
         conds[#conds + 1] = { label = qualify(getText("IGUI_health_Fracture"), word), severity = "danger" }
     end
-    if bp:haveBullet() and not bandaged then
+    seen.bullet = bp:haveBullet()
+    if seen.bullet and not bandaged then
         conds[#conds + 1] = { label = getText("IGUI_health_LodgedBullet"), severity = "danger" }
     end
-    if bp:haveGlass() and not bandaged then
+    seen.glass = bp:haveGlass()
+    if seen.glass and not bandaged then
         conds[#conds + 1] = { label = ZeD.tr("UI_ZeD_Health_GlassShards"), severity = "danger" }
     end
 
-    if bp:scratched() then
+    seen.scratch = bp:scratched()
+    if seen.scratch then
         word = nil
         if doc > 2 or cheat then
             local t = bp:getScratchTime()
             if t > 17 then word = getText("IGUI_health_Severe")
             elseif t > 14 then word = getText("IGUI_health_Moderate") end
         end
-        conds[#conds + 1] = { label = qualify(getText("IGUI_health_Scratch"), word), severity = "warning" }
+        conds[#conds + 1] = { label = qualify(getText(panelWords and "IGUI_health_Scratched" or "IGUI_health_Scratch"), word), severity = "warning" }
     end
-    if bp:isCut() then
+    seen.cut = bp:isCut()
+    if seen.cut then
         word = nil
         if doc > 2 or cheat then
             local t = bp:getCutTime()
@@ -327,19 +347,21 @@ local function classifyConditions(bp, doctorLevel)
         end
         conds[#conds + 1] = { label = qualify(getText("IGUI_health_Cut"), word), severity = "warning" }
     end
-    if bp:getBurnTime() > 0 and not bandaged then
+    seen.burn = bp:getBurnTime() > 0
+    if seen.burn and not bandaged then
         word = nil
         if (doc > 4 or cheat) and bp:isNeedBurnWash() then word = ZeD.tr("IGUI_health_NeedCleaning") end
-        conds[#conds + 1] = { label = qualify(ZeD.tr("UI_ZeD_Health_Burn"), word), severity = "warning" }
+        conds[#conds + 1] = { label = qualify(panelWords and getText("IGUI_health_Burned") or ZeD.tr("UI_ZeD_Health_Burn"), word), severity = "warning" }
     end
 
-    -- Stiffness / muscle strain (exercise soreness)
+    -- Stiffness / muscle strain (exercise soreness); strain = true: the summary counts it apart from
+    -- the injuries (Strain, the director, Nov 22 2026)
     local stiffness = bp:getStiffness()
     if stiffness >= 5 then
         if stiffness < 20 then
-            conds[#conds + 1] = { label = getText("IGUI_health_MinorStiffness"), severity = "warning", care = true }
+            conds[#conds + 1] = { label = getText("IGUI_health_MinorStiffness"), severity = "warning", care = true, strain = true }
         else
-            conds[#conds + 1] = { label = getText("IGUI_health_Stiffness"), severity = "danger", care = true }
+            conds[#conds + 1] = { label = getText("IGUI_health_Stiffness"), severity = "danger", care = true, strain = true }
         end
     end
 
@@ -353,14 +375,17 @@ local function classifyConditions(bp, doctorLevel)
         end
     end
 
+    seen.clean = false
     if bandaged then
-        if bp:getBandageLife() > 0 then
+        seen.clean = bp:getBandageLife() > 0
+        if seen.clean then
             conds[#conds + 1] = { label = getText("IGUI_health_Bandaged"), severity = "positive", care = true }
         else
             conds[#conds + 1] = { label = getText("IGUI_health_DirtyBandage"), severity = "warning", care = true }
         end
     end
-    if bp:stitched() then
+    seen.stitched = bp:stitched()
+    if seen.stitched then
         word = nil
         if doc > 6 or cheat then
             word = (bp:getStitchTime() > 40) and getText("IGUI_health_Good") or ZeD.tr("IGUI_health_NeedTime")
@@ -397,12 +422,71 @@ end
 -- HEALTH-TO-COLOR MAPPING (for body figure)
 -- ============================================================================
 
+-- the red for 20 percent or less, one table (beast W19)
+local LOW_HEALTH_RED = { r = 0.95, g = 0.15, b = 0.15, a = 1.0 }
 local function getHealthColor(health)
     local T = ZeD.T
     if health > 80  then return T.positive end
     if health > 50  then return T.warning  end
     if health > 20  then return T.danger   end
-    return { r = 0.95, g = 0.15, b = 0.15, a = 1.0 }
+    return LOW_HEALTH_RED
+end
+ZeD.HealthTab.healthColor = getHealthColor
+
+-- MUSCLE STRAIN ON THE FIGURE (Strain, the director, Nov 22 2026): a strained part takes a tint of its
+-- own (the theme's strainMinor / strainHeavy), at the levels the game's health panel names it: Minor
+-- Muscle Strain at 5 or more, Muscle Strain at 20 or more. A wound's colour wins on the same part.
+-- The Health tab's figure and the medical check's only: Thermal and Equipment's defense view keep their
+-- own colours ("No, Health only.", the director, Nov 22 2026).
+
+--- 1 (minor) or 2 (heavy) for a part's stiffness, nil under 5
+function ZeD.HealthTab.strainLevel(stiffness)
+    if not stiffness or stiffness < 5 then return nil end
+    return (stiffness >= 20) and 2 or 1
+end
+
+--- the theme's tint for a strain level (1 or 2); nil for none
+function ZeD.HealthTab.strainColor(level)
+    if not level then return nil end
+    local T = ZeD.T
+    if level >= 2 then return T.strainHeavy or T.danger end
+    return T.strainMinor or T.warning
+end
+
+-- A wound shows on a part: its health tint is not the healthy one (80 or less), another mod names
+-- something there, or a condition that is not care (care: pain, strain, bandage, stitches, splint,
+-- poultice; classifyConditions marks them) is on it
+local function woundShows(conds, health, extra)
+    if health <= 80 or extra then return true end
+    for _, c in ipairs(conds) do
+        if not c.care then return true end
+    end
+    return false
+end
+ZeD.HealthTab.woundShows = woundShows
+
+--- The colour a part draws in on the Health figure (and the medical check's): the strain tint where
+--- the part is strained and no wound shows, else its health colour. data is gatherData's read.
+--- Nil for a healthy part: no tint, so the white skeleton shows bright (the director, Nov 23 2026: "instead of
+--- 100% being green, can it just be no color").
+function ZeD.HealthTab.figureColor(data, figureName, health)
+    local wound = data.partWound and data.partWound[figureName]
+    local lv = data.partStrain and data.partStrain[figureName]
+    if lv and not wound then
+        return ZeD.HealthTab.strainColor(lv)
+    end
+    if not wound then return nil end
+    -- an injured part: the worst injury's severity, the colour of its dot in the list (the director, Nov 23 2026:
+    -- "keep the injury severity color"); a part hurt with no condition named falls back to its health colour
+    local sev = data.partSev and data.partSev[figureName]
+    return (sev and sevColor(sev)) or getHealthColor(health)
+end
+
+--- Tint a figure part with figureColor's colour, or clear it for a healthy part (one call for the tab and the card).
+function ZeD.HealthTab.tintPart(fig, data, figureName, health)
+    local c = ZeD.HealthTab.figureColor(data, figureName, health)
+    if c then fig:setPartColor(figureName, c.r, c.g, c.b, 0.65)
+    else fig:clearPartColor(figureName) end
 end
 
 -- ============================================================================
@@ -599,10 +683,37 @@ function ZeD.HealthTab.overallLineCount(data, font, w)
     return n
 end
 
+--- Nothing to report: no part in the list, no wound (a read with no counts, as a test's, is never calm)
+-- (QA's visual noise audit 15, Nov 20 2026: "Overall 100%", a full bar, "OK" and "No injuries" said healthy four
+-- ways. Calm, the bar and "No injuries" say it; the percent and the game's word come back with something to report.)
+function ZeD.HealthTab.calm(data)
+    return data ~= nil and data.injuredCount == 0 and (data.woundedCount or 0) == 0
+end
+
 function ZeD.HealthTab.drawOverall(panel, x, y, w, data)
     local T, A, M = ZeD.T, ZeD.Atoms, ZeD.Molecules
     local frac = (data.overall or 0) / 100
     local label = ZeD.tr("UI_ZeD_Health_Overall")
+    if data.hideNumbers then
+        -- the game's own reading for a doctor: its label and the damage word, the word's dot in the
+        -- health colour as vanilla tints the word red (QA MD2)
+        local secH = ZeD.TM:getFontHeight(T.fontF1)
+        A.drawSecondary(panel, getText("IGUI_health_Overall_Body_Status"), x, y)
+        y = y + secH + T.sp.xs
+        local f2 = T.fontF2
+        local lh = ZeD.TM:getFontHeight(f2)
+        local dotSz, dotGap = T.px(6), T.px(4)
+        local lines = overallLines(data, f2, math.max(1, math.floor(w - dotSz - dotGap)))
+        A.drawStatusDot(panel, x, y + math.floor((lh - dotSz) / 2), A.statusColor(frac), dotSz)
+        for i = 1, #lines do
+            A.drawBody(panel, lines[i], x + dotSz + dotGap, y)
+            y = y + lh
+        end
+        return y + T.sp.xs
+    end
+    if ZeD.HealthTab.calm(data) then
+        return y + M.drawFillBar(panel, x, y, w, frac, nil, label) + T.sp.xs
+    end
     y = y + M.drawStatRowDot(panel, x, y, w, label, A.pctText(frac), A.statusColor(frac)) + T.sp.rowGap
     y = y + M.drawFillBar(panel, x, y, w, frac, nil, label) + T.sp.xs
     local lines = overallLines(data, T.fontF2, math.max(1, math.floor(w)))
@@ -631,6 +742,7 @@ function ZeD.HealthTab.gatherData(playerObj, opts)
     local partHealth = {}        -- figureName → health%
     local condsByFigureName = {} -- figureName → conditions array
     local extraByFigureName = {} -- figureName → other mods' lines (see EXTRAS above)
+    local woundsByFigure = {}    -- figureName → what the figure draws on the part (ZeD_BodyFigure.woundsFrom)
 
     -- Build a lookup: BodyPartType → figure name (once per BODY_PART_TYPES table; read only)
     if _typeToFigureFrom ~= BODY_PART_TYPES then
@@ -646,13 +758,19 @@ function ZeD.HealthTab.gatherData(playerObj, opts)
     -- check of another player passes the doctor's own)
     local doctorLevel = (opts and opts.doctorLevel) or playerObj:getPerkLevel(Perks.Doctor)
     local partByFigure = {}      -- figureName -> the BodyPart (the medical check treats it)
+    -- (Strain, the director, Nov 22 2026)
+    local partStrain = {}        -- figureName -> 1 (minor) or 2 (heavy) muscle strain
+    local partWound  = {}        -- figureName -> true where a wound shows (its colour wins over strain)
+    local partSev    = {}        -- figureName -> the worst severity the list's dot shows (the figure's tint, Nov 23 2026)
+    local strainedCount, strainWorst = 0, nil
 
     for i = 1, nParts do
         local bp = parts:get(i - 1)
         local health = bp:getHealth()
-        local conds, stiffness, pain = classifyConditions(bp, doctorLevel)
+        local conds, stiffness, pain = classifyConditions(bp, doctorLevel, opts and opts.panelWords)
         -- a part another mod holds back until it is examined names no wound
-        if heldBack(playerObj, bp) then conds = careOnly(conds) end
+        local held = heldBack(playerObj, bp)
+        if held then conds = careOnly(conds) end
         -- other mods' wound details for this part (nil without any); the injury list
         -- carries them as tags too, the detail view draws them as lines
         local extra = extraLines(playerObj, bp)
@@ -661,9 +779,26 @@ function ZeD.HealthTab.gatherData(playerObj, opts)
         local figureName = typeToFigure[bpType]
 
         -- Store health and conditions for ALL parts (figure needs full map)
+        -- every strained part counts, the figure's or not (Strain, the director, Nov 22 2026)
+        local strainLv = ZeD.HealthTab.strainLevel(stiffness)
+        if strainLv then
+            strainedCount = strainedCount + 1
+            if not strainWorst or strainLv > strainWorst then strainWorst = strainLv end
+        end
         if figureName then
             partByFigure[figureName] = bp
             partHealth[figureName] = health
+            -- the wounds the figure draws, from what the list just read of the part, by the list's own rules
+            -- (a held-back part shows only its care) (Design, Nov 22 2026)
+            SEEN.held = held
+            woundsByFigure[figureName] = ZeD_BodyFigure.woundsFrom(SEEN)
+            partStrain[figureName] = strainLv
+            if woundShows(conds, health, extra) then partWound[figureName] = true end
+            -- the worst condition that is not strain (strain keeps its own tint; the list is worst first)
+            partSev[figureName] = nil
+            for _, c in ipairs(listConds) do
+                if not c.strain then partSev[figureName] = c.severity; break end
+            end
             if #conds > 0 then
                 condsByFigureName[figureName] = conds
             end
@@ -702,13 +837,32 @@ function ZeD.HealthTab.gatherData(playerObj, opts)
         totalParts        = nParts,
         injuredCount      = #entries,
         -- "injured" means a wound/condition; reduced health alone (hunger,
-        -- sickness, cold) is listed but not called an injury.
-        woundedCount      = (function() local c = 0; for _, e in ipairs(entries) do if #e.conditions > 0 then c = c + 1 end end; return c end)(),
+        -- sickness, cold) is listed but not called an injury, and muscle strain is counted
+        -- apart (strainedCount) (Strain, the director, Nov 22 2026).
+        woundedCount      = (function()
+            local c = 0
+            for _, e in ipairs(entries) do
+                for _, cd in ipairs(e.conditions) do
+                    if not cd.strain then c = c + 1; break end
+                end
+            end
+            return c
+        end)(),
+        strainedCount     = strainedCount,
+        strainWorst       = strainWorst,
+        partStrain        = partStrain,
+        partWound         = partWound,
+        partSev           = partSev,
         partHealth        = partHealth,
         condsByFigureName = condsByFigureName,
         extraByFigureName = extraByFigureName,
         isFemale         = playerObj:isFemale(),
         partByFigure     = partByFigure,
+        woundsByFigure   = woundsByFigure,
+        skinTone         = ZeD_BodyFigure.skinToneOf(playerObj),
+        -- (QA MD2, Nov 26 2026) a doctor's look at someone else: no health figures, as vanilla's panel gives
+        -- them only in cheat mode; drawOverall and the detail view leave the percent and its bar out
+        hideNumbers      = (opts and opts.hideNumbers) and true or nil,
     }
 end
 
@@ -721,23 +875,32 @@ function ZeD.HealthTab._ensureBodyFigure(win)
         local fig = ZeD_BodyFigure:new(0, 0, 100, 100)  -- placeholder size: drawAt() is given the real (scaled) rect
         fig:initialise()
         fig:loadTextures()
+        fig.boneLift = true   -- the tint keeps the bones light (the director, Nov 23 2026)
         win._healthBodyFigure = fig
     end
     return win._healthBodyFigure
 end
 
-function ZeD.HealthTab._drawBodyFigure(panel, win, data, px, py, pw, ph)
+function ZeD.HealthTab._drawBodyFigure(panel, win, data, px, py, pw, ph, frame)
     local fig = ZeD.HealthTab._ensureBodyFigure(win)
 
     if data.isFemale ~= nil then
         fig:setSex(data.isFemale)
     end
 
-    -- Color every part by health percentage (always visible, green when healthy)
-    fig:clearColors()
+    -- the height chart in the frame's margins, under the controller's mark and the figure (Figure frame, Nov 22 2026)
+    if frame then fig:drawChart(panel, frame) end
+
+    -- Color a hurt part by its health, a strained part without a wound in the strain tint (Strain, the director,
+    -- Nov 22 2026); a healthy part takes no tint (the director, Nov 23 2026)
+    -- (no clearColors: gatherData maps every part each time, and the figure reuses its colour tables) (beast W19)
     for figureName, health in pairs(data.partHealth) do
-        local color = getHealthColor(health)
-        fig:setPartColor(figureName, color.r, color.g, color.b, 0.65)
+        ZeD.HealthTab.tintPart(fig, data, figureName, health)
+    end
+    -- the wounds and their care over the parts, on the character's own skin (Design, Nov 22 2026)
+    fig:setSkinTone(data.skinTone)
+    for figureName in pairs(data.partHealth) do
+        fig:setPartWounds(figureName, data.woundsByFigure and data.woundsByFigure[figureName])
     end
 
     -- Read the _healthActivePart resolved at the top of HealthTab.render (the
@@ -825,7 +988,364 @@ function ZeD.HealthTab.treat(patient, doctor, bp, anchor, rx, ry, blocking)
     end
 
     ISHealthPanel.doBodyPartContextMenu(adapter, bp, rx or 0, ry or 0)
+    -- (KISS #29) the game opens nothing when no treatment fits; for one's own body the character says what is missing
+    if doctor == nil or doctor == patient then pcall(ZeD.HealthTab.sayNothingFits, patient, bp, dnum) end
     return adapter
+end
+
+--- (KISS #29) A treatment menu that came up empty names what is missing: "Left Forearm needs a bandage." or, with
+--- nothing wrong there, "Left Forearm: nothing to treat." Runs after the game built (and hid) the empty menu.
+function ZeD.HealthTab.sayNothingFits(patient, bp, playerNum)
+    local ctx = getPlayerContextMenu and getPlayerContextMenu(playerNum)
+    if not ctx or ctx:getIsVisible() then return end   -- a menu is up: nothing to say
+    local name = BodyPartType.getDisplayName(bp:getType())
+    local needs = {}
+    local bandaged = bp:bandaged()
+    local open = bp:scratched() or bp:isCut() or bp:bleeding() or bp:deepWounded() or (bp:getBurnTime() > 0)
+    if open and not bandaged then needs[#needs + 1] = ZeD.tr("UI_ZeD_Health_NeedBandage") end
+    if bp:deepWounded() and not bp:stitched() then needs[#needs + 1] = ZeD.tr("UI_ZeD_Health_NeedStitch") end
+    if bp:getFractureTime() > 0 and bp:getSplintFactor() == 0 then needs[#needs + 1] = ZeD.tr("UI_ZeD_Health_NeedSplint") end
+    if bp:haveGlass() or bp:haveBullet() then needs[#needs + 1] = ZeD.tr("UI_ZeD_Health_NeedTweezers") end
+    local text
+    if #needs > 0 then
+        text = ZeD.tr("UI_ZeD_Disclose_Needs", name, table.concat(needs, ", "))
+    else
+        text = ZeD.tr("UI_ZeD_Health_NothingToTreat", name)
+    end
+    patient:setHaloNote(text)
+end
+
+--- (KISS #29) A left press on a wound or a hurt part (the figure's part, or an injury row) opens that part's
+--- treatments, as the right-click does and as the tour says. The press only marks the part; the menu opens on the
+--- first frame after the button is up (HealthTab.render), so the release never lands on the menu it just opened.
+--- Returns true when a part was hit. Same hit tests as the right-click's (ZeD_CharacterWindow's _healthTreatAt).
+function ZeD.HealthTab.pressAt(win, x, y)
+    if win._healthBandY and y >= win._healthBandY then return false end
+    local fz = win._healthFigureZone
+    if fz and y < fz.y + fz.h then return false end
+    local sc = win._healthScroll
+    if sc and sc.visible and x >= sc.x then return false end
+    local part = nil
+    if win._healthFigureExpanded and win._healthBodyFigure then part = win._healthBodyFigure:hitTestAt(x, y) end
+    if not part then
+        for _, z in ipairs(win._healthInjuryZones or {}) do
+            if x >= z.x and x <= z.x + z.w and y >= z.y and y <= z.y + z.h then part = z.bodyPartName; break end
+        end
+    end
+    if not part then return false end
+    win._healthPress = { part = part, x = x, y = y, at = getTimestampMs() }
+    return true
+end
+
+--- The pending press opens its menu once the button is up (a press older than two seconds is dropped).
+local function openPendingPress(win, panel)
+    local pr = win._healthPress
+    if not pr then return end
+    if getTimestampMs() - pr.at > 2000 then win._healthPress = nil; return end
+    if isMouseButtonDown(0) then return end
+    win._healthPress = nil
+    -- (a press on the band's Treat: the picked part's menu, at the button) (the director, Nov 23 2026)
+    if pr.treat then ZeD.HealthTab.treatSelected(win); return end
+    ZeD.HealthTab._onPartClicked(win, pr.part, panel, pr.x, pr.y)
+end
+
+--- A drop on the Health tab: things dragged from a list and released over a body part of the figure, or over
+--- an injury row, go to the game's own ISHealthPanel:dropItemsOnBodyPart (a bandage is put on, a poultice
+--- applied, and so on) through the same thin adapter. The same hit tests as the right-click treat menu
+--- (ZeD_CharacterWindow's _healthTreatAt). True when it took the drop. (QA K2-7)
+function ZeD.HealthTab.takeDrop(pn, items)
+    local win = ZeD_CharacterWindow and ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow(pn)
+    if not (win and items and items[1]) then return false end
+    if win._drawerMode ~= "tab" or win._activeTab ~= "health" or (win._drawerEffW or 0) <= 0 then return false end
+    local panel = win._healthContentPanel
+    if not (panel and panel:isVisible()) then return false end
+    local x, y = panel:getMouseX(), panel:getMouseY()
+    if x < 0 or y < 0 or x >= panel:getWidth() or y >= panel:getHeight() then return false end
+    -- (paused, only moves between bags go: a drop on the page treats nothing; KISS #41)
+    if ZeD.PausedLook and ZeD.PausedLook.on() == true then return true end
+    if win._healthMenuOpen then return false end
+    if win._healthBandY and y >= win._healthBandY then return false end
+    local fz = win._healthFigureZone
+    if fz and y < fz.y + fz.h then return false end
+    local sc = win._healthScroll
+    if sc and sc.visible and x >= sc.x then return false end
+    -- which part: the figure's (while it is open), else an injury row
+    local figureName = nil
+    if win._healthFigureExpanded and win._healthBodyFigure then
+        figureName = win._healthBodyFigure:hitTestAt(x, y)
+    end
+    if not figureName then
+        for _, z in ipairs(win._healthInjuryZones or {}) do
+            if x >= z.x and x <= z.x + z.w and y >= z.y and y <= z.y + z.h then figureName = z.bodyPartName; break end
+        end
+    end
+    if not figureName then return false end
+    ensureFigureToBPType()
+    local bpType = FIGURE_TO_BPTYPE[figureName]
+    local playerObj = win._playerObj
+    local bp = bpType and playerObj and playerObj:getBodyDamage():getBodyPart(bpType)
+    if not bp then return false end
+    -- the adapter stands in for vanilla's health panel (as in ZeD.HealthTab.treat); it is the patient's own body
+    local adapter = { character = playerObj, otherPlayer = nil, actions = {} }
+    function adapter:getDoctor() return self.character end
+    function adapter:getPatient() return self.character end
+    adapter.checkItems          = ISHealthPanel.checkItems
+    adapter.checkContainerItems = ISHealthPanel.checkContainerItems
+    ISHealthPanel.dropItemsOnBodyPart(adapter, bp, items)
+    return true
+end
+
+-- ============================================================================
+-- THE SUMMARY LINE (the Health tab's and the medical check's)
+-- Count WOUNDS, not low health. A hungry character with every part
+-- at 77% is not "17 of 17 injured"; low health shows as a dim note.
+-- Muscle strain is counted apart, in the game's words (Strain, the director, Nov 22 2026):
+--   strain only:       "No injuries, Muscle Strain: 6" (the dot in the strain tint)
+--   wounds and strain: "3 of 17 injured", then "Muscle Strain: 6 of 17" on a line of its own
+-- ============================================================================
+
+--- The summary's lines for a read: a list of { text, dot } (dot: a colour, or nil for none)
+function ZeD.HealthTab.summaryLines(data)
+    local T = ZeD.T
+    local wounded = data.woundedCount or data.injuredCount
+    local strained = data.strainedCount or 0
+    local strainWord = getText("IGUI_health_Stiffness")   -- the game's own "Muscle Strain"
+    local out = {}
+    if wounded == 0 then
+        if strained > 0 then
+            out[1] = { text = ZeD.tr("UI_ZeD_Health_NoInjuriesStrain", strainWord, strained),
+                       dot = ZeD.HealthTab.strainColor(data.strainWorst or 1) }
+        else
+            -- (a part listed for low health alone: the yellow dot and the low-health words)
+            out[1] = { text = (data.injuredCount > 0) and ZeD.tr("UI_ZeD_Health_NoInjuriesLow") or ZeD.tr("UI_ZeD_Health_NoInjuries"),
+                       dot = (data.injuredCount > 0) and T.warning or T.positive }
+        end
+    else
+        out[1] = { text = ZeD.tr("UI_ZeD_Health_InjuredOf", wounded, data.totalParts) }
+        if strained > 0 then
+            out[2] = { text = ZeD.tr("UI_ZeD_Health_StrainOf", strainWord, strained, data.totalParts),
+                       dot = ZeD.HealthTab.strainColor(data.strainWorst or 1) }
+        end
+    end
+    return out
+end
+
+--- How many lines the summary takes for a read (the measure's count)
+function ZeD.HealthTab.summaryLineCount(data)
+    if not data then return 1 end
+    local wounded = data.woundedCount or data.injuredCount or 0
+    return (wounded > 0 and (data.strainedCount or 0) > 0) and 2 or 1
+end
+
+--- Draw the summary's lines at (x, y); returns the y under them
+function ZeD.HealthTab.drawSummary(panel, data, x, y)
+    local T, A = ZeD.T, ZeD.Atoms
+    local secH = ZeD.TM:getFontHeight(T.fontF1)
+    local bodyFH = ZeD.TM:getFontHeight(T.fontF2)
+    local dotSz, dotGap = T.px(6), T.px(4)
+    for _, ln in ipairs(ZeD.HealthTab.summaryLines(data)) do
+        if ln.dot then
+            A.drawStatusDot(panel, x, y + math.floor((bodyFH - dotSz) / 2), ln.dot, dotSz)
+            A.drawBody(panel, ln.text, x + dotSz + dotGap, y)
+        else
+            A.drawBody(panel, ln.text, x, y)
+        end
+        y = y + secH + T.sp.sm
+    end
+    return y
+end
+
+-- ============================================================================
+-- THE TREATMENT CARD (the director, Nov 23 2026): with an injury, the middle
+-- column lists each hurt part, worst first, in place of the exercise's info, and
+-- the footer band picks a part and opens the game's treatment menu for it (Treat,
+-- where Start is). Muscle strain is listed too, but the game has no treatment for
+-- it: strain alone keeps the exercise footer, and a part with strain alone is not
+-- in the Treat pop-up. With nothing listed the column and the band are the
+-- exercise's, as before.
+-- ============================================================================
+
+-- a read of the body as given, or read from a player first
+local function asRead(data)
+    if data ~= nil and (type(data) ~= "table" or (data.entries == nil and data.getBodyDamage)) then
+        return ZeD.HealthTab.gatherData(data)
+    end
+    return data
+end
+
+--- The middle column's rows, from one read of the body (gatherData's table; a player is read first).
+--- Each part with a condition: a "wound" row when one of its conditions is not strain (woundedCount's rule, so a
+--- part with care alone, a bandage, stitches or pain, is listed and can be treated: the game's menu changes or
+--- takes off a bandage), else a "strain" row. Wounds come first, worst first (SEV_ORDER, then lower health: the
+--- order of data.entries), then the strained parts, heavy first. A part listed below for low health alone is no
+--- row here. Each row: { name, health, conditions, worstSev, bodyPart, treat = true for a wound, strainLv }.
+--- Kept on the read (a new read every 250 ms).
+function ZeD.HealthTab.injuryList(data)
+    data = asRead(data)
+    if not data then return {} end
+    if data.injuryRows then return data.injuryRows end
+    local rows, strained = {}, {}
+    for _, e in ipairs(data.entries or {}) do
+        local conds = e.conditions or {}
+        if #conds > 0 then
+            local wound = false
+            for _, c in ipairs(conds) do
+                if not c.strain then wound = true; break end
+            end
+            local row = { name = e.name, health = e.health, conditions = conds, worstSev = e.worstSev,
+                          bodyPart = e.bodyPart, treat = wound }
+            if wound then
+                rows[#rows + 1] = row
+            else
+                -- (strain alone: its worst word is Muscle Strain, "danger", at 20 or more)
+                row.strainLv = (e.worstSev == "danger") and 2 or 1
+                strained[#strained + 1] = row
+            end
+        end
+    end
+    for _, r in ipairs(strained) do rows[#rows + 1] = r end
+    data.injuryRows = rows
+    return rows
+end
+
+--- The Treat pop-up's parts: the wound rows of injuryList, in its order (worst first). Kept on the read.
+function ZeD.HealthTab.treatParts(data)
+    data = asRead(data)
+    if not data then return {} end
+    if data.treatRows then return data.treatRows end
+    local out = {}
+    for _, r in ipairs(ZeD.HealthTab.injuryList(data)) do
+        if r.treat then out[#out + 1] = r end
+    end
+    data.treatRows = out
+    return out
+end
+
+--- "treat" while a part the game's treatment menu can act on is listed, else "exercise" (strain alone keeps the
+--- exercise). Stamped on the window as win._healthFooterMode (the pad's stops and QA read it).
+function ZeD.HealthTab.footerMode(win)
+    if not win then return "exercise" end
+    local data = win._healthCache
+    if not data and win._playerObj then
+        data = ZeD.HealthTab.gatherData(win._playerObj)
+        win._healthCache = data
+    end
+    local mode = (#ZeD.HealthTab.treatParts(data) > 0) and "treat" or "exercise"
+    win._healthFooterMode = mode
+    return mode
+end
+
+--- The part the Treat pop-up has picked (a row of treatParts), per window: the worst until one is picked; once the
+--- picked part heals, the worst again (the pick is dropped). Nil with nothing to treat.
+function ZeD.HealthTab.selectedTreatPart(win)
+    if not win then return nil end
+    local rows = ZeD.HealthTab.treatParts(win._healthCache)
+    if #rows == 0 then return nil end
+    local sel = win._healthTreatSel
+    if sel then
+        for _, r in ipairs(rows) do
+            if r.name == sel then return r end
+        end
+        win._healthTreatSel = nil   -- (healed: back to the worst)
+    end
+    return rows[1]
+end
+
+--- Shut the pop-up list; pickName, when given, becomes the picked part (the pad goes back to the box).
+function ZeD.HealthTab.pickTreatPart(win, pickName)
+    if pickName then win._healthTreatSel = pickName end
+    win._healthMenuOpen = false
+    win._healthMenuZones = nil
+    win._healthReturnToMenu = true
+end
+
+--- Treat: the game's treatment menu for the picked part, the same menu a click on that part of the figure opens,
+--- anchored at the Treat button. Returns true when it asked for the menu.
+function ZeD.HealthTab.treatSelected(win)
+    local row = ZeD.HealthTab.selectedTreatPart(win)
+    local p = win and win._playerObj
+    if not (row and row.bodyPart and p) then return false end
+    local anchor = win._healthContentPanel or win
+    local b = win._healthBand and win._healthBand.start
+    ZeD.HealthTab.treat(p, nil, row.bodyPart, anchor, b and b.x or 0, b and b.y or 0, nil)
+    return true
+end
+
+-- One row's dot: a strained part's in the strain tint (as the figure and the summary draw it), else the worst
+-- condition's status colour
+local function injuryDot(r)
+    if r.strainLv then return ZeD.HealthTab.strainColor(r.strainLv) end
+    return sevColor(r.worstSev)
+end
+
+-- Lays the rows out for a column width w (no drawing): the status dot, the part's name wrapped beside it, its
+-- condition words under the name (the condition tags, their squares under the dot). Returns { items, h }.
+local function layoutInjuryList(rows, w)
+    local T, A, TM = ZeD.T, ZeD.Atoms, ZeD.TM
+    local f2 = T.fontF2
+    local h2 = TM:getFontHeight(f2)
+    local lg, sg = T.px(2), T.sp.xs
+    local hang = tagHang()                           -- (the words start past the dot, as the tags' words do)
+    local textW = math.max(T.px(20), w - hang)
+    local items, y = {}, 0
+    for _, r in ipairs(rows) do
+        local lines = A.wrapText(ZeD.partLabel(r.name), f2, textW)
+        local nameH = #lines * (h2 + lg)
+        local tagsH = condTags(nil, r.conditions, 0, 0, textW, hang)
+        items[#items + 1] = { y = y, lines = lines, tagsY = y + nameH, conds = r.conditions, dot = injuryDot(r) }
+        y = y + nameH + ((tagsH > 0) and (tagsH + lg) or 0) + sg
+    end
+    return { items = items, h = y, fh = h2, lg = lg, hang = hang, textW = textW }
+end
+
+-- The layout for a read at a width, kept on the window under slot (the draw's and the measure's apart, as their
+-- widths can differ): rebuilt only when the rows' words, the width or the fonts change, checked once per read.
+local function injuryLayout(win, slot, data, w)
+    local c = win[slot]
+    if c and c.data == data and c.w == w then return c.lay end
+    local T, TM = ZeD.T, ZeD.TM
+    local rows = ZeD.HealthTab.injuryList(data)
+    local sig = { tostring(w), tostring(T.scale), TM:getFontHeight(T.fontF1), TM:getFontHeight(T.fontF2) }
+    for _, r in ipairs(rows) do
+        sig[#sig + 1] = r.name
+        sig[#sig + 1] = tostring(r.strainLv or r.worstSev)
+        for _, cd in ipairs(r.conditions) do sig[#sig + 1] = cd.label end
+    end
+    local key = table.concat(sig, "|")
+    if not (c and c.key == key) then
+        c = { key = key, lay = layoutInjuryList(rows, w) }
+        win[slot] = c
+    end
+    c.data, c.w = data, w
+    return c.lay
+end
+
+local function drawInjuryList(panel, x, y, lay)
+    local T, A = ZeD.T, ZeD.Atoms
+    local dotSz = T.px(6)
+    for _, it in ipairs(lay.items) do
+        local iy = y + it.y
+        if it.dot then A.drawStatusDot(panel, x, iy + math.floor((lay.fh - dotSz) / 2), it.dot, dotSz) end
+        for i, line in ipairs(it.lines) do
+            A.drawBody(panel, line, x + lay.hang, iy + (i - 1) * (lay.fh + lay.lg))
+        end
+        condTags(panel, it.conds, x + lay.hang, y + it.tagsY, lay.textW, lay.hang)
+    end
+end
+
+--- Divider, then the injury list (injuryList) in the middle column, where the exercise's info is with no injury.
+--- Its room is the measure's (_measureExerciseInfo), so nothing under it overlaps.
+function ZeD.HealthTab._renderInjuryInfo(panel, win, data, rx, ry, rw)
+    local T, A = ZeD.T, ZeD.Atoms
+    local w = math.min(rw, win._healthInfoW or rw)
+    A.drawDividerH(panel, rx, ry, rw)
+    local y = ry + T.px(1) + T.sp.afterGroove
+    local lay = injuryLayout(win, "_healthInjLay", data, w)
+    drawInjuryList(panel, rx, y, lay)
+    win._healthInfoShown = nil                                  -- (no exercise described this frame)
+    win._healthInjuryShown = #ZeD.HealthTab.injuryList(data)   -- how many rows the column listed (QA reads it)
+    win._healthInfoUsedH = lay.h
+    return y + math.max(win._healthInfoH or 0, lay.h)
 end
 
 -- ============================================================================
@@ -846,25 +1366,20 @@ function ZeD.HealthTab._renderHeader(panel, win, data, rx, ry, rw)
     -- Overall Body Status) on its own line
     curY = ZeD.HealthTab.drawOverall(panel, rx, curY, rw, data)
 
-    -- Summary line
-    -- Count WOUNDS, not low health. A hungry character with every part
-    -- at 77% is not "17 of 17 injured"; low health shows as a dim note.
-    local wounded = data.woundedCount or data.injuredCount
-    if wounded == 0 then
-        local dotSz = T.px(6)
-        local dotGap = T.px(4)
-        local bodyFH = ZeD.TM:getFontHeight(T.fontF2)
-        local dotC = (data.injuredCount > 0) and T.warning or T.positive
-        A.drawStatusDot(panel, rx, curY + math.floor((bodyFH - dotSz) / 2), dotC, dotSz)
-        A.drawBody(panel, (data.injuredCount > 0) and ZeD.tr("UI_ZeD_Health_NoInjuriesLow") or ZeD.tr("UI_ZeD_Health_NoInjuries"), rx + dotSz + dotGap, curY)
-    else
-        A.drawBody(panel, ZeD.tr("UI_ZeD_Health_InjuredOf", wounded, data.totalParts), rx, curY)
-    end
-    curY = curY + secH + T.sp.sm
+    -- Summary line(s) (drawSummary above)
+    curY = ZeD.HealthTab.drawSummary(panel, data, rx, curY)
 
-    -- What vanilla's fitness window says about the picked exercise: description,
+    -- With an injury or muscle strain: each hurt part, worst first (the director, Nov 23 2026).
+    -- Else what vanilla's fitness window says about the picked exercise: description,
     -- stiffness, regularity, warnings (the exercise itself is picked in the band)
-    curY = ZeD.HealthTab._renderExerciseInfo(panel, win, rx, curY, rw)
+    if #ZeD.HealthTab.injuryList(data) > 0 then
+        win._healthMiddle = "injuries"   -- (what the column shows: QA reads it)
+        curY = ZeD.HealthTab._renderInjuryInfo(panel, win, data, rx, curY, rw)
+    else
+        win._healthMiddle = "exercise"
+        win._healthInjuryShown = 0
+        curY = ZeD.HealthTab._renderExerciseInfo(panel, win, rx, curY, rw)
+    end
 
     return curY
 end
@@ -888,15 +1403,15 @@ function ZeD.HealthTab._renderDetailView(panel, win, data, figureName, rx, ry, r
 
     local curY = ry
 
-    -- Health % stat row
-    local pct = math.floor(health + 0.5)
-    local pctColor = pctToStatusColor(pct)
-    local rowH = M.drawStatRowDot(panel, rx, curY, rw, getText("IGUI_XP_Health"), pct .. "%", pctColor)
-    curY = curY + rowH + T.sp.rowGap
-
-    -- Health fill bar
-    local barH = M.drawFillBar(panel, rx, curY, rw, health / 100, nil, ZeD.tr("IGUI_XP_Health"))
-    curY = curY + barH + T.sp.sm
+    -- Health % stat row and its bar (not for a doctor's look at someone else: QA MD2, Nov 26 2026)
+    if not data.hideNumbers then
+        local pct = math.floor(health + 0.5)
+        local pctColor = pctToStatusColor(pct)
+        local rowH = M.drawStatRowDot(panel, rx, curY, rw, getText("IGUI_XP_Health"), pct .. "%", pctColor)
+        curY = curY + rowH + T.sp.rowGap
+        local barH = M.drawFillBar(panel, rx, curY, rw, health / 100, nil, ZeD.tr("IGUI_XP_Health"))
+        curY = curY + barH + T.sp.sm
+    end
 
     -- Other mods' wound details for this part (HealthTab.addExtras)
     local extra = data.extraByFigureName and data.extraByFigureName[figureName]
@@ -1011,6 +1526,23 @@ local function isExerciseAvailable(playerObj, exerciseId)
     return true
 end
 
+-- The exercise state the DRAWING reads, kept on the tab's own 250 ms clock (beast W18): the block key, the climbing
+-- rule, which of the exercises have their item, and (in exerciseInfo) the picked one's info. Without it every frame
+-- searched the inventory with its bags 3 to 5 times and read the moodles about 10 times. Clicks still use the live
+-- canStart / exerciseBlockKey.
+local function exerciseState(win)
+    local p = win and win._playerObj
+    if not p then return nil end
+    local st = win._healthEx
+    if dueMs(win, "_healthExAt", 250, st == nil) then
+        st = { blockKey = exerciseBlockKey(p), canEx = canExercise(p), avail = {} }
+        for _, id in ipairs(EXERCISES) do st.avail[id] = isExerciseAvailable(p, id) end
+        win._healthEx = st
+    end
+    return st
+end
+ZeD.HealthTab._exerciseState = exerciseState
+
 -- ----------------------------------------------------------------------------
 -- EXERCISE INFO: what vanilla's fitness window says about the chosen exercise.
 -- Same sources as vanilla ISFitnessUI: the exercise's tooltip from
@@ -1046,7 +1578,8 @@ end
 -- Everything vanilla shows for one exercise, as data:
 --   { id, name, desc, stiff = { text... }, warn = { text... }, regularity = 0..1 or nil }
 -- skipReg: leave the regularity out (the layout reserve does not need it).
-function ZeD.HealthTab.exerciseInfo(playerObj, exeId, skipReg)
+-- st: the cached exercise state (exerciseState), given by the drawing; nil reads the live values
+function ZeD.HealthTab.exerciseInfo(playerObj, exeId, skipReg, st)
     if not playerObj or not FitnessExercises or not FitnessExercises.exercisesType then return nil end
     local exeData = FitnessExercises.exercisesType[exeId]
     if not exeData then return nil end
@@ -1063,11 +1596,16 @@ function ZeD.HealthTab.exerciseInfo(playerObj, exeId, skipReg)
             if key then info.stiff[#info.stiff + 1] = getText(key) end
         end
     end
-    if exeData.item and not isExerciseAvailable(playerObj, exeId) then
+    local have = true
+    if exeData.item then
+        if st and st.avail[exeId] ~= nil then have = st.avail[exeId] else have = isExerciseAvailable(playerObj, exeId) end
+    end
+    if exeData.item and not have then
         local itemName = getItemDisplayName and getItemDisplayName(exeData.item) or exeData.item
         info.warn[#info.warn + 1] = getText("IGUI_FitnessNeedItem", itemName)
     end
-    local blockKey = exerciseBlockKey(playerObj)
+    local blockKey
+    if st then blockKey = st.blockKey else blockKey = exerciseBlockKey(playerObj) end
     if blockKey then info.warn[#info.warn + 1] = getText(blockKey) end
     if not skipReg then info.regularity = readRegularity(playerObj, exeId) end
     return info
@@ -1083,8 +1621,8 @@ local function layoutExerciseInfo(info, w)
     local dotSz, dotGap = T.px(6), T.px(4)
     local items, y = {}, 0
 
-    items[#items + 1] = { kind = "name", y = y, text = A.truncateText(info.name, f2, w) }
-    y = y + h2 + sg
+    -- (QA's visual noise audit 15, Nov 20 2026: the block was headed "Squats" right under the pop-up's "Exercise:
+    -- Squats"; the pop-up names it, the block starts at the description)
 
     -- (the game's description is prose: F2, in the secondary ink)
     if info.desc and info.desc ~= "" then
@@ -1146,6 +1684,124 @@ function ZeD.HealthTab.selectedExercise(win)
     return win and win._healthExerciseSel or "squats"
 end
 
+-- ----------------------------------------------------------------------------
+-- PUTTING GEAR BACK after a session (vanilla ISFitnessUI:update, lines 213-229).
+-- The game's fitness window notes what it took off (hands and worn bags) and puts
+-- it back once the session ends (getCurrentExe() goes nil). ZeD's Start takes the
+-- same things off, so it keeps the same note per player and a watcher puts them
+-- back, whether or not the Health tab is still open.
+-- ----------------------------------------------------------------------------
+ZeD.HealthTab._reequip = ZeD.HealthTab._reequip or {}   -- [playerNum] = { player = IsoPlayer, list = { {kind, item}, ... } }
+
+--- Note what the session takes off, before it is taken off (vanilla equipItems order).
+--- Returns the note's list (also used by the sim).
+function ZeD.HealthTab._noteGear(playerObj)
+    local list = {}
+    local prim = playerObj:getPrimaryHandItem()
+    if prim and playerObj:isItemInBothHands(prim) then
+        list[#list + 1] = { kind = "twohands", item = prim }
+    else
+        if prim then list[#list + 1] = { kind = "primary", item = prim } end
+        local sec = playerObj:getSecondaryHandItem()
+        if sec and sec ~= prim then list[#list + 1] = { kind = "secondary", item = sec } end
+    end
+    local worn = playerObj:getWornItems()
+    for i = 0, worn:size() - 1 do
+        local item = worn:get(i):getItem()
+        if item and instanceof(item, "InventoryContainer") then
+            list[#list + 1] = { kind = "worn", item = item }
+        end
+    end
+    ZeD.HealthTab._reequip[playerObj:getPlayerNum()] = { player = playerObj, list = list }
+    return list
+end
+
+--- Put a player's noted gear back (vanilla's calls); items no longer carried are skipped.
+function ZeD.HealthTab._putGearBack(playerObj, note)
+    local inv = playerObj:getInventory()
+    for _, e in ipairs(note.list) do
+        local item = e.item
+        if item and inv:contains(item) and not ZeD.HealthTab._gearBack(playerObj, e) then
+            if e.kind == "primary" then
+                ISWorldObjectContextMenu.equip(playerObj, playerObj:getPrimaryHandItem(), item, true, false)
+            elseif e.kind == "secondary" then
+                ISWorldObjectContextMenu.equip(playerObj, playerObj:getSecondaryHandItem(), item, false, false)
+            elseif e.kind == "twohands" then
+                ISWorldObjectContextMenu.equip(playerObj, playerObj:getPrimaryHandItem(), item, true, true)
+            elseif not playerObj:isEquipped(item) then
+                ISInventoryPaneContextMenu.wearItem(item, playerObj:getPlayerNum())
+            end
+        end
+    end
+end
+
+--- true when a noted item is back where it was (or is no longer carried, so there is nothing to put back)
+local function gearBack(playerObj, e)
+    local item = e.item
+    if not item or not playerObj:getInventory():contains(item) then return true end
+    if e.kind == "primary" then return playerObj:getPrimaryHandItem() == item end
+    if e.kind == "secondary" then return playerObj:getSecondaryHandItem() == item end
+    if e.kind == "twohands" then
+        return playerObj:getPrimaryHandItem() == item and playerObj:getSecondaryHandItem() == item
+    end
+    local worn = playerObj:getWornItems()
+    for i = 0, worn:size() - 1 do
+        if worn:get(i):getItem() == item then return true end
+    end
+    return false
+end
+ZeD.HealthTab._gearBack = gearBack
+
+--- true while the character is still busy: an action in the queue, or not yet back to standing idle (the
+--- fitness animation's way out). The game's fitness stop clears the whole action queue a moment after the
+--- exercise is cleared (ISBaseTimedAction.stop -> resetQueue), so anything queued before then is lost.
+local function gearBusy(playerObj)
+    local q = ISTimedActionQueue.getTimedActionQueue(playerObj)
+    if q and q.queue and q.queue[1] then return true end
+    if IdleState and IdleState.instance then
+        local ok, idle = pcall(function() return playerObj:isCurrentState(IdleState.instance()) end)
+        if ok and not idle then return true end
+    end
+    return false
+end
+
+local GEAR_TRIES  = 2       -- the put-back is queued at most twice (a second time if the first was cut off)
+local GEAR_WAITMS = 60000   -- a note still waiting a minute after the session is dropped (the player moved on)
+
+--- The watcher: once a noted player's session is over and the character stands idle with nothing queued,
+--- queue the gear back on; keep the note until every item is really back (QA hg5, Nov 23 2026).
+function ZeD.HealthTab._reequipTick(playerObj)
+    if not playerObj then return end
+    local pn = playerObj:getPlayerNum()
+    local note = ZeD.HealthTab._reequip[pn]
+    if not note then return end
+    if note.player ~= playerObj or playerObj:isDead() then      -- a new character in that seat
+        ZeD.HealthTab._reequip[pn] = nil
+        return
+    end
+    if playerObj:getFitness():getCurrentExe() then return end   -- still exercising
+    local now = getTimestampMs()
+    note.endedAt = note.endedAt or now
+    if gearBusy(playerObj) then
+        if now - note.endedAt > GEAR_WAITMS then ZeD.HealthTab._reequip[pn] = nil end
+        return
+    end
+    local allBack = true
+    for _, e in ipairs(note.list) do
+        if not gearBack(playerObj, e) then allBack = false; break end
+    end
+    if allBack or (note.tries or 0) >= GEAR_TRIES then
+        ZeD.HealthTab._reequip[pn] = nil
+        return
+    end
+    note.tries = (note.tries or 0) + 1
+    ZeD.HealthTab._putGearBack(playerObj, note)
+end
+if not ZeD.HealthTab._reequipHooked and Events and Events.OnPlayerUpdate then   -- (no Events in some sims)
+    ZeD.HealthTab._reequipHooked = true
+    Events.OnPlayerUpdate.Add(function(p) ZeD.HealthTab._reequipTick(p) end)
+end
+
 -- Start exercise (replicates vanilla ISFitnessUI:equipItems + onClick OK)
 function ZeD.HealthTab._startExercise(playerObj, exerciseId, minutes)
     if not FitnessExercises or not FitnessExercises.exercisesType then return end
@@ -1156,6 +1812,9 @@ function ZeD.HealthTab._startExercise(playerObj, exerciseId, minutes)
     if exeData.item and not playerObj:getInventory():contains(exeData.item, true) then
         return
     end
+
+    -- Note the hands and bags first, so they go back on when the session ends
+    ZeD.HealthTab._noteGear(playerObj)
 
     -- Equip/unequip (replicate vanilla ISFitnessUI:equipItems)
     if not exeData.prop then
@@ -1237,6 +1896,9 @@ function ZeD.HealthTab.openMenu(win)
     win._healthMenuZones = nil
 end
 
+--- True while the exercise or treat list is open (ZeD.Popups lets go of a list its owner shut).
+function ZeD.HealthTab.menuIsOpen(win) return win._healthMenuOpen == true end
+
 --- Shut the list; pickId, when given, becomes the picked exercise.
 function ZeD.HealthTab.closeMenu(win, pickId)
     if pickId then win._healthExerciseSel = pickId end
@@ -1253,10 +1915,11 @@ end
 --- else the box opens it, - and + step the time, Start starts. Returns true when the press
 --- was the band's (the whole band swallows it).
 function ZeD.HealthTab.onClick(win, x, y)
+    local treat = win._healthFooterMode == "treat"   -- (the band is the treatment's: the director, Nov 23 2026)
     if win._healthMenuOpen then
         for _, z in ipairs(win._healthMenuZones or {}) do
             if inRect(z, x, y) then
-                ZeD.HealthTab.closeMenu(win, z.id)
+                if treat then ZeD.HealthTab.pickTreatPart(win, z.id) else ZeD.HealthTab.closeMenu(win, z.id) end
                 return true
             end
         end
@@ -1266,8 +1929,16 @@ function ZeD.HealthTab.onClick(win, x, y)
     local bz = win._healthBand
     -- a fill block's head or row, inside the body's view (not under the header or the band)
     if not (bz and y >= bz.y) and inRect(win._healthView, x, y) and ZeD.TabFill.onClick(win, "health", x, y) then return true end
-    if not bz or y < bz.y or y >= bz.y + bz.h then return false end
+    if not bz or y < bz.y or y >= bz.y + bz.h then
+        -- (KISS #29) not the band: a wound or a hurt part under the press opens its treatments
+        return ZeD.HealthTab.pressAt(win, x, y)
+    end
     if inRect(bz.box, x, y) then ZeD.HealthTab.openMenu(win)
+    elseif treat then
+        -- Treat opens the game's menu once the button is up (openPendingPress), so the release never lands on it
+        if inRect(bz.start, x, y) and ZeD.HealthTab.selectedTreatPart(win) then
+            win._healthPress = { treat = true, x = x, y = y, at = getTimestampMs() }
+        end
     elseif inRect(bz.dec, x, y) then ZeD.HealthTab.stepMinutes(win, -EXERCISE_TIME_STEP)
     elseif inRect(bz.inc, x, y) then ZeD.HealthTab.stepMinutes(win, EXERCISE_TIME_STEP)
     elseif inRect(bz.start, x, y) then ZeD.HealthTab.startSelected(win) end
@@ -1330,14 +2001,67 @@ local function drawTimeStep(panel, win, bz, x, by, readW, mins, open)
     setRect(bz.inc, incX, by, bh, bh)
 end
 
+-- The treatment band (the director, Nov 23 2026): [Injury: Left Hand v]   [Treat]. The pop-up holds the parts
+-- the game's treatment menu can act on, worst first; Treat opens that menu for the picked one. No time step.
+local function renderTreatBand(panel, win, x, y, w)
+    local T, A, M = ZeD.T, ZeD.Atoms, ZeD.Molecules
+    local bh, edge, gap = T.buttonH, T.px(8), T.px(8)
+    local by = y + T.px(5)
+    local row = ZeD.HealthTab.selectedTreatPart(win)
+    local partName = row and ZeD.partLabel(row.name) or ""
+    local open = win._healthMenuOpen == true
+    local bz = bandZones(win)
+    bz.y, bz.h = y, M.bandH()
+    setRect(bz.dec, 0, 0, 0, 0)   -- (no time step: its rects take no press)
+    setRect(bz.inc, 0, 0, 0, 0)
+
+    -- Treat, primary at the right, where Start is (its rect is bz.start)
+    local lbl = ZeD.tr("UI_ZeD_Health_Treat")
+    local btnW = M.buttonW(lbl)
+    local btnX = x + w - edge - btnW
+    local sb = _bandBtns[1]
+    sb.label, sb.variant, sb.disabled, sb.id, sb.w = lbl, "primary", row == nil, "treat", btnW
+    sb.hover = (not open) and A.mouseIn(panel, btnX, by, btnW, bh)
+    sb.focus = focusOf(win, "health:treat")
+    sb.help = (sb.hover or sb.focus) and row and ZeD.tr("UI_ZeD_Health_HelpTreat", partName) or nil
+    _bandSpec.win = win
+    M.drawBand(panel, x, y, w, _bandSpec)
+    setRect(bz.start, btnX, by, btnW, bh)
+
+    -- the pop-up box: as wide as its widest part, so picking another never moves it (measured once per read)
+    local data = win._healthCache
+    local nat = data and data.treatNatW
+    if data and not nat then
+        nat = 0
+        for _, r in ipairs(ZeD.HealthTab.treatParts(data)) do
+            local nw = M.popupMenuW(ZeD.tr("UI_ZeD_Health_TreatPick", ZeD.partLabel(r.name)))
+            if nw > nat then nat = nw end
+        end
+        data.treatNatW = nat
+    end
+    local boxX = x + edge
+    local boxW = math.max(T.px(40), math.min(nat or 0, btnX - gap - boxX))
+    local hov = (not open) and A.mouseIn(panel, boxX, by, boxW, bh)
+    if hov and ZeD.Help then ZeD.Help.set(win, ZeD.tr("UI_ZeD_Health_HelpTreatPick")) end
+    local boxFo = focusOf(win, "health:treatPart")
+    M.drawPopupMenu(panel, boxX, by, boxW, bh, ZeD.tr("UI_ZeD_Health_TreatPick", partName),
+        hov or open, boxFo, row == nil, partName)   -- (the part alone when both do not fit)
+    setRect(bz.box, boxX, by, boxW, bh)
+    if boxFo and not open then A.padHelp(panel, ZeD.tr("UI_ZeD_Health_HelpTreatPick"), bz.box) end
+end
+
 -- The band at the card's foot, top-left (x, y): [Exercise: Squats v]  Time (minutes) - 10 +   [Start]
+-- (with an injury to treat, the treatment band instead: renderTreatBand)
 function ZeD.HealthTab._renderBand(panel, win, x, y, w)
+    if win._healthFooterMode == "treat" then return renderTreatBand(panel, win, x, y, w) end
     local T, A, M, TM = ZeD.T, ZeD.Atoms, ZeD.Molecules, ZeD.TM
     local bh, edge, gap = T.buttonH, T.px(8), T.px(8)
     local by = y + T.px(5)
     local sel = ZeD.HealthTab.selectedExercise(win)
     local mins = ZeD.HealthTab.getExerciseMinutes(win)
-    local enabled = ZeD.HealthTab.canStart(win)
+    -- (drawing reads the 250 ms state; startSelected still asks the live canStart) (beast W18)
+    local exSt = exerciseState(win)
+    local enabled = exSt ~= nil and exSt.canEx and exSt.avail[sel] == true and not isExercising(win._playerObj)
     local open = win._healthMenuOpen == true
     local bz = bandZones(win)
     bz.y, bz.h = y, M.bandH()
@@ -1359,10 +2083,17 @@ function ZeD.HealthTab._renderBand(panel, win, x, y, w)
     -- the pop-up box's room: what the time block and Start leave. Its width is the widest
     -- exercise's, so picking another never moves the time keys.
     local boxX = x + edge
-    local nat = 0
-    for _, id in ipairs(EXERCISES) do
-        local nw = M.popupMenuW(ZeD.tr("UI_ZeD_Health_ExercisePick", ZeD.HealthTab.exerciseLabel(id)))
-        if nw > nat then nat = nw end
+    -- the widest label only changes with the language, the scale and the fonts: measured once per those (beast W18)
+    local natKey = table.concat({ tostring(T.scale), TM:getFontHeight(T.fontF1),
+        ZeD.tr("UI_ZeD_Health_ExercisePick", ZeD.HealthTab.exerciseLabel(EXERCISES[1])) }, "|")
+    local nat = win._healthNat
+    if not nat or win._healthNatKey ~= natKey then
+        nat = 0
+        for _, id in ipairs(EXERCISES) do
+            local nw = M.popupMenuW(ZeD.tr("UI_ZeD_Health_ExercisePick", ZeD.HealthTab.exerciseLabel(id)))
+            if nw > nat then nat = nw end
+        end
+        win._healthNat, win._healthNatKey = nat, natKey
     end
     local f1 = T.fontF1
     local timeLbl = getText("IGUI_FitnessTime")
@@ -1407,6 +2138,7 @@ function ZeD.HealthTab._renderBand(panel, win, x, y, w)
 end
 
 local _menuModes = {}
+local _treatModes = {}   -- (the treatment band's list: the parts to treat)
 local _menuOpts = {}
 
 -- The open exercise list, drawn LAST (over the body and the band), hanging up from the
@@ -1416,11 +2148,29 @@ function ZeD.HealthTab._renderMenu(panel, win)
     local bz = win._healthBand
     if not (win._healthMenuOpen and bz) then return end
     local M, A = ZeD.Molecules, ZeD.Atoms
-    local n = #EXERCISES
-    for i = 1, n do
-        local m = _menuModes[i]
-        if not m then m = {}; _menuModes[i] = m end
-        m.id, m.label = EXERCISES[i], ZeD.HealthTab.exerciseLabel(EXERCISES[i])
+    -- the treatment band's list holds the parts to treat, worst first (the director, Nov 23 2026)
+    local treat = win._healthFooterMode == "treat"
+    local modes, selId, n = _menuModes, nil, 0
+    if treat then
+        modes = _treatModes
+        local rows = ZeD.HealthTab.treatParts(win._healthCache)
+        n = #rows
+        for i = 1, n do
+            local m = modes[i]
+            if not m then m = {}; modes[i] = m end
+            m.id, m.label = rows[i].name, ZeD.partLabel(rows[i].name)
+        end
+        for i = #modes, n + 1, -1 do modes[i] = nil end   -- (fewer parts than last time)
+        local sr = ZeD.HealthTab.selectedTreatPart(win)
+        selId = sr and sr.name
+    else
+        n = #EXERCISES
+        for i = 1, n do
+            local m = _menuModes[i]
+            if not m then m = {}; _menuModes[i] = m end
+            m.id, m.label = EXERCISES[i], ZeD.HealthTab.exerciseLabel(EXERCISES[i])
+        end
+        selId = ZeD.HealthTab.selectedExercise(win)
     end
     local hoverId = nil
     for _, z in ipairs(win._healthMenuZones or {}) do
@@ -1434,11 +2184,22 @@ function ZeD.HealthTab._renderMenu(panel, win)
     -- (Nov 14 2026, punch list 230: the focused exercise's help words, beside it once the pad rests on it)
     local tipId = hoverId or o.focusId
     local gy = math.max(0, bz.box.y - M.popupListH(n))
-    local _, _, zs = M.drawSortMenuList(panel, bz.box.x, gy, _menuModes, ZeD.HealthTab.selectedExercise(win), hoverId, o)
+    local lw, lh, zs = M.drawSortMenuList(panel, bz.box.x, gy, modes, selId, hoverId, o)
     win._healthMenuZones = zs
+    -- the list and its box count as inside; a press elsewhere, the tab hidden, an action or a walk shuts it
+    -- (ZeD_Popups.lua, the director, Nov 23 2026)
+    if ZeD.Popups then
+        local po = ZeD.Popups.opts(win, "health", ZeD.HealthTab.menuIsOpen, win.playerNum or 0)
+        ZeD.Popups.shownAt(po.key, panel, ZeD.HealthTab.closeMenu, po,
+            bz.box.x, gy, lw, lh, bz.box.x, bz.box.y, bz.box.w, bz.box.h)
+    end
     if tipId and ZeD.Help then
-        local words = ZeD.tr("UI_ZeD_Health_HelpExercise", ZeD.HealthTab.exerciseLabel(tipId),
-            ZeD.HealthTab.getExerciseMinutes(win))
+        local words
+        if treat then words = ZeD.tr("UI_ZeD_Health_HelpTreat", ZeD.partLabel(tipId))
+        else
+            words = ZeD.tr("UI_ZeD_Health_HelpExercise", ZeD.HealthTab.exerciseLabel(tipId),
+                ZeD.HealthTab.getExerciseMinutes(win))
+        end
         if hoverId then ZeD.Help.set(win, words)
         else
             for _, z in ipairs(zs or {}) do
@@ -1453,7 +2214,16 @@ end
 -- so picking another exercise never moves what is below.
 function ZeD.HealthTab._renderExerciseInfo(panel, win, rx, ry, rw)
     local T, A = ZeD.T, ZeD.Atoms
-    local info = ZeD.HealthTab.exerciseInfo(win._playerObj, ZeD.HealthTab.selectedExercise(win))
+    -- the picked exercise's info is kept with the 250 ms state and rebuilt when the state or the pick changes (beast W18)
+    local exSt = exerciseState(win)
+    local selId = ZeD.HealthTab.selectedExercise(win)
+    local info
+    if exSt and exSt.infoId == selId then
+        info = exSt.info
+    else
+        info = ZeD.HealthTab.exerciseInfo(win._playerObj, selId, false, exSt)
+        if exSt then exSt.infoId, exSt.info = selId, info end
+    end
     if not info then return ry end
     local w = math.min(rw, win._healthInfoW or rw)
     A.drawDividerH(panel, rx, ry, rw)
@@ -1482,15 +2252,27 @@ end
 -- exercise's block at the narrowest column width (scrollbar present). Stamps
 -- _healthInfoW / _healthInfoH on the window for the renderer. Cached on what
 -- changes the layout (width, fonts, which warnings apply).
-function ZeD.HealthTab._measureExerciseInfo(win, w)
+function ZeD.HealthTab._measureExerciseInfo(win, w, data)
     local T, TM = ZeD.T, ZeD.TM
+    -- with an injury the column lists the hurt parts instead: their room, at the same narrowest width (the director,
+    -- Nov 23 2026)
+    data = data or (win and win._healthCache)
+    if win and data and #ZeD.HealthTab.injuryList(data) > 0 then
+        local wrapW = math.max(T.px(60), ZeD.Molecules.layoutZoneA(0, 0, w - T.sp.scrollbarW).rightW)
+        local lay = injuryLayout(win, "_healthInjMeas", data, wrapW)
+        win._healthInfoW = wrapW
+        win._healthInfoH = lay.h
+        return T.px(1) + T.sp.afterGroove + lay.h
+    end
     local playerObj = win and win._playerObj
     if not playerObj or not FitnessExercises or not FitnessExercises.exercisesType then return 0 end
-    local wrapW = math.max(T.px(60), ZeD.Molecules.layoutZoneA(0, 0, w - T.sp.scrollbarW, 0, 0).rightW)
+    local wrapW = math.max(T.px(60), ZeD.Molecules.layoutZoneA(0, 0, w - T.sp.scrollbarW).rightW)
+    -- (the key reads the 250 ms exercise state, not a live search each frame) (beast W18)
+    local exSt = exerciseState(win)
     local sig = { wrapW, tostring(T.scale), TM:getFontHeight(T.fontF1), TM:getFontHeight(T.fontF2),
-                  exerciseBlockKey(playerObj) or "-" }
+                  exSt and exSt.blockKey or "-" }
     for _, exeId in ipairs(EXERCISES) do
-        sig[#sig + 1] = isExerciseAvailable(playerObj, exeId) and "1" or "0"
+        sig[#sig + 1] = (exSt and exSt.avail[exeId]) and "1" or "0"
     end
     local key = table.concat(sig, "|")
     local cache = win._healthInfoCache
@@ -1513,7 +2295,8 @@ end
 -- ZONE A HEIGHT MEASUREMENT (for scroll math)
 -- ============================================================================
 
--- (the figure's box is T.sp.figureW / figureH: the canvas at the whole zoom it draws at)
+-- (the figure sits in its frame, the left half of the card, the text the right half; a card too narrow for halves
+-- stacks them: Molecules.figureFrame) (Figure frame, the director, Nov 22 2026)
 
 function ZeD.HealthTab._measureZoneA(data, rw, win)
     local T     = ZeD.T
@@ -1522,22 +2305,26 @@ function ZeD.HealthTab._measureZoneA(data, rw, win)
     -- Right column: summary section (its heading lives in the disclosure header): Overall's row
     -- and bar, the game's word for it (drawOverall: its wrapped lines, then a gap), the summary line
     local rightH = 0
+    -- the layout at the narrowest the body draws (the scroll bar showing): never short of the draw
+    local L = ZeD.Molecules.layoutZoneA(0, 0, rw - T.sp.scrollbarW)
     local f2H = ZeD.TM:getFontHeight(T.fontF2)
     local statRowH = math.max(secH, f2H) + T.px(4)
-    rightH = rightH + statRowH + T.sp.rowGap
+    local calm = ZeD.HealthTab.calm(data)   -- (calm: the bar alone, as drawOverall draws it)
+    if not calm then rightH = rightH + statRowH + T.sp.rowGap end
     rightH = rightH + T.fillBarH + T.sp.xs
     -- (counted at the narrowest the column draws, the scroll bar showing: never short of the draw;
     -- left out, the scroll range caught up a frame late, from what the last frame drew)
-    if data then
-        local narrowW = ZeD.Molecules.layoutZoneA(0, 0, rw - T.sp.scrollbarW, 0, 0).rightW
-        rightH = rightH + ZeD.HealthTab.overallLineCount(data, T.fontF2, narrowW) * f2H + T.sp.xs
+    if data and not calm then
+        rightH = rightH + ZeD.HealthTab.overallLineCount(data, T.fontF2, L.rightW) * f2H + T.sp.xs
     end
-    rightH = rightH + secH + T.sp.sm
+    -- (the summary: one line, or two with wounds and muscle strain) (Strain, the director, Nov 22 2026)
+    rightH = rightH + (secH + T.sp.sm) * ZeD.HealthTab.summaryLineCount(data)
 
-    -- Right column: the picked exercise's info block (its controls are the footer band's)
-    rightH = rightH + ZeD.HealthTab._measureExerciseInfo(win, rw)
+    -- Right column: the picked exercise's info block (its controls are the footer band's), or with an injury the
+    -- injury list (the director, Nov 23 2026)
+    rightH = rightH + ZeD.HealthTab._measureExerciseInfo(win, rw, data)
 
-    return math.max(T.sp.figureH, rightH)   -- the figure at the whole zoom it draws at
+    return ZeD.Molecules.figureZoneH(L, rightH)   -- the frame and the text, beside or stacked (Figure frame, the director, Nov 22 2026)
 end
 
 -- ============================================================================
@@ -1668,6 +2455,10 @@ function ZeD.HealthTab.render(panel, win, x, y, w, h)
         win._healthCache = ZeD.HealthTab.gatherData(win._playerObj)
     end
     local data = win._healthCache
+    -- the footer band: the treatment's while a part can be treated, else the exercise's; an open list of the other
+    -- kind is shut when it changes (the last wound healed, or a new one) (the director, Nov 23 2026)
+    local wasMode = win._healthFooterMode
+    if ZeD.HealthTab.footerMode(win) ~= wasMode and wasMode and win._healthMenuOpen then ZeD.HealthTab.closeMenu(win) end
     if dueMs(win, "_healthFillAt", 500, not win._healthFill) then
         win._healthFill = ZeD.HealthTab.gatherFill(win._playerObj)
     end
@@ -1682,6 +2473,7 @@ function ZeD.HealthTab.render(panel, win, x, y, w, h)
     -- Capture LAST frame's injury Y-map before clearing so scroll-follow can
     -- read it; this frame's map is rebuilt during the injury loop below.
     win._healthContentPanel = panel
+    openPendingPress(win, panel)   -- (KISS #29)
     local lastInjuryYMap = win._healthInjuryYMap or {}
     win._healthInjuryZones = {}
     win._healthInjuryYMap  = {}
@@ -1817,10 +2609,13 @@ function ZeD.HealthTab.render(panel, win, x, y, w, h)
     -- (_healthFigureZone is stamped at the TOP of render, not here)
 
     if figureExpanded then
-        local layout = M.layoutZoneA(x, curY, contentW, T.sp.figureW, T.sp.figureH)
+        local layout = M.layoutZoneA(x, curY, contentW)
 
+        -- the figure in its frame at the layout's whole zoom; the hover, the clicks and the pad stops read where it
+        -- drew (drawAt keeps it: hitTestAt, getPartRects) (Figure frame, the director, Nov 22 2026)
+        M.drawFigureFrame(panel, layout)
         ZeD.HealthTab._drawBodyFigure(panel, win, data,
-            layout.figX, layout.figY, T.sp.figureW, T.sp.figureH)
+            layout.figX, layout.figY, layout.figW, layout.figH, layout)
 
         -- The detail view reads _healthActivePart (the controller's focus
         -- overrides mouse hover).
@@ -1836,7 +2631,8 @@ function ZeD.HealthTab.render(panel, win, x, y, w, h)
 
         -- (a right column taller than the measure pushes the injury list
         -- down instead of running under it)
-        curY = math.max(curY + zoneABodyH, (rightBottom or 0) + padTop + pad)
+        -- (and never above the frame's foot) (Figure frame, the director, Nov 22 2026)
+        curY = math.max(curY + zoneABodyH, (rightBottom or 0) + padTop + pad, layout.frameY + layout.frameH + padTop + pad)
     end
 
     -- ================================================================
@@ -1914,7 +2710,9 @@ function ZeD.HealthTab.render(panel, win, x, y, w, h)
     -- controller's mark on the disclosure come with the molecule
     local hdrHover = A.mouseIn(panel, x, y, w, headerH)
     if hdrHover and ZeD.Help then ZeD.Help.set(win, ZeD.tr("UI_ZeD_Health_HelpHeader")) end
-    M.drawTabHeader(panel, x, y, w, getText("IGUI_XP_Health"), figureExpanded, hdrHover, nil,
+    -- (QA's visual noise audit 3 and 38, Nov 20 2026: the header said "Health" under the title bar's "+ Health"; it
+    -- folds the body figure, its only job, so it names that. The band stays: it is the figure's one fold.)
+    M.drawTabHeader(panel, x, y, w, ZeD.tr("UI_ZeD_Tab_BodyFigure"), figureExpanded, hdrHover, nil,
         { focus = focusOf(win, "health:__disclosure") })
 
     if needsScroll then

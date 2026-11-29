@@ -20,7 +20,9 @@ param(
     [int]$TimeoutSec = 300,
     [int]$Width = 0,    # (Nov 2 2026) with -Height: a window of that size (pzlaunchwin.ps1 -MainMenu), ZeD's UI scale Auto,
     [int]$Height = 0,   #   the fullscreen options put back after (pzrestorewin.ps1); 0 = fullscreen at 1.75x as before
-    [string]$Maps = ""   # (Oct 26 2026, compat round 3) a file of map folder names for default.txt's maps section (Muldraugh, KY added last)
+    [string]$Maps = "",   # (Oct 26 2026, compat round 3) a file of map folder names for default.txt's maps section (Muldraugh, KY added last)
+    [switch]$NoZeD        # (Nov 28 2026, QA) no ZeD_UI in default.txt, the ZeD-off main menu: -ModList holds ZeDQAShim, whose
+                          #   bridge arms at the main menu the same way (its own copy of ZeD's QA bridge)
 )
 $ErrorActionPreference = "Stop"
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -47,17 +49,28 @@ Write-T $Lock "busy"
 $keepDefault = Read-T $Default
 $keepOptions = Read-T $ModOptions
 $keepAuto = Read-T (Join-Path $Lua "zedqa.autoload")
+# (Nov 19 2026, QA: the folder color checks and the report's Mods picture write the director's ModFolders.cfg and
+# ZeD_folder_colors.txt: both kept as bytes and put back after, or removed when they were not there)
+$keepFiles = @{}
+foreach ($n in @("ModFolders.cfg", "ZeD_folder_colors.txt")) {
+    $f = Join-Path $Lua $n
+    $keepFiles[$n] = $(if (Test-Path -LiteralPath $f) { [IO.File]::ReadAllBytes($f) } else { $null })
+}
 try {
     $mapLines = ""
     if ($Maps) { $mapLines = ((@(Get-Content $Maps | ForEach-Object { $_.Trim() } | Where-Object { $_ }) + @("Muldraugh, KY") | ForEach-Object { "    map = $_," }) -join "`r`n") + "`r`n" }
-    $ids = @(Get-Content $ModList | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne "ZeD_UI" }) + @("ZeD_UI")
+    $ids = @(Get-Content $ModList | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne "ZeD_UI" })
+    if (-not $NoZeD) { $ids += @("ZeD_UI") }
     Write-T $Default ("VERSION = 1,`r`n`r`nmods`r`n{`r`n" + (($ids | ForEach-Object { "    mod = $_," }) -join "`r`n") + "`r`n}`r`n`r`nmaps`r`n{`r`n" + $mapLines + "}`r`n")
     $lines = @(($keepOptions -split "\r?\n") | Where-Object { $_ -ne "" -and $_ -notmatch '\|ZeD_UI\|uiScale\|' })
     if ($Width -le 0) { $lines += "combobox|ZeD_UI|uiScale|7" }   # (windowed: no line, ZeD's Auto)
     Write-T $ModOptions (($lines -join "`r`n") + "`r`n")
     Write-T (Join-Path $Lua "zedqa.autoload") "0"
     if ($Width -gt 0) {
-        $out = (& (Join-Path $PSScriptRoot "pzlaunchwin.ps1") -MainMenu -Width $Width -Height $Height 2>&1 | Out-String).Trim()
+        # (Nov 21 2026: the window launch also takes -NoSteam when ZEDQA_NOSTEAM is set, as the fullscreen launch below
+        # does: without it the game came up with Steam, never entered the main menu and the bridge never armed)
+        $out = $(if ($env:ZEDQA_NOSTEAM) { (& (Join-Path $PSScriptRoot "pzlaunchwin.ps1") -MainMenu -NoSteam -Width $Width -Height $Height 2>&1 | Out-String).Trim() }
+                 else { (& (Join-Path $PSScriptRoot "pzlaunchwin.ps1") -MainMenu -Width $Width -Height $Height 2>&1 | Out-String).Trim() })
         Write-Output "pzlaunchwin.ps1: $out"
     } else {
         Start-Process -FilePath (Join-Path $GameDir "ProjectZomboid64.exe") -ArgumentList $(if ($env:ZEDQA_NOSTEAM) { "-debug -nosteam" } else { "-debug" }) -WorkingDirectory $GameDir | Out-Null
@@ -91,6 +104,14 @@ finally {
     else {
         Write-T $Default $keepDefault; Write-T $ModOptions $keepOptions; Write-T (Join-Path $Lua "zedqa.autoload") $keepAuto
         Write-Output "default.txt, ModOptions.ini and autoload put back"
+        foreach ($n in $keepFiles.Keys) {
+            $f = Join-Path $Lua $n
+            if ($null -eq $keepFiles[$n]) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force; Write-Output "$n removed (not there before)" } }
+            else {
+                $now = $(if (Test-Path -LiteralPath $f) { [IO.File]::ReadAllBytes($f) } else { $null })
+                if (-not ($now -and [Convert]::ToBase64String($now) -eq [Convert]::ToBase64String($keepFiles[$n]))) { [IO.File]::WriteAllBytes($f, $keepFiles[$n]); Write-Output "$n put back byte for byte" }
+            }
+        }
     }
     Write-T $Lock "free"
 }

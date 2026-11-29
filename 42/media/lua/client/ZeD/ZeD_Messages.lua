@@ -9,8 +9,9 @@
 -- (ZeD_MessagesWindow.lua) presses its buttons, which still run the mod's
 -- callback. A question still asks at once; its answer is copied here. The game's
 -- own error list is read every two seconds and filed per mod. A toast says
--- what came (ZeD_MessagesWindow.lua draws it); the belt shows a paper note with
--- the count while anything is kept (ZeD_Belt.lua).
+-- what came (ZeD_MessagesWindow.lua draws it); a paper note with the count stands
+-- in the screen's bottom right corner where the game's red error box was, while
+-- anything is new (ZeD_ErrorBox.lua; on the belt before, Nov 22 2026).
 --
 -- Who opened a pop-up: the nearest Lua file on the call stack that belongs to
 -- another mod (the game's call-frame functions; the mod folder in its path).
@@ -255,7 +256,8 @@ end
 -- with the toast out of the belt's Messages note
 --- opts (optional): key = this notice again is the same line (a repeat toasts the line it has, adds none), run = what
 --- a click on the balloon and the line's Open button do, dismiss = what a right-click on the balloon does, ms = how
---- long the balloon stays, long = a long text (the balloon gets more lines), pn = the player whose belt it comes from.
+--- long the balloon stays, long = a long text (the balloon gets more lines), pn = the player whose belt it comes from,
+--- force = the balloon shows whatever ZeD setup's notices setting says (QA K1-15).
 --- The survival guide's bubble uses all of them (ZeD_GuideBubble.lua).
 function M.notice(head, text, opts)
     opts = opts or {}
@@ -267,7 +269,7 @@ function M.notice(head, text, opts)
         end
     end
     if not it then it = M.add(head, "mods", { k = "notice", text = text, key = opts.key, run = opts.run }) end
-    local t = toast("warn", head, head, text, opts.pn, false, { ms = opts.ms, run = opts.run, dismiss = opts.dismiss, long = opts.long, bare = opts.run ~= nil })
+    local t = toast("warn", head, head, text, opts.pn, opts.force == true, { ms = opts.ms, run = opts.run, dismiss = opts.dismiss, long = opts.long, bare = opts.run ~= nil })
     return it, t
 end
 
@@ -452,7 +454,11 @@ function M.catchNote(p)
     -- a mod that pauses the game to show its note (Horse Mod does, right after addToUIManager):
     -- the note is kept, so the game runs on. Every kept note watches again (with several
     -- notes at game start, a later one's mod pauses after the first pause was undone)
-    speedWatch = { speed = lastSpeed, frames = 3 }
+    -- (only when the game is running at the catch, or a watch is already waiting: a game the player had paused is
+    -- left paused) (beast W43)
+    local running = false
+    pcall(function() running = (getGameSpeed() or 0) > 0 end)
+    if running or speedWatch then speedWatch = { speed = lastSpeed, frames = 3 } end
     print("[ZeD] Messages: a note from " .. tostring(name) .. " kept in Messages")
 end
 
@@ -648,6 +654,9 @@ function M.readErrors()
             fileError(pending and (pending .. "\n" .. s) or s)
             pending = nil
         elseif string.find(s, "^%s*%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-") then
+            -- (QA EB 12g, Nov 22 2026: a repeat of the same error came in with no exception entry of its own and
+            -- was lost here when the next separator replaced it; a head still waiting is an error of its own)
+            if pending then fileError(pending) end
             pending = s
         elseif pending then
             pending = pending .. "\n" .. s
@@ -655,6 +664,12 @@ function M.readErrors()
             local t = lastErr.texts
             t[#t] = t[#t] .. "\n" .. s
         end
+    end
+    -- (QA EB 12g) one error's entries are all written before the frame reads them, so a head with no exception
+    -- after it at the end of a read is a whole error (a repeat the game logged without its exception entry)
+    if pending then
+        fileError(pending)
+        pending = nil
     end
 end
 
@@ -822,6 +837,13 @@ end
 local nextErr = 0
 local function frame()
     local t = now()
+    -- (QA EB 12g, Nov 22 2026) the errors are read as soon as the game's count moves (one number a frame), so a repeat
+    -- late in the error marker's hold stretches it before the fall starts; the places file keeps the two-second clock
+    local moved = getLuaDebuggerErrorCount and (safe(getLuaDebuggerErrorCount) or errSeen) ~= errSeen
+    if moved then
+        local okE, errE = pcall(M.readErrors)
+        if not okE then ZeD.logOnce("messages: reading the errors", errE) end
+    end
     if t >= nextErr then
         nextErr = t + 2000
         local okE, errE = pcall(M.readErrors)

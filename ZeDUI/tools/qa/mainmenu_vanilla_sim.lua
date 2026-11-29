@@ -604,7 +604,8 @@ MM.view = "main"
 bp:connect("10.0.0.5", "16261", "")
 check("A2 a Steam invite lands on the invite view", MM.view == "bootstrap" and bp:getX() <= -10000, MM.view)
 draw(W.bootstrap, "A2 invite asking")
-check("A2 the address and the game's words", texts():find("10.0.0.5 : 16261", 1, true) and texts():find(getText("UI_servers_Connecting"), 1, true))
+-- (LJ35, Nov 27 2026: no address on the invite, as vanilla's shows none; it was "the address and the game's words")
+check("A2 no address, and the game's words", not texts():find("10.0.0.5 : 16261", 1, true) and texts():find(getText("UI_servers_Connecting"), 1, true))
 check("A2 Cancel while it asks", band(W.bootstrap, "back") and band(W.bootstrap, "back").text == ZeD.btnCase(getText("UI_Cancel")))
 -- Steam fails to answer: Back
 bp:OnSteamServerFailedToRespond2("10.0.0.5", 16261)
@@ -757,7 +758,8 @@ local file = MM.menuItems("file")
 local found = false
 for _, it in ipairs(file) do if type(it) == "table" and it.text == ZeD.tr("UI_ZeD_MainMenu_TutorialVanilla") and it.fn == MM.act.tutorial then found = true end end
 check("D1 File menu: the Tutorial as the game's own, without mods", found)
-check("D1 the label says it runs without mods", ZeD.tr("UI_ZeD_MainMenu_TutorialVanilla"):find("without mods", 1, true) ~= nil)
+-- (QA's visual noise audit 49, Nov 20 2026: the label is now "Tutorial (no mods)")
+check("D1 the label says it runs without mods", ZeD.tr("UI_ZeD_MainMenu_TutorialVanilla"):find("no mods", 1, true) ~= nil)
 
 -- ============================================================================
 -- A5 + A6: THE OPTIONS SUB-PAGES

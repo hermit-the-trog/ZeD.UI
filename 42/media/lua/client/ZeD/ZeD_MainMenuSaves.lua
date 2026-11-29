@@ -72,7 +72,10 @@ local function drawStripAndButtons(win)
         -- a button inside a scrolled pane draws (and clicks) only while it is fully in view
         local clipped = b.clipTop and (b.y < b.clipTop or b.y + b.h > b.clipBot)
         -- (noDraw: a stop the window draws itself, a Find field)
-        if not b.band and not b.listRow and not b.noDraw and not clipped then
+        if b.readStop then
+            -- (a pane's read stop, MM.panePad: its mark only, and no box for the pointer)
+            if b.draw then b.draw(win, b, false, gp and win.focusId == b.id) end
+        elseif not b.band and not b.listRow and not b.noDraw and not clipped then
             local hid = win.kind .. ":" .. b.id
             local hot = not gp and ctx.hot == hid
             MM.drawBtn(win, b, hot, gp and win.focusId == b.id, hot and ctx.press == hid)
@@ -120,6 +123,43 @@ local function styleEntry(e, x, y, w, h)
     local b, bs = T.base, T.borderS
     e.backgroundColor = { r = b.r, g = b.g, b = b.b, a = 1 }
     e.borderColor = { r = bs.r, g = bs.g, b = bs.b, a = bs.a or 1 }
+end
+
+--- A on a typed field (punch list 252): with a controller, ZeD's pad keyboard opens on it; its RT or B gives the
+--- pad back to the menu, the hand on the field again. With the mouse, the field takes the caret. submit = true: a
+--- field whose only "go" is Return (no button does it) hears Return when the keyboard closes on some text.
+local function typeIn(e, submit)
+    if not e then return end
+    local KB = ZeD.Keyboard
+    if MM.gamepad() and KB and KB.edit then
+        local jd = MM.joypad and MM.joypad() or nil
+        local after = nil
+        if submit then
+            after = function()
+                local t = e:getText() or ""
+                if t ~= "" and e.onCommandEntered then e.onCommandEntered(e) end
+            end
+        end
+        if KB.edit(e, jd and jd.player or 0, { jd = jd, onAccept = after }) then return end
+    end
+    pcall(function() e:focus() end)
+end
+MM.typeIn = typeIn
+
+--- A typed field as one of the window's controller stops (punch list 252): a spec at (x, y, w, h) in the window
+--- (noDraw: the field draws itself) whose A is typeIn, and the controller's mark while the hand is on it. row / col
+--- order it in the old row grid only (the D-pad goes by place). extra: more of the spec's fields (clip, listId;
+--- submit: typeIn's).
+local function fieldStop(win, e, id, x, y, w, h, row, col, extra)
+    local submit = extra and extra.submit or false
+    local sp = { id = id, noDraw = true, row = row, col = col or 1, x = x, y = y, w = w, h = h, field = e,
+                 fn = function() typeIn(e, submit) end }
+    if extra then for k, v in pairs(extra) do sp[k] = v end end
+    win._specs[#win._specs + 1] = sp
+    if win.focusId == id and MM.gamepad() and ZeD.Focus and ZeD.Focus.mark and MM.focusOpts then
+        ZeD.Focus.mark(win, x, y, w, h, MM.focusOpts(win))
+    end
+    return sp
 end
 
 --- The window's place on the monitor: below the menu bar, margins all round; with h, that tall
@@ -203,6 +243,15 @@ function ZeD_MMLoad:readPlayers(s)
         if not p.isDead then
             first = first or p
             if p.sqlID == 1 then who = p end
+        end
+    end
+    -- (LJ9, Nov 27 2026: with player 1 dead, the name marked dead is player 1's, never a living one's: the
+    -- row and the preview read "<name>, dead" off s.who)
+    if s.dead then
+        who, first = nil, nil
+        for _, p in ipairs(info.players or {}) do
+            if p.sqlID == 1 then who = p end
+            if p.isDead then first = first or p end
         end
     end
     who = who or first or (info.players and info.players[1])
@@ -294,12 +343,20 @@ function ZeD_MMLoad:play()
 end
 
 function ZeD_MMLoad:askDelete()
-    if not self:selected() then return end
+    local s = self:selected()
+    if not s then return end
+    self._dTarget = s.key   -- (the save the question opened on, as Rename keeps _rTarget) (QA B6-1)
     self:setConfirm("delete")
 end
 
+-- the save Delete was opened on, found by the key kept when the question opened (QA B6-1)
+function ZeD_MMLoad:deleteTarget()
+    for _, s in ipairs(self.saves) do if s.key == self._dTarget then return s end end
+    return nil
+end
+
 function ZeD_MMLoad:delete()
-    local s = self:selected()
+    local s = self:deleteTarget()   -- (never the save picked since: a fold or a Find can move the pick) (QA B6-1)
     if not s then return end
     pcall(deleteSave, s.key)
     self:setConfirm(false)
@@ -323,9 +380,16 @@ function ZeD_MMLoad:delete()
     self.focusId = self.sel and ("save:" .. self.sel) or nil
 end
 
+-- the save Rename was opened on: kept by its key when the field opens, so a row clicked, a group folded
+-- or a Find typed while the field is open cannot swap in another save (beast W51)
+function ZeD_MMLoad:renameTarget()
+    for _, s in ipairs(self.saves) do if s.key == self._rTarget then return s end end
+    return nil
+end
+
 -- vanilla's ConfigPanel:validateSavefileName
 function ZeD_MMLoad:renameValid(text)
-    local s = self:selected()
+    local s = self:renameTarget()   -- (beast W51)
     if not s or not text then return false end
     if text == s.saveName then return false end
     local worldName = sanitizeWorldName(text)
@@ -341,6 +405,7 @@ end
 function ZeD_MMLoad:startRename()
     local s = self:selected()
     if not s then return end
+    self._rTarget = s.key   -- (beast W51)
     self:setConfirm("rename")
     self.renameEntry:setText(s.saveName)
     self.renameEntry:setVisible(true)
@@ -349,7 +414,7 @@ function ZeD_MMLoad:startRename()
 end
 
 function ZeD_MMLoad:rename()
-    local s = self:selected()
+    local s = self:renameTarget()   -- (beast W51)
     if not s then return end
     local text = self.renameEntry:getText()
     if not self:renameValid(text) then return end
@@ -367,6 +432,7 @@ end
 function ZeD_MMLoad:newPlayer()
     local s = self:selected()
     if not s or s.mode == "A Really CD DA" then return end
+    if self:whyNot(s) then return end   -- (LJ12, Nov 27 2026: a save that cannot be played is never set to a new character)
     setSavefilePlayer1(s.mode, s.saveName, -1)
     self:play()
 end
@@ -395,7 +461,8 @@ function ZeD_MMLoad:moreItems()
     local s = self:selected()
     local t = {
         { text = ZeD.tr("UI_ZeD_Saves_RenameFile"), fn = function() self:startRename() end },
-        { text = ZeD.btnCase(getText("UI_LoadGameScreen_ButtonNewPlayer")), fn = function() self:newPlayer() end, disabled = (s == nil) or s.mode == "A Really CD DA" },
+        { text = ZeD.btnCase(getText("UI_LoadGameScreen_ButtonNewPlayer")), fn = function() self:newPlayer() end,
+          disabled = (s == nil) or s.mode == "A Really CD DA" or self:whyNot(s) ~= nil },   -- (LJ12, Nov 27 2026)
         { text = ZeD.tr("UI_LoadGameScreen_ButtonChooseMods"), fn = function() self:chooseMods() end },
     }
     local okD, desk = pcall(isDesktopOpenSupported)
@@ -447,12 +514,16 @@ function ZeD_MMLoad:setConfirm(mode)
     if self.confirm == mode then return end
     self.confirm = mode
     MM.clickSound()
+    -- a question open: Find lets go, so typing cannot re-filter the list under it (QA B6-1)
+    if mode and self.find:isFocused() then self.find:unfocus() end
     if mode ~= "rename" then
         self.renameEntry:setVisible(false)
         if self.renameEntry:isFocused() then self.renameEntry:unfocus() end
     end
     if mode == "delete" then self.focusId = "confirm:no"   -- (a question that loses work lands on Cancel)
-    elseif mode == "rename" then self.focusId = "confirm:no"
+    elseif mode == "rename" then
+        -- (LJ24, Nov 27 2026: with a controller the hand lands on the field, where A opens the pad keyboard)
+        self.focusId = MM.gamepad() and "field:rename" or "confirm:no"
     else self.focusId = self.sel and ("save:" .. self.sel) or "back" end
 end
 
@@ -483,10 +554,11 @@ function ZeD_MMLoad:prerender()
     local why = self:whyNot(s)
     local row = 1000
     if self.confirm == "delete" then
+        local dt = self:deleteTarget()   -- (the band names the save the question opened on) (QA B6-1)
         stripSpecs(self, stripY, w, row, {}, {
             { "confirm:no", getText("UI_btn_cancel"), function() self:setConfirm(false) end },
             { "confirm:yes", getText("UI_btn_delete"), function() self:delete() end, "danger", false, ZeD.tr("UI_ZeD_MMHelp_DeleteSave") } },
-            ZeD.tr("UI_ZeD_Saves_AskDelete", s and s.title or ""))
+            ZeD.tr("UI_ZeD_Saves_AskDelete", dt and dt.title or ""))
     elseif self.confirm == "rename" then
         local ask = ZeD.tr("UI_ZeD_Saves_AskRename")
         local valid = self:renameValid(self.renameEntry:getText())
@@ -498,7 +570,13 @@ function ZeD_MMLoad:prerender()
         local firstBtn = w
         for _, b in ipairs(self._specs) do if b.row == row then firstBtn = math.min(firstBtn, b.x) end end
         local fh = T.px(24)
-        styleEntry(self.renameEntry, fx, stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx), fh)
+        local fy, fw = stripY + math.floor((stripH - fh) / 2), math.max(T.px(80), firstBtn - T.px(12) - fx)
+        styleEntry(self.renameEntry, fx, fy, fw, fh)
+        -- (LJ25, Nov 27 2026: a click on the field takes the caret again; LJ24: the controller's stop on it, left of
+        -- the buttons, A opens the pad keyboard, as Join's band field)
+        local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
+        self._hits[#self._hits + 1] = { id = "load:rename", x = ax + fx, y = ay + fy, w = fw, h = fh, fn = function() self.renameEntry:focus() end }
+        fieldStop(self, self.renameEntry, "field:rename", fx, fy, fw, fh, row, 0)
     else
         stripSpecs(self, stripY, w, row,
             { { "back", getText("UI_btn_back"), function() self:back() end } },
@@ -536,7 +614,10 @@ function ZeD_MMLoad:drawList(x, y, w, h)
     styleEntry(self.find, ex, y + math.floor((fH - eh) / 2), x + w - T.px(8) - ex, eh)
     -- the field takes the click itself (the screen's glass sits above every panel)
     self._hits[#self._hits + 1] = { id = "load:find", x = ax + self.find.x, y = ay + self.find.y, w = self.find.width, h = self.find.height,
-                                    fn = function() self.find:focus() end }
+                                    fn = function() if not self.confirm then self.find:focus() end end }   -- (not under a question) (QA B6-1)
+    -- the controller's stop on it (punch list 252): A opens the pad keyboard (after the rows in the old grid, so
+    -- the hand still lands on a save)
+    fieldStop(self, self.find, "find", self.find.x, self.find.y, self.find.width, self.find.height, 999)
 
     -- the rows, scrolled inside the box
     local vy, vh = y + fH + T.px(1), h - fH - T.px(2)
@@ -555,14 +636,22 @@ function ZeD_MMLoad:drawList(x, y, w, h)
         local rh = r.head and T.px(HEAD_H) or T.px(ROW_H)
         local visible = ry + rh > vy and ry < vy + vh
         if r.head then
+            local fold = function()
+                if self.confirm then return end   -- (a fold could move the pick under an open question) (QA B6-1)
+                self.collapsed[r.mode] = not self.collapsed[r.mode]; self:filter()
+            end
+            -- (LJ30, Nov 27 2026: every head is a controller row too, A folds it; it picks no save)
+            idx = idx + 1
+            local hfid = "head:" .. r.mode
+            self._specs[#self._specs + 1] = { id = hfid, listRow = true, row = idx, col = 1, fn = fold, ry = ry + self.scroll - vy, rh = rh }
             if visible then
                 local hid = "load:head:" .. r.mode
+                local focusO = (gp and self.focusId == hfid) and { focus = MM.focusOpts(self) } or nil
                 -- (a head half-scrolled out would claim a place outside the pane: it waits until it is wholly in)
                 if ry >= vy and ry + rh <= vy + vh then ZeD.Molecules.drawSectionHeader(self, x + T.px(1) + T.px(8), ry, rw - T.px(8), MM.modeName(r.mode), r.count,
-                    not self.collapsed[r.mode], MM.ctx.hot == hid, T.fontF1, true, T.px(8), rh) end
+                    not self.collapsed[r.mode], MM.ctx.hot == hid, T.fontF1, true, T.px(8), rh, nil, focusO) end
                 local cy, ch = math.max(ry, vy), math.min(ry + rh, vy + vh) - math.max(ry, vy)
-                self._hits[#self._hits + 1] = { id = hid, x = ax + x, y = ay + cy, w = rw, h = ch,
-                    fn = function() self.collapsed[r.mode] = not self.collapsed[r.mode]; self:filter() end }
+                self._hits[#self._hits + 1] = { id = hid, x = ax + x, y = ay + cy, w = rw, h = ch, fn = fold }
             end
         else
             idx = idx + 1
@@ -618,13 +707,16 @@ end
 
 -- a click picks the save; a second click on it soon after plays it (vanilla's double-click)
 function ZeD_MMLoad:clickSave(s)
+    if self.confirm then return end   -- (the rows wait while Rename or Delete is open) (beast W51, QA B6-1)
     local t = MM.now()
-    if self.sel == s.key and self._lastClick and t - self._lastClick < 450 then
+    -- (LJ18, Nov 27 2026: a double click is two clicks on the same save with no move of the pick between; joyDir,
+    -- which the arrow keys and the pad go through, clears _lastClick when it moves the pick)
+    if self.sel == s.key and self._lastClickKey == s.key and self._lastClick and t - self._lastClick < 450 then
         self._lastClick = nil
         self:play()
         return
     end
-    self._lastClick = t
+    self._lastClick, self._lastClickKey = t, s.key
     if self.sel ~= s.key then MM.hoverSound() end
     self.sel = s.key
     self.focusId = "save:" .. s.key
@@ -713,7 +805,7 @@ function ZeD_MMLoad:drawPreview(x, y, w, h)
     end)
     local modsText = (#names > 0) and table.concat(names, ", ") or ((#missing > 0) and ZeD.tr("UI_ZeD_Saves_ModsMissing", #missing) or ZeD.tr("IGUI_None"))
     kv(ZeD.textCase(ZeD.trBare("UI_LoadGameScreen_Mods")), modsText)
-    kv(ZeD.textCase(ZeD.tr("Version")), tostring(s.info.worldVersion or "?"))
+    kv(ZeD.textCase(ZeD.trBare("UI_servers_version")), tostring(s.info.worldVersion or "?"))   -- (LJ16, Nov 27 2026: the game's key, as Join's)
     -- PLAYING AS: a list box when the save has more than one character to play
     local opts = self:playerOptions(s)
     if #opts > 1 then
@@ -723,9 +815,14 @@ function ZeD_MMLoad:drawPreview(x, y, w, h)
         local cx0, cyy, ch = vx, cy + math.floor((T.px(26) - T.px(24)) / 2), T.px(24)
         local hid = "load:players"
         local cur = s.info.playerAlive and (s.who or "") or getText("UI_LoadGameScreen_NoPlayer1")
-        MM.drawDropBox(self, cx0, cyy, cw, ch, cur, MM.ctx.hot == hid)
+        local gp = MM.gamepad()
+        MM.drawDropBox(self, cx0, cyy, cw, ch, cur, MM.ctx.hot == hid, false, gp and self.focusId == "players", self)
         local anchor = { x = ax + cx0, y = ay + cyy, w = cw, h = ch }
         self._hits[#self._hits + 1] = { id = hid, x = anchor.x, y = anchor.y, w = cw, h = ch, fn = function() self:openPlayers(anchor) end, sound = true }
+        -- (LJ10, Nov 27 2026: the controller's stop on the box, A opens the list, as vanilla's combo is a pad button;
+        -- not while Rename or Delete asks)
+        self._specs[#self._specs + 1] = { id = "players", noDraw = true, row = 998, col = 1, x = cx0, y = cyy, w = cw, h = ch,
+            disabled = self.confirm and true or false, fn = function() if not self.confirm then MM.clickSound(); self:openPlayers(anchor) end end }
         cy = cy + T.px(26)
     end
     -- what stops it loading, and mods it cannot find: a red status dot and the words
@@ -751,11 +848,16 @@ end
 
 -- the list follows the controller: a focused save is the chosen one, scrolled into view
 function ZeD_MMLoad:joyDir(dir)
-    if self.confirm == "rename" and (dir == "up" or dir == "down") then return end
+    -- (up and down would land on a save row and pick it: not while Rename or Delete is open) (QA B6-1)
+    if self.confirm and (dir == "up" or dir == "down") then return end
     ZeD_MMWindow.joyDir(self, dir)
     for _, b in ipairs(self._specs) do
         if b.id == self.focusId and b.listRow then
-            self.sel = b.key
+            -- (LJ30: a head picks no save; LJ18, Nov 27 2026: a move of the pick ends any double click begun before it)
+            if b.key then
+                if self.sel ~= b.key then self._lastClick = nil end
+                self.sel = b.key
+            end
             local vh = self._list and self._list.h or 0
             if b.ry < self.scroll then self.scroll = b.ry
             elseif b.ry + b.rh > self.scroll + vh then self.scroll = b.ry + b.rh - vh end
@@ -808,7 +910,13 @@ function ZeD_MMLoad:keyOther(key)
     if key == Keyboard.KEY_DELETE then self:askDelete(); return true end
     if key == Keyboard.KEY_UP or key == Keyboard.KEY_DOWN then
         self.focusId = self.sel and ("save:" .. self.sel) or nil
-        self:joyDir(key == Keyboard.KEY_UP and "up" or "down")
+        local before = self.focusId
+        -- (LJ30, Nov 27 2026: the arrow keys walk the saves only; the heads, controller rows now, are stepped over)
+        for _ = 1, #self.view do
+            self:joyDir(key == Keyboard.KEY_UP and "up" or "down")
+            if (self.focusId or ""):sub(1, 5) ~= "head:" then break end
+        end
+        if (self.focusId or ""):sub(1, 5) == "head:" then self.focusId = before end
         return true
     end
     return false
@@ -960,49 +1068,76 @@ function ZeD_MMNewGame:prerender()
     -- measure: the icon grid, then the description box
     local m = math.min(T.px(MARGIN), math.floor(L.tw / 40))
     local w = L.tw - m * 2
-    local gridW = w - pad * 2
     local cols = ICON_COLS
-    local cellW = math.floor((gridW - T.px(12)) / cols)
-    local iconW = math.min(T.px(ICON_W), cellW - T.px(12))
-    local iconH = math.floor(iconW * ICON_H / ICON_W)
-    -- the icon row is as tall as its tallest picture (challenges are wide screenshots)
-    local tallest = 0
-    for _, it in ipairs(items) do
-        local tex = it.thumb and getTexture(it.thumb) or nil
-        if tex and tex:getWidth() > 0 then
-            tallest = math.max(tallest, math.min(iconH, math.floor(iconW * tex:getHeight() / tex:getWidth())))
-        end
-    end
-    if tallest > 0 then iconH = tallest end
     local f2 = T.fontF2
     local labelH = MM.fontH(f2) + T.px(2)
-    local cellH = T.px(8) + iconH + T.px(8) + labelH + T.px(10)
-    local rows = math.max(1, math.ceil(#items / cols))
-    local gridH = T.px(16) + rows * cellH + T.px(12)
     local d = items[self.sel] or items[1]
-    local descW = gridW - T.px(32)
     local hf = ZeD.Font.sdf.head
     local z = 20 * (T.scale or 1) / (hf.face or 64)
     local bigH = math.floor(ZeD.Text.height(hf, z))
-    local descLines = ZeD.Atoms.wrapText(plain(d and getText(d.desc) or ""), f2, descW)
     local lineH = MM.fontH(f2) + T.px(4)
-    local descH = T.px(14) * 2 + bigH + T.px(4) + #descLines * lineH
+    local gridW, cellW, iconW, iconH, cellH, gridH, descLines, descH
+    local function measure(gw)
+        gridW = gw
+        cellW = math.floor((gridW - T.px(12)) / cols)
+        iconW = math.min(T.px(ICON_W), cellW - T.px(12))
+        iconH = math.floor(iconW * ICON_H / ICON_W)
+        -- the icon row is as tall as its tallest picture (challenges are wide screenshots)
+        local tallest = 0
+        for _, it in ipairs(items) do
+            local tex = it.thumb and getTexture(it.thumb) or nil
+            if tex and tex:getWidth() > 0 then
+                tallest = math.max(tallest, math.min(iconH, math.floor(iconW * tex:getHeight() / tex:getWidth())))
+            end
+        end
+        if tallest > 0 then iconH = tallest end
+        cellH = T.px(8) + iconH + T.px(8) + labelH + T.px(10)
+        local rows = math.max(1, math.ceil(#items / cols))
+        gridH = T.px(16) + rows * cellH + T.px(12)
+        descLines = ZeD.Atoms.wrapText(plain(d and getText(d.desc) or ""), f2, gridW - T.px(32))
+        descH = T.px(14) * 2 + bigH + T.px(4) + #descLines * lineH
+    end
+    measure(w - pad * 2)
     local h = tb + pad + gridH + gap + descH + pad + stripH + self:footerHeight()
     local maxH = L.th - T.px(U.BAR_H) - T.px(TOP_GAP) * 2
-    if h > maxH then h = maxH end
+    -- NG4 (Nov 27 2026): capped at the tube (many challenge mods), the grid and the description scroll as one card
+    -- between the title and the band, with one bar at the right (no scroll inside scroll); measured again for its room
+    local sbW = T.sp.scrollbarW
+    local over = h > maxH
+    if over then
+        h = maxH
+        measure(w - pad * 2 - sbW + T.px(1))
+    end
     placeOnTube(self, h)
     self.title = ZeD.tr(self.challenges and "UI_ZeD_NewGame_TitleChallenges" or "UI_ZeD_NewGame_Title")
     self.titleStats = {}
     ZeD_Window.prerender(self)
 
     local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
-    local gx, gy = pad, tb + pad
+    local stripY = self.height - self:footerHeight() - stripH
+    local bodyY = tb + pad
+    local viewH = stripY - pad - bodyY
+    local contentH = gridH + gap + descH
+    self.bodyScroll = over and math.max(0, math.min(self.bodyScroll or 0, contentH - viewH)) or 0
+    -- (a new pick, by key, pad or click, scrolls its icon into view)
+    if over and self._seenSel ~= self.sel then
+        local r0 = math.floor(((self.sel or 1) - 1) / cols)
+        local top = T.px(16) + r0 * cellH
+        if top < self.bodyScroll then self.bodyScroll = top
+        elseif top + cellH > self.bodyScroll + viewH then self.bodyScroll = top + cellH - viewH end
+    end
+    self._seenSel = self.sel
+    self._body = over and { max = contentH - viewH } or nil
+    local gx, gy = pad, bodyY - self.bodyScroll
+    if over then self:setStencilRect(0, bodyY, self.width, viewH) end
     insetBox(self, gx, gy, gridW, gridH)
     local gp = MM.gamepad()
     for i, it in ipairs(items) do
         local r, c = math.floor((i - 1) / cols), (i - 1) % cols
         local cx = gx + T.px(6) + c * cellW
         local cy = gy + T.px(16) + r * cellH
+        -- (scrolled: a cell takes the pointer only while wholly in view)
+        local inView = (not over) or (cy >= bodyY and cy + cellH <= bodyY + viewH)
         if cy + cellH <= gy + gridH then
             local isSel = (i == self.sel)
             local fid = "icon:" .. i
@@ -1025,14 +1160,14 @@ function ZeD_MMNewGame:prerender()
             self:drawText(title, lx, ly, tc.r, tc.g, tc.b, tc.a or 1, f2)
             self._specs[#self._specs + 1] = { id = fid, listRow = true, row = r + 1, col = c + 1, fn = function() self:next() end, index = i,
                                               x = cx, y = cy, w = cellW, h = cellH }
-            self._hits[#self._hits + 1] = { id = "newgame:" .. fid, x = ax + cx, y = ay + cy, w = cellW, h = cellH, fn = function() self:clickIcon(i) end }
+            if inView then self._hits[#self._hits + 1] = { id = "newgame:" .. fid, x = ax + cx, y = ay + cy, w = cellW, h = cellH, fn = function() self:clickIcon(i) end } end
             if MM.ctx.hot == "newgame:" .. fid and not gp then ZeD.Help.set(self, ZeD.tr("UI_ZeD_MMHelp_GameIcon")) end
         end
     end
 
     -- the description: the mode's name and vanilla's words
     local dy = gy + gridH + gap
-    local dh = math.max(T.px(40), self.height - self:footerHeight() - stripH - pad - dy)
+    local dh = over and descH or math.max(T.px(40), self.height - self:footerHeight() - stripH - pad - dy)
     insetBox(self, gx, dy, gridW, dh)
     if d then
         local tc = T.textHead
@@ -1046,9 +1181,14 @@ function ZeD_MMNewGame:prerender()
             ty = ty + lineH
         end
     end
+    if over then
+        self:clearStencilRect()
+        -- (the bar shares the boxes' right edge line)
+        MM.scrollBar(self, "newgame:track", gx + gridW - T.px(1), bodyY, sbW, viewH, self.bodyScroll, contentH,
+            function(v) self.bodyScroll = v end, { step = cellH })
+    end
 
     -- the band at the foot
-    local stripY = self.height - self:footerHeight() - stripH
     stripSpecs(self, stripY, self.width, 1000,
         { { "back", getText("UI_btn_back"), function() self:back() end } },
         { { "mods", getText("UI_NewGame_ChooseMods"), function() self:chooseMods() end },
@@ -1090,20 +1230,31 @@ end
 
 function ZeD_MMNewGame:close() self:back() end
 
+-- NG4 (Nov 27 2026): the wheel scrolls the card while it runs past the tube
+function ZeD_MMNewGame:wheel(del)
+    local b = self._body
+    if not b then return false end
+    self.bodyScroll = math.max(0, math.min(b.max, (self.bodyScroll or 0) + del * ZeD.T.px(40)))
+    return true
+end
+
 -- ============================================================================
 -- THE MOUSE WHEEL: whichever panel the engine hands it to, the view's window gets it
 -- ============================================================================
 -- This file starts the chain: MM.wheel here answers Load Game only, and each other window's
 -- file wraps it for its own view (falling through to the one before).
 function MM.wheel(del)
+    if MM.view == "newgame" and MM.root and MM.root.newWin then return MM.root.newWin:wheel(del) end   -- (NG4)
     if MM.view ~= "load" or not MM.root then return false end
     return MM.root.loadWin:wheel(del)
 end
 function ZeD_MMGlass:onMouseWheel(del) return MM.wheel(del) end
 function ZeD_MMLoad:onMouseWheel(del) return MM.wheel(del) end
+function ZeD_MMNewGame:onMouseWheel(del) return MM.wheel(del) end
 function ZeD_MMDesk:onMouseWheel(del) return MM.wheel(del) end
 
 --- The shared helpers, MM.ui: nearly every ZeD_MainMenu*.lua window (Mods, Options, Sandbox, the
 --- desk's notes and mail, ...) and Sandbox in game draw their bands, fields and boxes with these.
 MM.ui = { insetBox = insetBox, newEntry = newEntry, styleEntry = styleEntry, placeOnTube = placeOnTube,
-          stripSpecs = stripSpecs, drawStripAndButtons = drawStripAndButtons, plain = plain }
+          stripSpecs = stripSpecs, drawStripAndButtons = drawStripAndButtons, plain = plain,
+          typeIn = typeIn, fieldStop = fieldStop }

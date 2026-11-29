@@ -118,6 +118,57 @@ local function withAlpha(out, c, a)
 end
 
 local _btnHelpR = {}
+-- ----- LITE BUTTONS (beta 21, the director, Nov 18 2026) -----
+-- "more basic buttons (not the double border, maybe bolder, full color)... the positive and negative choice that the
+-- user makes in the accessibility menu." In Lite a button has one line two hairlines thick and is filled: the answer
+-- a window is for (primary, or a confirm's default) in the game's good color, a destructive one (danger) or a
+-- Cancel or No in its bad color, the way the game's own accept and cancel buttons are drawn (ISButton: the color at
+-- a quarter under the words, half on hover, the line at full). Every other button keeps the theme's line, thicker.
+local LITE_FILL, LITE_HOVER = 0.25, 0.50
+local liteNo = nil   -- the words a No or Cancel button reads, in this language (sentence case, as drawn)
+local function isNoWord(text)
+    if not liteNo then
+        liteNo = {}
+        for _, k in ipairs({ "UI_Cancel", "UI_btn_cancel", "UI_No", "UI_btn_no", "UI_ZeD_Options_Discard", "UI_ZeD_MMWord_DiscardChanges" }) do
+            local ok, t = pcall(function() return k:find("^UI_ZeD_") and ZeD.tr(k) or getText(k) end)
+            if ok and t and t ~= k then liteNo[ZeD.btnCase(t)] = true end
+        end
+    end
+    return liteNo[text] == true
+end
+local function coreRGB(fn, dr, dg, db)
+    local ok, c = pcall(function() return getCore()[fn](getCore()) end)
+    if ok and c then
+        local ok2, r, g, b = pcall(function() return c:getR(), c:getG(), c:getB() end)
+        if ok2 and r then return r, g, b end
+    end
+    return dr, dg, db
+end
+--- True while ZeD is in Lite (ZeD.Settings.lite; false before the settings load).
+function ZeD.Molecules.lite()
+    return ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite() or false
+end
+--- The Lite colors: "good", "bad" or nil (plain) for a button, and the game's good and bad colors.
+function ZeD.Molecules.liteKind(text, variant, opts)
+    if opts and opts.disabled then return nil end
+    if variant == "danger" then return "bad" end
+    if opts and opts.liteKind then return opts.liteKind end
+    if text and isNoWord(text) then return "bad" end
+    if variant == "primary" or (opts and opts.default) then return "good" end
+    return nil
+end
+function ZeD.Molecules.liteColor(kind)
+    if kind == "good" then return coreRGB("getGoodHighlitedColor", 0.2, 0.8, 0.3) end
+    if kind == "bad" then return coreRGB("getBadHighlitedColor", 0.9, 0.25, 0.25) end
+    return nil
+end
+-- a line two hairlines thick, on the button's own rounded corners
+local function liteBorder(A, panel, x, y, w, h, r, g, b, a)
+    local u = ZeD.T.hair
+    A.borderRounded(panel, x, y, w, h, r, g, b, a)
+    A.borderRounded(panel, x + u, y + u, w - 2 * u, h - 2 * u, r, g, b, a)
+end
+
 function ZeD.Molecules.drawButton(panel, x, y, w, h, text, variant, pressed, colors, opts)
     local T = ZeD.T
     local A = ZeD.Atoms
@@ -177,7 +228,18 @@ function ZeD.Molecules.drawButton(panel, x, y, w, h, text, variant, pressed, col
     -- accent double ring on a button that does nothing ("Craft" with nothing to
     -- make, "Restock 0:00") read as the focused default. Disabled wins.
     local borderColor, textColor
-    if opts.disabled then
+    local lite = ZeD.Molecules.lite and ZeD.Molecules.lite()
+    local liteK = lite and ZeD.Molecules.liteKind(text, variant, opts) or nil
+    if lite then
+        -- (Lite: no pulse, no accent; the kind's color filled under the words, the theme's text on it)
+        borderColor = T.borderS
+        textColor = T.text
+        if liteK then
+            local r, g, b = ZeD.Molecules.liteColor(liteK)
+            A.fillRounded(panel, x, y, w, h, r, g, b, (opts.hover and LITE_HOVER or LITE_FILL) * alpha)
+            borderColor = { r = r, g = g, b = b, a = 1 }
+        end
+    elseif opts.disabled then
         borderColor = T.borderS
         textColor = T.text
     elseif variant == "primary" then
@@ -214,7 +276,9 @@ function ZeD.Molecules.drawButton(panel, x, y, w, h, text, variant, pressed, col
     -- So: two lines on "primary", or on a red button that is the default answer
     -- (opts.default: a confirm's Delete); one line on the rest, and on any
     -- grayed button (a default that can't be pressed is not the default).
-    if not opts.disabled and (variant == "primary" or opts.default) then
+    if lite then
+        liteBorder(A, panel, x, y, w, h, borderColor.r, borderColor.g, borderColor.b, (borderColor.a or 1) * alpha)
+    elseif not opts.disabled and (variant == "primary" or opts.default) then
         A.borderDoubleRounded(panel, x, y, w, h, borderColor.r, borderColor.g, borderColor.b, (borderColor.a or 1) * alpha)
     else
         A.borderRounded(panel, x, y, w, h, borderColor.r, borderColor.g, borderColor.b, (borderColor.a or 1) * alpha)
@@ -268,7 +332,11 @@ end
 --              drawing the picture in (x, y, size) in `color` (alpha applied)
 -- @param opts  optional { hover, active, disabled, pressed, focus (mark opts or
 --              true), hint = its name (shown after the delay), id = a key for the
---              hint, help, win, iconSize (default 16u), tint }
+--              hint, help, win, iconSize (default 16u), tint,
+--              marks = a theme's mark set (T.marks): a ZeD pixel icon's mark in its color at rest, as the right-click
+--              menu's (Icon color, the director, Nov 22 2026), markKind = that mark's color by name ("blue", "red",
+--              "gold") where the button's own meaning picks it, else ZeD.PxIconStripMark's (a list for an icon of
+--              more than one mark: the Filter's red and blue), else ZeD.PxIconMark's }
 -- @return x, y, w, h
 local _icC, _icFocus, _icHint = {}, {}, {}
 -- (opts.hintSide: "right" / "left" for a button in a column; the focus's balloon shows without the pause)
@@ -301,7 +369,11 @@ function ZeD.Molecules.drawIconButton(panel, x, y, size, icon, opts)
         end
     end
     local bc = active and T.accent or (onFocus and T.textOnFocus or T.borderS)
-    A.borderRounded(panel, x, y, size, size, bc.r, bc.g, bc.b, (bc.a or 1) * alpha)
+    if ZeD.Molecules.lite and ZeD.Molecules.lite() then   -- (Lite, beta 21: the bolder single line)
+        liteBorder(A, panel, x, y, size, size, bc.r, bc.g, bc.b, (bc.a or 1) * alpha)
+    else
+        A.borderRounded(panel, x, y, size, size, bc.r, bc.g, bc.b, (bc.a or 1) * alpha)
+    end
 
     local ic = active and T.textOnAccent or (onFocus and T.textOnFocus or (opts.tint or T.text))
     local isz = math.min(opts.iconSize or T.px(16), size - T.px(4))
@@ -311,8 +383,13 @@ function ZeD.Molecules.drawIconButton(panel, x, y, size, icon, opts)
     if type(icon) == "function" then
         icon(panel, ix, iy, isz, withAlpha(_icC, ic, alpha))
     elseif type(icon) == "string" then
-        -- a ZeD pixel icon by its id: its drawing for this box, pixel for pixel
-        A.drawPxIcon(panel, icon, ix, iy, isz, (ic.a or 1) * alpha, ic)
+        -- a ZeD pixel icon by its id: its drawing for this box, pixel for pixel. Its mark colored at rest only, as the
+        -- menu's: not lit, not pointed at, not under the pad's focus (those draw the whole icon in one tint), not in a
+        -- caller's own tint (a bin in the warning color). (Icon color, the director, Nov 22 2026)
+        local mk = opts.marks
+        if mk and (active or onFocus or opts.tint or (opts.hover and not opts.disabled)) then mk = nil end
+        local kind = mk and (opts.markKind or (ZeD.PxIconStripMark and ZeD.PxIconStripMark[icon])) or nil
+        A.drawPxIcon(panel, icon, ix, iy, isz, (ic.a or 1) * alpha, ic, mk, kind)
     elseif icon then
         A.drawIcon(panel, icon, ix, iy, isz, (ic.a or 1) * alpha, ic)
     end
@@ -754,6 +831,9 @@ function ZeD_SearchField:createChildren()
     if ZeD.Text and ZeD.Text.ownPlaceholder then ZeD.Text.ownPlaceholder(entry, self.placeholder or "")
     else entry:setPlaceholderText(self.placeholder or "") end
     self._shownPlaceholder = self.placeholder or ""
+    -- the box's own clear X, as the game's recipe filter has it; clearing changes the text, which update() below
+    -- sees and sends to onFilter like a keystroke (QA K1-10)
+    pcall(function() entry:setClearButton(true) end)
     entry.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
     entry.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     entry.onCommandEntered = function()
@@ -834,7 +914,7 @@ function ZeD_TextEntry:new(x, y, w, h, placeholder)
     setmetatable(o, self)
     self.__index = self
     o.placeholder = placeholder or ""
-    o.onSubmit = nil     -- callback: function(self, text) — fires on Ctrl+Enter
+    o.onSubmit = nil     -- callback: function(self, text) — fires on Enter (then Enter makes no new line)
     o.maxLines = 3
     o.maxLength = 500
     o.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
@@ -855,6 +935,13 @@ function ZeD_TextEntry:createChildren()
     -- Apply ZeD token colors to vanilla component
     entry.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
     entry.borderColor = { r = T.borderS.r, g = T.borderS.g, b = T.borderS.b, a = T.borderS.a }
+    -- (QA B2, Nov 27 2026: Enter in the quick note wrote nothing; the inner box kept the game's
+    -- empty onCommandEntered. A one-line box sends Enter here; a box of more lines takes Enter
+    -- as a new line instead, which prerender below turns into the submit. Without an onSubmit
+    -- both leave the box as the game has it.)
+    entry.onCommandEntered = function()
+        if self.onSubmit then self.onSubmit(self, entry:getText() or "") end
+    end
     self:addChild(entry)
     self._entry = entry
 end
@@ -864,6 +951,15 @@ function ZeD_TextEntry:prerender()
     if self._entry then
         self._entry:setWidth(self.width)
         self._entry:setHeight(self.height)
+        -- a box with an onSubmit: the new line Enter put in is the submit (the line itself dropped)
+        if self.onSubmit then
+            local text = self._entry:getText() or ""
+            if text:find("\n", 1, true) then
+                local flat = text:gsub("\n", "")
+                self._entry:setText(flat)
+                self.onSubmit(self, flat)
+            end
+        end
     end
 end
 
@@ -952,7 +1048,13 @@ end
 -- This avoids Java child event dispatch issues entirely.
 
 ZeD_ScrollbarState = {}
-ZeD_ScrollbarState.__index = ZeD_ScrollbarState
+-- width and arrowH, unless a caller sets them, are the token's at each read: a bar made before a text-size or
+-- UI-scale change keeps the width its x was placed by (QA's scroll bar audit: a 1-3 px gap at its right after
+-- Small to Large on Equipment, Thermal and most tabs, Nov 25 2026)
+ZeD_ScrollbarState.__index = function(o, k)
+    if k == "width" or k == "arrowH" then return ZeD.T.sp.scrollbarW end
+    return ZeD_ScrollbarState[k]
+end
 
 function ZeD_ScrollbarState:new()
     local o = {}
@@ -960,9 +1062,8 @@ function ZeD_ScrollbarState:new()
     local T = ZeD.T
     o.x = 0
     o.y = 0
-    o.width = T.sp.scrollbarW
+    -- (width, arrowH: the token's, read live by __index; arrows are square)
     o.height = T.px(100)
-    o.arrowH = T.sp.scrollbarW    -- arrows are square
     o.reserveBottom = 0           -- pixels to leave empty at the bottom
                                   -- (for grow box / resize grip integration)
     o.scrollPos = 0               -- 0.0 to 1.0
@@ -1015,13 +1116,27 @@ function ZeD_ScrollbarState:setScrollPos(pos)
 end
 
 --- Draw the scrollbar onto a parent panel at (self.x, self.y)
+--- Its outline lands on the frame's line: the box is drawn one hairline past its right, top and bottom, where
+--- the divider, heading rule and footer rule are, so the edge is one line, not two (the director, Nov 25 2026:
+--- "one consistent 1 pixel line on the edges"). The press area is the bar's own rect, as before. A bar whose
+--- rect already holds the frame's line on a side says so: self.inRight / inTop / inBottom (the Messages window's
+--- right edge, the item card lying over a tab at its right). Over a grow box (reserveBottom) the bottom stays.
 function ZeD_ScrollbarState:draw(panel)
     if not self.visible then return end
     local T = ZeD.T
     local A = ZeD.Atoms
+    local hl = T.px(1)
+    local outR = self.inRight and 0 or hl
+    local outT = self.inTop and 0 or hl
+    local outB = (self.inBottom or (self.reserveBottom or 0) > 0) and 0 or hl
+    -- (past the panel's own edge too: the Character drawer's divider and footer rule are drawn just outside the
+    -- drawer panel, and the bar's line has to land on them; QA's hand measures, Nov 25 2026. A bar at a window's
+    -- own edge, whose rect holds the frame's line, says so with inRight / inTop / inBottom: the console, Messages.)
     local ox = self.x
-    local oy = self.y
-    local w = self.width
+    local oy = self.y - outT
+    local w = self.width + outR
+    local fullH = self.height + outT + outB
+    local aH = (self.arrowH > 0) and (self.arrowH + outR) or 0   -- (the arrows stay square at the drawn width)
 
     -- Clear stale hover states when mouse is outside the scrollbar rect
     if not self.dragging then
@@ -1037,25 +1152,26 @@ function ZeD_ScrollbarState:draw(panel)
     end
 
     -- Track — extends from below up arrow to above the reserved bottom (grow box)
-    local trackH = self:getTrackHeight()
-    A.drawScrollTrack(panel, ox, oy + self.arrowH, w, trackH)
+    local trackH = fullH - aH * 2 - (self.reserveBottom or 0)
+    A.drawScrollTrack(panel, ox, oy + aH, w, trackH)
 
     -- (arrowH 0: a list too short for them, MM.scrollBar; the track takes the whole height)
-    if self.arrowH > 0 then
+    if aH > 0 then
         -- Up arrow
         local upState = self.upPressed and "active" or (self.upHover and "hover" or "default")
-        A.drawScrollArrow(panel, ox, oy, self.arrowH, "up", upState)
+        A.drawScrollArrow(panel, ox, oy, aH, "up", upState)
 
         -- Down arrow — sits flush against the top of the reserved area (grow box)
-        local downY = oy + self.arrowH + trackH
+        local downY = oy + aH + trackH
         local downState = self.downPressed and "active" or (self.downHover and "hover" or "default")
-        A.drawScrollArrow(panel, ox, downY, self.arrowH, "down", downState)
+        A.drawScrollArrow(panel, ox, downY, aH, "down", downState)
     end
 
-    -- Thumb
+    -- Thumb (where the press reads it, within a hairline: the drawn track is the press track's size and a little)
     if self.barSizeRatio < 1.0 then
-        local thumbY = self:getThumbY()
-        local thumbH = self:getThumbHeight()
+        local thumbH = math.min(self:getThumbHeight(), math.max(0, trackH))
+        local range = trackH - thumbH
+        local thumbY = aH + ((range > 0) and math.floor(range * self.scrollPos) or 0)
         local bg
         if self.dragging then
             bg = T.accent
@@ -1199,6 +1315,8 @@ function ZeD.Molecules.scrollBar(panel, win, key, x, y, w, h, scroll, total, set
     sb.arrowH = (h >= w * 2 + T.px(24)) and w or 0
     sb.visible = true
     sb.lineH = opts and opts.step or nil
+    -- the sides whose frame line is inside the bar's rect (a window's own edge): drawn there, not one hairline past
+    sb.inRight, sb.inTop, sb.inBottom = opts and opts.inRight or nil, opts and opts.inTop or nil, opts and opts.inBottom or nil
     sb.rangePx = maxS
     sb._set, sb._max = set, maxS
     sb:setBarSize(view / math.max(1, total))
@@ -1342,6 +1460,14 @@ function ZeD_DragState:drawGhost(panel)
     local fontH  = ZeD.TM:MeasureStringY(T.fontF3, "0")
     local gw     = T.px(58)
     local gh     = T.px(48) + fontH + pad
+    -- (KISS #19) over a container that cannot take what is carried: the chip turns the danger color and reads "No room"
+    local noRoom = false
+    if ZeD.InventoryRenderer and ZeD.InventoryRenderer.dragNoRoom then
+        local okR, bad = pcall(ZeD.InventoryRenderer.dragNoRoom, ZeD.playerNumOf(panel))
+        noRoom = okR and bad and true or false
+    end
+    local roomWord = noRoom and ZeD.tr("UI_ZeD_Drag_NoRoom") or nil
+    if roomWord then gw = math.max(gw, ZeD.TM:MeasureStringX(T.fontF3, roomWord) + pad * 2) end
 
     -- Convert screen coords to panel-local, offset so cursor is top-left
     local lx = self.ghostX - panel:getAbsoluteX() + T.px(12)
@@ -1367,7 +1493,7 @@ function ZeD_DragState:drawGhost(panel)
     -- Background + border
     local bg = T.surf2
     panel:drawRect(lx, ly, gw, gh, 0.85, bg.r, bg.g, bg.b)
-    local bc = T.accent
+    local bc = noRoom and T.danger or T.accent
     panel:drawRectBorder(lx, ly, gw, gh, 0.9, bc.r, bc.g, bc.b)
 
     -- Icon (centered horizontally)
@@ -1380,6 +1506,12 @@ function ZeD_DragState:drawGhost(panel)
     -- Weight (right) and quantity (left) below icon
     local ty = ly + pad + iconSz + pad
     local tc = T.textSec
+    if roomWord then
+        -- (KISS #19) the words replace the count and the weight while it cannot go in
+        local dc = T.danger
+        panel:drawText(roomWord, lx + math.floor((gw - ZeD.TM:MeasureStringX(T.fontF3, roomWord)) / 2), ty, dc.r, dc.g, dc.b, 1, T.fontF3)
+        return
+    end
     local wt = string.format("%.1f", item:getUnequippedWeight())
     local wx = lx + gw - pad - ZeD.TM:MeasureStringX(T.fontF3, wt)
     if self.ghostCount > 1 then
@@ -1563,8 +1695,21 @@ function ZeD_Dropdown:render()
                 ZeD.Atoms.drawTriangleDown(self, self.width - T.px(12), listY + listH - T.px(8), T.px(5), ac)
             end
         end
+
+        -- the open list tells ZeD.Popups it was drawn: the box and its list count as inside; a press elsewhere,
+        -- the owner hiding it (another tab), an action or a walk shuts it (the director, Nov 23 2026).
+        -- popKey / popPlayer: set by the owner (ForagingTab: "forage:focus", its window's player)
+        if ZeD.Popups then
+            if not self._popSlot then self._popSlot = self.popKey or ("dropdown@" .. tostring(self)) end
+            local po = ZeD.Popups.opts(self, self._popSlot, ZeD_Dropdown.listIsOpen, self.popPlayer)
+            ZeD.Popups.shownAt(po.key, self, ZeD_Dropdown.closeList, po, 0, 0, self.width, listY + listH)
+        end
     end
 end
+
+-- ZeD.Popups' hooks: open while isOpen; the shut is the outside click's (onOtherBodyClick)
+function ZeD_Dropdown.listIsOpen(dd) return dd.isOpen == true end
+function ZeD_Dropdown.closeList(dd) dd:onOtherBodyClick() end
 
 function ZeD_Dropdown:onMouseDown(x, y)
     if self.disabled then return true end
@@ -1636,6 +1781,8 @@ function ZeD_Dropdown:onMouseWheel(del)
     return false
 end
 
+-- (shut the open list. The engine never calls it; ZeD.Popups does, on a press outside it or when it was not
+-- drawn: ZeD_Dropdown.closeList)
 function ZeD_Dropdown:onOtherBodyClick()
     if self.isOpen then
         self.isOpen = false
@@ -1855,7 +2002,10 @@ function ZeD.Molecules.drawTabHeader(panel, x, y, w, text, expanded, hovered, no
 
     -- Bottom 1px rule extending edge-to-edge with the inventory column header
     -- on the opposite panel — same divider line, no bg fill.
-    ZeD.Atoms.drawDividerH(panel, x, y + h - T.px(1), fullW, true)
+    -- (its bottom on the strip's bottom at every weight: in High Contrast the rule is two hairlines, and drawn from
+    -- h - 1 its second one lay under the tab's first row, hidden by the rows and showing in a scroll bar's column, so
+    -- the bar's top read twice the rule's weight; QA's HC hand measures, Nov 25 2026)
+    ZeD.Atoms.drawDividerH(panel, x, y + h - T.px(1) - (T.line(T.borderW) - T.line(1)), fullW, true)   -- (unchanged at one hairline)
 
     return h
 end
@@ -1875,32 +2025,76 @@ function ZeD.Molecules.getTabPadTop()
     return ZeD.T.px(TAB_HEADER_PAD_T)
 end
 
---- Compute Zone A two-column layout (figure left, stats right).
--- Call once per frame. Returns a table of pixel positions.
--- @param x, y   Top-left of the content area (y should include padTop)
--- @param w      Full tab content width
--- @param figW   Body figure width
--- @param figH   Body figure height
--- @return table { figX, figY, rightX, rightY, rightW, leftW }
-function ZeD.Molecules.layoutZoneA(x, y, w, figW, figH)
+-- ============================================================================
+-- THE BODY FIGURE IN ITS FRAME (Figure frame, the director, Nov 22 2026)
+-- "I think the skeleton needs to take up half of the card. And it sits in a frame just like the vehicle and its
+-- parts sit in a frame taking up half a card." The frame copies the Vehicle tab's pane (MechanicsTab.lua): a one-unit
+-- line in T.borderS (the line beside the car's pane), the window's own surface inside it (no fill, no grid), and the
+-- figure kept PAD = 10 units in from its edges. Used by the Health, Thermal and Equipment defense tabs (through
+-- layoutZoneA) and the medical check card (ObjectCardMedic.lua).
+-- ============================================================================
+local FIG_FRAME_INSET = 10   -- figure to frame line, design units (MechanicsTab's PAD) (Figure frame, the director, Nov 22 2026)
+
+--- Lay out the figure's frame and its text in the span x .. x + w.
+-- Wide enough: the frame takes the left half, a column gap, the text the right half. Too narrow for halves (a half
+-- cannot hold the figure at its art zoom inside the inset: the 220 drawer card): the frame takes the whole width and
+-- the text goes under it. The skeleton is centered in the frame at a WHOLE zoom (screen px per art px), the largest
+-- that fits the frame's inside, never above T.art (the zoom pixel art draws at: 1 at 1080p and 1280x800, 2 at 4K at
+-- 1.75) and never below 1, so the pixel art stays crisp; the frame is as tall as the figure at that zoom plus the inset.
+-- @return { two, zoom, frameX, frameY, frameW, frameH, figX, figY, figW, figH, rightX, rightY, rightW }
+function ZeD.Molecules.figureFrame(x, y, w)
     local T = ZeD.T
-    -- Pass contentW (post-scroll) as w so rightW is correct with or without scrollbar.
-    -- Layout: [8px] [220px figure] [10px gap] [rightW] [8px right pad]
-    -- With scroll (w=466):    rightW = 466-238-8 = 220
-    -- Without scroll (w=480): rightW = 480-238-8 = 234
-    local leftX  = x + T.px(TAB_HEADER_PAD)          -- 8px outer left pad
-    local leftW  = T.sp.figureW                      -- the figure column: the figure at its whole zoom
-    local rightX = leftX + leftW + T.px(TAB_COL_GAP) -- +10px column gap
-    local rightW = w - T.px(TAB_HEADER_PAD) - rightX + x  -- fills to 8px from right edge
-    return {
-        figX   = leftX + math.floor((leftW - figW) / 2),  -- figure centered in 220px column
-        figY   = y,
-        leftX  = leftX,
-        leftW  = leftW,
-        rightX = rightX,
-        rightY = y,
-        rightW = rightW,
+    local inset = T.px(FIG_FRAME_INSET)
+    local gap = T.px(TAB_COL_GAP)
+    local art = T.art or 1
+    -- the canvas in art pixels (106 x 254): T.sp.figureW / H are the canvas at the art zoom
+    local cw, ch = T.sp.figureW / art, T.sp.figureH / art
+    local half = math.floor((w - gap) / 2)
+    -- halves only where a half holds the figure at its art zoom inside the inset; else stack, the frame full width
+    local two = half - inset * 2 >= T.sp.figureW
+    local frameW = two and half or w
+    -- the largest whole zoom that fits inside the frame, capped at the art zoom, at least 1
+    local zoom = math.floor((frameW - inset * 2) / cw + 1e-6)
+    if zoom > art then zoom = art end
+    if zoom < 1 then zoom = 1 end
+    local figW, figH = cw * zoom, ch * zoom
+    local frameH = figH + inset * 2
+    local L = {
+        two = two, zoom = zoom,
+        frameX = x, frameY = y, frameW = frameW, frameH = frameH,
+        figX = x + math.floor((frameW - figW) / 2),   -- centered across the frame
+        figY = y + inset,
+        figW = figW, figH = figH,
     }
+    if two then
+        L.rightX, L.rightY, L.rightW = x + half + gap, y, w - half - gap
+    else
+        L.rightX, L.rightY, L.rightW = x, y + frameH + T.px(8), w   -- under the frame (the stacked card's 8-unit gap)
+    end
+    return L
+end
+
+--- The height a figure layout takes with a text column rightH tall: beside the frame, the taller of the two;
+--- stacked, the frame, the gap and the text.
+function ZeD.Molecules.figureZoneH(L, rightH)
+    return math.max(L.frameH, (L.rightY - L.frameY) + (rightH or 0))
+end
+
+--- Draw the frame of a figureFrame / layoutZoneA layout: the Vehicle tab pane's one-unit T.borderS line, no fill.
+function ZeD.Molecules.drawFigureFrame(panel, L)
+    local T = ZeD.T
+    ZeD.Atoms.frame(panel, L.frameX, L.frameY, L.frameW, L.frameH, T.borderS, nil, T.px(1))
+end
+
+--- Compute Zone A two-column layout (figure left in its frame, stats right) for a tab.
+-- Call once per frame. Returns figureFrame's table for the tab's content less its 8-unit side pads.
+-- @param x, y   Top-left of the content area (y should include padTop)
+-- @param w      Full tab content width (pass contentW, post-scroll, so rightW is right with or without scrollbar)
+-- (Figure frame, the director, Nov 22 2026: the figure's 106-unit column and its 10-unit gap gave way to halves;
+-- at 1x a 466 content width is 8 + 220 frame + 10 + 220 text + 8)
+function ZeD.Molecules.layoutZoneA(x, y, w)
+    local pad = ZeD.T.px(TAB_HEADER_PAD)
+    return ZeD.Molecules.figureFrame(x + pad, y, w - pad * 2)
 end
 
 -- ============================================================================
@@ -1932,8 +2126,10 @@ function ZeD.Molecules.drawStatRow(panel, x, y, w, label, value, valueColor, lab
     local labelY = y + math.floor((rowH - labelH) / 2)
     local valueY = y + math.floor((rowH - valueH) / 2)
 
-    -- Label: sentence case (a caps string from upstream reads in sentence case), secondary color
-    local lc = T.textSec
+    -- Label: sentence case (a caps string from upstream reads in sentence case), dim gray (QA's visual noise audit
+    -- 47, Nov 20 2026: in textSec, the accent at run time, the brightest color on a card sat on its least important
+    -- words and vied with the lit tab and the main button; dim gray, as the Fishing tab has its labels)
+    local lc = T.textDim
     local A = ZeD.Atoms
     local caseLabel = A.truncateText(ZeD.textCase(label or ""), lblFont, w)
     local labelW = ZeD.TM:MeasureStringX(lblFont, caseLabel)
@@ -2657,9 +2853,10 @@ end
 ---                 ... } (a chip left out: the pointer is tested here); win }
 --- @return height
 local FLAG_CHIPS = {
-    { kind = "fav",     glyph = "*", key = "UI_ZeD_Card_ChipFav" },
-    { kind = "nocraft", glyph = "o", key = "UI_ZeD_Card_ChipNoCraft" },
-    { kind = "dispose", glyph = "x", key = "UI_ZeD_Card_ChipDispose" },
+    -- (the help line over each mark is the game's own word for the action, as the action strip's tooltips: QA K1-13)
+    { kind = "fav",     glyph = "*", key = "UI_ZeD_Card_ChipFav",     tipOn = "ContextMenu_Unfavorite",     tipOff = "IGUI_CraftUI_Favorite" },
+    { kind = "nocraft", glyph = "o", key = "UI_ZeD_Card_ChipNoCraft", tipOn = "ContextMenu_UnsetNoRecipes", tipOff = "ContextMenu_SetNoRecipes" },
+    { kind = "dispose", glyph = "x", key = "UI_ZeD_Card_ChipDispose", tipOn = "ContextMenu_Wanted",         tipOff = "ContextMenu_Unwanted" },
 }
 local _chipOpts = {}
 function ZeD.Molecules.drawCardFlagStrip(panel, x, y, w, marks, compact, outRects, opts)
@@ -2683,16 +2880,10 @@ function ZeD.Molecules.drawCardFlagStrip(panel, x, y, w, marks, compact, outRect
     local chipH  = T.px(A.FLAG_CHIP_H)
     local rowY   = y + math.floor((h - chipH) / 2)
 
-    -- "Marked" label (left, dim)
-    local lblText  = A.textCase(ZeD.tr("UI_ZeD_Card_Marked"))
-    local labelTY  = y + math.floor((h - labelH) / 2)
-    local labelC   = T.textDim
-    panel:drawText(lblText, x + padX, labelTY,
-        labelC.r, labelC.g, labelC.b, labelC.a, font)
-    local lblW = ZeD.TM:MeasureStringX(font, lblText)
-
-    -- Three chips — composes Atoms.drawFlagChip ×3, each with its hover and focus
-    local cursorX = x + padX + lblW + lblPadR
+    -- (QA's visual noise audit 34, Nov 20 2026: the word "Marked" before the four buttons is gone; each names itself
+    -- in its hint and its help line)
+    local labelTY  = y + math.floor((h - labelH) / 2)   -- (the Lists words' line, below)
+    local cursorX = x + padX
     local hov = opts.hover
     for _, c in ipairs(FLAG_CHIPS) do
         local k = c.kind
@@ -2705,32 +2896,44 @@ function ZeD.Molecules.drawCardFlagStrip(panel, x, y, w, marks, compact, outRect
         if outRects then outRects[k] = outRects[k] or {} end
         cw = A.drawFlagChip(panel, cursorX, rowY, k, marks and marks[k] or false, c.glyph, label,
             outRects and outRects[k] or nil, compact, o)
+        -- the mark's help line while the pointer is on it (QA K1-13)
+        if o.hover and ZeD.Help and ZeD.Help.set then
+            ZeD.Help.set(opts.win or panel, ZeD.tr((marks and marks[k]) and c.tipOn or c.tipOff))
+        end
         cursorX = cursorX + cw + gap
     end
 
-    -- The fourth mark: Lists, lit in the accent when the item
-    -- is on any loadout or outfit (marks.lists; nil: no button), its words after it
-    -- (marks.listsText, "in 1 loadout", in T.textDim while there is room: the lit icon is the status)
-    if marks and marks.lists ~= nil then
-        local label = ZeD.tr("UI_ZeD_Lists_Lists")
+    -- An add-on's marks after the three (ZeD.ItemCard.addMark; Loadouts' Lists, lit in the accent when the
+    -- item is on any loadout or outfit): marks[id] (nil: no button), its words after it (marks[id .. "Text"],
+    -- "in 1 loadout", in T.textDim while there is room: the lit icon is the status), its help marks[id .. "Hint"]
+    local IC = ZeD.ItemCard
+    for _, def in ipairs(marks and IC and IC._marks and IC._marks.list or NO_OPTS) do
+      local k = def.id
+      if marks[k] ~= nil then
+        local label = ZeD.tr(def.label or k)
+        if def.icon and type(A.FLAG_ICON) == "table" and not A.FLAG_ICON[k] then A.FLAG_ICON[k] = def.icon end
         local cw = A.flagChipW(label, compact)
         local o = _chipOpts
-        if hov and hov.lists ~= nil then o.hover = hov.lists
+        if hov and hov[k] ~= nil then o.hover = hov[k]
         else o.hover = A.mouseIn(panel, cursorX, rowY, cw, chipH) end
-        o.focus = partFocus(opts, "lists")
-        if outRects then outRects.lists = outRects.lists or {} end
-        cw = A.drawFlagChip(panel, cursorX, rowY, "lists", marks.lists and true or false, nil, label,
-            outRects and outRects.lists or nil, compact, o)
-        if o.hover and marks.listsHint and ZeD.Help and ZeD.Help.set then ZeD.Help.set(opts.win or panel, marks.listsHint) end
+        o.focus = partFocus(opts, k)
+        if outRects then outRects[k] = outRects[k] or {} end
+        cw = A.drawFlagChip(panel, cursorX, rowY, k, marks[k] and true or false, nil, label,
+            outRects and outRects[k] or nil, compact, o)
+        local hint = marks[def._hintKey]
+        if o.hover and hint and ZeD.Help and ZeD.Help.set then ZeD.Help.set(opts.win or panel, hint) end
         cursorX = cursorX + cw + gap
-        local s = marks.listsText
+        local s = marks[def._textKey]
         if s and s ~= "" then
             local room = x + w - padX - cursorX
-            if ZeD.TM:MeasureStringX(font, s) <= room then
+            local sw = ZeD.TM:MeasureStringX(font, s)
+            if sw <= room then
                 local dc = T.textDim
                 panel:drawText(s, cursorX, labelTY, dc.r, dc.g, dc.b, dc.a or 1, font)
+                cursorX = cursorX + sw + gap   -- (a next mark starts after the words)
             end
         end
+      end
     end
 
     return h
@@ -2865,9 +3068,10 @@ function ZeD.Molecules.drawCardStatRow(panel, x, y, w, label, value, valueClass,
     local labelY = y + math.floor((rowH - labelH) / 2)
     local valueY = y + math.floor((rowH - valueH) / 2)
 
-    -- Label: F1 mono bold in sentence case, the accent as legible text (not toneLo)
+    -- Label: F1 mono bold in sentence case, dim gray (QA's visual noise audit 47, Nov 20 2026: the accent here made
+    -- the card's least important words its brightest; as drawStatRow's)
     local lblText = ZeD.textCase(label or "")
-    local lc      = T.accentText
+    local lc      = T.textDim
     -- the status: the caller's square, else the value class's (default words either way)
     dotColor = dotColor or _statClassMark(valueClass, T)
     panel:drawText(lblText, x, labelY,
@@ -3079,8 +3283,29 @@ function ZeD.Molecules.drawFactsRow(panel, x, y, w, label, value, valueClass, is
     local markSq, markGap = T.px(6), T.px(5)
     local markW = markC and (markSq + markGap) or 0
     local labelStr = label or ""
-    local labelRoom = w - indent - vw - markW - T.px(8)
-    if needsProbe then labelRoom = labelRoom - T.px(10) end   -- the "*" badge after the label
+    local badgeW = needsProbe and T.px(10) or 0   -- the "*" badge after the label
+    local rowW = w - indent                        -- the width the row really has
+    local labelRoom = rowW - vw - markW - T.px(8) - badgeW
+    local labelNeed = ZeD.TM:MeasureStringX(labelFont, labelStr)
+
+    -- WRAP (QA B8-1): the value never draws left of x. When value plus square is wider than the row, or leaves the
+    -- label less room than it needs and under half the row, the label stays alone on line 1 and the value goes on
+    -- line 2, right-aligned (as drawCardStatRow's wrapValue does), cut with "..." only if the whole row is too narrow
+    local lineTwo = (vw + markW > rowW) or (labelRoom < labelNeed and labelRoom < rowW / 2)
+    local lines = 1
+    local vRowY = y     -- the top of the line the value sits on
+    if lineTwo then
+        lines = 2
+        vRowY = y + rowH
+        local vRoom = w - markW
+        if vw > vRoom and vRoom > 0 then
+            vStr = ZeD.Atoms.truncateText(vStr, valueFont, vRoom)
+            vw   = ZeD.TM:MeasureStringX(valueFont, vStr)
+        end
+        labelRoom = rowW - badgeW   -- the label has line 1 to itself
+    end
+    -- never hand truncateText a room of 0 or less (QA B8-1)
+    if labelRoom < 0 then labelRoom = 0 end
     labelStr = ZeD.Atoms.truncateText(labelStr, labelFont, labelRoom)
     panel:drawText(labelStr, x + indent, labelY,
         labelC.r, labelC.g, labelC.b, labelC.a or 1, labelFont)
@@ -3099,13 +3324,15 @@ function ZeD.Molecules.drawFactsRow(panel, x, y, w, label, value, valueClass, is
     end
 
     local vc   = _resolveStatValColor(valueClass, T)
-    panel:drawText(vStr, x + w - vw, valueY,
+    local vValueY = vRowY + math.floor((rowH - valueH) / 2)
+    -- x + w - vw never lands left of x now: the value fits the row or was cut above (QA B8-1)
+    panel:drawText(vStr, x + w - vw, vValueY,
         vc.r, vc.g, vc.b, vc.a or 1, valueFont)
     if markC then
-        ZeD.Atoms.drawStatusDot(panel, x + w - vw - markW, y + math.floor((rowH - markSq) / 2), markC, markSq)
+        ZeD.Atoms.drawStatusDot(panel, x + w - vw - markW, vRowY + math.floor((rowH - markSq) / 2), markC, markSq)
     end
 
-    return rowH
+    return rowH * lines   -- callers advance y by this, so line 2 never overlaps the row below (QA B8-1)
 end
 
 -- ============================================================================
@@ -3530,15 +3757,15 @@ end
 
 local RECIPE_ROW_H = 24   -- design units; every use wraps it in T.px
 
--- a name cut to maxW with ".." (the recipe lists' own short ellipsis)
+-- a name cut to maxW with "..." (QA's visual audit B13, Nov 20 2026: three dots as everywhere else; was "..")
 local function cutName(tm, font, s, maxW)
     if tm:MeasureStringX(font, s) <= maxW then return s end
     local lo, hi = 1, #s
     while lo < hi do
         local mid = math.ceil((lo + hi) / 2)
-        if tm:MeasureStringX(font, string.sub(s, 1, mid) .. "..") <= maxW then lo = mid else hi = mid - 1 end
+        if tm:MeasureStringX(font, string.sub(s, 1, mid) .. "...") <= maxW then lo = mid else hi = mid - 1 end
     end
-    return string.sub(s, 1, lo) .. ".."
+    return string.sub(s, 1, lo) .. "..."
 end
 
 local _recTag = {}
@@ -3603,7 +3830,7 @@ function ZeD.Molecules.drawRecipeRow(panel, x, y, w, data, selected, hovered, pi
     -- Station tag (right, before the star): eats into name space
     local tagW = 0
     if data.tag and data.tag ~= "" then
-        tagW = A.tagW(data.tag, false)
+        tagW = A.tagW(data.tag, data.tagDanger and true or false)
         nameMaxW = nameMaxW - tagW - T.px(6)
     end
 
@@ -3632,9 +3859,12 @@ function ZeD.Molecules.drawRecipeRow(panel, x, y, w, data, selected, hovered, pi
 
     -- Station tag: the library tag (outline, F1, sentence case)
     if tagW > 0 then
+        -- (tagDanger: a Build row's skill it is short of, in the danger color with its mark, as the game's build
+        -- list writes it in red; the director's call 6, Nov 25 2026)
         local tg = _recTag
-        tg.textColor = onFocus and T.textOnFocus or nil
-        A.drawTag(panel, x + w - T.px(22) - tagW, y + math.floor((h - T.px(16)) / 2), data.tag, nil, tg)
+        tg.textColor = onFocus and T.textOnFocus or (data.tagDanger and (T.dangerText or T.danger) or nil)
+        A.drawTag(panel, x + w - T.px(22) - tagW, y + math.floor((h - T.px(16)) / 2), data.tag,
+            data.tagDanger and T.danger or nil, tg)
     end
 
     -- Star (right-aligned, hover-appear, accent when pinned)
@@ -3798,7 +4028,9 @@ function ZeD.Molecules.drawSlotRow(panel, x, y, w, data, selected, hovered, opts
     local tri = T.px(5)
     if alts then
         tagStr = tostring(data.altCount)
-        tagW = A.tagW(tagStr, true) + T.px(3) + tri
+        -- (QA's visual noise audit 30, Nov 20 2026: two colored squares on every ingredient row, the count's and the
+        -- alternatives tag's. One square per row: the count's; the tag is the number and its triangle.)
+        tagW = A.tagW(tagStr, false) + T.px(3) + tri
         nameMaxW = nameMaxW - tagW - T.px(6)
         if data.tag == "FUEL" then
             extraTag = ZeD.tr("UI_ZeD_Recipe_Fuel")
@@ -3822,7 +4054,7 @@ function ZeD.Molecules.drawSlotRow(panel, x, y, w, data, selected, hovered, opts
         tg.textColor = onFocus and T.textOnFocus or nil
         local ty = y + math.floor((h - T.px(16)) / 2)
         if alts then
-            local tw = A.drawTag(panel, cx, ty, tagStr, T.warning, tg)
+            local tw = A.drawTag(panel, cx, ty, tagStr, nil, tg)
             A.drawTriangleDown(panel, cx + tw + T.px(3), y + math.floor((h - tri) / 2), tri, onFocus and T.textOnFocus or T.textDim)
             if extraTag then
                 A.drawTag(panel, cx + tagW + T.px(6), ty, extraTag, nil, tg)
@@ -4483,11 +4715,13 @@ function ZeD.Molecules.drawContextBalloon(panel, centerX, apexY, state, T)
         a.x, a.y, a.w, a.h = x0 + r.x, y0 + r.y, r.w, r.h
     else
         a.x, a.y, a.w, a.h = x0 + centerX - 1, y0 + apexY - 1, 2, 1
+        -- (QA B12) no tail: the box centered on centerX (place puts the box's left edge INSET left of the tip)
+        if state.noTail then a.x = x0 + centerX - math.floor(Bn.layout(c).w / 2) + T.px(Bn.INSET) - 1 end
     end
     a.below = state.below and (y0 + state.below) or nil
     a.noFlip = state.noFlip
     local pref = (state.pointerDir == "up") and "below" or "above"
-    local x, y, w, h = Bn.draw(panel, c, a, pref, { key = state.key or sig, prio = 2, owner = panel })
+    local x, y, w, h = Bn.draw(panel, c, a, pref, { key = state.key or sig, prio = 2, owner = panel, noTail = state.noTail })
     if not x then return 0, 0, 0, 0 end
     return w, h, x, y
 end

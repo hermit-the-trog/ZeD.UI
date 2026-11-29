@@ -22,8 +22,9 @@
 --   * the order check: a mod that needs one under a later separator is red, and the band offers
 --     Move it up (the needed mod to the end of the section above)
 --   * Start separators from folders: one separator per folder with mods on, in the folders'
---     order, holding only those mods, then Unfiled; each section sorted by the mods' own rules;
---     asks first when the list has separators. Folders and separators never change each other.
+--     order, holding only those mods, with Unfiled in its place; each section in its mods' own order;
+--     asks first when the list has separators. Folders and separators never change each other. The mods in no folder
+--     keep their place under Unfiled (the director, Nov 18 2026).
 --   * built for 1,500 mods: the list's entries are worked out once per change (with the order
 --     page's own cache); each frame draws, and makes stops for, only the entries in sight
 -- ============================================================================
@@ -1017,17 +1018,19 @@ function ZeD_MMMods:sepFromFolders(confirmed)
     if self.confirm then self:setConfirm(false) end
     local helper = O.helperId()
     local by, rest, any = {}, {}, false
-    for _, id in ipairs(self.order) do
+    local firstAt, restAt = {}, nil   -- (where each folder's first mod, and the first unfiled mod, stood in the order)
+    for pos, id in ipairs(self.order) do
         -- (the pinned blocks and ZeD picks stay where they are: only the middle has sections)
         if id ~= helper and (self.oZone[id] or 2) == 2 then
             local fid = F.folderOf(id)
             if fid then
                 local t = by[fid]
-                if not t then t = {}; by[fid] = t end
+                if not t then t = {}; by[fid] = t; firstAt[fid] = pos end
                 t[#t + 1] = id
                 any = true
             else
                 rest[#rest + 1] = id
+                restAt = restAt or pos
             end
         end
     end
@@ -1041,12 +1044,26 @@ function ZeD_MMMods:sepFromFolders(confirmed)
             if ids and #ids > 0 then seps[#seps + 1] = { uid = O.newUid(), name = f.name, on = true, open = true, ids = ids, label = F.labelOf(f.id) } end
         end
     end
-    if #rest > 0 then seps[#seps + 1] = { uid = O.newUid(), name = ZeD.tr("UI_ZeD_Folders_Unfiled"), on = true, open = true, ids = rest } end
+    -- (the director, Nov 18 2026: the mods in no folder keep their place. Unfiled goes after the folder sections whose
+    -- first mod loaded before the first unfiled one, so a mod that loaded first stays first; it never quietly changes
+    -- which mod wins.)
+    if #rest > 0 then
+        local at = 1
+        for i, sp in ipairs(seps) do
+            local fid = nil
+            for k, ids in pairs(by) do if ids == sp.ids then fid = k end end
+            if fid and firstAt[fid] and restAt and firstAt[fid] < restAt then at = i + 1 end
+        end
+        table.insert(seps, at, { uid = O.newUid(), name = ZeD.tr("UI_ZeD_Folders_Unfiled"), on = true, open = true, ids = rest })
+    end
     self.oLo.seps, self.oLo.top = seps, {}
     self.oOffHere = {}
     self.oSepSel, self.oHeldSel = nil, nil
-    -- (each section sorted by the mods' own rules, never across a separator; nothing on or off)
-    self:orderLayout(true)
+    -- (each section keeps its mods in the order they had: the director, Nov 18 2026, "it never quietly changes what
+    -- wins". Laid out with Auto, the sections were sorted by the game's rule sort, which goes by mod id first, so
+    -- Expanded Media jumped ahead of ZeD-GUI. A mod that breaks its own rules there shows red in the check, as
+    -- anywhere; nothing on or off.)
+    self:orderLayout(false)
     local res = self:orderCheck()
     local made = ZeD.tr(#seps == 1 and "UI_ZeD_Seps_ProfCountOne" or "UI_ZeD_Seps_ProfCountMany", #seps)
     if res.nBad > 0 then self:say(ZeD.tr(res.nBad == 1 and "UI_ZeD_Seps_SayFromFoldersRedOne" or "UI_ZeD_Seps_SayFromFoldersRed", made, res.nBad))
@@ -1185,8 +1202,8 @@ function ZeD_MMMods:sepMenu(uid, anchor)
     items[#items + 1] = { text = ZeD.tr("UI_ZeD_Seps_MenuRename"), fn = function() self:sepAskRename(uid) end }
     items[#items + 1] = { text = ZeD.tr("UI_ZeD_Seps_MenuDelete"), fn = function() self:sepDelete(uid) end }
     items[#items + 1] = "-"
-    items[#items + 1] = { text = ZeD.tr("UI_ServerSettings_ButtonMoveUp"), disabled = k <= 1, fn = function() self:sepShift(uid, -1) end }
-    items[#items + 1] = { text = ZeD.tr("UI_ServerSettings_ButtonMoveDown"), disabled = k >= n, fn = function() self:sepShift(uid, 1) end }
+    items[#items + 1] = { text = ZeD.tr("UI_ZeD_Order_MoveUp"), disabled = k <= 1, fn = function() self:sepShift(uid, -1) end }
+    items[#items + 1] = { text = ZeD.tr("UI_ZeD_Order_MoveDown"), disabled = k >= n, fn = function() self:sepShift(uid, 1) end }
     items[#items + 1] = "-"
     items[#items + 1] = { text = ZeD.tr("UI_ZeD_Seps_BtnNew"), fn = function() self:sepAskNew() end }
     if F.any() then items[#items + 1] = { text = ZeD.tr("UI_ZeD_Seps_BtnReplace"), fn = function() self:sepFromFolders(false) end } end
@@ -1272,8 +1289,8 @@ function ZeD_MMMods:sepDetailItems(items, rw, uid)
         btn("sren", ZeD.tr("UI_ZeD_Seps_MenuRename"), function() self:sepAskRename(uid) end),
         btn("sdel", ZeD.tr("UI_ZeD_Seps_MenuDelete"), function() self:sepDelete(uid) end, false, ZeD.tr("UI_ZeD_Seps_HelpDelete")) } }
     items[#items + 1] = { t = "btns", list = {
-        btn("sup", ZeD.tr("UI_ServerSettings_ButtonMoveUp"), function() self:sepShift(uid, -1) end, k <= 1),
-        btn("sdown", ZeD.tr("UI_ServerSettings_ButtonMoveDown"), function() self:sepShift(uid, 1) end, k >= #self.oLo.seps),
+        btn("sup", ZeD.tr("UI_ZeD_Order_MoveUp"), function() self:sepShift(uid, -1) end, k <= 1),
+        btn("sdown", ZeD.tr("UI_ZeD_Order_MoveDown"), function() self:sepShift(uid, 1) end, k >= #self.oLo.seps),
         btn("sfold", ZeD.tr(sp.open and "UI_ZeD_Seps_MenuCollapse" or "UI_ZeD_Seps_MenuExpand"), function() self:sepOpenClose(uid) end) } }
     -- its label (ZeD's accent colours), kept with the profile's separators
     items[#items + 1] = { t = "head", text = ZeD.tr("UI_ZeD_Mods_Label") }
@@ -1404,8 +1421,8 @@ function ZeD_MMMods:orderPrompts(f, sel, back)
     if not self.pick and self.page == "order" then
         local p = f:sub(1, 5)
         if p == "osep:" then
-            return { { glyph = "A", label = ZeD.tr("UI_ZeD_Order_PromptMenu") }, { glyph = "Y", label = ZeD.tr("UI_ServerSettings_ButtonMoveUp") },
-                     { glyph = "X", label = ZeD.tr("UI_ServerSettings_ButtonMoveDown") }, { glyph = "LB", label = "" },
+            return { { glyph = "A", label = ZeD.tr("UI_ZeD_Order_PromptMenu") }, { glyph = "Y", label = ZeD.tr("UI_ZeD_Order_MoveUp") },
+                     { glyph = "X", label = ZeD.tr("UI_ZeD_Order_MoveDown") }, { glyph = "LB", label = "" },
                      { glyph = "RB", label = ZeD.tr("UI_ZeD_Seps_PromptJump") }, { glyph = "B", label = back } }
         end
         if p == "ohld:" then

@@ -143,25 +143,80 @@ local function keyPrompts(pn, out)
             bp:getBestInteractButtonAction(dir)
         end)
         st.a, st.aFn = bp.aPrompt, bp.aFunc
+        -- (a held radio makes the A prompt "Device Options" before the game looks at a crafting station in front, so
+        -- note here, on the same clock, whether such a station is in front: its right-click menu still opens) (QA B6-7)
+        st.station = false
+        if ISButtonPrompt and st.aFn ~= nil and st.aFn == ISButtonPrompt.openDeviceOptions then
+            pcall(function()
+                local sq = p:getCurrentSquare()
+                local sq2 = sq and sq:getAdjacentSquare(p:getDir())
+                local objs = sq2 and sq2:getObjects()
+                for i = 0, (objs and objs:size() or 0) - 1 do
+                    local obj = objs:get(i):getMasterObject()
+                    if ISEntityUI and ISEntityUI.CanOpenWindowFor(p, obj) then st.station = true; break end
+                end
+            end)
+        end
     end
     if st.a and st.a ~= "" then
         local key = keyDoes(st.aFn, st.a) and keyName("Interact")
         if key and not spent(st.aFn, st.a) then out[#out + 1] = { glyph = key, key = true, label = tostring(st.a) } end
-        if not spent("rightclick", "rightclick") then out[#out + 1] = { glyph = getText("IGUI_mouse_btn_1"), key = true, label = ZeD.tr("UI_ZeD_Hint_More") } end
+        -- (a held radio always makes the game's A prompt "Device Options", wherever you stand: in an empty field no
+        -- right-click menu has more for it, so no "Right-click More" hint (beast W55); in front of a crafting station
+        -- the right-click still opens the station's menu, so the hint stays there (QA B6-7))
+        local heldDevice = ISButtonPrompt and st.aFn ~= nil and st.aFn == ISButtonPrompt.openDeviceOptions
+        if not (heldDevice and not st.station) and not spent("rightclick", "rightclick") then out[#out + 1] = { glyph = getText("IGUI_mouse_btn_1"), key = true, label = ZeD.tr("UI_ZeD_Hint_More") } end
     end
+end
+
+-- may the strip show anything for this player now?
+local function showing(pn)
+    if mode() == "off" then return false end
+    if ZeD.Safe and ZeD.Safe.on and ZeD.Safe.on() then return false end
+    local p = getSpecificPlayer(pn)
+    if not p or p:isDead() or p:isAsleep() then return false end
+    local sc = UIManager.getSpeedControls and UIManager.getSpeedControls()
+    if sc and sc:getCurrentGameSpeed() == 0 then return false end
+    if getFocusForPlayer(pn) ~= nil then return false end
+    return true
 end
 
 -- what to show for a player now (nil: nothing)
 function H.prompts(pn)
-    if mode() == "off" then return nil end
-    if ZeD.Safe and ZeD.Safe.on and ZeD.Safe.on() then return nil end
-    local p = getSpecificPlayer(pn)
-    if not p or p:isDead() or p:isAsleep() then return nil end
-    local sc = UIManager.getSpeedControls and UIManager.getSpeedControls()
-    if sc and sc:getCurrentGameSpeed() == 0 then return nil end
-    if getFocusForPlayer(pn) ~= nil then return nil end
+    if not showing(pn) then return nil end
     local out = {}
     if onPad(pn) then padPrompts(pn, out) else keyPrompts(pn, out) end
+    return (#out > 0) and out or nil
+end
+
+-- ---------------------------------------------------------------------------
+-- The pad's own line for the first hours, above the game's prompts: "D-pad Wheels  LB or RB + button Quick actions".
+-- ZeD's wheels and quick actions are nowhere in the game's prompts; each half goes once it has been used USES times
+-- (a D-pad wheel opened, a quick action run), whatever the strip's setting, Off aside (KISS #26).
+-- ---------------------------------------------------------------------------
+--- One use of a taught pad way: "wheels" (ZeD_DpadWheels, D.open) or "chords" (ZeD_QuickChords, Q.onPress).
+function H.taught(kind)
+    if not H.uses then loadUses() end
+    local k = "teach_" .. tostring(kind)
+    local n = H.uses[k] or 0
+    if n >= USES then return end   -- (spent: no more writes to the file)
+    H.uses[k] = n + 1
+    saveUses()
+end
+local function teachSpent(kind)
+    if not H.uses then loadUses() end
+    return (H.uses["teach_" .. kind] or 0) >= USES
+end
+
+--- The first hours' line for a player on a pad (nil: nothing to teach, or not now).
+function H.teach(pn)
+    if not (onPad(pn) and showing(pn)) then return nil end
+    local out = {}
+    if not teachSpent("wheels") then out[#out + 1] = { glyph = "D-PAD", label = ZeD.tr("UI_ZeD_Hint_Wheels") } end
+    if not teachSpent("chords") then
+        out[#out + 1] = { glyph = "LB", label = ZeD.tr("UI_ZeD_Hint_Or") }
+        out[#out + 1] = { glyph = "RB", label = ZeD.tr("UI_ZeD_Hint_QuickActions") }
+    end
     return (#out > 0) and out or nil
 end
 
@@ -192,28 +247,80 @@ function ZeD_HintStripHUD:onRightMouseUp() return false end
 function ZeD_HintStripHUD:onMouseMove() return false end
 function ZeD_HintStripHUD:onMouseWheel() return false end
 
+-- Where the strip (x, y, w, h) stands so it is clear of the moodles' rect mr (ZeD.Moodles.rect: place, x, y, w, h, n),
+-- inside the player's screen box (sx, sy, sw, sh), with gap px between them. The row (bottom) is always stood above, as
+-- it sits in the belt's band; a column (right / left) only matters when the strip reaches it, and then the strip
+-- goes beside it (the room on the centre side), else above it, else under it. (QA rt_strain, Nov 22 2026)
+function H.clearOf(x, y, w, h, mr, sx, sy, sw, sh, gap)
+    if not (mr and (mr.n or 0) > 0) then return x, y end
+    local meetX = x < mr.x + mr.w + gap and mr.x < x + w + gap
+    if mr.place == "bottom" then
+        if meetX then
+            local above = mr.y - h - gap
+            if above >= sy then return x, math.min(y, above) end
+            -- no room above the row: beside it (left of it, else right of it)
+            if mr.x - gap - w >= sx then return mr.x - gap - w, y end
+            if mr.x + mr.w + gap + w <= sx + sw then return mr.x + mr.w + gap, y end
+            return x, math.min(y, above)
+        end
+        return x, y
+    end
+    local meetY = y < mr.y + mr.h + gap and mr.y < y + h + gap
+    if not (meetX and meetY) then return x, y end
+    -- beside the column, on the side that faces the screen's middle
+    local left = mr.x - gap - w
+    local right = mr.x + mr.w + gap
+    if mr.place == "left" then
+        if right + w <= sx + sw then return right, y end
+        if left >= sx then return left, y end
+    else
+        if left >= sx then return left, y end
+        if right + w <= sx + sw then return right, y end
+    end
+    -- no room beside: above it, else under it
+    local above = mr.y - h - gap
+    if above >= sy then return x, above end
+    return x, math.min(y, mr.y + mr.h + gap)
+end
+
 function ZeD_HintStripHUD:prerender()
     local T = ZeD.T
-    self._p = nil
+    self._p, self._t = nil, nil
     if not T then return end
     local ok, p = pcall(H.prompts, self.playerNum)
-    if not ok or not p then return end
+    if not ok then p = nil end
+    local okT, t = pcall(H.teach, self.playerNum)   -- (the pad's first hours' line, above the prompts: KISS #26)
+    if not okT then t = nil end
+    if not p and not t then
+        -- nothing to show: a 0 x 0 box, so the stale size and place of the last frame never sit over a moodle (QA rt_strain, Nov 22 2026)
+        if self:getWidth() ~= 0 then self:setWidth(0) end
+        if self:getHeight() ~= 0 then self:setHeight(0) end
+        return
+    end
     local G = ZeD.PadGlyphs
     local pn = self.playerNum
-    local w = math.min(math.ceil(G.stripW(p, pn)) + 4, getPlayerScreenWidth(pn) - T.px(40))
-    local h = G.stripH()
+    local need = math.max(p and G.stripW(p, pn) or 0, t and G.stripW(t, pn) or 0)
+    local w = math.min(math.ceil(need) + 4, getPlayerScreenWidth(pn) - T.px(40))
+    local lineH = G.stripH()
+    -- (two lines: the taught line on top, a hair apart from the game's prompts under it)
+    local h = (p and t) and (lineH * 2 + T.px(2)) or lineH
     local x = getPlayerScreenLeft(pn) + math.floor((getPlayerScreenWidth(pn) - w) / 2)
     local y = getPlayerScreenTop(pn) + getPlayerScreenHeight(pn) - h - T.px(16)
     local belt = ZeD.Belt and ZeD.Belt.getHUD and ZeD.Belt.getHUD(pn)
     if belt and belt._drawn and belt:getIsVisible() then y = belt:getY() - h - T.px(6) end
+    -- in a seat there is no belt: the strip stands above the dash's top edge, since the dash plate is solid and drawn over it (QA K1-8)
+    local dash = ZeD.Dashboard and ZeD.Dashboard.getInstance and ZeD.Dashboard.getInstance(pn)
+    if dash and dash:getIsVisible() and dash.vehicle then y = math.min(y, dash:getY() - h - T.px(6)) end
     -- (Nov 14 2026, punch list 193: moodles placed above the belt sit in the same band, so the strip goes above them)
+    -- (QA rt_strain, Nov 22 2026: at 1280x800 the strip stood over the Endurance and Tired moodles. It now clears the
+    -- moodles' whole rect in every layout: row above, columns beside; H.clearOf holds the rule)
     local mr = ZeD.Moodles and ZeD.Moodles.rect and ZeD.Moodles.rect(pn)
-    if mr and mr.place == "bottom" and (mr.n or 0) > 0 then y = math.min(y, mr.y - h - T.px(6)) end
+    x, y = H.clearOf(x, y, w, h, mr, getPlayerScreenLeft(pn), getPlayerScreenTop(pn), getPlayerScreenWidth(pn), getPlayerScreenHeight(pn), T.px(6))
     if self:getX() ~= x then self:setX(x) end
     if self:getY() ~= y then self:setY(y) end
     if self:getWidth() ~= w then self:setWidth(w) end
     if self:getHeight() ~= h then self:setHeight(h) end
-    self._p = p
+    self._p, self._t, self._lineH = p, t, lineH
 end
 
 -- True while the strip should step aside (punch list 131): a balloon of the belt's is up (its balloons stand right above
@@ -239,11 +346,22 @@ function H.covered(ax, ay, w, h, pn)
 end
 
 function ZeD_HintStripHUD:render()
-    if not self._p then return end
+    if not (self._p or self._t) then return end
     if H.covered(self:getAbsoluteX(), self:getAbsoluteY(), self.width, self.height, self.playerNum) then return end
     local T = ZeD.T
-    ZeD.PadGlyphs.drawStrip(self, 0, 0, self.width, self._p)
-    ZeD.Atoms.frame(self, 0, 0, self.width, self.height, T.borderS)
+    if not (self._p and self._t) then
+        -- one line: the game's prompts, or the pad's first hours' line alone
+        ZeD.PadGlyphs.drawStrip(self, 0, 0, self.width, self._p or self._t)
+        ZeD.Atoms.frame(self, 0, 0, self.width, self.height, T.borderS)
+        return
+    end
+    -- both: the taught line on top, the game's prompts at the bottom, each its own framed strip (KISS #26)
+    local lh = self._lineH
+    ZeD.PadGlyphs.drawStrip(self, 0, 0, self.width, self._t)
+    ZeD.Atoms.frame(self, 0, 0, self.width, lh, T.borderS)
+    local y = self.height - lh
+    ZeD.PadGlyphs.drawStrip(self, 0, y, self.width, self._p)
+    ZeD.Atoms.frame(self, 0, y, self.width, lh, T.borderS)
 end
 
 -- ---------------------------------------------------------------------------

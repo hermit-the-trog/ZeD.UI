@@ -145,6 +145,11 @@ function ZeD_WriteNoteAction:perform()
         -- (the pages are kept in order: a blank page before this one is written as blank)
         for i = 1, page - 1 do if item:seePage(i) == nil then item:addPage(i, "") end end
         item:addPage(page, text)
+        -- (QA B3, Nov 27 2026: a blank ID card written here stayed open. The game's write window
+        -- locks a LOCK_ON_WRITE item on OK with a random owner nobody holds, so it is written once;
+        -- the same here, before the sync carries it.)
+        local lockTag = ItemTag and ItemTag.LOCK_ON_WRITE
+        if lockTag and item:hasTag(lockTag) then item:setLockedBy(tostring(ZombRand(1000000))) end
         pcall(syncItemFields, self.character, item)
         if self.onDone then pcall(self.onDone, page) end
     end
@@ -171,11 +176,34 @@ function ZeD_WriteNoteAction:new(character, item, page, text, onDone)
     return o
 end
 
---- Queue the writing as vanilla does (the book out of the bag first); returns the action.
+--- Queue the writing as vanilla does (the book out of the bag first); returns the write action and
+--- every action the call queued (the move out of the bag, then the write), for a busy check.
 --- onDone(page) runs once the line is on the page.
+-- (QA J29, the director's call, Nov 27 2026: with Put things back on, the book goes back into the bag it
+-- came from once the line is written, like any other thing an action takes out (ZeD_PutBack.lua notes the
+-- move as the write's own). With it off, it stays in the main inventory, as the game leaves it.)
 function N.write(playerObj, item, page, text, onDone)
-    ISInventoryPaneContextMenu.transferIfNeeded(playerObj, item)
+    local queued = {}
+    if luautils.haveToBeTransfered(playerObj, item) then
+        local t = ISInventoryTransferUtil.newInventoryTransferAction(playerObj, item, item:getContainer(), playerObj:getInventory())
+        ISTimedActionQueue.add(t)
+        queued[#queued + 1] = t
+    end
     local a = ZeD_WriteNoteAction:new(playerObj, item, page, text, onDone)
     ISTimedActionQueue.add(a)
-    return a
+    queued[#queued + 1] = a
+    return a, queued
+end
+
+--- True while any of `queued` (N.write's list) is still in the character's action queue.
+function N.busy(playerObj, queued)
+    if not (playerObj and queued) then return false end
+    local ok, q = pcall(ISTimedActionQueue.getTimedActionQueue, playerObj)
+    if not (ok and q and q.queue) then return false end
+    for i = 1, #queued do
+        for j = 1, #q.queue do
+            if q.queue[j] == queued[i] then return true end
+        end
+    end
+    return false
 end

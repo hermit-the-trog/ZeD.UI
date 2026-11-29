@@ -61,7 +61,7 @@ ZeD = {
     tr = enTr, _trGen = 1,
     T = { px = function(n) return n end, borderS = { r = 0.1, g = 0.2, b = 0.3, a = 1 } },
     Atoms = {},
-    InventoryRenderer = { catKey = function(item) return item.cat or "Other" end },
+    InventoryRenderer = { catKey = function(item) return item.cat or "Other" end, wornListed = function() return false end, WORN_KEY = "zed:worn" },   -- (KISS #11)
     ContainerGates = {
         get = function() return nil end, keeps = function() return true end,
         count = function(inv) return inv and inv:getItems():size() or 0 end,
@@ -88,7 +88,7 @@ do
     check("WEIGHT: no capacity (the floor): the load alone, 2.0 kg", LT(2, 0) == "2.0 kg", LT(2, 0))
     -- every place that writes a load over a capacity
     local ICO, IFP = readFile(CL .. "ItemCardOrganism.lua"), readFile(CL .. "ItemFactsPanel.lua")
-    check("WEIGHT: the title bar's weight", CWS:find("{ text = ZeD.Atoms.loadText(weight, maxWt), noMark = true }", 1, true) ~= nil)
+    check("WEIGHT: the title bar's weight", CWS:find("ls.text = ZeD.Atoms.loadText(weight, maxWt)", 1, true) ~= nil)
     check("WEIGHT: the Character window's heading", CWS:find("or ZeD.Atoms.loadText(cWeight, cMax),", 1, true) ~= nil)
     check("WEIGHT: the World window's heading", WWS:find("or ZeD.Atoms.loadText(cWeight, cMax),", 1, true) ~= nil)
     check("WEIGHT: the columns' headings", IRS:find("or ZeD.Atoms.loadText(weight, capacity)", 1, true) ~= nil)

@@ -24,6 +24,7 @@
 
 require "ZeD/Tr"
 require "ZeD/CraftingCore"
+require "ZeD/ZeD_Popups"
 
 ZeD = ZeD or {}
 ZeD.Stations = ZeD.Stations or {}
@@ -693,7 +694,7 @@ function ST.drawDropdown(panel, geo, rows, scrollOff, current, focusId, prefix)
     end
     panel:drawRectBorder(geo.x, geo.y, geo.w, listH, T.borderS.a, T.borderS.r, T.borderS.g, T.borderS.b)
     panel:clearStencilRect()
-    return lay
+    return lay, listH
 end
 
 -- What the band says about a station's state, and the dot colour for it.
@@ -717,6 +718,10 @@ end
 --- it holds a heading line and an 18u icon, so it keeps its own 28u and its line falls below the sort row's
 ST.BAND_H = 28
 function ST.drawBand(panel, x, y, w, st, player)
+    -- (QA's visual noise audit 4, Nov 20 2026: on an oven or a microwave the band said "Microwave 2 tiles | Appliance
+    -- Off" under "Station: Microwave", with the state again in the card; the appliances have no band. The others keep
+    -- it without the kind, which restated the name, and with "2 tiles away" for the distance.)
+    if st and (st.kind == "oven" or st.kind == "micro") then return 0 end
     local T  = ZeD.T
     local A  = ZeD.Atoms
     local tm = ZeD.TM
@@ -737,7 +742,8 @@ function ST.drawBand(panel, x, y, w, st, player)
     local stX = x + w - T.px(10) - stW
     panel:drawText(stTxt, stX, y + math.floor((h - tm:getFontHeight(sf)) / 2), T.text.r, T.text.g, T.text.b, T.text.a, sf)
     A.drawStatusDot(panel, stX - dotSz - T.px(5), y + math.floor((h - dotSz) / 2), stCol, dotSz)
-    local meta = A.textCase(ST.tilesText(st.dist)) .. "  " .. ST.DOT .. "  " .. (KIND_LABEL[st.kind] and A.textCase(ZeD.tr(KIND_LABEL[st.kind])) or "")
+    local nAway = math.max(1, math.floor((st.dist or 0) + 0.5))
+    local meta = A.textCase(nAway == 1 and ZeD.tr("UI_ZeD_Station_AwayOne") or ZeD.tr("UI_ZeD_Station_AwayMany", nAway))
     local mf = T.fontF1
     local nf = T.fontF4
     local metaW = tm:MeasureStringX(mf, meta)
@@ -765,8 +771,33 @@ function ST.drawDropdownFor(panel, state, player, focusId, prefix)
     state._stRows = rows
     local ms = ST.dropdownMaxScroll(rows)
     state.stDropdownScroll = math.max(0, math.min(ms, state.stDropdownScroll or 0))
-    state._stLayout = ST.drawDropdown(panel, state._stGeo, rows, state.stDropdownScroll,
+    local lay, listH = ST.drawDropdown(panel, state._stGeo, rows, state.stDropdownScroll,
         ST.current(player), focusId, prefix or "craft")
+    state._stLayout = lay
+    ST.popupShown(panel, state, player, listH)
+end
+
+-- ZeD.Popups' hooks for the station select's list (ZeD_Popups.lua, the director, Nov 23 2026)
+function ST.dropdownIsOpen(state) return state.stDropdownOpen == true end
+function ST.closeDropdown(state)
+    state.stDropdownOpen = false
+    state.stDropdownScroll = 0
+end
+
+--- The open list tells ZeD.Popups it was drawn this frame: the list and its select (the view's
+--- "stationDropdown" zone) count as inside; a press elsewhere, the view hidden, an action or a walk shuts it.
+function ST.popupShown(panel, state, player, listH)
+    local Pp = ZeD.Popups
+    local geo = state._stGeo
+    if not (Pp and geo) then return end
+    local bx, by, bw, bh = nil, nil, nil, nil
+    for _, z in ipairs(state.zones or {}) do
+        if z.type == "stationDropdown" then bx, by, bw, bh = z.x, z.y, z.w, z.h; break end
+    end
+    local pn = 0
+    if player and player.getPlayerNum then pn = player:getPlayerNum() end
+    local po = Pp.opts(state, "station", ST.dropdownIsOpen, pn)
+    Pp.shownAt(po.key, panel, ST.closeDropdown, po, geo.x, geo.y, geo.w, listH or 0, bx, by, bw, bh)
 end
 
 -- Choose a row: Hand unbinds, a station binds. Headers and taken stations
@@ -866,8 +897,9 @@ function ST.renderViewHeader(panel, win, x, y, w, state, st)
     local h = T.inputH
     -- the Crafting tab's title on row 1, as the recipe list opens (design review C1), the
     -- select centered in the shared strip under it (punch list 178)
-    local titleH = ZeD.Molecules.drawTabHeader(panel, x, y, w, getText("IGUI_CraftingWindow_Title"), false, false, true)
-    y = y + titleH
+    -- (QA's visual noise audit 3, Nov 20 2026: that title row held the one word "Crafting" under the title bar's
+    -- "+ Crafting"; gone, the select takes row 1)
+    local titleH = 0
     local rowH = T.stripH
     local sx, sy, sw = x + pad, y + math.floor((rowH - h) / 2), w - pad * 2
     local mx, my = panel:getMouseX(), panel:getMouseY()
@@ -921,6 +953,12 @@ function ST.followFocus(state, scroll, focusId, viewY, viewH, totalH)
     if not (focusId and scroll and totalH > viewH) then return end
     if state._followId == focusId then return end
     state._followId = focusId
+    -- (Nov 16 2026, punch list 257: the station select in the header is a top stop as the pop-out button is: landing
+    -- on it scrolls the view to the very top)
+    if focusId == "craft:stDrop" then
+        if scroll.scrollPos > 0 then scroll:setScrollPos(0) end
+        return
+    end
     for _, z in ipairs(state._lastZones or {}) do
         if z.fid == focusId then
             local span = math.max(1, totalH - viewH)

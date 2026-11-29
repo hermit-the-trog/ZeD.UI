@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/rp_pics.txt (Nov 28 2026, QA): the 1.0 visual report's in-game pictures (rp_<name>.png), on the kit.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rp_pics.lua | rp_pics | timeout=1800

@@ -106,14 +106,15 @@ S.INV_W_U, S.INV_MIN_U, S.FULL_CARD_U = 372, 200, 480
 
 --- The inventory width (design units) a window opens at where the usual one would shift: room = the most the window
 --- may be wide, screen px; stripsU = its two strips' width, design units. nil where the usual width fits, or where
---- nothing at the minimum would.
+--- nothing at the minimum would. A second return value tells the two nils apart: true where nothing fits (a restore
+--- at a cramped place then uses the fresh-open width), false/nil otherwise (QA B9-2).
 function S.fitInvW(T, room, stripsU)
     local half = math.floor((stripsU or 72) / 2)
     local function total(u) return T.px(half) + T.px(u) + T.px((stripsU or 72) - half) + T.px(S.FULL_CARD_U) end
-    if total(S.INV_W_U) <= room then return nil end
+    if total(S.INV_W_U) <= room then return nil, false end
     local u = math.floor((room - total(0)) / (T.scale or 1))
     while u >= S.INV_MIN_U and total(u) > room do u = u - 1 end
-    if u < S.INV_MIN_U then return nil end
+    if u < S.INV_MIN_U then return nil, true end   -- (nothing fits here) (QA B9-2)
     return math.min(u, S.INV_W_U)
 end
 
@@ -285,7 +286,11 @@ if Events then
         end)
     end
     if Events.OnResolutionChange then
-        Events.OnResolutionChange.Add(function() S._root = nil end)
+        -- (beast W36) the new root and its re-theme at once: OnTick, which does it otherwise, stops while the game is paused
+        Events.OnResolutionChange.Add(function()
+            S._root = nil
+            if S.applyRootNow then S.refresh(); pcall(S.applyRootNow) end
+        end)
     end
 end
 
@@ -723,6 +728,9 @@ local function sfSetup()
     end
 end
 X._scriptReset = function() SF.ready = false end
+-- (the faces' table, read by the lean text draw's fast path in Overrides/TextScale.lua: SF.cur[str] == false is a
+-- string kept as drawn in its own face. Speed audit, Nov 20 2026.)
+X._SF = SF
 -- true once the faces have been looked up (not before the fonts have loaded)
 local function sfReady()
     if SF.ready then return true end
@@ -1142,8 +1150,18 @@ local function rootChanged()
         S._reapplying = true
         pcall(reopenWindowsIfOpen)   -- close FIRST: the close path persists geometry divided by the current (old) scale
         pcall(ZeD.applyTheme)
+        if ZeD.PxIcon and ZeD.PxIcon.warmNow then pcall(ZeD.PxIcon.warmNow) end   -- ask for the strip's icons at the new size (QA B8-2)
         S._reapplying = false
     end
+end
+-- (beast W36) the re-theme for a new root, run at once by Settings.applyScale and the resolution hook: OnTick
+-- does not fire while the game is paused. The windows' reopen countdown (S._reopenAt) runs on OnTick and, while
+-- no tick comes, on the UI draw (QA B6-6), so windows shut by a scale change while paused come back at once.
+S.applyRootNow = rootChanged
+-- one step of the reopen countdown; at 0 the windows that were shut open again (QA B6-6)
+function S.stepReopen()
+    S._reopenAt = S._reopenAt - 1
+    if S._reopenAt <= 0 then S._reopenAt = nil; pcall(reopenWindowsClosed) end
 end
 -- The role-font check runs again until the fonts have loaded; if the answer changes, the theme
 -- is re-applied so the roles move to (or off) the game's fonts.
@@ -1160,10 +1178,21 @@ end
 if Events and Events.OnTick then
     Events.OnTick.Add(function()
         if S._tick == 0 then rootChanged(); fontsSettle() end
-        if S._reopenAt then
-            S._reopenAt = S._reopenAt - 1
-            if S._reopenAt <= 0 then S._reopenAt = nil; pcall(reopenWindowsClosed) end
-        end
+        S._tickSeen = true   -- (the UI draw below leaves the countdown to the tick) (QA B6-6)
+        if S._reopenAt then S.stepReopen() end
+    end)
+end
+-- (QA B6-6) paused by the speed control, no tick comes but the UI still draws, and the windows are on screen: a
+-- scale picked on the Select wheel, or a window resize on Auto, shut both and they stayed gone until the game ran.
+-- A UI frame with no tick since the last one steps the countdown instead. Not under the game's pause menu: the
+-- windows are hidden there, and they come back with the first tick after it, as before.
+if Events and Events.OnPreUIDraw then
+    Events.OnPreUIDraw.Add(function()
+        if S._tickSeen then S._tickSeen = false; return end
+        if not S._reopenAt then return end
+        local ms = MainScreen and MainScreen.instance
+        if ms and ms.isVisible and ms:isVisible() then return end   -- (the pause menu is up)
+        S.stepReopen()
     end)
 end
 

@@ -12,7 +12,7 @@
 --   VERBOSE (default)  two lines in the HUD's pixel faces (ZeD/PixelFonts.lua):
 --                      the action in the 5 x 7 face in the accent with the queue
 --                      (RIPPING 4/12); under it in the 3 x 5 legend face the item
---                      and its percent (SHEET 40%), the time so far for an action
+--                      (SHEET; no percent since Nov 20 2026), the time so far for an action
 --                      with no end (0:42), THEN <ACTION> while walking there; a
 --                      2-unit bar for the whole job, notched between its items.
 --   SIMPLE             ten segments in a frame, no words: one fill for the whole
@@ -73,6 +73,50 @@ local SELF_HIDDEN = { ISForageAction = true, ISFitnessAction = true }
 -- the director, hopping a short fence "probably needs no bubble at all"; climbing through a window the same)
 local NO_BUBBLE = { ISClimbOverFence = true, ISClimbThroughWindow = true }
 AB.NO_BUBBLE = NO_BUBBLE
+
+-- ---------------------------------------------------------------------------
+-- (Nov 15 2026, the director: "Actions that just have a status bar that spins or just keeps cycling ... That should
+-- just not even have a status bar, and that should have that actions icon instead.") An action with no end draws its
+-- icon, ZeD's own pixel icon (the wheels' set), in place of the sweeping bar: by its kind here, else the item it is
+-- done with, else the wait icon.
+-- ---------------------------------------------------------------------------
+AB.ICONS = {
+    ISRestAction = "bed", ISGetOnBedAction = "bed", ISSitOnGround = "sit_ground", ISWaitWhileGettingUp = "stand",
+    ISWalkToTimedAction = "walk", ISWalkToTimedActionF = "walk", ISPathFindAction = "walk",
+    ISFishingAction = "rod", ISScything = "scythe", ISRemoveGrass = "scythe", ISRemoveBush = "saw",
+    ISChopTreeAction = "saw", ISShovelGround = "shovel", ISShovelAction = "shovel", ISPlowAction = "shovel",
+    ISDigStairsAction = "shovel", ISReadABook = "book", ISReadWorldMap = "map", ISWriteSomething = "pencil",
+    ISEatFoodAction = "eat", ISDrinkFromBottle = "cup", ISDrinkFluidAction = "cup", ISTakeWaterAction = "cup",
+    ISWashClothing = "wash", ISWashYourself = "wash_hands", ISCleanBlood = "broom", ISCleanGraffiti = "spray",
+    ISBarricadeAction = "barricade", ISUnbarricadeAction = "hammer", ISBuildAction = "hammer", ISMultiStageBuild = "hammer",
+    ISDismantleAction = "wrench", ISDestroyStuffAction = "sledge", ISMedicalCheckAction = "stethoscope",
+}
+AB.ICON_U = 16   -- the icon's box, design units
+-- what an action with no end draws: a ZeD icon id (kind "px"), or an item's own picture (kind "tex")
+function AB.iconOf(a)
+    local id = a and AB.ICONS[a.Type]
+    if id and ZeD.PxIcon and ZeD.PxIcon.has(id) then return { kind = "px", id = id } end
+    local it = a and (a.item or a.axe or a.handItem or a.tool)
+    local ok, tex = pcall(function() return it and it.getTex and it:getTex() end)
+    if ok and tex then return { kind = "tex", tex = tex } end
+    return { kind = "px", id = "wait" }
+end
+-- the icon at (x, y) units, ICON_U square, tinted c (a ZeD icon; an item's picture keeps its own colours)
+function AB.drawIcon(cv, ic, x, y, c, a, u)
+    if not ic then return end
+    local k = cv.k
+    local box = (u or AB.ICON_U) * k
+    local sx, sy = cv.ox + x * k, cv.oy + y * k
+    if ic.kind == "tex" then
+        pcall(function() cv.el:drawTextureScaledAspect(ic.tex, sx, sy, box, box, a, 1, 1, 1) end)
+        return
+    end
+    local tex, sz = ZeD.PxIcon.tex(ic.id, box)
+    if not tex then return end
+    local d = math.min(sz, box)
+    local off = math.floor((box - d) / 2)
+    pcall(function() cv.el:drawTextureScaled(tex, sx + off, sy + off, d, d, (c.a or 1) * a, c.r, c.g, c.b) end)
+end
 
 -- ---------------------------------------------------------------------------
 -- labels: what the character is doing, in the 5 x 7 face (capitals, digits)
@@ -270,7 +314,9 @@ function AB.clean(s)
     if after and after ~= "" then s = after end
     s = ZeD.upper(s)
     s = s:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
-    if #s > 16 then s = s:sub(1, 15):gsub(" $", "") .. ".." end
+    -- QA's visual audit B13, Nov 20 2026: three dots, as everywhere else (was ".."); one letter fewer keeps the length
+    -- (QA's visual noise audit 18, Nov 20 2026: with the percent gone the name has the line: 22 letters, was 16)
+    if #s > 22 then s = s:sub(1, 19):gsub(" $", "") .. "..." end
     return s
 end
 -- The item's name, looked up once per action and kept on it. Only inventory
@@ -398,7 +444,7 @@ function AB.state(chr, pn)
         local job = AB._jobs[pn]
         if job then job.walkFor = cur end
         return { phase = "walk", label = AB.label(cur), next = nextA and AB.label(nextA) or nil, item = "", noend = true,
-                 frac = 0, qi = 0, qn = 1, el = 0 }
+                 frac = 0, qi = 0, qn = 1, el = 0, icon = AB.iconOf(cur) }
     end
     if not shows(cur) or not cur.action then return nil end
     -- an instant action (maxTime 0 or 1) never shows
@@ -421,7 +467,7 @@ function AB.state(chr, pn)
     local st = { phase = "work", label = AB.label(cur), item = AB.itemName(cur), noend = noEnd(cur),
                  frac = delta(cur), qi = done, qn = math.max(1, job.total), el = (now - (cur._zedStartMs or job.startMs)) / 1000,
                  act = cur }
-    if st.noend then st.frac = 0; st.qn = 1; st.qi = 0 end
+    if st.noend then st.frac = 0; st.qn = 1; st.qi = 0; st.icon = AB.iconOf(cur) end
     return st
 end
 
@@ -479,15 +525,32 @@ end
 -- the setting
 -- ---------------------------------------------------------------------------
 function AB.mode()
-    local opt = ZeD.Settings and ZeD.Settings.actionBarOption
-    local v = opt and opt.getValue and opt:getValue() or 1
-    return v == 2 and "simple" or "verbose"
+    local lite = ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite()   -- (Lite or Full, beta 21)
+    return lite and "simple" or "verbose"
 end
 
 -- ---------------------------------------------------------------------------
 -- drawing (design units on the canvas; colours from ZeD.T, read fresh every frame)
 -- ---------------------------------------------------------------------------
 local function R(cv, x, y, w, h, c, a) P.rect(cv, x, y, w, h, c, (c.a or 1) * (a or 1)) end
+-- (Nov 17 2026, the director: "Can the status bar background be dark consistently? One consistent dark color.")
+-- The bar's track is one fixed dark in every theme and both styles, the Dark theme's base, with the empty Simple
+-- segments a step lighter; before, the Detailed track took the theme's base (light in the Light theme) and the
+-- Simple bar the light pop-up greys.
+AB.TRACK = { r = 0x1A / 255, g = 0x1A / 255, b = 0x1E / 255, a = 1 }
+AB.TRACK_SEG = { r = 0x33 / 255, g = 0x33 / 255, b = 0x38 / 255, a = 1 }
+AB.TRACK_DIM = { r = 0x8A / 255, g = 0x8A / 255, b = 0x90 / 255, a = 1 }   -- (a stopped or walking action's fill, on the dark track)
+-- (Nov 17 2026, QA on the dark track: the Simple bar's icon alone, walking or stopped, drew in the light palette's
+-- dimmed near-black straight over the game and could not be seen; it takes a light grey there)
+AB.WORLD_DIM = { r = 0xC8 / 255, g = 0xC8 / 255, b = 0xCC / 255, a = 0.85 }
+-- the fill on the dark track: the accent's Dark-theme pair whatever the theme (QA, Nov 17 2026: the Light theme's
+-- darker accent, made to read on light grey, barely stood off the empty segments)
+function AB.trackAccent(T)
+    local set = ZeD.AccentColors and T.accentKey and ZeD.AccentColors[T.accentKey]
+    local d = set and set.dark
+    if d and d.accent then return d.accent, d.bright or d.accent end
+    return T.accent, T.accentBright or T.accent
+end
 
 -- sizes, so the element can be placed before it draws
 function AB.sizeSimple() return 53, 9 end
@@ -496,13 +559,13 @@ function AB.verboseText(st)
     local R1 = ""
     if st.qn > 1 and st.phase ~= "walk" then R1 = tostring(st.phase == "done" and st.qn or st.qi + 1) .. "/" .. tostring(st.qn) end
     local L2, R2 = "", ""
-    if st.phase == "walk" then L2 = st.next and ZeD.tr("UI_ZeD_ActionBar_Then", st.next) or "" else L2 = st.item or "" end
-    if st.phase == "work" or st.phase == "stopped" then
-        if st.noend then R2 = string.format("%d:%02d", math.floor((st.el or 0) / 60), math.floor((st.el or 0) % 60))
-        else R2 = tostring(math.floor((st.frac or 0) * 100)) .. "%" end
+    if st.jobLine then L2 = st.jobLine   -- (an add-on's job line in place of the item: AB.addLine)
+    elseif st.phase == "walk" then L2 = st.next and ZeD.tr("UI_ZeD_ActionBar_Then", st.next) or "" else L2 = st.item or "" end
+    -- (QA's visual noise audit 18, Nov 20 2026: the count, a percent and the bar said the progress three ways and the
+    -- percent cut the item's name; the percent goes, the bar says it. An action with no end keeps its time so far.)
+    if (st.phase == "work" or st.phase == "stopped") and st.noend then
+        R2 = string.format("%d:%02d", math.floor((st.el or 0) / 60), math.floor((st.el or 0) % 60))
     end
-    if st.phase == "done" then R2 = "100%" end
-    if st.phase == "walk" then R2 = "" end
     return L1, R1, L2, R2
 end
 function AB.sizeVerbose(st)
@@ -516,16 +579,21 @@ local function overall(st) return st.qn > 1 and (st.qi + st.frac) / st.qn or st.
 function AB.drawSimple(cv, T, st, a, ms)
     local n, sw, sh, gap = 10, 4, 5, 1
     local W, H = AB.sizeSimple()
-    local S = ZeD.Bubbles.solid   -- (HUD: opaque whatever the See-through setting is)
-    R(cv, 0, 0, W, H, S.base, a); R(cv, 1, 1, W - 2, H - 2, S.surf1, a)
+    if st.noend and st.icon then
+        -- (no end: no box and no segments, only the action's icon, the bar's height, centred; the director, Nov 15 2026)
+        AB.drawIcon(cv, st.icon, math.floor((W - H) / 2), 0, (st.phase == "walk" or st.phase == "stopped") and AB.WORLD_DIM or (AB.trackAccent(T)), a, H)
+        return
+    end
+    R(cv, 0, 0, W, H, T.borderS, a); R(cv, 1, 1, W - 2, H - 2, AB.TRACK, a)
+    local acc, accB = AB.trackAccent(T)
     local function sx(i) return 2 + i * (sw + gap) end
     local function lit(i, c, f)
         R(cv, sx(i), 2, sw, sh, c, a * (f or 1))
-        if c == T.accent then R(cv, sx(i), 2, sw, 1, T.accentBright, a * (f or 1)) end
+        if c == acc then R(cv, sx(i), 2, sw, 1, accB, a * (f or 1)) end
     end
-    for i = 0, n - 1 do R(cv, sx(i), 2, sw, sh, S.surf3, a) end
+    for i = 0, n - 1 do R(cv, sx(i), 2, sw, sh, AB.TRACK_SEG, a) end
     if st.noend and st.phase ~= "stopped" then
-        local c = st.phase == "walk" and AB._dim or T.accent
+        local c = st.phase == "walk" and AB.TRACK_DIM or acc
         local ph = (ms / 1200) % 2
         local pos = math.floor((ph < 1 and ph or 2 - ph) * (n - 1) + 0.5)
         lit(pos, c); if pos > 0 then lit(pos - 1, c, 0.35) end; if pos < n - 1 then lit(pos + 1, c, 0.35) end
@@ -533,7 +601,9 @@ function AB.drawSimple(cv, T, st, a, ms)
         for i = 0, n - 1 do lit(i, T.positive) end
     else
         local full = math.floor(overall(st) * n)
-        local c = st.phase == "stopped" and AB._dim or T.accent
+        -- (a stopped bar always shows at least one grey segment, so it never looks like an empty one: QA, Nov 17 2026)
+        if st.phase == "stopped" and full < 1 then full = 1 end
+        local c = st.phase == "stopped" and AB.TRACK_DIM or acc
         for i = 0, full - 1 do lit(i, c) end
         if st.phase == "work" and full < n then
             lit(full, c, 0.25 + 0.35 * (0.5 + 0.5 * math.sin(ms / 1000 * math.pi * 2 * 0.9)))
@@ -546,7 +616,54 @@ function AB.verboseWidth(st)
     local L1, R1, L2, R2 = AB.verboseText(st)
     local w1 = P.textWidth(L1, "57t", 1) + (R1 ~= "" and 6 + P.textWidth(R1, "57t", 1) or 0)
     local w2 = P.textWidth(L2, "35t", 1) + (R2 ~= "" and 6 + P.textWidth(R2, "35t", 1) or 0)
-    return math.max(60, math.max(w1, w2))
+    local iw = (st.noend and st.icon) and (AB.ICON_U + 4) or 0   -- (no end: its icon before the words)
+    return math.max(60, iw + math.max(w1, w2))
+end
+
+-- ---------------------------------------------------------------------------
+-- A JOB'S LINE (an add-on point, ZeD.API 1). An add-on whose job runs many actions in a row puts its step in the
+-- thought bubble: ZeD.ActionBar.addLine(id, fn) with fn(pn) -> { head = ..., line = ..., tone = "good" | "dim" | nil }
+-- or nil (no job). While an action runs, line takes the bubble's second line (the item's place); while none runs
+-- (waiting, between steps), the bubble shows head over line and no bar. tone colours the head: "good" for the job's
+-- end, "dim" for a stop. The bubble is the Detailed one while a line is up, whatever the Action bar setting: the
+-- line is words. fn runs in pcall; an error is logged once and leaves the line out. The same id again replaces the
+-- earlier one. (Hermit, Nov 28 2026: Loadouts' restock to-do no longer pins at the screen's left edge.)
+-- ---------------------------------------------------------------------------
+AB._lineReg = AB._lineReg or {}
+function AB.addLine(id, fn)
+    if type(fn) ~= "function" then return end
+    for i, e in ipairs(AB._lineReg) do
+        if e.id == id then AB._lineReg[i] = { id = id, fn = fn }; return end
+    end
+    AB._lineReg[#AB._lineReg + 1] = { id = id, fn = fn }
+end
+
+AB.LINE_MAX = 40   -- a job's line in the 3 x 5 face: capitals, cut here with three dots
+function AB.lineText(s)
+    s = ZeD.upper(tostring(s or ""))
+    s = (s:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
+    if #s > AB.LINE_MAX then s = (s:sub(1, AB.LINE_MAX - 3):gsub(" $", "")) .. "..." end
+    return s
+end
+
+--- Drop player pn's action end: the "DONE" (or stopped) bubble the last action leaves for a moment. For an add-on
+--- whose job shows its own end (Loadouts' green check: Hermit, Nov 28 2026, "The check says done. It doesn't need to
+--- say done, done."). The end lives in AB._ends[pn]; nil means none is drawn.
+function AB.clearEnd(pn)
+    if pn ~= nil then AB._ends[pn] = nil end
+end
+
+--- The first add-on line up for player pn, or nil.
+function AB.lineFor(pn)
+    for _, e in ipairs(AB._lineReg) do
+        local ok, r = pcall(e.fn, pn)
+        if not ok then
+            if ZeD.logOnce then ZeD.logOnce("actionbar line " .. tostring(e.id), tostring(r)) end
+        elseif type(r) == "table" and ((r.line and r.line ~= "") or (r.head and r.head ~= "")) then
+            return r, e.id
+        end
+    end
+    return nil
 end
 
 -- the plain box, no thought bubble: nothing in the game draws it; ZeDUI/tools/qa/test_actionbar.py
@@ -567,6 +684,8 @@ AB.BAR_H = 6
 function AB.drawVerboseBody(cv, T, st, a, ms, px, py, bw)
     local L1, R1, L2, R2 = AB.verboseText(st)
     local c1 = st.phase == "done" and T.positive or ((st.phase == "stopped" or st.phase == "walk") and AB._dim or T.accent)
+    -- (a job's line alone: its head in the accent, the positive colour at its end, dimmed when it stopped)
+    if st.phase == "job" then c1 = (st.tone == "good" and T.positive) or (st.tone == "dim" and AB._dim) or T.accent end
     local rc = st.phase == "stopped" and AB._dim or T.text
     local lc = st.phase == "stopped" and AB._dim or AB._legend
     -- P.text draws its rects at alpha 1 with the colour's rgb: the colour's own alpha and
@@ -577,29 +696,38 @@ function AB.drawVerboseBody(cv, T, st, a, ms, px, py, bw)
         P.text(cv, s, x, y, c, font, 1, align, nil, nil)
         cv.el._zedAlpha = 1
     end
-    txt(L1, px, py, c1, "57t")
+    -- (no end: the action's icon on the left, the words beside it, and no bar)
+    local iconed = st.noend and st.icon ~= nil
+    local tx = px
+    if iconed then
+        AB.drawIcon(cv, st.icon, px, py + 1, (st.phase == "walk" or st.phase == "stopped") and AB._dim or T.accent, a)
+        tx = px + AB.ICON_U + 4
+    end
+    txt(L1, tx, py, c1, "57t")
     txt(R1, px + bw, py, rc, "57t", "r")
-    txt(L2, px, py + 11, lc, "35t")
+    txt(L2, tx, py + 11, lc, "35t")
     txt(R2, px + bw, py + 11, lc, "35t", "r")
+    if iconed or st.phase == "job" then return end   -- (a job's line alone has no bar: no action runs)
     local bh = AB.BAR_H
     local bx, by = px, py + 18
     local fx, fy, fwid, fh = bx + 1, by + 1, bw - 2, bh - 2      -- inside the frame
-    R(cv, bx, by, bw, bh, ZeD.Bubbles.solid.base, a)
+    R(cv, bx, by, bw, bh, AB.TRACK, a)
+    local acc = AB.trackAccent(T)
     if st.noend and st.phase ~= "stopped" then
         local seg = 12
         local span = fwid + seg
         local p = ((ms / 1000 * 26) % span) - seg
         local x0, x1 = math.max(fx, math.floor(fx + p)), math.min(fx + fwid, math.floor(fx + p) + seg)
-        if x1 > x0 then R(cv, x0, fy, x1 - x0, fh, st.phase == "walk" and AB._dim or T.accent, a) end
+        if x1 > x0 then R(cv, x0, fy, x1 - x0, fh, st.phase == "walk" and AB.TRACK_DIM or acc, a) end
     else
-        local c = st.phase == "done" and T.positive or (st.phase == "stopped" and AB._dim or T.accent)
+        local c = st.phase == "done" and T.positive or (st.phase == "stopped" and AB.TRACK_DIM or acc)
         local f = st.phase == "done" and 1 or overall(st)
         local w = math.floor(fwid * f + 0.5)
         if f > 0 then w = math.max(2, w) end                      -- two units at least, as the strip
         if w > 0 then R(cv, fx, fy, w, fh, c, a) end
     end
     if st.qn > 1 and st.qn <= 24 and fwid / st.qn >= 3 then
-        for i = 1, st.qn - 1 do R(cv, fx + math.floor(fwid * i / st.qn + 0.5), fy, 1, fh, T.borderS, a) end
+        for i = 1, st.qn - 1 do R(cv, fx + math.floor(fwid * i / st.qn + 0.5), fy, 1, fh, AB.TRACK_SEG, a) end
     end
     -- the frame, over the fill's ends
     R(cv, bx, by, bw, 1, T.borderS, a); R(cv, bx, by + bh - 1, bw, 1, T.borderS, a)
@@ -665,6 +793,8 @@ function ZeD_ActionBarLayer:prerender()
     self._drawSt, self._drawSp, self._drawNotes = nil, nil, nil
     if not T or not chr or chr:isDead() or chr:isAsleep() then return end
     local ms = nowMs()
+    -- an add-on's job line first: its job may drop the last action's end this frame (AB.clearEnd)
+    local job = (#AB._lineReg > 0) and AB.lineFor(pn) or nil
     local ok, st = pcall(AB.state, chr, pn)
     if not ok then st = nil end
     local a = 1
@@ -679,6 +809,20 @@ function ZeD_ActionBarLayer:prerender()
         end
     end
     if not a or a <= 0 then st = nil end
+    -- an add-on's job line (AB.addLine): under a running action's name, or the bubble's two lines when none runs
+    if job then
+        if st then
+            st.jobLine = (job.line and job.line ~= "") and AB.lineText(job.line) or nil
+        else
+            local js = self._jobSt or {}
+            self._jobSt = js
+            js.phase, js.label, js.item, js.tone = "job", AB.lineText(job.head or ""), AB.lineText(job.line or ""), job.tone
+            js.noend, js.frac, js.qi, js.qn, js.el, js.icon, js.jobLine = true, 0, 0, 1, 0, nil, nil
+            st, a = js, 1
+        end
+    elseif st then
+        st.jobLine = nil
+    end
     -- what the character says over their head (ZeD_Bubbles: read from the engine, drawn here)
     local Bb = ZeD.Bubbles
     pcall(Bb.poll, pn, chr)
@@ -702,7 +846,8 @@ function ZeD_ActionBarLayer:prerender()
     local L = self._lay or {}
     self._lay = L
     local W, H = AB.sizeSimple()
-    local bar = st and (mode == "simple" and "simple" or "thought") or nil
+    -- (a job's line is words: the Detailed bubble while one is up, whatever the setting)
+    local bar = st and ((mode == "simple" and not job) and "simple" or "thought") or nil
     Bb.layout(L, bar, st and bar == "thought" and AB.verboseWidth(st) or 0, sp, math.floor((screenR - HX) / k), W, H, AB.GAP)
     Bb.layoutNotes(L, notes, math.floor((screenR - HX) / k))
     local x0, y0, x1, y1 = HX + L.x0 * k, HY + L.y0 * k, HX + L.x1 * k, HY + L.y1 * k
@@ -723,6 +868,38 @@ function ZeD_ActionBarLayer:prerender()
     self._drawNotes = notes
 end
 
+-- The action bar itself, Simple or Detailed. (Nov 17 2026, the director: the action bars are light, as the tooltips
+-- and the moodle's bubble are, whatever the theme. render runs this inside ZeD.Balloon.inLight, so ZeD.T is the
+-- tooltips' light palette here; the colors synced from the theme in prerender, the dimmed words and the bubbles'
+-- shared fill, are synced again from it first.)
+local function drawBar(self, st, L, k, cv)
+    local T = ZeD.T
+    ZeD.colorSync(AB._dim, T.text, (T.text.a or 1) * 0.55)
+    ZeD.colorSync(AB._legend, T.text, (T.text.a or 1) * 0.70)
+    ZeD.Bubbles.syncColours(T)
+    if L.bar == "simple" then
+        AB.drawSimple(P.canvas(self, L.px - self:getX(), L.py - self:getY(), k), T, st, self._drawA, self._ms)
+    else
+        ZeD.Bubbles.drawThought(cv, T, L, self._drawA)
+        AB.drawVerboseBody(cv, T, st, self._drawA, self._ms, L.tx + ZeD.Bubbles.THOUGHT_PAD, L.ty + 5, L.iw)
+    end
+end
+
+-- Everything over the head in the light palette (render runs it inside ZeD.Balloon.inLight): the bar, the speech, the
+-- notes. The shared colors are synced from the palette first (drawBar does it when there is a bar).
+local function drawOverhead(self, st, sp, L, k, cv)
+    local LT = ZeD.T
+    if st then
+        drawBar(self, st, L, k, cv)
+    else
+        ZeD.colorSync(AB._dim, LT.text, (LT.text.a or 1) * 0.55)
+        ZeD.colorSync(AB._legend, LT.text, (LT.text.a or 1) * 0.70)
+        ZeD.Bubbles.syncColours(LT)
+    end
+    if sp then ZeD.Bubbles.drawSpeech(cv, LT, L, self._drawSpA) end
+    if self._drawNotes then ZeD.Bubbles.drawNotes(cv, LT, L) end
+end
+
 function ZeD_ActionBarLayer:render()
     local st, sp = self._drawSt, self._drawSp
     if not st and not sp and not self._drawNotes then return end
@@ -730,16 +907,14 @@ function ZeD_ActionBarLayer:render()
     local L, k = self._lay, self._k
     local cv = P.canvas(self, L.ox, L.oy, k)
     self._zedAlpha = 1
-    if st then
-        if L.bar == "simple" then
-            AB.drawSimple(P.canvas(self, L.px - self:getX(), L.py - self:getY(), k), T, st, self._drawA, self._ms)
-        else
-            ZeD.Bubbles.drawThought(cv, T, L, self._drawA)
-            AB.drawVerboseBody(cv, T, st, self._drawA, self._ms, L.tx + ZeD.Bubbles.THOUGHT_PAD, L.ty + 5, L.iw)
-        end
-    end
-    if sp then ZeD.Bubbles.drawSpeech(cv, T, L, self._drawSpA) end
-    if self._drawNotes then ZeD.Bubbles.drawNotes(cv, T, L) end
+    -- (the director, the same day: "any tooltips, any bubbles ... need to be light": the speech and the overhead
+    -- notes, the speed and pause bubble among them, draw in the light palette too, after the bar)
+    local Bl = ZeD.Balloon
+    if Bl and Bl.inLight then Bl.inLight(drawOverhead, self, st, sp, L, k, cv) else drawOverhead(self, st, sp, L, k, cv) end
+    -- (the theme's own colors back in the shared places for whatever draws from them next)
+    ZeD.colorSync(AB._dim, T.text, (T.text.a or 1) * 0.55)
+    ZeD.colorSync(AB._legend, T.text, (T.text.a or 1) * 0.70)
+    ZeD.Bubbles.syncColours(T)
     self._zedAlpha = 1
 end
 

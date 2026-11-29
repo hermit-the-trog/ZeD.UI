@@ -132,6 +132,7 @@ function ZeD_MMMods:enterOrder(page)
     -- (and which mod took ZeD picks off, if one did: Back puts that memory back with the set)
     self._oPicksOffWith0 = self._picksOffWith
     self._orderStart = table.concat(self.order, ";")
+    self._orderStartLo = ZeD_MMMods.orderLoSig(self.oLo)   -- (MO40, Nov 27 2026: the pins and rules as they came)
     self.page = page
     self.oSel = 1
     self.scroll = 0
@@ -143,6 +144,8 @@ end
 --- pins and rules; false leaves both as they were.
 function ZeD_MMMods:leaveOrder(keep)
     local m = model()
+    -- (MO40, Nov 27 2026: a page left straight from its "Keep the new order?" takes the question with it)
+    if self.confirm == "orderkeep" then self._orderGo = nil; self:setConfirm(false) end
     if keep and m then
         if self.page == "order" then
             self:saveOrder(self.order)
@@ -173,11 +176,73 @@ end
 -- Done: laid out once more (your rules and pins), then kept; never while a row is red
 function ZeD_MMMods:orderDone()
     if self.page == "order" then
-        if self:orderCheck().firstBad then self:say(ZeD.tr("UI_ZeD_Mods_RuleFix")); MM.hoverSound(); return end
+        if self:orderCheck().firstBad then
+            -- (MO32, Nov 27 2026: Auto is offered only when Auto would clear the red rows; it never crosses a
+            -- separator, and a requirement not installed stays red, so there it cannot)
+            local key = self:orderAutoFixes() and "UI_ZeD_Mods_RuleFix" or "UI_ZeD_Mods_RuleFixHand"
+            self:say(ZeD.tr(key)); MM.hoverSound(); return
+        end
         self.order, self.oZone, self.oCarried, self.oSec = O.layout(self:orderSeq(), self.oInfo, self.oLo, false)
         self:orderChanged()
     end
     self:leaveOrder(true)
+end
+
+-- (QA MO40, director's pick Nov 27 2026) Leaving after a move asks "Keep the new order?", as the game's own load
+-- order page asks (ModLoadOrderPanel's Back): Keep goes through Done, Discard leaves as Back did, Cancel stays.
+-- A move is the list or its pins, rules and separators not as the page opened them.
+function ZeD_MMMods.orderLoSig(lo)
+    if not lo then return "" end
+    local t = { table.concat(lo.first or EMPTY, ","), table.concat(lo.last or EMPTY, ","), table.concat(lo.top or EMPTY, ",") }
+    for _, r in ipairs(lo.rules or EMPTY) do t[#t + 1] = tostring(r.id) .. ">" .. tostring(r.how) .. ">" .. tostring(r.other) end
+    for _, sp in ipairs(lo.seps or EMPTY) do
+        t[#t + 1] = tostring(sp.name) .. "/" .. tostring(sp.on ~= false) .. "/" .. tostring(sp.label) .. "/" .. table.concat(sp.ids or EMPTY, ",")
+    end
+    return table.concat(t, ";")
+end
+function ZeD_MMMods:orderMoved()
+    if self.page ~= "order" and self.page ~= "maps" then return false end
+    if table.concat(self.order or EMPTY, ";") ~= (self._orderStart or "") then return true end
+    return ZeD_MMMods.orderLoSig(self.oLo) ~= (self._orderStartLo or "")
+end
+--- Back, B, Escape and the menu bar's way out (askLeave: go is the move held back). No move: leaves as before.
+function ZeD_MMMods:orderBack(go)
+    if self:orderMoved() then
+        self:setConfirm("orderkeep")
+        self._orderGo = go
+        return true
+    end
+    self:leaveOrder(false)
+    return false
+end
+-- the question answered: keep = true through Done (it stays when a row is red), false as Back; then the held move
+function ZeD_MMMods:orderAnswer(keep)
+    local go = self._orderGo
+    self._orderGo = nil
+    self:setConfirm(false)
+    if keep then self:orderDone() else self:leaveOrder(false) end
+    if self.page ~= "list" or not go then return end
+    -- (the Mods page's own question follows when mods were turned on or off: askLeave)
+    if not self:askLeave(go) then MM.leaveRun(go) end
+end
+function ZeD_MMMods:orderKeepStrip(stripY, w, row)
+    UI.stripSpecs(self, stripY, w, row, {}, {
+        -- (QA, Nov 27 2026: the game's UI_btn_cancel is all capitals; buttons are sentence case)
+        { "confirm:no", ZeD.btnCase(getText("UI_btn_cancel")), function() self._orderGo = nil; self:setConfirm(false) end },
+        { "confirm:discard", ZeD.tr("UI_ZeD_MMWord_DiscardChanges"), function() self:orderAnswer(false) end, "danger", false, ZeD.tr("UI_ZeD_MMHelp_DiscardChanges") },
+        { "confirm:yes", getText("ContextMenu_Keep"), function() self:orderAnswer(true) end, "primary" } },
+        ZeD.tr("UI_ZeD_Order_AskKeep"))
+end
+
+-- Auto, tried on copies: true when its order would have no red row (MO32, Nov 27 2026)
+function ZeD_MMMods:orderAutoFixes()
+    if self.page ~= "order" then return false end
+    local lo = O.copyLo(self.oLo)
+    local ok, fixed = pcall(function()
+        local order, zone = O.layout(self:orderSeq(), self.oInfo, lo, true)
+        return not O.check(order, self.oInfo or EMPTY, lo, zone).firstBad
+    end)
+    return ok and fixed and true or false
 end
 
 -- ----------------------------------------------------------------------------
@@ -668,7 +733,8 @@ local function rowHint(self, e, v, res)
     local m = model()
     for _, r in ipairs(I[e.id] and I[e.id].req or EMPTY) do
         local j = res.idx[r]
-        if not j then e.hint = ZeD.tr("UI_ZeD_Order_HintNeedsOff", O.nameOf(m, I, r)); break end
+        -- (MO43, Nov 27 2026: a requirement not installed says so; "(off)" is for one that is off)
+        if not j then e.hint = ZeD.tr((m and m.mods and m.mods[r]) and "UI_ZeD_Order_HintNeedsOff" or "UI_ZeD_Order_HintNeedsMissing", O.nameOf(m, I, r)); break end
         if j > e.i then e.hint = ZeD.tr("UI_ZeD_Order_HintNeedsAt", O.nameOf(m, I, r), j); break end
     end
     return e.hint
@@ -716,9 +782,11 @@ function ZeD_MMMods:drawOrderRow(e, v, res, x, ry, rw, gp, modal)
     local nx = x + T.px(14) + numW
     if self.page == "order" then
         local s = res.st[e.i]
-        local col = (s == "bad" and T.danger) or (s == "soft" and T.warning) or T.positive
+        -- (QA's visual noise audit 27, Nov 20 2026: no green mark on a row that is right; only the red and the
+        -- yellow say anything. Their room stays, so the names keep one edge.)
+        local col = (s == "bad" and T.danger) or (s == "soft" and T.warning) or nil
         local dsz = T.px(7)
-        ZeD.Atoms.drawStatusDot(self, nx, ry + math.floor((e.h - dsz) / 2), col, dsz)
+        if col then ZeD.Atoms.drawStatusDot(self, nx, ry + math.floor((e.h - dsz) / 2), col, dsz) end
         nx = nx + dsz + T.px(8)
     end
     local tr = x + rw - T.px(8)
@@ -970,6 +1038,8 @@ end
 -- the pins; its buttons. Worked out once per change and per pick, drawn each frame.
 -- ----------------------------------------------------------------------------
 -- a button spec of the pane (kept with the pane's model)
+-- (QA's visual noise audit 27, Nov 20 2026: Move up and Move down in sentence case, as Load first and Load last;
+-- the game's "Move Up" came through as written, and the folders and separators take the same words)
 local function paneBtn(id, text, fn, disabled, help)
     return { id = id, text = text, fn = fn, variant = "default", disabled = disabled, help = help }
 end
@@ -996,8 +1066,8 @@ function ZeD_MMMods:mapDetailItems(items, rw)
     local sel = self.order[self.oSel or 1]
     items[#items + 1] = { t = "title", text = tostring(sel or "") }
     items[#items + 1] = { t = "btns", list = {
-        paneBtn("up", ZeD.tr("UI_ServerSettings_ButtonMoveUp"), function() self:move(-1) end, (self.oSel or 1) <= 1),
-        paneBtn("down", ZeD.tr("UI_ServerSettings_ButtonMoveDown"), function() self:move(1) end, (self.oSel or 1) >= #self.order) } }
+        paneBtn("up", ZeD.tr("UI_ZeD_Order_MoveUp"), function() self:move(-1) end, (self.oSel or 1) <= 1),
+        paneBtn("down", ZeD.tr("UI_ZeD_Order_MoveDown"), function() self:move(1) end, (self.oSel or 1) >= #self.order) } }
     local conf = {}
     pcall(function() conf = jlist(m:getMapConflicts(sel)) end)
     if #conf > 0 then addText(items, rw, ZeD.tr("UI_ZeD_Mods_MapShares", table.concat(conf, ", "))) end
@@ -1026,7 +1096,7 @@ function ZeD_MMMods:ownRuleItems(items, rw, id, i, res)
         local j = res.idx[r]
         local nm = O.nameOf(m, I, r)
         n = n + 1
-        if not j then addText(items, rw, ZeD.tr("UI_ZeD_Order_DetNeedsOff", nm), T.danger)
+        if not j then addText(items, rw, ZeD.tr((m and m.mods and m.mods[r]) and "UI_ZeD_Order_DetNeedsOff" or "UI_ZeD_Order_DetNeedsMissing", nm), T.danger)   -- (MO43)
         elseif j > i then addText(items, rw, ZeD.tr("UI_ZeD_Order_DetNeedsLater", nm, j), T.danger)
         elseif self.oCarried[r] and self.oZone[r] == 1 and self.oZone[id] == 1 then addText(items, rw, ZeD.tr("UI_ZeD_Order_DetNeedsCarried", nm), T.positive)
         else addText(items, rw, ZeD.tr("UI_ZeD_Order_DetNeedsKept", nm, j), T.positive) end
@@ -1058,8 +1128,10 @@ function ZeD_MMMods:yourRuleItems(items, rw, id, res)
     local T = ZeD.T
     local m = model()
     local mine = O.rulesOf(self.oLo, id)
+    -- (QA's visual noise audit 27, Nov 20 2026: no "Your rules (0)" over "None yet."; the section shows once there
+    -- is a rule, and Load after... and Load before... sit right above it)
+    if #mine == 0 then return end
     items[#items + 1] = { t = "head", text = ZeD.tr("UI_ZeD_Order_DetYourRules"), note = "(" .. #mine .. ")" }
-    if #mine == 0 then addText(items, rw, ZeD.tr("UI_ZeD_Order_DetRulesNone"), nil, true); return end
     for n, x in ipairs(mine) do
         local r = x.r
         local nm = O.nameOf(m, self.oInfo, r.other)
@@ -1123,8 +1195,8 @@ function ZeD_MMMods:orderDetailItems(items, rw, finding)
         row1[#row1 + 1] = paneBtn("obefore", ZeD.tr("UI_ZeD_Order_LoadBefore"), function() self:openPicker("before") end, false, ZeD.tr("UI_ZeD_Order_HelpLoadBefore"))
         items[#items + 1] = { t = "btns", list = row1 }
         local row2 = {
-            paneBtn("up", ZeD.tr("UI_ServerSettings_ButtonMoveUp"), function() self:move(-1) end, i <= 1),
-            paneBtn("down", ZeD.tr("UI_ServerSettings_ButtonMoveDown"), function() self:move(1) end, i >= #self.order or self.order[i + 1] == O.helperId()) }
+            paneBtn("up", ZeD.tr("UI_ZeD_Order_MoveUp"), function() self:move(-1) end, i <= 1),
+            paneBtn("down", ZeD.tr("UI_ZeD_Order_MoveDown"), function() self:move(1) end, i >= #self.order or self.order[i + 1] == O.helperId()) }
         if pin == "first" then row2[#row2 + 1] = paneBtn("ounpin", ZeD.tr("UI_ZeD_Order_Unpin"), function() self:orderPin(nil) end, false, ZeD.tr("UI_ZeD_Order_HelpUnpin"))
         else row2[#row2 + 1] = paneBtn("ofirst", ZeD.tr("UI_ZeD_Order_LoadFirst"), function() self:orderPin("first") end, false, ZeD.tr("UI_ZeD_Order_HelpLoadFirst")) end
         if pin == "last" then row2[#row2 + 1] = paneBtn("ounpin2", ZeD.tr("UI_ZeD_Order_Unpin"), function() self:orderPin(nil) end, false, ZeD.tr("UI_ZeD_Order_HelpUnpin"))
@@ -1134,24 +1206,46 @@ function ZeD_MMMods:orderDetailItems(items, rw, finding)
     self:pinItems(items, rw, id)
     self:ownRuleItems(items, rw, id, i, res)
     if not helper then self:yourRuleItems(items, rw, id, res) end
-    if res.firstBad then addText(items, rw, ZeD.tr("UI_ZeD_Mods_RuleFix"), T.danger) end
+    -- (QA's visual noise audit 27, Nov 20 2026: one sentence per problem. The red line above says it; "Fix the red
+    -- rows" no longer follows it here. Accept still says it when the order cannot be kept.)
     items[#items + 1] = { t = "head", text = ZeD.tr("UI_ZeD_Order_DetKept") }
     addText(items, rw, ZeD.tr("UI_ZeD_Order_DetKeptText"), nil, true)
+end
+
+-- (Nov 16 2026, punch list 259) The pane scrolls as one unit: the wheel over it, its bar, and the controller (Up or
+-- Down past its last control in sight scrolls it, MM.paneView; a control the pad lands on is brought into view,
+-- orderPaneFollow). A separator with many mods kept "Delete separator" and "Start separators from folders" out of
+-- reach of both before: the pane stopped drawing at its foot and made no buttons below it.
+-- the pane's scroll for this frame: back to the top for another pick, kept inside what there is to scroll
+local function paneOff(self, vh)
+    local key = tostring(self.page) .. ":" .. tostring(self.oSel) .. ":" .. tostring(self.oSepSel) .. ":" .. tostring(self.oHeldSel)
+    if self._oDetKey ~= key then self._oDetKey, self.oDscroll = key, 0 end
+    local most = math.max(0, (self._oDetH or 0) - vh)
+    local off = math.max(0, math.min(self.oDscroll or 0, most))
+    self.oDscroll = off
+    return off, most
 end
 
 function ZeD_MMMods:drawOrderDetail(px0, y, pw0, h, modal)
     local T = ZeD.T
     ZeD.Atoms.frame(self, px0, y, pw0, h, T.borderS)
+    local vy, vh = y + T.px(1), h - 2 * T.px(1)
+    local vbot = vy + vh
+    local off, most = paneOff(self, vh)
+    local sbW = T.sp.scrollbarW
+    local over = most > 0
     local rx = px0 + T.px(DETAIL_PAD)
-    local rw = pw0 - T.px(DETAIL_PAD) * 2
-    local bottom = y + h - T.px(DETAIL_PAD)
-    local cy = y + T.px(DETAIL_PAD)
+    local rw = pw0 - T.px(DETAIL_PAD) * 2 - (over and sbW or 0)
+    local top = y + T.px(DETAIL_PAD) - off
+    local cy = top
     local f1, f2 = T.fontF1, T.fontF2
     local lh = MM.fontH(f2) + T.px(3)
     local bh = T.buttonH
     local rowN = 500
+    local i0 = #self._specs + 1
+    self._oDetBox = { x = px0, y = vy, w = pw0, h = vh }
+    self:setStencilRect(px0 + T.px(1), vy, pw0 - 2 * T.px(1), vh)
     for _, it in ipairs(self:orderDetailModel(rw).items) do
-        if cy > bottom then break end
         if it.t == "title" then
             local hf = ZeD.Font.sdf.head
             local z = 20 * (T.scale or 1) / (hf.face or 64)
@@ -1179,7 +1273,7 @@ function ZeD_MMMods:drawOrderDetail(px0, y, pw0, h, modal)
             -- a separator's label swatches (ZeD_MainMenuModsFolders: labelSwatches)
             rowN = rowN + 1
             local uid = it.uid
-            cy = self:labelSwatches(rx, cy + T.px(2), it.sp.label, function(k) self:sepSetLabel(uid, k) end, rowN, y, bottom - y, "slabel", modal) + T.px(8)
+            cy = self:labelSwatches(rx, cy + T.px(2), it.sp.label, function(k) self:sepSetLabel(uid, k) end, rowN, vy, vh, "slabel", modal) + T.px(8)
         elseif it.t == "btns" then
             local bx = rx
             rowN = rowN + 1
@@ -1187,7 +1281,9 @@ function ZeD_MMMods:drawOrderDetail(px0, y, pw0, h, modal)
                 local bw = ZeD.Molecules.buttonW(b.text)
                 if bx + bw > rx + rw and bx > rx then bx = rx; cy = cy + bh + T.px(6); rowN = rowN + 1 end
                 b.x, b.y, b.w, b.h, b.row, b.col = bx, cy, bw, bh, rowN, ci
-                if not modal and cy + bh <= bottom then self._specs[#self._specs + 1] = b end
+                -- (out of the pane's view it is a stop for the pane's own moves only, and draws and clicks once in view)
+                b.clipTop, b.clipBot = vy, vbot
+                if not modal then self._specs[#self._specs + 1] = b end
                 bx = bx + bw + T.px(6)
             end
             cy = cy + bh + T.px(8)
@@ -1200,7 +1296,7 @@ function ZeD_MMMods:drawOrderDetail(px0, y, pw0, h, modal)
                 ZeD.Atoms.drawStatusDot(self, rx, cy + math.floor((MM.fontH(f2) - dsz) / 2), it.dot, dsz)
             end
             for _, l in ipairs(it.lines) do
-                self:drawText(l, tx, ly, c.r, c.g, c.b, c.a or 1, f2)
+                if ly + lh > vy and ly < vbot then self:drawText(l, tx, ly, c.r, c.g, c.b, c.a or 1, f2) end
                 ly = ly + lh
             end
             if it.t == "rule" then
@@ -1208,12 +1304,59 @@ function ZeD_MMMods:drawOrderDetail(px0, y, pw0, h, modal)
                 local b = it.btn
                 b.w, b.h = ZeD.Molecules.buttonW(b.text), bh
                 b.x, b.y, b.row, b.col = rx + rw - b.w, cy, rowN, 1
-                if not modal and cy + bh <= bottom then self._specs[#self._specs + 1] = b end
+                b.clipTop, b.clipBot = vy, vbot
+                if not modal then self._specs[#self._specs + 1] = b end
                 ly = math.max(ly, cy + bh + T.px(4))
             end
             cy = ly + T.px(2)
         end
     end
+    self:clearStencilRect()
+    -- the whole of it, for the next frame's scroll; its bar; the pad's view of it (its controls, else a read stop)
+    self._oDetH = (cy - top) + T.px(DETAIL_PAD) * 2
+    if over then
+        MM.scrollBar(self, "mods:odet", px0 + pw0 - T.px(1) - sbW, vy, sbW, vh, off, self._oDetH,
+            function(v) self.oDscroll = v end, { step = T.px(40), noHit = self.pick and true or nil })
+    end
+    for i = i0, #self._specs do self._specs[i].oPane = true end
+    if not modal and MM.panePad and MM.paneView then
+        MM.panePad(self, i0, MM.paneView("mods:odet", vy, vh, off, self._oDetH, function(n) self.oDscroll = n end),
+            { x = px0, y = vy, w = pw0, h = vh }, nil, "odet:read")
+    end
+end
+
+--- The pad's follow in the pane: a control of it the focus lands on comes into view (kept a little clear of the
+--- edge). Run after each D-pad move on the load order and map order pages.
+function ZeD_MMMods:orderPaneFollow()
+    local box = self._oDetBox
+    if not box then return end
+    for _, b in ipairs(self._specs or EMPTY) do
+        if b.id == self.focusId and b.oPane and b.y and b.h then
+            local m = ZeD.T.px(8)
+            if b.y < box.y then self.oDscroll = math.max(0, (self.oDscroll or 0) - (box.y - b.y) - m)
+            elseif b.y + b.h > box.y + box.h then self.oDscroll = (self.oDscroll or 0) + (b.y + b.h - box.y - box.h) + m end
+            return
+        end
+    end
+end
+
+-- the wheel over the pane scrolls it; the D-pad's moves bring its controls into view
+local _orderWheel = ZeD_MMMods.wheel
+function ZeD_MMMods:wheel(del)
+    local d = self._oDetBox
+    if (self.page == "order" or self.page == "maps") and d and not self.pick then
+        local mx, my = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()
+        if mx >= d.x and mx <= d.x + d.w and my >= d.y and my <= d.y + d.h then
+            self.oDscroll = math.max(0, (self.oDscroll or 0) + del * ZeD.T.px(40))
+            return true
+        end
+    end
+    return _orderWheel(self, del)
+end
+local _orderJoyDir = ZeD_MMMods.joyDir
+function ZeD_MMMods:joyDir(dir)
+    _orderJoyDir(self, dir)
+    if self.page == "order" or self.page == "maps" then self:orderPaneFollow() end
 end
 
 -- ----------------------------------------------------------------------------
@@ -1591,7 +1734,7 @@ function ZeD_MMMods:orderStrip(stripY, w, row)
     if isOrder and self.sepStrip then status, color = self:sepStrip(rights, res, status, color) end
     rights[#rights + 1] = { "auto", ZeD.tr("UI_ZeD_Mods_BtnAuto"), function() self:autoSort() end, "default", not isOrder, ZeD.tr("UI_ZeD_Order_HelpAuto") }
     rights[#rights + 1] = { "done", getText("UI_mods_Done"), function() self:orderDone() end, "primary", isOrder and res.firstBad ~= nil }
-    UI.stripSpecs(self, stripY, w, row, { { "back", getText("UI_btn_back"), function() self:leaveOrder(false) end } }, rights, status, true, color)
+    UI.stripSpecs(self, stripY, w, row, { { "back", getText("UI_btn_back"), function() self:orderBack() end } }, rights, status, true, color)   -- (MO40)
 end
 
 -- ----------------------------------------------------------------------------
@@ -1714,8 +1857,8 @@ function ZeD_MMMods:orderPrompts(f, sel, back)
             local v = self._oView
             t[#t + 1] = { glyph = "A", label = ZeD.tr((v and v.q ~= "") and "UI_ZeD_Order_PromptShow" or "UI_ZeD_Order_PromptMenu") }
         end
-        t[#t + 1] = { glyph = "Y", label = ZeD.tr("UI_ServerSettings_ButtonMoveUp") }
-        t[#t + 1] = { glyph = "X", label = ZeD.tr("UI_ServerSettings_ButtonMoveDown") }
+        t[#t + 1] = { glyph = "Y", label = ZeD.tr("UI_ZeD_Order_MoveUp") }
+        t[#t + 1] = { glyph = "X", label = ZeD.tr("UI_ZeD_Order_MoveDown") }
         t[#t + 1] = { glyph = "LB", label = "" }
         t[#t + 1] = { glyph = "RB", label = ZeD.tr("UI_ZeD_Order_PromptPage") }
         t[#t + 1] = { glyph = "B", label = back }

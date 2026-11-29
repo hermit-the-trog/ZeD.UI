@@ -275,7 +275,9 @@ function ZeD.CraftingTab.gatherData(playerObj, win)
         -- Learned check (force Lua boolean; pcall'd with its arguments, no closure)
         local learned = true
         if entry.needLearn then
-            local okK, known = pcall(playerObj.isRecipeKnown, playerObj, entry.recipe)
+            -- (QA B11-2) the second argument asks whether the player really knows it: with "See Not Known Recipes" on,
+            -- the one-argument form answers true without looking, so the row's status flipped every scan
+            local okK, known = pcall(playerObj.isRecipeKnown, playerObj, entry.recipe, true)
             learned = (okK and known) and true or false
         end
 
@@ -337,8 +339,10 @@ end
 -- by what the recipe takes (getPossibleCraftCount; the list's answer already holds the skill
 -- and the recipe known, and the bench's recipe set the station). surface: an any-surface
 -- recipe's table in Hand mode (craftSurface), as vanilla's craft window passes it.
+-- The third return is the check's logic (nil when the game would not answer), for the input
+-- moves at Craft (CC.moveCraftInputs, beast W25).
 function ZeD.CraftingTab.startCheck(playerObj, bench, containers, recipe, allowBatch, surface)
-    local ok, most = nil, 1
+    local ok, most, logic = nil, 1, nil
     pcall(function()
         local l = HandcraftLogic.new(playerObj, bench and bench.comp or nil, bench and bench.obj or surface or nil)
         l:setContainers(containers)
@@ -348,20 +352,16 @@ function ZeD.CraftingTab.startCheck(playerObj, bench, containers, recipe, allowB
             ok = l:getPossibleCraftCount(true) > 0
         end
         if ok and allowBatch then most = l:getPossibleCraftCount(true) end
+        logic = l
     end)
-    return ok, most
+    return ok, most, logic
 end
 
--- An any-surface recipe in Hand mode: the table or counter it is made on, found as vanilla's
--- craft window finds it (ISEntityUI.FindCraftSurface, 2 squares). nil when there is none (the
--- start check then refuses, as vanilla's does), at a bench (the bench is the surface) or for
--- a recipe that needs no surface. Without a surface the start check refuses every any-surface
--- recipe in Hand mode.
+-- An any-surface recipe in Hand mode: the table or counter it is made on (CC.craftSurface, shared
+-- with the chosen-ingredients start: beast W23). nil when there is none (the start check then
+-- refuses, as vanilla's does), at a bench or for a recipe that needs no surface.
 local function craftSurface(playerObj, entry, bench)
-    if bench or not entry.needSurface then return nil end
-    if not (ISEntityUI and ISEntityUI.FindCraftSurface) then return nil end
-    local ok, obj = pcall(ISEntityUI.FindCraftSurface, playerObj, 2)
-    return ok and obj or nil
+    return CC.craftSurface(playerObj, entry, bench)
 end
 
 local function gatherDetail(rd, playerObj, win)
@@ -378,13 +378,45 @@ local function gatherDetail(rd, playerObj, win)
             and chk.status == rd.status and chk.learned == rd.learned) then
         chk = { name = entry.name, cont = containers, bench = benchKey, status = rd.status, learned = rd.learned, ok = nil, most = 1 }
         win._craftStartChk = chk
+        local surface = craftSurface(playerObj, entry, bench)
+        local logic = nil
         if entry.recipe and rd.status == "craftable" then
-            chk.ok, chk.most = ZeD.CraftingTab.startCheck(playerObj, bench, containers, entry.recipe, entry.allowBatch,
-                craftSurface(playerObj, entry, bench))
+            chk.ok, chk.most, logic = ZeD.CraftingTab.startCheck(playerObj, bench, containers, entry.recipe, entry.allowBatch,
+                surface)
         end
+        -- The card's have counts, as the game's craft window counts them (QA cb sweep, Nov 25 2026,
+        -- C4): the start check's logic when it ran, else one made for the count alone
+        if not logic and entry.recipe then
+            pcall(function()
+                local l = HandcraftLogic.new(playerObj, bench and bench.comp or nil, bench and bench.obj or surface or nil)
+                l:setContainers(containers)
+                l:setRecipe(entry.recipe)
+                logic = l
+            end)
+        end
+        chk.counts = CC.gameInputCounts(logic, entry)
+        chk.surface = surface
+    end
+    CC.applyGameCounts(rd, chk.counts)
+
+    -- Chosen ingredients: Max and the amount count only the crafts they cover, as the game's Max does
+    -- (QA cb sweep, Nov 25 2026, C7). Worked out again when the picks or the check above change.
+    local most = chk.most
+    local state = win._craftState
+    local picks = state and state.picks and state.picks[entry.name]
+    if chk.ok and picks then
+        -- (the chosen items count in the key too: the director's call 1, Nov 25 2026)
+        local sig = CC.pickSig(state, entry.name, #(entry.inputDefs or {}))
+        if chk.pickSig ~= sig then
+            chk.pickSig = sig
+            chk.pickMost = CC.pickedCraftCount(playerObj, state, entry, bench, containers, chk.surface, chk.most or 1)
+        end
+        if chk.pickMost then most = math.min(most or 1, chk.pickMost) end
     end
     rd.canStart = chk.ok
-    rd.maxBatchQty = chk.most
+    rd.maxBatchQty = most
+    -- Craft grays while a craft ZeD queued is still waiting or running (C1)
+    rd.busy = CC.craftBusy(win, playerObj)
 end
 
 -- ============================================================================
@@ -406,6 +438,11 @@ function ZeD.CraftingTab.startCraft(win, state)
     local recipe = entry.recipe
     local qty = state.qty or 1
 
+    -- A craft ZeD queued is still waiting or running: refused, as the game's window refuses a
+    -- second press while its craft runs (QA cb sweep, Nov 25 2026, C1). The click and the pad's A
+    -- both come here.
+    if CC.craftBusy(win, playerObj) then return end
+
     -- At a bench: still bound and in reach, walk over if needed (vanilla's
     -- HandcraftStartMultiple does the same), and the action carries the bench
     -- so it keeps vanilla's one-player check (ISHandcraftAction:isValid).
@@ -417,15 +454,15 @@ function ZeD.CraftingTab.startCraft(win, state)
     if entry.stationInfo and not bench then return end
     if bench and not ZeD.Stations.recipeSet(bench)[recipe:getName()] then return end
 
-    -- Build containers
-    local containers = CC.buildContainers(playerObj)
+    -- Build containers (the game's list: the floor and nearby containers too, as vanilla; beast W25)
+    local containers = CC.craftContainers(playerObj)
 
     -- The craft's own start check, now, as vanilla's HandcraftStart asks it before it queues:
     -- refused, nothing is queued or counted, and the tab asks again from the containers as they
     -- are (the button and the list catch up the same frame). A bench out of the check's reach
     -- is judged from the bench, and the walk below takes the player there.
     local surface = craftSurface(playerObj, entry, bench)
-    local canStart, most = ZeD.CraftingTab.startCheck(playerObj, bench, containers, recipe, qty > 1, surface)
+    local canStart, most, checkLogic = ZeD.CraftingTab.startCheck(playerObj, bench, containers, recipe, qty > 1, surface)
     if canStart == false or (canStart and qty > 1 and most < qty) then
         win._craftStartChk = nil
         win["_craftLogicAt"] = nil
@@ -436,16 +473,29 @@ function ZeD.CraftingTab.startCraft(win, state)
         return
     end
 
-    -- walk to the bench, or to an any-surface recipe's table (as vanilla's HandcraftStart does)
+    -- inputs off the floor or out of a crate move into the inventory first when the recipe cannot
+    -- be made from the floor, as vanilla's craft window does before its walk (startHandcraft); the
+    -- kept ones are queued back after the crafts (beast W25)
+    local back, moved = {}, {}
+    if checkLogic then back, moved = CC.moveCraftInputs(playerObj, checkLogic) end
+
+    -- walk to the bench, or to an any-surface recipe's table (as vanilla's HandcraftStart does).
+    -- No way there: no craft is queued, and every input moved above goes back where it was, as the
+    -- game's window sends its kept inputs back when its walk fails (QA cb sweep, Nov 25 2026, C9:
+    -- the moves stood, no craft, the plank and the screwdriver left in the inventory)
     local at = bench and bench.obj or surface
-    if at and ISEntityUI and ISEntityUI.WalkToEntity and not ISEntityUI.WalkToEntity(playerObj, at) then return end
+    if at and ISEntityUI and ISEntityUI.WalkToEntity and not ISEntityUI.WalkToEntity(playerObj, at) then
+        CC.returnCraftInputs(playerObj, moved)
+        return
+    end
 
     -- Build actions directly — ISHandcraftAction:new calls
     -- convertToPZNetTable(manualInputs) which crashes on nil AND false.
     -- But :start() needs manualInputs to be falsy so it auto-resolves
     -- inputs from the recipe.  Fix: construct via ISBaseTimedAction:new
     -- and set fields manually, skipping convertToPZNetTable entirely.
-    local craftOk = pcall(function()
+    local queued = {}
+    pcall(function()
         for i = 1, qty do
             local action = ISBaseTimedAction.new(ISHandcraftAction, playerObj)
             action.stopOnAim    = false
@@ -464,14 +514,15 @@ function ZeD.CraftingTab.startCraft(win, state)
             if playerObj:hasTrait(CharacterTrait.ALL_THUMBS) or playerObj:isWearingAwkwardGloves() then
                 action.stopOnWalk = true
             end
+            -- (its use count goes up when it starts, and its start asks the game's check: C1, C19)
+            CC.prepCraftAction(action, playerObj, recipeName, "ZeD_CraftCounts")
             ISTimedActionQueue.add(action)
+            queued[#queued + 1] = action
         end
     end)
-
-    -- Increment craft count only if execution succeeded
-    if craftOk then
-        CC.incrementCraftCount(playerObj, recipeName, "ZeD_CraftCounts")
-    end
+    CC.returnCraftInputs(playerObj, back)   -- (beast W25)
+    -- Craft stays gray while these are in the queue (C1)
+    CC.trackCraftActions(win, queued, recipeName)   -- (and the card's progress band names it: the director's call 2, Nov 25 2026)
 
     -- Reset state
     state.qty = 1
@@ -567,9 +618,14 @@ function ZeD.CraftingTab.render(panel, win, x, y, w, h)
     local benchKey = bench and tostring(bench.obj) or "hand"
     -- (a new bench or none: asked again at once, not up to 1.2 s later)
     if win._craftLogicBench ~= benchKey then win._craftLogic = nil; win._craftLogicBench = benchKey; win._craftLogicAt = nil end
+    -- In Hand mode the scan hands the game the table or counter nearby, as the start check does, so
+    -- any-surface recipes read ready beside one. Made once per window, not per frame. (QA B6-14)
+    if not win._craftFindSurface then
+        win._craftFindSurface = function() return CC.findHandSurface(win._playerObj) end
+    end
     if CC.logicScan(data, win, "craft", function()
         return HandcraftLogic.new(win._playerObj, bench and bench.comp or nil, bench and bench.obj or nil)
-    end, bench ~= nil) then state.filterDirty = true end   -- (at a bench: the full set every scan)
+    end, bench ~= nil, not bench and win._craftFindSurface or nil) then state.filterDirty = true end   -- (at a bench: the full set every scan)
     -- (the quick scan: at once, then every 5 s)
     if CC.due(win, "_craftScanAt", 5000) then
         CC.backgroundIngredientScan(data, win, "craft")
@@ -638,6 +694,11 @@ function ZeD.CraftingTab.focusKey(win)
     if not state then return nil end
     local view, st = stationView(win)
     local k = tostring(ZeD.Stations and ZeD.Stations.gen or 0) .. ":" .. tostring(state.stDropdownOpen) .. ":" .. tostring(state.stDropdownScroll or 0)
+    -- (the Station box shown or not moves the stops too) (KISS #48)
+    k = k .. ":" .. tostring(CC.stationShown(win, ZeD.Stations))
+    -- (the progress band's Cancel comes and goes with the running craft: the director's call 2, Nov 25 2026;
+    -- the chosen type's item rows come and go in the alternatives list: call 1)
+    k = k .. ":" .. tostring(state._progOn) .. ":" .. tostring(state._altItemN or 0)
     if view and view.focusKey then k = k .. ":" .. tostring(view.focusKey(win, state, st)) end
     return k
 end

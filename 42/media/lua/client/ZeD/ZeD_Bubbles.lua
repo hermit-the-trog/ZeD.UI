@@ -320,15 +320,17 @@ end
 -- under Simplified Chinese draws in Noto Sans SC, since the game's Chinese stand-in has no simplified-only letters.
 -- A line is wrapped at its spaces only, so Chinese, written without them, stays one line however long. Without
 -- ZeD.Text (a sim, or before it loads) the 5 x 7 face measures and draws, as before.
-local function face()
+-- (Nov 15 2026, the director: the words read as they do in Messages: talking, the speech balloon, in Fira Mono; a
+-- note over the head and a notice, information, in Fira Sans, the menus' face. kind "body" for those; nil is speech.)
+local function face(kind)
     local X, F = ZeD.Text, ZeD.Font
-    local f = F and F.sdf and F.sdf.stat
+    local f = F and F.sdf and ((kind == "body" and F.sdf.body) or F.sdf.stat)
     if f and X and X.width and X.draw and X.realTM then return f, X end
     return nil
 end
 -- a line's width in units
-function B.textW(str)
-    local f, X = face()
+function B.textW(str, kind)
+    local f, X = face(kind)
     if f then
         local ok, w = pcall(X.width, f, str, B.FONT_PX / (f.face or 64))
         if ok and type(w) == "number" then return math.ceil(w) end
@@ -338,8 +340,8 @@ end
 -- a balloon's height for n lines
 function B.boxH(n) return n * B.LINE + (B.PAD - B.TRIM) * 2 end
 -- a line drawn at (x, y) units, y where its capitals start (align "l" | "c"), alpha a
-function B.drawLine(cv, str, x, y, c, a, align)
-    local f, X = face()
+function B.drawLine(cv, str, x, y, c, a, align, kind)
+    local f, X = face(kind)
     if f then
         local k = cv.k
         local ok = pcall(X.draw, cv.el, f, str, cv.ox + x * k, cv.oy + (y - B.TRIM) * k, B.FONT_PX * k / (f.face or 64),
@@ -353,8 +355,8 @@ function B.drawLine(cv, str, x, y, c, a, align)
 end
 -- words to lines no wider than maxw (a word wider than that stands alone); the widest line's width
 -- (pixel: measure in the 5 x 7 face, for a caller that draws in it: RtvFace's screens)
-function B.wrap(text, maxw, pixel)
-    local tw = pixel and function(t) return P.textWidth(t, "57", 1) end or B.textW
+function B.wrap(text, maxw, pixel, kind)
+    local tw = pixel and function(t) return P.textWidth(t, "57", 1) end or function(t) return B.textW(t, kind) end
     local lines, cur = {}, ""
     for w in string.gmatch(text, "%S+") do
         local nxt = (cur == "") and w or (cur .. " " .. w)
@@ -517,24 +519,178 @@ function B.note(pn, text, tone)
             return n
         end
     end
-    local lines, tw = B.wrap(t, B.NOTE_MAXW)
+    local lines, tw = B.wrap(t, B.NOTE_MAXW, false, "body")
     local n = { text = t, lines = lines, tw = tw, tone = tone, ms = ms }
     list[#list + 1] = n
     while #list > B.NOTE_N do table.remove(list, 1) end
     return n
 end
 
+-- (Nov 15 2026, the director: "anything other than normal speed gets its drawn speed in a bubble above the player.
+-- Same with pause.") The game's speed as a note that stays while it lasts: the speed buttons' own drawing, two bars
+-- paused, one arrow a step past normal (two, three). Nearest the head, under the other notes. 0 = paused.
+local function speedNow()
+    local paused = false
+    pcall(function() paused = isGamePaused() end)
+    if paused then return 0 end
+    local s = 1
+    pcall(function() s = getGameSpeed() end)
+    if s == 0 then return 0 end
+    return s
+end
+B.SPEED_ARROW_W, B.SPEED_GAP = 4, 1
+-- the drawing's width in units for speed s
+function B.speedGlyphW(s)
+    if s == 0 then return 6 end
+    local n = math.max(1, s - 1) + 1   -- (speed 2: two arrows, 3: three, 4: four, as the buttons count them)
+    return n * B.SPEED_ARROW_W + (n - 1) * B.SPEED_GAP
+end
+B._speedNote = B._speedNote or {}   -- playerNum -> the speed's note (kept, so nothing is made each frame)
+B._noteOut = B._noteOut or {}       -- playerNum -> the list drawn this frame
+local function speedNote(pn)
+    local s = speedNow()
+    if s == 1 then return nil end
+    local n = B._speedNote[pn]
+    if not n then n = { lines = { "" }, a = 1 }; B._speedNote[pn] = n end
+    if n.speed ~= s then n.speed = s; n.tw = B.speedGlyphW(s) end
+    return n
+end
+
+-- (Nov 17 2026, Design's over-head icons, handoff HANDOFF_design_overhead_icons_pins_20261117: the search-mode eye,
+-- which the game drew over the head on its own (ISSearchManager:renderEye, its texture eyeconOn), is a note in this
+-- stack, in ZeD's light balloon, just above the speed bubble, so the two never overlap. Overrides/ForagePins.lua
+-- stops the game drawing its own. The eye is Design's 16 x 10 icon (art/overhead_20261117/overhead/icons/eyeconOn),
+-- drawn pixel by pixel as the speed glyph is, so it stays sharp at any scale; it keeps the game's fade, 0.33 while
+-- something is in view.)
+B.EYE_W, B.EYE_H = 16, 10
+B.EYE_ROWS = {
+    "....aaaaaaaa....", "..aabbbbbbbbaa..", ".abbbbaaaabbbba.", "abbbbaccddabbbba", "abbbacecaddabbba",
+    "abbbaccaaddabbba", "abbbbaddddabbbba", ".abbbbaaaabbbba.", "..aabbbbbbbbaa..", "....aaaaaaaa....",
+}
+local function hex(h) return { r = tonumber(h:sub(1, 2), 16) / 255, g = tonumber(h:sub(3, 4), 16) / 255, b = tonumber(h:sub(5, 6), 16) / 255, a = 1 } end
+B.EYE_INK = { a = hex("0C0C0C"), b = hex("E8E6E0"), c = hex("5880A0"), d = hex("345470"), e = hex("FFFFFF") }
+-- the eye's runs, worked out once: { row, x, width, colour key }
+B._eyeRuns = B._eyeRuns or nil
+local function eyeRuns()
+    if B._eyeRuns then return B._eyeRuns end
+    local runs = {}
+    for r = 1, #B.EYE_ROWS do
+        local row, x = B.EYE_ROWS[r], 1
+        while x <= #row do
+            local ch = row:sub(x, x)
+            local x2 = x
+            while x2 < #row and row:sub(x2 + 1, x2 + 1) == ch do x2 = x2 + 1 end
+            if ch ~= "." then runs[#runs + 1] = { r - 1, x - 1, x2 - x + 1, ch } end
+            x = x2 + 1
+        end
+    end
+    B._eyeRuns = runs
+    return runs
+end
+-- the eye at (x, y) units
+function B.drawEye(cv, x, y, a)
+    local runs = eyeRuns()
+    for i = 1, #runs do
+        local r = runs[i]
+        rectA(cv, x + r[2], y + r[1], r[3], 1, B.EYE_INK[r[4]], a)
+    end
+end
+B._eyeNote = B._eyeNote or {}   -- playerNum -> the eye's note (kept, so nothing is made each frame)
+-- the search-mode manager of a player in search mode, or nil (read from the game's own table: never makes one)
+function B.searchManager(pn)
+    local SM = ISSearchManager
+    local chr = getSpecificPlayer and getSpecificPlayer(pn)
+    if not (SM and SM.players and chr) then return nil end
+    local m = SM.players[chr]
+    if m and m.isSearchMode then return m end
+    return nil
+end
+local function eyeNote(pn)
+    local m = B.searchManager(pn)
+    if not m then return nil end
+    local n = B._eyeNote[pn]
+    if not n then n = { lines = { "" }, eye = true, tw = B.EYE_W, a = 1 }; B._eyeNote[pn] = n end
+    local tc = m.textureColor
+    n.a = (tc and type(tc.a) == "number") and tc.a or 1
+    return n
+end
+
+-- (Hermit, Nov 28 2026: "a green check, in a smaller bubble", for a job done, as the speed and eye bubbles show
+-- their icons.) An icon note: a small bubble holding a drawn mark, kept in the notes' stack for NOTE_MS and faded
+-- like the others. B.noteIcon(pn, "check") adds one (kind = "check"); the same kind again restarts its time.
+-- The check is the balloons' own 7 x 7 mark (Balloon.lua's CHECK), in the positive colour.
+B.ICON_ROWS = { check = { "......#", ".....##", "#...##.", "##.##..", ".###...", "..#....", "......." } }
+B.ICON_W, B.ICON_H = 7, 7
+function B.noteIcon(pn, kind)
+    if not B.ICON_ROWS[kind] then return nil end
+    local list = B._notes[pn]
+    if not list then list = {}; B._notes[pn] = list end
+    local ms = getTimestampMs()
+    for i = #list, 1, -1 do
+        if list[i].kind == kind then
+            local n = table.remove(list, i)
+            n.ms = ms
+            list[#list + 1] = n
+            return n
+        end
+    end
+    local n = { text = "", lines = { "" }, tw = B.ICON_W, kind = kind, icon = kind, ms = ms }
+    list[#list + 1] = n
+    while #list > B.NOTE_N do table.remove(list, 1) end
+    return n
+end
+-- an icon's mark at (x, y) units, in c
+function B.drawIcon(cv, kind, x, y, c, a)
+    local rows = B.ICON_ROWS[kind]
+    if not rows then return end
+    for j = 1, #rows do
+        local row = rows[j]
+        for i = 1, #row do
+            if row:sub(i, i) == "#" then rectA(cv, x + i - 1, y + j - 1, 1, 1, c, a) end
+        end
+    end
+end
+
 -- the notes to draw for a player now (each with .a, its alpha), or nil
 function B.notes(pn, ms)
     local list = B._notes[pn]
-    if not list or #list == 0 then return nil end
-    for i = #list, 1, -1 do
-        local t = ms - list[i].ms
-        if t >= B.NOTE_MS + B.NOTE_FADE_MS then table.remove(list, i)
-        else list[i].a = (t > B.NOTE_MS) and (1 - (t - B.NOTE_MS) / B.NOTE_FADE_MS) or 1 end
+    if list then
+        for i = #list, 1, -1 do
+            local t = ms - list[i].ms
+            if t >= B.NOTE_MS + B.NOTE_FADE_MS then table.remove(list, i)
+            else list[i].a = (t > B.NOTE_MS) and (1 - (t - B.NOTE_MS) / B.NOTE_FADE_MS) or 1 end
+        end
     end
-    if #list == 0 then return nil end
-    return list
+    local sn = speedNote(pn)
+    local en = eyeNote(pn)
+    if not sn and not en then
+        if not list or #list == 0 then return nil end
+        return list
+    end
+    local out = B._noteOut[pn] or {}
+    B._noteOut[pn] = out
+    for i = #out, 1, -1 do out[i] = nil end
+    for i = 1, (list and #list or 0) do out[i] = list[i] end
+    if en then out[#out + 1] = en end   -- (the eye: just above the speed bubble)
+    if sn then out[#out + 1] = sn end   -- (the newest place: nearest the head)
+    return out
+end
+
+-- the speed's drawing at (x, y) units, y where a line's capitals start: two bars, or arrows pointing right
+function B.drawSpeedGlyph(cv, s, x, y, c, a)
+    if s == 0 then
+        rectA(cv, x, y, 2, 7, c, a)
+        rectA(cv, x + 4, y, 2, 7, c, a)
+        return
+    end
+    local n = math.max(1, s - 1) + 1
+    for i = 0, n - 1 do
+        local ax = x + i * (B.SPEED_ARROW_W + B.SPEED_GAP)
+        for r = 0, 6 do
+            local w = (r <= 3) and (r + 1) or (7 - r)
+            rectA(cv, ax, y + r, w, 1, c, a)
+        end
+    end
 end
 
 -- the notes' boxes above what B.layout placed (or above the head), the newest nearest; grows L's box.
@@ -578,8 +734,16 @@ function B.drawNotes(cv, T, L)
             rectA(cv, tx, n.y + B.PAD + 3, B.NOTE_DOT, B.NOTE_DOT, c, a)
             tx = tx + B.NOTE_DOT * 2
         end
-        for j = 1, #n.lines do
-            B.drawLine(cv, n.lines[j], tx, n.y + B.PAD + (j - 1) * B.LINE, T.text, a * (T.text.a or 1), "l")
+        if n.eye then
+            B.drawEye(cv, tx, n.y + math.floor((n.h - B.EYE_H) / 2), a)
+        elseif n.icon then
+            B.drawIcon(cv, n.icon, tx, n.y + math.floor((n.h - B.ICON_H) / 2), T.positive, a)
+        elseif n.speed then
+            B.drawSpeedGlyph(cv, n.speed, tx, n.y + B.PAD, T.text, a)
+        else
+            for j = 1, #n.lines do
+                B.drawLine(cv, n.lines[j], tx, n.y + B.PAD + (j - 1) * B.LINE, T.text, a * (T.text.a or 1), "l", "body")
+            end
         end
     end
 end
@@ -607,7 +771,7 @@ function B.noticeLines(head, body, long)
     for _, part in ipairs({ head or "", body or "" }) do
         local t = B.clean(part)
         if t ~= "" then
-            local ls = B.wrap(t, maxW)
+            local ls = B.wrap(t, maxW, false, "body")
             for i = 1, #ls do lines[#lines + 1] = ls[i] end
         end
     end
@@ -615,7 +779,7 @@ function B.noticeLines(head, body, long)
         while #lines > maxLines do table.remove(lines) end
         lines[#lines] = lines[#lines] .. "..."
     end
-    for i = 1, #lines do tw = math.max(tw, B.textW(lines[i])) end
+    for i = 1, #lines do tw = math.max(tw, B.textW(lines[i], "body")) end
     return lines, tw
 end
 
@@ -648,18 +812,25 @@ function B.layoutNoticeBalloons(list, leftU, rightU, tail)
 end
 
 -- the balloons: shadow, body, the status mark, the lines; the newest one's tail (tail set) to the anchor
+-- (Nov 17 2026, the director: the pop-ups are "supposed to be light", as the tooltips are since beta 16: the notice
+-- balloons, a mod's note out of the belt and the guide's offer, draw in the tooltips' light palette (ZeD.Balloon.LIGHT:
+-- near-black words on light grey, its strongest line) whatever the theme. The status mark keeps its own color.)
 function B.drawNoticeBalloons(cv, T, list, tail, a)
     local sh = B._shadow
+    local LP = ZeD.Balloon and ZeD.Balloon.LIGHT
+    local fill = LP and LP.surf1 or B.solid.surf1
+    local ink = LP and LP.borderS or T.borderS
+    local words = LP and LP.text or T.text
     a = a or 1
     for i = 1, #list do
         local n = list[i]
         B.roundBox(cv, n.x + 1, n.y + 1, n.w, n.h, sh, sh, a)
         if tail and i == #list then rectsA(cv, B.speechTail().sh, sh, a, 0, 0) end
-        B.roundBox(cv, n.x, n.y, n.w, n.h, B.solid.surf1, T.borderS, a)
+        B.roundBox(cv, n.x, n.y, n.w, n.h, fill, ink, a)
         if tail and i == #list then
             local tl = B.speechTail()
-            rectsA(cv, tl.ink, T.borderS, a, 0, 0)
-            rectsA(cv, tl.fill, B.solid.surf1, a, 0, 0)
+            rectsA(cv, tl.ink, ink, a, 0, 0)
+            rectsA(cv, tl.fill, fill, a, 0, 0)
         end
         local tx = n.x + B.PAD
         if n.dot then
@@ -667,7 +838,7 @@ function B.drawNoticeBalloons(cv, T, list, tail, a)
             tx = tx + B.NOTE_DOT * 2
         end
         for j = 1, #n.lines do
-            B.drawLine(cv, n.lines[j], tx, n.y + B.PAD + (j - 1) * B.LINE, T.text, a * (T.text.a or 1), "l")
+            B.drawLine(cv, n.lines[j], tx, n.y + B.PAD + (j - 1) * B.LINE, words, a * (words.a or 1), "l", "body")
         end
     end
 end

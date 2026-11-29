@@ -42,10 +42,12 @@ ZeD.BaseThemes = {
 
     dark = {
         name     = "Dark",
-        -- the list menu's marks on surface 1 (punch list 138, the director approved Nov 10 2026): the paper pair's
-        -- hues made light enough for 4.5 : 1 here (blue 5.6, red 4.7), apart under all three kinds of color blindness
-        markAdd    = hex("#4491E2"),
-        markRemove = hex("#D9572A"),
+        -- the list menu's marks on surface 1 (punch list 138; round 1b's three accents, the director, Nov 16 2026):
+        -- the design's set for dark (blue 7.2, gold 10.0, red 4.1 : 1 here), apart under all three kinds of color
+        -- blindness. markAdd / markRemove are the older names for blue and red.
+        markBlue   = hex("#5AA2FF"),
+        markRed    = hex("#DC3250"),
+        markGold   = hex("#F0B429"),
         base     = hex("#0C0C0C", 0.92),   -- deepest background (neutral grey)
         onBand   = hex("#030303", 1.0),     -- the Mods list: the solid band under a mod that is on (darker than base)
         surf1    = hex("#141414", 0.92),    -- window background
@@ -71,6 +73,10 @@ ZeD.BaseThemes = {
         dangerText   = hex("#DE7045"),
         info     = hex("#5A8A9A"),
         violet   = hex("#9A6AC4"),                   -- a ticket's Appeal label
+        -- muscle strain on the body figure (minor at 5 or more, heavy at 20 or more): its own violet, apart from the
+        -- health tints by hue and by lightness (minor pale, heavy deep) (Strain, the director, Nov 22 2026)
+        strainMinor = hex("#D2B4F5"),
+        strainHeavy = hex("#8A3CCF"),
         -- Border weight (pixels) — High Contrast overrides this
         borderW  = 1,
         -- Disabled opacity
@@ -97,6 +103,10 @@ ZeD.BaseThemes = {
         -- Resize ridge opacities
         ridgeLightA = 0.40,
         ridgeDarkA  = 0.20,
+        -- the Vehicle tab's car figure (MechanicsTab drawFigure; Car diagram per theme, Nov 22 2026): the base's alpha
+        -- in textDim, the overall wash's, a part's condition color's, the untinted wear's, and lift, how far the
+        -- status color is taken toward white for the fill (0: as is).
+        mechFig = { baseA = 0.45, washA = 0.22, partA = 0.70, wearA = 0.90, lift = 0.00 },   -- (the director approved it)
         -- Drawer background overlay: dark = subtle black scrim, light = near-white lift
         drawerBg    = rgba(0.0, 0.0, 0.0, 0.15),
         -- Soiled condition flags (inventory row dock labels)
@@ -123,9 +133,12 @@ ZeD.BaseThemes = {
 
     light = {
         name     = "Light",
-        -- the list menu's marks: dark enough for 4.5 : 1 on the grey surface (blue 4.6, red 4.8; the red reads as rust)
-        markAdd    = hex("#014E8E"),
-        markRemove = hex("#872801"),
+        -- the list menu's marks (round 1b, Nov 16 2026): the design's light set (#1F5FC4, #EA416E, #B57F00, for the
+        -- #F2F2F2 paper) made darker at the same hues, as it read 1.9-3.2 : 1 on these greys: 3.5 : 1 on surface 1,
+        -- 3.2 on surface 2, the bar for a drawn mark
+        markBlue   = hex("#1D5AB9"),
+        markRed    = hex("#B81440"),
+        markGold   = hex("#7A5600"),
         base     = hex("#C6C6C6", 0.97),
         onBand   = hex("#A6A6A6", 1.0),
         surf1    = hex("#BEBEBE", 0.97),
@@ -151,6 +164,10 @@ ZeD.BaseThemes = {
         dangerText   = hex("#7A2A11"),
         info     = hex("#1A5566"),
         violet   = hex("#552288"),
+        -- muscle strain on the body figure (minor at 5 or more, heavy at 20 or more): its own violet, apart from the
+        -- health tints by hue and by lightness (minor pale, heavy deep) (Strain, the director, Nov 22 2026)
+        strainMinor = hex("#9A6CCC"),
+        strainHeavy = hex("#4E1A88"),
         borderW  = 1,
         -- (a grayed label at 0.42 read 2.2 : 1 on these surfaces, "nearly invisible"; 0.6 is 3.3 : 1 or more, as Dark reads at its 0.42)
         disabledAlpha = 0.6,
@@ -169,6 +186,12 @@ ZeD.BaseThemes = {
         badgeBgA = 0.12,
         ridgeLightA = 0.50,
         ridgeDarkA  = 0.25,
+        -- the Vehicle tab's car figure (MechanicsTab drawFigure; Car diagram per theme, Nov 22 2026): the base's alpha
+        -- in textDim, the overall wash's, a part's condition color's, the untinted wear's, and lift, how far the
+        -- status color is taken toward white for the fill (0: as is).
+        -- Light's status colors are dark (made for text), and at 0.7 over the pale ground with a grey base under
+        -- them the car read muddy (the director): the parts near opaque and a shade lifted, the base lighter.
+        mechFig = { baseA = 0.30, washA = 0.18, partA = 0.95, wearA = 1.00, lift = 0.15 },
         -- Drawer background: subtle white lift over surf1 (just a tad lighter than item card)
         drawerBg    = rgba(1.0, 1.0, 1.0, 0.12),
         -- Soiled condition flags (darker for contrast on light surfaces)
@@ -195,8 +218,9 @@ ZeD.BaseThemes = {
 
     hicon = {
         name     = "High contrast",
-        markAdd    = hex("#4491E2"),   -- the list menu's marks: Dark's pair (blue 5.7 : 1, red 4.8 here)
-        markRemove = hex("#D9572A"),
+        markBlue   = hex("#5AA2FF"),   -- the list menu's marks: Dark's set (blue 7.2, gold 10.1, red 4.2 : 1 here)
+        markRed    = hex("#DC3250"),
+        markGold   = hex("#F0B429"),
         base     = hex("#050505", 0.95),
         onBand   = hex("#000000", 1.0),
         surf1    = hex("#111111", 0.95),
@@ -218,6 +242,10 @@ ZeD.BaseThemes = {
         dangerText   = hex("#FF5533"),
         info     = hex("#44CCFF"),
         violet   = hex("#CC99FF"),
+        -- muscle strain on the body figure (minor at 5 or more, heavy at 20 or more): its own violet, apart from the
+        -- health tints by hue and by lightness (minor pale, heavy deep) (Strain, the director, Nov 22 2026)
+        strainMinor = hex("#E6C3FF"),
+        strainHeavy = hex("#B45CFF"),
         borderW  = 2,     -- thicker borders for accessibility
         -- (0.55: a grayed label 5.2 : 1 or more on these surfaces, as High Contrast should read; at 0.42 it read 3.7 : 1)
         disabledAlpha = 0.55,
@@ -236,6 +264,10 @@ ZeD.BaseThemes = {
         badgeBgA = 0.15,
         ridgeLightA = 0.50,
         ridgeDarkA  = 0.30,
+        -- the Vehicle tab's car figure (MechanicsTab drawFigure; Car diagram per theme, Nov 22 2026): the base's alpha
+        -- in textDim, the overall wash's, a part's condition color's, the untinted wear's, and lift, how far the
+        -- status color is taken toward white for the fill (0: as is).
+        mechFig = { baseA = 0.45, washA = 0.22, partA = 0.70, wearA = 0.90, lift = 0.00 },   -- (Dark's: it reads crisp)
         -- Drawer background: same black scrim as dark theme
         drawerBg    = rgba(0.0, 0.0, 0.0, 0.15),
         -- Soiled condition flags (bright/saturated for max contrast)
@@ -491,8 +523,8 @@ ZeD.Spacing = {
     tabHeaderH    = 37,   -- pinned drawer / tab header strip height; T.sp.tabHeaderH is T.stripH
                           -- (both follow the text size: applyTheme sets them from the shared rows)
     figurePadTop  = 12,   -- padding above body figure in Health/Protection/Thermal tabs
-    figureW       = 220,  -- body figure width  (shared by Health/Protection/Thermal)
-    figureH       = 260,  -- body figure height (shared by Health/Protection/Thermal)
+    figureW       = 106,  -- body figure width  (shared by Health/Protection/Thermal; was 220 with the grid) (Graphic cleanup, Nov 22 2026)
+    figureH       = 254,  -- body figure height (shared by Health/Protection/Thermal; 272 until Nov 23 2026)
     pillBtnPadV   = 10,   -- vertical padding added to secH for pill-style buttons
 }
 
@@ -539,13 +571,18 @@ ZeD.Ctx = {
     -- STATE CHROME
     drilledBorderTop = 2, -- strip top border thickens 1px -> 2px when a submenu is open
 
-    -- THE MARKS (punch list 138; design handoff Nov 9 2026): the plus or minus, in or out arrow, or strike that
-    -- tells the two actions of a pair apart, colored at rest over the ink. Literals like the paper and ink they sit
-    -- on (#F2F2F2, #141414), not theme colors: blue 5.5 : 1 and red 4.6 : 1 on the paper, and the two hold apart
-    -- under all three kinds of color blindness. ZeD.PxIconMark (ContextPxIcons.lua) says which icon takes which.
-    markAdd    = { r = 0x0B / 255, g = 0x63 / 255, b = 0xB0 / 255, a = 1 },   -- #0B63B0: add, take, load, in, on, up
-    markRemove = { r = 0xC2 / 255, g = 0x41 / 255, b = 0x0C / 255, a = 1 },   -- #C2410C: remove, put, drop, out, off
+    -- THE MARKS (punch list 138; design handoff Nov 9 2026; three accents from round 1b, the director's redraw,
+    -- Nov 16 2026): the plus or minus, in or out arrow, strike or accent that carries an icon's meaning, colored at
+    -- rest over the ink. Literals like the paper and ink they sit on (#F2F2F2, #141414), not theme colors: the
+    -- design's light set, blue 5.4, red 3.4 and gold 3.1 : 1 on the paper, apart under all three kinds of color
+    -- blindness. ZeD.PxIconMark (ContextPxIcons.lua) says which icon takes which.
+    markBlue   = { r = 0x1F / 255, g = 0x5F / 255, b = 0xC4 / 255, a = 1 },   -- #1F5FC4: water, cold; add, take, in, on, up
+    markRed    = { r = 0xEA / 255, g = 0x41 / 255, b = 0x6E / 255, a = 1 },   -- #EA416E: harm; remove, put, drop, out, off
+    markGold   = { r = 0xB5 / 255, g = 0x7F / 255, b = 0x00 / 255, a = 1 },   -- #B57F00: fire, light, power; favorite, kept
 }
+-- the older names (before round 1b) for the blue and the red, kept for callers and add-ons that use them
+ZeD.Ctx.markAdd    = ZeD.Ctx.markBlue
+ZeD.Ctx.markRemove = ZeD.Ctx.markRed
 
 -- ---------------------------------------------------------------------------
 -- GAMEPAD TOKENS
@@ -891,9 +928,14 @@ ZeD.T = {}
 -- ---------------------------------------------------------------------------
 ZeD.StatusColors = {
     cb = {
-        dark  = { positive = hex("#4491E2"), warning = hex("#F0D060"), danger = hex("#D9572A") },
-        light = { positive = hex("#014E8E"), warning = hex("#8C6E00"), danger = hex("#6E1E00") },
-        hicon = { positive = hex("#5AAEFF"), warning = hex("#FFDD33"), danger = hex("#E84A22") },
+        -- (strain: pink to magenta here, as violet reads as this set's blue under deuteranopia and protanopia; minor
+        -- pale and heavy deep, so the two and the status colors stay apart by lightness too) (Strain, the director, Nov 22 2026)
+        dark  = { positive = hex("#4491E2"), warning = hex("#F0D060"), danger = hex("#D9572A"),
+                  strainMinor = hex("#F2A8E6"), strainHeavy = hex("#B8288A") },
+        light = { positive = hex("#014E8E"), warning = hex("#8C6E00"), danger = hex("#6E1E00"),
+                  strainMinor = hex("#C060B0"), strainHeavy = hex("#4A0838") },
+        hicon = { positive = hex("#5AAEFF"), warning = hex("#FFDD33"), danger = hex("#E84A22"),
+                  strainMinor = hex("#FFC2F0"), strainHeavy = hex("#E0389E") },
     },
 }
 ZeD.currentStatus = "standard"    -- "standard" or "cb" (Settings.lua's Status colors)
@@ -950,8 +992,8 @@ function ZeD.buildColors(P, baseKey, accentKey, statusKey, seePick)
     -- Surface colors from base theme
     T.base     = base.base
     -- the marks on this theme's own surfaces (the list menu); the strip and the wheels sit on the locked paper and
-    -- use ZeD.Ctx.markAdd / markRemove
-    T.marks    = { add = base.markAdd, remove = base.markRemove }
+    -- use ZeD.Ctx.markBlue / markRed / markGold. add and remove: the older names for blue and red.
+    T.marks    = { blue = base.markBlue, red = base.markRed, gold = base.markGold, add = base.markBlue, remove = base.markRed }
     T.onBand   = base.onBand or base.base
     T.surf1    = base.surf1
     T.surf2    = base.surf2
@@ -993,6 +1035,9 @@ function ZeD.buildColors(P, baseKey, accentKey, statusKey, seePick)
     T.danger   = st.danger
     T.warning  = st.warning
     T.positive = st.positive
+    -- the body figure's muscle strain tints, from the same set (Strain, the director, Nov 22 2026)
+    T.strainMinor = st.strainMinor or base.strainMinor
+    T.strainHeavy = st.strainHeavy or base.strainHeavy
     T.info     = base.info
     T.violet   = base.violet
 
@@ -1021,6 +1066,7 @@ function ZeD.buildColors(P, baseKey, accentKey, statusKey, seePick)
     T.ridgeLightA      = base.ridgeLightA
     T.ridgeDarkA       = base.ridgeDarkA
     T.drawerBg         = base.drawerBg
+    T.mechFig          = base.mechFig   -- the car figure's alphas (Car diagram per theme, Nov 22 2026)
 
     -- Soiled condition colors
     T.soiledWet   = base.soiledWet
@@ -1092,8 +1138,10 @@ function ZeD.buildColors(P, baseKey, accentKey, statusKey, seePick)
 
     -- Neutral icon tint (theme-independent — used for texture rendering)
     T.iconWhite = {r = 1, g = 1, b = 1}
-    -- Theme-aware icon tint: white on dark/hc, black on light
-    T.iconTone  = (baseKey == "light") and {r = 0, g = 0, b = 0} or {r = 1, g = 1, b = 1}
+    -- Icon tint for the column title's container icon (its only user, InventoryRenderer's column header).
+    -- QA's visual audit B8, Nov 20 2026: black on Light multiplied the colored container picture into a solid
+    -- black blob; every theme now draws the picture in its own colors, as Dark always has.
+    T.iconTone  = {r = 1, g = 1, b = 1}
 
     return T
 end
@@ -1377,12 +1425,13 @@ end
 -- ---------------------------------------------------------------------------
 -- PAPER TONE: no large near-white areas
 -- Every big light sheet ZeD draws (the guide's book page, a paper map, the reader's
--- page, notebooks, the desk's sticky note) sits at 70% of its printed brightness:
+-- page, notebooks, the desk's sticky note) sits at 77% of its printed brightness (70% until Nov 22 2026; the director:
+-- "make paper white like 10% lighter... we may have gone a little too dark"):
 -- a bright page in a dark game glares the way the game's snow does. Only the paper
 -- and its light fills dim; ink and pictures keep their colors, and each surface's
 -- text is checked for 4.5 : 1 on the dimmer paper (paper_tone_b10_sim.lua).
 -- ---------------------------------------------------------------------------
-ZeD.PAPER_TONE = 0.70
+ZeD.PAPER_TONE = 0.77
 
 --- A paper color at the paper tone: the same hue, each channel times PAPER_TONE. A new table.
 function ZeD.paperTone(c)

@@ -2,7 +2,7 @@
 -- ============================================================================
 -- THE EQUIP TAB'S DOLL VIEW - client; data and draw helpers for the Equip
 -- drawer, no class of its own (ZeD_CharacterWindow and EquipmentTab call in;
--- InventoryRenderer asks takeDrop about drops; ZeD_EquipLoadout, slotForLoc).
+-- InventoryRenderer asks takeDrop about drops; an add-on's overlay, slotForLoc).
 --
 -- The character's own 3D model (the Identity tab's ISUI3DModel, full body)
 -- standing on the panel (no frame), the worn slots in a column either side,
@@ -34,10 +34,56 @@
 require "ZeD/Tokens"
 require "ZeD/Atoms"
 require "ZeD/Tr"
+require "ZeD/ZeD_AddonAPI"
 
 ZeD = ZeD or {}
 ZeD.EquipDoll = ZeD.EquipDoll or {}
 local D = ZeD.EquipDoll
+
+-- ============================================================================
+-- PLUG-IN POINT: MARKS IN THE DOLL'S EMPTY SLOTS (1.0 add-on API; docs/ADDON_API.md)
+--   ZeD.EquipDoll.addOverlay(id, def), def:
+--     order                    lower asks first; the first to mark a slot draws it (default 100)
+--     slots(win, bands)        -> { [doll slot id] = g } or nil: what to mark where (bands: the small
+--                              slots' bands show; D.slotForLoc and D.beltSlotFor name the slots)
+--     draw(panel, x, y, size, g)  draw mark g in the empty slot box (x, y, size)
+-- A small-slot row with a mark shows even while it holds nothing. Nothing registered: no slot is marked.
+-- ============================================================================
+D._overlays = D._overlays or { list = {}, byId = {}, rev = 0 }   -- (a registry, the shape ZeD.API.registry makes: nothing needs the API until one registers)
+function D.addOverlay(id, def)
+    return ZeD.API.add(D._overlays, "doll overlay", id, def)
+end
+
+--- This frame's marks: { [slot id] = g } and { [slot id] = the overlay that marked it }, or nil, nil.
+function D.overlayMarks(win, bands)
+    local marks, by = nil, nil
+    for _, def in ipairs(D._overlays.list) do
+        local got = def.slots and ZeD.API.call("doll overlay " .. def.id .. " slots", def.slots, win, bands)
+        if type(got) == "table" then
+            for sid, g in pairs(got) do
+                marks = marks or {}
+                by = by or {}
+                if marks[sid] == nil then marks[sid], by[sid] = g, def end
+            end
+        end
+    end
+    return marks, by
+end
+
+--- Draw slot id's mark (from overlayMarks) in its empty box.
+function D.drawOverlay(panel, bx, by0, b, marks, by, id)
+    local def = by and by[id]
+    if def and def.draw then ZeD.API.call("doll overlay " .. def.id .. " draw", def.draw, panel, bx, by0, b, marks[id]) end
+end
+
+--- The doll's slot id for the belt slot whose slotType is this ("belt<n>"), or nil.
+function D.beltSlotFor(win, slotType)
+    local data = win and win._equipDollData
+    for _, b in ipairs(data and data.belt or {}) do
+        if b.slot and tostring(b.slot.slotType) == tostring(slotType) then return "belt" .. tostring(b.i) end
+    end
+    return nil
+end
 
 -- Every x below is a design unit of the doll at scale 1. The Equip drawer is the full card (480 units, 466 beside
 -- its scrollbar), so the doll with both bands of small slots is 466 wide - sized for the full card, not the half
@@ -176,10 +222,10 @@ for _, s in ipairs(D.SLOTS) do for loc in pairs(s.locs) do LOC_TO_BIG[loc] = s.i
 for _, row in ipairs(SMALL_ROWS) do
     local x0 = (row.side == "L") and SM_XL or SM_XR
     local y0 = row.y + (row.name and SM_NAME_DY or 0)
-    if row.name then D.GROUPS[#D.GROUPS + 1] = { side = row.side, x = x0, y = row.y, name = row.name } end
+    if row.name then D.GROUPS[#D.GROUPS + 1] = { side = row.side, x = x0, y = row.y, name = row.name, row = row } end
     for c, t in ipairs(row.slots) do
         local sm = { id = t[1], big = t[2], place = t[3], locs = set(t[4]), letter = t[5], side = row.side,
-                     x = x0 + (c - 1) * SM_STEP, y = y0, col = c }
+                     x = x0 + (c - 1) * SM_STEP, y = y0, col = c, row = row }
         D.SMALL[#D.SMALL + 1] = sm
         for loc in pairs(sm.locs) do LOC_TO_SMALL[loc] = sm.id; LOC_FOLD[loc] = sm.big end
     end
@@ -202,7 +248,7 @@ local function splitCol(id)
 end
 
 --- The doll slot a worn location shows in: a small slot's id while the bands show, else its big slot's
---- (the loadouts' missing things are drawn there: ZeD_EquipLoadout.ghosts).
+--- (an add-on's overlay marks a worn place there: D.addOverlay).
 function D.slotForLoc(loc, bands)
     if not loc then return nil end
     if bands then return LOC_TO_SMALL[loc] or LOC_TO_BIG[loc] end
@@ -277,7 +323,7 @@ function D.gather(p, pn, bands)
     end
     out.main = call(p, "getPrimaryHandItem")
     local off = call(p, "getSecondaryHandItem")
-    if off ~= out.main then out.off = off end
+    if off ~= out.main then out.off = off elseif off then out.offBoth = off end   -- (a two-handed weapon: the director's call 7)
     local B = ZeD.Belt
     if B and B.slots then
         local ok, s = pcall(B.slots, pn or 0)
@@ -618,11 +664,16 @@ end
 function D.draw(panel, win, x, y, w, viewH, mx, my)
     local T, tm = ZeD.T, ZeD.TM
     local wd = dollWords(ZeD.Text.wordsEpoch())   -- (the slots' words, kept)
-    win._equipDollTimer = (win._equipDollTimer or 0) + 1
+    -- (the slots are gathered again every 250 ms on the clock: this counted 15 frames,
+    -- which ran 2.4 times as often at 144 Hz. _equipDollTimer stays the "read now"
+    -- switch: 99 there asks for a gather on the next draw. QA's speed audit, Nov 20 2026)
+    local now = getTimestampMs()
     local data = win._equipDollData
     local _, bands = fit(w, viewH, data and #data.belt or 0)
-    if win._equipDollTimer >= 15 or not data or data.bands ~= bands then
+    if (win._equipDollTimer or 0) >= 15 or not data or data.bands ~= bands
+        or now - (win._equipDollAt or 0) >= 250 then
         win._equipDollTimer = 0
+        win._equipDollAt = now
         data = D.gather(win._playerObj, win.playerNum or 0, bands)
         win._equipDollData = data
     end
@@ -674,9 +725,8 @@ function D.draw(panel, win, x, y, w, viewH, mx, my)
 
     local zones, beltZones, empties, rects = boxList(win, "_dollZones"), {}, boxList(win, "_dollEmpty"), boxList(win, "_dollRects")
     local hint = nil
-    -- what the loadout and outfit applied are missing, where it goes (ZeD_EquipLoadout)
-    local EL = ZeD.EquipLoadout
-    local ghosts = EL and EL.ghosts and EL.ghosts(win, bands) or nil
+    -- an add-on's marks in the empty slots (D.addOverlay; Loadouts: what is missing, where it goes)
+    local ghosts, ghostBy = D.overlayMarks(win, bands)
     win._equipDollGhosts = ghosts
     for _, def in ipairs(D.SLOTS) do
         local sx0, sy0
@@ -689,7 +739,7 @@ function D.draw(panel, win, x, y, w, viewH, mx, my)
         local label = wd.label[def]
         if not label then label = ZeD.textCase(ZeD.tr(def.key)); wd.label[def] = label end
         local over, foc = drawBox(panel, win, bx, by, b, item, #items, key, nil, label, mx, my)
-        if not item and ghosts and ghosts[def.id] then EL.drawGhost(panel, bx, by, b, ghosts[def.id]) end
+        if not item and ghosts and ghosts[def.id] then D.drawOverlay(panel, bx, by, b, ghosts, ghostBy, def.id) end
         if found and not found.hit[key] then TF.dim(panel, bx, by, b, b + win._findDollLabelH) end
         slotBox(rects, bx, by, b, b).id = def.id
         if item then
@@ -709,12 +759,27 @@ function D.draw(panel, win, x, y, w, viewH, mx, my)
         local f5 = T.fontF5
         local dc = T.textDim
         local f5h = T.fontF5H or getTextManager():getFontHeight(f5)
+        -- (QA's visual noise audit 45, Nov 20 2026: about 35 empty dashed boxes for ears, nose, wrists, rings and the
+        -- rest. A small group is drawn only while it holds something (or a missing loadout piece), while something
+        -- is being dragged (the boxes are drop targets: a drag from the doll or from an inventory window) and while
+        -- a Find is on. A hidden empty box is no pad stop either; the pad equips through the item's own actions.)
+        local dragging = (ZeD.EquipmentTab and ZeD.EquipmentTab.draggedItem and ZeD.EquipmentTab.draggedItem(win) ~= nil)
+            or (ISMouseDrag ~= nil and ISMouseDrag.dragging ~= nil)
+        local rowOn = win._dollRowOn
+        if not rowOn then rowOn = {}; win._dollRowOn = rowOn end
+        for _, sm in ipairs(D.SMALL) do rowOn[sm.row] = false end
+        for _, sm in ipairs(D.SMALL) do
+            if dragging or found or data.small[sm.id].items[1] or (ghosts and ghosts[sm.id]) then rowOn[sm.row] = true end
+        end
         for _, g in ipairs(D.GROUPS) do
+          if rowOn[g.row] then
             -- the name sits on its row's y; on a shrunk doll it rises just enough to clear its slots
             local ny = math.min(y + P(g.y), y + P(g.y + SM_NAME_DY) - f5h - 1)
             panel:drawText(ZeD.Atoms.truncateText(groupName(g, wd), f5, P(BAND_W - 4) + bandX), ox + P(g.x) + S(g.x), ny, dc.r, dc.g, dc.b, dc.a or 1, f5)
+          end
         end
         for _, sm in ipairs(D.SMALL) do
+          if rowOn[sm.row] then
             local items = data.small[sm.id].items
             local item = items[1]
             local key = "doll:" .. sm.id
@@ -722,7 +787,7 @@ function D.draw(panel, win, x, y, w, viewH, mx, my)
             local place = wd.place[sm]
             if not place then place = ZeD.tr(sm.place); wd.place[sm] = place end
             local over, foc = drawSmall(panel, win, sbx, sby, ss, item, #items, key, sm.letter, place, mx, my, k)
-            if not item and ghosts and ghosts[sm.id] then EL.drawGhost(panel, sbx, sby, ss, ghosts[sm.id]) end
+            if not item and ghosts and ghosts[sm.id] then D.drawOverlay(panel, sbx, sby, ss, ghosts, ghostBy, sm.id) end
             if found and not found.hit[key] then TF.dim(panel, sbx, sby, ss, ss) end
             slotBox(rects, sbx, sby, ss, ss).id = sm.id
             local ptext = wd.ptext[sm]
@@ -735,6 +800,7 @@ function D.draw(panel, win, x, y, w, viewH, mx, my)
                 if over or foc then hint = { key = key, text = ptext, x = sbx, y = sby, w = ss, now = not over } end
             end
             win._equipSlotYMap[key] = sby
+          end
         end
     end
 
@@ -743,15 +809,29 @@ function D.draw(panel, win, x, y, w, viewH, mx, my)
         local bx, by = ox + P(bx0 + off + BOX_IN) + belowS, y + P(by0)
         local over, foc = drawBox(panel, win, bx, by, b, item, 1, key, beltKey, label, mx, my)
         local gid = beltSlot and ("belt" .. tostring(beltSlot.i)) or (key and key:sub(6))
-        if not item and ghosts and gid and ghosts[gid] then EL.drawGhost(panel, bx, by, b, ghosts[gid]) end
+        if not item and ghosts and gid and ghosts[gid] then D.drawOverlay(panel, bx, by, b, ghosts, ghostBy, gid) end
         local fd = win._findDollRes
         if fd and not fd.hit[key] then ZeD.TabFind.dim(panel, bx, by, b, b + win._findDollLabelH) end
         win._equipSlotYMap[key] = by
+        -- the hands' boxes take a weapon's drop (takeDrop: "main" / "off", the director's call 9)
+        if key == "doll:main" or key == "doll:off" then slotBox(rects, bx, by, b, b).id = key:sub(6) end
         if item then
             local zb = slotBox(zones, bx, by, b, b); zb.type, zb.item = key, item
             itemTip(panel, win, item, bx, by, b, over, foc)
         elseif not beltSlot then
             slotBox(empties, bx, by, b, b).type = key
+            if key == "doll:off" and data.offBoth then
+                -- the main hand's two-handed weapon, dimmed, "both hands" (the director's call 7)
+                local tex = itemTex(data.offBoth)
+                local isz = math.floor(b * 36 / 58)
+                if tex then panel:drawTextureScaledAspect(tex, bx + math.floor((b - isz) / 2), by + math.floor((b - isz) / 2), isz, isz, 0.35, 1, 1, 1) end
+                if over or foc then
+                    hint = { key = key, text = ZeD.tr("UI_ZeD_Equip_BothHands", call(data.offBoth, "getDisplayName") or "?"),
+                             x = bx, y = by, w = b, now = not over }
+                end
+            elseif over or foc then
+                hint = { key = key, text = ZeD.tr("UI_ZeD_Doll_EmptyHint", label), x = bx, y = by, w = b, now = not over }
+            end
         elseif beltSlot then
             -- an empty belt slot: A / a click opens its attach list (the list's ATTACH)
             local fid = "belt:" .. tostring(beltSlot.i)
@@ -998,11 +1078,25 @@ function D.takeDrop(pn, items)
     if not (panel and panel:isVisible()) then return false end
     local mx, my = panel:getMouseX(), panel:getMouseY()
     if mx < 0 or my < 0 or mx >= panel:getWidth() or my >= panel:getHeight() then return false end
+    -- (paused, only moves between bags go: a drop on the page would put it on or belt it, so the page takes the drop
+    -- and does nothing; KISS #41)
+    if ZeD.PausedLook and ZeD.PausedLook.on() == true then return true end
     local clip = doll and win._equipDollClip
     if clip and not inZone(clip, mx, my) then return false end
     local hit
     for _, r in ipairs(doll and win._equipDollAll or {}) do
         if inZone(r, mx, my) then hit = r; break end
+    end
+    -- a weapon on the Main or Off box goes to that hand (the director's call 9, Nov 25 2026)
+    if hit and (hit.id == "doll:main" or hit.id == "doll:off" or hit.id == "main" or hit.id == "off") then
+        local main = (hit.id == "doll:main" or hit.id == "main")
+        for _, item in ipairs(items) do
+            if instanceof(item, "HandWeapon") then
+                ZeD.EquipmentTab.toHand(item, pn, main)
+                win._equipDollTimer = 99
+                return true
+            end
+        end
     end
     if hit then
         local p = getSpecificPlayer(pn)
@@ -1011,7 +1105,8 @@ function D.takeDrop(pn, items)
             local loc = wearLoc(item)
             local id = loc and (bands and (LOC_TO_SMALL[loc] or LOC_TO_BIG[loc]) or LOC_FOLD[loc])
             if id == hit.id and not call(p, "isEquippedClothing", item) then
-                ISInventoryPaneContextMenu.wearItem(item, pn)
+                -- the game's Wear: a hat lowers a raised hood first, so the hoodie stays on (QA eq_tab 5d, S2)
+                ISInventoryPaneContextMenu.onWearItems({ item }, pn)
                 win._equipDollTimer = 99    -- the slots read the new clothes at once
                 return true
             end

@@ -10,7 +10,7 @@
 --         with one radio), A shows that radio; no "< Secondary (1) >" pager left (drawDrawerInternalHeader)
 --       * Vehicle: a tab per vehicle ("mech:veh:<n>" stamps, a press shows it, list from the top, no part chosen);
 --         no pager, no "mech:prev" / "mech:next"
---       * Journal: the pages as tabs ("jtab:<page>" stops; A or a press opens the page; Loadouts only while on);
+--       * Journal: the pages as tabs ("jtab:<page>" stops; A or a press opens the page; an add-on's page only while it shows);
 --         no "Page: Journal" pop-up (UI_ZeD_Journal_PagePick) and no modal page list
 --   C1  Journal and Maps open with the tab's title (drawTabHeader); the Journal's search sits at its title's right;
 --       the Maps pop-out (its own window title) has none
@@ -198,6 +198,18 @@ local two = { { radioInstance = "x", deviceData = dev("TV"), locationTag = "Floo
               { radioInstance = "y", deviceData = dev("TV"), locationTag = "Floor" } }
 ti = RT.tabItems(two)
 check("tabItems: two alike in the same place carry their number", ti[2] and ti[2].label == "TV (2)", ti[2] and ti[2].label)
+-- (QA's visual bug B10, Nov 20 2026: three ham sets drop the "Ham Radio" they share; the help keeps it)
+local hams = { { radioInstance = "h1", deviceData = dev("Premium Technologies Ham Radio"), locationTag = "Floor" },
+               { radioInstance = "h2", deviceData = dev("US Army Ham Radio"), locationTag = "Floor" },
+               { radioInstance = "h3", deviceData = dev("Ham Radio"), locationTag = "Floor" },
+               { radioInstance = "h4", deviceData = dev("Walkie Talkie"), locationTag = "Primary" } }
+ti = RT.tabItems(hams)
+check("tabItems B10: a shared ending goes", ti[1] and ti[1].label == "Premium Technologies" and ti[2] and ti[2].label == "US Army",
+    ti[1] and ti[1].label, ti[2] and ti[2].label)
+check("tabItems B10: a name that would lose every word keeps it", ti[3] and ti[3].label == "Ham Radio", ti[3] and ti[3].label)
+check("tabItems B10: a name sharing nothing keeps it", ti[4] and ti[4].label == "Walkie Talkie", ti[4] and ti[4].label)
+check("tabItems B10: the help keeps the whole name", ti[1] and ti[1].help and ti[1].help:find("Premium Technologies Ham Radio", 1, true) ~= nil,
+    ti[1] and ti[1].help)
 
 local win = { _radios = radios, _radioIdx = 1, _radioTabZones = {
     { x = 10, y = 10, w = 50, h = 22, idx = 1 }, { x = 62, y = 10, w = 50, h = 22, idx = 2 }, { x = 114, y = 10, w = 50, h = 22, idx = 3 } },
@@ -313,10 +325,13 @@ ZeD.JournalReaders = { beginFrame = function() end, listOpen = function() return
     searchVisible = function() return false end, searchHint = function() return "" end,
     renderNotebooks = function() end, renderPapers = function() end }
 ZeD.CraftingCore = {}
-ZeD.Lists = { on = function() return true end }
-ZeD.JournalLists = { listOpen = function() return false end, shutList = function() end, placeSearch = function() end,
-    render = function() end }
+-- (Nov 23 2026, the 1.0 plug-in points) a fifth page is an add-on's (ZeD-GUI: Loadouts' page left ZeD with it): ZeD's
+-- add-on API, then a test page registered as an add-on does (ZeD.JournalTab.addPage, shown while its switch is on)
+local testPageOn = true
+dofile(SRC .. "ZeD_AddonAPI.lua")
 dofile(SRC .. "JournalTab.lua")
+ZeD.JournalTab.addPage("testpage", { key = "UI_Test_PageTab", order = 10, visible = function() return testPageOn end,
+    listOpen = function() return false end, shutList = function() end, placeSearch = function() end, render = function() end })
 require = realRequire
 local JT = ZeD.JournalTab
 local jw = { _journalSubTab = 2 }
@@ -329,8 +344,10 @@ local ok, err = pcall(function()
     JT.render(p, jw, 0, 0, 480, 400)
 end)
 check("Journal renders", ok, err)
-check("Journal: the title first", headers[1] == ZeD.tr("UI_ZeD_Char_TabJournal"), headers[1])
-check("Journal: five page tabs (Loadouts on)", #tabsDrawn == 5, #tabsDrawn)
+-- (Nov 20 2026, QA's visual noise audit 3: no title word over the pages, the title bar names the tab; the row is the
+-- search's)
+check("Journal: the header row carries no title word", headers[1] == "", headers[1])
+check("Journal: five page tabs (the add-on's page shown)", #tabsDrawn == 5, #tabsDrawn)
 check("Journal: Notebooks is the open tab", tabsDrawn[2] and tabsDrawn[2].active == true)
 local stops = JT.headerFocusables(jw)
 check("Journal: a stop per tab", #stops == 5 and stops[4].id == "jtab:4", stops[4] and stops[4].id)
@@ -339,10 +356,10 @@ check("Journal: A on Recipes opens it", jw._journalSubTab == 4, jw._journalSubTa
 local z = jw._journalTabZones[3]
 check("Journal: a press on Papers opens it", JT.onHeaderClick(jw, z.x + 2, z.y + 2) == true and jw._journalSubTab == 3, jw._journalSubTab)
 check("Journal: no page list to hold the pad", JT.pageMenuOpen(jw) == false)
-ZeD.Lists.on = function() return false end
+testPageOn = false
 tabsDrawn = {}
 pcall(JT.render, p, jw, 0, 0, 480, 400)
-check("Journal: Loadouts off, four tabs", #tabsDrawn == 4, #tabsDrawn)
+check("Journal: the add-on's page hidden, ZeD's four tabs", #tabsDrawn == 4, #tabsDrawn)
 local jsrc = read(SRC .. "JournalTab.lua")
 check("Journal: no Page: pop-up", not has(jsrc, "UI_ZeD_Journal_PagePick") and not has(jsrc, "drawPopupMenu(panel, bx, rowY"))
 check("Journal: the kills head is the one section style", not has(jsrc, "drawSectionHeader") and has(jsrc, "M.drawCategoryRow(panel, x, curY, drawW, getText(\"IGUI_char_Zombies_Killed\")"))

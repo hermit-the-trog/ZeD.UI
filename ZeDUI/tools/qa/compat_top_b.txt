@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/compat_top_b.txt (Nov 28 2026, QA): the top-1,000 audit's downloaded "test first" mods in game with ZeD on
+# (compat_top_b.lua): KillCount, Map Legend UI, Bandits NPC, More Traits (compat_top_b_mods.txt + ZeD_UI through
+# zedqa_mods_run.ps1; the mods copied from C:\steamcmd's Workshop folder into Zomboid/mods for the run, taken out after).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+compat_top_b.lua | ctb | timeout=600

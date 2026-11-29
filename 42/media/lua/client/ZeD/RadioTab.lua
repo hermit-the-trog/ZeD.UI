@@ -403,6 +403,53 @@ local function _radioName(e)
     return n:match("^[^%.]+%.(.+)$") or n
 end
 
+-- a name's words (split on single spaces, no pattern)
+local function _words(s)
+    local out, i = {}, 1
+    while true do
+        local j = string.find(s, " ", i, true)
+        local w = j and string.sub(s, i, j - 1) or string.sub(s, i)
+        if w ~= "" then out[#out + 1] = w end
+        if not j then break end
+        i = j + 1
+    end
+    return out
+end
+-- (QA's visual bug B10, Nov 20 2026: three ham sets read "Premium Technologies Ham Ra..." and the like, the shared
+-- "Ham Radio" using up the room. A name that ends in the same words as another radio's name drops them on its tab:
+-- "Premium Technologies", "US Army". Only two words or more are dropped, both names keep a word of their own, and
+-- the help line keeps the whole name.)
+local function _shortNames(names)
+    local short = {}
+    local list = {}
+    for n in pairs(names) do list[#list + 1] = { n = n, w = _words(n) } end
+    for _, a in ipairs(list) do
+        local best = 0
+        for _, b in ipairs(list) do
+            if a.n ~= b.n then
+                local k = 0
+                while k < #a.w - 1 and k < #b.w - 1 and a.w[#a.w - k] == b.w[#b.w - k] do k = k + 1 end
+                if k > best then best = k end
+            end
+        end
+        if best >= 2 then
+            local s = a.w[1]
+            for i = 2, #a.w - best do s = s .. " " .. a.w[i] end
+            short[a.n] = s
+        end
+    end
+    -- two radios cut to the same words keep their whole names
+    local used = {}
+    for _, a in ipairs(list) do
+        local s = short[a.n] or a.n
+        used[s] = (used[s] or 0) + 1
+    end
+    for _, a in ipairs(list) do
+        if short[a.n] and used[short[a.n]] > 1 then short[a.n] = nil end
+    end
+    return short
+end
+
 local _tabItems = {}
 --- The radios' tabs: each radio's name; two of the same name carry where each is ("Walkie Talkie (Primary)"),
 --- or their place in the list when that is the same too. The help line names the radio and where it is.
@@ -412,6 +459,7 @@ function ZeD.RadioTab.tabItems(radios)
         local n = _radioName(e)
         seen[n] = (seen[n] or 0) + 1
     end
+    local short = _shortNames(seen)
     local locSeen = {}
     for i, e in ipairs(radios or {}) do
         local n = _radioName(e)
@@ -422,9 +470,9 @@ function ZeD.RadioTab.tabItems(radios)
     for i, e in ipairs(radios or {}) do
         local n = _radioName(e)
         local loc = ZeD.RadioTab.locationName(e.locationTag)
-        local label = n
+        local label = short[n] or n
         if seen[n] > 1 then
-            label = n .. " (" .. ((locSeen[n .. "|" .. loc] > 1 or loc == "") and tostring(i) or loc) .. ")"
+            label = label .. " (" .. ((locSeen[n .. "|" .. loc] > 1 or loc == "") and tostring(i) or loc) .. ")"
         end
         local it = _tabItems[i] or {}
         _tabItems[i] = it
@@ -570,23 +618,29 @@ local function _channelValue(freq, tv)
     return s and string.format("%02d", s.number) or nil
 end
 
--- the rows of the three blocks for this set, from the game
-local function _radioFillRead(win, dev)
+-- the rows of the three blocks for this set, from the game (tw: the face's record, its driver among it)
+local function _radioFillRead(win, dev, tw)
     local T, O = ZeD.T, ZeD.RadioOps
     local st = ZeD.Rtv and ZeD.Rtv.read and ZeD.Rtv.read(dev)
     if not (st and O) then return nil end
     local dd = st.dd
     local twoWay = _fillGet(dd, "getIsTwoWay") == true
     local tv = _fillGet(dd, "getIsTelevision") == true
+    -- (QA B6, Nov 27 2026: a set that cannot transmit, the CD player, has no channels, nothing heard and no band; the
+    -- game's window hides its General, Signal and Channel boxes, RWMGeneral / RWMSignal / RWMChannel.readFromObject)
+    local noTx = _fillGet(dd, "isNoTransmit") == true
+    -- (QA B1 and B2, Nov 27 2026: a two-way face has no battery or headphone key, so its Battery and Headphones rows
+    -- press them, as the game's Power and Volume boxes do; the plain card has its own rows for them)
+    local act = twoWay and not (tw and tw.drv and tw.drv.plain)
     local d = { presets = {}, heard = {}, power = {} }
-    for i, p in ipairs(st.presets or {}) do
+    for i, p in ipairs(noTx and {} or st.presets or {}) do
         local name = (p.name and p.name ~= "") and p.name or O.chanName(p.freq) or getText("IGUI_RadioUknownChannel")
         local idx = i
         d.presets[i] = { id = "fill:radio:ch:" .. i, label = ZeD.tr("UI_ZeD_Plain_ChannelName", i, name), cut = true,
                          value = _channelValue(p.freq, tv), sel = (i == st.presetIdx),
                          fn = function() O.recall(win._playerObj, dev, idx) end }
     end
-    local lines = ZeD.Rtv.heardLines and ZeD.Rtv.heardLines(st) or nil
+    local lines = (not noTx) and ZeD.Rtv.heardLines and ZeD.Rtv.heardLines(st) or nil
     for i, l in ipairs(lines or {}) do
         d.heard[i] = { id = "fill:radio:heard:" .. i, label = l, read = true }
     end
@@ -594,18 +648,26 @@ local function _radioFillRead(win, dev)
     -- block drew nothing, and the review read that as Heard missing)
     local nHeard = #d.heard
     d.heardN = nHeard
-    if nHeard == 0 then
+    if nHeard == 0 and not noTx then
         d.heard[1] = { id = "fill:radio:heard:none", label = ZeD.tr("UI_ZeD_Radio_NothingHeard"), dim = true, read = true }
     end
     local pw = d.power
+    local chr = win._playerObj
     if st.battery then
+        local bRow
         if st.hasBattery then
-            pw[#pw + 1] = { id = "fill:radio:batt", label = getText("Tooltip_Dashboard_Battery"),
-                            value = math.floor((st.charge or 0) * 100 + 0.5) .. "%", bar = st.charge or 0,
-                            barColor = ZeD.Atoms.statusColor(st.charge or 0) }
+            bRow = { id = "fill:radio:batt", label = getText("Tooltip_Dashboard_Battery"),
+                     value = math.floor((st.charge or 0) * 100 + 0.5) .. "%", bar = st.charge or 0,
+                     barColor = ZeD.Atoms.statusColor(st.charge or 0) }
         else
-            pw[#pw + 1] = { id = "fill:radio:batt", dot = T.danger, label = ZeD.tr("UI_ZeD_Plain_NoBattery") }
+            bRow = { id = "fill:radio:batt", dot = T.danger, label = ZeD.tr("UI_ZeD_Plain_NoBattery") }
         end
+        if act then
+            bRow.word = ZeD.tr(st.hasBattery and "UI_ZeD_Plain_Remove" or "UI_ZeD_Plain_Insert")
+            bRow.help = getText(st.hasBattery and "ContextMenu_Remove_Battery" or "ContextMenu_AddBattery")
+            bRow.fn = function() ZeD.TwoWay.press(chr, dev, "battery") end
+        end
+        pw[#pw + 1] = bRow
         local inv = win._playerObj and win._playerObj:getInventory()
         local n = inv and _fillGet(inv, "getCountTypeRecurse", "Base.Battery") or 0
         if n > 0 then
@@ -618,12 +680,19 @@ local function _radioFillRead(win, dev)
         pw[#pw + 1] = { id = "fill:radio:mains", dot = st.grid and T.positive or T.danger,
                         label = getText(st.grid and "IGUI_RadioPowerNearby" or "IGUI_RadioRequiresPowerNearby") }
     end
-    if not twoWay then
-        pw[#pw + 1] = { id = "fill:radio:phones", label = ZeD.tr("UI_ZeD_Plain_Headphones"),
-                        value = ZeD.tr(st.phones and "UI_ZeD_Plain_PhonesIn" or "UI_ZeD_Plain_PhonesOut") }
+    -- (QA B2, Nov 27 2026: where the game takes headphones, a portable set that is not a TV, walkies included; a pair
+    -- already in a set that takes none still shows, so it can come out)
+    if ZeD.TwoWay.phonesOk(dd) or st.phones then
+        local hRow = { id = "fill:radio:phones", label = ZeD.tr("UI_ZeD_Plain_Headphones"),
+                       value = ZeD.tr(st.phones and "UI_ZeD_Plain_PhonesIn" or "UI_ZeD_Plain_PhonesOut") }
+        if act then
+            hRow.word = ZeD.tr(st.phones and "UI_ZeD_Plain_Unplug" or "UI_ZeD_Plain_PlugIn")
+            hRow.fn = function() ZeD.TwoWay.press(chr, dev, "phones") end
+        end
+        pw[#pw + 1] = hRow
     end
-    -- (a TV has channels, not a frequency band: the game's own window shows it no range either)
-    if not tv then
+    -- (a TV has channels, not a frequency band: the game's own window shows it no range either; nor a NoTransmit set)
+    if not tv and not noTx then
         pw[#pw + 1] = { id = "fill:radio:range", label = getText("IGUI_RadioFreqRange"),
                         value = ZeD.tr("UI_ZeD_Plain_MHz", O.freqText(st.min, false) .. "-" .. O.freqText(st.max, false)) }
     end
@@ -644,7 +713,7 @@ function ZeD.RadioTab.renderFill(panel, win, tw, x, y, w)
     if not (F and tw and tw.dev) then return 0 end
     local now = getTimestampMs()
     if not tw.fill or not tw.fillAt or now - tw.fillAt >= 500 or now < tw.fillAt then
-        tw.fill, tw.fillAt = _radioFillRead(win, tw.dev), now
+        tw.fill, tw.fillAt = _radioFillRead(win, tw.dev, tw), now
     end
     local d = tw.fill
     if not d then return 0 end
@@ -704,15 +773,27 @@ local function renderTwoWay(panel, win, x, y, w, h, current, pid, des, drv)
     -- the controller: the focused control kept in view
     local fid = _twFocusId(win)
     local fctl = fid and fid:match("^radio:tw:(.+)$")
+    -- (Nov 16 2026, punch list 257: a stop over the face, the header's pop-out button or a radio's tab, is the face's
+    -- top: landing there scrolls the face back to the very top, case and all)
+    if needs and fid and not fctl and tw.follow ~= fid and (fid == "radio:full" or fid:sub(1, 10) == "radio:tab:") then
+        tw.follow = fid
+        if off > 0 then scroll:setScrollPos(0); off = 0 end
+    end
     if needs and fctl and tw.follow ~= fid then
         tw.follow = fid
         -- (Nov 15 2026, punch list 228k: a TV's screen stop, kept off the hits' list, scrolls the set's top into view)
         local scr = tw.hits and tw.hits.screen
+        -- (punch list 257: the face's topmost stop, the TV's screen among them, scrolls to the very top, so the case
+        -- over it (a TV's antenna) shows too, when the stop still shows whole there)
+        local topY
+        for _, hh in ipairs(tw.hits or {}) do if not topY or hh.y < topY then topY = hh.y end end
+        if scr and (not topY or scr.y < topY) then topY = scr.y end
         for _, hh in ipairs((fctl == "screen" and scr) and { scr } or tw.hits or {}) do
             if hh.id == fctl then
                 local cy = hh.y - (tw.fy or fy0) + pad                  -- its top within the body
                 local newOff = off
-                if cy < off then newOff = cy elseif cy + hh.h > off + h then newOff = cy + hh.h - h end
+                if topY and hh.y <= topY + 1 and cy + hh.h <= h then newOff = 0
+                elseif cy < off then newOff = cy elseif cy + hh.h > off + h then newOff = cy + hh.h - h end
                 newOff = math.max(0, math.min(contentH - h, newOff))
                 if newOff ~= off then scroll:setScrollPos(newOff / (contentH - h)); off = newOff end
             end
@@ -764,6 +845,15 @@ end
 -- TOP-LEVEL TAB RENDERER
 -- ============================================================================
 
+--- The empty tab's line: the Character window lists the radios on him, the World window those in reach.
+--- (QA B11, Nov 27 2026: the Character window read "No radio in range" over a list of what he carries.)
+function ZeD.RadioTab.emptyKey(win)
+    local CW = ZeD_CharacterWindow
+    local pn = win and win._playerObj and win._playerObj:getPlayerNum() or 0
+    if CW and CW.getInstance and win ~= nil and CW.getInstance(pn) == win then return "UI_ZeD_Radio_NoneOnYou" end
+    return "UI_ZeD_Radio_None"
+end
+
 --- Render the radio tab content into the drawer.
 --- @param panel  The drawer ISPanel
 --- @param win    The window owning the drawer (Char or World)
@@ -781,7 +871,7 @@ function ZeD.RadioTab.render(panel, win, x, y, w, h)
         -- next time a radio is equipped (the gate only writes on nil).
         win._gpFocusedRadioCtl = nil
         -- one dim F2 line at the list's text inset, a full sentence (no header here: 10u from the top)
-        ZeD.Molecules.drawEmptyLine(panel, x + T.px(10), y + T.px(10), w - T.px(20), ZeD.tr("UI_ZeD_Radio_None"))
+        ZeD.Molecules.drawEmptyLine(panel, x + T.px(10), y + T.px(10), w - T.px(20), ZeD.tr(ZeD.RadioTab.emptyKey(win)))
         return
     end
 
@@ -807,7 +897,6 @@ function ZeD.RadioTab.render(panel, win, x, y, w, h)
     local fDrv, twPid, twDes = ZeD.RadioTab.faceFor(current, fullCard)
     local isTw = fDrv == ZeD.TwoWay
     if not twDes then win._radioTw, win._radioFullZone = nil, nil end
-    if not isTw then win._radioFullZone = nil end
     -- the width that fills the card: a walkie's for the half card
     -- (the drawer is that card wherever one fits; centred in the drawer, its margins its own); a ham set's for
     -- the drawer as a machine plate's. A ham set the tab cannot hold at the plates' whole zoom: its narrow face
@@ -834,12 +923,17 @@ function ZeD.RadioTab.render(panel, win, x, y, w, h)
     -- press (or A on it) shows that radio; the pointer on it names the radio and where it is in the help line.
     -- (the button sits 10 from the right edge (_drawFullButton): the strip keeps clear of all of it and 4 more, so a press
     -- on the button's left edge is the button's, not the strip's; QA Nov 13, twoway)
-    local fullW = isTw and (T.buttonH + T.px(14)) or 0
+    -- (Nov 15 2026, pop-outs: every face pops out now, the ordinary radios, the CD player and the TVs as the two-way
+    -- sets; the plain card does not: with faces off nothing pops out)
+    local canPop = twDes ~= nil and not fDrv.plain
+    if not canPop then win._radioFullZone = nil end
+    win._radioCanPop = canPop
+    local fullW = canPop and (T.buttonH + T.px(14)) or 0
     local items = ZeD.RadioTab.tabItems(radios)
     local hfid = _twFocusId(win)
     local fIdx = hfid and tonumber(hfid:match("^radio:tab:(%d+)$") or "") or nil
     _stripOpts.win, _stripOpts.focus = win, fIdx
-    _stripOpts.rightReserve = (twDes and isTw) and fullW or 0
+    _stripOpts.rightReserve = canPop and fullW or 0
     _stripOpts.noHover = _cuesOn()
     _stripFocus.idx = fIdx
     _browseMark.win = win
@@ -850,7 +944,7 @@ function ZeD.RadioTab.render(panel, win, x, y, w, h)
 
     -- 2. Below the header: the face, or the plain card (faceFor gives one for every radio with device data)
     if twDes then
-        if isTw then
+        if canPop then
             local pn = win._playerObj and win._playerObj:getPlayerNum() or 0
             local open = ZeD.TwoWayFull.showing(pn) == current.radioInstance
             win._radioFullZone = _drawFullButton(panel, win, x, y, w, headerH, open, _twFocusId(win))
@@ -910,8 +1004,9 @@ function ZeD.RadioTab.onClick(win, x, y)
     local cur = win._radios and win._radios[win._radioIdx or 1]
     if tw and cur and cur.radioInstance == tw.dev then
         local TW, chr = tw.drv or ZeD.TwoWay, win._playerObj
-        local isTw = TW == ZeD.TwoWay
-        if isTw and _hitZone(win._radioFullZone, x, y) then ZeD.TwoWayFull.toggle(chr, tw.dev, win); return true end
+        -- (Nov 15 2026, pop-outs: every face's button and face click, not only a two-way set's; the plain card has none)
+        local canPop = win._radioCanPop == true and not TW.plain
+        if canPop and _hitZone(win._radioFullZone, x, y) then ZeD.TwoWayFull.toggle(chr, tw.dev, win); return true end
         local sc = win._radioScroll
         if sc and sc.visible and x >= sc.x and x < sc.x + sc.width and y >= sc.y and y < sc.y + sc.height then
             sc:handleMouseDown(y - sc.y); return true
@@ -930,7 +1025,8 @@ function ZeD.RadioTab.onClick(win, x, y)
             end
             return true
         end
-        if isTw and _hitZone(tw.face, x, y) then ZeD.TwoWayFull.open(chr, tw.dev, win) end
+        -- (a click on the face away from its controls: the pop-out, or put away when it shows this one; the design's rule)
+        if canPop and _hitZone(tw.face, x, y) then ZeD.TwoWayFull.toggle(chr, tw.dev, win) end
         return true
     end
 
@@ -1073,6 +1169,12 @@ local function _rtvFocusables(win, tw)
     if scr then
         elements[#elements + 1] = { x = scr.x, y = scr.y, w = scr.w, h = scr.h, id = "radio:tw:screen", onFocus = onFocus }
     end
+    -- (Nov 15 2026, pop-outs: the header's pop-out button, after the face so focus still lands on power)
+    local fz = win._radioFullZone
+    if fz and fz.w > 0 then
+        elements[#elements + 1] = { x = fz.x, y = fz.y, w = fz.w, h = fz.h, id = "radio:full", onFocus = onFocus,
+            onActivate = function(w) ZeD.TwoWayFull.toggle(w._playerObj, dev, w) end }
+    end
     _addTabStops(win, elements)
     _addFillStops(win, elements)
     if elements[1] and win._gpFocusedRadioCtl == nil then win._gpFocusedRadioCtl = elements[1].id end
@@ -1116,6 +1218,17 @@ function ZeD.RadioTab.buildFocusables(win)
     if not win then return {} end
     local rtw = win._radioTw
     local rcur = win._radios and win._radios[win._radioIdx or 1]
+    -- (QA R35, R37 and R39, Nov 27 2026: both windows keep the last stops while the new list has the same count, ends
+    -- and last place (win._lastTabContentSnapshot). Another walkie with the same face matched, so its stops still
+    -- acted on the radio before (A on LAMP lit that one; MEM held named its channel 02). And the tab's first build,
+    -- before the face drew, left the tabs alone as the stops. A new radio, a face drawn or gone, or another driver
+    -- now drops the window's record, so the next refresh takes these stops.)
+    local faceDev = (rtw and rtw.hits and rcur and rcur.radioInstance == rtw.dev) and rtw.dev or false
+    local faceDrv = faceDev and rtw.drv or false
+    if win._radioStopsDev ~= faceDev or win._radioStopsDrv ~= faceDrv then
+        win._radioStopsDev, win._radioStopsDrv = faceDev, faceDrv
+        win._lastTabContentSnapshot = nil
+    end
     -- the plain card (Devices on Simple, or a radio with no face): its rows top to bottom, then its footer band (above)
     if rtw and rtw.drv and rtw.drv.plain and rcur and rcur.radioInstance == rtw.dev and rtw.hits then
         return _plainFocusables(win, rtw)
@@ -1136,18 +1249,16 @@ function ZeD.RadioTab.buildFocusables(win)
         }
     end
 
-    -- ---- The radios' tab strip (a tab per radio; with one radio there is none to pick) ----
-    _addTabStops(win, elements)
-
-    -- ---- A two-way face: the full view button, then the face's controls in reading order. A presses, held (or
-    -- X) MEM names and the army set's 1..6 store; A grabs a knob and the D-pad turns it (_knob; VOL pushes on X).
+    -- ---- A two-way face: the face's controls, VOL first, then the full view button, the radios' tabs and the fill
+    -- blocks. A presses, held (or X) MEM names and the army set's 1..6 store; A grabs a knob and the D-pad turns it
+    -- (_knob; VOL pushes on X). (QA B8, Nov 27 2026: the tabs came first, so the pad landed on radio:tab:1, not VOL;
+    -- now the face leads, as on the ordinary radios and the plain card.)
     local tw = win._radioTw
     local cur = win._radios and win._radios[win._radioIdx or 1]
     if tw and cur and cur.radioInstance == tw.dev and tw.hits then
         local TW = ZeD.TwoWay
         local dev = tw.dev
-        addZone(win._radioFullZone, "radio:full", function(w) ZeD.TwoWayFull.toggle(w._playerObj, dev, w) end)
-        for _, h in ipairs(TW.readingOrder(tw.hits, tw.k)) do
+        for _, h in ipairs(TW.focusOrder(tw.hits, tw.k)) do
             local id = h.id
             local el = { x = h.x, y = h.y, w = h.w, h = h.h, id = "radio:tw:" .. id,
                          onFocus = function(w, e) w._gpFocusedRadioCtl = e.id end }
@@ -1162,10 +1273,15 @@ function ZeD.RadioTab.buildFocusables(win)
             end
             elements[#elements + 1] = el
         end
+        addZone(win._radioFullZone, "radio:full", function(w) ZeD.TwoWayFull.toggle(w._playerObj, dev, w) end)
+        _addTabStops(win, elements)
         _addFillStops(win, elements)
         if elements[1] and win._gpFocusedRadioCtl == nil then win._gpFocusedRadioCtl = elements[1].id end
         return elements
     end
+
+    -- ---- No face drawn yet: the radios' tab strip (a tab per radio) ----
+    _addTabStops(win, elements)
 
     -- Seed gate — only writes on nil so D-pad onFocus updates are never
     -- stomped between frames.

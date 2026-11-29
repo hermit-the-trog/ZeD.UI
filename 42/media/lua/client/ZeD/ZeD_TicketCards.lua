@@ -37,6 +37,7 @@
 require "ZeD/Tokens"
 require "ZeD/Atoms"
 require "ZeD/Molecules"
+require "ZeD/ZeD_Popups"
 require "ZeD/Tr"
 require "ZeD/ZeD_TicketProto"
 require "ZeD/ZeD_ServerLink"
@@ -1288,9 +1289,24 @@ function D.drawPopup(panel, win, t, top, bottom)
         local f = D.focusOf(win, t.prefix .. "row:" .. tostring(m.id))
         if f then o.focusId, o.focus = m.id, f end
     end
-    local _, _, zones = M.drawSortMenuList(panel, box.bx, ly, modes, D.popupActive(t, pop.key), hover, o)
+    local lw, lh, zones = M.drawSortMenuList(panel, box.bx, ly, modes, D.popupActive(t, pop.key), hover, o)
     pop.zones = zones
+    -- the list and its box count as inside; a press elsewhere, the card hidden, an action or a walk shuts it
+    -- (ZeD_Popups.lua, the director, Nov 23 2026). Its arg is this very list (pop): a press that opened another
+    -- box's list in its place never shuts the new one.
+    pop._t = t
+    local po = pop._po
+    if not ZeD.Popups then return end
+    if not po then
+        po = ZeD.Popups.opts(pop, "tk:" .. tostring(t.prefix), TC.popIsOpen, win and win.playerNum or 0)
+        pop._po = po
+    end
+    ZeD.Popups.shownAt(po.key, panel, TC.shutPopup, po, box.bx, ly, lw, lh, box.bx, box.by, box.w, box.h)
 end
+
+-- ZeD.Popups' hooks: the list (pop) is open while its card still holds it; the shut leaves the focus alone
+function TC.popIsOpen(pop) return pop._t ~= nil and pop._t.popup == pop end
+function TC.shutPopup(pop) if pop._t and pop._t.popup == pop then pop._t.popup = nil end end
 
 function D.popupClick(st, t, x, y)
     for _, z in ipairs(t.popup.zones or {}) do
@@ -2395,6 +2411,14 @@ function D.cardScroll(win, t, x, w, sy, sh, listH)
     local Fo = ZeD.Input and ZeD.Input.Focus
     local fe = Fo and Fo.getFocusedWindow and Fo.getFocusedWindow(win.playerNum) == win and Fo.liveElement and Fo.liveElement(win)   -- (nil under the mouse)
     local field = D.typing(win, t)
+    -- (Nov 16 2026, punch list 258: the controller's focus is followed once, as it lands, so the pad scroll
+    -- (FocusManager.lua) can read a letter or a message longer than the view to its end; the field being typed in
+    -- is still kept in view every frame)
+    if fe and fe.tkc and fe.cy and not field then
+        if t._followId == fe.id then fe = nil else t._followId = fe.id end
+    elseif not field then
+        t._followId = nil
+    end
     if field then
         fe = { tkc = true, cy = field.y, h = field.h }
     end
@@ -2696,6 +2720,16 @@ function TC.cardStops(win, st)
             e.promptA = false
             out[#out + 1] = e
         end
+    end
+    -- (Nov 16 2026, punch list 258: the body's stops are one scrolled view: Up and Down read a long letter or
+    -- message, and the words above the first stop or below the last, to its ends before going on (FocusManager.lua's
+    -- pad scroll). The back key reads it too, for a card with no stop in its body; the foot is outside it.)
+    local Fo = ZeD.Input and ZeD.Input.Focus
+    local span = math.max(0, (t.listH or 0) - (t.csh or 0))
+    if Fo and Fo.scrollView and Fo.tagScroll and span > 0 and t.scroll then
+        local sc = t.scroll
+        Fo.tagScroll(out, Fo.scrollView("tk", sy, t.csh or 0, off, span, function(n) sc:setScrollPos(n / span) end))
+        if r and out[1] then out[1].scrollFixed = true end   -- (the back key stays where it is)
     end
     -- the foot's stops are said to lie under the list, or a stop under the fold could not be reached with Down
     local listEnd = sy + (t.listH or 0) - off

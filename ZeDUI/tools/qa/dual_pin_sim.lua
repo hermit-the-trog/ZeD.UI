@@ -63,7 +63,12 @@ function isMouseButtonDown(b) if b == 1 then return RDOWN end return b == 0 and 
 local DRAG = nil
 JoypadState = { players = {} }
 local PLAYER = { md = {}, aiming = false }
-function PLAYER:getModData() return self.md end
+-- (KISS #9: the tab side starts pinned, once per window for a save from before. The pins staged here are his own
+-- picks made after that, so the once-flag is set, unless a test stages an old save: md.oldSave)
+function PLAYER:getModData()
+    if not self.md.oldSave and self.md.ZeD_WinPinnedK9 == nil then self.md.ZeD_WinPinnedK9 = { char = true, world = true } end
+    return self.md
+end
 function PLAYER:isAiming() return self.aiming end
 function getSpecificPlayer() return PLAYER end
 local SCREEN_W, SCREEN_H = 3840, 2160
@@ -319,8 +324,8 @@ local function away() MX, MY = 100, 2000 end
 -- so three updates here and the next one brings the half back
 local function rest() tick(3) end
 
-local function fresh(pins)
-    PLAYER.md = { ZeD_WinPinned = pins or { charInv = false, charTabs = false, worldInv = false, worldTabs = false } }
+local function fresh(pins, oldSave)
+    PLAYER.md = { ZeD_WinPinned = pins or { charInv = false, charTabs = false, worldInv = false, worldTabs = false }, oldSave = oldSave }
     PLAYER.aiming = false
     DOWN = false
     CW = makeWindow("char")
@@ -464,17 +469,48 @@ end
 -- SAVE
 -- ===========================================================================
 do
-    local w = fresh({ char = true, world = false })
+    local w = fresh({ char = true, world = false }, true)
     local t = PLAYER.md.ZeD_WinPinned
     check("SAVE: an old single pin pins both halves", H.isPinned(w, "inv") and H.isPinned(w, "drawer") and w.pinned == true)
     check("SAVE: ... written as the two new keys", t.charInv == true and t.charTabs == true)
-    w = fresh({ char = false })
-    check("SAVE: an old unpinned window: both halves unpinned", not H.isPinned(w, "inv") and not H.isPinned(w, "drawer"))
-    w = fresh({})
-    check("SAVE: no pins saved: both unpinned", not H.isPinned(w, "inv") and not H.isPinned(w, "drawer"))
+    -- (KISS #9: the tab side starts pinned, once, on a save from before; the inventory side keeps rolling)
+    w = fresh({ char = false }, true)
+    check("SAVE: an old unpinned window: the tab side pinned, the inventory not (KISS #9)", not H.isPinned(w, "inv") and H.isPinned(w, "drawer"))
+    check("SAVE: ... the once-flag kept beside the pins", PLAYER.md.ZeD_WinPinnedK9 and PLAYER.md.ZeD_WinPinnedK9.char == true)
+    w = fresh({}, true)
+    check("SAVE: no pins saved: the tab side starts pinned (KISS #9)", not H.isPinned(w, "inv") and H.isPinned(w, "drawer"))
+    -- (an unpin after it stays: the once-flag is there now)
+    PLAYER.md.ZeD_WinPinned.charTabs = false
+    w = makeWindow("char")
+    check("SAVE: an unpin after the once-pin stays (KISS #9)", not H.isPinned(w, "drawer"))
 
-    -- a real click on each pin: the drawer's at the left end (after the close box), the inventory's at the right
+    -- (Nov 20 2026, QA's visual noise audit 22: while the halves are joined, nothing rolled, the bar has one pin, at
+    -- the right end where the window's single pin always was, and it pins both halves; once a half rolls by itself,
+    -- each half's own pin is back at its own end)
     w = fresh()
+    local jl, jr = H.pinRect(w, "left"), H.pinRect(w, "right")
+    check("SAVE: joined: one pin, at the right end before the window box", jl == nil and jr ~= nil and jr.x == w:windowBoxRect().x - 4 - 14)
+    check("SAVE: joined: the title keeps its place (no left pin)", H.titleShift(w) == 0)
+    check("SAVE: joined: pinRect (the bar's right end) is that pin", w:pinRect() == jr)
+    pointAt(w, jr.x + 3, jr.y + 3)
+    DOWN = true; tick(1); DOWN = false; tick(1)
+    check("SAVE: joined: a click on the one pin pins both halves", H.isPinned(w, "drawer") and H.isPinned(w, "inv")
+        and PLAYER.md.ZeD_WinPinned.char == true and w.pinned == true)
+    tick(1)
+    check("SAVE: joined: its help line names the window", w._updHelp == "UI_ZeD_Win_HelpUnpin", w._updHelp)
+    DOWN = true; tick(1); DOWN = false; tick(1)
+    check("SAVE: joined: a second click unpins both", not H.isPinned(w, "drawer") and not H.isPinned(w, "inv") and w.pinned == false)
+    local pe = H.padElements(w)
+    local pinStops = 0
+    for _, el in ipairs(pe) do if el.id == "halfpin:both" then pinStops = pinStops + 1 end end
+    check("SAVE: joined: the pad has the one pin's stop", pinStops == 1 and #pe == 2, #pe)
+
+    -- a real click on each pin, once the drawer has folded by itself: the drawer's at the left end (after the close
+    -- box), the inventory's at the right
+    w = fresh()
+    pointAt(w, 36 + 300 + 100, 200)   -- over the inventory: the drawer folds in
+    tick(22)
+    check("SAVE: (staged) the drawer folded by itself", w._halves.foldTab == "health")
     local lp, rp = H.pinRect(w, "left"), H.pinRect(w, "right")
     check("SAVE: Character: the drawer's pin after the close box, the inventory's before the window box",
         lp and rp and lp.x == 4 + 14 + 4 and rp.x == w:windowBoxRect().x - 4 - 14, lp and lp.x)
@@ -486,7 +522,8 @@ do
     check("SAVE: a click on the left pin pins the drawer only", H.isPinned(w, "drawer") and not H.isPinned(w, "inv"))
     check("SAVE: ... saved per half", t.charTabs == true and t.charInv == false and t.char == false)
     tick(1)
-    check("SAVE: ... its help line, the next update", w._updHelp == "UI_ZeD_Win_HelpUnpinTabs", w._updHelp)
+    -- (pinning the folded drawer brings it back, as the window's pin did: the halves join again under one pin)
+    check("SAVE: ... the drawer back out, the halves joined: one pin again", H.joined(w) and H.pinRect(w, "left") == nil)
     pointAt(w, rp.x + 3, rp.y + 3)
     DOWN = true; tick(1); DOWN = false; tick(1)
     check("SAVE: a click on the right pin pins the inventory", H.isPinned(w, "inv") and PLAYER.md.ZeD_WinPinned.charInv == true)
@@ -579,7 +616,8 @@ do
     WW = makeWindow("world")
     check("MAPS: World opens on the Maps tab, its drawer pinned", WW._activeTab == "maps" and WW._drawerOpen and H.isPinned(WW, "drawer") and not H.isPinned(WW, "inv"))
     local lp, rp = H.pinRect(WW, "left"), H.pinRect(WW, "right")
-    check("MAPS: World: the containers' pin after the close box, the drawer's before the window box", lp and rp and lp.x < rp.x)
+    -- (Nov 20 2026, audit 22: nothing rolled yet, one pin; the containers' own pin comes with their roll, below)
+    check("MAPS: World, joined: one pin, at the right end", lp == nil and rp ~= nil)
     -- the pointer on the map for a long while: the containers roll, the map stays
     pointAt(WW, CSTRIP + INV + 150, 200)
     tick(25)
@@ -736,6 +774,10 @@ do
     local keepBox = ZeD.T.closeBoxSz
     ZeD.T.closeBoxSz = 27   -- (Large text: each pin overlaps its 36-unit strip by 1 unit)
     local w = fresh()
+    -- (Nov 20 2026, audit 22: the two pins show once a half has rolled: the drawer folds with the pointer in the list)
+    pointAt(w, 36 + 300 + 100, 200)
+    tick(22)
+    check("PADUP: (staged) the drawer folded, the halves apart", w._halves.foldTab == "health" and not H.joined(w))
     tick(1)
     local N = ZeD.SpatialNav
     local zone
@@ -751,6 +793,25 @@ do
     check("PADUP: Up from the top bag: the inventory's pin, lined up", b and b.id == "halfpin:inv" and tb == 0, b and b.id)
     local d = els[1] and N.pick(els[1], { topTab, topBag }, "down")
     check("PADUP: Down from the drawer's pin: the top tab", d == topTab)
+    -- (Nov 16 2026, QA's beta 19 pass on 214: Up from the inventory column's heading, its Filter button in the middle
+    -- of the window, lined up with no stop; the window box was out of the D-pad's reach)
+    local filterBtn = { x = math.floor(w:getWidth() * 0.6), y = 40, w = 20, h = 20 }
+    local f1 = N.pick(filterBtn, els, "up")
+    check("PADUP: Up from the column heading's Filter: a title-bar stop", f1 ~= nil, f1 and f1.id)
+    -- Right walks the bar in order (H.barStep, the stops' own Left / Right: the box sits inside the bag pin's stop)
+    local cur, seen = f1, 0
+    while cur and cur.id ~= "windowbox" and seen < 5 do
+        if not (cur.onDpadDir and cur.onDpadDir(w, cur, "right")) then cur = nil; break end
+        cur = zone.elements[zone.focusedElementIdx]
+        seen = seen + 1
+    end
+    check("PADUP: then Right walks along the bar to the window box", cur ~= nil and cur.id == "windowbox", cur and cur.id)
+    check("PADUP: Right at the box: handed on (to the other window)", cur and cur.onDpadDir(w, cur, "right") == false)
+    check("PADUP: Left from the box: back to the bag's pin", cur and cur.onDpadDir(w, cur, "left") == true and zone.elements[zone.focusedElementIdx].id == "halfpin:inv")
+    check("PADUP: Up / Down are the usual pick", cur and cur.onDpadDir(w, cur, "down") == false)
+    local stopsOk = true
+    for i = 2, #els do if els[i].x < els[i - 1].x then stopsOk = false end end
+    check("PADUP: the bar's stops stay in order left to right", stopsOk)
     ZeD.T.closeBoxSz = keepBox
 end
 

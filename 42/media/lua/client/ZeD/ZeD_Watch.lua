@@ -25,7 +25,8 @@
 --          setting; its hands and index dots glow in the dark.
 -- At night every watch's screen and dial go faint (still readable); the plate
 -- art carries a "dark" picture and its live parts carry night colours.
--- No watch worn: a boom box's tape deck keys set the game speed.
+-- No watch worn: nothing shows here. The game speed's keys live in one spot, the belt row's right end, watch or
+-- no watch (Time buttons, the director, Nov 22 2026; the tape deck keys that stood here are gone).
 --
 -- ON THE BELT (the "Watch" option, default): the worn watch shows
 -- small on the belt (WatchMini.lua, laid out by ZeD_Belt.lua) and this panel
@@ -52,7 +53,7 @@
 --   alarm  arms or disarms the alarm         set, crown  open / close the alarm's setting
 --   light  lights the watch (Timez, CaZio)   setdn, setup  the alarm hour -1 / +1 while setting
 --                                             (one hour past 23 or before 0 is OFF)
---   speed0..speed3  the no-watch tape deck keys
+--   speed0..speed4  set that speed (0 paused .. 4 Wait): the belt's speed keys press these through W.act
 -- ============================================================================
 
 require "ZeD/Tr"
@@ -66,6 +67,17 @@ require "ZeD/WatchMini"
 ZeD = ZeD or {}
 ZeD.Watch = ZeD.Watch or {}
 local W = ZeD.Watch
+-- Whether the game's clock would show the date for this player: the game's rule, worked out from the watch he wears
+-- (the clock shows while a watch is worn, AlarmClockClothing, and its date while that watch is digital:
+-- Clock.isDateVisible = visible and digital). The game's own clock flags can't be asked: the watch parks the clock
+-- every frame, so its visible flag stays false (QA I10 third pass, Nov 27 2026). Defined below the worn-watch scan.
+local _dateVisibleFor
+function W.dateVisible(player)
+    if not player then player = getSpecificPlayer and getSpecificPlayer(0) end
+    if not player or not _dateVisibleFor then return false end
+    local ok, v = pcall(_dateVisibleFor, player)
+    return ok and v == true
+end
 W.scale = W.scale or 1.0
 W.LIGHT_MS = 3000                  -- how long a Timez or a CaZio's bulb stays lit after a press (a real one: about three seconds)
 W.watches = W.watches or {}        -- full item type -> its registration
@@ -231,6 +243,14 @@ local function _reading(rd, player, item, speed, setOpen, armed, alarmHour)
     local dayKey = DAYS[_dayOfWeek(year, month, day)]
     rd.day = dayKey and _lcd(dayKey) or ""
     rd.date = tostring(day)
+    -- (the director, Nov 19 2026: "the watch only says the day, not the month": the plain face writes the month's
+    -- short name too; the LCD faces keep their own day and number)
+    local MON = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
+    rd.mon = ZeD.tr("UI_ZeD_MainMenu_Month" .. (MON[month] or "Jan"))
+    -- (the director, Nov 19 2026: "I'm almost positive month is on the vanilla watch. Is that not how you track what
+    -- month you're in game?" The game's clock shows month and day; the drawn digital faces' date reads 11-14 too,
+    -- PhysPx.lua's dateMD fields. While setting, the faces' middle shows what is set, so the date keeps to the day.)
+    rd.dateMD = setOpen and tostring(day) or (tostring(month) .. "-" .. tostring(day))
     local t, unit = _thermo(player)
     if t then rd.temp = t; rd.tempUnit = string.char(176) .. unit end   -- the degree sign (Kahlua: one character)
     if speed == 0 then rd.pause = _lcd("UI_ZeD_Watch_Pause") else rd.speed = speed end
@@ -293,6 +313,25 @@ local function _wornWatch(player)
     return item, loc
 end
 W._wornWatch = _wornWatch
+_dateVisibleFor = function(player)
+    local item = _wornWatch(player)
+    -- (the game's clock also takes an alarm clock carried: zombie.ui.Clock reads the inventory's AlarmClock too)
+    if not item then
+        local inv = _callOr(player, "getInventory", nil)
+        local items = inv and _callOr(inv, "getItems", nil)
+        if items then
+            for i = 0, items:size() - 1 do
+                local it = items:get(i)
+                if it and instanceof(it, "AlarmClock") then item = it; break end
+            end
+        end
+    end
+    if item == nil then return false end
+    if _callOr(item, "isDigital", false) == true then return true end
+    -- (and the clock's own digital flag, which the watch's parking does not touch)
+    local clock = UIManager and UIManager.getClock and UIManager.getClock() or nil
+    return clock ~= nil and _callOr(clock, "isDigital", false) == true
+end
 if Events.OnPreUIDraw and Events.OnPostUIDraw then
     Events.OnPreUIDraw.Add(function() _memoClear(); _drawing = true end)
     Events.OnPostUIDraw.Add(function() _drawing = false; _memoClear() end)
@@ -305,6 +344,8 @@ W.POP_IDLE_MS = 6000     -- the full watch tucks back after this long untouched
 
 --- The "Watch" option says the belt (its first choice, the default; no option at all counts as the belt).
 function W.beltMode()
+    -- (beta 21, the director: in Lite "the watches stay, but the watches aren't on the belt anymore": the corner)
+    if ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite() then return false end
     local o = ZeD.Settings and ZeD.Settings.watchPlaceOption
     return not o or o:getValue() == 1
 end
@@ -428,6 +469,13 @@ function ZeD_Watch:new(playerNum)
     return o
 end
 
+-- True when the open window `win` overlaps the box (x, y, w, h). No window, or a hidden one: false. (QA B8-3)
+local function _overBox(win, x, y, w, h)
+    if not (win and win.getIsVisible and win:getIsVisible()) then return false end
+    local wx, wy = win:getX(), win:getY()
+    return x < wx + win:getWidth() and x + w > wx and y < wy + win:getHeight() and y + h > wy
+end
+
 function ZeD_Watch:_scale() local Sc = ZeD.Scale; return ((Sc and Sc.root and Sc.root()) or 1) * (W.scale or 1) end   -- root scale (1080p = 1.0)
 
 -- the panel sits where the Java clock sat, sized to the plate at k screen pixels per art pixel
@@ -439,6 +487,31 @@ function ZeD_Watch:_layout(frameW, frameH, k)
     local x = right - w - 8 * k
     local y = getPlayerScreenTop(pn) + (W._clockY or 10)   -- the Java clock's own Y (it is parked off-screen, see prerender)
     if clock then x = math.min(x, clock:getX() + clock:getWidth() - w) end
+    -- QA's visual audit B1, Nov 20 2026: a wide World window (Crafting or Maps open) covered the corner clock.
+    -- When the open World window's rect overlaps the clock's, the clock steps to the window's left side;
+    -- when there is no room there, it steps below the window. No overlap: placed exactly as before.
+    -- (QA B8-3) Both of the player's windows count: the Character window stands just left of the World window,
+    -- so a step left of the World window lands under it. Look again after every step; at most 4 steps, and with
+    -- no clear spot the clock stays at the last one. No tables or closures: _overBox reads the windows directly.
+    local WWin = ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(pn)
+    local CWin = ZeD_CharacterWindow and ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow(pn)
+    local gap = 4 * k
+    for _ = 1, 4 do
+        local over = nil
+        if _overBox(WWin, x, y, w, h) then over = WWin
+        elseif _overBox(CWin, x, y, w, h) then over = CWin end
+        if not over then break end   -- clear of both windows
+        local wx, wy = over:getX(), over:getY()   -- (screen edges are read only here, when a window is in the way)
+        local left = getPlayerScreenLeft(pn)
+        local bottom = getPlayerScreenTop(pn) + getPlayerScreenHeight(pn)
+        if wx - gap - w >= left then
+            x = wx - gap - w
+        elseif wy + over:getHeight() + gap + h <= bottom then
+            y = wy + over:getHeight() + gap
+        else
+            break   -- no room left or below: stay here
+        end
+    end
     if self:getWidth() ~= w then self:setWidth(w) end
     if self:getHeight() ~= h then self:setHeight(h) end
     if self:getX() ~= x then self:setX(x) end
@@ -471,14 +544,60 @@ end
 
 -- ---------------------------------------------------------------------------
 -- THE SIMPLE WATCH (the watchSimple setting): a plain clock box in
--- ZeD's own parts, with the same readings and the same buttons as the watch (their ids go to _act unchanged).
--- Worn: the time large, the weekday and date, the temperature, the game's speed and the alarm, then Start or Pause,
--- Speed, Alarm and Set; while setting, the alarm hour with - and + and Done. No watch: the four speed keys.
+-- ZeD's own parts, with the same readings as the watch (the ids go to _act unchanged).
+-- Worn: a plain face, the time large with its seconds, the weekday and date, the temperature and the alarm; while
+-- setting, the alarm hour with - and + and Done. No time buttons: the game's speed keys live in one spot, the belt
+-- row's right end, whatever the watch (Time buttons, the director, Nov 22 2026). No watch: nothing.
 -- ---------------------------------------------------------------------------
 --- The watchSimple setting is on.
 function W.simple() return ZeD.Settings and ZeD.Settings.watchSimple and ZeD.Settings.watchSimple() or false end
+--- Lite (beta 21): the plain clock with the speed as one pick-one row.
+function W.lite() return ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite() or false end
+
+-- THE GAME'S SPEED KEYS, SHARED (Simple watch, the director, Nov 22 2026): "move the time controls out of the simple
+-- watch ... we're using the same buttons we use down in the belt below, with a little bit of padding between." The
+-- belt's five keys (KISS #22, ZeD_Belt.lua's _speedBoxes and _drawButton): Pause, Play, Fast forward x1, x2, Wait, the
+-- one in use lit. (Time buttons, the director, Nov 22 2026: "put the time controls in the same spot no matter what."
+-- The watch draws no keys of its own now; these are kept for the belt row's right end, the one spot, to draw with.)
+-- (the same numbers as the belt's B.SPEED_KEY, B.SPEED_GAP, B.SPEED_ICONS and B.SPEED_WORDS)
+W.SPEED_KEY, W.SPEED_GAP = 20, 2       -- a key's size and the gap between keys (design units)
+W.SPEED_ICONS = { [0] = "pause", "play", "ff1", "ff2", "wait" }
+W.SPEED_WORDS = { [0] = "UI_optionscreen_binding_Pause", "IGUI_BackButton_Play", "IGUI_BackButton_FF1", "IGUI_BackButton_FF2", "IGUI_BackButton_FF3" }
+--- The key for speed n (0 paused .. 4 Wait) is lit at speed sp (Wait's key for any speed past it).
+function W.speedLit(n, sp) return (sp == n) or (n == 4 and sp > 4) end
+--- The row's width in screen pixels (five keys and four gaps).
+function W.speedRowW() local px = ZeD.T.px; return 5 * px(W.SPEED_KEY) + 4 * px(W.SPEED_GAP) end
+--- One speed key as the belt draws it: the box (the accent when lit), the pad's mark (focus) or the pointer's wash
+--- (hover), the border, the icon. panel: the panel to draw in; (x, y): its corner; k: its size in screen pixels.
+function W.drawSpeedKey(panel, x, y, k, n, lit, hover, focus)
+    local T = ZeD.T
+    local s1, bd = T.surf1, T.borderS
+    local fill = lit and T.accent or s1
+    panel:drawRect(x, y, k, k, lit and 1 or 0.92, fill.r, fill.g, fill.b)
+    if focus then
+        local F = ZeD.Focus
+        if F and F.mark then F.mark(panel, x, y, k, k, { win = panel, focused = true }) end
+    elseif hover then
+        -- (the pointer's wash is off while the controller's marks show, as the belt's)
+        local IF = ZeD.Input and ZeD.Input.Focus
+        if not (IF and IF.cuesVisible and IF.cuesVisible(panel.playerNum)) then
+            local hv = T.hover
+            panel:drawRect(x, y, k, k, hv.a or 0.2, hv.r, hv.g, hv.b)
+        end
+    end
+    panel:drawRectBorder(x, y, k, k, 1, bd.r, bd.g, bd.b)
+    local ib = math.floor(k * 0.7)   -- the icon, 7 tenths of the key, centred
+    local ink = lit and (T.base or T.text) or T.text
+    ZeD.Atoms.drawPxIcon(panel, W.SPEED_ICONS[n], x + math.floor((k - ib) / 2), y + math.floor((k - ib) / 2), ib, 1, ink)
+end
+--- The hover words of speed key n (the belt's: the game's own words for its keys).
+function W.speedWords(n) return getText(W.SPEED_WORDS[n]) end
 
 local PLAIN_W, PLAIN_PAD, PLAIN_GAP = 150, 8, 4
+-- (Simple watch, the director, Nov 22 2026) The face holds only the readings: the time with its seconds, the weekday and
+-- date over the temperature and the alarm; the panel is the face alone (the speed keys are the belt row's: Time
+-- buttons, the director, Nov 22 2026). Clicking the alarm opens its setting (the set mode keeps its own - + and Done
+-- keys inside the face: they set the alarm, not the time).
 function ZeD_Watch:_plain(player, item, speed, armed, alarmHour)
     local T = ZeD.T
     local px = T.px
@@ -493,54 +612,94 @@ function ZeD_Watch:_plain(player, item, speed, armed, alarmHour)
     local rd = self._st.display
     local btns = {}
     local h
-    if not item then
-        if _serverTime() then
-            h = pad + fh2 + pad   -- (only the words: no speed keys on a server)
-        else
-            h = pad + fh2 + gap + bh + pad
-            for i = 0, 3 do btns[#btns + 1] = { id = "speed" .. i, text = ZeD.tr("UI_ZeD_WatchPlain_Speed" .. i), on = (speed == i) or (i == 3 and speed > 3) } end
-        end
-    else
-        _reading(rd, player, item, speed, self._setOpen, armed, alarmHour)
-        h = pad + bigH + gap + fh2 + gap + fh2 + gap + bh + pad
-        if self._setOpen then
-            btns = { { id = "setdn", text = "-" }, { id = "setup", text = "+" }, { id = "alarmtoggle", text = ZeD.tr("UI_ZeD_WatchPlain_AlarmOnOff") }, { id = "set", text = ZeD.tr("UI_ZeD_WatchPlain_Done") } }
-        elseif _serverTime() then
-            btns = { { id = "alarm", text = ZeD.tr("UI_ZeD_WatchPlain_AlarmBtn") },
-                     { id = "set", text = ZeD.tr("UI_ZeD_WatchPlain_Set") } }
-        else
-            btns = { { id = "start", text = ZeD.tr(speed == 0 and "UI_ZeD_WatchPlain_Start" or "UI_ZeD_WatchPlain_Pause") },
-                     { id = "speed", text = ZeD.tr("UI_ZeD_WatchPlain_SpeedBtn") },
-                     { id = "alarm", text = ZeD.tr("UI_ZeD_WatchPlain_AlarmBtn") },
-                     { id = "set", text = ZeD.tr("UI_ZeD_WatchPlain_Set") } }
-        end
+    local topH = nil
+    local hits = self._hit
+    for i = #hits, 1, -1 do hits[i] = nil end
+    -- no watch: no face (prerender does not ask; the speed keys are the belt row's) (Time buttons, the director, Nov 22 2026)
+    if not item then return end
+    _reading(rd, player, item, speed, self._setOpen, armed, alarmHour)
+    -- (the director, Nov 19 2026, on beta 21's report: "time can be large enough to take up two lines, and then
+    -- stack day and temperature on the right. Time is on the left." The top block is the time beside a column of
+    -- two lines, the weekday and date over the temperature, both right-aligned; it is as tall as the taller.)
+    topH = math.max(bigH, 2 * fh2 + gap)
+    h = pad + topH + pad
+    if self._setOpen then
+        btns = { { id = "setdn", text = "-" }, { id = "setup", text = "+" }, { id = "alarmtoggle", text = ZeD.tr("UI_ZeD_WatchPlain_AlarmOnOff") }, { id = "set", text = ZeD.tr("UI_ZeD_WatchPlain_Done") } }
+    elseif _serverTime() then
+        h = h + gap + fh2   -- (a server: the line "Server time" under the top block)
     end
-    -- as wide as the buttons' words need (each its text and a margin), never narrower than the design width
-    -- (the buttons share the width equally, so each must hold the widest word)
+    -- (QA's visual noise audit 6, Nov 20 2026, then every Simple watch, Nov 22 2026: the belt's lit speed key says the
+    -- speed, so no speed line; the alarm sits beside the temperature. On a server the line stays: it says "Server time".)
+    local faceTop = not self._setOpen
+    -- as wide as the set mode's buttons' words need (each its text and a margin), never narrower than the design
+    -- width (the buttons share the width equally, so each must hold the widest word)
     local widest = 0
     for _, bt in ipairs(btns) do widest = math.max(widest, ZeD.Molecules.buttonW(bt.text)) end
     local need = 2 * pad + (#btns - 1) * gap + #btns * widest
     if need > w then w = need end
+    -- (Simple watch, the director, Nov 22 2026: "make the seconds the same text size as the hours and minutes." The
+    -- time is one string, 12:34:56, in the big type. Its width is taken with every digit an 8 too, so the face does
+    -- not grow and shrink as the seconds tick.)
+    local tBig = (rd.time or ""):gsub("^%s+", "")
+    if rd.sec then tBig = tBig .. ":" .. rd.sec end
+    local function bigW(s) return (hf and z) and ZeD.Text.width(hf, s, z) or tm:MeasureStringX(T.fontF5, s) end
+    -- the top block's width: the time, its PM, a gap, the wider of the two right-hand lines
+    if faceTop then
+        local tw0 = math.max(bigW(tBig), bigW((tBig:gsub("%d", "8"))))
+        local tail0 = rd.pm and (" " .. ZeD.tr("UI_ZeD_WatchPlain_PM")) or ""
+        local tailW = (tail0 ~= "") and (px(3) + tm:MeasureStringX(f1, tail0)) or 0
+        local dayW = tm:MeasureStringX(f2, (rd.day or "") .. " " .. (rd.mon and (rd.mon .. " ") or "") .. (rd.date or ""))
+        local tempW = rd.temp and tm:MeasureStringX(f2, tostring(rd.temp) .. (rd.tempUnit or "")) or 0
+        -- (the alarm shares the temperature's line)
+        local al0 = armed and ZeD.tr("UI_ZeD_WatchPlain_AlarmAt", rd.almTime or (tostring(alarmHour) .. ":00")) or ZeD.tr("UI_ZeD_WatchPlain_AlarmOff")
+        tempW = tempW + ((tempW > 0) and px(10) or 0) + tm:MeasureStringX(f2, al0) + (armed and px(10) or 0)
+        local needTop = 2 * pad + tw0 + tailW + px(12) + math.max(dayW, tempW)
+        if needTop > w then w = needTop end
+    end
+    -- the panel is the face. Placed before anything draws (a draw lands where the panel is at that moment)
+    local function place(fw, fh)
+        self:_layout(fw, fh, 1)
+        if self._belt then self:_placePopped(fw, fh) end
+        self._s = 1
+    end
+    -- folded (a click on the face): one thin line, the time, the date and the temperature; a click unfolds it
+    if self._plainThin and not self._setOpen then
+        local tt = (rd.time or ""):gsub("^%s+", "") .. (rd.pm and (" " .. ZeD.tr("UI_ZeD_WatchPlain_PM")) or "")
+        local dd = (rd.day or "") .. " " .. (rd.mon and (rd.mon .. " ") or "") .. (rd.date or "")
+        local te = rd.temp and (tostring(rd.temp) .. (rd.tempUnit or "")) or nil
+        local sep = px(10)
+        local tw1, dw1 = tm:MeasureStringX(f2, tt), tm:MeasureStringX(f2, dd)
+        local ew1 = te and tm:MeasureStringX(f2, te) or 0
+        local sw = 2 * px(6) + tw1 + sep + dw1 + (te and (sep + ew1) or 0)
+        local sh = px(4) + fh2 + px(4)
+        place(sw, sh)
+        ZeD.Surface.fill(self, 0, 0, sw, sh, "surf2")
+        local bb = T.borderS
+        self:drawRectBorder(0, 0, sw, sh, bb.a or 1, bb.r, bb.g, bb.b)
+        local c1 = T.text
+        local x1 = px(6)
+        local ac1 = T.accent   -- (the time in the accent color)
+        self:drawText(tt, x1, px(4), ac1.r, ac1.g, ac1.b, ac1.a or 1, f2)
+        self:drawText(dd, x1 + tw1 + sep, px(4), c1.r, c1.g, c1.b, c1.a or 1, f2)
+        if te then self:drawText(te, sw - px(6) - ew1, px(4), c1.r, c1.g, c1.b, c1.a or 1, f2) end
+        hits[#hits + 1] = { id = "fold", x = 0, y = 0, w = sw, h = sh }
+        return
+    end
     -- set mode: the help line wraps to the box (the normal face, not the mono one)
     local helpLines = nil
-    if item and self._setOpen then
+    if self._setOpen then
         helpLines = ZeD.Atoms.wrapText(ZeD.tr("UI_ZeD_WatchPlain_SetHelp"), f2, w - 2 * pad)
         h = pad + bigH + gap + #helpLines * fh2 + gap + bh + pad
     end
-    -- placed as the watch is: at the clock's corner, or popped above the belt
-    self:_layout(w, h, 1)
-    if self._belt and item then self:_placePopped(w, h) end
-    self._s = 1
-    -- the box
+    place(w, h)
+    -- the face
     ZeD.Surface.fill(self, 0, 0, w, h, "surf2")
     local b = T.borderS
     self:drawRectBorder(0, 0, w, h, b.a or 1, b.r, b.g, b.b)
     local tc, td = T.text, T.textDim
     local y = pad
-    if not item then
-        self:drawText(ZeD.tr(_serverTime() and "UI_ZeD_WatchPlain_ServerTime" or "UI_ZeD_WatchPlain_GameSpeed"), pad, y, td.r, td.g, td.b, td.a or 1, f2)
-        y = y + fh2 + gap
-    elseif self._setOpen then
+    local alarmHit, faceHit = nil, nil   -- (the face's fold area and the alarm line's, when drawn)
+    if self._setOpen then
         local s = armed and ZeD.tr("UI_ZeD_WatchPlain_AlarmAt", string.format("%d:00", alarmHour)) or ZeD.tr("UI_ZeD_WatchPlain_AlarmOff")
         if hf and z then ZeD.Text.draw(self, hf, s, pad, y, z * 0.7, tc.r, tc.g, tc.b, tc.a or 1, "l")
         else self:drawText(s, pad, y, tc.r, tc.g, tc.b, tc.a or 1, T.fontF5) end
@@ -551,36 +710,46 @@ function ZeD_Watch:_plain(player, item, speed, armed, alarmHour)
         end
         y = y + gap
     else
-        local t = (rd.time or ""):gsub("^%s+", "")
-        if hf and z then ZeD.Text.draw(self, hf, t, pad, y, z, tc.r, tc.g, tc.b, tc.a or 1, "l")
-        else self:drawText(t, pad, y, tc.r, tc.g, tc.b, tc.a or 1, T.fontF5) end
-        local tw = (hf and z) and ZeD.Text.width(hf, t, z) or tm:MeasureStringX(T.fontF5, t)
-        local tail = (rd.sec and (":" .. rd.sec) or "") .. (rd.pm and (" " .. ZeD.tr("UI_ZeD_WatchPlain_PM")) or "")
-        if tail ~= "" then self:drawText(tail, pad + tw + px(3), y + bigH - fh1, td.r, td.g, td.b, td.a or 1, f1) end
-        y = y + bigH + gap
-        -- the weekday and date, the temperature at the right
-        self:drawText(((rd.day or "") .. " " .. (rd.date or "")), pad, y, tc.r, tc.g, tc.b, tc.a or 1, f2)
+        local ty = y + math.floor(((topH or bigH) - bigH) / 2)   -- (the time centred in the top block)
+        local ac = T.accent   -- (the time in the accent color, the director, Nov 19 2026)
+        if hf and z then ZeD.Text.draw(self, hf, tBig, pad, ty, z, ac.r, ac.g, ac.b, ac.a or 1, "l")
+        else self:drawText(tBig, pad, ty, ac.r, ac.g, ac.b, ac.a or 1, T.fontF5) end
+        local tw = bigW(tBig)
+        local tail = rd.pm and (" " .. ZeD.tr("UI_ZeD_WatchPlain_PM")) or ""
+        -- (the director, Nov 19 2026, on beta 21's report: "Seconds is below baseline". The small PM stood on the foot
+        -- of the time's line box, which sits under its baseline by the bigger face's descent. Both faces are ZeD's
+        -- atlas (baseline 60 of a 77 px line, Scale.lua ZED_BASE), so the small line goes down by that share of the
+        -- difference in line heights and its baseline meets the time's.)
+        if tail ~= "" then self:drawText(tail, pad + tw + px(3), ty + math.floor((bigH - fh1) * 60 / 77 + 0.5), td.r, td.g, td.b, td.a or 1, f1) end
+        -- the right-hand column, right-aligned: the weekday and date, then the temperature under it
+        local th = topH or bigH
+        local cy = y + math.floor((th - (2 * fh2 + gap)) / 2)
+        local ds = (rd.day or "") .. " " .. (rd.mon and (rd.mon .. " ") or "") .. (rd.date or "")
+        self:drawText(ds, w - pad - tm:MeasureStringX(f2, ds), cy, tc.r, tc.g, tc.b, tc.a or 1, f2)
+        local tempW1 = 0
         if rd.temp then
             local ts = tostring(rd.temp) .. (rd.tempUnit or "")
-            self:drawText(ts, w - pad - tm:MeasureStringX(f2, ts), y, tc.r, tc.g, tc.b, tc.a or 1, f2)
+            tempW1 = tm:MeasureStringX(f2, ts)
+            self:drawText(ts, w - pad - tempW1, cy + fh2 + gap, tc.r, tc.g, tc.b, tc.a or 1, f2)
         end
-        y = y + fh2 + gap
-        -- the game's speed, the alarm at the right (a status dot when it is set)
-        local sp = _serverTime() and ZeD.tr("UI_ZeD_WatchPlain_ServerTime")
-            or ((speed == 0) and ZeD.tr("UI_ZeD_WatchPlain_Paused") or ZeD.tr("UI_ZeD_WatchPlain_SpeedN", tostring(speed)))
-        self:drawText(sp, pad, y, td.r, td.g, td.b, td.a or 1, f2)
+        y = y + th + gap
+        -- the alarm left of the temperature (a status dot when it is set); on a server the line "Server time"
         local al = armed and ZeD.tr("UI_ZeD_WatchPlain_AlarmAt", rd.almTime or string.format("%d:00", alarmHour)) or ZeD.tr("UI_ZeD_WatchPlain_AlarmOff")
         local aw = tm:MeasureStringX(f2, al)
-        self:drawText(al, w - pad - aw, y, td.r, td.g, td.b, td.a or 1, f2)
-        if armed then
-            local ds = px(6)
-            ZeD.Atoms.drawStatusDot(self, w - pad - aw - ds - px(4), y + math.floor((fh2 - ds) / 2), T.accent, ds)
+        local ax = w - pad - tempW1 - ((tempW1 > 0) and px(10) or 0) - aw
+        local ay = cy + fh2 + gap
+        if _serverTime() then
+            self:drawText(ZeD.tr("UI_ZeD_WatchPlain_ServerTime"), pad, y, td.r, td.g, td.b, td.a or 1, f2)
         end
-        y = y + fh2 + gap
+        self:drawText(al, ax, ay, td.r, td.g, td.b, td.a or 1, f2)
+        alarmHit = { id = "alarmline", x = ax - px(14), y = ay - px(2), w = aw + px(14), h = fh2 + px(4) }
+        faceHit = { id = "fold", x = 0, y = 0, w = w, h = pad + (topH or bigH) }
+        if armed then
+            local dsz = px(6)
+            ZeD.Atoms.drawStatusDot(self, ax - dsz - px(4), ay + math.floor((fh2 - dsz) / 2), T.accent, dsz)
+        end
     end
-    -- the buttons, evenly across the box; their ids are the watch's own
-    local hits = self._hit
-    for i = #hits, 1, -1 do hits[i] = nil end
+    -- the set mode's buttons, evenly across the face; their ids are the watch's own
     local n = #btns
     local bw = (n > 0) and math.floor((w - 2 * pad - (n - 1) * gap) / n) or 0
     local mx, my = self:getMouseX(), self:getMouseY()
@@ -590,6 +759,8 @@ function ZeD_Watch:_plain(player, item, speed, armed, alarmHour)
         ZeD.Molecules.drawButton(self, bx, y, bw, bh, bt.text, bt.on and "primary" or "default", hov and isMouseButtonDown(0))
         hits[#hits + 1] = { id = bt.id, x = bx, y = y, w = bw, h = bh }
     end
+    if alarmHit then hits[#hits + 1] = alarmHit end
+    if faceHit then hits[#hits + 1] = faceHit end
 end
 
 function ZeD_Watch:_canvas(k)
@@ -634,21 +805,12 @@ function ZeD_Watch:prerender()
     if item ~= self._item then self._setOpen = false; self._litUntil = 0 end   -- a different watch: nothing carries over
     self._item = item
 
-    if not item and W.simple() then pcall(self._plain, self, player, nil, speed, false, 6); return end
     if not item then
-        -- no watch: the tape deck keys, the key for the game's speed sitting down
-        local X = ZeD.PhysPx
-        local des = X and X.plates and X.plates.speed_keys
-        if not des then return end
-        self:_layout(des.w, des.h, k); self._s = k
-        local st = self._keySt or {}; self._keySt = st
-        -- the deck has no key for x40 (Wait): its top key stays down for it
-        for i = 0, 3 do st["speed" .. i] = (speed == i) or (i == 3 and speed > 3) end
-        local ctx = self._keyCtx
-        if not ctx then ctx = { tex = function(name) return ZeD.Px.tex(X.texdir .. name .. ".png") end }; self._keyCtx = ctx end
-        local okD, eD = pcall(PLT.draw, self:_canvas(k), des, st, ctx)
-        if not okD then ZeD.logOnce("watch plate", eD); return end
-        self:_hitsFrom(des, st, k)
+        -- (Time buttons, the director, Nov 22 2026: "put the time controls in the same spot no matter what." No watch:
+        -- nothing here. The tape deck keys, and the Simple watch's row of keys, gave way to the belt row's speed keys.)
+        if self:getWidth() ~= 0 then self:setWidth(0); self:setHeight(0) end
+        for i = #self._hit, 1, -1 do self._hit[i] = nil end
+        if self:padOn() then self:padLeave() end   -- (the pad on it as the watch came off: the pad goes back)
         return
     end
 
@@ -661,26 +823,29 @@ function ZeD_Watch:prerender()
         -- tucked: the small one on the belt is the watch
         if self:getWidth() ~= 0 then self:setWidth(0); self:setHeight(0) end
         for i = #self._hit, 1, -1 do self._hit[i] = nil end
+        if self:padOn() then self:padLeave() end   -- (tucked away while the pad was on it: the pad goes back)
         return
     end
     if not self._belt then self._popped = false end
+    local padOn = self:padOn()   -- (the pad on it keeps a popped watch up, as the pointer does)
     if W.simple() then
         local armedS = _callOr(item, "isAlarmSet", false) and true or false
         local hourS = _callOr(item, "getHour", 6) or 6
         if self._belt then
             local now = getTimestampMs()
-            if self:isMouseOver() or self._dragAt or self._setOpen then self._popTouched = now
+            if self:isMouseOver() or self._dragAt or self._setOpen or padOn then self._popTouched = now
             elseif now - (self._popTouched or now) > W.POP_IDLE_MS then W.togglePop(false); return end
         end
         local okP, eP = pcall(self._plain, self, player, item, speed, armedS, hourS)
         if not okP then ZeD.logOnce("watch plain", eP) end
+        self:_padDraw(speed)
         return
     end
     self:_layout(des.w, des.h, k); self._s = k
     if self._belt then
         self:_placePopped(des.w * k, des.h * k)
         local now = getTimestampMs()
-        if self:isMouseOver() or self._dragAt or self._setOpen then self._popTouched = now
+        if self:isMouseOver() or self._dragAt or self._setOpen or padOn then self._popTouched = now
         elseif now - (self._popTouched or now) > W.POP_IDLE_MS then W.togglePop(false); return end
     end
 
@@ -707,15 +872,21 @@ function ZeD_Watch:prerender()
     local okD, eD = pcall(PLT.draw, self:_canvas(k), des, st, ctx)
     if not okD then ZeD.logOnce("watch plate " .. tostring(def and def.id), eD); return end
     self:_hitsFrom(des, st, k)
+    self:_padDraw(speed)
 end
 function ZeD_Watch:render() end   -- (everything draws in prerender)
 
 function ZeD_Watch:_act(id)
     local item = self._item
-    if id:sub(1, 5) == "speed" and #id == 6 then _setSpeed(tonumber(id:sub(6))); return end   -- the tape deck keys
+    if id:sub(1, 5) == "speed" and #id == 6 then _setSpeed(tonumber(id:sub(6))); return end   -- the belt's speed keys (B.speedKey)
     if id == "speed" then _actSpeed(); return end
     if id == "start" then _actStart(); return end   -- (both nothing on a server: _setSpeed)
     if not item then return end
+    -- (the director, Nov 19 2026: "clicking the watch face, a single left mouse button click hides all but the time,
+    -- temperature, and date ... A single left mouse button click again brings it back to full size. Clicking on the
+    -- alarm set or not set allows them to set the alarm. Keep it super simple." The plain watch only.)
+    if id == "fold" then self._plainThin = not self._plainThin; return end
+    if id == "alarmline" then self._plainThin = false; self._setOpen = true; return end
     if id == "light" then
         if W.hasLight(self._def) then self._litUntil = getTimestampMs() + W.LIGHT_MS end   -- a watch without one: nothing
         return
@@ -799,6 +970,209 @@ function ZeD_Watch:onMouseUp(x, y)
     return true
 end
 function ZeD_Watch:onMouseUpOutside(x, y) self:onMouseUp(x, y) end
+
+-- ---------------------------------------------------------------------------
+-- CONTROLLER (Nov 16 2026, punch list 251): the machine faces' "A grabs, D-pad turns" (TwoWayFull.lua). The D-pad
+-- walks the watch's controls; A presses a key (Start, Alarm, Light, the set mode's - and +).
+-- The setting key (SET, or the crown) and SPEED are grabbed with A: the D-pad then sets the alarm hour (Up / Right
+-- one hour on, Down / Left one back; past 23 or before 0 is OFF) or the game speed (Up / Right faster, Down / Left
+-- slower); A or B lets go, and letting go of the setting key closes the setting. B (nothing grabbed) gives the pad
+-- back where it came from (the belt's watch, else the game) and tucks a popped watch away; Start pauses.
+-- Ways in: the belt's watch (A) and the Character wheel's Use, Watch, Open the watch.
+-- ---------------------------------------------------------------------------
+local PAD_GRAB = { set = true, crown = true, speed = true }   -- the controls A grabs
+local PAD_LAND = { "start", "set", "crown" }       -- where the pad lands first: the first of these there is
+W.PAD_GRAB = PAD_GRAB
+
+--- The pad of this watch's player is on it.
+function ZeD_Watch:padOn()
+    local jd = JoypadState and JoypadState.players and JoypadState.players[self.playerNum + 1]
+    return jd ~= nil and jd.focus == self
+end
+
+-- the focused control's click area this frame, nil when it is not there
+function ZeD_Watch:_padHit()
+    local id = self._padId
+    if not id then return nil end
+    for _, h in ipairs(self._hit or {}) do if h.id == id then return h end end
+    return nil
+end
+
+-- the focus on a control that is there (a set mode's keys come and go; another watch has other controls)
+function ZeD_Watch:_padSettle()
+    if self:_padHit() then return end
+    self._grab = false
+    self._padId = nil
+    local hits = self._hit or {}
+    for _, id in ipairs(PAD_LAND) do
+        for _, h in ipairs(hits) do if h.id == id then self._padId = id; return end end
+    end
+    if hits[1] then self._padId = hits[1].id end
+end
+
+--- The focused control is grabbed: the D-pad turns it.
+function ZeD_Watch:padGrabbed() return self._grab == true and self._padId ~= nil and PAD_GRAB[self._padId] == true end
+
+-- a grabbed control turned one step (d: +1 on, -1 back)
+function ZeD_Watch:_padTurn(d)
+    local id = self._padId
+    if id == "speed" then
+        local sp = _speed()
+        if sp == 0 or _serverTime() then return end   -- (paused: Start runs it; a server sets the time)
+        local n = math.max(1, math.min(SPEED_TOP, sp + d))
+        if n ~= sp then W._lastRun = n; _setSpeed(n) end
+        return
+    end
+    if self._item then _alarmStep(self._item, d) end
+end
+
+local function padSound() pcall(function() ZeD.uiSound("UISelectListItem") end) end
+
+-- the D-pad: a grabbed control turns; anything else moves to the nearest control that way
+function ZeD_Watch:_padDir(dx, dy, d)
+    self._popTouched = getTimestampMs()
+    if self:padGrabbed() then self:_padTurn(d); return end
+    self:_padSettle()
+    local TW = ZeD.TwoWay
+    local best = TW and TW.nearest and TW.nearest(self._hit, self:_padHit(), dx, dy)
+    if best then self._padId = best.id; self._grab = false; padSound() end
+end
+function ZeD_Watch:onJoypadDirLeft() self:_padDir(-1, 0, -1) end
+function ZeD_Watch:onJoypadDirRight() self:_padDir(1, 0, 1) end
+function ZeD_Watch:onJoypadDirUp() self:_padDir(0, -1, 1) end
+function ZeD_Watch:onJoypadDirDown() self:_padDir(0, 1, -1) end
+
+function ZeD_Watch:onJoypadDown(button, joypadData)
+    if ZeD.padStart and ZeD.padStart(button, joypadData, self.playerNum) then return end   -- (Start pauses: punch list 263)
+    self._popTouched = getTimestampMs()
+    if button == Joypad.BButton then
+        if self:padGrabbed() then self:_padLetGo(); padSound(); return end
+        self:padLeave()
+        return
+    end
+    if button ~= Joypad.AButton then return end
+    self:_padSettle()
+    local id = self._padId
+    if not id then return end
+    if self:padGrabbed() then self:_padLetGo(); padSound(); return end
+    -- (the setting already open, by the mouse: its key closes it, as a click does)
+    if PAD_GRAB[id] and not (id ~= "speed" and self._setOpen) then
+        self._grab = true
+        -- (the setting key grabbed opens the setting; it closes again on letting go)
+        if id ~= "speed" and not self._setOpen then self._setOpen = true; self._grabOpened = true end
+        padSound()
+        return
+    end
+    pcall(function() ZeD.uiSound("UIActivateButton") end)
+    local ok, err = pcall(self._act, self, id)
+    if not ok then print("[ZeD] Watch: pad action " .. tostring(id) .. " failed: " .. tostring(err)) end
+end
+
+-- let go of the grabbed control (the setting it opened closes)
+function ZeD_Watch:_padLetGo()
+    if self._grabOpened then self._setOpen = false end
+    self._grab, self._grabOpened = false, nil
+end
+
+function ZeD_Watch:onGainJoypadFocus(joypadData) self._popTouched = getTimestampMs() end
+function ZeD_Watch:onLoseJoypadFocus(joypadData)
+    if self:padGrabbed() then self:_padLetGo() end
+    self._grab = false
+end
+
+--- The pad leaves the watch: back where it came from (the belt, from its watch), else to the game; a popped watch
+--- tucks back onto the belt.
+function ZeD_Watch:padLeave()
+    if self._grab then self:_padLetGo() end
+    local from = self._padFrom
+    self._padFrom, self._padId = nil, nil
+    if self._belt and self._popped then W.togglePop(false) end
+    if not self:padOn() then return end
+    if from and from.padReturn and from:padReturn() then return end
+    setJoypadFocus(self.playerNum, nil)
+end
+
+--- Give the pad to the watch (the first player's): a belt watch pops up first. from: the element the pad came
+--- from (the belt), which gets it back on B; nil: the game. Returns true when the watch took the pad.
+function W.padOpen(pn, from)
+    local inst = W._instance
+    pn = pn or 0
+    if not inst or pn ~= inst.playerNum or not (JoypadState and JoypadState.players and JoypadState.players[pn + 1]) then return false end
+    if not inst:isVisible() then return false end
+    local p = getSpecificPlayer(pn)
+    if p and W.beltWatch(p) then W.togglePop(true) end
+    inst._padFrom = from
+    inst._padId, inst._grab, inst._grabOpened = nil, false, nil
+    if from then from._padHandoff = true end   -- (the belt keeps its place while the watch has the pad)
+    setJoypadFocus(pn, inst)
+    if p then pcall(function() p:setJoypadIgnoreAimUntilCentered(true) end) end
+    return true
+end
+
+-- the words for a control on the controller strip
+function W.padLabel(id, speed)
+    if id == "start" then return ZeD.tr((speed or 1) == 0 and "UI_ZeD_WatchPlain_Start" or "UI_ZeD_WatchPlain_Pause") end
+    if id == "speed" then return ZeD.tr("UI_ZeD_WatchPlain_SpeedBtn") end
+    if id == "alarm" then return ZeD.tr("UI_ZeD_WatchPlain_AlarmBtn") end
+    if id == "alarmtoggle" then return ZeD.tr("UI_ZeD_WatchPlain_AlarmOnOff") end
+    if id == "set" or id == "crown" then return ZeD.tr("UI_ZeD_WatchPlain_Set") end
+    if id == "light" then return ZeD.tr("UI_ZeD_Belt_WatchLight") end
+    if id == "setdn" then return "-" end
+    if id == "setup" then return "+" end
+    local n = id and id:match("^speed(%d)$")
+    -- (the speed keys are the belt row's: their words, the game's own. Time buttons, the director, Nov 22 2026)
+    if n then return W.speedWords(tonumber(n)) end
+    return nil
+end
+
+-- the strip's prompts: the focused control (A and its name, or Grab; grabbed: the D-pad and its name, A / B Let go),
+-- then B Close (one table, refilled each frame)
+local _padItems, _pA, _pB, _pTurn, _pLetGo = {}, { glyph = "A" }, { glyph = "B" }, { pad = { "DU", "DD" } }, { glyph = "A B" }
+function ZeD_Watch:padItems(speed)
+    for i = #_padItems, 1, -1 do _padItems[i] = nil end
+    local id = self._padId
+    if self:padGrabbed() then
+        _pTurn.label = (id == "speed") and ZeD.tr("UI_ZeD_WatchPlain_SpeedBtn") or ZeD.tr("UI_ZeD_WatchPlain_AlarmBtn")
+        _pLetGo.label = ZeD.tr("UI_ZeD_Prompt_KnobLetGo")
+        _padItems[1], _padItems[2] = _pTurn, _pLetGo
+        return _padItems
+    end
+    if id then
+        _pA.label = PAD_GRAB[id] and ZeD.tr("UI_ZeD_Prompt_KnobGrab") or (W.padLabel(id, speed) or ZeD.tr("UI_ZeD_RadioPrompt_Press"))
+        _padItems[1] = _pA
+    end
+    _pB.label = ZeD.tr("UI_ZeD_Close")
+    _padItems[#_padItems + 1] = _pB
+    return _padItems
+end
+
+-- the pad's mark on its control and the strip (above a watch popped over the belt, below one in the corner); last
+-- in prerender, so nothing covers them
+local _markOpts, _markGrab = { focused = true }, { focused = true, solid = true }
+function ZeD_Watch:_padDraw(speed)
+    if not self:padOn() then return end
+    self:_padSettle()
+    local h = self:_padHit()
+    if h then
+        local o = self:padGrabbed() and _markGrab or _markOpts
+        o.win = self
+        ZeD.Focus.mark(self, h.x, h.y, h.w, h.h, o)
+    end
+    local PG = ZeD.PadGlyphs
+    if PG and PG.drawStrip then
+        local T = ZeD.T
+        local items = self:padItems(speed)
+        local w = self:getWidth()
+        local sw = math.max(w, PG.stripW and PG.stripW(items, self.playerNum) or w)
+        local sh, gap = PG.stripH(), T.px(3)
+        local sy = (self._belt and self._popped) and (-gap - sh) or (self:getHeight() + gap)
+        local sx = w - sw   -- (right edges lined up: the corner watch sits at the screen's right)
+        local ax = self:getAbsoluteX() + sx
+        if ax < 0 then sx = sx - ax end
+        PG.drawStrip(self, sx, sy, sw, items)
+    end
+    if ZeD.Focus.drawOverlay then ZeD.Focus.drawOverlay(self, self) end
+end
 
 -- ---------------------------------------------------------------------------
 -- Lifecycle

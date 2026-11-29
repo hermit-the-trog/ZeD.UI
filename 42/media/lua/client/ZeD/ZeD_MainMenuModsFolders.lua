@@ -80,14 +80,16 @@ end
 -- ----------------------------------------------------------------------------
 --- The line saying which list this is ("order" or the collection); returns the y under it.
 function ZeD_MMMods:listLine(x, top, w, which)
-    if not F.any() then return top end
+    -- (QA's visual noise audit 7, Nov 20 2026: Lite shows no folders, so it does not explain them)
+    if not F.any() or self:simple() then return top end
     local T = ZeD.T
     local f1, f2 = T.fontF1, T.fontF2
     local c = self._llC
     if not (c and c.which == which and c.w == w and c.scale == T.scale) then
-        local label = ZeD.tr(which == "order" and "UI_ZeD_Folders_LineOrder" or "UI_ZeD_Folders_LineCollection")
+        -- (and the list's line goes without the word "Collection": the tab says which list it is)
+        local label = (which == "order") and ZeD.tr("UI_ZeD_Folders_LineOrder") or ""
         local text = ZeD.tr(which == "order" and "UI_ZeD_Folders_LineOrderText" or "UI_ZeD_Folders_LineCollectionText")
-        local tx = T.px(8) + MM.textW(f1, label) + T.px(10)
+        local tx = T.px(8) + ((label ~= "") and (MM.textW(f1, label) + T.px(10)) or 0)
         local lines = ZeD.Atoms.wrapText(text, f2, w - tx - T.px(8))
         local lh = MM.fontH(f2) + T.px(2)
         c = { which = which, w = w, scale = T.scale, label = label, tx = tx, lines = lines, lh = lh, h = #lines * lh + T.px(10) }
@@ -310,6 +312,8 @@ function ZeD_MMMods:drawFolderHead(e, x, ry, rw, vy, vh, gp)
     local f2, f3 = T.fontF2, T.fontF3
     local s2 = T.surf2
     self:drawRect(x + T.px(1), ry, rw, e.h, s2.a or 1, s2.r, s2.g, s2.b)
+    local tint = e.f and ZeD_MMMods.folderTint(e.fkey)   -- (the folder's color, beta 21)
+    if tint then self:drawRect(x + T.px(1), ry, rw, e.h, ZeD_MMMods.FOLDER_TINT_A or 0.18, tint.r, tint.g, tint.b) end
     local hot = (not gp) and (MM.ctx.hot == e.hid or MM.ctx.hot == e.tid)
     local onFocus = MM.rowLook(self, x + T.px(1), ry, rw, e.h, self.fsel == e.fkey, hot, gp and self.focusId == e.sid)
     if hot or (gp and self.focusId == e.sid) then ZeD.Help.set(self, e.help) end
@@ -416,7 +420,11 @@ function ZeD_MMMods:drawFolderRows(x, y, w, h, vy)
         if ry >= vy + vh then break end
         self:folderStop(e, k)
         if e.k == "folder" then self:drawFolderHead(e, x, ry, rw, vy, vh, gp)
-        else self:drawModRow(e.d, x, ry, rw, e.h, vy, vh, gp, e.sid, T.px(INDENT), star) end
+        else
+            self._rowTint = ZeD_MMMods.folderTint(e.fkey)   -- (its folder's color, beta 21; drawModRow washes the row)
+            self:drawModRow(e.d, x, ry, rw, e.h, vy, vh, gp, e.sid, T.px(INDENT), star)
+            self._rowTint = nil
+        end
         k = k + 1
     end
     -- stops out of sight: the one before, the one after, the focused one
@@ -454,18 +462,23 @@ function ZeD_MMMods:folderOpenClose(e)
         return
     end
     if e.f then
-        local ok = F.setOpen(e.fkey, not e.open)
-        if not ok then self:say(ZeD.tr("UI_ZeD_Folders_SayNoWrite")); return end
+        local ok, res = F.setOpen(e.fkey, not e.open)
+        if not ok then
+            -- (MO9, Nov 27 2026: the real reason; a folder gone was blamed on the file)
+            if res == "gone" then MM.hoverSound(); self:say(ZeD.tr("UI_ZeD_Folders_SayGone"))
+            elseif res == "nowrite" then self:say(ZeD.tr("UI_ZeD_Folders_SayNoWrite")) end
+            return
+        end
     else
         F.setUnfiledOpen(not e.open)
     end
     MM.clickSound()
     -- (the focus on a mod row now hidden: it lands on its folder)
+    -- (MO13, Nov 27 2026: read by the mod's folder, as Close all does; the view, built again after the
+    -- change, no longer holds the hidden row, so the focus stayed on it)
     self.focusId = self.focusId or e.sid
     if e.open and self.focusId ~= e.sid and self.focusId:sub(1, 5) == "mrow:" then
-        local v = self:folderView()
-        local k = v.at[self.focusId]
-        if k and v.ents[k].fkey == e.fkey then self.focusId = e.sid; self.fsel = e.fkey; self.sel = nil end
+        if (F.folderOf(self.focusId:sub(6)) or UNFILED) == e.fkey then self.focusId = e.sid; self.fsel = e.fkey; self.sel = nil end
     end
     self._fScrollTo = self.focusId
 end
@@ -566,11 +579,16 @@ function ZeD_MMMods:folderMove(ids, fid)
         return
     end
     MM.clickSound()
-    local n = #ids
     local one = m and m.mods[ids[1]] and tostring(m.mods[ids[1]].name) or tostring(ids[1])
     local f = fid and F.byId(fid)
-    if f then self:say(ZeD.tr(n == 1 and "UI_ZeD_Folders_SayMovedOne" or "UI_ZeD_Folders_SayMovedMany", n == 1 and one or n, f.name))
-    else self:say(ZeD.tr(n == 1 and "UI_ZeD_Folders_SayOutOne" or "UI_ZeD_Folders_SayOutMany", n == 1 and one or n)) end
+    -- (MO8, Nov 27 2026: the count F.assign moved, not the count picked: five picked, three there already,
+    -- said five were in it. One mod picked still names it.)
+    local n = (type(res) == "number") and res or #ids
+    if #ids == 1 then
+        if f then self:say(ZeD.tr("UI_ZeD_Folders_SayMovedOne", one, f.name))
+        else self:say(ZeD.tr("UI_ZeD_Folders_SayOutOne", one)) end
+    elseif f then self:say(ZeD.tr(n == 1 and "UI_ZeD_Folders_SayMovedCountOne" or "UI_ZeD_Folders_SayMovedMany", n == 1 and f.name or n, f.name))
+    else self:say(ZeD.tr(n == 1 and "UI_ZeD_Folders_SayOutCountOne" or "UI_ZeD_Folders_SayOutMany", n)) end
     self.msel = nil
     local onRow = (self.focusId or ""):sub(1, 5) == "mrow:"
     if onRow then
@@ -636,6 +654,73 @@ function ZeD_MMMods:folderAnchor()
     return { x = ax + T.px(60), y = ay + T.px(60), w = T.px(10), h = T.px(10) }
 end
 
+-- ----------------------------------------------------------------------------
+-- FOLDER COLORS (beta 21, the director, Nov 19 2026: "Can you assign colors to the folders?", the whole row tinted).
+-- A folder takes one of the nine accent colors, or none. ModFolders.cfg is the [B42]Mod Folders mod's file and stays
+-- in its format, so the colors are ZeD's own: Zomboid/Lua/ZeD_folder_colors.txt, "<folder id>=<accent key>" a line.
+-- The folder's row and its mods' rows are washed in the color (FOLDER_TINT_A over the row, under its words).
+-- ----------------------------------------------------------------------------
+local COLOR_FILE = "ZeD_folder_colors.txt"
+local FOLDER_TINT_A = 0.18
+local _colors = nil
+local function colorsLoad()
+    _colors = {}
+    local ok, r = pcall(function() return getFileReader(COLOR_FILE, false) end)
+    if not (ok and r) then return end
+    pcall(function()
+        local l = r:readLine()
+        while l do
+            local id, key = l:match("^(%d+)=(%a+)$")
+            if id then _colors[tonumber(id)] = key end
+            l = r:readLine()
+        end
+    end)
+    pcall(function() r:close() end)
+end
+local function colorsSave()
+    local ok, w = pcall(function() return getFileWriter(COLOR_FILE, true, false) end)
+    if not (ok and w) then return end
+    pcall(function()
+        w:write("ZeD-GUI: the Mods screen's folder colors; <folder id>=<accent key>\n")
+        for id, key in pairs(_colors or {}) do w:write(tostring(id) .. "=" .. key .. "\n") end
+    end)
+    pcall(function() w:close() end)
+end
+--- A folder's accent key, or nil.
+function ZeD_MMMods.folderColorKey(fid)
+    if _colors == nil then colorsLoad() end
+    return fid and _colors[fid] or nil
+end
+--- The color a folder's rows are washed in ({ r, g, b }), or nil.
+function ZeD_MMMods.folderTint(fid)
+    local key = ZeD_MMMods.folderColorKey(fid)
+    local set = key and ZeD.AccentColors and ZeD.AccentColors[key]
+    if not set then return nil end
+    local tone = set[(ZeD.currentBase == "light") and "light" or "dark"] or set.dark
+    return tone and tone.accent
+end
+function ZeD_MMMods.setFolderColor(fid, key)
+    if _colors == nil then colorsLoad() end
+    _colors[fid] = key
+    colorsSave()
+end
+ZeD_MMMods.FOLDER_TINT_A = FOLDER_TINT_A
+
+-- the color menu: None, then the nine accents, the folder's own ticked
+function ZeD_MMMods:folderColorMenu(fid, anchor)
+    local cur = ZeD_MMMods.folderColorKey(fid)
+    local items = { { text = ZeD.tr("UI_ZeD_Folders_ColorNone"), check = cur == nil, fn = function() MM.ctx.open = nil; ZeD_MMMods.setFolderColor(fid, nil) end } }
+    local S = ZeD.Settings
+    for i, key in ipairs((S and S.accentKeys) or {}) do
+        if key ~= "mono" then
+            local label = S.accentLabels and S.accentLabels[i]
+            local k = key
+            items[#items + 1] = { text = label and getText(label) or key, check = cur == key, fn = function() MM.ctx.open = nil; ZeD_MMMods.setFolderColor(fid, k) end }
+        end
+    end
+    MM.openPopup("folderColor", items, anchor or self:folderAnchor(), false)
+end
+
 -- a folder row's menu: Rename..., Delete folder, Move up / Move down, Open all / Close all
 function ZeD_MMMods:folderMenu(e, anchor)
     local items = { { text = e.name, disabled = true }, "-" }
@@ -646,9 +731,10 @@ function ZeD_MMMods:folderMenu(e, anchor)
         for i, f in ipairs(list) do if f.id == fid then idx = i end end
         items[#items + 1] = { text = ZeD.tr("UI_ZeD_Folders_MenuRename"), fn = function() self:folderAskRename(fid) end }
         items[#items + 1] = { text = ZeD.tr("UI_ZeD_Folders_MenuDelete"), fn = function() self:folderAskDelete(fid) end }
+        items[#items + 1] = { text = ZeD.tr("UI_ZeD_Folders_MenuColor"), fn = function() self:folderColorMenu(fid, anchor) end }
         items[#items + 1] = "-"
-        items[#items + 1] = { text = ZeD.tr("UI_ServerSettings_ButtonMoveUp"), disabled = idx <= 1, fn = function() self:folderShift(fid, -1) end }
-        items[#items + 1] = { text = ZeD.tr("UI_ServerSettings_ButtonMoveDown"), disabled = idx >= #list, fn = function() self:folderShift(fid, 1) end }
+        items[#items + 1] = { text = ZeD.tr("UI_ZeD_Order_MoveUp"), disabled = idx <= 1, fn = function() self:folderShift(fid, -1) end }
+        items[#items + 1] = { text = ZeD.tr("UI_ZeD_Order_MoveDown"), disabled = idx >= #list, fn = function() self:folderShift(fid, 1) end }
         items[#items + 1] = "-"
     end
     items[#items + 1] = { text = ZeD.tr("UI_ZeD_Folders_MenuOpenAll"), fn = function() self:folderAllOpen(true) end }
@@ -722,11 +808,18 @@ function ZeD_MMMods:folderFieldEnter(c)
     local except = (c == "frename") and self._fTarget or nil
     if F.nameProblem(text, except) then MM.hoverSound(); return end
     if c == "fnew" then
-        local ok, res = F.create(text)
+        local ok, res, resArg = F.create(text)
         local ids = self._fNewMove
         self._fNewMove = nil
         self:setConfirm(false)
-        if not ok then self:say(ZeD.tr("UI_ZeD_Folders_SayNoWrite")); return end
+        if not ok then
+            -- (MO9, Nov 27 2026: the real reason; 99 folders or a name taken meanwhile read as the file not written)
+            if res == "full" then MM.hoverSound(); self:say(ZeD.tr("UI_ZeD_Folders_HelpFull"))
+            elseif type(res) == "string" and res:sub(1, 15) == "UI_ZeD_Folders_" then
+                MM.hoverSound(); self:say(ZeD.tr(res, tostring(resArg or "")))
+            else self:say(ZeD.tr("UI_ZeD_Folders_SayNoWrite")) end
+            return
+        end
         MM.clickSound()
         self:say(ZeD.tr("UI_ZeD_Folders_SayMade", text))
         -- (made from a row's menu: that row's mod, or every picked one, goes in)
@@ -747,8 +840,12 @@ function ZeD_MMMods:folderDelete()
     self:setConfirm(false)
     if not f then self:say(ZeD.tr("UI_ZeD_Folders_SayGone")); return end
     local name = f.name
-    local ok = F.delete(fid)
-    if not ok then self:say(ZeD.tr("UI_ZeD_Folders_SayNoWrite")); return end
+    local ok, res = F.delete(fid)
+    if not ok then
+        -- (MO9, Nov 27 2026: a folder deleted outside meanwhile says it is gone, not that the file failed)
+        self:say(ZeD.tr(res == "gone" and "UI_ZeD_Folders_SayGone" or "UI_ZeD_Folders_SayNoWrite"))
+        return
+    end
     MM.clickSound()
     self:say(ZeD.tr("UI_ZeD_Folders_SayDeleted", name))
     if self.fsel == fid or self.focusId == "frow:" .. tostring(fid) then
@@ -773,6 +870,12 @@ function ZeD_MMMods:folderStrip(stripY, stripH, w, row)
         if n == 0 then ask = ZeD.tr("UI_ZeD_Folders_AskDeleteEmpty", name)
         elseif n == 1 then ask = ZeD.tr("UI_ZeD_Folders_AskDeleteOne", name)
         else ask = ZeD.tr("UI_ZeD_Folders_AskDeleteMany", name, n) end
+        -- (MO12, Nov 27 2026: the folder's lines for mods not installed go too; the question says so)
+        local m = model()
+        local gone = 0
+        for _, id in ipairs(F.membersOf(self._fTarget) or EMPTY) do if not (m and m.mods[id]) then gone = gone + 1 end end
+        if gone == 1 then ask = ask .. " " .. ZeD.tr("UI_ZeD_Folders_AskDeleteMissingOne")
+        elseif gone > 1 then ask = ask .. " " .. ZeD.tr("UI_ZeD_Folders_AskDeleteMissingMany", gone) end
         UI.stripSpecs(self, stripY, w, row, {}, {
             cancel,
             { "confirm:yes", getText("UI_btn_delete"), function() self:folderDelete() end, "danger", false, ZeD.tr("UI_ZeD_Folders_HelpDelete") } },
@@ -841,8 +944,9 @@ function ZeD_MMMods:folderDetailModel(iw)
             { "fturn", ZeD.tr((n > 0 and k == n) and "UI_ZeD_Folders_VerbTurnAllOff" or "UI_ZeD_Folders_VerbTurnAllOn"), function() self:folderBox(fid) end, "default", n == 0 },
             { "frename", ZeD.tr("UI_ZeD_Folders_MenuRename"), function() self:folderAskRename(fid) end },
             { "fdelete", ZeD.tr("UI_ZeD_Folders_MenuDelete"), function() self:folderAskDelete(fid) end },
-            { "fup", ZeD.tr("UI_ServerSettings_ButtonMoveUp"), function() self:folderShift(fid, -1) end, "default", idx <= 1 },
-            { "fdown", ZeD.tr("UI_ServerSettings_ButtonMoveDown"), function() self:folderShift(fid, 1) end, "default", idx >= #list },
+            { "fcolor", ZeD.tr("UI_ZeD_Folders_MenuColor"), function() self:folderColorMenu(fid) end },
+            { "fup", ZeD.tr("UI_ZeD_Order_MoveUp"), function() self:folderShift(fid, -1) end, "default", idx <= 1 },
+            { "fdown", ZeD.tr("UI_ZeD_Order_MoveDown"), function() self:folderShift(fid, 1) end, "default", idx >= #list },
         }
     else
         c.verbs = { { "fnewp", ZeD.tr("UI_ZeD_Folders_BtnNew"), function() self:folderAskNew(nil) end, "default", #F.folders() >= F.MAX } }

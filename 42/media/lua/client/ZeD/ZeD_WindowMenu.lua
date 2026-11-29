@@ -7,18 +7,22 @@
 -- right-aligned under the box, its choices in submenus with a check beside
 -- the one in use.
 --
---   (a window's own choices first: the chat window's Name color)
+--   Keyboard map, ZeD setup..., Show me around (the tour again)   (first: KISS #40)
+--   ----
+--   (a window's own choices: the chat window's Name color)
 --   Theme > Dark, Light, High contrast
 --   Accent > the nine (the Character and World windows: their own accent,
 --            and "Same as Accent color")
 --   Text size > Small, Large
---   See-through > 100% ... 60%, Solid while in use
---   Controller highlight > Pointing hand, Corner marks, One wash, Marching ants
+--   See-through > 100% ... 60%
+--   Style > Full, Lite
+--   Controller highlight > Pointing hand, Corner marks, One wash, Marching ants (with a pad)
 --   ----
 --   Reset this window (and Reset both windows on the Character / World pair)
 --   Save position, Go to saved position (greyed while nothing is saved)
 --   ----
---   ZeD setup...
+--   Bug report (the Select wheel's: caught errors onto the clipboard)
+--   Controller map (with a pad)
 --
 -- Before touching it: every choice calls what ZeD setup and the Select wheel
 -- call, so the three always agree and the choice is saved with the other ZeD
@@ -81,6 +85,18 @@ function ZeD_WindowMenu:close()
     if self.win then self.win._wboxOpen = nil end
     ZeD_ContextList.close(self)
     if WM.current == self then WM.current = nil end
+end
+
+-- The menu belongs to its window: once the window is closed (the inventory key, a reset, a respawn) the menu
+-- goes with it, or it would float on screen with nothing under it until a click or Escape. (QA B5-3)
+function ZeD_WindowMenu:update()
+    if self._ctx.open then
+        local win = self.win
+        local shown = false
+        if win then pcall(function() shown = win:isReallyVisible() end) end
+        if not shown then self:close(); return end
+    end
+    ZeD_ContextList.update(self)
 end
 
 local function drawCheck(p, x, y, k, c)
@@ -162,14 +178,29 @@ function WM.build(win)
     if not S then return {} end
     local items = {}
     local pair = win.pairKey and win:pairKey() or nil
-    -- a window's own choices first (the chat window's Name color, ZeD_Chat.lua)
+    -- (the window's player: their own theme in split view, PlayerTheme.lua; the check marks read what they draw in)
+    local pn = (ZeD.playerNumOf and ZeD.playerNumOf(win)) or win.playerNum or 0
+    -- (a pad's rows show only with a pad: KISS #40)
+    local pad = JoypadState and JoypadState.players and JoypadState.players[pn + 1] and true or false
+
+    -- First, the two he wants mid-game: the Keyboard map ("Keyboard display and binding assistance", beta 21) and
+    -- ZeD setup, then the tour again (ZeD_Tutorial). (KISS #40)
+    local KMap = ZeD.KeyboardMap
+    if KMap and KMap.open then
+        items[#items + 1] = { name = tr("UI_ZeD_KMap_Title"), category = "first", onFire = function() KMap.open(pn) end }
+    end
+    items[#items + 1] = { name = tr("UI_ZeD_WinMenu_Setup"), category = "first", onFire = function() WM.openSetup(win) end }
+    local TU = ZeD.Tutorial
+    if TU and TU.restart then
+        items[#items + 1] = { name = tr("UI_ZeD_Welcome_ShowMe"), category = "first", onFire = function() TU.restart(pn) end }
+    end
+
+    -- a window's own choices next (the chat window's Name color, ZeD_Chat.lua)
     if win.extraMenu then
         local ok, extra = pcall(win.extraMenu, win)
         if ok and type(extra) == "table" then for _, it in ipairs(extra) do items[#items + 1] = it end end
     end
 
-    -- (the window's player: their own theme in split view, PlayerTheme.lua; the check marks read what they draw in)
-    local pn = (ZeD.playerNumOf and ZeD.playerNumOf(win)) or win.playerNum or 0
     local function keys()
         if ZeD.Theme and ZeD.Theme.keysFor then return ZeD.Theme.keysFor(pn) end
         return ZeD.currentBase, ZeD.currentAccent
@@ -222,12 +253,27 @@ function WM.build(win)
             see.children[#see.children + 1] = leaf(tr("UI_ZeD_Settings_SeeThroughPct", v), function() S.setSeeThrough(i) end,
                 function() return S.seeThroughIndex() == i end)
         end
-        see.children[#see.children + 1] = leaf(tr("UI_ZeD_Settings_SolidInUse"), function() S.setSolidInUse(not S.solidInUse()) end,
-            function() return S.solidInUse() end, "solid")
+        -- (QA's visual noise audit, ZeD setup: a window in use is always solid now, so "Solid while in use" is no choice)
         items[#items + 1] = see
     end
 
-    if S.focusStyleKeys then
+    -- Style, Full or Lite: the pad's wheel's choices (ZeD_DpadWheels' actionBarWheel, so Lite sets the additions
+    -- as ZeD setup does), with a check beside the one in use. (KISS #40)
+    local Z = ZeD.DpadWheels and ZeD.DpadWheels.Z
+    if S.lookStyleOption and Z and Z.actionBarWheel then
+        local okW, picks = pcall(Z.actionBarWheel)
+        if okW and type(picks) == "table" then
+            local style = { name = tr("UI_ZeD_Settings_LookStyle"), category = "look", children = {} }
+            for i, e in ipairs(picks) do
+                style.children[#style.children + 1] = leaf(e.name, function() if e.run then e.run() end end,
+                    function() local ok, v = pcall(function() return S.lookStyleOption:getValue() end); return ok and v == i end)
+            end
+            items[#items + 1] = style
+        end
+    end
+
+    -- (the controller's highlight only with a pad: KISS #40)
+    if S.focusStyleKeys and pad then
         local fs = { name = tr("UI_ZeD_Settings_FocusStyle"), category = "look", children = {} }
         for i, k in ipairs(S.focusStyleKeys) do
             fs.children[#fs.children + 1] = leaf(tr(S.focusStyleLabels[i]), function() S.setFocusStyle(k) end,
@@ -253,7 +299,20 @@ function WM.build(win)
                                   state = function() return WP.has(win) and "" or tr("UI_ZeD_WinMenu_NoSaved") end }
         end
     end
-    items[#items + 1] = { name = tr("UI_ZeD_WinMenu_Setup"), category = "setup", onFire = function() WM.openSetup(win) end }
+    -- the Select wheel's Bug report, for the mouse too: every caught error with ZeD's version and the mod list onto
+    -- the clipboard (ZeD_Messages.lua), then a note saying so
+    local MS = ZeD.Messages
+    if MS and MS.copyBugReport then
+        items[#items + 1] = { name = tr("UI_ZeD_Msg_BugReport"), category = "setup", onFire = function() MS.copyBugReport(pn) end }
+    end
+    -- (punch list 228p (beta 19, Nov 16 2026): the Select wheel's Controller map, here too: two ways
+    -- to do everything. They call what the wheel calls. The map is a controller's, so it shows only with a pad.
+    -- Hide interface stays on the pad's View wheel only: a mouse has no way back from it (QA K1-6).)
+    local CM = ZeD.ControllerMap
+    if CM and CM.open and pad then
+        items[#items + 1] = { name = tr("UI_ZeD_Wheel_ControllerMap"), category = "setup", onFire = function() CM.open(pn) end }
+    end
+    -- (the Keyboard map, ZeD setup and the tour are first now: KISS #40)
     return items
 end
 
@@ -273,3 +332,44 @@ function WM.open(win)
     win._wboxOpen = true
     WM.current = m
 end
+
+-- Escape and Resume: the game hides every visible panel and shows them again by name (ISUIHandler.setVisibleAllUI),
+-- and the belt, watch and moodle layer do not all come back with it. After the game shows its UI, show ours again,
+-- unless the interface was hidden on purpose with Toggle UI (allUIVisible false). (QA K1-6)
+function WM.showHud()
+    if ISUIHandler and ISUIHandler.allUIVisible == false then return end
+    local B = ZeD.Belt
+    for _, hud in pairs(B and B._huds or {}) do
+        if hud.wanted and hud:wanted() then hud:setVisible(true) end
+    end
+    local W = ZeD.Watch
+    local w = W and W.getInstance and W.getInstance()
+    if w and not (ZeD.Safe and ZeD.Safe.on("watch")) then w:setVisible(true) end
+    local M = ZeD.Moodles
+    if M and not (ZeD.Safe and ZeD.Safe.on("moodles")) then
+        for _, layer in pairs(M._layers or {}) do
+            layer:setVisible(true)
+            if layer._note then layer._note:setVisible(true) end
+        end
+    end
+end
+
+-- wrap the game's show/hide once; it runs the game's own code first
+local function wrapShowAll()
+    if not ISUIHandler or ISUIHandler._zedShowWrapped or not ISUIHandler.setVisibleAllUI then return end
+    ISUIHandler._zedShowWrapped = true
+    local orig = ISUIHandler.setVisibleAllUI
+    ISUIHandler.setVisibleAllUI = function(visible, ...)
+        local r = orig(visible, ...)
+        if visible then
+            -- Resume after Escape: the game just showed every panel it had hidden, even when the player had hidden the
+            -- interface (Toggle UI sets allUIVisible false first, and toggleUI sets it true before it calls here). So a
+            -- show that arrives while the flag is still false is a Resume: the interface is back, say so. (QA K1 review)
+            if ISUIHandler.allUIVisible == false then ISUIHandler.allUIVisible = true end
+            pcall(WM.showHud)
+        end
+        return r
+    end
+end
+wrapShowAll()
+if Events and Events.OnGameStart then Events.OnGameStart.Add(wrapShowAll) end

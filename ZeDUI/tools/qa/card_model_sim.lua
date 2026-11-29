@@ -8,7 +8,8 @@
 -- Every frame each card draws into its own log (every draw call and every molecule's arguments, tables written out
 -- whole). The logs must match frame by frame, across: steady frames; condition; uses; fluid; rounds; a bite eaten;
 -- the pages read; a bag's contents; worn, then dropped on the ground, then into a crate (the item moving container);
--- a mark set from the card; a loadout changed and the Loadouts switch; an action starting, ticking, turning
+-- a mark set from the card; a loadout changed with no Loadouts add-on (1.0: the card stays as it is; the add-on's
+-- tests/card_lists_sim.lua has the Lists mark); an action starting, ticking, turning
 -- dangerous and ending (ItemActionManager); a mod registering a facts panel; the language; the test language; the
 -- theme and the text size (a new ZeD.T); a fold toggled; another item set and back; the drawer narrowed.
 -- Then it counts the calls into the game (each item, player or container getter) and the ZeD.tr calls per frame,
@@ -116,7 +117,10 @@ local function itemBase(name, ft, f)
     return f
 end
 local FLUID = { amt = 0.8 }
-local FC = Obj("fluidContainer", { getAmount = function() return FLUID.amt end, isEmpty = function() return FLUID.amt <= 0 end })
+-- (QA K1-2: the card's Drink asks the game's rule: a beverage, not known tainted, 3 L or less; water is one)
+local WATER = Obj("fluid:Water", { isCategory = function(_, c) return c == "Beverage" end })
+local FC = Obj("fluidContainer", { getAmount = function() return FLUID.amt end, isEmpty = function() return FLUID.amt <= 0 end,
+    getPrimaryFluid = WATER, isTaintedStatusKnown = false, getCapacity = 1 })
 local BAG_ITEMS = { 1, 2, 3 }
 local BAG_INV = Obj("bagInv", { getCapacity = 15, getContentsWeight = function() return #BAG_ITEMS * 1.5 end,
     getItems = function() return jlist(BAG_ITEMS) end })
@@ -262,6 +266,7 @@ local function newEnv(label, sources, clock)
     env.getPlayer = function() return PLAYER end
     env.getSpecificPlayer = function() return PLAYER end
     env.instanceof = function(o, cls) return type(o) == "table" and o._is and o._is[cls] or false end
+    env.FluidCategory = { Beverage = "Beverage" }   -- (QA K1-2)
     env.ISPanel = { derive = function() return {} end }
     env.ISTimedActionQueue = { add = noop }
     env.Events = setmetatable({}, { __index = function() return { Add = noop, Remove = noop } end })
@@ -364,6 +369,14 @@ local function newEnv(label, sources, clock)
     setfenv(fn, env)
     fn()
 
+    -- (Nov 23 2026, the 1.0 plug-in points) ZeD's add-on API (ZeD_AddonAPI.lua), which the card's registries stand
+    -- on, in every env; harmless for the old card, which never asks for it
+    do
+        local api = assert(readFile("42/media/lua/client/ZeD/ZeD_AddonAPI.lua"), "ZeD_AddonAPI.lua")
+        local f = assert(loadstring(api, "=" .. label .. ":ZeD_AddonAPI.lua"))
+        setfenv(f, env)
+        f()
+    end
     for _, s in ipairs(sources) do
         local f, err = loadstring(s.src, "=" .. label .. ":" .. s.name)
         assert(f, err)
@@ -497,6 +510,24 @@ if haveBase then
         o = string.sub(o, 1, at - 1) .. (tk:gsub("ContextMenu_Take", "ContextMenu_Grab")) .. string.sub(o, at + #tk)
         oldSrc[2].src = o
     end
+    -- (QA K1-13, Nov 22 2026) clothes read Wear, the game's word, carried into the old card so only the model is compared
+    local wearOld = 'if cat == "Clothing" then\n        primary = {id = "EQUIP", label = VT("EQUIP"), primary = true}'
+    local wearNew = 'if cat == "Clothing" then\n        primary = {id = "EQUIP", label = VT("WEAR"), primary = true}'
+    local wearDone = false
+    for _, os in ipairs(oldSrc) do
+        local at = os.src and string.find(os.src, wearOld, 1, true)
+        if at then os.src = string.sub(os.src, 1, at - 1) .. wearNew .. string.sub(os.src, at + #wearOld); wearDone = true end
+    end
+    check("K1-13: the old card's clothes verb carried to Wear", wearDone)
+    -- (QA K2-7, Nov 22 2026) a drainable that is no pill or smoke gets no Use, carried into the old card the same way
+    local useOld = 'elseif cat == "Drainable" then\n        primary = {id = "USE", label = VT("USE"), primary = true}\n'
+    local useNew = 'elseif cat == "Drainable" then\n        local okT, usable = pcall(function() return item:hasTag(ItemTag.CONSUMABLE) and not item:hasTag(ItemTag.SHOW_POISON) end)\n        if okT and usable then primary = {id = "USE", label = VT("USE"), primary = true} end\n'
+    local useDone = false
+    for _, os in ipairs(oldSrc) do
+        local at = os.src and string.find(os.src, useOld, 1, true)
+        if at then os.src = string.sub(os.src, 1, at - 1) .. useNew .. string.sub(os.src, at + #useOld); useDone = true end
+    end
+    check("K2-7: the old card's Use carried (no Use on wipes and thread)", useDone)
     local c = oldSrc[1].src
     local ctxOld = '    if cnt == player:getInventory() then return "inventory" end\n'
     local nc = newSrc[1].src
@@ -533,6 +564,14 @@ else
 end
 section("NEW: the card files in the working tree")
 local NEW = newEnv("NEW", newSrc, clock)
+-- (Nov 23 2026, 1.0) Loadouts left ZeD for its own add-on, ZeD-GUI: Loadouts, which registers the Lists mark, the
+-- "In lists" section and the lists' generations through ZeD.ItemCard.addMark / addSection / addGen (its
+-- tests/card_lists_sim.lua compares that card with the old one). Here ZeD runs alone: nothing is registered on the new
+-- card, and the old card (which drew them itself) runs with the Loadouts switch held off (LISTS.on, below), so the
+-- frames must match a card with no Lists mark and no "In lists" section.
+LISTS.on = false
+check("ZeD alone: no mark, section or generation registered on the new card", NEW.ZeD.ItemCard._marks.byId.lists == nil
+    and NEW.ZeD.ItemCard._sections.byId.lists == nil and #NEW.ZeD.ItemCard._gens.list == 0)
 check("the old files are not the new ones (the comparison means something)",
     not haveBase or oldSrc[2].src ~= newSrc[2].src)
 check("the new card keeps a model", type(NEW.ZeD_ItemCard._cardModel) == "function")
@@ -726,8 +765,8 @@ NEW.ZeD.ActionStrip.setState(ITEMS.shirt, "unwanted", true, 0);  frames3("shirt:
 NEW.ZeD.ActionStrip.setState(ITEMS.shirt, "protect", true, 0);   frames3("shirt: no craft")
 LISTS.hits[ITEMS.shirt] = { { list = { name = "Raid" }, line = { place = "worn", rule = "any" } } }
 Lists.gen = Lists.gen + 1;                    frames3("shirt: put on a loadout")
-LISTS.on = false;                             frames3("Loadouts and outfits off")
-LISTS.on = true;                              frames3("Loadouts and outfits on")
+-- (1.0: the switch is the add-on's; with ZeD alone it stays off, and a list changing moves nothing on the card)
+frames3("Loadouts and outfits off (ZeD alone)")
 
 section("Actions (ItemActionManager)")
 setItem(ITEMS.book)
@@ -784,17 +823,19 @@ for i = 1, 40 do frame("steady after it all " .. i) end
 -- ---------------------------------------------------------------------------
 -- WHAT THE CARD HAS NO READING FOR: shown within MODEL_MS
 -- ---------------------------------------------------------------------------
-section("A change with no reading (poison put in food) shows within MODEL_MS")
+section("A change with no reading (poison and boredom put in food) shows within MODEL_MS")
 setItem(ITEMS.apple)
 for i = 1, 3 do frame("apple fresh " .. i) end
-ITEMS.apple._f.getPoisonPower = 12
+-- (the card shows no poison since QA K3, Nov 25 2026: the game's tooltip hides it; the change the card has no reading
+-- for is now boredom put in, a row the facts panel does show)
+ITEMS.apple._f.getPoisonPower = 12; ITEMS.apple._f.getBoredomChange = 30
 local lag, caught = 0, false
 for i = 1, 40 do
     local same = frame("apple poisoned", 16, true)
     if same then caught = true; break end
     lag = lag + 16
 end
-check("poison shows on the new card within 250 ms", caught and lag <= 250, lag .. " ms")
+check("the change shows on the new card within 250 ms", caught and lag > 0 and lag <= 250, lag .. " ms")
 print(string.format("   poison on the new card: %d ms behind the old (MODEL_MS 250)", lag))
 diffs = diffs - lag / 16   -- (those frames were the expected lag, not a fault)
 setItem(ITEMS.apple)

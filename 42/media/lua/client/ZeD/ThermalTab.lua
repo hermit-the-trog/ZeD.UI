@@ -17,6 +17,7 @@ require "ZeD/AtomExtensions"
 require "ZeD/Molecules"
 require "ZeD/ZeD_BodyFigure"
 require "ZeD/ZeD_TabFill"
+require "ZeD/ZeD_Popups"
 
 ZeD = ZeD or {}
 ZeD.ThermalTab = {}
@@ -150,6 +151,71 @@ local function getThermalColor(pct)
     return T.tempHot
 end
 
+-- The core temperature's moodle level, the game's own cuts (the director's call 1, Nov 25 2026):
+-- Hypothermia below 36.5, 35, 30 and 25 C (-1..-4), Hyperthermia above 37.5, 39, 40 and 41 C (1..4), else 0.
+local HYPO_CUTS  = { 36.5, 35, 30, 25 }
+local HYPER_CUTS = { 37.5, 39, 40, 41 }
+function ZeD.ThermalTab.coreLevel(c)
+    c = c or 37
+    local lv = 0
+    for i, cut in ipairs(HYPO_CUTS) do if c < cut then lv = -i end end
+    if lv ~= 0 then return lv end
+    for i, cut in ipairs(HYPER_CUTS) do if c > cut then lv = i end end
+    return lv
+end
+-- the core meter by level: each level its own segments and color; green only with no moodle on
+-- (lit: Hypothermia 4..1 = 1..4, none = 5, Hyperthermia 1..4 = 7..10)
+local CORE_LIT = { [-4] = 1, [-3] = 2, [-2] = 3, [-1] = 4, [0] = 5, [1] = 7, [2] = 8, [3] = 9, [4] = 10 }
+--- The moodles' own level, -4..4 (Hypothermia negative), or nil with no player to read: the game holds a
+--- moodle back at times (drunk, Hypothermia 1), and the meter follows the moodle (QA's read, Nov 25 2026)
+function ZeD.ThermalTab.moodleLevel(playerObj)
+    if not (playerObj and MoodleType) then return nil end
+    local ok, m = pcall(playerObj.getMoodles, playerObj)
+    if not ok or not m then return nil end
+    local ok1, hypo = pcall(m.getMoodleLevel, m, MoodleType.HYPOTHERMIA)
+    local ok2, hyper = pcall(m.getMoodleLevel, m, MoodleType.HYPERTHERMIA)
+    if not (ok1 and ok2) then return nil end
+    if (hypo or 0) > 0 then return -math.min(4, hypo) end
+    return math.min(4, hyper or 0)
+end
+function ZeD.ThermalTab.coreLook(c, lvIn)
+    local T = ZeD.T
+    local lv = lvIn or ZeD.ThermalTab.coreLevel(c)
+    local col = T.tempNorm
+    if lv == -1 then col = T.tempCool elseif lv < -1 then col = T.tempCold
+    elseif lv == 1 then col = T.tempWarm elseif lv > 1 then col = T.tempHot end
+    return CORE_LIT[lv], col, lv
+end
+
+-- The WET moodle's steps (15, 40, 70 and 90 of 100) and its own words (the director's call 4)
+local WET_CUTS = { 0.15, 0.40, 0.70, 0.90 }
+function ZeD.ThermalTab.wetLevel(v)
+    local lv = 0
+    for i, cut in ipairs(WET_CUTS) do if (v or 0) >= cut then lv = i end end
+    return lv
+end
+function ZeD.ThermalTab.wetWordKey(v)
+    local lv = ZeD.ThermalTab.wetLevel(v)
+    return lv == 0 and "IGUI_Temp_Dry" or ("Moodles_Wet_lvl" .. lv)
+end
+-- Wetness in the game's own scheme, green when dry to blue when soaked (call 2), one flat color per
+-- moodle step: dry the green, then halfway to the teal, the teal, halfway to the blue, the blue
+local _wetMix = { {}, {} }
+local function mix(out, a, b)
+    out.r, out.g, out.b, out.a = (a.r + b.r) / 2, (a.g + b.g) / 2, (a.b + b.b) / 2, 1
+    return out
+end
+function ZeD.ThermalTab.wetColor(v)
+    local T = ZeD.T
+    local lv = ZeD.ThermalTab.wetLevel(v)
+    if lv == 0 then return T.tempNorm end
+    if lv == 1 then return mix(_wetMix[1], T.tempNorm, T.tempCool) end
+    if lv == 2 then return T.tempCool end
+    if lv == 3 then return mix(_wetMix[2], T.tempCool, T.tempCold) end
+    return T.tempCold
+end
+local function isWetGetter(g) return g == "getBodyWetness" or g == "getClothingWetness" end
+
 -- ============================================================================
 -- DATA GATHERING (getNodeForType per part, as vanilla's own panels read it)
 -- ============================================================================
@@ -248,6 +314,9 @@ function ZeD.ThermalTab.render(panel, win, x, y, w, h)
     -- view. Stashed on win so _drawBodyFigure reads the same value for
     -- fig.selectedPart (the white highlight).
     -- (the live element: the controller leads only while it is in use)
+    -- (a folded figure has no hovered part: a fold by the pad with the pointer resting on a part left it
+    -- stuck there, and the block showed that part instead of the pick, QA T8)
+    if not win._thermalFigureExpanded then win._thermalHoveredPart = nil end
     local activePart = win._thermalHoveredPart
     do
         local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
@@ -255,10 +324,6 @@ function ZeD.ThermalTab.render(panel, win, x, y, w, h)
         if el and el.partName then activePart = el.partName end
     end
     win._thermalActivePart = activePart
-
-    -- Fixed figure size
-    local figW = T.sp.figureW
-    local figH = T.sp.figureH
 
     -- Right column height (for zone A height measurement): the Core / Air / Wind readings and the gauge
     local rightColH = ZeD.ThermalTab._measureReadings()
@@ -268,7 +333,9 @@ function ZeD.ThermalTab.render(panel, win, x, y, w, h)
     local figureExpanded = win._thermalFigureExpanded
 
     -- Zone A scrollable body height (figure + padding, no section header — it's pinned)
-    local figureContentH = math.max(figH, rightColH) + pad
+    -- (the figure in its frame, the left half, the readings the right half or under it on a narrow card: measured
+    -- at the narrowest the body draws, the scroll bar showing) (Figure frame, the director, Nov 22 2026)
+    local figureContentH = M.figureZoneH(M.layoutZoneA(0, 0, w - T.sp.scrollbarW), rightColH) + pad
     -- (with the figure folded away the readings stay, full width, above the grid)
     local zoneAH = figureExpanded and figureContentH or (rightColH + pad)
 
@@ -333,9 +400,11 @@ function ZeD.ThermalTab.render(panel, win, x, y, w, h)
     local curY = drawY
     if figureExpanded then
         -- layoutZoneA receives contentW (post-scroll) so rightW is correct with/without scrollbar
-        local layout = M.layoutZoneA(x, curY, contentW, figW, figH)
+        local layout = M.layoutZoneA(x, curY, contentW)
+        -- the figure in its frame at the layout's whole zoom (Figure frame, the director, Nov 22 2026)
+        M.drawFigureFrame(panel, layout)
         ZeD.ThermalTab._drawBodyFigure(panel, win, data,
-            layout.figX, layout.figY, figW, figH)
+            layout.figX, layout.figY, layout.figW, layout.figH, layout)
 
         -- (the readings stay: a pointed part shows in the picked region's block under the grid)
         ZeD.ThermalTab._renderHeader(panel, win, data,
@@ -363,7 +432,9 @@ function ZeD.ThermalTab.render(panel, win, x, y, w, h)
     -- controller's mark on the disclosure come with the molecule
     local hdrHover = A.mouseIn(panel, x, y, w, headerH)
     if hdrHover and ZeD.Help then ZeD.Help.set(win, ZeD.tr("UI_ZeD_Thermal_HelpHeader")) end
-    M.drawTabHeader(panel, x, y, w, ZeD.tr("UI_ZeD_Char_TabThermal"), figureExpanded, hdrHover, nil,
+    -- (QA's visual noise audit 3 and 38, Nov 20 2026: the header said "Thermal" under the title bar's "+ Thermal";
+    -- it folds the body figure, its only job, so it names that. The band stays: it is the figure's one fold.)
+    M.drawTabHeader(panel, x, y, w, ZeD.tr("UI_ZeD_Tab_BodyFigure"), figureExpanded, hdrHover, nil,
         { focus = focusOf(win, "thermal:__disclosure") })
     win._thermalFigureZone = { x = x, y = y, w = w, h = headerH }
 
@@ -393,16 +464,9 @@ end
 -- the readings' height: three rows and the core meter, then Body Heat Generation and its meter
 function ZeD.ThermalTab._measureReadings()
     local T = ZeD.T
-    return 4 * (readingRowH() + T.sp.rowGap) + 2 * T.fillBarH + T.px(10)
+    return 4 * (readingRowH() + T.sp.rowGap) + T.fillBarH + T.px(10)   -- (one meter: audit 41)
 end
 
--- a 0..1 reading as a stepped meter: ten flat segments in the thermal color of where it stands
--- (the segmented meters' look; no running blend of colors)
-local function drawStepped(panel, x, y, w, h, v)
-    local A = ZeD.Atoms
-    v = math.max(0, math.min(1, v or 0))
-    A.drawSegFill(panel, x, y, w, h, A.FILL_SEGS, math.max(1, A.fillSegsLit(v)), getThermalColor(v))
-end
 
 function ZeD.ThermalTab._renderHeader(panel, win, data, rx, ry, rw)
     local T = ZeD.T
@@ -411,20 +475,26 @@ function ZeD.ThermalTab._renderHeader(panel, win, data, rx, ry, rw)
     if celsius == nil then celsius = ZeD.ThermalTab.useCelsius() end
     local curY = ry
     -- the readings are degrees C from the thermoregulator; shown in the player's unit
+    -- (QA's visual noise audit 41, Nov 20 2026: the core's meter sat under "Wind" with no label, Body Heat
+    -- Generation had a word and a second meter saying the same, and "Wind" over a temperature read as the wind's
+    -- speed. The core's meter now sits under Core, body heat is its word alone, and the row is "Wind chill".)
     curY = curY + M.drawStatRow(panel, rx, curY, rw, ZeD.tr("UI_ZeD_Thermal_Core"),
         ZeD.ThermalTab.tempText(data.coreTemp, celsius), T.toneNorm) + T.sp.rowGap
+    -- the core temperature's meter: one look per moodle level, green only with no Hypothermia or
+    -- Hyperthermia moodle on (the director's call 1, Nov 25 2026)
+    do
+        local lit, col = ZeD.ThermalTab.coreLook(data.coreTemp, ZeD.ThermalTab.moodleLevel(win._playerObj))
+        ZeD.Atoms.drawSegFill(panel, rx, curY, rw, T.fillBarH, ZeD.Atoms.FILL_SEGS, lit, col)
+    end
+    curY = curY + T.fillBarH + T.px(10)
     curY = curY + M.drawStatRow(panel, rx, curY, rw, ZeD.tr("UI_ZeD_Thermal_Air"),
         ZeD.ThermalTab.tempText(data.airTemp, celsius), T.toneNorm) + T.sp.rowGap
-    curY = curY + M.drawStatRow(panel, rx, curY, rw, ZeD.tr("IGUI_Fishing_Wind"),
+    curY = curY + M.drawStatRow(panel, rx, curY, rw, ZeD.tr("UI_ZeD_Thermal_WindChill"),
         ZeD.ThermalTab.tempText(data.windTemp, celsius), T.toneNorm) + T.sp.rowGap
-    -- the core temperature's meter: the standard bar height, 30 to 42 C across it, in steps
-    drawStepped(panel, rx, curY, rw, T.fillBarH, (data.coreTemp - 30) / 12)
-    curY = curY + T.fillBarH + T.px(10)
-    -- Body Heat Generation: vanilla's word for where its bar stands (Low, Normal, High), its meter under it
+    -- Body Heat Generation: vanilla's word for where it stands (Low, Normal, High)
     local heat = data.heatGen or 0
     local word = getText(ZeD.TabFill.scaleWord(heat, "IGUI_Temp_Low", "IGUI_Temp_Normal", "IGUI_Temp_High"))
-    curY = curY + M.drawStatRow(panel, rx, curY, rw, getText("IGUI_Temp_BodyHeat"), word, T.toneNorm) + T.sp.rowGap
-    drawStepped(panel, rx, curY, rw, T.fillBarH, heat)
+    M.drawStatRow(panel, rx, curY, rw, getText("IGUI_Temp_BodyHeat"), word, T.toneNorm)
 end
 
 -- ============================================================================
@@ -444,6 +514,9 @@ function ZeD.ThermalTab.openMenu(win)
     win._thermalMenuOpen = true
     win._thermalMenuZones = nil
 end
+
+--- True while the View list is open (ZeD.Popups lets go of a list its owner shut).
+function ZeD.ThermalTab.menuIsOpen(win) return win._thermalMenuOpen == true end
 
 --- Shut the list; pickIdx, when given, becomes the chosen view. The Character
 --- window also calls it when the tab is left, the drawer folds or a card opens.
@@ -541,8 +614,15 @@ function ZeD.ThermalTab._renderMenu(panel, win)
     local el = F and F.liveElement and F.liveElement(win)
     if el and el.menuRowId then o.focusId = el.menuRowId end
     local gy = math.max(0, bz.box.y - M.popupListH(n))
-    local _, _, zs = M.drawSortMenuList(panel, bz.box.x, gy, _menuModes, win._thermalView or 1, hoverId, o)
+    local lw, lh, zs = M.drawSortMenuList(panel, bz.box.x, gy, _menuModes, win._thermalView or 1, hoverId, o)
     win._thermalMenuZones = zs
+    -- the list and its box count as inside; a press elsewhere, the tab hidden, an action or a walk shuts it
+    -- (ZeD_Popups.lua, the director, Nov 23 2026)
+    if ZeD.Popups then
+        local po = ZeD.Popups.opts(win, "thermal", ZeD.ThermalTab.menuIsOpen, win.playerNum or 0)
+        ZeD.Popups.shownAt(po.key, panel, ZeD.ThermalTab.closeMenu, po,
+            bz.box.x, gy, lw, lh, bz.box.x, bz.box.y, bz.box.w, bz.box.h)
+    end
     if hoverId and ZeD.Help then
         ZeD.Help.set(win, ZeD.tr("UI_ZeD_Thermal_HelpView", _menuModes[hoverId].label))
     end
@@ -563,12 +643,15 @@ function ZeD.ThermalTab._ensureBodyFigure(win)
     return win._thermalBodyFigure
 end
 
-function ZeD.ThermalTab._drawBodyFigure(panel, win, data, px, py, pw, ph)
+function ZeD.ThermalTab._drawBodyFigure(panel, win, data, px, py, pw, ph, frame)
     local fig = ZeD.ThermalTab._ensureBodyFigure(win)
 
     if data.isFemale ~= nil then
         fig:setSex(data.isFemale)
     end
+
+    -- the height chart in the frame's margins, under the controller's mark and the figure (Figure frame, Nov 22 2026)
+    if frame then fig:drawChart(panel, frame) end
 
     -- Color by active view metric
     local viewIdx = win._thermalView or 1
@@ -577,7 +660,7 @@ function ZeD.ThermalTab._drawBodyFigure(panel, win, data, px, py, pw, ph)
 
     for partName, nodeData in pairs(data.nodes) do
         local uiVal = nodeData[uiKey] or 0
-        local color = getThermalColor(uiVal, viewIdx)
+        local color = (view.id == "wetness") and ZeD.ThermalTab.wetColor(uiVal) or getThermalColor(uiVal)
         fig:setPartColor(partName, color.r, color.g, color.b, 0.65)
     end
 
@@ -613,6 +696,18 @@ function ZeD.ThermalTab.cellH()
     return math.max(TM:getFontHeight(T.fontF3), TM:getFontHeight(T.fontF2)) + T.px(8)
 end
 
+--- The grid's columns at listW wide: 2, or 1 where a half-width cell (Molecules.drawStatBarRow: the value
+--- badge, the bar at the right) would leave its part's name under about six letters, as on the 220 card (QA T7).
+function ZeD.ThermalTab.gridCols(listW, celsius)
+    local T, TM, A = ZeD.T, ZeD.TM, ZeD.Atoms
+    if celsius == nil then celsius = ZeD.ThermalTab.useCelsius() end
+    local colW = math.floor((listW - T.sp.sm) / 2)
+    local barW = math.max(A.fillBarMinW(), math.min(A.rowBarW(), math.floor(colW * 0.4)))
+    local valW = math.max(TM:MeasureStringX(T.fontF3, ZeD.ThermalTab.tempText(36.6, celsius)), TM:MeasureStringX(T.fontF3, "100%"))
+    local room = colW - T.px(4) - barW - T.px(6) - (valW + T.px(10)) - T.px(6)
+    return (room >= TM:MeasureStringX(T.fontF2, "Forear")) and 2 or 1
+end
+
 ZeD.ThermalTab._headOpts = {}
 function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, rh)
     local T    = ZeD.T
@@ -643,10 +738,11 @@ function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, rh)
         ZeD.tr("UI_ZeD_Thermal_ByRegion", ZeD.ThermalTab.labelOf(view)), nil, true, ho)
     drawY = drawY + T.sp.xs
 
-    -- Two-column body part grid
+    -- Two-column body part grid (one column where two would leave a cell no room for its part's name)
     win._thermalHoverCell = nil
     local colGap = T.sp.sm
-    local colW = math.floor((listW - colGap) / 2)
+    local nCols = ZeD.ThermalTab.gridCols(listW, celsius)
+    local colW = (nCols == 2) and math.floor((listW - colGap) / 2) or listW
     local leftY  = drawY
     local rightY = drawY
     local rowGap = T.sp.xs
@@ -654,7 +750,7 @@ function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, rh)
     for i, partName in ipairs(data.partOrder) do
         local nodeData = data.nodes[partName]
 
-        local isLeft = ((i - 1) % 2 == 0)
+        local isLeft = (nCols == 1) or ((i - 1) % 2 == 0)
         local cx = isLeft and listX or (listX + colW + colGap)
         local cy = isLeft and leftY or rightY
 
@@ -662,14 +758,14 @@ function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, rh)
         local uiVal = nodeData and nodeData[uiKey] or 0
         local rawVal = nodeData and nodeData[rawKey] or 0
         local fillPct = math.max(0, math.min(1, uiVal))
-        local fc = getThermalColor(fillPct)
+        local fc = (view.id == "wetness") and ZeD.ThermalTab.wetColor(fillPct) or getThermalColor(fillPct)
 
         -- Format value based on view type
         local valStr
         if view.format == "temp" then
             valStr = ZeD.ThermalTab.tempText(rawVal, celsius)
         else
-            valStr = string.format("%.2f", uiVal)
+            valStr = math.floor(fillPct * 100 + 0.5) .. "%"   -- (as the detail box reads it: the director's call 3)
         end
 
         -- the cell: the picked one in the accent wash, the pointer's hover, the controller's mark; a press
@@ -702,7 +798,8 @@ function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, rh)
         z.x, z.y, z.w, z.h, z.partName, z.fn, z.read = cx, cy, colW, cellH, partName, fn, false
         local rowH = M.drawStatBarRow(panel, cx, cy, colW, valStr, ZeD.partLabel(partName), fillPct, fc, T.toneNorm, true)
 
-        if isLeft then leftY = cy + rowH + rowGap
+        if nCols == 1 then leftY = cy + rowH + rowGap
+        elseif isLeft then leftY = cy + rowH + rowGap
         else rightY = cy + rowH + rowGap end
     end
 
@@ -752,9 +849,10 @@ function ZeD.ThermalTab._renderPicked(panel, win, data, x, y, w)
         r.label = ZeD.ThermalTab.labelOf(row)
         if row.getter == "getSkinCelcius" then r.value = ZeD.ThermalTab.tempText(nodeData[row.getter] or 0, celsius)
         else r.value = math.floor(uiVal * 100 + 0.5) .. "%" end
-        r.bar, r.barColor = uiVal, getThermalColor(uiVal)
+        local wet = isWetGetter(row.getter)
+        r.bar, r.barColor = uiVal, wet and ZeD.ThermalTab.wetColor(uiVal) or getThermalColor(uiVal)
         local sc = row.scale
-        r.word = getText(F.scaleWord(uiVal, sc[1], sc[2], sc[3]))
+        r.word = getText(wet and ZeD.ThermalTab.wetWordKey(uiVal) or F.scaleWord(uiVal, sc[1], sc[2], sc[3]))
         wordW = math.max(wordW, ZeD.TM:MeasureStringX(ZeD.T.fontF1, r.word))
     end
     for i = 1, #DETAIL_ROWS do _pickedRows[i].wordW = wordW end
@@ -782,7 +880,7 @@ function ZeD.ThermalTab._measureGridContent(data, listW, scrollW)
     local lblH = ZeD.TM:getFontHeight(T.fontF2)
     local rowH = math.max(valH, lblH) + T.px(8)
     local rowGap = T.sp.xs
-    local numRows = math.ceil(#PART_ORDER / 2)
+    local numRows = math.ceil(#PART_ORDER / ZeD.ThermalTab.gridCols(listW))
     total = total + numRows * (rowH + rowGap)
 
     return total

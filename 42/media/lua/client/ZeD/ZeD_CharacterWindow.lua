@@ -248,6 +248,80 @@ local function fitCharToScreen(win)
 end
 ZeD_CharacterWindow.fitToScreen = fitCharToScreen
 
+--- After either window's restore (ZeD_WorldWindow's too): places are kept in design units and multiplied from the
+--- screen's top-left corner, then each window is pushed back onto the screen on its own. After a big scale-up both
+--- can be pushed against the right edge, one on top of the other. When a push moved either window and the two now
+--- overlap, they are laid out as the default spread (Character left, World right, the reset's gap between), moved
+--- as little as fits on the screen. A pair the player overlapped by hand, with nothing pushed, stays as it is.
+--- (QA B5-7)
+function ZeD_CharacterWindow.unpilePair(win)
+    local pn = win and win.playerNum or 0
+    local cw = ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow(pn)
+    local ww = ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(pn)
+    if not (cw and ww and cw ~= ww) then return end
+    -- (only the window being restored and an open partner count: a closed partner places itself when it opens)
+    local other = (win == cw) and ww or cw
+    if not other:isVisible() then return end
+    if not (cw._restorePushed or ww._restorePushed) then return end
+    cw._restorePushed, ww._restorePushed = nil, nil
+    local cx, cy, cW, cH = cw:getX(), cw:getY(), cw:getWidth(), cw:getHeight()
+    local wx, wy, wW, wH = ww:getX(), ww:getY(), ww:getWidth(), ww:getHeight()
+    local overlap = cx < wx + wW and wx < cx + cW and cy < wy + wH and wy < cy + cH
+    if not overlap then return end
+    local screenW, _, screenL = ZeD.screenOf(cw)
+    local gap = ZeD.T.px(5) * 2   -- the reset's gap: 5 px each side of the middle (ZeD_Window.resetLayout)
+    -- (both cannot fit side by side: nothing better to do here, the player's Reset spreads them)
+    if cW + gap + wW > screenW then return end
+    -- Character as near its place as fits with World to its right, World just after it
+    local ncx = math.max(screenL, math.min(cx, screenL + screenW - wW - gap - cW))
+    local nwx = ncx + cW + gap
+    for _, mv in ipairs({ { cw, ncx - cx }, { ww, nwx - wx } }) do
+        local w, d = mv[1], mv[2]
+        if d ~= 0 then
+            w:setX(w:getX() + d)
+            w._lastSetX = w:getX()
+            -- (the right-edge anchor moves with it: a drawer's slide places the window from it)
+            if w._anchorRightEdge then w._anchorRightEdge = w._anchorRightEdge + d end
+        end
+    end
+end
+
+--- A drag's release (this window's list and the World window's): each drag's press picked the row in the list it
+--- leaves, and a pick left on a thing that has gone turns that list's band into Take marked / Move marked, whose
+--- first press moves nothing. So the list lets go of the dragged rows' picks, as the game's own list does on a
+--- release outside it (ISInventoryPane:onMouseUpOutside). x, y: the release inside the list (onMouseUp), where
+--- the picks stay when the rows were let go over their own list (nothing moved; not over an XFER button);
+--- nil: a release outside it, where they always go. (QA B5-10)
+function ZeD_CharacterWindow.letGoOfDragged(content, items, srcInv, x, y)
+    if not (content and items and #items > 0) then return end
+    if x then
+        -- the list under the release: a column's container, else the list's own
+        local inv = content._inventory
+        for _, cs in ipairs(content._colStates or {}) do
+            if cs.renderX and cs.renderW and x >= cs.renderX and x < cs.renderX + cs.renderW then inv = cs.inventory; break end
+        end
+        local zone = content.hitZoneAt and content:hitZoneAt(x, y)
+        local xfer = zone and type(zone.id) == "string" and zone.id:sub(1, 5) == "xfer:"
+        if inv == (srcInv or content._inventory) and not xfer then return end
+    end
+    -- (the main list's table and a column's alias one another: each table is emptied once)
+    local seen, left = {}, false
+    local function letGo(t)
+        if not t or seen[t] then return end
+        seen[t] = true
+        for _, it in ipairs(items) do t[it] = nil end
+        for _ in pairs(t) do left = true; break end
+    end
+    letGo(content._selectedItems)
+    for _, cs in ipairs(content._colStates or {}) do
+        letGo(cs.selectedItems)
+        for _, it in ipairs(items) do if cs.lastClickedItem == it then cs.lastClickedItem = nil end end
+    end
+    for _, it in ipairs(items) do if content._lastClickedItem == it then content._lastClickedItem = nil end end
+    -- (nothing picked anymore: the card's "rows are being picked" hold goes too, as ZeD's own clear does)
+    if not left then content._padMarks = nil end
+end
+
 local function applyCharState(win, cs)
     local T = ZeD.T
     local screenW, screenH, screenL, screenT = ZeD.screenOf(win)
@@ -265,8 +339,26 @@ local function applyCharState(win, cs)
     local w = T.px(wU)
     local h = math.max(win.minimumHeight or T.px(220), math.min(T.px(cs.h or 600), screenH - T.px(20)))
     if y + h > screenT + screenH then y = math.max(screenT, screenT + screenH - h) end
+    -- Where not even the smallest inventory fits beside a full card at the kept (right) edge, the saved 444-unit width
+    -- would be clamped wider than the window was: work out the fresh-open width from the kept edge BEFORE the clamp
+    -- (QA B9-2)
+    local preFrom, preTo
+    local keptEdge = T.px(cs.anchorRightEdge or (xU + wU))   -- (the saved right edge, before wU can change)
+    if ZeD.Scale and ZeD.Scale.fitInvW then
+        local _, noRoom = ZeD.Scale.fitInvW(T, math.min(win._maxWinW or math.floor(screenW * 0.5), keptEdge - screenL), TAB_STRIP_W + CONTAINER_STRIP_W)
+        if noRoom then
+            local freshU = ZeD.Scale.fitInvW(T, math.min(win._maxWinW or math.floor(screenW * 0.5), math.floor(screenW / 2) - T.px(5)), TAB_STRIP_W + CONTAINER_STRIP_W)
+            if type(freshU) == "number" and wU - TAB_STRIP_W - CONTAINER_STRIP_W > freshU then
+                preFrom, preTo = wU - TAB_STRIP_W - CONTAINER_STRIP_W, freshU
+                wU = TAB_STRIP_W + freshU + CONTAINER_STRIP_W
+                local w2 = T.px(wU)
+                x = x + w - w2         -- (the right edge stays)
+                w = w2
+            end
+        end
+    end
     -- Right-edge anchor follows x: keep the saved anchor/x relationship, shift both if clamped
-    local anchor = T.px(cs.anchorRightEdge or (xU + wU))
+    local anchor = keptEdge
     local clampedX = math.max(screenL, math.min(x, screenL + screenW - w))
     anchor = anchor + (clampedX - x)
     x = clampedX
@@ -282,6 +374,8 @@ local function applyCharState(win, cs)
         x = math.max(screenL, x + w - w2)
         w = w2
     end
+    -- (narrowed before the clamp above: the saved width is still the one it came from) (QA B9-2)
+    if preTo then win._fitFromInvW, win._fitInvW = preFrom, preTo end
     win:setX(x)
     win:setY(y)
     win:setWidth(w)
@@ -295,6 +389,10 @@ local function applyCharState(win, cs)
     win._baseInvW         = restoredInvW                        -- design units
     win._prevDesiredW     = nil  -- let first frame compute fresh
     fitCharToScreen(win)         -- (and the window's own minimums against the screen)
+    -- (pushed off its kept place to stay on screen: then it may sit on the World window, ZeD_CharacterWindow.unpilePair)
+    -- (QA B5-7)
+    win._restorePushed = win:getX() ~= T.px(xU) or nil
+    if ZeD_CharacterWindow.unpilePair then ZeD_CharacterWindow.unpilePair(win) end
     -- Restore active tab
     if cs.activeTab then
         win._activeTab = cs.activeTab
@@ -594,6 +692,12 @@ local function mcToggleContainer(win, content, cIdx)
                 -- else: no other containers, can't hide (nothing to show)
             end
         else
+            -- (KISS #10: Ctrl-click or hold A on main while a bag is on show alone adds main beside it: the shown bag
+            -- becomes a column first, so main does not take its place)
+            if #win._mcSelected == 0 and view and view ~= 1 and containers[view] then
+                win._mcSelected[1] = view
+                enterMultiContainer(win, content)
+            end
             win._mainVisible = true
             -- (main lit means main is listed: a bag the pad showed does not stay the list under it,
             -- and what was selected there does not stay selected unseen)
@@ -612,10 +716,16 @@ local function mcToggleContainer(win, content, cIdx)
         end
     else
         -- Non-main container: toggle in/out of MC selection
+        local shown = win._viewedContainer
         win._viewedContainer = nil
 
         local selected = win._mcSelected
         local wasEmpty = #selected == 0
+        -- (KISS #10: a bag on show alone, main hidden, becomes a column first, so the one added goes beside it
+        -- rather than in its place)
+        if wasEmpty and not win._mainVisible and shown and shown ~= 1 and shown ~= cIdx and containers[shown] then
+            selected[1] = shown
+        end
 
         local idx = nil
         for i, v in ipairs(selected) do
@@ -695,6 +805,23 @@ local function mcToggleContainer(win, content, cIdx)
     end
 end
 
+-- (KISS #10, the Character window too) A plain click on a bag's picture on Loot: that bag alone, as the pad's tap A
+-- shows it. Any columns close, nothing stays picked; main's own button shows main alone the same way. A Ctrl-click
+-- or the pad's hold A after it adds a column beside it (mcToggleContainer). A module field, not a local (this file is
+-- near Kahlua's limit).
+function ZeD_CharacterWindow._showAlone(win, content, cIdx)
+    if not (win and content and win._containers and win._containers[cIdx]) then return end
+    local hadCols = #(win._mcSelected or {}) > 0
+    if hadCols then exitMultiContainer(win, content) end
+    win._activeContainer = cIdx
+    win._viewedContainer = (cIdx ~= 1) and cIdx or nil
+    win._mainVisible = cIdx == 1
+    content._selectedItems = {}
+    content._lastClickedItem = nil
+    -- (the columns' stops go with them)
+    if hadCols and _syncRingZonesToActiveTab then _syncRingZonesToActiveTab(win, content) end
+end
+
 -- Active scroll dispatch — each scrollable tab has its own scroll state
 local function getActiveScroll(win)
     if win._activeTab == "health"  then return win._healthScroll end
@@ -708,15 +835,15 @@ local function getActiveScroll(win)
             return ZeD.JournalReaders and ZeD.JournalReaders.scroll(win) or nil
         end
         if subIdx == 4 then return nil end    -- Recipes: scroll handled by CraftingCore
-        if subIdx == 5 then                   -- Loadouts (ZeD_JournalLists)
-            return ZeD.JournalLists and ZeD.JournalLists.scroll(win) or nil
+        if ZeD.JournalTab.pageDef(subIdx) then   -- an add-on's page (ZeD.JournalTab.addPage)
+            return ZeD.JournalTab.pageScroll(win)
         end
         return win._journalScroll
     end
     if win._activeTab == "identity" then return win._identityScroll end
     if win._activeTab == "equip"    then
-        -- the loadouts' to-do scrolls on its own (ZeD_EquipLoadout)
-        return (ZeD.EquipLoadout and ZeD.EquipLoadout.scrollFor(win)) or win._equipScroll
+        -- an add-on's takeover of the drawer scrolls on its own (ZeD.EquipmentTab.addSection)
+        return (ZeD.EquipmentTab and ZeD.EquipmentTab.extScroll(win)) or win._equipScroll
     end
     return ZeD_CharacterWindow.extScroll(win)
 end
@@ -724,11 +851,12 @@ end
 local CHAR_TABS = {
     -- key = ZeD's word for the tab, vkey = vanilla's own where it has the same word;
     -- the tab's name is read where it is shown (ZeD_CharacterWindow.tabLabel), so the language applies.
-    { id = "loot",     key = "UI_ZeD_Char_TabLoot",      group = 1, glyph = "L", iconName = "loot-tab-white" },
+    -- (the game's page words for his bags, Info and Temperature, the director's pick; the ids stay: KISS #59)
+    { id = "loot",     vkey = "IGUI_Controller_Inventory", group = 1, glyph = "L", iconName = "loot-tab-white" },
     { id = "equip",    key = "UI_ZeD_Char_TabEquipment", group = 1, glyph = "E", iconName = "equipment-tab-white" },
     { id = "health",   vkey = "IGUI_XP_Health",          group = 1, glyph = "H", iconName = "health-tab-white" },
-    { id = "thermal",  key = "UI_ZeD_Char_TabThermal",   group = 1, glyph = "T", iconName = "thermal-tab-white" },
-    { id = "identity", key = "UI_ZeD_Char_TabIdentity",  group = 2, glyph = "I", iconName = "identy-tab-white" },
+    { id = "thermal",  vkey = "IGUI_XP_ClothingIns",     group = 1, glyph = "T", iconName = "thermal-tab-white" },
+    { id = "identity", vkey = "IGUI_XP_Info",            group = 2, glyph = "I", iconName = "identy-tab-white" },
     { id = "journal",  key = "UI_ZeD_Char_TabJournal",   group = 2, glyph = "J", iconName = "journal-tab-white" },
     { id = "skills",   vkey = "IGUI_XP_Skills",          group = 2, glyph = "S", iconName = "skills-tab-white" },
     -- Radio is contextual: visible only while the player carries an equipped
@@ -796,6 +924,28 @@ local function composeCharHealth(win)
     win._titleHelp = win._hpHelpS
 end
 
+-- The load in the title bar while the inventory side did not draw last frame (the tab drawer over the whole
+-- window): its heading, which says the load, is off screen, so the title says it (QA's visual noise audit 1,
+-- Nov 20 2026). The side sets win._invDrew each frame it draws; the window's prerender runs before it.
+function ZeD_CharacterWindow.titleLoadFallback(win)
+    local drew = win._invDrew
+    win._invDrew = false
+    if drew or not win._playerObj then return end
+    local p = win._playerObj
+    local txt = ZeD.Atoms.loadText(p:getInventory():getCapacityWeight(), p:getMaxWeight())
+    -- (the pins are built here too while the side does not draw, so a rolled-up side or a drawer over the window does
+    -- not freeze their numbers; the list is made again, pins then the one load entry kept on the window, so the load
+    -- never shows twice) (QA B6-17, beast W8)
+    local stats = {}
+    win._pinnedSkills = ZeD.Pins.skillNames(p)
+    for _, st in ipairs(ZeD.Pins.stats(p)) do stats[#stats + 1] = st end
+    local ls = win._loadStat
+    if not ls then ls = { noMark = true }; win._loadStat = ls end
+    ls.text = txt
+    stats[#stats + 1] = ls
+    win.titleStats = stats
+end
+
 --- A tab that another file adds: ZeD's own extras (CookingTab, ServerTab) and
 --- ZeD's support for other mods (ZeD/ModSupport/<mod id>.lua, loaded only when
 --- that mod is on). def: id, label(), group, iconName, after (a tab id),
@@ -815,6 +965,14 @@ function ZeD_CharacterWindow.addTab(def)
     end
     table.insert(CHAR_TABS, at, def)
 end
+-- The window's parts an add-on may read (1.0 add-on API, ZeD_AddonAPI.lua), instead of its fields:
+--- The tab drawer's panel (an add-on's own child panels, a search box, go on it), or nil.
+function ZeD_CharacterWindow.drawerPanel(win) return win and win._drawerPanel or nil end
+--- True while an item card is open in the drawer (over the tab).
+function ZeD_CharacterWindow.cardOpen(win) return win ~= nil and win._drawerItem ~= nil end
+--- The id of the tab showing ("equip", "journal", an added tab's id), or nil.
+function ZeD_CharacterWindow.activeTab(win) return win and win._activeTab or nil end
+
 -- The added tabs' dispatchers live on the module, not as locals: they are
 -- called from the window's own functions, which are near Kahlua's limit of locals.
 function ZeD_CharacterWindow.extScroll(win)
@@ -1084,6 +1242,20 @@ local function _switchTabForNav(win, content, tabId)
     if win._activeTab == tabId then
         -- (a drawer folded by the pointer keeps its tab selected: A on that tab brings it back)
         if ZeD.Halves and ZeD.Halves.foldedTab and ZeD.Halves.foldedTab(win) == tabId then ZeD.Halves.showAll(win); return true end
+        -- A on the tab already open folds it, as a click on it does (the strip's same-tab branch) (QA K2-4)
+        if tabId ~= "loot" and win._drawerOpen and win._drawerMode == "tab" then
+            if not win._invDrawerOpen then
+                win._invDrawerOpen = true
+                win._invDrawerTargetW = ZeD.T.px(win._baseInvW or 372)
+            end
+            win._activeTab  = "loot"
+            win._drawerOpen = false
+            win._drawerMode = nil
+            win._tabUnder   = nil
+            if tabId == "equip" then win._equipSelected = nil; win._equipClickWait = nil end
+            _syncRingZonesToActiveTab(win, content)
+            return true
+        end
         return false
     end
     local T = ZeD.T
@@ -1151,6 +1323,72 @@ local function _switchTabForNav(win, content, tabId)
     content._lastClickedItem = nil
     _syncRingZonesToActiveTab(win, content)
     return true
+end
+
+-- The belt's bag button (ZeD_Belt.lua): the open window on Loot with one bag alone, as a click on that bag's strip
+-- button shows it (_showAlone). inv: the bag's ItemContainer. False when the window is shut or the bag is not on
+-- the strip. Module fields, not locals (this file is near Kahlua's limit). (Belt row, the director, Nov 22 2026)
+function ZeD_CharacterWindow.containerIndex(pn, inv)
+    local win = _charWins[pn or 0]
+    for i, c in ipairs(win and win._containers or {}) do
+        if c.inventory == inv then return i end
+    end
+    return nil
+end
+-- (QA belt row run, Nov 22 2026) A bag not in the window's list yet (the list is rebuilt twice a second: a bag just
+-- put on, a window still being built) is kept as pending on the window, win._bagAlonePending, and the strip's draw
+-- applies it on the first frame whose list has it (_applyBagPending). It gives up after BAG_PENDING_MS or
+-- BAG_PENDING_FRAMES, whichever is later, and shows the main inventory instead. Returns true when shown or pending.
+ZeD_CharacterWindow.BAG_PENDING_MS, ZeD_CharacterWindow.BAG_PENDING_FRAMES = 1500, 90
+function ZeD_CharacterWindow.showBagAlone(pn, inv)
+    local win = _charWins[pn or 0]
+    if not (win and inv) then return false end
+    local content = win._mainContent
+    local idx = ZeD_CharacterWindow.containerIndex(pn, inv)
+    if not (content and idx) then
+        -- (not on the strip yet: wait for it; the list is rebuilt on the next frame, win._containerTimer = 30)
+        win._bagAlonePending = { inv = inv, frames = 0, untilMs = getTimestampMs() + ZeD_CharacterWindow.BAG_PENDING_MS }
+        win._containerTimer = 30
+        return true
+    end
+    win._bagAlonePending = nil
+    -- (the strip's show-alone is a Loot tab click: an open tab drawer folds back to Loot first)
+    if win._activeTab ~= "loot" then _switchTabForNav(win, content, "loot") end
+    ZeD_CharacterWindow._showAlone(win, content, idx)
+    return true
+end
+-- A pending bag (showBagAlone above), tried once per frame from the strip's draw after its list refresh: shown when
+-- the list has it, else counted; past both bounds the main inventory shows alone and the wait ends.
+function ZeD_CharacterWindow._applyBagPending(win, content)
+    local pend = win and win._bagAlonePending
+    if not (pend and content) then return end
+    for i, c in ipairs(win._containers or {}) do
+        if c.inventory == pend.inv then
+            win._bagAlonePending = nil
+            if win._activeTab ~= "loot" then _switchTabForNav(win, content, "loot") end
+            ZeD_CharacterWindow._showAlone(win, content, i)
+            return
+        end
+    end
+    pend.frames = pend.frames + 1
+    if pend.frames >= ZeD_CharacterWindow.BAG_PENDING_FRAMES and getTimestampMs() >= pend.untilMs then
+        win._bagAlonePending = nil
+        if win._activeTab ~= "loot" then _switchTabForNav(win, content, "loot") end
+        ZeD_CharacterWindow._showAlone(win, content, 1)
+        return
+    end
+    -- (ask for a fresh list on the next frame while waiting, not only every 500 ms)
+    win._containerTimer = 30
+end
+-- true while the window shows that bag alone on Loot, or is about to (pending): the bag button's second click then
+-- closes the pair
+function ZeD_CharacterWindow.showsBagAlone(pn, inv)
+    local win = _charWins[pn or 0]
+    if not win then return false end
+    local pend = win._bagAlonePending
+    if pend and pend.inv == inv then return true end
+    local idx = ZeD_CharacterWindow.containerIndex(pn, inv)
+    return idx ~= nil and win._activeTab == "loot" and win._activeContainer == idx and #(win._mcSelected or {}) == 0
 end
 
 -- Forward-declare _buildInvRowFocusables so _buildLootFocusables'
@@ -1608,7 +1846,11 @@ _buildInvRowFocusables = function(win)
     -- (Nov 14 2026, punch list 202: an empty container still has its column's view button and Filter: no rows,
     -- but those stops stay, so Right from the strip lands on them and not on the footer's Take all)
     if not items or #items == 0 then
-        return ZeD.InventoryRenderer.toggleElements(c._viewToggleRects)
+        -- (punch list 256: every category folded leaves no rows, but their headings stay stops to open them by)
+        local els = ZeD.InventoryRenderer.catElements(c._useGroups and c._catOrder or nil, c._stackedGroups, c._itemRenderYMap,
+            0, ZeD.T.px(200), c._rowView, nil, nil, c._inventory)
+        for _, e in ipairs(ZeD.InventoryRenderer.toggleElements(c._viewToggleRects)) do els[#els + 1] = e end
+        return els
     end
     local elements = {}
     -- Bounds must be distinct per element so the cone-nav algorithm can
@@ -1624,7 +1866,11 @@ _buildInvRowFocusables = function(win)
         local item = items[i]
         local yCoord = yMap[item] or (i * rowH)
         elements[#elements + 1] = {
-            x = (xMap[item] or 0), y = yCoord, w = gcell or T.px(200), h = gcell or rowH,
+            -- (Nov 15 2026, add-on hooks: a cell an add-on's layout spans over several squares has its own size,
+            -- GridLayout.lua; without one the maps are nil and every cell is gcell square, as before)
+            x = (xMap[item] or 0), y = yCoord,
+            w = (c._itemRenderWMap and c._itemRenderWMap[item]) or gcell or T.px(200),
+            h = (c._itemRenderHMap and c._itemRenderHMap[item]) or gcell or rowH,
             id = "invrow:" .. tostring(i),
             item = item,
             itemIndex = i,
@@ -1720,6 +1966,10 @@ _buildInvRowFocusables = function(win)
     for _, e in ipairs(ZeD.InventoryRenderer.headElements(c._openHeads, yMap, 0, T.px(200), c._rowView, nil, nil, c._inventory)) do
         elements[#elements + 1] = e
     end
+    -- a category's heading: a stop of its own (Nov 16 2026, punch list 256; A folds or opens it)
+    for _, e in ipairs(ZeD.InventoryRenderer.catElements(c._useGroups and c._catOrder or nil, c._stackedGroups, yMap, 0, T.px(200), c._rowView, nil, nil, c._inventory)) do
+        elements[#elements + 1] = e
+    end
     -- Seed first-item focus so accent paints immediately on section enter
     -- (before D-pad fires its first onFocus).
     -- Seed only when nothing is remembered: a rebuild (scroll, an item gone)
@@ -1782,7 +2032,10 @@ _buildCharacterMCColumnFocusables = function(win, slot)
         local item = items[i]
         local yCoord = yMap[item] or (i * rowH)
         elements[#elements + 1] = {
-            x = (xMap[item] or colX), y = yCoord, w = gcell or colW, h = gcell or rowH,
+            -- (Nov 15 2026, add-on hooks: a spanned cell's own size, GridLayout.lua; nil maps without one)
+            x = (xMap[item] or colX), y = yCoord,
+            w = (cs.itemRenderWMap and cs.itemRenderWMap[item]) or gcell or colW,
+            h = (cs.itemRenderHMap and cs.itemRenderHMap[item]) or gcell or rowH,
             id = "mcrow:" .. slot .. ":" .. tostring(i),
             item = item,
             itemIndex = i,
@@ -1863,6 +2116,10 @@ _buildCharacterMCColumnFocusables = function(win, slot)
     for _, e in ipairs(ZeD.InventoryRenderer.headElements(cs.openHeads, yMap, colX, colW, cs.rowView, slot, cs.containerIdx, cs.inventory)) do
         elements[#elements + 1] = e
     end
+    -- a category's heading: a stop of its own (Nov 16 2026, punch list 256; A folds or opens it)
+    for _, e in ipairs(ZeD.InventoryRenderer.catElements(cs.catHeads, cs.catGroups, yMap, colX, colW, cs.rowView, slot, cs.containerIdx, cs.inventory)) do
+        elements[#elements + 1] = e
+    end
     -- rows out of the column's view: for the column's own Up / Down only
     ZeD.Input.Focus.markOffscreen(elements, cs.rowView)
     -- the column's view button
@@ -1905,6 +2162,7 @@ local function _charMCColumnDirty(win, slot, cs)
     local nToggles = (cs.viewToggleRects and #cs.viewToggleRects or 0) + 4096 * ZeD.InventoryRenderer.filterGen(win._mainContent)   -- (the Filter's stops move)
     if snap and snap.n == n and snap.scrollPos == scrollPos and snap.y1 == y1
        and snap.gridCell == cs.gridCell and snap.renderX == cs.renderX
+       and snap.glg == cs.gridLayoutGen   -- (Nov 15 2026, add-on hooks: a new add-on layout moves the cells)
        and snap.renderW == cs.renderW and snap.rowH == ZeD.T.rowH
        and snap.containerIdx == cs.containerIdx and snap.nToggles == nToggles
        and snap.vb == (cs.rowView and cs.rowView.bottom) then   -- (the view: which rows are out of it)
@@ -1919,7 +2177,7 @@ local function _charMCColumnDirty(win, slot, cs)
     for i = 1, n do copy[i] = items[i] end
     win._lastMCSnap[slot] = {
         n = n, items = copy, scrollPos = scrollPos, y1 = y1,
-        gridCell = cs.gridCell, renderX = cs.renderX, renderW = cs.renderW,
+        gridCell = cs.gridCell, renderX = cs.renderX, renderW = cs.renderW, glg = cs.gridLayoutGen,
         rowH = ZeD.T.rowH, containerIdx = cs.containerIdx, nToggles = nToggles,
         vb = cs.rowView and cs.rowView.bottom,
     }
@@ -2063,6 +2321,13 @@ local function _equipSlotOnActivate(w, el)
         }
     end
 end
+-- A on an empty slot (a list row or a doll box): its list of what fits, at the slot (the director's call 5)
+local function _equipEmptyOnActivate(w, el)
+    local p = w._itemDrawerPanel
+    local ax = (p and p:getAbsoluteX() or 0) + (el.x or 0) + math.floor((el.w or 0) / 2)
+    local ay = (p and p:getAbsoluteY() or 0) + (el.y or 0) + (el.h or 0)
+    ZeD.EquipmentTab.openWearMenu(w, el.slotType, ax, ay)
+end
 local function _equipSlotOnContextMenu(w, el)
     -- Gamepad X opens the same ZeD context menu RMB does
     -- (parity with inv-row context menu pattern). Anchored at the
@@ -2119,8 +2384,9 @@ end
 local function _equipFindHit(el) return el.item ~= nil end
 
 local function _buildEquipmentFocusables(win)
-    -- the loadouts' to-do holds the drawer (ZeD_EquipLoadout): its stops alone
-    if win and ZeD.EquipLoadout and ZeD.EquipLoadout.todoOpen(win) then return ZeD.EquipLoadout.focusables(win) end
+    -- an add-on's takeover holds the drawer (ZeD.EquipmentTab.addSection): its stops alone
+    local takeoverEls = win and ZeD.EquipmentTab and ZeD.EquipmentTab.extTakeoverFocusables(win)
+    if takeoverEls then return takeoverEls end
     local elements = {}
 
     -- CARD MODE branch: the Equip tab's own item card (a ZeD_ItemCard in the
@@ -2385,8 +2651,8 @@ local function _buildEquipmentFocusables(win)
         end
     end
 
-    -- The doll's empty slots: stops for the pad so moves keep to its columns
-    -- and rows; nothing to open (no onActivate).
+    -- The doll's empty slots, and the list's empty rows: stops for the pad (the doll's moves keep to its
+    -- columns and rows); A opens the list of what fits (the director's call 5, Nov 25 2026)
     for _, z in ipairs((not finding) and win and win._equipDollEmpty or {}) do
         elements[#elements + 1] = {
             x = z.x, y = z.y, w = z.w, h = z.h,
@@ -2394,23 +2660,80 @@ local function _buildEquipmentFocusables(win)
             onFocus = _equipStopOnFocus,
             onDpadDir = _equipDollDpad,
             dpadExits = true,   -- (Up / Down and the doll's outer edge say false: the D-pad leaves)
+            onActivate = _equipEmptyOnActivate,
+        }
+    end
+    for _, z in ipairs((not finding) and win and win._equipListEmpty or {}) do
+        elements[#elements + 1] = {
+            x = z.x, y = z.y, w = z.w, h = z.h,
+            id = "equipslot:" .. z.type, slotType = z.type,
+            onFocus = _equipStopOnFocus,
+            onDpadDir = _equipDollDpad,
+            dpadExits = true,
+            onActivate = _equipEmptyOnActivate,
         }
     end
 
-    -- the loadouts' fold under the doll and the lists (ZeD_EquipLoadout), and where the focus lands after its to-do
-    if win and ZeD.EquipLoadout then ZeD.EquipLoadout.barFocusables(win, elements) end
-    if win and ZeD.EquipLoadout then ZeD.EquipLoadout.land(win, elements) end
+    -- an add-on's sections under the doll and the lists (ZeD.EquipmentTab.addSection), and where each lands the focus
+    if win and ZeD.EquipmentTab then ZeD.EquipmentTab.extFocusables(win, elements) end
     -- Back from a card: focus returns to the slot or row that opened it
+    local equipGone = nil
     if win and win._equipCardSeed and not win._equipSelected then
         local want = "equipslot:" .. tostring(win._equipCardSeed)
         win._equipCardSeed = nil
+        equipGone = want
         for i, el in ipairs(elements) do
             if el.id == want then
                 elements._focusIdx = i
                 win._gpFocusedEquipSlot = el.slotType
+                equipGone = nil
                 break
             end
         end
+    end
+    -- A worn thing gone from its slot (the card's Unequip or Drop, or the action finishing after): the focus goes to
+    -- the next filled slot down, else the one above, not to the heading at the top (the tab's view follows the focus).
+    -- win._equipFilledOrder is the filled slots' order as last built.
+    if win and not finding and not elements._focusIdx then
+        local cur = win._gpFocusedEquipSlot
+        if not equipGone and cur ~= nil and string.sub(tostring(cur), 1, 2) ~= "__" then equipGone = "equipslot:" .. tostring(cur) end
+        local order = win._equipFilledOrder
+        local k = nil
+        for i = 1, (equipGone and order) and #order or 0 do
+            if order[i] == equipGone then k = i; break end
+        end
+        -- (only a slot the last build had filled; looked for in this build's stops only then)
+        local have = nil
+        if k then
+            have = {}
+            for i, el in ipairs(elements) do if el.id ~= nil then have[el.id] = i end end
+            if have[equipGone] then k = nil end
+        end
+        if k then
+            local pick = nil
+            for i = k + 1, #order do
+                if have[order[i]] then pick = have[order[i]]; break end
+            end
+            if not pick then
+                for i = k - 1, 1, -1 do
+                    if have[order[i]] then pick = have[order[i]]; break end
+                end
+            end
+            if pick then
+                elements._focusIdx = pick
+                win._gpFocusedEquipSlot = elements[pick].slotType
+            end
+        end
+    end
+    if win and not finding then
+        -- (two lists swapped each build: nothing made a frame)
+        local filled = win._equipFilledSpare or {}
+        for i = #filled, 1, -1 do filled[i] = nil end
+        for _, el in ipairs(elements) do
+            if el.item ~= nil and string.sub(tostring(el.id), 1, 10) == "equipslot:" then filled[#filled + 1] = el.id end
+        end
+        if #filled > 0 then win._equipFilledSpare, win._equipFilledOrder = win._equipFilledOrder, filled
+        else win._equipFilledSpare = filled end
     end
     -- after a Find clear or the keyboard's Accept: the field, or the first matching slot
     if TF and win then TF.land(win, "equip", elements, _equipFindHit) end
@@ -2428,26 +2751,54 @@ end
 -- exercise list open the stops are its rows instead (the current exercise first; A
 -- picks, B shuts it); shutting it returns the pad to the box. The band is pinned, so
 -- its stops are bandStop (the body's scroll-follow ignores them). Start keeps the
--- focus after it is pressed (same id, nothing rebuilt).
+-- focus after it is pressed (same id, nothing rebuilt). With a part to treat
+-- (win._healthFooterMode "treat") the stops are the part pop-up (health:treatPart,
+-- its rows health:treatRow:<part>) and Treat (health:treat), the same pattern.
 local function _buildHealthBandFocusables(win)
     local bz = win and win._healthBand
     if not bz or not bz.box.w then return {} end
     local H = ZeD.HealthTab
     local elements = {}
+    -- with a part to treat the band is the treatment's: the part pop-up and Treat, the same pattern (the director,
+    -- Nov 23 2026)
+    local treat = win._healthFooterMode == "treat"
     if win._healthMenuOpen and win._healthMenuZones then
-        local sel = H.selectedExercise(win)
+        local sel
+        if treat then
+            local r = H.selectedTreatPart(win)
+            sel = r and r.name
+        else
+            sel = H.selectedExercise(win)
+        end
         for i, z in ipairs(win._healthMenuZones) do
             elements[#elements + 1] = {
                 x = z.x, y = z.y, w = z.w, h = z.h,
-                id = "health:menuRow:" .. tostring(z.id),
+                id = (treat and "health:treatRow:" or "health:menuRow:") .. tostring(z.id),
                 menuRowId = z.id,
                 onFocus = function(w, el) end,
-                onActivate = function(w, el) H.closeMenu(w, el.menuRowId) end,
+                onActivate = treat and function(w, el) H.pickTreatPart(w, el.menuRowId) end
+                    or function(w, el) H.closeMenu(w, el.menuRowId) end,
                 onCancel = function(w, el) H.closeMenu(w) end,
             }
             if z.id == sel then elements._focusIdx = i end
         end
         elements._menuRows = true
+        return elements
+    end
+    if treat then
+        elements[1] = {
+            x = bz.box.x, y = bz.box.y, w = bz.box.w, h = bz.box.h,
+            id = "health:treatPart", bandStop = true,
+            onFocus = function(w, el) end,
+            onActivate = function(w, el) H.openMenu(w) end,
+        }
+        elements[2] = {
+            x = bz.start.x, y = bz.start.y, w = bz.start.w, h = bz.start.h,
+            id = "health:treat", bandStop = true,
+            promptA = ZeD.tr("UI_ZeD_Health_Treat"),
+            onFocus = function(w, el) end,
+            onActivate = function(w, el) H.treatSelected(w) end,
+        }
         return elements
     end
     elements[1] = {
@@ -2632,13 +2983,22 @@ local function _buildHealthFocusables(win)
     for i = 1, #parts do elements[#elements + 1] = parts[i] end
     local injuries = _buildHealthInjuryFocusables(win)
     for i = 1, #injuries do elements[#elements + 1] = injuries[i] end
+    -- Entering Health, the pad's first stop is the worst wound (the injury rows come worst first), once per entry so
+    -- it never snaps back on a rebuild; the flag clears when the tab changes (_buildPanelFocusables). (KISS #29)
+    if not win._healthPadSeeded and #elements > 0 then
+        win._healthPadSeeded = true
+        for i = 1, #elements do
+            local id = elements[i].id
+            if type(id) == "string" and id:sub(1, 7) == "injury:" then elements._focusIdx = i; break end
+        end
+    end
     -- the fill blocks' heads and rows (ZeD_TabFill): a Regularity row picks that exercise
     -- for the band; the moodle, Fitness and strain rows only read
     local fill = ZeD.TabFill and ZeD.TabFill.focusables(win, "health", win._healthView) or {}
     for i = 1, #fill do elements[#elements + 1] = fill[i] end
     for i = 1, #band do
         elements[#elements + 1] = band[i]
-        if win._healthReturnToMenu and band[i].id == "health:exercise" then
+        if win._healthReturnToMenu and (band[i].id == "health:exercise" or band[i].id == "health:treatPart") then
             elements._focusIdx = #elements
             win._healthReturnToMenu = nil
         end
@@ -2941,6 +3301,8 @@ local function _buildJournalGroupFocusables(win)
     local zones = win and win._journalGroupZones
     if not zones or #zones == 0 then return {} end
     local elements = {}
+    -- Up and Down step through the log's rows, those out of view too, before Save or the header (QA J41, Nov 27 2026)
+    local rowDpad = ZeD.JournalTab and ZeD.JournalTab.rowDpad
     for _, z in ipairs(zones) do
         elements[#elements + 1] = {
             x = z.x, y = z.y, w = z.w, h = z.h,
@@ -2948,6 +3310,7 @@ local function _buildJournalGroupFocusables(win)
             isDisclosure = true,
             journalKind = "group",
             groupKey = z.id,
+            onDpadDir = rowDpad,
             onFocus = function(w, el) end,
             -- A toggles expand/collapse (= LMB on header, mouse parity).
             onActivate = function(w, el)
@@ -2968,6 +3331,8 @@ local function _buildJournalDeleteFocusables(win)
     if not zones or #zones == 0 then return {} end
     local elements = {}
     local JT = ZeD.JournalTab
+    -- Up and Down step to the next row's stop, out of view too, before Save or the header (QA J41, Nov 27 2026)
+    local rowDpad = JT and JT.rowDpad
     for _, z in ipairs(zones) do
       if not (JT and JT.inPadReach) or JT.inPadReach(win, z) then
         elements[#elements + 1] = {
@@ -2975,6 +3340,7 @@ local function _buildJournalDeleteFocusables(win)
             id = "journal:del:" .. tostring(z.entryIdx),
             journalKind = "delete",
             entryIdx = z.entryIdx,
+            onDpadDir = rowDpad,
             onFocus = function(w, el) end,
             onActivate = function(w, el)
                 -- the entry is asked about first (the Journal tab's question band), when the tab has one
@@ -2991,19 +3357,44 @@ local function _buildJournalDeleteFocusables(win)
     return elements
 end
 
--- Journal page content aggregator: the kills disclosure, the tag picks under
--- the write box, the month group headers, each entry's tags and delete cross
--- (in its head row, right of the date: the D-pad walks them left and right),
--- then Save in the page's band. X on any of them clears the search. Text entry
--- stays mouse-only (no text input is a stop).
+-- Journal page: the write box (punch list 252). A opens the pad keyboard on it; the keyboard's
+-- RT or B gives the pad back to the box.
+local function _journalWriteActivate(w, el)
+    local KB = ZeD.Keyboard
+    local pn = (w._playerObj and w._playerObj:getPlayerNum()) or w.playerNum or 0
+    if KB and KB.edit then KB.edit(w._journalInput, pn) end
+end
+local function _buildJournalWriteFocusable(win)
+    local z = win and win._journalWriteZone
+    if not z or (z.w or 0) <= 0 or not (win._journalInput and win._journalInput:isVisible()) then return nil end
+    return {
+        x = z.x, y = z.y, w = z.w, h = z.h,
+        id = "journal:__write",
+        journalKind = "write",
+        promptA = ZeD.tr("UI_ZeD_Inv_PromptType"),
+        onFocus = function(w, el) end,
+        onActivate = _journalWriteActivate,
+    }
+end
+
+-- Journal page content aggregator: the kills disclosure, the write box, the
+-- tag picks under it, the Into picker (a carried notebook), the month group
+-- headers, each entry's tags and delete cross (in its head row, right of the
+-- date: the D-pad walks them left and right), then Save in the page's band.
+-- X on any of them clears the search. A on the write box opens the pad keyboard.
 local function _buildJournalSubContent(win)
     if not win then return {} end
     -- a question is up (delete an entry?): its two answers are the only stops (Cancel first; B cancels)
     local JT = ZeD.JournalTab
     if win._journalAsk and JT and JT.askFocusables then return JT.askFocusables(win) end
     local elements = _buildJournalKillsFocusable(win)
+    local write = _buildJournalWriteFocusable(win)
+    if write then elements[#elements + 1] = write end
     local tags = JT and JT.tagFocusables and JT.tagFocusables(win) or {}
     for i = 1, #tags do elements[#elements + 1] = tags[i] end
+    -- Into (punch list 254): A steps the log only, then each carried notebook
+    local into = ZeD.JournalReaders and ZeD.JournalReaders.intoFocusable and ZeD.JournalReaders.intoFocusable(win)
+    if into then elements[#elements + 1] = into end
     local groups = _buildJournalGroupFocusables(win)
     for i = 1, #groups do elements[#elements + 1] = groups[i] end
     local dels = _buildJournalDeleteFocusables(win)
@@ -3012,6 +3403,8 @@ local function _buildJournalSubContent(win)
     local save = _buildJournalSaveFocusable(win)
     if save[1] then elements[#elements + 1] = save[1] end
     if JT and JT.withClear then JT.withClear(elements) end
+    -- back from the delete question: the entry's cross (Cancel), or the next entry's (Delete)
+    if JT and JT.land then JT.land(win, elements) end
     return elements
 end
 
@@ -3046,10 +3439,11 @@ local function _buildJournalFocusables(win)
         subEls = ZeD.JournalReaders and ZeD.JournalReaders.focusables(win) or {}
     elseif sub == 4 then
         subEls = _buildJournalRecipesFocusables(win)
-    elseif sub == 5 then
-        -- Loadouts (ZeD_JournalLists stamps its own zones); its question band holds the pad alone
-        subEls = ZeD.JournalLists and ZeD.JournalLists.focusables(win) or {}
-        if ZeD.JournalLists and ZeD.JournalLists.state(win).ask then return subEls end
+    elseif ZeD.JournalTab.pageDef(sub) then
+        -- an add-on's page (ZeD.JournalTab.addPage stamps its own zones); a modal page (a question band) holds the pad alone
+        local modal
+        subEls, modal = ZeD.JournalTab.pageFocusables(win)
+        if modal then return subEls end
     end
     for i = 1, #subEls do elements[#elements + 1] = subEls[i] end
     -- a page's own pop-up list open: its rows alone, modal
@@ -3068,6 +3462,7 @@ end
 -- go straight to charMainInv which holds the invrows.
 _buildPanelFocusables = function(win, content, tabId)
     if not win then return {} end
+    if tabId ~= "health" then win._healthPadSeeded = nil end   -- (Health's worst-wound landing, again on the next entry: KISS #29)
     -- Loot: no tab drawer, invrows live in charMainInv.
     if tabId == "loot"     then return {}                              end
     if tabId == "skills"   then return _buildSkillsFocusables(win)     end
@@ -3257,7 +3652,16 @@ local function drawTabStrip(self, win)
             -- (back to Loot with the drawer shut, as pressing Loot does. Setting only the tab left the drawer
             -- open in tab mode, and it drew the "placeholder" card for "loot". An item card over the vanished
             -- tab stays: only a tab drawer is shut.)
-            if win._drawerMode == "tab" and win._mainContent then
+            -- An item card pushed over the tab (drawer mode still "tab", _drawerItem set: the two-deep stack)
+            -- is kept too: the card stays open on its own, as a card opened with no tab, and goes when it is
+            -- put down. Shutting it lost the card a player had just opened: a stew clicked right after Make,
+            -- while the Cooking tab held on until its once-a-second scan saw nothing left to cook.
+            -- (QA, the 1280x800 stew card, Nov 26 2026)
+            if win._drawerMode == "tab" and win._drawerItem then
+                win._activeTab = "loot"
+                win._drawerMode = "item"
+                win._drawerOpen = true
+            elseif win._drawerMode == "tab" and win._mainContent then
                 _switchTabForNav(win, win._mainContent, "loot")
             else
                 win._activeTab = "loot"
@@ -3316,30 +3720,34 @@ local function drawTabStrip(self, win)
         local sep = T.borderS
         self:drawRect(0, rowY, w - T.px(1), T.px(1), sep.a, sep.r, sep.g, sep.b)
 
-        local halfW = math.floor(w / 2)
+        -- the row's inside, two equal halves with the line between, each arrow centred in its half (the director)
+        local L, M, M2, R = A.stripArrowHalves(w, "frame", "own")   -- (the tabs: the frame left, its own line right)
+        local aS = T.px(ARROW_SZ)
+        local arY = rowY + T.px(1) + math.floor((arrowRowH - T.px(1) - aS) / 2)
+        A.stripArrowLine(self, M, M2, rowY, h)
 
         -- Up button (left half)
-        local hoverUp = canScrollUp and (mx >= 0 and mx < halfW and my >= rowY and my < h)
+        local hoverUp = canScrollUp and (mx >= L and mx < M and my >= rowY and my < h)
         if hoverUp then
             local s2 = T.hover   -- (the hover wash)
-            self:drawRect(0, rowY + T.px(1), halfW, arrowRowH - T.px(1), s2.a, s2.r, s2.g, s2.b)
+            self:drawRect(L, rowY + T.px(1), M - L, arrowRowH - T.px(1), s2.a, s2.r, s2.g, s2.b)
         end
         local upC = canScrollUp and (hoverUp and T.text or T.textDim) or T.border
-        A.drawTriangleUp(self, math.floor((halfW - T.px(ARROW_SZ)) / 2), rowY + math.floor((arrowRowH - T.px(ARROW_SZ)) / 2), T.px(ARROW_SZ), upC)
+        A.drawTriangleUp(self, A.stripArrowX(L, M, aS), arY, aS, upC)
         if canScrollUp then
-            self:addHitZone("tab_scroll_up", 0, rowY, halfW, arrowRowH)
+            self:addHitZone("tab_scroll_up", 0, rowY, M, arrowRowH)
         end
 
         -- Down button (right half)
-        local hoverDn = canScrollDown and (mx >= halfW and mx < w and my >= rowY and my < h)
+        local hoverDn = canScrollDown and (mx >= M2 and mx < w and my >= rowY and my < h)
         if hoverDn then
             local s2 = T.hover   -- (the hover wash)
-            self:drawRect(halfW, rowY + T.px(1), halfW, arrowRowH - T.px(1), s2.a, s2.r, s2.g, s2.b)
+            self:drawRect(M2, rowY + T.px(1), R - M2, arrowRowH - T.px(1), s2.a, s2.r, s2.g, s2.b)
         end
         local dnC = canScrollDown and (hoverDn and T.text or T.textDim) or T.border
-        A.drawTriangleDown(self, halfW + math.floor((halfW - T.px(ARROW_SZ)) / 2), rowY + math.floor((arrowRowH - T.px(ARROW_SZ)) / 2), T.px(ARROW_SZ), dnC)
+        A.drawTriangleDown(self, A.stripArrowX(M2, R, aS), arY, aS, dnC)
         if canScrollDown then
-            self:addHitZone("tab_scroll_down", halfW, rowY, halfW, arrowRowH)
+            self:addHitZone("tab_scroll_down", M2, rowY, w - M2, arrowRowH)
         end
     else
         win._tabScrollOffset = 0
@@ -3600,6 +4008,8 @@ local function drawContainerStrip(self, win, content)
         win._containerTimer = 0
         win._containerDueMs = nowMs + 500
         remapCharContainers(win, content, win._containers, buildContainers(win._playerObj))
+        -- (a bag the belt's bag button asked for before the list had it: QA belt row run, Nov 22 2026)
+        if win._bagAlonePending then ZeD_CharacterWindow._applyBagPending(win, content) end
 
         -- Refresh equipped radios + clamp browse index.
         win._radios = ZeD.RadioTab.buildEquippedRadios(win._playerObj)
@@ -3659,17 +4069,17 @@ local function drawContainerStrip(self, win, content)
         else
             mainVis = win._invDrawerOpen and (win._viewedContainer == nil)
         end
-        -- the one selected look (the shown bag), the hover wash, then the controller's mark
-        if mainVis then
-            local ac = T.accent
-            self:drawRect(T.px(1), curY, w - T.px(1), mainH, selA, ac.r, ac.g, ac.b)
-        elseif isHover then
-            local hv = T.hover
-            self:drawRect(T.px(1), curY, w - T.px(1), mainH, hv.a, hv.r, hv.g, hv.b)
-        end
+        -- the button's tint of its picture's color, the one selected look (the shown bag: a one-hairline frame) or
+        -- the hover wash, then the controller's mark (ZeD.GridTint.stripCell; the director, Nov 25 2026)
+        local cL, _, _, cR = A.stripArrowHalves(w, "own", "own+edge")
+        -- (the button's fill and the shown one's frame inside the strip's own lines, the insets its scroll row uses:
+        -- the frame's right side lay half under the right line, 2 px of its 4 at 4K, QA ctab3, Nov 25 2026)
+        ZeD.GridTint.stripCell(self, cL, curY, cR - cL, mainH,
+            mainCnt.texture or (ZeD.genericContainerTex and ZeD.genericContainerTex()), mainVis, isHover)
         if isHover then ZeD.Help.set(self, ZeD.tr("UI_ZeD_CW_MainHelp", mainCnt.name or "")) end
         local onFocusM = false
         if gpFocusedCI == 1 then
+            stripFocus.solid = mainVis   -- (on the lit panel the mark leaves out its wash, as on a lit tab)
             onFocusM = ZeD.Focus.mark(self, T.px(1), curY, w - T.px(1), mainH, stripFocus)
         end
         local iconAlpha = mainVis and 1 or 0.5
@@ -3735,7 +4145,11 @@ local function drawContainerStrip(self, win, content)
     local sortColor = isActive and T.toneNorm or T.toneLo
     local labelX = math.floor((w - labelW) / 2)
     local labelY = sortRowY + math.floor((sortRowH - f5H) / 2)
-    self:drawText(sortLabel, labelX, labelY, sortColor.r, sortColor.g, sortColor.b, sortColor.a, f5Font)
+    -- (QA's visual noise audit 23, Nov 20 2026: "Dist" read as a column head over the buttons; the usual order says
+    -- nothing, its word shows while the pointer is on the row. The row still takes the click and gives its help.)
+    if isActive or isSortHover then
+        self:drawText(sortLabel, labelX, labelY, sortColor.r, sortColor.g, sortColor.b, sortColor.a, f5Font)
+    end
     -- Underline when active sort
     if isActive then
         self:drawRect(labelX, labelY + f5H, labelW, T.px(1), sortColor.a, sortColor.r, sortColor.g, sortColor.b)
@@ -3812,16 +4226,14 @@ local function drawContainerStrip(self, win, content)
             -- One selected look for a shown bag (viewed, or one of the Loot
             -- tab's columns): the T.selectionA wash; else the hover wash. The
             -- controller's mark goes on after, so it shows on a selected bag.
-            if isMcSel or isViewed then
-                local ac = T.accent
-                self:drawRect(T.px(1), btnY, w - T.px(1), T.px(CONTAINER_BTN_SZ), selA, ac.r, ac.g, ac.b)
-            elseif isHover then
-                local hv = T.hover
-                self:drawRect(T.px(1), btnY, w - T.px(1), T.px(CONTAINER_BTN_SZ), hv.a, hv.r, hv.g, hv.b)
-            end
+            -- (on the button's tint of its picture's color: ZeD.GridTint.stripCell, the director, Nov 25 2026)
+            local cL, _, _, cR = A.stripArrowHalves(w, "own", "own+edge")
+            ZeD.GridTint.stripCell(self, cL, btnY, cR - cL, T.px(CONTAINER_BTN_SZ),
+                cnt.texture or (ZeD.genericContainerTex and ZeD.genericContainerTex()), isMcSel or isViewed, isHover)
             if isHover then ZeD.Help.set(self, ZeD.tr("UI_ZeD_CW_BagHelp", cnt.name or "")) end
             local onFocusC = false
             if gpFocusedCI == ci then
+                stripFocus.solid = (isMcSel or isViewed) and true or false
                 onFocusC = ZeD.Focus.mark(self, T.px(1), btnY, w - T.px(1), T.px(CONTAINER_BTN_SZ), stripFocus)
             end
 
@@ -3897,33 +4309,37 @@ local function drawContainerStrip(self, win, content)
         local sep2 = T.borderS
         self:drawRect(0, arrowY, w, T.px(1), sep2.a, sep2.r, sep2.g, sep2.b)
 
-        local halfW = math.floor(w / 2)
+        -- the row's inside between the strip's lines, two equal halves; each arrow centred in its half (the director)
+        local L, M, M2, R = A.stripArrowHalves(w, "own", "own+edge")   -- (the bags: its own line left; right, its own line and the frame just past it: QA HC measures)
+        local aS = T.px(ARROW_SZ)
+        A.stripArrowLine(self, M, M2, arrowY, h)
+        local arY = arrowY + T.px(1) + math.floor((scrollArrowH - T.px(1) - aS) / 2)   -- (centred under the row's top line)
         local maxScroll = totalListH - listAreaH
         local canScrollUp   = scrollOff > 0
         local canScrollDown = scrollOff < maxScroll
 
         -- Up button (left half)
-        local hoverUp = canScrollUp and (mx >= 0 and mx < halfW and my >= arrowY and my < h) and not cuesOn
+        local hoverUp = canScrollUp and (mx >= L and mx < M and my >= arrowY and my < h) and not cuesOn
         if hoverUp then
             local hv = T.hover
-            self:drawRect(T.px(1), arrowY + T.px(1), halfW - T.px(1), scrollArrowH - T.px(1), hv.a, hv.r, hv.g, hv.b)
+            self:drawRect(L, arrowY + T.px(1), M - L, scrollArrowH - T.px(1), hv.a, hv.r, hv.g, hv.b)
         end
         local upC = canScrollUp and (hoverUp and T.text or T.textDim) or T.border
-        A.drawTriangleUp(self, math.floor((halfW - T.px(ARROW_SZ)) / 2), arrowY + math.floor((scrollArrowH - T.px(ARROW_SZ)) / 2), T.px(ARROW_SZ), upC)
+        A.drawTriangleUp(self, A.stripArrowX(L, M, aS), arY, aS, upC)
         if canScrollUp then
-            self:addHitZone("strip_scroll_up", 0, arrowY, halfW, scrollArrowH)
+            self:addHitZone("strip_scroll_up", 0, arrowY, M, scrollArrowH)
         end
 
         -- Down button (right half)
-        local hoverDn = canScrollDown and (mx >= halfW and mx < w and my >= arrowY and my < h) and not cuesOn
+        local hoverDn = canScrollDown and (mx >= M2 and mx < w and my >= arrowY and my < h) and not cuesOn
         if hoverDn then
             local hv = T.hover
-            self:drawRect(halfW, arrowY + T.px(1), halfW, scrollArrowH - T.px(1), hv.a, hv.r, hv.g, hv.b)
+            self:drawRect(M2, arrowY + T.px(1), R - M2, scrollArrowH - T.px(1), hv.a, hv.r, hv.g, hv.b)
         end
         local dnC = canScrollDown and (hoverDn and T.text or T.textDim) or T.border
-        A.drawTriangleDown(self, halfW + math.floor((halfW - T.px(ARROW_SZ)) / 2), arrowY + math.floor((scrollArrowH - T.px(ARROW_SZ)) / 2), T.px(ARROW_SZ), dnC)
+        A.drawTriangleDown(self, A.stripArrowX(M2, R, aS), arY, aS, dnC)
         if canScrollDown then
-            self:addHitZone("strip_scroll_down", halfW, arrowY, halfW, scrollArrowH)
+            self:addHitZone("strip_scroll_down", M2, arrowY, w - M2, scrollArrowH)
         end
     end
 end
@@ -4117,6 +4533,10 @@ function ZeD_CharacterWindow.toggle(playerNum)
     win.minimumHeight = T.px(220)
     win._maxWinW = maxWinW
     win.playerNum = playerNum   -- (read as `win.playerNum or 0` by the doll, the equipment tab, the roll-up)
+    -- the help line folds away while the window has nothing to say (QA's visual noise audit 9, Nov 20 2026)
+    -- (Build, Nov 20: off. Folding the strip moved the window's foot and its grow box as the pointer came and went;
+    -- the shared frame already draws an empty strip as plain body, which keeps the window still.)
+    win.footerWhenUsed = false
     _charWins[playerNum] = win
     _hideVanilla()
 
@@ -4370,7 +4790,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
     win._thermalFigureZone     = nil
 
     -- Journal tab state
-    win._journalSubTab      = 1     -- the open page: 1=Journal, 2=Notebooks, 3=Papers, 4=Recipes, 5=Loadouts
+    -- (the page picked before, kept for the session: JournalTab.keptPage, QA J1)
+    win._journalSubTab      = (ZeD.JournalTab and ZeD.JournalTab.keptPage and ZeD.JournalTab.keptPage(playerNum)) or 1     -- the open page: 1=Journal, 2=Notebooks, 3=Papers, 4=Recipes, 5 on an add-on's
     win._journalSubTabZones = nil   -- (nothing reads it: the pages are the header's Page pop-up, not a strip)
     win._mapDragging        = false -- (a map pan-drag; Maps is the World window's, see the map state below)
     win._journalScroll = ZeD_ScrollbarState:new()
@@ -4509,7 +4930,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                     win._drawerMode = nil
                     win._tabUnder = nil
                     -- Keep _viewedContainer so L-tab returns to last viewed container
-                    if tabId == "equip" then win._equipSelected = nil end
+                    if tabId == "equip" then win._equipSelected = nil; win._equipClickWait = nil end
                 else
                     if not win._drawerOpen then
                         win._preDrawerW = win:getWidth()
@@ -4673,6 +5094,34 @@ function ZeD_CharacterWindow.toggle(playerNum)
     identityModel._didDrag = false
     win._identityModel = identityModel
 
+    -- A figure (an ISUI3DModel) over a frame partly scrolled out of its view keeps its size: the element is only as
+    -- tall as the part that shows, and the camera's zoom and y offset are scaled so the figure stays where the whole
+    -- frame would draw it, cut at the view's edge like the rest of the page (the director, Nov 25 2026: "Shouldn't it
+    -- just scroll away?"; before, the whole body was fitted to the part showing, so it shrank as the page scrolled).
+    -- The game's figure camera (UI3DModel, not isometric) is 2 * (25 - zoom) / sqrt(2048) world units tall, centred
+    -- in the element; a y offset of 0 is its own default, -0.5 (the same maths as the hair rows, ZeD_HairBeard
+    -- fitFigure). ct / cb: the frame's pixels cut at its top / bottom. Returns false when too little shows.
+    win._fitFigureCut = function(m, x, frameY, w, fullH, ct, cb, z0, yo0)
+        local T = ZeD.T
+        local h = fullH - ct - cb
+        if h <= T.px(6) then return false end
+        local z, yo = z0, yo0
+        if ct > 0 or cb > 0 then
+            local size = 25 - z0
+            if yo == 0 then yo = -0.5 end
+            z = 25 - size * h / fullH
+            yo = yo + (ct - cb) * size / (fullH * math.sqrt(2048))
+            if yo == 0 then yo = 0.0001 end   -- (0 would be the game's default again)
+        end
+        m:setX(x)
+        m:setY(frameY + ct)
+        m:setWidth(w)
+        m:setHeight(h)
+        m:setZoom(z)
+        m:setYOffset(yo)
+        return true
+    end
+
     -- The model in its photo frame, for this frame's rect; true when it shows. Run here from the
     -- drawer's prerender, and again from IdentityTab.render once the card has published its rect,
     -- so a change of style or photo moves the model in the same frame as the card.
@@ -4696,19 +5145,13 @@ function ZeD_CharacterWindow.toggle(playerNum)
         else
             top = math.max(top, ZeD.Molecules.getTabHeaderH())
         end
-        local avH = bot - top
-        if avH <= T.px(20) then return false end   -- hide only if clipped to nothing
-        identityModel:setX(T.px(TAB_STRIP_W) + pr.x)
-        identityModel:setY(win:getBodyY() + top)
-        identityModel:setWidth(pr.w)
-        identityModel:setHeight(avH)
-        -- the bust's crop or the whole body
-        if pr.expanded then
-            identityModel:setZoom(win._identityCustomZoom)
-            identityModel:setYOffset(0)
-        else
-            identityModel:setZoom(BUST_ZOOM)
-            identityModel:setYOffset(BUST_Y_OFFSET)
+        if bot - top <= T.px(20) then return false end   -- hide only if clipped to nothing
+        -- the bust's crop or the whole body, at the frame's own size, cut at the view's edge (_fitFigureCut)
+        local z0, yo0 = BUST_ZOOM, BUST_Y_OFFSET
+        if pr.expanded then z0, yo0 = win._identityCustomZoom, 0 end
+        if not win._fitFigureCut(identityModel, T.px(TAB_STRIP_W) + pr.x, win:getBodyY() + pr.y, pr.w, pr.h,
+                                 top - pr.y, pr.y + pr.h - bot, z0, yo0) then
+            return false
         end
         -- the portrait studio's camera button in the photo's bottom right corner, over the figure (punch list 145)
         local cam = win._studioBtn
@@ -4756,14 +5199,19 @@ function ZeD_CharacterWindow.toggle(playerNum)
         return true
     end
 
-    -- Scroll wheel zoom when expanded
+    -- The wheel zooms the full body only. On the bust (a fixed crop, nothing to zoom) it scrolls
+    -- the tab as anywhere else in it; the photo held it and the tab stayed put. The zoom stops at
+    -- -6 (the whole body with room round it) and 12 (about half the body); past those the figure
+    -- only shrank to a speck or filled the frame with cloth (QA I17, Nov 27 2026). The camera is
+    -- 2 * (25 - zoom) / sqrt(2048) units tall (_fitFigureCut): 0 is the frame's own fit.
     identityModel.onMouseWheel = function(self, del)
         -- on the Equip doll the wheel scrolls the tab, as anywhere else in it
-        if win._activeTab == "equip" and drawer.onMouseWheel then
+        if (win._activeTab == "equip" or not win._identityPhotoExpanded) and drawer.onMouseWheel then
             return drawer.onMouseWheel(drawer, del)
         end
         if win._identityPhotoExpanded then
-            win._identityCustomZoom = win._identityCustomZoom - del * 2
+            local z = (win._identityCustomZoom or 0) - del * 2
+            win._identityCustomZoom = math.max(-6, math.min(12, z))
         end
         return true
     end
@@ -4823,6 +5271,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
             -- over a tab's content the card draws its left edge (a structure line); alone in the
             -- drawer the window's own lines bound it (the waterfall's edge, the divider, the help line)
             card.overlayEdge = (win._drawerMode == "tab") and "left" or nil
+            card.overlayFrame = (win._drawerMode == "tab")   -- (a line all round over a tab: the director, Nov 26 2026)
 
             -- Background fill: surface 1 at the window's see-through, claimed so the
             -- body is not drawn under it as well (one layer, ZeD.Surface)
@@ -4992,11 +5441,15 @@ function ZeD_CharacterWindow.toggle(playerNum)
         local cStripW = win._rolled and 0 or T.px(CONTAINER_STRIP_W)
         local invW = win._rolled and 0 or (win:getWidth() - T.px(TAB_STRIP_W) - effectiveW - cStripW)
         invW = math.max(invW, 0)
+        -- (Grid width, the director, Nov 22 2026) a grid side hugs its whole cells: the window's width follows
+        -- (ZeD.Halves.gridHug; at rest or under a drag, never while a drawer slides)
+        invW = ZeD.Halves.gridHug(win, content, invW, drawerDelta == 0 and not folded, maxW)
 
         -- Track baseInvW ONLY when user manually resized (not from our snaps).
         -- Compare current width to what _baseInvW would produce — if different, user dragged.
         -- (not while a drawer is folded: the width the cap holds back would be saved as a narrower inventory)
-        if drawerDelta == 0 and effectiveW == 0 and not mcActive and invW > 0 and not folded then
+        -- (nor while a grid hugs its cells: _baseInvW stays the list's width, given back when the list returns)
+        if drawerDelta == 0 and effectiveW == 0 and not mcActive and invW > 0 and not folded and not win._gridHug then
             local expectedW = T.px(TAB_STRIP_W) + T.px(win._baseInvW or 372) + T.px(CONTAINER_STRIP_W)
             if win:getWidth() ~= expectedW then
                 -- _baseInvW is stored in design units (screen px / T.scale);
@@ -5007,7 +5460,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
 
         -- Dynamic min/max
         -- (never above the maximum, so a resize drag and the cap above agree)
-        win.minimumWidth = math.min(maxW, T.px(TAB_STRIP_W) + effectiveW + (win._invDrawerOpen and not win._rolled and T.px(200) or 0) + cStripW)
+        -- (the inventory's least: 200 units, a little under while a grid hugs three cells, ZeD.Halves.invMin)
+        win.minimumWidth = math.min(maxW, T.px(TAB_STRIP_W) + effectiveW + (win._invDrawerOpen and not win._rolled and ZeD.Halves.invMin(win, content) or 0) + cStripW)
         win.maximumWidth = maxW
 
         -- ── MC eviction: check columns fit at MIN_COL_W ──────────
@@ -5096,7 +5550,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
         local JR = ZeD.JournalReaders
         win._flyerSearch:setVisible(showJournal and JR ~= nil and JR.searchVisible(win, subIdx))
         if JR then JR.syncChildren(win, showJournal and subIdx == 2) end
-        if ZeD.JournalLists then ZeD.JournalLists.syncChildren(win, showJournal and subIdx == 5) end
+        ZeD.JournalTab.syncPageChildren(win, showJournal)   -- (an add-on page's own children, ZeD.JournalTab.addPage)
         -- (No map panel here: the Maps page is the World window's, MapsTab.)
 
         -- other mods' tabs place or hide their own window-parented children
@@ -5144,8 +5598,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 end
 
                 -- The Equip tab's doll (EquipDoll.lua): the same model, full body, in the
-                -- doll's photo frame. A model can't be clipped, so a frame partly
-                -- scrolled out shrinks to the part showing (as the Identity photo does).
+                -- doll's photo frame. A frame partly scrolled out keeps the figure's size, cut at
+                -- the view's edge (_fitFigureCut), as the Identity photo does.
                 local dollLayer = win._equipDollLayer
                 local showLines = false
                 if not showAvatar and win._equipDollShown and win._equipDollPhoto
@@ -5159,14 +5613,9 @@ function ZeD_CharacterWindow.toggle(playerNum)
                         top = math.max(top, clip.y)
                         bot = math.min(bot, clip.y + clip.h)
                     end
-                    if bot - top > T.px(40) then
+                    if bot - top > T.px(6) and win._fitFigureCut(model, T.px(TAB_STRIP_W) + ph.x, bY + ph.y, ph.w, ph.h,
+                                                                 top - ph.y, ph.y + ph.h - bot, 0, 0) then
                         showAvatar = true
-                        model:setX(T.px(TAB_STRIP_W) + ph.x)
-                        model:setY(bY + top)
-                        model:setWidth(ph.w)
-                        model:setHeight(bot - top)
-                        model:setZoom(0)
-                        model:setYOffset(0)
                     end
                     showLines = true
                 end
@@ -5196,7 +5645,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
         if drawDrawer then
             local dh = self:getHeight()
             -- Always stencil-clip drawer content to prevent child overflow (dropdowns, etc.)
-            self:setStencilRect(0, 0, effectiveW, dh)
+            self:setStencilRect(0, 0, effectiveW + ZeD.T.px(1), dh + ZeD.T.px(1))   -- (+1 hairline: a scroll bar's right and bottom lines land on the divider and footer rule; QA sb_edges)
 
             -- Drawer background fill (theme-aware tonal separation)
             local db = T.drawerBg
@@ -5235,7 +5684,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                     for _ = 1, (self._zedStencilN or 0) - clipsBefore + self._coverClears do self:clearStencilRect() end
                     if not okR then
                         self:clearStencilRect()
-                        self:setStencilRect(0, 0, effectiveW, dh)
+                        self:setStencilRect(0, 0, effectiveW + ZeD.T.px(1), dh + ZeD.T.px(1))   -- (+1 hairline: a scroll bar's right and bottom lines land on the divider and footer rule; QA sb_edges)
                         ZeD.logOnce("tab " .. tostring(win._activeTab), errR)
                     end
                 else
@@ -5274,8 +5723,11 @@ function ZeD_CharacterWindow.toggle(playerNum)
         -- Thermal figure hover (only when figure expanded)
         if win._activeTab == "thermal" and win._thermalBodyFigure and win._thermalFigureExpanded then
             local mx, my = self:getMouseX(), self:getMouseY()
-            local hitPart = win._thermalBodyFigure:hitTestAt(mx, my)
-            win._thermalHoveredPart = hitPart
+            -- only inside the body's view, under the pinned heading: a part scrolled up behind
+            -- the Body figure heading is not hovered through it (QA T9)
+            local r = win._thermalBodyRect
+            local inView = r and mx >= r.x and mx < r.x + r.w and my >= r.y and my < r.y + r.h
+            win._thermalHoveredPart = inView and win._thermalBodyFigure:hitTestAt(mx, my) or nil
         end
         -- Equipment defense figure hover
         if win._activeTab == "equip" and win._equipDefBodyFigure and not win._equipSelected then
@@ -5363,8 +5815,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
             if win._activeTab == "identity" and ZeD.IdentityTab.onClick and ZeD.IdentityTab.onClick(win, x, y) then return true end
             -- Equipment tab click routing
             if win._activeTab == "equip" then
-                -- the loadouts' bar and to-do (ZeD_EquipLoadout); the to-do takes every press
-                if ZeD.EquipLoadout and ZeD.EquipLoadout.onClick(win, x, y) then return true end
+                -- an add-on's sections and takeover (ZeD.EquipmentTab.addSection); a takeover takes every press
+                if ZeD.EquipmentTab and ZeD.EquipmentTab.extClick(win, x, y) then return true end
                 -- The List | Doll toggle, and a doll card's layer strip (EquipDoll.lua)
                 if ZeD.EquipDoll and ZeD.EquipDoll.onClick(win, x, y) then return true end
                 -- Card mode: back button
@@ -5463,11 +5915,21 @@ function ZeD_CharacterWindow.toggle(playerNum)
                             return true
                         end
                     end
+                    -- a filled belt row off its button: a double-click takes it off the belt (the director's call 5)
+                    for _, zone in ipairs(win._equipBeltZones) do
+                        if zone.item and zone.w and x >= zone.x and x <= zone.x + zone.w
+                           and y >= zone.y and y <= zone.y + zone.h then
+                            if ZeD.EquipmentTab.beltRowClick(win, zone) then return true end
+                        end
+                    end
                 end
                 -- List mode and doll: a filled slot's press. Released in place it
                 -- selects (the item card); moved off, it is the inventory's drag
                 -- (EquipmentTab.pressSlot and its siblings below).
                 if ZeD.EquipmentTab.pressSlot(win, self, x, y) then return true end
+                -- an empty slot: its list of what fits, on the release over it (as ATTACH's: the director's call 5)
+                local ez = ZeD.EquipmentTab.emptyAt(win, x, y)
+                if ez then win._wearPress = ez.type; return true end
             end
             -- Journal header: the Page box opens its list; the open list takes every click
             -- (the pages were once a sub-tab strip, hence _journalSubTab)
@@ -5481,8 +5943,12 @@ function ZeD_CharacterWindow.toggle(playerNum)
             if win._activeTab == "journal" and ZeD.JournalTab.onBodyClick and ZeD.JournalTab.onBodyClick(win, x, y) then
                 return true
             end
+            -- (QA B8, Nov 27 2026: with the delete question up, another entry's cross took it over and a
+            -- month head folded under it. While it asks, only its own buttons answer: the folds and the
+            -- crosses below wait, as the tags do in onBodyClick.)
+            local journalAsking = win._activeTab == "journal" and win._journalAsk ~= nil
             -- Journal group collapse/expand (only in Journal sub-tab)
-            if win._activeTab == "journal" and (win._journalSubTab or 1) == 1 and win._journalGroupZones then
+            if win._activeTab == "journal" and not journalAsking and (win._journalSubTab or 1) == 1 and win._journalGroupZones then
                 for _, zone in ipairs(win._journalGroupZones) do
                     if x >= zone.x and x <= zone.x + zone.w
                        and y >= zone.y and y <= zone.y + zone.h then
@@ -5493,7 +5959,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 end
             end
             -- Journal entry delete (only in Journal sub-tab)
-            if win._activeTab == "journal" and (win._journalSubTab or 1) == 1 and win._journalDeleteZones then
+            if win._activeTab == "journal" and not journalAsking and (win._journalSubTab or 1) == 1 and win._journalDeleteZones then
                 for _, zone in ipairs(win._journalDeleteZones) do
                     if x >= zone.x and x <= zone.x + zone.w
                        and y >= zone.y and y <= zone.y + zone.h then
@@ -5509,8 +5975,12 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 end
             end
             -- Journal kills expand/collapse (only in Journal sub-tab)
-            if win._activeTab == "journal" and (win._journalSubTab or 1) == 1 and win._killsRowH > 0 then
-                if y >= win._killsRowY and y <= win._killsRowY + win._killsRowH then
+            if win._activeTab == "journal" and not journalAsking and (win._journalSubTab or 1) == 1 and win._killsRowH > 0 then
+                -- (QA B9, Nov 27 2026: a press beside the head, past its right end, folded the kills: the
+                -- head's own span, as the renderer stamps it, in x as well as y)
+                local kz = win._journalKillsZone
+                if kz and x >= kz.x and x <= kz.x + kz.w
+                   and y >= win._killsRowY and y <= win._killsRowY + win._killsRowH then
                     win._killsExpanded = not win._killsExpanded
                     win._journalCache = nil  -- force layout recalc
                     return true
@@ -5520,9 +5990,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
             if win._activeTab == "journal" and ZeD.JournalReaders and ZeD.JournalReaders.onClick(win, x, y) then
                 return true
             end
-            -- Loadouts (ZeD_JournalLists stamps the zones)
-            if win._activeTab == "journal" and (win._journalSubTab or 1) == 5 and ZeD.JournalLists
-               and ZeD.JournalLists.onClick(win, x, y) then
+            -- an add-on's page (ZeD.JournalTab.addPage stamps its zones)
+            if win._activeTab == "journal" and ZeD.JournalTab.pageClick(win, x, y) then
                 return true
             end
             -- Journal Recipes sub-tab: delegate to CraftingCore via JournalTab
@@ -5586,9 +6055,13 @@ function ZeD_CharacterWindow.toggle(playerNum)
             -- (a plain click on a skill row does not pin it: the row's right-click menu does)
             -- Training materials expand/collapse click detection
             if win._activeTab == "skills" and win._trainingGroupZones then
+                -- (only inside the scroll view, as the tab's own click: a row scrolled under the pinned heading is
+                -- not under the pointer) (QA S27, Nov 27 2026)
+                local sv = win._skillsHoverView
                 for _, zone in ipairs(win._trainingGroupZones) do
                     if not zone.book and x >= zone.x and x <= zone.x + zone.w
-                       and y >= zone.y and y <= zone.y + zone.h then
+                       and y >= zone.y and y <= zone.y + zone.h
+                       and (not sv or (y >= sv.y and y < sv.y + sv.h)) then
                         win._trainingExpanded = win._trainingExpanded or {}
                         win._trainingExpanded[zone.id] = not win._trainingExpanded[zone.id]
                         win._skillsCache = nil  -- force scroll height recalc
@@ -5608,6 +6081,16 @@ function ZeD_CharacterWindow.toggle(playerNum)
     end
 
     drawer.onMouseUp = function(self, x, y)
+        -- An empty slot pressed: its list, if released over the same slot
+        local wp = win._wearPress
+        if wp then
+            win._wearPress = nil
+            local ez = ZeD.EquipmentTab.emptyAt(win, x, y)
+            if ez and ez.type == wp then
+                ZeD.EquipmentTab.openWearMenu(win, wp, self:getAbsoluteX() + ez.x + math.floor(ez.w / 2), self:getAbsoluteY() + ez.y + ez.h)
+            end
+            return true
+        end
         -- A belt row's button: run its verb if released over the button pressed
         local pr = win._beltPress
         if pr then
@@ -5640,6 +6123,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
 
     drawer.onMouseUpOutside = function(self, x, y)
         win._beltPress = nil
+        win._wearPress = nil
         -- Equipment row drag released outside the drawer: the drop
         if ZeD.EquipmentTab.dragRelease(win, self) then return true end
         -- Equipment column drag release (outside panel)
@@ -5673,16 +6157,19 @@ function ZeD_CharacterWindow.toggle(playerNum)
     drawer.onRightMouseUp = function(self, x, y)
         -- a skill row: its menu, Pin to title bar (ZeD_Pins)
         if win._activeTab == "skills" and win._drawerMode == "tab" and win._skillRowZones then
+            -- (only inside the scroll view: at 1280 a right-click on the pinned heading opened the menu of the row
+            -- scrolled under it) (QA S27, Nov 27 2026)
+            local sv = win._skillsHoverView
             for _, zone in ipairs(win._skillRowZones) do
-                if x >= zone.x and x <= zone.x + zone.w and y >= zone.y and y <= zone.y + zone.h then
+                if x >= zone.x and x <= zone.x + zone.w and y >= zone.y and y <= zone.y + zone.h
+                   and (not sv or (y >= sv.y and y < sv.y + sv.h)) then
                     skillRowMenu(win, zone.name, self:getAbsoluteX() + x, self:getAbsoluteY() + y)
                     return true
                 end
             end
         end
-        -- the Journal's Loadouts page: a line's Remove, a list's Rename / Delete
-        if win._activeTab == "journal" and win._drawerMode == "tab" and (win._journalSubTab or 1) == 5
-           and ZeD.JournalLists and ZeD.JournalLists.onRightClick(win, x, y) then
+        -- an add-on's Journal page (ZeD.JournalTab.addPage; Loadouts: a line's Remove, a list's Rename / Delete)
+        if win._activeTab == "journal" and win._drawerMode == "tab" and ZeD.JournalTab.pageRightClick(win, x, y) then
             return true
         end
         -- Health: the body figure or an injury row opens vanilla's treatment menu
@@ -5899,10 +6386,13 @@ function ZeD_CharacterWindow.toggle(playerNum)
         -- Main container toggle
         if zid == "main_toggle" then
             if win._activeTab == "loot" then
-                -- Always toggle MAIN (container idx 1), regardless of
-                -- _activeContainer. Zone 1 is permanently pinned to main —
-                -- clicking it always controls main visibility in MC mode.
-                mcToggleContainer(win, content, 1)
+                -- (KISS #10) A plain click shows main alone, as a bag's does; Ctrl-click toggles main's column
+                -- (Zone 1 is permanently pinned to main, whatever _activeContainer is)
+                if isCtrlKeyDown() then
+                    mcToggleContainer(win, content, 1)
+                else
+                    ZeD_CharacterWindow._showAlone(win, content, 1)
+                end
             else
                 -- Non-loot: toggle inventory drawer showing on-person
                 local currentView = win._viewedContainer or win._activeContainer
@@ -6012,8 +6502,13 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 local idx = drag.containerIdx
                 if idx and win._containers[idx] then
                     if win._activeTab == "loot" then
-                        -- Loot tab: MC toggle (multi-column)
-                        mcToggleContainer(win, content, idx)
+                        -- (KISS #10) Loot tab: a plain click shows this bag alone, as the pad's tap A does;
+                        -- Ctrl-click adds it as a column (multi-column), as hold A does
+                        if isCtrlKeyDown() then
+                            mcToggleContainer(win, content, idx)
+                        else
+                            ZeD_CharacterWindow._showAlone(win, content, idx)
+                        end
                     else
                         -- Other tabs: switch viewed container or toggle inventory
                         local currentView = win._viewedContainer or win._activeContainer
@@ -6210,9 +6705,26 @@ function ZeD_CharacterWindow.toggle(playerNum)
         for _, st in ipairs(pinStats) do win.titleStats[#win.titleStats + 1] = st end
 
         -- Weight (rightmost): "5.8 / 28 kg", its unit kept so it never reads as bare numbers; no status mark
-        win.titleStats[#win.titleStats + 1] = { text = ZeD.Atoms.loadText(weight, maxWt), noMark = true }
-
+        -- (QA's visual noise audit 1, Nov 20 2026: the load showed in the title bar and again in the heading of
+        -- the list under it. The title keeps it only while the inventory's own heading is not on screen: a bag
+        -- viewed alone, columns without the inventory, or the tab drawer over the whole window, titleLoadFallback)
+        win._invDrew = true
         local mcSel = win._mcSelected or {}
+        local mainShown
+        if #mcSel > 0 then mainShown = win._mainVisible and true or false
+        else
+            local vc = win._containers and win._containers[win._viewedContainer or win._activeContainer]
+            mainShown = (vc == nil) or (vc.isMain and true or false)
+        end
+        if not mainShown then
+            -- (one load entry kept on the window, so titleLoadFallback sees it is the last one and does not add a
+            -- second when the drawer covers the side) (beast W8)
+            local ls = win._loadStat
+            if not ls then ls = { noMark = true }; win._loadStat = ls end
+            ls.text = ZeD.Atoms.loadText(weight, maxWt)
+            win.titleStats[#win.titleStats + 1] = ls
+        end
+
         -- Count visible MC columns
         local colCount = #mcSel + (win._mainVisible and 1 or 0)
 
@@ -6266,12 +6778,12 @@ function ZeD_CharacterWindow.toggle(playerNum)
                     name    = cnt.name,
                     texture = cnt.texture,
                     stats   = ZeD.ContainerGates.status(cInv, win._playerObj) or ZeD.Atoms.loadText(cWeight, cMax),
-                    count   = (cItems == 1) and ZeD.tr("UI_ZeD_Char_ItemsOne", cItems) or ZeD.tr("UI_ZeD_Char_ItemsMany", cItems),
+                    -- (QA's visual noise audit 2, Nov 20 2026: an empty list says "Nothing here." alone, no "0 items")
+                    count   = (cItems == 0) and "" or (cItems == 1) and ZeD.tr("UI_ZeD_Char_ItemsOne", cItems) or ZeD.tr("UI_ZeD_Char_ItemsMany", cItems),
                 }
                 self._inventory = cInv
-                -- the help line's own words when the pointer is on nothing that has help: "48 items",
-                -- or "3 of 48 picked | 4.2 kg" while rows are picked (InventoryPicked.lua). No weight
-                -- at rest: the heading shows the container's, the title bar the character's load.
+                -- the help line's own words when the pointer is on nothing that has help: "3 of 48 picked
+                -- | 4.2 kg" while rows are picked (InventoryPicked.lua), nothing at rest (the heading counts).
                 win._statusLine = ZeD.InventoryPicked.line(self, nil, cItems,
                     "UI_ZeD_Char_ItemsOne", "UI_ZeD_Char_ItemsMany", win._playerObj)
             end
@@ -6350,9 +6862,9 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 scrollKey = ZeD.JournalReaders.scrollKey(win)
                 if not dirty and snap and snap.scrollKey ~= scrollKey then dirty = true end
             end
-            -- Loadouts: its scroll, the list chosen, the filter, the question, the lines
-            if win._activeTab == "journal" and jsub == 5 and ZeD.JournalLists then
-                scrollKey = ZeD.JournalLists.scrollKey(win)
+            -- an add-on's page: its own key (ZeD.JournalTab.addPage's scrollKey)
+            if win._activeTab == "journal" and ZeD.JournalTab.pageDef(jsub) then
+                scrollKey = ZeD.JournalTab.pageScrollKey(win)
                 if not dirty and snap and snap.scrollKey ~= scrollKey then dirty = true end
             end
             -- Journal: its last stop, Save, sits in the band and never moves, so the
@@ -6385,7 +6897,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 scrollKey = tostring(sc and sc.scrollPos or 0) .. ":" .. tostring(ZeD.EquipDoll and ZeD.EquipDoll.view())
                     .. ":" .. tostring(dp and dp:getWidth()) .. ":" .. tostring(dp and dp:getHeight())
                     .. ":" .. tostring(win._equipSelected) .. ":" .. tostring(win._equipLayer)
-                    .. ":" .. (ZeD.EquipLoadout and ZeD.EquipLoadout.scrollKey(win) or "")
+                    .. ":" .. (ZeD.EquipmentTab and ZeD.EquipmentTab.extScrollKey(win) or "")
                 if not dirty and snap and snap.scrollKey ~= scrollKey then dirty = true end
             end
             -- Health and Thermal: the last stop is in the pinned
@@ -6527,7 +7039,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
                     -- The rows' places change with the scroll, the
                     -- list or grid view and the column's width too; the targets
                     -- kept last build's places, so the pad picked by stale rows
-                    local geo = tostring(self._scroll and self._scroll.scrollPos) .. ":" .. tostring(self._gridCell)
+                    -- (Nov 15 2026, add-on hooks: and an add-on layout's number, GridLayout.lua: a new layout moves the cells)
+                    local geo = tostring(self._scroll and self._scroll.scrollPos) .. ":" .. tostring(self._gridCell) .. ":" .. tostring(self._gridLayoutGen)
                         .. ":" .. tostring(self._renderW or self:getWidth()) .. ":" .. #(self._viewToggleRects or {}) .. ":" .. ZeD.InventoryRenderer.filterGen(self)
                         .. ":" .. tostring(self._rowView and self._rowView.bottom)   -- (the list's view: which rows are out of it)
                     if win._lastInvRowGeo ~= geo then win._lastInvRowGeo = geo; dirty = true end
@@ -6550,7 +7063,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                             if z.zone == "charMainInv" then
                                 local fe = z.elements and z.elements[z.focusedElementIdx or 1]
                                 -- (an open stack's header too: no item; punch list 245)
-                                if fe and (fe.isViewToggle or fe.isStackHead) then keepId = fe.id end
+                                if fe and (fe.isViewToggle or fe.isStackHead or fe.isCatHead) then keepId = fe.id end
                             end
                         end
                         if #newEls == 0 then
@@ -6661,6 +7174,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
         lootDrawerFallback(self)
         composeCharTitle(self)
         composeCharHealth(self)
+        ZeD_CharacterWindow.titleLoadFallback(self)
         _baseWinPrerender(self)
     end
 
@@ -6684,7 +7198,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
             local brd = T.borderS
             local y0 = self:titleBarHeight()
             local y1 = self:getHeight() - self:footerHeight()
-            if y1 > y0 then self:drawRect(win._dividerX, y0, T.px(1), y1 - y0, brd.a or 1, brd.r, brd.g, brd.b) end
+            -- (a balloon over the line draws over it: the line leaves out its rows; Hermit, Nov 28 2026)
+            ZeD.Balloon.lineAround(self, win._dividerX, y0, y1, T.px(1), brd.a or 1, brd.r, brd.g, brd.b)
         end
         saveCharStateThrottled(self)  -- keep the remembered layout current (about once a second)
     end
@@ -6703,12 +7218,17 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 and #(win._mcSelected or {}) == 0 and (win._rolled or content:isVisible())
         end,
         chip = function()
-            local inv = content._inventory
-            local e = win._containers and win._containers[win._activeContainer]
+            -- the name, the count and the drop target all come from the container being viewed (a bag picked by
+            -- mouse sets only _viewedContainer) (QA B10-5)
+            local e = win._containers and win._containers[win._viewedContainer or win._activeContainer]
+            local inv = (e and e.inventory) or content._inventory
             local name = (e and not e.isMain and e.name) or getText("IGUI_InventoryTooltip")
-            return name, inv and inv:getItems():size() or 0
+            return name, inv and ZeD.InventoryRenderer.liveCount(inv, win._playerObj) or 0   -- (what the list shows)
         end,
-        dropInv = function() return content._inventory end,
+        dropInv = function()
+            local e = win._containers and win._containers[win._viewedContainer or win._activeContainer]
+            return (e and e.inventory) or content._inventory
+        end,
         onChange = function(rolled)
             if not rolled and _syncRingZonesToActiveTab then _syncRingZonesToActiveTab(win, content) end
         end,
@@ -6756,6 +7276,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
             local ccZone = self:hitZoneAt(x, y)
             local ccId = ccZone and ccZone.id
             if type(ccId) == "string" and ccId:sub(1, 3) == "cc:" and ZeD.ContainerControls then
+                -- (paused, the container buttons wait for play with the other actions: KISS #41)
+                if ZeD.PausedLook and ZeD.PausedLook.on() == true then return true end
                 ZeD.ContainerControls.press(self, tonumber(ccId:sub(4)))
                 return true
             end
@@ -6898,9 +7420,16 @@ function ZeD_CharacterWindow.toggle(playerNum)
 
         local item = zid
         if type(item) == "string" then return true end  -- not an item
+        -- (paused, a double-click only where it is a move: a thing in his own bags would be used, so the second
+        -- click counts as a first one; KISS #41)
+        if ZeD.PausedLook and ZeD.PausedLook.blocksUse and ZeD.PausedLook.blocksUse(win, { item = item }) == true then
+            self._zedLastClick = nil
+        end
         -- double-click: vanilla's quick use (InventoryRenderer.doubleClick)
-        if not isCtrlKeyDown() and not isShiftKeyDown() and self._playerObj
-            and ZeD.InventoryRenderer.doubleClick(self, item, self._playerObj:getPlayerNum()) then
+        -- (Shift too, as the game: Shift + double-click takes a garment and wears it; the first click of the pair
+        -- still does Shift's run selection below, L1-5)
+        if not isCtrlKeyDown() and self._playerObj
+            and ZeD.InventoryRenderer.doubleClick(self, item, self._playerObj:getPlayerNum(), (getColumnAtX(self, x)), isShiftKeyDown()) then
             self._deferredSelect = nil
             return true
         end
@@ -7022,6 +7551,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
         if self._drag:isActive() then
             local items = self._drag:complete()
             handleDrop(self, items, self._dragSourceInv)
+            -- (the rows let go over another list: this list lets go of their picks too) (QA B5-10)
+            ZeD_CharacterWindow.letGoOfDragged(self, items, self._dragSourceInv, x, y)
             self:setCapture(false)
             self._deferredSelect = nil
             self._dragSourceCol = nil
@@ -7137,6 +7668,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
         if self._drag:isActive() then
             local items = self._drag:complete()
             handleDrop(self, items, self._dragSourceInv)
+            -- (released outside this list: it lets go of the dragged rows' picks, as the game's list does) (QA B5-10)
+            ZeD_CharacterWindow.letGoOfDragged(self, items, self._dragSourceInv)
             self:setCapture(false)
             self._deferredSelect = nil
             self._dragSourceCol = nil
@@ -7165,6 +7698,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
 
     content.onRightMouseUp = function(self, x, y)
         if self._drag:isActive() or self._drag:isPending() then return true end
+        if ZeD.PausedLook and ZeD.PausedLook.on() == true then return true end   -- (paused: no item menu, as the game's; KISS #41)
 
         local colIdx, colCs = getColumnAtX(self, x)
         local inv = (colCs and colCs.inventory) or self._inventory
@@ -7196,6 +7730,9 @@ function ZeD_CharacterWindow.toggle(playerNum)
     end
 
     content.onMouseWheel = function(self, del)
+        -- (Nov 15 2026, add-on hooks: during a drag over an add-on's grid the wheel turns the dragged thing,
+        -- GridLayout.lua; nothing without one)
+        if ZeD.GridLayout.dragTurn() then return true end
         -- over the container buttons' ribbon: it scrolls sideways
         if ZeD.ContainerControls and ZeD.ContainerControls.wheel(self, del) then return true end
         -- Multi-container: scroll the column under the mouse
@@ -7358,16 +7895,25 @@ if not ZeD._winStateCarry then
             local pn = playerObj:getPlayerNum()
             local md = playerObj:getModData()
             ZeD._winStateCarry.stash[pn] = md.ZeD_WinState and ZeD._winStateCarry.copy(md.ZeD_WinState) or nil
+            -- the halves' pins go with it, under their own key (beast W9)
+            ZeD._winStateCarry.stash["pins" .. pn] = md.ZeD_WinPinned and ZeD._winStateCarry.copy(md.ZeD_WinPinned) or nil
         end)
     end)
     Events.OnCreatePlayer.Add(function(playerNum)
         if type(playerNum) ~= "number" then return end
         pcall(function()
             local stash = ZeD._winStateCarry.stash[playerNum]
-            if not stash then return end
+            local pinStash = ZeD._winStateCarry.stash["pins" .. playerNum]
+            if not stash and not pinStash then return end
             local p = getSpecificPlayer(playerNum)
             if not p then return end
             local md = p:getModData()
+            -- (before any window's Halves load() runs: put the pins back when the new character has none) (beast W9)
+            if pinStash and md.ZeD_WinPinned == nil then
+                md.ZeD_WinPinned = ZeD._winStateCarry.copy(pinStash)
+            end
+            ZeD._winStateCarry.stash["pins" .. playerNum] = nil
+            if not stash then return end
             if md.ZeD_WinState == nil then
                 md.ZeD_WinState = ZeD._winStateCarry.copy(stash)
             end

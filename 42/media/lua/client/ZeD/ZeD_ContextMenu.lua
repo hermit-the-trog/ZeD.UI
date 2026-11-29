@@ -123,6 +123,10 @@ end
 
 function ZeD_ContextMenu:open()
     self._ctx.open = true
+    -- The menu's best guess is the selection it opens on (Overrides/ContextMenu.lua sets _zedGuessIdx; smart menu,
+    -- the director, Nov 24 2026)
+    local g = self._zedGuessIdx
+    if g and g >= 1 and g <= #self._ctx.actions then self._ctx.selected = g end
     -- Initial track build + layout seeding
     self:_rebuildTrack()
     -- Position the panel based on anchor mode
@@ -141,8 +145,11 @@ function ZeD_ContextMenu:open()
     end
     -- where the player stood when it opened (update: walking away closes it, punch list 220)
     local p = getSpecificPlayer and getSpecificPlayer(self.player)
-    local okAt, at = pcall(function() return { x = p:getX(), y = p:getY(), z = p:getZ() } end)
+    local okAt, at = pcall(function() return { x = p:getX(), y = p:getY(), z = p:getZ(), veh = p:getVehicle() } end)   -- (veh: the car it sits in, or nil; beast W12)
     self._openAt = (p and okAt) and at or nil
+    -- the pointer's place at open: hover only takes the selection once it moves from here (beast W14)
+    local okMx, mx0, my0 = pcall(function() return self:getMouseX(), self:getMouseY() end)
+    if okMx then self._lastMx, self._lastMy = mx0, my0 end
     self:setWantKeyEvents(true)
     -- (split view: the menu of player 2 to 4 draws in that player's own theme, PlayerTheme.lua)
     if ZeD.Theme and ZeD.Theme.adopt then ZeD.Theme.adopt(self) end
@@ -250,7 +257,7 @@ function ZeD_ContextMenu:_rebuildTrack()
         self._ctx.pos = self._ctx.selected
     end
     -- Reset animation anchors so we don't slide from a stale position
-    self._animSuppressFrames = 1
+    self._suppressFrames = 1   -- (the field _layout reads; the old _animSuppressFrames was never read, beast W15)
 end
 
 -- Compute the animated strip origin, label X, strip width. Writes results
@@ -286,6 +293,15 @@ function ZeD_ContextMenu:_layout(T)
     -- Kick a new animation if targets changed
     if self._animToOriginX ~= targetOriginX then
         self._animFromOriginX = self._currentOriginX or targetOriginX
+        -- A step on every frame restarts the slide from where it is drawn, so the picture falls ever further
+        -- behind its target and runs off the three copies (empty cells). Keep it within a few cells of the
+        -- target; the slide then starts at most that far away (QA B7-2)
+        local maxGap = 3 * step
+        if self._animFromOriginX < targetOriginX - maxGap then
+            self._animFromOriginX = targetOriginX - maxGap
+        elseif self._animFromOriginX > targetOriginX + maxGap then
+            self._animFromOriginX = targetOriginX + maxGap
+        end
         self._animToOriginX   = targetOriginX
         self._animStartMs     = getTimestampMs()
     end
@@ -491,13 +507,32 @@ end
 -- NAVIGATION — selection transitions
 -- ============================================================================
 
+-- One step along the carousel's track. Every step puts the settle off, so a wheel rolled without a 0.2 s rest
+-- could walk pos out of the three copies and leave the strip with no cells. When the step would leave the middle
+-- copy, pos moves one copy back first, the slide in flight with it (the copies are the same cells, so nothing
+-- moves on screen), as page() does (QA B5-6)
+function ZeD_ContextMenu:_stepPos(dir)
+    local N = #self._ctx.items
+    local ctx = ZeD.T.ctx
+    local newPos = self._ctx.pos + dir
+    if newPos < N + 1 or newPos > 2 * N then
+        local shift = (newPos > 2 * N) and -N or N
+        local px = shift * (ctx.cellW + ctx.gap)
+        self._ctx.pos = self._ctx.pos + shift
+        self._currentOriginX = (self._currentOriginX or 0) - px
+        self._animFromOriginX = (self._animFromOriginX or 0) - px
+        self._animToOriginX = (self._animToOriginX or 0) - px
+    end
+    self._ctx.pos = self._ctx.pos + dir
+end
+
 function ZeD_ContextMenu:next()
     local items = self._ctx.items
     local N = #items
     if N == 0 then return end
     self._ctx.selected = (self._ctx.selected % N) + 1
     if self._ctx.truncating then
-        self._ctx.pos = self._ctx.pos + 1
+        self:_stepPos(1)
         self:_scheduleSettle()
     end
 end
@@ -508,7 +543,7 @@ function ZeD_ContextMenu:prev()
     if N == 0 then return end
     self._ctx.selected = ((self._ctx.selected - 2 + N) % N) + 1
     if self._ctx.truncating then
-        self._ctx.pos = self._ctx.pos - 1
+        self:_stepPos(-1)
         self:_scheduleSettle()
     end
 end
@@ -649,6 +684,15 @@ function ZeD_ContextMenu:confirm()
         return
     end
     -- Leaf action → fire + close
+    -- (an item menu remembers the pick for its kind of item: the next one starts there; smart menu, the director,
+    -- Nov 24 2026)
+    if self._zedGuessType and ZeD.MenuGuess then
+        local names, parents = self:_parentChain(), {}
+        names[#names + 1] = def.name
+        local node = self._ctx.actions
+        for _, p in ipairs(self._ctx.path) do parents[#parents + 1] = node[p]; node = node[p].children or {} end
+        pcall(ZeD.MenuGuess.notePick, self.player, self._zedGuessType, names, def, parents)
+    end
     if def.onFire then
         pcall(def.onFire, self._ctx.target)
     end
@@ -736,7 +780,7 @@ function ZeD_ContextMenu:_settleCarousel()
 end
 
 -- ============================================================================
--- UPDATE — runs every frame. Handles settle timer + outside-click detection.
+-- UPDATE — runs about every 100 ms (the engine's update tick). Handles settle timer + outside-click detection.
 -- ============================================================================
 
 -- (Nov 14 2026, punch list 220, the director: the menu was "too easy for it to get stuck open". It closes once the
@@ -751,6 +795,10 @@ function ZeD_ContextMenu:update()
     local at = self._openAt
     if p and at then
         local okOff, off = pcall(function()
+            -- (beast W12: in a car the player moves with it; only getting in, out or changing vehicle closes the menu)
+            local veh = p:getVehicle()
+            if veh ~= at.veh then return true end
+            if veh then return false end
             local dx, dy = p:getX() - at.x, p:getY() - at.y
             return dx * dx + dy * dy > WALK_OFF_TILES * WALK_OFF_TILES or math.floor(p:getZ()) ~= math.floor(at.z)
         end)
@@ -775,6 +823,11 @@ function ZeD_ContextMenu:update()
     local my = self:getMouseY()
     local zone = self:hitZoneAt(mx, my)
     self._hoveredId = zone and zone.id or nil
+    -- Take the hovered cell only when the pointer moved since the last update
+    -- (a resting pointer would undo D-pad, arrow key and wheel steps; beast W14; a pad no longer blocks it, QA B6-5)
+    local moved = (mx ~= self._lastMx or my ~= self._lastMy)
+    self._lastMx, self._lastMy = mx, my
+    if not moved then zone = nil end
 
     -- If mouse-hover over a cell, update selection (mouse-track selection
     -- mirrors vanilla ISContextMenu).
@@ -854,7 +907,11 @@ function ZeD_ContextMenu:onMouseUp(x, y)
     elseif zone.id == "ctxchev_r" then
         self:nextPage()
     elseif type(zone.id) == "string" and zone.id:sub(1, 8) == "ctxcell_" then
-        -- Cell click → confirm (selection was already set on hover)
+        -- Cell click → confirm. Update() runs only every 100 ms, so the selection may lag the pointer: set it from the
+        -- clicked cell here (track index is 1 or more, so % is safe; beast W13)
+        local trackIdx = tonumber(zone.id:sub(9))
+        local n = #self._ctx.items
+        if trackIdx and n > 0 then self._ctx.selected = ((trackIdx - 1) % n) + 1 end
         self:confirm()
     end
 end
@@ -931,10 +988,9 @@ function ZeD_ContextMenu:onJoypadDown(button)
     end
 end
 
-function ZeD_ContextMenu:onJoypadDirUp(joypadData)
-    -- No-op: menu is horizontal, up/down have no meaning at top level
-end
-function ZeD_ContextMenu:onJoypadDirDown(joypadData) end
+-- Up and Down step the strip as Left and Right do: Up is back, Down is forward (QA K2-1)
+function ZeD_ContextMenu:onJoypadDirUp(joypadData) self:prev() end
+function ZeD_ContextMenu:onJoypadDirDown(joypadData) self:next() end
 
 function ZeD_ContextMenu:onJoypadDirLeft(joypadData)  self:prev() end
 function ZeD_ContextMenu:onJoypadDirRight(joypadData) self:next() end
@@ -1039,6 +1095,21 @@ function ZeD_ContextMenu:_positionAssembly()
         if sx + estW > screenW - pad then sx = screenW - estW - pad end
         if sy < pad then sy = pad end
         if sy + estH > screenH - pad then sy = screenH - estH - pad end
+        -- Opened by the mouse on a best guess: the guessed cell sits under the pointer instead (System 7's pop-up
+        -- menus open on the current choice), clamped the same; the cell stays selected if the clamp moves it off
+        -- the pointer. (smart menu, the director, Nov 24 2026)
+        if self._zedGuessUnder and ZeD.MenuGuess then
+            local N = #self._ctx.items
+            local vc = math.min(N, ctx.maxVisible)
+            local step = ctx.cellW + ctx.gap
+            local housingW = vc * ctx.cellW + math.max(0, vc - 1) * ctx.gap + T.px(1) * 2
+            local stripX = math.floor(estW / 2) - math.floor(housingW / 2)
+            local slot = self._ctx.truncating and self:_anchorSlot(vc) or (self._ctx.selected - 1)
+            local cx = stripX + T.px(1) + slot * step + math.floor(ctx.cellW / 2)
+            local cy = self._stripYLocal + T.px(1) + math.floor(ctx.cellH / 2)
+            sx, sy = ZeD.MenuGuess.place(self._anchorX, self._anchorY, cx, cy, ctx.cellW / 2, ctx.cellH / 2,
+                estW, estH, screenW, screenH, pad)
+        end
     end
     self:setX(sx)
     self:setY(sy)

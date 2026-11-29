@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/rt_inventory_only.txt (Nov 28 2026, QA): rt_inventory alone, on the kit, for a quick check of one
+# change before the full release test (release_test.txt):
+#   pwsh -File ZeDUI/tools/qa/zedqa_run.ps1 -Manifest ZeDUI/tools/qa/rt_inventory_only.txt -Mode fullscreen4k -Report rt_inv_only_4k
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rt_inventory.lua | rt_inv | timeout=1800

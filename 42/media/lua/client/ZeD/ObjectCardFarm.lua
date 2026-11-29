@@ -62,20 +62,69 @@ local function hasMagnifier(player)
     return (p and p:hasTag(ItemTag.MAGNIFIER)) or (s and s:hasTag(ItemTag.MAGNIFIER)) or false
 end
 
+-- Every container he carries with water, the one in his hand first (it is the default, as the game's menu offers
+-- it alone), then the rest biggest first. The game's menu lists only the hand item while it holds water; the card
+-- lists them all, so a pick can be made and kept: with the soda in hand, Use on the bottle then Water poured from
+-- the soda, the list at the press holding the hand item alone (QA FA8, Nov 26 2026; the director's call FA8).
 local function waterSources(player)
     local out = {}
     local h = player:getPrimaryHandItem()
-    if h and ISFarmingMenu.getWaterUsesInteger(h) > 0 then
-        out[1] = h
-        return out
-    end
+    local handHas = h and ISFarmingMenu.getWaterUsesInteger(h) > 0
     local items = player:getInventory():getItems()
     for i = 0, items:size() - 1 do
         local it = items:get(i)
-        if ISFarmingMenu.getWaterUsesInteger(it) > 0 then out[#out + 1] = it end
+        if it ~= h and ISFarmingMenu.getWaterUsesInteger(it) > 0 then out[#out + 1] = it end
     end
     table.sort(out, function(a, b) return ISFarmingMenu.getWaterUsesInteger(a) > ISFarmingMenu.getWaterUsesInteger(b) end)
+    if handHas then table.insert(out, 1, h) end
     return out
+end
+
+-- (the director's call FA8, Nov 26 2026) the container Water pours from: the one he picked in the card's list,
+-- while he still carries it with water in it; else the biggest, the card's default before the list
+local function sameItem(a, b)
+    if a == nil or b == nil then return false end
+    if a == b then return true end
+    local ia = call(a, "getID")
+    return ia ~= nil and ia == call(b, "getID")
+end
+-- The pick is kept per player, not on the card's target: the card can swap the plot's target for a fresh one
+-- between the Use and the Water (a browse, a step to the plot again), and the pick on the old one was lost, so
+-- Water poured from the biggest (QA FA8 probe, Nov 27 2026: "same target false"). It names one of his containers,
+-- so it is his, whatever plot the card shows.
+local WATER_PICK = {}
+local function pnOf(p)
+    local ok, n = pcall(function() return p:getPlayerNum() end)
+    return (ok and n) or 0
+end
+local function pickedSource(t, list, p)
+    local pick = (p and WATER_PICK[pnOf(p)]) or t.waterPick
+    if pick then
+        for _, it in ipairs(list) do
+            if sameItem(it, pick) then return it end
+        end
+    end
+    return list[1]
+end
+
+-- What a source holds, for its row: litres in a fluid container, else the game's uses.
+local function sourceAmount(it)
+    local fc = call(it, "getFluidContainer")
+    local amt = fc and tonumber(call(fc, "getAmount"))
+    if amt then return string.format("%.1f L", amt) end
+    return tostring(ISFarmingMenu.getWaterUsesInteger(it))
+end
+
+-- (the director's call FA7, Nov 26 2026) how many uses one Treat sprays. Mildew, flies and slugs: one, the only
+-- amount the game's menu offers. Aphids: what the plant needs, as the game's menu offers 1 to 10 at once
+-- (ISFarmingMenu, the aphids submenu): each use kills 10 + his Farming level (SPlantGlobalObject.cureAphids, the
+-- level ISCurePlantAction passes), so the level over that, at least 1, at most 10 and what the spray holds.
+local function sprayUsesFor(cure, plant, spray, player)
+    if cure ~= "Aphids" then return 1 end
+    local skill = tonumber(call(player, "getPerkLevel", Perks and Perks.Farming)) or 0
+    local need = math.ceil((plant and plant.aphidLvl or 0) / (10 + skill))
+    local have = tonumber(call(spray, "getCurrentUses")) or 1
+    return math.max(1, math.min(need, 10, have))
 end
 
 local function cropName(plant) return txt("Farming_" .. tostring(plant.typeOfSeed), tostring(plant.typeOfSeed)) end
@@ -92,14 +141,66 @@ local function phaseIndex(plant)
     return 1
 end
 
--- vanilla's water words, with a dot
+-- vanilla's water words (ISFarmingInfo.getWaterLvl: fixed levels, the same for every crop)
 local function waterWord(lvl)
+    if lvl > 80 then return txt("Farming_Well_watered", "Well watered") end
+    if lvl > 60 then return txt("Farming_Fine", "Fine") end
+    if lvl > 50 then return txt("Farming_Thirsty", "Thirsty") end
+    if lvl > 25 then return txt("Farming_Dry", "Dry") end
+    return txt("Farming_Parched", "Parched")
+end
+
+-- The water mark, by the crop's own need: vanilla's ISFarmingInfo.getWaterLvlColor, rule for rule. Returns
+-- the colour and a rank (0 fine, 1 orange, 2 red), or nil below Farming 3 or on a plant that is not alive.
+-- (QA FA2, Nov 26 2026: fixed levels read "Fine" in green on a crop needing 80 at 65, where the game is orange
+-- and the crop does not grow; vanilla colours from Farming 3, the card drew no mark there.)
+local function waterMark(plant, skill)
     local T = ZeD.T
-    if lvl > 80 then return txt("Farming_Well_watered", "Well watered"), T.positive end
-    if lvl > 60 then return txt("Farming_Fine", "Fine"), T.positive end
-    if lvl > 50 then return txt("Farming_Thirsty", "Thirsty"), T.warning end
-    if lvl > 25 then return txt("Farming_Dry", "Dry"), T.danger end
-    return txt("Farming_Parched", "Parched"), T.danger
+    if (skill or 0) < 3 or not plant:isAlive() then return nil, 0 end
+    local lvl, need = plant.waterLvl or 0, plant.waterNeeded or 0
+    -- the first stage must have its need: red under it
+    if plant.nbOfGrow == 1 then
+        if lvl < need then return T.danger, 2 end
+        return T.positive, 0
+    end
+    local water = farming_vegetableconf.calcWater(plant.waterNeeded, plant.waterLvl)
+    local waterMax = farming_vegetableconf.calcWater(plant.waterLvl, plant.waterNeededMax)
+    if water >= 0 and waterMax >= 0 then return T.positive, 0 end
+    if water == -1 or waterMax == -1 then return T.warning, 1 end
+    return T.danger, 2
+end
+
+-- Each crop's garden label: the shortest start of its name (three letters or more) that no other crop's name
+-- shares, worked out once per language. (QA FA11, Nov 26 2026: three letters made Bro of Broccoli and
+-- Broadleaf Plantain, Com of Comfrey and Common Mallow, Ros of Rosemary and Roses.)
+local labelCache = { lang = nil, map = nil }
+local function gardenLabel(typeOfSeed)
+    local lang = "?"
+    pcall(function() lang = tostring(Translator.getLanguage()) end)
+    if labelCache.lang ~= lang or not labelCache.map then
+        local names = {}
+        for k, _ in pairs(farming_vegetableconf.props) do names[k] = txt("Farming_" .. tostring(k), tostring(k)) end
+        local map = {}
+        for k, n in pairs(names) do
+            local L = 3
+            while L < #n do
+                local pre = string.sub(n, 1, L)
+                local clash = false
+                for k2, n2 in pairs(names) do
+                    if k2 ~= k and n2 ~= n and string.sub(n2, 1, L) == pre then clash = true; break end
+                end
+                -- (never end on a space or a dash: "Chou " reads as "Chou")
+                local last = string.sub(pre, L, L)
+                if not clash and last ~= " " and last ~= "-" then break end
+                L = L + 1
+            end
+            map[k] = string.sub(n, 1, L)
+        end
+        labelCache.lang, labelCache.map = lang, map
+    end
+    local s = labelCache.map[typeOfSeed]
+    if s then return s end
+    return string.sub(txt("Farming_" .. tostring(typeOfSeed), tostring(typeOfSeed)), 1, 3)
 end
 
 local function pestWord(lvl)
@@ -110,28 +211,32 @@ local function pestWord(lvl)
     return txt("Farming_Heavy", "Heavy"), T.danger
 end
 
--- Most urgent need of a plot for the garden strip (honours the pest gate).
-local function urgency(plant, pestsVisible)
+-- Most urgent need of a plot for the garden strip (honours the pest gate, and the water mark's: QA FA2, the
+-- cell's water reading is vanilla's getWaterLvlColor, from Farming 3).
+local function urgency(plant, pestsVisible, skill)
     local T = ZeD.T
     if plant.state == "plow" then return nil, 0 end
     if not plant:isAlive() then return T.danger, 3 end
-    local lvl = plant.waterLvl or 0
-    if lvl <= 50 then return T.danger, (lvl <= 25 and 3 or 2) end
+    local wc, wr = waterMark(plant, skill)
+    if wr == 2 then return T.danger, 2 end
     if pestsVisible then
         for _, p in ipairs(PESTS) do
             if (plant[p.key] or 0) >= 30 then return T.danger, 2 end
         end
     end
-    if lvl <= 60 then return T.warning, 1 end
+    if wr == 1 then return T.warning, 1 end
     if pestsVisible then
         for _, p in ipairs(PESTS) do
             if (plant[p.key] or 0) > 0 then return T.warning, 1 end
         end
     end
+    -- (below Farming 3 a living plant reads nothing: no mark, as vanilla's tooltip)
+    if not wc and not pestsVisible then return nil, 0 end
     return T.positive, 0
 end
 
 local def = { id = "plant", keepOnLoss = true }
+def._waterPick = WATER_PICK   -- (for the sims: oc_farm_sim)
 
 local function targetFor(plant)
     local sq = plant:getSquare()
@@ -229,6 +334,7 @@ function def.refresh(t, player)
     d.waterNeeded = plant.waterNeeded or 0
     d.waterMax = plant.waterNeededMax or 100
     d.firstStage = plant.nbOfGrow == 1
+    d.waterC = (not d.plowed) and waterMark(plant, d.skill) or nil
     d.compost = plant.compost and true or false
     d.next = nil
     if d.alive and d.skill >= 6 then
@@ -248,6 +354,16 @@ function def.refresh(t, player)
     d.compostItem = (not d.plowed) and (inv:getFirstTypeRecurse("CompostBag") or inv:getFirstTagRecurse(ItemTag.COMPOST)) or nil
     local pestsVisible = d.pestSkill >= 3
     t.d = d
+    -- (the director's call FA7, Nov 26 2026) a pest row's Treat: one walk, one equip and the game's cure action
+    -- with every use the plant needs (sprayUsesFor) and the game's time for them, 10 * (uses * 10); heavy aphids
+    -- took five presses, a walk and a use each
+    t.treat = function(p, pestDef)
+        local spray = findSpray(p, pestDef.spray)
+        if not spray or not ISFarmingMenu.walkToPlant(p, t.sq) then return end
+        local uses = sprayUsesFor(pestDef.cure, t.obj, spray, p)
+        ISWorldObjectContextMenu.equip(p, p:getPrimaryHandItem(), spray, true)
+        ISTimedActionQueue.add(ISCurePlantAction:new(p, spray, uses, t.obj, 10 * (uses * 10), pestDef.cure))
+    end
 
     local verbs = {}
     if d.plowed then
@@ -258,14 +374,15 @@ function def.refresh(t, player)
         local canHarvest = plant:canHarvest()
         local thirstyOK = d.alive and seeded and d.water < 100
         local canWater = thirstyOK and #d.water_src > 0
-        local thirsty = d.water <= 60
+        -- (QA FA2/FA3: under the crop's own need counts as thirsty too, so Water leads on a crop needing 80 at 65)
+        local thirsty = d.water <= 60 or d.water < d.waterNeeded
         -- a plant that is dead, or full of water, is not watered; one not ripe is not harvested:
         -- those verbs are gone (sensible = false); the rest wait for what they need
         verbs[#verbs + 1] = { id = "water", label = getText("ContextMenu_Water"), enabled = canWater, primary = canWater and thirsty and not canHarvest,
             sensible = thirstyOK, needs = ZeD.tr("UI_ZeD_Farm_NeedsWater"), hint = ZeD.tr("UI_ZeD_Farm_HintWater"),
             help = ZeD.tr("UI_ZeD_Farm_HelpWater"),
             run = function(p, tt)
-                local src = waterSources(p)[1]
+                local src = pickedSource(tt, waterSources(p), p)   -- (FA8: the picked one, else the biggest)
                 local pl = tt.obj
                 if not src or not pl then return end
                 local use = math.min(ISFarmingMenu.getWaterUsesInteger(src), math.ceil((100 - (pl.waterLvl or 0)) / 10), 10)
@@ -319,13 +436,33 @@ function def.refresh(t, player)
             needs = ZeD.tr("UI_ZeD_Farm_NeedsShovel"), hint = ZeD.tr("UI_ZeD_Farm_HintDig"), help = ZeD.tr("UI_ZeD_Farm_HelpDig"),
             confirm = d.alive and ZeD.tr("UI_ZeD_Farm_ConfirmDig", string.lower(cropName(plant))) or ZeD.tr("UI_ZeD_Farm_ConfirmClear", string.lower(d.name)),
             run = function(p, tt)
+                -- (QA FA12, Nov 26 2026: a shovel dropped between Dig up and Yes queued the dig with no tool, and the
+                -- game's action threw every tick. The tool is looked for again at Yes; none, and nothing is queued.)
+                local shovel = ISFarmingMenu.getShovel(p)
+                if not shovel then
+                    if HaloTextHelper and HaloTextHelper.addBadText then
+                        pcall(HaloTextHelper.addBadText, p, ZeD.tr("UI_ZeD_Disclose_Needs", ZeD.btnCase(ZeD.tr("UI_ZeD_Farm_DigUp")), ZeD.tr("UI_ZeD_Farm_NeedsShovel")))
+                    end
+                    return
+                end
                 if not ISFarmingMenu.walkToPlant(p, tt.sq) then return end
-                local hand = ISWorldObjectContextMenu.equip(p, p:getPrimaryHandItem(), ISFarmingMenu.getShovel(p), true)
-                ISTimedActionQueue.add(ISShovelAction:new(p, hand, tt.obj, 40))
+                local hand = ISWorldObjectContextMenu.equip(p, p:getPrimaryHandItem(), shovel, true)
+                ISTimedActionQueue.add(ISShovelAction:new(p, hand or shovel, tt.obj, 40))
             end }
     end
     t.verbs = verbs
     t.pestsVisible = pestsVisible
+end
+
+-- Where the pad lands when the card opens. (QA FA3, Nov 26 2026: with no choice here it fell on the first lit
+-- verb, Fertilize on a watered plant, and A gave a dose.) Water when it is the card's main verb (lit, the plant
+-- thirsty), Sow on plowed land (it only moves to the seed list); otherwise the back button, never a verb that
+-- spends something.
+function def.openFocus(t)
+    for _, v in ipairs(t.verbs or {}) do
+        if (v.id == "water" or v.id == "sow") and v.primary and v.enabled ~= false then return "oc:verb:" .. v.id end
+    end
+    return "oc:back"
 end
 
 function def.title(t) return ZeD.tr("UI_ZeD_Farm_Plot") end
@@ -345,13 +482,16 @@ function def.pill(t)
     if not d then return nil end
     if d.plowed then return ZeD.tr("UI_ZeD_Farm_PillEmpty"), T.textDim end
     if d.state == "rotten" then return ZeD.tr("Farming_Rotten"), T.danger end
+    -- (QA FA11, Nov 26 2026: a trampled plant read "Dead" where the game's name says "Destroyed Carrots": the game's
+    -- own word, without the brackets some languages put round it)
+    if d.state == "destroyed" then
+        local s = string.gsub(getText("Farming_Destroyed"), "[%(%)]", "")
+        return OC.cap(s), T.danger
+    end
     if not d.alive then return OC.cap(d.state == "harvested" and getText("Farming_Harvested") or getText("Farming_Dead")), T.danger end
-    if t.obj:canHarvest() then return ZeD.tr("UI_ZeD_Farm_PhaseReady"), T.positive end
-    local w = d.water
-    if w <= 25 then return ZeD.tr("Farming_Parched"), T.danger end
-    if w <= 50 then return ZeD.tr("Farming_Dry"), T.danger end
-    if w <= 60 then return ZeD.tr("Farming_Thirsty"), T.warning end
-    return ZeD.tr("UI_ZeD_Farm_PillGrowing"), T.positive
+    -- (QA's visual noise audit 31, Nov 20 2026: "Ready" sat in the title, the heading and the stage strip. A living
+    -- plant's tag only repeated the heading, the strip or the water row under it; the tag stays for dead and rotten.)
+    return nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -384,11 +524,18 @@ local function drawPhaseStrip(card, x, y, w, d)
     local bh = T.fillBarH
     local f5 = T.fontF5
     local locked = d.skill < 2
+    -- (QA's visual noise audit 31, Nov 20 2026: a locked strip was an empty bar with a "Farming 2" tag; it is hidden,
+    -- and the body's one dim line says what more skill shows. This also ends bug B7's tag over the bars.)
+    if locked then return 0 end
     local lit, fillC = 0, T.accent
     if not locked and d.phase ~= nil then
         lit = d.phase + 1
         if d.phase == 5 then fillC = T.danger end
     end
+    -- QA's visual audit B7, Nov 20 2026: the "Farming 2" tag was drawn over the strip's right end. Locked, the
+    -- strip (and its stage names) stops short and the tag sits in the room after it.
+    local fullW = w
+    if locked then w = math.max(n, w - UI.tagW(lockTag(2)) - T.px(6)) end
     if A.drawSegFill(card, x, y, w, bh, n, lit, fillC) and lit > 0 and PHASES[lit] then
         ZeD.Help.set(card, A.textCase(ZeD.tr(PHASES[lit])))
     end
@@ -403,7 +550,7 @@ local function drawPhaseStrip(card, x, y, w, d)
     end
     if locked then
         local tw = UI.tagW(lockTag(2))
-        UI.tag(card, x + w - tw - T.px(6), y + math.floor((bh - T.px(16)) / 2), lockTag(2))
+        UI.tag(card, x + fullW - tw, y + math.floor((bh - T.px(16)) / 2), lockTag(2))
     end
     return bh + T.px(3) + tm:getFontHeight(f5)
 end
@@ -470,8 +617,8 @@ local function drawGarden(card, x, y, w, t, e)
         if plant then
             if plowed then label = A.textCase(ZeD.tr("UI_ZeD_Farm_GardenPlowed"))
             else
-                label = string.sub(cropName(plant), 1, 3)
-                dotC = urgency(plant, t.pestsVisible)
+                label = gardenLabel(plant.typeOfSeed)
+                dotC = urgency(plant, t.pestsVisible, t.d and t.d.skill)
             end
         end
         local tc = onFocus and T.textOnFocus or (cur and T.text or T.textDim)
@@ -506,12 +653,14 @@ end
 local function gardenSummary(t, e)
     local list = (e and e.list) or { t }
     syncGarden(e, t)
+    -- (QA FA2: counted by the cells' own water mark, red as dry and orange as thirsty, from Farming 3)
     local parched, thirsty = 0, 0
+    local skill = t.d and t.d.skill
     for _, o in ipairs(list) do
         local plant = gardenPlant(o)
         if plant and plant.state == "seeded" and plant:isAlive() then
-            local w = plant.waterLvl or 0
-            if w <= 50 then parched = parched + 1 elseif w <= 60 then thirsty = thirsty + 1 end
+            local _, wr = waterMark(plant, skill)
+            if wr == 2 then parched = parched + 1 elseif wr == 1 then thirsty = thirsty + 1 end
         end
     end
     local parts = {}
@@ -550,21 +699,34 @@ function def.body(card, x, y, w, t, player)
         end
     else
         y = y + drawPlantTag(card, x, y, w, d, d.name, ZeD.textCase(ZeD.tr("UI_ZeD_Farm_Skill", d.skill))) + gap
-        y = y + drawPhaseStrip(card, x, y, w, d) + gap
-        -- Next stage / Compost
-        local nextV
-        if not d.alive then nextV = txt("UI_No", "No")
-        elseif d.skill >= 6 then nextV = d.next or "?"
-        else
-            nextV = function(rx, ry, rh)
-                local tw = UI.tagW(lockTag(6))
-                UI.tag(card, rx - tw, ry + math.floor((rh - T.px(16)) / 2), lockTag(6))
+        -- (QA's visual noise audit 31, Nov 20 2026: "Farming 2", "Farming 3", "Farming 4" and "Farming 6" sat on four
+        -- mostly empty bars. One dim line names the levels that show more; the locked bars and tags are gone.)
+        if d.alive then
+            local more = {}
+            for _, lv in ipairs({ 2, 3, 4, 6 }) do
+                if d.skill < lv then more[#more + 1] = tostring(lv) end
+            end
+            if #more > 0 then
+                local list = more[#more]
+                if #more > 1 then
+                    list = ZeD.tr("UI_ZeD_Farm_ListAnd", table.concat(more, ", ", 1, #more - 1), more[#more])
+                end
+                y = y + UI.para(card, x, y, w, ZeD.tr("UI_ZeD_Farm_MoreAt", list), T.textDim) + gap
             end
         end
-        y = y + UI.pair(card, x, y, w, ZeD.tr("UI_ZeD_Farm_NextStage"), nextV, ZeD.tr("Farming_Compost"), d.compost and txt("Farming_Compost_True", "Yes") or txt("Farming_Compost_False", "No")) + gap
+        local stripH = drawPhaseStrip(card, x, y, w, d)
+        if stripH > 0 then y = y + stripH + gap end
+        -- Next stage / Compost (Next stage only once the skill reads it)
+        local compostV = d.compost and txt("Farming_Compost_True", "Yes") or txt("Farming_Compost_False", "No")
+        if d.alive and d.skill < 6 then
+            y = y + UI.pair(card, x, y, w, ZeD.tr("Farming_Compost"), compostV) + gap
+        else
+            local nextV = d.alive and (d.next or "?") or txt("UI_No", "No")
+            y = y + UI.pair(card, x, y, w, ZeD.tr("UI_ZeD_Farm_NextStage"), nextV, ZeD.tr("Farming_Compost"), compostV) + gap
+        end
         -- WATER
         if d.alive then
-            local word, dotC = waterWord(d.water)
+            local word, dotC = waterWord(d.water), d.waterC
             if d.skill >= 4 then
                 local lo = d.waterNeeded
                 local hi = d.firstStage and 100 or math.min(100, d.waterMax or 100)
@@ -576,15 +738,51 @@ function def.body(card, x, y, w, t, player)
                 elseif d.water < d.waterNeeded then fillC = T.danger end
                 y = y + UI.meter(card, x, y, w, ZeD.tr("Fluid_Name_Water"), word, dotC, d.water, fillC, { lo, hi }) + gap
             else
-                y = y + UI.meter(card, x, y, w, ZeD.tr("Fluid_Name_Water"), word, dotC, 0, nil, nil, lockTag(4)) + gap
+                -- (the word without its locked bar: audit 31; its mark from Farming 3, as vanilla's: QA FA2)
+                local wv = word
+                if dotC then
+                    wv = function(rx, ry, rh)
+                        local f2 = T.fontF2
+                        local ww = tm:MeasureStringX(f2, word)
+                        ZeD.Atoms.drawTextRight(card, word, rx, ry + math.floor((rh - tm:getFontHeight(f2)) / 2), f2, T.text)
+                        ZeD.Atoms.drawStatusDot(card, rx - ww - T.px(10), ry + math.floor((rh - T.px(6)) / 2), dotC, T.px(6))
+                    end
+                end
+                y = y + UI.pairWide(card, x, y, w, ZeD.tr("Fluid_Name_Water"), wv) + gap
             end
+        end
+        -- (the director's call FA8, Nov 26 2026) Water from: each container he can pour, by name with what it holds
+        -- and what it gives the plant, as the game's watering menu lists them (the one in his hand alone when it
+        -- holds water, else every one in his inventory). The picked one has the selected wash; Use picks it and Water
+        -- pours from it. Unpicked, the biggest leads, as before.
+        if #d.water_src > 0 then
+            y = y + UI.section(card, x, y, w, ZeD.tr("UI_ZeD_Farm_WaterFrom"), tostring(#d.water_src))
+            local cur = pickedSource(t, d.water_src, player)
+            local missing = math.ceil((100 - d.water) / 10)
+            local useW = ZeD.tr("UI_ZeD_Card_VerbUse")
+            for i, it in ipairs(d.water_src) do
+                local item = it
+                local name = call(it, "getName") or "?"
+                if sameItem(it, cur) then
+                    local rh = math.max(T.px(26), T.buttonH)
+                    card:drawRect(x, y, w, rh, T.selectionA, T.accent.r, T.accent.g, T.accent.b)
+                end
+                y = y + UI.pick(card, x, y, w, {
+                    tex = call(it, "getTex"), name = name, where = sourceAmount(it),
+                    gain = "+" .. tostring(math.min(ISFarmingMenu.getWaterUsesInteger(it), missing, 10) * 10),
+                    button = useW, fid = "farm:water:" .. i,
+                    help = ZeD.tr("UI_ZeD_Farm_HelpWaterFrom", name),
+                    run = function(c, p) t.waterPick = item; WATER_PICK[pnOf(p or player)] = item end,
+                })
+            end
+            y = y + gap
         end
         -- Pests and disease: rows with Treat (vanilla lets you spray blind). A Treat with no spray to
         -- use is drawn only under Show all (greyed, with what it needs), as the verb row's is.
         if d.alive then
             local known, count = t.pestsVisible, 0
             for _, pe in ipairs(d.pests) do if pe.lvl > 0 then count = count + 1 end end
-            local right = known and (count > 0 and tostring(count) or txt("Farming_None", "None")) or lockTag(3)
+            local right = known and (count > 0 and tostring(count) or txt("Farming_None", "None")) or nil   -- (no lock tag: audit 31)
             y = y + UI.section(card, x, y, w, ZeD.tr("UI_ZeD_Farm_Pests"), right)
             local showAll = ZeD.Disclose.setting() == "all"
             for i, pe in ipairs(d.pests) do
@@ -604,12 +802,7 @@ function def.body(card, x, y, w, t, player)
                     UI.button(card, bx, by, treat, { w = bw, h = bh, disabled = pe.spray == nil, fid = fid, body = true,
                         help = ZeD.tr("UI_ZeD_Farm_HelpTreatPest", ZeD.textCase(ZeD.tr(pe.def.label))),
                         focus = card:focusOf(fid),
-                        run = pe.spray and function(c, p)
-                            local spray = findSpray(p, pp.def.spray)
-                            if not spray or not ISFarmingMenu.walkToPlant(p, t.sq) then return end
-                            ISWorldObjectContextMenu.equip(p, p:getPrimaryHandItem(), spray, true)
-                            ISTimedActionQueue.add(ISCurePlantAction:new(p, spray, 1, t.obj, 100, pp.def.cure))
-                        end or nil })
+                        run = pe.spray and function(c, p) t.treat(p, pp.def) end or nil })
                 else
                     vx = x + w - T.px(2)
                 end

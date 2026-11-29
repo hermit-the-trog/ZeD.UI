@@ -15,8 +15,9 @@
 -- bar and the Project Zomboid window, a ZeD window like the Character and
 -- World windows. Everything is placed from MM.layout(): the room, or on a
 -- screen too small for the 1080p menu (a Steam Deck, 720p) the desk leaning
--- in. The wallpaper is vanilla's old painting, or Build 42's title video (a
--- choice in Settings). Small life on the desk: the hard disk light, the floppy
+-- in. The wallpaper (the desktop) is vanilla's old painting, Build 42's title
+-- video, or one of ZeD OS's patterns, flats and pictures (Settings, Desktop...;
+-- ZeD_MainMenuDesktops.lua, Desktops, Nov 22 2026). Small life on the desk: the hard disk light, the floppy
 -- light, the warm light from off screen, lightning in the painting. None of it
 -- does anything; the case's power button is Quit. The same room comes back
 -- after a death (Overrides/Respawn.lua) and after a kick or a lost connection
@@ -46,8 +47,10 @@ require "ISUI/ISPanel"
 require "ZeD/Organisms"
 require "ZeD/Input/SpatialNav"
 require "ZeD/ZeD_MouseTick"
+require "ZeD/ZeD_Popups"
 require "ZeD/PixelFonts"
 require "ZeD/MenuNote"
+require "ZeD/ZeD_MainMenuDesktops"   -- ZeD.Desktops: the desktop's options and drawing (Desktops, Nov 22 2026)
 
 ZeD = ZeD or {}
 ZeD.MainMenu = ZeD.MainMenu or {}
@@ -92,10 +95,10 @@ local WALL_ZAP_TILES = { "media/ui/Title_lightning.png", "media/ui/Title_lightni
 local WALL_W, WALL_H, WALL_SPLIT_X, WALL_SPLIT_Y, WALL_CROP_X = 1920, 1080, 1024, 1024, 470
 local WALL_DIM = 0.55        -- the wallpaper sits back behind the windows
 
--- The wallpaper choice: "original", the painting above, or
--- "new", Build 42's own title screen, a video (media/videos/title_screen_background.bik)
--- played on the tube. With the game's video effects off the painting stands in. Kept in
--- Zomboid/Lua/ZeD_wallpaper.txt.
+-- The desktop choice (Desktops, Nov 22 2026): an option id of ZeD.Desktops ("painting", the painting above;
+-- "video", Build 42's own title screen, a video (media/videos/title_screen_background.bik) played on the tube,
+-- with the painting standing in while the game's video effects are off; or a pattern, flat or picture). Kept in
+-- Zomboid/Lua/ZeD_wallpaper.txt, one line; the old words "original" and "new" still read (ZeD.Desktops.idOf).
 local WALL_FILE, WALL_VIDEO = "ZeD_wallpaper.txt", "title_screen_background.bik"
 local WALL_VIDEO_W, WALL_VIDEO_H = 1280, 720
 
@@ -530,25 +533,28 @@ function MM.drawNote(p, L, dipped)
     end
 end
 
---- The wallpaper choice, "original" (the painting) or "new" (the title video), read from its file once.
-function MM.wallpaper()
+--- The desktop choice, an option id of ZeD.Desktops ("painting", "video", "classic", ...), read from its file once.
+--- (Desktops, Nov 22 2026: was MM.wallpaper, "original" or "new"; ZeD.Desktops.idOf reads those old words, and
+--- anything it does not know, or no file, gives the painting)
+function MM.desktop()
     if MM._wall == nil then
-        MM._wall = "original"
+        local l = nil
         local r = getFileReader(WALL_FILE, false)
         if r then
-            local l = r:readLine()
+            l = r:readLine()
             r:close()
-            if l == "new" then MM._wall = "new" end
         end
+        MM._wall = ZeD.Desktops.idOf(l)
     end
     return MM._wall
 end
 
---- Choose the wallpaper and keep the choice in its file.
-function MM.setWallpaper(which)
-    MM._wall = which
+--- Choose the desktop and keep the choice in its file (the id, one line). An id that names nothing is the painting.
+function MM.setDesktop(id)
+    id = ZeD.Desktops.idOf(id)
+    MM._wall = id
     local wr = getFileWriter(WALL_FILE, true, false)
-    if wr then wr:write(which .. "\n"); wr:close() end
+    if wr then wr:write(id .. "\n"); wr:close() end
     clickSound()
 end
 
@@ -580,16 +586,26 @@ local function drawTiles(p, tiles, tx, ty, tw, th, alpha)
     return true
 end
 
---- The wallpaper fills the tube, dimmed: the title video when "new" is chosen, the game's video effects are on
---- and the video plays; else the painting (cut to its 4:3) with the lightning over it.
+--- The desktop fills the tube. ZeD OS's own desktops (patterns, flats, art tiles, the flags) draw through
+--- ZeD.Desktops.draw, undimmed: they are made at the middle tone. The game's two pictures draw as before (MM.drawGameArt).
+--- Both callers come here: the desk's prerender and the left screen's (ZeD_LeftScreen.lua). (Desktops, Nov 22 2026)
 function MM.drawWallpaper(p, L, t)
-    local tx, ty, tw, th = L.tx, L.ty, L.tw, L.th
-    -- the new one: Build 42's title video, cut to the tube's 4:3 (its middle, where the room is)
-    if MM.wallpaper() == "new" and getCore():getOptionDoVideoEffects() then
+    local id = MM.desktop()
+    if ZeD.Desktops.draw(p, id, L.tx, L.ty, L.tw, L.th) then return end
+    MM.drawGameArt(p, id, L.tx, L.ty, L.tw, L.th, t, true)
+end
+
+--- The game's own picture in the rect x, y, w, h (the tube, or a swatch of the Desktop window), dimmed by WALL_DIM: the
+--- title video when id is "video", the game's video effects are on and the video plays; else the painting (cut to its
+--- 4:3) with the lightning over it. fresh: advance the video a frame (the tube does; a swatch does only while the tube
+--- shows something else, so the video moves once a frame). (Desktops, Nov 22 2026: was the body of MM.drawWallpaper)
+function MM.drawGameArt(p, id, tx, ty, tw, th, t, fresh)
+    -- the title video, cut to the rect's 4:3 (its middle, where the room is)
+    if id == "video" and getCore():getOptionDoVideoEffects() then
         local v = wallVideo()
         if v then
             p:drawRect(tx, ty, tw, th, 1, 0, 0, 0)
-            v:RenderFrame()
+            if fresh then v:RenderFrame() end
             local vw = math.floor(th * 16 / 9)
             p:setStencilRect(tx, ty, tw, th)
             p:drawTextureScaled(v, tx - math.floor((vw - tw) / 2), ty, vw, th, 1, 1, 1, 1)
@@ -965,11 +981,15 @@ local function fire(field)
     local item = m and m[field]
     if not item then return end
     MM.ctx.open = nil
+    -- (DK51, Nov 27 2026: a game started past MM.showView, File > Continue, saves the notepad's unsaved words to the
+    -- draft first, as every view change does: ZeD_MainMenuNotes.lua)
+    if MM.flushNotepad then pcall(MM.flushNotepad) end
     MainScreen.onMenuItemMouseDownMainMenu(item, 0, 0)
 end
 
 MM.act = {
-    continue  = function() fire("latestSaveOption") end,
+    -- (DK19, Nov 27 2026: a window with unsaved work asks first, as for any other way off it)
+    continue  = function() if MM.leaveGuard(MM.act.continue) then return end; fire("latestSaveOption") end,
     -- New Game and Load Game open on the monitor (ZeD_MainMenuSaves.lua); vanilla's
     -- SOLO item also copies the default mods into the new game's list
     newGame   = function()
@@ -993,7 +1013,7 @@ MM.act = {
         local c = ms() and ms().onlineCoopScreen
         if c then c:aboutToShow(); c:setVisible(true, JoypadState.getMainMenuJoypad()) end
     end,
-    tutorial  = function() fire("tutorialOption") end,
+    tutorial  = function() if MM.leaveGuard(MM.act.tutorial) then return end; fire("tutorialOption") end,   -- (DK19, Nov 27 2026)
     options   = function() MM.openOptions() end,   -- ZeD_MainMenuOptions.lua (main menu and in game)
     mods      = function() MM.openMods() end,   -- the mod manager on the monitor (ZeD_MainMenuMods.lua)
     -- (vanilla's WORKSHOP item hides the menu after opening its screen: the monitor's window opens directly)
@@ -1020,7 +1040,13 @@ MM.act = {
         MM.ctx.open = nil
         local w = MM.root and MM.root.win
         if not w then return end
-        if MM.view ~= "main" then MM.showView("main") end
+        -- (DK19, MM2, Nov 27 2026: the power button and Quit to restart from a window with unsaved work ask its Back
+        -- question first; the quit question follows a leave answer)
+        if MM.view ~= "main" then
+            if MM.leaveGuard(MM.act.askQuit, "main") then return end
+            MM.showView("main")
+            if MM.view ~= "main" then return end
+        end
         w:setConfirm(true)
     end,
     quit      = function()
@@ -1104,10 +1130,12 @@ function MM.menuItems(key)
     elseif key == "settings" then
         local t = { { text = ZeD.btnCase(getText("UI_mainscreen_option")), fn = A.options }, { text = ZeD.tr("UI_ZeD_MainMenu_ModsOn", MM.modCount()), fn = A.mods } }
         if m and m.workshopOption then t[#t + 1] = { text = ZeD.btnCase(getText("UI_mainscreen_workshop")), fn = A.workshop } end
-        local wall = MM.wallpaper()
+        -- (beta 21: the first-launch setup again, to pick, save or load a setup; ZeD_MainMenuWelcome.lua)
+        if MM.openWelcome and not (m and m.inGame) then t[#t + 1] = { text = ZeD.tr("UI_ZeD_Welcome_MenuItem"), fn = function() MM.openWelcome() end } end
+        -- (Desktops, Nov 22 2026: one row, Desktop..., opens the Desktop window, ZeD_MainMenuDesktopPick.lua; it took the
+        -- place of the two wallpaper rows, Original wallpaper and New wallpaper)
         t[#t + 1] = "-"
-        t[#t + 1] = { text = ZeD.tr("UI_ZeD_MainMenu_WallpaperOriginal"), check = wall == "original", fn = function() MM.ctx.open = nil; MM.setWallpaper("original") end }
-        t[#t + 1] = { text = ZeD.tr("UI_ZeD_MainMenu_WallpaperNew"), check = wall == "new", fn = function() MM.ctx.open = nil; MM.setWallpaper("new") end }
+        t[#t + 1] = { text = ZeD.tr("UI_ZeD_MainMenu_Desktop"), disabled = not MM.openDesktopPick, fn = function() if MM.openDesktopPick then MM.openDesktopPick() end end }
         return t
     elseif key == "debug" then
         local t = { { text = "Reset Lua", fn = A.resetLua } }
@@ -1242,6 +1270,45 @@ function MM.scrollBar(p, key, x, y, w, h, scroll, total, set, opts)
     hit.inDrop = opts and opts.inDrop or nil
     p._hits[#p._hits + 1] = hit
     return sb
+end
+
+-- ---------------------------------------------------------------------------
+-- THE PAD SCROLL OF A PANE (Nov 16 2026, punch list 258). A pane that scrolls as one unit (a mod's details, a
+-- letter, a form) is read to its ends by pad, by the in-game rule (FocusManager.lua's PAD SCROLL, which
+-- ZeD_MMWindow:joyDir runs): Up or Down on a control in the pane with more of it that way scrolls it a step until
+-- the next control is in sight, and the move leaves the pane only once its end shows. A pane with no control of its
+-- own gets one stop over it to read with, which A does nothing on.
+-- ---------------------------------------------------------------------------
+
+--- The pane's view for its controls (nil when it fits or the focus code is not there): key names it; vy / vh its
+--- shown part in the window; off the scroll now; contentH the whole of it; set(newOff) scrolls it.
+function MM.paneView(key, vy, vh, off, contentH, set)
+    local Fo = ZeD.Input and ZeD.Input.Focus
+    if not (Fo and Fo.scrollView) then return nil end
+    return Fo.scrollView(key, vy, vh, off or 0, math.max(0, (contentH or 0) - (vh or 0)), set)
+end
+
+-- a read stop's mark: a ring (or the chosen style's hand / corners) around the pane, never a wash over its words
+local function _drawReadStop(win, b, hot, focus)
+    if focus and ZeD.Focus and ZeD.Focus.mark then ZeD.Focus.mark(win, b.x, b.y, b.w, b.h, MM.focusOpts(win, true)) end
+end
+
+--- After a pane is drawn: the specs win added from index i0 on that are its controls (pred(spec), nil: every one)
+--- take the view v; with none, a read stop over the pane (rect { x, y, w, h }) is added. Nothing when v is nil.
+function MM.panePad(win, i0, v, rect, pred, id)
+    if not (v and win and win._specs) then return end
+    local n = 0
+    for i = i0 or 1, #win._specs do
+        local s = win._specs[i]
+        if s and not s.band and (not pred or pred(s)) then
+            s.scrollView = v
+            n = n + 1
+        end
+    end
+    if n == 0 and rect then
+        win._specs[#win._specs + 1] = { id = id or ((v.key or "pane") .. ":read"), x = rect.x, y = rect.y, w = rect.w, h = rect.h,
+                                        scrollView = v, readStop = true, draw = _drawReadStop }
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -1751,11 +1818,31 @@ function MM.dropLive()
     return live
 end
 
+-- ZeD.Popups' hooks for the open menu or pop-up (ZeD_Popups.lua, the director, Nov 23 2026): no player (rule c
+-- off), and MM.pointer already shuts it on a press outside (that press only shuts it, as before: noPress). What
+-- ZeD.Popups adds is the shut when the menu is not drawn (its window hid).
+function MM.popIsOpen() return MM.ctx.open ~= nil end
+function MM.popClose() MM.ctx.open = nil end
+MM._popOpts = { noPlayer = true, noPress = true, isOpen = MM.popIsOpen }
+
+-- The colour palettes (Options, Looks, Mods: w._palette) the same way: their windows shut them on a press
+-- outside already (noPress); ZeD.Popups adds the shut when the palette is not drawn. slot names the window.
+function MM.palIsOpen(w) return w._palette ~= nil end
+function MM.palClose(w) w._palette = nil end
+function MM.palShown(w, slot)
+    local Pp, r = ZeD.Popups, w._paletteRect
+    if not (Pp and r) then return end
+    local po = Pp.opts(w, slot, MM.palIsOpen, nil)
+    po.noPlayer, po.noPress = true, true
+    Pp.shownAt(po.key, nil, MM.palClose, po, r.x, r.y, r.w, r.h)
+end
+
 function ZeD_MMDrop:prerender()
     self._hits = {}
     local key = MM.ctx.open
     local items, pos, pop = MM.openItems()
     if not items then return end
+    if ZeD.Popups then ZeD.Popups.shown("mm:menu", nil, MM.popClose, MM._popOpts) end
     local bar = MM.root and MM.root.bar
     local T = ZeD.T
     local font, f1, f3 = T.fontF2, T.fontF1, T.fontF3
@@ -1804,6 +1891,12 @@ function ZeD_MMDrop:prerender()
         elseif pop.up and y < limTop then
             h = math.max(rowH * 3, an.y - T.px(2) - limTop); y = limTop
         end
+    else
+        -- (DK21, Nov 27 2026: a menu bar pull-down is cut to the same room and scrolls, the ZeD menu's About block
+        -- at 1280 x 800 or with Large text ran past the tube's foot)
+        local _, limBot
+        _, limBot, limL, limR = MM.popRoom()
+        if y + h > limBot then h = math.max(rowH * 3, limBot - y) end
     end
     local scrollMax = math.max(0, full - h)
     local dropBarW = T.sp.scrollbarW
@@ -1812,7 +1905,8 @@ function ZeD_MMDrop:prerender()
         w = w + dropBarW
         x = math.max(0, math.min(x, getCore():getScreenWidth() - w))
     end
-    if not pos then x = math.max(limL, math.min(x, limR - w)) end   -- (a pop-up stays on its room side to side too)
+    if not pos then x = math.max(limL, math.min(x, limR - w))   -- (a pop-up stays on its room side to side too)
+    else x = math.max(0, math.min(x, limR - w)) end              -- (a pull-down, DK21: kept off the tube's right edge)
     MM.ctx.dropScrollMax = scrollMax
     MM.ctx.dropScroll = math.max(0, math.min(MM.ctx.dropScroll or 0, scrollMax))
     local off = MM.ctx.dropScroll
@@ -2105,8 +2199,18 @@ function ZeD_MMGlass:prerender()
     local A = ZeD.Atoms
     self._powerHint = self._powerHint or {}
     if A.hoverReady(self._powerHint, MM.ctx.hot == "power" and "power" or nil) then
-        local pr = self._hits and self._hits[1]
-        if pr and pr.id == "power" then
+        -- (DK18, Nov 27 2026: the power button's hit is the desk's (MM.root), not the glass's, and on the screen:
+        -- moved into the glass's space so the balloon points at the button)
+        local desk = MM.root
+        local dh = desk and desk._hits and desk._hits[1]
+        local pr = nil
+        if dh and dh.id == "power" then
+            pr = self._powerRect or {}
+            self._powerRect = pr
+            pr.id, pr.w, pr.h = "power", dh.w, dh.h
+            pr.x, pr.y = dh.x - self:getAbsoluteX(), dh.y - self:getAbsoluteY()
+        end
+        if pr then
             A.drawHintBox(self, getText("IGUI_Exit"), 0, 0, pr, "above", "power")
         else
             A.drawHintBox(self, getText("IGUI_Exit"), getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY())
@@ -2155,6 +2259,19 @@ function ZeD_MMWindow:pointerOn()
     return inside(self)
 end
 
+-- On the monitor a desk window draws solid. See-through is for seeing the game world past a
+-- window; on the desk there is no world behind it, only the main window still drawn under
+-- whichever view holds the screen (Mods, Options, Load), whose icons would show through the
+-- moment the pointer left the window. In game (no glass: the pause window) See-through
+-- works as everywhere else.
+function ZeD_MMWindow:_surfaceAlpha(T)
+    local desk = self.parent
+    if not (desk and desk.glass and desk.glass:isVisible()) then return ZeD_Window._surfaceAlpha(self, T) end
+    local base = (T.surf1 and T.surf1.a) or 1
+    if base >= 0.999 then return nil end   -- (Light and High contrast are solid already)
+    return 1
+end
+
 -- the pointer context this window reads hover from
 function ZeD_MMWindow:pctx() if self.kind == "pause" then return self.ctx end; return MM.ctx end   -- the desk's windows share the menu bar's pointer
 
@@ -2162,8 +2279,9 @@ function ZeD_MMWindow:setConfirm(on)
     if self.confirm == on then return end
     self.confirm = on
     clickSound()
-    -- the controller lands on the question's answer, and back on the button that asked
-    if on then self.focusId = "confirm:yes" else self.focusId = (self.kind == "main") and "quit" or "quitDesktop" end
+    -- the controller lands on Cancel, and back on the button that asked (DK13, Nov 27 2026: a quit question
+    -- lands on the safe answer, as the notepad, Documents and Mail do; A then A no longer quits)
+    if on then self.focusId = "confirm:no" else self.focusId = (self.kind == "main") and "quit" or "quitDesktop" end
 end
 
 -- The plain words the footer line shows for the menu's big buttons (a translation key each)
@@ -2435,6 +2553,14 @@ function ZeD_MMWindow:joyDir(dir)
             end
         end
         local best = ZeD.SpatialNav.pick(fr, cands, dir, function(e) return e.rect end)
+        -- (Nov 16 2026, punch list 258: the pad scroll, the in-game rule (FocusManager.lua's PAD SCROLL): a control in a
+        -- scrolled pane (spec.scrollView, made by MM.paneView) with more of the pane that way scrolls it a step unless
+        -- the move lands on a control of the same pane in sight or a step away; the move leaves once the end shows)
+        local Fo = ZeD.Input and ZeD.Input.Focus
+        if cur.scrollView and Fo and Fo.padScroll
+           and Fo.padScroll(cur.scrollView, dir, best and best.spec.scrollView, best and best.rect) then
+            return
+        end
         if best then
             local spec = best.spec
             -- coming into a list from outside it: its chosen row, not just the nearest one
@@ -2481,7 +2607,8 @@ end
 
 function ZeD_MMWindow:getFooterPrompts()
     if not MM.gamepad() then return nil end
-    if self.confirm then return { { glyph = "A", label = getText("IGUI_Exit") }, { glyph = "B", label = getText("UI_Cancel") } } end
+    -- (DK14, Nov 27 2026: A names the answer the controller is on: Cancel once it has moved there)
+    if self.confirm then return { { glyph = "A", label = getText(self.focusId == "confirm:no" and "UI_Cancel" or "IGUI_Exit") }, { glyph = "B", label = getText("UI_Cancel") } } end
     if self.page then return { { glyph = "A", label = ZeD.tr("UI_ZeD_MainMenu_PromptSelect") }, { glyph = "B", label = ZeD.btnCase(getText("UI_btn_back")) } } end
     if self.kind == "pause" then return { { glyph = "A", label = ZeD.tr("UI_ZeD_MainMenu_PromptSelect") }, { glyph = "B", label = getText("UI_Resume") } } end
     return { { glyph = "A", label = ZeD.tr("UI_ZeD_MainMenu_PromptSelect") }, { glyph = "Y", label = ZeD.tr("UI_ZeD_MainMenu_PromptLegal") } }
@@ -2616,7 +2743,10 @@ function ZeD_MMWindow:prerender()
             local focus = gp and self.focusId == b.id
             -- (the Continue button is the card's own main action: solid accent when it has the focus; a page's row draws itself)
             if b.draw then b.draw(self, b, hot, focus) else drawBtn(self, b, hot, focus, hot and ctx.press == hid) end
-            self._hits[#self._hits + 1] = { id = hid, x = ax + b.x, y = ay + b.y, w = b.w, h = b.h, fn = b.fn, disabled = b.disabled, sound = true }
+            -- (a pane's read stop, MM.panePad, is the controller's only: no box for the pointer over the pane's words)
+            if not b.readStop then
+                self._hits[#self._hits + 1] = { id = hid, x = ax + b.x, y = ay + b.y, w = b.w, h = b.h, fn = b.fn, disabled = b.disabled, sound = true }
+            end
         end
     end
 end
@@ -2770,17 +2900,47 @@ function MM.redirect(screen, view)
     end
 end
 
+-- ---------------------------------------------------------------------------
+-- LEAVING A WINDOW WITH UNSAVED WORK (DK19, DK59, MM2, Nov 27 2026). Every way off a view (the menu bar, a desktop
+-- icon, the power button, File > Continue) asks the question the window's own Back asks, and goes on only on an
+-- answer that leaves. A window opts in with w:askLeave(go, view): true when it has opened its question and kept go
+-- (the way out to run once answered: MM.leaveRun); false lets the move through as before. view is where the move
+-- goes (nil for a move that is not a view: Continue, Quit).
+-- ---------------------------------------------------------------------------
+--- True when the active window holds the move back to ask first (go runs once its leave answer is picked).
+function MM.leaveGuard(go, view)
+    if MM._leaveOk then return false end
+    local w = MM.activeWindow()
+    if not (w and w.askLeave) then return false end
+    local ok, asked = pcall(w.askLeave, w, go, view)
+    return ok and asked == true
+end
+
+--- A window's leave answer (Discard, Save, Keep): the move it held back goes on, past every window's question
+--- (the answer was the question); with none held, fallback's view ("main" when nil), as its Back always went.
+function MM.leaveRun(go, fallback)
+    MM._leaveOk = true
+    local ok, err = pcall(go or function() MM.showView(fallback or "main") end)
+    MM._leaveOk = nil
+    if not ok then print("ZeD: leaving a view failed: " .. tostring(err)) end
+end
+
 --- Puts a view on the monitor: "main", "load", "desktop", any view MM.addView registered. The menu
 --- comes back up (vanilla's bottom panel) and the controller focus returns to MainScreen.
 function MM.showView(view, joypadData)
     local m = ms()
     if not m then return end
+    -- (DK19, DK59, MM2, Nov 27 2026: a window with unsaved work asks its Back question first; MM.leaveGuard)
+    if view ~= MM.view and MM.leaveGuard(function() if MM.view ~= view then MM.showView(view, joypadData) end end, view) then return end
     local was = MM.activeWindow()
     MM.view = view
     MM.ctx.open, MM.ctx.hot, MM.ctx.press = nil, nil, nil
     MM.deskAt, MM.deskBack = nil, nil   -- (a view put up takes the controller: off the menu bar and the icons)
     local w = MM.activeWindow()
     if was and was ~= w then MM.unfocusEntries(was) end
+    -- NG23, NG62 (Nov 27 2026): a window holding vanilla's parts (Spawn's map, Looks' figure) gives them back as it goes
+    if was and was ~= w and was.returnParts then pcall(was.returnParts, was) end
+    if was and was ~= w and was.onViewLeft then pcall(was.onViewLeft, was) end   -- (LJ2, Nov 27 2026: Host puts vanilla's idle screen away)
     -- (the Mods screen left: the Files tab's open file is shut, or it stays open for the whole session)
     if was ~= w and ZeD.ModFiles and ZeD.ModFiles.pause then ZeD.ModFiles.pause() end
     if w and w.onShow then w:onShow() end
@@ -3038,6 +3198,7 @@ end
 
 --- A controller button: an open pull-down takes A and B, else MM.window(m)'s joy handlers do.
 function MM.joyDown(m, button)
+    if MM.poweringOn() then return end   -- (DK2, Nov 27 2026: nothing answers while the monitor switches on, as the pointer)
     if MM.ctx.open then
         local live = MM.dropLive()
         if button == Joypad.AButton then
@@ -3075,6 +3236,7 @@ end
 --- round; a menu bar title's takes left and right to the next title's), else the window moves its focus, and
 --- on the desk a press past its edge leaves it (MM.offEdge).
 function MM.joyDir(m, dir)
+    if MM.poweringOn() then return end   -- (DK2, Nov 27 2026: nothing answers while the monitor switches on, as the pointer)
     if MM.ctx.open then
         local n = #MM.dropLive()
         if n > 0 and (dir == "up" or dir == "down") then

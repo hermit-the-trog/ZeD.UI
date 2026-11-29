@@ -128,18 +128,22 @@ if okCut then
     local r = listOf({ filteredCache = {}, search = "" }, cfg)
     check("Show: Ready, nothing ready: the line says so", r.empty and r.empty.text == TR.UI_ZeD_Craft_EmptyReady,
         r.empty and r.empty.text)
-    check("... under the All Recipes (0) head", r.heads[1] and r.heads[1].text == "UI_ZeD_Craft_AllRecipes"
-        and r.heads[1].count == 0 and r.empty and r.empty.y > r.heads[1].y)
+    -- (QA's visual noise audit 30, Nov 20 2026: a list of one group has no fold head; it was "All Recipes (0)")
+    check("... with no fold head over a list of one group", r.heads[1] == nil and r.empty ~= nil)
     r = listOf({ filteredCache = {}, search = "", show = "all" }, cfg)
     check("Show: All, nothing: no recipes to list", r.empty and r.empty.text == TR.UI_ZeD_Craft_EmptyNone, r.empty and r.empty.text)
     r = listOf({ filteredCache = {}, search = "zzzzqq" }, cfg)
     check("a search that finds nothing names it", r.empty and r.empty.text == "Nothing matches \"zzzzqq\".", r.empty and r.empty.text)
-    check("... under the Results (0) head", r.heads[1] and r.heads[1].text == "UI_ZeD_Craft_Results")
+    check("... with no Results head (one group)", r.heads[1] == nil)
     r = listOf({ filteredCache = {}, search = "", show = "known" }, { prefix = "jrecipe", readOnly = true })
     check("the Journal's read-only list, nothing known: no recipes to list", r.empty and r.empty.text == TR.UI_ZeD_Craft_EmptyNone)
     r = listOf({ filteredCache = {}, search = "", allCollapsed = true }, cfg)
-    check("the group folded: no line", r.empty == nil)
+    check("a lone group cannot fold (no head to fold it): the line still shows", r.empty ~= nil)
     local rd = { entry = { name = "Forge", displayName = "Advanced Forge" }, status = "unlocked" }
+    local rd2 = { entry = { name = "Shed", displayName = "Shed" }, status = "unlocked" }
+    r = listOf({ filteredCache = { rd, rd2 }, search = "", pins = { "Forge" } }, cfg)
+    check("split (a pin): both groups keep their heads, Building's reads All structures",
+        #r.heads == 2 and r.heads[2].text == "UI_ZeD_Craft_AllStructures" and r.rows == 2, #r.heads)
     r = listOf({ filteredCache = { rd }, search = "" }, cfg)
     check("a list with a row: no line", r.empty == nil and r.rows == 1, r.rows)
     -- TEETH: the line hangs on the list being empty, not on the head's count alone
@@ -216,14 +220,15 @@ if okCK and CK then
     CK.visible({ _playerObj = CHR, _cook = s })
     local p2 = CK.firstDish(s, CHR)
     check("nothing goes into any dish: the first there is", p2 == "Beverage", p2)
-    -- a base that is not on the player does not choose the dish
+    -- a base in reach but not on the player (a pot on the floor) chooses its dish too: the tab plans a pot on the
+    -- stove or in a crate (the director's call 5, Nov 25 2026, ck_calls_sim.lua; it was "does not choose it")
     ITEMS = { CUP, POT, VEG[1] }
     local FLOOR = { getType = function() return "floor" end, getContainingItem = function() return nil end }
     POT._cont = FLOOR
     s.scanAt, s.visAt = -1, nil   -- (the scan and the visible check both due again)
     CK.visible({ _playerObj = CHR, _cook = s })
     local p3 = CK.firstDish(s, CHR)
-    check("a pot on the floor (not on the player) does not choose it", p3 == "Beverage", p3)
+    check("a pot on the floor (in reach, not on the player) chooses its dish (Soup)", p3 == "Soup", p3)
     POT._cont = INV
     local src = readFile("42/media/lua/client/ZeD/CookingTab.lua") or ""
     check("the render picks the dish through CK.firstDish",
@@ -246,7 +251,7 @@ do
     local function scroll() return { setScrollPos = function() end } end
     -- the list alone: Show never hides the open card's recipe
     local C1 = { }
-    local okF, errF = pcall(cut, ROOT, C1, { "function CC.showMode(", "function CC.filterAndSort(" })
+    local okF, errF = pcall(cut, ROOT, C1, { "function CC.showMode(", "function CC.filterAndSort(", "function CC.stableSort(" })
     check("filterAndSort cuts and loads", okF, errF)
     if okF then
         local data = { recipes = { rd("Base.AddCigaretteToPack", "Miscellaneous", "missing"), rd("Base.OpenCan", "Cooking", "craftable") } }
@@ -259,7 +264,7 @@ do
         check("with no card open it does not", #C1.filterAndSort(data, st, nil) == 1)
     end
     local C2 = { }
-    local okC, errC = pcall(cut, ROOT, C2, { "function CC.showMode(", "function CC.filterAndSort(", "function CC.openCraft(",
+    local okC, errC = pcall(cut, ROOT, C2, { "function CC.showMode(", "function CC.filterAndSort(", "function CC.stableSort(", "function CC.openCraft(",
         "function CC.closeCraft(", "function CC.refilter(" })
     check("filterAndSort, openCraft, closeCraft and refilter cut and load", okC, errC)
     if okC then

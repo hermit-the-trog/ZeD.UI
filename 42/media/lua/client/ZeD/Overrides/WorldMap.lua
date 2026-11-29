@@ -37,12 +37,18 @@ local function _zedOpenUnfolded(playerNum)
     if not (ZeD_WorldWindow and ZeD_WorldWindow.open and ZeD_WorldWindow.getWindow) then return false end
     if not getSpecificPlayer(playerNum) then return false end
 
+    local opened = false   -- (the World window opened here, only for the map: KISS #25)
     if not ZeD_WorldWindow.isOpen(playerNum) then
         local ok = pcall(ZeD_WorldWindow.open, playerNum)
         if not ok then return false end
+        opened = true
     end
     local win = ZeD_WorldWindow.getWindow(playerNum)
     if not win then return false end
+    -- the map put away by the Map key again, B or Escape closes a World window it opened with it
+    -- (MapsTab.closePopout); one that was up already stays (KISS #25)
+    if opened then win._mapOwnsWindow = true
+    elseif not win._mapPopout then win._mapOwnsWindow = nil end
     -- a paper map in the unfolded window (PaperMap.lua) is put away for the world map
     -- (the World window stays: the world map opens in it)
     if win._mapPopout and win._mapPaperItem then ZeD.MapsTab.closePopout(win, true) end
@@ -140,6 +146,33 @@ function ISWorldMap.ToggleWorldMap(playerNum)
     -- Opening is vanilla's: its Allow / light / post-death checks, then the
     -- map-reading action, which ends in ShowWorldMap above and so in ZeD's map.
     return _origToggle(playerNum)
+end
+
+-- The Map key while paused (QA B11, Nov 27 2026). The game's key check lets a paused key through only while its
+-- own map is up (ISWorldMap.checkKey), and ZeD's never is, so M could not fold ZeD's map at game speed 0 (Escape
+-- could). With ZeD's world map unfolded the paused key goes through on the game's other rules, so its release
+-- reaches Toggle above and folds it. Anything else (the game's own map, a paper map, the game running) is the
+-- game's answer, untouched.
+ISWorldMap._zedOrigCheckKey = ISWorldMap._zedOrigCheckKey or ISWorldMap.checkKey
+local _origCheckKey = ISWorldMap._zedOrigCheckKey
+
+local function _zedMapUnfolded(playerNum)
+    local win = ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(playerNum)
+    return win ~= nil and win._mapPopout ~= nil and not win._mapPaperItem
+end
+
+if _origCheckKey then
+    function ISWorldMap.checkKey(key)
+        if _origCheckKey(key) then return true end
+        if getGameSpeed() ~= 0 then return false end
+        if ZeD.Safe.on() or not ZeD.windowsFor(0) or not _zedMapUnfolded(0) then return false end
+        -- the game's own checks, the pause aside
+        if not getCore():isKey(KeybindId.MAP, key) then return false end
+        if not ISWorldMap.IsAllowed() or getCore():isTutorial() then return false end
+        if MainScreen.instance and not MainScreen.instance.inGame then return false end
+        local playerObj = getSpecificPlayer(0)
+        return playerObj ~= nil and not playerObj:isDead()
+    end
 end
 
 print("[ZeD] Overrides/WorldMap: ISWorldMap Show/Hide/Toggle routed to the ZeD map pop-out")

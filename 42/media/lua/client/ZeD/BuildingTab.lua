@@ -141,8 +141,12 @@ local function buildBuildCatalog(playerObj)
                 pcall(function() if recipe:isAnySurfaceCraft() then needSurface = true end end)
             end
 
+            -- (QA B13-1) whether it must be learned (metal and welding), so Show: Known leaves the unlearned ones out
+            local needLearn = false
+            pcall(function() if recipe:needToBeLearn() then needLearn = true end end)
             local entry = {
                 recipe          = recipe,
+                needLearn       = needLearn,
                 element         = element,
                 displayName     = recipe:getTranslationName() or recipe:getName(),
                 name            = recipe:getName(),
@@ -205,6 +209,32 @@ end
 
 local ROWS_MS = 1000   -- the rows' refresh (once a second on the clock, not per frame)
 
+-- The first required skill the player is short of, as the row's tag: the game's skill name and the level
+-- ("Carpentry 3"); nil when none is short or it cannot be read. The words are kept on the entry per skill
+-- and level, so a refresh makes no new string. (the director's call 6, Nov 25 2026)
+local function skillTagOf(entry, playerObj)
+    local recipe = entry and entry.recipe
+    if not (recipe and playerObj) then return nil end
+    local out = nil
+    pcall(function()
+        for i = 0, recipe:getRequiredSkillCount() - 1 do
+            local rs = recipe:getRequiredSkill(i)
+            local lv = rs:getLevel()
+            if playerObj:getPerkLevel(rs:getPerk()) < lv then
+                entry._skillTags = entry._skillTags or {}
+                local t = entry._skillTags[i + 1]
+                if not t then
+                    t = tostring(rs:getPerk():getName()) .. " " .. tostring(lv)
+                    entry._skillTags[i + 1] = t
+                end
+                out = t
+                return
+            end
+        end
+    end)
+    return out
+end
+
 function ZeD.BuildingTab.gatherData(playerObj, win)
     buildBuildCatalog(playerObj)
     if not _flatRecipes then return { recipes = {}, categories = _categories, flatRecipes = _flatRecipes } end
@@ -243,10 +273,22 @@ function ZeD.BuildingTab.gatherData(playerObj, win)
             end
         end
 
-        local status = hasSkill and "unlocked" or "locked"
-
-        -- (building recipes don't need to be learned)
-        local rd = CC.refreshRow(pool, entry, gen, prevGen, status, hasSkill, true, playerLevel)
+        -- (QA B11-2) some build recipes do need learning (metal and welding): ask whether the player really knows it
+        -- (the second argument), as the game's build window does; a recipe that needs none reads learned
+        local learned = true
+        if entry.needLearn then
+            pcall(function()
+                if not playerObj:isRecipeKnown(entry.recipe, true) then learned = false end
+            end)
+        end
+        -- (QA B13-1) the status weighs learned too, as the Craft tab's does: decided before it, the row read unlocked here
+        -- and locked in the scan, and flipped every refresh
+        local status = (hasSkill and learned) and "unlocked" or "locked"
+        local rd = CC.refreshRow(pool, entry, gen, prevGen, status, hasSkill, learned, playerLevel)
+        -- The list opens on Show: All, so a recipe short of skill is listed: its row carries the skill it is short of
+        -- ("Carpentry 3") in the danger color, as the game's build list writes it in red (the director's call 6,
+        -- Nov 25 2026). Asked only of a short row, once a refresh.
+        rd.skillTag = (not hasSkill) and skillTagOf(entry, playerObj) or nil
         n = n + 1
         if recipes[n] ~= rd then recipes[n] = rd; changed = true end
     end
@@ -291,6 +333,133 @@ local function getTool(toolSlot, inventory)
 end
 
 -- ============================================================================
+-- THE CURSOR'S UPKEEP: what the game's build panel does for its cursor while it is up
+-- (QA cb sweep, Nov 25 2026). The game keeps one BuildLogic and one cursor per build
+-- window (ISBuildPanel); ZeD has no panel, so each player's last build is kept here:
+--   _active[pn] = { cursor, logic, player, sq = { x, y, z } }
+-- ============================================================================
+
+local _active = {}
+
+-- The materials chosen on the build card (its alternatives list, CC.togglePick: picks[input index] = the item's
+-- full type) put on the build's logic, as the game's build window does with its manual select: the logic goes to
+-- manual select, its slots are filled the game's way first (autoPopulateInputs, as ISBuildPanel), then each chosen
+-- slot is cleared and offered only items of the chosen type from the containers (ISCraftInventoryPanel's
+-- offerInputItem). The logic is the cursor's (ISBuildIsoEntity.buildPanelLogic), so the build consumes the chosen
+-- items, and the B7 move in tryBuild (getAllInputItems) carries them. (the director's call 7, Nov 25 2026)
+-- picks: nil or { [input index] = full type }. Returns true when any pick was put on the logic.
+local function applyPicks(logic, entry, picks, containers)
+    if not (logic and entry and entry.inputDefs and picks and containers) then return false end
+    local any = false
+    for idx = 1, #entry.inputDefs do if picks[idx] then any = true end end
+    if not any then return false end
+    pcall(function()
+        logic:setManualSelectInputs(true)
+        logic:autoPopulateInputs()
+        for idx, def in ipairs(entry.inputDefs) do
+            local pick, script = picks[idx], def.inputRef
+            if pick and script and script:getResourceType() == ResourceType.Item then
+                logic:setManualSelectInputScriptFilter(script)
+                local data = logic:getRecipeData():getDataForInputScript(script)
+                logic:clearManualInputsFor(data)
+                for ci = 0, containers:size() - 1 do
+                    if data:isInputItemsSatisfied() then break end
+                    local items = containers:get(ci):getItems()
+                    for j = 0, items:size() - 1 do
+                        if data:isInputItemsSatisfied() then break end
+                        local it = items:get(j)
+                        if it and it:getFullType() == pick then logic:offerInputItem(it) end
+                    end
+                end
+            end
+        end
+        logic:setManualSelectInputScriptFilter(nil)
+    end)
+    return true
+end
+
+-- (B2, B7) The game's ISBuildPanel:createBuildIsoEntity(true): the cursor may build when the logic can
+-- perform the recipe (or BuildCheat is on) and no build of it is under way; else it is blocked (drawn red).
+local function rearm(a)
+    if not (a and a.cursor and a.logic) then return end
+    local canBuild = false
+    pcall(function() canBuild = a.logic:canPerformCurrentRecipe() and true or false end)
+    pcall(function() if a.player:isBuildCheat() then canBuild = true end end)
+    pcall(function() if a.logic:isCraftActionInProgress() then canBuild = false end end)
+    a.cursor.blockBuild = not canBuild
+end
+
+-- whether the cursor of a is still player pn's drag
+local function cursorUp(a, pn)
+    local cell = getCell and getCell()
+    return cell ~= nil and a ~= nil and a.cursor ~= nil and cell:getDrag(pn) == a.cursor
+end
+
+-- (B7) The game's ISBuildPanel:update: when the player has moved a square, the containers are read again and
+-- set on the logic, so a build placed away from where Build was pressed takes from what is in reach where it
+-- is built. The list frozen at the press ran the build action there for nothing (QA: the cross 8 tiles away, 1
+-- action, 0 objects, nothing used). Kept while the cursor is up or a build of it is still under way.
+local function refreshContainers(player)
+    if not player or not player.getPlayerNum then return end
+    local pn = player:getPlayerNum()
+    local a = _active[pn]
+    if not a then return end
+    if not a.logic then   -- (a paint or wallpaper cursor: nothing to keep but whether it is up)
+        if not cursorUp(a, pn) then _active[pn] = nil end
+        return
+    end
+    local busy = false
+    pcall(function() busy = a.logic:isCraftActionInProgress() and true or false end)
+    if not busy and not cursorUp(a, pn) then _active[pn] = nil; return end
+    local sq = player:getCurrentSquare()
+    if not sq then return end   -- (a teleport, as the game's hasPlayerMoved)
+    local x, y, z = sq:getX(), sq:getY(), sq:getZ()
+    local last = a.sq
+    if last and last.x == x and last.y == y and last.z == z then return end
+    a.sq = { x = x, y = y, z = z }
+    local containers = CC.craftContainers(player)
+    local changed = false
+    pcall(function() changed = a.logic:setContainers(containers) and true or false end)
+    if changed then
+        a.cursor.containers = containers
+        -- (the chosen materials offered again from what is now in reach, before a build is placed; while one is
+        -- under way its items are left as they are, as the game's panel leaves manual inputs on a container change)
+        if a.picks and not busy then applyPicks(a.logic, a.entry, a.picks, containers) end
+        if cursorUp(a, pn) then rearm(a) end
+    end
+end
+
+-- (one handler: a reload of this file swaps it for its own, which reads the new _active)
+if Events and Events.OnPlayerUpdate then
+    local ev = Events.OnPlayerUpdate
+    if ZeD._buildCursorUpkeep and ev.Remove then ev.Remove(ZeD._buildCursorUpkeep) end
+    ZeD._buildCursorUpkeep = function(player) pcall(refreshContainers, player) end
+    ev.Add(ZeD._buildCursorUpkeep)
+end
+
+--- (B5) The World window closed: the build cursor the Build tab started for player pn goes with it, as the
+--- game's build window's close clears its cursor (ISBuildPanel:OnCloseWindow). A cursor started elsewhere
+--- (Furniture, Place item, the game's own windows) is left alone.
+function ZeD.BuildingTab.dropCursor(pn)
+    pn = pn or 0
+    local a = _active[pn]
+    if not a then return false end
+    if not cursorUp(a, pn) then return false end
+    getCell():setDrag(nil, pn)
+    return true
+end
+
+--- (B3) A build of player pn's is queued or running (the walk counts: the game's tryBuild starts the craft
+--- action before the walk). The game holds its Build button while one is (ISWidgetBuildControl:prerender).
+function ZeD.BuildingTab.buildInProgress(pn)
+    local a = _active[pn or 0]
+    if not (a and a.logic) then return false end
+    local busy = false
+    pcall(function() busy = a.logic:isCraftActionInProgress() and true or false end)
+    return busy
+end
+
+-- ============================================================================
 -- BUILD EXECUTION — BuildLogic + placement cursor
 -- ============================================================================
 
@@ -304,22 +473,47 @@ function ZeD.BuildingTab.startBuild(win, state)
     local entry = _recipeByName and _recipeByName[recipeName]
     if not entry then return end
 
+    -- (B3, QA cb sweep, Nov 25 2026) no second cursor while a build is queued or running: Build pressed during
+    -- the walk started a new usable cursor; the game's Build is held then (ISWidgetBuildControl.lua:163-172)
+    local pn = playerObj:getPlayerNum()
+    if ZeD.BuildingTab.buildInProgress(pn) then return end
+
     local recipe = entry.recipe
-    local containers = CC.buildContainers(playerObj)
+    local containers = CC.craftContainers(playerObj)  -- (the game's list, the floor too, as ISBuildPanel: beast W25)
 
     -- Create BuildLogic and set recipe
     local ok, logic = pcall(function()
         local l = BuildLogic.new(playerObj, nil, nil)
+        -- (as the game's ISBuildPanel: fill the recipe lookup first, or getSelectedBuildObject and
+        -- getWallCoveringParams throw a NullPointerException and no cursor starts) (QA B5-8)
+        local list = l:getAllBuildableRecipes()
+        l:setRecipes(list)
         l:setRecipe(recipe)
         l:setContainers(containers)
         return l
     end)
     if not ok or not logic then return end
 
+    -- The materials chosen on the card (the director's call 7, Nov 25 2026): a copy, so a pick changed on the
+    -- card later does not change the cursor already up
+    local picks = nil
+    local cardPicks = state.picks and state.picks[recipeName]
+    if cardPicks then
+        for k, v in pairs(cardPicks) do picks = picks or {}; picks[k] = v end
+    end
+    local picked = applyPicks(logic, entry, picks, containers)
+
     -- Validate
     local canPerform = false
     pcall(function() canPerform = logic:canPerformCurrentRecipe() end)
-    if not canPerform and not playerObj:isBuildCheat() then return end
+    if not canPerform and not playerObj:isBuildCheat() then
+        -- (the chosen items no longer cover the build: nothing starts, in the game's words, rather than a build
+        -- from other items; the craft card's refusal, CC.startPickedCraft)
+        if picked and HaloTextHelper and HaloTextHelper.addBadText then
+            pcall(HaloTextHelper.addBadText, playerObj, getText("IGUI_CraftingWindow_Error_Inputs"))
+        end
+        return
+    end
 
     -- Get build object info
     local okInfo, objectInfo = pcall(function() return logic:getSelectedBuildObject() end)
@@ -330,8 +524,16 @@ function ZeD.BuildingTab.startBuild(win, state)
     local buildStarted = false
 
     if okInfo and objectInfo then
-        -- Standard build: ISBuildIsoEntity placement cursor
-        local buildEntity = ISBuildIsoEntity:new(playerObj, objectInfo, 1, containers, logic)
+        -- Standard build: ISBuildIsoEntity placement cursor.
+        -- (B6, QA cb sweep, Nov 25 2026) It starts on the facing the preview card showed for this recipe
+        -- (ObjectCardPreview leaves it on the state as nSprite, the cursor's own 1 W, 2 N, 3 E, 4 S); it
+        -- started on W whatever the preview showed. No preview seen: W, as the game's panel starts it.
+        local nSprite = 1
+        local bf = state._buildFace
+        if bf and bf.name == recipeName and type(bf.nSprite) == "number" and bf.nSprite >= 1 and bf.nSprite <= 4 then
+            nSprite = bf.nSprite
+        end
+        local buildEntity = ISBuildIsoEntity:new(playerObj, objectInfo, nSprite, containers, logic)
         buildEntity.dragNilAfterPlace = false
         buildEntity.blockAfterPlace = true
 
@@ -341,20 +543,83 @@ function ZeD.BuildingTab.startBuild(win, state)
         buildEntity.firstItem = getTool(recipe:getToolRight(), inventory)
         buildEntity.secondItem = getTool(recipe:getToolLeft(), inventory)
 
-        getCell():setDrag(buildEntity, playerObj:getPlayerNum())
+        local a = { cursor = buildEntity, logic = logic, player = playerObj, entry = entry, picks = picked and picks or nil }
+        local sq0 = playerObj:getCurrentSquare()
+        if sq0 then a.sq = { x = sq0:getX(), y = sq0:getY(), z = sq0:getZ() } end
+        -- (B2, QA cb sweep, Nov 25 2026) After one placement blockAfterPlace leaves the cursor blocked, and
+        -- every clear tile read red. The game's panel listens to its logic and re-arms the cursor when the
+        -- build ends (onStopCraft, ISBuildPanel.lua:414-422) and when the containers change (onUpdateContainers);
+        -- tryBuild and the build action's end call the logic's startCraftAction and stopCraftAction, which fire
+        -- them. The same listeners here, on this cursor while it is still up (a cancelled one is not brought back).
+        local function onStop()
+            if _active[pn] ~= a then return end
+            -- (the containers read afresh first, as the game's onStopCraft does: the build just used some)
+            local cs = CC.craftContainers(playerObj)
+            pcall(function() a.logic:setContainers(cs) end)
+            a.cursor.containers = cs
+            -- (the build used the chosen items: the next one is offered the same type again, call 7)
+            if a.picks then applyPicks(a.logic, a.entry, a.picks, cs) end
+            if cursorUp(a, pn) then rearm(a) end
+        end
+        local function onContainers()
+            if _active[pn] == a and cursorUp(a, pn) then rearm(a) end
+        end
+        pcall(function() logic:addEventListener("onStopCraft", onStop, a) end)
+        pcall(function() logic:addEventListener("onUpdateContainers", onContainers, a) end)
+        -- (B7, QA cb sweep, Nov 25 2026) A cross placed 8 tiles from the crate holding its materials ran its build
+        -- to the end and made nothing: the logic's containers, read again where the player stands, no longer held
+        -- the crate when the build ended. The craft window's rule, as CC.moveCraftInputs does for crafts: the
+        -- recipe's inputs not on the player are moved into the inventory before the walk, so the build has them;
+        -- the kept ones (tools) go back after it, and every moved one goes back when the walk fails (no build).
+        buildEntity.tryBuild = function(self, bx, by, bz)
+            local keep, all = {}, {}
+            pcall(function()
+                local lg = self.buildPanelLogic
+                if not lg then return end
+                lg:canPerformCurrentRecipe()   -- (fills the recipe's inputs from the containers)
+                local data = lg:getRecipeData()
+                if not data then return end
+                local items = data:getAllInputItems()
+                local back = data:getAllPutBackInputItems()
+                local inv = playerObj:getInventory()
+                for i = 0, items:size() - 1 do
+                    local it = items:get(i)
+                    if it and it:getContainer() ~= inv then
+                        ISInventoryPaneContextMenu.transferIfNeeded(playerObj, it)
+                        all[#all + 1] = it
+                        if back:contains(it) then keep[#keep + 1] = it end
+                    end
+                end
+            end)
+            local q = ISTimedActionQueue.getTimedActionQueue(playerObj)
+            local before = (q and q.queue) and #q.queue or 0
+            ISBuildIsoEntity.tryBuild(self, bx, by, bz)
+            local built = false
+            local after = q and q.queue
+            if after then
+                for i = math.max(1, before), #after do
+                    if after[i] and after[i].Type == "ISBuildAction" then built = true end
+                end
+            end
+            if #all > 0 then CC.returnCraftInputs(playerObj, built and keep or all) end
+        end
+        _active[pn] = a
+
+        getCell():setDrag(buildEntity, pn)
         buildStarted = true
 
     elseif okWC and wallCoveringParams then
         -- Wall covering: paint or wallpaper cursor
+        local cursor
         if wallCoveringParams.actionType == WallCoveringType.WALLPAPER then
-            local cursor = ISPaperCursor:new(playerObj, wallCoveringParams.wallpaperType,
+            cursor = ISPaperCursor:new(playerObj, wallCoveringParams.wallpaperType,
                 WallPaper["wall"][wallCoveringParams.wallpaperType])
-            getCell():setDrag(cursor, playerObj:getPlayerNum())
         else
-            local cursor = ISPaintCursor:new(playerObj, wallCoveringParams.actionType:toString(),
+            cursor = ISPaintCursor:new(playerObj, wallCoveringParams.actionType:toString(),
                 wallCoveringParams)
-            getCell():setDrag(cursor, playerObj:getPlayerNum())
         end
+        _active[pn] = { cursor = cursor, player = playerObj }   -- (B5: the window's close drops it too)
+        getCell():setDrag(cursor, pn)
         buildStarted = true
     end
 
@@ -384,6 +649,11 @@ local buildConfig = {
     startAction = function(win, state)
         ZeD.BuildingTab.startBuild(win, state)
     end,
+    -- The card's alternatives list picks the materials (the director's call 7, Nov 25 2026): the craft card's own
+    -- pick list and marks (CC.togglePick, stampAltPick, the pad's altPick stops). startBuild puts the picks on the
+    -- build's logic itself (applyPicks), so the craft's picked start (a handcraft logic) is not run: ownPicks.
+    pickIngredients = true,
+    ownPicks        = true,
 }
 
 -- ============================================================================
@@ -393,6 +663,10 @@ local buildConfig = {
 local function getState(win)
     if not win._buildState then
         win._buildState = CC.createState()
+        -- Build opens on Show: All, every recipe listed, the ones short of skill with that skill in the danger
+        -- color (rd.skillTag), as the game's build list shows them (the director's call 6, Nov 25 2026). It
+        -- opened on Known (KISS #17), which hid them. The Craft tab's default is its own and stays.
+        win._buildState.show = "all"
     end
     return win._buildState
 end
@@ -430,9 +704,74 @@ end
 -- CLICK HANDLER
 -- ============================================================================
 
+-- A second click on the same row within this long is a double-click (the Equipment tab's time)
+ZeD.BuildingTab.DOUBLE_MS = 300
+
+-- The recipe row under (x, y) in this frame's zones, or nil: only a row inside the list's view, and none while a
+-- list or select is open (that click only shuts it), as CC.onClick reads them.
+local function rowAt(state, x, y)
+    if state.catDropdownOpen or state.sortMenuOpen or state.showMenuOpen or state.stDropdownOpen then return nil end
+    local lg = state._listGeo
+    if lg and (y < lg.viewY or y >= lg.viewY + lg.viewH) then return nil end
+    for _, z in ipairs(state.zones or {}) do
+        if z.type == "recipeRow" and x >= z.x and x < z.x + z.w and y >= z.y and y < z.y + z.h then return z.id end
+    end
+    return nil
+end
+
 function ZeD.BuildingTab.onClick(win, x, y)
     local state = getState(win)
-    return CC.onClick(state, buildConfig, win, x, y, win._playerObj)
+    local row = rowAt(state, x, y)
+    local took = CC.onClick(state, buildConfig, win, x, y, win._playerObj)
+    -- A double-click on a recipe row starts placing it, as the game's build window does (ISBuildPanel:onDoubleClick);
+    -- the first click has opened its card, so the second is Build pressed on it, with its checks (startBuild: the
+    -- recipe can be built, no build under way). The pad's way is A on the row, which opens the card with the focus
+    -- on Build, and A again. (the director's call 5, Nov 25 2026)
+    if row then
+        local now = getTimestampMs()
+        local w1 = win._buildRowClick
+        if w1 and w1.name == row and now - w1.t <= ZeD.BuildingTab.DOUBLE_MS and state.selected == row then
+            win._buildRowClick = nil
+            CC.runStart(win, state, buildConfig.startAction)
+        else
+            win._buildRowClick = { name = row, t = now }
+        end
+    end
+    return took
+end
+
+-- ============================================================================
+-- PAD B ON THE CARD (QA cb sweep, Nov 25 2026, B11)
+-- ============================================================================
+
+-- The card's stops (its sections, an input's alternatives, the header icon, Build) had no B: with no onCancel the
+-- focus manager's B stopped the running action instead, perhaps the build itself, and the card stayed. B now
+-- closes the card, as Escape does with the mouse (CC.takeEscape), and the focus goes back to its row. With no
+-- card open the press falls through as before. Stops that already have a B (open lists) keep theirs.
+-- (the alternatives list's stops too, now that it picks the materials: B there leaves the list first, as the
+-- Craft tab's B does, CC.padBack; the director's call 7, Nov 25 2026)
+local CARD_KINDS = { cardSection = true, slotAlt = true, icon = true, actBuild = true,
+    altPick = true, altBack = true, altOwned = true }
+
+function ZeD.BuildingTab.cardCancels(win, elements)
+    local state = win and win._buildState
+    if not (state and elements) then return end
+    for _, el in ipairs(elements) do
+        if type(el) == "table" and CARD_KINDS[el.craftKind] and not el.onCancel then
+            el.onCancel = function(w, e)
+                if state.altSlotName then
+                    CC.exitAltMode(state)
+                    return true
+                end
+                local name = state.selected
+                if not name then return false end
+                CC.closeCraft(state)
+                local Fo = ZeD.Input and ZeD.Input.Focus
+                if Fo and Fo.focusByIdSoon then Fo.focusByIdSoon(w, "worldTabContent", "build:row:" .. tostring(name)) end
+                return true
+            end
+        end
+    end
 end
 
 -- ============================================================================

@@ -37,6 +37,7 @@ require "ZeD/AtomExtensions"
 require "ZeD/Molecules"
 require "ZeD/MechFigs"
 require "ZeD/MechTrailer"
+require "ZeD/ZeD_Popups"
 require "ZeD/RadioTab"   -- (ZeD.SubTabs, the sub-page tab strip)
 
 ZeD = ZeD or {}
@@ -49,7 +50,7 @@ local MT = ZeD.MechanicsTab
 local REACH_TILES   = 4.5    -- tiles from the vehicle centre: the tab offers it
 local KEEP_TILES    = 6      -- tiles: an inspection lasts until you walk past this (vanilla)
 local PAD           = 10
-local FIG_H         = 258    -- the diagram's height in the right column (the pixel-art bodies are 256 rows)
+local FIG_H         = 258    -- the most height the diagram takes in the right column (the figures are at most 169 rows since Nov 22 2026; drawFigure uses only what its zoom needs)
 local COL_GAP       = 12
 local ROW_H         = 24
 local CAT_H         = 15     -- the library's category row
@@ -152,10 +153,22 @@ local function distTo(chr, v)
     return math.sqrt(dx * dx + dy * dy)
 end
 
-local function endInspection(vid, chr)
+-- True when the car is gone from the world. getSquare() only looks up the ground at the car's last x, y, z, so a car
+-- the game removed (a wreck scrapped with the torch, an admin, a mod) still has one; the car itself knows (QA B7-6).
+-- Shared: the seat windows and the Maskarad's mod support call it too.
+function ZeD.carGone(v)
+    if v == nil then return true end
+    local ok, removed = pcall(function() return v:isRemovedFromWorld() end)
+    if ok and removed == true then return true end
+    return v:getSquare() == nil   -- (unloaded ground)
+end
+local carGone = ZeD.carGone
+
+local function endInspection(vid, chr, gone)
     local e = INSP[vid]
-    INSP[vid] = nil
+    INSP[vid] = nil   -- (keyed by the car's id, which the game hands to the next car it adds: always dropped) (QA B7-6)
     if not e then return end
+    if gone then return end   -- (a car that is gone has no hood to close, no mechanic flag to clear) (QA B7-6)
     local v, hood = e.vehicle, e.hood
     if v then setMechOpen(v, false, chr) end
     -- vanilla closes the hood it opened when the window closes at the hood
@@ -166,6 +179,33 @@ local function endInspection(vid, chr)
             end
         end)
     end
+end
+
+-- The look ends (and the hood it opened shuts, as vanilla's window does) when the World window closes while he
+-- stands at the hood (QA K1-9). Called from the World window's close. Past the hood's reach nothing is closed.
+function MT.endLooks(chr)
+    if not chr then return end
+    local ids = {}
+    for vid in pairs(INSP) do ids[#ids + 1] = vid end   -- (collected first: endInspection clears entries)
+    for _, vid in ipairs(ids) do
+        local e = INSP[vid]
+        local v = e and e.vehicle
+        if v then endInspection(vid, chr, carGone(v)) end
+    end
+end
+
+-- E at a hood that is open on a car already looked at: end the look and shut the hood instead of looking again
+-- (QA K1-9). True when it did so, so the caller skips vanilla's look.
+function MT.closeHoodLook(chr, vehicle, part)
+    if not (chr and vehicle and part) then return false end
+    local vid = vehicle:getId()
+    if not INSP[vid] then return false end
+    local ok, open = pcall(function() return part:getDoor() ~= nil and part:getDoor():isOpen() end)
+    if not (ok and open) then return false end
+    local e = INSP[vid]
+    e.hood = e.hood or part   -- (the hood he stands at is the one to shut, whoever opened it)
+    endInspection(vid, chr, false)
+    return true
 end
 
 function MT.buildVehicles(chr)
@@ -179,7 +219,7 @@ function MT.buildVehicles(chr)
     local it = set:iterator()
     while it:hasNext() do
         local v = it:next()
-        if v and v:getSquare() and math.floor(v:getZ()) == cz then
+        if v and not carGone(v) and math.floor(v:getZ()) == cz then
             local d = distTo(chr, v)
             local vid = v:getId()
             if d <= REACH_TILES or ((INSP[vid] or PIN[vid]) and d <= KEEP_TILES) or inside == v then
@@ -196,7 +236,7 @@ function MT.buildVehicles(chr)
         local ok1, a = pcall(function() return v:getVehicleTowing() end)
         local ok2, b = pcall(function() return v:getVehicleTowedBy() end)
         for _, o in ipairs({ ok1 and a or false, ok2 and b or false }) do
-            if o and o:getSquare() and not have[o:getId()] then
+            if o and not carGone(o) and not have[o:getId()] then
                 have[o:getId()] = true
                 out[#out + 1] = { vehicle = o, id = o:getId(), dist = distTo(chr, o) }
             end
@@ -206,11 +246,39 @@ function MT.buildVehicles(chr)
     return out
 end
 
+-- The look lasts while the car is within six tiles, whatever the window shows: Loot, another tab, the trailer's
+-- Open and Info and a folded drawer no longer end it, as the game's window stays open while the inventory is used.
+-- So the walk away is watched here, twice a second, not by the tab's refresh, which runs only while the window is
+-- drawn; past six tiles the look ends and the hood it opened shuts, as before. The window's close still ends every
+-- look (MT.endLooks). (the director's call, M7, Nov 26 2026)
+local REACH_CHECK_MS = 500
+function MT.reachCheck(t)
+    t = t or now()
+    if t < (MT._reachDue or 0) then return end
+    MT._reachDue = t + REACH_CHECK_MS
+    local ids = {}
+    for vid in pairs(INSP) do ids[#ids + 1] = vid end   -- (collected first: endInspection clears entries)
+    for _, vid in ipairs(ids) do
+        local e = INSP[vid]
+        local v, chr = e and e.vehicle, e and e.chr
+        if v and chr then
+            local gone = carGone(v)
+            if gone or distTo(chr, v) > KEEP_TILES then endInspection(vid, chr, gone) end
+        end
+    end
+end
+-- (on the player's update: he only walks away while the game runs; with no look it is an empty loop)
+if Events and Events.OnPlayerUpdate then
+    if MT._reachTick then Events.OnPlayerUpdate.Remove(MT._reachTick) end   -- (a hot reload: one check, not two)
+    MT._reachTick = function() pcall(MT.reachCheck) end
+    Events.OnPlayerUpdate.Add(MT._reachTick)
+end
+
 function MT.pin(v) if v then PIN[v:getId()] = v end end
 
 -- Within the tab's reach (vanilla's trailer menus skip their walk from here)
 function MT.inReach(chr, v)
-    return chr ~= nil and v ~= nil and v:getSquare() ~= nil
+    return chr ~= nil and v ~= nil and not carGone(v)
         and math.floor(v:getZ()) == math.floor(chr:getZ()) and distTo(chr, v) <= REACH_TILES
 end
 
@@ -226,11 +294,11 @@ function MT.refresh(win)
     -- inspections end past six tiles or when the vehicle is gone
     for vid, e in pairs(INSP) do
         local v = e.vehicle
-        local alive = v and v:getSquare() ~= nil
-        if not alive or distTo(chr, v) > KEEP_TILES then endInspection(vid, chr) end
+        local alive = v and not carGone(v)   -- (QA B7-6)
+        if not alive or distTo(chr, v) > KEEP_TILES then endInspection(vid, chr, not alive) end
     end
     for vid, v in pairs(PIN) do
-        if not v:getSquare() or distTo(chr, v) > KEEP_TILES then PIN[vid] = nil end
+        if carGone(v) or distTo(chr, v) > KEEP_TILES then PIN[vid] = nil end   -- (QA B7-6)
     end
     local want = s.pendingId or curId
     s.idx = 1
@@ -412,14 +480,42 @@ end
 local function mechType(v)
     return txt("IGUI_VehicleType_" .. tostring(v:getScript():getMechanicType()), "")
 end
+-- (QA's visual bug B11, Nov 20 2026: "Tire - Regular (Standard Ve..." was cut, and the cut part repeats the tab's
+-- "Standard". A name ending in "(<this car's type> ...)" drops that tail: "Tire - Regular" on a standard car.
+-- A name for another type of car keeps it.)
+function MT.forThisCar(name, v)
+    if type(name) ~= "string" or not v then return name end
+    local ok, mt = pcall(mechType, v)
+    if not ok or type(mt) ~= "string" or mt == "" then return name end
+    if string.sub(name, -1) ~= ")" then return name end
+    local i = string.find(name, " (" .. mt, 1, true)
+    if i and i > 1 then return string.sub(name, 1, i - 1) end
+    return name
+end
 
-local function keyState(v, chr)
+-- hoodRule true: the hood's rule for the engine-work rows (anyone may work on a car once a door or window is open).
+-- Otherwise the ignition's: the key the car starts with (QA K1-11)
+local function keyState(v, chr, hoodRule)
     local eng = v:getPartById("Engine")
     local ok, have = pcall(function() return chr:getInventory():haveThisKeyId(v:getKeyId()) end)
     if ok and have then return ZeD.tr("UI_ZeD_Veh_KeyOnYou"), "pos" end
+    if not hoodRule then
+        -- a key left in the ignition starts the car (the game's own words, without its full stop)
+        local inIgn = false
+        pcall(function() inIgn = v:isKeysInIgnition() == true end)
+        if inIgn then
+            local w = txt("Tooltip_Dashboard_KeysIgnition", "Key in ignition")
+            return (string.gsub(w, "%.$", "")), "pos"
+        end
+    end
     if v:isHotwired() then return ZeD.tr("UI_ZeD_Veh_KeyHotwired"), "pos" end
-    if eng and VehicleUtils.RequiredKeyNotFound(eng, chr) then return ZeD.tr("UI_ZeD_Veh_NotFound"), "warn" end
-    return ZeD.tr("UI_ZeD_Veh_KeyNotNeeded"), "pos"
+    if hoodRule then
+        if eng and VehicleUtils.RequiredKeyNotFound(eng, chr) then return ZeD.tr("UI_ZeD_Veh_NotFound"), "warn" end
+        return ZeD.tr("UI_ZeD_Veh_KeyNotNeeded"), "pos"
+    end
+    -- Not needed only when the sandbox lets anyone start a car (VehicleEasyUse); else he has no key for it
+    if SandboxVars and SandboxVars.VehicleEasyUse then return ZeD.tr("UI_ZeD_Veh_KeyNotNeeded"), "pos" end
+    return ZeD.tr("UI_ZeD_Dash_PromptNoKey"), "warn"
 end
 
 -- ----------------------------------------------------------------------------
@@ -444,6 +540,9 @@ local function locOf(item, chr)
     if ci then return ci:getName() end
     local ok, vp = pcall(function() return c:getVehiclePart() end)
     if ok and vp then return partName(vp:getId()) end
+    -- a container renamed the game's way goes by its own name (ISInventoryPage) (L1-7)
+    local custom = c.getCustomName and c:getCustomName()
+    if custom then return custom end
     return txt("IGUI_ContainerTitle_" .. tostring(c:getType()), tostring(c:getType()))
 end
 
@@ -469,7 +568,8 @@ local VERB_HELP = {
     install = "UI_ZeD_Veh_HelpInstall", uninstall = "UI_ZeD_Veh_HelpUninstall", fix = "UI_ZeD_Veh_HelpFix",
     inflate = "UI_ZeD_Veh_HelpInflate", deflate = "UI_ZeD_Veh_HelpDeflate", openWindow = "UI_ZeD_Veh_HelpOpenWindow",
     closeWindow = "UI_ZeD_Veh_HelpCloseWindow", smash = "UI_ZeD_Veh_HelpSmash", repairEngine = "UI_ZeD_Veh_HelpRepairEngine",
-    takeParts = "UI_ZeD_Veh_HelpTakeParts", repairLightbar = "UI_ZeD_Veh_HelpRepairLightbar",
+    -- (QA M1, Nov 26 2026: ZeD said the engine "loses condition"; the game sets it to 0 and says so in its own words)
+    takeParts = "Tooltip_vehicle_TakeEnginePartsWarning", repairLightbar = "UI_ZeD_Veh_HelpRepairLightbar",
 }
 local DANGER = { smash = true, takeParts = true }
 -- Which available verb is the call to action (accent fill), in this order
@@ -579,7 +679,9 @@ local function tableNeeds(rows, part, chr, v, key, items)
             rows[#rows + 1] = { ok = known, label = getRecipeDisplayName(r), value = known and ZeD.tr("UI_ZeD_Veh_Known") or getText("IGUI_ItemCat_Unknown"), kicker = ZeD.tr("UI_ZeD_Veh_KRecipe") }
         end
     end
-    if kv.requireUninstalled then
+    -- (QA M10c, Nov 26 2026: only the uninstall test asks for this part off first; the game's InstallTest
+    -- ignores it, so a brake goes on under its tire and the row only ever said no to a lit Install)
+    if key == "uninstall" and kv.requireUninstalled then
         local o = v:getPartById(kv.requireUninstalled)
         if o then
             local on = o:getInventoryItem() ~= nil
@@ -645,6 +747,22 @@ local function installPicks(part, chr, items)
         end
     end
     return picks
+end
+
+-- The spare picked, kept as the item itself (s.pickItem), not its row: the rows are rebuilt from items read again
+-- every 700 ms and sorted by condition, so a spare brought near after the pick moved every row under it and Install
+-- put on another one (QA M3, Nov 26 2026). With none picked yet, or the picked one gone from reach, the first row is
+-- taken and kept. s.pick follows it for the pad's rows.
+local function pickedInstall(s, picks)
+    local first, firstI = nil, nil
+    for i, pk in ipairs(picks) do
+        if not pk.none then
+            if s.pickItem ~= nil and pk.item == s.pickItem then s.pick = i; return pk end
+            if not first then first, firstI = pk, i end
+        end
+    end
+    if first then s.pick, s.pickItem = firstI, first.item end
+    return first
 end
 
 -- Repair recipes (FixingManager), one row per fixing x fixer
@@ -713,7 +831,7 @@ end
 -- Needs + availability for one verb. Returns { rows, chance = {s, f}, ok, blocker }
 local needsCompute
 local function needsFor(s, part, verb, chr, v)
-    local key = tostring(part:getId()) .. ":" .. tostring(verb) .. ":" .. tostring(s.pick) .. ":" .. tostring(s.fixPick)
+    local key = tostring(part:getId()) .. ":" .. tostring(verb) .. ":" .. tostring(s.pick) .. ":" .. tostring(s.pickItem) .. ":" .. tostring(s.fixPick)
     s.needsCache = s.needsCache or {}
     local c = s.needsCache[key]
     local t = now()
@@ -731,9 +849,20 @@ needsCompute = function(s, part, verb, chr, v)
     if verb == "install" or verb == "uninstall" then
         if verb == "install" then
             local picks = installPicks(part, chr, items)
-            local pick = picks[s.pick]
+            local pick = pickedInstall(s, picks)
             if pick and not pick.none then
-                rows[#rows + 1] = { ok = true, label = pick.name, value = tostring(pick.cond) .. "%", kicker = pick.loc }
+                -- a spare not in his main inventory is moved there first (ISVehiclePartMenu.toPlayerInventory), and
+                -- that move asks hasRoomFor at its start (ISInventoryTransferAction:isValid). Too heavy, the move fails
+                -- and the game drops the whole chain, so a press did nothing at all. The card says so first, in the
+                -- game's words (IGUI_ToHeavy). (QA M3, he carried 52.4 of 50, Nov 26 2026)
+                local fits = true
+                pcall(function()
+                    local inv = chr:getInventory()
+                    if pick.item:getContainer() ~= inv and not inv:hasRoomFor(chr, pick.item) then fits = false end
+                end)
+                rows[#rows + 1] = { ok = fits, label = pick.name, value = tostring(pick.cond) .. "%",
+                                    kicker = fits and pick.loc or (string.gsub(getText("IGUI_ToHeavy"), "%.$", "")) }
+                if not fits then ok = false end
             else
                 rows[#rows + 1] = { ok = false, label = ZeD.tr("UI_ZeD_Veh_NeedPart"), what = ZeD.tr("UI_ZeD_Veh_NeedPartWhat"),
                                     value = ZeD.tr("IGUI_None"), kicker = ZeD.tr("UI_ZeD_Veh_KWithinReach") }
@@ -742,6 +871,16 @@ needsCompute = function(s, part, verb, chr, v)
         end
         local sc, fc = tableNeeds(rows, part, chr, v, verb, items)
         success, failure = sc or 100, fc or 0
+        -- (QA M10a, Nov 26 2026: the battery's uninstall test also wants the engine off (Vehicles.UninstallTest.Battery);
+        -- its tooltip never says so, and the card read "Uninstall is not possible right now." with no reason)
+        local ukv = (verb == "uninstall") and part:getTable("uninstall") or nil
+        if ukv and type(ukv.test) == "string" and string.find(ukv.test, "Battery", 1, true) then
+            local running = false
+            pcall(function() running = v:isEngineStarted() or v:isEngineRunning() end)
+            if running then
+                rows[#rows + 1] = { ok = false, label = partName("Engine"), value = getText("UI_On"), kicker = ZeD.tr("UI_ZeD_Veh_KMustBeOff") }
+            end
+        end
         local can = false
         pcall(function()
             if verb == "install" then can = v:canInstallPart(chr, part) else can = v:canUninstallPart(chr, part) end
@@ -776,10 +915,11 @@ needsCompute = function(s, part, verb, chr, v)
             rows[#rows + 1] = { ok = partsOk, label = getItemName("Base.EngineParts") or "Spare Engine Parts", value = tostring(n) }
         end
         local keyMissing = VehicleUtils.RequiredKeyNotFound(part, chr)
-        local ks = keyState(v, chr)
+        local ks = keyState(v, chr, true)   -- (the hood's rule here, QA K1-11)
         rows[#rows + 1] = { ok = not keyMissing, label = getText("IGUI_ItemType_Key"), value = keyMissing and ZeD.tr("UI_ZeD_Veh_NotFound") or ks }
         for _, r in ipairs(rows) do if not r.ok and not r.soft then ok = false end end
-        if verb == "takeParts" then rows[#rows + 1] = { ok = false, soft = true, label = ZeD.tr("UI_ZeD_Veh_LowersEngine"), value = "" } end
+        -- (QA M1, Nov 26 2026: the game's own warning, not a softer one)
+        if verb == "takeParts" then rows[#rows + 1] = { ok = false, soft = true, label = getText("Tooltip_vehicle_TakeEnginePartsWarning"), value = "" } end
     elseif verb == "repairLightbar" then
         local lvl = mechLevel(chr)
         local sd = ISVehicleMechanics:getScrewdriver(chr)
@@ -796,6 +936,11 @@ needsCompute = function(s, part, verb, chr, v)
         for _, r in ipairs(fr) do if r.ok then any = true end end
         ok = any
         if not any then rows[#rows + 1] = { ok = false, label = ZeD.tr("UI_ZeD_Veh_NoRecipeMaterials"), what = ZeD.tr("UI_ZeD_Veh_NeedFixWhat"), value = "" } end
+        -- (M4: at 100 the game spends the materials and the part stays 100; greyed, first row)
+        if part:getCondition() >= 100 then
+            table.insert(rows, 1, { ok = false, label = ZeD.tr("UI_ZeD_Veh_Below", "100%"), value = tostring(part:getCondition()) .. "%" })
+            ok = false
+        end
     elseif EXTRA_VERBS[verb] then
         local okX, r = pcall(EXTRA_VERBS[verb].needs, part, chr, v)
         if okX and type(r) == "table" then
@@ -814,20 +959,137 @@ needsCompute = function(s, part, verb, chr, v)
         rows[#rows + 1] = { ok = false, label = ZeD.tr("UI_ZeD_Ex_ClaimedBy", claimed), value = "" }
         ok = false
     end
+    -- A repair on a part at full condition: greyed, kept in view, and the NEEDS line says why in one line, not
+    -- "needs Below 100%". short "": nothing to fetch, so the folded row names no thing. (the director's call, M4,
+    -- Nov 26 2026)
+    local keep = false
+    if (verb == "fix" or verb == "repairEngine" or verb == "repairLightbar") and part:getCondition() >= 100 then
+        ok, keep, line, short = false, true, ZeD.tr("UI_ZeD_Veh_FullCond"), ""
+    end
+    -- Seated in any car, every part verb greys and says so in the game's words ("Must exit vehicle."): the game's
+    -- part menu refuses anyone seated (ISVehicleMechanics:doPartContextMenu), and the tab's verbs ran the game's
+    -- handlers, which get out first, at speed too. No get-out-walk-and-do from the seat. Open window on another car
+    -- too. (the director's call, M6, Nov 26 2026)
+    local seated = false
+    pcall(function() seated = chr:getVehicle() ~= nil end)
+    if seated then
+        local w = getText("IGUI_VehicleSeat_ExitToSwitch")
+        table.insert(rows, 1, { ok = false, label = (string.gsub(w, "%.$", "")), value = "" })
+        ok, keep, line, short = false, true, w, ""
+    end
     local blocker = nil
     for _, r in ipairs(rows) do if not r.ok and not r.soft then blocker = r; break end end
-    return { rows = rows, chance = { success, failure }, ok = ok, blocker = blocker, line = line, short = short }
+    return { rows = rows, chance = { success, failure }, ok = ok, blocker = blocker, line = line, short = short, keep = keep }
 end
 
 -- ----------------------------------------------------------------------------
 -- Running verbs (vanilla handlers do the walking, equipping and queueing)
 -- ----------------------------------------------------------------------------
+-- the player's queue of timed actions (nil when the game has none to give)
+local function gameQueue(chr)
+    local ok, q = pcall(function() return ISTimedActionQueue.getTimedActionQueue(chr) end)
+    if ok and q and q.queue then return q end
+    return nil
+end
+local function inQueue(q, a)
+    for i = 1, #q.queue do if q.queue[i] == a then return true end end
+    return false
+end
+
+-- The whole chain a verb queued (the walk, the item moves, the equip, the hood, the job itself) is kept on the
+-- state (s.queued) and looked up in the game's queue, as the Craft tab's craftBusy does: the busy test read only the
+-- head of the queue and only an action with a job name, so a second press during the walk, or on a repair (which
+-- names no vehicle), queued the whole chain again: two repairs, two sets of materials, a hood left open (QA M2,
+-- Nov 26 2026). The list empties itself once none of it is left.
+local function chainBusy(s, chr)
+    local list = s and s.queued
+    if not list then return false end
+    local q = gameQueue(chr)
+    local busy = false
+    if q then
+        for i = 1, #list do
+            if inQueue(q, list[i]) then busy = true; break end
+        end
+    end
+    if not busy then s.queued, s.queuedLabel, s.queuedV, s.queuedPart = nil, nil, nil, nil end
+    return busy
+end
+
+-- The band's Cancel: the game's own stop (the running action stops, the queue empties), then anything of the
+-- chain still there taken out. The band showed only once the job itself ran, so a Cancel pressed as the walk
+-- handed over found no band and the uninstall still happened (QA M9, Nov 26 2026).
+local function cancelChain(s, chr)
+    pcall(function() ISTimedActionQueue.clear(chr) end)
+    local q = gameQueue(chr)
+    local list = s.queued or {}
+    if q then
+        for i = #list, 1, -1 do
+            local a = list[i]
+            if inQueue(q, a) then
+                pcall(function() q:removeFromQueue(a) end)
+                pcall(function() a:forceCancel() end)
+            end
+        end
+    end
+    s.queued, s.queuedLabel, s.queuedV, s.queuedPart = nil, nil, nil, nil
+end
+MT.cancelChain = cancelChain
+
+-- Paused (game speed 0), as the game's part menu asks (ISVehicleMechanics:doPartContextMenu): nothing is
+-- queued and the player is told why. The tab's verbs, the question's Yes and the right-click queued at any
+-- speed and said nothing (QA M11, M12, Nov 26 2026).
+local function say(chr, text)
+    if HaloTextHelper and HaloTextHelper.addBadText then pcall(HaloTextHelper.addBadText, chr, text) end
+end
+local function refusePaused(chr)
+    local ok, spd = pcall(function() return UIManager.getSpeedControls():getCurrentGameSpeed() end)
+    if not (ok and spd == 0) then return false end
+    say(chr, ZeD.tr("UI_ZeD_Char_PausedLook"))
+    return true
+end
+-- Seated in any car: nothing is queued and he is told why, in the game's words. The game's part menu returns for a
+-- seated player and says nothing (ISVehicleMechanics:doPartContextMenu); here the press, X and right-click say it.
+-- (the director's call, M6, Nov 26 2026)
+local function refuseSeated(chr)
+    local seated = false
+    pcall(function() seated = chr:getVehicle() ~= nil end)
+    if not seated then return false end
+    say(chr, getText("IGUI_VehicleSeat_ExitToSwitch"))
+    return true
+end
+
+-- the verbs that work on the item the part holds
+local NEEDS_ITEM = { uninstall = true, fix = true, inflate = true, deflate = true }
+
+-- one console line for a press the tab turns down, every time, with the part and the test that held it (QA's
+-- M3 hunt, Nov 26 2026: a logOnce line printed once and hid the next refusals)
+local function vehNote(verb, part, why)
+    local pid = "?"
+    pcall(function() pid = tostring(part and part:getId()) end)
+    print("[ZeD] Vehicle tab: " .. tostring(verb) .. " on " .. pid .. ": " .. tostring(why))
+end
+
 local function runVerb(s, verb, part, chr)
     if not part then return end
+    if chainBusy(s, chr) then vehNote(verb, part, "refused (chainBusy, " .. tostring(s.queued and #s.queued) .. " kept)"); return end   -- (asked at the press: two presses in one frame saw the same idle card. M2)
+    if refusePaused(chr) then vehNote(verb, part, "refused (paused)"); return end
+    if refuseSeated(chr) then vehNote(verb, part, "refused (seated)"); return end   -- (M6)
+    -- the parts are read four times a second, so a press can land on a part already taken off; the game's start
+    -- check then dropped the chain and said nothing (QA M13, Nov 26 2026)
+    if NEEDS_ITEM[verb] and part:getInventoryItem() == nil then
+        say(chr, ZeD.tr("UI_ZeD_Veh_PartGone", partName(part:getId())))
+        s.needsCache, s.fixCache, s.partsCache = nil, nil, nil
+        return
+    end
+    -- what the queue held before, so the chain this press adds can be kept (M2)
+    local q0 = gameQueue(chr)
+    local before = {}
+    if q0 then for i = 1, #q0.queue do before[q0.queue[i]] = true end end
     if verb == "install" then
         local picks = installPicks(part, chr, itemsFor(s, chr))
-        local pick = picks[s.pick]
-        if pick and pick.item then ISVehiclePartMenu.onInstallPart(chr, part, pick.item) end
+        local pick = pickedInstall(s, picks)   -- (the item picked, not its row: M3)
+        if pick and pick.item then ISVehiclePartMenu.onInstallPart(chr, part, pick.item)
+        else vehNote(verb, part, "no spare to put on (pick " .. tostring(s.pick) .. ")") end
     elseif verb == "uninstall" then ISVehiclePartMenu.onUninstallPart(chr, part)
     elseif verb == "inflate" then ISVehiclePartMenu.onInflateTire(chr, part)
     elseif verb == "deflate" then ISVehiclePartMenu.onDeflateTire(chr, part)
@@ -846,18 +1108,49 @@ local function runVerb(s, verb, part, chr)
         local okR, err = pcall(EXTRA_VERBS[verb].run, part, chr, part:getVehicle())
         if not okR then print("[ZeD] Vehicle tab: verb " .. tostring(verb) .. ": " .. tostring(err)) end
     end
+    local q = gameQueue(chr)
+    if q then
+        local list = {}
+        for i = 1, #q.queue do
+            local a = q.queue[i]
+            if not before[a] then list[#list + 1] = a end
+        end
+        if #list > 0 then
+            s.queued, s.queuedLabel, s.queuedV, s.queuedPart = list, vlabel(verb), part:getVehicle(), part:getId()
+        else
+            vehNote(verb, part, "queued nothing")
+        end
+    end
     s.items = nil   -- tools and parts move; re-read next frame
     s.needsCache, s.fixCache, s.partsCache = nil, nil, nil
 end
 
 -- Vanilla's own part menu, rendered by ZeD's context-menu hook (X / right-click)
-local function partContextMenu(part, chr)
+-- at: the screen point to open it at (the pad's focused row), else the pointer; win: where the pad goes back
+-- (QA M11, Nov 26 2026: on a pad the menu opened at 0,0 under a hidden pointer, and its origin was the hidden
+-- mechanics window, so B left the pad on nothing. Now it opens at the row and B hands the pad back to the window.)
+local function partContextMenu(part, chr, win, atX, atY)
+    if refusePaused(chr) then return end   -- (the game's menu returns at speed 0 and says nothing: here it says why. M11)
+    if refuseSeated(chr) then return end   -- (and from a seat, M6)
     local ui = getPlayerMechanicsUI(chr:getPlayerNum())
     if not ui or not part then return end
     ui.vehicle = part:getVehicle()
     ui.chr = chr
-    local ax, ay = getMouseX() - ui:getAbsoluteX(), getMouseY() - ui:getAbsoluteY()
+    local sx, sy = atX or getMouseX(), atY or getMouseY()
+    local ax, ay = sx - ui:getAbsoluteX(), sy - ui:getAbsoluteY()
     pcall(ui.doPartContextMenu, ui, part, ax, ay)
+    local ctx = ui.context
+    if win and win._mech then win._mech.partMenu = ctx end   -- (B shuts it first: closePartMenu, M11)
+    local pn = chr:getPlayerNum()
+    if ctx and win and JoypadState and JoypadState.players and JoypadState.players[pn + 1] then
+        local shown = false
+        pcall(function() shown = ctx:getIsVisible() end)
+        if shown then
+            ctx.origin = win
+            ctx.mouseOver = 1
+            setJoypadFocus(pn, ctx)
+        end
+    end
     -- (a mod's support file follows that mod's own options in the menu just built: EXTRAS)
     for _, e in ipairs(MT.extras) do
         if e.partMenu then pcall(e.partMenu, part, chr, ui) end
@@ -914,8 +1207,22 @@ local _cancelOpts = {}                 -- the progress band's Cancel
 local _stripFocus = { s = nil }
 local _stripOpts = { focusOf = function(i) local s = _stripFocus.s; return s and focusFor(s, "mech:veh:" .. i) or nil end }
 
+-- A car's number among cars of its name: given the first time it is seen and kept for the session, so
+-- "Chevalier Nyala (1)" stays with its car. (QA M13b, Nov 26 2026: the number was the tab's place in a list
+-- sorted by distance, and two Nyalas swapped names as he walked from one to the other.)
+local VEH_NUM = MT._vehNum or { byId = {}, top = {} }   -- (kept across a hot reload of this file)
+MT._vehNum = VEH_NUM
+function MT.vehicleNumber(name, id)
+    local e = VEH_NUM.byId[id]
+    if e and e.name == name then return e.num end
+    local n = (VEH_NUM.top[name] or 0) + 1
+    VEH_NUM.top[name] = n
+    VEH_NUM.byId[id] = { name = name, num = n }
+    return n
+end
+
 local _vehTabItems = {}
---- The vehicles' tabs: each one's name (two of the same name carry their place in the list, "Chevalier Nyala (2)");
+--- The vehicles' tabs: each one's name (two of the same name carry their own number, "Chevalier Nyala (2)");
 --- the help line names it and its type.
 -- list is s.vehicles: entries { vehicle = v, id, dist } from MT.buildVehicles, not the vehicles themselves
 function MT.vehicleTabItems(list)
@@ -929,7 +1236,7 @@ function MT.vehicleTabItems(list)
         local n = vehicleName(v)
         local it = _vehTabItems[i] or {}
         _vehTabItems[i] = it
-        it.label = (seen[n] > 1) and (n .. " (" .. i .. ")") or n
+        it.label = (seen[n] > 1) and (n .. " (" .. tostring(MT.vehicleNumber(n, e.id or v:getId())) .. ")") or n
         local ty = mechType(v)
         it.help = (ty ~= "") and (n .. " | " .. ty) or n
     end
@@ -993,27 +1300,69 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
     local T = ZeD.T
     local dim = T.textDim
     s.figZones = {}
-    local gb = tex("gridbox")
-    if gb then panel:drawTextureScaledAspect(gb, fx, fy, fw, fh, 0.30, dim.r, dim.g, dim.b) end
+    -- (no grid box behind the car any more: the director wants the parts with no frame) (Graphic cleanup, Nov 22 2026)
     local prefix, props = overlayInfo(v)
     local F = ZeD.MechFigs
     local U = prefix and F and F.unions and F.unions[prefix]
-    if not U then return end
-    local sc = math.min(fw / U.w, fh / U.h)
-    -- whole screen pixels per art pixel where that keeps most of the box (1080p 1x, 4K 2x), so the
-    -- pixel art stays even; between whole scales (1.75) the fit scale, drawn nearest
-    local sci = math.floor(sc + 1e-6)
-    if sci >= 1 and sci / sc >= 0.85 then sc = sci end
+    if not U then return fh end
+    -- (Car parts to the sides, Nov 22 2026) every part now stands beside the car, so each figure is only the
+    -- car's height. One zoom for every body shape, fitted to the biggest figure (so a trailer and a car keep
+    -- their sizes and the summary below does not jump between vehicles), in whole screen pixels per art
+    -- pixel (1080p and 1280x800 1x, 4K at 1.75 2x) so the pixel art stays even, never below 1x: a box too
+    -- small for 1x (a narrowed drawer) shows the figure at 1x, centred and clipped by the column. The box is
+    -- then only as tall as that figure: the rest goes to the summary under it.
+    if not F.maxW then
+        local mw, mh = 1, 1
+        for _, u in pairs(F.unions) do
+            if u.w > mw then mw = u.w end
+            if u.h > mh then mh = u.h end
+        end
+        F.maxW, F.maxH = mw, mh
+    end
+    local sc = math.min(fw / F.maxW, fh / F.maxH)
+    sc = math.max(1, math.floor(sc + 1e-6))   -- a whole zoom, at least 1 (QA, Nov 22 2026)
+    local boxH = F.maxH * sc
     local ox = fx + math.floor((fw - U.w * sc) / 2)
-    local oy = fy + math.floor((fh - U.h * sc) / 2)
+    local oy = fy + math.floor((boxH - U.h * sc) / 2)
     local function rectOf(key)
         local L = F.layers[key]
         if not L then return nil end
         return ox + (L.x - U.x) * sc, oy + (L.y - U.y) * sc, L.w * sc, L.h * sc
     end
+    -- the figure's alphas by theme (Car diagram per theme, Nov 22 2026; the director: "on a light screen or on the
+    -- light theme, the vehicle diagram looks muddy"): the theme's mechFig token (Tokens.lua), Dark's numbers when a
+    -- theme sets none. lift takes a status color that far toward white for the fill (Light's are dark text colors);
+    -- each lifted color is made once and kept.
+    local look = T.mechFig
+    if not look then
+        F._look = F._look or { baseA = 0.45, washA = 0.22, partA = 0.70, wearA = 0.90, lift = 0 }
+        look = F._look
+    end
+    local function fill(c)
+        local k = look.lift or 0
+        if k <= 0 then return c end
+        F._lifted = F._lifted or {}
+        local e = F._lifted[c]
+        if not e or e.k ~= k then
+            e = { k = k, col = ZeD.colorBlend(c, { r = 1, g = 1, b = 1 }, k) }
+            F._lifted[c] = e
+        end
+        return e.col
+    end
     local bt = tex(prefix .. "base")
     local bx, by, bw, bh = rectOf(prefix .. "base")
-    if bt and bx then panel:drawTextureScaledAspect(bt, bx, by, bw, bh, 0.45, dim.r, dim.g, dim.b) end
+    if bt and bx then
+        panel:drawTextureScaledAspect(bt, bx, by, bw, bh, look.baseA, dim.r, dim.g, dim.b)
+        -- (Car parts to the sides, Nov 22 2026; the director: the parts with no condition of their own, "the frame,
+        -- the roof, tow hitch, etc., could those take on the average condition color of the vehicle? Very light
+        -- alpha on that.") They are all in the base layer: a light wash of the vehicle's overall condition color
+        -- (the summary's Overall, the parts' own bands), so the car reads as a whole. No wear on it; none on an
+        -- uninspected car, whose condition is not known yet.
+        if not unknown then
+            local oc = fill(statusColor(T, overallCond(v)))
+            panel:drawTextureScaledAspect(bt, bx, by, bw, bh, look.washA, oc.r, oc.g, oc.b)
+        end
+    end
     local pulse = 0.35 + 0.5 * (0.5 + 0.5 * math.sin(now() / 260))
     local ac = T.accent
     for _, p in ipairs(parts) do
@@ -1030,8 +1379,20 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
                         local c, a
                         if unknown then c, a = dim, 0.55
                         elseif rimOnly then c, a = T.danger, pulse
-                        else c, a = statusColor(T, p.cond), 0.95 end
+                        -- (the director, Nov 22 2026: the parts were "shockingly bright compared to other UI elements";
+                        -- the condition color now sits at the lit part's own strength, not near full)
+                        else c, a = fill(statusColor(T, p.cond)), look.partA end
                         panel:drawTextureScaledAspect(t, lx, ly, lw, lh, a, c.r, c.g, c.b)
+                        -- (Car wear, Nov 22 2026; the director: a red part "would have a lot of rust spots all over
+                        -- it", a yellow one "a little bit of rust or a scratch", green "pristine") the part's wear,
+                        -- baked to its shape, over the tint and untinted (the rust keeps its own colour). The band is
+                        -- statusColor's: four or five segments lit is green (none), two or three yellow (light),
+                        -- one or none red (heavy). A missing, smashed or uninspected part keeps its rim alone.
+                        if not rimOnly then
+                            local lit = ZeD.Atoms.statusSegsLit((p.cond or 0) / 100)
+                            local wt = (lit <= 1 and tex(key .. "_wear2")) or (lit <= 3 and tex(key .. "_wear1")) or nil
+                            if wt then panel:drawTextureScaledAspect(wt, lx, ly, lw, lh, look.wearA, 1, 1, 1) end
+                        end
                         if hlId == p.id or workId == p.id then
                             local full = tex(key) or t
                             panel:drawTextureScaledAspect(full, lx, ly, lw, lh, 0.75, ac.r, ac.g, ac.b)
@@ -1060,6 +1421,7 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
             end
         end
     end
+    return boxH   -- the height the figure took (Car parts to the sides, Nov 22 2026)
 end
 
 local function figurePartAt(s, x, y)
@@ -1115,8 +1477,12 @@ end
 
 -- The timed action now running on this vehicle (nil when idle)
 local function activeAction(chr, v)
-    local q = ISTimedActionQueue.getTimedActionQueue(chr)
-    local a = q and q.queue and q.queue[1]
+    local q = gameQueue(chr)
+    if not q then return nil end
+    -- the running one is q.current (42.22: queue[1] can still hold the one just finished); a current the queue
+    -- no longer holds is a stale one left by a cleared queue (QA M9, Nov 26 2026)
+    local a = q.current
+    if not (a and inQueue(q, a)) then a = q.queue[1] end
     if a and a.jobType and a.jobType ~= "" then
         if (a.vehicle == v) or (a.part and a.part.getVehicle and a.part:getVehicle() == v) then return a end
     end
@@ -1126,19 +1492,24 @@ end
 -- Progress band for the running vehicle action, then the success / failure flash
 local function progressBand(panel, win, s, x, y, w, v, chr)
     local a = activeAction(chr, v)
-    if a then
+    -- (the chain the tab queued shows the band from its first step, the walk, with Cancel on it: QA M2, M9, Nov 26 2026)
+    local chain = (a == nil) and chainBusy(s, chr) and s.queuedV == v
+    if a or chain then
         do
             local pct = 0
-            pcall(function() pct = a:getJobDelta() end)
+            if a then pcall(function() pct = a:getJobDelta() end) end
             local rect = {}
             _cancelOpts.focus = focusFor(s, "mech:cancel")   -- Cancel's mark, drawn under its icon
-            local h = ZeD.Atoms.drawProgressBand(panel, x, y, w, "active", cased(a.jobType), pct, nil, rect, false, _cancelOpts)
+            -- (QA's visual noise audit 18, Nov 20 2026: the action bar over the head already shows this job; the
+            -- band keeps its bar and loses its percent. Bug B11: no "(Standard Vehicle)" on a standard car.)
+            _cancelOpts.noPercent = true
+            local label = a and cased(MT.forThisCar(a.jobType, v))
+                          or (cased(s.queuedLabel or "") .. " " .. DOT .. " " .. cased(partName(s.queuedPart)))
+            local h = ZeD.Atoms.drawProgressBand(panel, x, y, w, "active", label, pct, nil, rect, false, _cancelOpts)
             if rect.w then
-                stamp(s, "mech:cancel", rect.x, rect.y, rect.w, rect.h, function()
-                    pcall(function() ISTimedActionQueue.clear(chr) end)
-                end)
+                stamp(s, "mech:cancel", rect.x, rect.y, rect.w, rect.h, function() cancelChain(s, chr) end)
             end
-            s.working = a.part and a.part.getId and a.part:getId() or nil
+            if a then s.working = a.part and a.part.getId and a.part:getId() or nil else s.working = s.queuedPart end
             return h
         end
     end
@@ -1184,7 +1555,7 @@ local function drawSummary(panel, s, sx, sy, sw, v, chr, parts, hl)
         elseif p.smashed then
             yy = yy + M.drawStatRowDot(panel, sx, yy, sw, getText("IGUI_Item"), ZeD.tr("UI_ZeD_Veh_Smashed"), T.danger)
         elseif item then
-            yy = yy + M.drawStatRow(panel, sx, yy, sw, getText("IGUI_Item"), item:getDisplayName())
+            yy = yy + M.drawStatRow(panel, sx, yy, sw, getText("IGUI_Item"), MT.forThisCar(item:getDisplayName(), v))
         end
         if p.info and p.info ~= "" then yy = yy + M.drawStatRow(panel, sx, yy, sw, ZeD.tr("UI_ZeD_Veh_State"), p.info) end
         if p.id == "Engine" then
@@ -1249,7 +1620,7 @@ local function cardStats(p, v, chr)
     if p.missing then add(getText("IGUI_invpanel_Condition"), getText("IGUI_Missing"), T.danger)
     elseif p.smashed then add(getText("IGUI_invpanel_Condition"), ZeD.tr("UI_ZeD_Veh_Smashed"), T.danger)
     else add(getText("IGUI_invpanel_Condition"), tostring(p.cond) .. "%", statusColor(T, p.cond)) end
-    if item then add(getText("IGUI_Item"), item:getDisplayName()) end
+    if item then add(getText("IGUI_Item"), MT.forThisCar(item:getDisplayName(), v)) end
     if part:getId() == "Engine" then
         add(getText("Attributes_Type_Quality"), tostring(v:getEngineQuality()))
         add(ZeD.tr("UI_ZeD_Veh_Loudness"), tostring(v:getEngineLoudness()))
@@ -1320,10 +1691,12 @@ local function missingOf(n)
     return table.concat(names, ", ")
 end
 
--- A verb that makes no sense for the part as it is now is gone, not greyed: no repair for
--- a perfect part, no pump for a full tire, no air to let out of an empty one.
+-- A verb that makes no sense for the part as it is now is gone, not greyed: no pump for a full tire, no air
+-- to let out of an empty one. A repair on a part at full condition is the exception: it stays, greyed, and says
+-- the part is at full condition (needsCompute): the game runs a part's repair at 100 and spends the materials for
+-- nothing (QA's proof: a sheet and 8 screws, still 100, and the next repair gives less); Repair engine and the
+-- lightbar's repair grey the same way. (the director's call, M4, Nov 26 2026)
 local function verbSensible(part, vb)
-    if vb == "repairEngine" or vb == "repairLightbar" then return part:getCondition() < 100 end
     if vb == "inflate" then return part:getContainerContentAmount() < part:getContainerCapacity() + 5 end
     if vb == "deflate" then return part:getContainerContentAmount() > 0 end
     return true
@@ -1405,10 +1778,11 @@ end
 local function stepBefore(v, part, verb)
     local kv = part:getTable(verb == "install" and "install" or "uninstall")
     if not kv then return nil end
-    for _, q in ipairs(idsIn(kv.requireUninstalled)) do
+    -- (QA M10c, Nov 26 2026: an install never needs a part off first; the game's InstallTest skips requireUninstalled)
+    for _, q in ipairs(verb == "install" and {} or idsIn(kv.requireUninstalled)) do
         local qp = v:getPartById(q)
         if qp and qp:getInventoryItem() then
-            return { id = q, text = getText("Tooltip_vehicle_requireUnistalled", partName(q)) }
+            return { id = q, text = getText("Tooltip_vehicle_requireUnistalled", partName(q)), off = true }
         end
     end
     if verb == "install" then
@@ -1422,6 +1796,32 @@ local function stepBefore(v, part, verb)
     return nil
 end
 
+-- The odds, in percent, that an install or uninstall damages the part, from the game's two numbers
+-- (VehicleUtils.calculateInstallationSuccess). An install that misses the success roll damages the
+-- item only on a second roll under the failure share (ISInstallVehiclePart:complete: 35% of 35% at
+-- Mechanics 0, about 12); an uninstall that misses always damages the part (ISUninstallVehiclePart:
+-- ZombRand(failure) < 100 is always true). (QA M16c, Nov 26 2026)
+function MT.damageOdds(verb, success, failure)
+    local miss = math.max(0, 100 - (success or 100))
+    if verb == "uninstall" then return miss end
+    return math.floor(miss * math.max(0, failure or 0) / 100 + 0.5)
+end
+
+-- A part with repair recipes the game will not run on the car (not a repair-mechanic part): its
+-- tooltip says "Can be repaired once uninstalled." (ISVehicleMechanics:doMenuTooltip). (QA M10f, Nov 26 2026)
+function MT.repairOnlyOff(part)
+    local yes = false
+    pcall(function()
+        local item = part:getInventoryItem()
+        local itype = part:getItemType()
+        if item and itype and not itype:isEmpty() and not part:getScriptPart():isRepairMechanic() then
+            local fixes = FixingManager.getFixes(item)
+            yes = fixes ~= nil and not fixes:isEmpty()
+        end
+    end)
+    return yes
+end
+
 -- Where the game walks the character to work on the part: its area in words
 local function workPlace(part)
     local ok, area = pcall(function() return part:getArea() end)
@@ -1433,6 +1833,7 @@ end
 local function openCard(win, s, id)
     s.card, s.verb, s.confirm, s.sortOpen = id, nil, nil, nil
     s.cardScroll, s.pick, s.fixPick = 0, 1, 1
+    s.pickItem = nil   -- (M3: the new part's best spare is taken at its first draw)
     s.items = nil
     s.needsCache, s.fixCache, s.partsCache = nil, nil, nil
     win._mechFocusTarget = "card"
@@ -1468,9 +1869,20 @@ local function cardModel(s, part, chr, v)
             hint = ZeD.tr(VERB_HINT[vb] or "UI_ZeD_Veh_HintDefault"),
             needsLine = n.line or ((missing == "") and ZeD.tr("UI_ZeD_Veh_NotNow", label) or nil),
             help = ZeD.tr(VERB_HELP[vb] or "UI_ZeD_Veh_HelpDefault"),
+            -- kept in view, greyed, whatever the hidden-actions setting: Install on a missing part (the types that
+            -- fit are listed under it, as the game lists them under its Install; M10g), a repair at full condition
+            -- (M4) and every verb from a seat (M6). (the director's calls, Nov 26 2026)
+            keep = (vb == "install") or n.keep == true,
         }
     end
-    local shown, hidden = DS.split(list)
+    local shown0, hidden0 = DS.split(list)
+    local inShown = {}
+    for _, sv in ipairs(shown0) do inShown[sv] = true end
+    local shown, hidden = {}, {}
+    for _, sv in ipairs(list) do
+        if inShown[sv] or (sv.keep and sv.sensible ~= false) then shown[#shown + 1] = sv end
+    end
+    for _, hv in ipairs(hidden0) do if not hv.keep then hidden[#hidden + 1] = hv end end
     local byId = {}
     for _, sv in ipairs(shown) do byId[sv.id] = sv end
     local primary = nil
@@ -1485,14 +1897,29 @@ local function cardModel(s, part, chr, v)
         if not s.verb and shown[1] then s.verb = shown[1].id end
     end
     return { part = part, p = partModel(part, chr, v), needs = needs, shown = shown, hidden = hidden,
-             verbs = verbs, primary = primary, busy = activeAction(chr, v) ~= nil }
+             verbs = verbs, primary = primary, busy = chainBusy(s, chr) or activeAction(chr, v) ~= nil }   -- (the whole chain: M2)
 end
 
 -- run a verb from the footer (a destructive one asks first)
 local function pressVerb(win, s, cm, verb, chr)
     s.verb = verb
-    if cm.busy or not cm.needs[verb].ok then return end
-    if DANGER[verb] then s.confirm = verb; win._mechFocusTarget = "mech:confirm:no"; return end
+    -- (a refused press says why in the console, once per reason: QA's M3 second pass found Install doing nothing
+    -- after a pick and the screen gave no reason, Nov 26 2026)
+    -- (asked live, not from cm: cm is the card as it was drawn when the button was stamped, and a press can come
+    -- from a stamp a frame or more old (QA's M3: "busy" with nothing queued, the card's busy left from the last
+    -- chain). Nov 26 2026)
+    local v = cm.part and cm.part:getVehicle()
+    local cb = chainBusy(s, chr)
+    local aa = (v ~= nil) and activeAction(chr, v) or nil
+    local n = nil
+    if cm.part and v then pcall(function() n = needsFor(s, cm.part, verb, chr, v) end) end
+    n = n or cm.needs[verb]
+    local why = (cb and "chainBusy") or (aa and ("activeAction " .. tostring(aa.Type or aa.jobType))) or ((not (n and n.ok)) and "needs") or nil
+    if why then vehNote(verb, cm.part, "refused (" .. why .. ")"); return end
+    if DANGER[verb] then
+        if refusePaused(chr) then return end   -- (no question to answer while paused: M12)
+        s.confirm = verb; win._mechFocusTarget = "mech:confirm:no"; return
+    end
     runVerb(s, verb, cm.part, chr)
 end
 
@@ -1522,41 +1949,9 @@ local function renderList(panel, win, s, x, top, w, bodyH, v, chr, inspected, pa
         cy = ZeD.MechTrailer.drawSections(panel, win, s, x, cy, cw, v, chr, clip, mouse)
     end
     if inspected then
-        -- column heads: Part sorts By section; Cond sorts By condition, a sort from Mechanics 4
-        -- (under it a heading only); the sorted one underlined
-        local hh = T.sortBarH   -- row 2's height and font (punch list 178)
-        A.surfaceFill(panel, x, cy, cw, hh, "surf2")
-        local f5 = T.sortFont
-        local f5h = TM:getFontHeight(f5)
-        local ty = cy + math.floor((hh - f5h) / 2)
+        -- (QA's visual noise audit 11, Nov 20 2026: the column heads Part and Cond went; they were a second sort
+        -- control under the footer's Sort, which keeps both sorts for the mouse and the controller)
         local condRight = x + cw - pad
-        local tt, td = T.text, T.textSec
-        local earned = condEarned(chr)
-        local sortKey = (s.sort == "cond" and earned) and "cond" or "area"
-        local function sortLabel(label, key, lx, rightAlign)
-            label = cased(label)
-            local lw = TM:MeasureStringX(f5, label)
-            local px0 = rightAlign and (lx - lw) or lx
-            local active = key ~= "cond" or earned
-            local zid = "mech:sort:" .. key
-            local zx, zw = px0 - T.px(4), lw + T.px(8)
-            if active and rowHover(cy, hh) and mx >= zx and mx < zx + zw then
-                local hv = T.hover
-                panel:drawRect(zx, cy, zw, hh, hv.a, hv.r, hv.g, hv.b)
-                help(panel, key == "area" and "UI_ZeD_Veh_HelpSortArea" or "UI_ZeD_Veh_HelpSortCond")
-            end
-            local onFocus = active and markAt(s, panel, zid, zx, cy, zw, hh) or false
-            local c = onFocus and T.textOnFocus or ((sortKey == key) and tt or td)
-            panel:drawText(label, px0, ty, c.r, c.g, c.b, c.a or 1, f5)
-            if sortKey == key then panel:drawRect(px0, ty + f5h, lw, T.hair, c.a or 1, c.r, c.g, c.b) end
-            if active then
-                stamp(s, zid, zx, cy, zw, hh, function() s.sort = key; s.scrollY = 0 end, { clip = clip, pane = "list" })
-            end
-        end
-        sortLabel(ZeD.tr("UI_ZeD_Veh_HdrPart"), "area", x + pad, false)
-        sortLabel(ZeD.tr("UI_ZeD_Veh_HdrCond"), "cond", condRight, true)
-        A.drawDividerH(panel, x, cy + hh - T.hair, cw, false)
-        cy = cy + hh
 
         for _, g in ipairs(groupedParts(s, parts, chr)) do
             -- category row (A / click folds it)
@@ -1603,12 +1998,10 @@ local function renderList(panel, win, s, x, top, w, bodyH, v, chr, inspected, pa
                         rightX = condRight - bw
                         M.drawTag(panel, rightX, cy + math.floor((rh - T.px(16)) / 2), label, T.danger)
                     else
-                        -- (the list column's bar is narrower than the card's, so a long name
-                        -- like "Right Headlight" still fits at 4K)
-                        local barX = condRight - T.px(PCT_W + 4) - T.px(LIST_BAR_W)
-                        miniBar(panel, barX, cy + math.floor(rh / 2), T.px(LIST_BAR_W), p.cond)
+                        -- (QA's visual noise audit 11, Nov 20 2026: the square, a bar and the percent read the
+                        -- condition three ways; the square and the percent stay, the bar goes)
                         A.drawTextRight(panel, tostring(p.cond) .. "%", condRight, cy + math.floor((rh - T.fontF3H) / 2), T.fontF3, ink)
-                        rightX = barX
+                        rightX = condRight - T.px(PCT_W)
                     end
                     if p.locked then
                         local lw = cased(getText("EC_Locked"))
@@ -1671,7 +2064,8 @@ local function renderDiagram(panel, win, s, x, top, w, bodyH, v, chr, inspected,
     panel:setStencilRect(x, top, w, bodyH)
     local cy = top - s.cardScroll + pad
     local figW, figH = cw - pad * 2, T.px(FIG_H)
-    drawFigure(panel, s, x + pad, cy, figW, figH, v, parts, s.hl, not inspected, s.working)
+    -- FIG_H is the most the figure may take; it hands back what it used (Car parts to the sides, Nov 22 2026)
+    figH = drawFigure(panel, s, x + pad, cy, figW, figH, v, parts, s.hl, not inspected, s.working) or figH
     s.figClip = clip
     cy = cy + figH + T.px(COL_GAP)
     local sx, sw = x + pad, cw - pad * 2
@@ -1752,25 +2146,45 @@ local function renderCardBody(panel, win, s, x, top, w, bodyH, v, chr, cm)
             if vb == "install" or vb == "uninstall" then sb = stepBefore(v, part, vb); if sb then break end end
         end
     end
+    -- (QA's visual noise audit 16, Nov 20 2026: the game's "Rear Left Tire need to be uninstalled first", then the
+    -- button, then the greyed verb's needs line said one thing three times. Now one row in ZeD's words, "Take off
+    -- first:" and the button; the verb that step blocks draws no needs line of its own.)
+    local sbId = nil
     if sb then
-        cy = cy + M.drawNeedsLine(panel, x + pad, cy, iw, sb.text) + T.px(4)
-        local label = cased(partName(sb.id))
-        local bw = math.min(iw, M.buttonW(label))
         local bh = T.buttonH
+        local lead = ZeD.tr(sb.off and "UI_ZeD_Veh_TakeOffFirst" or "UI_ZeD_Veh_PutOnFirst")
+        local leadW = TM:MeasureStringX(T.fontF2, lead)
+        local label = cased(partName(sb.id))
+        local bx = x + pad + leadW + T.px(8)
+        local bw = math.min(x + pad + iw - bx, M.buttonW(label))
+        if bw < T.px(60) then   -- (no room beside the words: the button goes under them)
+            bx, bw = x + pad, math.min(iw, M.buttonW(label))
+        end
+        local tc0 = T.text
+        local lineY = (bx == x + pad) and cy or (cy + math.floor((bh - T.fontF2H) / 2))
+        panel:drawText(lead, x + pad, lineY, tc0.r, tc0.g, tc0.b, tc0.a or 1, T.fontF2)
+        if bx == x + pad then cy = cy + T.fontF2H + T.px(4) end
         local onFocus = focusFor(s, "mech:step")
-        M.drawButton(panel, x + pad, cy, bw, bh, label, "default", false, nil,
+        M.drawButton(panel, bx, cy, bw, bh, label, "default", false, nil,
             { focus = onFocus, win = win, help = ZeD.tr("UI_ZeD_Veh_HelpPartRow") })
         local toId = sb.id
-        stamp(s, "mech:step", x + pad, cy, bw, bh, function() openCard(win, s, toId) end, { clip = clip, pane = "right" })
+        stamp(s, "mech:step", bx, cy, bw, bh, function() openCard(win, s, toId) end, { clip = clip, pane = "right" })
         cy = cy + bh + T.px(10)
+        sbId = sb.id
     end
 
     -- a verb shown greyed says what it needs; the folded row after: what you could do with the
     -- right things (A / click opens it)
     local moreKey = "veh:part:" .. tostring(p.id)
+    -- (one line said once: from a seat every verb greys with "Must exit vehicle.", M6)
+    local said = {}
     for _, sv in ipairs(cm.shown) do
-        if not sv.canDo then
-            cy = cy + M.drawNeedsLine(panel, x + pad, cy, iw, DS.needsLine(sv)) + T.px(4)
+        if not sv.canDo and not (sbId and (sv.id == "install" or sv.id == "uninstall") and (stepBefore(v, part, sv.id) or {}).id == sbId) then
+            local nl = DS.needsLine(sv)
+            if not said[nl] then
+                said[nl] = true
+                cy = cy + M.drawNeedsLine(panel, x + pad, cy, iw, nl) + T.px(4)
+            end
         end
     end
     if #cm.hidden > 0 then
@@ -1781,11 +2195,18 @@ local function renderCardBody(panel, win, s, x, top, w, bodyH, v, chr, cm)
         end
         cy = cy + mh + T.px(6)
     end
+    -- (QA M10f, Nov 26 2026: a part the game repairs only off the car, no Repair here; the game's tooltip line)
+    if MT.repairOnlyOff(part) then
+        cy = cy + M.drawEmptyLine(panel, x + pad, cy, iw, getText("Tooltip_RepairableUninstalled")) + T.px(6)
+    end
 
     -- the readings: condition and what the part carries beyond it (pressure, charge, fuel...),
     -- and where the work is done
     local stats = cardStats(p, v, chr)
     local place = workPlace(part)
+    -- (QA's visual noise audit 16, Nov 20 2026: "Location  Front Left Tire" under the title "Front Left Tire": the
+    -- row goes when it only repeats the title)
+    if place and string.lower(place) == string.lower(p.name or "") then place = nil end
     if place then stats[#stats + 1] = { label = getText("IGUI_AttachedItems_Location"), value = place } end
     cy = cy + M.drawTopStatsList(panel, x + pad, cy, iw, stats)
     cy = cy + T.px(8)
@@ -1820,19 +2241,17 @@ local function renderCardBody(panel, win, s, x, top, w, bodyH, v, chr, cm)
     -- install: the spares in reach and where each is
     if s.verb == "install" then
         local picks = installPicks(part, chr, itemsFor(s, chr))
-        local owned = 0
-        for _, pk in ipairs(picks) do if not pk.none then owned = owned + 1 end end
-        if s.pick > owned then s.pick = math.max(1, owned) end
+        pickedInstall(s, picks)   -- (the picked item keeps its tick whatever row it moves to: M3)
         section(ZeD.tr("UI_ZeD_Veh_FromBags"))
         for i, pk in ipairs(picks) do
             local rh = T.px(FIX_H)
-            local sel = (not pk.none) and (i == s.pick)
+            local sel = (not pk.none) and (pk.item == s.pickItem)
             local onFocus, textX = pickRow("mech:pick:" .. tostring(i), cy, rh, sel,
                 cy + T.px(6), not pk.none, not pk.none)
             local rc = onFocus and T.textOnFocus or (pk.none and T.textDim or T.text)
             local dimc = onFocus and T.textOnFocus or T.textDim
             local maxW = (x + pad + iw - T.px(4)) - textX
-            local nmk = pk.name
+            local nmk = MT.forThisCar(pk.name, v)
             if TM:MeasureStringX(T.fontF2, nmk) > maxW then nmk = A.truncateText(nmk, T.fontF2, maxW) end
             panel:drawText(nmk, textX, cy + T.px(3), rc.r, rc.g, rc.b, rc.a or 1, T.fontF2)
             -- the second line: where it is and its condition (or that none is near)
@@ -1844,8 +2263,8 @@ local function renderCardBody(panel, win, s, x, top, w, bodyH, v, chr, cm)
                 A.drawTextRight(panel, tostring(pk.cond) .. "%", right, ly, T.fontF1, onFocus and T.textOnFocus or T.text)
                 local loc = A.truncateText(pk.loc, T.fontF1, math.max(0, right - T.px(40) - textX))
                 panel:drawText(loc, textX, ly, dimc.r, dimc.g, dimc.b, dimc.a or 1, T.fontF1)
-                local idx = i
-                stamp(s, "mech:pick:" .. tostring(i), x + pad, cy, iw, rh, function() s.pick = idx end, { clip = clip, pane = "right" })
+                local idx, it = i, pk.item
+                stamp(s, "mech:pick:" .. tostring(i), x + pad, cy, iw, rh, function() s.pick, s.pickItem = idx, it end, { clip = clip, pane = "right" })
             end
             A.drawDividerH(panel, x + pad, cy + rh - T.px(1), iw, false)
             cy = cy + rh
@@ -1893,7 +2312,9 @@ local function renderCardBody(panel, win, s, x, top, w, bodyH, v, chr, cm)
             cy = cy + T.fillBarH + T.px(3)
             local tt = T.text
             panel:drawText(succ, x + pad, cy, tt.r, tt.g, tt.b, tt.a or 1, T.fontF1)
-            A.drawTextRight(panel, cased(ZeD.tr("UI_ZeD_Veh_FailurePct", tostring(fc) .. "%")), x + pad + iw, cy, T.fontF1, tt)
+            -- (QA M16c, Nov 26 2026: the right side said "Failure 35%", the game's second roll, beside 65% success; the
+            -- real odds the part is damaged, in the game's words, "Chance of damage:")
+            A.drawTextRight(panel, getText("Tooltip_chanceFailure") .. " " .. tostring(MT.damageOdds(s.verb, sc, fc)) .. "%", x + pad + iw, cy, T.fontF1, tt)
             cy = cy + T.fontF1H + T.px(10)
         end
     end
@@ -1949,7 +2370,9 @@ local function renderFooter(panel, win, s, x, y, w, v, chr, inspected, cm, barSh
     end
     if s.confirm and cm then
         local verb = s.confirm
-        local q = (verb == "takeParts") and ZeD.tr("UI_ZeD_Veh_ConfirmTakeParts")
+        -- (QA M1, Nov 26 2026: the question is the game's warning, "This will set engine condition to 0.", beside
+        -- the Take parts button; "the engine loses condition" read as a dent)
+        local q = (verb == "takeParts") and getText("Tooltip_vehicle_TakeEnginePartsWarning")
                   or ZeD.tr("UI_ZeD_Veh_ConfirmSmash", string.lower(cm.p.name))
         local _, cancelR, verbR = M.drawQuestionBand(panel, x, y, w, q, vlabel(verb), { win = win, danger = true,
             cancelFocus = focusFor(s, "mech:confirm:no"), verbFocus = focusFor(s, "mech:confirm:yes"),
@@ -2044,11 +2467,16 @@ local function renderFooter(panel, win, s, x, y, w, v, chr, inspected, cm, barSh
             modes[cur].label, tight)
         if hov then ZeD.Help.set(panel, ZeD.tr("UI_ZeD_Craft_SortHelp")) end
         stamp(s, "mech:sortMenu", sx, by, sortW, bh, function() s.sortOpen = not s.sortOpen end, { footer = true })
-        s.sortGeo = { x = sx, y = by - M.popupListH(#modes), w = sortW, modes = modes, cur = modes[cur].id }
+        s.sortGeo = { x = sx, y = by - M.popupListH(#modes), w = sortW, modes = modes, cur = modes[cur].id,
+                      by = by, bh = bh }   -- (by, bh: the box, inside the list for ZeD.Popups)
     else
         s.sortOpen, s.sortGeo = nil, nil
     end
 end
+
+-- ZeD.Popups' hooks for the footer's Sort list (ZeD_Popups.lua)
+function MT.sortIsOpen(s) return s.sortOpen == true end
+function MT.closeSort(s) s.sortOpen = nil end
 
 -- The footer's Sort list, open: drawn last, over the columns, upward from its box
 local _sortListOpts = {}
@@ -2068,8 +2496,14 @@ local function renderSortList(panel, s, chr)
         _sortListOpts.focusId = gp:sub(14)
         _sortListOpts.focus = focusFor(s, gp)
     end
-    local _, _, zs = M.drawSortMenuList(panel, g.x, g.y, g.modes, g.cur, hoverId, _sortListOpts)
+    local lw, lh, zs = M.drawSortMenuList(panel, g.x, g.y, g.modes, g.cur, hoverId, _sortListOpts)
     s.sortZones = zs
+    -- the list and its box count as inside; a press elsewhere, the tab hidden, an action or a walk shuts it
+    -- (ZeD_Popups.lua, the director, Nov 23 2026)
+    if ZeD.Popups then
+        local po = ZeD.Popups.opts(s, "mech:sort", MT.sortIsOpen, chr and chr:getPlayerNum() or 0)
+        ZeD.Popups.shownAt(po.key, panel, MT.closeSort, po, g.x, g.y, lw, lh, g.x, g.by, g.w, g.bh)
+    end
     for _, z in ipairs(zs) do
         local id = z.id
         if z.disabled and hoverId == id then ZeD.Help.set(panel, condGateText()) end
@@ -2084,6 +2518,32 @@ end
 -- ----------------------------------------------------------------------------
 -- The tab: the header, the two columns, the footer
 -- ----------------------------------------------------------------------------
+local MIN_RIGHT_W = 160   -- the right pane's least width beside the list; under it the two stack
+--- Where the list and the right pane (the diagram or the part card) go in the body. Side by side the list is
+--- the Craft tab's split (240u). On the half card (220u) that left the right pane a negative width (4K: 385 px
+--- tab, 420 list, -37 right): the rows ran past the tab, and the card, the install picks and the NEEDS lines
+--- drew nowhere while the footer's verbs still ran on the hidden pick. There the list sits over the right
+--- pane, each the full width with its own scroll, half the height each, as the Cooking tab does (CK.layout,
+--- QA K11). The controller moves between them as between columns. (QA M8, Nov 26 2026)
+--- Returns { stacked, list = {x,y,w,h}, right = {x,y,w,h}, line = {w,h}, splitX, splitY }.
+function MT.layout(x, top, w, bodyH)
+    local T = ZeD.T
+    local CC = ZeD.CraftingCore
+    local split = T.px((CC and CC.PANE_W_SPLIT) or 240)
+    local lw = T.px(1)
+    if w >= split + lw + T.px(MIN_RIGHT_W) then
+        return { stacked = false, line = { w = lw, h = bodyH },
+                 list = { x = x, y = top, w = split, h = bodyH },
+                 right = { x = x + split + lw, y = top, w = w - split - lw, h = bodyH },
+                 splitX = x + split, splitY = nil }
+    end
+    local lh = math.max(0, math.floor((bodyH - lw) / 2))
+    return { stacked = true, line = { w = w, h = lw },
+             list = { x = x, y = top, w = w, h = lh },
+             right = { x = x, y = top + lh + lw, w = w, h = math.max(0, bodyH - lh - lw) },
+             splitX = nil, splitY = top + lh }
+end
+
 local function renderSplit(panel, win, s, x, y, w, h, v, chr, inspected)
     local T = ZeD.T
     local M = ZeD.Molecules
@@ -2125,6 +2585,7 @@ local function renderSplit(panel, win, s, x, y, w, h, v, chr, inspected)
     elseif s.card then
         s.card = nil
     end
+    s.cmPrimary = cm and cm.primary or nil   -- (the opened card's focus target, MT.focusTargetIndex; QA M5)
 
     -- the tab's own actions, for the footer with no part chosen
     local hood = inspected and v:getPartById("EngineDoor") or nil
@@ -2132,10 +2593,11 @@ local function renderSplit(panel, win, s, x, y, w, h, v, chr, inspected)
     local barVerbs = {
         { id = "inspect", label = getText("ContextMenu_Inspect"), variant = "primary", canDo = true, sensible = not inspected,
           help = ZeD.tr("UI_ZeD_Veh_HelpInspect"),
-          fn = function() ISVehicleMenu.onMechanic(chr, v) end },
+          fn = function() if not refusePaused(chr) then ISVehicleMenu.onMechanic(chr, v) end end },   -- (M12)
         { id = "closehood", label = getText("IGUI_CloseHood"), canDo = true, sensible = hoodOpen and true or false,
           help = ZeD.tr("UI_ZeD_Veh_HelpCloseHood"),
           fn = function()
+              if refusePaused(chr) then return end   -- (M12)
               ISTimedActionQueue.add(ISPathFindAction:pathToVehicleArea(chr, v, hood:getArea()))
               ISTimedActionQueue.add(ISCloseVehicleDoor:new(chr, v, hood))
               local e = INSP[v:getId()]
@@ -2156,17 +2618,17 @@ local function renderSplit(panel, win, s, x, y, w, h, v, chr, inspected)
     top = top + pbH
     local bodyH = h - headerH - pbH - bandH
 
-    -- the columns: CraftingCore's split measure for the list, the rest for the right
-    local CCm = ZeD.CraftingCore
-    local listW = T.px((CCm and CCm.PANE_W_SPLIT) or 240)
-    local rx = x + listW + T.px(1)
-    local rw = x + w - rx
-    s.splitX = x + listW
+    -- the columns: CraftingCore's split measure for the list, the rest for the right; on the half card the
+    -- list over the right pane (MT.layout, QA M8)
+    local L = MT.layout(x, top, w, bodyH)
+    local LP, RP = L.list, L.right
+    s.splitX, s.splitY = L.splitX, L.splitY
 
     -- what is lit: the controller's row, or the row or diagram part under the pointer
     local mx, my = panel:getMouseX(), panel:getMouseY()
-    local inList = (not isGamepad(ZeD.playerNumOf(win))) and mx >= x and mx < x + listW and my >= top and my < top + bodyH and not s.sortOpen
-    local inRight = (not isGamepad(ZeD.playerNumOf(win))) and mx >= rx and mx < x + w and my >= top and my < top + bodyH and not s.sortOpen
+    local free = (not isGamepad(ZeD.playerNumOf(win))) and not s.sortOpen
+    local inList = free and hit(LP, mx, my)
+    local inRight = free and hit(RP, mx, my)
     local gpId = s.gpId
     local hl = nil
     if gpId and gpId:sub(1, 9) == "mech:row:" then hl = gpId:sub(10) end
@@ -2177,24 +2639,35 @@ local function renderSplit(panel, win, s, x, y, w, h, v, chr, inspected)
     end
     s.hl = hl
 
-    renderList(panel, win, s, x, top, listW, bodyH, v, chr, inspected, parts, trailer, inList and { x = mx, y = my } or nil)
-    local bd = T.borderS
-    panel:drawRect(x + listW, top, T.px(1), bodyH, bd.a or 1, bd.r, bd.g, bd.b)
-    if cm then
-        renderCardBody(panel, win, s, rx, top, rw, bodyH, v, chr, cm)
+    renderList(panel, win, s, LP.x, LP.y, LP.w, LP.h, v, chr, inspected, parts, trailer, inList and { x = mx, y = my } or nil)
+    local bd, ln = T.borderS, L.line
+    if L.stacked then
+        panel:drawRect(x, LP.y + LP.h, w, ln.h, bd.a or 1, bd.r, bd.g, bd.b)
     else
-        renderDiagram(panel, win, s, rx, top, rw, bodyH, v, chr, inspected, parts, trailer)
+        panel:drawRect(LP.x + LP.w, top, ln.w, bodyH, bd.a or 1, bd.r, bd.g, bd.b)
+    end
+    if cm then
+        renderCardBody(panel, win, s, RP.x, RP.y, RP.w, RP.h, v, chr, cm)
+    else
+        renderDiagram(panel, win, s, RP.x, RP.y, RP.w, RP.h, v, chr, inspected, parts, trailer)
     end
 
     -- gamepad scroll-follow, in the column the focused element is in
+    if not (gpId and s.byId[gpId] and s.byId[gpId].pane == "right") then s._followRight = nil end
     if gpId then
         local z = s.byId[gpId]
         if z and z.clip then
             local c = z.clip
             if z.pane == "right" then
-                if z.y < c.y then s.cardScroll = math.max(0, s.cardScroll - (c.y - z.y))
-                elseif z.y + z.h > c.y + c.h then s.cardScroll = math.min(s.maxRight or 0, s.cardScroll + (z.y + z.h - (c.y + c.h))) end
+                -- (Nov 16 2026, punch list 258: once, as the focus lands, so the pad scroll (FocusManager.lua) can
+                -- bring the lines above the first verb into view without this pulling the card back)
+                if s._followRight ~= gpId then
+                    s._followRight = gpId
+                    if z.y < c.y then s.cardScroll = math.max(0, s.cardScroll - (c.y - z.y))
+                    elseif z.y + z.h > c.y + c.h then s.cardScroll = math.min(s.maxRight or 0, s.cardScroll + (z.y + z.h - (c.y + c.h))) end
+                end
             else
+                s._followRight = nil
                 if z.y < c.y then s.scrollY = math.max(0, s.scrollY - (c.y - z.y))
                 elseif z.y + z.h > c.y + c.h then s.scrollY = math.min(s.maxScroll or 0, s.scrollY + (z.y + z.h - (c.y + c.h))) end
             end
@@ -2215,7 +2688,7 @@ MT._h = {
 }
 -- For the sims only (ZeDUI/tools/qa/summercar_sim.lua): these are file locals.
 MT._test = { verbsFor = verbsFor, needsFor = needsFor, runVerb = runVerb, partContextMenu = partContextMenu,
-             cardModel = cardModel }
+             cardModel = cardModel, chainBusy = chainBusy, pressVerb = pressVerb, pickedInstall = pickedInstall }
 
 -- ----------------------------------------------------------------------------
 -- Entry: renderer registered in the World window's dispatch table
@@ -2230,7 +2703,7 @@ function MT.render(panel, win, x, y, w, h)
     local chr = win._playerObj or getSpecificPlayer(win.playerNum or 0)
     local e = currentEntry(s)
     if s.view ~= "animal" then TR.hideAvatar(s) end
-    if not chr or not e or not e.vehicle or not e.vehicle:getSquare() then
+    if not chr or not e or not e.vehicle or carGone(e.vehicle) then   -- (QA B7-6)
         TR.hideAvatar(s)
         -- nothing to list: one dim sentence at the text inset
         local pad0 = T.px(PAD)
@@ -2299,7 +2772,11 @@ function MT.onRightClick(win, x, y)
         if s.card and s.rightClip and hit(s.rightClip, x, y) then id = s.card
         elseif not s.card and s.figClip and hit(s.figClip, x, y) then id = figurePartAt(s, x, y) end
     end
-    if id then partContextMenu(e.vehicle:getPartById(id), chr) end
+    -- (at the press's own point on screen, not the pointer: a pad's X arrives here too, with the pointer hidden at
+    -- 0,0, and the menu opened in the corner. QA M11 second pass, Nov 26 2026)
+    local ax, ay = nil, nil
+    if s.panel then ax, ay = s.panel:getAbsoluteX() + x, s.panel:getAbsoluteY() + y end
+    if id then partContextMenu(e.vehicle:getPartById(id), chr, win, ax, ay) end
     return true
 end
 
@@ -2312,7 +2789,8 @@ function MT.onMouseWheel(win, del)
         return true
     end
     local mx = s.panel and s.panel:getMouseX() or 0
-    if s.splitX and mx > s.splitX then
+    local my = s.panel and s.panel:getMouseY() or 0
+    if (s.splitX and mx > s.splitX) or (s.splitY and my > s.splitY) then   -- (stacked on the half card: QA M8)
         s.cardScroll = math.max(0, math.min(s.maxRight or 0, s.cardScroll + step))
     else
         s.scrollY = math.max(0, math.min(s.maxScroll or 0, s.scrollY + step))
@@ -2325,6 +2803,30 @@ end
 -- card in the right column), B shuts the card (or the open Sort list); B with neither
 -- leaves the tab as before.
 -- ----------------------------------------------------------------------------
+-- B with the part menu up shuts the menu and nothing else, whatever drives the pad. The hand-back above needs
+-- a joined pad (setJoypadFocus); with none, B went on to the card and the menu stayed up (QA M11 second pass,
+-- Nov 26 2026). Returns true when it shut one.
+local function closePartMenu(s)
+    local ctx = s and s.partMenu
+    if not ctx then return false end
+    s.partMenu = nil
+    local shown = false
+    pcall(function() shown = ctx:getIsVisible() end)
+    if not shown then return false end
+    pcall(function() ctx:setVisible(false) end)
+    pcall(function() if ctx.hideAndChildren then ctx:hideAndChildren() end end)
+    return true
+end
+MT.closePartMenu = closePartMenu
+
+-- The screen point for the game's part menu opened from the pad: the focused stop's lower left, not the
+-- hidden pointer (QA M11, Nov 26 2026)
+local function padMenuAt(s, z)
+    local p = s.panel
+    if not (p and z) then return nil, nil end
+    return p:getAbsoluteX() + z.x, p:getAbsoluteY() + z.y + z.h
+end
+
 function MT.buildFocusables(win)
     local s = win and win._mech
     if not s then return {} end
@@ -2348,16 +2850,39 @@ function MT.buildFocusables(win)
                     return true
                 end
             end
+            -- (B shuts an open part menu first; with none up it does what it did: false lets the window's own B run)
+            do
+                local inner = el.onCancel
+                el.onCancel = function(w2, e2)
+                    if closePartMenu(s) then return true end
+                    if inner then return inner(w2, e2) end
+                    return false
+                end
+            end
             if zz.isRow then
                 el.onContextMenu = function()
                     local e = currentEntry(s)
-                    if e and chr then partContextMenu(e.vehicle:getPartById(zz.part), chr) end
+                    local ax, ay = padMenuAt(s, zz)
+                    if e and chr then partContextMenu(e.vehicle:getPartById(zz.part), chr, win, ax, ay) end
                 end
             elseif s.card and zz.verb then
                 el.onContextMenu = function()
                     local e = currentEntry(s)
-                    if e and chr and s.card then partContextMenu(e.vehicle:getPartById(s.card), chr) end
+                    local ax, ay = padMenuAt(s, zz)
+                    if e and chr and s.card then partContextMenu(e.vehicle:getPartById(s.card), chr, win, ax, ay) end
                 end
+            end
+            -- (Nov 16 2026, punch list 258: the right column, the part card or the diagram, is one scrolled view:
+            -- Up from its first verb shows the lines above it, Down past its last reads on (FocusManager.lua))
+            -- (the card's verbs in the band read it too, for a card with no stop of its own in the column)
+            local rc = (zz.pane == "right" and zz.clip)
+                or (s.card and type(zz.id) == "string" and zz.id:sub(1, 10) == "mech:verb:" and s.rightClip) or nil
+            if rc and not s.sortOpen and (s.maxRight or 0) > 0 then
+                local Fo = ZeD.Input and ZeD.Input.Focus
+                local c = rc
+                el.scrollView = Fo and Fo.scrollView and Fo.scrollView("mech:right", c.y, c.h, s.cardScroll or 0, s.maxRight,
+                    function(n) s.cardScroll = n end) or nil
+                el.scrollFixed = (zz.pane ~= "right") or nil   -- (a verb in the band stays where it is)
             end
             els[#els + 1] = el
         end
@@ -2383,6 +2908,17 @@ function MT.focusTargetIndex(win, els)
     -- the new view's zones appear a frame later: keep the target until it lands
     win._mechFocusTries = (win._mechFocusTries or 0) + 1
     local found = ZeD.MechTrailer.focusTarget(t, els)
+    if not found and t == "card" then
+        -- (QA M5, Nov 26 2026: the footer draws the main verb last, so the first lit stop was a secondary one and
+        -- A A deflated a tire or took the engine's parts; the main (accent) verb first)
+        local s = win._mech
+        local main = s and s.cmPrimary and ("mech:verb:" .. s.cmPrimary) or nil
+        if main then
+            for i, e in ipairs(els) do
+                if e.id == main and not e.disabled then found = i; break end
+            end
+        end
+    end
     if not found and t == "card" then
         local firstVerb = nil
         for i, e in ipairs(els) do
@@ -2416,7 +2952,8 @@ function MT.openFromAction(chr, vehicle, usedHood)
     local pn = chr:getPlayerNum()
     local vid = vehicle:getId()
     local prev = INSP[vid]
-    INSP[vid] = { vehicle = vehicle, hood = usedHood or (prev and prev.hood) }
+    -- (chr: whose look it is, so the reach check can end it with no window drawn: M7)
+    INSP[vid] = { vehicle = vehicle, hood = usedHood or (prev and prev.hood), chr = chr }
     setMechOpen(vehicle, true, chr)
     if not ZeD_WorldWindow.isOpen(pn) then
         local ok = pcall(ZeD_WorldWindow.open, pn)

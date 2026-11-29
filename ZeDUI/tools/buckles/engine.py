@@ -50,11 +50,19 @@ RAMPS = {
     "blue":   ["#0c1430", "#14204a", "#1d2e66", "#283f84", "#3652a2", "#4d6bbd", "#7590d4", "#b4c6ee"],
     "white":  ["#4a4740", "#6b675d", "#8d897d", "#aeaa9c", "#cbc7b8", "#e0dccd", "#efebdf", "#fbf9f2"],
     "black":  ["#121110", "#1b1a18", "#252321", "#302e2b", "#3c3a36", "#4a4743", "#5c5954", "#7a7670"],
+    # amber: the nurse's lamp stone (Nov 28 2026), honey to deep orange, last so the other materials keep their place
+    "amber":  ["#2c1203", "#4c2005", "#723209", "#97470e", "#bb6114", "#d8801f", "#eea640", "#ffd98a"],
+    # French blue enamel: the chef's field and ribbon (Nov 28 2026, Hermit: "a French blue, like a Le Cordon Bleu")
+    "frenchblue": ["#071a36", "#0b2b57", "#0f3e7a", "#14559c", "#1b6cbc", "#3487d2", "#66a8e4", "#aed3f4"],
+    # Nov 28 2026, a little colour on the plain metal buckles: forest green enamel (the ranger's pines, the welder's
+    # lens) and safety yellow (the hard hat)
+    "green":  ["#0b1d10", "#12301a", "#1a4425", "#245a32", "#307242", "#438d55", "#68ad77", "#a3d4ab"],
+    "yellow": ["#3a2c04", "#5e4807", "#86680b", "#ad8a10", "#d2ab18", "#e8c62e", "#f6df5e", "#fff3a8"],
 }
 RAMPS = {k: [hx(c) for c in v] for k, v in RAMPS.items()}
 MATS = list(RAMPS)
 OUTLINE = (27, 23, 20)
-MAT_OFFSET = {"red": -0.20, "black": -0.05, "turq": 0.02, "blue": -0.12, "white": 0.10}     # enamel sits darker and flatter than metal
+MAT_OFFSET = {"red": -0.20, "black": -0.05, "turq": 0.02, "blue": -0.12, "white": 0.10, "frenchblue": -0.12}     # enamel sits darker and flatter than metal
 RAISED_BOOST = {"iron": 0.16}                                   # blackened metal: the worn high points shine
 
 # ------------------------------------------------------------------ 3x5 pixel font, variable width
@@ -182,10 +190,41 @@ class Buckle:
         s.h[m] = h[m]; s.mat[m] = MATS.index(s.metal); s.solid |= m
         s.field = inner.copy()
         s.polish[m & ~inner] = 1.0
+        s.lower_by = 0
         if stipple:
             pits = (s.rng.random((H, W)) < 0.05) & inner
             s.h[pits] -= stipple * 1.25
         s.plate_mask = m
+        s.h_plate, s.mat_plate, s.polish_plate = s.h.copy(), s.mat.copy(), s.polish.copy()   # the bare plate, for lower()
+        return s
+
+    # ---- lower: slide everything raised so far down n px, the plate restored behind it (Hermit, Nov 28 2026: "allowing
+    #      things to be behind the ribbon would also allow them to fit into the buckle better instead of being
+    #      positioned so high"); the ribbon, drawn next, covers the picture's foot
+    def lower(s, n, dx=0):
+        """n px down (and dx across, + right) for everything raised so far"""
+        if n <= 0 and dx == 0: return s
+        emb = s.raised.copy()
+        src = {k: getattr(s, k).copy() for k in ("h", "mat", "polish", "patina")}
+        s.h[emb] = s.h_plate[emb]; s.mat[emb] = s.mat_plate[emb]; s.polish[emb] = s.polish_plate[emb]
+        s.patina[emb] = False; s.raised[emb] = False
+        s.solid[emb & ~s.plate_mask] = False
+        def mv(a):
+            out = np.zeros_like(a)
+            ys, ye = (n, H) if n >= 0 else (0, H + n)
+            xs, xe = (dx, W) if dx >= 0 else (0, W + dx)
+            out[ys:ye, xs:xe] = a[ys - n:ye - n, xs - dx:xe - dx]
+            return out
+        dest = mv(emb) & s.plate_mask
+        for k, a in src.items():
+            getattr(s, k)[dest] = mv(a)[dest]
+        s.raised |= dest; s.solid |= dest
+        lock = {}
+        for (x, y), v in s.lock.items():
+            if emb[y, x]:
+                if 0 <= y + n < H and 0 <= x + dx < W and dest[y + n, x + dx]: lock[(x + dx, y + n)] = v
+            else: lock[(x, y)] = v
+        s.lock = lock
         return s
 
     # ---- relief: a mask raised above what is under it, with a rounded shoulder
@@ -244,6 +283,8 @@ class Buckle:
 
     # ---- scroll ribbon: band with folded ends and notched tails
     def ribbon(s, word, y=28, cx=CX, style="metal", pad=3, letters="cut", tails=True, mat=None, tail_len=4):
+        if getattr(s, "lower_by", 0) or getattr(s, "slide_x", 0):                            # tuck the picture down (and across) first
+            s.lower(s.lower_by, getattr(s, "slide_x", 0)); s.lower_by = 0; s.slide_x = 0
         tw = text_w(word); bw = tw + 2 * pad
         if bw % 2 == 0: bw += 1                    # odd width so it centres on the centre column
         bx = cx - bw // 2
@@ -251,6 +292,12 @@ class Buckle:
         if mat: rmat = mat
         elif style == "metal": rmat = getattr(s, "ribbon_metal", None) or s.metal
         else: rmat = style
+        # (Hermit, Nov 28 2026: "make sure that all ribbons are drawn on top ... shapes ... bleed and morph into them")
+        # the ribbon on top of whatever picture is under it: the picture may stand no taller than the ribbon's top right
+        # at its edge (2 px round it), so it cannot cast a shadow on the ribbon; and any pixel colour locked earlier is
+        # cleared wherever the ribbon covers. The ribbon's own height is unchanged, so its colour is as before
+        base = FIELD_H
+        drawn = band.copy()
         if tails:
             for side in (-1, 1):
                 fx = bx - 1 if side < 0 else bx + bw          # the fold column next to the band
@@ -263,9 +310,13 @@ class Buckle:
                 # V notch at the free end
                 nx = tx0 - side * (tail_len - 1)
                 tail &= ~pix((nx, y + 4), (nx, y + 5), (nx, y + 6), (nx + side, y + 5))
-                s.relief(tail, height=1.35, bevel=1.0, on=FIELD_H, mat=rmat, polish=0.6)
-                s.relief(fold, height=1.0, bevel=1.0, on=FIELD_H, mat=rmat, polish=0.2, flat=True)
-        s.relief(band, height=1.75, bevel=1.2, on=FIELD_H, mat=rmat, polish=1.0)
+                s.relief(tail, height=1.35, bevel=1.0, on=base, mat=rmat, polish=0.6)
+                s.relief(fold, height=1.0, bevel=1.0, on=base, mat=rmat, polish=0.2, flat=True)
+                drawn |= tail | fold
+        edge = ndi.binary_dilation(drawn, iterations=2) & ~drawn & s.raised
+        s.h[edge] = np.minimum(s.h[edge], FIELD_H + 1.75 + 0.5)
+        s.relief(band, height=1.75, bevel=1.2, on=base, mat=rmat, polish=1.0)
+        s.lock = {k: v for k, v in s.lock.items() if not drawn[k[1], k[0]]}
         tx = cx - tw // 2
         tm = text_mask(word, tx, y + 1)
         if letters == "cut":

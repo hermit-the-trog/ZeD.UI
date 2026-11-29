@@ -145,9 +145,22 @@ do
         ZeD.Molecules = {
             drawStatRowDot = function() return 19 + 4 end,
             drawFillBar = function() return ZeD.T.fillBarH end,
-            layoutZoneA = function(x, y, w) return { rightW = w - 238 - 8 } end,
         }
-        local chunk, err = loadstring(src:sub(a, b - 1) .. src:sub(c, e + 4), "=HealthTab.lua (cut)")
+        -- Zone A's real layout (Molecules.lua: the figure in its frame, the left half; the text the right half), at 1x
+        -- with the figure's real width and a short one, so the zone's height is the text's and the measure is read
+        -- line by line (Figure frame, the director, Nov 22 2026)
+        ZeD.T.art, ZeD.T.sp.figureW, ZeD.T.sp.figureH = 1, 106, 20
+        local mol = readFile(DIR .. "Molecules.lua") or ""
+        local fa = mol:find("local FIG_FRAME_INSET", 1, true)
+        local fb = fa and mol:find("\n-- 11. STAT ROW", fa, true)
+        local ffn = fa and fb and loadstring("local TAB_HEADER_PAD, TAB_COL_GAP = 8, 10\n" .. mol:sub(fa, fb), "=Molecules.lua (figure frame)")
+        check("Molecules' figure frame layout loads", ffn ~= nil)
+        if ffn then ffn() end
+        -- (and the summary's line count, which the measure reads: Strain, the director, Nov 22 2026)
+        local sa = src:find("function ZeD.HealthTab.summaryLineCount(", 1, true)
+        local se = sa and src:find("\nend\n", sa, true)
+        check("the summary's line count is in the file", sa and se)
+        local chunk, err = loadstring(src:sub(a, b - 1) .. src:sub(c, e + 4) .. (sa and se and src:sub(sa, se + 4) or ""), "=HealthTab.lua (cut)")
         check("the Overall pieces cut and load", chunk ~= nil, err)
         if chunk then
             chunk()
@@ -163,7 +176,11 @@ do
             local lines = #H.overallLines(data, T.fontF2, rightW)
             check("the word takes more than one line here", lines > 1, lines)
             local measured = H._measureZoneA(data, w, {})
-            check("the measure is the draw (the word's lines counted)", measured == drawn, measured .. " vs " .. drawn)
+            -- (the zone is the taller of the frame and the text: Molecules.figureZoneH) (Figure frame, the director, Nov 22 2026)
+            local L = ZeD.Molecules.layoutZoneA(0, 0, w - T.sp.scrollbarW)
+            check("the frame is shorter than the text here", L.frameH < drawn, L.frameH .. " vs " .. drawn)
+            check("the measure is the draw (the word's lines counted)", measured == ZeD.Molecules.figureZoneH(L, drawn), measured .. " vs " .. drawn)
+            check("the text takes the right half (1x: 8 + 222 + 10 + 222 + 8 at 470)", rightW == 222, rightW)
             -- wider (no scroll bar): the draw never runs past the measure
             local wide = ZeD.Molecules.layoutZoneA(0, 0, w).rightW
             local drawnWide = H.drawOverall(nil, 0, 0, wide, data) + 14 + T.sp.sm
@@ -205,7 +222,9 @@ end
 section("HEADS: the tab's title and one section style")
 -- ---------------------------------------------------------------------------
 do
-    local files = { "HealthTab.lua", "ProtectionTab.lua", "EquipmentTab.lua", "ZeD_EquipLoadout.lua", "IdentityTab.lua",
+    -- (ZeD_EquipLoadout.lua and its three Loadouts checks went with the add-on ZeD-GUI: Loadouts, Nov 23 2026: its
+    -- tests/source_sim.lua, HEADS)
+    local files = { "HealthTab.lua", "ProtectionTab.lua", "EquipmentTab.lua", "IdentityTab.lua",
                     "ThermalTab.lua", "ZeD_HairBeard.lua", "SkillsTab.lua" }
     local src = {}
     for _, f in ipairs(files) do
@@ -216,11 +235,6 @@ do
         local n = select(2, src[f]:gsub("drawTabHeader%(", ""))
         check(f .. ": at most one title (the tab's own)", n <= 1, n)
     end
-    check("Loadouts: the fold is no second title under Equipped", not src["ZeD_EquipLoadout.lua"]:find("drawTabHeader(", 1, true))
-    check("Loadouts: the fold's head is the 20u mono line",
-        src["ZeD_EquipLoadout.lua"]:find("local function headH() return ZeD.T.px(20) end", 1, true) ~= nil)
-    check("Loadouts: the to-do's sections are the mono line",
-        select(2, src["ZeD_EquipLoadout.lua"]:gsub("drawCategoryRow%(", "")) >= 2)
     check("Equipped: no large-title section (fontF4 heading)", not src["EquipmentTab.lua"]:find("T.fontF4, nil, pad, headerH", 1, true))
     check("Equipped: a group's row is at least the fold head's 20u",
         src["EquipmentTab.lua"]:find("local GROUP_H    = 20", 1, true) ~= nil)

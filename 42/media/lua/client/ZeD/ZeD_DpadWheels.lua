@@ -32,6 +32,7 @@ require "ZeD/ZeD_WheelGesture"
 require "ZeD/ZeD_QuickWheel"
 require "ZeD/Tr"
 require "ZeD/SafeMode"
+require "ZeD/ZeD_AddonAPI"
 
 ZeD = ZeD or {}
 ZeD.DpadWheels = ZeD.DpadWheels or {}
@@ -40,6 +41,41 @@ local W = ZeD.Wheel
 local G = ZeD.WheelGesture
 
 local MAX_INNER = 11                      -- an inner wheel's items (Back is the 12th; there is no paging)
+D.MAX_INNER = MAX_INNER                   -- (an add-on's inner ring keeps to it too: addSlice below)
+
+-- ============================================================================
+-- PLUG-IN POINT: A SLICE ON A WHEEL (1.0 add-on API; docs/ADDON_API.md)
+--   ZeD.DpadWheels.addSlice(wheel, id, def); wheel: "character" (the Character wheel: an
+--   add-on's slices go after ZeD's own, before the belt, so no slice of ZeD's moves). def:
+--     order            lower first among the add-ons' slices (default 100)
+--     visible(p, pn)   false: no slice (default: shown)
+--     entry(p, pn)     -> the slice, the shape ZeD's own slices have: { name, icon (a ZeD pixel
+--                      icon id) or tex, detail, off (the words while it can do nothing), and
+--                      sub(p, pn) -> the inner ring's slices { name, icon, detail, key, run(p, pn) }
+--                      (D.MAX_INNER at most), or run(p, pn) }
+--   ZeD.DpadWheels.openCharTab(p, pn, tabId): the pair open on a Character tab, the pad in it.
+-- Nothing registered: the wheel is ZeD's own slices, as before.
+-- ============================================================================
+D._slices = D._slices or {}   -- [wheel] = registry
+function D.addSlice(wheel, id, def)
+    if type(wheel) ~= "string" then return false end
+    D._slices[wheel] = D._slices[wheel] or ZeD.API.registry()
+    return ZeD.API.add(D._slices[wheel], "wheel slice " .. wheel, id, def)
+end
+--- The add-ons' slices for this wheel, appended to ring.
+function D.addonSlices(wheel, ring, p, pn)
+    local reg = D._slices[wheel]
+    if not reg then return ring end
+    for _, def in ipairs(reg.list) do
+        local shown = true
+        if def.visible then shown = ZeD.API.call("wheel slice " .. def.id .. " visible", def.visible, p, pn) and true or false end
+        if shown then
+            local s = ZeD.API.call("wheel slice " .. def.id .. " entry", def.entry, p, pn)
+            if type(s) == "table" then ring[#ring + 1] = s end
+        end
+    end
+    return ring
+end
 local BACK_TEX = "media/ui/emotes/back.png"
 local CHEVRON = "  +  "                     -- (the window titles' own separator, "Character  +  Eat": no breadcrumb arrows)
 
@@ -124,9 +160,10 @@ local function prompts(st)
     if st.commit == "click" then
         out[2] = { glyph = "R3", label = ZeD.tr("UI_ZeD_Wheel_PromptTake") }
     else
-        out[2] = { glyph = "RS", label = ZeD.tr("UI_ZeD_Wheel_PromptLetGo") }
+        -- (QA's visual noise audit, Words: "(R) Point  (R) Let go: take" named the stick twice; one prompt says both)
+        out[1] = { glyph = "RS", label = ZeD.tr("UI_ZeD_Wheel_PromptPointTake") }
     end
-    if #st.path > 1 then out[3] = { glyph = g, pad = gp, label = ZeD.tr("UI_ZeD_Wheel_PromptClose") } end
+    if #st.path > 1 then out[#out + 1] = { glyph = g, pad = gp, label = ZeD.tr("UI_ZeD_Wheel_PromptClose") } end
     out[#out + 1] = b
     return out
 end
@@ -278,7 +315,8 @@ local function showFilled(pn, st)
     local last = slices[#slices]
     if last and W.isBack(last) then
         last.command = { D.back, pn }
-    else
+    elseif #st.path > 1 then
+        -- (a game-filled wheel opened first, the car's on D-pad Up seated, has no level to go back to: B closes it)
         menu:addSlice(getText("IGUI_Emote_Back"), texOf(BACK_TEX), D.back, pn)
     end
     present(menu, pn, st)
@@ -331,7 +369,7 @@ function D.back(pn)
     st.held = false
     G.level(st)
     -- the top level is built again: what is live may have changed
-    if #st.path == 1 then
+    if #st.path == 1 and not st.path[1].fill then
         local p = getSpecificPlayer(pn)
         st.path[1].entries = safe(D.B[D.DIRS[st.dir].build], p, pn) or {}
     end
@@ -386,9 +424,67 @@ function D.open(dir, joypadData, menu, engineShows)
     menu = menu or getPlayerRadialMenu(pn)
     local st = { dir = dir, path = {}, menu = menu, home = menu, engineShows = engineShows }
     G.begin(pn, st, menu)
-    st.path[1] = { title = ZeD.tr(d.title), entries = safe(D.B[d.build], p, pn) or {} }
+    if dir == "up" and p:getVehicle() then
+        -- seated, D-pad Up is the car's wheel at once, the game's place for it; on foot it stays Social (KISS #20)
+        st.path[1] = { title = ZeD.tr("UI_ZeD_Wheel_Vehicle"), fill = D.vehicleFill }
+    else
+        st.path[1] = { title = ZeD.tr(d.title), entries = safe(D.B[d.build], p, pn) or {} }
+    end
     D.state[pn] = st
+    -- (D-pad Left held, not tapped: the Weapons ring once it has been down HOLD_WEAPONS_MS, D.holdTick; KISS #21)
+    if dir == "left" then st.holdArm = true end
+    -- (a D-pad wheel opened is a use of the hint strip's first hours' line, "D-pad Wheels": KISS #26)
+    if dir ~= "select" and ZeD.HintStrip and ZeD.HintStrip.taught then pcall(ZeD.HintStrip.taught, "wheels") end
     show(pn)
+end
+
+-- ---------------------------------------------------------------------------
+-- D-pad Left held: the Weapons ring at once, the game's hold habit (its own D-pad Left wheel is the weapons, up
+-- while held); a tap still opens the Character wheel (KISS #21). Not with the Hold setting, where every wheel is
+-- up only while its direction is held, so holding is how the Character wheel itself is worked.
+-- ---------------------------------------------------------------------------
+D.HOLD_WEAPONS_MS = 300   -- the game's own first repeat of a held direction (JoypadControllerData:update)
+D.qaHeld = D.qaHeld or {}   -- pn -> ms the D-pad Left has been down: a held press with no pad (QA)
+
+-- how long this player's D-pad Left has been down (nil: it is up)
+local function leftHeldMs(pn)
+    local q = D.qaHeld[pn]
+    if q ~= nil then return q or nil end
+    local jd = JoypadState and JoypadState.players and JoypadState.players[pn + 1]
+    local c = jd and jd.controller
+    if not (c and c.left) then return nil end
+    return c.dtleft or 0
+end
+
+--- One frame of the hold rule for player pn's open wheel.
+function D.holdTick(pn)
+    local st = D.state[pn]
+    if not (st and st.holdArm) then return end
+    -- (only the Character wheel's own top level, with nothing pointed at yet)
+    if st.dir ~= "left" or #st.path ~= 1 or st.mode == "hold" or st.latch then st.holdArm = nil; return end
+    local ms = leftHeldMs(pn)
+    if not ms then st.holdArm = nil; return end   -- (let go first: it was a tap)
+    if ms < D.HOLD_WEAPONS_MS then return end
+    st.holdArm = nil
+    for _, e in ipairs(st.path[1].entries or {}) do
+        if e.sub == D.C.weapons then
+            if not e.off then D.enter(pn, e) end   -- (no weapon: the Character wheel stays, its Weapons slice saying why)
+            return
+        end
+    end
+end
+
+if Events and Events.OnRenderTick and not D._holdTickOn then
+    D._holdTickOn = true
+    -- (OnRenderTick, the event the wheels' gesture runs on: OnTick stops while paused)
+    Events.OnRenderTick.Add(function()
+        for pn = 0, 3 do
+            if D.state[pn] and D.state[pn].holdArm then
+                local ok, err = pcall(D.holdTick, pn)
+                if not ok then print("[ZeD] DpadWheels: hold: " .. tostring(err)) end
+            end
+        end
+    end)
 end
 
 -- the game's functions, kept for safe mode
@@ -563,11 +659,11 @@ function Z.scaleWheel()
     return out
 end
 
-local function comboWheel(opt, labels, icon)
+local function comboWheel(opt, labels, icon, apply)
     local out = {}
     local cur = opt and opt:getValue() or 1
     for i, key in ipairs(labels) do
-        out[#out + 1] = { name = tr(key), icon = icon, detail = inUse(cur == i), run = function() Z.option(opt, i) end }
+        out[#out + 1] = { name = tr(key), icon = icon, detail = inUse(cur == i), run = function() Z.option(opt, i, apply) end }
     end
     return out
 end
@@ -578,7 +674,10 @@ function Z.moodleWheel()
 end
 
 function Z.actionBarWheel()
-    return comboWheel(ZeD.Settings.actionBarOption, { "UI_ZeD_Settings_ActionBarVerbose", "UI_ZeD_Settings_ActionBarSimple" }, "progress")
+    -- (beta 21: the action bar's own switch is now the one Style switch, Lite or Full)
+    -- (Lite picked here sets the additions to Vanilla, as on ZeD setup: QA's complexity audit BUG 1)
+    return comboWheel(ZeD.Settings.lookStyleOption, { "UI_ZeD_Settings_Full", "UI_ZeD_Settings_Lite" }, "progress",
+        function(i) if i == 2 and ZeD.Settings.liteAdditions then ZeD.Settings.liteAdditions() end end)
 end
 
 -- see-through: 100% to 60%, then solid while in use (ZeD.Settings saves the pick and re-applies
@@ -598,10 +697,7 @@ function Z.seeThroughWheel(p, pn)
         out[#out + 1] = { name = tr("UI_ZeD_Settings_SeeThroughPct", v), icon = SEE_ICON, detail = inUse(cur == i),
             run = function() S.setSeeThrough(i) end, off = off }
     end
-    if S.solidInUse then
-        out[#out + 1] = { name = tr("UI_ZeD_Settings_SolidInUse"), icon = SEE_ICON, detail = getText(S.solidInUse() and "UI_On" or "UI_Off"),
-            run = function() S.setSolidInUse(not S.solidInUse()) end, off = off }
-    end
+    -- (a window in use is always solid now: no "Solid while in use" choice; visual noise audit, ZeD setup)
     return out
 end
 
@@ -633,7 +729,13 @@ function Z.safeMode(p, pn)
     local modal = ISModalDialog:new(0, 0, 350, 150, tr("UI_ZeD_Wheel_SafeModeAsk"), true, nil, onAnswer, pn)
     modal:initialise()
     modal:addToUIManager()
-    if JoypadState.players[pn + 1] then setJoypadFocus(pn, modal) end
+    if JoypadState.players[pn + 1] then
+        -- (punch list 228e (beta 19, Nov 16 2026): Yes or No gives the pad back to the ZeD window that held it,
+        -- not to nothing)
+        local Fo = ZeD.Input and ZeD.Input.Focus
+        if Fo and Fo.getFocusedWindow then modal.prevFocus = Fo.getFocusedWindow(pn) end
+        setJoypadFocus(pn, modal)
+    end
 end
 
 D.B.zed = function(p, pn)
@@ -656,8 +758,8 @@ D.B.zed = function(p, pn)
           detail = current(S.focusStyleOption, S.focusStyleLabels or {}), sub = Z.focusWheel },
         { name = tr("UI_ZeD_Settings_UiScale"), icon = "scale", sub = Z.scaleWheel },
         { name = tr("UI_ZeD_Settings_Moodles"), icon = "smiley", detail = current(S.moodlePlaceOption, S.moodleLabels or {}), sub = Z.moodleWheel },
-        { name = tr("UI_ZeD_Settings_ActionBar"), icon = "progress",
-          detail = current(S.actionBarOption, { "UI_ZeD_Settings_ActionBarVerbose", "UI_ZeD_Settings_ActionBarSimple" }), sub = Z.actionBarWheel },
+        { name = tr("UI_ZeD_Settings_LookStyle"), icon = "progress",
+          detail = current(S.lookStyleOption, { "UI_ZeD_Settings_Full", "UI_ZeD_Settings_Lite" }), sub = Z.actionBarWheel },
         -- Messages: other mods' notes and errors; off while nothing is kept
         (function()
             local MS = ZeD.Messages
@@ -715,6 +817,7 @@ function H.charTab(p, pn, id)
     end
     Events.OnTick.Add(tick)
 end
+D.openCharTab = H.charTab   -- (the public name: ZeD_AddonAPI.lua)
 
 -- the pair open on a World tab, the pad in the World window
 function H.worldTab(p, pn, id)
@@ -801,6 +904,14 @@ function H.weapons(p)
             if p:isEquipped(it) or it:getCondition() > k.item:getCondition() then k.item = it end
         end
     end
+    -- best condition first (its share of the most it can have), as the comment above and both specs
+    -- say; equal ones keep the bag's order (QA K1-5)
+    local function share(it) local mx = safe(function() return it:getConditionMax() end) or 0; return mx > 0 and it:getCondition() / mx or 0 end
+    for i, k in ipairs(order) do k.i, k.share = i, share(k.item) end
+    table.sort(order, function(a, b)
+        if a.share ~= b.share then return a.share > b.share end
+        return a.i < b.i
+    end)
     local out = {}
     for _, k in ipairs(order) do
         local it = k.item
@@ -811,7 +922,8 @@ function H.weapons(p)
             local slot = safe(function() return it:getAttachedSlot() end)
             where = slot and slot >= 0 and tr("UI_ZeD_Wheel_BeltSlot", slot + 1) or tr("UI_ZeD_Wheel_OnTheBelt")
         end
-        out[#out + 1] = { name = name, tex = it:getTex(), detail = where, key = it:getFullType(), run = function(pl) ISDPadWheels.onEquipPrimary(pl, it) end }
+        out[#out + 1] = { name = name, tex = it:getTex(), detail = where, key = it:getFullType(), item = it,   -- (item: the chord's pick reads it, QA K1-5)
+            run = function(pl) ISDPadWheels.onEquipPrimary(pl, it) end }
     end
     return out
 end
@@ -923,9 +1035,21 @@ function C.weapons(p, pn)
     return out
 end
 
+-- a quick action chord's pick (ZeD_QuickChords): the best weapon not already in the main hand, since
+-- the game's equip (ISDPadWheels.onEquipPrimary) puts away the one in hand; with only that one, nothing
+-- (it says so) (QA K1-5)
+function C.weaponsPick(p, pn)
+    local held = p:getPrimaryHandItem()
+    for _, e in ipairs(H.weapons(p)) do
+        if e.run and not e.off and e.item ~= held then return e end
+    end
+    return { off = tr("UI_ZeD_Wheel_InYourHands") }   -- (no run: QuickChords says it and does nothing)
+end
+
 function C.medicine(p, pn)
-    local out = H.quick(p, "pills")
-    for _, e in ipairs(ask("treatments", p, pn) or {}) do out[#out + 1] = e end
+    -- wounds first, pills after them, so the cut at ten drops pills, not wounds (QA K1-1)
+    local out = ask("treatments", p, pn) or {}
+    for _, e in ipairs(H.quick(p, "pills")) do out[#out + 1] = e end
     while #out > 10 do out[#out] = nil end   -- (the Health tab and Back after them)
     out[#out + 1] = { name = ZeD_CharacterWindow.tabLabel(charTab("health")), tab = "health-tab-white", detail = tr("UI_ZeD_Wheel_EveryWound"), key = "health",
         run = function(pl, n) H.charTab(pl, n, "health") end }
@@ -933,9 +1057,9 @@ function C.medicine(p, pn)
 end
 
 -- a quick action chord's pick (ZeD_QuickChords): the worst wound's treatment first, as the list puts
--- them in the wound's order, then the first medicine
+-- them worst wound first, in care order; never a good bandage off (e.pickable), then the first medicine (QA K1-1)
 function C.medicinePick(p, pn)
-    for _, e in ipairs(ask("treatments", p, pn) or {}) do if e.run and not e.off then return e end end
+    for _, e in ipairs(ask("treatments", p, pn) or {}) do if e.run and not e.off and e.pickable then return e end end
     for _, e in ipairs(H.quick(p, "pills")) do if e.run and not e.off then return e end end
     return nil
 end
@@ -966,21 +1090,6 @@ function C.use(p, pn)
     }
 end
 
--- the Loadouts ring: one slice per saved loadout; a pick sets it in the
--- Equip tab's bar and opens its to-do (ZeD_EquipLoadout.fromWheel)
-function C.loadouts(p, pn)
-    local out = {}
-    local L = ZeD.Lists
-    if not (L and L.on()) then return out end   -- (Loadouts and outfits off: Settings.lua)
-    for _, l in ipairs(L.all(p, "loadout")) do
-        local id = l.id
-        out[#out + 1] = { name = l.name, icon = L.icon("loadout"), detail = L.countText(l), key = "loadout" .. tostring(id),
-            run = function(pl, n) if ZeD.EquipLoadout then ZeD.EquipLoadout.fromWheel(pl, n, id) end end }
-        if #out >= MAX_INNER then break end
-    end
-    return out
-end
-
 D.B.character = function(p, pn)
     local weapons, eat, drink = H.weapons(p), H.quick(p, "eat"), H.quick(p, "drink")
     local pills = H.quick(p, "pills")
@@ -990,24 +1099,24 @@ D.B.character = function(p, pn)
     local hurt = ZeD.QuickWheel and ZeD.QuickWheel.hurt and ZeD.QuickWheel.hurt(p)
     local ring = {
         { name = tr("UI_ZeD_Wheel_Tabs"), tab = "loot-tab-white", detail = tr("UI_ZeD_Wheel_CharacterWindow"), sub = C.tabs },
-        { name = tr("UI_ZeD_Wheel_Weapons"), icon = "knife", best = true, sub = C.weapons, off = (#weapons == 0) and tr("UI_ZeD_Wheel_NoWeapon") or nil },
+        { name = tr("UI_ZeD_Wheel_Weapons"), icon = "r_weapons", best = true, sub = C.weapons, pick = C.weaponsPick, off = (#weapons == 0) and tr("UI_ZeD_Wheel_NoWeapon") or nil },
         { name = getText("ContextMenu_Eat"), icon = "apple", best = true, sub = function() return H.quick(p, "eat") end,
           off = (#eat == 0) and ((ZeD.QuickWheel.tooFull and ZeD.QuickWheel.tooFull(p)) and getText("Tooltip_CantEatMore")
               or tr("UI_ZeD_Wheel_NothingToEat")) or nil },
-        { name = getText("ContextMenu_Drink"), icon = "glass", best = true, sub = function() return H.quick(p, "drink") end,
+        { name = getText("ContextMenu_Drink"), icon = "r_drink", best = true, sub = function() return H.quick(p, "drink") end,
           off = (#drink == 0) and tr("UI_ZeD_Wheel_NothingToDrink") or nil },
-        { name = tr("UI_ZeD_Wheel_Medicine"), icon = "medkit", sub = C.medicine, pick = C.medicinePick,
+        { name = tr("UI_ZeD_Wheel_Medicine"), icon = "r_medkit", sub = C.medicine, pick = C.medicinePick,
           off = (#pills == 0 and #treat == 0 and not hurt) and tr("UI_ZeD_Wheel_NothingToTreat") or nil },
-        { name = getText("ContextMenu_Sleep"), icon = "bed", detail = sleep.detail, off = sleep.off, run = sleep.run },
+        { name = getText("ContextMenu_Sleep"), icon = "r_sleep", detail = sleep.detail, off = sleep.off, run = sleep.run },
         { name = tr("UI_ZeD_Wheel_Clothing"), icon = "shirt", sub = C.clothing,
           off = (#clothing == 0) and tr("UI_ZeD_Wheel_NothingToChange") or nil },
         { name = tr("UI_ZeD_Wheel_Use"), icon = "backpack", detail = tr("UI_ZeD_Wheel_UseDetail"), sub = C.use },
     }
-    -- the Loadouts ring only while Loadouts and outfits is on (Settings.lua)
-    if ZeD.Lists and ZeD.Lists.on() then
-        ring[#ring + 1] = { name = tr("UI_ZeD_Wheel_Loadouts"), icon = ZeD.Lists.icon("loadout"), detail = tr("UI_ZeD_Wheel_LoadoutsDetail"),
-          sub = C.loadouts, off = (#ZeD.Lists.all(p, "loadout") == 0) and tr("UI_ZeD_Wheel_NoLoadouts") or nil }
-    end
+    -- an add-on's slices (D.addSlice "character"; Loadouts' ring while Loadouts and outfits is on)
+    D.addonSlices("character", ring, p, pn)
+    -- the belt last, so no slice before it moves (punch list 250: the pad onto the belt, H.belt)
+    local belt = ask("belt", p, pn)
+    if belt then ring[#ring + 1] = belt end
     return ring
 end
 
@@ -1044,34 +1153,32 @@ function Wd.tabs(p, pn)
     return out
 end
 
--- (No mini-map in ZeD's wheels: the World window's map is the map. Its two
--- slices were the last two of this inner wheel, so taking them out moves no other slice: World map stays
--- first and Back stays last, as on every inner wheel. The Map slice keeps its place on the World wheel.)
-function Wd.map(p, pn)
+-- (No mini-map in ZeD's wheels: the World window's map is the map. The Map slice keeps its place on the World
+-- wheel and opens the map at once: its inner ring held only World map and Back (KISS #36).)
+function Wd.mapOff()
     local noMap = not (ISWorldMap and ISWorldMap.IsAllowed and ISWorldMap.IsAllowed())
-    return {
-        { name = getText("IGUI_WorldMap_Toggle"), icon = "map", run = function(pl, n) ISWorldMap.ToggleWorldMap(n) end,
-          off = noMap and tr("UI_ZeD_Wheel_NoWorldMap") or nil },
-    }
+    return noMap and tr("UI_ZeD_Wheel_NoWorldMap") or nil
 end
 
 function Wd.craft(p, pn)
-    -- Crafting at the nearest station in reach, named ("Workbench, 2 tiles"); else by hand
-    local st = ask("nearestStation", p, pn)
-    local S = ZeD.Stations
-    local detail = st and (tostring(st.name) .. ", " .. tostring(S.tilesText and S.tilesText(st.dist) or "")) or nil
-    local craftRun = function(pl, n) H.worldTab(pl, n, "craft") end
-    if st and S and S.open then
-        craftRun = function(pl, n)
-            if ZeD_CharacterWindow and ZeD_CharacterWindow.ensureBothOpenForGamepad then pcall(ZeD_CharacterWindow.ensureBothOpenForGamepad, n) end
-            S.open(pl, st.obj)
-        end
-    end
-    return {
-        { name = getText("IGUI_CraftingWindow_Title"), tab = "craft-tab-white", detail = detail, run = craftRun },
+    -- Crafting always opens by hand (the Craft tab), so a kitchen's oven no longer catches it; the nearest station
+    -- in reach gets a slice of its own, named for it ("Workbench", second line "2 tiles"). It goes last, so the
+    -- slices before it keep their places for the quick action chords (KISS #15)
+    local out = {
+        { name = getText("IGUI_CraftingWindow_Title"), tab = "craft-tab-white", run = function(pl, n) H.worldTab(pl, n, "craft") end },
         { name = tr("UI_ZeD_World_TabBuilding"), tab = "build-tab-white", run = function(pl, n) H.worldTab(pl, n, "build") end },
         { name = getText("IGUI_BackButton_Movable"), tab = "move-tab-white", run = function(pl, n) H.worldTab(pl, n, "furniture") end },
     }
+    local st = ask("nearestStation", p, pn)
+    local S = ZeD.Stations
+    if st and S and S.open then
+        out[#out + 1] = { name = tostring(st.name), icon = "toolbox", detail = S.tilesText and S.tilesText(st.dist) or nil,
+            run = function(pl, n)
+                if ZeD_CharacterWindow and ZeD_CharacterWindow.ensureBothOpenForGamepad then pcall(ZeD_CharacterWindow.ensureBothOpenForGamepad, n) end
+                S.open(pl, st.obj)
+            end }
+    end
+    return out
 end
 
 -- the game's Select wheel's search commands (search mode, a found item), and the Foraging tab
@@ -1095,6 +1202,10 @@ function Wd.search(p, pn)
     }
 end
 
+-- the car's wheel: the game's vehicle slices, then the Dashboard slice in the driver's seat (the World wheel's
+-- Vehicle slice, and D-pad Up seated: KISS #20)
+function D.vehicleFill(pl, n) ISVehicleMenu.showRadialMenu(pl); H.dashSlice(pl, n) end
+
 D.B.world = function(p, pn)
     local vehicle = ask("vehicleInReach", p, pn)
     local animal = ask("animalInReach", p, pn)
@@ -1103,8 +1214,9 @@ D.B.world = function(p, pn)
     for _, e in ipairs(lights) do if not e.off then anyLight = true end end
     return {
         { name = tr("UI_ZeD_Wheel_Tabs"), tab = "craft-tab-white", detail = tr("UI_ZeD_Wheel_WorldWindow"), sub = Wd.tabs },
-        { name = tr("UI_ZeD_Wheel_Map"), icon = "map", sub = Wd.map },
-        { name = tr("UI_ZeD_Wheel_Vehicle"), icon = "car", fill = function(pl, n) ISVehicleMenu.showRadialMenu(pl); H.dashSlice(pl, n) end,
+        -- (the map at once, the game's own toggle, which already lands on the Maps tab: KISS #36)
+        { name = tr("UI_ZeD_Wheel_Map"), icon = "map", run = function(pl, n) ISWorldMap.ToggleWorldMap(n) end, off = Wd.mapOff() },
+        { name = tr("UI_ZeD_Wheel_Vehicle"), icon = "car", fill = D.vehicleFill,
           off = (not vehicle) and tr("UI_ZeD_Wheel_NoVehicle") or nil },
         { name = tr("UI_ZeD_Wheel_Animal"), icon = "cow", fill = function(pl) AnimalContextMenu.showRadialMenu(pl) end,
           off = (not animal) and tr("UI_ZeD_Wheel_NoAnimal") or nil },
@@ -1207,7 +1319,9 @@ end
 
 function N.help(p, pn)
     return {
-        { name = getText("UI_optionscreen_binding_Toggle Survival Guide"), icon = "guide", run = function(pl, n) ISDPadWheels.showSurvGuide(n) end },
+        -- (QA's visual noise audit, Words, Nov 20 2026: "Toggle Survival Guide" sat in the same lists as the game's
+        -- "Show/Hide World Map"; one verb, the game's)
+        { name = tr("UI_ZeD_Wheel_GuideShowHide"), icon = "guide", run = function(pl, n) ISDPadWheels.showSurvGuide(n) end },
         -- the controller map: ZeD_ControllerMap.lua
         { name = tr("UI_ZeD_Wheel_ControllerMap"), icon = "gamepad",
           run = function(pl, n) if ZeD.ControllerMap and ZeD.ControllerMap.open then ZeD.ControllerMap.open(n) end end },
@@ -1242,7 +1356,9 @@ D.B.now = function(p, pn)
           off = (not getCore():isZoomEnabled()) and tr("UI_ZeD_Wheel_NotNow") or nil },
         { name = tr("UI_ZeD_Wheel_View"), icon = "eye", detail = tr("UI_ZeD_Wheel_ViewDetail"), sub = N.view },
         { name = tr("UI_ZeD_Wheel_Help"), icon = "help", sub = N.help },
-        { name = light and light:getDisplayName() or tr("UI_ZeD_Wheel_Light"), icon = "bulb_on", detail = lightDetail,
+        -- (word: the slice's steady name for the quick action picker, which said "Flashlight" where the chord row
+        -- said "Light" for this one action; QA's visual noise audit, Words, Nov 20 2026)
+        { name = light and light:getDisplayName() or tr("UI_ZeD_Wheel_Light"), word = tr("UI_ZeD_Wheel_Light"), icon = "bulb_on", detail = lightDetail,
           run = function(pl) local l = H.bestLight(pl); if l then H.lightOn(pl, l) end end,
           off = (not light) and tr("UI_ZeD_Wheel_NoLight") or nil },
     }
@@ -1276,9 +1392,41 @@ local function recorder()
     return r
 end
 
+-- How bad a part is, as the Health tab ranks it (HealthTab.lua classifyConditions
+-- and its sort): its worst condition (1 bitten, 2 danger, 3 warning, 4 cared for,
+-- 5 nothing), so the worst wound comes first, not the body's head-to-toe order (QA K1-1)
+function H.partRank(p, bp)
+    local doc = safe(function() return p:getPerkLevel(Perks.Doctor) end) or 0
+    local cheat = ISHealthPanel and ISHealthPanel.cheat
+    local bandaged = bp:bandaged()
+    local fractureT, splint = bp:getFractureTime(), bp:getSplintFactor()
+    local stiff, pain = bp:getStiffness(), bp:getAdditionalPain()
+    if bp:bitten() then return 1 end
+    if bp:bleeding() or bp:deepWounded()
+       or (bp:isInfectedWound() and not bandaged and (doc > 8 or bp:getWoundInfectionLevel() * 10 >= (2.5 - doc) or cheat))
+       or (fractureT > 0 and splint == 0)
+       or ((bp:haveBullet() or bp:haveGlass()) and not bandaged)
+       or stiff >= 20 or pain > 50 then return 2 end
+    if bp:scratched() or bp:isCut() or (bp:getBurnTime() > 0 and not bandaged)
+       or stiff >= 5 or pain > 10 or (bandaged and bp:getBandageLife() <= 0) then return 3 end
+    if bandaged or bp:stitched() or splint > 0
+       or bp:getPlantainFactor() > 0 or bp:getComfreyFactor() > 0 or bp:getGarlicFactor() > 0 then return 4 end
+    return 5
+end
+
+-- The care order inside one part, by the handler that made the option (vanilla's
+-- ISHealthPanel handlers carry their name in .Type): glass or bullet out, the
+-- burn cleaned, disinfect, stitch, then a bandage. A remove-option comes last and
+-- only a dirty bandage's may be picked (QA K1-1)
+H.CARE = { HRemoveGlass = 1, HRemoveBullet = 2, HCleanBurn = 3, HDisinfect = 4, HStitch = 5,
+           HApplyBandage = 6, HSplint = 7, HApplyPlantain = 8, HApplyComfrey = 8, HApplyGarlic = 8,
+           HRemoveBandage = 9, HRemoveStitch = 10, HRemoveSplint = 11 }
+
 -- Medicine and first aid: for every part that wants care, what vanilla's
 -- health panel offers (ISHealthPanel:doBodyPartContextMenu with ISContextMenu.get
--- answering the recorder), one slice per treatment, the part on the second line
+-- answering the recorder), one slice per treatment, the part on the second line.
+-- Worst part first, each part's options in care order; e.pickable says the quick
+-- chord may take it (QA K1-1)
 function H.treatments(p, pn)
     if not (ISHealthPanel and ISHealthPanel.doBodyPartContextMenu and ISContextMenu) then return {} end
     local adapter = { character = p, otherPlayer = nil, blockingMessage = nil, actions = {} }
@@ -1299,11 +1447,24 @@ function H.treatments(p, pn)
             pcall(ISHealthPanel.doBodyPartContextMenu, adapter, bp, 0, 0)
             ISContextMenu.get = origGet
             local part = safe(function() return BodyPartType.getDisplayName(bp:getType()) end)
+            local rank = safe(H.partRank, p, bp) or 5
+            local health = safe(function() return bp:getHealth() end) or 100
             local function leaves(opts, parent)
                 for _, o in ipairs(opts) do
                     if o.sub then leaves(o.sub.options, o.name)
                     elseif o.onSelect and not o.notAvailable then
+                        local kind = type(o.target) == "table" and o.target.Type or nil
+                        local care = H.CARE[kind] or 12
+                        local pick = care <= 8   -- (unknown or remove-options: never the chord's own pick)
+                        if kind == "HApplyBandage" and tostring(o.args[1] or ""):find("Dirty", 1, true) then
+                            care = care + 0.5   -- (a dirty bandage after every clean one carried)
+                        elseif kind == "HDisinfect" and (safe(function() return bp:getAlcoholLevel() end) or 0) > 0 then
+                            pick = false        -- (already disinfected: the next press moves on to the bandage)
+                        elseif kind == "HRemoveBandage" then
+                            pick = (safe(function() return bp:getBandageLife() end) or 1) <= 0   -- (only a dirty one)
+                        end
                         out[#out + 1] = { name = parent and (parent .. ": " .. tostring(o.name)) or tostring(o.name), detail = part, icon = "bandage",
+                            rank = rank, health = health, partIdx = i, care = care, pickable = pick, order = #out + 1,
                             run = function() o.onSelect(o.target, unpack(o.args, 1, o.n)) end }
                     end
                 end
@@ -1312,6 +1473,14 @@ function H.treatments(p, pn)
         end
     end
     ISContextMenu.get = origGet
+    -- worst part first, then the less healthy part, then the care order; ties keep vanilla's order (QA K1-1)
+    table.sort(out, function(a, b)
+        if a.rank ~= b.rank then return a.rank < b.rank end
+        if a.health ~= b.health then return a.health < b.health end
+        if a.partIdx ~= b.partIdx then return a.partIdx < b.partIdx end   -- (one part's options stay together)
+        if a.care ~= b.care then return a.care < b.care end
+        return a.order < b.order
+    end)
     return out
 end
 
@@ -1338,7 +1507,7 @@ function H.sleep(p, pn)
         return { detail = tr("UI_ZeD_Wheel_SleepInCar"), run = function(pl) ISVehicleMenu.onSleep(pl, pl:getVehicle()) end }
     end
     local seat = safe(function() return p:isSittingOnFurniture() and p:getSitOnFurnitureObject() end) or nil
-    return { detail = seat and safe(getMoveableDisplayName, seat) or getText("ContextMenu_SleepOnGround"),
+    return { detail = seat and safe(ISWorldObjectContextMenu.getMoveableDisplayName, seat) or getText("ContextMenu_SleepOnGround"),
              run = function(pl, n) ISWorldObjectContextMenu.onSleep(seat, n) end }
 end
 
@@ -1381,8 +1550,14 @@ function H.watch(p, pn)
     local belt = Wt.beltMode and Wt.beltMode()
     local alarm = safe(function() return string.format("%d:00 | %s", item:getHour(), getText(item:isAlarmSet() and "UI_On" or "UI_Off")) end)
     return {
-        { name = tr("UI_ZeD_Wheel_OpenWatch"), icon = "watch", detail = item:getDisplayName(), run = function() Wt.togglePop(true) end,
-          off = (not belt) and tr("UI_ZeD_Wheel_WatchAlwaysOpen") or nil },
+        -- (punch list 251: the pad goes onto the watch, popped up on the belt or in its corner; B gives it back to
+        -- the game. Its claim waits for the wheel to let go of the pad, as the Dashboard slice's)
+        { name = tr("UI_ZeD_Wheel_OpenWatch"), icon = "watch", detail = item:getDisplayName(),
+          run = function(pl, n)
+              D.nextFrame(function()
+                  if not (Wt.padOpen and Wt.padOpen(n)) and belt then Wt.togglePop(true) end
+              end)
+          end },
         { name = tr("UI_ZeD_Wheel_WatchLight"), icon = "bulb_on", run = function() Wt.act("light") end,
           off = not (Wt.hasLight and Wt.hasLight(inst._def)) and tr("UI_ZeD_Wheel_WatchNoLight") or nil },
         { name = tr("UI_ZeD_Wheel_WatchAlarm"), icon = "alarm", detail = alarm, run = function() Wt.act("alarm") end },
@@ -1457,6 +1632,19 @@ function H.switchInReach(p)
     return nil
 end
 
+-- the target nearest him of a card kind's nearby list (it comes in reading order, for the browse arrows): the wheel
+-- acted on the first in reading order, so Turn on started the generator 5 tiles north and Put out went to a far
+-- fireplace while the campfire beside him burned (QA PW2/FI4, Nov 26 2026)
+function H.nearestOf(list, p)
+    local best, bd = nil, nil
+    for _, t in ipairs(list or {}) do
+        local sq = t.sq
+        local d = sq and safe(function() return p:DistToSquared(sq:getX() + 0.5, sq:getY() + 0.5) end)
+        if d and (not bd or d < bd) then best, bd = t, d end
+    end
+    return best
+end
+
 local function fireLit(f)
     if f.kind == "campfire" then
         pcall(function() f.obj:updateFromIsoObject() end)
@@ -1477,23 +1665,37 @@ function H.lights(p, pn)
     local OC = ZeD.ObjectCards
     local gk = OC and OC.kinds and OC.kinds.generator
     local gl = gk and gk.nearby and safe(gk.nearby, p) or {}
-    local g = gl[1] and gl[1].obj
+    local gt = H.nearestOf(gl, p)
+    local g = gt and gt.obj
+    local OCP = ZeD.ObjectCardPower
     local gOn = g and safe(function() return g:isActivated() end)
-    local gCan = g and (gOn or safe(function() return g:isConnected() and g:getFuel() > 0 and g:getCondition() > 0 end))
+    -- the game's own refusals (ISActivateGenerator: connected, fuel, condition above 0), each with its reason; on
+    -- indoors the slice carries the game's fumes line and the press says it over his head (QA PW1/PW4, Nov 26 2026)
+    local gWhy = g and not gOn and OCP and OCP.whyNotOn and OCP.whyNotOn(g) or nil
+    local gCan = g and (gOn or not gWhy)
     local gOff = nil
     if not g then gOff = tr("UI_ZeD_Wheel_NoGenerator")
-    elseif not gCan then gOff = tr(safe(function() return g:getFuel() <= 0 end) and "UI_ZeD_Power_NeedFuel" or "UI_ZeD_Power_NeedConnected") end
-    out[#out + 1] = { name = getText("ContextMenu_Generator"), icon = "generator",
-        detail = g and getText(gOn and "ContextMenu_Turn_Off" or "ContextMenu_Turn_On") or nil,
-        run = gCan and function(pl, n) ISWorldObjectContextMenu.onActivateGenerator(nil, not gOn, g, n) end or nil, off = gOff }
+    elseif not gCan then gOff = gWhy end
+    local gDetail = g and getText(gOn and "ContextMenu_Turn_Off" or "ContextMenu_Turn_On") or nil
+    if g and not gOn and OCP and OCP.indoors and OCP.indoors(g) then gDetail = gDetail .. "\n" .. getText("IGUI_Generator_IsToxic") end
+    out[#out + 1] = { name = getText("ContextMenu_Generator"), icon = "generator", detail = gDetail,
+        run = gCan and function(pl, n)
+            if OCP and OCP.activate then OCP.activate(pl, g, not gOn, n)
+            else ISWorldObjectContextMenu.onActivateGenerator(nil, not gOn, g, n) end
+        end or nil, off = gOff }
     local fk = OC and OC.kinds and OC.kinds.fire
     local fl = fk and fk.nearby and safe(fk.nearby, p) or {}
-    local f = fl[1]
+    local f = H.nearestOf(fl, p)
     local lit = f and fireLit(f)
     local fireRun = nil
     if f and lit then
+        -- each fire with the game's own action for it: a campfire its camping one; a propane grill its burner's
+        -- Turn off (ISBBQMenu offers no Put out for one); a charcoal grill or a fireplace ISBBQMenu.onExtinguish,
+        -- as the game's own menu and its loot window's Put out do (B42 has no ISFireplace* actions; QA FI4)
         fireRun = function(pl, n)
-            if f.kind == "campfire" then ISCampingMenu.onPutOutCampfire(nil, pl, f.obj) else ISBBQMenu.onExtinguish(nil, n, f.obj) end
+            if f.kind == "campfire" then ISCampingMenu.onPutOutCampfire(nil, pl, f.obj)
+            elseif f.kind == "propane" then ISBBQMenu.onToggle(nil, n, f.obj)
+            else ISBBQMenu.onExtinguish(nil, n, f.obj) end
         end
     elseif f then
         -- (lighting needs a method: the fire's card lists them, with what each needs)
@@ -1502,7 +1704,8 @@ function H.lights(p, pn)
             if ZeD_WorldWindow and ZeD_WorldWindow.openObjectCard then pcall(ZeD_WorldWindow.openObjectCard, n, { def = fk, t = f }) end
         end
     end
-    out[#out + 1] = { name = getText(lit and "ContextMenu_Put_out_fire" or "ContextMenu_Light_fire"), icon = "campfire",
+    local fireWord = (lit and f.kind == "propane" and "ContextMenu_Turn_Off") or (lit and "ContextMenu_Put_out_fire") or "ContextMenu_Light_fire"
+    out[#out + 1] = { name = getText(fireWord), icon = "campfire",
         detail = f and (lit and tr("UI_ZeD_Wheel_FireLit") or tr("UI_ZeD_Wheel_FireCard")) or nil, run = fireRun,
         off = (not f) and tr("UI_ZeD_Wheel_NoFire") or nil }
     return out
@@ -1528,7 +1731,7 @@ end
 function H.sitWheel(p, pn)
     local sitting = safe(function() return p:isSitOnGround() or p:isSittingOnFurniture() end)
     local seat, d = H.nearestSeat(p)
-    local seatName = seat and safe(getMoveableDisplayName, seat)
+    local seatName = seat and safe(ISWorldObjectContextMenu.getMoveableDisplayName, seat)
     return {
         { name = sitting and tr("UI_ZeD_Wheel_GetUp") or getText("ContextMenu_SitGround"),
           icon = sitting and "sit_ground_off" or "sit_ground",
@@ -1568,6 +1771,22 @@ local function nextFrame(fn, frames)
         pcall(fn)
     end
     Events.OnPreUIDraw.Add(f)
+end
+D.nextFrame = nextFrame   -- (the helpers above it reach it here: H.watch)
+
+-- (Nov 16 2026, punch list 250) The belt on the pad again: since D-pad Left opens the Character wheel, its Belt
+-- slice is the way onto the belt's boxes (the slots, the hands, the wrist watch, other mods' boxes). The belt's own
+-- rules then: B or a direction with nowhere to go gives the pad back to the game (ZeD_Belt.lua, B.focus). Its claim
+-- waits a frame, so the wheel's own close does not take the pad back. Keyed "belt", so a quick action chord on it
+-- keeps finding it whether Loadouts is on or not.
+function H.belt(p, pn)
+    local Bt = ZeD.Belt
+    if not (Bt and Bt.focus and Bt.getHUD) then return nil end
+    local hud = Bt.getHUD(pn)
+    local can = hud and hud:wanted() and hud._drawn
+    return { name = getText("UI_ClothingType_Belt"), icon = "holster", key = "belt",
+        run = function(pl, n) nextFrame(function() Bt.focus(n) end) end,
+        off = (not can) and tr("UI_ZeD_Wheel_NotNow") or nil }
 end
 
 -- In the driver's seat, after the game's vehicle slices: Dashboard, the pad on the dash's
@@ -1610,7 +1829,7 @@ end
 function H.chat(p, pn)
     -- ZeD's chat window on a server (ZeD_Chat.lua: the pad reads first, A on the line to type); the game's box otherwise
     if ZeD.Chat and ZeD.Chat.active and ZeD.Chat.active() then
-        return { detail = tr("UI_ZeD_Wheel_ChatDetail"), run = function() ZeD.Chat.open(false, true) end }
+        return { detail = tr("UI_ZeD_Wheel_ChatDetail"), run = function() ZeD.Chat.open(false, pn or true) end }   -- (the wheel's player's pad: players 2-4 too)
     end
     if not (ISChat and ISChat.instance) then return nil end
     return { detail = tr("UI_ZeD_Wheel_ChatDetail"), run = function() ISChat.instance:focus() end }

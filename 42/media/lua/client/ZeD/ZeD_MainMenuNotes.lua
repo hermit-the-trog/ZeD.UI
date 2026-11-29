@@ -280,7 +280,7 @@ local function drawButton(p, b, text, danger, over)
     local f = T.fontF2
     local s = ZeD.Atoms.truncateText(text, f, b.w - T.px(4))
     local tw = MM.textW(f, s)
-    local ink = danger and ZeD.Ctx and ZeD.Ctx.markRemove or INK
+    local ink = danger and ZeD.Ctx and (ZeD.Ctx.markRed or ZeD.Ctx.markRemove) or INK
     p:drawText(s, b.x + math.floor((b.w - tw) / 2), b.y + math.floor((b.h - MM.fontH(f)) / 2), ink.r, ink.g, ink.b, 1, f)
 end
 
@@ -579,7 +579,12 @@ MM.leftApps = MM.leftApps or {}       -- more apps after CletusWorks (ZeD_MainMe
 local _left = { key = nil, list = nil }
 --- The desktop's left column, top to bottom: Pasties, CletusWorks, the apps, Documents; then the Pasties' notes, which
 --- lie where they were put (rebuilt when a note, an app or the mail count changes).
+-- (beta 21, Lite: "If vanilla does it, so does Lite": the game's main menu has no desk apps, so in Lite the left
+-- column and the ZeD menu leave out Pasties, CletusWorks, the apps, Documents and the notes; a note keeps its file)
+local function liteDesk() return ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite() or false end
+local NO_LEFT = {}
 function MM.leftItems()
+    if liteDesk() then return NO_LEFT end
     local MSq = ZeD.MailStore and ZeD.MailStore.seq or 0
     local key = tostring(N.seq) .. ":" .. tostring(#MM.leftApps) .. ":" .. tostring(MSq)
     if _left.key == key and _left.list then return _left.list end
@@ -603,7 +608,7 @@ MM._notesMenuBase = _menuItems
 function MM.menuItems(key)
     local t = _menuItems(key)
     -- (the desk after a death has no notepad or app views to show: picking one there blanked the monitor)
-    if key ~= "zed" or MM.respawn then return t end
+    if key ~= "zed" or MM.respawn or liteDesk() then return t end
     local out = {}
     for i, it in ipairs(t) do
         out[#out + 1] = it
@@ -984,11 +989,16 @@ end
 -- leaving the notepad by any way at all (the menu bar, a game starting): the unsaved words go to the draft at once
 local _show = MM._notesShowBase or MM.showView
 MM._notesShowBase = _show
-function MM.showView(view, joypadData)
+--- The notepad's unsaved words to the draft now, while it is the view (DK51, Nov 27 2026: also before a game
+--- started past MM.showView, File > Continue: ZeD_MainMenu.lua's fire).
+function MM.flushNotepad()
     local np = MM.root and MM.root.notepadWin
-    if np and np.doc and MM.view == "notepad" and view ~= "notepad" and np:dirty() then
+    if np and np.doc and MM.view == "notepad" and np:dirty() then
         pcall(N.saveDraft, np.doc.id or 0, np.doc.name, np:text())
     end
+end
+function MM.showView(view, joypadData)
+    if view ~= "notepad" then MM.flushNotepad() end
     return _show(view, joypadData)
 end
 

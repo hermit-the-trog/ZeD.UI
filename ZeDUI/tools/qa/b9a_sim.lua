@@ -47,6 +47,10 @@ do
     ISPanel = { derive = function() return setmetatable({}, { __index = stub }) end }
     local okL, errL = load(CLIENT .. "InventoryRenderer.lua")
     check("DROP: InventoryRenderer.lua loads on the stubs", okL, errL)
+    -- (Nov 15 2026, add-on hooks: the drop asks GridLayout and ItemRules, the real files, with no add-on registered)
+    rawset(ZeD, "GridLayout", {}); rawset(ZeD, "ItemRules", {})
+    check("DROP: GridLayout.lua loads", (load(CLIENT .. "GridLayout.lua")))
+    check("DROP: ItemRules.lua loads", (load(CLIENT .. "ItemRules.lua")))
     local IR = ZeD.InventoryRenderer
     local handleDrop = okL and rawget(ZeD, "InventoryRenderer") and IR.handleDrop
     if handleDrop then
@@ -54,6 +58,7 @@ do
         local moved, dropped, worn, belted
         ZeD.EquipDoll = { takeDrop = function(_, items) if DOLL then worn = items[1]; return true end return false end }
         ZeD.Belt = { takeDrop = function(_, items) if BELT then belted = items[1]; return true end return false end }
+        ZeD.HealthTab = { takeDrop = function() return false end }   -- (QA K2-7: the Health tab takes no drop here)
         ZeD.Curtain = { dropTarget = function() return nil end }
         ZeD.ContainerGates = { refuses = function() return false end }
         IR.dirtyModels = function() end
@@ -77,11 +82,12 @@ do
             return { name = name, getContainer = function() return inv end, isFavorite = function() return false end,
                 getFullType = function() return "Base." .. name end }
         end
-        local player = { getPlayerNum = function() return 0 end, getInventory = function() return bag end }
+        local player = { getPlayerNum = function() return 0 end, getInventory = function() return bag end, getVehicle = function() return nil end }
         local function list(inv, over)
             local c = { _inventory = inv, _playerObj = player, _stacks = {}, _expandedStacks = {} }
             c.getMouseX = function() return 10 end
             c.getMouseY = function() return 10 end
+            c.getHeight = function() return 600 end   -- (beast W1: a column counts only with the pointer inside the list's height)
             c.hitZoneAt = function() return nil end
             c.isMouseOver = function() return over end
             c.getAbsoluteX = function() return 0 end
@@ -168,7 +174,7 @@ do
                 return true
             end,
         }
-        ISInventoryPaneContextMenu = { wearItem = function(item) wornItem = item end }
+        ISInventoryPaneContextMenu = { wearItem = function(item) wornItem = item end, onWearItems = function(items) wornItem = items[1] end }   -- (the drop wears by onWearItems, QA S2)
         getSpecificPlayer = function() return { isEquippedClothing = function() return false end } end
         local MX, MY = 0, 0
         local panel = { getMouseX = function() return MX end, getMouseY = function() return MY end,

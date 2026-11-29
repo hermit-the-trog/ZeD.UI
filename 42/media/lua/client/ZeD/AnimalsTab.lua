@@ -108,6 +108,10 @@ local function focusFor(win, id)
     return nil
 end
 
+-- (Nov 16 2026, punch list 253) the ring's id for one of the zone's own controls: rename, remove, name (the zone's
+-- name), field (the rename's text box), save, cancel, reset, no and yes (the remove question)
+local function zoneStop(id) return "animals:zone:" .. tostring(id) end
+
 -- the plain-words line the window's footer shows while the pointer is over a part
 local function help(panel, key, ...)
     if ZeD.Help and ZeD.Help.set then ZeD.Help.set(panel, ZeD.tr(key, ...)) end
@@ -211,8 +215,57 @@ local function getZoneByName(name)
     return nil
 end
 
+-- Turns the zone page's ground highlight off. Runs only while the page has it lit (win._animalsZoneLit is set by
+-- highlightZone), so calling it from every way of leaving the page costs nothing otherwise. (beast W29)
+function AT._unlightZone(win)
+    if AT._litWins then AT._litWins[win] = nil end   -- (the tick watcher's list)
+    if not win._animalsZoneLit then return end
+    win._animalsZoneLit = nil
+    local player = getSpecificPlayer(WPN(win))
+    if player then
+        player:resetSelectedZonesForHighlight()
+        player:setSeeDesignationZone(false)
+    end
+end
+
+-- Ends a zone edit (the Rename box or the Remove question), as navigateBack does: both flags off, the box hidden and
+-- unfocused, the controller's return stop forgotten. Called when the page moves to another view or zone, so the
+-- box can never carry one zone's name onto another. (beast W30)
+function AT._endZoneEdit(win)
+    win._animalsRenaming = false
+    win._animalsRemoveConfirm = false
+    win._animalsZoneFrom = nil
+    local entry = win._animalsRenameEntry
+    if entry then
+        entry:setVisible(false)
+        entry:unfocus()
+    end
+end
+
+-- True while the mouse is over one of this player's ZeD windows (as FurnitureTab's overWindow). (beast W28)
+local function overZeDWindow(w)
+    if not (w and w:getIsVisible()) then return false end
+    local mx, my = getMouseX(), getMouseY()
+    local ax, ay = w:getAbsoluteX(), w:getAbsoluteY()
+    return mx >= ax and my >= ay and mx < ax + w:getWidth() and my < ay + w:getHeight()
+end
+function AT._overZeD(pn)
+    if ZeD_WorldWindow and ZeD_WorldWindow.getWindow and overZeDWindow(ZeD_WorldWindow.getWindow(pn)) then return true end
+    if ZeD_CharacterWindow and ZeD_CharacterWindow.getWindow and overZeDWindow(ZeD_CharacterWindow.getWindow(pn)) then return true end
+    return false
+end
+
 local function navigate(win, view, zoneName, animalRef)
     local state = getState(win)
+    -- the view or the zone changes: a rename or remove question for the old page ends; leaving the zone page for
+    -- anything but one of its animals turns its ground highlight off (beast W29, W30)
+    if view ~= state.view or (zoneName ~= nil and zoneName ~= state.zoneName) then
+        AT._endZoneEdit(win)
+    end
+    if state.view == "zone" and view ~= "zone" and view ~= "animal" then AT._unlightZone(win) end
+    -- leaving the bird a hutch card's Info opened ends the way back to that card (QA HU5, Nov 26 2026)
+    local rc = win._animalsReturnCard
+    if rc and (view ~= "animal" or (animalRef ~= nil and animalRef ~= rc.animal)) then win._animalsReturnCard = nil end
     state.prevView = state.view
     state.view = view
     if zoneName ~= nil then state.zoneName = zoneName end
@@ -243,6 +296,7 @@ local function navigateBack(win)
             player:resetSelectedZonesForHighlight()
             player:setSeeDesignationZone(false)
         end
+        win._animalsZoneLit = nil   -- (so the highlight cache is not taken for lit) (beast W29)
     end
     -- Cancel any active rename
     win._animalsRenaming = false
@@ -254,6 +308,9 @@ end
 
 local function switchSubmode(win, submode)
     local state = getState(win)
+    AT._endZoneEdit(win)    -- (a rename or remove question belongs to the zone page being left) (beast W30)
+    AT._unlightZone(win)    -- (and so does the ground highlight) (beast W29)
+    win._animalsReturnCard = nil   -- (and the way back to a hutch card, QA HU5)
     state.submode = submode
     state.view = "overview"
     state.zoneName = nil
@@ -687,12 +744,13 @@ end
 -- ============================================================================
 
 local function renameZone(win)
-    -- Set rename mode — the band shows Save / Cancel / Reset, the info band the text entry
-    win._animalsRenaming = true
-
     local state = getState(win)
     local zone = getZoneByName(state.zoneName)
-    if not zone then return end
+    if not zone then return end   -- (a zone already removed: no Save and Cancel band without a name box) (QA B7-5)
+
+    -- Set rename mode — the band shows Save / Cancel / Reset, the info band the text entry
+    win._animalsRenaming = true
+    AT._editWins = AT._editWins or {}; AT._editWins[win] = true   -- (the tick watcher ends the edit when the tab goes) (QA B6-11)
 
     -- Create text entry as a child of the window (not the drawer panel)
     if not win._animalsRenameEntry then
@@ -722,6 +780,9 @@ local function commitRename(win)
     if zone and entry then
         local newName = entry:getText()
         if newName then newName = string.match(newName, "^%s*(.-)%s*$") end  -- trim
+        -- a name another zone already holds is refused (the tab keys zones by name); the box stays open (beast W32)
+        local other = newName and #newName > 0 and DesignationZoneAnimal.getZoneByName(newName)
+        if other and other ~= zone then return end
         if newName and #newName > 0 then
             zone:setName(newName)
             state.zoneName = newName  -- update stored name to match
@@ -744,12 +805,17 @@ end
 local function removeZone(win)
     -- Set confirm flag — the band asks the question (Cancel and Remove) instead of the usual buttons
     win._animalsRemoveConfirm = true
+    AT._editWins = AT._editWins or {}; AT._editWins[win] = true   -- (ended by the tick watcher too) (QA B6-11)
 end
 
 local function confirmRemoveZone(win)
     local state = getState(win)
     local zone = getZoneByName(state.zoneName)
-    if not zone then return end
+    if not zone then   -- (the zone is already gone: drop the question and step back) (QA B7-5)
+        win._animalsRemoveConfirm = false
+        navigateBack(win)
+        return
+    end
 
     local sq = getSquare(zone:getX(), zone:getY(), zone:getZ())
     if sq then sq:flagForHotSave() end
@@ -762,6 +828,37 @@ end
 
 local function cancelRemoveZone(win)
     win._animalsRemoveConfirm = false
+end
+
+-- Rename's Reset: the box gets the zone's first name back (the game's "Zone <n>" by its place in the list)
+local function resetRename(win)
+    local state = getState(win)
+    local zone = getZoneByName(state.zoneName)
+    if zone and win._animalsRenameEntry then
+        -- the first free "Zone <n>", as startZoneCreate finds it; this zone's own name counts as free (beast W32)
+        local num = 1
+        while true do
+            local nm = ZeD.tr("UI_ZeD_Animals_ZoneAutoName", num)
+            local other = DesignationZoneAnimal.getZoneByName(nm)
+            if not other or other == zone then break end
+            num = num + 1
+        end
+        win._animalsRenameEntry:setText(ZeD.tr("UI_ZeD_Animals_ZoneAutoName", num))
+    end
+end
+
+-- The controller's keyboard on the rename's box (as the inventory Filter's field); the box takes the keys without one
+local function renameKeyboard(win)
+    local entry = win._animalsRenameEntry
+    if not entry then return false end
+    local pn = WPN(win)
+    local jd = JoypadState and JoypadState.players and JoypadState.players[pn + 1]
+    if jd and OnScreenKeyboard and OnScreenKeyboard.Show then
+        local ok, osk = pcall(OnScreenKeyboard.Show, pn, entry, jd)
+        if ok and osk then return true end
+    end
+    pcall(function() entry:focus() end)
+    return false
 end
 
 -- Returns normalized width, height, valid flags.
@@ -800,7 +897,8 @@ local function updateZoneCreateMouse(win)
 
     if zc.phase == "idle" then
         -- Start drag on mouse down
-        if mouseDown and not zc.wasDown then
+        -- (a press that lands on a ZeD window, such as its title bar, is not a corner) (beast W28)
+        if mouseDown and not zc.wasDown and not AT._overZeD(WPN(win)) then
             local sq = pickSquare()
             if sq then
                 zc.startX = sq:getX()
@@ -1346,8 +1444,10 @@ local function drawZoneSummary(panel, x, y, w, summary, win)
 
     -- Store click zone for zone navigation
     if not win._animalsZoneCardZones then win._animalsZoneCardZones = {} end
+    -- (sx, sy: the card's top left on the screen, where the controller's zone menu opens; punch list 253)
     table.insert(win._animalsZoneCardZones, {
-        x = x, y = y, w = w, h = cardH, zoneName = summary.name
+        x = x, y = y, w = w, h = cardH, zoneName = summary.name,
+        sx = panel:getAbsoluteX() + x + T.px(ZCARD_PAD), sy = panel:getAbsoluteY() + y + T.px(ZCARD_PAD)
     })
 
     return cardH
@@ -1603,17 +1703,25 @@ local function drawZoneInfoBand(panel, win, x, y, w, summary)
         entry:setY(panelOffY + curY - T.px(2))
         entry:setWidth(entryW)
         entry:setVisible(true)
+        -- (punch list 253: the box is a controller stop, A opens the keyboard; its mark frames the box)
+        win._animalsRenameFieldZone = { x = x + pad, y = curY - T.px(2), w = entryW, h = entry:getHeight() }
+        markId(panel, win, zoneStop("field"), x + pad - T.px(2), curY - T.px(4), entryW + T.px(4), entry:getHeight() + T.px(4))
     else
         -- The name is pressable (it starts a rename): the hover wash says so
-        if A.mouseIn(panel, x + pad, curY, nameW, nameH) then
+        -- (punch list 253: a controller stop too, A renames, X the zone's menu)
+        local nameOn = markId(panel, win, zoneStop("name"), x + pad - T.px(2), curY - T.px(1), nameW + T.px(4), nameH + T.px(2))
+        if not nameOn and A.mouseIn(panel, x + pad, curY, nameW, nameH) then
             local hv = T.hover
             panel:drawRect(x + pad - T.px(2), curY - T.px(1), nameW + T.px(4), nameH + T.px(2), hv.a, hv.r, hv.g, hv.b)
             help(panel, "UI_ZeD_Animals_HelpRename")
         end
-        panel:drawText(name, x + pad, curY, T.text.r, T.text.g, T.text.b, T.text.a or 1, nameFont)
+        local nc = nameOn and (T.textOnFocus or T.text) or T.text
+        panel:drawText(name, x + pad, curY, nc.r, nc.g, nc.b, nc.a or 1, nameFont)
+        win._animalsRenameFieldZone = nil
 
         -- Store name click zone for rename trigger
-        win._animalsZoneNameZone = { x = x + pad, y = curY, w = nameW, h = nameH }
+        win._animalsZoneNameZone = { x = x + pad, y = curY, w = nameW, h = nameH,
+                                     sx = panel:getAbsoluteX() + x + pad, sy = panel:getAbsoluteY() + curY + nameH + T.px(1) }
 
         -- Hide entry if not renaming
         if win._animalsRenameEntry then
@@ -1621,10 +1729,9 @@ local function drawZoneInfoBand(panel, win, x, y, w, summary)
         end
     end
 
-    local countStr = ZeD.tr((summary.count or 0) == 1 and "UI_ZeD_Animals_AnimalCountOne" or "UI_ZeD_Animals_AnimalCountMany", summary.count or 0)
-    local countFont = T.fontF3
-    local countW = tm:MeasureStringX(countFont, countStr)
-    panel:drawText(countStr, x + w - pad - countW, curY, T.text.r, T.text.g, T.text.b, T.text.a or 1, countFont)
+    -- (QA's visual noise audit 32, Nov 20 2026: "11 animals" sat here, on the trough row and as "Animals (11)";
+    -- the roster's head keeps it)
+    local countW = 0
     -- Zone size (on same line as name, after count)
     local zoneObj = summary.zone
     if not renaming and zoneObj and zoneObj.getW and zoneObj.getH then
@@ -1874,13 +1981,16 @@ local function structInfo(kind, o, player)
         local cont = ocall(o, "getContainer")
         local wl = ocall(o, "getWater") or 0
         if cont and not cont:getItems():isEmpty() then
-            sub = ZeD.tr("UI_ZeD_Animals_TroughFeed", string.format("%.1f", ocall(o, "getCurrentFeedAmount") or 0))
-            badge, variant = getText("IGUI_ItemCat_Food"), "positive"
+            local feed = ocall(o, "getCurrentFeedAmount") or 0
+            sub = ZeD.tr("UI_ZeD_Animals_TroughFeed", string.format("%.1f", feed))
+            -- the Food tag follows the feed, as the trough card's does: an emptied bag is no food (QA TG2, Nov 26 2026)
+            if feed > 0 then badge, variant = getText("IGUI_ItemCat_Food"), "positive" end
         elseif wl > 0 then
             sub = ZeD.tr("UI_ZeD_Animals_TroughWater", string.format("%.1f", wl), string.format("%.1f", ocall(o, "getMaxWater") or 0))
             badge, variant = getText("IGUI_FeedingTroughUI_Water"), "info"
         else
-            sub = ZeD.tr("Fluid_Empty"); badge, variant = getText("Fluid_Empty"), "neutral"
+            -- (audit 32: the line already says Empty; no second "Empty" tag at the right)
+            sub = ZeD.tr("Fluid_Empty")
         end
         local linked = ocall(o, "getLinkedAnimals")
         local nLinked = linked and linked:size() or 0
@@ -1965,7 +2075,8 @@ local function drawStructRow(panel, win, x, y, w, kind, o, idx, player, focusId)
     if tex then panel:drawTextureScaledAspect(tex, x + pad, y + math.floor((h - isz) / 2), isz, isz, 1, 1, 1, 1) end
 
     -- Open (right): a compact push button; pressing anywhere on the row does the same
-    local openLabel = getText("IGUI_Open")
+    -- (QA's visual noise audit 32, Nov 20 2026: "Open" here opens the card, beside a "Door open" tag; it says "Card")
+    local openLabel = ZeD.tr("UI_ZeD_Animals_CardBtn")
     local bw = M.buttonW(openLabel)
     local bx = x + w - pad - bw
     local rbx, rby, rbw, rbh = M.drawButton(panel, bx, y, bw, h, openLabel, "default", false, nil,
@@ -2353,6 +2464,8 @@ local function highlightZone(win, player, zoneName)
     local id = zoneObj:getId()
     if not (same and h.id == id and zoneLit(player, id)) then lightZone(player, id) end
     win._animalsZoneLit = { player = player, name = zoneName, zone = zoneObj, id = id, t = now }
+    AT._litWins = AT._litWins or {}
+    AT._litWins[win] = true   -- (the tick watcher turns it off when the tab or window goes) (beast W29)
 end
 
 -- Where the controller's focus sits in the zone page, in page units (0 = the top of the scrolling region with no
@@ -2496,7 +2609,7 @@ local function drawZoneBody(panel, win, x, top, w, h, summary, player)
     win._animalsZoneClip = nil
 
     if needsScroll then
-        M.scrollBar(panel, win, "an:roster", x + contentW + T.px(2), top, scrollW - T.px(2), h,
+        M.scrollBar(panel, win, "an:roster", x + contentW, top, scrollW, h,
             zs.scrollY, totalH, function(v) zs.scrollY = v end, { step = rowH })
     end
 
@@ -2745,7 +2858,14 @@ local function drawVitalsSection(panel, x, y, w, animal, player)
 
     -- Stress sources line (inferred)
     if stress > 10 then
-        local sources = si.inferSources(animal, player)
+        -- the stress sources are worked out about once a second per animal, not every frame (beast W31)
+        local nowMs = getTimestampMs()
+        local sc = AT._srcCache
+        if not (sc and sc.animal == animal and nowMs >= sc.t and nowMs - sc.t < 1000) then
+            sc = { animal = animal, t = nowMs, list = si.inferSources(animal, player) }
+            AT._srcCache = sc
+        end
+        local sources = sc.list
         if #sources > 0 then
             local srcFont = T.fontF5
             local srcText = "\226\134\146 " .. table.concat(sources, ", ")
@@ -2977,6 +3097,15 @@ local function renderRanchAnimal(panel, win, x, y, w, h)
         return
     end
 
+    -- the open animal died, was picked up or butchered: step back as the page's Back button does. A hutch or a
+    -- vehicle holds animals that are out of the world, so those stay (QA B5-12)
+    if ocall(animal, "isDead") == true
+        or (ocall(animal, "isExistInTheWorld") == false and not ocall(animal, "getHutch") and not ocall(animal, "getVehicle")) then
+        navigateBack(win)
+        state.animalRef = nil
+        return
+    end
+
     -- an animal outside the ranch that the game's Info opened keeps the game's reach (WorldRoutes.lua)
     local WR = ZeD.WorldRoutes
     if WR and WR.animalLeft and WR.animalLeft(win, animal) then
@@ -3053,7 +3182,7 @@ local function renderRanchAnimal(panel, win, x, y, w, h)
 
     needsScroll = totalContentH > bodyH
     if needsScroll then
-        ZeD.Molecules.scrollBar(panel, win, "an:detail", x + w - scrollW, bodyTop, scrollW - T.px(2), bodyH,
+        ZeD.Molecules.scrollBar(panel, win, "an:detail", x + w - scrollW, bodyTop, scrollW, bodyH,   -- (14u, flush: QA scroll bar audit)
             ds.scrollY, totalContentH, function(v) ds.scrollY = v end, { step = T.px(VITAL_ROW_H) })
     end
 
@@ -3300,7 +3429,7 @@ local function renderButcherOverview(panel, win, x, y, w, h)
     panel:clearStencilRect()
 
     if needsScroll then
-        ZeD.Molecules.scrollBar(panel, win, "an:butcher", x + contentW + T.px(2), rosterTop, scrollW - T.px(2), rosterH,
+        ZeD.Molecules.scrollBar(panel, win, "an:butcher", x + contentW, rosterTop, scrollW, rosterH,
             bs.scrollY, totalContentH, function(v) bs.scrollY = v end, { step = T.px(BROW_H) })
     end
 
@@ -3428,7 +3557,7 @@ local function drawZoneBand(panel, win, x, y, w, state)
         if keepRename then edge, gap = closeEdge, closeGap end
         for _, v in ipairs(shown) do
             if v.id ~= "rename" or keepRename then
-                buttons[#buttons + 1] = { label = v.label, help = v.help, id = v.id }
+                buttons[#buttons + 1] = { label = v.label, help = v.help, id = v.id, focus = focusFor(win, zoneStop(v.id)) }
             end
         end
         local last = Q.last
@@ -3584,6 +3713,130 @@ function AT.navFocusIndex(win, els, t)
     return nil
 end
 
+--- (Nov 16 2026, punch list 253) The zone's own controls by the controller and the zone's menu: id is rename,
+-- remove, name (the zone's name: renames), field (the rename's box: the keyboard again), save, cancel, reset, no or
+-- yes (the remove question). pad: a controller pressed it, so the focus lands as the director's rules ask: Rename
+-- opens the keyboard and lands on Save, Remove lands on Cancel (the safe answer), and Save, Cancel or the question's
+-- Cancel come back to the control the player started from (from: its ring id; nil, the band's Rename or Remove).
+-- Started from a zone's card on the overview (its menu), the page goes back to the overview and the card.
+local function zoneReturn(win, fallback)
+    local f = win._animalsZoneFrom
+    win._animalsZoneFrom = nil
+    if f and string.sub(f, 1, 17) == "animals:zonecard:" then
+        local name = getState(win).zoneName   -- (after a Save, the new name: the card's id has it)
+        navigateBack(win)
+        return "animals:zonecard:" .. tostring(name)
+    end
+    return f or fallback
+end
+function AT.zoneAct(win, id, pad, from)
+    local state = getState(win)
+    if state.view ~= "zone" or not state.zoneName then return false end
+    local land
+    if id == "rename" or id == "name" then
+        if win._animalsRemoveConfirm then cancelRemoveZone(win) end
+        if not win._animalsRenaming then
+            win._animalsZoneFrom = from or zoneStop(id)
+            renameZone(win)
+        end
+        if not win._animalsRenaming then return false end
+        if pad then
+            renameKeyboard(win)
+            land = zoneStop("save")
+        end
+    elseif id == "field" then
+        if not win._animalsRenaming then return false end
+        renameKeyboard(win)
+    elseif id == "reset" then
+        if not win._animalsRenaming then return false end
+        resetRename(win)
+    elseif id == "save" or id == "cancel" then
+        if not win._animalsRenaming then return false end
+        if id == "save" then commitRename(win) else cancelRename(win) end
+        land = zoneReturn(win, zoneStop("rename"))
+    elseif id == "remove" then
+        if win._animalsRenaming then cancelRename(win) end
+        win._animalsZoneFrom = from or zoneStop("remove")
+        removeZone(win)
+        land = zoneStop("no")
+    elseif id == "no" then
+        if not win._animalsRemoveConfirm then return false end
+        cancelRemoveZone(win)
+        land = zoneReturn(win, zoneStop("remove"))
+    elseif id == "yes" then
+        if not win._animalsRemoveConfirm then return false end
+        win._animalsZoneFrom = nil
+        confirmRemoveZone(win)
+    else
+        return false
+    end
+    if pad and land then win._animalsNavFocusTarget, win._animalsNavFocusSince = land, nil end
+    return true
+end
+
+--- The controller's stops for the zone's own controls, from the rects this frame drew (none on a view that has no
+-- zone): the zone's name, Rename and Remove zone; during a rename its box, Reset, Cancel and Save; during the
+-- remove question its Cancel and Remove. A presses (AT.zoneAct); B on the rename or the question is its Cancel.
+function AT.zoneStops(win)
+    local els = {}
+    local state = getState(win)
+    if state.view ~= "zone" or not state.zoneName then return els end
+    local function press(w, el) AT.zoneAct(w, el.zoneId, true, el.id) end
+    local function add(id, r, extra)
+        if not r then return end
+        local el = { x = r.x, y = r.y, w = r.w, h = r.h, id = zoneStop(id), isZoneCtl = true, zoneId = id, onActivate = press }
+        for k, v in pairs(extra or {}) do el[k] = v end
+        els[#els + 1] = el
+    end
+    if win._animalsRenaming then
+        local cancel = { onCancel = function(w) return AT.zoneAct(w, "cancel", true) end, promptB = ZeD.tr("UI_Cancel") }
+        add("field", win._animalsRenameFieldZone, { onCancel = cancel.onCancel, promptB = cancel.promptB,
+            promptA = ZeD.tr("UI_ZeD_Inv_PromptType") })
+        add("reset", win._animalsRenameResetBtn, cancel)
+        add("cancel", win._animalsRenameCancelBtn, cancel)
+        add("save", win._animalsRenameSaveBtn, cancel)
+    elseif win._animalsRemoveConfirm then
+        local no = { onCancel = function(w) return AT.zoneAct(w, "no", true) end, promptB = ZeD.tr("UI_Cancel") }
+        add("no", win._animalsRemoveNo, no)
+        add("yes", win._animalsRemoveYes, no)
+    else
+        local nz = win._animalsZoneNameZone
+        add("name", nz, {
+            onContextMenu = function(w, el) AT.zoneMenu(w, getState(w).zoneName, nz.sx, nz.sy, true, el.id) end,
+            promptX = ZeD.tr("UI_ZeD_Prompt_Menu"),
+        })
+        add("rename", win._animalsZoneRenameBtn)
+        add("remove", win._animalsZoneRemoveBtn)
+    end
+    return els
+end
+
+--- The zone's menu (a right-click on its card or its name; X on either by the controller): Rename and Remove zone,
+-- the band's two verbs. From the overview the menu opens the zone first. (sx, sy): where on the screen; from: the
+-- ring id of the control it opened from (the focus comes back there after a Cancel).
+function AT.zoneMenu(win, zoneName, sx, sy, pad, from)
+    if not zoneName then return false end
+    local function act(id)
+        return function()
+            local state = getState(win)
+            if state.view ~= "zone" or state.zoneName ~= zoneName then
+                if state.view == "animal" then navigateBack(win) end
+                navigate(win, "zone", zoneName, nil)
+            end
+            AT.zoneAct(win, id, pad, from)
+        end
+    end
+    local rows = {
+        { name = getText("ContextMenu_RenameBag"), onFire = act("rename") },
+        { name = ZeD.tr("UI_ZeD_Animals_BtnRemoveZone"), onFire = act("remove") },
+    }
+    local m = ZeD_ContextList:new(WPN(win), "cursor", sx or getMouseX(), sy or getMouseY(), nil, rows, nil)
+    m.headText = zoneName
+    m:initialise()
+    m:open()
+    return true
+end
+
 --- Tick or clear one roster row (its box; X on the controller; a right-click on the row).
 function AT.toggleSelected(win, animal)
     local state = getState(win)
@@ -3606,9 +3859,11 @@ local function drawTabBand(panel, win, x, y, w, view)
             win = win,
             status = { text = ZeD.tr("UI_ZeD_Animals_TypeNewName") },
             buttons = {
-                { label = getText("IGUI_WorldMapEditor_Reset"), help = ZeD.tr("UI_ZeD_Animals_HelpRenameReset") },
-                { label = ZeD.tr("UI_Cancel"), help = ZeD.tr("UI_ZeD_Animals_HelpRenameCancel") },
-                { label = getText("UI_btn_save"), variant = "primary", help = ZeD.tr("UI_ZeD_Animals_HelpRenameSave") },
+                { label = getText("IGUI_WorldMapEditor_Reset"), help = ZeD.tr("UI_ZeD_Animals_HelpRenameReset"),
+                  focus = focusFor(win, zoneStop("reset")) },
+                { label = ZeD.tr("UI_Cancel"), help = ZeD.tr("UI_ZeD_Animals_HelpRenameCancel"), focus = focusFor(win, zoneStop("cancel")) },
+                { label = getText("UI_btn_save"), variant = "primary", help = ZeD.tr("UI_ZeD_Animals_HelpRenameSave"),
+                  focus = focusFor(win, zoneStop("save")) },
             },
         })
         win._animalsRenameResetBtn = out.buttons[1]
@@ -3619,7 +3874,8 @@ local function drawTabBand(panel, win, x, y, w, view)
         -- Remove: a question, then Cancel and the verb (it cannot be undone)
         local H, cancelR, verbR = M.drawQuestionBand(panel, x, y, w, ZeD.tr("UI_ZeD_Animals_RemoveZoneAsk"),
             getText("ContextMenu_Remove"), { win = win, danger = true,
-                cancelHelp = ZeD.tr("UI_ZeD_Animals_HelpRemoveCancel"), verbHelp = ZeD.tr("UI_ZeD_Animals_HelpRemoveDo") })
+                cancelHelp = ZeD.tr("UI_ZeD_Animals_HelpRemoveCancel"), verbHelp = ZeD.tr("UI_ZeD_Animals_HelpRemoveDo"),
+                cancelFocus = focusFor(win, zoneStop("no")), verbFocus = focusFor(win, zoneStop("yes")) })
         win._animalsRemoveNo = cancelR
         win._animalsRemoveYes = verbR
         return H
@@ -3659,6 +3915,7 @@ function ZeD.AnimalsTab.render(panel, win, x, y, w, h)
     win._animalsGenomeZones, win._animalsGenomeBtns = nil, nil
     win._animalsButcherZones = nil   -- the Butcher roster rebuilds it when drawn
     win._animalsRosterZones, win._animalsSortZone, win._animalsZoneNameZone = nil, nil, nil
+    win._animalsRenameFieldZone = nil   -- (the zone page's info band sets it while a rename is open)
     win._animalsZoneHelpZone = nil
     win._animalsZoneCardZones, win._animalsSectionZones = nil, nil
     win._animalsAlertZones, win._animalsOvClip = nil, nil   -- (not _animalsOvRows: the follow reads last frame's)
@@ -3780,21 +4037,7 @@ function ZeD.AnimalsTab.onClick(win, x, y)
         return true
     end
     if hitZone(win._animalsRenameResetBtn, x, y) then
-        -- Reset to auto-generated name
-        local state = getState(win)
-        local zone = getZoneByName(state.zoneName)
-        if zone and win._animalsRenameEntry then
-            -- Find original auto-name by zone index
-            local allZones = DesignationZoneAnimal.getAllZones()
-            if allZones then
-                for i = 0, allZones:size() - 1 do
-                    if allZones:get(i) == zone then
-                        win._animalsRenameEntry:setText(ZeD.tr("UI_ZeD_Animals_ZoneAutoName", i + 1))
-                        break
-                    end
-                end
-            end
-        end
+        resetRename(win)
         return true
     end
     -- Remove question: the verb / Cancel
@@ -3830,7 +4073,7 @@ function ZeD.AnimalsTab.onClick(win, x, y)
         local z = win._animalsBreadcrumbZone
         if x >= z.x and x < z.x + z.w
            and y >= z.y and y < z.y + z.h then
-            navigateBack(win)
+            AT.goBack(win)   -- (a bird from a hutch card's Info: back to that card, QA HU5)
             return true
         end
     end
@@ -3961,6 +4204,16 @@ end
 
 -- A right-click on a roster row ticks or clears it (X on the controller does the same).
 function ZeD.AnimalsTab.onRightClick(win, x, y)
+    -- (punch list 253) the zone's menu, Rename and Remove zone: on a zone's card (the overview) or the zone's name
+    local ovClip = win._animalsOvClip
+    if win._animalsZoneCardZones and not (ovClip and (y < ovClip.y or y >= ovClip.y + ovClip.h)) then
+        for _, zc in ipairs(win._animalsZoneCardZones) do
+            if hitZone(zc, x, y) then return AT.zoneMenu(win, zc.zoneName, getMouseX(), getMouseY(), false) end
+        end
+    end
+    if hitZone(win._animalsZoneNameZone, x, y) and not win._animalsRenaming then
+        return AT.zoneMenu(win, getState(win).zoneName, getMouseX(), getMouseY(), false)
+    end
     local rs = win._animalsRosterScroll
     if not win._animalsRosterZones or (rs and (y < rs.top or y >= rs.top + rs.h)) then return false end
     for _, rz in ipairs(win._animalsRosterZones) do
@@ -4032,7 +4285,43 @@ function AT.zoneHelp(win)
     end
     return WR.zoneHelp(pn)
 end
-AT.navigateBack     = navigateBack
+-- (QA HU5, Nov 26 2026) A bird the hutch card's Info opened goes back to that card: the page's Back (mouse and
+-- pad) and B anywhere on the page bring the card up again (ObjectCards.backTo, which reads it fresh). Without
+-- the card (gone, or the page left for another), Back steps back as before.
+function AT.setReturnCard(win, entry, animal)
+    if not win then return end
+    win._animalsReturnCard = (entry and animal) and { entry = entry, animal = animal } or nil
+end
+local function returnCard(win)
+    local r = win and win._animalsReturnCard
+    if not r then return nil end
+    local state = getState(win)
+    if state.view ~= "animal" or state.animalRef ~= r.animal then win._animalsReturnCard = nil; return nil end
+    return r
+end
+--- True when the card the open bird came from is up again.
+function AT.backToCard(win)
+    local r = returnCard(win)
+    if not r then return false end
+    win._animalsReturnCard = nil
+    local OC = ZeD.ObjectCards
+    return (OC and OC.backTo and OC.backTo(WPN(win), r.entry)) == true
+end
+function AT.goBack(win)
+    if not AT.backToCard(win) then navigateBack(win) end
+end
+--- The World window's pad stops for the page: while a card waits, B on any stop without its own B goes back to it.
+function AT.withReturn(win, elements)
+    if not returnCard(win) then return end
+    for _, el in ipairs(elements) do
+        if not el.onCancel then
+            el.onCancel = function(w) return AT.backToCard(w) end
+            el.promptB = ZeD.tr("UI_ZeD_Prompt_Back")
+            el._zedReturnB = true
+        end
+    end
+end
+AT.navigateBack     = function(win) AT.goBack(win) end   -- (the pad's Back stop: the card first, QA HU5)
 -- The cards link back here (a bird's INFO), and the World window's gamepad
 -- builder opens and edits through these.
 AT.openStruct       = openStruct
@@ -4042,6 +4331,9 @@ function AT.showAnimal(win, animal)
     state.submode = "ranch"
     -- (the zone the rows count it in, getDZone as the fallback: AnimalsData.getZoneName)
     local zn = AD().getZoneName(animal)
+    -- this writes the view itself, so navigate cannot see a zone page being left: a lit old zone goes dark here,
+    -- unless the animal is in that same zone (QA B6-12)
+    if state.view == "zone" and zn ~= state.zoneName then AT._unlightZone(win) end
     state.zoneName = zn
     state.view = zn and "zone" or "overview"
     navigate(win, "animal", nil, animal)
@@ -4058,6 +4350,54 @@ AT.startZoneCreate  = startZoneCreate
 AT.gpMoveCursor     = gpMoveCursor
 AT.gpConfirm        = gpConfirm
 AT.gpCancel         = gpCancel
+
+-- ============================================================================
+-- TICK WATCHER (like FurnitureTab.watch): the Animals tab can stop drawing without telling it (another World tab is
+-- picked, the window closes), so each tick a zone drawing in progress and a lit zone page are ended once the window
+-- is gone or its selected tab is no longer "animals". The selected tab is checked, not whether the drawer shows,
+-- because a folded half keeps its tab. (beast W28, W29)
+-- ============================================================================
+
+local function animalsTabGone(win)
+    if ZeD_WorldWindow.getWindow(WPN(win)) ~= win or win._activeTab ~= "animals" then return true end
+    -- a folded drawer half keeps its tab (_activeTab stays), but nothing of it shows or takes the mouse (QA B6-13)
+    local H = ZeD.Halves
+    return (H and H.foldedTab and H.foldedTab(win)) and true or false
+end
+
+function AT._watch()
+    if not (ZeD_WorldWindow and ZeD_WorldWindow.getWindow) then return end
+    local dw = AT._zoneDrawWin
+    if dw and animalsTabGone(dw) then AT.endZoneDraw() end
+    -- a rename or remove question left open on a tab that is no longer showing ends too (QA B6-11, B6-13)
+    local ew = AT._editWins
+    if ew then
+        local done = nil   -- (collected first, as below)
+        for win in pairs(ew) do
+            if animalsTabGone(win) then done = done or {}; done[#done + 1] = win end
+        end
+        if done then
+            for _, win in ipairs(done) do AT._editWins[win] = nil; AT._endZoneEdit(win) end
+        end
+    end
+    if AT._litWins then
+        local gone = nil   -- (collected first: the list is changed by the unlight, not while it is walked)
+        for win in pairs(AT._litWins) do
+            if animalsTabGone(win) then gone = gone or {}; gone[#gone + 1] = win end
+        end
+        if gone then
+            for _, win in ipairs(gone) do AT._unlightZone(win) end
+        end
+    end
+end
+
+if not AT._ticking then
+    AT._ticking = true
+    Events.OnTick.Add(function()
+        local ok, err = pcall(AT._watch)
+        if not ok and ZeD.logOnce then ZeD.logOnce("AnimalsTab: watch failed", err) end
+    end)
+end
 
 -- ============================================================================
 -- REGISTRATION

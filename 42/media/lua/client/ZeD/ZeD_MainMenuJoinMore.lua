@@ -374,9 +374,8 @@ function ZeD_MMBootstrap:prerender()
     UI.insetBox(self, bx, by, bw, bh)
     local ix, iw = bx + T.px(20), bw - T.px(40)
     local cy = by + T.px(18)
-    if b.host then
-        cy = cy + heading(self, s(b.host) .. " : " .. s(b.port), ix, cy, iw) + T.px(18)
-    end
+    -- (LJ35, Nov 27 2026: no host : port heading: vanilla's invite screen shows no address at all, and a player in
+    -- streamer mode must not see it drawn)
     local failed = not b.connecting
     statusLines(self, s(b.connectLabel and b.connectLabel.name), ix, cy, iw, failed and T.danger or T.accent, b.connecting)
     local label = b.connecting and getText("UI_Cancel") or getText("UI_btn_back")
@@ -486,6 +485,15 @@ function ZeD_MMSrvForm:prerender()
     local p = formScreen()
     local w, h = UI.placeOnTube(self, T.px(FORM_H))
     local addr = p and (s(p.ip) .. " : " .. s(p.port)) or ""
+    -- (LJ35, Nov 27 2026: streamer mode masks the address and port in the title and the heading, as the server form
+    -- masks its fields; the game's option or the server list's tick)
+    local mpui = ms() and ms().multiplayer
+    local tick = mpui and mpui.showIPAddressesTickBox
+    local core = getCore and getCore()
+    local sm = core and core.getOptionStreamerMode and core:getOptionStreamerMode()
+    if p and (sm or (tick and tick:isSelected(1))) then
+        addr = string.rep("*", #s(p.ip)) .. " : " .. string.rep("*", #s(p.port))
+    end
     self.title = ZeD.tr("UI_ZeD_Join_TitleConnect", addr)
     self.titleStats = {}
     ZeD_Window.prerender(self)

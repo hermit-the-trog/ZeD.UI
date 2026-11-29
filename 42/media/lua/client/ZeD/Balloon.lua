@@ -46,7 +46,58 @@ local CHECK = { "......#", ".....##", "#...##.", "##.##..", ".###...", "..#...."
 local CROSS = { "#.....#", "##...##", ".##.##.", "..###..", ".##.##.", "##...##", "#.....#" }
 B.CHECK, B.CROSS = CHECK, CROSS
 
-local function T_() return ZeD.T end
+-- (Nov 15 2026, the director: "Can you make all tooltips regardless of theme light? The black tooltips ... hide too
+-- easy.") Every balloon draws in one light palette whatever the theme: the Light theme's near-black words on a light
+-- grey, framed in its strongest line. Everything else (sizes, faces, the scale) is the live theme's. While a balloon
+-- draws, ZeD.T is this palette, so a body that draws itself (the loot card's) reads it too.
+local LIGHT = {
+    surf1 = { r = 0.80, g = 0.80, b = 0.80, a = 1 },
+    surf2 = { r = 0.84, g = 0.84, b = 0.84, a = 1 },
+    surf3 = { r = 0.76, g = 0.76, b = 0.76, a = 1 },
+    border = { r = 0.46, g = 0.46, b = 0.46, a = 1 },
+    borderS = { r = 0.26, g = 0.26, b = 0.26, a = 1 },
+    text = { r = 0.047, g = 0.047, b = 0.047, a = 0.95 },
+    textHead = { r = 0.02, g = 0.02, b = 0.02, a = 1 },
+    textSec = { r = 0.047, g = 0.047, b = 0.047, a = 0.72 },
+    textDim = { r = 0.047, g = 0.047, b = 0.047, a = 0.72 },
+    -- (Nov 17 2026, QA on the light over-head notes: the old dark green and red, 2A5511 and 7A2A11, both read as
+    -- near-black on the light grey. The status marks are now a clearly green and a clearly red, each over 3:1 on
+    -- surf1 for a mark; the words keep their own darker positiveText / dangerText.)
+    positive = { r = 0x1E / 255, g = 0x7D / 255, b = 0x22 / 255, a = 1 },
+    positiveText = { r = 0x20 / 255, g = 0x4A / 255, b = 0x0C / 255, a = 1 },
+    danger = { r = 0xC0 / 255, g = 0x1C / 255, b = 0x1C / 255, a = 1 },
+    dangerText = { r = 0x7A / 255, g = 0x2A / 255, b = 0x11 / 255, a = 1 },
+    warning = { r = 0x6B / 255, g = 0x55 / 255, b = 0x10 / 255, a = 1 },
+    info = { r = 0x1A / 255, g = 0x55 / 255, b = 0x66 / 255, a = 1 },
+}
+B.LIGHT = LIGHT
+local _live = nil   -- (the theme's own tokens while a balloon draws)
+local LT = setmetatable({}, { __index = function(_, k)
+    local v = LIGHT[k]
+    if v ~= nil then return v end
+    local src = _live or ZeD.T
+    return src and src[k]
+end })
+local function T_() return (_live ~= nil) and LT or ZeD.T end
+-- a color a caller took from the live theme (a line's T.textDim) is drawn as the palette's own
+local function lightOf(c)
+    local src = _live
+    if not (src and c) then return c end
+    for k, v in pairs(LIGHT) do if src[k] == c then return v end end
+    return c
+end
+-- run fn with the palette in place of ZeD.T (nested calls keep the outer swap)
+local function inLight(fn, ...)
+    if _live ~= nil then return fn(...) end
+    _live = ZeD.T
+    ZeD.T = LT
+    local ok, a, b, c, d = pcall(fn, ...)
+    ZeD.T = _live
+    _live = nil
+    if not ok then print("[ZeD] Balloon: " .. tostring(a)); return nil end
+    return a, b, c, d
+end
+B.inLight = inLight
 local function px(n) return ZeD.T.px(n) end
 local function fontOf(k) return ZeD.T["font" .. k] or ZeD.T.fontF2 end
 local function fh(k) return ZeD.TM:getFontHeight(fontOf(k)) end
@@ -481,7 +532,7 @@ function B.drawMark(p, kind, x, y, c)
 end
 
 -- the tail on box (panel px, with the screen's placement shifted by ox, oy)
-local function drawTail(p, box, pl, ox, oy)
+local function drawTailRaw(p, box, pl, ox, oy)
     local T = T_()
     local fill, edge = T.surf2, T.borderS
     local cell, n = pl.cell, B.TAIL
@@ -503,6 +554,7 @@ local function drawTail(p, box, pl, ox, oy)
         -- the frame under the tail's base opens into the box
         local oyy = down and (box.y + box.h - bwPx) or box.y
         rect(p, x0 + bwc * cell, oyy, (n - 2 * bwc) * cell, bwPx, fill)
+        return x0, down and (box.y + box.h) or (box.y - n * cell), n * cell, n * cell
     else
         local y0 = B.tailOrigin(sbox, pl, bwc) - oy
         local left = pl.side == "right"   -- a balloon right of its control has the tail on its left edge
@@ -516,6 +568,7 @@ local function drawTail(p, box, pl, ox, oy)
         end
         local oxx = left and box.x or (box.x + box.w - bwPx)
         rect(p, oxx, y0 + bwc * cell, bwPx, (n - 2 * bwc) * cell, fill)
+        return left and (box.x - n * cell) or (box.x + box.w), y0, n * cell, n * cell
     end
 end
 
@@ -523,6 +576,8 @@ local function stColor(st)
     local T = T_()
     if st == "ok" then return T.positiveText or T.positive end
     if st == "bad" then return T.dangerText or T.danger end
+    -- (the farm plot's orange water level and its next phase: ZeD_SpecialTip.lua, Nov 23 2026)
+    if st == "warn" then return T.warning or T.text end
     return T.text
 end
 B.stColor = stColor
@@ -533,7 +588,7 @@ end
 
 --- Draw the box and its words at (x, y) in panel px, with no tail (ZeD_Tooltip, and the body of every
 --- balloon). Returns the layout.
-function B.drawBox(p, c, x, y, lay)
+local function drawBoxRaw(p, c, x, y, lay)
     local T = T_()
     lay = lay or B.layout(c)
     local w, h = lay.w, lay.h
@@ -544,11 +599,17 @@ function B.drawBox(p, c, x, y, lay)
     return lay
 end
 
+-- (the palette in place while they draw: the director's light tooltips, above)
+local function drawTail(p, box, pl, ox, oy) return inLight(drawTailRaw, p, box, pl, ox, oy) end
+function B.drawBox(p, c, x, y, lay) return inLight(drawBoxRaw, p, c, x, y, lay) end
+
 function B.drawWords(p, c, x, y, lay)
     local T = T_()
     local cy = y + lay.padY
     local tk = lay.tk
     local headC = lay.plain and T.text or T.textHead
+    -- c.titleColor: a title whose color says something (a dead plant's title in the bad color: ZeD_SpecialTip.lua)
+    if c.titleColor then headC = lightOf(c.titleColor) or headC end
     local pathC = T.textSec or T.textDim
     for _, ln in ipairs(lay.tLines) do
         for _, wd in ipairs(ln) do
@@ -580,7 +641,7 @@ function B.drawWords(p, c, x, y, lay)
         if above then cy = cy + lay.gapT end
         for _, ln in ipairs(lay.lines) do
             local src = c.lines and c.lines[ln.src]
-            local col = (type(src) == "table" and src.color) or T.text
+            local col = lightOf((type(src) == "table" and src.color)) or T.text
             text(p, ln.s, x + lay.padX, cy, col, ln.k)
             cy = cy + fh(ln.k) + lay.lead
         end
@@ -675,6 +736,8 @@ function B.dismiss()
 end
 
 local _box = { x = 0, y = 0, w = 0, h = 0 }
+B._cover = { p = nil, t = -1e9, x0 = 0, y0 = 0, x1 = 0, y1 = 0 }
+B.COVER_MS = 50   -- a cover drawn longer ago than this is from a frame before (the window's line is whole again)
 
 --- Draw the balloon for content on panel p, pointing at the control's rectangle a (screen px).
 --- opts = { key, prio (2 for the menus), since, owner (whose balloon it is: B.redrawHeld), noClaim }.
@@ -688,12 +751,29 @@ function B.draw(p, c, a, pref, opts)
     -- (opts.bounds { x, y, w, h }, screen px: the box stays inside them, as a window's overlay clips at its edges;
     -- punch list 230, a trait's card at the ID card's foot was cut off by the window's lower edge)
     local bd = opts.bounds
-    local pl = bd and B.place(lay, a, pref or "above", bd.x, bd.y, bd.w, bd.h) or B.place(lay, a, pref or "above")
+    -- opts.place: a placement the caller worked out itself, the same fields B.place returns (the hover facts of a
+    -- trough or farm plot keep off the character: ZeD_SpecialTip.lua, Nov 23 2026)
+    local pl = opts.place
+    if not pl then pl = bd and B.place(lay, a, pref or "above", bd.x, bd.y, bd.w, bd.h) or B.place(lay, a, pref or "above") end
     local ox, oy = p:getAbsoluteX(), p:getAbsoluteY()
     local x, y = pl.x - ox, pl.y - oy
     B.drawBox(p, c, x, y, lay)
     _box.x, _box.y, _box.w, _box.h = x, y, lay.w, lay.h
-    drawTail(p, _box, pl, ox, oy)
+    -- the balloon's cover in screen px: the box with its shadow (one hairline right and down), then the tail
+    -- (B.lineAround: a window's structure line drawn after its children skips it; Hermit, Nov 28 2026)
+    local u = ZeD.T.hair
+    local cv = B._cover
+    cv.p, cv.t = p, now()
+    cv.x0, cv.y0, cv.x1, cv.y1 = pl.x, pl.y, pl.x + lay.w + u, pl.y + lay.h + u
+    -- (QA B12) opts.noTail: a caption with no pointer, as the wheels' approved look (zed_wheels_v1: centered over the
+    -- ring); the tail pointed at the top slice whatever the wheel named
+    if not opts.noTail then
+        local tx, ty, tw, th = drawTail(p, _box, pl, ox, oy)
+        if tx then
+            cv.x0, cv.y0 = math.min(cv.x0, tx + ox), math.min(cv.y0, ty + oy)
+            cv.x1, cv.y1 = math.max(cv.x1, tx + ox + tw), math.max(cv.y1, ty + oy + th)
+        end
+    end
     -- the slot
     local t = now()
     if S.key ~= key then
@@ -722,6 +802,27 @@ function B.redrawHeld(owner, p)
     if S.owner ~= owner or not S.content or not B.held() then return false end
     if now() - S.t < 4 then return true end   -- (drawn this frame already: the overlay and a hint layer both ask)
     return B.draw(p, S.content, S.anchor, S.pref, { key = S.key, prio = S.prio, since = S.since, owner = owner }) ~= nil
+end
+
+--- A window's vertical structure line from y0 to y1 at x (window px, w wide), drawn by the window after its
+--- children: it leaves out the rows a balloon drawn this frame inside win covers, so the balloon sits over the
+--- line (Hermit, Nov 28 2026: the drawer's divider ran through hints and cards). Returns the pieces drawn.
+function B.lineAround(win, x, y0, y1, w, a, r, g, b)
+    local cv = B._cover
+    local ax, ay = win:getAbsoluteX(), win:getAbsoluteY()
+    local cut = cv.p and now() - cv.t <= B.COVER_MS and ZeD.Atoms and ZeD.Atoms.isAncestor(win, cv.p)
+        and ax + x < cv.x1 and ax + x + w > cv.x0
+    if not cut then
+        if y1 > y0 then win:drawRect(x, y0, w, y1 - y0, a, r, g, b) end
+        return 1
+    end
+    local c0, c1 = cv.y0 - ay, cv.y1 - ay
+    local n = 0
+    local e = math.min(y1, c0)
+    if e > y0 then win:drawRect(x, y0, w, e - y0, a, r, g, b); n = n + 1 end
+    local s = math.max(y0, c1)
+    if y1 > s then win:drawRect(x, s, w, y1 - s, a, r, g, b); n = n + 1 end
+    return n
 end
 
 --- The room a balloon for c takes above a control: its height and the tail (the belt stacks the game's
