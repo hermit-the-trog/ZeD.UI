@@ -648,7 +648,7 @@ def lumberjack():
         b.cut(M().rect(x, y, w, 1), 0.3)
     b.relief(M().ellipse(15.5, 23.0, 2.6, 3.2), height=2.0, bevel=1.2, on=lg, mat="bronze", polish=0.4)
     b.cut(M().ellipse(15.5, 23.0, 1.6, 2.0).get() & ~M().ellipse(15.5, 23.0, 0.9, 1.2).get(), 0.25)
-    b.ribbon("TIMBER")
+    b.ribbon("LUMBER")                                                           # (Hermit, Nov 28 2026: LUMBER, not TIMBER)
     return b
 
 
