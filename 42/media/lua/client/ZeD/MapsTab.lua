@@ -599,6 +599,19 @@ local function savedStyle(md)
     return (md.ZeD_MapPaper == true) and "paper" or "survey"
 end
 
+-- A kept unfolded map shown again: as a new one opens (createChildren), on the character's saved style
+-- (it may have changed on the drawer's map since) and centered on him.
+function ZeD_WorldMap:_reopen()
+    local md = self.playerObj and self.playerObj:getModData() or nil
+    local want = savedStyle(md)
+    if self.style ~= want then self:applyStyle(want) end
+    if self.playerObj then
+        self.mapAPI:centerOn(self.playerObj:getX(), self.playerObj:getY())
+        self:_zoomTo(self.paper and 15.0 or 18.0)
+    end
+    self._annotationsLoaded = false
+end
+
 function ZeD_WorldMap:createChildren()
     local md = self.playerObj and self.playerObj:getModData() or nil
     self:applyStyle(savedStyle(md))
@@ -1803,6 +1816,24 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
     -- again a second later (the tab still showing, or its next show), not kept
     -- "unavailable" for the World window's life (QA B13, Nov 27 2026).
     local retry = win._worldMapFailed and getTimestampMs() - (win._worldMapFailedAt or 0) >= MAP_RETRY_MS
+    -- The unfolded window's world map is made once and kept (vanilla keeps its one ISWorldMap too): each
+    -- map loads its own street lookup, and the engine keeps every map's symbols listening, so a fresh map
+    -- per unfold cost about 3 MB that never came back (QA memory runs, Nov 29 2026). A paper map is
+    -- bound to its item and is made fresh as before.
+    local spare = win._worldMapPanelSpare
+    if not win._worldMapPanel and spare and not win._mapPaperItem and Ext.isPopout(win, panel) then
+        win._worldMapPanelSpare = nil
+        local ok = pcall(function()
+            spare._parentWin = win
+            spare:setX(x); spare:setY(mapY); spare:setWidth(w); spare:setHeight(mapH)
+            panel:addChild(spare)
+            spare:setVisible(true)
+            spare:_reopen()
+            win._worldMapPanel = spare
+            Ext.mapMade(spare, win)
+        end)
+        if not ok then win._worldMapPanel = nil end   -- (then a fresh one, below)
+    end
     if not win._worldMapPanel and (win._mapPaperItem or not win._worldMapFailed or retry) then
         local ok, err = pcall(function()
             local mp = ZeD_WorldMap:new(x, mapY, w, mapH, win._playerObj)
@@ -2681,6 +2712,10 @@ function ZeD.MapsTab.closePopout(win, keepWorld)
     -- restore the drawer's parked ones.
     local big = win._worldMapPanel
     if big then pcall(function() big:setVisible(false) end) end
+    -- (the world map is kept for the next unfold, out of the pop-out that is going: render() above)
+    if big and not paper and big._isPopoutMap and not big._paperItem then
+        if pcall(function() big:detachFromParent() end) then win._worldMapPanelSpare = big end
+    end
     if win._mapTextEntry then pcall(function() win._mapTextEntry:setVisible(false) end) end
     win._worldMapPanel = win._worldMapPanelInline
     win._worldMapPanelInline = nil
