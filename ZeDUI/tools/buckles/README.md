@@ -69,7 +69,7 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **Security:** a wide oval silver plate in place of the round one, so SECURITY sits inside the plate; the star a touch smaller.
   - **Angler:** the field antiqued dark (patina), as a trophy buckle's, so the polished bass stands off it; the bass leaps a little more (20 degrees); a band of turquoise enamel water under the fish, its top rolling in long low waves (the director), in place of the arc under the fish, which read as a stray bar. The jaw opens low on the head, under the eye, as a bass's does.
   - **Forge:** a narrower anvil, its horn shorter, the waist and foot in step (the director: "too wide ... the proportions are off").
-  - **Security:** a black flashlight, its lens lit, left of the star, and a black walkie-talkie with a red talk light right of it.
+  - **Security:** five stars: the big one in the middle and two smaller ones each side, stepping down and out (the director, after a flashlight and walkie-talkie were tried).
   - **Kentucky:** KENTUCKY on a Kentucky blue ribbon in white letters.
   - **Police:** a silver laurel sprig curving up each side of the star, a two-tone badge's wreath.
   - **A little colour** (the director): Ranger's pines in green enamel, Farmer's barn in barn red, a turquoise stone in Rancher's steer brow, Welder's lens in dark green welding glass, Construction's hard hat in safety yellow. `green` and `yellow` are new ramps, last in `RAMPS`.

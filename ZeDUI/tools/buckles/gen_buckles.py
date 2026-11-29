@@ -266,22 +266,13 @@ def constructionworker():
 
 def securityguard():
     b = make_plate("securityguard")
-    b.relief(M().poly(star_pts(C, 15.5, 10, 4.1)), height=2.2, pyramid=True, polish=1.0)
-    b.dome(C, 15.5, 2.0, 2.0, height=0.7, on="current")
-    # (Hermit, Nov 28 2026: "a flashlight on one side and a radio on the other side") the night watch's kit
-    on = FIELD_H + 0.3
-    b.relief(M().rect(9.5, 10, 5, 4), height=1.8, bevel=1.0, on=on, mat="black", polish=1.0)        # flashlight: the head
-    b.relief(M().rect(10.5, 14, 3, 10), height=1.6, bevel=1.0, on=on, mat="black", polish=0.9)       # the barrel
-    b.relief(M().rect(10, 9, 4, 1), height=2.0, bevel=0.6, on=on, mat="goldplate", flat=True, polish=1.0)   # the lens, lit
-    for x in (10, 11, 12, 13): b.lock[(x, 9)] = 7
-    b.dome(12, 16.5, 0.8, 0.8, height=0.5, on="current", mat="silver")                              # its switch
-    for y in (19, 21): b.cut(M().rect(11, y, 2, 1).get(), 0.3)                                       # the grip
-    b.relief(M().rect(43.5, 6.5, 1, 6), height=1.2, bevel=0.6, on=on, mat="black", flat=True)       # radio: the aerial
-    radio = M(); radio.d.rounded_rectangle([42 * SS, 11 * SS, 48 * SS - 1, 24 * SS - 1], radius=1 * SS, fill=255)
-    b.relief(radio, height=1.8, bevel=1.0, on=on, mat="black", polish=0.9)
-    for y in (13, 15, 17): b.cut(M().rect(43, y, 4, 1).get(), 0.35)                                  # the speaker grille
-    b.dome(46, 20.5, 0.8, 0.8, height=0.5, on="current", mat="red")                                 # the talk light
-    b.lock[(46, 20)] = 6
+    b.relief(M().poly(star_pts(C, 15.0, 9.2, 3.8)), height=2.2, pyramid=True, polish=1.0)
+    b.dome(C, 15.0, 1.9, 1.9, height=0.7, on="current")
+    # (Hermit, Nov 28 2026: "just put 5 stars, 1 big star and then 2 on each side of the big star") two smaller stars
+    # each side of the big one, stepping down and out in an arc
+    for sgn in (-1, 1):
+        for (dx, y, R, r) in ((13.5, 17.0, 3.8, 1.6), (19.0, 20.0, 3.0, 1.25)):
+            b.relief(M().poly(star_pts(C + sgn * dx, y, R, r)).get() & b.field, height=1.4, bevel=0.7, polish=1.0)
     b.ribbon("SECURITY", y=27)
     return b
 
