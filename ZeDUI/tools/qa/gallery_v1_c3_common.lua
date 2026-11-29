@@ -45,6 +45,19 @@ function C.make(tag, maxMs)
             return st.same >= 30
         end, fn)
     end
+    -- (Nov 29 2026, the 1.0 gallery: "they're all shot from the same zoom level") the camera to zoom z, one step at a
+    -- time, then a second to settle
+    function Q.zoomTo(z)
+        local st = { left = nil }
+        Q.waitFor(5, 1200, function()
+            if st.left == nil then st.left = math.floor((C.core:getZoom(C.pn) - z) / 0.25 + 0.5) end
+            if st.left == 0 then return true end
+            C.core:doZoomScroll(C.pn, (st.left > 0) and -1 or 1)
+            st.left = (st.left > 0) and (st.left - 1) or (st.left + 1)
+            return st.left == 0
+        end)
+        Q.step(60, function() Q.say("zoom " .. tostring(C.core:getZoom(C.pn))) end)
+    end
     function Q.mark() Q.backAt = #Q.list + 1 end
     function Q.notTaken(name, why) Q.missed[#Q.missed + 1] = name; Q.say("not taken: " .. name .. " (" .. tostring(why) .. ")") end
     -- extras: { { label, window }, ... } logged with the ZeD windows

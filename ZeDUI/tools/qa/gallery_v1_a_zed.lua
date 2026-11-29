@@ -252,8 +252,8 @@ end)
 
 if want("08") then
 -- ===================================================================== 08 the introduction
-Q.step(10, function() G1.tp(S.P.smoke, "SE"); S.openPair() end)
-Q.zoomTo(1.0)
+Q.step(10, function() G1.at("intro", Q); S.openPair() end)
+Q.zoomTo(G1.FRAME.intro.z)
 Q.step(20, function()
     local c, w = S.CW(), S.WW()
     local ct, wt = S.firstTab(c and c._tabStripPanel), S.firstTab(w and w._actionTabStrip)
@@ -268,7 +268,7 @@ end
 if want("01") then
 -- ===================================================================== 17 (and 01) inventory and loot
 Q.step(10, function()
-    G1.tp(S.P.stock, "SE")
+    G1.at("shelf", Q)
     G1.fillShelf(Q)
     G1.giveApples(Q)
 end)
@@ -276,6 +276,7 @@ Q.step(60, function()
     S.charTab("loot"); S.worldTab("loot")
     if G1.shelf then S.WWm.selectContainer(G1.shelf.inv, 120, S.pn) end
 end)
+Q.zoomTo(G1.FRAME.shelf.z)
 Q.waitFor(10, 600, function() return S.oneSource() end, function() end)
 Q.step(20, function() if G1.shelf then S.WWm.selectContainer(G1.shelf.inv, 120, S.pn) end end)
 Q.step(40, function() Q.say("apple stack opened: " .. tostring(S.openStack("Base.Apple", true))) end)
@@ -291,7 +292,7 @@ Q.still(10, function()
     if n and n >= 3 then Q.say("open stack: Apple (" .. n .. ")"); if want("17") then Q.shot("g1_17_zed") end
     else Q.notTaken("g1_17_zed", "no open apple stack of three (" .. tostring(n) .. ")") end
 end)
-Q.zoomTo(0.75)
+Q.zoomTo(G1.FRAME.shelf.z01)
 Q.step(10, function() S.clearChar() end)
 Q.still(10, function()
     Q.say("01: the same moment as g1_17_zed, closer (zoom 0.75), for the before-and-after spread; if g1_17 reads at 116 x 65, 01 = 17's pair")
@@ -303,7 +304,8 @@ end
 
 if want("21") then
 -- ===================================================================== 21 the Equipment tab
-Q.step(10, function() G1.tp(S.P.smoke, "SE"); S.charOnly() end)
+Q.step(10, function() G1.at("doll", Q); S.charOnly() end)
+Q.zoomTo(G1.FRAME.doll.z)
 Q.waitFor(10, 120, function() return S.charTab("equip") end, function() end)
 Q.step(20, function() pcall(function() ZeD.EquipDoll.setView("doll") end) end)
 Q.step(30, function() S.clearChar() end)
@@ -314,7 +316,8 @@ end
 if want("26") then
 -- ===================================================================== 26 the Health tab, a bandaged scratch
 -- (Nov 18 2026: with 21 skipped (the pitch retake), its move to the forecourt and the Character window alone come here)
-if not want("21") then Q.step(10, function() G1.tp(S.P.smoke, "SE"); S.charOnly() end) end
+Q.step(10, function() G1.at("health", Q); S.charOnly() end)
+Q.zoomTo(G1.FRAME.health.z)
 Q.step(5, function() G1.wound(Q, true) end)
 Q.waitFor(10, 120, function() return S.charTab("health") end, function() end)
 Q.step(20, function()
@@ -360,9 +363,10 @@ Q.step(5, function()
     S.p:setZombieKills(23)
     S.p:getModData()["Fav:Crowbar"] = 23
     Q.say("skills " .. table.concat(lv, " ") .. " | kills " .. S.p:getZombieKills())
-    G1.tp(S.P.smoke, "SE")
+    G1.at("skills", Q)
     S.charOnly()
 end)
+Q.zoomTo(G1.FRAME.skills.z)
 Q.waitFor(10, 120, function() return S.charTab("identity") end, function() end)
 -- tall along the left edge, from the top to just above the belt
 Q.step(30, function()
@@ -396,13 +400,14 @@ end
 if want("35") then
 -- ===================================================================== 35 cooking
 Q.step(10, function()
-    G1.tp(S.P.clerk, "SE")
+    G1.at("cook", Q)
     S.p:getModData().ZeD_CookDishes = {}
     local pot = S.add("Base.Pot")
     pcall(function() local fc = pot:getFluidContainer(); fc:addFluid(Fluid.Water, fc:getCapacity()) end)
     S.add("Base.Carrots"); S.add("Base.Potato"); S.add("Base.Cabbage")
     S.charOnly()
 end)
+Q.zoomTo(G1.FRAME.cook.z)
 Q.step(70, function() S.rescan() end)
 Q.waitFor(10, 600, function() return S.charTab("cooking") end, function(ok) if not ok then Q.say("note: no Cooking tab in the strip") end end)
 Q.waitFor(10, 600, function() return S.cookDrawn() end, function() end)
@@ -447,13 +452,13 @@ if want("25") then
 -- ===================================================================== 25 moodles, three places
 Q.step(10, function()
     S.closePair()
-    G1.tp(S.P.smoke, "SE")
+    G1.at("moodles", Q)
     pcall(function() S.p:setGodMod(false) end)
     S.hold()
     Events.OnTick.Add(S.hold)
     S.holding = true
 end)
-Q.zoomTo(1.0)
+Q.zoomTo(G1.FRAME.moodles.z)
 for _, place in ipairs({ { 2, "left" }, { 3, "bottom" }, { 1, "right" } }) do
     Q.step(10, function() pcall(function() ZeD.Settings.moodlePlaceOption:setValue(place[1]) end) end)
     Q.step(90, function() S.unhover(); S.hoverStress() end)

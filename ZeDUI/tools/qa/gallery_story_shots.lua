@@ -893,7 +893,7 @@ if want("10") then
         ST.tpSq(P.clerk)
         say("queue zombies: " .. ST.queueZombies(true))
     end)
-    S.zoomTo(0.75)
+    S.zoomTo(0.5)   -- (Nov 29 2026, the director: vary the composition) close on the counter and the line
     S.step(60, function()
         ST.face(Z.dirTo(P.queueDir))
         for _, z in ipairs(ST.A.queue) do pcall(function() z:faceLocation(P.clerk[1] + 0.5, P.clerk[2] + 0.5) end) end
@@ -905,12 +905,14 @@ end
 if want("11") then
     local M11 = {}
     S.step(10, function()
-        ST.gt:setTimeOfDay(16.0)
+        ST.gt:setTimeOfDay(18.5)   -- (Nov 29 2026: the end of the shift, the light going warm)
         ST.queueZombies(false)
         if ST.need then ST.need({ { "Base.CigaretteSingle", 1 }, { "Base.Lighter", 1 } }) end   -- (Nov 29 2026)
         Z.closePair()
-        ST.tpSq(P.smoke)
-        ST.face("SE")
+        -- (Nov 29 2026, the director: "Make the shots interesting") out front at the west end of the store, under the
+        -- awning's end, looking out over the lot, not the smoke spot every other picture used
+        ST.tpSq({ P.centre[1] - 6, P.centre[2] + 7 })
+        ST.face("S")
         Z.lightBlue()
         -- god mode clears the stats every tick: held while the beat lasts, so the right edge
         -- shows a few moodles (stressed, peckish, thirsty, bored) and the hover is on one of them

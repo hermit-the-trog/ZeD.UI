@@ -356,6 +356,34 @@ function G1.tp(q, dir)
     pcall(function() STORY.tpSq(q) end)
     pcall(function() G1.p:setDir(IsoDirections[dir or "SE"]) end)
 end
+-- (Nov 29 2026, the 1.0 gallery; the director: "composition matters, and they're all shot from the same zoom level.
+-- There's nothing interesting going on ... Just vary the composition.") Each picture of set A gets its own frame, picked
+-- from QA's location scout of the Fossoil (gallery_v2_scout.lua): a spot (from the store's centre, or a story spot), the
+-- way Angel faces, the hour and the zoom. Both halves (ZeD and vanilla) use the same frame, so a compare pair matches.
+-- Kept clear of the pump canopy (its roof is cut away over Angel and leaves a dark blot) and the car wash's open bay.
+G1.FRAME = {
+    intro   = { off = { 0, 7 },   dir = "S",  h = 8.5,   z = 0.5,  note = "under the FOSSOIL awning by the door, early morning" },
+    shelf   = { spot = "stock",   dir = "SE", h = 14.0,  z = 0.75, z01 = 0.5, note = "inside at the shelf, the store cut away round him" },
+    doll    = { off = { 16, 11 }, dir = "SW", h = 12.5,  z = 0.5,  note = "between the red car and the taxi by the picnic tables, noon" },
+    health  = { off = { 9, -10 }, dir = "SE", h = 17.0,  z = 0.5,  note = "on the grass behind the store, the zombie he put down nearby, late afternoon" },
+    skills  = { off = { 12, -6 }, dir = "SW", h = 10.0,  z = 1.0,  note = "at the store's back corner, the striped awning across the lot" },
+    cook    = { spot = "clerk",   dir = "E",  h = 18.0,  z = 0.5,  note = "behind the counter, evening" },
+    moodles = { off = { 13, 7 },  dir = "SW", h = 19.25, z = 0.5,  note = "at the picnic table by the store's east wall, the evening light" },
+}
+-- the frame's square, Angel moved there facing its way, the hour set; returns the frame (its zoom is the caller's
+-- Q.zoomTo, so the zoom steps run in the script's own order)
+function G1.at(key, Q)
+    local f = G1.FRAME[key]
+    if not f then return nil end
+    local P = STORY and STORY.P
+    local q = nil
+    if f.spot and P then q = P[f.spot]
+    elseif f.off and P and P.centre then q = { P.centre[1] + f.off[1], P.centre[2] + f.off[2] } end
+    G1.tp(q, f.dir)
+    pcall(function() STORY.day(f.h) end)
+    if Q then Q.say(string.format("frame %s: %s | %s facing %s, %.2f h, zoom %.2f", key, f.note, q and (q[1] .. "," .. q[2]) or "?", f.dir, f.h, f.z)) end
+    return f
+end
 
 -- ===================================================================== picture 17's shelf
 -- the shelf nearest the stock spot that the spot reaches (ties: the smaller x, then y)

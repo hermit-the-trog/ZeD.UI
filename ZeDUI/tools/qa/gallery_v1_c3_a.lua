@@ -85,6 +85,7 @@ Q.step(10, function()
 end)
 
 -- ===================================================================== 60 Two-Way Radios (behind the counter)
+Q.zoomTo(0.5)   -- (Nov 29 2026: close in behind the counter, the radio in his hand)
 Q.step(5, function()
     C3.go(Q, "clerk", "SE")
     C3.pairOpen()

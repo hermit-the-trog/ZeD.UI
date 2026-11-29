@@ -12,7 +12,10 @@
 --   GV1P.side(S, list)  each { label, window, "left" | "right" } to that screen edge (24 px in), logged
 GV1P = GV1P or {}
 local P = GV1P
-P.K = { ax = 12029, ay = 7080, room = "kitchen", r = 6, dir = "SE" }
+-- (Nov 29 2026, the 1.0 gallery; the director: "Make the shots interesting.") Set C1 already shoots in the West Point
+-- kitchen; set B (crafting, building, the pad's wheels) moves to the grocery on West Point's main street (11985,6913,
+-- gallery_v1_c1_store.lua's place), among its aisles. P.kitchen keeps its name; the room it looks for is the grocery.
+P.K = { ax = 11985, ay = 6913, room = "grocery", r = 6, dir = "SW" }
 P.SIDES = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 function P.roomName(sq)
     local r = sq and sq:getRoom()
@@ -83,7 +86,7 @@ function P.clearZombies(x, y, rad)
 end
 function P.kitchen(S)
     S.step(5, function()
-        S.say("to the West Point kitchen (" .. P.K.ax .. "," .. P.K.ay .. ")")
+        S.say("to the West Point " .. P.K.room .. " (" .. P.K.ax .. "," .. P.K.ay .. ")")
         GV1.moveTo(S, P.K.ax + 0.5, P.K.ay + 0.5, 0)
         S.kt0 = getTimestampMs()
     end)
@@ -100,7 +103,7 @@ function P.kitchen(S)
         local ok, n = pcall(P.clearZombies, s.x, s.y, 30)
         local okP, eP = pcall(P.power, S, true)
         S.placed = "kitchen " .. s.x .. "," .. s.y
-        S.say("place: the kitchen of the house at 12021-12033,7078-7090 (West Point), square " .. s.x .. "," .. s.y
+        S.say("place: the " .. P.K.room .. " at West Point, near " .. P.K.ax .. "," .. P.K.ay .. ", square " .. s.x .. "," .. s.y
             .. " room " .. tostring(P.roomName(getCell():getGridSquare(s.x, s.y, 0))) .. " | " .. tostring(ok and n or "?")
             .. " zombies within 30 squares taken out | grid power on " .. tostring(okP) .. (okP and "" or (" ERR " .. tostring(eP))))
     end)
