@@ -1713,21 +1713,33 @@ function X.bandChecks()
             K.short(dbad) .. ((not moved) and " (the order would not change with " .. #l2 .. " mod(s) on: the order half not staged)" or ""))
         -- MM62: the pending line's words
         local bad = {}
+        -- (Nov 28 2026, Build: with Better Mod Experience's sorting on, ModSupport/BetterModExperience.lua adds
+        -- UI_ZeD_BME_SortsOnAccept ("%1 sorts the load order on Accept.") after the words: the bare words, or the
+        -- words and that sentence while BME is on)
+        local bmeOn = false
+        pcall(function() bmeOn = getActivatedMods():contains("BetterModExperience") end)
+        local bmeTail = K.tr("UI_ZeD_BME_SortsOnAccept", "")
+        local function words(got, want)
+            if got == want then return true end
+            if not (bmeOn and type(got) == "string" and type(want) == "string") then return false end
+            if got:sub(1, #want + 1) ~= want .. " " then return false end
+            return bmeTail ~= "" and got:sub(-#bmeTail) == bmeTail
+        end
         local want1 = K.tr("UI_ZeD_Mods_PendingReload", K.tr("UI_ZeD_Mods_TurnedOnOne", 1))
-        if keep.p1 ~= want1 then bad[#bad + 1] = "one on: \"" .. tostring(keep.p1) .. "\"" end
+        if not words(keep.p1, want1) then bad[#bad + 1] = "one on: \"" .. tostring(keep.p1) .. "\"" end
         local fc, pr, rp = w._filesChanged, w._picksRefreshed, w._resetPending
         w._filesChanged = 2
         local f = w:pendingNow()
         w._filesChanged = nil
-        if f ~= K.tr("UI_ZeD_Mods_PendingFiles", 2) then bad[#bad + 1] = "files: \"" .. tostring(f) .. "\"" end
+        if not words(f, K.tr("UI_ZeD_Mods_PendingFiles", 2)) then bad[#bad + 1] = "files: \"" .. tostring(f) .. "\"" end
         if not pr then
             w._picksRefreshed = true
             local p = w:pendingNow()
-            if p ~= K.tr("UI_ZeD_Mods_PendingPicks") then bad[#bad + 1] = "picks: \"" .. tostring(p) .. "\"" end
+            if not words(p, K.tr("UI_ZeD_Mods_PendingPicks")) then bad[#bad + 1] = "picks: \"" .. tostring(p) .. "\"" end
             w._picksRefreshed = pr
             w._resetPending = "ZeDQA"
             local r = w:pendingNow()
-            if r ~= K.tr("UI_ZeD_Mods_PendingReset", "ZeDQA") then bad[#bad + 1] = "reset: \"" .. tostring(r) .. "\"" end
+            if not words(r, K.tr("UI_ZeD_Mods_PendingReset", "ZeDQA")) then bad[#bad + 1] = "reset: \"" .. tostring(r) .. "\"" end
         end
         w._filesChanged, w._picksRefreshed, w._resetPending = fc, pr, rp
         if w:pendingNow() ~= nil and not pr then bad[#bad + 1] = "a line left after: \"" .. tostring(w:pendingNow()) .. "\"" end

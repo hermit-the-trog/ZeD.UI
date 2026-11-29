@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/sw_base.txt  (Nov 28 2026, QA): the top-1,000 sweep's ZeD-OFF baseline for one batch (sw_base.lua):
+#   zedqa_mods_run.ps1 -ModList sw/<batch>_mods_list.txt -NoZeD -Mode fullscreen4k -Manifest sw_base.txt
+# (the batch's list gets ZeDQAShim added by sweep_chain.ps1 so the bridge runs with ZeD off)
+sw_base.lua | swb | timeout=240

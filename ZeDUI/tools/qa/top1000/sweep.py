@@ -1,0 +1,408 @@
+import sys, os, re, json, csv, subprocess, time, urllib.request, html as H
+# The top-1,000 sweep (Nov 28 2026, QA; Hermit: "if I woke up in the morning and everything was all QA'd and the list
+# was accurate for which is compatible and which is supported, I would be delighted"). Every entry of the audit's CSV
+# not in the "Works best with ZeD-GUI" collection run, in batches, each batch on at once with ZeD last, in game
+# (bx_mods.lua's checks, generated per batch); a batch whose run logged Lua errors runs again with ZeD OFF
+# (sw_base.lua) so a mod's own error is told from ZeD's. Steamcmd anonymous for what is not on this machine (Hermit's
+# OK, Nov 28 2026); E:'s Workshop folder (the director's subscriptions) is only ever read.
+#   sweep.py plan                 -> sw/plan.json (batches of the CSV's entries, most subscribed first)
+#   sweep.py prep <batch>         -> downloads, picks each item's mod, its requirements, writes sw/<batch>* files
+#   sweep.py parse <batch> <console> [base_console]  -> sw/<batch>_result.json (per mod: on, errors, ZeD in trace)
+#   sweep.py clean <batch>        -> deletes the batch's steamcmd downloads (not requirements other batches use)
+QA = os.path.expandvars(r"%USERPROFILE%\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa")
+SW = os.path.join(QA, "sw")
+CSV = os.path.expandvars(r"%USERPROFILE%\Zomboid\mods\ZeD-UI\ZeDUI\qa\audits\2026-11-28_top1000_b42.csv")
+E_WS = r"E:\Project Zomboid\SteamApps\workshop\content\108600"
+C_WS = r"C:\steamcmd\steamapps\workshop\content\108600"
+ROOTS = [E_WS, C_WS]
+STEAMCMD = r"C:\steamcmd\steamcmd.exe"
+GAME = 22
+BATCH = 45
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Accept-Language": "en-US,en;q=0.9"}
+os.makedirs(SW, exist_ok=True)
+
+
+def jload(p, d=None):
+    try:
+        return json.load(open(p, encoding="utf-8"))
+    except Exception:
+        return d
+
+
+def jsave(p, o):
+    json.dump(o, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def where(wsid):
+    for r in ROOTS:
+        if os.path.isdir(os.path.join(r, wsid, "mods")):
+            return r
+    return None
+
+
+def modinfo(folder):
+    """The mod.info Build 42.22 reads: the highest 42.x folder not above 42.22, else common/, else none (B41 only)."""
+    best, bv, above = None, None, False
+    try:
+        subs = os.listdir(folder)
+    except Exception:
+        return None
+    for d in subs:
+        m = re.match(r"^42(?:\.(\d+))?(?:\.\d+)?$", d)
+        if m and os.path.isfile(os.path.join(folder, d, "mod.info")):
+            v = int(m.group(1) or 0)
+            if v > GAME:
+                above = True
+                continue
+            if bv is None or v > bv:
+                best, bv = os.path.join(folder, d, "mod.info"), v
+    kind = "42" if best else None
+    if not best and os.path.isfile(os.path.join(folder, "common", "mod.info")):
+        best, kind = os.path.join(folder, "common", "mod.info"), "common"
+    if not best:
+        has_root = os.path.isfile(os.path.join(folder, "mod.info"))
+        return {"id": None, "b42": False, "why": ("only for a newer 42 than 42.22" if above else ("Build 41 files only" if has_root else "no mod.info"))}
+    t = open(best, encoding="utf-8", errors="replace").read()
+    g = lambda k: (re.search(r"^\s*%s\s*=\s*(.*?)\s*$" % k, t, re.M) or [None, None])[1]
+    req = [r.strip().lstrip("\\") for r in re.split(r"[,;]", g("require") or "") if r.strip().lstrip("\\")]
+    inc = [r.strip().lstrip("\\") for r in re.split(r"[,;]", g("incompatible") or "") if r.strip().lstrip("\\")]
+    return {"id": (g("id") or "").strip(), "name": (g("name") or "").strip(), "require": req, "incompatible": inc, "b42": True, "from": kind}
+
+
+def item_mods(wsid):
+    r = where(wsid)
+    if not r:
+        return None
+    out = []
+    p = os.path.join(r, wsid, "mods")
+    for d in sorted(os.listdir(p)):
+        mi = modinfo(os.path.join(p, d))
+        if mi:
+            mi["folder"] = d
+            out.append(mi)
+    return out
+
+
+def download(ids, log=None):
+    ids = [i for i in ids if not where(i)]
+    for k in range(0, len(ids), 20):
+        part = ids[k:k + 20]
+        args = [STEAMCMD, "+login", "anonymous"]
+        for i in part:
+            args += ["+workshop_download_item", "108600", i]
+        args += ["+quit"]
+        try:
+            r = subprocess.run(args, capture_output=True, text=True, timeout=3600)
+            if log is not None:
+                for ln in (r.stdout or "").splitlines():
+                    if "ERROR" in ln or "Success" in ln:
+                        log.append(ln.strip())
+        except Exception as e:
+            if log is not None:
+                log.append("steamcmd: " + str(e))
+
+
+def page(wsid):
+    cache = os.path.join(SW, "pages")
+    os.makedirs(cache, exist_ok=True)
+    cp = os.path.join(cache, wsid + ".json")
+    c = jload(cp)
+    if c is not None:
+        return c
+    try:
+        t = urllib.request.urlopen(urllib.request.Request("https://steamcommunity.com/sharedfiles/filedetails/?id=" + wsid, headers=UA), timeout=30).read().decode("utf-8", "replace")
+    except Exception as e:
+        return {"err": str(e), "requires": [], "title": None}
+    k = t.find('id="RequiredItems"')
+    blk = t[k:k + 8000] if k >= 0 else ""
+    req = [{"id": m.group(1), "title": H.unescape(m.group(2)).strip()} for m in
+           re.finditer(r'filedetails/\?id=(\d+)[^>]*>\s*<div class="requiredItem">\s*(.*?)\s*</div>', blk, re.S)]
+    tt = re.search(r'<div class="workshopItemTitle">(.*?)</div>', t, re.S)
+    gone = ("There was a problem accessing the item" in t) or ("File Not Found" in t and not tt)
+    c = {"requires": req, "title": H.unescape(tt.group(1)).strip() if tt else None, "gone": gone}
+    jsave(cp, c)
+    time.sleep(0.7)
+    return c
+
+
+def index():
+    """mod id -> Workshop item, over both Workshop folders (cached; rescanned for items not in the cache)."""
+    ip = os.path.join(SW, "index.json")
+    idx = jload(ip, {"items": {}})
+    for r in ROOTS:
+        if not os.path.isdir(r):
+            continue
+        for w in os.listdir(r):
+            if w in idx["items"] or not os.path.isdir(os.path.join(r, w, "mods")):
+                continue
+            ms = item_mods(w) or []
+            idx["items"][w] = [{"id": m["id"], "require": m.get("require", [])} for m in ms if m.get("b42") and m.get("id")]
+    jsave(ip, idx)
+    by = {}
+    for w, ms in idx["items"].items():
+        for m in ms:
+            by.setdefault(m["id"], []).append(w)
+    return idx, by
+
+
+def supported_ids():
+    d = os.path.expandvars(r"%USERPROFILE%\Zomboid\mods\ZeD-UI\42\media\lua\client\ZeD\ModSupport")
+    out = set()
+    for f in os.listdir(d):
+        if f.endswith(".lua"):
+            t = open(os.path.join(d, f), encoding="utf-8", errors="replace").read()
+            for m in re.finditer(r"ZeD\.ModSupport\s*\.\s*([A-Za-z0-9_]+)\s*=|ZeD\.ModSupport\s*\[\s*\"([^\"]+)\"\s*\]\s*=", t):
+                out.add(m.group(1) or m.group(2))
+    return out
+
+
+def plan():
+    rows = list(csv.DictReader(open(CSV, encoding="utf-8-sig")))
+    cw = {l.strip() for l in open(os.path.join(QA, "cw47_ws.txt"), encoding="utf-8") if l.strip().isdigit()}
+    todo, done = [], []
+    for r in rows:
+        mem = set((r.get("members") or "").replace(";", " ").replace(",", " ").split()) | {r["workshop_id"]}
+        e = {"n": int(r["n"]), "wsid": r["workshop_id"], "name": r["name"], "kind": r["kind"], "subs": r["subscribers"], "tags": r["tags"]}
+        (done if mem & cw else todo).append(e)
+    batches = []
+    for k in range(0, len(todo), BATCH):
+        batches.append({"batch": "sw%02d" % (len(batches) + 1), "entries": todo[k:k + BATCH]})
+    jsave(os.path.join(SW, "plan.json"), {"batches": batches, "in_collection_run": done})
+    print("entries to sweep:", len(todo), "in", len(batches), "batches;", "already in the collection run:", len(done))
+
+
+def words(s):
+    return {w for w in re.findall(r"[a-z0-9]+", (s or "").lower()) if len(w) > 1 and w not in ("b41", "b42", "42", "41", "mod", "the")}
+
+
+def pick(mods, title=""):
+    """An item's one mod to turn on: the one the others in it require, else one needing nothing else in it, the one
+    whose name shares most words with the item's title (a lite or extra variant shares fewer), else the shortest id."""
+    ok = [m for m in mods if m.get("b42") and m.get("id")]
+    if not ok:
+        return None
+    tw = words(title)
+    bad = ("lite", "addon", "add", "patch", "compat", "optional", "extra", "sandbox", "fix")
+    def score(m):
+        nw = words(m.get("name")) | words(m["id"])
+        same = words(m.get("name")) == tw
+        return (0 if same else 1, -len(nw & tw), len(nw - tw), sum(1 for b in bad if b in (m.get("name") or "").lower() or b in m["id"].lower()), len(m["id"]), m["id"])
+    ids = {m["id"] for m in ok}
+    needed = {}
+    for m in ok:
+        for q in m["require"]:
+            if q in ids:
+                needed[q] = needed.get(q, 0) + 1
+    if needed:
+        top = max(needed.values())
+        c = [m for m in ok if needed.get(m["id"]) == top]
+        return sorted(c, key=score)[0]
+    base = [m for m in ok if not any(q in ids for q in m["require"])]
+    return sorted(base or ok, key=score)[0]
+
+
+def prep(name):
+    pl = jload(os.path.join(SW, "plan.json"))
+    b = next(x for x in pl["batches"] if x["batch"] == name)
+    log = []
+    download([e["wsid"] for e in b["entries"]], log)
+    sup = supported_ids()
+    idx, by = index()
+    entries, chosen, reqws = [], [], []
+    for e in b["entries"]:
+        rec = dict(e)
+        ms = item_mods(e["wsid"])
+        if ms is None:
+            pg = page(e["wsid"])
+            rec["status"] = "untestable"
+            rec["why"] = "not on Steam any more (File Not Found)" if pg.get("gone") else "steamcmd could not download it"
+            entries.append(rec)
+            continue
+        m = pick(ms, e["name"])
+        if not m:
+            rec["status"] = "untestable"
+            whys = sorted({x.get("why") or "?" for x in ms}) or ["no mod folder"]
+            rec["why"] = "no Build 42.22 mod in it (" + ", ".join(whys) + ")"
+            entries.append(rec)
+            continue
+        rec["mod"] = m["id"]
+        rec["mods_in_item"] = [x["id"] for x in ms if x.get("id")]
+        rec["require"] = m["require"]
+        rec["incompatible"] = m.get("incompatible", [])
+        entries.append(rec)
+        chosen.append(rec)
+    # requirements: the batch's own mods, then any Workshop item already here, then the items the pages name
+    have = {r["mod"]: r for r in chosen}
+    for rnd in range(3):
+        unmet = {}
+        for r in chosen:
+            if r.get("status"):
+                continue
+            for q in r["require"]:
+                if q not in have:
+                    unmet.setdefault(q, []).append(r)
+        if not unmet:
+            break
+        need_dl = []
+        for q, rs in unmet.items():
+            if q in by:
+                continue
+            for r in rs:
+                for p in page(r["wsid"]).get("requires", []):
+                    if not where(p["id"]):
+                        need_dl.append(p["id"])
+        if need_dl:
+            download(sorted(set(need_dl)), log)
+            idx, by = index()
+        for q, rs in unmet.items():
+            ws = by.get(q)
+            if ws:
+                w = sorted(ws, key=lambda x: (0 if x.startswith("3") else 1, x))[0]
+                have[q] = {"mod": q, "wsid": w, "require": next((m["require"] for m in idx["items"][w] if m["id"] == q), []), "is_req": True}
+                reqws.append(w)
+                chosen.append(have[q])
+    for r in chosen:
+        if r.get("is_req"):
+            continue
+        miss = [q for q in r["require"] if q not in have]
+        if miss:
+            r["status"] = "untestable"
+            r["why"] = "needs " + ", ".join(miss) + " (not found on Steam's page or here)"
+    # a requirement that itself needs what is missing drops what needs it
+    on = [r for r in chosen if not r.get("status")]
+    # dedupe: two items holding the same mod id
+    seen, final = set(), []
+    for r in on:
+        if r["mod"] in seen:
+            if not r.get("is_req"):
+                r["status"] = "untestable"
+                r["why"] = "the same mod id (" + r["mod"] + ") as another item in the batch"
+            continue
+        seen.add(r["mod"])
+        final.append(r)
+    # order: requirements first (depth-first), else the batch's order
+    by_id = {r["mod"]: r for r in final}
+    order, mark = [], set()
+
+    def visit(i, depth=0):
+        if i in mark or i not in by_id or depth > 30:
+            return
+        mark.add(i)
+        for q in by_id[i]["require"]:
+            visit(q, depth + 1)
+        order.append(i)
+    for r in final:
+        if r.get("is_req"):
+            continue
+    for r in final:
+        visit(r["mod"])
+    open(os.path.join(SW, name + "_mods_list.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(order) + "\n")
+    ws = []
+    for i in order:
+        w = by_id[i]["wsid"]
+        if w not in ws:
+            ws.append(w)
+    open(os.path.join(SW, name + "_ws.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(ws) + "\n")
+    # the in-game script: bx_mods.lua's checks with this batch's LIST
+    src = open(os.path.join(QA, "bx_mods.lua"), encoding="utf-8").read()
+    a = src.index("local LIST = {")
+    bb = src.index("}\n", src.index("    { id = \"SPNCC\"")) + 2
+    rows = []
+    for i in order:
+        r = by_id[i]
+        nm = (r.get("name") or i).replace("\\", "\\\\").replace('"', '\\"')
+        nm = nm.encode("ascii", "replace").decode("ascii")
+        s = ", sup = true" if i in sup else ""
+        rows.append('    { id = "%s", name = "%s"%s },' % (i.replace('"', '\\"'), nm, s))
+    out = src[:a] + "local LIST = {\n" + "\n".join(rows) + "\n}\n" + src[bb:]
+    out = out.replace('RT.make("bx_mods")', 'RT.make("%s")' % name).replace('local TAG = "bx_mods"', 'local TAG = "%s"' % name)
+    head = ("-- ZeDUI/tools/qa/sw/%s.lua  (Nov 28 2026, QA; tag %s): GENERATED by top1000/sweep.py from bx_mods.lua: one batch of\n"
+            "-- the top-1,000 sweep on at once, requirements first, ZeD_UI last (%s_mods_list.txt). grep \"ZEDQA %s\".\n") % (name, name, name, name)
+    open(os.path.join(SW, name + ".lua"), "w", encoding="ascii", errors="replace", newline="\n").write(head + out)
+    open(os.path.join(SW, name + ".txt"), "w", encoding="utf-8", newline="\n").write(
+        "# ZeDUI/tools/qa/sw/%s.txt (Nov 28 2026, QA): a top-1,000 sweep batch in game (sweep.py)\n"
+        "zedqa_prelude.lua | pre | timeout=120\nrt_kit.lua | rtk | timeout=60\nsw/%s.lua | %s | timeout=900\n" % (name, name, name))
+    jsave(os.path.join(SW, name + "_prep.json"), {"entries": entries, "requirements": [r for r in final if r.get("is_req")], "order": order, "ws": ws, "steamcmd": log[-40:]})
+    nt = sum(1 for e in entries if e.get("status") == "untestable")
+    print(name, "| mods on:", len(order), "| untestable:", nt, "| requirement items:", len(set(reqws)))
+
+
+TRACE = re.compile(r"Lua\(\(MOD:(.+?)\)\)\.|Lua\(Vanilla\)\.")
+
+
+def parse_console(p):
+    """Each STACK TRACE block: the mods in its frames, top frame first. Plus Lua files that failed to load."""
+    if not p or not os.path.isfile(p):
+        return None
+    lines = open(p, encoding="utf-8", errors="replace").read().splitlines()
+    traces, loadfail = [], []
+    i = 0
+    while i < len(lines):
+        ln = lines[i]
+        if ln.strip() == "STACK TRACE":
+            fr = []
+            j = i + 2
+            while j < len(lines) and lines[j].startswith("\t") and "Lua(" in lines[j]:
+                m = re.search(r"Lua\(\(MOD:(.+?)\)\)\.(.*)$|Lua\(Vanilla\)\.(.*)$", lines[j])
+                if m:
+                    fr.append({"mod": m.group(1) or "Vanilla", "at": (m.group(2) or m.group(3) or "").strip()})
+                j += 1
+            if fr:
+                traces.append(fr)
+            i = j
+            continue
+        if "Error found in LUA file" in ln or ("LuaManager" in ln and "ERROR" in ln and ".lua" in ln):
+            loadfail.append(ln.strip()[:300])
+        i += 1
+    return {"traces": traces, "loadfail": loadfail}
+
+
+def parse(name, con, base=None):
+    w = parse_console(con)
+    bs = parse_console(base) if base else None
+    res = {"with_zed": w, "without_zed": bs}
+    jsave(os.path.join(SW, name + "_console.json"), res)
+    # per thrower (the top frame's mod), with ZeD in the trace or not
+    def tally(x):
+        t = {}
+        for fr in (x or {}).get("traces", []):
+            top = fr[0]["mod"]
+            mods = {f["mod"] for f in fr}
+            k = t.setdefault(top, {"n": 0, "zed_in_trace": 0, "at": set()})
+            k["n"] += 1
+            if any(mm.startswith("ZeD-GUI") for mm in mods) and not top.startswith("ZeD-GUI"):
+                k["zed_in_trace"] += 1
+            k["at"].add(fr[0]["at"][:120])
+        return {a: {"n": b["n"], "zed_in_trace": b["zed_in_trace"], "at": sorted(b["at"])[:4]} for a, b in t.items()}
+    out = {"with_zed": tally(w), "without_zed": tally(bs) if bs else None,
+           "loadfail_with": (w or {}).get("loadfail", [])[:20], "loadfail_without": (bs or {}).get("loadfail", [])[:20] if bs else None}
+    jsave(os.path.join(SW, name + "_errors.json"), out)
+    print(json.dumps(out, indent=1)[:3000])
+
+
+def clean(name):
+    """Deletes this batch's own steamcmd downloads (never E:'s, never a requirement item)."""
+    pj = jload(os.path.join(SW, name + "_prep.json"), {})
+    reqs = {r["wsid"] for r in pj.get("requirements", [])}
+    n = 0
+    import shutil
+    for e in pj.get("entries", []):
+        w = e["wsid"]
+        p = os.path.join(C_WS, w)
+        if w in reqs or not os.path.isdir(p):
+            continue
+        shutil.rmtree(p, ignore_errors=True)
+        n += 1
+    print("removed", n, "steamcmd items of", name)
+
+
+if __name__ == "__main__":
+    c = sys.argv[1]
+    if c == "plan":
+        plan()
+    elif c == "prep":
+        prep(sys.argv[2])
+    elif c == "parse":
+        parse(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)
+    elif c == "clean":
+        clean(sys.argv[2])

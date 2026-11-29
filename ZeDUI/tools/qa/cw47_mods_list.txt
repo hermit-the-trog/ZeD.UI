@@ -2,8 +2,8 @@ KillCount
 MoodleFramework
 UnifiedCarryWeightFramework
 NeatUI_Framework
-errorMagnifier
 ChuckleberryFinnAlertSystem
+errorMagnifier
 ContainerCapacityIndicator
 DRAW_ON_MAP
 KADropnLoot
