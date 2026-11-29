@@ -186,7 +186,10 @@ local p = getPlayer()
 -- (Oct 27 2026, the director: the QA character stood in thick woods, with no open ground to
 -- spawn things and the view often blocked, and runs drifted into night) every run starts on
 -- Irvington Speedway's drag strip, open asphalt, in daylight. The save keeps the move.
-local HOME = { x = 925.5, y = 13040.5, z = 0 }
+-- (Nov 29 2026, the 1.0 gallery's new world: the director wants real places, not a test ground) a gallery set names its
+-- own home before this file runs (gallery_v2_home_*.lua sets ZEDQA_HOME_AT); the move, ZEDQA_HOME and the car
+-- staging below then use that place. Every other run keeps the drag strip.
+local HOME = ZEDQA_HOME_AT or { x = 925.5, y = 13040.5, z = 0 }
 local moved = false
 
 -- (punch list 47, Nov 2 2026) the drag strip for every script that needs open ground. Scripts 57, 61 and 63

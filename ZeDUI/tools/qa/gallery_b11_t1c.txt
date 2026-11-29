@@ -1,6 +1,7 @@
 # Nov 11 2026: the beta 11 gallery recapture, part 3: the QA captures (belt, bubbles, moodles, radios, ovens, fishing,
 # prompts, wheels, sandbox, reader, notebook, taxi, beta_new, indoor, radios). Glasses on, console hidden.
 #   zedqa_run.ps1 -Mode fullscreen4k -Manifest gallery_b11_t1c.txt -Report gallery_b11_t1c   (QA only)
+gallery_v2_home_kitchen.lua | ghkitchen | timeout=60
 zedqa_prelude.lua | pre | timeout=120
 gallery_v2_world.lua | wld | timeout=60
 gallery_v2_safe.lua | sfe | timeout=60

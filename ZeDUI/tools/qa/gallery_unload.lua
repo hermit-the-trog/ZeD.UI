@@ -69,6 +69,14 @@ end
 function U.lighten()
     if U.stash and #U.stash > 0 then U.say("a load is already taken out (" .. #U.stash .. " things); not again"); return end
     U.stash = {}
+    -- (Nov 29 2026, the gallery's new world; the director: "They put it in backpacks and bags until it balances out.")
+    -- a character whose packed load is already within the carry limit keeps everything where it is packed
+    local lim = 0
+    pcall(function() lim = U.p:getMaxWeight() end)
+    if lim > 0 and U.weight() <= lim then
+        U.say(string.format("the load %.1f kg is within the carry limit %d kg: nothing taken out", U.weight(), lim))
+        return
+    end
     local need, worn = {}, {}
     local items = U.inv:getItems()
     for i = 0, items:size() - 1 do

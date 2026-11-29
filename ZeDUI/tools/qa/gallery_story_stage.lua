@@ -264,36 +264,77 @@ function ST.find(ft, container)
     end
     return nil
 end
--- (Nov 29 2026, the gallery's new world) the beat's own tools, back from the unload's stash. The new Angel carries 12 kg,
--- not the old QA character's 20, so gallery_unload.lua took his whole kit out (33 things: the planks, hammer, jack, lug
--- wrench, gas can, bleach, the backpack's stock) and every timed action of the story was refused ("no ISBarricadeAction
--- in progress"). ST.need({ { "Base.Plank", 3 }, ... }, container) first puts the last beat's tools back in the stash
--- (so the load stays light and the Heavy Load moodle stays off), then brings each wanted thing back from
--- GAL_UNLOAD.stash into the container (the main inventory unless named), or adds a new one when the stash has none.
--- gallery_reload.lua puts back whatever is still in the stash at the end; the run's world is reset after.
+-- (Nov 29 2026, the gallery's new world; the director: "Nobody keeps 16 kilograms of crap in their general inventory. They
+-- put it in backpacks and bags until it balances out.") Angel's kit is packed the way a player packs it: the shelf stock and
+-- the beats' tools in the ALICE pack, the planks lying on the store floor by the window he boards up (ST.planks). Before a
+-- beat, ST.need({ { "Base.Plank", 3 }, ... }, into) takes what it needs out of a bag he carries, or picks it up off the
+-- floor within 3 squares, into the container named (the main inventory unless named), as a player moves a thing to hand
+-- before using it; the last beat's things still in hand go back into the bag they came from first. Only when nothing is
+-- found is a new one added, and the log says so.
 ST.lent = ST.lent or {}
+local function bagsOf(inv)
+    local out = {}
+    local items = inv:getItems()
+    for i = 0, items:size() - 1 do
+        local it = items:get(i)
+        if instanceof(it, "InventoryContainer") then out[#out + 1] = it:getInventory() end
+    end
+    return out
+end
 function ST.need(list, container)
-    local U = GAL_UNLOAD
     local into = container or ST.inv
     for _, e in ipairs(ST.lent) do
         pcall(function()
-            if e.it:getContainer() == e.c then
-                e.c:Remove(e.it)
-                if U and U.stash then U.stash[#U.stash + 1] = { it = e.it, c = e.c } end
-            end
+            if e.from and e.it:getContainer() == e.into then e.into:Remove(e.it); e.from:AddItem(e.it) end
         end)
     end
     ST.lent = {}
     local got = {}
     for _, w in ipairs(list) do
         local ft, n = w[1], w[2] or 1
-        local have = 0
-        pcall(function() have = into:getCountType((ft:gsub("^Base%.", ""))) end)
-        for _, e in ipairs((U and U.stash) or {}) do
+        local short = (ft:gsub("^Base%.", ""))
+        local have, how = 0, {}
+        pcall(function() have = into:getCountType(short) end)
+        -- out of the bags he carries
+        for _, bag in ipairs(bagsOf(ST.inv)) do
             if have >= n then break end
-            if not e.back and e.it:getFullType() == ft then
-                local ok = pcall(function() into:AddItem(e.it) end)
-                if ok then e.back = true; have = have + 1; ST.lent[#ST.lent + 1] = { it = e.it, c = into } end
+            if bag ~= into then
+                local items = bag:getItems()
+                local found = {}
+                for i = 0, items:size() - 1 do
+                    local it = items:get(i)
+                    if it:getFullType() == ft and #found < n - have then found[#found + 1] = it end
+                end
+                for _, it in ipairs(found) do
+                    local ok = pcall(function() bag:Remove(it); into:AddItem(it) end)
+                    if ok then have = have + 1; ST.lent[#ST.lent + 1] = { it = it, from = bag, into = into }; how.bag = (how.bag or 0) + 1 end
+                end
+            end
+        end
+        -- off the floor near him
+        if have < n then
+            local px, py = math.floor(p:getX()), math.floor(p:getY())
+            for x = px - 3, px + 3 do
+                for y = py - 3, py + 3 do
+                    local sq = getCell():getGridSquare(x, y, 0)
+                    local wl = sq and sq:getWorldObjects()
+                    if wl then
+                        for i = wl:size() - 1, 0, -1 do
+                            if have >= n then break end
+                            local wo = wl:get(i)
+                            local it = wo and wo:getItem()
+                            if it and it:getFullType() == ft then
+                                local ok = pcall(function()
+                                    sq:transmitRemoveItemFromSquare(wo)
+                                    wo:removeFromWorld(); wo:removeFromSquare()
+                                    it:setWorldItem(nil)
+                                    into:AddItem(it)
+                                end)
+                                if ok then have = have + 1; how.floor = (how.floor or 0) + 1 end
+                            end
+                        end
+                    end
+                end
             end
         end
         while have < n do
@@ -301,9 +342,9 @@ function ST.need(list, container)
             pcall(function() it = into:AddItem(ft) end)
             if not it then break end
             have = have + 1
-            ST.lent[#ST.lent + 1] = { it = it, c = into }
+            how.new = (how.new or 0) + 1
         end
-        got[#got + 1] = (ft:gsub("^Base%.", "")) .. " " .. have .. "/" .. n
+        got[#got + 1] = short .. " " .. have .. "/" .. n .. " (bag " .. (how.bag or 0) .. ", floor " .. (how.floor or 0) .. ", new " .. (how.new or 0) .. ")"
     end
     print("ZEDQA stz need: " .. table.concat(got, ", "))
 end
@@ -549,13 +590,16 @@ ST.KIT = {
     bags = {
         -- the backpack: the stock for the shelves
         back = { "Base.Pop", "Base.Pop", "Base.Pop2", "Base.Pop3", "Base.Crisps", "Base.Crisps2", "Base.Crisps3", "Base.Chocolate",
-                 "Base.CandyPackage", "Base.MintCandy", "Base.Gum", "Base.CigaretteCarton", "Base.WaterBottle", "Base.Notebook" },
+                 "Base.CandyPackage", "Base.MintCandy", "Base.Gum", "Base.CigaretteCarton", "Base.WaterBottle", "Base.Notebook",
+                 -- (Nov 29 2026, the director: tools go in the bags, not loose) the beats' tools, packed with the stock
+                 "Base.Nails", "Base.Nails", "Base.Nails", "Base.Nails", "Base.Nails", "Base.Nails", "Base.Bleach", "Base.DishCloth",
+                 "Base.Jack", "Base.LugWrench", "Base.PetrolCan" },
         fannypackback = { "Base.Lighter", "Base.Pencil", "Base.Bandage" },
     },
     -- main inventory: the tools and props of the beats
-    loose = { "Base.Plank", "Base.Plank", "Base.Plank", "Base.Nails", "Base.Nails", "Base.Nails", "Base.Nails", "Base.Nails", "Base.Nails",
-              "Base.Hammer", "Base.Bleach", "Base.DishCloth", "Base.Jack", "Base.LugWrench", "Base.PetrolCan",
-              "Base.CigarettePack", "Base.CigaretteSingle", "Base.CigaretteSingle", "Base.Lighter" },
+    -- (Nov 29 2026) the main inventory holds only what is in hand or about to be: a single cigarette and the pack he
+    -- smokes from; the planks lie on the ground by the window he boards up (ST.planks)
+    loose = { "Base.CigarettePack", "Base.CigaretteSingle", "Base.CigaretteSingle" },
 }
 ST.PROF = "MECHANICS"
 ST.TRAITS = { "SMOKER", "SPEED_DEMON", "STRONG", "DEXTROUS", "FAST_READER", "PRONE_TO_ILLNESS", "HEARTY_APPETITE", "SLOW_HEALER", "PACIFIST" }
@@ -667,7 +711,8 @@ function ST.dress(say)
     local n = ST.fill(ST.inv, K.loose)
     say("loose: " .. n .. "/" .. #K.loose)
     -- the gas can empty (it is filled at the pump), the bleach full
-    pcall(function() ST.find("Base.PetrolCan"):getFluidContainer():Empty() end)
+    -- (Nov 29 2026: the can is packed in the backpack now, so it is looked for in the bags too)
+    pcall(function() local can = ST.inv:getFirstTypeRecurse("PetrolCan"); if can then can:getFluidContainer():Empty() end end)
     local got = {}
     for _, b in ipairs(K.belt) do
         local it, typ = ST.attach(b, "belt")
@@ -776,13 +821,6 @@ function ST.makeCharacter(say)
     end
     for name, b in pairs(ST.BOOSTS) do pcall(function() xp:setPerkBoost(Perks[name], b) end) end
     pcall(function() SyncXp(p) end)
-    -- (Nov 29 2026, the new world) Strength 9 and Strong, but the new Angel's carry limit read 12 kg: raised so the beat
-    -- with three planks in hand stays under the limit, with no Heavy Load moodle (the old QA character's was 20)
-    pcall(function()
-        local short = 22 - p:getMaxWeight()
-        if short > 0 then p:setMaxWeightBase(p:getMaxWeightBase() + short) end
-        say("carry limit " .. tostring(p:getMaxWeight()) .. " kg (base " .. tostring(p:getMaxWeightBase()) .. ")")
-    end)
     say("profession " .. tostring(desc:getCharacterProfession()) .. " | traits " .. table.concat(names, " ") .. " | skills " .. table.concat(lv, " "))
 end
 
@@ -899,6 +937,20 @@ end
 -- 8-18 squares, every one facing the store, frozen. Now: the native zombies within 22 squares are taken away (the run's
 -- save is put back after, zedqa_mods_run.ps1), three stand far out at the lot's edges, each facing its own way, and one
 -- lies dead by the edge of the lot, as after a fight. The customer queue (beat 10) is the story's own and stays.
+-- (Nov 29 2026) three planks on the ground outside the window he boards up, where he picks them up (ST.need)
+function ST.planks(say)
+    local wb = ST.P and ST.P.win
+    if not wb then say("ERR no window for the planks"); return end
+    local n = 0
+    for _, o in ipairs({ { 1, 0 }, { 0, 1 }, { -1, 0 }, { 1, 1 } }) do
+        local sq = getCell():getGridSquare(wb.out[1] + o[1], wb.out[2] + o[2], 0)
+        if n == 0 and sq and sq:isFree(false) and not sq:getRoom() then
+            for k = 1, 3 do pcall(function() sq:AddWorldInventoryItem("Base.Plank", 0.25 + 0.15 * k, 0.4 + 0.08 * k, 0); n = n + 1 end) end
+            say(string.format("planks on the ground at %d,%d by the window: %d", sq:getX(), sq:getY(), n))
+        end
+    end
+    if n == 0 then say("note: no free square by the window for the planks (ST.need adds them when the beat comes)") end
+end
 function ST.clearNear(say)
     local n = 0
     pcall(function()
@@ -1159,7 +1211,7 @@ end)
 S.step(5, function()
     -- (Nov 29 2026, the director: "half a bench ... in the parking lot of the gas station": broken furniture pieces go)
     if GAL_TIDY then GAL_TIDY(math.floor(ST.P.centre[1]), math.floor(ST.P.centre[2]), 0, 35, say) else say("NOTE no GAL_TIDY (gallery_v2_tidy.lua not run): broken furniture left") end
-    ST.clearNear(say); ST.calmNatives(say); ST.outsideZombies(say); ST.blood(say)
+    ST.clearNear(say); ST.calmNatives(say); ST.outsideZombies(say); ST.blood(say); ST.planks(say)
 end)
 S.step(5, function() if ZeD then ST.seed(say) end end)
 -- (Nov 29 2026, the gallery's new world: Angel has never been inside the store, so the game drew its rooms black.

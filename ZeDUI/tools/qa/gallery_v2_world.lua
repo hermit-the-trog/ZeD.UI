@@ -64,6 +64,28 @@ local function keep()
     if count > last then say("buildings marked explored: " .. count .. " (" .. (count - last) .. " new)"); last = count end
 end
 Events.OnTick.Add(keep)
+-- GAL_GO(x, y, dir, label): a real place for the older capture sets. zedqa_prelude.lua starts every run on the Irvington
+-- drag strip, an empty test ground (the director, Nov 29: "real places", "Make the shots interesting"); a one-line place
+-- file after this one in a manifest (gallery_v2_home_*.lua) moves Angel to a place in West Point, and ZEDQA_HOME (called
+-- by scripts that want "the QA home") takes him back there rather than to the strip.
+function GAL_GO(x, y, dir, label)
+    local p = getPlayer()
+    if not p then return end
+    pcall(function() local v = p:getVehicle(); if v then v:exit(p); triggerEvent("OnExitVehicle", p) end end)
+    p:setX(x + 0.5); p:setY(y + 0.5); p:setZ(0)
+    p:setLastX(x + 0.5); p:setLastY(y + 0.5); p:setLastZ(0)
+    pcall(function() p:setDir(IsoDirections[dir or "S"]) end)
+    GAL_HOME_AT = { x = x, y = y, dir = dir, label = label }
+    ZEDQA_HOME = function(tag)
+        local pl = getPlayer()
+        if not pl then return false end
+        if math.abs(pl:getX() - (x + 0.5)) <= 3 and math.abs(pl:getY() - (y + 0.5)) <= 3 then return false end
+        print("ZEDQA wld home " .. tostring(tag) .. ": back to " .. tostring(label))
+        GAL_GO(x, y, dir, label)
+        return true
+    end
+    say(string.format("Angel to %s (%d,%d facing %s)", tostring(label), x, y, tostring(dir)))
+end
 local k = 0
 local function later() k = k + 1; if k < 2 then return end; Events.OnTick.Remove(later); say("DONE") end
 Events.OnTick.Add(later)

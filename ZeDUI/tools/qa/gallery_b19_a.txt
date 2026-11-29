@@ -19,6 +19,7 @@ gallery_v3_reveal.lua | g3r | timeout=300
 gallery_v3_stage.lua | g3s | timeout=600
 gallery_b19_a.lua | gb19a | timeout=900
 gallery_v3_teardown.lua | g3t | timeout=600
+gallery_v2_goto_house.lua | gogh | timeout=60
 gallery_b11_look.lua | g14l2 | timeout=60
 #
 # -- the QA home: 12, 22, the new radio pop-out, TV tab and speed bubble; then 26, 27, 34
