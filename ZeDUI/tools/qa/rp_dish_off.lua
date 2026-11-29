@@ -32,7 +32,9 @@ Q.step(2, function()
     end
     S.inv = S.obj and S.obj:getContainer()
     Q.check(S.inv ~= nil, "the game's dishwasher (appliances_cooking_01_72) placed beside him", tostring(S.inv and S.inv:getType()))
-    pcall(function() RT.ww():refreshContainers() end)
+    -- (Nov 28 2026: guarded, as rp_dish's H.lootRefresh: a caught call to nil is still logged as a Java exception in -debug)
+    local w = RT.ww()
+    if w and w.refreshContainers then pcall(function() w:refreshContainers() end) end
 end)
 Q.waitFor(5, 600, function() return S.inv == nil or inList(S.inv) ~= nil end, function(ok)
     local _, e = inList(S.inv)
