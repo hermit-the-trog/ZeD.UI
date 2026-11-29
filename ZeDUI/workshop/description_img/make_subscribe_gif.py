@@ -3,12 +3,14 @@ drawn to look like the item page's own (colors read off the live page, Nov 29 20
 not Steam's image files). No captions: just the buttons and the pointer.
 Writes 00_subscribe_rate_favorite.gif beside this file.
 
-    python ZeDUI/workshop/description_img/make_subscribe_gif.py
+    python ZeDUI/workshop/description_img/make_subscribe_gif.py                       ZeD-GUI's
+    python ZeDUI/workshop/description_img/make_subscribe_gif.py Loadouts OUT.gif      an add-on's (its name in the line)
 """
-import math, os
+import math, os, sys
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+NAME = sys.argv[1] if len(sys.argv) > 1 else "ZeD-GUI"   # the name in the line under the rating row
 W, H = 1000, 170
 S = 2   # drawn at twice the size, then scaled down (smooth edges)
 
@@ -106,7 +108,7 @@ def frame(state, px, py, down, pressed=None):
     text_at(d, FAV[0] + 58, FAV, "Favorited" if state >= 3 else "Favorite", font, TEXT)
 
     # the line under the rating row (the director, Nov 29)
-    note = "Help others find ZeD-GUI."
+    note = "Help others find %s." % NAME
     nw = d.textlength(note, font=font)
     d.text(((UP[0] + FAV[2]) / 2 * S - nw / 2, (Y1 + 16) * S), note, font=font, fill=NOTE)
 
@@ -170,7 +172,7 @@ for i in range(1, 11):
     add(frame(state, pos[0] + (start[0] - pos[0]) * t, pos[1] + (start[1] - pos[1]) * t, False), 40)
 add(frame(state, *start, False), 900)
 
-out = os.path.join(HERE, "00_subscribe_rate_favorite.gif")
+out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "00_subscribe_rate_favorite.gif")
 # one palette for every frame, from a sheet of key frames plus pure black and white (the pointer's own colors)
 sheet = Image.new("RGB", (W, H * 4 + 20))
 for k, f in enumerate((frames[0], frames[len(frames) // 3], frames[2 * len(frames) // 3], frames[-1])):

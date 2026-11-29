@@ -21,13 +21,14 @@ ZeD-GUI is a complete UI for Project Zomboid Build 42, not a skin, with over 600
 *(picture: 00_subscribe_rate_favorite.gif)*
 
 Works with Build 42: Yes | Multiplayer: Yes | Safe to add and remove from an existing save: Yes
-Version: 1.0 | Workshop ID: 3824968485 | Mod ID: ZeD_UI
+Version: 1.0 | Workshop ID: ZEDGUI_ID | Mod ID: ZeD_UI
 
 *(picture: 0_before_after.jpg)*
 
-ZeD-GUI is the ZeroDay Graphical User Interface. Your 1993 workstation runs ZNIX, a custom kernel built by a paranoid do-it-yourself doomsday prepper. The retro look is inspired by Macintosh System 6 and System 7, as well as DOS and the Texas Instruments TI-99/4A.
+The ZeroDay Graphical User Interface (ZeD-GUI) is the desktop installed on your 1993 ZNIX workstation. A paranoid doomsday prepper built it on his own hacked-together ZNIX kernel as part of his preparations, a system made to keep running after the world ends. He named it for the day he knew was coming. The retro look is inspired by Macintosh System 6 and System 7, as well as DOS and the Texas Instruments TI-99/4A.
 
-**🐞 To report a bug, open the ZeD wheel and pick Bug report: it copies the game and mod versions, your mod list and the errors, with your user name taken out, so it is safe to paste in the pinned Bug reports discussion. If you copy console.txt or another log some other way, please scrub your personal information first. Do not share your personal information with me or others in the mod's discussion threads.**
+# 🪳 Bugs
+**To report a bug, open the ZeD wheel and pick Bug report: it copies the game and mod versions, your mod list and the errors, with your user name taken out, so it is safe to paste in the pinned Bug reports discussion. If you copy console.txt or another log some other way, please scrub your personal information first. Do not share your personal information with me or others in the mod's discussion threads.**
 
 ## 🧩 Compatibility
 - Tested on Build 42.22 with the 1,000 most-subscribed Build 42 mods. 949 of them run beside ZeD-GUI with no error from ZeD-GUI.
@@ -38,14 +39,14 @@ ZeD-GUI is the ZeroDay Graphical User Interface. Your 1993 workstation runs ZNIX
 
 
 ### ⚠️ Conflicts
-- Other complete UI overhauls (the NeatUI family, Xen's Enhanced GUI) rebuild the same screens in their own look. Pick the overhaul that looks the way you want.
+- Other UI overhauls (the NeatUI family, Xen's Enhanced GUI, Inventory Tetris) replace the same screens in their own look. Pick the overhaul that looks the way you want.
 - WorldMap Name Symbols: its start-up stops with ZeD-GUI on.
 - Java mods (ZombieBuddy and the Project Viewpoint mods): I can't safely test these until The Indie Stone adds a safe way to share Java-based mods. If you have tried one with ZeD-GUI, please share how it went in the comments. A mod author is free to make an add-on, which is the fastest way to get ZeD-GUI working with ZombieBuddy and other Java-based platforms.
 
 
 *(picture: 1_two_windows.jpg)*
 
-### 🪟 Two windows instead of dozens
+### 2️⃣ Two windows instead of dozens
 - One window for your character, one for the world around you.
 - Crafting, building, cooking, fishing, foraging, farming, animals, appliances, furniture and trading, all rebuilt inside them.
 
@@ -75,7 +76,7 @@ ZeD-GUI is the ZeroDay Graphical User Interface. Your 1993 workstation runs ZNIX
 - Button prompts for Xbox, PlayStation, Steam Deck and Nintendo, and a button map with a live test.
 - Keyboard and mouse get all of it too, with a keyboard map to see and change every key.
 
-### 👓 Made to be read
+### 👀 Made to be read
 - Dark, Light and High contrast themes. Nine accent colors. Two text sizes. UI scale.
 - Color-blind status colors. Four controller highlight styles.
 - English and 27 more languages.
