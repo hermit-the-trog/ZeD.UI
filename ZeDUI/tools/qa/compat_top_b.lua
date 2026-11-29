@@ -44,38 +44,48 @@ Q.step(20, function()
     local gv = H.views(iw and iw.panel)
     local zt = {}
     pcall(function() for _, t in ipairs(RT.tabs(RT.charStrip()) or {}) do zt[#zt + 1] = tostring(t.id or t.key or t.name or t) end end)
+    -- (Nov 28 2026: "kill" alone matched Skills; KillCount's own tab name)
+    -- (and "kills" alone matched "skills": the whole name only)
+    local function isKc(n) n = string.lower(n); return n == "kills" or n == "killcount" or string.find(n, "killcount", 1, true) or string.find(n, "kill count", 1, true) end
     local kc = false
-    for _, n in ipairs(gv) do if string.find(string.lower(n), "kill", 1, true) then kc = true end end
+    for _, n in ipairs(gv) do if isKc(n) then kc = true end end
     Q.say("the game's character info window: " .. tostring(iw ~= nil) .. ", its tabs: " .. table.concat(gv, ", "))
     Q.say("ZeD's Character window tabs: " .. table.concat(zt, ", "))
     S.kcInGame = kc
     local kz = false
-    for _, n in ipairs(zt) do if string.find(string.lower(n), "kill", 1, true) then kz = true end end
+    for _, n in ipairs(zt) do if isKc(n) then kz = true end end
     Q.say("KillCount's tab: in the game's window " .. tostring(kc) .. ", in ZeD's window " .. tostring(kz))
     RT.charTab("info")
 end)
 Q.step(30, function() H.shot("info") end)
 
 -- ===================================================================== Map Legend UI: the game's world map
+-- (Nov 28 2026: ZeD routes ISWorldMap's Show, Hide and Toggle to its own map pop-out (Overrides/WorldMap), so the
+-- game's map, where the legend lives, never opens; the M key's call is made through Toggle, twice: open, then shut)
 Q.step(10, function()
     S.mapAsked = true
-    local ok, err = pcall(function() ISWorldMap.ShowWorldMap(S.pn) end)
-    if not ok then Q.say("ISWorldMap.ShowWorldMap: " .. tostring(err)) end
+    Q.say("Map Legend UI's hook on the game's map (ISWorldMap.LegendToggle): " .. tostring(ISWorldMap and ISWorldMap.LegendToggle ~= nil))
+    local ok, err = pcall(function() ISWorldMap.ToggleWorldMap(S.pn) end)
+    if not ok then Q.say("ISWorldMap.ToggleWorldMap: " .. tostring(err)) end
 end)
 Q.waitFor(5, 300, function()
-    local m = ISWorldMap_instance
-    return m ~= nil and m:isVisible()
+    local w = RT.ww()
+    return (ISWorldMap_instance ~= nil and ISWorldMap_instance:isVisible()) or (w ~= nil and w._mapPopout ~= nil and w._mapPopout:isVisible())
 end, function(ok)
-    local m = ISWorldMap_instance
+    local game = ISWorldMap_instance ~= nil and ISWorldMap_instance:isVisible()
+    local w = RT.ww()
+    local zed = w ~= nil and w._mapPopout ~= nil and w._mapPopout:isVisible()
     local legend = false
-    pcall(function()
-        for _, c in pairs(m:getChildren() or {}) do if c.Type == "mapLegendButton" or c.Type == "mapLegendWindow" then legend = true end end
-    end)
-    Q.say("the game's world map open " .. tostring(ok) .. ", its legend button " .. tostring(legend) .. ", LegendToggle " .. tostring(ISWorldMap.LegendToggle ~= nil))
-    S.legend = legend
+    if game then
+        pcall(function()
+            for _, c in pairs(ISWorldMap_instance:getChildren() or {}) do if c.Type == "mapLegendButton" or c.Type == "mapLegendWindow" then legend = true end end
+        end)
+    end
+    Q.say("the M key's map: the game's map " .. tostring(game) .. " (its legend button " .. tostring(legend) .. "), ZeD's map pop-out " .. tostring(zed))
+    S.legend, S.zedMap = legend, zed
 end)
 Q.step(40, function() H.shot("map") end)
-Q.step(10, function() pcall(function() ISWorldMap.HideWorldMap(S.pn) end) end)
+Q.step(10, function() pcall(function() ISWorldMap.ToggleWorldMap(S.pn) end) end)
 
 -- ===================================================================== Bandits: its globals, ZeD's Info tab
 Q.step(10, function()
@@ -90,12 +100,16 @@ end)
 -- ===================================================================== put back
 Q.mark()
 Q.step(5, function()
-    pcall(function() ISWorldMap.HideWorldMap(S.pn) end)
+    local w = RT.ww()
+    if (w and w._mapPopout and w._mapPopout:isVisible()) or (ISWorldMap_instance and ISWorldMap_instance:isVisible()) then
+        pcall(function() ISWorldMap.ToggleWorldMap(S.pn) end)
+    end
     RT.charTab("loot")
     RT.worldTab("loot")
 end)
 Q.step(5, function()
     local m = ISWorldMap_instance
-    Q.check(not (m and m:isVisible()), "put back: the world map is closed")
+    local w = RT.ww()
+    Q.check(not (m and m:isVisible()) and not (w and w._mapPopout and w._mapPopout:isVisible()), "put back: the maps are closed")
 end)
 Q.start()

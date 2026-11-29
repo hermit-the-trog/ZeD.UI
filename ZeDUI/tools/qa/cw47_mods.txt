@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/cw47_mods.txt (Nov 28 2026, QA): the "Works best with ZeD-GUI" collection all on at once, in game
+# (cw47_mods.lua, generated from bx_mods.lua by top1000/gen_cw47.py): cw47_mods_list.txt + ZeD_UI last through
+# zedqa_mods_run.ps1, every item copied into Zomboid/mods for the run (-nosteam) and taken out after.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+cw47_mods.lua | cw47 | timeout=900
