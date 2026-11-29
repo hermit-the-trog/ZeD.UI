@@ -54,6 +54,10 @@ RAMPS = {
     "amber":  ["#2c1203", "#4c2005", "#723209", "#97470e", "#bb6114", "#d8801f", "#eea640", "#ffd98a"],
     # French blue enamel: the chef's field and ribbon (Nov 28 2026, Hermit: "a French blue, like a Le Cordon Bleu")
     "frenchblue": ["#071a36", "#0b2b57", "#0f3e7a", "#14559c", "#1b6cbc", "#3487d2", "#66a8e4", "#aed3f4"],
+    # Nov 28 2026, a little colour on the plain metal buckles: forest green enamel (the ranger's pines, the welder's
+    # lens) and safety yellow (the hard hat)
+    "green":  ["#0b1d10", "#12301a", "#1a4425", "#245a32", "#307242", "#438d55", "#68ad77", "#a3d4ab"],
+    "yellow": ["#3a2c04", "#5e4807", "#86680b", "#ad8a10", "#d2ab18", "#e8c62e", "#f6df5e", "#fff3a8"],
 }
 RAMPS = {k: [hx(c) for c in v] for k, v in RAMPS.items()}
 MATS = list(RAMPS)

@@ -102,7 +102,7 @@ def farmer():
     fence.rect(6, 21, 10, 1)
     b.relief(fence, height=0.8, bevel=1)
     barn = M().poly([(14, 17), (17, 11), (24.5, 7), (32, 11), (35, 17)]).rect(16, 16, 18, 10)
-    b.relief(barn, height=1.7, bevel=1.6)
+    b.relief(barn, height=1.7, bevel=1.6, mat="red")                                                # (Nov 28 2026: barn red)
     b.cut(M().rect(20, 18, 9, 1).rect(20, 18, 1, 8).rect(28, 18, 1, 8), 0.6)                      # door frame
     b.cut(M().line([(21, 19), (27.5, 25)], 1).line([(27.5, 19), (21, 25)], 1), 0.45)               # X brace
     b.cut(M().rect(23, 11, 3, 3), 0.7)                                                               # hay loft
@@ -119,6 +119,18 @@ def police():
     chief = M().rect(10, 5, 38, 7).get() & b.field
     b.relief(chief, height=1.6, bevel=1.0, polish=1.0)
     b.cut(text_mask("POLICE", 28 - text_w("POLICE") // 2, 6), 0.45)
+    # (Hermit, Nov 28 2026: "Police needs like a crest on each side of the star") a laurel sprig curving up each side
+    # of the star, a wreath as on a badge
+    for sgn in (-1, 1):
+        stem = [(C + sgn * 5.5, 32.5), (C + sgn * 10.5, 30.0), (C + sgn * 13.6, 25.5), (C + sgn * 14.2, 20.0), (C + sgn * 13.0, 15.0)]
+        b.relief(tube(stem, [1, 1, 1, 1, 1]).get() & b.field, height=0.7, bevel=1, on=FIELD_H + 0.1, mat="silver")   # silver on the brass: a two-tone badge
+        for i in range(len(stem) - 1):
+            (x0, y0), (x1, y1) = stem[i], stem[i + 1]
+            a_ = math.atan2(y1 - y0, x1 - x0)
+            for t, side in ((0.3, 1), (0.8, -1)):
+                x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                nx, ny = -math.sin(a_) * side, math.cos(a_) * side
+                b.relief(M().poly(leaf(x + nx * 1.7, y + ny * 1.7, a_ + side * 0.6, L=3.0, Wd=1.5)).get() & b.field, height=1.1, bevel=1.0, on=FIELD_H + 0.1, mat="silver", polish=1.0)
     b.relief(M().poly(star_pts(C, 23.5, 10.5, 4.3)), height=2.2, pyramid=True, polish=1.0)
     b.dome(C, 23.5, 2.2, 2.2, height=0.7, on="current")
     return b
@@ -184,7 +196,7 @@ def ky_poly(x0, x1, ytop):
 def unemployed():
     b = make_plate("unemployed")
     b.relief(M().poly(ky_poly(9, 48, 7)), height=1.8, bevel=1.8, polish=1.0)
-    b.ribbon("KENTUCKY", pad=2)
+    b.ribbon("KENTUCKY", pad=2, style="frenchblue", letters="white")      # (Hermit, Nov 28 2026: Kentucky blue)
     return b
 
 
@@ -226,7 +238,7 @@ def parkranger():
     b.relief(ridge, height=0.55, bevel=1.4, polish=0.3)
     for cx, top, tiers, w0, dw, dy, hgt in ((13.5, 12, 3, 2.0, 1.4, 3.3, 1.5), (43.5, 12, 3, 2.0, 1.4, 3.3, 1.5), (C, 5, 4, 2.4, 1.8, 4.0, 1.9)):
         m = pine(M(), cx, top, tiers, w0, dw, dy)
-        b.relief(m, height=hgt, bevel=1.5, on=FIELD_H + 0.3)
+        b.relief(m, height=hgt, bevel=1.5, on=FIELD_H + 0.3, mat="green")                             # (Nov 28 2026: green pines)
         for i in range(1, tiers):                                                                     # bough breaks
             y = top + i * dy + 2.6; w = w0 + (i - 1) * dw
             b.cut(M().line([(cx - w + 0.6, y), (cx + w - 0.6, y)], 0.8).get(0.5) & m.get(), 0.35)
@@ -242,12 +254,13 @@ def constructionworker():
     hb = FIELD_H + 0.3
     yy = np.mgrid[0:H, 0:W][0]
     brim = M().poly([(15, 19.2), (17.5, 18), (39.5, 18), (42, 19.2), (40.5, 21), (35, 23.6), (28.5, 25.6), (22, 23.6), (16.5, 21)]).get()
-    b.relief(brim, height=1.5, bevel=1.6, on=hb, polish=1.0)
+    b.relief(brim, height=1.5, bevel=1.6, on=hb, mat="yellow", polish=1.0)                       # (Nov 28 2026: safety yellow)
     dome = M().ellipse(C, 20, 11.5, 14).get() & (yy < 20)
-    b.relief(dome, height=2.4, bevel=4.2, on=hb + 0.5, polish=0.95)
+    b.relief(dome, height=2.4, bevel=4.2, on=hb + 0.5, mat="yellow", polish=0.95)
     for dx in (-4.5, 4.5):                                                                           # side ribs
         b.relief(M().arc(C + dx * 0.15, 20, abs(dx) + 0.6, 13.4, 200 if dx < 0 else 270, 270 if dx < 0 else 340, 1.2).get(0.5) & dome, height=0.45, bevel=1, on="current", flat=True, polish=1.0)
     b.relief(M().rect(27, 6.5, 3, 13).get() & dome, height=0.5, bevel=1, on="current", flat=True, polish=1.0)   # centre rib
+    b.paint((dome | brim) & b.solid, "yellow")                                                      # the ribs yellow too
     b.ribbon("LOCAL 189")
     return b
 
@@ -255,6 +268,20 @@ def securityguard():
     b = make_plate("securityguard")
     b.relief(M().poly(star_pts(C, 15.5, 10, 4.1)), height=2.2, pyramid=True, polish=1.0)
     b.dome(C, 15.5, 2.0, 2.0, height=0.7, on="current")
+    # (Hermit, Nov 28 2026: "a flashlight on one side and a radio on the other side") the night watch's kit
+    on = FIELD_H + 0.3
+    b.relief(M().rect(9.5, 10, 5, 4), height=1.8, bevel=1.0, on=on, mat="black", polish=1.0)        # flashlight: the head
+    b.relief(M().rect(10.5, 14, 3, 10), height=1.6, bevel=1.0, on=on, mat="black", polish=0.9)       # the barrel
+    b.relief(M().rect(10, 9, 4, 1), height=2.0, bevel=0.6, on=on, mat="goldplate", flat=True, polish=1.0)   # the lens, lit
+    for x in (10, 11, 12, 13): b.lock[(x, 9)] = 7
+    b.dome(12, 16.5, 0.8, 0.8, height=0.5, on="current", mat="silver")                              # its switch
+    for y in (19, 21): b.cut(M().rect(11, y, 2, 1).get(), 0.3)                                       # the grip
+    b.relief(M().rect(43.5, 6.5, 1, 6), height=1.2, bevel=0.6, on=on, mat="black", flat=True)       # radio: the aerial
+    radio = M(); radio.d.rounded_rectangle([42 * SS, 11 * SS, 48 * SS - 1, 24 * SS - 1], radius=1 * SS, fill=255)
+    b.relief(radio, height=1.8, bevel=1.0, on=on, mat="black", polish=0.9)
+    for y in (13, 15, 17): b.cut(M().rect(43, y, 4, 1).get(), 0.35)                                  # the speaker grille
+    b.dome(46, 20.5, 0.8, 0.8, height=0.5, on="current", mat="red")                                 # the talk light
+    b.lock[(46, 20)] = 6
     b.ribbon("SECURITY", y=27)
     return b
 
@@ -813,7 +840,9 @@ def metalworker():
     shell = M().ellipse(C, 14, 10.5, 9.5).poly([(19, 15), (38, 15), (35, 24), (31, 26.5), (26, 26.5), (22, 24)])   # hood
     b.relief(shell, height=2.1, bevel=3.0, on=sh, polish=0.85)
     b.relief(M().rect(20, 9, 17, 8), height=0.8, bevel=1, on="current", flat=True)                   # lens frame
-    b.relief(M().rect(21, 10, 15, 6).get(), height=0.2, bevel=1, on=sh + 2.4, mat="black", flat=True, polish=1.0)
+    b.relief(M().rect(21, 10, 15, 6).get(), height=0.2, bevel=1, on=sh + 2.4, mat="green", flat=True, polish=1.0)   # (Nov 28 2026: the lens green)
+    for y_ in range(10, 16):
+        for x_ in range(21, 36): b.lock[(x_, y_)] = 2 if y_ > 11 else 3                                # dark welding glass
     b.lock[(22, 10)] = 7; b.lock[(23, 10)] = 6; b.lock[(22, 11)] = 6
     for sgn in (-1, 1): b.dome(C + sgn * 10.5, 14.5, 1.6, 1.6, height=2.2, on=sh, polish=1.0)        # headgear pivots
     sh = sh
@@ -846,12 +875,14 @@ def mechanics():
 def smither():
     b = make_plate("smither")
     av = FIELD_H + 0.3
-    body = M().poly([(6, 14.5), (15, 13), (44, 13), (44, 18), (37, 19), (34, 21), (22, 21), (19, 19), (15, 17.5)])
+    # (Hermit, Nov 28 2026: "The anvil is too wide ... the proportions are off") narrower, the horn shorter, the waist
+    # and the foot in step with it
+    body = M().poly([(11, 14.5), (18, 13), (41, 13), (41, 18), (36, 19), (33.5, 21), (24.5, 21), (22, 19), (18, 17.5)])
     b.relief(body, height=2.1, bevel=1.6, on=av, polish=0.9)
-    b.relief(M().rect(15, 13, 29, 1), height=0.3, bevel=1, on="current", flat=True, polish=1.0)       # the face, polished
-    foot = M().poly([(20, 21), (36, 21), (40, 26), (16, 26)])
+    b.relief(M().rect(18, 13, 23, 1), height=0.3, bevel=1, on="current", flat=True, polish=1.0)       # the face, polished
+    foot = M().poly([(24, 21), (34, 21), (37.5, 26), (20.5, 26)])
     b.relief(foot, height=1.7, bevel=1.3, on=av)
-    b.cut(M().rect(39, 14, 1, 2), 0.4)                                                                 # hardy hole
+    b.cut(M().rect(37, 14, 1, 2), 0.4)                                                                 # hardy hole
     # hammer above, mid-swing: head and handle
     hm = FIELD_H + 0.3
     b.relief(tube([(44.5, 4.0), (34, 10.5)], [2.4, 2.4]), height=1.2, bevel=1.0, on=hm)
@@ -911,6 +942,12 @@ def rancher():
     for sgn in (-1, 1): b.cut(M().ellipse(C + sgn * 3.5, 15.5, 1.6, 1.8), 0.7)
     b.cut(pix((27, 23), (30, 23)), 0.5)
     b.cut(M().line([(C, 18.5), (C, 21)], 0.8).get(0.5), 0.2)
+    # (Nov 28 2026) a turquoise stone set in the steer's brow, in a silver bezel
+    stone = M().ellipse(C, 12.0, 2.4, 2.1).get()
+    b.relief(ndi.binary_dilation(stone) | stone, height=0.5, bevel=0.8, on="current", polish=1.0)
+    b.dome(C, 12.0, 2.4, 2.1, height=0.9, on="current", mat="turq")
+    for y_, x_ in zip(*np.nonzero(stone)): b.lock[(int(x_), int(y_))] = 5 if (y_ + 0.5) < 12.0 else 4
+    b.lock[(int(C - 1), 11)] = 7
     b.ribbon("RANCH")
     return b
 
