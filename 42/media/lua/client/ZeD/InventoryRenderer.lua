@@ -79,6 +79,24 @@ function ZeD.InventoryRenderer.catLabel(key)
     return s
 end
 
+-- The name a row draws. The Dishes mod writes a dish's state after its name ("Plate (Dirty)"), but a dish that holds
+-- fluid (a bowl, a mug, a pot) is named by the game's fluid code ("Empty Bowl") and the word never shows: here it
+-- goes after, in Dishes' own word, unless the name already ends with it. Without Dishes, the item's name.
+local function shownName(item)
+    local nm = item:getName()
+    local D = Dishes
+    if not (nm and D and D.getState and D.isDish and D.isDish(item)) then return nm end
+    local st = D.getState(item)
+    local key = (st == "dirty" and "UI_Dishes_Dirty") or (st == "wet" and "UI_Dishes_Wet") or nil
+    if not key then return nm end
+    local word = getText(key)
+    if word == key or word == "" then return nm end
+    local tail = " (" .. word .. ")"
+    if string.lower(string.sub(nm, -#tail)) == string.lower(tail) then return nm end
+    return nm .. tail
+end
+ZeD.InventoryRenderer.shownName = shownName
+
 -- the COND / AMT column's share: the item's one bar, its condition or how full it is (ItemMeter.lua, punch list
 -- 152); no bar sorts below an empty one
 local function getCondPct(item)
@@ -1349,7 +1367,7 @@ local function keptTex(item)
 end
 local function keptName(item)
     local r = rowRec(item)
-    if r.name == nil then r.name = item:getName() or "???" end
+    if r.name == nil then r.name = shownName(item) or "???" end   -- (with Dishes on, "Bowl (Dirty)": shownName)
     return r.name
 end
 local function keptSlot(item)
@@ -2027,7 +2045,7 @@ local function drawGridCell(self, GV, item, cx, cy, cw, ch, geo)
     end
     queueMark(self, item, nil, nil, 0, ax, cy, cw, ch)   -- (waiting to move: the bar along its foot)
     if over then
-        local nm = item:getName() or "?"
+        local nm = shownName(item) or "?"
         if count > 1 then nm = nm .. " (" .. count .. ")" end
         self._gridHintCand = { key = item, text = nm, read = rs, x = ax, y = cy, w = cw, h = ch }
         if ZeD.InvTip and not cuesOn() then   -- (the loot card, Alt the game's tooltip: punch list 146)

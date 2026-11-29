@@ -287,6 +287,7 @@ local FOCUSED = nil
 gpFocusedItem = function(item) return item == FOCUSED and "focus" or nil end
 padTip = function() end
 queueMark = function() end
+shownName = function(item) return item:getName() end   -- (the row's name; Dishes' state word is not under test here)
 filterDim = function(p, x, y, w, h) p.log[#p.log + 1] = string.format("dim %d %d %d %d", x, y, w, h) end
 _tipRect = {}
 gridH = function(GV, n) if n <= 0 then return 0 end return GV.gap + math.ceil(n / GV.cols) * (GV.cell + GV.gap) end
