@@ -64,7 +64,7 @@ PLATES = {
     "fireofficer":        ("brass",     shape_concave, {}),
     "parkranger":         ("pewter",    shape_arch, {}),
     "constructionworker": ("steel",     shape_hex, {}),
-    "securityguard":      ("silver",    shape_round, {}),
+    "securityguard":      ("silver",    shape_oval, {}),                 # (Nov 28 2026: oval; the round plate was narrower than SECURITY)
     "carpenter":          ("copper",    lambda: shape_rect("square"), {}),
     "chef":               ("silver",    shape_octagon, {}),
     "repairman":          ("brass",     lambda: shape_rect("round", 5), {}),
@@ -231,8 +231,8 @@ def constructionworker():
 
 def securityguard():
     b = make_plate("securityguard")
-    b.relief(M().poly(star_pts(C, 16.5, 11, 4.5)), height=2.2, pyramid=True, polish=1.0)
-    b.dome(C, 16.5, 2.2, 2.2, height=0.7, on="current")
+    b.relief(M().poly(star_pts(C, 15.5, 10, 4.1)), height=2.2, pyramid=True, polish=1.0)
+    b.dome(C, 15.5, 2.0, 2.0, height=0.7, on="current")
     b.ribbon("SECURITY", y=27)
     return b
 
@@ -703,8 +703,9 @@ def fist3(b, ox, oy, arm_len=11, arm_w=(5, 14), sleeve=True):
     b.relief(allm, height=1.9, bevel=1.4, on=fa, polish=0.95)                                        # the hand as one mass
     thumb = ms.get("T", 0) | ms.get("n", 0)
     b.relief(thumb, height=0.9, bevel=1.0, on="current", polish=1.0)                                 # thumb stands proud of the fingers
-    b.cut(ms["c"], 0.55)                                                                              # creases stop inside the hand
+    b.cut(ms["c"], 0.22, patina=False)                                                                # creases stop inside the hand (Nov 28 2026: shallow, a soft shadow; cut deep and black they read "111")
     if "n" in ms: b.cut(ms["n"], 0.25, patina=False)
+    for kx in (3, 7, 11, 15): b.lock[(ox + kx, oy)] = 7               # each knuckle catches the light
 
 def electrician():
     b = make_plate("electrician")
@@ -752,21 +753,22 @@ def metalworker():
     b.ribbon("LOCAL 110")
     return b
 
-def wrench(b, p_open, p_tail, on, hand=1):
+def wrench(b, p_open, p_tail, on, hand=1, mat=None, k=1.0):
     ux, uy = p_open[0] - p_tail[0], p_open[1] - p_tail[1]; L = math.hypot(ux, uy); ux, uy = ux / L, uy / L
     a = math.radians(15 * hand); jx, jy = ux * math.cos(a) - uy * math.sin(a), ux * math.sin(a) + uy * math.cos(a)
     neck = (p_open[0] - ux * 3.2, p_open[1] - uy * 3.2)
-    b.relief(tube([p_tail, neck], [2.6, 2.8]), height=1.2, bevel=1.0, on=on, polish=1.0)
-    b.relief(M().line([p_tail, neck], 0.7).get(0.5), height=0.25, bevel=1, on="current", flat=True, polish=1.0)   # centre rib
-    head = M().ellipse(p_open[0], p_open[1], 4.4, 4.4).get() | tube([neck, p_open], [3.0, 5.0]).get()
+    b.relief(tube([p_tail, neck], [2.6 * k, 2.8 * k]), height=1.2, bevel=1.0, on=on, mat=mat, polish=1.0)
+    b.relief(M().line([p_tail, neck], 0.7).get(0.5), height=0.25, bevel=1, on="current", mat=mat, flat=True, polish=1.0)   # centre rib
+    head = M().ellipse(p_open[0], p_open[1], 4.4 * k, 4.4 * k).get() | tube([neck, p_open], [3.0 * k, 5.0 * k]).get()
     mouth = M().poly(local(p_open, (jx, jy), [(-0.2, -1.55), (6.0, -1.9), (6.0, 1.9), (-0.2, 1.55)])).get() | M().ellipse(p_open[0] - jx * 0.2, p_open[1] - jy * 0.2, 1.55, 1.55).get()
-    b.relief(head & ~mouth, height=1.7, bevel=1.1, on=on, polish=1.0)
-    b.dome(p_tail[0], p_tail[1], 1.5, 1.5, height=1.2, on=on, polish=0.9)
+    b.relief(head & ~mouth, height=1.7, bevel=1.1, on=on, mat=mat, polish=1.0)
+    b.dome(p_tail[0], p_tail[1], 1.5 * k, 1.5 * k, height=1.2, on=on, mat=mat, polish=0.9)
 
 def mechanics():
     b = make_plate("mechanics")
-    wrench(b, (40.5, 8.5), (15.5, 25), FIELD_H + 0.1, hand=1)
-    wrench(b, (16.5, 8.5), (41.5, 25), FIELD_H + 0.8, hand=-1)
+    # (Nov 28 2026: heavier and in chrome; thin and in the plate's own iron they sank into it)
+    wrench(b, (40.5, 8.5), (15.5, 25), FIELD_H + 0.1, hand=1, mat="silver", k=1.25)
+    wrench(b, (16.5, 8.5), (41.5, 25), FIELD_H + 0.8, hand=-1, mat="silver", k=1.25)
     b.ribbon("GARAGE")
     return b
 
