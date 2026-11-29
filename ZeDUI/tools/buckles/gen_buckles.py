@@ -339,7 +339,7 @@ BASS = {   # largemouth bass in profile, head at +s; units are pixels, origin mi
 
 def fisherman():
     b = make_plate("fisherman")
-    org = (27.5, 15.5); u = (math.cos(math.radians(-14)), math.sin(math.radians(-14)))
+    org = (27.5, 15.5); u = (math.cos(math.radians(-20)), math.sin(math.radians(-20)))          # (Nov 28 2026: leaping a little more)
     P = lambda key: local(org, u, BASS[key])
     fb = FIELD_H + 0.2
     for key, hgt in (("tail", 1.2), ("spiny", 1.0), ("soft", 1.0), ("anal", 1.0), ("pelvic", 1.0)):
@@ -357,10 +357,12 @@ def fisherman():
     b.cut(M().poly(mouth), 0.6)
     tip = local(org, u, [(14.2, 0.8)])[0]                                                            # the line, to the lure in its jaw
     b.relief(M().line([(15, 5.4), (24, 6.2), (tip[0], tip[1])], 0.7).get(0.35), height=0.4, bevel=1, flat=True, polish=1.0)
-    for (x, y, rx) in ((10.5, 26.4, 1.0), (13.5, 25.2, 0.8), (40, 24.6, 0.8), (43, 25.8, 1.0)):     # splash
-        b.dome(x, y, rx, rx, height=0.7, polish=1.0)
-    b.relief(M().arc(27, 26.5, 13, 1.4, 180, 360, 1.0), height=0.5, bevel=1)
+    # the water it leaps from: a small wave each side, low on the plate, drawn by the pixel (Nov 28 2026: in place of
+    # the arc under the fish, which read as a stray bar)
+    for x0, y0 in ((12, 23), (37, 23)):
+        b.relief(pix(*[(x0 + i, y0 + dy) for i, dy in enumerate((1, 0, 0, 1, 1, 0, 0, 1))]), height=0.7, bevel=1, flat=True, polish=1.0)
     b.ribbon("ANGLER")
+    b.patina |= b.field & ~b.raised                                                                # (Nov 28 2026) the field antiqued dark, as a trophy buckle's, so the polished bass stands off it
     return b
 
 SERIF_M = [

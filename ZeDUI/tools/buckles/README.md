@@ -67,3 +67,4 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
   - **Electrician:** the creases between the fingers are shallow, a soft shadow, and each knuckle is lit. Cut deep and black they read as "111" at 1x.
   - **Garage:** the crossed wrenches are a quarter heavier and in chrome (`wrench(..., mat="silver", k=1.25)`). Thin and in the plate's own iron they sank into it.
   - **Security:** a wide oval silver plate in place of the round one, so SECURITY sits inside the plate; the star a touch smaller.
+  - **Angler:** the field antiqued dark (patina), as a trophy buckle's, so the polished bass stands off it; the bass leaps a little more (20 degrees); a small wave each side in place of the arc under the fish, which read as a stray bar.
