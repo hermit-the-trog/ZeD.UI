@@ -210,8 +210,9 @@ for _, K in ipairs(S.KINDS) do
             if string.find(key, "DishesDishwasherToggle", 1, true) then tog = true end
             if string.find(key, "DishesDishwasherPanel", 1, true) then panel = true end
         end
-        Q.check(ok and not cyc and (tog or not k.pw), K.id .. ": the row has ZeD's gears in place of Dishes' Cycle button, Dishes' Turn on beside it", table.concat(keys, ", "))
-        if panel then Q.say("NOTE " .. K.id .. ": Dishes' own Front panel button is on the row beside ZeD's gears (both open a panel for the machine)") end
+        -- (Nov 28 2026, Build's fix/dishwasher-frontpanel: Dishes' Front Panel gives way to the gears too)
+        Q.check(ok and not cyc and not panel and (tog or not k.pw),
+            K.id .. ": the row has ZeD's gears in place of Dishes' Cycle and Front Panel buttons, Dishes' Turn on beside it", table.concat(keys, ", "))
         if not (ok and H.pressGears("obj:ZeDDishwasher")) then pcall(function() ZeD.ObjectCardDishwasher.open(S.p, k.obj) end) end
     end)
     Q.waitFor(2, 600, function()
