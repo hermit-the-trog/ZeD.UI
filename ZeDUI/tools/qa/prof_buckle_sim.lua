@@ -3,7 +3,8 @@
 --   ID     the id is the profession's name after "base:", lowercased, as the belt reads it
 --   FILE   it asks for media/textures/ZeD/buckles/buckle_<id>.png, nearest filtered, once per id
 --   NONE   a profession with no buckle (a mod's) gives nil, so the row keeps its own icon
---   DRAW   the row draws the buckle at a whole multiple (58 x 40 times k) and falls back to the icon
+--   DRAW   the row draws the buckle at a whole multiple (58 x 40 times k), no taller than 80 percent of the row
+--          (Nov 28 2026: the rows 60 tall, the buckles spaced out), and falls back to the icon
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/prof_buckle_sim.lua
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]prof_buckle_sim%.lua$", "")
 if ROOT == "" then ROOT = "./" end
@@ -34,7 +35,7 @@ check("FILE: asked once per id", #asked == 1, #asked)
 check("NONE: a mod's profession with no buckle gives nil", profBuckle(prof("mymod:Astronaut")) == nil)
 check("NONE: a profession that cannot name itself gives nil", profBuckle({ getType = function() error("no") end }) == nil)
 check("DRAW: the row draws the buckle at a whole multiple", src:find("pw, ph = BUCKLE_W * k, BUCKLE_H * k", 1, true) ~= nil
-    and src:find("math.max(1, math.floor((h - T.px(4)) / BUCKLE_H))", 1, true) ~= nil)
+    and src:find("math.max(1, math.floor(h * 0.8 / BUCKLE_H))", 1, true) ~= nil)
 check("DRAW: no buckle, the profession's own icon", src:find("local tex = pr:getTexture()", 1, true) ~= nil)
 print("prof_buckle_sim: " .. checks .. " checks, " .. failed .. " failed")
 os.exit(failed > 0 and 1 or 0)

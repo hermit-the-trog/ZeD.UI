@@ -30,7 +30,7 @@ local U  = MM.U
 local UI = MM.ui
 
 -- design units
-local HEAD_H, PROF_H, TRAIT_H, SKILL_H = 26, 50, 30, 26   -- (PROF_H 50, was 44: room for the buckle at a whole multiple)
+local HEAD_H, PROF_H, TRAIT_H, SKILL_H = 26, 60, 30, 26   -- (PROF_H 60: was 50, the buckles crowded at 4K; Hermit, Nov 28 2026: "space them out")
 local PROF_PIC_W, PROF_PIC_H, TRAIT_ICON = 42, 30, 18
 local HELP_H = 54
 local SHARE = { 0.34, 0.31, 0.35 }
@@ -456,8 +456,9 @@ function ZeD_MMTraits:drawRow(r, x, y, w, h, onFocus)
         local pw, ph = T.px(PROF_PIC_W), T.px(PROF_PIC_H)
         local buckle = profBuckle(pr)
         if buckle then
-            -- the belt's buckle, the largest whole multiple that fits the row with a little room
-            local k = math.max(1, math.floor((h - T.px(4)) / BUCKLE_H))
+            -- the belt's buckle, the largest whole multiple that fills no more than 80 percent of the row, so a gap
+            -- stays between one profession's buckle and the next at every UI scale
+            local k = math.max(1, math.floor(h * 0.8 / BUCKLE_H))
             pw, ph = BUCKLE_W * k, BUCKLE_H * k
             self:drawTextureScaled(buckle, x + T.px(8), midY - math.floor(ph / 2), pw, ph, 1, 1, 1, 1)
         else
