@@ -72,6 +72,8 @@ def judge(e, facts, errs, names, batch):
         at = sorted({a for v in mine.values() for a in v["at"]})[:2]
         zed = sum(v["zed_in_trace"] for v in mine.values())
         own = wo is not None and any(k == disp or k == mid for k in wo)
+        if wo is not None and not own and (errs or {}).get("base_complete") is False:
+            wo = None
         if wo is None:
             return ("Errors, not yet compared with ZeD off", mid, "%d Lua error(s) in its code with ZeD on%s: %s" % (n, " (ZeD in the trace)" if zed else "", "; ".join(at)), batch)
         if own:

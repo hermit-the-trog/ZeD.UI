@@ -227,6 +227,18 @@ def run_batch(b):
 
 
 for k, b in enumerate(names):
+    if b.endswith(":base"):
+        # (a batch whose ZeD-off run never finished: that run alone again, then the read with both)
+        b = b[:-5]
+        con = os.path.join(S, "console_%s.txt" % b)
+        rc2, lines2 = chain(b, base=True)
+        for l in lines2:
+            say("%s_base   %s" % (b, l))
+        subprocess.run([PY, os.path.join(HERE, "sweep.py"), "parse", b, con, os.path.join(S, "console_%s_base.txt" % b)], capture_output=True, text=True)
+        e = jl(os.path.join(SW, b + "_errors.json"), {}) or {}
+        say("%s errors without ZeD: %s" % (b, ", ".join("%s x%d" % (m, v["n"]) for m, v in (e.get("without_zed") or {}).items()) or "none (or not compared)"))
+        say("%s DONE (ZeD-off run again)" % b)
+        continue
     start_prep(b)
     th, box = preps[b]
     th.join()

@@ -64,16 +64,18 @@ def modinfo(folder):
         return {"id": None, "b42": False, "why": ("only for a newer 42 than 42.22" if above else ("Build 41 files only" if has_root else "no mod.info"))}
     t = open(best, encoding="utf-8", errors="replace").read()
     g = lambda k: (re.search(r"^\s*%s\s*=\s*(.*?)\s*$" % k, t, re.M) or [None, None])[1]
-    req = [r.strip().lstrip("\\") for r in re.split(r"[,;]", g("require") or "") if r.strip().lstrip("\\")]
-    inc = [r.strip().lstrip("\\") for r in re.split(r"[,;]", g("incompatible") or "") if r.strip().lstrip("\\")]
+    # (Nov 29 2026: P.A.R.C gives each requirement its own require= line; the game reads them all)
+    allof = lambda k: ",".join(re.findall(r"^\s*%s\s*=\s*(.*?)\s*$" % k, t, re.M))
+    req = [r.strip().lstrip("\\") for r in re.split(r"[,;]", allof("require")) if r.strip().lstrip("\\")]
+    inc = [r.strip().lstrip("\\") for r in re.split(r"[,;]", allof("incompatible")) if r.strip().lstrip("\\")]
     rec = {"id": (g("id") or "").strip(), "name": (g("name") or "").strip(), "require": req, "incompatible": inc, "b42": True, "from": kind}
     # (Nov 28 2026: Project Viewpoint's versionMax=42.21 made 42.22's save loader drop sw02's whole list; the main menu
     # skips such a mod quietly) the game's own version limits, and Java mods (ZombieBuddy's installer, not done here)
     def v(s):
-        m = re.match(r"^\s*42(?:\.(\d+))?", s or "")
-        return int(m.group(1) or 0) if m else None
+        m = re.match(r"^\s*(\d+)(?:\.(\d+))?", s or "")
+        return (int(m.group(1)), int(m.group(2) or 0)) if m else None
     lo, hi = v(g("versionMin")), v(g("versionMax"))
-    if (lo is not None and lo > GAME) or (hi is not None and hi < GAME):
+    if (lo is not None and lo > (42, GAME)) or (hi is not None and hi < (42, GAME)):
         rec["b42"] = False
         rec["why"] = "not for 42.22 (its mod.info: versionMin %s, versionMax %s)" % (g("versionMin") or "-", g("versionMax") or "-")
     if g("javaJarFile") or rec["id"] == "ZombieBuddy":
@@ -262,6 +264,7 @@ def prep(name):
         chosen.append(rec)
     # requirements: the batch's own mods, then any Workshop item already here, then the items the pages name
     have = {r["mod"]: r for r in chosen}
+    setaside = {}
     for rnd in range(3):
         unmet = {}
         for r in chosen:
@@ -284,7 +287,10 @@ def prep(name):
             download(sorted(set(need_dl)), log)
             idx, by = index()
         for q, rs in unmet.items():
-            ws = by.get(q)
+            ws = [w for w in (by.get(q) or []) if w not in excl]
+            if by.get(q) and not ws:
+                setaside[q] = excl[by[q][0]]
+                continue
             if ws:
                 w = sorted(ws, key=lambda x: (0 if x.startswith("3") else 1, x))[0]
                 have[q] = {"mod": q, "wsid": w, "require": next((m["require"] for m in idx["items"][w] if m["id"] == q), []), "is_req": True}
@@ -294,7 +300,11 @@ def prep(name):
         if r.get("is_req"):
             continue
         miss = [q for q in r["require"] if q not in have]
-        if miss:
+        gone = [q for q in miss if q in setaside]
+        if gone:
+            r["status"] = "breaks"
+            r["why"] = "needs %s, set aside: %s" % (gone[0], setaside[gone[0]])
+        elif miss:
             r["status"] = "untestable"
             r["why"] = "needs " + ", ".join(miss) + " (not found on Steam's page or here)"
     # a requirement that itself needs what is missing drops what needs it
@@ -402,7 +412,7 @@ def probe_read(name, con):
     """The probe's unusable mods: unknown, unavailable or with an unmet requirement -> {mod id: why}."""
     out = {}
     for ln in open(con, encoding="utf-8", errors="replace"):
-        m = re.search(r"ZEDQA swp PROBE (.*?) \| known (\w+) \| available (\w+) \| requires (.*?) \| unmet (.*)$", ln.rstrip())
+        m = re.search(r"ZEDQA swp PROBE (.*?) \| known (\w+) \| available (\w+) \| requires ?(.*?) \| unmet ?(.*)$", ln.rstrip())
         if not m:
             continue
         mid, known, avail, req, unmet = m.groups()
@@ -448,9 +458,13 @@ def parse_console(p):
 def parse(name, con, base=None):
     w = parse_console(con)
     bs = parse_console(base) if base else None
-    # (a ZeD-off run that never reached its end compared nothing: sw03's first base run sat paused)
+    # (a ZeD-off run that never reached its end: sw03's first sat paused, sw10's drowned in one mod's errors. A mod
+    # whose errors show there is still shown to throw without ZeD; a mod that does not show was not compared)
+    complete = True
     if bs is not None and "ZEDQA swb end:" not in open(base, encoding="utf-8", errors="replace").read():
-        bs = None
+        complete = False
+        if not bs.get("traces"):
+            bs = None
     res = {"with_zed": w, "without_zed": bs}
     jsave(os.path.join(SW, name + "_console.json"), res)
     # per thrower (the top frame's mod), with ZeD in the trace or not
@@ -465,7 +479,7 @@ def parse(name, con, base=None):
                 k["zed_in_trace"] += 1
             k["at"].add(fr[0]["at"][:120])
         return {a: {"n": b["n"], "zed_in_trace": b["zed_in_trace"], "at": sorted(b["at"])[:4]} for a, b in t.items()}
-    out = {"with_zed": tally(w), "without_zed": tally(bs) if bs else None,
+    out = {"with_zed": tally(w), "without_zed": tally(bs) if bs else None, "base_complete": complete if bs else None,
            "loadfail_with": (w or {}).get("loadfail", [])[:20], "loadfail_without": (bs or {}).get("loadfail", [])[:20] if bs else None}
     jsave(os.path.join(SW, name + "_errors.json"), out)
     print(json.dumps(out, indent=1)[:3000])
