@@ -63,4 +63,4 @@ python sheet.py ../../../42/media/textures/ZeD/buckles                # rebuild 
 - **Legibility:** blind-read twice with the words cropped. Everything that failed was redrawn.
 - **Final pass (Nov 28 2026):**
   - **Chef:** the knife is a chef's knife, not a hunting knife: a broad blade with a straight spine, a deep heel and the edge curving up to the point, no guard, the handle in line with the spine.
-  - **Nurse:** RN in white on the red ribbon. The pewter letters sank into the red.
+  - **Nurse:** redrawn. Florence Nightingale's lamp, lit, in a laurel wreath: a brass oil lamp, its flame burning at the spout in a warm glow, NURSE in white on a red ribbon. The old cross and RN "shows no respect to nurses at all" (the director); the lamp is nursing's own emblem, the one on the pins nurses are given when they graduate.

@@ -492,10 +492,46 @@ def laurel(b, sgn, base=(None, 25)):
 
 
 def nurse():
+    """Florence Nightingale's lamp, lit, in a laurel wreath (Hermit, Nov 28 2026: the cross and RN "shows no respect to
+    nurses at all"; the lamp, "light it up"). The lady with the lamp is nursing's own emblem, the one on the pins nurses
+    are given when they graduate. A brass oil lamp facing right, its flame burning at the spout with a glow round it,
+    laurel up both sides, NURSE in white on a red ribbon"""
     b = make_plate("nurse")
-    cross = M().rect(24.5, 4.5, 8, 22).rect(17.5, 11.5, 22, 8)
-    b.relief(cross, height=2.2, pyramid=True, on=FIELD_H + 0.4, polish=1.0)
-    b.ribbon("RN", style="red", letters="white")                       # (Nov 28 2026: white, to read on the red)
+    for sgn in (-1, 1): laurel(b, sgn)
+    on = FIELD_H + 0.3
+    # the handle, a loop at the back
+    b.relief(tube([(21.0, 17.6), (18.6, 17.0), (17.6, 19.2), (18.6, 21.6), (21.0, 21.6)], [1.5, 1.5, 1.5, 1.5, 1.5]),
+             height=1.3, bevel=1.0, on=on, mat="brass", polish=0.9)
+    # the spout, tapering up and out to the right
+    b.relief(M().poly([(32.5, 17.0), (37.0, 15.6), (39.6, 14.6), (40.2, 15.8), (37.6, 18.4), (33.0, 21.2)]),
+             height=1.5, bevel=1.0, on=on, mat="brass", polish=1.0)
+    # the body, the foot under it, the lid and its knob on top
+    b.relief(M().ellipse(27.0, 19.4, 7.4, 3.9), height=2.2, bevel=2.4, on=on, mat="brass", polish=1.0)
+    b.relief(M().rect(25, 23, 4, 1.6), height=1.6, bevel=1.0, on=on, mat="brass")
+    b.relief(M().ellipse(27.0, 25.0, 4.6, 1.3), height=1.5, bevel=1.0, on=on, mat="brass", polish=1.0)
+    b.dome(27.0, 15.6, 3.0, 1.5, height=1.0, on="current", mat="brass")
+    b.dome(27.0, 13.6, 0.9, 0.9, height=0.6, on="current", mat="brass")
+    # the light it gives: a warm halo on the plate round the flame, solid near it and stippled at its edge (only the bare
+    # field takes it; the laurel and the lamp keep their own metal)
+    fx, fy = 40.4, 10.2
+    yy, xx = np.mgrid[0:H, 0:W]
+    d = np.hypot(xx + 0.5 - fx, (yy + 0.5 - fy) * 1.1)
+    bare = b.field & ~b.raised
+    halo = (d < 4.6) & bare
+    edge = (d >= 4.6) & (d < 6.4) & ((xx + yy) % 2 == 0) & bare
+    b.paint(halo | edge, "gold")
+    for y_, x_ in zip(*np.nonzero(halo | edge)):                             # lit: warmest by the flame, fading out
+        b.lock[(int(x_), int(y_))] = 5 if d[y_, x_] < 3.4 else 4 if d[y_, x_] < 4.6 else 3
+    # the flame at the spout's tip, the brightest thing on the plate: a darker gold rim, lemon inside, near white at the
+    # heart, low in the flame where it burns hottest
+    flame = M().poly([(40.4, 5.2), (41.9, 7.8), (42.7, 10.4), (42.2, 12.8), (40.4, 14.4), (38.6, 12.8), (38.1, 10.4), (38.9, 7.8)])
+    b.relief(flame, height=1.4, bevel=1.0, on=FIELD_H + 0.7, mat="goldplate", polish=1.0)
+    fm = flame.get()
+    rim = fm & ~ndi.binary_erosion(fm)
+    heart = M().ellipse(40.4, 11.6, 1.3, 1.9).get() & fm
+    for y_, x_ in zip(*np.nonzero(fm)):
+        b.lock[(int(x_), int(y_))] = 7 if heart[y_, x_] else 3 if rim[y_, x_] else 6
+    b.ribbon("NURSE", style="red", letters="white")
     return b
 
 def lumberjack():
