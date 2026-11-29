@@ -1,0 +1,196 @@
+{
+ "id": "driving_in",
+ "n": 38,
+ "seed": 5,
+ "pages": [
+  96,
+  97
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "38",
+     "Driving In"
+    ]
+   },
+   {
+    "p": "Angel drives the pickup back to the Fossoil. This chapter explains the dashboard and the *Enter Vehicle* window."
+   },
+   {
+    "p": "While you drive, the dashboard of the car sits at the foot of the screen. Each car has a dashboard drawn to match it; Figure 38-1 shows the pickup's. The fuel gauge is at the left end, and its needle shows the fuel in the tank."
+   },
+   {
+    "at": 600
+   },
+   {
+    "caption": [
+     "Figure 38-1",
+     "The pickup's dashboard."
+    ]
+   },
+   {
+    "p": "Angel's pickup comes in with its tank all but empty: the needle of the fuel gauge is on *E*. Chapter 41 shows how to refuel it."
+   },
+   {
+    "p": "The speedometer in the middle reads in miles per hour above and in kilometers per hour below, with the odometer under it. The temperature gauge is at the right of the speedometer."
+   },
+   {
+    "p": "Along the foot of the dashboard are the switches, each named on the panel: *LIGHTS*, *LOCK*, *TAILGATE*, *WIPER* and *CRUISE*. The key turns from *OFF* to *ON* and *START*."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/story_04a_dash_low_fuel.png",
+    "box": [
+     1125,
+     1800,
+     2115,
+     2160
+    ],
+    "scale": 0.58,
+    "at": [
+     262,
+     336
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The fuel gauge. The needle is on E.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 186,
+    "bend": 0.02,
+    "to": [
+     0,
+     1258,
+     1914
+    ]
+   },
+   {
+    "text": "The dashboard is drawn to match the car. This is the pickup's.",
+    "pen": "blu",
+    "at": [
+     62,
+     470
+    ],
+    "maxw": 186
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Driving In",
+  "blocks": [
+   {
+    "h2": "Choosing a Seat"
+   },
+   {
+    "p": "Choosing a seat shows the cabin of the car from above, each seat with its number, as in Figure 38-2. The note under the cabin names the seat under the pointer, whether it is free, and how to take it: here, *Driver. Free. Press 1 to sit here.* Seat 1 is the driver's seat."
+   },
+   {
+    "p": "Click a seat, or press its number, to take it. To drive, take the driver's seat. Seats 1 and 2 are the front seats and seats 3 and 4 the back seats. In *Lite*, the seats are chosen from a plain window instead."
+   },
+   {
+    "h2": "The Help Line"
+   },
+   {
+    "p": "Every window of ZNIX, the small ones too, ends in a help line. With the mouse, the help line gives the plain-words help for what the pointer is over; when the pointer is over nothing, it gives the window's own status. The help line holds one line; a longer help is cut short with an ellipsis."
+   },
+   {
+    "note": "On a controller, the help line shows the prompts for what has focus instead: the pad buttons and what each one does."
+   },
+   {
+    "at": 850
+   },
+   {
+    "caption": [
+     "Figure 38-2",
+     "Choosing a seat: the cabin from above."
+    ]
+   },
+   {
+    "p": "To close it without taking a seat, press *Esc*."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/gb_seat_cabin.png",
+    "box": [
+     2208,
+     698,
+     2662,
+     1384
+    ],
+    "scale": 0.6,
+    "at": [
+     1295,
+     246
+    ],
+    "tape": [
+     "t",
+     "bl"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Seat 1, lit, is the driver's.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "bend": 0.02,
+    "to": [
+     1,
+     2324,
+     854
+    ]
+   },
+   {
+    "text": "The note names the seat under the pointer. The foot gives the keys: 1 to 4 to sit, Esc to close.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "bend": 0.02,
+    "to": [
+     [
+      1,
+      2262,
+      1278
+     ],
+     [
+      1,
+      2240,
+      1358
+     ]
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1386,
+    884
+   ],
+   "w": 286,
+   "text": "Click a seat, or press its number. Esc closes.",
+   "w0": 270
+  }
+ },
+ "v1": true
+}

@@ -1,0 +1,212 @@
+{
+ "id": "context_menus",
+ "n": 12,
+ "seed": 25,
+ "pages": [
+  44,
+  45
+ ],
+ "left": {
+  "kind": "manual",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "12",
+     "Context Menus"
+    ]
+   },
+   {
+    "p": "Right-click an item, or a thing in the world, to open its context menu: the actions you can take on it. Figure 12-1 shows the menu as the game draws it."
+   },
+   {
+    "at": 680
+   },
+   {
+    "caption": [
+     "Figure 12-1",
+     "The context menu as the game draws it."
+    ]
+   },
+   {
+    "p": "The menu is drawn in one of two styles, the strip and the list, shown in Figure 12-2. In the strip each action is an icon, and the selected action is named above the strip. In the list each action has a row of its own, with its icon."
+   },
+   {
+    "p": "An action that opens a submenu has a corner mark in the strip and a *>* in the list. To choose a style, open *Options* and pick the strip or the list on the *ZeD setup* page."
+   },
+   {
+    "note": "In the strip the selected action is drawn in the accent color."
+   }
+  ],
+  "prints": [
+   {
+    "src": "van_20_ctx_menu.png",
+    "box": [
+     0,
+     100,
+     980,
+     620
+    ],
+    "scale": 0.5,
+    "at": [
+     330,
+     386
+    ],
+    "printed": true,
+    "closer": true
+   }
+  ],
+  "marks": [
+   {
+    "text": "Vanilla: the right-click menu.",
+    "pen": "blu",
+    "at": [
+     62,
+     436
+    ],
+    "maxw": 186
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Context Menus",
+  "blocks": [
+   {
+    "h2": "The Strip and the List"
+   },
+   {
+    "p": "Figure 12-2 shows the menu for an apple in both styles. *Move to* opens a submenu; *Eat* is grayed."
+   },
+   {
+    "at": 900
+   },
+   {
+    "caption": [
+     "Figure 12-2",
+     "The strip, top, and the list, bottom."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "zed_20_ctx_strip.png",
+    "box": [
+     100,
+     200,
+     620,
+     370
+    ],
+    "scale": 0.9,
+    "at": [
+     1100,
+     262
+    ],
+    "closer": true,
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   },
+   {
+    "src": "zed_21_ctx_list.png",
+    "box": [
+     300,
+     150,
+     800,
+     800
+    ],
+    "scale": 0.62,
+    "at": [
+     1040,
+     446
+    ],
+    "closer": true,
+    "tape": [
+     "tl",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "A corner mark means the action opens a submenu.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     [
+      1,
+      399,
+      267
+     ],
+     [
+      1,
+      523,
+      267
+     ]
+    ],
+    "bend": 0
+   },
+   {
+    "text": "Strip: each action is an icon. The selected one is named above it.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "bend": 0,
+    "to": [
+     1,
+     200,
+     320
+    ]
+   },
+   {
+    "text": "List: one action to a row, with its icon. A > means a submenu.",
+    "pen": "blu",
+    "at": [
+     1400,
+     530
+    ],
+    "maxw": 250,
+    "bend": 0,
+    "to": [
+     2,
+     738,
+     292
+    ]
+   },
+   {
+    "circle": {
+     "print": 1,
+     "box": [
+      388,
+      256,
+      411,
+      279
+     ],
+     "pad": [
+      6,
+      5
+     ]
+    },
+    "pen": "grn"
+   }
+  ],
+  "sticky": {
+   "at": [
+    1470,
+    860
+   ],
+   "w": 246,
+   "text": "Right-click to open. Strip or list: Options, ZeD setup.",
+   "w0": 330
+  }
+ },
+ "v1": true
+}

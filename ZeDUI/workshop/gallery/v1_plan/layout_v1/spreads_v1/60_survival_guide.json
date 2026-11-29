@@ -1,0 +1,241 @@
+{
+ "id": "survival_guide",
+ "n": 60,
+ "seed": 46,
+ "pages": [
+  140,
+  141
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "60",
+     "The Survival Guide"
+    ]
+   },
+   {
+    "p": "The Survival Guide opens with *F1*. It has two looks, which follow *Style* in *ZeD setup*: in *Full*, a 1987 manual, and in *Lite*, a plain window. A page shows your keys, or your controller's buttons."
+   },
+   {
+    "at": 700
+   },
+   {
+    "caption": [
+     "Figure 60-1",
+     "The *Full* look: the title page, left, and the contents, right."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "gb_1_title.png",
+    "box": [
+     932,
+     468,
+     1864,
+     1680
+    ],
+    "scale": 0.26,
+    "at": [
+     270,
+     340
+    ],
+    "tape": [
+     "l"
+    ]
+   },
+   {
+    "src": "gb_2_contents_p1p2.png",
+    "box": [
+     36,
+     468,
+     942,
+     1680
+    ],
+    "scale": 0.26,
+    "at": [
+     526,
+     340
+    ],
+    "tape": [
+     "r"
+    ]
+   },
+   {
+    "src": "gb_3_chapter_opener.png",
+    "box": [
+     36,
+     468,
+     1864,
+     1290
+    ],
+    "scale": 0.33,
+    "at": [
+     270,
+     756
+    ],
+    "tape": [
+     "tl",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "A chapter opens with its title and a picture.",
+    "pen": "blu",
+    "at": [
+     62,
+     750
+    ],
+    "maxw": 186
+   }
+  ],
+  "sticky": {
+   "at": [
+    62,
+    880
+   ],
+   "w": 236,
+   "text": "Press F1 to open the Survival Guide.",
+   "w0": 200
+  }
+ },
+ "right": {
+  "kind": "taped",
+  "head": "The Survival Guide",
+  "blocks": [
+   {
+    "h2": "The Rules in Numbers"
+   },
+   {
+    "p": "The guide holds the game's own topics and chapters of ZeD's own. Its rules pages give the game's numbers, read from the running game and this world's settings: skill book multipliers, XP per level, food and crops. This world's settings sit behind a spoiler bar."
+   },
+   {
+    "at": 968
+   },
+   {
+    "caption": [
+     "Figure 60-2",
+     "The rules page: *Full*, top; *Lite*, below."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "gb_4_skill_books_rules.png",
+    "box": [
+     932,
+     468,
+     1864,
+     1250
+    ],
+    "scale": 0.42,
+    "at": [
+     1036,
+     318
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   },
+   {
+    "src": "gw_zqa_g82s_3840x2160_2b_skill_books_rules_full.png",
+    "box": [
+     540,
+     795,
+     1310,
+     1395
+    ],
+    "scale": 0.42,
+    "at": [
+     1036,
+     678
+    ],
+    "tape": [
+     "t",
+     "l"
+    ]
+   },
+   {
+    "src": "gb_5_shared_page.png",
+    "box": [
+     36,
+     468,
+     1864,
+     1340
+    ],
+    "scale": 0.19,
+    "at": [
+     1496,
+     318
+    ],
+    "tape": [
+     "tr",
+     "bl"
+    ]
+   },
+   {
+    "src": "gw_zqa_g82s_3840x2160_4_find_book.png",
+    "box": [
+     20,
+     500,
+     1310,
+     1180
+    ],
+    "scale": 0.27,
+    "at": [
+     1496,
+     506
+    ],
+    "tape": [
+     "t",
+     "br"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Type in the box to find a topic.",
+    "pen": "blu",
+    "at": [
+     1496,
+     716
+    ],
+    "maxw": 170,
+    "to": [
+     6,
+     142,
+     576
+    ]
+   },
+   {
+    "text": "Full and Lite give the same rules. The book changes with the game, for your version.",
+    "pen": "blu",
+    "at": [
+     1496,
+     815
+    ],
+    "maxw": 350,
+    "to": [
+     [
+      3,
+      1232,
+      897
+     ],
+     [
+      4,
+      640,
+      882
+     ]
+    ],
+    "line": false
+   }
+  ]
+ },
+ "v1": true
+}

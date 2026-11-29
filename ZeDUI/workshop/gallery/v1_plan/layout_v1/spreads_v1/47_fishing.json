@@ -1,0 +1,229 @@
+{
+ "id": "fishing",
+ "n": 47,
+ "seed": 40,
+ "pages": [
+  114,
+  115
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "47",
+     "Fishing"
+    ]
+   },
+   {
+    "p": "When the line goes in, the World window opens its *Fishing* tab: the rod, line, hook and bait, the water and the weather, the bait in your bags and your catch log. The rod in your hands is drawn above the belt, and its reel shows the tension on the line."
+   },
+   {
+    "at": 950
+   },
+   {
+    "caption": [
+     "Figure 47-1",
+     "Line in the water, and the *Fishing* tab."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/cin_lau_fishing.png",
+    "box": [
+     0,
+     0,
+     3840,
+     2000
+    ],
+    "scale": 0.1224,
+    "at": [
+     258,
+     408
+    ],
+    "tape": [
+     "t",
+     "r"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/cin_lau_fishing.png",
+    "box": [
+     970,
+     76,
+     1814,
+     480
+    ],
+    "scale": 0.44,
+    "at": [
+     516,
+     680
+    ],
+    "closer": true,
+    "tape": [
+     "t",
+     "br"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The bobber, two tiles out.",
+    "pen": "blu",
+    "at": [
+     62,
+     560
+    ],
+    "maxw": 186,
+    "to": [
+     0,
+     1928,
+     1484
+    ]
+   },
+   {
+    "text": "Rod, line, hook and bait, each with its wear.",
+    "pen": "blu",
+    "at": [
+     270,
+     750
+    ],
+    "maxw": 230,
+    "to": [
+     [
+      1,
+      1102,
+      252
+     ],
+     [
+      1,
+      1106,
+      366
+     ]
+    ]
+   },
+   {
+    "text": "The water, the hour and the weather.",
+    "pen": "blu",
+    "at": [
+     270,
+     846
+    ],
+    "maxw": 230,
+    "to": [
+     1,
+     1016,
+     424
+    ]
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Fishing",
+  "blocks": [
+   {
+    "h2": "Fish On"
+   },
+   {
+    "p": "When a fish strikes, the tab turns to *Fish on* and shows the tension: slack, tight, line wears, snaps. At the limit, *MAX* on the reel lights red; past it, the line snaps."
+   },
+   {
+    "at": 900
+   },
+   {
+    "caption": [
+     "Figure 47-2",
+     "*Fish on* in the tab, and the reel at the limit."
+    ]
+   },
+   {
+    "p": "Each state shows on the dial, in the bend of the rod and in the color of the wraps."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/_extra_b13_fishing_tab/zqa_ftl_on_3a_reel_on_tab_1.png",
+    "box": [
+     724,
+     76,
+     1576,
+     710
+    ],
+    "scale": 0.5,
+    "at": [
+     1036,
+     292
+    ],
+    "closer": true,
+    "tape": [
+     "tr",
+     "bl"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_fi_5_limit.png",
+    "box": [
+     1300,
+     1700,
+     2420,
+     2028
+    ],
+    "scale": 0.5,
+    "at": [
+     1036,
+     660
+    ],
+    "closer": true,
+    "tape": [
+     "t",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The tension: slack, tight, line wears, snaps.",
+    "pen": "blu",
+    "at": [
+     1496,
+     372
+    ],
+    "maxw": 160,
+    "to": [
+     2,
+     1374,
+     242
+    ]
+   },
+   {
+    "text": "MAX lights red at the limit.",
+    "pen": "blu",
+    "at": [
+     1676,
+     700
+    ],
+    "maxw": 190,
+    "to": [
+     3,
+     1585,
+     1744
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1672,
+    450
+   ],
+   "w": 186,
+   "keepw": true,
+   "size": 14,
+   "text": "Reel in: hold the button, the left mouse button, or turn the right stick.",
+   "w0": 192
+  }
+ },
+ "v1": true
+}

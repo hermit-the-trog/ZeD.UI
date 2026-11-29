@@ -1,0 +1,165 @@
+{
+ "id": "inventory_compare",
+ "n": 9,
+ "seed": 19,
+ "pages": [
+  38,
+  39
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "9",
+     "Inventory and Loot"
+    ]
+   },
+   {
+    "p": "The game itself shows what you carry in an inventory window and what is around you in a loot window. Each window shows one container at a time; to see another, click its button on the right edge of the window."
+   },
+   {
+    "at": 736
+   },
+   {
+    "caption": [
+     "Figure 9-1",
+     "The game's own windows: inventory, left, and loot, right."
+    ]
+   },
+   {
+    "p": "ZNIX shows the same things in two windows of its own, the *Character* window and the *World* window, and gives every open container a column of its own. Figure 9-2 on the facing page shows the same moment in ZNIX."
+   }
+  ],
+  "prints": [
+   {
+    "src": "g1_17_vanilla.png",
+    "box": [
+     560,
+     0,
+     3360,
+     1500
+    ],
+    "scale": 0.205,
+    "at": [
+     270,
+     378
+    ],
+    "tape": [
+     "l",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Vanilla: an inventory window and a loot window. The buttons on the right edge pick a container.",
+    "pen": "blu",
+    "at": [
+     56,
+     340
+    ],
+    "maxw": 196,
+    "to": [
+     0,
+     1901,
+     100
+    ]
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Inventory and Loot",
+  "blocks": [
+   {
+    "h2": "Containers as Columns"
+   },
+   {
+    "p": "In ZNIX, on the *Inventory* tab of the *Character* window and the *Loot* tab of the *World* window, each open container is a column beside the others. The *Character* window holds what you carry, the *World* window what is in reach. Click a container's button to open its column; click the lit button again to close it."
+   },
+   {
+    "at": 850
+   },
+   {
+    "caption": [
+     "Figure 9-2",
+     "The same moment in ZNIX: the Character window, left, and the World window, right."
+    ]
+   },
+   {
+    "p": "To move an item, drag it to another column. On any other tab, such as *Health* or *Crafting*, the columns close, and a container's button shows that one container alone, as the game does."
+   }
+  ],
+  "prints": [
+   {
+    "src": "g1_17_zed.png",
+    "box": [
+     900,
+     0,
+     2900,
+     1500
+    ],
+    "scale": 0.32,
+    "at": [
+     1010,
+     330
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "World window: the shelves. The buttons beside it open the other containers in reach.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     [
+      1,
+      2600,
+      66
+     ],
+     [
+      1,
+      1960,
+      215
+     ]
+    ]
+   },
+   {
+    "text": "A drink's level, in blue cells.",
+    "pen": "blu",
+    "at": [
+     1676,
+     600
+    ],
+    "maxw": 184,
+    "to": [
+     1,
+     2520,
+     595
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1676,
+    798
+   ],
+   "w": 182,
+   "keepw": true,
+   "size": 14,
+   "text": "Click a button to add its column. Controller: hold A.",
+   "w0": 192
+  }
+ },
+ "v1": true
+}

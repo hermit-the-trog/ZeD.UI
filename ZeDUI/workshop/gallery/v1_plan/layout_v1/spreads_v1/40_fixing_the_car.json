@@ -1,0 +1,226 @@
+{
+ "id": "fixing_the_car",
+ "n": 40,
+ "seed": 6,
+ "pages": [
+  100,
+  101
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "40",
+     "Fixing the Car"
+    ]
+   },
+   {
+    "p": "The pickup is short a tire. Angel fits one at the pumps, from the *Vehicle* tab of the *World* window."
+   },
+   {
+    "p": "The *Vehicle* tab opens when you are next to a car. The parts are listed on the left, by section; a part that has to come off before another is listed with the other part under it. Click a part and its card opens on the right: its condition, its type and where the work is done. Under the card, *From your bags and nearby* lists the parts that fit, with their condition and where they are. Pick one and click *Install*, at the foot of the tab."
+   },
+   {
+    "at": 790
+   },
+   {
+    "caption": [
+     "Figure 40-1",
+     "The Vehicle tab, at the front right tire."
+    ]
+   },
+   {
+    "p": "The front right tire of the pickup is missing. Angel has an old tire in his inventory, at 100 percent condition; the other two kinds of tire are not nearby."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_beta2/story_04b_vehicle_tab_tire.png",
+    "box": [
+     2578,
+     45,
+     3480,
+     705
+    ],
+    "scale": 0.65,
+    "at": [
+     264,
+     330
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The part card: this tire is missing. Below it, the parts you can fit, from your bags and nearby.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 186,
+    "bend": 0,
+    "to": [
+     [
+      0,
+      3312,
+      226
+     ],
+     [
+      0,
+      3160,
+      348
+     ]
+    ],
+    "line": false
+   },
+   {
+    "text": "Each part under the one that comes off first.",
+    "pen": "blu",
+    "at": [
+     62,
+     520
+    ],
+    "maxw": 186,
+    "bend": 0,
+    "to": [
+     0,
+     2682,
+     276
+    ],
+    "line": false,
+    "fix": true
+   },
+   {
+    "circle": {
+     "print": 0,
+     "box": [
+      3083,
+      374,
+      3436,
+      437
+     ]
+    },
+    "pen": "grn"
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Fixing the Car",
+  "blocks": [
+   {
+    "h2": "While the Job Runs"
+   },
+   {
+    "p": "While a part is being fitted, a band at the top of the *Vehicle* tab names the job and the part and shows how far the job has got, in percent. *Install*, at the foot of the tab, is dimmed while the job runs."
+   },
+   {
+    "p": "The same job shows in the action bar over the car: the action, the part and the percent, with a bar that fills as the job goes on. Figure 40-2 shows both, a little over a third of the way through."
+   },
+   {
+    "p": "For work on a wheel, your character walks to the wheel first, then reaches for the tools the job needs."
+   },
+   {
+    "note": "With *Put things back after an action* on, the tools a job takes out of a bag go back to the same bag when the job is done, and what was in your hands goes back in your hands. Carry the jack and the wrench in a bag: tools left in the trunk are out of reach from the wheel."
+   },
+   {
+    "at": 862
+   },
+   {
+    "caption": [
+     "Figure 40-2",
+     "The band in the Vehicle tab, and the action bar over the car."
+    ]
+   },
+   {
+    "p": "With the tire on, the pickup is ready for fuel. Chapter 41 shows how to refuel it."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_beta2/story_04b_tire_install_bar.png",
+    "box": [
+     2232,
+     112,
+     3044,
+     186
+    ],
+    "scale": 0.64,
+    "at": [
+     1109,
+     296
+    ],
+    "tape": [
+     "t",
+     "bl"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_beta2/story_04b_tire_install_bar.png",
+    "box": [
+     1760,
+     870,
+     2175,
+     1200
+    ],
+    "scale": 0.9,
+    "at": [
+     1240,
+     440
+    ],
+    "tape": [
+     "t",
+     "bl"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "While the job runs, a band shows the part and the percent.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "bend": 0.02,
+    "to": [
+     1,
+     2960,
+     132
+    ]
+   },
+   {
+    "text": "The action bar over the car: installing the tire, 35 percent.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "bend": 0.02,
+    "to": [
+     2,
+     1924,
+     926
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1520,
+    866
+   ],
+   "w": 268,
+   "text": "Pick the part, then Install at the foot of the tab.",
+   "w0": 280
+  }
+ },
+ "v1": true
+}

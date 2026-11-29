@@ -1,0 +1,179 @@
+{
+ "id": "action_bar_compare",
+ "n": 16,
+ "seed": 26,
+ "pages": [
+  52,
+  53
+ ],
+ "left": {
+  "kind": "manual",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "16",
+     "Action Bar"
+    ]
+   },
+   {
+    "p": "While your character carries out a timed action, such as reading a book, a bar over the character shows how far the action has run. Figure 16-1 shows the bar as the game draws it."
+   },
+   {
+    "at": 838
+   },
+   {
+    "caption": [
+     "Figure 16-1",
+     "The action bar as the game draws it."
+    ]
+   },
+   {
+    "p": "How the bar is drawn follows *Style*, in *Look* on the *ZeD setup* page of *Options*: *Full* writes the action out in words, and *Lite* draws ten segments. Figure 16-2 shows *Full*. Chapter 59 describes the two styles."
+   }
+  ],
+  "prints": [
+   {
+    "src": "van_32_action_bar_reading.png",
+    "box": [
+     1790,
+     895,
+     2040,
+     1085
+    ],
+    "scale": 2.0,
+    "at": [
+     324,
+     430
+    ],
+    "printed": true,
+    "closer": true
+   }
+  ],
+  "marks": [
+   {
+    "text": "Vanilla: the progress bar.",
+    "pen": "blu",
+    "at": [
+     470,
+     376
+    ],
+    "maxw": 300,
+    "to": [
+     0,
+     1919,
+     933
+    ]
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Action Bar",
+  "blocks": [
+   {
+    "h2": "The Full Bar"
+   },
+   {
+    "p": "In the *Full* bar the action and the item are written out over the character, and a framed strip under them fills as the action runs."
+   },
+   {
+    "at": 690
+   },
+   {
+    "caption": [
+     "Figure 16-2",
+     "The Full bar while resting, left, and while reading a book, right."
+    ]
+   },
+   {
+    "p": "A long name is shortened, as the book's title is here. An action with no end, such as resting, shows its icon and the time so far instead of a strip."
+   }
+  ],
+  "prints": [
+   {
+    "src": "zed_32b_action_endless.png",
+    "box": [
+     1790,
+     830,
+     2040,
+     1020
+    ],
+    "scale": 1.2,
+    "at": [
+     1040,
+     420
+    ],
+    "tape": [
+     "tl",
+     "t"
+    ],
+    "closer": true
+   },
+   {
+    "src": "zed_32_action_bar_reading.png",
+    "box": [
+     1790,
+     830,
+     2040,
+     1020
+    ],
+    "scale": 1.2,
+    "at": [
+     1360,
+     420
+    ],
+    "tape": [
+     "t",
+     "tr"
+    ],
+    "closer": true
+   }
+  ],
+  "marks": [
+   {
+    "text": "No end: its icon and the time so far, no strip.",
+    "pen": "blu",
+    "at": [
+     1050,
+     315
+    ],
+    "maxw": 290
+   },
+   {
+    "text": "ZeD: the action and the item in words, over the character.",
+    "pen": "blu",
+    "at": [
+     1370,
+     315
+    ],
+    "maxw": 290
+   },
+   {
+    "text": "The framed strip fills as the action runs.",
+    "pen": "blu",
+    "at": [
+     1692,
+     null
+    ],
+    "maxw": 170,
+    "bend": 0,
+    "to": [
+     2,
+     2004,
+     898
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1470,
+    860
+   ],
+   "w": 244,
+   "text": "Full or Lite: Style, at the top of ZeD setup.",
+   "w0": 330
+  }
+ },
+ "v1": true
+}

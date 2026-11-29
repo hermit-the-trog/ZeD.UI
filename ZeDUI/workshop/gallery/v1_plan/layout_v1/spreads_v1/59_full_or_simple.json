@@ -1,0 +1,290 @@
+{
+ "id": "full_or_simple",
+ "n": 59,
+ "seed": 61,
+ "pages": [
+  138,
+  139
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "59",
+     "Lite or Full"
+    ]
+   },
+   {
+    "p": "*Style*, the first setting in *Look* on the *ZeD setup* page, sets how ZNIX draws the game. *Full*, the default, draws everything ZeD's way: the watch on the belt, each car's own dashboard, each radio's own face and the Survival Guide as a printed book. *Lite* keeps close to the game: plain buttons, and plain cards with the same controls and readings."
+   },
+   {
+    "at": 690
+   },
+   {
+    "caption": [
+     "Figure 59-1",
+     "Style, at the top of ZeD setup."
+    ]
+   },
+   {
+    "at": 900
+   },
+   {
+    "caption": [
+     "Figure 59-2",
+     "The watch and the belt, Full and Lite."
+    ]
+   },
+   {
+    "p": "*Style* is also in the window menu, and a change shows at once. Picking *Lite* sets *Additions* to *Vanilla*, which puts away the extras the game does not have."
+   }
+  ],
+  "prints": [
+   {
+    "src": "gb_forms_setup.png",
+    "box": [
+     426,
+     540,
+     1356,
+     935
+    ],
+    "scale": 0.492,
+    "at": [
+     310,
+     424
+    ],
+    "tape": [
+     "tl",
+     "br"
+    ]
+   },
+   {
+    "src": "gb_simple_watch.png",
+    "box": [
+     3346,
+     4,
+     3836,
+     230
+    ],
+    "scale": 0.5,
+    "at": [
+     286,
+     742
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   },
+   {
+    "src": "gb_simple_watch.png",
+    "box": [
+     1524,
+     2026,
+     2294,
+     2130
+    ],
+    "scale": 0.42,
+    "at": [
+     556,
+     742
+    ],
+    "tape": [
+     "t",
+     "r"
+    ]
+   },
+   {
+    "src": "gb_simple_belt.png",
+    "box": [
+     1636,
+     2026,
+     2204,
+     2132
+    ],
+    "scale": 0.42,
+    "at": [
+     596,
+     806
+    ],
+    "tape": [
+     "l",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Lite keeps the controls and readings. Only the drawing changes.",
+    "pen": "blu",
+    "at": [
+     62,
+     470
+    ],
+    "maxw": 184,
+    "to": [
+     0,
+     1208,
+     733
+    ]
+   },
+   {
+    "circle": {
+     "print": 0,
+     "box": [
+      1191,
+      640,
+      1316,
+      790
+     ]
+    },
+    "pen": "grn"
+   },
+   {
+    "text": "The watch in Lite: a plain clock in the top right corner, with the same readings and buttons.",
+    "pen": "blu",
+    "at": [
+     62,
+     650
+    ],
+    "maxw": 184,
+    "to": [
+     1,
+     3420,
+     80
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    62,
+    828
+   ],
+   "w": 172,
+   "keepw": true,
+   "size": 14,
+   "text": "Window menu, Style: Full or Lite.",
+   "w0": 192
+  }
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Lite or Full",
+  "blocks": [
+   {
+    "h2": "Devices and the Dashboard"
+   },
+   {
+    "p": "In *Lite*, every radio, CD player, TV and two-way radio in the *Radio* tab is a plain card: each reading on a row, each button beside it. The ovens, the generator, the grill and the washers and dryers get plain cards the same way. The dashboard is one plain strip for every car, with the speed, the gauges, the lamps as dots and every switch as a button."
+   },
+   {
+    "at": 786
+   },
+   {
+    "caption": [
+     "Figure 59-3",
+     "A radio, Lite, top; the dashboard, Lite, bottom."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "gb_plain_radio.png",
+    "box": [
+     20,
+     352,
+     468,
+     1430
+    ],
+    "scale": 0.35,
+    "at": [
+     1040,
+     368
+    ],
+    "tape": [
+     "tr",
+     "l"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/gb_plain_dash.png",
+    "box": [
+     1214,
+     1636,
+     2626,
+     2118
+    ],
+    "scale": 0.39,
+    "at": [
+     1040,
+     822
+    ],
+    "tape": [
+     "l",
+     "br"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Every reading on a row, every button beside it.",
+    "pen": "blu",
+    "at": [
+     1290,
+     440
+    ],
+    "maxw": 250,
+    "to": [
+     4,
+     372,
+     631
+    ]
+   },
+   {
+    "text": "Signal, presets, headphones and battery, in the face's own order.",
+    "pen": "blu",
+    "at": [
+     1290,
+     560
+    ],
+    "maxw": 250,
+    "to": [
+     [
+      4,
+      423,
+      860
+     ],
+     [
+      4,
+      327,
+      1030
+     ]
+    ]
+   },
+   {
+    "text": "The lamps are dots. Every switch is a button.",
+    "pen": "blu",
+    "at": [
+     1676,
+     640
+    ],
+    "maxw": 184,
+    "to": [
+     [
+      5,
+      2080,
+      1812
+     ],
+     [
+      5,
+      2277,
+      1862
+     ]
+    ]
+   }
+  ]
+ },
+ "v1": true
+}

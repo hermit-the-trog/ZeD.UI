@@ -1,0 +1,216 @@
+{
+ "id": "load_order",
+ "n": 8,
+ "seed": 54,
+ "pages": [
+  36,
+  37
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "8",
+     "Profiles and Load Order"
+    ]
+   },
+   {
+    "p": "The *Mods* window sorts the list into folders. A folder's heading gives its name, how many mods it holds and how many are on, and a box that turns all of them on or off. Click a heading to fold the folder shut. Folders only sort the list: they never change the load order. They are kept in Zomboid/Lua/ModFolders.cfg."
+   },
+   {
+    "at": 722
+   },
+   {
+    "caption": [
+     "Figure 8-1",
+     "Folders on the *Mods* window, left, and the profile Gallery run, right."
+    ]
+   },
+   {
+    "p": "A profile keeps a mod list with its load order and its separators. The *Mod profiles* window lists your profiles, and its pane gives the one picked: under *Loading it*, what loading it would turn on or off; under *Load order*, its order. *Load* loads the profile picked, *New...* saves the list in use as a new profile, and *Update...* saves it into the profile picked."
+   }
+  ],
+  "prints": [
+   {
+    "src": "zed_08a_mods_folders.png",
+    "box": [
+     1010,
+     1130,
+     1880,
+     1800
+    ],
+    "scale": 0.4,
+    "at": [
+     262,
+     402
+    ],
+    "tape": [
+     "l",
+     "r"
+    ],
+    "closer": true
+   },
+   {
+    "src": "zed_08b_profiles.png",
+    "box": [
+     1790,
+     380,
+     2400,
+     1000
+    ],
+    "scale": 0.38,
+    "at": [
+     630,
+     402
+    ],
+    "tape": [
+     "r",
+     "br"
+    ],
+    "closer": true
+   }
+  ],
+  "marks": [
+   {
+    "text": "A heading: the name, how many it holds, how many are on.",
+    "pen": "blu",
+    "at": [
+     62,
+     400
+    ],
+    "maxw": 184,
+    "to": [
+     0,
+     1265,
+     1165
+    ]
+   },
+   {
+    "text": "Folded shut.",
+    "pen": "blu",
+    "at": [
+     62,
+     590
+    ],
+    "maxw": 184,
+    "to": [
+     [
+      0,
+      1038,
+      1715
+     ],
+     [
+      0,
+      1038,
+      1768
+     ]
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    62,
+    762
+   ],
+   "w": 170,
+   "keepw": true,
+   "size": 14,
+   "text": "Click a heading to fold a folder. Its box turns all its mods on or off.",
+   "w0": 180
+  }
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Profiles and Load Order",
+  "blocks": [
+   {
+    "h2": "The Load Order"
+   },
+   {
+    "p": "The *Load order* window lists the mods that are on, numbered in the order the game loads them: the top loads first. Separators head groups of mods; they are ZeD's, and the game sees only the order. To move a mod, pick it and click *Move Up* or *Move Down*, or press *Y* or *X* on a controller. The pane at the right names what the picked mod needs."
+   },
+   {
+    "at": 642
+   },
+   {
+    "caption": [
+     "Figure 8-2",
+     "The load order, with separators and one red row."
+    ]
+   },
+   {
+    "p": "Each row carries a mark for its place: green when it is right; yellow when one of its own wishes to load before or after a mod is not kept; red when a mod it needs loads later or is not in the list. While a row is red, *Done* waits. *Auto* sets the order by the mods' own rules."
+   },
+   {
+    "p": "*Done* keeps the order, with its separators. *Update...* on the profiles page keeps them in a profile."
+   }
+  ],
+  "prints": [
+   {
+    "src": "zed_08c_load_order_separators.png",
+    "box": [
+     1010,
+     520,
+     2810,
+     1180
+    ],
+    "scale": 0.34,
+    "at": [
+     1036,
+     372
+    ],
+    "tape": [
+     "l",
+     "r"
+    ],
+    "closer": true
+   }
+  ],
+  "marks": [
+   {
+    "text": "A separator heads a group. The game never sees it.",
+    "pen": "blu",
+    "at": [
+     1676,
+     392
+    ],
+    "maxw": 184,
+    "to": [
+     2,
+     1900,
+     597
+    ],
+    "bend": 0
+   },
+   {
+    "text": "Red: it needs Enhanced Medical, which loads later.",
+    "pen": "blu",
+    "at": [
+     1676,
+     530
+    ],
+    "maxw": 184,
+    "to": [
+     2,
+     1750,
+     1097
+    ],
+    "bend": 0
+   }
+  ],
+  "sticky": {
+   "at": [
+    1666,
+    700
+   ],
+   "w": 192,
+   "keepw": true,
+   "size": 14,
+   "text": "Pick a mod, then Move Up or Move Down.",
+   "w0": 192
+  }
+ },
+ "v1": true
+}

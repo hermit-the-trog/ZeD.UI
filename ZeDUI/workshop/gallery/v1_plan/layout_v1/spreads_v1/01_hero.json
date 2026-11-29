@@ -1,0 +1,73 @@
+{
+ "id": "hero",
+ "n": 1,
+ "seed": 1,
+ "pages": [
+  22,
+  23
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "1",
+     "Introduction"
+    ]
+   },
+   {
+    "p": "This book describes ZNIX and the windows it draws over the game: what each window shows, where its controls are and how they are used. It assumes that you have started a game and can move your character about the world."
+   },
+   {
+    "p": "A walkthrough runs through the book. It follows one survivor, Angel Cross, who pumped gas at the Fossoil station in West Point, Kentucky, as he goes back to the station and opens it for business again. Each part of the book opens with one step of the story, a chapter that explains the windows and controls the step uses. The chapters after it in the part describe the windows one at a time."
+   },
+   {
+    "h2": "Conventions"
+   },
+   {
+    "list": [
+     "Names on the screen (buttons, tabs, menu items and window names) are set in bold: *Save*, *Install*, *Character*.",
+     "Anything you type is set in `monospace`.",
+     "Figures and tables are numbered by chapter: Figure 1-1 is the first figure in Chapter 1."
+    ]
+   },
+   {
+    "p": "Read the book in order the first time. Each chapter assumes the windows and controls of the chapters before it."
+   },
+   {
+    "caption": [
+     "Figure 1-1",
+     "The screen in play, facing page."
+    ]
+   }
+  ],
+  "prints": [],
+  "marks": []
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Introduction",
+  "blocks": [],
+  "marks": [],
+  "prints": [
+   {
+    "src": "g1_08_intro.png",
+    "box": [
+     990,
+     0,
+     2936,
+     2160
+    ],
+    "full": true,
+    "scale": 0.4686,
+    "at": [
+     960,
+     28
+    ],
+    "tape": []
+   }
+  ]
+ },
+ "v1": true
+}

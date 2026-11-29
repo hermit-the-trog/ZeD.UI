@@ -1,0 +1,226 @@
+{
+ "id": "foraging_furniture",
+ "n": 37,
+ "seed": 29,
+ "pages": [
+  94,
+  95
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "37",
+     "Foraging and Furniture"
+    ]
+   },
+   {
+    "p": "The *Furniture* tab of the *World* window works on the furniture in the world. Choose a mode at the top of the tab, then point at a piece: the tab shows a card for it."
+   },
+   {
+    "at": 674
+   },
+   {
+    "caption": [
+     "Figure 37-1",
+     "The Furniture tab, with an Outdoor Bench under the pointer."
+    ]
+   },
+   {
+    "p": "The card gives the piece's name, whether the mode can be used on it, and what that takes: encumbrance, skill, tool and the chance to break. The piece is also listed under *On this tile*."
+   }
+  ],
+  "prints": [
+   {
+    "src": "zed_52_furniture.png",
+    "box": [
+     2916,
+     38,
+     3757,
+     426
+    ],
+    "scale": 0.6,
+    "at": [
+     300,
+     384
+    ],
+    "tape": [
+     "t",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Five modes: Pick up, Place, Rotate, Disassemble and Repair. The lit one is in use.",
+    "pen": "blu",
+    "at": [
+     60,
+     null
+    ],
+    "maxw": 184,
+    "bend": 0,
+    "to": [
+     0,
+     2975,
+     91
+    ]
+   },
+   {
+    "text": "Choose a mode, then point at furniture in the world.",
+    "pen": "blu",
+    "at": [
+     60,
+     null
+    ],
+    "maxw": 184,
+    "bend": 0,
+    "to": [
+     0,
+     2949,
+     402
+    ]
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Foraging and Furniture",
+  "blocks": [
+   {
+    "h2": "Foraging"
+   },
+   {
+    "at": 846
+   },
+   {
+    "caption": [
+     "Figure 37-2",
+     "The Foraging tab while searching, top, and the finds around the character, bottom."
+    ]
+   },
+   {
+    "p": "To start looking, click *Search* at the foot of the tab; while you search, the button reads *Stop searching*. *More detail* opens the categories in range and the modifiers."
+   }
+  ],
+  "prints": [
+   {
+    "src": "zed_51_forage.png",
+    "box": [
+     2916,
+     36,
+     3757,
+     700
+    ],
+    "scale": 0.45,
+    "at": [
+     1040,
+     232
+    ],
+    "closer": true,
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   },
+   {
+    "src": "zed_51_forage.png",
+    "box": [
+     1300,
+     860,
+     2560,
+     1390
+    ],
+    "scale": 0.44,
+    "at": [
+     1040,
+     556
+    ],
+    "tape": [
+     "t",
+     "r"
+    ],
+    "closer": true
+   }
+  ],
+  "marks": [
+   {
+    "text": "The tags give the zone's conditions: here, fair searching, summer, clear.",
+    "pen": "blu",
+    "at": [
+     1456,
+     null
+    ],
+    "maxw": 380,
+    "to": [
+     1,
+     3440,
+     206
+    ]
+   },
+   {
+    "text": "Finds are listed with distance, direction, name and weight.",
+    "pen": "blu",
+    "at": [
+     1456,
+     null
+    ],
+    "maxw": 380,
+    "to": [
+     1,
+     3715,
+     428
+    ]
+   },
+   {
+    "text": "This button starts or stops the search.",
+    "pen": "blu",
+    "at": [
+     1456,
+     null
+    ],
+    "maxw": 380,
+    "to": [
+     1,
+     3634,
+     662
+    ]
+   },
+   {
+    "text": "A hand points toward each find not yet spotted. A spotted find shows only its pin.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     [
+      2,
+      1820,
+      1072
+     ],
+     [
+      2,
+      1791,
+      1176
+     ]
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1672,
+    830
+   ],
+   "w": 164,
+   "keepw": true,
+   "size": 14,
+   "text": "Click Search at the foot of the tab to start looking.",
+   "w0": 192
+  }
+ },
+ "v1": true
+}
