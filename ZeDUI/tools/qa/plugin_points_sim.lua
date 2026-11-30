@@ -542,12 +542,12 @@ if o then
     run("the test add-on's joins", joinBlock)
     check("SETTINGS: joined, both are additions (by owner.id)", inIds(OWNER .. ".sw") and inIds(OWNER .. ".way"))
     local P = ZeD.Settings.ADDITION_PRESETS
-    check("SETTINGS: the presets as asked (Vanilla off, Plus on with B, Accessible on with C)",
+    check("SETTINGS: the presets as asked (Vanilla off, Plus on with B, Access on with C)",
         P[1][OWNER .. ".sw"] == 1 and P[1][OWNER .. ".way"] == nil and P[2][OWNER .. ".sw"] == 2 and P[2][OWNER .. ".way"] == 2
         and P[3][OWNER .. ".sw"] == 2 and P[3][OWNER .. ".way"] == 3)
     local ad = OPTS[OWNER].dict
     o.dict.additionsPreset.onChange(nil, 3)
-    check("SETTINGS: Vanilla Accessible sets them", ad.sw:getValue() == 2 and ad.way:getValue() == 3)
+    check("SETTINGS: Vanilla Access sets them", ad.sw:getValue() == 2 and ad.way:getValue() == 3)
     o.dict.additionsPreset.onChange(nil, 1)
     check("SETTINGS: Vanilla turns the switch off, leaves the pick", ad.sw:getValue() == 1 and ad.way:getValue() == 3)
     check("SETTINGS: a change to it re-reads the preset (its onChange)", type(ad.sw.onChange) == "function")
