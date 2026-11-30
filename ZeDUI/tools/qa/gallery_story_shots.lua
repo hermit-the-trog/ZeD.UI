@@ -702,6 +702,8 @@ if want("05") then
         if m then m:close() end
         ST.parkMouse()
         if not P.win then return end
+        -- (Nov 29 2026) the planks are laid by the window only now, so no other picture shows them on the ground
+        if ST.planks then ST.planks(say) end
         if ST.need then ST.need({ { "Base.Hammer", 1 }, { "Base.Plank", 3 }, { "Base.Nails", 6 } }) end   -- (Nov 29 2026)
         -- the hammer in the right hand, a plank in the left; three planks queued back to back
         p:setPrimaryHandItem(ST.find("Base.Hammer"))

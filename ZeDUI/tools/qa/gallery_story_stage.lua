@@ -1212,7 +1212,7 @@ end)
 S.step(5, function()
     -- (Nov 29 2026, the director: "half a bench ... in the parking lot of the gas station": broken furniture pieces go)
     if GAL_TIDY then GAL_TIDY(math.floor(ST.P.centre[1]), math.floor(ST.P.centre[2]), 0, 35, say) else say("NOTE no GAL_TIDY (gallery_v2_tidy.lua not run): broken furniture left") end
-    ST.clearNear(say); ST.calmNatives(say); ST.outsideZombies(say); ST.blood(say); ST.planks(say)
+    ST.clearNear(say); ST.calmNatives(say); ST.outsideZombies(say); ST.blood(say)   -- (the planks: at the barricade beat, ST.planks)
 end)
 S.step(5, function() if ZeD then ST.seed(say) end end)
 -- (Nov 29 2026, the gallery's new world: Angel has never been inside the store, so the game drew its rooms black.
