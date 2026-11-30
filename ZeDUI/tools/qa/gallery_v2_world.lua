@@ -156,7 +156,11 @@ end
 function GAL_CHECK(name)
     local p = getPlayer()
     if not p then return end
-    if V then print("ZEDQA wld check " .. tostring(name) .. ": ERR the picture is taken while Jon is up on a lookout") end
+    -- a picture asked for while Jon is up on a lookout: the look ends at once and he is put back where he stood first
+    if V and V.abort then
+        V.abort()
+        print("ZEDQA wld check " .. tostring(name) .. ": the rooftop look was cut short for this picture (Jon put back first)")
+    end
     local final = p:getDir()
     W.spin = nil
     for k = 1, #DIRS * 2 do pcall(function() p:setDir(IsoDirections[DIRS[((k - 1) % #DIRS) + 1]]) end) end
@@ -370,7 +374,20 @@ function GAL_VANTAGE(onDone)
         V.at = s
         W.last = { x = s.x + 0.5, y = s.y + 0.5 }
     end
-    local function vt()
+    local vt
+    V.abort = function()
+        Events.OnTick.Remove(vt)
+        local pl = getPlayer()
+        local b = V.back
+        if V.at then
+            pl:setX(b.x); pl:setY(b.y); pl:setZ(b.z); pl:setLastX(b.x); pl:setLastY(b.y); pl:setLastZ(b.z)
+            pcall(function() pl:setDir(b.dir) end)
+            W.last = { x = b.x, y = b.y }
+        end
+        local cb = V.done; V = nil
+        if cb then cb() end
+    end
+    vt = function()
         local pl = getPlayer()
         V.t = V.t + 1
         -- a script moved him meanwhile: stop here and leave him where the script put him
