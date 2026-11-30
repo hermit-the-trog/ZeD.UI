@@ -23,7 +23,7 @@
     "p": "The window you are using is drawn solid while the other windows keep the setting. A window is in use while the pointer is over it or the controller is in it; when the pointer or the controller leaves, the window goes back to the setting. See-through works in the *Dark* theme only: *Light* and *High contrast* are always solid. Figure 57-1 shows the *Character* window in use by the controller at see-through 60."
    },
    {
-    "at": 900
+    "at": 918
    },
    {
     "caption": [
@@ -36,15 +36,15 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/zqa_cw_12b_solid_in_use.png",
     "box": [
-     744,
-     14,
-     2712,
-     2146
+     0,
+     0,
+     3840,
+     2160
     ],
-    "scale": 0.26,
+    "scale": 0.13,
     "at": [
-     258,
-     300
+     330,
+     584
     ],
     "tape": [
      "tl",
@@ -54,17 +54,17 @@
   ],
   "marks": [
    {
-    "text": "The window in use is drawn solid: here the controller is in the Character window.",
+    "text": "The window in use is drawn solid; the Ground window on the right lets the store through.",
     "pen": "blu",
     "at": [
      62,
-     560
+     600
     ],
     "maxw": 188,
     "to": [
      0,
-     1000,
-     1300
+     700,
+     1200
     ]
    }
   ]
@@ -149,10 +149,10 @@
   ],
   "sticky": {
    "at": [
-    1392,
-    860
+    1672,
+    780
    ],
-   "w": 226,
+   "w": 176,
    "text": "Window menu, See-through: pick how much.",
    "w0": 268
   }
