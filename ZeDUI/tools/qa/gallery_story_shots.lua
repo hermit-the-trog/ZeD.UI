@@ -578,13 +578,15 @@ end
 
 -- ---- 04b the flat: the Vehicle tab, the tire install ---------------------------------------
 if want("04b") then
-    -- (Nov 30 2026, Build: the seat picker was still open beside the pickup in both 04b pictures) shut it first
-    S.step(2, function()
+    -- (Nov 30 2026, Build: the seat picker was still open beside the pickup in both 04b pictures; shutting it once was
+    -- not enough, something in the beat opens it again) kept shut on every drawn frame until the beat ends
+    local SEATS_SHUT = function()
         pcall(function()
             local win = ZeD.Seats.get(pn)
-            if win and win:isVisible() then win:close(); if win:isVisible() then win:setVisible(false) end end
+            if win and win:isVisible() then win:close() end
         end)
-    end)
+    end
+    S.step(2, function() Events.OnPreUIDraw.Add(SEATS_SHUT) end)
     local MT = ZeD.MechanicsTab
     local T4 = {}
     S.step(30, function()
@@ -649,6 +651,7 @@ if want("04b") then
     end)
     Z.actionShot("story_04b_tire_install_bar", "ISInstallVehiclePart", 0.35, nil, 3000)
     Z.waitIdle(2400)
+    S.step(2, function() Events.OnPreUIDraw.Remove(SEATS_SHUT) end)
     S.step(10, function()
         local it = T4.part and T4.part:getInventoryItem()
         say("tire back on: " .. tostring(it ~= nil))
