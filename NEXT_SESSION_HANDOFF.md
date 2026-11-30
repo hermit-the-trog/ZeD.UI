@@ -29,7 +29,7 @@ a click on Steam. Where it stands on the evening of Nov 30:
   READY, Loadouts 3848812318 and Multi-Slot 3841153250 Hidden and dressed.
 - Release day, on Hermit's go (the map's seven steps): Hermit uploads ZeD-GUI from the game, Hidden, and exits the game
   and Steam; `ids` puts the new number everywhere; `steam-final --go` at once, so the animated cover goes on first;
-  Build pastes the three pages on Steam and redoes ZeD-GUI's gallery and six threads; `steam-golive --go` (all three
+  Build redoes ZeD-GUI's gallery and six threads, then pastes the three pages on Steam; `steam-golive --go` (all three
   Public, the beta becomes "ZeD-GUI [UNSTABLE]" with the 1.0 build and its own page); Hermit sets the required items
   (Loadouts and Multi-Slot require the new ZeD-GUI item, Multi-Slot's beta link swapped for it); then `verify`, the
   full change list on GitHub and v1.0.0 tags in the three repositories. Build sends Docs a line, and README's Workshop link moves to the new item.

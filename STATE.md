@@ -52,15 +52,15 @@ Ready:
 - Loadouts 3848812318, Hidden: its page, 4 pictures, pinned Bug reports thread, and final files and cover sent by
   `steam-final`. Multi-Slot 3841153250, Hidden: its 1.0 content, final page and change note (Build, Nov 30).
 
-Release day, on Hermit's go (the map, f2cacf189):
+Release day, on Hermit's go (the map, 14f23f21a):
 - Hermit uploads ZeD-GUI from the game's Workshop window, Hidden, then exits the game and Steam (SteamCMD signs Steam
   out on this PC).
 - `release_1_0.py ids` puts the new number into every page, thread and mod link.
 - `release_1_0.py steam-final` at once, still Hidden, so the animated cover goes on first (Hermit, Nov 30). SteamCMD
   never sends page text.
-- Build pastes ZeD-GUI's page and the changed Loadouts and Multi-Slot pages on Steam, and redoes ZeD-GUI's gallery
-  (70 pictures, about 20 minutes) and its six threads.
-- `release_1_0.py steam-golive`: all three Public, and the beta gets the 1.0 build, the title "ZeD-GUI [UNSTABLE]"
+- Build redoes ZeD-GUI's gallery (70 pictures, about 20 minutes) and its six threads.
+- Build pastes ZeD-GUI's page and the changed Loadouts and Multi-Slot pages on Steam, then
+  `release_1_0.py steam-golive`: all three Public, and the beta gets the 1.0 build, the title "ZeD-GUI [UNSTABLE]"
   and its Unstable page.
 - Hermit sets the required items: Loadouts and Multi-Slot require the new ZeD-GUI item, and Multi-Slot's link to the
   beta is swapped for it.
