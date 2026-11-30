@@ -45,6 +45,8 @@ Ready (the map's steps A, A2 and B):
 
 Not done yet:
 - The map's steps C (stage, both Hidden) and D (Steam's copy of the beta moved aside), then the go itself, steps 1 to 15.
+
+Notes:
 - Not a release item: branch `feat/heap-probe`, QA's memory probe (two QA-only files in `ZeDUI/tools/qa`, nothing
   that ships); whether and when it merges is QA's call (Build, Nov 30).
 - Closed Nov 30: the Safe mode messages and TRANSLATING.md say Options > ZeD setup > Troubleshooting in all 28
