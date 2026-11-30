@@ -21,14 +21,15 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 - ZeD-GUI: Multi-Slot 1.0.0: item 3841153250, [BETA] dropped. Public repository
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 **Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`.
-**Last change on main:** Nov 30 2026, every SteamCMD item file states its visibility (860aabec1).
+**Last change on main:** Nov 30 2026, CHANGELOG_1.0.md, every change since beta 21c (1988ce46c).
 
-## Still open after the release
+## After the release
 
-- The required items: Loadouts and Multi-Slot need ZeD-GUI 1.0 (3848838351), and Multi-Slot's link to the beta is
-  swapped for it. Hermit sets them on Steam (the dialog doesn't open for Claude's clicks).
-- The full change list on GitHub waits for Hermit's read.
-- Compatibility and the Conflicts list stay off ZeD-GUI's page until Hermit has signed off each mod.
+- Done Nov 30: the required items. Loadouts 3848812318 and Multi-Slot 3841153250 both require ZeD-GUI 1.0
+  (3848838351); Multi-Slot no longer requires the Unstable item 3824968485.
+- Done Nov 30: `CHANGELOG_1.0.md` at the repository root lists every change in 1.0 in plain words; the 1.0 change note
+  on Steam and `ZeDUI/workshop/changenote_1.0.0.txt` end with a link to it (1988ce46c).
+- Still open: Compatibility and the Conflicts list stay off ZeD-GUI's page until Hermit has signed off each mod.
 
 ## What went up in 1.0
 

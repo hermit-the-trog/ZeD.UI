@@ -10,8 +10,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **The Unstable channel:** the old beta item, 3824968485, is now "ZeD-GUI [UNSTABLE]" with the same 1.0 build, its
   own animated cover and a short page that links to 1.0. Players can subscribe to both but turn on only one in a
   playthrough. From the week after 1.0, new betas go to the Unstable item first, by the beta steps in DEVELOPING.md.
-- **Still open:** Hermit sets the required items (Loadouts and Multi-Slot need 3848838351; Multi-Slot's link to the
-  beta swapped for it). The full change list on GitHub waits for his read.
+- **Finished after the release (Nov 30):** the required items are set (Loadouts and Multi-Slot require 3848838351;
+  Multi-Slot no longer requires the Unstable item), and `CHANGELOG_1.0.md` lists every change in 1.0, linked from the
+  1.0 change note.
 
 ## What comes next
 
