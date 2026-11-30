@@ -188,7 +188,10 @@ in order.
 
 1.0 is three Workshop items going up together, only on the maintainer's go: ZeD-GUI
 1.0 and ZeD-GUI: Loadouts as new items, and ZeD-GUI: Multi-Slot as an update of its
-item (3841153250). The beta item, 3824968485, stays up as the Unstable channel.
+item (3841153250). The beta item, 3824968485, stays up as the Unstable channel,
+"ZeD-GUI [UNSTABLE]": players can subscribe to both but turn on only one in a
+playthrough, and from the week after 1.0 new betas go to it first, by the beta steps
+above.
 `ZeDUI/tools/release/RELEASE_1_0_MAP.md` is the step order, with who does each step
 and how it is checked. `ZeDUI/tools/release/release_1_0.py` does the work that isn't
 a click on Steam; only its two SteamCMD commands, given `--go`, upload anything:
@@ -205,8 +208,9 @@ a click on Steam; only its two SteamCMD commands, given `--go`, upload anything:
   finished pages to `ZeDUI/workshop/release_1_0/`.
 - `steam-final`, while the items are Hidden: sends the final files and covers of
   ZeD-GUI (with the animated cover), Loadouts and Multi-Slot through SteamCMD.
-- `steam-golive`, on release day: turns the three items Public and retitles the beta
-  "ZeD-GUI [UNSTABLE]" with `unstable_top_1.0.bbcode` on top of its page.
+- `steam-golive`, on release day: turns the three items Public and gives the beta item
+  the same 1.0 build, the title "ZeD-GUI [UNSTABLE]" and its own short page,
+  `unstable_1.0.bbcode`, in place of the beta page.
 - `verify`, after the items go Public: reads Steam's public record of all four items.
 
 `steam-final` and `steam-golive` only print their plan unless given `--go`.
@@ -226,8 +230,8 @@ note `changenote_1.0.0.txt`; Loadouts' change note
 `ZeDUI/workshop/addons/loadouts_changenote_1.0.0.txt`, with its page, gallery and
 Bug reports thread in the ZeD-Loadouts repository's `workshop/`; Multi-Slot's page in
 the ZeD-MultiSlot repository's `workshop/description.bbcode`; ZeD-GUI's discussion
-threads in `ZeDUI/workshop/steam_threads_1.0/`; and the beta's new first lines in
-`ZeDUI/workshop/unstable_top_1.0.bbcode`.
+threads in `ZeDUI/workshop/steam_threads_1.0/`; and the Unstable item's page
+`ZeDUI/workshop/unstable_1.0.bbcode`.
 
 ## Habits that keep the project safe
 

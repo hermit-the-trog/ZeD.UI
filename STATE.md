@@ -14,8 +14,10 @@ c5ec82012). The corkboard note reads V1.0 / PLEASE / HELP / TRANSLATE (9a55f1622
 Beta 21 was the last beta. Its page still says 1.0 comes out December 4; that date is wrong now.
 **Nothing goes public on the Workshop before Dec 1** (Hermit, Nov 24). The 1.0 items went up Hidden on Nov 30.
 **1.0:** December 1 2026, or earlier once everything is wrapped up, on Hermit's own go, and all together (Hermit, Nov 29):
-- ZeD-GUI 1.0.0 on its new Workshop item, 3848812021. The beta, 3824968485, stays up as the Unstable channel, renamed
-  "ZeD-GUI [UNSTABLE]".
+- ZeD-GUI 1.0.0 on its new Workshop item, 3848812021. The beta, 3824968485, stays up as the Unstable channel: on
+  release day it gets the same 1.0 build, the title "ZeD-GUI [UNSTABLE]" and its own short page,
+  `ZeDUI/workshop/unstable_1.0.bbcode`, in place of the beta page. Players can subscribe to both but turn on only one in
+  a playthrough. From the week after 1.0, new betas go to the Unstable item first (Hermit, Nov 30; ca6649539).
 - ZeD-GUI: Loadouts 1.0.0 on its new item, 3848812318 (its own folder, `Zomboid/mods/ZeD-Loadouts`; public repository
   https://github.com/hermit-the-trog/ZeD-Loadouts since Nov 30, branch master, no tags yet).
 - ZeD-GUI: Multi-Slot 1.0.0 updated in place on 3841153250, [BETA] dropped (its own session does its mod.info and staging;
@@ -39,8 +41,8 @@ Ready:
   Conflicts list stay off the page until Hermit has signed off each mod. Its five pictures are new for 1.0,
   `ZeDUI/workshop/description_img/*_1_0.jpg`, built by `ZeDUI/workshop/showcase/make_showcase_1_0.py` (b822c3327).
 - The 1.0 change notes: `ZeDUI/workshop/changenote_1.0.0.txt` and `addons/loadouts_changenote_1.0.0.txt` (5f31b9bea).
-- ZeD-GUI's discussion threads (`ZeDUI/workshop/steam_threads_1.0/`) and the beta's new first lines
-  (`ZeDUI/workshop/unstable_top_1.0.bbcode`).
+- ZeD-GUI's discussion threads (`ZeDUI/workshop/steam_threads_1.0/`) and the Unstable item's page
+  (`ZeDUI/workshop/unstable_1.0.bbcode`).
 - Loadouts' page, gallery and Bug reports thread in the ZeD-Loadouts repository's `workshop/`; Multi-Slot's page in the
   ZeD-MultiSlot repository's `workshop/description.bbcode`.
 - The gallery: 70 pictures in `ZeDUI/workshop/gallery/upload_1_0` (ORDER.md), Jon Zomboid in a new world (be804e69a).
@@ -54,7 +56,8 @@ Still to do while the items are Hidden (the map, 517f3c343): Build's SteamCMD fi
 this PC. The pages, Multi-Slot's included, are already pasted on the Hidden items; SteamCMD never sends page text.
 
 Release day, on Hermit's go:
-- `release_1_0.py steam-golive` turns all three Public and retitles the beta "ZeD-GUI [UNSTABLE]".
+- `release_1_0.py steam-golive` turns all three Public and gives the beta the 1.0 build, the title
+  "ZeD-GUI [UNSTABLE]" and its Unstable page.
 - Right after, Hermit sets the required items himself: Loadouts and Multi-Slot require ZeD-GUI 1.0 (3848812021), and
   Multi-Slot's link to the beta is swapped for it (Hermit, Nov 30).
 - Then `release_1_0.py verify`, the full change list on GitHub, the v1.0.0 tags and the README link.

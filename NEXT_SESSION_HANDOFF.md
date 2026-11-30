@@ -13,8 +13,10 @@ Read this first, then STATE.md for what is true now. The Nov 11 version of this 
 - **The plan (Hermit, Nov 29):** on Dec 1, or earlier once all is wrapped up, and only on his go, everything goes up
   together: ZeD-GUI 1.0 on 3848812021, ZeD-GUI: Loadouts on 3848812318 (its code is public at
   https://github.com/hermit-the-trog/ZeD-Loadouts, branch master; tag v1.0.0 at release), ZeD-GUI: Multi-Slot updated in
-  place on 3841153250 without [BETA]. The beta item becomes "ZeD-GUI [UNSTABLE]". Until then the only work is
-  compatibility testing; a game-breaking bug from the final QA pass is fixed before release, everything else after.
+  place on 3841153250 without [BETA]. The beta item becomes "ZeD-GUI [UNSTABLE]" with the same 1.0 build and its own
+  short page (`ZeDUI/workshop/unstable_1.0.bbcode`); from the week after 1.0, new betas go there first. Until then the
+  only work is compatibility testing; a game-breaking bug from the final QA pass is fixed before release, everything
+  else after.
 
 ## The 1.0 upload
 
@@ -26,8 +28,8 @@ stands on Nov 30:
   (`release_1_0.py check` says READY), and the two new items made and dressed while Hidden (3848812021, 3848812318).
 - Still to do while Hidden: Build's SteamCMD final uploads of all three (`release_1_0.py steam-final --go`), after
   Hermit exits the game and Steam.
-- Release day, on Hermit's go: `release_1_0.py steam-golive --go` turns all three Public and retitles the beta
-  "ZeD-GUI [UNSTABLE]". Right after, Hermit sets the required items: Loadouts and Multi-Slot require ZeD-GUI 1.0
+- Release day, on Hermit's go: `release_1_0.py steam-golive --go` turns all three Public and gives the beta
+  the 1.0 build, the title "ZeD-GUI [UNSTABLE]" and its Unstable page. Right after, Hermit sets the required items: Loadouts and Multi-Slot require ZeD-GUI 1.0
   (3848812021), and Multi-Slot's link to the beta is swapped for it. Then `release_1_0.py verify`, the full change list
   on GitHub and v1.0.0 tags in the three repositories. Build sends Docs a line, and README's Workshop link moves to
   3848812021.
