@@ -57,6 +57,7 @@ local function tick()
         if J.t >= 75 then
             local j = jobs[J.i]
             local name = string.format("scout_%s_%03d", j.s[1], math.floor(j.z * 1000 + 0.5))
+            if GAL_CHECK then GAL_CHECK(name) end
             core:TakeFullScreenshot(name)
             say(string.format("%s at %d,%d facing %s zoom %.2f", name, math.floor(p:getX()), math.floor(p:getY()), j.s[4], core:getZoom(0)))
             J.phase, J.t = "go", 0
