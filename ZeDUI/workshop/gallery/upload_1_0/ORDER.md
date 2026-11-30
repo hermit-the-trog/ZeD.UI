@@ -77,7 +77,7 @@ Four full-screen pictures, the cover, then the book (title, contents, the fact p
 | 67 | `59_full_or_simple.jpg` | chapter 59 | 1920x1080, 620 KB, q92 4:4:4 |
 | 68 | `60_survival_guide.jpg` | chapter 60 | 1920x1080, 593 KB, q92 4:4:4 |
 | 69 | `61_multiplayer.jpg` | chapter 61 | 1920x1080, 569 KB, q92 4:4:4 |
-| 70 | `62_uploader.jpg` | chapter 62 | 1920x1080, 539 KB, q92 4:4:4 |
+| 70 | `62_uploader.jpg` | chapter 62 | 1920x1080, 580 KB, q92 4:4:4 |
 
 ## Missing
 
