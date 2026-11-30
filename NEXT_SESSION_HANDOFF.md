@@ -8,7 +8,8 @@ Read this first, then STATE.md for what is true now. The Nov 11 version of this 
 - **On main:** 1.0.0. `42/mod.info` reads `modversion=1.0.0`, `name=ZeD-GUI`; the corkboard reads V1.0 / PLEASE / HELP /
   TRANSLATE. The 1.0 pages, covers and the 70-picture gallery are done and merged.
 - **The plan (Hermit, Nov 29):** on Dec 1, or earlier once all is wrapped up, and only on his go, everything goes up
-  together: ZeD-GUI 1.0 as a new Workshop item, ZeD-GUI: Loadouts as a new item, ZeD-GUI: Multi-Slot updated in place on
+  together: ZeD-GUI 1.0 as a new Workshop item, ZeD-GUI: Loadouts as a new item (its code is public at
+  https://github.com/hermit-the-trog/ZeD-Loadouts, branch master; tag v1.0.0 at release), ZeD-GUI: Multi-Slot updated in place on
   3841153250 without [BETA]. Until then the only work is compatibility testing; a game-breaking bug from the final QA pass
   is fixed before release, everything else after.
 
