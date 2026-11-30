@@ -49,16 +49,15 @@ Ready:
 - The items: ZeD-GUI 3848812021 and Loadouts 3848812318 uploaded Hidden and fully dressed (pages with the real ids,
   galleries, threads); Multi-Slot 3841153250 Hidden with its 1.0 content (Build, Nov 30).
 
-Still to do while the items are Hidden (the map, f8fc45b51):
-- The required items: Loadouts and Multi-Slot need ZeD-GUI 1.0. Hermit sets them, or Build in a browser where he is
-  signed in [check: not decided yet].
-- Build's SteamCMD final uploads of all three, still Hidden (`release_1_0.py steam-final`, e98bcb4d6). Hermit exits
-  the game and Steam first, since SteamCMD signs Steam out on this PC. The pages, Multi-Slot's included, are already
-  pasted on the Hidden items; SteamCMD never sends page text.
+Still to do while the items are Hidden (the map, 517f3c343): Build's SteamCMD final uploads of all three
+(`release_1_0.py steam-final`, e98bcb4d6). Hermit exits the game and Steam first, since SteamCMD signs Steam out on
+this PC. The pages, Multi-Slot's included, are already pasted on the Hidden items; SteamCMD never sends page text.
 
-Release day, on Hermit's go: `release_1_0.py steam-golive` turns all three Public and retitles the beta
-"ZeD-GUI [UNSTABLE]"; then
-`release_1_0.py verify`, the full change list on GitHub, the v1.0.0 tags and the README link.
+Release day, on Hermit's go:
+- `release_1_0.py steam-golive` turns all three Public and retitles the beta "ZeD-GUI [UNSTABLE]".
+- Right after, Hermit sets the required items himself: Loadouts and Multi-Slot require ZeD-GUI 1.0 (3848812021), and
+  Multi-Slot's link to the beta is swapped for it (Hermit, Nov 30).
+- Then `release_1_0.py verify`, the full change list on GitHub, the v1.0.0 tags and the README link.
 
 Notes:
 - Not a release item: branch `feat/heap-probe`, QA's memory probe (two QA-only files in `ZeDUI/tools/qa`, nothing

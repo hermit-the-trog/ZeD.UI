@@ -215,8 +215,9 @@ The two new items were made through the game's own Upload, Hidden, because Steam
 can't set a new item's tags: ZeD-GUI 3848812021 and Loadouts 3848812318 (Nov 30). The
 game's uploader reads the page text when the game starts, so the pages with the real
 numbers are pasted on Steam afterward. SteamCMD never sends the three items' page text
-(a double quote would cut it). Galleries, threads and required items go on while the
-items are Hidden; then `steam-final`, and on the go `steam-golive`. SteamCMD signs Steam
+(a double quote would cut it). Galleries and threads go on while the items are Hidden;
+then `steam-final`, and on the go `steam-golive`, with the required items set by hand
+right after the items turn Public. SteamCMD signs Steam
 out on this PC, so the game and Steam are closed first. `make_vdf.py` is for the beta
 item only (it writes in the beta's number and the `tester_*` files).
 

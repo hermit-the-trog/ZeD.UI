@@ -24,13 +24,13 @@ stands on Nov 30:
 
 - Done: A (everything pushed in the three repositories), A2 (the release test, 16/16 at both sizes, de570a3d8), B
   (`release_1_0.py check` says READY), and the two new items made and dressed while Hidden (3848812021, 3848812318).
-- Still to do while Hidden: the required items (Loadouts and Multi-Slot need ZeD-GUI 1.0; Hermit, or Build in a
-  browser where he is signed in [check: not decided yet]); Build's SteamCMD final uploads of all three, still Hidden
-  (`release_1_0.py steam-final --go`), after Hermit exits the game and Steam.
+- Still to do while Hidden: Build's SteamCMD final uploads of all three (`release_1_0.py steam-final --go`), after
+  Hermit exits the game and Steam.
 - Release day, on Hermit's go: `release_1_0.py steam-golive --go` turns all three Public and retitles the beta
-  "ZeD-GUI [UNSTABLE]";
-  then `release_1_0.py verify`, the full change list on GitHub and v1.0.0 tags in the three repositories. Build sends
-  Docs a line, and README's Workshop link moves to 3848812021.
+  "ZeD-GUI [UNSTABLE]". Right after, Hermit sets the required items: Loadouts and Multi-Slot require ZeD-GUI 1.0
+  (3848812021), and Multi-Slot's link to the beta is swapped for it. Then `release_1_0.py verify`, the full change list
+  on GitHub and v1.0.0 tags in the three repositories. Build sends Docs a line, and README's Workshop link moves to
+  3848812021.
 
 DEVELOPING.md, "How a build goes to the Workshop", has the betas' steps and a summary of the 1.0 route.
 
@@ -46,8 +46,8 @@ DEVELOPING.md, "How a build goes to the Workshop", has the betas' steps and a su
 ## Only Hermit can do these
 
 - Approve the pages, change notes and corkboard; give the upload go.
-- Exit the game and Steam so Build can run SteamCMD; set the required items, unless Build does it in a browser
-  [check: not decided yet].
+- Exit the game and Steam so Build can run SteamCMD; on release day, right after the items go Public, set the required
+  items (Steam's Add/Remove Required Items; the dialog doesn't open for Claude's clicks).
 - The open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4 (the version watermark, growing seasons, the FPS overlay, the
   multiplayer leftovers, the trims, split screen at 1.0, which release checks to run) have no answer in the repo.
 
