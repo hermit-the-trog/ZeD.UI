@@ -1,0 +1,4 @@
+# Nov 30 2026, QA: the guide's ZeD setup chapter (Style) in the game's language, Full and Lite, Find "Lite" (gallery_v2_guidecheck.lua)
+zedqa_prelude.lua | pre | timeout=120
+gallery_hidecon.lua | hcn | timeout=60
+gallery_v2_guidecheck.lua | gdc | timeout=180
