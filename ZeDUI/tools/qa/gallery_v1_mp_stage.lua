@@ -126,6 +126,33 @@ step(10, function()
     end
 end)
 poll(30, 30, function() return (not G.street_at) or G.near(G.street_at.x, G.street_at.y) end)
+-- (Nov 30 2026: a building across the road stayed black: never visited) every building within 40 marked explored and its
+-- squares seen, as gallery_v2_world.lua does in single player
+step(30, function()
+    local cell, n, done = getCell(), 0, {}
+    local px, py = math.floor(G.p:getX()), math.floor(G.p:getY())
+    for x = px - 40, px + 40, 2 do
+        for y = py - 40, py + 40, 2 do
+            local sq = cell:getGridSquare(x, y, 0)
+            local b = sq and sq:getBuilding()
+            local def = b and b:getDef()
+            if def and not done[def] then
+                done[def] = true; n = n + 1
+                pcall(function() def:setAllExplored(true) end)
+                pcall(function() def:setHasBeenVisited(true) end)
+            end
+        end
+    end
+    for z = 0, 1 do
+        for x = px - 40, px + 40 do
+            for y = py - 40, py + 40 do
+                local sq = cell:getGridSquare(x, y, z)
+                if sq then pcall(function() sq:setIsSeen(0, true) end) end
+            end
+        end
+    end
+    G.say("buildings within 40 marked explored: " .. n)
+end)
 G.spin = 0
 poll(12, 40, function()
     G.spin = G.spin + 1

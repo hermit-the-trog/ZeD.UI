@@ -44,8 +44,16 @@ add(1500, function()
     tab(CW(), "server"); tab(WW(), "admin")
 end)
 add(1500, function()
+    -- (Nov 30 2026: the tab's "pick" rows are safehouses and factions now; the player's card opened directly, the first
+    -- other player online, as a click on that row in Players does)
     local st = WW()._adminTab
-    for _, hz in ipairs(st and st.hits or {}) do if hz.item and hz.item.k == "pick" then ZeD.AdminTab.onClick(WW(), hz.x + 2, hz.y + 2); break end end
+    local who = nil
+    pcall(function()
+        local l = getOnlinePlayers()
+        for k = 0, l:size() - 1 do local o = l:get(k); if o ~= p and not who then who = tostring(o:getUsername()) end end
+    end)
+    if st and who and ZeD.AdminCards and ZeD.AdminCards.openPlayer then ZeD.AdminCards.openPlayer(WW(), st, who, nil) end
+    say("player card: " .. tostring(who))
 end)
 add(1500, function() shot("admin_tab_top_player_picked") end)
 add(300, function() scrollTo(WW()._adminTab, 0.5) end)
@@ -55,7 +63,11 @@ add(1500, function() shot("admin_tab_foot") end)
 -- the game's windows the tabs open
 local OPEN = ZeD.ServerTab.OPEN
 for _, id in ipairs({ "options", "faction" }) do
-    add(500, function() B0 = UIManager.getUI():size(); pcall(OPEN[id], p) end)
+    -- (Nov 30 2026: with the Character window shut these threw "_serverTab of non-table" in ZeD's OPEN; opened first)
+    add(500, function()
+        if not ZeD_CharacterWindow.isOpen() then ZeD_CharacterWindow.toggleBothPaired(0) end
+        B0 = UIManager.getUI():size(); pcall(OPEN[id], p)
+    end)
     add(1500, function() shot("game_window_" .. id); closeTop(B0) end)
 end
 add(500, function() say("DONE (" .. n .. " pictures)") end)
