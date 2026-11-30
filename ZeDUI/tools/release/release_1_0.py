@@ -325,8 +325,8 @@ def cmd_ids():
         t = fill(read(ITEMS[k]["page"]), zed_id, lo_id)
         open(os.path.join(OUT, k + "_page.bbcode"), "w", encoding="utf8", newline="\n").write(t + "\n")
         print("  %s page: %d characters, %s" % (k, len(t), "still waits for " + ", ".join(placeholders(t)) if placeholders(t) else "complete"))
-    t = fill(read(os.path.join(WSD, "unstable_top_1.0.bbcode")), zed_id, lo_id)   # the beta's new first lines
-    open(os.path.join(OUT, "beta_unstable_top.bbcode"), "w", encoding="utf8", newline="\n").write(t + "\n")
+    t = fill(read(os.path.join(WSD, "unstable_1.0.bbcode")), zed_id, lo_id)   # the Unstable channel's page
+    open(os.path.join(OUT, "unstable_page.bbcode"), "w", encoding="utf8", newline="\n").write(t + "\n")
     td = os.path.join(WSD, "steam_threads_1.0")
     for f in sorted(os.listdir(td)) if os.path.isdir(td) else []:
         if f.endswith(".txt"):
@@ -389,10 +389,10 @@ def cmd_verify():
 # ------------------------------------------------------------------------------------------------ SteamCMD: the two runs
 # (Nov 30 2026, after the dress rehearsal; the director: "set up release day that way")
 #   steam-final   while the items are still Hidden: the final files and covers of ZeD-GUI, Loadouts and Multi-Slot
-#   steam-golive  release day: all three Public, and the beta retitled ZeD-GUI [UNSTABLE] with the Unstable lines on top
+#   steam-golive  release day: all three Public, and the beta retitled ZeD-GUI [UNSTABLE] with its own short page and the 1.0 build
 # Each prints its plan and writes its SteamCMD item files; only `--go` runs SteamCMD. The page text of the three items
 # is not sent: SteamCMD reads no escapes, so a double quote would cut it short (Nov 6 2026), and the pages are already
-# pasted on Steam. The beta's page is sent (its quote marks become single ones, checked below).
+# pasted on Steam. The Unstable page is sent (it has no double quotes; vdf() refuses any).
 STEAMCMD = r"C:\steamcmd\steamcmd.exe"
 VDF_DIR = os.path.join(os.environ.get("TEMP", HERE), "zed_release_1_0")
 GIF = os.path.join(WSD, "thumbnail", "year_1993_dark_animated.gif")
@@ -474,14 +474,16 @@ def cmd_steam_golive():
     zed_id, lo_id = ws_id("ZeD-GUI"), ws_id("ZeD-Loadouts")
     files = [vdf("golive_" + k, [("appid", "108600"), ("publishedfileid", iid), ("visibility", "0")])
              for k, iid in (("zed", zed_id), ("loadouts", lo_id), ("multislot", MS_ID))]
-    top = fill(read(os.path.join(WSD, "unstable_top_1.0.bbcode")), zed_id, lo_id)
-    beta = read(os.path.join(WSD, "tester_description_0.3.0-beta21c.bbcode"))
-    page = (top + "\n\n" + beta).replace('"', "'")
-    if len(page) > LIMIT:
-        raise SystemExit("STOP: the beta's page would be %d characters, over %d" % (len(page), LIMIT))
-    files.append(vdf("golive_beta", [("appid", "108600"), ("publishedfileid", BETA_ID),
-                                     ("title", "ZeD-GUI [UNSTABLE]"), ("description", page)]))
-    print("ZeD-GUI %s, Loadouts %s, Multi-Slot %s: Public. The beta %s: ZeD-GUI [UNSTABLE], page %d characters"
+    # the beta item becomes the Unstable channel: a short page of its own and the same 1.0 build as the stable item
+    # (Hermit, Nov 30: "We'll just put 1.0 there as well"; next week's beta goes there after)
+    page = fill(read(os.path.join(WSD, "unstable_1.0.bbcode")), zed_id, lo_id)
+    if placeholders(page):
+        raise SystemExit("STOP: the Unstable page still waits for " + ", ".join(placeholders(page)))
+    c = os.path.join(WS, "ZeD-GUI", "Contents")
+    files.append(vdf("golive_beta", [("appid", "108600"), ("publishedfileid", BETA_ID), ("contentfolder", fwd(c)),
+                                     ("title", "ZeD-GUI [UNSTABLE]"), ("description", page),
+                                     ("changenote", "1.0.0 on the Unstable channel: the same build as the stable ZeD-GUI item.")]))
+    print("ZeD-GUI %s, Loadouts %s, Multi-Slot %s: Public. The beta %s: ZeD-GUI [UNSTABLE], the 1.0 build, page %d characters"
           % (zed_id, lo_id, MS_ID, BETA_ID, len(page)))
     run_steamcmd(files, "--go" in sys.argv)
 

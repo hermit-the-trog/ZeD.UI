@@ -36,7 +36,7 @@ uploads and never signs in.
 
 | # | Step | Who |
 |---|---|---|
-| 1 | All three Public, and the beta 3824968485 retitled ZeD-GUI [UNSTABLE] with unstable_top_1.0.bbcode at the top of its page (one SteamCMD run) | Build |
+| 1 | All three Public, and the beta 3824968485 becomes ZeD-GUI [UNSTABLE]: its own short page (unstable_1.0.bbcode) and the same 1.0 build (one SteamCMD run, `steam-golive --go`) | Build |
 | 2 | Required items: Loadouts and Multi-Slot require ZeD-GUI 1.0 (3848812021), Multi-Slot's beta link swapped for it (Add/Remove Required Items; the dialog did not open for Claude's clicks) | Hermit |
 | 3 | `release_1_0.py verify`: Steam's public record of all four | Build |
 | 4 | The full change list on GitHub, v1.0.0 tags in the three repos, a line to Docs for the README link | Build |
