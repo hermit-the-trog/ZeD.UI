@@ -19,15 +19,16 @@ Read this first, then STATE.md for what is true now. The Nov 11 version of this 
 ## The 1.0 upload
 
 `ZeDUI/tools/release/RELEASE_1_0_MAP.md` is the order, step by step, with who does each and how it is checked;
-`ZeDUI/tools/release/release_1_0.py` (check, stage, ids, verify) does the work that isn't a click on Steam. Where it
+`ZeDUI/tools/release/release_1_0.py` (check, stage, ids, steam-final, steam-golive, verify) does the work that isn't a click on Steam. Where it
 stands on Nov 30:
 
 - Done: A (everything pushed in the three repositories), A2 (the release test, 16/16 at both sizes, de570a3d8), B
   (`release_1_0.py check` says READY), and the two new items made and dressed while Hidden (3848812021, 3848812318).
 - Still to do while Hidden: the required items (Loadouts and Multi-Slot need ZeD-GUI 1.0; Hermit, or Build in a
-  browser where he is signed in [check: not decided yet]); Build's SteamCMD final uploads of all three, still Hidden,
-  after Hermit exits the game and Steam.
-- Release day, on Hermit's go: one SteamCMD run turns all three Public and retitles the beta "ZeD-GUI [UNSTABLE]";
+  browser where he is signed in [check: not decided yet]); Build's SteamCMD final uploads of all three, still Hidden
+  (`release_1_0.py steam-final --go`), after Hermit exits the game and Steam.
+- Release day, on Hermit's go: `release_1_0.py steam-golive --go` turns all three Public and retitles the beta
+  "ZeD-GUI [UNSTABLE]";
   then `release_1_0.py verify`, the full change list on GitHub and v1.0.0 tags in the three repositories. Build sends
   Docs a line, and README's Workshop link moves to 3848812021.
 

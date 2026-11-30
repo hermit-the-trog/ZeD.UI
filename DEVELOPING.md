@@ -191,7 +191,7 @@ in order.
 item (3841153250). The beta item, 3824968485, stays up as the Unstable channel.
 `ZeDUI/tools/release/RELEASE_1_0_MAP.md` is the step order, with who does each step
 and how it is checked. `ZeDUI/tools/release/release_1_0.py` does the work that isn't
-a click on Steam; it never uploads and never signs in:
+a click on Steam; only its two SteamCMD commands, given `--go`, upload anything:
 
 - `check`, the dry run: the mods, the three repositories, the pages, the pictures,
   the covers, the galleries and the threads. It must say READY.
@@ -203,17 +203,22 @@ a click on Steam; it never uploads and never signs in:
   page and thread (`ZEDGUI_ID`, `ZEDGUI_LINK` and the Loadouts ones), points each
   staged `mod.info`'s `url=` at its own item, re-stages Multi-Slot and writes the
   finished pages to `ZeDUI/workshop/release_1_0/`.
+- `steam-final`, while the items are Hidden: sends the final files and covers of
+  ZeD-GUI (with the animated cover), Loadouts and Multi-Slot through SteamCMD.
+- `steam-golive`, on release day: turns the three items Public and retitles the beta
+  "ZeD-GUI [UNSTABLE]" with `unstable_top_1.0.bbcode` on top of its page.
 - `verify`, after the items go Public: reads Steam's public record of all four items.
+
+`steam-final` and `steam-golive` only print their plan unless given `--go`.
 
 The two new items were made through the game's own Upload, Hidden, because SteamCMD
 can't set a new item's tags: ZeD-GUI 3848812021 and Loadouts 3848812318 (Nov 30). The
 game's uploader reads the page text when the game starts, so the pages with the real
-numbers go on afterward, pasted on Steam or sent by SteamCMD. Galleries, threads and
-required items go on while the items are Hidden; then SteamCMD sends the final uploads,
-still Hidden, and on the go one SteamCMD run turns all three Public and retitles the
-beta. SteamCMD signs Steam out on this PC, so the game and Steam are closed first.
-`make_vdf.py` is for the beta item only (it writes in the beta's number and the
-`tester_*` files); the 1.0 SteamCMD steps will get their own `release_1_0.py` command.
+numbers are pasted on Steam afterward. SteamCMD never sends the three items' page text
+(a double quote would cut it). Galleries, threads and required items go on while the
+items are Hidden; then `steam-final`, and on the go `steam-golive`. SteamCMD signs Steam
+out on this PC, so the game and Steam are closed first. `make_vdf.py` is for the beta
+item only (it writes in the beta's number and the `tester_*` files).
 
 The 1.0 texts: ZeD-GUI's page `ZeDUI/workshop/description_1.0_v3.bbcode` and change
 note `changenote_1.0.0.txt`; Loadouts' change note
