@@ -21,9 +21,11 @@ local R, A = ST.R, ST.A
 S.step(2, function()
     if getGameSpeed() <= 0 then setGameSpeed(1) end
     -- (a run of single beats can end with the windows shut; the steps below put their state back)
-    if not ZeD_CharacterWindow.isOpen() then pcall(function() ZeD_CharacterWindow.toggleBothPaired(pn) end) end
+    local ZON = ZeD and ZeD_CharacterWindow and ZeD_WorldWindow   -- (Nov 30 2026: a vanilla run has none of ZeD; skip its part)
+    if ZON and not ZeD_CharacterWindow.isOpen() then pcall(function() ZeD_CharacterWindow.toggleBothPaired(pn) end) end
     ST.clearActions()
     pcall(function() local m = getPlayerContextMenu(pn); if m then if m._zedMenu then m._zedMenu:close() end; m:hideAndChildren() end end)
+    if ZON then
     pcall(function() local r = ZeD.Reader.get(pn); if r and r:isVisible() then r:close() end end)
     pcall(function() ZeD.Seats.qaPoint = nil; local w = ZeD.Seats.get(pn); if w and w:isVisible() then w:close() end end)
     pcall(function()
@@ -39,6 +41,7 @@ S.step(2, function()
     end)
     pcall(function() local L = ZeD.Moodles.getLayer(pn); L.getMouseX, L.getMouseY = nil, nil end)
     pcall(function() ZeD.Watch.togglePop(false) end)
+    end
     local v = p:getVehicle()
     if v then
         pcall(function() v:exit(p) end)
@@ -196,23 +199,29 @@ S.step(5, function()
     end)
     local nj = 0
     pcall(function()
-        local e = p:getModData().ZeD_Journal.entries
+        local J = p:getModData().ZeD_Journal
+        local e = J and J.entries or {}
         for i = #e, 1, -1 do if e[i].text == ST.JOURNAL then table.remove(e, i); nj = nj + 1 end end
-        ZeD_CharacterWindow.getWindow()._journalCache = nil
+        local cw = ZeD_CharacterWindow and ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow()
+        if cw then cw._journalCache = nil end   -- (Nov 30 2026: guarded; a vanilla run has no ZeD, and the throw lit the game's error badge)
     end)
     -- the character's own entries and hours survived (the stage kept them aside)
     pcall(function()
         if R.journalWas then p:getModData().ZeD_Journal.entries = R.journalWas; R.journalWas = nil end
         if R.hoursWas then p:setHoursSurvived(R.hoursWas); R.hoursWas = nil end
-        ZeD_CharacterWindow.getWindow()._journalCache = nil
+        local cw = ZeD_CharacterWindow and ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow()
+        if cw then cw._journalCache = nil end   -- (Nov 30 2026: guarded; a vanilla run has no ZeD, and the throw lit the game's error badge)
     end)
     local nm = 0
-    pcall(function() if R.note and ZeD.MapNotes.remove(R.note) then nm = nm + 1 end end)
-    pcall(function() if R.star and ZeD.MapNotes.remove(R.star) then nm = nm + 1 end end)
-    pcall(function()
-        local s = ZeD.MapNotes.findByText(ST.NOTE)
-        if s and ZeD.MapNotes.remove(s) then nm = nm + 1 end
-    end)
+    local MN = ZeD and ZeD.MapNotes   -- (Nov 30 2026: guarded; no ZeD in a vanilla run)
+    if MN then
+        pcall(function() if R.note and MN.remove(R.note) then nm = nm + 1 end end)
+        pcall(function() if R.star and MN.remove(R.star) then nm = nm + 1 end end)
+        pcall(function()
+            local s = MN.findByText(ST.NOTE)
+            if s and MN.remove(s) then nm = nm + 1 end
+        end)
+    end
     R.note, R.star = nil, nil
     say(string.format("seeds back: flyer read %s | journal entries removed %d | map marks removed %d",
         tostring(p:isPrintMediaRead(string.lower(ST.site.flyer))), nj, nm))

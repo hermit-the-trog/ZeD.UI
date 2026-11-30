@@ -1069,7 +1069,7 @@ function ST.seed(say)
         say("ERR no Character window for the journal entry")
     end
     local c = ST.P.centre
-    if ZeD.MapNotes then
+    if ZeD and ZeD.MapNotes then
         R.note = ZeD.MapNotes.addNote(ST.NOTE, c[1] + 0.5, c[2] - 6, 4)
         R.star = ZeD.MapNotes.addSymbol("Star", c[1] + 0.5, c[2] + 0.5, 4)
     end
@@ -1079,6 +1079,7 @@ end
 -- ZeD's options and theme kept (in memory changes only; the teardown puts these back)
 function ST.snapZeD()
     local R = ST.R
+    if not ZeD then return end   -- (Nov 30 2026: a vanilla run has no ZeD to keep)
     R.zed = { base = ZeD.currentBase, accent = ZeD.currentAccent, size = ZeD.currentSize, opts = {} }
     pcall(function()
         local d = PZAPI.ModOptions:getOptions("ZeD_UI").dict
