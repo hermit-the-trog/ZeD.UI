@@ -88,7 +88,15 @@ at(10, function() local w = M(); if w:changed() then w:discard() else w:back() e
 at(30, function() MM.act.workshop() end)
 at(30, function()
     local w = WS()
-    for i, it in ipairs(w.items) do say("ws item " .. i .. " " .. tostring(it:getTitle())); if tostring(it:getTitle()) == "Sample Loot Tables" then w:pick(i) end end
+    -- (Nov 30 2026: this machine's Workshop folder has no "Sample Loot Tables"; with nothing picked the window had
+    -- nothing to show. The first of these titles that is there, else the first item: Dishes has a full description)
+    local want = { "Sample Loot Tables", "Dishes", "ZeD-MultiSlot", "MultiSlot" }
+    local pick = nil
+    for _, wt in ipairs(want) do
+        for i, it in ipairs(w.items) do if not pick and string.find(tostring(it:getTitle()), wt, 1, true) then pick = i end end
+    end
+    for i, it in ipairs(w.items) do say("ws item " .. i .. " " .. tostring(it:getTitle())) end
+    if w.items[1] then w:pick(pick or 1); say("picked " .. tostring(w.items[pick or 1]:getTitle())) end
     w.fscroll = 0
 end)
 at(20, function() shot("11_upload") end)
