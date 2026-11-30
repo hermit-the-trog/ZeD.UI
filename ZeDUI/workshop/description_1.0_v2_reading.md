@@ -6,13 +6,13 @@
 0. Your Nov 29 call: no rating line. An animated picture under the heading and introduction shows a mouse pointer clicking Subscribe, the thumbs-up and Favorite.
 1. The opening, from your playbook: the first line is your rule, "a complete UI, not a skin", and the next says it rebuilds the interface, inventory, menus and HUD. Then the Works with line in your words all above the first picture, since the Workshop's hover preview and search read the text.
 2. The ZNIX paragraph in your Nov 2 wording, now saying "retro look". The beta line and "December 4" are gone. The bug report line points to the pinned Bug reports discussion.
-3. Compatibility and Conflicts come before the features. Compatibility holds no claims for 1.0 (the director, Nov 29: compatibility and support wait until he has seen each mod and signed off); the sweep and the collections come back after 1.0.
-4. The Loadouts line is gone (your Nov 29 call); the add-on is in the ZeD-GUI and add-ons collection.
+3. Compatibility comes before the features. It holds no claims for 1.0, and the Conflicts list is out too (the director, Nov 29: compatibility and support wait until he has seen each mod and signed off); the sweep and the collections come back after 1.0.
+4. The Loadouts line is gone (your Nov 29 call); the add-ons get their own pages.
 5. "Themes" added to Dark, Light and High contrast, so the playbook's search words are on the page, each in a sentence. "Redesign" is left out by your call: ZeD-GUI rebuilds.
 6. The affiliation line at the foot. The version, Workshop ID and Mod ID sit under the Works with line (your Nov 29 call).
 7. Cut on Nov 29 as noise or repeats: the endorsement sentence, "How the containers open", the safety list's save and add-on lines, the 27 mods' own errors and the Common Sense line.
 
-Two things this needs before Dec 1: the collection links get filled in once the collections are up.
+Before Dec 1: nothing left to fill in here but the Workshop ID.
 
 ---
 
@@ -32,13 +32,6 @@ The ZeroDay Graphical User Interface (ZeD-GUI) is the desktop installed on your 
 
 ## 🧩 Compatibility
 Compatibility and support for other mods wait until I have seen each mod myself and signed off. Regular updates will bring support, compatibility and more features. Please subscribe to receive regular updates.
-
-
-### ⚠️ Conflicts
-- Other UI overhauls (the NeatUI family, Xen's Enhanced GUI, Inventory Tetris) replace the same screens in their own look. Pick the overhaul that looks the way you want.
-- WorldMap Name Symbols: its start-up stops with ZeD-GUI on.
-- Java mods (ZombieBuddy and the Project Viewpoint mods): I can't safely test these until The Indie Stone adds a safe way to share Java-based mods. If you have tried one with ZeD-GUI, please share how it went in the comments. A mod author is free to make an add-on, which is the fastest way to get ZeD-GUI working with ZombieBuddy and other Java-based platforms.
-
 
 *(picture: 1_two_windows.jpg)*
 
