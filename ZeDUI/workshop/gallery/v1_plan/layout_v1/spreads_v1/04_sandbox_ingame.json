@@ -1,0 +1,234 @@
+{
+ "id": "sandbox_ingame",
+ "n": 4,
+ "seed": 49,
+ "pages": [
+  28,
+  29
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "4",
+     "Sandbox Options in Game"
+    ]
+   },
+   {
+    "p": "The sandbox settings of a saved game can be changed while you play it, from the pause window. The feature is off until you turn it on: in *ZeD setup*, under *Additions*, switch on *Sandbox options in game*. With it on, the pause window has a *Sandbox options* line under *Options*."
+   },
+   {
+    "at": 818
+   },
+   {
+    "caption": [
+     "Figure 4-1",
+     "The pause window, left, and the list of pages, right."
+    ]
+   },
+   {
+    "p": "The game stays paused while the window is open. In multiplayer the line is not shown."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_sbx_pause_line.png",
+    "box": [
+     12,
+     802,
+     660,
+     1356
+    ],
+    "scale": 0.5,
+    "at": [
+     262,
+     420
+    ],
+    "tape": [
+     "tl",
+     "b"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_sbx_world_help.png",
+    "box": [
+     24,
+     385,
+     399,
+     1115
+    ],
+    "scale": 0.45,
+    "at": [
+     664,
+     420
+    ],
+    "tape": [
+     "t",
+     "br"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The Changed and History pages come last in the list.",
+    "pen": "blu",
+    "at": [
+     276,
+     734
+    ],
+    "maxw": 300,
+    "to": [
+     [
+      1,
+      100,
+      1011
+     ],
+     [
+      1,
+      97,
+      1062
+     ]
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    580,
+    864
+   ],
+   "w": 290,
+   "text": "Turn it on: ZeD setup, Additions, Sandbox options in game.",
+   "w0": 290
+  }
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Sandbox Options",
+  "blocks": [
+   {
+    "h2": "Changing a Setting"
+   },
+   {
+    "p": "Each row has the setting's control and, at its right, a tag that says when a change takes effect: *Now*, *New places*, *New characters*, *Next load* or *Fixed*. A second tag marks a risk: *Careful* or *Can't undo*. *Apply* stays dim until something changes, and asks before it goes ahead."
+   },
+   {
+    "at": 904
+   },
+   {
+    "caption": [
+     "Figure 4-2",
+     "The World page and its help band."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_sbx_world_help.png",
+    "box": [
+     430,
+     392,
+     1875,
+     892
+    ],
+    "scale": 0.42,
+    "at": [
+     1030,
+     352
+    ],
+    "tape": [
+     "tl",
+     "r"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_sbx_world_help.png",
+    "box": [
+     424,
+     1318,
+     1879,
+     1800
+    ],
+    "scale": 0.42,
+    "at": [
+     1030,
+     656
+    ],
+    "tape": [
+     "l",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Tags at the right: New places says when a change takes effect; Careful marks a risk.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 186,
+    "to": [
+     [
+      2,
+      1660,
+      695
+     ],
+     [
+      2,
+      1660,
+      751
+     ],
+     [
+      2,
+      1660,
+      807
+     ]
+    ]
+   },
+   {
+    "text": "What it does, what changing it does to this save, and a tip.",
+    "pen": "blu",
+    "at": [
+     1064,
+     592
+    ],
+    "maxw": 600,
+    "to": [
+     [
+      3,
+      491,
+      1350
+     ],
+     [
+      3,
+      969,
+      1350
+     ],
+     [
+      3,
+      1419,
+      1350
+     ]
+    ]
+   },
+   {
+    "text": "Apply stays dim until something changes.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 186,
+    "to": [
+     3,
+     1809,
+     1760
+    ]
+   }
+  ]
+ },
+ "v1": true
+}

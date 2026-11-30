@@ -1,0 +1,426 @@
+[
+ {
+  "name": "00a_before_after",
+  "panels": [
+   {
+    "src": "g1_01_vanilla.png",
+    "box": [
+     0,
+     0,
+     1920,
+     2160
+    ],
+    "scale": 0.5,
+    "at": [
+     0,
+     0
+    ]
+   },
+   {
+    "src": "g1_01_zed.png",
+    "box": [
+     0,
+     0,
+     1920,
+     2160
+    ],
+    "scale": 0.5,
+    "at": [
+     960,
+     0
+    ]
+   }
+  ],
+  "seams": [
+   960
+  ],
+  "title": "Vanilla on the left, ZeD-GUI on the right.",
+  "sub": "",
+  "title_at": [
+   40,
+   780
+  ],
+  "labels": [
+   {
+    "text": "Vanilla",
+    "at": [
+     420,
+     470
+    ]
+   },
+   {
+    "text": "ZeD-GUI",
+    "at": [
+     1400,
+     470
+    ]
+   }
+  ],
+  "notes": [
+   {
+    "text": "Stacks fold: three apples, one row.",
+    "at": [
+     1440,
+     120
+    ],
+    "maxw": 220,
+    "to": [
+     [
+      1,
+      250,
+      172
+     ]
+    ]
+   },
+   {
+    "text": "Condition at a glance.",
+    "at": [
+     1440,
+     270
+    ],
+    "maxw": 220,
+    "to": [
+     [
+      1,
+      560,
+      435
+     ]
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Vanilla"
+   },
+   {
+    "label": "ZeD",
+    "default": true
+   }
+  ]
+ },
+ {
+  "name": "00b_on_a_controller",
+  "panels": [
+   {
+    "src": "g1_65_wheel_belt.png",
+    "box": [
+     960,
+     0,
+     2880,
+     2160
+    ],
+    "scale": 0.5,
+    "at": [
+     0,
+     0
+    ]
+   },
+   {
+    "src": "g1_65_help_pad.png",
+    "box": [
+     1100,
+     0,
+     3020,
+     2160
+    ],
+    "scale": 0.5,
+    "at": [
+     960,
+     0
+    ]
+   }
+  ],
+  "seams": [
+   960
+  ],
+  "title": "Every window works on a gamepad.",
+  "sub": "Tap for a wheel, point, let go. No mouse.",
+  "title_at": [
+   40,
+   780
+  ],
+  "notes": [
+   {
+    "text": "Tap the D-pad for a wheel. Point with the right stick, let go to take.",
+    "at": [
+     600,
+     360
+    ],
+    "maxw": 260,
+    "to": [
+     [
+      0,
+      2010,
+      1000
+     ]
+    ]
+   },
+   {
+    "text": "The hand marks the row the controller is on.",
+    "at": [
+     690,
+     60
+    ],
+    "maxw": 220,
+    "to": [
+     [
+      1,
+      1172,
+      162
+     ]
+    ],
+    "gap": 14
+   },
+   {
+    "text": "The help line shows the controller's buttons.",
+    "at": [
+     1420,
+     470
+    ],
+    "maxw": 230,
+    "to": [
+     [
+      1,
+      1240,
+      740
+     ]
+    ],
+    "gap": 16
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Back",
+    "glyph": "B",
+    "w": 170
+   },
+   {
+    "label": "Take",
+    "glyph": "A",
+    "default": true,
+    "w": 170
+   }
+  ]
+ },
+ {
+  "name": "00c_every_minute",
+  "panels": [
+   {
+    "src": "zed_20_ctx_strip.png",
+    "box": [
+     0,
+     0,
+     1280,
+     720
+    ],
+    "scale": 0.75,
+    "at": [
+     0,
+     0
+    ]
+   },
+   {
+    "src": "g1_26_zed.png",
+    "box": [
+     280,
+     0,
+     1880,
+     900
+    ],
+    "scale": 0.6,
+    "at": [
+     960,
+     0
+    ]
+   },
+   {
+    "src": "g1_25_bottom.png",
+    "box": [
+     1480,
+     1440,
+     2760,
+     2160
+    ],
+    "scale": 0.75,
+    "at": [
+     0,
+     540
+    ]
+   },
+   {
+    "src": "zed_32_action_bar_reading.png",
+    "box": [
+     1260,
+     500,
+     2540,
+     1220
+    ],
+    "scale": 0.75,
+    "at": [
+     960,
+     540
+    ]
+   }
+  ],
+  "seams": [
+   960
+  ],
+  "hseams": [
+   540
+  ],
+  "title": "The parts of the UI you use the most.",
+  "title_at": [
+   540,
+   412
+  ],
+  "labels": [
+   {
+    "text": "Menus",
+    "at": [
+     600,
+     260
+    ]
+   },
+   {
+    "text": "Health",
+    "at": [
+     1700,
+     420
+    ]
+   },
+   {
+    "text": "Moodles",
+    "at": [
+     80,
+     600
+    ]
+   },
+   {
+    "text": "The action bar",
+    "at": [
+     1560,
+     600
+    ]
+   }
+  ],
+  "sub": "Menus, health, moodles, the action bar.",
+  "buttons": [
+   {
+    "label": "OK",
+    "default": true,
+    "w": 120
+   }
+  ]
+ },
+ {
+  "name": "00d_crafting_building",
+  "panels": [
+   {
+    "src": "g1_46_craft_van.png",
+    "box": [
+     0,
+     0,
+     1920,
+     2160
+    ],
+    "scale": 0.5,
+    "at": [
+     0,
+     0
+    ]
+   },
+   {
+    "src": "g1_46_craft_zed.png",
+    "box": [
+     2560,
+     0,
+     3520,
+     540
+    ],
+    "scale": 1.0,
+    "at": [
+     960,
+     0
+    ]
+   },
+   {
+    "src": "g1_04_build_zed.png",
+    "box": [
+     2560,
+     0,
+     3520,
+     540
+    ],
+    "scale": 1.0,
+    "at": [
+     960,
+     540
+    ]
+   }
+  ],
+  "seams": [
+   960
+  ],
+  "hseams": [
+   540
+  ],
+  "hx": 960,
+  "title": "Crafting and building, as tabs.",
+  "sub": "In the World window. Have and need at a glance.",
+  "title_at": [
+   40,
+   780
+  ],
+  "labels": [
+   {
+    "text": "The game's crafting window",
+    "at": [
+     300,
+     520
+    ],
+    "maxw": 420
+   }
+  ],
+  "notes": [
+   {
+    "text": "Have and need, ingredient by ingredient.",
+    "at": [
+     640,
+     560
+    ],
+    "maxw": 220,
+    "to": [
+     [
+      1,
+      3420,
+      421
+     ]
+    ]
+   },
+   {
+    "text": "Red: what you still need.",
+    "at": [
+     760,
+     880
+    ],
+    "maxw": 220,
+    "to": [
+     [
+      2,
+      3372,
+      421
+     ]
+    ]
+   }
+  ],
+  "buttons": [
+   {
+    "label": "Build"
+   },
+   {
+    "label": "Craft",
+    "default": true
+   }
+  ]
+ }
+]

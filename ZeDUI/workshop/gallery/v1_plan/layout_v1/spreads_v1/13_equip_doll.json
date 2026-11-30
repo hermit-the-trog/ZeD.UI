@@ -1,0 +1,187 @@
+{
+ "id": "equip_doll",
+ "n": 13,
+ "seed": 22,
+ "pages": [
+  46,
+  47
+ ],
+ "left": {
+  "kind": "manual",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "13",
+     "Equipment Tab"
+    ]
+   },
+   {
+    "p": "The *Equipment* tab of the *Character* window shows what your character wears and holds. It has two views, a list and a doll, and the two buttons at the top right of the tab switch between them."
+   },
+   {
+    "p": "In the doll each place an item can be worn has a slot of its own, set out round a figure of the character. The slots are grouped as in Table 13-1."
+   },
+   {
+    "gap": 14
+   },
+   {
+    "table": {
+     "label": "Table 13-1",
+     "title": "The slots of the doll",
+     "cols": [
+      0.27,
+      0.73
+     ],
+     "head": [
+      "Area",
+      "Slots"
+     ],
+     "rows": [
+      [
+       "Upper body",
+       "*Head*, *Eyes*, *Neck*, *Arms*, *Torso*, *Outer* and *Hands*, with small slots from *Ears* and *Nose* down to *Rings right*."
+      ],
+      [
+       "Back and legs",
+       "*Back* and the slots beside it (*Satchel*, *Air tank*, *Tail*), then *Belt*, *Legs* and *Feet*, with small slots from *Knees* down to *Ankles*."
+      ],
+      [
+       "Hands and belt",
+       "*Main* and *Off* for the hands, then the numbered belt slots, *Belt 1* to *Belt 5*."
+      ],
+      [
+       "Below",
+       "A grade for the protection of what you wear."
+      ]
+     ]
+    }
+   },
+   {
+    "note": "A worn item shows in its slot with a bar under it for its condition. An empty slot is drawn with a dashed outline. A number on a slot is how many items are worn in it."
+   },
+   {
+    "p": "To take off an item, drag it to a bag or to the ground."
+   }
+  ],
+  "marks": [
+   {
+    "circle": {
+     "word": "dashed"
+    },
+    "pen": "grn"
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Equipment Tab",
+  "blocks": [
+   {
+    "h2": "The Doll"
+   },
+   {
+    "at": 942
+   },
+   {
+    "caption": [
+     "Figure 13-1",
+     "The Equipment tab in doll view, top, and the window in play, bottom."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "g1_21_equip_doll.png",
+    "box": [
+     20,
+     40,
+     920,
+     720
+    ],
+    "scale": 0.5,
+    "at": [
+     1110,
+     200
+    ],
+    "closer": true,
+    "tape": [
+     "tl",
+     "r"
+    ]
+   },
+   {
+    "src": "g1_21_equip_doll.png",
+    "box": [
+     0,
+     0,
+     2160,
+     1350
+    ],
+    "scale": 0.2454,
+    "at": [
+     1060,
+     566
+    ],
+    "tape": [
+     "l",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "A worn item. The bar under it is its condition.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     0,
+     277,
+     186
+    ]
+   },
+   {
+    "text": "An empty slot is drawn with a dashed outline.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     0,
+     277,
+     315
+    ]
+   },
+   {
+    "text": "The number is how many items are worn in that slot.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     0,
+     722,
+     645
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1470,
+    866
+   ],
+   "w": 278,
+   "text": "Drag a worn item to a bag or the ground to take it off.",
+   "w0": 340
+  }
+ },
+ "v1": true
+}

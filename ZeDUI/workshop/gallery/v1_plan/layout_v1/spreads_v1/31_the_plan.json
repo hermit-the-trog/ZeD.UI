@@ -1,0 +1,244 @@
+{
+ "id": "the_plan",
+ "n": 31,
+ "seed": 3,
+ "pages": [
+  82,
+  83
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "31",
+     "The Plan"
+    ]
+   },
+   {
+    "p": "Jon finds a flyer for the old station and writes his plan in the journal. This chapter explains the *Journal* tab of the *Character* window, in Figure 31-1, and the reader, in Figure 31-2."
+   },
+   {
+    "p": "The *Journal* tab keeps a log of your days. The tabs under the search field choose what the tab shows: *Log*, *Notebooks*, *Papers* or *Recipes*. To add an entry, type it in the box under the search field and click *Save*. *Into* shows where the entry goes: here, the log only. Entries are grouped by month, and each carries the day and the time it was written."
+   },
+   {
+    "at": 856
+   },
+   {
+    "caption": [
+     "Figure 31-1",
+     "The Journal tab."
+    ]
+   },
+   {
+    "p": "To find an entry, type in the *Search entries...* field above the tabs."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/story_02a_journal_entry.png",
+    "box": [
+     300,
+     0,
+     1228,
+     600
+    ],
+    "scale": 0.39,
+    "at": [
+     404,
+     522
+    ],
+    "tape": [
+     "l",
+     "r"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/story_02a_journal_entry.png",
+    "box": [
+     300,
+     632,
+     1228,
+     722
+    ],
+    "scale": 0.39,
+    "at": [
+     404,
+     772
+    ],
+    "tape": [
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The tabs under the title pick what it shows: here, the log.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 186,
+    "bend": 0.03,
+    "to": [
+     0,
+     420,
+     130
+    ]
+   },
+   {
+    "text": "Each entry carries the day and time it was written.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 186,
+    "bend": 0.03,
+    "to": [
+     0,
+     470,
+     510
+    ]
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "The Plan",
+  "blocks": [
+   {
+    "h2": "The Reader"
+   },
+   {
+    "p": "A flyer opens in the reader, shown in Figure 31-2. The page fills the window. The column at the right sets out *Places*, the places that the piece names. *Read* sits at the right end of the title bar."
+   },
+   {
+    "p": "*Show on map* marks a place on the map. The map is described in Chapter 33."
+   },
+   {
+    "p": "At the foot of the window, *Paper* shows the page as it is printed and *Words* shows its text. The buttons at the right end of the foot set the zoom."
+   },
+   {
+    "at": 884
+   },
+   {
+    "caption": [
+     "Figure 31-2",
+     "A flyer open in the reader."
+    ]
+   },
+   {
+    "p": "The title bar names the piece. To close the reader, click the close box at the left end of the title bar."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/story_01a_flyer_reader.png",
+    "box": [
+     884,
+     200,
+     2955,
+     1925
+    ],
+    "scale": 0.27,
+    "at": [
+     1028,
+     306
+    ],
+    "tape": [
+     "t",
+     "bl"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/story_01a_flyer_reader.png",
+    "box": [
+     2440,
+     215,
+     2950,
+     520
+    ],
+    "scale": 0.5,
+    "at": [
+     1388,
+     312
+    ],
+    "tape": [
+     "tr",
+     "b"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/story_01a_flyer_reader.png",
+    "box": [
+     884,
+     1858,
+     1250,
+     1925
+    ],
+    "scale": 0.6,
+    "at": [
+     1036,
+     786
+    ],
+    "tape": [
+     "l"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The places a flyer names. Show on map marks the place on the map.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "bend": 0.03,
+    "to": [
+     [
+      3,
+      2700,
+      340
+     ],
+     [
+      3,
+      2640,
+      388
+     ]
+    ]
+   },
+   {
+    "text": "Paper shows the page; Words shows the text.",
+    "pen": "blu",
+    "at": [
+     1290,
+     800
+    ],
+    "maxw": 330,
+    "bend": 0.0,
+    "to": [
+     4,
+     1168,
+     1890
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1672,
+    900
+   ],
+   "w": 186,
+   "keepw": true,
+   "size": 14,
+   "text": "Type in the box, then Save.",
+   "w0": 192
+  }
+ },
+ "v1": true
+}

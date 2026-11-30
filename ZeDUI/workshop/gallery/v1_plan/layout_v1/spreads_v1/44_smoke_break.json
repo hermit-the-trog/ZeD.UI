@@ -1,0 +1,256 @@
+{
+ "id": "smoke_break",
+ "n": 44,
+ "seed": 12,
+ "pages": [
+  108,
+  109
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "44",
+     "Smoke Break"
+    ]
+   },
+   {
+    "p": "Jon Zomboid steps out of the store for a cigarette. While the character smokes, the action bar over the head names the action and the item, and a strip under the words fills as the action runs. In Figure 44-1 the bar reads *SMOKING* and *CIGARETTE*."
+   },
+   {
+    "p": "The bar follows *Style*, in *ZeD setup*: *Full* writes it in words, as shown here, and *Lite* draws ten segments."
+   },
+   {
+    "p": "The watch you wear sits at the left end of the belt. To open the full watch, press the face of the small one. The full watch can be dragged anywhere on the screen. The keys on its face are listed in Table 44-1 on the facing page."
+   },
+   {
+    "at": 870
+   },
+   {
+    "caption": [
+     "Figure 44-1",
+     "The action bar, and the full watch open."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/story_11_smoke_break.png",
+    "box": [
+     1808,
+     700,
+     2064,
+     1180
+    ],
+    "scale": 0.58,
+    "at": [
+     258,
+     290
+    ],
+    "tape": [
+     "tr",
+     "b"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/story_11_smoke_break.png",
+    "box": [
+     1320,
+     1660,
+     2300,
+     2136
+    ],
+    "scale": 0.46,
+    "at": [
+     258,
+     612
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The action bar names the action and the item: smoking, a cigarette.",
+    "pen": "blu",
+    "at": [
+     62,
+     292
+    ],
+    "maxw": 188,
+    "to": [
+     0,
+     1900,
+     728
+    ]
+   },
+   {
+    "text": "The full watch opens when you press the face of the small one. Drag it anywhere.",
+    "pen": "blu",
+    "at": [
+     62,
+     612
+    ],
+    "maxw": 188,
+    "to": [
+     1,
+     1400,
+     1800
+    ]
+   },
+   {
+    "text": "The small watch, at the left end of the belt.",
+    "pen": "blu",
+    "at": [
+     62,
+     768
+    ],
+    "maxw": 188,
+    "to": [
+     1,
+     1425,
+     2085
+    ]
+   },
+   {
+    "circle": {
+     "print": 0,
+     "box": [
+      1858,
+      720,
+      2008,
+      794
+     ]
+    },
+    "pen": "grn"
+   }
+  ],
+  "sticky": {
+   "at": [
+    612,
+    860
+   ],
+   "w": 244,
+   "text": "Full or Lite: Style, at the top of ZeD setup.",
+   "w0": 270
+  }
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Smoke Break",
+  "blocks": [
+   {
+    "h2": "Moodles"
+   },
+   {
+    "p": "The moodles are the game's own. They can sit on the right edge of the screen, as in Figure 44-2, on the left edge, or in a row above the belt. To read one, point at it: a balloon gives its name and what it means, its tail on the moodle. The balloon also shows by itself when a moodle changes. Figure 44-2 shows the balloon of the *Very Hungry* moodle."
+   },
+   {
+    "at": 512
+   },
+   {
+    "caption": [
+     "Figure 44-2",
+     "The balloon for a moodle."
+    ]
+   },
+   {
+    "h2": "The Full Watch"
+   },
+   {
+    "p": "The full watch in Figure 44-1 is the digital model. To put it away, press the small watch again. Its keys are listed in Table 44-1."
+   },
+   {
+    "gap": 6
+   },
+   {
+    "table": {
+     "label": "Table 44-1",
+     "title": "Keys of the digital watch",
+     "cols": [
+      0.3,
+      0.7
+     ],
+     "head": [
+      "Key",
+      "What it does"
+     ],
+     "rows": [
+      [
+       "LIGHT",
+       "Lights the display."
+      ],
+      [
+       "ALARM, SET",
+       "Set the alarm and turn it on or off."
+      ],
+      [
+       "SPEED",
+       "Steps the game speed: 1x, 2x, 3x."
+      ],
+      [
+       "START",
+       "Starts or pauses the game."
+      ]
+     ]
+    }
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_mood_right_hover.png",
+    "box": [
+     3250,
+     969,
+     3840,
+     1199
+    ],
+    "scale": 0.6,
+    "at": [
+     1294,
+     330
+    ],
+    "tape": [
+     "tl",
+     "b"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The balloon's tail points to its moodle. It also shows by itself when a moodle changes.",
+    "pen": "blu",
+    "at": [
+     1676,
+     176
+    ],
+    "maxw": 184,
+    "to": [
+     2,
+     3792,
+     985
+    ]
+   },
+   {
+    "text": "The moodles are the game's own. Point at one for its name and description.",
+    "pen": "blu",
+    "at": [
+     1676,
+     350
+    ],
+    "maxw": 184,
+    "to": [
+     2,
+     3812,
+     1030
+    ],
+    "line": false
+   }
+  ]
+ },
+ "v1": true
+}

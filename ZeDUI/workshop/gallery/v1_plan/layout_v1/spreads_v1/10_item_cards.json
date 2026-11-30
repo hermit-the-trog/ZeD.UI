@@ -1,0 +1,262 @@
+{
+ "id": "item_cards",
+ "n": 10,
+ "seed": 21,
+ "pages": [
+  40,
+  41
+ ],
+ "left": {
+  "kind": "manual",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "10",
+     "Item Cards"
+    ]
+   },
+   {
+    "p": "An item card sets out what one item is and what can be done with it. To open the card for an item, click the item in an inventory list. The card opens in the window's drawer, on top of the panel that was there, and stays open until you click its close box or the action you started from it is done."
+   },
+   {
+    "p": "Cards are not only for items. A card also opens for a generator, a campfire, a farm plot, a trough, a padlock or a liquid."
+   },
+   {
+    "gap": 14
+   },
+   {
+    "table": {
+     "label": "Table 10-1",
+     "title": "The rows of an item card",
+     "cols": [
+      0.3,
+      0.7
+     ],
+     "head": [
+      "Row",
+      "What it shows"
+     ],
+     "rows": [
+      [
+       "Top row",
+       "The close box; *Grab* for a thing in a container or on the ground; the item's main action (*Eat* for food, *Equip* for a weapon); and *More*."
+      ],
+      [
+       "Marks",
+       "*Favorite*, *No craft* and *Dispose*. Click a mark's button to set it."
+      ],
+      [
+       "Facts",
+       "Kind and weight. For food: hunger, thirst, cooked and freshness. For a weapon: condition, damage and reach."
+      ],
+      [
+       "Nutrition Facts",
+       "Food only, set out like the label on a package."
+      ],
+      [
+       "Combat Facts",
+       "Weapons only: damage, range, swing, knockback and critical chance."
+      ]
+     ]
+    }
+   },
+   {
+    "note": "Freshness and condition each end in a small square status mark."
+   }
+  ],
+  "marks": [
+   {
+    "circle": {
+     "word": "padlock"
+    },
+    "pen": "grn"
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Item Cards",
+  "blocks": [
+   {
+    "h2": "Reading a Card"
+   },
+   {
+    "p": "Figure 10-1 shows three cards: the card for a piece of food, for a weapon and for clothing. A card is read from the top down: the controls first, then the marks, then the facts, and last the facts that belong to that kind of item. Each fact is given on a line of its own, its name at the left and its value at the right. Food adds its nutrition facts and a weapon its combat facts; the rows are listed in Table 10-1."
+   },
+   {
+    "at": 860
+   },
+   {
+    "caption": [
+     "Figure 10-1",
+     "At a glance, top, and inspected, bottom: an apple, a machete and a padded jacket."
+    ]
+   },
+   {
+    "p": "To use an item from its card, click the main action in the top row. *Grab* takes it into your inventory and *More* lists its other actions. To close the card, click its close box; the panel it covered returns."
+   }
+  ],
+  "prints": [
+   {
+    "src": "zed_11g_food_glance.png",
+    "box": [
+     1360,
+     120,
+     1890,
+     420
+    ],
+    "scale": 0.36,
+    "at": [
+     1040,
+     350
+    ],
+    "closer": true,
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   },
+   {
+    "src": "zed_11g_weapon_glance.png",
+    "box": [
+     1360,
+     250,
+     1930,
+     560
+    ],
+    "scale": 0.36,
+    "at": [
+     1250,
+     350
+    ],
+    "closer": true,
+    "tape": [
+     "t",
+     "r"
+    ]
+   },
+   {
+    "src": "zed_11g_clothing_glance.png",
+    "box": [
+     1360,
+     290,
+     1890,
+     600
+    ],
+    "scale": 0.36,
+    "at": [
+     1460,
+     350
+    ],
+    "closer": true,
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   },
+   {
+    "src": "zed_11i_food_card.png",
+    "box": [
+     3370,
+     30,
+     3770,
+     720
+    ],
+    "scale": 0.45,
+    "at": [
+     1040,
+     500
+    ],
+    "closer": true,
+    "tape": [
+     "l",
+     "r"
+    ]
+   },
+   {
+    "src": "zed_11i_weapon_card.png",
+    "box": [
+     3370,
+     30,
+     3770,
+     720
+    ],
+    "scale": 0.45,
+    "at": [
+     1250,
+     500
+    ],
+    "closer": true,
+    "tape": [
+     "l",
+     "r"
+    ]
+   },
+   {
+    "src": "zed_11i_clothing_card.png",
+    "box": [
+     3370,
+     30,
+     3770,
+     720
+    ],
+    "scale": 0.45,
+    "at": [
+     1460,
+     500
+    ],
+    "closer": true,
+    "tape": [
+     "l",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "At a glance: a balloon beside the row you point at.",
+    "pen": "blu",
+    "at": [
+     1676,
+     350
+    ],
+    "maxw": 184
+   },
+   {
+    "text": "Inspected: the full card, in the drawer.",
+    "pen": "blu",
+    "at": [
+     1676,
+     510
+    ],
+    "maxw": 184
+   },
+   {
+    "text": "Each kind adds its own facts: here, Zones (folded) and Defense Facts.",
+    "pen": "blu",
+    "at": [
+     1676,
+     610
+    ],
+    "maxw": 184,
+    "to": [
+     5,
+     3430,
+     373
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1676,
+    770
+   ],
+   "w": 184,
+   "text": "Click an item to open its card. The close box puts it away.",
+   "size": 14,
+   "w0": 200
+  }
+ },
+ "v1": true
+}

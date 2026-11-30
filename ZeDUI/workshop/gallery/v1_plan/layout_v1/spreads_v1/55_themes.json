@@ -1,0 +1,238 @@
+{
+ "id": "themes",
+ "n": 55,
+ "seed": 45,
+ "pages": [
+  130,
+  131
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "55",
+     "Themes and Accents"
+    ]
+   },
+   {
+    "at": 796
+   },
+   {
+    "caption": [
+     "Figure 55-1",
+     "Dark, top, and Light, bottom, each with two accents."
+    ]
+   },
+   {
+    "p": "There are three base themes: *Dark*, *Light* and *High contrast*. The theme sets the colors of every ZNIX window. The accent color marks what is chosen or switched on, such as the open tab."
+   }
+  ],
+  "prints": [
+   {
+    "src": "theme_dark_orange.png",
+    "box": [
+     2420,
+     352,
+     3372,
+     1087
+    ],
+    "scale": 0.28,
+    "at": [
+     262,
+     290
+    ],
+    "tape": [
+     "tl",
+     "b"
+    ]
+   },
+   {
+    "src": "theme_dark_green.png",
+    "box": [
+     2876,
+     352,
+     3828,
+     1087
+    ],
+    "scale": 0.28,
+    "at": [
+     558,
+     290
+    ],
+    "tape": [
+     "t",
+     "r"
+    ]
+   },
+   {
+    "src": "theme_light_blue.png",
+    "box": [
+     2420,
+     352,
+     3372,
+     1087
+    ],
+    "scale": 0.28,
+    "at": [
+     262,
+     528
+    ],
+    "tape": [
+     "l",
+     "t"
+    ]
+   },
+   {
+    "src": "theme_light_red.png",
+    "box": [
+     2420,
+     352,
+     3372,
+     1087
+    ],
+    "scale": 0.28,
+    "at": [
+     558,
+     528
+    ],
+    "tape": [
+     "tr",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The accent color marks the open tab.",
+    "pen": "blu",
+    "at": [
+     266,
+     226
+    ],
+    "maxw": 300,
+    "to": [
+     [
+      0,
+      2457,
+      428
+     ],
+     [
+      0,
+      2830,
+      428
+     ]
+    ]
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Themes and Accents",
+  "blocks": [
+   {
+    "h2": "Changing the Look"
+   },
+   {
+    "p": "The theme and the accent are chosen in three places: from the window menu, from *ZeD setup*, and on a controller from the ZeD wheel. In *ZeD setup*, *Character window accent* and *World window accent* give each window an accent of its own."
+   },
+   {
+    "at": 600
+   },
+   {
+    "caption": [
+     "Figure 55-2",
+     "High contrast, with PZ Teal and with Purple."
+    ]
+   },
+   {
+    "p": "From the window menu:"
+   },
+   {
+    "list": [
+     "Click the window box.",
+     "Choose *Theme* or *Accent*.",
+     "Choose the one you want."
+    ],
+    "numbered": true
+   },
+   {
+    "caption": [
+     "Figure 55-3",
+     "The window menu."
+    ]
+   },
+   {
+    "note": "Every ZeD window has the box."
+   }
+  ],
+  "prints": [
+   {
+    "src": "theme_hicon_teal.png",
+    "box": [
+     2876,
+     352,
+     3828,
+     1087
+    ],
+    "scale": 0.28,
+    "at": [
+     1040,
+     340
+    ],
+    "tape": [
+     "tl",
+     "l"
+    ]
+   },
+   {
+    "src": "theme_hicon_purple.png",
+    "box": [
+     2876,
+     352,
+     3828,
+     1087
+    ],
+    "scale": 0.28,
+    "at": [
+     1336,
+     340
+    ],
+    "tape": [
+     "t",
+     "r"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_cw_02_dark_small_window_menu_theme.png",
+    "box": [
+     820,
+     176,
+     1515,
+     600
+    ],
+    "scale": 0.38,
+    "at": [
+     1446,
+     646
+    ],
+    "tape": [
+     "l",
+     "b"
+    ]
+   }
+  ],
+  "marks": [],
+  "sticky": {
+   "at": [
+    1060,
+    902
+   ],
+   "w": 300,
+   "text": "Window box, then Theme or Accent.",
+   "w0": 300
+  }
+ },
+ "v1": true
+}

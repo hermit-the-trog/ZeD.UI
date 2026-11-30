@@ -1,0 +1,302 @@
+{
+ "id": "full_or_simple",
+ "n": 59,
+ "seed": 61,
+ "pages": [
+  138,
+  139
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "59",
+     "Lite or Full"
+    ]
+   },
+   {
+    "p": "*Style*, the first setting in *Look* on the *ZeD setup* page, sets how ZNIX draws the game. *Full*, the default, draws everything ZeD's way: the watch on the belt, each car's own dashboard, each radio's own face and the Survival Guide as a printed book. *Lite* keeps close to the game: plain buttons, and plain cards with the same controls and readings."
+   },
+   {
+    "at": 690
+   },
+   {
+    "caption": [
+     "Figure 59-1",
+     "Style, at the top of ZeD setup."
+    ]
+   },
+   {
+    "at": 900
+   },
+   {
+    "caption": [
+     "Figure 59-2",
+     "The watch and the belt, Full and Lite."
+    ]
+   },
+   {
+    "p": "*Style* is also in the window menu, and a change shows at once. Picking *Lite* sets *Additions* to *Vanilla*, which puts away the extras the game does not have."
+   }
+  ],
+  "prints": [
+   {
+    "src": "lf_setup_style.png",
+    "box": [
+     440,
+     540,
+     1540,
+     880
+    ],
+    "scale": 0.415,
+    "at": [
+     310,
+     446
+    ],
+    "tape": [
+     "tl",
+     "br"
+    ]
+   },
+   {
+    "src": "lf_watch_full.png",
+    "box": [
+     3570,
+     0,
+     3820,
+     370
+    ],
+    "scale": 0.36,
+    "at": [
+     262,
+     726
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   },
+   {
+    "src": "lf_watch_lite.png",
+    "box": [
+     3440,
+     0,
+     3830,
+     110
+    ],
+    "scale": 0.36,
+    "at": [
+     372,
+     778
+    ],
+    "tape": [
+     "t"
+    ]
+   },
+   {
+    "src": "lf_belt_full.png",
+    "box": [
+     1340,
+     2030,
+     2610,
+     2145
+    ],
+    "scale": 0.27,
+    "at": [
+     548,
+     724
+    ],
+    "tape": [
+     "t",
+     "r"
+    ]
+   },
+   {
+    "src": "lf_belt_lite.png",
+    "box": [
+     1395,
+     2030,
+     2400,
+     2145
+    ],
+    "scale": 0.27,
+    "at": [
+     548,
+     804
+    ],
+    "tape": [
+     "b",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Lite keeps the controls and readings. Only the drawing changes.",
+    "pen": "blu",
+    "at": [
+     62,
+     470
+    ],
+    "maxw": 184,
+    "to": [
+     0,
+     1170,
+     610
+    ]
+   },
+   {
+    "circle": {
+     "print": 0,
+     "box": [
+      1015,
+      585,
+      1210,
+      635
+     ]
+    },
+    "pen": "grn"
+   },
+   {
+    "text": "The watch in Lite: a plain clock in the top right corner, with the same readings and buttons.",
+    "pen": "blu",
+    "at": [
+     62,
+     650
+    ],
+    "maxw": 184,
+    "to": [
+     2,
+     3520,
+     50
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    62,
+    828
+   ],
+   "w": 172,
+   "keepw": true,
+   "size": 14,
+   "text": "Window menu, Style: Full or Lite.",
+   "w0": 192
+  }
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Lite or Full",
+  "blocks": [
+   {
+    "h2": "Devices and the Dashboard"
+   },
+   {
+    "p": "In *Lite*, every radio, CD player, TV and two-way radio in the *Radio* tab is a plain card: each reading on a row, each button beside it. The ovens, the generator, the grill and the washers and dryers get plain cards the same way. The dashboard is one black dash for every car, the Dash Elite: the gauges, lamps, switches, radio and climate sit in the same places whatever you drive."
+   },
+   {
+    "at": 786
+   },
+   {
+    "caption": [
+     "Figure 59-3",
+     "A radio, Lite, top; the dashboard, Lite, bottom."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "lf_radio_lite.png",
+    "box": [
+     20,
+     30,
+     470,
+     710
+    ],
+    "scale": 0.48,
+    "at": [
+     1040,
+     368
+    ],
+    "tape": [
+     "tr",
+     "l"
+    ]
+   },
+   {
+    "src": "lf_dash_lite.png",
+    "box": [
+     1120,
+     1800,
+     2720,
+     2160
+    ],
+    "scale": 0.36,
+    "at": [
+     1040,
+     822
+    ],
+    "tape": [
+     "l",
+     "br"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Every reading on a row, every button beside it.",
+    "pen": "blu",
+    "at": [
+     1290,
+     440
+    ],
+    "maxw": 250,
+    "to": [
+     5,
+     365,
+     248
+    ]
+   },
+   {
+    "text": "Signal, presets, headphones and battery, in the face's own order.",
+    "pen": "blu",
+    "at": [
+     1290,
+     560
+    ],
+    "maxw": 250,
+    "to": [
+     [
+      5,
+      365,
+      306
+     ],
+     [
+      5,
+      230,
+      592
+     ]
+    ]
+   },
+   {
+    "text": "The same black dash in every car.",
+    "pen": "blu",
+    "at": [
+     1676,
+     640
+    ],
+    "maxw": 184,
+    "to": [
+     [
+      6,
+      1610,
+      1950
+     ]
+    ]
+   }
+  ]
+ },
+ "v1": true
+}

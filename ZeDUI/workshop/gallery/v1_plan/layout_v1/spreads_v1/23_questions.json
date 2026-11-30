@@ -1,0 +1,209 @@
+{
+ "id": "questions",
+ "n": 23,
+ "seed": 41,
+ "pages": [
+  66,
+  67
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "23",
+     "Questions"
+    ]
+   },
+   {
+    "p": "Some of the game's actions ask a question before they go ahead, such as \"Are you sure you want to sleep?\" Others ask for a time or a name. Each question opens in a small window of its own, drawn as a ZNIX window: a close box at the left of its bar, the window box at the right, the question in the body and the answers as buttons in the band at its foot. Figure 23-1 shows a question with two answers and the window that sets the alarm."
+   },
+   {
+    "at": 744
+   },
+   {
+    "caption": [
+     "Figure 23-1",
+     "A question, left, and Set Alarm Time, right."
+    ]
+   },
+   {
+    "p": "To answer a question, click one of the buttons in the band at the foot of its window. In *Set Alarm Time*, click the minus and plus buttons beside the hour and the minute to change them, and click the *Alarm* checkbox to set the alarm on. When the time is set, click *OK*."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_pr_01_sleep.png",
+    "box": [
+     1640,
+     8,
+     2195,
+     301
+    ],
+    "scale": 0.54,
+    "at": [
+     258,
+     334
+    ],
+    "tape": [
+     "tl",
+     "b"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_pr_07_alarm.png",
+    "box": [
+     1640,
+     8,
+     2200,
+     385
+    ],
+    "scale": 0.53,
+    "at": [
+     580,
+     334
+    ],
+    "tape": [
+     "t",
+     "br"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "A question from the game. The answers sit in the band at the window's foot.",
+    "pen": "blu",
+    "at": [
+     272,
+     540
+    ],
+    "maxw": 286,
+    "to": [
+     [
+      0,
+      1975,
+      213
+     ],
+     [
+      0,
+      2100,
+      213
+     ]
+    ]
+   },
+   {
+    "text": "Hour and minute have minus and plus buttons, and a checkbox sets the alarm on.",
+    "pen": "blu",
+    "at": [
+     600,
+     628
+    ],
+    "maxw": 280,
+    "to": [
+     [
+      1,
+      1690,
+      250
+     ],
+     [
+      1,
+      1985,
+      190
+     ]
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    560,
+    866
+   ],
+   "w": 252,
+   "text": "Answer with the buttons in the band at the foot.",
+   "w0": 300
+  }
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Questions",
+  "blocks": [
+   {
+    "h2": "Typing a Name"
+   },
+   {
+    "p": "A question that asks for a word, such as *Change Item Name*, has a text box in its body, with *Cancel* and *OK* in the band at its foot. Type the word in the box and click *OK*. When you use a controller, a keyboard opens on the screen under the box. Some of its keys carry the picture of a button on the pad, the button that presses that key. Figure 23-2 shows the box and the keyboard together."
+   },
+   {
+    "at": 760
+   },
+   {
+    "caption": [
+     "Figure 23-2",
+     "A prompt for a name, with the keyboard open under it."
+    ]
+   },
+   {
+    "p": "The keys that carry a button are *Delete*, *Caps*, both *Shift* keys, *Accept*, *Space*, the *<* and *>* keys and *Cancel*. The pictures are drawn for the controller you use. To choose the set, open *ZeD setup* and set *Gamepad glyph display* under *Controls*."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_pr_06_keyboard.png",
+    "box": [
+     1415,
+     5,
+     2425,
+     640
+    ],
+    "scale": 0.58,
+    "at": [
+     1046,
+     270
+    ],
+    "tape": [
+     "tl",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "A prompt with a text box: Cancel and OK sit at the foot.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     [
+      2,
+      2150,
+      120
+     ],
+     [
+      2,
+      2150,
+      208
+     ]
+    ]
+   },
+   {
+    "text": "On a controller the keyboard opens under the box. Its keys carry the pad's buttons.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     2,
+     2320,
+     463
+    ]
+   }
+  ]
+ },
+ "v1": true
+}

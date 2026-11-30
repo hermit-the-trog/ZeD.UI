@@ -1,0 +1,149 @@
+{
+ "id": "health_compare",
+ "n": 18,
+ "seed": 23,
+ "pages": [
+  56,
+  57
+ ],
+ "left": {
+  "kind": "manual",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "18",
+     "Health Tab"
+    ]
+   },
+   {
+    "p": "The *Health* tab of the *Character* window shows the state of the body, treats injuries and sets up exercise. Figure 18-1 shows the tab as the game draws it: a figure, an *Exercise* button and a list of the body parts with the health of each."
+   },
+   {
+    "at": 920
+   },
+   {
+    "caption": [
+     "Figure 18-1",
+     "The Health tab as the game draws it."
+    ]
+   },
+   {
+    "p": "The rest of this chapter describes the tab shown in Figure 18-2."
+   }
+  ],
+  "prints": [
+   {
+    "src": "g1_26_vanilla.png",
+    "box": [
+     280,
+     70,
+     840,
+     560
+    ],
+    "scale": 0.6,
+    "at": [
+     404,
+     430
+    ],
+    "printed": true,
+    "closer": true
+   }
+  ],
+  "marks": [
+   {
+    "text": "Vanilla: the Health tab.",
+    "pen": "blu",
+    "at": [
+     420,
+     372
+    ],
+    "maxw": 300
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Health Tab",
+  "blocks": [
+   {
+    "h2": "Reading the Tab"
+   },
+   {
+    "p": "With an injury, the tab is a treatment card. Figure 18-2 shows it: the figure of the body at the left; at the right, the hurt parts, worst first, each with its dot; and along the foot, the part to treat and *Treat*."
+   },
+   {
+    "at": 732
+   },
+   {
+    "caption": [
+     "Figure 18-2",
+     "The Health tab with an injury: the treatment card."
+    ]
+   },
+   {
+    "p": "To treat a part, pick it in the pop-up at the foot and click *Treat*: the game's own treatment menu for that part opens, as a click on the part of the figure does. With no injury, the foot sets up exercise instead: pick the exercise from the *Exercise* pop-up, set the minutes with *-* and *+*, from 10 to 60, and click *Start*."
+   }
+  ],
+  "prints": [
+   {
+    "src": "g1_26_zed.png",
+    "box": [
+     0,
+     0,
+     1700,
+     880
+    ],
+    "scale": 0.3765,
+    "at": [
+     1010,
+     330
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The hurt parts, worst first. Here one: the forearm, bandaged.",
+    "pen": "blu",
+    "at": [
+     1676,
+     340
+    ],
+    "maxw": 184,
+    "to": [
+     1,
+     506,
+     218
+    ]
+   },
+   {
+    "text": "The figure: the hurt part is marked.",
+    "pen": "blu",
+    "at": [
+     1676,
+     440
+    ],
+    "maxw": 184,
+    "to": [
+     1,
+     368,
+     371
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1470,
+    866
+   ],
+   "w": 282,
+   "text": "Pick the part, then Treat. No injury: pick an exercise and Start.",
+   "w0": 330
+  }
+ },
+ "v1": true
+}

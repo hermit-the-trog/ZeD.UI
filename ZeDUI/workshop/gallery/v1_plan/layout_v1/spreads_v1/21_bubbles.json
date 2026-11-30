@@ -1,0 +1,229 @@
+{
+ "id": "bubbles",
+ "n": 21,
+ "seed": 31,
+ "pages": [
+  62,
+  63
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "21",
+     "Speech, Thoughts and Hands"
+    ]
+   },
+   {
+    "p": "What your character says is shown over the head, in a balloon drawn in the colors of the current theme. In the *Full* style, the action under way is shown there too, in a thought bubble (Figure 21-2, on the facing page)."
+   },
+   {
+    "h2": "The Hands"
+   },
+   {
+    "p": "The hands are at the left end of the belt: the off hand, then the larger main hand. Each shows the item it holds, with a ring round it for the item's condition, filled clockwise from the top."
+   },
+   {
+    "p": "When one item is held in both hands, the main hand keeps its circle and the off hand slides in behind it, so that only its edge shows. To reach the off hand, click that edge. On a controller, Left moves from slot 1 of the belt to the main hand and then to the off hand."
+   },
+   {
+    "at": 880
+   },
+   {
+    "caption": [
+     "Figure 21-1",
+     "Two items, top, and one item held in both hands, bottom."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_ht_01_two.png",
+    "box": [
+     1470,
+     1985,
+     2185,
+     2145
+    ],
+    "scale": 0.75,
+    "at": [
+     296,
+     548
+    ],
+    "tape": [
+     "tl",
+     "br"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_ht_02_both.png",
+    "box": [
+     1470,
+     1985,
+     2185,
+     2145
+    ],
+    "scale": 0.75,
+    "at": [
+     296,
+     700
+    ],
+    "tape": [
+     "t",
+     "br"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Off hand, then the larger main hand, at the belt's left end. Each ring is the item's condition.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 184,
+    "bend": -0.25,
+    "to": [
+     [
+      0,
+      1545,
+      2065
+     ],
+     [
+      0,
+      1650,
+      2055
+     ]
+    ]
+   },
+   {
+    "text": "One item in both hands: the main hand keeps its circle and the off hand peeks out from behind it.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     1,
+     1572,
+     2090
+    ]
+   },
+   {
+    "circle": {
+     "word": "Full"
+    },
+    "pen": "grn"
+   }
+  ],
+  "sticky": {
+   "at": [
+    496,
+    902
+   ],
+   "w": 300,
+   "text": "Click the belt's left edge to reach the off hand.",
+   "w0": 380
+  }
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Speech, Thoughts and Hands",
+  "blocks": [
+   {
+    "h2": "Over the Head"
+   },
+   {
+    "p": "Figure 21-2 shows each: the action under way in a thought bubble at the left, and what the character says in a balloon at the right. Both are drawn just above the head of the character, over the game, and both are always light, whatever the theme."
+   },
+   {
+    "at": 664
+   },
+   {
+    "caption": [
+     "Figure 21-2",
+     "The thought bubble, left, and the balloon, right."
+    ]
+   },
+   {
+    "p": "The thought bubble names the action and the item it is done with, and has a bar that fills as the action goes on. When several actions are waiting, the bar is divided into one part for each."
+   },
+   {
+    "p": "On a controller, the style is on the ZeD wheel: hold *View* and choose *Style*."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/lpp_dark_detailed_read.png",
+    "box": [
+     1815,
+     885,
+     2055,
+     1048
+    ],
+    "scale": 1.108,
+    "at": [
+     1040,
+     340
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/lpp_dark_speech.png",
+    "box": [
+     1812,
+     880,
+     2112,
+     1060
+    ],
+    "scale": 0.9,
+    "at": [
+     1328,
+     340
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "In Full, the action shows in a thought bubble.",
+    "pen": "blu",
+    "at": [
+     1040,
+     560
+    ],
+    "maxw": 270,
+    "to": [
+     2,
+     1900,
+     945
+    ]
+   },
+   {
+    "text": "What your character says shows in a light balloon.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     3,
+     2040,
+     940
+    ]
+   }
+  ]
+ },
+ "v1": true
+}

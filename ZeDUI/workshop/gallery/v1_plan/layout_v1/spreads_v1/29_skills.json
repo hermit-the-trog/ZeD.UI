@@ -1,0 +1,214 @@
+{
+ "id": "skills",
+ "n": 29,
+ "seed": 64,
+ "strict": true,
+ "pages": [
+  78,
+  79
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "29",
+     "Skills"
+    ]
+   },
+   {
+    "p": "The *Skills* tab of the *Character* window lists every skill by group: *Combat - Firearms*, *Combat - Melee*, *Crafting*, *Farming*, *Physical* and *Survival*. Figure 29-1 shows the tab."
+   },
+   {
+    "at": 972
+   },
+   {
+    "caption": [
+     "Figure 29-1",
+     "The Skills tab."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "g1_39_skills_tall.png",
+    "box": [
+     22,
+     50,
+     954,
+     1250
+    ],
+    "scale": 0.47,
+    "at": [
+     330,
+     354
+    ],
+    "tape": [
+     "t",
+     "br"
+    ],
+    "closer": true
+   }
+  ],
+  "marks": [
+   {
+    "text": "The level at the left, a bar at the right.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 186,
+    "bend": 0.04,
+    "to": [
+     [
+      0,
+      115,
+      152
+     ],
+     [
+      0,
+      450,
+      152
+     ]
+    ]
+   },
+   {
+    "text": "Mechanics gains experience 125% faster.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 186,
+    "bend": 0.04,
+    "to": [
+     0,
+     340,
+     718
+    ]
+   },
+   {
+    "text": "Strength at 9, with +125% XP.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 186,
+    "bend": 0.04,
+    "to": [
+     0,
+     760,
+     1035
+    ]
+   }
+  ]
+ },
+ "right": {
+  "kind": "manual",
+  "head": "Skills",
+  "blocks": [
+   {
+    "h2": "The Skill Row"
+   },
+   {
+    "p": "Each row of the tab gives one skill. Its parts are listed in Table 29-1. Point at a skill and the top of the window gives its name, its level and its experience: *Long Blade - Lv.0 - 0/75*."
+   },
+   {
+    "table": {
+     "label": "Table 29-1",
+     "title": "The parts of a skill row",
+     "cols": [
+      0.24,
+      0.76
+     ],
+     "head": [
+      "Part",
+      "What it shows"
+     ],
+     "rows": [
+      [
+       "Level",
+       "The number at the left, from 0 to 10."
+      ],
+      [
+       "Name",
+       "The skill. A long name is cut short to fit."
+      ],
+      [
+       "Bar",
+       "Fills as the skill nears its next level."
+      ],
+      [
+       "Boost",
+       "A tag such as *+125% XP*: the skill learns faster."
+      ]
+     ]
+    }
+   },
+   {
+    "h2": "Training Materials"
+   },
+   {
+    "p": "Below the skills, *Training Materials* lists the skill books, one cell for each volume, colored by the key above the list: *Read*, *Reading*, *Collected* or *Not found*; here all are *Read*."
+   },
+   {
+    "p": "A boost comes from your profession and your traits. The *Info* tab lists your traits, positive and negative; Chapter 30 describes the tab."
+   },
+   {
+    "at": 966
+   },
+   {
+    "caption": [
+     "Figure 29-2",
+     "Training Materials, at the foot of the Skills tab."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "g1_39_skills_tall.png",
+    "box": [
+     95,
+     1285,
+     905,
+     1615
+    ],
+    "scale": 0.42,
+    "at": [
+     1036,
+     780
+    ],
+    "printed": true,
+    "closer": true
+   }
+  ],
+  "marks": [
+   {
+    "text": "One cell per volume, colored by the key. Here all are read.",
+    "pen": "blu",
+    "at": [
+     1412,
+     790
+    ],
+    "maxw": 240,
+    "to": [
+     [
+      1,
+      330,
+      1358
+     ],
+     [
+      1,
+      865,
+      1405
+     ]
+    ],
+    "bend": 0
+   }
+  ]
+ },
+ "v1": true
+}

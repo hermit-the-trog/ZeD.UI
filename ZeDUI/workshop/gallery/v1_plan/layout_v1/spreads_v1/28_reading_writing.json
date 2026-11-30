@@ -1,0 +1,256 @@
+{
+ "id": "reading_writing",
+ "n": 28,
+ "seed": 39,
+ "pages": [
+  76,
+  77
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "28",
+     "Reading and Writing"
+    ]
+   },
+   {
+    "p": "A newspaper opens in a reader, and a notebook opens as a page to write on. Figure 28-1 shows a notebook open at its first page, with the list of its pages at the left."
+   },
+   {
+    "at": 752
+   },
+   {
+    "caption": [
+     "Figure 28-1",
+     "A notebook open at its first page."
+    ]
+   },
+   {
+    "p": "The *Pages* list at the left shows the first line of each page, or *Blank* for a page with nothing on it; the page shown is marked. A page holds 15 lines and 1,200 letters; the count under its lines gives what is used, here *5 of 15 lines* and *198 of 1,200 letters*. At the foot of the window are *Erase page*, *Lock*, the arrows that turn the pages, and *Done*."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_nb_01_page1.png",
+    "box": [
+     24,
+     240,
+     1924,
+     1000
+    ],
+    "scale": 0.325,
+    "at": [
+     262,
+     352
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The Pages list shows the first line of each page, or Blank.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     [
+      0,
+      134,
+      338
+     ],
+     [
+      0,
+      146,
+      394
+     ]
+    ]
+   },
+   {
+    "text": "A page has a title, lines to write on and its page number.",
+    "pen": "blu",
+    "at": [
+     500,
+     640
+    ],
+    "maxw": 380,
+    "bend": 0,
+    "to": [
+     [
+      0,
+      814,
+      352
+     ],
+     [
+      0,
+      1234,
+      640
+     ],
+     [
+      0,
+      1834,
+      366
+     ]
+    ]
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Reading and Writing",
+  "blocks": [
+   {
+    "h2": "The Reader"
+   },
+   {
+    "p": "Figure 28-2 shows a newspaper in the reader. The title bar gives its date, with *Read* at the right end, and the side column lists the stories on the page."
+   },
+   {
+    "at": 816
+   },
+   {
+    "caption": [
+     "Figure 28-2",
+     "A newspaper in the reader, with its side column, zoom buttons and switch shown closer."
+    ]
+   },
+   {
+    "p": "Choose *Paper* to see the page as it was printed, or *Words* to read the same text in plain type."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_rd_01_paper.png",
+    "box": [
+     14,
+     198,
+     2094,
+     1962
+    ],
+    "scale": 0.2,
+    "at": [
+     1036,
+     262
+    ],
+    "tape": [
+     "tl",
+     "b"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_rd_01_paper.png",
+    "box": [
+     1598,
+     205,
+     2068,
+     685
+    ],
+    "scale": 0.37,
+    "at": [
+     1476,
+     262
+    ],
+    "tape": [
+     "tr"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_rd_01_paper.png",
+    "box": [
+     1879,
+     1862,
+     2079,
+     1910
+    ],
+    "scale": 0.85,
+    "at": [
+     1478,
+     482
+    ],
+    "tape": [
+     "r"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_rd_01_paper.png",
+    "box": [
+     89,
+     1862,
+     314,
+     1906
+    ],
+    "scale": 0.85,
+    "at": [
+     1036,
+     652
+    ],
+    "tape": [
+     "l"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The side column lists the stories. Pick one to jump to it.",
+    "pen": "blu",
+    "at": [
+     1684,
+     null
+    ],
+    "maxw": 176,
+    "to": [
+     [
+      2,
+      1800,
+      340
+     ],
+     [
+      2,
+      1650,
+      373
+     ]
+    ]
+   },
+   {
+    "text": "Zoom the printed page with the buttons at the foot.",
+    "pen": "blu",
+    "at": [
+     1684,
+     null
+    ],
+    "maxw": 176,
+    "bend": 0.5,
+    "to": [
+     [
+      3,
+      1908,
+      1886
+     ],
+     [
+      3,
+      2049,
+      1886
+     ]
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1452,
+    862
+   ],
+   "w": 262,
+   "text": "Paper or Words: read it as printed, or in plain type.",
+   "w0": 270
+  }
+ },
+ "v1": true
+}

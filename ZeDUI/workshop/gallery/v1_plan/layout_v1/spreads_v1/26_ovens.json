@@ -1,0 +1,202 @@
+{
+ "id": "ovens",
+ "n": 26,
+ "seed": 38,
+ "pages": [
+  72,
+  73
+ ],
+ "left": {
+  "kind": "manual",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "26",
+     "Ovens and Microwaves"
+    ]
+   },
+   {
+    "p": "An oven or a microwave shows its own controls in the *Crafting* tab of the *World* window, as in Figure 26-1."
+   },
+   {
+    "at": 690
+   },
+   {
+    "caption": [
+     "Figure 26-1",
+     "An oven in the Crafting tab."
+    ]
+   },
+   {
+    "p": "Above the panel, *Station: Oven* names the appliance. Under the panel, a line gives the state and the heat set, here *Off* and *Set 390°F*; under that is a list of what is in the oven."
+   },
+   {
+    "h2": "Popping the Controls Out"
+   },
+   {
+    "p": "To give the controls a window of their own, click the button in the corner of the panel. While they are out, the *Crafting* tab shows *Bring it back*; click it to return them to the tab."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_ap_1_tab_stove.png",
+    "box": [
+     2650,
+     40,
+     3470,
+     617
+    ],
+    "scale": 0.543,
+    "at": [
+     260,
+     344
+    ],
+    "printed": true
+   }
+  ],
+  "marks": [
+   {
+    "text": "A button in the plate's corner pops the controls out into their own window.",
+    "pen": "blu",
+    "at": [
+     742,
+     380
+    ],
+    "maxw": 148,
+    "bend": 0,
+    "to": [
+     0,
+     3448,
+     148
+    ]
+   },
+   {
+    "circle": {
+     "word": "Bring"
+    },
+    "pen": "grn"
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Ovens and Microwaves",
+  "blocks": [
+   {
+    "h2": "In a Window of Their Own"
+   },
+   {
+    "p": "Figure 26-2 shows the controls of the oven in their own window, with the oven on and set to bake at 210°F, and the window of a microwave. A microwave has a face of its own, with its power level, time cook, number keys and start."
+   },
+   {
+    "at": 924
+   },
+   {
+    "caption": [
+     "Figure 26-2",
+     "An oven, top, and a microwave."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_ap_2b_popout_stove_on.png",
+    "box": [
+     1700,
+     780,
+     2800,
+     1268
+    ],
+    "scale": 0.539,
+    "at": [
+     1036,
+     262
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_ap_4_popout_microwave.png",
+    "box": [
+     1700,
+     700,
+     2800,
+     1269
+    ],
+    "scale": 0.539,
+    "at": [
+     1036,
+     566
+    ],
+    "tape": [
+     "t",
+     "bl"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The same controls work in the window: the display shows BAKE and the heat.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     [
+      1,
+      2275,
+      910
+     ],
+     [
+      1,
+      2400,
+      928
+     ]
+    ]
+   },
+   {
+    "text": "The microwave has its own face: power, keys and start.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "to": [
+     [
+      2,
+      2580,
+      955
+     ],
+     [
+      2,
+      2650,
+      1035
+     ],
+     [
+      2,
+      2740,
+      1120
+     ]
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1666,
+    836
+   ],
+   "w": 192,
+   "text": "The corner button pops the controls out into a window.",
+   "keepw": true,
+   "size": 14,
+   "w0": 192
+  }
+ },
+ "v1": true
+}

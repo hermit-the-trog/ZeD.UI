@@ -1,0 +1,232 @@
+{
+ "id": "controller",
+ "n": 52,
+ "seed": 43,
+ "pages": [
+  124,
+  125
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "52",
+     "On a Controller"
+    ]
+   },
+   {
+    "at": 632
+   },
+   {
+    "caption": [
+     "Figure 52-1",
+     "The Character wheel, left, and the Here and now wheel."
+    ]
+   },
+   {
+    "p": "With no window holding the controller, a tap on each direction of the D-pad opens a wheel of actions; Table 52-1 lists the four. The left stick keeps walking while a wheel is open. To take an action from a wheel:"
+   },
+   {
+    "list": [
+     "Tap a direction of the D-pad. Its wheel opens.",
+     "Point at a slice with the right stick.",
+     "Let go of the right stick. The slice you pointed at runs."
+    ],
+    "numbered": true
+   },
+   {
+    "note": "The same direction or *B* closes a wheel. A slice put on a chord runs without opening its wheel. Chapter 53 describes the chords."
+   }
+  ],
+  "prints": [
+   {
+    "src": "g1_65_wheel_belt.png",
+    "box": [
+     1662,
+     808,
+     2170,
+     1300
+    ],
+    "scale": 0.58,
+    "at": [
+     258,
+     300
+    ],
+    "tape": [
+     "tl",
+     "b"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_g3_wheel_now_light.png",
+    "box": [
+     1672,
+     808,
+     2180,
+     1300
+    ],
+    "scale": 0.58,
+    "at": [
+     576,
+     300
+    ],
+    "tape": [
+     "t",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The slice's name, its chord and why it can't be done now.",
+    "pen": "blu",
+    "at": [
+     584,
+     228
+    ],
+    "maxw": 310,
+    "to": [
+     1,
+     1850,
+     845
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    600,
+    860
+   ],
+   "w": 294,
+   "text": "Tap a D-pad direction for a wheel. Right stick points, let go takes.",
+   "w0": 290
+  }
+ },
+ "right": {
+  "kind": "taped",
+  "head": "On a Controller",
+  "blocks": [
+   {
+    "h2": "Wheels Inside Wheels"
+   },
+   {
+    "p": "A slice with a mark in its corner holds a wheel of its own. Let go of the right stick on it and the ring changes in place to the inner wheel, which stays open: there the right stick points, letting go takes and *B* backs out one level. The line under the ring names where you are, such as *Character + Use*. A slice that cannot be done now stays in its place, stippled, and its bubble gives the reason."
+   },
+   {
+    "table": {
+     "label": "Table 52-1",
+     "title": "The four wheels",
+     "cols": [
+      0.25,
+      0.75
+     ],
+     "head": [
+      "D-pad",
+      "Wheel"
+     ],
+     "rows": [
+      [
+       "Left",
+       "*Character*"
+      ],
+      [
+       "Right",
+       "*World*"
+      ],
+      [
+       "Up",
+       "*Social*"
+      ],
+      [
+       "Down",
+       "*Here and now*"
+      ]
+     ]
+    }
+   },
+   {
+    "at": 806
+   },
+   {
+    "caption": [
+     "Figure 52-2",
+     "Inside the Use slice, with Smoke pointed at. Below it, a window's help line."
+    ]
+   },
+   {
+    "p": "While a window has the controller, the help line at its foot names what each button does there, beside a picture of the button. The pictures are drawn for the controller you use."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_g3_wheel_use_smoke.png",
+    "box": [
+     1690,
+     838,
+     2150,
+     1273
+    ],
+    "scale": 0.64,
+    "at": [
+     1348,
+     380
+    ],
+    "tape": [
+     "tr",
+     "l"
+    ]
+   },
+   {
+    "src": "g1_65_help_pad.png",
+    "box": [
+     1120,
+     684,
+     1925,
+     738
+    ],
+    "scale": 0.6,
+    "at": [
+     1148,
+     700
+    ],
+    "tape": [
+     "l",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "A slice that can't be done now says why.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 186,
+    "to": [
+     2,
+     2045,
+     962
+    ]
+   },
+   {
+    "text": "The footer names what each button does here. The pictures are drawn for your controller.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 186,
+    "to": [
+     3,
+     1660,
+     712
+    ]
+   }
+  ]
+ },
+ "v1": true
+}

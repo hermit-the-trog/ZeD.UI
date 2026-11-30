@@ -1,0 +1,208 @@
+{
+ "id": "old_job",
+ "n": 30,
+ "seed": 2,
+ "pages": [
+  80,
+  81
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "30",
+     "Old Job"
+    ]
+   },
+   {
+    "p": "Jon Zomboid pumped gas at the Fossoil station. Six days in, he takes stock of what he can do in two tabs of the *Character* window: *Skills*, in Figure 30-1, and *Info*, in Figure 30-2."
+   },
+   {
+    "p": "The *Skills* tab lists every skill by group, such as *Combat - Firearms*, *Crafting* and *Farming*. Each skill shows its level at the left and a bar at the right. A skill that gains experience faster than usual carries a tag with its boost, such as *+125% XP*. Jon's Mechanics is at 7 and his Welding at 6; his Cooking is still at 2."
+   },
+   {
+    "at": 916
+   },
+   {
+    "caption": [
+     "Figure 30-1",
+     "The Skills tab."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "g1_39_skills_tall.png",
+    "box": [
+     22,
+     0,
+     926,
+     949
+    ],
+    "scale": 0.53,
+    "at": [
+     300,
+     350
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ],
+    "closer": true
+   }
+  ],
+  "marks": [
+   {
+    "text": "Cooking is still at 2.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 186,
+    "bend": 0.04,
+    "to": [
+     0,
+     115,
+     468
+    ]
+   },
+   {
+    "text": "Mechanics at 7, with a +125% XP boost.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 186,
+    "bend": 0.04,
+    "to": [
+     0,
+     115,
+     718
+    ]
+   },
+   {
+    "text": "Welding at 6, with +75% XP.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 186,
+    "bend": 0.04,
+    "to": [
+     0,
+     115,
+     868
+    ]
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Old Job",
+  "blocks": [
+   {
+    "h2": "The Info Tab"
+   },
+   {
+    "p": "The *Info* tab holds your character's ID card: name, weight, sex, profession, hair style and color, body and facial hair, how long you have survived, your favorite weapon and the number of zombies you have killed."
+   },
+   {
+    "p": "Under the card, *Hair and beard* shows your look beside the look a pick gives. Click *Hair* or *Beard* to choose which one you style. Styles that need a tool fold into *6 more with the right things*."
+   },
+   {
+    "p": "*Traits* lists your positive traits and your negative ones. Each trait shows its icon before its name."
+   },
+   {
+    "at": 912
+   },
+   {
+    "caption": [
+     "Figure 30-2",
+     "The Info tab."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "g1_39_identity_tall.png",
+    "box": [
+     22,
+     8,
+     926,
+     1448
+    ],
+    "scale": 0.5,
+    "at": [
+     1190,
+     150
+    ],
+    "tape": [
+     "t",
+     "r"
+    ],
+    "closer": true
+   }
+  ],
+  "marks": [
+   {
+    "text": "A mechanic, six days in, 23 zombies killed.",
+    "pen": "blu",
+    "at": [
+     1676,
+     382
+    ],
+    "maxw": 184,
+    "bend": 0.04,
+    "to": [
+     [
+      1,
+      690,
+      277
+     ],
+     [
+      1,
+      490,
+      543
+     ],
+     [
+      1,
+      655,
+      632
+     ]
+    ],
+    "fix": true,
+    "line": false
+   },
+   {
+    "text": "Hair and beard: your look, and beside it the look a pick gives.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 184,
+    "bend": 0.0,
+    "to": [
+     1,
+     310,
+     835
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1558,
+    880
+   ],
+   "w": 300,
+   "text": "Click Hair or Beard to pick which one you style.",
+   "w0": 200
+  }
+ },
+ "v1": true
+}

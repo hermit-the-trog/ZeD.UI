@@ -1,0 +1,93 @@
+{
+ "screens": "~/Zomboid/Screenshots/gallery_t14",
+ "spreads": [
+  {
+   "id": "before_install",
+   "n": 0,
+   "seed": 5,
+   "pages": [
+    "",
+    ""
+   ],
+   "v1": true,
+   "left": {
+    "kind": "manual",
+    "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+    "blocks": [
+     {
+      "h2": "Before You Install"
+     },
+     {
+      "p": "*The game.* ZeD-GUI runs on Project Zomboid Build 42, version 42.17 or later. It has been tested on 42.21 and 42.22, at 4K, at 1080p and on the Steam Deck."
+     },
+     {
+      "p": "*Size.* Over 600 features and counting."
+     },
+     {
+      "p": "*Single player and multiplayer.* ZeD-GUI works in both. On a server, every player needs it; its mod ID is `ZeD_UI`. The server's own checks still apply to everything ZeD-GUI does."
+     },
+     {
+      "p": "*Adding it to a save.* ZeD-GUI can be added to a game in progress. Turn it on in *Mods*, after any other interface mods, then quit and start the game again so that its fonts load."
+     },
+     {
+      "p": "*Removing it from a save.* ZeD-GUI can be removed at any time. It adds one item to the game, a digital watch, which leaves with the mod. Nothing else in the save depends on it."
+     },
+     {
+      "p": "*Turning parts off.* *Safe mode* in *ZeD setup* gives back the game's own screens, all of them or one at a time. *Style* picks *Full*, everything drawn ZeD's way, or *Lite*, plain and close to the game."
+     },
+     {
+      "p": "*Other mods.* Context menu options, container buttons, items and recipes added by other mods appear in ZeD-GUI's windows. Buttons that a mod adds inside the game's own inventory window do not. When another mod replaces a whole screen that ZeD-GUI draws, ZeD-GUI gives that screen back to the game and to that mod, keeps the rest, and says so in *Messages*. *ZeD setup* shows which mod took the screen and can take it back."
+     }
+    ],
+    "sticky": {
+     "at": [
+      560,
+      924
+     ],
+     "w": 320,
+     "size": 14,
+     "text": "Turn ZeD on last, then restart."
+    }
+   },
+   "right": {
+    "kind": "manual",
+    "head": "Before You Install",
+    "blocks": [
+     {
+      "at": 612
+     },
+     {
+      "caption": [
+       "Figure i",
+       "ZeD setup, the first page of Options."
+      ]
+     },
+     {
+      "p": "*Controllers.* Everything works on a controller, with button prompts drawn for Xbox, PlayStation, Steam Deck and Nintendo pads. Keyboard and mouse work alongside."
+     },
+     {
+      "p": "*Languages.* English, with machine-drafted translations into 27 more, each named here in its own language. Corrections are welcome."
+     }
+    ],
+    "prints": [
+     {
+      "src": "mm4_01_options_zed.png",
+      "box": [
+       990,
+       230,
+       2850,
+       2050
+      ],
+      "scale": 0.23,
+      "at": [
+       1132,
+       168
+      ],
+      "printed": true,
+      "closer": true
+     }
+    ]
+   }
+  }
+ ]
+}

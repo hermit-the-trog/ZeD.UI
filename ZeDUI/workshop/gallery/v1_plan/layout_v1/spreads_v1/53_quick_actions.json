@@ -1,0 +1,202 @@
+{
+ "id": "quick_actions",
+ "n": 53,
+ "seed": 44,
+ "pages": [
+  126,
+  127
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "53",
+     "Quick Actions"
+    ]
+   },
+   {
+    "p": "A quick action runs an action from the wheels with one chord. In the world, hold *LB* or *RB* and press *A*, *B*, *X*, *Y*, *L3* or *R3*: the action set on that chord runs, as it would from its wheel. There are twelve chords, and each holds one action."
+   },
+   {
+    "at": 794
+   },
+   {
+    "caption": [
+     "Figure 53-1",
+     "Quick actions in ZeD setup, with the LB + X row chosen."
+    ]
+   },
+   {
+    "p": "To change a chord, choose its row and press *A*: a list of the wheels' actions opens. To clear a chord, press *X* on its row. Chords work in the world while no window has the controller, and not while the game is paused."
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_g3_setup_chords.png",
+    "box": [
+     438,
+     592,
+     1734,
+     1288
+    ],
+    "scale": 0.46,
+    "at": [
+     262,
+     384
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Twelve chords: a bumper with a face button or a stick click.",
+    "pen": "blu",
+    "at": [
+     60,
+     null
+    ],
+    "maxw": 186,
+    "to": [
+     [
+      0,
+      479,
+      633
+     ],
+     [
+      0,
+      479,
+      857
+     ]
+    ]
+   },
+   {
+    "text": "A chooses the action. X clears it.",
+    "pen": "blu",
+    "at": [
+     560,
+     738
+    ],
+    "maxw": 400,
+    "to": [
+     0,
+     1064,
+     1255
+    ]
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Quick Actions",
+  "blocks": [
+   {
+    "h2": "Choosing the Action"
+   },
+   {
+    "p": "The list holds every action on the four wheels, grouped by wheel, and marks the one now on the chord. A chord can also be set from a wheel: point at a slice, hold a bumper and press a button."
+   },
+   {
+    "at": 936
+   },
+   {
+    "caption": [
+     "Figure 53-2",
+     "Put things back, top, and the list."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_g3_setup_putback.png",
+    "box": [
+     420,
+     820,
+     1740,
+     1500
+    ],
+    "scale": 0.44,
+    "at": [
+     1040,
+     290
+    ],
+    "tape": [
+     "l",
+     "r"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/zqa_g3_setup_list.png",
+    "box": [
+     1010,
+     1590,
+     1740,
+     2140
+    ],
+    "scale": 0.47,
+    "at": [
+     1040,
+     640
+    ],
+    "tape": [
+     "l",
+     "tr"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Put things back after an action. Off until you turn it on.",
+    "pen": "blu",
+    "at": [
+     1676,
+     null
+    ],
+    "maxw": 186,
+    "to": [
+     [
+      1,
+      640,
+      985
+     ],
+     [
+      1,
+      1660,
+      1467
+     ]
+    ],
+    "line": false
+   },
+   {
+    "text": "Every action on the wheels, in a list. The one on the chord you are editing is marked «.",
+    "pen": "blu",
+    "at": [
+     1416,
+     760
+    ],
+    "maxw": 244,
+    "to": [
+     2,
+     1118,
+     2117
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1666,
+    798
+   ],
+   "w": 192,
+   "keepw": true,
+   "size": 14,
+   "text": "LB or RB + a button runs its action. On its row, A changes it, X clears it.",
+   "w0": 192
+  }
+ },
+ "v1": true
+}

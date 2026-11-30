@@ -1,0 +1,239 @@
+{
+ "id": "multiplayer",
+ "n": 61,
+ "seed": 52,
+ "pages": [
+  142,
+  143
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "61",
+     "Playing on a Server"
+    ]
+   },
+   {
+    "p": "On a server, the *Character* window gains a *Server* tab. It gives the server's name, the players online and your role, then the server's extras, your tickets, your faction, your safehouse and the server's rules for safehouses, PvP and the player list."
+   },
+   {
+    "at": 974
+   },
+   {
+    "caption": [
+     "Figure 61-1",
+     "A server in play, and its *Server* tab."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "g1_75_server.png",
+    "box": [
+     0,
+     60,
+     2600,
+     1460
+    ],
+    "scale": 0.1923,
+    "at": [
+     296,
+     388
+    ],
+    "tape": [
+     "t",
+     "r"
+    ]
+   },
+   {
+    "src": "g1_75_server.png",
+    "box": [
+     40,
+     180,
+     940,
+     770
+    ],
+    "scale": 0.37,
+    "at": [
+     556,
+     690
+    ],
+    "closer": true,
+    "tape": [
+     "t",
+     "br"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The safehouse rules, set by the admins.",
+    "pen": "blu",
+    "at": [
+     300,
+     739
+    ],
+    "maxw": 240,
+    "to": [
+     1,
+     130,
+     320
+    ]
+   },
+   {
+    "text": "PvP is off. The button turns it on.",
+    "pen": "blu",
+    "at": [
+     300,
+     828
+    ],
+    "maxw": 240,
+    "to": [
+     1,
+     192,
+     630
+    ]
+   },
+   {
+    "text": "Everyone online, two tonight.",
+    "pen": "blu",
+    "at": [
+     300,
+     896
+    ],
+    "maxw": 240,
+    "to": [
+     1,
+     150,
+     700
+    ]
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "Playing on a Server",
+  "blocks": [
+   {
+    "h2": "Chat and the Admin Tab"
+   },
+   {
+    "p": "The chat key on the belt opens the chat window, with *General*, *Private* and *Admin* channels. Admins also get an *Admin* tab."
+   },
+   {
+    "at": 974
+   },
+   {
+    "caption": [
+     "Figure 61-2",
+     "Chat in play, and the *Admin* tab."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "g1_75_server.png",
+    "box": [
+     1750,
+     60,
+     3790,
+     1180
+    ],
+    "scale": 0.275,
+    "at": [
+     1036,
+     290
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/mps_09_admin_tab_top_player_picked.png",
+    "box": [
+     2745,
+     60,
+     3720,
+     560
+    ],
+    "scale": 0.5,
+    "at": [
+     1036,
+     640
+    ],
+    "closer": true,
+    "tape": [
+     "t",
+     "b"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "The Admin channel: admins only.",
+    "pen": "blu",
+    "at": [
+     1676,
+     296
+    ],
+    "maxw": 190,
+    "to": [
+     2,
+     3090,
+     162
+    ]
+   },
+   {
+    "text": "Each line in its player's color.",
+    "pen": "blu",
+    "at": [
+     1676,
+     420
+    ],
+    "maxw": 190,
+    "to": [
+     2,
+     2900,
+     600
+    ]
+   },
+   {
+    "text": "A player's card: who, where, and what an admin can do.",
+    "pen": "blu",
+    "at": [
+     1676,
+     600
+    ],
+    "maxw": 190,
+    "to": [
+     [
+      3,
+      2990,
+      160
+     ],
+     [
+      3,
+      3200,
+      425
+     ]
+    ]
+   }
+  ],
+  "sticky": {
+   "at": [
+    1676,
+    800
+   ],
+   "w": 180,
+   "keepw": true,
+   "size": 14,
+   "text": "Chat: the speech-bubble key on the belt.",
+   "w0": 300
+  }
+ },
+ "v1": true
+}

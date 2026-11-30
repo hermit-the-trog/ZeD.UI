@@ -1,0 +1,277 @@
+{
+ "id": "farm",
+ "n": 46,
+ "seed": 65,
+ "strict": true,
+ "pages": [
+  112,
+  113
+ ],
+ "left": {
+  "kind": "taped",
+  "head": "Bitchin' znix Programs - Doidbros & Buzzlord",
+  "blocks": [
+   {
+    "chapter": [
+     "46",
+     "The Farm"
+    ]
+   },
+   {
+    "p": "A farm has a plot, where crops grow, and a pasture, where animals are kept. Each stage of a crop shows on the ground, as Figure 46-1 shows."
+   },
+   {
+    "at": 972
+   },
+   {
+    "caption": [
+     "Figure 46-1",
+     "A row of crops, top, and the card of a plot, bottom."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/gfr_yard.png",
+    "box": [
+     1110,
+     1170,
+     2190,
+     1710
+    ],
+    "scale": 0.505,
+    "at": [
+     290,
+     348
+    ],
+    "tape": [
+     "l",
+     "r"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/gfr_crop_grown.png",
+    "box": [
+     2635,
+     40,
+     3525,
+     740
+    ],
+    "scale": 0.4,
+    "at": [
+     514,
+     654
+    ],
+    "tape": [
+     "tl",
+     "tr"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Left to right: furrows with nothing up yet, young plants on stakes, a tall vine.",
+    "pen": "blu",
+    "at": [
+     62,
+     null
+    ],
+    "maxw": 186,
+    "to": [
+     0,
+     1236,
+     1410
+    ],
+    "line": false
+   },
+   {
+    "text": "The card names the crop and says it is ready. Harvest and Water are at the foot.",
+    "pen": "blu",
+    "at": [
+     290,
+     660
+    ],
+    "maxw": 210,
+    "to": [
+     [
+      1,
+      2880,
+      210
+     ],
+     [
+      1,
+      3330,
+      663
+     ]
+    ]
+   },
+   {
+    "text": "More shows at Farming 2, 3, 4 and 6.",
+    "pen": "blu",
+    "at": [
+     290,
+     784
+    ],
+    "maxw": 210,
+    "to": [
+     1,
+     2900,
+     286
+    ],
+    "bend": 0
+   },
+   {
+    "text": "Below: compost, the water, pests and disease.",
+    "pen": "blu",
+    "at": [
+     290,
+     868
+    ],
+    "maxw": 210,
+    "to": [
+     [
+      1,
+      2700,
+      365
+     ],
+     [
+      1,
+      2760,
+      528
+     ]
+    ],
+    "line": false
+   }
+  ]
+ },
+ "right": {
+  "kind": "taped",
+  "head": "The Farm",
+  "blocks": [
+   {
+    "h2": "The Pasture"
+   },
+   {
+    "p": "A pasture is a zone drawn on the ground. Its card, in the *World* window, lists its henhouses, its feeding troughs and its animals. A henhouse card sets out its egg laying boxes and its birds, with the buttons *Grab Eggs*, *Clean*, *Close Door* and *Close hatch*."
+   },
+   {
+    "at": 970
+   },
+   {
+    "caption": [
+     "Figure 46-2",
+     "A pasture's card, top, and a henhouse card, bottom."
+    ]
+   }
+  ],
+  "prints": [
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/gfr_zone.png",
+    "box": [
+     785,
+     290,
+     1715,
+     690
+    ],
+    "scale": 0.48,
+    "at": [
+     1040,
+     318
+    ],
+    "tape": [
+     "t",
+     "br"
+    ]
+   },
+   {
+    "src": "~/Zomboid/Screenshots/gallery_t14/gfr_hutch_open.png",
+    "box": [
+     2635,
+     40,
+     3525,
+     740
+    ],
+    "scale": 0.42,
+    "at": [
+     1040,
+     612
+    ],
+    "tape": [
+     "tl",
+     "r"
+    ]
+   }
+  ],
+  "marks": [
+   {
+    "text": "Home Pasture: 624 sq., no animals.",
+    "pen": "blu",
+    "at": [
+     1530,
+     340
+    ],
+    "maxw": 320,
+    "to": [
+     2,
+     1050,
+     318
+    ]
+   },
+   {
+    "text": "The henhouse row gives its birds and its eggs.",
+    "pen": "blu",
+    "at": [
+     1530,
+     450
+    ],
+    "maxw": 320,
+    "to": [
+     2,
+     925,
+     460
+    ]
+   },
+   {
+    "circle": {
+     "print": 3,
+     "box": [
+      2830,
+      640,
+      3470,
+      672
+     ]
+    },
+    "pen": "grn"
+   },
+   {
+    "text": "Nine eggs in four boxes. Each box has its own Grab.",
+    "pen": "blu",
+    "at": [
+     1460,
+     766
+    ],
+    "maxw": 330,
+    "to": [
+     3,
+     2725,
+     325
+    ]
+   },
+   {
+    "text": "Birds: two of twenty roost in the coop.",
+    "pen": "blu",
+    "at": [
+     1460,
+     836
+    ],
+    "maxw": 330,
+    "to": [
+     3,
+     3395,
+     388
+    ]
+   }
+  ]
+ },
+ "v1": true
+}
