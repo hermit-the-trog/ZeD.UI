@@ -1,0 +1,42 @@
+TITLE: Add-on makers
+
+This thread is for people who make mods that work with ZeD-GUI.
+
+An add-on is a separate mod that requires ZeD-GUI (require=\ZeD_UI in its mod.info). ZeD-GUI 1.0 has a set of plug-in points it keeps stable for add-ons. Two add-ons are built on them in 1.0:
+[list]
+[*][url=LOADOUTS_LINK]ZeD-GUI: Loadouts[/url]. Loadouts, outfits and Restock were part of ZeD-GUI until 1.0. They moved out, and the add-on talks to ZeD-GUI only through the plug-in points. It is the worked example.
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3841153250]ZeD-GUI: Multi-Slot[/url]. Items take shapes in the grid view. Its ADDON_GUIDE.md walks through making an add-on step by step.
+[/list]
+Both are written to be read.
+
+[h2]The rules[/h2]
+[list]
+[*]Build on what is documented: the plug-in points in [url=https://github.com/hermit-the-trog/ZeD.UI/blob/main/docs/ADDON_API.md]ADDON_API.md[/url], the watch registration and the translation files. Anything else in ZeD.* can change in any update.
+[*]Check the version first: ZeD.API.VERSION 1 or later. With ZeD-GUI missing or older, your add-on should do nothing.
+[*]Do not overwrite ZeD-GUI's files from another mod, and keep your Lua out of client/ZeD/. A file at the same path as one of ZeD-GUI's hides it or is hidden by it. Register instead.
+[*]Your errors stay yours. Each of your calls runs on its own. An error is logged once and only your part is left out. ZeD-GUI goes on drawing.
+[*]If you need a way in that does not exist, ask here rather than patching ZeD-GUI.
+[/list]
+
+[h2]The plug-in points[/h2]
+[list]
+[*]Equip tab: a section under the doll, and a takeover of the drawer.
+[*]The doll: marks in empty slots.
+[*]Journal: a page of your own.
+[*]Controller: a slice on the Character wheel.
+[*]Item card: a mark, a section in its body.
+[*]Options: a group of your own in ZeD setup, rows inside ZeD-GUI's groups and a place in the Additions preset.
+[*]Pixel icons of your own.
+[*]Over the head: a line in the thought bubble for a long job, and a check mark when it is done.
+[*]Right-click rows: the game's own context menu rows show in ZeD-GUI's menu, with a few extra fields for an icon, a group and a check box.
+[*]The older points: tabs on the Character and World windows, the belt, grid layouts, item rules, container controls, the Skills, Health and Maps tabs, item facts and object cards.
+[/list]
+ADDON_API.md has the calls and fields for each, with the Loadouts file that uses it.
+
+[h2]Watches[/h2]
+A watch add-on adds watches on the same controls. One watch needs: the item script (both wrists), the wrist clothing XML with its own GUID, the ground model, a 32 x 32 inventory icon, the item name in ItemName.json, a loot table entry, the face picture (the plate) and one ZeD.Watch.register call. The guide is [url=https://github.com/hermit-the-trog/ZeD.UI/blob/main/WATCH_ADDON_GUIDE.md]WATCH_ADDON_GUIDE.md[/url].
+
+[h2]Translations[/h2]
+An add-on keeps its words in its own Translate/<code>/UI.json. The game merges every mod's files. The Translations thread has the format.
+
+ZeD-GUI's [url=https://github.com/hermit-the-trog/ZeD.UI/blob/main/LICENSE]source-available license[/url] allows add-ons. It does not allow re-uploading ZeD-GUI.

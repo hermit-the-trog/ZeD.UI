@@ -1,0 +1,36 @@
+TITLE: Translations
+
+ZeD-GUI 1.0 is in English and 27 more languages: every language the game has. The 27 are drafts made by machine. They are marked "(machine translation, ZeD-GUI)" in the game's language list, and none has been checked by a native speaker yet. Expect words that are wrong for the game, phrases too long for their space and sentences that read stiffly. When players have checked a language, its machine-translation mark comes off.
+
+Where the game already has a word or phrase, ZeD-GUI uses the game's translation, so item names, body parts, skills, traits, moodles and recipes are in the game's own words.
+
+[h2]Fixing a phrase[/h2]
+Post in this thread with your language, the phrase as it shows, where you saw it (a screenshot helps) and what it should say.
+
+[h2]Sending a whole file[/h2]
+ZeD-GUI's own text is in three files, so it can be translated without touching any code or fonts. After you subscribe, they are in your Steam folder under steamapps/workshop/content/108600/, in ZeD-GUI's folder, then mods/ZeD-UI/42/media/lua/shared/Translate/. Each language has a folder named with the game's language code: FR, DE, RU, PL, PTBR and so on.
+[list]
+[*]UI.json: every phrase ZeD-GUI draws, about 7,000.
+[*]Sandbox.json: ZeD-GUI's sandbox settings, a few lines.
+[*]ItemName.json: the name of the Timez watch, two lines.
+[/list]
+ZeD-GUI: Loadouts has its own UI.json in the same place in its own folder.
+
+[h2]How to translate[/h2]
+[olist]
+[*]Start from your language's folder, or copy the EN files into a new one.
+[*]Save as UTF-8. Change only the text on the right of each line. Do not change the key on the left, the quotes or the commas.
+[*]Keep the %1, %2, %3 and %4 markers. The game puts a number or a name there. You can move them to suit your grammar.
+[*]A quote mark inside a phrase is written \". A new line is \n. A percent sign is written %%. A single % breaks the phrase.
+[*]A phrase you leave untranslated shows in English, so a partial file works.
+[/olist]
+The full guide is on GitHub: [url=https://github.com/hermit-the-trog/ZeD.UI/blob/main/TRANSLATING.md]TRANSLATING.md[/url].
+
+[h2]Space limits[/h2]
+Some phrases have a fixed space. The action bar labels (the keys that start with UI_ZeD_Act_) fit 14 capital letters, and the weekday on the watch fits 2. Every phrase, where it shows and its longest length are listed in [url=https://github.com/hermit-the-trog/ZeD.UI/blob/main/ZeDUI/i18n/UI_ZeD.context.md]UI_ZeD.context.md[/url].
+
+[h2]Checking your work[/h2]
+Switch the game to your language and open the screens. To see where space is tight, start the game with the -debug launch option and turn on Options, ZeD setup, Troubleshooting, Test language (stretched text). Every phrase then shows about 40 percent longer, in brackets. Turn it off and start without -debug to play normally.
+
+[h2]Sending a translation[/h2]
+Post here with a link to your files, and say which version of ZeD-GUI you translated against. Translations sent here are included in ZeD-GUI, and translators are credited in the Credits thread. You can also publish your own mod with the Translate folder that requires ZeD_UI.
