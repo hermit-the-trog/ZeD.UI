@@ -200,7 +200,10 @@ Q.step(10, function()
 end)
 Q.step(20, function() if B.menuUp() then B.toggleMenu() end end)
 
--- ===================================================================== the dashboard, in the station wagon
+-- ===================================================================== the dashboard, in the story's pickup
+-- (Nov 29 2026: the pairs above are by the store's east wall; the car's physics only wake with Jon near it, so first to
+-- the pump, then the wait for the car)
+Q.step(10, function() C3.go(Q, "pump", "SE") end)
 Q.waitFor(10, 600, function() return STORY and STORY.car and ZEDQA_CAR_READY and ZEDQA_CAR_READY(STORY.car) end, function(ok)
     local v = STORY and STORY.car
     if not (ok and v and ZEDQA_CAR_ENTER) then B.carWhy = "the story's car is not ready (or no prelude)"; return end
