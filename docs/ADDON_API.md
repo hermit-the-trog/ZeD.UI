@@ -105,7 +105,7 @@ part of the card's model (kept a moment): anything it shows must move a gen when
 - `ZeD.Options.addRows { owner, into = "UI_ZeD_Options_ZedAdditions", afterRow = "hiddenFacts", rows }`: your rows
   inside a ZeD group.
 - `ZeD.Options.joinPreset { owner, id, presets = { v1, v2, v3 }, wasOn = item }`: the option becomes an addition:
-  the presets (Vanilla, Vanilla Plus, Vanilla Accessible) set it, a change makes the preset read Custom, Lite and
+  the presets (Vanilla, Vanilla Plus, Vanilla Access) set it, a change makes the preset read Custom, Lite and
   Defaults put it to `presets[1]`; `wasOn` is where it starts for a player who had ZeD saved before it existed.
   Join at file load, when the option is made.
 - `ZeD.Settings.savedValue(owner, id)`: a value ModOptions.ini had when the game started (to carry a value saved

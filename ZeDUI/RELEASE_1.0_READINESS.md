@@ -47,7 +47,7 @@ means nothing checks it today.
 | **Languages** | Every phrase translated, nothing overflowing, other alphabets showing | **Partial.** A guard checks every phrase has a key. Long languages (German, Russian), Chinese, Japanese, Korean and Thai are not looked at on screen in every window. |
 | **Game updates** | The game's next build breaking ZeD | **Partial.** Checked when a build lands. 1.0 needs one run on the game's unstable branch if there is one. |
 | **Errors handled** | One failing piece taking down the interface | **Have.** Safe mode, the watchdog that steps aside, and Messages keeping errors. |
-| **Accessibility** | High contrast, color blind, large text, no flashing | **Have** by design, but not checked as one pass over every window. |
+| **Access** | High contrast, color blind, large text, no flashing | **Have** by design, but not checked as one pass over every window. |
 | **The Workshop page** | Size, description, gallery, tags, the "how to start" steps true on a clean install | **Have.** 1.0 is a separate new item: its page, cover and first-hour text need a fresh read as a stranger. |
 | **Support plan** | What happens the week after release: who reads reports, how fast fixes ship, how to roll back | **Missing** as a written plan. |
 | **Legal and credits** | Licences of fonts and art, credits for supported mods, no other studio's material | **Have.** The licence and font licences ship. 1.0 needs one sweep that every shipped picture is ZeD's own or licensed. |
