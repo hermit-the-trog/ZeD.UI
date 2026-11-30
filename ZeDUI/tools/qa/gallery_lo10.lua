@@ -159,7 +159,7 @@ S.step(5, function()
     S.v.loId = id
     if machete then S.v.L.addLine(S.v.p, id, S.v.line({ sec = "gear", place = "hand:main", rule = "this", type = "Base.Machete", itemId = machete:getID(), name = machete:getDisplayName() })) end
     if S.v.ft.torch then S.v.L.addLine(S.v.p, id, S.v.line({ sec = "gear", place = "hand:off", type = S.v.ft.torch, name = "Flashlight" })) end
-    if S.v.ft.cap then S.v.L.addLine(S.v.p, id, S.v.line({ sec = "gear", place = "worn:Hat", type = S.v.ft.cap, name = "Baseball Cap" })) end
+    if S.v.ft.cap then S.v.L.addLine(S.v.p, id, S.v.line({ sec = "gear", place = "worn:hat", type = S.v.ft.cap, name = "Baseball Cap" })) end
     S.v.L.addLine(S.v.p, id, S.v.line({ sec = "gear", type = "Base.Hammer", name = "Hammer" }))
     S.v.L.addLine(S.v.p, id, S.v.line({ sec = "supply", per = "day", type = "Base.Apple", name = "Apple", amount = 2 }))
     S.v.L.addLine(S.v.p, id, S.v.line({ sec = "supply", per = "day", kind = "water", unit = "l", type = "Base.WaterBottle", name = "Water", amount = 1 }))
@@ -273,27 +273,35 @@ S.step(20, function()
     w._activeTab = "equip"
     S.v.EL.openFor[S.v.pn] = true
     S.v.EL.openTodo(w)
+    -- (Loadouts session, Nov 30 2026: Casual takes only from what is in reach and waits for Jon to walk past the rest)
+    -- Access (Restock's third mode): Jon walks to each container and takes, so the picture catches a take with the game's bar
+    S.v.rsWas = S.v.LO.restockOption and S.v.LO.restockOption:getValue()
+    if S.v.LO.restockOption then S.v.LO.restockOption:setValue(3) end
     S.v.run = S.v.R.start(S.v.p, "restock")
     S.v.EL.plan(w, true)
     S.say("restock started: " .. tostring(S.v.run ~= nil) .. ", jobs " .. tostring(S.v.run and S.v.run.jobs0))
 end)
--- the shot once the game's timed action is under way (a second in), at most 20 s
-S.v.rt = 0
-S.waitFor(10, 1200, function()
-    S.v.rt = S.v.rt + 1
-    local doing = false
-    pcall(function() doing = ISTimedActionQueue.isPlayerDoingAction(S.v.p) end)
-    if doing then S.v.doing = (S.v.doing or 0) + 1 end
-    return (S.v.doing or 0) >= 6
+-- the shot mid-take: the queue's current action is not the walk and is a third done or more; at most 90 s
+function S.v.cur()
+    local q = ISTimedActionQueue.getTimedActionQueue(S.v.p)
+    return q and q.queue and q.queue[1] or nil
+end
+S.waitFor(5, 5400, function()
+    local a = S.v.cur()
+    if not a or a.Type == "ISWalkToTimedAction" then return false end
+    local d = (a.action and a.action.getJobDelta) and a.action:getJobDelta() or 0
+    S.v.delta, S.v.atype = d, a.Type
+    return d >= 0.35
 end, function() end)
 S.step(2, function()
     if S.v.noLo then S.notTaken("lo10_03_restock", "no Loadouts or no house"); return end
-    local a = nil
-    pcall(function() local q = ISTimedActionQueue.getTimedActionQueue(S.v.p); a = q and q.queue and q.queue[1] end)
-    S.say("restock: doing " .. tostring(S.v.doing) .. " ticks, action " .. tostring(a and a.Type) .. ", pending " .. tostring(S.v.R.pending(S.v.p, S.v.run)))
+    S.say("restock (" .. tostring(S.v.R.mode()) .. "): action " .. tostring(S.v.atype) .. " at " .. tostring(S.v.delta) .. ", pending " .. tostring(S.v.R.pending(S.v.p, S.v.run)))
     S.v.calm(); C2.shot(S, "lo10_03_restock")
 end)
-S.step(10, function() if S.v.run then pcall(function() S.v.R.stop(S.v.p, "user") end) end end)
+S.step(10, function()
+    if S.v.run then S.v.R.stop(S.v.p, "user") end
+    if S.v.rsWas and S.v.LO.restockOption then S.v.LO.restockOption:setValue(S.v.rsWas) end
+end)
 
 -- ===================================================================== put back
 S.mark()
