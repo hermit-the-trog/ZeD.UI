@@ -29,7 +29,7 @@
     ]
    },
    {
-    "p": "The menu is drawn in one of two styles, the strip and the list, shown in Figure 12-2. In the strip each action is an icon, and the selected action is named above the strip. In the list each action has a row of its own, with its icon."
+    "p": "The menu is drawn in one of two styles, the strip and the list, shown in Figure 12-2. In the strip each action is an icon, and the selected action is named below the strip. In the list each action has a row of its own, with its icon."
    },
    {
     "p": "An action that opens a submenu has a corner mark in the strip and a *>* in the list. To choose a style, open *Options* and pick the strip or the list on the *ZeD setup* page."
@@ -76,7 +76,7 @@
     "h2": "The Strip and the List"
    },
    {
-    "p": "Figure 12-2 shows the menu for an apple in both styles. *Move to* opens a submenu; *Eat* is grayed."
+    "p": "Figure 12-2 shows the menu for an apple in both styles. *Move to* opens a submenu; *Eat* is selected."
    },
    {
     "at": 900
@@ -152,7 +152,7 @@
     "bend": 0
    },
    {
-    "text": "Strip: each action is an icon. The selected one is named above it.",
+    "text": "Strip: each action is an icon. The selected one is named below it.",
     "pen": "blu",
     "at": [
      1676,

@@ -57,7 +57,7 @@
   ],
   "marks": [
    {
-    "text": "What you can't do yet folds into one row: \"5 more with the right things\".",
+    "text": "What you can't do yet folds into one row: \"6 more with the right things\".",
     "pen": "blu",
     "at": [
      62,
@@ -89,17 +89,17 @@
     "h2": "The Hidden Actions Setting"
    },
    {
-    "p": "What is shown of the hidden actions is set by *Hidden actions*, in *Options*, *ZeD setup*. It is a pop-up menu with three choices:"
+    "p": "What is shown of the hidden actions is set by *Hidden actions*, in *Options*, *ZeD setup*. It has three choices:"
    },
    {
     "list": [
      "*Folded*, the default: the hidden actions fold into one row.",
-     "*Show all*: each hidden action, grayed, with what it needs.",
-     "*Hide*: the hidden actions are not hinted at."
+     "*Grayed*: each hidden action, grayed, with what it needs.",
+     "*Hidden*: the hidden actions are not hinted at."
     ]
    },
    {
-    "p": "Figure 58-2 shows *Show all* on the same section of the *Character* window. Each style the character cannot do yet is listed in gray, and the line beside it names what it needs. A hint names only what the game itself would show; it never names a recipe the character has not learned."
+    "p": "Figure 58-2 shows *Grayed* on the same section of the *Character* window. Each style the character cannot do yet is listed in gray, and the line beside it names what it needs. A hint names only what the game itself would show; it never names a recipe the character has not learned."
    },
    {
     "at": 818
@@ -107,7 +107,7 @@
    {
     "caption": [
      "Figure 58-2",
-     "Show all: the same actions, grayed, each with what it needs."
+     "Grayed: the same actions, grayed, each with what it needs."
     ]
    },
    {
@@ -139,7 +139,7 @@
   ],
   "marks": [
    {
-    "text": "Show all lists the same actions, grayed, each with what it needs.",
+    "text": "Grayed lists the same actions, each with what it needs.",
     "pen": "blu",
     "at": [
      1676,

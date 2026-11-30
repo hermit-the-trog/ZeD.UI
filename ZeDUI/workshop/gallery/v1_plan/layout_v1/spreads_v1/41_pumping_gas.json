@@ -84,10 +84,10 @@
     "h2": "Taking Fuel"
    },
    {
-    "p": "While the can fills, the action bar over your character names the action, *TAKING FUEL*, and shows the percent. In Figure 41-2 the job is 35 percent done."
+    "p": "While the can fills, the action bar over your character names the action, *TAKING FUEL*, and shows a strip that fills as the job runs, as in Figure 41-2."
    },
    {
-    "p": "The style shown here names the action and gives the percent over a framed strip; the *Lite* style shows ten segments instead. Chapter 16 describes the styles of the action bar."
+    "p": "The style shown here names the action over a framed strip; the *Lite* style shows ten segments instead. Chapter 16 describes the styles of the action bar."
    },
    {
     "at": 606
@@ -150,7 +150,7 @@
   ],
   "marks": [
    {
-    "text": "The action bar names the action: taking fuel, 35 percent.",
+    "text": "The action bar names the action: taking fuel.",
     "pen": "blu",
     "at": [
      1676,

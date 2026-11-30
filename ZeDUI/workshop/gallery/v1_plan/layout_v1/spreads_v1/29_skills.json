@@ -53,7 +53,7 @@
   ],
   "marks": [
    {
-    "text": "The level at the left, ten cells at the right.",
+    "text": "The level at the left, a bar at the right.",
     "pen": "blu",
     "at": [
      62,
@@ -139,7 +139,7 @@
       ],
       [
        "Bar",
-       "Ten cells, one for each level."
+       "Fills as the skill nears its next level."
       ],
       [
        "Boost",
@@ -152,7 +152,7 @@
     "h2": "Training Materials"
    },
    {
-    "p": "Below the skills, *Training Materials* lists the skill books, one cell for each volume, colored by the key above the list: *Read*, *Reading*, *Collected* or *Not found*, as Figure 29-2 shows."
+    "p": "Below the skills, *Training Materials* lists the skill books, one cell for each volume, colored by the key above the list: *Read*, *Reading*, *Collected* or *Not found*; here all are *Read*."
    },
    {
     "p": "A boost comes from your profession and your traits. The *Info* tab lists your traits, positive and negative; Chapter 30 describes the tab."
@@ -187,7 +187,7 @@
   ],
   "marks": [
    {
-    "text": "One cell per volume, colored by the key: read, reading, collected, not found.",
+    "text": "One cell per volume, colored by the key. Here all are read.",
     "pen": "blu",
     "at": [
      1412,

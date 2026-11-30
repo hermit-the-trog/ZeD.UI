@@ -112,10 +112,10 @@
     "p": "The *Info* tab holds your character's ID card: name, weight, sex, profession, hair style and color, body and facial hair, how long you have survived, your favorite weapon and the number of zombies you have killed."
    },
    {
-    "p": "Under the card, *Hair and beard* sets your look as it is, *Now*, beside the look a pick gives, *After*. Click *Hair* or *Beard* to choose which one you style. *Shave* needs a razor or scissors."
+    "p": "Under the card, *Hair and beard* shows your look beside the look a pick gives. Click *Hair* or *Beard* to choose which one you style. Styles that need a tool fold into *6 more with the right things*."
    },
    {
-    "p": "*Traits* lists your positive traits and your negative ones. Each trait ends in a square mark: green for a positive trait, red for a negative one."
+    "p": "*Traits* lists your positive traits and your negative ones. Each trait shows its icon before its name."
    },
    {
     "at": 912
@@ -150,7 +150,7 @@
   ],
   "marks": [
    {
-    "text": "A mechanic, six days in, 37 zombies killed.",
+    "text": "A mechanic, six days in, 23 zombies killed.",
     "pen": "blu",
     "at": [
      1676,
@@ -179,7 +179,7 @@
     "line": false
    },
    {
-    "text": "Hair and beard: Now is your look, After previews a pick.",
+    "text": "Hair and beard: your look, and beside it the look a pick gives.",
     "pen": "blu",
     "at": [
      1676,

@@ -17,7 +17,7 @@
     ]
    },
    {
-    "p": "Jon Zomboid steps out of the store for a cigarette. While the character smokes, the action bar over the head names the action and the item, and a strip under the words fills as the action runs. In Figure 44-1 the bar reads *SMOKING* and *CIGARETTE*, at 26 percent."
+    "p": "Jon Zomboid steps out of the store for a cigarette. While the character smokes, the action bar over the head names the action and the item, and a strip under the words fills as the action runs. In Figure 44-1 the bar reads *SMOKING* and *CIGARETTE*."
    },
    {
     "p": "The bar follows *Style*, in *ZeD setup*: *Full* writes it in words, as shown here, and *Lite* draws ten segments."
@@ -75,7 +75,7 @@
   ],
   "marks": [
    {
-    "text": "The action bar names the action and the item: smoking, a cigarette, 26 percent.",
+    "text": "The action bar names the action and the item: smoking, a cigarette.",
     "pen": "blu",
     "at": [
      62,
@@ -147,7 +147,7 @@
     "h2": "Moodles"
    },
    {
-    "p": "The moodles are the game's own. They can sit on the right edge of the screen, as in Figure 44-2, on the left edge, or in a row above the belt. To read one, point at it: a balloon gives its name and what it means, its tail on the moodle. The balloon also shows by itself when a moodle changes. Figure 44-2 shows the balloon of the *Hungry* moodle."
+    "p": "The moodles are the game's own. They can sit on the right edge of the screen, as in Figure 44-2, on the left edge, or in a row above the belt. To read one, point at it: a balloon gives its name and what it means, its tail on the moodle. The balloon also shows by itself when a moodle changes. Figure 44-2 shows the balloon of the *Very Hungry* moodle."
    },
    {
     "at": 512

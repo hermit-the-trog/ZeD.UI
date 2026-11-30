@@ -20,7 +20,7 @@
     "p": "Jon Zomboid keeps count. The *Journal* tab of the *Character* window holds a count of the zombies the character has killed, set out by kind, together with the character's own log. Figure 50-1 shows the tab with the *Zombies Killed* section open."
    },
    {
-    "p": "To see the count, open the *Character* window and click the *Journal* tab at its left side. The *Page* pop-up at the top of the tab chooses what the tab shows: the journal, notebooks, papers or recipes. Choose *Journal*. The search box beside the pop-up searches the entries of the log."
+    "p": "To see the count, open the *Character* window and click the *Journal* tab at its left side. The tabs at the top of the tab choose what it shows: *Log*, *Notebooks*, *Papers* or *Recipes*. Choose *Log*. The search box above them searches the entries of the log."
    },
    {
     "p": "The section of counts comes first, under its heading, and the log follows it. Both are described on the facing page, the counts in Table 50-1."
@@ -207,7 +207,7 @@
     "h2": "The Log"
    },
    {
-    "p": "Below the counts is the log. Its entries are grouped by month, as the September entry in Figure 50-1 is. To add an entry:"
+    "p": "Below the counts is the log. Its entries are grouped by month, as the July 1993 entry in Figure 50-1 is. To add an entry:"
    },
    {
     "list": [

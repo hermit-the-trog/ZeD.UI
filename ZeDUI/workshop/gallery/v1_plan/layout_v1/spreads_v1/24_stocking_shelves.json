@@ -20,7 +20,7 @@
     "p": "Jon puts stock back on the shelves of the station. The *Character* window holds what he carries; the *World* window holds the containers around him."
    },
    {
-    "p": "The badge over the container buttons of each window counts the containers open in it, and each container has a column of its own. Each column header gives the container's name, its weight against what it holds at most, and the number of items in it. To move an item, drag it from one column to another."
+    "p": "The badge over the container buttons of each window counts the containers open in it, and each container has a column of its own. Each column header gives the container's name and its weight against what it holds at most. To move an item, drag it from one column to another."
    },
    {
     "at": 672
@@ -32,13 +32,13 @@
     ]
    },
    {
-    "p": "Jon's backpack holds the stock: candy, chips, cigarettes and colas. The row of the item being dragged is lit in its column."
+    "p": "Jon's backpack holds candy, chips, cigarettes and colas for the shelves, and bleach, a dish towel and an empty gas can. The row of the item being dragged is lit in its column."
    },
    {
-    "p": "The two buttons at the right of a column header choose how the column shows its items: as a list of names or as a grid of pictures. The backpack is shown as a list and the inventory as a grid."
+    "p": "The two buttons at the right of a column header choose how the column shows its items: as a list of names or as a grid of pictures. Here both are shown as lists."
    },
    {
-    "p": "A row with a count, such as *Diet Cola x2*, is a stack; its weight is given in parentheses."
+    "p": "A row with a count, such as *Diet Cola ... (2)*, is a stack; its weight is given in parentheses."
    }
   ],
   "prints": [
@@ -78,7 +78,7 @@
     ]
    },
    {
-    "text": "Each column header shows its weight and item count.",
+    "text": "Each column header shows its weight.",
     "pen": "blu",
     "at": [
      62,
@@ -117,7 +117,7 @@
     "p": "Figure 24-2 shows the *World* window while a Diet Cola is dragged from the backpack to the first shelf. While you drag, the item shows at the pointer with its weight."
    },
    {
-    "p": "A column that holds nothing says so. Under each header, *Name* and *Wt* head the column's list."
+    "p": "A column that holds nothing says so. Under each header, *Name* and *Weight* head the column's list."
    },
    {
     "p": "Every column works the same way, whether its container is a shelf or the ground. A container has a column only while it is in reach."
@@ -132,7 +132,7 @@
     ]
    },
    {
-    "p": "Drop the item on a column to put it in that container. The shelves of the station hold the stock: the first holds chips, snacks and drinks; the second candles, a gas can, rope and a hose; the third gum and sweets."
+    "p": "Drop the item on a column to put it in that container. The shelves of the station hold the stock: the first holds chips, a diet cola and gummy fish; the second a box of batteries, rope and a toolbox; the third is empty."
    }
   ],
   "prints": [

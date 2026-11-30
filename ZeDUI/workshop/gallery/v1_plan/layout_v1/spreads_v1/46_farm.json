@@ -85,7 +85,7 @@
     "line": false
    },
    {
-    "text": "The card names the crop and says it is ready. Harvest and Water are the buttons.",
+    "text": "The card names the crop and says it is ready. Harvest and Water are at the foot.",
     "pen": "blu",
     "at": [
      290,
@@ -106,7 +106,7 @@
     ]
    },
    {
-    "text": "The strip runs from Seedling to Rotten.",
+    "text": "More shows at Farming 2, 3, 4 and 6.",
     "pen": "blu",
     "at": [
      290,
@@ -121,7 +121,7 @@
     "bend": 0
    },
    {
-    "text": "Below: the next stage, the water, pests and disease.",
+    "text": "Below: compost, the water, pests and disease.",
     "pen": "blu",
     "at": [
      290,
@@ -152,7 +152,7 @@
     "h2": "The Pasture"
    },
    {
-    "p": "A pasture is a zone drawn on the ground. Its card, in the *World* window, lists its henhouses, its feeding troughs and its animals. A henhouse card sets out its egg laying boxes and its hens, with the buttons *Grab Eggs*, *Clean*, *Close Door* and *Close hatch*."
+    "p": "A pasture is a zone drawn on the ground. Its card, in the *World* window, lists its henhouses, its feeding troughs and its animals. A henhouse card sets out its egg laying boxes and its birds, with the buttons *Grab Eggs*, *Clean*, *Close Door* and *Close hatch*."
    },
    {
     "at": 970
@@ -204,7 +204,7 @@
   ],
   "marks": [
    {
-    "text": "Home Pasture: 14 animals, 624 sq.",
+    "text": "Home Pasture: 624 sq., no animals.",
     "pen": "blu",
     "at": [
      1530,
@@ -258,7 +258,7 @@
     ]
    },
    {
-    "text": "Two of twenty hens roost in the coop.",
+    "text": "Birds: two of twenty roost in the coop.",
     "pen": "blu",
     "at": [
      1460,

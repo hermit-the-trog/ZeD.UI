@@ -17,7 +17,7 @@
     ]
    },
    {
-    "p": "The *Temperature* tab of the *Character* window shows a figure of the body drawn in colors. The figure gives one reading for every part of the body. Beside the figure are the core, air and wind temperatures, and under them a color scale with a marker."
+    "p": "The *Temperature* tab of the *Character* window shows a figure of the body drawn in colors. The figure gives one reading for every part of the body. Beside the figure are the core, air and wind chill temperatures, with a bar under the core."
    },
    {
     "p": "Which reading the figure shows is chosen with the *View* pop-up at the foot of the tab, and the figure takes its colors from the view picked. Figure 32-1 shows the figure in two of its views."
@@ -114,7 +114,7 @@
     ]
    },
    {
-    "p": "The temperatures beside the figure are given in degrees. The scale under them runs from blue to orange."
+    "p": "The temperatures beside the figure are given in degrees. A bar sits under *Core*."
    }
   ],
   "prints": [
@@ -139,7 +139,7 @@
   ],
   "marks": [
    {
-    "text": "Core, air and wind temperatures sit beside the figure.",
+    "text": "Core, air and wind chill temperatures sit beside the figure.",
     "pen": "blu",
     "at": [
      1676,

@@ -141,7 +141,7 @@
     ]
    },
    {
-    "p": "Each row carries a mark for its place: green when it is right; yellow when one of its own wishes to load before or after a mod is not kept; red when a mod it needs loads later or is not in the list. While a row is red, *Done* waits. *Auto* sets the order by the mods' own rules."
+    "p": "A row carries a mark only when its place is wrong: yellow when one of its own wishes to load before or after a mod is not kept; red when a mod it needs loads later or is not in the list. While a row is red, *Done* waits. *Auto* sets the order by the mods' own rules."
    },
    {
     "p": "*Done* keeps the order, with its separators. *Update...* on the profiles page keeps them in a profile."

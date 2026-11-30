@@ -92,7 +92,7 @@
     "h2": "Theme"
    },
    {
-    "p": "*Theme* sets the theme: *Dark*, *Light* or *High contrast*. A check mark shows the one in use. Figure 56-2 shows the *Theme* submenu with *Light* chosen, and both windows after the change."
+    "p": "*Theme* sets the theme: *Dark*, *Light* or *High contrast*. A check mark shows the one in use. Figure 56-2 shows the *Theme* submenu with the check on *Dark*, before *Light* is picked, and both windows after."
    },
    {
     "at": 726

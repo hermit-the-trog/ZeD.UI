@@ -29,7 +29,7 @@
     ]
    },
    {
-    "p": "Above the panel are the name of the appliance, its size in tiles and whether it is on. Under the panel, a line gives the state and the heat set, here *Off* and *Set 390°F*; under that is a list of what is in the oven."
+    "p": "Above the panel, *Station: Oven* names the appliance. Under the panel, a line gives the state and the heat set, here *Off* and *Set 390°F*; under that is a list of what is in the oven."
    },
    {
     "h2": "Popping the Controls Out"
@@ -87,7 +87,7 @@
     "h2": "In a Window of Their Own"
    },
    {
-    "p": "Figure 26-2 shows the controls of the oven in their own window, with the oven on and set to bake at 570°F, and the window of a microwave. A microwave has a face of its own, with its power level, time cook, number keys and start."
+    "p": "Figure 26-2 shows the controls of the oven in their own window, with the oven on and set to bake at 210°F, and the window of a microwave. A microwave has a face of its own, with its power level, time cook, number keys and start."
    },
    {
     "at": 924

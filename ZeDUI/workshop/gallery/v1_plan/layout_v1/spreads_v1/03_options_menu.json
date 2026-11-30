@@ -102,7 +102,7 @@
     "h2": "Hidden Actions"
    },
    {
-    "p": "*Hidden actions*, under *Windows*, sets what is done with the actions you cannot take right now: *Folded* puts them under a hint row you can open, *Show all, grayed* shows every one grayed out, and *Hide* shows none of them."
+    "p": "*Hidden actions*, under *Windows*, sets what is done with the actions you cannot take right now: *Folded* puts them under a hint row you can open, *Grayed* shows every one grayed out, and *Hidden* shows none of them."
    },
    {
     "at": 900
@@ -154,7 +154,7 @@
   ],
   "marks": [
    {
-    "text": "Hidden actions is a pop-up menu: Folded, Show all or Hide.",
+    "text": "Hidden actions has three choices: Folded, Grayed or Hidden.",
     "pen": "blu",
     "at": [
      1676,
@@ -189,7 +189,7 @@
     ]
    },
    {
-    "text": "Game settings ZeD replaces are grayed out and say so.",
+    "text": "The game's own Interface page: text and HUD sizes.",
     "pen": "blu",
     "at": [
      1676,

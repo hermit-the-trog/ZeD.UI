@@ -20,7 +20,7 @@
     "p": "The pickup is short a tire. Jon fits one at the pumps, from the *Vehicle* tab of the *World* window."
    },
    {
-    "p": "The *Vehicle* tab opens when you are next to a car. The parts are listed on the left, by section; a part that has to come off before another is listed with the other part under it. Click a part and its card opens on the right: its condition, its type and where the work is done. Under the card, *From your bags and nearby* lists the parts that fit, with their condition and where they are. Pick one and click *Install*, at the foot of the tab."
+    "p": "The *Vehicle* tab opens when you are next to a car. The parts are listed on the left, by section; a part that has to come off before another is listed with the other part under it. Click a part and its card opens on the right: its condition and its type. Under the card, *From your bags and nearby* lists the parts that fit, with their condition and where they are. Pick one and click *Install*, at the foot of the tab."
    },
    {
     "at": 790
@@ -28,11 +28,11 @@
    {
     "caption": [
      "Figure 40-1",
-     "The Vehicle tab, at the front right tire."
+     "The Vehicle tab, at the front left tire."
     ]
    },
    {
-    "p": "The front right tire of the pickup is missing. Jon has an old tire in his inventory, at 100 percent condition; the other two kinds of tire are not nearby."
+    "p": "The front left tire of the pickup is missing. Jon has an old tire in his inventory, at 100 percent condition; the other two kinds of tire are not nearby."
    }
   ],
   "prints": [
@@ -118,10 +118,10 @@
     "h2": "While the Job Runs"
    },
    {
-    "p": "While a part is being fitted, a band at the top of the *Vehicle* tab names the job and the part and shows how far the job has got, in percent. *Install*, at the foot of the tab, is dimmed while the job runs."
+    "p": "While a part is being fitted, a band at the top of the *Vehicle* tab names the job and the part and shows with a bar how far the job has got. *Install*, at the foot of the tab, is dimmed while the job runs."
    },
    {
-    "p": "The same job shows in the action bar over the car: the action, the part and the percent, with a bar that fills as the job goes on. Figure 40-2 shows both, a little over a third of the way through."
+    "p": "The same job shows in the action bar over the car: the action and the part, with a bar that fills as the job goes on. Figure 40-2 shows both, a little over a third of the way through."
    },
    {
     "p": "For work on a wheel, your character walks to the wheel first, then reaches for the tools the job needs."
@@ -182,7 +182,7 @@
   ],
   "marks": [
    {
-    "text": "While the job runs, a band shows the part and the percent.",
+    "text": "While the job runs, a band shows the part and a bar.",
     "pen": "blu",
     "at": [
      1676,
@@ -197,7 +197,7 @@
     ]
    },
    {
-    "text": "The action bar over the car: installing the tire, 35 percent.",
+    "text": "The action bar over the car: installing the tire.",
     "pen": "blu",
     "at": [
      1676,

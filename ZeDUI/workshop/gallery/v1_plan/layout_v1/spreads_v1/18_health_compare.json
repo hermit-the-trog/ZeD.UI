@@ -70,7 +70,7 @@
     "h2": "Reading the Tab"
    },
    {
-    "p": "With an injury, the tab is a treatment card. Figure 18-2 shows it: the figure of the body at the left; at the right, the hurt parts, worst first, with muscle strain; and along the foot, the part to treat and *Treat*."
+    "p": "With an injury, the tab is a treatment card. Figure 18-2 shows it: the figure of the body at the left; at the right, the hurt parts, worst first, each with its dot; and along the foot, the part to treat and *Treat*."
    },
    {
     "at": 732
@@ -107,7 +107,7 @@
   ],
   "marks": [
    {
-    "text": "The hurt parts, worst first, each with its dot.",
+    "text": "The hurt parts, worst first. Here one: the forearm, bandaged.",
     "pen": "blu",
     "at": [
      1676,

@@ -25,11 +25,11 @@
    {
     "caption": [
      "Figure 37-1",
-     "The Furniture tab, with an Outdoor Bench under the pointer."
+     "The Furniture tab, with a potted plant under the pointer."
     ]
    },
    {
-    "p": "The card gives the piece's name, whether the mode can be used on it, and what that takes: encumbrance, skill, tool and the chance to break. The piece is also listed under *On this tile*."
+    "p": "The card gives the piece's name, whether the mode can be used on it, and what that takes: here, its encumbrance and the tool needed. The piece is also listed under *On this tile*."
    }
   ],
   "prints": [
@@ -161,7 +161,7 @@
     ]
    },
    {
-    "text": "Finds are listed with distance, direction, name and weight.",
+    "text": "More detail is open: the categories in range and the modifiers.",
     "pen": "blu",
     "at": [
      1456,
@@ -189,7 +189,7 @@
     ]
    },
    {
-    "text": "A hand points toward each find not yet spotted. A spotted find shows only its pin.",
+    "text": "A find shows as a pin: here one, left of the character.",
     "pen": "blu",
     "at": [
      1676,

@@ -35,10 +35,10 @@
     "p": "Jon's pickup comes in with its tank all but empty: the needle of the fuel gauge is on *E*. Chapter 41 shows how to refuel it."
    },
    {
-    "p": "The speedometer in the middle reads in miles per hour above and in kilometers per hour below, with the odometer under it. The temperature gauge is at the right of the speedometer."
+    "p": "The speedometer in the middle reads in miles per hour, from 20 to 100, with the odometer under it. The temperature gauge is under the fuel gauge."
    },
    {
-    "p": "Along the foot of the dashboard are the switches, each named on the panel: *LIGHTS*, *LOCK*, *TAILGATE*, *WIPER* and *CRUISE*. The key turns from *OFF* to *ON* and *START*."
+    "p": "Along the foot of the dashboard are the switches, each named on the panel: *LIGHTS*, *LOCK*, *BED LOCK*, *WIPER* and *CRUISE*. The key turns to *ACC*, *OFF*, *ON* and *START*."
    }
   ],
   "prints": [
@@ -96,7 +96,7 @@
     "h2": "Choosing a Seat"
    },
    {
-    "p": "Choosing a seat shows the cabin of the car from above, each seat with its number, as in Figure 38-2. The note under the cabin names the seat under the pointer, whether it is free, and how to take it: here, *Driver. Free. Press 1 to sit here.* Seat 1 is the driver's seat."
+    "p": "Choosing a seat shows the cabin of the car from above, each seat with its number, as in Figure 38-2. The note under the cabin names the seat under the pointer and whether it is free: here, *Driver* and *Free.* Seat 1 is the driver's seat."
    },
    {
     "p": "Click a seat, or press its number, to take it. To drive, take the driver's seat. Seats 1 and 2 are the front seats and seats 3 and 4 the back seats. In *Lite*, the seats are chosen from a plain window instead."

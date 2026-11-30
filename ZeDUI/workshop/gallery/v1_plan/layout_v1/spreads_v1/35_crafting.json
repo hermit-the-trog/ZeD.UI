@@ -57,13 +57,13 @@
       ],
       [
        "Craft",
-       "Makes the recipe. The number beside it, set with *-* and *+*, is how many."
+       "Makes the recipe."
       ]
      ]
     }
    },
    {
-    "p": "The open recipe gives its name, *Known* when you have learned it, how long it takes, and the *Required* list of everything it needs. A red square marks what is missing. A green square in the list marks a recipe you can make now."
+    "p": "The open recipe gives its name, how long it takes, and the *Required* list of everything it needs. A red square marks what is missing. A green square in the list marks a recipe you can make now."
    },
    {
     "note": "*Craft* stays dimmed while a red square shows in the *Required* list."
@@ -93,7 +93,7 @@
     ]
    },
    {
-    "p": "In Figure 35-1 the recipe *Add Cigarette to Pack* is open. It is known and takes 25 seconds, but both things it needs are missing."
+    "p": "In Figure 35-1 the recipe *Add Cigarette to Pack* is open. It takes 25 seconds, and both things it needs are missing."
    }
   ],
   "prints": [
@@ -155,7 +155,7 @@
     "bend": 0
    },
    {
-    "text": "A green square marks a recipe you can make now.",
+    "text": "The list is empty: nothing is ready to make.",
     "pen": "blu",
     "at": [
      1040,

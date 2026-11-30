@@ -20,7 +20,7 @@
     "p": "Every ZNIX window has the same two parts at its edges: a window box at the right end of the title bar, which pulls down the window menu, and a help line along the foot of the window. Figure 20-1 shows both on the *Character* window."
    },
    {
-    "p": "The window menu holds the settings for how the windows look: the theme, the accent, the size of the text, how much of the scene shows through and how the controller marks what it is on. The items of the menu are listed in Table 20-1 on the facing page. An item marked with an arrow opens a list of its own, as *Theme* does in Figure 20-1."
+    "p": "The window menu holds the settings for how the windows look: the theme, the accent, the size of the text, how much of the scene shows through and the style. The main items of the menu are listed in Table 20-1 on the facing page. An item marked with an arrow opens a list of its own, as *Theme* does in Figure 20-1."
    },
    {
     "at": 838
@@ -87,7 +87,7 @@
     "bend": -0.2
    },
    {
-    "text": "Theme, Accent, Text size, See-through and Controller highlight each open a list. Reset and ZeD setup are at the bottom of the menu.",
+    "text": "ZeD setup is near the top. Theme, Accent, Text size, See-through and Style each open a list. Reset and Bug report are at the bottom.",
     "pen": "blu",
     "at": [
      62,
@@ -108,7 +108,7 @@
     ]
    },
    {
-    "text": "The help line at the foot shows the window's own count: 37 items, 0.0 of 8 kg.",
+    "text": "The help line at the foot shows the window's own count: 1 of 12 picked, 0.2 kg.",
     "pen": "blu",
     "at": [
      62,
@@ -165,6 +165,10 @@
      ],
      "rows": [
       [
+       "ZeD setup...",
+       "Opens *ZeD setup*."
+      ],
+      [
        "Theme",
        "*Dark*, *Light* or *High contrast*."
       ],
@@ -181,8 +185,8 @@
        "100% to 60%."
       ],
       [
-       "Controller highlight",
-       "The controller's mark (Chapter 54)."
+       "Style",
+       "*Full* or *Lite*."
       ],
       [
        "Reset this window",
@@ -191,10 +195,6 @@
       [
        "Reset both windows",
        "On the *Character* and *World* windows."
-      ],
-      [
-       "ZeD setup...",
-       "Opens *ZeD setup*."
       ]
      ]
     }

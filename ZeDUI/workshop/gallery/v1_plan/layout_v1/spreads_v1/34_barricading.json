@@ -26,7 +26,7 @@
     "list": [
      "Right-click the window. The context menu opens at the pointer.",
      "Click *Window*. The strip changes in place to the window's own actions, and *<* takes the first place in it.",
-     "Point at the planks. The button lights, and the label reads *Window > Barricade (Planks)*.",
+     "Point at a button on the strip. The button lights, and the label names it.",
      "Click. The action bar over your character shows the job while it runs."
     ],
     "numbered": true
@@ -81,7 +81,7 @@
     "h2": "The Action Bar"
    },
    {
-    "p": "While the job runs, the action bar over your character names the action and shows the step and the percent. A barricade goes up in steps: in Figure 34-1, Jon is on step 2 of 3, at 40 percent."
+    "p": "While the job runs, the action bar over your character names the action and shows the step. A barricade goes up in steps: in Figure 34-1, Jon is on step 2 of 3."
    },
    {
     "p": "The bar fills as the job goes on, and dividers in it mark the steps."
@@ -142,7 +142,7 @@
   ],
   "marks": [
    {
-    "text": "The label names the action under the pointer: Window, Barricade (Planks).",
+    "text": "The label names the button under the pointer: here, < Back.",
     "pen": "blu",
     "at": [
      1676,
@@ -172,7 +172,7 @@
     ]
    },
    {
-    "text": "The action bar shows the action, the step and the percent: step 2 of 3, 40 percent.",
+    "text": "The action bar shows the action and the step: step 2 of 3.",
     "pen": "blu",
     "at": [
      1676,
