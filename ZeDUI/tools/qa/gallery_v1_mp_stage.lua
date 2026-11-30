@@ -81,6 +81,59 @@ poll(60, 120, function()
     if miss > 0 then G.say("squares not loaded yet on the rings: " .. miss) end
     return G.clean >= 3
 end)
+-- (Nov 30 2026, Build: the first spot put Jon on the planter's corner, bushes over his legs, and the street to the west was
+-- never seen, black over half the picture) a square of open street near the spot: it and the squares the guest takes (up
+-- to 6 to the right, 2 up and 3 down on screen) all street floor with nothing on them and no building; Jon moved there,
+-- then a 720 (two full turns, a step every 12 ticks) so the street around is seen
+function G.street(sq)
+    if not sq then return false end
+    local ok = false
+    pcall(function()
+        local fl = sq:getFloor()
+        local nm = fl and fl:getSprite() and string.lower(tostring(fl:getSprite():getName())) or ""
+        ok = sq:getBuilding() == nil and sq:isFree(false) and sq:getObjects():size() == 1 and nm:find("street", 1, true) ~= nil
+    end)
+    return ok
+end
+function G.openSpot(cx, cy, r)
+    local cell = getCell()
+    for d = 0, r do
+        for dx = -d, d do
+            for dy = -d, d do
+                if math.max(math.abs(dx), math.abs(dy)) == d then
+                    local x, y = cx + dx, cy + dy
+                    local good = true
+                    for ox = -1, 6 do
+                        for oy = -2, 3 do
+                            if good and not G.street(cell:getGridSquare(x + ox, y + oy, 0)) then good = false end
+                        end
+                    end
+                    if good then return x, y end
+                end
+            end
+        end
+    end
+    return nil
+end
+step(10, function()
+    local x, y = G.openSpot(math.floor(G.p:getX()), math.floor(G.p:getY()), 20)
+    if x then
+        G.street_at = { x = x, y = y }
+        pcall(function() SendCommandToServer("/teleportto " .. x .. "," .. y .. ",0") end)
+        G.say("open street at " .. x .. "," .. y .. ": moved there")
+    else
+        G.say("FAIL no open street square within 20; staying")
+    end
+end)
+poll(30, 30, function() return (not G.street_at) or G.near(G.street_at.x, G.street_at.y) end)
+G.spin = 0
+poll(12, 40, function()
+    G.spin = G.spin + 1
+    local dirs = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
+    pcall(function() G.p:setDir(IsoDirections[dirs[(G.spin - 1) % 8 + 1]]) end)
+    return G.spin >= 17
+end)
+step(5, function() pcall(function() G.p:setDir(IsoDirections.S) end); G.say("720 turned at " .. math.floor(G.p:getX()) .. "," .. math.floor(G.p:getY())) end)
 step(600, function()
     local miss = G.loaded()
     G.say((miss == 0 and "PASS" or "FAIL") .. string.format(" map loaded around %d,%d (%d of 48 ring squares missing) | time %.2f",

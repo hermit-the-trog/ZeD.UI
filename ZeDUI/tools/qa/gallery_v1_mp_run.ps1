@@ -214,6 +214,8 @@ try {
     # the picture
     L "front: $((& "$Qa\pzfront.ps1" -ProcId $adminPid) -join ' ')"
     [void](Main "gallery_v1_mp_shot.lua" "g1mps" 600)
+    # (Nov 30 2026, Build: mps_09, the Admin tab with a player picked, in the same run; the whole surfaces set, numbered in order)
+    [void](Main "mp_surfaces_shots.lua" "mss" 300)
     L "g1_75_server.png: $(Test-Path "$Z\Screenshots\g1_75_server.png") | g1_75_chat.png: $(Test-Path "$Z\Screenshots\g1_75_chat.png")"
     [void](Main "gallery_reload.lua" "rel" 60)
 }
