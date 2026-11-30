@@ -13,7 +13,7 @@
 --   * Hardcore: the time on the button is the queued actions' total; takes and
 --     wears; never takes from the locked locker (and real seconds per unit, logged);
 --   * stops: a key, a zombie coming into view, getting hurt;
---   * Accessible: the route walk to the far crate and back; Casual: the pinned
+--   * Access: the route walk to the far crate and back; Casual: the pinned
 --     list and the notice as the far crate comes into reach;
 --   * the long trip: over the limit, the heaviest supply named, Make it N days fits;
 --   * Unpack: loot to where its kind lives, a kind with no home asks once (kept),
@@ -508,7 +508,7 @@ untilDo(function() local r = R.runs[pn]; return r and r.done end, 1800, function
 end, "the hardcore run to finish")
 stillStep(function() shot("04_after_hardcore") end)
 
--- B5 stops: a key, a zombie in view, getting hurt (Accessible) -----------------
+-- B5 stops: a key, a zombie in view, getting hurt (Access) -----------------
 local function reset()
     ISTimedActionQueue.clear(p)
     putBackInto(crateA:getContainer(), axe)
@@ -569,7 +569,7 @@ untilDo(function() local r = R.runs[pn]; return r and r.done end, 200, function(
     p:setGodMod(true)
 end, "the hurt stop")
 
--- B5 Accessible: the route walk to the far crate and back ------------------------
+-- B5 Access: the route walk to the far crate and back ------------------------
 local acc = {}
 step(30, function()
     reset()
@@ -577,7 +577,7 @@ step(30, function()
     local run = R.start(p, "restock")
     acc.stops = run.stops and #run.stops or 0
     run.z0 = 99
-    say("accessible: " .. acc.stops .. " stops, " .. #run.acts .. " actions")
+    say("access: " .. acc.stops .. " stops, " .. #run.acts .. " actions")
     check(acc.stops >= 2, "the route goes to crate A and the far crate")
 end)
 step(90, function()
@@ -586,7 +586,7 @@ step(90, function()
     say("walking line: " .. tostring(txt))
     check(txt and txt:find(ZeD.tr("UI_ZeD_Restock_Walking", 1, 1, "x"):sub(1, 6), 1, true) ~= nil, "the pinned list says where it walks")
     check(ZeD.RestockPin.panels[pn] ~= nil, "the to-do is pinned at the screen edge")
-    shot("05_pin_accessible")
+    shot("05_pin_access")
 end)
 untilDo(function() local r = R.runs[pn]; return r and r.done end, 3000, function()
     local run = R.runs[pn]
@@ -595,7 +595,7 @@ untilDo(function() local r = R.runs[pn]; return r and r.done end, 3000, function
     local d = math.abs(p:getX() - acc.x) + math.abs(p:getY() - acc.y)
     check(d < 2.5, string.format("back where it was pressed (%.1f squares off)", d))
     check(katana:getContainer() == locker:getContainer(), "the katana is still in the locked locker")
-end, "the accessible walk")
+end, "the Access walk")
 
 -- B5 Casual: in reach now, then the far crate as it comes into reach -------------
 local cas = {}
