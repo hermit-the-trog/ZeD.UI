@@ -73,8 +73,8 @@ local function tick()
     local ok, e = pcall(s.fn)
     if not ok then say("ERR step " .. qi .. ": " .. tostring(e)) end
     qi = qi + 1
-    if not Q[qi] then Events.OnTick.Remove(tick); return end
+    if not Q[qi] then Events.OnPreUIDraw.Remove(tick); return end
     wait = Q[qi].n
 end
-Events.OnTick.Add(tick)
+Events.OnPreUIDraw.Add(tick)   -- (every drawn frame: the guide pauses the game, and OnTick stops while paused)
 say("start")
