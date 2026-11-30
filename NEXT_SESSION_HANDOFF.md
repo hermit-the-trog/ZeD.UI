@@ -24,11 +24,12 @@ stands on Nov 30:
 
 - Done: A (everything pushed in the three repositories), A2 (the release test, 16/16 at both sizes, de570a3d8), B
   (`release_1_0.py check` says READY), and the two new items made and dressed while Hidden (3848812021, 3848812318).
-- Release day is shorter now (Build, Nov 30; the map still lists the longer route): Hermit exits the game and Steam;
-  Build runs SteamCMD for the final uploads, Multi-Slot, Public and the beta's rename to "ZeD-GUI [UNSTABLE]"; the
-  required items get set.
-- After: `release_1_0.py verify`, tag v1.0.0 in the three repositories. Once the items are public, README's Workshop
-  link moves to 3848812021 (Docs).
+- Still to do while Hidden: the required items (Loadouts and Multi-Slot need ZeD-GUI 1.0; Hermit, or Build in a
+  browser where he is signed in [check: not decided yet]); Build's SteamCMD final uploads of all three, still Hidden,
+  after Hermit exits the game and Steam.
+- Release day, on Hermit's go: one SteamCMD run turns all three Public and retitles the beta "ZeD-GUI [UNSTABLE]";
+  then `release_1_0.py verify`, the full change list on GitHub and v1.0.0 tags in the three repositories. Build sends
+  Docs a line, and README's Workshop link moves to 3848812021.
 
 DEVELOPING.md, "How a build goes to the Workshop", has the betas' steps and a summary of the 1.0 route.
 
@@ -44,7 +45,8 @@ DEVELOPING.md, "How a build goes to the Workshop", has the betas' steps and a su
 ## Only Hermit can do these
 
 - Approve the pages, change notes and corkboard; give the upload go.
-- At the go: exit the game and Steam so Build can run SteamCMD, and set the required items if Build can't [check who].
+- Exit the game and Steam so Build can run SteamCMD; set the required items, unless Build does it in a browser
+  [check: not decided yet].
 - The open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4 (the version watermark, growing seasons, the FPS overlay, the
   multiplayer leftovers, the trims, split screen at 1.0, which release checks to run) have no answer in the repo.
 

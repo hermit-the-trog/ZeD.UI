@@ -205,11 +205,13 @@ a click on Steam; it never uploads and never signs in:
   finished pages to `ZeDUI/workshop/release_1_0/`.
 - `verify`, after the items go Public: reads Steam's public record of all four items.
 
-The two new items go up through the game's own Upload, because SteamCMD can't set a
-new item's tags: first Hidden, then a second Upload that carries the finished pages.
-Their galleries, threads and required item go on while they are Hidden, then they turn
-Public; Multi-Slot's update goes last, through SteamCMD. `make_vdf.py` is for the beta
-item only; nothing in 1.0 uses it.
+The two new items were made through the game's own Upload, Hidden, because SteamCMD
+can't set a new item's tags: ZeD-GUI 3848812021 and Loadouts 3848812318 (Nov 30). The
+game's uploader reads the page text when the game starts, so the pages with the real
+numbers go on afterward, pasted on Steam or sent by SteamCMD. Galleries, threads and
+required items go on while the items are Hidden; then SteamCMD sends the final uploads,
+still Hidden, and on the go one SteamCMD run turns all three Public and retitles the
+beta. SteamCMD signs Steam out on this PC, so the game and Steam are closed first.
 
 The 1.0 texts: ZeD-GUI's page `ZeDUI/workshop/description_1.0_v3.bbcode` and change
 note `changenote_1.0.0.txt`; Loadouts' change note
