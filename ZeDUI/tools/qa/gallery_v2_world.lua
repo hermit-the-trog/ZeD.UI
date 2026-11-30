@@ -270,7 +270,8 @@ local function placeWatch()
     end
     -- (Nov 29 2026, set C2 on the new world: three or four zombies drifted in on the car's and radios' noise and stood
     -- round Jon, harmless with zombies don't attack but reading as a crowd at his elbow) every second, any zombie within
-    -- 7 squares that a scene did not stage (the story's customer line and its placed zombies, STORY.A) is taken away
+    -- 7 squares that a scene did not stage (the story's customer line and its placed zombies, STORY.A; the mall lot's,
+    -- marked galStaged by gallery_v3_stage.lua) is taken away
     if W.t % 60 == 0 then
         pcall(function()
             local keep = {}
@@ -280,7 +281,9 @@ local function placeWatch()
             local gone = {}
             for i = 0, l:size() - 1 do
                 local z = l:get(i)
-                if not keep[z] and not z:isDead() and math.abs(z:getX() - x) < 7 and math.abs(z:getY() - y) < 7 then gone[#gone + 1] = z end
+                local staged = false
+                pcall(function() staged = z:getModData().galStaged == true end)
+                if not keep[z] and not staged and not z:isDead() and math.abs(z:getX() - x) < 7 and math.abs(z:getY() - y) < 7 then gone[#gone + 1] = z end
             end
             for _, z in ipairs(gone) do pcall(function() z:removeFromWorld() end); pcall(function() z:removeFromSquare() end) end
             if #gone > 0 then print("ZEDQA wld zombies at Jon's elbow taken away: " .. #gone) end

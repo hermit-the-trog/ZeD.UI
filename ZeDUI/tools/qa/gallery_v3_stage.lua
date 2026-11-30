@@ -248,6 +248,7 @@ function G.zombie(x, y, faceX, faceY)
     if not z then return nil end
     pcall(function() z:setUseless(true) end)
     pcall(function() z:faceLocation(faceX or x, faceY or y) end)
+    pcall(function() z:getModData().galStaged = true end)   -- (Nov 29 2026: staged, gallery_v2_world.lua leaves it be)
     return z
 end
 function G.removeZombie(z)
