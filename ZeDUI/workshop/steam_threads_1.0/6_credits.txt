@@ -8,7 +8,7 @@ TITLE: Credits, and the makers of the mods ZeD-GUI does the job of
 [*]The pixel art is the mod's own.
 [*]Translations: the 27 languages besides English are machine drafts for now. Players who check or send a language are listed here.
 [/list]
-Project Zomboid is made by The Indie Stone. ZeD-GUI is a fan-made mod and is not affiliated with The Indie Stone, Apple, Microsoft or Texas Instruments.
+
 
 [h2]Mods ZeD-GUI does the job of, and the people who made them[/h2]
 ZeD-GUI does not take donations. If ZeD-GUI does the job of a mod you used, and you want to give something back, give it to the person who made that mod. They worked these problems out first, and some of them do this to put food on the table.
