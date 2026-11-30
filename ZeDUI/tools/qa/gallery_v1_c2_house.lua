@@ -39,6 +39,9 @@ S.step(5, function()
     C2.power(true)
     pcall(function() getGameTime():setTimeOfDay(11.0) end)
 end)
+-- (Nov 29 2026) the look round of gallery_v2_world.lua (the rooftops and every room near, two turns in each) starts three
+-- seconds after the move into the house; wait for it to finish, at most two minutes, so the house is seen, not black
+S.waitFor(240, 7200, function() return not (GAL_VANTAGE_BUSY and GAL_VANTAGE_BUSY()) end, function() end)
 S.step(90, function() if S.v.H then C2.lights(S, S.v.H) end end)
 S.step(30, function() if S.v.H then C2.pairOpen() end end)
 S.step(30, function() if S.v.H then C2.sides(S) end end)
