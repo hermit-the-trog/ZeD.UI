@@ -384,6 +384,107 @@ def cmd_verify():
     print("\n%s" % ("ALL PUBLIC AND RIGHT" if not problems else "%d PROBLEMS" % len(problems)))
 
 
+# ------------------------------------------------------------------------------------------------ SteamCMD: the two runs
+# (Nov 30 2026, after the dress rehearsal; the director: "set up release day that way")
+#   steam-final   while the items are still Hidden: the final files and covers of ZeD-GUI, Loadouts and Multi-Slot
+#   steam-golive  release day: all three Public, and the beta retitled ZeD-GUI [UNSTABLE] with the Unstable lines on top
+# Each prints its plan and writes its SteamCMD item files; only `--go` runs SteamCMD. The page text of the three items
+# is not sent: SteamCMD reads no escapes, so a double quote would cut it short (Nov 6 2026), and the pages are already
+# pasted on Steam. The beta's page is sent (its quote marks become single ones, checked below).
+STEAMCMD = r"C:\steamcmd\steamcmd.exe"
+VDF_DIR = os.path.join(os.environ.get("TEMP", HERE), "zed_release_1_0")
+GIF = os.path.join(WSD, "thumbnail", "year_1993_dark_animated.gif")
+
+
+def steam_account():
+    """The account SteamCMD keeps its login for (C:/steamcmd/config/config.vdf): never written into the repo."""
+    env = os.environ.get("ZED_STEAM_USER")
+    if env:
+        return env
+    p = os.path.join(os.path.dirname(STEAMCMD), "config", "config.vdf")
+    t = open(p, encoding="utf8", errors="replace").read() if os.path.isfile(p) else ""
+    m = re.search(r'"Accounts"\s*\{\s*"([^"]+)"', t)
+    return m.group(1) if m else None
+
+
+def vdf(name, rows):
+    os.makedirs(VDF_DIR, exist_ok=True)
+    for k, v in rows:
+        if '"' in v:
+            raise SystemExit("STOP: a double quote in %s's %s (SteamCMD would cut it there)" % (name, k))
+    body = '"workshopitem"\n{\n' + "".join('\t"%s"\t\t"%s"\n' % (k, v) for k, v in rows) + "}\n"
+    p = os.path.join(VDF_DIR, name + ".vdf")
+    open(p, "w", encoding="utf8", newline="\n").write(body)
+    return p
+
+
+def fwd(p):
+    return p.replace("\\", "/")
+
+
+def run_steamcmd(files, go):
+    acct = steam_account()
+    print("\nSteamCMD as %s; item files in %s" % ("the kept login" if acct else "NO LOGIN FOUND", VDF_DIR))
+    for f in files:
+        print("  " + os.path.basename(f))
+    if not go:
+        print("\nPLAN ONLY. Run again with --go (the game and the Steam app closed: SteamCMD signs Steam out on this PC).")
+        return
+    if not acct:
+        raise SystemExit("STOP: no SteamCMD login kept (log in once by hand: steamcmd +login <account>)")
+    tl = subprocess.run(["tasklist"], capture_output=True, text=True).stdout.lower()
+    if "projectzomboid64" in tl:
+        raise SystemExit("STOP: the game is running")
+    for f in files:
+        print("\n== " + os.path.basename(f))
+        r = subprocess.run([STEAMCMD, "+login", acct, "+workshop_build_item", f, "+quit"], capture_output=True, text=True)
+        tail = [l for l in r.stdout.splitlines() if l.strip()][-6:]
+        print("\n".join("  " + l for l in tail))
+        if r.returncode or "ERROR" in r.stdout.upper() and "SUCCESS" not in r.stdout.upper():
+            raise SystemExit("STOP after %s: SteamCMD did not report success" % os.path.basename(f))
+
+
+def cmd_steam_final():
+    zed_id, lo_id = ws_id("ZeD-GUI"), ws_id("ZeD-Loadouts")
+    if not (zed_id and lo_id):
+        raise SystemExit("STOP: ZeD-GUI or Loadouts has no id yet")
+    files = []
+    for key, iid, folder, cover in (("zed", zed_id, "ZeD-GUI", GIF), ("loadouts", lo_id, "ZeD-Loadouts", ITEMS["loadouts"]["preview"]),
+                                    ("multislot", MS_ID, "ZeD-MultiSlot", ITEMS["multislot"]["preview"])):
+        c = os.path.join(WS, folder, "Contents")
+        if not os.path.isdir(c):
+            raise SystemExit("STOP: %s is not staged" % c)
+        if visibility_now(folder) != "private":
+            raise SystemExit("STOP: %s's workshop.txt is not private (Multi-Slot's tool writes public)" % folder)
+        if os.path.getsize(cover) >= 1_000_000:
+            raise SystemExit("STOP: %s's cover is 1 MB or more" % key)
+        rows = [("appid", "108600"), ("publishedfileid", iid), ("contentfolder", fwd(c)), ("previewfile", fwd(cover))]
+        note = os.path.join(MS_REPO, "workshop", "changenote_1.0.0.txt") if key == "multislot" else None
+        if note and os.path.isfile(note):
+            rows.append(("changenote", read(note)))
+        files.append(vdf("final_" + key, rows))
+        print("%s %s: files from %s, cover %s%s" % (key, iid, os.path.relpath(c, ZOMBOID), os.path.basename(cover),
+                                                   ", change note " + os.path.basename(note) if note and os.path.isfile(note) else ", no change note"))
+    run_steamcmd(files, "--go" in sys.argv)
+
+
+def cmd_steam_golive():
+    zed_id, lo_id = ws_id("ZeD-GUI"), ws_id("ZeD-Loadouts")
+    files = [vdf("golive_" + k, [("appid", "108600"), ("publishedfileid", iid), ("visibility", "0")])
+             for k, iid in (("zed", zed_id), ("loadouts", lo_id), ("multislot", MS_ID))]
+    top = fill(read(os.path.join(WSD, "unstable_top_1.0.bbcode")), zed_id, lo_id)
+    beta = read(os.path.join(WSD, "tester_description_0.3.0-beta21c.bbcode"))
+    page = (top + "\n\n" + beta).replace('"', "'")
+    if len(page) > LIMIT:
+        raise SystemExit("STOP: the beta's page would be %d characters, over %d" % (len(page), LIMIT))
+    files.append(vdf("golive_beta", [("appid", "108600"), ("publishedfileid", BETA_ID),
+                                     ("title", "ZeD-GUI [UNSTABLE]"), ("description", page)]))
+    print("ZeD-GUI %s, Loadouts %s, Multi-Slot %s: Public. The beta %s: ZeD-GUI [UNSTABLE], page %d characters"
+          % (zed_id, lo_id, MS_ID, BETA_ID, len(page)))
+    run_steamcmd(files, "--go" in sys.argv)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
-    sys.exit({"check": cmd_check, "stage": cmd_stage, "ids": cmd_ids, "verify": cmd_verify}[cmd]() or 0)
+    sys.exit({"check": cmd_check, "stage": cmd_stage, "ids": cmd_ids, "verify": cmd_verify,
+              "steam-final": cmd_steam_final, "steam-golive": cmd_steam_golive}[cmd]() or 0)
