@@ -39,10 +39,10 @@
    {
     "src": "journal_kills_1.png",
     "box": [
-     2195,
+     1140,
      350,
-     3115,
-     1430
+     2050,
+     1450
     ],
     "scale": 0.5,
     "at": [
@@ -67,7 +67,7 @@
     "maxw": 188,
     "to": [
      0,
-     2390,
+     1300,
      540
     ],
     "bend": 0
@@ -76,10 +76,10 @@
     "circle": {
      "print": 0,
      "box": [
-      2486,
-      529,
-      2556,
-      551
+      1432,
+      528,
+      1492,
+      552
      ],
      "pad": [
       7,
@@ -98,7 +98,7 @@
     "maxw": 188,
     "to": [
      0,
-     2322,
+     1255,
      582
     ],
     "bend": 0,
@@ -114,8 +114,8 @@
     "maxw": 188,
     "to": [
      0,
-     2380,
-     701
+     1300,
+     700
     ],
     "bend": 0,
     "line": false
@@ -123,10 +123,10 @@
   ],
   "sticky": {
    "at": [
-    612,
-    862
+    60,
+    750
    ],
-   "w": 290,
+   "w": 180,
    "text": "Character window, Journal tab. Click a heading to open its list.",
    "w0": 268
   }
@@ -207,7 +207,7 @@
     "h2": "The Log"
    },
    {
-    "p": "Below the counts is the log. Its entries are grouped by month, as the July 1993 entry in Figure 50-1 is. To add an entry:"
+    "p": "Below the counts is the log. Its entries are grouped by month; in Figure 50-1 Jon has not written one yet. To add an entry:"
    },
    {
     "list": [
