@@ -573,7 +573,7 @@ end
 -- lines with ZeD.Settings.savedValue, below.
 
 -- ----- THE ADDITIONS' PRESET -----
--- Vanilla (a new player's start), Vanilla Plus, Vanilla Accessible, or Custom: what the switches for the things
+-- Vanilla (a new player's start), Vanilla Plus, Vanilla Access, or Custom: what the switches for the things
 -- vanilla does not do are set to (the table in setUpAdditions, below). Never the look.
 local additionsPreset = opts:addComboBox("additionsPreset", ZeD.tr("UI_ZeD_Settings_Preset"), ZeD.tr("UI_ZeD_Settings_PresetTip"))
 additionsPreset:addItem(ZeD.tr("UI_ZeD_Settings_PresetVanilla"), true)   -- default
@@ -887,7 +887,7 @@ local function setUpAdditions()
     -- THE PRESETS, by the preset's item: the item each addition is set to. An id a preset leaves out is left as
     -- it is and does not count when the values are matched to a preset. A new addition of ZeD's joins by putting
     -- its id in IDS and a row in each preset, as the Full-or-simple rows did (Immersive for Vanilla Plus, Simple
-    -- for Vanilla Accessible); an add-on's by ZeD.Options.joinPreset.
+    -- for Vanilla Access); an add-on's by ZeD.Options.joinPreset.
     local PRESETS = {
         -- 1 Vanilla: every addition off
         { ammoBox = OFF, readMarks = OFF, readNext = OFF, dimRead = OFF, dashLamps = OFF, moodleNotices = OFF,
@@ -898,7 +898,7 @@ local function setUpAdditions()
           messagesCatch = ON, messagesToast = ON, putBack = ON, sandboxInGame = ON,
           devicesStyle = 1, watchStyle = 1, dashStyle = 1, guideStyle = 1, modsStyle = 1, identityStyle = 1, haloBubble = ON,
           hiddenFacts = 1, autoLearn = OFF, appliances = OFF, smartAttach = OFF },
-        -- 3 Vanilla Accessible: every addition on (Additional appliance support off, as in every preset)
+        -- 3 Vanilla Access: every addition on (Additional appliance support off, as in every preset)
         { ammoBox = ON, readMarks = ON, readNext = ON, dimRead = ON, dashLamps = ON, moodleNotices = ON,
           messagesCatch = ON, messagesToast = ON, putBack = ON, sandboxInGame = ON,
           devicesStyle = 2, watchStyle = 2, dashStyle = 2, guideStyle = 2, modsStyle = 2, identityStyle = 2, haloBubble = ON,
