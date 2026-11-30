@@ -89,11 +89,29 @@ function B.cardThing()
     return pick or any
 end
 -- a pair: set Full, wait, shoot; set Lite, wait, shoot (prep runs once before both; hold keeps the windows aside)
-function B.pair(name, prep, extras)
+function B.pair(name, prep, extras, reseat)
     Q.step(10, function() B.style(1); if prep then prep() end end)
     Q.step(60, function() C3.park() end)
     Q.still(20, function() Q.shot("lf_" .. name .. "_full", extras and extras()) end)
     Q.step(5, function() B.style(2) end)
+    -- (Nov 30 2026, Build: the Lite dash kept its Full face, Style changed with Jon already seated) out of the car and
+    -- in again under Lite, the engine started again, so the dashboard is drawn new in the Lite style
+    if reseat then
+        Q.step(5, function()
+            local v = STORY and STORY.car
+            pcall(function() v:exit(B.p); triggerEvent("OnExitVehicle", B.p) end)
+            Q.say("dash: out of the car under Lite: " .. tostring(B.p:getVehicle() == nil))
+        end)
+        Q.step(40, function()
+            local v = STORY and STORY.car
+            local ok, why = false, "no car"
+            if v and ZEDQA_CAR_ENTER then ok, why = ZEDQA_CAR_ENTER(v, 0) end
+            pcall(function() v:setKeysInIgnition(true) end)
+            Q.say("dash: in again " .. tostring(ok) .. " " .. tostring(why))
+        end)
+        Q.step(20, function() pcall(function() ISVehicleMenu.onStartEngine(B.p) end) end)
+        Q.step(150, function() local r = false; pcall(function() r = STORY.car:isEngineRunning() end); Q.say("dash: engine running " .. tostring(r)) end)
+    end
     Q.step(60, function() C3.park() end)
     Q.still(20, function() Q.shot("lf_" .. name .. "_lite", extras and extras()) end)
     Q.step(5, function() B.style(1) end)
@@ -256,7 +274,7 @@ Q.step(60, function() C3.park() end)
 Q.step(10, function()
     if not B.inside then Q.notTaken("lf_dash_full", B.carWhy or "not in the car"); Q.notTaken("lf_dash_lite", B.carWhy or "not in the car") end
 end)
-B.pair("dash", function() end)
+B.pair("dash", function() end, nil, true)
 Q.step(10, function()
     if not B.inside then return end
     local v = STORY.car

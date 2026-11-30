@@ -116,7 +116,10 @@ function S.count()
     return n
 end
 function S.heavy()
-    local ok, l = pcall(function() return S.p:getMoodles():getMoodleLevel(MoodleType.HeavyLoad) end)
+    -- (Nov 30 2026, Build: "Error 1" on gb_seat_cabin. The Heavy Load moodle may not exist, and reading it threw inside
+    -- this pcall before every picture, which the game counts on its error badge; read the weight against the limit
+    -- instead, as gallery_unload.lua's U.heavy does)
+    local ok, l = pcall(function() return (S.p:getInventoryWeight() > S.p:getMaxWeight()) and 1 or 0 end)
     return ok and l or -1
 end
 function S.shot(name)
