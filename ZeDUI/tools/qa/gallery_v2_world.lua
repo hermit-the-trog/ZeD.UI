@@ -246,7 +246,7 @@ local function placeWatch()
         -- a new part of town (60+ squares from every lookout so far): the rooftop look, once; a shorter move: the spin
         local far = true
         for _, a in ipairs(W.areas) do if math.abs(a.x - x) < 60 and math.abs(a.y - y) < 60 then far = false end end
-        if far and not V and W.t > 30 then
+        if far and not V and W.t > 30 and not GAL_NO_LOOK then
             -- three seconds for the place to load before the look (the first try ran at once and found nothing loaded)
             W.areas[#W.areas + 1] = { x = x, y = y }
             W.pending = { x = x, y = y, at = W.t + 180 }
@@ -453,6 +453,7 @@ local function later()
     Events.OnTick.Remove(later)
     local p = getPlayer()
     if p then W.areas[#W.areas + 1] = { x = p:getX(), y = p:getY() } end
+    if GAL_NO_LOOK then say("the rooftop look is off for this run (GAL_NO_LOOK)"); say("DONE"); return end
     GAL_VANTAGE(function() say("DONE") end)
 end
 Events.OnTick.Add(later)
