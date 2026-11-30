@@ -4,6 +4,21 @@ The director asked, going to bed on Nov 17: get a beta ready, then prep for 1.0.
 hidden corners in the game's code we missed? Can anything be trimmed? And what kinds of checks is the director missing,
 being new to game and mod making?
 
+**Status, Nov 30 2026 (docs session).** Marked only where a commit or a QA report shows it; everything else below
+stands as written on Nov 17 and 18.
+
+| Item | Now | The check |
+|---|---|---|
+| 1. Other mods: one last pass over the most-subscribed mods | done: every top-1,000 Build 42 Workshop mod run with ZeD in game, Nov 28 to 29 | c817e8777, `ZeDUI/qa/audits/2026-11-28_top1000_b42.md` and `.csv` |
+| 1. Regression run | replaced by the release test (Nov 18): 16 scripts at 4K and 1280x800; last 16/16 Nov 28 | `ZeDUI/qa/RELEASE_TEST.md`, 61a7db4e4 |
+| 1. The Workshop page | the 1.0 pages approved by the director Nov 29 | 56e73e7ca |
+| 2b. Beta 20 | uploaded Nov 18; then beta 21, 21a, 21b and 21c (Nov 22), the last beta | tags `v0.3.0-beta20` to `v0.3.0-beta21c` |
+| 2b. The 1.0 gallery | done, fishing included: 70 pictures in `ZeDUI/workshop/gallery/upload_1_0`, merged Nov 30 | 81b6629b1 (fishing), be804e69a |
+| 2b. The fact page | in the upload set as Before You Install | 4b101c267 |
+| 2c.4 The overnight soak | begun: QA's memory marks (Nov 29) and a fix they found (the Maps pop-out's map is kept, not made per unfold); the heap probe branch `feat/heap-probe` is not merged | b023d52f3, d2ec25c5f |
+| 3. The trims | not done: `textures/ZeD/dash/`, the `rsv` fonts and `WatchPlates.lua`, `RadioPlates.lua`, `SirenPlate.lua` are still in `42/` | the files on main |
+| 4. Open calls 1 to 7 | no answer recorded in the repo | for the director |
+
 This is Build's answer, in four parts. The punch list (part 2) and the trims (part 3) come from two code sweeps made
 overnight; their findings are summarized there with file references, and the raw lists are linked.
 
