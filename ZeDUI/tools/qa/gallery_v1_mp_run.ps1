@@ -19,7 +19,7 @@
     Lines go to gallery_v1_mp_run.log as they happen (stall_watch.ps1 can watch it).
       pwsh -File ZeDUI/tools/qa/gallery_v1_mp_run.ps1 [-Guests bob,carl,dave]
 #>
-param([string[]]$Guests = @("bob", "carl", "dave"))   # (zedqa_p2..p4: the terms of service accepted there by the director, Nov 6 and Nov 12)
+param([string[]]$Guests = @("bob", "carl", "dave"), [int]$FirstSlot = 2)   # (-FirstSlot, Nov 30 2026: -Guests dave -FirstSlot 4 keeps dave in his own folder; slots 2 and 3 hung after loading that night)   # (zedqa_p2..p4: the terms of service accepted there by the director, Nov 6 and Nov 12)
 $env:ZEDQA_NOSTEAM = "1"
 $Qa = $PSScriptRoot
 $Root = "$($env:USERPROFILE)\Zomboid\mods\ZeD-UI"
@@ -43,7 +43,7 @@ function ConText($p) {
     }
     return ""
 }
-function Slot($i) { return $i + 2 }
+function Slot($i) { return $i + $FirstSlot }
 function GuestCon($i) { return "$Z\zedqa_p$(Slot $i)\console.txt" }
 function GuestAlive($i) { $f = "$Z\zedqa_p$(Slot $i)\client.pid"; if (-not (Test-Path $f)) { return $false }; return [bool](Get-Process -Id ([int](Get-Content $f -Raw).Trim()) -ErrorAction SilentlyContinue) }
 function MenuCount($i) { return ([regex]::Matches((ConText (GuestCon $i)), 'bridge armed \(main menu')).Count }
@@ -153,6 +153,17 @@ try {
     # (no test server ran before this run, checked above: whatever mp_server.ps1 starts now is this run's, and every
     # way out of here stops it by the PID mp_server.ps1 saved, before the files go back)
     $serverOurs = $true
+    # (Nov 30 2026, the 1.0 gallery, Build's OK: the test server's own db copy is a QA file) zedqa's old character (a
+    # woman, Bette Shah) taken out of players.db before the server starts (it holds the file open), kept aside and put back after; the admin's join goes through character
+    # creation as Jon Zomboid, a man (mp_newchar_jon.lua, for the admin's join only)
+    $PDb = "$Cache\Saves\Multiplayer\zedqa\players.db"
+    if (Test-Path $PDb) {
+        Copy-Item $PDb "$Keep\players.db" -Force
+        $py = "$($env:USERPROFILE)\Documents\ComfyUI\.venv\Scripts\python.exe"
+        $gone = & $py -I -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); n=c.execute('delete from networkPlayers where username=?',('zedqa',)).rowcount; c.commit(); print(n)" $PDb
+        L "zedqa's character taken out of players.db: $gone row(s); a copy kept"
+        if (-not $gone) { throw "zedqa's character could not be taken out of players.db" }
+    }
     $sp = Start-Process pwsh -ArgumentList "-NoProfile", "-File", "$Qa\mp_server.ps1", "-Start", "-Mods", "ZeD_UI;ZeDQAShim", "-Set", "DoLuaChecksum=false;DisplayUserName=false;ShowFirstAndLastName=true;MouseOverToSeeDisplayName=false;HidePlayersBehindYou=false;RCONPort=27015;RCONPassword=$RconPw" -RedirectStandardOutput $srvOut -NoNewWindow -PassThru; $sp.WaitForExit()
     $st = ConText $srvOut
     L "server start exit $($sp.ExitCode): $(($st -split "`r?`n" | Where-Object { $_.Trim() -and $_ -notmatch 'RCONPassword' } | Select-Object -Last 2) -join ' | ')"
@@ -171,16 +182,6 @@ try {
     Set-Content -Path $JoinFile -Value "user=$AdminName`npassword=$AdminPw" -Encoding ascii
     } else { L "the admin joins as the server's own account (no account made)" }
 
-    # (Nov 30 2026, the 1.0 gallery, Build's OK: the test server's own db copy is a QA file) zedqa's old character (a
-    # woman, Bette Shah) taken out of players.db, kept aside and put back after; the admin's join goes through character
-    # creation as Jon Zomboid, a man (mp_newchar_jon.lua, for the admin's join only)
-    $PDb = "$Cache\Saves\Multiplayer\zedqa\players.db"
-    if (Test-Path $PDb) {
-        Copy-Item $PDb "$Keep\players.db" -Force
-        $py = "$($env:USERPROFILE)\Documents\ComfyUI\.venv\Scripts\python.exe"
-        $gone = & $py -I -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); n=c.execute('delete from networkPlayers where username=?',('zedqa',)).rowcount; c.commit(); print(n)" $PDb
-        L "zedqa's character taken out of players.db: $gone row(s); a copy kept"
-    }
     $env:ZEDQA_JOINSCRIPT = "mp_newchar_jon.lua"
     # the admin in, staged, kept open
     $rp = Start-Process pwsh -ArgumentList "-NoProfile -File $Qa\zedqa_run.ps1 -Mp -Mode windowed -Width 3840 -Height 2160 -KeepOpen -Manifest $Qa\gallery_v1_mp.txt -Report $Root\ZeDUI\qa\regression\$(Get-Date -Format yyyy-MM-dd_HHmm)_g1mp_admin.md" -RedirectStandardOutput "$Tmp\admin_run.out" -RedirectStandardError "$Tmp\admin_run.err" -NoNewWindow -PassThru
