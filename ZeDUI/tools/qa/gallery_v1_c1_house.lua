@@ -331,7 +331,7 @@ S.step(5, function() S.Opt.contextStyleOption:setValue(1) end)
 -- 19 List or Grid: the list with a recipe open, then the tinted grid
 -- (Nov 29 2026, the director: "they're all shot from the same zoom level") close in on the kitchen for these two: the
 -- book shows the left half of the screen, the windows over the counters and Angel at the stove
-S.zoomTo(0.5)
+S.zoomTo(0.25)
 S.step(2, function() ZeD.InventoryRenderer.setGridKey("player", false, S.p); S.charTab("loot") end)
 S.waitFor(2, 120, function() return S.worldTab("craft") end, function() end)
 S.step(10, function() S.was.recipe = S.recipe(true) end)
@@ -432,7 +432,7 @@ end)
 
 -- 24 Action Bar: windows shut, zoom 0.5, reading, then resting
 S.step(10, function() S.closePair(); C1.face("SE") end)
-S.zoomTo(0.5)
+S.zoomTo(0.25)
 S.step(2, function()
     pcall(function() S.was.hunger = S.p:getStats():get(CharacterStat.HUNGER); S.was.thirst = S.p:getStats():get(CharacterStat.THIRST) end)
     pcall(function() S.p:getStats():set(CharacterStat.HUNGER, 0.3); S.p:getStats():set(CharacterStat.THIRST, 0.35) end)

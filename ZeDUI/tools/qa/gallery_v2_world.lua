@@ -174,10 +174,16 @@ function GAL_CHECK(name)
     -- station wagons
     local wag = 0
     pcall(function()
-        local vs = getCell():getVehicles()
-        for i = 0, vs:size() - 1 do
-            local v = vs:get(i)
-            if string.find(tostring(v:getScriptName()), "StationWagon", 1, true) and math.abs(v:getX() - px) < 25 and math.abs(v:getY() - py) < 25 then wag = wag + 1 end
+        local seenV = {}
+        for x = math.floor(px) - 24, math.floor(px) + 24, 2 do
+            for y = math.floor(py) - 24, math.floor(py) + 24, 2 do
+                local sq = getCell():getGridSquare(x, y, 0)
+                local v = sq and sq:getVehicleContainer()
+                if v and not seenV[v] then
+                    seenV[v] = true
+                    if string.find(tostring(v:getScriptName()), "StationWagon", 1, true) then wag = wag + 1 end
+                end
+            end
         end
     end)
     if wag > 0 then notes[#notes + 1] = "STATION WAGON within 25: " .. wag end
@@ -209,7 +215,40 @@ local function placeWatch()
     W.last = { x = x, y = y }
     spinTick(p)
     watchZombies(p)
-    if W.t % 30 == 0 then pcall(function() p:setInvisible(true); p:setZombiesDontAttack(true) end) end
+    if W.t % 30 == 0 then
+        pcall(function() p:setInvisible(true); p:setZombiesDontAttack(true) end)
+        -- the game's build line (WaterMarkUI) out of every frame (GAL_CHECK found it on screen in the first scout)
+        pcall(function()
+            local ui = UIManager.getUI()
+            for i = 0, ui:size() - 1 do
+                local e = ui:get(i)
+                local t = e:getTable()
+                if t and t.Type == "WaterMarkUI" and e:isVisible() then e:setVisible(false) end
+            end
+        end)
+    end
+    -- (Nov 29 2026, the director: "What are the zombies nearby doing?" ... frozen zombies read as a test) every 8 s each
+    -- zombie 9 to 35 squares from Jon that has stood still for 8 s walks to a spot a few squares off, as zombies shuffle
+    -- about; the ones close by (a story's customer line, a staged scene) are left as their script set them
+    if W.t % 480 == 0 then
+        pcall(function()
+            local l = getCell():getZombieList()
+            local now = getTimestampMs()
+            local k = 0
+            for i = 0, l:size() - 1 do
+                local z = l:get(i)
+                local d = math.sqrt((z:getX() - x) ^ 2 + (z:getY() - y) ^ 2)
+                local e = W.zpos[tostring(z:getOnlineID()) .. ":" .. tostring(z)]
+                if not z:isDead() and d > 9 and d < 35 and e and now - e.since > 8000 then
+                    k = k + 1
+                    local a = (W.t / 480 + k * 2.4)
+                    local tx, ty = math.floor(z:getX() + 4 * math.cos(a)), math.floor(z:getY() + 4 * math.sin(a))
+                    pcall(function() z:setUseless(false) end)
+                    pcall(function() z:pathToLocation(tx, ty, 0) end)
+                end
+            end
+        end)
+    end
 end
 Events.OnTick.Add(placeWatch)
 

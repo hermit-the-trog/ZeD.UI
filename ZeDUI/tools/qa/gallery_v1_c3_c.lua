@@ -172,7 +172,7 @@ Q.step(10, function()
     C3.park()
     Q.say("start: " .. K.live() .. " | apples " .. tostring(K.apple ~= nil) .. ", hammer " .. tostring(K.hammer ~= nil))
 end)
-Q.zoomTo(0.5)   -- (Nov 29 2026: close in, the store's shelves big behind the see-through windows)
+Q.zoomTo(0.25)   -- (Nov 29 2026: close in, the store's shelves big behind the see-through windows)
 Q.still(40, function() C3.charTab("loot"); C3.worldTab("loot"); K.tall(true); Q.hold = K.place end)
 Q.still(30, function() K.tall(true) end)
 

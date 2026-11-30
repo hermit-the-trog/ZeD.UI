@@ -361,15 +361,17 @@ end
 -- There's nothing interesting going on ... Just vary the composition.") Each picture of set A gets its own frame, picked
 -- from QA's location scout of the Fossoil (gallery_v2_scout.lua): a spot (from the store's centre, or a story spot), the
 -- way Angel faces, the hour and the zoom. Both halves (ZeD and vanilla) use the same frame, so a compare pair matches.
--- Kept clear of the pump canopy (its roof is cut away over Angel and leaves a dark blot) and the car wash's open bay.
+-- Kept clear of the pump canopy (its roof is cut away over him, leaving a dark blot and a black pillar) and the car wash's
+-- open bay. (Nov 29 2026, later: the director, "on 4K you can zoom in more": every frame one or two steps closer; the
+-- character is now Jon Zomboid, gallery_v2_newsave.lua)
 G1.FRAME = {
-    intro   = { off = { 0, 7 },   dir = "S",  h = 8.5,   z = 0.5,  note = "under the FOSSOIL awning by the door, early morning" },
-    shelf   = { spot = "stock",   dir = "SE", h = 14.0,  z = 0.75, z01 = 0.5, note = "inside at the shelf, the store cut away round him" },
-    doll    = { off = { 16, 11 }, dir = "SW", h = 12.5,  z = 0.5,  note = "between the red car and the taxi by the picnic tables, noon" },
-    health  = { off = { 9, -10 }, dir = "SE", h = 17.0,  z = 0.5,  note = "on the grass behind the store, the zombie he put down nearby, late afternoon" },
-    skills  = { off = { 12, -6 }, dir = "SW", h = 10.0,  z = 1.0,  note = "at the store's back corner, the striped awning across the lot" },
-    cook    = { spot = "clerk",   dir = "E",  h = 18.0,  z = 0.5,  note = "behind the counter, evening" },
-    moodles = { off = { 13, 7 },  dir = "SW", h = 19.25, z = 0.5,  note = "at the picnic table by the store's east wall, the evening light" },
+    intro   = { off = { 0, 7 },   dir = "S",  h = 8.5,   z = 0.25,  note = "under the FOSSOIL awning by the door, early morning" },
+    shelf   = { spot = "stock",   dir = "SE", h = 14.0,  z = 0.5,  z01 = 0.25, note = "inside at the shelf, the store cut away round him" },
+    doll    = { off = { 16, 11 }, dir = "SW", h = 12.5,  z = 0.25,  note = "between the red car and the taxi by the picnic tables, noon" },
+    health  = { off = { 9, -10 }, dir = "SE", h = 17.0,  z = 0.25,  note = "on the grass behind the store, the zombie he put down nearby, late afternoon" },
+    skills  = { off = { 12, -6 }, dir = "SW", h = 10.0,  z = 0.5,  note = "at the store's back corner, the striped awning across the lot" },
+    cook    = { spot = "clerk",   dir = "E",  h = 18.0,  z = 0.25,  note = "behind the counter, evening" },
+    moodles = { off = { 13, 7 },  dir = "SW", h = 19.25, z = 0.25,  note = "at the picnic table by the store's east wall, the evening light" },
 }
 -- the frame's square, Angel moved there facing its way, the hour set; returns the frame (its zoom is the caller's
 -- Q.zoomTo, so the zoom steps run in the script's own order)

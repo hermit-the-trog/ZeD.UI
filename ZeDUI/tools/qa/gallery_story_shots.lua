@@ -926,7 +926,7 @@ if want("11") then
         Events.OnTick.Add(M11.hold)
         ZeD.Watch.togglePop(true)
     end)
-    S.zoomTo(0.5)
+    S.zoomTo(0.25)   -- (Nov 29 2026: closer, the director: "on 4K you can zoom in more")
     S.step(30, function()
         local cig = ST.find("Base.CigaretteSingle")
         if cig then ISInventoryPaneContextMenu.eatItem(cig, 1, pn) else S.err("story_11", "no cigarette") end
@@ -998,7 +998,7 @@ if want("12") then
         ST.face("SE")
         ZeD.Watch.togglePop(true)
     end)
-    S.zoomTo(0.5)
+    S.zoomTo(0.25)   -- (Nov 29 2026: closer, the director: "on 4K you can zoom in more")
     S.step(20, function()
         local inst = ZeD.Watch.getInstance()
         local lit = false
