@@ -31,8 +31,8 @@ uploads and never signs in.
 | 1 | Upload ZeD-GUI from the game's Workshop window (Hidden), then exit the game and Steam | Hermit |
 | 2 | `release_1_0.py ids`: the new id into every page, thread and mod link (then set Multi-Slot's workshop.txt back to private) | Build |
 | 3 | `steam-final --go` at once: ZeD-GUI's animated cover (Hermit, Nov 30: "the animated GIF is up there ASAP") and the mod links. Still Hidden | Build |
-| 4 | Paste ZeD-GUI's page, and Loadouts' and Multi-Slot's pages (their ZeD-GUI link changes), on Steam | Build, screen control |
-| 5 | ZeD-GUI's gallery (70 pictures, one per upload, about 20 minutes) and its six threads, Bug reports pinned; then `steam-golive --go`: all three Public, the beta becomes ZeD-GUI [UNSTABLE] with its own page and the 1.0 build | Build |
+| 4 | ZeD-GUI's gallery (70 pictures, one per upload, about 20 minutes) and its six threads, Bug reports pinned | Build, screen control |
+| 5 | Paste ZeD-GUI's page, and Loadouts' and Multi-Slot's pages (their ZeD-GUI link changes), on Steam; then `steam-golive --go`: all three Public, the beta becomes ZeD-GUI [UNSTABLE] with its own page and the 1.0 build | Build |
 | 6 | Required items: Loadouts and Multi-Slot require the new ZeD-GUI; Multi-Slot's beta link swapped for it | Hermit |
 | 7 | `verify`, the full change list on GitHub, v1.0.0 tags, a line to Docs for the README link | Build |
 
