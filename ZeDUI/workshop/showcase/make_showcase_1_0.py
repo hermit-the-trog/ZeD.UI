@@ -138,6 +138,14 @@ def slot2():
             tag(canvas, d, b[2] + 12, b[1], label, "lt", 12, 20 + k)
         else:
             tag(canvas, d, b[0] - 12, b[1], label, "rt", 12, 20 + k)
+    # what the radio is saying, at the game's own pixels in the dark sky (at a third it can't be read; Hermit, Nov 30)
+    says = shot(TOP2).crop(SAYS2)
+    says = says.resize((int(says.width * 0.8), int(says.height * 0.8)), Image.LANCZOS)
+    sx = (W - says.width) // 2 + 40
+    sy = 252                                    # (the dark sky over the house: clear of Jon)
+    canvas.paste(says, (sx, sy))
+    outline(d, (sx - 6, sy - 6, sx + says.width + 6, sy + says.height + 6), 3)
+    tag(canvas, d, sx + 8, sy + says.height + 16, "What it is saying", "lt", 14, 29)
     inset_row(canvas, d, top.height + PAD, [
         (os.path.join(OLD, "sc2_watch_radio.png"), (1420, 1620, 1700, 2010), "Watch", []),
         (os.path.join(OLD, "sc2_forage.png"), (1700, 850, 2250, 1350), "Foraging", []),
@@ -207,8 +215,9 @@ BOX1 = {"char": (4, 4, 798, 738), "world": (2658, 4, 3836, 738), "grid": (20, 40
         "glance": (880, 0, 1870, 600), "glance_mark": (1558, 165, 1857, 350), "card": (3240, 60, 3780, 700)}
 TOP2 = "w_c2/g14_radio_black.png"
 # picture 2's top: the 1.0 radio in Jon's hand (no 1.0 screen holds health, radio, note and moodle at once)
-BOX2 = {"radio": (84, 42, 465, 705), "says": (1680, 645, 2670, 705)}
-MARKS2 = [("radio", "A radio you can hold", "below_l"), ("says", "What it is saying", "below_l")]
+BOX2 = {"radio": (84, 42, 465, 705)}
+MARKS2 = [("radio", "A radio you can hold", "below_l")]
+SAYS2 = (1680, 650, 2670, 700)        # the radio's line, pasted at full size
 BOX3 = {"theme": (2424, 354, 3816, 1080), "card": (1868, 160, 2175, 245),
         "prompts": (1146, 693, 1779, 732), "wheel": (1640, 800, 2120, 1330)}
 MARKS3 = [("card", "A glance at what the hand is on", "below"), ("prompts", "Your controller's buttons", "below")]
