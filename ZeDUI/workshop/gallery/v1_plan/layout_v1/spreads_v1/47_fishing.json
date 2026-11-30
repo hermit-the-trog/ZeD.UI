@@ -20,12 +20,12 @@
     "p": "When the line goes in, the World window opens its *Fishing* tab: the rod, line, hook and bait, the water and the weather, the bait in your bags and your catch log. The rod in your hands is drawn above the belt, and its reel shows the tension on the line."
    },
    {
-    "at": 950
+    "at": 795
    },
    {
     "caption": [
      "Figure 47-1",
-     "Line in the water, and the *Fishing* tab."
+     "Line in the water."
     ]
    }
   ],
@@ -36,41 +36,22 @@
      0,
      0,
      3840,
-     2000
+     2160
     ],
-    "scale": 0.1224,
+    "scale": 0.16,
     "at": [
-     258,
-     408
+     266,
+     400
     ],
     "tape": [
      "t",
      "r"
     ]
-   },
-   {
-    "src": "~/Zomboid/Screenshots/gallery_t14/cin_lau_fishing.png",
-    "box": [
-     970,
-     76,
-     1814,
-     480
-    ],
-    "scale": 0.44,
-    "at": [
-     516,
-     680
-    ],
-    "closer": true,
-    "tape": [
-     "t",
-     "br"
-    ]
    }
   ],
   "marks": [
    {
-    "text": "The bobber, two tiles out.",
+    "text": "The rod in his hands, drawn above the belt, with its reel.",
     "pen": "blu",
     "at": [
      62,
@@ -79,43 +60,8 @@
     "maxw": 186,
     "to": [
      0,
-     1928,
-     1484
-    ]
-   },
-   {
-    "text": "Rod, line, hook and bait, each with its wear.",
-    "pen": "blu",
-    "at": [
-     270,
-     750
-    ],
-    "maxw": 230,
-    "to": [
-     [
-      1,
-      1102,
-      252
-     ],
-     [
-      1,
-      1106,
-      366
-     ]
-    ]
-   },
-   {
-    "text": "The water, the hour and the weather.",
-    "pen": "blu",
-    "at": [
-     270,
-     846
-    ],
-    "maxw": 230,
-    "to": [
-     1,
-     1016,
-     424
+     1500,
+     1780
     ]
    }
   ]
@@ -193,7 +139,7 @@
     ],
     "maxw": 160,
     "to": [
-     2,
+     1,
      1374,
      242
     ]
@@ -207,7 +153,7 @@
     ],
     "maxw": 190,
     "to": [
-     3,
+     2,
      1585,
      1744
     ]
