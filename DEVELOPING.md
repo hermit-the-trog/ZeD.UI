@@ -146,9 +146,10 @@ how to run it; none is needed to run the mod, only to change its pictures.
 
 ## How a build goes to the Workshop
 
-This is how the betas from 0.3.0-beta12 to 0.3.0-beta21c went up.
-`ZeDUI/tools/release/RELEASE_CHECKLIST.md` has the older, longer list (it still
-describes the game's own upload window); where the two differ, follow this page.
+This is how the betas from 0.3.0-beta12 to 0.3.0-beta21c went up, as updates of the
+beta item. Version 1.0 goes up a different way (below).
+`ZeDUI/tools/release/RELEASE_CHECKLIST.md` is the older, longer list, kept as the
+betas' history; where the two differ, follow this page.
 
 1. Open the cycle. Set `modversion=` in `42/mod.info` to the new version and the
    five corkboard lines in `42/media/lua/client/ZeD/MenuNote.lua` (ten characters
@@ -183,13 +184,40 @@ Gallery pictures go up by hand on the item page (Add/edit images). Steam adds ne
 pictures after the old ones, so to change the order, clear them and add them again
 in order.
 
-Version 1.0 goes up as a new Workshop item; 3824968485 stays the beta item.
-`make_vdf.py` is written for the beta item (its id and the `tester_*` file names),
-so for 1.0 it has to be pointed at the new item, the 1.0 page
-(`ZeDUI/workshop/description_1.0_v2.bbcode`, with `ZEDGUI_ID` filled in) and a
-1.0 change note, and `url=` in `42/mod.info` has to name the new item. The
-add-ons ZeD-GUI: Loadouts and ZeD-GUI: Multi-Slot go up with it, each from its own
-folder and page (`ZeDUI/workshop/addons/`).
+### Version 1.0
+
+1.0 is three Workshop items going up together, only on the maintainer's go: ZeD-GUI
+1.0 and ZeD-GUI: Loadouts as new items, and ZeD-GUI: Multi-Slot as an update of its
+item (3841153250). The beta item, 3824968485, stays up as the Unstable channel.
+`ZeDUI/tools/release/RELEASE_1_0_MAP.md` is the step order, with who does each step
+and how it is checked. `ZeDUI/tools/release/release_1_0.py` does the work that isn't
+a click on Steam; it never uploads and never signs in:
+
+- `check`, the dry run: the mods, the three repositories, the pages, the pictures,
+  the covers, the galleries and the threads. It must say READY.
+- `stage`: ZeD-GUI into `Zomboid/Workshop/ZeD-GUI` (`stage_workshop.ps1 -ItemFolder`)
+  and Loadouts into `Zomboid/Workshop/ZeD-Loadouts` (Loadouts' own
+  `tools/stage_workshop.py`), both Hidden, with the change notes in
+  `Zomboid/Lua/ZeD_workshop.txt`.
+- `ids`, after the first Upload of each new item: fills the new numbers into every
+  page and thread (`ZEDGUI_ID`, `ZEDGUI_LINK` and the Loadouts ones), points each
+  staged `mod.info`'s `url=` at its own item, re-stages Multi-Slot and writes the
+  finished pages to `ZeDUI/workshop/release_1_0/`.
+- `verify`, after the items go Public: reads Steam's public record of all four items.
+
+The two new items go up through the game's own Upload, because SteamCMD can't set a
+new item's tags: first Hidden, then a second Upload that carries the finished pages.
+Their galleries, threads and required item go on while they are Hidden, then they turn
+Public; Multi-Slot's update goes last, through SteamCMD. `make_vdf.py` is for the beta
+item only; nothing in 1.0 uses it.
+
+The 1.0 texts: ZeD-GUI's page `ZeDUI/workshop/description_1.0_v3.bbcode` and change
+note `changenote_1.0.0.txt`; Loadouts' change note
+`ZeDUI/workshop/addons/loadouts_changenote_1.0.0.txt`, with its page, gallery and
+Bug reports thread in the ZeD-Loadouts repository's `workshop/`; Multi-Slot's page in
+the ZeD-MultiSlot repository's `workshop/description.bbcode`; ZeD-GUI's discussion
+threads in `ZeDUI/workshop/steam_threads_1.0/`; and the beta's new first lines in
+`ZeDUI/workshop/unstable_top_1.0.bbcode`.
 
 ## Habits that keep the project safe
 

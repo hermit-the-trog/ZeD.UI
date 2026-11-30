@@ -9,25 +9,26 @@ Read this first, then STATE.md for what is true now. The Nov 11 version of this 
   TRANSLATE. The 1.0 pages, covers and the 70-picture gallery are done and merged.
 - **The plan (Hermit, Nov 29):** on Dec 1, or earlier once all is wrapped up, and only on his go, everything goes up
   together: ZeD-GUI 1.0 as a new Workshop item, ZeD-GUI: Loadouts as a new item (its code is public at
-  https://github.com/hermit-the-trog/ZeD-Loadouts, branch master; tag v1.0.0 at release), ZeD-GUI: Multi-Slot updated in place on
-  3841153250 without [BETA]. Until then the only work is compatibility testing; a game-breaking bug from the final QA pass
-  is fixed before release, everything else after.
+  https://github.com/hermit-the-trog/ZeD-Loadouts, branch master; tag v1.0.0 at release), ZeD-GUI: Multi-Slot updated in
+  place on 3841153250 without [BETA]. The beta item becomes "ZeD-GUI [UNSTABLE]". Until then the only work is
+  compatibility testing; a game-breaking bug from the final QA pass is fixed before release, everything else after.
 
-## Before the 1.0 upload
+## The 1.0 upload
 
-1. QA: the release test on main as it is now, at 4K and at 1280x800 (`ZeDUI/qa/RELEASE_TEST.md`), ZeD alone and ZeD
-   with Loadouts. The last full run (Nov 28, 61a7db4e4) predates eight merges; STATE.md lists them.
-2. Build: the upload route for a new item. `ZeDUI/tools/release/make_vdf.py` writes the beta item's id and reads the
-   `tester_*` files; 1.0 needs the new item, `description_1.0_v2.bbcode` and a change note (none exists yet). `url=` in
-   `42/mod.info` names the beta item.
-3. Build: stage (`stage_workshop.ps1 -DryRun`, then `-Version 1.0.0`) and the true staged check from `ZomboidStaged` at
-   4K and Deck size.
-4. Hermit: the go, then the SteamCMD line for each item. After the new item exists, fill `ZEDGUI_ID` and `ZEDGUI_LINK`
-   in the three pages and the add-on pages' links.
-5. After the upload: remove the staged Contents, tag `v1.0.0`, push the tag; README's Workshop link moves to the new
-   item; the beta page's "December 4" line is retired with it.
+`ZeDUI/tools/release/RELEASE_1_0_MAP.md` is the order, step by step, with who does each and how it is checked;
+`ZeDUI/tools/release/release_1_0.py` (check, stage, ids, verify) does the work that isn't a click on Steam. Where it
+stands on Nov 30:
 
-DEVELOPING.md, "How a build goes to the Workshop", has the steps the betas used.
+- Done: A (everything pushed in the three repositories), A2 (the release test, 16/16 at both sizes, de570a3d8) and B
+  (`release_1_0.py check` says READY).
+- Next: C, Build stages ZeD-GUI and Loadouts, both Hidden; D, Steam's copy of the beta moved aside so the game loads 1.0.
+- Then Hermit's go, about an hour at the PC: the two new items uploaded Hidden through the game's Workshop window, `ids`
+  fills in the new numbers, a second Upload with the finished pages, galleries, required item, threads, the animated
+  cover, Build's check while Hidden, Public, then Multi-Slot through SteamCMD and the beta renamed Unstable.
+- After: `release_1_0.py verify`, tag v1.0.0 in the three repositories, remove the staged Contents, put Steam's copy
+  back. README's Workshop link moves to the new item (Docs).
+
+DEVELOPING.md, "How a build goes to the Workshop", has the betas' steps and a summary of the 1.0 route.
 
 ## The sessions
 
@@ -40,8 +41,10 @@ DEVELOPING.md, "How a build goes to the Workshop", has the steps the betas used.
 
 ## Only Hermit can do these
 
-- Approve the pages, change notes and corkboard; give the upload go; run SteamCMD.
-- Add the gallery pictures on each item page by hand.
+- Approve the pages, change notes and corkboard; give the upload go.
+- At the go (RELEASE_1_0_MAP.md): press Upload in the game's Workshop window, set the required items, turn the new items
+  Public and rename the beta. The galleries and threads are his or Build's with screen control; the SteamCMD steps
+  (the animated cover, Multi-Slot) are Build's.
 - The open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4 (the version watermark, growing seasons, the FPS overlay, the
   multiplayer leftovers, the trims, split screen at 1.0, which release checks to run) have no answer in the repo.
 

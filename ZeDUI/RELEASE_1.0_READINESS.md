@@ -10,8 +10,8 @@ stands as written on Nov 17 and 18.
 | Item | Now | The check |
 |---|---|---|
 | 1. Other mods: one last pass over the most-subscribed mods | done: every top-1,000 Build 42 Workshop mod run with ZeD in game, Nov 28 to 29 | c817e8777, `ZeDUI/qa/audits/2026-11-28_top1000_b42.md` and `.csv` |
-| 1. Regression run | replaced by the release test (Nov 18): 16 scripts at 4K and 1280x800; last 16/16 Nov 28 | `ZeDUI/qa/RELEASE_TEST.md`, 61a7db4e4 |
-| 1. The Workshop page | the 1.0 pages approved by the director Nov 29 | 56e73e7ca |
+| 1. Regression run | replaced by the release test (Nov 18): 16 scripts at 4K and 1280x800; 16/16 on Nov 30 after the last merge | `ZeDUI/qa/RELEASE_TEST.md`, de570a3d8 |
+| 1. The Workshop page | the 1.0 pages approved by the director Nov 29, his revision of ZeD-GUI's Nov 30 (`description_1.0_v3.bbcode`); the 1.0 change notes written | 56e73e7ca, 2f8cabb5c, 5f31b9bea |
 | 2b. Beta 20 | uploaded Nov 18; then beta 21, 21a, 21b and 21c (Nov 22), the last beta | tags `v0.3.0-beta20` to `v0.3.0-beta21c` |
 | 2b. The 1.0 gallery | done, fishing included: 70 pictures in `ZeDUI/workshop/gallery/upload_1_0`, merged Nov 30 | 81b6629b1 (fishing), be804e69a |
 | 2b. The fact page | in the upload set as Before You Install | 4b101c267 |
