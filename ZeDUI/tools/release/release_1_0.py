@@ -44,7 +44,7 @@ LINK = "https://steamcommunity.com/sharedfiles/filedetails/?id="
 
 ITEMS = {
     "zed": dict(folder="ZeD-GUI", title="ZeD-GUI", tags="Build 42;Interface;QoL",
-                page=os.path.join(WSD, "description_1.0_v2.bbcode"),
+                page=os.path.join(WSD, "description_1.0_v3.bbcode"),
                 preview=os.path.join(WSD, "thumbnail", "year_1993_dark_512.png"),
                 gif=os.path.join(WSD, "thumbnail", "year_1993_dark_animated.gif"),
                 gallery=os.path.join(WSD, "gallery", "upload_1_0")),
@@ -95,7 +95,9 @@ def fill(text, zed_id, lo_id):
 
 
 def placeholders(text):
-    return sorted(set(re.findall(r"\b(ZEDGUI_(?:LINK|ID)|LOADOUTS_(?:LINK|ID))\b", text)))
+    found = set(re.findall(r"\b(ZEDGUI_(?:LINK|ID)|LOADOUTS_(?:LINK|ID))\b", text))
+    found |= set(re.findall(r"\[KEY\]|\bTODO\b|\bTBD\b", text))      # words the writer left to fill
+    return sorted(found)
 
 
 # ---------------------------------------------------------------------------------------------------------------- check
