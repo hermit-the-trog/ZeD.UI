@@ -5,4 +5,4 @@ gallery_v2_world.lua | wld | timeout=60
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120
 gallery_hidecon.lua | hcn | timeout=60
-gallery_v2_fogtest.lua | fgt | timeout=120
+gallery_v2_fogtest.lua | fgt | timeout=180

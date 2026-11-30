@@ -277,6 +277,55 @@ local function placeWatch()
 end
 Events.OnTick.Add(placeWatch)
 
+-- GAL_VANTAGE(onDone): the director, Nov 29: "If you go up onto a rooftop, or the highest vantage point, is the easiest
+-- way to clear the cloud vision." A new world draws every roof and upper floor Jon has not seen as black cloud. This
+-- takes him up to the highest floor within 20 squares (a roof or a top storey, up to the 5th level), turns him round
+-- twice there over two seconds, waits three more, and brings him back where he stood, facing as he was; then onDone().
+-- Logged "ZEDQA wld vantage". Scripts call it only where they wait for a place to settle (see gallery_v2_home_*.lua).
+local V = nil
+function GAL_VANTAGE(onDone)
+    local p = getPlayer()
+    if not p or V then if onDone then onDone() end; return end
+    local px, py, pz = math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ())
+    local best = nil
+    for z = 5, 1, -1 do
+        if best then break end
+        local bd = nil
+        for x = px - 20, px + 20 do
+            for y = py - 20, py + 20 do
+                local sq = getCell():getGridSquare(x, y, z)
+                if sq and sq:isSolidFloor() and sq:isFree(false) then
+                    local d = math.abs(x - px) + math.abs(y - py)
+                    if not bd or d < bd then bd = d; best = { x = x, y = y, z = z } end
+                end
+            end
+        end
+    end
+    if not best then say("vantage: no upper floor within 20 squares"); if onDone then onDone() end; return end
+    V = { back = { x = p:getX(), y = p:getY(), z = p:getZ(), dir = p:getDir() }, t = 0, done = onDone, at = best }
+    p:setX(best.x + 0.5); p:setY(best.y + 0.5); p:setZ(best.z)
+    p:setLastX(best.x + 0.5); p:setLastY(best.y + 0.5); p:setLastZ(best.z)
+    say(string.format("vantage: up to %d,%d level %d (from %d,%d)", best.x, best.y, best.z, px, py))
+    local function vt()
+        V.t = V.t + 1
+        local pl = getPlayer()
+        if V.t % 4 == 0 and V.t <= 128 then pcall(function() pl:setDir(IsoDirections[DIRS[((V.t / 4 - 1) % #DIRS) + 1]]) end) end
+        if V.t >= 300 then
+            Events.OnTick.Remove(vt)
+            local b = V.back
+            pl:setX(b.x); pl:setY(b.y); pl:setZ(b.z); pl:setLastX(b.x); pl:setLastY(b.y); pl:setLastZ(b.z)
+            pcall(function() pl:setDir(b.dir) end)
+            W.last = { x = b.x, y = b.y }   -- (the return is not a new place: no second spin)
+            local cb = V.done
+            V = nil
+            say("vantage: back down")
+            if cb then cb() end
+        end
+    end
+    W.last = { x = best.x + 0.5, y = best.y + 0.5 }
+    Events.OnTick.Add(vt)
+end
+
 -- GAL_GO(x, y, dir, label): a real place for the older capture sets. zedqa_prelude.lua starts every run on the Irvington
 -- drag strip, an empty test ground (the director, Nov 29: "real places", "Make the shots interesting"); a one-line place
 -- file after this one in a manifest (gallery_v2_home_*.lua) moves Angel to a place in West Point, and ZEDQA_HOME (called
