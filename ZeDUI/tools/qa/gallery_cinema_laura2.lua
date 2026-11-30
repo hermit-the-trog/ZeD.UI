@@ -68,6 +68,8 @@ local function findShore(cx, cy, r, only)
 end
 
 local function dress()
+    -- (Nov 30 2026: the 1.0 gallery's character is Jon Zomboid, kept as he is; gallery_v2_fish_jon.lua sets CLAU2_JON)
+    if CLAU2_JON then S.say("Jon Zomboid kept as he is"); return end
     pcall(function() local d = p:getDescriptor(); d:setForename("Laura"); d:setSurname("Craft") end)
     C.dress({ "Base.Vest_DefaultTEXTURE_TINT", "Base.Shorts_OliveDrabLong", "Base.Shoes_HikingBoots", "Base.HolsterDouble",
               "Base.WristWatch_Left_DigitalBlack" }, nil, { "Base.Bullets9mm", "Base.Lighter", "Base.WaterBottle" })
@@ -98,10 +100,12 @@ local function zoomIn(S, target)
     S.step(90, function() S.say("zoom " .. tostring(C.core:getZoom(0))) end)
 end
 -- (Nov 11 2026, plan v2 shot 7: her movie's look, Light + Teal; both windows, the World window on the left)
-S.step(5, function() C.look("light", "teal"); C.noWindows(); pcall(function() p:setGodMod(true) end) end)
+S.step(5, function() if not CLAU2_JON then C.look("light", "teal") end; C.noWindows(); pcall(function() p:setGodMod(true) end) end)
 S.step(5, function() C.time(11.0); C.clearSky() end)
 
 -- ---------------------------------------------------------------------------------------------- 1: forage
+-- (Nov 30 2026: CLAU2_ONLY = "fishing" skips the forage shot)
+if CLAU2_ONLY ~= "fishing" then
 local SPOTS = { { 8800, 10800 }, { 9500, 11600 }, { 10300, 12000 }, { 8200, 9800 } }
 for k = 1, #SPOTS do
     S.step(5, function() if site then return end; C.moveTo(SPOTS[k][1], SPOTS[k][2], 0) end)
@@ -219,11 +223,13 @@ S.step(10, function()
     if CLAU2_PACK then pcall(function() p:removeWornItem(CLAU2_PACK, false); p:getInventory():Remove(CLAU2_PACK) end) end
     CLAU2_PACK = nil
 end)
+end   -- (CLAU2_ONLY ~= "fishing")
 
 -- CLAU2_ONLY = "forage" (gallery_cinema_laura2_forage.lua, run before this): the forage shot alone
 if CLAU2_ONLY == "forage" then S.step(5, function() S.say("DONE") end); S.run(); return end
 -- ---------------------------------------------------------------------------------------------- 2: fishing
-local WSPOTS = { { 13933, 4563 }, { 6600, 5450 }, { 6150, 5550 }, { 7800, 5200 }, { 8500, 6000 }, { 10000, 6300 }, { 12000, 6900 } }
+local WSPOTS = CLAU2_JON and { { 12000, 6900 }, { 11700, 6620 }, { 12050, 6560 }, { 12350, 6850 }, { 11150, 6950 }, { 11600, 7350 }, { 13933, 4563 } }
+    or { { 13933, 4563 }, { 6600, 5450 }, { 6150, 5550 }, { 7800, 5200 }, { 8500, 6000 }, { 10000, 6300 }, { 12000, 6900 } }
 for pass = 1, 2 do
     for k = 1, #WSPOTS do
         S.step(5, function() if water then return end; C.moveTo(WSPOTS[k][1], WSPOTS[k][2], 0) end)
