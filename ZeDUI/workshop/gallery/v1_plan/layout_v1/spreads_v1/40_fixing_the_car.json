@@ -17,7 +17,7 @@
     ]
    },
    {
-    "p": "The pickup is short a tire. Angel fits one at the pumps, from the *Vehicle* tab of the *World* window."
+    "p": "The pickup is short a tire. Jon fits one at the pumps, from the *Vehicle* tab of the *World* window."
    },
    {
     "p": "The *Vehicle* tab opens when you are next to a car. The parts are listed on the left, by section; a part that has to come off before another is listed with the other part under it. Click a part and its card opens on the right: its condition, its type and where the work is done. Under the card, *From your bags and nearby* lists the parts that fit, with their condition and where they are. Pick one and click *Install*, at the foot of the tab."
@@ -32,7 +32,7 @@
     ]
    },
    {
-    "p": "The front right tire of the pickup is missing. Angel has an old tire in his inventory, at 100 percent condition; the other two kinds of tire are not nearby."
+    "p": "The front right tire of the pickup is missing. Jon has an old tire in his inventory, at 100 percent condition; the other two kinds of tire are not nearby."
    }
   ],
   "prints": [

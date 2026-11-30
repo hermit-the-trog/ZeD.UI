@@ -17,7 +17,7 @@
     ]
    },
    {
-    "p": "Angel boards up the front window of the station. You barricade a window from its context menu, which ZNIX draws as a strip of buttons at the pointer with a label above it. Figure 34-1 shows the strip, and Table 34-1 lists its parts."
+    "p": "Jon boards up the front window of the station. You barricade a window from its context menu, which ZNIX draws as a strip of buttons at the pointer with a label above it. Figure 34-1 shows the strip, and Table 34-1 lists its parts."
    },
    {
     "h2": "To Barricade a Window"
@@ -81,7 +81,7 @@
     "h2": "The Action Bar"
    },
    {
-    "p": "While the job runs, the action bar over your character names the action and shows the step and the percent. A barricade goes up in steps: in Figure 34-1, Angel is on step 2 of 3, at 40 percent."
+    "p": "While the job runs, the action bar over your character names the action and shows the step and the percent. A barricade goes up in steps: in Figure 34-1, Jon is on step 2 of 3, at 40 percent."
    },
    {
     "p": "The bar fills as the job goes on, and dividers in it mark the steps."
@@ -98,7 +98,7 @@
    {
     "caption": [
      "Figure 34-1",
-     "The context menu on the front window, top, and the action bar while Angel barricades it, bottom."
+     "The context menu on the front window, top, and the action bar while Jon barricades it, bottom."
     ]
    }
   ],

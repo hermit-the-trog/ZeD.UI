@@ -31,6 +31,7 @@ checkout's untracked `layout_v1/spreads_v1` (the original).
   exercise is described as what the foot shows with no injury.
 - Context menus (12) and the Equipment tab (13): *Save to loadout* and the *Loadouts* fold are gone (they come with
   the add-on).
+- The walkthrough's survivor is Jon Zomboid, not Angel Cross (the director, Nov 29: Angel was the beta player), in every chapter, the fact page and the Loadouts page.
 - The story's car is the pickup, not the station wagon (38, 40, 41).
 - Foraging (37): the zone tag reads summer, not winter.
 - Before You Install (the fact page): "Gadgets can be drawn as the real thing or as plain cards" became the Style line.
