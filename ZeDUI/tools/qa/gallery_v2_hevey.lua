@@ -1,7 +1,7 @@
 -- ZeDUI/tools/qa/gallery_v2_hevey.lua  (Nov 30 2026, QA; tag hvy): the "Hevey Dewis" headshot for the desk's band poster
 -- (Build, relaying Hermit: "take a headshot of the character, styled to look like Huey Lewis. I mean, Hevey Dewis").
--- On the gallery world (reset after): Jon restyled 1983, medium feathered brown hair (the game's "Donny", then "Fabian"),
--- clean shaven, a denim collared shirt, nothing else worn above the waist (no hat, glasses or bags). His own 3D model
+-- On the gallery world (reset after): Jon restyled 1983, short feathered brown hair (the game's LeftParting, Short, Fresh, Mullet),
+-- clean shaven, a light blue collared shirt (the formal shirt tinted), nothing else worn above the waist (no hat, glasses or bags). His own 3D model
 -- drawn full screen by the game's ISUI3DModel (as ZeD_HairBeard.lua's preview: zoom 17, y offset -0.86, head and
 -- shoulders, not isometric) on a flat light grey ground; nothing else on screen. Pictures hevey_<hair>_<facing>.png:
 -- S face on, SW and SE a little turned. grep "ZEDQA hvy".
@@ -30,12 +30,17 @@ pcall(function() p:setPrimaryHandItem(nil); p:setSecondaryHandItem(nil) end)
 pcall(function() p:clearAttachedItems() end)
 local shirt = nil
 pcall(function()
-    shirt = p:getInventory():AddItem("Base.Shirt_Denim")
+    -- (Nov 30 2026, Build's brief: a light blue collared shirt) the game's tintable formal shirt, tinted light blue
+    shirt = p:getInventory():AddItem("Base.Shirt_FormalTINT")
+    pcall(function() shirt:getVisual():setTint(ImmutableColor.new(0.62, 0.76, 0.90, 1)) end)
+    pcall(function() shirt:setColor(Color.new(0.62, 0.76, 0.90, 1)) end)
+    pcall(function() shirt:synchWithVisual() end)
     p:setWornItem(shirt:getBodyLocation(), shirt)
 end)
 pcall(function() local j = p:getInventory():AddItem("Base.Trousers_Denim"); p:setWornItem(j:getBodyLocation(), j) end)
 say("worn taken off: " .. #worn .. " | shirt " .. tostring(shirt and shirt:getFullType()))
-dress("Donny")
+local HAIRS = { "LeftParting", "Short", "Fresh", "Mullet" }   -- (Nov 30: short feathered 80s styles; Donny and Fabian read as a bowl and long hair)
+dress(HAIRS[1])
 -- the stage: a flat light grey ground and the model over the whole screen, on top of everything
 pcall(function() if ZeD_CharacterWindow and ZeD_CharacterWindow.isOpen() then ZeD_CharacterWindow.toggleBothPaired(0) end end)
 local bg = ISPanel:new(0, 0, W, H)
@@ -55,6 +60,17 @@ m:setYOffset(-0.86)
 m:setXOffset(0)
 m:setDirection(IsoDirections.S)
 m:addToUIManager()
+-- (Nov 30 2026: a HUD button drew over his shirt in every picture: everything else on screen hidden for the run)
+local hidden = {}
+pcall(function()
+    local ui = UIManager.getUI()
+    for i = 0, ui:size() - 1 do
+        local e = ui:get(i)
+        if e ~= bg.javaObject and e ~= m.javaObject and e:isVisible() then hidden[#hidden + 1] = e end
+    end
+    for _, e in ipairs(hidden) do e:setVisible(false) end
+end)
+say("other UI hidden: " .. #hidden)
 local function front()
     pcall(function() bg:bringToTop() end)
     pcall(function() m:bringToTop() end)
@@ -63,7 +79,7 @@ end
 local Q, qi, wait = {}, 0, 0
 local function step(n, fn) Q[#Q + 1] = { n = n, fn = fn } end
 step(30, function() m:setCharacter(p) end)
-for _, hair in ipairs({ "Donny", "Fabian" }) do
+for _, hair in ipairs(HAIRS) do
     step(20, function() dress(hair); m:setCharacter(p) end)
     for _, d in ipairs({ "S", "SW", "SE" }) do
         step(10, function() m:setDirection(IsoDirections[d]) end)
@@ -74,6 +90,7 @@ step(10, function()
     pcall(function() m:removeFromUIManager() end)
     pcall(function() bg:removeFromUIManager() end)
     pcall(function() Mouse.setCursorVisible(true) end)
+    for _, e in ipairs(hidden) do pcall(function() e:setVisible(true) end) end
     say("the stage taken down (the gallery world is reset after the run)")
     say("DONE")
 end)
