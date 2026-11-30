@@ -1,0 +1,16 @@
+# ZeDUI/tools/qa/gallery_v2_garage.txt  (Nov 30 2026, QA): the 1.0 gallery's Vehicle tab pair (zqa_m79_*_2_hover_row and
+# _6_card_brake_step) alone, gallery_v1_c2.txt without the house and street parts. The hover needs the REAL pointer:
+# run it with release_check_mouse.ps1 beside the game (scratchpad garage_run.ps1); w_c2's run had none, the row was not lit.
+zedqa_prelude.lua | pre | timeout=120
+gallery_v2_world.lua | wld | timeout=240
+gallery_v2_tidy.lua | tdy | timeout=60   # (Nov 29 2026: GAL_TIDY, broken furniture pieces taken away at each place)
+zedqa_pin_windows.lua | pnw | timeout=60
+gallery_b11_look.lua | g14l | timeout=60
+gallery_daylight.lua | day | timeout=120
+gallery_b10_glasses.lua | gls | timeout=60
+gallery_hidecon.lua | hcn | timeout=60
+gallery_unload.lua | unl | timeout=60
+gallery_v1_c2_common.lua | gv1c | timeout=60
+gallery_v1_c2_garage.lua | gv1g | timeout=1800
+gallery_reload.lua | rel | timeout=60
+gallery_t14_end.lua | g14e | timeout=60
