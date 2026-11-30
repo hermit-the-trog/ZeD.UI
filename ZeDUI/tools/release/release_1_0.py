@@ -56,7 +56,7 @@ ITEMS = {
                      gallery=os.path.join(MODS, "ZeD-Loadouts", "workshop", "gallery"),
                      threads=os.path.join(MODS, "ZeD-Loadouts", "workshop", "threads")),
     "multislot": dict(folder="ZeD-MultiSlot", title="ZeD-GUI: Multi-Slot",
-                      page=os.path.join(WSD, "addons", "multislot_description_1.0.bbcode"),
+                      page=os.path.join(MS_REPO, "workshop", "description.bbcode"),   # its own repo owns it (Nov 30)
                       preview=os.path.join(WSD, "thumbnail", "addons", "multislot_512.png")),
 }
 
