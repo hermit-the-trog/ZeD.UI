@@ -243,9 +243,9 @@ local function placeWatch()
     W.t = W.t + 1
     local x, y = p:getX(), p:getY()
     if W.last and (math.abs(W.last.x - x) > 4 or math.abs(W.last.y - y) > 4) and not p:getVehicle() then
-        -- a new part of town (60+ squares from every lookout so far): the rooftop look, once; a shorter move: the spin
+        -- a new part of town (30+ squares from every lookout so far): the rooftop look, once; a shorter move: the spin
         local far = true
-        for _, a in ipairs(W.areas) do if math.abs(a.x - x) < 60 and math.abs(a.y - y) < 60 then far = false end end
+        for _, a in ipairs(W.areas) do if math.abs(a.x - x) < 30 and math.abs(a.y - y) < 30 then far = false end end   -- (30: the West Point house, 45 from the Fossoil, gets its own look)
         if far and not V and W.t > 30 and not GAL_NO_LOOK then
             -- three seconds for the place to load before the look (the first try ran at once and found nothing loaded)
             W.areas[#W.areas + 1] = { x = x, y = y }
