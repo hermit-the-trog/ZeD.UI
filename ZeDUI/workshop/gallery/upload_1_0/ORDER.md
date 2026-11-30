@@ -17,11 +17,11 @@ Four full-screen pictures, the cover, then the book (title, contents, the fact p
 | 7 | `00g_contents.jpg` | the contents | 1920x1080, 618 KB, q92 4:4:4 |
 | 8 | `00h_before_install.jpg` | Before You Install: the fact page and ZeD setup | 1920x1080, 620 KB, q92 4:4:4 |
 | 9 | `01_hero.jpg` | chapter 1 | 1920x1080, 614 KB, q92 4:4:4 |
-| 10 | `02_desk.jpg` | chapter 2 | 1920x1080, 579 KB, q92 4:4:4 |
+| 10 | `02_desk.jpg` | chapter 2 | 1920x1080, 578 KB, q92 4:4:4 |
 | 11 | `03_options_menu.jpg` | chapter 3 | 1920x1080, 561 KB, q92 4:4:4 |
 | 12 | `04_sandbox_ingame.jpg` | chapter 4 | 1920x1080, 579 KB, q92 4:4:4 |
 | 13 | `05_mod_manager.jpg` | chapter 5 | 1920x1080, 593 KB, q92 4:4:4 |
-| 14 | `06_mod_settings.jpg` | chapter 6 | 1920x1080, 641 KB, q92 4:4:4 |
+| 14 | `06_mod_settings.jpg` | chapter 6 | 1920x1080, 642 KB, q92 4:4:4 |
 | 15 | `07_turn_off.jpg` | chapter 7 | 1920x1080, 636 KB, q92 4:4:4 |
 | 16 | `08_load_order.jpg` | chapter 8 | 1920x1080, 637 KB, q92 4:4:4 |
 | 17 | `09_inventory_compare.jpg` | chapter 9 | 1920x1080, 715 KB, q92 4:4:4 |
