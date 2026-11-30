@@ -69,6 +69,10 @@
     (e.g. ZeDUI/workshop/gallery/thumb_512_beta.png: red is a test build, yellow the beta, green the release;
     the game takes a square PNG of 256 or 512).
 
+.PARAMETER ItemFolder
+    The folder in Zomboid/Workshop to stage into (default ZeD-UI, the beta item 3824968485). 1.0 is a new item and
+    stages into ZeD-GUI (Nov 30 2026), so nothing staged for 1.0 sits beside the beta's workshop.txt and its id.
+
 .EXAMPLE
     & %USERPROFILE%/Zomboid/mods/ZeD-UI/ZeDUI/tools/release/stage_workshop.ps1 -DryRun
 .EXAMPLE
@@ -84,7 +88,8 @@ param(
     [string]$Description,
     [string]$ChangeNote,
     [string]$Title,
-    [string]$Preview
+    [string]$Preview,
+    [string]$ItemFolder = 'ZeD-UI'
 )
 
 Set-StrictMode -Version Latest
@@ -97,7 +102,8 @@ $ModRoot   = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))       
 $ModFolder = Split-Path $ModRoot -Leaf                                            # ZeD-UI
 $Zomboid   = [IO.Path]::GetFullPath((Join-Path $ModRoot '../..'))                 # .../Zomboid
 $WsRoot    = Join-Path $Zomboid 'Workshop'
-$ItemName  = 'ZeD-UI'
+$ItemName  = $ItemFolder                                                          # 'ZeD-UI' (the beta item) or 'ZeD-GUI' (1.0)
+if ($ItemName -notmatch '^[A-Za-z0-9._-]+$') { Write-Host "REFUSED: -ItemFolder is a folder name in Zomboid/Workshop" -ForegroundColor Red; exit 1 }
 $Item      = Join-Path $WsRoot $ItemName
 $Contents  = Join-Path $Item 'Contents'
 $Stage     = Join-Path $Contents (Join-Path 'mods' $ModFolder)
