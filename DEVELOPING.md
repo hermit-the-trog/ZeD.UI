@@ -2,8 +2,9 @@
 
 One page for whoever maintains this next. It says what the project needs, where the
 parts are, how to check a change in the game and how a build goes to the Workshop.
-It was written on October 28, 2026 against Build 42.22; the game moves, so check
-dates on anything that looks stale.
+It was written on October 28, 2026 against Build 42.22 and brought up to date on
+November 30, 2026, before version 1.0; the game moves, so check dates on anything
+that looks stale.
 
 ## What the project is
 
@@ -11,25 +12,33 @@ A Project Zomboid Build 42 mod, Lua only. The game loads it from
 `Zomboid/mods/ZeD-UI/42/` (mod id `ZeD_UI`, never change it: saves and server
 configs name it). Everything else in the repository is the workshop around the mod:
 documents, tools, tests and the Workshop texts. The Workshop upload ships only
-`42/` and `common/`, plus the small helper mod `ZeDUI/picks_mod/ZeD_Picks`.
+`42/` (and `common/` if there ever is one), plus the small helper mod
+`ZeDUI/picks_mod/ZeD_Picks`.
 
 Layout, from the root:
 
-- `42/media/lua/client/ZeD/` is the mod: about 140 files, one per window, tab, HUD
-  part or screen, with `Overrides/` holding the hooks into the game's own screens
-  and `ZeD_*` the ZeD surfaces. `shared/ZeD/` holds the tokens and icon tables.
-  `QABridge.lua` is the test bridge (below) and is left out of uploads.
+- `42/media/lua/client/ZeD/` is the mod: about 260 files, one per window, tab, HUD
+  part or screen, with `Overrides/` holding the hooks into the game's own screens,
+  `ModSupport/` one file per supported mod and `ZeD_*` the ZeD surfaces.
+  `shared/ZeD/` holds the tokens and icon tables. `QABridge.lua` is the test
+  bridge (below) and is left out of uploads.
 - `42/media/textures/ZeD/` is the pixel art, `42/media/fonts/` the baked fonts.
 - `ZeDUI/tools/` are the kits that make the art and fonts, run the tests and stage
   a build. `ZeDUI/qa/` holds test reports and captures. `ZeDUI/workshop/` holds
   every Workshop description, change note and gallery card.
+  `ZeDUI/PUNCH_LIST.md` is the work queue between the build and QA sessions.
+- `docs/` holds everything written about the mod: `docs/specs/` (one
+  specification per system), `docs/reference/` (`HOOK_MAP.md`, every place the
+  mod hooks the game and how; `GLOSSARY.md`, the project's words;
+  `PZAPI-KNOWLEDGE-BANK.md`, the engine quirks met so far), `docs/ADDON_API.md`
+  (the plug-in points for add-ons), and dated plans, handoffs and an archive.
+  `docs/README.md` is its index.
 - The documents at the root: `STATE.md` (what is true now, rewritten at every
-  close-out), `HOOK_MAP.md` (every place the mod hooks the game, and how),
-  `GLOSSARY.md` (the project's words), the `*_SPEC.md` files (one per system),
-  `TRANSLATING.md` (how text and translations work), `LICENSE` and `SUCCESSORS`.
+  close-out), `NEXT_SESSION_HANDOFF.md` (what to do next), `TRANSLATING.md` (how
+  text and translations work), `WATCH_ADDON_GUIDE.md`, `LICENSE` and `SUCCESSORS`.
 
-Start with `STATE.md`, then `HOOK_MAP.md`. The specs explain the why of a
-system before you change its how.
+Start with `STATE.md`, then `docs/reference/HOOK_MAP.md`. The specs explain the
+why of a system before you change its how.
 
 ## What you need on the machine
 
@@ -42,7 +51,7 @@ Nothing is installed by a package manager; these are the things the tools call.
 | Python 3.12 or newer with numpy, Pillow and scipy | the art and font kits, the gallery cards, the preview picture | `lupa` is optional: the dashboard tests fall back to a Lua executable |
 | A Lua 5.1 or LuaJIT executable | syntax-checking a file without starting the game | any `lua.exe` will do: `lua -e "assert(loadfile('path.lua'))"` |
 | JDK 19 or newer (`javap`) | reading the game's engine API from `projectzomboid.jar` | optional, for engine questions: `javap -cp projectzomboid.jar zombie.ui.UIManager` |
-| A 3840 x 2160 screen | the regression runs fullscreen at 4K, UI scale 1.75x | 1080p windowed is a fallback (`-Mode windowed`), not the standard |
+| A 3840 x 2160 screen | the release test runs fullscreen at 4K, UI scale 1.75x, then in a true 1280 x 800 window (the Steam Deck's size) | other sizes are windowed runs (`-Mode windowed -Width -Height`) |
 
 The game must be launched with `-debug` for any test: the bridge is inert
 without it. Put `-debug` in the Steam launch options, or start
@@ -68,14 +77,30 @@ QA save is missing, `zedqa_new_qa_save.lua` builds it (run at the main menu, the
 once in game). Its `mods.txt` must list `mod = ZeD_UI,` or the bridge never arms
 in the world.
 
-**The regression.** `pwsh -File ZeDUI/tools/qa/zedqa_run.ps1` runs every script in
-`ZeDUI/tools/qa/regression.txt` through the bridge, fullscreen at 4K, and writes a
-Markdown report to `ZeDUI/qa/regression/`. It must end with exit code 0 before an
-upload. A full run takes about three quarters of an hour; for one change, run only the scripts
-that cover it (`-Manifest` with a short manifest file: see the small `*.txt` files
-beside the scripts for the format). Run the full set before every upload, after
-every game update, and after a change to shared plumbing such as the window
-library or the tokens.
+**The runner.** `pwsh -File ZeDUI/tools/qa/zedqa_run.ps1 -Manifest <file>` runs
+every script a manifest names through the bridge and writes a Markdown report to
+`ZeDUI/qa/regression/`. Without `-Manifest` it runs `ZeDUI/tools/qa/regression.txt`.
+For one change, run only the scripts that cover it (see the small `*.txt` files
+beside the scripts for the format). Set `$env:ZEDQA_NOSTEAM = "1"` first: the
+runner then starts the game with `-nosteam`, so a Workshop copy of ZeD that the
+Steam account is subscribed to can't shadow the dev mod, which alone has the
+bridge.
+
+**The release test.** `ZeDUI/qa/RELEASE_TEST.md` is the test every build must pass
+before it goes up (since Nov 18 2026; it replaced the old main run, now in
+`ZeDUI/tools/qa/retired/`). Its manifest is `ZeDUI/tools/qa/release_test.txt`: one
+`rt_*.lua` script per area (windows, inventory, cards, menus, HUD, vehicles, media,
+the pad, the system, the add-on hooks), built on the kit `rt_kit.lua`, every check
+a PASS or FAIL line. It runs twice, and both runs must be all PASS:
+
+    pwsh -File ZeDUI/tools/qa/zedqa_run.ps1 -Manifest ZeDUI/tools/qa/release_test.txt -Mode fullscreen4k -Report release_test_4k
+    pwsh -File ZeDUI/tools/qa/zedqa_run.ps1 -Manifest ZeDUI/tools/qa/release_test.txt -Mode windowed -Width 1280 -Height 800 -Report release_test_deck
+
+About ten minutes a size. Run it before every upload, after every game update, and
+after a change to shared plumbing such as the window library or the tokens. A new
+feature's check goes into the `rt_` script for its area, never into a new
+picture-only script. The main menu, multiplayer, animals and other mods have their
+own runs (see RELEASE_TEST.md).
 
 **Main-menu tests** (mods screen, prompts, wallpaper, Workshop window) use
 `zedqa_menu_mods_run.ps1 -ModList <file> -Script <lua> -Tag <tag>`;
@@ -95,8 +120,9 @@ included, and the Lua debugger's Break On Error is on again at every launch.
 replaced at every start, so copy it before relaunching. Kahlua, the game's Lua,
 counts every local in a function against a limit of 200 under `-debug`, and
 closures capture names at creation: forward declarations go above the function
-that uses them. The engine quirks the project has met are in `HOOK_MAP.md` and the
-specs; read the matching one before touching a hook.
+that uses them. The engine quirks the project has met are in
+`docs/reference/HOOK_MAP.md`, `docs/reference/PZAPI-KNOWLEDGE-BANK.md` and the
+specs in `docs/specs/`; read the matching one before touching a hook.
 
 ## How the art and fonts are made
 
@@ -120,24 +146,50 @@ how to run it; none is needed to run the mod, only to change its pictures.
 
 ## How a build goes to the Workshop
 
-`ZeDUI/tools/release/RELEASE_CHECKLIST.md` is the full list; the shape is:
+This is how the betas from 0.3.0-beta12 to 0.3.0-beta21c went up.
+`ZeDUI/tools/release/RELEASE_CHECKLIST.md` has the older, longer list (it still
+describes the game's own upload window); where the two differ, follow this page.
 
-1. Full regression, exit code 0. Commit everything that should go up.
-2. `pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -Version 0.2.0-tN` stages
-   the mod into `Zomboid/Workshop/ZeD-UI/Contents` and stamps the version. It
-   leaves out tools, notes, test art and the bridge, and copies `LICENSE` in as
-   `42/media/LICENSE.txt`. `-DryRun` shows what would go up.
-3. Write the build's description (`ZeDUI/workshop/tester_description_<version>.bbcode`)
-   into the `description=` lines of `Zomboid/Workshop/ZeD-UI/workshop.txt`, and the
-   change note (`tester_changenote_<version>.txt`) into `Zomboid/Lua/ZeD_workshop.txt`.
-   Steam's limit is 8,000 characters including 58 the game adds.
-4. Start Steam, start the game without `-debug`, open Workshop from the desk and
-   press Upload. `workshop.txt` holds the item id: never delete it, or the next
-   upload creates a second item.
-5. Remove `Contents` afterwards (the staged copy shadows the dev mod) and tag the
-   commit: `git tag -a v0.2.0-tN -m "Tester build 0.2.0-tN, uploaded <date>"`.
+1. Open the cycle. Set `modversion=` in `42/mod.info` to the new version and the
+   five corkboard lines in `42/media/lua/client/ZeD/MenuNote.lua` (ten characters
+   each, capitals), and show both to the maintainer before committing. The
+   corkboard's heading reads the version from `mod.info`.
+2. Write the change note (`ZeDUI/workshop/tester_changenote_<version>.txt`, what
+   changed since the last upload) and the page
+   (`ZeDUI/workshop/tester_description_<version>.bbcode`, started from the last
+   one). Steam refuses a page over 8,000 characters.
+3. Run the release test at both sizes (above): all PASS. Commit everything that
+   should go up; the stage script copies files as they are on disk.
+4. Stage. `pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -DryRun` lists what
+   would go up and what is left out; then run it with `-Version <version>`. It
+   rebuilds `Zomboid/Workshop/ZeD-UI/Contents`, leaves out tools, notes, test art
+   and the bridge, and copies `LICENSE` in as `42/media/LICENSE.txt`.
+   `Zomboid/Workshop/ZeD-UI/workshop.txt` holds the item id: never delete it.
+5. Test the staged copy from its own cache folder (`-cachedir` pointing at a
+   `ZomboidStaged` folder): in the normal cache folder the dev copy in
+   `Zomboid/mods` wins over the staged one, since both have the same mod id.
+6. Upload with SteamCMD. `py ZeDUI/tools/release/make_vdf.py <version>` writes
+   `%TEMP%\zed_upload_3824968485.vdf` with the page, the change note, the staged
+   `Contents` and the animated cover
+   (`ZeDUI/workshop/thumbnail/year_1993_dark_animated.gif`). The maintainer runs
+   `steamcmd +login <account> +workshop_build_item <that file> +quit` on their own
+   go. SteamCMD's login signs the Steam app out on that PC; sign it back in before
+   using the Workshop page.
+7. Afterwards: remove `Contents` (the staged copy shadows the dev mod), tag the
+   commit (`git tag -a v<version> -m "<version>, uploaded <date>"`) and push the
+   tag.
 
-Gallery pictures go up by hand on the item page; the game uploads only the preview.
+Gallery pictures go up by hand on the item page (Add/edit images). Steam adds new
+pictures after the old ones, so to change the order, clear them and add them again
+in order.
+
+Version 1.0 goes up as a new Workshop item; 3824968485 stays the beta item.
+`make_vdf.py` is written for the beta item (its id and the `tester_*` file names),
+so for 1.0 it has to be pointed at the new item, the 1.0 page
+(`ZeDUI/workshop/description_1.0_v2.bbcode`, with `ZEDGUI_ID` filled in) and a
+1.0 change note, and `url=` in `42/mod.info` has to name the new item. The
+add-ons ZeD-GUI: Loadouts and ZeD-GUI: Multi-Slot go up with it, each from its own
+folder and page (`ZeDUI/workshop/addons/`).
 
 ## Habits that keep the project safe
 
@@ -146,7 +198,6 @@ Gallery pictures go up by hand on the item page; the game uploads only the previ
   TTFs) somewhere that is not the working drive.
 - Change `42/mod.info` before every upload (name, description, author, url,
   versionMin) and keep `modversion` in step with the tag.
-- Never upload without the maintainer's sign-off; never make the item Public until
-  the public release is decided.
+- Never upload without the maintainer's sign-off.
 - Test at real play scale. A bug that does not show at 4K fullscreen may still show
-  at 1080p, and the other way round; run both before a public build.
+  in a small window, and the other way round; run both before every upload.

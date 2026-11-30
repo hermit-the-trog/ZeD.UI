@@ -4,17 +4,20 @@ ZeD-GUI, the ZeroDay Graphical User Interface, is a mod for Project Zomboid Buil
 
 ## Where to get it
 
-The mod is on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3824968485). That page is the only place it is published, and its pinned Bug reports discussion is where problems go. The mod id is `ZeD_UI`; the Workshop page describes what the mod does and how to start with it.
+The mod is on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3824968485). The Workshop is the only place it is published, and the pinned Bug reports discussion on its page is where problems go. The mod id is `ZeD_UI`; the Workshop page describes what the mod does and how to start with it.
+
+The item linked above carries the betas. Version 1.0, planned for December 1 2026, goes up as a new Workshop item, and this link changes to it then.
 
 ## What is in this repository
 
 - `42/` is the mod as the game loads it: Lua, pixel art, fonts, item scripts.
-- `ZeDUI/` is the workshop around it: the tools that make the art and fonts, the test scripts and their reports, the Workshop texts and gallery.
-- The documents at the root are the project's working records: the current state, the map of every place the mod hooks the game, a glossary, and one specification per system. They are written for the people building the mod and use the project's own shorthand.
+- `ZeDUI/` is the workshop around it: the tools that make the art and fonts, the test scripts and their reports, the Workshop texts and gallery, and the work queue (`ZeDUI/PUNCH_LIST.md`).
+- `docs/` is everything written about the mod: one specification per system in `docs/specs/`, the map of every place the mod hooks the game and the glossary in `docs/reference/`, and the plans, handoffs and retired notes beside them. [docs/README.md](docs/README.md) says what each folder holds. These are written for the people building the mod and use the project's own shorthand.
+- The documents at the root are the front door: this page, the build and translation guides, the add-on guide, the license, and the two files every working session reads first, `STATE.md` (what is true now) and `NEXT_SESSION_HANDOFF.md` (what to do next).
 
 ## For maintainers
 
-[DEVELOPING.md](DEVELOPING.md) says what the project needs, how a change is checked in the game and how a build goes to the Workshop. Start with `STATE.md` and `HOOK_MAP.md`.
+[DEVELOPING.md](DEVELOPING.md) says what the project needs, how a change is checked in the game and how a build goes to the Workshop. Start with [STATE.md](STATE.md) and [docs/reference/HOOK_MAP.md](docs/reference/HOOK_MAP.md).
 
 ## Translating
 
@@ -22,9 +25,9 @@ The mod is on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filede
 
 ## Add-ons
 
-Add-ons are separate mods that require ZeD-GUI. [WATCH_ADDON_GUIDE.md](WATCH_ADDON_GUIDE.md) is the worked example: how a mod adds watches on the same controls.
+Add-ons are separate mods that require ZeD-GUI. [docs/ADDON_API.md](docs/ADDON_API.md) lists the plug-in points ZeD-GUI keeps stable for them (an Equip tab section, a Journal page, a controller wheel slice, item card marks, right-click rows, options in ZeD setup and more), with ZeD-GUI: Loadouts as the worked example. [WATCH_ADDON_GUIDE.md](WATCH_ADDON_GUIDE.md) shows how a mod adds watches on the same controls.
 
-## Licence
+## License
 
 Source-available, not open source. Read the code, learn from it, build add-ons for it and send changes back; do not re-upload or repost the mod anywhere. The [LICENSE](LICENSE) file has the terms, and says what happens if the project is ever abandoned: a named successor takes over, or it passes to everyone under the GPL.
 

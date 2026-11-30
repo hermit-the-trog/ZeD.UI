@@ -12,6 +12,28 @@ back to spec" for something already locked still waits for a yes).
 States: **open** (found, no choice yet), **chosen** (the director picked a fix: build may start),
 **fixed** (build says done; QA to confirm), **confirmed** (QA checked it in game).
 
+## Status check, Nov 30 2026 (docs session)
+
+This list was last edited Nov 17. Since Nov 18 the work has been tracked in `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits
+in `ZeDUI/qa/audits/` (the Nov 20 deep tests, the Nov 21 beast day, the KISS audits) and the release test
+(`ZeDUI/qa/RELEASE_TEST.md`); no commit since Nov 17 names a punch list number. The table below marks only what a QA
+report in the repo shows, with the report as the check. These runs came after the item headers were last written (the
+headers, d4cd90bfc, Nov 16 3:11 pm; the reach items 249-268, a9443a4d7, Nov 16 11:16 am), so the headers below still read
+"check in game". Every item not in the table stands as its header says.
+
+| Item | Now | The check |
+|---|---|---|
+| 187, 188, 189, 196, 197, 199, 203, 204, 207, 208, 209, 216, 218, 220, 221, 222, 225, 227b, 229, 238, 239, 247 | confirmed by script at 4K (238 and 239 still want Hermit's hands on a pad) | `ZeDUI/qa/regression/2026-11-16_beta19_round2b_4k.md` (Nov 16, 11:02 pm, beta 19): every check for these items PASS |
+| 228e, 228f, 228g, 228i, 228m, 228n, 228p | confirmed by script at 4K | the same report |
+| 231 | confirmed by script at 4K | `ZeDUI/qa/regression/2026-11-16_beta19_214_4k.md`: 6 PASS (it failed 3 checks in the earlier round 2 run) |
+| 214 | fixed (a8d2cc26e), one check still failing | `2026-11-16_beta19_214_4k.md`: 16 PASS, 1 FAIL (World window: Left from the window box goes back to the bag pin) |
+| 195, 224 | still failing at 4K | `2026-11-16_beta19_round2b_4k.md`: 195, the bat's card has no footer verbs to reach; 224, an oven on with no power or gas says Raw, not Cooking |
+| 217 | open (the lag on close): the log line the check looks for did not print | the same report |
+| 249, 252, 253, 254, 255, 256, 257, 258, 264, 265 | confirmed by script at 4K | `ZeDUI/qa/regression/2026-11-16_beta17_reach_4k_rerun.md` (Nov 16, beta 17, 4/4 PASS). Not run there: 252's Notebooks quick note |
+| 250 | partly confirmed: the wheel's Belt slice and "Not now" in the driver's seat | the same report; the pad on the belt and the Start round trip were not run (no controller bound) |
+| 251 | not checked: the full watch on the pad was not run (no controller bound) | the same report |
+| 263 | confirmed by script at 4K for the oven, Messages, the reader, the guide, the seat pop-out, the dash and the car radio; then found again in two new places | the same report; `ZeDUI/qa/audits/2026-11-20_bug_hunt.md` (Nov 20) |
+
 ## Open
 
 1. **Right-click broken in t12.** fixed (t13, staged Oct 30) - QA to confirm on the uploaded build.
