@@ -5,7 +5,7 @@
 #   zedqa_run.ps1 -Mode fullscreen4k -Manifest gallery_b19_b.txt -Report gallery_b19_b   (QA only)
 gallery_v2_home_street.lua | ghstreet | timeout=60
 zedqa_prelude.lua | pre | timeout=120
-gallery_v2_world.lua | wld | timeout=60
+gallery_v2_world.lua | wld | timeout=240
 zedqa_pin_windows.lua | pnw | timeout=60
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120

@@ -4,7 +4,7 @@
 # Size 19px (the runner pins fontSize=2), 4K. The glasses and the hidden build line are gallery_v1_c1_van.lua's own
 # (game calls only), so gallery_b10_glasses.lua is not in this list.
 #   zedqa_mods_run.ps1 -ModList gallery_b11_van_mods.txt -NoZeD -Mode fullscreen4k -Manifest gallery_v1_c1_van.txt   (QA only)
-gallery_v2_world.lua | wld | timeout=60   # (Nov 29 2026: clear weather, buildings explored, the rooftop look; game calls only, ZeD off is fine)
+gallery_v2_world.lua | wld | timeout=240   # (Nov 29 2026: clear weather, buildings explored, the rooftop look; game calls only, ZeD off is fine)
 gallery_v2_tidy.lua | tdy | timeout=60   # (Nov 29 2026: GAL_TIDY, broken furniture pieces taken away at each place)
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120

@@ -3,7 +3,7 @@
 #   zedqa_run.ps1 -Mode fullscreen4k -Manifest gallery_b11_t1c.txt -Report gallery_b11_t1c   (QA only)
 gallery_v2_home_kitchen.lua | ghkitchen | timeout=60
 zedqa_prelude.lua | pre | timeout=120
-gallery_v2_world.lua | wld | timeout=60
+gallery_v2_world.lua | wld | timeout=240
 gallery_v2_safe.lua | sfe | timeout=60
 zedqa_pin_windows.lua | pnw | timeout=60
 gallery_b11_look.lua | g14l | timeout=60

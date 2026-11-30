@@ -345,41 +345,77 @@ local function lookouts(px, py, r)
     table.sort(out, function(a, b) return a.z > b.z end)
     return out
 end
+-- (Nov 29 2026, the director: "You have to go into each interior. So the character knows what they look like and then
+-- they appear." ... "Do a full 720. Spin around twice. So there is no black tiles.") Every room of every building within
+-- 28 squares: Jon steps into it and turns round twice, so the game has seen it; View cone opacity does not clear the
+-- black (QA's test: at 0 the never-seen squares stay black).
+local function roomsNear(px, py, r, cap)
+    local out, seenB, seenR = {}, {}, {}
+    local cell = getCell()
+    for x = px - r, px + r, 3 do
+        for y = py - r, py + r, 3 do
+            local sq = cell:getGridSquare(x, y, 0)
+            local b = sq and sq:getBuilding()
+            local def = b and b:getDef()
+            if def and not seenB[def] then
+                seenB[def] = true
+                local rooms = def:getRooms()
+                for i = 0, rooms:size() - 1 do
+                    local rd = rooms:get(i)
+                    if not seenR[rd] and #out < cap then
+                        seenR[rd] = true
+                        local z = rd:getZ()
+                        local cx, cy = math.floor((rd:getX() + rd:getX2()) / 2), math.floor((rd:getY() + rd:getY2()) / 2)
+                        if math.abs(cx - px) <= r + 4 and math.abs(cy - py) <= r + 4 then
+                            local spot = nil
+                            for dx = 0, math.max(1, rd:getW()) do
+                                if spot then break end
+                                for dy = 0, math.max(1, rd:getH()) do
+                                    local q = cell:getGridSquare(rd:getX() + ((dx + math.floor(rd:getW() / 2)) % math.max(1, rd:getW())),
+                                        rd:getY() + ((dy + math.floor(rd:getH() / 2)) % math.max(1, rd:getH())), z)
+                                    if q and q:getRoom() and q:isFree(false) then spot = { x = q:getX(), y = q:getY(), z = z, per = 36, room = true }; break end
+                                end
+                            end
+                            if spot then out[#out + 1] = spot end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
 function GAL_VANTAGE(onDone)
     local p = getPlayer()
     if not p or V then if onDone then onDone() end; return end
     local px, py = math.floor(p:getX()), math.floor(p:getY())
-    local spots = lookouts(px, py, 30)
-    if #spots == 0 then
-        -- no roof or upper floor near (a one-storey place): a ring of ground spots round him instead, 10 and 18 squares out
+    local spots = {}
+    for _, s in ipairs(lookouts(px, py, 30)) do s.per = 100; spots[#spots + 1] = s end
+    local nRoof = #spots
+    local rooms = {}
+    pcall(function() rooms = roomsNear(px, py, 28, 60) end)
+    for _, s in ipairs(rooms) do spots[#spots + 1] = s end
+    if nRoof == 0 then
+        -- no roof or upper floor near (a one-storey place): a ring of ground spots round him too, 10 and 18 squares out
         for _, r in ipairs({ 10, 18 }) do
             for k = 0, 7 do
                 local a = k * math.pi / 4
                 local x, y = math.floor(px + r * math.cos(a) + 0.5), math.floor(py + r * math.sin(a) + 0.5)
                 local sq = getCell():getGridSquare(x, y, 0)
-                if sq and sq:isFree(false) then spots[#spots + 1] = { x = x, y = y, z = 0 } end
+                if sq and sq:isFree(false) then spots[#spots + 1] = { x = x, y = y, z = 0, per = 36 } end
             end
         end
-        if #spots == 0 then say("vantage: no lookout and no free ground round " .. px .. "," .. py); if onDone then onDone() end; return end
-        say("vantage: no upper floor within 30; a ring of " .. #spots .. " ground spots instead")
     end
-    V = { back = { x = p:getX(), y = p:getY(), z = p:getZ(), dir = p:getDir() }, t = 0, done = onDone, spots = spots, k = 0, at = nil }
-    local names = {}
-    for _, s in ipairs(spots) do names[#names + 1] = string.format("%d,%d L%d", s.x, s.y, s.z) end
-    say(string.format("vantage from %d,%d: %d lookouts (%s)", px, py, #spots, table.concat(names, "; ")))
-    local function goUp(s)
-        local pl = getPlayer()
-        pl:setX(s.x + 0.5); pl:setY(s.y + 0.5); pl:setZ(s.z)
-        pl:setLastX(s.x + 0.5); pl:setLastY(s.y + 0.5); pl:setLastZ(s.z)
-        V.at = s
-        W.last = { x = s.x + 0.5, y = s.y + 0.5 }
-    end
+    -- and last, a full 720 on his own spot
+    spots[#spots + 1] = { x = px, y = py, z = math.floor(p:getZ()), per = 40, home = true }
+    V = { back = { x = p:getX(), y = p:getY(), z = p:getZ(), dir = p:getDir() }, done = onDone, spots = spots, k = 0, st = 0, at = nil }
+    say(string.format("look round from %d,%d: %d lookouts up high, %d rooms, %d spots in all", px, py, nRoof, #rooms, #spots))
     local vt
-    V.abort = function()
+    local function finish(putBack)
         Events.OnTick.Remove(vt)
         local pl = getPlayer()
         local b = V.back
-        if V.at then
+        if putBack then
             pl:setX(b.x); pl:setY(b.y); pl:setZ(b.z); pl:setLastX(b.x); pl:setLastY(b.y); pl:setLastZ(b.z)
             pcall(function() pl:setDir(b.dir) end)
             W.last = { x = b.x, y = b.y }
@@ -387,36 +423,35 @@ function GAL_VANTAGE(onDone)
         local cb = V.done; V = nil
         if cb then cb() end
     end
+    V.abort = function() finish(V.at ~= nil) end
+    local function goTo(s)
+        local pl = getPlayer()
+        pl:setX(s.x + 0.5); pl:setY(s.y + 0.5); pl:setZ(s.z)
+        pl:setLastX(s.x + 0.5); pl:setLastY(s.y + 0.5); pl:setLastZ(s.z)
+        V.at = s
+        W.last = { x = s.x + 0.5, y = s.y + 0.5 }
+    end
     vt = function()
         local pl = getPlayer()
-        V.t = V.t + 1
-        -- a script moved him meanwhile: stop here and leave him where the script put him
+        -- a script moved him meanwhile: stop and leave him where the script put him
         if V.at and (math.abs(pl:getX() - (V.at.x + 0.5)) > 1.5 or math.abs(pl:getY() - (V.at.y + 0.5)) > 1.5) then
-            Events.OnTick.Remove(vt)
-            local cb = V.done; V = nil
-            say("vantage: a script moved Jon, the look round stops there")
-            if cb then cb() end
+            say("look round: a script moved Jon, it stops there")
+            finish(false)
             return
         end
-        local per = (V.spots[1] and V.spots[1].z == 0) and 40 or 100
-        local phase = V.t % per
-        if phase == 1 then
+        if not V.at or V.st >= V.at.per then
             V.k = V.k + 1
             local s = V.spots[V.k]
-            if not s then
-                Events.OnTick.Remove(vt)
-                local b = V.back
-                pl:setX(b.x); pl:setY(b.y); pl:setZ(b.z); pl:setLastX(b.x); pl:setLastY(b.y); pl:setLastZ(b.z)
-                pcall(function() pl:setDir(b.dir) end)
-                W.last = { x = b.x, y = b.y }
-                local cb = V.done; V = nil
-                say("vantage: back down")
-                if cb then cb() end
-                return
-            end
-            goUp(s)
-        elseif phase > 1 and phase <= math.min(65, per - 2) and phase % 4 == 0 then
-            pcall(function() pl:setDir(IsoDirections[DIRS[((phase / 4 - 1) % #DIRS) + 1]]) end)
+            if not s then say("look round: done, back on his spot"); finish(true); return end
+            V.st = 0
+            goTo(s)
+            return
+        end
+        V.st = V.st + 1
+        -- two full turns: a facing every 2 frames for rooms and the ground (32 frames), every 4 up high (64)
+        local step = (V.at.per >= 100) and 4 or 2
+        if V.st % step == 0 and V.st <= step * 16 then
+            pcall(function() pl:setDir(IsoDirections[DIRS[((V.st / step - 1) % #DIRS) + 1]]) end)
         end
     end
     Events.OnTick.Add(vt)

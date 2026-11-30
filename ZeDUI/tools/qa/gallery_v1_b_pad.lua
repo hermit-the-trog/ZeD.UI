@@ -106,7 +106,7 @@ end)
 -- (Nov 29 2026) ten seconds there, and the rooftop look of gallery_v2_world.lua finished, before the wheel pictures
 S.step(30, function()
     local t = getTimestampMs() - (S.movedAt or 0)
-    if t < 45000 and (t < 10000 or (GAL_VANTAGE_BUSY and GAL_VANTAGE_BUSY())) then return true end
+    if t < 120000 and (t < 10000 or (GAL_VANTAGE_BUSY and GAL_VANTAGE_BUSY())) then return true end
 end)
 S.step(120, function()
     local n = 0

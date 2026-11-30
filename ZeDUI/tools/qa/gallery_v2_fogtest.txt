@@ -1,7 +1,7 @@
 # Nov 29 2026, QA: does the B42 renderer's RenderMustSeeSquares switch clear the black on unseen roofs (gallery_v2_fogtest.lua)?
 gallery_v2_home_street.lua | ghstreet | timeout=60
 zedqa_prelude.lua | pre | timeout=120
-gallery_v2_world.lua | wld | timeout=60
+gallery_v2_world.lua | wld | timeout=240
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120
 gallery_hidecon.lua | hcn | timeout=60

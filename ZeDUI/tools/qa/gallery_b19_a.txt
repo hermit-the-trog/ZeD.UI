@@ -6,7 +6,7 @@
 # gallery_b19_a.lua runs twice: gb19a at the mall lot (GAL staged), gb19ah at the QA home after the teardown.
 # The straight retakes of 26 (four half-card faces), 27 (two-way) and 34 (belt) are their own scripts, as in beta 13.
 zedqa_prelude.lua | pre | timeout=120
-gallery_v2_world.lua | wld | timeout=60
+gallery_v2_world.lua | wld | timeout=240
 zedqa_pin_windows.lua | pnw | timeout=60
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120
@@ -19,7 +19,7 @@ gallery_v3_reveal.lua | g3r | timeout=300
 gallery_v3_stage.lua | g3s | timeout=600
 gallery_b19_a.lua | gb19a | timeout=900
 gallery_v3_teardown.lua | g3t | timeout=600
-gallery_v2_goto_house.lua | gogh | timeout=60
+gallery_v2_goto_house.lua | gogh | timeout=180
 gallery_b11_look.lua | g14l2 | timeout=60
 #
 # -- the QA home: 12, 22, the new radio pop-out, TV tab and speed bubble; then 26, 27, 34

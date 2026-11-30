@@ -379,7 +379,7 @@ function C1.go(Q, key)
             C1.tp(P.ax + 0.5, P.ay + 0.5, 0)
         end
     end)
-    Q.waitFor(5, 3000, function()
+    Q.waitFor(5, 7200, function()   -- (Nov 29 2026: up to 2 min, the look round of gallery_v2_world.lua)
         if not C1.goT0 then return true end
         -- (Nov 29 2026) and the rooftop look of gallery_v2_world.lua finished (it clears the new world's cloud vision)
         if GAL_VANTAGE_BUSY and GAL_VANTAGE_BUSY() then return false end

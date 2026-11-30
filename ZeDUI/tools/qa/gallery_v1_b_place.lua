@@ -94,7 +94,7 @@ function P.kitchen(S)
         local loaded = getCell():getGridSquare(P.K.ax, P.K.ay, 0) ~= nil
         if (not loaded or getTimestampMs() - S.kt0 < 8000) and getTimestampMs() - S.kt0 < 30000 then return true end
         -- (Nov 29 2026) the rooftop look of gallery_v2_world.lua finished first (at most 45 s in all)
-        if GAL_VANTAGE_BUSY and GAL_VANTAGE_BUSY() and getTimestampMs() - S.kt0 < 45000 then return true end
+        if GAL_VANTAGE_BUSY and GAL_VANTAGE_BUSY() and getTimestampMs() - S.kt0 < 120000 then return true end
         local s = P.spot()
         if not s then
             S.say("ERR no free square in the kitchen near " .. P.K.ax .. "," .. P.K.ay .. " (loaded " .. tostring(loaded) .. "): the shots stay here")

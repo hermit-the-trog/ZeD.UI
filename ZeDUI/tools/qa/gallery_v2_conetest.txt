@@ -2,7 +2,7 @@
 gallery_v2_home_street.lua | ghstreet | timeout=60
 zedqa_prelude.lua | pre | timeout=120
 gallery_v2_nolook.lua | nlk | timeout=60
-gallery_v2_world.lua | wld | timeout=60
+gallery_v2_world.lua | wld | timeout=240
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120
 gallery_hidecon.lua | hcn | timeout=60

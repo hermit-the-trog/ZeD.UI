@@ -5,7 +5,7 @@
 # (gallery_b11_look.lua and gallery_t14_end.lua guard every ZeD call: with ZeD off they only switch the -debug readout.)
 # gallery_b10_glasses.lua uses only the game's calls (AddItem, setWornItem); gallery_v1_b_van.lua puts the glasses on
 # again itself and hides the game's build line (WaterMarkUI) for its shot, also with no ZeD calls.
-gallery_v2_world.lua | wld | timeout=60   # (Nov 29 2026: clear weather, buildings explored, the rooftop look; game calls only, ZeD off is fine)
+gallery_v2_world.lua | wld | timeout=240   # (Nov 29 2026: clear weather, buildings explored, the rooftop look; game calls only, ZeD off is fine)
 gallery_v2_tidy.lua | tdy | timeout=60   # (Nov 29 2026: GAL_TIDY, broken furniture pieces taken away at each place)
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120

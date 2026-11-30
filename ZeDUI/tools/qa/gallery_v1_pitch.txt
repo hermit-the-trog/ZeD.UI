@@ -2,7 +2,7 @@
 # same spot, moment and items as set A (NOTE_for_QA_pitch_dark_teal_20261118.md). 4K at 1.75x, the glasses fix.
 #   zedqa_run.ps1 -Mode fullscreen4k -Manifest gallery_v1_pitch.txt -Report gallery_v1_pitch   (QA only)
 zedqa_prelude.lua | pre | timeout=120
-gallery_v2_world.lua | wld | timeout=60
+gallery_v2_world.lua | wld | timeout=240
 gallery_v2_tidy.lua | tdy | timeout=60   # (Nov 29 2026: GAL_TIDY, broken furniture pieces taken away at each place)
 zedqa_pin_windows.lua | pnw | timeout=60
 gallery_b11_look.lua | g14l | timeout=60
