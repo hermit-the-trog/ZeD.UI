@@ -115,7 +115,8 @@ say("invisible, God mode and zombies don't attack: on")
 --     loose things on the ground within 10, broken furniture within 12, station wagons within 25, and any debug panel or
 --     build line on the screen. One "ZEDQA wld check" line per picture; QA reads them with the picture.
 local DIRS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
-local W = { spin = nil, last = nil, zpos = {}, t = 0 }
+local V = nil   -- the rooftop look in progress (GAL_VANTAGE, below)
+local W = { spin = nil, last = nil, zpos = {}, t = 0, areas = {} }
 local function startSpin(p)
     local final = p:getDir()
     W.spin = { i = 0, final = final, set = nil }
@@ -155,6 +156,7 @@ end
 function GAL_CHECK(name)
     local p = getPlayer()
     if not p then return end
+    if V then print("ZEDQA wld check " .. tostring(name) .. ": ERR the picture is taken while Jon is up on a lookout") end
     local final = p:getDir()
     W.spin = nil
     for k = 1, #DIRS * 2 do pcall(function() p:setDir(IsoDirections[DIRS[((k - 1) % #DIRS) + 1]]) end) end
@@ -236,7 +238,15 @@ local function placeWatch()
     if not p then return end
     W.t = W.t + 1
     local x, y = p:getX(), p:getY()
-    if W.last and (math.abs(W.last.x - x) > 4 or math.abs(W.last.y - y) > 4) and not p:getVehicle() then startSpin(p) end
+    if W.last and (math.abs(W.last.x - x) > 4 or math.abs(W.last.y - y) > 4) and not p:getVehicle() then
+        -- a new part of town (60+ squares from every lookout so far): the rooftop look, once; a shorter move: the spin
+        local far = true
+        for _, a in ipairs(W.areas) do if math.abs(a.x - x) < 60 and math.abs(a.y - y) < 60 then far = false end end
+        if far and not V and W.t > 30 then
+            W.areas[#W.areas + 1] = { x = x, y = y }
+            GAL_VANTAGE(nil)
+        elseif not V then startSpin(p) end
+    end
     W.last = { x = x, y = y }
     spinTick(p)
     watchZombies(p)
@@ -282,49 +292,79 @@ Events.OnTick.Add(placeWatch)
 -- takes him up to the highest floor within 20 squares (a roof or a top storey, up to the 5th level), turns him round
 -- twice there over two seconds, waits three more, and brings him back where he stood, facing as he was; then onDone().
 -- Logged "ZEDQA wld vantage". Scripts call it only where they wait for a place to settle (see gallery_v2_home_*.lua).
-local V = nil
-function GAL_VANTAGE(onDone)
-    local p = getPlayer()
-    if not p or V then if onDone then onDone() end; return end
-    local px, py, pz = math.floor(p:getX()), math.floor(p:getY()), math.floor(p:getZ())
-    local best = nil
-    for z = 5, 1, -1 do
-        if best then break end
-        local bd = nil
-        for x = px - 20, px + 20 do
-            for y = py - 20, py + 20 do
-                local sq = getCell():getGridSquare(x, y, z)
-                if sq and sq:isSolidFloor() and sq:isFree(false) then
-                    local d = math.abs(x - px) + math.abs(y - py)
-                    if not bd or d < bd then bd = d; best = { x = x, y = y, z = z } end
+-- the highest free floor in each quarter round (px, py) within r: up to four lookouts, highest first
+local function lookouts(px, py, r)
+    local out = {}
+    for _, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+        local best = nil
+        for z = 5, 1, -1 do
+            if best then break end
+            for x = px, px + q[1] * r, q[1] do
+                for y = py, py + q[2] * r, q[2] do
+                    local sq = getCell():getGridSquare(x, y, z)
+                    if sq and sq:isSolidFloor() and sq:isFree(false) then
+                        local d = math.abs(x - px) + math.abs(y - py)
+                        if not best or (best.z == z and d < best.d) then best = { x = x, y = y, z = z, d = d } end
+                    end
                 end
             end
         end
+        if best then out[#out + 1] = best end
     end
-    if not best then say("vantage: no upper floor within 20 squares"); if onDone then onDone() end; return end
-    V = { back = { x = p:getX(), y = p:getY(), z = p:getZ(), dir = p:getDir() }, t = 0, done = onDone, at = best }
-    p:setX(best.x + 0.5); p:setY(best.y + 0.5); p:setZ(best.z)
-    p:setLastX(best.x + 0.5); p:setLastY(best.y + 0.5); p:setLastZ(best.z)
-    say(string.format("vantage: up to %d,%d level %d (from %d,%d)", best.x, best.y, best.z, px, py))
-    local function vt()
-        V.t = V.t + 1
+    table.sort(out, function(a, b) return a.z > b.z end)
+    return out
+end
+function GAL_VANTAGE(onDone)
+    local p = getPlayer()
+    if not p or V then if onDone then onDone() end; return end
+    local px, py = math.floor(p:getX()), math.floor(p:getY())
+    local spots = lookouts(px, py, 30)
+    if #spots == 0 then say("vantage: no upper floor within 30 squares"); if onDone then onDone() end; return end
+    V = { back = { x = p:getX(), y = p:getY(), z = p:getZ(), dir = p:getDir() }, t = 0, done = onDone, spots = spots, k = 0, at = nil }
+    local names = {}
+    for _, s in ipairs(spots) do names[#names + 1] = string.format("%d,%d L%d", s.x, s.y, s.z) end
+    say(string.format("vantage from %d,%d: %d lookouts (%s)", px, py, #spots, table.concat(names, "; ")))
+    local function goUp(s)
         local pl = getPlayer()
-        if V.t % 4 == 0 and V.t <= 128 then pcall(function() pl:setDir(IsoDirections[DIRS[((V.t / 4 - 1) % #DIRS) + 1]]) end) end
-        if V.t >= 300 then
+        pl:setX(s.x + 0.5); pl:setY(s.y + 0.5); pl:setZ(s.z)
+        pl:setLastX(s.x + 0.5); pl:setLastY(s.y + 0.5); pl:setLastZ(s.z)
+        V.at = s
+        W.last = { x = s.x + 0.5, y = s.y + 0.5 }
+    end
+    local function vt()
+        local pl = getPlayer()
+        V.t = V.t + 1
+        -- a script moved him meanwhile: stop here and leave him where the script put him
+        if V.at and (math.abs(pl:getX() - (V.at.x + 0.5)) > 1.5 or math.abs(pl:getY() - (V.at.y + 0.5)) > 1.5) then
             Events.OnTick.Remove(vt)
-            local b = V.back
-            pl:setX(b.x); pl:setY(b.y); pl:setZ(b.z); pl:setLastX(b.x); pl:setLastY(b.y); pl:setLastZ(b.z)
-            pcall(function() pl:setDir(b.dir) end)
-            W.last = { x = b.x, y = b.y }   -- (the return is not a new place: no second spin)
-            local cb = V.done
-            V = nil
-            say("vantage: back down")
+            local cb = V.done; V = nil
+            say("vantage: a script moved Jon, the look round stops there")
             if cb then cb() end
+            return
+        end
+        local phase = V.t % 100
+        if phase == 1 then
+            V.k = V.k + 1
+            local s = V.spots[V.k]
+            if not s then
+                Events.OnTick.Remove(vt)
+                local b = V.back
+                pl:setX(b.x); pl:setY(b.y); pl:setZ(b.z); pl:setLastX(b.x); pl:setLastY(b.y); pl:setLastZ(b.z)
+                pcall(function() pl:setDir(b.dir) end)
+                W.last = { x = b.x, y = b.y }
+                local cb = V.done; V = nil
+                say("vantage: back down")
+                if cb then cb() end
+                return
+            end
+            goUp(s)
+        elseif phase > 1 and phase <= 65 and phase % 4 == 0 then
+            pcall(function() pl:setDir(IsoDirections[DIRS[((phase / 4 - 1) % #DIRS) + 1]]) end)
         end
     end
-    W.last = { x = best.x + 0.5, y = best.y + 0.5 }
     Events.OnTick.Add(vt)
 end
+function GAL_VANTAGE_BUSY() return V ~= nil end
 
 -- GAL_GO(x, y, dir, label): a real place for the older capture sets. zedqa_prelude.lua starts every run on the Irvington
 -- drag strip, an empty test ground (the director, Nov 29: "real places", "Make the shots interesting"); a one-line place
@@ -346,8 +386,16 @@ function GAL_GO(x, y, dir, label)
         GAL_GO(x, y, dir, label)
         return true
     end
-    say(string.format("Angel to %s (%d,%d facing %s)", tostring(label), x, y, tostring(dir)))
+    say(string.format("Jon to %s (%d,%d facing %s)", tostring(label), x, y, tostring(dir)))
 end
+-- the run's first place gets the rooftop look before the scripts after this one start (DONE comes after it)
 local k = 0
-local function later() k = k + 1; if k < 2 then return end; Events.OnTick.Remove(later); say("DONE") end
+local function later()
+    k = k + 1
+    if k < 30 then return end
+    Events.OnTick.Remove(later)
+    local p = getPlayer()
+    if p then W.areas[#W.areas + 1] = { x = p:getX(), y = p:getY() } end
+    GAL_VANTAGE(function() say("DONE") end)
+end
 Events.OnTick.Add(later)
