@@ -112,6 +112,12 @@ Q.step(10, function()
     S.openApples(true)
     G1.clear(Q, getPlayerInventory(S.pn), "left", "the inventory page")
     G1.clear(Q, getPlayerLoot(S.pn), "right", "the loot page")
+    -- (Nov 30 2026, Build: the pitch crops x 960-2880, Jon at x 1920) the inventory page from x 1000 (at most 790 wide,
+    -- clear of Jon), the loot page from x 2060: the ZeD half's places
+    local pi, pl = getPlayerInventory(S.pn), getPlayerLoot(S.pn)
+    pcall(function() pi:setX(1000); if pi:getWidth() > 790 then pi:setWidth(790) end end)
+    pcall(function() pl:setX(2060); if pl:getWidth() > 790 then pl:setWidth(790) end end)
+    Q.say(string.format("01 pages: inventory %d-%d, loot %d-%d", pi:getX(), pi:getX() + pi:getWidth(), pl:getX(), pl:getX() + pl:getWidth()))
 end)
 Q.still(10, function()
     Q.say("01: the same moment as g1_17_vanilla, closer (zoom 0.75); if g1_17 reads at 116 x 65, 01 = 17's pair")

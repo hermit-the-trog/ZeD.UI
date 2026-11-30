@@ -293,13 +293,24 @@ Q.still(10, function()
     else Q.notTaken("g1_17_zed", "no open apple stack of three (" .. tostring(n) .. ")") end
 end)
 Q.zoomTo(G1.FRAME.shelf.z01)
-Q.step(10, function() S.clearChar() end)
+Q.step(10, function()
+    S.clearChar()
+    -- (Nov 30 2026, Build: the pitch crops x 960-2880 of each shot, Jon at x 1920 in its middle) the Character window from
+    -- x 1000, left of Jon, the World window from x 2060, right of him; the same places in the vanilla half
+    local c, w = S.CW(), S.WW()
+    if c then c:setX(1000); c._anchorRightEdge = 1000 + c:getWidth() end
+    if w then w:setX(2060); w._anchorRightEdge = 2060 + w:getWidth() end
+    Q.say(string.format("01 windows: Character %d-%d, World %d-%d", c and c:getX() or -1, c and (c:getX() + c:getWidth()) or -1, w and w:getX() or -1, w and (w:getX() + w:getWidth()) or -1))
+end)
 Q.still(10, function()
     Q.say("01: the same moment as g1_17_zed, closer (zoom 0.75), for the before-and-after spread; if g1_17 reads at 116 x 65, 01 = 17's pair")
     Q.shot("g1_01_zed")
 end)
 Q.zoomTo(1.0)
-Q.step(5, function() S.openStack("Base.Apple", false); G1.applesBack(Q); G1.shelfBack(Q) end)
+Q.step(5, function()
+    pcall(function() if S.was.cBox then S.putBox(S.CW(), S.was.cBox) end; if S.was.wBox then S.putBox(S.WW(), S.was.wBox) end end)
+    S.openStack("Base.Apple", false); G1.applesBack(Q); G1.shelfBack(Q)
+end)
 end
 
 if want("21") then
