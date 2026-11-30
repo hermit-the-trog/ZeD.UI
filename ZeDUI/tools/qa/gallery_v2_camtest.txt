@@ -1,0 +1,7 @@
+# Nov 30 2026, QA: can the player stand off the screen centre (gallery_v2_camtest.lua)?
+gallery_v2_home_street.lua | ghstreet | timeout=60
+zedqa_prelude.lua | pre | timeout=120
+gallery_v2_nolook.lua | nlk | timeout=60
+gallery_v2_world.lua | wld | timeout=240
+gallery_hidecon.lua | hcn | timeout=60
+gallery_v2_camtest.lua | cmt | timeout=120
