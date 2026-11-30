@@ -85,7 +85,14 @@ at(10, function() M():leaveOrder(false) end)
 at(10, function() local w = M(); if w:changed() then w:discard() else w:back() end end)
 
 -- 5. The upload window and the description editor (never Upload)
-at(30, function() MM.act.workshop() end)
+at(30, function()
+    -- (Nov 30 2026: the act's check fell through to the game's own Workshop screen and the uploader stayed behind the
+    -- main menu in mm4_11/15/16) the view put up directly, and what shows logged
+    pcall(function() MM.showView("workshop") end)
+    if MM.view ~= "workshop" then pcall(function() MM.act.workshop() end) end
+    local w = MM.root and MM.root.workshopWin
+    say("view " .. tostring(MM.view) .. " | uploader " .. tostring(w ~= nil) .. " visible " .. tostring(w and w:isVisible()) .. " | items " .. tostring(w and w.items and #w.items))
+end)
 at(30, function()
     local w = WS()
     -- (Nov 30 2026: this machine's Workshop folder has no "Sample Loot Tables"; with nothing picked the window had

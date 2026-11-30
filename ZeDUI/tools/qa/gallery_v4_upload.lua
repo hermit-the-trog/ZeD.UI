@@ -6,15 +6,19 @@
 local MM = ZeD.MainMenu
 local function say(s) print("ZEDQA g4u " .. tostring(s)) end
 local function shot(n) pcall(function() getCore():TakeFullScreenshot("mm4_" .. n .. ".png") end) end
-reloadLuaFile("media/lua/client/ZeD/ZeD_MainMenuWorkshop.lua")
-if MM.root.workshopWin then setmetatable(MM.root.workshopWin, ZeD_MMWorkshop) end
+-- (Nov 30 2026: the Oct 22 hot reload of the Upload button fix dropped; the fix has long been in the mod)
 local steps, t, T0 = {}, 0, 0
 local function at(n, fn) T0 = T0 + n; steps[#steps + 1] = { n = T0, fn = fn } end
 local function WS() return MM.root.workshopWin end
 at(2, function()
     local L = MM.layout()
     L.th = getCore():getScreenHeight() - L.ty - math.floor(L.s * 4)
-    MM.act.workshop()
+    -- (Nov 30 2026: the act's check fell through to the game's own Workshop screen and the uploader stayed behind the
+    -- main menu in mm4_11/15/16) the view put up directly, and what shows logged
+    pcall(function() MM.showView("workshop") end)
+    if MM.view ~= "workshop" then pcall(function() MM.act.workshop() end) end
+    local w = MM.root and MM.root.workshopWin
+    say("view " .. tostring(MM.view) .. " | uploader " .. tostring(w ~= nil) .. " visible " .. tostring(w and w:isVisible()) .. " | items " .. tostring(w and w.items and #w.items))
 end)
 at(30, function()
     local w = WS()
