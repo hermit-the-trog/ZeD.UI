@@ -160,6 +160,47 @@ poll(12, 40, function()
     pcall(function() G.p:setDir(IsoDirections[dirs[(G.spin - 1) % 8 + 1]]) end)
     return G.spin >= 17
 end)
+-- (Nov 30 2026: a patch 13 west and 10 north stayed black after the turn on the spot: out of sight from the road) a look
+-- round: four points 14 squares out (the nearest open square to each), a 720 at each, then back on the spot
+G.home = nil
+G.ring = { { -14, -10 }, { 10, -14 }, { 14, 10 }, { -10, 14 } }
+G.rk = 0
+local function ringPoint(k)
+    step(5, function()
+        if not G.home then G.home = { x = math.floor(G.p:getX()), y = math.floor(G.p:getY()) } end
+        local cell = getCell()
+        local tx, ty = G.home.x + G.ring[k][1], G.home.y + G.ring[k][2]
+        local fx, fy = nil, nil
+        for d = 0, 5 do
+            for dx = -d, d do for dy = -d, d do
+                if not fx then
+                    local sq = cell:getGridSquare(tx + dx, ty + dy, 0)
+                    local ok = false
+                    pcall(function() ok = sq ~= nil and sq:getBuilding() == nil and sq:isFree(false) end)
+                    if ok then fx, fy = tx + dx, ty + dy end
+                end
+            end end
+        end
+        G.rk = k
+        G.rt = fx and { x = fx, y = fy } or nil
+        if fx then pcall(function() SendCommandToServer("/teleportto " .. fx .. "," .. fy .. ",0") end) end
+        G.say("look round " .. k .. ": " .. tostring(fx) .. "," .. tostring(fy))
+    end)
+    poll(30, 20, function() return (not G.rt) or G.near(G.rt.x, G.rt.y) end)
+    G["sp" .. k] = 0
+    poll(10, 40, function()
+        G["sp" .. k] = G["sp" .. k] + 1
+        local dirs = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
+        pcall(function() G.p:setDir(IsoDirections[dirs[(G["sp" .. k] - 1) % 8 + 1]]) end)
+        return G["sp" .. k] >= 17
+    end)
+end
+for k = 1, #G.ring do ringPoint(k) end
+step(5, function()
+    if G.home then pcall(function() SendCommandToServer("/teleportto " .. G.home.x .. "," .. G.home.y .. ",0") end) end
+    G.say("look round done; back to " .. tostring(G.home and (G.home.x .. "," .. G.home.y)))
+end)
+poll(30, 20, function() return (not G.home) or G.near(G.home.x, G.home.y) end)
 step(5, function() pcall(function() G.p:setDir(IsoDirections.S) end); G.say("720 turned at " .. math.floor(G.p:getX()) .. "," .. math.floor(G.p:getY())) end)
 step(600, function()
     local miss = G.loaded()

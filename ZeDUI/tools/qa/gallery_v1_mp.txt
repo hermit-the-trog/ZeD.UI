@@ -4,5 +4,5 @@
 zedqa_pin_windows.lua | pnw | timeout=60
 gallery_b11_look.lua | g14l | timeout=60
 gallery_hidecon.lua | hcn | timeout=60
-gallery_v1_mp_stage.lua | g1mst | timeout=240
+gallery_v1_mp_stage.lua | g1mst | timeout=420
 gallery_unload.lua | unl | timeout=60
