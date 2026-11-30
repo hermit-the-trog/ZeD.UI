@@ -212,6 +212,8 @@ numbers go on afterward, pasted on Steam or sent by SteamCMD. Galleries, threads
 required items go on while the items are Hidden; then SteamCMD sends the final uploads,
 still Hidden, and on the go one SteamCMD run turns all three Public and retitles the
 beta. SteamCMD signs Steam out on this PC, so the game and Steam are closed first.
+`make_vdf.py` is for the beta item only (it writes in the beta's number and the
+`tester_*` files); the 1.0 SteamCMD steps will get their own `release_1_0.py` command.
 
 The 1.0 texts: ZeD-GUI's page `ZeDUI/workshop/description_1.0_v3.bbcode` and change
 note `changenote_1.0.0.txt`; Loadouts' change note
