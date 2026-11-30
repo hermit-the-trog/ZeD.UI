@@ -228,8 +228,9 @@ beta's number and the `tester_*` files).
 
 Every SteamCMD item file must state the item's visibility. On release day, item files
 without a visibility row flipped the Hidden items Public and the public beta Hidden;
-`release_1_0.py` now always writes the row (860aabec1). `make_vdf.py`, which the beta
-steps use, has no visibility row as of Nov 30 [check with Build before the next beta].
+`release_1_0.py` now always writes the row (860aabec1), and so does `make_vdf.py`,
+which the beta steps use: visibility 0, Public, in the full and the note-only file
+(53c8f0656).
 
 The 1.0 texts: ZeD-GUI's page `ZeDUI/workshop/description_1.0_v3.bbcode` and change
 note `changenote_1.0.0.txt`; Loadouts' change note
