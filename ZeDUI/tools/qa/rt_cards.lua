@@ -1570,6 +1570,119 @@ function H.stoveBack()
     RT.worldTab("loot")
 end
 
+-- ===================================================================== the dishwasher card (Dishes)
+-- (Nov 30 2026, the ledger's row "Dishwasher card": the Dishes mod's dishwasher, a ValuTech tile placed beside the
+-- character, a bowl inside, power from the grid or the generator run for the test. Its container row's gears button
+-- (worldCtl obj:ZeDDishwasher) opens ZeD's dishwasher card; a mode key changes the cycle while it is off; dwf:start
+-- starts the Dry cycle (no water or soap needed) and the card reads it running with time left; pressed again it stops.
+-- Without the Dishes mod there is nothing to check: SKIP. Put back: stopped, the mode as it was, the tile taken away.)
+S.DWA = Dishes and Dishes.Dishwasher or nil
+function H.dwData() return S.DWA.data(S.dw) end
+function H.dwPress(fid)
+    local z = H.zoneFid(fid)
+    if z and z.run then return pcall(z.run, H.ocard(), S.p) end
+    return false
+end
+Q.step(10, function()
+    if not (S.DWA and S.DWA.kind) then Q.skip("dishwasher: the card on a Dishes dishwasher", "the Dishes mod is not loaded"); return end
+    local sq = H.freeSq(S.RING1)
+    S.dw = sq and H.tileObject(sq, { "appliances_cooking_01_72", "appliances_cooking_01_76", "appliances_cooking_01_64" }) or nil
+    if S.dw then
+        S.placed[#S.placed + 1] = S.dw
+        H.useSq(sq)
+        pcall(function() S.dw:getContainer():AddItem("Base.Bowl") end)
+    end
+    if not Q.check(S.dw ~= nil and S.DWA.kind(S.dw) ~= nil, "dishwasher: a Dishes dishwasher placed beside the character, a bowl inside", tostring(sq ~= nil)) then S.dw = nil; return end
+    local pw = S.DWA.isPowered(S.dw)
+    if not pw and S.gen then
+        pcall(function() S.gen:setConnected(true); S.gen:setFuel(60); S.gen:setActivated(true) end)
+        S.genForDw = true
+    end
+    S.dwMode0 = H.dwData().mode
+    pcall(function() RT.ww()._containersDirty = true end)
+end)
+Q.waitFor(4, 600, function() return S.dw == nil or S.DWA.isPowered(S.dw) end, function(ok)
+    if not S.dw then return end
+    if not Q.check(ok, "dishwasher: it has power (the grid, or the generator beside it run for the test)") then return end
+    pcall(ZeD_WorldWindow.selectContainer, S.dw:getContainer(), 60, S.pn)
+end)
+Q.waitFor(5, 600, function() return S.dw == nil or H.ccIdx("obj:ZeDDishwasher") ~= nil end, function(ok)
+    if not S.dw then return end
+    Q.check(ok, "dishwasher: its container row has ZeD's gears button", H.ccKeys())
+    local idx = H.ccIdx("obj:ZeDDishwasher")
+    if not idx then return end
+    local c = H.wcontent()
+    local z = nil
+    for _, hz in ipairs((c and c._hitZones) or {}) do if hz.id == "cc:" .. idx then z = hz end end
+    if z then
+        c:onMouseDown(z.x + math.floor(z.w / 2), z.y + math.floor(z.h / 2))
+        c:onMouseUp(z.x + math.floor(z.w / 2), z.y + math.floor(z.h / 2))
+    else
+        Q.say("NOTE the gears button has no hit zone this frame: pressed through ContainerControls.press")
+        pcall(S.CT.press, c, idx)
+    end
+end)
+Q.waitFor(2, 300, function()
+    return S.dw == nil or (H.kind() == "dishwasher" and H.zoneFid("dwf:start") ~= nil)
+end, function(ok)
+    S.dwArm = nil
+    if not S.dw then return end
+    local e = H.entry()
+    S.dwArm = Q.check(ok and e and e.t and e.t.obj == S.dw, "dishwasher: the gears button opens ZeD's dishwasher card, its Start drawn", tostring(H.kind()))
+    if S.dwArm then RT.bounds(Q, "the dishwasher card") end
+    -- a mode key while it is off: Wash first if it is on Dry, then Dry
+    if S.dwArm then
+        S.dwWant = (H.dwData().mode == "dry") and "wash" or "dry"
+        H.dwPress("dwf:mode_" .. S.dwWant)
+    end
+end)
+Q.waitFor(4, 600, function() return not S.dwArm or H.dwData().mode == S.dwWant end, function(ok)
+    if not S.dwArm then return end
+    Q.check(ok, "dishwasher: a mode key changes the cycle while it is off", tostring(H.dwData().mode) .. " (wanted " .. tostring(S.dwWant) .. ")")
+    if S.dwWant ~= "dry" then S.dwWant = "dry"; H.dwPress("dwf:mode_dry") end
+end)
+Q.waitFor(4, 600, function() return not S.dwArm or H.dwData().mode == "dry" end, function(ok)
+    if not S.dwArm then return end
+    if not Q.check(ok, "dishwasher: the Dry key sets the Dry cycle", tostring(H.dwData().mode)) then S.dwArm = nil; return end
+    local why = S.DWA.cannotStart(S.dw, S.p)
+    Q.check(why == nil, "dishwasher: Dishes allows a start (power, a bowl inside, Dry needs no water)", tostring(why))
+end)
+-- (Nov 30 2026: the card draws its keys from its own reading, a frame behind a mode change: Start is pressed once its
+-- key has something to run for the Dry cycle, as a click lands on the key the player sees)
+Q.waitFor(2, 300, function() local z = H.zoneFid("dwf:start"); return not S.dwArm or (z ~= nil and z.run ~= nil) end, function(ok)
+    if not S.dwArm then return end
+    if not Q.check(ok, "dishwasher: Start is live for the Dry cycle (off, powered, a bowl inside)") then S.dwArm = nil; return end
+    S.dwText0 = S.DWA.state(S.dw).cycleText
+    H.dwPress("dwf:start")
+end)
+Q.waitFor(4, 900, function() return not S.dwArm or H.dwData().running == true end, function(ok)
+    if not S.dwArm then return end
+    local st = S.DWA.state(S.dw)
+    if not Q.check(ok and st.running, "dishwasher: Start starts the cycle") then S.dwArm = nil; return end
+    Q.check(st.cycleText ~= nil and st.cycleText ~= "" and (st.cycleF or 0) >= 0, "dishwasher: the card reads the cycle's time left while it runs", tostring(st.cycleText) .. " (stopped " .. tostring(S.dwText0) .. ")")
+end)
+Q.waitFor(2, 300, function() local z = H.zoneFid("dwf:start"); return not S.dwArm or (z ~= nil and z.run ~= nil) end, function(ok)
+    if not S.dwArm then return end
+    if not Q.check(ok, "dishwasher: Start is live while it runs (to stop it)") then S.dwArm = nil; return end
+    H.dwPress("dwf:start")
+end)
+Q.waitFor(4, 900, function() return not S.dwArm or H.dwData().running ~= true end, function(ok)
+    if not S.dwArm then return end
+    Q.check(ok, "dishwasher: Start again stops it")
+end)
+Q.step(4, function()
+    if not S.dw then return end
+    pcall(function() if H.dwData().running then S.DWA.stop(S.dw) end end)
+    pcall(function() if S.dwMode0 and H.dwData().mode ~= S.dwMode0 then S.DWA.setMode(S.dw, S.dwMode0) end end)
+    H.stopActions()
+    H.closeCard()
+    if S.genForDw then
+        S.genForDw = nil
+        pcall(function() S.gen:setActivated(false); S.gen:setConnected(false) end)
+    end
+    RT.worldTab("loot")
+end)
+
 -- ===================================================================== stations
 Q.step(20, function()
     if not (ISBuildIsoEntity and SpriteConfigManager and ISEntityUI and ISEntityUI.OpenWindow) then
