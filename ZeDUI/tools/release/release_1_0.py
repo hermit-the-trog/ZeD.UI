@@ -229,6 +229,11 @@ def cmd_check():
             (ok if good else bad)("Loadouts %s, %d characters%s" % (f, len(t), ", waits for " + ", ".join(placeholders(t)) if placeholders(t) else ""))
     if not os.path.isdir(lt):
         bad("no Loadouts threads folder: " + lt)
+    print("\nThe change notes")
+    for folder, p in NOTES.items():
+        t = read(p) if os.path.isfile(p) else ""
+        good = t.startswith("1.0.0") and len(t) < 8000 and "·" not in t and not placeholders(t)
+        (ok if good else bad)("%s: %s, %d characters" % (folder, os.path.basename(p), len(t)))
     print("\nThe staging folders")
     for k in ("zed", "loadouts"):
         d = os.path.join(WS, ITEMS[k]["folder"])
@@ -252,6 +257,31 @@ def write_ws_txt(folder, title, page_text, tags, visibility):
     rows += ["tags=" + tags, "visibility=" + visibility]
     open(os.path.join(d, "workshop.txt"), "w", encoding="utf8", newline="\n").write("\n".join(rows) + "\n")
     return keep
+
+
+NOTES = {"ZeD-GUI": os.path.join(WSD, "changenote_1.0.0.txt"),
+         "ZeD-Loadouts": os.path.join(WSD, "addons", "loadouts_changenote_1.0.0.txt")}
+
+
+def write_notes():
+    """The game's Workshop window (ZeD's) reads each folder's change note from Zomboid/Lua/ZeD_workshop.txt:
+    "picked=<folder>", then "note <folder>" and the note's lines, each after a "|". Other folders' notes are kept."""
+    keep = os.path.join(ZOMBOID, "Lua", "ZeD_workshop.txt")
+    notes, cur = {}, None
+    if os.path.isfile(keep):
+        for line in open(keep, encoding="utf8").read().split("\n"):
+            if line.startswith("note "):
+                cur = line[5:]; notes[cur] = []
+            elif line.startswith("|") and cur:
+                notes[cur].append(line[1:])
+    for folder, p in NOTES.items():
+        notes[folder] = read(p).split("\n")
+    out = ["ZeD-UI Workshop window: the folder picked last, and the change notes not uploaded yet", "picked=ZeD-GUI"]
+    for folder, lines in notes.items():
+        out.append("note " + folder)
+        out += ["|" + l for l in lines]
+    open(keep, "w", encoding="utf8", newline="\n").write("\n".join(out) + "\n")
+    print("change notes written for", ", ".join(NOTES))
 
 
 def visibility_now(folder):
@@ -279,6 +309,7 @@ def cmd_stage():
                        + ([zed_id] if zed_id else []))
     if r.returncode:
         raise SystemExit("STOP: Loadouts staging refused")
+    write_notes()                                       # both new items' change notes, for the game's Upload
 
 
 # ------------------------------------------------------------------------------------------------------------------ ids
