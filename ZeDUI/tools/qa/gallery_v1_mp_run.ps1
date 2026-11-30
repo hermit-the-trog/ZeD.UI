@@ -171,9 +171,21 @@ try {
     Set-Content -Path $JoinFile -Value "user=$AdminName`npassword=$AdminPw" -Encoding ascii
     } else { L "the admin joins as the server's own account (no account made)" }
 
+    # (Nov 30 2026, the 1.0 gallery, Build's OK: the test server's own db copy is a QA file) zedqa's old character (a
+    # woman, Bette Shah) taken out of players.db, kept aside and put back after; the admin's join goes through character
+    # creation as Jon Zomboid, a man (mp_newchar_jon.lua, for the admin's join only)
+    $PDb = "$Cache\Saves\Multiplayer\zedqa\players.db"
+    if (Test-Path $PDb) {
+        Copy-Item $PDb "$Keep\players.db" -Force
+        $py = "$($env:USERPROFILE)\Documents\ComfyUI\.venv\Scripts\python.exe"
+        $gone = & $py -I -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); n=c.execute('delete from networkPlayers where username=?',('zedqa',)).rowcount; c.commit(); print(n)" $PDb
+        L "zedqa's character taken out of players.db: $gone row(s); a copy kept"
+    }
+    $env:ZEDQA_JOINSCRIPT = "mp_newchar_jon.lua"
     # the admin in, staged, kept open
     $rp = Start-Process pwsh -ArgumentList "-NoProfile -File $Qa\zedqa_run.ps1 -Mp -Mode windowed -Width 3840 -Height 2160 -KeepOpen -Manifest $Qa\gallery_v1_mp.txt -Report $Root\ZeDUI\qa\regression\$(Get-Date -Format yyyy-MM-dd_HHmm)_g1mp_admin.md" -RedirectStandardOutput "$Tmp\admin_run.out" -RedirectStandardError "$Tmp\admin_run.err" -NoNewWindow -PassThru
     if (-not $rp.WaitForExit(1200 * 1000)) { L "the admin's runner did not finish in 20 minutes" }
+    Remove-Item Env:ZEDQA_JOINSCRIPT -ErrorAction SilentlyContinue
     L "admin run exit $($rp.ExitCode): $(((ConText "$Tmp\admin_run.out") -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 2) -join ' | ')"
     Put-JoinBack; L "the join file put back (zedqa's)"
     $adminPid = (Get-Process ProjectZomboid64 -ErrorAction SilentlyContinue | Select-Object -First 1).Id   # (the only copy so far: the guests start after, and none ran before this run)
@@ -232,6 +244,7 @@ finally {
         Start-Sleep 3
     } catch { L "server stop: $($_.Exception.Message) (check mp_server.ps1 -Status)" } }
     if (Test-Path "$Keep\zedqa.db") { Copy-Item "$Keep\zedqa.db" "$Cache\db\zedqa.db" -Force }
+    if (Test-Path "$Keep\players.db") { Copy-Item "$Keep\players.db" "$Cache\Saves\Multiplayer\zedqa\players.db" -Force }
     if (Test-Path "$Keep\zedqa.ini") { Copy-Item "$Keep\zedqa.ini" $ini -Force }
     if (Test-Path "$Keep\zedqa_SandboxVars.lua") { Copy-Item "$Keep\zedqa_SandboxVars.lua" $sbx -Force }
     if (Test-Path "$Keep\ModOptions.ini") { Copy-Item "$Keep\ModOptions.ini" $MO -Force }

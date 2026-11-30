@@ -10,7 +10,7 @@ local G = G1G
 G.p = getPlayer()
 G.me = G.p and tostring(G.p:getUsername()) or "?"
 -- squares from the admin: +x is down-right on screen, +y down-left; these sit right of and below the character
-G.ADMIN = "angel"   -- (the admin client's QA test name: gallery_v1_mp_run.ps1 makes the account and joins as it)
+G.ADMIN = { zedqa = true, angel = true }   -- (Nov 30 2026: the admin joins as the server's own "zedqa" now; "angel" was the old test account)
 G.SPOT = { bob = { 3, -1 }, carl = { 2, 2 }, dave = { 5, 1 }, erin = { 4, 3 } }
 G.LINE = {
     bob = { 0, "/all anyone got a can opener? got beans to trade" },
@@ -26,7 +26,7 @@ function G.find()
     local l = getOnlinePlayers()
     for i = 0, l:size() - 1 do
         local o = l:get(i)
-        if o ~= G.p and tostring(o:getUsername()) == G.ADMIN then return o end
+        if o ~= G.p and G.ADMIN[tostring(o:getUsername())] then return o end
     end
     return nil
 end
