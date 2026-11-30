@@ -4,4 +4,7 @@
 CLAU2_JON = true
 CLAU2_ONLY = "fishing"
 print("ZEDQA fjn Jon kept, the fishing shot only")
-print("ZEDQA fjn DONE")
+-- (Nov 30 2026: DONE printed as the file loads came before the runner listened, and the run stopped here; a few ticks on)
+local k = 0
+local function later() k = k + 1; if k < 10 then return end; Events.OnTick.Remove(later); print("ZEDQA fjn DONE") end
+Events.OnTick.Add(later)
