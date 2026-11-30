@@ -1,0 +1,33 @@
+TITLE: Compatibility with other mods
+
+ZeD-GUI 1.0 does not officially support any other mods. Most should work alongside it, but I am not promising that yet. Support comes in regular updates, one mod at a time, so each one is done in a way that respects the other mod.
+
+[i]Tell me which mods don't work, in this thread or the comments. The madder you are, the faster a fix gets uploaded. Hyped-up disapproval and rants about what sucks all speed things up. Specifics help. Don't use slurs.[/i]
+
+[h2]What to post[/h2]
+One reply per mod:
+[list]
+[*]The mod's name and its Workshop link.
+[*]What does not work, and where you saw it.
+[*]Single player or a server.
+[*]The report from Bug report on the ZeD wheel, if there was an error. It has your mod list and versions, with your user name taken out.
+[/list]
+A reply that says a mod works is useful too.
+
+[h2]Words used in this thread[/h2]
+[list]
+[*]Compatible: checked in the game with ZeD-GUI 1.0 and working.
+[*]Loads with no errors: the game started and loaded a save with both on, and nothing more was checked.
+[*]Supported: ZeD-GUI has code of its own for that mod, so its parts show in ZeD-GUI's windows.
+[/list]
+A mod is added to this post under one of these only after it is checked for 1.0.
+
+[h2]Before you post[/h2]
+[list]
+[*]When another mod takes over one of ZeD-GUI's screens, ZeD-GUI steps aside for that screen and says so in Messages. To get ZeD-GUI's screen back, untick it under Safe mode in Options, ZeD setup.
+[*]A mod that rebuilds the whole interface does the same job as ZeD-GUI. Keep one of the two.
+[*]In the main menu's Mods screen, the Conflicts tab shows which mods change the same files.
+[*]A mod that is broken on the current game version by itself is not a ZeD-GUI problem. Turn ZeD-GUI off and try the mod alone first.
+[/list]
+
+The test results from the betas stay on the Unstable item, in its own Compatibility thread. They were made with older versions and do not apply to 1.0.

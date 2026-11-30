@@ -1,0 +1,11 @@
+TITLE: Requests
+
+Post one request per reply. Describe what you want to do in the game, and where in the interface you expected to do it.
+
+[list]
+[*]Bugs go in the Bug reports thread.
+[*]Support for another mod goes in the Compatibility thread.
+[*]A way in for your own add-on goes in the Add-on makers thread.
+[/list]
+
+Every request is read. There is no promise that a request will be built.

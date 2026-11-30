@@ -1,0 +1,14 @@
+1.0.0
+
+ZeD-GUI 1.0, the first release. It follows beta 21c, which stays up as the Unstable channel.
+
+Since beta 21c:
+- Add-ons: Loadouts, outfits and Restock moved into their own add-on, ZeD-GUI: Loadouts. ZeD-GUI now has plug-in points for add-ons: an Equipment tab section, a Journal page, a D-pad ring, item card marks, right-click rows and ZeD setup options. docs/ADDON_API.md on GitHub describes them.
+- Object cards: the actions sit in a band at the foot of the card. The Dishes mod's dishwasher gets its own card and face.
+- Crafting and building: cards are grouped by type, an item out of reach is refused, and the item you choose is the one used.
+- Inventory: the item menu opens on its best guess. Window tabs and container buttons are in color. Scroll bars share one line with the window's edge.
+- Cooking, the Vehicle tab, the Journal, the radio, Skills and Info: fixes from a tab-by-tab sweep.
+- Main menu: new posters on the desk. The Workshop window shows the folder from Zomboid on, never your user folder.
+- The survival guide's ZeD setup chapter covers Full and Lite, in all 28 languages.
+
+Checked in game before release at 4K and Steam Deck size: 16 of 16 test runs passed.
