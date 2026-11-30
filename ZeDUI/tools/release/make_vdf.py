@@ -24,9 +24,10 @@ c = read("tester_changenote_%s.txt" % v)
 rows = [("appid", "108600"), ("publishedfileid", "3824968485"),
         ("contentfolder", os.path.join(os.path.expanduser("~"), "Zomboid", "Workshop", "ZeD-UI", "Contents").replace(chr(92), "/")),
         ("previewfile", os.path.join(w, "thumbnail", "year_1993_dark_animated.gif").replace(chr(92), "/")),
-        ("description", esc(d)), ("changenote", esc(c))]
+        ("description", esc(d)), ("changenote", esc(c)),
+        ("visibility", "0")]   # (Nov 30 2026: a vdf with no visibility row flipped the public beta Hidden; it stays Public)
 if len(sys.argv) > 2 and sys.argv[2] == "--note-only":   # (Nov 6 2026: Steam accepted this and posted no entry. A note only lands with a content upload.)
-    rows = [r for r in rows if r[0] in ("appid", "publishedfileid", "changenote")]
+    rows = [r for r in rows if r[0] in ("appid", "publishedfileid", "changenote", "visibility")]
 out = Q + "workshopitem" + Q + "\n{\n" + "".join("\t%s%s%s\t\t%s%s%s\n" % (Q, k, Q, Q, val, Q) for k, val in rows) + "}\n"
 p = os.path.join(os.environ["TEMP"], "zed_note_3824968485.vdf" if len(sys.argv) > 2 else "zed_upload_3824968485.vdf")
 open(p, "w", encoding="utf8", newline="\n").write(out)
