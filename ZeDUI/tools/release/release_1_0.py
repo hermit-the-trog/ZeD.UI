@@ -456,11 +456,12 @@ def cmd_steam_final():
         c = os.path.join(WS, folder, "Contents")
         if not os.path.isdir(c):
             raise SystemExit("STOP: %s is not staged" % c)
-        if visibility_now(folder) != "private":
-            raise SystemExit("STOP: %s's workshop.txt is not private (Multi-Slot's tool writes public)" % folder)
         if os.path.getsize(cover) >= 1_000_000:
             raise SystemExit("STOP: %s's cover is 1 MB or more" % key)
-        rows = [("appid", "108600"), ("publishedfileid", iid), ("contentfolder", fwd(c)), ("previewfile", fwd(cover))]
+        # (release day, Nov 30: a vdf with no visibility row changed it, Hidden items went Public and the public beta
+        # went Hidden; every run states it)
+        rows = [("appid", "108600"), ("publishedfileid", iid), ("contentfolder", fwd(c)), ("previewfile", fwd(cover)),
+                ("visibility", "0" if visibility_now(folder) == "public" else "2")]
         note = os.path.join(MS_REPO, "workshop", "changenote_1.0.0.txt") if key == "multislot" else None
         if note and os.path.isfile(note):
             rows.append(("changenote", read(note)))
@@ -480,9 +481,9 @@ def cmd_steam_golive():
     if placeholders(page):
         raise SystemExit("STOP: the Unstable page still waits for " + ", ".join(placeholders(page)))
     c = os.path.join(WS, "ZeD-GUI", "Contents")
-    files.append(vdf("golive_beta", [("appid", "108600"), ("publishedfileid", BETA_ID), ("contentfolder", fwd(c)),
-                                     ("title", "ZeD-GUI [UNSTABLE]"), ("description", page),
-                                     ("changenote", "1.0.0 on the Unstable channel: the same build as the stable ZeD-GUI item.")]))
+    # (release day: the 1.0 build, title and cover went on first, before ZeD-GUI 1.0 existed; this adds the link)
+    files.append(vdf("golive_beta", [("appid", "108600"), ("publishedfileid", BETA_ID),
+                                     ("visibility", "0"), ("title", "ZeD-GUI [UNSTABLE]"), ("description", page)]))
     print("ZeD-GUI %s, Loadouts %s, Multi-Slot %s: Public. The beta %s: ZeD-GUI [UNSTABLE], the 1.0 build, page %d characters"
           % (zed_id, lo_id, MS_ID, BETA_ID, len(page)))
     run_steamcmd(files, "--go" in sys.argv)
