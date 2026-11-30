@@ -57,6 +57,9 @@ S.step(2, function()
     C2.placeName = S.v.where
     pcall(function() getGameTime():setTimeOfDay(11.0) end)
 end)
+-- (Nov 30 2026: run alone (gallery_v2_garage.txt) the house south of the driveway was never seen and the bottom third of
+-- the hover row's picture was black) the world script's look round at the new place finishes first, as the house's does
+S.waitFor(240, 7200, function() return not (GAL_VANTAGE_BUSY and GAL_VANTAGE_BUSY()) end, function() end)
 C2.carSpawn(S, "Base.CarNormal", function() return S.v.fp end, function(v)
     S.v.car = v
     C2.given = C2.given or {}
