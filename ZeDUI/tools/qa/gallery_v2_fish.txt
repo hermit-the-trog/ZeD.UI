@@ -2,6 +2,7 @@
 # queue item 9): zqa_ftl_on_3a_reel_on_tab_1 (the Fishing tab live, a real cast and reel), zqa_fi_5_limit (the rod's
 # tension meter), cin_lau_fishing (Jon at a West Point shore, the rod's tension display). Needs release_check_mouse.ps1
 # beside the game (the real cast). Scratchpad fish_run.ps1 runs it on a fresh gallery world.
+gallery_v2_home_shore.lua | ghshore | timeout=60   # (Nov 30 2026: start at the shore, not the drag strip)
 zedqa_prelude.lua | pre | timeout=120
 gallery_v2_world.lua | wld | timeout=240
 gallery_v2_tidy.lua | tdy | timeout=60
@@ -9,6 +10,7 @@ gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120
 gallery_hidecon.lua | hcn | timeout=60
 zedqa_fishing_tab_live.lua | ftl | timeout=1500
+gallery_v2_fish_rod.lua | frd | timeout=60   # (Nov 30 2026: a rod in his hands for the meter picture)
 zedqa_fishing.lua | fi | timeout=300
 gallery_cinema_lib.lua | cinlib | timeout=60
 gallery_v2_fish_jon.lua | fjn | timeout=60
