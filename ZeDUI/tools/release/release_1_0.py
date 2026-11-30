@@ -11,8 +11,10 @@ usage (from the ZeD-UI mod folder, main checked out):
     py ZeDUI/tools/release/release_1_0.py ids            after each Upload: read the new ids, fill them into every page,
                                                           re-stage Multi-Slot with ZeD-GUI's id, write the paste-ready pages
     py ZeDUI/tools/release/release_1_0.py verify         after going public: Steam's public record of all four items
+    py ZeDUI/tools/release/release_1_0.py steam-final [--go]   while Hidden: the final files and covers through SteamCMD
+    py ZeDUI/tools/release/release_1_0.py steam-golive [--go]  release day: all three Public, the beta retitled Unstable
 
-The order, and who does what, is RELEASE_1_0_MAP.md beside this file. This script never uploads and never signs in.
+The order, and who does what, is RELEASE_1_0_MAP.md beside this file. Only steam-final and steam-golive upload, and only with --go (SteamCMD with its kept login).
 
 Why the game's Upload makes the two new items: SteamCMD cannot set a new item's tags, the game's upload does. The
 game adds its own "Workshop ID" and "Mod ID" lines at the foot of the page; our top line names the Workshop ID too,
