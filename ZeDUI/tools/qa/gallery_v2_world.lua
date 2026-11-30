@@ -243,9 +243,15 @@ local function placeWatch()
         local far = true
         for _, a in ipairs(W.areas) do if math.abs(a.x - x) < 60 and math.abs(a.y - y) < 60 then far = false end end
         if far and not V and W.t > 30 then
+            -- three seconds for the place to load before the look (the first try ran at once and found nothing loaded)
             W.areas[#W.areas + 1] = { x = x, y = y }
-            GAL_VANTAGE(nil)
+            W.pending = { x = x, y = y, at = W.t + 180 }
         elseif not V then startSpin(p) end
+    end
+    if W.pending and W.t >= W.pending.at then
+        local pd = W.pending
+        W.pending = nil
+        if not V and math.abs(x - pd.x) < 12 and math.abs(y - pd.y) < 12 then GAL_VANTAGE(nil) end
     end
     W.last = { x = x, y = y }
     spinTick(p)
@@ -302,7 +308,7 @@ local function lookouts(px, py, r)
             for x = px, px + q[1] * r, q[1] do
                 for y = py, py + q[2] * r, q[2] do
                     local sq = getCell():getGridSquare(x, y, z)
-                    if sq and sq:isSolidFloor() and sq:isFree(false) then
+                    if sq and (sq:isSolidFloor() or sq:getFloor() ~= nil) and sq:isFree(false) then
                         local d = math.abs(x - px) + math.abs(y - py)
                         if not best or (best.z == z and d < best.d) then best = { x = x, y = y, z = z, d = d } end
                     end
@@ -319,7 +325,19 @@ function GAL_VANTAGE(onDone)
     if not p or V then if onDone then onDone() end; return end
     local px, py = math.floor(p:getX()), math.floor(p:getY())
     local spots = lookouts(px, py, 30)
-    if #spots == 0 then say("vantage: no upper floor within 30 squares"); if onDone then onDone() end; return end
+    if #spots == 0 then
+        -- no roof or upper floor near (a one-storey place): a ring of ground spots round him instead, 10 and 18 squares out
+        for _, r in ipairs({ 10, 18 }) do
+            for k = 0, 7 do
+                local a = k * math.pi / 4
+                local x, y = math.floor(px + r * math.cos(a) + 0.5), math.floor(py + r * math.sin(a) + 0.5)
+                local sq = getCell():getGridSquare(x, y, 0)
+                if sq and sq:isFree(false) then spots[#spots + 1] = { x = x, y = y, z = 0 } end
+            end
+        end
+        if #spots == 0 then say("vantage: no lookout and no free ground round " .. px .. "," .. py); if onDone then onDone() end; return end
+        say("vantage: no upper floor within 30; a ring of " .. #spots .. " ground spots instead")
+    end
     V = { back = { x = p:getX(), y = p:getY(), z = p:getZ(), dir = p:getDir() }, t = 0, done = onDone, spots = spots, k = 0, at = nil }
     local names = {}
     for _, s in ipairs(spots) do names[#names + 1] = string.format("%d,%d L%d", s.x, s.y, s.z) end
@@ -342,7 +360,8 @@ function GAL_VANTAGE(onDone)
             if cb then cb() end
             return
         end
-        local phase = V.t % 100
+        local per = (V.spots[1] and V.spots[1].z == 0) and 40 or 100
+        local phase = V.t % per
         if phase == 1 then
             V.k = V.k + 1
             local s = V.spots[V.k]
@@ -358,7 +377,7 @@ function GAL_VANTAGE(onDone)
                 return
             end
             goUp(s)
-        elseif phase > 1 and phase <= 65 and phase % 4 == 0 then
+        elseif phase > 1 and phase <= math.min(65, per - 2) and phase % 4 == 0 then
             pcall(function() pl:setDir(IsoDirections[DIRS[((phase / 4 - 1) % #DIRS) + 1]]) end)
         end
     end
