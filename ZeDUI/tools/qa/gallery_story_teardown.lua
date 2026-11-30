@@ -28,6 +28,7 @@ S.step(2, function()
     if ZON then
     pcall(function() local r = ZeD.Reader.get(pn); if r and r:isVisible() then r:close() end end)
     pcall(function() ZeD.Seats.qaPoint = nil; local w = ZeD.Seats.get(pn); if w and w:isVisible() then w:close() end end)
+    pcall(function() local w = ZeD.Seats.getPopout and ZeD.Seats.getPopout(pn); if w and w:isVisible() then w:close() end end)
     pcall(function()
         local c = ZeD_CharacterWindow.getWindow()._mainContent
         if c._drag:isActive() then c._drag:cancel(); c:setCapture(false) end

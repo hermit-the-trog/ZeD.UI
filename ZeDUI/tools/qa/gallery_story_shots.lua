@@ -585,8 +585,14 @@ if want("04b") then
             local win = ZeD.Seats.get(pn)
             if win and win:isVisible() then win:close() end
         end)
+        -- (Nov 30 2026: the one in the pictures was the cabin pop-out, its own window: ZeD.Seats.getPopout)
+        pcall(function()
+            local pop = ZeD.Seats.getPopout and ZeD.Seats.getPopout(pn)
+            if pop and pop:isVisible() then pop:close() end
+        end)
     end
     S.step(2, function() Events.OnPreUIDraw.Add(SEATS_SHUT) end)
+    S.zoomTo(0.5)   -- (Nov 30 2026: closer on Jon at the wheel, the director: vary the composition)
     local MT = ZeD.MechanicsTab
     local T4 = {}
     S.step(30, function()
@@ -600,7 +606,12 @@ if want("04b") then
             if part and part:getInventoryItem() then
                 local ac = nil
                 pcall(function() ac = v:getAreaCenter(part:getArea()) end)
-                if ac and ac:getX() + ac:getY() > bs and ST.free(ST.sqAt(math.floor(ac:getX()), math.floor(ac:getY()))) then best, bs = part, ac:getX() + ac:getY() end
+                -- (Nov 30 2026: the rear tire on the camera side sat against the pump island and the pump hid Jon; open
+                -- ground toward the camera (the three squares south and east of his) counts 100 more)
+                local ax, ay = ac and math.floor(ac:getX()), ac and math.floor(ac:getY())
+                local open = ac and ST.free(ST.sqAt(ax + 1, ay)) and ST.free(ST.sqAt(ax, ay + 1)) and ST.free(ST.sqAt(ax + 1, ay + 1))
+                local sc = ac and (ac:getX() + ac:getY() + (open and 100 or 0))
+                if ac and sc > bs and ST.free(ST.sqAt(ax, ay)) then best, bs = part, sc end
             end
         end
         if not best then S.err("story_04b", "no tire with a clear square beside it"); return end

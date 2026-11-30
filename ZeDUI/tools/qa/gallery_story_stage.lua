@@ -1118,6 +1118,13 @@ S.poll(5, 6000, function()
     local s = ST.site
     return ST.sqAt(s.x0, s.y0) ~= nil and ST.sqAt(s.x1, s.y1) ~= nil and getTimestampMs() - C.t0 > 9000
 end, function() say("ERR the store's squares did not load") end)
+-- (Nov 30 2026: the world script's look round at a new place starts 3 s after arriving; staging moved Jon and cut it
+-- short, and the far side of the Fossoil stayed black in 04b) wait for it to finish, up to 3 minutes
+S.poll(5, 10800, function()
+    if getTimestampMs() - C.t0 > 180000 then return true end
+    return not (GAL_VANTAGE_BUSY and GAL_VANTAGE_BUSY())
+end, function() end)
+S.step(2, function() say("look round done: " .. tostring(not (GAL_VANTAGE_BUSY and GAL_VANTAGE_BUSY())) .. " after " .. math.floor((getTimestampMs() - C.t0) / 1000) .. " s") end)
 S.step(2, function()
     local s = ST.site
     local sq = ST.sqAt(math.floor((s.x0 + s.x1) / 2), math.floor((s.y0 + s.y1) / 2))

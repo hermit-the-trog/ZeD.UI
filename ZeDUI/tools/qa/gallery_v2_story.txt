@@ -17,6 +17,7 @@ gallery_story_shots.lua | stz | timeout=1500
 gallery_reload.lua | rel | timeout=120
 gallery_story_teardown.lua | stt | timeout=600
 gallery_b11_look.lua | g14l2 | timeout=60
-gallery_hidecon.lua | hcn2 | timeout=60
+# (Nov 30 2026: a second gallery_hidecon dropped: it says DONE as hcn, the run waited for hcn2 and stopped there, so
+#  journal_kills_1 was never taken; the console stays hidden from the first)
 gallery_journal_kills.lua | jk | timeout=300
 gallery_t14_end.lua | g14e | timeout=60
