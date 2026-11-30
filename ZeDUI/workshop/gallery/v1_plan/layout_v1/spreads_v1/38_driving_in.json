@@ -99,7 +99,7 @@
     "p": "Choosing a seat shows the cabin of the car from above, each seat with its number, as in Figure 38-2. The note under the cabin names the seat under the pointer and whether it is free: here, *Driver* and *Free.* Seat 1 is the driver's seat."
    },
    {
-    "p": "Click a seat, or press its number, to take it. To drive, take the driver's seat. Seats 1 and 2 are the front seats and seats 3 and 4 the back seats. In *Lite*, the seats are chosen from a plain window instead."
+    "p": "Click a seat, or press its number, to take it. To drive, take the driver's seat. Seats 1 and 2 are the front seats; a car with a back seat numbers it from 3. The pickup has two. In *Lite*, the seats are chosen from a plain window instead."
    },
    {
     "h2": "The Help Line"
@@ -127,10 +127,10 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/gb_seat_cabin.png",
     "box": [
-     2208,
-     698,
-     2662,
-     1384
+     2140,
+     790,
+     2630,
+     1290
     ],
     "scale": 0.6,
     "at": [
@@ -155,12 +155,12 @@
     "bend": 0.02,
     "to": [
      1,
-     2324,
-     854
+     2275,
+     960
     ]
    },
    {
-    "text": "The note names the seat under the pointer. The foot gives the keys: 1 to 4 to sit, Esc to close.",
+    "text": "The note names the seat under the pointer. The foot gives the keys: 1 and 2 to sit, Esc to close.",
     "pen": "blu",
     "at": [
      1676,
@@ -171,13 +171,13 @@
     "to": [
      [
       1,
-      2262,
-      1278
+      2200,
+      1180
      ],
      [
       1,
-      2240,
-      1358
+      2230,
+      1257
      ]
     ]
    }
