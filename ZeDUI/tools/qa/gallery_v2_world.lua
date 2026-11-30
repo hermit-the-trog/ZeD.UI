@@ -393,7 +393,7 @@ function GAL_VANTAGE(onDone)
     for _, s in ipairs(lookouts(px, py, 30)) do s.per = 100; spots[#spots + 1] = s end
     local nRoof = #spots
     local rooms = {}
-    pcall(function() rooms = roomsNear(px, py, 28, 60) end)
+    pcall(function() rooms = roomsNear(px, py, 30, 110) end)   -- (every floor; a main street block has more than 60 rooms)
     for _, s in ipairs(rooms) do spots[#spots + 1] = s end
     if nRoof == 0 then
         -- no roof or upper floor near (a one-storey place): a ring of ground spots round him too, 10 and 18 squares out
