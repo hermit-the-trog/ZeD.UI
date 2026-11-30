@@ -30,16 +30,16 @@ uploads and never signs in.
 
 | # | Step | Who |
 |---|---|---|
-| 1 | Required items: Loadouts and Multi-Slot need ZeD-GUI 1.0 (Add/Remove Required Items; the dialog did not open for Claude's clicks in Steam's window) | Hermit, or Build in a browser where Hermit is signed in |
-| 2 | SteamCMD final uploads of ZeD-GUI and Loadouts (the staged Contents with each mod.info linking to its own item, the pages, ZeD-GUI's animated cover) and Multi-Slot's update, still Hidden. SteamCMD signs Steam out on this PC: Hermit exits the game and Steam first | Build |
+| 1 | SteamCMD final uploads of ZeD-GUI and Loadouts (the staged Contents with each mod.info linking to its own item, the pages, ZeD-GUI's animated cover) and Multi-Slot's update, still Hidden. SteamCMD signs Steam out on this PC: Hermit exits the game and Steam first | Build |
 
 ## Release day, on Hermit's go
 
 | # | Step | Who |
 |---|---|---|
 | 1 | All three Public, and the beta 3824968485 retitled ZeD-GUI [UNSTABLE] with unstable_top_1.0.bbcode at the top of its page (one SteamCMD run) | Build |
-| 2 | `release_1_0.py verify`: Steam's public record of all four | Build |
-| 3 | The full change list on GitHub, v1.0.0 tags in the three repos, a line to Docs for the README link | Build |
+| 2 | Required items: Loadouts and Multi-Slot require ZeD-GUI 1.0 (3848812021), Multi-Slot's beta link swapped for it (Add/Remove Required Items; the dialog did not open for Claude's clicks) | Hermit |
+| 3 | `release_1_0.py verify`: Steam's public record of all four | Build |
+| 4 | The full change list on GitHub, v1.0.0 tags in the three repos, a line to Docs for the README link | Build |
 
 ## Lessons from the rehearsal
 
