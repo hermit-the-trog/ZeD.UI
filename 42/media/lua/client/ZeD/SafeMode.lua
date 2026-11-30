@@ -8,7 +8,7 @@
 -- ZeD.Safe.on() each time; both below).
 --
 -- ZeD steps aside:
---   * while the "Safe mode" option is On (Options > Mods > ZeD-GUI), until it
+--   * while the "Safe mode" option is On (Options > ZeD setup > Troubleshooting), until it
 --     is turned Off again;
 --   * for the rest of the session once the watchdog trips: a ZeD window that
 --     fails to open, or one place failing on frame after frame for two seconds
