@@ -246,10 +246,10 @@
   ],
   "sticky": {
    "at": [
-    1300,
-    866
+    1290,
+    912
    ],
-   "w": 286,
+   "w": 360,
    "text": "Turn off is in the mod's info pane. Cancel leaves it on.",
    "w0": 300
   }
