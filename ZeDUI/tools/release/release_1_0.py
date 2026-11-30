@@ -294,6 +294,14 @@ def cmd_ids():
         if f.endswith(".txt"):
             t = fill(read(os.path.join(td, f)), zed_id, lo_id)
             open(os.path.join(OUT, "thread_" + f), "w", encoding="utf8", newline="\n").write(t + "\n")
+    # the staged mod.info files link to their own new items (the repo's 42/mod.info named the beta's page)
+    for k, sub, iid in (("zed", "ZeD-UI", zed_id), ("loadouts", "ZeD-Loadouts", lo_id)):
+        mi = os.path.join(WS, ITEMS[k]["folder"], "Contents", "mods", sub, "42", "mod.info")
+        if iid and os.path.isfile(mi):
+            t = open(mi, encoding="utf8").read()
+            t2 = re.sub(r"(?m)^url=.*$", "url=" + LINK + iid, t) if re.search(r"(?m)^url=", t) else t.rstrip("\n") + "\nurl=" + LINK + iid + "\n"
+            open(mi, "w", encoding="utf8", newline="").write(t2)
+            print("  %s staged mod.info links to %s" % (k, iid))
     # the staged workshop.txt files take the filled pages too (so a second Upload carries them)
     for k in ("zed", "loadouts"):
         it = ITEMS[k]

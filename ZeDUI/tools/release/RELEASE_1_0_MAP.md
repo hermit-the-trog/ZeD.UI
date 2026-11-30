@@ -20,6 +20,7 @@ uploads and never signs in.
 | # | Step | Who | Checked by |
 |---|---|---|---|
 | A | Everything for 1.0 committed and pushed in all three repos | Build | `release_1_0.py check` |
+| A2 | The release test on main, after the last merge (both sizes, about 10 minutes each) | QA | its report: PASS |
 | B | The dry run: `release_1_0.py check` says READY | Build | its own report |
 | C | Stage ZeD-GUI 1.0 and Loadouts, both Hidden: `release_1_0.py stage` | Build | `check` lists both as staged |
 | D | Steam's downloaded copy of ZeD (the beta) moved aside, so the game loads 1.0 from the mods folder (QA's `gallery_v4_steam_upload_run.ps1` does the same) | Build or QA | the desk's corkboard reads 1.0 |
@@ -31,8 +32,8 @@ uploads and never signs in.
 | 1 | Start Steam, then the game normally (no -debug) | Director | main menu shows |
 | 2 | Workshop window: pick ZeD-GUI. Who can see it: Hidden. Tags: Build 42, Interface, QoL. What goes up: green. Upload, then Upload again to confirm | Director | Steam's answer in the window; the number lands in Workshop/ZeD-GUI/workshop.txt |
 | 3 | Same for ZeD-Loadouts | Director | the same |
-| 4 | Quit the game. `release_1_0.py ids` fills both new numbers into every page, thread and the Unstable lines, and stages Multi-Slot with ZeD-GUI's number | Build | each page "complete" |
-| 5 | Each new page gets its finished text: Edit title and description, paste from ZeDUI/workshop/release_1_0/ | Director, or Build with screen control | step 10 |
+| 4 | Quit the game. `release_1_0.py ids` fills both new numbers into every page, thread and the Unstable lines, points each staged mod.info's link at its own new item, and stages Multi-Slot with ZeD-GUI's number | Build | each page "complete" |
+| 5 | Start the game again and Upload ZeD-GUI and Loadouts once more: this carries the finished pages and the right links. Still Hidden | Director | step 10 |
 | 6 | Gallery: Add/edit images. ZeD-GUI: all 70 from gallery/upload_1_0, in file-name order. Loadouts: gallery/upload_loadouts_1_0 | Director, or Build with screen control | step 10 |
 | 7 | Required items: Loadouts needs ZeD-GUI 1.0 | Director | step 10 |
 | 8 | Discussions: post the threads from release_1_0/thread_*.txt; pin Bug reports on both items | Director, or Build with screen control | step 10 |
