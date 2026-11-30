@@ -640,10 +640,31 @@ function ST.locOf(it)
     end)
     return loc
 end
+-- (Nov 30 2026, Build: the g1_01 halves sit side by side, and Jon came out in a red cap and brown shirt in one run and a
+-- blue cap and navy shirt in the other) the same look every run: a fixed tint on the tinted clothes, the first texture
+-- on the ones with several
+ST.TINTS = {
+    ["Base.Tshirt_DefaultTEXTURE_TINT"] = { 0.20, 0.27, 0.45 },
+    ["Base.Shoes_TrainerTINT"] = { 0.86, 0.86, 0.84 },
+}
+function ST.fixLook(it)
+    local v = nil
+    pcall(function() v = it:getVisual() end)
+    if not v then return end
+    pcall(function() v:setTextureChoice(0) end)
+    pcall(function() v:setBaseTexture(0) end)
+    local t = ST.TINTS[it:getFullType()]
+    if t then
+        pcall(function() v:setTint(ImmutableColor.new(t[1], t[2], t[3], 1)) end)
+        pcall(function() it:setColor(Color.new(t[1], t[2], t[3], 1)) end)
+    end
+    pcall(function() it:synchWithVisual() end)
+end
 function ST.wearOne(cands)
     for _, ft in ipairs(cands) do
         local it = ST.add(ft)
         if it then
+            ST.fixLook(it)
             local loc = ST.locOf(it)
             local busy = true
             if loc and loc ~= "" then pcall(function() busy = p:getWornItem(loc) ~= nil end) end
