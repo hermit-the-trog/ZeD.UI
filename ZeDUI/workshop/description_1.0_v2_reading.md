@@ -6,7 +6,7 @@
 0. Your Nov 29 call: no rating line. An animated picture under the heading and introduction shows a mouse pointer clicking Subscribe, the thumbs-up and Favorite.
 1. The opening, from your playbook: the first line is your rule, "a complete UI, not a skin", and the next says it rebuilds the interface, inventory, menus and HUD. Then the Works with line in your words all above the first picture, since the Workshop's hover preview and search read the text.
 2. The ZNIX paragraph in your Nov 2 wording, now saying "retro look". The beta line and "December 4" are gone. The bug report line points to the pinned Bug reports discussion.
-3. Compatibility and Conflicts come before the features, from QA's top-1,000 sweep. The three collection links are placeholders until the collections go up after Dec 1.
+3. Compatibility and Conflicts come before the features. Compatibility holds no claims for 1.0 (the director, Nov 29: compatibility and support wait until he has seen each mod and signed off); the sweep and the collections come back after 1.0.
 4. The Loadouts line is gone (your Nov 29 call); the add-on is in the ZeD-GUI and add-ons collection.
 5. "Themes" added to Dark, Light and High contrast, so the playbook's search words are on the page, each in a sentence. "Redesign" is left out by your call: ZeD-GUI rebuilds.
 6. The affiliation line at the foot. The version, Workshop ID and Mod ID sit under the Works with line (your Nov 29 call).
@@ -31,11 +31,7 @@ The ZeroDay Graphical User Interface (ZeD-GUI) is the desktop installed on your 
 **To report a bug, open the ZeD wheel and pick Bug report: it copies the game and mod versions, your mod list and the errors, with your user name taken out, so it is safe to paste in the pinned Bug reports discussion. If you copy console.txt or another log some other way, please scrub your personal information first. Do not share your personal information with me or others in the mod's discussion threads.**
 
 ## 🧩 Compatibility
-- Tested on Build 42.22 with the 1,000 most-subscribed Build 42 mods. 949 of them run beside ZeD-GUI with no error from ZeD-GUI.
-- Built-in support for over 30 of your favorite mods.
-- [Works best with ZeD-GUI](SMALL_LINK): the supported mods and the ones that work well, tested together.
-- [Tested with ZeD-GUI](REFERENCE_LINK): every mod tested so far. It is a list to look things up in.
-- [ZeD-GUI and add-ons](ZED_FAMILY_LINK): ZeD-GUI, ZeD Multi-Slot and ZeD-GUI: Loadouts.
+Compatibility and support for other mods wait until I have seen each mod myself and signed off. Regular updates will bring support, compatibility and more features. Please subscribe to receive regular updates.
 
 
 ### ⚠️ Conflicts
