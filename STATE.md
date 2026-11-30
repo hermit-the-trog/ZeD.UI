@@ -17,7 +17,8 @@ Beta 21 was the last beta. Its page still says 1.0 comes out December 4; that da
 - ZeD-GUI 1.0.0 as a new Workshop item; 3824968485 stays the beta item.
 - ZeD-GUI: Loadouts 1.0.0 as a new item (its own folder, `Zomboid/mods/ZeD-Loadouts`; public repository
   https://github.com/hermit-the-trog/ZeD-Loadouts since Nov 30, branch master, no tags yet).
-- ZeD-GUI: Multi-Slot 1.0.0 updated in place on 3841153250, [BETA] dropped (its own session does its mod.info and staging).
+- ZeD-GUI: Multi-Slot 1.0.0 updated in place on 3841153250, [BETA] dropped (its own session does its mod.info and staging;
+  public repository https://github.com/hermit-the-trog/ZeD-MultiSlot since Nov 30, branch master).
 - The pages carry `ZEDGUI_ID` and `ZEDGUI_LINK` until the new item exists.
 - Between packaging and release the only work is compatibility testing. A game-breaking bug from the final QA pass gets
   fixed before release; everything else waits for after it (Hermit, Nov 28).

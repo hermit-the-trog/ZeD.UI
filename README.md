@@ -25,7 +25,7 @@ The item linked above carries the betas. Version 1.0, planned for December 1 202
 
 ## Add-ons
 
-Add-ons are separate mods that require ZeD-GUI. [docs/ADDON_API.md](docs/ADDON_API.md) lists the plug-in points ZeD-GUI keeps stable for them (an Equip tab section, a Journal page, a controller wheel slice, item card marks, right-click rows, options in ZeD setup and more), with ZeD-GUI: Loadouts ([its repository](https://github.com/hermit-the-trog/ZeD-Loadouts)) as the worked example. [WATCH_ADDON_GUIDE.md](WATCH_ADDON_GUIDE.md) shows how a mod adds watches on the same controls.
+Add-ons are separate mods that require ZeD-GUI. [docs/ADDON_API.md](docs/ADDON_API.md) lists the plug-in points ZeD-GUI keeps stable for them (an Equip tab section, a Journal page, a controller wheel slice, item card marks, right-click rows, options in ZeD setup and more), with ZeD-GUI: Loadouts ([its repository](https://github.com/hermit-the-trog/ZeD-Loadouts)) as the worked example. ZeD-GUI: Multi-Slot ([its repository](https://github.com/hermit-the-trog/ZeD-MultiSlot)) uses the inventory layout hooks. [WATCH_ADDON_GUIDE.md](WATCH_ADDON_GUIDE.md) shows how a mod adds watches on the same controls.
 
 ## License
 

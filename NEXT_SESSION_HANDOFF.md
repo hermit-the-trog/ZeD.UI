@@ -35,7 +35,8 @@ DEVELOPING.md, "How a build goes to the Workshop", has the steps the betas used.
   scripts. **Design** draws and writes the handoffs in `ZeDUI/HANDOFF_design_*.md`. **Docs** (from Nov 30) keeps the front
   door current: README, DEVELOPING, STATE, this file, the punch list's and readiness file's status, and the paths in
   `docs/`. Tell Docs when a release step, a tool or a path changes.
-- Multi-Slot has its own session, which does its mod.info and staging for 1.0.
+- Multi-Slot has its own session, which does its mod.info and staging for 1.0. Its code is public at
+  https://github.com/hermit-the-trog/ZeD-MultiSlot (branch master).
 
 ## Only Hermit can do these
 
