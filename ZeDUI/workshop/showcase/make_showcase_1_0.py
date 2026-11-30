@@ -180,7 +180,7 @@ def slot3():
 
 def slot4():
     """The main menu (the desk, the mod manager), from today's run with the new posters."""
-    top, s = top_shot("m_menus/mm4_04_mods_conflicts_tab.png")
+    top, s = top_shot("m_ch8/zed_08a_mods_folders.png")
     inset_h = 200
     canvas = Image.new("RGB", (W, top.height + PAD + inset_h + PAD), BG)
     canvas.paste(top, (0, 0))
@@ -212,9 +212,9 @@ MARKS2 = [("radio", "A radio you can hold", "below_l"), ("says", "What it is say
 BOX3 = {"theme": (2424, 354, 3816, 1080), "card": (1868, 160, 2175, 245),
         "prompts": (1146, 693, 1779, 732), "wheel": (1640, 800, 2120, 1330)}
 MARKS3 = [("card", "A glance at what the hand is on", "below"), ("prompts", "Your controller's buttons", "below")]
-BOX4 = {"tabs": (1014, 372, 1686, 426), "clash": (1020, 495, 1875, 615), "buttons": (2175, 2010, 2700, 2058),
+BOX4 = {"tabs": (1014, 372, 1365, 426), "clash": (1020, 540, 1875, 1755), "buttons": (2175, 2010, 2700, 2058),
         "desk": (0, 0, 3840, 2160), "profiles": (1010, 350, 2250, 1000), "files": (1905, 690, 2760, 1110)}
-MARKS4 = [("tabs", "Problems and conflicts, counted", "above"), ("clash", "Two mods that clash", "below"),
+MARKS4 = [("tabs", "On and off, counted", "above"), ("clash", "Your mods in folders", "below"),
           ("buttons", "Folders, profiles and load order", "below_r")]
 
 SLOTS = {0: ("before_after", slot0), 1: ("two_windows", slot1), 2: ("gadgets", slot2), 3: ("controller", slot3),
