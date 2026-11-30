@@ -113,10 +113,13 @@ Q.step(10, function()
     B.style(1)
     C3.theme((GAL_LOOK and GAL_LOOK[1]) or "dark", (GAL_LOOK and GAL_LOOK[2]) or "teal", B.look[3])
     C3.listView(true)
-    C3.go(Q, "pump", "SE")
+    -- (Nov 29 2026, the director: vary the composition) by the store's east wall and the picnic table, not under the pump
+    -- canopy (its roof is cut away over him and its shadow pools dark); the dash pair still takes him to the car
+    C3.go(Q, "smoke", "SW")
     C3.pairShut()
     Q.say("kit watch " .. tostring(B.kit and B.kit:getFullType()) .. " | car " .. tostring(STORY and STORY.car ~= nil) .. " | " .. C3.where())
 end)
+Q.zoomTo(0.5)
 Q.still(60, function() end)
 
 -- ===================================================================== the watch and the belt, windows shut
