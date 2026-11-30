@@ -17,6 +17,8 @@ if ($env:B11_DROP_MFS) { $Want = @($Want | Where-Object { $_[0] -ne "Escape from
 foreach ($m in $Want) {
     $dst = Join-Path $Mods $m[0]
     $src = Join-Path $W $m[1]
+    # (Nov 30 2026: a mod fetched with steamcmd anonymous lands in steamcmd's own Workshop folder)
+    if (-not (Test-Path -LiteralPath $src)) { $src = Join-Path "C:\steamcmd\steamapps\workshop\content8600" $m[1] }
     if ((Test-Path -LiteralPath $dst) -or -not (Test-Path -LiteralPath $src)) { L "skip $($m[0]) (exists or no source)"; continue }
     New-Item -ItemType Junction -Path $dst -Target $src | Out-Null
     $made += $dst; L "linked $($m[0])"
