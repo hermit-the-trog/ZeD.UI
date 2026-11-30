@@ -473,7 +473,8 @@ S.Car = {}
 S.step(20, function()
     S.pairShut()
     if not ZEDQA_CAR_WAIT then S.Car.why = "no ZEDQA_CAR_WAIT (run the prelude first)"; return end
-    ZEDQA_CAR_WAIT("Base.CarNormal", "gb19b", function(v) S.Car.v = v end, function(why) S.Car.why = why or "no car" end)
+    -- (Nov 30 2026, Build: the seat picker showed a gray sedan, not the story's pickup) the story's model
+    ZEDQA_CAR_WAIT("Base.PickUpTruck", "gb19b", function(v) S.Car.v = v end, function(why) S.Car.why = why or "no car" end)
     S.t = 0
 end)
 S.step(10, function()

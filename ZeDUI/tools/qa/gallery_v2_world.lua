@@ -34,6 +34,16 @@ say("weather: " .. held .. " climate values (fog, rain, cloud) held at 0")
 pcall(function() setZoomLevels(2.5, 2.25, 2.0, 1.75, 1.5, 1.25, 1.0, 0.75, 0.5, 0.25, 0.125) end)
 pcall(function() say(string.format("zoom levels: down to %.3f (now %.2f)", getCore():getMinZoom(), getCore():getZoom(0))) end)
 
+-- (Nov 30 2026, Build: the route map showed "a blank grid with no West Point streets or roads") the world map draws only
+-- what the player has seen or knows; the new Jon has seen nearly nothing. Six days in, he knows his town: West Point
+-- marked visited, the country round it known (WorldMapVisited, as the game's own map items do).
+pcall(function()
+    local wmv = WorldMapVisited.getInstance()
+    wmv:setKnownInSquares(10200, 5600, 13800, 8600)
+    wmv:setVisitedInSquares(11000, 6300, 12700, 7600)
+    say("map: West Point visited (11000-12700 x 6300-7600), the country round it known")
+end)
+
 -- buildings: every one within R squares marked explored
 local R, STEP = 45, 3
 local done, count = {}, 0

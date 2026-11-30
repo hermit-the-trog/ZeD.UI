@@ -484,7 +484,8 @@ end
 
 -- ---- 03 the route: the Maps tab ------------------------------------------------------------
 if want("03") then
-    local M3 = { zoom = STORY_MAPZOOM or 14, tries = 0 }
+    -- (Nov 30 2026, Build: "zoomed far out ... no map key open") start at street zoom, closer than 14, and open the key
+    local M3 = { zoom = STORY_MAPZOOM or 17, tries = 0 }
     S.step(10, function() ST.gt:setTimeOfDay(10.5); Z.openPair() end)
     S.poll(10, 120, function() return Z.worldTab("maps") end)
     S.step(30, function()
@@ -524,16 +525,18 @@ if want("03") then
             mp.getMouseX = function() return fx end
             mp.getMouseY = function() return fy end
         end
+        pcall(function() Z.WW()._mapKeyOpen = true end)
         Z.place()
     end)
     S.step(40, function()
         local mp = Z.WW()._worldMapPanel
-        say("hover card on " .. tostring(mp and mp._flyerHover and mp._flyerHover.id))
+        say("hover card on " .. tostring(mp and mp._flyerHover and mp._flyerHover.id) .. " | key open " .. tostring(Z.WW()._mapKeyOpen))
         Z.shot("story_03_route_map")
     end)
     S.step(2, function()
         local mp = Z.WW()._worldMapPanel
         if mp then mp.isMouseOver, mp.getMouseX, mp.getMouseY = nil, nil, nil end
+        pcall(function() Z.WW()._mapKeyOpen = nil end)
         Z.worldTab("loot")
     end)
 end
@@ -575,6 +578,13 @@ end
 
 -- ---- 04b the flat: the Vehicle tab, the tire install ---------------------------------------
 if want("04b") then
+    -- (Nov 30 2026, Build: the seat picker was still open beside the pickup in both 04b pictures) shut it first
+    S.step(2, function()
+        pcall(function()
+            local win = ZeD.Seats.get(pn)
+            if win and win:isVisible() then win:close(); if win:isVisible() then win:setVisible(false) end end
+        end)
+    end)
     local MT = ZeD.MechanicsTab
     local T4 = {}
     S.step(30, function()

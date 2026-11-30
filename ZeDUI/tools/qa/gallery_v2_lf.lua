@@ -180,6 +180,23 @@ Q.step(60, function()
         local hit = false
         pcall(function() hit = r.id == "lookStyle" or r.key == "lookStyle" or (r.opt ~= nil and r.opt == B.St.lookStyleOption)
             or (r.option ~= nil and r.option == B.St.lookStyleOption) end)
+        -- (Nov 30 2026, Build: the row is the first of the Look group, labeled "Style" (UI_ZeD_Settings_LookStyle); the rows
+        -- G.build makes may carry the option under another field, so the label text is the safe test)
+        -- (the rows made from ZeD's own options carry labelKey = the option's name key; Style's row also zedNoReset)
+        if not hit then pcall(function() hit = r.labelKey == "UI_ZeD_Settings_LookStyle" or r.zedNoReset == true end) end
+        if not hit and r.kind ~= "header" then
+            local want = (getTextOrNull and getTextOrNull("UI_ZeD_Settings_LookStyle")) or "Style"
+            for _, f in ipairs({ "label", "text", "name", "title" }) do
+                local v = nil
+                pcall(function() v = r[f] end)
+                if type(v) == "string" and (v == want or v == "Style") then hit = true end
+            end
+            if not B.rowsLogged and idx <= 4 then
+                local ks = {}
+                for k2, v2 in pairs(r) do if type(v2) == "string" or type(v2) == "number" then ks[#ks + 1] = tostring(k2) .. "=" .. tostring(v2) end end
+                Q.say("setup row " .. idx .. ": " .. table.concat(ks, " "))
+            end
+        end
         if hit and not B.styleRow then B.styleRow = { r = r, y = y, idx = idx } end
         y = y + (r._h or ZeD.T.px(30))
     end
@@ -204,6 +221,9 @@ Q.step(20, function() if B.menuUp() then B.toggleMenu() end end)
 -- (Nov 29 2026: the pairs above are by the store's east wall; the car's physics only wake with Jon near it, so first to
 -- the pump, then the wait for the car)
 Q.step(10, function() C3.go(Q, "pump", "SE") end)
+-- (Nov 30 2026: the story's pickup has stood at the pump long enough to fall asleep, so ZEDQA_CAR_READY never saw its
+-- physics awake: wake it once)
+Q.step(30, function() pcall(function() if STORY and STORY.car then STORY.car:setPhysicsActive(true) end end) end)
 Q.waitFor(10, 600, function() return STORY and STORY.car and ZEDQA_CAR_READY and ZEDQA_CAR_READY(STORY.car) end, function(ok)
     local v = STORY and STORY.car
     if not (ok and v and ZEDQA_CAR_ENTER) then B.carWhy = "the story's car is not ready (or no prelude)"; return end

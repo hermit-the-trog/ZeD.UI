@@ -15,7 +15,7 @@ local P = GV1P
 -- (Nov 29 2026, the 1.0 gallery; the director: "Make the shots interesting.") Set C1 already shoots in the West Point
 -- kitchen; set B (crafting, building, the pad's wheels) moves to the grocery on West Point's main street (11985,6913,
 -- gallery_v1_c1_store.lua's place), among its aisles. P.kitchen keeps its name; the room it looks for is the grocery.
-P.K = { ax = 11985, ay = 6913, room = "grocery", r = 6, dir = "SW" }
+P.K = { ax = 12058, ay = 7121, room = "fossoil", r = 6, dir = "SE" }   -- (Nov 30 2026: the grocery left a black slab on its back wall in the vanilla pitch half; the Fossoil store instead)
 P.SIDES = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 function P.roomName(sq)
     local r = sq and sq:getRoom()
