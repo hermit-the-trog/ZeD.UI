@@ -60,12 +60,37 @@ local function reveal()
         end
     end
 end
+-- (Nov 29 2026, set B's first pass on the new world: the grocery block and the Fossoil drew large black patches) the game
+-- draws a square black until the player has seen it; a played world has seen most of a town, a new one only what is in
+-- sight. Every square within 40 of Jon (ground, first and second floor) is marked seen, again whenever he has moved
+-- more than 3 squares since the last pass.
+local SEEN_R = 40
+local seenAt = nil
+local function markSeen()
+    local p = getPlayer()
+    if not p then return end
+    local px, py = math.floor(p:getX()), math.floor(p:getY())
+    if seenAt and math.abs(seenAt.x - px) <= 3 and math.abs(seenAt.y - py) <= 3 then return end
+    seenAt = { x = px, y = py }
+    local cell, n = getCell(), 0
+    for z = 0, 2 do
+        for x = px - SEEN_R, px + SEEN_R do
+            for y = py - SEEN_R, py + SEEN_R do
+                local sq = cell:getGridSquare(x, y, z)
+                if sq then sq:setIsSeen(0, true); n = n + 1 end
+            end
+        end
+    end
+    print(string.format("ZEDQA wld seen: %d squares round %d,%d", n, px, py))
+end
+pcall(markSeen)
 reveal()
 say("buildings within " .. R .. " squares marked explored: " .. count)
 local t, last = 0, count
 local function keep()
     t = t + 1
     if t % 30 ~= 0 then return end
+    pcall(markSeen)
     reveal()
     if count > last then say("buildings marked explored: " .. count .. " (" .. (count - last) .. " new)"); last = count end
 end
