@@ -71,7 +71,7 @@
 --
 --   ZeD.Options.joinPreset { owner =, id =, presets = { v1, v2, v3 }, wasOn = item }
 --     the option becomes one of ZeD's additions: the Additions preset (1 Vanilla,
---     2 Vanilla Plus, 3 Vanilla Accessible) sets it to presets[i] (nil: that
+--     2 Vanilla Plus, 3 Vanilla Access) sets it to presets[i] (nil: that
 --     preset leaves it as it is and does not look at it), a change to it makes the
 --     preset read Custom, Lite and ZeD setup's Defaults put it to presets[1].
 --     wasOn: a player who had ZeD's options saved before this option existed (no
