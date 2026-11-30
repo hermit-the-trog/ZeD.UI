@@ -63,10 +63,10 @@ add(1500, function() shot("admin_tab_foot") end)
 -- the game's windows the tabs open
 local OPEN = ZeD.ServerTab.OPEN
 for _, id in ipairs({ "options", "faction" }) do
-    -- (Nov 30 2026: with the Character window shut these threw "_serverTab of non-table" in ZeD's OPEN; opened first)
+    -- (Nov 30 2026: these threw "_serverTab of non-table": the window was not passed; opened and passed now)
     add(500, function()
         if not ZeD_CharacterWindow.isOpen() then ZeD_CharacterWindow.toggleBothPaired(0) end
-        B0 = UIManager.getUI():size(); pcall(OPEN[id], p)
+        B0 = UIManager.getUI():size(); pcall(OPEN[id], p, ZeD_CharacterWindow.getWindow())   -- (Nov 30 2026, Build: OPEN takes (p, win), as the tab's press(win, id) passes it)
     end)
     add(1500, function() shot("game_window_" .. id); closeTop(B0) end)
 end
