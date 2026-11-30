@@ -39,7 +39,7 @@ pcall(function()
 end)
 pcall(function() local j = p:getInventory():AddItem("Base.Trousers_Denim"); p:setWornItem(j:getBodyLocation(), j) end)
 say("worn taken off: " .. #worn .. " | shirt " .. tostring(shirt and shirt:getFullType()))
-local HAIRS = { "LeftParting", "Short", "Fresh", "Mullet" }   -- (Nov 30: short feathered 80s styles; Donny and Fabian read as a bowl and long hair)
+local HAIRS = { "LeftParting", "Short" }   -- (Nov 30: short feathered 80s styles; Donny and Fabian read as a bowl and long hair)
 dress(HAIRS[1])
 -- the stage: a flat light grey ground and the model over the whole screen, on top of everything
 pcall(function() if ZeD_CharacterWindow and ZeD_CharacterWindow.isOpen() then ZeD_CharacterWindow.toggleBothPaired(0) end end)
@@ -71,7 +71,23 @@ pcall(function()
     for _, e in ipairs(hidden) do e:setVisible(false) end
 end)
 say("other UI hidden: " .. #hidden)
+local seenHidden = {}
+for _, e in ipairs(hidden) do seenHidden[e] = true end
+-- (Nov 30 2026: the belt's Messages note shows itself again each frame: everything but the stage hidden on every frame)
+local function hideOthers()
+    pcall(function()
+        local ui = UIManager.getUI()
+        for i = 0, ui:size() - 1 do
+            local e = ui:get(i)
+            if e ~= bg.javaObject and e ~= m.javaObject and e:isVisible() then
+                e:setVisible(false)
+                if not seenHidden[e] then seenHidden[e] = true; hidden[#hidden + 1] = e end
+            end
+        end
+    end)
+end
 local function front()
+    hideOthers()
     pcall(function() bg:bringToTop() end)
     pcall(function() m:bringToTop() end)
     pcall(function() Mouse.setCursorVisible(false) end)
