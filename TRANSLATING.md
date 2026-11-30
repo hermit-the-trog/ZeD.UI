@@ -42,7 +42,7 @@ Only the pixel-face words are capitals: the action bar labels and the marks on t
 
 1. Switch the game's language in Options.
 2. Start a game (or open the main menu) and look through the screens: the character window tabs, the world window, an item card, the main menu pages, Options.
-3. To see where text is tight before you translate, turn on **Test language (stretched text)** in Options > Mods > ZeD-GUI. Every ZeD phrase then shows about 40% longer, accented and in square brackets. A phrase that is clipped, overlaps something, or loses its closing bracket is a spot that needs room. Turn it back to Off to play normally.
+3. To see where text is tight before you translate, start the game with the -debug launch option and turn on **Test language (stretched text)** in Options > ZeD setup > Troubleshooting (it shows only in debug mode). Every ZeD phrase then shows about 40% longer, accented and in square brackets. A phrase that is clipped, overlaps something, or loses its closing bracket is a spot that needs room. Turn it back to Off to play normally.
 4. If a phrase shows as `UI_ZeD_Something` the key is misspelled in your file. If it shows in English, your file did not load: check the folder name, the file name and that the file is valid JSON (a missing comma is the usual cause).
 
 ## Publish it
