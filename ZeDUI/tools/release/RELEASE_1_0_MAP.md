@@ -15,31 +15,26 @@ every page, and only then do they turn Public. Multi-Slot's update is live the m
 `release_1_0.py` (beside this file) does the staging, fills in the new numbers and checks the result. It never
 uploads and never signs in.
 
-## Done (the dress rehearsal, Nov 30 2026, kept as the real 1.0 on Hermit's word)
+## Where it stands (Nov 30 2026, evening)
 
-- ZeD-GUI 1.0 = Workshop 3848812021 and ZeD-GUI: Loadouts = 3848812318, uploaded Hidden from the game by Hermit,
-  then dressed by Build through screen control in Steam's own window: the finished pages with the real ids pasted
-  (Edit title and description), the galleries (70 and 4 pictures, one file per upload, sorted by file name), the
-  threads (six and one, Bug reports pinned on both). The staged workshop.txt files hold the ids.
-- Multi-Slot 3841153250 went up Hidden with its 1.0 content and stays Hidden until the release (Hermit). Its staging
-  tool writes visibility=public: after each `release_1_0.py ids`, set Workshop/ZeD-MultiSlot/workshop.txt back to
-  private.
-- The release test passed (A2), and `release_1_0.py check` reads READY.
-
-## Still to do, while the items are Hidden
-
-| # | Step | Who |
-|---|---|---|
-| 1 | SteamCMD final uploads of ZeD-GUI and Loadouts (the staged Contents with each mod.info linking to its own item, the pages, ZeD-GUI's animated cover) and Multi-Slot's update, still Hidden. SteamCMD signs Steam out on this PC: Hermit exits the game and Steam first | Build |
+- The rehearsal's ZeD-GUI item (3848812021) was deleted on Hermit's word. ZeD-GUI 1.0 gets a fresh upload on release
+  day. Workshop/ZeD-GUI/workshop.txt has no id; `stage` was rerun, so its page and mod.info carry placeholders.
+- Kept, Hidden: ZeD-GUI: Loadouts 3848812318 (page, 4 pictures, pinned Bug reports, final files and cover sent by
+  `steam-final`) and Multi-Slot 3841153250 (1.0 content, final page pasted, change note). Their pages link to the
+  deleted item until release day.
+- The release test passed (A2); `check` reads READY.
 
 ## Release day, on Hermit's go
 
 | # | Step | Who |
 |---|---|---|
-| 1 | All three Public, and the beta 3824968485 becomes ZeD-GUI [UNSTABLE]: its own short page (unstable_1.0.bbcode) and the same 1.0 build (one SteamCMD run, `steam-golive --go`) | Build |
-| 2 | Required items: Loadouts and Multi-Slot require ZeD-GUI 1.0 (3848812021), Multi-Slot's beta link swapped for it (Add/Remove Required Items; the dialog did not open for Claude's clicks) | Hermit |
-| 3 | `release_1_0.py verify`: Steam's public record of all four | Build |
-| 4 | The full change list on GitHub, v1.0.0 tags in the three repos, a line to Docs for the README link | Build |
+| 1 | Upload ZeD-GUI from the game's Workshop window (Hidden), then exit the game and Steam | Hermit |
+| 2 | `release_1_0.py ids`: the new id into every page, thread and mod link (then set Multi-Slot's workshop.txt back to private) | Build |
+| 3 | Paste ZeD-GUI's page, and Loadouts' and Multi-Slot's pages (their ZeD-GUI link changes), on Steam | Build, screen control |
+| 4 | ZeD-GUI's gallery (70 pictures, one per upload, about 20 minutes) and its six threads, Bug reports pinned | Build, screen control |
+| 5 | `steam-final --go` (ZeD-GUI's animated cover and its mod link; Loadouts' link), then `steam-golive --go`: all three Public, the beta becomes ZeD-GUI [UNSTABLE] with its own page and the 1.0 build | Build |
+| 6 | Required items: Loadouts and Multi-Slot require the new ZeD-GUI; Multi-Slot's beta link swapped for it | Hermit |
+| 7 | `verify`, the full change list on GitHub, v1.0.0 tags, a line to Docs for the README link | Build |
 
 ## Lessons from the rehearsal
 
