@@ -40,9 +40,11 @@ DEVELOPING.md, "How a build goes to the Workshop", has the steps the betas used.
 
 - Approve the pages, change notes and corkboard; give the upload go; run SteamCMD.
 - Add the gallery pictures on each item page by hand.
-- Name a successor in `SUCCESSORS` (it names no one yet), if he wants one before 1.0.
 - The open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4 (the version watermark, growing seasons, the FPS overlay, the
   multiplayer leftovers, the trims, split screen at 1.0, which release checks to run) have no answer in the repo.
+
+Decided: `SUCCESSORS` stays empty for 1.0 (Hermit, Nov 30). Under LICENSE section 5, an abandoned project with no one
+named passes to everyone under the GPL.
 
 ## How to work
 
