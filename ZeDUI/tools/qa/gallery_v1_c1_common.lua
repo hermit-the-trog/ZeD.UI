@@ -381,6 +381,8 @@ function C1.go(Q, key)
     end)
     Q.waitFor(5, 3000, function()
         if not C1.goT0 then return true end
+        -- (Nov 29 2026) and the rooftop look of gallery_v2_world.lua finished (it clears the new world's cloud vision)
+        if GAL_VANTAGE_BUSY and GAL_VANTAGE_BUSY() then return false end
         return C1.sqAt(P.ax, P.ay, 0) ~= nil and getTimestampMs() - C1.goT0 > 8000
     end, function()
         local s = C1.findSpot(P)

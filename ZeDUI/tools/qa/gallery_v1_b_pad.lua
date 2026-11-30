@@ -96,7 +96,13 @@ S.step(5, function()
     local f = S.street
     if not f then S.say("ERR no street found: the shots stay where the character is"); return end
     S.L.moveTo(S, f.x + 0.5, f.y + 0.5, 0)
+    S.movedAt = getTimestampMs()
     S.say("mid-street at " .. f.x .. "," .. f.y .. " (" .. f.place .. "), floor " .. tostring(f.floor))
+end)
+-- (Nov 29 2026) ten seconds there, and the rooftop look of gallery_v2_world.lua finished, before the wheel pictures
+S.step(30, function()
+    local t = getTimestampMs() - (S.movedAt or 0)
+    if t < 45000 and (t < 10000 or (GAL_VANTAGE_BUSY and GAL_VANTAGE_BUSY())) then return true end
 end)
 S.step(120, function()
     local n = 0

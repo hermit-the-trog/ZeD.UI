@@ -8,6 +8,7 @@
 # Pictures in Zomboid/Screenshots: g1_17_vanilla, g1_01_vanilla, g1_26_vanilla. grep "ZEDQA g1v".
 # (gallery_story_teardown.lua's first step calls ZeD and logs an ERR with ZeD off; gallery_v1_a_van.lua already
 # cleared the actions and menus that step would, and the teardown's later steps put the rest back.)
+gallery_v2_world.lua | wld | timeout=60   # (Nov 29 2026: clear weather, buildings explored, the rooftop look; game calls only, ZeD off is fine)
 gallery_v2_tidy.lua | tdy | timeout=60   # (Nov 29 2026: GAL_TIDY, broken furniture pieces taken away at each place)
 gallery_b11_look.lua | g14l | timeout=60
 gallery_daylight.lua | day | timeout=120
