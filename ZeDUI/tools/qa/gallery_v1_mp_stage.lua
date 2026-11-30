@@ -37,6 +37,10 @@ function G.loaded()
 end
 
 step(10, function()
+    -- (Nov 30 2026: the 1.0 gallery's character; the server shows characters' names over heads)
+    pcall(function() local d = G.p:getDescriptor(); d:setForename("Jon"); d:setSurname("Zomboid") end)
+    if sendPlayerStatsChange then pcall(function() sendPlayerStatsChange(G.p) end) end
+    G.say("name: " .. tostring(G.p:getDescriptor():getForename()) .. " " .. tostring(G.p:getDescriptor():getSurname()))
     pcall(function() sendClientCommand(G.p, "ZeDQA", "time", { h = 11.0 }) end)
     pcall(function() sendClientCommand(G.p, "ZeDQA", "fresh", {}) end)
     G.say(string.format("asked the server for 11:00 (client reads %.2f) and a fresh character", getGameTime():getTimeOfDay()))

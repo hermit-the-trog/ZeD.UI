@@ -32,7 +32,17 @@ $Tmp = Join-Path $Qa "gallery_v1_mp_tmp"
 $Keep = "$Z\zedqa_g1mp_keep"
 $Ws = "$Z\Workshop\ZeD-UI"
 function L($s) { "$(Get-Date -Format 'HH:mm:ss') $s" | Add-Content $Log }
-function ConText($p) { try { (Get-Content -LiteralPath $p -Raw -ErrorAction Stop) -replace "`0", "" } catch { "" } }
+# (Nov 17 2026) a file another process still holds (the server and the game clients inherit the redirected output of the
+# script that started them) is read shared, never with a plain Get-Content: that threw "being used by another process"
+function ConText($p) {
+    for ($try = 0; $try -lt 5; $try++) {
+        try {
+            $fs = [IO.File]::Open($p, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+            try { $sr = New-Object IO.StreamReader($fs); return ($sr.ReadToEnd() -replace "`0", "") } finally { $fs.Dispose() }
+        } catch [IO.FileNotFoundException] { return "" } catch [IO.DirectoryNotFoundException] { return "" } catch { Start-Sleep -Milliseconds 400 }
+    }
+    return ""
+}
 function Slot($i) { return $i + 2 }
 function GuestCon($i) { return "$Z\zedqa_p$(Slot $i)\console.txt" }
 function GuestAlive($i) { $f = "$Z\zedqa_p$(Slot $i)\client.pid"; if (-not (Test-Path $f)) { return $false }; return [bool](Get-Process -Id ([int](Get-Content $f -Raw).Trim()) -ErrorAction SilentlyContinue) }
@@ -87,19 +97,85 @@ foreach ($pair in @(@("$Cache\db\zedqa.db", "zedqa.db"), @($ini, "zedqa.ini"), @
 }
 L "copies of the server's db, ini and sandbox file, ModOptions and the chat window's place kept in $Keep"
 
+# (the director, Nov 17: no "zedqa" in the picture) the admin plays as a QA test name. mp_server.ps1's own admin stays
+# "zedqa" (it starts the server); this run makes the account $AdminName over RCON (adduser, setaccesslevel admin: a
+# -debug client may only join as an admin) and points the join file Lua/zedqa_mp.txt at it for the admin's join only.
+# The server's db copy put back after takes the account away again; the join file is put back as soon as the admin is in.
+$AdminName = $(if ($env:ZEDQA_MP_ADMIN) { $env:ZEDQA_MP_ADMIN } else { "" })   # (Nov 30 2026: none by default; was "angel")
+$AdminPw = -join ((48..57) + (97..122) | Get-Random -Count 16 | ForEach-Object { [char]$_ })
+$RconPw = -join ((48..57) + (97..122) | Get-Random -Count 24 | ForEach-Object { [char]$_ })
+$JoinFile = "$Lua\zedqa_mp.txt"
+if (Test-Path $JoinFile) { Copy-Item $JoinFile "$Keep\zedqa_mp.txt" -Force } else { L "no Lua/zedqa_mp.txt: mp_server.ps1 makes it on its first start" }
+function Put-JoinBack { if (Test-Path "$Keep\zedqa_mp.txt") { Copy-Item "$Keep\zedqa_mp.txt" $JoinFile -Force } }
+# one RCON command (the Source RCON packets the game's server speaks: auth type 3, a command type 2); the reply's text
+function Rcon([string]$Cmd) {
+    $tc = New-Object System.Net.Sockets.TcpClient
+    try {
+        $tc.Connect("127.0.0.1", 27015); $s = $tc.GetStream(); $s.ReadTimeout = 5000
+        $send = {
+            param($id, $type, $body)
+            $b = [Text.Encoding]::ASCII.GetBytes($body)
+            $ms = New-Object IO.MemoryStream
+            $w = New-Object IO.BinaryWriter($ms)
+            $w.Write([int](10 + $b.Length)); $w.Write([int]$id); $w.Write([int]$type); $w.Write($b); $w.Write([byte]0); $w.Write([byte]0); $w.Flush()
+            $a = $ms.ToArray(); $s.Write($a, 0, $a.Length)
+        }
+        $read = {
+            $r = New-Object IO.BinaryReader($s)
+            $len = $r.ReadInt32(); $id = $r.ReadInt32(); $type = $r.ReadInt32()
+            $body = [Text.Encoding]::ASCII.GetString($r.ReadBytes($len - 8)).TrimEnd([char]0)
+            return @($id, $type, $body)
+        }
+        # (Nov 17 2026, the first try read nothing back: the login is answered by an EMPTY response (type 0) and then
+        # the auth response (type 2); that second packet was read as the command's answer. As zed_rcon_helper.py:
+        # packets are read until the auth response, then until a type-0 answer with the command's own id)
+        & $send 1 3 $RconPw
+        $ok = $false
+        for ($k = 0; $k -lt 4; $k++) {
+            $a = & $read
+            if ($a[1] -eq 2) { if ($a[0] -eq -1) { return "RCON auth refused" }; $ok = $true; break }
+        }
+        if (-not $ok) { return "RCON: no answer to the login" }
+        & $send 2 2 $Cmd
+        for ($k = 0; $k -lt 8; $k++) {
+            $a = & $read
+            if ($a[0] -eq 2 -and $a[1] -eq 0) { return $a[2] }
+        }
+        return "RCON: no answer to the command"
+    } catch { return "RCON error: $($_.Exception.Message)" } finally { $tc.Close() }
+}
+
 $serverOurs = $false; $adminPid = 0; $script:Started = @(); $joined = @()
 try {
-    $srvOut = "$Tmp\server_start.out"
-    $sp = Start-Process pwsh -ArgumentList "-NoProfile", "-File", "$Qa\mp_server.ps1", "-Start", "-Mods", "ZeD_UI;ZeDQAShim", "-Set", "DoLuaChecksum=false;DisplayUserName=true;ShowFirstAndLastName=false;MouseOverToSeeDisplayName=false;HidePlayersBehindYou=false" -RedirectStandardOutput $srvOut -NoNewWindow -PassThru; $sp.WaitForExit()
+    # (outside the repo: mp_server.ps1 prints the throwaway RCON password, and the server keeps this file open while it
+    # runs, so it is never written to here; deleted once the server is stopped)
+    $srvOut = Join-Path $env:TEMP "zedqa_g1mp_server_start.out"
+    # (no test server ran before this run, checked above: whatever mp_server.ps1 starts now is this run's, and every
+    # way out of here stops it by the PID mp_server.ps1 saved, before the files go back)
+    $serverOurs = $true
+    $sp = Start-Process pwsh -ArgumentList "-NoProfile", "-File", "$Qa\mp_server.ps1", "-Start", "-Mods", "ZeD_UI;ZeDQAShim", "-Set", "DoLuaChecksum=false;DisplayUserName=false;ShowFirstAndLastName=true;MouseOverToSeeDisplayName=false;HidePlayersBehindYou=false;RCONPort=27015;RCONPassword=$RconPw" -RedirectStandardOutput $srvOut -NoNewWindow -PassThru; $sp.WaitForExit()
     $st = ConText $srvOut
-    L "server start exit $($sp.ExitCode): $(($st -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 2) -join ' | ')"
-    if ($st -match 'started the server') { $serverOurs = $true }
+    L "server start exit $($sp.ExitCode): $(($st -split "`r?`n" | Where-Object { $_.Trim() -and $_ -notmatch 'RCONPassword' } | Select-Object -Last 2) -join ' | ')"
     if ($st -notmatch 'ready') { throw "the server did not get ready" }
+
+    # the admin's account under a QA test name
+    # (Nov 30 2026, Build for the 1.0 gallery: no new account; names over heads are the characters' names, the admin's
+    # character named Jon Zomboid by gallery_v1_mp_stage.lua) the admin joins as the server's own account; ZEDQA_MP_ADMIN=
+    # "angel" brings back the old way
+    if ($AdminName) {
+    Start-Sleep 3
+    L "rcon adduser $AdminName> $(Rcon "adduser `"$AdminName`" `"$AdminPw`"")"
+    $acc = Rcon "setaccesslevel `"$AdminName`" `"admin`""
+    L "rcon setaccesslevel $AdminName admin> $acc"
+    if ($acc -notmatch 'is now') { throw "the $AdminName account did not get the admin role" }
+    Set-Content -Path $JoinFile -Value "user=$AdminName`npassword=$AdminPw" -Encoding ascii
+    } else { L "the admin joins as the server's own account (no account made)" }
 
     # the admin in, staged, kept open
     $rp = Start-Process pwsh -ArgumentList "-NoProfile -File $Qa\zedqa_run.ps1 -Mp -Mode windowed -Width 3840 -Height 2160 -KeepOpen -Manifest $Qa\gallery_v1_mp.txt -Report $Root\ZeDUI\qa\regression\$(Get-Date -Format yyyy-MM-dd_HHmm)_g1mp_admin.md" -RedirectStandardOutput "$Tmp\admin_run.out" -RedirectStandardError "$Tmp\admin_run.err" -NoNewWindow -PassThru
     if (-not $rp.WaitForExit(1200 * 1000)) { L "the admin's runner did not finish in 20 minutes" }
     L "admin run exit $($rp.ExitCode): $(((ConText "$Tmp\admin_run.out") -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 2) -join ' | ')"
+    Put-JoinBack; L "the join file put back (zedqa's)"
     $adminPid = (Get-Process ProjectZomboid64 -ErrorAction SilentlyContinue | Select-Object -First 1).Id   # (the only copy so far: the guests start after, and none ran before this run)
     if (-not $adminPid) { throw "the admin client is not running" }
     L "admin PID $adminPid"
@@ -131,10 +207,12 @@ try {
 catch { L "STOPPED: $($_.Exception.Message)" }
 finally {
     $env:ZEDQA_FRONT_PID = $null
+    Put-JoinBack
     # the other players this run started (mp_client2 quits each through its bridge, then by the PID it saved)
-    foreach ($i in $script:Started) { [void](Child "stop_$($Guests[$i])" @("$Qa\mp_client2.ps1", "-Stop", "-Slot", "$(Slot $i)") 120) }
+    # (each step in its own try: a failure here must never skip the server's stop below)
+    foreach ($i in $script:Started) { try { [void](Child "stop_$($Guests[$i])" @("$Qa\mp_client2.ps1", "-Stop", "-Slot", "$(Slot $i)") 120) } catch { L "stop $($Guests[$i]): $($_.Exception.Message)" } }
     # the admin: quit through the bridge; only the copy this run started, by its PID, if it will not go
-    if ($adminPid -and (Get-Process -Id $adminPid -ErrorAction SilentlyContinue)) {
+    if ($adminPid -and (Get-Process -Id $adminPid -ErrorAction SilentlyContinue)) { try {
         Set-Content "$Lua\zedqa.lua" "getCore():quitToDesktop()" -NoNewline
         $c = "$Lua\zedqa.counter"; [long]$n = 9999
         if (Test-Path $c) { $n = [long](Get-Content $c -Raw).Trim() }
@@ -143,14 +221,16 @@ finally {
         $ap = Get-Process -Id $adminPid -ErrorAction SilentlyContinue
         if ($ap -and $ap.ProcessName -eq "ProjectZomboid64") { L "the admin did not quit; stopping PID $adminPid (started by this run)"; Stop-Process -Id $adminPid -Force }
         [void](Child "restorewin" @("$Qa\pzrestorewin.ps1") 60)
-    }
+    } catch { L "admin quit: $($_.Exception.Message)" } }
     # the server, only when this run started it, by the PID mp_server.ps1 saved
-    if ($serverOurs) {
+    if ($serverOurs) { try {
         $stopOut = "$Tmp\server_stop.out"
         Start-Process pwsh -ArgumentList "-NoProfile", "-File", "$Qa\mp_server.ps1", "-Stop" -RedirectStandardOutput $stopOut -NoNewWindow -PassThru | ForEach-Object { $_.WaitForExit() }
-        L "server stop: $((Get-Content $stopOut -Tail 1) -join ' ')"
+        L "server stop: $(((ConText $stopOut) -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 1) -join ' ')"
+        if ((ConText $stopOut) -notmatch 'stopped|not running') { L "the server stop did not report stopped: check mp_server.ps1 -Status" }
+        Remove-Item (Join-Path $env:TEMP "zedqa_g1mp_server_start.out") -ErrorAction SilentlyContinue
         Start-Sleep 3
-    }
+    } catch { L "server stop: $($_.Exception.Message) (check mp_server.ps1 -Status)" } }
     if (Test-Path "$Keep\zedqa.db") { Copy-Item "$Keep\zedqa.db" "$Cache\db\zedqa.db" -Force }
     if (Test-Path "$Keep\zedqa.ini") { Copy-Item "$Keep\zedqa.ini" $ini -Force }
     if (Test-Path "$Keep\zedqa_SandboxVars.lua") { Copy-Item "$Keep\zedqa_SandboxVars.lua" $sbx -Force }
