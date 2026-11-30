@@ -23,8 +23,7 @@ Beta 21 was the last beta. Its page still says 1.0 comes out December 4; that da
   https://github.com/hermit-the-trog/ZeD-Loadouts since Nov 30, branch master, no tags yet).
 - ZeD-GUI: Multi-Slot 1.0.0 updated in place on 3841153250, [BETA] dropped (its own session does its mod.info and staging;
   public repository https://github.com/hermit-the-trog/ZeD-MultiSlot since Nov 30, branch master).
-- Nothing is public yet. Loadouts and Multi-Slot are Hidden until release. The rehearsal's ZeD-GUI item (3848812021)
-  was deleted on Hermit's word on the evening of Nov 30, so ZeD-GUI 1.0 gets a fresh upload on release day:
+- Nothing is public yet. Loadouts and Multi-Slot are Hidden until release. The rehearsal's ZeD-GUI item was deleted on Hermit's word on the evening of Nov 30, so ZeD-GUI 1.0 gets a fresh upload on release day:
   `Workshop/ZeD-GUI/workshop.txt` has no id, and the staged page and `mod.info` carry placeholders. Loadouts' and
   Multi-Slot's pages link to the deleted item until `release_1_0.py ids` runs on release day.
 - The order is `ZeDUI/tools/release/RELEASE_1_0_MAP.md`; `release_1_0.py` checks, stages, fills in the new numbers and
