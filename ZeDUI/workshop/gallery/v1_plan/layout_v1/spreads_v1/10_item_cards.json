@@ -82,10 +82,10 @@
     "h2": "Reading a Card"
    },
    {
-    "p": "Figure 10-1 shows two cards: the card for a piece of food and the card for a weapon. A card is read from the top down: the controls first, then the marks, then the facts, and last the facts that belong to that kind of item. Each fact is given on a line of its own, its name at the left and its value at the right. Food adds its nutrition facts and a weapon its combat facts; the rows are listed in Table 10-1."
+    "p": "Figure 10-1 shows three cards: the card for a piece of food, for a weapon and for clothing. A card is read from the top down: the controls first, then the marks, then the facts, and last the facts that belong to that kind of item. Each fact is given on a line of its own, its name at the left and its value at the right. Food adds its nutrition facts and a weapon its combat facts; the rows are listed in Table 10-1."
    },
    {
-    "at": 846
+    "at": 860
    },
    {
     "caption": [
@@ -249,10 +249,10 @@
   ],
   "sticky": {
    "at": [
-    1622,
-    800
+    1676,
+    770
    ],
-   "w": 236,
+   "w": 184,
    "text": "Click an item to open its card. The close box puts it away.",
    "size": 14,
    "w0": 200
