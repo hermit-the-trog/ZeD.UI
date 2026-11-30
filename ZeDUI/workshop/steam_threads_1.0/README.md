@@ -17,7 +17,7 @@ The old beta item (3824968485) stays up as the Unstable channel with its own thr
 | 4_requests.txt | ZeD-GUI 1.0 | No |
 | 5_addon_makers.txt | ZeD-GUI 1.0 | No |
 | 6_credits.txt | ZeD-GUI 1.0 | No |
-| loadouts_1_bug_reports.txt | ZeD-GUI: Loadouts | Yes |
+| (Loadouts Bug reports) | ZeD-GUI: Loadouts | Yes: in ZeD-Loadouts/workshop/threads, its session owns it |
 
 ## What changed from the beta threads
 

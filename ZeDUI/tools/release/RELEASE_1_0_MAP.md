@@ -34,7 +34,7 @@ uploads and never signs in.
 | 3 | Same for ZeD-Loadouts | Director | the same |
 | 4 | Quit the game. `release_1_0.py ids` fills both new numbers into every page, thread and the Unstable lines, points each staged mod.info's link at its own new item, and stages Multi-Slot with ZeD-GUI's number | Build | each page "complete" |
 | 5 | Start the game again and Upload ZeD-GUI and Loadouts once more: this carries the finished pages and the right links. Still Hidden | Director | step 10 |
-| 6 | Gallery: Add/edit images. ZeD-GUI: all 70 from gallery/upload_1_0, in file-name order. Loadouts: gallery/upload_loadouts_1_0 | Director, or Build with screen control | step 10 |
+| 6 | Gallery: Add/edit images. ZeD-GUI: all 70 from gallery/upload_1_0, in file-name order. Loadouts: the Jon Zomboid screens in ZeD-Loadouts/workshop/gallery (its session) | Director, or Build with screen control | step 10 |
 | 7 | Required items: Loadouts needs ZeD-GUI 1.0 | Director | step 10 |
 | 8 | Discussions: post the threads from release_1_0/thread_*.txt; pin Bug reports on both items | Director, or Build with screen control | step 10 |
 | 9 | ZeD-GUI's animated cover: `set_preview_gif.ps1 -ItemId <new number>` (SteamCMD; signs the Steam app out on this PC, so it comes after the game work) | Build | the cover moves in the Workshop list |

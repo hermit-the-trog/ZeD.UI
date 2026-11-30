@@ -51,7 +51,10 @@ ITEMS = {
     "loadouts": dict(folder="ZeD-Loadouts", title="ZeD-GUI: Loadouts", tags="Build 42;Interface;QoL",
                      page=os.path.join(WSD, "addons", "loadouts_description_1.0.bbcode"),
                      preview=os.path.join(WSD, "thumbnail", "addons", "loadouts_512.png"),
-                     src=os.path.join(MODS, "ZeD-Loadouts"), gallery=os.path.join(WSD, "gallery", "upload_loadouts_1_0")),
+                     src=os.path.join(MODS, "ZeD-Loadouts"),
+                     # the Loadouts session owns its gallery and threads (Nov 30 2026: full game screens, no book page)
+                     gallery=os.path.join(MODS, "ZeD-Loadouts", "workshop", "gallery"),
+                     threads=os.path.join(MODS, "ZeD-Loadouts", "workshop", "threads")),
     "multislot": dict(folder="ZeD-MultiSlot", title="ZeD-GUI: Multi-Slot",
                       page=os.path.join(WSD, "addons", "multislot_description_1.0.bbcode"),
                       preview=os.path.join(WSD, "thumbnail", "addons", "multislot_512.png")),
@@ -216,6 +219,14 @@ def cmd_check():
                 (ok if good else bad)("%s, %d characters%s" % (f, len(t), ", waits for " + ", ".join(placeholders(t)) if placeholders(t) else ""))
     else:
         bad("no ZeDUI/workshop/steam_threads_1.0 folder")
+    lt = ITEMS["loadouts"]["threads"]
+    for f in sorted(os.listdir(lt)) if os.path.isdir(lt) else []:
+        if f.endswith(".txt"):
+            t = read(os.path.join(lt, f))
+            good = t.startswith("TITLE: ") and len(t) < 8000 and "·" not in t
+            (ok if good else bad)("Loadouts %s, %d characters%s" % (f, len(t), ", waits for " + ", ".join(placeholders(t)) if placeholders(t) else ""))
+    if not os.path.isdir(lt):
+        bad("no Loadouts threads folder: " + lt)
     print("\nThe staging folders")
     for k in ("zed", "loadouts"):
         d = os.path.join(WS, ITEMS[k]["folder"])
@@ -260,20 +271,12 @@ def cmd_stage():
     write_ws_txt(z["folder"], z["title"], fill(read(z["page"]), zed_id, lo_id), z["tags"], visibility_now(z["folder"]))
     print("ZeD-GUI 1.0: workshop.txt written (%s, %s)" % (zed_id or "new item", visibility_now(z["folder"])))
 
-    lo = ITEMS["loadouts"]
-    d = os.path.join(WS, lo["folder"])
-    c = os.path.join(d, "Contents")
-    if os.path.isdir(c):
-        shutil.rmtree(c)                                # only the staging copy this script made
-    dest = os.path.join(c, "mods", "ZeD-Loadouts")
-    shutil.copytree(os.path.join(lo["src"], "42"), os.path.join(dest, "42"))
-    shutil.copytree(os.path.join(lo["src"], "common"), os.path.join(dest, "common"))
-    shutil.copy2(os.path.join(lo["src"], "LICENSE.txt"), os.path.join(dest, "42", "LICENSE.txt"))
-    shutil.copy2(lo["preview"], os.path.join(d, "preview.png"))
-    write_ws_txt(lo["folder"], lo["title"], fill(read(lo["page"]), zed_id, lo_id), lo["tags"], visibility_now(lo["folder"]))
-    n = sum(len(f) for _, _, f in os.walk(dest))
-    size = sum(os.path.getsize(os.path.join(p, x)) for p, _, f in os.walk(dest) for x in f)
-    print("Loadouts: staged %d files, %.2f MB; workshop.txt written (%s, %s)" % (n, size / 1e6, lo_id or "new item", visibility_now(lo["folder"])))
+    # Loadouts stages with its own tool (the Loadouts session's; same output this script made before): Hidden first,
+    # ZEDGUI_LINK from the ZeD-GUI id once there is one, LOADOUTS_ID on a run after its first Upload
+    r = subprocess.run([sys.executable, "-I", os.path.join(MODS, "ZeD-Loadouts", "tools", "stage_workshop.py")]
+                       + ([zed_id] if zed_id else []))
+    if r.returncode:
+        raise SystemExit("STOP: Loadouts staging refused")
 
 
 # ------------------------------------------------------------------------------------------------------------------ ids
@@ -294,6 +297,13 @@ def cmd_ids():
         if f.endswith(".txt"):
             t = fill(read(os.path.join(td, f)), zed_id, lo_id)
             open(os.path.join(OUT, "thread_" + f), "w", encoding="utf8", newline="\n").write(t + "\n")
+    lt = ITEMS["loadouts"]["threads"]
+    for f in sorted(os.listdir(lt)) if os.path.isdir(lt) else []:
+        if f.endswith(".txt"):
+            t = fill(read(os.path.join(lt, f)), zed_id, lo_id)
+            open(os.path.join(OUT, "thread_loadouts_" + f), "w", encoding="utf8", newline="\n").write(t + "\n")
+    if lo_id:   # Loadouts' own tool fills LOADOUTS_ID into its staged page once the first Upload gave the id
+        subprocess.run([sys.executable, "-I", os.path.join(MODS, "ZeD-Loadouts", "tools", "stage_workshop.py"), zed_id], check=True)
     # the staged mod.info files link to their own new items (the repo's 42/mod.info named the beta's page)
     for k, sub, iid in (("zed", "ZeD-UI", zed_id), ("loadouts", "ZeD-Loadouts", lo_id)):
         mi = os.path.join(WS, ITEMS[k]["folder"], "Contents", "mods", sub, "42", "mod.info")
@@ -303,7 +313,7 @@ def cmd_ids():
             open(mi, "w", encoding="utf8", newline="").write(t2)
             print("  %s staged mod.info links to %s" % (k, iid))
     # the staged workshop.txt files take the filled pages too (so a second Upload carries them)
-    for k in ("zed", "loadouts"):
+    for k in ("zed",):   # (Loadouts' workshop.txt is its own tool's)
         it = ITEMS[k]
         if os.path.isfile(os.path.join(WS, it["folder"], "workshop.txt")):
             write_ws_txt(it["folder"], it["title"], fill(read(it["page"]), zed_id, lo_id), it["tags"], visibility_now(it["folder"]))
