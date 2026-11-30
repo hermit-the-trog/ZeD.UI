@@ -752,7 +752,12 @@ function ZeD_MMWorkshop:formBottom(it, ix, iw, cy)
     local ok = not self.contents
     ZeD.Atoms.drawStatusDot(self, vx, cy + T.px(2) + math.floor((MM.fontH(f2) - dsz) / 2), ok and T.positive or T.danger, dsz)
     cy = self:paneText(ok and ZeD.tr("UI_ZeD_Workshop_ContentsOk") or tostring(self.contents), vx + dsz + T.px(7), cy + T.px(2), vw - dsz - T.px(7), f2, txt)
-    cy = self:paneText(tostring(it:getContentFolder() or ""), vx + dsz + T.px(7), cy, vw - dsz - T.px(7), f3, dim) + T.px(10)
+    -- the folder from Zomboid on (Zomboid\Workshop\<item>\Contents): the part before it is the
+    -- player's own user folder, which a shared screenshot should not show (QA, Nov 30 2026)
+    local cf = tostring(it:getContentFolder() or "")
+    local zs = cf:find("\\Zomboid\\", 1, true) or cf:find("/Zomboid/", 1, true)
+    if zs then cf = cf:sub(zs + 1) end
+    cy = self:paneText(cf, vx + dsz + T.px(7), cy, vw - dsz - T.px(7), f3, dim) + T.px(10)
     -- WORKSHOP ITEM
     label(self, ZeD.tr("UI_ZeD_Workshop_LabelItem"), ix, cy, bh)
     local id = it:getID()
