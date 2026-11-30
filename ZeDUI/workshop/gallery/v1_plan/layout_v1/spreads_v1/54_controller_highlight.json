@@ -36,10 +36,10 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/zqa_cw_14_focus_hand_inventory_row.png",
     "box": [
-     1150,
-     158,
-     1862,
-     228
+     30,
+     366,
+     742,
+     436
     ],
     "scale": 0.85,
     "at": [
@@ -54,10 +54,10 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/zqa_cw_16_focus_corners_inventory_row.png",
     "box": [
-     1150,
-     158,
-     1862,
-     228
+     30,
+     366,
+     742,
+     436
     ],
     "scale": 0.85,
     "at": [
@@ -72,10 +72,10 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/zqa_cw_18_focus_wash_inventory_row.png",
     "box": [
-     1150,
-     158,
-     1862,
-     228
+     30,
+     366,
+     742,
+     436
     ],
     "scale": 0.85,
     "at": [
@@ -90,10 +90,10 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/zqa_cw_20_focus_ants_inventory_row.png",
     "box": [
-     1150,
-     158,
-     1862,
-     228
+     30,
+     366,
+     742,
+     436
     ],
     "scale": 0.85,
     "at": [

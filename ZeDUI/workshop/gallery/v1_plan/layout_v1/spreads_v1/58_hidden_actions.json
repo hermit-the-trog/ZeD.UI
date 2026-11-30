@@ -39,12 +39,12 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/zqa_cw_29_hair_beard_folded.png",
     "box": [
-     552,
-     120,
-     1392,
-     556
+     2268,
+     415,
+     3098,
+     945
     ],
-    "scale": 0.6,
+    "scale": 0.5,
     "at": [
      300,
      440
@@ -66,8 +66,8 @@
     "maxw": 188,
     "to": [
      0,
-     594,
-     512
+     2320,
+     921
     ]
    }
   ],
@@ -121,15 +121,15 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/zqa_cw_30_hair_beard_show_all.png",
     "box": [
-     552,
-     114,
-     1392,
-     644
+     2268,
+     415,
+     3098,
+     1000
     ],
-    "scale": 0.55,
+    "scale": 0.43,
     "at": [
      1100,
-     476
+     512
     ],
     "tape": [
      "t",
@@ -148,8 +148,8 @@
     "maxw": 184,
     "to": [
      1,
-     1326,
-     207
+     2845,
+     975
     ]
    },
    {

@@ -43,9 +43,9 @@
     "src": "~/Zomboid/Screenshots/gallery_t14/story_09b_gas_can_card.png",
     "box": [
      751,
-     40,
+     45,
      1200,
-     330
+     335
     ],
     "scale": 0.75,
     "at": [
@@ -70,8 +70,8 @@
     "bend": 0.0,
     "to": [
      0,
-     1060,
-     68
+     1063,
+     78
     ]
    }
   ]
@@ -115,10 +115,10 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/story_09b_gas_can_card.png",
     "box": [
-     1640,
-     860,
-     2140,
-     1250
+     1690,
+     840,
+     2190,
+     1230
     ],
     "scale": 0.7,
     "at": [
@@ -133,12 +133,12 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/story_09c_dash_fuel_full.png",
     "box": [
-     1150,
-     1840,
-     1400,
-     1960
+     1138,
+     1836,
+     1338,
+     1932
     ],
-    "scale": 1.0,
+    "scale": 1.25,
     "at": [
      1100,
      646
@@ -160,8 +160,8 @@
     "bend": 0.0,
     "to": [
      1,
-     1985,
-     926
+     1960,
+     940
     ],
     "line": false
    },
@@ -176,8 +176,8 @@
     "bend": 0.0,
     "to": [
      2,
-     1297,
-     1918
+     1265,
+     1886
     ]
    }
   ],

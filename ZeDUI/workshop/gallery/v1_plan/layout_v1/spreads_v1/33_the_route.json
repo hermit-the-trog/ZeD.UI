@@ -36,10 +36,10 @@
    {
     "src": "story_03_route_map.png",
     "box": [
-     2236,
-     120,
-     2830,
-     200
+     2636,
+     100,
+     3230,
+     180
     ],
     "scale": 0.8,
     "at": [
@@ -93,12 +93,12 @@
    {
     "src": "story_03_route_map.png",
     "box": [
-     2225,
-     1000,
-     3063,
-     2100
+     2640,
+     60,
+     3530,
+     700
     ],
-    "scale": 0.38,
+    "scale": 0.37,
     "at": [
      1036,
      430
@@ -149,14 +149,14 @@
     "text": "The key shows what the colors on the Survey map mean.",
     "pen": "blu",
     "at": [
-     1392,
-     716
+     1320,
+     740
     ],
     "maxw": 260,
     "to": [
      1,
-     2990,
-     1760
+     3150,
+     300
     ],
     "bend": 0.02
    },
@@ -164,14 +164,14 @@
     "text": "Survey, Color or Paper picks the map style.",
     "pen": "blu",
     "at": [
-     1392,
-     832
+     1040,
+     740
     ],
     "maxw": 260,
     "to": [
      1,
-     2480,
-     2067
+     2720,
+     662
     ],
     "bend": 0.02
    }
