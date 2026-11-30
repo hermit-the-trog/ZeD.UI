@@ -28,7 +28,7 @@ os.chdir(_cwd)
 HOME = os.path.expanduser("~")
 STAGE = os.path.join(HOME, "Zomboid", "Screenshots", "gallery_v3_stage")
 OLD = os.path.join(HOME, "Zomboid", "Screenshots", "showcase")        # the Nov 18 captures kept (watch, foraging, dash)
-PITCH = os.path.join(HOME, "Zomboid", "ZeD_design_refs", "gallery_v1_layout_20261117", "pitch_out")
+PITCH = os.path.join(HOME, "Zomboid", "ZeD_design_refs", "gallery_v1_layout_20261117", "pitch_out_desc")   # the page's copy: no notes on the after side (Hermit, Nov 30)
 OUT = os.path.join(REPO, "ZeDUI", "workshop", "showcase", "review_1_0")
 
 W = 1280
