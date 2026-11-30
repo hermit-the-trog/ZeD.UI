@@ -62,6 +62,7 @@ function C.make(tag, maxMs)
     function Q.notTaken(name, why) Q.missed[#Q.missed + 1] = name; Q.say("not taken: " .. name .. " (" .. tostring(why) .. ")") end
     -- extras: { { label, window }, ... } logged with the ZeD windows
     function Q.shot(name, extras)
+        if GAL_CHECK then GAL_CHECK(name) end   -- (Nov 29 2026: the 720 and the look round, gallery_v2_world.lua)
         C.clean()
         C.hidePointer()
         local load = C.loadLine()

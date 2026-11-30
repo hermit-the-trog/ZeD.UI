@@ -58,6 +58,7 @@ function G.newSeq(tag, maxMs)
         S.step(2, function() S.say("zoom " .. tostring(G.core:getZoom(0))) end)
     end
     function S.shot(name)
+        if GAL_CHECK then GAL_CHECK(name) end   -- (Nov 29 2026: the 720 and the look round, gallery_v2_world.lua)
         local f = name .. ".png"
         local ok, e = pcall(function() G.core:TakeFullScreenshot(f) end)
         if ok then S.nOk = S.nOk + 1; S.say("shot " .. name .. " ok")

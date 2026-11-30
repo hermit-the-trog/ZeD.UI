@@ -70,6 +70,149 @@ local function keep()
     if count > last then say("buildings marked explored: " .. count .. " (" .. (count - last) .. " new)"); last = count end
 end
 Events.OnTick.Add(keep)
+-- ---------------------------------------------------------------------------------------------------------------------
+-- (Nov 29 2026, the director via Build: "turn on invisibility, God mode, and zombies don't attack", the text kept out of
+-- every frame) all three on for the shoot; invisibility and zombies don't attack are held on (a script may turn God mode
+-- off for a moment to let moodles come on, as zedqa_moodles.lua and the moodle pictures do, so God mode is only set here).
+pcall(function()
+    local p = getPlayer()
+    p:setInvisible(true); p:setGodMod(true); p:setZombiesDontAttack(true)
+end)
+say("invisible, God mode and zombies don't attack: on")
+
+-- (the director, Nov 29: "do a full 360, turn the character all the way around before they take a shot" ... "Make that a
+-- 720. Spin around twice.") Two parts:
+--   * whenever a script moves Angel to a new place (a jump of more than 4 squares), he turns all the way round twice,
+--     a facing every 4 frames, and ends facing the way the script set; a script that sets a facing of its own during the
+--     spin ends it there. Turning also lets his sight take in the whole place round him, as a player looking about.
+--   * GAL_CHECK(name), called by every gallery shot helper just before its picture: the two turns at once (each facing,
+--     twice), then a look round the scene: zombies within 25 squares (any that has not moved for 10 s is named FROZEN),
+--     loose things on the ground within 10, broken furniture within 12, station wagons within 25, and any debug panel or
+--     build line on the screen. One "ZEDQA wld check" line per picture; QA reads them with the picture.
+local DIRS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
+local W = { spin = nil, last = nil, zpos = {}, t = 0 }
+local function startSpin(p)
+    local final = p:getDir()
+    W.spin = { i = 0, final = final, set = nil }
+end
+local function spinTick(p)
+    local sp = W.spin
+    if not sp then return end
+    if sp.set and p:getDir() ~= sp.set then W.spin = nil; return end   -- the script set a facing of its own
+    if W.t % 4 ~= 0 then return end
+    sp.i = sp.i + 1
+    if sp.i > #DIRS * 2 then
+        pcall(function() p:setDir(sp.final) end)
+        W.spin = nil
+        return
+    end
+    local d = IsoDirections[DIRS[((sp.i - 1) % #DIRS) + 1]]
+    pcall(function() p:setDir(d) end)
+    sp.set = d
+end
+local function watchZombies(p)
+    if W.t % 60 ~= 0 then return end
+    local now = getTimestampMs()
+    pcall(function()
+        local l = getCell():getZombieList()
+        local seen = {}
+        for i = 0, l:size() - 1 do
+            local z = l:get(i)
+            local id = tostring(z:getOnlineID()) .. ":" .. tostring(z)
+            seen[id] = true
+            local e = W.zpos[id]
+            local x, y = z:getX(), z:getY()
+            if not e or math.abs(e.x - x) + math.abs(e.y - y) > 0.3 then W.zpos[id] = { x = x, y = y, since = now } end
+        end
+        for id in pairs(W.zpos) do if not seen[id] then W.zpos[id] = nil end end
+    end)
+end
+function GAL_CHECK(name)
+    local p = getPlayer()
+    if not p then return end
+    local final = p:getDir()
+    W.spin = nil
+    for k = 1, #DIRS * 2 do pcall(function() p:setDir(IsoDirections[DIRS[((k - 1) % #DIRS) + 1]]) end) end
+    pcall(function() p:setDir(final) end)
+    pcall(function() p:setInvisible(true); p:setZombiesDontAttack(true) end)
+    local px, py = p:getX(), p:getY()
+    local notes = {}
+    -- zombies
+    local nz, frozen, dead = 0, {}, 0
+    pcall(function()
+        local l = getCell():getZombieList()
+        local now = getTimestampMs()
+        for i = 0, l:size() - 1 do
+            local z = l:get(i)
+            local d = math.sqrt((z:getX() - px) ^ 2 + (z:getY() - py) ^ 2)
+            if d < 25 then
+                if z:isDead() then dead = dead + 1 else
+                    nz = nz + 1
+                    local e = W.zpos[tostring(z:getOnlineID()) .. ":" .. tostring(z)]
+                    if e and now - e.since > 10000 then frozen[#frozen + 1] = string.format("%.0f sq", d) end
+                end
+            end
+        end
+    end)
+    notes[#notes + 1] = string.format("zombies within 25: %d (dead %d)%s", nz, dead, #frozen > 0 and (" | FROZEN " .. table.concat(frozen, ", ")) or "")
+    -- loose things on the ground
+    local items = {}
+    pcall(function()
+        for x = math.floor(px) - 10, math.floor(px) + 10 do
+            for y = math.floor(py) - 10, math.floor(py) + 10 do
+                local sq = getCell():getGridSquare(x, y, math.floor(p:getZ()))
+                local wl = sq and sq:getWorldObjects()
+                if wl then for i = 0, wl:size() - 1 do local it = wl:get(i):getItem(); if it then items[#items + 1] = it:getType() end end end
+            end
+        end
+    end)
+    if #items > 0 then
+        local shown = {}
+        for i = 1, math.min(#items, 8) do shown[#shown + 1] = items[i] end
+        notes[#notes + 1] = "on the ground within 10: " .. #items .. " (" .. table.concat(shown, ", ") .. (#items > 8 and ", ..." or "") .. ")"
+    end
+    -- station wagons
+    local wag = 0
+    pcall(function()
+        local vs = getCell():getVehicles()
+        for i = 0, vs:size() - 1 do
+            local v = vs:get(i)
+            if string.find(tostring(v:getScriptName()), "StationWagon", 1, true) and math.abs(v:getX() - px) < 25 and math.abs(v:getY() - py) < 25 then wag = wag + 1 end
+        end
+    end)
+    if wag > 0 then notes[#notes + 1] = "STATION WAGON within 25: " .. wag end
+    -- broken furniture (counted, not taken away: GAL_TIDY takes it away at each staged place)
+    if GAL_TIDY_COUNT then local nb = GAL_TIDY_COUNT(math.floor(px), math.floor(py), math.floor(p:getZ()), 12); if nb > 0 then notes[#notes + 1] = "BROKEN FURNITURE within 12: " .. nb end end
+    -- debug panels and the build line on the screen
+    pcall(function()
+        local ui = UIManager.getUI()
+        for i = 0, ui:size() - 1 do
+            local e = ui:get(i)
+            if e:isVisible() then
+                local cls = e:getClass():getSimpleName()
+                local t = e:getTable()
+                local typ = t and t.Type
+                if cls == "UIDebugConsole" or typ == "WaterMarkUI" or (typ and string.find(tostring(typ), "Debug", 1, true)) then
+                    notes[#notes + 1] = "ON SCREEN: " .. tostring(typ or cls)
+                end
+            end
+        end
+    end)
+    print(string.format("ZEDQA wld check %s: 720 turned, facing %s | %s", tostring(name), tostring(final), table.concat(notes, " | ")))
+end
+local function placeWatch()
+    local p = getPlayer()
+    if not p then return end
+    W.t = W.t + 1
+    local x, y = p:getX(), p:getY()
+    if W.last and (math.abs(W.last.x - x) > 4 or math.abs(W.last.y - y) > 4) and not p:getVehicle() then startSpin(p) end
+    W.last = { x = x, y = y }
+    spinTick(p)
+    watchZombies(p)
+    if W.t % 30 == 0 then pcall(function() p:setInvisible(true); p:setZombiesDontAttack(true) end) end
+end
+Events.OnTick.Add(placeWatch)
+
 -- GAL_GO(x, y, dir, label): a real place for the older capture sets. zedqa_prelude.lua starts every run on the Irvington
 -- drag strip, an empty test ground (the director, Nov 29: "real places", "Make the shots interesting"); a one-line place
 -- file after this one in a manifest (gallery_v2_home_*.lua) moves Angel to a place in West Point, and ZEDQA_HOME (called

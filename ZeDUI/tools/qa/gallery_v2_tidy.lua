@@ -6,7 +6,7 @@
 -- Whole pieces, and anything that is not a sprite grid, stay. Called by gallery_story_stage.lua (the Fossoil) and
 -- gallery_v1_c2_street.lua (the street in front of it); the run's save is put back after (zedqa_mods_run.ps1).
 -- Prints "ZEDQA tdy defined" and DONE. Each call logs what it took away.
-GAL_TIDY = function(cx, cy, z, r, say)
+GAL_TIDY = function(cx, cy, z, r, say, dry)
     say = say or function(s) print("ZEDQA tdy " .. tostring(s)) end
     local cell = getCell()
     local gone, seen = {}, 0
@@ -50,6 +50,7 @@ GAL_TIDY = function(cx, cy, z, r, say)
             end
         end
     end
+    if dry then return #gone end   -- (Nov 29 2026: GAL_TIDY_COUNT, a count for gallery_v2_world.lua's GAL_CHECK)
     for _, g in ipairs(gone) do
         pcall(function() g.sq:transmitRemoveItemFromSquare(g.o) end)
         pcall(function() g.sq:RemoveTileObject(g.o) end)
@@ -58,6 +59,8 @@ GAL_TIDY = function(cx, cy, z, r, say)
     say(string.format("tidy: %d furniture tiles in sprite grids looked at within %d of %d,%d; %d broken pieces taken away", seen, r, cx, cy, #gone))
     return #gone
 end
+-- the broken pieces within r, counted and left where they are (GAL_CHECK reads it before every picture)
+GAL_TIDY_COUNT = function(cx, cy, z, r) return GAL_TIDY(cx, cy, z, r, function() end, true) end
 print("ZEDQA tdy defined")
 -- (DONE a tick later: the runner counts DONE only after its own "[ZeD.QA] run #N" line, printed when this file returns)
 local function done() Events.OnTick.Remove(done); print("ZEDQA tdy DONE") end

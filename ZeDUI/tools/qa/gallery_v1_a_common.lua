@@ -52,6 +52,7 @@ function G1.make(tag)
         Q.step(100, function() Q.say("zoom " .. tostring(G1.core:getZoom(0))) end)
     end
     function Q.shot(name, keepMenu)
+        if GAL_CHECK then GAL_CHECK(name) end   -- (Nov 29 2026: the 720 and the look round, gallery_v2_world.lua)
         G1.clean(Q)
         if not keepMenu then G1.closeMenus() end
         G1.hidePointer()

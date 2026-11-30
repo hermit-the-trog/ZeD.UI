@@ -281,6 +281,7 @@ function C2.overflow()
     return out
 end
 function C2.shot(Q, name, o)
+    if GAL_CHECK then GAL_CHECK(name) end   -- (Nov 29 2026: the 720 and the look round, gallery_v2_world.lua)
     o = o or {}
     C2.rule()
     if not o.menu then C2.closeMenus() end

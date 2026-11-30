@@ -120,6 +120,7 @@ function S.heavy()
     return ok and l or -1
 end
 function S.shot(name)
+    if GAL_CHECK then GAL_CHECK(name) end   -- (Nov 29 2026: the 720 and the look round, gallery_v2_world.lua)
     S.console(); S.cheats()
     local wt, n, hv = S.weight(), S.count(), S.heavy()
     local load = string.format("%.1f of %s kg, %d items, Heavy Load %s", wt, tostring(S.p:getMaxWeight()), n, tostring(hv))

@@ -102,6 +102,7 @@ end
 function S.park() pcall(function() Mouse.setXY(10, S.core:getScreenHeight() - 10) end) end
 -- keepMenu: the picture is the menu
 function S.shot(name, keepMenu)
+    if GAL_CHECK then GAL_CHECK(name) end   -- (Nov 29 2026: the 720 and the look round, gallery_v2_world.lua)
     S.clean()
     S.park()
     if not keepMenu then S.closeMenus() end

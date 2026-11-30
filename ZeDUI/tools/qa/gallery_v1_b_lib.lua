@@ -236,6 +236,7 @@ function L.notTaken(S, name, why)
     S.say("not taken: " .. name .. " (" .. tostring(why) .. ")")
 end
 function L.shot(S, name)
+    if GAL_CHECK then GAL_CHECK(name) end   -- (Nov 29 2026: the 720 and the look round, gallery_v2_world.lua)
     L.console(); L.cheats(S)
     pcall(L.glasses, S)
     L.hideErrors(S)

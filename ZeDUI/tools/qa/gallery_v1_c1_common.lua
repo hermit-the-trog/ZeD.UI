@@ -83,6 +83,7 @@ function C1.make(tag)
     end
     -- how: { keepMenu = true } the picture is the menu; { pointer = true } the hover is the point (pointer shown)
     function Q.shot(name, how)
+        if GAL_CHECK then GAL_CHECK(name) end   -- (Nov 29 2026: the 720 and the look round, gallery_v2_world.lua)
         how = how or {}
         C1.rule()
         if not how.keepMenu then C1.closeMenus() end

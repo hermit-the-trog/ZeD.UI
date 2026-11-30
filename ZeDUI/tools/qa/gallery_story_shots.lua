@@ -101,6 +101,7 @@ function Z.box(tag, win)
     end
 end
 function Z.shot(name)
+    if GAL_CHECK then GAL_CHECK(name) end   -- (Nov 29 2026: the 720 and the look round, gallery_v2_world.lua)
     S.shot(name)
     if CWm.isOpen() then Z.box(name .. " char", Z.CW()) end
     if WWm.isOpen() then Z.box(name .. " world", Z.WW()) end

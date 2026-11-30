@@ -19,8 +19,8 @@ if not desc then
     ms.desc = desc
 end
 desc:setFemale(false)
-desc:setForename("Angel")
-desc:setSurname("Cross")
+desc:setForename("Jon")   -- (Nov 29 2026, the director: "Angel Cross was the beta player ... Jon Zomboid is the new character")
+desc:setSurname("Zomboid")
 local function setOpt(name, v) pcall(function() local o = opts:getOptionByName(name); if o then o:setValue(v) end end) end
 debugScenarios = debugScenarios or {}
 debugScenarios.ZeDGallery = {
@@ -52,4 +52,4 @@ createWorld(SAVE)
 GameWindow.doRenderEvent(false)
 Events.OnNewGame.Add(DebugScenarios.ongamestart)
 forceChangeState(LoadingQueueState.new())
-say("launched " .. SAVE .. " (Angel Cross, male, by the West Point Fossoil, July 9 1993, zombies 0.2)")
+say("launched " .. SAVE .. " (Jon Zomboid, male, by the West Point Fossoil, July 9 1993, zombies 0.2)")

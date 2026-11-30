@@ -13,7 +13,7 @@ local CWm, WWm = ZeD_CharacterWindow, ZeD_WorldWindow
 local function W() return WWm.getWindow() end
 local plan, i, t0 = {}, 1, getTimestampMs()
 local function add(ms, fn) plan[#plan + 1] = { ms = ms, fn = fn } end
-local function shot(n) pcall(function() getCore():TakeFullScreenshot("gfr_" .. n .. ".png") end); say("shot " .. n) end
+local function shot(n) if GAL_CHECK then GAL_CHECK("gfr_" .. n) end; pcall(function() getCore():TakeFullScreenshot("gfr_" .. n .. ".png") end); say("shot " .. n) end
 local px, py = math.floor(p:getX()), math.floor(p:getY())
 local PLOTS = {}
 local function findIso(kind, r)
