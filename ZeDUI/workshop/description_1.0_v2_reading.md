@@ -31,7 +31,7 @@ The ZeroDay Graphical User Interface (ZeD-GUI) is the desktop installed on your 
 **To report a bug, open the ZeD wheel and pick Bug report: it copies the game and mod versions, your mod list and the errors, with your user name taken out, so it is safe to paste in the pinned Bug reports discussion. If you copy console.txt or another log some other way, please scrub your personal information first. Do not share your personal information with me or others in the mod's discussion threads.**
 
 ## 🧩 Compatibility
-Compatibility and support for other mods wait until I have seen each mod myself and signed off. Regular updates will bring support, compatibility and more features. Please subscribe to receive regular updates.
+A lot has changed under the hood in ZeD-GUI 1.0. Because of this, 1.0 does not ship with compatibility or support for other mods. Regular updates will bring support and compatibility for your favorite mods. I would like to take my time building support in a way that respects the mod it is supporting. *Comment or complain in the discussion below about which mods do not work. Support will be built faster if you complain loud enough. Hermit is submissive to loud, gloating, spoiled keyboard lords. If you're mad, feel free to vent.*
 
 *(picture: 1_two_windows.jpg)*
 
