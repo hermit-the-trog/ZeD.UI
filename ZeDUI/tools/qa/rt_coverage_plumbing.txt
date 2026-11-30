@@ -9,6 +9,7 @@ ZeD_PixelParts.lua              # pixel-art drawing helpers
 ZeD_Plate.lua                   # the plate frame every machine face draws in
 PhysPx.lua                      # pixel art data for physical props
 DashPx.lua                      # the dashboards' pixel art data (the dash rows test the dash)
+DishwasherPx.lua                # the dishwasher faces' pixel art data (the dishwasher card row tests it)
 MechFigs.lua                    # the Vehicle tab's part figures (art data)
 RadioPlates.lua                 # radio face art data (the radio rows test the faces)
 WatchPlates.lua                 # watch face art data (the watch rows test the watches)
