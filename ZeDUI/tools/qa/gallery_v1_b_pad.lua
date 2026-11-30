@@ -25,7 +25,7 @@ S.PLACES = {
     -- (Nov 29 2026, the 1.0 gallery's new world: the one-storey Fossoil has no rooftop for gallery_v2_world.lua's look,
     -- and its store and car wash drew black round the wheel; West Point's main street, by the town hall and the cafe,
     -- clears from the roofs across the road)
-    { x = 11966, y = 6898, name = "West Point's main street, by the town hall" },
+    { x = 11960, y = 6889, name = "West Point's main street, by the town hall" },
     { x = 12060, y = 7105, name = "West Point, by the Fossoil" },
     { x = 11940, y = 7010, name = "West Point, east" },
     { x = 11190, y = 6800, name = "West Point, centre" },
