@@ -12,3 +12,5 @@ Since beta 21c:
 - The survival guide's ZeD setup chapter covers Full and Lite, in all 28 languages.
 
 Checked in game before release at 4K and Steam Deck size: 16 of 16 test runs passed.
+
+Every change in 1.0: https://github.com/hermit-the-trog/ZeD.UI/blob/main/CHANGELOG_1.0.md
