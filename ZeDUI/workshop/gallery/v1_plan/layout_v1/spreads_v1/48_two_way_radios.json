@@ -42,9 +42,9 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/zqa_tw_5_ham_civilian_tab.png",
     "box": [
-     2644,
+     2917,
      44,
-     3486,
+     3759,
      478
     ],
     "scale": 0.62,
@@ -66,7 +66,7 @@
     "maxw": 184,
     "to": [
      0,
-     2802,
+     3075,
      258
     ]
    },
@@ -81,7 +81,7 @@
     "bend": 0,
     "to": [
      0,
-     3412,
+     3685,
      377
     ]
    }
@@ -132,9 +132,9 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/zqa_tw_1b_valutech_tab.png",
     "box": [
-     744,
+     16,
      50,
-     1200,
+     472,
      1006
     ],
     "scale": 0.48,
@@ -187,7 +187,7 @@
     "bend": 0,
     "to": [
      1,
-     1990,
+     1262,
      1700
     ]
    }

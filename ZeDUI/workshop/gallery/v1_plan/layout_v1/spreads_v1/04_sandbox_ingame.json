@@ -36,9 +36,9 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/zqa_sbx_pause_line.png",
     "box": [
-     1596,
+     12,
      802,
-     2244,
+     660,
      1356
     ],
     "scale": 0.5,
@@ -54,9 +54,9 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/zqa_sbx_world_help.png",
     "box": [
-     995,
+     24,
      385,
-     1370,
+     399,
      1115
     ],
     "scale": 0.45,
@@ -82,12 +82,12 @@
     "to": [
      [
       1,
-      1075,
+      104,
       1035
      ],
      [
       1,
-      1100,
+      129,
       1088
      ]
     ]
@@ -145,9 +145,9 @@
    {
     "src": "~/Zomboid/Screenshots/gallery_t14/zqa_sbx_world_help.png",
     "box": [
-     1395,
+     424,
      1318,
-     2850,
+     1879,
      1800
     ],
     "scale": 0.42,

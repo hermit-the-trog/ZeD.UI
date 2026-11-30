@@ -51,9 +51,9 @@
     "src": "~/Zomboid/Screenshots/gallery_t14/story_08c_footer_blue.png",
     "box": [
      2335,
-     30,
+     151,
      3035,
-     560
+     681
     ],
     "scale": 0.5,
     "at": [
@@ -79,7 +79,7 @@
     "to": [
      0,
      2714,
-     291
+     412
     ]
    }
   ]
