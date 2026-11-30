@@ -24,7 +24,7 @@
 --   ZeD.trTestOn()             true while the hidden test language is on.
 --   ZeD.trStretch(text)        what the test language makes of a phrase (QA bridge).
 --
--- TEST LANGUAGE: with the Test language option On (Options > Mods > ZeD-GUI), ZeD.tr
+-- TEST LANGUAGE: with the Test language option On (Options > ZeD setup > Troubleshooting, debug mode only), ZeD.tr
 -- returns every ZeD phrase about 40% longer, accented and in brackets, e.g.
 -- "[Ŕéàďìñĝ ŕéàďìñĝ]", so a screen that clips, overlaps or loses its brackets shows up
 -- without waiting for a real translation. Placeholders (%1..%4) and markup tags
