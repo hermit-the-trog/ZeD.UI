@@ -1,0 +1,6 @@
+# Nov 30 2026, QA: the Hevey Dewis headshot (gallery_v2_hevey.lua) on the gallery world
+zedqa_prelude.lua | pre | timeout=120
+gallery_v2_nolook.lua | nlk | timeout=60
+gallery_v2_world.lua | wld | timeout=240
+gallery_hidecon.lua | hcn | timeout=60
+gallery_v2_hevey.lua | hvy | timeout=180
