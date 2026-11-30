@@ -12,29 +12,32 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 c5ec82012). The corkboard note reads V1.0 / PLEASE / HELP / TRANSLATE (9a55f1622, Hermit, Nov 28).
 **Live on the Workshop:** 0.3.0-beta21c on item 3824968485, released Nov 22 2026 (2488ceead, tag `v0.3.0-beta21c`).
 Beta 21 was the last beta. Its page still says 1.0 comes out December 4; that date is wrong now.
-**Nothing goes to the Workshop before Dec 1** (Hermit, Nov 24): the work is on GitHub only.
+**Nothing goes public on the Workshop before Dec 1** (Hermit, Nov 24). The 1.0 items went up Hidden on Nov 30.
 **1.0:** December 1 2026, or earlier once everything is wrapped up, on Hermit's own go, and all together (Hermit, Nov 29):
-- ZeD-GUI 1.0.0 as a new Workshop item. The beta, 3824968485, stays up as the Unstable channel, renamed
+- ZeD-GUI 1.0.0 on its new Workshop item, 3848812021. The beta, 3824968485, stays up as the Unstable channel, renamed
   "ZeD-GUI [UNSTABLE]".
-- ZeD-GUI: Loadouts 1.0.0 as a new item (its own folder, `Zomboid/mods/ZeD-Loadouts`; public repository
+- ZeD-GUI: Loadouts 1.0.0 on its new item, 3848812318 (its own folder, `Zomboid/mods/ZeD-Loadouts`; public repository
   https://github.com/hermit-the-trog/ZeD-Loadouts since Nov 30, branch master, no tags yet).
 - ZeD-GUI: Multi-Slot 1.0.0 updated in place on 3841153250, [BETA] dropped (its own session does its mod.info and staging;
   public repository https://github.com/hermit-the-trog/ZeD-MultiSlot since Nov 30, branch master).
+- All three items are Hidden until release; nothing is public yet. The two new items were made on Nov 30 and Hermit is
+  keeping them ("Keep them"). Their pages carry the real numbers; the staged `workshop.txt` files hold the ids.
 - The order is `ZeDUI/tools/release/RELEASE_1_0_MAP.md`; `release_1_0.py` checks, stages, fills in the new numbers and
-  verifies. The pages carry `ZEDGUI_ID` and `ZEDGUI_LINK` until the new items exist.
+  verifies.
 - Between packaging and release the only work is compatibility testing. A game-breaking bug from the final QA pass gets
   fixed before release; everything else waits for after it (Hermit, Nov 28).
 **Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`.
-**Last change on main:** Nov 30 2026, the 1.0 release steps merged (d9cfdb8ad).
+**Last change on main:** Nov 30 2026, the 1.0 page's five pictures rebuilt (b822c3327).
 
 ## Where 1.0 stands
 
-Ready (the map's steps A, A2 and B):
+Ready:
 - Everything for 1.0 committed and pushed in the three repositories; `release_1_0.py check` reads READY on main (Build,
   Nov 30, after d9cfdb8ad).
 - The release test after the last merge: 16/16 at 4K and at 1280x800 on Nov 30 (de570a3d8).
 - ZeD-GUI's page, Hermit's revision: `ZeDUI/workshop/description_1.0_v3.bbcode` (2f8cabb5c). Compatibility and the
-  Conflicts list stay off the page until Hermit has signed off each mod.
+  Conflicts list stay off the page until Hermit has signed off each mod. Its five pictures are new for 1.0,
+  `ZeDUI/workshop/description_img/*_1_0.jpg`, built by `ZeDUI/workshop/showcase/make_showcase_1_0.py` (b822c3327).
 - The 1.0 change notes: `ZeDUI/workshop/changenote_1.0.0.txt` and `addons/loadouts_changenote_1.0.0.txt` (5f31b9bea).
 - ZeD-GUI's discussion threads (`ZeDUI/workshop/steam_threads_1.0/`) and the beta's new first lines
   (`ZeDUI/workshop/unstable_top_1.0.bbcode`).
@@ -43,8 +46,12 @@ Ready (the map's steps A, A2 and B):
 - The gallery: 70 pictures in `ZeDUI/workshop/gallery/upload_1_0` (ORDER.md), Jon Zomboid in a new world (be804e69a).
 - The covers: the animated ZeD-GUI cover and its still, and the add-on covers (651219afd, fc5d45811, 7489bb53c).
 
-Not done yet:
-- The map's steps C (stage, both Hidden) and D (Steam's copy of the beta moved aside), then the go itself, steps 1 to 15.
+- The items: ZeD-GUI 3848812021 and Loadouts 3848812318 uploaded Hidden and fully dressed (pages with the real ids,
+  galleries, threads); Multi-Slot 3841153250 Hidden with its 1.0 content (Build, Nov 30).
+
+Not done yet, release day (shorter now, per Build on Nov 30; the map still lists the longer route):
+- Hermit exits the game and Steam. Build runs SteamCMD for the final uploads, Multi-Slot, Public and the beta's rename
+  to "ZeD-GUI [UNSTABLE]". The required items get set. Then `release_1_0.py verify` and the v1.0.0 tags.
 
 Notes:
 - Not a release item: branch `feat/heap-probe`, QA's memory probe (two QA-only files in `ZeDUI/tools/qa`, nothing
