@@ -367,9 +367,9 @@ end
 G1.FRAME = {
     intro   = { off = { 0, 7 },   dir = "S",  h = 8.5,   z = 0.25,  note = "under the FOSSOIL awning by the door, early morning" },
     shelf   = { spot = "stock",   dir = "SE", h = 14.0,  z = 0.5,  z01 = 0.25, note = "inside at the shelf, the store cut away round him" },
-    doll    = { off = { 16, 11 }, dir = "SW", h = 12.5,  z = 0.25,  note = "between the red car and the taxi by the picnic tables, noon" },
+    doll    = { off = { 7, 8 },   dir = "S",  h = 12.5,  z = 0.25,  note = "out front by the vending machines and newspaper boxes, noon" },
     health  = { off = { 9, -10 }, dir = "SE", h = 17.0,  z = 0.25,  note = "on the grass behind the store, the zombie he put down nearby, late afternoon" },
-    skills  = { off = { 12, -6 }, dir = "SW", h = 10.0,  z = 0.5,  note = "at the store's back corner, the striped awning across the lot" },
+    skills  = { off = { 12, -6 }, dir = "SW", h = 10.0,  z = 0.25, note = "at the store's back corner, the striped awning across the lot" },
     cook    = { spot = "clerk",   dir = "E",  h = 18.0,  z = 0.25,  note = "behind the counter, evening" },
     moodles = { off = { 13, 7 },  dir = "SW", h = 19.25, z = 0.25,  note = "at the picnic table by the store's east wall, the evening light" },
 }
