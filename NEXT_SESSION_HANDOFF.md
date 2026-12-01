@@ -13,9 +13,17 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **Finished after the release (Nov 30):** the required items are set (Loadouts and Multi-Slot require 3848838351;
   Multi-Slot no longer requires the Unstable item), and `CHANGELOG_1.0.md` lists every change in 1.0, linked from the
   1.0 change note.
+- **The 42.23 Pre-Release:** main runs on the game's Pre-Release 42.23.0 RC1 and QA passed it on Nov 30 (eee4aec73).
+  Hermit wants it on the Unstable item; stable 1.0 stays as released for 42.22. What 42.23 refuses to mods, ZeD's
+  answers (`ZeD.Compat` in `shared/ZeD/GameCompat.lua`, `ZeD.SaveAccess` in `client/ZeD/ZeD_SaveAccess.lua`) and the
+  known limits are in STATE.md.
 
 ## What comes next
 
+- Put the 42.23 build on the Unstable item (3824968485) by the beta steps in DEVELOPING.md, once Hermit approves the
+  change note and gives the go.
+- Hermit posts the question for The Indie Stone, `ZeDUI/workshop/tis_question_42_23_saves.txt`; its answer may settle
+  punch list 275 (a chat color picked in ZeD's chat isn't kept on 42.23).
 - After-1.0 work in the project memory: ZeD's own map drawing; ModSupport for KillCount, Map Legend UI, Authentic Z,
   Bandits NPC and WorldMap Name Symbols; right-click rows from other mods with no icon; worn items in their own section;
   the game's poster on the desk; Pay your respects on the death screen. Punch list 273 (an opened group in list view
@@ -40,6 +48,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Set required items on Steam (Add/Remove Required Items; the dialog doesn't open for Claude's clicks), and press
   Upload in the game's Workshop window for a new item (Claude's mouse doesn't reach the game).
 - Answer the open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
+- Post the 42.23 question for The Indie Stone (`ZeDUI/workshop/tis_question_42_23_saves.txt`).
 
 Decided: `SUCCESSORS` stays empty for 1.0 (Hermit, Nov 30). Under LICENSE section 5, an abandoned project with no one
 named passes to everyone under the GPL.

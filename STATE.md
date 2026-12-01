@@ -20,8 +20,29 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
   https://github.com/hermit-the-trog/ZeD-Loadouts, branch master, tag v1.0.0.
 - ZeD-GUI: Multi-Slot 1.0.0: item 3841153250, [BETA] dropped. Public repository
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
-**Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`.
-**Last change on main:** Nov 30 2026, CHANGELOG_1.0.md, every change since beta 21c (1988ce46c).
+**Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`. Main
+also runs on the Pre-Release 42.23.0 RC1 (below).
+**Last change on main:** Nov 30 2026, QA's 42.23 checks pass on 2d4d0f93d (eee4aec73).
+
+## The 42.23 Pre-Release
+
+ZeD on main runs on the game's Pre-Release 42.23.0 RC1, and QA passed it there on Nov 30 evening (eee4aec73: mu_ljh
+102/102, zedqa_4223 3/3). Hermit wants this on the Unstable item, 3824968485; stable 1.0 stays as released for 42.22
+players. Not uploaded yet: no change note or upload for it is in the repo [check].
+- What 42.23 changes for mods: per-mod file storage (a mod's getFileReader and getFileWriter go to
+  `Zomboid/mod_storage/<modid>/`, and reads fall back to `Zomboid/Lua`); getModFileWriter is gone; about 30 functions
+  are refused to mods (save info and save management, saving options, sandbox preset and game files and
+  SandboxOptions.new, server settings files, Lua reloads, the Video Effects option).
+- ZeD's answers: `42/media/lua/shared/ZeD/GameCompat.lua` (ZeD.Compat: version checks and what the game refuses) and
+  `42/media/lua/client/ZeD/ZeD_SaveAccess.lua` (saves through the game's own hidden Load screen). On 42.22 everything
+  still works the old way. Commits 71cc0d361, be7d50385, 20d778049, 1370358ac, c890a94d1, 037e9183b, 200a2ee9e,
+  1287d5ebd, 2d4d0f93d.
+- Known limits on 42.23: no save pictures; no file picks or Files-tab switches (hidden, with a note); Reset settings
+  resets options only; a chat color picked in ZeD's chat isn't kept (punch list 275, open).
+- A question for The Indie Stone about the save calls is drafted at `ZeDUI/workshop/tis_question_42_23_saves.txt`,
+  for Hermit to post.
+- Copies of each game version's Lua and jar, for comparing, are at `D:/pz_vanilla_42.22` and `D:/pz_vanilla_42.23`,
+  outside the repo.
 
 ## After the release
 
