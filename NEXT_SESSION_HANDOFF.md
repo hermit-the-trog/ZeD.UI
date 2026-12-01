@@ -9,7 +9,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   repositories.
 - **The Unstable channel:** the old beta item, 3824968485, is now "ZeD-GUI [UNSTABLE]" with the same 1.0 build, its
   own animated cover and a short page that links to 1.0. Players can subscribe to both but turn on only one in a
-  playthrough. From the week after 1.0, new betas go to the Unstable item first, by the beta steps in DEVELOPING.md.
+  playthrough. New builds go to the Unstable item first, by "The Unstable item" in DEVELOPING.md.
 - **Finished after the release (Nov 30):** the required items are set (Loadouts and Multi-Slot require 3848838351;
   Multi-Slot no longer requires the Unstable item), and `CHANGELOG_1.0.md` lists every change in 1.0, linked from the
   1.0 change note.
@@ -18,14 +18,15 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   1.0 stays as released for 42.22. What 42.23 refuses to mods, ZeD's
   answers (`ZeD.Compat` in `shared/ZeD/GameCompat.lua`, `ZeD.SaveAccess` in `client/ZeD/ZeD_SaveAccess.lua`) and the
   known limits are in STATE.md.
+- **1.0.1 Unstable 2, Dec 1:** on the Unstable item (tag `v1.0.1-unstable2`, 882eccbd0), with punch list 269, 273 to 277,
+  279 and 280 and the 42.23 Files tab, listed in STATE.md. QA passed it on 34c3b1ca4 and on f1bef9696; verify reads
+  all four items Public and right.
 
 ## What comes next
 
-- 1.0.1 Unstable 2 is on main, not sent: punch list 273 to 277, 279, 280, the 42.23 Files tab and 269's removal of
-  code that was never called (f1bef9696), listed in STATE.md. Its change note,
-  `ZeDUI/workshop/changenote_unstable_1.0.1-u2.txt`, waits for QA's check of 269 and Hermit's go; QA's full run
-  passed it. After the upload Build looks at the 42.23 HEAVY_LOAD moodle balloon (rt_pad, minor). 278 (Pay your respects)
-  is a mockup, `ZeDUI/mockups/in_memoriam_v1.html`, waiting on Hermit.
+- Build: the 42.23 HEAVY_LOAD moodle's hover balloon (rt_pad's one fail, open and minor).
+- 278 (Pay your respects) is a mockup, `ZeDUI/mockups/in_memoriam_v1.html`, waiting on Hermit; once he approves, its
+  death screen button hooks ISPostDeathUI (HOOK_MAP row 19).
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
   the change note and gives the go.
 - When Hermit edits a page on Steam, copy his text into the page file so `release_1_0.py verify` keeps matching (his
@@ -56,7 +57,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Set required items on Steam (Add/Remove Required Items; the dialog doesn't open for Claude's clicks), and press
   Upload in the game's Workshop window for a new item (Claude's mouse doesn't reach the game).
 - Answer the open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
-- Give the go for 1.0.1 Unstable 2; decide 278's mockup.
+- Decide 278's mockup.
 
 Decided: `SUCCESSORS` stays empty for 1.0 (Hermit, Nov 30). Under LICENSE section 5, an abandoned project with no one
 named passes to everyone under the GPL.

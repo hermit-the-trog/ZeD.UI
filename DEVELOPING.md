@@ -246,7 +246,8 @@ Builds for ZeD-GUI [UNSTABLE] (3824968485) go up with
 `ZeDUI/tools/release/send_unstable.py`. The first was 1.0.1 Unstable 1, the build for
 the game's 42.23 Pre-Release, on Nov 30 2026 (tag `v1.0.1-unstable1`, 6af28e5ea).
 
-1. Write the change note, `ZeDUI/workshop/changenote_unstable_<version>.txt`, and
+1. Write the change note, `ZeDUI/workshop/changenote_unstable_<version>.txt`, with no
+   double quotes (SteamCMD cuts the text at one; use single quotes), and
    update the page's "It contains" line in `ZeDUI/workshop/unstable_1.0.bbcode` if
    the build is for something new.
 2. QA runs the release test; commit everything that should go up.

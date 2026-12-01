@@ -22,16 +22,19 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 **Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`. Main
 also runs on the Pre-Release 42.23.0 RC1 (below).
-**Last change on main:** Dec 1 2026, punch list 269 merged, the code that was never called removed (f1bef9696).
+**Last change on main:** Dec 1 2026, 1.0.1 Unstable 2 sent to the Unstable item (882eccbd0).
 
-## On main since 1.0.1 Unstable 1 (not uploaded)
+## 1.0.1 Unstable 2, on the Unstable item since Dec 1
 
-This is the next Unstable build, 1.0.1 Unstable 2. Its change note, `ZeDUI/workshop/changenote_unstable_1.0.1-u2.txt`
-(d3f89772c), is not sent: it waits for QA's check of 269 on f1bef9696 and Hermit's go. QA's full run on 34c3b1ca4,
-before 269 merged, is a pass for Unstable 2 (e026aa1f1; reports `ZeDUI/qa/regression/2026-12-01b_*`; QA's verdict
-via Build). Two items failed: rt_lite's check of the line order in ModOptions.ini, which is QA's check, not ZeD (the
-runner puts the file back), and, on 42.23, the HEAVY_LOAD moodle balloon in rt_pad, open and minor, which Build takes
-up after the upload. nov30n's 2/3 is QA's own measuring of 277; the fold works in the pictures.
+Sent Dec 1 to ZeD-GUI [UNSTABLE] (3824968485) with `send_unstable.py` and
+`ZeDUI/workshop/changenote_unstable_1.0.1-u2.txt` (its double quotes made single, since SteamCMD cuts at them). SteamCMD
+said Success and `release_1_0.py verify` reads all four items Public and right. Commit 882eccbd0, tag
+`v1.0.1-unstable2`; the stage was moved out to `Zomboid/zed_backups/`. QA passed it twice: the full run on 34c3b1ca4
+(e026aa1f1, reports `ZeDUI/qa/regression/2026-12-01b_*`) and the check of 269 on f1bef9696 (b9f076531,
+`2026-12-01c_*`, release test 14/16). The same two items failed both times: rt_lite's check of the line order in
+ModOptions.ini, which is QA's check, not ZeD (the runner puts the file back), and, on 42.23, the HEAVY_LOAD moodle's
+hover balloon in rt_pad, open and minor, which Build takes up now. nov30n's 2/3 on Dec 1 was QA's own measuring of 277;
+the fold works in the pictures.
 - 273: an opened group in list view shows each item's condition.
 - 274: each error source gets its own color (`42/media/lua/client/ZeD/ZeD_ErrorColors.lua`): a cascade of cards on
   the error marker, colored dots and tags in Messages.
@@ -52,11 +55,12 @@ up after the upload. nov30n's 2/3 is QA's own measuring of 277; the fold works i
 ## The 42.23 Pre-Release
 
 ZeD on main runs on the game's Pre-Release 42.23.0 RC1, and QA passed it there on Nov 30 evening (eee4aec73: mu_ljh
-102/102, zedqa_4223 3/3). It is on the Unstable item, 3824968485, as "1.0.1 Unstable 1", sent Nov 30 at 19:15 with
+102/102, zedqa_4223 3/3). It went to the Unstable item, 3824968485, as "1.0.1 Unstable 1", sent Nov 30 at 19:15 with
 `ZeDUI/tools/release/send_unstable.py` (main at 6af28e5ea, tag `v1.0.1-unstable1`; change note
 `ZeDUI/workshop/changenote_unstable_1.0.1-u1.txt`). `release_1_0.py verify` reads it Public, 84.3 MB. The Unstable
 page now says it contains 1.0, made to run on the 42.23 Pre-Release too. The staged copy's `mod.info` says
-`modversion=1.0.1-unstable1`; the repository keeps 1.0.0. Stable 1.0 stays as released for 42.22 players.
+`modversion=1.0.1-unstable1`; the repository keeps 1.0.0. Stable 1.0 stays as released for 42.22 players. Unstable 2
+replaced it on Dec 1 (above).
 - What 42.23 changes for mods: per-mod file storage (a mod's getFileReader and getFileWriter go to
   `Zomboid/mod_storage/<modid>/`, and reads fall back to `Zomboid/Lua`); getModFileWriter is gone; about 30 functions
   are refused to mods (save info and save management, saving options, sandbox preset and game files and
@@ -65,10 +69,10 @@ page now says it contains 1.0, made to run on the 42.23 Pre-Release too. The sta
   `42/media/lua/client/ZeD/ZeD_SaveAccess.lua` (saves through the game's own hidden Load screen). On 42.22 everything
   still works the old way. Commits 71cc0d361, be7d50385, 20d778049, 1370358ac, c890a94d1, 037e9183b, 200a2ee9e,
   1287d5ebd, 2d4d0f93d.
-- Known limits on 42.23: no save pictures (on main since Unstable 1, ZeD reads the game's own `thumb.png`, punch
-  list 276); no file picks or Files-tab switches (hidden, with a note; on main, the Files tab is read-only with Copy
-  details); Reset settings resets options only; a chat color picked in ZeD's chat isn't kept (on main, 275: the chat's
-  Name color opens Options, which keeps it).
+- Known limits on 42.23, as Unstable 1 had them: no save pictures (since Unstable 2, ZeD reads the game's own
+  `thumb.png`, punch list 276); no file picks or Files-tab switches (since Unstable 2, the Files tab is read-only with
+  Copy details); Reset settings resets options only; a chat color picked in ZeD's chat isn't kept (since Unstable 2,
+  275: the chat's Name color opens Options, which keeps it).
 - Hermit posted the question for The Indie Stone about the save calls (`ZeDUI/workshop/tis_question_42_23_saves.txt`)
   on the Project Zomboid Discord; another mod author raised Mod Storage and getModFileWriter in #mod_development the
   same day. No answer yet; it bears on punch list 275 and on how ZeD's Load screen works on 42.23.
