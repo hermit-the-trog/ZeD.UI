@@ -91,6 +91,22 @@ MARKS = {
         "...XXXXX.......",
         "....XXX........",
     ],
+    "list": [           # Loadouts: a packing list, a box and a line for each thing
+        "XX..XXXXXXXXXXXXXX",
+        "XX..XXXXXXXXXXXXXX",
+        "..................",
+        "..................",
+        "XX..XXXXXXXXXXX...",
+        "XX..XXXXXXXXXXX...",
+        "..................",
+        "..................",
+        "XX..XXXXXXXXXXXXXX",
+        "XX..XXXXXXXXXXXXXX",
+        "..................",
+        "..................",
+        "XX..XXXXXXXXX.....",
+        "XX..XXXXXXXXX.....",
+    ],
     "watch": [          # Watches (planned): a round case on its strap, two hands
         "..XXXXXX..",
         "..XXXXXX..",
@@ -113,6 +129,7 @@ MARKS = {
 MODS = [
     ("ZeD-GUI [BETA]", "ZeD_UI", "zed", "teal", "this repo: 42/icon.png"),
     ("ZeD-GUI: Multi-Slot [BETA]", "ZeDMultiSlot", "slots", "orange", "the ZeD-MultiSlot repo: 42/icon.png"),
+    ("ZeD-GUI: Loadouts", "ZeDLoadouts", "list", "red", "the ZeD-Loadouts repo: 42/icon.png"),
     ("ZeD-GUI: Picks", "ZeD_Picks", "check", "green", "this repo: ZeDUI/picks_mod/ZeD_Picks/42/icon.png"),
     ("ZeD-GUI: Watches", None, "watch", "blue", "planned"),
 ]
