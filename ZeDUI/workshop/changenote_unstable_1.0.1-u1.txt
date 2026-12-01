@@ -1,0 +1,9 @@
+1.0.1 Unstable 1: runs on the game's 42.23 Pre-Release, and still on 42.22.
+
+On 42.23:
+- Saves load, rename, delete and switch characters through the game's own Load screen, since 42.23 no longer lets mods do these directly. Save pictures don't show.
+- File picks and per-file switches in the Mods screen are hidden: 42.23 no longer lets one mod write another mod's files.
+- Reset settings puts back a mod's options only, since each mod's files are now its own.
+- A chat color picked in ZeD's chat window isn't kept after leaving the game. Set it in Options to keep it.
+- New in the game and shown by ZeD: walkie-talkies on the belt, the Eating Well magazine, chambering a round, unplugging fridges and freezers, and the two new challenges.
+- The Video Effects option is gone from the game; videos always play.
