@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/zedqa_nov30n.txt (Nov 30 2026, QA): the night's punch list work (273, 274, 275, 276, 277) in game.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zedqa_nov30n.lua | q30n | timeout=900

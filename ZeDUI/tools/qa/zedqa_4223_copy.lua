@@ -76,6 +76,14 @@ step(30, function()
     local w = W()
     if not w then return end
     say("file picked: " .. tostring(w.fileSel))
+    -- (Build 4c8d0daa3) on 42.23 the tab has no tick boxes (no ":cb" click boxes on the file rows), no line on
+    -- switching files off, and one file reads "1 code file"
+    local boxes = 0
+    for _, h in ipairs(w._hits or {}) do if tostring(h.id):sub(-3) == ":cb" then boxes = boxes + 1 end end
+    local P = ZeD.ModPicks
+    local canWrite = P and P.canWrite and P.canWrite()
+    check(canWrite or boxes == 0, "Files: no tick boxes where the game cannot write (42.23)", boxes .. " box(es), can write " .. tostring(canWrite))
+    check(ZeD.tr("UI_ZeD_Mods_FilesCountOne", 1) == "1 code file", "Files: one file reads \"1 code file\"", ZeD.tr("UI_ZeD_Mods_FilesCountOne", 1))
     local copy = hit(w, "mf:copy")
     check(copy ~= nil, "Files: the file's card has Copy details", tostring(w.fileSel))
     pcall(function() getCore():TakeFullScreenshot("q4223c_files.png") end)
