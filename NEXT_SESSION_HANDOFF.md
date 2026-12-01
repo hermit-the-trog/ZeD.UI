@@ -25,8 +25,10 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   the change note and gives the go.
 - When Hermit edits a page on Steam, copy his text into the page file so `release_1_0.py verify` keeps matching (his
   Nov 30 edit to the 1.0 page's compatibility line is in `description_1.0_v3.bbcode`, 4dc0c78ca).
-- Hermit posts the question for The Indie Stone, `ZeDUI/workshop/tis_question_42_23_saves.txt`; its answer may settle
-  punch list 275 (a chat color picked in ZeD's chat isn't kept on 42.23).
+- Waiting on The Indie Stone: Hermit posted the 42.23 question (`ZeDUI/workshop/tis_question_42_23_saves.txt`) on the
+  Project Zomboid Discord, and another mod author raised Mod Storage and getModFileWriter in #mod_development the same
+  day. Their answer bears on punch list 275 (a chat color picked in ZeD's chat isn't kept on 42.23) and on how ZeD's
+  Load screen works on 42.23.
 - After-1.0 work in the project memory: ZeD's own map drawing; ModSupport for KillCount, Map Legend UI, Authentic Z,
   Bandits NPC and WorldMap Name Symbols; right-click rows from other mods with no icon; worn items in their own section;
   the game's poster on the desk; Pay your respects on the death screen. Punch list 273 (an opened group in list view
@@ -51,7 +53,6 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Set required items on Steam (Add/Remove Required Items; the dialog doesn't open for Claude's clicks), and press
   Upload in the game's Workshop window for a new item (Claude's mouse doesn't reach the game).
 - Answer the open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
-- Post the 42.23 question for The Indie Stone (`ZeDUI/workshop/tis_question_42_23_saves.txt`).
 
 Decided: `SUCCESSORS` stays empty for 1.0 (Hermit, Nov 30). Under LICENSE section 5, an abandoned project with no one
 named passes to everyone under the GPL.

@@ -42,8 +42,9 @@ page now says it contains 1.0, made to run on the 42.23 Pre-Release too. The sta
   1287d5ebd, 2d4d0f93d.
 - Known limits on 42.23: no save pictures; no file picks or Files-tab switches (hidden, with a note); Reset settings
   resets options only; a chat color picked in ZeD's chat isn't kept (punch list 275, open).
-- A question for The Indie Stone about the save calls is drafted at `ZeDUI/workshop/tis_question_42_23_saves.txt`,
-  for Hermit to post.
+- Hermit posted the question for The Indie Stone about the save calls (`ZeDUI/workshop/tis_question_42_23_saves.txt`)
+  on the Project Zomboid Discord; another mod author raised Mod Storage and getModFileWriter in #mod_development the
+  same day. No answer yet; it bears on punch list 275 and on how ZeD's Load screen works on 42.23.
 - Copies of each game version's Lua and jar, for comparing, are at `D:/pz_vanilla_42.22` and `D:/pz_vanilla_42.23`,
   outside the repo.
 
