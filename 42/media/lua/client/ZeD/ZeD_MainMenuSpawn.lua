@@ -390,7 +390,7 @@ end
 -- the town's video (vanilla's demoVideo), or its still when video effects are off
 function ZeD_MMSpawn:townVideo(it)
     if not it or not it.demoVideo then return nil end
-    local doVideo = getCore():getOptionDoVideoEffects()
+    local doVideo = ZeD.Compat.videoEffectsOn()
     local key = tostring(it.demoVideo) .. (doVideo and ":v" or ":p")
     local c = self.videos[key]
     if c == nil then

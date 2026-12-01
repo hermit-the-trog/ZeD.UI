@@ -1198,12 +1198,12 @@ function ZeD_GuideWindow:drawClip(it, t)
     local T = ZeD.T
     local x, y = it.x, it.y + self._g.textOffY
     -- (keyed on the topic and the game's video effects option, so turning it on or off shows at once)
-    local key = t.id .. (getCore():getOptionDoVideoEffects() and ":v" or ":s")
+    local key = t.id .. (ZeD.Compat.videoEffectsOn() and ":v" or ":s")
     if self._clipFor ~= key then
         self._clipFor = key
         self._clip, self._still = nil, nil
         local core = getCore()
-        if core:getOptionDoVideoEffects() then
+        if ZeD.Compat.videoEffectsOn() then
             local ok, v = pcall(getVideo, t.video, CLIP_SRC_W, CLIP_SRC_H)
             -- (a clip the game loads but cannot play shows its still, as sg_aiming.bik does)
             local valid = false

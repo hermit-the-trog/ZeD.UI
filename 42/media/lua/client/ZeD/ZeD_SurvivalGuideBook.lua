@@ -887,11 +887,11 @@ end
 -- DRAWING A PAGE
 -- ---------------------------------------------------------------------------
 function ZeD_GuideBook:clipTex(t)
-    local key = t.id .. (getCore():getOptionDoVideoEffects() and ":v" or ":s")
+    local key = t.id .. (ZeD.Compat.videoEffectsOn() and ":v" or ":s")
     local c = self._clips[key]
     if c == nil then
         c = false
-        if getCore():getOptionDoVideoEffects() then
+        if ZeD.Compat.videoEffectsOn() then
             local ok, v = pcall(getVideo, t.video, 960, 480)
             local valid = false
             if ok and v then pcall(function() valid = v:isValid() end) end

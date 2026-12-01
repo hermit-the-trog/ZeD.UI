@@ -601,7 +601,7 @@ end
 --- shows something else, so the video moves once a frame). (Desktops, Nov 22 2026: was the body of MM.drawWallpaper)
 function MM.drawGameArt(p, id, tx, ty, tw, th, t, fresh)
     -- the title video, cut to the rect's 4:3 (its middle, where the room is)
-    if id == "video" and getCore():getOptionDoVideoEffects() then
+    if id == "video" and ZeD.Compat.videoEffectsOn() then
         local v = wallVideo()
         if v then
             p:drawRect(tx, ty, tw, th, 1, 0, 0, 0)

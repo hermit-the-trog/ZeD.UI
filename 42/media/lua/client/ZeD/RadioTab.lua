@@ -181,6 +181,11 @@ function ZeD.RadioTab.locationName(tag)
     if tag == "Floor" then return getText("ContextMenu_Floor") end
     if tag == "Carried" then return getText("IGUI_InventoryTooltip") end   -- in a bag or the inventory (WorldRoutes.lua)
     if tag == "Vehicle" then return getText("UI_optionscreen_binding_Vehicle") end   -- a car's device part (WorldRoutes.lua)
+    -- (42.23) a radio on the belt: the game's own name for the attachment place, else the place as the game keys it
+    if type(tag) == "string" and tag:sub(1, 5) == "Belt:" then
+        local loc = tag:sub(6)
+        return getTextOrNull("IGUI_HotbarAttachment_" .. loc) or loc
+    end
     return tag or ""
 end
 
@@ -227,6 +232,18 @@ function ZeD.RadioTab.buildEquippedRadios(playerObj)
     -- on the player's back register too.
     if playerObj.getClothingItem_Back then
         tryAdd(playerObj:getClothingItem_Back(), "Back")
+    end
+    -- (42.23) a radio on the belt works from there, as the game's own Device Options does; on 42.22 it still wants
+    -- the hands, so the belt is only read where ZeD.Compat says the game allows it. Each belt slot keys its own entry.
+    if ZeD.Compat and ZeD.Compat.beltRadios() and playerObj.getAttachedItems then
+        pcall(function()
+            local att = playerObj:getAttachedItems()
+            for i = 0, att:size() - 1 do
+                local a = att:get(i)
+                local item = a and a:getItem()
+                if item and not ZeD.RadioTab.indexOf(out, item) then tryAdd(item, "Belt:" .. tostring(a:getLocation())) end
+            end
+        end)
     end
     -- a radio opened from a bag or the inventory (WorldRoutes.radio pins it): listed while it stays on the player
     local pin = ZeD.RadioTab._carried and ZeD.RadioTab._carried[playerObj:getPlayerNum()]

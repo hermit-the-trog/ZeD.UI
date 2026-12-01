@@ -18,7 +18,9 @@
 -- ZeD.seesNutrition(item, playerObj)
 --   The game's food tooltip (Food.DoTooltip, Java) lists Calories, Carbs,
 --   Proteins and Fat only for a player with the Nutritionist trait
---   (NUTRITIONIST or NUTRITIONIST2) or when the food is packaged and its label
+--   (NUTRITIONIST or NUTRITIONIST2), on 42.23 also for one who knows the
+--   Nutritionist recipe (the "Eating Well" magazine) or has Cooking 10,
+--   or when the food is packaged and its label
 --   can be read: not illiterate, not too dark to read, no "NoLabel" mod data.
 --   Packaged but unreadable, it shows one Nutrition line saying why instead.
 --   Returns: shown (bool), and when not shown on a packaged food, the game's
@@ -76,6 +78,12 @@ function ZeD.seesNutrition(item, playerObj)
     playerObj = playerObj or (getSpecificPlayer and getSpecificPlayer(0)) or nil
     if not playerObj then return false end
     if hasTraitId(playerObj, "NUTRITIONIST") or hasTraitId(playerObj, "NUTRITIONIST2") then return true end
+    -- (42.23) the game's food tooltip asks for the Nutritionist recipe, which the trait grants and the "Eating Well"
+    -- magazine teaches, and Cooking 10 (Food.DoTooltip: isRecipeActuallyKnown, getPerkLevel)
+    local okR, knows = pcall(function() return playerObj:isRecipeActuallyKnown("Nutritionist") end)
+    if okR and knows == true then return true end
+    local okC, cook = pcall(function() return playerObj:getPerkLevel(Perks.Cooking) end)
+    if okC and type(cook) == "number" and cook >= 10 then return true end
     local okP, packaged = pcall(item.isPackaged, item)
     if not (okP and packaged) then return false end
     -- a packaged food: its label, if the player can read it (Food.DoTooltip's order: illiterate, then too dark)
