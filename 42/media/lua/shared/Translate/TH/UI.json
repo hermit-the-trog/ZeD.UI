@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "ไฟล์: %1",
     "UI_ZeD_Mods_CopyRuns": "สำเนาที่ทำงานอยู่: %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "ใช้โดย: %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "รายการเวิร์กชอป %1, %2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "รายการเวิร์กชอป %1, %2",
+    "UI_ZeD_Mods_FilesCountOne": "1 ไฟล์โค้ด"
 }

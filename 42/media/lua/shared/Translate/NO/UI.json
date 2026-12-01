@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "Fil: %1",
     "UI_ZeD_Mods_CopyRuns": "Kopien som kjører: %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "Brukes av: %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "Workshop-element %1, %2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "Workshop-element %1, %2",
+    "UI_ZeD_Mods_FilesCountOne": "1 kodefil"
 }

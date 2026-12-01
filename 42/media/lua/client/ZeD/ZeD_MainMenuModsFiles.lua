@@ -241,7 +241,7 @@ function ZeD_MMMods:drawFilesTab(d, ix, iw, cy, vy, vh)
     local nOff = offCount(d.modId)
     local can = self:canSwitchFiles(d)
     -- the counts, and Turn all back on
-    local sum = ZeD.tr("UI_ZeD_Mods_FilesCount", #files) .. " | " .. ((nOff > 0) and ZeD.tr("UI_ZeD_Mods_FilesOffN", nOff) or ZeD.tr("UI_ZeD_Mods_FilesAllOn"))
+    local sum = ZeD.tr(#files == 1 and "UI_ZeD_Mods_FilesCountOne" or "UI_ZeD_Mods_FilesCount", #files) .. " | " .. ((nOff > 0) and ZeD.tr("UI_ZeD_Mods_FilesOffN", nOff) or ZeD.tr("UI_ZeD_Mods_FilesAllOn"))
     cy = self:paneText(sum, ix, cy, iw, f2, nOff > 0 and T.warningText or T.text) + T.px(4)
     if nOff > 0 and self:canSwitchBack() then
         cy = self:paneVerbs({ { "mf:allon", ZeD.tr("UI_ZeD_Mods_FilesVerbAllOn"), function() self:switchFiles(d, P.offFor(d.modId), false); self.focusId = "dtab:files" end } }, ix, cy, iw, vy, vh, 690) + T.px(8)
@@ -253,7 +253,8 @@ function ZeD_MMMods:drawFilesTab(d, ix, iw, cy, vy, vh)
     elseif d.modId == P.HELPER then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesHelperOwn"), ix, iw, cy, T.accent)
     elseif not P.mayOff(d.modId) then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesZeDOwn"), ix, iw, cy, T.accent)
     elseif not P.helper() then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesNoHelper"), ix, iw, cy, T.warningText) end
-    cy = self:paneText(ZeD.tr("UI_ZeD_Mods_FilesHowWorks"), ix, cy, iw, f3, dim) + T.px(8)
+    -- (QA, Nov 30 2026: on 42.23 the line on switching files off contradicted the note above it)
+    if P.canWrite() then cy = self:paneText(ZeD.tr("UI_ZeD_Mods_FilesHowWorks"), ix, cy, iw, f3, dim) + T.px(8) end
     -- Open in Mods from an error card: the file it named, picked and scrolled to
     local jump = self._fileJump
     if jump then
@@ -278,7 +279,7 @@ function ZeD_MMMods:drawFilesTab(d, ix, iw, cy, vy, vh)
             local la = T.accent
             local head = ZeD.textCase(side ~= "" and side or "?")
             self:drawText(head, ix, cy, la.r, la.g, la.b, la.a or 1, f1)
-            local cnt = ZeD.tr("UI_ZeD_Mods_FilesCount", n)
+            local cnt = ZeD.tr(n == 1 and "UI_ZeD_Mods_FilesCountOne" or "UI_ZeD_Mods_FilesCount", n)
             self:drawText(cnt, ix + iw - MM.textW(f3, cnt), cy, dim.r, dim.g, dim.b, dim.a or 1, f3)
             cy = cy + MM.fontH(f1) + T.px(3)
             self:drawRect(ix, cy, iw, T.px(1), T.border.a, T.border.r, T.border.g, T.border.b)
@@ -319,7 +320,9 @@ function ZeD_MMMods:drawFileRow(d, f, i, ix, iw, cy, vy, vh, can)
         end
         local cb = T.checkboxSz
         local cbx = ix + T.px(10)
-        ZeD.Atoms.drawCheckbox(self, cbx, midY - math.floor(cb / 2), not isOff, (not gp) and MM.ctx.hot == hid .. ":cb", not switchable)
+        if P.canWrite() then   -- (42.23: no switches, so no boxes; QA, Nov 30 2026)
+            ZeD.Atoms.drawCheckbox(self, cbx, midY - math.floor(cb / 2), not isOff, (not gp) and MM.ctx.hot == hid .. ":cb", not switchable)
+        end
         -- the tags and the size, from the right
         local right = ix + iw
         local size = F.sizeText(d.modId, f.path) or ""

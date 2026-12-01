@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "Fitxer: %1",
     "UI_ZeD_Mods_CopyRuns": "La còpia que s'executa: %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "Usat per: %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "Element del Workshop %1, %2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "Element del Workshop %1, %2",
+    "UI_ZeD_Mods_FilesCountOne": "1 fitxer de codi"
 }

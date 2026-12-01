@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "ファイル: %1",
     "UI_ZeD_Mods_CopyRuns": "実行されるコピー: %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "使用元: %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "ワークショップアイテム %1、%2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "ワークショップアイテム %1、%2",
+    "UI_ZeD_Mods_FilesCountOne": "コードファイル1個"
 }

@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "Berkas: %1",
     "UI_ZeD_Mods_CopyRuns": "Salinan yang berjalan: %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "Dipakai oleh: %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "Item Workshop %1, %2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "Item Workshop %1, %2",
+    "UI_ZeD_Mods_FilesCountOne": "1 berkas kode"
 }

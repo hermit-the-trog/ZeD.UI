@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "Fișier: %1",
     "UI_ZeD_Mods_CopyRuns": "Copia care rulează: %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "Folosit de: %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "Element din Atelier %1, %2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "Element din Atelier %1, %2",
+    "UI_ZeD_Mods_FilesCountOne": "1 fișier de cod"
 }

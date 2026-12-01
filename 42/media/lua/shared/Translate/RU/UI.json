@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "Файл: %1",
     "UI_ZeD_Mods_CopyRuns": "Работающая копия: %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "Использует: %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "Предмет Мастерской %1, %2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "Предмет Мастерской %1, %2",
+    "UI_ZeD_Mods_FilesCountOne": "1 файл с кодом"
 }

@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "Tiedosto: %1",
     "UI_ZeD_Mods_CopyRuns": "Ajossa oleva kopio: %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "Käyttää: %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "Workshop-kohde %1, %2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "Workshop-kohde %1, %2",
+    "UI_ZeD_Mods_FilesCountOne": "1 koodiedosto"
 }
