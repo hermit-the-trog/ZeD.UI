@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/zedqa_heavyload_probe.txt  (Dec 1 2026, QA): the HEAVY_LOAD moodle balloon probe on 42.23 (for Build).
+#   pwsh -File ZeDUI/tools/qa/zedqa_run.ps1 -Manifest ZeDUI/tools/qa/zedqa_heavyload_probe.txt -Mode fullscreen4k
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zedqa_heavyload_probe.lua | qhl | timeout=120

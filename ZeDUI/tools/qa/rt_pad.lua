@@ -912,8 +912,19 @@ function S.mhFake(on, at)
         S.mh.had = nil
     end
 end
+-- (Dec 1 2026, QA: the moodle wanted is the one under the pointer now. On 42.23 the thirst and hunger set above bring
+-- their moodles in a moment later and they take the first slot, so the first moodle when the pointer went there
+-- (HEAVY_LOAD, an overloaded QA character) is no longer the one under it: the balloon that came up was thirst's,
+-- right, and the check waited for heavy load's. zedqa_heavyload_probe.lua showed heavy load's own balloon is fine.)
+function S.mhUnder()
+    local L = S.mh and S.mh.L
+    local i = L and L._hoverIndex and L:_hoverIndex()
+    local m = i and L._list and L._list[i]
+    return m and ("moodle:" .. tostring(m.key)) or S.mh.key
+end
 Q.waitFor(2, 240, function()
     if not (S.back.mh and S.mh.key) then return true end
+    S.mh.key = S.mhUnder()
     return Z.Balloon.up() and Z.Balloon._slot ~= nil and Z.Balloon._slot.key == S.mh.key
 end, function(ok)
     if not (S.back.mh and S.mh.key) then S.putMH(); return end
