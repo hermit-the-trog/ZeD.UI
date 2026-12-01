@@ -1237,7 +1237,8 @@ Q.step(10, function()
     local ok = pcall(function()
         S.washer = IsoClothingWasher.new(getCell(), sq, getSprite(tile))
         pcall(function() S.washer:createContainersFromSpriteProperties() end)
-        pcall(function() S.washer:createFluidContainersFromSpriteProperties() end)
+        -- (42.23 removed createFluidContainersFromSpriteProperties: a nil call in a pcall is still a Java exception in -debug)
+        if S.washer.createFluidContainersFromSpriteProperties then pcall(function() S.washer:createFluidContainersFromSpriteProperties() end) end
         sq:AddSpecialObject(S.washer)
         if S.washer:getObjectIndex() < 0 then sq:AddTileObject(S.washer) end
     end)

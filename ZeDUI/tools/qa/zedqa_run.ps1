@@ -110,6 +110,35 @@ $ShotDir     = Join-Path $ZomboidDir "Screenshots"
 $LatestSave  = Join-Path $ZomboidDir "latestSave.ini"
 $OptionsIni  = Join-Path $ZomboidDir "options.ini"
 $ModOptions  = Join-Path $LuaDir "ModOptions.ini"
+# (Nov 30 2026, QA: on 42.23 a mod's getFileReader / getFileWriter go to Zomboid/mod_storage/<mod id>/ first, reads
+# falling back to Zomboid/Lua. The bridge's autoload flag and every ZeD file a run writes land there: a stale "0" there
+# hides the runner's "1" in Zomboid/Lua, and the put-backs in Zomboid/Lua never reach what a run wrote there. So the
+# bridge's own files there are cleared before each launch, and the folder is kept and put back byte for byte.)
+$ModStore    = Join-Path $ZomboidDir "mod_storage\zed_ui"
+$script:ModStoreWas = $null
+function Clear-ModStoreFlags {
+    foreach ($n in @("zedqa.autoload", "zedqa.go", "zedqa.counter", "zedqa.lua", "zedqa.lock")) {
+        $q = Join-Path $ModStore $n
+        if (Test-Path -LiteralPath $q) { Remove-Item -LiteralPath $q -Force }
+    }
+}
+function Save-ModStore {
+    $script:ModStoreWas = @{}
+    if (Test-Path -LiteralPath $ModStore) { Get-ChildItem -LiteralPath $ModStore -File | ForEach-Object { $script:ModStoreWas[$_.Name] = [IO.File]::ReadAllBytes($_.FullName) } }
+}
+function Restore-ModStore {
+    if ($null -eq $script:ModStoreWas -or -not (Test-Path -LiteralPath $ModStore)) { return }
+    $gone = 0; $back = 0
+    Get-ChildItem -LiteralPath $ModStore -File | ForEach-Object {
+        if (-not $script:ModStoreWas.ContainsKey($_.Name)) { Remove-Item -LiteralPath $_.FullName -Force; $gone++ }
+    }
+    foreach ($k in $script:ModStoreWas.Keys) {
+        $q = Join-Path $ModStore $k
+        $now = $(if (Test-Path -LiteralPath $q) { [IO.File]::ReadAllBytes($q) } else { $null })
+        if (-not ($now -and [Convert]::ToBase64String($now) -eq [Convert]::ToBase64String($script:ModStoreWas[$k]))) { [IO.File]::WriteAllBytes($q, $script:ModStoreWas[$k]); $back++ }
+    }
+    if ($gone -or $back) { Add-Note "mod_storage\zed_ui put back as found ($gone written by the run removed, $back restored)" }
+}
 $ResetPrefix = 'pcall(function() if ZeD_Window and ZeD_Window.resetLayout then ZeD_Window.resetLayout(); print("[ZeD.QA] windows reset (R)") end end); '
 $VersionTxt  = Join-Path $ZomboidDir "version.txt"
 $QaDir       = "$($env:USERPROFILE)\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa"
@@ -520,6 +549,7 @@ function Invoke-StartClick {
 
 function Start-GameWindowed {
     $global:LASTEXITCODE = 0
+    Clear-ModStoreFlags
     $script:Launched = $true   # (pzlaunchwin.ps1 changes options.ini first thing)
     # (Nov 5 2026: -Mp windowed, the Deck on the test server: stop at the main menu without Steam, then join)
     $out = $(if ($Mp) { (& $LaunchWin -MainMenu -NoSteam -Width $Width -Height $Height 2>&1 | Out-String).Trim() } elseif ($env:ZEDQA_NOSTEAM) { (& $LaunchWin -NoSteam -Width $Width -Height $Height 2>&1 | Out-String).Trim() } else { (& $LaunchWin -Width $Width -Height $Height 2>&1 | Out-String).Trim() })
@@ -531,6 +561,7 @@ function Start-GameWindowed {
 
 function Start-Game4K {
     $global:LASTEXITCODE = 0
+    Clear-ModStoreFlags
     $out = (& $RestoreWin 2>&1 | Out-String).Trim()
     Add-Note "pzrestorewin.ps1 (before a fullscreen run): $($out -replace '\s*\r?\n\s*', ' / ')"
     Write-Text $AutoFile $(if ($Mp) { "0" } else { "1" })
@@ -1122,6 +1153,7 @@ foreach ($it in $items) {
 Write-Host "zedqa_run: $($items.Count) scripts, $Mode; report $Report"
 try {
     Set-Lock "busy"   # (inside the try: the finally below always writes "free")
+    Clear-ModStoreFlags; Save-ModStore
     # (Nov 19 2026, QA: the keyboard map checks change the director's key file, Zomboid/Lua/keysB42.ini. Every run
     # keeps its bytes and writes them back at the end, so line endings and all come back exact. ZEDQA_KEEPKEYS=1 skips
     # that, for kbmap_run.ps1's restart pair, which carries one key across two launches and restores it itself.)
@@ -1181,6 +1213,7 @@ finally {
         else { Add-Note "-KeepOpen: options.ini still has the run's fontSize=$PinFontSize" }
         if (-not $KeepOpen) { Restore-ZeDSettings $KeepIni }
         else { Add-Note "-KeepOpen: ZeD settings are still the test's; the director's file is $KeepIni" }
+        if (-not $KeepOpen -and -not (Test-GameRunning)) { Restore-ModStore }
         if ($script:KeysWas -and -not $env:ZEDQA_KEEPKEYS -and -not $KeepOpen -and -not (Test-GameRunning)) {
             $now = $null
             if (Test-Path -LiteralPath $script:KeysIni) { $now = [IO.File]::ReadAllBytes($script:KeysIni) }

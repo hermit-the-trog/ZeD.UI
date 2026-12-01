@@ -78,6 +78,12 @@ function H.readIni()
 end
 function H.writeIni(lines)
     if not lines then return false end
+    -- (Nov 30 2026: on 42.23 a mod's getFileWriter writes Zomboid/mod_storage/ZeD_UI/, a copy every later read from a
+    -- mod sees first while the game reads the real Zomboid/Lua file. There the game's own save writes the options as
+    -- they stand in memory, which the script has set back.)
+    if ZeD.Compat and ZeD.Compat.atLeast and ZeD.Compat.atLeast(42, 23) then
+        return pcall(function() PZAPI.ModOptions:save() end) and true or false
+    end
     return pcall(function()
         local w = getFileWriter("ModOptions.ini", true, false)
         for _, l in ipairs(lines) do w:write(l .. "\r\n") end

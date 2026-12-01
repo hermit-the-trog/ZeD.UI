@@ -681,7 +681,7 @@ end
 function X.spawnName()
     after(200, NG("spawn", function(w)
         keep.exists = false
-        pcall(function() keep.exists = checkSaveFolderExists(tostring(getWorld():getGameMode()) .. getFileSeparator() .. "ZeD-QA") end)
+        pcall(function() local k = tostring(getWorld():getGameMode()) .. getFileSeparator() .. "ZeD-QA"; if ZeD.Compat and ZeD.Compat.saveFolderExists then keep.exists = ZeD.Compat.saveFolderExists(k) else keep.exists = checkSaveFolderExists(k) end end)
         if not keep.exists then note("NG16: Saves/" .. tostring(getWorld():getGameMode()) .. "/ZeD-QA is not here: the exists case is left out") end
     end))
     each("NG16: each refused save name says why in words and grays Next", 250, 8000, function()
@@ -872,7 +872,7 @@ function X.numeric(w, r)
     local t = X.optType(r.name)
     return r.kind == "entry" and (t == "double" or t == "integer") and not w:rowDisabled(r)
 end
-function X.sbVals(s) local o = SandboxOptions.new(); s:settingsFromUI(o); return o end
+function X.sbVals(s) local o = (ZeD.Compat and ZeD.Compat.newSandboxOptions) and ZeD.Compat.newSandboxOptions() or SandboxOptions.new(); s:settingsFromUI(o); return o end
 function X.sbDiffer(a, b)
     local bad = {}
     for i = 0, a:getNumOptions() - 1 do
@@ -1154,6 +1154,13 @@ function X.ng39(w, s)
     for i, q in ipairs(s.presets or {}) do if not builtinAt and q.name == "Apocalypse" and not q.userDefined then builtinAt = i end end
     if not (valid and builtinAt) then
         skip("NG39: a preset saved under a built-in's name reloads as the player's", "no built-in Apocalypse (" .. tostring(builtinAt) .. ") or the name rule refuses it (" .. tostring(valid) .. ")")
+        return
+    end
+    -- (Nov 30 2026: on 42.23 ZeD makes sandbox options through ZeD.Compat.newSandboxOptions and saves a preset
+    -- through the game's own screen, so the stand-in below would not catch the write: a real Apocalypse.cfg would
+    -- land in Sandbox Presets. Not staged there.)
+    if ZeD.Compat and ZeD.Compat.atLeast and ZeD.Compat.atLeast(42, 23) then
+        skip("NG39: a preset saved under a built-in's name reloads as the player's", "42.23: the save goes through the game's own screen, which no stand-in here catches (it would write Sandbox Presets/Apocalypse.cfg)")
         return
     end
     local realNew = SandboxOptions.new

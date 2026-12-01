@@ -22,13 +22,15 @@ local function check(ok, what, detail)
 end
 local function shot(n) local ok = pcall(function() getCore():TakeFullScreenshot(n .. ".png") end); say((ok and "shot " or "ERR shot ") .. n) end
 local function step(frames, fn) S.steps[#S.steps + 1] = { n = frames, fn = fn } end
+-- a Sandbox save's key, when its folder is there (42.23 refuses getFullSaveDirectoryTable's getSaveDirectory to a mod
+-- frame, so the key is built and checked through ZeD.Compat.saveFolderExists)
 local function keyOf(name)
-    local ok, dirs = pcall(getFullSaveDirectoryTable)
-    for _, k in ipairs(ok and dirs or {}) do
-        local tail = tostring(k):gsub("\\", "/"):match("([^/]+)$")
-        if tail == name then return k end
-    end
-    return nil
+    local k = "Sandbox" .. getFileSeparator() .. name
+    local C = ZeD.Compat
+    local there = false
+    if C and C.saveFolderExists then there = C.saveFolderExists(k) == true
+    else pcall(function() there = checkSaveFolderExists(k) == true end) end
+    return there and k or nil
 end
 local function win() return MM and MM.root and MM.root.loadWin end
 local function find(list, name) for _, s in ipairs(list or {}) do if s.saveName == name then return s end end return nil end
@@ -58,14 +60,17 @@ step(40, function()
     local w = win()
     check(w ~= nil and w:isVisible() and MM.view == "load", "load: ZeD's Load window is up", "view " .. tostring(MM.view))
     if not w then return end
-    pcall(function() w:readSaves() end)
+    local okR, errR = pcall(function() w:readSaves() end)
+    check(okR, "load: the list reads without an error", errR)
     local ok, dirs = pcall(getFullSaveDirectoryTable)
-    local nd = ok and #dirs or -1
+    local nd = (ok and type(dirs) == "table") and #dirs or -1
+    say("load: the game's folder list from here " .. (ok and "read" or ("refused: " .. tostring(dirs))))
     local bare = {}
     for _, s in ipairs(w.saves or {}) do
         if s.saveName == "" or s.played == "" or type(s.info) ~= "table" or s.info.players == nil then bare[#bare + 1] = tostring(s.key) end
     end
-    check(#(w.saves or {}) == nd, "load: the list has every save on disk", #(w.saves or {}) .. " of " .. nd)
+    if nd >= 0 then check(#(w.saves or {}) == nd, "load: the list has every save on disk", #(w.saves or {}) .. " of " .. nd) end
+    check(find(w.saves, "ZeDQA_tmp_a") ~= nil and find(w.saves, "ZeDQA_tmp_b") ~= nil, "load: the list has both throwaway saves", #(w.saves or {}) .. " saves listed")
     check(#bare == 0, "load: every save has its name, date and players", (#bare > 0) and table.concat(bare, ", ") or "")
     local a = find(w.saves, "ZeDQA_tmp_a")
     S.a = a
