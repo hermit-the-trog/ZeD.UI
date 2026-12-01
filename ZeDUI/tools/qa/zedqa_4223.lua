@@ -205,7 +205,17 @@ Q.waitFor(5, 300, function()
 end, function(ok)
     local w = RT.cw()
     local t = w and w._radioTw
-    Q.check(ok and S.walkie ~= nil, "radio: its face draws in the Character window's Radio tab", tostring(t and t.pid))
+    -- (on a miss, what the window had: its tab, its radio list, the pick and the face it drew; Build asked for it)
+    local why = tostring(t and t.pid)
+    if not ok then
+        local idx = w and w._radios and ZeD.RadioTab.indexOf(w._radios, S.walkie)
+        local tab = nil
+        pcall(function() tab = tostring(w._activeTab) .. "/" .. tostring(w._drawerMode) end)
+        why = "face " .. tostring(t and t.pid) .. " on " .. tostring(t and t.dev) .. "; tab " .. tostring(tab)
+            .. "; radios " .. tostring(w and w._radios and #w._radios) .. ", the walkie at " .. tostring(idx)
+            .. ", picked " .. tostring(w and w._radioIdx) .. "; window open " .. tostring(RT.isOpen())
+    end
+    Q.check(ok and S.walkie ~= nil, "radio: its face draws in the Character window's Radio tab", why)
     S.wface = ok and t
     local h = nil
     for _, x in ipairs((t and t.hits) or {}) do if x.id == "vol" or x.id == "power" then h = h or x end end
