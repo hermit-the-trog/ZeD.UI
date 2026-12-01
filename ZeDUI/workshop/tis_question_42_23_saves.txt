@@ -1,0 +1,9 @@
+Question for The Indie Stone (Project Zomboid Discord, Modding section), about 42.23.0-RC1
+
+Hi! I make ZeD-GUI, a full interface replacement on the Workshop, including its own main menu and Load Game screen. On 42.23, LuaManager.disallowModCallers stops mods calling the save functions (getSaveInfo, getLastPlayedDate, getTextureFromSaveDir, deleteSave, renameSaveFile, setSavefilePlayer1, showFolderInDesktop and others). I understand why.
+
+For now, on 42.23 our Load screen asks the game's own hidden LoadGameScreen to do the work: its setSaveGamesList for the list, and its settings panel and delete question for rename, delete and choosing a character. Only the player's own clicks in our screen trigger these. Is that an acceptable way for a UI mod to do it? Or would you rather we hand players over to the game's own Load screen?
+
+If you're open to it, a read-only way for mods to get the save list's info and thumbnails would let UI mods show saves without touching anything else.
+
+Thanks for the early heads-up on ModStorage!
