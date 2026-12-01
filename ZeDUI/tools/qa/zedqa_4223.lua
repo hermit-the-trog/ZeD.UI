@@ -119,9 +119,15 @@ Q.step(5, function()
     -- the guide's start-up box (Build 037e9183b): set the other way through ZeD.Compat.saveOptions, which on 42.23
     -- keeps it on Core for the quit to write. The run script reads options.ini after the quit and puts it back.
     local sg0 = core:getOptionShowSurvivalGuide() == true
-    core:setOptionShowSurvivalGuide(not sg0)
-    local okSO = C ~= nil and C.saveOptions ~= nil and pcall(C.saveOptions)
-    Q.check(okSO and core:getOptionShowSurvivalGuide() == (not sg0), "options: the guide's start-up box set to " .. tostring(not sg0) .. " through ZeD.Compat.saveOptions")
+    local okSO, how = false, "ZeD.Compat.saveOptions"
+    if C and C.setShowSurvivalGuide then   -- (2d4d0f93d: the box ZeD's guide draws, through the game's own handler)
+        how = "ZeD.Compat.setShowSurvivalGuide"
+        okSO = pcall(C.setShowSurvivalGuide, not sg0)
+    else
+        core:setOptionShowSurvivalGuide(not sg0)
+        okSO = C ~= nil and C.saveOptions ~= nil and pcall(C.saveOptions)
+    end
+    Q.check(okSO and core:getOptionShowSurvivalGuide() == (not sg0), "options: the guide's start-up box set to " .. tostring(not sg0) .. " through " .. how)
     say("STARTUPBOX " .. tostring(not sg0) .. " (was " .. tostring(sg0) .. ")")
     Q.check(ZeD.ModPicks == nil or ZeD.ModPicks.canWrite == nil or ZeD.ModPicks.canWrite() == false,
         "file picks: ZeD.ModPicks.canWrite says no on 42.23", tostring(ZeD.ModPicks and ZeD.ModPicks.canWrite))
@@ -275,7 +281,7 @@ Q.step(5, function()
                 if key then for _ = 1, 5 do RT.give(key) end end
                 local can = false
                 if g.canChamberRound then pcall(function() can = g:canChamberRound() == true end) end
-                say(ft .. ": canChamberRound " .. tostring(can) .. ", ammo " .. tostring(key))
+                say(ft .. ": can chamber a round " .. tostring(can) .. ", ammo " .. tostring(key))
                 if can then S.gun, S.ammo = g, key end
             end
         end
@@ -289,21 +295,12 @@ Q.step(5, function()
         RT.charTab("inventory")
     end
 end)
--- the gun's row in the Character window, right-clicked (ZeD's menu over the game's)
-Q.waitFor(5, 240, function()
-    if not S.gun then return true end
-    local c = H.cc()
-    for _, z in ipairs(c and c._hitZones or {}) do if z.id == S.gun then S.gz = z; return true end end
-    if c and c._expandedStacks then c._expandedStacks[S.gun:getFullType()] = true end
-    return false
-end, function(ok)
+-- the game's own item menu on the gun (what a right-click on its row opens), with ZeD's menu drawn over it
+Q.step(10, function()
     if not S.gun then return end
-    Q.check(ok, "chamber: the gun's row is in the Character window's list")
-    local c, z = H.cc(), S.gz
-    if ok and z then
-        local x, y = z.x + math.floor(z.w / 2), z.y + math.floor(z.h / 2)
-        c:onRightMouseDown(x, y); c:onRightMouseUp(x, y)
-    end
+    H.closeMenu()
+    local ok, err = pcall(function() ISInventoryPaneContextMenu.createMenu(S.pn, true, { S.gun }, 600, 400) end)
+    Q.check(ok, "chamber: the game's item menu opens on the gun", err)
 end)
 Q.waitFor(3, 120, function() return not S.gun or H.menu() ~= nil end, function(ok)
     if not S.gun then return end
@@ -504,6 +501,33 @@ Q.waitFor(5, 2400, function() return not S.carAsked or S.car ~= nil or S.carWhy 
         "fix: the game's onFix (the Mechanics tab's call) walks to the part first, then fixes", table.concat(t, ", "))
     pcall(function() ISTimedActionQueue.clear(S.p) end)
     ISVehicleMechanics.cheat = S.cheatWas
+end)
+
+-- ===================================================================== 6c. the map's own labels (2d4d0f93d)
+-- the World window's Maps tab in each style, color and paper first, then survey, then color and paper again (the
+-- labels may come only once the survey map has set them up); pictures to look at, and no Lua error from MapNotes
+Q.step(5, function()
+    H.closeMenu()
+    RT.pairOpen()
+    S.mapsOk = RT.worldTab("maps")
+    Q.check(S.mapsOk, "maps: the World window's Maps tab opens")
+    local w = RT.ww()
+    S.mapStyle0 = w and w._worldMapPanel and w._worldMapPanel.style
+    say("maps: style at the start " .. tostring(S.mapStyle0))
+end)
+for i, st in ipairs({ "color", "paper", "survey", "color", "paper" }) do
+    Q.step(10, function() if S.mapsOk then pcall(ZeD.MapsTab.setStyle, RT.ww(), st) end end)
+    Q.step(90, function()
+        if not S.mapsOk then return end
+        local w = RT.ww()
+        local now = w and w._worldMapPanel and w._worldMapPanel.style
+        say("maps: " .. st .. " asked, " .. tostring(now) .. " shown")
+        H.shot("q4223_map_" .. i .. "_" .. st)
+    end)
+end
+Q.step(10, function()
+    if S.mapsOk and S.mapStyle0 then pcall(ZeD.MapsTab.setStyle, RT.ww(), S.mapStyle0) end
+    RT.worldTab("loot")
 end)
 
 -- ===================================================================== 7. the guide on a topic with a clip

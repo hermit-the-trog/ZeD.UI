@@ -62,9 +62,10 @@ step(40, function()
     if not w then return end
     local okR, errR = pcall(function() w:readSaves() end)
     check(okR, "load: the list reads without an error", errR)
-    local ok, dirs = pcall(getFullSaveDirectoryTable)
-    local nd = (ok and type(dirs) == "table") and #dirs or -1
-    say("load: the game's folder list from here " .. (ok and "read" or ("refused: " .. tostring(dirs))))
+    -- (2d4d0f93d: the save folders as ZeD reads them on 42.23, off the game's own Load screen)
+    local dirs = SA.keys and SA.keys() or nil
+    local nd = (type(dirs) == "table") and #dirs or -1
+    say("load: ZeD.SaveAccess.keys gives " .. nd .. " saves")
     local bare = {}
     for _, s in ipairs(w.saves or {}) do
         if s.saveName == "" or s.played == "" or type(s.info) ~= "table" or s.info.players == nil then bare[#bare + 1] = tostring(s.key) end
