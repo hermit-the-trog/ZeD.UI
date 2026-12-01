@@ -3524,11 +3524,22 @@ local function renderItemList(self)
             -- (waiting to move: "Moving" in place of the category, a bar along the row's foot; punch list 146)
             -- (an open stack's own rows leave the category to the stack's header row: they show only what can differ,
             -- the name with its freshness, the condition and the weight; QA's visual noise audit 35, Nov 20 2026)
-            if not queueMark(self, item, catX + padX, secTextY, catColW - padX * 2, xOff, y, scrollX, rowH) and not isChild then
+            local moving = queueMark(self, item, catX + padX, secTextY, catColW - padX * 2, xOff, y, scrollX, rowH)
+            if not moving and not isChild then
                 local catLabel = truncateText(ZeD.InventoryRenderer.catLabel(self._catOf[item] or ZeD.InventoryRenderer.catKey(item)), T.fontF1,
                     catColW - padX * 2 + (condFree and condColW or 0))
                 local cc = focusTxt or T.toneHi
                 dT(catLabel, catX + padX, secTextY, cc.r, cc.g, cc.b, cc.a, T.fontF1)
+            elseif not moving and isChild and not showCond then
+                -- (punch list 273, the director, Nov 30 2026: "when you open a group of items in list mode ... it
+                -- shows their condition, just like the vanilla game does") with the Status column hidden, an open
+                -- group's own rows show each item's condition where the category would be: the group's row says the
+                -- category once, and the rows under it differ only in condition
+                if rs then
+                    drawReadCond(self, rs, xOff + catX + T.px(6), y, rowH, catColW - T.px(6), padX, focusTxt)
+                else
+                    rowCondition(self, item, xOff + catX + T.px(2), y, catColW - T.px(4), rowH, nil)   -- (this item's own bar)
+                end
             end
         else
             queueMark(self, item, nil, nil, 0, xOff, y, scrollX, rowH)
