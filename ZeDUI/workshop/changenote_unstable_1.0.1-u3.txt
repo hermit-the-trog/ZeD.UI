@@ -1,0 +1,5 @@
+1.0.1 Unstable 3: runs on the game's 42.23 Pre-Release, and still on 42.22.
+
+- In Memoriam. When a character dies, Pay your respects on the death screen opens their run written as an obituary, beside a Life Facts label: days survived, zombies killed and with what, every skill, traits, recipes known, books read and more. Copy puts it all on the clipboard as plain text.
+- The In Memoriam app on the desk, with a gravestone icon, keeps every character who has died, newest first, up to the last 100. Find, Open and Delete. The reports stay after a save is deleted.
+- Code that was built and never used is removed. Nothing changes in play.
