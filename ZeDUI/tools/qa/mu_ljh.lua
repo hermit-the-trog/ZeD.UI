@@ -439,13 +439,13 @@ end
 -- (Nov 30 2026) 42.23 refuses the save calls to mod files, and ZeD goes through ZeD.SaveAccess there (the game's own
 -- Load screen): the stand-ins stand in for SaveAccess too, and the count reads through it
 function X.on42() return ZeD.Compat and ZeD.Compat.atLeast and ZeD.Compat.atLeast(42, 23) or false end
-function X.saveKeys()
+function X.diskKeys()
     local SA = ZeD.SaveAccess
     if SA and SA.keys and X.on42() then return SA.keys() or {} end
     local okD, dirs = pcall(getFullSaveDirectoryTable)
     return okD and dirs or {}
 end
-function X.saveInfo(k)
+function X.diskInfo(k)
     local SA = ZeD.SaveAccess
     if SA and SA.info and X.on42() then return SA.info(k) end
     local okI, info = pcall(getSaveInfo, k)
@@ -454,8 +454,8 @@ end
 function X.loadReal()
     after(300, LD(function(w)
         local n = 0
-        for _, k in ipairs(X.saveKeys()) do
-            if type(X.saveInfo(k)) == "table" then n = n + 1 end
+        for _, k in ipairs(X.diskKeys()) do
+            if type(X.diskInfo(k)) == "table" then n = n + 1 end
         end
         local seen, firstSeen, heads, bad = {}, {}, {}, {}
         for _, s in ipairs(w.saves) do
@@ -843,7 +843,8 @@ function X.loadFakes()
         end
         local target = real.key
         local orig = getSaveInfo
-        local okS = K.stub(_G, "getSaveInfo", function(k) if k == target then error("zedqa: this save's info throws") end; return orig(k) end)
+        -- (42.23: the global stays the game's own; the stand-in is SaveAccess's, below)
+        local okS = X.on42() or K.stub(_G, "getSaveInfo", function(k) if k == target then error("zedqa: this save's info throws") end; return orig(k) end)
         local okR, err = false, nil
         -- (the stand-in throws on purpose; ZeD's readSaves catches it, and a -debug run counts a caught error too:
         -- those are taken off the Lua error count, with a note below)
@@ -853,7 +854,7 @@ function X.loadFakes()
         if X.on42() and saInfo then K.stub(SA, "info", function(k) if k == target then return nil end; return saInfo(k) end) end
         if okS then okR, err = pcall(function() w:readSaves() end) end
         if X.on42() and saInfo then K.unstub(SA, "info") end
-        K.unstub(_G, "getSaveInfo")
+        if not X.on42() then K.unstub(_G, "getSaveInfo") end
         local e1 = K.errs()
         if e0 and e1 and keep.errs and e1 > e0 then
             keep.errs = keep.errs + (e1 - e0)
