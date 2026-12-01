@@ -133,6 +133,8 @@ do
     SandboxOptions = { isValidPresetName = function(n) return n ~= "" end,
                        new = function() return { savePresetFile = function() end } end }
     MM = { clickSound = function() end }
+    ZeD = ZeD or {}
+    dofile(ROOT .. "42/media/lua/shared/ZeD/GameCompat.lua")   -- (Nov 30 2026: the code asks ZeD.Compat; in game it loads first)
     assert(loadstring(sp, "@savePreset"))()
     local w = setmetatable({ field = { getText = function() return "Apocalypse" end } },
         { __index = { setConfirm = function() end, refreshDiff = function() end } })

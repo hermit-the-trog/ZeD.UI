@@ -173,7 +173,7 @@ check("CATS: both windows keep the focus on a heading across a rebuild", (CW_SRC
 check("CATS: the list stamps each heading's place before its cull", (IR_SRC or ""):find('itemRenderYMap["cat:" .. cat] = y', 1, true) ~= nil)
 check("CATS: the grid by category stamps them too", (IR_SRC or ""):find('GV.ymap["cat:" .. cat] = y', 1, true) ~= nil)
 check("CATS: an add-on's grid layout stamps them too", (GL_SRC or ""):find('GV.ymap["cat:" .. hd.cat] = y', 1, true) ~= nil)
-check("CATS: a column keeps its headings for its stops (one and several columns)", count(IR_SRC, "cs%.catHeads%s+= self%._useGroups and self%._catOrder") == 2)
+check("CATS: a column keeps its headings for its stops (one and several columns)", count(IR_SRC, "cs%.catHeads%s+= self%._headCats or %(self%._useGroups and self%._catOrder%)") == 2)
 check("CATS: the heading draws the pad's mark", (IR_SRC or ""):find("o.focus = gpFocusedCat(cat, self._inventory", 1, true) ~= nil)
 
 -- ---------------------------------------------------------------------------

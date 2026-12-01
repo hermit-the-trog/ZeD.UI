@@ -150,6 +150,7 @@ end
 MainScreen = { instance = { sandOptions = screen, charCreationProfession = newCharScreen("Lumberjack build"),
                             charCreationMain = newCharScreen("Kate Bloom") } }
 
+dofile(ROOT .. "42/media/lua/shared/ZeD/GameCompat.lua")   -- (Nov 30 2026: the code asks ZeD.Compat; in game it loads first)
 load("ZeD_Keyboard.lua")
 load("ZeD_MainMenuSandbox.lua")
 load("ZeD_MainMenuTraits.lua")
