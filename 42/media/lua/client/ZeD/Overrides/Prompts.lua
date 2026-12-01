@@ -166,11 +166,6 @@ local function onKey(key)
     if not pauseUp and not dragUp and isEscape(key) and ZeD.EscapeTakers then
         for _, take in pairs(ZeD.EscapeTakers) do if take() then return end end
     end
-    -- (punch list 276) the pause screen opening in a game: ZeD's picture of the save first, where the game refuses its
-    -- own to mods (ZeD_SaveAccess.capture: a few frames, the interface hidden for the shot)
-    if previousToggle and isEscape(key) and not pauseUp and not dragUp and ms and ms.inGame and ZeD.SaveAccess then
-        return ZeD.SaveAccess.capture(function() previousToggle(key) end)
-    end
     if previousToggle then return previousToggle(key) end
 end
 
@@ -179,10 +174,6 @@ end
 -- pause screen itself, as the game opens it, with nothing of ZeD's in between: for a menu choice, not a key.
 function ZeD.openPauseScreen()
     local key = getCore():getKey(KeybindId.MAIN_MENU)
-    local ms = MainScreen and MainScreen.instance
-    if previousToggle and ms and ms.inGame and not ms:isVisible() and ZeD.SaveAccess then   -- (punch list 276: the picture first)
-        return ZeD.SaveAccess.capture(function() previousToggle(key) end)
-    end
     if previousToggle then return previousToggle(key) end
     if ToggleEscapeMenu then return ToggleEscapeMenu(key) end
 end

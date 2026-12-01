@@ -78,7 +78,10 @@ function SA.keys()
 end
 
 --- Forgets the list read through the game's Load screen (the next refused read rebuilds it).
-function SA.forget() cache = nil end
+function SA.forget()
+    cache = nil
+    if SA.picturesStale then SA.picturesStale() end   -- (a save since: its picture is read again)
+end
 
 --- True when this game lets ZeD read saves now: directly (42.22), or through the game's Load screen, built.
 function SA.ready()
@@ -112,32 +115,24 @@ function SA.lastPlayed(key)
     return e and e.lastPlayed or nil
 end
 
---- The save's picture, or nil (42.23 has no game function a mod can ask for it through).
+--- The save's picture, or nil.
 function SA.thumb(key, light)
     local done, t = direct("getTextureFromSaveDir", function() return getTextureFromSaveDir("thumb.png", key) end)
     if done then return t end
-    -- (42.23) ZeD's own picture of the save (SA.capture), loaded once per save; light (a list row's small picture):
-    -- only one already loaded, as a 4K picture's first load stalls a frame (QA's probe: about 215 ms)
+    -- (42.23) the same picture, read from its file (SA.ownPicture)
     return SA.ownPicture(key, light)
 end
 
 -- ---------------------------------------------------------------------------
--- ZeD'S OWN SAVE PICTURES (punch list 276, the director, Nov 30 2026: "I don't care about the picture they take. We
--- take our own." and "it'll pretty much take it at the same time the vanilla game does"). Where the game refuses its
--- save picture to mods (42.23), ZeD takes one: as the pause screen opens in a game of one's own, the interface hidden
--- for the shot (as the game's own hide-UI key does), into Zomboid/Screenshots under a name made from the save, so each
--- save has one picture and the next replaces it (Core.TakeFullScreenshot writes the name given; QA's probe). The Load
--- list and the Continue card read it back from there (getTexture with the absolute path loads it; QA's probe).
+-- THE SAVE'S PICTURE ON 42.23 (punch list 276). 42.23 refuses getTextureFromSaveDir to mods, but the game still writes
+-- its own picture of each save at every save: thumb.png in the save's folder, 256 by 256, the world alone, no interface
+-- (SavefileThumbnail). ZeD loads that file by its full path (getTexture; QA's probe, Dec 1 2026). The director, Dec 1:
+-- the picture ignores the interface and is square, which the game's own is. (ZeD's own 4K capture at Escape, Nov 30,
+-- is gone with it: no hidden interface, no 17.5 MB files in Screenshots.)
 -- ---------------------------------------------------------------------------
 local pics = {}   -- key -> texture, or false when there is none
-local stale = {}  -- key -> true when a new picture was taken since its texture loaded (the game keeps textures by
-                  -- path: the same name again would show the old one until reloaded from its file)
-
--- the picture's file name for a save key ("<mode>/<world>")
-local function picName(key)
-    return "ZeD_save_" .. string.gsub(tostring(key), "[^%w%-%.]", "_") .. ".png"
-end
-SA.picName = picName
+local stale = {}  -- key -> true when its file may have been rewritten since the texture loaded (the game keeps
+                  -- textures by path: the old picture stays until reloaded from its file)
 
 local function picPath(key)
     -- getMyDocumentFolder is static on Core (not on getCore()'s instance): the game's own screens call
@@ -145,16 +140,16 @@ local function picPath(key)
     local ok, doc = pcall(function() return Core.getMyDocumentFolder() end)
     if not ok or not doc then ok, doc = pcall(function() return getMyDocumentFolder() end) end
     if not ok or not doc then return nil end
-    return tostring(doc) .. getFileSeparator() .. "Screenshots" .. getFileSeparator() .. picName(key)
+    local sep = getFileSeparator()
+    local rel = string.gsub(string.gsub(tostring(key), "/", sep), "\\", sep)
+    return tostring(doc) .. sep .. "Saves" .. sep .. rel .. sep .. "thumb.png"
 end
+SA.picPath = picPath
 
 -- (Dec 1 2026, QA) the game remembers every path it once failed to load (Texture.nullTextures, cleared only when the
 -- texture packs change) and returns nothing for it for the rest of the session. So ZeD never asks for a picture that
--- is not there yet (a new save at the menu, before its first picture) and never reads one still being written:
--- the file is checked first (the game's fileExists), and a just-taken picture is left alone for a few seconds.
-local takenAt = {}   -- key -> getTimestampMs() of the last capture
+-- is not there yet (a new save before its first save): the file is checked first (the game's fileExists).
 local missingAt = {} -- key -> when its file was last looked for and not there
-local SETTLE_MS = 3000
 
 local function nowMs()
     local ok, t = pcall(function() return getTimestampMs() end)
@@ -169,39 +164,36 @@ local function onDisk(p)
     return r == true
 end
 
--- true while a picture taken moments ago may still be being written
-local function settling(key)
-    local at, now = takenAt[key], nowMs()
-    if not (at and now) then return false end
-    if now - at < SETTLE_MS then return true end
-    takenAt[key] = nil
-    return false
+--- Every picture already loaded is read again from its file at its next use (the list is read afresh: SA.forget).
+function SA.picturesStale()
+    for k, t in pairs(pics) do
+        if t then stale[k] = true else pics[k] = nil end
+    end
+    missingAt = {}
 end
 
 function SA.ownPicture(key, light)
     local t = pics[key]
-    if t and stale[key] and not settling(key) then
+    if t and stale[key] then
         stale[key] = nil
         local p = picPath(key)
-        pcall(function() t:reloadFromFile(p) end)
+        local ok = pcall(function() Texture.reload(p) end)
+        if not ok then pcall(function() t:reloadFromFile(p) end) end
     end
-    if t ~= nil and not (t == false and stale[key]) then return t or nil end
-    if light then return nil end
-    if settling(key) then return nil end
+    if t ~= nil then return t or nil end
     -- (a save with no file is looked for again at most every two seconds, not every frame the list draws)
     local now = nowMs()
     if missingAt[key] and now and now - missingAt[key] < 2000 then return nil end
     local p = picPath(key)
     if onDisk(p) == false then
-        -- no file yet: nothing is asked of the game (no remembered failure), and no false is kept, so a picture
-        -- taken later in this session loads when its file is there
+        -- no file yet: nothing is asked of the game (no remembered failure), and nothing is kept, so the picture
+        -- written at the save's first save loads when its file is there
         missingAt[key] = now
         return nil
     end
     missingAt[key] = nil
     local ok, tex = pcall(function() return p and getTexture(p) end)
     pics[key] = (ok and tex) or false
-    if pics[key] then stale[key] = nil end
     return pics[key] or nil
 end
 
@@ -213,36 +205,6 @@ function SA.currentKey()
         return tostring(w:getGameMode()) .. getFileSeparator() .. tostring(w:getWorld())
     end)
     return ok and key or nil
-end
-
---- Takes ZeD's picture of the game being played, then runs andThen (the pause screen). Only where the game refuses its
---- own save picture to mods (42.23) and in a game of one's own; elsewhere andThen runs at once. The interface is hidden
---- two frames before the shot and shown two frames after it, so the picture is the world alone.
-function SA.capture(andThen)
-    local key = SA.currentKey()
-    if not (key and ZeD.Compat and ZeD.Compat.refuses("getTextureFromSaveDir") and UIManager and UIManager.setVisibleAllUI) then
-        return andThen()
-    end
-    if SA._capturing then return end   -- (a second Escape while the shot is being taken: the first opens the pause)
-    SA._capturing = true
-    local n = 0
-    local function step()
-        n = n + 1
-        if n == 1 then
-            pcall(function() UIManager.setVisibleAllUI(false) end)
-        elseif n == 3 then
-            pcall(function() getCore():TakeFullScreenshot(picName(key)) end)
-            stale[key] = true   -- (the next read loads the new picture)
-            takenAt[key] = nowMs()   -- (once its file is written)
-            missingAt[key] = nil
-        elseif n >= 5 then
-            Events.OnRenderTick.Remove(step)
-            pcall(function() UIManager.setVisibleAllUI(true) end)
-            SA._capturing = false
-            andThen()
-        end
-    end
-    Events.OnRenderTick.Add(step)   -- (every frame drawn, the game paused too: never a pause screen held back)
 end
 
 -- ---------------------------------------------------------------------------
