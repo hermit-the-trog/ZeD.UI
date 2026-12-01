@@ -211,7 +211,8 @@ function ZeD_MMSandbox:refreshDiff(force)
     local s = sand()
     local p = self:preset()
     if not s or not p or not p.options then return end
-    self.scratch = self.scratch or SandboxOptions.new()
+    self.scratch = self.scratch or ZeD.Compat.newSandboxOptions()   -- (42.23: the game makes it, ZeD.Compat)
+    if not self.scratch then return end
     s:settingsFromUI(self.scratch)
     self.diff, self.nDiff = diffFrom(s, p.options, self.scratch)
 end
@@ -560,9 +561,11 @@ function ZeD_MMSandbox:savePreset()
     local s = sand()
     local name = self.field:getText() or ""
     if not s or not SandboxOptions.isValidPresetName(name) then return end
-    local options = SandboxOptions.new()
+    local options = ZeD.Compat.newSandboxOptions()
+    if not options then return end
     s:settingsFromUI(options)
-    local okS, err = pcall(function() options:savePresetFile(name) end)
+    local okS, err = false, "savePresetFile is not available to mods"   -- (known refused on 42.23: not tried)
+    if not ZeD.Compat.refuses("savePresetFile") then okS, err = pcall(function() options:savePresetFile(name) end) end
     if okS then
         s:loadPresets()
     elseif ZeD.Compat and ZeD.Compat.isRefused(tostring(err)) then
@@ -600,13 +603,13 @@ function ZeD_MMSandbox:deletePreset()
         -- vanilla's reload keeps the list's place (past the end: the last preset, Six Months Later) and applies it;
         -- the values on screen stay, and the preset they are measured from is the one they sit closest to (without
         -- this, Apocalypse plus one change, saved and deleted, would read "Six Months Later, 36 changed")
-        local keep = SandboxOptions.new()
-        s:settingsFromUI(keep)
+        local keep = ZeD.Compat.newSandboxOptions()
+        if keep then s:settingsFromUI(keep) end
         deleteSandboxPreset(p.name)
         s:loadPresets()
-        local near = nearestPreset(s, keep)
+        local near = keep and nearestPreset(s, keep)
         if near then s.presetList.selected = near end
-        s:settingsToUI(keep)
+        if keep then s:settingsToUI(keep) end
     end
     self:setConfirm(false)
     self:refreshDiff(true)

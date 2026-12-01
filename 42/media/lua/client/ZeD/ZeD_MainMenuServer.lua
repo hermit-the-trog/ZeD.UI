@@ -139,7 +139,8 @@ local function openPoints(panel)
     pg.settings = panel.settings
     pg.region = it.item
     pg.profListBox:clear()
-    local okL, r = pcall(function() return pg.settings:loadSpawnPointsFile(pg.region.file) end)
+    local okL, r = false, "loadSpawnPointsFile is not available to mods"   -- (known refused on 42.23: not tried)
+    if not ZeD.Compat.refuses("loadSpawnPointsFile") then okL, r = pcall(function() return pg.settings:loadSpawnPointsFile(pg.region.file) end) end
     local t = okL and r or nil
     if not okL and ZeD.Compat and ZeD.Compat.isRefused(tostring(r)) then
         -- (42.23 refuses this read to mods: the game's own page fills its list from the file, as it does when

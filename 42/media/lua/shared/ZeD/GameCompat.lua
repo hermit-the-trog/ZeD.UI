@@ -30,6 +30,28 @@ function C.beltRadios()
     return C.atLeast(42, 23)
 end
 
+-- (42.23) what the game refuses to mods, by the name ZeD calls it by (a jar scan for disallowModCallers, Nov 30
+-- 2026). With -debug each refusal is an error with a stack in the console, so on 42.23 these are not tried at
+-- all; a refusal seen on any other version is remembered too (C.noteRefused), so it is tried once only.
+C.REFUSED_4223 = {
+    getSaveInfo = true, getLastPlayedDate = true, getTextureFromSaveDir = true, deleteSave = true,
+    renameSavefile = true, setSavefilePlayer1 = true, showFolderInDesktop = true, checkSaveFolderExists = true,
+    saveOptions = true, quitToDesktop = true, savePresetFile = true, loadSpawnPointsFile = true,
+    serverSettingsLoad = true, newSandboxOptions = true,
+}
+C._refused = C._refused or {}
+
+--- True when the game is known to refuse this call to mods (see C.REFUSED_4223).
+function C.refuses(name)
+    return C._refused[name] == true or (C.REFUSED_4223[name] == true and C.atLeast(42, 23))
+end
+
+--- Remembers that the game refused this call, when err is the refusal; returns whether it was.
+function C.noteRefused(name, err)
+    if C.isRefused(tostring(err)) then C._refused[name] = true; return true end
+    return false
+end
+
 --- (42.23) The game refuses some save calls to any function in a mod file (LuaManager.disallowModCallers:
 --- checkSaveFolderExists, getSaveInfo, getLastPlayedDate, getTextureFromSaveDir, deleteSave, renameSaveFile,
 --- setSavefilePlayer1, showFolderInDesktop and others) with a SecurityException. True for that refusal.
@@ -40,8 +62,11 @@ end
 --- True when the save folder "<mode><separator><name>" exists. 42.22 asks checkSaveFolderExists; where the
 --- game refuses that to mods, the answer comes from the save list (getFullSaveDirectoryTable), which it allows.
 function C.saveFolderExists(key)
-    local ok, r = pcall(checkSaveFolderExists, key)
-    if ok then return r == true end
+    if not C.refuses("checkSaveFolderExists") then
+        local ok, r = pcall(checkSaveFolderExists, key)
+        if ok then return r == true end
+        C.noteRefused("checkSaveFolderExists", r)
+    end
     local want = string.lower(tostring(key):gsub("\\", "/"))
     local okD, dirs = pcall(getFullSaveDirectoryTable)
     if not (okD and type(dirs) == "table") then return false end
@@ -57,10 +82,28 @@ end
 --- options.ini itself when it quits, so it is kept all the same. True when it was written now.
 function C.saveOptions()
     local core = getCore and getCore()
-    if not core then return false end
+    if not core or C.refuses("saveOptions") then return false end
     local ok, err = pcall(function() core:saveOptions() end)
-    if not ok and not C.isRefused(tostring(err)) then print("[ZeD] Compat.saveOptions: " .. tostring(err)) end
+    if not ok and not C.noteRefused("saveOptions", err) then print("[ZeD] Compat.saveOptions: " .. tostring(err)) end
     return ok
+end
+
+--- A new SandboxOptions. 42.23 refuses SandboxOptions.new to mods (its constructor loads the Apocalypse preset
+--- through loadGameFile, which disallowModCallers guards); there the game's own preset getter makes it
+--- (SandboxOptionsScreen:getSandboxPreset, which builds and loads a preset's options), Apocalypse's values in
+--- it as the constructor's would be. nil when neither can.
+function C.newSandboxOptions()
+    if not C.refuses("newSandboxOptions") then
+        local ok, o = pcall(function() return SandboxOptions.new() end)
+        if ok and o then return o end
+        C.noteRefused("newSandboxOptions", o)
+    end
+    if SandboxOptionsScreen and SandboxOptionsScreen.getSandboxPreset then
+        local ok, p = pcall(function() return SandboxOptionsScreen.getSandboxPreset(nil, "Apocalypse") end)
+        if ok and p and p.options then return p.options end
+        if not ok then print("[ZeD] Compat.newSandboxOptions: " .. tostring(p)) end
+    end
+    return nil
 end
 
 --- True when the game's videos should play. 42.22 has a Video Effects option

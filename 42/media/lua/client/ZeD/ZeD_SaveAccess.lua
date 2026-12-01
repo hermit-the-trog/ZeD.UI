@@ -22,7 +22,15 @@ ZeD = ZeD or {}
 ZeD.SaveAccess = ZeD.SaveAccess or {}
 local SA = ZeD.SaveAccess
 
-local function refused(err) return ZeD.Compat and ZeD.Compat.isRefused and ZeD.Compat.isRefused(tostring(err)) end
+-- the call made directly, as on 42.22: done (true when it ran), its result, and refused (true when the game
+-- refuses it to mods). A call the game is known to refuse is not tried (each try logs an error with -debug).
+local function direct(name, fn)
+    local C = ZeD.Compat
+    if C and C.refuses(name) then return false, nil, true end
+    local ok, r = pcall(fn)
+    if ok then return true, r, false end
+    return false, nil, (C and C.noteRefused(name, r)) or false
+end
 
 -- the game's Load screen, hidden behind the main menu (nil in game, or before the menu is built)
 local function loadScreen()
@@ -68,26 +76,25 @@ end
 --- The save's info table, as getSaveInfo gives it (gameMode, saveName, mapName, activeMods, playerAlive,
 --- players, worldVersion), or nil.
 function SA.info(key)
-    local ok, info = pcall(getSaveInfo, key)
-    if ok then return type(info) == "table" and info or nil end
-    if not refused(info) then return nil end
+    local done, info, refused = direct("getSaveInfo", function() return getSaveInfo(key) end)
+    if done then return type(info) == "table" and info or nil end
+    if not refused then return nil end
     return cached(key)
 end
 
 --- When the save was last played (getLastPlayedDate's value), or nil.
 function SA.lastPlayed(key)
-    local ok, played = pcall(getLastPlayedDate, key)
-    if ok then return played end
-    if not refused(played) then return nil end
+    local done, played, refused = direct("getLastPlayedDate", function() return getLastPlayedDate(key) end)
+    if done then return played end
+    if not refused then return nil end
     local e = cached(key)
     return e and e.lastPlayed or nil
 end
 
 --- The save's picture, or nil (42.23 has no game function a mod can ask for it through).
 function SA.thumb(key)
-    local ok, t = pcall(getTextureFromSaveDir, "thumb.png", key)
-    if ok then return t end
-    return nil
+    local done, t = direct("getTextureFromSaveDir", function() return getTextureFromSaveDir("thumb.png", key) end)
+    return done and t or nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -117,9 +124,9 @@ end
 
 --- Deletes the save. True when it was done (by the game directly, or by its Load screen's delete).
 function SA.delete(key)
-    local ok, err = pcall(deleteSave, key)
-    if ok then return true end
-    if not refused(err) then return false end
+    local done, _, refused = direct("deleteSave", function() deleteSave(key) end)
+    if done then return true end
+    if not refused then return false end
     local ls = loadScreen()
     if not ls then return false end
     SA.reread()
@@ -141,9 +148,9 @@ end
 
 --- Renames the save. True when it was done.
 function SA.rename(key, info, newName)
-    local okR, r = pcall(renameSavefile, info.gameMode, info.saveName, newName)
-    if okR then return r == true end
-    if not refused(r) then return false end
+    local done, r, refused = direct("renameSavefile", function() return renameSavefile(info.gameMode, info.saveName, newName) end)
+    if done then return r == true end
+    if not refused then return false end
     local ls = loadScreen()
     if not (ls and ls.configPanel.renameSavefileEntry) then return false end
     local entry = ls.configPanel.renameSavefileEntry
@@ -157,9 +164,9 @@ end
 
 --- Sets which character the save plays as (a player's sqlID, or -1 for a new character). True when done.
 function SA.setPlayer(key, info, sqlID)
-    local ok, err = pcall(setSavefilePlayer1, info.gameMode, info.saveName, sqlID)
-    if ok then return true end
-    if not refused(err) then return false end
+    local done, _, refused = direct("setSavefilePlayer1", function() setSavefilePlayer1(info.gameMode, info.saveName, sqlID) end)
+    if done then return true end
+    if not refused then return false end
     local ls = loadScreen()
     if not ls then return false end
     -- the game's player pick, with the pick as its box would hand it over (its own new-character
@@ -172,8 +179,8 @@ end
 
 --- Opens the save's folder on the desktop.
 function SA.showFolder(key)
-    local ok, err = pcall(function() showFolderInDesktop(getAbsoluteSaveFolderName(key)) end)
-    if ok or not refused(err) then return end
+    local done, _, refused = direct("showFolderInDesktop", function() showFolderInDesktop(getAbsoluteSaveFolderName(key)) end)
+    if done or not refused then return end
     local ls = loadScreen()
     if not ls then return end
     SA.reread()

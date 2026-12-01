@@ -227,7 +227,8 @@ function LS.quit()
     local g = LS.game
     if g and g.onToDesktop then return g:onToDesktop() end
     -- (42.23 refuses Core.quitToDesktop to mods: the game's own menu Quit to desktop does it, its question first)
-    local ok, err = pcall(function() getCore():quitToDesktop() end)
+    local ok, err = false, "quitToDesktop is not available to mods"   -- (known refused on 42.23: not tried, ZeD.Compat)
+    if not ZeD.Compat.refuses("quitToDesktop") then ok, err = pcall(function() getCore():quitToDesktop() end) end
     if not ok and ZeD.Compat and ZeD.Compat.isRefused(tostring(err)) and MainScreen and MainScreen.onMenuItemMouseDownMainMenu then
         MainScreen.onMenuItemMouseDownMainMenu({ internal = "QUIT_TO_DESKTOP" }, 0, 0)
     end

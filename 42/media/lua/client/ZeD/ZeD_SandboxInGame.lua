@@ -230,8 +230,8 @@ function ZeD_MMSandboxIG:rowValue(r)
     if r.kind == "tick" then return c.selected[1] == true and "true" or "false" end
     local text = tostring(c:getText() or "")
     if r.setting.type == "string" or r.setting.type == "text" then return text end
-    self.scratch = self.scratch or SandboxOptions.new()
-    local o = self.scratch:getOptionByName(r.name)
+    self.scratch = self.scratch or ZeD.Compat.newSandboxOptions()   -- (42.23: the game makes it, ZeD.Compat)
+    local o = self.scratch and self.scratch:getOptionByName(r.name)
     local out = text
     if o and o:isValidString(text) then pcall(function() o:parse(text); out = o:getValueAsString() end) end
     return out
@@ -359,7 +359,8 @@ function ZeD_MMSandboxIG:applyNow()
     self:refreshDiff(true)
     local opts = so()
     if self.server then
-        local copy = SandboxOptions.new()
+        local copy = ZeD.Compat.newSandboxOptions()
+        if not copy then return end   -- (never the live options: the server gets a copy, or nothing)
         copy:copyValuesFrom(opts)
         opts = copy
     end

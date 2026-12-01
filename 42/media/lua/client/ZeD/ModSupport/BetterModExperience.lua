@@ -312,14 +312,14 @@ function S.serverIds()
     local ids = nil
     -- (42.23 refuses ServerSettings.loadFiles to mods and has no read-only way to the Mods line: there the
     -- hosted server's mods are not known, nil, as before a server is named)
-    pcall(function()
+    if not ZeD.Compat.refuses("serverSettingsLoad") then pcall(function()
         local settings = ServerSettings.new(name)
         if settings:loadFiles() then
             local value = settings:getServerOptions():getOptionByName("Mods"):getValue()
             ids = {}
             for id in tostring(value or ""):gmatch("[^;]+") do ids[#ids + 1] = id end
         end
-    end)
+    end) end
     _srv.name, _srv.at, _srv.ids = name, now, ids
     return ids
 end
