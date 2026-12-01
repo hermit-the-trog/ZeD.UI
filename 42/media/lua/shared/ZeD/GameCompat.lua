@@ -52,6 +52,17 @@ function C.saveFolderExists(key)
     return false
 end
 
+--- Saves the game's options now where the game lets a mod (42.22). 42.23 refuses Core.saveOptions to mods
+--- (ConfigFile.write calls disallowModCallers); there the option is already set on Core, and the game writes
+--- options.ini itself when it quits, so it is kept all the same. True when it was written now.
+function C.saveOptions()
+    local core = getCore and getCore()
+    if not core then return false end
+    local ok, err = pcall(function() core:saveOptions() end)
+    if not ok and not C.isRefused(tostring(err)) then print("[ZeD] Compat.saveOptions: " .. tostring(err)) end
+    return ok
+end
+
 --- True when the game's videos should play. 42.22 has a Video Effects option
 --- (Core.getOptionDoVideoEffects); 42.23 removed it and always plays them, so
 --- with the option gone the answer is yes.

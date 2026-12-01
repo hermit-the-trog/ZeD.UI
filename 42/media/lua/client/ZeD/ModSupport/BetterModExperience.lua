@@ -310,6 +310,8 @@ function S.serverIds()
     local now = MM.now and MM.now() or 0
     if _srv.name == name and now - _srv.at < 3000 then return _srv.ids end
     local ids = nil
+    -- (42.23 refuses ServerSettings.loadFiles to mods and has no read-only way to the Mods line: there the
+    -- hosted server's mods are not known, nil, as before a server is named)
     pcall(function()
         local settings = ServerSettings.new(name)
         if settings:loadFiles() then

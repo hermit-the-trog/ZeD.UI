@@ -562,8 +562,19 @@ function ZeD_MMSandbox:savePreset()
     if not s or not SandboxOptions.isValidPresetName(name) then return end
     local options = SandboxOptions.new()
     s:settingsFromUI(options)
-    options:savePresetFile(name)
-    s:loadPresets()
+    local okS, err = pcall(function() options:savePresetFile(name) end)
+    if okS then
+        s:loadPresets()
+    elseif ZeD.Compat and ZeD.Compat.isRefused(tostring(err)) then
+        -- (42.23 refuses preset files to mods: the game's own Save preset does it, as its dialog's OK would,
+        -- then reloads the list; the pick below still chooses the saved file over a built-in of that name)
+        local dialog = { entry = { getText = function() return name end }, destroy = function() end,
+                         showErrorMessage = function() end }
+        local okV, errV = pcall(function() s:onSavePreset({ internal = "OK", parent = dialog }) end)
+        if not okV then print("[ZeD] Sandbox: the game's Save preset: " .. tostring(errV)); return end
+    else
+        print("[ZeD] Sandbox: saving the preset: " .. tostring(err)); return
+    end
     -- NG39 (Nov 27 2026): the saved file is chosen, not a built-in of the same name (vanilla's loop took the first
     -- "Apocalypse", the built-in, so the built-in's values loaded over the player's)
     local pick

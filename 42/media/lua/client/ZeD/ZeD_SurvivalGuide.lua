@@ -1462,7 +1462,7 @@ function ZeD_GuideWindow:pressFoot(b)
     if b.id == "startup" then
         local core = getCore()
         core:setOptionShowSurvivalGuide(not core:getOptionShowSurvivalGuide())
-        core:saveOptions()
+        ZeD.Compat.saveOptions()   -- (42.23: the game keeps it at quit)
     elseif b.id == "prev" then self:step(-1)
     elseif b.id == "next" then self:step(1) end
 end

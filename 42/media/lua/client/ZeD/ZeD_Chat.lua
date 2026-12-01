@@ -421,7 +421,7 @@ end
 function C.setMyColor(e)
     local ok, err = pcall(function()
         getCore():setMpTextColor(ColorInfo.new(e.r, e.g, e.b, 1))
-        getCore():saveOptions()
+        ZeD.Compat.saveOptions()   -- (42.23: kept by the game's own save at quit where it refuses this to mods)
         local p = getPlayer()
         if p then
             p:setSpeakColourInfo(getCore():getMpTextColor())

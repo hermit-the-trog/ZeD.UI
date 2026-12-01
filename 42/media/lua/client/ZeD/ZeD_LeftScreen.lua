@@ -226,7 +226,11 @@ end
 function LS.quit()
     local g = LS.game
     if g and g.onToDesktop then return g:onToDesktop() end
-    getCore():quitToDesktop()
+    -- (42.23 refuses Core.quitToDesktop to mods: the game's own menu Quit to desktop does it, its question first)
+    local ok, err = pcall(function() getCore():quitToDesktop() end)
+    if not ok and ZeD.Compat and ZeD.Compat.isRefused(tostring(err)) and MainScreen and MainScreen.onMenuItemMouseDownMainMenu then
+        MainScreen.onMenuItemMouseDownMainMenu({ internal = "QUIT_TO_DESKTOP" }, 0, 0)
+    end
 end
 -- B: to the band's Quit, as the game's screen gives B to Quit (focus only: a press is still A)
 function LS.quitAsk()

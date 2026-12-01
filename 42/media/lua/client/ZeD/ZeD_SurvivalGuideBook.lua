@@ -1894,7 +1894,7 @@ function ZeD_GuideBook:press(id)
         sound("UIActivateButton")
         local core = getCore()
         core:setOptionShowSurvivalGuide(not core:getOptionShowSurvivalGuide())
-        core:saveOptions()
+        ZeD.Compat.saveOptions()   -- (42.23: the game keeps it at quit)
     elseif id == "prev" then self:turn(-1)
     elseif id == "next" then self:turn(1)
     elseif id == "toc" then self:goToPage(self.contentsPage or 3) end

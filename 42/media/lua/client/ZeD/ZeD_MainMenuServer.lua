@@ -139,7 +139,19 @@ local function openPoints(panel)
     pg.settings = panel.settings
     pg.region = it.item
     pg.profListBox:clear()
-    local t = pg.settings:loadSpawnPointsFile(pg.region.file)
+    local okL, r = pcall(function() return pg.settings:loadSpawnPointsFile(pg.region.file) end)
+    local t = okL and r or nil
+    if not okL and ZeD.Compat and ZeD.Compat.isRefused(tostring(r)) then
+        -- (42.23 refuses this read to mods: the game's own page fills its list from the file, as it does when
+        -- it shows; the table is read back off its rows, then the rows go for ZeD's own, in label order)
+        pcall(function() pg:fillProfessionList() end)
+        t = {}
+        for _, row in ipairs(pg.profListBox.items or {}) do
+            local d = row.item
+            if d and d.professionType then t[d.professionType] = d.points end
+        end
+        pg.profListBox:clear()
+    end
     local ids = {}
     for id, _ in pairs(t or {}) do ids[#ids + 1] = id end
     table.sort(ids, function(a, b) return profLabel(a) < profLabel(b) end)
