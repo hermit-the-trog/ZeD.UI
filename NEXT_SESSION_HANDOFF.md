@@ -23,7 +23,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 - 1.0.1 Unstable 2 is on main, not sent: punch list 273 to 277, 279, 280, the 42.23 Files tab and 269's removal of
   code that was never called (f1bef9696), listed in STATE.md. Its change note,
-  `ZeDUI/workshop/changenote_unstable_1.0.1-u2.txt`, waits for QA's full run and Hermit's go. 278 (Pay your respects)
+  `ZeDUI/workshop/changenote_unstable_1.0.1-u2.txt`, waits for QA's check of 269 and Hermit's go; QA's full run
+  passed it. After the upload Build looks at the 42.23 HEAVY_LOAD moodle balloon (rt_pad, minor). 278 (Pay your respects)
   is a mockup, `ZeDUI/mockups/in_memoriam_v1.html`, waiting on Hermit.
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
   the change note and gives the go.

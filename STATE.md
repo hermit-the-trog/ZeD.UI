@@ -27,8 +27,11 @@ also runs on the Pre-Release 42.23.0 RC1 (below).
 ## On main since 1.0.1 Unstable 1 (not uploaded)
 
 This is the next Unstable build, 1.0.1 Unstable 2. Its change note, `ZeDUI/workshop/changenote_unstable_1.0.1-u2.txt`
-(d3f89772c), is not sent: it waits for QA's full run and Hermit's go. QA's full run before the upload was on 34c3b1ca4,
-before 269 merged (e026aa1f1; reports `ZeDUI/qa/regression/2026-12-01b_*`).
+(d3f89772c), is not sent: it waits for QA's check of 269 on f1bef9696 and Hermit's go. QA's full run on 34c3b1ca4,
+before 269 merged, is a pass for Unstable 2 (e026aa1f1; reports `ZeDUI/qa/regression/2026-12-01b_*`; QA's verdict
+via Build). Two items failed: rt_lite's check of the line order in ModOptions.ini, which is QA's check, not ZeD (the
+runner puts the file back), and, on 42.23, the HEAVY_LOAD moodle balloon in rt_pad, open and minor, which Build takes
+up after the upload. nov30n's 2/3 is QA's own measuring of 277; the fold works in the pictures.
 - 273: an opened group in list view shows each item's condition.
 - 274: each error source gets its own color (`42/media/lua/client/ZeD/ZeD_ErrorColors.lua`): a cascade of cards on
   the error marker, colored dots and tags in Messages.
