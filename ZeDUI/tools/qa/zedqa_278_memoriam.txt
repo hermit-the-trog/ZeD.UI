@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/zedqa_278_memoriam.txt  (Dec 1 2026, QA): the in-game half of zedqa_278_memoriam.ps1 (In Memoriam,
+# punch list 278). The character dies: only through that script, on its throwaway save.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zedqa_278_memoriam.lua | q278 | timeout=600
