@@ -676,11 +676,18 @@ function ZeD_MMLoad:drawList(x, y, w, h)
                 -- thumbnail
                 local tsz = T.px(ROW_THUMB)
                 local tx, ty = x + T.px(8), ry + math.floor((rh - tsz) / 2)
-                if s.thumb == nil then
-                    local okT, t = true, ZeD.SaveAccess.thumb(s.key)
-                    s.thumb = (okT and t) or false
+                -- (punch list 276) on 42.23 a row shows ZeD's own picture only once the preview has loaded it: a 4K
+                -- picture's first load stalls a frame, so never while the list scrolls (ZeD_SaveAccess.thumb, light)
+                local rt = s.thumb
+                if rt == nil then
+                    if ZeD.Compat and ZeD.Compat.refuses("getTextureFromSaveDir") then
+                        rt = ZeD.SaveAccess.thumb(s.key, true)
+                    else
+                        s.thumb = ZeD.SaveAccess.thumb(s.key) or false
+                        rt = s.thumb
+                    end
                 end
-                if s.thumb then self:drawTextureScaledAspect(s.thumb, tx, ty, tsz, tsz, 1, 1, 1, 1)
+                if rt then self:drawTextureScaledAspect(rt, tx, ty, tsz, tsz, 1, 1, 1, 1)
                 else local s3 = T.surf3; self:drawRect(tx, ty, tsz, tsz, 1, s3.r, s3.g, s3.b) end
                 ZeD.Atoms.frame(self, tx, ty, tsz, tsz, T.border)
                 -- the character, then the save and its map

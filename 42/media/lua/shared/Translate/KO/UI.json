@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "파일: %1",
     "UI_ZeD_Mods_CopyRuns": "실행되는 사본: %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "사용하는 모드: %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "창작마당 항목 %1, %2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "창작마당 항목 %1, %2",
+    "UI_ZeD_Mods_FilesCountOne": "코드 파일 1개"
 }

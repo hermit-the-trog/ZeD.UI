@@ -113,9 +113,90 @@ function SA.lastPlayed(key)
 end
 
 --- The save's picture, or nil (42.23 has no game function a mod can ask for it through).
-function SA.thumb(key)
+function SA.thumb(key, light)
     local done, t = direct("getTextureFromSaveDir", function() return getTextureFromSaveDir("thumb.png", key) end)
-    return done and t or nil
+    if done then return t end
+    -- (42.23) ZeD's own picture of the save (SA.capture), loaded once per save; light (a list row's small picture):
+    -- only one already loaded, as a 4K picture's first load stalls a frame (QA's probe: about 215 ms)
+    return SA.ownPicture(key, light)
+end
+
+-- ---------------------------------------------------------------------------
+-- ZeD'S OWN SAVE PICTURES (punch list 276, the director, Nov 30 2026: "I don't care about the picture they take. We
+-- take our own." and "it'll pretty much take it at the same time the vanilla game does"). Where the game refuses its
+-- save picture to mods (42.23), ZeD takes one: as the pause screen opens in a game of one's own, the interface hidden
+-- for the shot (as the game's own hide-UI key does), into Zomboid/Screenshots under a name made from the save, so each
+-- save has one picture and the next replaces it (Core.TakeFullScreenshot writes the name given; QA's probe). The Load
+-- list and the Continue card read it back from there (getTexture with the absolute path loads it; QA's probe).
+-- ---------------------------------------------------------------------------
+local pics = {}   -- key -> texture, or false when there is none
+local stale = {}  -- key -> true when a new picture was taken since its texture loaded (the game keeps textures by
+                  -- path: the same name again would show the old one until reloaded from its file)
+
+-- the picture's file name for a save key ("<mode>/<world>")
+local function picName(key)
+    return "ZeD_save_" .. string.gsub(tostring(key), "[^%w%-%.]", "_") .. ".png"
+end
+SA.picName = picName
+
+local function picPath(key)
+    local doc = getCore and getCore():getMyDocumentFolder()
+    if not doc then return nil end
+    return tostring(doc) .. getFileSeparator() .. "Screenshots" .. getFileSeparator() .. picName(key)
+end
+
+function SA.ownPicture(key, light)
+    local t = pics[key]
+    if t and stale[key] then
+        stale[key] = nil
+        local p = picPath(key)
+        pcall(function() t:reloadFromFile(p) end)
+    end
+    if t ~= nil and not (t == false and stale[key]) then return t or nil end
+    if light then return nil end
+    stale[key] = nil
+    local p = picPath(key)
+    local ok, tex = pcall(function() return p and getTexture(p) end)
+    pics[key] = (ok and tex) or false
+    return pics[key] or nil
+end
+
+--- The save being played, as the Load list keys it ("<mode>/<world>"), or nil (none, or a server's game).
+function SA.currentKey()
+    if isClient and isClient() then return nil end
+    local ok, key = pcall(function()
+        local w = getWorld()
+        return tostring(w:getGameMode()) .. getFileSeparator() .. tostring(w:getWorld())
+    end)
+    return ok and key or nil
+end
+
+--- Takes ZeD's picture of the game being played, then runs andThen (the pause screen). Only where the game refuses its
+--- own save picture to mods (42.23) and in a game of one's own; elsewhere andThen runs at once. The interface is hidden
+--- two frames before the shot and shown two frames after it, so the picture is the world alone.
+function SA.capture(andThen)
+    local key = SA.currentKey()
+    if not (key and ZeD.Compat and ZeD.Compat.refuses("getTextureFromSaveDir") and UIManager and UIManager.setVisibleAllUI) then
+        return andThen()
+    end
+    if SA._capturing then return end   -- (a second Escape while the shot is being taken: the first opens the pause)
+    SA._capturing = true
+    local n = 0
+    local function step()
+        n = n + 1
+        if n == 1 then
+            pcall(function() UIManager.setVisibleAllUI(false) end)
+        elseif n == 3 then
+            pcall(function() getCore():TakeFullScreenshot(picName(key)) end)
+            stale[key] = true   -- (the next read loads the new picture)
+        elseif n >= 5 then
+            Events.OnRenderTick.Remove(step)
+            pcall(function() UIManager.setVisibleAllUI(true) end)
+            SA._capturing = false
+            andThen()
+        end
+    end
+    Events.OnRenderTick.Add(step)   -- (every frame drawn, the game paused too: never a pause screen held back)
 end
 
 -- ---------------------------------------------------------------------------

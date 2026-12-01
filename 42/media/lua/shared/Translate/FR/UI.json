@@ -6710,5 +6710,6 @@
     "UI_ZeD_Mods_CopyFile": "Fichier : %1",
     "UI_ZeD_Mods_CopyRuns": "La copie qui s'exécute : %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "Utilisé par : %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "Objet du Workshop %1, %2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "Objet du Workshop %1, %2",
+    "UI_ZeD_Mods_FilesCountOne": "1 fichier de code"
 }

@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "Fájl: %1",
     "UI_ZeD_Mods_CopyRuns": "A futó példány: %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "Használja: %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "Műhely-elem %1, %2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "Műhely-elem %1, %2",
+    "UI_ZeD_Mods_FilesCountOne": "1 kódfájl"
 }

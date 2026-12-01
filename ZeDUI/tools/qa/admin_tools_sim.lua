@@ -938,6 +938,7 @@ do
     ModData = { getOrCreate = function() return {} end }
     getGameTime = function() return { getYear = function() return 1993 end, getMonth = function() return 6 end, getDay = function() return 9 end,
         getHour = function() return 8 end, getMinutes = function() return 0 end } end
+    dofile(ROOT .. "42/media/lua/shared/ZeD/GameCompat.lua")   -- (Nov 30 2026: the code asks ZeD.Compat; in game it loads first)
     local fn = assert(loadfile(ROOT .. "42/media/lua/client/ZeD/ZeD_SandboxInGame.lua"))
     fn()
     local row = { name = "n" }

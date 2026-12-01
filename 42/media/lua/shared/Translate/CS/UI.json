@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "Soubor: %1",
     "UI_ZeD_Mods_CopyRuns": "Spouštěná kopie: %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "Používá: %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "Položka Workshopu %1, %2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "Položka Workshopu %1, %2",
+    "UI_ZeD_Mods_FilesCountOne": "1 soubor s kódem"
 }

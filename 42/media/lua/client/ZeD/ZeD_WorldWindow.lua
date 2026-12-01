@@ -1667,7 +1667,7 @@ _buildWorldInvRowFocusables = function(win)
     -- but those stops stay, so Right from the strip lands on them and not on the footer's Take all)
     if not items or #items == 0 then
         -- (punch list 256: every category folded leaves no rows, but their headings stay stops to open them by)
-        local els = ZeD.InventoryRenderer.catElements(c._useGroups and c._catOrder or nil, c._stackedGroups, c._itemRenderYMap,
+        local els = ZeD.InventoryRenderer.catElements(c._headCats or (c._useGroups and c._catOrder) or nil, c._stackedGroups, c._itemRenderYMap,
             0, ZeD.T.px(200), c._rowView, nil, nil, c._inventory)
         for _, e in ipairs(ZeD.InventoryRenderer.toggleElements(c._viewToggleRects)) do els[#els + 1] = e end
         return els
@@ -1778,7 +1778,7 @@ _buildWorldInvRowFocusables = function(win)
         elements[#elements + 1] = e
     end
     -- a category's heading: a stop of its own (Nov 16 2026, punch list 256; A folds or opens it)
-    for _, e in ipairs(ZeD.InventoryRenderer.catElements(c._useGroups and c._catOrder or nil, c._stackedGroups, yMap, 0, T.px(200), c._rowView, nil, nil, c._inventory)) do
+    for _, e in ipairs(ZeD.InventoryRenderer.catElements(c._headCats or (c._useGroups and c._catOrder) or nil, c._stackedGroups, yMap, 0, T.px(200), c._rowView, nil, nil, c._inventory)) do
         elements[#elements + 1] = e
     end
     -- seed only when nothing is remembered: a rebuild (scroll, an item gone) must not

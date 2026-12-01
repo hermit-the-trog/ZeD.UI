@@ -446,7 +446,36 @@ function C.menuItems()
             end,
         }
     end
+    -- (punch list 275, the director, Nov 30 2026: "it opens the option in the settings for now") 42.23 refuses saving
+    -- the game's options to mods, and a color set here was lost on leaving the game; there Name color opens
+    -- Options found on the game's own Personal text color row, whose Apply keeps it
+    if ZeD.Compat and ZeD.Compat.refuses("saveOptions") then
+        return { { name = tr("UI_ZeD_Chat_NameColor"), category = "own", onFire = function() C.openColorOption() end } }
+    end
     return { { name = tr("UI_ZeD_Chat_NameColor"), category = "own", children = kids } }
+end
+
+--- Options, open on the game's Personal text color row: the pause screen first (Options lives on it in game),
+--- then Options a few frames on, its Find holding the row's own name so that row is all it shows.
+function C.openColorOption()
+    local MM = ZeD.MainMenu
+    if not (MM and MM.openOptions) then return end
+    if not (MainScreen and MainScreen.instance and MainScreen.instance:isVisible()) and ZeD.openPauseScreen then
+        pcall(function() ZeD.openPauseScreen() end)
+    end
+    local n = 0
+    local function step()
+        n = n + 1
+        if n < 3 then return end
+        Events.OnPreUIDraw.Remove(step)
+        pcall(function()
+            MM.openOptions()
+            local win = (MainScreen.instance and MainScreen.instance.inGame) and MM.pauseOpts or (MM.root and MM.root.optsWin)
+            local label = getTextOrNull("UI_optionscreen_personalTextColor")
+            if win and win.find and label then win.find:setText(label) end
+        end)
+    end
+    Events.OnPreUIDraw.Add(step)
 end
 
 -- ---------------------------------------------------------------------------

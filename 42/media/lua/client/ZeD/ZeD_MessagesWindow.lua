@@ -433,7 +433,9 @@ function ZeD_MessagesWindow:prerender()
             for _, it in ipairs(s.items) do if not it.read then unread = unread + 1 end end
             local dsz = px(8)
             local dy = r.y + math.floor((r.h - dsz) / 2)
-            local dc = (s.kind == "err" and T.danger) or (unread > 0 and ac) or nil
+            -- (punch list 274) an error source's dot in its own color (ZeD_ErrorColors: ZeD red, the game slate, each mod
+            -- its own), its name written beside it
+            local dc = (s.kind == "err" and (ZeD.ErrorColors and ZeD.ErrorColors.of(s.name) or T.danger)) or (unread > 0 and ac) or nil
             if dc then A.drawStatusDot(self, r.x + px(U.PAD), dy, dc, dsz)
             else A.drawStatusHollow(self, r.x + px(U.PAD), dy, td, dsz) end
             local cnt = tostring(s.kind == "err" and (s.items[1] and s.items[1].count or 0) or #s.items)
@@ -473,7 +475,8 @@ function ZeD_MessagesWindow:prerender()
             local tagH = px(16)
             local hy = c.y + math.floor((px(U.CARD_HEAD_H) - tagH) / 2)
             local kindKey = ({ note = "UI_ZeD_Msg_KindNote", ask = "UI_ZeD_Msg_KindAnswered", err = "UI_ZeD_Msg_KindError", ticket = "UI_ZeD_Tk_KindTicket", ticketnew = "UI_ZeD_Tk_KindTicket", adminnote = "UI_ZeD_Adm_NoteHead", adminmsg = "UI_ZeD_Adm_NoteHead", server = "UI_ZeD_Srv_Server", invite = "UI_ZeD_Cl_KindInvite" })[it.k] or "UI_ZeD_Msg_KindNote"
-            local kcol = (it.k == "err" and T.danger) or (it.k == "ask" and (T.warning or ac)) or (T.info or ac)
+            local kcol = (it.k == "err" and (ZeD.ErrorColors and self._cur and ZeD.ErrorColors.of(self._cur.name) or T.danger))
+                or (it.k == "ask" and (T.warning or ac)) or (T.info or ac)   -- (punch list 274: the source's color)
             -- (a note over your head: good news, bad news or plain, as its mark over the head said)
             if it.k == "halo" then
                 kindKey = (it.tone == "good" and "UI_ZeD_Msg_KindGood") or (it.tone == "bad" and "UI_ZeD_Msg_KindBad") or "UI_ZeD_Msg_KindNote"

@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "Dosya: %1",
     "UI_ZeD_Mods_CopyRuns": "Çalışan kopya: %1 (%2)",
     "UI_ZeD_Mods_CopyUsedBy": "Kullanan: %1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "Workshop öğesi %1, %2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "Workshop öğesi %1, %2",
+    "UI_ZeD_Mods_FilesCountOne": "1 kod dosyası"
 }

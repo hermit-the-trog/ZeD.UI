@@ -6693,5 +6693,6 @@
     "UI_ZeD_Mods_CopyFile": "文件：%1",
     "UI_ZeD_Mods_CopyRuns": "实际运行的副本：%1（%2）",
     "UI_ZeD_Mods_CopyUsedBy": "用于：%1",
-    "UI_ZeD_Mods_CopyWorkshopItem": "Workshop 项目 %1，%2"
+    "UI_ZeD_Mods_CopyWorkshopItem": "Workshop 项目 %1，%2",
+    "UI_ZeD_Mods_FilesCountOne": "1 个代码文件"
 }
