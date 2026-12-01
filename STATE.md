@@ -33,8 +33,9 @@ said Success and `release_1_0.py verify` reads all four items Public and right. 
 (e026aa1f1, reports `ZeDUI/qa/regression/2026-12-01b_*`) and the check of 269 on f1bef9696 (b9f076531,
 `2026-12-01c_*`, release test 14/16). The same two items failed both times: rt_lite's check of the line order in
 ModOptions.ini, which is QA's check, not ZeD (the runner puts the file back), and, on 42.23, the HEAVY_LOAD moodle's
-hover balloon in rt_pad, open and minor, which Build takes up now. nov30n's 2/3 on Dec 1 was QA's own measuring of 277;
-the fold works in the pictures.
+hover balloon in rt_pad. That one was QA's check too: on 42.23 thirst moves into the first moodle slot a moment after it
+is set, so the check took the wrong slot. QA fixed it, and rt_pad is now 139/139 (70275435f). nov30n's 2/3 on Dec 1 was
+QA's own measuring of 277; the fold works in the pictures.
 - 273: an opened group in list view shows each item's condition.
 - 274: each error source gets its own color (`42/media/lua/client/ZeD/ZeD_ErrorColors.lua`): a cascade of cards on
   the error marker, colored dots and tags in Messages.

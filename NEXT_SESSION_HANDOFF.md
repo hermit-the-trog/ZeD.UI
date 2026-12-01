@@ -24,7 +24,6 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## What comes next
 
-- Build: the 42.23 HEAVY_LOAD moodle's hover balloon (rt_pad's one fail, open and minor).
 - 278 (Pay your respects) is a mockup, `ZeDUI/mockups/in_memoriam_v1.html`, waiting on Hermit; once he approves, its
   death screen button hooks ISPostDeathUI (HOOK_MAP row 19).
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
