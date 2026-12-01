@@ -21,10 +21,10 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## What comes next
 
-- The Nov 30 night punch list work is on main (ef70919cf): 273 to 277 fixed and the Files tab on 42.23, listed in
-  STATE.md. QA's run is pending; Hermit reviews it in the morning, and on his OK it goes to the Unstable item as the
-  next Unstable build. 278 (Pay your respects) is a mockup, `ZeDUI/mockups/in_memoriam_v1.html`, waiting on Hermit;
-  269 is left for him.
+- 1.0.1 Unstable 2 is on main, not sent: punch list 273 to 277, 279, 280, the 42.23 Files tab and 269's removal of
+  code that was never called (f1bef9696), listed in STATE.md. Its change note,
+  `ZeDUI/workshop/changenote_unstable_1.0.1-u2.txt`, waits for QA's full run and Hermit's go. 278 (Pay your respects)
+  is a mockup, `ZeDUI/mockups/in_memoriam_v1.html`, waiting on Hermit.
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
   the change note and gives the go.
 - When Hermit edits a page on Steam, copy his text into the page file so `release_1_0.py verify` keeps matching (his
@@ -55,7 +55,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Set required items on Steam (Add/Remove Required Items; the dialog doesn't open for Claude's clicks), and press
   Upload in the game's Workshop window for a new item (Claude's mouse doesn't reach the game).
 - Answer the open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
-- Review the Nov 30 night work before it goes to the Unstable item; decide 278's mockup and 269.
+- Give the go for 1.0.1 Unstable 2; decide 278's mockup.
 
 Decided: `SUCCESSORS` stays empty for 1.0 (Hermit, Nov 30). Under LICENSE section 5, an abandoned project with no one
 named passes to everyone under the GPL.

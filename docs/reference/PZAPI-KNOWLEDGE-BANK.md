@@ -362,7 +362,8 @@ ZeD.Atoms       — draw helpers (Atoms.lua + AtomExtensions.lua)
 ZeD.Molecules   — molecule draw functions + component classes
 ZeD.BaseThemes, ZeD.AccentColors, ZeD.TextSizes, ZeD.Spacing — tokens
 ```
-Organisms are global classes: ZeD_Window, ZeD_ScrollList, ZeD_TabPanel, etc.
+Organisms are global classes: ZeD_Window (Organisms.lua), ZeD_ItemCard, ZeD_ContextMenu. (ZeD_ScrollList, ZeD_TabPanel,
+ZeD_ItemGrid, ZeD_Modal and ZeD_ScrollPanel were removed Dec 1 2026, punch list 269: nothing called them.)
 
 ### Theme Reactivity Pattern
 ```lua

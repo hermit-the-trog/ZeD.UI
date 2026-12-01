@@ -13,10 +13,10 @@ How ZeD-UI's building blocks stack up, smallest to largest.
 |---|---|---|
 | **Token** | A single design value — color, font, spacing, dimension. The DNA. Lives in `Tokens.lua`, accessed via `ZeD.T`. | `ZeD.T.accent`, `ZeD.T.fontF2`, `ZeD.T.sp.md` |
 | **Atom** | A low-level draw helper. One visual job. No state, no interactivity. Lives in `Atoms.lua`. | `drawBorder`, `drawFillBar`, `borderDoubleRounded` |
-| **Molecule** | A reusable UI building block assembled from atoms. May have simple state (hover, active). Lives in `Molecules.lua`. | `drawStatRow`, `drawButton`, `drawDock`, `drawActionStrip` |
-| **Organism** | A complete, self-contained UI component. Has its own lifecycle (create → update → render). A Lua class. | `ZeD_Window`, `ZeD_ScrollList`, `ZeD_ItemCard` |
+| **Molecule** | A reusable UI building block assembled from atoms. May have simple state (hover, active). Lives in `Molecules.lua`. | `drawStatRow`, `drawButton`, `drawActionStrip` |
+| **Organism** | A complete, self-contained UI component. Has its own lifecycle (create → update → render). A Lua class. | `ZeD_Window`, `ZeD_ItemCard`, `ZeD_ContextMenu` |
 | **Organism ID** | The O-number label for each organism in our design inventory. | O01 = ZeD_Window, O08 = ZeD_ItemCard |
-| **Molecule ID** | The M-number label for each molecule. | M14 = drawActionStrip, M15 = drawDock |
+| **Molecule ID** | The M-number label for each molecule. | M14 = drawActionStrip |
 
 ---
 
@@ -80,7 +80,8 @@ Every pressable element on the card. All share: 22px height, 1px border, 4px ico
 
 ## Dock Vocabulary
 
-The M15 drawDock molecule and its variants.
+The M15 drawDock molecule and its variants. Removed Dec 1 2026 with M16 drawZoneRow and `ZeD_ZoneList.lua` (punch list
+269: nothing called them); the words are kept for the older specs and notes that use them.
 
 | Term | What it is |
 |---|---|
@@ -192,7 +193,7 @@ Terms from Project Zomboid's Lua UI framework that come up in our work.
 | **Atoms.lua** | The file containing all atom-level draw helpers. Namespace: `ZeD.Atoms` (aliased to `A` in most files). |
 | **AtomExtensions.lua** | Extended atom helpers including `borderDoubleRounded`. |
 | **Molecules.lua** | The file containing all molecule-level components. Namespace: `ZeD.Molecules`. |
-| **Organisms.lua** | The file containing organism classes (ZeD_Window, ZeD_ScrollList, etc.). Global classes. |
+| **Organisms.lua** | The file containing the window organism, ZeD_Window, and its overlay. Global classes. ZeD_ScrollList, ZeD_TabPanel, ZeD_ItemGrid, ZeD_Modal and ZeD_ScrollPanel were removed Dec 1 2026 (punch list 269: nothing called them). |
 | **Tokens.lua** | The theme engine. Builds `ZeD.T` from base theme + accent + text size + color blind mode. Lives in `shared/`. Contains `ZeD.Font` rich atomics and `T.scale`. |
 | **InspectHook.lua** | The hook that adds "Inspect Item" to the right-click context menu and opens a ZeD_ItemCard in a ZeD_Window. |
 | **ZeD_Panel.lua** | Base class for all ZeD panels. `ISPanel:derive("ZeD_Panel")` — one hop from vanilla, last vanilla touch. Theme-reactive prerender, `_hitZones`, `_onPrerender` hook. |
@@ -299,7 +300,7 @@ Gamepad system — input method as a transport layer, not a UX tier. See GAMEPAD
 | **Windowshade dismiss** | Any LS/RS movement (> 0.20 magnitude) or LT press instantly collapses the focused ZeD window to its title bar and releases joypad focus. Gameplay resumes in the same frame. D-pad is excluded (intentional UI nav). Bumpers are excluded (zoom chord). |
 | **GlyphManager** | Layer 4. Renders correct button prompt glyphs for the active controller type. Three sprite sets: Xbox, PlayStation, Nintendo. Hot-swaps in 1 frame on input mode change. Manual override via ModOption. |
 | **LayoutPersistence** | Layer 5. Replaces vanilla `layout.ini` with `zed_layout.ini` containing separate `[kbm.*]` and `[gamepad.*]` sections per window. On input mode change, saves active section and loads the other. Vanilla layout.ini never touched. |
-| **ActionMap** | Layer 6. Maps logical actions ("confirm", "cancel", "layout_mode") to raw input bindings for both KBM and gamepad. UI components reference actions, never raw button IDs. Foundation for future button remapping. |
+| **ActionMap** | Layer 6. Maps logical actions ("confirm", "cancel", "layout_mode") to the gamepad's buttons. UI components reference actions, never raw button IDs. Foundation for future button remapping. Its keyboard column and `Action.fromKey` were removed Dec 1 2026 (punch list 269: nothing called them). |
 | **Layout Mode** | Modal toggle entered via View/Share/Select button. Focused window highlights with inverted title bar and accent border. D-pad moves window 8px/tap, LT/RT resize width, LB/RB resize height. A confirms + saves, B cancels + reverts. BumperChord disabled during mode. |
 | **Window-focus model** | Single-window focus. Most-recently-opened (or keybind-claimed) ZeD window holds `joypadData.focus`. No ring cycling. To switch focus: press the other window's open keybind. When focused window closes/shades, focus passes to next-most-recently-touched window or releases entirely. |
 | **Hold threshold** | 400ms for both Y-hold (windowshade individual window) and B-hold (close both windows). Below 400ms = tap gesture. |

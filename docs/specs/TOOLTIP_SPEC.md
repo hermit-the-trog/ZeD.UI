@@ -102,6 +102,8 @@ Zone blocks separated by 1px groove dividers.
 
 ## M15: Dock — Button-with-Flag Molecule (revised v11)
 
+Removed Dec 1 2026 with M16 and `ZeD_ZoneList.lua` (punch list 269: nothing called them). Kept here as the design.
+
 A fixed-size action button with a variable-width flag label docked to its left edge. The flag is the readout, the button is the action. Two elements that read as one unit.
 
 ```

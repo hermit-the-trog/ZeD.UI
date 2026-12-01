@@ -379,7 +379,7 @@ From PZAPI-KNOWLEDGE-BANK.md (abbreviated):
 
 - **Q12:** Every component reads `ZeD.T` fresh each frame in `prerender()`. Zero stale data.
 - **Q17:** No `ISResizeWidget` — custom grow box on window chrome only. Tab content has no resizers.
-- **Q19:** No `ISScrollingListBox` — use `ZeD_ScrollList` for recent finds if list grows beyond visible area.
+- **Q19:** No `ISScrollingListBox` — use `ZeD_ScrollList` for recent finds if list grows beyond visible area. (ZeD_ScrollList was removed Dec 1 2026, punch list 269: nothing called it.)
 - **Q22:** No scrolling inside scrolling. If the More Detail body + finds list overflows at small window heights, the OUTER tab content scrolls, not an inner scrollable region.
 - **Q27:** For gamepad input: `player:setJoypadIgnoreAimUntilCentered(true)` when stance buttons receive focus.
 - **Q31:** Split-screen safety: use `getPlayerScreenLeft/Top/Width/Height(playerNum)` for any screen-space bounds checks.

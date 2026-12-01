@@ -22,24 +22,29 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 **Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`. Main
 also runs on the Pre-Release 42.23.0 RC1 (below).
-**Last change on main:** Nov 30 2026 night, the punch list work below merged (ef70919cf; states in the punch list,
-1a16de75d).
+**Last change on main:** Dec 1 2026, punch list 269 merged, the code that was never called removed (f1bef9696).
 
 ## On main since 1.0.1 Unstable 1 (not uploaded)
 
-Build's Nov 30 night work, merged as ef70919cf: 246/246 sims and the guards pass; QA's run is pending. Hermit reviews it
-in the morning, and on his OK it goes to the Unstable item. Every item below is fixed, QA to confirm.
+This is the next Unstable build, 1.0.1 Unstable 2. Its change note, `ZeDUI/workshop/changenote_unstable_1.0.1-u2.txt`
+(d3f89772c), is not sent: it waits for QA's full run and Hermit's go. QA's full run before the upload was on 34c3b1ca4,
+before 269 merged (e026aa1f1; reports `ZeDUI/qa/regression/2026-12-01b_*`).
 - 273: an opened group in list view shows each item's condition.
 - 274: each error source gets its own color (`42/media/lua/client/ZeD/ZeD_ErrorColors.lua`): a cascade of cards on
   the error marker, colored dots and tags in Messages.
 - 275: on 42.23 the chat's Name color opens Options at Personal text color, where the game keeps it.
-- 276: on 42.23 ZeD takes its own save picture as the pause screen opens
-  (`Zomboid/Screenshots/ZeD_save_<mode>_<world>.png`), shown on the Continue card and in the Load list.
+- 276: on 42.23 the save picture is the game's own: ZeD reads the square `thumb.png` the game still writes in each
+  save's folder, on the Continue card and in the Load list (4fb906081, Hermit Dec 1). ZeD's own capture at Escape is
+  gone.
 - 277: worn and held items get a fold-away "Worn and held" strip in flat inventory lists (list view only).
+- 279: the Equipment doll's figure frame is wider. 280: the main menu bar shows the Z alone (Hermit, Dec 1; QA
+  checked both at 4K and 1280x800, 34c3b1ca4).
+- 269 (Dec 1, f1bef9696): code that was never called is removed: `ZeD_ZoneList.lua`; the organisms ZeD_ScrollList,
+  ZeD_TabPanel, ZeD_ItemGrid, ZeD_Modal and ZeD_ScrollPanel (only ZeD_Window is left in `Organisms.lua`); the
+  molecules M15 drawDock and M16 drawZoneRow; ActionMap's keyboard column with `Action.fromKey` and the inspect action.
 - On 42.23 the Files tab is read-only with Copy details; "Fine, hide this" now reads "Hide" in all 28 languages.
 - Four sims load GameCompat again; they had failed on main since 200a2ee9e.
-- Not built: 278, Pay your respects (In Memoriam), is a mockup for Hermit (`ZeDUI/mockups/in_memoriam_v1.html`);
-  269 (organisms built and never called) is left for Hermit.
+- Not built: 278, Pay your respects (In Memoriam), is a mockup for Hermit (`ZeDUI/mockups/in_memoriam_v1.html`).
 
 ## The 42.23 Pre-Release
 
@@ -57,8 +62,8 @@ page now says it contains 1.0, made to run on the 42.23 Pre-Release too. The sta
   `42/media/lua/client/ZeD/ZeD_SaveAccess.lua` (saves through the game's own hidden Load screen). On 42.22 everything
   still works the old way. Commits 71cc0d361, be7d50385, 20d778049, 1370358ac, c890a94d1, 037e9183b, 200a2ee9e,
   1287d5ebd, 2d4d0f93d.
-- Known limits on 42.23: no save pictures from the game (on main since Unstable 1, ZeD takes its own, punch list
-  276); no file picks or Files-tab switches (hidden, with a note; on main, the Files tab is read-only with Copy
+- Known limits on 42.23: no save pictures (on main since Unstable 1, ZeD reads the game's own `thumb.png`, punch
+  list 276); no file picks or Files-tab switches (hidden, with a note; on main, the Files tab is read-only with Copy
   details); Reset settings resets options only; a chat color picked in ZeD's chat isn't kept (on main, 275: the chat's
   Name color opens Options, which keeps it).
 - Hermit posted the question for The Indie Stone about the save calls (`ZeDUI/workshop/tis_question_42_23_saves.txt`)
