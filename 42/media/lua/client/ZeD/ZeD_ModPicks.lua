@@ -108,6 +108,11 @@ function P.offs() if not picks then load() end; return offs end
 --- could leave no way back) or the helper's (its files are the copies themselves).
 function P.mayOff(modId) return modId ~= nil and modId ~= ZED_ID and modId ~= P.HELPER end
 
+--- (42.23) The game still lets a mod write another mod's files: getModFileWriter, which 42.23 removed (a mod
+--- writes only its own folder in Zomboid/mod_storage now). Without it no copy can be written, so picks and the
+--- Files tab's switches are not offered; copies the helper already holds stay as they are and still run.
+function P.canWrite() return getModFileWriter ~= nil end
+
 --- Switch these paths of modId off (off = true) or back on, and keep the list. A path the
 --- helper never held before is held from now on (a copy can never be deleted from Lua).
 --- A mod whose files may not be switched off (P.mayOff) is only ever switched back on.
@@ -284,7 +289,7 @@ end
 -- order: the mod ids that are (or will be, after the reload) on, in load order. Returns how many copies
 -- changed (a write counts once the copy reads back as written, so one that did not take asks no reload).
 function P.sync(order)
-    if not P.helper() then return 0 end
+    if not P.helper() or not P.canWrite() then return 0 end
     if not picks then load() end
     order = order or {}
     local on = {}

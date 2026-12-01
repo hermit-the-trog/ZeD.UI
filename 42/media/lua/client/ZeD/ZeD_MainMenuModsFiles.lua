@@ -58,14 +58,14 @@ function ZeD_MMMods:canSwitchFiles(d)
     local m = model()
     if not (m and d and d.isActive and MS.isLoaded(d.modId)) then return false end
     if m.isServerSettingsMods or not P.mayOff(d.modId) then return false end
-    return P.helper() ~= nil
+    return P.helper() ~= nil and P.canWrite()
 end
 
 --- A file switched off can be switched back on here: anywhere but a server's list (switching
 --- back rewrites the helper's copies too, and those follow the player's own list).
 function ZeD_MMMods:canSwitchBack()
     local m = model()
-    return not (m and m.isServerSettingsMods)
+    return not (m and m.isServerSettingsMods) and P.canWrite()
 end
 
 -- the conflict scan's file conflicts that name one mod, by path in lower case: { { e, path } },
@@ -248,7 +248,8 @@ function ZeD_MMMods:drawFilesTab(d, ix, iw, cy, vy, vh)
     end
     -- why the boxes may be off, and how it works
     local m = model()
-    if m and m.isServerSettingsMods then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesServer"), ix, iw, cy, T.warningText)
+    if not P.canWrite() then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesGameNoWrite"), ix, iw, cy, T.warningText)
+    elseif m and m.isServerSettingsMods then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesServer"), ix, iw, cy, T.warningText)
     elseif d.modId == P.HELPER then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesHelperOwn"), ix, iw, cy, T.accent)
     elseif not P.mayOff(d.modId) then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesZeDOwn"), ix, iw, cy, T.accent)
     elseif not P.helper() then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesNoHelper"), ix, iw, cy, T.warningText) end

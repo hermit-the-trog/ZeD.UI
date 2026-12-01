@@ -598,7 +598,7 @@ local function thingsOf(e) local t = {}; for _, p in ipairs(e.things) do t[#t + 
 --- The picker can open: a file conflict whose copies differ, both mods on and loaded, the helper there.
 function ZeD_MMMods:canPick(e)
     if e.kind ~= "file" or e.sameAll then return false end
-    if not P.helper() then return false end
+    if not P.helper() or not P.canWrite() then return false end
     local m = model()
     local a, b = m and m.mods[e.loser], m and m.mods[e.winner]
     return a and b and a.isActive and b.isActive and MS.isLoaded(e.loser) and MS.isLoaded(e.winner) and true or false
