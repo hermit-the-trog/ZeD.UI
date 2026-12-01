@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/zedqa_thumb_probe.txt  (Dec 1 2026, QA): the in-game half of the game's own save picture probe.
+# Run through zedqa_276_oneproc.ps1 -Probe (the game, the game's own Exit, then the menu half, one process).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zedqa_thumb_probe_game.lua | q276t | timeout=120
