@@ -6,4 +6,8 @@ For now, on 42.23 our Load screen asks the game's own hidden LoadGameScreen to d
 
 If you're open to it, a read-only way for mods to get the save list's info and thumbnails would let UI mods show saves without touching anything else.
 
+Two smaller things we ran into on 42.23, in case they're not intended:
+- SandboxOptions.new() is refused to mods, because its constructor loads the Apocalypse preset through loadGameFile. So a mod can't make a scratch set of sandbox options. We use SandboxOptionsScreen:getSandboxPreset for now.
+- Core.saveOptions is refused to mods (ConfigFile.write), so an option a UI mod sets on Core (a chat color, say) can't be kept unless it goes through your Options screen. A way for mods to save the game's options would help.
+
 Thanks for the early heads-up on ModStorage!
