@@ -53,6 +53,37 @@ ZeD.InventoryRenderer.WORN_KEY = "zed:worn"
 function ZeD.InventoryRenderer.wornListed()
     return ZeD.Settings and ZeD.Settings.wornInList and ZeD.Settings.wornInList() or false
 end
+-- (punch list 277) The Worn and held section of a flat list: the rows that end it (worn things sort last, KISS #11)
+-- from the first worn row on. Sets on the panel: _wornFrom (that row's place in rows, nil without a section), _wornN
+-- (the things in it, a stack counting its items), _wornRows (its rows), _wornFold (folded: collapsed[WORN_KEY]) and
+-- _headCats (the headings the controller stops on: the categories in Sort by Category, else this strip).
+local WORN_HEADS = { "zed:worn" }
+function ZeD.InventoryRenderer.wornSection(panel, rows, flat, collapsed)
+    local R = ZeD.InventoryRenderer
+    panel._wornFrom, panel._wornN, panel._wornRows, panel._wornFold = nil, 0, 0, false
+    panel._headCats = panel._useGroups and panel._catOrder or nil
+    if not (flat and rows and panel._catOf and R.wornListed()) then return end
+    local from = nil
+    for i, item in ipairs(rows) do
+        if panel._catOf[item] == R.WORN_KEY then from = i; break end
+    end
+    if not from then return end
+    local n = 0
+    for i = from, #rows do
+        local item = rows[i]
+        if not (panel._childParent and panel._childParent[item]) then
+            local s = panel._stacks and panel._stacks[item]
+            n = n + ((s and s.count) or 1)
+        end
+    end
+    -- (its rows: the things' rows and an open stack's header above its first, panel._headOf)
+    local heads = 0
+    for i = from, #rows do if panel._headOf and panel._headOf[rows[i]] then heads = heads + 1 end end
+    panel._wornFrom, panel._wornN, panel._wornRows = from, n, #rows - from + 1 + heads
+    panel._wornFold = (collapsed and collapsed[R.WORN_KEY]) and true or false
+    panel._headCats = WORN_HEADS
+end
+
 -- The game's own mark for a worn or held thing (its small equipped icon, drawn over the row's icon corner), for a row
 -- of the worn group. (x, y, size: the row's icon box.)
 function ZeD.InventoryRenderer.drawWornMark(panel, x, y, size)
@@ -3102,6 +3133,13 @@ local function renderItemList(self)
     else
         totalContentH = self._gv.on and gridH(self._gv, gridCount(self._gv, flatItems)) or ((#flatItems + #M.heads) * rowH)
     end
+    -- (punch list 277, the director, Nov 29-30 2026: worn and held things in a section of their own, under a header
+    -- strip that folds away) a flat list (sorted by name, condition or weight) ends with them (KISS #11): their own
+    -- heading row before the first, as Sort by Category has; folded, their rows go. The list view only.
+    ZeD.InventoryRenderer.wornSection(self, flatItems, (not useGroups) and not self._gv.on and not self._gv.L, collapsed)
+    if self._wornFrom then
+        totalContentH = totalContentH + catHdrH - (self._wornFold and self._wornRows * rowH or 0)
+    end
     -- (KISS #11) the Worn and held line ends the list when what is worn stays on the Equipment tab: one more row
     -- (ContainerControls.wornLineOn; a flag on the panel, as this function is near Kahlua's 200 locals)
     self._wornLine = not self._gv.on and ZeD.ContainerControls.wornLineOn(self) or false
@@ -3613,8 +3651,20 @@ local function renderItemList(self)
             end
         end
     else
-        for _, item in ipairs(flatItems) do
-            drawItemRow(item)
+        local WK = ZeD.InventoryRenderer.WORN_KEY
+        for i, item in ipairs(flatItems) do
+            if i == self._wornFrom then
+                -- the Worn and held strip (punch list 277): the category heading's row, folding as one does
+                itemRenderYMap["cat:" .. WK] = y
+                if y + catHdrH > contentTop and y < h then
+                    drawCatRow(self, xOff, y, scrollX, catHdrH, WK, self._wornN, self._wornFold,
+                        mouseInCol and not cuesOn() and my >= y and my < y + catHdrH and localMx < scrollX, padX + T.px(2))
+                    hZ("cat:" .. WK, 0, y, scrollX, catHdrH)
+                end
+                y = y + catHdrH
+                rowIdx = rowIdx + 1
+            end
+            if not (self._wornFold and self._wornFrom and i >= self._wornFrom) then drawItemRow(item) end
         end
     end
     -- (KISS #11) the Worn and held line, under the last row
@@ -3926,7 +3976,7 @@ local function renderMultiColumnContent(self)
             cs.stacks          = self._stacks
             cs.childParent     = self._childParent
             cs.openHeads       = self._openHeads   -- (punch list 245: its open stacks' header rows)
-            cs.catHeads        = self._useGroups and self._catOrder or nil   -- (punch list 256: its category headings)
+            cs.catHeads        = self._headCats or (self._useGroups and self._catOrder) or nil   -- (punch list 256: its category headings; 277: the Worn and held strip)
             cs.catGroups       = self._stackedGroups
             cs._showCond       = self._showCond   -- (List columns, Nov 22 2026: the pad's L3 skips a hidden Status)
         else
@@ -4030,7 +4080,7 @@ local function renderMultiColumnContent(self)
             cs.stacks          = self._stacks
             cs.childParent     = self._childParent
             cs.openHeads       = self._openHeads   -- (punch list 245: its open stacks' header rows)
-            cs.catHeads        = self._useGroups and self._catOrder or nil   -- (punch list 256: its category headings)
+            cs.catHeads        = self._headCats or (self._useGroups and self._catOrder) or nil   -- (punch list 256: its category headings; 277: the Worn and held strip)
             cs.catGroups       = self._stackedGroups
             cs._showCond       = self._showCond   -- (List columns, Nov 22 2026: the pad's L3 skips a hidden Status)
             if not (self._gv and self._gv.on and not self._gv.L) then allGrid = false end
