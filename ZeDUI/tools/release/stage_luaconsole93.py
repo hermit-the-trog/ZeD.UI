@@ -65,11 +65,11 @@ def main():
             ("visibility", a.visibility), ("title", TITLE),
             ("description", desc), ("changenote", note)]
     if a.item != "0":
-        rows = [r for r in rows if r[0] not in ("visibility",)]   # keep whatever the director set on the page
+        rows = [(k, "0" if k == "visibility" else v) for k, v in rows]   # Public: a vdf without the row can flip it (Hermit, Dec 1 2026: all our mods stay public)
     out = Q + "workshopitem" + Q + "\n{\n" + "".join("\t%s%s%s\t\t%s%s%s\n" % (Q, k, Q, Q, v, Q) for k, v in rows) + "}\n"
     p = os.path.join(os.environ["TEMP"], "lc93_upload.vdf")
     open(p, "w", encoding="utf8", newline="\n").write(out)
-    print("VDF item %s, visibility %s, description %d chars -> %s" % (a.item, a.visibility if a.item == "0" else "kept", len(desc), p))
+    print("VDF item %s, visibility %s, description %d chars -> %s" % (a.item, a.visibility if a.item == "0" else "0 (public)", len(desc), p))
 
 
 if __name__ == "__main__":
