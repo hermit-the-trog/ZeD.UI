@@ -1,8 +1,10 @@
--- ZeDUI/tools/qa/zedqa_276_oneproc.lua  (Dec 1 2026, QA; tag q276p): IN GAME, the first half of the one-game check of
--- ZeD's save picture (punch list 276, Build 4c9330e84). The game was started with no picture of ZeD-QA on disk, so the
--- main menu's Continue card already looked for one. Here: still none before the shot, Escape takes it, and it loads
--- back in this same game. zedqa_276_oneproc.ps1 then saves and exits to the menu (the game's own Exit, same process)
--- and runs zedqa_nov30m.lua there: the Continue card and the Load preview must carry it. grep "ZEDQA q276p".
+-- ZeDUI/tools/qa/zedqa_276_oneproc.lua  (Dec 1 2026, QA; tag q276p): IN GAME, the first stop of the one-process check of
+-- the save picture (punch list 276). Since Build 4fb906081 the picture is the game's own square thumb.png, written at
+-- every save. zedqa_276_oneproc.ps1 runs this on a throwaway copy of the QA save with its thumb.png taken away
+-- (Saves/Sandbox/ZeD-Shots-Thumb), so the main menu already looked for a picture and found none. Here: still none, and
+-- Escape opens the pause screen at once (no capture any more). The script then saves and exits, checks the menu,
+-- plays on at night (zedqa_276_oneproc_night.lua), saves and exits again and checks the menu again
+-- (zedqa_276_oneproc_menu.lua), comparing what ZeD shows with each thumb.png by picture. grep "ZEDQA q276p".
 local TAG = "q276p"
 local SA = ZeD and ZeD.SaveAccess
 local S = { pass = 0, fail = 0, i = 1, steps = {} }
@@ -13,35 +15,29 @@ local function check(ok, what, detail)
     return ok and true or false
 end
 local function pauseUp() return MainScreen and MainScreen.instance and MainScreen.instance:isVisible() == true end
-local function width(t) local w = nil; pcall(function() if t and t:isReady() then w = t:getWidth() end end); return w end
--- a step waits `frames`, or until `cond` holds (checked every frame) up to `limit` frames
 local function step(frames, fn, cond, limit) S.steps[#S.steps + 1] = { n = frames, fn = fn, cond = cond, limit = limit } end
 
 step(30, function()
     S.key = SA and SA.currentKey()
-    say("the save's key " .. tostring(S.key) .. ", picture file " .. tostring(SA and SA.picName and SA.picName(S.key)))
+    say("the save's key " .. tostring(S.key))
+    check(S.key ~= nil and S.key:find("ZeD-Shots-Thumb", 1, true) ~= nil, "the game is the throwaway copy", S.key)
+    check(SA ~= nil and SA.capture == nil, "ZeD's own capture at Escape is gone")
+    local p = SA and SA.picPath and SA.picPath(S.key)
+    local ex = nil
+    pcall(function() ex = fileExists(p) end)
+    check(type(p) == "string" and p:find("thumb.png", 1, true) ~= nil and ex == false, "the save has no thumb.png yet", tostring(ex))
     local t = nil
-    pcall(function() t = SA.ownPicture(S.key, false) end)
-    check(S.key ~= nil and t == nil, "before the shot there is no picture of this save (the menu looked for one already)")
+    pcall(function() t = SA.ownPicture(S.key) end)
+    check(t == nil, "so ZeD shows no picture of it")
+    S.f0 = getTimestampMs and getTimestampMs() or 0
     pcall(function() ToggleEscapeMenu(Keyboard.KEY_ESCAPE) end)
 end)
 step(1, function()
-    check(pauseUp(), "Escape took the picture, then opened the pause screen")
-    pcall(function() getCore():TakeFullScreenshot("q276p_pause.png") end)
-end, function() return pauseUp() end, 600)
--- the picture is left alone for 3 s after the shot (Build), then loads: up to 15 s
-step(1, function()
-    local t = nil
-    pcall(function() t = SA.ownPicture(S.key, false) end)
-    check(width(t) ~= nil and width(t) > 0, "in this same game the picture loads back (ownPicture, a texture with a size)", "width " .. tostring(width(t)))
-    pcall(function() if pauseUp() then ToggleEscapeMenu(Keyboard.KEY_ESCAPE) end end)
-end, function()
-    local t = nil
-    pcall(function() t = SA.ownPicture(S.key, false) end)
-    return width(t) ~= nil and width(t) > 0
-end, 900)
+    check(pauseUp(), "Escape opens the pause screen")
+    pcall(function() ToggleEscapeMenu(Keyboard.KEY_ESCAPE) end)
+end, function() return pauseUp() end, 120)
 step(60, function()
-    check(not pauseUp(), "Escape closes the pause screen again")
+    check(not pauseUp(), "Escape closes it again")
 end)
 
 local frames, fin = 0, 0

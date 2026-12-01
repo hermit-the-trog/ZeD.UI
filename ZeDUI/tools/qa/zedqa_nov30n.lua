@@ -9,9 +9,9 @@
 --        than one card; ZeD red, the game slate, each mod its own color; pictures in Dark, Light and High contrast
 --        (q30n_274_dark / _light / _hc) and of the Messages window (q30n_274_messages)
 --   275  (42.23) the chat's Name color opens the pause screen's Options with Find on the game's Personal text color
---   276  (42.23, single player) ZeD's own picture of the save: SaveAccess.capture hides the interface for the shot and
---        brings it back; the picture loads back (SaveAccess.ownPicture); Escape in game opens the pause screen after the
---        picture, also with the game paused at speed 0. The run script checks the file and removes it.
+--   276  (42.23, single player) the save's picture is the game's own square thumb.png (Build 4fb906081; ZeD's capture
+--        at Escape is gone); it loads in game (SaveAccess.ownPicture); Escape in game opens the pause screen at once,
+--        also with the game paused at speed 0. After a save and exit: zedqa_276_oneproc.ps1.
 -- Puts back: the sort, the theme, the messages it added, the windows, the things given, the speed.
 if not RT then
     print("ZEDQA q30n FAIL the kit (rt_kit.lua) is not loaded")
@@ -201,47 +201,38 @@ end)
 
 -- ===================================================================== 276: ZeD's own picture of the save
 Q.step(10, function()
+    -- (Build 4fb906081, Dec 1 2026: ZeD reads the game's own square thumb.png, written at every save; ZeD's 4K capture at
+    -- Escape is gone. The picture after a save and exit is zedqa_276_oneproc.ps1's: here, that it is the save's file.)
     local SA = ZeD.SaveAccess
-    if not (SA and SA.capture and ZeD.Compat and ZeD.Compat.refuses and ZeD.Compat.refuses("getTextureFromSaveDir")) then
-        Q.skip("276: ZeD's own save picture", "42.22 keeps the game's picture"); S.no276 = true; return
+    if not (SA and SA.picPath and ZeD.Compat and ZeD.Compat.refuses and ZeD.Compat.refuses("getTextureFromSaveDir")) then
+        Q.skip("276: the save's picture from its own thumb.png", "42.22 keeps the game's picture"); S.no276 = true; return
     end
     S.key = SA.currentKey()
     say("276: the save's key " .. tostring(S.key))
-    S.captured = false
-    local ok = pcall(SA.capture, function() S.captured = true end)
-    Q.check(ok, "276: SaveAccess.capture runs")
-end)
-Q.waitFor(1, 300, function() return S.no276 or S.captured end, function(ok)
-    if S.no276 then return end
-    Q.check(ok, "276: the capture comes back (its then-function runs)")
-end)
-Q.step(10, function()
-    if S.no276 then return end
-    local vis = true
-    pcall(function() vis = UIManager.isVisibleAllUI and UIManager.isVisibleAllUI() end)
-    local cw = RT.cw()
-    Q.check((cw == nil or cw:isVisible()) and vis ~= false, "276: the interface is back after the shot", "all UI " .. tostring(vis))
+    Q.check(SA.capture == nil, "276: ZeD's own capture at Escape is gone (the game's picture instead)")
+    local p = SA.picPath(S.key)
+    Q.check(type(p) == "string" and p:find("thumb.png", 1, true) ~= nil, "276: the save's picture is its own thumb.png", p and p:gsub("^.*[/\\]Saves[/\\]", "<docs>/Saves/"))
 end)
 Q.waitFor(5, 300, function()
     if S.no276 then return true end
     local t = nil
-    pcall(function() t = ZeD.SaveAccess.ownPicture(S.key, false) end)
+    pcall(function() t = ZeD.SaveAccess.ownPicture(S.key) end)
     local w = nil
     pcall(function() if t and t:isReady() then w = t:getWidth() end end)
+    S.w276 = w
     return w ~= nil and w > 0
 end, function(ok)
     if S.no276 then return end
-    Q.check(ok, "276: the picture loads back (SaveAccess.ownPicture, a texture with a size)")
-    say("FILE ZeD_save picture for " .. tostring(S.key))
+    Q.check(ok, "276: the save's picture loads in game (ownPicture, the game's 256 px square)", "width " .. tostring(S.w276))
 end)
--- Escape in game: the picture, then the pause screen
+-- Escape in game: the pause screen at once
 Q.step(10, function()
     if S.no276 then return end
     pcall(function() ToggleEscapeMenu(Keyboard.KEY_ESCAPE) end)
 end)
 Q.waitFor(5, 300, function() return S.no276 or H.pauseUp() end, function(ok)
     if S.no276 then return end
-    Q.check(ok, "276: Escape in game takes the picture, then opens the pause screen")
+    Q.check(ok, "276: Escape in game opens the pause screen")
     H.shot("q30n_276_pause")
     pcall(function() ToggleEscapeMenu(Keyboard.KEY_ESCAPE) end)
 end)
