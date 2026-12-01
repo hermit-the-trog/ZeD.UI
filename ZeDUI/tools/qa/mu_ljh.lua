@@ -436,13 +436,26 @@ function X.loadOpen()
     end))
 end
 
+-- (Nov 30 2026) 42.23 refuses the save calls to mod files, and ZeD goes through ZeD.SaveAccess there (the game's own
+-- Load screen): the stand-ins stand in for SaveAccess too, and the count reads through it
+function X.on42() return ZeD.Compat and ZeD.Compat.atLeast and ZeD.Compat.atLeast(42, 23) or false end
+function X.saveKeys()
+    local SA = ZeD.SaveAccess
+    if SA and SA.keys and X.on42() then return SA.keys() or {} end
+    local okD, dirs = pcall(getFullSaveDirectoryTable)
+    return okD and dirs or {}
+end
+function X.saveInfo(k)
+    local SA = ZeD.SaveAccess
+    if SA and SA.info and X.on42() then return SA.info(k) end
+    local okI, info = pcall(getSaveInfo, k)
+    return okI and info or nil
+end
 function X.loadReal()
     after(300, LD(function(w)
-        local okD, dirs = pcall(getFullSaveDirectoryTable)
         local n = 0
-        for _, k in ipairs(okD and dirs or {}) do
-            local okI, info = pcall(getSaveInfo, k)
-            if okI and type(info) == "table" then n = n + 1 end
+        for _, k in ipairs(X.saveKeys()) do
+            if type(X.saveInfo(k)) == "table" then n = n + 1 end
         end
         local seen, firstSeen, heads, bad = {}, {}, {}, {}
         for _, s in ipairs(w.saves) do
@@ -687,7 +700,13 @@ function X.loadFakes()
                         players = { { name = "Bob Baker", sqlID = 1, isDead = false }, { name = "Ann Able", sqlID = 2, isDead = false } } }
         local okS = K.stub(_G, "setSavefilePlayer1", function(mode, name, id) rec[#rec + 1] = tostring(mode) .. "," .. tostring(name) .. "," .. tostring(id) end)
         local okI = K.stub(_G, "getSaveInfo", function(k) if k == B.key then return info2 end; error("zedqa: only the stand-in is read here") end)
+        local SA = ZeD.SaveAccess
+        if X.on42() and SA then
+            K.stub(SA, "setPlayer", function(key, info, id) setSavefilePlayer1(info.gameMode, info.saveName, id); return true end)
+            K.stub(SA, "info", function(k) return getSaveInfo(k) end)
+        end
         if okS and okI then pcall(function() w:pickPlayer(B, { name = "Bob Baker", sqlID = 2 }) end) end
+        if X.on42() and SA then K.unstub(SA, "info"); K.unstub(SA, "setPlayer") end
         K.unstub(_G, "getSaveInfo"); K.unstub(_G, "setSavefilePlayer1")
         if not (okS and okI) then skip("LJ11: [stub] Playing as writes the save's player 1", "setSavefilePlayer1 or getSaveInfo could not be stood in for")
         else
@@ -706,7 +725,10 @@ function X.loadFakes()
         K.unstub(w, "play")
         local c0 = keep.conts
         local okS = K.stub(_G, "setSavefilePlayer1", function(mode, name, id) rec[#rec + 1] = tostring(id) end)
+        local SA = ZeD.SaveAccess
+        if X.on42() and SA then K.stub(SA, "setPlayer", function(key, info, id) setSavefilePlayer1(info.gameMode, info.saveName, id); return true end) end
         if okS then pcall(function() w:newPlayer() end) end
+        if X.on42() and SA then K.unstub(SA, "setPlayer") end
         K.unstub(_G, "setSavefilePlayer1")
         K.stub(w, "play", X.playStub)
         if not okS then skip("LJ12: [stub] New player on an unplayable save", "setSavefilePlayer1 could not be stood in for"); return end
@@ -826,7 +848,11 @@ function X.loadFakes()
         -- (the stand-in throws on purpose; ZeD's readSaves catches it, and a -debug run counts a caught error too:
         -- those are taken off the Lua error count, with a note below)
         local e0 = K.errs()
+        local SA = ZeD.SaveAccess
+        local saInfo = SA and SA.info
+        if X.on42() and saInfo then K.stub(SA, "info", function(k) if k == target then return nil end; return saInfo(k) end) end
         if okS then okR, err = pcall(function() w:readSaves() end) end
+        if X.on42() and saInfo then K.unstub(SA, "info") end
         K.unstub(_G, "getSaveInfo")
         local e1 = K.errs()
         if e0 and e1 and keep.errs and e1 > e0 then
@@ -1675,9 +1701,11 @@ function X.hostChecks()
         if not w:idle() then skip("LJ61: Host's Back writes host.ini", "not idle"); return end
         local lines = {}
         for _, l in ipairs(keep.host0 or {}) do lines[#lines + 1] = l end
-        lines[#lines + 1] = "zedqa_marker=LJ61"
-        K.writeLines("host.ini", lines, "\r\n")
-        keep.hostMarked = true
+        if not X.on42() then
+            lines[#lines + 1] = "zedqa_marker=LJ61"
+            K.writeLines("host.ini", lines, "\r\n")
+            keep.hostMarked = true
+        end
         K.try("LJ61: Host's Back", function() w:back() end)
     end))
     waitFor(function() return keep.noHost or MM.view == "main" end, 3000, function(met)
@@ -1688,6 +1716,10 @@ function X.hostChecks()
     end)
 end
 function X.hostIni(label)
+    if X.on42() then
+        skip(label, "42.23: a mod's file write goes to Zomboid/mod_storage, so the marker cannot sit in the game's own host.ini (not stageable here)")
+        return
+    end
     local now = K.readLines("host.ini") or {}
     local marker, keys = false, {}
     for _, l in ipairs(now) do
@@ -1704,9 +1736,11 @@ function X.server()
     after(300, HO(function(w)
         local lines = {}
         for _, l in ipairs(keep.host0 or {}) do lines[#lines + 1] = l end
-        lines[#lines + 1] = "zedqa_marker=LJ61"
-        K.writeLines("host.ini", lines, "\r\n")
-        keep.hostMarked = true
+        if not X.on42() then
+            lines[#lines + 1] = "zedqa_marker=LJ61"
+            K.writeLines("host.ini", lines, "\r\n")
+            keep.hostMarked = true
+        end
         K.try("LJ61: Edit settings", function() w:editSettings() end)
     end))
     waitFor(function() return keep.noHost or K.up("srvset") end, 5000, function(met)
