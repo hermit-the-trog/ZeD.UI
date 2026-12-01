@@ -201,6 +201,10 @@ Q.step(5, function()
 end)
 Q.waitFor(5, 300, function()
     local w = RT.cw()
+    -- (Nov 30 2026: the strip adds its Radio tab on the window's half-second rebuild, so the first press can come
+    -- before the tab is there and the window stays on Loot; pressed again, as a player would once it shows. The
+    -- presses are counted in the result line.)
+    if w and w._activeTab ~= "radio" then S.radioPress = (S.radioPress or 1) + 1; RT.charTab("radio") end
     local i = w and w._radios and ZeD.RadioTab.indexOf(w._radios, S.walkie)
     if i and w._radioIdx ~= i then ZeD.RadioTab.selectRadio(w, i) end
     local t = w and w._radioTw
@@ -218,7 +222,7 @@ end, function(ok)
             .. "; radios " .. tostring(w and w._radios and #w._radios) .. ", the walkie at " .. tostring(idx)
             .. ", picked " .. tostring(w and w._radioIdx) .. "; window open " .. tostring(RT.isOpen())
     end
-    Q.check(ok and S.walkie ~= nil, "radio: its face draws in the Character window's Radio tab", why)
+    Q.check(ok and S.walkie ~= nil, "radio: its face draws in the Character window's Radio tab", why .. "; Radio tab pressed " .. tostring(S.radioPress or 1) .. " time(s)")
     S.wface = ok and t
     local h = nil
     for _, x in ipairs((t and t.hits) or {}) do if x.id == "vol" or x.id == "power" then h = h or x end end
