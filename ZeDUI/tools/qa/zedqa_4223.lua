@@ -194,6 +194,9 @@ Q.step(5, function()
     Q.check(e ~= nil and type(S.wtag) == "string" and S.wtag:sub(1, 5) == "Belt:", "radio: the Radio tab lists it from the belt",
         "tag " .. tostring(S.wtag) .. ", named " .. tostring(S.wtag and ZeD.RadioTab.locationName(S.wtag)))
     RT.pairOpen()
+    -- (Build, Nov 30 2026: a card or another drawer view left open by a step before keeps the Radio tab's face from
+    -- drawing; the list's selection is cleared first, so the tab opens as a player's click on it does)
+    H.cardFor(nil)
     RT.charTab("radio")
 end)
 Q.waitFor(5, 300, function()
