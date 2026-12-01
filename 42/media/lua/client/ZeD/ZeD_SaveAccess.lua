@@ -1,0 +1,182 @@
+-- ZeD-UI/42/media/lua/client/ZeD/ZeD_SaveAccess.lua
+-- ============================================================================
+-- SAVES, THROUGH THE GAME'S OWN LOAD SCREEN WHERE THE GAME ASKS FOR IT. Client.
+--
+-- 42.23 refuses a set of save calls to functions in mod files (getSaveInfo,
+-- getLastPlayedDate, getTextureFromSaveDir, deleteSave, renameSaveFile,
+-- setSavefilePlayer1, showFolderInDesktop and more): LuaManager
+-- .disallowModCallers throws "... is not available to mods" when the nearest
+-- Lua function on the stack comes from a mod. The game's own Load screen
+-- (LoadGameScreen, built hidden behind the main menu at boot) still makes
+-- them. So each call here is tried directly first, as on 42.22; when the game
+-- refuses it, the same work goes through that screen's own functions, the ones
+-- its buttons run: its save list (setSaveGamesList), its settings panel's
+-- player pick, rename and folder (ConfigPanel), and its delete (the Yes of its
+-- delete question). The director's call, Nov 30 2026 (and a question to The
+-- Indie Stone on whether this is how they want a UI mod to do it).
+--
+-- What has no such function stays empty on 42.23: the save's picture
+-- (getTextureFromSaveDir, which only the game's info panel's drawing asks).
+-- ============================================================================
+ZeD = ZeD or {}
+ZeD.SaveAccess = ZeD.SaveAccess or {}
+local SA = ZeD.SaveAccess
+
+local function refused(err) return ZeD.Compat and ZeD.Compat.isRefused and ZeD.Compat.isRefused(tostring(err)) end
+
+-- the game's Load screen, hidden behind the main menu (nil in game, or before the menu is built)
+local function loadScreen()
+    local m = MainScreen and MainScreen.instance
+    local ls = m and m.loadScreen
+    if ls and ls.listbox and ls.configPanel then return ls end
+    return nil
+end
+
+local function sameKey(a, b)
+    return string.lower(tostring(a):gsub("\\", "/")) == string.lower(tostring(b):gsub("\\", "/"))
+end
+
+-- ---------------------------------------------------------------------------
+-- READING
+-- ---------------------------------------------------------------------------
+-- the game's list, read through its Load screen: { [folder key] = its entry }, refreshed by SA.reread
+local cache = nil
+
+--- Rebuilds the game's own save list (LoadGameScreen:setSaveGamesList, which reads each save's info and
+--- last-played date) and keeps its entries. Only needed where the direct calls are refused.
+function SA.reread()
+    cache = {}
+    local ls = loadScreen()
+    if not ls then return cache end
+    local ok, err = pcall(function() ls:setSaveGamesList() end)
+    if not ok then print("[ZeD] SaveAccess: the game's save list could not be read: " .. tostring(err)) end
+    for k, e in pairs(ls.listCache or {}) do cache[k] = e end
+    return cache
+end
+
+--- Forgets the list read through the game's Load screen (the next refused read rebuilds it).
+function SA.forget() cache = nil end
+
+local function cached(key)
+    if not cache then SA.reread() end
+    local e = cache[key]
+    if e then return e end
+    for k, v in pairs(cache) do if sameKey(k, key) then return v end end
+    return nil
+end
+
+--- The save's info table, as getSaveInfo gives it (gameMode, saveName, mapName, activeMods, playerAlive,
+--- players, worldVersion), or nil.
+function SA.info(key)
+    local ok, info = pcall(getSaveInfo, key)
+    if ok then return type(info) == "table" and info or nil end
+    if not refused(info) then return nil end
+    return cached(key)
+end
+
+--- When the save was last played (getLastPlayedDate's value), or nil.
+function SA.lastPlayed(key)
+    local ok, played = pcall(getLastPlayedDate, key)
+    if ok then return played end
+    if not refused(played) then return nil end
+    local e = cached(key)
+    return e and e.lastPlayed or nil
+end
+
+--- The save's picture, or nil (42.23 has no game function a mod can ask for it through).
+function SA.thumb(key)
+    local ok, t = pcall(getTextureFromSaveDir, "thumb.png", key)
+    if ok then return t end
+    return nil
+end
+
+-- ---------------------------------------------------------------------------
+-- CHANGING
+-- ---------------------------------------------------------------------------
+-- the game's list row for a save, selected (the delete and folder functions act on the selected row)
+local function selectRow(ls, key)
+    local lb = ls.listbox
+    for i, it in ipairs(lb.items or {}) do
+        if sameKey(it.text, key) then lb.selected = i; return it end
+    end
+    return nil
+end
+
+-- runs fn with the game's settings panel set to this save; its own state is put back after
+local function withPanel(ls, key, info, fn)
+    local cp = ls.configPanel
+    local keepInfo, keepFolder = cp.saveInfo, cp.saveFolder
+    cp.saveInfo = { gameMode = info.gameMode, saveName = info.saveName, playerAlive = info.playerAlive, players = info.players or {} }
+    cp.saveFolder = key
+    local ok, err = pcall(fn, cp)
+    if not ok then print("[ZeD] SaveAccess: the game's Load screen refused: " .. tostring(err)) end
+    local result = cp.saveInfo
+    cp.saveInfo, cp.saveFolder = keepInfo, keepFolder
+    return ok, result
+end
+
+--- Deletes the save. True when it was done (by the game directly, or by its Load screen's delete).
+function SA.delete(key)
+    local ok, err = pcall(deleteSave, key)
+    if ok then return true end
+    if not refused(err) then return false end
+    local ls = loadScreen()
+    if not ls then return false end
+    SA.reread()
+    if not selectRow(ls, key) then return false end
+    -- the Yes of the game's own delete question; it then shows its own screens as it would after a click,
+    -- so what was showing is put back (ZeD's main menu stays the one in front)
+    local m = MainScreen.instance
+    local was = { ls = ls:isVisible(), solo = m.soloScreen and m.soloScreen:isVisible(),
+                  load = m.loadOption and m.loadOption:isVisible(), latest = m.latestSaveOption and m.latestSaveOption:isVisible() }
+    local okD, errD = pcall(function() LoadGameScreen.onDeleteModalClick(ls, { internal = "YES" }) end)
+    pcall(function()
+        ls:setVisible(was.ls)
+        if m.soloScreen then m.soloScreen:setVisible(was.solo) end
+    end)
+    if not okD then print("[ZeD] SaveAccess: delete through the game's Load screen: " .. tostring(errD)) end
+    cache = nil
+    return okD
+end
+
+--- Renames the save. True when it was done.
+function SA.rename(key, info, newName)
+    local okR, r = pcall(renameSavefile, info.gameMode, info.saveName, newName)
+    if okR then return r == true end
+    if not refused(r) then return false end
+    local ls = loadScreen()
+    if not (ls and ls.configPanel.renameSavefileEntry) then return false end
+    local entry = ls.configPanel.renameSavefileEntry
+    local keepText = entry:getText()
+    entry:setText(newName)
+    local ok, after = withPanel(ls, key, info, function(cp) cp:onRenameSavefile() end)
+    entry:setText(keepText)
+    cache = nil
+    return ok and after and after.saveName == newName or false
+end
+
+--- Sets which character the save plays as (a player's sqlID, or -1 for a new character). True when done.
+function SA.setPlayer(key, info, sqlID)
+    local ok, err = pcall(setSavefilePlayer1, info.gameMode, info.saveName, sqlID)
+    if ok then return true end
+    if not refused(err) then return false end
+    local ls = loadScreen()
+    if not ls then return false end
+    -- the game's player pick, with the pick as its box would hand it over (its own new-character
+    -- button also presses Play, which ZeD does itself)
+    local pick = { selected = 1, getOptionData = function() return { sqlID = sqlID } end }
+    local okP = withPanel(ls, key, info, function(cp) cp:onPlayerSelected(pick) end)
+    cache = nil
+    return okP
+end
+
+--- Opens the save's folder on the desktop.
+function SA.showFolder(key)
+    local ok, err = pcall(function() showFolderInDesktop(getAbsoluteSaveFolderName(key)) end)
+    if ok or not refused(err) then return end
+    local ls = loadScreen()
+    if not ls then return end
+    SA.reread()
+    if not selectRow(ls, key) then return end
+    pcall(function() ls.configPanel:onBrowseFiles() end)
+end

@@ -856,8 +856,11 @@ function MM.refresh()
     local mode, world = MainScreen.latestSaveGameMode, MainScreen.latestSaveWorld
     if not (mode and world) then return end
     local key = mode .. getFileSeparator() .. world
-    local ok, info = pcall(getSaveInfo, key)
-    if not ok or type(info) ~= "table" then info = {} end
+    -- (42.23: where the game refuses these to mods, ZeD_SaveAccess reads them through its own Load screen)
+    local SA = ZeD.SaveAccess
+    if SA then SA.forget() end
+    local info = SA and SA.info(key) or nil
+    if type(info) ~= "table" then info = {} end
     local c = { key = key }
     c.title = MM.saveTitle(info.saveName or world, info.gameMode or mode)
     local who = nil
@@ -865,10 +868,9 @@ function MM.refresh()
     c.who = who
     c.dead = info.playerAlive == false
     c.where = MM.modeName(info.gameMode or mode) .. DOT .. MM.mapText(info.mapName)
-    local okP, played = pcall(getLastPlayedDate, key)
-    c.played = okP and played and ZeD.tr("UI_ZeD_MainMenu_LastPlayed", MM.playedText(played)) or nil
-    local okT, thumb = pcall(getTextureFromSaveDir, "thumb.png", key)
-    c.thumb = okT and thumb or nil
+    local played = SA and SA.lastPlayed(key) or nil
+    c.played = played and ZeD.tr("UI_ZeD_MainMenu_LastPlayed", MM.playedText(played)) or nil
+    c.thumb = SA and SA.thumb(key) or nil
     MM._cont = c
 end
 function MM.continueInfo() return MM._cont or nil end

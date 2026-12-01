@@ -25,6 +25,7 @@
 -- ============================================================================
 
 require "ZeD/ZeD_MainMenu"
+require "ZeD/ZeD_SaveAccess"
 require "ISUI/ISTextEntryBox"
 
 local MM = ZeD.MainMenu
@@ -39,6 +40,12 @@ local KV_LABEL_W, KV_ROW_H = 96, 20
 local ICON_W, ICON_H, ICON_COLS = 114, 128, 6
 
 local function ms() return MainScreen and MainScreen.instance end
+
+-- what ZeD_SaveAccess needs to know of a save to change it: its mode, its name and its players
+local function saveInfoOf(s)
+    local i = s.info or {}
+    return { gameMode = s.mode, saveName = s.saveName, playerAlive = i.playerAlive, players = i.players or {} }
+end
 
 --- Strip a rich-text string ("<LINE>", "<RGB:1,0,0>") to plain words.
 local function plain(s) return (tostring(s or ""):gsub("<[^>]*>", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")) end
@@ -215,18 +222,20 @@ end
 -- Reads every save the way vanilla's LoadGameScreen:setSaveGamesList does.
 function ZeD_MMLoad:readSaves()
     local saves = {}
+    local SA = ZeD.SaveAccess
+    SA.forget()   -- (42.23: read afresh through the game's Load screen where the game asks for that; ZeD_SaveAccess)
     local ok, dirs = pcall(getFullSaveDirectoryTable)
     for i, k in ipairs(ok and dirs or {}) do
-        local okI, info = pcall(getSaveInfo, k)
-        if okI and type(info) == "table" then
+        local info = SA.info(k)
+        if type(info) == "table" then
             local s = { key = k, order = i, info = info }
             s.mode = info.gameMode or tostring(k):match("^([^\\/]+)") or ""
             s.saveName = info.saveName or ""
             s.title = MM.saveTitle(s.saveName, s.mode)
             s.mapName = info.mapName
             s.activeMods = info.activeMods
-            local okP, played = pcall(getLastPlayedDate, k)
-            s.played = okP and MM.playedText(played) or ""
+            local played = SA.lastPlayed(k)
+            s.played = played and MM.playedText(played) or ""
             self:readPlayers(s)
             saves[#saves + 1] = s
         end
@@ -358,7 +367,7 @@ end
 function ZeD_MMLoad:delete()
     local s = self:deleteTarget()   -- (never the save picked since: a fold or a Find can move the pick) (QA B6-1)
     if not s then return end
-    pcall(deleteSave, s.key)
+    ZeD.SaveAccess.delete(s.key)
     self:setConfirm(false)
     -- vanilla keeps the main menu's Continue and Load in step with what is left
     local m = ms()
@@ -419,7 +428,7 @@ function ZeD_MMLoad:rename()
     local text = self.renameEntry:getText()
     if not self:renameValid(text) then return end
     local wasLatest = (MainScreen.latestSaveWorld == s.saveName and MainScreen.latestSaveGameMode == s.mode)
-    if renameSavefile(s.mode, s.saveName, text) then
+    if ZeD.SaveAccess.rename(s.key, saveInfoOf(s), text) then
         self.sel = s.mode .. getFileSeparator() .. text
         if wasLatest and ms() then ms():getLatestSave(); MM.refresh() end
     end
@@ -433,8 +442,7 @@ function ZeD_MMLoad:newPlayer()
     local s = self:selected()
     if not s or s.mode == "A Really CD DA" then return end
     if self:whyNot(s) then return end   -- (LJ12, Nov 27 2026: a save that cannot be played is never set to a new character)
-    -- (42.23 refuses this call to mods: then nothing plays, so the old character is never loaded by mistake)
-    if not pcall(setSavefilePlayer1, s.mode, s.saveName, -1) then return end
+    if not ZeD.SaveAccess.setPlayer(s.key, saveInfoOf(s), -1) then return end
     self:play()
 end
 
@@ -455,7 +463,7 @@ end
 
 function ZeD_MMLoad:openFolder()
     local s = self:selected()
-    if s then pcall(function() showFolderInDesktop(getAbsoluteSaveFolderName(s.key)) end) end
+    if s then ZeD.SaveAccess.showFolder(s.key) end
 end
 
 function ZeD_MMLoad:moreItems()
@@ -495,8 +503,9 @@ end
 
 function ZeD_MMLoad:pickPlayer(s, p)
     if not p then return end
-    if not pcall(setSavefilePlayer1, s.mode, s.saveName, p.sqlID) then return end   -- (refused to mods on 42.23)
-    local ok, info = pcall(getSaveInfo, s.key)
+    if not ZeD.SaveAccess.setPlayer(s.key, saveInfoOf(s), p.sqlID) then return end   -- (42.23: through the game's Load screen)
+    local info = ZeD.SaveAccess.info(s.key)
+    local ok = type(info) == "table"
     if ok and type(info) == "table" then s.info = info; self:readPlayers(s) end
 end
 
@@ -668,7 +677,7 @@ function ZeD_MMLoad:drawList(x, y, w, h)
                 local tsz = T.px(ROW_THUMB)
                 local tx, ty = x + T.px(8), ry + math.floor((rh - tsz) / 2)
                 if s.thumb == nil then
-                    local okT, t = pcall(getTextureFromSaveDir, "thumb.png", s.key)
+                    local okT, t = true, ZeD.SaveAccess.thumb(s.key)
                     s.thumb = (okT and t) or false
                 end
                 if s.thumb then self:drawTextureScaledAspect(s.thumb, tx, ty, tsz, tsz, 1, 1, 1, 1)
@@ -736,7 +745,7 @@ function ZeD_MMLoad:drawPreview(x, y, w, h)
     -- the picture: full width, cropped to its middle band
     local th = math.min(T.px(PREV_THUMB_H), iw, math.floor(h * 0.42))
     if s.thumb == nil then
-        local okT, t = pcall(getTextureFromSaveDir, "thumb.png", s.key)
+        local okT, t = true, ZeD.SaveAccess.thumb(s.key)
         s.thumb = (okT and t) or false
     end
     if s.thumb then
