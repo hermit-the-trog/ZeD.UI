@@ -873,7 +873,9 @@ function MM.refresh()
     c.where = MM.modeName(info.gameMode or mode) .. DOT .. MM.mapText(info.mapName)
     local played = SA and SA.lastPlayed(key) or nil
     c.played = played and ZeD.tr("UI_ZeD_MainMenu_LastPlayed", MM.playedText(played)) or nil
-    c.thumb = SA and SA.thumb(key) or nil
+    -- a failed picture never takes the menu down with it
+    local okT, th = pcall(function() return SA and SA.thumb(key) or nil end)
+    c.thumb = okT and th or nil
     MM._cont = c
 end
 function MM.continueInfo() return MM._cont or nil end

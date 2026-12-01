@@ -140,8 +140,11 @@ end
 SA.picName = picName
 
 local function picPath(key)
-    local doc = getCore and getCore():getMyDocumentFolder()
-    if not doc then return nil end
+    -- getMyDocumentFolder is static on Core (not on getCore()'s instance): the game's own screens call
+    -- Core.getMyDocumentFolder() (WorkshopSubmitScreen); the global form is the fallback
+    local ok, doc = pcall(function() return Core.getMyDocumentFolder() end)
+    if not ok or not doc then ok, doc = pcall(function() return getMyDocumentFolder() end) end
+    if not ok or not doc then return nil end
     return tostring(doc) .. getFileSeparator() .. "Screenshots" .. getFileSeparator() .. picName(key)
 end
 
