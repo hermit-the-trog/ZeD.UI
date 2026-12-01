@@ -8,7 +8,7 @@ Generated from the sweep. One row per key in `Translate/EN/UI.json`: the English
 - Only the pixel-face words are capitals: the action bar labels (READING, CHEWING) and the marks on the dash, watch and radio. They stay capitals in your language. Everything else in English is sentence case, one capital at the start and the rest in lower case (Next level, Show survey), for headings, column heads, tags, buttons and status words alike; write yours the way your language writes a heading or a button, not in capitals.
 - Where the game already has a phrase (body parts, exercise names, thermal views, Steam item states, farming states, short tags and column heads), ZeD uses the key of the game itself, so it arrives translated from the game files and is not listed here. A tag or column head arrives in whatever case the game text has, and ZeD sets it in sentence case.
 
-Total keys: 5307.
+Total keys: 5389.
 
 ## Areas
 
@@ -63,6 +63,7 @@ Total keys: 5307.
 - [Machine](#machine) (18)
 - [MainMenu](#mainmenu) (51)
 - [Map](#map) (81)
+- [Mem](#mem) (82)
 - [Meta](#meta) (8)
 - [MMHelp](#mmhelp) (58)
 - [MMWord](#mmword) (2)
@@ -2391,6 +2392,93 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Map_MarkTarget` | `Target` | Maps tab: name of the target mark (hover hint, and %1 of the mark help lines) | - |
 | `UI_ZeD_Map_MarkX` | `X` | Maps tab: name of the X mark (the letter X; hover hint, and %1 of the mark help lines) | - |
 | `UI_ZeD_Map_Unfold` | `Unfold` | Maps tab: hover hint of the unfold button (opens the map in a window of its own); the same button reads Fold while it is open | - |
+
+## Mem
+
+| Key | English | Where it shows | Max |
+|---|---|---|---|
+| `UI_ZeD_Mem_AskDelete` | `Delete the report on %1? It cannot be brought back.` | Desk In Memoriam band question before Delete; %1 = the character's name | - |
+| `UI_ZeD_Mem_Books` | `Books read` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Coords` | `%1 x %2` | Life Facts, Place of death when no town is known; %1 and %2 are map coordinates | 20 |
+| `UI_ZeD_Mem_Date` | `%1 %2, %3` | A date: %1 = the month name (the game's Sandbox_StartMonth_option), %2 = day, %3 = year | 24 |
+| `UI_ZeD_Mem_Days` | `%1 days` | The line under the name and the desk list: %1 = days survived (2 or more, or 0) | 14 |
+| `UI_ZeD_Mem_DaysSurvived` | `Days survived` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_FavWeapon` | `Favorite weapon` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_FirstDay` | `First day` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Fish` | `Fish landed` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Foot` | `Every number is from the game or ZeD's own count. ZeD keeps this report after the save is gone.` | Life Facts label, small print at the foot | - |
+| `UI_ZeD_Mem_Help` | `The run of a character who died, kept on this computer.` | In Memoriam window, help line | - |
+| `UI_ZeD_Mem_HelpCopy` | `Puts the story and the Life Facts on the clipboard as plain text.` | Help line for the button under the pointer | - |
+| `UI_ZeD_Mem_HelpDelete` | `Deletes this character's report from this computer.` | Help line for the button under the pointer | - |
+| `UI_ZeD_Mem_HelpOpen` | `Opens this character's report.` | Help line for the button under the pointer | - |
+| `UI_ZeD_Mem_HelpPay` | `Reads what this character did, written as an obituary.` | Help line for the button under the pointer | - |
+| `UI_ZeD_Mem_Infected` | `Infected at death` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Killed` | `%1 killed` | Desk list, second line of a row: %1 = zombies killed | 16 |
+| `UI_ZeD_Mem_LastDay` | `Last day` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Level` | `level` | Life Facts label, small column head over the skill levels | 10 |
+| `UI_ZeD_Mem_LifeFacts` | `Life Facts` | Life Facts label title (mirrors a nutrition label's "Nutrition Facts") | 20 |
+| `UI_ZeD_Mem_NoMatch` | `No one by that name.` | Desk In Memoriam list, when Find matches no one | - |
+| `UI_ZeD_Mem_NoOne` | `No one has died yet.` | Desk In Memoriam list, empty | - |
+| `UI_ZeD_Mem_Ob_Books_F` | `She read %1 books and magazines.` | Obituary sentence (about a woman); %1 = a count (2 or more) | - |
+| `UI_ZeD_Mem_Ob_Books_M` | `He read %1 books and magazines.` | Obituary sentence (about a man); %1 = a count (2 or more) | - |
+| `UI_ZeD_Mem_Ob_DayNone_F` | `She did not live to see a second day.` | Obituary sentence (about a woman) | - |
+| `UI_ZeD_Mem_Ob_DayNone_M` | `He did not live to see a second day.` | Obituary sentence (about a man) | - |
+| `UI_ZeD_Mem_Ob_DayOne_F` | `She lasted a single day.` | Obituary sentence (about a woman) | - |
+| `UI_ZeD_Mem_Ob_DayOne_M` | `He lasted a single day.` | Obituary sentence (about a man) | - |
+| `UI_ZeD_Mem_Ob_Days1_F` | `She lasted %1 days after it.` | Obituary sentence (about a woman); %1 = days (2 or more) | - |
+| `UI_ZeD_Mem_Ob_Days1_M` | `He lasted %1 days after it.` | Obituary sentence (about a man); %1 = days (2 or more) | - |
+| `UI_ZeD_Mem_Ob_Days2_F` | `She held out for %1 days.` | Obituary sentence (about a woman); %1 = days (2 or more) | - |
+| `UI_ZeD_Mem_Ob_Days2_M` | `He held out for %1 days.` | Obituary sentence (about a man); %1 = days (2 or more) | - |
+| `UI_ZeD_Mem_Ob_DiedNoTown_F` | `She died on %1.` | Obituary sentence (about a woman); %1 = a date | - |
+| `UI_ZeD_Mem_Ob_DiedNoTown_M` | `He died on %1.` | Obituary sentence (about a man); %1 = a date | - |
+| `UI_ZeD_Mem_Ob_Died_F` | `She died near %2 on %1.` | Obituary sentence (about a woman); %1 = a date, %2 = a town | - |
+| `UI_ZeD_Mem_Ob_Died_M` | `He died near %2 on %1.` | Obituary sentence (about a man); %1 = a date, %2 = a town | - |
+| `UI_ZeD_Mem_Ob_Fall_F` | `A fall killed her.` | Obituary sentence (about a woman) | - |
+| `UI_ZeD_Mem_Ob_Fall_M` | `A fall killed him.` | Obituary sentence (about a man) | - |
+| `UI_ZeD_Mem_Ob_Fav_F` | `Her favorite weapon was %1.` | Obituary sentence (about a woman); %1 = a weapon name | - |
+| `UI_ZeD_Mem_Ob_Fav_M` | `His favorite weapon was %1.` | Obituary sentence (about a man); %1 = a weapon name | - |
+| `UI_ZeD_Mem_Ob_Fish_F` | `She landed %1 fish.` | Obituary sentence (about a woman); %1 = a count (2 or more) | - |
+| `UI_ZeD_Mem_Ob_Fish_M` | `He landed %1 fish.` | Obituary sentence (about a man); %1 = a count (2 or more) | - |
+| `UI_ZeD_Mem_Ob_Infected_F` | `She was infected when she died.` | Obituary sentence (about a woman) | - |
+| `UI_ZeD_Mem_Ob_Infected_M` | `He was infected when he died.` | Obituary sentence (about a man) | - |
+| `UI_ZeD_Mem_Ob_Job1_F` | `%1 worked as %2 before the Knox Event.` | Obituary sentence (about a woman); %1 = full name, %2 = profession name | - |
+| `UI_ZeD_Mem_Ob_Job1_M` | `%1 worked as %2 before the Knox Event.` | Obituary sentence (about a man); %1 = full name, %2 = profession name | - |
+| `UI_ZeD_Mem_Ob_Job2_F` | `Before the Knox Event, %1 made a living as %2.` | Obituary sentence (about a woman); %1 = full name, %2 = profession name | - |
+| `UI_ZeD_Mem_Ob_Job2_M` | `Before the Knox Event, %1 made a living as %2.` | Obituary sentence (about a man); %1 = full name, %2 = profession name | - |
+| `UI_ZeD_Mem_Ob_KillNone_F` | `She never killed a zombie.` | Obituary sentence (about a woman) | - |
+| `UI_ZeD_Mem_Ob_KillNone_M` | `He never killed a zombie.` | Obituary sentence (about a man) | - |
+| `UI_ZeD_Mem_Ob_KillOne_F` | `She killed one zombie.` | Obituary sentence (about a woman) | - |
+| `UI_ZeD_Mem_Ob_KillOne_M` | `He killed one zombie.` | Obituary sentence (about a man) | - |
+| `UI_ZeD_Mem_Ob_Kills1_F` | `She put down %1 of the dead.` | Obituary sentence (about a woman); %1 = zombies killed (2 or more) | - |
+| `UI_ZeD_Mem_Ob_Kills1_M` | `He put down %1 of the dead.` | Obituary sentence (about a man); %1 = zombies killed (2 or more) | - |
+| `UI_ZeD_Mem_Ob_Kills2_F` | `She killed %1 zombies.` | Obituary sentence (about a woman); %1 = zombies killed (2 or more) | - |
+| `UI_ZeD_Mem_Ob_Kills2_M` | `He killed %1 zombies.` | Obituary sentence (about a man); %1 = zombies killed (2 or more) | - |
+| `UI_ZeD_Mem_Ob_KindShare` | `%1 accounted for %2 of them.` | Obituary sentence; %1 = a kind of kill (a weapon skill, Fire, Vehicle), %2 = how many of the kills | - |
+| `UI_ZeD_Mem_Ob_NoJob_F` | `%1 had no work when the Knox Event came.` | Obituary sentence (about a woman); %1 = full name | - |
+| `UI_ZeD_Mem_Ob_NoJob_M` | `%1 had no work when the Knox Event came.` | Obituary sentence (about a man); %1 = full name | - |
+| `UI_ZeD_Mem_Ob_Recipes_F` | `She knew %1 recipes.` | Obituary sentence (about a woman); %1 = a count (2 or more) | - |
+| `UI_ZeD_Mem_Ob_Recipes_M` | `He knew %1 recipes.` | Obituary sentence (about a man); %1 = a count (2 or more) | - |
+| `UI_ZeD_Mem_Ob_Skill1_F` | `She was best at %1, level %2 by the end.` | Obituary sentence (about a woman); %1 = skill, %2 = level | - |
+| `UI_ZeD_Mem_Ob_Skill1_M` | `He was best at %1, level %2 by the end.` | Obituary sentence (about a man); %1 = skill, %2 = level | - |
+| `UI_ZeD_Mem_Ob_Skill2_F` | `Of everything she learned, %1 went furthest: level %2.` | Obituary sentence (about a woman); %1 = skill, %2 = level | - |
+| `UI_ZeD_Mem_Ob_Skill2_M` | `Of everything he learned, %1 went furthest: level %2.` | Obituary sentence (about a man); %1 = skill, %2 = level | - |
+| `UI_ZeD_Mem_OfRemembered` | `%1 of %2 remembered` | In Memoriam window band: this report is %1 of the %2 kept | 30 |
+| `UI_ZeD_Mem_OneDay` | `1 day` | The same for exactly one day | 14 |
+| `UI_ZeD_Mem_OtherReading` | `Other reading` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Pay` | `Pay your respects` | Death screen button, left of Shut down | 24 |
+| `UI_ZeD_Mem_Place` | `Place of death` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Profession` | `Profession` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Recipes` | `Recipes known` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Remembered` | `%1 remembered` | Desk In Memoriam list band: %1 reports kept | 24 |
+| `UI_ZeD_Mem_Serving` | `Serving: one survivor` | Life Facts label, small line under the title (a joke on "Serving size") | 36 |
+| `UI_ZeD_Mem_SkillBooks` | `Skill books` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Skills` | `Skills` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Span` | `%1 to %2` | The line under the name: %1 = first day, %2 = last day (both dates) | - |
+| `UI_ZeD_Mem_SurvivorsKilled` | `Survivors killed` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Title` | `In Memoriam` | In Memoriam window title, the desk icon and ZeD menu item, and the small heading over the name (drawn in capitals) | 24 |
+| `UI_ZeD_Mem_Traits` | `Traits` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_Weight` | `Weight at death` | Life Facts label row | 28 |
+| `UI_ZeD_Mem_ZombiesKilled` | `Zombies killed` | Life Facts label row | 28 |
 
 ## Meta
 

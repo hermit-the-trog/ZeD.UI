@@ -18,7 +18,8 @@
 -- CletusWorks (the notepad), ProtoPOP3 Mail and the Documents folder (the
 -- notes, ZeD_MainMenuDocs.lua), columns to the right when one fills and never
 -- over the right column. ZeD_MainMenuNotes.lua builds that list
--- (MM.leftItems); ZeD_MainMenuMail.lua adds Mail to it through MM.leftApps.
+-- (MM.leftItems); ZeD_MainMenuMail.lua adds Mail to it through MM.leftApps, ZeD_MainMenuMemoriam.lua
+-- the In Memoriam gravestone after it.
 --
 -- The Trash opens a small window holding one file: the Computer itself (the
 -- old desktop joke of dragging the computer to the trash). Empty trash throws
@@ -72,7 +73,7 @@ local TRASH = { id = "trash", label = "UI_ZeD_Desktop_Trash", open = function() 
 -- later than their plain-text names would: they are asked for now, the menu's wake-up
 -- waits for them with the desk's own pictures, and a cell draws its name only once its
 -- picture is in, so the two always arrive together
-local ICON_IDS = { "pz", "newgame", "load", "join", "options", "mods", "uploader", "trash", "computer", "cletusworks", "note", "mail", "documents" }
+local ICON_IDS = { "pz", "newgame", "load", "join", "options", "mods", "uploader", "trash", "computer", "cletusworks", "note", "mail", "documents", "memoriam" }
 pcall(function() for _, n in ipairs(ICON_IDS) do Texture.getSharedTexture(ICON_DIR .. n .. ".png", NEAREST) end end)
 local function iconReady(t)
     if not t then return true end

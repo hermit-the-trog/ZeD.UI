@@ -20,6 +20,9 @@
 -- back here.
 -- Controller: A Restart, X Main menu, B Shut down (vanilla's own mapping);
 -- asking, A Shut down, B Cancel. Return presses the default.
+-- Pay your respects (punch list 278), at the left of the row when the death left a report (ZeD_InMemoriam.lua):
+-- the In Memoriam window over this alert (ZeD_InMemoriamView.lua); closing it comes back here. On the controller
+-- Left and Right walk the row's buttons and A presses the one walked to; before any walk A is still Restart.
 -- Vanilla's methods are kept once in ISPostDeathUI._zedOrig, so a Lua reload
 -- never wraps the wrapper. While ZeD's safe mode is on, the screen is
 -- vanilla's again: its three buttons (built the first time they are needed),
@@ -31,6 +34,8 @@ require "ISUI/ISPostDeathUI"
 require "ZeD/SafeMode"
 require "ZeD/Tr"
 require "ZeD/KillTracker"
+require "ZeD/ZeD_InMemoriam"
+require "ZeD/ZeD_InMemoriamView"
 
 if not ISPostDeathUI then return end
 
@@ -54,8 +59,17 @@ ISPostDeathUI._zedOrig = ISPostDeathUI._zedOrig or {
     onJoypadDown             = ISPostDeathUI.onJoypadDown,       -- ISPanelJoypad's (inherited)
     onJoypadDirUp            = ISPostDeathUI.onJoypadDirUp,      -- ISPanelJoypad's (inherited)
     onJoypadDirDown          = ISPostDeathUI.onJoypadDirDown,    -- ISPanelJoypad's (inherited)
+    onJoypadDirLeft          = ISPostDeathUI.onJoypadDirLeft,    -- ISPanelJoypad's (inherited)
+    onJoypadDirRight         = ISPostDeathUI.onJoypadDirRight,   -- ISPanelJoypad's (inherited)
+    _dirLR                   = true,
 }
 local O = ISPostDeathUI._zedOrig
+-- (a table kept from before Left and Right were wrapped gets them once: ISPostDeathUI's are still vanilla's then)
+if not O._dirLR then
+    O._dirLR = true
+    O.onJoypadDirLeft = ISPostDeathUI.onJoypadDirLeft
+    O.onJoypadDirRight = ISPostDeathUI.onJoypadDirRight
+end
 
 -- The screen handed to vanilla: its buttons built (ZeD's alert builds none) or
 -- shown again, its size and place vanilla's, the controller on its buttons.
@@ -161,7 +175,17 @@ function D.capture(playerObj)
     rec.last = e and e.text or nil
     D.records[pn] = rec
 end
-Events.OnPlayerDeath.Add(function(playerObj) pcall(D.capture, playerObj) end)
+-- (punch list 278: the In Memoriam report is made and kept in the same moment; the record holds it for the button)
+local function keepReport(playerObj)
+    local rep = ZeD.InMemoriam and ZeD.InMemoriam.record(playerObj)
+    local rec = D.records[playerObj:getPlayerNum()]
+    if rep and rec then rec.mem = rep end
+end
+Events.OnPlayerDeath.Add(function(playerObj)
+    pcall(D.capture, playerObj)
+    local ok, err = pcall(keepReport, playerObj)
+    if not ok then print("[ZeD] In Memoriam: the report was not kept: " .. tostring(err)) end
+end)
 
 -- ---------------------------------------------------------------------------
 -- THE GRAVESTONE: a 32 x 32, 1-bit System 7 icon, stored as runs of black
@@ -309,6 +333,62 @@ function ISPostDeathUI:zedAsk() if self:zedRules().quit then self._asking = true
 function ISPostDeathUI:zedCancel() self._asking = false end
 function ISPostDeathUI:zedShutDown() self._asking = false; self:onConfirmQuitToDesktop({ internal = "YES" }) end
 
+-- Pay your respects: the report over the alert; closing it brings the controller back to this button
+function ISPostDeathUI:zedRespects()
+    local rec = D.records[self.playerIndex]
+    if not (rec and rec.mem and ZeD.InMemoriamWin) then return end
+    local pad = self.joyfocus ~= nil
+    ZeD.InMemoriamWin.open(rec.mem, self.playerIndex, function()
+        if pad then self._joyFocusId = "respects" end
+    end)
+end
+
+-- the row's buttons that answer now, left to right, as { id, fn }
+function ISPostDeathUI:zedRow()
+    local rules = self:zedRules()
+    local rec = D.records[self.playerIndex]
+    local row = {}
+    if rec and rec.mem then row[#row + 1] = { "respects", function() self:zedRespects() end } end
+    if rules.quit then row[#row + 1] = { "quit", function() self:zedAsk() end } end
+    if rules.exit then row[#row + 1] = { "menu", function() self:zedMenu() end } end
+    if rules.respawnEnabled then row[#row + 1] = { "restart", function() self:zedRestart() end } end
+    return row
+end
+
+-- Left / Right on the controller: the next button that way. The first press lands on Restart (the default, as A
+-- would press it), or for Left straight on the button left of it.
+function ISPostDeathUI:zedWalk(d)
+    local row = self:zedRow()
+    if #row == 0 then return end
+    local at = nil
+    for i, b in ipairs(row) do if b[1] == self._joyFocusId then at = i end end
+    if not at then
+        at = #row
+        for i, b in ipairs(row) do if b[1] == "restart" then at = i end end
+        if d > 0 then
+            self._joyFocusId = row[at][1]
+            pcall(function() ZeD.uiSound("UISelectListItem") end)
+            return
+        end
+    end
+    local n = math.max(1, math.min(#row, at + d))
+    if row[n][1] ~= self._joyFocusId then
+        self._joyFocusId = row[n][1]
+        pcall(function() ZeD.uiSound("UISelectListItem") end)
+    end
+end
+
+-- A: the button walked to, else Restart (vanilla's A)
+function ISPostDeathUI:zedPressFocused()
+    local id = self._joyFocusId
+    if id then
+        for _, b in ipairs(self:zedRow()) do
+            if b[1] == id then pcall(function() ZeD.uiSound("UIActivateButton") end); b[2](); return end
+        end
+    end
+    self:zedRestart()
+end
+
 -- ---------------------------------------------------------------------------
 -- vanilla's panel, drawn by ZeD
 -- ---------------------------------------------------------------------------
@@ -433,6 +513,8 @@ function ISPostDeathUI:prerender()
         if rules.respawn then labels[#labels + 1] = { "restart", ZeD.tr("UI_ZeD_Death_Restart"), true, rules.respawnEnabled, function() self:zedRestart() end } end
         labels[#labels + 1] = { "menu", ZeD.tr("UI_ZeD_Death_MainMenu"), false, rules.exit, function() self:zedMenu() end }
         labels[#labels + 1] = { "quit", ZeD.tr("UI_ZeD_Death_ShutDown"), false, rules.quit, function() self:zedAsk() end }
+        -- (punch list 278: at the left of the row, a plain button, never the default)
+        if rec.mem then labels[#labels + 1] = { "respects", ZeD.tr("UI_ZeD_Mem_Pay"), false, true, function() self:zedRespects() end } end
         local x = right
         for _, b in ipairs(labels) do
             local wdt = bw(b[2])
@@ -513,7 +595,7 @@ function ISPostDeathUI:onJoypadDown(button, joypadData)
         if button == Joypad.AButton then self:zedShutDown() elseif button == Joypad.BButton then self:zedCancel() end
         return
     end
-    if button == Joypad.AButton then self:zedRestart()
+    if button == Joypad.AButton then self:zedPressFocused()
     elseif button == Joypad.XButton then self:zedMenu()
     elseif button == Joypad.BButton then self:zedAsk() end
 end
@@ -526,10 +608,21 @@ function ISPostDeathUI:onJoypadDirDown(joypadData)
     if self._listRect then self._listScroll = math.min(self._listRect.max, (self._listScroll or 0) + ZeD.T.px(18)) end
 end
 
+function ISPostDeathUI:onJoypadDirLeft(joypadData)
+    if vanilla(self) then if O.onJoypadDirLeft then return O.onJoypadDirLeft(self, joypadData) end; return end
+    if self.waitOver and not self._asking then self:zedWalk(-1) end
+end
+function ISPostDeathUI:onJoypadDirRight(joypadData)
+    if vanilla(self) then if O.onJoypadDirRight then return O.onJoypadDirRight(self, joypadData) end; return end
+    if self.waitOver and not self._asking then self:zedWalk(1) end
+end
+
 -- Return presses the default (Restart; asking, Shut down); Escape answers no
 -- (vanilla's screen has no keys: none in safe mode)
 Events.OnKeyPressed.Add(function(key)
     if ZeD.Safe.on() then return end
+    -- (the In Memoriam window up, or just closed by this same key: the key was its own)
+    if ZeD.InMemoriamWin and ZeD.InMemoriamWin.isOpen() then return end
     for _, ui in pairs(ISPostDeathUI.instance or {}) do
         if ui and ui.waitOver and ui:isReallyVisible() then
             if key == Keyboard.KEY_RETURN then
