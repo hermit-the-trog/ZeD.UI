@@ -775,6 +775,11 @@ ZeD.ContextIcons = {
     ["ContextMenu_Generator"]                     = "power",
     ["ContextMenu_GeneratorPlug"]                 = "plug-circle-bolt",
     ["ContextMenu_GeneratorUnplug"]               = "plug-circle-minus",
+    -- (42.23) a fridge or freezer on a generator: Unplug / Plug In
+    ["ContextMenu_Unplug"]                        = "plug-circle-minus",
+    ["ContextMenu_PlugIn"]                        = "plug-circle-bolt",
+    -- (42.23) Chamber %1 (a round by hand, the gun's radial and its menu)
+    ["IGUI_FirearmRadial_ChamberRound"]           = "angle-double-small-up",
     ["ContextMenu_GeneratorFix"]                  = "wrench-alt",
 
     -- SAFEHOUSE / CLAIMS

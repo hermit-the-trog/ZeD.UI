@@ -1047,7 +1047,17 @@ function FT.versionLines()
     end
     local cheats = getCheatTypes()
     for i = 0, cheats:size() - 1 do
-        if chr:isCheatSet(cheats:get(i)) then n = n + 1 end
+        -- (42.23) the game's version mark (ISVersionWaterMark's isCheatActive) reads god mode, invisible and no
+        -- clip from the character's own switches, the rest from isCheatSet; ask the same so the count matches
+        local c = cheats:get(i)
+        local on = false
+        pcall(function()
+            if CheatType and c == CheatType.GOD_MODE then on = chr:isGodMod()
+            elseif CheatType and c == CheatType.INVISIBLE then on = chr:isInvisible()
+            elseif CheatType and c == CheatType.NO_CLIP then on = chr:isNoClip()
+            else on = chr:isCheatSet(c) end
+        end)
+        if on then n = n + 1 end
     end
     FT._vlN = n
     return n

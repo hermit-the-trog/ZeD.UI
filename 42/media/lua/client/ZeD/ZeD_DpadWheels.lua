@@ -1835,6 +1835,20 @@ function H.chat(p, pn)
     return { detail = tr("UI_ZeD_Wheel_ChatDetail"), run = function() ISChat.instance:focus() end }
 end
 function H.safety(p, pn)
+    -- (42.23) the game's own switch (Player.lua, also its Back wheel's PvP slice): on a server with the safety
+    -- system, and in split screen with two or more players, where it turns co-op PvP on and off
+    if Player and Player.canToggleSafety and Player.toggleSafety then
+        if not safe(function() return Player.canToggleSafety() end) then return { off = tr("UI_ZeD_Wheel_NoSafetyHere") } end
+        if not isClient() then
+            local pvp = safe(function() return IsoPlayer.getCoopPVP() end)
+            return { detail = getText(pvp and "UI_Off" or "UI_On"), run = function() Player.toggleSafety() end }
+        end
+        local s = p:getSafety()
+        local allowed = safe(function() return s:isToggleAllowed() end)
+        return { detail = getText(safe(function() return s:isEnabled() end) and "UI_On" or "UI_Off"),
+                 run = allowed and function() Player.toggleSafety() end or nil,
+                 off = (not allowed) and tr("UI_ZeD_Wheel_SafetyWait") or nil }
+    end
     if not (isClient() and safe(function() return getServerOptions():getBoolean("SafetySystem") end)) then return { off = tr("UI_ZeD_Wheel_NoSafetyHere") } end
     local s = p:getSafety()
     local allowed = safe(function() return s:isToggleAllowed() end)

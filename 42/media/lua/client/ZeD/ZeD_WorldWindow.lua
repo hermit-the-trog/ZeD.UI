@@ -3133,6 +3133,14 @@ local function buildWorldContainers(playerObj)
                                         -- a container renamed the game's way shows its own name (ISInventoryPage) (L1-7)
                                         local custom = container.getCustomName and container:getCustomName()
                                         if custom then title = custom end
+                                        -- (42.23) a fridge or freezer unplugged from the generator says so after its
+                                        -- name, as the game's loot window does (ISInventoryPage.refreshBackpacks)
+                                        pcall(function()
+                                            if o.canUnplug and o:canUnplug() and o:isUnplugged() then
+                                                local w = getTextOrNull("ContextMenu_Unplugged")
+                                                if w then title = title .. " " .. w end
+                                            end
+                                        end)
 
                                         local locked = false
                                         if instanceof(o, "IsoThumpable") then
