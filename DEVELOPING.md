@@ -249,7 +249,7 @@ the game's 42.23 Pre-Release, on Nov 30 2026 (tag `v1.0.1-unstable1`, 6af28e5ea)
 1. Write the change note, `ZeDUI/workshop/changenote_unstable_<version>.txt`, and
    update the page's "It contains" line in `ZeDUI/workshop/unstable_1.0.bbcode` if
    the build is for something new.
-2. Run the release test and commit everything that should go up.
+2. QA runs the release test; commit everything that should go up.
 3. Stage: `pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder
    ZeD-GUI-Unstable -Version <version>` fills `Zomboid/Workshop/ZeD-GUI-Unstable/Contents`.
    `-Version` stamps `modversion=` in the staged `mod.info` only; the repository's
@@ -259,8 +259,8 @@ the game's 42.23 Pre-Release, on Nov 30 2026 (tag `v1.0.1-unstable1`, 6af28e5ea)
    animated cover, the Unstable page with its link to 1.0 filled in, the change note
    and visibility 0, Public, through SteamCMD.
 5. Afterwards: `release_1_0.py verify` should read the item Public; move the stage out
-   of `Zomboid/Workshop` (the staged copy shadows the dev mod), tag the commit
-   `v<version>` and push the tag.
+   of `Zomboid/Workshop` (the game lists anything there as a mod, and QA's runner
+   won't start while it is there); tag the commit `v<version>` and push the tag.
 
 ## Habits that keep the project safe
 

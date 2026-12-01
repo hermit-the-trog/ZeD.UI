@@ -23,8 +23,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
   the change note and gives the go.
-- Build has asked Hermit whether he edited ZeD-GUI 1.0's page on Steam: `release_1_0.py verify` finds the live page no
-  longer matches `ZeDUI/workshop/description_1.0_v3.bbcode`. If he did, the repo copy should take his text.
+- When Hermit edits a page on Steam, copy his text into the page file so `release_1_0.py verify` keeps matching (his
+  Nov 30 edit to the 1.0 page's compatibility line is in `description_1.0_v3.bbcode`, 4dc0c78ca).
 - Hermit posts the question for The Indie Stone, `ZeDUI/workshop/tis_question_42_23_saves.txt`; its answer may settle
   punch list 275 (a chat color picked in ZeD's chat isn't kept on 42.23).
 - After-1.0 work in the project memory: ZeD's own map drawing; ModSupport for KillCount, Map Legend UI, Authentic Z,

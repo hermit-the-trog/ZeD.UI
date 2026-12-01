@@ -54,13 +54,13 @@ page now says it contains 1.0, made to run on the 42.23 Pre-Release too. The sta
 - Done Nov 30: `CHANGELOG_1.0.md` at the repository root lists every change in 1.0 in plain words; the 1.0 change note
   on Steam and `ZeDUI/workshop/changenote_1.0.0.txt` end with a link to it (1988ce46c).
 - Still open: Compatibility and the Conflicts list stay off ZeD-GUI's page until Hermit has signed off each mod.
-- Asked of Hermit (Build, Nov 30): `release_1_0.py verify` finds that ZeD-GUI 1.0's live page (3848838351) no longer
-  matches `ZeDUI/workshop/description_1.0_v3.bbcode`, unchanged since release day, so the page was edited on Steam
-  after the release, perhaps by Hermit [check].
+- Done Nov 30: Hermit changed one line of ZeD-GUI 1.0's page on Steam after the release, the compatibility request
+  (tell him what's broken in the Compatibility discussion or the comments, with specifics). The page file carries it
+  (4dc0c78ca), and `release_1_0.py verify` reads all four items Public with matching pages.
 
 ## What went up in 1.0
 
-- ZeD-GUI's page, Hermit's revision: `ZeDUI/workshop/description_1.0_v3.bbcode` (2f8cabb5c), with its five pictures
+- ZeD-GUI's page, Hermit's revision: `ZeDUI/workshop/description_1.0_v3.bbcode` (2f8cabb5c; his Steam edit, 4dc0c78ca), with its five pictures
   `ZeDUI/workshop/description_img/*_1_0.jpg` from `ZeDUI/workshop/showcase/make_showcase_1_0.py` (b822c3327).
 - The change notes: `ZeDUI/workshop/changenote_1.0.0.txt` and `addons/loadouts_changenote_1.0.0.txt` (5f31b9bea).
 - ZeD-GUI's six discussion threads (`ZeDUI/workshop/steam_threads_1.0/`), Bug reports pinned.
