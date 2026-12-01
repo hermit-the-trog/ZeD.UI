@@ -1235,6 +1235,12 @@ local function pickWorldObject(list)
         local obj = worldGet(list, i)
         if obj then
             local name = safeCall(obj, "getName") or safeCall(obj, "getObjectName")
+            -- (QA, Nov 30 2026) an item on the ground answers the class's placeholder "WorldInventoryItem": its
+            -- item's own name instead
+            if name == "WorldInventoryItem" or name == "IsoWorldInventoryObject" then
+                local it = safeCall(obj, "getItem")
+                name = it and safeCall(it, "getDisplayName") or nil
+            end
             if name and name ~= "" and name ~= "null" and name ~= "IsoObject" then
                 return obj, name
             end
