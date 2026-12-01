@@ -1602,8 +1602,6 @@
     "UI_ZeD_Meta_PagesRead": "%1 / %2 หน้า",
     "UI_ZeD_Meta_Ripe": "สุก",
     "UI_ZeD_Meta_Wet": "เปียก %1%%",
-    "UI_ZeD_Modal_Confirm": "ยืนยัน",
-    "UI_ZeD_Modal_Warning": "คำเตือน",
     "UI_ZeD_Mods_AlsoOff": "ปิดอย่างอื่นด้วย (ต้องใช้ม็อดนี้): %1",
     "UI_ZeD_Mods_AlsoOn": "เปิดอย่างอื่นด้วย (ที่ต้องใช้): %1",
     "UI_ZeD_Mods_AndMore": "%1 และอีก %2",

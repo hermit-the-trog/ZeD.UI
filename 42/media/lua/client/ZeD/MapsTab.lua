@@ -677,7 +677,6 @@ function ZeD.MapsTab.setStyle(win, style)
     mp:requestStyle(style)
     pcall(function() ZeD.uiSound("UIActivateTab") end)
 end
-function ZeD.MapsTab.setPaper(win, paper) ZeD.MapsTab.setStyle(win, paper and "paper" or "survey") end
 
 -- Shared annotation placement — used by both mouse LMB and gamepad A-press.
 -- uiX / uiY are panel-local pixel coordinates inside the map panel. Returns
@@ -2290,8 +2289,6 @@ end
 -- the cursor sits at the margin and the map scrolls underneath (classic
 -- "scrolloff" pattern).
 
-local MAP_GP_STEP_PX       = 6    -- cursor pixels per D-pad press (held: speeds up to MAP_GP_STEP_MAX)
-local MAP_GP_STEP_MAX      = 40   -- cursor pixels per press once the D-pad has been held a while
 local MAP_GP_STICK_PX_S    = 900  -- cursor pixels a second with the left stick fully over
 local MAP_GP_STICK_DEAD    = 0.22 -- left stick dead zone
 local MAP_GP_ZOOM_EVERY_MS = 110  -- one zoom step this often while a trigger is pulled
@@ -2392,18 +2389,6 @@ function ZeD.MapsTab.gpContextMenuAtCursor(win)
         mp:getAbsoluteX() + mp._gpCursorX,
         mp:getAbsoluteY() + mp._gpCursorY,
         hit.sym, hit.api, true)
-end
-
--- Step per D-pad press: small for a tap, growing while the D-pad is held
--- (presses closer than 250 ms apart are the hold's repeats).
-local _gpStep = { t = 0, n = 0 }
-function ZeD.MapsTab.gpCursorStep()
-    local T = ZeD.T
-    local now = getTimestampMs()
-    if now - _gpStep.t < 250 then _gpStep.n = _gpStep.n + 1 else _gpStep.n = 0 end
-    _gpStep.t = now
-    local px = math.min(MAP_GP_STEP_MAX, MAP_GP_STEP_PX + _gpStep.n * 3)
-    return T.px(px)
 end
 
 -- Zoom the map one step on the controller's cursor (dir -1 in, +1 out: the

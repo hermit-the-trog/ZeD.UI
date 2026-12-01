@@ -1602,8 +1602,6 @@
     "UI_ZeD_Meta_PagesRead": "%1 / %2 sivua",
     "UI_ZeD_Meta_Ripe": "Kypsä",
     "UI_ZeD_Meta_Wet": "märkä %1%%",
-    "UI_ZeD_Modal_Confirm": "Vahvista",
-    "UI_ZeD_Modal_Warning": "Varoitus",
     "UI_ZeD_Mods_AlsoOff": "Myös laitettu pois päältä (tarvitsee sitä): %1",
     "UI_ZeD_Mods_AlsoOn": "Myös laitettu päälle (tarvittu): %1",
     "UI_ZeD_Mods_AndMore": "%1 ja %2 muuta",

@@ -1602,8 +1602,6 @@
     "UI_ZeD_Meta_PagesRead": "%1 / %2 halaman",
     "UI_ZeD_Meta_Ripe": "Matang",
     "UI_ZeD_Meta_Wet": "basah %1%%",
-    "UI_ZeD_Modal_Confirm": "Konfirmasi",
-    "UI_ZeD_Modal_Warning": "Peringatan",
     "UI_ZeD_Mods_AlsoOff": "Ikut dimatikan (membutuhkannya): %1",
     "UI_ZeD_Mods_AlsoOn": "Ikut dihidupkan (dibutuhkan): %1",
     "UI_ZeD_Mods_AndMore": "%1 dan %2 lagi",

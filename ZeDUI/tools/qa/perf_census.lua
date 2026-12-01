@@ -159,8 +159,7 @@ S.step(2, function()
                          "drawTextureTiled", "drawTextureTiledX", "drawTextureTiledY", "setStencilRect", "drawLine2" }) do wrapEl(n) end
     -- the ZeD classes' own lean draw calls (Overrides/TextScale.lua), counted the same way
     for _, cn in ipairs({ "ZeD_Panel", "ZeD_Window", "ZeD_Button", "ZeD_TextInput", "ZeD_TextEntry", "ZeD_SearchField", "ZeD_Tooltip",
-                          "ZeD_ScrollList", "ZeD_ScrollPanel", "ZeD_ZoneList", "ZeD_Dropdown", "ZeD_Modal", "ZeD_TabPanel", "ZeD_ItemGrid",
-                          "ZeD_ItemCard", "ZeD_BodyFigure", "ZeD_ContextMenu", "ZeD_ContextList", "ZeD_Dashboard", "ZeD_Watch",
+                          "ZeD_Dropdown", "ZeD_ItemCard", "ZeD_BodyFigure", "ZeD_ContextMenu", "ZeD_ContextList", "ZeD_Dashboard", "ZeD_Watch",
                           "ZeD_ObjectCard", "ZeD_FurnitureChip", "ZeD_MMBar", "ZeD_MMDrop", "ZeD_MMIcons" }) do
         local cls = _G[cn]
         if type(cls) == "table" then

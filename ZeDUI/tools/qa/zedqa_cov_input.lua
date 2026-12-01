@@ -11,8 +11,8 @@
 -- WHAT IT CHECKS
 --  Pad action map (Input/ActionMap.lua): every engine button object (JoypadButton.*, what the game hands a window's
 --   onJoypadDown) maps to the pad spec's actions, each D-pad direction to its two; Joypad.AButton is the engine's
---   object, not a number (the 42.17 trap); the keys map to theirs, an unbound key and a key name to nothing;
---   getBinding per mode; getHoldConfig for Y (400 ms, tap and hold actions) and its 400 against the gp.holdMs token
+--   object, not a number (the 42.17 trap);
+--   getBinding; getHoldConfig for Y (400 ms, tap and hold actions) and its 400 against the gp.holdMs token
 --   FocusManager really times Y with; rebuild() picks up an action added to the table and one taken out; the lists
 --   handed out are copies. Then the real pad path: the focused window's onJoypadDown(RB) moves the pad to the World
 --   window, LB back to the Character window, a press on the window that does not hold the pad does nothing, and L3
@@ -96,12 +96,11 @@ local ICONS = { "invBtn", "healthBtn", "craftingBtn", "buildBtn", "movableBtn", 
 local LEAN_NAMES = { "drawRect", "drawRectBorder", "drawText", "drawTextureScaled", "drawTextureScaledAspect" }
 -- (Overrides/TextScale.lua's list of classes flagged zedScaled)
 local ZED_CLASSES = { "ZeD_Panel", "ZeD_Window", "ZeD_Button", "ZeD_TextInput", "ZeD_TextEntry", "ZeD_SearchField",
-    "ZeD_Tooltip", "ZeD_ScrollList", "ZeD_ScrollPanel", "ZeD_ZoneList", "ZeD_Dropdown", "ZeD_Modal", "ZeD_TabPanel",
-    "ZeD_ItemGrid", "ZeD_ItemCard", "ZeD_BodyFigure", "ZeD_ContextMenu", "ZeD_ContextList", "ZeD_Dashboard", "ZeD_Watch",
+    "ZeD_Tooltip", "ZeD_Dropdown", "ZeD_ItemCard", "ZeD_BodyFigure", "ZeD_ContextMenu", "ZeD_ContextList", "ZeD_Dashboard", "ZeD_Watch",
     "ZeD_ObjectCard", "ZeD_FurnitureChip", "ZeD_MMBar", "ZeD_MMDrop", "ZeD_MMIcons" }
 local SPEC_ACTIONS = { "confirm", "cancel", "nav_up", "nav_down", "nav_left", "nav_right", "window_prev", "window_next",
     "window_control", "layout_mode", "context_menu", "strip_hotbar", "strip_social", "strip_contextual", "strip_favorites",
-    "list_sort", "list_view", "inspect" }
+    "list_sort", "list_view" }
 -- the engine's button objects (JoypadButton.<name>) and what the pad spec gives each
 local PADMAP = {
     { "A", "confirm" }, { "B", "cancel" }, { "X", "context_menu" }, { "Y", "window_control" },
@@ -110,8 +109,6 @@ local PADMAP = {
     { "DPadUp", "nav_up strip_hotbar" }, { "DPadDown", "nav_down strip_social" },
     { "DPadLeft", "nav_left strip_contextual" }, { "DPadRight", "nav_right strip_favorites" },
 }
-local KEYMAP = { { "KEY_RETURN", "confirm" }, { "KEY_ESCAPE", "cancel" }, { "KEY_UP", "nav_up" }, { "KEY_DOWN", "nav_down" },
-                 { "KEY_LEFT", "nav_left" }, { "KEY_RIGHT", "nav_right" }, { "KEY_I", "inspect" } }
 
 -- the run's state: the stand-in bumpers (lb, rb) and pad data (jd), the stand-in controller (fc), the mode events seen
 local S = { lb = false, rb = false, jd = { id = 0 }, deadline = 0, events = {}, nEv = 0, tSw = 0, finished = false }
@@ -486,7 +483,7 @@ step(1, function()
     local missing, n = {}, 0
     for _, id in ipairs(SPEC_ACTIONS) do if not A[id] then missing[#missing + 1] = id end end
     for _ in pairs(A) do n = n + 1 end
-    check(#missing == 0, "action map: the pad spec's 18 actions are all in the table (" .. n .. " entries)", table.concat(missing, " "), "none missing")
+    check(#missing == 0, "action map: the pad spec's 17 actions are all in the table (" .. n .. " entries)", table.concat(missing, " "), "none missing")
     for _, e in ipairs(PADMAP) do
         local obj = O.jb[e[1]]
         if obj == nil then
@@ -502,19 +499,7 @@ step(1, function()
         "action map: Joypad.AButton, what the engine dispatches, is the engine's A object (not a number) and maps to confirm", got, "userdata confirm")
 end)
 step(1, function()
-    for _, e in ipairs(KEYMAP) do
-        local code = Keyboard[e[1]]
-        local got = norm(code and Act.fromKey(code))
-        check(got == e[2], "action map: key " .. e[1] .. " maps to " .. e[2], got, e[2])
-    end
-    S.freeKey = freeKey()
-    if S.freeKey then
-        local got = norm(Act.fromKey(S.freeKey))
-        check(got == "(none)", "action map: an unbound key (" .. tostring(S.freeKey) .. ") maps to nothing", got, "(none)")
-    else
-        skip("action map: an unbound key", "F13 to F18 are all bound")
-    end
-    check(Act.fromKey("Return") == nil, "action map: a key name in place of a key code maps to nothing", norm(Act.fromKey("Return")), "(none)")
+    S.freeKey = freeKey()   -- (an unbound key, for the input mode detector's checks below)
     local gy = norm(Act.fromGamepadButton("Y"))
     check(gy == "window_control", "action map: the spec name \"Y\" maps as the engine's Y does", gy, "window_control")
     local l1 = Act.fromGamepadButton(O.jb.DPadUp)
@@ -523,9 +508,9 @@ step(1, function()
     check(l2 == "nav_up strip_hotbar", "action map: a list handed out is a copy (changing it leaves the map as it was)", l2, "nav_up strip_hotbar")
     Act.rebuild()   -- (were it not a copy, the map is whole again from the table)
     local B = Act.getBinding
-    local gb = tostring(B("confirm", "kbm")) .. " " .. tostring(B("confirm", "gamepad")) .. " " .. tostring(B("context_menu", "kbm")) .. " " .. tostring(B("window_prev", "kbm"))
-    check(gb == "Return A MouseRight nil", "action map: getBinding per mode (confirm Return and A, context menu the right button, LB no key)", gb, "Return A MouseRight nil")
-    local gn = tostring(B("no_such_action", "gamepad")) .. " " .. tostring(B("confirm", "joystick"))
+    local gb = tostring(B("confirm", "gamepad")) .. " " .. tostring(B("window_prev", "gamepad"))
+    check(gb == "A LB", "action map: getBinding (confirm A, LB the Character window's tabs)", gb, "A LB")
+    local gn = tostring(B("no_such_action", "gamepad")) .. " " .. tostring(B("confirm", "kbm"))
     check(gn == "nil nil", "action map: getBinding of an unknown action or mode is nil", gn, "nil nil")
     local hc = Act.getHoldConfig("window_control")
     local hs = hc and (tostring(hc.holdMs) .. " " .. tostring(hc.tapAction) .. " " .. tostring(hc.holdAction)) or "nil"

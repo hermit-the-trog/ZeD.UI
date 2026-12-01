@@ -459,18 +459,6 @@ function M.loadLog(user)
     pcall(requestUserlog, user)
 end
 
--- the game's Manage Inventory, opened on a player the game knows
-function M.openInventory(user, oid)
-    local id = oid
-    if id == nil then
-        local who = getPlayerFromUsername(user)
-        id = who and who:getOnlineID() or -1
-    end
-    local ui = ISPlayerStatsManageInvUI:new(100, 100, 900, 650, id, user)
-    ui:initialise()
-    ui:addToUIManager()
-end
-
 -- ---------------------------------------------------------------------------
 -- BANS
 -- ---------------------------------------------------------------------------

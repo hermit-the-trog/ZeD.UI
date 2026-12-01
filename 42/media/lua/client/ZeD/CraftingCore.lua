@@ -2496,8 +2496,6 @@ function CC.renderPopMenu(panel, state, config, kind)
     geo.lw, geo.lh = lw, lh   -- (the open list's size, for ZeD.Popups: CC.popupsShown)
 end
 
-function CC.renderSortMenu(panel, state, config) CC.renderPopMenu(panel, state, config, "sort") end
-
 -- Open one of the band's pop-up lists (the other lists and the selects shut).
 function CC.openPopMenu(state, kind)
     state.sortMenuOpen = (kind == "sort")

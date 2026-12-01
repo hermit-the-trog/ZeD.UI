@@ -1602,8 +1602,6 @@
     "UI_ZeD_Meta_PagesRead": "%1 / %2 pages",
     "UI_ZeD_Meta_Ripe": "Mûr",
     "UI_ZeD_Meta_Wet": "mouillé %1%%",
-    "UI_ZeD_Modal_Confirm": "Confirmation",
-    "UI_ZeD_Modal_Warning": "Attention",
     "UI_ZeD_Mods_AlsoOff": "Aussi désactivés (ils en ont besoin) : %1",
     "UI_ZeD_Mods_AlsoOn": "Aussi activés (nécessaires) : %1",
     "UI_ZeD_Mods_AndMore": "%1 et %2 autres",

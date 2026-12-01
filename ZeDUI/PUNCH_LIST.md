@@ -5252,7 +5252,7 @@ items marked "confirmed" in the code. "Check in game" means the code reads that 
    zoom; multi-select mods into a folder; Studio backdrop tray and framing; dimmed option rows can't be focused to read
    why (also an add-on group's needsWhy); mod keybind rows can't capture a key by pad; moodle descriptions on demand;
    the restock pin shows no hint that any pad button cancels it; X on an empty container column does nothing.
-269. **Built and never called (no player effect).** **left for the director (Nov 30 night): the unused organisms are shelf parts of the design system; removing them changes nothing a player sees.** open, cleanup. ZeD_ZoneList.lua (whole file), ZeD_Admin.lua:463
+269. **Built and never called (no player effect).** **done (Dec 1 2026, the director's OK; branch punch-nov30, not merged yet): nothing a player sees changes.** cleanup. ZeD_ZoneList.lua (whole file), ZeD_Admin.lua:463
    M.openInventory, TC.mineHelp, L.createWith, R.outfitWorn, CC.renderSortMenu / closeSortMenu / closeShowMenu,
    FishingLog L._resetCarry / _resetScan, MapsTab setPaper / gpCursorStep / isPopoutOpen, the unused organisms
    (ZeD_ScrollList, ZeD_ScrollPanel, ZeD_ItemGrid, ZeD_TabPanel, ZeD_Modal) and other unused draw helpers;
@@ -5260,6 +5260,7 @@ items marked "confirmed" in the code. "Check in game" means the code reads that 
    Checked fine: context menus and lists return the pad to their opener; the Reader, Guide window, Messages and Prompt
    scroll top to bottom; Craft / Build lists, Fishing, Maps, Foraging, Animals (but 253), Mechanics lists, the main
    menu desk and its confirms (they land on the safe answer), the admin card framework, the add-on hooks' place mode.
+   Done: removed ZeD_ZoneList.lua with Molecules' zone row and dock (M15, M16), the organisms ScrollList, TabPanel, ItemGrid, Modal and ScrollPanel (and the Modal's two keys in all 28 languages), M.openInventory, TC.mineHelp, CC.renderSortMenu, MapsTab setPaper and gpCursorStep, ActionMap's keyboard column with fromKey and inspect. Kept, as they have callers: CC.closeSortMenu / closeShowMenu (ZeD.Popups' close hooks), FishingLog _resetCarry / _resetScan (the fishing sims), MapsTab isPopoutOpen (the release test), the strip_* actions (the D-pad's action lists), hud._gp (the belt and the error box read it), Atoms.drawGroove (a gallery script hooks it); L.createWith and R.outfitWorn left with the Loadouts add-on on Nov 23.
 
 ## Multi-Slot 0.2 shaped items: QA overnight (Nov 17 2026)
 

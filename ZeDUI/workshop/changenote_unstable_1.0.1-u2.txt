@@ -1,0 +1,13 @@
+1.0.1 Unstable 2: runs on the game's 42.23 Pre-Release, and still on 42.22.
+
+- Error cards and the message log give each mod's errors their own color, and the game's own errors a slate color. ZeD's stay red. Several at once stack as a short cascade above the message icon, with a limit on how high it goes.
+- Worn and held things sit under their own Worn and held strip at the end of the inventory list. The strip folds away.
+- A stack's items show their condition when the Status column is hidden.
+- The Equipment doll's figure has a wider frame, so arms no longer clip in wide poses.
+- The main menu bar shows the big Z alone.
+- The Mods screen's Files tab is read-only on 42.23 and has Copy details, for pasting where a mod is and what it uses into a report. "Fine, hide this" is now "Hide".
+
+On 42.23:
+- Save pictures are back: the game's own square picture of each save, taken at every save.
+- The chat window's Name color opens the game's Options at that setting, where the color is kept.
+- Escape closes the Survival Guide book again after its start-up box is changed.

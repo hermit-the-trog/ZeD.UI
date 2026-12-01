@@ -1602,8 +1602,6 @@
     "UI_ZeD_Meta_PagesRead": "%1 / %2 oldal",
     "UI_ZeD_Meta_Ripe": "Érett",
     "UI_ZeD_Meta_Wet": "nedves %1%%",
-    "UI_ZeD_Modal_Confirm": "Megerősítés",
-    "UI_ZeD_Modal_Warning": "Figyelmeztetés",
     "UI_ZeD_Mods_AlsoOff": "Szintén kikapcsolva (kell hozzá): %1",
     "UI_ZeD_Mods_AlsoOn": "Szintén bekapcsolva (szükséges): %1",
     "UI_ZeD_Mods_AndMore": "%1 és még %2",

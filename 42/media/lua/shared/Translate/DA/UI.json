@@ -1608,8 +1608,6 @@
     "UI_ZeD_Meta_PagesRead": "%1 / %2 sider",
     "UI_ZeD_Meta_Ripe": "Moden",
     "UI_ZeD_Meta_Wet": "våd %1%%",
-    "UI_ZeD_Modal_Confirm": "Bekræft",
-    "UI_ZeD_Modal_Warning": "Advarsel",
     "UI_ZeD_Mods_AlsoOff": "Også slået fra (kræver den): %1",
     "UI_ZeD_Mods_AlsoOn": "Også slået til (påkrævet): %1",
     "UI_ZeD_Mods_AndMore": "%1 og %2 mere",

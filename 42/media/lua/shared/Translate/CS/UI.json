@@ -1602,8 +1602,6 @@
     "UI_ZeD_Meta_PagesRead": "Stran: %1 / %2",
     "UI_ZeD_Meta_Ripe": "Zralé",
     "UI_ZeD_Meta_Wet": "mokré %1%%",
-    "UI_ZeD_Modal_Confirm": "Potvrdit",
-    "UI_ZeD_Modal_Warning": "Varování",
     "UI_ZeD_Mods_AlsoOff": "Vypnuto také (potřebují ho): %1",
     "UI_ZeD_Mods_AlsoOn": "Zapnuto také (je potřeba): %1",
     "UI_ZeD_Mods_AndMore": "%1 a %2 dalších",

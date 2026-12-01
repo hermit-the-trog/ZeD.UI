@@ -1602,8 +1602,6 @@
     "UI_ZeD_Meta_PagesRead": "%1 / %2 頁",
     "UI_ZeD_Meta_Ripe": "成熟",
     "UI_ZeD_Meta_Wet": "潮濕 %1%%",
-    "UI_ZeD_Modal_Confirm": "確認",
-    "UI_ZeD_Modal_Warning": "警告",
     "UI_ZeD_Mods_AlsoOff": "同時關閉（依賴它）：%1",
     "UI_ZeD_Mods_AlsoOn": "同時開啟（所需）：%1",
     "UI_ZeD_Mods_AndMore": "%1 和另外 %2 項",

@@ -1602,8 +1602,6 @@
     "UI_ZeD_Meta_PagesRead": "%1 / %2ページ",
     "UI_ZeD_Meta_Ripe": "食べ頃",
     "UI_ZeD_Meta_Wet": "濡れ %1%%",
-    "UI_ZeD_Modal_Confirm": "確認",
-    "UI_ZeD_Modal_Warning": "警告",
     "UI_ZeD_Mods_AlsoOff": "一緒にオフ(必要としているため): %1",
     "UI_ZeD_Mods_AlsoOn": "一緒にオン(必要なため): %1",
     "UI_ZeD_Mods_AndMore": "%1ほか%2件",
