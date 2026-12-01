@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/zedqa_278_safe.txt  (Dec 1 2026, QA): In Memoriam in safe mode (the character dies): only through
+# zedqa_278_memoriam.ps1 -Safe, on its throwaway save.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zedqa_278_safe.lua | q278s | timeout=300

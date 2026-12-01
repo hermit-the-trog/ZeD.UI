@@ -13,7 +13,7 @@
     report file the death wrote included), the clipboard is the script's own job, and the lock. Never kills the game.
         $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/zedqa_278_memoriam.ps1 [-Window]
 #>
-param([switch]$Window)
+param([switch]$Window, [switch]$Safe)   # -Safe: zedqa_278_safe.lua alone (safe mode's death screen), no desk half
 $ErrorActionPreference = "Stop"
 $Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"; $reg = "$Z\mods\ZeD-UI\ZeDUI\qa\regression"
 $Lua = "$Z\Lua"; $Go = "$Lua\zedqa.go"; $Counter = "$Lua\zedqa.counter"; $Bridge = "$Lua\zedqa.lua"; $Lock = "$Lua\zedqa.lock"
@@ -51,6 +51,12 @@ try {
     if (Test-Path $save) { throw "Saves/Sandbox/ZeD-Shots-Memoriam is already there (a run that stopped?): look, then delete it" }
     Copy-Item "$Z\Saves\Sandbox\ZeD-QA" $save -Recurse
     "the throwaway save: a copy of ZeD-QA"
+    if ($Safe) {
+        "== safe mode: in game, the death $(Get-Date -Format HH:mm:ss)"
+        & pwsh -NoProfile -File "$qa\zedqa_run.ps1" -Manifest "$qa\zedqa_278_safe.txt" @mode -ShotSave "ZeD-Shots-Memoriam" -Report "$reg\$(Get-Date -Format yyyy-MM-dd)_278_safe_$size" 2>&1 | Select-Object -Last 2
+        $script:safeDone = $true
+        return
+    }
     "== 1. in game, the death $(Get-Date -Format HH:mm:ss)"
     & pwsh -NoProfile -File "$qa\zedqa_run.ps1" -Manifest "$qa\zedqa_278_memoriam.txt" @mode -KeepOpen -ShotSave "ZeD-Shots-Memoriam" -Report "$reg\$(Get-Date -Format yyyy-MM-dd)_278_memoriam_$size" 2>&1 | Select-Object -Last 2
     if (-not (Running)) { throw "the game is not running after the in-game half" }
@@ -82,7 +88,11 @@ finally {
     }
     if (-not (Running)) {
         $l = LogText
-        foreach ($tag in "q278", "q278m") { [regex]::Matches($l, "ZEDQA $tag [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(6) } }
+        foreach ($tag in "q278", "q278m", "q278s") { [regex]::Matches($l, "ZEDQA $tag [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(6) } }
+        # the game's error lines that name ZeD's own files (not this check's)
+        $zedErr = [regex]::Matches($l, "(?m)^.*(ERROR|Exception)[^\r\n]*\r?\n(?:[^\r\n]*\r?\n){0,6}") | Where-Object { $_.Value -match 'MOD:ZeD-GUI' -and $_.Value -notmatch 'QABridge\.lua' }
+        "   error blocks naming ZeD's files (not the QA bridge): " + @($zedErr).Count
+        $zedErr | Select-Object -First 3 | ForEach-Object { ($_.Value -split "`n" | Select-Object -First 6 | ForEach-Object { "     " + $_.TrimEnd() }) -join "`n" }
         $mf = @("$MS\ZeD_InMemoriam.txt", $luaMem) | Where-Object { Test-Path $_ } | Select-Object -First 1
         "   the report file after the run: " + $(if ($mf) { $mf.Replace($env:USERPROFILE, '%USERPROFILE%') + " ($((Get-Item $mf).Length) bytes)" } else { "none" })
         if ($Window) { & "$qa\pzrestorewin.ps1" 2>&1 | Select-Object -Last 1 }

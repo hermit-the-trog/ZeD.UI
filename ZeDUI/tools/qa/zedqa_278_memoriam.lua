@@ -174,6 +174,22 @@ end, function(ok)
     local cook = nil
     for _, s in ipairs(m.skills or {}) do if s.n == tostring(PerkFactory.getPerk(Perks.Cooking):getName()) then cook = s.l end end
     Q.check(cook == e.cook, "report: Cooking raised for the run is in it", "Cooking " .. tostring(cook) .. " = " .. tostring(e.cook))
+    -- (Build d7d670cbe) the year: a save holding a small year counts from 1993
+    local dl = nil
+    pcall(function() dl = ZeD.InMemoriam.datesLine(m) end)
+    local dls = tostring(dl)
+    Q.check(dl ~= nil and dls:find("1993", 1, true) ~= nil and not dls:find(", -1", 1, true) and not dls:find(", 0 ", 1, true),
+        "report: the dates carry a real year (1992 or 1993), not 0 or -1", dls)
+    -- the town: the map test and the lookup, on Muldraugh's own label (the death spot itself is past every town's reach)
+    local map = nil
+    pcall(function() map = tostring(getWorld():getMap()) end)
+    local SD, hit = ZeD.MapsSurveyData, nil
+    for _, t in ipairs((SD and SD.towns) or {}) do
+        if tostring(t.key):find("Muldraugh", 1, true) then hit = t end
+    end
+    local got = hit and ZeD.InMemoriam.townAt(hit.x, hit.y)
+    Q.check(map ~= nil and map:find("Muldraugh, KY", 1, true) ~= nil, "town: the map test holds on 42.23 (the game's map is Muldraugh, KY)", tostring(map))
+    Q.check(hit ~= nil and got == hit.key, "town: Muldraugh's own place gives Muldraugh", tostring(hit and hit.key) .. " -> " .. tostring(got))
 end)
 
 -- ===================================================================== the alert's row
