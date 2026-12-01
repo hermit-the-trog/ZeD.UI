@@ -326,6 +326,9 @@ local jobs = {}    -- mod id -> { src, i, names, prefixes, b41, res }
 -- what the mod keeps in Zomboid/Lua; nil while its code is still being read (call each frame)
 function R.find(modId)
     if not modId or modId == "ZeD_UI" then return { files = {}, any = false } end
+    -- (42.23) each mod's files are in its own Zomboid/mod_storage folder, which ZeD cannot open or empty: no
+    -- files are looked for, and Reset puts back the mod's options only (perMod: the Mods screen says why)
+    if ZeD.Compat and ZeD.Compat.perModStorage() then return { files = {}, any = false, perMod = true } end
     local j = jobs[modId]
     if not j then
         j = { modId = modId, src = sourceFiles(modId), i = 1, names = {}, prefixes = {}, b41 = {} }

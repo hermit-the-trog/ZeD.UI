@@ -859,6 +859,9 @@ function MM.refresh()
     -- (42.23: where the game refuses these to mods, ZeD_SaveAccess reads them through its own Load screen)
     local SA = ZeD.SaveAccess
     if SA then SA.forget() end
+    -- (42.23: before the game has built its Load screen there is nothing to read the save through; the wake
+    -- waits for it, then reads the card again: MM.readyChecks.continueInfo)
+    MM._contWait = SA and not SA.ready() or false
     local info = SA and SA.info(key) or nil
     if type(info) ~= "table" then info = {} end
     local c = { key = key }
@@ -878,6 +881,12 @@ function MM.continueInfo() return MM._cont or nil end
 -- the Continue card's picture streams in like the desk's: the menu waits for it (without the
 -- wait it pops in about two seconds after the card at boot)
 MM.readyChecks = MM.readyChecks or {}
+MM.readyChecks.continueInfo = function()
+    if not MM._contWait then return true end
+    local SA = ZeD.SaveAccess
+    if SA and SA.ready() then MM.refresh() end
+    return not MM._contWait
+end
 MM.readyChecks.continueThumb = function()
     local c = MM._cont
     if not (c and c.thumb) then return true end

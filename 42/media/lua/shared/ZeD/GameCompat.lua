@@ -88,6 +88,13 @@ function C.saveOptions()
     return ok
 end
 
+--- (42.23) True when each mod's files are its own: getModStorage is there, and a mod's getFileReader /
+--- getFileWriter / listFilesInZomboidLuaDirectory go to Zomboid/mod_storage/<its id>/ (reading falls back to
+--- the old file in Zomboid/Lua; writing never goes there). One mod then cannot read or empty another's files.
+function C.perModStorage()
+    return getModStorage ~= nil
+end
+
 --- A new SandboxOptions. 42.23 refuses SandboxOptions.new to mods (its constructor loads the Apocalypse preset
 --- through loadGameFile, which disallowModCallers guards); there the game's own preset getter makes it
 --- (SandboxOptionsScreen:getSandboxPreset, which builds and loads a preset's options), Apocalypse's values in

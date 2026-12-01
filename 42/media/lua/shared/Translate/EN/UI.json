@@ -6868,6 +6868,7 @@
     "UI_ZeD_Mods_FilesAllOn": "all on",
     "UI_ZeD_Mods_FilesVerbAllOn": "Turn all back on",
     "UI_ZeD_Mods_FilesServer": "A server's mods: files cannot be switched off here (a server checks that every player's code matches its own).",
+    "UI_ZeD_Mods_FilesPerMod": "This version of the game keeps each mod's files in a folder of its own that other mods cannot open, so Reset settings puts back this mod's options only.",
     "UI_ZeD_Mods_FilesGameNoWrite": "This version of the game does not let one mod write another mod's files, so files cannot be switched off or picked here. Files already switched off or picked stay as they were.",
     "UI_ZeD_Mods_FilesNoHelper": "ZeD picks is not installed, so files cannot be switched off. It comes with ZeD-GUI; install ZeD-GUI again.",
     "UI_ZeD_Mods_FilesZeDOwn": "ZeD-GUI's own files cannot be switched off here: this screen runs on them, and with one switched off there could be no way to switch it back on.",

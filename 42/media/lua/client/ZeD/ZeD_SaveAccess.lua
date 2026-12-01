@@ -53,9 +53,11 @@ local cache = nil
 --- Rebuilds the game's own save list (LoadGameScreen:setSaveGamesList, which reads each save's info and
 --- last-played date) and keeps its entries. Only needed where the direct calls are refused.
 function SA.reread()
-    cache = {}
+    -- (the game builds its Load screen with the main menu: asked before that, nothing is kept, so the next ask
+    -- tries again)
     local ls = loadScreen()
-    if not ls then return cache end
+    if not ls then cache = nil; return {} end
+    cache = {}
     local ok, err = pcall(function() ls:setSaveGamesList() end)
     if not ok then print("[ZeD] SaveAccess: the game's save list could not be read: " .. tostring(err)) end
     for k, e in pairs(ls.listCache or {}) do cache[k] = e end
@@ -65,11 +67,17 @@ end
 --- Forgets the list read through the game's Load screen (the next refused read rebuilds it).
 function SA.forget() cache = nil end
 
+--- True when this game lets ZeD read saves now: directly (42.22), or through the game's Load screen, built.
+function SA.ready()
+    if not (ZeD.Compat and ZeD.Compat.refuses("getSaveInfo")) then return true end
+    return loadScreen() ~= nil
+end
+
 local function cached(key)
-    if not cache then SA.reread() end
-    local e = cache[key]
+    local list = cache or SA.reread()
+    local e = list[key]
     if e then return e end
-    for k, v in pairs(cache) do if sameKey(k, key) then return v end end
+    for k, v in pairs(list) do if sameKey(k, key) then return v end end
     return nil
 end
 

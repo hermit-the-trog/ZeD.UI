@@ -361,6 +361,7 @@ function ZeD_MMMods:drawSettingsFiles(d, ix, iw, cy, vy, vh, withVerb)
     local dim = T.textDim
     local res = RS.find(d.modId)
     if res and not res.any then
+        if res.perMod and d.isActive then return self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesPerMod"), ix, iw, cy) end
         if withVerb and d.isActive and MS.isLoaded(d.modId) and S.count(d.modId) == 0 then cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_FilesNone"), ix, iw, cy) end
         return cy
     end
