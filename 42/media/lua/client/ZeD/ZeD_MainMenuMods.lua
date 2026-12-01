@@ -2164,6 +2164,22 @@ function ZeD_MMMods:drawConflicts(d, ix, iw, cy, vy, vh)
             if self.canPick and self:canPick(e) then
                 verbs[#verbs + 1] = { "cf:pick:" .. i, ZeD.tr("UI_ZeD_Mods_VerbPickFiles"), function() self:enterPicks(e) end, "primary" }
             end
+            if e.kind == "file" then
+                -- (the director, Nov 30 2026) what a player needs to settle it by hand: both mods and their folders,
+                -- every file, which copy runs
+                verbs[#verbs + 1] = { "cf:copy:" .. i, ZeD.tr("UI_ZeD_Mods_VerbCopyDetails"), function()
+                    local F = ZeD.ModFiles
+                    local lines = { title, why }
+                    for _, id in ipairs({ e.winner, e.loser }) do
+                        lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyMod", MS.modName(id), tostring(id))
+                        local w = F and F.modWhere and F.modWhere(id) or ""
+                        if w ~= "" then lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyWhere", w) end
+                    end
+                    for _, th in ipairs(e.things) do lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyFile", MS.thingText(th)) end
+                    lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyRuns", win, tostring(e.winner))
+                    self:copyText(table.concat(lines, "\n"))
+                end }
+            end
             verbs[#verbs + 1] = { "cf:hide:" .. i, ZeD.tr("UI_ZeD_Mods_VerbHide"), function() MS.hide(e); self:dirty(); MM.clickSound() end }
             cy = self:paneVerbs(verbs, tx, cy, tw, vy, vh, 600 + i) + T.px(10)
         end

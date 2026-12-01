@@ -22,7 +22,7 @@
 --   flagged: that is how mods change the game.
 --   The scan is a coroutine that runs in slices, up to 6 ms of them a frame
 --   while the Mods screen's list is up, so a long mod list never stalls the
---   menu. "Fine, hide this" is kept in Zomboid/Lua/ZeD_modconflicts_hidden.txt.
+--   menu. "Hide" is kept in Zomboid/Lua/ZeD_modconflicts_hidden.txt.
 --
 -- WORKSHOP state of every subscribed item (getSteamWorkshopItemIDs and
 -- querySteamWorkshopItemDetails): installed, update waiting, downloading,
@@ -95,7 +95,7 @@ end
 MS.modName = modName
 
 -- ----------------------------------------------------------------------------
--- HIDDEN CONFLICTS ("Fine, hide this")
+-- HIDDEN CONFLICTS ("Hide")
 -- ----------------------------------------------------------------------------
 local hidden = nil
 local function hiddenLoad()
@@ -116,7 +116,7 @@ local function hiddenSave()
     wr:close()
 end
 
---- Has "Fine, hide this" been pressed on this conflict?
+--- Has "Hide" been pressed on this conflict?
 function MS.isHidden(e)
     if not hidden then hiddenLoad() end
     return hidden[e.key] == true

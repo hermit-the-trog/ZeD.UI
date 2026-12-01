@@ -119,6 +119,23 @@ local function roots(modId)
     return out
 end
 
+--- Where the mod's files are, to tell a player (the director, Nov 30 2026: what they need to change a file by hand):
+--- "Workshop item <id>, mods/<folder>/42" for a subscription, else the path from Zomboid's mods or Workshop folder
+--- on. Never the start of the path (the user's own folder).
+function F.modWhere(modId)
+    local mi = safe(getModInfoByID, modId)
+    local dir = mi and (safe(function() return mi:getVersionDir() end) or safe(function() return mi:getCommonDir() end))
+    if not dir then return "" end
+    local s = slash(dir)
+    local wid, rest = s:match("/content/108600/(%d+)/(.+)$")
+    if wid then return ZeD.tr("UI_ZeD_Mods_CopyWorkshopItem", wid, rest) end
+    local z = s:match("/[Zz]omboid/(.+)$")
+    if z then return "Zomboid/" .. z end
+    local m = s:match("/(mods/.+)$") or s:match("/(Workshop/.+)$")
+    if m then return m end
+    return s:match("([^/]+/[^/]+/[^/]+)$") or ""
+end
+
 -- "media/lua/client/ISUI/X.lua" -> "client", "ISUI/X.lua"
 local function split(path)
     local side, sub = slash(path):match("^[Mm][Ee][Dd][Ii][Aa]/[Ll][Uu][Aa]/([^/]+)/(.+)$")

@@ -402,6 +402,38 @@ end
 
 --- The picked file's card, under its row: what it is, its first lines, what switching it off
 --- touches, its errors, the verbs. Returns the y under it.
+--- Puts text on the clipboard and says so (Copy details: what a player needs to change a file by hand, the
+--- director, Nov 30 2026; on 42.23 the screen can no longer switch or pick files itself).
+function ZeD_MMMods:copyText(text)
+    local ok = pcall(function() Clipboard.setClipboard(text) end)
+    self:say(ZeD.tr(ok and "UI_ZeD_Mods_SayDetailsCopied" or "UI_ZeD_Mods_SayCopyFailed"))
+    MM.clickSound()
+end
+
+--- A file's details as plain lines: the mod and its folder, the file, which copy runs, what uses it, its errors.
+function ZeD_MMMods:fileDetails(d, f)
+    local lines = {}
+    lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyMod", tostring(d.name or d.modId), tostring(d.modId))
+    local where = F.modWhere(d.modId)
+    if where ~= "" then lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyWhere", where) end
+    lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyFile", f.path)
+    local st = self:fileState(d, f)
+    if st == "game" then lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_FileGame")
+    elseif st == "other" then
+        local run = self:fileRunsFrom(d, f)
+        lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyRuns", MS.modName and MS.modName(run) or tostring(run), tostring(run))
+        local rw = F.modWhere(run)
+        if rw ~= "" then lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyWhere", rw) end
+    end
+    local used = F.usedBy(d.modId, f.path)
+    if used and #used > 0 then lines[#lines + 1] = ZeD.tr("UI_ZeD_Mods_CopyUsedBy", table.concat(used, ", ")) end
+    for _, p in ipairs(F.placesOn(d.name, f.path)) do
+        lines[#lines + 1] = ZeD.tr(p.count == 1 and "UI_ZeD_Mods_FileErrOne" or "UI_ZeD_Mods_FileErrMany", p.count, p.line or "?",
+            (p.fn and p.fn ~= "") and p.fn or "?", p.msg or "")
+    end
+    return table.concat(lines, "\n")
+end
+
 function ZeD_MMMods:drawFileCard(d, f, i, ix, iw, cy, vy, vh, can)
     local T = ZeD.T
     local f2, f3 = T.fontF2, T.fontF3
@@ -469,6 +501,8 @@ function ZeD_MMMods:drawFileCard(d, f, i, ix, iw, cy, vy, vh, can)
             end
         end
     end
+    -- the file's details to the clipboard, always (on 42.23 the only way left to act on a file: by hand)
+    verbs[#verbs + 1] = { "mf:copy", ZeD.tr("UI_ZeD_Mods_VerbCopyDetails"), function() self:copyText(self:fileDetails(d, f)) end }
     -- (a verb leaves the controller on the file's row: the verb itself goes when the card changes)
     for _, v in ipairs(verbs) do
         local run = v[3]
