@@ -5,7 +5,7 @@
 - A stack's items show their condition when the Status column is hidden.
 - The Equipment doll's figure has a wider frame, so arms no longer clip in wide poses.
 - The main menu bar shows the big Z alone.
-- The Mods screen's Files tab is read-only on 42.23 and has Copy details, for pasting where a mod is and what it uses into a report. "Fine, hide this" is now "Hide".
+- The Mods screen's Files tab is read-only on 42.23 and has Copy details, for pasting where a mod is and what it uses into a report. 'Fine, hide this' is now 'Hide'.
 
 On 42.23:
 - Save pictures are back: the game's own square picture of each save, taken at every save.
