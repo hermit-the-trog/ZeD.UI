@@ -148,20 +148,59 @@ local function picPath(key)
     return tostring(doc) .. getFileSeparator() .. "Screenshots" .. getFileSeparator() .. picName(key)
 end
 
+-- (Dec 1 2026, QA) the game remembers every path it once failed to load (Texture.nullTextures, cleared only when the
+-- texture packs change) and returns nothing for it for the rest of the session. So ZeD never asks for a picture that
+-- is not there yet (a new save at the menu, before its first picture) and never reads one still being written:
+-- the file is checked first (the game's fileExists), and a just-taken picture is left alone for a few seconds.
+local takenAt = {}   -- key -> getTimestampMs() of the last capture
+local missingAt = {} -- key -> when its file was last looked for and not there
+local SETTLE_MS = 3000
+
+local function nowMs()
+    local ok, t = pcall(function() return getTimestampMs() end)
+    return ok and t or nil
+end
+
+-- true when the picture's file is on disk; nil when the game cannot say (then the old way: just load it)
+local function onDisk(p)
+    if not (p and fileExists) then return nil end
+    local ok, r = pcall(function() return fileExists(p) end)
+    if not ok then return nil end
+    return r == true
+end
+
+-- true while a picture taken moments ago may still be being written
+local function settling(key)
+    local at, now = takenAt[key], nowMs()
+    if not (at and now) then return false end
+    if now - at < SETTLE_MS then return true end
+    takenAt[key] = nil
+    return false
+end
+
 function SA.ownPicture(key, light)
     local t = pics[key]
-    if t and stale[key] then
+    if t and stale[key] and not settling(key) then
         stale[key] = nil
         local p = picPath(key)
         pcall(function() t:reloadFromFile(p) end)
     end
     if t ~= nil and not (t == false and stale[key]) then return t or nil end
     if light then return nil end
+    if settling(key) then return nil end
+    -- (a save with no file is looked for again at most every two seconds, not every frame the list draws)
+    local now = nowMs()
+    if missingAt[key] and now and now - missingAt[key] < 2000 then return nil end
     local p = picPath(key)
+    if onDisk(p) == false then
+        -- no file yet: nothing is asked of the game (no remembered failure), and no false is kept, so a picture
+        -- taken later in this session loads when its file is there
+        missingAt[key] = now
+        return nil
+    end
+    missingAt[key] = nil
     local ok, tex = pcall(function() return p and getTexture(p) end)
     pics[key] = (ok and tex) or false
-    -- (Dec 1 2026, QA) right after a capture the file can still be being written: a picture that was just taken
-    -- and did not load stays stale, so the next read tries again instead of keeping "no picture"
     if pics[key] then stale[key] = nil end
     return pics[key] or nil
 end
@@ -194,6 +233,8 @@ function SA.capture(andThen)
         elseif n == 3 then
             pcall(function() getCore():TakeFullScreenshot(picName(key)) end)
             stale[key] = true   -- (the next read loads the new picture)
+            takenAt[key] = nowMs()   -- (once its file is written)
+            missingAt[key] = nil
         elseif n >= 5 then
             Events.OnRenderTick.Remove(step)
             pcall(function() UIManager.setVisibleAllUI(true) end)
