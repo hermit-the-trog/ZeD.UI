@@ -1,0 +1,164 @@
+<title>In Memoriam Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;500;700&family=Fira+Sans+Condensed:wght@400;500;600&display=swap">
+<style>
+:root {
+  --base: #1a1a1e; --surface-1: #222226; --surface-2: #2a2a2e; --surface-3: #333338;
+  --border: rgba(255,255,255,0.10); --border-strong: rgba(255,255,255,0.20);
+  --text: #d4d4d8; --text-secondary: rgba(255,255,255,0.45); --text-heading: rgba(255,255,255,0.65);
+  --accent: #d4922a; --danger: #c44040; --stripe-1: #333338; --stripe-2: #2a2a2e;
+  --label-bg: #e9e6dc; --label-ink: #141414;
+  --font-mono: 'Fira Mono', ui-monospace, monospace; --font-sans: 'Fira Sans Condensed', 'Arial Narrow', sans-serif;
+  color-scheme: dark;
+}
+body { background: #0e0e10; color: var(--text); font-family: var(--font-sans); margin: 0;
+  padding-block: 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1.page { font-family: var(--font-mono); font-size: 14px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--text-heading); margin: 0 0 4px; }
+p.lede { max-width: 70ch; color: var(--text-secondary); margin: 0 0 24px; font-size: 15px; }
+.stage { display: grid; gap: 28px; max-width: 1100px; }
+.cap { font-family: var(--font-mono); font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin: 0 0 8px; }
+.note { font-size: 13px; color: var(--text-secondary); margin: 8px 0 0; max-width: 70ch; }
+
+/* System 7 window */
+.win { background: rgba(26,26,30,.92); border: 1px solid var(--border-strong); min-width: 0; }
+.title { height: 20px; display: flex; align-items: center; position: relative; border-bottom: 1px solid var(--border-strong);
+  background: repeating-linear-gradient(180deg, var(--stripe-1) 0 2px, var(--stripe-2) 2px 4px); }
+.title .close { position: absolute; left: 6px; width: 10px; height: 10px; border: 1px solid var(--border-strong); background: var(--surface-1); }
+.title span { margin: 0 auto; padding: 0 10px; background: var(--surface-2); font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+.band { display: flex; align-items: center; gap: 8px; justify-content: flex-end; padding: 8px 10px; background: var(--surface-2); border-top: 1px solid var(--border); flex-wrap: wrap; }
+.band .left { margin-right: auto; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+.btn { position: relative; padding: 4px 12px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-2); color: var(--text); font-family: var(--font-mono); font-size: 12px; }
+.btn::before { content: ""; position: absolute; inset: 2px; border: 1px solid var(--border-strong); border-radius: 2px; pointer-events: none; }
+.btn.default, .btn.default::before { border-color: var(--accent); } .btn.default { color: var(--accent); }
+
+/* 1. the death screen */
+.death { background: radial-gradient(ellipse at 50% 35%, #3a2a22 0%, #121214 70%); padding: 120px 16px 28px; text-align: center; border: 1px solid var(--border); }
+.death .you { font-family: var(--font-mono); color: #c9c4b8; font-size: 13px; letter-spacing: .2em; margin-bottom: 90px; }
+.death .row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.death .vbtn { font-family: var(--font-mono); font-size: 11px; padding: 6px 12px; border: 1px solid rgba(255,255,255,.35); color: #e8e8e8; background: rgba(0,0,0,.45); }
+.death .new { border-color: var(--accent); color: var(--accent); }
+
+/* 2. the In Memoriam window */
+.mem { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; padding: 14px; }
+@media (max-width: 760px) { .mem { grid-template-columns: minmax(0, 1fr); } }
+.obit { min-width: 0; }
+.obit .head { font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-heading); }
+.obit h2 { font-family: var(--font-sans); font-weight: 600; font-size: 26px; margin: 6px 0 2px; color: var(--text); }
+.obit .dates { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); margin-bottom: 14px; }
+.obit p { font-size: 16px; line-height: 1.5; max-width: 62ch; margin: 0 0 10px; }
+.facts { background: var(--label-bg); color: var(--label-ink); border: 2px solid var(--label-ink); padding: 6px 8px; font-family: 'Arial Narrow', var(--font-sans); align-self: start; }
+.facts .big { font-weight: 800; font-size: 30px; line-height: 1; letter-spacing: -.01em; }
+.facts .rule { border-top: 1px solid var(--label-ink); margin: 3px 0; }
+.facts .thick { border-top: 8px solid var(--label-ink); margin: 4px 0; }
+.facts .mid { border-top: 4px solid var(--label-ink); margin: 3px 0; }
+.facts .r { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 1px 0; }
+.facts .r b { font-weight: 800; }
+.facts .ind { padding-left: 12px; }
+.facts .small { font-size: 11px; line-height: 1.3; }
+
+/* 3. the desk app */
+.desk { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 600px) { .desk { grid-template-columns: minmax(0, 1fr); } }
+.icon { text-align: center; font-family: var(--font-mono); font-size: 11px; color: var(--text); }
+.icon svg { display: block; margin: 0 auto 6px; }
+.list .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.list .item.sel { background: var(--accent); color: var(--base); }
+.list .item small { display: block; font-family: var(--font-mono); font-size: 11px; opacity: .75; }
+.list .find { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.list .find input { width: 100%; box-sizing: border-box; background: var(--surface-1); border: 1px solid var(--border); color: var(--text); font-family: var(--font-mono); font-size: 12px; padding: 4px 6px; }
+</style>
+
+<h1 class="page">Pay your respects / In Memoriam (punch list 278), mockup v1</h1>
+<p class="lede">Three places, shown in Dark at a desktop size. The numbers are an example character; the real window fills them from the dead character. Everything in the window can be copied.</p>
+
+<div class="stage">
+
+  <section>
+    <p class="cap">1. The death screen: the game's own, with one more button on the left</p>
+    <div class="death">
+      <div class="you">YOU DIED</div>
+      <div class="row">
+        <span class="vbtn new">PAY YOUR RESPECTS</span>
+        <span class="vbtn">CONTINUE WITH NEW CHARACTER</span>
+        <span class="vbtn">QUIT TO MENU</span>
+        <span class="vbtn">QUIT TO DESKTOP</span>
+      </div>
+    </div>
+    <p class="note">The game draws these buttons; ZeD adds the first one, in the game's style and capitals, so the screen stays the game's. On a controller it is the first stop.</p>
+  </section>
+
+  <section>
+    <p class="cap">2. The In Memoriam window</p>
+    <div class="win">
+      <div class="title"><div class="close"></div><span>In Memoriam</span></div>
+      <div class="mem">
+        <div class="obit">
+          <div class="head">In memoriam</div>
+          <h2>Jon Zomboid</h2>
+          <div class="dates">July 9, 1993 to August 2, 1993 | 24 days | Muldraugh, KY</div>
+          <p>Jon Zomboid, a burger flipper out of Muldraugh, lasted twenty-four days after the Knox Event. He was a fast learner and never had the patience for a slow walk.</p>
+          <p>He put down 412 of the dead, most of them with a short blade, and once ran over nine with a pickup he had no business driving. He was best with his hands: Carpentry 6 and Short Blade 5 by the end.</p>
+          <p>He read eleven books, learned 38 recipes, kept a generator running through August and never once went hungry. He died on the highway south of town, with the radio still on.</p>
+          <p style="color: var(--text-secondary); font-size: 14px;">He is survived by a half-built fence and a fridge full of canned beans.</p>
+        </div>
+        <div class="facts" aria-label="Life Facts">
+          <div class="big">Life Facts</div>
+          <div class="r small"><span>Serving: one survivor</span></div>
+          <div class="thick"></div>
+          <div class="r"><b>Days survived</b><b>24</b></div>
+          <div class="mid"></div>
+          <div class="r"><b>Zombies killed</b><b>412</b></div>
+          <div class="r ind"><span>Short blade</span><span>188</span></div>
+          <div class="r ind"><span>Blunt</span><span>121</span></div>
+          <div class="r ind"><span>Firearm</span><span>64</span></div>
+          <div class="r ind"><span>Vehicle</span><span>30</span></div>
+          <div class="r ind"><span>Fire</span><span>9</span></div>
+          <div class="rule"></div>
+          <div class="r"><b>Profession</b><span>Burger Flipper</span></div>
+          <div class="r"><b>Traits</b><span>Fast Learner, Impatient</span></div>
+          <div class="rule"></div>
+          <div class="r"><b>Skills</b><span>level</span></div>
+          <div class="r ind"><span>Carpentry</span><span>6</span></div>
+          <div class="r ind"><span>Short Blade</span><span>5</span></div>
+          <div class="r ind"><span>Cooking</span><span>4</span></div>
+          <div class="r ind"><span>Aiming</span><span>3</span></div>
+          <div class="r ind"><span>... 19 more</span><span></span></div>
+          <div class="rule"></div>
+          <div class="r"><b>Recipes learned</b><b>38</b></div>
+          <div class="r"><b>Books read</b><b>11</b></div>
+          <div class="r"><b>Weight at death</b><span>74 kg</span></div>
+          <div class="thick"></div>
+          <div class="r small"><span>Every number is from the game or ZeD's own count. ZeD keeps this report after the save is gone.</span></div>
+        </div>
+      </div>
+      <div class="band"><span class="left">1 of 3 remembered</span><span class="btn">Copy</span><span class="btn default">Close</span></div>
+    </div>
+    <p class="note">The story is written from the numbers, in plain short sentences, one of a few wordings for each fact so two characters don't read the same. Copy puts the story and the Life Facts on the clipboard as plain text.</p>
+  </section>
+
+  <section>
+    <p class="cap">3. On the desk: the gravestone app with everyone who has died</p>
+    <div class="desk">
+      <div class="icon">
+        <svg width="48" height="56" viewBox="0 0 12 14" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="3" y="1" width="6" height="1" fill="#9a9aa2"/><rect x="2" y="2" width="8" height="9" fill="#9a9aa2"/>
+          <rect x="5" y="4" width="2" height="5" fill="#55555c"/><rect x="4" y="5" width="4" height="1" fill="#55555c"/>
+          <rect x="1" y="11" width="10" height="2" fill="#4a7a3a"/>
+        </svg>
+        In Memoriam
+      </div>
+      <div class="win">
+        <div class="title"><div class="close"></div><span>In Memoriam</span></div>
+        <div class="list">
+          <div class="find"><input value="" placeholder="Find" aria-label="Find"></div>
+          <div class="item sel"><span>Jon Zomboid<small>Burger Flipper | 24 days | 412 killed</small></span><span><small>Aug 2, 1993</small></span></div>
+          <div class="item"><span>Angel Cross<small>Mechanic | 61 days | 1,207 killed</small></span><span><small>Sep 8, 1993</small></span></div>
+          <div class="item"><span>Kate Baker<small>Nurse | 3 days | 14 killed</small></span><span><small>Jul 12, 1993</small></span></div>
+        </div>
+        <div class="band"><span class="left">3 remembered</span><span class="btn">Delete</span><span class="btn default">Open</span></div>
+      </div>
+    </div>
+    <p class="note">Newest first. Open shows that character's In Memoriam window. Delete asks first. On 42.23 the reports live in ZeD's own folder; on 42.22 in Zomboid/Lua.</p>
+  </section>
+
+</div>
