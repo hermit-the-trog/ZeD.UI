@@ -387,8 +387,15 @@ end, function(ok)
         sx = isoToScreenX(S.pn, S.fridge:getX() + 0.5, S.fridge:getY() + 0.5, S.fridge:getZ())
         sy = isoToScreenY(S.pn, S.fridge:getX() + 0.5, S.fridge:getY() + 0.5, S.fridge:getZ())
     end)
+    -- (Build 1ad198f9b) an item dropped on the fridge's square: the menu's heading names it or the fridge, never the
+    -- placeholder "WorldInventoryItem"
+    pcall(function()
+        local it = instanceItem("Base.Apple")
+        S.dropped = S.fridge:getSquare():AddWorldInventoryItem(it, 0.3, 0.3, 0)   -- (the item; its world object is getWorldItem)
+    end)
     local objs = {}
     pcall(function() local os = S.fridge:getSquare():getObjects(); for i = 0, os:size() - 1 do objs[#objs + 1] = os:get(i) end end)
+    pcall(function() local wo = S.fridge:getSquare():getWorldObjects(); for i = 0, wo:size() - 1 do objs[#objs + 1] = wo:get(i) end end)
     S.unText = getText("ContextMenu_Unplug")
     pcall(function() ISWorldObjectContextMenu.createMenu(S.pn, objs, sx, sy) end)
 end)
@@ -398,6 +405,10 @@ Q.waitFor(3, 120, function() return not S.fridge or H.menu() ~= nil end, functio
     local d = m and m._ctx and H.find(m._ctx.actions, S.unText)
     Q.check(d ~= nil, "unplug: ZeD's right-click menu on the fridge offers " .. tostring(S.unText), m and H.names(m._ctx.actions))
     Q.check(d ~= nil and (d.pxIcon ~= nil or d.iconTexture ~= nil), "unplug: its row has an icon (ContextIcons)", tostring(d and (d.pxIcon or d.iconTexture)))
+    local head = nil
+    pcall(function() head = ZeD.ContextMenu.Registry.getTargetDisplay(m._ctx.target) end)
+    Q.check(type(head) == "string" and head ~= "" and head ~= "WorldInventoryItem",
+        "unplug: the menu's heading names the dropped item or the fridge, not the placeholder WorldInventoryItem", tostring(head))
     H.shot("q4223_unplug_menu")
     H.closeMenu()
     pcall(function() ISWorldObjectContextMenu.onPlugUnplug(nil, S.fridge, S.pn) end)
@@ -548,6 +559,15 @@ Q.step(5, function()
     if not S.knew then pcall(function() S.p:getKnownRecipes():remove("Nutritionist") end) end
     if S.hb and S.walkie then pcall(function() if S.hb:isInHotbar(S.walkie) then S.hb:removeItem(S.walkie, false) end end) end
     pcall(function() if S.gen and S.gen:isActivated() then S.gen:setActivated(false) end end)
+    pcall(function()
+        local wi = S.dropped and S.dropped:getWorldItem()
+        if wi then
+            local sq = wi:getSquare()
+            if sq then sq:transmitRemoveItemFromSquare(wi) end
+            pcall(function() wi:removeFromSquare() end)
+            pcall(function() wi:removeFromWorld() end)
+        end
+    end)
     for _, o in ipairs(S.placed) do H.removeObj(o) end
     pcall(function() ISTimedActionQueue.clear(S.p) end)
     for perk, lv in pairs(S.skillsWas or {}) do pcall(function() S.p:setPerkLevelDebug(perk, lv) end) end
