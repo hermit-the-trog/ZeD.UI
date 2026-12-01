@@ -498,15 +498,22 @@ end
 -- vanilla's in-game map: its data, streets, style (ISWorldMap:initDataAndStyle)
 local function initSurvey(mp)
     if not (MapUtils and MapUtils.initDefaultMapData) then return end
-    MapUtils.initDefaultMapData(mp)
-    mp.mapAPI:setBoundsFromWorld()
-    if MapUtils.initDefaultStreetData then
-        MapUtils.initDefaultStreetData(mp)
-    end
-    MapUtils.initDefaultStyleV3(mp)
-    scaleLabels(mp)
-    if MapUtils.overlayPaper then
-        MapUtils.overlayPaper(mp)
+    if ZeD.Compat and ZeD.Compat.refuses("initDefaultAnnotations") and ISWorldMap and ISWorldMap.initDataAndStyle then
+        -- (42.23 refuses the map's own labels to mods: loading them reloads Lua files. The game's own map setup
+        -- does the same steps as below and loads them last, so it runs here; the labels are scaled after)
+        ISWorldMap.initDataAndStyle(mp)
+        scaleLabels(mp)
+    else
+        MapUtils.initDefaultMapData(mp)
+        mp.mapAPI:setBoundsFromWorld()
+        if MapUtils.initDefaultStreetData then
+            MapUtils.initDefaultStreetData(mp)
+        end
+        MapUtils.initDefaultStyleV3(mp)
+        scaleLabels(mp)
+        if MapUtils.overlayPaper then
+            MapUtils.overlayPaper(mp)
+        end
     end
     -- the paper-map colours for the theme, the woodland marks and the lakes (MapsSurvey.lua); the game's own look
     -- stays if that fails

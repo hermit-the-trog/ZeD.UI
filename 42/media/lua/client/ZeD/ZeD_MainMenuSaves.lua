@@ -224,8 +224,8 @@ function ZeD_MMLoad:readSaves()
     local saves = {}
     local SA = ZeD.SaveAccess
     SA.forget()   -- (42.23: read afresh through the game's Load screen where the game asks for that; ZeD_SaveAccess)
-    local ok, dirs = pcall(getFullSaveDirectoryTable)
-    for i, k in ipairs(ok and dirs or {}) do
+    local dirs = SA.keys()   -- (42.23 refuses the folder list to mods too: the game's Load screen's rows)
+    for i, k in ipairs(dirs) do
         local info = SA.info(k)
         if type(info) == "table" then
             local s = { key = k, order = i, info = info }
@@ -373,8 +373,8 @@ function ZeD_MMLoad:delete()
     local m = ms()
     if m then
         m:getLatestSave()
-        local ok, dirs = pcall(getFullSaveDirectoryTable)
-        m.hasSaveFiles = ok and #dirs > 0 or false
+        local dirs = ZeD.SaveAccess.keys()   -- (42.23: through the game's Load screen)
+        m.hasSaveFiles = #dirs > 0
         if m.latestSaveOption then m.latestSaveOption:setVisible(m.hasSaveFiles and MainScreen.latestSaveWorld ~= nil) end
         if m.loadOption then m.loadOption:setVisible(m.hasSaveFiles) end
         MM.refresh()

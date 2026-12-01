@@ -64,6 +64,19 @@ function SA.reread()
     return cache
 end
 
+--- Every save folder's key ("<mode>/<name>"), in the game's order (getFullSaveDirectoryTable). 42.23 refuses
+--- that to mods too (it calls getSaveDirectory): there the keys are the game's Load screen list's rows.
+function SA.keys()
+    local done, dirs, refused = direct("getFullSaveDirectoryTable", function() return getFullSaveDirectoryTable() end)
+    if done then return type(dirs) == "table" and dirs or {} end
+    if not refused then return {} end
+    SA.reread()
+    local out = {}
+    local ls = loadScreen()
+    for _, it in ipairs(ls and ls.listbox.items or {}) do out[#out + 1] = it.text end
+    return out
+end
+
 --- Forgets the list read through the game's Load screen (the next refused read rebuilds it).
 function SA.forget() cache = nil end
 

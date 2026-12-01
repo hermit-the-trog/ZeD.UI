@@ -37,7 +37,7 @@ C.REFUSED_4223 = {
     getSaveInfo = true, getLastPlayedDate = true, getTextureFromSaveDir = true, deleteSave = true,
     renameSavefile = true, setSavefilePlayer1 = true, showFolderInDesktop = true, checkSaveFolderExists = true,
     saveOptions = true, quitToDesktop = true, savePresetFile = true, loadSpawnPointsFile = true,
-    serverSettingsLoad = true, newSandboxOptions = true,
+    serverSettingsLoad = true, newSandboxOptions = true, initDefaultAnnotations = true, getFullSaveDirectoryTable = true,
 }
 C._refused = C._refused or {}
 
@@ -60,7 +60,8 @@ function C.isRefused(err)
 end
 
 --- True when the save folder "<mode><separator><name>" exists. 42.22 asks checkSaveFolderExists; where the
---- game refuses that to mods, the answer comes from the save list (getFullSaveDirectoryTable), which it allows.
+--- game refuses that to mods (42.23), the answer comes from the save list, which 42.23 also refuses to mods: the
+--- game's own Load screen's list (ZeD.SaveAccess.keys).
 function C.saveFolderExists(key)
     if not C.refuses("checkSaveFolderExists") then
         local ok, r = pcall(checkSaveFolderExists, key)
@@ -68,8 +69,8 @@ function C.saveFolderExists(key)
         C.noteRefused("checkSaveFolderExists", r)
     end
     local want = string.lower(tostring(key):gsub("\\", "/"))
-    local okD, dirs = pcall(getFullSaveDirectoryTable)
-    if not (okD and type(dirs) == "table") then return false end
+    local dirs = ZeD.SaveAccess and ZeD.SaveAccess.keys() or nil
+    if type(dirs) ~= "table" then return false end
     for _, d in ipairs(dirs) do
         local s = string.lower(tostring(d):gsub("\\", "/"))
         if s == want or s:sub(-(#want + 1)) == "/" .. want then return true end
@@ -86,6 +87,20 @@ function C.saveOptions()
     local ok, err = pcall(function() core:saveOptions() end)
     if not ok and not C.noteRefused("saveOptions", err) then print("[ZeD] Compat.saveOptions: " .. tostring(err)) end
     return ok
+end
+
+--- The survival guide's "show at start-up" box, set and kept. Where saving options is refused to mods (42.23) the
+--- game's own handler for that box sets and saves it (SurvivalGuide:onClickShowSurvivalGuide, which also shows the
+--- game's "Press F1" note when it is turned off, as it does without ZeD).
+function C.setShowSurvivalGuide(on)
+    if C.refuses("saveOptions") and SurvivalGuide and SurvivalGuide.onClickShowSurvivalGuide then
+        local ok, err = pcall(function() SurvivalGuide.onClickShowSurvivalGuide(nil, 1, on) end)
+        if ok then return end
+        print("[ZeD] Compat.setShowSurvivalGuide: " .. tostring(err))
+    end
+    local core = getCore()
+    core:setOptionShowSurvivalGuide(on)
+    C.saveOptions()
 end
 
 --- (42.23) True when each mod's files are its own: getModStorage is there, and a mod's getFileReader /
