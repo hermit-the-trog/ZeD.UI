@@ -1,0 +1,5 @@
+# Dec 1 2026 recheck (QA): Build's 6c141a6fd, the guide book's Escape and the in-game save picture
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rt_media.lua | rt_media | timeout=1800
+zedqa_nov30n.lua | q30n | timeout=900
