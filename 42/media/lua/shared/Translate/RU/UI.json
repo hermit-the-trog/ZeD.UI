@@ -1602,8 +1602,6 @@
     "UI_ZeD_Meta_PagesRead": "%1 / %2 стр.",
     "UI_ZeD_Meta_Ripe": "спелое",
     "UI_ZeD_Meta_Wet": "мокрое %1%%",
-    "UI_ZeD_Modal_Confirm": "Подтверждение",
-    "UI_ZeD_Modal_Warning": "Предупреждение",
     "UI_ZeD_Mods_AlsoOff": "Также выключены (нуждаются в нём): %1",
     "UI_ZeD_Mods_AlsoOn": "Также включены (нужны ему): %1",
     "UI_ZeD_Mods_AndMore": "%1 и ещё %2",

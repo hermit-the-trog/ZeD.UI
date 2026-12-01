@@ -1728,8 +1728,6 @@
     "UI_ZeD_Meta_PagesRead": "%1 / %2 pages",
     "UI_ZeD_Meta_Ripe": "Ripe",
     "UI_ZeD_Meta_Wet": "wet %1%%",
-    "UI_ZeD_Modal_Confirm": "Confirm",
-    "UI_ZeD_Modal_Warning": "Warning",
     "UI_ZeD_Mods_AlsoOff": "Also turned off (needs it): %1",
     "UI_ZeD_Mods_AlsoOn": "Also turned on (needed): %1",
     "UI_ZeD_Mods_AndMore": "%1 and %2 more",

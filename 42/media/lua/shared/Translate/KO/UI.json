@@ -1602,8 +1602,6 @@
     "UI_ZeD_Meta_PagesRead": "%1 / %2쪽",
     "UI_ZeD_Meta_Ripe": "익음",
     "UI_ZeD_Meta_Wet": "젖음 %1%%",
-    "UI_ZeD_Modal_Confirm": "확인",
-    "UI_ZeD_Modal_Warning": "경고",
     "UI_ZeD_Mods_AlsoOff": "함께 꺼짐 (이 모드를 필요로 함): %1",
     "UI_ZeD_Mods_AlsoOn": "함께 켜짐 (이 모드에 필요함): %1",
     "UI_ZeD_Mods_AndMore": "%1 외 %2개",

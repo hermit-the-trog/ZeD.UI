@@ -1,20 +1,20 @@
 -- ZeD-UI/42/media/lua/client/ZeD/Input/ActionMap.lua
 -- ============================================================================
--- ACTION MAP — every pad button and key as a named action, in one table.
+-- ACTION MAP — every pad button as a named action, in one table.
 -- Client. The lookup floor of the controller stack: UI code asks "what action
 -- is this button?", never "is this the A button?", so a future rebinding
 -- screen touches this file alone and components never change. FocusManager's
--- dispatchJoypadDown is the one caller today (fromGamepadButton); fromKey,
--- getBinding and getHoldConfig are public but wait for callers.
+-- dispatchJoypadDown is the one caller today (fromGamepadButton);
+-- getBinding and getHoldConfig are public but wait for callers. (The keyboard
+-- column and fromKey went in punch list 269: nothing called them.)
 --
 -- Public interface:
 --   ZeD.Input.Action.fromGamepadButton(button)   -> {actionId, ...} | nil
---   ZeD.Input.Action.fromKey(keyCode, mods)      -> {actionId, ...} | nil
 --   ZeD.Input.Action.getBinding(actionId, mode)  -> binding value | nil
 --   ZeD.Input.Action.getHoldConfig(actionId)     -> hold fields | nil
 --
 -- Notes on the return shape:
---   fromGamepadButton and fromKey return LISTS because some buttons are
+--   fromGamepadButton returns LISTS because some buttons are
 --   shared (DPad directions serve both nav_* and strip_*). The caller —
 --   FocusManager — disambiguates by current focus state. For uniquely-bound
 --   buttons (A, B, X, Y, Back) the list has exactly one element; callers can
@@ -33,7 +33,7 @@ local Action = ZeD.Input.Action
 -- ACTION TABLE — the source of truth. Every binding flows from here.
 --
 -- Shape of each entry:
---   { kbm = <keyName|"MouseRight"|nil>, gamepad = <buttonName|nil>,
+--   { gamepad = <buttonName|nil>,
 --     holdMs = <int>?, tapAction = <string>?, holdAction = <string>? }
 --
 -- Hold semantics (only window_control carries them today):
@@ -46,7 +46,6 @@ local Action = ZeD.Input.Action
 ZeD.Input.Actions = {
     -- ----- NAVIGATION (universal) --------------------------------------------
     confirm = {
-        kbm = "Return",
         gamepad = "A",
     },
 
@@ -54,7 +53,6 @@ ZeD.Input.Actions = {
     -- if defined, else NO-OP. No shade-all fallback, no hold variant; closing
     -- the window pair is Y-hold's job.
     cancel = {
-        kbm = "Escape",
         gamepad = "B",
     },
 
@@ -63,10 +61,10 @@ ZeD.Input.Actions = {
     -- windows' tabs. The engine fires a direction callback as well as the
     -- button for one D-pad press; FocusManager moves on the direction and
     -- ignores these ids, or every press would step twice.
-    nav_up    = { kbm = "Up",    gamepad = "DPadUp"    },
-    nav_down  = { kbm = "Down",  gamepad = "DPadDown"  },
-    nav_left  = { kbm = "Left",  gamepad = "DPadLeft"  },
-    nav_right = { kbm = "Right", gamepad = "DPadRight" },
+    nav_up    = { gamepad = "DPadUp"    },
+    nav_down  = { gamepad = "DPadDown"  },
+    nav_left  = { gamepad = "DPadLeft"  },
+    nav_right = { gamepad = "DPadRight" },
 
     -- ----- WINDOW SELECT ----------------------------------------------------
     -- (Nov 14 2026, punch list 212) LB steps the Character window's tabs, RB
@@ -77,8 +75,8 @@ ZeD.Input.Actions = {
     -- When no window is focused, BumperChord reclaims bumpers for zoom chord.
     -- The names date from an older symmetric prev/next toggle semantic and
     -- stay for reverse-map continuity.
-    window_prev = { kbm = nil, gamepad = "LB" },  -- LB → Character tabs
-    window_next = { kbm = nil, gamepad = "RB" },  -- RB → World tabs
+    window_prev = { gamepad = "LB" },  -- LB → Character tabs
+    window_next = { gamepad = "RB" },  -- RB → World tabs
 
     -- ----- WINDOW CONTROL (paired semantics) ---------------------------------
     -- Single button serves four roles based on state and tap/hold:
@@ -86,9 +84,8 @@ ZeD.Input.Actions = {
     --   tap + pair visible     → hide pair (windowshade both, release focus)
     --   tap + pair shaded      → unhide pair (Character focus)
     --   hold (~400ms)          → close BOTH windows (full lifecycle teardown)
-    -- No KBM binding — paired-window control is gamepad-only ergonomics.
+    -- Paired-window control is gamepad-only ergonomics.
     window_control = {
-        kbm = nil,
         gamepad = "Y",
         holdMs = 400,
         tapAction = "toggle_pair_visibility",
@@ -100,19 +97,17 @@ ZeD.Input.Actions = {
     -- dispatches it, and what it would do was never designed, so the
     -- Controller map no longer offers it (punch list 262, Nov 16 2026: Select
     -- in a window does nothing; with no window it opens the ZeD wheel, the
-    -- D-pad wheels' own handling). KBM has no binding.
+    -- D-pad wheels' own handling).
     layout_mode = {
-        kbm = nil,
         gamepad = "Back",
     },
 
     -- ----- CONTEXT MENU ------------------------------------------------------
-    -- X on gamepad, RMB on KBM. Y was weighed for this and rejected for good —
+    -- X on gamepad. Y was weighed for this and rejected for good —
     -- Y is the pair control. FocusManager fires the focused element's
     -- onContextMenu or onReset (tap) and its hold hooks (hold: a drag, or a
     -- one-shot quick use).
     context_menu = {
-        kbm = "MouseRight",
         gamepad = "X",
     },
 
@@ -125,10 +120,10 @@ ZeD.Input.Actions = {
     -- (ZeD_DpadWheels) cover the no-focus D-pad today without this table.
     -- strip_contextual was sketched as Vehicle-or-Animal; strip_favorites'
     -- content was never settled.
-    strip_hotbar     = { kbm = nil, gamepad = "DPadUp"    },
-    strip_social     = { kbm = nil, gamepad = "DPadDown"  },
-    strip_contextual = { kbm = nil, gamepad = "DPadLeft"  },
-    strip_favorites  = { kbm = nil, gamepad = "DPadRight" },
+    strip_hotbar     = { gamepad = "DPadUp"    },
+    strip_social     = { gamepad = "DPadDown"  },
+    strip_contextual = { gamepad = "DPadLeft"  },
+    strip_favorites  = { gamepad = "DPadRight" },
 
     -- ----- LIST SORT / VIEW (L3 / R3) ----------------------------------------
     -- Stick clicks misfire under combat tension, so they carry view-only jobs
@@ -136,17 +131,8 @@ ZeD.Input.Actions = {
     -- FocusManager only for the focused window; never in the world. L3 steps
     -- the sort of the list the pad is on, R3 flips its container between List
     -- and Grid (InventoryRenderer.padSort / padView).
-    list_sort = { kbm = nil, gamepad = "LStick" },
-    list_view = { kbm = nil, gamepad = "RStick" },
-
-    -- ----- INSPECT (KBM only) ------------------------------------------------
-    -- Declared for a keyboard inspect key; the gamepad binding is nil on
-    -- purpose. Nothing reads it yet — it sits here so the KBM binding has
-    -- one home when an inspect hook arrives.
-    inspect = {
-        kbm = "I",
-        gamepad = nil,
-    },
+    list_sort = { gamepad = "LStick" },
+    list_view = { gamepad = "RStick" },
 }
 
 -- ===========================================================================
@@ -222,30 +208,6 @@ for btnInt, btnName in pairs(_gpButtonIntToName) do
 end
 
 -- ---------------------------------------------------------------------------
--- KBM KEY-NAME -> KEYCODE MAP
--- KBM bindings in the Action table are spec strings like "Return" or "I".
--- Events.OnKeyPressed hands us a numeric keyCode from Keyboard.KEY_*.
--- This table bridges the two. "MouseRight" is deliberately absent — mouse
--- buttons don't go through the keyboard event pipeline, so RMB never passes
--- through fromKey.
--- ---------------------------------------------------------------------------
-local _kbmNameToKeyCode = {
-    ["Return"] = Keyboard.KEY_RETURN,
-    ["Escape"] = Keyboard.KEY_ESCAPE,
-    ["Up"]     = Keyboard.KEY_UP,
-    ["Down"]   = Keyboard.KEY_DOWN,
-    ["Left"]   = Keyboard.KEY_LEFT,
-    ["Right"]  = Keyboard.KEY_RIGHT,
-    ["I"]      = Keyboard.KEY_I,
-}
-
--- Reverse map for fromKey lookups (built once, reused on every call).
-local _keyCodeToKbmName = {}
-for keyName, keyCode in pairs(_kbmNameToKeyCode) do
-    _keyCodeToKbmName[keyCode] = keyName
-end
-
--- ---------------------------------------------------------------------------
 -- REVERSE-LOOKUP TABLES (BINDING -> ACTION IDS)
 -- Built lazily on first call so any edit to ZeD.Input.Actions is picked up
 -- if a mod / console tweak mutates the table. Keyed by the binding STRING
@@ -253,26 +215,19 @@ end
 -- can return the full list when multiple actions share a button.
 -- ---------------------------------------------------------------------------
 local _gamepadReverseMap = nil  -- built on first fromGamepadButton
-local _kbmReverseMap     = nil  -- built on first fromKey
 
 -- Rebuild reverse maps from the current ZeD.Input.Actions table.
 -- Cheap enough to regenerate on demand; kept lazy so a debug console tweak
 -- to the table takes effect without module reload.
 local function rebuildReverseMaps()
     local gp = {}
-    local kb = {}
     for actionId, binding in pairs(ZeD.Input.Actions) do
         if binding.gamepad then
             gp[binding.gamepad] = gp[binding.gamepad] or {}
             table.insert(gp[binding.gamepad], actionId)
         end
-        if binding.kbm then
-            kb[binding.kbm] = kb[binding.kbm] or {}
-            table.insert(kb[binding.kbm], actionId)
-        end
     end
     _gamepadReverseMap = gp
-    _kbmReverseMap     = kb
 end
 
 --- Force a rebuild. Anything that mutates ZeD.Input.Actions at runtime
@@ -318,31 +273,13 @@ function Action.fromGamepadButton(button)
     return out
 end
 
---- The action ids bound to a keyboard key, or nil if unbound. keyCode is the
---- numeric Keyboard.KEY_* value from OnKeyPressed events. mods is reserved —
---- no binding uses modifiers yet, but the signature keeps room so bindings
---- like "Shift+I" can arrive without a break.
-function Action.fromKey(keyCode, _mods)
-    if _kbmReverseMap == nil then rebuildReverseMaps() end
-    if type(keyCode) ~= "number" then return nil end
-    local name = _keyCodeToKbmName[keyCode]
-    if not name then return nil end
-    local hit = _kbmReverseMap[name]
-    if not hit then return nil end
-    local out = {}
-    for i = 1, #hit do out[i] = hit[i] end
-    return out
-end
-
 --- The raw binding value for an action in one input mode, or nil.
----   mode = "kbm"     -> the KBM binding string ("Return", "MouseRight") or nil
----   mode = "gamepad" -> the gamepad binding string ("A", "DPadUp")       or nil
+---   mode = "gamepad" -> the gamepad binding string ("A", "DPadUp") or nil
 --- Handy for glyph rendering: "show me the button the player should press
 --- for `confirm`" without touching the Actions table directly.
 function Action.getBinding(actionId, mode)
     local entry = ZeD.Input.Actions[actionId]
     if not entry then return nil end
-    if mode == "kbm"     then return entry.kbm     end
     if mode == "gamepad" then return entry.gamepad end
     return nil
 end
@@ -361,7 +298,7 @@ end
 
 -- ---------------------------------------------------------------------------
 -- BOOTSTRAP — eager reverse-map build, diagnostic line.
--- Eager build is safe: Joypad.* and Keyboard.KEY_* are all ready by the time
+-- Eager build is safe: Joypad.* is ready by the time
 -- this file is loaded by PZ's client autoloader.
 -- ---------------------------------------------------------------------------
 rebuildReverseMaps()

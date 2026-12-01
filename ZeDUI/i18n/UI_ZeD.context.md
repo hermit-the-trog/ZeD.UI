@@ -2488,8 +2488,6 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 
 | Key | English | Where it shows | Max |
 |---|---|---|---|
-| `UI_ZeD_Modal_Confirm` | `Confirm` | Title bar of ZeD's confirm dialog | 24 |
-| `UI_ZeD_Modal_Warning` | `Warning` | Title bar of ZeD's warning and danger dialogs | 24 |
 
 ## Mods
 

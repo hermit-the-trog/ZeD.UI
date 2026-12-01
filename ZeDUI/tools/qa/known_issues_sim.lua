@@ -884,8 +884,9 @@ do
     -- 3450 and 6150, as a tab step; the presses alone change nothing. Only those lines moved.)
     -- (beta 19, Nov 16 2026, punch list 217: the Y tap's hide prints one timing line, [ZeD.LagClose], five frames after
     -- it. Only that line is new.)
+    -- (Dec 1 2026, punch list 269: the keyboard-only inspect action went with the keyboard column: 17 actions now.)
     local GOLDEN = [[
-    0 p0 [ZeD.Input] ActionMap loaded - 18 actions registered
+    0 p0 [ZeD.Input] ActionMap loaded - 17 actions registered
     0 p0 [ZeD.Input] BumperChord loaded - no arming timeout, hold-and-tap model
     0 p0 [ZeD.Input] InputModeDetector loaded - awaiting first input event
     0 p0 [ZeD] QuickChords: a bumper held with A, B, X, Y, L3 or R3 runs a quick action

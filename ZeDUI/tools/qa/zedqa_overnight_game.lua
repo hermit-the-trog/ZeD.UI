@@ -7,7 +7,7 @@
 --     is checked, then cleared); everything given is taken back at the end;
 --   * the Craft and Build tabs' SHOW filter (Ready / Known / All) on vanilla's
 --     crafting logic: counts in each mode, how long a scan takes;
---   * the map on a controller: zoom steps on the cursor, the D-pad's growing step.
+--   * the map on a controller: zoom steps on the cursor.
 local p = getPlayer()
 local pn = p:getPlayerNum()
 local function say(s) print("ZEDQA ov " .. tostring(s)) end
@@ -116,9 +116,6 @@ at(470, function()
     local z0 = mp.mapAPI:getZoomF()
     ZeD.MapsTab.gpZoom(w, -1); ZeD.MapsTab.gpZoom(w, -1)
     say(string.format("map zoom %.2f -> (two steps in) requested", z0))
-    local steps2 = {}
-    for i = 1, 6 do steps2[#steps2 + 1] = ZeD.MapsTab.gpCursorStep() end
-    say("D-pad steps held: " .. table.concat(steps2, " "))
 end)
 at(520, function()
     local w = ZeD_WorldWindow.getWindow()

@@ -944,8 +944,6 @@ function TC.playerItems(out, win, st, btnItem)
     end
 end
 
-function TC.mineHelp() return tr("UI_ZeD_Tk_HelpMine") end
-
 -- ---------------------------------------------------------------------------
 -- THE QUEUE
 -- ---------------------------------------------------------------------------

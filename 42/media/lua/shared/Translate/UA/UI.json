@@ -1602,8 +1602,6 @@
     "UI_ZeD_Meta_PagesRead": "%1 / %2 стор.",
     "UI_ZeD_Meta_Ripe": "Стигле",
     "UI_ZeD_Meta_Wet": "мокре %1%%",
-    "UI_ZeD_Modal_Confirm": "Підтвердження",
-    "UI_ZeD_Modal_Warning": "Попередження",
     "UI_ZeD_Mods_AlsoOff": "Також вимкнено (вони потребують цього мода): %1",
     "UI_ZeD_Mods_AlsoOn": "Також увімкнено (потрібні): %1",
     "UI_ZeD_Mods_AndMore": "%1 і ще %2",
