@@ -713,6 +713,16 @@ function D.draw(panel, win, x, y, w, viewH, mx, my)
     -- no frame behind the figure: the model stands on the panel (CharacterWindow draws it into this rectangle)
     local phx = bands and SPLIT_PHOTO_X or PHOTO.x
     local fx, fy, fw, fh = ox + P(phx) + S(phx), y + P(PHOTO.y), P(PHOTO.w), P(PHOTO.h)
+    -- (punch list 279, the director, Dec 1 2026: the figure's arms clipped at the frame's sides in some animations.)
+    -- The frame takes the whole free space between the big slot columns beside it, never over a slot: the model is its
+    -- own element and takes the mouse (a drag turns it), so it must not lie over a slot's box.
+    do
+        local lx = bands and SPLIT_BIG.eyes[1] or COL_L   -- (the big slot column left of the figure)
+        local rx = bands and SPLIT_BIG.back[1] or COL_R   -- (the one right of it)
+        local leftEdge = ox + P(lx) + S(lx) + b + T.px(4)
+        local rightEdge = ox + P(rx) + S(rx) - T.px(4)
+        if rightEdge - leftEdge > fw then fx, fw = leftEdge, rightEdge - leftEdge end
+    end
     local photo = win._equipDollPhoto or {}   -- (one table, refilled)
     photo.x, photo.y, photo.w, photo.h = fx + T.px(1), fy + T.px(1), fw - T.px(2), fh - T.px(2)
     win._equipDollPhoto = photo

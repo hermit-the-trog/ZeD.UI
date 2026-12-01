@@ -1700,7 +1700,7 @@ function ZeD_MMBar:prerender()
     local gp = MM.gamepad()
     local padOn = gp and MM.deskAt == "bar" and not MM.ctx.open
     for i, m in ipairs(MM.menus()) do
-        local tw = m.logo and (markSz + T.px(6) + textW(logoFont, "ZeD")) or textW(font, m.title)
+        local tw = m.logo and markSz or textW(font, m.title)   -- (punch list 280, the director: the big Z alone, no word)
         local iw = tw + T.px(BAR_ITEM_PAD) * 2
         local open = MM.ctx.open == m.key
         if open then self:drawRect(x, 0, iw, h - T.px(1), 1, T.accent.r, T.accent.g, T.accent.b) end
@@ -1710,7 +1710,6 @@ function ZeD_MMBar:prerender()
         if m.logo then
             local c = open and T.textOnAccent or (onFocus and T.textOnFocus or T.accentText)
             drawMark(self, tx, math.floor((h - markSz) / 2), markSz, c)
-            self:drawText("ZeD", tx + markSz + T.px(6), math.floor((h - fontH(logoFont)) / 2), c.r, c.g, c.b, c.a or 1, logoFont)
         else
             local c = open and T.textOnAccent or (onFocus and T.textOnFocus or T.text)
             self:drawText(m.title, tx, math.floor((h - fontH(font)) / 2), c.r, c.g, c.b, c.a or 1, font)
