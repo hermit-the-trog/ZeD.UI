@@ -52,13 +52,26 @@ def background():
     return im
 
 
-def thumb(d, b, up, fill):
+# Steam's own thumb (rate_ico_up_tiled.png, read Dec 1 2026), traced on its 16 px grid: the fist with its finger
+# lines on the left, the thumb up from the top, the cuff apart on the right. The thumbs-down is the same hand turned
+# upside down (flipped top to bottom, not left to right), as on Steam.
+FIST = [(5.4, 7), (8, 7), (9.2, 9.6), (10, 11.6), (11.2, 12.8), (12.4, 14.4), (12.8, 17), (12.3, 20), (11.2, 22.6),
+        (2.2, 22.6), (1, 20.4), (0, 17), (0, 13.2), (1.4, 12), (6, 12), (5.6, 10)]
+CUFF = [(14, 15.8), (16.2, 17.2), (15, 22.8), (12.2, 22.8)]
+GROOVES = [((0, 14.6), (4.6, 14.6)), ((1, 17.2), (4.8, 17.2)), ((1.6, 19.4), (4.8, 19.4))]
+TK = 2.15   # Steam's 16 px icon in its 30 px button; ours is 64 px high
+
+
+def thumb(d, b, up, fill, bg):
     cx, cy = centre(b)
-    palm = [(-13, -2), (-4, -2), (-4, 15), (-13, 15)]
-    hand = [(-2, -2), (4, -15), (9, -15), (8, -4), (16, -4), (18, 0), (14, 15), (-2, 15)]
-    for pts in (palm, hand):
-        q = [((cx + x) * S, (cy + (y if up else -y)) * S) for x, y in pts]
-        d.polygon(q, fill=fill)
+
+    def at(x, y):
+        return ((cx + (x - 8) * TK) * S, (cy + ((y - 15) if up else (15 - y)) * TK) * S)
+
+    for pts in (FIST, CUFF):
+        d.polygon([at(x, y) for x, y in pts], fill=fill)
+    for a, z in GROOVES:
+        d.line([at(*a), at(*z)], fill=bg, width=int(1.1 * TK * S))
 
 
 def star(d, cx, cy, r, fill):
@@ -92,10 +105,11 @@ def frame(state, px, py, down, pressed=None):
     d = ImageDraw.Draw(im)
 
     # thumbs up, thumbs down
-    d.rounded_rectangle(sc(UP), radius=4 * S, fill=dim(UP_ON if state >= 2 else BTN, pressed == "up"))
-    thumb(d, UP, True, (255, 255, 255) if state >= 2 else ICON)
+    up_bg = dim(UP_ON if state >= 2 else BTN, pressed == "up")
+    d.rounded_rectangle(sc(UP), radius=4 * S, fill=up_bg)
+    thumb(d, UP, True, (255, 255, 255) if state >= 2 else ICON, up_bg)
     d.rounded_rectangle(sc(DOWN), radius=4 * S, fill=BTN)
-    thumb(d, DOWN, False, ICON)
+    thumb(d, DOWN, False, ICON, BTN)
 
     # Favorite / Favorited
     d.rounded_rectangle(sc(FAV), radius=4 * S, fill=dim(BTN, pressed == "fav"))
