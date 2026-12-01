@@ -21,6 +21,10 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## What comes next
 
+- The Nov 30 night punch list work is on main (ef70919cf): 273 to 277 fixed and the Files tab on 42.23, listed in
+  STATE.md. QA's run is pending; Hermit reviews it in the morning, and on his OK it goes to the Unstable item as the
+  next Unstable build. 278 (Pay your respects) is a mockup, `ZeDUI/mockups/in_memoriam_v1.html`, waiting on Hermit;
+  269 is left for him.
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
   the change note and gives the go.
 - When Hermit edits a page on Steam, copy his text into the page file so `release_1_0.py verify` keeps matching (his
@@ -30,9 +34,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   day. Their answer bears on punch list 275 (a chat color picked in ZeD's chat isn't kept on 42.23) and on how ZeD's
   Load screen works on 42.23.
 - After-1.0 work in the project memory: ZeD's own map drawing; ModSupport for KillCount, Map Legend UI, Authentic Z,
-  Bandits NPC and WorldMap Name Symbols; right-click rows from other mods with no icon; worn items in their own section;
-  the game's poster on the desk; Pay your respects on the death screen. Punch list 273 (an opened group in list view
-  shows each item's condition) is marked for after 1.0.
+  Bandits NPC and WorldMap Name Symbols; right-click rows from other mods with no icon; the game's poster on the desk.
 - The open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4 (the version watermark, growing seasons, the FPS overlay,
   the multiplayer leftovers, the trims, split screen) have no answer in the repo.
 - How 1.0 went up is in `ZeDUI/tools/release/RELEASE_1_0_MAP.md`, with the rehearsal's lessons; DEVELOPING.md,
@@ -53,6 +55,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Set required items on Steam (Add/Remove Required Items; the dialog doesn't open for Claude's clicks), and press
   Upload in the game's Workshop window for a new item (Claude's mouse doesn't reach the game).
 - Answer the open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
+- Review the Nov 30 night work before it goes to the Unstable item; decide 278's mockup and 269.
 
 Decided: `SUCCESSORS` stays empty for 1.0 (Hermit, Nov 30). Under LICENSE section 5, an abandoned project with no one
 named passes to everyone under the GPL.
