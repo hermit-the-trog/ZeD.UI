@@ -202,9 +202,36 @@ local function autoload()
     local m = ms.checkSavefileModal
     if m then
         print("[ZeD.QA] autoload: the game asks to convert the save for this version; yes")
+        -- (42.23, QA Nov 30 2026) with a modded save the game asks again after it reloads the mods
+        -- (MainScreen.onResetLua "continueSave" checks the world version once more): "2" answers that one too
+        local w = getFileWriter("zedqa.autoload", true, false)
+        if w then w:write("2"); w:close() end
         if m.pressPrimary then m:pressPrimary() elseif m.yes and m.onClick then m:onClick(m.yes) end
     end
 end
+
+-- the second convert question, after the mods reload: answered once, within about ten seconds
+local convertTicks = 0
+local function answerConvertAgain()
+    convertTicks = convertTicks + 1
+    local m = MainScreen and MainScreen.instance and MainScreen.instance.checkSavefileModal
+    if m then
+        Events.OnFETick.Remove(answerConvertAgain)
+        print("[ZeD.QA] autoload: the game asks to convert again after the mods reload; yes")
+        if m.pressPrimary then m:pressPrimary() elseif m.yes and m.onClick then m:onClick(m.yes) end
+    elseif convertTicks > 600 then
+        Events.OnFETick.Remove(answerConvertAgain)
+    end
+end
+Events.OnResetLua.Add(function(reason)
+    if reason ~= "continueSave" or not (isDebugEnabled and isDebugEnabled()) then return end
+    local flag = readAll("zedqa.autoload")
+    if not flag or flag:sub(1, 1) ~= "2" then return end
+    local w = getFileWriter("zedqa.autoload", true, false)
+    if w then w:write("0"); w:close() end
+    convertTicks = 0
+    Events.OnFETick.Add(answerConvertAgain)
+end)
 Events.OnMainMenuEnter.Add(function()
     if not (isDebugEnabled and isDebugEnabled()) then return end
     local flag = readAll("zedqa.autoload")

@@ -261,7 +261,7 @@ function ZeD_MMSpawn:nameProblem()
     local key = tostring(getWorld():getGameMode()) .. getFileSeparator() .. name
     if key ~= self._existsKey then
         self._existsKey = key
-        self._exists = checkSaveFolderExists(key)
+        self._exists = ZeD.Compat.saveFolderExists(key)
     end
     if self._exists then return ZeD.tr("UI_ZeD_Spawn_ErrExists") end
     return nil

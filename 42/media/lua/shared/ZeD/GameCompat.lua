@@ -30,6 +30,28 @@ function C.beltRadios()
     return C.atLeast(42, 23)
 end
 
+--- (42.23) The game refuses some save calls to any function in a mod file (LuaManager.disallowModCallers:
+--- checkSaveFolderExists, getSaveInfo, getLastPlayedDate, getTextureFromSaveDir, deleteSave, renameSaveFile,
+--- setSavefilePlayer1, showFolderInDesktop and others) with a SecurityException. True for that refusal.
+function C.isRefused(err)
+    return type(err) == "string" and err:find("is not available to mods", 1, true) ~= nil
+end
+
+--- True when the save folder "<mode><separator><name>" exists. 42.22 asks checkSaveFolderExists; where the
+--- game refuses that to mods, the answer comes from the save list (getFullSaveDirectoryTable), which it allows.
+function C.saveFolderExists(key)
+    local ok, r = pcall(checkSaveFolderExists, key)
+    if ok then return r == true end
+    local want = string.lower(tostring(key):gsub("\\", "/"))
+    local okD, dirs = pcall(getFullSaveDirectoryTable)
+    if not (okD and type(dirs) == "table") then return false end
+    for _, d in ipairs(dirs) do
+        local s = string.lower(tostring(d):gsub("\\", "/"))
+        if s == want or s:sub(-(#want + 1)) == "/" .. want then return true end
+    end
+    return false
+end
+
 --- True when the game's videos should play. 42.22 has a Video Effects option
 --- (Core.getOptionDoVideoEffects); 42.23 removed it and always plays them, so
 --- with the option gone the answer is yes.

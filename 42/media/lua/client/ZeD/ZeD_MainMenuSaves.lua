@@ -397,7 +397,7 @@ function ZeD_MMLoad:renameValid(text)
     local check = s.mode .. getFileSeparator() .. worldName
     if check ~= self._renameChecked then
         self._renameChecked = check
-        self._renameExists = checkSaveFolderExists(check)
+        self._renameExists = ZeD.Compat.saveFolderExists(check)
     end
     return not self._renameExists
 end
@@ -433,7 +433,8 @@ function ZeD_MMLoad:newPlayer()
     local s = self:selected()
     if not s or s.mode == "A Really CD DA" then return end
     if self:whyNot(s) then return end   -- (LJ12, Nov 27 2026: a save that cannot be played is never set to a new character)
-    setSavefilePlayer1(s.mode, s.saveName, -1)
+    -- (42.23 refuses this call to mods: then nothing plays, so the old character is never loaded by mistake)
+    if not pcall(setSavefilePlayer1, s.mode, s.saveName, -1) then return end
     self:play()
 end
 
@@ -494,7 +495,7 @@ end
 
 function ZeD_MMLoad:pickPlayer(s, p)
     if not p then return end
-    setSavefilePlayer1(s.mode, s.saveName, p.sqlID)
+    if not pcall(setSavefilePlayer1, s.mode, s.saveName, p.sqlID) then return end   -- (refused to mods on 42.23)
     local ok, info = pcall(getSaveInfo, s.key)
     if ok and type(info) == "table" then s.info = info; self:readPlayers(s) end
 end
