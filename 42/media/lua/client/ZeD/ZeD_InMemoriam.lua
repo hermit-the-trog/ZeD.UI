@@ -365,7 +365,10 @@ end
 local function readDates(p, r)
     local gt = try(getGameTime)
     if not gt then return end
+    -- (the game's year is 1993 plus the sandbox start year less one; a save that holds a small number, as QA's
+    -- test save does (0), counts from 1993 the same way, so no report reads year 0 or -1)
     r.dy = try(function() return gt:getYear() end)
+    if type(r.dy) == "number" and r.dy < 1000 then r.dy = r.dy + 1993 end
     local mo = try(function() return gt:getMonth() end)
     local dy = try(function() return gt:getDay() end)
     r.dm = mo and (mo + 1) or nil                -- (the game counts months and days from 0)
@@ -622,7 +625,8 @@ local function kills(r)
         else
             s[#s + 1] = say(r, pick(r, "kills", 2) == 1 and "Kills1" or "Kills2", n)
             local top = r.kinds and r.kinds[1]
-            if top and top.n > 0 then s[#s + 1] = tr("UI_ZeD_Mem_Ob_KindShare", IM.kindName(top.k), top.n) end
+            -- (QA Dec 1: the catch-all kind read as a person, "Other accounted for ...": only a named kind is told)
+            if top and top.n > 0 and top.k ~= "Other" then s[#s + 1] = tr("UI_ZeD_Mem_Ob_KindShare", IM.kindName(top.k), top.n) end
         end
     end
     if r.fav then s[#s + 1] = say(r, "Fav", r.fav) end

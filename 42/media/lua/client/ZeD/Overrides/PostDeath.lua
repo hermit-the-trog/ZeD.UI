@@ -154,7 +154,7 @@ function D.capture(playerObj)
     local who = playerObj:getDescriptor()
     rec.name = who and (who:getForename() .. " " .. who:getSurname()) or ZeD.tr("IGUI_WarManager_You")
     local gt = getGameTime()
-    rec.when = ZeD.tr("UI_ZeD_Death_When", ZeD.tr("Farming_Month_" .. (gt:getMonth() + 1)), gt:getDay() + 1, gt:getYear(),
+    rec.when = ZeD.tr("UI_ZeD_Death_When", ZeD.tr("Farming_Month_" .. (gt:getMonth() + 1)), gt:getDay() + 1, (gt:getYear() < 1000) and (gt:getYear() + 1993) or gt:getYear(),
         string.format("%02d:%02d", gt:getHour(), math.floor((gt:getTimeOfDay() % 1) * 60)))
     rec.lines = {}
     pcall(function() rec.lines[#rec.lines + 1] = gt:getDeathString(playerObj) end)
