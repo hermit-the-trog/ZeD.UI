@@ -21,11 +21,12 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **1.0.1 Unstable 2, Dec 1:** on the Unstable item (tag `v1.0.1-unstable2`, 882eccbd0), with punch list 269, 273 to 277,
   279 and 280 and the 42.23 Files tab, listed in STATE.md. QA passed it on 34c3b1ca4 and on f1bef9696; verify reads
   all four items Public and right.
+- **1.0.1 Unstable 3, Dec 1:** on the Unstable item (tag `v1.0.1-unstable3`, 6faffaee3) with 278, Pay your respects
+  (In Memoriam), built from Hermit's approved mockup and checked by QA on 42.23 (bb8a7bd3e): a button on the death
+  screen and a gravestone app on the desk, the reports kept outside the save. Details in STATE.md.
 
 ## What comes next
 
-- 278 (Pay your respects) is a mockup, `ZeDUI/mockups/in_memoriam_v1.html`, waiting on Hermit; once he approves, its
-  death screen button hooks ISPostDeathUI (HOOK_MAP row 19).
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
   the change note and gives the go.
 - When Hermit edits a page on Steam, copy his text into the page file so `release_1_0.py verify` keeps matching (his
@@ -56,7 +57,6 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Set required items on Steam (Add/Remove Required Items; the dialog doesn't open for Claude's clicks), and press
   Upload in the game's Workshop window for a new item (Claude's mouse doesn't reach the game).
 - Answer the open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
-- Decide 278's mockup.
 
 Decided: `SUCCESSORS` stays empty for 1.0 (Hermit, Nov 30). Under LICENSE section 5, an abandoned project with no one
 named passes to everyone under the GPL.

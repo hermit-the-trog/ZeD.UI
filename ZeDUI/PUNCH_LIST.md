@@ -32,6 +32,7 @@ headers, d4cd90bfc, Nov 16 3:11 pm; the reach items 249-268, a9443a4d7, Nov 16 1
 | 249, 252, 253, 254, 255, 256, 257, 258, 264, 265 | confirmed by script at 4K | `ZeDUI/qa/regression/2026-11-16_beta17_reach_4k_rerun.md` (Nov 16, beta 17, 4/4 PASS). Not run there: 252's Notebooks quick note |
 | 250 | partly confirmed: the wheel's Belt slice and "Not now" in the driver's seat | the same report; the pad on the belt and the Start round trip were not run (no controller bound) |
 | 251 | not checked: the full watch on the pad was not run (no controller bound) | the same report |
+| 278 | confirmed by script on 42.23 at 4K and 1280x800 (Dec 1, on d7d670cbe; on the Unstable item in 1.0.1 Unstable 3) | `ZeDUI/qa/regression/2026-12-01_278_memoriam_4k.md` (36 of 36 checks), `2026-12-01_278_memoriam_deck.md` (33 of 33), `2026-12-01_278_safe_4k.md` (safe mode, 5 of 5); the item's header still reads "not merged yet" |
 | 263 | confirmed by script at 4K for the oven, Messages, the reader, the guide, the seat pop-out, the dash and the car radio; then found again in two new places | the same report; `ZeDUI/qa/audits/2026-11-20_bug_hunt.md` (Nov 20) |
 
 ## Open

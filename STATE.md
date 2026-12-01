@@ -22,7 +22,28 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 **Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`. Main
 also runs on the Pre-Release 42.23.0 RC1 (below).
-**Last change on main:** Dec 1 2026, 1.0.1 Unstable 2 sent to the Unstable item (882eccbd0).
+**Last change on main:** Dec 1 2026, 1.0.1 Unstable 3 (In Memoriam) sent to the Unstable item (6faffaee3).
+
+## 1.0.1 Unstable 3, on the Unstable item since Dec 1
+
+Sent Dec 1 to ZeD-GUI [UNSTABLE] (3824968485) with `send_unstable.py` and
+`ZeDUI/workshop/changenote_unstable_1.0.1-u3.txt`. SteamCMD said Success and `release_1_0.py verify` reads all four
+items Public and right (Unstable 84.5 MB). Commit 6faffaee3, tag `v1.0.1-unstable3`; the stage was moved out to
+`Zomboid/zed_backups/`. It adds one thing to Unstable 2: 278, Pay your respects (In Memoriam), Hermit's mockup v1 as
+approved (3b4c25e40, QA's findings in d7d670cbe).
+- At death ZeD reads the character's run once (`42/media/lua/client/ZeD/ZeD_InMemoriam.lua`: the report, the obituary,
+  the storage) and keeps it in `ZeD_InMemoriam.txt` outside the save (42.22: `Zomboid/Lua`; 42.23: ZeD's own mod
+  storage), newest first, 100 at most, in safe mode too. A game year under 1000 counts from 1993.
+- The death screen's alert has "Pay your respects" left of Shut down; it opens the In Memoriam window
+  (`ZeD_InMemoriamView.lua`, `ZeD.InMemoriamWin`): the obituary, the Life Facts label, Copy and Close. On the pad Left
+  and Right walk the alert's row. Safe mode keeps the game's own death screen.
+- The desk has an In Memoriam app, a gravestone after Mail (`ZeD_MainMenuMemoriam.lua`, view `memoriam`, icon
+  `42/media/textures/ZeD/mainmenu/icons/memoriam.png`), also in the ZeD menu: everyone remembered, Find, Open, Delete.
+- 82 new `UI_ZeD_Mem_*` keys in all 28 languages.
+- QA on 42.23: q278 36 of 36 checks at 4K and 33 of 33 at 1280x800 (`ZeDUI/qa/regression/2026-12-01_278_memoriam_4k.md`,
+  `_deck.md`), the desk app q278m 14 of 14 [check: not in a report file], safe mode 5 of 5 (`2026-12-01_278_safe_4k.md`).
+  Both memoriam reports mark the script FAIL for one Java exception logged while the script set up its kills (inside
+  the QA bridge's pcall); every check in it passed.
 
 ## 1.0.1 Unstable 2, on the Unstable item since Dec 1
 
@@ -51,7 +72,7 @@ QA's own measuring of 277; the fold works in the pictures.
   molecules M15 drawDock and M16 drawZoneRow; ActionMap's keyboard column with `Action.fromKey` and the inspect action.
 - On 42.23 the Files tab is read-only with Copy details; "Fine, hide this" now reads "Hide" in all 28 languages.
 - Four sims load GameCompat again; they had failed on main since 200a2ee9e.
-- Not built: 278, Pay your respects (In Memoriam), is a mockup for Hermit (`ZeDUI/mockups/in_memoriam_v1.html`).
+- Not in it: 278, Pay your respects (In Memoriam), which went up in Unstable 3 (above).
 
 ## The 42.23 Pre-Release
 
@@ -147,7 +168,7 @@ Workshop mods with ZeD in game (Nov 28 to 29; `ZeDUI/qa/audits/2026-11-28_top100
   open calls, with a Nov 30 status note. Most of its checks and calls have no answer in the repo [check].
 - After 1.0 (project memory): ZeD's own map drawing; ModSupport for KillCount, Map Legend UI, Authentic Z, Bandits NPC and
   WorldMap Name Symbols; right-click rows from other mods with no icon; the game's poster on the desk. Worn items in
-  their own section (277) is built; Pay your respects (278) is a mockup.
+  their own section (277) is built and on the Unstable item; Pay your respects (278) is built and on the Unstable item (Unstable 3).
 
 ## Gamepad model
 
