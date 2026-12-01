@@ -60,8 +60,8 @@ page now says it contains 1.0, made to run on the 42.23 Pre-Release too. The sta
 
 ## What went up in 1.0
 
-- ZeD-GUI's page, Hermit's revision: `ZeDUI/workshop/description_1.0_v3.bbcode` (2f8cabb5c; his Steam edit, 4dc0c78ca), with its five pictures
-  `ZeDUI/workshop/description_img/*_1_0.jpg` from `ZeDUI/workshop/showcase/make_showcase_1_0.py` (b822c3327).
+- ZeD-GUI's page, Hermit's revision: `ZeDUI/workshop/description_1.0_v3.bbcode` (2f8cabb5c; his Steam edit,
+  4dc0c78ca), with its five pictures `ZeDUI/workshop/description_img/*_1_0.jpg` from `ZeDUI/workshop/showcase/make_showcase_1_0.py` (b822c3327).
 - The change notes: `ZeDUI/workshop/changenote_1.0.0.txt` and `addons/loadouts_changenote_1.0.0.txt` (5f31b9bea).
 - ZeD-GUI's six discussion threads (`ZeDUI/workshop/steam_threads_1.0/`), Bug reports pinned.
 - The gallery: 70 pictures in `ZeDUI/workshop/gallery/upload_1_0` (ORDER.md), Jon Zomboid in a new world (be804e69a).
