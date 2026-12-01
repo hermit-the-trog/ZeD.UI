@@ -340,6 +340,27 @@ function E.errorTotals()
     return ours, others
 end
 
+--- (punch list 274) The same totals by source: { [source name] = count }.
+function E.errorsBySource()
+    local M = ZeD.Messages
+    local out = {}
+    for name, s in pairs(M and M.sources or {}) do
+        if s.kind == "err" then
+            local n = 0
+            for _, it in ipairs(s.items or {}) do n = n + (it.count or 0) end
+            out[name] = n
+        end
+    end
+    return out
+end
+
+-- (punch list 274, the director, Nov 30 2026) when errors from several sources come in while the marker is up, one card
+-- a source, the newest in front, each card behind showing a strip of its color above the one in front of it; each
+-- new source lifts the stack (and the notice riding on it) by a strip, up to STRIPS_MAX cards: past that no more
+-- strips, so the stack never climbs past a set height, and the newest stays in front
+E.STRIP_U = 5        -- a strip's height in design units (the director: "four or five pixels")
+E.STRIPS_MAX = 6     -- cards in the stack at most
+
 --- True while the marker may show: a character, not safe mode, and the game's own box hidden (with it given back, or
 --- up for the FPS graph or the locked pointer, the game's box shows and there is no second one).
 function E.markAllowed()
@@ -366,6 +387,7 @@ local function markAdvance(k, dt, now)
             k.p = k.p - dt / E.FALL_MS
             if k.p > 0 then return end
             k.phase, k.p, k.count, k.kind = nil, 0, 0, nil
+            k.src = {}
             return
         else
             return
@@ -381,8 +403,18 @@ function E.markStep(now)
     local dOurs = math.max(0, ours - (E._mkOurs or ours))
     local dOthers = math.max(0, others - (E._mkOthers or others))
     E._mkOurs, E._mkOthers = ours, others
+    -- (punch list 274) which sources the new ones came from: each moves to the front of the stack
+    local by = E.errorsBySource()
+    local fresh = {}
+    if E._mkBy then
+        for name, n in pairs(by) do
+            if n > (E._mkBy[name] or 0) then fresh[#fresh + 1] = name end
+        end
+    end
+    E._mkBy = by
     if not E.markAllowed() then
         k.phase, k.p, k.count, k.kind, k.t = nil, 0, 0, nil, now
+        k.src = {}
         return k
     end
     markAdvance(k, math.max(0, now - (k.t or now)), now)
@@ -392,6 +424,13 @@ function E.markStep(now)
         k.count = (k.count or 0) + new
         -- (red once one of ZeD's own came in; gray for other mods' or the game's)
         if dOurs > 0 then k.kind = "ours" elseif not k.kind then k.kind = "others" end
+        -- (punch list 274) the stack: these sources to the front, the oldest dropped past STRIPS_MAX
+        k.src = k.src or {}
+        for _, name in ipairs(fresh) do
+            for i = #k.src, 1, -1 do if k.src[i] == name then table.remove(k.src, i) end end
+            table.insert(k.src, 1, name)
+        end
+        while #k.src > E.STRIPS_MAX do table.remove(k.src) end
         if k.phase == nil then
             k.phase, k.p = "up", 0
             -- (under the hint strip and the rest of the HUD: to the back of the UI list each time it starts)
@@ -412,6 +451,13 @@ function E.markSize()
     return T.px(E.NOTE_U), fh * 2 + T.px(6)
 end
 
+--- (punch list 274) The stack's whole height: one card's, and a strip for each card behind it.
+function E.stackH()
+    local _, mh = E.markSize()
+    local n = E._mk.src and #E._mk.src or 0
+    return mh + math.max(0, n - 1) * ZeD.T.px(E.STRIP_U)
+end
+
 ZeD_ErrorMarker = ZeD_Panel:derive("ZeD_ErrorMarker")
 
 function ZeD_ErrorMarker:new()
@@ -429,12 +475,25 @@ function ZeD_ErrorMarker:prerender()
     if not T then return end
     local w, h = self.width, self.height
     local k = E._mk
-    -- red for ZeD's own errors, gray for other mods' or the game's (the badge's colors)
-    local c = (k.kind == "ours") and T.danger or T.textDim
-    self:drawRect(0, 0, w, h, 1, c.r, c.g, c.b)
-    if self:isMouseOver() then local hv = T.hover; self:drawRect(0, 0, w, h, hv.a or 0.2, hv.r, hv.g, hv.b) end
     local bd = T.borderS
-    self:drawRectBorder(0, 0, w, h, 1, bd.r, bd.g, bd.b)
+    -- (punch list 274) each source's card in its own color (ZeD_ErrorColors), the newest in front at the bottom and
+    -- each one behind it a strip higher; without a source yet, the old two: red for ZeD's own, gray for the rest
+    local src = k.src or {}
+    local EC = ZeD.ErrorColors
+    local strip = T.px(E.STRIP_U)
+    local _, ch = E.markSize()
+    for i = #src, 2, -1 do
+        local bc = EC and EC.of(src[i]) or T.textDim
+        local by = (#src - i) * strip
+        self:drawRect(0, by, w, ch, 1, bc.r, bc.g, bc.b)
+        self:drawRectBorder(0, by, w, ch, 1, bd.r, bd.g, bd.b)
+    end
+    local top0 = math.max(0, #src - 1) * strip
+    local c = (src[1] and EC and EC.of(src[1])) or ((k.kind == "ours") and T.danger or T.textDim)
+    self:drawRect(0, top0, w, ch, 1, c.r, c.g, c.b)
+    if self:isMouseOver() then local hv = T.hover; self:drawRect(0, top0, w, ch, hv.a or 0.2, hv.r, hv.g, hv.b) end
+    self:drawRectBorder(0, top0, w, ch, 1, bd.r, bd.g, bd.b)
+    h = ch
     local ink = T.base or { r = 0.05, g = 0.05, b = 0.05 }
     local tm = ZeD.TM
     local word = ZeD.tr("UI_ZeD_ErrorBox_Marker")
@@ -443,7 +502,7 @@ function ZeD_ErrorMarker:prerender()
     local f = T.fontF1
     if tm:MeasureStringX(f, word) > w - T.px(4) then f = T.fontF5 end
     local fh = tm:getFontHeight(f)
-    local top = math.floor((h - fh * 2) / 2)
+    local top = top0 + math.floor((h - fh * 2) / 2)
     self:drawText(word, math.floor((w - tm:MeasureStringX(f, word)) / 2), top, ink.r, ink.g, ink.b, 1, f)
     self:drawText(num, math.floor((w - tm:MeasureStringX(f, num)) / 2), top + fh, ink.r, ink.g, ink.b, 1, f)
 end
@@ -475,7 +534,8 @@ function E.frame()
         local on = k.phase ~= nil
         if on then
             local x = nx
-            local mw, mh = E.markSize()
+            local mw = E.markSize()
+            local mh = E.stackH()   -- (punch list 274: the strips of the cards behind lift it)
             local sh = getCore():getScreenHeight()
             local under = math.max(0, sh - (ny + ns))   -- (from the notice's bottom to the screen's bottom edge)
             top = sh - math.floor((mh + under) * k.p + 0.5)
