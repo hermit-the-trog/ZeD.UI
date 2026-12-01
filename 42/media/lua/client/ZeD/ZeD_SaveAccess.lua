@@ -157,10 +157,12 @@ function SA.ownPicture(key, light)
     end
     if t ~= nil and not (t == false and stale[key]) then return t or nil end
     if light then return nil end
-    stale[key] = nil
     local p = picPath(key)
     local ok, tex = pcall(function() return p and getTexture(p) end)
     pics[key] = (ok and tex) or false
+    -- (Dec 1 2026, QA) right after a capture the file can still be being written: a picture that was just taken
+    -- and did not load stays stale, so the next read tries again instead of keeping "no picture"
+    if pics[key] then stale[key] = nil end
     return pics[key] or nil
 end
 

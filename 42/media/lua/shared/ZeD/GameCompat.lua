@@ -94,7 +94,18 @@ end
 --- game's "Press F1" note when it is turned off, as it does without ZeD).
 function C.setShowSurvivalGuide(on)
     if C.refuses("saveOptions") and SurvivalGuide and SurvivalGuide.onClickShowSurvivalGuide then
+        -- (Dec 1 2026, QA rt_media) the game's tick box also pops its "Press F1" notice when the option goes off; ZeD's
+        -- own box has no notice, and the notice left a prompt on top that took the next Escape from the guide book.
+        -- Its dialog is held back for this one call only.
+        local MD = ISModalDialog
+        local keepNew = MD and MD.new
+        if keepNew then
+            MD.new = function()
+                return { initialise = function() end, addToUIManager = function() end, instantiate = function() end }
+            end
+        end
         local ok, err = pcall(function() SurvivalGuide.onClickShowSurvivalGuide(nil, 1, on) end)
+        if keepNew then MD.new = keepNew end
         if ok then return end
         print("[ZeD] Compat.setShowSurvivalGuide: " .. tostring(err))
     end
