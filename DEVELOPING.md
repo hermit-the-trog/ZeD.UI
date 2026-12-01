@@ -147,7 +147,8 @@ how to run it; none is needed to run the mod, only to change its pictures.
 ## How a build goes to the Workshop
 
 This is how the betas from 0.3.0-beta12 to 0.3.0-beta21c went up, as updates of the
-beta item. Version 1.0 went up a different way (below).
+beta item. Version 1.0 went up a different way, and builds for the Unstable item now
+go up with `send_unstable.py` (both below).
 `ZeDUI/tools/release/RELEASE_CHECKLIST.md` is the older, longer list, kept as the
 betas' history; where the two differ, follow this page.
 
@@ -190,8 +191,7 @@ in order.
 and ZeD-GUI: Loadouts (3848812318) as new items, and ZeD-GUI: Multi-Slot as an update
 of its item (3841153250). The beta item, 3824968485, stayed up as the Unstable channel,
 "ZeD-GUI [UNSTABLE]", with the same build: players can subscribe to both but turn on
-only one in a playthrough, and from the week after 1.0 new betas go to it first, by the
-beta steps above.
+only one in a playthrough, and new betas go to it first (The Unstable item, below).
 `ZeDUI/tools/release/RELEASE_1_0_MAP.md` is the step order, with who does each step
 and how it is checked. `ZeDUI/tools/release/release_1_0.py` does the work that isn't
 a click on Steam; only its two SteamCMD commands, given `--go`, upload anything:
@@ -239,6 +239,28 @@ Bug reports thread in the ZeD-Loadouts repository's `workshop/`; Multi-Slot's pa
 the ZeD-MultiSlot repository's `workshop/description.bbcode`; ZeD-GUI's discussion
 threads in `ZeDUI/workshop/steam_threads_1.0/`; and the Unstable item's page
 `ZeDUI/workshop/unstable_1.0.bbcode`.
+
+### The Unstable item
+
+Builds for ZeD-GUI [UNSTABLE] (3824968485) go up with
+`ZeDUI/tools/release/send_unstable.py`. The first was 1.0.1 Unstable 1, the build for
+the game's 42.23 Pre-Release, on Nov 30 2026 (tag `v1.0.1-unstable1`, 6af28e5ea).
+
+1. Write the change note, `ZeDUI/workshop/changenote_unstable_<version>.txt`, and
+   update the page's "It contains" line in `ZeDUI/workshop/unstable_1.0.bbcode` if
+   the build is for something new.
+2. Run the release test and commit everything that should go up.
+3. Stage: `pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder
+   ZeD-GUI-Unstable -Version <version>` fills `Zomboid/Workshop/ZeD-GUI-Unstable/Contents`.
+   `-Version` stamps `modversion=` in the staged `mod.info` only; the repository's
+   `42/mod.info` keeps the release version (1.0.0).
+4. `py ZeDUI/tools/release/send_unstable.py <change note file>` prints the plan;
+   with `--go`, and the game and Steam closed, it sends the staged files, the UNSTABLE
+   animated cover, the Unstable page with its link to 1.0 filled in, the change note
+   and visibility 0, Public, through SteamCMD.
+5. Afterwards: `release_1_0.py verify` should read the item Public; move the stage out
+   of `Zomboid/Workshop` (the staged copy shadows the dev mod), tag the commit
+   `v<version>` and push the tag.
 
 ## Habits that keep the project safe
 

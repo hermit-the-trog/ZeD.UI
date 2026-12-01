@@ -14,14 +14,17 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   Multi-Slot no longer requires the Unstable item), and `CHANGELOG_1.0.md` lists every change in 1.0, linked from the
   1.0 change note.
 - **The 42.23 Pre-Release:** main runs on the game's Pre-Release 42.23.0 RC1 and QA passed it on Nov 30 (eee4aec73).
-  Hermit wants it on the Unstable item; stable 1.0 stays as released for 42.22. What 42.23 refuses to mods, ZeD's
+  It went to the Unstable item that evening as "1.0.1 Unstable 1" (tag `v1.0.1-unstable1`, `send_unstable.py`); stable
+  1.0 stays as released for 42.22. What 42.23 refuses to mods, ZeD's
   answers (`ZeD.Compat` in `shared/ZeD/GameCompat.lua`, `ZeD.SaveAccess` in `client/ZeD/ZeD_SaveAccess.lua`) and the
   known limits are in STATE.md.
 
 ## What comes next
 
-- Put the 42.23 build on the Unstable item (3824968485) by the beta steps in DEVELOPING.md, once Hermit approves the
-  change note and gives the go.
+- Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
+  the change note and gives the go.
+- Build has asked Hermit whether he edited ZeD-GUI 1.0's page on Steam: `release_1_0.py verify` finds the live page no
+  longer matches `ZeDUI/workshop/description_1.0_v3.bbcode`. If he did, the repo copy should take his text.
 - Hermit posts the question for The Indie Stone, `ZeDUI/workshop/tis_question_42_23_saves.txt`; its answer may settle
   punch list 275 (a chat color picked in ZeD's chat isn't kept on 42.23).
 - After-1.0 work in the project memory: ZeD's own map drawing; ModSupport for KillCount, Map Legend UI, Authentic Z,

@@ -22,13 +22,16 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 **Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`. Main
 also runs on the Pre-Release 42.23.0 RC1 (below).
-**Last change on main:** Nov 30 2026, QA's 42.23 checks pass on 2d4d0f93d (eee4aec73).
+**Last change on main:** Nov 30 2026, 1.0.1 Unstable 1 sent to the Unstable item (6af28e5ea).
 
 ## The 42.23 Pre-Release
 
 ZeD on main runs on the game's Pre-Release 42.23.0 RC1, and QA passed it there on Nov 30 evening (eee4aec73: mu_ljh
-102/102, zedqa_4223 3/3). Hermit wants this on the Unstable item, 3824968485; stable 1.0 stays as released for 42.22
-players. Not uploaded yet: no change note or upload for it is in the repo [check].
+102/102, zedqa_4223 3/3). It is on the Unstable item, 3824968485, as "1.0.1 Unstable 1", sent Nov 30 at 19:15 with
+`ZeDUI/tools/release/send_unstable.py` (main at 6af28e5ea, tag `v1.0.1-unstable1`; change note
+`ZeDUI/workshop/changenote_unstable_1.0.1-u1.txt`). `release_1_0.py verify` reads it Public, 84.3 MB. The Unstable
+page now says it contains 1.0, made to run on the 42.23 Pre-Release too. The staged copy's `mod.info` says
+`modversion=1.0.1-unstable1`; the repository keeps 1.0.0. Stable 1.0 stays as released for 42.22 players.
 - What 42.23 changes for mods: per-mod file storage (a mod's getFileReader and getFileWriter go to
   `Zomboid/mod_storage/<modid>/`, and reads fall back to `Zomboid/Lua`); getModFileWriter is gone; about 30 functions
   are refused to mods (save info and save management, saving options, sandbox preset and game files and
@@ -51,6 +54,9 @@ players. Not uploaded yet: no change note or upload for it is in the repo [check
 - Done Nov 30: `CHANGELOG_1.0.md` at the repository root lists every change in 1.0 in plain words; the 1.0 change note
   on Steam and `ZeDUI/workshop/changenote_1.0.0.txt` end with a link to it (1988ce46c).
 - Still open: Compatibility and the Conflicts list stay off ZeD-GUI's page until Hermit has signed off each mod.
+- Asked of Hermit (Build, Nov 30): `release_1_0.py verify` finds that ZeD-GUI 1.0's live page (3848838351) no longer
+  matches `ZeDUI/workshop/description_1.0_v3.bbcode`, unchanged since release day, so the page was edited on Steam
+  after the release, perhaps by Hermit [check].
 
 ## What went up in 1.0
 
