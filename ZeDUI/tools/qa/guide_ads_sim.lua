@@ -135,6 +135,7 @@ ZeD.Guide = {
     end,
 }
 
+dofile(ROOT .. "42/media/lua/shared/ZeD/GameCompat.lua")   -- (Nov 30 2026: the book asks ZeD.Compat.videoEffectsOn)
 dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_SurvivalGuideBook.lua")
 local B = ZeD.GuideBook
 local A = ZeD.GuideAds

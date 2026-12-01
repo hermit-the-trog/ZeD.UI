@@ -8,11 +8,11 @@ local function say(s) print("ZEDQA aim " .. tostring(s)) end
 local B, G = ZeD.GuideBook, ZeD.Guide
 local core = getCore()
 local opt = ZeD.Settings.guideStyleOption
-local was = { look = opt:getValue(), video = core:getOptionDoVideoEffects() }
+local was = { look = opt:getValue(), video = ZeD.Compat.videoEffectsOn() }
 local Q, qi, wait = {}, 0, 0
 local function step(n, fn) Q[#Q + 1] = { n = n, fn = fn } end
 local function shot(n) pcall(function() core:TakeFullScreenshot("zqa_aim_" .. n .. ".png") end); say("shot " .. n) end
-step(30, function() core:setOptionDoVideoEffects(true); opt:setValue(2); G.open(0, "SurvivalGuide_aiming_title") end)
+step(30, function() if core.setOptionDoVideoEffects then core:setOptionDoVideoEffects(true) end; opt:setValue(2); G.open(0, "SurvivalGuide_aiming_title") end)
 step(240, function()
     local w = G.get(0)
     say("window on " .. tostring(w.byId[w.sel] and w.byId[w.sel].titleKey) .. ": clip " .. tostring(w._clip) .. ", still " .. tostring(w._still))
@@ -33,7 +33,7 @@ step(240, function()
     B.close(0)
 end)
 step(20, function()
-    opt:setValue(was.look); core:setOptionDoVideoEffects(was.video)
+    opt:setValue(was.look); if core.setOptionDoVideoEffects then core:setOptionDoVideoEffects(was.video) end
     if getGameSpeed() <= 0 then setGameSpeed(1) end
     say("DONE")
 end)

@@ -115,7 +115,7 @@ finally {
     Write-T (Join-Path $OutDir "${Stamp}_${Tag}_console.txt") $log
     if (Running) {
         Write-T $AutoFile "0"
-        Write-T (Join-Path $Lua "zedqa.lua") "getCore():quit()`n"
+        Write-T (Join-Path $Lua "zedqa.lua") "if MainScreen and MainScreen.instance and not MainScreen.instance.inGame and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() elseif MainScreen and MainScreen.onMenuItemMouseDownMainMenu then MainScreen.onMenuItemMouseDownMainMenu({ internal = [[EXIT]] }, 0, 0) else getCore():quit() end`n"
         for ($k = 0; $k -lt 3 -and (Running); $k++) { Bump; for ($j = 0; $j -lt 20 -and (Running); $j++) { Start-Sleep -Seconds 3 } }
         if ((Running) -and $proc) { Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue; Start-Sleep -Seconds 5 }   # (the game this script started, by its id)
     }

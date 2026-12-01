@@ -81,7 +81,7 @@ try {
 }
 finally {
     if (Running) {
-        Write-T (Join-Path $Lua "zedqa.lua") "getCore():quitToDesktop()"
+        Write-T (Join-Path $Lua "zedqa.lua") "if MainScreen and MainScreen.instance and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() else getCore():quitToDesktop() end"
         Bump
         for ($i = 0; $i -lt 60 -and (Running); $i++) { Start-Sleep -Seconds 2 }
     }

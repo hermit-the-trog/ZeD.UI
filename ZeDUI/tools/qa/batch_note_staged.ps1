@@ -16,7 +16,7 @@ Start-Sleep 8
 Set-Content "$Stg\Lua\zedqa.lua" 'print("ZEDQA nts version " .. tostring(ZeD.MainMenu and ZeD.MainMenu.zedVersion)); getCore():TakeFullScreenshot("zqa_note_b6a.png")' -NoNewline
 [long]$n = 900000; Set-Content "$Stg\Lua\zedqa.counter" "$n" -NoNewline; Set-Content "$Stg\Lua\zedqa.go" "$n" -NoNewline
 Start-Sleep 8
-Set-Content "$Stg\Lua\zedqa.lua" 'getCore():quitToDesktop()' -NoNewline
+Set-Content "$Stg\Lua\zedqa.lua" 'if MainScreen and MainScreen.instance and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() else getCore():quitToDesktop() end' -NoNewline
 $n++; Set-Content "$Stg\Lua\zedqa.counter" "$n" -NoNewline; Set-Content "$Stg\Lua\zedqa.go" "$n" -NoNewline
 for ($i = 0; $i -lt 20 -and -not $p.HasExited; $i++) { Start-Sleep 2 }
 if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }

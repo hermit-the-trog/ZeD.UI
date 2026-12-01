@@ -33,7 +33,7 @@ function Child([string]$Name, [string[]]$ScriptArgs, [int]$TimeoutSec = 900) {
     return $t
 }
 function Quit-Admin {
-    Set-Content "$Lua\zedqa.lua" "getCore():quitToDesktop()" -NoNewline
+    Set-Content "$Lua\zedqa.lua" "if MainScreen and MainScreen.instance and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() else getCore():quitToDesktop() end" -NoNewline
     $c = "$Lua\zedqa.counter"; [long]$n = 9999
     if (Test-Path $c) { $n = [long](Get-Content $c -Raw).Trim() }
     $n++; Set-Content $c "$n" -NoNewline; Set-Content "$Lua\zedqa.go" "$n" -NoNewline

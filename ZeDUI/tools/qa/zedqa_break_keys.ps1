@@ -96,7 +96,7 @@ say("END safe " .. tostring(safe) .. " char open " .. tostring(ZeD_CharacterWind
 } finally {
     if ($Quit) {
         $g = Next-Go
-        Set-Content -Path (Join-Path $Lua "zedqa.lua") -Value "getCore():quitToDesktop()" -NoNewline
+        Set-Content -Path (Join-Path $Lua "zedqa.lua") -Value "if MainScreen and MainScreen.instance and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() else getCore():quitToDesktop() end" -NoNewline
         Set-Content -Path (Join-Path $Lua "zedqa.go") -Value "$g`n" -NoNewline
         Start-Sleep -Seconds 15
     }

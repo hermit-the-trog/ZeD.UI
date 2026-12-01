@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/zedqa_4223.txt (Nov 30 2026, QA): ZeD on the 42.23 Pre-Release, in game (zedqa_4223.lua), on the kit.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zedqa_4223.lua | q4223 | timeout=900

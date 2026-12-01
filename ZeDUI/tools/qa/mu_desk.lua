@@ -1336,7 +1336,7 @@ function X.wall()
             "DK41: the old words read as the painting and the video, anything else or no file as the painting")
         MM.setDesktop(w0)
         local vfx = nil
-        pcall(function() vfx = getCore():getOptionDoVideoEffects() end)
+        pcall(function() vfx = ZeD.Compat.videoEffectsOn() end)
         check(DS.isGame("video") and DS.isGame("painting"), "DK42: the painting and the title video are the game's own pictures (MM.drawGameArt)")
         note("DK42: the game's video effects are " .. (vfx and "on: Title video plays on the tube and its swatch" or "off: the painting stands in for Title video") .. "; the option is never changed by a sweep")
         skip("DK42: Title video with the video effects the other way", "a sweep never changes the game's video options; by hand")

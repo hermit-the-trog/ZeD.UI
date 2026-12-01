@@ -35,7 +35,7 @@ step(60, function()
         for i = 0, ui:size() - 1 do local e = ui:get(i); if e:getClass():getSimpleName() == "UIDebugConsole" then e:setVisible(false) end end
     end)
     if getGameSpeed() <= 0 then setGameSpeed(1) end
-    was.look, was.startup, was.video = look(), core:getOptionShowSurvivalGuide(), core:getOptionDoVideoEffects()
+    was.look, was.startup, was.video = look(), core:getOptionShowSurvivalGuide(), ZeD.Compat.videoEffectsOn()
     say("before: guide look " .. tostring(was.look) .. ", start-up box " .. tostring(was.startup) .. ", video effects " .. tostring(was.video))
     check(was.look == 1, "ZeD setup's Survival guide row reads Full (the default)")
     setLook(1)
@@ -290,12 +290,12 @@ step(40, function()
     check(p1 and p1.kind == "flow" and k1 == "SurvivalGuide_skill_books_title" and p2 and p2.kind == "rules", "F1 on Skills opens Skill Books facing its rules page")
 end)
 -- ---- clips and stills on a chapter opener
-step(10, function() local b = Bk(); b._clips = {}; core:setOptionDoVideoEffects(true); b.spread = math.floor((b.sectionPage[b.sections[2].id] + 1) / 2) end)
+step(10, function() local b = Bk(); b._clips = {}; if core.setOptionDoVideoEffects then core:setOptionDoVideoEffects(true) end; b.spread = math.floor((b.sectionPage[b.sections[2].id] + 1) / 2) end)
 step(90, function()
     local b = Bk(); local n = 0
     for k, c in pairs(b._clips) do if c and c.video then n = n + 1 end end
     check(n >= 1, "effects on: the clip plays on the page (" .. n .. ")")
-    core:setOptionDoVideoEffects(false)
+    if core.setOptionDoVideoEffects then core:setOptionDoVideoEffects(false) end
 end)
 step(40, function()
     local b = Bk(); local n = 0
@@ -305,7 +305,7 @@ end)
 step(10, function() B.close(0); local cw = ZeD_CharacterWindow.getWindow(); if cw and cw:isReallyVisible() then ZeD_CharacterWindow.toggleBothPaired(0) end end)
 -- ---- every spread, then the director's four
 local N = 0
-step(30, function() core:setOptionDoVideoEffects(true); B.open(0); N = #Bk().pages / 2; say("spreads " .. N) end)
+step(30, function() if core.setOptionDoVideoEffects then core:setOptionDoVideoEffects(true) end; B.open(0); N = #Bk().pages / 2; say("spreads " .. N) end)
 if BOOK83_SPREADS ~= false then
     for s = 1, 70 do
         step(4, function() local b = Bk(); if s <= N then b.spread = s end end)
@@ -327,7 +327,7 @@ step(120, function() shot("D4_skill_books_rules") end)
 step(20, function()
     B.close(0)
     setLook(was.look)
-    core:setOptionShowSurvivalGuide(was.startup); core:setOptionDoVideoEffects(was.video)
+    core:setOptionShowSurvivalGuide(was.startup); if core.setOptionDoVideoEffects then core:setOptionDoVideoEffects(was.video) end
     pcall(function() core:saveOptions() end)
     if getGameSpeed() <= 0 then setGameSpeed(1) end
     say("put back: guide look " .. tostring(was.look) .. ", start-up box, video effects " .. tostring(was.video))

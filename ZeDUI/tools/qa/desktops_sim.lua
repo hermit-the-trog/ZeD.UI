@@ -54,6 +54,8 @@ core.getObjectHighlitedColor = function()
 end
 core.getOptionDoVideoEffects = function() return G.effects end
 getCore = function() return core end
+-- (Nov 30 2026: the desktop asks ZeD.Compat.videoEffectsOn, which reads the option above on 42.22 and says yes on 42.23)
+dofile(ROOT .. "42/media/lua/shared/ZeD/GameCompat.lua")
 getTexture = function(path) return { path = path, smooth = true } end
 Texture = { getSharedTexture = function(path, flags) return { path = path, flags = flags } end }
 

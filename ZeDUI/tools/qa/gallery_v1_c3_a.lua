@@ -76,7 +76,7 @@ Q.step(10, function()
     A.prim, A.sec = p:getPrimaryHandItem(), p:getSecondaryHandItem()
     A.popWas = p:getModData().ZeD_TwoWayFull
     A.home = { x = p:getX(), y = p:getY(), z = p:getZ() }
-    A.video = A.core:getOptionDoVideoEffects()
+    A.video = ZeD.Compat.videoEffectsOn()
     pcall(function() A.guideLook = ZeD.Settings.guideStyleOption:getValue() end)
     pcall(function() A.hiddenWas = ZeD.Settings.hiddenActionsOption:getValue() end)
     C3.theme((GAL_LOOK and GAL_LOOK[1]) or "dark", (GAL_LOOK and GAL_LOOK[2]) or "teal", A.look[3])
@@ -355,7 +355,7 @@ function A.Bk() return ZeD.GuideBook and ZeD.GuideBook.books[0] end
 Q.step(20, function()
     C3.pairShut()
     pcall(function() ZeD.Settings.guideStyleOption:setValue(1) end)
-    A.core:setOptionDoVideoEffects(true)
+    if A.core.setOptionDoVideoEffects then A.core:setOptionDoVideoEffects(true) end
     local ok, e = pcall(ZeD.GuideBook.open, 0)
     if not ok then Q.say("ERR the book did not open: " .. tostring(e)) end
 end)
@@ -453,7 +453,7 @@ Q.step(20, function()
     if A.killsWas ~= nil or A.countWas then pcall(function() A.md.ZeD_Kills = A.killsWas; A.p:setZombieKills(A.countWas) end) end
     if A.hiddenWas then pcall(function() ZeD.Settings.hiddenActionsOption:setValue(A.hiddenWas) end) end
     if A.guideLook then pcall(function() ZeD.Settings.guideStyleOption:setValue(A.guideLook) end) end
-    pcall(function() A.core:setOptionDoVideoEffects(A.video) end)
+    pcall(function() if A.core.setOptionDoVideoEffects then A.core:setOptionDoVideoEffects(A.video) end end)
     C3.listView(false)
     C3.theme(A.look[1], A.look[2], A.look[3])
     pcall(function() STORY.tp(A.home.x, A.home.y, A.home.z) end)
@@ -461,6 +461,6 @@ end)
 Q.step(20, function()
     C3.backWins(A.wins)
     Q.say("put back: hands, radios, ham sets, full view place, kills, Hidden actions, tools, guide look, video effects "
-        .. tostring(A.core:getOptionDoVideoEffects()) .. ", look " .. tostring(ZeD.currentBase) .. " " .. tostring(ZeD.currentAccent) .. ", windows, place")
+        .. tostring(ZeD.Compat.videoEffectsOn()) .. ", look " .. tostring(ZeD.currentBase) .. " " .. tostring(ZeD.currentAccent) .. ", windows, place")
 end)
 Q.start()

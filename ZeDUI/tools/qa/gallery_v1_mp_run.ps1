@@ -228,7 +228,7 @@ finally {
     foreach ($i in $script:Started) { try { [void](Child "stop_$($Guests[$i])" @("$Qa\mp_client2.ps1", "-Stop", "-Slot", "$(Slot $i)") 120) } catch { L "stop $($Guests[$i]): $($_.Exception.Message)" } }
     # the admin: quit through the bridge; only the copy this run started, by its PID, if it will not go
     if ($adminPid -and (Get-Process -Id $adminPid -ErrorAction SilentlyContinue)) { try {
-        Set-Content "$Lua\zedqa.lua" "getCore():quitToDesktop()" -NoNewline
+        Set-Content "$Lua\zedqa.lua" "if MainScreen and MainScreen.instance and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() else getCore():quitToDesktop() end" -NoNewline
         $c = "$Lua\zedqa.counter"; [long]$n = 9999
         if (Test-Path $c) { $n = [long](Get-Content $c -Raw).Trim() }
         $n++; Set-Content $c "$n" -NoNewline; Set-Content "$Lua\zedqa.go" "$n" -NoNewline

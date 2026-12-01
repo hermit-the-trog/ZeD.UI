@@ -642,7 +642,7 @@ function Wait-BridgeInGame($Prelude = $null, $PreludeRes = $null) {
 function Stop-Game {
     if (-not (Test-GameRunning)) { return "the game was not running" }
     Write-Text $AutoFile "0"
-    Write-Text $BridgeLua "-- zedqa_run.ps1: quit (in game to the main menu, at the menu to the desktop)`ngetCore():quit()`n"
+    Write-Text $BridgeLua "-- zedqa_run.ps1: quit (in game to the main menu, at the menu to the desktop)`nif MainScreen and MainScreen.instance and not MainScreen.instance.inGame and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() elseif MainScreen and MainScreen.onMenuItemMouseDownMainMenu then MainScreen.onMenuItemMouseDownMainMenu({ internal = [[EXIT]] }, 0, 0) else getCore():quit() end`n"
     $from = Update-Log
     $n1 = Invoke-Bump
     $t0 = Get-Date

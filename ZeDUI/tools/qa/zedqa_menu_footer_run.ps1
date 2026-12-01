@@ -264,7 +264,7 @@ try {
         [void][ZedMfInput]::SetCursorPos(1920, 1080)
         if ($was) { "put back: " + (Run-Job "restore" @{ BASE = $was[0]; ACCENT = $was[1]; SIZE = $was[2] }) }
         $g = Next-Go
-        Set-Content -Path (Join-Path $Lua "zedqa.lua") -Value "getCore():quit()" -NoNewline
+        Set-Content -Path (Join-Path $Lua "zedqa.lua") -Value "if MainScreen and MainScreen.instance and not MainScreen.instance.inGame and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() elseif MainScreen and MainScreen.onMenuItemMouseDownMainMenu then MainScreen.onMenuItemMouseDownMainMenu({ internal = [[EXIT]] }, 0, 0) else getCore():quit() end" -NoNewline
         Send-Go $g
         for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Seconds 2; if ($p.HasExited) { break } }
         if ($p.HasExited) { "the game closed" } else { "the game is still running (process $($p.Id)); left open" }

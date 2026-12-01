@@ -25,7 +25,7 @@ function ClientUp { if (-not (Test-Path $PidFile)) { return $false }; [bool](Get
 
 if ($Stop) {
     if (ClientUp) {
-        W "$Lua\zedqa.lua" "getCore():quitToDesktop()"; Bump
+        W "$Lua\zedqa.lua" "if MainScreen and MainScreen.instance and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() else getCore():quitToDesktop() end"; Bump
         for ($i = 0; $i -lt 30 -and (ClientUp); $i++) { Start-Sleep 2 }
         if (ClientUp) { Stop-Process -Id ([int](RT $PidFile).Trim()) -Force }
     }

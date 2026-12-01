@@ -151,7 +151,7 @@ finally {
     if (Test-GameRunning) {
         # quit without saving the copy: to the main menu, then to the desktop
         Write-Text $AutoFile "0"
-        Write-Text $BridgeLua "getCore():quit()`n"
+        Write-Text $BridgeLua "if MainScreen and MainScreen.instance and not MainScreen.instance.inGame and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() elseif MainScreen and MainScreen.onMenuItemMouseDownMainMenu then MainScreen.onMenuItemMouseDownMainMenu({ internal = [[EXIT]] }, 0, 0) else getCore():quit() end`n"
         for ($k = 0; $k -lt 3 -and (Test-GameRunning); $k++) { $null = Invoke-Bump; for ($j = 0; $j -lt 20 -and (Test-GameRunning); $j++) { Start-Sleep -Seconds 3 } }
         if (Test-GameRunning -and $proc) { Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue; Start-Sleep -Seconds 5 }   # (the game this script started, by its id)
     }

@@ -59,6 +59,7 @@ local FILES = {
     "42/media/lua/shared/ZeD/Scale.lua",
     "42/media/lua/shared/ZeD/Tokens.lua",
     "42/media/lua/shared/ZeD/Tr.lua",
+    "42/media/lua/shared/ZeD/GameCompat.lua",   -- (Nov 30 2026: ZeD.Compat.videoEffectsOn, which the book asks for 42.23)
     "42/media/lua/client/ZeD/ZeD_Surface.lua",
     "42/media/lua/client/ZeD/Atoms.lua",
     "42/media/lua/client/ZeD/AtomExtensions.lua",

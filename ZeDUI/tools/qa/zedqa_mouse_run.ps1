@@ -321,7 +321,7 @@ finally {
         for ($q = 0; $q -lt 2 -and $p -and -not $p.HasExited; $q++) {
             $from = (LogText).Length
             $g = Next-Go
-            Set-Content -Path (Join-Path $Lua "zedqa.lua") -Value "getCore():quit()" -NoNewline
+            Set-Content -Path (Join-Path $Lua "zedqa.lua") -Value "if MainScreen and MainScreen.instance and not MainScreen.instance.inGame and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() elseif MainScreen and MainScreen.onMenuItemMouseDownMainMenu then MainScreen.onMenuItemMouseDownMainMenu({ internal = [[EXIT]] }, 0, 0) else getCore():quit() end" -NoNewline
             Send-Go $g
             for ($i = 0; $i -lt 60; $i++) {
                 Start-Sleep -Seconds 2

@@ -116,7 +116,7 @@ try {
 } finally {
     if ($p -and -not $p.HasExited) {
         $g = Next-Go
-        Set-Content -Path (Join-Path $Lua "zedqa.lua") -Value "getCore():quit()" -NoNewline
+        Set-Content -Path (Join-Path $Lua "zedqa.lua") -Value "if MainScreen and MainScreen.instance and not MainScreen.instance.inGame and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() elseif MainScreen and MainScreen.onMenuItemMouseDownMainMenu then MainScreen.onMenuItemMouseDownMainMenu({ internal = [[EXIT]] }, 0, 0) else getCore():quit() end" -NoNewline
         Set-Content -Path (Join-Path $Lua "zedqa.go") -Value "$g`n" -NoNewline
         for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Seconds 2; if ($p.HasExited) { break } }
         if ($p.HasExited) { "the game closed" } else { "the game is still running (process $($p.Id)); left open" }

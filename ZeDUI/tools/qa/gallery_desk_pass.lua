@@ -18,7 +18,7 @@ local function at(n, fn) steps[#steps + 1] = { n = n, fn = fn } end
 local function settle() MM.ctx.open = nil; MM.showView("main") end
 
 at(2, function()
-    say("wallpaper was " .. tostring(was) .. " | video effects " .. tostring(getCore():getOptionDoVideoEffects()))
+    say("wallpaper was " .. tostring(was) .. " | video effects " .. tostring(ZeD.Compat.videoEffectsOn()))
     if MM.desktop() ~= "painting" then MM.setDesktop("painting") end
     settle()
 end)

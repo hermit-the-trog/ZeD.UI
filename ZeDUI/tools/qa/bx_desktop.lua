@@ -536,7 +536,7 @@ function X.start()
         say("as found: desktop " .. tostring(keep.desk0) .. ", " .. WALL .. " " .. (keep.absent0 and "absent" or ((b and (#b .. " bytes")) or ("unread: " .. tostring(why))))
             .. ", highlight " .. K.c3(keep.hl0) .. ", look " .. tostring(ZeD.currentBase) .. " " .. tostring(ZeD.currentAccent) .. " " .. tostring(ZeD.currentStatus)
             .. ", pad lock " .. tostring(keep.pad0) .. ", view " .. tostring(MM.view) .. ", screen " .. getCore():getScreenWidth() .. "x" .. getCore():getScreenHeight()
-            .. ", UI scale " .. tostring(ZeD.T and ZeD.T.scale) .. ", dot zoom " .. tostring(DT.zoom and DT.zoom()) .. ", video effects " .. tostring(getCore():getOptionDoVideoEffects()))
+            .. ", UI scale " .. tostring(ZeD.T and ZeD.T.scale) .. ", dot zoom " .. tostring(DT.zoom and DT.zoom()) .. ", video effects " .. tostring(ZeD.Compat.videoEffectsOn()))
         if keep.absent0 then note(WALL .. " was not there at the start: the put-back can only leave it holding \"" .. tostring(keep.desk0) .. "\" (the same as no file)")
         else check(keep.bytesOk, "the file: its bytes read and agree with the game's line read", "first line " .. tostring(keep.lines0 and keep.lines0[1]) .. ", " .. tostring(why or "")) end
         check(keep.hl0 ~= nil and keep.base0 ~= nil, "the highlight color and the theme option read as found")
@@ -907,7 +907,7 @@ function X.shots()
         MM.showView("desktop")
         K.hideConsole()
         for _, id in ipairs(K.ids()) do K.texReady(id) end   -- (every texture asked for early: a first ask draws nothing for a frame)
-        if not getCore():getOptionDoVideoEffects() then note("video effects are off: bxd_video.png shows the painting (the game's fallback)") end
+        if not ZeD.Compat.videoEffectsOn() then note("video effects are off: bxd_video.png shows the painting (the game's fallback)") end
     end)
     for _, id in ipairs(K.ids()) do X.shotOne(id) end
     after(200, function()

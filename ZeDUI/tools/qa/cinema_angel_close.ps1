@@ -99,7 +99,7 @@ finally {
     if ($helper) { Set-Content -Path "$Lua\zedqa_click_stop.txt" -Value "stop"; Start-Sleep -Milliseconds 800; if (-not $helper.HasExited) { Stop-Process -Id $helper.Id -Force } }
     for ($i = 0; $i -lt $Guests.Count; $i++) { & "$Qa\mp_client2.ps1" -Stop -Slot (Slot $i) | ForEach-Object { Note "[$($Guests[$i])] $_" } }
     # the admin: quit through the bridge (the game this run started), then the options back
-    Set-Content "$Lua\zedqa.lua" "getCore():quitToDesktop()" -NoNewline
+    Set-Content "$Lua\zedqa.lua" "if MainScreen and MainScreen.instance and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() else getCore():quitToDesktop() end" -NoNewline
     $c = "$Lua\zedqa.counter"; [long]$n = 9999
     if (Test-Path $c) { $n = [long](Get-Content $c -Raw).Trim() }
     $n++; Set-Content $c "$n" -NoNewline; Set-Content "$Lua\zedqa.go" "$n" -NoNewline

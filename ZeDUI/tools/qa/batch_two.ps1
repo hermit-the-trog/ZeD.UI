@@ -33,7 +33,7 @@ try {
 }
 finally {
     & "$Qa\mp_client2.ps1" -Stop | ForEach-Object { Note $_ }
-    Set-Content "$($env:USERPROFILE)\Zomboid\Lua\zedqa.lua" "getCore():quitToDesktop()" -NoNewline
+    Set-Content "$($env:USERPROFILE)\Zomboid\Lua\zedqa.lua" "if MainScreen and MainScreen.instance and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() else getCore():quitToDesktop() end" -NoNewline
     $c = "$($env:USERPROFILE)\Zomboid\Lua\zedqa.counter"; [long]$n = (Get-Content $c -Raw).Trim(); $n++; Set-Content $c "$n" -NoNewline; Set-Content "$($env:USERPROFILE)\Zomboid\Lua\zedqa.go" "$n" -NoNewline
     for ($i = 0; $i -lt 30 -and (Get-Process ProjectZomboid64 -ErrorAction SilentlyContinue); $i++) { Start-Sleep 2 }
     & "$Qa\pzrestorewin.ps1" | Out-Null

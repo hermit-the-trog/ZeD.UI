@@ -161,9 +161,15 @@ for _, k in ipairs({ "ActionBar", "Mods" }) do
     check(k .. "Tip: Detailed: ... Simple: ...", t:find("Detailed: ", 1, true) and t:find("Simple: ", 1, true)
           and not t:find("Verbose", 1, true) and not t:find("Full: ", 1, true), t)
 end
-for _, k in ipairs({ "UI_ZeD_GCh_zed_setup_Title", "UI_ZeD_GCh_zed_setup_Text", "UI_ZeD_GCh_whatsnew_beta3_Text" }) do
+-- (Nov 30 2026, QA: the guide's ZeD setup chapter was rewritten for the Style switch on Nov 29, so it names Full and
+-- Lite now; beta 3's What's new page is history and keeps the old word)
+for _, k in ipairs({ "UI_ZeD_GCh_zed_setup_Title", "UI_ZeD_GCh_zed_setup_Text" }) do
     local t = s(k) or ""
-    check(k .. " says Immersive, not Full", t:find("Immersive", 1, true) and not t:find("Full", 1, true), t)
+    check(k .. " says Full and Lite, not Immersive", t:find("Full", 1, true) and t:find("Lite", 1, true) and not t:find("Immersive", 1, true), t)
+end
+do
+    local t = s("UI_ZeD_GCh_whatsnew_beta3_Text") or ""
+    check("UI_ZeD_GCh_whatsnew_beta3_Text (history) says Immersive, not Full", t:find("Immersive", 1, true) and not t:find("Full", 1, true), t)
 end
 
 print("forms_phrase_sim: " .. checks .. " checks, " .. failed .. " failed")
