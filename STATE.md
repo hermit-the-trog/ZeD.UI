@@ -41,9 +41,10 @@ approved (3b4c25e40, QA's findings in d7d670cbe).
   `42/media/textures/ZeD/mainmenu/icons/memoriam.png`), also in the ZeD menu: everyone remembered, Find, Open, Delete.
 - 82 new `UI_ZeD_Mem_*` keys in all 28 languages.
 - QA on 42.23: q278 36 of 36 checks at 4K and 33 of 33 at 1280x800 (`ZeDUI/qa/regression/2026-12-01_278_memoriam_4k.md`,
-  `_deck.md`), the desk app q278m 14 of 14 [check: not in a report file], safe mode 5 of 5 (`2026-12-01_278_safe_4k.md`).
-  Both memoriam reports mark the script FAIL for one Java exception logged while the script set up its kills (inside
-  the QA bridge's pcall); every check in it passed.
+  `_deck.md`), the desk app q278m 14 of 14 (list, Find, opening by keyboard and pad, Delete asking and removing; in
+  QA's message to Build, not in a report file [check]), safe mode 5 of 5 (`2026-12-01_278_safe_4k.md`). Both memoriam
+  reports mark the script FAIL for one Java exception, which is QA's own: the QA bridge's pcall while the script set up
+  its kills, not a ZeD call. Every check passed.
 
 ## 1.0.1 Unstable 2, on the Unstable item since Dec 1
 
