@@ -51,8 +51,10 @@ local LEFT_X, RIGHT_X, TOP_Y = BOOK.l + MARGIN, BOOK.mid + MARGIN, BOOK.t + 24
 -- (the director, Dec 1 2026: narrower tabs. The tabs are painted into the art, 1352..1426 wide: the art is drawn
 -- up to CUT, then each tab is drawn back from the art as its base, a stretch of its body and its cut-cornered end,
 -- ending at x + w, so it keeps its colour and corners)
-local TAB = { x = 1376, w = 32, h = 102, y = { 146, 310, 475, 643 } }   -- (x: the tab's part past the cover)
-local TAB_ART_R, TAB_CAP, CUT = 1426, 14, 1378
+-- (y: each tab's top on the art; h: the drawn tab's height, taller than the art's 102 so the stacked words have room
+-- at small sizes, centred where the art's tab is; the gaps between tabs stay)
+local TAB = { x = 1376, w = 32, h = 136, artH = 102, y = { 146, 310, 475, 643 } }   -- (x: the tab's part past the cover)
+local TAB_ART_R, TAB_CAP, CUT, TAB_BASE, TAB_CAPV = 1426, 14, 1378, 1360, 14
 local TOP = 34          -- room left over the book for the game's "Game Paused" box (as the guide's book)
 local ART_TOP = 70      -- the cover's top edge on the art (above it the art is empty)
 local STRIP_Y = 955     -- the strip's top on the art's scale
@@ -77,6 +79,7 @@ local function sound(name) pcall(function() ZeD.uiSound(name or "UIActivateButto
 local function inRect(r, x, y) return r and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h end
 local function upper(s) return ZeD.upper and ZeD.upper(s) or string.upper(s) end
 local function HW() return UIFont.Handwritten end
+local HW_LINE = 24   -- the handwriting's line height on the page, in the art's pixels
 local function fh(font) return ZeD.TM:getFontHeight(font) end
 
 -- ---------------------------------------------------------------------------
@@ -158,6 +161,17 @@ function ZeD_TIYLBook:layout()
     local used = STRIP_Y - ART_TOP
     local s = math.min(math.max(root, 1), (sw - 16) / AW, (sh - TOP - bandH - 16) / used)
     self._s = s
+    -- (QA Dec 1: the game's handwriting face has one size, so at 1280x800 it stood about three times its labels and
+    -- ran over the cards. It is drawn zoomed so its line is HW_LINE art pixels on the page, never larger than itself.)
+    local hwH = ZeD.TM:getFontHeight(UIFont.Handwritten)
+    self._hz = (hwH and hwH > 0) and math.min(1, HW_LINE * s / hwH) or 1
+    -- (a text box cannot zoom its face: where the handwriting would be well over its line, the diary's text box
+    -- writes in ZeD's F3 face instead)
+    local e = self.bodyBox and self.bodyBox._entry
+    if e then
+        local want = (self._hz < 0.75) and ZeD.T.fontF3 or HW()
+        if e._tiylFont ~= want then pcall(function() e:setFont(want) end); e._tiylFont = want end
+    end
     local total = used * s + bandH
     self._ix = math.floor((sw - AW * s) / 2)
     self._iy = math.floor(TOP + (sh - TOP - total) / 2 - ART_TOP * s)
@@ -167,15 +181,22 @@ end
 -- TYPE
 -- ---------------------------------------------------------------------------
 function ZeD_TIYLBook:text(s, x, y, font, c)
-    self:drawText(tostring(s or ""), x, y, c.r, c.g, c.b, 1, font)
+    local z = (font == HW()) and self._hz or 1
+    if z < 1 then self:drawTextZoomed(tostring(s or ""), x, y, z, c.r, c.g, c.b, 1, font)
+    else self:drawText(tostring(s or ""), x, y, c.r, c.g, c.b, 1, font) end
 end
-function ZeD_TIYLBook:fit(s, font, w) return ZeD.Atoms.truncateText(tostring(s or ""), font, w) end
+-- (the handwriting is measured at its zoom: a width w on the page is w / zoom in the face's own pixels)
+function ZeD_TIYLBook:fit(s, font, w)
+    local z = (font == HW()) and self._hz or 1
+    return ZeD.Atoms.truncateText(tostring(s or ""), font, w / z)
+end
+function ZeD_TIYLBook:textW(font, s) return ZeD.TM:MeasureStringX(font, s) * ((font == HW()) and self._hz or 1) end
 -- a page heading: the mod's words by hand, centred, a rule under them
 function ZeD_TIYLBook:heading(s, ax, w)
     local x, y = self:ax(ax), self:ay(TOP_Y)
     local pw = self:au(w)
     local t = self:fit(s, HW(), pw - self:au(36))
-    self:text(t, x + (pw - ZeD.TM:MeasureStringX(HW(), t)) / 2, y, HW(), INK)
+    self:text(t, x + (pw - self:textW(HW(), t)) / 2, y, HW(), INK)
     self:drawRect(x + self:au(20), y + self:au(38), pw - self:au(40), math.max(1, math.floor(self._s)), 1, RULE.r, RULE.g, RULE.b)
 end
 -- a field: its label in ZeD's small capitals, its value by hand under it
@@ -653,7 +674,7 @@ function ZeD_TIYLBook:drawTabs()
     local T = ZeD.T
     self._tabs = {}
     for i, p in ipairs(PAGES) do
-        local r = { x = self:ax(TAB.x), y = self:ay(TAB.y[i]), w = self:au(TAB.w), h = self:au(TAB.h), page = i }
+        local r = { x = self:ax(TAB.x), y = self:ay(TAB.y[i] - (TAB.h - TAB.artH) / 2), w = self:au(TAB.w), h = self:au(TAB.h), page = i }
         self._tabs[i] = r
         local letters = lettersOf(getText(p.key))
         local n = math.max(1, #letters)
@@ -748,20 +769,28 @@ function ZeD_TIYLBook:drawBookArt()
     local tex, sc = self.tex, self._s
     local tw, th = tex:getWidth(), tex:getHeight()
     local fx, fy = tw / AW, th / AH          -- (the texture's pixels per art pixel, in case it loads at another size)
-    -- everything left of CUT: the cover and pages, and each tab's base under the cover's edge
+    -- everything left of CUT: the cover and pages
     self:drawSubTexture(tex, 0, 0, CUT * fx, AH * fy, self._ix, self._iy, CUT * sc, AH * sc, 1, 1, 1, 1)
+    -- one strip of a tab (art x sx, sw wide) drawn at art x dx, dw wide, from art y sy (sh tall) to art y dy (dh
+    -- tall): its top and bottom ends as they are (their cut corners), a one-pixel row of the middle stretched
+    local function strip(sx, sw, dx, dw, sy, sh, dy, dh)
+        local cv = TAB_CAPV
+        local X, W = self._ix + dx * sc, dw * sc
+        self:drawSubTexture(tex, sx * fx, sy * fy, sw * fx, cv * fy, X, self._iy + dy * sc, W, cv * sc, 1, 1, 1, 1)
+        self:drawSubTexture(tex, sx * fx, (sy + sh / 2) * fy, sw * fx, 1 * fy, X, self._iy + (dy + cv) * sc, W,
+            (dh - 2 * cv) * sc, 1, 1, 1, 1)
+        self:drawSubTexture(tex, sx * fx, (sy + sh - cv) * fy, sw * fx, cv * fy, X, self._iy + (dy + dh - cv) * sc, W,
+            cv * sc, 1, 1, 1, 1)
+    end
     local right = TAB.x + TAB.w
     local bodyW = right - TAB_CAP - CUT
     for _, ty in ipairs(TAB.y) do
-        local y0, h = ty - 4, TAB.h + 8
-        -- a one-pixel column of the tab's body, stretched over the middle
-        if bodyW > 0 then
-            self:drawSubTexture(tex, (CUT + 8) * fx, y0 * fy, 1 * fx, h * fy,
-                self._ix + CUT * sc, self._iy + y0 * sc, bodyW * sc, h * sc, 1, 1, 1, 1)
-        end
-        -- the tab's end with its cut corners
-        self:drawSubTexture(tex, (TAB_ART_R - TAB_CAP) * fx, y0 * fy, TAB_CAP * fx, h * fy,
-            self._ix + (right - TAB_CAP) * sc, self._iy + y0 * sc, TAB_CAP * sc, h * sc, 1, 1, 1, 1)
+        local sy, sh = ty, TAB.artH + 1                        -- (the art's tab, row for row: 146..248 and so on)
+        local dh = TAB.h + 1
+        local dy = sy - (dh - sh) / 2
+        strip(TAB_BASE, CUT - TAB_BASE, TAB_BASE, CUT - TAB_BASE, sy, sh, dy, dh)   -- its base at the cover's edge
+        if bodyW > 0 then strip(CUT + 8, 1, CUT, bodyW, sy, sh, dy, dh) end           -- its body, narrower
+        strip(TAB_ART_R - TAB_CAP, TAB_CAP, right - TAB_CAP, TAB_CAP, sy, sh, dy, dh)   -- its cut-cornered end
     end
 end
 
