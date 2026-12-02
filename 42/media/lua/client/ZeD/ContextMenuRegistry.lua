@@ -1217,6 +1217,20 @@ end
 --      getName()/getObjectName() that is non-empty and no placeholder
 --   3. any IsoDeadBody
 -- Nothing fits: returns nil, and the caller shows the floor.
+-- (QA Dec 1: some objects answer a code name, "IsoHutch", "ButcherHook": not words for a heading) True for a
+-- name that reads as code: an Iso class name, or one run of capitalised words with no space ("ButcherHook").
+local function looksLikeCode(name)
+    if name:match("^Iso%u") then return true end
+    if not name:find(" ") and name:match("^%u%l+%u%l") then return true end
+    return false
+end
+-- the game's own words for an object: its moveable name as the game translates it, or nil
+local function moveableName(obj)
+    local ok, n = pcall(function() return ISWorldObjectContextMenu.getMoveableDisplayName(obj) end)
+    if ok and n and n ~= "" then return tostring(n) end
+    return nil
+end
+
 local function pickWorldObject(list)
     if not (isJavaList(list) or isWorldTable(list)) then return nil end
     local sz = worldCount(list)
@@ -1241,6 +1255,8 @@ local function pickWorldObject(list)
                 local it = safeCall(obj, "getItem")
                 name = it and safeCall(it, "getDisplayName") or nil
             end
+            -- a code name: the game's own words for the object instead, else the object is passed over
+            if name and name ~= "" and looksLikeCode(tostring(name)) then name = moveableName(obj) end
             if name and name ~= "" and name ~= "null" and name ~= "IsoObject" then
                 return obj, name
             end
