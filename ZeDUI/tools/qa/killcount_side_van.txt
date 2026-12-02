@@ -1,0 +1,3 @@
+# ZeDUI/tools/qa/killcount_side_van.txt  (Dec 2 2026, QA): KillCount alone (ZeDQAShim's bridge, ZeD off),
+# on Saves/Sandbox/ZeD-Shots-KcVan only (killcount_side_run.ps1 makes and deletes it).
+killcount_side.lua | kcs | timeout=240

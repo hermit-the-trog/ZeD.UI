@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/killcount_side_zed.txt  (Dec 2 2026, QA): KillCount with ZeD,
+# on Saves/Sandbox/ZeD-Shots-KcZed only (killcount_side_run.ps1 makes and deletes it).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+killcount_side.lua | kcs | timeout=240
