@@ -9,7 +9,9 @@
 --   a weapon group   folds open to its weapons, most kills first, by the game's item names
 --                    (KillCountWeaponType.getWpnTypeDisplayName); the numbers are the mod's
 --   Vehicle          folds open to the car models (the mod's "Vehicles" group)
---   Fire, Explosion  stay ZeD's own (KillTracker); the head's total stays KillTracker.total
+--   Fire, Explosion  stay ZeD's own (KillTracker); the head's total stays KillTracker.total. A bomb's kills
+--                    (an item that explodes) are left out of the mod's groups: the mod files them under Other,
+--                    and they are the Explosion row's already
 --   a group ZeD does not list (a modded weapon's own) gets a row of its own, by the mod's name
 --   Not counted by KillCount   the difference when the mod's rows add up to less than the total
 --                    (the mod added partway through a life), so the rows always add up
@@ -83,16 +85,46 @@ local function byCount(a, b)
     return a.label < b.label
 end
 
--- one group's weapons, most kills first
+-- A weapon type that explodes (a pipe bomb, an aerosol bomb): the mod files its kills under the bomb's group
+-- (Other), and ZeD's Explosion row counts them too (QA's kcb check, Dec 2 2026: one bomb, three kills, shown
+-- twice). The script item keeps its explosion numbers to itself (no getter), so one copy of the item is made
+-- and asked, once per type, the test KillTracker's Explosion row uses (isRealExplosive): power or range above 0.
+local _boom = {}
+local function explodes(t, cat)
+    if cat == VEH then return false end
+    t = tostring(t)
+    local v = _boom[t]
+    if v ~= nil then return v end
+    v = false
+    pcall(function()
+        local sm = ScriptManager and ScriptManager.instance
+        local s = sm and sm:getItem(t)
+        local it = s and instanceItem and instanceItem(s:getFullName())
+        if it and it.getExplosionPower then
+            v = ((it:getExplosionPower() or 0) > 0) or ((it.getExplosionRange and it:getExplosionRange() or 0) > 0)
+        end
+    end)
+    _boom[t] = v
+    return v
+end
+K._explodes = explodes
+
+-- one group's weapons, most kills first, and its count; a bomb's kills left out of both (they are the
+-- Explosion row's)
 local function itemsOf(cat, struct)
     local out = {}
-    if type(struct) ~= "table" or type(struct.WeaponType) ~= "table" then return out end
+    local n0 = countOf(struct)
+    if type(struct) ~= "table" or type(struct.WeaponType) ~= "table" then return out, n0 end
+    local bombs = 0
     for t, n in pairs(struct.WeaponType) do
         n = tonumber(n)
-        if n and n > 0 then out[#out + 1] = { label = wpnName(t, cat), count = n } end
+        if n and n > 0 then
+            if explodes(t, cat) then bombs = bombs + n
+            else out[#out + 1] = { label = wpnName(t, cat), count = n } end
+        end
     end
     table.sort(out, byCount)
-    return out
+    return out, math.max(0, n0 - bombs)
 end
 
 local function options()
@@ -169,10 +201,11 @@ function K.view(playerObj, win, zk, total, order)
     local cats = usable(tree) and tree.WeaponCategory or {}
 
     local rows, sum = {}, 0
-    local function group(key, label)
-        local n = countOf(cats[key])
+    local function group(key, label, skipEmpty)
+        local items, n = itemsOf(key, cats[key])
+        if skipEmpty and n == 0 and #items == 0 then return end
         sum = sum + n
-        rows[#rows + 1] = { kind = "group", key = key, label = label, count = n, items = itemsOf(key, cats[key]),
+        rows[#rows + 1] = { kind = "group", key = key, label = label, count = n, items = items,
                             id = "journal:__kgrp:" .. tostring(key) }
     end
     if own then
@@ -197,7 +230,8 @@ function K.view(playerObj, win, zk, total, order)
         if not listed[tostring(key)] then extra[#extra + 1] = { key = tostring(key), label = catName(key), count = 0 } end
     end
     table.sort(extra, function(a, b) return a.label < b.label end)
-    for _, e in ipairs(extra) do group(e.key, e.label) end
+    -- (one only of bombs is left out whole: its kills are the Explosion row's)
+    for _, e in ipairs(extra) do group(e.key, e.label, true) end
 
     local headTotal = sum
     if own then
