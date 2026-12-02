@@ -68,12 +68,23 @@ local function apply()
             pcall(function()
                 local playerObj = getSpecificPlayer(player)
                 if not playerObj or playerObj:getVehicle() then return end
-                -- the seat E would take (the game's best seat from where he stands); none: the first free fitted seat
-                local seat = vehicle:getBestSeat(playerObj)
-                if seat == nil or seat < 0 then
-                    seat = nil
-                    for i = 0, vehicle:getMaxPassengers() - 1 do
-                        if vehicle:isSeatInstalled(i) and not vehicle:isSeatOccupied(i) then seat = i; break end
+                -- the seat to enter: the free fitted seat whose door is nearest him (as the game's own seat picking
+                -- sorts by the seat's outside place); a seat no door reaches is skipped.
+                -- (QA Dec 1: this called vehicle:getBestSeat, which the game does not have; the error ended this block,
+                -- so neither Enter Vehicle nor Vehicle Mechanics was ever added)
+                local seat, best = nil, nil
+                for i = 0, vehicle:getMaxPassengers() - 1 do
+                    local ok, usable = pcall(function()
+                        return vehicle:isSeatInstalled(i) and not vehicle:isSeatOccupied(i) and not vehicle:isEnterBlocked(playerObj, i)
+                    end)
+                    if ok and usable then
+                        local d = 0
+                        pcall(function()
+                            local pos = vehicle:getPassengerPosition(i, "outside")
+                            local w = vehicle:getWorldPos(pos:getOffset(), Vector3f.new())
+                            d = playerObj:DistTo(w:x(), w:y())
+                        end)
+                        if best == nil or d < best then seat, best = i, d end
                     end
                 end
                 if seat then context:addOption(getText("IGUI_EnterVehicle"), playerObj, ISVehicleMenu.onEnter, vehicle, seat) end
