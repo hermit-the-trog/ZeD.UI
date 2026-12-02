@@ -629,25 +629,56 @@ end
 -- ---------------------------------------------------------------------------
 -- THE TABS AND THE STRIP
 -- ---------------------------------------------------------------------------
+-- (the director, Dec 1 2026: the tab words stacked, one letter under the next, in ZeD's regular type; the game
+-- cannot turn text on its side, and stacked letters read in every language, Chinese and Japanese included)
+local _letters = {}
+local function lettersOf(word)
+    local t = _letters[word]
+    if t then return t end
+    t = {}
+    local up = string.upper(word)
+    for k = 1, #up do
+        local ch = up:sub(k, k)
+        if ch ~= " " then t[#t + 1] = ch end   -- (a space between two words is a short gap, below)
+    end
+    _letters[word] = t
+    return t
+end
+
 function ZeD_TIYLBook:drawTabs()
-    local F1 = ZeD.T.fontF1
+    local T = ZeD.T
     self._tabs = {}
     for i, p in ipairs(PAGES) do
         local r = { x = self:ax(TAB.x), y = self:ay(TAB.y[i]), w = self:au(TAB.w), h = self:au(TAB.h), page = i }
         self._tabs[i] = r
-        -- (QA Dec 1: MILESTONES was cut at 4K: a word too long for the tab steps down a face before it is cut)
-        local word, room = getText(p.key), r.w - self:au(8)
-        local f = F1
-        for _, cand in ipairs({ F1, ZeD.T.fontF3, ZeD.T.fontF5 }) do
-            if cand then f = cand; if ZeD.TM:MeasureStringX(cand, word) <= room then break end end
+        local letters = lettersOf(getText(p.key))
+        local n = math.max(1, #letters)
+        local roomH, roomW = r.h - self:au(10), r.w - self:au(12)
+        -- the largest face whose stacked letters fit the tab (a letter's step is most of its line: capitals have
+        -- no descenders to keep room for); past the smallest face, the steps close up to fit
+        local f, step = T.fontF5, nil
+        for _, cand in ipairs({ T.fontF1, T.fontF3, T.fontF5 }) do
+            if cand then
+                local st = math.floor(fh(cand) * 0.82)
+                local wide = 0
+                for _, ch in ipairs(letters) do wide = math.max(wide, ZeD.TM:MeasureStringX(cand, ch)) end
+                if st * n <= roomH and wide <= roomW then f, step = cand, st; break end
+            end
         end
-        local s = self:fit(word, f, room)
-        local tw = ZeD.TM:MeasureStringX(f, s)
-        local tx, ty = r.x + (r.w - tw) / 2, r.y + (r.h - fh(f)) / 2
+        if not step then step = math.max(1, math.floor(roomH / n)) end
         local on = i == self.page
-        self:text(s, tx, ty, f, on and INK or DIM)
-        -- (the open tab: its word in the ink with a solid rule under it; no wash)
-        if on then self:drawRect(tx, ty + fh(f) + 2, tw, math.max(2, math.floor(2 * self._s)), 1, INK.r, INK.g, INK.b) end
+        local c = on and INK or DIM
+        local top = r.y + (r.h - step * n) / 2 - (fh(f) - step) / 2
+        local cx = r.x + r.w / 2
+        for k, ch in ipairs(letters) do
+            local lw = ZeD.TM:MeasureStringX(f, ch)
+            self:text(ch, math.floor(cx - lw / 2), math.floor(top + (k - 1) * step), f, c)
+        end
+        -- (the open tab: its word in the ink with a solid rule down its left side; no wash)
+        if on then
+            local rw = math.max(2, math.floor(2 * self._s))
+            self:drawRect(r.x + self:au(4), r.y + (r.h - step * n) / 2, rw, step * n, 1, INK.r, INK.g, INK.b)
+        end
     end
 end
 
