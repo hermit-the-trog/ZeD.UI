@@ -2,10 +2,12 @@
 42.23 build, 1.0.1 Unstable 1). Files from Zomboid/Workshop/ZeD-GUI-Unstable/Contents (stage_workshop.ps1
 -ItemFolder ZeD-GUI-Unstable), the UNSTABLE animated cover, the Unstable page (unstable_1.0.bbcode, its 1.0 link
 filled), the change note named on the line, and visibility Public stated (a vdf without it flips visibility).
-    py send_unstable.py changenote_unstable_1.0.1-u1.txt          plan only
-    py send_unstable.py changenote_unstable_1.0.1-u1.txt --go     send (the game and the Steam app closed)
+    py send_unstable.py changenote_unstable_1.0.14.txt 1.0.14          plan only
+    py send_unstable.py changenote_unstable_1.0.14.txt 1.0.14 --go     send (the game and the Steam app closed)
+The version is numbers and dots only (the director, Dec 1 2026); the title reads ZeD-GUI [UNSTABLE] [v<version>].
 """
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -13,7 +15,11 @@ import release_1_0 as R  # noqa: E402
 
 ZED_ID = "3848838351"   # ZeD-GUI 1.0, the stable item the page links to
 note_name = sys.argv[1]
-go = "--go" in sys.argv[2:]
+version = sys.argv[2] if len(sys.argv) > 2 else ""
+if not re.match(r"^[0-9]+(\.[0-9]+)+$", version):
+    raise SystemExit("STOP: give the version as numbers and dots, e.g. 1.0.14 (got %r)" % version)
+TITLE = "ZeD-GUI [UNSTABLE] [v%s]" % version
+go = "--go" in sys.argv[3:]
 content = os.path.join(os.path.expanduser("~"), "Zomboid", "Workshop", "ZeD-GUI-Unstable", "Contents")
 if not os.path.isdir(os.path.join(content, "mods", "ZeD-UI", "42")):
     raise SystemExit("STOP: nothing staged at %s (stage_workshop.ps1 -ItemFolder ZeD-GUI-Unstable)" % content)
@@ -24,8 +30,8 @@ if "ZEDGUI_LINK" in page:
     raise SystemExit("STOP: the page still holds a placeholder")
 f = R.vdf("unstable_build", [("appid", "108600"), ("publishedfileid", R.BETA_ID),
                              ("contentfolder", R.fwd(content)), ("previewfile", R.fwd(cover)),
-                             ("visibility", "0"), ("title", "ZeD-GUI [UNSTABLE]"),
+                             ("visibility", "0"), ("title", TITLE),
                              ("description", page), ("changenote", note)])
-print("Unstable %s: files from %s, cover %s, page %d characters, change note %s (%d characters)"
+print(TITLE + ": item %s, files from %s, cover %s, page %d characters, change note %s (%d characters)"
       % (R.BETA_ID, content, os.path.basename(cover), len(page), note_name, len(note)))
 R.run_steamcmd([f], go)

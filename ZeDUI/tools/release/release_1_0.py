@@ -45,7 +45,7 @@ MS_ID = "3841153250"
 LINK = "https://steamcommunity.com/sharedfiles/filedetails/?id="
 
 ITEMS = {
-    "zed": dict(folder="ZeD-GUI", title="ZeD-GUI", tags="Build 42;Interface;QoL",
+    "zed": dict(folder="ZeD-GUI", title="ZeD-GUI [STABLE] [v1.0]", tags="Build 42;Interface;QoL",
                 page=os.path.join(WSD, "description_1.0_v3.bbcode"),
                 preview=os.path.join(WSD, "thumbnail", "year_1993_dark_512.png"),
                 gif=os.path.join(WSD, "thumbnail", "year_1993_dark_animated.gif"),
