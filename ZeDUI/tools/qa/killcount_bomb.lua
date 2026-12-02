@@ -45,13 +45,28 @@ local function tree()
     end
     return flat
 end
+-- ZeD's rows as the Journal draws them (K.view with a bare window table and ZeD's nine groups): group key -> count,
+-- and the Not counted line
+local ORDER = {}
+for _, k in ipairs({ "Blunt", "SmallBlunt", "LongBlade", "SmallBlade", "Axe", "Spear", "Firearm", "Unarmed", "Other" }) do
+    ORDER[#ORDER + 1] = { key = k, tr = "IGUI_perks_" .. k }
+end
+local function zedRows()
+    local out, nc = {}, 0
+    local ok, kc = pcall(KC.view, p, {}, ZeD.KillTracker.data(p), ZeD.KillTracker.total(p), ORDER)
+    for _, r in ipairs(ok and kc and kc.rows or {}) do
+        if r.kind == "group" then out[r.key] = r.count elseif r.kind == "line" then nc = r.count end
+    end
+    return out, nc
+end
 local function snap()
     local zk = ZeD.KillTracker.data(p) or {}
     local w = {}
     for k, n in pairs(zk.weapon or {}) do w[k] = n end
     local a = md.AKCModData or {}
+    local rows, nc = zedRows()
     return { game = p:getZombieKills(), total = ZeD.KillTracker.total(p), explosion = zk.explosion or 0,
-             fire = zk.fire or 0, weapon = w, tree = tree(), ek = a.ek or 0, fk = a.fk or 0 }
+             fire = zk.fire or 0, weapon = w, tree = tree(), ek = a.ek or 0, fk = a.fk or 0, rows = rows, nc = nc }
 end
 local function rowsSum(kc)
     local sum, by, lines = 0, {}, {}
@@ -165,14 +180,18 @@ step(360, function()
         "rows " .. sum .. ", total " .. tostring(kc and kc.total))
     -- (the first run passed the line above with the kills counted twice: the Not counted row shrank to make up for it.
     -- So the kills themselves: each bomb kill in one of ZeD's rows only, Explosion or the mod's group, not both)
-    local groupUp = 0
-    for k, n in pairs(a.tree) do
-        if not k:find("/", 1, true) and by[k] then groupUp = groupUp + (n - (b.tree[k] or 0)) end
+    -- (ZeD's group rows, as drawn, before and after: Build 0613ade37 leaves an exploding weapon out of the mod's group)
+    local groupUp, moved2 = 0, {}
+    for k, n in pairs(a.rows) do
+        local d = n - (b.rows[k] or 0)
+        if d ~= 0 then groupUp = groupUp + d; moved2[#moved2 + 1] = k .. " +" .. d end
     end
+    for k, n in pairs(b.rows) do if a.rows[k] == nil and n ~= 0 then groupUp = groupUp - n; moved2[#moved2 + 1] = k .. " gone" end end
     local shown = (a.explosion - b.explosion) + groupUp
     check(shown == dead, "each bomb kill shows once in ZeD's rows (Explosion or the mod's group, not both)",
-        "Explosion +" .. (a.explosion - b.explosion) .. ", the mod's group +" .. groupUp .. (S.groupKey and (" (" .. S.groupKey .. ")") or "")
-        .. " for " .. dead .. " kills" .. (#extra > 0 and ("; " .. table.concat(extra, ", ")) or ""))
+        "Explosion +" .. (a.explosion - b.explosion) .. ", ZeD's group rows " .. (#moved2 > 0 and table.concat(moved2, ", ") or "unchanged")
+        .. " for " .. dead .. " kills; Not counted " .. b.nc .. " -> " .. a.nc)
+    check(a.nc == b.nc, "the Not counted by KillCount row is unchanged by the bomb", b.nc .. " -> " .. a.nc)
 end)
 -- the fold, with the group the mod used open
 step(10, function()

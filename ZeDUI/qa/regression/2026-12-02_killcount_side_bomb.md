@@ -1,17 +1,17 @@
-# ZeD-UI regression - 2026-12-02 12:43 - fullscreen4k (3840x2160 fullscreen)
+# ZeD-UI regression - 2026-12-02 12:48 - fullscreen4k (3840x2160 fullscreen)
 
 | | |
 |---|---|
-| Started | 2026-12-02 12:43:32 |
-| Finished | 2026-12-02 12:45:29 (1 min 57 s) |
+| Started | 2026-12-02 12:48:12 |
+| Finished | 2026-12-02 12:50:11 (1 min 58 s) |
 | Mode | fullscreen4k (3840x2160 fullscreen) |
 | Display | fontSize=3 fullScreen=false height=2160 width=3840 |
 | Game build | 42.23.0-RC1 1abdfefce2 |
 | Mod version | 1.0.0 |
 | Save | Saves/Sandbox/ZeD-QA |
 | Manifest | %USERPROFILE%\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa\killcount_bomb_zed.txt (3 scripts) |
-| Result | **2/3 pass**, 0 warn, 1 fail, 0 timeout |
-| Go numbers | 39888 to 39892 |
+| Result | **3/3 pass**, 0 warn, 0 fail, 0 timeout |
+| Go numbers | 39893 to 39897 |
 
 Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites them). PASS: reached DONE with no ERR line and no Lua error. WARN: DONE with ERR lines of its own, or the script ran twice. FAIL: ok=false, a Java exception in the script's window (with -debug the game logs one even for an error a script catches) or the game lost. TIMEOUT: no DONE in time (the run stops there). Not run: after a timeout, a paused game or a lost game. "(expect ...)" prints are shown, not checked.
 
@@ -23,7 +23,7 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 - started ProjectZomboid64.exe -debug -nosteam (fullscreen, the director's options.ini)
 - loaded; clicked the screen centre (1920,1080) to pass 'click to start'
 - the bridge armed in game on Saves/Sandbox/ZeD-QA
-- quit: quit to the main menu, then to the desktop (go 39891, 39892)
+- quit: quit to the main menu, then to the desktop (go 39896, 39897)
 - font size: the director's line put back (fontSize=3)
 - ZeD settings: the director's ModOptions.ini put back
 - mod_storage\zed_ui put back as found (4 written by the run removed, 0 restored)
@@ -34,13 +34,13 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 |---:|---|---|---|---:|---|---|
 | 1 | zedqa_prelude.lua | pre | PASS | 2 |  |  |
 | 2 | rt_kit.lua | rtk | PASS | 1 |  |  |
-| 3 | killcount_bomb.lua | kcb | **FAIL** | 8 |  | 2 ERR line(s); its own checks failed (VERDICT FAIL) |
+| 3 | killcount_bomb.lua | kcb | PASS | 9 |  |  |
 
 ## Scripts
 
 ### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 2 s
 
-- go 39888 at 12:44:46
+- go 39893 at 12:49:27
 
 ```text
 [ZeD.QA] state #1 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -60,7 +60,7 @@ ZEDQA pre DONE
 
 ### 2. rt_kit.lua (`ZEDQA rtk`) - PASS, 1 s
 
-- go 39889 at 12:44:52
+- go 39894 at 12:49:33
 
 ```text
 [ZeD.QA] state #2 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -70,11 +70,9 @@ ZEDQA rtk kit ready: player 0, screen 3840x2160
 ZEDQA rtk DONE
 ```
 
-### 3. killcount_bomb.lua (`ZEDQA kcb`) - FAIL, 8 s
+### 3. killcount_bomb.lua (`ZEDQA kcb`) - PASS, 9 s
 
-- go 39890 at 12:44:56
-- 2 ERR line(s)
-- its own checks failed (VERDICT FAIL)
+- go 39895 at 12:49:37
 
 ```text
 [ZeD.QA] state #3 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -91,12 +89,13 @@ ZEDQA kcb the mod's tree: Other +3, Other/PipeBomb +3
 ZEDQA kcb PASS the blast kills all three | 3 dead
 ZEDQA kcb PASS the game's count goes up by the kills | +3
 ZEDQA kcb PASS ZeD's Explosion row goes up by the kills | +3
-ZEDQA kcb ZeD's rows: total 335, rows add to 335, Not counted by KillCount 315
+ZEDQA kcb ZeD's rows: total 335, rows add to 335, Not counted by KillCount 318
 ZEDQA kcb PASS after a bomb the rows add up to the total | rows 335, total 335
-ZEDQA kcb FAIL each bomb kill shows once in ZeD's rows (Explosion or the mod's group, not both) | Explosion +3, the mod's group +3 (Other) for 3 kills; Not counted by KillCount 315
+ZEDQA kcb PASS each bomb kill shows once in ZeD's rows (Explosion or the mod's group, not both) | Explosion +3, ZeD's group rows unchanged for 3 kills; Not counted 318 -> 318
+ZEDQA kcb PASS the Not counted by KillCount row is unchanged by the bomb | 318 -> 318
 ZEDQA kcb shot kcb_01_journal_after_bomb
-ZEDQA kcb end: 8 pass, 1 fail
-ZEDQA kcb VERDICT FAIL 1
+ZEDQA kcb end: 10 pass, 0 fail
+ZEDQA kcb VERDICT PASS 10
 ZEDQA kcb DONE
 ```
 
