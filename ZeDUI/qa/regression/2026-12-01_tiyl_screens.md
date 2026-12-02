@@ -1,0 +1,269 @@
+# ZeD-UI regression - 2026-12-01 - This Is Your Life's new-character pages (main menu)
+
+| | |
+|---|---|
+| Run | 2026-12-01 17:58 (4K) and 17:59 (1280x800 window) |
+| Commit | 1e9b0c15f (with c77bb5b21 and f4f2aceea) |
+| Game build | 42.23.0-RC1 1abdfefce2, -debug -nosteam |
+| Mods | ZeD_UI, ThisIsYourLife (the Workshop item 3773911887 copied to Zomboid/mods) |
+| Script | ZeDUI/tools/qa/tiyl_screens.lua through tiyl_screens_run.ps1 (zedqa_menu_mods_run.ps1) |
+| Result | **80/80 at 4K, 80/80 at 1280x800** |
+
+The town list, the board (postcards, poster carousel), ZeD's Sandbox, the jobs, the trait form, the ID record, every Back, the pad on each page, a poster story pressing Play (held), and no page of the mod's own or the game's over the desk at any picture. Pictures tiyls_<size>_NN_* in Zomboid/Screenshots. Earlier runs the same day: 19 fails from a script mistake, then 79/80 with the board's confirm blocker (fixed in c77bb5b21).
+
+
+## 4k
+
+- PASS ZeD, This Is Your Life and ZeD's pages for it are loaded
+- PASS Sandbox, then World: ZeD's town list / spawn
+- PASS the mod's town's Next: the board, full screen / tiyl
+- PASS the board covers the whole screen / 0,0 3840x2160
+- PASS board: the map inside the screen and above ZeD's foot / 925,231 1988x1640; room 46..2057
+- PASS board: twelve postcards / 12
+- PASS board: every postcard inside the screen and above the foot / 0 outside
+- PASS board: no postcard mostly hidden under another / largest overlap 0%
+- PASS board: the Spawn Selector's note inside the screen and above ZeD's foot / 3061,58 300x300; room 46..2057
+- PASS nothing of the mod's own (or the game's screens) over the desk at board
+- shot tiyls_4k_01_board (view tiyl)
+- board pad stops: card:muldraugh > flyer:carfixation > card:dixie
+- PASS board pad: the D-pad walks its stops / flyer:bakesale flyer:carfixation card:riverside card:muldraugh card:westpoint card:rosewood card:dixie card:ekron card:fallaslake card:irvington card:louisville card:brandenburg card:echocreek card:random back posters
+- PASS nothing of the mod's own (or the game's screens) over the desk at board_pad
+- shot tiyls_4k_02_board_pad (view tiyl)
+- PASS board pad: A on Posters opens the carousel / poster
+- PASS carousel: the poster inside the screen and above ZeD's foot / 864,261 2112x1520; room 46..2057
+- PASS nothing of the mod's own (or the game's screens) over the desk at carousel
+- shot tiyls_4k_03_carousel (view tiyl)
+- PASS carousel pad: RB the next poster / 2
+- PASS nothing of the mod's own (or the game's screens) over the desk at carousel_rb
+- shot tiyls_4k_04_carousel_rb (view tiyl)
+- PASS carousel pad: LB the poster before / 1
+- PASS carousel pad: B closes it, the board stays / tiyl
+- PASS board pad: A on a postcard picks it / muldraugh
+- PASS board: the picked postcard's back inside the screen and above ZeD's foot / 68,561 1470x979; room 46..2057
+- PASS board: the map beside a picked postcard inside the screen and above ZeD's foot / 1658,286 1854x1530; room 46..2057
+- PASS board: eleven postcards with one picked / 11
+- PASS nothing of the mod's own (or the game's screens) over the desk at board_card_picked
+- shot tiyls_4k_05_board_card_picked (view tiyl)
+- PASS board Back (B) with a card picked: the card put back, the board stays / tiyl
+- PASS nothing of the mod's own (or the game's screens) over the desk at board_back_card
+- shot tiyls_4k_06_board_back_card (view tiyl)
+- PASS board Back (B) again: ZeD's town list / spawn
+- PASS nothing of the mod's own (or the game's screens) over the desk at back_board_to_towns
+- shot tiyls_4k_07_back_board_to_towns (view spawn)
+- PASS the town list's Next again: the board / tiyl
+- PASS board: This is your life (pad A on the band's button) takes the hometown / nil, hometown riverside
+- board: enter() true nil
+- PASS a postcard's This is your life: ZeD's Sandbox / sandbox, hometown riverside
+- custom profession true, custom appearance true
+- PASS nothing of the mod's own (or the game's screens) over the desk at sandbox_this_is_your_life
+- shot tiyls_4k_08_sandbox_this_is_your_life (view sandbox)
+- PASS Sandbox's Next: the newspaper of jobs / tiylJobs
+- PASS jobs: the newspaper inside the screen and above ZeD's foot / 504,193 2831x1670; room 0..2057
+- jobs stops: cell:1 cell:2 cell:3 cell:4 cell:5 cell:6 cell:7 cell:8 cell:9 cell:10 cell:11 cell:12 cell:13 cell:14 cell:15 cell:16 cell:17 cell:18 cell:19 cell:20 cell:21 cell:22 cell:23 cell:24 cell:25 back
+- PASS nothing of the mod's own (or the game's screens) over the desk at jobs
+- shot tiyls_4k_09_jobs (view tiylJobs)
+- PASS jobs pad: the D-pad walks the paper's cells / cell:15 > cell:21
+- PASS nothing of the mod's own (or the game's screens) over the desk at jobs_pad
+- shot tiyls_4k_10_jobs_pad (view tiylJobs)
+- PASS jobs pad: A on a cell opens its clipping / Freelance Locksmith
+- PASS jobs: the clipping inside the screen and above ZeD's foot / 1080,533 1680x990; room 0..2057
+- PASS nothing of the mod's own (or the game's screens) over the desk at jobs_clipping
+- shot tiyls_4k_11_jobs_clipping (view tiylJobs)
+- PASS jobs pad: B from the clipping, the paper again / tiylJobs
+- modded jobs: 0
+- job opened: Custom Occupation
+- PASS nothing of the mod's own (or the game's screens) over the desk at jobs_unemployed
+- shot tiyls_4k_12_jobs_unemployed (view tiylJobs)
+- PASS jobs pad: A on Accept: the trait form / tiylTraits, job unemployed
+- PASS traits: the form inside the screen and above ZeD's foot / 559,226 2720x1604; room 0..2057
+- PASS nothing of the mod's own (or the game's screens) over the desk at traits
+- shot tiyls_4k_13_traits (view tiylTraits)
+- PASS traits pad: the D-pad walks the lists / good:2 > bad:3
+- PASS nothing of the mod's own (or the game's screens) over the desk at traits_pad
+- shot tiyls_4k_14_traits_pad (view tiylTraits)
+- PASS traits pad: X Randomise / before [] after [base:clumsy,base:handy,base:insomniac,base:keenhearing,base:mason,base:pronetoillness,base:shortsighted,base:slowhealer,base:slowreader,base:speeddemon]
+- PASS Randomise keeps the job and the form / unemployed
+- PASS nothing of the mod's own (or the game's screens) over the desk at traits_random
+- shot tiyls_4k_15_traits_random (view tiylTraits)
+- filed build in use: ZeD QA build
+- PASS traits pad: Y opens Filed assessments / tiylBuilds
+- PASS nothing of the mod's own (or the game's screens) over the desk at traits_filed
+- shot tiyls_4k_16_traits_filed (view tiylTraits)
+- PASS traits pad: B closes the list, the form stays / tiylTraits
+- PASS nothing of the mod's own (or the game's screens) over the desk at traits_remove_ask
+- shot tiyls_4k_17_traits_remove_ask (view tiylTraits)
+- filed build after Remove: nil
+- PASS traits Back (B): the jobs / tiylJobs
+- PASS nothing of the mod's own (or the game's screens) over the desk at back_traits_to_jobs
+- shot tiyls_4k_18_back_traits_to_jobs (view tiylJobs)
+- PASS the job again: the trait form / tiylTraits
+- points to spend: 8
+- PASS the form's Approve and continue: the ID record / tiylLooks
+- PASS looks: the ID record inside the screen and above ZeD's foot / 525,205 2789x1645; room 0..2057
+- PASS looks: the 3D figure is up / MainScreen.ZeD_MMDesk.ZeD_TIYLLooks.ISUI3DModel
+- PASS nothing of the mod's own (or the game's screens) over the desk at looks
+- shot tiyls_4k_19_looks (view tiylLooks)
+- PASS looks pad: RB turns the figure / S > SE
+- PASS nothing of the mod's own (or the game's screens) over the desk at looks_rb
+- shot tiyls_4k_20_looks_rb (view tiylLooks)
+- PASS looks pad: LB turns it back / SE > S
+- PASS looks pad: the D-pad walks the record's rows / orowa:2 > orowa:4
+- PASS nothing of the mod's own (or the game's screens) over the desk at looks_pad
+- shot tiyls_4k_21_looks_pad (view tiylLooks)
+- PASS looks Back (B): ZeD's trait form / tiylTraits
+- PASS nothing of the mod's own (or the game's screens) over the desk at back_looks_to_traits
+- shot tiyls_4k_22_back_looks_to_traits (view tiylTraits)
+- PASS traits Back: the jobs / tiylJobs
+- PASS nothing of the mod's own (or the game's screens) over the desk at back_traits_to_jobs_2
+- shot tiyls_4k_23_back_traits_to_jobs_2 (view tiylJobs)
+- PASS jobs Back (came from Sandbox): ZeD's Sandbox / sandbox
+- PASS nothing of the mod's own (or the game's screens) over the desk at back_jobs_to_sandbox
+- shot tiyls_4k_24_back_jobs_to_sandbox (view sandbox)
+- Sandbox's Back: view spawn, hometown riverside
+- PASS Sandbox's Back: the board or the town list / spawn
+- PASS nothing of the mod's own (or the game's screens) over the desk at back_sandbox
+- shot tiyls_4k_25_back_sandbox (view spawn)
+- the note is a stop: false
+- after the note: view tiyl, selector nil
+- PASS nothing of the mod's own (or the game's screens) over the desk at after_note
+- shot tiyls_4k_26_after_note (view tiyl)
+- PASS the board again for a story / tiyl
+- story on the poster: bakesale
+- after the story: view sandbox
+- PASS nothing of the mod's own (or the game's screens) over the desk at story_after_pick
+- shot tiyls_4k_27_story_after_pick (view sandbox)
+- PASS nothing of the mod's own (or the game's screens) over the desk at story_sandbox
+- shot tiyls_4k_28_story_sandbox (view sandbox)
+- PASS a poster story (pad A on the poster) runs the mod's own screens and presses Play (held here) / Play pressed 1, view sandbox, job unemployed
+- PASS nothing of the mod's own (or the game's screens) over the desk at story_after_play
+- shot tiyls_4k_29_story_after_play (view sandbox)
+- end: 80 pass, 0 fail
+- VERDICT PASS 80
+
+## deck
+
+- PASS ZeD, This Is Your Life and ZeD's pages for it are loaded
+- PASS Sandbox, then World: ZeD's town list / spawn
+- PASS the mod's town's Next: the board, full screen / tiyl
+- PASS the board covers the whole screen / 0,0 1280x800
+- PASS board: the map inside the screen and above ZeD's foot / 308,110 662x546; room 26..742
+- PASS board: twelve postcards / 12
+- PASS board: every postcard inside the screen and above the foot / 0 outside
+- PASS board: no postcard mostly hidden under another / largest overlap 0%
+- PASS board: the Spawn Selector's note inside the screen and above ZeD's foot / 1020,30 100x100; room 26..742
+- PASS nothing of the mod's own (or the game's screens) over the desk at board
+- shot tiyls_deck_01_board (view tiyl)
+- board pad stops: card:muldraugh > card:rosewood > card:ekron
+- PASS board pad: the D-pad walks its stops / card:riverside card:muldraugh card:westpoint card:rosewood card:dixie card:ekron card:fallaslake card:irvington card:louisville card:brandenburg card:echocreek card:random back posters
+- PASS nothing of the mod's own (or the game's screens) over the desk at board_pad
+- shot tiyls_deck_02_board_pad (view tiyl)
+- PASS board pad: A on Posters opens the carousel / poster
+- PASS carousel: the poster inside the screen and above ZeD's foot / 288,120 704x506; room 26..742
+- PASS nothing of the mod's own (or the game's screens) over the desk at carousel
+- shot tiyls_deck_03_carousel (view tiyl)
+- PASS carousel pad: RB the next poster / 2
+- PASS nothing of the mod's own (or the game's screens) over the desk at carousel_rb
+- shot tiyls_deck_04_carousel_rb (view tiyl)
+- PASS carousel pad: LB the poster before / 1
+- PASS carousel pad: B closes it, the board stays / tiyl
+- PASS board pad: A on a postcard picks it / muldraugh
+- PASS board: the picked postcard's back inside the screen and above ZeD's foot / 22,220 490x326; room 26..742
+- PASS board: the map beside a picked postcard inside the screen and above ZeD's foot / 552,129 618x510; room 26..742
+- PASS board: eleven postcards with one picked / 11
+- PASS nothing of the mod's own (or the game's screens) over the desk at board_card_picked
+- shot tiyls_deck_05_board_card_picked (view tiyl)
+- PASS board Back (B) with a card picked: the card put back, the board stays / tiyl
+- PASS nothing of the mod's own (or the game's screens) over the desk at board_back_card
+- shot tiyls_deck_06_board_back_card (view tiyl)
+- PASS board Back (B) again: ZeD's town list / spawn
+- PASS nothing of the mod's own (or the game's screens) over the desk at back_board_to_towns
+- shot tiyls_deck_07_back_board_to_towns (view spawn)
+- PASS the town list's Next again: the board / tiyl
+- PASS board: This is your life (pad A on the band's button) takes the hometown / nil, hometown riverside
+- board: enter() true nil
+- PASS a postcard's This is your life: ZeD's Sandbox / sandbox, hometown riverside
+- custom profession true, custom appearance true
+- PASS nothing of the mod's own (or the game's screens) over the desk at sandbox_this_is_your_life
+- shot tiyls_deck_08_sandbox_this_is_your_life (view sandbox)
+- PASS Sandbox's Next: the newspaper of jobs / tiylJobs
+- PASS jobs: the newspaper inside the screen and above ZeD's foot / 138,74 1003x592; room 0..742
+- jobs stops: cell:1 cell:2 cell:3 cell:4 cell:5 cell:6 cell:7 cell:8 cell:9 cell:10 cell:11 cell:12 cell:13 cell:14 cell:15 cell:16 cell:17 cell:18 cell:19 cell:20 cell:21 cell:22 cell:23 cell:24 cell:25 back
+- PASS nothing of the mod's own (or the game's screens) over the desk at jobs
+- shot tiyls_deck_09_jobs (view tiylJobs)
+- PASS jobs pad: the D-pad walks the paper's cells / cell:15 > cell:21
+- PASS nothing of the mod's own (or the game's screens) over the desk at jobs_pad
+- shot tiyls_deck_10_jobs_pad (view tiylJobs)
+- PASS jobs pad: A on a cell opens its clipping / Freelance Locksmith
+- PASS jobs: the clipping inside the screen and above ZeD's foot / 360,205 560x330; room 0..742
+- PASS nothing of the mod's own (or the game's screens) over the desk at jobs_clipping
+- shot tiyls_deck_11_jobs_clipping (view tiylJobs)
+- PASS jobs pad: B from the clipping, the paper again / tiylJobs
+- modded jobs: 0
+- job opened: Custom Occupation
+- PASS nothing of the mod's own (or the game's screens) over the desk at jobs_unemployed
+- shot tiyls_deck_12_jobs_unemployed (view tiylJobs)
+- PASS jobs pad: A on Accept: the trait form / tiylTraits, job unemployed
+- PASS traits: the form inside the screen and above ZeD's foot / 149,81 981x578; room 0..742
+- PASS nothing of the mod's own (or the game's screens) over the desk at traits
+- shot tiyls_deck_13_traits (view tiylTraits)
+- PASS traits pad: the D-pad walks the lists / good:2 > bad:3
+- PASS nothing of the mod's own (or the game's screens) over the desk at traits_pad
+- shot tiyls_deck_14_traits_pad (view tiylTraits)
+- PASS traits pad: X Randomise / before [] after [base:brave,base:firstaid,base:gardener,base:weak]
+- PASS Randomise keeps the job and the form / unemployed
+- PASS nothing of the mod's own (or the game's screens) over the desk at traits_random
+- shot tiyls_deck_15_traits_random (view tiylTraits)
+- filed build in use: ZeD QA build
+- PASS traits pad: Y opens Filed assessments / tiylBuilds
+- PASS nothing of the mod's own (or the game's screens) over the desk at traits_filed
+- shot tiyls_deck_16_traits_filed (view tiylTraits)
+- PASS traits pad: B closes the list, the form stays / tiylTraits
+- PASS nothing of the mod's own (or the game's screens) over the desk at traits_remove_ask
+- shot tiyls_deck_17_traits_remove_ask (view tiylTraits)
+- filed build after Remove: nil
+- PASS traits Back (B): the jobs / tiylJobs
+- PASS nothing of the mod's own (or the game's screens) over the desk at back_traits_to_jobs
+- shot tiyls_deck_18_back_traits_to_jobs (view tiylJobs)
+- PASS the job again: the trait form / tiylTraits
+- points to spend: 8
+- PASS the form's Approve and continue: the ID record / tiylLooks
+- PASS looks: the ID record inside the screen and above ZeD's foot / 136,74 1006x593; room 0..742
+- PASS looks: the 3D figure is up / MainScreen.ZeD_MMDesk.ZeD_TIYLLooks.ISUI3DModel
+- PASS nothing of the mod's own (or the game's screens) over the desk at looks
+- shot tiyls_deck_19_looks (view tiylLooks)
+- PASS looks pad: RB turns the figure / S > SE
+- PASS nothing of the mod's own (or the game's screens) over the desk at looks_rb
+- shot tiyls_deck_20_looks_rb (view tiylLooks)
+- PASS looks pad: LB turns it back / SE > S
+- PASS looks pad: the D-pad walks the record's rows / orowa:2 > orowa:4
+- PASS nothing of the mod's own (or the game's screens) over the desk at looks_pad
+- shot tiyls_deck_21_looks_pad (view tiylLooks)
+- PASS looks Back (B): ZeD's trait form / tiylTraits
+- PASS nothing of the mod's own (or the game's screens) over the desk at back_looks_to_traits
+- shot tiyls_deck_22_back_looks_to_traits (view tiylTraits)
+- PASS traits Back: the jobs / tiylJobs
+- PASS nothing of the mod's own (or the game's screens) over the desk at back_traits_to_jobs_2
+- shot tiyls_deck_23_back_traits_to_jobs_2 (view tiylJobs)
+- PASS jobs Back (came from Sandbox): ZeD's Sandbox / sandbox
+- PASS nothing of the mod's own (or the game's screens) over the desk at back_jobs_to_sandbox
+- shot tiyls_deck_24_back_jobs_to_sandbox (view sandbox)
+- Sandbox's Back: view spawn, hometown riverside
+- PASS Sandbox's Back: the board or the town list / spawn
+- PASS nothing of the mod's own (or the game's screens) over the desk at back_sandbox
+- shot tiyls_deck_25_back_sandbox (view spawn)
+- the note is a stop: false
+- after the note: view tiyl, selector nil
+- PASS nothing of the mod's own (or the game's screens) over the desk at after_note
+- shot tiyls_deck_26_after_note (view tiyl)
+- PASS the board again for a story / tiyl
+- story on the poster: bakesale
+- after the story: view sandbox
+- PASS nothing of the mod's own (or the game's screens) over the desk at story_after_pick
+- shot tiyls_deck_27_story_after_pick (view sandbox)
+- PASS nothing of the mod's own (or the game's screens) over the desk at story_sandbox
+- shot tiyls_deck_28_story_sandbox (view sandbox)
+- PASS a poster story (pad A on the poster) runs the mod's own screens and presses Play (held here) / Play pressed 1, view sandbox, job unemployed
+- PASS nothing of the mod's own (or the game's screens) over the desk at story_after_play
+- shot tiyls_deck_29_story_after_play (view sandbox)
+- end: 80 pass, 0 fail
+- VERDICT PASS 80

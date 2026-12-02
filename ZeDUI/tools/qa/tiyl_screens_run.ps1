@@ -5,7 +5,9 @@
     main menu with ZeD and the mod, at 4K (fullscreen, 1.75x) and in a 1280x800 window. Puts back Lua/saved_builds.txt
     (the form's Y check files one build and removes it) and latestSave.ini. Pictures tiyls_<size>_* in Zomboid/Screenshots.
         $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/tiyl_screens_run.ps1
+    -Script tiyl_looks.lua -Tag tiylk (Dec 1 2026): the clothing rows on the ID record and ZeD's own Looks instead.
 #>
+param([string]$Script = "tiyl_screens.lua", [string]$Tag = "tiyls")
 $Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"
 if (Get-Process ProjectZomboid64 -EA SilentlyContinue) { "STOP: the game runs"; exit 1 }
 $lk = (Get-Content "$Z\Lua\zedqa.lock" -Raw -EA SilentlyContinue); if ($lk -and $lk.Trim() -ne "free") { "STOP: lock $lk"; exit 1 }
@@ -17,9 +19,9 @@ $buildsKeep = $(if (Test-Path $builds) { [IO.File]::ReadAllBytes($builds) } else
 foreach ($size in @(@{ tag = "4k"; args = @() }, @{ tag = "deck"; args = @("-Width", "1280", "-Height", "800") })) {
     try {
         "== $($size.tag) $(Get-Date -Format HH:mm:ss)"
-        & pwsh -NoProfile -File "$qa\zedqa_menu_mods_run.ps1" -ModList "$qa\tiyl_zed_mods.txt" -Script "$qa\tiyl_screens.lua" -Tag tiyls -TimeoutSec 600 @($size.args) 2>&1 | Select-Object -Last 3
+        & pwsh -NoProfile -File "$qa\zedqa_menu_mods_run.ps1" -ModList "$qa\tiyl_zed_mods.txt" -Script "$qa\$Script" -Tag $Tag -TimeoutSec 600 @($size.args) 2>&1 | Select-Object -Last 3
         $l = ([IO.File]::ReadAllText("$Z\console.txt")) -replace "`0", ""
-        [regex]::Matches($l, "ZEDQA tiyls [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(12) }
+        [regex]::Matches($l, "ZEDQA $Tag [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(12) }
     }
     finally {
         if (-not (Get-Process ProjectZomboid64 -EA SilentlyContinue)) {
