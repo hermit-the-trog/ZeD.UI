@@ -39,9 +39,10 @@ $dog = Start-Job -ArgumentList "$Z\console.txt" -ScriptBlock {
 }
 $runs = @(
     @{ save = "ZeD-Shots-KcVan"; mods = @("ZeDQAShim", "KillCount"); man = "killcount_side_van.txt"; tag = "van" },
-    @{ save = "ZeD-Shots-KcZed"; mods = @("ZeD_UI", "KillCount"); man = "killcount_side_zed.txt"; tag = "zed" }
+    @{ save = "ZeD-Shots-KcZed"; mods = @("ZeD_UI", "KillCount"); man = "killcount_side_zed.txt"; tag = "zed" },
+    @{ save = "ZeD-Shots-KcBomb"; mods = @("ZeD_UI", "KillCount"); man = "killcount_bomb_zed.txt"; tag = "bomb" }
 )
-if ($Only) { $runs = @($runs | Where-Object { $_.tag -eq $Only }) }
+if ($Only) { $runs = @($runs | Where-Object { $_.tag -eq $Only }) } else { $runs = @($runs | Where-Object { $_.tag -ne "bomb" }) }   # (the bomb run only with -Only bomb)
 try {
     foreach ($r in $runs) {
         $save = "$Z\Saves\Sandbox\$($r.save)"
@@ -74,7 +75,7 @@ try {
             Receive-Job $guard; Stop-Job $guard; Remove-Job $guard
             $l = ([IO.File]::ReadAllText("$Z\console.txt")) -replace "`0", ""
             "   loaded: " + [regex]::Match($l, "Loading WorldDictionary:[^\r\n]*").Value
-            [regex]::Matches($l, "ZEDQA kcs [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(10) }
+            [regex]::Matches($l, "ZEDQA kc[sb] [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(10) }
             [regex]::Matches($l, "(?m)^.*(ERROR|Exception|attempted index)[^\r\n]*") | Select-Object -First 6 | ForEach-Object { "   ! " + $_.Value.Trim() }
         }
         finally {

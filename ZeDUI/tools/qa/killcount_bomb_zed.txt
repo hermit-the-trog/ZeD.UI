@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/killcount_bomb_zed.txt  (Dec 2 2026, QA): a real pipe bomb kill with ZeD and KillCount,
+# on Saves/Sandbox/ZeD-Shots-KcBomb only (killcount_side_run.ps1 -Only bomb makes and deletes it).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+killcount_bomb.lua | kcb | timeout=240
