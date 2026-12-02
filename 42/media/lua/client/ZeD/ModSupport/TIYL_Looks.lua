@@ -106,18 +106,38 @@ function ZeD_TIYLLooks:drawPart(key, x, y, w, h, rows)
     local mine = self.focusId
     local f = tostring(mine or "")
     -- (drawRows marks the row whose stop is "orow:<n>": this list's own stop, under the name drawRows gives it)
-    if f:sub(1, #pre) == pre then self.focusId = "orow:" .. f:sub(#pre + 1)
+    -- (the clothing row's control under the pad, ZeD_MMLooks:clothCol, is kept against the focus's name: renamed with
+    -- it both ways, or the two names reset it every frame and Right never left the item box: QA Dec 1)
+    if f:sub(1, #pre) == pre then
+        self.focusId = "orow:" .. f:sub(#pre + 1)
+        if self._clothFor == f then self._clothFor = self.focusId end
     elseif f:sub(1, 4) == "orow" then self.focusId = nil end
     local kind = self.kind
     self.kind = kind .. key            -- (the list's pointer boxes and scroll bar by their own names)
     self.scroll = self.scrolls[key] or 0
     local n0 = #self._specs
-    -- (the clothing box is narrow on the record: its short slot names take less of the row, the controls more)
-    self.labelShare = (key == "b") and 0.30 or nil
+    -- (the clothing box is narrow on the record. QA Dec 1, 1280x800: a fixed 30 percent name column cut the slot names
+    -- and left the item names cut too. The name column is now as wide as the longest slot name in this language
+    -- (measured) when the controls still have room beside it; else each name stands on its own line over its row's
+    -- controls, which then take the row's whole width: ZeD_MMOptions.drawRows' labelAbove)
+    self.labelShare, self.labelAbove = nil, nil
+    if key == "b" then
+        local T = ZeD.T
+        local f2 = T.fontF2
+        local inner = w - T.px(2) - T.sp.scrollbarW
+        local longest = 0
+        for _, r in ipairs(rows) do
+            if r.kind ~= "header" and r.label then longest = math.max(longest, MM.textW(f2, tostring(r.label))) end
+        end
+        local lw = longest + T.px(30)
+        if inner > 0 and inner - lw - T.px(22) >= T.px(260) then self.labelShare = lw / inner else self.labelAbove = true end
+    end
     ZeD_MMOptions.drawRows(self, x, y, w, h, rows, nil, false)
-    self.labelShare = nil
+    self.labelShare, self.labelAbove = nil, nil
     self.scrolls[key] = self.scroll
     self.kind = kind
+    -- (a clothing row that took the focus during the draw, or kept it, goes back under the list's own name)
+    if self._clothFor ~= nil and self._clothFor == self.focusId and self.focusId ~= mine then self._clothFor = mine end
     self.focusId = mine
     local L = self._list
     self._boxes = self._boxes or {}
