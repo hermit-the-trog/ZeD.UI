@@ -62,7 +62,10 @@ ZeD's shared window parts as they are now. Since 4c6456691, on 42.23 its files g
 getFileWriter" line for it, in the product or in ZeD-GUI's own console. QA passed it on 42.23: alone 8 of 8 (after
 4c6456691), with ZeD-GUI in both load orders 9 of 9 (just before it) [check: QA's `2026-12-01_lc93_*` reports are not
 committed yet]. The gallery has six new shots at the game's 26 px font in the West Point kitchen
-(`ZeDUI/workshop/luaconsole93/`), waiting on Hermit. The upload waits for his go.
+(`ZeDUI/workshop/luaconsole93/`). Its page (`products/LuaConsole93/workshop_description.bbcode`) now has the rate and
+favorite animation and the item facts lines, as on the add-on pages, and links ZeD-GUI 1.0 (3848838351) instead of the
+Unstable item (22228eb0e, 087f98cfe, Hermit Dec 1). Hermit gave the go to upload with the new shots: staged, it goes
+up once QA's current game run ends, then QA puts the shots in the gallery.
 Still saying `Zomboid/Lua` on 42.23: ZeD-GUI's own setup and Mods reset strings (`UI_ZeD_Welcome_HelpSave`, `_Saved`,
 `_NoFile`, `UI_ZeD_Mods_Files*`, `_AskReset*`, `_SayReset`), left for Build. ZeD-GUI's own old file calls (the split
 view switch in `Atoms.lua`, QABridge, `ZeD_Messages`) still get the game's getFileWriter line on 42.23, also left for

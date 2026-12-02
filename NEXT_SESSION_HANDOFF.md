@@ -38,7 +38,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - The cut Looks rows on This Is Your Life's ID record at 1280x800 are fixed (1598b28b9); QA to confirm. QA is also
   to commit its This Is Your Life reports.
 
-- Lua Console 93 1.0.1 passed QA on 42.23; Hermit to look at its six new gallery shots and give the go to upload.
+- Lua Console 93 1.0.1 passed QA on 42.23 and has Hermit's go: it uploads once QA's current game run ends, then QA puts
+  its six new shots in the gallery.
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
   the change note and gives the go.
 - When Hermit edits a page on Steam, copy his text into the page file so `release_1_0.py verify` keeps matching (his
