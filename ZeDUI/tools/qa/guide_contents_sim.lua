@@ -164,6 +164,7 @@ ZeD = {
     logOnce = function(k, e) logs[#logs + 1] = tostring(k) .. ": " .. tostring(e) end,
     T = { scale = 1, root = 1 },
 }
+dofile(ROOT .. "ZeDUI/tools/qa/closebox_stub.lua")(ROOT)   -- (the real close-box atoms on the stub, Dec 1 2026)
 local onPad = false
 local SECTIONS = {}
 ZeD.Guide = {

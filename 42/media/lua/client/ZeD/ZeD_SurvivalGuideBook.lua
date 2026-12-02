@@ -1866,6 +1866,10 @@ function ZeD_GuideBook:prerender()
     _strip.check, _strip.win = c, self
     local _, rects = ZeD.Molecules.drawBand(self, g.strip.x, g.strip.y, g.strip.w, _strip)
     self._stripRects = rects
+    -- (the director, Dec 1 2026: "Anything that pops out as its own thing needs a closing box, an X box." ZeD_Window's
+    -- close box on the book's top-left corner, inset as the title bar's, in the page's top margin clear of the words:
+    -- AtomExtensions popClose*)
+    ZeD.Atoms.popCloseDraw(self, bk.x + T.sp.sm, bk.y + T.sp.sm)
     B.layerEnd()
 end
 
@@ -1907,6 +1911,7 @@ function ZeD_GuideBook:stripHit(x, y)
 end
 
 function ZeD_GuideBook:onMouseDown(x, y)
+    if ZeD.Atoms.popCloseDown(self, x, y) then return true end   -- (the close box: it closes on the release)
     local hit = self:stripHit(x, y)
     if hit then self._down = hit; return true end
     for _, r in ipairs(self._thumbs or {}) do
@@ -1928,12 +1933,15 @@ function ZeD_GuideBook:onMouseDown(x, y)
 end
 
 function ZeD_GuideBook:onMouseUp(x, y)
+    local shut, held = ZeD.Atoms.popCloseUp(self, x, y)
+    if shut then B.close(self.playerNum); return true end
+    if held then return true end
     local down = self._down
     self._down = nil
     if down and self:stripHit(x, y) == down then self:press(down) end
     return true
 end
-function ZeD_GuideBook:onMouseUpOutside() self._down = nil end
+function ZeD_GuideBook:onMouseUpOutside(x, y) ZeD.Atoms.popCloseUp(self, x, y); self._down = nil end
 
 function ZeD_GuideBook:onMouseWheel(del)
     self:turn(del > 0 and 1 or -1)

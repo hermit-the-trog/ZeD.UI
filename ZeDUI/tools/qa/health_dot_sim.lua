@@ -126,6 +126,7 @@ ZeD.Atoms = {
     -- (as Atoms.lua's pctText)
     pctText = function(p) return tostring(math.floor(math.max(0, math.min(1, p)) * 100 + 1e-6)) .. "%" end,
 }
+dofile(ROOT .. "ZeDUI/tools/qa/closebox_stub.lua")(ROOT)   -- (the real close-box atoms on the stub, Dec 1 2026)
 ZeD.Molecules = {}
 ZeD.Safe = { guard = function(self, fn) return fn(self) end, on = function() return false end }
 function require() end

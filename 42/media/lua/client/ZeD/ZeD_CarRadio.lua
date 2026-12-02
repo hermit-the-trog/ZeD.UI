@@ -213,13 +213,16 @@ function ZeD_CarRadio:place(w, h, s)
     if self.y ~= y then self:setY(y) end
 end
 
+-- (the director, Dec 1 2026: a pop-out has a close box. ZeD_Window's, over the face's top-left corner (_lid px over
+-- it), so it is clear of the face's controls and its name; the face stands under it: AtomExtensions popClose*)
 function ZeD_CarRadio:layout(A)
     local s = self:scale()
     local T = ZeD.T
     local pw, ph = A.w * s, A.h * s
     local stripH = self.joyfocus and ZeD.PadGlyphs.stripH() or 0
-    self:place(pw, ph + (stripH > 0 and (T.px(4) + stripH) or 0), s)
-    self._s, self._pw, self._ph, self._stripH = s, pw, ph, stripH
+    local lid = ZeD.Atoms.popCloseLid()
+    self:place(pw, lid + ph + (stripH > 0 and (T.px(4) + stripH) or 0), s)
+    self._s, self._pw, self._ph, self._stripH, self._lid = s, pw, ph, stripH, lid
 end
 
 -- ---------------------------------------------------------------------------
@@ -275,8 +278,9 @@ function ZeD_CarRadio:prerender()
     self._plain = false
     self:layout(des)
     local s = self._s
+    local lid = self._lid
     local t = now()
-    local cv = P.canvas(self, 0, 0, s)
+    local cv = P.canvas(self, 0, lid, s)
     PL.draw(cv, des, self:plateState(st, t), { tex = plateTex, now = t })
 
     -- controls: a held key's shade, hover and focus. A key wears the library's looks (the pointer's wash,
@@ -285,7 +289,7 @@ function ZeD_CarRadio:prerender()
     local hits = {}
     local joy = self.joyfocus ~= nil
     for _, c in ipairs(self:controls(des)) do
-        hits[#hits + 1] = { id = c.id, x = c.x * s, y = c.y * s, w = c.w * s, h = c.h * s, c = c }
+        hits[#hits + 1] = { id = c.id, x = c.x * s, y = lid + c.y * s, w = c.w * s, h = c.h * s, c = c }
         local focused = joy and self.focusId == c.id
         local hovered = (not joy) and self._hover == c.id
         if not c.knob and self._press and self._press.id == c.id then PL.cue(cv, c, P.BLACK, PRESS_SHADE) end
@@ -300,6 +304,7 @@ function ZeD_CarRadio:prerender()
     self._hits = hits
     if joy and not self:hasHit(self.focusId) then self.focusId = faceFocus(self.kind) end   -- (back from the plain card)
 
+    ZeD.Atoms.popCloseDraw(self, 0, 0)
     self:drawPadStrip()
     -- the controller's mark on a key, drawn last so no neighbour covers it
     ZeD.Focus.drawOverlay(self, self)
@@ -433,7 +438,7 @@ function ZeD_CarRadio:cdList(at)
         local s = self._s or 1
         -- over the slot, on the radio's top edge: the list stands above the radio, its display left clear
         x = self:getAbsoluteX() + math.floor(((slot and (slot.x + slot.w / 2)) or des.w / 2) * s)
-        y = self:getAbsoluteY()
+        y = self:getAbsoluteY() + (self._lid or 0)
     end
     local context = ISContextMenu.get(self.playerNum, x, y)
     self._list = context
@@ -471,6 +476,7 @@ function ZeD_CarRadio:hitAt(x, y)
 end
 
 function ZeD_CarRadio:onMouseDown(x, y)
+    if ZeD.Atoms.popCloseDown(self, x, y) then return true end   -- (the close box: it closes on the release)
     local h = self:hitAt(x, y)
     if not h then return true end
     if self._plain then return self:plainDown(h, x) end
@@ -487,6 +493,9 @@ function ZeD_CarRadio:onMouseDown(x, y)
 end
 
 function ZeD_CarRadio:onMouseUp(x, y)
+    local shut, held = ZeD.Atoms.popCloseUp(self, x, y)
+    if shut then self:close(); return true end
+    if held then return true end
     local p = self._press
     self._press = nil
     if p and not p.fired then
@@ -497,7 +506,7 @@ function ZeD_CarRadio:onMouseUp(x, y)
     end
     return true
 end
-function ZeD_CarRadio:onMouseUpOutside(x, y) self._press = nil; return true end
+function ZeD_CarRadio:onMouseUpOutside(x, y) ZeD.Atoms.popCloseUp(self, x, y); self._press = nil; return true end
 
 function ZeD_CarRadio:onRightMouseDown(x, y)
     local h = self:hitAt(x, y)
@@ -765,15 +774,16 @@ function ZeD_CarRadio:prerenderPlain(part, st)
     local headH = T.px(8) + tm:getFontHeight(f1) + T.px(6)
     local bodyH = headH + PF.height(CB, part, pid, w)
     local stripH = self.joyfocus and ZeD.PadGlyphs.stripH() or 0
-    self:place(w, bodyH + (stripH > 0 and (T.px(4) + stripH) or 0), self:scale())
-    self._stripH = stripH
-    ZeD.Surface.fill(self, 0, 0, w, bodyH, "surf2")
+    local lid = A.popCloseLid()
+    self:place(w, lid + bodyH + (stripH > 0 and (T.px(4) + stripH) or 0), self:scale())
+    self._stripH, self._lid = stripH, lid
+    ZeD.Surface.fill(self, 0, lid, w, bodyH, "surf2")
     local b = T.borderS
-    self:drawRectBorder(0, 0, w, bodyH, b.a or 1, b.r, b.g, b.b)
+    self:drawRectBorder(0, lid, w, bodyH, b.a or 1, b.r, b.g, b.b)
     local th = T.textHead or T.text
     local name = st.item and st.item:getDisplayName() or ""
-    self:drawText(A.truncateText(name, f1, w - 2 * pad), pad, T.px(8), th.r, th.g, th.b, th.a or 1, f1)
-    A.drawDividerH(self, 0, headH - T.line(T.borderW), w)
+    self:drawText(A.truncateText(name, f1, w - 2 * pad), pad, lid + T.px(8), th.r, th.g, th.b, th.a or 1, f1)
+    A.drawDividerH(self, 0, lid + headH - T.line(T.borderW), w)
     local joy = self.joyfocus ~= nil
     local face = _plainFace
     face.dev, face.pid, face.des, face.w, face.minH = part, pid, PF.des(CB, pid), w, 0
@@ -782,10 +792,11 @@ function ZeD_CarRadio:prerenderPlain(part, st)
     face.pressId = self._press and self._press.id or nil
     face.grabId = self:knobGrabbed() and self.focusId or nil   -- (punch list 228k)
     face.win, face.ownFocus = self, true
-    local hits = PF.draw(CB, self, 0, headH, face)
+    local hits = PF.draw(CB, self, 0, lid + headH, face)
     for _, h in ipairs(hits) do h.c = h end                   -- (the face's walk and wheel read h.c.knob)
     self._hits = hits
     if joy and not self:hasHit(self.focusId) and hits[1] then self.focusId = hits[1].id end
+    A.popCloseDraw(self, 0, 0)
     self:drawPadStrip()
     ZeD.Focus.drawOverlay(self, self)
 end

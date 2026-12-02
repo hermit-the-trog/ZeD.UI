@@ -150,6 +150,7 @@ ZeD.Atoms = {
     mouseIn = function(p, x, y, w, h) local mx, my = p:getMouseX(), p:getMouseY(); return mx >= x and mx < x + w and my >= y and my < y + h end,
     truncateText = function(s) return s end,
 }
+dofile(ROOT .. "ZeDUI/tools/qa/closebox_stub.lua")(ROOT)   -- (the real close-box atoms on the stub, Dec 1 2026)
 ZeD.Molecules = { drawBodyBg = function() end, drawWindowTitleBar = function() end }
 ZeD.Focus = { mark = function() return true end }
 -- the controller's ring: stores the zones' stops as FocusManager does

@@ -125,14 +125,17 @@ function ZeD_SirenController:scale()
     return P.k(((Sc and Sc.root and Sc.root()) or 1) * ((ZeD.Dashboard and ZeD.Dashboard.scale) or 1))
 end
 
+-- (the director, Dec 1 2026: a pop-out has a close box. ZeD_Window's, over the faceplate's top-left corner (_lid px
+-- over it), so it is clear of the switches and the words; the plate stands under it: AtomExtensions popClose*)
 function ZeD_SirenController:layout(des)
     local s = self:scale()
     local T = ZeD.T
     local pw, ph = des.w * s, des.h * s
     local stripH = self.joyfocus and ZeD.PadGlyphs.stripH() or 0
-    local w, h = pw, ph + (stripH > 0 and (T.px(4) + stripH) or 0)
+    local lid = ZeD.Atoms.popCloseLid()
+    local w, h = pw, lid + ph + (stripH > 0 and (T.px(4) + stripH) or 0)
     self:place(w, h, s)
-    self._s, self._pw, self._ph, self._stripH = s, pw, ph, stripH
+    self._s, self._pw, self._ph, self._stripH, self._lid = s, pw, ph, stripH, lid
 end
 
 -- w x h placed above the dash's console, its right edge on the console's (the simple dash: the strip's right
@@ -175,8 +178,9 @@ function ZeD_SirenController:prerender()
     end
     self:layout(des)
     local s = self._s
+    local lid = self._lid
     local lights, siren = self:modes()
-    local cv = P.canvas(self, 0, 0, s)
+    local cv = P.canvas(self, 0, lid, s)
     PL.draw(cv, des, { lightsMode = lights, sirenMode = siren, lightsOn = lights > 0, sirenOn = siren > 0 }, { tex = plateTex, now = getTimestampMs() })
     -- the click areas: a word turns its switch there ("lights:2"), a knob steps it ("siren:knob"). The
     -- controller is only ever on a knob: its ring is the knob's own light and stays; the pointer on a
@@ -188,7 +192,7 @@ function ZeD_SirenController:prerender()
         local group, what = c.id:match("^(%a+):(%w+)$")
         local knob = what == "knob"
         local cue = knob and { x = c.x, y = c.y, w = c.w, h = c.h, kind = "turn" } or c   -- a knob's cue is a ring round it
-        hits[#hits + 1] = { id = c.id, x = c.x * s, y = c.y * s, w = c.w * s, h = c.h * s, group = group, knob = knob,
+        hits[#hits + 1] = { id = c.id, x = c.x * s, y = lid + c.y * s, w = c.w * s, h = c.h * s, group = group, knob = knob,
                             mode = (not knob) and tonumber(what) or nil }
         if c.id == focusKnob and self._grab then PL.grabCue(cv, cue, ac, 0.35)   -- (grabbed: punch list 228k)
         elseif c.id == focusKnob then PL.cue(cv, cue, ac, 0.55)
@@ -197,6 +201,7 @@ function ZeD_SirenController:prerender()
         end
     end
     self._hits = hits
+    ZeD.Atoms.popCloseDraw(self, 0, 0)
     -- the controller's strip under the faceplate: the help line's look (pictures at 14u, F2 words)
     if self._stripH > 0 then
         ZeD.PadGlyphs.drawStrip(self, 0, self.height - self._stripH, self.width, self:padItems())
@@ -233,21 +238,22 @@ function ZeD_SirenController:_plain()
     local stripH = self.joyfocus and ZeD.PadGlyphs.stripH() or 0
     local w = pad * 2 + colW * 2 + px(8)
     local bodyH = pad + fh1 + gap + 5 * bh + 4 * gap + pad
-    local h = bodyH + stripH
+    local lid = ZeD.Atoms.popCloseLid()
+    local h = lid + bodyH + stripH
     local dash = ZeD.Dashboard and ZeD.Dashboard.getInstance and ZeD.Dashboard.getInstance(self.playerNum)
     self:place(w, h, (dash and dash._s) or 1)
-    self._s, self._stripH = 1, stripH
-    ZeD.Surface.fill(self, 0, 0, w, bodyH, "surf2")
+    self._s, self._stripH, self._lid = 1, stripH, lid
+    ZeD.Surface.fill(self, 0, lid, w, bodyH, "surf2")
     local b = T.borderS
-    self:drawRectBorder(0, 0, w, bodyH, b.a or 1, b.r, b.g, b.b)
+    self:drawRectBorder(0, lid, w, bodyH, b.a or 1, b.r, b.g, b.b)
     local th = T.textHead or T.text
-    self:drawText(ZeD.tr("IGUI_VehicleLightbar_Title"), pad, pad, th.r, th.g, th.b, th.a or 1, f1)
+    self:drawText(ZeD.tr("IGUI_VehicleLightbar_Title"), pad, lid + pad, th.r, th.g, th.b, th.a or 1, f1)
     local lights, siren = self:modes()
     local hits = {}
     _markO.win = self
     for gi, group in ipairs(GROUPS) do
         local x = pad + (gi - 1) * (colW + px(8))
-        local y = pad + fh1 + gap
+        local y = lid + pad + fh1 + gap
         local cur = (group == "lights") and lights or siren
         -- the switch's name: a press steps it, as the knob does; the controller's mark is here
         local kid = group .. ":knob"
@@ -267,8 +273,9 @@ function ZeD_SirenController:_plain()
         end
     end
     self._hits = hits
+    ZeD.Atoms.popCloseDraw(self, 0, 0)
     if stripH > 0 then
-        ZeD.PadGlyphs.drawStrip(self, 0, bodyH, w, self:padItems())
+        ZeD.PadGlyphs.drawStrip(self, 0, lid + bodyH, w, self:padItems())
     end
 end
 
@@ -286,13 +293,18 @@ function ZeD_SirenController:hitAt(x, y)
 end
 
 function ZeD_SirenController:onMouseDown(x, y)
+    if ZeD.Atoms.popCloseDown(self, x, y) then return true end   -- (the close box: it closes on the release)
     local h = self:hitAt(x, y)
     if h then
         if h.knob then self:step(h.group, 0) else self:set(h.group, h.mode) end
     end
     return true
 end
-function ZeD_SirenController:onMouseUp(x, y) return true end
+function ZeD_SirenController:onMouseUp(x, y)
+    if ZeD.Atoms.popCloseUp(self, x, y) then self:close() end
+    return true
+end
+function ZeD_SirenController:onMouseUpOutside(x, y) ZeD.Atoms.popCloseUp(self, x, y); return true end
 
 -- the wheel turns the switch under the pointer (a positive delta is the wheel turned down)
 function ZeD_SirenController:onMouseWheel(del)
