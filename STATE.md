@@ -23,7 +23,8 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 **Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`. Main
 also runs on the Pre-Release 42.23.0 RC1 (below).
-**Last change on main:** Dec 1 2026, both ZeD items retitled with their versions (45ba5f1e4, Hermit's go).
+**Last change on main:** Dec 1 2026, both ZeD items retitled with their versions (45ba5f1e4, Hermit's go). Lua
+Console 93 1.0.1 went live Dec 2 (below).
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
 to 1.0.13; the next Unstable build is 1.0.14. The sections below keep the names the builds were sent under.
 
@@ -50,7 +51,11 @@ motion. Everything is in `42/media/lua/client/ZeD/ModSupport/` and does nothing 
   S..."). The clothing row now shares its width (`ZeD_MainMenuLooks.lua`), `drawRows` in `ZeD_MainMenuOptions.lua`
   takes a host's `labelShare`, and `TIYL_Looks.lua` gives its clothing box a 30% label column (1598b28b9).
 
-## Lua Console 93 1.0.1, on main, not uploaded
+## Lua Console 93 1.0.1, live since Dec 2
+
+Uploaded to Workshop 3839217454 on Dec 2 2026 at 08:25 UTC (tag `lc93-v1.0.1`, 087f98cfe). Steam reads it public at
+1,057,313 bytes with the new page; tags Build 42 and Interface kept. Still to do: QA puts the six new shots in the
+gallery.
 
 Lua Console 93 (Workshop 3839217454, `products/LuaConsole93`) is 1.0.1 on main (831862f99 the fix, 69228de9d the
 version; branch `lc93-storage-wording`, merged). On 42.23 its help and messages name the folder its files are in,
@@ -64,8 +69,7 @@ getFileWriter" line for it, in the product or in ZeD-GUI's own console. QA passe
 committed yet]. The gallery has six new shots at the game's 26 px font in the West Point kitchen
 (`ZeDUI/workshop/luaconsole93/`). Its page (`products/LuaConsole93/workshop_description.bbcode`) now has the rate and
 favorite animation and the item facts lines, as on the add-on pages, and links ZeD-GUI 1.0 (3848838351) instead of the
-Unstable item (22228eb0e, 087f98cfe, Hermit Dec 1). Hermit gave the go to upload with the new shots: staged, it goes
-up once QA's current game run ends, then QA puts the shots in the gallery.
+Unstable item (22228eb0e, 087f98cfe, Hermit Dec 1).
 Still saying `Zomboid/Lua` on 42.23: ZeD-GUI's own setup and Mods reset strings (`UI_ZeD_Welcome_HelpSave`, `_Saved`,
 `_NoFile`, `UI_ZeD_Mods_Files*`, `_AskReset*`, `_SayReset`), left for Build. ZeD-GUI's own old file calls (the split
 view switch in `Atoms.lua`, QABridge, `ZeD_Messages`) still get the game's getFileWriter line on 42.23, also left for
