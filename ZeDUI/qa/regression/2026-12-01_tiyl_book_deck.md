@@ -1,9 +1,9 @@
-# ZeD-UI regression - 2026-12-01 17:56 - windowed (1280x800 window)
+# ZeD-UI regression - 2026-12-01 19:17 - windowed (1280x800 window)
 
 | | |
 |---|---|
-| Started | 2026-12-01 17:56:08 |
-| Finished | 2026-12-01 17:58:17 (2 min 8 s) |
+| Started | 2026-12-01 19:17:59 |
+| Finished | 2026-12-01 19:20:05 (2 min 6 s) |
 | Mode | windowed (1280x800 window) |
 | Display | fontSize=2 fullScreen=false height=800 width=1280 |
 | Game build | 42.23.0-RC1 1abdfefce2 |
@@ -11,7 +11,7 @@
 | Save | Saves/Sandbox/ZeD-QA |
 | Manifest | %USERPROFILE%\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa\tiyl_book_zed.txt (3 scripts) |
 | Result | **3/3 pass**, 0 warn, 0 fail, 0 timeout |
-| Go numbers | 39374 to 39378 |
+| Go numbers | 39451 to 39455 |
 
 Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites them). PASS: reached DONE with no ERR line and no Lua error. WARN: DONE with ERR lines of its own, or the script ran twice. FAIL: ok=false, a Java exception in the script's window (with -debug the game logs one even for an error a script catches) or the game lost. TIMEOUT: no DONE in time (the run stops there). Not run: after a timeout, a paused game or a lost game. "(expect ...)" prints are shown, not checked.
 
@@ -21,7 +21,7 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 - font size: fontSize=2 for the run (was fontSize=3)
 - pzlaunchwin.ps1: launched windowed; clicked client centre (1929,1118) of 1280x800; pointer parked at (2565,1514)
 - the bridge armed in game on Saves/Sandbox/ZeD-QA
-- quit: quit to the main menu, then to the desktop (go 39377, 39378)
+- quit: quit to the main menu, then to the desktop (go 39454, 39455)
 - pzrestorewin.ps1: fullScreen=false height=2160 width=3840
 - font size: the director's line put back (fontSize=3)
 - ZeD settings: the director's ModOptions.ini put back
@@ -39,7 +39,7 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 
 ### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 2 s
 
-- go 39374 at 17:57:25
+- go 39451 at 19:19:14
 
 ```text
 [ZeD.QA] state #1 speed=1 paused=false player=925,13040 grid=15 inCar=false vehicles=9 missing=get
@@ -59,7 +59,7 @@ ZEDQA pre DONE
 
 ### 2. rt_kit.lua (`ZEDQA rtk`) - PASS, 1 s
 
-- go 39375 at 17:57:31
+- go 39452 at 19:19:20
 
 ```text
 [ZeD.QA] state #2 speed=1 paused=false player=925,13040 grid=15 inCar=false vehicles=9 missing=get
@@ -71,7 +71,7 @@ ZEDQA rtk DONE
 
 ### 3. tiyl_book.lua (`ZEDQA tiylb`) - PASS, 16 s
 
-- go 39376 at 17:57:35
+- go 39453 at 19:19:24
 
 ```text
 [ZeD.QA] state #3 speed=1 paused=false player=925,13040 grid=15 inCar=false vehicles=9 missing=get
@@ -87,9 +87,9 @@ ZEDQA tiylb PASS the game pauses while the book is open | speed 0
 ZEDQA tiylb PASS the game's Game Paused box is switched off while the book is open | showPausedMessage false
 ZEDQA tiylb PASS it opens on Life | 1
 ZEDQA tiylb PASS Life: the 3D figure sits inside its frame | frame 193,129 133x201
-ZEDQA tiylb PASS Life: the place is a name or coordinates, not a zone's id | The wilderness
-ZEDQA tiylb record began: January 8, 1993
-ZEDQA tiylb PASS Life: the year reads 1993 (a save's small year counts from 1993) | January 8, 1993
+ZEDQA tiylb PASS Life: the place is a name or coordinates, not a zone's id | 荒野
+ZEDQA tiylb record began: 一月 8, 1993
+ZEDQA tiylb PASS Life: the year reads 1993 (a save's small year counts from 1993) | 一月 8, 1993
 ZEDQA tiylb shot tiylb_deck_01_life
 ZEDQA tiylb PASS tab 2 opens | 2
 ZEDQA tiylb shot tiylb_deck_02_milestones
@@ -115,8 +115,8 @@ ZEDQA tiylb PASS pad: RB, RB, LB walk the tabs and Y goes to Life | 2 > 3 > 2 > 
 ZEDQA tiylb PASS pad: B closes the book
 ZEDQA tiylb voice reacted: true
 ZEDQA tiylb shot tiylb_deck_10_voice_bubble
-ZEDQA tiylb design brief: true Drafting a prototype design brief.
-ZEDQA tiylb the action's label: Drafting design brief
+ZEDQA tiylb design brief: true 正在绘制原型设计草案。
+ZEDQA tiylb the action's label: 正在绘制设计草案
 ZEDQA tiylb shot tiylb_deck_11_design_brief_label
 ZEDQA tiylb the guide open: speed 0, showPausedMessage false
 ZEDQA tiylb shot tiylb_deck_12_guide_compare
@@ -140,8 +140,8 @@ ZEDQA tiylb DONE
 ERROR lines from launch to quit that fall in no script's window, once each (count first).
 
 ```text
-    1x ERROR: General f:N at AngelCodeFont.parseFnt > AngelCodeFont failed to load page 0 texture E:/Project Zomboid/SteamApps/common/ProjectZomboid/media/mainfont_0.png
-    1x ERROR: General f:N at AngelCodeFont.parseFnt > AngelCodeFont failed to load page 0 texture E:/Project Zomboid/SteamApps/common/ProjectZomboid/media/mainfont2_0.png
+    2x ERROR: General f:N at AngelCodeFont.parseFnt > AngelCodeFont failed to load page 0 texture E:/Project Zomboid/SteamApps/common/ProjectZomboid/media/mainfont_0.png
+    2x ERROR: General f:N at AngelCodeFont.parseFnt > AngelCodeFont failed to load page 0 texture E:/Project Zomboid/SteamApps/common/ProjectZomboid/media/mainfont2_0.png
     1x ERROR: General f:N at AngelCodeFont.parseFnt > AngelCodeFont failed to load page 0 texture E:/Project Zomboid/SteamApps/common/ProjectZomboid/media/fonts/zomboidDialogue.bmfc_0.png
     3x ERROR: General f:N at FluidContainerScript.load > Sanitizing container name 'Large Bucket', name may not contain whitespaces.
     3x ERROR: General f:N at FluidContainerScript.load > Sanitizing container name 'Fuel Pump', name may not contain whitespaces.
