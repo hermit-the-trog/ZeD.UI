@@ -22,7 +22,28 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 **Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`. Main
 also runs on the Pre-Release 42.23.0 RC1 (below).
-**Last change on main:** Dec 1 2026, 1.0.1 Unstable 3 (In Memoriam) sent to the Unstable item (6faffaee3).
+**Last change on main:** Dec 1 2026, This Is Your Life support in ZeD's parts (59b4a58a6 to 1e9b0c15f); not uploaded.
+
+## On main since Unstable 3, not uploaded
+
+This Is Your Life support (Workshop 3773911887, mod id ThisIsYourLife), Hermit's direction (Dec 1): the mod's
+new-character screens keep the mod's layout, art and words, with ZeD's parts, fonts and controller scheme, and no
+motion. Everything is in `42/media/lua/client/ZeD/ModSupport/` and does nothing without the mod.
+- The new-character pages are full screen over the desk: the corkboard (`TIYL_Board.lua`, view `tiyl`), the jobs
+  (`TIYL_Jobs.lua`, `tiylJobs`), the trait form (`TIYL_Traits.lua`, `tiylTraits`) and the ID record with ZeD's Looks
+  parts on it (`TIYL_Looks.lua`, `tiylLooks`); `TIYL_Screen.lua` is the page they share. ZeD's Hometown page is gone.
+  `ThisIsYourLife.lua` (`ZeD.TIYL`) is rewritten as the wiring; `Overrides/Respawn.lua` builds the same pages after a
+  death. Safe mode leaves the mod's own pages.
+- The Survivor Journal is a ZeD book (`TIYL_Journal.lua`, `TIYL_JournalBook.lua`): it hooks `TIYL.SurvivorJournal:new`,
+  so K, the journal item and the archive all open ZeD's book.
+- The mod's voice lines go to ZeD's speech bubble (`TIYL_Voice.lua`), and its actions read their own label in the
+  action bar (`AB.modLabelKeys` in `ZeD_ActionBar.lua`).
+- QA passed it in game at 4K and 1280x800, in Chinese, after a death and in safe mode, per Build [check: QA's
+  `2026-12-01_tiyl_*` reports are not committed yet, and the main menu pages' report is not on disk]. The reports on
+  disk: the book 27 of 27 at both sizes; the respawn path 30 of 30 at 4K, safe mode included. The 1280x800 respawn run
+  on disk is from just before QA's blocker fix (c77bb5b21) and failed there.
+- Hermit's call: ZeD's Game Paused notice shows over both books, the Survival Guide and this journal.
+- Open, Hermit to call: on the ID record at 1280x800, ZeD's Looks rows are cut (the Shoes "Type" list reads "Long S...").
 
 ## 1.0.1 Unstable 3, on the Unstable item since Dec 1
 
@@ -112,6 +133,8 @@ replaced it on Dec 1 (above).
 - Done Nov 30: Hermit changed one line of ZeD-GUI 1.0's page on Steam after the release, the compatibility request
   (tell him what's broken in the Compatibility discussion or the comments, with specifics). The page file carries it
   (4dc0c78ca), and `release_1_0.py verify` reads all four items Public with matching pages.
+- Dec 1: the 1.0 page file lists the 28 languages by their own names in place of "English and 27 more languages"
+  (Hermit, 107436c35).
 
 ## What went up in 1.0
 

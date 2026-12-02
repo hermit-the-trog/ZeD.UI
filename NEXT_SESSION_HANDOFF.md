@@ -24,8 +24,14 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **1.0.1 Unstable 3, Dec 1:** on the Unstable item (tag `v1.0.1-unstable3`, 6faffaee3) with 278, Pay your respects
   (In Memoriam), built from Hermit's approved mockup and checked by QA on 42.23 (bb8a7bd3e): a button on the death
   screen and a gravestone app on the desk, the reports kept outside the save. Details in STATE.md.
+- **On main, not uploaded:** This Is Your Life support in ZeD's parts (59b4a58a6 to 1e9b0c15f): the mod's
+  new-character pages full screen over the desk in the mod's layout and art, its Survivor Journal as a ZeD book, its
+  voice lines in ZeD's speech bubble. Details in STATE.md.
 
 ## What comes next
+
+- This Is Your Life goes up with the next Unstable build, once Hermit approves the change note and gives the go.
+- On This Is Your Life's ID record at 1280x800, ZeD's Looks rows are cut; it waits for Hermit's call.
 
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
   the change note and gives the go.
@@ -57,6 +63,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Set required items on Steam (Add/Remove Required Items; the dialog doesn't open for Claude's clicks), and press
   Upload in the game's Workshop window for a new item (Claude's mouse doesn't reach the game).
 - Answer the open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
+- Call the cut Looks rows on This Is Your Life's ID record at 1280x800.
 
 Decided: `SUCCESSORS` stays empty for 1.0 (Hermit, Nov 30). Under LICENSE section 5, an abandoned project with no one
 named passes to everyone under the GPL.
