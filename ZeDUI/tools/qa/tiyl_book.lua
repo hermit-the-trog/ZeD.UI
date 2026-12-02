@@ -88,7 +88,8 @@ step(30, function()
     pcall(function() life = J.lifeOf(p) end)
     local place = life and life.record and life.record[#life.record] and life.record[#life.record][2]
     check(place ~= nil and not J.looksLikeId(tostring(place)), "Life: the place is a name or coordinates, not a zone's id", tostring(place))
-    local began = nil; for _, r in ipairs((life and life.rows) or {}) do if tostring(r[1]):lower():find("began", 1, true) or tostring(r[1]):lower():find("record", 1, true) then began = r[2] end end
+    -- (the row with a date, by its value: the labels are translated, so "Record began" is not always English)
+    local began = nil; for _, r in ipairs((life and life.rows) or {}) do if not began and tostring(r[2]):find("%d+, %d%d%d%d") then began = r[2] end end
     say("record began: " .. tostring(began))
     check(began ~= nil and tostring(began):find("1993", 1, true) ~= nil, "Life: the year reads 1993 (a save's small year counts from 1993)", tostring(began))
     shot("life")
