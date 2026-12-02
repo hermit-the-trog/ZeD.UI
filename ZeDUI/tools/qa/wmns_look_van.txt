@@ -1,0 +1,2 @@
+# ZeDUI/tools/qa/wmns_look_van.txt  (Dec 2 2026, QA): ONLY through wmns_run.ps1 (a throwaway save).
+wmns_look.lua | wmns | timeout=300
