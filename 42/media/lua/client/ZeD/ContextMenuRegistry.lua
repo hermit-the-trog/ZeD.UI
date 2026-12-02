@@ -1244,13 +1244,37 @@ local function pickWorldObject(list, actions)
                          or ZeD.tr("UI_ZeD_Target_Survivor"))
         end
     end
-    -- Pass 1b (QA Dec 1: the heading named a neighbour, "Egg" over a butcher hook's menu): the game's world menu
-    -- opens with a row per object it is about, each with its own choices under it ("Hutch", "Butcher Hook",
-    -- "Suffolk Ram"); the first such row names what the menu is about
-    for _, def in ipairs(actions or {}) do
-        if type(def) == "table" and def.name and (def.subOption or (def.children and #def.children > 0)) then
-            local nm = tostring(def.name)
-            if nm:gsub("%s", "") ~= "" then return true, nm end
+    -- Pass 1b (QA Dec 1: a neighbour's name, "Egg", and a mod's group, "Extended 3D Placement", headed menus about
+    -- something else): the heading is the first of the menu's top rows that names an object on the square, matched
+    -- against each object's names: its own, its code name read as words ("IsoHutch" Hutch, "ButcherHook" Butcher
+    -- Hook) and the game's moveable name, all compared without case or spaces
+    if actions and #actions > 0 then
+        local known = {}
+        local function add(n)
+            if n == nil then return end
+            local k = string.lower((tostring(n):gsub("%s", "")))
+            if k ~= "" then known[k] = true end
+        end
+        for i = 0, sz - 1 do
+            local obj = worldGet(list, i)
+            if obj then
+                for _, n in ipairs({ safeCall(obj, "getName"), safeCall(obj, "getObjectName") }) do
+                    if n then
+                        add(n)
+                        local w = tostring(n):gsub("^Iso", "")
+                        add(w)
+                    end
+                end
+                add(moveableName(obj))
+                local it = safeCall(obj, "getItem")
+                if it then add(safeCall(it, "getDisplayName")) end
+            end
+        end
+        for _, def in ipairs(actions) do
+            if type(def) == "table" and def.name then
+                local nm = tostring(def.name)
+                if known[string.lower((nm:gsub("%s", "")))] then return true, nm end
+            end
         end
     end
     -- Pass 2: a named object, only when it is the one named thing on the square (else a neighbour's name could
