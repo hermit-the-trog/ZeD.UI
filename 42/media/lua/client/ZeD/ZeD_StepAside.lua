@@ -67,6 +67,8 @@ for _, id in ipairs({
     -- (QA, Nov 28 2026: Wounds Overhaul's panel sits in the game's Character Info window, so without its id here the
     -- start check handed charinfo back to the game and ZeD's own Wounds Overhaul support never showed)
     "WoundsOverhaul", "MinimalSidebar", "CustomMapLabels", "ResponsiveUI", "VehicleSwissKnife",
+    -- (Dec 2 2026: KillCount's Kills tab sits in the Character Info window too; its kills show in the Journal instead)
+    "KillCount",
     -- supported outside ModSupport: the hair and beard pages (ZeD_HairBeard) and the Mods screen's folders
     "improvedhairmenubuild42", "NeatUI_Hairstyler", "SpnHairAPI", "ModFolders",
 }) do SA.SUPPORTED[id] = true end

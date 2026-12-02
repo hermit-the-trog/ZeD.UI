@@ -111,6 +111,7 @@ local RCELL_GAP  = 3
 
 local truncText = ZeD.Atoms.truncateText
 local _killsOpts = {}   -- the kills head's opts (M.drawCategoryRow), reused each frame
+local _kcHelpers = {}   -- the page's helpers handed to KillCount's fold (ModSupport/KillCount.lua)
 
 -- The pages the header's tab strip offers. The Character window reads these
 -- by index (win._journalSubTab): 1 Journal, 2 Notebooks, 3 Papers, 4 Recipes,
@@ -753,7 +754,7 @@ end
 -- DATA GATHERING — Journal
 -- ============================================================================
 
-function ZeD.JournalTab.gatherData(playerObj)
+function ZeD.JournalTab.gatherData(playerObj, win)
     local survived = playerObj:getTimeSurvived() or "Unknown"
 
     local md = playerObj:getModData()
@@ -792,9 +793,19 @@ function ZeD.JournalTab.gatherData(playerObj)
         journalEntries = md.ZeD_Journal.entries
     end
 
+    -- KillCount on (ModSupport/KillCount.lua): the fold reads the mod's tree, its weapons and car models
+    -- (only for a window: the death record keeps ZeD's own rows)
+    local kc = nil
+    local KC = ZeD.KillCount
+    if win and KC and KC.on() then
+        local ok, v = pcall(KC.view, playerObj, win, zk, totalKills, WEAPON_CAT_ORDER)
+        if ok then kc = v else print("[ZeD] KillCount support: " .. tostring(v)) end
+    end
+
     return {
         survived       = survived,
         totalKills     = totalKills,
+        kc             = kc,
         fireKills      = fireKills,
         carKills       = carKills,
         explosionKills = explosionKills,
@@ -1013,7 +1024,7 @@ local function renderJournal(panel, win, x, y, w, h)
 
     -- Throttled data refresh: every 250 ms, at once when the cache was dropped
     if ZeD.CraftingCore.due(win, "_journalAt", 250, not win._journalCache) then
-        win._journalCache = ZeD.JournalTab.gatherData(win._playerObj)
+        win._journalCache = ZeD.JournalTab.gatherData(win._playerObj, win)
     end
     local data = win._journalCache
 
@@ -1035,9 +1046,14 @@ local function renderJournal(panel, win, x, y, w, h)
     -- Measure Zone A (kills disclosure + entry box)
     local statRowEstH = math.max(secH, bodyH) + T.px(4)
     local zoneAEstH = T.sp.sm + T.px(20) + T.sp.rowGap   -- the kills section head is 20u
-    if win._killsExpanded then
-        -- 3 fixed rows (fire, vehicle, explosion) + all weapon categories
+    if win._killsExpanded and data.kc and win._kcFoldH then
+        -- (KillCount's fold: its height as last drawn)
+        zoneAEstH = zoneAEstH + win._kcFoldH
+    elseif win._killsExpanded then
+        -- 3 fixed rows (fire, vehicle, explosion) + all weapon categories (KillCount's: its rows, the
+        -- Player pop-up and the Server line, until it has drawn once)
         local killRows = 3 + #data.weaponCats
+        if data.kc then killRows = #data.kc.rows + (data.kc.picker and 2 or 0) end
         zoneAEstH = zoneAEstH + killRows * (statRowEstH + T.sp.rowGap)
     end
     -- the write box, its tag picks, then Into (a carried notebook) on its own row when there is one
@@ -1071,8 +1087,11 @@ local function renderJournal(panel, win, x, y, w, h)
     if needsScroll and gpFocusedId and gpFocusedId ~= win._lastPinnedJournalId then
         local ty, th = nil, nil
         -- (Save is in the band, which does not scroll)
+        local kcz = zoneById(win._kcZones, gpFocusedId) or zoneById(win._kcListZones, gpFocusedId)
         if gpFocusedId == "journal:__kills" and win._journalKillsZone then
             ty, th = win._journalKillsZone.y, win._journalKillsZone.h
+        elseif kcz then
+            ty, th = kcz.y, kcz.h
         elseif gpFocusedId == "journal:__write" and win._journalWriteZone then
             ty, th = win._journalWriteZone.y, win._journalWriteZone.h
         elseif gpFocusedId == "jr:into" and win._journalIntoZone then
@@ -1142,14 +1161,18 @@ local function renderJournal(panel, win, x, y, w, h)
     end
     -- (punch list 175, D6: the one section style, the small mono line that folds, as Moodles, Fitness and Presets)
     _killsOpts.hover, _killsOpts.focus, _killsOpts.h = killsHover, focusOf(win, "journal:__kills"), T.px(20)
-    local rowH = M.drawCategoryRow(panel, x, curY, drawW, getText("IGUI_char_Zombies_Killed"), data.totalKills,
-        win._killsExpanded, _killsOpts)
+    local rowH = M.drawCategoryRow(panel, x, curY, drawW, getText("IGUI_char_Zombies_Killed"),
+        data.kc and data.kc.total or data.totalKills, win._killsExpanded, _killsOpts)
     win._killsRowH = rowH
     -- the kills head's hit zone for the focusable builder (the real height the molecule drew)
     win._journalKillsZone = { x = x, y = curY, w = drawW, h = rowH }
     curY = curY + rowH + T.sp.rowGap
 
-    if win._killsExpanded then
+    if win._killsExpanded and data.kc then
+        -- KillCount on: its groups fold open to their weapons (ModSupport/KillCount.lua)
+        _kcHelpers.help, _kcHelpers.focusOf, _kcHelpers.hoverIn = help, focusOf, hoverIn
+        curY = ZeD.KillCount.drawFold(panel, win, data.kc, x + T.sp.md, curY, drawW - T.sp.md, y, y + h, _kcHelpers)
+    elseif win._killsExpanded then
         local indent = T.sp.md
         local innerW = drawW - indent
 
@@ -1328,6 +1351,14 @@ local function renderJournal(panel, win, x, y, w, h)
     end
     win._journalGroupZones  = groupZones
     win._journalDeleteZones = deleteZones
+
+    -- KillCount's Player list, open: last, over the log
+    if data.kc and win._killsExpanded then
+        ZeD.KillCount.drawList(panel, win)
+    else
+        win._kcZones = nil
+        if ZeD.KillCount then ZeD.KillCount.shutList(win) end
+    end
 
     panel:clearStencilRect()
 
@@ -1657,6 +1688,8 @@ function ZeD.JournalTab.pageListOpen(win)
             or (s.showMenuOpen and s._showMenuZones)) and true or false
     elseif sub == 3 then
         return ZeD.JournalReaders.listOpen(win)
+    elseif sub == 1 then
+        return ZeD.KillCount ~= nil and ZeD.KillCount.listOpen(win)
     elseif sub > OWN_PAGES then
         return pageCall(win, "listOpen") and true or false
     end
@@ -1668,6 +1701,7 @@ local function shutPageLists(win)
     local s = win._jrecipeState
     if s then s.catDropdownOpen, s.sortMenuOpen, s.showMenuOpen = false, false, false end
     ZeD.JournalReaders.shutList(win)
+    if ZeD.KillCount then ZeD.KillCount.shutList(win) end
     -- (every add-on page's own list, not only the open page's)
     for _, def in ipairs(ZeD.JournalTab._pages.list) do
         if def.shutList then ZeD.API.call("journal page " .. def.id .. " shutList", def.shutList, win) end
@@ -2090,7 +2124,7 @@ function ZeD.JournalTab.listsOpen(win)
     local s = win._jrecipeState
     if s and (s.catDropdownOpen or s.sortMenuOpen or s.showMenuOpen) then return true end
     local sub = win._journalSubTab or 1
-    return (sub == 3 or sub > OWN_PAGES) and ZeD.JournalTab.pageListOpen(win) or false
+    return (sub == 1 or sub == 3 or sub > OWN_PAGES) and ZeD.JournalTab.pageListOpen(win) or false
 end
 
 --- The Page list open: never now (the pages are a tab strip, punch list 175 C4); kept for the window's builder.

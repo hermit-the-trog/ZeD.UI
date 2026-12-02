@@ -3387,7 +3387,15 @@ local function _buildJournalSubContent(win)
     -- a question is up (delete an entry?): its two answers are the only stops (Cancel first; B cancels)
     local JT = ZeD.JournalTab
     if win._journalAsk and JT and JT.askFocusables then return JT.askFocusables(win) end
+    -- KillCount's Player list open: its rows alone (ModSupport/KillCount.lua)
+    local KC = ZeD.KillCount
+    if KC and KC.listOpen(win) then return KC.focusables(win) end
     local elements = _buildJournalKillsFocusable(win)
+    -- KillCount's stops in the open fold (the Player box, Include dead characters, each group)
+    if KC and win._killsExpanded then
+        local kcs = KC.focusables(win)
+        for i = 1, #kcs do elements[#elements + 1] = kcs[i] end
+    end
     local write = _buildJournalWriteFocusable(win)
     if write then elements[#elements + 1] = write end
     local tags = JT and JT.tagFocusables and JT.tagFocusables(win) or {}
@@ -3405,6 +3413,13 @@ local function _buildJournalSubContent(win)
     if JT and JT.withClear then JT.withClear(elements) end
     -- back from the delete question: the entry's cross (Cancel), or the next entry's (Delete)
     if JT and JT.land then JT.land(win, elements) end
+    -- back from KillCount's Player list: on its box
+    local kland = KC and KC.takeLand(win)
+    if kland and not elements._focusIdx then
+        for i, e in ipairs(elements) do
+            if e.id == kland then elements._focusIdx = i; break end
+        end
+    end
     return elements
 end
 
@@ -5539,7 +5554,9 @@ function ZeD_CharacterWindow.toggle(playerNum)
         -- (the card's visibility is the item drawer overlay's)
         -- Show/hide journal input children (only in Journal sub-tab)
         local showJournal = effectiveW > 0 and win._drawerMode == "tab" and win._activeTab == "journal"
+        -- (KillCount's Player list open: the write box, a child panel, would lie over it)
         local showJournalInput = showJournal and (win._journalSubTab or 1) == 1
+            and not (ZeD.KillCount and ZeD.KillCount.listOpen(win))
         win._journalInput:setVisible(showJournalInput)
         win._journalSaveBtn:setVisible(showJournalInput)
         -- Show/hide journal search fields per sub-tab
@@ -5975,6 +5992,11 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 end
             end
             -- Journal kills expand/collapse (only in Journal sub-tab)
+            -- KillCount's fold (ModSupport/KillCount.lua): its group rows, the Player box and list
+            if win._activeTab == "journal" and not journalAsking and (win._journalSubTab or 1) == 1
+               and ZeD.KillCount and ZeD.KillCount.onClick(win, x, y) then
+                return true
+            end
             if win._activeTab == "journal" and not journalAsking and (win._journalSubTab or 1) == 1 and win._killsRowH > 0 then
                 -- (QA B9, Nov 27 2026: a press beside the head, past its right end, folded the kills: the
                 -- head's own span, as the renderer stamps it, in x as well as y)
