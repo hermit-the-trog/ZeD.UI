@@ -51,9 +51,9 @@ try {
             $mods = "VERSION = 1,`r`n`r`nmods`r`n{`r`n" + (($r.mods | ForEach-Object { "    mod = $_," }) -join "`r`n") + "`r`n}`r`n`r`nmaps`r`n{`r`n}`r`n"
             [IO.File]::WriteAllText("$save\mods.txt", $mods)
             "== $($r.tag): $($r.save), mods $($r.mods -join ', ') $(Get-Date -Format HH:mm:ss)"
-            # (Dec 2 2026: twice latestSave.ini went back to the director's save half a second after the runner pointed
-            # it at the copy, with Steam running, and his save was loaded. This guard closes a game it sees start while
-            # latestSave.ini names any other save, before a save loads.)
+            # (Dec 2 2026: twice latestSave.ini went back to 2026-11-14_09-44-42 half a second after the runner pointed
+            # it at the copy: another session's refused run script (ki5_run.ps1, since fixed) put it back in its finally
+            # block. This guard closes a game it sees start while latestSave.ini names any other save, before a save loads.)
             $guard = Start-Job -ArgumentList "$Z\latestSave.ini", "$Z\console.txt", $r.save, (Get-Date) -ScriptBlock {
                 param($ini, $console, $want, $t0)
                 $armed = $false
