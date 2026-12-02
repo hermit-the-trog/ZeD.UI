@@ -61,6 +61,8 @@ TABLE = "LC93"                                  # the global table, the classes 
 VERSION = "1.0.1"
 ZED_MOD_ID = "ZeD_UI"                           # ZeD-GUI's mod id: with it on, its console is used
 ZED_NAME = "ZeD-GUI"
+# the page links ZeD-GUI 1.0, the stable item (the repo's mod.info carries the Unstable item's url since Nov 30)
+ZED_URL = "https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351"
 
 KEY_PREFIX = "UI_" + TABLE + "_"
 
@@ -1590,7 +1592,7 @@ The window's text comes in the %(N)d languages the game ships. Server commands a
 [h2]Credits[/h2]
 Made from %(ZED)s's Lua console by %(AUTHOR)s. %(ZED)s's [url=%(LICENSE_URL)s]source-available license[/url] covers it; the mod carries a copy as LICENSE.txt.
 """ % {"NAME": NAME, "VERSION": VERSION, "SHORT": SHORT, "MOD": MOD_ID, "ZED": ZED_NAME,
-       "AUTHOR": zed.get("author", ""), "N": len(langs), "ZED_URL": zed.get("url", ""), "LICENSE_URL": LICENSE_URL,
+       "AUTHOR": zed.get("author", ""), "N": len(langs), "ZED_URL": ZED_URL, "LICENSE_URL": LICENSE_URL,
        "FOLDER": MOD_ID.lower()}
 
 
