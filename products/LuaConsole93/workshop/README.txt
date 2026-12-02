@@ -5,7 +5,9 @@ by ZeDUI/tools/products/build_luaconsole93.py (the same picture as the mod's pos
 build bring it here; do not edit it here. This folder is rewritten by every build.
 
 The gallery: shots QA takes in game, on the plain game with Lua Console 93 alone (-debug -nosteam, mods.txt
-listing only LuaConsole93), at 4K unless the shot says otherwise, the window settled before each shot. Save
+listing only LuaConsole93), at 4K unless the shot says otherwise, the window settled before each shot. At 4K
+the game's Font Size is 26 px (options.ini fontSize=3, Hermit Dec 1 2026): alone, Lua Console 93 draws in the
+game's own fonts, and 19 px is too small to read at 4K. Save
 them in ZeDUI/workshop/luaconsole93/ (not here: a build rewrites this folder) under these names (1920 x 1080 crops or
 reductions are fine for Steam):
 
