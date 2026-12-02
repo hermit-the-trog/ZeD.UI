@@ -1255,20 +1255,45 @@ local function pickWorldObject(list, actions)
             local k = string.lower((tostring(n):gsub("%s", "")))
             if k ~= "" then known[k] = true end
         end
+        local function addObj(obj)
+            local n1, n2 = safeCall(obj, "getName"), safeCall(obj, "getObjectName")
+            for _, n in ipairs({ n1 or false, n2 or false }) do
+                if n then
+                    add(n)
+                    local w = tostring(n):gsub("^Iso", "")
+                    add(w)
+                end
+            end
+            add(moveableName(obj))
+            local it = safeCall(obj, "getItem")
+            if it then add(safeCall(it, "getDisplayName")) end
+        end
+        local sq = nil
         for i = 0, sz - 1 do
             local obj = worldGet(list, i)
             if obj then
-                for _, n in ipairs({ safeCall(obj, "getName"), safeCall(obj, "getObjectName") }) do
-                    if n then
-                        add(n)
-                        local w = tostring(n):gsub("^Iso", "")
-                        add(w)
+                addObj(obj)
+                sq = sq or safeCall(obj, "getSquare")
+            end
+        end
+        -- (QA Dec 1: a hutch spans tiles and the game also lists what stands beside the clicked square, so the
+        -- objects on the squares around it count too: two squares each way, the same floor)
+        local cell = getCell and getCell()
+        if sq and cell then
+            pcall(function()
+                local x0, y0, z = sq:getX(), sq:getY(), sq:getZ()
+                for dx = -2, 2 do
+                    for dy = -2, 2 do
+                        local s2 = cell:getGridSquare(x0 + dx, y0 + dy, z)
+                        if s2 then
+                            for _, getter in ipairs({ "getObjects", "getMovingObjects" }) do
+                                local objs = safeCall(s2, getter)
+                                if objs then for k = 0, objs:size() - 1 do addObj(objs:get(k)) end end
+                            end
+                        end
                     end
                 end
-                add(moveableName(obj))
-                local it = safeCall(obj, "getItem")
-                if it then add(safeCall(it, "getDisplayName")) end
-            end
+            end)
         end
         for _, def in ipairs(actions) do
             if type(def) == "table" and def.name then
@@ -1286,6 +1311,9 @@ local function pickWorldObject(list, actions)
             local name = safeCall(obj, "getName") or safeCall(obj, "getObjectName")
             -- (QA, Nov 30 2026) an item on the ground answers the class's placeholder "WorldInventoryItem": its
             -- item's own name instead
+            -- (QA, Nov 30 2026) an item on the ground answers the class's placeholder "WorldInventoryItem": its
+            -- item's own name instead (an egg by a butcher hook no longer heads the hook's menu: the hook's row
+            -- matches it above, the squares around counted)
             if name == "WorldInventoryItem" or name == "IsoWorldInventoryObject" then
                 local it = safeCall(obj, "getItem")
                 name = it and safeCall(it, "getDisplayName") or nil
