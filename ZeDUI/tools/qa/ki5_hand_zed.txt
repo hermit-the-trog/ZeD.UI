@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/ki5_hand_zed.txt  (Dec 2 2026, QA): ONLY through ki5_hand_run.ps1 (a throwaway save).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+ki5_hand.lua | ki5h | timeout=1700
