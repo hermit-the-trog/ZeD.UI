@@ -128,7 +128,7 @@ end
 local function readLines(name)
     local out = {}
     local ok = pcall(function()
-        local r = getFileReader(name, false)
+        local r = L.fileReader(name)
         if not r then return end
         while true do
             local l = r:readLine()
@@ -143,7 +143,7 @@ end
 
 local function writeAll(name, text)
     local ok = pcall(function()
-        local w = getFileWriter(name, true, false)
+        local w = L.fileWriter(name)
         w:write(text)
         w:close()
     end)

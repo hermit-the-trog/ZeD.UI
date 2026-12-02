@@ -165,7 +165,7 @@ end
 -- loads: a switch for QA to rule ZeD's console in or out of a fault in one launch, Nov 12 2026)
 local OFF_BY_FILE = false
 do
-    local ok, r = pcall(getFileReader, "ZeD_console_off.txt", false)
+    local ok, r = pcall(L.fileReader, "ZeD_console_off.txt")
     if ok and r then
         OFF_BY_FILE = true
         pcall(function() r:close() end)

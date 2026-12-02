@@ -36,6 +36,31 @@ L.off = L.off or { kind = {}, mod = {}, file = {} }   -- unticked filters: off[g
 -- ---------------------------------------------------------------------------
 local function tr(k, ...) if ZeD.tr then return ZeD.tr(k, ...) end return k end
 
+-- ---------------------------------------------------------------------------
+-- FILES: 42.23 logs a line for each getFileWriter / getFileReader a mod calls ("use getModStorage():writer(name)",
+-- QA Dec 1 2026), which the log here showed as a Game row. There the mod's own storage writes and reads (the same
+-- folder, Zomboid/mod_storage/<mod id>); before 42.23 the old calls. Both answer the same writer (write, close) and
+-- reader (readLine, close), as ModStorage.writer / reader and the old calls do in the 42.23 jar.
+-- ---------------------------------------------------------------------------
+local function storage()
+    if getModStorage == nil then return nil end
+    local ok, ms = pcall(getModStorage)
+    if ok and ms then return ms end
+    return nil
+end
+--- A writer for a file of the console's folder, emptied first.
+function L.fileWriter(name)
+    local ms = storage()
+    if ms then return ms:writer(name) end
+    return getFileWriter(name, true, false)
+end
+--- A reader for a file of the console's folder (nil, or an error, when there is none).
+function L.fileReader(name)
+    local ms = storage()
+    if ms then return ms:reader(name) end
+    return getFileReader(name, false)
+end
+
 --- The name a mod key shows as ("Game", "Console", or the mod's own name).
 function L.modName(m)
     if m == GAME then return tr("UI_ZeD_Console_ModGame") end
@@ -873,7 +898,7 @@ function L.export()
     if L.q ~= "" then head = head .. " | search \"" .. L.q .. "\"" end
     local text = scrubbed(head .. "\n" .. L.shownText() .. "\n")
     local ok = pcall(function()
-        local w = getFileWriter(name, true, false)
+        local w = L.fileWriter(name)
         w:write(text)
         w:close()
     end)

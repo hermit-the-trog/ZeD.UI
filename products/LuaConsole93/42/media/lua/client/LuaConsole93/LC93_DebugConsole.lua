@@ -111,7 +111,7 @@ end
 
 local OFF_BY_FILE = false
 do
-    local ok, r = pcall(getFileReader, "LuaConsole93_off.txt", false)
+    local ok, r = pcall(L.fileReader, "LuaConsole93_off.txt")
     if ok and r then
         OFF_BY_FILE = true
         pcall(function() r:close() end)

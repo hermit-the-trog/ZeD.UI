@@ -151,6 +151,11 @@ ENGINE_CALLBACKS = {
 # THE EDITS: exact text, each found exactly once in its file (the build stops when ZeD-GUI's file has moved on)
 # ======================================================================================================================
 EDITS = [
+    # split view's switch file read through the mod's own storage where there is one (42.23 logs a line for each
+    # getFileReader a mod calls); ZeD-GUI's own Atoms.lua is Build's to change
+    ("client/ZeD/Atoms.lua", 'pcall(getFileReader, "ZeD_splitview_on.txt", false)',
+     'pcall(function() if getModStorage then return getModStorage():reader("ZeD_splitview_on.txt") end '
+     'return getFileReader("ZeD_splitview_on.txt", false) end)'),
     # the console's own folder in Zomboid/mod_storage (42.23 gives each mod one, named by its id in lower case)
     ("client/ZeD/ZeD_ConsoleScratch.lua", 'S.MOD_FOLDER = "zed_ui"', 'S.MOD_FOLDER = "%s"' % MOD_ID.lower()),
     # the window's own title bar: no window box (it pulls ZeD-GUI's window menu down, which is not here)

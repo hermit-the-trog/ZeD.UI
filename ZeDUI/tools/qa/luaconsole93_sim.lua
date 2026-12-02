@@ -880,6 +880,29 @@ do
     getModStorage = hadMS
     check("folder: back to Zomboid/Lua with it gone", S.folder() == "Zomboid/Lua")
 end
+do
+    -- 42.23: the files go through the mod's own storage, never the old calls (the game logs a line for each)
+    local L = LC93.ConsoleLog
+    local hadMS, oldW, oldR = rawget(_G, "getModStorage"), getFileWriter, getFileReader
+    local old, viaStorage = 0, 0
+    getFileWriter = function(...) old = old + 1; return oldW(...) end
+    getFileReader = function(...) old = old + 1; return oldR(...) end
+    getModStorage = function()
+        return { writer = function(_, name) viaStorage = viaStorage + 1; return oldW(name, true, false) end,
+                 reader = function(_, name) viaStorage = viaStorage + 1; return oldR(name, false) end }
+    end
+    local i, wrote = S.saveSnippet("via storage", "print(3)")
+    S._loaded = nil
+    S.snippets = {}
+    S.load(true)
+    local name = L.export()
+    check("files 42.23: snippets, history and export through getModStorage", wrote and name ~= nil and viaStorage >= 3
+        and old == 0, "storage " .. viaStorage .. ", old calls " .. old)
+    check("files 42.23: the snippet read back", (function()
+        for _, s in ipairs(S.snippets) do if s.name == "via storage" then return s.code == "print(3)" end end
+        return false end)())
+    getModStorage, getFileWriter, getFileReader = hadMS, oldW, oldR
+end
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 6. THE SUGGESTIONS (console_complete_sim's key checks)

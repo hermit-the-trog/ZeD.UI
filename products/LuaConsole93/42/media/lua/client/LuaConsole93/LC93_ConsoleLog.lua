@@ -38,6 +38,23 @@ L.off = L.off or { kind = {}, mod = {}, file = {} }
 
 local function tr(k, ...) if LC93.tr then return LC93.tr(k, ...) end return k end
 
+local function storage()
+    if getModStorage == nil then return nil end
+    local ok, ms = pcall(getModStorage)
+    if ok and ms then return ms end
+    return nil
+end
+function L.fileWriter(name)
+    local ms = storage()
+    if ms then return ms:writer(name) end
+    return getFileWriter(name, true, false)
+end
+function L.fileReader(name)
+    local ms = storage()
+    if ms then return ms:reader(name) end
+    return getFileReader(name, false)
+end
+
 function L.modName(m)
     if m == GAME then return tr("UI_LC93_Console_ModGame") end
     if m == CONSOLE then return tr("UI_LC93_Console_ModConsole") end
@@ -753,7 +770,7 @@ function L.export()
     if L.q ~= "" then head = head .. " | search \"" .. L.q .. "\"" end
     local text = scrubbed(head .. "\n" .. L.shownText() .. "\n")
     local ok = pcall(function()
-        local w = getFileWriter(name, true, false)
+        local w = L.fileWriter(name)
         w:write(text)
         w:close()
     end)

@@ -498,7 +498,7 @@ end
 
 LC93.splitWindows = LC93.splitWindows or false
 do
-    local ok, r = pcall(getFileReader, "LC93_splitview_on.txt", false)
+    local ok, r = pcall(function() if getModStorage then return getModStorage():reader("LC93_splitview_on.txt") end return getFileReader("LC93_splitview_on.txt", false) end)
     if ok and r then
         LC93.splitWindows = true
         pcall(function() r:close() end)
