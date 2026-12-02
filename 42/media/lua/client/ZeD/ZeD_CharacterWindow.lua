@@ -5557,6 +5557,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
         -- (KillCount's Player list open: the write box, a child panel, would lie over it)
         local showJournalInput = showJournal and (win._journalSubTab or 1) == 1
             and not (ZeD.KillCount and ZeD.KillCount.listOpen(win))
+            and not win._journalInputOut   -- (scrolled past the log's top or foot: JournalTab)
         win._journalInput:setVisible(showJournalInput)
         win._journalSaveBtn:setVisible(showJournalInput)
         -- Show/hide journal search fields per sub-tab

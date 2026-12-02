@@ -1203,6 +1203,10 @@ local function renderJournal(panel, win, x, y, w, h)
         local _, entryR = M.bandRoom(panel, x, drawW, T.px(80))
         entryBox:setWidth(entryR - x)
         entryBox:setHeight(T.px(ENTRY_INPUT_H))
+        -- (a child panel isn't cut by the log's clip: scrolled even partly past the log's top or foot, under
+        -- the band, it hides; the window reads this flag where it shows the box. QA, Dec 2 2026: with every
+        -- KillCount group open the box ran under the band and Save)
+        win._journalInputOut = curY < y or curY + T.px(ENTRY_INPUT_H) > y + h
         -- the controller's stop on it (punch list 252: A opens the pad keyboard) and its mark
         local wz = win._journalWriteZone or {}
         win._journalWriteZone = wz
