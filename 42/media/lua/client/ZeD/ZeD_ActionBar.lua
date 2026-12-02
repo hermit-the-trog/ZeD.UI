@@ -296,6 +296,12 @@ function AB.label(action)
         if not key then key = "UI_ZeD_Act_" .. tostring(t); AB._actKeys[t] = key end
         return ZeD.tr(key)
     end
+    -- a mod's action with its own label key (ModSupport: e.g. TIYL_Voice.lua): the mod's own words
+    local mk = AB.modLabelKeys and AB.modLabelKeys[t]
+    if mk then
+        local ok, s = pcall(getText, mk)
+        if ok and s and s ~= "" and s ~= mk then return s end
+    end
     -- a mod's action: the automatic English label by design; only the bare "no verb" fallback is a translated word
     local auto = AB.autoLabel(t)
     if auto == "WORKING" then return ZeD.tr("UI_ZeD_ActionBar_Working") end
