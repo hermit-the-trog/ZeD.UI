@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/tiyl_game_zed.txt  (Dec 1 2026, QA): This Is Your Life's in-game screens with ZeD,
+# on Saves/Sandbox/ZeD-Shots-TiylZed only (tiyl_game_run.ps1 makes and deletes it).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+tiyl_game.lua | tiylg | timeout=300
