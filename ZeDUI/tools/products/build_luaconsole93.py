@@ -63,6 +63,11 @@ ZED_MOD_ID = "ZeD_UI"                           # ZeD-GUI's mod id: with it on, 
 ZED_NAME = "ZeD-GUI"
 # the page links ZeD-GUI 1.0, the stable item (the repo's mod.info carries the Unstable item's url since Nov 30)
 ZED_URL = "https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351"
+WORKSHOP_ID = "3839217454"   # the item (stage_luaconsole93.py's ITEM_ID): the page's facts line
+# the page's top picture: a pointer clicks the thumbs-up, Favorite and Subscribe, as on ZeD-GUI's pages (made by
+# ZeDUI/workshop/description_img/make_subscribe_gif.py "Lua Console 93"; served from the repo's main branch)
+SUBSCRIBE_GIF = ("https://raw.githubusercontent.com/hermit-the-trog/ZeD.UI/main/ZeDUI/workshop/description_img/"
+                 "addons/luaconsole93_subscribe.gif")
 
 KEY_PREFIX = "UI_" + TABLE + "_"
 
@@ -1555,9 +1560,14 @@ LICENSE.txt beside this file, and %(LICENSE_URL)s
 
 def workshop_text(zed, langs):
     return """[h1]%(NAME)s[/h1]
-A Lua console for Project Zomboid Build 42, made for mod makers. Version %(VERSION)s.
+A Lua console for Project Zomboid Build 42, made for mod makers.
 
 The game's own Lua console, the one debug mode gives you, as a window you can work in: the log filtered and searched, a scratchpad of many lines, suggestions as you type, and every server command with its syntax and the role it needs. The game's console still runs everything; this mod is the window over it.
+
+[img]%(GIF)s[/img]
+
+Build 42: Yes | Multiplayer: Yes | Add or remove mid-save: Yes
+Version: %(VERSION)s | Workshop ID: %(ITEM)s | Mod ID: %(MOD)s
 
 [h2]Before you subscribe[/h2]
 [list]
@@ -1592,7 +1602,7 @@ The window's text comes in the %(N)d languages the game ships. Server commands a
 [h2]Credits[/h2]
 Made from %(ZED)s's Lua console by %(AUTHOR)s. %(ZED)s's [url=%(LICENSE_URL)s]source-available license[/url] covers it; the mod carries a copy as LICENSE.txt.
 """ % {"NAME": NAME, "VERSION": VERSION, "SHORT": SHORT, "MOD": MOD_ID, "ZED": ZED_NAME,
-       "AUTHOR": zed.get("author", ""), "N": len(langs), "ZED_URL": ZED_URL, "LICENSE_URL": LICENSE_URL,
+       "AUTHOR": zed.get("author", ""), "N": len(langs), "ZED_URL": ZED_URL, "GIF": SUBSCRIBE_GIF, "ITEM": WORKSHOP_ID, "LICENSE_URL": LICENSE_URL,
        "FOLDER": MOD_ID.lower()}
 
 
