@@ -54,8 +54,8 @@ motion. Everything is in `42/media/lua/client/ZeD/ModSupport/` and does nothing 
 ## Lua Console 93 1.0.1, live since Dec 2
 
 Uploaded to Workshop 3839217454 on Dec 2 2026 at 08:25 UTC (tag `lc93-v1.0.1`, 087f98cfe). Steam reads it public at
-1,057,313 bytes with the new page; tags Build 42 and Interface kept. Still to do: QA puts the six new shots in the
-gallery.
+1,057,313 bytes with the new page; tags Build 42 and Interface kept. QA replaced the six gallery pictures with the new
+kitchen shots the same day (Hermit's yes, Dec 1), as 1920x1080 256-color PNGs under Steam's 2 MB limit.
 
 Lua Console 93 (Workshop 3839217454, `products/LuaConsole93`) is 1.0.1 on main (831862f99 the fix, 69228de9d the
 version; branch `lc93-storage-wording`, merged). On 42.23 its help and messages name the folder its files are in,

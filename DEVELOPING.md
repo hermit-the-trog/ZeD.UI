@@ -183,7 +183,8 @@ betas' history; where the two differ, follow this page.
 
 Gallery pictures go up by hand on the item page (Add/edit images). Steam adds new
 pictures after the old ones, so to change the order, clear them and add them again
-in order.
+in order. Steam refuses a gallery picture over 2 MB, so a 4K capture goes up as a
+1920x1080 256-color PNG (Lua Console 93's six, Dec 2, came to 0.45 to 1.33 MB).
 
 ### Version 1.0
 
