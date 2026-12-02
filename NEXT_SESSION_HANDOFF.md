@@ -30,6 +30,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## What comes next
 
+- Rename both ZeD items on Steam to ZeD-GUI [STABLE] [v1.0] and ZeD-GUI [UNSTABLE] [v1.0.14] (Hermit, Dec 1); Build
+  sends it on his go. From now on a version is numbers and dots only (DEVELOPING.md, "The Unstable item").
 - This Is Your Life goes up with the next Unstable build, once Hermit approves the change note and gives the go.
 - The cut Looks rows on This Is Your Life's ID record at 1280x800 are fixed (1598b28b9); QA to confirm. QA is also
   to commit its This Is Your Life reports.

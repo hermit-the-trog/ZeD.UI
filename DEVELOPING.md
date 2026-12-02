@@ -246,6 +246,12 @@ Builds for ZeD-GUI [UNSTABLE] (3824968485) go up with
 `ZeDUI/tools/release/send_unstable.py`. The first was 1.0.1 Unstable 1, the build for
 the game's 42.23 Pre-Release, on Nov 30 2026 (tag `v1.0.1-unstable1`, 6af28e5ea).
 
+A version is numbers and dots only, such as 1.0.14, never words like "1.0.1 Unstable 3"
+(Hermit, Dec 1 2026). The same number goes in `-Version`, the change note's name and
+first line, the tag (`v1.0.14`) and the item's title, ZeD-GUI [UNSTABLE] [v<version>].
+The tags `v1.0.1-unstable1` to `v1.0.1-unstable3` came before the rule and stay as they
+are.
+
 1. Write the change note, `ZeDUI/workshop/changenote_unstable_<version>.txt`, with no
    double quotes (SteamCMD cuts the text at one; use single quotes), and
    update the page's "It contains" line in `ZeDUI/workshop/unstable_1.0.bbcode` if

@@ -138,6 +138,10 @@ replaced it on Dec 1 (above).
   (4dc0c78ca), and `release_1_0.py verify` reads all four items Public with matching pages.
 - Dec 1: the 1.0 page file lists the 28 languages by their own names in place of "English and 27 more languages"
   (Hermit, 107436c35).
+- Dec 1, Hermit: a version is numbers and dots only (1.0.14), never "1.0.1 Unstable 3"; the steps are in DEVELOPING.md,
+  "The Unstable item". He also asked for the titles ZeD-GUI [STABLE] [v1.0] (3848838351) and ZeD-GUI [UNSTABLE]
+  [v1.0.14] (3824968485); Steam shows "ZeD-GUI [stable] [1.0]" and "ZeD-GUI [UNSTABLE]" until Build sends the rename
+  on his go.
 
 ## What went up in 1.0
 
