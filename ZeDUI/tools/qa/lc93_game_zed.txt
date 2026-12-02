@@ -1,0 +1,2 @@
+# ZeDUI/tools/qa/lc93_game_zed.txt  (Dec 1 2026, QA): ONLY through lc93_game_run.ps1.
+zedqa_lc93_game.lua | lc93i | timeout=180

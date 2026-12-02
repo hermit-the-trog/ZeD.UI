@@ -1,0 +1,3 @@
+# ZeDUI/tools/qa/lc93_gallery_deck_zed.txt  (Dec 1 2026, QA): ONLY through lc93_game_run.ps1.
+zedqa_goto_westpoint.lua | gowp | timeout=120
+gallery_lc93_deck.lua | lc93g | timeout=300

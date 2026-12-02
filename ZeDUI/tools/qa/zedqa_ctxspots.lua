@@ -152,8 +152,66 @@ end)
 waitFor(3600, function() return S.carReady or S.carWhy ~= nil end, function()
     check(S.veh ~= nil, "a car beside the character at the drag strip", tostring(S.carWhy))
 end)
--- (the debug path ISVehicleMenu.FillMenuOutsideVehicle is left out: no menu in play is built by it, Build Dec 1)
--- (Build 4d62ac41f: in play a right-click on a car goes through the world menu, its target the world list: the
+-- (Build dcbd1a5cf, KISS #60: a car's right-click runs ISVehicleMenu.FillMenuOutsideVehicle, ZeD's hook adds Enter
+-- Vehicle and Vehicle Mechanics; the character stands beside the car)
+local function carMenu()
+    local v = S.veh
+    if not v then error("no car") end
+    local sx = isoToScreenX(pn, v:getX(), v:getY(), v:getZ())
+    local sy = isoToScreenY(pn, v:getX(), v:getY(), v:getZ())
+    local ctx = ISContextMenu.get(pn, sx, sy)
+    ISVehicleMenu.FillMenuOutsideVehicle(pn, ctx, v, false)
+    ctx:setVisible(true)
+end
+local function rowOf(name)
+    local m = menu()
+    local top = m and m._levels and m._levels[1]
+    for i, r in ipairs((top and top.rows) or {}) do if r.def and tostring(r.def.name) == name then return m, top, i end end
+    return m, top, nil
+end
+step(10, function()
+    if S.veh then goTo(math.floor(S.veh:getX()) + 3, math.floor(S.veh:getY())) end
+end)
+step(120, function() say("beside the car: " .. math.floor(p:getX()) .. "," .. math.floor(p:getY())) end)
+oneMenu("the car (its right-click, FillMenuOutsideVehicle)", carMenu, nil)
+step(10, function()
+    closeMenu()
+    local ok, err = pcall(carMenu)
+    if not ok then say("the car menu again: " .. tostring(err)) end
+end)
+step(20, function()
+    S.enterName, S.mechName = getText("IGUI_EnterVehicle"), getText("ContextMenu_VehicleMechanics")
+    local _, _, ei = rowOf(S.enterName)
+    local m, top, mi = rowOf(S.mechName)
+    check(ei ~= nil, "the car's menu has " .. S.enterName)
+    check(mi ~= nil, "the car's menu has " .. S.mechName)
+    if m and top and ei then top.sel = ei; pcall(function() m:confirm(1) end) end
+end)
+waitFor(100000, function() S.te = S.te or getTimestampMs(); return p:getVehicle() == S.veh or getTimestampMs() - S.te > 30000 end, function(to)
+    to = p:getVehicle() ~= S.veh   -- (30 real seconds to walk round and get in)
+    local seat = -1
+    pcall(function() seat = S.veh:getSeat(p) end)
+    check(not to, S.enterName .. " puts the character in the car", "seat " .. tostring(seat))
+    shot("car_entered")
+    pcall(function() ISTimedActionQueue.add(ISExitVehicle:new(p)) end)
+end)
+waitFor(1500, function() return p:getVehicle() == nil end, function(to)
+    check(not to, "out of the car again")
+end)
+step(10, function() closeMenu(); pcall(carMenu) end)
+step(20, function()
+    local m, top, mi = rowOf(S.mechName)
+    if m and top and mi then top.sel = mi; pcall(function() m:confirm(1) end) end
+end)
+waitFor(1800, function()
+    local st = nil
+    pcall(function() st = ZeD.MechanicsTab.getState(RT.ww()) end)
+    return st ~= nil and RT.ww() ~= nil and RT.ww():isReallyVisible()
+end, function(to)
+    check(not to, S.mechName .. " opens ZeD's mechanics (the World window's Vehicle tab)")
+    shot("car_mechanics")
+    pcall(function() ISTimedActionQueue.clear(p) end)
+end)-- (Build 4d62ac41f: in play a right-click on a car goes through the world menu, its target the world list: the
 -- heading names the car from its square)
 oneMenu("the car (its square, as in play)", function()
     local v = S.veh
