@@ -133,7 +133,7 @@ function ZeD_TIYLBook:createChildren()
     self:addChild(m)
     self.figure = m
     -- the diary's title and text: ZeD text boxes in the mod's ink
-    self.titleBox = self:makeBox(1, 80, ZeD.T.fontF4)
+    self.titleBox = self:makeBox(1, 80, ZeD.T.fontF2)   -- (the director, Dec 1: F4 stood far too large on the page)
     self.bodyBox = self:makeBox(128, 4000, HW())
 end
 
@@ -605,8 +605,8 @@ function ZeD_TIYLBook:drawDiary(player)
             self:ax(x), self:ay(TOP_Y + 104), T.fontF2, LABEL)
         self:text(upper(getText("UI_TIYL_Diary_EntryTitle")), self:ax(x), self:ay(TOP_Y + 142), T.fontF1, LABEL)
     end
-    self:placeBox(self.titleBox, show, x, TOP_Y + 164, w, 40, "box:title")
-    self:placeBox(self.bodyBox, show, x, TOP_Y + 216, w, BOOK.b - 40 - (TOP_Y + 216), "box:text")
+    self:placeBox(self.titleBox, show, x, TOP_Y + 164, w, 32, "box:title")
+    self:placeBox(self.bodyBox, show, x, TOP_Y + 208, w, BOOK.b - 40 - (TOP_Y + 208), "box:text")
 end
 
 -- a text box at its place on the page, a controller stop while it shows
@@ -710,7 +710,10 @@ function ZeD_TIYLBook:drawTabs()
         local cx = r.x + r.w / 2
         for k, ch in ipairs(letters) do
             local lw = ZeD.TM:MeasureStringX(f, ch)
-            self:text(ch, math.floor(cx - lw / 2), math.floor(top + (k - 1) * step), f, c)
+            -- (the director, Dec 1: the tab letters bolder: each drawn twice, the second a pixel or two right)
+            local lx, ly = math.floor(cx - lw / 2), math.floor(top + (k - 1) * step)
+            self:text(ch, lx, ly, f, c)
+            self:text(ch, lx + math.max(1, math.floor(self._s * 0.6)), ly, f, c)
         end
         -- (the open tab: its word in the ink with a solid rule down its left side; no wash)
         if on then
