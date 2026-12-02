@@ -152,15 +152,7 @@ end)
 waitFor(3600, function() return S.carReady or S.carWhy ~= nil end, function()
     check(S.veh ~= nil, "a car beside the character at the drag strip", tostring(S.carWhy))
 end)
-oneMenu("the car (outside)", function()
-    local v = S.veh
-    if not v then error("no car") end
-    local sx = isoToScreenX(pn, v:getX(), v:getY(), v:getZ())
-    local sy = isoToScreenY(pn, v:getX(), v:getY(), v:getZ())
-    local ctx = ISContextMenu.get(pn, sx, sy)
-    ISVehicleMenu.FillMenuOutsideVehicle(pn, ctx, v, false)
-    ctx:setVisible(true)
-end, nil)
+-- (the debug path ISVehicleMenu.FillMenuOutsideVehicle is left out: no menu in play is built by it, Build Dec 1)
 -- (Build 4d62ac41f: in play a right-click on a car goes through the world menu, its target the world list: the
 -- heading names the car from its square)
 oneMenu("the car (its square, as in play)", function()
