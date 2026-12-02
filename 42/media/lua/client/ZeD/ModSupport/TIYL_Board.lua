@@ -9,8 +9,10 @@
 --             Spawn Selector's note), worked out from the mod's 1920 x 1080; its art (the corkboard, the postcards
 --             and their back, the game's flyers and its world map); its words (UI_TIYL_*, read with getText; the card
 --             back's words in the game's handwriting, as the mod writes them).
--- ZeD's:      the title strip and the band at the foot (Back, Posters / Choose another, This is your life), the
---             carousel's turn buttons, every letter of print, the controller's walk and mark.
+-- ZeD's:      the heading and the band at the foot (Back, Posters / Choose another, This is your life), the
+--             carousel's turn buttons, every letter of print, the controller's walk and mark. Over the art all of it
+--             draws in ZeD's Light colors with no strip or plate of its own (the heading, the posters' count); the
+--             band in the player's theme (the director, Dec 1 2026).
 -- Gone:       the see-through header and footer, the hover lift, glow and outline, the card's flip and slide, the map's
 --             eased zoom (it jumps), the faded neighbours in the carousel, the grey veil over a locked poster.
 --             The save name and seed boxes too: ZeD's town list already holds them for a new world.
@@ -438,7 +440,8 @@ function ZeD_TIYLBoard:drawCarousel()
     if tex then self:drawTextureScaled(tex, r.x, r.y, r.w, r.h, 1, 1, 1, 1) end
     local story = e.story
     self:artStop("poster", r.x, r.y, r.w, r.h, story and function() Z.pick("story", story.id) end or nil, { row = 10, col = 2 })
-    -- the count and, for a poster with no story, the mod's word that it is locked (ZeD's print on a ZeD plate)
+    -- the count and, for a poster with no story, the mod's word that it is locked (ZeD's print straight on the board,
+    -- no plate: the director, Dec 1 2026)
     local f2 = T.fontF2
     local words = { getText("UI_TIYL_Origin_PosterCount", tostring(self.pi), tostring(#list)) }
     if not story then words[2] = getText("UI_TIYL_Origin_PosterLocked") end
@@ -447,10 +450,7 @@ function ZeD_TIYLBoard:drawCarousel()
         local tw = MM.textW(f2, t)
         local pw, ph = tw + T.px(16), MM.fontH(f2) + T.px(6)
         local px = math.floor((self.width - pw) / 2)
-        local s1 = T.surf1
-        self:drawRect(px, ty, pw, ph, 1, s1.r, s1.g, s1.b)
-        ZeD.Atoms.frame(self, px, ty, pw, ph, T.borderS)
-        local c = (i == 2) and T.danger or T.text
+        local c = (i == 2) and (T.dangerText or T.danger) or T.text
         self:drawText(t, px + T.px(8), ty + T.px(3), c.r, c.g, c.b, c.a or 1, f2)
         ty = ty + ph + T.px(4)
     end
@@ -487,5 +487,8 @@ function ZeD_TIYLBoard:getFooterPrompts()
     t[#t + 1] = { glyph = "B", label = ZeD.btnCase(getText("UI_btn_back")) }
     return t
 end
+
+-- (drawn in ZeD's Light colors over the mod's art, the foot in the player's theme: TIYL_Screen.lua's Z.inLight)
+Z.lightPage(ZeD_TIYLBoard)
 
 MM.addView("tiyl", "tiylWin", function() return ZeD_TIYLBoard:new() end)

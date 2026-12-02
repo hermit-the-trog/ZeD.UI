@@ -8,9 +8,9 @@
 --             mod's own boxes on its art), its ink circle round the picked job, its clipping with the job's details,
 --             the modded jobs' corner; its words (UI_TIYL_Profession_*; the details are the mod's lines: the points,
 --             the description, the starting skills, the free traits, the ability, the known recipes).
--- ZeD's:      the details' print and scroll bar, the modded jobs' list (ZeD's list box in a ZeD panel), the band at
---             the foot (Back; Return to classifieds, Accept position; Return to newspaper, View profession), the
---             controller's walk and mark.
+-- ZeD's:      the details' print and scroll bar, the modded jobs' list (ZeD's list on the paper, no panel), the band
+--             at the foot (Back; Return to classifieds, Accept position; Return to newspaper, View profession), the
+--             controller's walk and mark. Over the art in ZeD's Light colors; the band in the player's theme.
 -- Gone:       the ink circle drawn under the pointer as it moves (the circle marks only the picked job), the dark veil
 --             over the page behind the clipping and the modded jobs.
 --
@@ -329,17 +329,14 @@ function ZeD_TIYLJobs:drawClipping()
     self:artStop("details", px, py, pw, ph, nil, { row = 10, col = 1 })
 end
 
--- the modded jobs: a ZeD panel in the page's middle, the mod's heading, a ZeD list of the jobs
+-- the modded jobs: in the page's middle, the mod's heading and a ZeD list of the jobs, straight on the newspaper with
+-- no panel of ZeD's under them (the director, Dec 1 2026)
 function ZeD_TIYLJobs:drawCompat()
     local T = ZeD.T
     local s = self:scale()
     local w = math.min(760 * s, self.width - 80)
     local h = math.min(650 * s, self.height - self:footH() - 60)
     local x, y = (self.width - w) / 2, (self.height - self:footH() - h) / 2
-    local s1 = T.surf1
-    ZeD.Atoms.drawHardShadow(self, x, y, w, h)
-    self:drawRect(x, y, w, h, 1, s1.r, s1.g, s1.b)
-    ZeD.Atoms.frame(self, x, y, w, h, T.borderS)
     local f1, f3, th, td = T.fontF1, T.fontF3, T.textHead, T.textDim
     local head = getText("UI_TIYL_Profession_AdditionalHeading")
     local sub = getText("UI_TIYL_Profession_AdditionalSubtitle")
@@ -387,5 +384,8 @@ function ZeD_TIYLJobs:dirFirst(dir)
     if dir == "down" and sc < maxS then self.scrolls.details = math.min(maxS, sc + step * 3); return true end
     return false
 end
+
+-- (drawn in ZeD's Light colors over the mod's art, the foot in the player's theme: TIYL_Screen.lua's Z.inLight)
+Z.lightPage(ZeD_TIYLJobs)
 
 MM.addView("tiylJobs", "tiylJobsWin", function() return ZeD_TIYLJobs:new() end)

@@ -1814,7 +1814,7 @@ function ZeD_MMOptions:drawRows(x, y, w, h, rows, page, finding)
                 self:drawControl(r, cx0, ry, cw, crh, rowId, clip)
                 self._inert = false
                 if self.drawRowTags then self:drawRowTags(r, x + inner - T.px(10), ry, crh) end
-                if r.moot or off then
+                if (r.moot or off) and not self.onArt then   -- (on a mod's art, onArt, no veil of ZeD's surface)
                     -- dim just the control (a drop-down's box, a bar and its number, else the row's control area)
                     local dw = cw
                     if r.kind == "combo" then dw = math.min(T.px(COMBO_W), cw)

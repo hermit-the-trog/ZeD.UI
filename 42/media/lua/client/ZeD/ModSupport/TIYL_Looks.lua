@@ -15,6 +15,9 @@
 --               frame and buttons, the band at the foot (Back to assessment, Filed records, New applicant, File
 --               record and begin), the controller's walk and mark.
 -- The mod's fourth box (its buttons on the record) stays as art: the buttons are in ZeD's band at the foot.
+-- Over the record everything draws in ZeD's Light colors with no list well or figure well of ZeD's (the director,
+-- Dec 1 2026: the art has its own backgrounds); the drop-down boxes, swatches and name fields keep Light's own
+-- faces. The band at the foot draws in the player's theme.
 --
 -- Controller: as ZeD's Looks window: the D-pad walks the rows of both boxes, the figure's buttons and the band; A
 -- takes a row (a list, a swatch, a tick); LB / RB turn the figure; X New applicant; Y Filed records; B Back.
@@ -49,6 +52,7 @@ function ZeD_TIYLLooks:new()
     o.kind = "tiylLooks"
     o.tiylFull = true      -- (ThisIsYourLife.lua: pop-ups and the wheel use the whole screen)
     o.scrolls = { a = 0, b = 0 }
+    o.onArt = true         -- (no list well or figure well of ZeD's over the record: MM.ui.insetBox)
     return o
 end
 
@@ -169,7 +173,8 @@ function ZeD_TIYLLooks:prerender()
             e:setVisible(false)
         end
     end
-    self:buildFoot()
+    -- (the band and its name field off the art, in the player's own theme)
+    Z.inPlayer(self.buildFoot, self)
 end
 
 -- the band: ZeD's Looks window's, in the mod's words for its buttons; its questions as ZeD's
@@ -234,5 +239,8 @@ function ZeD_TIYLLooks:wheel(del)
     return false
 end
 function ZeD_TIYLLooks:onMouseWheel(del) return MM.wheel(del) end
+
+-- (drawn in ZeD's Light colors over the mod's art, the foot in the player's theme: TIYL_Screen.lua's Z.inLight)
+Z.lightPage(ZeD_TIYLLooks)
 
 MM.addView("tiylLooks", "tiylLooksWin", function() return ZeD_TIYLLooks:new() end)

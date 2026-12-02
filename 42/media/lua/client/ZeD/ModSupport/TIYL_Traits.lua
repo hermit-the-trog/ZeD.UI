@@ -7,8 +7,9 @@
 --             boxes: the good traits, the bad traits, the traits taken, the major skills, the job, the points left, the
 --             form's status; its rules (a free trait stays, a trait the sandbox turns off or one that clashes with a
 --             taken one cannot be taken, the saved builds); its words (UI_TIYL_Trait_*, UI_TIYL_Common_*).
--- ZeD's:      each box is ZeD's list box (rows, the selection wash, a status dot for the cost, the scroll bar), the
---             skills ZeD's level bars, the print, the band at the foot (Back to jobs, Filed assessments, File, Remove,
+-- ZeD's:      each box is ZeD's list (rows, the selection wash, a status dot for the cost, the scroll bar) on the
+--             form's paper with no well of its own, in ZeD's Light colors (the director, Dec 1 2026), the
+--             skills ZeD's level bars, the print, the band at the foot (in the player's theme) (Back to jobs, Filed assessments, File, Remove,
 --             Clear form, Randomise, Approve and continue) with ZeD's questions for naming and removing a build.
 -- Gone:       the see-through row tints, the mod's own pop-up dialogs (the questions are asked in the band).
 -- The game's occupation screen stays the engine: its addTrait / removeTrait / PointToSpend keep the points, as on
@@ -288,7 +289,8 @@ function ZeD_TIYLTraits:prerender()
     if not p then return end
     self:drawBoxes(a, p)
     self:drawFormWords(a, p)
-    self:drawBand(p)
+    -- (the band and its name field off the art, in the player's own theme)
+    Z.inPlayer(self.drawBand, self, p)
 end
 
 -- the four lists
@@ -479,5 +481,8 @@ function ZeD_TIYLTraits:keyOther(key)
     if self.field:isFocused() then return false end
     return ZeD_TIYLScreen.keyOther(self, key)
 end
+
+-- (drawn in ZeD's Light colors over the mod's art, the foot in the player's theme: TIYL_Screen.lua's Z.inLight)
+Z.lightPage(ZeD_TIYLTraits)
 
 MM.addView("tiylTraits", "tiylTraitsWin", function() return ZeD_TIYLTraits:new() end)

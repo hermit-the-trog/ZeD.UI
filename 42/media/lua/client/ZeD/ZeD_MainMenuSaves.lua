@@ -93,7 +93,10 @@ end
 
 --- An inset box (System 7 list box / field well): the base surface without stacking on the body,
 --- a 1u frame. loose = true for a box inside a scrolled list (it must not claim a place in the body).
+--- A panel drawn on a mod's own art (p.onArt: This Is Your Life's pages) has no list well at all, only a control's
+--- (loose) one (the director, Dec 1 2026: the art has its own backgrounds).
 local function insetBox(p, x, y, w, h, loose)
+    if p.onArt and not loose then return end
     local T = ZeD.T
     if loose then
         local b = T.base
