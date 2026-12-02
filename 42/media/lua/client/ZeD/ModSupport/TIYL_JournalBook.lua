@@ -63,6 +63,7 @@ local STRIP_Y = 955     -- the strip's top on the art's scale
 local INK = { r = 0.27, g = 0.14, b = 0.07 }
 local LABEL = { r = 0.42, g = 0.27, b = 0.16 }
 local DIM = { r = 0.56, g = 0.44, b = 0.32 }
+local TABINK = { r = 0.40, g = 0.30, b = 0.20 }   -- (an unopened tab's word: darker than DIM, on the tabs' colours)
 local RULE = { r = 0.74, g = 0.65, b = 0.52 }
 local DANGER = { r = 0.62, g = 0.08, b = 0.06 }
 local FRAME_FILL = { r = 0.95, g = 0.94, b = 0.90 }
@@ -78,7 +79,19 @@ local function tr(k, ...) return ZeD.tr(k, ...) end
 local function sound(name) pcall(function() ZeD.uiSound(name or "UIActivateButton") end) end
 local function inRect(r, x, y) return r and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h end
 local function upper(s) return ZeD.upper and ZeD.upper(s) or string.upper(s) end
-local function HW() return UIFont.Handwritten end
+-- (QA Dec 1: the game's handwriting face lacks many Chinese letters (a heading lost its first letter): in the languages
+-- written in such letters the mod's hand is set in ZeD's F3 face instead)
+local HAND_LANGS = { CN = true, CH = true, JP = true, KO = true, TH = true }
+local _handLang, _handFace = nil, nil
+local function HW()
+    local ok, lang = pcall(function() return tostring(Translator.getLanguage():name()) end)
+    lang = ok and lang or "EN"
+    if lang ~= _handLang then
+        _handLang = lang
+        _handFace = HAND_LANGS[lang] and (ZeD.T and ZeD.T.fontF3) or UIFont.Handwritten
+    end
+    return _handFace or UIFont.Handwritten
+end
 local HW_LINE = 24   -- the handwriting's line height on the page, in the art's pixels
 local function fh(font) return ZeD.TM:getFontHeight(font) end
 
@@ -169,7 +182,7 @@ function ZeD_TIYLBook:layout()
     -- writes in ZeD's F3 face instead)
     local e = self.bodyBox and self.bodyBox._entry
     if e then
-        local want = (self._hz < 0.75) and ZeD.T.fontF3 or HW()
+        local want = (self._hz < 0.75 or HW() ~= UIFont.Handwritten) and ZeD.T.fontF3 or HW()
         if e._tiylFont ~= want then pcall(function() e:setFont(want) end); e._tiylFont = want end
     end
     local total = used * s + bandH
@@ -181,16 +194,16 @@ end
 -- TYPE
 -- ---------------------------------------------------------------------------
 function ZeD_TIYLBook:text(s, x, y, font, c)
-    local z = (font == HW()) and self._hz or 1
+    local z = (font == UIFont.Handwritten) and self._hz or 1
     if z < 1 then self:drawTextZoomed(tostring(s or ""), x, y, z, c.r, c.g, c.b, 1, font)
     else self:drawText(tostring(s or ""), x, y, c.r, c.g, c.b, 1, font) end
 end
 -- (the handwriting is measured at its zoom: a width w on the page is w / zoom in the face's own pixels)
 function ZeD_TIYLBook:fit(s, font, w)
-    local z = (font == HW()) and self._hz or 1
+    local z = (font == UIFont.Handwritten) and self._hz or 1
     return ZeD.Atoms.truncateText(tostring(s or ""), font, w / z)
 end
-function ZeD_TIYLBook:textW(font, s) return ZeD.TM:MeasureStringX(font, s) * ((font == HW()) and self._hz or 1) end
+function ZeD_TIYLBook:textW(font, s) return ZeD.TM:MeasureStringX(font, s) * ((font == UIFont.Handwritten) and self._hz or 1) end
 -- a page heading: the mod's words by hand, centred, a rule under them
 function ZeD_TIYLBook:heading(s, ax, w)
     local x, y = self:ax(ax), self:ay(TOP_Y)
@@ -692,7 +705,7 @@ function ZeD_TIYLBook:drawTabs()
         end
         if not step then step = math.max(1, math.floor(roomH / n)) end
         local on = i == self.page
-        local c = on and INK or DIM
+        local c = on and INK or TABINK
         local top = r.y + (r.h - step * n) / 2 - (fh(f) - step) / 2
         local cx = r.x + r.w / 2
         for k, ch in ipairs(letters) do

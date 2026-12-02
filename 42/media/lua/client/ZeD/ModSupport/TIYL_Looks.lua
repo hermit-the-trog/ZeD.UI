@@ -33,7 +33,9 @@ local UNDER = "media/textures/ui/TIYL_Trait_Assessment_Underlay.png"
 local ART_W, ART_H = 2048, 1208
 local UNDER_W, UNDER_H = 1719, 989
 -- the record's boxes on its art, x y w h (the mod's BOX1_RECT, BOX2_RECT, PHOTO_RECT)
-local BOX1, BOX2, PHOTO = { 145, 286, 496, 817 }, { 656, 270, 480, 833 }, { 1327, 162, 598, 596 }
+-- (QA Dec 1: box 2's heading, "Identification At Time of Photograph:", runs to two lines and ends at y 292 on the
+-- art; the mod's rect starts at 270, so ZeD's rows covered its second line: box 2 starts below it)
+local BOX1, BOX2, PHOTO = { 145, 286, 496, 817 }, { 656, 300, 480, 803 }, { 1327, 162, 598, 596 }
 
 local function looks() local m = MainScreen and MainScreen.instance; return m and m.charCreationMain end
 -- vanilla's label without its trailing colon (as ZeD's Looks window reads its row names)

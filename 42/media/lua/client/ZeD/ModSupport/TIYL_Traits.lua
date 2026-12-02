@@ -393,7 +393,12 @@ function ZeD_TIYLTraits:drawFormWords(a, p)
     local job = p.profession and Z.jobName(p.profession) or getText("UI_TIYL_Common_Unknown")
     local function centred(text, box, font, c)
         local r = onArt(a, box)
-        local t = ZeD.Atoms.truncateText(tostring(text), font, r.w - T.px(8))
+        -- (QA Dec 1, 1280x800: "Custom O..." and "ASSESSMENT B...": a word too wide steps down ZeD's faces first)
+        local room = r.w - T.px(8)
+        for _, f in ipairs({ font, T.fontF3, T.fontF5 }) do
+            if f then font = f; if MM.textW(f, tostring(text)) <= room then break end end
+        end
+        local t = ZeD.Atoms.truncateText(tostring(text), font, room)
         self:drawText(t, r.x + (r.w - MM.textW(font, t)) / 2, r.y + (r.h - MM.fontH(font)) / 2, c.r, c.g, c.b, 1, font)
     end
     local ink = Z.INK
@@ -459,7 +464,7 @@ function ZeD_TIYLTraits:joyY() if not self.confirm then self:openBuilds() end en
 
 function ZeD_TIYLTraits:getFooterPrompts()
     if self.confirm then return { { glyph = "A", label = ZeD.tr("UI_ZeD_MainMenu_PromptSelect") }, { glyph = "B", label = getText("UI_Cancel") } } end
-    return { { glyph = "A", label = ZeD.tr("UI_ZeD_MainMenu_PromptSelect") }, { glyph = "X", label = getText("UI_TIYL_Trait_Randomise") },
+    return { { glyph = "A", label = ZeD.tr("UI_ZeD_MainMenu_PromptSelect") }, { glyph = "X", label = ZeD.btnCase(getText("UI_TIYL_Trait_Randomise")) },
              { glyph = "Y", label = getText("UI_TIYL_Trait_FiledAssessments") }, { glyph = "B", label = ZeD.btnCase(getText("UI_btn_back")) } }
 end
 
