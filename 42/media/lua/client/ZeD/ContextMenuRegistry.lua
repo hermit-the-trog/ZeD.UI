@@ -1302,11 +1302,31 @@ local function pickWorldObject(list, actions)
             end
         end
     end
+    -- Pass 1c (QA Dec 1: a car's menu had nothing to name it): a car on the clicked square heads the menu with its
+    -- name as the game writes it ("Chevalier Dart"), as the simple dash's heading does
+    for i = 0, sz - 1 do
+        local o = worldGet(list, i)
+        local sq = o and safeCall(o, "getSquare")
+        local car = sq and safeCall(sq, "getVehicleContainer")
+        if car then
+            local key = nil
+            pcall(function() local sc = car:getScript(); key = sc:getCarModelName() or sc:getName() end)
+            local nm = key and getTextOrNull and getTextOrNull("IGUI_VehicleName" .. tostring(key)) or nil
+            if not nm and key and tostring(key):find("Burnt") then
+                nm = getTextOrNull("IGUI_VehicleName" .. (tostring(key):gsub("Burnt", "")))
+            end
+            if nm and tostring(nm) ~= "" then return car, tostring(nm) end
+            break
+        end
+    end
     -- Pass 2: a named object, only when it is the one named thing on the square (else a neighbour's name could
     -- head a menu about something else)
     local only, onlyName, named = nil, nil, 0
     for i = 0, sz - 1 do
         local obj = worldGet(list, i)
+        -- (QA Dec 1: the floor tile's own name, "Black Diagonal Tiles", headed a bare floor and outnumbered a hammer
+        -- lying on it: the floor is the ground, not a thing on it)
+        if obj and safeCall(obj, "isFloor") == true then obj = nil end
         if obj then
             local name = safeCall(obj, "getName") or safeCall(obj, "getObjectName")
             -- (QA, Nov 30 2026) an item on the ground answers the class's placeholder "WorldInventoryItem": its
