@@ -860,6 +860,26 @@ do
     check("snippets: read back from disk", S.snippets[1] and S.snippets[1].name == "two lines" and S.snippets[1].code == "print(1)\nprint(2)")
     win:setMode("line")
 end
+do
+    -- the folder the texts name: Zomboid/Lua on 42.22; on 42.23 (getModStorage there) the mod's own in mod_storage
+    local saved = LC93.tr("UI_LC93_Console_Saved", "x")
+    check("folder 42.22: Zomboid/Lua", S.folder() == "Zomboid/Lua" and S.where(saved) == saved, S.folder())
+    local hadMS = rawget(_G, "getModStorage")
+    getModStorage = function() return nil end
+    check("folder 42.23: the mod's own in mod_storage", S.folder() == "Zomboid/mod_storage/luaconsole93", S.folder())
+    check("folder 42.23: a message names it",
+        S.where(saved) == "Saved snippet x to Zomboid/mod_storage/luaconsole93/LuaConsole93_snippets.txt", S.where(saved))
+    local rows = {}
+    for _, sec in ipairs(DC.HELP) do
+        if sec.id == "files" then
+            for _, r in ipairs(sec.rows) do rows[#rows + 1] = type(r.k) == "function" and r.k() or r.k end
+        end
+    end
+    check("folder 42.23: the help's file rows name it",
+        #rows == 3 and rows[2] == "Zomboid/mod_storage/luaconsole93/LuaConsole93_snippets.txt", table.concat(rows, " ; "))
+    getModStorage = hadMS
+    check("folder: back to Zomboid/Lua with it gone", S.folder() == "Zomboid/Lua")
+end
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 6. THE SUGGESTIONS (console_complete_sim's key checks)

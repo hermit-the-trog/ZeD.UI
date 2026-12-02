@@ -48,11 +48,11 @@ local PARK_X = -100000
 local COPIED_MS = 1500
 local TAB_KEY = 15
 
-local function tr(k, ...) return LC93.tr(k, ...) end
+local function tr(k, ...) return S.where(LC93.tr(k, ...)) end
 local function px(n) return LC93.T.px(n) end
 local function fh(font) return LC93.TM:getFontHeight(font) end
 local function inRect(r, x, y) return r ~= nil and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h end
-local function sound(name) pcall(function() getSoundManager():playUISound(name or "UISelectListItem") end) end
+local function sound(name) pcall(function() LC93.uiSound(name or "UISelectListItem") end) end
 local function btn(s) return LC93.btnCase and LC93.btnCase(s) or s end
 
 DC.text = DC.text or ""
@@ -115,7 +115,7 @@ do
     if ok and r then
         OFF_BY_FILE = true
         pcall(function() r:close() end)
-        print("[Lua Console 93] handed back to the game (Zomboid/Lua/LuaConsole93_off.txt)")
+        print("[Lua Console 93] handed back to the game (" .. S.folder() .. "/LuaConsole93_off.txt)")
     end
 end
 function DC.handedBack()

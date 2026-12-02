@@ -32,7 +32,7 @@ local function tr(k, ...) return LC93.tr(k, ...) end
 local function px(n) return LC93.T.px(n) end
 local function fh(font) return LC93.TM:getFontHeight(font) end
 local function inRect(r, x, y) return r ~= nil and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h end
-local function sound(name) pcall(function() getSoundManager():playUISound(name or "UISelectListItem") end) end
+local function sound(name) pcall(function() LC93.uiSound(name or "UISelectListItem") end) end
 local function btn(s) return LC93.btnCase and LC93.btnCase(s) or s end
 
 local function toggleKey()
@@ -55,9 +55,10 @@ local HELP = {
                { k = "B", d = "UI_LC93_Console_HelpPadB" }, { k = "X", d = "UI_LC93_Console_HelpPadX" },
                { k = "Y", d = "UI_LC93_Console_HelpPadY" }, { k = "LB / RB", d = "UI_LC93_Console_HelpPadBumpers" } } },
     { id = "files", key = "UI_LC93_Console_HelpFoldFiles",
-      rows = { { k = "Zomboid/Lua/LuaConsole93_*.log", d = "UI_LC93_Console_HelpFileExport" },
-               { k = "Zomboid/Lua/" .. S.SNIP_FILE, d = "UI_LC93_Console_HelpFileSnippets" },
-               { k = "Zomboid/Lua/" .. S.HIST_FILE, d = "UI_LC93_Console_HelpFileHistory", arg = S.HIST_CAP } } },
+      rows = { { k = function() return S.folder() .. "/LuaConsole93_*.log" end, d = "UI_LC93_Console_HelpFileExport" },
+               { k = function() return S.folder() .. "/" .. S.SNIP_FILE end, d = "UI_LC93_Console_HelpFileSnippets" },
+               { k = function() return S.folder() .. "/" .. S.HIST_FILE end, d = "UI_LC93_Console_HelpFileHistory",
+                 arg = S.HIST_CAP } } },
 }
 DC.HELP = HELP
 
@@ -181,7 +182,7 @@ function W:_drawHelp(x, y, w, h, joy)
     self:clearStencilRect()
     if total > h then
         local win = self
-        M.scrollBar(self, nil, "help", x + w - sbW, y, sbW, h, self.hScroll, total, function(v) win.hScroll = v end, { step = step2 })
+        M.scrollBar(self, nil, "help", x + w - sbW, y, sbW, h, self.hScroll, total, function(v) win.hScroll = v end, { step = step2, inRight = true })
     end
     self._hRect = { x = x, y = y, w = iw, h = h }
 end
@@ -444,7 +445,7 @@ function W:_cmdList(x, y, w, h, joy, server)
     self:clearStencilRect()
     if bar then
         local win = self
-        M.scrollBar(self, nil, "cmds", x + w - sbW, y, sbW, h, self.cScroll, total, function(v) win.cScroll = v end, { step = rowH })
+        M.scrollBar(self, nil, "cmds", x + w - sbW, y, sbW, h, self.cScroll, total, function(v) win.cScroll = v end, { step = rowH, inRight = true })
     end
 end
 

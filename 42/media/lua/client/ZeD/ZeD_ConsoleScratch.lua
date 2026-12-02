@@ -9,7 +9,7 @@
 -- game's box, where the log skips it as already told), then an error row from Console if it did not compile or
 -- failed, with the message loadstring or pcall gave.
 --
--- Two files in Zomboid/Lua, written whole on each change: ZeD_console_snippets.txt (a block per snippet, "== name"
+-- Two files in Zomboid/Lua (42.23: the mod's own Zomboid/mod_storage folder, S.folder()), written whole on each change: ZeD_console_snippets.txt (a block per snippet, "== name"
 -- then its lines) and ZeD_console_history.txt (a block per run, "==" then its lines, the last HIST_CAP runs, the
 -- oldest dropped first). A line of code that starts with "==" or a backslash is written with a backslash in front.
 --
@@ -27,6 +27,7 @@ local L = ZeD.ConsoleLog
 S.HIST_CAP = 200                               -- runs kept; the oldest goes first
 S.SNIP_FILE = "ZeD_console_snippets.txt"
 S.HIST_FILE = "ZeD_console_history.txt"
+S.MOD_FOLDER = "zed_ui"                        -- this mod's folder in Zomboid/mod_storage (42.23): its id, lower case
 S.NAME_MAX = 40                                -- a name made from a first line is cut to this many characters
 S.history = S.history or {}                    -- the runs, oldest first
 S.snippets = S.snippets or {}                  -- { name, code }, in the order saved
@@ -129,7 +130,20 @@ function S.decode(lines)
     return blocks
 end
 
--- a file of Zomboid/Lua as its lines (none: an empty list)
+-- Where the files are, as the texts name it. 42.22 and before: Zomboid/Lua. 42.23 gives each mod its own folder,
+-- Zomboid/mod_storage/<its id in lower case>, and getFileReader / getFileWriter go there (as GameCompat.perModStorage
+-- tells, by getModStorage being there; that file is not looked up here, so the console needs nothing more of ZeD's).
+function S.folder()
+    if getModStorage ~= nil then return "Zomboid/mod_storage/" .. S.MOD_FOLDER end
+    return "Zomboid/Lua"
+end
+--- A text that names Zomboid/Lua (every language writes the folder as it is), told the folder in use.
+function S.where(text)
+    if type(text) ~= "string" or getModStorage == nil then return text end
+    return (string.gsub(text, "Zomboid/Lua", S.folder()))
+end
+
+-- a file of the console's folder as its lines (none: an empty list)
 local function readLines(name)
     local out = {}
     local ok = pcall(function()
@@ -146,7 +160,7 @@ local function readLines(name)
     return out
 end
 
--- a file of Zomboid/Lua written whole; true when it was
+-- a file of the console's folder written whole; true when it was
 local function writeAll(name, text)
     local ok = pcall(function()
         local w = getFileWriter(name, true, false)

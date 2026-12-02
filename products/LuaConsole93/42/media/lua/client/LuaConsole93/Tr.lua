@@ -41,7 +41,7 @@ local checkLanguage = nil
 
 local function testOn()
     if not getTimestampMs then return false end
-    local now = getTimestampMs()
+    local now = LC93._nowMs or getTimestampMs()
     if now >= st.nextRead then
         st.nextRead = now + READ_MS
         st.on = readOption()

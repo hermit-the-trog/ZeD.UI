@@ -151,6 +151,8 @@ ENGINE_CALLBACKS = {
 # THE EDITS: exact text, each found exactly once in its file (the build stops when ZeD-GUI's file has moved on)
 # ======================================================================================================================
 EDITS = [
+    # the console's own folder in Zomboid/mod_storage (42.23 gives each mod one, named by its id in lower case)
+    ("client/ZeD/ZeD_ConsoleScratch.lua", 'S.MOD_FOLDER = "zed_ui"', 'S.MOD_FOLDER = "%s"' % MOD_ID.lower()),
     # the window's own title bar: no window box (it pulls ZeD-GUI's window menu down, which is not here)
     ("client/ZeD/ZeD_DebugConsole.lua", "    o.pin = true\n", "    o.pin = true\n    o.noWindowBox = true\n"),
     # a print tagged with this mod's short name is this mod's row in the log's MOD filter
@@ -187,7 +189,7 @@ STRING_RULES = [
     ("[ZeD] Lua console: ", "[%s] " % SHORT),     # the log's lines
     ("[ZeD] ", "[%s] " % SHORT),
     ("ZeD-GUI Lua console", SHORT),               # an export's first line, the snippet file's
-    ("ZeD_console_", MOD_ID + "_"),               # the files in Zomboid/Lua
+    ("ZeD_console_", MOD_ID + "_"),               # the files in Zomboid/Lua (42.23: Zomboid/mod_storage/<id>)
     ("ZeD/", MOD_ID + "/"),                       # requires and texture folders
     ("UI_ZeD_", KEY_PREFIX),                      # translation keys
     ("ZeD_", TABLE + "_"),                        # class names
@@ -1522,7 +1524,7 @@ WHAT IT DOES
   each one points at the debug menu's own way of doing it.
 - Help: what runs where, the keys, the controller and the files, in the window.
 
-FILES (in Zomboid/Lua)
+FILES (in Zomboid/Lua; from the game's 42.23 on, in Zomboid/mod_storage/%(FOLDER)s)
 - %(MOD)s_<date>_<time>.log: each Export.
 - %(MOD)s_snippets.txt: your snippets (a plain text file: edit it freely).
 - %(MOD)s_history.txt: your last runs.
@@ -1541,7 +1543,7 @@ CREDITS
 Made from %(ZED)s's Lua console by %(AUTHOR)s. %(ZED)s's source-available license covers it:
 LICENSE.txt beside this file, and %(LICENSE_URL)s
 """ % {"NAME": NAME, "VERSION": VERSION, "SHORT": SHORT, "MOD": MOD_ID, "ZED": ZED_NAME, "ZED_UP": ZED_NAME.upper(),
-       "AUTHOR": zed.get("author", ""), "N": len(langs), "LICENSE_URL": LICENSE_URL}
+       "AUTHOR": zed.get("author", ""), "N": len(langs), "LICENSE_URL": LICENSE_URL, "FOLDER": MOD_ID.lower()}
 
 
 def workshop_text(zed, langs):
@@ -1565,7 +1567,7 @@ Press the game's console key (Toggle Lua Console in the key options). With a con
 [h2]What it does[/h2]
 [list]
 [*][b]Log.[/b] Everything the game prints in debug mode and the F11 Lua Debugger's errors, one row each. Filter by kind (print, warning, error, ran here), by mod and by file, and search the messages and the stacks. A repeated error is one row with a count; click an error to open its whole stack in place.
-[*][b]Export and Copy.[/b] Export writes what the filters show to a new .log file in Zomboid/Lua, with your user name taken out of the paths. Copy copies the picked row, or everything shown.
+[*][b]Export and Copy.[/b] Export writes what the filters show to a new .log file (where: Files, below), with your user name taken out of the paths. Copy copies the picked row, or everything shown.
 [*][b]The line.[/b] Type Lua and press Enter: it runs through the game's own console, its history and its suggestion included.
 [*][b]Scratchpad.[/b] A box of many lines, past the game's 256 characters. Enter runs it, Shift+Enter makes a new line. Save snippets, and step through your last runs.
 [*][b]Suggestions.[/b] They open as you type: globals after two letters, a table's fields after a dot, an object's methods after a colon, Java methods marked.
@@ -1575,7 +1577,7 @@ Press the game's console key (Toggle Lua Console in the key options). With a con
 [/list]
 
 [h2]Files[/h2]
-Everything %(SHORT)s keeps is in Zomboid/Lua: each export, your snippets (%(MOD)s_snippets.txt, a plain text file you can edit) and your last runs (%(MOD)s_history.txt). An empty file named %(MOD)s_off.txt there hands the console back to the game's own from the next game start.
+Everything %(SHORT)s keeps is in Zomboid/Lua (from the game's 42.23 on, in its own folder, Zomboid/mod_storage/%(FOLDER)s): each export, your snippets (%(MOD)s_snippets.txt, a plain text file you can edit) and your last runs (%(MOD)s_history.txt). An empty file named %(MOD)s_off.txt there hands the console back to the game's own from the next game start.
 
 [h2]Languages[/h2]
 The window's text comes in the %(N)d languages the game ships. Server commands are described in the game's own words.
@@ -1583,7 +1585,8 @@ The window's text comes in the %(N)d languages the game ships. Server commands a
 [h2]Credits[/h2]
 Made from %(ZED)s's Lua console by %(AUTHOR)s. %(ZED)s's [url=%(LICENSE_URL)s]source-available license[/url] covers it; the mod carries a copy as LICENSE.txt.
 """ % {"NAME": NAME, "VERSION": VERSION, "SHORT": SHORT, "MOD": MOD_ID, "ZED": ZED_NAME,
-       "AUTHOR": zed.get("author", ""), "N": len(langs), "ZED_URL": zed.get("url", ""), "LICENSE_URL": LICENSE_URL}
+       "AUTHOR": zed.get("author", ""), "N": len(langs), "ZED_URL": zed.get("url", ""), "LICENSE_URL": LICENSE_URL,
+       "FOLDER": MOD_ID.lower()}
 
 
 def gallery_readme():

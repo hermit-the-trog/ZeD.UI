@@ -28,7 +28,7 @@ WHAT IT DOES
   each one points at the debug menu's own way of doing it.
 - Help: what runs where, the keys, the controller and the files, in the window.
 
-FILES (in Zomboid/Lua)
+FILES (in Zomboid/Lua; from the game's 42.23 on, in Zomboid/mod_storage/luaconsole93)
 - LuaConsole93_<date>_<time>.log: each Export.
 - LuaConsole93_snippets.txt: your snippets (a plain text file: edit it freely).
 - LuaConsole93_history.txt: your last runs.

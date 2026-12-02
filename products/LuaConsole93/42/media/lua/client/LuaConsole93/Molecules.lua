@@ -1,7 +1,7 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/Molecules.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's Molecules.lua the console uses (44 of its
--- 233 statements).
+-- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's Molecules.lua the console uses (53 of its
+-- 243 statements).
 -- Made from ZeD-GUI's 42/media/lua/client/ZeD/Molecules.lua by ZeDUI/tools/products/build_luaconsole93.py. Do
 -- not edit it here: change ZeD-GUI's file and build again.
 -- ============================================================================================================
@@ -52,6 +52,49 @@ local function withAlpha(out, c, a)
     return out
 end
 
+local _btnHelpR = {}
+local LITE_FILL, LITE_HOVER = 0.25, 0.50
+local liteNo = nil
+local function isNoWord(text)
+    if not liteNo then
+        liteNo = {}
+        for _, k in ipairs({ "UI_Cancel", "UI_btn_cancel", "UI_No", "UI_btn_no", "UI_LC93_Options_Discard", "UI_LC93_MMWord_DiscardChanges" }) do
+            local ok, t = pcall(function() return k:find("^UI_LC93_") and LC93.tr(k) or getText(k) end)
+            if ok and t and t ~= k then liteNo[LC93.btnCase(t)] = true end
+        end
+    end
+    return liteNo[text] == true
+end
+local function coreRGB(fn, dr, dg, db)
+    local ok, c = pcall(function() return getCore()[fn](getCore()) end)
+    if ok and c then
+        local ok2, r, g, b = pcall(function() return c:getR(), c:getG(), c:getB() end)
+        if ok2 and r then return r, g, b end
+    end
+    return dr, dg, db
+end
+function LC93.Molecules.lite()
+    return LC93.Settings and LC93.Settings.lite and LC93.Settings.lite() or false
+end
+function LC93.Molecules.liteKind(text, variant, opts)
+    if opts and opts.disabled then return nil end
+    if variant == "danger" then return "bad" end
+    if opts and opts.liteKind then return opts.liteKind end
+    if text and isNoWord(text) then return "bad" end
+    if variant == "primary" or (opts and opts.default) then return "good" end
+    return nil
+end
+function LC93.Molecules.liteColor(kind)
+    if kind == "good" then return coreRGB("getGoodHighlitedColor", 0.2, 0.8, 0.3) end
+    if kind == "bad" then return coreRGB("getBadHighlitedColor", 0.9, 0.25, 0.25) end
+    return nil
+end
+local function liteBorder(A, panel, x, y, w, h, r, g, b, a)
+    local u = LC93.T.hair
+    A.borderRounded(panel, x, y, w, h, r, g, b, a)
+    A.borderRounded(panel, x + u, y + u, w - 2 * u, h - 2 * u, r, g, b, a)
+end
+
 function LC93.Molecules.drawButton(panel, x, y, w, h, text, variant, pressed, colors, opts)
     local T = LC93.T
     local A = LC93.Atoms
@@ -97,7 +140,17 @@ function LC93.Molecules.drawButton(panel, x, y, w, h, text, variant, pressed, co
     end
 
     local borderColor, textColor
-    if opts.disabled then
+    local lite = LC93.Molecules.lite and LC93.Molecules.lite()
+    local liteK = lite and LC93.Molecules.liteKind(text, variant, opts) or nil
+    if lite then
+        borderColor = T.borderS
+        textColor = T.text
+        if liteK then
+            local r, g, b = LC93.Molecules.liteColor(liteK)
+            A.fillRounded(panel, x, y, w, h, r, g, b, (opts.hover and LITE_HOVER or LITE_FILL) * alpha)
+            borderColor = { r = r, g = g, b = b, a = 1 }
+        end
+    elseif opts.disabled then
         borderColor = T.borderS
         textColor = T.text
     elseif variant == "primary" then
@@ -127,7 +180,9 @@ function LC93.Molecules.drawButton(panel, x, y, w, h, text, variant, pressed, co
     if colors and colors.border then borderColor = colors.border end
     if onFocus then borderColor = T.textOnFocus end
 
-    if not opts.disabled and (variant == "primary" or opts.default) then
+    if lite then
+        liteBorder(A, panel, x, y, w, h, borderColor.r, borderColor.g, borderColor.b, (borderColor.a or 1) * alpha)
+    elseif not opts.disabled and (variant == "primary" or opts.default) then
         A.borderDoubleRounded(panel, x, y, w, h, borderColor.r, borderColor.g, borderColor.b, (borderColor.a or 1) * alpha)
     else
         A.borderRounded(panel, x, y, w, h, borderColor.r, borderColor.g, borderColor.b, (borderColor.a or 1) * alpha)
@@ -140,7 +195,14 @@ function LC93.Molecules.drawButton(panel, x, y, w, h, text, variant, pressed, co
     if pressed and not opts.disabled then tx = tx + T.px(1); ty = ty + T.px(1) end
     panel:drawText(text, tx, ty, textColor.r, textColor.g, textColor.b, (textColor.a or 1) * alpha, font)
 
-    if opts.hover then giveHelp(panel, opts) end
+    if opts.hover then giveHelp(panel, opts)
+    elseif opts.focus and opts.help and A.padHelp then
+        local f = focusOptsOf(opts)
+        if f and LC93.Focus and (LC93.Focus.isShowing == nil or LC93.Focus.isShowing(f.win or opts.win or A.windowOf(panel), f)) then
+            _btnHelpR.x, _btnHelpR.y, _btnHelpR.w, _btnHelpR.h = x, y, w, h
+            A.padHelp(panel, opts.help, _btnHelpR)
+        end
+    end
     return x, y, w, h
 end
 
@@ -169,16 +231,22 @@ function LC93.Molecules.drawIconButton(panel, x, y, size, icon, opts)
         A.fillRounded(panel, x, y, size, size, hv.r, hv.g, hv.b, hv.a or 1)
     end
     local onFocus = false
+    local focusShows = false
     if opts.focus and LC93.Focus and LC93.Focus.mark then
         local f = focusOptsOf(opts)
         if f then
             local m = _icFocus
             m.win, m.zone, m.focused, m.pad, m.solid = f.win, f.zone, f.focused, f.pad, active or f.solid
             onFocus = LC93.Focus.mark(panel, x, y, size, size, m, true)
+            focusShows = LC93.Focus.isShowing == nil or LC93.Focus.isShowing(m.win or A.windowOf(panel), m)
         end
     end
     local bc = active and T.accent or (onFocus and T.textOnFocus or T.borderS)
-    A.borderRounded(panel, x, y, size, size, bc.r, bc.g, bc.b, (bc.a or 1) * alpha)
+    if LC93.Molecules.lite and LC93.Molecules.lite() then
+        liteBorder(A, panel, x, y, size, size, bc.r, bc.g, bc.b, (bc.a or 1) * alpha)
+    else
+        A.borderRounded(panel, x, y, size, size, bc.r, bc.g, bc.b, (bc.a or 1) * alpha)
+    end
 
     local ic = active and T.textOnAccent or (onFocus and T.textOnFocus or (opts.tint or T.text))
     local isz = math.min(opts.iconSize or T.px(16), size - T.px(4))
@@ -188,23 +256,30 @@ function LC93.Molecules.drawIconButton(panel, x, y, size, icon, opts)
     if type(icon) == "function" then
         icon(panel, ix, iy, isz, withAlpha(_icC, ic, alpha))
     elseif type(icon) == "string" then
-        A.drawPxIcon(panel, icon, ix, iy, isz, (ic.a or 1) * alpha, ic)
+        local mk = opts.marks
+        if mk and (active or onFocus or opts.tint or (opts.hover and not opts.disabled)) then mk = nil end
+        local kind = mk and (opts.markKind or (LC93.PxIconStripMark and LC93.PxIconStripMark[icon])) or nil
+        A.drawPxIcon(panel, icon, ix, iy, isz, (ic.a or 1) * alpha, ic, mk, kind)
     elseif icon then
         A.drawIcon(panel, icon, ix, iy, isz, (ic.a or 1) * alpha, ic)
     end
 
     local hintRect = nil
-    if (opts.hover or onFocus) and opts.hint and A.requestHint then
+    if (opts.hover or focusShows) and (opts.hint or opts.help) and A.requestHint then
         hintRect = _icHint
         hintRect.x, hintRect.y, hintRect.w, hintRect.h = x, y, size, size
     end
     if opts.hover then
         giveHelp(panel, opts)
-        if hintRect then
+        if hintRect and opts.hint then
             A.requestHint(opts.win or A.windowOf(panel), opts.id or opts.hint, opts.hint, panel, hintRect, opts.hintSide and _icSide[opts.hintSide])
         end
-    elseif onFocus and hintRect then
-        A.requestHint(opts.win or A.windowOf(panel), opts.id or opts.hint, opts.hint, panel, hintRect, _icNow[opts.hintSide or "above"])
+    elseif focusShows and hintRect then
+        if opts.hint then
+            A.requestHint(opts.win or A.windowOf(panel), opts.id or opts.hint, opts.hint, panel, hintRect, _icNow[opts.hintSide or "above"])
+        elseif A.padHelp then
+            A.padHelp(panel, opts.help, hintRect, opts.hintSide)
+        end
     end
     return x, y, size, size
 end
@@ -212,7 +287,10 @@ end
 require "ISUI/ISTextEntryBox"
 
 LC93_ScrollbarState = {}
-LC93_ScrollbarState.__index = LC93_ScrollbarState
+LC93_ScrollbarState.__index = function(o, k)
+    if k == "width" or k == "arrowH" then return LC93.T.sp.scrollbarW end
+    return LC93_ScrollbarState[k]
+end
 
 function LC93_ScrollbarState:new()
     local o = {}
@@ -220,9 +298,7 @@ function LC93_ScrollbarState:new()
     local T = LC93.T
     o.x = 0
     o.y = 0
-    o.width = T.sp.scrollbarW
     o.height = T.px(100)
-    o.arrowH = T.sp.scrollbarW
     o.reserveBottom = 0
     o.scrollPos = 0
     o.barSizeRatio = 1.0
@@ -276,9 +352,15 @@ function LC93_ScrollbarState:draw(panel)
     if not self.visible then return end
     local T = LC93.T
     local A = LC93.Atoms
+    local hl = T.px(1)
+    local outR = self.inRight and 0 or hl
+    local outT = self.inTop and 0 or hl
+    local outB = (self.inBottom or (self.reserveBottom or 0) > 0) and 0 or hl
     local ox = self.x
-    local oy = self.y
-    local w = self.width
+    local oy = self.y - outT
+    local w = self.width + outR
+    local fullH = self.height + outT + outB
+    local aH = (self.arrowH > 0) and (self.arrowH + outR) or 0
 
     if not self.dragging then
         local pmx = panel:getMouseX()
@@ -292,21 +374,22 @@ function LC93_ScrollbarState:draw(panel)
         end
     end
 
-    local trackH = self:getTrackHeight()
-    A.drawScrollTrack(panel, ox, oy + self.arrowH, w, trackH)
+    local trackH = fullH - aH * 2 - (self.reserveBottom or 0)
+    A.drawScrollTrack(panel, ox, oy + aH, w, trackH)
 
-    if self.arrowH > 0 then
+    if aH > 0 then
         local upState = self.upPressed and "active" or (self.upHover and "hover" or "default")
-        A.drawScrollArrow(panel, ox, oy, self.arrowH, "up", upState)
+        A.drawScrollArrow(panel, ox, oy, aH, "up", upState)
 
-        local downY = oy + self.arrowH + trackH
+        local downY = oy + aH + trackH
         local downState = self.downPressed and "active" or (self.downHover and "hover" or "default")
-        A.drawScrollArrow(panel, ox, downY, self.arrowH, "down", downState)
+        A.drawScrollArrow(panel, ox, downY, aH, "down", downState)
     end
 
     if self.barSizeRatio < 1.0 then
-        local thumbY = self:getThumbY()
-        local thumbH = self:getThumbHeight()
+        local thumbH = math.min(self:getThumbHeight(), math.max(0, trackH))
+        local range = trackH - thumbH
+        local thumbY = aH + ((range > 0) and math.floor(range * self.scrollPos) or 0)
         local bg
         if self.dragging then
             bg = T.accent
@@ -418,6 +501,7 @@ function LC93.Molecules.scrollBar(panel, win, key, x, y, w, h, scroll, total, se
     sb.arrowH = (h >= w * 2 + T.px(24)) and w or 0
     sb.visible = true
     sb.lineH = opts and opts.step or nil
+    sb.inRight, sb.inTop, sb.inBottom = opts and opts.inRight or nil, opts and opts.inTop or nil, opts and opts.inBottom or nil
     sb.rangePx = maxS
     sb._set, sb._max = set, maxS
     sb:setBarSize(view / math.max(1, total))

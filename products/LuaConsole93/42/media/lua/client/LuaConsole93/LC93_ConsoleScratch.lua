@@ -29,6 +29,7 @@ local L = LC93.ConsoleLog
 S.HIST_CAP = 200
 S.SNIP_FILE = "LuaConsole93_snippets.txt"
 S.HIST_FILE = "LuaConsole93_history.txt"
+S.MOD_FOLDER = "luaconsole93"
 S.NAME_MAX = 40
 S.history = S.history or {}
 S.snippets = S.snippets or {}
@@ -113,6 +114,15 @@ function S.decode(lines)
         b.body = nil
     end
     return blocks
+end
+
+function S.folder()
+    if getModStorage ~= nil then return "Zomboid/mod_storage/" .. S.MOD_FOLDER end
+    return "Zomboid/Lua"
+end
+function S.where(text)
+    if type(text) ~= "string" or getModStorage == nil then return text end
+    return (string.gsub(text, "Zomboid/Lua", S.folder()))
 end
 
 local function readLines(name)

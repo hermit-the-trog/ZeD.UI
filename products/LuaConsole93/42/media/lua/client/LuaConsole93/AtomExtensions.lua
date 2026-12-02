@@ -1,7 +1,7 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/AtomExtensions.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's AtomExtensions.lua the console uses (28
--- of its 51 statements).
+-- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's AtomExtensions.lua the console uses (30
+-- of its 61 statements).
 -- Made from ZeD-GUI's 42/media/lua/client/ZeD/AtomExtensions.lua by
 -- ZeDUI/tools/products/build_luaconsole93.py. Do not edit it here: change ZeD-GUI's file and build again.
 -- ============================================================================================================
@@ -278,4 +278,16 @@ function LC93.Atoms.drawCloseBox(panel, x, y, size, hovered)
         panel:drawRect(px, y + m + i, u, u, tc.a, tc.r, tc.g, tc.b)
         panel:drawRect(px, y + size - m - u - i, u, u, tc.a, tc.r, tc.g, tc.b)
     end
+end
+
+function LC93.Atoms.closeBoxRect(x, y, r)
+    local sz = LC93.T.closeBoxSz
+    r = r or {}
+    r.x, r.y, r.w, r.h = x, y, sz, sz
+    return r
+end
+
+function LC93.Atoms.inCloseBox(r, mx, my)
+    if not (r and mx and my) then return false end
+    return mx >= r.x and mx <= r.x + r.w and my >= r.y and my <= r.y + r.h
 end

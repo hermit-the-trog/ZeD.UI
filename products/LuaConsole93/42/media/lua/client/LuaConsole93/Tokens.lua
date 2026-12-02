@@ -1,7 +1,7 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/Tokens.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's Tokens.lua the console uses (64 of its
--- 105 statements).
+-- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's Tokens.lua the console uses (67 of its
+-- 108 statements).
 -- Made from ZeD-GUI's 42/media/lua/shared/ZeD/Tokens.lua by ZeDUI/tools/products/build_luaconsole93.py. Do
 -- not edit it here: change ZeD-GUI's file and build again.
 -- ============================================================================================================
@@ -39,8 +39,9 @@ LC93.BaseThemes = {
 
     dark = {
         name     = "Dark",
-        markAdd    = hex("#4491E2"),
-        markRemove = hex("#D9572A"),
+        markBlue   = hex("#5AA2FF"),
+        markRed    = hex("#DC3250"),
+        markGold   = hex("#F0B429"),
         base     = hex("#0C0C0C", 0.92),
         onBand   = hex("#030303", 1.0),
         surf1    = hex("#141414", 0.92),
@@ -61,6 +62,8 @@ LC93.BaseThemes = {
         dangerText   = hex("#DE7045"),
         info     = hex("#5A8A9A"),
         violet   = hex("#9A6AC4"),
+        strainMinor = hex("#D2B4F5"),
+        strainHeavy = hex("#8A3CCF"),
         borderW  = 1,
         disabledAlpha = 0.42,
         chromeHi = rgba(1.0, 1.0, 1.0, 1.0),
@@ -78,6 +81,7 @@ LC93.BaseThemes = {
         badgeBgA = 0.10,
         ridgeLightA = 0.40,
         ridgeDarkA  = 0.20,
+        mechFig = { baseA = 0.45, washA = 0.22, partA = 0.70, wearA = 0.90, lift = 0.00 },
         drawerBg    = rgba(0.0, 0.0, 0.0, 0.15),
         soiledWet   = rgba(96/255, 176/255, 232/255, 0.9),
         soiledBlood = rgba(255/255, 106/255, 106/255, 0.9),
@@ -99,8 +103,9 @@ LC93.BaseThemes = {
 
     light = {
         name     = "Light",
-        markAdd    = hex("#014E8E"),
-        markRemove = hex("#872801"),
+        markBlue   = hex("#1D5AB9"),
+        markRed    = hex("#B81440"),
+        markGold   = hex("#7A5600"),
         base     = hex("#C6C6C6", 0.97),
         onBand   = hex("#A6A6A6", 1.0),
         surf1    = hex("#BEBEBE", 0.97),
@@ -123,6 +128,8 @@ LC93.BaseThemes = {
         dangerText   = hex("#7A2A11"),
         info     = hex("#1A5566"),
         violet   = hex("#552288"),
+        strainMinor = hex("#9A6CCC"),
+        strainHeavy = hex("#4E1A88"),
         borderW  = 1,
         disabledAlpha = 0.6,
         chromeHi = rgba(1.0, 1.0, 1.0, 1.0),
@@ -140,6 +147,7 @@ LC93.BaseThemes = {
         badgeBgA = 0.12,
         ridgeLightA = 0.50,
         ridgeDarkA  = 0.25,
+        mechFig = { baseA = 0.30, washA = 0.18, partA = 0.95, wearA = 1.00, lift = 0.15 },
         drawerBg    = rgba(1.0, 1.0, 1.0, 0.12),
         soiledWet   = rgba(40/255, 110/255, 180/255, 0.9),
         soiledBlood = rgba(160/255, 40/255, 40/255, 0.9),
@@ -161,8 +169,9 @@ LC93.BaseThemes = {
 
     hicon = {
         name     = "High contrast",
-        markAdd    = hex("#4491E2"),
-        markRemove = hex("#D9572A"),
+        markBlue   = hex("#5AA2FF"),
+        markRed    = hex("#DC3250"),
+        markGold   = hex("#F0B429"),
         base     = hex("#050505", 0.95),
         onBand   = hex("#000000", 1.0),
         surf1    = hex("#111111", 0.95),
@@ -183,6 +192,8 @@ LC93.BaseThemes = {
         dangerText   = hex("#FF5533"),
         info     = hex("#44CCFF"),
         violet   = hex("#CC99FF"),
+        strainMinor = hex("#E6C3FF"),
+        strainHeavy = hex("#B45CFF"),
         borderW  = 2,
         disabledAlpha = 0.55,
         chromeHi = rgba(1.0, 1.0, 1.0, 1.0),
@@ -200,6 +211,7 @@ LC93.BaseThemes = {
         badgeBgA = 0.15,
         ridgeLightA = 0.50,
         ridgeDarkA  = 0.30,
+        mechFig = { baseA = 0.45, washA = 0.22, partA = 0.70, wearA = 0.90, lift = 0.00 },
         drawerBg    = rgba(0.0, 0.0, 0.0, 0.15),
         soiledWet   = rgba(80/255, 200/255, 255/255, 1.0),
         soiledBlood = rgba(255/255, 80/255, 80/255, 1.0),
@@ -401,8 +413,8 @@ LC93.Spacing = {
     catHdrH       = 15,
     tabHeaderH    = 37,
     figurePadTop  = 12,
-    figureW       = 220,
-    figureH       = 260,
+    figureW       = 106,
+    figureH       = 254,
     pillBtnPadV   = 10,
 }
 
@@ -436,9 +448,12 @@ LC93.Ctx = {
 
     drilledBorderTop = 2,
 
-    markAdd    = { r = 0x0B / 255, g = 0x63 / 255, b = 0xB0 / 255, a = 1 },
-    markRemove = { r = 0xC2 / 255, g = 0x41 / 255, b = 0x0C / 255, a = 1 },
+    markBlue   = { r = 0x1F / 255, g = 0x5F / 255, b = 0xC4 / 255, a = 1 },
+    markRed    = { r = 0xEA / 255, g = 0x41 / 255, b = 0x6E / 255, a = 1 },
+    markGold   = { r = 0xB5 / 255, g = 0x7F / 255, b = 0x00 / 255, a = 1 },
 }
+LC93.Ctx.markAdd    = LC93.Ctx.markBlue
+LC93.Ctx.markRemove = LC93.Ctx.markRed
 
 LC93.Gp = {
     focusRingW    = 2,
@@ -463,7 +478,7 @@ LC93.Gp = {
     holdInitMs    = 250,
     holdRepeatMs  = 120,
 
-    aimingThresholdSq = 0.81,
+    aimingThresholdSq = 0.45,
 
     holdMs        = 400,
 
@@ -626,9 +641,12 @@ LC93.T = {}
 
 LC93.StatusColors = {
     cb = {
-        dark  = { positive = hex("#4491E2"), warning = hex("#F0D060"), danger = hex("#D9572A") },
-        light = { positive = hex("#014E8E"), warning = hex("#8C6E00"), danger = hex("#6E1E00") },
-        hicon = { positive = hex("#5AAEFF"), warning = hex("#FFDD33"), danger = hex("#E84A22") },
+        dark  = { positive = hex("#4491E2"), warning = hex("#F0D060"), danger = hex("#D9572A"),
+                  strainMinor = hex("#F2A8E6"), strainHeavy = hex("#B8288A") },
+        light = { positive = hex("#014E8E"), warning = hex("#8C6E00"), danger = hex("#6E1E00"),
+                  strainMinor = hex("#C060B0"), strainHeavy = hex("#4A0838") },
+        hicon = { positive = hex("#5AAEFF"), warning = hex("#FFDD33"), danger = hex("#E84A22"),
+                  strainMinor = hex("#FFC2F0"), strainHeavy = hex("#E0389E") },
     },
 }
 LC93.currentStatus = "standard"
@@ -665,7 +683,7 @@ function LC93.buildColors(P, baseKey, accentKey, statusKey, seePick)
     end
 
     T.base     = base.base
-    T.marks    = { add = base.markAdd, remove = base.markRemove }
+    T.marks    = { blue = base.markBlue, red = base.markRed, gold = base.markGold, add = base.markBlue, remove = base.markRed }
     T.onBand   = base.onBand or base.base
     T.surf1    = base.surf1
     T.surf2    = base.surf2
@@ -697,6 +715,8 @@ function LC93.buildColors(P, baseKey, accentKey, statusKey, seePick)
     T.danger   = st.danger
     T.warning  = st.warning
     T.positive = st.positive
+    T.strainMinor = st.strainMinor or base.strainMinor
+    T.strainHeavy = st.strainHeavy or base.strainHeavy
     T.info     = base.info
     T.violet   = base.violet
 
@@ -721,6 +741,7 @@ function LC93.buildColors(P, baseKey, accentKey, statusKey, seePick)
     T.ridgeLightA      = base.ridgeLightA
     T.ridgeDarkA       = base.ridgeDarkA
     T.drawerBg         = base.drawerBg
+    T.mechFig          = base.mechFig
 
     T.soiledWet   = base.soiledWet
     T.soiledBlood = base.soiledBlood
@@ -772,7 +793,7 @@ function LC93.buildColors(P, baseKey, accentKey, statusKey, seePick)
     T.tempHotBadge  = base.tempHotBadge
 
     T.iconWhite = {r = 1, g = 1, b = 1}
-    T.iconTone  = (baseKey == "light") and {r = 0, g = 0, b = 0} or {r = 1, g = 1, b = 1}
+    T.iconTone  = {r = 1, g = 1, b = 1}
 
     return T
 end
@@ -1001,6 +1022,25 @@ function LC93.btnCase(s)
     end
     labelCache[s] = out
     return out
+end
+
+function LC93.uiSound(name)
+    local vol = 1
+    local S = LC93.Settings
+    if S and S.uiSoundVolume then
+        local okV, v = pcall(S.uiSoundVolume)
+        if okV and type(v) == "number" then vol = v end
+    end
+    if vol <= 0 then return nil end
+    local ok, id = pcall(function() return getSoundManager():playUISound(name) end)
+    if not ok or not id or id == 0 then return nil end
+    if vol < 1 then
+        pcall(function()
+            local em = getSoundManager():getUIEmitter()
+            if em then em:setVolume(id, vol); em:tick() end
+        end)
+    end
+    return id
 end
 
 function LC93.textCase(s)

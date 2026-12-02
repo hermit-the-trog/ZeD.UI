@@ -62,9 +62,10 @@ local HELP = {
                { k = "B", d = "UI_ZeD_Console_HelpPadB" }, { k = "X", d = "UI_ZeD_Console_HelpPadX" },
                { k = "Y", d = "UI_ZeD_Console_HelpPadY" }, { k = "LB / RB", d = "UI_ZeD_Console_HelpPadBumpers" } } },
     { id = "files", key = "UI_ZeD_Console_HelpFoldFiles",
-      rows = { { k = "Zomboid/Lua/ZeD_console_*.log", d = "UI_ZeD_Console_HelpFileExport" },
-               { k = "Zomboid/Lua/" .. S.SNIP_FILE, d = "UI_ZeD_Console_HelpFileSnippets" },
-               { k = "Zomboid/Lua/" .. S.HIST_FILE, d = "UI_ZeD_Console_HelpFileHistory", arg = S.HIST_CAP } } },
+      rows = { { k = function() return S.folder() .. "/ZeD_console_*.log" end, d = "UI_ZeD_Console_HelpFileExport" },
+               { k = function() return S.folder() .. "/" .. S.SNIP_FILE end, d = "UI_ZeD_Console_HelpFileSnippets" },
+               { k = function() return S.folder() .. "/" .. S.HIST_FILE end, d = "UI_ZeD_Console_HelpFileHistory",
+                 arg = S.HIST_CAP } } },
 }
 DC.HELP = HELP
 

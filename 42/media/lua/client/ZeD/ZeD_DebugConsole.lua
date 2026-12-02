@@ -90,7 +90,8 @@ local PARK_X = -100000      -- where the game's console waits, off every screen
 local COPIED_MS = 1500      -- Copy says Copied this long
 local TAB_KEY = 15          -- Keyboard.KEY_TAB (the game's console tests the number)
 
-local function tr(k, ...) return ZeD.tr(k, ...) end
+-- (a text naming Zomboid/Lua names the folder the files are in: on 42.23 the mod's own, ZeD_ConsoleScratch.lua)
+local function tr(k, ...) return S.where(ZeD.tr(k, ...)) end
 local function px(n) return ZeD.T.px(n) end
 local function fh(font) return ZeD.TM:getFontHeight(font) end
 local function inRect(r, x, y) return r ~= nil and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h end
@@ -160,7 +161,7 @@ local function onScreen(jc)
 end
 
 -- ZeD's console exists exactly when the game's does, and is not handed back
--- (a file Zomboid/Lua/ZeD_console_off.txt hands the console back to the game for good, read once when this file
+-- (a file ZeD_console_off.txt in the console's folder, S.folder(), hands the console back to the game for good, read once when this file
 -- loads: a switch for QA to rule ZeD's console in or out of a fault in one launch, Nov 12 2026)
 local OFF_BY_FILE = false
 do
@@ -168,7 +169,7 @@ do
     if ok and r then
         OFF_BY_FILE = true
         pcall(function() r:close() end)
-        print("[ZeD] Lua console: handed back to the game (Zomboid/Lua/ZeD_console_off.txt)")
+        print("[ZeD] Lua console: handed back to the game (" .. S.folder() .. "/ZeD_console_off.txt)")
     end
 end
 function DC.handedBack()

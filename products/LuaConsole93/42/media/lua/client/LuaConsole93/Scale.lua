@@ -1,6 +1,6 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/Scale.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's Scale.lua the console uses (38 of its 127
+-- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's Scale.lua the console uses (41 of its 131
 -- statements).
 -- Made from ZeD-GUI's 42/media/lua/shared/ZeD/Scale.lua by ZeDUI/tools/products/build_luaconsole93.py. Do not
 -- edit it here: change ZeD-GUI's file and build again.
@@ -126,6 +126,8 @@ function S.root()
     return S._root
 end
 
+function S.refresh() S._root = S.compute(); return S._root end
+
 function S.artZoom(s)
     local k = math.floor((s or S.root()) + 0.5 + 1e-6)
     if k < 1 then k = 1 end
@@ -140,7 +142,10 @@ if Events then
         end)
     end
     if Events.OnResolutionChange then
-        Events.OnResolutionChange.Add(function() S._root = nil end)
+        Events.OnResolutionChange.Add(function()
+            S._root = nil
+            if S.applyRootNow then S.refresh(); pcall(S.applyRootNow) end
+        end)
     end
 end
 
@@ -170,15 +175,19 @@ local function rootChanged()
         S._reapplying = true
         pcall(reopenWindowsIfOpen)
         pcall(LC93.applyTheme)
+        if LC93.PxIcon and LC93.PxIcon.warmNow then pcall(LC93.PxIcon.warmNow) end
         S._reapplying = false
     end
+end
+S.applyRootNow = rootChanged
+function S.stepReopen()
+    S._reopenAt = S._reopenAt - 1
+    if S._reopenAt <= 0 then S._reopenAt = nil; pcall(reopenWindowsClosed) end
 end
 if Events and Events.OnTick then
     Events.OnTick.Add(function()
         if S._tick == 0 then rootChanged() end
-        if S._reopenAt then
-            S._reopenAt = S._reopenAt - 1
-            if S._reopenAt <= 0 then S._reopenAt = nil; pcall(reopenWindowsClosed) end
-        end
+        S._tickSeen = true
+        if S._reopenAt then S.stepReopen() end
     end)
 end

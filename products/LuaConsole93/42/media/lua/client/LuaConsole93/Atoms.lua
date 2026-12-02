@@ -1,6 +1,6 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/Atoms.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's Atoms.lua the console uses (51 of its 145
+-- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's Atoms.lua the console uses (66 of its 169
 -- statements).
 -- Made from ZeD-GUI's 42/media/lua/client/ZeD/Atoms.lua by ZeDUI/tools/products/build_luaconsole93.py. Do not
 -- edit it here: change ZeD-GUI's file and build again.
@@ -141,24 +141,77 @@ function PXI.tex(id, box)
     return pxTex(16, id), box
 end
 
-function PXI.markColor(id, set)
-    local kind = id and LC93.PxIconMark and LC93.PxIconMark[id]
-    if not kind then return nil end
-    if type(set) == "table" and set.add then return (kind == "add") and set.add or set.remove end
-    local C = LC93.Ctx
-    return C and ((kind == "add") and C.markAdd or C.markRemove) or nil
+local WARM_EXTRA = { "backpack", "plus", "trash" }
+local _warmed = {}
+PXI._warmAdded = PXI._warmAdded or {}
+
+local function warmOne(size, id)
+    local base = PXI.DIR .. size .. "/zw_" .. id
+    pcall(Texture.getSharedTexture, base .. ".png", 3)
+    local sm = LC93.PxIconStripMark and LC93.PxIconStripMark[id]
+    if (LC93.PxIconMark and LC93.PxIconMark[id]) or sm then
+        pcall(Texture.getSharedTexture, base .. "_mk.png", 3)
+    end
+    if type(sm) == "table" then
+        for i = 2, #sm do pcall(Texture.getSharedTexture, base .. "_mk" .. i .. ".png", 3) end
+    end
 end
 
-function LC93.Atoms.drawPxIcon(panel, id, x, y, box, alpha, tint, marks)
+function PXI.warm(box)
+    box = tonumber(box) or 16
+    if _warmed[box] then return end
+    local map = LC93.ContextPxIcons
+    if not map then return end
+    _warmed[box] = true
+    local size = 16
+    for _, s in ipairs(PXI.SIZES) do
+        if s <= box then size = s; break end
+    end
+    _warmed[box] = size
+    for _, id in pairs(map) do warmOne(size, id) end
+    for _, id in ipairs(WARM_EXTRA) do warmOne(size, id) end
+    for _, id in ipairs(PXI._warmAdded) do warmOne(size, id) end
+    for id in pairs(LC93.PxIconStripMark or {}) do warmOne(size, id) end
+end
+
+function PXI.warmNow()
+    local T = LC93.T
+    pcall(PXI.warm, (T and T.px and T.px(16)) or 16)
+end
+
+local MARK_KIND = { add = "blue", remove = "red", blue = "blue", red = "red", gold = "gold" }
+local MARK_PAPER = { blue = "markBlue", red = "markRed", gold = "markGold" }
+local MARK_OLD = { blue = "add", red = "remove" }
+function PXI.markColor(id, set, kind)
+    kind = MARK_KIND[kind or (id and LC93.PxIconMark and LC93.PxIconMark[id])]
+    if not kind then return nil end
+    if type(set) == "table" then
+        local c = set[kind] or (MARK_OLD[kind] and set[MARK_OLD[kind]])
+        if c then return c end
+        if set.add or set.blue then return nil end
+    end
+    local C = LC93.Ctx
+    return C and (C[MARK_PAPER[kind]] or (kind == "blue" and C.markAdd) or (kind == "red" and C.markRemove)) or nil
+end
+
+function LC93.Atoms.drawPxIcon(panel, id, x, y, box, alpha, tint, marks, markKind)
     local tex, s = PXI.tex(id, box)
     if not tex then return end
     local c = tint or LC93.T.text
     local o = math.floor((box - s) / 2)
     panel:drawTextureScaledAspect(tex, x + o, y + o, s, s, alpha or 1, c.r, c.g, c.b)
     if marks then
-        local mc = PXI.markColor(id, marks)
-        local mt = mc and pxTex(s, id .. "_mk")
-        if mt then panel:drawTextureScaledAspect(mt, x + o, y + o, s, s, alpha or 1, mc.r, mc.g, mc.b) end
+        if type(markKind) == "table" then
+            for i, k in ipairs(markKind) do
+                local mc = PXI.markColor(id, marks, k)
+                local mt = mc and pxTex(s, id .. "_mk" .. (i > 1 and tostring(i) or ""))
+                if mt then panel:drawTextureScaledAspect(mt, x + o, y + o, s, s, alpha or 1, mc.r, mc.g, mc.b) end
+            end
+        else
+            local mc = PXI.markColor(id, marks, markKind)
+            local mt = mc and pxTex(s, id .. "_mk")
+            if mt then panel:drawTextureScaledAspect(mt, x + o, y + o, s, s, alpha or 1, mc.r, mc.g, mc.b) end
+        end
     end
 end
 
@@ -233,8 +286,66 @@ local function hoverRequest(owner, key, panel, rect, opts)
         r.rx = nil
     end
     r.side = opts and opts.side or nil
-    r.now = opts and opts.now or false
+    r.pad = opts and (opts.pad or opts.now) or false
     r.below = opts and opts.below or nil
+    return r
+end
+
+LC93.Atoms.PAD_TIP_MS = 400
+local function padReady(win, since, now)
+    local F = LC93.Input and LC93.Input.Focus
+    local ms = F and F.restedMs and F.restedMs(win) or nil
+    if ms ~= nil then return ms >= (F.PAD_TIP_MS or LC93.Atoms.PAD_TIP_MS) end
+    return now - (since or now) >= LC93.Atoms.PAD_TIP_MS
+end
+
+local _padHelp = {}
+
+function LC93.Atoms.padHelp(panel, text, rect, side)
+    if not panel or not text or text == "" then return end
+    local win = LC93.Atoms.windowOf and LC93.Atoms.windowOf(panel) or panel
+    local h = _padHelp[win]
+    if not h then h = {}; _padHelp[win] = h end
+    h.text, h.panel, h.side, h.t = tostring(text), panel, side, getTimestampMs()
+    if rect then h.x, h.y, h.w, h.h = rect.x, rect.y, rect.w or 1, rect.h or rect.w or 1 else h.x = nil end
+end
+
+local PAD_OPTS = {}
+local function autoRequest(win)
+    local F = LC93.Input and LC93.Input.Focus
+    local el = F and F.liveElement and F.liveElement(win) or nil
+    if not el then return nil end
+    if F.restedMs then F.restedMs(win) end
+    local tip, key = el.tip, nil
+    if type(tip) == "function" then
+        local ok, v = pcall(tip, win, el)
+        tip = ok and v or nil
+    end
+    local panel, rect = win, nil
+    local h = _padHelp[win]
+    if (tip == nil or tip == "") and h and getTimestampMs() - (h.t or 0) <= HOVER_STALE_MS then
+        tip, panel = h.text, h.panel
+        if h.x then rect = h end
+        PAD_OPTS.side = h.side
+    else
+        PAD_OPTS.side = el.tipSide
+    end
+    if tip == nil or tip == "" then return nil end
+    if not rect then
+        rect = F.elementRect and F.elementRect(win, el) or nil
+        panel = win
+        if not rect then return nil end
+    end
+    key = "pad:" .. tostring(el.id or el.item or el.slotType or (tostring(el.x) .. ":" .. tostring(el.y)))
+    PAD_OPTS.pad = true
+    local r
+    if type(tip) == "table" then
+        r = hoverRequest(win, key, panel, rect, PAD_OPTS)
+        r.kind, r.text, r.card = "card", nil, tip
+    else
+        r = hoverRequest(win, key, panel, rect, PAD_OPTS)
+        r.kind, r.text, r.card = "hint", tostring(tip), nil
+    end
     return r
 end
 
@@ -257,7 +368,7 @@ local function contentOf(st, r)
     return st.c
 end
 
-function LC93.Atoms.drawPendingHover(ov, win)
+function LC93.Atoms.drawPendingHover(ov, win, noAuto)
     win = win or ov
     local owner, r = win, _hoverReq[win]
     if not r then
@@ -265,6 +376,7 @@ function LC93.Atoms.drawPendingHover(ov, win)
             if rr.panel and LC93.Atoms.isAncestor(win, rr.panel) then owner, r = o, rr; break end
         end
     end
+    if not r and not noAuto then r = autoRequest(win) end
     local st = _hoverSt[win]
     if not st then st = {}; _hoverSt[win] = st end
     local now = getTimestampMs()
@@ -279,10 +391,13 @@ function LC93.Atoms.drawPendingHover(ov, win)
     st.lastT = r.t
     if st.key ~= r.key then
         st.key, st.since = r.key, now
-        st.warm = r.now or (Bn and Bn.warm()) or false
+        st.warm = (not r.pad) and Bn and Bn.warm() or false
         st.px, st.py = getMouseX(), getMouseY()
     end
-    if not st.warm and now - (st.since or now) < LC93.HINT_DELAY_MS then
+    local waiting
+    if r.pad then waiting = not padReady(win, st.since, now)
+    else waiting = not st.warm and now - (st.since or now) < LC93.HINT_DELAY_MS end
+    if waiting then
         if Bn then Bn.redrawHeld(win, ov) end
         return
     end
@@ -297,7 +412,15 @@ function LC93.Atoms.drawPendingHover(ov, win)
         a.x, a.y, a.w, a.h, a.below, a.noFlip = st.px or 0, st.py or 0, 1, 1, nil, nil
     end
     if r.below then a.below = p:getAbsoluteY() + r.below end
-    Bn.draw(ov, c, a, r.side or "above", { key = r.key, since = st.since, owner = win })
+    local bd = st.bd
+    if not bd then bd = {}; st.bd = bd end
+    bd.x, bd.y, bd.w, bd.h = win:getAbsoluteX(), win:getAbsoluteY(), win:getWidth(), win:getHeight()
+    if r.panel and r.panel ~= win and r.panel.getAbsoluteY then
+        local py, ph = r.panel:getAbsoluteY(), r.panel:getHeight()
+        local top, bot = math.max(bd.y, py), math.min(bd.y + bd.h, py + ph)
+        if bot - top > 0 then bd.y, bd.h = top, bot - top end
+    end
+    Bn.draw(ov, c, a, r.side or "above", { key = r.key, since = st.since, owner = win, bounds = bd })
 end
 
 function LC93.Atoms.drawScrollTrack(panel, x, y, w, h)

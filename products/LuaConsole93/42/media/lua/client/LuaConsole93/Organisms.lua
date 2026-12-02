@@ -1,7 +1,7 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/Organisms.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's Organisms.lua the console uses (96 of its
--- 150 statements).
+-- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's Organisms.lua the console uses (97 of its
+-- 109 statements).
 -- Made from ZeD-GUI's 42/media/lua/client/ZeD/Organisms.lua by ZeDUI/tools/products/build_luaconsole93.py. Do
 -- not edit it here: change ZeD-GUI's file and build again.
 -- ============================================================================================================
@@ -91,9 +91,7 @@ function LC93_Window:closeRect()
     local cb = self._closeBtnRect
     if not cb then return nil end
     local T = LC93.T
-    local sz = T.closeBoxSz
-    cb.x, cb.y, cb.w, cb.h = T.sp.sm, math.floor((self:titleBarHeight() - sz) / 2), sz, sz
-    return cb
+    return LC93.Atoms.closeBoxRect(T.sp.sm, math.floor((self:titleBarHeight() - T.closeBoxSz) / 2), cb)
 end
 
 local COLLAPSE_MS = 2000
@@ -232,7 +230,18 @@ end
 
 function LC93_Window:footerHeight()
     if self.themeFooter == false then return 0 end
+    if self.footerWhenUsed and self._footIdle then return 0 end
     return LC93.T.px(HELP_H)
+end
+
+function LC93_Window:_footerIdleNow()
+    if self._rzLit or self.resizing or self.moving then return false end
+    if self:_inUse() then return false end
+    if self.getStatusLine then
+        local ok, s = pcall(self.getStatusLine, self)
+        if ok and s and s ~= "" then return false end
+    end
+    return true
 end
 
 function LC93_Window:addToUIManager()
@@ -615,7 +624,13 @@ function LC93_Window:_drawTitleBar(w, tbH)
         local cb = self:closeRect()
         LC93.Atoms.drawCloseBox(self, cb.x, cb.y, cb.w, self._closeHover)
     end
-    if box then drawWindowBox(self, box.x, box.y, box.w, self._wboxHover or self._wboxOpen) end
+    if box then
+        drawWindowBox(self, box.x, box.y, box.w, self._wboxHover or self._wboxOpen)
+        local F = LC93.Input and LC93.Input.Focus
+        if F and F.isFocused and F.isFocused(self, nil, "windowbox") and LC93.Focus and LC93.Focus.mark then
+            LC93.Focus.mark(self, box.x, box.y, box.w, box.h, { win = self })
+        end
+    end
     if self._halves and LC93.Halves then
         LC93.Halves.drawTitlePins(self)
     elseif pinR then
@@ -660,6 +675,7 @@ function LC93_Window:_drawFrame()
         T.text = pal.text; T.textHead = pal.textHead
     end
     self:_swapSurfaces()
+    if self.footerWhenUsed then self._footIdle = self:_footerIdleNow() end
 
     self:_keepOverlayLast()
     LC93.Surface.beginFrame(self)
@@ -733,12 +749,20 @@ local function _promptsFor(el, win)
     end
     labels = labels or {}
     local pA, pH, pX, pB = _pv(el.promptA, win, el), _pv(el.promptHold, win, el), _pv(el.promptX, win, el), _pv(el.promptB, win, el)
-    if el.onActivate     and pA ~= false then out[#out + 1] = { glyph = "A", label = pA or LC93.tr(labels.a or "UI_LC93_Prompt_Select") } end
-    if el.onHoldActivate and pH ~= false then out[#out + 1] = { glyph = "A", label = LC93.tr("UI_LC93_Prompt_Hold", pH or LC93.tr(labels.hold or "UI_LC93_Prompt_Use")) } end
+    local aTap = (el.onActivate and pA ~= false) and (pA or LC93.tr(labels.a or "UI_LC93_Prompt_Select")) or nil
+    local aHold = (el.onHoldActivate and pH ~= false) and (pH or LC93.tr(labels.hold or "UI_LC93_Prompt_Use")) or nil
+    if aTap and aHold then out[#out + 1] = { glyph = "A", label = LC93.tr("UI_LC93_Prompt_TapHold", aTap, aHold) }
+    elseif aTap then out[#out + 1] = { glyph = "A", label = aTap }
+    elseif aHold then out[#out + 1] = { glyph = "A", label = LC93.tr("UI_LC93_Prompt_Hold", aHold) } end
     if el.onContextMenu  then if pX ~= false then out[#out + 1] = { glyph = "X", label = pX or LC93.tr(labels.x or "UI_LC93_Prompt_Menu") } end
     elseif el.onReset    then out[#out + 1] = { glyph = "X", label = LC93.tr("UI_LC93_Prompt_Reset") } end
     if el.onCancel       and pB ~= false then out[#out + 1] = { glyph = "B", label = pB or LC93.tr(labels.b or "UI_LC93_Prompt_Back") } end
-    if el.extraPrompts then for _, p in ipairs(el.extraPrompts) do out[#out + 1] = p end end
+    if not (el.onCancel and pB ~= false) then
+        local F = LC93.Input and LC93.Input.Focus
+        if F and F.actionToCancel and F.actionToCancel(win and win.playerNum or 0) then out[#out + 1] = { glyph = "B", label = getText("UI_Cancel") } end
+    end
+    local ex = _pv(el.extraPrompts, win, el)
+    if type(ex) == "table" then for _, p in ipairs(ex) do out[#out + 1] = p end end
     out[#out + 1] = { glyph = "Y", label = LC93.tr("UI_LC93_Prompt_Windows") }
     return out
 end
@@ -752,6 +776,8 @@ function LC93_Window:_footerPrompts()
     local Focus, Det = I and I.Focus, I and I.Detector
     if not (Det and Det.getMode and Det.getMode(self.playerNum) == "gamepad") then return nil end
     if not (Focus and Focus.getFocusedWindow and Focus.getFocusedWindow(self.playerNum) == self) then return nil end
+    local placing = LC93.GridLayout and LC93.GridLayout.padPrompts(self.playerNum)
+    if placing then return placing end
     local el = Focus.getFocusedElement and Focus.getFocusedElement(self)
     local prompts = _promptsFor(el, self)
     pcall(_addListPrompts, self, prompts)
@@ -872,12 +898,26 @@ function LC93_Window:_drawHelpLine(p, w, h, lit)
     if fH > 0 then
         local fY = h - fH
         local fw = frameW(T)
+        local prompts = self:_footerPrompts()
+        local says = (prompts and #prompts > 0) or (text and text ~= "") or lit
+        if not says then
+            local bandEnd = self._bandY and self._bandH and (self._bandY + self._bandH)
+            local under = bandEnd and math.abs(bandEnd - fY) <= T.px(2)
+            if under then
+                LC93.Surface.fill(p, 0, fY, w - grow, fH, "surf2")
+            else
+                LC93.Surface.fill(p, 0, fY, w - grow, fH, "surf2")
+                local bs0 = T.borderS
+                p:drawRect(fw, fY, w - 2 * fw, T.hair, bs0.a, bs0.r, bs0.g, bs0.b)
+            end
+            if grow > 0 then drawGrow(p, w - grow, h - grow, grow, false, false) end
+            return
+        end
         LC93.Surface.fill(p, 0, fY, w - grow, fH, "surf2")
         local bs = T.borderS
         p:drawRect(fw, fY, w - 2 * fw, T.hair, bs.a, bs.r, bs.g, bs.b)
         local x0 = (lit == "sw") and (grow + T.px(6)) or T.px(10)
         local maxX = w - grow - T.px(10)
-        local prompts = self:_footerPrompts()
         if prompts and #prompts > 0 then
             drawPrompts(p, prompts, x0, fY, fH, maxX, self.playerNum)
         else
@@ -890,7 +930,7 @@ function LC93_Window:_drawHelpLine(p, w, h, lit)
             end
         end
     end
-    if grow > 0 then drawGrow(p, w - grow, h - grow, grow, lit == "se", false) end
+    if grow > 0 and not (fH == 0 and self.footerWhenUsed) then drawGrow(p, w - grow, h - grow, grow, lit == "se", false) end
 end
 
 local function drawHandle(win, p, w, h, lit)
@@ -1216,7 +1256,7 @@ function LC93_Window:_watchBoxes()
 
     if self._closeBtnRect and not self._closeOnRod then
         local cb = self:closeRect()
-        local inside = mx >= cb.x and mx <= cb.x + cb.w and my >= cb.y and my <= cb.y + cb.h
+        local inside = LC93.Atoms.inCloseBox(cb, mx, my)
         if inside and not self:pointerOn() then inside = false end
         self._closeHover = inside
         if down then
@@ -1279,7 +1319,7 @@ function LC93_Window:update()
         self:openWindowMenu()
     elseif act == "pin" then
         self:setPinned(not self.pinned)
-    elseif (act == "pin:inv" or act == "pin:drawer") and LC93.Halves then
+    elseif (act == "pin:inv" or act == "pin:drawer" or act == "pin:both") and LC93.Halves then
         LC93.Halves.togglePin(self, act:sub(5))
     end
     self:_autoCollapse()
@@ -1297,36 +1337,34 @@ function LC93_Window:close()
 end
 
 function LC93_Window:onJoypadDown(button, joypadData)
-    if LC93 and LC93.Input and LC93.Input.Focus
-       and LC93.Input.Focus.getFocusedWindow(joypadData and joypadData.player) == self then
-        LC93.Input.Focus.dispatchJoypadDown(self, button, joypadData)
-    end
+    if LC93.padStart and LC93.padStart(button, joypadData, self.playerNum) then return end
+    local F = LC93 and LC93.Input and LC93.Input.Focus
+    local pn = joypadData and joypadData.player
+    if F and F.passToCursor and type(pn) == "number" and F.passToCursor(pn, button, joypadData) then return end
+    local to = F and F.padTarget and F.padTarget(self, joypadData)
+    if to then F.dispatchJoypadDown(to, button, joypadData) end
 end
 
 function LC93_Window:onJoypadDirUp(joypadData)
-    if LC93 and LC93.Input and LC93.Input.Focus
-       and LC93.Input.Focus.getFocusedWindow(joypadData and joypadData.player) == self then
-        LC93.Input.Focus.dispatchJoypadDir(self, "up", joypadData)
-    end
+    local F = LC93 and LC93.Input and LC93.Input.Focus
+    local to = F and F.padTarget and F.padTarget(self, joypadData)
+    if to then F.dispatchJoypadDir(to, "up", joypadData) end
 end
 
 function LC93_Window:onJoypadDirDown(joypadData)
-    if LC93 and LC93.Input and LC93.Input.Focus
-       and LC93.Input.Focus.getFocusedWindow(joypadData and joypadData.player) == self then
-        LC93.Input.Focus.dispatchJoypadDir(self, "down", joypadData)
-    end
+    local F = LC93 and LC93.Input and LC93.Input.Focus
+    local to = F and F.padTarget and F.padTarget(self, joypadData)
+    if to then F.dispatchJoypadDir(to, "down", joypadData) end
 end
 
 function LC93_Window:onJoypadDirLeft(joypadData)
-    if LC93 and LC93.Input and LC93.Input.Focus
-       and LC93.Input.Focus.getFocusedWindow(joypadData and joypadData.player) == self then
-        LC93.Input.Focus.dispatchJoypadDir(self, "left", joypadData)
-    end
+    local F = LC93 and LC93.Input and LC93.Input.Focus
+    local to = F and F.padTarget and F.padTarget(self, joypadData)
+    if to then F.dispatchJoypadDir(to, "left", joypadData) end
 end
 
 function LC93_Window:onJoypadDirRight(joypadData)
-    if LC93 and LC93.Input and LC93.Input.Focus
-       and LC93.Input.Focus.getFocusedWindow(joypadData and joypadData.player) == self then
-        LC93.Input.Focus.dispatchJoypadDir(self, "right", joypadData)
-    end
+    local F = LC93 and LC93.Input and LC93.Input.Focus
+    local to = F and F.padTarget and F.padTarget(self, joypadData)
+    if to then F.dispatchJoypadDir(to, "right", joypadData) end
 end
