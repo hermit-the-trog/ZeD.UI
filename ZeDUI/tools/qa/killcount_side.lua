@@ -251,6 +251,157 @@ else
         say("ZeD total " .. tostring(ZeD.KillTracker.total(p)))
     end)
     step(90, function() if S.ok then shot("journal_kills") end end)
+    -- ================================================================= ZeD's KillCount support (Build, acce0bb6a)
+    -- the fold's rows against the seeded life: each group's count, its weapons as a set (Build sorts them most
+    -- kills first, the mod's own order is pairs order), Vehicle's car models, Fire and Explosion ZeD's own, the
+    -- total, no "Not counted" row while the rows add up
+    local KC = ZeD.KillCount
+    local function rowsOf(kc)
+        local by, dots, lines, sum = {}, {}, {}, 0
+        for _, r in ipairs(kc and kc.rows or {}) do
+            sum = sum + (r.count or 0)
+            if r.kind == "group" then by[r.key] = r
+            elseif r.kind == "dot" then dots[#dots + 1] = r
+            else lines[#lines + 1] = r end
+        end
+        return by, dots, lines, sum
+    end
+    step(10, function()
+        local w = CW()
+        if not (S.ok and w) then return end
+        check(KC ~= nil and KC.on(), "ZeD's KillCount support is on")
+        if not (KC and KC.on()) then return end
+        local data = ZeD.JournalTab.gatherData(p, w)
+        local kc = data.kc
+        check(kc ~= nil, "the Journal's data carries the mod's tree (data.kc)")
+        if not kc then return end
+        local by, dots, lines, sum = rowsOf(kc)
+        check(kc.total == ZeD.KillTracker.total(p) and kc.total == 209, "the head total stays ZeD's", tostring(kc.total))
+        check(sum == kc.total and #lines == 0, "the rows add up to the total with no Not counted row", sum .. " in rows, " .. #lines .. " extra")
+        check(#dots == 2 and dots[1].count == FIRE and dots[2].count == EXPLOSION, "Fire and Explosion are ZeD's own (4 and 2)",
+            (dots[1] and dots[1].label .. " " .. dots[1].count or "?") .. ", " .. (dots[2] and dots[2].label .. " " .. dots[2].count or "?"))
+        for _, c in ipairs(KILLS) do
+            local r = by[c.cat]
+            local want, n = 0, 0
+            for _ in pairs(c.w) do n = n + 1 end
+            for _, k in pairs(c.w) do want = want + k end
+            local bad = {}
+            if r then
+                for wt, k in pairs(c.w) do
+                    local name = KillCountWeaponType.getWpnTypeDisplayName(wt, c.cat)
+                    local hit = false
+                    for _, it in ipairs(r.items) do if it.label == name and it.count == k then hit = true end end
+                    if not hit then bad[#bad + 1] = name .. " " .. k end
+                end
+            end
+            local shown = {}
+            for _, it in ipairs(r and r.items or {}) do shown[#shown + 1] = it.label .. " " .. it.count end
+            check(r ~= nil and r.count == want and #r.items == n and #bad == 0,
+                "the " .. c.cat .. " row: " .. want .. " with its weapons",
+                (r and (r.label .. " " .. r.count .. ": " .. table.concat(shown, ", ")) or "no row") .. (#bad > 0 and (" | missing " .. table.concat(bad, ", ")) or ""))
+        end
+        local other = by["Other"]
+        check(other ~= nil and other.count == 0 and #other.items == 0, "the Other row is there at 0 with nothing to open")
+        -- the controller's stops: a group with weapons is one, Other (none) is not
+        local ids = {}
+        for _, f in ipairs(KC.focusables(w)) do ids[f.id] = true end
+        check(ids["journal:__kgrp:Axe"] and ids["journal:__kgrp:Vehicles"] and not ids["journal:__kgrp:Other"],
+            "the pad stops on the groups with weapons and skips Other")
+    end)
+    -- a click on the Axe row opens it (its zone from the last drawing)
+    step(10, function()
+        local w = CW()
+        if not (S.ok and w and KC and KC.on()) then return end
+        w._kcOpen = {}
+        local z = nil
+        for _, zz in ipairs(w._kcZones or {}) do if zz.key == "Axe" then z = zz end end
+        local took = z and KC.onClick(w, z.x + 2, z.y + 2)
+        check(took and w._kcOpen.Axe == true, "a click on the Axe row opens it", tostring(z and (z.x .. "," .. z.y)))
+    end)
+    step(60, function() if S.ok then shot("journal_kills_axe_open") end end)
+    -- every group open, at the top and scrolled to the foot
+    step(10, function()
+        local w = CW()
+        if not (S.ok and w and KC and KC.on()) then return end
+        for _, c in ipairs(KILLS) do w._kcOpen[c.cat] = true end
+        w._journalCache = nil
+    end)
+    step(60, function() if S.ok then shot("journal_kills_all_open") end end)
+    step(10, function()
+        local w = CW()
+        local sc = w and w._journalScroll
+        if sc and sc.visible then sc:setScrollPos(0.55); say("scrolled") else say("the page does not scroll") end
+    end)
+    step(60, function() if S.ok then shot("journal_kills_all_open_lower") end end)
+    -- the mod added partway through a life: ten more kills in the game's count than in the mod's tree
+    step(10, function()
+        local w = CW()
+        if not (S.ok and w and KC and KC.on()) then return end
+        pcall(function() w._journalScroll:setScrollPos(0) end)
+        w._kcOpen = {}
+        p:setZombieKills(p:getZombieKills() + 10)
+        w._journalCache = nil
+        local kc = ZeD.JournalTab.gatherData(p, w).kc
+        local _, _, lines, sum = rowsOf(kc)
+        check(kc and kc.total == 219 and #lines == 1 and lines[1].count == 10 and sum == 219,
+            "ten kills the mod never saw: a Not counted by KillCount row of 10, the total 219",
+            tostring(kc and kc.total) .. ", " .. (lines[1] and (lines[1].label .. " " .. lines[1].count) or "no row"))
+    end)
+    step(60, function() if S.ok then shot("journal_kills_not_counted") end end)
+    step(10, function() p:setZombieKills(p:getZombieKills() - 10); local w = CW(); if w then w._journalCache = nil end end)
+    -- the multiplayer picker's data: solo never shows it (the support asks isClient()), so isClient answers yes
+    -- for this one call alone, with two made-up players in the mod's shared table
+    step(10, function()
+        local w = CW()
+        if not (S.ok and w and KC and KC.on()) then return end
+        local me = p:getUsername()
+        pcall(function()
+            local gmd = ModData.getOrCreate(KCShared.Key)
+            gmd["Kate"] = { WeaponCategory = { Axe = { count = 112, WeaponType = { Axe = 80, WoodAxe = 32 } },
+                                               Firearm = { count = 64, WeaponType = { HuntingRifle = 64 } } } }
+            gmd["Bob.1"] = { WeaponCategory = { Blunt = { count = 23, WeaponType = { BaseballBat = 23 } } } }
+        end)
+        local order = { { key = "Axe", tr = "IGUI_perks_Axe" } }
+        local realIsClient = isClient
+        local function view()
+            isClient = function() return true end
+            local ok, v = pcall(KC.view, p, w, ZeD.KillTracker.data(p), ZeD.KillTracker.total(p), order)
+            isClient = realIsClient
+            return ok and v or nil, ok and "" or tostring(v)
+        end
+        w._kcDead = false
+        local a, ea = view()
+        w._kcDead = true
+        local b, eb = view()
+        w._kcPick = "Kate"
+        local c, ec = view()
+        isClient = realIsClient
+        w._kcDead, w._kcPick, w._kcPicker = nil, nil, nil
+        w._journalCache = nil
+        local na = a and a.picker and table.concat(a.picker.names, ",") or "none"
+        local nb = b and b.picker and table.concat(b.picker.names, ",") or "none"
+        check(na == me .. ",Kate", "the Player list: own name first, the dead left out", na .. " " .. ea)
+        check(nb == me .. ",Bob.1,Kate", "Include dead characters adds Bob.1", nb .. " " .. eb)
+        local server = p:getZombieKills() + 112 + 64 + 23
+        check(a and a.picker and a.picker.server == server, "the Server line is the mod's sum over everyone", tostring(a and a.picker and a.picker.server) .. " (want " .. server .. ")")
+        local cb = c and rowsOf(c) or {}
+        check(c and c.total == 176 and cb.Axe and cb.Axe.count == 112 and #cb.Axe.items == 2,
+            "Kate picked: her rows, her total 176", tostring(c and c.total) .. " " .. ec)
+        check(isClient() == false, "isClient is the game's own again")
+    end)
+    -- step aside: KillCount's tab must not hand the character info window back to the game
+    step(10, function()
+        if not S.ok then return end
+        local SA = ZeD.StepAside
+        if not (SA and SA.detect) then say("no step aside to ask"); return end
+        local found = {}
+        pcall(function() found = SA.detect() end)
+        local parts = {}
+        for sc, m in pairs(found or {}) do parts[#parts + 1] = sc .. " -> " .. tostring(m.id) end
+        local ci = found and found.charinfo
+        check(not (ci and ci.id == "KillCount"), "step aside hands nothing back for KillCount",
+            #parts > 0 and table.concat(parts, "; ") or "nothing handed back")
+    end)
 end
 
 local frames, fin = 0, 0

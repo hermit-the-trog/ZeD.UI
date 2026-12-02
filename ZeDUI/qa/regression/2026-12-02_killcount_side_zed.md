@@ -1,9 +1,9 @@
-# ZeD-UI regression - 2026-12-02 11:19 - fullscreen4k (3840x2160 fullscreen)
+# ZeD-UI regression - 2026-12-02 11:57 - fullscreen4k (3840x2160 fullscreen)
 
 | | |
 |---|---|
-| Started | 2026-12-02 11:19:49 |
-| Finished | 2026-12-02 11:21:43 (1 min 54 s) |
+| Started | 2026-12-02 11:57:57 |
+| Finished | 2026-12-02 11:59:57 (2 min 0 s) |
 | Mode | fullscreen4k (3840x2160 fullscreen) |
 | Display | fontSize=3 fullScreen=false height=2160 width=3840 |
 | Game build | 42.23.0-RC1 1abdfefce2 |
@@ -11,7 +11,7 @@
 | Save | Saves/Sandbox/ZeD-QA |
 | Manifest | %USERPROFILE%\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa\killcount_side_zed.txt (3 scripts) |
 | Result | **3/3 pass**, 0 warn, 0 fail, 0 timeout |
-| Go numbers | 39838 to 39842 |
+| Go numbers | 39860 to 39864 |
 
 Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites them). PASS: reached DONE with no ERR line and no Lua error. WARN: DONE with ERR lines of its own, or the script ran twice. FAIL: ok=false, a Java exception in the script's window (with -debug the game logs one even for an error a script catches) or the game lost. TIMEOUT: no DONE in time (the run stops there). Not run: after a timeout, a paused game or a lost game. "(expect ...)" prints are shown, not checked.
 
@@ -23,7 +23,7 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 - started ProjectZomboid64.exe -debug -nosteam (fullscreen, the director's options.ini)
 - loaded; clicked the screen centre (1920,1080) to pass 'click to start'
 - the bridge armed in game on Saves/Sandbox/ZeD-QA
-- quit: quit to the main menu, then to the desktop (go 39841, 39842)
+- quit: quit to the main menu, then to the desktop (go 39863, 39864)
 - font size: the director's line put back (fontSize=3)
 - ZeD settings: the director's ModOptions.ini put back
 - mod_storage\zed_ui put back as found (4 written by the run removed, 0 restored)
@@ -34,13 +34,13 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 |---:|---|---|---|---:|---|---|
 | 1 | zedqa_prelude.lua | pre | PASS | 2 |  |  |
 | 2 | rt_kit.lua | rtk | PASS | 1 |  |  |
-| 3 | killcount_side.lua | kcs | PASS | 3 |  |  |
+| 3 | killcount_side.lua | kcs | PASS | 11 |  |  |
 
 ## Scripts
 
 ### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 2 s
 
-- go 39838 at 11:21:06
+- go 39860 at 11:59:11
 
 ```text
 [ZeD.QA] state #1 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -60,7 +60,7 @@ ZEDQA pre DONE
 
 ### 2. rt_kit.lua (`ZEDQA rtk`) - PASS, 1 s
 
-- go 39839 at 11:21:11
+- go 39861 at 11:59:17
 
 ```text
 [ZeD.QA] state #2 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -70,9 +70,9 @@ ZEDQA rtk kit ready: player 0, screen 3840x2160
 ZEDQA rtk DONE
 ```
 
-### 3. killcount_side.lua (`ZEDQA kcs`) - PASS, 3 s
+### 3. killcount_side.lua (`ZEDQA kcs`) - PASS, 11 s
 
-- go 39840 at 11:21:15
+- go 39862 at 11:59:21
 
 ```text
 [ZeD.QA] state #3 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -87,8 +87,37 @@ ZEDQA kcs PASS the Journal tab is in the strip
 ZEDQA kcs PASS the Journal tab shows, Kills open | journal
 ZEDQA kcs ZeD total 209
 ZEDQA kcs shot kcsz_01_journal_kills
-ZEDQA kcs end: 4 pass, 0 fail
-ZEDQA kcs VERDICT PASS 4
+ZEDQA kcs PASS ZeD's KillCount support is on
+ZEDQA kcs PASS the Journal's data carries the mod's tree (data.kc)
+ZEDQA kcs PASS the head total stays ZeD's | 209
+ZEDQA kcs PASS the rows add up to the total with no Not counted row | 209 in rows, 0 extra
+ZEDQA kcs PASS Fire and Explosion are ZeD's own (4 and 2) | Fire 4, Explosion 2
+ZEDQA kcs PASS the Axe row: 46 with its weapons | Axe 46: Firefighter Axe 30, Hatchet 12, Wood Axe 4
+ZEDQA kcs PASS the Blunt row: 38 with its weapons | Long Blunt 38: Baseball Bat 25, Crowbar 9, Spade 4
+ZEDQA kcs PASS the LongBlade row: 21 with its weapons | Long Blade 21: Machete 21
+ZEDQA kcs PASS the SmallBlade row: 14 with its weapons | Short Blade 14: Hunting Knife 9, Kitchen Knife 5
+ZEDQA kcs PASS the SmallBlunt row: 9 with its weapons | Short Blunt 9: Claw Hammer 9
+ZEDQA kcs PASS the Spear row: 11 with its weapons | Spear 11: Wooden Spear 11
+ZEDQA kcs PASS the Firearm row: 52 with its weapons | Firearm 52: M9 Pistol 30, JS-2000 Shotgun 22
+ZEDQA kcs PASS the Unarmed row: 6 with its weapons | Unarmed 6: Bare Hands 6
+ZEDQA kcs PASS the Vehicles row: 6 with its weapons | Vehicle 6: Chevalier Nyala 4, Chevalier D6 2
+ZEDQA kcs PASS the Other row is there at 0 with nothing to open
+ZEDQA kcs PASS the pad stops on the groups with weapons and skips Other
+ZEDQA kcs PASS a click on the Axe row opens it | 43,435.9296875
+ZEDQA kcs shot kcsz_02_journal_kills_axe_open
+ZEDQA kcs shot kcsz_03_journal_kills_all_open
+ZEDQA kcs scrolled
+ZEDQA kcs shot kcsz_04_journal_kills_all_open_lower
+ZEDQA kcs PASS ten kills the mod never saw: a Not counted by KillCount row of 10, the total 219 | 219, Not counted by KillCount 10
+ZEDQA kcs shot kcsz_05_journal_kills_not_counted
+ZEDQA kcs PASS the Player list: own name first, the dead left out | AngelCross,Kate
+ZEDQA kcs PASS Include dead characters adds Bob.1 | AngelCross,Bob.1,Kate
+ZEDQA kcs PASS the Server line is the mod's sum over everyone | 404 (want 404)
+ZEDQA kcs PASS Kate picked: her rows, her total 176 | 176
+ZEDQA kcs PASS isClient is the game's own again
+ZEDQA kcs PASS step aside hands nothing back for KillCount | nothing handed back
+ZEDQA kcs end: 28 pass, 0 fail
+ZEDQA kcs VERDICT PASS 28
 ZEDQA kcs DONE
 ```
 
