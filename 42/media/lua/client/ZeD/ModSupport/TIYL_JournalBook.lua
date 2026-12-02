@@ -48,7 +48,11 @@ local BOOK = { l = 168, t = 93, r = 1375, b = 943, mid = 764 }
 local MARGIN = 38
 local PAGE_W = (BOOK.r - BOOK.l) / 2 - MARGIN * 2
 local LEFT_X, RIGHT_X, TOP_Y = BOOK.l + MARGIN, BOOK.mid + MARGIN, BOOK.t + 24
-local TAB = { x = 1352, w = 72, h = 102, y = { 146, 310, 475, 643 } }
+-- (the director, Dec 1 2026: narrower tabs. The tabs are painted into the art, 1352..1426 wide: the art is drawn
+-- up to CUT, then each tab is drawn back from the art as its base, a stretch of its body and its cut-cornered end,
+-- ending at x + w, so it keeps its colour and corners)
+local TAB = { x = 1376, w = 32, h = 102, y = { 146, 310, 475, 643 } }   -- (x: the tab's part past the cover)
+local TAB_ART_R, TAB_CAP, CUT = 1426, 14, 1378
 local TOP = 34          -- room left over the book for the game's "Game Paused" box (as the guide's book)
 local ART_TOP = 70      -- the cover's top edge on the art (above it the art is empty)
 local STRIP_Y = 955     -- the strip's top on the art's scale
@@ -653,7 +657,7 @@ function ZeD_TIYLBook:drawTabs()
         self._tabs[i] = r
         local letters = lettersOf(getText(p.key))
         local n = math.max(1, #letters)
-        local roomH, roomW = r.h - self:au(10), r.w - self:au(12)
+        local roomH, roomW = r.h - self:au(10), r.w - self:au(8)
         -- the largest face whose stacked letters fit the tab (a letter's step is most of its line: capitals have
         -- no descenders to keep room for); past the smallest face, the steps close up to fit
         local f, step = T.fontF5, nil
@@ -677,7 +681,7 @@ function ZeD_TIYLBook:drawTabs()
         -- (the open tab: its word in the ink with a solid rule down its left side; no wash)
         if on then
             local rw = math.max(2, math.floor(2 * self._s))
-            self:drawRect(r.x + self:au(4), r.y + (r.h - step * n) / 2, rw, step * n, 1, INK.r, INK.g, INK.b)
+            self:drawRect(r.x + self:au(2), r.y + (r.h - step * n) / 2, rw, step * n, 1, INK.r, INK.g, INK.b)
         end
     end
 end
@@ -739,13 +743,35 @@ end
 -- ---------------------------------------------------------------------------
 -- DRAW
 -- ---------------------------------------------------------------------------
+-- the book's art, its tabs drawn back narrower (TAB.w) from the art's own tabs
+function ZeD_TIYLBook:drawBookArt()
+    local tex, sc = self.tex, self._s
+    local tw, th = tex:getWidth(), tex:getHeight()
+    local fx, fy = tw / AW, th / AH          -- (the texture's pixels per art pixel, in case it loads at another size)
+    -- everything left of CUT: the cover and pages, and each tab's base under the cover's edge
+    self:drawSubTexture(tex, 0, 0, CUT * fx, AH * fy, self._ix, self._iy, CUT * sc, AH * sc, 1, 1, 1, 1)
+    local right = TAB.x + TAB.w
+    local bodyW = right - TAB_CAP - CUT
+    for _, ty in ipairs(TAB.y) do
+        local y0, h = ty - 4, TAB.h + 8
+        -- a one-pixel column of the tab's body, stretched over the middle
+        if bodyW > 0 then
+            self:drawSubTexture(tex, (CUT + 8) * fx, y0 * fy, 1 * fx, h * fy,
+                self._ix + CUT * sc, self._iy + y0 * sc, bodyW * sc, h * sc, 1, 1, 1, 1)
+        end
+        -- the tab's end with its cut corners
+        self:drawSubTexture(tex, (TAB_ART_R - TAB_CAP) * fx, y0 * fy, TAB_CAP * fx, h * fy,
+            self._ix + (right - TAB_CAP) * sc, self._iy + y0 * sc, TAB_CAP * sc, h * sc, 1, 1, 1, 1)
+    end
+end
+
 function ZeD_TIYLBook:prerender()
     if not ZeD.T then return end
     local ok, err = pcall(self.layout, self)
     if not ok then ZeD.logOnce("tiyl journal book", err); J.closeBook(self.playerNum); return end
     self.stops, self._lists, self._figRect = {}, {}, nil
     self:drawRect(0, 0, self.width, self.height, DESK.a, DESK.r, DESK.g, DESK.b)
-    if self.tex then self:drawTextureScaled(self.tex, self._ix, self._iy, AW * self._s, AH * self._s, 1, 1, 1, 1) end
+    if self.tex then self:drawBookArt() end
     local player = getSpecificPlayer(self.playerNum)
     if self.archive == nil and player == nil then J.closeBook(self.playerNum); return end
     local drawn, derr = pcall(function()
