@@ -13,8 +13,8 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 **Live on the Workshop, all Public since Nov 30 2026** (`release_1_0.py verify` matches all four, Build):
 - ZeD-GUI [STABLE] [v1.0]: item 3848838351, https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351.
   README links here.
-- ZeD-GUI [UNSTABLE] [v1.0.13]: the old beta item, 3824968485. It now carries 1.0.13 (below), and has its own animated cover with the
-  UNSTABLE tape (`ZeDUI/workshop/thumbnail/unstable_cover.py`, bcee2bbc5) and its short page
+- ZeD-GUI [UNSTABLE] [v1.0.14]: the old beta item, 3824968485. It now carries 1.0.14 (below), and has its own
+  animated cover with the UNSTABLE tape (`ZeDUI/workshop/thumbnail/unstable_cover.py`, bcee2bbc5) and its short page
   (`ZeDUI/workshop/unstable_1.0.bbcode`), which links to 1.0. Players can subscribe to both but turn on only one in a
   playthrough. From the week after 1.0, new betas go here first (Hermit, Nov 30).
 - ZeD-GUI: Loadouts 1.0.0: item 3848812318. Its own folder, `Zomboid/mods/ZeD-Loadouts`; public repository
@@ -23,12 +23,31 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 **Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`. Main
 also runs on the Pre-Release 42.23.0 RC1 (below).
-**Last change on main:** Dec 1 2026, both ZeD items retitled with their versions (45ba5f1e4, Hermit's go). Lua
-Console 93 1.0.1 went live Dec 2 (below).
+**Last change on main:** Dec 2 2026, Unstable 1.0.14 sent on Hermit's go (tag `v1.0.14`, 4b9c27c29); Lua Console
+93 1.0.1 went live the same day (below).
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
-to 1.0.13; the next Unstable build is 1.0.14. The sections below keep the names the builds were sent under.
+to 1.0.13; 1.0.14 is the first sent under its number, and the next Unstable build is 1.0.15. The older sections below
+keep the names those builds were sent under.
 
-## On main since 1.0.13 (Unstable 3), not uploaded
+## 1.0.14, on the Unstable item since Dec 2
+
+Sent Dec 2 2026 to ZeD-GUI [UNSTABLE] (3824968485) on Hermit's go, with `send_unstable.py` and
+`ZeDUI/workshop/changenote_unstable_1.0.14.txt`. Steam reads it public as "ZeD-GUI [UNSTABLE] [v1.0.14]", 84.8 MB,
+updated 15:33 UTC, and `release_1_0.py verify` reads all four items public and right (Build). Built from main
+4b9c27c29, tag `v1.0.14`; the stage was moved out to `Zomboid/zed_backups/staged_unstable_1.0.14_Contents`. QA's full
+run before it (4b9c27c29) passed every check: the 42.23 run, the release test at 4K and 1280x800, the desk, the This Is
+Your Life book, respawn, pages, Looks and survey, the close boxes (46 of 46 at both sizes) and the right-click spots.
+Its failures were QA's own checks, fixed and rerun. The script-level FAIL left in `2026-12-02_tiyl_windows_4k.md`
+(27 of 27 checks) is one Java line from the game's own font loading. It adds to 1.0.13:
+- This Is Your Life support (below).
+- Every surface that pops out on its own has a close box: the appliance faces, the car radio, the siren controller,
+  the seat pop-out, the Survival Guide and the Survivor Journal (QA: `2026-12-02_zedqa_closebox_*`).
+- Right-click menus have no blank rows, and the heading names what you clicked, or the car on that square; right-
+  clicking a car offers Enter Vehicle and Vehicle Mechanics (QA: `2026-12-02_zedqa_ctxspots_*`).
+- The clothing rows in Looks fit a narrow box.
+- On 42.23, ZeD's Lua console names the folder its files are in, `Zomboid/mod_storage/zed_ui`.
+
+### This Is Your Life support
 
 This Is Your Life support (Workshop 3773911887, mod id ThisIsYourLife), Hermit's direction (Dec 1): the mod's
 new-character screens keep the mod's layout, art and words, with ZeD's parts, fonts and controller scheme, and no
@@ -42,13 +61,12 @@ motion. Everything is in `42/media/lua/client/ZeD/ModSupport/` and does nothing 
   so K, the journal item and the archive all open ZeD's book.
 - The mod's voice lines go to ZeD's speech bubble (`TIYL_Voice.lua`), and its actions read their own label in the
   action bar (`AB.modLabelKeys` in `ZeD_ActionBar.lua`).
-- QA passed it in game, per QA's word to Build: the new-character pages 80 of 80 at 4K and 1280x800, the respawn path
-  30 of 30 at 4K with safe mode, the book 27 of 27 at both sizes and rechecked at 1280x800 in Chinese [check: QA's
-  `2026-12-01_tiyl_*` reports, the pages' and the passing 1280x800 respawn run among them, are not committed yet].
+- QA passed it in game: the new-character pages 80 of 80 at 4K and at 1280x800 (`2026-12-01_tiyl_screens.md`), the
+  respawn path and the book at both sizes (`2026-12-01_tiyl_respawn_*`, `_book_*`, `2026-12-02_tiyl_windows_*`).
 - Game Paused: Hermit's answer is to keep ZeD's paused notice over both books, the Survival Guide and this journal,
   as it already works.
-- Fixed, QA to confirm: on the ID record at 1280x800 ZeD's Looks rows were cut (the Shoes "Type" list read "Long
-  S..."). The clothing row now shares its width (`ZeD_MainMenuLooks.lua`), `drawRows` in `ZeD_MainMenuOptions.lua`
+- Fixed, and QA's tiyl_looks passed 14 of 14 at both sizes (4b9c27c29): on the ID record at 1280x800 ZeD's Looks rows
+  were cut (the Shoes "Type" list read "Long S..."). The clothing row now shares its width (`ZeD_MainMenuLooks.lua`), `drawRows` in `ZeD_MainMenuOptions.lua`
   takes a host's `labelShare`, and `TIYL_Looks.lua` gives its clothing box a 30% label column (1598b28b9).
 
 ## Lua Console 93 1.0.1, live since Dec 2
@@ -65,8 +83,7 @@ product's README and Workshop text name both folders. It is the product's first 
 ZeD's shared window parts as they are now. Since 4c6456691, on 42.23 its files go through the game's per-mod storage
 (`getModStorage()`, `L.fileWriter` / `L.fileReader` in the console log), so the game no longer logs a "calls
 getFileWriter" line for it, in the product or in ZeD-GUI's own console. QA passed it on 42.23: alone 8 of 8 (after
-4c6456691), with ZeD-GUI in both load orders 9 of 9 (just before it) [check: QA's `2026-12-01_lc93_*` reports are not
-committed yet]. The gallery has six new shots at the game's 26 px font in the West Point kitchen
+4c6456691), with ZeD-GUI in both load orders 9 of 9 (just before it) (`ZeDUI/qa/regression/2026-12-01_lc93_*`). The gallery has six new shots at the game's 26 px font in the West Point kitchen
 (`ZeDUI/workshop/luaconsole93/`). Its page (`products/LuaConsole93/workshop_description.bbcode`) now has the rate and
 favorite animation and the item facts lines, as on the add-on pages, and links ZeD-GUI 1.0 (3848838351) instead of the
 Unstable item (22228eb0e, 087f98cfe, Hermit Dec 1).

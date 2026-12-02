@@ -24,19 +24,18 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **1.0.13 (sent as 1.0.1 Unstable 3), Dec 1, live now as ZeD-GUI [UNSTABLE] [v1.0.13]:** on the Unstable item (tag `v1.0.1-unstable3`, 6faffaee3) with 278, Pay your respects
   (In Memoriam), built from Hermit's approved mockup and checked by QA on 42.23 (bb8a7bd3e): a button on the death
   screen and a gravestone app on the desk, the reports kept outside the save. Details in STATE.md.
-- **On main, not uploaded:** This Is Your Life support in ZeD's parts (59b4a58a6 to 1e9b0c15f): the mod's
-  new-character pages full screen over the desk in the mod's layout and art, its Survivor Journal as a ZeD book, its
-  voice lines in ZeD's speech bubble. Details in STATE.md.
+- **1.0.14, Dec 2, live now as ZeD-GUI [UNSTABLE] [v1.0.14]:** on the Unstable item (tag `v1.0.14`, 4b9c27c29), the
+  first build sent under a plain number. It adds This Is Your Life support in ZeD's parts (the mod's new-character
+  pages full screen over the desk in the mod's layout and art, its Survivor Journal as a ZeD book, its voice lines in
+  ZeD's speech bubble), close boxes on every pop-out, cleaner right-click menus with Enter Vehicle and Vehicle
+  Mechanics on a car, and the Looks rows fix. QA's full run before it passed. Details in STATE.md.
 - **Lua Console 93 1.0.1, live since Dec 2** (tag `lc93-v1.0.1`, 087f98cfe, Workshop 3839217454): on 42.23 its help
   and messages name `Zomboid/mod_storage/luaconsole93`; new page and gallery. Details in STATE.md.
 
 ## What comes next
 
-- The next Unstable build is 1.0.14 (`send_unstable.py <note> 1.0.14`). A version is numbers and dots only; the builds
+- The next Unstable build is 1.0.15 (`send_unstable.py <note> 1.0.15`). A version is numbers and dots only; the builds
   sent as "1.0.1 Unstable 1" to "3" are 1.0.11 to 1.0.13 (DEVELOPING.md, "The Unstable item").
-- This Is Your Life goes up with the next Unstable build, once Hermit approves the change note and gives the go.
-- The cut Looks rows on This Is Your Life's ID record at 1280x800 are fixed (1598b28b9); QA to confirm. QA is also
-  to commit its This Is Your Life reports.
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
   the change note and gives the go.
 - When Hermit edits a page on Steam, copy his text into the page file so `release_1_0.py verify` keeps matching (his
