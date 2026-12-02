@@ -166,7 +166,7 @@ function ZeD_ContextList:open()
     -- (the director, Dec 1 2026: some menus showed a blank heading row: a target with no name to give gets no heading)
     local headOn = not self.noHead
     if headOn and not self.headText then
-        local ok, name = pcall(function() return (ZeD.ContextMenu.Registry.getTargetDisplay(self._ctx.target)) end)
+        local ok, name = pcall(function() return (ZeD.ContextMenu.Registry.getTargetDisplay(self._ctx.target, self._ctx.actions)) end)
         name = ok and name and tostring(name):gsub("^%s+", ""):gsub("%s+$", "") or ""
         if name == "" then headOn = false end
     end
@@ -410,7 +410,7 @@ function ZeD_ContextList:prerender()
         local cy = y + padY
         -- the top level names what it acts on (the strip's target card, as a heading)
         if lv.head then
-            local name, tex = ZeD.ContextMenu.Registry.getTargetDisplay(self._ctx.target)
+            local name, tex = ZeD.ContextMenu.Registry.getTargetDisplay(self._ctx.target, self._ctx.actions)
             -- a menu of its own may name itself (the mark strip's "Crowbar in lists", its icon)
             if self.headText then name, tex = self.headText, nil end
             local d = T.text   -- (the heading in the rows' own text color, every theme: the director, Nov 22 2026, "match the rows")

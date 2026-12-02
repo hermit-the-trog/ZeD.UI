@@ -1231,7 +1231,7 @@ local function moveableName(obj)
     return nil
 end
 
-local function pickWorldObject(list)
+local function pickWorldObject(list, actions)
     if not (isJavaList(list) or isWorldTable(list)) then return nil end
     local sz = worldCount(list)
     -- Pass 1: characters
@@ -1244,7 +1244,18 @@ local function pickWorldObject(list)
                          or ZeD.tr("UI_ZeD_Target_Survivor"))
         end
     end
-    -- Pass 2: named objects
+    -- Pass 1b (QA Dec 1: the heading named a neighbour, "Egg" over a butcher hook's menu): the game's world menu
+    -- opens with a row per object it is about, each with its own choices under it ("Hutch", "Butcher Hook",
+    -- "Suffolk Ram"); the first such row names what the menu is about
+    for _, def in ipairs(actions or {}) do
+        if type(def) == "table" and def.name and (def.subOption or (def.children and #def.children > 0)) then
+            local nm = tostring(def.name)
+            if nm:gsub("%s", "") ~= "" then return true, nm end
+        end
+    end
+    -- Pass 2: a named object, only when it is the one named thing on the square (else a neighbour's name could
+    -- head a menu about something else)
+    local only, onlyName, named = nil, nil, 0
     for i = 0, sz - 1 do
         local obj = worldGet(list, i)
         if obj then
@@ -1258,10 +1269,12 @@ local function pickWorldObject(list)
             -- a code name: the game's own words for the object instead, else the object is passed over
             if name and name ~= "" and looksLikeCode(tostring(name)) then name = moveableName(obj) end
             if name and name ~= "" and name ~= "null" and name ~= "IsoObject" then
-                return obj, name
+                named = named + 1
+                only, onlyName = obj, name
             end
         end
     end
+    if named == 1 then return only, onlyName end
     -- Pass 3: corpses, by class name (the getCorpse / isCorpse flags vary)
     for i = 0, sz - 1 do
         local obj = worldGet(list, i)
@@ -1279,14 +1292,14 @@ end
 --- Name and icon for the target card.
 ---   - an inventory right-click: the first selected item's name and texture
 ---   - a world right-click: the first telling world object, else the floor
-function Registry.getTargetDisplay(target)
+function Registry.getTargetDisplay(target, actions)
     if not target then return "", nil end
 
-    -- a world right-click (a Java ArrayList)
+    -- a world right-click (a Java ArrayList); actions: the menu's top rows, when the caller has them
     if isJavaList(target) or isWorldTable(target) then
-        local obj, name = pickWorldObject(target)
+        local obj, name = pickWorldObject(target, actions)
         if obj and name then
-            local tex = safeCall(obj, "getTexture") or safeCall(obj, "getSprite")
+            local tex = (obj ~= true) and (safeCall(obj, "getTexture") or safeCall(obj, "getSprite")) or nil
             return name, tex
         end
         return ZeD.tr("IGUI_ContainerTitle_floor"), nil
