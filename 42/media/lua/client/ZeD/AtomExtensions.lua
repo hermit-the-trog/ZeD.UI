@@ -528,6 +528,14 @@ end
 function ZeD.Atoms.popCloseDraw(panel, x, y)
     local r = ZeD.Atoms.closeBoxRect(x, y, panel._popClose)
     panel._popClose = r
+    -- (QA Dec 1: on the first frame a surface shows, its body may not be drawn yet (a texture still loading, a face
+    -- placed a frame late), and the box floated alone over the world: the box waits three drawn frames after the
+    -- surface comes up, a gap of more than a quarter second between draws counting as coming up again)
+    local now = getTimestampMs and getTimestampMs() or 0
+    if not panel._popCloseAt or now - panel._popCloseAt > 250 then panel._popCloseN = 0 end
+    panel._popCloseAt = now
+    panel._popCloseN = (panel._popCloseN or 0) + 1
+    if panel._popCloseN < 3 then return r end
     local over = ZeD.Atoms.inCloseBox(r, panel:getMouseX(), panel:getMouseY())
     if over and panel.isMouseOver and not panel:isMouseOver() then over = false end
     ZeD.Atoms.drawCloseBox(panel, r.x, r.y, r.w, over)

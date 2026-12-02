@@ -59,7 +59,10 @@ local function panel()
     return p
 end
 local p = panel()
+-- (the box waits three drawn frames after a surface comes up: QA Dec 1, the box drew before its face)
 A.popCloseDraw(p, 0, 0)
+check("popCloseDraw: nothing drawn on the first frame", drawn[1] == nil)
+A.popCloseDraw(p, 0, 0); A.popCloseDraw(p, 0, 0)
 check("popCloseDraw keeps the rect on the panel", p._popClose and p._popClose.x == 0 and p._popClose.w == 26)
 check("popCloseDraw draws ZeD_Window's box, no wash off it", drawn[1] and drawn[1].size == 26 and drawn[1].hovered == false)
 p.mx, p.my = 5, 5

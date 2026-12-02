@@ -262,13 +262,19 @@ end
 --- the mod's art with no strip of its own (the director, Dec 1 2026). Returns its height.
 function ZeD_TIYLScreen:drawTitle(text)
     local T = ZeD.T
-    local h = T.titleBarH
-    local f, c = T.fontF1, T.textHead
+    -- (QA Dec 1: with the strip's fill gone, small dark print on the dark cork was hard to read: the heading is ZeD's
+    -- F4 in the mod's own heading colour, the warm gold it gives its title, straight on the art)
+    local f, c = T.fontF4, { r = 0.88, g = 0.75, b = 0.42, a = 1 }
+    local h = math.max(T.titleBarH, MM.fontH(f) + T.px(10))
     local t = ZeD.Atoms.truncateText(tostring(text or ""), f, self.width - T.px(40))
     self:drawText(t, math.floor((self.width - MM.textW(f, t)) / 2), math.floor((h - MM.fontH(f)) / 2), c.r, c.g, c.b, c.a or 1, f)
     return h
 end
-function ZeD_TIYLScreen:titleH() return ZeD.T.titleBarH end
+function ZeD_TIYLScreen:titleH()
+    local T = ZeD.T
+    local fh = (T.fontF4 and MM.fontH) and MM.fontH(T.fontF4) or 0
+    return math.max(T.titleBarH, fh + T.px(10))
+end
 
 --- A stop on the page that is a part of the mod's art (a postcard, a flyer, a job's cell): its spec, its hit box,
 --- and the controller's mark while it has the focus. extra: more of the spec's fields (help, row, col).

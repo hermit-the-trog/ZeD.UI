@@ -1059,6 +1059,7 @@ function J.openBook(pn, archive)
     if not bk:isReallyVisible() then
         bk:setVisible(true)
         bk:addToUIManager()
+        bk:setAlwaysOnTop(true)   -- (QA Dec 1: as the guide's book: a HUD button sat over the strip's Close at 1280x800)
         pcall(setGameSpeed, 0)
         pcall(function() bk._pausedMsg = UIManager.isShowPausedMessage(); UIManager.setShowPausedMessage(false) end)
     end
