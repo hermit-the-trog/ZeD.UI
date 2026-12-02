@@ -10,10 +10,13 @@
     -Lang CN (Dec 1 2026): the game's language set in options.ini for the run (put back after each size);
     -Only 4k or deck runs one size.
 #>
-param([switch]$Respawn, [string]$Lang = "", [string]$Only = "")
+param([switch]$Respawn, [string]$Lang = "", [string]$Only = "", [string]$Check = "", [string]$CheckTag = "")
 $Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"; $reg = "$Z\mods\ZeD-UI\ZeDUI\qa\regression"
 $script = $(if ($Respawn) { "tiyl_respawn.lua" } else { "tiyl_book.lua" }); $tag = $(if ($Respawn) { "tiylr" } else { "tiylb" })
 $name = $(if ($Respawn) { "tiyl_respawn" } else { "tiyl_book" })
+# (-Check tiyl_windows.lua -CheckTag tiylw, Dec 1 2026: another in-game check on the same throwaway save; not "-Script":
+# PowerShell names ignore case, and $script / $tag below would overwrite them)
+if ($Check) { $script = $Check; $tag = $CheckTag; $name = [IO.Path]::GetFileNameWithoutExtension($Check) }
 $modOpt = "$Z\Lua\ModOptions.ini"; $modKeep = [IO.File]::ReadAllBytes($modOpt)
 if (Get-Process ProjectZomboid64 -EA SilentlyContinue) { "STOP: the game runs"; exit 1 }
 $lk = (Get-Content "$Z\Lua\zedqa.lock" -Raw -EA SilentlyContinue); if ($lk -and $lk.Trim() -ne "free") { "STOP: lock $lk"; exit 1 }

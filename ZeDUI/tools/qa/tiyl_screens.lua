@@ -112,7 +112,10 @@ step(60, function()
     check(MM ~= nil and TIYL ~= nil and TIYL.Flow ~= nil and Z ~= nil and Z.pick ~= nil, "ZeD, This Is Your Life and ZeD's pages for it are loaded")
     say("screen " .. SW .. "x" .. SH)
     pcall(function() S.themeWas = opt("baseTheme"):getValue() end)
-    setTheme(1)
+    -- (the theme for the run: Dark; tiyl_screens_run.ps1 -Theme 3 makes a copy of this file with High contrast)
+    S.themeIdx = 1
+    S.themeKey = ({ "dark", "light", "hicon" })[S.themeIdx]
+    setTheme(S.themeIdx)
     SandboxVars.ThisIsYourLife = SandboxVars.ThisIsYourLife or {}
     for _, k in ipairs({ "EnableOriginTraits", "EnableScriptedStarts", "EnableSurvivorJournal", "EnableThisIsYourVoice",
                          "EnableMilestonePopups", "EnableCustomProfession", "EnableCustomAppearance" }) do
@@ -267,6 +270,14 @@ step(150, function()
         end
     end)
     say("custom profession " .. tostring(Z.customProfession()) .. ", custom appearance " .. tostring(Z.customAppearance()))
+    -- (Dec 1 2026, the TIYL pages in ZeD's Light colours: they swap ZeD.T for their own draw and put it back; outside
+    -- them, here on ZeD's Sandbox, the player's theme must hold)
+    local b = ZeD.T and ZeD.T.base
+    local lum = b and (0.3 * b.r + 0.59 * b.g + 0.11 * b.b) or -1
+    local want = S.themeKey or "dark"
+    local okT = (want == "light") or (want == "dark" and lum < 0.35) or (want == "hicon" and lum < 0.2)
+    check(okT and tostring(ZeD.currentBase) == want, "after the board, ZeD's own windows keep the player's theme (" .. want .. ")",
+        string.format("currentBase %s, base luminance %.2f", tostring(ZeD.currentBase), lum))
 end)
 step(40, function() shot("sandbox_this_is_your_life") ; local w = win("sandbox"); if w then w:next() end end)
 
