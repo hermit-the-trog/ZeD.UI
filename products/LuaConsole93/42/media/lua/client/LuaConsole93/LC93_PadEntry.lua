@@ -1,6 +1,6 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/LC93_PadEntry.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the controller's way in: a slice on the game's Back button
+-- Lua Console 93 Professional Edition 1.0.1: the controller's way in: a slice on the game's Back button
 -- wheel, where ZeD-GUI has a slice on its own wheel.
 -- Written by ZeDUI/tools/products/build_luaconsole93.py. Do not edit it here: change the tool and build
 -- again.

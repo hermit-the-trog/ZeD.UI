@@ -1,6 +1,6 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/LC93_FocusPaint.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's ZeD_FocusPaint.lua the console uses (28
+-- Lua Console 93 Professional Edition 1.0.1: the parts of ZeD-GUI's ZeD_FocusPaint.lua the console uses (28
 -- of its 32 statements).
 -- Made from ZeD-GUI's 42/media/lua/client/ZeD/ZeD_FocusPaint.lua by
 -- ZeDUI/tools/products/build_luaconsole93.py. Do not edit it here: change ZeD-GUI's file and build again.

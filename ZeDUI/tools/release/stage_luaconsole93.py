@@ -35,7 +35,7 @@ Q = chr(34)
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--item", default=ITEM_ID, help="the Workshop item id (0 = create a new item)")
-    ap.add_argument("--note", default="1.0.0: first release.", help="the change note")
+    ap.add_argument("--note", default="1.0.1: on the game's 42.23, the help and messages name the folder the files are in, Zomboid/mod_storage/luaconsole93 (Zomboid/Lua before 42.23).", help="the change note")
     ap.add_argument("--visibility", default="2", help="0 public, 1 friends, 2 private, 3 unlisted")
     a = ap.parse_args()
 

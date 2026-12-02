@@ -58,7 +58,7 @@ NAME = "Lua Console 93 Professional Edition"   # mod.info, the Workshop page, th
 SHORT = "Lua Console 93"                        # the window's title and the log's "[Lua Console 93]" lines
 MOD_ID = "LuaConsole93"                         # mod id, mod folder, media/.../LuaConsole93/ paths, file names
 TABLE = "LC93"                                  # the global table, the classes (LC93_<Class>), the keys (UI_LC93_*)
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 ZED_MOD_ID = "ZeD_UI"                           # ZeD-GUI's mod id: with it on, its console is used
 ZED_NAME = "ZeD-GUI"
 

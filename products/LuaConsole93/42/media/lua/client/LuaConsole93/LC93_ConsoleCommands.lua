@@ -1,6 +1,6 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/LC93_ConsoleCommands.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the server command list, who may use each, and sending one.
+-- Lua Console 93 Professional Edition 1.0.1: the server command list, who may use each, and sending one.
 -- Made from ZeD-GUI's 42/media/lua/client/ZeD/ZeD_ConsoleCommands.lua by
 -- ZeDUI/tools/products/build_luaconsole93.py. Do not edit it here: change ZeD-GUI's file and build again.
 -- ============================================================================================================

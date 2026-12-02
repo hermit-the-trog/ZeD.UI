@@ -1,4 +1,4 @@
-# In-game check: Lua Console 93 Professional Edition (1.0.0)
+# In-game check: Lua Console 93 Professional Edition (1.0.1)
 
 What it is: ZeD-GUI's Lua console as a mod of its own, built from ZeD-GUI's files by
 `ZeDUI/tools/products/build_luaconsole93.py` into `products/LuaConsole93`. Mod id `LuaConsole93`, debug mode only.
@@ -52,7 +52,7 @@ listing ZeD_UI): this check uses a copy, `LC93-QA`.
    Start-Process -FilePath 'E:\Project Zomboid\SteamApps\common\ProjectZomboid\ProjectZomboid64.exe' -ArgumentList '-debug -nosteam' -WorkingDirectory 'E:\Project Zomboid\SteamApps\common\ProjectZomboid'
    ```
 3. Main menu, Mods: Lua Console 93 Professional Edition is listed with design's box art (the "LUA 93" icon and the
-   retail box poster, from `ZeDUI/art/lua_console_93/`), version 1.0.0, and is the only mod on. The main menu is the game's own (no ZeD-GUI desk).
+   retail box poster, from `ZeDUI/art/lua_console_93/`), version 1.0.1, and is the only mod on. The main menu is the game's own (no ZeD-GUI desk).
 4. Continue LC93-QA. Press the game's console key (Toggle Lua Console; the backquote by default). Expected: a window
    titled "Lua Console 93", Dark with the PZ Teal accent, the page strip at the left (Log, Commands, Help), the
    filters (KIND / MOD / FILE), the search, the log, the line with its Scratchpad keycap, the band (Export, Copy,
@@ -122,7 +122,7 @@ ZeD-GUI from the repo (`Zomboid/mods/ZeD-UI`, beta 12) and Lua Console 93 staged
 - [ ] `luaconsole93_sim.lua` 0 failed; `kahlua_guard.py --path products/LuaConsole93/42/media/lua` PASS; the five
       console sims of ZeD-GUI 0 failed.
 - [ ] `products/LuaConsole93/42/mod.info`: name Lua Console 93 Professional Edition, id LuaConsole93, modversion
-      1.0.0, versionMin 42.17.0, url empty, poster.png, icon.png and LICENSE.txt beside it, no require= line.
+      1.0.1, versionMin 42.17.0, url empty, poster.png, icon.png and LICENSE.txt beside it, no require= line.
 - [ ] The pictures are design's latest export: `products/LuaConsole93/workshop/preview.png`, `42/poster.png` and
       `42/icon.png` are the bytes of `ZeDUI/art/lua_console_93/` (the sim checks it; a re-export needs a build).
 - [ ] No "beta" anywhere a player reads: the window, mod.info, README.txt, workshop_description.bbcode, the

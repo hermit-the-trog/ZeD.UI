@@ -1,6 +1,6 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/LC93_PadGlyphs.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's ZeD_PadGlyphs.lua the console uses (39 of
+-- Lua Console 93 Professional Edition 1.0.1: the parts of ZeD-GUI's ZeD_PadGlyphs.lua the console uses (39 of
 -- its 51 statements).
 -- Made from ZeD-GUI's 42/media/lua/client/ZeD/ZeD_PadGlyphs.lua by
 -- ZeDUI/tools/products/build_luaconsole93.py. Do not edit it here: change ZeD-GUI's file and build again.

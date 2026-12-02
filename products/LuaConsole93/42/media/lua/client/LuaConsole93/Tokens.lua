@@ -1,6 +1,6 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/Tokens.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the parts of ZeD-GUI's Tokens.lua the console uses (67 of its
+-- Lua Console 93 Professional Edition 1.0.1: the parts of ZeD-GUI's Tokens.lua the console uses (67 of its
 -- 108 statements).
 -- Made from ZeD-GUI's 42/media/lua/shared/ZeD/Tokens.lua by ZeDUI/tools/products/build_luaconsole93.py. Do
 -- not edit it here: change ZeD-GUI's file and build again.

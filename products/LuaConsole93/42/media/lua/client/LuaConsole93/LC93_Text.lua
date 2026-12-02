@@ -1,6 +1,6 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/LC93_Text.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the text: the game's own fonts for every role, and its text
+-- Lua Console 93 Professional Edition 1.0.1: the text: the game's own fonts for every role, and its text
 -- manager with the measures kept. It stands in for ZeD-GUI's Scale.lua text layer, which draws in Fira by
 -- replacing the game's font list. The palette (Tokens.lua) loads it first: it measures the font heights as it
 -- is made.

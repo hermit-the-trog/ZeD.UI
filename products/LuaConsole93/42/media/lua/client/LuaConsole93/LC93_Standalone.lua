@@ -1,6 +1,6 @@
 -- LuaConsole93/42/media/lua/client/LuaConsole93/LC93_Standalone.lua
 -- ============================================================================================================
--- Lua Console 93 Professional Edition 1.0.0: the game's own pad keyboard and chat where ZeD-GUI has its own,
+-- Lua Console 93 Professional Edition 1.0.1: the game's own pad keyboard and chat where ZeD-GUI has its own,
 -- and the window's borders one design unit thick (ZeD-GUI's TextScale.lua does that for all its classes).
 -- Written by ZeDUI/tools/products/build_luaconsole93.py. Do not edit it here: change the tool and build
 -- again.

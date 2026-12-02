@@ -1,4 +1,4 @@
-Lua Console 93 Professional Edition 1.0.0
+Lua Console 93 Professional Edition 1.0.1
 A Lua console for Project Zomboid Build 42, for mod makers. Debug mode only.
 
 WHAT IT IS
