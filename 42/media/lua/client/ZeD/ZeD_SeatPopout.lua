@@ -475,11 +475,14 @@ function ZeD_SeatPopout:layout(plan)
     local sh = T.hair
     local w = math.max(cabW + 2 * sideW, stripW) + sh
     local cabX = math.floor((w - sh - cabW) / 2)
-    local cabY = 0
+    -- (the director, Dec 1 2026: a pop-out has a close box. ZeD_Window's, over the cabin's top-left corner, clear of
+    -- the seats, the cells and the hand; the cabin stands under it: AtomExtensions popClose*)
+    local cabY = ZeD.Atoms.popCloseLid()
     local below = cabY + cabH + (plan.rear and (gapOut + cell) or 0)
     local stripY = below + T.px(STRIP_GAP)
     local h = stripY + stripH + sh
     g.cab = { x = cabX, y = cabY, w = cabW, h = cabH }
+    g.close = { x = cabX, y = 0 }
     g.strip = { x = math.floor((w - sh - stripW) / 2), y = stripY, w = stripW, h = stripH, rowH = rowH,
                 name = name, why = why, dot = dot, prompts = prompts, help = help }
     -- the places' hits, the keycaps' centres and the cells (panel px)
@@ -690,6 +693,7 @@ function ZeD_SeatPopout:prerender()
         self:drawCell(r, on, shift)
     end
     self:drawStrip()
+    ZeD.Atoms.popCloseDraw(self, g.close.x, g.close.y)
 end
 
 -- ---------------------------------------------------------------------------
@@ -705,6 +709,7 @@ end
 
 function ZeD_SeatPopout:onMouseDown(x, y)
     if not self:getIsVisible() then return true end
+    if ZeD.Atoms.popCloseDown(self, x, y) then return true end   -- (the close box: it closes on the release)
     local h = self:hitAt(x, y)
     if h and h.seat then self:useSeat(h.seat - 1); return true end
     if h and h.door then self:exitSeat(h.door - 1); return true end
@@ -722,6 +727,9 @@ end
 function ZeD_SeatPopout:onMouseMoveOutside(dx, dy) self:onMouseMove(dx, dy) end
 
 function ZeD_SeatPopout:onMouseUp(x, y)
+    local shut, held = ZeD.Atoms.popCloseUp(self, x, y)
+    if shut then self:close(); return true end
+    if held then return true end
     local d = self._drag
     if d then
         self._drag = nil
@@ -735,6 +743,8 @@ function ZeD_SeatPopout:onMouseUp(x, y)
     return true
 end
 function ZeD_SeatPopout:onMouseUpOutside(x, y)
+    local _, held = ZeD.Atoms.popCloseUp(self, x, y)
+    if held then return true end   -- (a press on the close box let go off it: nothing)
     if self._drag then return self:onMouseUp(x, y) end
     return true
 end

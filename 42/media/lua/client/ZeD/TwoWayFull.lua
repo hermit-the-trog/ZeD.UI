@@ -285,16 +285,20 @@ function ZeD_TwoWayFull:prerender()
     local stripH = PG.stripH()
     local gap = T.px(3)                                         -- (the design: 3u between the face and its strip)
     local fw, fh = des.w * k, des.h * k
+    -- (the director, Dec 1 2026: a pop-out has a close box. ZeD_Window's, over the face's top-left corner, so it is
+    -- clear of every face's controls and words; the face stands under it: AtomExtensions popClose*)
+    local A = ZeD.Atoms
+    local lid = A.popCloseLid()
     local w = fw + sh
-    local h = fh + sh + gap + stripH
+    local h = lid + fh + sh + gap + stripH
     self:place(w, h)
     local tex = des.plate and TW.plateTex(des.plate)
-    if tex then self:drawTextureScaled(tex, sh, sh, fw, fh, SHADOW_A, 0, 0, 0)
-    else self:drawRect(sh, sh, fw, fh, SHADOW_A, 0, 0, 0) end
+    if tex then self:drawTextureScaled(tex, sh, lid + sh, fw, fh, SHADOW_A, 0, 0, 0)
+    else self:drawRect(sh, lid + sh, fw, fh, SHADOW_A, 0, 0, 0) end
     local joy = self.joyfocus ~= nil
     self._fid = joy and self.focusId or nil          -- (the object cards' faces ask card._fid and card:focusOf)
     self._hoverFid = (not joy) and self._hover or nil
-    local hits, st = D.drawFace(self, 0, 0, k, { dev = self.dev, pid = pid, des = des, focusId = joy and self.focusId or nil,
+    local hits, st = D.drawFace(self, 0, lid, k, { dev = self.dev, pid = pid, des = des, focusId = joy and self.focusId or nil,
         hoverId = (not joy) and self._hover or nil, pressId = self._press and self._press.id or nil, own = true,
         grabId = (joy and self:knobGrabbed()) and self.focusId or nil })
     self._hits = hits or {}
@@ -304,7 +308,8 @@ function ZeD_TwoWayFull:prerender()
         local order = D.focusOrder and D.focusOrder(self._hits, k) or TW.readingOrder(self._hits, k)
         if order[1] then self.focusId = order[1].id end
     end
-    local sy = fh + sh + gap
+    local sy = lid + fh + sh + gap
+    A.popCloseDraw(self, 0, 0)
     if joy then PG.drawStrip(self, 0, sy, fw, self:padItems())
     else
         local ml = self:mouseLine()   -- (nothing under the pointer: no strip; its room stays so the face does not jump)
@@ -354,6 +359,7 @@ end
 -- MOUSE: a control is pressed (a knob's left half turns it down); anything else drags the face
 -- ---------------------------------------------------------------------------
 function ZeD_TwoWayFull:onMouseDown(x, y)
+    if ZeD.Atoms.popCloseDown(self, x, y) then return true end   -- (the close box: it closes on the release)
     local D = self.drv or TW
     local h = TW.hitAt(self._hits, x, y)
     if h then
@@ -382,6 +388,9 @@ end
 function ZeD_TwoWayFull:onMouseMoveOutside(dx, dy) self:onMouseMove(dx, dy) end
 
 function ZeD_TwoWayFull:onMouseUp(x, y)
+    local shut, held = ZeD.Atoms.popCloseUp(self, x, y)
+    if shut then self:close(); return true end
+    if held then return true end
     local d = self._drag
     if d then
         self._drag = nil
@@ -403,6 +412,8 @@ function ZeD_TwoWayFull:onMouseUp(x, y)
     return true
 end
 function ZeD_TwoWayFull:onMouseUpOutside(x, y)
+    local _, held = ZeD.Atoms.popCloseUp(self, x, y)
+    if held then return true end   -- (a press on the close box let go off it: nothing)
     if self._drag then return self:onMouseUp(x, y) end
     self._press = nil
     return true

@@ -127,9 +127,7 @@ function ZeD_Window:closeRect()
     local cb = self._closeBtnRect
     if not cb then return nil end
     local T = ZeD.T
-    local sz = T.closeBoxSz
-    cb.x, cb.y, cb.w, cb.h = T.sp.sm, math.floor((self:titleBarHeight() - sz) / 2), sz, sz
-    return cb
+    return ZeD.Atoms.closeBoxRect(T.sp.sm, math.floor((self:titleBarHeight() - T.closeBoxSz) / 2), cb)
 end
 
 -- The window box at the right end of the title bar: the close box's size and look, three
@@ -1733,7 +1731,7 @@ function ZeD_Window:_watchBoxes()
     -- Close box hit-testing (absolute coords, same pattern as grow box)
     if self._closeBtnRect and not self._closeOnRod then
         local cb = self:closeRect()
-        local inside = mx >= cb.x and mx <= cb.x + cb.w and my >= cb.y and my <= cb.y + cb.h
+        local inside = ZeD.Atoms.inCloseBox(cb, mx, my)   -- (the pop-outs' close boxes test the same way: AtomExtensions)
         if inside and not self:pointerOn() then inside = false end
         self._closeHover = inside
         if down then

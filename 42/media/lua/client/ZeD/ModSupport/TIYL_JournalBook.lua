@@ -58,6 +58,11 @@ local TAB_ART_R, TAB_CAP, CUT, TAB_BASE, TAB_CAPV = 1426, 14, 1378, 1360, 14
 local TOP = 34          -- room left over the book for the game's "Game Paused" box (as the guide's book)
 local ART_TOP = 70      -- the cover's top edge on the art (above it the art is empty)
 local STRIP_Y = 955     -- the strip's top on the art's scale
+-- (the director, Dec 1 2026: "Anything that pops out as its own thing needs a closing box, an X box." ZeD_Window's
+-- close box on the cover's top-left corner: the cover's edges are art x 146 and y 76 with a rounded corner about 25
+-- px round, and (158, 88) is the first solid point on its diagonal; from there the box keeps clear of the pages' words,
+-- which start at LEFT_X, TOP_Y)
+local CLOSE_AT = { x = 158, y = 88 }
 
 -- the inks: the mod's hand ink and its printed brown, and a rule line; all solid
 local INK = { r = 0.27, g = 0.14, b = 0.07 }
@@ -853,6 +858,7 @@ function ZeD_TIYLBook:prerender()
     self:placeFigure(player)
     self:drawTabs()
     self:drawStrip()
+    ZeD.Atoms.popCloseDraw(self, math.floor(self:ax(CLOSE_AT.x)), math.floor(self:ay(CLOSE_AT.y)))
     -- (the controller lands on the page's first stop; a stop gone from the page gives way to the first)
     if self.joyfocus then
         local found = false
@@ -960,6 +966,7 @@ function ZeD_TIYLBook:onMouseDown(x, y)
     for _, tb in ipairs({ self.titleBox, self.bodyBox }) do
         if tb and tb._entry and tb._entry:isFocused() then tb._entry:unfocus() end
     end
+    if ZeD.Atoms.popCloseDown(self, x, y) then return true end   -- (the close box: it closes on the release)
     local b = self:hitStrip(x, y)
     if b then
         -- (a greyed button takes no press)
@@ -978,13 +985,16 @@ function ZeD_TIYLBook:onMouseDown(x, y)
     return true
 end
 function ZeD_TIYLBook:onMouseUp(x, y)
+    local shut, held = ZeD.Atoms.popCloseUp(self, x, y)
+    if shut then J.closeBook(self.playerNum); return true end
+    if held then return true end
     local down = self._down
     self._down = nil
     local b = self:hitStrip(x, y)
     if down and b and down == "btn:" .. b then self:press(b) end
     return true
 end
-function ZeD_TIYLBook:onMouseUpOutside() self._down = nil end
+function ZeD_TIYLBook:onMouseUpOutside(x, y) ZeD.Atoms.popCloseUp(self, x, y); self._down = nil end
 -- the wheel turns the list under the pointer a row at a time
 function ZeD_TIYLBook:onMouseWheel(del)
     local mx, my = self:getMouseX(), self:getMouseY()

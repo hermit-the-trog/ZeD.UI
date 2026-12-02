@@ -490,6 +490,65 @@ function ZeD.Atoms.drawCloseBox(panel, x, y, size, hovered)
     end
 end
 
+-- ---------------------------------------------------------------------------
+-- THE CLOSE BOX'S RECT AND HIT (ZeD_Window's title bar and every pop-out ask these, so the boxes stay alike)
+-- closeBoxRect(x, y, r)  the box at (x, y): T.closeBoxSz square, read fresh (the scale and the text size move it);
+--                        r is filled and returned (a new table when nil)
+-- inCloseBox(r, mx, my)  the point on the box, its edges included (ZeD_Window's title-bar test)
+-- ---------------------------------------------------------------------------
+function ZeD.Atoms.closeBoxRect(x, y, r)
+    local sz = ZeD.T.closeBoxSz
+    r = r or {}
+    r.x, r.y, r.w, r.h = x, y, sz, sz
+    return r
+end
+
+function ZeD.Atoms.inCloseBox(r, mx, my)
+    if not (r and mx and my) then return false end
+    return mx >= r.x and mx <= r.x + r.w and my >= r.y and my <= r.y + r.h
+end
+
+-- ---------------------------------------------------------------------------
+-- A POP-OUT'S CLOSE BOX (the director, Dec 1 2026: "All of our own appliance faces and books. Anything that pops
+-- out as its own thing needs a closing box, an X box."). A surface that stands on its own with no title bar (a
+-- machine's face, the car radio, the siren controller, the seat pop-out, the books) wears ZeD_Window's close box:
+-- the same drawing (drawCloseBox), size and hit test (closeBoxRect, inCloseBox). A mouse target only: B and Escape
+-- still close as they did. The surface keeps the box's rect on itself (_popClose) and asks:
+--   popCloseDraw(panel, x, y)  each frame, where the box is (panel px): draws it, the pointer's wash on it
+--   popCloseDown(panel, x, y)  a press: true when it is on the box (the box holds it; the caller returns true)
+--   popCloseUp(panel, x, y)    the release: closes, held. closes when the press and the release were both on the
+--                              box (the caller then runs its own close path); held when the press was the box's
+--                              (the caller returns without doing anything else with the release)
+--   popCloseLid()              the room a frameless face leaves over itself for the box: the box and a 3u gap
+-- ---------------------------------------------------------------------------
+function ZeD.Atoms.popCloseLid()
+    return ZeD.T.closeBoxSz + ZeD.T.px(3)
+end
+
+function ZeD.Atoms.popCloseDraw(panel, x, y)
+    local r = ZeD.Atoms.closeBoxRect(x, y, panel._popClose)
+    panel._popClose = r
+    local over = ZeD.Atoms.inCloseBox(r, panel:getMouseX(), panel:getMouseY())
+    if over and panel.isMouseOver and not panel:isMouseOver() then over = false end
+    ZeD.Atoms.drawCloseBox(panel, r.x, r.y, r.w, over)
+    return r
+end
+
+function ZeD.Atoms.popCloseDown(panel, x, y)
+    if ZeD.Atoms.inCloseBox(panel._popClose, x, y) then
+        panel._popCloseHeld = true
+        return true
+    end
+    return false
+end
+
+function ZeD.Atoms.popCloseUp(panel, x, y)
+    local held = panel._popCloseHeld == true
+    panel._popCloseHeld = nil
+    if not held then return false, false end
+    return ZeD.Atoms.inCloseBox(panel._popClose, x, y), true
+end
+
 -- NOTE: drawStatusDot lives in Atoms.lua — signature: (panel, x, y, color, size).
 -- A string-based version here once shadowed the Atoms version, and every caller
 -- (they pass color tables) silently rendered dim/hollow. Don't re-add one;
