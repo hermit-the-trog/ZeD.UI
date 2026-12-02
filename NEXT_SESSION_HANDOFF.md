@@ -31,7 +31,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 ## What comes next
 
 - This Is Your Life goes up with the next Unstable build, once Hermit approves the change note and gives the go.
-- On This Is Your Life's ID record at 1280x800, ZeD's Looks rows are cut; it waits for Hermit's call.
+- The cut Looks rows on This Is Your Life's ID record at 1280x800 are fixed (1598b28b9); QA to confirm. QA is also
+  to commit its This Is Your Life reports.
 
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
   the change note and gives the go.
@@ -63,7 +64,6 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Set required items on Steam (Add/Remove Required Items; the dialog doesn't open for Claude's clicks), and press
   Upload in the game's Workshop window for a new item (Claude's mouse doesn't reach the game).
 - Answer the open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4.
-- Call the cut Looks rows on This Is Your Life's ID record at 1280x800.
 
 Decided: `SUCCESSORS` stays empty for 1.0 (Hermit, Nov 30). Under LICENSE section 5, an abandoned project with no one
 named passes to everyone under the GPL.

@@ -22,7 +22,8 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 **Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`. Main
 also runs on the Pre-Release 42.23.0 RC1 (below).
-**Last change on main:** Dec 1 2026, This Is Your Life support in ZeD's parts (59b4a58a6 to 1e9b0c15f); not uploaded.
+**Last change on main:** Dec 1 2026, the Looks rows fit This Is Your Life's ID record at 1280x800 (1598b28b9, merged
+f8cff34da); not uploaded.
 
 ## On main since Unstable 3, not uploaded
 
@@ -38,12 +39,14 @@ motion. Everything is in `42/media/lua/client/ZeD/ModSupport/` and does nothing 
   so K, the journal item and the archive all open ZeD's book.
 - The mod's voice lines go to ZeD's speech bubble (`TIYL_Voice.lua`), and its actions read their own label in the
   action bar (`AB.modLabelKeys` in `ZeD_ActionBar.lua`).
-- QA passed it in game at 4K and 1280x800, in Chinese, after a death and in safe mode, per Build [check: QA's
-  `2026-12-01_tiyl_*` reports are not committed yet, and the main menu pages' report is not on disk]. The reports on
-  disk: the book 27 of 27 at both sizes; the respawn path 30 of 30 at 4K, safe mode included. The 1280x800 respawn run
-  on disk is from just before QA's blocker fix (c77bb5b21) and failed there.
-- Hermit's call: ZeD's Game Paused notice shows over both books, the Survival Guide and this journal.
-- Open, Hermit to call: on the ID record at 1280x800, ZeD's Looks rows are cut (the Shoes "Type" list reads "Long S...").
+- QA passed it in game, per QA's word to Build: the new-character pages 80 of 80 at 4K and 1280x800, the respawn path
+  30 of 30 at 4K with safe mode, the book 27 of 27 at both sizes and rechecked at 1280x800 in Chinese [check: QA's
+  `2026-12-01_tiyl_*` reports, the pages' and the passing 1280x800 respawn run among them, are not committed yet].
+- Game Paused: Hermit's answer is to keep ZeD's paused notice over both books, the Survival Guide and this journal,
+  as it already works.
+- Fixed, QA to confirm: on the ID record at 1280x800 ZeD's Looks rows were cut (the Shoes "Type" list read "Long
+  S..."). The clothing row now shares its width (`ZeD_MainMenuLooks.lua`), `drawRows` in `ZeD_MainMenuOptions.lua`
+  takes a host's `labelShare`, and `TIYL_Looks.lua` gives its clothing box a 30% label column (1598b28b9).
 
 ## 1.0.1 Unstable 3, on the Unstable item since Dec 1
 
