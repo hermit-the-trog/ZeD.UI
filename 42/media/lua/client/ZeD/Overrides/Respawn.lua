@@ -31,7 +31,8 @@
 -- respawning player's controller goes to that screen as it shows.
 --
 -- This Is Your Life (ModSupport/ThisIsYourLife.lua): its hidden town opens
--- the Hometown window here too, as on a new game; Random never picks that
+-- the mod's corkboard here too (and its jobs, trait form and ID record after
+-- it), full screen over the desk, as on a new game; Random never picks that
 -- town or a "with player" place, and says so when there is nothing to pick.
 --
 -- Play: the monitor switches off (the CRT's squeeze to a line and a dot, the
@@ -66,8 +67,9 @@ local MM = ZeD.MainMenu
 
 -- the game's respawn screens with a ZeD window, and the view each lands on
 local SCREENS = { { "mapSpawnSelect", "spawn" }, { "charCreationProfession", "traits" }, { "charCreationMain", "looks" } }
--- (tiyl: This Is Your Life's Hometown window, there when that support is loaded)
-local VIEWS = { spawn = true, traits = true, looks = true, tiyl = true }
+-- (tiyl, tiylJobs, tiylTraits, tiylLooks: This Is Your Life's full-screen pages, there when that support is loaded;
+-- ModSupport/ThisIsYourLife.lua)
+local VIEWS = { spawn = true, traits = true, looks = true, tiyl = true, tiylJobs = true, tiylTraits = true, tiylLooks = true }
 -- every screen of the game's that can show (the one without a ZeD window first)
 local ALL = { "coopUserName", "mapSpawnSelect", "charCreationProfession", "charCreationMain" }
 local OFF = -20000   -- the game's panel waits here, off the screen, while the desk shows

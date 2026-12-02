@@ -6,7 +6,7 @@
 -- Play and every Back, a second controller's "Add new player", the server name step, Random, a refused spawn, safe mode
 -- before and during, the keys and the controller, and reads back what the game was asked to do (setPlayerMouse /
 -- setPlayerJoypad, the spawn point, the death screen). Since the review (Nov 7): the controller on the server name step
--- after Back, This Is Your Life's Hometown window on the respawn desk (ModSupport/ThisIsYourLife.lua over a stand-in of
+-- after Back, This Is Your Life's corkboard on the respawn desk (ModSupport/ThisIsYourLife.lua over a stand-in of
 -- the mod), Escape and B with no window up, Random with nothing to land on, the CRT switch-off before the character is
 -- made, a name typed and entered on Looks, and the pop-ups' room. What it can't show is the drawing, the 3D figure, the
 -- map, and the engine's own focus and pause: CHECK_respawn_20261107.md, in the game.
@@ -679,7 +679,7 @@ do
     c:cancel()
 end
 
-section("This Is Your Life on Restart: the Hometown window, and Random never lands on the mod's town")
+section("This Is Your Life on Restart: the corkboard, and Random never lands on the mod's town")
 -- the mod, as far as ModSupport/ThisIsYourLife.lua reads it (the real mod is Workshop 3773911887)
 getActivatedMods = function() return jlist({ "ThisIsYourLife" }) end
 local TIYL_REGION = { name = "This Is Your Life", points = { unemployed = { { posX = 7, posY = 7 } } } }
@@ -697,14 +697,14 @@ TIYL.Flow = {
 }
 CORE.setSelectedMap = noop
 dofile(ROOT .. "42/media/lua/client/ZeD/ModSupport/ThisIsYourLife.lua")
-MM.addView("tiyl", "tiylWin", function() return View:new("tiyl") end)   -- (a stand-in window; the real page's Next and Back run below)
+MM.addView("tiyl", "tiylWin", function() return View:new("tiyl") end)   -- (a stand-in for the board; its Back and pick, ZeD.TIYL's, run below)
 TOWNS[#TOWNS + 1] = TIYL_REGION
 reset()
 PLAYERS = { [0] = { dead = true } }
 local dead2 = deathScreen(0)
 restart(dead2)
 c = coop()
-check("the respawn desk builds the Hometown window", MM.root and MM.root.tiylWin ~= nil)
+check("the respawn desk builds the corkboard", MM.root and MM.root.tiylWin ~= nil)
 local ti
 for i, e in ipairs(c.mapSpawnSelect.listbox.items) do if e.item.region == TIYL_REGION then ti = i end end
 check("the mod's town is in the respawn list", ti ~= nil)
@@ -718,17 +718,17 @@ check("Random never lands on the mod's town", SPAWN == "Riverside, KY", SPAWN)
 traitsBack()
 ZombRand = function(n) return 0 end
 check("back on Spawn", MM.view == "spawn", MM.view)
--- the mod's town: the Hometown window on the monitor (it was an empty monitor with no way out)
+-- the mod's town: the corkboard (it was an empty monitor with no way out)
 ZeD_MMSpawn.next(setmetatable({ sel = ti }, ZeD_MMSpawn))
-check("the mod's town opens the Hometown window", MM.view == "tiyl" and MM.activeWindow() == MM.root.tiylWin, MM.view)
+check("the mod's town opens the corkboard", MM.view == "tiyl" and MM.activeWindow() == MM.root.tiylWin, MM.view)
 check("Escape there is the window's (a window shows)", R.deskKeys() and ZeD.EscapeTakers.respawn() == true and MM.root.tiylWin.esc == 1)
--- the real Hometown page's Back, then its Next
-ZeD_MMHometown.back(setmetatable({ sel = 1 }, ZeD_MMHometown))
-check("Hometown's Back: the town list", MM.view == "spawn", MM.view)
+-- the board's Back, then a postcard picked and This is your life (ZeD.TIYL.leaveBoard / ZeD.TIYL.pick)
+ZeD.TIYL.leaveBoard()
+check("the board's Back: the town list", MM.view == "spawn", MM.view)
 ZeD_MMSpawn.next(setmetatable({ sel = ti }, ZeD_MMSpawn))
 SPAWN = nil
-local okH, errH = pcall(ZeD_MMHometown.next, setmetatable({ sel = 1 }, ZeD_MMHometown))
-check("Hometown's Next: no error", okH, errH)
+local okH, errH = pcall(ZeD.TIYL.pick, "origin", "riverside")
+check("the board's pick: no error", okH, errH)
 check("the hometown was handed to the mod", TIYL.PendingOriginId == "riverside", tostring(TIYL.PendingOriginId))
 check("the respawn screen's own Next: the mod's town to the game", SPAWN == "This Is Your Life", tostring(SPAWN))
 check("Traits on the desk", MM.view == "traits", MM.view)
