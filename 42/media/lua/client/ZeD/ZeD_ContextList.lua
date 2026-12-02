@@ -90,10 +90,15 @@ end
 local function rowsOf(items)
     local rows, last = {}, nil
     for _, def in ipairs(items) do
+      -- (the director, Dec 1 2026: blank rows: an option or heading with no words (a mod's spacer, an empty title)
+      -- is left out; a row nobody can read is nothing to choose)
+      local nm = def and def.name ~= nil and tostring(def.name):gsub("%s", "") or ""
+      if nm ~= "" then
         local g = groupOf(def)
         if last and g ~= last then rows[#rows + 1] = { sep = true } end
         rows[#rows + 1] = { def = def }
         last = g
+      end
     end
     return rows
 end
@@ -158,7 +163,14 @@ end
 
 function ZeD_ContextList:open()
     self._ctx.open = true
-    local top = { items = self._ctx.actions, head = not self.noHead }
+    -- (the director, Dec 1 2026: some menus showed a blank heading row: a target with no name to give gets no heading)
+    local headOn = not self.noHead
+    if headOn and not self.headText then
+        local ok, name = pcall(function() return (ZeD.ContextMenu.Registry.getTargetDisplay(self._ctx.target)) end)
+        name = ok and name and tostring(name):gsub("^%s+", ""):gsub("%s+$", "") or ""
+        if name == "" then headOn = false end
+    end
+    local top = { items = self._ctx.actions, head = headOn }
     top.rows = rowsOf(top.items)
     self:_measure(top, top.head)
     local x, y = self._anchorX, self._anchorY
