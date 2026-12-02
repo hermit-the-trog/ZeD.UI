@@ -1,0 +1,2 @@
+# ZeDUI/tools/qa/ki5_look_van.txt  (Dec 2 2026, QA): ONLY through ki5_look_run.ps1 (a throwaway save).
+ki5_look.lua | ki5l | timeout=300
