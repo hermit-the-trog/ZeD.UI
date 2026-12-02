@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Benteng Penyihir",
     "UI_ZeD_TIYL_Title": "Kampung halaman",
     "UI_ZeD_TIYL_TownDesc": "This Is Your Life: pilih kampung halaman, dengan trait asalnya, atau kisah poster, di halaman berikutnya.",
+    "UI_ZeD_TIYLJ_Wilderness": "Alam liar",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Hapus catatan ini? Tidak dapat dibatalkan.",
     "UI_ZeD_ModDesc": "Perombakan total UI untuk Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Tak ada hasil",

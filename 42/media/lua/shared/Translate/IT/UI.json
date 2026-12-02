@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Rocca del mago",
     "UI_ZeD_TIYL_Title": "Città natale",
     "UI_ZeD_TIYL_TownDesc": "Questa è la tua vita: scegli una città natale, con il suo tratto d'origine, o una storia da poster, nella pagina successiva.",
+    "UI_ZeD_TIYLJ_Wilderness": "La natura selvaggia",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Eliminare questa voce? Non si può annullare.",
     "UI_ZeD_ModDesc": "Rifacimento totale dell'interfaccia per Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Nessun risultato",

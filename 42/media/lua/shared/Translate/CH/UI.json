@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "巫師城堡",
     "UI_ZeD_TIYL_Title": "家鄉",
     "UI_ZeD_TIYL_TownDesc": "This Is Your Life：在下一頁選擇一個家鄉（附帶出身特質）或一個海報故事。",
+    "UI_ZeD_TIYLJ_Wilderness": "荒野",
+    "UI_ZeD_TIYLJ_DeleteAsk": "刪除這則日記？此操作無法復原。",
     "UI_ZeD_ModDesc": "Project Zomboid 的全套介面改造",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "沒有結果",

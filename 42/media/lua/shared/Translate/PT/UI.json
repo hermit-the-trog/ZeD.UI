@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Torre do mago",
     "UI_ZeD_TIYL_Title": "Cidade natal",
     "UI_ZeD_TIYL_TownDesc": "This Is Your Life: escolhe uma cidade natal, com o teu traço de origem, ou uma história de cartaz na página seguinte.",
+    "UI_ZeD_TIYLJ_Wilderness": "A natureza selvagem",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Apagar esta entrada? Não é possível anular.",
     "UI_ZeD_ModDesc": "Reformulação total da interface de Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Sem resultados",

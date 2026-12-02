@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Čarodějova věž",
     "UI_ZeD_TIYL_Title": "Rodné město",
     "UI_ZeD_TIYL_TownDesc": "Tohle je tvůj život: na další stránce vyber rodné město s jeho traitem původu nebo příběh z plakátu.",
+    "UI_ZeD_TIYLJ_Wilderness": "Divočina",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Smazat tento záznam? Nelze to vrátit zpět.",
     "UI_ZeD_ModDesc": "Úplná přestavba rozhraní pro Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Žádné výsledky",

@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Varázsló erődje",
     "UI_ZeD_TIYL_Title": "Szülőváros",
     "UI_ZeD_TIYL_TownDesc": "This Is Your Life: válassz szülővárost a származási tulajdonságával, vagy plakáttörténetet a következő oldalon.",
+    "UI_ZeD_TIYLJ_Wilderness": "A vadon",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Törlöd ezt a bejegyzést? Nem vonható vissza.",
     "UI_ZeD_ModDesc": "Teljes felületátalakítás a Project Zomboidhoz",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Nincs találat",

@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Twierdza czarodzieja",
     "UI_ZeD_TIYL_Title": "Rodzinne miasto",
     "UI_ZeD_TIYL_TownDesc": "To jest twoje życie: wybierz rodzinne miasto z jego cechą pochodzenia albo historię z plakatu na następnej stronie.",
+    "UI_ZeD_TIYLJ_Wilderness": "Dzicz",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Usunąć ten wpis? Nie można tego cofnąć.",
     "UI_ZeD_ModDesc": "Całkowita przebudowa interfejsu Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Brak wyników",

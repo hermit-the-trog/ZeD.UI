@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "ปราการพ่อมด",
     "UI_ZeD_TIYL_Title": "บ้านเกิด",
     "UI_ZeD_TIYL_TownDesc": "This Is Your Life: เลือกบ้านเกิดพร้อมคุณลักษณะต้นกำเนิด หรือเรื่องราวจากโปสเตอร์ ในหน้าถัดไป",
+    "UI_ZeD_TIYLJ_Wilderness": "ป่าเถื่อน",
+    "UI_ZeD_TIYLJ_DeleteAsk": "ลบบันทึกนี้หรือไม่? ไม่สามารถย้อนกลับได้",
     "UI_ZeD_ModDesc": "ปรับปรุงอินเทอร์เฟซทั้งหมดสำหรับ Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "ไม่พบผลลัพธ์",

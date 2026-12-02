@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Donjon du sorcier",
     "UI_ZeD_TIYL_Title": "Ville natale",
     "UI_ZeD_TIYL_TownDesc": "This Is Your Life : choisissez une ville natale, avec son trait d'origine, ou une histoire d'affiche, sur la page suivante.",
+    "UI_ZeD_TIYLJ_Wilderness": "La nature sauvage",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Supprimer cette entrée ? Impossible de revenir en arrière.",
     "UI_ZeD_ModDesc": "Refonte totale de l'interface de Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Aucun résultat",

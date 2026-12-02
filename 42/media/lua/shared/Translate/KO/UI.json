@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "마법사의 성채",
     "UI_ZeD_TIYL_Title": "고향",
     "UI_ZeD_TIYL_TownDesc": "This Is Your Life: 다음 페이지에서 출신 특성이 있는 고향 또는 포스터 이야기를 고르십시오.",
+    "UI_ZeD_TIYLJ_Wilderness": "황야",
+    "UI_ZeD_TIYLJ_DeleteAsk": "이 기록을 삭제할까요? 되돌릴 수 없습니다.",
     "UI_ZeD_ModDesc": "Project Zomboid 전면 UI 개편",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "결과 없음",
