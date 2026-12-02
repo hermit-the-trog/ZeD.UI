@@ -635,13 +635,19 @@ function ZeD_TIYLBook:drawTabs()
     for i, p in ipairs(PAGES) do
         local r = { x = self:ax(TAB.x), y = self:ay(TAB.y[i]), w = self:au(TAB.w), h = self:au(TAB.h), page = i }
         self._tabs[i] = r
-        local s = self:fit(getText(p.key), F1, r.w - self:au(8))
-        local tw = ZeD.TM:MeasureStringX(F1, s)
-        local tx, ty = r.x + (r.w - tw) / 2, r.y + (r.h - fh(F1)) / 2
+        -- (QA Dec 1: MILESTONES was cut at 4K: a word too long for the tab steps down a face before it is cut)
+        local word, room = getText(p.key), r.w - self:au(8)
+        local f = F1
+        for _, cand in ipairs({ F1, ZeD.T.fontF3, ZeD.T.fontF5 }) do
+            if cand then f = cand; if ZeD.TM:MeasureStringX(cand, word) <= room then break end end
+        end
+        local s = self:fit(word, f, room)
+        local tw = ZeD.TM:MeasureStringX(f, s)
+        local tx, ty = r.x + (r.w - tw) / 2, r.y + (r.h - fh(f)) / 2
         local on = i == self.page
-        self:text(s, tx, ty, F1, on and INK or DIM)
+        self:text(s, tx, ty, f, on and INK or DIM)
         -- (the open tab: its word in the ink with a solid rule under it; no wash)
-        if on then self:drawRect(tx, ty + fh(F1) + 2, tw, math.max(2, math.floor(2 * self._s)), 1, INK.r, INK.g, INK.b) end
+        if on then self:drawRect(tx, ty + fh(f) + 2, tw, math.max(2, math.floor(2 * self._s)), 1, INK.r, INK.g, INK.b) end
     end
 end
 

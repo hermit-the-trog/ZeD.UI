@@ -63,11 +63,13 @@ J.word = word
 --- the mod writes "<month> <day>, <year>", so a day number, a comma and a space come right before the year.
 function J.fixYear(s)
     if type(s) ~= "string" then return s end
-    -- (%d+, ) is the day and its comma; (%d+) the year. gsub calls the function for each date found.
-    return (s:gsub("(%d+, )(%d+)", function(day, year)
+    -- (QA Dec 1: the game's Lua, Kahlua, hands a gsub function only the FIRST capture, so the year came in nil
+    -- and every page with a date failed. The whole match is taken with no captures and split inside.)
+    return (s:gsub("%d+, %d+", function(m)
+        local day, year = m:match("^(%d+, )(%d+)$")
         local y = tonumber(year)
-        if y and y < 1000 then return day .. tostring(y + 1993) end
-        return day .. year
+        if day and y and y < 1000 then return day .. tostring(y + 1993) end
+        return m
     end))
 end
 
