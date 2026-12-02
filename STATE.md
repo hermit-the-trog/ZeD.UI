@@ -57,9 +57,16 @@ version; branch `lc93-storage-wording`, merged). On 42.23 its help and messages 
 `Zomboid/mod_storage/luaconsole93`; on 42.22 still `Zomboid/Lua`. ZeD-GUI's own console does the same with
 `Zomboid/mod_storage/zed_ui`, through `ZeD.ConsoleScratch.folder()` and `.where()` in `ZeD_ConsoleScratch.lua`. The
 product's README and Workshop text name both folders. It is the product's first rebuild since Nov 13, so it also carries
-ZeD's shared window parts as they are now. QA's in-game check is still to come; the upload waits for Hermit's go.
+ZeD's shared window parts as they are now. Since 4c6456691, on 42.23 its files go through the game's per-mod storage
+(`getModStorage()`, `L.fileWriter` / `L.fileReader` in the console log), so the game no longer logs a "calls
+getFileWriter" line for it, in the product or in ZeD-GUI's own console. QA passed it on 42.23: alone 8 of 8 (after
+4c6456691), with ZeD-GUI in both load orders 9 of 9 (just before it) [check: QA's `2026-12-01_lc93_*` reports are not
+committed yet]. The gallery has six new shots at the game's 26 px font in the West Point kitchen
+(`ZeDUI/workshop/luaconsole93/`), waiting on Hermit. The upload waits for his go.
 Still saying `Zomboid/Lua` on 42.23: ZeD-GUI's own setup and Mods reset strings (`UI_ZeD_Welcome_HelpSave`, `_Saved`,
-`_NoFile`, `UI_ZeD_Mods_Files*`, `_AskReset*`, `_SayReset`), left for Build.
+`_NoFile`, `UI_ZeD_Mods_Files*`, `_AskReset*`, `_SayReset`), left for Build. ZeD-GUI's own old file calls (the split
+view switch in `Atoms.lua`, QABridge, `ZeD_Messages`) still get the game's getFileWriter line on 42.23, also left for
+Build.
 
 ## 1.0.1 Unstable 3, on the Unstable item since Dec 1
 
