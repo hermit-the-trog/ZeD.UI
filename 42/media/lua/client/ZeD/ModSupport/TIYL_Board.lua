@@ -262,7 +262,8 @@ function ZeD_TIYLBoard:chooseAnother()
     if self.map then self.map.zedGoal = { key = "all" }; self.map.zedShownKey = nil end
 end
 
-function ZeD_TIYLBoard:confirm() if self.sel then Z.pick("origin", self.sel.id) end end
+-- (QA Dec 1: named confirmCard: the shared page's self.confirm field, the asking state, hid a method named confirm)
+function ZeD_TIYLBoard:confirmCard() if self.sel then Z.pick("origin", self.sel.id) end end
 
 function ZeD_TIYLBoard:openPosters()
     if isClient() or self.sel or #self:posterList() == 0 then return end
@@ -290,7 +291,7 @@ function ZeD_TIYLBoard:back()
     if self.sel then self:chooseAnother(); return end
     Z.leaveBoard()
 end
-function ZeD_TIYLBoard:enter() if self.sel and not self.posters then self:confirm() end end
+function ZeD_TIYLBoard:enter() if self.sel and not self.posters then self:confirmCard() end end
 
 -- ---------------------------------------------------------------------------
 -- DRAWING
@@ -344,7 +345,7 @@ function ZeD_TIYLBoard:render()
     elseif self.sel then
         btns = { Z.btn("back", getText("UI_TIYL_Common_Back"), function() Z.leaveBoard() end),
                  Z.btn("choose", getText("UI_TIYL_Origin_ChooseDifferent"), function() self:chooseAnother() end),
-                 Z.btn("confirm", getText("UI_TIYL_Origin_ThisIsYourLife"), function() self:confirm() end, "primary") }
+                 Z.btn("confirm", getText("UI_TIYL_Origin_ThisIsYourLife"), function() self:confirmCard() end, "primary") }
     else
         btns = { Z.btn("back", getText("UI_TIYL_Common_Back"), function() Z.leaveBoard() end) }
         if not isClient() then btns[2] = Z.btn("posters", getText("UI_TIYL_Origin_Posters"), function() self:openPosters() end) end
