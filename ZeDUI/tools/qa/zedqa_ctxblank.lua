@@ -58,10 +58,16 @@ local function auditMenu(label)
     if not check(m ~= nil and m.Type == "ZeD_ContextList" and m._levels and m._levels[1], label .. ": ZeD's list menu opens", tostring(m and m.Type)) then return end
     local top = m._levels[1]
     local nm = nil
-    pcall(function() nm = (R.getTargetDisplay(m._ctx.target)) end)
+    pcall(function() nm = (R.getTargetDisplay(m._ctx.target, m._ctx.actions)) end)   -- (as the list asks, with its rows: 6709b29c7)
     local headOk = (not top.head) or not blank(nm)
     check(headOk, label .. ": no heading without words", "heading " .. tostring(top.head) .. ", name '" .. tostring(nm) .. "'")
     check(not (top.head and codeName(nm)), label .. ": the heading is words, not a code name", "'" .. tostring(nm) .. "'")
+    -- (Dec 1 2026, Build: a world menu is headed by its first object row with a submenu; a generic group must not be
+    -- taken for the thing clicked)
+    local generic = { [getText("ContextMenu_Gardening") or "Gardening"] = true, ["Gardening"] = true, ["Extended 3D Placement"] = true,
+                      [getText("ContextMenu_Grab") or "Grab"] = true, ["Grab"] = true, ["Build"] = true, ["Craft"] = true, ["Disassemble"] = true }
+    check(not (top.head and generic[tostring(nm)]), label .. ": the heading is not a generic group", "'" .. tostring(nm) .. "'")
+    if label == "bare ground" then check(not top.head or tostring(nm) == getText("IGUI_ItemCat_Ground") or tostring(nm) == "Ground", "bare ground: headed by the ground", "'" .. tostring(nm) .. "'") end
     local srcBlank = 0
     for _, d in ipairs(m._ctx.actions or {}) do if blank(d.name) then srcBlank = srcBlank + 1 end end
     local bad, names = audit(top, label)
