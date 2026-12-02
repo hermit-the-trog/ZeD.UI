@@ -1244,6 +1244,23 @@ local function pickWorldObject(list, actions)
                          or ZeD.tr("UI_ZeD_Target_Survivor"))
         end
     end
+    -- Pass 1a (QA Dec 1: a car's menu had nothing to name it, then the game's untranslated "Vehicle" row named it): a car on the clicked square heads the menu with its
+    -- name as the game writes it ("Chevalier Dart"), as the simple dash's heading does
+    for i = 0, sz - 1 do
+        local o = worldGet(list, i)
+        local sq = o and safeCall(o, "getSquare")
+        local car = sq and safeCall(sq, "getVehicleContainer")
+        if car then
+            local key = nil
+            pcall(function() local sc = car:getScript(); key = sc:getCarModelName() or sc:getName() end)
+            local nm = key and getTextOrNull and getTextOrNull("IGUI_VehicleName" .. tostring(key)) or nil
+            if not nm and key and tostring(key):find("Burnt") then
+                nm = getTextOrNull("IGUI_VehicleName" .. (tostring(key):gsub("Burnt", "")))
+            end
+            if nm and tostring(nm) ~= "" then return car, tostring(nm) end
+            break
+        end
+    end
     -- Pass 1b (QA Dec 1: a neighbour's name, "Egg", and a mod's group, "Extended 3D Placement", headed menus about
     -- something else): the heading is the first of the menu's top rows that names an object on the square, matched
     -- against each object's names: its own, its code name read as words ("IsoHutch" Hutch, "ButcherHook" Butcher
@@ -1300,23 +1317,6 @@ local function pickWorldObject(list, actions)
                 local nm = tostring(def.name)
                 if known[string.lower((nm:gsub("%s", "")))] then return true, nm end
             end
-        end
-    end
-    -- Pass 1c (QA Dec 1: a car's menu had nothing to name it): a car on the clicked square heads the menu with its
-    -- name as the game writes it ("Chevalier Dart"), as the simple dash's heading does
-    for i = 0, sz - 1 do
-        local o = worldGet(list, i)
-        local sq = o and safeCall(o, "getSquare")
-        local car = sq and safeCall(sq, "getVehicleContainer")
-        if car then
-            local key = nil
-            pcall(function() local sc = car:getScript(); key = sc:getCarModelName() or sc:getName() end)
-            local nm = key and getTextOrNull and getTextOrNull("IGUI_VehicleName" .. tostring(key)) or nil
-            if not nm and key and tostring(key):find("Burnt") then
-                nm = getTextOrNull("IGUI_VehicleName" .. (tostring(key):gsub("Burnt", "")))
-            end
-            if nm and tostring(nm) ~= "" then return car, tostring(nm) end
-            break
         end
     end
     -- Pass 2: a named object, only when it is the one named thing on the square (else a neighbour's name could
