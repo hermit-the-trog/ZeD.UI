@@ -279,6 +279,12 @@ function ZeD_MMLooks:rowHeight(r, cw)
         r._per = per   -- (Nov 15 2026, punch list 239: the D-pad's Up and Down step a line of this many)
         return math.max(T.px(ROW_H), lines * (T.px(SW) + T.px(SW_GAP)) + T.px(10))
     end
+    -- (names over the controls, labelAbove: a clothing row's fabric box takes a line of its own under the item's)
+    if r.kind == "cloth" and self.labelAbove then
+        local tex = false
+        for _, k in ipairs(clothCols(r)) do if k == "tex" then tex = true end end
+        if tex then return T.px(ROW_H) + T.px(24) + T.px(6) end
+    end
     return ZeD_MMOptions.rowHeight(self, r, cw)
 end
 
@@ -351,6 +357,17 @@ function ZeD_MMLooks:drawControl(r, cx, ry, cw, rh, rowId, clip)
         local avail = math.min(T.px(280), cw) - (tint and (T.px(TINT_W) + T.px(8)) or 0) - (tex and T.px(8) or 0)
         if tex and avail - texW < T.px(80) then texW = math.max(T.px(36), math.floor(avail * 0.4)) end
         local iw = math.max(T.px(40), avail - (tex and texW or 0))
+        -- (names over the controls, labelAbove: the item box and its tint across the row's width, the fabric box on
+        -- a line under them; QA Dec 1, This Is Your Life's ID record at 1280x800 cut the item names short)
+        local texX, texY = nil, by
+        if self.labelAbove then
+            by = ry + math.floor((T.px(ROW_H) - bh) / 2)
+            iw = math.max(T.px(40), cw - (tint and (T.px(TINT_W) + T.px(8)) or 0))
+            if tex then
+                texX, texY = cx, by + bh + T.px(6)
+                texW = math.min(cw, T.px(TEX_W) * 2)
+            end
+        end
         -- (Nov 15 2026, punch list 238: on a controller the focused row's chosen control wears a 1u frame, as the
         -- pointer's does; each control's place is kept so A opens its list or palette there)
         local padCol = (MM.gamepad() and self:focusedRow() == r) and self:clothCol(r) or nil
@@ -381,9 +398,13 @@ function ZeD_MMLooks:drawControl(r, cx, ry, cw, rh, rowId, clip)
             x = x + sw + T.px(8)
         end
         if tex then
-            self:drawBox(r.tex, x, by, texW, bh, rowId .. ":tex", clip)
-            r._texAt = { x = ax + x, y = ay + by, w = texW, h = bh }
-            if padCol == "tex" then ring(x, texW) end
+            local tx = texX or x
+            self:drawBox(r.tex, tx, texY, texW, bh, rowId .. ":tex", clip)
+            r._texAt = { x = ax + tx, y = ay + texY, w = texW, h = bh }
+            if padCol == "tex" then
+                local o = T.px(2)
+                ZeD.Atoms.frame(self, tx - o, texY - o, texW + 2 * o, bh + 2 * o, T.textHead)
+            end
         end
         return
     end

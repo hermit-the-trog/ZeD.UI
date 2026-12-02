@@ -15,6 +15,9 @@
 --               frame and buttons, the band at the foot (Back to assessment, Filed records, New applicant, File
 --               record and begin), the controller's walk and mark.
 -- The mod's fourth box (its buttons on the record) stays as art: the buttons are in ZeD's band at the foot.
+-- Over the record everything draws in ZeD's Light colors with no list well or figure well of ZeD's (the director,
+-- Dec 1 2026: the art has its own backgrounds); the drop-down boxes, swatches and name fields keep Light's own
+-- faces. The band at the foot draws in the player's theme.
 --
 -- Controller: as ZeD's Looks window: the D-pad walks the rows of both boxes, the figure's buttons and the band; A
 -- takes a row (a list, a swatch, a tick); LB / RB turn the figure; X New applicant; Y Filed records; B Back.
@@ -49,6 +52,7 @@ function ZeD_TIYLLooks:new()
     o.kind = "tiylLooks"
     o.tiylFull = true      -- (ThisIsYourLife.lua: pop-ups and the wheel use the whole screen)
     o.scrolls = { a = 0, b = 0 }
+    o.onArt = true         -- (no list well or figure well of ZeD's over the record: MM.ui.insetBox)
     return o
 end
 
@@ -102,18 +106,38 @@ function ZeD_TIYLLooks:drawPart(key, x, y, w, h, rows)
     local mine = self.focusId
     local f = tostring(mine or "")
     -- (drawRows marks the row whose stop is "orow:<n>": this list's own stop, under the name drawRows gives it)
-    if f:sub(1, #pre) == pre then self.focusId = "orow:" .. f:sub(#pre + 1)
+    -- (the clothing row's control under the pad, ZeD_MMLooks:clothCol, is kept against the focus's name: renamed with
+    -- it both ways, or the two names reset it every frame and Right never left the item box: QA Dec 1)
+    if f:sub(1, #pre) == pre then
+        self.focusId = "orow:" .. f:sub(#pre + 1)
+        if self._clothFor == f then self._clothFor = self.focusId end
     elseif f:sub(1, 4) == "orow" then self.focusId = nil end
     local kind = self.kind
     self.kind = kind .. key            -- (the list's pointer boxes and scroll bar by their own names)
     self.scroll = self.scrolls[key] or 0
     local n0 = #self._specs
-    -- (the clothing box is narrow on the record: its short slot names take less of the row, the controls more)
-    self.labelShare = (key == "b") and 0.30 or nil
+    -- (the clothing box is narrow on the record. QA Dec 1, 1280x800: a fixed 30 percent name column cut the slot names
+    -- and left the item names cut too. The name column is now as wide as the longest slot name in this language
+    -- (measured) when the controls still have room beside it; else each name stands on its own line over its row's
+    -- controls, which then take the row's whole width: ZeD_MMOptions.drawRows' labelAbove)
+    self.labelShare, self.labelAbove = nil, nil
+    if key == "b" then
+        local T = ZeD.T
+        local f2 = T.fontF2
+        local inner = w - T.px(2) - T.sp.scrollbarW
+        local longest = 0
+        for _, r in ipairs(rows) do
+            if r.kind ~= "header" and r.label then longest = math.max(longest, MM.textW(f2, tostring(r.label))) end
+        end
+        local lw = longest + T.px(30)
+        if inner > 0 and inner - lw - T.px(22) >= T.px(260) then self.labelShare = lw / inner else self.labelAbove = true end
+    end
     ZeD_MMOptions.drawRows(self, x, y, w, h, rows, nil, false)
-    self.labelShare = nil
+    self.labelShare, self.labelAbove = nil, nil
     self.scrolls[key] = self.scroll
     self.kind = kind
+    -- (a clothing row that took the focus during the draw, or kept it, goes back under the list's own name)
+    if self._clothFor ~= nil and self._clothFor == self.focusId and self.focusId ~= mine then self._clothFor = mine end
     self.focusId = mine
     local L = self._list
     self._boxes = self._boxes or {}
@@ -169,7 +193,8 @@ function ZeD_TIYLLooks:prerender()
             e:setVisible(false)
         end
     end
-    self:buildFoot()
+    -- (the band and its name field off the art, in the player's own theme)
+    Z.inPlayer(self.buildFoot, self)
 end
 
 -- the band: ZeD's Looks window's, in the mod's words for its buttons; its questions as ZeD's
@@ -234,5 +259,8 @@ function ZeD_TIYLLooks:wheel(del)
     return false
 end
 function ZeD_TIYLLooks:onMouseWheel(del) return MM.wheel(del) end
+
+-- (drawn in ZeD's Light colors over the mod's art, the foot in the player's theme: TIYL_Screen.lua's Z.inLight)
+Z.lightPage(ZeD_TIYLLooks)
 
 MM.addView("tiylLooks", "tiylLooksWin", function() return ZeD_TIYLLooks:new() end)

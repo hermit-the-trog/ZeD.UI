@@ -10,7 +10,9 @@
 --   the foot          ZeD's band of keycap buttons, the default one rightmost (MM.band), with a line of the mod's
 --                     words at its left, and under it the help line: the controller's buttons while a controller is
 --                     in use (ZeD's button pictures), else what the button under the pointer does
---   a list            ZeD's inset list box (rows, the selection wash, the scroll bar) in a box of the mod's art
+--   a list            ZeD's list (rows, the selection wash, the scroll bar) in a box of the mod's art, on its paper
+--   Light             all of it over the art in ZeD's Light colors, with no background of ZeD's own (Z.inLight);
+--                     the foot in the player's theme
 --   the controller    the D-pad walks every stop on the page by place (ZeD_MMWindow's walk, ZeD.SpatialNav),
 --                     A presses, B goes back one step; the player's Controller highlight marks the stop
 --   the pointer       the desk's: hit boxes laid while drawing, answered on release (MM.pointer)
@@ -25,7 +27,6 @@ local Z = ZeD and ZeD.TIYL
 if not (Z and Z.modOn and Z.modOn()) then return end
 
 local MM = ZeD.MainMenu
-local UI = MM.ui
 
 -- the colour of the mod's printed and written words on its paper (its own ink, from TIYLProfessionSelect)
 Z.INK = { r = 0.16, g = 0.145, b = 0.12 }
@@ -42,6 +43,74 @@ function Z.tex(path)
         _tex[path] = t
     end
     return t or nil
+end
+
+-- ---------------------------------------------------------------------------
+-- THE LIGHT THEME OVER THE ART (the director, Dec 1 2026: "The graphics have their own backgrounds. Can we remove our
+-- background and just have the text? And in this case, it needs to be the light theme.")
+-- Everything ZeD draws on the mod's art draws in ZeD's Light colors, whatever the player's theme: each page's
+-- prerender and render run with ZeD.T swapped to a Light table (Z.inLight) and put back after, also when the draw
+-- fails (pcall, the error passed on once the table is back). The band and help line at the page's foot draw in the
+-- player's own theme (Z.inPlayer, inside the swap). The Light table is a copy of the shared one (its sizes, fonts and
+-- px closure) with Light's colors written over it by ZeD.buildColors, the way a split view player's own table is
+-- built (ZeD.Tfor); the player's accent and status set are kept. Nothing of the player's settings changes.
+-- ---------------------------------------------------------------------------
+local _outer = nil   -- the table in use before the swap, while a page draws in Light (nil: no swap)
+local _light = nil   -- { S = the shared table it was built from, L = the Light table }
+
+--- ZeD's Light colors on the shared table's sizes: built once per shared table (a new theme or text size makes a new
+--- shared table, and so a new Light one). The shared table itself when the player is on Light.
+function Z.lightT()
+    local S = ZeD._sharedT or ZeD.T
+    if not S or not ZeD.buildColors then return nil end
+    if S.baseKey == "light" then return S end
+    if _light and _light.S == S then return _light.L end
+    local L = {}
+    for k, v in pairs(S) do L[k] = v end
+    ZeD.buildColors(L, "light", S.accentKey, S.statusKey, nil)
+    _light = { S = S, L = L }
+    return L
+end
+
+-- the table to put back: the one in use before, or the new shared table when a theme was applied during the draw
+local function putBack(prev)
+    local S = ZeD._sharedT
+    if S and prev ~= S and (prev == nil or prev.themeGen ~= S.themeGen) then ZeD.T = S else ZeD.T = prev end
+end
+
+--- Run fn(...) with ZeD.T on the Light table, and put the table in use back after, also when fn fails (the error is
+--- raised again once the table is back). Nested calls keep the outer swap.
+function Z.inLight(fn, ...)
+    if _outer ~= nil then return fn(...) end
+    local L = Z.lightT()
+    if not L or L == ZeD.T then return fn(...) end
+    local prev = ZeD.T
+    _outer = prev
+    ZeD.T = L
+    local ok, err = pcall(fn, ...)
+    _outer = nil
+    putBack(prev)
+    if not ok then error(err) end
+end
+
+--- Inside Z.inLight: run fn(...) in the player's own table (the page's foot), then back to Light. Outside it: fn(...).
+function Z.inPlayer(fn, ...)
+    local outer = _outer
+    if outer == nil then return fn(...) end
+    local L = ZeD.T
+    _outer = nil
+    ZeD.T = outer
+    local ok, err = pcall(fn, ...)
+    _outer = outer
+    ZeD.T = L
+    if not ok then error(err) end
+end
+
+--- A page class drawn in Light: its prerender and render each run inside Z.inLight.
+function Z.lightPage(cls)
+    local pre, ren = cls.prerender, cls.render
+    if pre then cls.prerender = function(self) Z.inLight(pre, self) end end
+    if ren then cls.render = function(self) Z.inLight(ren, self) end end
 end
 
 --- A picture drawn turned by angle degrees about its middle (the mod's tilted postcards and flyers: still pictures,
@@ -91,6 +160,7 @@ function ZeD_TIYLScreen:new(kind)
     o.blocksBelow = true   -- (MM.pointer: nothing of the desk under the page answers through it)
     o.tiylFull = true      -- (ThisIsYourLife.lua: pop-ups and the wheel use the whole screen)
     o.isZeDWindow = true   -- (the focus mark and the help line find their window by it)
+    o.onArt = true         -- (ZeD's list boxes draw no well or frame over the mod's art: MM.ui.insetBox)
     return o
 end
 
@@ -148,8 +218,13 @@ function Z.btn(id, text, fn, variant, disabled, help)
 end
 
 --- The foot: ZeD's band at the page's foot (buttons right-aligned, the main one last; ask is the mod's line at its
---- left: a question with plain = false), and the help line under it.
+--- left: a question with plain = false), and the help line under it. It sits off the art at the screen's foot, so it
+--- draws in the player's own theme (Z.inPlayer), not the Light the page draws in.
+local footNow
 function ZeD_TIYLScreen:drawFoot(buttons, ask, plain)
+    Z.inPlayer(footNow, self, buttons, ask, plain)
+end
+footNow = function(self, buttons, ask, plain)
     local T = ZeD.T
     local W, H = self.width, self.height
     local sh = self:stripH()
@@ -183,14 +258,11 @@ function ZeD_TIYLScreen:hoverHelp()
     return nil
 end
 
---- A title strip across the page's top with the mod's heading (only the board has one): ZeD's title bar look,
---- solid. Returns its height.
+--- The mod's heading across the page's top (only the board has one): ZeD's title bar's height and print, straight on
+--- the mod's art with no strip of its own (the director, Dec 1 2026). Returns its height.
 function ZeD_TIYLScreen:drawTitle(text)
     local T = ZeD.T
     local h = T.titleBarH
-    local s2 = T.surf2
-    self:drawRect(0, 0, self.width, h, 1, s2.r, s2.g, s2.b)
-    ZeD.Atoms.drawDividerH(self, 0, h - T.px(1), self.width, true)
     local f, c = T.fontF1, T.textHead
     local t = ZeD.Atoms.truncateText(tostring(text or ""), f, self.width - T.px(40))
     self:drawText(t, math.floor((self.width - MM.textW(f, t)) / 2), math.floor((h - MM.fontH(f)) / 2), c.r, c.g, c.b, c.a or 1, f)
@@ -212,11 +284,12 @@ function ZeD_TIYLScreen:artStop(id, x, y, w, h, fn, extra)
     return sp
 end
 
---- A ZeD list box in a box of the mod's art: rows { h, fn, sel, help, ... } drawn by drawRow(self, r, x, y, w, h,
+--- A ZeD list in a box of the mod's art: rows { h, fn, sel, help, ... } drawn by drawRow(self, r, x, y, w, h,
 --- onFocus) under the row's wash; a row with fn (or stop) is a controller stop. key names the list (its scroll).
+--- No well, frame or row lines of its own: the rows sit on the mod's paper (the director, Dec 1 2026); the chosen row's
+--- wash, the pointer's and the controller's mark still show.
 function ZeD_TIYLScreen:drawList(key, x, y, w, h, rows, drawRow)
     local T = ZeD.T
-    UI.insetBox(self, x, y, w, h)
     local vy, vh = y + T.px(1), h - T.px(2)
     local total = 0
     for _, r in ipairs(rows) do total = total + r.h end
@@ -247,8 +320,6 @@ function ZeD_TIYLScreen:drawList(key, x, y, w, h, rows, drawRow)
             local hot = (not gp) and r.fn ~= nil and not MM.ctx.open and mx >= x and mx < x + rw
                 and my >= math.max(ry, vy) and my < math.min(ry + r.h, vy + vh)
             local onFocus = MM.rowLook(self, x + T.px(1), ry, rw, r.h, r.sel, hot, focused, self)
-            local bd = T.border
-            self:drawRect(x + T.px(1), ry + r.h - T.px(1), rw, T.px(1), bd.a or 1, bd.r, bd.g, bd.b)
             drawRow(self, r, x + T.px(1), ry, rw, r.h, onFocus)
             if r.fn then
                 local cy = math.max(ry, vy)

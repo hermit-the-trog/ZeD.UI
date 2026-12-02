@@ -1692,14 +1692,21 @@ function ZeD_MMOptions:drawRows(x, y, w, h, rows, page, finding)
     local inner = w - T.px(2) - sbW
     local lw = math.floor(inner * (self.labelShare or LABEL_SHARE))   -- (a narrow host may ask for less: TIYL's ID record)
     local cx0 = x + T.px(1) + lw + T.px(12)
+    -- (labelAbove: each name on a line of its own over its controls, which take the row's whole width: a box too
+    -- narrow for a name column, This Is Your Life's ID record at 1280x800)
+    local above = self.labelAbove and true or false
+    if above then cx0 = x + T.px(26) end
     local tagsW = self.tagsW and self:tagsW() or 0   -- (room at the right for a row's tags: Sandbox in game)
     local cw = x + inner - T.px(10) - cx0 - tagsW
     -- layout pass
     local total = 0
     local room, lineH = lw - T.px(26), MM.fontH(T.fontF2) + T.px(2)
+    if above then room = inner - T.px(36) end
     for _, r in ipairs(rows) do
-        r._lab = labelLines(r, T.fontF2, room)
+        r._above = above and not (r.kind == "header" or r.kind == "note" or r.kind == "desc" or r.kind == "chord") or nil
+        r._lab = (not r._above) and labelLines(r, T.fontF2, room) or nil
         r._labX = r._lab and lineH or 0                     -- what the name's second line adds to the row
+        if r._above then r._labX = lineH + T.px(2) end      -- (or the name's own line over the controls)
         r._h = self:rowHeight(r, (r.kind == "note" or r.kind == "desc") and (inner - T.px(24)) or cw) + r._labX
         total = total + r._h
     end
@@ -1787,12 +1794,13 @@ function ZeD_MMOptions:drawRows(x, y, w, h, rows, page, finding)
                     label = r.chord:gsub("%+", " + ")
                 end
                 local ly = ry + math.floor((T.px(ROW_H) - MM.fontH(f2)) / 2)
+                if r._above then ly = ry + T.px(3) end
                 if r._lab then
                     -- a name too long for its column: on two lines, the row grown by the second
                     self:drawText(r._lab[1], lx, ly, tc.r, tc.g, tc.b, tc.a or 1, f2)
                     self:drawText(r._lab[2], lx, ly + r._labX, tc.r, tc.g, tc.b, tc.a or 1, f2)
                 else
-                    self:drawText(ZeD.Atoms.truncateText(label, f2, lw - T.px(26)), lx, ly, tc.r, tc.g, tc.b, tc.a or 1, f2)
+                    self:drawText(ZeD.Atoms.truncateText(label, f2, room), lx, ly, tc.r, tc.g, tc.b, tc.a or 1, f2)
                 end
                 -- the line under the name (Does nothing with ZeD active / Only ... / Game: where it lives)
                 local ul = underLine(r)
@@ -1811,10 +1819,14 @@ function ZeD_MMOptions:drawRows(x, y, w, h, rows, page, finding)
                 local crh = (r.kind == "tick" and #(r.control.options or {}) > 1) and T.px(ROW_H) or (ul and T.px(ROW_H) or (rh - r._labX))
                 -- a setting that does nothing with ZeD active: its control drawn, dimmed, and inert
                 self._inert = (r.moot or off) and true or false
-                self:drawControl(r, cx0, ry, cw, crh, rowId, clip)
+                if r._above then
+                    self:drawControl(r, cx0, ry + r._labX, cw, rh - r._labX, rowId, clip)
+                else
+                    self:drawControl(r, cx0, ry, cw, crh, rowId, clip)
+                end
                 self._inert = false
                 if self.drawRowTags then self:drawRowTags(r, x + inner - T.px(10), ry, crh) end
-                if r.moot or off then
+                if (r.moot or off) and not self.onArt then   -- (on a mod's art, onArt, no veil of ZeD's surface)
                     -- dim just the control (a drop-down's box, a bar and its number, else the row's control area)
                     local dw = cw
                     if r.kind == "combo" then dw = math.min(T.px(COMBO_W), cw)

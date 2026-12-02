@@ -93,6 +93,23 @@ local function HW()
     return _handFace or UIFont.Handwritten
 end
 local HW_LINE = 24   -- the handwriting's line height on the page, in the art's pixels
+-- The face a text box writes a ZeD role in (role: "fontF2", "fontF3"; s: the book's zoom, nil before its layout).
+-- (QA Dec 1: the diary's title stood far too large and was cut by its box. A text box is the game's own Java box: it
+-- draws its face at the face's native size, and ZeD's role faces are 64 px distance-field atlases zoomed at draw time,
+-- so a box given T.fontF2 wrote at 64 px. It takes the baked face nearest the role's px at the book's zoom
+-- (ZeD.Text.entryFontAt, the faces ZeD's own text boxes use). With the game's fonts standing in, ZeD.Text's
+-- fallback, the role face is a game font already drawn at its own size, and is kept.)
+local function boxFace(role, s)
+    local T = ZeD.T
+    local f = T and T[role]
+    local px = f and T.fontPx and T.fontPx[f]
+    local X = ZeD.Text
+    if not (px and X and X.entryFontAt) then return f or UIFont.Small end
+    local root = (ZeD.Scale and ZeD.Scale.root and ZeD.Scale.root()) or 1
+    if root <= 0 then root = 1 end
+    local ok, face = pcall(X.entryFontAt, px * (s or root) / root)
+    return (ok and face) or f
+end
 local function fh(font) return ZeD.TM:getFontHeight(font) end
 
 -- ---------------------------------------------------------------------------
@@ -133,8 +150,8 @@ function ZeD_TIYLBook:createChildren()
     self:addChild(m)
     self.figure = m
     -- the diary's title and text: ZeD text boxes in the mod's ink
-    self.titleBox = self:makeBox(1, 80, ZeD.T.fontF2)   -- (the director, Dec 1: F4 stood far too large on the page)
-    self.bodyBox = self:makeBox(128, 4000, HW())
+    self.titleBox = self:makeBox(1, 80, boxFace("fontF2"))   -- (the director, Dec 1: F4 stood far too large on the page)
+    self.bodyBox = self:makeBox(128, 4000, (HW() == UIFont.Handwritten) and HW() or boxFace("fontF3"))
 end
 
 -- a ZeD text box on the page: lines, the most characters, the face; the ink set here and kept (zedEntry off, so
@@ -180,10 +197,16 @@ function ZeD_TIYLBook:layout()
     self._hz = (hwH and hwH > 0) and math.min(1, HW_LINE * s / hwH) or 1
     -- (a text box cannot zoom its face: where the handwriting would be well over its line, the diary's text box
     -- writes in ZeD's F3 face instead)
+    -- (both boxes take a baked face at the book's zoom, boxFace: a role face of ZeD's would write at 64 px)
     local e = self.bodyBox and self.bodyBox._entry
     if e then
-        local want = (self._hz < 0.75 or HW() ~= UIFont.Handwritten) and ZeD.T.fontF3 or HW()
+        local want = (self._hz < 0.75 or HW() ~= UIFont.Handwritten) and boxFace("fontF3", s) or HW()
         if e._tiylFont ~= want then pcall(function() e:setFont(want) end); e._tiylFont = want end
+    end
+    local te = self.titleBox and self.titleBox._entry
+    if te then
+        local want = boxFace("fontF2", s)
+        if te._tiylFont ~= want then pcall(function() te:setFont(want) end); te._tiylFont = want end
     end
     local total = used * s + bandH
     self._ix = math.floor((sw - AW * s) / 2)
