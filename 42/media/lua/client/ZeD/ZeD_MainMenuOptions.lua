@@ -1690,7 +1690,7 @@ function ZeD_MMOptions:drawRows(x, y, w, h, rows, page, finding)
     local vy, vh = y + T.px(1), h - helpH - T.px(2)
     local sbW = T.sp.scrollbarW
     local inner = w - T.px(2) - sbW
-    local lw = math.floor(inner * LABEL_SHARE)
+    local lw = math.floor(inner * (self.labelShare or LABEL_SHARE))   -- (a narrow host may ask for less: TIYL's ID record)
     local cx0 = x + T.px(1) + lw + T.px(12)
     local tagsW = self.tagsW and self:tagsW() or 0   -- (room at the right for a row's tags: Sandbox in game)
     local cw = x + inner - T.px(10) - cx0 - tagsW
