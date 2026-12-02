@@ -11,8 +11,9 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 **Version:** 1.0.0, released Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.0.0` and
 `name=ZeD-GUI`. The corkboard note reads V1.0 / PLEASE / HELP / TRANSLATE (9a55f1622, Hermit, Nov 28).
 **Live on the Workshop, all Public since Nov 30 2026** (`release_1_0.py verify` matches all four, Build):
-- ZeD-GUI 1.0: item 3848838351, https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here.
-- ZeD-GUI [UNSTABLE]: the old beta item, 3824968485. It carries the same 1.0 build, its own animated cover with the
+- ZeD-GUI [STABLE] [v1.0]: item 3848838351, https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351.
+  README links here.
+- ZeD-GUI [UNSTABLE] [v1.0.13]: the old beta item, 3824968485. It now carries 1.0.13 (below), and has its own animated cover with the
   UNSTABLE tape (`ZeDUI/workshop/thumbnail/unstable_cover.py`, bcee2bbc5) and its short page
   (`ZeDUI/workshop/unstable_1.0.bbcode`), which links to 1.0. Players can subscribe to both but turn on only one in a
   playthrough. From the week after 1.0, new betas go here first (Hermit, Nov 30).
@@ -22,10 +23,11 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 **Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`. Main
 also runs on the Pre-Release 42.23.0 RC1 (below).
-**Last change on main:** Dec 1 2026, the Looks rows fit This Is Your Life's ID record at 1280x800 (1598b28b9, merged
-f8cff34da); not uploaded.
+**Last change on main:** Dec 1 2026, both ZeD items retitled with their versions (45ba5f1e4, Hermit's go).
+**Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
+to 1.0.13; the next Unstable build is 1.0.14. The sections below keep the names the builds were sent under.
 
-## On main since Unstable 3, not uploaded
+## On main since 1.0.13 (Unstable 3), not uploaded
 
 This Is Your Life support (Workshop 3773911887, mod id ThisIsYourLife), Hermit's direction (Dec 1): the mod's
 new-character screens keep the mod's layout, art and words, with ZeD's parts, fonts and controller scheme, and no
@@ -149,10 +151,10 @@ replaced it on Dec 1 (above).
   (4dc0c78ca), and `release_1_0.py verify` reads all four items Public with matching pages.
 - Dec 1: the 1.0 page file lists the 28 languages by their own names in place of "English and 27 more languages"
   (Hermit, 107436c35).
-- Dec 1, Hermit: a version is numbers and dots only (1.0.14), never "1.0.1 Unstable 3"; the steps are in DEVELOPING.md,
-  "The Unstable item". He also asked for the titles ZeD-GUI [STABLE] [v1.0] (3848838351) and ZeD-GUI [UNSTABLE]
-  [v1.0.14] (3824968485); Steam shows "ZeD-GUI [stable] [1.0]" and "ZeD-GUI [UNSTABLE]" until Build sends the rename
-  on his go.
+- Done Dec 1, Hermit's go: a version is numbers and dots only, never "1.0.1 Unstable 3" (DEVELOPING.md, "The Unstable
+  item"). Both titles now carry it: 3848838351 "ZeD-GUI [STABLE] [v1.0]" and 3824968485 "ZeD-GUI [UNSTABLE]
+  [v1.0.13]", a title-only update with `retitle.py` (45ba5f1e4); SteamCMD said Success and `release_1_0.py verify` reads
+  all four items Public and right with the new titles. `send_unstable.py` now takes the version and builds the title.
 
 ## What went up in 1.0
 

@@ -18,10 +18,10 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   1.0 stays as released for 42.22. What 42.23 refuses to mods, ZeD's
   answers (`ZeD.Compat` in `shared/ZeD/GameCompat.lua`, `ZeD.SaveAccess` in `client/ZeD/ZeD_SaveAccess.lua`) and the
   known limits are in STATE.md.
-- **1.0.1 Unstable 2, Dec 1:** on the Unstable item (tag `v1.0.1-unstable2`, 882eccbd0), with punch list 269, 273 to 277,
+- **1.0.12 (sent as 1.0.1 Unstable 2), Dec 1:** on the Unstable item (tag `v1.0.1-unstable2`, 882eccbd0), with punch list 269, 273 to 277,
   279 and 280 and the 42.23 Files tab, listed in STATE.md. QA passed it on 34c3b1ca4 and on f1bef9696; verify reads
   all four items Public and right.
-- **1.0.1 Unstable 3, Dec 1:** on the Unstable item (tag `v1.0.1-unstable3`, 6faffaee3) with 278, Pay your respects
+- **1.0.13 (sent as 1.0.1 Unstable 3), Dec 1, live now as ZeD-GUI [UNSTABLE] [v1.0.13]:** on the Unstable item (tag `v1.0.1-unstable3`, 6faffaee3) with 278, Pay your respects
   (In Memoriam), built from Hermit's approved mockup and checked by QA on 42.23 (bb8a7bd3e): a button on the death
   screen and a gravestone app on the desk, the reports kept outside the save. Details in STATE.md.
 - **On main, not uploaded:** This Is Your Life support in ZeD's parts (59b4a58a6 to 1e9b0c15f): the mod's
@@ -32,8 +32,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## What comes next
 
-- Rename both ZeD items on Steam to ZeD-GUI [STABLE] [v1.0] and ZeD-GUI [UNSTABLE] [v1.0.14] (Hermit, Dec 1); Build
-  sends it on his go. From now on a version is numbers and dots only (DEVELOPING.md, "The Unstable item").
+- The next Unstable build is 1.0.14 (`send_unstable.py <note> 1.0.14`). A version is numbers and dots only; the builds
+  sent as "1.0.1 Unstable 1" to "3" are 1.0.11 to 1.0.13 (DEVELOPING.md, "The Unstable item").
 - This Is Your Life goes up with the next Unstable build, once Hermit approves the change note and gives the go.
 - The cut Looks rows on This Is Your Life's ID record at 1280x800 are fixed (1598b28b9); QA to confirm. QA is also
   to commit its This Is Your Life reports.

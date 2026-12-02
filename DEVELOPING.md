@@ -243,14 +243,17 @@ threads in `ZeDUI/workshop/steam_threads_1.0/`; and the Unstable item's page
 ### The Unstable item
 
 Builds for ZeD-GUI [UNSTABLE] (3824968485) go up with
-`ZeDUI/tools/release/send_unstable.py`. The first was 1.0.1 Unstable 1, the build for
-the game's 42.23 Pre-Release, on Nov 30 2026 (tag `v1.0.1-unstable1`, 6af28e5ea).
+`ZeDUI/tools/release/send_unstable.py`. The first was 1.0.11, the build for the game's
+42.23 Pre-Release, on Nov 30 2026 (tag `v1.0.1-unstable1`, 6af28e5ea).
 
 A version is numbers and dots only, such as 1.0.14, never words like "1.0.1 Unstable 3"
 (Hermit, Dec 1 2026). The same number goes in `-Version`, the change note's name and
-first line, the tag (`v1.0.14`) and the item's title, ZeD-GUI [UNSTABLE] [v<version>].
-The tags `v1.0.1-unstable1` to `v1.0.1-unstable3` came before the rule and stay as they
-are.
+first line, the tag (`v1.0.14`) and the item's title, ZeD-GUI [UNSTABLE] [v<version>],
+which `send_unstable.py` builds from the version. The first three Unstable builds, sent as
+"1.0.1 Unstable 1" to "3", are 1.0.11 to 1.0.13 (Hermit); their tags
+`v1.0.1-unstable1` to `v1.0.1-unstable3` stay as they are. The stable item's title is
+ZeD-GUI [STABLE] [v1.0]. `ZeDUI/tools/release/retitle.py` changes only the two titles
+(no files, page or cover).
 
 1. Write the change note, `ZeDUI/workshop/changenote_unstable_<version>.txt`, with no
    double quotes (SteamCMD cuts the text at one; use single quotes), and
@@ -261,10 +264,11 @@ are.
    ZeD-GUI-Unstable -Version <version>` fills `Zomboid/Workshop/ZeD-GUI-Unstable/Contents`.
    `-Version` stamps `modversion=` in the staged `mod.info` only; the repository's
    `42/mod.info` keeps the release version (1.0.0).
-4. `py ZeDUI/tools/release/send_unstable.py <change note file>` prints the plan;
-   with `--go`, and the game and Steam closed, it sends the staged files, the UNSTABLE
-   animated cover, the Unstable page with its link to 1.0 filled in, the change note
-   and visibility 0, Public, through SteamCMD.
+4. `py ZeDUI/tools/release/send_unstable.py <change note file> <version>` prints the
+   plan; with `--go`, and the game and Steam closed, it sends the staged files, the
+   UNSTABLE animated cover, the Unstable page with its link to 1.0 filled in, the title
+   with the version, the change note and visibility 0, Public, through SteamCMD. A
+   version that isn't numbers and dots stops it.
 5. Afterwards: `release_1_0.py verify` should read the item Public; move the stage out
    of `Zomboid/Workshop` (the game lists anything there as a mod, and QA's runner
    won't start while it is there); tag the commit `v<version>` and push the tag.
