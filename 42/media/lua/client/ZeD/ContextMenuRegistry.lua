@@ -1324,6 +1324,9 @@ local function pickWorldObject(list, actions)
     local only, onlyName, named = nil, nil, 0
     for i = 0, sz - 1 do
         local obj = worldGet(list, i)
+        -- (QA Dec 1: the floor tile's own name, "Black Diagonal Tiles", headed a bare floor and outnumbered a hammer
+        -- lying on it: the floor is the ground, not a thing on it)
+        if obj and safeCall(obj, "isFloor") == true then obj = nil end
         if obj then
             local name = safeCall(obj, "getName") or safeCall(obj, "getObjectName")
             -- (QA, Nov 30 2026) an item on the ground answers the class's placeholder "WorldInventoryItem": its
