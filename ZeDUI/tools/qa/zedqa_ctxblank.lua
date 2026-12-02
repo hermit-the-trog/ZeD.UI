@@ -30,6 +30,8 @@ local R = ZeD.ContextMenu and ZeD.ContextMenu.Registry
 local function menu() local m = nil; pcall(function() local v = getPlayerContextMenu(pn); m = v and v._zedMenu end); return m end
 local function closeMenu() local m = menu(); if m then pcall(function() m:close() end) end; pcall(function() getPlayerContextMenu(pn):setVisible(false) end) end
 local function blank(s) return s == nil or tostring(s):gsub("%s", "") == "" end
+-- (Dec 1 2026, Build f: a heading that reads as code: an Iso class name, or one run of capitalised words with no space)
+local function codeName(s) s = tostring(s or ""); return s:find("^Iso%u") ~= nil or (s:find(" ", 1, true) == nil and s:find("^%u%l+%u") ~= nil) end
 local function rawKey(s) s = tostring(s or ""); return s:find("^ContextMenu_") ~= nil or s:find("^UI_") ~= nil or s:find("^IGUI_") ~= nil or s:find("^Tooltip_") ~= nil end
 -- one level's rows: blank rows, raw keys, rules out of place; names for the log
 local function audit(lv, where)
@@ -59,6 +61,7 @@ local function auditMenu(label)
     pcall(function() nm = (R.getTargetDisplay(m._ctx.target)) end)
     local headOk = (not top.head) or not blank(nm)
     check(headOk, label .. ": no heading without words", "heading " .. tostring(top.head) .. ", name '" .. tostring(nm) .. "'")
+    check(not (top.head and codeName(nm)), label .. ": the heading is words, not a code name", "'" .. tostring(nm) .. "'")
     local srcBlank = 0
     for _, d in ipairs(m._ctx.actions or {}) do if blank(d.name) then srcBlank = srcBlank + 1 end end
     local bad, names = audit(top, label)
@@ -131,7 +134,7 @@ local function itemMenu(it)
     ISInventoryPaneContextMenu.createMenu(pn, true, { it }, math.floor(SW / 2), math.floor(SH / 2))
 end
 local function oneMenu(label, open)
-    step(10, function() closeMenu(); S.opened = pcall(open) end)
+    step(10, function() closeMenu(); S.opened, S.openErr = pcall(open); if not S.opened then say(label .. ": " .. tostring(S.openErr)) end end)
     step(30, function()
         if not check(S.opened, label .. ": the game's menu was asked for") then return end
         auditMenu(label)
@@ -210,7 +213,26 @@ for k = 1, 6 do
         worldMenu(t.sq)
     end)
 end
-oneMenu("a vehicle", function() worldMenu(S.vehSq) end)
+-- a car of our own beside the character (the prelude's helpers), its body right-clicked: the game picks the vehicle
+-- by the screen point, so the menu is asked for at the car's middle on screen
+step(5, function()
+    if not ZEDQA_CAR_WAIT then S.carWhy = "no prelude car helpers"; return end
+    ZEDQA_CAR_WAIT("Base.CarNormal", TAG, function(v) S.veh = v; S.carReady = true end, function(why) S.carWhy = why or "no car" end, 6000)
+end)
+step(240, function() say("the car: " .. tostring(S.veh ~= nil) .. " " .. tostring(S.carWhy)) end)
+oneMenu("a vehicle", function()
+    local v = S.veh
+    if not v then error("no car: " .. tostring(S.carWhy)) end
+    local sq = v:getSquare()
+    local objs = {}
+    local list = sq:getObjects()
+    for k = 0, list:size() - 1 do objs[#objs + 1] = list:get(k) end
+    local sx = isoToScreenX(pn, v:getX(), v:getY(), v:getZ())
+    local sy = isoToScreenY(pn, v:getX(), v:getY(), v:getZ())
+    say("the vehicle at " .. math.floor(sx) .. "," .. math.floor(sy))
+    ISWorldObjectContextMenu.createMenu(pn, objs, sx, sy)
+end)
+step(10, function() if S.veh and ZEDQA_CAR_AWAY then pcall(ZEDQA_CAR_AWAY, S.veh) end end)
 oneMenu("the mod's journal (item)", function() itemMenu(S.modItem) end)
 oneMenu("a plain item", function() itemMenu(S.plain) end)
 step(10, function()
