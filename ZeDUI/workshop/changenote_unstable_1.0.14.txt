@@ -1,0 +1,11 @@
+1.0.14: runs on the game's 42.23 Pre-Release, and still on 42.22.
+
+- This Is Your Life support. With that mod on, its new-character pages (the corkboard of postcards, the newspaper of jobs, the trait form and the ID record) come up full screen over the desk, in the mod's own art, layout and words with ZeD's lists, buttons, type and controller scheme. Its art keeps its own backgrounds, with the words in the Light theme. Restart after a death brings up the same pages.
+- This Is Your Life's Survivor Journal opens as a ZeD book, from K, the journal item and the archive. The Riverside Survey opens as a ZeD card, and a milestone reached shows as ZeD's notice and a line in Messages. The mod's voice lines come out in ZeD's speech bubble, and its actions show their own names in the action bar.
+- Every surface that pops out on its own has a close box: the radio, TV, oven and other appliance faces, the car radio, the siren controller, the seat pop-out, the Survival Guide and the Survivor Journal.
+- Right-click menus have no blank rows, and the heading names what you clicked, or the car on that square.
+- Right-clicking a car offers Enter Vehicle and Vehicle Mechanics again.
+- The clothing rows in Looks fit a narrow box.
+
+On 42.23:
+- ZeD's Lua console names the folder its files are in, Zomboid/mod_storage/zed_ui.
