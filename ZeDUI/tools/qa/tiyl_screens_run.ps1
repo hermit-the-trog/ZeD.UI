@@ -1,0 +1,32 @@
+#Requires -Version 7.0
+<#
+.SYNOPSIS
+    This Is Your Life's new-character pages in ZeD's parts (Dec 1 2026, QA; Build 702b236dc): tiyl_screens.lua on the
+    main menu with ZeD and the mod, at 4K (fullscreen, 1.75x) and in a 1280x800 window. Puts back Lua/saved_builds.txt
+    (the form's Y check files one build and removes it) and latestSave.ini. Pictures tiyls_<size>_* in Zomboid/Screenshots.
+        $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/tiyl_screens_run.ps1
+#>
+$Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"
+if (Get-Process ProjectZomboid64 -EA SilentlyContinue) { "STOP: the game runs"; exit 1 }
+$lk = (Get-Content "$Z\Lua\zedqa.lock" -Raw -EA SilentlyContinue); if ($lk -and $lk.Trim() -ne "free") { "STOP: lock $lk"; exit 1 }
+if (-not (Test-Path "$Z\mods\ThisIsYourLife")) { "STOP: copy the mod to Zomboid/mods/ThisIsYourLife first"; exit 1 }
+if (Test-Path "$Z\Workshop\ZeD-GUI\Contents") { "STOP: a staged ZeD-GUI copy is in Zomboid/Workshop"; exit 1 }
+$env:ZEDQA_NOSTEAM = "1"
+$builds = "$Z\Lua\saved_builds.txt"
+$buildsKeep = $(if (Test-Path $builds) { [IO.File]::ReadAllBytes($builds) } else { $null })
+foreach ($size in @(@{ tag = "4k"; args = @() }, @{ tag = "deck"; args = @("-Width", "1280", "-Height", "800") })) {
+    try {
+        "== $($size.tag) $(Get-Date -Format HH:mm:ss)"
+        & pwsh -NoProfile -File "$qa\zedqa_menu_mods_run.ps1" -ModList "$qa\tiyl_zed_mods.txt" -Script "$qa\tiyl_screens.lua" -Tag tiyls -TimeoutSec 600 @($size.args) 2>&1 | Select-Object -Last 3
+        $l = ([IO.File]::ReadAllText("$Z\console.txt")) -replace "`0", ""
+        [regex]::Matches($l, "ZEDQA tiyls [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(12) }
+    }
+    finally {
+        if (-not (Get-Process ProjectZomboid64 -EA SilentlyContinue)) {
+            if ($null -ne $buildsKeep) { [IO.File]::WriteAllBytes($builds, $buildsKeep) } elseif (Test-Path $builds) { Remove-Item $builds -Force }
+        } else { "NOT put back: the game still runs (saved_builds.txt)" }
+    }
+}
+Copy-Item "$Z\zed_backups\latestSave_director_20261114.ini" "$Z\latestSave.ini" -Force
+"lock: " + (Get-Content "$Z\Lua\zedqa.lock" -Raw)
+"TIYL SCREENS DONE $(Get-Date -Format HH:mm:ss)"

@@ -5,15 +5,21 @@
     769438b2c and 59b4a58a6), at 4K and in a 1280x800 window. Each size on a fresh throwaway copy of the QA save with
     the mod added (Saves/Sandbox/ZeD-Shots-TiylZed, deleted after: the character dies in it).
         $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/tiyl_book_run.ps1
+    -Respawn (Dec 1 2026): tiyl_respawn.lua instead (tag tiylr): the death, Restart through the mod's pages on ZeD's
+    respawn desk, then safe mode's Restart (the mod's own screens). ModOptions.ini is put back after each size.
 #>
+param([switch]$Respawn)
 $Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"; $reg = "$Z\mods\ZeD-UI\ZeDUI\qa\regression"
+$script = $(if ($Respawn) { "tiyl_respawn.lua" } else { "tiyl_book.lua" }); $tag = $(if ($Respawn) { "tiylr" } else { "tiylb" })
+$name = $(if ($Respawn) { "tiyl_respawn" } else { "tiyl_book" })
+$modOpt = "$Z\Lua\ModOptions.ini"; $modKeep = [IO.File]::ReadAllBytes($modOpt)
 if (Get-Process ProjectZomboid64 -EA SilentlyContinue) { "STOP: the game runs"; exit 1 }
 $lk = (Get-Content "$Z\Lua\zedqa.lock" -Raw -EA SilentlyContinue); if ($lk -and $lk.Trim() -ne "free") { "STOP: lock $lk"; exit 1 }
 if (-not (Test-Path "$Z\mods\ThisIsYourLife")) { "STOP: copy the mod to Zomboid/mods/ThisIsYourLife first"; exit 1 }
 if (Test-Path "$Z\Workshop\ZeD-GUI\Contents") { "STOP: a staged ZeD-GUI copy is in Zomboid/Workshop"; exit 1 }
 $env:ZEDQA_NOSTEAM = "1"
-$man = "$qa\tiyl_book_zed.txt"
-[IO.File]::WriteAllText($man, "# ZeDUI/tools/qa/tiyl_book_zed.txt  (Dec 1 2026, QA): the journal book check, ONLY through tiyl_book_run.ps1 (the character dies).`r`nzedqa_prelude.lua | pre | timeout=120`r`nrt_kit.lua | rtk | timeout=60`r`ntiyl_book.lua | tiylb | timeout=420`r`n")
+$man = "$qa\$($name)_zed.txt"
+[IO.File]::WriteAllText($man, "# ZeDUI/tools/qa/$($name)_zed.txt  (Dec 1 2026, QA): ONLY through tiyl_book_run.ps1 (the character dies).`r`nzedqa_prelude.lua | pre | timeout=120`r`nrt_kit.lua | rtk | timeout=60`r`n$script | $tag | timeout=420`r`n")
 $save = "$Z\Saves\Sandbox\ZeD-Shots-TiylZed"
 foreach ($size in @(@{ tag = "4k"; args = @("-Mode", "fullscreen4k") }, @{ tag = "deck"; args = @("-Mode", "windowed", "-Width", "1280", "-Height", "800") })) {
     try {
@@ -21,11 +27,12 @@ foreach ($size in @(@{ tag = "4k"; args = @("-Mode", "fullscreen4k") }, @{ tag =
         Copy-Item "$Z\Saves\Sandbox\ZeD-QA" $save -Recurse
         [IO.File]::WriteAllText("$save\mods.txt", "VERSION = 1,`r`n`r`nmods`r`n{`r`n    mod = ZeD_UI,`r`n    mod = ThisIsYourLife,`r`n}`r`n`r`nmaps`r`n{`r`n}`r`n")
         "== $($size.tag) $(Get-Date -Format HH:mm:ss)"
-        & pwsh -NoProfile -File "$qa\zedqa_run.ps1" -Manifest $man @($size.args) -ShotSave "ZeD-Shots-TiylZed" -Report "$reg\$(Get-Date -Format yyyy-MM-dd)_tiyl_book_$($size.tag)" 2>&1 | Select-Object -Last 2
+        & pwsh -NoProfile -File "$qa\zedqa_run.ps1" -Manifest $man @($size.args) -ShotSave "ZeD-Shots-TiylZed" -Report "$reg\$(Get-Date -Format yyyy-MM-dd)_$($name)_$($size.tag)" 2>&1 | Select-Object -Last 2
         $l = ([IO.File]::ReadAllText("$Z\console.txt")) -replace "`0", ""
-        [regex]::Matches($l, "ZEDQA tiylb [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(12) }
+        [regex]::Matches($l, "ZEDQA $tag [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(12) }
     }
     finally {
+        if (-not (Get-Process ProjectZomboid64 -EA SilentlyContinue)) { [IO.File]::WriteAllBytes($modOpt, $modKeep) }
         if (-not (Get-Process ProjectZomboid64 -EA SilentlyContinue)) { if (Test-Path $save) { Remove-Item $save -Recurse -Force; "   the throwaway save deleted" } }
         else { "NOT put back: the game still runs (ZeD-Shots-TiylZed left)" }
     }
