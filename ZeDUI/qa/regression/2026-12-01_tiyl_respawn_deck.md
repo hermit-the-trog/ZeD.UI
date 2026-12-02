@@ -1,9 +1,9 @@
-# ZeD-UI regression - 2026-12-01 18:12 - windowed (1280x800 window)
+# ZeD-UI regression - 2026-12-01 23:58 - windowed (1280x800 window)
 
 | | |
 |---|---|
-| Started | 2026-12-01 18:12:38 |
-| Finished | 2026-12-01 18:14:47 (2 min 8 s) |
+| Started | 2026-12-01 23:58:36 |
+| Finished | 2026-12-02 00:00:41 (2 min 4 s) |
 | Mode | windowed (1280x800 window) |
 | Display | fontSize=2 fullScreen=false height=800 width=1280 |
 | Game build | 42.23.0-RC1 1abdfefce2 |
@@ -11,7 +11,7 @@
 | Save | Saves/Sandbox/ZeD-QA |
 | Manifest | %USERPROFILE%\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa\tiyl_respawn_zed.txt (3 scripts) |
 | Result | **3/3 pass**, 0 warn, 0 fail, 0 timeout |
-| Go numbers | 39387 to 39391 |
+| Go numbers | 39710 to 39714 |
 
 Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites them). PASS: reached DONE with no ERR line and no Lua error. WARN: DONE with ERR lines of its own, or the script ran twice. FAIL: ok=false, a Java exception in the script's window (with -debug the game logs one even for an error a script catches) or the game lost. TIMEOUT: no DONE in time (the run stops there). Not run: after a timeout, a paused game or a lost game. "(expect ...)" prints are shown, not checked.
 
@@ -21,7 +21,7 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 - font size: fontSize=2 for the run (was fontSize=3)
 - pzlaunchwin.ps1: launched windowed; clicked client centre (1929,1118) of 1280x800; pointer parked at (2565,1514)
 - the bridge armed in game on Saves/Sandbox/ZeD-QA
-- quit: quit to the main menu, then to the desktop (go 39390, 39391)
+- quit: quit to the main menu, then to the desktop (go 39713, 39714)
 - pzrestorewin.ps1: fullScreen=false height=2160 width=3840
 - font size: the director's line put back (fontSize=3)
 - ZeD settings: the director's ModOptions.ini put back
@@ -31,23 +31,24 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 
 | # | Script | Tag | Status | Seconds | Screenshots | Notes |
 |---:|---|---|---|---:|---|---|
-| 1 | zedqa_prelude.lua | pre | PASS | 2 |  |  |
+| 1 | zedqa_prelude.lua | pre | PASS | 4 |  |  |
 | 2 | rt_kit.lua | rtk | PASS | 1 |  |  |
-| 3 | tiyl_respawn.lua | tiylr | PASS | 16 |  |  |
+| 3 | tiyl_respawn.lua | tiylr | PASS | 15 |  |  |
 
 ## Scripts
 
-### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 2 s
+### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 4 s
 
-- go 39387 at 18:13:56
+- go 39710 at 23:59:51
 
 ```text
-[ZeD.QA] state #1 speed=1 paused=false player=925,13040 grid=15 inCar=false vehicles=9 missing=get
+[ZeD.QA] state #1 speed=1 paused=false player=910,13039 grid=15 inCar=false vehicles=28 missing=get
 [ZeD.QA] windows reset (R)
+ZEDQA pre moved from 910,13039,0 to the drag strip
 ZEDQA pre the Lua console was open: closed
 ZEDQA pre start
 [ZeD.QA] run #1 ok=true
-ZEDQA pre char true world true speed 1 ticks 60 frames 61
+ZEDQA pre char true world true speed 1 ticks 299 frames 300
 ZEDQA pre search overlay: enabled false, override false, manager false
 ZEDQA layout pre default
 ZEDQA pre layout char 360,0 276x315 rolled false pinned true/true
@@ -59,7 +60,7 @@ ZEDQA pre DONE
 
 ### 2. rt_kit.lua (`ZEDQA rtk`) - PASS, 1 s
 
-- go 39388 at 18:14:01
+- go 39711 at 23:59:59
 
 ```text
 [ZeD.QA] state #2 speed=1 paused=false player=925,13040 grid=15 inCar=false vehicles=9 missing=get
@@ -69,9 +70,9 @@ ZEDQA rtk kit ready: player 0, screen 1280x800
 ZEDQA rtk DONE
 ```
 
-### 3. tiyl_respawn.lua (`ZEDQA tiylr`) - PASS, 16 s
+### 3. tiyl_respawn.lua (`ZEDQA tiylr`) - PASS, 15 s
 
-- go 39389 at 18:14:06
+- go 39712 at 00:00:03
 
 ```text
 [ZeD.QA] state #3 speed=1 paused=false player=925,13040 grid=15 inCar=false vehicles=9 missing=get

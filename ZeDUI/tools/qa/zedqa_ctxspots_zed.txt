@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/zedqa_ctxspots_zed.txt  (Dec 1 2026, QA): ONLY through tiyl_book_run.ps1 (the character dies).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zedqa_ctxspots.lua | ctxs | timeout=420

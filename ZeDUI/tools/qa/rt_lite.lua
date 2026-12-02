@@ -399,6 +399,15 @@ Q.step(5, function()
     for _, o in ipairs((zo and zo.data) or {}) do
         if o.type == "combobox" and o.id then S.opt0[o.id] = o.selected end
     end
+    -- (Dec 2 2026: an add-on's option joined to the additions presets ("<owner>.<id>", ZeD.Options.joinPreset, e.g.
+    -- ZeDLoadouts.loadouts) is set by the presets too: noted here and put back after ZeD's own)
+    S.add0 = {}
+    for _, key in ipairs((ZeD.Settings and ZeD.Settings.ADDITION_IDS) or {}) do
+        if string.find(key, ".", 1, true) then
+            local o = H.opt(key)
+            if o and o.selected ~= nil then S.add0[key] = o.selected end
+        end
+    end
     S.ini0 = H.readIni()
     S.style0 = H.val("lookStyle")
     S.pairWas = RT.isOpen()
@@ -794,17 +803,36 @@ Q.step(10, function()
         local o = zo and zo.dict and zo.dict[id]
         if o and o.selected ~= v then pcall(function() o:setValue(v) end) end
     end
+    for key, v in pairs(S.add0 or {}) do
+        local o = H.opt(key)
+        Q.say("add-on option " .. key .. " after Lite and Full: " .. tostring(o and o.selected) .. " (was " .. tostring(v) .. ")")
+        if o and o.selected ~= v then pcall(function() o:setValue(v) end) end
+    end
     S.iniBack = H.writeIni(S.ini0)
     if S.pairWas then RT.pairOpen() else RT.pairShut() end
 end)
 Q.step(10, function()
     local bad = {}
     for id, v in pairs(S.opt0 or {}) do if H.val(id) ~= v then bad[#bad + 1] = id end end
+    for key, v in pairs(S.add0 or {}) do if H.val(key) ~= v then bad[#bad + 1] = key end end
     Q.check(#bad == 0 and H.val("lookStyle") == S.style0, "put back: every ZeD option as found, Style among them",
         "Style " .. tostring(H.val("lookStyle")) .. (#bad > 0 and (", off: " .. table.concat(bad, " ")) or ""))
     local now = H.readIni()
-    Q.check(S.ini0 ~= nil and now ~= nil and table.concat(now, "\n") == table.concat(S.ini0, "\n"), "put back: ModOptions.ini line for line",
-        tostring(now and #now) .. " lines, " .. tostring(S.ini0 and #S.ini0) .. " before")
+    -- (Dec 2 2026: on 42.23 the put-back is the game's own save, which writes the mods' sections in its own order;
+    -- the file is compared section by section, key by key, not by line order)
+    local function keyed(lines)
+        local out, sec = {}, ""
+        for _, l in ipairs(lines or {}) do
+            local s = l:match("^%s*%[(.-)%]%s*$")
+            if s then sec = s elseif l:find("%S") then out[sec .. " | " .. l] = true end
+        end
+        return out
+    end
+    local a, b, off = keyed(S.ini0), keyed(now), {}
+    for k in pairs(a) do if not b[k] then off[#off + 1] = "gone: " .. k end end
+    for k in pairs(b) do if not a[k] then off[#off + 1] = "new: " .. k end end
+    Q.check(S.ini0 ~= nil and now ~= nil and #off == 0, "put back: ModOptions.ini, every section's lines as found",
+        tostring(now and #now) .. " lines, " .. tostring(S.ini0 and #S.ini0) .. " before" .. (#off > 0 and ("; " .. table.concat(off, "; ", 1, math.min(#off, 6))) or ""))
     Q.check(RT.isOpen() == S.pairWas, "put back: the windows open or shut as found")
     local e1 = nil
     pcall(function() e1 = getLuaDebuggerErrorCount() end)

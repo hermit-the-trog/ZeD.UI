@@ -128,7 +128,9 @@ step(20, function() local w = win("tiylTraits"); if w then w:continue() end end)
 local function texRow(w)
     for _, s in ipairs((w and w._specs) or {}) do
         local r = s.rowRef
-        if r and r.kind == "cloth" then
+        -- (Dec 2 2026: only a row whose fabric box was drawn (r._texAt): at 1280x800 the first row with a fabric
+        -- choice can sit below the box's fold, and the pad's focus set by hand does not scroll to it)
+        if r and r.kind == "cloth" and r._texAt then
             local _, _, cols = w:clothCol(r)
             if cols[#cols] == "tex" then return r, s, cols end
         end

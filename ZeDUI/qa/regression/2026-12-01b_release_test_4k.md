@@ -1,17 +1,17 @@
-# ZeD-UI regression - 2026-12-01 11:54 - fullscreen4k (3840x2160 fullscreen)
+# ZeD-UI regression - 2026-12-01 23:21 - fullscreen4k (3840x2160 fullscreen)
 
 | | |
 |---|---|
-| Started | 2026-12-01 11:54:23 |
-| Finished | 2026-12-01 12:04:34 (10 min 10 s) |
+| Started | 2026-12-01 23:21:08 |
+| Finished | 2026-12-01 23:31:07 (9 min 59 s) |
 | Mode | fullscreen4k (3840x2160 fullscreen) |
 | Display | fontSize=3 fullScreen=false height=2160 width=3840 |
 | Game build | 42.23.0-RC1 1abdfefce2 |
 | Mod version | 1.0.0 |
 | Save | Saves/Sandbox/ZeD-QA |
 | Manifest | %USERPROFILE%\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa\release_test.txt (16 scripts) |
-| Result | **14/16 pass**, 0 warn, 2 fail, 0 timeout |
-| Go numbers | 39149 to 39166 |
+| Result | **15/16 pass**, 0 warn, 1 fail, 0 timeout |
+| Go numbers | 39641 to 39658 |
 
 Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites them). PASS: reached DONE with no ERR line and no Lua error. WARN: DONE with ERR lines of its own, or the script ran twice. FAIL: ok=false, a Java exception in the script's window (with -debug the game logs one even for an error a script catches) or the game lost. TIMEOUT: no DONE in time (the run stops there). Not run: after a timeout, a paused game or a lost game. "(expect ...)" prints are shown, not checked.
 
@@ -23,7 +23,7 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 - started ProjectZomboid64.exe -debug -nosteam (fullscreen, the director's options.ini)
 - loaded; clicked the screen centre (1920,1080) to pass 'click to start'
 - the bridge armed in game on Saves/Sandbox/ZeD-QA
-- quit: quit to the main menu, then to the desktop (go 39165, 39166)
+- quit: quit to the main menu, then to the desktop (go 39657, 39658)
 - font size: the director's line put back (fontSize=3)
 - ZeD settings: the director's ModOptions.ini put back
 - mod_storage\zed_ui put back as found (14 written by the run removed, 0 restored)
@@ -36,25 +36,25 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 | 1 | zedqa_prelude.lua | pre | PASS | 2 |  |  |
 | 2 | rt_kit.lua | rtk | PASS | 1 |  |  |
 | 3 | rt_windows.lua | rt_win | PASS | 37 |  |  |
-| 4 | rt_inventory.lua | rt_inv | PASS | 29 |  |  |
+| 4 | rt_inventory.lua | rt_inv | PASS | 30 |  |  |
 | 5 | rt_menus.lua | rt_menu | PASS | 7 |  |  |
-| 6 | rt_cards.lua | rt_cards | PASS | 47 |  |  |
-| 7 | rt_hud.lua | rt_hud | PASS | 50 |  |  |
-| 8 | rt_pad.lua | rt_pad | **FAIL** | 27 |  | 2 ERR line(s); its own checks failed (VERDICT FAIL) |
-| 9 | rt_media.lua | rt_media | PASS | 29 |  |  |
-| 10 | rt_vehicles.lua | rt_veh | PASS | 27 |  |  |
+| 6 | rt_cards.lua | rt_cards | PASS | 46 |  |  |
+| 7 | rt_hud.lua | rt_hud | PASS | 49 |  |  |
+| 8 | rt_pad.lua | rt_pad | PASS | 23 |  |  |
+| 9 | rt_media.lua | rt_media | PASS | 28 |  |  |
+| 10 | rt_vehicles.lua | rt_veh | PASS | 26 |  |  |
 | 11 | rt_addon.lua | rt_addon | PASS | 4 |  |  |
 | 12 | rt_lite.lua | rt_lite | **FAIL** | 7 |  | 2 ERR line(s); its own checks failed (VERDICT FAIL) |
 | 13 | rt_kbmap.lua | rt_kbmap | PASS | 6 |  |  |
-| 14 | rt_tour.lua | rt_tour | PASS | 21 |  |  |
+| 14 | rt_tour.lua | rt_tour | PASS | 20 |  |  |
 | 15 | rt_strain.lua | rt_strain | PASS | 5 |  |  |
-| 16 | rt_system.lua | rt_sys | PASS | 159 |  |  |
+| 16 | rt_system.lua | rt_sys | PASS | 158 |  |  |
 
 ## Scripts
 
 ### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 2 s
 
-- go 39149 at 11:55:39
+- go 39641 at 23:22:23
 
 ```text
 [ZeD.QA] state #1 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=32 missing=get
@@ -74,7 +74,7 @@ ZEDQA pre DONE
 
 ### 2. rt_kit.lua (`ZEDQA rtk`) - PASS, 1 s
 
-- go 39150 at 11:55:45
+- go 39642 at 23:22:29
 
 ```text
 [ZeD.QA] state #2 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=32 missing=get
@@ -86,7 +86,7 @@ ZEDQA rtk DONE
 
 ### 3. rt_windows.lua (`ZEDQA rt_win`) - PASS, 37 s
 
-- go 39151 at 11:55:49
+- go 39643 at 23:22:33
 
 ```text
 [ZeD.QA] state #3 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=32 missing=get
@@ -312,9 +312,9 @@ ZEDQA rt_win VERDICT PASS 212
 ZEDQA rt_win DONE
 ```
 
-### 4. rt_inventory.lua (`ZEDQA rt_inv`) - PASS, 29 s
+### 4. rt_inventory.lua (`ZEDQA rt_inv`) - PASS, 30 s
 
-- go 39152 at 11:56:29
+- go 39644 at 23:23:13
 
 ```text
 [ZeD.QA] state #4 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=32 missing=get
@@ -322,8 +322,8 @@ ZEDQA rt_win DONE
 ZEDQA rt_inv start (163 steps)
 [ZeD.QA] run #4 ok=true
 ZEDQA rt_inv PASS both windows are open
-ZEDQA rt_inv PASS the Character window lists the character's inventory | ItemContainer:[type:none, parent:IsoPlayer{ Name:null, ID:97 }]
-ZEDQA rt_inv PASS a crate stands beside the character | ItemContainer:[type:crate, parent:null:carpentry_01_16:carpentry_01_16:zombie.iso.IsoObject@2f9db27b]
+ZEDQA rt_inv PASS the Character window lists the character's inventory | ItemContainer:[type:none, parent:IsoPlayer{ Name:null, ID:98 }]
+ZEDQA rt_inv PASS a crate stands beside the character | ItemContainer:[type:crate, parent:null:carpentry_01_16:carpentry_01_16:zombie.iso.IsoObject@cda9183]
 ZEDQA rt_inv PASS the things for the test were made | crate 10 of 10, mover Base.Pan
 ZEDQA rt_inv PASS the World window shows the crate (selectContainer) | Crate
 ZEDQA rt_inv PASS Sort by name rising from the heading puts the bag's rows in that order | sort name true; 25 rows in order
@@ -396,7 +396,7 @@ ZEDQA rt_inv PASS Shift-click adds the run from the last row clicked | Bandage, 
 ZEDQA rt_inv PASS Ctrl-click on a picked row takes it out | Bandage, Empty Saucepan, Plank
 ZEDQA rt_inv PASS the picked line counts the picks (a closed stack's row is its whole stack) and their weight | "5 of 10 picked | 6.9 kg", want "5 of 10 picked | 6.9 kg"
 ZEDQA rt_inv PASS the crowbar's row in the crate takes a double-click
-ZEDQA rt_inv PASS a double-click in the crate brings the crowbar to the bag (the game's transfer) | ItemContainer:[type:none, parent:IsoPlayer{ Name:null, ID:97 }]
+ZEDQA rt_inv PASS a double-click in the crate brings the crowbar to the bag (the game's transfer) | ItemContainer:[type:none, parent:IsoPlayer{ Name:null, ID:98 }]
 ZEDQA rt_inv PASS the crowbar's row in the bag takes a double-click
 ZEDQA rt_inv PASS a double-click in the bag is the game's basic action: the crowbar in the hand | Crowbar
 ZEDQA rt_inv PASS pad L3 on Name A-Z turns it to Z-A | name false; 25 rows in order
@@ -446,7 +446,7 @@ ZEDQA rt_inv PASS a pot of water and food on the player: the Cooking tab is on t
 ZEDQA rt_inv PASS the pot taken back: the Cooking tab leaves the strip
 ZEDQA rt_inv PASS a fishing rod in the hand: the World window offers the Fishing tab | loot craft build furniture maps forage animals fishing
 ZEDQA rt_inv PASS the rod put away (no water near): the Fishing tab leaves the strip
-ZEDQA rt_inv PASS Moodle notices on: a moodle that changes queues its notice | boredom 0 -> 90; queued: HEAVY_LOAD NOXIOUS_SMELL BORED
+ZEDQA rt_inv PASS Moodle notices on: a moodle that changes queues its notice | boredom 0 -> 90; queued: BORED HEAVY_LOAD NOXIOUS_SMELL
 ZEDQA rt_inv PASS Moodle notices: the notice shows its few seconds and leaves | left:
 ZEDQA rt_inv PASS paused under a window: the Paused balloon shows at the top of the screen | box true at y 11
 ZEDQA rt_inv PASS on screen (the paused balloon): every ZeD window and pop-up inside 3840x2160 | 8 seen
@@ -470,7 +470,7 @@ ZEDQA rt_inv DONE
 
 ### 5. rt_menus.lua (`ZEDQA rt_menu`) - PASS, 7 s
 
-- go 39153 at 11:57:02
+- go 39645 at 23:23:46
 
 ```text
 [ZeD.QA] state #5 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=32 missing=get
@@ -544,16 +544,16 @@ ZEDQA rt_menu VERDICT PASS 59
 ZEDQA rt_menu DONE
 ```
 
-### 6. rt_cards.lua (`ZEDQA rt_cards`) - PASS, 47 s
+### 6. rt_cards.lua (`ZEDQA rt_cards`) - PASS, 46 s
 
-- go 39154 at 11:57:12
+- go 39646 at 23:23:56
 
 ```text
 [ZeD.QA] state #6 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=32 missing=get
 [ZeD.QA] windows reset (R)
 ZEDQA rt_cards start (271 steps)
 [ZeD.QA] run #6 ok=true
-ZEDQA rt_cards PASS an apple, a bat, a book and a pencil are given | Apple, Baseball Bat, Book: "101 Beautiful Outfit Ideas", by Kirk Cleveland, Pencil
+ZEDQA rt_cards PASS an apple, a bat, a book and a pencil are given | Apple, Baseball Bat, Book: "Lost at Sea: How I Lived", by Angelo Schiller, Pencil
 ZEDQA rt_cards PASS a berry is named as the game's list names it | Unknown Berry (Fresh) (want Unknown Berry, Herbalist false)
 ZEDQA rt_cards PASS an unpackaged apple shows its nutrition only to a Nutritionist | shown false, Nutritionist false
 ZEDQA rt_cards PASS the Character window's list shows the main inventory | none
@@ -585,8 +585,8 @@ ZEDQA rt_cards PASS lists: A on the Lists mark opens the lists' pop-up | Basebal
 ZEDQA rt_cards PASS on screen (the Lists pop-up): every ZeD window and pop-up inside 3840x2160 | 7 seen
 ZEDQA rt_cards PASS on screen (the Lists pop-up): every level of the list | 1 levels
 ZEDQA rt_cards PASS lists: the pop-up opens at the card (from the mark's lower left) | 957+443 vs card 812
-ZEDQA rt_cards PASS read: its row is in the Character window's list | Book: "101 Beautiful Outfit Ideas", by Kirk Cleveland
-ZEDQA rt_cards PASS read: a click on the book's row opens its card | Book: "101 Beautiful Outfit Ideas", by Kirk Cleveland
+ZEDQA rt_cards PASS read: its row is in the Character window's list | Book: "Lost at Sea: How I Lived", by Angelo Schiller
+ZEDQA rt_cards PASS read: a click on the book's row opens its card | Book: "Lost at Sea: How I Lived", by Angelo Schiller
 ZEDQA rt_cards PASS read: the card shows READ and the pad's focus lands on it | READ MORE
 ZEDQA rt_cards PASS read: Read queues the game's own read (ISReadABook) | ISReadABook
 ZEDQA rt_cards PASS equip: its row is in the Character window's list | Baseball Bat
@@ -605,7 +605,7 @@ ZEDQA rt_cards PASS more: the menu MORE opens is the pencil's, and it shows | Ze
 ZEDQA rt_cards PASS on screen (the pencil's MORE menu): every ZeD window and pop-up inside 3840x2160 | 7 seen
 ZEDQA rt_cards PASS on screen (the pencil's MORE menu): every level of the list | 1 levels
 ZEDQA rt_cards PASS drop: the menu has the game's Drop and it can be picked | picked
-ZEDQA rt_cards PASS drop: Drop puts the pencil on the ground (the game's drop action) | world item true, container nil
+ZEDQA rt_cards PASS drop: Drop puts the pencil on the ground (the game's drop action) | world item true, container floor
 ZEDQA rt_cards PASS tool verbs: a dull knife, a whetstone, a dirty shirt, sewing things and a barrel of water | knife true, shirt true, water true
 ZEDQA rt_cards PASS sharpen: its row is in the Character window's list | Hunting Knife
 ZEDQA rt_cards PASS sharpen: the card offers sharpen and the pad's focus lands on it
@@ -666,7 +666,7 @@ ZEDQA rt_cards PASS on screen (the laundry card): every ZeD window and pop-up in
 ZEDQA rt_cards PASS fridge: a fridge placed beside the character, milk inside | true
 ZEDQA rt_cards PASS fridge: the World window lists the fridge by name | Fridge
 ZEDQA rt_cards PASS fridge: it opens in the Loot pane
-ZEDQA rt_cards PASS fridge: the pane lists what is inside (the milk) | 6
+ZEDQA rt_cards PASS fridge: the pane lists what is inside (the milk) | 4
 ZEDQA rt_cards PASS on screen (the fridge in the Loot pane): every ZeD window and pop-up inside 3840x2160 | 7 seen
 ZEDQA rt_cards PASS stove: a range placed beside the character
 ZEDQA rt_cards PASS stove: ZeD's hook is on the game's stove settings
@@ -721,13 +721,12 @@ ZEDQA rt_cards NOTE rack stop (ZeD Stop): unwrapped; isValid ran 0 times, perfor
 ZEDQA rt_cards NOTE rack Cancel: the first stop stopped it; Start pressed again before the comparison
 ZEDQA rt_cards NOTE rack Cancel: before the comparison, isRunning true, isStopRequested false, queue none, restarted true
 ZEDQA rt_cards NOTE rack Cancel: safe mode on (was 1), ZeD.Safe.on() true, isUsingPlayer true (getUsingPlayer you)
-ZEDQA rt_cards NOTE rack Cancel: the game's window is open, isUsingPlayer true (getUsingPlayer you), isRunning true, isStopRequested false, same component as ZeD's true
-ZEDQA rt_cards NOTE rack stop (game Cancel): isValid ran (call 1) -> true, funcCanStart true, isUsingPlayer true (getUsingPlayer you)
+ZEDQA rt_cards NOTE rack Cancel: the game's window is open, isUsingPlayer false (getUsingPlayer nil), isRunning true, isStopRequested false, same component as ZeD's false
+ZEDQA rt_cards NOTE rack stop (game Cancel): isValid ran (call 1) -> false, funcCanStart true, isUsingPlayer false (getUsingPlayer nil)
 ZEDQA rt_cards NOTE rack Cancel: cancelCraft called, queue ISGenericCraftStart
-ZEDQA rt_cards NOTE rack stop (game Cancel): isValid ran (call 2) -> true, funcCanStart true, isUsingPlayer true (getUsingPlayer you)
-ZEDQA rt_cards NOTE rack stop (game Cancel): isValid ran (call 5) -> false, funcCanStart true, isUsingPlayer false (getUsingPlayer nil)
+ZEDQA rt_cards NOTE rack stop (game Cancel): isValid ran (call 2) -> false, funcCanStart true, isUsingPlayer false (getUsingPlayer nil)
 ZEDQA rt_cards NOTE rack Cancel: queue empty, after the game's Cancel isRunning true, isStopRequested false, isUsingPlayer false (getUsingPlayer nil)
-ZEDQA rt_cards NOTE rack stop (game Cancel): unwrapped; isValid ran 5 times, perform 0 times
+ZEDQA rt_cards NOTE rack stop (game Cancel): unwrapped; isValid ran 2 times, perform 0 times
 ZEDQA rt_cards NOTE rack Cancel: safe mode option put back to 1, ZeD.Safe.on() false
 ZEDQA rt_cards NOTE rack Cancel: with ZeD back, isRunning true, isStopRequested false, ZeD.Safe.on() false
 ZEDQA rt_cards PASS tab strip (Character window): a press on Skills opens it | tab skills
@@ -736,8 +735,8 @@ ZEDQA rt_cards PASS Loot snaps the Character window to the inventory alone, its 
 ZEDQA rt_cards SKIP tab strip scroll arrows (the strip shows every tab at this size (no overflow, no arrows))
 ZEDQA rt_cards PASS tab strip (World window): a press on Craft opens it | tab craft
 ZEDQA rt_cards PASS tab strip (World window): Craft pressed again folds back to Loot | tab loot
-ZEDQA rt_cards NOTE halves at the wait's end: pad=false, cw.drag=table 0x1060449835{ active=false, pending=false, ghostCount=0, ghostX=0, ghostY=0, startX=0, startY=0, threshold=4 }, cw.dragActive=false, ww.drag=table 0x943751198{ active=false, pending=false, ghostCount=0, ghostX=0, ghostY=0, startX=0, startY=0, threshold=4 }, ww.dragActive=false, moving=nil, pinned=false, outSince-now=nil, halves=table 0x527700726{ key=char, side=left, strip=_tabStripPanel, zone=charTitlePins, inv=table 0x157185139, drawer=table 0x529286917, rightRect=table 0x602956954, both=table 0x472658352, dragMine=false, invShown=true, lastEffW=840, foldTab=skills, leftRect=table 0x1714107306 }, halves.drawer=table 0x529286917{ pinned=false, rolled=true }, drawer.out=nil, drawer.rolled=true, drawer.pinned=false, invDrawerOpen=true, _drawerOpen=false, _drawerMode=nil, mouseDown0=false, mouseDown1=false, absX=294, absY=0, width=1617, shownH=735, spot=1920,24, mouse=1920,24, split=903, hit(drawer)=false/false
-ZEDQA rt_cards PASS halves: the unpinned drawer rolls up after 2 s with the pointer away | 2043 ms
+ZEDQA rt_cards NOTE halves at the wait's end: pad=false, cw.drag=table 0x1742078647{ active=false, pending=false, ghostCount=0, ghostX=0, ghostY=0, startX=0, startY=0, threshold=4 }, cw.dragActive=false, ww.drag=table 0x904914289{ active=false, pending=false, ghostCount=0, ghostX=0, ghostY=0, startX=0, startY=0, threshold=4 }, ww.dragActive=false, moving=nil, pinned=false, outSince-now=nil, halves=table 0x4647576{ key=char, side=left, strip=_tabStripPanel, zone=charTitlePins, inv=table 0x1752069454, drawer=table 0x1064960334, rightRect=table 0x1978974141, both=table 0x1121032625, dragMine=false, invShown=true, lastEffW=840, foldTab=skills, leftRect=table 0x1494106272 }, halves.drawer=table 0x1064960334{ pinned=false, rolled=true }, drawer.out=nil, drawer.rolled=true, drawer.pinned=false, invDrawerOpen=true, _drawerOpen=false, _drawerMode=nil, mouseDown0=false, mouseDown1=false, absX=294, absY=0, width=1617, shownH=735, spot=1920,24, mouse=1920,24, split=903, hit(drawer)=false/false
+ZEDQA rt_cards PASS halves: the unpinned drawer rolls up after 2 s with the pointer away | 2013 ms
 ZEDQA rt_cards PASS halves: the rolled drawer keeps its tab (Skills) | folded skills, shaded false, tab skills
 ZEDQA rt_cards PASS queued transfers: both moves waiting show on their rows (InvTip.queued) | 2 of 2
 ZEDQA rt_cards PASS queued transfers: the queue stopped, no row shows a move waiting | 0 still shown
@@ -747,7 +746,7 @@ ZEDQA rt_cards PASS Maps: the Key button opens the map's key | true
 ZEDQA rt_cards PASS on screen (the map's key): every ZeD window and pop-up inside 3840x2160 | 8 seen
 ZEDQA rt_cards PASS Maps: the key's close box shuts it | false
 ZEDQA rt_cards PASS Read Map: a town map is given |
-ZEDQA rt_cards PASS Read Map on a paper map opens ZeD's map on that paper (a pop-out) | Base.MuldraughMap:zombie.inventory.types.MapItem@4e53ad69
+ZEDQA rt_cards PASS Read Map on a paper map opens ZeD's map on that paper (a pop-out) | Base.MuldraughMap:zombie.inventory.types.MapItem@5698adb5
 ZEDQA rt_cards PASS on screen (the paper map): every ZeD window and pop-up inside 3840x2160 | 8 seen
 ZEDQA rt_cards PASS Read Map: the paper gone from the main inventory, its map folds away
 ZEDQA rt_cards PASS wheel: the game's emote wheel opens drawn ZeD's way (menu._zed) | opened true, zed true
@@ -765,9 +764,9 @@ ZEDQA rt_cards VERDICT PASS 181
 ZEDQA rt_cards DONE
 ```
 
-### 7. rt_hud.lua (`ZEDQA rt_hud`) - PASS, 50 s
+### 7. rt_hud.lua (`ZEDQA rt_hud`) - PASS, 49 s
 
-- go 39155 at 11:58:03
+- go 39647 at 23:24:45
 
 ```text
 [ZeD.QA] state #7 speed=1 paused=false player=928,13039 grid=19 inCar=false vehicles=21 missing=get
@@ -903,7 +902,7 @@ ZEDQA rt_hud PASS forage: the pointer to the find is up | a find in sight, not s
 ZEDQA rt_hud PASS forage: the pointer is ZeD's hand for the find's side | zed_forage_hand_up_a
 ZEDQA rt_hud PASS forage: the hand is its set size | 36 x 63, want 36 x 63
 ZEDQA rt_hud PASS forage: white at its set alpha | alpha 0.4000000059604645, want 0.4
-ZEDQA rt_hud PASS forage: the pin over the find is ZeD's magnifying glass | 183 of 221 draws
+ZEDQA rt_hud PASS forage: the pin over the find is ZeD's magnifying glass | 184 of 222 draws
 ZEDQA rt_hud PASS forage: the search-mode eye is in ZeD's over-head stack
 ZEDQA rt_hud PASS forage pointer: a find on the ground shows ZeD's hand | zed_forage_hand_up_a, 36 x 63
 ZEDQA rt_hud SKIP forage pointer: a stash find shows ZeD's hand (the game draws no pointer to a stash (ISBaseIcon:updateWorldMarker skips iconClass stashObject))
@@ -941,7 +940,7 @@ ZEDQA rt_hud PASS pin: the skill is pinned | Aiming
 ZEDQA rt_hud PASS pin: the title bar shows its level and XP | 0/75 in: Long Blade - Lv.0 - 0/75 | Aiming - Lv.0 - 0/75
 ZEDQA rt_hud PASS pin item: four pinnable things to pin | 4 of 4
 ZEDQA rt_hud PASS pin item: the item's own menu offers Pin to title bar
-ZEDQA rt_hud PASS pin item: the pick puts the item's kind and id in ZeD_Pins | cond 1116425702
+ZEDQA rt_hud PASS pin item: the pick puts the item's kind and id in ZeD_Pins | cond 2066884579
 ZEDQA rt_hud PASS pin item: ZeD.Pins.stats gives its row | Claw Hammer | 10/10
 ZEDQA rt_hud PASS pin item: the Character window's title bar shows it | Claw in: Claw Hammer | 10/10
 ZEDQA rt_hud PASS pins: a fourth pin takes off the oldest (three at most) | 3 pins
@@ -981,11 +980,9 @@ ZEDQA rt_hud VERDICT PASS 197
 ZEDQA rt_hud DONE
 ```
 
-### 8. rt_pad.lua (`ZEDQA rt_pad`) - FAIL, 27 s
+### 8. rt_pad.lua (`ZEDQA rt_pad`) - PASS, 23 s
 
-- go 39156 at 11:58:56
-- 2 ERR line(s)
-- its own checks failed (VERDICT FAIL)
+- go 39648 at 23:25:38
 
 ```text
 [ZeD.QA] state #8 speed=1 paused=false player=928,13039 grid=19 inCar=false vehicles=21 missing=get
@@ -1084,7 +1081,7 @@ ZEDQA rt_pad PASS flip: the pair is shut before the flip
 ZEDQA rt_pad PASS flip: locking the controller opens nothing, the pair stays shut (KISS #14) | Character false, mode gamepad
 ZEDQA rt_pad PASS flip: then the pad opens the Character and World windows (ensureBothOpenForGamepad, as Y, LB or RB)
 ZEDQA rt_pad PASS flip: on the pad the focus marks show; back on the mouse they hide | before true
-ZEDQA rt_pad FAIL moodles: the pointer on a moodle brings up its balloon, fully on screen | moodle:HEAVY_LOAD 1819,1856 155x86
+ZEDQA rt_pad PASS moodles: the pointer on a moodle brings up its balloon, fully on screen | moodle:THIRST 1819,1856 155x86
 ZEDQA rt_pad PASS fishing: the line's tension is kept and drawn as the rod in hand | drawn true, tension 0.5
 ZEDQA rt_pad PASS routes: Designated zones opens the World window on Animals | animals
 ZEDQA rt_pad PASS on screen (World window on Animals): every ZeD window and pop-up inside 3840x2160 | 6 seen
@@ -1133,14 +1130,14 @@ ZEDQA rt_pad PASS put back: the stand-ins are gone
 ZEDQA rt_pad PASS put back: the controller highlight | hand
 ZEDQA rt_pad PASS put back: the moodles' place
 ZEDQA rt_pad put back: the input mode lock is nil again; the mode reads gamepad
-ZEDQA rt_pad end: 138 pass, 1 fail, 1 skipped
-ZEDQA rt_pad VERDICT FAIL 1
+ZEDQA rt_pad end: 139 pass, 0 fail, 1 skipped
+ZEDQA rt_pad VERDICT PASS 139
 ZEDQA rt_pad DONE
 ```
 
-### 9. rt_media.lua (`ZEDQA rt_media`) - PASS, 29 s
+### 9. rt_media.lua (`ZEDQA rt_media`) - PASS, 28 s
 
-- go 39157 at 11:59:27
+- go 39649 at 23:26:04
 
 ```text
 [ZeD.QA] state #9 speed=1 paused=false player=928,13039 grid=19 inCar=false vehicles=21 missing=get
@@ -1155,8 +1152,8 @@ ZEDQA rt_media PASS on screen (the radio's face in the Radio tab): every ZeD win
 ZEDQA rt_media PASS the radio: the face has its power control (power)
 ZEDQA rt_media PASS the radio: a click on power turns the set on (the game's device data)
 ZEDQA rt_media PASS the radio: the face has its tuning knob
-ZEDQA rt_media PASS the radio: TUNE's right half tunes up one step | 94200 -> 94400
-ZEDQA rt_media PASS the radio: TUNE's left half tunes back down | now 94200, want 94200
+ZEDQA rt_media PASS the radio: TUNE's right half tunes up one step | 89400 -> 89600
+ZEDQA rt_media PASS the radio: TUNE's left half tunes back down | now 89400, want 89400
 ZEDQA rt_media PASS the radio: power again turns it off
 ZEDQA rt_media PASS the radio: the pad's first stop on the face is power | radio:tw:power
 ZEDQA rt_media PASS the radio: A on the power stop turns it on
@@ -1167,7 +1164,7 @@ ZEDQA rt_media PASS on screen (the radio's face popped out): every ZeD window an
 ZEDQA rt_media PASS the radio: Escape puts the popped face away | Escape
 ZEDQA rt_media PASS the radio wheel: Radio has its slices for the set in hand | 3 slices
 ZEDQA rt_media PASS the radio wheel: its power slice turns the set on
-ZEDQA rt_media PASS the radio wheel: Next station moves the channel | 94200 -> 95000
+ZEDQA rt_media PASS the radio wheel: Next station moves the channel | 89400 -> 91200
 ZEDQA rt_media PASS the radio wheel: the power slice again turns it off
 ZEDQA rt_media PASS the two-way: given (Base.WalkieTalkie2)
 ZEDQA rt_media PASS the two-way: in hand, the Character window's Radio tab opens on it from the strip
@@ -1176,8 +1173,8 @@ ZEDQA rt_media PASS on screen (the two-way's face in the Radio tab): every ZeD w
 ZEDQA rt_media PASS the two-way: the face has its power control (vol)
 ZEDQA rt_media PASS the two-way: a click on power turns the set on (the game's device data)
 ZEDQA rt_media PASS the two-way: the face has its tuning knob
-ZEDQA rt_media PASS the two-way: TUNE's right half tunes up one step | 96600 -> 96800
-ZEDQA rt_media PASS the two-way: TUNE's left half tunes back down | now 96600, want 96600
+ZEDQA rt_media PASS the two-way: TUNE's right half tunes up one step | 101200 -> 101400
+ZEDQA rt_media PASS the two-way: TUNE's left half tunes back down | now 101200, want 101200
 ZEDQA rt_media PASS the two-way: power again turns it off
 ZEDQA rt_media PASS the CD player: given (Base.CDplayer)
 ZEDQA rt_media PASS the CD player: in hand, the Character window's Radio tab opens on it from the strip
@@ -1204,7 +1201,7 @@ ZEDQA rt_media PASS the TV: power again turns it off
 ZEDQA rt_media PASS the TV: a click on it in the world pops its face out |
 ZEDQA rt_media PASS on screen (the TV's face popped out): every ZeD window and pop-up inside 3840x2160 | 8 seen
 ZEDQA rt_media PASS the TV: a second click on it puts its face away
-ERROR: General f:17737 at LuaManager.getFunctionObject > no such function "Vehicles.Init.Radio"
+ERROR: General f:17858 at LuaManager.getFunctionObject > no such function "Vehicles.Init.Radio"
 ZEDQA rt_media back at 928,13039
 ZEDQA rt_media PASS the World window's Maps tab opens from the strip
 ZEDQA rt_media PASS the Maps tab draws its map
@@ -1225,9 +1222,9 @@ ZEDQA rt_media PASS ZeD's menu on the note offers Delete
 ZEDQA rt_media PASS on screen (the menu on a map note): every ZeD window and pop-up inside 3840x2160 | 7 seen
 ZEDQA rt_media PASS Delete takes the note off the map | marks now 10
 ZEDQA rt_media PASS zoom: the map is up
-ZEDQA rt_media PASS zoom: the mouse wheel zooms the map | 16.00 to 16.13
+ZEDQA rt_media PASS zoom: the mouse wheel zooms the map | 16.00 to 16.12
 ZEDQA rt_media PASS zoom: the pad's trigger zooms it (gpZoom)
-ZEDQA rt_media PASS pan: the pad's cursor at the map's edge pans it (gpMoveCursor) | 733.9 to 77.5
+ZEDQA rt_media PASS pan: the pad's cursor at the map's edge pans it (gpMoveCursor) | 746.7 to 89.8
 ZEDQA rt_media SKIP pan: a drag pans the map (the pointer could not be moved on this run)
 ZEDQA rt_media PASS unfold: the Maps header has its unfold button
 ZEDQA rt_media PASS unfold: the map opens in a window of its own and draws there
@@ -1344,16 +1341,16 @@ ZEDQA rt_media VERDICT PASS 188
 ZEDQA rt_media DONE
 ```
 
-### 10. rt_vehicles.lua (`ZEDQA rt_veh`) - PASS, 27 s
+### 10. rt_vehicles.lua (`ZEDQA rt_veh`) - PASS, 26 s
 
-- go 39158 at 11:59:59
+- go 39650 at 23:26:35
 
 ```text
 [ZeD.QA] state #10 speed=1 paused=false player=928,13039 grid=19 inCar=false vehicles=21 missing=get
 [ZeD.QA] windows reset (R)
 ZEDQA rt_veh start (48 steps)
 [ZeD.QA] run #10 ok=true
-ZEDQA vp rt_veh player=928,13039 grid=19 chunks (152 tiles) loaded x 856-1008 y 12960-13112 sq=917,13030 dist=14.9 chunk=true inMap=true car=Base.ModernCarLightsMeadeSheriff at 917.0,13030.0 dist=14.9 vehicles=21
+ZEDQA vp rt_veh player=928,13039 grid=19 chunks (152 tiles) loaded x 856-1008 y 12960-13112 sq=917,13030 dist=14.9 chunk=true inMap=true car=Base.CarLightsKST at 917.0,13030.0 dist=14.9 vehicles=21
 ZEDQA car rt_veh Base.CarLightsPolice spawned on spot 11 (917,13030)
 ZEDQA rt_veh PASS a police car spawned beside the character, the character in the driver's seat | nil
 ZEDQA rt_veh PASS dash: ZeD's dash shows in the car
@@ -1365,7 +1362,7 @@ ZEDQA rt_veh PASS on screen (the dash): every ZeD window and pop-up inside 3840x
 ZEDQA rt_veh PASS dash: a click on the ignition puts the key in
 ZEDQA rt_veh PASS dash: key on, engine off: the bulb check lights the lamps | check true, battery true, engine true, oil true
 ZEDQA rt_veh PASS dash: a second click on the ignition starts the engine (the game's start) | 0 retries
-ZEDQA rt_veh PASS dash: running: the rev needle is up | rpm 755
+ZEDQA rt_veh PASS dash: running: the rev needle is up | rpm 750
 ZEDQA rt_veh PASS dash: the fuel needle reads the full tank | fuel 1.00
 ZEDQA rt_veh PASS dash: running: the bulb check is over (oil lamp dark) | false
 ZEDQA rt_veh PASS on screen (the dash, engine running): every ZeD window and pop-up inside 3840x2160 | 9 seen
@@ -1379,8 +1376,8 @@ ZEDQA rt_veh PASS radio: it has a power control | vol chup chdn mem mic mute tun
 ZEDQA rt_veh PASS radio: the click turns it on (the game's radio action)
 ZEDQA rt_veh PASS radio: with the engine running it plays
 ZEDQA rt_veh PASS radio: it has a tuning knob | vol chup chdn mem mic mute tune
-ZEDQA rt_veh PASS radio: a click on TUNE's right half moves the frequency | 99600 -> 99800
-ZEDQA rt_veh PASS radio: TUNE's left half tunes it back | 99600
+ZEDQA rt_veh PASS radio: a click on TUNE's right half moves the frequency | 101200 -> 101400
+ZEDQA rt_veh PASS radio: TUNE's left half tunes it back | 101200
 ZEDQA rt_veh PASS radio: Device Options again puts it away
 ZEDQA rt_veh PASS seats: ZeD's hook is on the seat key
 ZEDQA rt_veh PASS seats: a car the cabin cannot lay out gets ZeD's seat chooser | ZeD_SeatChooser
@@ -1408,7 +1405,7 @@ ZEDQA rt_veh PASS vehicle: the parts' rows are drawn | 41
 ZEDQA rt_veh PASS on screen (the Vehicle tab): every ZeD window and pop-up inside 3840x2160 | 8 seen
 ZEDQA rt_veh PASS vehicle: a click on a part's row opens its card | Muffler (want Muffler)
 ZEDQA rt_veh PASS vehicle: the same row again closes the card | nil
-ZEDQA home rt_veh moved from 917,13027,0 to the drag strip
+ZEDQA home rt_veh moved from 916,13027,0 to the drag strip
 ZEDQA car rt_veh took away a car an earlier spawn left behind
 ZEDQA vp rt_veh player=925,13040 grid=19 chunks (152 tiles) loaded x 840-992 y 12952-13104 sq=910,13037 dist=15.9 chunk=true inMap=true car=Base.Trailer_Livestock at 910.0,13037.0 dist=15.9 vehicles=40
 ZEDQA car rt_veh Base.Trailer_Livestock spawned on spot 12 (910,13037)
@@ -1424,10 +1421,10 @@ ZEDQA rt_veh DONE
 
 ### 11. rt_addon.lua (`ZEDQA rt_addon`) - PASS, 4 s
 
-- go 39159 at 12:00:29
+- go 39651 at 23:27:05
 
 ```text
-[ZeD.QA] state #11 speed=1 paused=false player=910,13039 grid=19 inCar=false vehicles=44 missing=get
+[ZeD.QA] state #11 speed=1 paused=false player=911,13039 grid=19 inCar=false vehicles=44 missing=get
 [ZeD.QA] windows reset (R)
 ZEDQA rt_addon start (39 steps)
 [ZeD.QA] run #11 ok=true
@@ -1483,7 +1480,7 @@ ZEDQA rt_addon PASS Loadouts: a list renamed keeps its new name | zedqa renamed
 ZEDQA rt_addon PASS Loadouts: a line's amount is set and kept | 3
 ZEDQA rt_addon PASS Loadouts: a list deleted is gone from the character's lists | 2 lists
 ZEDQA rt_addon PASS fishing log: the game's landing (PickupFish.start) is wrapped
-ZEDQA rt_addon PASS fishing log: a catch is logged, newest, with its name and weight | table 0x1842431349{ k=fish, name=QA Bass, wt=2.5, len=40, yr=0, mo=0, dy=7, hr=12, mn=35, wa=101.59700012207031 }, 1 in the log
+ZEDQA rt_addon PASS fishing log: a catch is logged, newest, with its name and weight | table 0x164430299{ k=fish, name=QA Bass, wt=2.5, len=40, yr=0, mo=0, dy=7, hr=13, mn=1, wa=102.02133178710938 }, 1 in the log
 ZEDQA rt_addon PASS add-on options: addGroup takes a stand-in group and refuses one with no owner | version 1, 1 groups
 ZEDQA rt_addon PASS add-on options: the same owner and title again replaces it, never twice | 1 groups
 ZEDQA rt_addon PASS watch registry: a registered watch is filed under its item type
@@ -1496,7 +1493,7 @@ ZEDQA rt_addon PASS on screen (ZeD's keyboard): every ZeD window and pop-up insi
 ZEDQA rt_addon PASS keyboard: B leaves it and the text is kept | 'ab'
 ZEDQA rt_addon PASS Lua console: it opens as ZeD's window
 ZEDQA rt_addon PASS on screen (the Lua console): every ZeD window and pop-up inside 3840x2160 | 8 seen
-ZEDQA rt_addon console mark 1796155232634
+ZEDQA rt_addon console mark 1796196428412
 ZEDQA rt_addon PASS Lua console: a print reaches its log
 ZEDQA rt_addon PASS Lua console: closed again, as it was
 ZEDQA rt_addon PASS unregistered, the hook has no provider
@@ -1509,12 +1506,12 @@ ZEDQA rt_addon DONE
 
 ### 12. rt_lite.lua (`ZEDQA rt_lite`) - FAIL, 7 s
 
-- go 39160 at 12:00:37
+- go 39652 at 23:27:12
 - 2 ERR line(s)
 - its own checks failed (VERDICT FAIL)
 
 ```text
-[ZeD.QA] state #12 speed=1 paused=false player=910,13039 grid=19 inCar=false vehicles=44 missing=get
+[ZeD.QA] state #12 speed=1 paused=false player=911,13039 grid=19 inCar=false vehicles=44 missing=get
 [ZeD.QA] windows reset (R)
 ZEDQA rt_lite start (39 steps)
 [ZeD.QA] run #12 ok=true
@@ -1547,7 +1544,7 @@ ZEDQA rt_lite PASS Lite dashboard: in the black cabin | v_black
 ZEDQA rt_lite SKIP Lite watch: the big time is in the accent color (the big time is not drawn through drawText (another drawing path))
 ZEDQA rt_lite PASS Lite watch fold: the face has its fold hit and a click lands on it
 ZEDQA rt_lite PASS Lite watch fold: a click on the face folds it to one line (shorter, the strip is one fold hit, no speed keys) | thin true, h 43.1484375 < 93.296875, hits fold
-ZEDQA rt_lite PASS Lite watch fold: the strip's time is in the accent color | 12:37
+ZEDQA rt_lite PASS Lite watch fold: the strip's time is in the accent color | 13:03
 ZEDQA rt_lite PASS on screen (Lite: the folded watch): every ZeD window and pop-up inside 3840x2160 | 7 seen
 ZEDQA rt_lite PASS Lite watch fold: a click on the strip unfolds it to its full height | thin false, h 93.296875
 ZEDQA rt_lite PASS Lite watch: the alarm line has its hit
@@ -1595,10 +1592,10 @@ ZEDQA rt_lite DONE
 
 ### 13. rt_kbmap.lua (`ZEDQA rt_kbmap`) - PASS, 6 s
 
-- go 39161 at 12:00:47
+- go 39653 at 23:27:23
 
 ```text
-[ZeD.QA] state #13 speed=1 paused=false player=910,13039 grid=19 inCar=false vehicles=44 missing=get
+[ZeD.QA] state #13 speed=1 paused=false player=911,13039 grid=19 inCar=false vehicles=44 missing=get
 [ZeD.QA] windows reset (R)
 ZEDQA rt_kbmap start (35 steps)
 [ZeD.QA] run #13 ok=true
@@ -1645,12 +1642,12 @@ ZEDQA rt_kbmap VERDICT PASS 33
 ZEDQA rt_kbmap DONE
 ```
 
-### 14. rt_tour.lua (`ZEDQA rt_tour`) - PASS, 21 s
+### 14. rt_tour.lua (`ZEDQA rt_tour`) - PASS, 20 s
 
-- go 39162 at 12:00:57
+- go 39654 at 23:27:32
 
 ```text
-[ZeD.QA] state #14 speed=1 paused=false player=910,13039 grid=19 inCar=false vehicles=44 missing=get
+[ZeD.QA] state #14 speed=1 paused=false player=911,13039 grid=19 inCar=false vehicles=44 missing=get
 [ZeD.QA] windows reset (R)
 ZEDQA rt_tour start (43 steps)
 [ZeD.QA] run #14 ok=true
@@ -1805,7 +1802,7 @@ ZEDQA rt_tour PASS mouse step 9 (Card): the keys do not cover its thing | keys 2
 ZEDQA rt_tour PASS mouse step 9 (Card): its key reads Next | Next
 ZEDQA rt_tour PASS mouse step 9 (Card): Stop tour shows | stop key 151.0625 wide
 ZEDQA rt_tour PASS mouse step 9 (Card): the Character window is on its loot tab | loot
-ZEDQA rt_tour PASS mouse step 9 (Card): an item's card is open (the drawer in item mode) | drawer item, item Base.Shotgun:zombie.inventory.types.HandWeapon@36329061, card shown true
+ZEDQA rt_tour PASS mouse step 9 (Card): an item's card is open (the drawer in item mode) | drawer item, item Base.Shotgun:zombie.inventory.types.HandWeapon@1fd30b95, card shown true
 ZEDQA rt_tour PASS on screen (mouse step 9 (Card)): every ZeD window and pop-up inside 3840x2160 | 7 seen
 ZEDQA rt_tour PASS mouse step 10 (World): the tour moved on from step 9 | on 10
 ZEDQA rt_tour PASS mouse step 10 (World): its thing is on screen, a real box (8 px or more each way) | 1929,0 777x735
@@ -1886,10 +1883,10 @@ ZEDQA rt_tour DONE
 
 ### 15. rt_strain.lua (`ZEDQA rt_strain`) - PASS, 5 s
 
-- go 39163 at 12:01:21
+- go 39655 at 23:27:56
 
 ```text
-[ZeD.QA] state #15 speed=1 paused=false player=910,13039 grid=19 inCar=false vehicles=44 missing=get
+[ZeD.QA] state #15 speed=1 paused=false player=911,13039 grid=19 inCar=false vehicles=44 missing=get
 [ZeD.QA] windows reset (R)
 ZEDQA rt_strain start (33 steps)
 [ZeD.QA] run #15 ok=true
@@ -1901,7 +1898,7 @@ ZEDQA rt_strain before: Medicine off (Nothing to treat, no medicine on you.); RB
 ZEDQA rt_strain PASS the game's arm strain (addBothArmMuscleStrain) runs |
 ZEDQA rt_strain PASS the game's arm strain lands on both hands, forearms and upper arms | up: Hand_L, Hand_R, ForeArm_L, ForeArm_R, UpperArm_L, UpperArm_R; not: Torso_Upper; factor 0.7
 ZEDQA rt_strain minor: god mode off for the moodles (put back at the end)
-ZEDQA rt_strain PASS minor: the fight is staged (strain 10, endurance 0.4, fatigue 0.75) | forearm 9.999199867248535, torso 3.999199867248535
+ZEDQA rt_strain PASS minor: the fight is staged (strain 10, endurance 0.4, fatigue 0.75) | forearm 9.99929428100586, torso 3.9992947578430176
 ZEDQA rt_strain PASS minor moodles: ZeD places the moodles | bottom
 ZEDQA rt_strain minor: the game's Pain moodle is off (strain 10 adds stiffness / 3.5 to each part's pain)
 ZEDQA rt_strain PASS minor moodles: the game has ENDURANCE on and ZeD lists it | High Exertion, level 2, slot 2
@@ -1963,7 +1960,7 @@ ZEDQA rt_strain PASS minor Thermal: the tab opens on the Character window
 ZEDQA rt_strain PASS minor Thermal figure: the strained arms keep this tab's own colors, no strain tint (Health only) (no wound on them) | thermal, want 0.60,0.42,0.80; 6 arms in their own colors
 ZEDQA rt_strain PASS minor Equipment's defense: the tab opens on the Character window
 ZEDQA rt_strain PASS minor Equipment's defense figure: the strained arms keep this tab's own colors, no strain tint (Health only) (no wound on them) | equip, want 0.60,0.42,0.80; 6 arms in their own colors
-ZEDQA rt_strain PASS heavy: the fight is staged (strain 40, endurance 0.2, fatigue 0.85) | forearm 39.99919891357422, torso 3.999199867248535
+ZEDQA rt_strain PASS heavy: the fight is staged (strain 40, endurance 0.2, fatigue 0.85) | forearm 39.99924087524414, torso 3.999241352081299
 ZEDQA rt_strain PASS heavy moodles: ZeD places the moodles | bottom
 ZEDQA rt_strain heavy: the game's Pain moodle is off (strain 40 adds stiffness / 3.5 to each part's pain)
 ZEDQA rt_strain PASS heavy moodles: the game has ENDURANCE on and ZeD lists it | Excessive Exertion, level 3, slot 2
@@ -2037,12 +2034,12 @@ ZEDQA rt_strain VERDICT PASS 133
 ZEDQA rt_strain DONE
 ```
 
-### 16. rt_system.lua (`ZEDQA rt_sys`) - PASS, 159 s
+### 16. rt_system.lua (`ZEDQA rt_sys`) - PASS, 158 s
 
-- go 39164 at 12:01:30
+- go 39656 at 23:28:05
 
 ```text
-[ZeD.QA] state #16 speed=1 paused=false player=910,13039 grid=19 inCar=false vehicles=44 missing=get
+[ZeD.QA] state #16 speed=1 paused=false player=911,13039 grid=19 inCar=false vehicles=44 missing=get
 [ZeD.QA] windows reset (R)
 ZEDQA rt_sys start (171 steps)
 [ZeD.QA] run #16 ok=true
@@ -2095,6 +2092,8 @@ ZEDQA rt_sys PASS Options: Discard after Defaults puts every control and the loo
 ZEDQA rt_sys PASS Back leaves Options with nothing pending | pause
 ZEDQA rt_sys PASS after ZeD setup's controls the scale is the run's own | root 1.75
 ZEDQA rt_sys PASS on screen (the windows after ZeD setup's controls): every ZeD window and pop-up inside 3840x2160 | 7 seen
+ZEDQA rt_sys PASS UI scale UI_ZeD_Settings_ScaleAuto: the theme follows the new scale and both windows are open again | root 2
+ZEDQA rt_sys PASS on screen (UI scale UI_ZeD_Settings_ScaleAuto): every ZeD window and pop-up inside 3840x2160 | 7 seen
 ZEDQA rt_sys SKIP UI scale 0.5x drawn at 0.5x (retired in the beta: ZeD setup's slider dims it and the wheel leaves it out)
 ZEDQA rt_sys PASS UI scale 0.5x: the theme follows the new scale and both windows are open again | root 0.75
 ZEDQA rt_sys PASS UI scale 0.5x set by hand: drawn at the floor 0.75x, the saved pick kept | root 0.75, ZeD.T.root 0.75, item 2
@@ -2174,9 +2173,9 @@ ZEDQA rt_sys SKIP Controller highlight ants: the window box's pick (no pad joine
 ZEDQA rt_sys PASS the controller highlights drew with no Lua error | 0 new
 ZEDQA rt_sys PASS Controller highlight put back | hand
 ZEDQA rt_sys PASS Lite or Full forms: each form's getter follows Style at once (belt, devices, watch, guide, mods, identity; the dash has no plain form) | 6 forms
-ZEDQA rt_sys PASS UI sounds: Off plays no click, Full plays it (a sound id) | Off nil, Full 119343104
+ZEDQA rt_sys PASS UI sounds: Off plays no click, Full plays it (a sound id) | Off nil, Full 104418560
 ZEDQA rt_sys PASS Button glyph set: item 3 reads the PlayStation set, item 1 Auto | ps / auto
-ZEDQA rt_sys PASS Test language On: within half a second a ZeD phrase reads stretched, in brackets | 130 ms, 15 letters, plain 9
+ZEDQA rt_sys PASS Test language On: within half a second a ZeD phrase reads stretched, in brackets | 111 ms, 15 letters, plain 9
 ZEDQA rt_sys PASS Test language Off: the phrase is plain again | Safe mode
 ZEDQA rt_sys PASS the inventory key: the Character and World windows close together and open together, the game's page hidden | open true, shut true, game's page false, open again true
 ZEDQA rt_sys safe mode baseline: on false | pair shut false | game's inventory false | hotbar replaced | moodle layer true
@@ -2191,17 +2190,17 @@ ZEDQA rt_sys PASS a reset brings ZeD back and hides the game's page
 ZEDQA rt_sys PASS trip recovery by hand: ZeD.Safe.reset() clears the trip and the switch reads Off | tripped false
 ZEDQA rt_sys PASS after the reset ZeD's windows open again
 ZEDQA rt_sys PASS on screen (the windows after a safe mode reset): every ZeD window and pop-up inside 3840x2160 | 7 seen
-ZEDQA rt_sys PASS the Safe mode option On is picked up by itself within a second | 421 ms
+ZEDQA rt_sys PASS the Safe mode option On is picked up by itself within a second | 275 ms
 ZEDQA rt_sys PASS Safe mode On: the game's own pages, no trip note
 ZEDQA rt_sys PASS never caught in safe mode: with safe mode On, Messages keeps no other mod's note
-ZEDQA rt_sys PASS the Safe mode option Off is picked up by itself within a second | 475 ms
+ZEDQA rt_sys PASS the Safe mode option Off is picked up by itself within a second | 485 ms
 ZEDQA rt_sys PASS Safe mode Off: ZeD back
 ZEDQA rt_sys PASS Safe mode recovery: switched Off, nothing of the game's own is left applied | applied false
 ZEDQA rt_sys PASS with safe mode Off the same note would be kept again (the control)
 ZEDQA rt_sys PASS Safe mode recovery: the ZeD Character and World windows open again
 ZEDQA rt_sys PASS the watchdog: a five-frame burst of faults leaves ZeD on
-ZEDQA rt_sys PASS the watchdog: under two seconds of faults ZeD stays on | 2025 ms, 112 frames
-ZEDQA rt_sys PASS the watchdog: two seconds of faults every frame trip it | 2025 ms
+ZEDQA rt_sys PASS the watchdog: under two seconds of faults ZeD stays on | 2024 ms, 120 frames
+ZEDQA rt_sys PASS the watchdog: two seconds of faults every frame trip it | 2024 ms
 ZEDQA rt_sys PASS the watchdog's note shows and closes
 ZEDQA rt_sys safe mode put back: on false | pair shut false | game's inventory false | hotbar replaced | moodle layer true
 ZEDQA rt_sys PASS safe mode put back: the option as it was, ZeD running
@@ -2219,24 +2218,24 @@ ZEDQA rt_sys PASS on screen (the Messages window): every ZeD window and pop-up i
 ZEDQA rt_sys PASS OK in Messages runs the mod's own callback once | 1 calls
 ZEDQA rt_sys PASS put back: the test mod's messages are cleared
 ZEDQA rt_sys PASS Messages, balloons On: a new message shows its balloon | 1 balloons
-ZEDQA rt_sys PASS Messages: the balloon goes after six seconds | 6018 ms
+ZEDQA rt_sys PASS Messages: the balloon goes after six seconds | 6010 ms
 ZEDQA rt_sys PASS Messages, balloons Off: a new message shows no balloon | 0 balloons
 ZEDQA rt_sys PASS put back: the balloon test's messages and the switch
 ZEDQA rt_sys PASS Bug report: the count it returns is the caught errors' | 0, want 0
 ZEDQA rt_sys PASS Bug report: the clipboard holds the report (it starts "ZeD-GUI ") | ZeD-GUI 1.0.0 | Project Zomboid 42.23.0-
-ZEDQA rt_sys PASS put back: the clipboard as it was | 7673 characters, 7673 before
+ZEDQA rt_sys PASS put back: the clipboard as it was | 0 characters, 0 before
 ZEDQA rt_sys PASS on screen (the Messages window with its foot band): every ZeD window and pop-up inside 3840x2160 | 8 seen
 ZEDQA rt_sys PASS Messages foot band: Pop-ups on saves the mod in ZeD_messages.txt, pressed again it is off | on true, in the file true, after false
 ZEDQA rt_sys PASS Messages foot band: Mark all read leaves nothing unread | 1 -> 0
 ZEDQA rt_sys PASS Messages foot band: Delete asks first and deletes nothing yet | asking true
 ZEDQA rt_sys PASS Messages foot band: Yes to the question deletes the mod's messages | Yes button true
 ZEDQA rt_sys PASS put back: every message's read mark, ZeD_messages.txt and the balloon switch | 0 marks off, 1 lines, 1 before
-ZEDQA rt_sys soak start: 1863680 KB, 0 Lua errors so far
+ZEDQA rt_sys soak start: 1859584 KB, 0 Lua errors so far
 ZEDQA rt_sys PASS the soak ran its two minutes | 120 s
 ZEDQA rt_sys PASS the soak: no Lua error in two minutes with the windows open | 0 new
-ZEDQA rt_sys PASS the soak: Lua memory grows by no more than 262144 KB | 1863680 KB -> 1861632 KB (-2048 KB)
+ZEDQA rt_sys PASS the soak: Lua memory grows by no more than 262144 KB | 1859584 KB -> 1863680 KB (4096 KB)
 ZEDQA rt_sys PASS on screen (the windows after the soak): every ZeD window and pop-up inside 3840x2160 | 7 seen
-ZEDQA rt_sys PASS every key in ZeD's English UI.json has text in the game | 6976 keys
+ZEDQA rt_sys PASS every key in ZeD's English UI.json has text in the game | 7058 keys
 ZEDQA rt_sys PASS every ZeD key read while the script ran has text | 483 keys
 ZEDQA rt_sys PASS every game key ZeD borrowed while the script ran has text | 53 keys
 ZEDQA rt_sys PASS sandbox tags: each setting's WHEN and RISK is one the window knows (DayLength now) | |

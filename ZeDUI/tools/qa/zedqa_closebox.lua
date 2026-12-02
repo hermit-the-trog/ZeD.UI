@@ -35,16 +35,26 @@ local function unpause() if pauseUp() then escape() end end
 -- the close box checks for one surface. open(): brings it up; get(): the panel; pad: true when B is tried
 local function surface(name, open, get, pad)
     step(5, function() S.cur = name; pcall(open) end)
-    waitFor(240, function() return vis(get()) and get()._popClose ~= nil end, function(to)
+    -- (Dec 2 2026: the box is drawn from the surface's third drawn frame on (AtomExtensions popCloseDraw, _popCloseN);
+    -- the first picture is taken then, the moment a player first sees the box, and a second one a second later)
+    waitFor(240, function() local w = get(); return vis(w) and w._popClose ~= nil and (w._popCloseN or 0) >= 3 end, function(to)
         local w = get()
-        S.skip = not check(not to, name .. ": it opens and draws its close box", tostring(w and w.Type))
+        S.skip = not check(not to, name .. ": it opens and draws its close box", tostring(w and w.Type) .. ", drawn frames " .. tostring(w and w._popCloseN))
         if S.skip then return end
         local r = w._popClose
         local inside = r.x >= 0 and r.y >= 0 and r.x + r.w <= w:getWidth() and r.y + r.h <= w:getHeight()
         check(inside, name .. ": the box is inside the panel", string.format("box %d,%d %dx%d on a %dx%d panel", r.x, r.y, r.w, r.h, w:getWidth(), w:getHeight()))
-        check(r.x <= w:getWidth() * 0.25 and r.y <= w:getHeight() * 0.25, name .. ": at the top-left", string.format("%d,%d", r.x, r.y))
+        -- (a book's panel is the whole screen, the book in its middle: there the box is in the upper-left quarter, at the
+        -- book's own corner, which the pictures show)
+        local full = w:getWidth() >= getCore():getScreenWidth() * 0.9
+        local fx, fy = full and 0.5 or 0.25, full and 0.5 or 0.25
+        check(r.x <= w:getWidth() * fx and r.y <= w:getHeight() * fy, name .. ": at the top-left" .. (full and " (of the book on its full-screen panel)" or ""), string.format("%d,%d", r.x, r.y))
         say(name .. " on screen at " .. string.format("%d,%d", w:getAbsoluteX() + r.x, w:getAbsoluteY() + r.y))
         shot(name:gsub("[^%w]+", "_"):lower())
+    end)
+    step(60, function()
+        if S.skip then return end
+        shot(name:gsub("[^%w]+", "_"):lower() .. "_later")
     end)
     -- a press on the box and a release off it: nothing
     step(5, function()

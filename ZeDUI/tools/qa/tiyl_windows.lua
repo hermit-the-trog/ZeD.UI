@@ -119,6 +119,8 @@ step(10, function()
     local c = card()
     if not c then return end
     S.jd = { player = 0, id = 0 }
+    -- (the card's update() sets joyfocus from the player's controller every frame; FormCard.qaJoy is its test hook)
+    ZeD.FormCard.qaJoy = S.jd
     c.joyfocus = S.jd
     c._focus = 1
     S.f0 = c:focused()
@@ -161,13 +163,13 @@ step(10, function()
 end)
 step(40, function()
     local c = card()
-    local lines = tsvLines()
-    local last = lines[#lines] or ""
-    say("survey file lines after: " .. #lines .. "; last: " .. last)
-    check(#lines > S.tsv0, "Capture point adds a line to TIYL_RiversideSurvey.tsv", S.tsv0 .. " -> " .. #lines)
-    check(last:find("QA-" .. SZ .. "-1", 1, true) ~= nil and last:find("QA porch", 1, true) ~= nil, "the line holds the card's words", last)
-    say("status: " .. tostring(c and c.tiylStatus))
+    -- (on 42.23 the mod's file is in Zomboid/mod_storage/thisisyourlife, out of this script's reach: the mod's own
+    -- status words are checked here, and tiyl_book_run.ps1 reads the file's last line and removes the file after)
+    local st = tostring(c and c.tiylStatus)
+    say("status: " .. st)
+    check(st:find("QA-" .. SZ .. "-1", 1, true) ~= nil, "Capture point saves the card's point (the mod's status words)", st)
     shot("survey_captured")
+    ZeD.FormCard.qaJoy = nil
     c.joyfocus = nil
 end)
 -- Escape: the card shuts, no pause menu
@@ -196,7 +198,9 @@ step(30, function()
     pcall(function() for _, t in ipairs(milestoneToasts()) do MS.dropToast(t) end end)
     S.seen, S.times = {}, {}
     S.lines0 = 0
-    pcall(function() S.lines0 = #(MS.sources[getText("UI_TIYL_Milestone_Reached")].items) end)
+    -- (Dec 2 2026: guarded, not pcall'd: under -debug the game logs a caught index error as a Java exception)
+    local src0 = MS and MS.sources and MS.sources[getText("UI_TIYL_Milestone_Reached")]
+    S.lines0 = (src0 and src0.items) and #src0.items or 0
     for k = 1, 3 do if d[k] then TIYL.Milestones.queueNotice(d[k]) end end
     S.t0 = getTimestampMs()
     say("three milestones queued: " .. tostring(d[1] and d[1].id) .. ", " .. tostring(d[2] and d[2].id) .. ", " .. tostring(d[3] and d[3].id))
@@ -238,7 +242,8 @@ end, function()
         check(false, "the balloon's element was found")
     end
     local n = 0
-    pcall(function() n = #(MS.sources[getText("UI_TIYL_Milestone_Reached")].items) end)
+    local src1 = MS and MS.sources and MS.sources[getText("UI_TIYL_Milestone_Reached")]
+    if src1 and src1.items then n = #src1.items end
     check(n >= S.lines0 + 3 or n >= 3, "each milestone leaves a line in Messages", S.lines0 .. " -> " .. n)
 end)
 -- the click: one more, clicked through the balloon's own mouse handler
