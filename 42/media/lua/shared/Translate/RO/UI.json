@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Cetatea vrăjitorului",
     "UI_ZeD_TIYL_Title": "Orașul natal",
     "UI_ZeD_TIYL_TownDesc": "Asta e viața ta: alege un oraș natal, cu trăsătura lui de origine, sau o poveste de afiș, pe pagina următoare.",
+    "UI_ZeD_TIYLJ_Wilderness": "Sălbăticia",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Ștergi această însemnare? Nu se poate anula.",
     "UI_ZeD_ModDesc": "Reproiectare completă a interfeței pentru Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Niciun rezultat",

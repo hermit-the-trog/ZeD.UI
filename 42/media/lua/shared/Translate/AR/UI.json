@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Fortaleza del mago",
     "UI_ZeD_TIYL_Title": "Ciudad natal",
     "UI_ZeD_TIYL_TownDesc": "Esta es tu vida: elegí una ciudad natal, con su rasgo de origen, o una historia de cartel, en la página siguiente.",
+    "UI_ZeD_TIYLJ_Wilderness": "La naturaleza",
+    "UI_ZeD_TIYLJ_DeleteAsk": "¿Borrar esta entrada? No se puede deshacer.",
     "UI_ZeD_ModDesc": "Renovación total de la interfaz para Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Sin resultados",

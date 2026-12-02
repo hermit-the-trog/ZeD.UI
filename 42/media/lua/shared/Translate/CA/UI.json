@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Fortalesa del mag",
     "UI_ZeD_TIYL_Title": "Poble natal",
     "UI_ZeD_TIYL_TownDesc": "Aquesta és la teva vida: tria un poble natal, amb el seu tret d'origen, o una història de pòster, a la pàgina següent.",
+    "UI_ZeD_TIYLJ_Wilderness": "La natura salvatge",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Vols esborrar aquesta entrada? No es pot desfer.",
     "UI_ZeD_ModDesc": "Revisió total de la interfície per a Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Sense resultats",

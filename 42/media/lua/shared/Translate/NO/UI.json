@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Trollmannens borg",
     "UI_ZeD_TIYL_Title": "Hjemby",
     "UI_ZeD_TIYL_TownDesc": "Dette er ditt liv: velg en hjemby, med opprinnelsesegenskapen, eller en plakathistorie, på neste side.",
+    "UI_ZeD_TIYLJ_Wilderness": "Villmarka",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Slette denne oppføringen? Det kan ikke angres.",
     "UI_ZeD_ModDesc": "Total UI-overhaling for Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Ingen resultater",

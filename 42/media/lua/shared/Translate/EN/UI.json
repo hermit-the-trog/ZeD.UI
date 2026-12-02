@@ -3263,6 +3263,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Wizard's keep",
     "UI_ZeD_TIYL_Title": "Hometown",
     "UI_ZeD_TIYL_TownDesc": "This Is Your Life: pick a hometown, with its origin trait, or a poster story, on the next page.",
+    "UI_ZeD_TIYLJ_Wilderness": "The wilderness",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Delete this entry? It cannot be undone.",
     "UI_ZeD_ModDesc": "Total UI overhaul for Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "No results",

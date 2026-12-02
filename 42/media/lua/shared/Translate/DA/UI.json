@@ -3106,6 +3106,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Troldmandens borg",
     "UI_ZeD_TIYL_Title": "Hjemby",
     "UI_ZeD_TIYL_TownDesc": "Det er dit liv: vælg en hjemby med dens oprindelsesegenskab eller en plakathistorie på næste side.",
+    "UI_ZeD_TIYLJ_Wilderness": "Vildmarken",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Slet denne post? Det kan ikke fortrydes.",
     "UI_ZeD_ModDesc": "Komplet brugerfladeoverhaling til Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Ingen resultater",

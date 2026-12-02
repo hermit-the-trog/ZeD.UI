@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "魔法使いの砦",
     "UI_ZeD_TIYL_Title": "故郷",
     "UI_ZeD_TIYL_TownDesc": "あなたの人生: 次のページで故郷(出身の特性付き)かポスターストーリーを選びます。",
+    "UI_ZeD_TIYLJ_Wilderness": "荒野",
+    "UI_ZeD_TIYLJ_DeleteAsk": "この記録を削除しますか？元に戻せません。",
     "UI_ZeD_ModDesc": "Project Zomboid用の完全なUI刷新",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "結果なし",

@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Фортеця чарівника",
     "UI_ZeD_TIYL_Title": "Рідне місто",
     "UI_ZeD_TIYL_TownDesc": "Це ваше життя: оберіть рідне місто з його рисою походження або сюжет з афіші на наступній сторінці.",
+    "UI_ZeD_TIYLJ_Wilderness": "Глушина",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Видалити цей запис? Це не можна скасувати.",
     "UI_ZeD_ModDesc": "Повна переробка інтерфейсу Project Zomboid",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Нічого не знайдено",

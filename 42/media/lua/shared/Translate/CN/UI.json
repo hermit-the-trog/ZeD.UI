@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "巫师之塔",
     "UI_ZeD_TIYL_Title": "家乡",
     "UI_ZeD_TIYL_TownDesc": "This Is Your Life：在下一页选择一个家乡（附带出身特质）或一个海报故事。",
+    "UI_ZeD_TIYLJ_Wilderness": "荒野",
+    "UI_ZeD_TIYLJ_DeleteAsk": "删除这则日记？此操作无法撤销。",
     "UI_ZeD_ModDesc": "Project Zomboid 的全套界面重制",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "没有结果",

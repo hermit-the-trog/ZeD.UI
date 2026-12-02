@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Velhon linnoitus",
     "UI_ZeD_TIYL_Title": "Kotikaupunki",
     "UI_ZeD_TIYL_TownDesc": "Tämä on elämäsi: valitse kotikaupunki ja sen alkuperäpiirre tai julistetarina seuraavalla sivulla.",
+    "UI_ZeD_TIYLJ_Wilderness": "Erämaa",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Poistetaanko tämä merkintä? Sitä ei voi perua.",
     "UI_ZeD_ModDesc": "Täydellinen käyttöliittymäuudistus Project Zomboidille",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Ei tuloksia",

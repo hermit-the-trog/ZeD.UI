@@ -3100,6 +3100,8 @@
     "UI_ZeD_TIYL_StoryWizard": "Büyücü kulesi",
     "UI_ZeD_TIYL_Title": "Memleket",
     "UI_ZeD_TIYL_TownDesc": "This Is Your Life: bir sonraki sayfada köken özelliğiyle birlikte bir memleket ya da bir afiş hikâyesi seçin.",
+    "UI_ZeD_TIYLJ_Wilderness": "Vahşi doğa",
+    "UI_ZeD_TIYLJ_DeleteAsk": "Bu girdi silinsin mi? Geri alınamaz.",
     "UI_ZeD_ModDesc": "Project Zomboid için tam arayüz yenilemesi",
     "UI_ZeD_ModName": "ZeD-GUI",
     "UI_ZeD_NoResults": "Sonuç yok",
