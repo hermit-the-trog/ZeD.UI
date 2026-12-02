@@ -211,7 +211,11 @@ end)
 step(150, function()
     check(up("looks"), "ZeD's own Looks window is up (Custom appearance off)", tostring(MM.view))
     shot("zed_looks")
+    -- (the clothing rows sit at the list's foot: scrolled into sight, drawRows keeps the scroll in range)
+    local w = win("looks")
+    if w then w.scroll = 100000 end
 end)
+step(30, function() shot("zed_looks_clothing") end)
 walk("looks", "ZeD Looks", function(w) return w:getAbsoluteX() + w:getWidth() end)
 step(20, function()
     MM.forceGamepad = nil
