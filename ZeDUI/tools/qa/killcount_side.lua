@@ -332,7 +332,16 @@ else
         local sc = w and w._journalScroll
         if sc and sc.visible then sc:setScrollPos(0.55); say("scrolled") else say("the page does not scroll") end
     end)
-    step(60, function() if S.ok then shot("journal_kills_all_open_lower") end end)
+    step(60, function()
+        if not S.ok then return end
+        shot("journal_kills_all_open_lower")
+        -- (Build 9a12e6a5e: the write box past the log's top or foot stays hidden; a child panel can't be cut)
+        local w = CW()
+        local b = w and w._journalInput
+        local vis = b and b:isVisible() or false
+        check(not (vis and w._journalInputOut), "the write box is not drawn while it runs past the log",
+            "out " .. tostring(w and w._journalInputOut) .. ", shown " .. tostring(vis))
+    end)
     -- the mod added partway through a life: ten more kills in the game's count than in the mod's tree
     step(10, function()
         local w = CW()
