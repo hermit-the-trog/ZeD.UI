@@ -121,23 +121,62 @@ step(10, function()
     S.rec = modDataCount()
     say("after the start-up: the game's map object " .. tostring(ISWorldMap_instance ~= nil) .. ", ZeD's map unfolded "
         .. tostring(zedMapUp()) .. ", the mod's names recorded " .. S.rec)
-    check(S.rec > 0, "the mod wrote its place names", S.rec .. " recorded")
+    -- (the mod keeps no ModData record unless its WriteRealTime option is on: the count is a note, not a check)
+    if Z then check(not S.sawPop and not zedMapUp(), "ZeD's map never unfolded by itself") end
+    check((countSymbols("after the start-up") or 0) > 0, "the mod wrote its place names into the map's store")
     if zedMapUp() then shot("after_start") end
     closeMap()
 end)
--- 2 and 3. the map on the character, two zooms
-local zooms = { 15.0, 17.5 }
-for zi, zm in ipairs(zooms) do
+-- 2 and 3. the map on the character: the game alone, two zooms; with ZeD, each of ZeD's map looks (Build, Dec 2:
+-- Survey and Color show the names, Paper hides them with the map's own labels)
+if not Z then
+    local zooms = { 15.0, 17.5 }
+    for zi, zm in ipairs(zooms) do
+        step(30, function()
+            if not S.ok then return end
+            pcall(function() ISWorldMap.ShowWorldMap(pn, p:getX(), p:getY(), zm) end)
+        end)
+        step(90, function()
+            if not S.ok then return end
+            local mods = countSymbols("map open at zoom " .. zm)
+            if zi == 1 then check((mods or 0) > 0, "the open map holds the mod's names", tostring(mods)) end
+            shot("map_zoom_" .. tostring(math.floor(zm * 10)))
+        end)
+        step(10, function() closeMap() end)
+    end
+else
     step(30, function()
         if not S.ok then return end
-        pcall(function() ISWorldMap.ShowWorldMap(pn, p:getX(), p:getY(), zm) end)
+        pcall(function() ISWorldMap.ShowWorldMap(pn) end)
     end)
-    step(90, function()
+    step(60, function()
         if not S.ok then return end
-        local mods = countSymbols("map open at zoom " .. zm)
-        if zi == 1 then check((mods or 0) > 0, "the open map holds the mod's names", tostring(mods)) end
-        shot("map_zoom_" .. tostring(math.floor(zm * 10)))
+        local gameUp = false
+        pcall(function() gameUp = ISWorldMap_instance ~= nil and ISWorldMap_instance:isVisible() end)
+        check(zedMapUp() and not gameUp, "the Map call afterwards opens ZeD's map, not the game's", "ZeD's " .. tostring(zedMapUp()) .. ", game's " .. tostring(gameUp))
     end)
+    for _, st in ipairs({ "survey", "color", "paper" }) do
+        step(10, function()
+            if not S.ok then return end
+            pcall(function() ZeD.MapsTab.setStyle(zedWin(), st) end)
+        end)
+        step(60, function()
+            if not S.ok then return end
+            pcall(function()
+                local mp = zedWin()._worldMapPanel
+                mp.mapAPI:centerOn(p:getX(), p:getY())
+                mp.mapAPI:setZoom(17.5)
+            end)
+        end)
+        step(60, function()
+            if not S.ok then return end
+            local style = "?"
+            pcall(function() style = tostring(zedWin()._worldMapPanel.style) end)
+            local mods = countSymbols("ZeD's map, " .. style)
+            check((mods or 0) > 0, "the store holds the mod's names while ZeD's map shows " .. st, tostring(mods))
+            shot("map_" .. st)
+        end)
+    end
     step(10, function() closeMap() end)
 end
 -- 4. the pen's and the eraser's right-click rows, then each action once
@@ -174,6 +213,8 @@ for _, a in ipairs(actions) do
         local ok, err = pcall(a[2])
         check(ok, "the mod's " .. a[1] .. " runs without an error", tostring(err or ""))
         say(a[1] .. ": names recorded " .. before .. " -> " .. modDataCount() .. ", ZeD's map unfolded " .. tostring(zedMapUp()))
+        countSymbols("after " .. a[1])
+        if Z then check(not zedMapUp(), "ZeD's map stays folded after " .. a[1]) end
         if zedMapUp() then shot("unfolded_by_" .. a[1]:gsub(" ", "_")); closeMap() end
     end)
 end
