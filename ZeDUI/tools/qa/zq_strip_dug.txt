@@ -1,0 +1,4 @@
+# zq_strip_dug alone (QA, Dec 2 2026): the dug squares in the field east of the drag strip
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zq_strip_dug.lua | zq_strip_dug | timeout=240

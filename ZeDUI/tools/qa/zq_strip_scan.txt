@@ -1,0 +1,4 @@
+# zq_strip_scan alone (QA, Dec 2 2026): what stands on the drag strip round home before it is cleared (changes nothing)
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zq_strip_scan.lua | zq_strip | timeout=240
