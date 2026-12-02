@@ -27,6 +27,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **On main, not uploaded:** This Is Your Life support in ZeD's parts (59b4a58a6 to 1e9b0c15f): the mod's
   new-character pages full screen over the desk in the mod's layout and art, its Survivor Journal as a ZeD book, its
   voice lines in ZeD's speech bubble. Details in STATE.md.
+- **Lua Console 93 1.0.1, on main, not uploaded** (69228de9d): on 42.23 its help and messages name
+  `Zomboid/mod_storage/luaconsole93`. Details in STATE.md.
 
 ## What comes next
 
@@ -36,6 +38,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - The cut Looks rows on This Is Your Life's ID record at 1280x800 are fixed (1598b28b9); QA to confirm. QA is also
   to commit its This Is Your Life reports.
 
+- Lua Console 93 1.0.1: QA's in-game check, then the upload on Hermit's go. Once QA passes it, Docs removes the worktree
+  `Zomboid/wt/lc93-storage` (merged).
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
   the change note and gives the go.
 - When Hermit edits a page on Steam, copy his text into the page file so `release_1_0.py verify` keeps matching (his

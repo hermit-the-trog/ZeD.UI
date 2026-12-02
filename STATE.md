@@ -48,6 +48,17 @@ motion. Everything is in `42/media/lua/client/ZeD/ModSupport/` and does nothing 
   S..."). The clothing row now shares its width (`ZeD_MainMenuLooks.lua`), `drawRows` in `ZeD_MainMenuOptions.lua`
   takes a host's `labelShare`, and `TIYL_Looks.lua` gives its clothing box a 30% label column (1598b28b9).
 
+## Lua Console 93 1.0.1, on main, not uploaded
+
+Lua Console 93 (Workshop 3839217454, `products/LuaConsole93`) is 1.0.1 on main (831862f99 the fix, 69228de9d the
+version; branch `lc93-storage-wording`, merged). On 42.23 its help and messages name the folder its files are in,
+`Zomboid/mod_storage/luaconsole93`; on 42.22 still `Zomboid/Lua`. ZeD-GUI's own console does the same with
+`Zomboid/mod_storage/zed_ui`, through `ZeD.ConsoleScratch.folder()` and `.where()` in `ZeD_ConsoleScratch.lua`. The
+product's README and Workshop text name both folders. It is the product's first rebuild since Nov 13, so it also carries
+ZeD's shared window parts as they are now. QA's in-game check is still to come; the upload waits for Hermit's go.
+Still saying `Zomboid/Lua` on 42.23: ZeD-GUI's own setup and Mods reset strings (`UI_ZeD_Welcome_HelpSave`, `_Saved`,
+`_NoFile`, `UI_ZeD_Mods_Files*`, `_AskReset*`, `_SayReset`), left for Build.
+
 ## 1.0.1 Unstable 3, on the Unstable item since Dec 1
 
 Sent Dec 1 to ZeD-GUI [UNSTABLE] (3824968485) with `send_unstable.py` and
