@@ -69,6 +69,8 @@ for _, id in ipairs({
     "WoundsOverhaul", "MinimalSidebar", "CustomMapLabels", "ResponsiveUI", "VehicleSwissKnife",
     -- (Dec 2 2026: KillCount's Kills tab sits in the Character Info window too; its kills show in the Journal instead)
     "KillCount",
+    -- (Dec 2 2026: WorldMap Name Symbols hooks the game's map close; its names go in the map store ZeD's map draws)
+    "WorldMapNameSymbols",
     -- supported outside ModSupport: the hair and beard pages (ZeD_HairBeard) and the Mods screen's folders
     "improvedhairmenubuild42", "NeatUI_Hairstyler", "SpnHairAPI", "ModFolders",
 }) do SA.SUPPORTED[id] = true end
