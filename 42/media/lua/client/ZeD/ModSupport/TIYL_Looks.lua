@@ -108,7 +108,10 @@ function ZeD_TIYLLooks:drawPart(key, x, y, w, h, rows)
     self.kind = kind .. key            -- (the list's pointer boxes and scroll bar by their own names)
     self.scroll = self.scrolls[key] or 0
     local n0 = #self._specs
+    -- (the clothing box is narrow on the record: its short slot names take less of the row, the controls more)
+    self.labelShare = (key == "b") and 0.30 or nil
     ZeD_MMOptions.drawRows(self, x, y, w, h, rows, nil, false)
+    self.labelShare = nil
     self.scrolls[key] = self.scroll
     self.kind = kind
     self.focusId = mine

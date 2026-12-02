@@ -345,10 +345,12 @@ function ZeD_MMLooks:drawControl(r, cx, ry, cw, rh, rowId, clip)
         local cols = clothCols(r)
         local tint, tex = false, false
         for _, k in ipairs(cols) do if k == "tint" then tint = true elseif k == "tex" then tex = true end end
-        local right = 0
-        if tint then right = right + T.px(TINT_W) + T.px(8) end
-        if tex then right = right + T.px(TEX_W) + T.px(8) end
-        local iw = math.max(T.px(80), math.min(T.px(280), cw) - right)
+        -- (Dec 1 2026, QA: in a narrow box (This Is Your Life's ID record at 1280x800) the item and fabric boxes ran past
+        -- the box: the row now shares what it has, the fabric box giving way first, nothing narrower than 36 / 40 units)
+        local texW = T.px(TEX_W)
+        local avail = math.min(T.px(280), cw) - (tint and (T.px(TINT_W) + T.px(8)) or 0) - (tex and T.px(8) or 0)
+        if tex and avail - texW < T.px(80) then texW = math.max(T.px(36), math.floor(avail * 0.4)) end
+        local iw = math.max(T.px(40), avail - (tex and texW or 0))
         -- (Nov 15 2026, punch list 238: on a controller the focused row's chosen control wears a 1u frame, as the
         -- pointer's does; each control's place is kept so A opens its list or palette there)
         local padCol = (MM.gamepad() and self:focusedRow() == r) and self:clothCol(r) or nil
@@ -379,9 +381,9 @@ function ZeD_MMLooks:drawControl(r, cx, ry, cw, rh, rowId, clip)
             x = x + sw + T.px(8)
         end
         if tex then
-            self:drawBox(r.tex, x, by, T.px(TEX_W), bh, rowId .. ":tex", clip)
-            r._texAt = { x = ax + x, y = ay + by, w = T.px(TEX_W), h = bh }
-            if padCol == "tex" then ring(x, T.px(TEX_W)) end
+            self:drawBox(r.tex, x, by, texW, bh, rowId .. ":tex", clip)
+            r._texAt = { x = ax + x, y = ay + by, w = texW, h = bh }
+            if padCol == "tex" then ring(x, texW) end
         end
         return
     end
