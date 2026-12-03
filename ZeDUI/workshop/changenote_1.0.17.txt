@@ -1,0 +1,28 @@
+1.0.17: runs on the game's 42.23, and still on 42.22. Everything from Unstable 1.0.1 to 1.0.16, tested.
+
+On 42.23:
+- Saves load, rename, delete and switch characters through the game's own Load screen. Each save shows the game's own picture.
+- The Mods screen's file picks and per-file switches are hidden, and its Files tab is read-only with Copy details. Reset settings puts back a mod's options only.
+- The chat window's Name color opens the game's Options at that setting, where the color is kept.
+- New in the game and shown by ZeD: walkie-talkies on the belt, the Eating Well magazine, chambering a round, unplugging fridges and freezers, and the two new challenges.
+- ZeD's Lua console names the folder its files are in, Zomboid/mod_storage/zed_ui.
+
+New:
+- In Memoriam. When a character dies, Pay your respects opens their run written as an obituary beside a Life Facts label. The In Memoriam app on the desk keeps the last 100, with Find, Open, Delete and Copy.
+- Worn and held things sit under their own strip at the end of the inventory list. The strip folds away.
+- Error cards give each mod's errors their own color, with words dark or light to suit it. Several at once stack above the message icon.
+- Every surface that pops out on its own has a close box.
+
+Mod support:
+- This Is Your Life: its new-character pages in its own art with ZeD's lists, buttons and controller scheme; its journal as a ZeD book; its milestones, voice lines and actions in ZeD's notices, speech bubble and action bar.
+- KillCount: the Journal's Zombies Killed list opens each group to the weapons or cars that made the kills, with other players' kills in multiplayer.
+- WorldMap Name Symbols: its place names show on ZeD's map in Survey, Color and Paper.
+- Roadworthy: its driving tips as ZeD's balloon, its parts named in Mechanics, the engine's fuel on the tank's card, its actions named on the action bar, and refueling at gas and diesel pumps.
+- The car drawing in Mechanics has a spot for every part, Roadworthy's too. Point at a part to light it.
+
+Fixes:
+- Right-click menus have no blank rows, and the heading names what you clicked. Right-clicking a car offers Enter Vehicle and Vehicle Mechanics.
+- A stack's items show their condition when the Status column is hidden. The Equipment doll's frame is wider, so arms no longer clip.
+- The main menu bar shows the big Z alone. Balloons no longer show a mod's name twice. The Journal's write box stays above the window's foot.
+
+Checked in game before release at 4K, on the Steam Deck, in Large text, in High contrast and in Light with Lite: 16 of 16 test runs passed in each.
