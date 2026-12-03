@@ -17,8 +17,9 @@
         $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/rw_look_run.ps1
 #>
 param([string]$Only = "", [string]$Test = "rw_look", [string]$Mode = "fullscreen4k", [int]$Width = 1920, [int]$Height = 1080)
-$tags = @{ rw_look = "rwl"; rw_pump = "rwp"; rw_fig = "rwf" }; $tg = $tags[$Test]; if (-not $tg) { "STOP: -Test is rw_look, rw_pump or rw_fig"; exit 1 }
-$tmo = @{ rw_look = 300; rw_pump = 420; rw_fig = 1500 }[$Test]
+# (rw_diesel, Dec 2 2026: Roadworthy's diesel side and the action bar's words for its actions; -Only zed)
+$tags = @{ rw_look = "rwl"; rw_pump = "rwp"; rw_fig = "rwf"; rw_diesel = "rwd" }; $tg = $tags[$Test]; if (-not $tg) { "STOP: -Test is rw_look, rw_pump, rw_fig or rw_diesel"; exit 1 }
+$tmo = @{ rw_look = 300; rw_pump = 420; rw_fig = 1500; rw_diesel = 720 }[$Test]
 $size = if ($Mode -eq "windowed") { "_${Width}x${Height}" } else { "" }
 $Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"; $reg = "$Z\mods\ZeD-UI\ZeDUI\qa\regression"
 if (Get-Process ProjectZomboid64 -EA SilentlyContinue) { "STOP: the game runs"; exit 1 }

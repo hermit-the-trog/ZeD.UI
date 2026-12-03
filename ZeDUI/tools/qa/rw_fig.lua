@@ -125,15 +125,27 @@ local function pickAt(s, x, y)
     return best or near
 end
 -- a point inside the part's spot that picks it (not a smaller neighbour's)
+-- (Build c2acc902c, punch 282: the old pick took the centre or the first odd-step point, which could sit on the part's
+-- edge row, and the panel's fractional position then put the real cursor half a pixel into the neighbour's row. Now
+-- every pixel is tried and the point nearest the centre whose 3 x 3 neighbours all pick the part wins.)
 local function ownPoint(s, z)
-    local cx, cy = z.x + math.floor(z.w / 2), z.y + math.floor(z.h / 2)
-    if pickAt(s, cx, cy) == z.id then return cx, cy end
-    for dy = 1, z.h - 2, 2 do
-        for dx = 1, z.w - 2, 2 do
-            if pickAt(s, z.x + dx, z.y + dy) == z.id then return z.x + dx, z.y + dy end
+    local cx, cy = z.x + z.w / 2, z.y + z.h / 2
+    local bx, by, bd
+    for y = z.y + 1, z.y + z.h - 2 do
+        for x = z.x + 1, z.x + z.w - 2 do
+            local d = (x - cx) * (x - cx) + (y - cy) * (y - cy)
+            if not bd or d < bd then
+                local all = true
+                for oy = -1, 1 do
+                    for ox = -1, 1 do
+                        if all and pickAt(s, x + ox, y + oy) ~= z.id then all = false end
+                    end
+                end
+                if all then bx, by, bd = x, y, d end
+            end
         end
     end
-    return nil
+    return bx, by
 end
 
 local B   -- the body in hand: { pre, script, v, key, newIds, seats, ... }
@@ -299,7 +311,8 @@ local function body(b)
             local z = zoneOf(s, id)
             if z then
                 local x, y = ownPoint(s, z)
-                if x then B.hq[#B.hq + 1] = { kind = "spot", id = id, x = px + x, y = py + y, shot = (id == "RDO_Radiator" or (id == "Heater" and not RDO_ON)) }
+                -- (Build c2acc902c: floor + 1 lands the cursor inside the pixel meant, the panel's corner being fractional)
+                if x then B.hq[#B.hq + 1] = { kind = "spot", id = id, x = math.floor(px + x) + 1, y = math.floor(py + y) + 1, shot = (id == "RDO_Radiator" or (id == "Heater" and not RDO_ON)) }
                 else B.miss[#B.miss + 1] = "spot:" .. id .. " (no point of its own: a smaller part covers it)" end
             end
         end
