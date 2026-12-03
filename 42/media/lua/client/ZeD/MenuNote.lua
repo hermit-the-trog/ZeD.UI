@@ -12,8 +12,10 @@
 -- ============================================================================
 
 ZeD = ZeD or {}
--- (1.0, Hermit, Nov 28 2026: "The note on the corkboard says V1.0. Below it should say please help translate. Just
--- those three words, one on each line.")
-ZeD.MenuNote = { "PLEASE", "HELP", "TRANSLATE" }
+-- (1.0.16, Hermit, Dec 2 2026: "The note on the corkboard ... needs to get updated. Version number and add the mod
+-- names that we built support for.") The mods supported since 1.0: This Is Your Life (1.0.14), KillCount and
+-- WorldMap Name Symbols (1.0.15), Roadworthy (1.0.16). The heading reads V1.0.16 off the staged mod.info.
+-- (1.0 had PLEASE / HELP / TRANSLATE, Hermit, Nov 28 2026.)
+ZeD.MenuNote = { "THIS IS", "YOUR LIFE", "KILLCOUNT", "WORLDMAP", "ROADWORTHY" }
 
 return ZeD.MenuNote

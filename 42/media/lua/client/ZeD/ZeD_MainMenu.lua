@@ -458,13 +458,17 @@ end
 -- changes.
 -- ---------------------------------------------------------------------------
 --- The note's heading for a version: 0.3.0-beta4 "BETA 4"; 0.3.0-beta3a "BETA 3A"; a release, 1.0.0, "V1.0";
---- anything else (the dev copy) "DEV".
+--- an Unstable build, 1.0.16, "V1.0.16" (Hermit, Dec 2 2026: the note's version number updated); anything else
+--- (the dev copy) "DEV".
 function MM.noteHeading(v)
     v = tostring(v or "")
     local b = v:match("%-[bB][eE][tT][aA](%w+)$")
     if b then return "BETA " .. b:upper() end
-    local maj, min = v:match("^(%d+)%.(%d+)")
-    if maj and tonumber(maj) >= 1 and not v:find("-", 1, true) then return "V" .. maj .. "." .. min end
+    local maj, min, pat = v:match("^(%d+)%.(%d+)%.?(%d*)")
+    if maj and tonumber(maj) >= 1 and not v:find("-", 1, true) then
+        if pat ~= "" and tonumber(pat) > 0 then return "V" .. maj .. "." .. min .. "." .. pat end
+        return "V" .. maj .. "." .. min
+    end
     return "DEV"
 end
 
@@ -506,7 +510,8 @@ local function noteWords()
     -- the heading, or on a hotfix whose letter does not fit the paper ("BETA 13A" is 45 px, the room 40) the beta's
     -- own number ("BETA 13"); nothing if even that is too wide
     local words = MM.noteHeading(MM.zedVersion())
-    local tries = { words, (words:gsub("^(BETA %d+)%a+$", "%1")) }
+    -- (a build number too wide for the paper drops back to V1.0)
+    local tries = { words, (words:gsub("^(BETA %d+)%a+$", "%1")), (words:gsub("^(V%d+%.%d+)%.%d+$", "%1")) }
     for _, w in ipairs(tries) do
         local head = {}
         if noteRuns(head, "57", w, NOTE_X, NOTE_HEAD_Y) - NOTE_X <= NOTE_HEAD_ROOM then
