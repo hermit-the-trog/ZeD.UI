@@ -1,0 +1,8 @@
+1.0.16: Roadworthy support. Runs on the game's 42.23 Pre-Release, and still on 42.22.
+
+- Roadworthy support. Its driving tips show as ZeD's balloon; right-click one for Don't show again. Its spark plugs, tanks and coolant are named in ZeD's Mechanics, and the gas tank's card shows the engine's fuel. The dashboards already read it.
+- The car drawing in Mechanics has a spot for every part: Roadworthy's parts, the pickup's and the trailer's beds, the trunk lids and the taillights. Point at a part to light it.
+- The error cards' words are dark or light to suit the card's color, so every card reads.
+- Balloons no longer show a mod's name twice.
+
+Not yet: refueling at a pump with Roadworthy on. At 1080p and on the Steam Deck, a few small parts at the back of the car drawing light from their row in the list but not from the drawing.
