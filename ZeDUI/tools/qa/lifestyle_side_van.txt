@@ -1,0 +1,3 @@
+# ZeDUI/tools/qa/lifestyle_side_van.txt  (Dec 3 2026, QA): Lifestyle: Hobbies alone (ZeDQAShim's bridge, ZeD off),
+# on Saves/Sandbox/ZeD-Shots-LsVan only (lifestyle_side_run.ps1 makes and deletes it).
+lifestyle_side.lua | lss | timeout=300

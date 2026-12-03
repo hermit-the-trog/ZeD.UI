@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/lifestyle_side_zed.txt  (Dec 3 2026, QA): Lifestyle: Hobbies with ZeD,
+# on Saves/Sandbox/ZeD-Shots-LsZed only (lifestyle_side_run.ps1 makes and deletes it).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+lifestyle_side.lua | lss | timeout=300

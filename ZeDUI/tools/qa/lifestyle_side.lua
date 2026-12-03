@@ -1,0 +1,435 @@
+-- ZeDUI/tools/qa/lifestyle_side.lua  (Dec 3 2026, QA; tag lss): IN GAME, Lifestyle: Hobbies (Workshop 3403870858, mod
+-- id LifestyleHobbies, by Angry) for the director's side by side: the mod alone (ZeDQAShim's bridge, ZeD off) or with
+-- ZeD. ONLY ON A THROWAWAY SAVE (Saves/Sandbox/ZeD-Shots-LsVan or ZeD-Shots-LsZed, copies of ZeD-QA with the mod
+-- added; lifestyle_side_run.ps1 makes and deletes them). Hermit, Dec 3: Unstable 1.0.18 is support for this mod
+-- (punch 283). Both sides walk the same steps, each with a picture:
+--   1. the mod's own moodles (hygiene, music, beauty, zen, embarrassed) and its beauty score icon on the HUD
+--   2. the inventory with the mod's things (an acoustic guitar, its sheet music book, perfume, a comb, a toothbrush,
+--      a Spiffo, its music book)
+--   3. right-click menus on the guitar (Practice / Play), the perfume (Apply Fragrance), the Spiffo (Play with toy),
+--      the sheet music book (Learn Songs)
+--   4. the emote wheel with the mod's Ambitions slice
+--   5. the mod's windows: Ambitions, a note popup, the wardrobe question
+--   6. the skills page with the mod's Lifestyle skills (Art, Cleaning, Dancing, Meditation, Music)
+--   7. practicing the guitar: what the action bar shows for an action the mod runs without a progress bar
+-- Pictures lss<v|z>_NN_<what>.png in Zomboid/Screenshots. grep "ZEDQA lss".
+local TAG = "lss"
+local Z = (ZeD ~= nil and ZeD_CharacterWindow ~= nil)
+local SIDE = Z and "z" or "v"
+local function say(s) print("ZEDQA " .. TAG .. " " .. tostring(s)) end
+local S = { pass = 0, fail = 0, i = 1, steps = {}, n = 0 }
+local function check(ok, what, detail)
+    if ok then S.pass = S.pass + 1 else S.fail = S.fail + 1 end
+    say((ok and "PASS " or "FAIL ") .. what .. ((detail ~= nil and detail ~= "") and (" | " .. tostring(detail)) or ""))
+    return ok and true or false
+end
+local function shot(what)
+    S.n = S.n + 1
+    local name = string.format("lss%s_%02d_%s", SIDE, S.n, what)
+    pcall(function() getCore():TakeFullScreenshot(name .. ".png") end)
+    say("shot " .. name)
+end
+-- a step runs after n frames; returning "wait" runs it again next frame
+local function step(frames, fn) S.steps[#S.steps + 1] = { n = frames, fn = fn } end
+local p = getPlayer()
+local pn = p and p:getPlayerNum() or 0
+local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
+
+-- every UI root (and the Lua table behind it) whose Type is one of the names
+local function uiOfType(names)
+    local out = {}
+    pcall(function()
+        local ui = UIManager.getUI()
+        for i = 0, ui:size() - 1 do
+            local e = ui:get(i)
+            local t = e:getTable()
+            if t and t.Type and names[t.Type] then out[#out + 1] = t end
+        end
+    end)
+    return out
+end
+local function onScreen(t)
+    local ok, d = false, "?"
+    pcall(function()
+        local x, y, w, h = t:getAbsoluteX(), t:getAbsoluteY(), t:getWidth(), t:getHeight()
+        d = string.format("%s %d,%d %dx%d visible %s", tostring(t.Type), x, y, w, h, tostring(t:isVisible()))
+        ok = t:isVisible() and x >= 0 and y >= 0 and x + w <= sw and y + h <= sh and w > 0 and h > 0
+    end)
+    return ok, d
+end
+local function closeAll(names)
+    for _, t in ipairs(uiOfType(names)) do
+        pcall(function() if t.close then t:close() end end)
+        pcall(function() t:setVisible(false); t:removeFromUIManager() end)
+    end
+end
+
+-- the debug console hidden, daylight with a clear sky (a throwaway save: nothing put back)
+local function cleanLook()
+    pcall(function()
+        local ui = UIManager.getUI()
+        for i = 0, ui:size() - 1 do
+            local e = ui:get(i)
+            if e:getClass():getSimpleName() == "UIDebugConsole" and e:isVisible() then e:setVisible(false) end
+        end
+    end)
+    pcall(function()
+        getGameTime():setTimeOfDay(11.0)
+        local cm = getClimateManager()
+        for i = 0, cm:getFloatMax() - 1 do
+            local v = cm:getClimateFloat(i)
+            local l = tostring(v:getName()):lower()
+            if l:find("fog", 1, true) or l:find("precip", 1, true) or l:find("cloud", 1, true) then
+                v:setEnableAdmin(true); v:setAdminValue(0)
+            end
+        end
+    end)
+end
+
+-- the right-click menu's rows, from the game's own menu (ZeD draws from the same options), submenus walked
+local function rows(ctx, depth, out, prefix)
+    out = out or {}
+    depth = depth or 0
+    if not ctx or depth > 3 then return out end
+    for _, o in ipairs(ctx.options or {}) do
+        local name = tostring(o.name)
+        out[#out + 1] = { name = (prefix or "") .. name, opt = o, ctx = ctx }
+        if o.subOption then
+            local sub = nil
+            pcall(function() sub = ctx:getSubMenu(o.subOption) end)
+            if sub then rows(sub, depth + 1, out, (prefix or "") .. name .. " > ") end
+        end
+    end
+    return out
+end
+local function names(rs)
+    local t = {}
+    for _, r in ipairs(rs) do t[#t + 1] = r.name end
+    return table.concat(t, " | ")
+end
+local function findRow(rs, want)
+    for _, r in ipairs(rs) do
+        if r.name:find(want, 1, true) then return r end
+    end
+    return nil
+end
+local function closeMenu()
+    pcall(function() local zm = getPlayerContextMenu(pn)._zedMenu; if zm then zm:close() end end)
+    pcall(function() getPlayerContextMenu(pn):setVisible(false) end)
+    pcall(function() if S.ctx then S.ctx:setVisible(false) end end)
+    S.ctx = nil
+end
+local function itemMenu(item)
+    local ctx = nil
+    local x, y = math.floor(sw * 0.45), math.floor(sh * 0.30)
+    pcall(function() ctx = ISInventoryPaneContextMenu.createMenu(pn, true, { item }, x, y) end)
+    S.ctx = ctx
+    return ctx
+end
+
+local function curAction()
+    local cur = nil
+    pcall(function()
+        local q = ISTimedActionQueue.getTimedActionQueue(p)
+        cur = q and q.queue and q.queue[1]
+    end)
+    return cur
+end
+
+-- the inventory open: the game's own window alone, ZeD's Character window with ZeD
+local function openInventory()
+    if Z then
+        pcall(function() if not ZeD_CharacterWindow.isOpen() then ZeD_CharacterWindow.toggleBothPaired(pn) end end)
+        pcall(function() ZeD_CharacterWindow.openTab(pn, "equip") end)
+    else
+        pcall(function() getPlayerInventory(pn):setVisible(true); getPlayerLoot(pn):setVisible(true) end)
+    end
+end
+local function closeInventory()
+    if Z then
+        pcall(function() if ZeD_CharacterWindow.isOpen() then ZeD_CharacterWindow.toggleBothPaired(pn) end end)
+    else
+        pcall(function() getPlayerInventory(pn):setVisible(false); getPlayerLoot(pn):setVisible(false) end)
+    end
+end
+
+local GIVE = {
+    "Base.GuitarAcoustic", "Lifestyle.SheetMusicBook", "Base.Perfume", "Base.Comb", "Base.Toothbrush", "Base.Spiffo",
+    "Lifestyle.BookMusic1",
+}
+local MOODLES = { HygieneGood = 0.6, MusicGood = 0.4, BeautyGood = 0.35, Zen = 0.55, Embarrassed = 0.2 }
+local LS_TYPES = { LSAmbitionsMenu = true, LSNote = true, WardrobeConfirm = true, LSWarn = true, LSAmbtNote = true }
+
+-- 0. the save, the mod, the look
+step(30, function()
+    local w = nil
+    pcall(function() w = getWorld():getWorld() end)
+    S.ok = (w == "ZeD-Shots-LsVan" or w == "ZeD-Shots-LsZed")
+    check(S.ok, "the game is a throwaway copy with the mod", tostring(w) .. ", ZeD " .. tostring(Z))
+    check(LSMoodleManager ~= nil and LSUtil ~= nil and LSAmbtMng ~= nil, "Lifestyle: Hobbies is loaded",
+        "LSMoodleManager " .. tostring(LSMoodleManager ~= nil) .. ", LSUtil " .. tostring(LSUtil ~= nil) .. ", LSAmbtMng " .. tostring(LSAmbtMng ~= nil))
+    if not S.ok then return end
+    pcall(function() p:setGodMod(true) end)
+    pcall(function() p:setZombiesDontAttack(true) end)
+    if getGameSpeed() <= 0 then pcall(setGameSpeed, 1) end
+    cleanLook()
+    pcall(function() if Z and ZeD_CharacterWindow.isOpen() then ZeD_CharacterWindow.toggleBothPaired(pn) end end)
+    local sv = {}
+    pcall(function()
+        sv[#sv + 1] = "Music " .. tostring(SandboxVars.Text.DividerMusicNew)
+        sv[#sv + 1] = "Hygiene " .. tostring(SandboxVars.Text.DividerHygiene)
+        sv[#sv + 1] = "Art " .. tostring(SandboxVars.Text.DividerArt)
+        sv[#sv + 1] = "Ambitions " .. tostring(SandboxVars.LSAmbt.Toggle)
+    end)
+    say("0. the mod's sandbox switches: " .. table.concat(sv, ", "))
+    -- the things both sides carry
+    local got, missing = {}, {}
+    for _, ft in ipairs(GIVE) do
+        local it = nil
+        pcall(function() it = p:getInventory():AddItem(ft) end)
+        if it then got[ft] = it else missing[#missing + 1] = ft end
+    end
+    S.items = got
+    check(#missing == 0, "0. the mod's things are given", #missing == 0 and (#GIVE .. " items") or ("missing " .. table.concat(missing, ", ")))
+    -- a little of each Lifestyle skill, so the skills page has rows to show
+    for _, pk in ipairs({ "Music", "Art", "Dancing", "Meditation", "Cleaning" }) do
+        pcall(function() p:getXp():AddXP(Perks.FromString(pk), 300) end)
+    end
+end)
+
+-- 1. the mod's moodles and its beauty score icon
+step(10, function()
+    if not S.ok then return end
+    for n, v in pairs(MOODLES) do pcall(function() LSMoodleManager.setValue(n, v) end) end
+end)
+step(90, function()
+    if not S.ok then return end
+    local seen, off = 0, {}
+    for _, t in ipairs(uiOfType({ ISMoodles = true })) do
+        local vis = false
+        pcall(function() vis = t:isVisible() end)
+        if vis then
+            seen = seen + 1
+            local ok, d = onScreen(t)
+            if not ok then off[#off + 1] = d end
+        end
+    end
+    check(seen > 0, "1. the mod's moodles show", seen .. " showing")
+    check(#off == 0, "1. the mod's moodles are on the screen", #off == 0 and "all inside" or table.concat(off, "; "))
+    local icons = uiOfType({ LSBeautyScoreIcon = true })
+    if #icons > 0 then
+        local ok, d = onScreen(icons[1])
+        check(ok, "1. the mod's beauty score icon is on the screen", d)
+    else
+        say("1. no beauty score icon (the mod makes it only with its Art switch on)")
+    end
+    shot("moodles_hud")
+end)
+
+-- 2. the inventory with the mod's things
+step(10, function() if S.ok then openInventory() end end)
+step(60, function()
+    if not S.ok then return end
+    shot("inventory")
+end)
+
+-- 3. right-click menus on the mod's things
+local MENUS = {
+    { ft = "Base.GuitarAcoustic", want = getText("ContextMenu_Play_Practice_GuitarAcoustic"), what = "guitar" },
+    { ft = "Base.Perfume", want = getText("ContextMenu_H_PerfumeUse"), what = "perfume" },
+    { ft = "Base.Spiffo", want = getText("ContextMenu_Toy_Interact"), what = "spiffo" },
+    { ft = "Lifestyle.SheetMusicBook", want = getText("ContextMenu_SheetBook_Read"), what = "sheet_music" },
+}
+for _, m in ipairs(MENUS) do
+    step(20, function()
+        if not (S.ok and S.items and S.items[m.ft]) then return end
+        -- (the guitar's menu needs it in the hands, as a player plays it)
+        if m.what == "guitar" then pcall(function() p:setPrimaryHandItem(S.items[m.ft]); p:setSecondaryHandItem(S.items[m.ft]) end) end
+        itemMenu(S.items[m.ft])
+    end)
+    step(45, function()
+        if not (S.ok and S.ctx) then
+            if S.ok then check(false, "3. the " .. m.what .. "'s right-click menu opens", "no menu") end
+            return
+        end
+        local rs = rows(S.ctx)
+        say("3. the " .. m.what .. "'s menu: " .. #rs .. " rows: " .. names(rs))
+        check(findRow(rs, m.want) ~= nil, "3. the " .. m.what .. "'s menu has the mod's " .. m.want, findRow(rs, m.want) and findRow(rs, m.want).name or "not there")
+        if Z then
+            local zr = 0
+            pcall(function()
+                local zm = getPlayerContextMenu(pn)._zedMenu
+                if zm and zm._levels and zm._levels[1] then zr = #(zm._levels[1].rows or {}) end
+            end)
+            check(zr > 0, "3. ZeD draws the " .. m.what .. "'s menu", zr .. " rows in ZeD's menu")
+        end
+        shot("menu_" .. m.what)
+        if m.what == "guitar" then S.guitarRows = rs end
+    end)
+    step(5, function() closeMenu() end)
+end
+step(5, function() if S.ok then closeInventory() end end)
+
+-- 4. the emote wheel with the mod's Ambitions slice
+step(20, function()
+    if not S.ok then return end
+    pcall(function()
+        local m = ISEmoteRadialMenu:new(p)
+        m:fillMenu()
+        S.emote = m
+    end)
+end)
+step(45, function()
+    if not S.ok then return end
+    local out, want = {}, getText("IGUI_LSAmbitions_RadialOption")
+    pcall(function()
+        for _, s in ipairs(getPlayerRadialMenu(pn).slices or {}) do out[#out + 1] = tostring(s.text):gsub("\n", " ") end
+    end)
+    local has = false
+    for _, s in ipairs(out) do if s:find(want, 1, true) then has = true end end
+    say("4. the emote wheel: " .. #out .. " slices: " .. table.concat(out, " | "))
+    check(has, "4. the emote wheel has the mod's " .. want, has and "there" or "not there")
+    shot("emote_wheel")
+end)
+step(5, function() pcall(function() getPlayerRadialMenu(pn):undisplay() end) end)
+
+-- 5. the mod's windows
+step(15, function() if S.ok then pcall(function() LSAmbtMng.AmbitionsMenu() end) end end)
+step(60, function()
+    if not S.ok then return end
+    local w = uiOfType({ LSAmbitionsMenu = true })[1]
+    local ok, d = false, "not open"
+    if w then ok, d = onScreen(w) end
+    check(ok, "5. the mod's Ambitions window opens on the screen", d)
+    shot("ambitions")
+end)
+step(5, function() closeAll({ LSAmbitionsMenu = true, LSAmbitionsConfMenu = true }) end)
+step(15, function()
+    if not S.ok then return end
+    pcall(function() LSUtil.doNote(p, { "QA: a note from Lifestyle: Hobbies, as its tutorials and level-ups show them.", "ZeDQA", nil, 30, nil, "QA info panel text", false }) end)
+end)
+step(120, function()
+    if not S.ok then return end
+    local w = uiOfType({ LSNote = true })[1]
+    local ok, d = false, "not shown"
+    if w then ok, d = onScreen(w) end
+    check(ok, "5. the mod's note shows on the screen", d)
+    shot("note")
+end)
+step(5, function() closeAll({ LSNote = true }) end)
+step(15, function() if S.ok then pcall(function() LSWardrobeContextMenu.onSetAction(p, "Casual") end) end end)
+step(45, function()
+    if not S.ok then return end
+    local w = uiOfType({ WardrobeConfirm = true })[1]
+    local ok, d = false, "not open"
+    if w then ok, d = onScreen(w) end
+    check(ok, "5. the mod's wardrobe question opens on the screen", d)
+    shot("wardrobe_question")
+end)
+step(5, function() closeAll({ WardrobeConfirm = true }) end)
+
+-- 6. the skills page with the mod's Lifestyle skills
+step(15, function()
+    if not S.ok then return end
+    if Z then
+        pcall(function() ZeD_CharacterWindow.openTab(pn, "skills") end)
+    else
+        pcall(function()
+            local info = getPlayerInfoPanel(pn)
+            info:setVisible(true)
+            info.panel:activateView(getText("IGUI_XP_Skills"))
+        end)
+    end
+end)
+-- (the Lifestyle group is the game's last skill group: scrolled to the bottom so the picture shows it)
+step(20, function()
+    if not S.ok then return end
+    if Z then
+        pcall(function()
+            local win = ZeD_CharacterWindow.getWindow(pn)
+            local sc = win and win._skillsScroll
+            if sc then sc:setScrollPos(1.0) end
+        end)
+    else
+        pcall(function()
+            local v = getPlayerInfoPanel(pn).panel:getActiveView()
+            v:setYScroll(-(v:getScrollHeight() - v:getHeight()))
+        end)
+    end
+end)
+step(60, function()
+    if not S.ok then return end
+    local lv = {}
+    for _, pk in ipairs({ "Music", "Art", "Dancing", "Meditation", "Cleaning" }) do
+        pcall(function() lv[#lv + 1] = pk .. " " .. tostring(p:getPerkLevel(Perks.FromString(pk))) end)
+    end
+    say("6. the Lifestyle skills: " .. table.concat(lv, ", "))
+    shot("skills")
+end)
+step(5, function()
+    if Z then pcall(function() if ZeD_CharacterWindow.isOpen() then ZeD_CharacterWindow.toggleBothPaired(pn) end end)
+    else pcall(function() getPlayerInfoPanel(pn):setVisible(false) end) end
+end)
+
+-- 7. practicing the guitar: the mod's action runs with no progress bar of its own
+step(15, function()
+    if not (S.ok and S.items and S.items["Base.GuitarAcoustic"]) then return end
+    itemMenu(S.items["Base.GuitarAcoustic"])
+    local r = findRow(rows(S.ctx), getText("ContextMenu_Play_Practice_GuitarAcoustic"))
+    closeMenu()
+    if not r then check(false, "7. the guitar's Practice row is there to pick", "not there"); return end
+    local o = r.opt
+    local ok, err = pcall(function() o.onSelect(o.target, o.param1, o.param2, o.param3, o.param4, o.param5, o.param6, o.param7, o.param8, o.param9, o.param10) end)
+    if not ok then say("ERR the Practice row's own action: " .. tostring(err)) end
+    S.t7 = getTimestampMs()
+end)
+step(1, function()
+    if not S.ok or not S.t7 then return end
+    local cur = curAction()
+    if (not cur or cur.Type == "ISPathFindAction" or cur.Type == "ISEquipWeaponAction") and getTimestampMs() - S.t7 < 8000 then return "wait" end
+    check(cur ~= nil, "7. practicing the guitar runs", cur and tostring(cur.Type) or "nothing in the queue")
+    if cur then
+        local useBar = nil
+        pcall(function() useBar = cur.useProgressBar end)
+        local words, bar = nil, nil
+        if Z then
+            pcall(function() words = ZeD.ActionBar.label(cur) end)
+            pcall(function() local st = ZeD.ActionBar.state(p, pn); bar = st and st.label end)
+        end
+        say(string.format("7. the action %s: the mod's progress bar %s; ZeD's words %s, ZeD's bar %s",
+            tostring(cur.Type), tostring(useBar), tostring(words), tostring(bar)))
+    end
+end)
+step(120, function()
+    if not S.ok then return end
+    shot("practicing_guitar")
+end)
+step(5, function()
+    pcall(function() ISTimedActionQueue.clear(p) end)
+    pcall(function() p:StopAllActionQueue() end)
+end)
+
+local frames, fin = 0, 0
+local function tick()
+    if fin > 0 then
+        fin = fin + 1
+        if fin > 3 then Events.OnRenderTick.Remove(tick); say("DONE") end
+        return
+    end
+    local st = S.steps[S.i]
+    if not st then
+        say("end: " .. S.pass .. " pass, " .. S.fail .. " fail")
+        say((S.fail == 0) and ("VERDICT PASS " .. S.pass) or ("VERDICT FAIL " .. S.fail))
+        fin = 1
+        return
+    end
+    frames = frames + 1
+    if frames >= st.n then
+        local ok, r = pcall(st.fn)
+        if not ok then check(false, "step " .. S.i .. " ran without an error", r) end
+        if ok and r == "wait" then return end
+        frames = 0
+        S.i = S.i + 1
+    end
+end
+Events.OnRenderTick.Add(tick)
