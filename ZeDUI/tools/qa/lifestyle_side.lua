@@ -269,7 +269,7 @@ local function stackOnScreen(L)
     local r = L and L._rect
     if not r then return false, "no stack" end
     local d = string.format("%s at %d,%d %dx%d, %d in it%s", tostring(r.place), r.x, r.y, r.w, r.h, r.n or -1,
-        r.cols and (", " .. r.cols .. " columns of " .. tostring(r.perCol)) or "")
+        (r.cols and (", " .. r.cols .. " columns of " .. tostring(r.perCol)) or "") .. (r.rows and (", " .. r.rows .. " rows of " .. tostring(r.perRow)) or ""))
     return r.x >= 0 and r.y >= 0 and r.x + r.w <= sw and r.y + r.h <= sh, d
 end
 step(5, function()
@@ -310,7 +310,35 @@ step(30, function()
     check(#ls == (S.moodleNames or -1) and (firstLS == nil or firstLS > lastGame), "1b. in the bottom row the mod's moodles follow the game's", #ls .. " LS, first at " .. tostring(firstLS) .. ", last game " .. lastGame)
     local ok, d = stackOnScreen(L)
     say("1b. the bottom row: " .. d .. (ok and "" or " (runs off the screen)"))
+    check(ok, "1b. the bottom row is on the screen", d)
     shot("moodles_bottom_row")
+    -- the right-hand column (runs in columns when 36 do not fit one): on the screen, under the watch, above the belt
+    pcall(function() ZeD.Settings.moodlePlaceOption:setValue(1) end)
+end)
+step(30, function()
+    if not (S.ok and S.zMoodles) then return end
+    local L = zLayer()
+    local ok, d = stackOnScreen(L)
+    local clear, cd = true, ""
+    pcall(function()
+        local r = L._rect
+        local W = ZeD.Watch and ZeD.Watch.getInstance and ZeD.Watch.getInstance()
+        if W and W:isReallyVisible() and not W._belt then
+            local wb = W:getAbsoluteY() + W:getHeight()
+            local wx = W:getAbsoluteX()
+            if r.x + r.w > wx and r.y < wb then clear = false end
+            cd = string.format("watch bottom %d", wb)
+        end
+        local B = ZeD.Belt and ZeD.Belt.getInstance and ZeD.Belt.getInstance(pn)
+        if B and B.isReallyVisible and B:isReallyVisible() then
+            local bt = B:getAbsoluteY()
+            if r.y + r.h > bt then clear = false end
+            cd = cd .. string.format(", belt top %d", bt)
+        end
+    end)
+    check(L and L._rect and L._rect.place == "right" and ok, "1b. the right-hand column is on the screen", d)
+    check(clear, "1b. the right-hand column is under the watch and above the belt", cd)
+    shot("moodles_right_column")
     pcall(function() ZeD.Settings.moodlePlaceOption:setValue(S.placeWas or 1) end)
     -- a notice: Zen down to 1, then up to 3, with Moodle notices on
     pcall(function() local o = ZeD.Settings.moodleNoticesOption; S.noticesWas = o:getValue(); o:setValue(2) end)
