@@ -1520,12 +1520,22 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
             end
             if x0 then
                 local g = T.px(2)
-                local z = { id = p.id, x = x0 - g, y = y0 - g, w = (x1 - x0) + g * 2, h = (y1 - y0) + g * 2,
-                    ix = x0, iy = y0, iw = x1 - x0, ih = y1 - y0 }
+                -- (QA, Dec 2 2026: at 1x, 1080p and the Deck, the wagon's trunk lid and the SUV's taillights are one
+                -- screen pixel tall, and the trunk's box around them took the cursor) the part box the cursor can
+                -- light is at least MIN_HIT each way, grown evenly about the part and in whole pixels; the smallest
+                -- box still wins, so a small part stays lit over the bigger one it sits on
+                local hx0, hy0, hx1, hy1 = x0, y0, x1, y1
+                local mn = T.px(4)
+                if hx1 - hx0 < mn then local c = (hx0 + hx1) / 2; hx0, hx1 = c - mn / 2, c + mn / 2 end
+                if hy1 - hy0 < mn then local c = (hy0 + hy1) / 2; hy0, hy1 = c - mn / 2, c + mn / 2 end
+                hx0, hy0, hx1, hy1 = math.floor(hx0), math.floor(hy0), math.ceil(hx1), math.ceil(hy1)
+                local z = { id = p.id, x = hx0 - g, y = hy0 - g, w = (hx1 - hx0) + g * 2, h = (hy1 - hy0) + g * 2,
+                    ix = hx0, iy = hy0, iw = hx1 - hx0, ih = hy1 - hy0 }
                 s.figZones[#s.figZones + 1] = z
                 -- the lit part also gets a box in the text colour around it: a thin part (the
-                -- muffler) lit only by its own outline reads as its neighbours in greyscale
-                if hlId == p.id then ZeD.Atoms.frame(panel, z.x, z.y, z.w, z.h, T.text) end
+                -- muffler) lit only by its own outline reads as its neighbours in greyscale (drawn round the part
+                -- itself, not the grown box)
+                if hlId == p.id then ZeD.Atoms.frame(panel, x0 - g, y0 - g, (x1 - x0) + g * 2, (y1 - y0) + g * 2, T.text) end
             end
         end
     end

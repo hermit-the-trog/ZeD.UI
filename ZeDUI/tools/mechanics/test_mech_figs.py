@@ -211,15 +211,27 @@ def main():
         boxes = [(k[len(prefix) + 1:], v) for k, v in sorted(layers.items())
                  if k.startswith(prefix + "_") and not k.endswith("_base")]
         if not boxes: continue
-        X1 = max(x + w for _, (x, y, w, h) in boxes) + 4
-        Y1 = max(y + h for _, (x, y, w, h) in boxes) + 4
-        def smallest(pad):
-            best = np.full((Y1, X1), np.inf)
-            who = np.full((Y1, X1), -1)
-            tie = np.zeros((Y1, X1), bool)
+        X1 = max(x + w for _, (x, y, w, h) in boxes) + 8
+        Y1 = max(y + h for _, (x, y, w, h) in boxes) + 8
+        OFF = 4   # (room for a box grown past the figure's top or left edge)
+
+        def grown(x, y, w, h, mn):
+            # (QA, Dec 2 2026: the 1x misses) a part box smaller than mn either way grows evenly about the part, in
+            # whole pixels (MechanicsTab: the cursor's box is at least px(4) each way)
+            x0, y0, x1, y1 = float(x), float(y), float(x + w), float(y + h)
+            if x1 - x0 < mn: c = (x0 + x1) / 2; x0, x1 = c - mn / 2, c + mn / 2
+            if y1 - y0 < mn: c = (y0 + y1) / 2; y0, y1 = c - mn / 2, c + mn / 2
+            return int(np.floor(x0)), int(np.floor(y0)), int(np.ceil(x1)), int(np.ceil(y1))
+
+        def smallest(pad, mn):
+            best = np.full((Y1 + OFF, X1 + OFF), np.inf)
+            who = np.full((Y1 + OFF, X1 + OFF), -1)
+            tie = np.zeros((Y1 + OFF, X1 + OFF), bool)
             for i, (n, (x, y, w, h)) in enumerate(boxes):
-                a = (w + 2 * pad) * (h + 2 * pad)
-                ys, xs = slice(max(0, y - pad), y + h + pad), slice(max(0, x - pad), x + w + pad)
+                x0, y0, x1, y1 = grown(x, y, w, h, mn)
+                x0, y0, x1, y1 = x0 - pad + OFF, y0 - pad + OFF, x1 + pad + OFF, y1 + pad + OFF
+                a = (x1 - x0) * (y1 - y0)
+                ys, xs = slice(max(0, y0), y1), slice(max(0, x0), x1)
                 b, wo, t = best[ys, xs], who[ys, xs], tie[ys, xs]
                 same = b == a
                 t[same] = True
@@ -227,14 +239,21 @@ def main():
                 b[less], wo[less], t[less] = a, i, False
             return who, tie
         # (the picker: the smallest part box the cursor is in; only outside every part box the padded boxes)
-        who0, tie0 = smallest(0)
-        for pad in (1, 2):
-            whop, tiep = smallest(pad)
+        # at 1x (1080p, the Deck) a figure pixel is a screen pixel: margin 2, part boxes at least 4; at 4K's zoom 2
+        # (UI scale 1.75) a figure pixel is two: margin and least size in figure pixels about 1 and 3.5
+        for pad, mn in ((2, 4), (1, 3.5)):
+            who0, tie0 = smallest(0, mn)
+            whop, tiep = smallest(pad, mn)
             inside = who0 >= 0
             who = np.where(inside, who0, whop)
             tie = np.where(inside, tie0, tiep)
             for i, (n, _) in enumerate(boxes):
-                check(((who == i) & ~tie).any(), f"{prefix}_{n}: the cursor can light it somewhere (boxes padded {pad})")
+                own = (who == i) & ~tie
+                check(own.any(), f"{prefix}_{n}: the cursor can light it somewhere (boxes padded {pad})")
+                # and somewhere a pixel's slip can't lose it: a 2 x 2 block of its own (QA's 1x misses were the
+                # cursor a pixel off a one-pixel strip)
+                block = own[:-1, :-1] & own[1:, :-1] & own[:-1, 1:] & own[1:, 1:]
+                check(block.any(), f"{prefix}_{n}: a 2 x 2 spot of its own (boxes padded {pad}, at least {mn})")
 
     print(f"{n_checks} checks, {len(failures)} failed")
     sys.exit(1 if failures else 0)

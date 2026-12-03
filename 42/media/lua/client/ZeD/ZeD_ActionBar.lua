@@ -296,11 +296,28 @@ function AB.label(action)
         if not key then key = "UI_ZeD_Act_" .. tostring(t); AB._actKeys[t] = key end
         return ZeD.tr(key)
     end
-    -- a mod's action with its own label key (ModSupport: e.g. TIYL_Voice.lua): the mod's own words
+    -- a mod's action with its own label key (ModSupport: e.g. TIYL_Voice.lua): the mod's own words. A function there
+    -- gets the action and gives the words itself (ModSupport/RealisticDrivingOverhaul.lua: one action pours or drains)
     local mk = AB.modLabelKeys and AB.modLabelKeys[t]
-    if mk then
+    if type(mk) == "function" then
+        local ok, s = pcall(mk, action)
+        if ok and type(s) == "string" and s ~= "" then return s end
+    elseif mk then
         local ok, s = pcall(getText, mk)
         if ok and s and s ~= "" and s ~= mk then return s end
+    end
+    -- (Roadworthy, Dec 2 2026: its "take diesel" is the game's take-fuel action under its own name, and read WORKING)
+    -- a mod's action made from one of the game's takes that action's words: the class it was derived from, up the chain
+    local cls = getmetatable(action)
+    for _ = 1, 4 do
+        cls = cls and getmetatable(cls)
+        local pt = type(cls) == "table" and rawget(cls, "Type") or nil
+        if not pt or pt == "ISBaseTimedAction" then break end
+        if AB.LABELS[pt] then
+            local key = AB._actKeys[pt]
+            if not key then key = "UI_ZeD_Act_" .. tostring(pt); AB._actKeys[pt] = key end
+            return ZeD.tr(key)
+        end
     end
     -- a mod's action: the automatic English label by design; only the bare "no verb" fallback is a translated word
     local auto = AB.autoLabel(t)

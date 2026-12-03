@@ -143,6 +143,34 @@ ZeD.MechanicsTab.cardRowHooks = ZeD.MechanicsTab.cardRowHooks or {}
 table.insert(ZeD.MechanicsTab.nameHooks, R.partName)
 table.insert(ZeD.MechanicsTab.cardRowHooks, R.cardRows)
 
+-- ---------------------------------------------------------------------------
+-- The action bar's words for the mod's own actions
+-- ---------------------------------------------------------------------------
+-- (Hermit, Dec 2 2026: "Finish support for Roadworthy so pumps and the other parts are all working") ZeD's action bar
+-- names an action by its class, and the mod's read WORKING. Its take-diesel at a pump is the game's take-fuel action
+-- under its own name, so the bar finds the game's words for it by itself (ZeD_ActionBar: up the class chain). The
+-- rest are named here: draining the tank and draining or filling the engine in the mod's own words where it has
+-- them (its "Draining"), ZeD's POURING for oil or coolant poured in, and the seat belt in English, as the bar names
+-- any mod's action that has no words of its own.
+local function up(s) return ZeD.upper and ZeD.upper(s) or string.upper(s) end
+local function modWords(key, fallback)
+    local ok, s = pcall(getText, key)
+    if ok and type(s) == "string" and s ~= "" and s ~= key then return up(s) end
+    return fallback
+end
+function R.drainLabel() return modWords("IGUI_RDO_Job_Drain", "DRAINING") end
+function R.fluidLabel(a)
+    if a and a.mode == "add" then return ZeD.tr("UI_ZeD_Act_ISFluidTransferAction") end
+    return R.drainLabel()
+end
+function R.beltLabel(a) return (a and a.on == false) and "UNBUCKLING" or "BUCKLING UP" end
+
+ZeD.ActionBar = ZeD.ActionBar or {}
+ZeD.ActionBar.modLabelKeys = ZeD.ActionBar.modLabelKeys or {}
+ZeD.ActionBar.modLabelKeys.RDO_ISDrainFuelTank = R.drainLabel
+ZeD.ActionBar.modLabelKeys.ISRDOEngineFluid = R.fluidLabel
+ZeD.ActionBar.modLabelKeys.ISRDOSeatbelt = R.beltLabel
+
 -- Now if the mod's files have loaded, and at game start in any case (before any tip can show).
 R.install()
 if Events and Events.OnGameStart then Events.OnGameStart.Add(R.install) end
