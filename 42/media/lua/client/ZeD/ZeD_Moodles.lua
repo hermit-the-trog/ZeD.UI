@@ -364,14 +364,24 @@ function ZeD_MoodleLayer:_place()
         self._size = size
         self._list = self:_activeList(p)
         local n = #self._list
-        local w = n > 0 and (n * size + (n - 1) * GAP) or 0
+        -- (QA, Dec 3 2026, punch 284: with Lifestyle's moodles 36 were on at once, and at 1280x800 the one row ran
+        -- off both edges of the screen. Past what fits across, the row wraps: more rows above it, the first row
+        -- the one nearest the belt, each left to right, the stack centred and growing upward.)
+        local perRow = math.max(1, math.floor((getPlayerScreenWidth(pn) - T.px(20) + GAP) / (size + GAP)))
+        local rows = (n > perRow) and math.ceil(n / perRow) or 1
+        self._rows, self._perRow = rows, perRow
+        local across = (rows > 1) and perRow or n
+        local w = across > 0 and (across * size + (across - 1) * GAP) or 0
+        local h = rows * size + (rows - 1) * GAP
         local x = getPlayerScreenLeft(pn) + math.floor((getPlayerScreenWidth(pn) - w) / 2)
-        local y = self:_rowY(size)
+        local y = self:_rowY(size) - (rows - 1) * (size + GAP)
+        if y < getPlayerScreenTop(pn) then y = getPlayerScreenTop(pn) end
         if self:getX() ~= x then self:setX(x) end
         if self:getY() ~= y then self:setY(y) end
         if self:getWidth() ~= w then self:setWidth(w) end
-        if self:getHeight() ~= size then self:setHeight(size) end
-        self._rect = { place = place, x = x, y = y, w = w, h = size, size = size, n = n }
+        if self:getHeight() ~= h then self:setHeight(h) end
+        self._rect = { place = place, x = x, y = y, w = w, h = h, size = size, n = n }
+        if rows > 1 then self._rect.rows, self._rect.perRow = rows, perRow end
         return
     end
     -- right / left: move vanilla's own column, then lie exactly over it.
@@ -436,7 +446,14 @@ end
 -- top to bottom, the first column at the screen's edge, each next one size + 10 further in (QA B9-1)
 function ZeD_MoodleLayer:_slotXY(idx)
     local step = (self._size or 32) + GAP
-    if self._mode == "bottom" then return (idx - 1) * step, 0 end
+    if self._mode == "bottom" then
+        -- (rows past what fits across: the first row is the bottom one, nearest the belt)
+        local rows = self._rows or 1
+        if rows <= 1 then return (idx - 1) * step, 0 end
+        local per = self._perRow or idx
+        local r = math.floor((idx - 1) / per)
+        return ((idx - 1) - r * per) * step, (rows - 1 - r) * step
+    end
     local per = self._perCol or idx
     local col = math.floor((idx - 1) / per)
     local row = (idx - 1) - col * per
@@ -451,6 +468,8 @@ end
 --- left, a row for bottom), or nil while they are not shown or ZeD is in safe mode.
 --- A stack too tall for one column also has cols and perCol: cols columns of up to perCol, the first at the
 --- screen's edge, each next one size + 10 further in, each top to bottom in order (QA B9-1).
+--- A row too wide for the screen also has rows and perRow: rows of up to perRow, the first the bottom one,
+--- each left to right (punch 284).
 function M.rect(playerNum)
     local L = M._layers and M._layers[playerNum or 0]
     if not (L and L._show and L._rect) then return nil end
@@ -470,6 +489,14 @@ function ZeD_MoodleLayer:_hoverIndex()
     if self._mode == "bottom" then
         i = math.floor(mx / (size + GAP))
         if mx - i * (size + GAP) >= size then return nil end
+        local rows = self._rows or 1
+        if rows > 1 then
+            local vr = math.floor(my / (size + GAP))
+            if my - vr * (size + GAP) >= size then return nil end
+            local per = self._perRow or 1
+            if i >= per then return nil end
+            i = (rows - 1 - vr) * per + i
+        end
     else
         -- which column (counted across the layer from its left) and which slot down it (QA B9-1)
         local vis = math.floor(mx / (size + GAP))
@@ -570,8 +597,8 @@ function ZeD_MoodleLayer:_drawChipRaw(m, idx, on, ox, oy)
     local mx, my = self:_slotXY(idx)                       -- the moodle's slot, its column's included (QA B9-1)
     local cx, cy, dir, tox, toy        -- the cloud and the trail's origin, in the layer (px); the trail's way
     if self._mode == "bottom" then
-        local mcx = (idx - 1) * (size + GAP) + math.floor(size / 2)
-        toy = -len - 2 * k                                 -- the trail's end two units above the moodle
+        local mcx = mx + math.floor(size / 2)              -- (its slot: in wrapped rows, its own row, punch 284)
+        toy = my - len - 2 * k                             -- the trail's end two units above the moodle
         cx, cy = mcx - math.floor(W / 2) + 3 * k, toy - k - H
         -- keep it on the player's screen (the trail stays on its moodle)
         local absL = self:getAbsoluteX() + cx
@@ -722,7 +749,7 @@ function ZeD_MoodleLayer:_drawBalloon(m, idx, on, ox, oy)
     local side
     local sx, sy = self:_slotXY(idx)                       -- the moodle's slot, its column's included (QA B9-1)
     if self._mode == "bottom" then
-        a.x, a.y, side = lx + sx, ly, "above"
+        a.x, a.y, side = lx + sx, ly + sy, "above"          -- (wrapped rows: its own row, punch 284)
     else
         a.x, a.y = lx + sx, ly + sy
         side = (self._mode == "left") and "right" or "left"

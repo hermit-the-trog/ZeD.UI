@@ -681,6 +681,30 @@ if srcMA then
     local n = 0
     for _, s in ipairs(w.log) do if s:sub(1, 5) == "texs " then n = n + 1 end end
     check("extras: in the row the mod's two are drawn too", n == 2, n)
+    -- the row too wide for the screen (QA, punch 284: 36 at 1280x800 ran off both edges): it wraps into rows
+    for i = 3, 34 do lit[i] = { key = "LS:M" .. i, level = 1, gbn = 1, tex = { __name = "Pic" .. i }, name = "M" .. i, desc = "" } end
+    L = frame(1000)
+    L = frame(1200)
+    local r = L._rect
+    check("wrap: 36 in the row", r and r.n == 36, r and r.n)
+    check("wrap: two rows of up to 32 at 1920 wide", r and r.rows == 2 and r.perRow == 32, r and ser(r))
+    check("wrap: on the screen, both edges", r and r.x >= 0 and r.x + r.w <= 1920, r and (r.x .. "+" .. r.w))
+    check("wrap: the stack is two rows tall and grows up from the row's place", r and r.h == 2 * size + 10
+        and r.y == L:_rowY(size) - (size + 10), r and (r.y .. " " .. r.h))
+    local x1, y1 = L:_slotXY(1)
+    local x33, y33 = L:_slotXY(33)
+    check("wrap: the first row is the bottom one", x1 == 0 and y1 == size + 10, x1 .. "," .. y1)
+    check("wrap: the 33rd starts the row above, at the left", x33 == 0 and y33 == 0, x33 .. "," .. y33)
+    w.MX, w.MY, w.mouseOver = L.x + 5, L.y + 5, true
+    check("wrap: the pointer on the top row's first is the 33rd", L:_hoverIndex() == 33, L:_hoverIndex())
+    w.MX, w.MY = L.x + 3 * (size + 10) + 5, L.y + (size + 10) + 5
+    check("wrap: the pointer on the bottom row's fourth is the 4th", L:_hoverIndex() == 4, L:_hoverIndex())
+    w.MX, w.MY = L.x + 5 * (size + 10) + 5, L.y + 5
+    check("wrap: past the last on the top row, nothing", L:_hoverIndex() == nil, L:_hoverIndex())
+    w.MX, w.MY, w.mouseOver = -100, -100, false
+    for i = #lit, 3, -1 do lit[i] = nil end
+    L = frame(1400); L = frame(1600)
+    check("wrap: back to one row when they fit", L._rect and L._rect.rows == nil and L._rect.h == size, L._rect and ser(L._rect))
     -- a stand-in: the mod's are not asked for and not shown
     w.place = 1
     M.setStandIn({ id = "quarters", drawing = function(pn) return pn == 0 end })
