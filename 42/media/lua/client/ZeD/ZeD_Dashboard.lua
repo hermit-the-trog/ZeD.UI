@@ -458,10 +458,9 @@ function D.derive(st, mem, dtMs)
         st.genLamp = check or (st.power and batt < 0.2)
         st.engLamp = check or (st.running and st.engWarn) or false
     end
-    -- (the brake, belt and oil lamps have nothing to show yet, so they stay dark but for the
-    -- bulb check. ROADWORTHY HOOK, still to wire: when its states can be read, the coolant, seat belt, oil and
-    -- high beam lamps take them here, over ZeD's own; a mod on Vehicle Kit Library already reaches them through
-    -- D.applyPublished)
+    -- (the brake, belt and oil lamps have nothing of ZeD's own to show, so they stay dark but for the bulb check.
+    -- Roadworthy lights them: it publishes through Vehicle Kit Library, and D.applyPublished lays its lamps over
+    -- these (ModSupport/VSKDash.lua))
     st.brakeLamp  = check
     st.beltLamp   = check
     st.fuelLamp   = st.power and v.fuel < 0.15
@@ -982,9 +981,8 @@ end
 -- leaving). Never the client's transmitModData: it replaces the server's whole copy of the car's modData, and a
 -- key another mod keeps only there (Roadworthy's) would be lost. The taxi's fare keeps its own counter
 -- (_trips[id].fareMiles).
--- ROADWORTHY HOOK: a mod that keeps its own odometer and trip (on Vehicle Kit Library: VSKDash's pub.odoMiles and
--- pub.tripMiles) is read over these in D.applyPublished, so its dash and ours agree; a direct read of Roadworthy's
--- own figures belongs there too, still to wire.
+-- A mod that keeps its own odometer and trip (Roadworthy, on Vehicle Kit Library: VSKDash's pub.odoMiles and
+-- pub.tripMiles) is read over these in D.applyPublished, so its dash and ours agree.
 -- ---------------------------------------------------------------------------
 local ODO_BASE, ODO_SPREAD, ODO_WORN = 20000, 60000, 60000   -- a found car: 20000 miles, up to 60000 more by its id,
                                                              -- up to 60000 more for a worn-out engine
