@@ -38,15 +38,17 @@ if not staged or staged.group(1).strip() != version:
 cover = R.ITEMS["zed"]["gif"]
 
 
-def swap(text, old, new):
-    if text.count(old) != 1:
-        raise SystemExit("STOP: the stable page should hold %r once (found %d)" % (old, text.count(old)))
-    return text.replace(old, new)
+def swap(text, pattern, new):
+    found = len(re.findall(pattern, text))
+    if found != 1:
+        raise SystemExit("STOP: the stable page should hold %r once (found %d)" % (pattern, found))
+    return re.sub(pattern, lambda m: new, text)
 
 
+# (the saved page already says Yes and 1.0.17 after the Dec 3 2026 send; any later version is named here)
 page = R.fill(R.read(R.ITEMS["zed"]["page"]), ZED_ID, None)
-page = swap(page, "Build 42.23 RC: [b]No[/b]", "Build 42.23 RC: [b]Yes[/b]")
-page = swap(page, "Version: [b]1.0[/b]", "Version: [b]%s[/b]" % version)
+page = swap(page, r"Build 42\.23 RC: \[b\](?:Yes|No)\[/b\]", "Build 42.23 RC: [b]Yes[/b]")
+page = swap(page, r"Version: \[b\][0-9.]+\[/b\]", "Version: [b]%s[/b]" % version)
 left = R.placeholders(page)
 if left:
     raise SystemExit("STOP: the page still holds %s" % ", ".join(left))
