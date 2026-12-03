@@ -292,7 +292,8 @@ function ZeD_ErrorNotice:prerender()
         -- errors, nothing he can fix (KISS #42, as the belt's note was)
         local tone = ZeD.Belt and ZeD.Belt.lampTone and ZeD.Belt.lampTone() or nil
         local c = (tone == "ours" and T.danger) or (tone == "note" and T.accent) or T.textDim
-        local ink = T.base or { r = 0.05, g = 0.05, b = 0.05 }
+        -- (Hermit, Dec 2 2026: "dark colors only if there's going to be white text") the words in near-black or near-white, whichever reads on this fill (ZeD.textOn), not the theme's background: in Light that was a light gray on the light cards
+        local ink = ZeD.textOn(c)
         -- (inside the box's top right: the corner leaves no room above or to the right)
         self:drawRect(w - pw, 0, pw, ph, 1, c.r, c.g, c.b)
         self:drawText(t, w - pw + T.px(3), T.px(1), ink.r, ink.g, ink.b, 1, f)
@@ -494,7 +495,8 @@ function ZeD_ErrorMarker:prerender()
     if self:isMouseOver() then local hv = T.hover; self:drawRect(0, top0, w, ch, hv.a or 0.2, hv.r, hv.g, hv.b) end
     self:drawRectBorder(0, top0, w, ch, 1, bd.r, bd.g, bd.b)
     h = ch
-    local ink = T.base or { r = 0.05, g = 0.05, b = 0.05 }
+    -- (Hermit, Dec 2 2026: "dark colors only if there's going to be white text") the words in near-black or near-white, whichever reads on this fill (ZeD.textOn), not the theme's background: in Light that was a light gray on the light cards
+    local ink = ZeD.textOn(c)
     local tm = ZeD.TM
     local word = ZeD.tr("UI_ZeD_ErrorBox_Marker")
     local num = tostring(math.min(k.count or 0, 99))

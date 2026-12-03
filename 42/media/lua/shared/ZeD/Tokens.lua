@@ -763,7 +763,11 @@ local BLACK, WHITE = { r = 0, g = 0, b = 0, a = 1 }, { r = 1, g = 1, b = 1, a = 
 --- Ink or paper, whichever reads better on this fill (pure black or white if neither reaches 4.5)
 function ZeD.textOn(fill)
     local c = (ZeD.contrast(INK, fill) >= ZeD.contrast(PAPER, fill)) and INK or PAPER
-    if ZeD.contrast(c, fill) < 4.5 then c = (c == INK) and BLACK or WHITE end
+    -- (Dec 2 2026: the red accent's mid red read 4.48 : 1 in black and 4.69 in white; black was taken because ink
+    -- beat paper) neither reaches 4.5: pure black or white, whichever reads better
+    if ZeD.contrast(c, fill) < 4.5 then
+        c = (ZeD.contrast(BLACK, fill) >= ZeD.contrast(WHITE, fill)) and BLACK or WHITE
+    end
     return c
 end
 

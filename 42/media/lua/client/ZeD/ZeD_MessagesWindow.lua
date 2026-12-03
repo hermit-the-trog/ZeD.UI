@@ -1092,7 +1092,8 @@ function ZeD_DashNote:prerender()
         local f = T.fontF1
         local pw, ph = tw(f, t) + T.px(6), fh(f) + T.px(2)
         local c = err and T.danger or ac
-        local ink = T.base or { r = 0.05, g = 0.05, b = 0.05 }
+        -- (Hermit, Dec 2 2026: "dark colors only if there's going to be white text") the words in near-black or near-white, whichever reads on this fill (ZeD.textOn), not the theme's background: in Light that was a light gray on the light cards
+        local ink = ZeD.textOn(c)
         self:drawRect(w - pw, 0, pw, ph, 1, c.r, c.g, c.b)
         self:drawText(t, w - pw + T.px(3), T.px(1), ink.r, ink.g, ink.b, 1, f)
     end

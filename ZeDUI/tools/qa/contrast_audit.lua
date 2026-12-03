@@ -106,6 +106,48 @@ for _, b in ipairs(bases) do
         end
     end
 end
+-- (Hermit, Dec 2 2026: "The error cards should be dark colors only if there's going to be white text") the error
+-- cards behind the notice and the count badges on the notice, the dash's note and the belt's chat: every fill they
+-- can take (each error source's color, the game's, ZeD's red, the gray, the accent), the words ZeD.textOn picks on it,
+-- in every theme. Floor 4.5 : 1, and a dark fill (one where near-white reads better) must carry the near-white words.
+ZeD.tr = function(k) return k end
+dofile("42/media/lua/client/ZeD/ZeD_ErrorColors.lua")
+local EC = ZeD.ErrorColors
+for _, b in ipairs(bases) do
+    for _, a in ipairs(accents) do
+        for _, s in ipairs(statuses) do
+            local T = {}
+            if pcall(ZeD.buildColors, T, b, a, s) then
+                local fills = { { "game", EC.GAME }, { "danger", T.danger }, { "textDim", T.textDim }, { "accent", T.accent } }
+                for i, c in ipairs(EC.PALETTE) do fills[#fills + 1] = { "mod" .. i, c } end
+                for _, f in ipairs(fills) do
+                    local fill = { r = f[2].r, g = f[2].g, b = f[2].b, a = 1 }
+                    local ink = ZeD.textOn(fill)
+                    n = n + 1
+                    local r = ratio(ink, fill)
+                    local light = { r = 1, g = 1, b = 1 }
+                    local dark = { r = 0, g = 0, b = 0 }
+                    local isDark = ratio(light, fill) > ratio(dark, fill)
+                    if r < 4.5 or (isDark and lum(ink) < 0.5) or ((not isDark) and lum(ink) > 0.5) then
+                        note(table.concat({ b, a, s, "errcard", f[1] }, "|"),
+                            string.format("%-6s %-7s %-8s error card %-8s words %.2f : 1 (%s fill, %s words)", b, a, s, f[1], r,
+                                isDark and "dark" or "light", lum(ink) < 0.5 and "dark" or "light"))
+                    end
+                end
+            end
+        end
+    end
+end
+-- and the cards and badges draw their words that way, not in the theme's background color
+for _, file in ipairs({ "ZeD_ErrorBox", "ZeD_MessagesWindow", "ZeD_Belt" }) do
+    local fh = assert(io.open("42/media/lua/client/ZeD/" .. file .. ".lua", "rb"))
+    local src = fh:read("*a"); fh:close()
+    n = n + 1
+    if string.find(src, "ink = T.base", 1, true) or string.find(src, "ik = T.base", 1, true) then
+        note("src|" .. file, file .. ".lua: a badge or card still writes in T.base")
+    end
+end
+
 local lines = {}
 for _, l in pairs(bad) do lines[#lines + 1] = l end
 table.sort(lines)

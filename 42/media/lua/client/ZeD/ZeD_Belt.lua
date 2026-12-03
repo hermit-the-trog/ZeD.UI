@@ -2214,7 +2214,8 @@ function ZeD_BeltHUD:_drawChat(b, focus, hover)
         local tw, th = ZeD.TM:MeasureStringX(f, t), ZeD.TM:getFontHeight(f)
         local pw, ph = tw + T.px(6), th + T.px(2)
         local qx, qy = b.x + b.w - pw + T.px(4), b.y - T.px(4)
-        local ik = T.base or { r = 0.05, g = 0.05, b = 0.05 }
+        -- (Hermit, Dec 2 2026: "dark colors only if there's going to be white text") the words in near-black or near-white, whichever reads on this fill (ZeD.textOn), not the theme's background: in Light that was a light gray on the light cards
+        local ik = ZeD.textOn(ac)
         self:drawRect(qx, qy, pw, ph, 1, ac.r, ac.g, ac.b)
         self:drawText(t, qx + T.px(3), qy + T.px(1), ik.r, ik.g, ik.b, 1, f)
     end

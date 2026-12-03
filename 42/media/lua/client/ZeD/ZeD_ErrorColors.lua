@@ -7,8 +7,9 @@
 -- ZeD-GUI's own errors keep the danger red; the game's own (Messages files them
 -- under "Project Zomboid", UI_ZeD_Msg_TheGame) a slate gray-blue; every other
 -- mod one of ten light colors, picked from its name so a mod keeps its color from
--- game to game. All are light enough for the card's dark ink (T.base) in every
--- theme, and the mod's name is always written beside the color in Messages, so
+-- game to game. The words on a card take near-black or near-white by its fill
+-- (ZeD.textOn: near-black on the light colors, near-white only on a dark red such
+-- as Light's), and the mod's name is always written beside the color in Messages, so
 -- the color is never the only way to tell them apart (colorblind modes).
 --   EC.of(sourceName)   { r, g, b } for that source
 -- ============================================================================

@@ -272,7 +272,8 @@ check("CLICK hidden: no pad stop", E.padReach(0) == false)
 local drawn = {}
 function ZeD_Panel:drawRect(x, y, w, h, a, r, g, b) drawn[#drawn + 1] = { r = r, g = g, b = b } end
 function ZeD_Panel:drawRectBorder() end
-function ZeD_Panel:drawText() end
+local words = {}
+function ZeD_Panel:drawText(t, x, y, r, g, b) words[#words + 1] = { t = t, r = r, g = g, b = b } end
 function ZeD_Panel:isMouseOver() return false end
 local backs = 0
 function ZeD_Panel:backMost() backs = backs + 1 end
@@ -282,6 +283,14 @@ ZeD.T.textDim = { r = 0.5, g = 0.5, b = 0.5 }
 ZeD.T.borderS = { r = 0.2, g = 0.2, b = 0.2 }
 ZeD.T.hover = { r = 1, g = 1, b = 1, a = 0.2 }
 ZeD.T.fontF1, ZeD.T.fontF5 = "F1", "F5"
+-- the game's own pick of words for a fill (Tokens.lua's ZeD.textOn), loaded on its own so the stub ZeD stays as it is
+do
+    local env = setmetatable({ ZeD = {}, UIFont = setmetatable({}, { __index = function(_, k) return k end }) }, { __index = _G })
+    local chunk = assert(loadfile("42/media/lua/shared/ZeD/Tokens.lua"))
+    setfenv(chunk, env)
+    chunk()
+    ZeD.textOn, ZeD.contrast = env.ZeD.textOn, env.ZeD.contrast
+end
 
 M.sources = { Halo = { kind = "halo", items = { { read = true } } } }
 M.toasts = {}
@@ -313,6 +322,28 @@ check("MARK ... red (ZeD's own)", E._mk.kind == "ours" and E._mk.count == 1)
 drawn = {}
 ZeD_ErrorMarker.prerender(mk)
 check("MARK ZeD's own: drawn in the danger red", drawn[1] and drawn[1].r == ZeD.T.danger.r and drawn[1].g == ZeD.T.danger.g)
+-- (Hermit, Dec 2 2026: "dark colors only if there's going to be white text") the card's words read on its fill: near-white
+-- on a dark red (Light's), near-black on a light color (the game's slate, each mod's), 4.5 : 1 at least, never the
+-- theme's background (Light's was a light gray on the light cards)
+ZeD.T.base = { r = 0.78, g = 0.78, b = 0.78 }
+local wordFills = {
+    { "Light's dark red", { r = 0.48, g = 0.16, b = 0.07 }, "light" },
+    { "the game's slate", ZeD.ErrorColors and ZeD.ErrorColors.GAME or { r = 0.66, g = 0.71, b = 0.79 }, "dark" },
+    { "a mod's amber", { r = 0.92, g = 0.79, b = 0.31 }, "dark" },
+}
+local keepDanger = ZeD.T.danger
+for _, wf in ipairs(wordFills) do
+    ZeD.T.danger = wf[2]
+    words = {}
+    ZeD_ErrorMarker.prerender(mk)
+    local w1 = words[1] or {}
+    local ink = { r = w1.r or 0, g = w1.g or 0, b = w1.b or 0 }
+    local isLight = (ink.r + ink.g + ink.b) / 3 > 0.5
+    check("MARK words on " .. wf[1] .. ": " .. wf[3] .. ", 4.5 : 1 or better",
+        #words == 2 and isLight == (wf[3] == "light") and ZeD.contrast(ink, wf[2]) >= 4.5,
+        string.format("%.2f %.2f %.2f", ink.r, ink.g, ink.b))
+end
+ZeD.T.danger = keepDanger
 
 local function at(ms) NOW = T0 + ms; E.frame() end
 local backs0 = backs
