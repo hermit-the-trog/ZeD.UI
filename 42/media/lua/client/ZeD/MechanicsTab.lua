@@ -113,7 +113,21 @@ local function thousands(n)
     end
     return s .. out
 end
-local function partName(id) return txt("IGUI_VehiclePart" .. tostring(id), tostring(id)) end
+-- Other mods can rename a part for one car, as they do in the game's Mechanics list after ISVehicleMechanics.initParts
+-- (Roadworthy: its plugs row "Spark plugs" or "Glow plugs", "Gas Tank (Gasoline)"). A ModSupport file adds
+-- fn(id, vehicle, name) -> a new name or nil to MT.nameHooks; ZeD's list and card then show the name the game's list
+-- would. Only where the car is known (v given): elsewhere the game's own part name.
+MT.nameHooks = MT.nameHooks or {}
+local function partName(id, v)
+    local name = txt("IGUI_VehiclePart" .. tostring(id), tostring(id))
+    if v then
+        for _, fn in ipairs(MT.nameHooks) do
+            local ok, n = pcall(fn, tostring(id), v, name)
+            if ok and type(n) == "string" and n ~= "" then name = n end
+        end
+    end
+    return name
+end
 local function catLabel(cat) return cased(txt("IGUI_VehiclePartCat" .. tostring(cat), tostring(cat))) end
 -- pn: the window's player (players 2-4 are always on a controller)
 local function isGamepad(pn)
@@ -371,7 +385,7 @@ local function partModel(part, chr, v)
     local missing, smashed = isMissing(part), isSmashed(part)
     return {
         part = part, id = part:getId(), cat = part:getCategory() or "Other",
-        name = partName(part:getId()),
+        name = partName(part:getId(), v),
         cond = missing and 0 or part:getCondition(),
         missing = missing, smashed = smashed,
         info = partInfo(part, chr, v),
@@ -1636,7 +1650,10 @@ local function cardStats(p, v, chr)
             local c = (amt < cap * 0.6 and T.danger) or (amt < cap * 0.9 and T.warning) or T.positive
             add(ZeD.tr("UI_ZeD_Veh_Pressure"), ZeD.tr("UI_ZeD_Veh_PsiOf", math.floor(amt + 0.5), math.floor(cap)), c)
         else
-            add(ct == "Gasoline" and getText("IGUI_GlobalObject_Fuel") or ct, tostring(round(amt, 1)) .. " / " .. tostring(math.floor(cap)))
+            -- (the content's own name where the game or the mod that adds it has one: Roadworthy's radiator holds
+            -- "Coolant", Fluid_Name_Coolant; QA's Roadworthy side by side, Dec 2 2026)
+            local what = ct == "Gasoline" and getText("IGUI_GlobalObject_Fuel") or getTextOrNull("Fluid_Name_" .. ct) or ct
+            add(what, tostring(round(amt, 1)) .. " / " .. tostring(math.floor(cap)))
         end
     elseif item and part:getItemContainer() then
         local seat = part:getContainerSeatNumber()
@@ -1656,6 +1673,9 @@ local function cardStats(p, v, chr)
     if part:getModData().temperature then add(ZeD.tr("UI_ZeD_Veh_Temp"), tostring(round(part:getModData().temperature, 1))) end
     if part:getWheelFriction() > 0 and item then add(ZeD.tr("UI_ZeD_Veh_Friction"), tostring(round(part:getWheelFriction(), 2))) end
     if part:getItemType() and not part:getItemType():isEmpty() then add(getText("IGUI_PlayerStats_Type"), mechType(v)) end
+    -- rows other mods add to a part's facts, as they add lines to the game's tooltip over the car: a ModSupport file
+    -- puts fn(part, vehicle, add) in MT.cardRowHooks (Roadworthy: the tank's "Engine: Gasoline")
+    for _, fn in ipairs(MT.cardRowHooks or {}) do pcall(fn, part, v, add) end
     return rows
 end
 

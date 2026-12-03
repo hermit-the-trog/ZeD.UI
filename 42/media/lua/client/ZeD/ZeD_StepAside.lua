@@ -71,6 +71,8 @@ for _, id in ipairs({
     "KillCount",
     -- (Dec 2 2026: WorldMap Name Symbols hooks the game's map close; its names go in the map store ZeD's map draws)
     "WorldMapNameSymbols",
+    -- (Dec 2 2026: Roadworthy hooks the game's Mechanics and dashboard; ZeD's Mechanics and dashes show what it adds)
+    "RealisticDrivingOverhaul",
     -- supported outside ModSupport: the hair and beard pages (ZeD_HairBeard) and the Mods screen's folders
     "improvedhairmenubuild42", "NeatUI_Hairstyler", "SpnHairAPI", "ModFolders",
 }) do SA.SUPPORTED[id] = true end
