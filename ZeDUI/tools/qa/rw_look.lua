@@ -164,10 +164,16 @@ step(10, function()
             for _, it in ipairs(M.sources[head] and M.sources[head].items or {}) do
                 if it.k == "notice" and it.key == "rdo explain NeutralGas" then line = true; S.tipText = it.text end
             end
-            for _, t in ipairs(M.toasts or {}) do if t.source == head then balloon = true end end
+            for _, t in ipairs(M.toasts or {}) do if t.source == head then balloon = true; S.toast = t end end
         end)
         check(line, "a line under " .. head .. " in Messages", tostring(S.tipText))
         check(balloon, "ZeD's balloon shows the tip")
+        -- (Build 4f130a001, QA's two notes) a balloon whose head is its source shows its text alone (no "Roadworthy |"
+        -- under "Roadworthy"), and the mod's first sentence gets its full stop
+        local t = S.toast or {}
+        say(string.format("2. the balloon: source %s, head %s, text %s", tostring(t.source), tostring(t.head), tostring(t.text)))
+        check(t.head == nil or t.head == t.source, "the balloon's head is its source, so its body is the text alone", tostring(t.head))
+        check(type(t.text) == "string" and t.text:find("^[^%.]+%.%s+%u") ~= nil, "the tip's two sentences are apart (a full stop after the first)", tostring(t.text))
         local again = nil
         pcall(function() again = RDO.Explain.notify({ player = p }, "NeutralGas") end)
         check(again == false, "the same tip again inside 30 s is held back (the mod's cooldown)", tostring(again))

@@ -1,2 +1,2 @@
-# ZeDUI/tools/qa/rw_look_van.txt  (Dec 2 2026, QA): ONLY through rw_look_run.ps1 (a throwaway save).
-rw_look.lua | rwl | timeout=300
+# ZeDUI/tools/qa/rw_pump_van.txt  (Dec 2 2026, QA): ONLY through rw_look_run.ps1 (a throwaway save).
+rw_pump.lua | rwp | timeout=420

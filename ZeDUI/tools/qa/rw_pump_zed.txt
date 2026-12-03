@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/rw_pump_zed.txt  (Dec 2 2026, QA): ONLY through rw_look_run.ps1 (a throwaway save).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rw_pump.lua | rwp | timeout=420

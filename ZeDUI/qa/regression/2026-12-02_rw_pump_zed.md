@@ -1,0 +1,137 @@
+# ZeD-UI regression - 2026-12-02 17:53 - fullscreen4k (3840x2160 fullscreen)
+
+| | |
+|---|---|
+| Started | 2026-12-02 17:53:12 |
+| Finished | 2026-12-02 17:55:26 (2 min 13 s) |
+| Mode | fullscreen4k (3840x2160 fullscreen) |
+| Display | fontSize=3 fullScreen=false height=2160 width=3840 |
+| Game build | 42.23.0-RC1 1abdfefce2 |
+| Mod version | 1.0.0 |
+| Save | Saves/Sandbox/ZeD-QA |
+| Manifest | %USERPROFILE%\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa\rw_pump_zed.txt (3 scripts) |
+| Result | **3/3 pass**, 0 warn, 0 fail, 0 timeout |
+| Go numbers | 39982 to 39986 |
+
+Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites them). PASS: reached DONE with no ERR line and no Lua error. WARN: DONE with ERR lines of its own, or the script ran twice. FAIL: ok=false, a Java exception in the script's window (with -debug the game logs one even for an error a script catches) or the game lost. TIMEOUT: no DONE in time (the run stops there). Not run: after a timeout, a paused game or a lost game. "(expect ...)" prints are shown, not checked.
+
+## Run notes
+
+- ZeD settings: UI scale 1.75x (4K), additions Vanilla Plus (all on, Restock Casual) (the director's ModOptions.ini kept aside)
+- font size: fontSize=3 for the run (was fontSize=3)
+- pzrestorewin.ps1 (before a fullscreen run): no backup
+- started ProjectZomboid64.exe -debug -nosteam (fullscreen, the director's options.ini)
+- loaded; clicked the screen centre (1920,1080) to pass 'click to start'
+- the bridge armed in game on Saves/Sandbox/ZeD-QA
+- quit: quit to the main menu, then to the desktop (go 39985, 39986)
+- font size: the director's line put back (fontSize=3)
+- ZeD settings: the director's ModOptions.ini put back
+- mod_storage\zed_ui put back as found (4 written by the run removed, 0 restored)
+
+## Results
+
+| # | Script | Tag | Status | Seconds | Screenshots | Notes |
+|---:|---|---|---|---:|---|---|
+| 1 | zedqa_prelude.lua | pre | PASS | 1 |  |  |
+| 2 | rt_kit.lua | rtk | PASS | 1 |  |  |
+| 3 | rw_pump.lua | rwp | PASS | 25 |  |  |
+
+## Scripts
+
+### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 1 s
+
+- go 39982 at 17:54:27
+
+```text
+[ZeD.QA] state #1 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
+[ZeD.QA] windows reset (R)
+ZEDQA pre the Lua console was open: closed
+ZEDQA pre start
+[ZeD.QA] run #1 ok=true
+ZEDQA pre char true world true speed 1 ticks 60 frames 61
+ZEDQA pre search overlay: enabled false, override false, manager false
+ZEDQA layout pre default
+ZEDQA pre layout char 1134,0 777x735 rolled false pinned true/true
+ZEDQA pre layout world 1929,0 777x735 rolled false pinned true/true
+ZEDQA pre ZeD version=1.0.0 dir=%USERPROFILE%\Zomboid\mods\ZeD-UI
+ZEDQA pre tabs: Character loot | World loot
+ZEDQA pre DONE
+```
+
+### 2. rt_kit.lua (`ZEDQA rtk`) - PASS, 1 s
+
+- go 39983 at 17:54:32
+
+```text
+[ZeD.QA] state #2 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
+[ZeD.QA] windows reset (R)
+ZEDQA rtk kit ready: player 0, screen 3840x2160
+[ZeD.QA] run #2 ok=true
+ZEDQA rtk DONE
+```
+
+### 3. rw_pump.lua (`ZEDQA rwp`) - PASS, 25 s
+
+- go 39984 at 17:54:36
+
+```text
+[ZeD.QA] state #3 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
+[ZeD.QA] windows reset (R)
+ZEDQA rwp start (14 steps)
+[ZeD.QA] run #3 ok=true
+ZEDQA rwp PASS the game is a throwaway copy with the mods | ZeD-Shots-RwZed, ZeD true
+ZEDQA rwp PASS Roadworthy's fuel parts are loaded
+ZEDQA rwp 0. the character starts at 925,13040 (the save keeps the drag strip)
+ZEDQA rwp 0. the car on the strip at 917,13037: its physics woke true
+ZEDQA rwp 0. pump squares tried round the cap 915,13038: 914,13037 gas 500 seen
+ZEDQA rwp PASS a Fossoil pump beside the car's filler cap, gasoline by Roadworthy's rule, seen by the game's pump finder | 914,13037, grid power true
+ZEDQA rwp PASS a car stands with its filler cap by a gasoline pump | the drag strip, spot 1
+ZEDQA rwp 0. the tank 40.0 of 55.0; the pump 500; Roadworthy: the engine runs on gas, the tank's diesel share 0
+ZEDQA rwp 1. the wheel at the filler cap: 4 slices: Vehicle Mechanics [vehicle_repair] | Enter Vehicle [vehicle_changeseats] | Refuel from pump (Gasoline) [E:\Project Zomboid\SteamApps\common\ProjectZomboid\media\ui\vehicles\vehicle_refuel_from_pump.png] | Drain fuel tank [E:\Project Zomboid\SteamApps\common\ProjectZomboid\media\ui\vehicles\gas_siphon.png]
+ZEDQA rwp PASS the wheel's pump slice is named for the pump's fuel (Roadworthy) | Refuel from pump (Gasoline) [E:\Project Zomboid\SteamApps\common\ProjectZomboid\media\ui\vehicles\vehicle_refuel_from_pump.png]
+ZEDQA rwp shot rwpz_01_wheel_at_pump
+ZEDQA rwp PASS the car's right-click menu is asked for
+ZEDQA rwp 2. the car's right-click menu at the cap: 5 rows: Refuel from pump (Gasoline) | Drain fuel tank | Vehicle | Enter Vehicle | Vehicle Mechanics
+ZEDQA rwp PASS the right-click menu's pump row is named for the pump's fuel (Roadworthy) | Refuel from pump (Gasoline)
+ZEDQA rwp 2. pumps in reach of the cap: gas true, diesel false
+ZEDQA rwp shot rwpz_02_car_right_click_at_pump
+ZEDQA rwp 3. an empty gas can carried: Base.PetrolCan
+ZEDQA rwp PASS the pump's right-click menu is asked for
+ZEDQA rwp 3. the pump's right-click menu: 2 rows: [Debug] Make this a Diesel pump | Take gasoline
+ZEDQA rwp PASS the pump offers Roadworthy's Take gasoline | Take gasoline
+ZEDQA rwp shot rwpz_03_pump_right_click
+ZEDQA rwp PASS the pump row's own action starts | Refuel from pump (Gasoline)
+ZEDQA rwp 4. the car on square 917,13037, its script Base.ModernCar
+ZEDQA rwp 4. at 0 s: queue [ISPathFindAction, ISRefuelFromGasPump], the character at 915.5,13038.5, in the cap's area true, tank 40.0, pump 500
+ZEDQA rwp 4. at 5 s: queue [ISRefuelFromGasPump], the character at 915.9,13038.3, in the cap's area true, tank 44.0, pump 497
+ZEDQA rwp shot rwpz_04_refueling
+ZEDQA rwp 4. at 10 s: queue [ISRefuelFromGasPump], the character at 915.9,13038.3, in the cap's area true, tank 47.0, pump 494
+ZEDQA rwp 4. at 15 s: queue [ISRefuelFromGasPump], the character at 915.9,13038.3, in the cap's area true, tank 52.0, pump 490
+ZEDQA rwp PASS the tank fills from the pump | 40.0 -> 55.0 of 55.0 in 17 s
+ZEDQA rwp PASS the pump gives the fuel | 500 -> 488
+ZEDQA rwp PASS Roadworthy records gasoline in the tank (nothing wrong for the engine) | diesel share 0, wrong 0, modData rdoFuel nil
+ZEDQA rwp the car, its key, the can and the pump taken away; home to the drag strip
+ZEDQA rwp end: 13 pass, 0 fail
+ZEDQA rwp VERDICT PASS 13
+ZEDQA rwp DONE
+```
+
+## Console errors outside scripts
+
+ERROR lines from launch to quit that fall in no script's window, once each (count first).
+
+```text
+    1x ERROR: General f:N at AngelCodeFont.parseFnt > AngelCodeFont failed to load page 0 texture E:/Project Zomboid/SteamApps/common/ProjectZomboid/media/mainfont_0.png
+    1x ERROR: General f:N at AngelCodeFont.parseFnt > AngelCodeFont failed to load page 0 texture E:/Project Zomboid/SteamApps/common/ProjectZomboid/media/mainfont2_0.png
+    1x ERROR: General f:N at AngelCodeFont.parseFnt > AngelCodeFont failed to load page 0 texture E:/Project Zomboid/SteamApps/common/ProjectZomboid/media/fonts/zomboidDialogue.bmfc_0.png
+    3x ERROR: General f:N at FluidContainerScript.load > Sanitizing container name 'Large Bucket', name may not contain whitespaces.
+    3x ERROR: General f:N at FluidContainerScript.load > Sanitizing container name 'Fuel Pump', name may not contain whitespaces.
+    1x ERROR: General f:N at CraftRecipeComponentScript.getIconTexture> CraftRecipeComponentScript: Recipe Piano missing UiConfigScript - falling back to SpriteConfigScript first world object face for recipe icon.
+    1x ERROR: Lua f:N at Lua(Vanilla).handleMannequinZone > ERROR: Mannequin zone missing properties in media/maps/Muldraugh, KY/objects.lua coords: 13583, 1299, 0
+    1x ERROR: General f:N at Basements.mergeRoomsOntoMetaCell > duplicate RoomDef.metaID for room at 10707,9484,0
+    1x ERROR: General f:N at IsoMetaGrid.load > invalid room metaID #231 in cell 25,33 while reading map_meta.bin
+    1x ERROR: General f:N at IsoMetaGrid.load > invalid room metaID #327914 in cell 25,33 while reading map_meta.bin
+    1x ERROR: General f:N at IsoMetaGrid.load > invalid room metaID #327911 in cell 25,33 while reading map_meta.bin
+    1x ERROR: General f:N at IsoMetaGrid.load > invalid room metaID #655594 in cell 25,33 while reading map_meta.bin
+    1x ERROR: General f:N at LuaManager.getFunctionObject > no such function "Vehicles.Init.Radio"
+```

@@ -1,9 +1,9 @@
-# ZeD-UI regression - 2026-12-02 17:07 - fullscreen4k (3840x2160 fullscreen)
+# ZeD-UI regression - 2026-12-02 19:10 - fullscreen4k (3840x2160 fullscreen)
 
 | | |
 |---|---|
-| Started | 2026-12-02 17:07:41 |
-| Finished | 2026-12-02 17:10:08 (2 min 26 s) |
+| Started | 2026-12-02 19:10:29 |
+| Finished | 2026-12-02 19:12:52 (2 min 22 s) |
 | Mode | fullscreen4k (3840x2160 fullscreen) |
 | Display | fontSize=3 fullScreen=false height=2160 width=3840 |
 | Game build | 42.23.0-RC1 1abdfefce2 |
@@ -11,7 +11,7 @@
 | Save | Saves/Sandbox/ZeD-QA |
 | Manifest | %USERPROFILE%\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa\rw_look_zed.txt (3 scripts) |
 | Result | **3/3 pass**, 0 warn, 0 fail, 0 timeout |
-| Go numbers | 39945 to 39949 |
+| Go numbers | 40018 to 40022 |
 
 Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites them). PASS: reached DONE with no ERR line and no Lua error. WARN: DONE with ERR lines of its own, or the script ran twice. FAIL: ok=false, a Java exception in the script's window (with -debug the game logs one even for an error a script catches) or the game lost. TIMEOUT: no DONE in time (the run stops there). Not run: after a timeout, a paused game or a lost game. "(expect ...)" prints are shown, not checked.
 
@@ -23,7 +23,7 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 - started ProjectZomboid64.exe -debug -nosteam (fullscreen, the director's options.ini)
 - loaded; clicked the screen centre (1920,1080) to pass 'click to start'
 - the bridge armed in game on Saves/Sandbox/ZeD-QA
-- quit: quit to the main menu, then to the desktop (go 39948, 39949)
+- quit: quit to the main menu, then to the desktop (go 40021, 40022)
 - font size: the director's line put back (fontSize=3)
 - ZeD settings: the director's ModOptions.ini put back
 - mod_storage\zed_ui put back as found (4 written by the run removed, 0 restored)
@@ -32,15 +32,15 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 
 | # | Script | Tag | Status | Seconds | Screenshots | Notes |
 |---:|---|---|---|---:|---|---|
-| 1 | zedqa_prelude.lua | pre | PASS | 2 |  |  |
+| 1 | zedqa_prelude.lua | pre | PASS | 1 |  |  |
 | 2 | rt_kit.lua | rtk | PASS | 1 |  |  |
 | 3 | rw_look.lua | rwl | PASS | 35 |  |  |
 
 ## Scripts
 
-### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 2 s
+### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 1 s
 
-- go 39945 at 17:08:58
+- go 40018 at 19:11:45
 
 ```text
 [ZeD.QA] state #1 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -60,7 +60,7 @@ ZEDQA pre DONE
 
 ### 2. rt_kit.lua (`ZEDQA rtk`) - PASS, 1 s
 
-- go 39946 at 17:09:04
+- go 40019 at 19:11:50
 
 ```text
 [ZeD.QA] state #2 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -72,7 +72,7 @@ ZEDQA rtk DONE
 
 ### 3. rw_look.lua (`ZEDQA rwl`) - PASS, 35 s
 
-- go 39947 at 17:09:08
+- go 40020 at 19:11:54
 
 ```text
 [ZeD.QA] state #3 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -90,8 +90,11 @@ ZEDQA rwl 1. the dash: strip shown false, visible true, at 1893,2001 size 54x34;
 ZEDQA rwl shot rwlz_01_dash_running
 ZEDQA rwl 2. the tips box asked for: true, shown true
 ZEDQA rwl PASS Roadworthy's tip is taken | true
-ZEDQA rwl PASS a line under Roadworthy in Messages | You're in neutral (N), the engine isn't driving the wheels Shift into 1st with C
+ZEDQA rwl PASS a line under Roadworthy in Messages | You're in neutral (N), the engine isn't driving the wheels. Shift into 1st with C
 ZEDQA rwl PASS ZeD's balloon shows the tip
+ZEDQA rwl 2. the balloon: source Roadworthy, head Roadworthy, text You're in neutral (N), the engine isn't driving the wheels. Shift into 1st with C
+ZEDQA rwl PASS the balloon's head is its source, so its body is the text alone | Roadworthy
+ZEDQA rwl PASS the tip's two sentences are apart (a full stop after the first) | You're in neutral (N), the engine isn't driving the wheels. Shift into 1st with C
 ZEDQA rwl PASS the same tip again inside 30 s is held back (the mod's cooldown) | false
 ZEDQA rwl the tips box: none
 ZEDQA rwl PASS the mod's own box stays hidden with ZeD | none
@@ -125,8 +128,8 @@ ZEDQA rwl PASS the car's right-click menu is asked for
 ZEDQA rwl 7. the car's right-click menu: 4 rows: Drain fuel tank | Vehicle | Enter Vehicle | Vehicle Mechanics
 ZEDQA rwl shot rwlz_11_car_right_click
 ZEDQA rwl the car and its key taken away
-ZEDQA rwl end: 23 pass, 0 fail
-ZEDQA rwl VERDICT PASS 23
+ZEDQA rwl end: 25 pass, 0 fail
+ZEDQA rwl VERDICT PASS 25
 ZEDQA rwl DONE
 ```
 

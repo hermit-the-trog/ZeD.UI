@@ -10,10 +10,16 @@
     -ShotSave. The mods must be in Zomboid/mods/VehicleSwissKnife and Zomboid/mods/RealisticDrivingOverhaul
     (steamcmd anonymous copies; take them out after, the director plays them from the Workshop). Pictures rwlv_* and
     rwlz_* in Zomboid/Screenshots. The mods' own Lua error lines from console.txt are printed after each run. Settings
-    are put back only after a run of ours (never after a refused start). -Only van|zed runs one side.
+    are put back only after a run of ours (never after a refused start). -Only van|zed runs one side. -Test rw_pump runs
+    rw_pump.lua (tag rwp, pictures rwpv_* and rwpz_*: refueling at a station found near the drag strip) in place of rw_look.lua; -Test rw_fig the car drawing (punch 281,
+    tag rwf; -Only zed with Roadworthy, -Only zednr ZeD alone; -Mode windowed -Width 1280 -Height 800 for the Deck; it
+    starts release_check_mouse.ps1 for the real cursor and stops it after).
         $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/rw_look_run.ps1
 #>
-param([string]$Only = "")
+param([string]$Only = "", [string]$Test = "rw_look", [string]$Mode = "fullscreen4k", [int]$Width = 1920, [int]$Height = 1080)
+$tags = @{ rw_look = "rwl"; rw_pump = "rwp"; rw_fig = "rwf" }; $tg = $tags[$Test]; if (-not $tg) { "STOP: -Test is rw_look, rw_pump or rw_fig"; exit 1 }
+$tmo = @{ rw_look = 300; rw_pump = 420; rw_fig = 1500 }[$Test]
+$size = if ($Mode -eq "windowed") { "_${Width}x${Height}" } else { "" }
 $Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"; $reg = "$Z\mods\ZeD-UI\ZeDUI\qa\regression"
 if (Get-Process ProjectZomboid64 -EA SilentlyContinue) { "STOP: the game runs"; exit 1 }
 $lk = (Get-Content "$Z\Lua\zedqa.lock" -Raw -EA SilentlyContinue); if ($lk -and $lk.Trim() -ne "free") { "STOP: lock $lk"; exit 1 }
@@ -21,25 +27,37 @@ foreach ($m in "VehicleSwissKnife", "RealisticDrivingOverhaul") { if (-not (Test
 $env:ZEDQA_NOSTEAM = "1"
 $runs = @(
     @{ save = "ZeD-Shots-RwVan"; first = "ZeDQAShim"; tag = "van"; pre = "" },
-    @{ save = "ZeD-Shots-RwZed"; first = "ZeD_UI"; tag = "zed"; pre = "zedqa_prelude.lua | pre | timeout=120`r`nrt_kit.lua | rtk | timeout=60`r`n" }
+    @{ save = "ZeD-Shots-RwZed"; first = "ZeD_UI"; tag = "zed"; pre = "zedqa_prelude.lua | pre | timeout=120`r`nrt_kit.lua | rtk | timeout=60`r`n" },
+    @{ save = "ZeD-Shots-RwZedNr"; first = "ZeD_UI"; tag = "zednr"; nordo = $true; pre = "zedqa_prelude.lua | pre | timeout=120`r`nrt_kit.lua | rtk | timeout=60`r`n" }
 )
-if ($Only) { $runs = @($runs | Where-Object { $_.tag -eq $Only }) }
+# zednr (ZeD alone, no Roadworthy) only when asked: -Only zednr, or a list -Only zed,zednr
+if ($Only) { $want = $Only -split ","; $runs = @($runs | Where-Object { $want -contains $_.tag }) } else { $runs = @($runs | Where-Object { -not $_.nordo }) }
+# rw_fig moves the real cursor: the release check's mouse helper, ours to stop after
+$helper = $null
+if ($Test -eq "rw_fig") {
+    # (42.23: the script's requests land in mod_storage\zed_ui, the mod's own file folder)
+    $clickDir = "$Z\mod_storage\zed_ui"
+    New-Item -ItemType Directory -Force $clickDir | Out-Null
+    Remove-Item "$clickDir\zedqa_click_stop.txt" -EA SilentlyContinue
+    $helper = Start-Process pwsh -ArgumentList "-NoProfile", "-File", "$qa\release_check_mouse.ps1", "-MaxMinutes", "90", "-LuaDir", $clickDir -WindowStyle Hidden -PassThru -RedirectStandardError "$env:TEMP\rw_mouse_err.txt" -RedirectStandardOutput "$env:TEMP\rw_mouse_out.txt"
+}
 $ran = $false
 foreach ($r in $runs) {
     $save = "$Z\Saves\Sandbox\$($r.save)"; $notOurs = $false
-    $man = "$qa\rw_look_$($r.tag).txt"
-    [IO.File]::WriteAllText($man, "# ZeDUI/tools/qa/rw_look_$($r.tag).txt  (Dec 2 2026, QA): ONLY through rw_look_run.ps1 (a throwaway save).`r`n$($r.pre)rw_look.lua | rwl | timeout=300`r`n")
+    $man = "$qa\$($Test)_$($r.tag).txt"
+    [IO.File]::WriteAllText($man, "# ZeDUI/tools/qa/$($Test)_$($r.tag).txt  (Dec 2 2026, QA): ONLY through rw_look_run.ps1 (a throwaway save).`r`n$($r.pre)$($Test).lua | $tg | timeout=$tmo`r`n")
     try {
         if (Test-Path $save) { throw "$($r.save) is already there: look, then delete it" }
         Copy-Item "$Z\Saves\Sandbox\ZeD-QA" $save -Recurse
-        [IO.File]::WriteAllText("$save\mods.txt", "VERSION = 1,`r`n`r`nmods`r`n{`r`n    mod = $($r.first),`r`n    mod = VehicleSwissKnife,`r`n    mod = RealisticDrivingOverhaul,`r`n}`r`n`r`nmaps`r`n{`r`n}`r`n")
+        $mods = if ($r.nordo) { "    mod = $($r.first),`r`n" } else { "    mod = $($r.first),`r`n    mod = VehicleSwissKnife,`r`n    mod = RealisticDrivingOverhaul,`r`n" }
+        [IO.File]::WriteAllText("$save\mods.txt", "VERSION = 1,`r`n`r`nmods`r`n{`r`n$mods}`r`n`r`nmaps`r`n{`r`n}`r`n")
         "== $($r.tag): $($r.save) $(Get-Date -Format HH:mm:ss)"
-        $out = & pwsh -NoProfile -File "$qa\zedqa_run.ps1" -Manifest $man -Mode fullscreen4k -ShotSave $r.save -Report "$reg\$(Get-Date -Format yyyy-MM-dd)_rw_look_$($r.tag)" 2>&1 | Select-Object -Last 2
+        $out = & pwsh -NoProfile -File "$qa\zedqa_run.ps1" -Manifest $man -Mode $Mode -Width $Width -Height $Height -ShotSave $r.save -Report "$reg\$(Get-Date -Format yyyy-MM-dd)_$($Test)_$($r.tag)$size" 2>&1 | Select-Object -Last 2
         $out
         if ("$out" -match "not starting") { $notOurs = $true; throw "the game was taken by another session: nothing ran" }
         $ran = $true
         $l = ([IO.File]::ReadAllText("$Z\console.txt")) -replace "`0", ""
-        [regex]::Matches($l, "ZEDQA rwl [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(11) }
+        [regex]::Matches($l, "ZEDQA $tg [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(7 + $tg.Length) }
         # the mods' own errors: error lines naming one of their files (RDO_*, VSK_*)
         $lines = $l -split "`r?`n"
         $hits = for ($i = 0; $i -lt $lines.Count; $i++) {
@@ -57,6 +75,7 @@ foreach ($r in $runs) {
         } else { "NOT put back: the game still runs ($($r.save) left)" }
     }
 }
+if ($helper) { New-Item "$clickDir\zedqa_click_stop.txt" -ItemType File -Force | Out-Null; Start-Sleep 2; if (-not $helper.HasExited) { Stop-Process -Id $helper.Id -Force -EA SilentlyContinue } }
 if ($ran -and -not (Get-Process ProjectZomboid64 -EA SilentlyContinue)) {
     Copy-Item "$Z\zed_backups\latestSave_director_20261114.ini" "$Z\latestSave.ini" -Force
     $ini = "$Z\options.ini"; $t = [IO.File]::ReadAllText($ini)

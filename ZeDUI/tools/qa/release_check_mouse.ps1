@@ -4,9 +4,11 @@
 # presses the button, then writes "done" to zedqa_click_done.txt and deletes the request. Stops by itself after
 # -MaxMinutes, or when the file zedqa_click_stop.txt appears. Started by release_check.ps1; never on its own while the
 # director uses the machine.
-param([int]$MaxMinutes = 15)
+param([int]$MaxMinutes = 15, [string]$LuaDir = "")
 $ErrorActionPreference = "Stop"
-$lua = $(if ($env:ZEDQA_ZDIR) { Join-Path $env:ZEDQA_ZDIR "Lua" } else { "$($env:USERPROFILE)\Zomboid\Lua" })
+# (Dec 2 2026: on 42.23 a script run through ZeD writes its files to Zomboid/mod_storage/zed_ui, not Zomboid/Lua: -LuaDir
+# points the helper there; its "done" is read back from there first)
+$lua = $(if ($LuaDir) { $LuaDir } elseif ($env:ZEDQA_ZDIR) { Join-Path $env:ZEDQA_ZDIR "Lua" } else { "$($env:USERPROFILE)\Zomboid\Lua" })
 $req = Join-Path $lua "zedqa_click.txt"
 $done = Join-Path $lua "zedqa_click_done.txt"
 $stop = Join-Path $lua "zedqa_click_stop.txt"
@@ -20,6 +22,13 @@ Add-Type -Namespace ZedQA -Name Mouse -MemberDefinition @'
 '@
 [ZedQA.Mouse]::SetProcessDPIAware() | Out-Null
 $front = Join-Path $PSScriptRoot "pzfront.ps1"
+# (Dec 2 2026: the game reads the done file every few frames; a write that met its open read stopped the helper for good
+# under ErrorAction Stop, mid-run. The answer is tried again for a second.)
+function Write-Done([string]$text) {
+    for ($i = 0; $i -lt 20; $i++) {
+        try { Set-Content -Path $done -Value $text -NoNewline -ErrorAction Stop; return } catch { Start-Sleep -Milliseconds 50 }
+    }
+}
 $until = (Get-Date).AddMinutes($MaxMinutes)
 while ((Get-Date) -lt $until -and -not (Test-Path $stop)) {
     # (Nov 9 2026: a read or delete that races the game's write of the request used to stop the helper for good under
@@ -32,7 +41,7 @@ while ((Get-Date) -lt $until -and -not (Test-Path $stop)) {
             if (Test-Path $front) { & $front | Out-Null }
             Start-Sleep -Milliseconds 200
             [ZedQA.Mouse]::keybd_event($vk, $sc, $(if ($kd -eq "keyup") { 2 } else { 0 }), [UIntPtr]::Zero)
-            Set-Content -Path $done -Value "done $kd $vk" -NoNewline
+            Write-Done "done $kd $vk"
             Write-Output "release_check_mouse: $kd $vk"
         }
         elseif ($line -match '^(right|left|move|down|up)\s+(\d+)\s+(\d+)$') {   # (down, up: Nov 6 2026, the left button held for a real drag)
@@ -57,7 +66,7 @@ while ((Get-Date) -lt $until -and -not (Test-Path $stop)) {
                 Start-Sleep -Milliseconds 120   # (held past one 100 ms UI update)
                 [ZedQA.Mouse]::mouse_event($up, 0, 0, 0, [UIntPtr]::Zero)
             }
-            Set-Content -Path $done -Value "done $btn $x $y" -NoNewline
+            Write-Done "done $btn $x $y"
             Write-Output "release_check_mouse: $btn-click at $x,$y"
         }
     }
