@@ -1,17 +1,17 @@
-# ZeD-UI regression - 2026-12-02 16:53 - fullscreen4k (3840x2160 fullscreen)
+# ZeD-UI regression - 2026-12-02 17:07 - fullscreen4k (3840x2160 fullscreen)
 
 | | |
 |---|---|
-| Started | 2026-12-02 16:53:39 |
-| Finished | 2026-12-02 16:56:01 (2 min 22 s) |
+| Started | 2026-12-02 17:07:41 |
+| Finished | 2026-12-02 17:10:08 (2 min 26 s) |
 | Mode | fullscreen4k (3840x2160 fullscreen) |
 | Display | fontSize=3 fullScreen=false height=2160 width=3840 |
 | Game build | 42.23.0-RC1 1abdfefce2 |
 | Mod version | 1.0.0 |
 | Save | Saves/Sandbox/ZeD-QA |
 | Manifest | %USERPROFILE%\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa\rw_look_zed.txt (3 scripts) |
-| Result | **2/3 pass**, 0 warn, 1 fail, 0 timeout |
-| Go numbers | 39940 to 39944 |
+| Result | **3/3 pass**, 0 warn, 0 fail, 0 timeout |
+| Go numbers | 39945 to 39949 |
 
 Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites them). PASS: reached DONE with no ERR line and no Lua error. WARN: DONE with ERR lines of its own, or the script ran twice. FAIL: ok=false, a Java exception in the script's window (with -debug the game logs one even for an error a script catches) or the game lost. TIMEOUT: no DONE in time (the run stops there). Not run: after a timeout, a paused game or a lost game. "(expect ...)" prints are shown, not checked.
 
@@ -23,7 +23,7 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 - started ProjectZomboid64.exe -debug -nosteam (fullscreen, the director's options.ini)
 - loaded; clicked the screen centre (1920,1080) to pass 'click to start'
 - the bridge armed in game on Saves/Sandbox/ZeD-QA
-- quit: quit to the main menu, then to the desktop (go 39943, 39944)
+- quit: quit to the main menu, then to the desktop (go 39948, 39949)
 - font size: the director's line put back (fontSize=3)
 - ZeD settings: the director's ModOptions.ini put back
 - mod_storage\zed_ui put back as found (4 written by the run removed, 0 restored)
@@ -34,13 +34,13 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 |---:|---|---|---|---:|---|---|
 | 1 | zedqa_prelude.lua | pre | PASS | 2 |  |  |
 | 2 | rt_kit.lua | rtk | PASS | 1 |  |  |
-| 3 | rw_look.lua | rwl | **FAIL** | 33 |  | 2 ERR line(s); its own checks failed (VERDICT FAIL) |
+| 3 | rw_look.lua | rwl | PASS | 35 |  |  |
 
 ## Scripts
 
 ### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 2 s
 
-- go 39940 at 16:54:54
+- go 39945 at 17:08:58
 
 ```text
 [ZeD.QA] state #1 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -60,7 +60,7 @@ ZEDQA pre DONE
 
 ### 2. rt_kit.lua (`ZEDQA rtk`) - PASS, 1 s
 
-- go 39941 at 16:54:59
+- go 39946 at 17:09:04
 
 ```text
 [ZeD.QA] state #2 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -70,16 +70,14 @@ ZEDQA rtk kit ready: player 0, screen 3840x2160
 ZEDQA rtk DONE
 ```
 
-### 3. rw_look.lua (`ZEDQA rwl`) - FAIL, 33 s
+### 3. rw_look.lua (`ZEDQA rwl`) - PASS, 35 s
 
-- go 39942 at 16:55:03
-- 2 ERR line(s)
-- its own checks failed (VERDICT FAIL)
+- go 39947 at 17:09:08
 
 ```text
 [ZeD.QA] state #3 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
 [ZeD.QA] windows reset (R)
-ZEDQA rwl start (30 steps)
+ZEDQA rwl start (32 steps)
 [ZeD.QA] run #3 ok=true
 ZEDQA rwl PASS the game is a throwaway copy with the mods | ZeD-Shots-RwZed, ZeD true
 ZEDQA rwl PASS Roadworthy is loaded
@@ -90,11 +88,15 @@ ZEDQA rwl PASS the character sits in the driver's seat
 ZEDQA rwl PASS the engine runs | tries 1
 ZEDQA rwl 1. the dash: strip shown false, visible true, at 1893,2001 size 54x34; game dashboard visible false at 1644,2039
 ZEDQA rwl shot rwlz_01_dash_running
-ZEDQA rwl 2. the tips box asked for: true, shown false
-ZEDQA rwl FAIL Roadworthy's tips box shows | false
-ZEDQA rwl the tips box: shown nil at 0,0 size 10x10
+ZEDQA rwl 2. the tips box asked for: true, shown true
+ZEDQA rwl PASS Roadworthy's tip is taken | true
+ZEDQA rwl PASS a line under Roadworthy in Messages | You're in neutral (N), the engine isn't driving the wheels Shift into 1st with C
+ZEDQA rwl PASS ZeD's balloon shows the tip
+ZEDQA rwl PASS the same tip again inside 30 s is held back (the mod's cooldown) | false
+ZEDQA rwl the tips box: none
+ZEDQA rwl PASS the mod's own box stays hidden with ZeD | none
 ZEDQA rwl shot rwlz_02_tips_box
-ZEDQA rwl 3. the wheel in the seat: 12 slices: Switch Seat [vehicle_changeseats] | Shut off [vehicle_ignitionOFF] | Turn Headlights on [vehicle_lightsON] | Turn AC/Heater on [vehicle_temperatureHOT] | Horn [vehicle_horn] | Device Options [vehicle_speakersON] | Open Window [vehicle_windowOPEN] | Lock all doors [vehicle_lockdoors] | Vehicle Mechanics [vehicle_repair] | Not tired enough to sleep. [vehicle_sleep] | Exit Vehicle [vehicle_exit] | Fasten seat belt [%USERPROFILE%\Zomboid\mods\RealisticDrivingOverhaul\42\media\ui\RDO\RDO_belt_fasten.png]
+ZEDQA rwl 3. the wheel in the seat: 12 slices: Switch Seat [vehicle_changeseats] | Shut off [vehicle_ignitionOFF] | Turn Headlights on [vehicle_lightsON] | Turn AC/Heater on [vehicle_temperatureHOT] | Horn [vehicle_horn] | Device Options [vehicle_speakersON] | Open Window [vehicle_windowOPEN] | Unlock all doors [vehicle_lockdoors] | Vehicle Mechanics [vehicle_repair] | Not tired enough to sleep. [vehicle_sleep] | Exit Vehicle [vehicle_exit] | Fasten seat belt [%USERPROFILE%\Zomboid\mods\RealisticDrivingOverhaul\42\media\ui\RDO\RDO_belt_fasten.png]
 ZEDQA rwl PASS the wheel has Roadworthy's seat belt slice
 ZEDQA rwl shot rwlz_03_wheel_in_seat
 ZEDQA rwl PASS the seat belt fastens
@@ -102,26 +104,29 @@ ZEDQA rwl 4. after the belt: strip shown false, visible true, at 1893,2001 size 
 ZEDQA rwl shot rwlz_04_belt_fastened
 ZEDQA rwl PASS Mechanics opens
 ZEDQA rwl PASS the Mechanics window is up | 5 s
+ZEDQA rwl PASS ZeD's plugs row takes Roadworthy's name | Spark plugs
+ZEDQA rwl PASS ZeD's gas tank row names the fuel | Gas Tank (Gasoline)
 ZEDQA rwl 5. the plugs part's own name (what a list shows without Roadworthy's rename): Spark or glow plugs; Roadworthy's name: Spark plugs
 ZEDQA rwl shot rwlz_05_mechanics
 ZEDQA rwl PASS the radiator is picked in Mechanics
 ZEDQA rwl 5. the radiator holds 8 of 8
 ZEDQA rwl shot rwlz_06_mechanics_radiator
+ZEDQA rwl shot rwlz_07_mechanics_gastank
 ZEDQA rwl PASS the Engine part menu is asked for
-ZEDQA rwl 6. Engine part menu: 6 rows: DBG: ISVehicleMechanics.cheat=true | Add engine oil | Drain engine oil | Repair Engine | Take Engine Parts | Part Info
-ZEDQA rwl shot rwlz_07_part_menu_Engine
+ZEDQA rwl 6. Engine part menu: 4 rows: DBG: ISVehicleMechanics.cheat=true | Add engine oil | Drain engine oil | Part Info
+ZEDQA rwl shot rwlz_08_part_menu_Engine
 ZEDQA rwl PASS the RDO_Radiator part menu is asked for
 ZEDQA rwl 6. RDO_Radiator part menu: 6 rows: DBG: ISVehicleMechanics.cheat=true | Uninstall | Add coolant or water | Drain coolant | Repair | Part Info
-ZEDQA rwl shot rwlz_08_part_menu_RDO_Radiator
+ZEDQA rwl shot rwlz_09_part_menu_RDO_Radiator
 ZEDQA rwl PASS the GasTank part menu is asked for
 ZEDQA rwl 6. GasTank part menu: 4 rows: DBG: ISVehicleMechanics.cheat=true | Uninstall | Drain fuel tank | Part Info
-ZEDQA rwl shot rwlz_09_part_menu_GasTank
+ZEDQA rwl shot rwlz_10_part_menu_GasTank
 ZEDQA rwl PASS the car's right-click menu is asked for
 ZEDQA rwl 7. the car's right-click menu: 4 rows: Drain fuel tank | Vehicle | Enter Vehicle | Vehicle Mechanics
-ZEDQA rwl shot rwlz_10_car_right_click
+ZEDQA rwl shot rwlz_11_car_right_click
 ZEDQA rwl the car and its key taken away
-ZEDQA rwl end: 16 pass, 1 fail
-ZEDQA rwl VERDICT FAIL 1
+ZEDQA rwl end: 23 pass, 0 fail
+ZEDQA rwl VERDICT PASS 23
 ZEDQA rwl DONE
 ```
 

@@ -154,7 +154,24 @@ step(10, function()
     if not S.v then return end
     local ok, shown = pcall(function() return RDO.Explain.notify({ player = p }, "NeutralGas") end)
     say("2. the tips box asked for: " .. tostring(ok) .. ", shown " .. tostring(shown))
-    check(ok and shown == true, "Roadworthy's tips box shows", tostring(shown))
+    check(ok and shown == true, "Roadworthy's tip is taken", tostring(shown))
+    if Z then
+        -- with ZeD (62fb8940e): ZeD's balloon out of the Messages note and a line under the mod's name, the mod's box unshown
+        local M = ZeD.Messages
+        local head = ZeD.ModSupport and ZeD.ModSupport.Roadworthy and ZeD.ModSupport.Roadworthy.head() or "Roadworthy"
+        local line, balloon = false, false
+        pcall(function()
+            for _, it in ipairs(M.sources[head] and M.sources[head].items or {}) do
+                if it.k == "notice" and it.key == "rdo explain NeutralGas" then line = true; S.tipText = it.text end
+            end
+            for _, t in ipairs(M.toasts or {}) do if t.source == head then balloon = true end end
+        end)
+        check(line, "a line under " .. head .. " in Messages", tostring(S.tipText))
+        check(balloon, "ZeD's balloon shows the tip")
+        local again = nil
+        pcall(function() again = RDO.Explain.notify({ player = p }, "NeutralGas") end)
+        check(again == false, "the same tip again inside 30 s is held back (the mod's cooldown)", tostring(again))
+    end
 end)
 step(30, function()
     if not S.v then return end
@@ -164,6 +181,7 @@ step(30, function()
         if b then where = "shown " .. tostring(b.shown) .. " at " .. math.floor(b:getX()) .. "," .. math.floor(b:getY()) .. " size " .. math.floor(b:getWidth()) .. "x" .. math.floor(b:getHeight()) end
     end)
     say("the tips box: " .. where)
+    if Z then check(not where:find("shown true", 1, true), "the mod's own box stays hidden with ZeD", where) end
     shot("tips_box")
     pcall(function() RDO.Explain.close(pn) end)
 end)
@@ -243,6 +261,18 @@ step(60, function()
             end
         end
     end)
+    if Z then
+        -- ZeD's row names (the list and the card take the same partModel name)
+        local w = ZeD_WorldWindow.getWindow(pn)
+        local function zname(id)
+            local ok, cm = pcall(ZeD.MechanicsTab._test.cardModel, w._mech, S.v:getPartById(id), p, S.v)
+            return ok and cm and cm.p and cm.p.name or ("? " .. tostring(cm))
+        end
+        local want = RDO.MaintUI and RDO.MaintUI.plugsName and RDO.MaintUI.plugsName(S.v)
+        local plugs, tank = zname("RDO_Ignition"), zname("GasTank")
+        check(plugs == want, "ZeD's plugs row takes Roadworthy's name", plugs)
+        check(tank:find("(", 1, true) ~= nil, "ZeD's gas tank row names the fuel", tank)
+    end
     say("5. the plugs part's own name (what a list shows without Roadworthy's rename): " .. tostring(getText("IGUI_VehiclePartRDO_Ignition"))
         .. "; Roadworthy's name: " .. tostring(RDO.MaintUI and RDO.MaintUI.plugsName and RDO.MaintUI.plugsName(S.v)))
     shot("mechanics")
@@ -278,6 +308,17 @@ step(60, function()
     if rad then say("5. the radiator holds " .. tostring(rad:getContainerContentAmount()) .. " of " .. tostring(rad:getContainerCapacity())) end
     shot("mechanics_radiator")
 end)
+-- ZeD only: the gas tank's card (its Engine: Gasoline row, 62fb8940e)
+if Z then
+    step(10, function()
+        if not S.v then return end
+        pcall(function() ZeD_WorldWindow.getWindow(pn)._mech.card = "GasTank" end)
+    end)
+    step(60, function()
+        if not S.v then return end
+        shot("mechanics_gastank")
+    end)
+end
 -- 6. the part menus
 for _, pid in ipairs({ "Engine", "RDO_Radiator", "GasTank" }) do
     step(10, function()
