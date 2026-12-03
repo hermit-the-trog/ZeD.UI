@@ -457,6 +457,7 @@ def build(body, out):
         add_cabin(out_layers, body)
         add_trunk_lid(out_layers)
         add_taillights(out_layers)
+        split_hatch(out_layers)
     return save_layers(body, out, out_layers)
 
 
@@ -1106,6 +1107,22 @@ def add_taillights(out_layers):
             if n in out_layers:
                 t, m = out_layers[n]
                 out_layers[n] = (np.where(nm, 0, t), m & ~nm)
+
+
+def split_hatch(out_layers):
+    """(QA, Dec 2 2026: the van's DoorRear could never be lit; the wagon's, the SUV's and the off-roader's TrunkDoor
+    neither) a hatch's trunk and lid were one strip, the same cells and the same box, so the tab's picker (the smallest
+    box under the cursor) always took the trunk. The strip stays as drawn; the lid owns its back rows, the trunk the
+    rest, so each has a box of its own. Runs after the taillights, which give way to the whole strip."""
+    if "trunk" not in out_layers or "trunkdoor" not in out_layers: return
+    t, m = out_layers["trunk"]
+    dt, dm = out_layers["trunkdoor"]
+    if not (m == dm).all() or not m.any(): return          # (a deep trunk has its own lid already)
+    y0, y1, x0, x1 = box(m)
+    yy = np.arange(m.shape[0])[:, None]
+    back = m & (yy >= y1 - max(1, (y1 - y0) // 2))      # the back half, the smaller half when it is odd
+    out_layers["trunk"] = (np.where(back, 0, t), m & ~back)
+    out_layers["trunkdoor"] = (np.where(back, dt, 0), back)
 
 
 def save_layers(body, out, out_layers):

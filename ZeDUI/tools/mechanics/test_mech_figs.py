@@ -204,6 +204,38 @@ def main():
             check(counts[1] > 0, f"{key}: red glass is cracked")
             check(counts[1] >= counts[0], f"{key}: red glass is cracked at least as much as yellow ({counts})")
 
+    # 9. (QA, Dec 2 2026: the van's DoorRear had a spot the cursor could never light) every part's spot can be lit:
+    #    MechanicsTab's figurePartAt takes the smallest box under the cursor (each box padded 2 px at 1080p, 1 px a
+    #    figure pixel at 4K's zoom 2), so each layer needs a pixel of its box where it is the one smallest box
+    for prefix in sorted({k.rsplit("_base", 1)[0] for k in layers if k.endswith("_base")}):
+        boxes = [(k[len(prefix) + 1:], v) for k, v in sorted(layers.items())
+                 if k.startswith(prefix + "_") and not k.endswith("_base")]
+        if not boxes: continue
+        X1 = max(x + w for _, (x, y, w, h) in boxes) + 4
+        Y1 = max(y + h for _, (x, y, w, h) in boxes) + 4
+        def smallest(pad):
+            best = np.full((Y1, X1), np.inf)
+            who = np.full((Y1, X1), -1)
+            tie = np.zeros((Y1, X1), bool)
+            for i, (n, (x, y, w, h)) in enumerate(boxes):
+                a = (w + 2 * pad) * (h + 2 * pad)
+                ys, xs = slice(max(0, y - pad), y + h + pad), slice(max(0, x - pad), x + w + pad)
+                b, wo, t = best[ys, xs], who[ys, xs], tie[ys, xs]
+                same = b == a
+                t[same] = True
+                less = b > a
+                b[less], wo[less], t[less] = a, i, False
+            return who, tie
+        # (the picker: the smallest part box the cursor is in; only outside every part box the padded boxes)
+        who0, tie0 = smallest(0)
+        for pad in (1, 2):
+            whop, tiep = smallest(pad)
+            inside = who0 >= 0
+            who = np.where(inside, who0, whop)
+            tie = np.where(inside, tie0, tiep)
+            for i, (n, _) in enumerate(boxes):
+                check(((who == i) & ~tie).any(), f"{prefix}_{n}: the cursor can light it somewhere (boxes padded {pad})")
+
     print(f"{n_checks} checks, {len(failures)} failed")
     sys.exit(1 if failures else 0)
 

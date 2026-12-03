@@ -1520,7 +1520,8 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
             end
             if x0 then
                 local g = T.px(2)
-                local z = { id = p.id, x = x0 - g, y = y0 - g, w = (x1 - x0) + g * 2, h = (y1 - y0) + g * 2 }
+                local z = { id = p.id, x = x0 - g, y = y0 - g, w = (x1 - x0) + g * 2, h = (y1 - y0) + g * 2,
+                    ix = x0, iy = y0, iw = x1 - x0, ih = y1 - y0 }
                 s.figZones[#s.figZones + 1] = z
                 -- the lit part also gets a box in the text colour around it: a thin part (the
                 -- muffler) lit only by its own outline reads as its neighbours in greyscale
@@ -1531,15 +1532,24 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
     return boxH   -- the height the figure took (Car parts to the sides, Nov 22 2026)
 end
 
+-- the part under the cursor: the smallest part box it is in; only when it is in none, the smallest of the boxes with
+-- their margin (QA, Dec 2 2026: the margins made the station wagon's thin trunk tie with its rear window, and a hatch's
+-- lid shared the trunk's box, so neither could be lit)
 local function figurePartAt(s, x, y)
-    local best, bestA = nil, nil
+    local best, bestA, near, nearA = nil, nil, nil, nil
     for _, z in ipairs(s.figZones or {}) do
         if hit(z, x, y) then
-            local a = z.w * z.h
-            if not bestA or a < bestA then best, bestA = z.id, a end
+            local ix, iy = z.ix or z.x, z.iy or z.y
+            if x >= ix and y >= iy and x < ix + (z.iw or z.w) and y < iy + (z.ih or z.h) then
+                local a = (z.iw or z.w) * (z.ih or z.h)
+                if not bestA or a < bestA then best, bestA = z.id, a end
+            else
+                local a = z.w * z.h
+                if not nearA or a < nearA then near, nearA = z.id, a end
+            end
         end
     end
-    return best
+    return best or near
 end
 
 -- ----------------------------------------------------------------------------
