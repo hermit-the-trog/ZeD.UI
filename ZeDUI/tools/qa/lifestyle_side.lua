@@ -238,7 +238,9 @@ local MENUS = {
     { ft = "Base.GuitarAcoustic", want = getText("ContextMenu_Play_Practice_GuitarAcoustic"), what = "guitar" },
     { ft = "Base.Perfume", want = getText("ContextMenu_H_PerfumeUse"), what = "perfume" },
     { ft = "Base.Spiffo", want = getText("ContextMenu_Toy_Interact"), what = "spiffo" },
-    { ft = "Lifestyle.SheetMusicBook", want = getText("ContextMenu_SheetBook_Read"), what = "sheet_music" },
+    -- (QA, Dec 3 2026: below Music 2 the mod puts its own refusal row instead of Learn Songs; the step 0 XP gives
+    -- Music 1, so either of the mod's rows is its menu showing)
+    { ft = "Lifestyle.SheetMusicBook", want = getText("ContextMenu_SheetBook_Read"), alt = getText("ContextMenu_SheetBook_LowSkill"), what = "sheet_music" },
 }
 for _, m in ipairs(MENUS) do
     step(20, function()
@@ -254,7 +256,8 @@ for _, m in ipairs(MENUS) do
         end
         local rs = rows(S.ctx)
         say("3. the " .. m.what .. "'s menu: " .. #rs .. " rows: " .. names(rs))
-        check(findRow(rs, m.want) ~= nil, "3. the " .. m.what .. "'s menu has the mod's " .. m.want, findRow(rs, m.want) and findRow(rs, m.want).name or "not there")
+        local hitRow = findRow(rs, m.want) or (m.alt and findRow(rs, m.alt))
+        check(hitRow ~= nil, "3. the " .. m.what .. "'s menu has the mod's " .. m.want .. (m.alt and (" (or " .. m.alt .. ")") or ""), hitRow and hitRow.name or "not there")
         if Z then
             local zr = 0
             pcall(function()
@@ -398,6 +401,10 @@ step(1, function()
         end
         say(string.format("7. the action %s: the mod's progress bar %s; ZeD's words %s, ZeD's bar %s",
             tostring(cur.Type), tostring(useBar), tostring(words), tostring(bar)))
+        -- (Build ea43d2e59, punch 283: ZeD's bar names the mod's actions; before, each read WORKING)
+        if Z and ZeD.ModSupport and ZeD.ModSupport.Lifestyle then
+            check(words ~= nil and words ~= "WORKING" and bar ~= "WORKING", "7. ZeD's action bar names the mod's practicing", tostring(words) .. " / " .. tostring(bar))
+        end
     end
 end)
 step(120, function()

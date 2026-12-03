@@ -9,9 +9,12 @@
     zedqa_run.ps1 -ShotSave at 4K. The mod is copied to Zomboid/mods/Lifestyle from the SteamCMD download first
     (-nosteam loads mods from there). Pictures lssv_* and lssz_* in Zomboid/Screenshots. A watchdog closes a game
     that stays open a minute after DONE. latestSave.ini, fontSize=3 and language=EN are put back.
-        $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/lifestyle_side_run.ps1 [-Only van|zed]
+        $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/lifestyle_side_run.ps1 [-Only van|zed] [-Width 1280 -Height 800]
+    -Width and -Height run windowed at that size (the Deck: 1280x800); the reports then end _<w>x<h>.
 #>
-param([string]$Only = "")
+param([string]$Only = "", [int]$Width = 0, [int]$Height = 0, [string]$Suffix = "")
+$size = if ($Width -gt 0 -and $Height -gt 0) { @("-Mode", "windowed", "-Width", "$Width", "-Height", "$Height") } else { @("-Mode", "fullscreen4k") }
+$sfx = $(if ($Width -gt 0 -and $Height -gt 0) { "_${Width}x${Height}" } else { "" }) + $Suffix   # -Suffix _rerun keeps the first reports
 $Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"; $reg = "$Z\mods\ZeD-UI\ZeDUI\qa\regression"
 $src = "C:\steamcmd\steamapps\workshop\content\108600\3403870858\mods\Lifestyle"
 if (Get-Process ProjectZomboid64 -EA SilentlyContinue) { "STOP: the game runs"; exit 1 }
@@ -70,7 +73,7 @@ try {
                     if ($g -and ((Get-Item $console).LastWriteTime -gt $t0) -and (((Get-Content $console -Raw) -replace "`0", "") -match "Loading WorldDictionary")) { return }
                 }
             }
-            & pwsh -NoProfile -File "$qa\zedqa_run.ps1" -Manifest "$qa\$($r.man)" -Mode fullscreen4k -ShotSave $r.save -Report "$reg\$(Get-Date -Format yyyy-MM-dd)_lifestyle_side_$($r.tag)" 2>&1 | Select-Object -Last 2
+            & pwsh -NoProfile -File "$qa\zedqa_run.ps1" -Manifest "$qa\$($r.man)" @size -ShotSave $r.save -Report "$reg\$(Get-Date -Format yyyy-MM-dd)_lifestyle_side_$($r.tag)$sfx" 2>&1 | Select-Object -Last 2
             Receive-Job $guard; Stop-Job $guard; Remove-Job $guard
             $l = ([IO.File]::ReadAllText("$Z\console.txt")) -replace "`0", ""
             "   loaded: " + [regex]::Match($l, "Loading WorldDictionary:[^\r\n]*").Value
