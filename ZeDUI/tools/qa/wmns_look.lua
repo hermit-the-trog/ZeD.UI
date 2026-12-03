@@ -155,26 +155,37 @@ else
         pcall(function() gameUp = ISWorldMap_instance ~= nil and ISWorldMap_instance:isVisible() end)
         check(zedMapUp() and not gameUp, "the Map call afterwards opens ZeD's map, not the game's", "ZeD's " .. tostring(zedMapUp()) .. ", game's " .. tostring(gameUp))
     end)
-    for _, st in ipairs({ "survey", "color", "paper" }) do
+    -- each look on the character (Paper at its own zoom, 15, where its picture reads), then the game's Ohio River
+    -- labels (worldmap-annotations.lua, layer text-water-nofade: 10487,6458 and 12310,4839), which Paper shows too
+    -- since 63dd63b26 (ZeD.MapsTab.paperKeep, the director's call Dec 2)
+    local views = {
+        { st = "survey", zoom = 17.5, name = "map_survey" },
+        { st = "color", zoom = 17.5, name = "map_color" },
+        { st = "paper", zoom = 15.0, name = "map_paper" },
+        { st = "paper", x = 10487, y = 6458, zoom = 14.0, name = "paper_ohio_river_west" },
+        { st = "paper", x = 12310, y = 4839, zoom = 14.0, name = "paper_ohio_river_north" },
+        { st = "survey", x = 10487, y = 6458, zoom = 14.0, name = "survey_ohio_river_west" },
+    }
+    for _, v in ipairs(views) do
         step(10, function()
             if not S.ok then return end
-            pcall(function() ZeD.MapsTab.setStyle(zedWin(), st) end)
+            pcall(function() ZeD.MapsTab.setStyle(zedWin(), v.st) end)
         end)
         step(60, function()
             if not S.ok then return end
             pcall(function()
                 local mp = zedWin()._worldMapPanel
-                mp.mapAPI:centerOn(p:getX(), p:getY())
-                mp.mapAPI:setZoom(17.5)
+                mp.mapAPI:centerOn(v.x or p:getX(), v.y or p:getY())
+                mp.mapAPI:setZoom(v.zoom)
             end)
         end)
         step(60, function()
             if not S.ok then return end
             local style = "?"
             pcall(function() style = tostring(zedWin()._worldMapPanel.style) end)
-            local mods = countSymbols("ZeD's map, " .. style)
-            check((mods or 0) > 0, "the store holds the mod's names while ZeD's map shows " .. st, tostring(mods))
-            shot("map_" .. st)
+            local mods = countSymbols("ZeD's map, " .. style .. " (" .. v.name .. ")")
+            check((mods or 0) > 0, "the store holds the mod's names while ZeD's map shows " .. v.name, tostring(mods))
+            shot(v.name)
         end)
     end
     step(10, function() closeMap() end)
