@@ -1529,8 +1529,13 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
                 if hx1 - hx0 < mn then local c = (hx0 + hx1) / 2; hx0, hx1 = c - mn / 2, c + mn / 2 end
                 if hy1 - hy0 < mn then local c = (hy0 + hy1) / 2; hy0, hy1 = c - mn / 2, c + mn / 2 end
                 hx0, hy0, hx1, hy1 = math.floor(hx0), math.floor(hy0), math.ceil(hx1), math.ceil(hy1)
+                -- (QA, Dec 3 2026: on the Deck the wagon's one-pixel trunk lid, grown, covered the whole two-pixel
+                -- cargo bed) the part's own box too, in whole pixels: over its own pixels a part counts at its real
+                -- size, so a grown neighbour never takes them
+                local rx0, ry0 = math.floor(x0), math.floor(y0)
                 local z = { id = p.id, x = hx0 - g, y = hy0 - g, w = (hx1 - hx0) + g * 2, h = (hy1 - hy0) + g * 2,
-                    ix = hx0, iy = hy0, iw = hx1 - hx0, ih = hy1 - hy0 }
+                    ix = hx0, iy = hy0, iw = hx1 - hx0, ih = hy1 - hy0,
+                    rx = rx0, ry = ry0, rw = math.ceil(x1) - rx0, rh = math.ceil(y1) - ry0 }
                 s.figZones[#s.figZones + 1] = z
                 -- the lit part also gets a box in the text colour around it: a thin part (the
                 -- muffler) lit only by its own outline reads as its neighbours in greyscale (drawn round the part
@@ -1544,7 +1549,9 @@ end
 
 -- the part under the cursor: the smallest part box it is in; only when it is in none, the smallest of the boxes with
 -- their margin (QA, Dec 2 2026: the margins made the station wagon's thin trunk tie with its rear window, and a hatch's
--- lid shared the trunk's box, so neither could be lit)
+-- lid shared the trunk's box, so neither could be lit). A part box counts at the part's real size where the cursor is
+-- on the part itself, and at its grown size (at least px(4) each way) only around it (QA, Dec 3 2026: the wagon's
+-- grown trunk lid was smaller than the whole cargo bed and covered it on the Deck)
 local function figurePartAt(s, x, y)
     local best, bestA, near, nearA = nil, nil, nil, nil
     for _, z in ipairs(s.figZones or {}) do
@@ -1552,6 +1559,7 @@ local function figurePartAt(s, x, y)
             local ix, iy = z.ix or z.x, z.iy or z.y
             if x >= ix and y >= iy and x < ix + (z.iw or z.w) and y < iy + (z.ih or z.h) then
                 local a = (z.iw or z.w) * (z.ih or z.h)
+                if z.rx and x >= z.rx and y >= z.ry and x < z.rx + z.rw and y < z.ry + z.rh then a = z.rw * z.rh end
                 if not bestA or a < bestA then best, bestA = z.id, a end
             else
                 local a = z.w * z.h

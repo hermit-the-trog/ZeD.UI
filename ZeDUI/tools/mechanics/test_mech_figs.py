@@ -215,45 +215,57 @@ def main():
         Y1 = max(y + h for _, (x, y, w, h) in boxes) + 8
         OFF = 4   # (room for a box grown past the figure's top or left edge)
 
-        def grown(x, y, w, h, mn):
+        def grown(x, y, w, h, mn, sh):
             # (QA, Dec 2 2026: the 1x misses) a part box smaller than mn either way grows evenly about the part, in
-            # whole pixels (MechanicsTab: the cursor's box is at least px(4) each way)
-            x0, y0, x1, y1 = float(x), float(y), float(x + w), float(y + h)
+            # whole pixels (MechanicsTab: the cursor's box is at least px(4) each way); sh is the panel's fraction of
+            # a pixel on screen (its place is not always whole)
+            x0, y0, x1, y1 = float(x) + sh, float(y) + sh, float(x + w) + sh, float(y + h) + sh
             if x1 - x0 < mn: c = (x0 + x1) / 2; x0, x1 = c - mn / 2, c + mn / 2
             if y1 - y0 < mn: c = (y0 + y1) / 2; y0, y1 = c - mn / 2, c + mn / 2
             return int(np.floor(x0)), int(np.floor(y0)), int(np.ceil(x1)), int(np.ceil(y1))
 
-        def smallest(pad, mn):
+        def real(x, y, w, h, sh):
+            return (int(np.floor(x + sh)), int(np.floor(y + sh)), int(np.ceil(x + w + sh)), int(np.ceil(y + h + sh)))
+
+        def smallest(pad, mn, sh):
             best = np.full((Y1 + OFF, X1 + OFF), np.inf)
             who = np.full((Y1 + OFF, X1 + OFF), -1)
             tie = np.zeros((Y1 + OFF, X1 + OFF), bool)
             for i, (n, (x, y, w, h)) in enumerate(boxes):
-                x0, y0, x1, y1 = grown(x, y, w, h, mn)
+                x0, y0, x1, y1 = grown(x, y, w, h, mn, sh)
                 x0, y0, x1, y1 = x0 - pad + OFF, y0 - pad + OFF, x1 + pad + OFF, y1 + pad + OFF
-                a = (x1 - x0) * (y1 - y0)
+                a = np.full((y1 - y0, x1 - x0), float((x1 - x0) * (y1 - y0)))
+                if pad == 0:
+                    # (QA, Dec 3 2026: the Deck's wagon bed) over the part's own pixels it counts at its real size
+                    r0, s0, r1, s1 = real(x, y, w, h, sh)
+                    a[s0 + OFF - y0:s1 + OFF - y0, r0 + OFF - x0:r1 + OFF - x0] = (r1 - r0) * (s1 - s0)
                 ys, xs = slice(max(0, y0), y1), slice(max(0, x0), x1)
+                a = a[max(0, y0) - y0:, max(0, x0) - x0:]
                 b, wo, t = best[ys, xs], who[ys, xs], tie[ys, xs]
                 same = b == a
                 t[same] = True
                 less = b > a
-                b[less], wo[less], t[less] = a, i, False
+                b[less], wo[less], t[less] = a[less], i, False
             return who, tie
         # (the picker: the smallest part box the cursor is in; only outside every part box the padded boxes)
         # at 1x (1080p, the Deck) a figure pixel is a screen pixel: margin 2, part boxes at least 4; at 4K's zoom 2
-        # (UI scale 1.75) a figure pixel is two: margin and least size in figure pixels about 1 and 3.5
-        for pad, mn in ((2, 4), (1, 3.5)):
-            who0, tie0 = smallest(0, mn)
-            whop, tiep = smallest(pad, mn)
+        # (UI scale 1.75) a figure pixel is two: margin and least size in figure pixels about 1 and 3.5. The Deck's
+        # Auto scale can make px(2) and px(4) 1 and 3, and the panel can sit half a pixel off.
+        for pad, mn, sh in ((2, 4, 0), (2, 4, 0.5), (1, 3, 0), (1, 3, 0.5), (2, 3, 0.5), (1, 3.5, 0)):
+            who0, tie0 = smallest(0, mn, sh)
+            whop, tiep = smallest(pad, mn, sh)
             inside = who0 >= 0
             who = np.where(inside, who0, whop)
             tie = np.where(inside, tie0, tiep)
             for i, (n, _) in enumerate(boxes):
                 own = (who == i) & ~tie
-                check(own.any(), f"{prefix}_{n}: the cursor can light it somewhere (boxes padded {pad})")
+                check(own.any(), f"{prefix}_{n}: the cursor can light it somewhere (boxes padded {pad}, at least {mn}, "
+                                 f"off {sh})")
                 # and somewhere a pixel's slip can't lose it: a 2 x 2 block of its own (QA's 1x misses were the
                 # cursor a pixel off a one-pixel strip)
                 block = own[:-1, :-1] & own[1:, :-1] & own[:-1, 1:] & own[1:, 1:]
-                check(block.any(), f"{prefix}_{n}: a 2 x 2 spot of its own (boxes padded {pad}, at least {mn})")
+                check(block.any(), f"{prefix}_{n}: a 2 x 2 spot of its own (boxes padded {pad}, at least {mn}, "
+                                   f"off {sh})")
 
     print(f"{n_checks} checks, {len(failures)} failed")
     sys.exit(1 if failures else 0)
