@@ -1316,6 +1316,77 @@ partImgs = function(props, id)
     return { pp.img }
 end
 
+-- (Columns spread, Dec 2 2026; Hermit: "Space the columns out so they fill the horizontal space.") A car's figure is
+-- four groups side by side: the Roadworthy column (when shown), the left column, the car with everything on it, the
+-- right column. They are set across the figure's box at draw time, the first flush left, the last flush right and
+-- equal gaps between, so the edges line up with the summary under it (Overall and its percentage). Each group keeps
+-- its baked rows (y). A box too narrow for gaps at least as wide as the baked ones keeps the baked layout, centred.
+-- A trailer (no engine) keeps the game's layout.
+local FIG_ORDER = { "rdo", "left", "car", "right" }
+function MT.figGroup(name)
+    if string.sub(name, 1, 4) == "rdo_" then return "rdo" end
+    if name == "engine" or name == "battery" then return "left" end
+    if name == "gastank" or name == "muffler" then return "right" end
+    local pre = string.match(name, "^(%a+)_")
+    if pre == "suspension" or pre == "brake" then
+        if string.sub(name, -5) == "_left" then return "left" end
+        if string.sub(name, -6) == "_right" then return "right" end
+    end
+    return "car"
+end
+
+-- the groups' extents in art pixels, per body (made once from MechFigs.layers)
+function MT.figGroups(F, prefix)
+    F._groups = F._groups or {}
+    local G = F._groups[prefix]
+    if G ~= nil then return G or nil end
+    G = false
+    if F.layers[prefix .. "engine"] then
+        G = {}
+        local n = #prefix
+        for key, L in pairs(F.layers) do
+            if string.sub(key, 1, n) == prefix then
+                local g = MT.figGroup(string.sub(key, n + 1))
+                local e = G[g]
+                if not e then G[g] = { x0 = L.x, x1 = L.x + L.w }
+                else
+                    if L.x < e.x0 then e.x0 = L.x end
+                    if L.x + L.w > e.x1 then e.x1 = L.x + L.w end
+                end
+            end
+        end
+    end
+    F._groups[prefix] = G
+    return G or nil
+end
+
+-- each group's left edge on screen, spread across fx .. fx + fw at zoom sc, or nil (keep the baked layout)
+function MT.figSpread(F, prefix, sc, fx, fw, withRdo)
+    local G = MT.figGroups(F, prefix)
+    if not G then return nil end
+    local order = {}
+    for _, g in ipairs(FIG_ORDER) do
+        if G[g] and (g ~= "rdo" or withRdo) then order[#order + 1] = G[g] end
+    end
+    if #order < 2 then return nil end
+    local widths, bakedGap = 0, 0
+    for i, e in ipairs(order) do
+        widths = widths + (e.x1 - e.x0) * sc
+        if i > 1 then bakedGap = math.max(bakedGap, (e.x0 - order[i - 1].x1) * sc) end
+    end
+    local gap = (fw - widths) / (#order - 1)
+    if gap < bakedGap then return nil end
+    local out, x = {}, fx
+    for i, e in ipairs(order) do
+        if i == #order then x = fx + fw - (e.x1 - e.x0) * sc end   -- the last flush right
+        out[e] = math.floor(x + 0.5)
+        x = x + (e.x1 - e.x0) * sc + gap
+    end
+    local byName = {}
+    for _, g in ipairs(FIG_ORDER) do if G[g] and out[G[g]] then byName[g] = out[G[g]] end end
+    return byName
+end
+
 local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, workId)
     local T = ZeD.T
     local dim = T.textDim
@@ -1328,14 +1399,12 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
     -- (Every part a spot, Dec 2 2026) the Roadworthy column stands outside the left one; a car without the mod's
     -- parts is centred without it (MechFigs.cores), so it looks as it did. The zoom below still fits the widest
     -- figure with the column, so it is the same for both.
-    if F.cores and F.cores[prefix] then
-        local rdo = false
-        for _, p in ipairs(parts) do
-            local own = F.parts and F.parts[p.id]
-            if own and string.sub(own, 1, 4) == "rdo_" then rdo = true; break end
-        end
-        if not rdo then U = F.cores[prefix] end
+    local rdo = false
+    for _, p in ipairs(parts) do
+        local own = F.parts and F.parts[p.id]
+        if own and string.sub(own, 1, 4) == "rdo_" then rdo = true; break end
     end
+    if F.cores and F.cores[prefix] and not rdo then U = F.cores[prefix] end
     -- (Car parts to the sides, Nov 22 2026) every part now stands beside the car, so each figure is only the
     -- car's height. One zoom for every body shape, fitted to the biggest figure (so a trailer and a car keep
     -- their sizes and the summary below does not jump between vehicles), in whole screen pixels per art
@@ -1355,10 +1424,17 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
     local boxH = F.maxH * sc
     local ox = fx + math.floor((fw - U.w * sc) / 2)
     local oy = fy + math.floor((boxH - U.h * sc) / 2)
+    local spread = MT.figSpread(F, prefix, sc, fx, fw, rdo)
+    local groups = spread and MT.figGroups(F, prefix)
     local function rectOf(key)
         local L = F.layers[key]
         if not L then return nil end
-        return ox + (L.x - U.x) * sc, oy + (L.y - U.y) * sc, L.w * sc, L.h * sc
+        local x = ox + (L.x - U.x) * sc
+        if spread then
+            local g = MT.figGroup(string.sub(key, #prefix + 1))
+            if spread[g] then x = spread[g] + (L.x - groups[g].x0) * sc end
+        end
+        return x, oy + (L.y - U.y) * sc, L.w * sc, L.h * sc
     end
     -- the figure's alphas by theme (Car diagram per theme, Nov 22 2026; the director: "on a light screen or on the
     -- light theme, the vehicle diagram looks muddy"): the theme's mechFig token (Tokens.lua), Dark's numbers when a
