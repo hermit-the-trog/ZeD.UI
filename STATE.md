@@ -186,8 +186,8 @@ replaced it on Dec 1 (above).
   Unstable item's staged `Zomboid/Workshop/ZeD-UI/workshop.txt` still has the old line.
 - Done Dec 2, Hermit's go: QA cleared the drag strip in the ZeD-QA save (919356a27; `zq_strip_scan`, `zq_strip_clear`,
   `zq_strip_dug` and their reports): 2 wrecked cars, 31 bodies, 4 animals, the hutch, blood, 291 items on the ground
-  and 249 dug squares. The grandstands and the map's plants stay. The save from before is in
-  `Zomboid/zed_backups/ZeD-QA_before_strip_clear_20261202` (59.5 MB) until Hermit is happy with the strip.
+  and 249 dug squares. The grandstands and the map's plants stay. Hermit looked and the strip is clear, so the save
+  backup from before the clearing is deleted.
 - Done Dec 1, Hermit's go: a version is numbers and dots only, never "1.0.1 Unstable 3" (DEVELOPING.md, "The Unstable
   item"). Both titles now carry it: 3848838351 "ZeD-GUI [STABLE] [v1.0]" and 3824968485 "ZeD-GUI [UNSTABLE]
   [v1.0.13]", a title-only update with `retitle.py` (45ba5f1e4); SteamCMD said Success and `release_1_0.py verify` reads
