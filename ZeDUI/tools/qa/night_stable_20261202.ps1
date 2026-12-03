@@ -36,12 +36,17 @@ Note "##### night run on $(git -C $Root rev-parse --short HEAD) (frozen $Frozen)
 foreach ($r in $runs) {
     if (Thawed) { Note "STOP: 42/ changed since $Frozen (the freeze broke): nothing more runs"; break }
     if (Get-Process ProjectZomboid64 -EA SilentlyContinue) { Note "STOP: a game is running: nothing more runs"; break }
+    # (Dec 3 2026: the release test continues only Saves/Sandbox/ZeD-QA and refuses otherwise; the night run of Dec 2
+    # found latestSave.ini on the director's save and skipped all five. Set before each run; the director's put back at the end)
+    [IO.File]::WriteAllText("$($env:USERPROFILE)\Zomboid\latestSave.ini", "ZeD-QA`r`nSandbox")
     Note "##### $($r.n)"
     $o = & $r.f 2>&1
     $o | ForEach-Object { "   $_" } | Add-Content $Out
     $o | Select-Object -Last 3 | ForEach-Object { "   $_" }
 }
 if (-not (Get-Process ProjectZomboid64 -EA SilentlyContinue)) {
+    Copy-Item "$($env:USERPROFILE)\Zomboid\zed_backups\latestSave_director_20261114.ini" "$($env:USERPROFILE)\Zomboid\latestSave.ini" -Force
+    Note "latestSave.ini put back (the director's save)"
     Add-Type -AssemblyName Microsoft.VisualBasic
     foreach ($m in "VehicleSwissKnife", "RealisticDrivingOverhaul") {
         $p = "$($env:USERPROFILE)\Zomboid\mods\$m"

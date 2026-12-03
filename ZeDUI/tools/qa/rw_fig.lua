@@ -39,7 +39,9 @@ local function W() return ZeD_WorldWindow.getWindow() end
 local function S() local w = W(); return w and MT.getState(w) end
 if getGameSpeed() <= 0 then setGameSpeed(1) end
 pcall(function() p:setGodMod(true) end)
-pcall(function() getSandboxOptions():set("ZombiesDontAttack", true) end)
+-- (Dec 3 2026: on the character, as the other scripts do; the sandbox has no such option in 42.23 and the game
+-- logged a Java exception for it, which marked the run FAIL)
+pcall(function() p:setZombiesDontAttack(true) end)
 
 -- ---- the real cursor (release_check_mouse.ps1 "move")
 local function moveReq(x, y)

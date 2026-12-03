@@ -1,9 +1,9 @@
-# ZeD-UI regression - 2026-12-02 17:53 - fullscreen4k (3840x2160 fullscreen)
+# ZeD-UI regression - 2026-12-02 22:34 - fullscreen4k (3840x2160 fullscreen)
 
 | | |
 |---|---|
-| Started | 2026-12-02 17:53:12 |
-| Finished | 2026-12-02 17:55:26 (2 min 13 s) |
+| Started | 2026-12-02 22:34:25 |
+| Finished | 2026-12-02 22:36:39 (2 min 13 s) |
 | Mode | fullscreen4k (3840x2160 fullscreen) |
 | Display | fontSize=3 fullScreen=false height=2160 width=3840 |
 | Game build | 42.23.0-RC1 1abdfefce2 |
@@ -11,7 +11,7 @@
 | Save | Saves/Sandbox/ZeD-QA |
 | Manifest | %USERPROFILE%\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa\rw_pump_zed.txt (3 scripts) |
 | Result | **3/3 pass**, 0 warn, 0 fail, 0 timeout |
-| Go numbers | 39982 to 39986 |
+| Go numbers | 40051 to 40055 |
 
 Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites them). PASS: reached DONE with no ERR line and no Lua error. WARN: DONE with ERR lines of its own, or the script ran twice. FAIL: ok=false, a Java exception in the script's window (with -debug the game logs one even for an error a script catches) or the game lost. TIMEOUT: no DONE in time (the run stops there). Not run: after a timeout, a paused game or a lost game. "(expect ...)" prints are shown, not checked.
 
@@ -23,10 +23,10 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 - started ProjectZomboid64.exe -debug -nosteam (fullscreen, the director's options.ini)
 - loaded; clicked the screen centre (1920,1080) to pass 'click to start'
 - the bridge armed in game on Saves/Sandbox/ZeD-QA
-- quit: quit to the main menu, then to the desktop (go 39985, 39986)
+- quit: quit to the main menu, then to the desktop (go 40054, 40055)
 - font size: the director's line put back (fontSize=3)
 - ZeD settings: the director's ModOptions.ini put back
-- mod_storage\zed_ui put back as found (4 written by the run removed, 0 restored)
+- mod_storage\zed_ui put back as found (1 written by the run removed, 2 restored)
 
 ## Results
 
@@ -40,7 +40,7 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 
 ### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 1 s
 
-- go 39982 at 17:54:27
+- go 40051 at 22:35:40
 
 ```text
 [ZeD.QA] state #1 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -60,7 +60,7 @@ ZEDQA pre DONE
 
 ### 2. rt_kit.lua (`ZEDQA rtk`) - PASS, 1 s
 
-- go 39983 at 17:54:32
+- go 40052 at 22:35:45
 
 ```text
 [ZeD.QA] state #2 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -72,7 +72,7 @@ ZEDQA rtk DONE
 
 ### 3. rw_pump.lua (`ZEDQA rwp`) - PASS, 25 s
 
-- go 39984 at 17:54:36
+- go 40053 at 22:35:49
 
 ```text
 [ZeD.QA] state #3 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -86,7 +86,7 @@ ZEDQA rwp 0. the car on the strip at 917,13037: its physics woke true
 ZEDQA rwp 0. pump squares tried round the cap 915,13038: 914,13037 gas 500 seen
 ZEDQA rwp PASS a Fossoil pump beside the car's filler cap, gasoline by Roadworthy's rule, seen by the game's pump finder | 914,13037, grid power true
 ZEDQA rwp PASS a car stands with its filler cap by a gasoline pump | the drag strip, spot 1
-ZEDQA rwp 0. the tank 40.0 of 55.0; the pump 500; Roadworthy: the engine runs on gas, the tank's diesel share 0
+ZEDQA rwp 0. the tank 20.0 of 35.0; the pump 500; Roadworthy: the engine runs on gas, the tank's diesel share 0
 ZEDQA rwp 1. the wheel at the filler cap: 4 slices: Vehicle Mechanics [vehicle_repair] | Enter Vehicle [vehicle_changeseats] | Refuel from pump (Gasoline) [E:\Project Zomboid\SteamApps\common\ProjectZomboid\media\ui\vehicles\vehicle_refuel_from_pump.png] | Drain fuel tank [E:\Project Zomboid\SteamApps\common\ProjectZomboid\media\ui\vehicles\gas_siphon.png]
 ZEDQA rwp PASS the wheel's pump slice is named for the pump's fuel (Roadworthy) | Refuel from pump (Gasoline) [E:\Project Zomboid\SteamApps\common\ProjectZomboid\media\ui\vehicles\vehicle_refuel_from_pump.png]
 ZEDQA rwp shot rwpz_01_wheel_at_pump
@@ -102,12 +102,12 @@ ZEDQA rwp PASS the pump offers Roadworthy's Take gasoline | Take gasoline
 ZEDQA rwp shot rwpz_03_pump_right_click
 ZEDQA rwp PASS the pump row's own action starts | Refuel from pump (Gasoline)
 ZEDQA rwp 4. the car on square 917,13037, its script Base.ModernCar
-ZEDQA rwp 4. at 0 s: queue [ISPathFindAction, ISRefuelFromGasPump], the character at 915.5,13038.5, in the cap's area true, tank 40.0, pump 500
-ZEDQA rwp 4. at 5 s: queue [ISRefuelFromGasPump], the character at 915.9,13038.3, in the cap's area true, tank 44.0, pump 497
+ZEDQA rwp 4. at 0 s: queue [ISPathFindAction, ISRefuelFromGasPump], the character at 915.5,13038.5, in the cap's area false, tank 20.0, pump 500
+ZEDQA rwp 4. at 5 s: queue [ISRefuelFromGasPump], the character at 915.6,13038.0, in the cap's area true, tank 23.0, pump 497
 ZEDQA rwp shot rwpz_04_refueling
-ZEDQA rwp 4. at 10 s: queue [ISRefuelFromGasPump], the character at 915.9,13038.3, in the cap's area true, tank 47.0, pump 494
-ZEDQA rwp 4. at 15 s: queue [ISRefuelFromGasPump], the character at 915.9,13038.3, in the cap's area true, tank 52.0, pump 490
-ZEDQA rwp PASS the tank fills from the pump | 40.0 -> 55.0 of 55.0 in 17 s
+ZEDQA rwp 4. at 10 s: queue [ISRefuelFromGasPump], the character at 915.6,13038.0, in the cap's area true, tank 27.0, pump 494
+ZEDQA rwp 4. at 15 s: queue [ISRefuelFromGasPump], the character at 915.6,13038.0, in the cap's area true, tank 32.0, pump 491
+ZEDQA rwp PASS the tank fills from the pump | 20.0 -> 35.0 of 35.0 in 17 s
 ZEDQA rwp PASS the pump gives the fuel | 500 -> 488
 ZEDQA rwp PASS Roadworthy records gasoline in the tank (nothing wrong for the engine) | diesel share 0, wrong 0, modData rdoFuel nil
 ZEDQA rwp the car, its key, the can and the pump taken away; home to the drag strip

@@ -194,6 +194,9 @@ step(10, function()
     S.tank = v:getPartById("GasTank")
     pcall(function() S.tank:setContainerContentAmount(S.tank:getContainerCapacity() - 15) end)
     S.fuel0 = S.tank:getContainerContentAmount()
+    -- (Dec 3 2026: Roadworthy can spawn a car with some wrong fuel in it, 0.757 diesel on one run: the check after the
+    -- refuel expects the mix, the old fuel plus the pump's diesel)
+    S.d0 = 1; pcall(function() S.d0 = RDO.Fuel.dieselFrac(v, S.tank) or 1 end)
     S.pump0 = S.pump:getPipedFuelAmount()
     say(string.format("0. the tank %.1f of %.1f; the pump %s; Roadworthy: the engine runs on %s, the tank's diesel share %s",
         S.fuel0, S.tank:getContainerCapacity(), tostring(S.pump0), tostring(RDO.Fuel.nativeType(v)), tostring(RDO.Fuel.dieselFrac(v))))
@@ -318,8 +321,10 @@ step(30, function()
     local p1 = S.pump:getPipedFuelAmount()
     check(p1 < S.pump0, "2. the pump gives the fuel", tostring(S.pump0) .. " -> " .. tostring(p1))
     local d, wrong = RDO.Fuel.dieselFrac(S.v, S.tank), RDO.Fuel.wrongFrac(S.v, S.tank)
-    check(d >= 0.995 and wrong == 0, "2. Roadworthy records diesel in the diesel car's tank (nothing wrong for the engine)",
-        "diesel share " .. tostring(d) .. ", wrong " .. tostring(wrong) .. ", modData rdoFuel " .. tostring(S.tank:getModData().rdoFuel))
+    local want = (amt > 0) and (S.fuel0 * S.d0 + (amt - S.fuel0)) / amt or 1
+    check(type(d) == "number" and math.abs(d - want) <= 0.01, "2. Roadworthy records the pump's fuel as diesel (the old fuel plus diesel)",
+        string.format("diesel share %s (expected %.3f from %.1f L at %.3f + %.1f L diesel), wrong %s, modData rdoFuel %s",
+            tostring(d), want, S.fuel0, S.d0, amt - S.fuel0, tostring(wrong), tostring(S.tank:getModData().rdoFuel)))
 end)
 
 -- 3. Take diesel into an empty can at the pump
@@ -407,13 +412,32 @@ step(10, function()
 end)
 step(10, function()
     if not S.v then return end
-    if p:getVehicle() ~= S.v and getTimestampMs() - S.t6 < 20000 then return "wait" end
+    -- (Dec 3 2026: seated AND the get-in finished: the belt step clears the queue first, and clearing a get-in still
+    -- running took the character back out on the night run)
+    if (p:getVehicle() ~= S.v or curAction() ~= nil) and getTimestampMs() - S.t6 < 20000 then return "wait" end
     check(p:getVehicle() == S.v, "6. the character sits in the driver's seat", tostring(p:getVehicle()))
 end)
-act("6a. buckle the seat belt", function() ISTimedActionQueue.add(ISRDOSeatbelt:new(p, S.v, true)) end, "ISRDOSeatbelt", "BUCKLING UP",
+-- (Dec 3 2026: the mod's belt takes 35 and 22 ticks, done before the first look on the night run; made longer here
+-- so the bar can be read and pictured while it runs. It still ends in the mod's own perform.)
+local function belt(on)
+    local a = ISRDOSeatbelt:new(p, S.v, on)
+    a.maxTime = 400
+    ISTimedActionQueue.add(a)
+end
+act("6a. buckle the seat belt", function() belt(true) end, "ISRDOSeatbelt", "BUCKLING UP",
     { full = true, maxMs = 20000, done = function() return curAction() == nil end })
-act("6b. unbuckle the seat belt", function() ISTimedActionQueue.add(ISRDOSeatbelt:new(p, S.v, false)) end, "ISRDOSeatbelt", "UNBUCKLING",
+step(10, function()
+    if not S.v then return end
+    local on = nil; pcall(function() on = RDO.Belt.isOn(p) end)
+    check(on == true, "6a. the belt is on after buckling (Roadworthy)", tostring(on))
+end)
+act("6b. unbuckle the seat belt", function() belt(false) end, "ISRDOSeatbelt", "UNBUCKLING",
     { full = true, maxMs = 20000, done = function() return curAction() == nil end })
+step(10, function()
+    if not S.v then return end
+    local on = nil; pcall(function() on = RDO.Belt.isOn(p) end)
+    check(on == false, "6b. the belt is off after unbuckling (Roadworthy)", tostring(on))
+end)
 step(10, function()
     pcall(function() if p:getVehicle() then ISTimedActionQueue.add(ISExitVehicle:new(p)) end end)
 end)

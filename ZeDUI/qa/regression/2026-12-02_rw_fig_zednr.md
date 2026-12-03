@@ -1,9 +1,9 @@
-# ZeD-UI regression - 2026-12-02 19:39 - fullscreen4k (3840x2160 fullscreen)
+# ZeD-UI regression - 2026-12-02 22:53 - fullscreen4k (3840x2160 fullscreen)
 
 | | |
 |---|---|
-| Started | 2026-12-02 19:39:40 |
-| Finished | 2026-12-02 19:53:59 (14 min 19 s) |
+| Started | 2026-12-02 22:53:58 |
+| Finished | 2026-12-02 23:08:22 (14 min 23 s) |
 | Mode | fullscreen4k (3840x2160 fullscreen) |
 | Display | fontSize=3 fullScreen=false height=2160 width=3840 |
 | Game build | 42.23.0-RC1 1abdfefce2 |
@@ -11,7 +11,7 @@
 | Save | Saves/Sandbox/ZeD-QA |
 | Manifest | %USERPROFILE%\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa\rw_fig_zednr.txt (3 scripts) |
 | Result | **2/3 pass**, 0 warn, 1 fail, 0 timeout |
-| Go numbers | 40031 to 40035 |
+| Go numbers | 40061 to 40065 |
 
 Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites them). PASS: reached DONE with no ERR line and no Lua error. WARN: DONE with ERR lines of its own, or the script ran twice. FAIL: ok=false, a Java exception in the script's window (with -debug the game logs one even for an error a script catches) or the game lost. TIMEOUT: no DONE in time (the run stops there). Not run: after a timeout, a paused game or a lost game. "(expect ...)" prints are shown, not checked.
 
@@ -23,7 +23,7 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 - started ProjectZomboid64.exe -debug -nosteam (fullscreen, the director's options.ini)
 - loaded; clicked the screen centre (1920,1080) to pass 'click to start'
 - the bridge armed in game on Saves/Sandbox/ZeD-QA
-- quit: quit to the main menu, then to the desktop (go 40034, 40035)
+- quit: quit to the main menu, then to the desktop (go 40064, 40065)
 - font size: the director's line put back (fontSize=3)
 - ZeD settings: the director's ModOptions.ini put back
 - mod_storage\zed_ui put back as found (1 written by the run removed, 3 restored)
@@ -34,13 +34,13 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 |---:|---|---|---|---:|---|---|
 | 1 | zedqa_prelude.lua | pre | PASS | 2 |  |  |
 | 2 | rt_kit.lua | rtk | PASS | 1 |  |  |
-| 3 | rw_fig.lua | rwf | **FAIL** | 760 |  | 2 Java exception(s) in the log |
+| 3 | rw_fig.lua | rwf | **FAIL** | 764 |  | 1 Java exception(s) in the log |
 
 ## Scripts
 
 ### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 2 s
 
-- go 40031 at 19:40:44
+- go 40061 at 22:55:03
 
 ```text
 [ZeD.QA] state #1 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -60,7 +60,7 @@ ZEDQA pre DONE
 
 ### 2. rt_kit.lua (`ZEDQA rtk`) - PASS, 1 s
 
-- go 40032 at 19:40:50
+- go 40062 at 22:55:08
 
 ```text
 [ZeD.QA] state #2 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
@@ -70,15 +70,15 @@ ZEDQA rtk kit ready: player 0, screen 3840x2160
 ZEDQA rtk DONE
 ```
 
-### 3. rw_fig.lua (`ZEDQA rwf`) - FAIL, 760 s
+### 3. rw_fig.lua (`ZEDQA rwf`) - FAIL, 764 s
 
-- go 40033 at 19:40:54
-- 2 Java exception(s) in the log
+- go 40063 at 22:55:13
+- 1 Java exception(s) in the log
 
 ```text
 [ZeD.QA] state #3 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=30 missing=get
 [ZeD.QA] windows reset (R)
-ERROR: General f:1063> Lua((MOD:ZeD-GUI)).pcall> Exception thrown
+ERROR: General f:1120> Lua((MOD:ZeD-GUI)).pcall> Exception thrown
     java.lang.IllegalArgumentException: unknown SandboxOption "ZombiesDontAttack" at SandboxOptions.set(SandboxOptions.java:1324).
     Lua((MOD:ZeD-GUI)).pcall(QABridge.lua:42)
     Lua((MOD:ZeD-GUI)).zedqa.lua(QABridge.lua:42)
@@ -101,10 +101,10 @@ ZEDQA rwf shot rwfn_3840x2160_01_CarNormal_figure
 ZEDQA rwf shot rwfn_3840x2160_02_CarNormal_spot_Heater
 ZEDQA rwf shot rwfn_3840x2160_03_CarNormal_row_Heater
 ZEDQA rwf PASS CarNormal: the cursor lights each new part, on its spot and on its row, with the trunk, lid, bed and rear window (13 of 13)
-ZEDQA vp rwf player=917,13034 grid=19 chunks (152 tiles) loaded x 840-992 y 12960-13112 sq=917,13030 dist=4.2 chunk=true inMap=true car=Base.TrailerAdvert at 917.0,13030.0 dist=4.2 vehicles=40
+ZEDQA vp rwf player=917,13034 grid=19 chunks (152 tiles) loaded x 840-992 y 12960-13112 sq=917,13030 dist=4.3 chunk=true inMap=true car=Base.TrailerAdvert at 917.0,13030.0 dist=4.3 vehicles=40
 ZEDQA car rwf Base.TrailerAdvert spawned on spot 11 (917,13030)
 ZEDQA rwf TrailerAdvert (advertisingtrailer_): new parts 0: ; seats 0; out: nil
-ZEDQA rwf TrailerAdvert: not reached in 20 s (4 tiles off, queue: empty): set beside it and asked again
+ZEDQA rwf TrailerAdvert: not reached in 20 s (5 tiles off, queue: empty): set beside it and asked again
 ZEDQA rwf PASS TrailerAdvert: inspected, the Vehicle tab on it | inspected true, the tab on Base.TrailerAdvert, 1 vehicles listed, tab vehicle, the character 1 tiles off
 ZEDQA rwf TrailerAdvert: no new part's spot to read the zoom from
 ZEDQA rwf PASS TrailerAdvert: no Roadworthy column | 0 spots
@@ -133,7 +133,7 @@ ZEDQA home rwf moved from 911,13036,0 to the drag strip
 ZEDQA vp rwf player=925,13040 grid=19 chunks (152 tiles) loaded x 832-984 y 12960-13112 sq=917,13024 dist=18.6 chunk=true inMap=true car=Base.Trailer_Livestock at 917.0,13024.0 dist=18.6 vehicles=42
 ZEDQA car rwf Base.Trailer_Livestock spawned on spot 13 (917,13024)
 ZEDQA rwf Trailer_Livestock (livestocktrailer_): new parts 1: TrunkDoorOpened; seats 0; out: nil
-ZEDQA rwf Trailer_Livestock: not reached in 20 s (2 tiles off, queue: ISPathFindAction, ISOpenMechanicsUIAction): set beside it and asked again
+ZEDQA rwf Trailer_Livestock: not reached in 20 s (4 tiles off, queue: ISPathFindAction, ISOpenMechanicsUIAction): set beside it and asked again
 ZEDQA rwf PASS Trailer_Livestock: inspected, the Vehicle tab on it | inspected true, the tab on Base.Trailer_Livestock, 1 vehicles listed, tab vehicle, the character 1 tiles off
 ZEDQA rwf PASS Trailer_Livestock: the drawing at 2x | 2.00x (pane 418 wide, the widest figure 167)
 ZEDQA rwf PASS Trailer_Livestock: no Roadworthy column | 0 spots
@@ -145,8 +145,8 @@ ZEDQA rwf PASS Trailer_Livestock: the seats drawn are the car's own (0)
 ZEDQA rwf shot rwfn_3840x2160_06_Trailer_Livestock_figure
 ZEDQA rwf Trailer_Livestock: no new part's row in view
 ZEDQA rwf PASS Trailer_Livestock: the cursor lights each new part, on its spot and on its row, with the trunk, lid, bed and rear window (1 of 1)
-ZEDQA home rwf moved from 918,13024,0 to the drag strip
-ZEDQA vp rwf player=925,13040 grid=19 chunks (152 tiles) loaded x 840-992 y 12952-13104 sq=917,13037 dist=9.2 chunk=true inMap=true car=Base.OffRoad at 917.0,13037.0 dist=9.2 vehicles=38
+ZEDQA home rwf moved from 918,13023,0 to the drag strip
+ZEDQA vp rwf player=925,13040 grid=19 chunks (152 tiles) loaded x 840-992 y 12944-13096 sq=917,13037 dist=9.2 chunk=true inMap=true car=Base.OffRoad at 917.0,13037.0 dist=9.2 vehicles=35
 ZEDQA car rwf Base.OffRoad spawned on spot 9 (917,13037)
 ZEDQA rwf OffRoad (offroad_): new parts 8: GloveBox, HeadlightRearLeft, HeadlightRearRight, Heater, Radio, SeatFrontLeft, SeatFrontRight, TrunkDoor; seats 2; out: SeatFrontRight
 ZEDQA rwf PASS OffRoad: inspected, the Vehicle tab on it | inspected true, the tab on Base.OffRoad, 1 vehicles listed, tab vehicle, the character 2 tiles off
@@ -161,8 +161,8 @@ ZEDQA rwf shot rwfn_3840x2160_07_OffRoad_figure
 ZEDQA rwf shot rwfn_3840x2160_08_OffRoad_spot_Heater
 ZEDQA rwf shot rwfn_3840x2160_09_OffRoad_row_Heater
 ZEDQA rwf PASS OffRoad: the cursor lights each new part, on its spot and on its row, with the trunk, lid, bed and rear window (11 of 11)
-ERROR: General f:12824 at LuaManager.getFunctionObject > no such function "Vehicles.Init.Radio"
-ZEDQA vp rwf player=917,13034 grid=19 chunks (152 tiles) loaded x 840-992 y 12960-13112 sq=917,13030 dist=4.9 chunk=true inMap=true car=Base.RaceCar12 at 917.0,13030.0 dist=4.9 vehicles=40
+ERROR: General f:12874 at LuaManager.getFunctionObject > no such function "Vehicles.Init.Radio"
+ZEDQA vp rwf player=916,13034 grid=19 chunks (152 tiles) loaded x 840-992 y 12960-13112 sq=917,13030 dist=4.9 chunk=true inMap=true car=Base.RaceCar12 at 917.0,13030.0 dist=4.9 vehicles=40
 ZEDQA car rwf Base.RaceCar12 spawned on spot 11 (917,13030)
 ZEDQA rwf RaceCar12 (racecar_): new parts 8: GloveBox, HeadlightRearLeft, HeadlightRearRight, Heater, Radio, SeatFrontLeft, SeatFrontRight, TrunkDoor; seats 2; out: SeatFrontRight
 ZEDQA rwf RaceCar12: not reached in 20 s (5 tiles off, queue: empty): set beside it and asked again
@@ -178,10 +178,11 @@ ZEDQA rwf shot rwfn_3840x2160_10_RaceCar12_figure
 ZEDQA rwf shot rwfn_3840x2160_11_RaceCar12_spot_Heater
 ZEDQA rwf shot rwfn_3840x2160_12_RaceCar12_row_Heater
 ZEDQA rwf PASS RaceCar12: the cursor lights each new part, on its spot and on its row, with the trunk, lid, bed and rear window (11 of 11)
-ZEDQA home rwf moved from 916,13028,0 to the drag strip
+ZEDQA home rwf moved from 917,13028,0 to the drag strip
 ZEDQA vp rwf player=925,13040 grid=19 chunks (152 tiles) loaded x 840-992 y 12952-13104 sq=910,13037 dist=15.9 chunk=true inMap=true car=Base.SmallCar at 910.0,13037.0 dist=15.9 vehicles=38
 ZEDQA car rwf Base.SmallCar spawned on spot 12 (910,13037)
 ZEDQA rwf SmallCar (smallcar_): new parts 10: GloveBox, HeadlightRearLeft, HeadlightRearRight, Heater, Radio, SeatFrontLeft, SeatFrontRight, SeatRearLeft, SeatRearRight, TrunkDoor; seats 4; out: SeatRearRight
+ZEDQA rwf SmallCar: not reached in 20 s (2 tiles off, queue: ISOpenMechanicsUIAction): set beside it and asked again
 ZEDQA rwf PASS SmallCar: inspected, the Vehicle tab on it | inspected true, the tab on Base.SmallCar, 1 vehicles listed, tab vehicle, the character 2 tiles off
 ZEDQA rwf PASS SmallCar: the drawing at 2x | 2.00x (pane 418 wide, the widest figure 167)
 ZEDQA rwf PASS SmallCar: no Roadworthy column | 0 spots
@@ -227,11 +228,11 @@ ZEDQA rwf shot rwfn_3840x2160_19_CarStationWagon_figure
 ZEDQA rwf shot rwfn_3840x2160_20_CarStationWagon_spot_Heater
 ZEDQA rwf shot rwfn_3840x2160_21_CarStationWagon_row_Heater
 ZEDQA rwf PASS CarStationWagon: the cursor lights each new part, on its spot and on its row, with the trunk, lid, bed and rear window (13 of 13)
-ZEDQA vp rwf player=916,13034 grid=19 chunks (152 tiles) loaded x 840-992 y 12960-13112 sq=917,13030 dist=4.2 chunk=true inMap=true car=Base.SUV at 917.0,13030.0 dist=4.2 vehicles=40
+ZEDQA vp rwf player=916,13034 grid=19 chunks (152 tiles) loaded x 840-992 y 12960-13112 sq=917,13030 dist=4.1 chunk=true inMap=true car=Base.SUV at 917.0,13030.0 dist=4.1 vehicles=40
 ZEDQA car rwf Base.SUV spawned on spot 11 (917,13030)
 ZEDQA rwf SUV (suv_): new parts 10: GloveBox, HeadlightRearLeft, HeadlightRearRight, Heater, Radio, SeatFrontLeft, SeatFrontRight, SeatRearLeft, SeatRearRight, TrunkDoor; seats 4; out: SeatRearRight
-ZEDQA rwf SUV: not reached in 20 s (5 tiles off, queue: empty): set beside it and asked again
-ZEDQA rwf PASS SUV: inspected, the Vehicle tab on it | inspected true, the tab on Base.SUV, 1 vehicles listed, tab vehicle, the character 3 tiles off
+ZEDQA rwf SUV: not reached in 20 s (4 tiles off, queue: empty): set beside it and asked again
+ZEDQA rwf PASS SUV: inspected, the Vehicle tab on it | inspected true, the tab on Base.SUV, 1 vehicles listed, tab vehicle, the character 2 tiles off
 ZEDQA rwf PASS SUV: the drawing at 2x | 2.00x (pane 418 wide, the widest figure 167)
 ZEDQA rwf PASS SUV: no Roadworthy column | 0 spots
 ZEDQA rwf PASS SUV: every new part has a spot (10)
@@ -243,10 +244,11 @@ ZEDQA rwf shot rwfn_3840x2160_22_SUV_figure
 ZEDQA rwf shot rwfn_3840x2160_23_SUV_spot_Heater
 ZEDQA rwf shot rwfn_3840x2160_24_SUV_row_Heater
 ZEDQA rwf PASS SUV: the cursor lights each new part, on its spot and on its row, with the trunk, lid, bed and rear window (13 of 13)
-ZEDQA home rwf moved from 917,13027,0 to the drag strip
+ZEDQA home rwf moved from 916,13027,0 to the drag strip
 ZEDQA vp rwf player=925,13040 grid=19 chunks (152 tiles) loaded x 840-992 y 12952-13104 sq=910,13037 dist=15.9 chunk=true inMap=true car=Base.PickUpTruck at 910.0,13037.0 dist=15.9 vehicles=38
 ZEDQA car rwf Base.PickUpTruck spawned on spot 12 (910,13037)
 ZEDQA rwf PickUpTruck (truck_): new parts 8: GloveBox, HeadlightRearLeft, HeadlightRearRight, Heater, Radio, SeatFrontLeft, SeatFrontRight, TruckBedOpen; seats 2; out: SeatFrontRight
+ZEDQA rwf PickUpTruck: not reached in 20 s (3 tiles off, queue: ISOpenVehicleDoor, ISOpenMechanicsUIAction): set beside it and asked again
 ZEDQA rwf PASS PickUpTruck: inspected, the Vehicle tab on it | inspected true, the tab on Base.PickUpTruck, 1 vehicles listed, tab vehicle, the character 3 tiles off
 ZEDQA rwf PASS PickUpTruck: the drawing at 2x | 2.00x (pane 418 wide, the widest figure 167)
 ZEDQA rwf PASS PickUpTruck: no Roadworthy column | 0 spots
@@ -263,7 +265,7 @@ ZEDQA home rwf moved from 910,13034,0 to the drag strip
 ZEDQA vp rwf player=925,13040 grid=19 chunks (152 tiles) loaded x 832-984 y 12960-13112 sq=917,13024 dist=18.6 chunk=true inMap=true car=Base.Trailer at 917.0,13024.0 dist=18.6 vehicles=42
 ZEDQA car rwf Base.Trailer spawned on spot 13 (917,13024)
 ZEDQA rwf Trailer (utilitytrailer_): new parts 1: TrailerTrunk; seats 0; out: nil
-ZEDQA rwf Trailer: not reached in 20 s (2 tiles off, queue: ISOpenMechanicsUIAction): set beside it and asked again
+ZEDQA rwf Trailer: not reached in 20 s (3 tiles off, queue: ISPathFindAction, ISOpenMechanicsUIAction): set beside it and asked again
 ZEDQA rwf PASS Trailer: inspected, the Vehicle tab on it | inspected true, the tab on Base.Trailer, 1 vehicles listed, tab vehicle, the character 1 tiles off
 ZEDQA rwf PASS Trailer: the drawing at 2x | 2.00x (pane 418 wide, the widest figure 167)
 ZEDQA rwf PASS Trailer: no Roadworthy column | 0 spots
@@ -305,18 +307,14 @@ ZEDQA rwf PASS VanSeats: no part cut by the pane's edges
 ZEDQA rwf PASS VanSeats: the seats drawn are the car's own (6) | SeatFrontLeft, SeatFrontRight, SeatMiddleLeft, SeatMiddleRight, SeatRearLeft, SeatRearRight
 ZEDQA rwf shot rwfn_3840x2160_33_VanSeats_figure
 ZEDQA rwf shot rwfn_3840x2160_34_VanSeats_spot_Heater
-ERROR: General f:44265> ModStorage.reader> Exception thrown
-    java.io.FileNotFoundException: %USERPROFILE%\Zomboid\mod_storage\zed_ui\zedqa_click_done.txt (The process cannot access the file because it is being used by another process) at FileInputStream.open0 (Native Method).
-    Lua((MOD:ZeD-GUI)).moved(QABridge.lua:50)
-    Lua((MOD:ZeD-GUI)).step(QABridge.lua:325)
-    Lua((MOD:ZeD-GUI)).tick(QABridge.lua:386)
 ZEDQA rwf shot rwfn_3840x2160_35_VanSeats_row_Heater
 ZEDQA rwf PASS VanSeats: the cursor lights each new part, on its spot and on its row, with the trunk, lid, bed and rear window (19 of 19)
-ZEDQA home rwf moved from 917,13027,0 to the drag strip
-ZEDQA vp rwf player=925,13040 grid=19 chunks (152 tiles) loaded x 840-992 y 12952-13104 sq=910,13037 dist=15.9 chunk=true inMap=true car=Base.ModernCarLightsMeadeSheriff at 910.0,13037.0 dist=15.9 vehicles=38
+ZEDQA home rwf moved from 916,13027,0 to the drag strip
+ZEDQA vp rwf player=925,13040 grid=19 chunks (152 tiles) loaded x 840-992 y 12952-13104 sq=910,13037 dist=15.9 chunk=true inMap=true car=Base.CarLightsKST at 910.0,13037.0 dist=15.9 vehicles=38
 ZEDQA car rwf Base.CarLightsPolice spawned on spot 12 (910,13037)
 ZEDQA rwf CarLightsPolice (4door_): new parts 11: GloveBox, HeadlightRearLeft, HeadlightRearRight, Heater, Radio, SeatFrontLeft, SeatFrontRight, SeatRearLeft, SeatRearRight, TrunkDoor, lightbar; seats 4; out: SeatRearRight
-ZEDQA rwf PASS CarLightsPolice: inspected, the Vehicle tab on it | inspected true, the tab on Base.ModernCarLightsMeadeSheriff, 1 vehicles listed, tab vehicle, the character 3 tiles off
+ZEDQA rwf CarLightsPolice: not reached in 20 s (3 tiles off, queue: ISOpenVehicleDoor, ISOpenMechanicsUIAction): set beside it and asked again
+ZEDQA rwf PASS CarLightsPolice: inspected, the Vehicle tab on it | inspected true, the tab on Base.CarLightsKST, 1 vehicles listed, tab vehicle, the character 3 tiles off
 ZEDQA rwf PASS CarLightsPolice: the drawing at 2x | 2.00x (pane 418 wide, the widest figure 167)
 ZEDQA rwf PASS CarLightsPolice: no Roadworthy column | 0 spots
 ZEDQA rwf PASS CarLightsPolice: every new part has a spot (11)
@@ -328,11 +326,11 @@ ZEDQA rwf shot rwfn_3840x2160_36_CarLightsPolice_figure
 ZEDQA rwf shot rwfn_3840x2160_37_CarLightsPolice_spot_Heater
 ZEDQA rwf shot rwfn_3840x2160_38_CarLightsPolice_row_Heater
 ZEDQA rwf PASS CarLightsPolice: the cursor lights each new part, on its spot and on its row, with the trunk, lid, bed and rear window (14 of 14)
-ZEDQA home rwf moved from 909,13034,0 to the drag strip
+ZEDQA home rwf moved from 910,13034,0 to the drag strip
 ZEDQA vp rwf player=925,13040 grid=19 chunks (152 tiles) loaded x 832-984 y 12960-13112 sq=917,13024 dist=18.6 chunk=true inMap=true car=Base.StepVan at 917.0,13024.0 dist=18.6 vehicles=42
 ZEDQA car rwf Base.StepVan spawned on spot 13 (917,13024)
 ZEDQA rwf StepVan (van_): new parts 8: DoorRear, GloveBox, HeadlightRearLeft, HeadlightRearRight, Heater, Radio, SeatFrontLeft, SeatFrontRight; seats 2; out: SeatFrontRight
-ZEDQA rwf StepVan: not reached in 20 s (3 tiles off, queue: ISPathFindAction, ISOpenVehicleDoor, ISOpenMechanicsUIAction): set beside it and asked again
+ZEDQA rwf StepVan: not reached in 20 s (4 tiles off, queue: ISPathFindAction, ISOpenVehicleDoor, ISOpenMechanicsUIAction): set beside it and asked again
 ZEDQA rwf PASS StepVan: inspected, the Vehicle tab on it | inspected true, the tab on Base.StepVan, 1 vehicles listed, tab vehicle, the character 3 tiles off
 ZEDQA rwf PASS StepVan: the drawing at 2x | 2.00x (pane 418 wide, the widest figure 167)
 ZEDQA rwf PASS StepVan: no Roadworthy column | 0 spots
