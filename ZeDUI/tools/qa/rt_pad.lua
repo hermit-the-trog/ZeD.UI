@@ -1380,7 +1380,7 @@ end
 
 -- ===================================================================== placing an item by pad
 Q.step(10, function()
-    S.mug = RT.give("Base.Mug")
+    S.mug = RT.give("Base.Mugl")
     if not S.mug then return end
     S.mouseWas = { getMouseX(), getMouseY() }
     S.back.place = true

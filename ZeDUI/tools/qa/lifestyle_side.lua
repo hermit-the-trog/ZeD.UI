@@ -198,13 +198,20 @@ step(30, function()
 end)
 
 -- 1. the mod's moodles and its beauty score icon
+-- (Dec 3 2026, for Build's punch 284 piece 1, the mod's moodles into ZeD's column: every one of the mod's 35 moodles
+-- (Properties/MoodleProperties.lua) is lit, at levels 1 to 4 in turn (the mod's rule: 0.15, 0.3, 0.5, 0.7), the five
+-- above at their own values. The mod makes one ISMoodles element per moodle, lit or not: "lit" counts level > 0.)
 step(10, function()
     if not S.ok then return end
-    for n, v in pairs(MOODLES) do pcall(function() LSMoodleManager.setValue(n, v) end) end
+    local names = {}
+    pcall(function() for _, v in ipairs(require("Properties/MoodleProperties")) do if v.name then names[#names + 1] = v.name end end end)
+    local LV = { 0.2, 0.35, 0.55, 0.8 }
+    for i, n in ipairs(names) do pcall(function() LSMoodleManager.setValue(n, MOODLES[n] or LV[(i - 1) % 4 + 1]) end) end
+    S.moodleNames = #names
 end)
 step(90, function()
     if not S.ok then return end
-    local seen, off = 0, {}
+    local seen, off, lit, x0, y0, x1, y1 = 0, {}, 0, nil, nil, nil, nil
     for _, t in ipairs(uiOfType({ ISMoodles = true })) do
         local vis = false
         pcall(function() vis = t:isVisible() end)
@@ -212,10 +219,28 @@ step(90, function()
             seen = seen + 1
             local ok, d = onScreen(t)
             if not ok then off[#off + 1] = d end
+            local lv = 0
+            pcall(function() lv = t:level() or 0 end)
+            if lv > 0 then
+                lit = lit + 1
+                pcall(function()
+                    local ax, ay = t:getAbsoluteX(), t:getAbsoluteY()
+                    x0, y0 = math.min(x0 or ax, ax), math.min(y0 or ay, ay)
+                    x1, y1 = math.max(x1 or ax + t:getWidth(), ax + t:getWidth()), math.max(y1 or ay + t:getHeight(), ay + t:getHeight())
+                end)
+            end
         end
     end
-    check(seen > 0, "1. the mod's moodles show", seen .. " showing")
-    check(#off == 0, "1. the mod's moodles are on the screen", #off == 0 and "all inside" or table.concat(off, "; "))
+    say(string.format("1. the mod's moodles lit: %d of %d (the mod's own column spans %s)", lit, S.moodleNames or 0,
+        x0 and string.format("%d,%d to %d,%d", x0, y0, x1, y1) or "nothing"))
+    -- (with ZeD's punch 284 piece 1 the mod's own column is hidden and ZeD's column shows them: checked in 1b)
+    local zShows = false
+    pcall(function() zShows = Z and ZeD.Moodles and ZeD.Moodles.extrasShown and ZeD.Moodles.extrasShown(pn) == true end)
+    S.zMoodles = zShows
+    if not zShows then
+        check(seen > 0, "1. the mod's moodles show", seen .. " showing")
+        check(#off == 0, "1. the mod's moodles are on the screen", #off == 0 and "all inside" or table.concat(off, "; "))
+    end
     local icons = uiOfType({ LSBeautyScoreIcon = true })
     if #icons > 0 then
         local ok, d = onScreen(icons[1])
@@ -224,6 +249,88 @@ step(90, function()
         say("1. no beauty score icon (the mod makes it only with its Art switch on)")
     end
     shot("moodles_hud")
+end)
+
+-- 1b. (Build 7ed154f38, punch 284 piece 1: the mod's moodles in ZeD's moodle column, after the game's) all 35 in
+-- ZeD's list as LS:<name>, the mod's own column hidden, ZeD's stack on the screen (in columns when it has to be),
+-- the levels by the mod's rule, the balloon in the mod's words; then the bottom row (the mod's after the game's) and
+-- a notice when one rises (ZeD setup's Moodle notices on). Both options are put back.
+local function lsLevel(v) if v >= 0.7 then return 4 elseif v >= 0.5 then return 3 elseif v >= 0.3 then return 2 elseif v >= 0.15 then return 1 end return 0 end
+local function zLayer() local L; pcall(function() L = ZeD.Moodles.getLayer(pn) end); return L end
+local function lsEntries(L)
+    local t, firstLS, lastGame = {}, nil, 0
+    for i, m in ipairs(L and L._list or {}) do
+        if type(m.key) == "string" and m.key:sub(1, 3) == "LS:" then t[#t + 1] = m; firstLS = firstLS or i
+        else lastGame = i end
+    end
+    return t, firstLS, lastGame
+end
+local function stackOnScreen(L)
+    local r = L and L._rect
+    if not r then return false, "no stack" end
+    local d = string.format("%s at %d,%d %dx%d, %d in it%s", tostring(r.place), r.x, r.y, r.w, r.h, r.n or -1,
+        r.cols and (", " .. r.cols .. " columns of " .. tostring(r.perCol)) or "")
+    return r.x >= 0 and r.y >= 0 and r.x + r.w <= sw and r.y + r.h <= sh, d
+end
+step(5, function()
+    if not (S.ok and S.zMoodles) then
+        if S.ok and Z then say("1b. ZeD does not show the mod's moodles here (before punch 284 piece 1)") end
+        return
+    end
+    local L = zLayer()
+    local ls, firstLS, lastGame = lsEntries(L)
+    check(#ls == (S.moodleNames or -1), "1b. all the mod's lit moodles are in ZeD's column", #ls .. " of " .. tostring(S.moodleNames) .. " (the game's " .. tostring(L and L._nGame) .. ")")
+    check(firstLS == nil or firstLS > lastGame, "1b. the mod's moodles come after the game's", "first LS " .. tostring(firstLS) .. ", last game " .. lastGame)
+    local shown = {}
+    pcall(function() for n, el in pairs(ZeD.ModSupport.Lifestyle._moodleEls or {}) do if el:isVisible() then shown[#shown + 1] = n end end end)
+    check(#shown == 0, "1b. the mod's own column is hidden", #shown == 0 and "none showing" or table.concat(shown, ", "))
+    local ok, d = stackOnScreen(L)
+    check(ok, "1b. ZeD's moodle stack is on the screen", d)
+    local bad, words = {}, {}
+    for _, m in ipairs(ls) do
+        local n = m.key:sub(4)
+        local v = 0
+        pcall(function() v = LSMoodleManager.getValue(n) end)
+        if m.level ~= lsLevel(v) then bad[#bad + 1] = n .. " " .. tostring(m.level) .. " vs " .. lsLevel(v) end
+        if not (type(m.name) == "string" and m.name ~= "" and not m.name:find("^Moodles_")) then words[#words + 1] = n .. " '" .. tostring(m.name) .. "'" end
+        if n == "Zen" then say("1b. Zen's balloon: " .. tostring(m.name) .. " | " .. tostring(m.desc)) end
+    end
+    check(#bad == 0, "1b. each of the mod's moodles shows the level the mod gives it", #bad == 0 and "all match" or table.concat(bad, "; "))
+    check(#words == 0, "1b. each balloon has the mod's own words", #words == 0 and "all have" or table.concat(words, "; "))
+    shot("moodles_zed_column")
+    -- the bottom row
+    S.placeWas = nil
+    pcall(function() local o = ZeD.Settings.moodlePlaceOption; S.placeWas = o:getValue(); o:setValue(3) end)
+end)
+step(30, function()
+    if not (S.ok and S.zMoodles) then return end
+    local L = zLayer()
+    local ls, firstLS, lastGame = lsEntries(L)
+    check(L and L._rect and L._rect.place == "bottom", "1b. ZeD setup's bottom row takes the moodles", tostring(L and L._rect and L._rect.place))
+    check(#ls == (S.moodleNames or -1) and (firstLS == nil or firstLS > lastGame), "1b. in the bottom row the mod's moodles follow the game's", #ls .. " LS, first at " .. tostring(firstLS) .. ", last game " .. lastGame)
+    local ok, d = stackOnScreen(L)
+    say("1b. the bottom row: " .. d .. (ok and "" or " (runs off the screen)"))
+    shot("moodles_bottom_row")
+    pcall(function() ZeD.Settings.moodlePlaceOption:setValue(S.placeWas or 1) end)
+    -- a notice: Zen down to 1, then up to 3, with Moodle notices on
+    pcall(function() local o = ZeD.Settings.moodleNoticesOption; S.noticesWas = o:getValue(); o:setValue(2) end)
+    pcall(function() LSMoodleManager.setValue("Zen", 0.2) end)
+end)
+step(60, function()
+    if not (S.ok and S.zMoodles) then return end
+    pcall(function() LSMoodleManager.setValue("Zen", 0.55) end)
+    S.tn = getTimestampMs()
+end)
+step(1, function()
+    if not (S.ok and S.zMoodles and S.tn) then return end
+    local L = zLayer()
+    local q = L and L._notices or {}
+    local hit = false
+    for _, k in ipairs(q) do if k == "LS:Zen" then hit = true end end
+    if not hit and getTimestampMs() - S.tn < 4000 then return "wait" end
+    check(hit, "1b. Zen rising shows its moodle notice", hit and "LS:Zen in the notices" or ("notices: " .. table.concat(q, ", ")))
+    shot("moodle_notice_zen")
+    pcall(function() ZeD.Settings.moodleNoticesOption:setValue(S.noticesWas or 1) end)
 end)
 
 -- 2. the inventory with the mod's things

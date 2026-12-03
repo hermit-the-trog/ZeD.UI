@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/place_pad_zed.txt  (Dec 3 2026, QA): Place item then A on a real pad, with ZeD (zedqa_place_a.lua),
+# on Saves/Sandbox/ZeD-Shots-PlZed only (place_side_run.ps1 -Pad makes and deletes it).
+zedqa_prelude.lua | pre | timeout=120
+zedqa_place_a.lua | pla | timeout=60

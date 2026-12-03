@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/place_side_zed.txt  (Dec 3 2026, QA): Place item with ZeD,
+# on Saves/Sandbox/ZeD-Shots-PlZed only (place_side_run.ps1 makes and deletes it).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+place_side.lua | plr | timeout=240

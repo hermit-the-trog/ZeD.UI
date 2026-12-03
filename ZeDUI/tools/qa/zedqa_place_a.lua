@@ -29,7 +29,7 @@ jd = JoypadState.players[1]
 say("pad bound after: " .. tostring(p:getJoypadBind()) .. " players[1]=" .. tostring(jd))
 if not jd then say("ERR no pad data for player 0 (no controller connected?)"); say("DONE"); return end
 -- 2. an item, the ZeD inventory window up and focused (where the right-click menu leaves the pad)
-local item = p:getInventory():AddItem("Base.Mug")
+local item = p:getInventory():AddItem("Base.Mugl")
 pcall(function() if ZeD.toggleBothPaired and not (ZeD.charWin and ZeD.charWin:isReallyVisible()) then ZeD.toggleBothPaired(0) end end)
 local tries = 0
 local wraps = {}
