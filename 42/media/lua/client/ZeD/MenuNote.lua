@@ -16,6 +16,7 @@ ZeD = ZeD or {}
 -- names that we built support for.") The mods supported since 1.0: This Is Your Life (1.0.14), KillCount and
 -- WorldMap Name Symbols (1.0.15), Roadworthy (1.0.16). The heading reads V1.0.16 off the staged mod.info.
 -- (1.0 had PLEASE / HELP / TRANSLATE, Hermit, Nov 28 2026.)
-ZeD.MenuNote = { "THIS IS", "YOUR LIFE", "KILLCOUNT", "WORLDMAP", "ROADWORTHY" }
+-- (Hermit, Dec 2 2026: "Put roadworthy first on the list.")
+ZeD.MenuNote = { "ROADWORTHY", "THIS IS", "YOUR LIFE", "KILLCOUNT", "WORLDMAP" }
 
 return ZeD.MenuNote
