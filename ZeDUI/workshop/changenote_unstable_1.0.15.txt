@@ -1,0 +1,5 @@
+1.0.15: runs on the game's 42.23 Pre-Release, and still on 42.22.
+
+- KillCount support. With that mod on, the Journal's Zombies Killed list shows its counts: each weapon group opens to the weapons that made the kills, Vehicle opens to the car models, and kills the mod didn't see get their own row. Bomb kills stay under Explosion. In multiplayer, when the server shares its counts, a Player pop-up shows other players' kills, with dead characters and the server's total.
+- WorldMap Name Symbols support. Its place names are written onto the map at the start and show on ZeD's map in Survey, Color and Paper. Its pen and eraser rows work, and ZeD's map no longer opens by itself ten seconds into the game.
+- The Journal's write box no longer runs under the window's foot when the log above it is long.
