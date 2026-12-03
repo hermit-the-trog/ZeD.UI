@@ -117,6 +117,8 @@ local function pickAt(s, x, y)
             local ix, iy, iw, ih = z.ix or z.x, z.iy or z.y, z.iw or z.w, z.ih or z.h
             if x >= ix and y >= iy and x < ix + iw and y < iy + ih then
                 local a = iw * ih
+                -- (Build e080a3cee, punch 282: over a part's own pixels it counts at its real size)
+                if z.rx and x >= z.rx and y >= z.ry and x < z.rx + z.rw and y < z.ry + z.rh then a = z.rw * z.rh end
                 if not bestA or a < bestA then best, bestA = z.id, a end
             else
                 local a = z.w * z.h
@@ -130,16 +132,19 @@ end
 -- (Build c2acc902c, punch 282: the old pick took the centre or the first odd-step point, which could sit on the part's
 -- edge row, and the panel's fractional position then put the real cursor half a pixel into the neighbour's row. Now
 -- every pixel is tried and the point nearest the centre whose 3 x 3 neighbours all pick the part wins.)
+-- (QA, Dec 3 2026: the cursor goes to floor(panel + x) + 1, which lands on pixel x when the panel's corner is
+-- fractional and on x + 1 when it is whole, so the point and its right, lower and lower-right neighbours must pick
+-- the part. 3 x 3 asked for more than the cursor can miss by, and found no point on the Deck's two-pixel wagon bed.)
 local function ownPoint(s, z)
     local cx, cy = z.x + z.w / 2, z.y + z.h / 2
     local bx, by, bd
-    for y = z.y + 1, z.y + z.h - 2 do
-        for x = z.x + 1, z.x + z.w - 2 do
+    for y = z.y, z.y + z.h - 2 do
+        for x = z.x, z.x + z.w - 2 do
             local d = (x - cx) * (x - cx) + (y - cy) * (y - cy)
             if not bd or d < bd then
                 local all = true
-                for oy = -1, 1 do
-                    for ox = -1, 1 do
+                for oy = 0, 1 do
+                    for ox = 0, 1 do
                         if all and pickAt(s, x + ox, y + oy) ~= z.id then all = false end
                     end
                 end
