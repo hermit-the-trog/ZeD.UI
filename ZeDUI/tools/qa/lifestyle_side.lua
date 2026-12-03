@@ -317,6 +317,25 @@ step(120, function()
     local ok, d = false, "not shown"
     if w then ok, d = onScreen(w) end
     check(ok, "5. the mod's note shows on the screen", d)
+    -- (Build fab1d08c1, Hermit "Fit the note": with ZeD the note takes ZeD's narrow type and keeps its game-alone size,
+    -- 560x223 at 4K on Dec 3 (700x378 before); it starts under ZeD's corner watch when the two would touch)
+    if Z and w and ZeD.ModSupport and ZeD.ModSupport.Lifestyle and ZeD.ModSupport.Lifestyle.fitNote then
+        local nw, nh = w:getWidth(), w:getHeight()
+        if getCore():getScreenWidth() >= 3000 then
+            check(nw <= 600 and nh <= 280, "5. the mod's note keeps about its game-alone size (560x223)", string.format("%dx%d", nw, nh))
+        end
+        local W = ZeD.Watch and ZeD.Watch.getInstance and ZeD.Watch.getInstance()
+        local clash, wd = false, "no corner watch"
+        pcall(function()
+            if W and W:isReallyVisible() and not W._belt then
+                local ax, ay, aw, ah = w:getAbsoluteX(), w:getAbsoluteY(), nw, nh
+                local bx, by, bw, bh = W:getAbsoluteX(), W:getAbsoluteY(), W:getWidth(), W:getHeight()
+                clash = ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah
+                wd = string.format("note %d,%d %dx%d, watch %d,%d %dx%d", ax, ay, aw, ah, bx, by, bw, bh)
+            end
+        end)
+        check(not clash, "5. the mod's note is clear of ZeD's corner watch", wd)
+    end
     shot("note")
 end)
 step(5, function() closeAll({ LSNote = true }) end)
@@ -331,6 +350,27 @@ step(45, function()
 end)
 step(5, function() closeAll({ WardrobeConfirm = true }) end)
 
+-- 6. (Build ea43d2e59) a Lifestyle skill switched off in the sandbox (Art: DividerArt) is left off ZeD's Skills tab,
+-- as the mod leaves it off the game's page; the switch is put back at once
+step(5, function()
+    if not (S.ok and Z and ZeD.SkillsTab and ZeD.SkillsTab.gatherData and SandboxVars and SandboxVars.Text) then return end
+    local function hasArt()
+        local d = ZeD.SkillsTab.gatherData(p)
+        for _, c in ipairs(d and d.categories or {}) do
+            for _, sk in ipairs(c.skills or {}) do
+                if sk.perk and tostring(sk.perk:getType()) == "Art" then return true end
+            end
+        end
+        return false
+    end
+    local was = SandboxVars.Text.DividerArt
+    local on, off = false, true
+    pcall(function() on = hasArt() end)
+    SandboxVars.Text.DividerArt = false
+    pcall(function() off = hasArt() end)
+    SandboxVars.Text.DividerArt = was
+    check(on and not off, "6. a Lifestyle skill switched off in the sandbox leaves ZeD's Skills tab", "Art listed: switch on " .. tostring(on) .. ", off " .. tostring(off))
+end)
 -- 6. the skills page with the mod's Lifestyle skills
 step(15, function()
     if not S.ok then return end
