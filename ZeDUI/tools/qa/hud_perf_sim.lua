@@ -102,6 +102,7 @@ local function panelBase(world)
     -- (draws are logged where they land on the screen: the checkout draws the note from its note layer at the
     -- screen's corner, the BASE copy from the moodle layer itself; the same picture logs the same)
     function B:drawTexture(t, x, y, a, r, g, b) world.log[#world.log + 1] = "tex " .. ser({ t, self.x + x, self.y + y, a, r, g, b }) end
+    function B:drawTextureScaled(t, x, y, w, h, a, r, g, b) world.log[#world.log + 1] = "texs " .. ser({ t, self.x + x, self.y + y, w, h, a, r, g, b }) end
     function B:drawText(s, x, y, r, g, b, a, f) world.log[#world.log + 1] = "chip text " .. ser({ s, self.x + x, self.y + y, r, g, b, a, f }) end
     function B:drawRectBorder(...) world.log[#world.log + 1] = "border " .. ser({ ... }) end
     function B:drawRect(...) world.log[#world.log + 1] = "rect " .. ser({ ... }) end   -- (the Simple watch's speed keys)
@@ -619,6 +620,84 @@ local function watchFrame(w)
     local oi = W.beltWatch(p)
     out[#out + 1] = "outside " .. ser(oi)
     return table.concat(out, "\n")
+end
+
+-- ===========================================================================
+-- MOODLES: ANOTHER MOD'S EXTRA MOODLES (punch 284, Dec 3 2026: Lifestyle: Hobbies)
+-- ===========================================================================
+section("Moodles: another mod's extra moodles (M.addExtra)")
+if srcMA then
+    local w = moodleWorld(srcMA, "extras")
+    check("extras: the checkout loads", w.ok, w.err)
+    local env, M = w.env, w.env.ZeD.Moodles
+    local lit = { { key = "LS:Zen", level = 2, gbn = 1, tex = { __name = "ZenPic" }, name = "Zen", desc = "Calm" },
+                  { key = "LS:Gloomy", level = 3, gbn = 2, tex = { __name = "GloomyPic" }, name = "Gloomy", desc = "Grey" } }
+    local asked = 0
+    M.addExtra({ id = "LifestyleHobbies", list = function(p, pn, size, out)
+        asked = asked + 1
+        if pn ~= 0 then return end
+        for _, e in ipairs(lit) do out[#out + 1] = e end
+    end })
+    w.LV[0].HUNGRY = 1; w.LV[0].TIRED = 2
+    fire(env, "OnGameStart")
+    local function frame(t)
+        w.clock = t; w.log = {}
+        fire(env, "OnPreUIDraw")
+        local L = M.getLayer(0)
+        L:prerender(); if L._note then L._note:render() end
+        return L
+    end
+    local L = frame(0)
+    local keys = {}
+    for i, m in ipairs(L._list or {}) do keys[i] = m.key end
+    check("extras: the list is the game's two, then the mod's two", table.concat(keys, ",") == "TIRED,HUNGRY,LS:Zen,LS:Gloomy"
+        or table.concat(keys, ",") == "HUNGRY,TIRED,LS:Zen,LS:Gloomy", table.concat(keys, ","))
+    check("extras: two of the game's", L._nGame == 2, L._nGame)
+    check("extras: the stack holds four (right)", L._rect and L._rect.n == 4, L._rect and L._rect.n)
+    local scaled, plain = {}, 0
+    for _, s in ipairs(w.log) do
+        if s:sub(1, 5) == "texs " then scaled[#scaled + 1] = s end
+        if s:sub(1, 4) == "tex " and s:find("Moodles/48/Mood_", 1, true) then plain = plain + 1 end
+    end
+    check("extras: one column, the game's column draws its own and ZeD draws the mod's two", #scaled == 2 and plain == 0,
+        #scaled .. " scaled, " .. plain .. " game icons")
+    local size = L._size
+    check("extras: the mod's first sits in the third slot", scaled[1] and scaled[1]:find("1=<ZenPic>,2=" .. L.x .. ",3=" .. (L.y + 2 * (size + 10)) .. ",4=" .. size .. ",5=" .. size .. ",", 1, true) ~= nil, scaled[1])
+    check("extras: shown says so", M.extrasShown(0) == true)
+    -- the balloon over the mod's moodle reads its own words
+    w.MX, w.MY = L.x + 5, L.y + 3 * (size + 10) + 5; w.mouseOver = true
+    local idx = L:_hoverIndex()
+    check("extras: the pointer on the fourth slot is the mod's Gloomy", idx == 4 and L._list[idx].key == "LS:Gloomy", idx)
+    local drewName = false
+    env.ZeD.Balloon = { draw = function(on, c) if c.title == "Gloomy" and c.lines and c.lines[1] == "Grey" then drewName = true end end,
+                        redrawHeld = function() return false end }
+    env.ZeD.Atoms.hoverReady = function() return true end
+    L:_drawNotes(L)
+    check("extras: the balloon takes the mod's name and line", drewName)
+    w.MX, w.MY, w.mouseOver = -100, -100, false
+    -- the row (bottom): ZeD draws all four, the mod's two scaled
+    w.place = 3
+    frame(200); frame(400)
+    local n = 0
+    for _, s in ipairs(w.log) do if s:sub(1, 5) == "texs " then n = n + 1 end end
+    check("extras: in the row the mod's two are drawn too", n == 2, n)
+    -- a stand-in: the mod's are not asked for and not shown
+    w.place = 1
+    M.setStandIn({ id = "quarters", drawing = function(pn) return pn == 0 end })
+    L = frame(600)
+    local hasLS = false
+    for _, m in ipairs(L._list or {}) do if m.key:sub(1, 3) == "LS:" then hasLS = true end end
+    check("extras: under a stand-in none of the mod's", not hasLS)
+    check("extras: under a stand-in not shown", M.extrasShown(0) == false)
+    M.setStandIn(nil)
+    w.safe = true
+    check("extras: safe mode, not shown", M.extrasShown(0) == false)
+    w.safe = false
+    -- a source that throws costs nothing else
+    M.addExtra({ id = "Broken", list = function() error("boom") end })
+    env.ZeD.logOnce = function() end
+    L = frame(800)
+    check("extras: a broken source leaves the rest", L._list and #L._list == 4, L._list and #L._list)
 end
 
 section("The watch: both copies load")

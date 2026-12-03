@@ -50,6 +50,15 @@ getActivatedMods = function()
 end
 dofile(supp)
 check("with the mod off the file registers nothing", next(AB.modLabelKeys or {}) == nil and not ZeD.ModSupport)
+-- the mod's moodle manager, as far as the support file reaches it: newType makes one element per moodle
+LSMoodleManager = { newType = function(player, name)
+    local el = { vis = true, drew = 0, name = name }
+    function el:isVisible() return self.vis end
+    function el:setVisible(v) self.vis = v end
+    function el:render() self.drew = self.drew + 1 end
+    function el:update() if not self.vis then self.vis = true end end
+    return el
+end }
 MODS = { "\\LifestyleHobbies" }
 ZeD.ItemCard = { addSection = function(id, def) ZeD.ItemCard._sec = ZeD.ItemCard._sec or {}; ZeD.ItemCard._sec[id] = def end }
 dofile(supp)
@@ -103,6 +112,61 @@ for _, r in ipairs(axe or {}) do ga[r[1]] = r[2] end
 check("the power axe: tree damage from the item", ga["Tree Dmg"] == "40 / 250", ga["Tree Dmg"])
 check("the power axe: a full tank", ga["Fuel"] == "100%", ga["Fuel"])
 check("the card section is registered", ZeD.ItemCard and ZeD.ItemCard._sec and ZeD.ItemCard._sec.lifestyle_gadget ~= nil)
+
+-- moodles: the mod's in ZeD's column (punch 284, piece 1)
+check("moodle level: under 0.15 is off", LS.moodleLevel(0.1) == 0)
+check("moodle level: 0.15 / 0.3 / 0.5 / 0.7 are 1 to 4", LS.moodleLevel(0.15) == 1 and LS.moodleLevel(0.3) == 2
+    and LS.moodleLevel(0.5) == 3 and LS.moodleLevel(0.7) == 4 and LS.moodleLevel(0.95) == 4)
+local f, t, d = LS.moodleArt("HygieneBad", 4, { Tiers = 3, Icon = 0 })
+check("moodle art: three tiers at level 4, the third picture and the L4 words", f == "HygieneBad3.png" and t == "Moodles_HygieneBad_L4" and d == "Moodles_HygieneBad_L4_desc", f .. " " .. t)
+f, t = LS.moodleArt("MusicGood", 4, { Tiers = 1, Icon = 0 })
+check("moodle art: one tier, its one extra picture from level 2", f == "MusicGood1.png" and t == "Moodles_MusicGood_L2", f .. " " .. t)
+f, t = LS.moodleArt("HygieneGood", 3, { Tiers = 0, Icon = 1 })
+check("moodle art: Icon 1, one picture and the level's words", f == "HygieneGood.png" and t == "Moodles_HygieneGood_L3", f .. " " .. t)
+f, t = LS.moodleArt("Zen", 4, { Tiers = 1, Icon = 3 })
+check("moodle art: Icon 3, one picture and one text", f == "Zen.png" and t == "Moodles_Zen_L1", f .. " " .. t)
+f, t = LS.moodleArt("Mind", 3, { Tiers = 2, Icon = 2 })
+check("moodle art: Icon 2, the level's picture and one text", f == "Mind2.png" and t == "Moodles_Mind_L1", f .. " " .. t)
+getTexture = function(p) if p:find("/48/", 1, true) then return { path = p } end return nil end
+package.loaded["Properties/MoodleProperties"] = { { name = "HygieneGood", Tiers = 0, Icon = 1 }, { name = "Gloomy" }, { name = "WasTaughtSkill" }, { name = "Zen" } }
+local md = { LSMoodles = {
+    HygieneGood = { Value = 0.55, Level = 0, Tiers = 0, Icon = 1, Alignment = "Good" },
+    Gloomy = { Value = 0.1, Level = 2, Tiers = 0, Icon = 0, Alignment = "Bad" },
+    WasTaughtSkill = { Value = 0.2, Level = 0, Tiers = 1, Icon = 3, Alignment = "Good" },
+    Zen = { Value = 0.8, Level = 0, Tiers = 1, Icon = 3, Alignment = "Good" },
+}, WasTaughtLast = "Carpentry" }
+local pl = { getModData = function() return md end }
+local out = {}
+LS.listMoodles(pl, 0, 48, out)
+local ks = {}
+for i, e in ipairs(out) do ks[i] = e.key end
+check("moodle list: the lit ones, in the mod's order", table.concat(ks, ",") == "LS:HygieneGood,LS:WasTaughtSkill,LS:Zen", table.concat(ks, ","))
+check("moodle list: a level, good or bad, its picture at the slot's size", out[1].level == 3 and out[1].gbn == 1
+    and out[1].tex and out[1].tex.path == "media/ui/moodles/48/HygieneGood.png", out[1].tex and out[1].tex.path)
+check("moodle list: the words", out[1].name == "Moodles_HygieneGood_L3" and out[1].desc == "Moodles_HygieneGood_L3_desc", out[1].name)
+check("moodle list: who taught the skill", out[2].name == "Moodles_WasTaughtSkill_L1 (IGUI_perks_Carpentry)", out[2].name)
+check("moodle list: the level written back, as the mod's own drawing does", md.LSMoodles.HygieneGood.Level == 3
+    and md.LSMoodles.Gloomy.Level == 0 and md.LSMoodles.Zen.Level == 4)
+local out2 = {}
+LS.listMoodles(pl, 1, 48, out2)
+check("moodle list: none for a second player (the mod keeps them for the first)", #out2 == 0)
+md.LSMoodles.Gloomy.Value = 0.35
+out = {}; LS.listMoodles(pl, 0, 48, out)
+check("moodle list: a bad one is bad", out[2] and out[2].key == "LS:Gloomy" and out[2].gbn == 2)
+-- hiding the mod's own while ZeD shows them
+local el = LSMoodleManager.newType(pl, "Zen")
+check("moodle hide: the mod's elements are kept", LS._moodleEls.Zen == el)
+ZeD.Moodles = { extrasShown = function() return true end }
+el:render(); el:update()
+check("moodle hide: in ZeD, the mod's element neither draws nor shows", el.drew == 0 and not el.vis)
+LS.moodleTick()
+check("moodle hide: the tick keeps it hidden", not el.vis)
+ZeD.Moodles = { extrasShown = function() return false end }
+LS.moodleTick()
+check("moodle hide: ZeD not showing them, the mod's shows again", el.vis)
+el:render()
+check("moodle hide: and draws", el.drew == 1)
+ZeD.Moodles = nil
 
 -- the note: sized by the mod's steps in the type it is given (here 1 px a letter with the game's type, 1.6 with ZeD's)
 local function mx(k) return function(_, s) return math.floor(#s * k) end end

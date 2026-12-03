@@ -195,6 +195,134 @@ ZeD.SkillsTab.hideHooks = ZeD.SkillsTab.hideHooks or {}
 table.insert(ZeD.SkillsTab.hideHooks, L.skillOff)
 
 -- ---------------------------------------------------------------------------
+-- Moodles: the mod's in ZeD's moodle column (punch 284, piece 1)
+-- ---------------------------------------------------------------------------
+-- (Hermit, Dec 3 2026: "instead of Moodle showing up with our Moodles".) The mod keeps its 35 moodles in the
+-- player's modData (LSMoodles[name] = { Value, Level, Tiers, Icon, Alignment }) and draws each as its own element
+-- (LSMoodleManager.newType), stacked under where the game's column would be. ZeD's column moves the game's, so they
+-- ended up apart. Here they are handed to ZeD (ZeD.Moodles.addExtra): ZeD draws them after the game's, with its
+-- balloon and notices, and the mod's own elements stay hidden while it does. The level, the picture and the words
+-- follow the mod's own rules (LSMoodleManager.lua: ISMoodles.level, getMoodleIconText); the level is written back
+-- to the modData as the mod's own drawing does, since its other code reads it.
+L.MOODLES = {}   -- the mod's order (Properties/MoodleProperties.lua), read once
+local function moodleNames()
+    if L.MOODLES[1] then return L.MOODLES end
+    local ok, props = pcall(require, "Properties/MoodleProperties")
+    if ok and type(props) == "table" then
+        for _, v in ipairs(props) do if v.name then L.MOODLES[#L.MOODLES + 1] = v.name end end
+    end
+    return L.MOODLES
+end
+
+-- A moodle's level from its value (ISMoodles.level)
+function L.moodleLevel(value)
+    value = tonumber(value) or 0
+    if value >= 0.7 then return 4 elseif value >= 0.5 then return 3
+    elseif value >= 0.3 then return 2 elseif value >= 0.15 then return 1 end
+    return 0
+end
+
+-- A moodle's picture file and its two text keys for a level (getMoodleIconText): Tiers is how many extra pictures
+-- it has, Icon how they are used (1: one picture, a text per level; 2: a picture per level, one text; 3: one of each)
+function L.moodleArt(name, level, rec)
+    local tiers, how = tonumber(rec and rec.Tiers) or 0, tonumber(rec and rec.Icon) or 0
+    local icon, text, desc = name .. ".png", "Moodles_" .. name .. "_L1", "Moodles_" .. name .. "_L1_desc"
+    if how == 3 then return icon, text, desc end
+    if level == 4 and (tiers == 3 or how == 1) then
+        icon, text, desc = name .. "3.png", "Moodles_" .. name .. "_L4", "Moodles_" .. name .. "_L4_desc"
+    elseif level >= 3 and (tiers >= 2 or how == 1) then
+        icon, text, desc = name .. "2.png", "Moodles_" .. name .. "_L3", "Moodles_" .. name .. "_L3_desc"
+    elseif level >= 2 and (tiers >= 1 or how == 1) then
+        icon, text, desc = name .. "1.png", "Moodles_" .. name .. "_L2", "Moodles_" .. name .. "_L2_desc"
+    end
+    if how == 1 then icon = name .. ".png"
+    elseif how == 2 then text, desc = "Moodles_" .. name .. "_L1", "Moodles_" .. name .. "_L1_desc" end
+    return icon, text, desc
+end
+
+local moodleTex = {}
+local function moodlePicture(file, size)
+    local k = tostring(size) .. "/" .. file
+    local t = moodleTex[k]
+    if t == nil then
+        t = getTexture("media/ui/moodles/" .. tostring(size) .. "/" .. file) or getTexture("media/ui/moodles/" .. file) or false
+        moodleTex[k] = t
+    end
+    return t or nil
+end
+
+-- ZeD's extras source: the lit ones, in the mod's order, for the player the mod keeps them for (the first)
+function L.listMoodles(player, playerNum, size, out)
+    if (playerNum or 0) ~= 0 or not player then return end
+    local data = player:getModData()
+    local all = data and data.LSMoodles
+    if type(all) ~= "table" then return end
+    for _, name in ipairs(moodleNames()) do
+        local rec = all[name]
+        if type(rec) == "table" then
+            local lvl = L.moodleLevel(rec.Value)
+            if rec.Level ~= lvl then rec.Level = lvl end        -- (the mod's drawing writes it back; hidden, ZeD does)
+            if lvl > 0 then
+                local file, tk, dk = L.moodleArt(name, lvl, rec)
+                local title = getText(tk)
+                if name == "WasTaughtSkill" and data.WasTaughtLast then
+                    title = title .. " (" .. getText("IGUI_perks_" .. tostring(data.WasTaughtLast)) .. ")"
+                end
+                out[#out + 1] = { key = "LS:" .. name, level = lvl, gbn = (rec.Alignment == "Bad") and 2 or 1,
+                    tex = moodlePicture(file, size), name = title, desc = getText(dk) }
+            end
+        end
+    end
+end
+
+-- True while ZeD shows them (the mod's own then hide)
+function L.moodlesInZeD()
+    local M = ZeD.Moodles
+    return M and M.extrasShown and M.extrasShown(0) == true or false
+end
+
+-- The mod's elements, one per moodle (newest per name): hidden while ZeD shows the moodles, back when it does not
+L._moodleEls = {}
+local function wrapMoodles()
+    if not (LSMoodleManager and LSMoodleManager.newType) or LSMoodleManager._zedWrapped then return end
+    local orig = LSMoodleManager.newType
+    LSMoodleManager.newType = function(player, name)
+        local el = orig(player, name)
+        if type(el) == "table" then
+            local r, u = el.render, el.update
+            el.render = function(self) if L.moodlesInZeD() then return end return r(self) end
+            el.update = function(self)
+                if L.moodlesInZeD() then if self:isVisible() then self:setVisible(false) end return end
+                return u(self)
+            end
+            L._moodleEls[name] = el
+        end
+        return el
+    end
+    LSMoodleManager._zedWrapped = true
+end
+pcall(require, "LSMoodleManager")
+wrapMoodles()
+
+function L.moodleTick()
+    local inZeD = L.moodlesInZeD()
+    for _, el in pairs(L._moodleEls) do
+        if inZeD then
+            if el:isVisible() then el:setVisible(false) end
+        elseif not el:isVisible() and (ISUIHandler == nil or ISUIHandler.allUIVisible ~= false)
+            and not (MainScreen and MainScreen.instance and MainScreen.instance:isVisible()) then
+            el:setVisible(true)                                -- (as the mod's own update shows it)
+        end
+    end
+end
+if Events and Events.OnTick then Events.OnTick.Add(function() pcall(L.moodleTick) end) end
+
+pcall(require, "ZeD/ZeD_Moodles")
+if ZeD.Moodles and ZeD.Moodles.addExtra then
+    ZeD.Moodles.addExtra({ id = MOD_ID, list = L.listMoodles })
+end
+
+-- ---------------------------------------------------------------------------
 -- The mod's note (LSNote, top right): its size as with the game alone
 -- ---------------------------------------------------------------------------
 -- (Hermit, Dec 3 2026: "Fit the note".) The note measures and draws its words in the game's small type, and ZeD's

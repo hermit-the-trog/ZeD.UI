@@ -37,6 +37,9 @@
 -- shows from level 3; the hover text is drawn to the LEFT of the column; no
 -- chevrons and no pulse are drawn.
 --
+-- A mod with moodles of its own (not the game's) hands them to ZeD with M.addExtra: they show after the game's in
+-- the same column, row or columns, with the same balloon and notices (punch 284, Dec 3 2026: Lifestyle: Hobbies).
+--
 -- Another mod that draws the moodles itself in place of the game's column (it
 -- takes MoodlesUI off the screen and puts a panel of its own there, as Moodle
 -- Quarters does: ModSupport/moodle_quarters.lua) says so with M.setStandIn.
@@ -150,6 +153,35 @@ function M.standIn(playerNum)
     if not standIn or not standIn.drawing then return nil end
     if safe(standIn.drawing, playerNum or 0) then return standIn end
     return nil
+end
+
+-- Extra moodles: another mod's own moodles (not the game's MoodleType), shown in ZeD's column, row or columns
+-- after the game's, with ZeD's balloon and notices, as if they were the game's (punch 284: Lifestyle: Hobbies).
+-- spec = { id = "<mod id>",
+--          list = function(player, playerNum, size, out) ... end }   -- appends its lit moodles to out, each
+--   { key = "<unique, the mod's>", level = 1..4, gbn = 0 / 1 / 2, tex = <Texture, drawn at the slot's size>,
+--     name = "<the title>", desc = "<the line>" }
+-- The mod hides its own drawing while M.extrasShown(playerNum) is true. While a stand-in draws, extras are not
+-- asked for (that mod's panel is the moodles then), and the mod's own drawing stays.
+local extras = {}
+--- Add or replace (by id) an extra moodles source
+function M.addExtra(spec)
+    if type(spec) ~= "table" or not spec.id or type(spec.list) ~= "function" then return end
+    for i, e in ipairs(extras) do if e.id == spec.id then extras[i] = spec; return end end
+    extras[#extras + 1] = spec
+end
+local function appendExtras(p, pn, size, out)
+    for _, e in ipairs(extras) do
+        local ok, err = pcall(e.list, p, pn, size, out)
+        if not ok and ZeD.logOnce then ZeD.logOnce("moodle extras " .. tostring(e.id), err) end
+    end
+end
+--- True while ZeD shows the extra moodles for this player (its layer is shown, no stand-in, not safe mode)
+function M.extrasShown(playerNum)
+    local L = M._layers and M._layers[playerNum or 0]
+    if not (L and L._show and L._mode) then return false end
+    if ZeD.Safe and ZeD.Safe.on("moodles") then return false end
+    return M.standIn(playerNum or 0) == nil
 end
 
 -- The moodles that are on, in the given order, filled into out (emptied first) with entry tables from
@@ -302,7 +334,11 @@ function ZeD_MoodleLayer:_activeList(p)
     if at and p == self._actP and order == self._actOrder and now >= at and now - at < ACTIVE_MS then return list end
     self._actP, self._actOrder, self._actAt = p, order, now
     hlc.have = false                       -- the highlight colours are read again with the list (Options apply them in play)
-    return fillActive(p:getMoodles(), order, list, self._actPool)
+    fillActive(p:getMoodles(), order, list, self._actPool)
+    -- the game's moodles are the first _nGame; another mod's extra moodles follow them (not under a stand-in)
+    self._nGame = #list
+    if not si and extras[1] then appendExtras(p, self.playerNum, self._size or M.size(), list) end
+    return list
 end
 
 function ZeD_MoodleLayer:_place()
@@ -456,6 +492,8 @@ function ZeD_MoodleLayer:_drawMoodle(m, x, y)
     local r, g, b = M.backing(m)
     if bg then self:drawTexture(bg, x, y, 1, r, g, b) end
     if ring then self:drawTexture(ring, x, y, 1, 1, 1, 1) end
+    -- (an extra moodle: its own picture, drawn at the slot's size as its mod draws it)
+    if m.tex then self:drawTextureScaled(m.tex, x, y, size, size, 1, 1, 1, 1); return end
     local icon = tex(size, m.art)
     if icon then
         local off = math.ceil((size - icon:getWidth()) / 2)
@@ -464,9 +502,10 @@ function ZeD_MoodleLayer:_drawMoodle(m, x, y)
 end
 
 -- The copy, as vanilla draws it: backing, outline, icon; wiggle on a change
-function ZeD_MoodleLayer:_drawRow()
+function ZeD_MoodleLayer:_drawRow(from)
     local size = self._size
     local list = self._list
+    from = from or 1
     local frac = (UIManager.getMillisSinceLastRender and UIManager.getMillisSinceLastRender() or 33.3) / 33.3
     self._step = self._step + 0.8 * frac
     local seen = self._seen                                -- (reused, emptied every frame)
@@ -479,8 +518,10 @@ function ZeD_MoodleLayer:_drawRow()
         if w.level ~= m.level then w.level = m.level; w.osc = 1 end
         if w.osc > 0.01 then w.osc = w.osc - w.osc * 0.04 * frac else w.osc = 0 end
         -- (the row's slot, or a column's slot when the stack runs in columns, QA B9-1; the wiggle is sideways)
-        local sx, sy = self:_slotXY(i)
-        self:_drawMoodle(m, sx + math.floor(math.sin(self._step) * 15.6 * w.osc), sy)
+        if i >= from then
+            local sx, sy = self:_slotXY(i)
+            self:_drawMoodle(m, sx + math.floor(math.sin(self._step) * 15.6 * w.osc), sy)
+        end
     end
     -- forget the moodles that went away: one that comes back starts over like a new one,
     -- still until its level next changes
@@ -509,8 +550,8 @@ function ZeD_MoodleLayer:_drawChipRaw(m, idx, on, ox, oy)
     if not md then return end
     local Bb, P = ZeD.Bubbles, ZeD.Px
     if not (Bb and Bb.cloudBody and P) then return end
-    local name = safe(md.getMoodleDisplayString, md, m.type) or ""
-    local desc = safe(md.getMoodleDescriptionString, md, m.type) or ""
+    local name = m.name or safe(md.getMoodleDisplayString, md, m.type) or ""        -- (an extra moodle brings its own)
+    local desc = m.desc or safe(md.getMoodleDescriptionString, md, m.type) or ""
     -- the over-head bubble's pixel art at the screen's whole zoom k; this cloud is taller than the one over
     -- the head, so its corners round in proportion (a third of its height) and its trail is drawn at 2k
     local k = P.k((ZeD.Scale and ZeD.Scale.root and ZeD.Scale.root()) or 1)
@@ -621,7 +662,11 @@ function ZeD_MoodleLayer:prerender()
     self._held = nil
     -- (a stand-in draws the row itself, at M.rect)
     -- (and in columns: the game's column is out of sight then, QA B9-1)
-    if self._show and (self._mode == "bottom" or (self._cols or 1) > 1) and not M.standIn(self.playerNum) then self:_drawRow() end
+    if self._show and not M.standIn(self.playerNum) then
+        if self._mode == "bottom" or (self._cols or 1) > 1 then self:_drawRow()
+        -- one column: the game's column draws its own; ZeD draws the extra moodles in the slots under it
+        elseif #(self._list or {}) > (self._nGame or 0) then self:_drawRow((self._nGame or 0) + 1) end
+    end
 end
 
 -- A press on the strip leaves the layer where it is (ISUIElement's onFocus brings a top-level panel to
@@ -663,8 +708,8 @@ function ZeD_MoodleLayer:_drawBalloon(m, idx, on, ox, oy)
     local p = self:player()
     local md = p and p:getMoodles()
     if not (md and ZeD.Balloon) then return end
-    local name = safe(md.getMoodleDisplayString, md, m.type) or ""
-    local desc = safe(md.getMoodleDescriptionString, md, m.type) or ""
+    local name = m.name or safe(md.getMoodleDisplayString, md, m.type) or ""        -- (an extra moodle brings its own)
+    local desc = m.desc or safe(md.getMoodleDescriptionString, md, m.type) or ""
     local c = self._bc
     if not c or c.title ~= name or self._bcDesc ~= desc then
         c = { kind = "rich", title = name, lines = (desc ~= "") and { desc } or nil }
