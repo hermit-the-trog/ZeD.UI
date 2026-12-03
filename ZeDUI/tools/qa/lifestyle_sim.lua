@@ -104,6 +104,65 @@ check("the power axe: tree damage from the item", ga["Tree Dmg"] == "40 / 250", 
 check("the power axe: a full tank", ga["Fuel"] == "100%", ga["Fuel"])
 check("the card section is registered", ZeD.ItemCard and ZeD.ItemCard._sec and ZeD.ItemCard._sec.lifestyle_gadget ~= nil)
 
+-- the note: sized by the mod's steps in the type it is given (here 1 px a letter with the game's type, 1.6 with ZeD's)
+local function mx(k) return function(_, s) return math.floor(#s * k) end end
+local function my(_, s) local n = 1; for _ in s:gmatch("<LINE>") do n = n + 1 end; return n * 20 end
+local long = string.rep("a", 400)
+local w1, h1, a1 = LS.noteSize("game", long, 300, 50, true, mx(1), my)
+local w2, h2, a2 = LS.noteSize("zed", long, 300, 50, true, mx(1.6), my)
+check("the note: the game's type takes the second step", w1 == 370 and a1 == 70, w1)
+check("the note: a wider type takes a wider step", w2 > w1 and w2 <= 700 and a2 == w2 - 300, w2)
+local w3 = LS.noteSize("zed", "short", 300, 50, true, mx(1.6), my)
+check("the note: short words keep the note's own width", w3 == 300, w3)
+local _, h4 = LS.noteSize("zed", "a<LINE>b<LINE>c", 300, 50, false, mx(1), my)
+check("the note: three lines grow it to their height", h4 == 70, h4)
+-- fitNote: ZeD's F5 type, the x moved by the widening, under the corner watch when they overlap
+ZeD.T = { fontF5 = "F5", px = function(n) return n end }
+getTextManager = function() return { MeasureStringX = function(_, f, s) return #s end, MeasureStringY = function() return 20 end } end
+local watch = { _belt = false, getIsVisible = function() return true end, getHeight = function() return 150 end,
+    getWidth = function() return 200 end, getAbsoluteX = function() return 1080 end, getAbsoluteY = function() return 0 end }
+ZeD.Watch = { getInstance = function() return watch end }
+local note = { x = 880, y = 110, width = 300, height = 50 }
+LS.fitNote(note, 880, 110, 300, 50, { nil, long })
+check("the note: drawn in ZeD's F5 type", note.font == "F5")
+check("the note: moved left by what it grew", note.x == 880 - (note.width - 300), note.x)
+check("the note: starts under the watch it would touch", note.y == 160, note.y)
+watch.getAbsoluteX = function() return 1300 end
+local note2 = { x = 880, y = 110 }
+LS.fitNote(note2, 880, 110, 300, 50, { nil, "short" })
+check("the note: stays where it is clear of the watch", note2.y == 110, note2.y)
+watch._belt = true; watch.getAbsoluteX = function() return 1080 end
+local note3 = { x = 880, y = 110 }
+LS.fitNote(note3, 880, 110, 300, 50, { nil, "short" })
+check("the note: a watch on the belt is not in the corner", note3.y == 110, note3.y)
+
+-- the main menu: the bubbles added again over the desk once, and shown only on the desk's main view
+local order = {}
+local function el(name) local e = { javaObject = {}, vis = true, name = name }
+    function e:isVisible() return self.vis end; function e:setVisible(v) self.vis = v end; return e end
+local m = { inGame = false }
+for _, k in ipairs(LS.MENU_PARTS) do m[k] = el(k) end
+function m:removeChild(e) order[#order + 1] = "-" .. e.name end
+function m:addChild(e) order[#order + 1] = "+" .. e.name end
+local root = el("desk")
+MainScreen = { instance = m }
+ZeD.MainMenu = { root = root, view = "main", isUp = function() return true end }
+LS.menuFrame()
+check("the menu: every part added again over the desk", #order == #LS.MENU_PARTS * 2 and order[2] == "+bubble_music"
+    and order[#order] == "+LSMenuScreenshot2", table.concat(order, " "))
+LS.menuFrame()
+check("the menu: only once for a desk", #order == #LS.MENU_PARTS * 2, #order)
+check("the menu: the bubbles show on the desk's main view", m.bubble_art.vis)
+ZeD.MainMenu.view = "mods"
+LS.menuFrame()
+check("the menu: the bubbles hide while a desk window is open", not m.bubble_art.vis and not m.bubble_disco.vis)
+ZeD.MainMenu.view = "main"
+LS.menuFrame()
+check("the menu: back on the main view they show again", m.bubble_art.vis)
+m.inGame = true; ZeD.MainMenu.view = "mods"
+LS.menuFrame()
+check("the menu: in a game the mod's own rule stands", m.bubble_art.vis)
+
 -- every action the mod itself derives (its TimedActions folder, when given) that shows a bar has words
 if MOD_TA then
     local p = io.popen('dir /b "' .. MOD_TA:gsub("/", "\\") .. '\\*.lua" 2>nul') or io.popen('ls "' .. MOD_TA .. '"')

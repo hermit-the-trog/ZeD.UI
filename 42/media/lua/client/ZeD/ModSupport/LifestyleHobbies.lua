@@ -10,6 +10,9 @@
 --     open-ended ones (practicing, dancing, meditating, the workbench) showed WORKING with the time so far. Each gets
 --     words: ZeD's own (translated) where the game has the same kind of action, the rest in English, as the bar names
 --     any mod's action that has no words of its own.
+--   * The Skills tab hides a Lifestyle skill switched off in the sandbox; a gadget's stats go on ZeD's item card.
+--   * The mod's note keeps its size from the game alone, and the main menu's bubbles show over ZeD's desk
+--     (Hermit's calls, Dec 3 2026).
 --
 -- ModSupport/<mod id>.lua returns at once unless that mod is on.
 -- ============================================================================
@@ -190,3 +193,123 @@ pcall(require, "ZeD/SkillsTab")
 ZeD.SkillsTab = ZeD.SkillsTab or {}
 ZeD.SkillsTab.hideHooks = ZeD.SkillsTab.hideHooks or {}
 table.insert(ZeD.SkillsTab.hideHooks, L.skillOff)
+
+-- ---------------------------------------------------------------------------
+-- The mod's note (LSNote, top right): its size as with the game alone
+-- ---------------------------------------------------------------------------
+-- (Hermit, Dec 3 2026: "Fit the note".) The note measures and draws its words in the game's small type, and ZeD's
+-- fonts.txt puts ZeD's wide Fira Mono Bold in that slot, so the note grew to its widest step and wrapped onto more
+-- lines (QA, 4K: 700x378 with ZeD, 560x223 alone). Here it takes ZeD's narrowest content type, Fira Sans
+-- Condensed (the F5 role, in the player's text size), and is sized again by the mod's own steps with it. It also
+-- starts under ZeD's corner watch when the two would touch (QA, 1280x800: its buttons ran into the watch).
+L.NOTE_STAGES = {   -- (LSNote.new's: lines the longest line may wrap to, the least text width, the most note width)
+    { 1, 260, 360 }, { 2, 300, 460 }, { 3, 340, 560 }, { 4, 380, 700 },
+}
+
+local function noteLines(text)
+    if LSUtil and LSUtil.splitLiteral then
+        local ok, t = pcall(LSUtil.splitLiteral, text, "<LINE>")
+        if ok and type(t) == "table" then return t end
+    end
+    local t = {}
+    for line in (text .. "<LINE>"):gmatch("(.-)<LINE>") do t[#t + 1] = line end
+    return t
+end
+
+-- The note's width, height and how far it moved left, for text in font (LSNote.new's rule, with ZeD's type)
+function L.noteSize(font, text, w, h, hasTex, measureX, measureY)
+    text = tostring(text or "")
+    local spaceW = hasTex and 0 or 35
+    local largest = 0
+    for _, line in ipairs(noteLines(text)) do
+        local lw = measureX(font, line)
+        if lw > largest then largest = lw end
+    end
+    local panelW = w - (62 - spaceW)
+    local addW, step = 0, 10
+    if largest > panelW then
+        for _, st in ipairs(L.NOTE_STAGES) do
+            local need = math.ceil(largest / st[1])
+            local target = math.max(need, st[2])
+            while panelW < target and (w + addW + step) <= st[3] do
+                addW = addW + step
+                panelW = (w + addW) - (62 - spaceW)
+            end
+            if panelW >= need then break end
+        end
+    end
+    local textH = measureY(font, text)
+    if textH + 10 > h then h = textH + 10 end
+    return w + addW, h, addW, textH
+end
+
+-- The top of the screen the note may start at: under ZeD's corner watch when it would overlap it, else nil
+local function watchBottomOver(x, w)
+    local W = ZeD.Watch and ZeD.Watch.getInstance and ZeD.Watch.getInstance()
+    if not (W and W:getIsVisible() and W:getHeight() > 0 and not W._belt) then return nil end
+    local wx = W:getAbsoluteX()
+    if x + w <= wx or x >= wx + W:getWidth() then return nil end
+    return math.floor(W:getAbsoluteY() + W:getHeight() + ZeD.T.px(10))
+end
+
+function L.fitNote(o, x, y, w, h, args)
+    local T = ZeD.T
+    local font = T and T.fontF5
+    if not (o and font and type(args) == "table") then return end
+    local tm = getTextManager()
+    local nw, nh, addW, textH = L.noteSize(font, args[2], w, h, o.tileTex,
+        function(f, s) return tm:MeasureStringX(f, s) end, function(f, s) return tm:MeasureStringY(f, s) end)
+    o.font = font
+    o.x, o.width, o.height, o.textH = x - addW, nw, nh, textH
+    local top = watchBottomOver(o.x, nw)
+    if top and o.y < top then o.y = top end
+end
+
+local function wrapNote()
+    if not (LSNote and LSNote.new) or LSNote._zedFit then return end
+    local orig = LSNote.new
+    LSNote.new = function(self, x, y, w, h, args)
+        local o = orig(self, x, y, w, h, args)
+        local ok, err = pcall(L.fitNote, o, x, y, w, h, args)
+        if not ok then print("[ZeD] Lifestyle note: " .. tostring(err)) end
+        return o
+    end
+    LSNote._zedFit = true
+end
+pcall(require, "ISUI/LSNote")
+wrapNote()
+if not LSNote and Events and Events.OnGameStart then Events.OnGameStart.Add(wrapNote) end
+
+-- ---------------------------------------------------------------------------
+-- The main menu: the mod's bubbles over ZeD's desk
+-- ---------------------------------------------------------------------------
+-- (Hermit, Dec 3 2026: "Show them over the desk".) The mod puts four bubbles (music, disco, home, art) at the bottom
+-- right of the game's menu screen, and a framed picture that shows while one is pointed at. ZeD's desk is a child of
+-- the same screen added after them, so it covered them. Once the desk is there they are added again, so they draw
+-- after it (a child added last draws last), and they hide while one of the desk's windows is open, as they hide
+-- with the game's own screens.
+L.MENU_PARTS = { "bubble_music", "bubble_disco", "bubble_home", "bubble_art",
+    "LSMenuScreenshotFrame", "LSMenuScreenshot", "LSMenuScreenshot2" }
+L.BUBBLES = { "bubble_music", "bubble_disco", "bubble_home", "bubble_art" }
+
+function L.menuFrame()
+    local m = MainScreen and MainScreen.instance
+    local MM = ZeD.MainMenu
+    if not (m and MM and MM.isUp and MM.root and not m.inGame) then return end
+    local ok, up = pcall(MM.isUp, m)
+    if not (ok and up) then return end
+    -- over the desk, once for each desk (in the mod's order: the bubbles, then the picture over them)
+    if m._zedLSOver ~= MM.root then
+        for _, k in ipairs(L.MENU_PARTS) do
+            local e = m[k]
+            if e and e.javaObject then m:removeChild(e); m:addChild(e) end
+        end
+        m._zedLSOver = MM.root
+    end
+    local main = MM.view == "main" and MM.root:isVisible()
+    for _, k in ipairs(L.BUBBLES) do
+        local b = m[k]
+        if b and b:isVisible() ~= main then b:setVisible(main) end
+    end
+end
+if Events and Events.OnPreUIDraw then Events.OnPreUIDraw.Add(function() pcall(L.menuFrame) end) end
