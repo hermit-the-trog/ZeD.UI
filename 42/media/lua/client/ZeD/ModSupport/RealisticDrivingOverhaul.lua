@@ -77,7 +77,12 @@ function R.notify(ctx, id, gear)
     if E.last[key] and t - E.last[key] < (E.COOLDOWN_MS or 30000) then return false end
     local what, fix = E.text(id, gear)
     local text = tostring(what or "")
-    if fix and fix ~= "" then text = text .. " " .. tostring(fix) end
+    if fix and fix ~= "" then
+        -- (QA, Dec 2 2026: the mod's "what" has no closing stop in its box, where the two sit on their own lines; on one
+        -- line they ran together) a full stop between them unless it has one
+        if text ~= "" and not string.match(text, "[%.!%?:;]%s*$") then text = text .. "." end
+        text = text .. " " .. tostring(fix)
+    end
     local ok = pcall(ZeD.Messages.notice, R.head(), text, {
         key = "rdo explain " .. tostring(id),
         ms = E.SHOW_MS or 7000,

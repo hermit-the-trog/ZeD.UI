@@ -1180,8 +1180,11 @@ function ZeD_MessagesToasts:prerender()
     -- each toast's balloon: its head, then where it is from and what it says (the list's own order, oldest first)
     local items = {}
     for i, t in ipairs(list) do
-        -- (a bare notice, the survival guide's bubble: its head is its name already, so the text stands alone)
-        local body = t.bare and tostring(t.text or "") or (tostring(t.source or "") .. ((t.text and t.text ~= "") and (" | " .. t.text) or ""))
+        -- (a bare notice, the survival guide's bubble: its head is its name already, so the text stands alone; so does
+        -- any balloon whose head is where it is from, ZeD.Messages.notice's and the admin notes (QA, Dec 2 2026: Roadworthy's
+        -- tip read "Roadworthy", then "Roadworthy | You're in neutral..."))
+        local bare = t.bare or (t.source ~= nil and t.source == t.head)
+        local body = bare and tostring(t.text or "") or (tostring(t.source or "") .. ((t.text and t.text ~= "") and (" | " .. t.text) or ""))
         local lines, tw0 = Bb.noticeLines(t.head, body, t.long)
         items[i] = { lines = lines, tw = tw0, dot = (t.kind == "crit" and T.danger) or (t.kind == "info" and (T.info or T.accent)) or (T.warning or T.accent), source = t.source, toast = t }
     end

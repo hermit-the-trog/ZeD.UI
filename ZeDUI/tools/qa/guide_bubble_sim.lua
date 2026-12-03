@@ -369,7 +369,7 @@ local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a
 local win = slurp(CLIENT .. "ZeD_MessagesWindow.lua")
 check("source: a toast's click runs its run and drops it", string.find(win, "if t and t.run then", 1, true) and string.find(win, "MS.dropToast(t)", 1, true))
 check("source: a right-click dismisses a dismissable balloon", string.find(win, "function ZeD_MessagesToasts:onRightMouseDown", 1, true) and string.find(win, "b.toast.dismiss", 1, true))
-check("source: the bare long balloon", string.find(win, "t.bare and tostring(t.text or \"\")", 1, true) and string.find(win, "Bb.noticeLines(t.head, body, t.long)", 1, true))
+check("source: the bare long balloon", string.find(win, "local bare = t.bare or", 1, true) and string.find(win, "bare and tostring(t.text or \"\")", 1, true) and string.find(win, "Bb.noticeLines(t.head, body, t.long)", 1, true))
 check("source: the Open button on a notice with a run", string.find(win, "it.k == \"notice\" and it.run", 1, true) and string.find(win, "b.noticeRun", 1, true))
 local sg = slurp(CLIENT .. "ZeD_SurvivalGuide.lua")
 local a0 = string.find(sg, "local function onGameStart", 1, true)

@@ -25,6 +25,8 @@ local WORDS = {
     IGUI_RDO_Part_SparkPlugs = "Spark plugs", IGUI_RDO_Part_GlowPlugs = "Glow plugs",
     IGUI_RDO_Explain_NeutralGas = "The engine revs but the car doesn't move: it's in neutral.",
     IGUI_RDO_Explain_NeutralGas_Fix = "Press %1 to shift into first.",
+    IGUI_RDO_Explain_WrongGear = "You're in third, which isn't driving the wheels",
+    IGUI_RDO_Explain_WrongGear_Fix = "Shift into 1st with %1",
 }
 function getText(k, a1) local s = WORDS[k] or k; if a1 then s = string.gsub(s, "%%1", a1) end; return s end
 local clock = 100000
@@ -98,6 +100,13 @@ safe = false
 local w = RDO.Explain.notify
 R.install(); R.install()
 check("installing again wraps once", RDO.Explain.notify == w)
+
+-- (QA, Dec 2 2026) a "what" with no closing stop gets one before the fix
+ticks.WrongGear = true
+RDO.Explain.notify({ player = driver(0) }, "WrongGear")
+local wg = notices[#notices] or {}
+check("a tip whose first sentence has no stop: one put between them",
+    wg.text == "You're in third, which isn't driving the wheels. Shift into 1st with E", wg.text)
 
 -- Mechanics
 local MT = ZeD.MechanicsTab
