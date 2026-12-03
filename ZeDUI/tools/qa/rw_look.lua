@@ -210,9 +210,73 @@ step(60, function()
     local ok, err = pcall(function() ISVehicleMenu.onMechanic(p, S.v) end)
     check(ok, "Mechanics opens", tostring(err or ""))
 end)
-step(90, function()
+-- (the character walks to the car first, then the window opens: wait for it, up to 20 s)
+step(10, function()
     if not S.v then return end
+    S.mt0 = S.mt0 or getTimestampMs()
+    local up = false
+    pcall(function()
+        if Z then
+            local w = ZeD_WorldWindow.getWindow(pn)
+            up = ZeD_WorldWindow.isOpen(pn) and w ~= nil and w._activeTab == "vehicle"   -- (ZeD's Mechanics tab id)
+        else
+            local ui = getPlayerMechanicsUI(pn)
+            up = ui ~= nil and ui:isVisible()
+        end
+    end)
+    if not up and getTimestampMs() - S.mt0 < 20000 then return "wait" end
+    check(up, "the Mechanics window is up", math.floor((getTimestampMs() - S.mt0) / 1000) .. " s")
+end)
+step(60, function()
+    if not S.v then return end
+    pcall(function()
+        if not Z then
+            local ui = getPlayerMechanicsUI(pn)
+            for _, lst in ipairs({ ui.listbox, ui.bodyworklist }) do
+                if lst and lst.items then
+                    for _, it in ipairs(lst.items) do
+                        local part = it.item and it.item.part
+                        local id = part and part:getId()
+                        if id == "RDO_Radiator" or id == "RDO_Ignition" or id == "GasTank" then say("5. the game's row " .. id .. ": " .. tostring(it.text)) end
+                    end
+                end
+            end
+        end
+    end)
+    say("5. the plugs part's own name (what a list shows without Roadworthy's rename): " .. tostring(getText("IGUI_VehiclePartRDO_Ignition"))
+        .. "; Roadworthy's name: " .. tostring(RDO.MaintUI and RDO.MaintUI.plugsName and RDO.MaintUI.plugsName(S.v)))
     shot("mechanics")
+end)
+-- the radiator picked: the game's list scrolled to its row (Roadworthy draws "95% Remaining" there), ZeD's card for it
+step(10, function()
+    if not S.v then return end
+    local picked = false
+    pcall(function()
+        if Z then
+            local w = ZeD_WorldWindow.getWindow(pn)
+            if w and w._mech then w._mech.card = "RDO_Radiator"; picked = true end
+        else
+            local ui = getPlayerMechanicsUI(pn)
+            for _, lst in ipairs({ ui.listbox, ui.bodyworklist }) do
+                if lst and lst.items then
+                    for i, it in ipairs(lst.items) do
+                        local part = it.item and it.item.part
+                        if part and part:getId() == "RDO_Radiator" then
+                            lst.selected = i; picked = true
+                            if lst.ensureVisible then lst:ensureVisible(i) end
+                        end
+                    end
+                end
+            end
+        end
+    end)
+    check(picked, "the radiator is picked in Mechanics")
+end)
+step(60, function()
+    if not S.v then return end
+    local rad = S.v:getPartById("RDO_Radiator")
+    if rad then say("5. the radiator holds " .. tostring(rad:getContainerContentAmount()) .. " of " .. tostring(rad:getContainerCapacity())) end
+    shot("mechanics_radiator")
 end)
 -- 6. the part menus
 for _, pid in ipairs({ "Engine", "RDO_Radiator", "GasTank" }) do
