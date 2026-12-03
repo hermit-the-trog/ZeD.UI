@@ -136,8 +136,13 @@ def main():
         p = b + "_"
         rows = P.SEAT_ROWS.get(b, ("front",))
         for pid, n in P.EXTRA_PARTS.items():
-            want = not n.startswith("seat_") or n.split("_")[1] in rows
+            if n in ("trunk", "trailer", "trunk_lid"): continue       # the game's own pieces, on the bodies that have them
+            if n.startswith("seat_"): want = n.split("_")[1] in rows
+            elif n == "lightbar": want = b in P.LIGHTBAR
+            elif "_middle_" in n: want = b in P.MIDDLE_SIDES or (n.startswith("window_") and b in ("suv", "stationwagon"))   # (the game's own middle windows)
+            else: want = True
             check((p + n in layers) == want, f"{b}: {pid} {'has' if want else 'has no'} layer ({n})")
+        check(p + "window_rear_windshield" in layers, f"{b}: has rear glass (the pickup's is drawn here)")
         core = cores.get(p)
         check(core is not None, f"{b}: has its figure without the Roadworthy column")
         if core:

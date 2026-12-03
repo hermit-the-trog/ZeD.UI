@@ -452,6 +452,8 @@ def build(body, out):
     to_sides(out_layers, layers, lines)
     if "rows" in LAYOUT:                 # the cars (Every part a spot, Dec 2 2026)
         add_rdo_column(out_layers)
+        add_rear_glass(out_layers)
+        add_middle_sides(out_layers, body)
         add_cabin(out_layers, body)
         add_trunk_lid(out_layers)
         add_taillights(out_layers)
@@ -927,7 +929,16 @@ EXTRA_PARTS = {"RDO_Radiator": "rdo_radiator", "RDO_DriveBelt": "rdo_drivebelt",
                "HeadlightRearLeft": "taillight_left", "HeadlightRearRight": "taillight_right",
                "SeatFrontLeft": "seat_front_left", "SeatFrontRight": "seat_front_right",
                "SeatMiddleLeft": "seat_middle_left", "SeatMiddleRight": "seat_middle_right",
-               "SeatRearLeft": "seat_rear_left", "SeatRearRight": "seat_rear_right"}
+               "SeatRearLeft": "seat_rear_left", "SeatRearRight": "seat_rear_right",
+               # (QA, Dec 2 2026: the pickup's bed and the utility trailer's showed as a blank; an audit of every vehicle's
+               # parts against the layers found the rest) names the game's overlay does not know, for pieces drawn already
+               "TruckBedOpen": "trunk", "TrailerTrunk": "trailer", "TrunkDoorOpened": "trunk_lid", "DoorRear": "trunkdoor",
+               # and pieces drawn here: the vans' sliding doors and their windows, the light bar on the roof
+               "DoorMiddleLeft": "door_middle_left", "DoorMiddleRight": "door_middle_right",
+               "WindowMiddleLeft": "window_middle_left", "WindowMiddleRight": "window_middle_right",
+               "lightbar": "lightbar"}
+LIGHTBAR = ("4door", "truck", "van")   # the bodies of the police, sheriff, fire and ambulance vehicles
+MIDDLE_SIDES = ("van",)                # the bodies with a sliding door each side (the shuttle vans)
 
 
 def seat(w, h):
@@ -967,6 +978,46 @@ def add_rdo_column(out_layers):
         put(out_layers, n, rows, half_up(cx - w / 2.0), half_up(yc - h / 2.0))
 
 
+def add_rear_glass(out_layers):
+    """the pickup's cab has back glass (WindshieldRear) and the game's overlay none: two rows of glass across the back
+    of the cab, just in front of the bed"""
+    if "window_rear_windshield" in out_layers or "window_windshield" not in out_layers or "trunk" not in out_layers:
+        return
+    bm = out_layers["base"][1]
+    ty0 = box(out_layers["trunk"][1])[0]
+    fl, fr = out_layers.get("window_front_left"), out_layers.get("window_front_right")
+    if not (fl and fr): return
+    x0, x1 = box(fl[1])[3] + 2, box(fr[1])[2] - 2
+    m = np.zeros_like(bm)
+    m[ty0 - 4:ty0 - 1, x0:x1] = True
+    m &= bm
+    if not m.any(): return
+    out_layers["window_rear_windshield"] = (glass(m), m)
+
+
+def add_middle_sides(out_layers, body):
+    """a van's sliding doors and their windows: the front door and its window again, one door's length further back"""
+    if body not in MIDDLE_SIDES: return
+    car = np.zeros_like(out_layers["base"][1])
+    for n, (t, m) in out_layers.items():
+        if not n.startswith(("rdo_", "brake_", "suspension_", "engine", "battery", "gastank", "muffler")): car |= m
+    car = ndi.binary_fill_holes(car)
+    for side in ("left", "right"):
+        d, w = out_layers.get("door_front_" + side), out_layers.get("window_front_" + side)
+        if not d: continue
+        y0, y1, x0, x1 = box(d[1])
+        dy = (y1 - y0) + 2
+        for src, n, fn in ((d, "door_middle_" + side, panel), (w, "window_middle_" + side, glass)):
+            if not src: continue
+            m = np.zeros_like(src[1]); m[dy:] = src[1][:-dy]
+            m &= car
+            taken = np.zeros_like(m)
+            for k, (t2, m2) in out_layers.items():
+                if k.startswith(("wheel_", "door_", "window_")): taken |= m2
+            m &= ~taken
+            if m.any(): out_layers[n] = (fn(m), m)
+
+
 def add_cabin(out_layers, body):
     if "window_windshield" not in out_layers: return
     bm = out_layers["base"][1]
@@ -990,10 +1041,18 @@ def add_cabin(out_layers, body):
     rx0 = half_up(mid - len(RADIO[0]) / 2.0)
     put(out_layers, "heater", HEATER, rx0 - 1 - len(HEATER[0]), dy)
     put(out_layers, "glovebox", GLOVEBOX, rx0 + len(RADIO[0]) + 1, dy)
+    sy0 = dy + len(RADIO) + 2
+    if body in LIGHTBAR:
+        # the light bar across the roof behind the dash (its lenses, lit and shaded in turn), the seats behind it
+        lw = W - 6
+        lens = ("SSkk" * lw)[:lw - 2]
+        put(out_layers, "lightbar", ["." + "o" * (lw - 2) + ".", "o" + lens + "o", "." + "o" * (lw - 2) + "."],
+            half_up(mid - lw / 2.0), sy0 - 1)
+        sy0 += 3
     # the seats: two to a row, a 2-cell aisle between them, the rows from the front with LEGROOM between them (what
     # is left behind the last row is the cargo floor of a wagon, an SUV or a van), closer if the cabin is short
     rows = SEAT_ROWS.get(body, ("front",))
-    sy0, sy1 = dy + len(RADIO) + 2, cy1 - 1
+    sy1 = cy1 - 1
     aisle = 2
     sw = min(16, (W - aisle - 4) // 2)
     gap = 3
