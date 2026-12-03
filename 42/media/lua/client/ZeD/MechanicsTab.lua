@@ -1305,7 +1305,13 @@ end
 partImgs = function(props, id)
     local OV = ISCarMechanicsOverlay
     local pp = (props and props.PartList and props.PartList[id]) or (OV and OV.PartList and OV.PartList[id])
-    if not pp or not pp.img then return nil end
+    if not pp or not pp.img then
+        -- (Every part a spot, Dec 2 2026) the parts the game's overlay has no picture for (the dash, the seats, the
+        -- trunk lid, the taillights, Roadworthy's five): ZeD's own layer for each, MechFigs.parts
+        local F = ZeD.MechFigs
+        local own = F and F.parts and F.parts[id]
+        return own and { own } or nil
+    end
     if pp.multipleImg then return pp.img end
     return { pp.img }
 end
@@ -1319,6 +1325,17 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
     local F = ZeD.MechFigs
     local U = prefix and F and F.unions and F.unions[prefix]
     if not U then return fh end
+    -- (Every part a spot, Dec 2 2026) the Roadworthy column stands outside the left one; a car without the mod's
+    -- parts is centred without it (MechFigs.cores), so it looks as it did. The zoom below still fits the widest
+    -- figure with the column, so it is the same for both.
+    if F.cores and F.cores[prefix] then
+        local rdo = false
+        for _, p in ipairs(parts) do
+            local own = F.parts and F.parts[p.id]
+            if own and string.sub(own, 1, 4) == "rdo_" then rdo = true; break end
+        end
+        if not rdo then U = F.cores[prefix] end
+    end
     -- (Car parts to the sides, Nov 22 2026) every part now stands beside the car, so each figure is only the
     -- car's height. One zoom for every body shape, fitted to the biggest figure (so a trailer and a car keep
     -- their sizes and the summary below does not jump between vehicles), in whole screen pixels per art

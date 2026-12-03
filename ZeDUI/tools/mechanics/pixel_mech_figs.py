@@ -448,7 +448,13 @@ def build(body, out):
         detail = m & lines & ndi.binary_erosion(m) & icon        # only the callout icons: the leaders cross the panels
         out_layers[n] = (np.where(detail, 70, tt), m)
     redraw_callouts(out_layers)          # the drawn parts (Nov 23 2026)
+    LAYOUT.clear()
     to_sides(out_layers, layers, lines)
+    if "rows" in LAYOUT:                 # the cars (Every part a spot, Dec 2 2026)
+        add_rdo_column(out_layers)
+        add_cabin(out_layers, body)
+        add_trunk_lid(out_layers)
+        add_taillights(out_layers)
     return save_layers(body, out, out_layers)
 
 
@@ -732,7 +738,8 @@ ROWS = [("suspension_front_left", "suspension_front_right"), ("brake_front_left"
         ("engine", "gastank"), ("battery", "muffler"),
         ("suspension_rear_left", "suspension_rear_right"), ("brake_rear_left", "brake_rear_right")]
 TURN = {n: turn for n, side, turn in MOVE}
-PADX = 24        # cells added each side of the overlay canvas: the columns may stand past its edges
+PADX = 48        # cells added each side of the overlay canvas: the columns may stand past its edges (24 before the
+                 # Roadworthy column, Dec 2 2026)
 CLEAR = 6        # cells between a column and the car body (4 before the director's spacing note)
 
 
@@ -780,6 +787,266 @@ def to_sides(out_layers, layers, lines):
             out_layers[n] = (nt, nm)
         y += h_row + gap
     print(f"  columns {cw} wide, {CLEAR} off the body; rows {rh}, gap {gap:.1f}")
+    # (Every part a spot, Dec 2 2026) where the rows came out and where the left column's parts start, for the
+    # Roadworthy column beside it (add_rdo_column)
+    LAYOUT["rows"] = []
+    y = car_y0 + gap
+    for h_row in rh:
+        LAYOUT["rows"].append(y + h_row / 2.0)
+        y += h_row + gap
+    LAYOUT["left_x0"] = min(int(np.nonzero(out_layers[n][1])[1].min()) for pair in rows for n in pair[:1] if n in out_layers)
+    LAYOUT["car"] = (car_y0, car_y1, car_x0, car_x1)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Every part a spot (Dec 2 2026; the director, on Roadworthy's parts missing from the figure: "Find a spot for anything
+# missing. It looks like there's room to add a new column."). The Mechanics list had parts with no picture in the game's
+# overlay, so nothing lit for them on the figure: the dash parts (heater, radio, glove box), the seats, the trunk lid,
+# the taillights, and with Roadworthy (RealisticDrivingOverhaul) its five service parts. Each gets a layer here:
+#   the Roadworthy column  a third column, outside the left one, on the same six-row rhythm: the radiator by the front
+#                          spring, the drive belt by the front brake, the plugs by the engine, the air filter by the
+#                          battery, the oil filter by the rear spring. Its layers are named rdo_*; the figure leaves
+#                          them out of its centring (MechFigs cores) on a car without the mod's parts, so a car
+#                          without Roadworthy looks as it did.
+#   the cabin              the seats, drawn from above (the cushion, the backrest at its rear), in the rows that body's
+#                          vehicles have (SEAT_ROWS: the vans' rows of three come from the shuttle vans), and the dash
+#                          under the windshield: the heater at the left, the radio in the middle, the glove box at the
+#                          passenger's side.
+#   the trunk lid          the back strip of the trunk piece (a pickup's tailgate, a car's lid where it latches); the
+#                          rest of the trunk piece stays the trunk (TruckBed).
+#   the taillights         the headlights' shapes at the car's back corners.
+# MechFigs.parts names the layer for each of these part ids (the game's own PartList has none for them).
+# ---------------------------------------------------------------------------------------------------------------
+LAYOUT = {}
+RADIATOR = [
+    "......oooo......",
+    "......orro......",
+    "oooooooooooooooo",
+    "oaaaaaaaaaaaaaao",
+    "oooooooooooooooo",
+    "ofkfkfkfkfkfkfko",
+    "ofkfkfkfkfkfkfko",
+    "ofkfkfkfkfkfkfko",
+    "ofkfkfkfkfkfkfko",
+    "ofkfkfkfkfkfkfko",
+    "ofkfkfkfkfkfkfko",
+    "oooooooooooooooo",
+    "oaaaaaaaaaaaaaao",
+    "ooooooooooooqqoo",
+    "............oqo.",
+    "............ooo.",
+]
+BELT = [
+    "....oooo........",
+    "..oobbbbooo.....",
+    ".obboooobbbooo..",
+    ".oboeeeeoooobbo.",
+    "oboeeeeeeo.ooobo",
+    "oboeeeeeeo.oeobo",
+    "oboeeeDeeo.oDobo",
+    "oboeeeeeeo.ooobo",
+    ".oboeeeeoooobbo.",
+    ".obboooobbbooo..",
+    "..oobbbbooo.....",
+    "....oooo........",
+]
+PLUGS = [
+    ".ooo..ooo..ooo.",
+    ".oto..oto..oto.",
+    "oaaaooaaaooaaao",
+    "oaSaooaSaooaSao",
+    "oaSaooaSaooaSao",
+    "oaaaooaaaooaaao",
+    "ommmoommmoommmo",
+    "ohhhoohhhoohhho",
+    "ommmoommmoommmo",
+    ".ozo..ozo..ozo.",
+    ".oko..oko..oko.",
+    ".ozo..ozo..ozo.",
+    ".oko..oko..oko.",
+    "..o....o....o..",
+]
+AIRFILTER = [
+    "......oooo....",
+    "......olllo...",
+    "...oooooooooo.",
+    "..oaaaaaaaaaao",
+    "..oooooooooooo",
+    "oooSkSkSkSkSko",
+    "oqqfkfkfkfkfko",
+    "oqqfkfkfkfkfko",
+    "oooooooooooooo",
+    "..oppppppppppo",
+    "...oooooooooo.",
+]
+OILFILTER = [
+    "..oooooooo..",
+    ".oSkSkSkSkSo",
+    ".oSkSkSkSkSo",
+    "oooooooooooo",
+    "ofSffffffzfo",
+    "ofSyyyyyyzfo",
+    "ofSyddddyzfo",
+    "ofSyyyyyyzfo",
+    "ofSffffffzfo",
+    "ofSffffffzfo",
+    "oooooooooooo",
+    ".ommmmmmmmmo",
+    "..oooooooo..",
+]
+HEATER = [                 # the heater's vents and its fan knob
+    "oooooooo",
+    "okfkfoeo",
+    "okfkfoDo",
+    "oooooooo",
+]
+RADIO = [                  # the radio's dial window and its two knobs
+    "ooooooooo",
+    "oeoSyyoeo",
+    "oDoyyyoDo",
+    "ooooooooo",
+]
+GLOVEBOX = [               # the glove box's lid and its latch
+    "oooooooo",
+    "offfffmo",
+    "offfffmo",
+    "oooooooo",
+]
+TONES["b"] = (205, 235, 170)   # the drive belt
+RDO_COL = [("rdo_radiator", RADIATOR), ("rdo_drivebelt", BELT), ("rdo_ignition", PLUGS),
+           ("rdo_airfilter", AIRFILTER), ("rdo_oilfilter", OILFILTER)]   # rows 1 to 5 (row 6 stays empty)
+RDO_W = 16         # the column's width (the widest of its parts)
+RDO_GAP = 4        # cells between it and the left column's widest part
+LEGROOM = 6        # cells between two rows of seats
+SEAT_ROWS = {"van": ("front", "middle", "rear"), "4door": ("front", "rear"), "smallcar": ("front", "rear"),
+             "stationwagon": ("front", "rear"), "suv": ("front", "rear")}     # the rest: the front seats only
+# the part ids with no picture in the game's overlay, and the layer each one lights (written to MechFigs.parts)
+EXTRA_PARTS = {"RDO_Radiator": "rdo_radiator", "RDO_DriveBelt": "rdo_drivebelt", "RDO_Ignition": "rdo_ignition",
+               "RDO_AirFilter": "rdo_airfilter", "RDO_OilFilter": "rdo_oilfilter",
+               "Heater": "heater", "Radio": "radio", "GloveBox": "glovebox", "TrunkDoor": "trunkdoor",
+               "HeadlightRearLeft": "taillight_left", "HeadlightRearRight": "taillight_right",
+               "SeatFrontLeft": "seat_front_left", "SeatFrontRight": "seat_front_right",
+               "SeatMiddleLeft": "seat_middle_left", "SeatMiddleRight": "seat_middle_right",
+               "SeatRearLeft": "seat_rear_left", "SeatRearRight": "seat_rear_right"}
+
+
+def seat(w, h):
+    """a seat from above, the front at the top: the cushion, then the backrest across its rear (a third of it,
+    at least two rows), its corners cut"""
+    back = max(2, h // 3)
+    rows = []
+    for y in range(h):
+        if y == 0 or y == h - 1: r = "." + "o" * (w - 2) + "."
+        elif y == h - back - 1: r = "o" + "m" * (w - 2) + "o"
+        elif y > h - back - 1: r = "o" + "h" * (w - 2) + "o"
+        else: r = "o" + "f" * (w - 2) + "o"
+        rows.append(r)
+    return rows
+
+
+def put(out_layers, n, rows, x, y):
+    """a drawn picture as layer n, its top left at (x, y)"""
+    t, m = sprite(rows)
+    h, w = m.shape
+    H, W = out_layers["base"][1].shape
+    nt, nm = np.zeros((H, W), np.float32), np.zeros((H, W), bool)
+    nt[y:y + h, x:x + w], nm[y:y + h, x:x + w] = np.where(m, t, 0), m
+    out_layers[n] = (nt, nm)
+
+
+def box(m):
+    ys, xs = np.nonzero(m)
+    return ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+
+
+def add_rdo_column(out_layers):
+    if "rows" not in LAYOUT: return            # a trailer: no engine, nothing of Roadworthy's
+    cx = LAYOUT["left_x0"] - RDO_GAP - RDO_W / 2.0
+    for (n, rows), yc in zip(RDO_COL, LAYOUT["rows"]):
+        w, h = len(rows[0]), len(rows)
+        put(out_layers, n, rows, half_up(cx - w / 2.0), half_up(yc - h / 2.0))
+
+
+def add_cabin(out_layers, body):
+    if "window_windshield" not in out_layers: return
+    bm = out_layers["base"][1]
+    ws = box(out_layers["window_windshield"][1])
+    back = [out_layers[n][1] for n in ("window_rear_windshield", "trunk") if n in out_layers]
+    y0 = ws[1] + 1
+    y1 = min(box(m)[0] for m in back) - 1 if back else LAYOUT["car"][1] - 2
+    fl, fr = out_layers.get("window_front_left"), out_layers.get("window_front_right")
+    x0 = box(fl[1])[3] + 1 if fl else LAYOUT["car"][2] + 3
+    x1 = box(fr[1])[2] - 1 if fr else LAYOUT["car"][3] - 3
+    # the cabin floor: the body's own cells in that box (its pillars and the roof's edge left round it)
+    inner = np.zeros_like(bm)
+    inner[y0:y1, x0:x1] = True
+    inner &= ndi.binary_erosion(bm | ndi.binary_fill_holes(bm), iterations=1)
+    cy0, cy1, cx0, cx1 = box(inner)
+    W = cx1 - cx0
+    mid = (cx0 + cx1) / 2.0
+    # the dash: heater, radio, glove box, a row under the windshield, the radio in the middle
+    dy = cy0 + 1
+    put(out_layers, "radio", RADIO, half_up(mid - len(RADIO[0]) / 2.0), dy)
+    rx0 = half_up(mid - len(RADIO[0]) / 2.0)
+    put(out_layers, "heater", HEATER, rx0 - 1 - len(HEATER[0]), dy)
+    put(out_layers, "glovebox", GLOVEBOX, rx0 + len(RADIO[0]) + 1, dy)
+    # the seats: two to a row, a 2-cell aisle between them, the rows from the front with LEGROOM between them (what
+    # is left behind the last row is the cargo floor of a wagon, an SUV or a van), closer if the cabin is short
+    rows = SEAT_ROWS.get(body, ("front",))
+    sy0, sy1 = dy + len(RADIO) + 2, cy1 - 1
+    aisle = 2
+    sw = min(16, (W - aisle - 4) // 2)
+    gap = 3
+    sh = min(sw + 2, (sy1 - sy0 - gap * (len(rows) - 1)) // len(rows))
+    free = (sy1 - sy0) - sh * len(rows)
+    step = sh + (min(LEGROOM, free / float(len(rows) - 1)) if len(rows) > 1 else 0)
+    for i, r in enumerate(rows):
+        y = half_up(sy0 + i * step)
+        put(out_layers, f"seat_{r}_left", seat(sw, sh), half_up(mid - aisle / 2.0) - sw, y)
+        put(out_layers, f"seat_{r}_right", seat(sw, sh), half_up(mid + aisle / 2.0), y)
+    print(f"  cabin {W}x{cy1 - cy0}: seats {sw}x{sh} in {len(rows)} rows")
+
+
+def add_trunk_lid(out_layers):
+    if "trunk" not in out_layers: return
+    t, m = out_layers["trunk"]
+    y0, y1, x0, x1 = box(m)
+    if y1 - y0 < 12:
+        # a hatch (the wagon, the SUV, the off-roader, the van's back doors): from above the trunk piece is the lid
+        # itself, a strip a few rows deep, so the lid and the trunk light the same cells
+        out_layers["trunkdoor"] = (t.copy(), m.copy())
+        return
+    yy = np.arange(m.shape[0])[:, None]
+    lid = m & (yy >= y1 - 3)                    # the back three rows
+    out_layers["trunk"] = (np.where(lid, 0, t), m & ~lid)
+    out_layers["trunkdoor"] = (np.where(lid, panel(lid), 0).astype(np.float32), lid)
+
+
+def add_taillights(out_layers):
+    """the headlights' shapes turned top to bottom, as far in from the back as the headlights are from the front,
+    kept inside the car; the trunk and its lid give up those cells, so the lamps show whichever draws last"""
+    car_y0, car_y1 = LAYOUT["car"][0], LAYOUT["car"][1]
+    car = np.zeros_like(out_layers["base"][1])
+    for n, (t, m) in out_layers.items():
+        if not n.startswith(("rdo_", "brake_", "suspension_", "engine", "battery", "gastank", "muffler")): car |= m
+    car = ndi.binary_fill_holes(car)
+    for side in ("left", "right"):
+        hl = out_layers.get("headlight_" + side)
+        if not hl: continue
+        y0, y1, x0, x1 = box(hl[1])
+        mc = hl[1][y0:y1, x0:x1][::-1]
+        ny0 = car_y1 - (y0 - car_y0) - (y1 - y0)
+        nm = np.zeros_like(hl[1]); nm[ny0:ny0 + (y1 - y0), x0:x1] = mc
+        nm &= car
+        for n in ("trunk", "trunkdoor"):           # a thin hatch keeps its cells: the lamp gives way
+            if n in out_layers and (out_layers[n][1] & ~nm).sum() < out_layers[n][1].sum() * 0.75:
+                nm &= ~out_layers[n][1]
+        if not nm.any(): continue
+        out_layers["taillight_" + side] = (lamp(nm), nm)
+        for n in ("trunk", "trunkdoor", "base"):
+            if n in out_layers:
+                t, m = out_layers[n]
+                out_layers[n] = (np.where(nm, 0, t), m & ~nm)
 
 
 def save_layers(body, out, out_layers):
@@ -887,7 +1154,7 @@ COND = {"brake_front_left": "bad", "wheel_front_left": "bad", "battery": "warn",
 def bake_all(stage):
     tex_dir = os.path.join(stage, "textures"); os.makedirs(tex_dir, exist_ok=True)
     bodies = sorted(os.path.basename(f)[:-len("_base.png")] for f in glob.glob(os.path.join(SRC, "*_base.png")))
-    anchors, unions = {}, {}
+    anchors, unions, cores = {}, {}, {}
     for b in bodies:
         L = build(b, os.path.join(stage, "_layers", b))
         for n, (t, m) in L.items():
@@ -906,6 +1173,9 @@ def bake_all(stage):
             p = b + "_"
             u = unions.get(p)
             unions[p] = (min(u[0], x0), min(u[1], y0), max(u[2], x1), max(u[3], y1)) if u else (x0, y0, x1, y1)
+            if not n.startswith("rdo_"):     # the figure without the Roadworthy column (Every part a spot, Dec 2 2026)
+                u = cores.get(p)
+                cores[p] = (min(u[0], x0), min(u[1], y0), max(u[2], x1), max(u[3], y1)) if u else (x0, y0, x1, y1)
     with open(os.path.join(stage, "MechFigs.lua"), "w", encoding="utf-8", newline="\n") as fh:
         # the header as the mod ships it (Build's house form), so the file goes in as written
         fh.write("-- ZeD-UI/42/media/lua/client/ZeD/MechFigs.lua\n"
@@ -924,6 +1194,16 @@ def bake_all(stage):
         for p in sorted(unions):
             x0, y0, x1, y1 = unions[p]
             fh.write(f'    ["{p}"] = {{ x = {int(x0)}, y = {int(y0)}, w = {int(x1 - x0)}, h = {int(y1 - y0)} }},\n')
+        # the figure without the Roadworthy column, where it differs: a car without the mod's parts is centred on this
+        fh.write("  },\n  cores = {\n")
+        for p in sorted(cores):
+            if cores[p] == unions[p]: continue
+            x0, y0, x1, y1 = cores[p]
+            fh.write(f'    ["{p}"] = {{ x = {int(x0)}, y = {int(y0)}, w = {int(x1 - x0)}, h = {int(y1 - y0)} }},\n')
+        # the part ids the game's overlay has no picture for, and the layer each one lights
+        fh.write("  },\n  parts = {\n")
+        for k in sorted(EXTRA_PARTS):
+            fh.write(f'    {k} = "{EXTRA_PARTS[k]}",\n')
         fh.write("  },\n}\nreturn ZeD.MechFigs\n")
     import shutil
     shutil.rmtree(os.path.join(stage, "_layers"), ignore_errors=True)

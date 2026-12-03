@@ -16,11 +16,14 @@ REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, HERE)
 import pixel_mech_figs as P
 
-MAX_UNION = (147, 169)    # the biggest figure before the parts were drawn: the tab fits its zoom to this (whole zoom,
-                          # 2 at 4K), so a bigger one would change every vehicle's size on screen
+MAX_UNION = (167, 169)    # the biggest figure: the tab fits its zoom to this (whole zoom, 2 at 4K), so a bigger one
+                          # would change every vehicle's size on screen. 147 wide before the Roadworthy column (Every
+                          # part a spot, Dec 2 2026), which takes 20 more; QA measured 2x holding at 4K up to 178.
+MAX_W_2X = 178
 ROWS = P.ROWS             # the side columns' six rows, top to bottom
 DRAWN = {"brake": P.BRAKE, "suspension": P.SPRING, "battery": P.BATTERY, "muffler": P.MUFFLER,
-         "engine": P.ENGINE, "gastank": P.TANK}
+         "engine": P.ENGINE, "gastank": P.TANK, "heater": P.HEATER, "radio": P.RADIO, "glovebox": P.GLOVEBOX}
+DRAWN.update({n: rows for n, rows in P.RDO_COL})
 
 n_checks, failures = 0, []
 
@@ -47,9 +50,12 @@ def main():
     tex_dir, mf = paths(sys.argv[1] if len(sys.argv) > 1 else None)
     src = open(mf, encoding="utf-8").read()
     head, _, tail = src.partition("unions")
+    tail, _, rest = tail.partition("cores")
     rect = r'\["([A-Za-z0-9_]+)"\] = \{ x = (\d+), y = (\d+), w = (\d+), h = (\d+)'
     layers = {k: tuple(map(int, v)) for k, *v in re.findall(rect, head)}
     unions = {k: tuple(map(int, v)) for k, *v in re.findall(rect, tail)}
+    cores = {k: tuple(map(int, v)) for k, *v in re.findall(rect, rest)}
+    parts = dict(re.findall(r'(\w+) = "(\w+)",', rest.partition("parts")[2]))
     check(len(layers) > 0 and len(unions) > 0, "MechFigs.lua has its layers and its unions")
 
     def img(name):
@@ -68,6 +74,7 @@ def main():
     # 2. the figure is no bigger than before, so the tab's zoom holds
     mw, mh = max(u[2] for u in unions.values()), max(u[3] for u in unions.values())
     check((mw, mh) == MAX_UNION, f"the biggest figure is {MAX_UNION[0]} x {MAX_UNION[1]} (it is {mw} x {mh})")
+    check(mw <= MAX_W_2X, f"the biggest figure keeps 2x at 4K ({mw} wide, {MAX_W_2X} at most)")
     for p, (ux, uy, uw, uh) in unions.items():
         for key, (x, y, w, h) in layers.items():
             if key.startswith(p):
@@ -76,7 +83,7 @@ def main():
     # 3. every drawn part is its drawing (the same picture for every body, left and right)
     for key in sorted(layers):
         body, part = key.split("_", 1)
-        kind = part.split("_")[0] if part.split("_")[0] in DRAWN else part
+        kind = part if part in DRAWN else part.split("_")[0] if part.split("_")[0] in DRAWN else part
         if kind not in DRAWN: continue
         a = img(key)
         if a is None: continue
@@ -117,6 +124,49 @@ def main():
         lcol, rcol = {round(r[0] + r[2] / 2.0) for r in lc}, {round(r[0] + r[2] / 2.0) for r in rc}
         check(max(lcol) - min(lcol) <= 1 and max(rcol) - min(rcol) <= 1, f"{b}: each column's parts share its centre")
         check(abs((cx0 - lmid) - (rmid - cx1)) <= 1.5, f"{b}: the two columns stand as far off the car")
+
+    # 4b. every part a spot (Dec 2 2026): the parts the game's overlay has no picture for each light a layer on every
+    #     car body (the seats in that body's rows), the Roadworthy column stands outside the left one on the rows'
+    #     line, a car's figure without it (cores) holds everything else, and the seats and the dash sit in the cabin
+    rdo = [n for n, rows in P.RDO_COL]
+    check(set(parts) == set(P.EXTRA_PARTS) and all(parts[k] == v for k, v in P.EXTRA_PARTS.items()),
+          "MechFigs.parts names a layer for every part with no picture")
+    for b in bodies:
+        if b + "_engine" not in layers: continue
+        p = b + "_"
+        rows = P.SEAT_ROWS.get(b, ("front",))
+        for pid, n in P.EXTRA_PARTS.items():
+            want = not n.startswith("seat_") or n.split("_")[1] in rows
+            check((p + n in layers) == want, f"{b}: {pid} {'has' if want else 'has no'} layer ({n})")
+        core = cores.get(p)
+        check(core is not None, f"{b}: has its figure without the Roadworthy column")
+        if core:
+            ux, uy, uw, uh = core
+            for key, (x, y, w, h) in layers.items():
+                if not key.startswith(p): continue
+                inside = ux <= x and uy <= y and x + w <= ux + uw and y + h <= uy + uh
+                check(inside != key[len(p):].startswith("rdo_"), f"{key} {'outside' if key[len(p):].startswith('rdo_') else 'inside'} the figure without the column")
+        col = [layers[p + n] for n in rdo if p + n in layers]
+        if len(col) == len(rdo):
+            cx = {round(r[0] + r[2] / 2.0) for r in col}
+            check(max(cx) - min(cx) <= 1, f"{b}: the Roadworthy column's parts share its centre")
+            lx0 = min(layers[f"{b}_{l}"][0] for l, r in ROWS if f"{b}_{l}" in layers)
+            check(all(r[0] + r[2] <= lx0 - P.RDO_GAP + 1 for r in col), f"{b}: the Roadworthy column clears the left one")
+            for (n, _), (l, r) in zip(P.RDO_COL, ROWS):
+                a, q = layers[p + n], layers.get(f"{b}_{l}")
+                if q:
+                    # (both centred on the row's line, each rounded to a whole pixel)
+                    check(abs((a[1] + a[3] / 2.0) - (q[1] + q[3] / 2.0)) <= 1.0, f"{b}: {n} on {l}'s row")
+        base = layers[p + "base"]
+        for n in ["heater", "radio", "glovebox"] + [f"seat_{r}_{s}" for r in rows for s in ("left", "right")]:
+            q = layers.get(p + n)
+            if q:
+                check(base[0] < q[0] and q[0] + q[2] < base[0] + base[2] and base[1] < q[1] and q[1] + q[3] < base[1] + base[3],
+                      f"{b}: {n} inside the car")
+        for r in rows:
+            l, rr = layers.get(f"{p}seat_{r}_left"), layers.get(f"{p}seat_{r}_right")
+            if l and rr:
+                check(l[1] == rr[1] and l[3] == rr[3] and l[0] + l[2] < rr[0], f"{b}: the {r} seats side by side")
 
     # 5. the glass: the wear is cracks, cut inside the pane (a cut, its lit lip, the strike), more of it when red
     cut_c, lip_c, chip_c = (np.array(c, np.uint8) for c in (P.CRACK, P.CRACK_LIP, P.CHIP))
