@@ -117,6 +117,7 @@ MODS = { "\\WorldMapNameSymbols", "ZeD_UI" }
 resetEvents(); resetMap(); defineMod(); load()
 local S = ZeD.ModSupport and ZeD.ModSupport.WorldMapNameSymbols
 check("the support loads with the mod on", S ~= nil)
+check("Paper keeps the mod's name layer", ZeD.MapsTab and ZeD.MapsTab.paperKeep["text-water-nofade"] == true)
 check("one vanillaWhen entry", #ZeD.WorldMapHook.vanillaWhen == 1 and ZeD.WorldMapHook.vanillaWhen[1].id == "WorldMapNameSymbols")
 gameStart()
 local ok, err = pcall(WorldMapNameSymbols.GameStart)
@@ -177,7 +178,7 @@ check("no map allowed: ZeD's map stays folded, not asking after", zedOpens == 0 
 -- 9. without the mod nothing loads
 MODS = { "ZeD_UI" }
 resetEvents(); resetMap(); defineMod(); local orig = WorldMapNameSymbols.GameStart; load(); gameStart()
-check("mod off: nothing loads", ZeD.ModSupport == nil and #ZeD.WorldMapHook.vanillaWhen == 0 and WorldMapNameSymbols.GameStart == orig)
+check("mod off: nothing loads", ZeD.ModSupport == nil and ZeD.MapsTab == nil and #ZeD.WorldMapHook.vanillaWhen == 0 and WorldMapNameSymbols.GameStart == orig)
 
 print("wmns_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end

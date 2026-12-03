@@ -30,8 +30,11 @@
 --     more. A name's text takes its see-through level from the map's
 --     "text-water-nofade" style layer (the engine's WorldMapTextSymbol: the
 --     symbol's own colour, the layer's alpha): Survey and Color keep that
---     layer, Paper makes the map's label layers clear (MapsTab hideLabels), so
---     on Paper the names hide with the map's own labels.
+--     layer, Paper makes the map's label layers clear (MapsTab hideLabels).
+--     With the mod on, Paper keeps that one layer (ZeD.MapsTab.paperKeep), so
+--     the names show on Paper too; the map's own labels in it (the Ohio and
+--     Salt River names) show there as well, beside the picture's own
+--     (the director's call, Dec 2 2026).
 --   * ZeD has no mini-map (Overrides/MiniMap.lua hides the game's), so the
 --     mod's mini-map option has nothing to show on while ZeD is on.
 --
@@ -101,6 +104,12 @@ end
 -- menu row can be built).
 S.wrap()
 if Events and Events.OnGameStart then Events.OnGameStart.Add(S.wrap) end
+
+-- Paper keeps the layer the mod writes its names in (MapsTab hideLabels).
+S.LAYER = "text-water-nofade"
+ZeD.MapsTab = ZeD.MapsTab or {}
+ZeD.MapsTab.paperKeep = ZeD.MapsTab.paperKeep or {}
+ZeD.MapsTab.paperKeep[S.LAYER] = true
 
 ZeD.WorldMapHook = ZeD.WorldMapHook or {}
 ZeD.WorldMapHook.vanillaWhen = ZeD.WorldMapHook.vanillaWhen or {}

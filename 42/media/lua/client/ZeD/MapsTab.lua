@@ -481,11 +481,15 @@ ZeD.MapsTab.LABEL_LAYERS = LABEL_LAYERS
 -- Paper prints its own names on the illustration, so the map's labels (worldmap-annotations)
 -- would only double them: every fill stop of those layers goes fully transparent. The
 -- player's notes (text-note) and symbols are untouched and still draw.
+-- A mod that writes its own names into one of these layers can keep it on Paper (a text symbol takes its
+-- see-through level from its layer): ZeD.MapsTab.paperKeep[layer name] = true (ModSupport/WorldMapNameSymbols.lua,
+-- the director's call, Dec 2 2026). The map's own labels in that layer then show on Paper too.
+ZeD.MapsTab.paperKeep = ZeD.MapsTab.paperKeep or {}
 local function hideLabels(mp)
     pcall(function()
         local styleAPI = mp.mapAPI:getStyleAPI()
         for _, name in ipairs(LABEL_LAYERS) do
-            local layer = styleAPI:getLayerByName(name)
+            local layer = not ZeD.MapsTab.paperKeep[name] and styleAPI:getLayerByName(name)
             if layer then
                 for i = 0, layer:getFillStops() - 1 do
                     layer:setFillRGBA(i, layer:getFillRed(i), layer:getFillGreen(i), layer:getFillBlue(i), 0)
