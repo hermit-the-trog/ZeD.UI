@@ -597,8 +597,9 @@ function ZeD_MoodleLayer:_drawChipRaw(m, idx, on, ox, oy)
     local mx, my = self:_slotXY(idx)                       -- the moodle's slot, its column's included (QA B9-1)
     local cx, cy, dir, tox, toy        -- the cloud and the trail's origin, in the layer (px); the trail's way
     if self._mode == "bottom" then
-        local mcx = mx + math.floor(size / 2)              -- (its slot: in wrapped rows, its own row, punch 284)
-        toy = my - len - 2 * k                             -- the trail's end two units above the moodle
+        -- (wrapped rows: above the whole stack, in the moodle's column, so it covers no row; QA, punch 284)
+        local mcx = mx + math.floor(size / 2)
+        toy = -len - 2 * k                                 -- the trail's end two units above the (top) row
         cx, cy = mcx - math.floor(W / 2) + 3 * k, toy - k - H
         -- keep it on the player's screen (the trail stays on its moodle)
         local absL = self:getAbsoluteX() + cx
@@ -749,7 +750,7 @@ function ZeD_MoodleLayer:_drawBalloon(m, idx, on, ox, oy)
     local side
     local sx, sy = self:_slotXY(idx)                       -- the moodle's slot, its column's included (QA B9-1)
     if self._mode == "bottom" then
-        a.x, a.y, side = lx + sx, ly + sy, "above"          -- (wrapped rows: its own row, punch 284)
+        a.x, a.y, side = lx + sx, ly, "above"               -- (wrapped rows: above the stack, in its column, punch 284)
     else
         a.x, a.y = lx + sx, ly + sy
         side = (self._mode == "left") and "right" or "left"
