@@ -29,12 +29,16 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   pages full screen over the desk in the mod's layout and art, its Survivor Journal as a ZeD book, its voice lines in
   ZeD's speech bubble), close boxes on every pop-out, cleaner right-click menus with Enter Vehicle and Vehicle
   Mechanics on a car, and the Looks rows fix. QA's full run before it passed. Details in STATE.md.
+- **1.0.15, Dec 2, live now as ZeD-GUI [UNSTABLE] [v1.0.15]:** on the Unstable item (tag `v1.0.15`, 92a86d452) with
+  KillCount support (the Journal's Zombies Killed list reads the mod's counts), WorldMap Name Symbols support (its
+  place names on ZeD's map) and the Journal write box fix. Details in STATE.md.
 - **Lua Console 93 1.0.1, live since Dec 2** (tag `lc93-v1.0.1`, 087f98cfe, Workshop 3839217454): on 42.23 its help
   and messages name `Zomboid/mod_storage/luaconsole93`; new page and gallery. Details in STATE.md.
 
 ## What comes next
 
-- The next Unstable build is 1.0.15 (`send_unstable.py <note> 1.0.15`). A version is numbers and dots only; the builds
+- Roadworthy (Workshop 3828608843) is the next mod to get full support (punch list 281, Hermit Dec 2).
+- The next Unstable build is 1.0.16 (`send_unstable.py <note> 1.0.16`). A version is numbers and dots only; the builds
   sent as "1.0.1 Unstable 1" to "3" are 1.0.11 to 1.0.13 (DEVELOPING.md, "The Unstable item").
 - Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
   the change note and gives the go.
@@ -44,8 +48,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   Project Zomboid Discord, and another mod author raised Mod Storage and getModFileWriter in #mod_development the same
   day. Their answer bears on punch list 275 (a chat color picked in ZeD's chat isn't kept on 42.23) and on how ZeD's
   Load screen works on 42.23.
-- After-1.0 work in the project memory: ZeD's own map drawing; ModSupport for KillCount, Map Legend UI, Authentic Z,
-  Bandits NPC and WorldMap Name Symbols; right-click rows from other mods with no icon; the game's poster on the desk.
+- After-1.0 work in the project memory: ZeD's own map drawing; ModSupport for Map Legend UI, Authentic Z and Bandits
+  NPC; right-click rows from other mods with no icon; the game's poster on the desk.
 - The open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4 (the version watermark, growing seasons, the FPS overlay,
   the multiplayer leftovers, the trims, split screen) have no answer in the repo.
 - How 1.0 went up is in `ZeDUI/tools/release/RELEASE_1_0_MAP.md`, with the rehearsal's lessons; DEVELOPING.md,

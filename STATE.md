@@ -13,7 +13,7 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 **Live on the Workshop, all Public since Nov 30 2026** (`release_1_0.py verify` matches all four, Build):
 - ZeD-GUI [STABLE] [v1.0]: item 3848838351, https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351.
   README links here.
-- ZeD-GUI [UNSTABLE] [v1.0.14]: the old beta item, 3824968485. It now carries 1.0.14 (below), and has its own
+- ZeD-GUI [UNSTABLE] [v1.0.15]: the old beta item, 3824968485. It now carries 1.0.15 (below), and has its own
   animated cover with the UNSTABLE tape (`ZeDUI/workshop/thumbnail/unstable_cover.py`, bcee2bbc5) and its short page
   (`ZeDUI/workshop/unstable_1.0.bbcode`), which links to 1.0. Players can subscribe to both but turn on only one in a
   playthrough. From the week after 1.0, new betas go here first (Hermit, Nov 30).
@@ -23,11 +23,32 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 **Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`. Main
 also runs on the Pre-Release 42.23.0 RC1 (below).
-**Last change on main:** Dec 2 2026, Unstable 1.0.14 sent on Hermit's go (tag `v1.0.14`, 4b9c27c29); Lua Console
-93 1.0.1 went live the same day (below).
+**Last change on main:** Dec 2 2026, Unstable 1.0.15 sent on Hermit's go (tag `v1.0.15`, 92a86d452); 1.0.14 and Lua
+Console 93 1.0.1 went live earlier the same day (below).
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
-to 1.0.13; 1.0.14 is the first sent under its number, and the next Unstable build is 1.0.15. The older sections below
+to 1.0.13; 1.0.14 is the first sent under its number, and the next Unstable build is 1.0.16. The older sections below
 keep the names those builds were sent under.
+**Next:** Roadworthy (RealisticDrivingOverhaul, Workshop 3828608843) is the next mod to get full support, after 1.0.15
+(punch list 281, Hermit Dec 2).
+
+## 1.0.15, on the Unstable item since Dec 2
+
+Sent Dec 2 2026 to ZeD-GUI [UNSTABLE] (3824968485) on Hermit's go, with `send_unstable.py` and
+`ZeDUI/workshop/changenote_unstable_1.0.15.txt`. Steam reads it public as "ZeD-GUI [UNSTABLE] [v1.0.15]", 84.8 MB,
+updated Dec 3 00:29 UTC, and `release_1_0.py verify` reads all four items public and right (Build). Tag `v1.0.15` on
+92a86d452; the stage was moved out to `Zomboid/zed_backups/staged_unstable_1.0.15_Contents`. It adds to 1.0.14:
+- KillCount support (KillCount, Workshop 2553809727; `42/media/lua/client/ZeD/ModSupport/KillCount.lua`, da05a089e):
+  the Journal's Zombies Killed fold reads the mod's counts. Each weapon group opens to its weapons, Vehicle to the car
+  models, and kills the mod didn't see get their own row. A bomb's kills stay under Explosion only (0613ade37). In
+  multiplayer, with the server sharing its counts, a Player pop-up shows other players' kills, dead characters and the
+  server's total. QA: the side by side, 29 of 29, and the pipe bomb, 10 of 10
+  (`ZeDUI/qa/regression/2026-12-02_killcount_side_*`, a8666eba2).
+- WorldMap Name Symbols support (WorldMapNameSymbols, Workshop 3342110208; `ModSupport/WorldMapNameSymbols.lua`,
+  26af60c2f): the mod's place names are written onto the map at the start and show on ZeD's map in Survey, Color and
+  Paper (Paper keeps that one label layer, Hermit's call, 63dd63b26). Its pen and eraser rows work, and ZeD's map no
+  longer opens by itself ten seconds into the game. QA: wmns 21 of 21 (`2026-12-02_wmns_zed.md`, 74de95a6a).
+- The Journal's write box hides when it scrolls past the log's top or foot, so it no longer runs under the window's
+  foot (9a12e6a5e).
 
 ## 1.0.14, on the Unstable item since Dec 2
 
@@ -247,9 +268,10 @@ Workshop mods with ZeD in game (Nov 28 to 29; `ZeDUI/qa/audits/2026-11-28_top100
   Work since Nov 18 is tracked in `ZeDUI/tools/qa/FEATURE_MAP.md` (one row per feature with its check) and the audits.
 - `ZeDUI/RELEASE_1.0_READINESS.md`: Build's Nov 17 list of release checks, the screens still vanilla, the trims and the
   open calls, with a Nov 30 status note. Most of its checks and calls have no answer in the repo [check].
-- After 1.0 (project memory): ZeD's own map drawing; ModSupport for KillCount, Map Legend UI, Authentic Z, Bandits NPC and
-  WorldMap Name Symbols; right-click rows from other mods with no icon; the game's poster on the desk. Worn items in
-  their own section (277) is built and on the Unstable item; Pay your respects (278) is built and on the Unstable item (Unstable 3).
+- After 1.0 (project memory): ZeD's own map drawing; ModSupport for Map Legend UI, Authentic Z and Bandits NPC;
+  right-click rows from other mods with no icon; the game's poster on the desk. Roadworthy is the next mod to support
+  (punch list 281). Worn items in their own section (277), Pay your respects (278), KillCount and WorldMap Name Symbols
+  are built and on the Unstable item.
 
 ## Gamepad model
 
