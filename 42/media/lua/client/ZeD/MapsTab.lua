@@ -483,7 +483,7 @@ ZeD.MapsTab.LABEL_LAYERS = LABEL_LAYERS
 -- player's notes (text-note) and symbols are untouched and still draw.
 -- A mod that writes its own names into one of these layers can keep it on Paper (a text symbol takes its
 -- see-through level from its layer): ZeD.MapsTab.paperKeep[layer name] = true (ModSupport/WorldMapNameSymbols.lua,
--- the director's call, Dec 2 2026). The map's own labels in that layer then show on Paper too.
+-- the director's call, Dec 2 2026). The map's own river labels in that layer still did not draw on Paper (QA, wmnsz_04).
 ZeD.MapsTab.paperKeep = ZeD.MapsTab.paperKeep or {}
 local function hideLabels(mp)
     pcall(function()

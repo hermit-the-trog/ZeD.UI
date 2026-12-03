@@ -32,9 +32,9 @@
 --     symbol's own colour, the layer's alpha): Survey and Color keep that
 --     layer, Paper makes the map's label layers clear (MapsTab hideLabels).
 --     With the mod on, Paper keeps that one layer (ZeD.MapsTab.paperKeep), so
---     the names show on Paper too; the map's own labels in it (the Ohio and
---     Salt River names) show there as well, beside the picture's own
---     (the director's call, Dec 2 2026).
+--     the names show on Paper too (the director's call, Dec 2 2026). The
+--     map's own labels in that layer (the Ohio and Salt River names) still
+--     don't draw on Paper (QA's rerun, wmnsz_04-06), so nothing doubles.
 --   * ZeD has no mini-map (Overrides/MiniMap.lua hides the game's), so the
 --     mod's mini-map option has nothing to show on while ZeD is on.
 --
