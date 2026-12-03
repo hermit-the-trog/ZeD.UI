@@ -73,6 +73,8 @@ for _, id in ipairs({
     "WorldMapNameSymbols",
     -- (Dec 2 2026: Roadworthy hooks the game's Mechanics and dashboard; ZeD's Mechanics and dashes show what it adds)
     "RealisticDrivingOverhaul",
+    -- (Dec 3 2026: Lifestyle: Hobbies; its action words, skill switches and gadget stats show in ZeD's own)
+    "LifestyleHobbies",
     -- supported outside ModSupport: the hair and beard pages (ZeD_HairBeard) and the Mods screen's folders
     "improvedhairmenubuild42", "NeatUI_Hairstyler", "SpnHairAPI", "ModFolders",
 }) do SA.SUPPORTED[id] = true end

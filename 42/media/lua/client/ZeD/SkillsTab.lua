@@ -319,13 +319,25 @@ end
 -- Iterates all perks, groups by parent category, computes XP progress.
 -- ============================================================================
 
+-- (Lifestyle: Hobbies, Dec 3 2026: the mod hides a skill of its own whose sandbox switch is off, in the game's Skills
+-- page) a mod can hide a skill here too: ZeD.SkillsTab.hideHooks holds functions of the perk, true to leave it out.
+-- A group left with no skills is left out with them.
+ZeD.SkillsTab.hideHooks = ZeD.SkillsTab.hideHooks or {}
+local function hiddenPerk(perk)
+    for _, fn in ipairs(ZeD.SkillsTab.hideHooks) do
+        local ok, hide = pcall(fn, perk)
+        if ok and hide then return true end
+    end
+    return false
+end
+
 function ZeD.SkillsTab.gatherData(playerObj)
     local groupMap = {}
     local parentOrder = {}
 
     for i = 0, PerkFactory.PerkList:size() - 1 do
         local perk = PerkFactory.PerkList:get(i)
-        if perk:getParent() ~= Perks.None then
+        if perk:getParent() ~= Perks.None and not hiddenPerk(perk) then
             local parentType = perk:getParent()
             if not groupMap[parentType] then
                 local parentPerk = PerkFactory.getPerk(parentType)
