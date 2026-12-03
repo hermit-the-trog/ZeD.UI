@@ -25,8 +25,9 @@ if not os.path.isdir(os.path.join(content, "mods", "ZeD-UI", "42")):
     raise SystemExit("STOP: nothing staged at %s (stage_workshop.ps1 -ItemFolder ZeD-GUI-Unstable)" % content)
 cover = os.path.join(R.WSD, "thumbnail", "year_1993_dark_unstable_animated.gif")
 page = R.fill(R.read(os.path.join(R.WSD, "unstable_1.0.bbcode")), ZED_ID, None)
+page = page.replace("UNSTABLE_VERSION", version)   # (the support block's Version: the build's, Hermit's block, Dec 2 2026)
 note = R.read(os.path.join(R.WSD, note_name))
-if "ZEDGUI_LINK" in page:
+if "ZEDGUI_LINK" in page or "UNSTABLE_VERSION" in page:
     raise SystemExit("STOP: the page still holds a placeholder")
 f = R.vdf("unstable_build", [("appid", "108600"), ("publishedfileid", R.BETA_ID),
                              ("contentfolder", R.fwd(content)), ("previewfile", R.fwd(cover)),
