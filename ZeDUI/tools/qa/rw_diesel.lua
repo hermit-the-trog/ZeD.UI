@@ -407,7 +407,9 @@ end)
 step(10, function()
     if not S.v then return end
     pcall(function() ISTimedActionQueue.clear(p) end)
-    pcall(function() ISTimedActionQueue.add(ISEnterVehicle:new(p, S.v, 0)) end)
+    -- (Dec 3 2026: through the game's own Enter Vehicle, which walks to the door first. A bare ISEnterVehicle from the
+    -- engine bay did nothing on 42.22: its start() gives up more than 2 squares from the door)
+    pcall(function() ISVehicleMenu.onEnter(p, S.v, 0) end)
     S.t6 = getTimestampMs()
 end)
 step(10, function()

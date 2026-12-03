@@ -36,10 +36,16 @@ if ($Only) { $want = $Only -split ","; $runs = @($runs | Where-Object { $want -c
 # rw_fig moves the real cursor: the release check's mouse helper, ours to stop after
 $helper = $null
 if ($Test -eq "rw_fig") {
-    # (42.23: the script's requests land in mod_storage\zed_ui, the mod's own file folder)
-    $clickDir = "$Z\mod_storage\zed_ui"
+    # (42.23: the script's requests land in mod_storage\zed_ui, the mod's own file folder. Dec 3 2026: 42.22 has no mod
+    # storage and they land in Zomboid\Lua; the 42.22 run's cursor checks all went unanswered. Pick by the game's jar)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $jar = [IO.Compression.ZipFile]::OpenRead("E:\Project Zomboid\SteamApps\common\ProjectZomboid\projectzomboid.jar")
+    $hasStore = @($jar.Entries | Where-Object { $_.Name -eq "ModStorage.class" }).Count -gt 0; $jar.Dispose()
+    $clickDir = if ($hasStore) { "$Z\mod_storage\zed_ui" } else { "$Z\Lua" }
     New-Item -ItemType Directory -Force $clickDir | Out-Null
-    Remove-Item "$clickDir\zedqa_click_stop.txt" -EA SilentlyContinue
+    # (Dec 3 2026: a request left from an earlier run met the helper before the game was up; its bring-to-front then
+    # threw and the helper died unseen. Clear old requests and answers first)
+    Remove-Item "$clickDir\zedqa_click_stop.txt", "$clickDir\zedqa_click.txt", "$clickDir\zedqa_click_done.txt" -EA SilentlyContinue
     $helper = Start-Process pwsh -ArgumentList "-NoProfile", "-File", "$qa\release_check_mouse.ps1", "-MaxMinutes", "90", "-LuaDir", $clickDir -WindowStyle Hidden -PassThru -RedirectStandardError "$env:TEMP\rw_mouse_err.txt" -RedirectStandardOutput "$env:TEMP\rw_mouse_out.txt"
 }
 $ran = $false

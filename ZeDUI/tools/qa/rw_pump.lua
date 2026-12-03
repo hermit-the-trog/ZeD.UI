@@ -202,7 +202,16 @@ end)
 -- 1. the wheel beside the car
 step(60, function()
     if not S.v then return end
-    pcall(function() ISVehicleMenu.showRadialMenu(p) end)
+    -- (Dec 3 2026: on 42.22 the wheel opened with no slices; say what the game's wheel sees before it opens)
+    pcall(function()
+        local sc = UIManager.getSpeedControls()
+        say(string.format("1. before the wheel: useable car %s, near car %s, the game's pick %s, the wheel open %s, speed %s",
+            tostring(p:getUseableVehicle() == S.v), tostring(p:getNearVehicle() == S.v),
+            tostring(ISVehicleMenu.getVehicleToInteractWith(p) == S.v), tostring(getPlayerRadialMenu(pn):isReallyVisible()),
+            tostring(sc and sc:getCurrentGameSpeed())))
+    end)
+    local ok, err = pcall(function() ISVehicleMenu.showRadialMenu(p) end)
+    if not ok then say("ERR showRadialMenu: " .. tostring(err)) end
 end)
 step(45, function()
     if not S.v then return end
