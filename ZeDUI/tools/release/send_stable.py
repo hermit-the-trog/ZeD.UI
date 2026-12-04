@@ -11,7 +11,7 @@ date, the change note named on the line, and visibility Public stated (a vdf wit
 The support block (Hermit, Dec 2 2026: "42.23 is the one that will change when stable updates"): the build that runs
 on 42.23 turns its "Build 42.23 RC" row to Yes, and Version names the build. After a good send, put the same two
 changes into description_1.0_v3.bbcode and release_1_0/zed_page.bbcode so the saved page matches the live one.
-The version is numbers and dots only (the director, Dec 1 2026); the title reads ZeD-GUI [STABLE] [v<version>].
+The version is numbers and dots only (the director, Dec 1 2026). The title is not sent: Hermit sets it on Steam (Dec 4 2026).
 """
 import os
 import re
@@ -25,7 +25,7 @@ note_name = sys.argv[1] if len(sys.argv) > 1 else ""
 version = sys.argv[2] if len(sys.argv) > 2 else ""
 if not re.match(r"^[0-9]+(\.[0-9]+)+$", version):
     raise SystemExit("STOP: give the version as numbers and dots, e.g. 1.0.17 (got %r)" % version)
-TITLE = "ZeD-GUI [STABLE] [v%s]" % version
+TITLE = "ZeD-GUI stable %s (title kept as Hermit set it on Steam)" % version
 go = "--go" in sys.argv[3:]
 content = os.path.join(R.WS, "ZeD-GUI", "Contents")
 if not os.path.isdir(os.path.join(content, "mods", "ZeD-UI", "42")):
@@ -59,7 +59,7 @@ if not note.startswith(version + ":"):
     raise SystemExit("STOP: the change note should start with '%s:'" % version)
 f = R.vdf("stable_build", [("appid", "108600"), ("publishedfileid", ZED_ID),
                            ("contentfolder", R.fwd(content)), ("previewfile", R.fwd(cover)),
-                           ("visibility", "0"), ("title", TITLE),
+                           ("visibility", "0"),   # no title row: Hermit sets the title on Steam (Dec 4 2026, "ZeD-GUI - UI Overhaul [42.22 & 42.23]")
                            ("description", page), ("changenote", note)])
 print(TITLE + ": item %s, files from %s, cover %s, page %d characters, change note %s (%d characters)"
       % (ZED_ID, content, os.path.basename(cover), len(page), note_name, len(note)))

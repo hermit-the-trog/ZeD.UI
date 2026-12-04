@@ -1,7 +1,7 @@
 """Sends a staged build to the Unstable item (ZeD-GUI [UNSTABLE], 3824968485) with SteamCMD (Nov 30 2026: the
 42.23 build, 1.0.1 Unstable 1). Files from Zomboid/Workshop/ZeD-GUI-Unstable/Contents (stage_workshop.ps1
 -ItemFolder ZeD-GUI-Unstable), the UNSTABLE animated cover, the Unstable page (unstable_1.0.bbcode, its 1.0 link
-filled), the change note named on the line, and visibility Public stated (a vdf without it flips visibility).
+filled), the change note named on the line, and visibility Unlisted stated (a vdf without it flips visibility; Hermit made Unstable unlisted, Dec 4 2026).
     py send_unstable.py changenote_unstable_1.0.14.txt 1.0.14          plan only
     py send_unstable.py changenote_unstable_1.0.14.txt 1.0.14 --go     send (the game and the Steam app closed)
 The version is numbers and dots only (the director, Dec 1 2026); the title reads ZeD-GUI [UNSTABLE] [v<version>].
@@ -31,7 +31,7 @@ if "ZEDGUI_LINK" in page or "UNSTABLE_VERSION" in page:
     raise SystemExit("STOP: the page still holds a placeholder")
 f = R.vdf("unstable_build", [("appid", "108600"), ("publishedfileid", R.BETA_ID),
                              ("contentfolder", R.fwd(content)), ("previewfile", R.fwd(cover)),
-                             ("visibility", "0"), ("title", TITLE),
+                             ("visibility", "3"), ("title", TITLE),   # 3 = Unlisted (Hermit made Unstable unlisted, Dec 4 2026; 0 would make it public again)
                              ("description", page), ("changenote", note)])
 print(TITLE + ": item %s, files from %s, cover %s, page %d characters, change note %s (%d characters)"
       % (R.BETA_ID, content, os.path.basename(cover), len(page), note_name, len(note)))
