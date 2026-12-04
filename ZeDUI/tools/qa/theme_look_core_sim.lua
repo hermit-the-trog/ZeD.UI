@@ -413,7 +413,12 @@ do
     local hi = cutFn(mo, "function ZeD_MoodleLayer:_hoverIndex()") or ""
     check("Moodles: a moodle answers the pointer only while the layer holds it (isMouseOver)",
         hi:find("if not self:isMouseOver() then return nil end", 1, true) ~= nil)
-    check("Moodles: the layer does not raise itself", mo:find("bringToTop", 1, true) == nil)
+    -- (the note layer may: it is the one over every window, and lifts itself back over a window opened since while
+    -- a note shows, QA Dec 3 2026; it takes no pointer)
+    local _, nRaise = mo:gsub(":bringToTop%(", "")
+    local dn = cutFn(mo, "function ZeD_MoodleLayer:_drawNotes(on)") or ""
+    check("Moodles: the layer does not raise itself (only its note layer, on, from _drawNotes)",
+        nRaise == 1 and dn:find("on:bringToTop()", 1, true) ~= nil, nRaise)
 end
 
 print("theme_look_core_sim: " .. checks .. " checks, " .. failed .. " failed")

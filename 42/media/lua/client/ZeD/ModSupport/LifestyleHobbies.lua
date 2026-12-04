@@ -247,11 +247,15 @@ local moodleTex = {}
 local function moodlePicture(file, size)
     local k = tostring(size) .. "/" .. file
     local t = moodleTex[k]
-    if t == nil then
-        t = getTexture("media/ui/moodles/" .. tostring(size) .. "/" .. file) or getTexture("media/ui/moodles/" .. file) or false
+    -- (a picture not found is asked for again a second later, not given up on: QA, Dec 3 2026, 1280x800, one
+    -- moodle drew once as its backing alone)
+    local now = getTimestampMs and getTimestampMs() or 0
+    if t == nil or (type(t) == "number" and now >= t) then
+        t = getTexture("media/ui/moodles/" .. tostring(size) .. "/" .. file) or getTexture("media/ui/moodles/" .. file) or (now + 1000)
         moodleTex[k] = t
     end
-    return t or nil
+    if type(t) == "number" then return nil end
+    return t
 end
 
 -- ZeD's extras source: the lit ones, in the mod's order, for the player the mod keeps them for (the first)

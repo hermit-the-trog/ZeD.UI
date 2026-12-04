@@ -704,8 +704,22 @@ function ZeD_MoodleLayer:onFocus() end
 
 --- The note or the balloon this frame, drawn on `on` (the note layer, from its render: over every
 --- window); the layer's corner sits at (ox, oy) in it.
+-- A window opened since (Messages, put on top as it opens) is added after the note layer and would cover its
+-- balloon (QA, Dec 3 2026, 1280x800: "High risk of stress." half hidden behind Messages). While a note or balloon
+-- shows, the note layer lifts itself back over the windows, at most every RAISE_MS; it takes no pointer, so nothing
+-- under it loses a click.
+local RAISE_MS = 500
 function ZeD_MoodleLayer:_drawNotes(on)
-    if not self._show then return end
+    if not self:_drawNotesOnce(on) then return end
+    local t = getTimestampMs and getTimestampMs() or 0
+    if on and on.bringToTop and (not self._raisedAt or t - self._raisedAt >= RAISE_MS) then
+        self._raisedAt = t
+        pcall(function() on:bringToTop() end)
+    end
+end
+-- draws the note or balloon there is now; true when it drew one
+function ZeD_MoodleLayer:_drawNotesOnce(on)
+    if not self._show then return false end
     local ox, oy = self:getAbsoluteX() - on:getAbsoluteX(), self:getAbsoluteY() - on:getAbsoluteY()
     local i = self:_hoverIndex()
     -- the moodle under the pointer: its name and description in the balloon beside it, after the shared pause
@@ -714,18 +728,19 @@ function ZeD_MoodleLayer:_drawNotes(on)
     local A = ZeD.Atoms
     if A and A.hoverReady and A.hoverReady(self._hvSt, hm and hm.key or nil) and hm then
         self:_drawBalloon(hm, i, on, ox, oy)
-        return
+        return true
     end
-    if hm then return end
+    if hm then return false end
     -- (the pointer went from the moodle onto its balloon: it stays)
-    if ZeD.Balloon and ZeD.Balloon.redrawHeld(self, on) then self._held = true; return end
+    if ZeD.Balloon and ZeD.Balloon.redrawHeld(self, on) then self._held = true; return true end
     -- (ZeD setup's "Moodle notices", off for a new player: while it is off, a note shows only under the pointer)
     local S = ZeD.Settings
     local notices = S and S.moodleNoticesOn and S.moodleNoticesOn() or false
     if notices and self._notices[1] then
         for k, m in ipairs(self._list or {}) do if m.key == self._notices[1] then i = k end end
-        if i then self:_drawChip(self._list[i], i, on, ox, oy) end
+        if i then self:_drawChip(self._list[i], i, on, ox, oy); return true end
     end
+    return false
 end
 
 -- The moodle's balloon: the game's name for its level as the title, its description as the line,

@@ -339,6 +339,12 @@ do
             and cv.ox == 1800 + c.x and cv.oy == 300 + c.y, cv and c and (cv.ox .. "," .. cv.oy .. " / " .. c.x .. "," .. c.y))
         check("the note left of the column (its place in the layer's own space)", c and c.x + c.w <= 0)
         check("its words on the note layer, nothing on the moodle layer", N and N.texts and #N.texts > 0 and L.texts == nil)
+        -- (QA, Dec 3 2026: Messages opened after it covered the balloon) a note showing lifts its layer over the
+        -- windows, at most every half second; the moodle layer itself stays where it is
+        check("a note showing lifts the note layer over newer windows", N and N.tops == 1, N and N.tops)
+        if N then N:render() end
+        check("not again within half a second", N and N.tops == 1, N and N.tops)
+        check("the moodle layer still never over the windows", (L.tops or 0) == 0)
         -- the pointer on the moodle: a window over it there takes it
         W.mx, W.my = 1800 + 10, 300 + 10
         W.over = false
