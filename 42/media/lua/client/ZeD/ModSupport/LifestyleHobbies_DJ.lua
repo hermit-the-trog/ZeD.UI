@@ -111,24 +111,24 @@ end
 -- WHERE IT SITS AND HOW BIG
 -- ---------------------------------------------------------------------------
 --- The deck's place on the player's screen: under the feet when it fits, else over the head, else the screen's
---- foot; across, the middle of the screen (the mod's). Returns x, y.
+--- foot; across, the middle of the screen (the mod's). Returns x, y and true when it is the screen's foot.
 function DJ.place(pn, chr, w, h)
     local l, t = getPlayerScreenLeft(pn), getPlayerScreenTop(pn)
     local sw, sh = getPlayerScreenWidth(pn), getPlayerScreenHeight(pn)
     local m = px(U.MARGIN)
     local x = l + math.floor((sw - w) / 2)
     local foot = t + sh - h
-    if not chr then return x, foot end
+    if not chr then return x, foot, true end
     local ok, fy, hy = pcall(function()
         local cx, cy, cz = chr:getX(), chr:getY(), chr:getZ()
         return isoToScreenY(pn, cx, cy, cz), isoToScreenY(pn, cx, cy, cz + DJ.HEAD_Z)
     end)
-    if not (ok and fy and hy) then return x, foot end
+    if not (ok and fy and hy) then return x, foot, true end
     local below = math.floor(fy + m)
     if below + h <= t + sh then return x, below end
     local above = math.floor(hy - m - h)
     if above >= t then return x, above end
-    return x, foot
+    return x, foot, true
 end
 
 --- The room over the plate for the close box (the box and its gap, ZeD.Atoms.popCloseLid).
@@ -234,16 +234,20 @@ function DJ.nameOf(deck, id)
 end
 
 local function isPad(id) return id:find("^drum_") ~= nil or id:find("^fx_") ~= nil end
+-- (only the drum pads record: the mod's loop keeps drum hits alone, and its effects pads never had a Record Loop)
+local function isDrum(id) return id:find("^drum_") ~= nil end
+DJ.records = isDrum
 
---- Press a plate control (record: a pad's right click or X, the mod's Record Loop). Returns true when it did
+--- Press a plate control (record: a drum pad's right click or X, the mod's Record Loop). Returns true when it did
 --- something (the mod's own error sound counts).
 function DJ.act(deck, id, record)
     if record then
-        if not isPad(id) then return false end
+        if not isDrum(id) then return false end
         -- (the mod's right click on a drum pad runs its recorder on that pad: a pad still sounding stops a
-        -- recording instead of starting one; the booth's effects pads do the same with their own pads)
+        -- recording instead of starting one. The pad's own handler is the mod's, set on the pad itself: rawget,
+        -- since an ISImage inherits the game's empty onRightMouseUp)
         local el = DJ.target(deck, id)
-        local fn = (el and el.onRightMouseUp) or deck.onMouseUpRecorder
+        local fn = (el and rawget(el, "onRightMouseUp")) or deck.onMouseUpRecorder
         if not (el and fn) then return false end
         fn(el, 0, 0)
         return true
@@ -436,7 +440,7 @@ function DJ.stops(deck)
     if deck._zedStops and deck._zedStopsK == k and deck._zedStopsOy == oy then return deck._zedStops end
     local out = {}
     for _, h in ipairs(X.hits) do
-        out[#out + 1] = { id = h.id, x = ox + h.x * k, y = oy + h.y * k, w = h.w * k, h = h.h * k, record = isPad(h.id) }
+        out[#out + 1] = { id = h.id, x = ox + h.x * k, y = oy + h.y * k, w = h.w * k, h = h.h * k, record = isDrum(h.id) }
     end
     deck._zedStops, deck._zedStopsK, deck._zedStopsOy = out, k, oy
     return out
@@ -549,8 +553,22 @@ function DJ.tick(deck)
     if deck.height ~= h then deck:setHeight(h) end
     local st = DJ.stops(deck)
     if not deck._zedFoc and DJ.hasPad(deck) then deck._zedFoc = DJ.landing(deck, st) end
-    local x, y = DJ.place(pn, deck.character, w, h)
+    local x, y, atFoot = DJ.place(pn, deck.character, w, h)
     if deck.x ~= x or deck.y ~= y then deck:setX(x); deck:setY(y) end
+    DJ.onTop(deck, atFoot == true)
+end
+
+--- At the screen's foot the booth covers the HUD's bottom row: it stays over that row's buttons (always on top,
+--- and put back at the end of the game's list once, as the journal book), and goes back to an ordinary window
+--- when it sits clear of the HUD again (or in safe mode, the mod's deck as the mod made it).
+-- (QA Dec 4 2026, 1280x800: a HUD button drew over the booth's ELEC 2 rocker)
+function DJ.onTop(deck, want)
+    if (deck._zedOnTop == true) == want then return end
+    deck._zedOnTop = want
+    pcall(function()
+        deck:setAlwaysOnTop(want)
+        if want then deck:addToUIManager() end
+    end)
 end
 
 -- ---------------------------------------------------------------------------
@@ -697,6 +715,7 @@ local function wrap()
         if DJ.inZeD() then DJ.tick(self)
         else
             showMods(self, true)
+            DJ.onTop(self, false)
             -- (safe mode turned on with the booth up: the mod's deck at its own size, its pictures laid out on it)
             if self._zedInit and (self.width ~= 860 or self.height ~= DJ.DECK_H) then
                 self:setWidth(860); self:setHeight(DJ.DECK_H)

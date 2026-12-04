@@ -103,15 +103,15 @@ if not DJ then print(checks .. " checks, " .. failed .. " failed"); os.exit(1) e
 
 -- the place ----------------------------------------------------------------------------------------
 local chr = { getX = function() return 10 end, getY = function() return 10 end, getZ = function() return 0 end }
-local x, y = DJ.place(0, chr, 860, 320)
+local x, y, atFoot = DJ.place(0, chr, 860, 320)
 check("across, the middle of the screen", x == math.floor((1920 - 860) / 2))
-check("under the feet when it fits", y == FEET + 16, y)
+check("under the feet when it fits", y == FEET + 16 and not atFoot, y)
 FEET, HEAD = 900, 800
 x, y = DJ.place(0, chr, 860, 320)
 check("over the head when it does not fit under", y == HEAD - 16 - 320, y)
 SW, SH, FEET, HEAD = 1280, 800, 480, 330
-x, y = DJ.place(0, chr, 860, 344)
-check("the screen's foot when neither fits", y == 800 - 344, y)
+x, y, atFoot = DJ.place(0, chr, 860, 344)
+check("the screen's foot when neither fits", y == 800 - 344 and atFoot == true, y)
 x, y = DJ.place(0, nil, 860, 320)
 check("no character: the screen's foot", y == 800 - 320)
 SW, SH, FEET, HEAD = 1920, 1080, 560, 470
@@ -159,7 +159,8 @@ function ISPanelJoypad:new(x, y, w, h)
     function o:getMouseY() return self.my or -1 end
     function o:insertNewLineOfButtons(b) self.joypadButtonsY[#self.joypadButtonsY + 1] = { b } end
     function o:removeFromUIManager() self.inUI = false end
-    function o:addToUIManager() self.inUI = true end
+    function o:addToUIManager() self.inUI = true; self.added = (self.added or 0) + 1 end
+    function o:setAlwaysOnTop(v) self.alwaysOnTop = v end
     function o:drawRect() end
     function o:drawRectBorder() end
     function o:drawText(t) TEXTS[#TEXTS + 1] = t end
@@ -170,7 +171,11 @@ ISPanelJoypad.onGainJoypadFocus = function(self) self.gained = true end
 ISPanelJoypad.onJoypadDown = function() end
 ISPanelJoypad.onJoypadDirUp = function(self) self.modUp = true end
 ISImage = {}
-function ISImage:new(x, y, w, h, tex) return elem({ x = x, y = y, width = w, height = h, texture = tex }) end
+-- (an ISImage inherits the game's empty onRightMouseUp, ISUIElement's: QA Dec 4 2026)
+local ISUIElementStub = { onRightMouseUp = function() end }
+function ISImage:new(x, y, w, h, tex)
+    return setmetatable(elem({ x = x, y = y, width = w, height = h, texture = tex }), { __index = ISUIElementStub })
+end
 ISButton = {}
 function ISButton:new(x, y, w, h, title, target, onclick)
     local b = elem({ x = x, y = y, width = w, height = h, title = title, target = target, onclick = onclick })
@@ -257,8 +262,16 @@ check("it sits under the character, across the middle", deck.y == FEET + 16 and 
 FEET = 600
 deck:update()
 check("it follows the camera", deck.y == 616)
-FEET = 560
+check("clear of the HUD it is an ordinary window", not deck.alwaysOnTop and deck.added == 1)
+SW, SH, FEET, HEAD = 1280, 800, 480, 330
 deck:update()
+check("at the screen's foot it stays over the HUD's bottom row: on top, put back at the list's end once",
+    deck.y == 800 - 374 and deck.alwaysOnTop == true and deck.added == 2, tostring(deck.y) .. " " .. tostring(deck.added))
+deck:update()
+check("once only", deck.added == 2)
+SW, SH, FEET, HEAD = 1920, 1080, 560, 470
+deck:update()
+check("clear of the HUD again: an ordinary window", deck.alwaysOnTop == false and deck.added == 2)
 check("the mod's own pictures and buttons are hidden", (function() for _, c in ipairs(deck.kids) do if c.visible then return false end end return #deck.kids > 50 end)())
 check("its 41 controls, Kick's box under the lid", #DJ.stops(deck) == 41 and stopOf(deck, "drum_0").x == 18 and stopOf(deck, "drum_0").y == 16 + 274)
 DRAWN = {}
@@ -315,8 +328,14 @@ check("key 1 switches to Drumbeats (the other off)", deck.buttons.switch[1].acti
 nS = #SOUNDS
 click(deck, "bank_D")
 check("Drumbeats has no D: the error sound", SOUNDS[#SOUNDS] == "UI_DJBooth_ERROR")
+nS = #SOUNDS
 click(deck, "fx_1", true)
-check("a right click on an effects pad records a loop: REC lit, the LCD reads REC", deck.buttons.switch[5].active and shows(deck, "rec") and shows(deck, "lcd_REC"))
+check("a right click on an effects pad does nothing, as in the mod's deck: no sound, no REC", not deck.buttons.switch[5].active and #SOUNDS == nS and not shows(deck, "rec"))
+check("Record Loop is on the drum pads only", (function()
+    for _, s in ipairs(DJ.stops(deck)) do if (s.record == true) ~= (s.id:find("^drum_") ~= nil) then return false end end
+    return true end)())
+click(deck, "drum_5", true)
+check("a right click on a drum pad records a loop: REC lit, the LCD reads REC", deck.buttons.switch[5].active and shows(deck, "rec") and shows(deck, "lcd_REC"))
 click(deck, "rec_loop")
 check("REC again stops recording", not deck.buttons.switch[5].active and not shows(deck, "rec"))
 check("recording lit the mod's memory lamp 1: MEMORY 1", shows(deck, "mem_1"))
