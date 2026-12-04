@@ -1,0 +1,70 @@
+# Lifestyle: Hobbies, punch 284 piece 5: the Lifestyle folder on the desk (QA, Dec 3 2026)
+
+Code 81ec558f8. Main menu with ZeD_UI and LifestyleHobbies (`lifestyle_zed_mods.txt`), the new test
+`ZeDUI/tools/qa/lifestyle_folder.lua` (tag lsf) through `zedqa_menu_mods_run.ps1`, the real cursor through
+`release_check_mouse.ps1`. 4K fullscreen and 1280x800 windowed. Pictures: Zomboid/Screenshots/p5d_4k and p5d_deck
+(lsfz_*); the earlier tries are p5_*, p5b_*, p5c_*.
+
+## Verdicts
+
+| size | lsf |
+|---|---|
+| 4K | PASS 47/47 |
+| 1280x800 | 45/47: the two checks of the pointer on the resting ball (sighting a) |
+
+Three music checks are not counted at either size (see "The music"). No new errors in ZeD's error list.
+
+## Build's seven points
+
+1. The desk. Pass. The mod's four bubbles do not show. Lifestyle is in the left column right after In Memoriam
+   (pasties, CletusWorks, mail, In Memoriam, Lifestyle, Documents), and the ZeD menu lists it with the apps.
+2. The folder. Pass. A real double-click on the icon selected it but did not open it in the test's timing (the icon's
+   open was used then). The window reads Lifestyle: Hobbies, 4 items; Music Update, Disco Update, Homestead Update,
+   Art Update in a row in the mod's order; the picture box; Close in the band. Nothing plays until one is pointed at.
+3. Pointing. Pass, the music aside. The real pointer on Music starts its slideshow in the box, and it moves on to new
+   pictures. Home takes over from Music. On Close it all stops and the music volume is back. The help line reads
+   "Lifestyle: Hobbies - Music Update".
+4. Art. Pass. The mod's count starts at 0, so the secret picture comes on the twelfth click, not the eleventh: after
+   11 real clicks Art is still its own picture, and the twelfth turns it (bubble_ee). The same as the mod's own.
+5. Disco. Pass at 4K; the ball's hover fails at 1280x800 (sighting a).
+   - A real click throws the mod's ball out from Disco's picture. It falls and draws over the desk, and Disco's
+     picture dims.
+   - It comes to rest at the screen's foot, below the folder (not over the band at either size).
+   - A real press grabs it, it goes with the pointer and it falls again when let go. Disco again kicks it up from
+     where it lies.
+   - At 4K the pointer on the resting ball plays the mod's own slideshow in its frame at the right (lsfz_07), and the
+     folder's player stays quiet meanwhile.
+   - The ball takes a long time to settle: 17 to 30 s after a throw at 4K, 10 to 20 s at 1280x800, the game at about
+     8.4 ms a frame. It bounces and rolls by the mod's own numbers.
+6. Leaving. Pass. Escape (a real key), Close (a real click) and another view (Load) each close or leave the folder,
+   stop the music and give the volume back. Starting a game was not run (LM.guard is there for it).
+7. The pad. Pass. It starts on Music and plays it. Right goes to Disco: the prompt reads A Throw, B Close, and the
+   help line says what A does. Down onto Close stops it, and B closes the folder.
+8. Lite. Pass. No Lifestyle icon; the mod's four bubbles show over the desk's main view, and the mod's own hover
+   works there (its slideshow in its frame, lsfz_10). Put back, the bubbles hide again (the ball stays out).
+
+## The music (Build's question: is it audible)
+
+Not answerable here; it needs Hermit's ear. What the game reports:
+- This machine's music volume is 0. The test sets 0.7 for the run and puts it back.
+- The game's own playMusic, called straight at the menu with the volume at 0.7, reports nothing playing
+  (isPlayingMusic false, no name). So the folder's music checks are not counted.
+- The mod's own bubble in Lite reports the same: its player is on, the volume is 0 (the mod sets 0 before
+  playMusic), and no music is reported. The folder does exactly what the mod does.
+
+## Sightings for Build
+
+- a. At 1280x800 the ball at rest gets no slideshow under the pointer. The mod gives each bubble a hover label
+  (setMouseOverText, "Lifestyle: Hobbies - Disco Update"). With the ball on the screen's foot the label is pushed up
+  over the ball itself, takes the pointer, and the mod's hover never sees it (deck lsfz_07: the dark label over the
+  ball). At 4K the label falls clear and the hover works. The label is the mod's own, but ZeD has no tooltips and the
+  folder's help line already says it.
+- b. At 1280x800 the desk's sticky note covers the Lifestyle label's foot and hides Documents completely (deck
+  lsfz_01). The new icon pushed Documents down under the note. At 4K the column has room.
+
+## Notes
+
+- lifestyle_menu.lua (lsm) still expects the bubbles over the desk with ZeD; with piece 5 that is lsf's job. lsm stays
+  right for the ZeD-off menu (-NoZeD).
+- Not covered: the real double-click opening the folder (selected, not opened, in the test's timing), starting a game
+  with music on, whether the music is audible.
