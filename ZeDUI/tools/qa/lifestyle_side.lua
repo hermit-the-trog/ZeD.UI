@@ -297,6 +297,11 @@ step(5, function()
     end
     check(#bad == 0, "1b. each of the mod's moodles shows the level the mod gives it", #bad == 0 and "all match" or table.concat(bad, "; "))
     check(#words == 0, "1b. each balloon has the mod's own words", #words == 0 and "all have" or table.concat(words, "; "))
+    -- (Build 9ee1cbcd7: a moodle picture not found at first is asked for again a second later; QA saw one Lifestyle
+    -- moodle drawn as its backing alone once at 1280x800) every one of the mod's lit moodles has its picture
+    local blank = {}
+    for _, m in ipairs(ls) do if m.tex == nil then blank[#blank + 1] = m.key:sub(4) .. " (" .. tostring(m.name) .. ")" end end
+    check(#blank == 0, "1b. each of the mod's moodles has its picture (none drawn blank)", #blank == 0 and "all have" or table.concat(blank, ", "))
     shot("moodles_zed_column")
     -- the bottom row
     S.placeWas = nil

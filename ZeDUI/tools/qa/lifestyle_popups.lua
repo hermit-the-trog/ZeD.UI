@@ -368,6 +368,47 @@ step(30, function()
     pcall(function() win:close() end)
 end)
 
+-- 5c. (Build 9ee1cbcd7) a moodle notice with Messages open: Messages goes on top as it opens, so the moodle note
+-- layer lifts itself back over it (every half second at most) and the balloon shows whole; it takes no pointer, so
+-- Messages still takes clicks. Zen falls, then rises, with ZeD setup's moodle notices on (put back after).
+local function uiIndex(el)
+    local i = -1
+    pcall(function() i = UIManager.getUI():indexOf(el.javaObject) end)
+    return i
+end
+step(5, function()
+    if not S.ok then return end
+    pcall(function() W.open(pn, L.modName()) end)
+    pcall(function() local o = ZeD.Settings.moodleNoticesOption; S.mnWas = o:getValue(); o:setValue(2) end)
+    pcall(function() LSMoodleManager.setValue("Zen", 0.0) end)
+end)
+step(40, function()
+    if not S.ok then return end
+    pcall(function() LSMoodleManager.setValue("Zen", 0.55) end)
+    S.t5c = now()
+end)
+step(1, function()
+    if not S.ok then return end
+    local ML = nil
+    pcall(function() ML = ZeD.Moodles.getLayer(pn) end)
+    local showing = false
+    pcall(function() for _, k in ipairs(ML._notices or {}) do if k == "LS:Zen" or (type(k) == "table" and k.key == "LS:Zen") then showing = true end end end)
+    if not showing and now() - S.t5c < 5000 then return "wait" end
+    if now() - S.t5c < 1200 then return "wait" end   -- (the layer lifts itself at most every half second)
+    local win, note = msgWin(), ML and ML._note
+    local wi, ni = win and uiIndex(win) or -1, note and uiIndex(note) or -1
+    check(showing, "5c. Zen rising shows its moodle notice with Messages open", showing and "LS:Zen in the notices" or "no notice in 5 s")
+    check(win ~= nil and win:isVisible() and ni > wi, "5c. the moodle note layer draws over the open Messages window", string.format("note layer at %d, Messages at %d in the game's list", ni, wi))
+    local passes = false
+    pcall(function() passes = note:onMouseDown(1, 1) == false end)
+    check(passes, "5c. the note layer takes no clicks, so Messages keeps them", "onMouseDown gives " .. tostring(not passes and "true or nothing" or "false"))
+    shot("moodle_balloon_over_messages")
+end)
+step(5, function()
+    pcall(function() msgWin():close() end)
+    pcall(function() ZeD.Settings.moodleNoticesOption:setValue(S.mnWas or 1) end)
+end)
+
 -- 6. catch off: the mod's own note comes back
 step(1, function()
     if not S.ok then return end
