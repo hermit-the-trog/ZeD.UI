@@ -1,6 +1,7 @@
-# ZeDUI/tools/qa/lifestyle_dj_only.txt  (Dec 4 2026, QA): the DJ deck alone (lsd), with ZeD and Lifestyle: Hobbies.
-# For one look at the deck on a pad at 1280x800 (the pad strip's circles and letters whole, the deck on screen):
-#   pwsh -File lifestyle_side_run.ps1 -Man lifestyle_dj_only.txt -Width 1280 -Height 800 -Suffix _1018
+# ZeDUI/tools/qa/lifestyle_dj_only.txt  (Dec 4 2026, QA): the DJ booth alone (lsd), with ZeD and Lifestyle: Hobbies.
+# Punch 287 (the booth plate): four playings, about five minutes; with -Mouse QA's real pointer clicks the booth too:
+#   pwsh -File lifestyle_side_run.ps1 -Man lifestyle_dj_only.txt -Suffix _287 -Mouse
+#   pwsh -File lifestyle_side_run.ps1 -Man lifestyle_dj_only.txt -Width 1280 -Height 800 -Suffix _287 -Mouse
 zedqa_prelude.lua | pre | timeout=120
 rt_kit.lua | rtk | timeout=60
-lifestyle_dj.lua | lsd | timeout=240
+lifestyle_dj.lua | lsd | timeout=600
