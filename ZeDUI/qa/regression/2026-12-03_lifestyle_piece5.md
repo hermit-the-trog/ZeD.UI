@@ -1,5 +1,20 @@
 # Lifestyle: Hobbies, punch 284 piece 5: the Lifestyle folder on the desk (QA, Dec 3 2026)
 
+## Recheck on cfd09839b (1280x800, _p5e): a fixed; a new sighting c
+
+lsf 43/47. Pictures: Zomboid/Screenshots/p5e_deck.
+- a. Fixed. The pointer on the resting ball plays the mod's own slideshow (isMouseOver true, the frame shows;
+  lsfz_07). The mod's frame opens at its own place, which at 1280x800 is over the folder window.
+- c. New: the music volume stays at 0 after the ball's slideshow. The pointer went from Disco, with the folder
+  playing, straight onto the resting ball. From then on every "leaving gives the volume back" check read 0 instead of
+  0.7: Escape, Close, Load and the pad's Close, four fails. The mod's own Music bubble in Lite then also left it at 0.
+  Reading the code: the folder sets the volume to 0 while it plays and keeps 0.7 to give back. The mod's player
+  started on the ball while the folder still had it at 0, so the mod kept 0 as its volume to give back. The folder
+  then gave back 0.7, and the mod, stopping later, gave back 0. At 4K (_p5d) the two went in the other order and it
+  passed, so it depends on which runs first in that frame. The menu music would stay silent until restart.
+
+The first pass, on 81ec558f8:
+
 Code 81ec558f8. Main menu with ZeD_UI and LifestyleHobbies (`lifestyle_zed_mods.txt`), the new test
 `ZeDUI/tools/qa/lifestyle_folder.lua` (tag lsf) through `zedqa_menu_mods_run.ps1`, the real cursor through
 `release_check_mouse.ps1`. 4K fullscreen and 1280x800 windowed. Pictures: Zomboid/Screenshots/p5d_4k and p5d_deck
