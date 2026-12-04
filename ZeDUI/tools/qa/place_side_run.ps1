@@ -28,6 +28,15 @@ $clickDir = if ($hasStore) { "$Z\mod_storage\zed_ui" } else { "$Z\Lua" }
 New-Item -ItemType Directory -Force $clickDir | Out-Null
 Remove-Item "$clickDir\zedqa_click_stop.txt", "$clickDir\zedqa_click.txt", "$clickDir\zedqa_click_done.txt" -EA SilentlyContinue
 $helper = Start-Process pwsh -ArgumentList "-NoProfile", "-File", "$qa\release_check_mouse.ps1", "-MaxMinutes", "20", "-LuaDir", $clickDir -WindowStyle Hidden -PassThru
+# (Dec 4 2026: on 42.23 a game-alone run's script runs under ZeDQAShim's bridge, so its clicks go to the shim's own
+# folder: a second helper watches that one)
+$clickDir2 = if ($hasStore) { "$Z\mod_storage\zedqashim" } else { $null }
+$helper2 = $null
+if ($clickDir2) {
+    New-Item -ItemType Directory -Force $clickDir2 | Out-Null
+    Remove-Item "$clickDir2\zedqa_click_stop.txt", "$clickDir2\zedqa_click.txt", "$clickDir2\zedqa_click_done.txt" -EA SilentlyContinue
+    $helper2 = Start-Process pwsh -ArgumentList "-NoProfile", "-File", "$qa\release_check_mouse.ps1", "-MaxMinutes", "20", "-LuaDir", $clickDir2 -WindowStyle Hidden -PassThru
+}
 $dog = Start-Job -ArgumentList "$Z\console.txt" -ScriptBlock {
     param($console)
     while ($true) {
@@ -93,9 +102,13 @@ try {
 }
 finally {
     Receive-Job $dog; Stop-Job $dog; Remove-Job $dog
-    New-Item "$clickDir\zedqa_click_stop.txt" -ItemType File -Force | Out-Null; Start-Sleep 3
+    New-Item "$clickDir\zedqa_click_stop.txt" -ItemType File -Force | Out-Null
+    if ($clickDir2) { New-Item "$clickDir2\zedqa_click_stop.txt" -ItemType File -Force | Out-Null }
+    Start-Sleep 3
     if (-not $helper.HasExited) { Stop-Process -Id $helper.Id -Force -EA SilentlyContinue }
+    if ($helper2 -and -not $helper2.HasExited) { Stop-Process -Id $helper2.Id -Force -EA SilentlyContinue }
     Remove-Item "$clickDir\zedqa_click.txt", "$clickDir\zedqa_click_done.txt" -EA SilentlyContinue
+    if ($clickDir2) { Remove-Item "$clickDir2\zedqa_click.txt", "$clickDir2\zedqa_click_done.txt", "$clickDir2\zedqa_click_stop.txt" -EA SilentlyContinue }
     Copy-Item "$Z\zed_backups\latestSave_director_20261114.ini" "$Z\latestSave.ini" -Force
     $ini = "$Z\options.ini"; $t = [IO.File]::ReadAllText($ini)
     $t = [regex]::Replace($t, '(?m)^fontSize=.*$', 'fontSize=3'); $t = [regex]::Replace($t, '(?m)^language=.*$', 'language=EN')

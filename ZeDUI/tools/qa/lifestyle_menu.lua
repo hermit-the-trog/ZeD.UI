@@ -41,6 +41,14 @@ local function order(ms, e)
     return i
 end
 local BUB = { "music", "disco", "home", "art" }
+-- (Dec 4 2026, Build's ask) what the game's sound manager reports: the music volume, whether music plays, its name;
+-- and the Music Volume option (0 to 10)
+local function sound()
+    local v, p, n, o = nil, nil, nil, nil
+    pcall(function() local m = getSoundManager(); v = m:getMusicVolume(); p = m:isPlayingMusic(); n = m:getCurrentMusicName() end)
+    pcall(function() o = getCore():getOptionMusicVolume() end)
+    return "music volume " .. tostring(v) .. ", playing " .. tostring(p) .. ", name " .. tostring(n) .. "; the option " .. tostring(o)
+end
 
 -- ---- the real cursor (release_check_mouse.ps1)
 local function mouseReq(kind, x, y)
@@ -72,6 +80,7 @@ local ms
 step(6000, function()
     ms = MainScreen and MainScreen.instance
     check(ms ~= nil, "the game's main screen is there", tostring(ms ~= nil))
+    say("sound at the menu: " .. sound())
     if not ms then return end
     local made, shown = {}, {}
     for _, k in ipairs(BUB) do
@@ -107,9 +116,11 @@ step(500, function()
     if not b then return end
     local x, y = centre(b)
     S.t = getTimestampMs()
+    say("clock: the pointer sent to the music bubble at " .. string.format("%.0f", S.t))
     mouseReq("move", x, y)
 end)
 step(0, function() if ms and ms.bubble_music then return waitMouse(S.t) end end)
+step(0, function() say("clock: the pointer on the music bubble at " .. string.format("%.0f", getTimestampMs())) end)
 step(2500, function()
     if not (MOUSE and ms and ms.bubble_music) then return end
     local b = ms.bubble_music
@@ -123,6 +134,7 @@ step(2500, function()
     check(fok and pok, "pointing at it shows the mod's picture", fd)
     local bd = ms.bubbleData or {}
     check(bd.menuPlay ~= nil and bd.menuPlay ~= false, "pointing at it plays the mod's music", "menuPlay " .. tostring(bd.menuPlay))
+    say("sound while the music bubble plays: " .. sound() .. "; the mod kept " .. tostring(bd.menuOV) .. " to give back")
     shot("hover_music")
 end)
 -- 3. away again; with ZeD, the Mods window hides the bubbles and closing it brings them back

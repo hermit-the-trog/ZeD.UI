@@ -13,6 +13,25 @@ lsf 47/47 at both sizes, no new errors. Pictures: Zomboid/Screenshots/p5f_4k and
   (Zomboid/options.ini musicVolume=0), which alone keeps the menu silent, ZeD or not. lsf raises the sound manager's
   volume for its run, but a run with the option itself raised before launch has not been done.
 
+## The music with the game's Music option raised (Dec 4, Build's request)
+
+options.ini musicVolume=7 before launch (and ambientVolume=0 for the meter runs), put back after: musicVolume=0 and
+ambientVolume=5 again, checked with the game closed.
+- The option is the gate. At 0 the game's playMusic plays nothing at all (Build's read: DoMusic returns early). At 7
+  it plays: lsf 50/50 with ZeD (42.22.2; its straight playMusic probe now reports slow4LOOP playing) and lsm 8/8 with
+  ZeD off both report the mod's song GuitarAcoustic06MyOldKentuckyHomeLOOP playing, with the music volume at 0 (the
+  mod sets 0 before playMusic). The folder and the mod alone behave the same.
+- Heard or not: not settled by measuring. lifestyle_music_probe.lua (tag lsq, ZeD off, 42.23.0-RC2) makes the mod's
+  calls one at a time with a clock line before each, while audio_meter.ps1 reads Windows' own peak meter on the
+  speakers every 50 ms. A run with the song was set against a run without it (CONTROL = true, the same timeline).
+  The game reports the song playing both the mod's way (volume 0) and with the volume up.
+- Where neither run plays the song, the two runs still differ by -0.08 to +0.14 per half second (peak, 0 to 1; rms
+  0.043): the menu's own sound under it is not the same twice. The song's stretches rise by at most +0.10 the mod's
+  way and about +0.035 with the volume up, both inside that. So the meter can say neither heard nor silent, even
+  with the volume up.
+- What decides it is the code: whether the song's sound goes through the music mixer that setMusicVolume(0) turns
+  down. Build's look (Hermit's call 2). Scripts: tools/qa/lifestyle_music_probe.lua, tools/qa/audio_meter.ps1.
+
 ## Recheck on cfd09839b (1280x800, _p5e): a fixed; a new sighting c
 
 lsf 43/47. Pictures: Zomboid/Screenshots/p5e_deck.
@@ -73,7 +92,8 @@ Three music checks are not counted at either size (see "The music"). No new erro
 
 ## The music (Build's question: is it audible)
 
-Not answerable here; it needs Hermit's ear. What the game reports:
+Not answerable here; it needs Hermit's ear. What the game reports (Dec 3, with the option at 0; Dec 4's run with it
+raised is above):
 - This machine's music volume is 0. The test sets 0.7 for the run and puts it back.
 - The game's own playMusic, called straight at the menu with the volume at 0.7, reports nothing playing
   (isPlayingMusic false, no name). So the folder's music checks are not counted.

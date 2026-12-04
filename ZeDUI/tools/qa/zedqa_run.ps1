@@ -114,30 +114,42 @@ $ModOptions  = Join-Path $LuaDir "ModOptions.ini"
 # falling back to Zomboid/Lua. The bridge's autoload flag and every ZeD file a run writes land there: a stale "0" there
 # hides the runner's "1" in Zomboid/Lua, and the put-backs in Zomboid/Lua never reach what a run wrote there. So the
 # bridge's own files there are cleared before each launch, and the folder is kept and put back byte for byte.)
-$ModStore    = Join-Path $ZomboidDir "mod_storage\zed_ui"
+# (Dec 4 2026, QA: the same for ZeDQAShim's bridge, the ZeD-off runs: its own mod_storage\zedqashim held a stale
+# autoload "0" from Dec 1, so a game-alone run on 42.23 sat at the main menu until the watchdog closed it.)
+$ModStores   = @((Join-Path $ZomboidDir "mod_storage\zed_ui"), (Join-Path $ZomboidDir "mod_storage\zedqashim"))
 $script:ModStoreWas = $null
 function Clear-ModStoreFlags {
-    foreach ($n in @("zedqa.autoload", "zedqa.go", "zedqa.counter", "zedqa.lua", "zedqa.lock")) {
-        $q = Join-Path $ModStore $n
-        if (Test-Path -LiteralPath $q) { Remove-Item -LiteralPath $q -Force }
+    foreach ($ms in $ModStores) {
+        foreach ($n in @("zedqa.autoload", "zedqa.go", "zedqa.counter", "zedqa.lua", "zedqa.lock")) {
+            $q = Join-Path $ms $n
+            if (Test-Path -LiteralPath $q) { Remove-Item -LiteralPath $q -Force }
+        }
     }
 }
 function Save-ModStore {
     $script:ModStoreWas = @{}
-    if (Test-Path -LiteralPath $ModStore) { Get-ChildItem -LiteralPath $ModStore -File | ForEach-Object { $script:ModStoreWas[$_.Name] = [IO.File]::ReadAllBytes($_.FullName) } }
+    foreach ($ms in $ModStores) {
+        $was = @{}
+        if (Test-Path -LiteralPath $ms) { Get-ChildItem -LiteralPath $ms -File | ForEach-Object { $was[$_.Name] = [IO.File]::ReadAllBytes($_.FullName) } }
+        $script:ModStoreWas[$ms] = $was
+    }
 }
 function Restore-ModStore {
-    if ($null -eq $script:ModStoreWas -or -not (Test-Path -LiteralPath $ModStore)) { return }
-    $gone = 0; $back = 0
-    Get-ChildItem -LiteralPath $ModStore -File | ForEach-Object {
-        if (-not $script:ModStoreWas.ContainsKey($_.Name)) { Remove-Item -LiteralPath $_.FullName -Force; $gone++ }
+    if ($null -eq $script:ModStoreWas) { return }
+    foreach ($ms in $ModStores) {
+        $was = $script:ModStoreWas[$ms]
+        if ($null -eq $was -or -not (Test-Path -LiteralPath $ms)) { continue }
+        $gone = 0; $back = 0
+        Get-ChildItem -LiteralPath $ms -File | ForEach-Object {
+            if (-not $was.ContainsKey($_.Name)) { Remove-Item -LiteralPath $_.FullName -Force; $gone++ }
+        }
+        foreach ($k in $was.Keys) {
+            $q = Join-Path $ms $k
+            $now = $(if (Test-Path -LiteralPath $q) { [IO.File]::ReadAllBytes($q) } else { $null })
+            if (-not ($now -and [Convert]::ToBase64String($now) -eq [Convert]::ToBase64String($was[$k]))) { [IO.File]::WriteAllBytes($q, $was[$k]); $back++ }
+        }
+        if ($gone -or $back) { Add-Note "mod_storage\$(Split-Path $ms -Leaf) put back as found ($gone written by the run removed, $back restored)" }
     }
-    foreach ($k in $script:ModStoreWas.Keys) {
-        $q = Join-Path $ModStore $k
-        $now = $(if (Test-Path -LiteralPath $q) { [IO.File]::ReadAllBytes($q) } else { $null })
-        if (-not ($now -and [Convert]::ToBase64String($now) -eq [Convert]::ToBase64String($script:ModStoreWas[$k]))) { [IO.File]::WriteAllBytes($q, $script:ModStoreWas[$k]); $back++ }
-    }
-    if ($gone -or $back) { Add-Note "mod_storage\zed_ui put back as found ($gone written by the run removed, $back restored)" }
 }
 $ResetPrefix = 'pcall(function() if ZeD_Window and ZeD_Window.resetLayout then ZeD_Window.resetLayout(); print("[ZeD.QA] windows reset (R)") end end); '
 $VersionTxt  = Join-Path $ZomboidDir "version.txt"
