@@ -8,6 +8,10 @@ lsf 47/47 at both sizes, no new errors. Pictures: Zomboid/Screenshots/p5f_4k and
 - a. Still fixed at both sizes (deck lsfz_07: the mod's Disco slideshow from the ball).
 - Still open, not for QA: b (the note over Documents at 1280x800, Hermit's design call) and whether the music is
   audible (Hermit's ear).
+- Dec 4: b stays (Hermit's call). On the music, Hermit's answer to the report's question 2 is "You don't: Build
+  looks into it." Sent to Build with the first thing to rule out: the game's own Music option on this machine is 0
+  (Zomboid/options.ini musicVolume=0), which alone keeps the menu silent, ZeD or not. lsf raises the sound manager's
+  volume for its run, but a run with the option itself raised before launch has not been done.
 
 ## Recheck on cfd09839b (1280x800, _p5e): a fixed; a new sighting c
 
