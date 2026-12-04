@@ -1,5 +1,19 @@
 # Lifestyle: Hobbies, punch 284 piece 3: Ambitions as a Journal page (QA, Dec 3 2026)
 
+## Rerun on 636738ce5 (_p3d, 4K and 1280x800): PASS
+
+Build fixed the five sightings below. lss 32/32, lsp 48/48, lsa 44/44 at both sizes, no new errors. New lsa checks: an
+opened row comes into view with its row in sight; while it asks, the open part (the hours now at its top) is in view.
+- a. The shut verb is a pad stop: the pad lands on it, the help line says "Can change again in 37 hours." and "Every
+  slot is taken. Deactivate an ambition first."
+- b. "Active Effects: +15% ..." has its space (picture lsaz_04_ask).
+- c. "Cannot change this decision for 37 hours" sits under Type and Group, in view above the question (lsaz_04_ask).
+- d. The view moves to the opened row at both sizes.
+- e. The moodle note layer stands at 80 over Messages at 79; the picture shows the "Awful Noise" balloon over
+  Messages (lspz_08). Pictures: Zomboid/Screenshots/p3d_4k and p3d_deck.
+
+The first pass, before the fixes:
+
 Code 4b2a52dc6. Throwaway save ZeD-Shots-LsZed (ZeD_UI and LifestyleHobbies), `lifestyle_side_run.ps1 -Popups`:
 lifestyle_side.lua (lss), lifestyle_popups.lua (lsp), then the new lifestyle_ambitions.lua (lsa). Run at 4K
 fullscreen and 1280x800 windowed (_p3), then twice more at 4K after fixing the test (_p3b, _p3c). Pictures:

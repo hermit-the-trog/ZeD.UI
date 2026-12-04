@@ -175,6 +175,18 @@ local function padTo(id)
     pcall(function() ok = Focus.focusWhere(w, zn, function(e) return e.id == id end) ~= nil end)
     return ok
 end
+-- the open row's part in view (636738ce5): its row in view, and its open part's end in view or its row at the top
+local function openShown(name)
+    local s, zs, at = st(), zones(), nil
+    for i, z in ipairs(zs) do if z.id == "row:" .. name then at = i end end
+    local z = at and zs[at]
+    if not (s and s.clip and z) then return false, "no row" end
+    local nxt = zs[at + 1]
+    local endY = (nxt and nxt.scrolls) and nxt.y or (s.clip.y + s.clip.h)
+    local bottom = s.clip.y + s.clip.h
+    local ok = inView(z) and (endY <= bottom + 2 or z.y <= s.clip.y + z.h)
+    return ok, string.format("row at %d, open part to %d, view %d to %d", z.y, endY, s.clip.y, bottom)
+end
 -- scroll the page so zone z is in view (the page's own scroll)
 local function scrollTo(z)
     local s = st()
@@ -319,6 +331,8 @@ step(10, function()
     local gap = (z and nxt and nxt.id ~= "verb") and (nxt.y - z.y) or nil
     check(gap ~= nil and gap > z.h * 2, "3. it opens in place, under its row (the rows below move down)",
         "row " .. tostring(z and z.h) .. " high, next zone " .. tostring(nxt and nxt.id) .. " " .. tostring(gap) .. " below")
+    local shownOk, shownD = openShown(S.X.name)
+    check(shownOk, "3. the view moves to show the open part, its row in sight", shownD)
     local goals = {}
     for _, g in ipairs(A.goals(S.X)) do goals[#goals + 1] = (g.met and "[x] " or "[ ] ") .. g.text end
     say("3. its goals: " .. (#goals > 0 and table.concat(goals, " | ") or "(none)"))
@@ -357,6 +371,8 @@ step(10, function()
     if not (S.ok and S.X) then return end
     local s = st()
     check(s.ask == S.X.name, "4. Activate asks first, in the band", "asking " .. tostring(s.ask))
+    local shownOk, shownD = openShown(S.X.name)
+    check(shownOk, "4. while it asks, the open part (the hours at its top) is in view", shownD)
     local q = getText("IGUI_LSAmbitions_Confirm_Activate")
     say("4. the question: " .. tostring(q) .. "; over the band: " .. tostring(getText("IGUI_LSAmbitions_Confirm_Warning")) .. " " .. tostring(A.lockHours(select(3, A.limits()))) .. " hours")
     -- 7. while it asks: only Cancel and the verb, Cancel first
