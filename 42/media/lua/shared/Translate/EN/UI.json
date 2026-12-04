@@ -7104,5 +7104,8 @@
     "UI_ZeD_LS_PointPad": "Move onto one to see its pictures and hear its music.",
     "UI_ZeD_LS_Throw": "Throw",
     "UI_ZeD_LS_HelpDisco": "Click to throw the disco ball onto the desk; click again to throw it from where it lies.",
-    "UI_ZeD_LS_HelpDiscoPad": "A throws the disco ball onto the desk; A again throws it from where it lies."
+    "UI_ZeD_LS_HelpDiscoPad": "A throws the disco ball onto the desk; A again throws it from where it lies.",
+    "UI_ZeD_Art_DefaultName": "Made as",
+    "UI_ZeD_Art_Description": "Description",
+    "UI_ZeD_Art_Describe": "Describe this piece (you can leave it empty):"
 }
