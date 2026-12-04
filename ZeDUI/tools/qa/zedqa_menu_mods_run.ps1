@@ -56,7 +56,28 @@ foreach ($n in @("ModFolders.cfg", "ZeD_folder_colors.txt")) {
     $f = Join-Path $Lua $n
     $keepFiles[$n] = $(if (Test-Path -LiteralPath $f) { [IO.File]::ReadAllBytes($f) } else { $null })
 }
+$ModStores = @((Join-Path $Z "mod_storage\zed_ui"), (Join-Path $Z "mod_storage\zedqashim"))
+$keepStores = @{}
 try {
+    # (Dec 4 2026, QA: on 42.23 a mod's file writes land in Zomboid/mod_storage/<mod id>/ and shadow the mod's later
+    # reads of the same name, while the game reads Zomboid/Lua. The menu scripts put the game's ModOptions.ini back with
+    # such a write, so each menu run left a copy in mod_storage\zed_ui, and the release test after them read it:
+    # rt_system's "a changed setting is written to ModOptions.ini" failed "file 1, want 2" (Nov 30 and Dec 4). As
+    # zedqa_run.ps1 does, the folders are now kept as found and put back after the run (what the run wrote there
+    # removed), and a ModOptions.ini copy found there first is moved aside into Zomboid/zed_backups (ZeD never writes
+    # one; it only reads the game's). Inside the try, so the finally always frees the lock.)
+    $staleMo = Join-Path $Z "mod_storage\zed_ui\ModOptions.ini"
+    if (Test-Path -LiteralPath $staleMo) {
+        $bk = Join-Path $Z "zed_backups"; New-Item -ItemType Directory -Force $bk | Out-Null
+        $to = Join-Path $bk ("mod_storage_zed_ui_ModOptions_" + (Get-Item -LiteralPath $staleMo).LastWriteTime.ToString("yyyyMMdd_HHmmss") + ".ini")
+        Move-Item -LiteralPath $staleMo -Destination $to -Force
+        Write-Output "a stale ModOptions.ini copy in mod_storage\zed_ui (QA's; it shadows the game's file on 42.23) moved aside to zed_backups\$(Split-Path $to -Leaf)"
+    }
+    foreach ($ms in $ModStores) {
+        $was = @{}
+        if (Test-Path -LiteralPath $ms) { Get-ChildItem -LiteralPath $ms -File | ForEach-Object { $was[$_.Name] = [IO.File]::ReadAllBytes($_.FullName) } }
+        $keepStores[$ms] = $was
+    }
     $mapLines = ""
     if ($Maps) { $mapLines = ((@(Get-Content $Maps | ForEach-Object { $_.Trim() } | Where-Object { $_ }) + @("Muldraugh, KY") | ForEach-Object { "    map = $_," }) -join "`r`n") + "`r`n" }
     $ids = @(Get-Content $ModList | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne "ZeD_UI" })
@@ -111,6 +132,20 @@ finally {
                 $now = $(if (Test-Path -LiteralPath $f) { [IO.File]::ReadAllBytes($f) } else { $null })
                 if (-not ($now -and [Convert]::ToBase64String($now) -eq [Convert]::ToBase64String($keepFiles[$n]))) { [IO.File]::WriteAllBytes($f, $keepFiles[$n]); Write-Output "$n put back byte for byte" }
             }
+        }
+        foreach ($ms in $ModStores) {
+            $was = $keepStores[$ms]
+            if ($null -eq $was -or -not (Test-Path -LiteralPath $ms)) { continue }
+            $gone = 0; $back = 0
+            Get-ChildItem -LiteralPath $ms -File | ForEach-Object { if (-not $was.ContainsKey($_.Name)) { Remove-Item -LiteralPath $_.FullName -Force; $gone++ } }
+            foreach ($k in $was.Keys) {
+                $q = Join-Path $ms $k
+                $now = $null
+                if (Test-Path -LiteralPath $q) { $now = [IO.File]::ReadAllBytes($q) }
+                $same = ($null -ne $now) -and ($now.Length -eq $was[$k].Length) -and ([Convert]::ToBase64String($now) -eq [Convert]::ToBase64String($was[$k]))
+                if (-not $same) { [IO.File]::WriteAllBytes($q, $was[$k]); $back++ }
+            }
+            if ($gone -or $back) { Write-Output "mod_storage\$(Split-Path $ms -Leaf) put back as found ($gone written by the run removed, $back restored)" }
         }
     }
     Write-T $Lock "free"

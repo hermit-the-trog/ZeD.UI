@@ -145,11 +145,28 @@ function Restore-ModStore {
         }
         foreach ($k in $was.Keys) {
             $q = Join-Path $ms $k
-            $now = $(if (Test-Path -LiteralPath $q) { [IO.File]::ReadAllBytes($q) } else { $null })
-            if (-not ($now -and [Convert]::ToBase64String($now) -eq [Convert]::ToBase64String($was[$k]))) { [IO.File]::WriteAllBytes($q, $was[$k]); $back++ }
+            # (Dec 4 2026: an assignment keeps an empty file's bytes an empty array; the $( ) form gave $null for one,
+            # so every empty file was written again each run, the same nothing, and counted as restored)
+            $now = $null
+            if (Test-Path -LiteralPath $q) { $now = [IO.File]::ReadAllBytes($q) }
+            $same = ($null -ne $now) -and ($now.Length -eq $was[$k].Length) -and ([Convert]::ToBase64String($now) -eq [Convert]::ToBase64String($was[$k]))
+            if (-not $same) { [IO.File]::WriteAllBytes($q, $was[$k]); $back++ }
         }
         if ($gone -or $back) { Add-Note "mod_storage\$(Split-Path $ms -Leaf) put back as found ($gone written by the run removed, $back restored)" }
     }
+}
+# (Dec 4 2026, QA: a ModOptions.ini in mod_storage\zed_ui is never ZeD's (ZeD only reads the game's file in Zomboid/Lua);
+# it is a copy QA's own put-backs left, and on 42.23 it shadows the game's file for every read from ZeD's code: ZeD's
+# settings load and QA's checks alike. rt_system's "a changed setting is written to ModOptions.ini" read one on Dec 4
+# and failed. So one found before a run is moved aside into Zomboid/zed_backups, before the folder is kept as found.)
+function Move-StaleModOptions {
+    $q = Join-Path $ZomboidDir "mod_storage\zed_ui\ModOptions.ini"
+    if (-not (Test-Path -LiteralPath $q)) { return }
+    $dir = Join-Path $ZomboidDir "zed_backups"
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    $to = Join-Path $dir ("mod_storage_zed_ui_ModOptions_" + (Get-Item -LiteralPath $q).LastWriteTime.ToString("yyyyMMdd_HHmmss") + ".ini")
+    Move-Item -LiteralPath $q -Destination $to -Force
+    Add-Note "a stale ModOptions.ini copy in mod_storage\zed_ui (QA's; it shadows the game's file on 42.23) moved aside to zed_backups\$(Split-Path $to -Leaf)"
 }
 $ResetPrefix = 'pcall(function() if ZeD_Window and ZeD_Window.resetLayout then ZeD_Window.resetLayout(); print("[ZeD.QA] windows reset (R)") end end); '
 $VersionTxt  = Join-Path $ZomboidDir "version.txt"
@@ -1169,7 +1186,7 @@ foreach ($it in $items) {
 Write-Host "zedqa_run: $($items.Count) scripts, $Mode; report $Report"
 try {
     Set-Lock "busy"   # (inside the try: the finally below always writes "free")
-    Clear-ModStoreFlags; Save-ModStore
+    Clear-ModStoreFlags; Move-StaleModOptions; Save-ModStore
     # (Nov 19 2026, QA: the keyboard map checks change the director's key file, Zomboid/Lua/keysB42.ini. Every run
     # keeps its bytes and writes them back at the end, so line endings and all come back exact. ZEDQA_KEEPKEYS=1 skips
     # that, for kbmap_run.ps1's restart pair, which carries one key across two launches and restores it itself.)

@@ -943,24 +943,40 @@ function S.putGuide()
 end
 
 -- ===================================================================== the hint strip at a door
+-- (Dec 4 2026, QA: the release test stands on the drag strip, where no door is within 12 tiles, so this whole section
+-- skipped in every run since it was written. It now looks out ring by ring as far as rt_media looks for a room (45
+-- tiles, all loaded around the character), takes the nearest door on this floor, goes there with the game's own
+-- teleport and comes back home the same way in S.putHint.)
+S.DOOR_TILES = 45
 function S.findDoor()
     local cell = getCell()
     local px, py, pz = math.floor(S.home.x), math.floor(S.home.y), math.floor(S.home.z)
-    local best, bd = nil, 999
-    for dx = -12, 12 do
-        for dy = -12, 12 do
-            local sq = cell:getGridSquare(px + dx, py + dy, pz)
-            local objs = sq and sq:getObjects()
-            for i = 0, (objs and objs:size() or 0) - 1 do
-                local o = objs:get(i)
-                if instanceof(o, "IsoDoor") then
-                    local d = math.abs(dx) + math.abs(dy)
-                    if d < bd then best, bd = o, d end
+    for r = 0, S.DOOR_TILES do
+        local best, bd = nil, nil
+        for dy = -r, r do
+            for dx = -r, r do
+                if math.abs(dx) == r or math.abs(dy) == r then
+                    local sq = cell:getGridSquare(px + dx, py + dy, pz)
+                    local objs = sq and sq:getObjects()
+                    for i = 0, (objs and objs:size() or 0) - 1 do
+                        local o = objs:get(i)
+                        if instanceof(o, "IsoDoor") then
+                            local d = dx * dx + dy * dy
+                            if bd == nil or d < bd then best, bd = o, d end
+                        end
+                    end
                 end
             end
         end
+        if best then return best end
     end
-    return best
+    return nil
+end
+-- (a door may be tens of tiles off: the game's own teleport, then the position set as S.moveTo does, as rt_media's
+-- H.moveTo goes to its room)
+function S.moveFar(x, y)
+    pcall(function() S.p:teleportTo(x, y, S.home.z) end)
+    S.moveTo(x, y)
 end
 -- where to stand and the spot to face, on each side of the door
 function S.doorSpots(door)
@@ -982,10 +998,13 @@ Q.step(5, function()
     S.back.hint = true
     S.setOpt(Z.Settings.hintStripOption, 1)
     S.door = S.findDoor()
-    if not S.door then Q.skip("hint strip at a door", "no door within 12 tiles on this floor"); return end
+    if not S.door then Q.skip("hint strip at a door", "no door within " .. S.DOOR_TILES .. " tiles on this floor"); return end
     S.spots = S.doorSpots(S.door)
     local s = S.spots[1]
-    S.moveTo(s[1], s[2]); S.face(s[3], s[4])
+    local dsq = S.door:getSquare()
+    local ex, ey = dsq:getX() - S.home.x, dsq:getY() - S.home.y
+    Q.say("hint: the nearest door is at " .. dsq:getX() .. "," .. dsq:getY() .. ", " .. math.floor(math.sqrt(ex * ex + ey * ey) + 0.5) .. " tiles from home")
+    S.moveFar(s[1], s[2]); S.face(s[3], s[4])
 end)
 for k = 1, 2 do
     Q.waitFor(2, 60, function()
@@ -998,7 +1017,7 @@ for k = 1, 2 do
         if not S.door or S.hintOn then return end
         if ok then S.hintOn = true; return end
         local s = S.spots[k + 1]
-        if s then S.moveTo(s[1], s[2]); S.face(s[3], s[4]) end
+        if s then S.moveFar(s[1], s[2]); S.face(s[3], s[4]) end
     end)
 end
 Q.step(2, function()
@@ -1107,7 +1126,7 @@ function S.putHint()
     S.back.hint = nil
     S.putHintUses()
     S.setOpt(Z.Settings.hintStripOption, S.hint.opt or 1)
-    S.moveTo(S.home.x, S.home.y)
+    S.moveFar(S.home.x, S.home.y)
 end
 
 -- ===================================================================== the forage pin and its pointer hand
