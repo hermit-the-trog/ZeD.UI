@@ -693,7 +693,8 @@ function ZeD_MoodleLayer:prerender()
     if self._show and not M.standIn(self.playerNum) then
         if self._mode == "bottom" or (self._cols or 1) > 1 then self:_drawRow()
         -- one column: the game's column draws its own; ZeD draws the extra moodles in the slots under it
-        elseif #(self._list or {}) > (self._nGame or 0) then self:_drawRow((self._nGame or 0) + 1) end
+        -- (no count of the game's: a list not made by _activeList, all the game's)
+        elseif self._nGame and #(self._list or {}) > self._nGame then self:_drawRow(self._nGame + 1) end
     end
 end
 

@@ -112,6 +112,21 @@ function require() end
 assert(loadfile(CLIENT .. "ZeD_Messages.lua"))()
 local MS = ZeD.Messages
 check("Messages loads with the notice path", MS and MS.notice and MS.dropToast)
+-- another mod's pop-up (punch 284 piece 2, Lifestyle): the line keeps the mod's rich words and its own buttons, the
+-- balloon the plain words
+do
+    local acts = { { label = "More Info...", keep = true, run = function() end } }
+    local it, t = MS.notice("Lifestyle: Hobbies", "Music skill 3", { rich = " <CENTRE> Music <LINE> skill 3", acts = acts, force = true, key = "ls test" })
+    check("a mod's pop-up: the line has the mod's rich words", it and it.text == " <CENTRE> Music <LINE> skill 3" and it.rich == true, it and it.text)
+    check("a mod's pop-up: the line has its buttons", it and it.acts == acts)
+    check("a mod's pop-up: the balloon has the plain words", t and t.text == "Music skill 3", t and t.text)
+    local it2 = MS.notice("Lifestyle: Hobbies", "Music skill 3", { rich = "x", key = "ls test", force = true })
+    check("a mod's pop-up: the same key again is the same line", it2 == it)
+    local it3 = MS.notice("Some head", "plain", {})
+    check("a plain notice stays plain", it3 and it3.text == "plain" and not it3.rich and it3.acts == nil)
+    MS.sources["Lifestyle: Hobbies"], MS.sources["Some head"] = nil, nil
+    for i = #MS.toasts, 1, -1 do table.remove(MS.toasts, i) end
+end
 
 -- ZeD_SurvivalGuide.lua, the real one, over inert stand-ins for the drawing files it requires
 local ghost

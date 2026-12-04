@@ -59,8 +59,20 @@ LSMoodleManager = { newType = function(player, name)
     function el:update() if not self.vis then self.vis = true end end
     return el
 end }
+-- the mod's three pop-up makers (each counted when the mod's own is made), its two managers, a clock, sounds, its name
+local made = {}
+LSNote = { new = function(self, x, y, w, h, args) local o = { mod = "note", args = args }; made[#made + 1] = o; return o end }
+LSWarn = { new = function(self, c, mw, mh, title, text) local o = { mod = "warn" }; made[#made + 1] = o; return o end }
+LSAmbtNote = { new = function(self, x, y, w, h, p, ambt, unlock) local o = { mod = "ambt" }; made[#made + 1] = o; return o end }
+LSNoteMng, LSAmbtMng = {}, {}
+local NOW = 1000
+getTimestampMs = function() return NOW end
+local SOUNDS = {}
+getSoundManager = function() return { playUISound = function(_, s) SOUNDS[#SOUNDS + 1] = s end } end
+getModInfoByID = function(id) if id == "LifestyleHobbies" then return { getName = function() return "Lifestyle: Hobbies" end } end end
+ZeD.logOnce = function(k, e) print("LOG " .. tostring(k) .. ": " .. tostring(e)) end
 MODS = { "\\LifestyleHobbies" }
-ZeD.ItemCard = { addSection = function(id, def) ZeD.ItemCard._sec = ZeD.ItemCard._sec or {}; ZeD.ItemCard._sec[id] = def end }
+ZeD.ItemCard ={ addSection = function(id, def) ZeD.ItemCard._sec = ZeD.ItemCard._sec or {}; ZeD.ItemCard._sec[id] = def end }
 dofile(supp)
 local LS = ZeD.ModSupport and ZeD.ModSupport.Lifestyle
 check("with the mod on the file loads", LS ~= nil)
@@ -226,6 +238,79 @@ check("the menu: back on the main view they show again", m.bubble_art.vis)
 m.inGame = true; ZeD.MainMenu.view = "mods"
 LS.menuFrame()
 check("the menu: in a game the mod's own rule stands", m.bubble_art.vis)
+
+-- the mod's pop-ups in ZeD's Messages (punch 284, piece 2): a stand-in for each while ZeD catches, ZeD's notice posted
+local posted, KEEP = {}, true
+ZeD.Messages = { sources = {}, wouldKeep = function(name) return KEEP and name == "Lifestyle: Hobbies" end,
+    notice = function(head, text, opts)
+        local it = { k = "notice", head = head, text = opts.rich or text, rich = opts.rich ~= nil, acts = opts.acts,
+            key = opts.key, pn = opts.pn, balloon = text, force = opts.force }
+        posted[#posted + 1] = it
+        local s = ZeD.Messages.sources[head] or { items = {} }
+        ZeD.Messages.sources[head] = s
+        table.insert(s.items, 1, it)
+        return it
+    end }
+check("pop-ups: the three makers are wrapped", LSNote._zedCatch and LSWarn._zedCatch and LSAmbtNote._zedCatch)
+local pl = { getPlayerNum = function() return 0 end }
+-- a skill's level: no ?, no X
+local n1 = LSNote:new(1500, 100, 300, 50, { pl, " <CENTRE> Your <RGB:1,1,1>Music<LINE>went up", false, "media/ui/x.png", 10, false, false, false })
+check("pop-ups: while ZeD catches, the note is a stand-in", LS.isStand(n1) and #made == 0, #made)
+n1:initialise(); n1:addToUIManager(); LSNoteMng.NotePanel = n1
+local p1 = posted[1] or {}
+check("pop-ups: the note is ZeD's notice under the mod's name, always shown", p1.head == "Lifestyle: Hobbies" and p1.force == true)
+check("pop-ups: the line keeps the mod's words", p1.text == " <CENTRE> Your <RGB:1,1,1>Music<LINE>went up", p1.text)
+check("pop-ups: the balloon has them plain", p1.balloon == "Your Music went up", p1.balloon)
+check("pop-ups: a level has no buttons and no key", p1.acts == nil and p1.key == nil and p1.pn == 0)
+check("pop-ups: the mod's sound", SOUNDS[#SOUNDS] == "UI_Note_Appear")
+LS.popupTick()
+check("pop-ups: the stand-in keeps the mod's place for the note's time", LSNoteMng.NotePanel == n1)
+NOW = NOW + 10001
+LS.popupTick()
+check("pop-ups: then lets go, so the mod's queue moves on", LSNoteMng.NotePanel == nil)
+-- a tutorial: a ?, an X, once a session
+local n2 = LSNote:new(1500, 100, 300, 50, { pl, "Dance tutorial", "noteDance", false, 4, "noteDance", "<H1> How <LINE> Step one", true })
+n2:initialise()
+local p2 = posted[2] or {}
+check("pop-ups: noSpam, once a session as the mod's note", LSNoteMng.noteDance == true)
+check("pop-ups: a kind of note is one line (its queue type)", p2.key == "ls note noteDance", p2.key)
+check("pop-ups: the ? and the X are the line's buttons, in the mod's words", p2.acts and #p2.acts == 2
+    and p2.acts[1].label == "Tooltip_Note_Info" and p2.acts[2].label == "Tooltip_Note_ClosePerm" and p2.acts[2].primary)
+check("pop-ups: More Info... shows until pressed and keeps the line open", p2.acts and p2.acts[1].shown(p2) and p2.acts[1].keep)
+if p2.acts then p2.acts[1].run(p2) end
+check("pop-ups: More Info... adds the tutorial under the note's words", p2.text and p2.text:find("Dance tutorial", 1, true) == 1
+    and p2.text:find("Step one", 1, true) and not p2.acts[1].shown(p2), p2.text)
+local ex
+LSNoteMng.newExclude = function(n) ex = n end
+if p2.acts then p2.acts[2].run(p2) end
+check("pop-ups: Don't show this again sets it aside, as the mod's X", ex == "noteDance")
+-- the warning and the ambition note
+local wn = LSWarn:new(pl, 100, 86, "Failed", "The gadget broke", "UI_Fail")
+wn:initialise(); wn:addToUIManager()
+local p3 = posted[3] or {}
+check("pop-ups: the warning is a notice with its title", LS.isStand(wn) and p3.text == "<H1> Failed <LINE> The gadget broke"
+    and p3.balloon == "Failed: The gadget broke", p3.balloon)
+check("pop-ups: the warning's own sound", SOUNDS[#SOUNDS] == "UI_Fail")
+local an = LSAmbtNote:new(1, 1, 360, 68, pl, { name = "Brushmaster", texture = "x" }, true)
+an:initialise(); LSAmbtMng.NotePanel = an
+local p4 = posted[4] or {}
+check("pop-ups: the ambition note, its name then unlocked", p4.balloon
+    == "IGUI_LSAmbitions_Brushmaster: IGUI_LSAmbitions_Text_Ambition IGUI_LSAmbitions_Text_Unlocked", p4.balloon)
+an:destroy(false)
+check("pop-ups: the mod putting it away frees its place", LSAmbtMng.NotePanel == nil)
+-- the cap
+for i = 1, 45 do LSNote:new(0, 0, 300, 50, { pl, "n" .. i, false, false, 5 }):initialise() end
+local kept = #ZeD.Messages.sources["Lifestyle: Hobbies"].items
+check("pop-ups: the mod's lines stop at the cap", kept == LS.LINES_MAX, kept)
+-- not catching: the mod's own
+KEEP = false
+local n3 = LSNote:new(1500, 100, 300, 50, { pl, "own", false, false, 5 })
+check("pop-ups: not catching, the mod's own note", not LS.isStand(n3) and made[#made] == n3)
+local w2 = LSWarn:new(pl, 0, 0, "t", "x")
+check("pop-ups: not catching, the mod's own warning", not LS.isStand(w2) and made[#made] == w2)
+KEEP = true
+ZeD.Messages = nil
+check("pop-ups: without Messages, the mod's own", not LS.catching())
 
 -- every action the mod itself derives (its TimedActions folder, when given) that shows a bar has words
 if MOD_TA then

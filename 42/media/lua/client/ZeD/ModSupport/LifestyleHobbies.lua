@@ -13,6 +13,9 @@
 --   * The Skills tab hides a Lifestyle skill switched off in the sandbox; a gadget's stats go on ZeD's item card.
 --   * The mod's note keeps its size from the game alone, and the main menu's bubbles show over ZeD's desk
 --     (Hermit's calls, Dec 3 2026).
+--   * Punch 284 (all of the mod in ZeD's own UI): its moodles in ZeD's moodle column (piece 1); its note, warning
+--     and ambition note as ZeD's notices, kept in Messages, with the note's ? and X as the line's buttons (piece 2;
+--     the note's fit above stays for when the mod's own note shows).
 --
 -- ModSupport/<mod id>.lua returns at once unless that mod is on.
 -- ============================================================================
@@ -407,6 +410,205 @@ end
 pcall(require, "ISUI/LSNote")
 wrapNote()
 if not LSNote and Events and Events.OnGameStart then Events.OnGameStart.Add(wrapNote) end
+
+-- ---------------------------------------------------------------------------
+-- The mod's pop-ups in ZeD's Messages (punch 284, piece 2)
+-- ---------------------------------------------------------------------------
+-- (Hermit, Dec 3 2026: "Pop-ups and messages being caught".) The mod shows three pop-ups of its own:
+--   * its note (LSNote, top right, through LSNoteMng's queue): a skill level, a painting appraised, a tutorial the
+--     first time, some with a ? (More Info...: the tutorial in a window) and an X (Don't show this again);
+--   * its warning (LSWarn, mid-screen over a darkened screen, with OK): a gadget failed at the workbench;
+--   * its ambition note (LSAmbtNote, top right, five seconds): an ambition unlocked or completed.
+-- While ZeD keeps other mods' notes (ZeD.Messages.wouldKeep: ZeD setup's Messages option on, not safe mode, and the
+-- mod not one the player lets pop up in Messages) each comes as ZeD's notice instead: the balloon out of the belt's
+-- Messages note, and a line in Messages under the mod's name with its words. A note's ? and X are the line's buttons:
+-- More Info... adds the tutorial to the line, Don't show this again sets it aside for good as the mod's X does
+-- (LSNoteMng.newExclude). The mod's own rules stay: its queue (one note at a time, the next a game minute on), no two
+-- of a kind queued, a noSpam note once a session, an X'd note never again. Each pop-up's maker gets a stand-in that
+-- keeps the mod's place for the pop-up's time, so the mod's queue moves at its own pace; the mod's sound plays as
+-- with its own pop-up. Otherwise the mod's pop-up comes as it is (its note fitted, above).
+L.LINES_MAX = 40          -- the mod's lines kept in Messages: past it the oldest goes
+L.AMBT_SECONDS = 5        -- the ambition note's time (LSAmbtNote:update)
+
+local function nowMs() return getTimestampMs and getTimestampMs() or 0 end
+local function playSound(name)
+    if name then pcall(function() getSoundManager():playUISound(name) end) end
+end
+
+-- The mod's name, as Messages files its other notes (mod.info's name)
+function L.modName()
+    if L._name then return L._name end
+    local mi = getModInfoByID and (getModInfoByID(MOD_ID) or getModInfoByID("\\" .. MOD_ID))
+    local n = mi and mi.getName and mi:getName()
+    L._name = (n and tostring(n) ~= "") and tostring(n) or "Lifestyle: Hobbies"
+    return L._name
+end
+
+-- Plain words from the mod's rich text, for the balloon: tags out, a line break a space
+function L.plainWords(rich)
+    local s = tostring(rich or "")
+    s = s:gsub("<[Ll][Ii][Nn][Ee]>", " "):gsub("<[Bb][Rr]>", " "):gsub("<[Ss][Pp][Aa][Cc][Ee]>", " ")
+    s = s:gsub("<[^<>]*>", ""):gsub("%s+", " ")
+    s = s:gsub("^ ", ""):gsub(" $", "")
+    return s
+end
+
+-- Does ZeD take the mod's pop-ups now?
+function L.catching()
+    local Msg = ZeD.Messages
+    if not (Msg and Msg.notice and Msg.wouldKeep) then return false end
+    local ok, v = pcall(Msg.wouldKeep, L.modName())
+    return ok and v == true
+end
+
+-- the mod's lines past L.LINES_MAX: the oldest go
+local function capLines(name)
+    local s = ZeD.Messages.sources and ZeD.Messages.sources[name]
+    local items = s and s.items or {}
+    local n = 0
+    for _, x in ipairs(items) do if x.k == "notice" then n = n + 1 end end
+    for i = #items, 1, -1 do
+        if n <= L.LINES_MAX then break end
+        if items[i].k == "notice" then table.remove(items, i); n = n - 1 end
+    end
+end
+
+-- ZeD's notice for one pop-up: rich, the mod's words for the line; words, the balloon's; opts: key, acts, pn
+function L.post(rich, words, opts)
+    opts = opts or {}
+    local Msg = ZeD.Messages
+    local name = L.modName()
+    words = words or L.plainWords(rich)
+    local ok, it = pcall(Msg.notice, name, words, { rich = rich, key = opts.key, acts = opts.acts, pn = opts.pn,
+        force = true, long = #words > 60 })
+    if not ok then
+        if ZeD.logOnce then ZeD.logOnce("lifestyle notice", it) end
+        return nil
+    end
+    capLines(name)
+    return it
+end
+
+-- The line's buttons for a note with a ? or an X (args: the mod's note args)
+function L.noteActs(args)
+    local acts = {}
+    local help, perm = args[7], args[6]
+    if type(help) == "string" and help ~= "" then
+        acts[#acts + 1] = { label = getText("Tooltip_Note_Info"), keep = true,
+            shown = function(it) return not it.helpOpen end,
+            run = function(it)
+                -- (the tutorial under the note's words, as the mod's ? opens it)
+                it.helpOpen = true
+                it.text = tostring(it.noteText or "") .. " <LINE> <LINE> " .. help
+                it._blocks = nil
+            end }
+    end
+    if perm then
+        acts[#acts + 1] = { label = getText("Tooltip_Note_ClosePerm"), primary = true,
+            run = function() if LSNoteMng and LSNoteMng.newExclude then LSNoteMng.newExclude(perm) end end }
+    end
+    return #acts > 0 and acts or nil
+end
+
+-- The stand-ins: what the mod calls on its pop-up, with the notice posted where the mod shows it
+L.Stand = {}
+L.Stand.__index = L.Stand
+function L.Stand:instantiate() end
+function L.Stand:addToUIManager() end
+function L.Stand:setVisible() end
+function L.Stand:removeFromUIManager() end
+function L.Stand:bringToTop() end
+function L.Stand:setAlwaysOnTop() end
+function L.Stand:destroy() self.gone = true; if self.owner and self.owner.NotePanel == self then self.owner.NotePanel = nil end end
+L.Stand.close = L.Stand.destroy
+function L.Stand:initialise()
+    if self.posted then return end
+    self.posted = true
+    local ok, err = pcall(self.post, self)
+    if not ok and ZeD.logOnce then ZeD.logOnce("lifestyle pop-up", err) end
+end
+local function isStand(o) return type(o) == "table" and getmetatable(o) == L.Stand end
+L.isStand = isStand
+local function stand(kind, fields)
+    local o = setmetatable(fields, L.Stand)
+    o.kind = kind
+    return o
+end
+
+-- the note (LSNote:new(x, y, w, h, args); args: player, text, queue type, picture, seconds, X's name, ?'s text, noSpam)
+function L.postNote(o)
+    local a = o.args
+    if a[8] and a[6] and LSNoteMng then LSNoteMng[a[6]] = true end   -- (noSpam: once a session, as LSNote:initialise)
+    playSound("UI_Note_Appear")
+    o.untilMs = nowMs() + (tonumber(a[5]) or 5) * 1000
+    local pn = a[1] and a[1].getPlayerNum and a[1]:getPlayerNum() or nil
+    local it = L.post(a[2], nil, { key = a[3] and ("ls note " .. tostring(a[3])) or nil, acts = L.noteActs(a), pn = pn })
+    if it then it.noteText = a[2]; if not it.helpOpen then it.text = a[2]; it._blocks = nil end end
+end
+
+-- the warning (LSWarn:new(character, w, h, title, text, sound))
+function L.postWarn(o)
+    playSound(o.sound or "UI_Note_Appear")
+    local title, text = tostring(o.title or ""), tostring(o.text or "")
+    local pn = o.character and o.character.getPlayerNum and o.character:getPlayerNum() or nil
+    L.post("<H1> " .. title .. " <LINE> " .. text, L.plainWords(title) .. ": " .. L.plainWords(text), { pn = pn })
+end
+
+-- the ambition note (LSAmbtNote:new(x, y, w, h, player, ambition, unlocked)): its name, then Ambition Completed or Unlocked
+function L.postAmbition(o)
+    local ambt = o.ambt or {}
+    o.untilMs = nowMs() + L.AMBT_SECONDS * 1000
+    local name = getText("IGUI_LSAmbitions_" .. tostring(ambt.name))
+    local what = getText("IGUI_LSAmbitions_Text_Ambition") .. " " .. getText(o.unlock and "IGUI_LSAmbitions_Text_Unlocked" or "IGUI_LSAmbitions_Text_Completed")
+    local pn = o.character and o.character.getPlayerNum and o.character:getPlayerNum() or nil
+    L.post("<H1> " .. name .. " <LINE> " .. what, name .. ": " .. what, { pn = pn })
+end
+
+-- Wrap the three makers once: a stand-in while ZeD catches, the mod's own pop-up else
+local function wrapPopups()
+    if LSNote and LSNote.new and not LSNote._zedCatch then
+        LSNote._zedCatch = LSNote.new
+        LSNote.new = function(self, x, y, w, h, args)
+            if type(args) == "table" and L.catching() then
+                return stand("note", { args = args, owner = LSNoteMng, post = L.postNote })
+            end
+            return LSNote._zedCatch(self, x, y, w, h, args)
+        end
+    end
+    if LSWarn and LSWarn.new and not LSWarn._zedCatch then
+        LSWarn._zedCatch = LSWarn.new
+        LSWarn.new = function(self, character, modW, modH, title, text, soundName)
+            if L.catching() then
+                return stand("warn", { character = character, title = title, text = text, sound = soundName, post = L.postWarn })
+            end
+            return LSWarn._zedCatch(self, character, modW, modH, title, text, soundName)
+        end
+    end
+    if LSAmbtNote and LSAmbtNote.new and not LSAmbtNote._zedCatch then
+        LSAmbtNote._zedCatch = LSAmbtNote.new
+        LSAmbtNote.new = function(self, x, y, w, h, player, ambt, unlock)
+            if L.catching() then
+                return stand("ambition", { character = player, ambt = ambt, unlock = unlock, owner = LSAmbtMng, post = L.postAmbition })
+            end
+            return LSAmbtNote._zedCatch(self, x, y, w, h, player, ambt, unlock)
+        end
+    end
+end
+L.wrapPopups = wrapPopups
+
+-- Every tick: a stand-in whose time is up lets go of the mod's place, so its next note comes
+function L.popupTick()
+    for _, owner in ipairs({ LSNoteMng or false, LSAmbtMng or false }) do
+        local cur = owner and owner.NotePanel
+        if isStand(cur) and (cur.gone or not cur.untilMs or nowMs() >= cur.untilMs) then owner.NotePanel = nil end
+    end
+end
+
+pcall(require, "ISUI/LSWarn")
+pcall(require, "ISUI/LSAmbtNote")
+wrapPopups()
+if Events and Events.OnGameStart then Events.OnGameStart.Add(wrapPopups) end
+if Events and Events.OnTick then Events.OnTick.Add(L.popupTick) end
 
 -- ---------------------------------------------------------------------------
 -- The main menu: the mod's bubbles over ZeD's desk

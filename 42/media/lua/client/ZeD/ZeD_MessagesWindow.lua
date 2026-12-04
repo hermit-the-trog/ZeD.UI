@@ -230,6 +230,13 @@ function ZeD_MessagesWindow:buildCards(g, cur, areaX, areaW)
             -- (a controller's note: the game's own choices, in its order; one alone is the default)
             local pb = it.padButtons or {}
             for bi, b in ipairs(pb) do btns[#btns + 1] = { label = btnLabel(tostring(b.label or "")), padRun = b.run, primary = #pb == 1 } end
+        elseif it.acts and not it.done then
+            -- (another mod's pop-up with its own buttons: Lifestyle's More Info... and Don't show this again)
+            for _, a in ipairs(it.acts) do
+                if not a.shown or a.shown(it) then
+                    btns[#btns + 1] = { label = btnLabel(tostring(a.label or "")), act = a, primary = a.primary == true }
+                end
+            end
         end
         -- (the card and its buttons, placed; shared by the per-error cards below)
         local function place(cit, clines, cbtns, cTextH)
@@ -643,6 +650,15 @@ function ZeD_MessagesWindow:pressCard(b)
         if self.joyfocus ~= nil then self:close() end
         local ok, err = pcall(b.noticeRun)
         if not ok then ZeD.logOnce("messages: a notice's Open", err) end
+        return
+    end
+    if b.act then
+        -- another mod's button on its line: Messages stays open; a button that is not kept answers the line
+        local it = b.card.it
+        it.read = true
+        local ok, err = pcall(b.act.run, it)
+        if not ok then ZeD.logOnce("messages: a mod's button", err) end
+        if ok and not b.act.keep then it.done, it.answer = true, b.label end
         return
     end
     if b.padRun then

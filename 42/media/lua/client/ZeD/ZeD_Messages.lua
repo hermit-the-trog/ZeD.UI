@@ -259,6 +259,9 @@ end
 --- long the balloon stays, long = a long text (the balloon gets more lines), pn = the player whose belt it comes from,
 --- force = the balloon shows whatever ZeD setup's notices setting says (QA K1-15).
 --- The survival guide's bubble uses all of them (ZeD_GuideBubble.lua).
+--- For another mod's pop-up (ModSupport/LifestyleHobbies.lua): rich = the line's words as the mod's rich text (the
+--- balloon keeps text, plain), acts = the line's own buttons, each { label, run(line), primary, keep (the line stays
+--- open after), shown(line) (false: not shown now) }.
 function M.notice(head, text, opts)
     opts = opts or {}
     local it = nil
@@ -268,7 +271,8 @@ function M.notice(head, text, opts)
             if x.k == "notice" and x.key == opts.key then it = x; break end
         end
     end
-    if not it then it = M.add(head, "mods", { k = "notice", text = text, key = opts.key, run = opts.run }) end
+    if not it then it = M.add(head, "mods", { k = "notice", text = opts.rich or text, rich = opts.rich ~= nil, key = opts.key,
+        run = opts.run, acts = opts.acts }) end
     local t = toast("warn", head, head, text, opts.pn, opts.force == true, { ms = opts.ms, run = opts.run, dismiss = opts.dismiss, long = opts.long, bare = opts.run ~= nil })
     return it, t
 end
