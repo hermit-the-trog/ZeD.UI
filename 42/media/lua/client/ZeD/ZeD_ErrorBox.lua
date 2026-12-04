@@ -58,6 +58,16 @@ ZeD = ZeD or {}
 ZeD.ErrorBox = ZeD.ErrorBox or {}
 local E = ZeD.ErrorBox
 
+-- False while ZeD_HudFade.lua has faded the HUD (left alone, the director, Dec 3 2026): the faded notice and marker
+-- take no click or hover, so they reach the world. True without the module (a QA sim) or with the setting Off. Both
+-- are the first player's, as the fade has them. (type tests, not truth tests: a sim may stand the module in with
+-- callable tables)
+local function hudLive()
+    local HF = ZeD.HudFade
+    if type(HF) ~= "table" or type(HF.live) ~= "function" then return true end
+    return HF.live(0) ~= false
+end
+
 E.SHOW_MS = 6000     -- how long the notice stays after something new, with nothing unread (the toasts' six seconds)
 E.NOTE_U = 38        -- the notice's size in design units (the belt's old Messages note)
 E.EDGE_U = 10        -- its gap from the screen's right and bottom edges
@@ -258,6 +268,7 @@ function ZeD_ErrorNotice:new()
 end
 
 local noteTex = nil
+-- (faded by ZeD_HudFade.lua's HF.wrapAll when the HUD is left alone; the balloons are not, and still show)
 function ZeD_ErrorNotice:prerender()
     local T = ZeD.T
     if not T then return end
@@ -270,7 +281,7 @@ function ZeD_ErrorNotice:prerender()
     local bd = (BL and BL.INK) or { r = 0.08, g = 0.08, b = 0.08 }
     ZeD.Atoms.drawHardShadow(self, 0, 0, w, h)
     self:drawRect(0, 0, w, h, 1, s1.r, s1.g, s1.b)
-    local over = self:isMouseOver()
+    local over = self:isMouseOver() and hudLive()
     local pad = E.padOn()
     if pad then ZeD.Focus.mark(self, 0, 0, w, h, self._mkOpts)
     elseif over then local hv = T.hover; self:drawRect(0, 0, w, h, hv.a or 0.2, hv.r, hv.g, hv.b) end
@@ -308,10 +319,11 @@ end
 function ZeD_ErrorNotice:render() end
 
 function ZeD_ErrorNotice:onMouseDown(x, y)
+    if not hudLive() then return false end   -- (faded: false, not nil: Java takes a press whose handler returns nil)
     E.press()
     return true
 end
-function ZeD_ErrorNotice:onMouseUp(x, y) return true end
+function ZeD_ErrorNotice:onMouseUp(x, y) return hudLive() end
 
 -- ---------------------------------------------------------------------------
 -- THE MARKER: what it shows and when (Error marker, the director, Nov 22 2026)
@@ -471,6 +483,7 @@ function ZeD_ErrorMarker:new()
     return o
 end
 
+-- (faded by ZeD_HudFade.lua's HF.wrapAll with the notice: the red card fades with it, the director, Dec 4 2026)
 function ZeD_ErrorMarker:prerender()
     local T = ZeD.T
     if not T then return end
@@ -492,7 +505,7 @@ function ZeD_ErrorMarker:prerender()
     local top0 = math.max(0, #src - 1) * strip
     local c = (src[1] and EC and EC.of(src[1])) or ((k.kind == "ours") and T.danger or T.textDim)
     self:drawRect(0, top0, w, ch, 1, c.r, c.g, c.b)
-    if self:isMouseOver() then local hv = T.hover; self:drawRect(0, top0, w, ch, hv.a or 0.2, hv.r, hv.g, hv.b) end
+    if self:isMouseOver() and hudLive() then local hv = T.hover; self:drawRect(0, top0, w, ch, hv.a or 0.2, hv.r, hv.g, hv.b) end
     self:drawRectBorder(0, top0, w, ch, 1, bd.r, bd.g, bd.b)
     h = ch
     -- (Hermit, Dec 2 2026: "dark colors only if there's going to be white text") the words in near-black or near-white, whichever reads on this fill (ZeD.textOn), not the theme's background: in Light that was a light gray on the light cards
@@ -512,10 +525,11 @@ function ZeD_ErrorMarker:render() end
 
 -- a click opens Messages, as the notice does
 function ZeD_ErrorMarker:onMouseDown(x, y)
+    if not hudLive() then return false end   -- (faded: false, not nil: Java takes a press whose handler returns nil)
     E.press()
     return true
 end
-function ZeD_ErrorMarker:onMouseUp(x, y) return true end
+function ZeD_ErrorMarker:onMouseUp(x, y) return hudLive() end
 
 -- shown or not, and where, before each frame draws (a hidden element gets no prerender to show itself again)
 function E.frame()

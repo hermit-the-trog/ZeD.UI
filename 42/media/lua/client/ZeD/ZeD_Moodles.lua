@@ -61,6 +61,30 @@ ZeD = ZeD or {}
 ZeD.Moodles = ZeD.Moodles or {}
 local M = ZeD.Moodles
 
+-- The HUD fading when left alone (ZeD_HudFade.lua; the director, Dec 3 2026). Each is a no-op without the module (a
+-- QA sim) and while the setting is Off. (type tests, not truth tests: a sim may stand the module in with callable
+-- tables)
+-- hudLive: false while this player's HUD is faded (no hover or click, so the pointer reaches the world)
+local function hudLive(pn)
+    local HF = ZeD.HudFade
+    if type(HF) ~= "table" or type(HF.live) ~= "function" then return true end
+    return HF.live(pn or 0) ~= false
+end
+-- hudAlpha: this player's HUD alpha, 0 to 1 (1 without the module)
+local function hudAlpha(pn)
+    local HF = ZeD.HudFade
+    if type(HF) ~= "table" or type(HF.alpha) ~= "function" then return 1 end
+    local a = HF.alpha(pn or 0)
+    if type(a) ~= "number" then return 1 end
+    return a
+end
+-- hudWake: bring this player's HUD back (why: a word for QA)
+local function hudWake(pn, why)
+    local HF = ZeD.HudFade
+    if type(HF) ~= "table" or type(HF.wake) ~= "function" then return end
+    HF.wake(pn or 0, why)
+end
+
 -- Every MoodleType in registration order (M.order sorts them into vanilla's
 -- slot order; this order breaks its ties) and each type's art
 -- (MoodleTextureSet: FOOD_EATEN reuses the hunger icon)
@@ -357,6 +381,10 @@ function ZeD_MoodleLayer:_place()
     self._mode = place
     self._rect = nil
     self._cols = 1                                           -- (columns of moodles; right / left set it below) (QA B9-1)
+    -- (the HUD fading: the game's one column can't fade, so ZeD's copy stands in for it while the alpha is below 1;
+    -- right / left set it below)
+    local wasCopy = self._fadeCopy
+    self._fadeCopy = false
     if not (p and mui) then self._show = false; return end
     local pn = self.playerNum
     -- a stand-in that draws the moodles in whole: nothing for ZeD to place or say (the game's
@@ -411,6 +439,12 @@ function ZeD_MoodleLayer:_place()
     local cols = 1
     if n > perCol then cols = math.ceil(n / perCol) end
     self._cols, self._perCol = cols, perCol
+    self._fadeCopy = (not M.standIn(pn)) and hudAlpha(pn) < 0.999
+    -- (the copy taking over one column: its wiggles start still, not from levels it last saw before the game's
+    -- column drew them)
+    if self._fadeCopy and not wasCopy and cols == 1 and self._wig then
+        for k in pairs(self._wig) do self._wig[k] = nil end
+    end
     local rows = (cols > 1) and perCol or n                  -- slots in the tallest column
     local stackH = rows > 0 and (rows * size + (rows - 1) * GAP) or 0
     local stackW = cols * size + (cols - 1) * GAP
@@ -428,9 +462,10 @@ function ZeD_MoodleLayer:_place()
     else
         x = getPlayerScreenLeft(pn) + getPlayerScreenWidth(pn) - EDGE - stackW
     end
-    if cols > 1 then
+    if cols > 1 or self._fadeCopy then
         -- the game's column only stacks straight down, so in columns it goes out of sight (as for the row
-        -- below the screen) and ZeD draws its copy in prerender (QA B9-1)
+        -- below the screen) and ZeD draws its copy in prerender (QA B9-1); the same while the HUD fades, as the
+        -- copy fades and the game's column does not
         if mui:getY() > -5000 then mui:setY(-10000) end
     else
         if mui:getX() ~= x then mui:setX(x) end
@@ -489,6 +524,7 @@ end
 -- pointer there (the engine's own picking, as ZeD_Window:pointerOn asks): a window pulled over the column takes
 -- the pointer, and a moodle under it says nothing. (Asked after the cheap test: the pointer on the strip at all.)
 function ZeD_MoodleLayer:_hoverIndex()
+    if not hudLive(self.playerNum) then return nil end   -- (faded: no moodle under the pointer, no balloon, no click)
     local mx, my = self:getMouseX(), self:getMouseY()
     local size = self._size or 32
     if mx < 0 or my < 0 or mx >= self:getWidth() or my >= self:getHeight() then return nil end
@@ -664,9 +700,11 @@ function ZeD_MoodleLayer:_noticeTick()
     local q, seen, cur = self._notices, self._levels, self._levelsSpare
     if not cur or cur == seen then cur = {} end
     for k in pairs(cur) do cur[k] = nil end
+    local wakeIt = false
     for _, m in ipairs(list) do
         cur[m.key] = m.level
         if seen[m.key] ~= m.level then
+            wakeIt = true
             if q[1] == m.key then
                 self._noticeAt = now                       -- the one showing changed again: its time starts over
             else
@@ -677,6 +715,8 @@ function ZeD_MoodleLayer:_noticeTick()
         end
     end
     self._levels, self._levelsSpare = cur, seen
+    -- a moodle coming on or changing level brings a faded HUD back, every time (one going away does not)
+    if wakeIt then hudWake(self.playerNum, "moodle") end
     for i = #q, 1, -1 do                                   -- a moodle that went away is not shown
         if not cur[q[i]] then table.remove(q, i); if i == 1 then self._noticeAt = nil end end
     end
@@ -691,6 +731,8 @@ end
 -- themselves and draws here, under such a window, as the game's own column does. The note and the
 -- balloon draw from the note layer instead (ZeD_MoodleNote, over every window), so a note is never half
 -- hidden behind the World window, and the layer itself never has to stand over the windows.
+-- (faded by ZeD_HudFade.lua's HF.wrapAll when the HUD is left alone, the notes too: the notices are still counted at
+-- alpha 0)
 function ZeD_MoodleLayer:prerender()
     if not ZeD.T or not self._mode then return end
     self:_noticeTick()
@@ -699,7 +741,7 @@ function ZeD_MoodleLayer:prerender()
     -- (a stand-in draws the row itself, at M.rect)
     -- (and in columns: the game's column is out of sight then, QA B9-1)
     if self._show and not M.standIn(self.playerNum) then
-        if self._mode == "bottom" or (self._cols or 1) > 1 then self:_drawRow()
+        if self._mode == "bottom" or (self._cols or 1) > 1 or self._fadeCopy then self:_drawRow()
         -- one column: the game's column draws its own; ZeD draws the extra moodles in the slots under it
         -- (no count of the game's: a list not made by _activeList, all the game's)
         elseif self._nGame and #(self._list or {}) > self._nGame then self:_drawRow(self._nGame + 1) end
@@ -794,7 +836,7 @@ function ZeD_MoodleLayer:render() end
 
 -- Take every pointer move over the moodles (vanilla's column then never sees
 -- the pointer, so its own hover text never draws); let clicks through.
-function ZeD_MoodleLayer:onMouseMove(dx, dy) return self._show == true end
+function ZeD_MoodleLayer:onMouseMove(dx, dy) return self._show == true and hudLive(self.playerNum) end
 function ZeD_MoodleLayer:onMouseMoveOutside(dx, dy) end
 -- (KISS #49: a click on Hungry, Thirsty or a wound moodle opens the pad wheel's short list for it, ZeD_QuickWheel's
 -- moodleMenu, on the release; the press on one of those is taken so it reaches nothing under it. Every other click

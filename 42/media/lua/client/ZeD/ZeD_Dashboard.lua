@@ -44,6 +44,22 @@ require "ZeD/ZeD_ServerLink"
 ZeD = ZeD or {}
 ZeD.Dashboard = ZeD.Dashboard or {}
 local D = ZeD.Dashboard
+
+-- False while ZeD_HudFade.lua has faded this player's HUD (left alone, the director, Dec 3 2026): a faded dash takes
+-- no click, wheel or hover, so they reach the world. True without the module (a QA sim) or with the setting Off.
+-- (type tests, not truth tests: a sim may stand the module in with callable tables)
+local function hudLive(pn)
+    local HF = ZeD.HudFade
+    if type(HF) ~= "table" or type(HF.live) ~= "function" then return true end
+    return HF.live(pn or 0) ~= false
+end
+-- hudWake: bring this player's HUD back (why: a word for QA), as a use of the dash that no press reports does (the
+-- wheel on a radio knob)
+local function hudWake(pn, why)
+    local HF = ZeD.HudFade
+    if type(HF) ~= "table" or type(HF.wake) ~= "function" then return end
+    HF.wake(pn or 0, why)
+end
 local DP = ZeD.DashPx
 local P = ZeD.Px
 local RO = ZeD.RadioOps
@@ -2004,7 +2020,7 @@ function ZeD_Dashboard:_plainReadouts(st, pl, cells, n, y, W, big, rows, cellH)
                         if focused and ZeD.Focus and ZeD.Focus.mark and ZeD.Focus.mark(self, hx, hy, hw, hh, self._markOpts, true) then
                             vc = T.textOnFocus
                             lc = vc
-                        elseif self:isMouseOver() then
+                        elseif self:isMouseOver() and hudLive(self.playerNum) then
                             local mx, my = self:getMouseX(), self:getMouseY()
                             if mx >= hx and mx < hx + hw and my >= hy and my < hy + hh then
                                 local hv = T.hover
@@ -2090,7 +2106,7 @@ end
 -- the lamp (or the heater's button) under the pointer: the plate's detail card
 function ZeD_Dashboard:_plainLampHover(st, zones, mx, my)
     self._lampHov = nil
-    if not st.lampsOn or not self:isMouseOver() then return end
+    if not st.lampsOn or not self:isMouseOver() or not hudLive(self.playerNum) then return end
     if zones.heat then zones[#zones + 1] = zones.heat end
     for _, z in ipairs(zones) do
         if mx >= z.x and mx < z.x + z.w and my >= z.y and my < z.y + z.h then
@@ -2202,7 +2218,7 @@ function ZeD_Dashboard:_plain(des, st, k)
     self:_plainReadouts(st, pl, _plainCellBuf, n, pad + fh1 + gap, W, big, rows, cellH)
 
     local mx, my = self:getMouseX(), self:getMouseY()
-    self._over = self:isMouseOver()
+    self._over = self:isMouseOver() and hudLive(self.playerNum)
     local zones = {}
     if #lamps > 0 then
         self:_plainRowName(ZeD.tr("UI_ZeD_DashPlain_Lamps"), lampY, fh2)
@@ -2232,6 +2248,7 @@ end
 -- ---------------------------------------------------------------------------
 -- prerender: the plate, the live parts, the hits and focus elements
 -- ---------------------------------------------------------------------------
+-- (faded by ZeD_HudFade.lua's HF.wrapAll when the HUD is left alone, render too: the odometer below counts at alpha 0)
 function ZeD_Dashboard:prerender()
     local chr = getSpecificPlayer(self.playerNum)
     local vehicle = chr and chr:getVehicle()
@@ -2339,7 +2356,7 @@ function ZeD_Dashboard:prerender()
     local okD, eD = pcall(PL.draw, cv, des, st, self:_ctx(des, pending), BASE_W, BASE_H)
     if not okD then ZeD.logOnce("dash plate", eD); return end  -- (a broken plate logs once and skips the frame)
     -- controls last, so a focus cue sits over the art
-    self._over = self:isMouseOver()
+    self._over = self:isMouseOver() and hudLive(self.playerNum)
     for _, hz in ipairs(des.hits) do
         self:_control(hz.id, hz.x, hz.y, hz.w, hz.h, st, _hitEnabled(hz, st))
     end
@@ -2444,7 +2461,7 @@ end
 function ZeD_Dashboard:_lampHover(des, st, k)
     self._lampHov = nil
     if not st.lampsOn then return end
-    if not self:isMouseOver() then return end
+    if not self:isMouseOver() or not hudLive(self.playerNum) then return end
     local mx, my = self:getMouseX() / k, self:getMouseY() / k
     local hz = nil
     for _, z in ipairs(_lampZones(des)) do
@@ -2515,12 +2532,15 @@ function ZeD_Dashboard:_fire(id, secondary)
 end
 
 function ZeD_Dashboard:onMouseDown(x, y)
+    -- (faded: false, not nil: Java takes a press whose handler returns nil)
+    if not hudLive(self.playerNum) then return false end
     for _, hr in ipairs(self._hit or {}) do
         if hr.enabled and x >= hr.x and x < hr.x + hr.w and y >= hr.y and y < hr.y + hr.h then self:_fire(hr.id, false); return true end
     end
     return false
 end
 function ZeD_Dashboard:onRightMouseDown(x, y)
+    if not hudLive(self.playerNum) then return false end
     for _, hr in ipairs(self._hit or {}) do
         if hr.enabled and SECONDARY[hr.id] and x >= hr.x and x < hr.x + hr.w and y >= hr.y and y < hr.y + hr.h then self:_fire(hr.id, true); return true end
     end
@@ -2529,6 +2549,7 @@ end
 
 -- the wheel turns the radio knob under the pointer (a positive delta is the wheel turned down)
 function ZeD_Dashboard:onMouseWheel(del)
+    if not hudLive(self.playerNum) then return false end   -- (faded: an invisible knob never turns)
     local x, y = self:getMouseX(), self:getMouseY()
     for _, hr in ipairs(self._hit or {}) do
         if hr.enabled and (hr.id == "vol" or hr.id == "tune") and x >= hr.x and x < hr.x + hr.w and y >= hr.y and y < hr.y + hr.h then
@@ -2537,6 +2558,8 @@ function ZeD_Dashboard:onMouseWheel(del)
             if chr and st and st.radio and self._driver then
                 if hr.id == "vol" then RO.volStep(chr, st.radioPart, del > 0 and -1 or 1, false) else RO.tuneStep(chr, st.radioPart, del > 0 and -1 or 1) end
             end
+            -- (a turn of the knob is a use of the HUD: its time starts over, so the dash never fades mid-turn)
+            hudWake(self.playerNum, "knob")
             return true
         end
     end

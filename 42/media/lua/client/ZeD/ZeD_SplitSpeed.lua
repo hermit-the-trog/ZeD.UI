@@ -14,6 +14,16 @@ ZeD = ZeD or {}
 ZeD.SplitSpeed = ZeD.SplitSpeed or {}
 local S = ZeD.SplitSpeed
 
+-- False while ZeD_HudFade.lua has faded the HUD (left alone, the director, Dec 3 2026): the faded strip takes no click
+-- or hover, so they reach the world. True without the module (a QA sim) or with the setting Off. The strip goes with
+-- the first player's HUD, as the fade has it. (type tests, not truth tests: a sim may stand the module in with
+-- callable tables)
+local function hudLive()
+    local HF = ZeD.HudFade
+    if type(HF) ~= "table" or type(HF.live) ~= "function" then return true end
+    return HF.live(0) ~= false
+end
+
 -- the buttons, left to right: the ZeD pixel icon, the game's words for it (the wheel's), what it presses
 local BUTTONS = {
     { id = "play",  key = "IGUI_BackButton_Play", press = "Play" },   -- (Play or Pause by the current speed: see below)
@@ -91,6 +101,7 @@ function ZeD_SplitSpeed:_at(mx, my)
     return nil
 end
 
+-- (faded by ZeD_HudFade.lua's HF.wrapAll when the HUD is left alone: the parking below runs at alpha 0 too)
 function ZeD_SplitSpeed:prerender()
     if not S.wanted() then return end
     local T = ZeD.T
@@ -131,16 +142,20 @@ end
 function ZeD_SplitSpeed:render() end
 
 function ZeD_SplitSpeed:onMouseMove(dx, dy)
+    if not hudLive() then self._hover = nil; return false end
     self._hover = self:_at(self:getMouseX(), self:getMouseY())
 end
 function ZeD_SplitSpeed:onMouseMoveOutside(dx, dy)
     self._hover = nil
 end
 function ZeD_SplitSpeed:onMouseDown(x, y)
+    -- (faded: false, not nil: Java takes a press whose handler returns nil)
+    if not hudLive() then self._down = nil; return false end
     self._down = self:_at(x, y)
     return true
 end
 function ZeD_SplitSpeed:onMouseUp(x, y)
+    if not hudLive() then self._down = nil; return false end
     local i = self:_at(x, y)
     if i and i == self._down then
         if i == 1 then

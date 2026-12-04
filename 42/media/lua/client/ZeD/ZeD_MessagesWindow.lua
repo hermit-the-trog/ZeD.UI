@@ -30,6 +30,15 @@ ZeD = ZeD or {}
 ZeD.MessagesWindow = ZeD.MessagesWindow or {}
 local W = ZeD.MessagesWindow
 local MS = ZeD.Messages
+
+-- False while ZeD_HudFade.lua has faded the HUD (left alone, the director, Dec 3 2026): the dash's faded note takes no
+-- click or hover, so they reach the world. True without the module (a QA sim) or with the setting Off. The note is the
+-- first player's, as the fade has it. (type tests, not truth tests: a sim may stand the module in with callable tables)
+local function hudLive()
+    local HF = ZeD.HudFade
+    if type(HF) ~= "table" or type(HF.live) ~= "function" then return true end
+    return HF.live(0) ~= false
+end
 W.windows = W.windows or {}
 
 -- design units (1 px at 1080p; T.px scales them)
@@ -1094,6 +1103,7 @@ function W.dashNoteFrame()
 end
 if Events and Events.OnPreUIDraw then Events.OnPreUIDraw.Add(function() pcall(W.dashNoteFrame) end) end
 
+-- (faded by ZeD_HudFade.lua's HF.wrapAll when the HUD is left alone; the balloons are not, and still show)
 function ZeD_DashNote:prerender()
     local T = ZeD.T
     local x, y, w, h = nil, nil, nil, nil
@@ -1104,7 +1114,7 @@ function ZeD_DashNote:prerender()
     if self.width ~= w then self:setWidth(w); self:setHeight(h) end
     local s1, bd, ac = T.surf1, T.borderS, T.accent
     self:drawRect(0, 0, w, h, 0.92, s1.r, s1.g, s1.b)
-    if self:isMouseOver() then local hv = T.hover; self:drawRect(0, 0, w, h, hv.a or 1, hv.r, hv.g, hv.b) end
+    if self:isMouseOver() and hudLive() then local hv = T.hover; self:drawRect(0, 0, w, h, hv.a or 1, hv.r, hv.g, hv.b) end
     self:drawRectBorder(0, 0, w, h, 1, bd.r, bd.g, bd.b)
     if noteTex == nil then noteTex = getTexture("media/textures/ZeD/icons/msg_note.png") or false end
     if noteTex then
@@ -1125,6 +1135,7 @@ function ZeD_DashNote:prerender()
     end
 end
 function ZeD_DashNote:onMouseDown(x, y)
+    if not hudLive() then return false end   -- (faded: false, not nil: Java takes a press whose handler returns nil)
     sound("UIActivateButton")
     MS.open()
     return true

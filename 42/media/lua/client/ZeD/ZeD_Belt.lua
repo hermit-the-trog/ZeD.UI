@@ -42,6 +42,15 @@ ZeD = ZeD or {}
 ZeD.Belt = ZeD.Belt or {}
 local B = ZeD.Belt
 
+-- False while ZeD_HudFade.lua has faded this player's HUD (left alone, the director, Dec 3 2026): a faded belt takes
+-- no click, hover or drop, so they reach the world. True without the module (a QA sim) or with the setting Off.
+-- (type tests, not truth tests: a sim may stand the module in with callable tables)
+local function hudLive(pn)
+    local HF = ZeD.HudFade
+    if type(HF) ~= "table" or type(HF.live) ~= "function" then return true end
+    return HF.live(pn or 0) ~= false
+end
+
 -- ----------------------------------------------------------------------------
 -- Constants (design units)
 -- ----------------------------------------------------------------------------
@@ -2462,12 +2471,18 @@ local function drawPart(self, sp, slots)
     else self.javaObject, x, y = r, self._homeX, self._homeY end
     if r:getX() ~= x then r:setX(x) end
     if r:getY() ~= y then r:setY(y) end
+    -- (the HUD fading: the real element put in place here is faded too, so the parts drawn at home fade with the slots)
+    if rawget(self, "_hfOn") then
+        local HF = ZeD.HudFade
+        if type(HF) == "table" and type(HF.cover) == "function" then HF.cover(self) end
+    end
 end
 B._drawPart = drawPart   -- (the QA sims reach it here)
 
 -- The belt draws under the safe-mode guard (SafeMode.lua): a failing frame is
 -- logged once and its stencils cleared, and repeated failures hand the screen
 -- back to vanilla's hotbar rather than throwing every frame.
+-- (faded by ZeD_HudFade.lua's HF.wrapAll when the HUD is left alone: nothing here changes, the draws are scaled)
 function ZeD_BeltHUD:prerender()
     ZeD.Safe.guard(self, ZeD_BeltHUD._prerender, "belt")
 end
@@ -2550,6 +2565,8 @@ function ZeD_BeltHUD:_prerender()
     drawPart(self, split, false)
 
     local mx, my = self:getMouseX(), self:getMouseY()
+    -- (faded: no hover wash, hint, card, buckle hint or mini-watch hit; the pointer is the world's)
+    if not hudLive(self.playerNum) then mx, my = -1, -1 end
     local over = (mx >= 0 and my >= 0 and mx < w and my < h) and self:boxAt(mx, my) or nil
     local dragging = (not self._out) and draggedItems() or nil
     local pri, sec = p:getPrimaryHandItem(), p:getSecondaryHandItem()
@@ -2753,6 +2770,7 @@ function ZeD_BeltHUD:render() end
 -- (time controls, the director, Nov 22 2026)
 function ZeD_BeltHUD:_drawKeysOnly()
     local mx, my = self:getMouseX(), self:getMouseY()
+    if not hudLive(self.playerNum) then mx, my = -1, -1 end   -- (faded: no hover wash or hint)
     local over = nil
     local sp = B.speedNow()
     for _, b in ipairs(self._boxes) do
@@ -2810,6 +2828,8 @@ end
 -- Mouse (a top-level panel gets its own events; clicks off a box pass through)
 -- ----------------------------------------------------------------------------
 function ZeD_BeltHUD:onMouseDown(x, y)
+    -- (faded: false, not nil: Java takes a press whose handler returns nil)
+    if not hudLive(self.playerNum) then return false end
     if not self._drawn then
         -- the driver's speed keys alone (keysOnly): only they take a click
         if not self._keysDrawn then return false end
@@ -2885,8 +2905,9 @@ function ZeD_BeltHUD:_finishOut(x, y)
 end
 
 function ZeD_BeltHUD:onMouseUp(x, y)
-    if not self._drawn then
-        -- (a belt that is not showing drops any drag it was holding, so it cannot stay armed) (beast W40)
+    if not self._drawn or not hudLive(self.playerNum) then
+        -- (a belt that is not showing drops any drag it was holding, so it cannot stay armed) (beast W40); faded
+        -- the same (a drag in hand holds the HUD up, so this is only a press that armed nothing)
         self._out = nil
         self._press = nil
         self:setCapture(false)
@@ -2925,7 +2946,7 @@ function ZeD_BeltHUD:onMouseUpOutside(x, y)
 end
 
 function ZeD_BeltHUD:onRightMouseUp(x, y)
-    if not self._drawn then return false end
+    if not self._drawn or not hudLive(self.playerNum) then return false end
     local b = self:boxAt(x, y)
     if not b then return false end
     -- the bag button: the list of the Pocket and his bags, to pick the button's (Belt row, the director, Nov 22 2026)
@@ -2941,7 +2962,10 @@ function ZeD_BeltHUD:onRightMouseUp(x, y)
     end
     return true
 end
-function ZeD_BeltHUD:onRightMouseDown(x, y) return self._drawn and self:boxAt(x, y) ~= nil end
+function ZeD_BeltHUD:onRightMouseDown(x, y)
+    if not hudLive(self.playerNum) then return false end
+    return self._drawn and self:boxAt(x, y) ~= nil
+end
 
 -- A drop from a ZeD inventory list over the belt (InventoryRenderer.handleDrop
 -- asks first): attach to a slot, equip into a hand, or into the bag the bag button has picked. True when taken.
@@ -2950,6 +2974,7 @@ function ZeD_BeltHUD:onRightMouseDown(x, y) return self._drawn and self:boxAt(x,
 function B.takeDrop(playerNum, items, content, srcInv)
     local hud = B._huds[playerNum or 0]
     if not (hud and hud._drawn and items and #items > 0) then return false end
+    if not hudLive(playerNum) then return false end   -- (faded: the drop falls where it would without the belt)
     local mx, my = hud:getMouseX(), hud:getMouseY()
     if mx < 0 or my < 0 or mx >= hud:getWidth() or my >= hud:getHeight() then return false end
     -- (KISS #41) paused, a drop on the belt does nothing (it would equip): taken, so it doesn't fall to the floor

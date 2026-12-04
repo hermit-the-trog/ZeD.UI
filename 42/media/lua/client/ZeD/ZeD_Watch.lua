@@ -67,6 +67,15 @@ require "ZeD/WatchMini"
 ZeD = ZeD or {}
 ZeD.Watch = ZeD.Watch or {}
 local W = ZeD.Watch
+
+-- False while ZeD_HudFade.lua has faded the HUD (left alone, the director, Dec 3 2026): a faded watch takes no click
+-- and its pointer keeps nothing popped. True without the module (a QA sim) or with the setting Off. The watch is the
+-- first player's, as the fade has it. (type tests, not truth tests: a sim may stand the module in with callable tables)
+local function hudLive()
+    local HF = ZeD.HudFade
+    if type(HF) ~= "table" or type(HF.live) ~= "function" then return true end
+    return HF.live(0) ~= false
+end
 -- Whether the game's clock would show the date for this player: the game's rule, worked out from the watch he wears
 -- (the clock shows while a watch is worn, AlarmClockClothing, and its date while that watch is digital:
 -- Clock.isDateVisible = visible and digital). The game's own clock flags can't be asked: the watch parks the clock
@@ -770,6 +779,7 @@ function ZeD_Watch:_canvas(k)
     return cv
 end
 
+-- (faded by ZeD_HudFade.lua's HF.wrapAll when the HUD is left alone: the parking below runs at alpha 0 too)
 function ZeD_Watch:prerender()
     -- safe mode (SafeMode.lua): nothing parked, and this watch hides (a watch made
     -- after safe mode began hides here; the "watch" hook below shows it again)
@@ -833,7 +843,7 @@ function ZeD_Watch:prerender()
         local hourS = _callOr(item, "getHour", 6) or 6
         if self._belt then
             local now = getTimestampMs()
-            if self:isMouseOver() or self._dragAt or self._setOpen or padOn then self._popTouched = now
+            if (self:isMouseOver() and hudLive()) or self._dragAt or self._setOpen or padOn then self._popTouched = now
             elseif now - (self._popTouched or now) > W.POP_IDLE_MS then W.togglePop(false); return end
         end
         local okP, eP = pcall(self._plain, self, player, item, speed, armedS, hourS)
@@ -845,7 +855,7 @@ function ZeD_Watch:prerender()
     if self._belt then
         self:_placePopped(des.w * k, des.h * k)
         local now = getTimestampMs()
-        if self:isMouseOver() or self._dragAt or self._setOpen or padOn then self._popTouched = now
+        if (self:isMouseOver() and hudLive()) or self._dragAt or self._setOpen or padOn then self._popTouched = now
         elseif now - (self._popTouched or now) > W.POP_IDLE_MS then W.togglePop(false); return end
     end
 
@@ -930,6 +940,8 @@ function ZeD_Watch:_placePopped(w, h)
 end
 
 function ZeD_Watch:onMouseDown(x, y)
+    -- (faded: false, not nil: Java takes a press whose handler returns nil)
+    if not hudLive() then return false end
     for _, hr in ipairs(self._hit or {}) do
         if x >= hr.x and x < hr.x + hr.w and y >= hr.y and y < hr.y + hr.h then
             pcall(function() ZeD.uiSound("UIActivateButton") end)

@@ -390,6 +390,12 @@ function ISContextMenu:prerender()
 
     -- Build ActionDef tree and spawn the organism.
     self._zedSpawned = true
+    -- A menu with options really opened (once a menu): it brings a faded HUD back and holds it while open
+    -- (ZeD_HudFade.lua; a slot list opened by holding a hotbar key comes with no right press, so it does not count)
+    local HF = ZeD.HudFade
+    if type(HF) == "table" and type(HF.menuOpened) == "function" then
+        pcall(HF.menuOpened, self.player, _isGamepadActive(self.player))
+    end
     local Registry = ZeD.ContextMenu.Registry
     if not Registry then
         self._zedFailed = true

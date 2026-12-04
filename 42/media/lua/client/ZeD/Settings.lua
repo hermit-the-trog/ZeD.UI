@@ -804,6 +804,24 @@ local smartAttach = onSwitch("smartAttach", "UI_ZeD_Settings_SmartAttach", "UI_Z
 ZeD.Settings.smartAttachOption = smartAttach
 ZeD.Settings.smartAttachOn = function() return (smartAttach:getValue() or 1) == 2 end
 
+-- ----- THE HUD FADES WHEN LEFT ALONE (punch 285, the director, Dec 3 2026) -----
+-- Left alone this long, the watch, the belt, the moodles, the hints, the action bar and the dashboard fade away
+-- (ZeD_HudFade.lua reads this once a frame, the live pick while the options screen is open, so a change applies at
+-- once). Not an addition: the presets and Lite leave it, 10 seconds for everyone. Saved by position: never reorder
+-- the items. (Fields only: this file's main chunk is close to Kahlua's 200 locals.)
+ZeD.Settings.hudFadeOption = opts:addComboBox("hudFade", ZeD.tr("UI_ZeD_Settings_HudFade"), ZeD.tr("UI_ZeD_Settings_HudFadeTip"))
+ZeD.Settings.hudFadeOption:addItem(getText("UI_Off"), false)
+ZeD.Settings.hudFadeOption:addItem(ZeD.tr("UI_ZeD_Settings_HudFade10"), true)   -- default
+ZeD.Settings.hudFadeOption:addItem(ZeD.tr("UI_ZeD_Settings_HudFade30"), false)
+ZeD.Settings.hudFadeOption:addItem(ZeD.tr("UI_ZeD_Settings_HudFade60"), false)
+ZeD.Settings.hudFadeLabels = { "UI_Off", "UI_ZeD_Settings_HudFade10", "UI_ZeD_Settings_HudFade30", "UI_ZeD_Settings_HudFade60" }
+--- How long the HUD waits before it fades, in seconds; 0 is Off.
+ZeD.Settings.hudFadeSeconds = function()
+    local i = liveIdx(ZeD.Settings.hudFadeOption) or 2
+    if i == 1 then return 0 elseif i == 3 then return 30 elseif i == 4 then return 60 end
+    return 10
+end
+
 -- ----- THE KEYS OF THE OPTION NAMES -----
 -- ModOptions keeps each name as the text the option was made with, which is read once, here at
 -- file load, so the test language could never stretch it. Each option also keeps the key of its
@@ -845,6 +863,7 @@ do
         uiSounds = "UI_ZeD_Settings_UiSounds",
         appliances = "UI_ZeD_Settings_Appliances",
         smartAttach = "UI_ZeD_Settings_SmartAttach",   -- (smart attach, the director, Nov 24 2026)
+        hudFade = "UI_ZeD_Settings_HudFade",   -- (the HUD fades when left alone, the director, Dec 3 2026)
         -- (QA B10-1) Style and Map had no entry, so they had no default: Defaults skipped them and the help
         -- band showed no "Default:" for them
         lookStyle = "UI_ZeD_Settings_LookStyle", mapLight = "UI_ZeD_Settings_MapLight",

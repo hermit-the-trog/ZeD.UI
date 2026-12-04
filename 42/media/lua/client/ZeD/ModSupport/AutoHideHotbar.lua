@@ -169,6 +169,8 @@ ZeD.Belt.addHold(MOD_ID, function(hud) return rawget(hud, "_ahbBusy") == true en
 function S.split(hud)
     if rawget(hud, "_ahbBusy") ~= true then return nil end
     local j = rawget(hud, "javaObject")
+    -- (the HUD fading, ZeD_HudFade.lua: its stand-in sits over the mod's for the frame; look through it)
+    if type(j) == "table" and rawget(j, "_hfReal") ~= nil then j = rawget(j, "_hfReal") end
     if type(j) == "table" and rawget(j, "_ahbReal") ~= nil then return rawget(j, "_ahbReal") end
     return j
 end

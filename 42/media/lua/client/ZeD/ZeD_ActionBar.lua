@@ -757,6 +757,17 @@ function AB.drawVerboseBody(cv, T, st, a, ms, px, py, bw)
     R(cv, bx, by + 1, 1, bh - 2, T.borderS, a); R(cv, bx + bw - 1, by + 1, 1, bh - 2, T.borderS, a)
 end
 
+-- This player's HUD alpha, 0 to 1, from ZeD_HudFade.lua (the HUD fading when left alone, the director, Dec 3 2026);
+-- 1 without the module (a QA sim) or with the setting Off. (type tests, not truth tests: a sim may stand the module
+-- in with callable tables)
+local function hudAlpha(pn)
+    local HF = ZeD.HudFade
+    if type(HF) ~= "table" or type(HF.alpha) ~= "function" then return 1 end
+    local a = HF.alpha(pn or 0)
+    if type(a) ~= "number" then return 1 end
+    return a
+end
+
 -- ---------------------------------------------------------------------------
 -- the layer: one small top-level element per local player, moved to the head
 -- every frame; never takes the pointer
@@ -845,6 +856,13 @@ function ZeD_ActionBarLayer:prerender()
         end
     elseif st then
         st.jobLine = nil
+    end
+    -- The HUD fading when left alone takes the bar with it, by the bar's own alpha (the same path as the end's fade):
+    -- not the layer's draws, as the speech and the overhead notes on this layer stay. At 0 the bar leaves the layout
+    -- and the speech stands alone.
+    local hf = hudAlpha(pn)
+    if st and hf < 0.999 then
+        if hf <= 0.002 then st = nil else a = a * hf end
     end
     -- what the character says over their head (ZeD_Bubbles: read from the engine, drawn here)
     local Bb = ZeD.Bubbles
