@@ -1,0 +1,8 @@
+# ZeDUI/tools/qa/lifestyle_hobbies_zed.txt  (Dec 3 2026, QA): Lifestyle: Hobbies with ZeD, punch 284 piece 6, the hobby windows:
+# the art card and naming questions (lsw), the playlists window and the import question (lsj), the DJ deck (lsd).
+# On Saves/Sandbox/ZeD-Shots-LsZed only (lifestyle_side_run.ps1 -Man lifestyle_hobbies_zed.txt makes and deletes it).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+lifestyle_art.lua | lsw | timeout=240
+lifestyle_playlist.lua | lsj | timeout=300
+lifestyle_dj.lua | lsd | timeout=240

@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/lifestyle_hobbies_van.txt  (Dec 4 2026, QA): Lifestyle: Hobbies alone (ZeDQAShim's bridge, ZeD off), the
+# mod's own hobby windows for punch 284 piece 6's before pictures (lsb): the art review and naming, the playlists and
+# the import question, the DJ deck. On Saves/Sandbox/ZeD-Shots-LsVan only (lifestyle_side_run.ps1 -ManVan
+# lifestyle_hobbies_van.txt makes and deletes it).
+lifestyle_hobbies_before.lua | lsb | timeout=180
