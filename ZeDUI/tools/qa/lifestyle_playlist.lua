@@ -95,6 +95,19 @@ local function top()
     pcall(function() t = PR.top() end)
     return t
 end
+local function pauseUp()
+    local up = false
+    pcall(function() local ms = MainScreen and MainScreen.instance; up = ms ~= nil and ms.inGame == true and ms:isVisible() end)
+    return up and true or false
+end
+-- the key Escape as the game hands it on (ZeD's hook on the game's pause toggle; Dec 4: the window's own key release
+-- is gone, 496e185ef)
+local function escape() pcall(ToggleEscapeMenu, Keyboard.KEY_ESCAPE) end
+local function focused(box)
+    local f = false
+    pcall(function() f = box:isFocused() end)
+    return f and true or false
+end
 
 -- the window and its controls (the window's own hits, rebuilt each frame it draws)
 local function win()
@@ -150,7 +163,9 @@ end
 local function promptsText(w)
     local out = {}
     local ok, list = pcall(function() return w:getFooterPrompts() end)
-    for _, pr in ipairs(ok and list or {}) do out[#out + 1] = tostring(pr.glyph) .. " " .. tostring(pr.label) end
+    for _, pr in ipairs(ok and list or {}) do
+        if type(pr) == "string" then out[#out + 1] = "[" .. pr .. "]" else out[#out + 1] = tostring(pr.glyph) .. " " .. tostring(pr.label) end
+    end
     return table.concat(out, ", ")
 end
 local function md() return p:getModData() end
@@ -520,13 +535,57 @@ end)
 step(1, waitFor(function() return win() ~= nil end, 3000, "reopen2"))
 step(3, function()
     if not S.ok then return end
-    win():onKeyRelease(Keyboard.KEY_ESCAPE)
+    escape()
 end)
 step(3, function()
     if not S.ok then return end
     check(win() == nil, "M13. Escape closes it")
+    check(not pauseUp(), "M13. and the pause menu stays shut")
+    if pauseUp() then escape() end
     manage()
 end)
+-- E. Escape while typing (496e185ef): the game hands a typing box's Escape to the box alone (its onOtherKey), then
+-- the release reaches ZeD's key hook: the box lets go and the window stays; a second Escape closes it.
+for _, which in ipairs({ "name", "find" }) do
+    local label = (which == "name") and "the name box" or "Find"
+    local function box(w) return (which == "name") and w._name or (w._find and w._find.input) end
+    step(1, waitFor(function() return win() ~= nil end, 3000, "reopenE" .. which))
+    step(5, function()
+        if not S.ok then return end
+        local b = box(win())
+        pcall(function() b:focus() end)
+    end)
+    step(3, function()
+        if not S.ok then return end
+        local w = win()
+        local b = box(w)
+        check(focused(b), "E. " .. label .. " takes the typing")
+        if which == "name" then shot("escape_typing_name") end
+        pcall(function() b:onOtherKey(Keyboard.KEY_ESCAPE) end)
+        escape()
+    end)
+    step(5, function()
+        if not S.ok then return end
+        local w = win()
+        check(w ~= nil, "E. Escape in " .. label .. " keeps the window open")
+        check(w ~= nil and not focused(box(w)), "E. and lets go of the box")
+        check(not pauseUp(), "E. the pause menu stays shut")
+        if pauseUp() then escape() end
+        if w then shot("escape_" .. which .. "_let_go") end
+    end)
+    -- (past the 250 ms the press that let go of the box is given)
+    step(30, function()
+        if not S.ok then return end
+        escape()
+    end)
+    step(5, function()
+        if not S.ok then return end
+        check(win() == nil, "E. a second Escape closes it (" .. label .. ")")
+        check(not pauseUp(), "E. the pause menu stays shut (" .. label .. ")")
+        if pauseUp() then escape() end
+        manage()
+    end)
+end
 step(1, waitFor(function() return win() ~= nil end, 3000, "reopen3"))
 step(3, function()
     if not S.ok then return end
@@ -555,6 +614,15 @@ step(5, function()
     local pt = promptsText(w)
     check(pt == "A " .. tr("UI_ZeD_LSPL_Add") .. ", X " .. tr("UI_ZeD_LSPL_Listen") .. ", B " .. getText("UI_Cancel"), "P1. its prompts: A Add, X Listen, B Cancel", pt)
     shot("pad_first_song")
+    -- the pad's Start: the game's pause (a stand-in pad with the game's pause call, 496e185ef)
+    S.paused = 0
+    local fake = { player = pn, id = -1, controller = { onPauseButtonPressed = function() S.paused = S.paused + 1 end } }
+    w:onJoypadDown(Joypad.Start, fake)
+end)
+step(3, function()
+    if not S.ok then return end
+    local w = win()
+    check(S.paused == 1 and w ~= nil, "P1. the pad's Start pauses the game (the pad's own pause), the window stays", "pause calls " .. tostring(S.paused))
     w:onJoypadDirDown()
 end)
 step(3, function()
@@ -629,6 +697,18 @@ step(5, function()
         local reason = getText("Tooltip_LSPM_TMCat")
         local ok, hl = helpHas(reason)
         check(ok and reason ~= "Tooltip_LSPM_TMCat", "P8. its reason on the help line (the mod's words)", hl)
+        -- the pad's line: the reason leads (A does nothing there), cut to the room the prompts leave it
+        local list = {}
+        pcall(function() list = w:getFooterPrompts() or {} end)
+        local note = (type(list[1]) == "string") and list[1] or nil
+        local rest = {}
+        for i = 2, #list do rest[#rest + 1] = list[i] end
+        local room = ZeD.footerNoteRoom(w, rest)
+        local nw = note and ZeD.TM:MeasureStringX(ZeD.T.fontF2, note) or 0
+        local base = note and note:gsub("%.%.%.$", "") or ""
+        check(note ~= nil and #base > 0 and reason:sub(1, #base) == base, "P8. the reason leads the pad's line", tostring(note))
+        check(note ~= nil and nw <= room, "P8. cut to its room, clear of the prompts", string.format("note %d px, room %d px", nw, room))
+        check(promptsText(w):find("A ", 1, true) == nil, "P8. no A there (it does nothing)", promptsText(w))
         shot("pad_tm_reason")
         w:onJoypadDown(Joypad.AButton, PL.qaJoy)
     end

@@ -31,6 +31,12 @@ ambientVolume=5 again, checked with the game closed.
   with the volume up.
 - What decides it is the code: whether the song's sound goes through the music mixer that setMusicVolume(0) turns
   down. Build's look (Hermit's call 2). Scripts: tools/qa/lifestyle_music_probe.lua, tools/qa/audio_meter.ps1.
+- Build's answer from the code (Dec 4, no ZeD change): the mod's menu songs are file clips that the game's DoMusic
+  plays on a channel of their own, at the clip's volume times the player's volume; setMusicVolume(0) turns down only
+  the game's own menu music mixer, not that channel. So the song is heard whenever the game's Music option is above 0
+  (at 0 DoMusic plays nothing). The disco song (slow4LOOP) is soft by design: the mod gives it volume 0.2 in
+  Disco_sounds_DJBooth.txt; the guitar song is 1.0. QA's probe used the guitar song. For Hermit: the song plays,
+  quietly for the disco one, and only with the game's Music volume above 0 (it is 0 on this PC).
 
 ## Recheck on cfd09839b (1280x800, _p5e): a fixed; a new sighting c
 

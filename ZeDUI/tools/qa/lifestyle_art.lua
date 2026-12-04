@@ -8,7 +8,8 @@
 --   N. Finishing a painting (the mod's own chain: LSUtil.createArtworkItem, its server command, its OpenArtworkReview)
 --      asks ZeD's question for the title (the made name filled in, 35 letters), then the description (160 letters,
 --      4 lines, may be empty). OK and OK names the piece; Cancel on the title leaves it as made; an empty description
---      names it with no description.
+--      names it with no description. (Dec 4, cdadf0d9c, Hermit's call 1: in single player the question comes by
+--      itself, once a piece; a sculpture asks too.)
 -- What it places and makes it takes away. Pictures lswz_NN_<what>.png. grep "ZEDQA lsw".
 local TAG = "lsw"
 local function say(s) print("ZEDQA " .. TAG .. " " .. tostring(s)) end
@@ -250,6 +251,8 @@ step(15, function()
     S.item1 = newest()
     if S.item1 then S.seen[S.item1] = true end
     say("N0. the mod's own chain in single player (create, its server side, OpenArtworkReview, the name step): " .. tostring(S.chains[1]))
+    -- (Dec 4, cdadf0d9c, Hermit's call 1: in single player ZeD asks anyway, right after the piece is made)
+    check(S.chains[1] == "whole", "N0. in single player the question comes by itself right after the piece is made (no help from the test)", tostring(S.chains[1]))
     check(S.q1 == true and t ~= nil, "N1. a new piece's name step (the mod's AuthorPainting.createPaintingName) asks ZeD's question", t and ("a " .. tostring(t.kind) .. " question at " .. rect(t)) or "no question")
     check(modWins() == 0, "N1. the mod's own review window does not show", modWins() .. " showing")
     if not t then S.ok = false; return end
@@ -288,6 +291,18 @@ step(20, function()
     check(mv.artName == "Night Swim at Rosewood" and it:getModData().name == "Night Swim at Rosewood", "N3. OK and OK name the piece the mod's way", tostring(mv.artName))
     check(mv.artDescription == "Painted the night the pool was still full. The water came out green.", "N3. with its description", tostring(mv.artDescription))
     check(top() == nil, "N3. no question left on the screen", tostring(top()))
+    -- once a piece: the mod's name step again for the same piece (as its multiplayer message would come) and ZeD's
+    -- own ask again ask nothing
+    if it then
+        pcall(function() AuthorPainting.createPaintingName(pn, it, SPR) end)
+        pcall(function() LA.askName(pn, it, SPR) end)
+    end
+end)
+step(15, function()
+    if not S.ok then return end
+    check(top() == nil, "N3. once a piece: the name step again for the same piece asks nothing", tostring(top()))
+    local t = top()
+    if t and t.kind == "text" then pcall(function() t:answerCancel() end) end
     newPiece(4)
 end)
 step(1, waitFor(askedOrNameStep, 5000, "q3"))
@@ -349,6 +364,49 @@ step(20, function()
     closeCard()
     unplace(S.c)
     for _, it in ipairs({ S.item1, S.item2, S.item3 }) do pcall(function() p:getInventory():Remove(it) end) end
+    -- a sculpture (the mod's chain is the same: LSSculptingNewAction saves it with createArtworkItem): the hedge
+    -- Garden Giraffe
+    S.caught = nil
+    S.pieceAt = getTimestampMs()
+    S.fellBack = false
+    local data = { result = "LS_Sculptures_10", size = "medium", style = "Hedge", beauty = 5, quality = "IGUI_PaintingQuality_Good" }
+    local ok, err = pcall(function() LSUtil.createArtworkItem(p, { AUTHOR, data }) end)
+    if not ok then say("the mod's createArtworkItem (a sculpture): " .. tostring(err)) end
+end)
+step(1, waitFor(askedOrNameStep, 5000, "q7"))
+step(15, function()
+    if not S.ok then return end
+    local t = top()
+    S.item4 = newest()
+    if S.item4 then S.seen[S.item4] = true end
+    local made = S.item4 and S.item4:getName() or "?"
+    check(S.q7 == true and t ~= nil and t.kind == "text", "S1. a new sculpture asks ZeD's title question too", t and rect(t) or "none")
+    if not t then return end
+    check(entryText(t) == made, "S1. its made name filled in", tostring(entryText(t)) .. " (the item: " .. made .. ")")
+    shot("q_title_sculpture")
+    pcall(function() t.entry:setText("Tall Order") end)
+    S.qt = t
+    t:pressPrimary()
+end)
+step(1, waitFor(function() local t = top(); return t ~= nil and t ~= S.qt and t.kind == "text" end, 3000, "q8"))
+step(10, function()
+    if not S.ok then return end
+    local t = top()
+    check(S.q8 == true and t ~= nil, "S2. then its description question", t and rect(t) or "none")
+    if not t then return end
+    pcall(function() t.entry:setText("Clipped from the hedge by the mailbox.") end)
+    t:pressPrimary()
+end)
+step(20, function()
+    if not S.ok then return end
+    local mv = S.item4 and S.item4:getModData().movableData or {}
+    check(mv.artName == "Tall Order" and mv.artDescription == "Clipped from the hedge by the mailbox.", "S3. OK and OK name the sculpture",
+        tostring(mv.artName) .. ", " .. tostring(mv.artDescription))
+    check(top() == nil, "S3. no question left on the screen", tostring(top()))
+    local whole = 0
+    for _, c in ipairs(S.chains) do if c == "whole" then whole = whole + 1 end end
+    check(#S.chains == 4 and whole == 4, "N7. every piece asked by itself in single player (four pieces)", table.concat(S.chains, "; "))
+    pcall(function() p:getInventory():Remove(S.item4) end)
 end)
 
 -- the end (always: the mod's opener back, the character home, what was made taken away)
@@ -360,7 +418,7 @@ step(20, function()
     if t and t.kind == "text" then pcall(function() t:close() end) end
     closeCard()
     for _, o in ipairs({ S.a, S.b, S.c }) do unplace(o) end
-    for _, it in ipairs({ S.item1, S.item2, S.item3 }) do pcall(function() p:getInventory():Remove(it) end) end
+    for _, it in ipairs({ S.item1, S.item2, S.item3, S.item4 }) do pcall(function() p:getInventory():Remove(it) end) end
     if not S.err0 then return end
     local e = errTotal()
     check(e == S.err0, "no new errors", tostring(S.err0) .. " -> " .. e)

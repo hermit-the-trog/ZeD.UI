@@ -1,5 +1,6 @@
 # ZeDUI/tools/qa/release_check_mouse.ps1  (Nov 2 2026, QA; punch list 70)
 # The release check's real mouse. Watches %USERPROFILE%\Zomboid\Lua\zedqa_click.txt ("right x y", "left x y" or "move x y" (the cursor only, Nov 3 2026),
+# "sweep x1 y1 x2 y2 ms" (a steady move, Dec 4 2026), "wheel x y n" (n notches, up when positive, Dec 4 2026),
 # the game's pixels, turned into the desktop's through the game window's client corner); for each request brings the game to the front (pzfront.ps1), moves the desktop cursor there and
 # presses the button, then writes "done" to zedqa_click_done.txt and deletes the request. Stops by itself after
 # -MaxMinutes, or when the file zedqa_click_stop.txt appears. Started by release_check.ps1; never on its own while the
@@ -29,6 +30,17 @@ function Write-Done([string]$text) {
         try { Set-Content -Path $done -Value $text -NoNewline -ErrorAction Stop; return } catch { Start-Sleep -Milliseconds 50 }
     }
 }
+# the game's pixels to the desktop's (a windowed game's start at its client corner); returns @(x, y)
+function To-Screen([int]$x, [int]$y) {
+    $pz = $(if ($env:ZEDQA_FRONT_PID) { Get-Process -Id ([int]$env:ZEDQA_FRONT_PID) -ErrorAction SilentlyContinue } else { Get-Process -Name ProjectZomboid64 -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 })
+    if ($pz) {
+        $pt = New-Object ZedQA.Mouse+POINT
+        $pt.X = $x; $pt.Y = $y
+        [ZedQA.Mouse]::ClientToScreen($pz.MainWindowHandle, [ref]$pt) | Out-Null
+        return @($pt.X, $pt.Y)
+    }
+    return @($x, $y)
+}
 $until = (Get-Date).AddMinutes($MaxMinutes)
 while ((Get-Date) -lt $until -and -not (Test-Path $stop)) {
     # (Nov 9 2026: a read or delete that races the game's write of the request used to stop the helper for good under
@@ -43,6 +55,40 @@ while ((Get-Date) -lt $until -and -not (Test-Path $stop)) {
             [ZedQA.Mouse]::keybd_event($vk, $sc, $(if ($kd -eq "keyup") { 2 } else { 0 }), [UIntPtr]::Zero)
             Write-Done "done $kd $vk"
             Write-Output "release_check_mouse: $kd $vk"
+        }
+        elseif ($line -match '^sweep\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)$') {
+            # (Dec 4 2026, the HUD fade: "sweep x1 y1 x2 y2 ms" moves the cursor in a straight line from the first point
+            # to the second over ms, a step about every 15 ms, never still for long; the moves done one by one rest
+            # half a second each, which the fade counts as the pointer resting)
+            $x1, $y1, $x2, $y2, $ms = [int]$Matches[1], [int]$Matches[2], [int]$Matches[3], [int]$Matches[4], [int]$Matches[5]
+            if (Test-Path $front) { & $front | Out-Null }
+            Start-Sleep -Milliseconds 300
+            $a = To-Screen $x1 $y1; $b = To-Screen $x2 $y2
+            [ZedQA.Mouse]::SetCursorPos($a[0], $a[1]) | Out-Null
+            Start-Sleep -Milliseconds 250
+            $n = [Math]::Max(1, [int]($ms / 15))
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            for ($i = 1; $i -le $n; $i++) {
+                $f = $i / $n
+                [ZedQA.Mouse]::SetCursorPos([int]($a[0] + ($b[0] - $a[0]) * $f), [int]($a[1] + ($b[1] - $a[1]) * $f)) | Out-Null
+                while ($sw.ElapsedMilliseconds -lt [int]($ms * $f)) { Start-Sleep -Milliseconds 1 }
+            }
+            Write-Done "done sweep $($b[0]) $($b[1])"
+            Write-Output "release_check_mouse: sweep to $($b[0]),$($b[1]) in $($sw.ElapsedMilliseconds) ms"
+        }
+        elseif ($line -match '^wheel\s+(\d+)\s+(\d+)\s+(-?\d+)$') {
+            # (Dec 4 2026, the HUD fade: "wheel x y n" moves the cursor there, then turns the wheel n notches: up for a
+            # positive n, down for a negative one)
+            $x, $y, $n = [int]$Matches[1], [int]$Matches[2], [int]$Matches[3]
+            if (Test-Path $front) { & $front | Out-Null }
+            Start-Sleep -Milliseconds 300
+            $a = To-Screen $x $y
+            [ZedQA.Mouse]::SetCursorPos($a[0], $a[1]) | Out-Null
+            Start-Sleep -Milliseconds 250
+            $data = [BitConverter]::ToUInt32([BitConverter]::GetBytes([int](120 * $n)), 0)
+            [ZedQA.Mouse]::mouse_event(0x800, 0, 0, $data, [UIntPtr]::Zero)
+            Write-Done "done wheel $($a[0]) $($a[1]) $n"
+            Write-Output "release_check_mouse: wheel $n at $($a[0]),$($a[1])"
         }
         elseif ($line -match '^(right|left|move|down|up)\s+(\d+)\s+(\d+)$') {   # (down, up: Nov 6 2026, the left button held for a real drag)
             $btn, $x, $y = $Matches[1], [int]$Matches[2], [int]$Matches[3]

@@ -1,0 +1,8 @@
+# ZeDUI/tools/qa/lifestyle_rerun_zed.txt  (Dec 4 2026, QA): with ZeD, the last two of lifestyle_hobbies_zed.txt alone: the
+# invention workbench (lsi, punch 284 piece 7) and the HUD fade (hf, punch 285), for a second pass when only the test's
+# own timing was wrong. On Saves/Sandbox/ZeD-Shots-LsZed only (lifestyle_side_run.ps1 -Man lifestyle_rerun_zed.txt -Mouse
+# makes and deletes it).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+lifestyle_workbench.lua | lsi | timeout=300
+hud_fade.lua | hf | timeout=480
