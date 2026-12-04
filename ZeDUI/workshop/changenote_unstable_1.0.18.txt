@@ -1,0 +1,18 @@
+1.0.18: Lifestyle: Hobbies support, and the HUD fades when you leave it alone.
+
+Lifestyle: Hobbies (3403870858) in ZeD's own windows:
+- Its moodles sit in ZeD's moodle column.
+- Its notes and warnings show as ZeD's balloon and a line in Messages under Lifestyle: Hobbies, with the mod's More Info.
+- Ambitions is a page of the Journal.
+- Beauty is a section of the Character window's Identity page, with Show scores and How beauty works. Change Appearance at a mirror or a medicine cabinet opens the same page with a fold for each thing that can be changed.
+- The main menu's desk has one Lifestyle icon. It opens a folder with the mod's four: Music, Disco, Homestead and Art.
+- Artwork Details opens the piece's card in the World window. Naming a new piece asks for a title, then a description, in single player too.
+- Manage Playlists opens My Playlists: the four playlists as tabs, the styles on the left, Find and the songs in the middle, the playlist on the right.
+- The DJ deck keeps the mod's art and sounds and sits clear of the character. On a controller it takes the pad: the D-pad walks its controls, A presses, X records a loop, B closes.
+- An empty workbench's Research and Production open one Workbench window with both as tabs: the gadget or category on the left, its improvements or things to make in the middle, the details on the right, Cancel and Start at the foot.
+
+The HUD fades when left alone:
+- After 10 seconds without a HUD use, the watch, the belt, the moodles, the hints, the action bar and the dashboard fade out over about a second. ZeD setup, Fade when left alone: Off, 10 seconds, 30 seconds or 1 minute.
+- They come back with a moodle coming on or changing, a right-click menu, the pointer resting where the belt sits, or a controller's belt and wheels. An open inventory or Character or World window keeps them up. The count waits while the game is paused. A new message shows its balloon only.
+
+All 27 languages have the new words as machine drafts.
