@@ -440,13 +440,30 @@ step(5, function() pcall(function() getPlayerRadialMenu(pn):undisplay() end) end
 step(15, function() if S.ok then pcall(function() LSAmbtMng.AmbitionsMenu() end) end end)
 step(60, function()
     if not S.ok then return end
+    -- with ZeD (Build 4b2a52dc6, punch 284 piece 3): the Character window on the Journal's Ambitions page instead
+    local LA = Z and ZeD.ModSupport and ZeD.ModSupport.LifestyleAmbitions
+    if LA and LA.on() then
+        local mine = false
+        for _, t in ipairs(uiOfType({ LSAmbitionsMenu = true })) do pcall(function() if t:isVisible() then mine = true end end) end
+        local cw, page = nil, nil
+        pcall(function() cw = ZeD_CharacterWindow.getWindow(pn) end)
+        pcall(function() page = ZeD.JournalTab.pageIndex(LA.PAGE_ID) end)
+        local on = cw ~= nil and ZeD_CharacterWindow.isOpen(pn) and cw._activeTab == "journal" and cw._journalSubTab == page
+        check(on and not mine, "5. with ZeD, Ambitions opens on the Journal's Ambitions page (not the mod's window)",
+            "page " .. tostring(on) .. ", the mod's window " .. tostring(mine))
+        shot("ambitions")
+        return
+    end
     local w = uiOfType({ LSAmbitionsMenu = true })[1]
     local ok, d = false, "not open"
     if w then ok, d = onScreen(w) end
     check(ok, "5. the mod's Ambitions window opens on the screen", d)
     shot("ambitions")
 end)
-step(5, function() closeAll({ LSAmbitionsMenu = true, LSAmbitionsConfMenu = true }) end)
+step(5, function()
+    closeAll({ LSAmbitionsMenu = true, LSAmbitionsConfMenu = true })
+    if Z then closeInventory() end
+end)
 step(15, function()
     if not S.ok then return end
     pcall(function() LSUtil.doNote(p, { "QA: a note from Lifestyle: Hobbies, as its tutorials and level-ups show them.", "ZeDQA", nil, 30, nil, "QA info panel text", false }) end)

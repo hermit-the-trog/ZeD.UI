@@ -78,7 +78,7 @@ try {
             Receive-Job $guard; Stop-Job $guard; Remove-Job $guard
             $l = ([IO.File]::ReadAllText("$Z\console.txt")) -replace "`0", ""
             "   loaded: " + [regex]::Match($l, "Loading WorldDictionary:[^\r\n]*").Value
-            [regex]::Matches($l, "ZEDQA ls[sp] [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(6) }
+            [regex]::Matches($l, "ZEDQA ls[spa] [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(6) }
             [regex]::Matches($l, "(?m)^.*(ERROR|Exception|attempted index)[^\r\n]*") | Select-Object -First 6 | ForEach-Object { "   ! " + $_.Value.Trim() }
         }
         finally {
