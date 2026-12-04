@@ -708,13 +708,17 @@ function ZeD_MoodleLayer:onFocus() end
 -- balloon (QA, Dec 3 2026, 1280x800: "High risk of stress." half hidden behind Messages). While a note or balloon
 -- shows, the note layer lifts itself back over the windows, at most every RAISE_MS; it takes no pointer, so nothing
 -- under it loses a click.
+-- (Not bringToTop: the game's UIManager.update moves every always-on-top element to the end of its list each frame
+-- in the order they already stand, so bringToTop changes nothing between two of them, and Messages is one (QA, Dec 3
+-- 2026: the note layer still 73, Messages 80). UIManager.AddUI on an element already listed takes it out and puts it
+-- back at the end, the one move that changes that order: the Lua side's addToUIManager.)
 local RAISE_MS = 500
 function ZeD_MoodleLayer:_drawNotes(on)
     if not self:_drawNotesOnce(on) then return end
     local t = getTimestampMs and getTimestampMs() or 0
-    if on and on.bringToTop and (not self._raisedAt or t - self._raisedAt >= RAISE_MS) then
+    if on and on.addToUIManager and (not self._raisedAt or t - self._raisedAt >= RAISE_MS) then
         self._raisedAt = t
-        pcall(function() on:bringToTop() end)
+        pcall(function() on:addToUIManager() end)
     end
 end
 -- draws the note or balloon there is now; true when it drew one

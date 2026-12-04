@@ -415,10 +415,12 @@ do
         hi:find("if not self:isMouseOver() then return nil end", 1, true) ~= nil)
     -- (the note layer may: it is the one over every window, and lifts itself back over a window opened since while
     -- a note shows, QA Dec 3 2026; it takes no pointer)
+    -- (by adding it to the UIManager again: bringToTop does not move one always-on-top element past another)
     local _, nRaise = mo:gsub(":bringToTop%(", "")
+    local _, nAdd = mo:gsub(":addToUIManager%(", "")
     local dn = cutFn(mo, "function ZeD_MoodleLayer:_drawNotes(on)") or ""
     check("Moodles: the layer does not raise itself (only its note layer, on, from _drawNotes)",
-        nRaise == 1 and dn:find("on:bringToTop()", 1, true) ~= nil, nRaise)
+        nRaise == 0 and nAdd == 3 and dn:find("on:addToUIManager()", 1, true) ~= nil, tostring(nRaise) .. " " .. tostring(nAdd))
 end
 
 print("theme_look_core_sim: " .. checks .. " checks, " .. failed .. " failed")

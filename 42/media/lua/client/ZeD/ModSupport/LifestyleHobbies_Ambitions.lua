@@ -355,11 +355,24 @@ local function framed(panel, win, x, y, w, h, draw)
     s.clip = { x = x, y = y, w = w, h = h }
     panel:setStencilRect(x, y, needs and (w - sbW) or w, h)
     local first = #(win._lsaZones or {})
+    s.top, s.openTop, s.openBot = y - off, nil, nil
     local bottom = draw(drawW, y - off)
     panel:clearStencilRect()
     for i = first + 1, #(win._lsaZones or {}) do win._lsaZones[i].scrolls = true end
     s.total = math.max(1, bottom - (y - off) + T.sp.sm)
     if needs then sc:draw(panel) end
+    -- a row just opened (or asking): the view moves to show its open part, its top kept in sight (QA, Dec 3 2026:
+    -- at 1280x800 most of an opened row was below the fold); takes hold next frame
+    if s.reveal then
+        s.reveal = nil
+        if s.openTop and s.total > h then
+            local newOff = off
+            if s.openBot - off > h then newOff = math.min(s.openTop, s.openBot - h) end
+            if s.openTop < newOff then newOff = s.openTop end
+            newOff = math.max(0, math.min(s.total - h, newOff))
+            if newOff ~= off then sc:setScrollPos(newOff / (s.total - h)) end
+        end
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -391,7 +404,7 @@ local function labelled(panel, label, words, x, y, w)
     local T = ZeD.T
     label = (label:gsub("%s+$", ""))   -- (the mod's "Must have: " carries its own space)
     local f2 = T.fontF2
-    local lw = twid(f2, label .. " ")
+    local lw = twid(f2, label) + T.px(4)   -- (the measure drops a trailing space: QA saw "Active Effects:+15%")
     if lw < w * 0.45 then
         local dc = T.textDim
         panel:drawText(label, x, y, dc.r, dc.g, dc.b, dc.a or 1, f2)
@@ -430,6 +443,13 @@ local function drawOpen(panel, win, v, x, y, w)
     local ty = getText("IGUI_LSAmbitions_Text_Type") .. getText(v.isPassive and "IGUI_LSAmbitions_Type_Passive" or "IGUI_LSAmbitions_Type_Active")
     local gr = getText("IGUI_LSAmbitions_Text_Cat") .. catName(v.cat or "None")
     cy = cy + para(panel, (plain(ty) .. " | " .. plain(gr)):gsub("  +", " "), x, cy, w, f1, T.textDim) + gap
+    -- while the band asks: the hours a change locks it for, at the top of its open part (QA, Dec 3 2026: at its foot
+    -- they were below the view, away from the question)
+    if s.ask == v.name then
+        local _, _, cooldown = A.limits()
+        local warn = plain(getText("IGUI_LSAmbitions_Confirm_Warning")) .. " " .. tostring(lockHours(cooldown)) .. " " .. plain(getText("IGUI_Gametime_hours"))
+        cy = cy + para(panel, warn, x, cy, w, f2, T.warning or T.text) + gap
+    end
     -- its words
     local desc = modText(key .. "_desc")
     if desc then cy = cy + para(panel, plain(desc), x, cy, w, f2, T.text) + gap end
@@ -466,11 +486,6 @@ local function drawOpen(panel, win, v, x, y, w)
     -- how long until it can change; while the band asks, the hours a change locks it for
     local cd = A.cooldown(v)
     if cd then cy = cy + para(panel, tr("UI_ZeD_Ambt_Wait", tostring(cd)), x, cy, w, f2, T.warning or T.text) + gap end
-    if s.ask == v.name then
-        local _, _, cooldown = A.limits()
-        local warn = plain(getText("IGUI_LSAmbitions_Confirm_Warning")) .. " " .. tostring(lockHours(cooldown)) .. " " .. plain(getText("IGUI_Gametime_hours"))
-        cy = cy + para(panel, warn, x, cy, w, f2, T.warning or T.text) + gap
-    end
     return cy + T.px(4) - y
 end
 
@@ -522,10 +537,13 @@ local function drawRow(panel, win, v, x, y, w)
     local nm = v.name
     zone(win, { id = id, x = x, y = y, w = w, h = h, fn = function()
         if v.isHidden then return end
-        if s.sel == nm then s.sel = nil else s.sel = nm end   -- (pressed again: it closes)
+        if s.sel == nm then s.sel = nil else s.sel = nm; s.reveal = true end   -- (pressed again: it closes)
     end })
     local cy = y + h
-    if open then cy = cy + drawOpen(panel, win, v, nx, cy, x + w - T.px(8) - nx) end
+    if open then
+        cy = cy + drawOpen(panel, win, v, nx, cy, x + w - T.px(8) - nx)
+        s.openTop, s.openBot = y - s.top, cy - s.top   -- (in the list's own space, for the reveal)
+    end
     Atm.drawDividerH(panel, x, cy - T.hair, w)
     return cy - y
 end
@@ -604,6 +622,7 @@ function A.ask(win)
     local s = st(win)
     s.ask, s.askInternal = v.name, vb.internal
     s.land = "lsa:ask:cancel"
+    s.reveal = true   -- (the hours over its open part, in view while it asks)
 end
 
 function A.confirm(win)
@@ -645,6 +664,8 @@ local function drawPageBand(panel, win, x, y, w)
         if vb.why == "full" then b.help = tr("UI_ZeD_Ambt_Full")
         elseif vb.why == "wait" then b.help = tr("UI_ZeD_Ambt_Wait", tostring(A.cooldown(v)))
         else b.help = tr(vb.on and "UI_ZeD_Ambt_HelpActivate" or "UI_ZeD_Ambt_HelpDeactivate") end
+        -- (on a pad the help line follows the focus: a shut one says why; QA, Dec 3 2026)
+        if b.focus then help(win, b.help) end
         _bandSpec.buttons = _bandBtns
     else
         _bandSpec.buttons = _noBtns
@@ -654,7 +675,8 @@ local function drawPageBand(panel, win, x, y, w)
         local r = out.buttons[1]
         if r then
             s.verbRect = r
-            zone(win, { id = "verb", x = r.x, y = r.y, w = r.w, h = r.h, fn = (not vb.why) and function() A.ask(win) end or nil })
+            zone(win, { id = "verb", x = r.x, y = r.y, w = r.w, h = r.h, fn = (not vb.why) and function() A.ask(win) end or nil,
+                stop = true })   -- (shut, still a pad stop: its reason on the help line)
         end
     end
 end
@@ -754,10 +776,10 @@ function A.focusables(win)
     end
     for _, z in ipairs(win._lsaZones or {}) do
         local inView = not z.scrolls or (s.clip and z.y + z.h > s.clip.y and z.y < s.clip.y + s.clip.h)
-        if z.fn and inView then
+        if (z.fn or z.stop) and inView then
             local fn = z.fn
             out[#out + 1] = { x = z.x, y = z.y, w = z.w, h = z.h, id = "lsa:" .. z.id, onFocus = function() end,
-                onActivate = function() fn() end }
+                onActivate = function() if fn then fn() end end }
         end
     end
     if s.land then

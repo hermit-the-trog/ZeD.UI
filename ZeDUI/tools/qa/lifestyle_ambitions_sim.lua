@@ -296,6 +296,14 @@ zoneOf("verb").fn()
 frame()
 check("pressed: the question, in the mod's words", BANDS[#BANDS].question == "Activate this ambition?" and BANDS[#BANDS].verb == "Activate")
 check("the hours over the band while it asks", has("Cannot change this decision for 36 hours"))
+do   -- (QA, Dec 3 2026: at the open part's foot they were out of view) right under its type and group, above its words
+    local iw, id = nil, nil
+    for i, t in ipairs(TEXT) do
+        if t == "Cannot change this decision for 36 hours" then iw = i end
+        if t == "You've got beef with the forest." then id = i end
+    end
+    check("the hours at the top of its open part", iw and id and iw < id)
+end
 check("the question holds the page", def.modal(WIN) == true)
 local f = def.focusables(WIN)
 check("the pad: Cancel and the verb alone, Cancel first", #f == 2 and f[1].id == "lsa:ask:cancel" and f._focusIdx == 1)
@@ -310,6 +318,13 @@ band = BANDS[#BANDS]
 check("now Deactivate, shut while it cools down, the wait on its help line",
     band.buttons[1] and band.buttons[1].label == "Deactivate" and band.buttons[1].disabled == true and band.buttons[1].help == "WAIT 36")
 check("the wait in its open part", has("WAIT 36"))
+-- (QA, Dec 3 2026) a shut button is still a pad stop, so the pad can land on it and read why; A does nothing
+f = def.focusables(WIN)
+local verbStop = nil
+for _, e in ipairs(f) do if e.id == "lsa:verb" then verbStop = e end end
+check("a shut verb is a pad stop", verbStop ~= nil)
+if verbStop then verbStop.onActivate() end
+check("A on a shut verb does nothing", A.state(WIN).ask == nil and all.LSLumberjack.isActive == true)
 check("the band's count after", band.status == "1/1 in progress | 1/3 total")
 check("a shut button has no press", zoneOf("verb") and zoneOf("verb").fn == nil)
 
@@ -348,6 +363,24 @@ check("the pad's stops are built again when a fold changes", def.scrollKey(WIN) 
 frame()
 f = def.focusables(WIN)
 check("the pad's stops: sections, rows, the band's verb", #f > 8)
+
+-- (QA, Dec 3 2026, 1280x800) a row opened low in a short view: the view moves to show its open part
+do
+    local s = A.state(WIN)
+    s.sel, s.ask, s.search = nil, nil, ""
+    s.fold = {}
+    s.scroll:setScrollPos(0)
+    local function short() TEXT, BANDS = {}, {}; def.render(PANEL, WIN, 0, 0, 480, 200) end
+    short(); short()
+    local z = zoneOf("row:LSLumberjack")
+    check("the row is in the short view's list", z ~= nil)
+    if z then z.fn() end
+    short()   -- (drawn open; the reveal takes hold)
+    check("opened low: the view moved down", s.scroll.scrollPos > 0, s.scroll.scrollPos)
+    local pos = s.scroll.scrollPos
+    short()
+    check("and stays (no reveal again)", s.scroll.scrollPos == pos)
+end
 
 print("lifestyle_ambitions_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end

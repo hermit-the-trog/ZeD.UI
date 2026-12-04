@@ -279,7 +279,7 @@ do
     function Base:getMouseY() return W.my - self.y end
     function Base:isMouseOver() return W.over end
     function Base:initialise() end
-    function Base:addToUIManager() self.added = true end
+    function Base:addToUIManager() self.added = true; self.adds = (self.adds or 0) + 1 end
     function Base:setVisible(v) self.visible = v end
     function Base:getIsVisible() return self.visible ~= false end
     function Base:setAlwaysOnTop(b) self.onTop = b end
@@ -340,11 +340,12 @@ do
         check("the note left of the column (its place in the layer's own space)", c and c.x + c.w <= 0)
         check("its words on the note layer, nothing on the moodle layer", N and N.texts and #N.texts > 0 and L.texts == nil)
         -- (QA, Dec 3 2026: Messages opened after it covered the balloon) a note showing lifts its layer over the
-        -- windows, at most every half second; the moodle layer itself stays where it is
-        check("a note showing lifts the note layer over newer windows", N and N.tops == 1, N and N.tops)
+        -- windows, at most every half second; the moodle layer itself stays where it is. (QA again: bringToTop does not
+        -- move one always-on-top element past another; added again to the UIManager, it goes to the end)
+        check("a note showing lifts the note layer over newer windows (added again)", N and N.adds == 2 and (N.tops or 0) == 0, N and N.adds)
         if N then N:render() end
-        check("not again within half a second", N and N.tops == 1, N and N.tops)
-        check("the moodle layer still never over the windows", (L.tops or 0) == 0)
+        check("not again within half a second", N and N.adds == 2, N and N.adds)
+        check("the moodle layer still never over the windows", (L.tops or 0) == 0 and L.adds == 1)
         -- the pointer on the moodle: a window over it there takes it
         W.mx, W.my = 1800 + 10, 300 + 10
         W.over = false
