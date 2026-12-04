@@ -244,13 +244,14 @@ local posted, KEEP = {}, true
 ZeD.Messages = { sources = {}, wouldKeep = function(name) return KEEP and name == "Lifestyle: Hobbies" end,
     notice = function(head, text, opts)
         local it = { k = "notice", head = head, text = opts.rich or text, rich = opts.rich ~= nil, acts = opts.acts,
-            key = opts.key, pn = opts.pn, balloon = text, force = opts.force }
+            key = opts.key, pn = opts.pn, balloon = text, force = opts.force, pic = opts.pic }
         posted[#posted + 1] = it
         local s = ZeD.Messages.sources[head] or { items = {} }
         ZeD.Messages.sources[head] = s
         table.insert(s.items, 1, it)
         return it
     end }
+getTexture = function(path) if path == "missing.png" then return nil end return { path = path } end
 check("pop-ups: the three makers are wrapped", LSNote._zedCatch and LSWarn._zedCatch and LSAmbtNote._zedCatch)
 local pl = { getPlayerNum = function() return 0 end }
 -- a skill's level: no ?, no X
@@ -263,6 +264,7 @@ check("pop-ups: the line keeps the mod's words", p1.text == " <CENTRE> Your <RGB
 check("pop-ups: the balloon has them plain", p1.balloon == "Your Music went up", p1.balloon)
 check("pop-ups: a level has no buttons and no key", p1.acts == nil and p1.key == nil and p1.pn == 0)
 check("pop-ups: the mod's sound", SOUNDS[#SOUNDS] == "UI_Note_Appear")
+check("pop-ups: the note's picture is on its line", p1.pic and p1.pic.path == "media/ui/x.png", p1.pic and p1.pic.path)
 LS.popupTick()
 check("pop-ups: the stand-in keeps the mod's place for the note's time", LSNoteMng.NotePanel == n1)
 NOW = NOW + 10001
@@ -272,6 +274,7 @@ check("pop-ups: then lets go, so the mod's queue moves on", LSNoteMng.NotePanel 
 local n2 = LSNote:new(1500, 100, 300, 50, { pl, "Dance tutorial", "noteDance", false, 4, "noteDance", "<H1> How <LINE> Step one", true })
 n2:initialise()
 local p2 = posted[2] or {}
+check("pop-ups: a note with no picture has none on its line", p2.pic == nil)
 check("pop-ups: noSpam, once a session as the mod's note", LSNoteMng.noteDance == true)
 check("pop-ups: a kind of note is one line (its queue type)", p2.key == "ls note noteDance", p2.key)
 check("pop-ups: the ? and the X are the line's buttons, in the mod's words", p2.acts and #p2.acts == 2
@@ -296,6 +299,9 @@ an:initialise(); LSAmbtMng.NotePanel = an
 local p4 = posted[4] or {}
 check("pop-ups: the ambition note, its name then unlocked", p4.balloon
     == "IGUI_LSAmbitions_Brushmaster: IGUI_LSAmbitions_Text_Ambition IGUI_LSAmbitions_Text_Unlocked", p4.balloon)
+check("pop-ups: the ambition's picture is on its line", p4.pic and p4.pic.path == "media/ui/Ambitions/x.png", p4.pic and p4.pic.path)
+check("pop-ups: the warning has no picture", p3.pic == nil)
+check("pop-ups: a picture not found is none", LS.picture("missing.png") == nil and LS.picture(false) == nil)
 an:destroy(false)
 check("pop-ups: the mod putting it away frees its place", LSAmbtMng.NotePanel == nil)
 -- the cap

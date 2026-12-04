@@ -36,6 +36,7 @@ W.windows = W.windows or {}
 local U = {
     W = 760, BODY_H = 400, LIST_W = 240, HEAD_H = 20, PAD = 10,
     CARD_GAP = 10, CARD_PAD = 10, CARD_HEAD_H = 24, BAND_EDGE = 8, BAND_GAP = 8,
+    PIC = 40,               -- a line's picture (another mod's note: a skill's icon, a painting), left of its words
     NOTICE_LIFT = 4,        -- the balloons' tail tip above the note's top edge
     NOTICE_FREE_BOTTOM = 80, -- no note on the screen: the balloons this far over the screen's bottom (or the dash)
 }
@@ -193,11 +194,13 @@ function ZeD_MessagesWindow:buildCards(g, cur, areaX, areaW)
                 lines[#lines + 1] = { text = tr("UI_ZeD_Msg_YouAnswered", it.answer), font = T.fontF2, dim = true }
             end
         else
+            -- (a line with a picture: the words beside it)
+            local tw = it.pic and (inner - px(U.PIC) - px(U.CARD_PAD)) or inner
             for bi, bl in ipairs(blocksOf(it)) do
                 if bl.kind ~= "image" then
                     local font = bl.kind == "head" and T.fontF4 or T.fontF2
                     if bi > 1 then lines[#lines + 1] = { gap = true } end
-                    for _, l in ipairs(ZeD.Atoms.wrapText(bl.text, font, inner)) do lines[#lines + 1] = { text = l, font = font } end
+                    for _, l in ipairs(ZeD.Atoms.wrapText(bl.text, font, tw)) do lines[#lines + 1] = { text = l, font = font } end
                 end
             end
             if it.k == "halo" and (it.n or 1) > 1 then
@@ -209,6 +212,7 @@ function ZeD_MessagesWindow:buildCards(g, cur, areaX, areaW)
             end
         end
         for _, l in ipairs(lines) do textH = textH + (l.gap and px(6) or (fh(l.font) + px(3))) end
+        if it.pic and textH < px(U.PIC) then textH = px(U.PIC) end
         local btns = {}
         if it.k == "note" and not it.done then
             for bi, b in ipairs(it.buttons or {}) do btns[#btns + 1] = { label = btnLabel(tostring(b.title or "")), i = bi, primary = bi == #it.buttons } end
@@ -497,11 +501,17 @@ function ZeD_MessagesWindow:prerender()
             A.drawDividerH(self, c.x, c.y + px(U.CARD_HEAD_H), c.w, false)
             -- the text
             local ty = c.y + px(U.CARD_HEAD_H) + px(U.CARD_PAD)
+            local tx = c.x + px(U.CARD_PAD)
+            if it.pic then
+                -- (the picture at the words' left, its shape kept)
+                self:drawTextureScaledAspect(it.pic, tx, ty, px(U.PIC), px(U.PIC), 1, 1, 1, 1)
+                tx = tx + px(U.PIC) + px(U.CARD_PAD)
+            end
             for _, l in ipairs(c.lines) do
                 if l.gap then ty = ty + px(6)
                 else
                     local col = l.dim and td or ((l.font == T.fontF4) and th or tc)
-                    self:drawText(l.text, c.x + px(U.CARD_PAD), ty, col.r, col.g, col.b, col.a or 1, l.font)
+                    self:drawText(l.text, tx, ty, col.r, col.g, col.b, col.a or 1, l.font)
                     ty = ty + fh(l.font) + px(3)
                 end
             end

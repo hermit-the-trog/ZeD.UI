@@ -261,7 +261,7 @@ end
 --- The survival guide's bubble uses all of them (ZeD_GuideBubble.lua).
 --- For another mod's pop-up (ModSupport/LifestyleHobbies.lua): rich = the line's words as the mod's rich text (the
 --- balloon keeps text, plain), acts = the line's own buttons, each { label, run(line), primary, keep (the line stays
---- open after), shown(line) (false: not shown now) }.
+--- open after), shown(line) (false: not shown now) }; pic = a Texture drawn at the line's left (the note's picture).
 function M.notice(head, text, opts)
     opts = opts or {}
     local it = nil
@@ -272,7 +272,7 @@ function M.notice(head, text, opts)
         end
     end
     if not it then it = M.add(head, "mods", { k = "notice", text = opts.rich or text, rich = opts.rich ~= nil, key = opts.key,
-        run = opts.run, acts = opts.acts }) end
+        run = opts.run, acts = opts.acts, pic = opts.pic }) end
     local t = toast("warn", head, head, text, opts.pn, opts.force == true, { ms = opts.ms, run = opts.run, dismiss = opts.dismiss, long = opts.long, bare = opts.run ~= nil })
     return it, t
 end

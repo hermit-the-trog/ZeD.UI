@@ -473,14 +473,21 @@ local function capLines(name)
     end
 end
 
--- ZeD's notice for one pop-up: rich, the mod's words for the line; words, the balloon's; opts: key, acts, pn
+-- A picture by its path, or nil (the mod's note takes getTexture(args[4]), and none when it is not found)
+function L.picture(path)
+    if type(path) ~= "string" or path == "" or not getTexture then return nil end
+    local ok, tex = pcall(getTexture, path)
+    return ok and tex or nil
+end
+
+-- ZeD's notice for one pop-up: rich, the mod's words for the line; words, the balloon's; opts: key, acts, pn, pic
 function L.post(rich, words, opts)
     opts = opts or {}
     local Msg = ZeD.Messages
     local name = L.modName()
     words = words or L.plainWords(rich)
     local ok, it = pcall(Msg.notice, name, words, { rich = rich, key = opts.key, acts = opts.acts, pn = opts.pn,
-        force = true, long = #words > 60 })
+        pic = opts.pic, force = true, long = #words > 60 })
     if not ok then
         if ZeD.logOnce then ZeD.logOnce("lifestyle notice", it) end
         return nil
@@ -542,7 +549,8 @@ function L.postNote(o)
     playSound("UI_Note_Appear")
     o.untilMs = nowMs() + (tonumber(a[5]) or 5) * 1000
     local pn = a[1] and a[1].getPlayerNum and a[1]:getPlayerNum() or nil
-    local it = L.post(a[2], nil, { key = a[3] and ("ls note " .. tostring(a[3])) or nil, acts = L.noteActs(a), pn = pn })
+    local it = L.post(a[2], nil, { key = a[3] and ("ls note " .. tostring(a[3])) or nil, acts = L.noteActs(a), pn = pn,
+        pic = L.picture(a[4]) })
     if it then it.noteText = a[2]; if not it.helpOpen then it.text = a[2]; it._blocks = nil end end
 end
 
@@ -561,7 +569,8 @@ function L.postAmbition(o)
     local name = getText("IGUI_LSAmbitions_" .. tostring(ambt.name))
     local what = getText("IGUI_LSAmbitions_Text_Ambition") .. " " .. getText(o.unlock and "IGUI_LSAmbitions_Text_Unlocked" or "IGUI_LSAmbitions_Text_Completed")
     local pn = o.character and o.character.getPlayerNum and o.character:getPlayerNum() or nil
-    L.post("<H1> " .. name .. " <LINE> " .. what, name .. ": " .. what, { pn = pn })
+    L.post("<H1> " .. name .. " <LINE> " .. what, name .. ": " .. what, { pn = pn,
+        pic = L.picture("media/ui/Ambitions/" .. tostring(ambt.texture) .. ".png") })
 end
 
 -- Wrap the three makers once: a stand-in while ZeD catches, the mod's own pop-up else

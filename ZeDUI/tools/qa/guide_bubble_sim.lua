@@ -116,7 +116,8 @@ check("Messages loads with the notice path", MS and MS.notice and MS.dropToast)
 -- balloon the plain words
 do
     local acts = { { label = "More Info...", keep = true, run = function() end } }
-    local it, t = MS.notice("Lifestyle: Hobbies", "Music skill 3", { rich = " <CENTRE> Music <LINE> skill 3", acts = acts, force = true, key = "ls test" })
+    local it, t = MS.notice("Lifestyle: Hobbies", "Music skill 3", { rich = " <CENTRE> Music <LINE> skill 3", acts = acts, force = true, key = "ls test", pic = acts })
+    check("a mod's pop-up: the line has its picture", it and it.pic == acts)
     check("a mod's pop-up: the line has the mod's rich words", it and it.text == " <CENTRE> Music <LINE> skill 3" and it.rich == true, it and it.text)
     check("a mod's pop-up: the line has its buttons", it and it.acts == acts)
     check("a mod's pop-up: the balloon has the plain words", t and t.text == "Music skill 3", t and t.text)
