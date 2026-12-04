@@ -257,6 +257,29 @@ win.focusId = "ls:home"
 m.bubbleData.menuPlay = "slow4LOOP"
 win:prerender()
 check("the mod's ball plays: the folder keeps quiet", LM.P == nil)
+-- the mod's own player takes over while the folder has the volume down (QA's sighting c): the real volume goes to it
+m.bubbleData.menuPlay = 0
+win:prerender()
+check("Home plays again, the volume at nothing", LM.P and LM.P.k == "home" and SND.vol == 0)
+local ours = SND.playing
+m.bubbleData.menuPlay, m.bubbleData.menuOV = "slow4LOOP", 0
+SND.vol = 0; SND.playing = "slow4LOOP"
+local nStop = #SND.stopped
+win:prerender()
+check("the mod takes over: the folder stops", LM.P == nil)
+check("the mod takes over: it gives back the real volume", m.bubbleData.menuOV == 0.8, m.bubbleData.menuOV)
+check("the mod takes over: the volume stays where the mod put it", SND.vol == 0, SND.vol)
+check("the mod takes over: ours stopped, not the mod's", SND.stopped[#SND.stopped] == ours and SND.playing == "slow4LOOP")
+m.bubbleData.menuPlay = 0; SND.vol = m.bubbleData.menuOV   -- (the mod stops: its disableImgMenu gives that back)
+check("once the mod stops the menu's volume is back", SND.vol == 0.8)
+win.focusId = "ls:disco"
+win:prerender()
+check("Disco plays", LM.P and LM.P.k == "disco")
+m.bubbleData.menuPlay, m.bubbleData.menuOV = "slow4LOOP", 0
+nStop = #SND.stopped
+win:prerender()
+check("the mod takes over with the same song: it is not stopped", #SND.stopped == nStop and m.bubbleData.menuOV == 0.8)
+SND.vol = 0.8; SND.playing = nil
 m.bubbleData.menuPlay = 0
 GP = false
 

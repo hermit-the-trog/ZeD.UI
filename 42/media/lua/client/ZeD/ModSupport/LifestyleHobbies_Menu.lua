@@ -140,6 +140,17 @@ function LM.stop()
     if not P then return end
     LM.P = nil
     local sm = getSoundManager()
+    -- The mod's own player took over (the pointer went from the folder straight onto the thrown ball): it started
+    -- while ours had the music's volume at nothing, so it kept that nothing to give back, and the menu's music stayed
+    -- silent once both had stopped (QA's piece 5 recheck, sighting c). It plays on; the volume it gives back is the
+    -- real one, and the volume stays where it put it. Ours stops unless it is the very song it plays (Disco's loop).
+    local m = MainScreen and MainScreen.instance
+    local bd = m and m.bubbleData
+    if bd and bd.menuPlay ~= nil and bd.menuPlay ~= 0 then
+        bd.menuOV = P.vol
+        if P.sound ~= bd.menuPlay then sm:stopMusic(P.sound) end
+        return
+    end
     sm:stopMusic(P.sound)
     sm:setMusicVolume(P.vol)
 end
