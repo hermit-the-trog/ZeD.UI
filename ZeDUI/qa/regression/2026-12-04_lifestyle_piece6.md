@@ -7,6 +7,16 @@ lsw 39/39, lsj 77/77, lsd 38/38 at both sizes, no new errors. Pictures: Zomboid/
 p6before_4k and p6before_deck (lsbv_*). Hermit's report with every picture, before and after, for pieces 1 to 6:
 the artifact "Lifestyle in ZeD" (claude.ai, private).
 
+## Hermit's calls (Dec 4, 09:20)
+
+His answers to the report's three questions, "1,2,1", sent to Build at 09:30:
+1. Single-player naming (sighting a): ZeD asks anyway, the title then the description, right after the piece is
+   made. To check when Build hands it over, at both sizes: a painting and a sculpture finished through the mod's own
+   chain ask both; Cancel on the title leaves the piece as made; the new piece's card shows both. In multiplayer the
+   mod's own message still comes, so it must ask once, not twice.
+2. The Lifestyle folder's music (piece 5): Build looks into it. See the piece 5 notes.
+3. The DJ deck over the belt at 1280x800 (sighting e): leave it.
+
 The first run (_p6, 23:53 and 23:56) failed one check in each script, all three the tests', fixed in the tests:
 - lsj "the mod's Disco songs are there | 0 songs". The playlist's songs come from the custom lists
   (JukeboxTracksCustom), which only True Music or a track pack fills. The test now fills the empty lists the way an
