@@ -11,13 +11,13 @@
 --     words: ZeD's own (translated) where the game has the same kind of action, the rest in English, as the bar names
 --     any mod's action that has no words of its own.
 --   * The Skills tab hides a Lifestyle skill switched off in the sandbox; a gadget's stats go on ZeD's item card.
---   * The mod's note keeps its size from the game alone, and the main menu's bubbles show over ZeD's desk
---     (Hermit's calls, Dec 3 2026).
+--   * The mod's note keeps its size from the game alone (Hermit's call, Dec 3 2026).
 --   * Punch 284 (all of the mod in ZeD's own UI): its moodles in ZeD's moodle column (piece 1); its note, warning
 --     and ambition note as ZeD's notices, kept in Messages, with the note's ? and X as the line's buttons (piece 2;
 --     the note's fit above stays for when the mod's own note shows); its Ambitions window as a page of the Journal
 --     (piece 3, LifestyleHobbies_Ambitions.lua); its beauty, mirror and wardrobe question in the Character window
---     (piece 4, LifestyleHobbies_Looks.lua).
+--     (piece 4, LifestyleHobbies_Looks.lua); its main menu bubbles in a Lifestyle folder on ZeD's desk (piece 5,
+--     LifestyleHobbies_Menu.lua).
 --
 -- ModSupport/<mod id>.lua returns at once unless that mod is on.
 -- ============================================================================
@@ -626,13 +626,13 @@ if Events and Events.OnGameStart then Events.OnGameStart.Add(wrapPopups) end
 if Events and Events.OnTick then Events.OnTick.Add(L.popupTick) end
 
 -- ---------------------------------------------------------------------------
--- The main menu: the mod's bubbles over ZeD's desk
+-- The main menu: the mod's parts over ZeD's desk
 -- ---------------------------------------------------------------------------
--- (Hermit, Dec 3 2026: "Show them over the desk".) The mod puts four bubbles (music, disco, home, art) at the bottom
--- right of the game's menu screen, and a framed picture that shows while one is pointed at. ZeD's desk is a child of
--- the same screen added after them, so it covered them. Once the desk is there they are added again, so they draw
--- after it (a child added last draws last), and they hide while one of the desk's windows is open, as they hide
--- with the game's own screens.
+-- The mod puts four bubbles (music, disco, home, art) at the bottom right of the game's menu screen, and a framed
+-- picture that shows while one is pointed at. ZeD's desk is a child of the same screen added after them, so it
+-- covered them. Once the desk is there they are added again, so they draw after it (a child added last draws last).
+-- The bubbles themselves stay hidden: they live in the Lifestyle folder (piece 5, LifestyleHobbies_Menu.lua), and
+-- only the disco ball the folder throws shows over the desk (its own picture frame then shows over the desk too).
 L.MENU_PARTS = { "bubble_music", "bubble_disco", "bubble_home", "bubble_art",
     "LSMenuScreenshotFrame", "LSMenuScreenshot", "LSMenuScreenshot2" }
 L.BUBBLES = { "bubble_music", "bubble_disco", "bubble_home", "bubble_art" }
@@ -651,10 +651,20 @@ function L.menuFrame()
         end
         m._zedLSOver = MM.root
     end
+    -- (punch list 284 piece 5, Hermit Dec 3 2026: "one icon and a folder that opens up to all 4". The bubbles live in
+    -- the Lifestyle folder now, LifestyleHobbies_Menu.lua; only the disco ball shows over the desk, once the folder
+    -- has thrown it, and only while the desk shows)
+    -- In Lite the desk has no apps (the game's menu has none), so there the bubbles show over the desk's main view as
+    -- the mod's own, and hide while one of the desk's windows is open.
+    local lite = ZeD.Settings and ZeD.Settings.lite and ZeD.Settings.lite()
+    local LM = ZeD.ModSupport and ZeD.ModSupport.LifestyleMenu
+    local out = LM ~= nil and LM.ballOut() and MM.root:isVisible()
     local main = MM.view == "main" and MM.root:isVisible()
     for _, k in ipairs(L.BUBBLES) do
         local b = m[k]
-        if b and b:isVisible() ~= main then b:setVisible(main) end
+        local show
+        if lite then show = main else show = (k == "bubble_disco") and out or false end
+        if b and b:isVisible() ~= show then b:setVisible(show) end
     end
 end
 if Events and Events.OnPreUIDraw then Events.OnPreUIDraw.Add(function() pcall(L.menuFrame) end) end

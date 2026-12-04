@@ -212,7 +212,8 @@ local note3 = { x = 880, y = 110 }
 LS.fitNote(note3, 880, 110, 300, 50, { nil, "short" })
 check("the note: a watch on the belt is not in the corner", note3.y == 110, note3.y)
 
--- the main menu: the bubbles added again over the desk once, and shown only on the desk's main view
+-- the main menu: the parts added again over the desk once; the bubbles hidden there (they live in the Lifestyle
+-- folder, piece 5), the disco ball shown once the folder has thrown it
 local order = {}
 local function el(name) local e = { javaObject = {}, vis = true, name = name }
     function e:isVisible() return self.vis end; function e:setVisible(v) self.vis = v end; return e end
@@ -223,21 +224,37 @@ function m:addChild(e) order[#order + 1] = "+" .. e.name end
 local root = el("desk")
 MainScreen = { instance = m }
 ZeD.MainMenu = { root = root, view = "main", isUp = function() return true end }
+local BALL = false
+ZeD.ModSupport.LifestyleMenu = { ballOut = function() return BALL end }
 LS.menuFrame()
 check("the menu: every part added again over the desk", #order == #LS.MENU_PARTS * 2 and order[2] == "+bubble_music"
     and order[#order] == "+LSMenuScreenshot2", table.concat(order, " "))
 LS.menuFrame()
 check("the menu: only once for a desk", #order == #LS.MENU_PARTS * 2, #order)
-check("the menu: the bubbles show on the desk's main view", m.bubble_art.vis)
+check("the menu: the bubbles hide on the desk", not m.bubble_art.vis and not m.bubble_music.vis and not m.bubble_disco.vis)
+BALL = true
+LS.menuFrame()
+check("the menu: the disco ball shows once thrown", m.bubble_disco.vis and not m.bubble_home.vis)
 ZeD.MainMenu.view = "mods"
 LS.menuFrame()
-check("the menu: the bubbles hide while a desk window is open", not m.bubble_art.vis and not m.bubble_disco.vis)
-ZeD.MainMenu.view = "main"
+check("the menu: the ball stays while a desk window is open", m.bubble_disco.vis and not m.bubble_art.vis)
+root.vis = false
 LS.menuFrame()
-check("the menu: back on the main view they show again", m.bubble_art.vis)
-m.inGame = true; ZeD.MainMenu.view = "mods"
+check("the menu: no ball while the desk is put away", not m.bubble_disco.vis)
+root.vis = true; BALL = false
+m.inGame = true; m.bubble_art.vis = true; ZeD.MainMenu.view = "mods"
 LS.menuFrame()
 check("the menu: in a game the mod's own rule stands", m.bubble_art.vis)
+local SET0 = ZeD.Settings
+ZeD.Settings = { lite = function() return true end }
+m.inGame = false; ZeD.MainMenu.view = "main"
+LS.menuFrame()
+check("the menu: in Lite the bubbles show on the desk's main view", m.bubble_art.vis and m.bubble_music.vis)
+ZeD.MainMenu.view = "mods"
+LS.menuFrame()
+check("the menu: in Lite they hide while a desk window is open", not m.bubble_art.vis)
+ZeD.Settings = SET0
+ZeD.ModSupport.LifestyleMenu = nil
 
 -- the mod's pop-ups in ZeD's Messages (punch 284, piece 2): a stand-in for each while ZeD catches, ZeD's notice posted
 local posted, KEEP = {}, true

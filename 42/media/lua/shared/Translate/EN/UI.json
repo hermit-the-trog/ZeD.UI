@@ -7097,5 +7097,12 @@
     "UI_ZeD_Mirror_HelpRow": "Try it on. Nothing is kept until you apply.",
     "UI_ZeD_Mirror_UndoAll": "Undo all",
     "UI_ZeD_Mirror_Discard": "Discard",
-    "UI_ZeD_Mirror_Apply": "Apply"
+    "UI_ZeD_Mirror_Apply": "Apply",
+    "UI_ZeD_LS_App": "Lifestyle",
+    "UI_ZeD_LS_Items": "4 items",
+    "UI_ZeD_LS_Point": "Point at one to see its pictures and hear its music.",
+    "UI_ZeD_LS_PointPad": "Move onto one to see its pictures and hear its music.",
+    "UI_ZeD_LS_Throw": "Throw",
+    "UI_ZeD_LS_HelpDisco": "Click to throw the disco ball onto the desk; click again to throw it from where it lies.",
+    "UI_ZeD_LS_HelpDiscoPad": "A throws the disco ball onto the desk; A again throws it from where it lies."
 }
