@@ -228,6 +228,10 @@ function LM.throw(ax, ay)
         b:setY(y)
         b.fx, b.fy = x, y
         b.dragging = false
+        -- (no hover label: ZeD has no tooltips, the folder's help line says it, and at 1280x800 the label, pushed up
+        -- over the ball at the screen's foot, took the pointer off it and the mod's own slideshow never came;
+        -- QA's piece 5 run, sighting a. ISImage:updateTooltip puts a showing one away.)
+        b.mouseovertext = nil
         LM._out = true
         b:setVisible(true)
         b:onclick()                       -- (the mod's: its gravity on, a whoosh, and it falls)

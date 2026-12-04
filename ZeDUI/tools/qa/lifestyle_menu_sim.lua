@@ -9,7 +9,7 @@
 --   go on to another piece when one ends, stopping gives the volume back; the folder: the four in a row with their
 --   names, the pointer on one plays it and off it stops, the controller's focus plays the one it is on and on Close
 --   nothing; the mod's own ball plays: the folder keeps quiet; Art's click is the mod's counting; Disco's throws the
---   mod's ball from the folder at ZeD's size, again kicks it up toward the middle; leaving the view stops the music;
+--   mod's ball from the folder at ZeD's size without its hover label, again kicks it up toward the middle; leaving the view stops the music;
 --   the controller's prompts; Escape closes.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/lifestyle_menu_sim.lua
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]lifestyle_menu_sim%.lua$", "")
@@ -117,7 +117,7 @@ function ZeD_MMWindow:drawRect() end
 
 -- the mod's bubbles on the menu screen (its MainScreenHook.lua's parts, as stubs)
 local function bubble(k)
-    local b = { k = k, texture = { path = "media/ui/bubbles/bubble_" .. k .. ".png" }, x = 1800, y = 1000, w = 30, h = 30, vis = false }
+    local b = { k = k, mouseovertext = "Lifestyle: Hobbies - " .. k, texture = { path = "media/ui/bubbles/bubble_" .. k .. ".png" }, x = 1800, y = 1000, w = 30, h = 30, vis = false }
     function b:setX(v) self.x = v end; function b:setY(v) self.y = v end
     function b:getX() return self.x end; function b:getY() return self.y end
     function b:setWidth(v) self.w = v end; function b:setHeight(v) self.h = v end
@@ -275,6 +275,7 @@ local b = m.bubble_disco
 check("the ball: out", LM.ballOut() and b.vis)
 check("the ball: from the folder's Disco", b.x == win.x + c.ix and b.y == win.y + c.iy, b.x .. "," .. b.y)
 check("the ball: at ZeD's size", b.w == 30 and b.h == 30)
+check("the ball: no hover label (ZeD has no tooltips)", b.mouseovertext == nil)
 check("the ball: falling, the mod's way", b.gravityActive and b.vy == 0.5 and SND.ui[#SND.ui] == "UI_WOOSH")
 check("the ball: where it starts is the mod's", b.fx == b.x and b.fy == b.y)
 win._tex = nil
