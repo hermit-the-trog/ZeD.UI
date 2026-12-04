@@ -74,7 +74,7 @@ local STARTS = {}
 Events = { OnGameStart = { Add = function(fn) STARTS[#STARTS + 1] = fn end } }
 UIFont = { Small = "small" }
 Keyboard = { KEY_ESCAPE = 1 }
-Joypad = { AButton = 0, BButton = 1, XButton = 2, YButton = 3 }
+Joypad = { AButton = 0, BButton = 1, XButton = 2, YButton = 3, Start = 9 }
 JoypadState = { players = {} }
 local PADSET = {}
 setJoypadFocus = function(pn, w)
@@ -113,7 +113,8 @@ end
 function ISPanel:initialise() end
 function ISPanel:instantiate() self.javaObject = {}; if self.createChildren then self:createChildren() end end
 function ISPanel:createChildren() end
-function ISPanel:addChild(c) self.kids[#self.kids + 1] = c; c.parent = self end
+-- (as the game's: a child is made, its own children with it, when it is added)
+function ISPanel:addChild(c) if c.javaObject == nil and c.instantiate then c:instantiate() end; self.kids[#self.kids + 1] = c; c.parent = self end
 function ISPanel:setVisible(v) self.visible = v end
 function ISPanel:isVisible() return self.visible end
 function ISPanel:getIsVisible() return self.visible end
@@ -177,6 +178,8 @@ ZeD.T = { px = function(n) return n end, tabH = 20, inputH = 22, rowH = 20, butt
     sp = { tabPadX = 8, scrollbarW = 12 }, borderS = C, base = C, accent = C, hover = C, text = C, textHead = C, textDim = C,
     textSec = C, textOnFocus = C, disabledAlpha = 0.4, selectionA = 0.3, line = function(n) return n end, borderW = 1 }
 ZeD.TM = { getFontHeight = function() return 12 end, MeasureStringX = function(_, _, s) return #tostring(s) * 7 end }
+-- (the help line's room for a note: Organisms.lua measures it as it draws; prompts_note_room_sim checks that)
+ZeD.footerNoteRoom = function(win, prompts) return win.width - 20 - #prompts * 50 end
 ZeD.Atoms = { truncateText = function(s) return s end, textCase = function(s) return s end }
 local TABS, BTN, BAND, EMPTY, SB, MARKS, HELP = {}, {}, nil, {}, {}, 0, nil
 ZeD.Molecules = {
@@ -207,6 +210,14 @@ ZeD.Molecules = {
 ZeD.Focus = { mark = function() MARKS = MARKS + 1; return false end }
 ZeD.Help = { set = function(_, t) HELP = t end }
 ZeD.Safe = { on = function(k) return SAFE and k == "windows" end }
+-- ZeD's Start-pauses hook (ZeD_Panel.lua), as it is
+ZeD.padStart = function(button, jd)
+    if button ~= Joypad.Start then return false end
+    local c = jd and jd.controller
+    if not (c and c.onPauseButtonPressed) then return false end
+    c:onPauseButtonPressed()
+    return true
+end
 
 -- the mod's pieces
 local ORIG = {}
@@ -390,8 +401,24 @@ win = PL.open(player)
 frame()
 PL.listen(win.s, "Disco_A")
 local hh = win.s.playing
-win:onKeyRelease(Keyboard.KEY_ESCAPE)
-check("Escape cancels and the song stops", win._done and STOPPED[#STOPPED] == hh)
+win._name.hasFocus = true
+win._name:onOtherKey(Keyboard.KEY_ESCAPE)
+check("Escape in the name box: the box lets go (the game hands it the key)", not win._name.hasFocus and not win._done)
+check("that press's release at ZeD's Escape hook: taken, and the window stays", ZeD.EscapeTakers.lsPlaylist() and not win._done)
+NOW = NOW + 400
+check("Escape again cancels and the song stops; the pause menu stays shut", ZeD.EscapeTakers.lsPlaylist() and win._done
+    and STOPPED[#STOPPED] == hh)
+check("with nothing open Escape is not taken", not ZeD.EscapeTakers.lsPlaylist())
+win = PL.open(player)
+frame()
+win._find.input.hasFocus = true
+win._find.input:onOtherKey(Keyboard.KEY_ESCAPE)
+check("Escape in Find: the box lets go, and its release leaves the window up",
+    not win._find.input.hasFocus and ZeD.EscapeTakers.lsPlaylist() and not win._done)
+win._find.input:onOtherKey(99)
+check("another key in Find is the box's own", not win._done)
+NOW = NOW + 400
+check("Escape after that cancels", ZeD.EscapeTakers.lsPlaylist() and win._done)
 
 -- the controller ----------------------------------------------------------------------------------
 MX, MY, MOUSE_ON = -1, -1, false
@@ -459,11 +486,17 @@ win._foc = { list = "styles", i = 12 }
 frame()
 win:onJoypadDown(Joypad.AButton, JD)
 check("A on TM/CUSTOM does nothing without True Music", win.s.style == "Disco")
-check("the pad's help line says why", HELP == "True Music mod not found")
+local tpr = win:getFooterPrompts()
+check("the pad's line says why, and offers no A (the help line shows the prompts on a pad)", tpr[1] == "True Music mod not found"
+    and tpr[2].glyph == "B" and #tpr == 2, tostring(tpr[1]))
 win._foc = { list = "styles", i = 10 }
 frame()
 win:onJoypadDown(Joypad.AButton, JD)
 check("A on a style opens it", win.s.style == "Rock")
+local PAUSED = 0
+JD.controller = { onPauseButtonPressed = function() PAUSED = PAUSED + 1 end }
+win:onJoypadDown(Joypad.Start, JD)
+check("the pad's Start pauses the game; the window keeps the pad", PAUSED == 1 and JD.focus == win and not win._done)
 win:onJoypadDown(Joypad.BButton, JD)
 check("B cancels and the pad goes back", win._done and JD.focus == "the game")
 JoypadState.players[1] = nil

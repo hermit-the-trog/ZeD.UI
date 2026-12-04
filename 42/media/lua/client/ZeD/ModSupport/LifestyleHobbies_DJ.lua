@@ -235,9 +235,10 @@ function DJ.draw(deck)
     local st = DJ.focused(deck)
     if st and ZeD.Focus and ZeD.Focus.mark then
         _fo.win, _fo.pad, _fo.focused = deck, true, true
-        -- (a platter's box runs past the deck's foot: the mark stops at the deck's edge, clear of the strip)
+        -- (a platter's box runs past the deck's foot: the mark stops at the deck's edge, clear of the strip; the
+        -- corners look draws px(3) and a hair outside its box, the ants px(2), so the box ends that much higher)
         local my = st.y - px(2)
-        local mh = math.min(st.y + st.h + px(2), DJ.DECK_H) - my
+        local mh = math.max(px(4), math.min(st.y + st.h + px(2), DJ.DECK_H - px(3) - (T.hair or 1)) - my)
         ZeD.Focus.mark(deck, st.x - px(2), my, st.w + px(4), mh, _fo)
     end
     -- the strip: the control's name, then the pad's prompts

@@ -320,6 +320,16 @@ function ZeD_LSPlaylist:createChildren()
     e.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     self:addChild(e)
     self._name = e
+    -- Escape in either box lets go of it, as the game's chat does (the game hands a typing box's Escape to the box
+    -- alone). The time is kept: that press's release still reaches ZeD's key hook, and must not cancel the window too.
+    local win = self
+    local function letGo(box)
+        return function(_, key)
+            if key == Keyboard.KEY_ESCAPE then win._escAt = getTimestampMs(); box:unfocus() end
+        end
+    end
+    e.onOtherKey = letGo(e)
+    if f.input then f.input.onOtherKey = letGo(f.input) end
 end
 
 -- the lists' contents this frame
@@ -771,10 +781,13 @@ function ZeD_LSPlaylist:getFooterPrompts()
     if not self.joyfocus then return nil end
     local f = self._foc
     local out = {}
+    local note = nil
     if f and f.list == "songs" then
         out[#out + 1] = { glyph = "A", label = tr("UI_ZeD_LSPL_Add") }
     elseif f and f.list == "pl" then
         out[#out + 1] = { glyph = "A", label = tr("UI_ZeD_LSPL_Remove") }
+    elseif f and f.list == "styles" and (self._lists or self:lists()).styles[f.i] == "tm" and not PL.hasTM() then
+        note = getText("Tooltip_LSPM_TMCat")   -- (A does nothing there: the reason leads the pad's line)
     elseif f and (f.list == "styles" or (f.id and f.id:sub(1, 3) == "tab")) then
         out[#out + 1] = { glyph = "A", label = tr("UI_ZeD_Prompt_Select") }
     elseif f and (f.id == "find" or f.id == "name") then
@@ -786,6 +799,12 @@ function ZeD_LSPlaylist:getFooterPrompts()
         out[#out + 1] = { glyph = "X", label = self.s.playing and tr("UI_ZeD_LSPL_Stop") or tr("UI_ZeD_LSPL_Listen") }
     end
     out[#out + 1] = { glyph = "B", label = getText("UI_Cancel") }
+    -- (on a pad the help line shows these prompts instead of its help text, so a reason goes in as plain words,
+    -- cut to the room the prompts leave it, measured as the line measures its pictures)
+    if note and note ~= "" then
+        local room = ZeD.footerNoteRoom and ZeD.footerNoteRoom(self, out) or 0
+        if room >= px(40) then table.insert(out, 1, ZeD.Atoms.truncateText(note, ZeD.T.fontF2, room)) end
+    end
     return out
 end
 
@@ -954,8 +973,17 @@ function ZeD_LSPlaylist:onMouseWheel(del)
     return true
 end
 
-function ZeD_LSPlaylist:onKeyRelease(key)
-    if key == Keyboard.KEY_ESCAPE then self:cancel(); return true end
+-- Escape: ZeD's key hook asks its takers (Overrides/Prompts.lua; a ZeD question on top answers it first). The window
+-- cancels and the pause menu stays shut; the press that just let go of a typing box (createChildren) does nothing more.
+ZeD.EscapeTakers = ZeD.EscapeTakers or {}
+ZeD.EscapeTakers.lsPlaylist = function()
+    for _, w in pairs(PL.win) do
+        if w and not w._done and w:isVisible() then
+            if w._escAt and getTimestampMs() - w._escAt < 250 then w._escAt = nil; return true end
+            w:cancel()
+            return true
+        end
+    end
     return false
 end
 
@@ -1009,6 +1037,7 @@ function ZeD_LSPlaylist:pressFocus()
 end
 
 function ZeD_LSPlaylist:onJoypadDown(button, jd)
+    if ZeD.padStart and ZeD.padStart(button, jd, self.playerNum) then return end   -- (Start pauses: punch list 263)
     self.joyfocus = self.joyfocus or jd
     if button == Joypad.AButton then
         self:pressFocus()

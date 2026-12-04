@@ -223,8 +223,11 @@ check("a disc's name is the mod's", DJ.nameOf(DJ.focused(deck).el) == "Disc Scra
 MARKS = {}
 deck:render()
 local dk = DJ.focused(deck)
-check("a platter's mark stops at the deck's foot, clear of the strip (QA c)", dk.y + dk.h > DJ.DECK_H and #MARKS == 1
-    and MARKS[1].y + MARKS[1].h == DJ.DECK_H and MARKS[1].y == dk.y - 2, MARKS[1] and (MARKS[1].y + MARKS[1].h))
+-- (the corners look draws 3 and a hair outside its box, the ants 2: the box ends 4 above the deck's foot, so no look
+-- reaches the strip)
+check("a platter's mark stops at the deck's foot, clear of the strip in every look (QA c)", dk.y + dk.h > DJ.DECK_H
+    and #MARKS == 1 and MARKS[1].y + MARKS[1].h == DJ.DECK_H - 3 - 1 and MARKS[1].y == dk.y - 2,
+    MARKS[1] and (MARKS[1].y + MARKS[1].h))
 deck:onJoypadDirRight(JD)
 deck:onJoypadDown(Joypad.XButton, JD)
 check("X on a pad records a loop (the mod's right click)", deck.loop == true and deck.buttons.switch[5].active)
