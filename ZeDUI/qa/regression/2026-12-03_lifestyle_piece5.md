@@ -1,5 +1,14 @@
 # Lifestyle: Hobbies, punch 284 piece 5: the Lifestyle folder on the desk (QA, Dec 3 2026)
 
+## Recheck on 0ceac6358 (_p5f, 4K and 1280x800): PASS
+
+lsf 47/47 at both sizes, no new errors. Pictures: Zomboid/Screenshots/p5f_4k and p5f_deck.
+- c. Fixed. The pointer went from Disco, with the folder playing, onto the resting ball. The mod's slideshow played
+  (menuPlay slow4LOOP), and afterwards Escape, Close, Load and the pad's Close each gave the volume back at 0.7.
+- a. Still fixed at both sizes (deck lsfz_07: the mod's Disco slideshow from the ball).
+- Still open, not for QA: b (the note over Documents at 1280x800, Hermit's design call) and whether the music is
+  audible (Hermit's ear).
+
 ## Recheck on cfd09839b (1280x800, _p5e): a fixed; a new sighting c
 
 lsf 43/47. Pictures: Zomboid/Screenshots/p5e_deck.
