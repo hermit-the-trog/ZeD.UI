@@ -242,7 +242,13 @@ step(90, function()
         check(#off == 0, "1. the mod's moodles are on the screen", #off == 0 and "all inside" or table.concat(off, "; "))
     end
     local icons = uiOfType({ LSBeautyScoreIcon = true })
-    if #icons > 0 then
+    local LKz = Z and ZeD.ModSupport and ZeD.ModSupport.LifestyleLooks
+    if #icons > 0 and LKz then
+        -- (piece 4, 1a858783b: with ZeD's Character window in use, the icon gives way to Identity's Beauty section)
+        local v = true
+        pcall(function() v = icons[1]:isVisible() end)
+        check(not v, "1. with ZeD the mod's beauty score icon is not shown (Identity has Beauty)", "visible " .. tostring(v))
+    elseif #icons > 0 then
         local ok, d = onScreen(icons[1])
         check(ok, "1. the mod's beauty score icon is on the screen", d)
     else
@@ -518,10 +524,22 @@ step(45, function()
     local w = uiOfType({ WardrobeConfirm = true })[1]
     local ok, d = false, "not open"
     if w then ok, d = onScreen(w) end
-    check(ok, "5. the mod's wardrobe question opens on the screen", d)
+    -- (piece 4, 1a858783b: with ZeD the question is the game's, drawn as ZeD's prompt)
+    local q = nil
+    if Z and ZeD.ModSupport and ZeD.ModSupport.LifestyleLooks then
+        for _, o in ipairs(ZeD.Prompt and ZeD.Prompt.open or {}) do
+            pcall(function() if o:isVisible() and not o._dead then q = o end end)
+        end
+        if q then ok, d = onScreen(q) end
+        S.wq = q
+    end
+    check(ok, "5. the mod's wardrobe question opens on the screen" .. (q and " (as ZeD's question)" or ""), d)
     shot("wardrobe_question")
 end)
-step(5, function() closeAll({ WardrobeConfirm = true }) end)
+step(5, function()
+    closeAll({ WardrobeConfirm = true })
+    if S.wq then pcall(function() S.wq:answerCancel() end); S.wq = nil end
+end)
 
 -- 6. (Build ea43d2e59) a Lifestyle skill switched off in the sandbox (Art: DividerArt) is left off ZeD's Skills tab,
 -- as the mod leaves it off the game's page; the switch is put back at once
