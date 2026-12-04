@@ -72,7 +72,9 @@ ZeD.T = { px = function(n) return n end, fontF2 = "f2", surf2 = C, borderS = C, 
 ZeD.TM = { getFontHeight = function() return 12 end, MeasureStringX = function(_, _, s) return #tostring(s) * 7 end }
 ZeD.Atoms = { truncateText = function(s) return s end }
 local MARKS, PROMPTS, TEXTS = {}, nil, {}
-ZeD.Focus = { mark = function(p, x, y, w, h) MARKS[#MARKS + 1] = { x = x, y = y, w = w, h = h }; return false end }
+local OVERLAYS = 0
+ZeD.Focus = { mark = function(p, x, y, w, h) MARKS[#MARKS + 1] = { x = x, y = y, w = w, h = h }; return false end,
+    drawOverlay = function(ov, win) if ov == win then OVERLAYS = OVERLAYS + 1 end end }
 ZeD.Molecules = { drawGlyphPrompts = function(_, x, y, h, pr) PROMPTS = pr; return x end }
 ZeD.Safe = { on = function(k) return SAFE and k == "windows" end }
 
@@ -206,6 +208,7 @@ TEXTS = {}
 deck:render()
 check("the mark is on Kick", #MARKS == 1 and MARKS[1].x == st.x - 2 and MARKS[1].w == st.w + 4)
 check("the strip names it", TEXTS[#TEXTS] == "Kick")
+check("the hand is drawn in the deck's overlay pass, after its controls (QA b, Dec 4 2026)", OVERLAYS == 1)
 check("the prompts: A Press, X Record Loop, B Close", PROMPTS and PROMPTS[1].label == "Press" and PROMPTS[2].glyph == "X"
     and PROMPTS[2].label == "Record Loop" and PROMPTS[3].label == "Close")
 deck:onJoypadDirUp(JD)
@@ -217,6 +220,11 @@ deck:onJoypadDirLeft(JD)
 deck:onJoypadDirLeft(JD)
 check("Left from Kick: the left disc", DJ.focused(deck).el == deck.buttons.vynils[1])
 check("a disc's name is the mod's", DJ.nameOf(DJ.focused(deck).el) == "Disc Scratch")
+MARKS = {}
+deck:render()
+local dk = DJ.focused(deck)
+check("a platter's mark stops at the deck's foot, clear of the strip (QA c)", dk.y + dk.h > DJ.DECK_H and #MARKS == 1
+    and MARKS[1].y + MARKS[1].h == DJ.DECK_H and MARKS[1].y == dk.y - 2, MARKS[1] and (MARKS[1].y + MARKS[1].h))
 deck:onJoypadDirRight(JD)
 deck:onJoypadDown(Joypad.XButton, JD)
 check("X on a pad records a loop (the mod's right click)", deck.loop == true and deck.buttons.switch[5].active)
@@ -253,6 +261,9 @@ check("when the playing stops the pad goes back", JD.focus == nil)
 deck = newDeck(0)
 deck:update()
 for i, s in ipairs(deck._zedStops) do if s.el == deck.ok then deck._zedFoc = i end end
+TEXTS = {}
+deck:render()
+check("Close has its name in the strip, the mod's word (QA d)", DJ.nameOf(deck.ok) == "Close" and TEXTS[#TEXTS] == "Close")
 deck:onJoypadDown(Joypad.AButton, JD)
 check("A on Close closes it", deck.inUI == false and JD.focus == nil)
 

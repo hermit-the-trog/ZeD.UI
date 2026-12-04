@@ -7,8 +7,8 @@
 -- work fully on a controller.) Playing a DJ booth puts up the mod's deck (DJSoundboardOverlay: its picture, two
 -- discs, the loop switches, the light switches, the small loop buttons, the 16 pads, the speed arrows, Close). ZeD
 -- leaves its art and its sounds as they are and changes two things:
---   * where it sits: the mod put it 420 px under the middle of the screen, past the bottom on a 1080 or 800 tall
---     screen. ZeD puts it under the character's feet when it fits on the player's screen, else over the head, else
+--   * where it sits: the mod put it 420 px under the middle of the screen; the game pushes it back onto the screen,
+--     so on a short one it lay over the belt (at 1280x800, over the hotbar). ZeD puts it under the character's feet when it fits on the player's screen, else over the head, else
 --     at the foot of the screen; across, in the middle as the mod had it. It follows the camera's zoom;
 --   * the controller: the mod's deck took no pad (only its Close had a stop, and nothing gave the deck the pad). On a
 --     controller the deck takes the pad when it goes up: the D-pad walks every control (the one beside it first),
@@ -99,9 +99,10 @@ end
 -- ---------------------------------------------------------------------------
 local ARROW_WORDS = { RIGHTLEFT = "UI_ZeD_DJ_Song", UP = "UI_ZeD_DJ_Faster", DOWN = "UI_ZeD_DJ_Slower" }
 
--- a control's name: the mod's pointer text, or ZeD's word for an arrow
+-- a control's name: the mod's pointer text, ZeD's word for an arrow, the mod's word on its Close
 local function nameOf(el)
     if el.internal and ARROW_WORDS[el.internal] then return tr(ARROW_WORDS[el.internal]) end
+    if el.internal == "Close" then return getText("UI_DJBooth_Close") end
     local t = el.mouseovertext
     if t and t ~= "" then return tostring(t) end
     return nil
@@ -234,7 +235,10 @@ function DJ.draw(deck)
     local st = DJ.focused(deck)
     if st and ZeD.Focus and ZeD.Focus.mark then
         _fo.win, _fo.pad, _fo.focused = deck, true, true
-        ZeD.Focus.mark(deck, st.x - px(2), st.y - px(2), st.w + px(4), st.h + px(4), _fo)
+        -- (a platter's box runs past the deck's foot: the mark stops at the deck's edge, clear of the strip)
+        local my = st.y - px(2)
+        local mh = math.min(st.y + st.h + px(2), DJ.DECK_H) - my
+        ZeD.Focus.mark(deck, st.x - px(2), my, st.w + px(4), mh, _fo)
     end
     -- the strip: the control's name, then the pad's prompts
     local y, w, h = DJ.DECK_H, deck.width, px(U.STRIP_H)
@@ -254,6 +258,9 @@ function DJ.draw(deck)
     if ZeD.Molecules and ZeD.Molecules.drawGlyphPrompts then
         ZeD.Molecules.drawGlyphPrompts(deck, x, y, h, DJ.prompts(deck))
     end
+    -- the mark's top part (the hand, the corners, the ants): the deck's render runs after its controls draw,
+    -- so this is its overlay pass, as a HUD panel's
+    if ZeD.Focus and ZeD.Focus.drawOverlay then ZeD.Focus.drawOverlay(deck, deck) end
 end
 DJ.nameOf = nameOf
 
