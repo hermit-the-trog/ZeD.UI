@@ -1,5 +1,18 @@
 # Lifestyle: Hobbies, punch 284 piece 4: Looks in the Character window (QA, Dec 3 2026)
 
+## Recheck on 3432f56c2 (_p4b, 4K and 1280x800): PASS
+
+lsl 61/61, lsa 44/44, lsp 48/48, lss 32/32 at both sizes, no new errors. Pictures: Zomboid/Screenshots/p4b_4k and
+p4b_deck. New lsl checks:
+- a. Fixed. How beauty works, opened by pad, moves its head to the top of the view with the help under it (head at 0
+  at both sizes; lslz_03).
+- b. Fixed. After Apply by pad the pad is on Beauty's Show scores (lslz_09). A new pass discards by pad: everything
+  back, and the pad is on Show scores too (lslz_13).
+- c. Left as it is (Build): a question with no place of its own opens at the pointer, so in play it opens where the
+  wardrobe was right-clicked; the script asked with the pointer where it happened to be.
+
+The first pass, on 1a858783b:
+
 Code 1a858783b. Throwaway save ZeD-Shots-LsZed (ZeD_UI and LifestyleHobbies), `lifestyle_side_run.ps1 -Popups`:
 lifestyle_side.lua (lss), lifestyle_popups.lua (lsp), lifestyle_ambitions.lua (lsa), then the new lifestyle_looks.lua
 (lsl). Run _p4 at 4K fullscreen and 1280x800 windowed. Pictures: Zomboid/Screenshots/p4_4k and p4_deck (lslz_*).

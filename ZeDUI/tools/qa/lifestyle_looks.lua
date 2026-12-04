@@ -135,6 +135,11 @@ local function padPress(id)
     return ok
 end
 -- the mouse: a click in the middle of the mirror section's drawn zone for an item id (the page's own onClick)
+local function liveId()
+    local e = nil
+    pcall(function() e = Focus.liveElement(cw()) end)
+    return e and e.id or nil
+end
 local function clickId(id)
     local w = cw()
     local s = w and w._lkm
@@ -388,6 +393,19 @@ step(20, function()
 end)
 step(20, function()
     if not S.ok then return end
+    -- (3432f56c2) the opened help comes into view: its end in view, or its head moved up near the view's top
+    local w = cw()
+    local b, v = w and w._lkb, w and w._idView
+    local L = b and b.L
+    if L and b.top and v then
+        local head, bottom = b.top + L.about.y, b.top + L.h
+        local vb = v.y + v.h
+        local ok = head >= v.y - 1 and head < vb and (bottom <= vb + 2 or head <= v.y + L.about.h * 3)
+        check(ok, "B5. the opened help is brought into view (its end in view, or its head near the top)",
+            string.format("head at %d, end at %d, view %d to %d", head, bottom, v.y, vb))
+    else
+        check(false, "B5. the opened help is brought into view", "no layout")
+    end
     shot("about")
     padPress("lsb:about")
 end)
@@ -562,6 +580,8 @@ step(20, function()
     check(worn ~= nil and worn:getFullType() == S.lipsKept and inInv, "M4. the lipstick kept is worn and in the inventory",
         "worn " .. tostring(worn and worn:getFullType()) .. ", in the inventory " .. tostring(inInv))
     check(not p:getModData().LSMirrorMenuOverlayPanel, "M4. the mod's action ends", tostring(p:getModData().LSMirrorMenuOverlayPanel))
+    -- (3432f56c2) the pad lands on Beauty's Show scores
+    check(liveId() == "lsb:show", "M4. after Apply by pad the pad lands on Beauty's Show scores", "live " .. tostring(liveId()))
     shot("applied")
 end)
 step(60, function()
@@ -700,6 +720,37 @@ step(10, function()
     check(S.stopDiscard and sameLook(l, S.look2), "M9. the action stopping (walking away) discards and the section goes",
         lookStr(l) .. ", mirror " .. tostring(LK.mirror ~= nil) .. ", sections " .. secIds())
     shot("after_walk_away")
+    closeCW()
+end)
+
+-- (3432f56c2) Discard by pad: everything back, the pad lands on Beauty's Show scores
+step(20, function()
+    if not S.ok then return end
+    S.look3 = look()
+    startMirror()
+end)
+step(1, waitFor(function() return LK.mirror ~= nil and onIdentity() end, 6000, "mirror5"))
+step(20, function()
+    if not (S.ok and S.mirror5) then check(false, "M10. the mirror opens a fifth time", tostring(S.mirror5)); return end
+    padPress("lsm:fold:hair")
+end)
+step(15, function()
+    if not (S.ok and S.mirror5) then return end
+    local i = rowFor("hair")
+    if i then padPress("lsm:row:hair:" .. i) end
+end)
+step(15, function()
+    if not (S.ok and S.mirror5) then return end
+    say("M10. tried: " .. tostring(hv():getHairModel()) .. "; Discard by pad")
+    padPress("lsm:discard")
+end)
+step(1, waitFor(function() return LK.mirror == nil end, 3000, "padDiscard"))
+step(20, function()
+    if not (S.ok and S.mirror5) then return end
+    local l = look()
+    check(S.padDiscard and sameLook(l, S.look3), "M10. Discard (A on it) puts everything back", lookStr(l))
+    check(liveId() == "lsb:show", "M10. after Discard by pad the pad lands on Beauty's Show scores", "live " .. tostring(liveId()))
+    shot("pad_discard")
     closeCW()
 end)
 
