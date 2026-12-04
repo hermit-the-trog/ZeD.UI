@@ -813,6 +813,11 @@ local function makeActionDef(option, index, vanillaMenu, target)
         local selfArg = option.target
         if selfArg == nil then selfArg = _target end
 
+        -- the player whose menu this is, set just before the option runs, as the game's own menu does
+        -- (ISContextMenu:onMouseUp and onJoypadDown); a mod's handler reads it to know who clicked in split screen
+        if ISContextMenu and vanillaMenu and type(vanillaMenu.player) == "number" then
+            ISContextMenu.globalPlayerContext = vanillaMenu.player
+        end
         pcall(option.onSelect, selfArg,
             params[1], params[2], params[3], params[4], params[5],
             params[6], params[7], params[8], params[9], params[10])

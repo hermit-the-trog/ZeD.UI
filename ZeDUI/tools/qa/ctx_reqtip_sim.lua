@@ -288,5 +288,21 @@ do
     ok(r.x == 23 and r.w == 22 and r.y == 10, "TAIL the strip's selected cell is the copy inside the strip (" .. r.x .. "," .. r.w .. ")")
 end
 
+-- PLAYER (Dec 4 2026, punch 284 piece 7): firing an option sets the clicking player first, as the game's own menu
+-- does, so a mod's handler knows who clicked in split screen (the Lifestyle workbench reads it)
+do
+    ISContextMenu = ISContextMenu or {}
+    ISContextMenu.globalPlayerContext = 0
+    local seen
+    local d = makeActionDef({ name = "Research", onSelect = function() seen = ISContextMenu.globalPlayerContext end }, 1, { player = 1 }, nil)
+    d.onFire(nil)
+    ok(seen == 1, "PLAYER firing an option sets the clicking player first (" .. tostring(seen) .. ")")
+    seen = nil
+    ISContextMenu.globalPlayerContext = 3
+    d = makeActionDef({ name = "Research", onSelect = function() seen = ISContextMenu.globalPlayerContext end }, 1, nil, nil)
+    d.onFire(nil)
+    ok(seen == 3, "PLAYER with no menu to read, the player is left as it was (" .. tostring(seen) .. ")")
+end
+
 print(string.format("ctx_reqtip_sim: %d pass, %d fail", pass, fail))
 if fail > 0 then os.exit(1) end

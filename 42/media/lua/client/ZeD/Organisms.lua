@@ -1003,8 +1003,8 @@ end
 -- name in a box with the glyph setting on Keyboard/mouse or Off, then its label in F2.
 -- Too long for the line: the leftmost go first (an item list's L3 / R3 lead the list).
 local _pw, _pr, _pg = {}, {}, {}
--- pn: the window's player, so a split-screen player's own pad names the pictures
-local function drawPrompts(p, prompts, x, y, h, maxX, pn)
+-- each prompt's width as the line draws it (into _pw / _pr / _pg), and the whole line's
+local function measurePrompts(prompts, pn)
     local T = ZeD.T
     local tm = ZeD.TM
     local f2, f5 = T.fontF2, T.fontF5
@@ -1013,9 +1013,8 @@ local function drawPrompts(p, prompts, x, y, h, maxX, pn)
     local PG = ZeD.PadGlyphs
     local set = PG and PG.set(pn)
     local k = PG and PG.k(pic) or 1
-    local n = #prompts
     local total = 0
-    for i = 1, n do
+    for i = 1, #prompts do
         local pr = prompts[i]
         local label, gw, roles = nil, 0, false
         if type(pr) == "string" then
@@ -1030,6 +1029,30 @@ local function drawPrompts(p, prompts, x, y, h, maxX, pn)
         _pw[i], _pr[i], _pg[i] = wi, roles, gw
         total = total + wi + ((i > 1) and between or 0)
     end
+    return total, k, set
+end
+
+-- For a window that hands in its own prompts with a note in front (getFooterPrompts; the Lifestyle workbench and
+-- playlists put the reason A does nothing there): the room the note has, measured as the line measures, so a note cut
+-- to it is never one the line drops. win's help line as drawn below (x0 .. maxX, no grow box hovered).
+function ZeD.footerNoteRoom(win, prompts)
+    local T = ZeD.T
+    local grow = win.resizable and win.resizeWidgetHeight and win:resizeWidgetHeight() or 0
+    local line = (win.width - grow - T.px(10)) - T.px(10)
+    local used = (prompts and #prompts > 0) and (measurePrompts(prompts, win.playerNum) + T.px(8)) or 0
+    return line - used
+end
+
+-- pn: the window's player, so a split-screen player's own pad names the pictures
+local function drawPrompts(p, prompts, x, y, h, maxX, pn)
+    local T = ZeD.T
+    local tm = ZeD.TM
+    local f2, f5 = T.fontF2, T.fontF5
+    local pic = T.px(14)
+    local gap, between = T.px(4), T.px(8)
+    local n = #prompts
+    local total, k, set = measurePrompts(prompts, pn)
+    local PG = ZeD.PadGlyphs
     local first = 1
     while first < n and x + total > maxX do
         total = total - _pw[first] - between

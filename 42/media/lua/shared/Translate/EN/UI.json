@@ -7130,5 +7130,16 @@
     "UI_ZeD_LSPL_HelpRemove": "Takes the picked song out of the playlist.",
     "UI_ZeD_DJ_Song": "Change the song",
     "UI_ZeD_DJ_Faster": "Speed up",
-    "UI_ZeD_DJ_Slower": "Slow down"
+    "UI_ZeD_DJ_Slower": "Slow down",
+    "UI_ZeD_LSWB_Inventions": "Inventions",
+    "UI_ZeD_LSWB_Improvements": "Improvements",
+    "UI_ZeD_LSWB_Groups": "Categories",
+    "UI_ZeD_LSWB_Projects": "Things to make",
+    "UI_ZeD_LSWB_Difficulty": "Difficulty",
+    "UI_ZeD_LSWB_Time": "Time: %1",
+    "UI_ZeD_LSWB_Maxed": "This improvement is fully researched.",
+    "UI_ZeD_LSWB_NeedSkills": "Your skills are not high enough for its next level yet.",
+    "UI_ZeD_LSWB_NoneHere": "Nothing here yet.",
+    "UI_ZeD_LSWB_PickOne": "Pick one from the list to see it here.",
+    "UI_ZeD_LSWB_HelpPick": "Shows it in the middle."
 }
