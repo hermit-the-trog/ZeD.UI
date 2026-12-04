@@ -60,8 +60,8 @@ WB.GROUP_ICONS = {
 }
 -- the parts a research costs, in the order the details show them
 WB.COST_GROUPS = { "base", "connector", "parts", "upgrades" }
-WB.CLOSE_EVERY = 5          -- (frames between the mod's "walked off or busy" checks)
-WB.BENCH_EVERY = 300        -- (frames between its "is the workbench still there" checks)
+WB.CLOSE_EVERY = 5          -- (updates between the mod's "walked off or busy" checks: 10 a second, so every 0.5 s)
+WB.BENCH_EVERY = 300        -- (updates between its "is the workbench still there" checks: every 30 s, as the mod's)
 WB.win = WB.win or {}       -- [playerNum] = the open window
 WB.ctx = WB.ctx or {}       -- [playerNum] = { workbench, spriteName }: the workbench whose menu was built last
 

@@ -283,5 +283,24 @@ local u = DJSoundboardOverlay.update
 DJ.wrap()
 check("wrapping twice wraps once", DJSoundboardOverlay.update == u)
 
+
+-- the strip at a small screen: QA's stand-in pad makes room too; the strip grows to fit large text
+SW, SH = 1280, 800
+DJ.qaPad = true
+deck = newDeck(0)
+deck:update()
+local sh0 = DJ.stripH()
+check("QA's stand-in pad makes room for the strip", deck.height == 320 + sh0, tostring(deck.height))
+check("the deck and its strip end on the screen", deck.y + deck.height <= SH, deck.y .. "+" .. deck.height)
+local gfh = ZeD.TM.getFontHeight
+ZeD.TM.getFontHeight = function() return 30 end
+deck:update()
+check("large text makes the strip taller", DJ.stripH() == 36 and deck.height == 356 and deck.y + deck.height <= SH,
+    DJ.stripH() .. " " .. deck.height .. " " .. deck.y)
+ZeD.TM.getFontHeight = gfh
+check("small text keeps the 24u strip", DJ.stripH() == 24, tostring(DJ.stripH()))
+DJ.qaPad = nil
+SW, SH = 1920, 1080
+
 print(checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end

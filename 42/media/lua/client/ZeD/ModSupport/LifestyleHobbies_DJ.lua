@@ -54,6 +54,23 @@ end
 local function tr(key, ...) return ZeD.tr and ZeD.tr(key, ...) or key end
 local function px(n) return (ZeD.T and ZeD.T.px) and ZeD.T.px(n) or n end
 
+--- The strip's height: 24u, or taller where its words or the pad's pictures need it (a small screen's large text
+--- would otherwise run its letters and the buttons' circles past the strip's foot).
+function DJ.stripH()
+    local T, TM = ZeD.T, ZeD.TM
+    local h = px(U.STRIP_H)
+    if not (T and TM) then return h end
+    local fh = 0
+    for _, f in ipairs({ T.fontF2, T.fontF5 }) do
+        if f then fh = math.max(fh, TM:getFontHeight(f)) end
+    end
+    -- (the pad's pictures are 13 px at the smallest; the prompts' box is the strip less 4u)
+    return math.max(h, fh + px(6), 13 + px(4) + px(2))
+end
+
+--- Does the deck show its strip? (the pad in it, or QA's stand-in for one)
+function DJ.showsStrip(deck) return DJ.hasPad(deck) or DJ.qaPad == true end
+
 --- Is ZeD looking after the deck? (Safe mode for windows hands it back to the mod.)
 function DJ.inZeD()
     if ZeD.Safe and ZeD.Safe.on and ZeD.Safe.on("windows") then return false end
@@ -222,7 +239,7 @@ function DJ.tick(deck)
         end
     end
     -- the strip under the deck while the pad is in it
-    local h = DJ.DECK_H + (DJ.hasPad(deck) and px(U.STRIP_H) or 0)
+    local h = DJ.DECK_H + (DJ.showsStrip(deck) and DJ.stripH() or 0)
     if deck.height ~= h then deck:setHeight(h) end
     local x, y = DJ.place(pn, deck.character, deck.width, h)
     if deck.x ~= x or deck.y ~= y then deck:setX(x); deck:setY(y) end
@@ -230,7 +247,7 @@ end
 
 local _fo = {}
 function DJ.draw(deck)
-    if not (DJ.hasPad(deck) or DJ.qaPad) then return end
+    if not DJ.showsStrip(deck) then return end
     local T = ZeD.T
     local st = DJ.focused(deck)
     if st and ZeD.Focus and ZeD.Focus.mark then
@@ -242,7 +259,7 @@ function DJ.draw(deck)
         ZeD.Focus.mark(deck, st.x - px(2), my, st.w + px(4), mh, _fo)
     end
     -- the strip: the control's name, then the pad's prompts
-    local y, w, h = DJ.DECK_H, deck.width, px(U.STRIP_H)
+    local y, w, h = DJ.DECK_H, deck.width, DJ.stripH()
     local s2, bs = T.surf2, T.borderS
     deck:drawRect(0, y, w, h, 1, s2.r, s2.g, s2.b)
     deck:drawRect(0, y, w, T.hair or 1, bs.a or 1, bs.r, bs.g, bs.b)
