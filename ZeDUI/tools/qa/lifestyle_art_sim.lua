@@ -10,7 +10,10 @@
 --   a new piece: the title question (the mod's words, the made name filled in, 35 characters), OK goes on to the
 --   description (four lines, 160 characters), OK names it (title and description, the item's data and name),
 --   Cancel on the description names the title only, Cancel on the title leaves it; in multiplayer the server's
---   ModifyItemData; both bags refreshed; wrapping twice wraps once.
+--   ModifyItemData; both bags refreshed; wrapping twice wraps once;
+--   single player (Dec 4 2026, the director's call): the mod's "name it" message, sent where it only travels in
+--   multiplayer, asks right away; once a piece (the mod's own message after it asks nothing more); every send goes
+--   on to the game's function as it came; not caught in multiplayer or in safe mode.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/lifestyle_art_sim.lua
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]lifestyle_art_sim%.lua$", "")
 if ROOT == "" then ROOT = "./" end
@@ -65,6 +68,10 @@ getSprite = function(n) return { getProperties = function() return {
 Translator = { getMoveableDisplayName = function(s) return s end }
 local CLIENT = false
 isClient = function() return CLIENT end
+isServer = function() return false end
+local SSC = {}
+local function gameSend(...) SSC[#SSC + 1] = { n = select("#", ...), args = { ... } } end
+sendServerCommand = gameSend
 local SENT = {}
 sendClientCommand = function(p, mod, cmd, args) SENT[#SENT + 1] = { mod = mod, cmd = cmd, args = args } end
 local REFRESH = 0
@@ -106,9 +113,12 @@ if f then f:close() end
 for k, v in pairs(defaults) do check("English file has " .. k, en:find('"' .. k .. '": "' .. v:gsub("%p", "%%%0") .. '"') ~= nil) end
 
 -- a piece in the world
+local NEXTID = 0
 local function piece(mv)
     local md = { movableData = mv }
-    return { getModData = function() return md end, getSquare = function() return {} end, getObjectIndex = function() return 3 end,
+    NEXTID = NEXTID + 1
+    local id = NEXTID
+    return { getID = function() return id end, getModData = function() return md end, getSquare = function() return {} end, getObjectIndex = function() return 3 end,
              getX = function() return 12 end, getY = function() return 10 end, getZ = function() return 0 end,
              getName = function() return "Small Painting" end, md = md }
 end
@@ -216,12 +226,42 @@ AuthorPainting.createPaintingName(0, item, "x")
 check("a new piece in safe mode: the mod's window", MODWIN == 4)
 SAFE = false
 
+-- single player: the mod's "name it" message, caught where it is sent (it only travels in multiplayer)
+check("the game's send is wrapped", sendServerCommand ~= gameSend)
+local item5 = piece({ artBeauty = 5 })
+local nb, mw = #BOXES, MODWIN
+sendServerCommand(player, "LS", "OpenArtworkReview", { 0, item5, "lsart_03" })
+check("single player: the mod's message asks the title right away", #BOXES == nb + 1
+    and BOXES[#BOXES].text == "Name this creation:" and BOXES[#BOXES].p[2] == item5)
+check("single player: the send still goes on to the game's own, as it came", SSC[#SSC] and SSC[#SSC].n == 4
+    and SSC[#SSC].args[3] == "OpenArtworkReview" and SSC[#SSC].args[4][2] == item5)
+AuthorPainting.createPaintingName(0, item5, "lsart_03")
+check("once a piece: the mod's own message for it after asks nothing more", #BOXES == nb + 1 and MODWIN == mw)
+answer(BOXES[#BOXES], "OK", "Night Shift")
+answer(BOXES[#BOXES], "OK", "")
+check("single player: OK names it", item5.md.movableData.artName == "Night Shift")
+nb = #BOXES
+sendServerCommand("LS", "SyncSomething", { 1 })
+check("another send passes as it came (three arguments stay three)", SSC[#SSC].n == 3 and SSC[#SSC].args[2] == "SyncSomething"
+    and #BOXES == nb)
+CLIENT = true
+sendServerCommand(player, "LS", "OpenArtworkReview", { 0, piece({}), "x" })
+check("multiplayer: not caught at the send (the client's handler asks)", #BOXES == nb)
+CLIENT = false
+SAFE = true
+sendServerCommand(player, "LS", "OpenArtworkReview", { 0, piece({}), "x" })
+check("single player in safe mode: the mod's way, nothing asks", #BOXES == nb and MODWIN == mw)
+SAFE = false
+
 -- wrapped once
+local sscWrapped = sendServerCommand
 for _, fn in ipairs(STARTS) do fn() end
 LA.wrap()
+LA.catchReview()
 local before = MODWIN
 ArtCardContextMenu.onAction({}, player, piece({}), "x")
 check("wrapped once: the mod's window once", MODWIN == before + 1)
+check("wrapped once: the send", sendServerCommand == sscWrapped)
 
 print("lifestyle_art_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end

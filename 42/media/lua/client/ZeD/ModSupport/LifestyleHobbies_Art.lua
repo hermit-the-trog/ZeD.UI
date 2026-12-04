@@ -15,6 +15,8 @@
 --     this creation", the made name filled in), then its description (four lines, may be left empty). OK on the
 --     title and either answer on the description names it the mod's own way (the server's ModifyItemData in
 --     multiplayer, the item's data alone); Cancel on the title leaves it as made, as the mod's close did.
+--     In single player the mod never asks (its "name it" message travels only in multiplayer); ZeD asks anyway,
+--     right after the piece is made (the director, Dec 4 2026), and asks once for a piece either way.
 -- With ZeD's windows in their safe mode (or no World window) the mod's own window opens, as before.
 -- ============================================================================
 
@@ -286,10 +288,17 @@ function LA.onTitle(target, button, player, item)
 end
 
 --- A new piece (the mod's AuthorPainting.createPaintingName): the questions (true), or false for the mod's window.
+LA._asked = {}
 function LA.askName(playerNum, item, spriteName)
     if not LA.inZeD() then return false end
     local player = getSpecificPlayer(type(playerNum) == "number" and playerNum or 0)
     if not (player and item) then return false end
+    -- (once a piece: the single-player catch below and the mod's own message never both ask)
+    local id = call(item, "getID")
+    if id ~= nil then
+        if LA._asked[id] then return true end
+        LA._asked[id] = true
+    end
     local box = ISTextBox:new(0, 0, 300, 120, getText("IGUI_PaintingAddName") .. ":", tostring(call(item, "getName") or ""),
         nil, LA.onTitle, player:getPlayerNum(), player, item)
     box.maxChars = LA.TITLE_MAX
@@ -324,5 +333,30 @@ function LA.wrap()
         end
     end
 end
+
+-- Single player: the mod makes the piece on its own server side, then sends "name it" (OpenArtworkReview) back with
+-- sendServerCommand, which only travels in multiplayer, so in single player nothing asked. The director, Dec 4 2026:
+-- ZeD asks anyway, right after the piece is made. The message is caught where the mod sends it, in single player
+-- only (in multiplayer it still reaches the client, whose handler asks through the wrap above); every call goes on
+-- to the game's own function as it came.
+function LA.catchReview()
+    if LA._sscOrig or sendServerCommand == nil then return end
+    local orig = sendServerCommand
+    LA._sscOrig = orig
+    sendServerCommand = function(...)
+        local _, mod, cmd, args = ...
+        if mod == "LS" and cmd == "OpenArtworkReview" and type(args) == "table"
+            and not (isClient and isClient()) and not (isServer and isServer()) then
+            local ok, e = pcall(LA.askName, args[1], args[2], args[3])
+            if not ok and ZeD.logOnce then ZeD.logOnce("Lifestyle art name, single player", e) end
+        end
+        return orig(...)
+    end
+end
+
 LA.wrap()
-if Events and Events.OnGameStart then Events.OnGameStart.Add(LA.wrap) end
+LA.catchReview()
+if Events and Events.OnGameStart then
+    Events.OnGameStart.Add(LA.wrap)
+    Events.OnGameStart.Add(LA.catchReview)
+end
