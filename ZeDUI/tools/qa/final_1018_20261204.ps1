@@ -52,12 +52,18 @@ $runs = @(
     # (Dec 4 2026: the release test would not start: punch 285's eleven ledger rows were TODO. QA wrote their checks
     # into rt_hud.lua (and the kit's hold on the fade); rt_hud alone first proves the new section)
     @{ n = "rt_hud alone 4K"; f = { & pwsh -NoProfile -File "$Qa\zedqa_run.ps1" -Manifest "$Qa\rt_hud_only.txt" -Mode fullscreen4k -Report "${P}_rt_hud_4k" } },
+    # (Dec 4 2026, after the upload: rt_hud's door section now finds a door out to 45 tiles; proved alone at both sizes)
+    @{ n = "rt_hud door 4K"; f = { & pwsh -NoProfile -File "$Qa\zedqa_run.ps1" -Manifest "$Qa\rt_hud_only.txt" -Mode fullscreen4k -Report "${P}_rt_hud_door_4k" } },
+    @{ n = "rt_hud door 1280x800"; f = { & pwsh -NoProfile -File "$Qa\zedqa_run.ps1" -Manifest "$Qa\rt_hud_only.txt" -Mode windowed -Width 1280 -Height 800 -Report "${P}_rt_hud_door_deck" } },
     @{ n = "release test 4K"; f ={ & pwsh -NoProfile -File "$Qa\zedqa_run.ps1" -Manifest "$Qa\release_test.txt" -Mode fullscreen4k -Report "${P}_release_test_4k" } },
     @{ n = "release test 1280x800"; f = { & pwsh -NoProfile -File "$Qa\zedqa_run.ps1" -Manifest "$Qa\release_test.txt" -Mode windowed -Width 1280 -Height 800 -Report "${P}_release_test_deck" } },
     # (Dec 4 2026: rt_sys's "a changed setting is written to ModOptions.ini" read a stale copy in mod_storage/zed_ui,
     # left by the main-menu scripts' put-back (on 42.23 a mod's file write lands there and shadows the mod's later
     # reads, while the game reads Zomboid/Lua). With that copy moved aside, rt_sys alone proves the check)
     @{ n = "rt_sys alone 4K"; f = { & pwsh -NoProfile -File "$Qa\zedqa_run.ps1" -Manifest "$Qa\rt_system_only.txt" -Mode fullscreen4k -Report "${P}_rt_sys_4k" } },
+    # (after the upload: rt_sys right after a menu run, the case that failed, with the menu runner now putting its
+    # mod_storage back; picked as a second chain after "mu_opt 4K")
+    @{ n = "rt_sys after menu 4K"; f = { & pwsh -NoProfile -File "$Qa\zedqa_run.ps1" -Manifest "$Qa\rt_system_only.txt" -Mode fullscreen4k -Report "${P}_rt_sys_after_menu_4k" } },
     @{ n = "rt_sys alone 1280x800"; f = { & pwsh -NoProfile -File "$Qa\zedqa_run.ps1" -Manifest "$Qa\rt_system_only.txt" -Mode windowed -Width 1280 -Height 800 -Report "${P}_rt_sys_deck" } }
 )
 foreach ($size in @(@{ t = "4K"; a = @() }, @{ t = "1280x800"; a = @("-Width", "1280", "-Height", "800") })) {
