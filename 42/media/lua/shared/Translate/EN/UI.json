@@ -7062,5 +7062,12 @@
     "UI_ZeD_Settings_UiSoundsQuiet": "Quiet",
     "UI_ZeD_Mods_NoModsZeD": "No mods turns ZeD-GUI off too: with this list the game's own screens come back.",
     "UI_ZeD_Order_AskKeep": "Keep the new order?",
-    "UI_ZeD_Mods_FilesCountOne": "1 code file"
+    "UI_ZeD_Mods_FilesCountOne": "1 code file",
+    "UI_ZeD_Ambt_Activate": "Activate",
+    "UI_ZeD_Ambt_Deactivate": "Deactivate",
+    "UI_ZeD_Ambt_HelpActivate": "Work toward this ambition. It takes a slot.",
+    "UI_ZeD_Ambt_HelpDeactivate": "Stop working toward this ambition. Its slot opens.",
+    "UI_ZeD_Ambt_Full": "Every slot is taken. Deactivate an ambition first.",
+    "UI_ZeD_Ambt_Wait": "Can change again in %1 hours.",
+    "UI_ZeD_Ambt_NoMatch": "No ambition matches."
 }
