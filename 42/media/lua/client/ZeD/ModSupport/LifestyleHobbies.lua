@@ -16,7 +16,8 @@
 --   * Punch 284 (all of the mod in ZeD's own UI): its moodles in ZeD's moodle column (piece 1); its note, warning
 --     and ambition note as ZeD's notices, kept in Messages, with the note's ? and X as the line's buttons (piece 2;
 --     the note's fit above stays for when the mod's own note shows); its Ambitions window as a page of the Journal
---     (piece 3, LifestyleHobbies_Ambitions.lua).
+--     (piece 3, LifestyleHobbies_Ambitions.lua); its beauty, mirror and wardrobe question in the Character window
+--     (piece 4, LifestyleHobbies_Looks.lua).
 --
 -- ModSupport/<mod id>.lua returns at once unless that mod is on.
 -- ============================================================================

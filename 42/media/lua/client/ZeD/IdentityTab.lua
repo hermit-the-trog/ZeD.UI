@@ -5,8 +5,8 @@
 --   Immersive: the Kentucky operator's license, wide (photo left, fields right)
 --     or narrow (laid out like Tennessee's vertical card).
 --   Simple: ZeD components on the theme's surface, wide or narrow.
---   Under the card: the Hair and beard fold, then the traits (two columns wide,
---     one narrow).
+--   Under the card: the Hair and beard fold, a mod's own sections (addSection), then
+--     the traits (two columns wide, one narrow).
 -- The style is the ZeD setup choice identityStyle (ZeD.Settings.identitySimple),
 -- read at every render; the width picks wide or narrow (isTall).
 -- The license keeps a fixed palette; its colored words are the player's accent
@@ -28,7 +28,34 @@ require "ZeD/ZeD_HairBeard"
 require "ZeD/KillTracker"
 
 ZeD = ZeD or {}
-ZeD.IdentityTab = {}
+ZeD.IdentityTab = ZeD.IdentityTab or {}   -- (a mod's support file may add its section before this file runs)
+
+-- ============================================================================
+-- MORE SECTIONS — a mod's own section under Hair and beard, above the traits (Lifestyle: Hobbies' Beauty,
+-- punch 284 piece 4). def = { id, order (smaller first),
+--   height(win, w) -> px (0: not shown now), draw(panel, win, x, top, w, viewY, viewH),
+--   focusables(win) -> the controller's stops, onClick(win, x, y) -> true when the click was its own,
+--   key(win) -> a string that changes when its stops move, takeScroll(win) -> true once to be scrolled into
+--   view }. All but id and height may be left out.
+-- ============================================================================
+ZeD.IdentityTab._sections = ZeD.IdentityTab._sections or {}
+--- Add a section, or replace the one with the same id
+function ZeD.IdentityTab.addSection(def)
+    if type(def) ~= "table" or not def.id or type(def.height) ~= "function" then return end
+    local list = ZeD.IdentityTab._sections
+    for i = #list, 1, -1 do if list[i].id == def.id then table.remove(list, i) end end
+    list[#list + 1] = def
+    table.sort(list, function(a, b) return (a.order or 50) < (b.order or 50) end)
+end
+-- each section's call, kept from breaking the tab (logged once per section and call)
+local function secCall(def, fn, ...)
+    local f = def[fn]
+    if type(f) ~= "function" then return nil end
+    local ok, r = pcall(f, ...)
+    if ok then return r end
+    if ZeD.logOnce then ZeD.logOnce("identity section " .. tostring(def.id) .. " " .. fn, r) end
+    return nil
+end
 
 -- The tab's data refreshes on the clock, as the Skills tab's does (SkillsTab.lua dueMs, the same
 -- function): 30 frames were 500 ms at 60 FPS but ran 2.4-4 times as often at 144-240 Hz (QA, Nov 27
@@ -1678,7 +1705,16 @@ function ZeD.IdentityTab.render(panel, win, x, y, w, h)
     local traitCols = tall and 1 or 2
     local zoneAH = measureZoneA(data, tall, simple, win._identityPhotoExpanded, layoutW)
     local zoneBH = measureZoneBH(data, traitCols, layoutW)
-    local totalContentH = zoneAH + zoneHH + zoneBH
+    -- a mod's sections under Hair and beard (MORE SECTIONS at the top), each as tall as it says at this width
+    local secs = win._idSecs or {}
+    win._idSecs = secs
+    for i = #secs, 1, -1 do secs[i] = nil end
+    local zoneXH = 0
+    for _, def in ipairs(I._sections or {}) do
+        local sh = tonumber(secCall(def, "height", win, layoutW)) or 0
+        if sh > 0 then secs[#secs + 1] = { def = def, h = sh }; zoneXH = zoneXH + sh end
+    end
+    local totalContentH = zoneAH + zoneHH + zoneXH + zoneBH
 
     local scrollY = y + tabHeaderH
     local scrollH = h - tabHeaderH
@@ -1687,6 +1723,14 @@ function ZeD.IdentityTab.render(panel, win, x, y, w, h)
     -- (a make-up item's Make Up option: the Hair and beard section into view, ZeD_HairBeard.showMakeUp)
     if HB and HB.takeScroll and HB.takeScroll(win) and needsScroll then
         scroll:setScrollPos(math.min(1, zoneAH / math.max(1, totalContentH - scrollH)))
+    end
+    -- (a section that asks once, takeScroll true: it into view, as the make-up jump above)
+    local secOff = zoneAH + zoneHH
+    for _, s in ipairs(secs) do
+        if secCall(s.def, "takeScroll", win) == true and needsScroll then
+            scroll:setScrollPos(math.min(1, secOff / math.max(1, totalContentH - scrollH)))
+        end
+        secOff = secOff + s.h
     end
     local contentW = w
     if needsScroll then
@@ -1783,6 +1827,15 @@ function ZeD.IdentityTab.render(panel, win, x, y, w, h)
     if hbL then HB.draw(panel, win, hbL, x, drawY + zoneAH, contentW, scrollY, scrollH) end
 
     -- ================================================================
+    -- ZONE X: a mod's sections (MORE SECTIONS)
+    -- ================================================================
+    local sy = drawY + zoneAH + zoneHH
+    for _, s in ipairs(secs) do
+        secCall(s.def, "draw", panel, win, x, sy, contentW, scrollY, scrollH)
+        sy = sy + s.h
+    end
+
+    -- ================================================================
     -- ZONE B: Traits
     -- ================================================================
     -- (the trait zones' list and tables are the window's, refilled each frame: zones.n are live)
@@ -1790,7 +1843,7 @@ function ZeD.IdentityTab.render(panel, win, x, y, w, h)
     win._idTraitZoneList = tz
     tz.n = 0
     win._idTraitZones = tz
-    renderZoneB(panel, win, data, x, drawY + zoneAH + zoneHH, contentW, traitCols)
+    renderZoneB(panel, win, data, x, drawY + zoneAH + zoneHH + zoneXH, contentW, traitCols)
     for i = tz.n + 1, #tz do tz[i] = nil end
 
     panel:clearStencilRect()
@@ -1899,6 +1952,10 @@ function ZeD.IdentityTab.focusables(win)
     if ZeD.HairBeard then
         for _, e in ipairs(ZeD.HairBeard.focusables(win)) do out[#out + 1] = e end
     end
+    for _, s in ipairs(win._idSecs or {}) do
+        local list = secCall(s.def, "focusables", win)
+        if type(list) == "table" then for _, e in ipairs(list) do out[#out + 1] = e end end
+    end
     for _, z in ipairs(win._idTraitZones or {}) do
         out[#out + 1] = { x = z.x, y = z.y, w = z.w, h = z.h, id = z.id, onFocus = traitOnFocus }
     end
@@ -1909,6 +1966,9 @@ end
 --- frame around the model picks the photo as the model does. True when the click was the tab's.
 function ZeD.IdentityTab.onClick(win, x, y)
     if ZeD.HairBeard ~= nil and ZeD.HairBeard.onClick(win, x, y) then return true end
+    for _, s in ipairs(win._idSecs or {}) do
+        if secCall(s.def, "onClick", win, x, y) == true then return true end
+    end
     local z, v = win._identityPhotoZone, win._idView
     if z and x >= z.x and x < z.x + z.w and y >= z.y and y < z.y + z.h
        and (not v or (y >= v.y and y < v.y + v.h)) then
@@ -1920,11 +1980,21 @@ function ZeD.IdentityTab.onClick(win, x, y)
     return false
 end
 
+-- the sections' part of the key: which show, and each one's own
+function ZeD.IdentityTab.sectionsKey(win)
+    local parts = {}
+    for _, s in ipairs(win._idSecs or {}) do
+        parts[#parts + 1] = tostring(s.def.id) .. "=" .. tostring(secCall(s.def, "key", win) or "")
+    end
+    return table.concat(parts, ",")
+end
+
 --- What moves the stops, as one string, for the window's rebuild check.
 function ZeD.IdentityTab.scrollKey(win)
     local sc = win._identityScroll
     return tostring(sc and sc.scrollPos or 0) .. ":" .. (ZeD.HairBeard and ZeD.HairBeard.key(win) or "")
         .. ":" .. tostring(#(win._idTraitZones or {}))
+        .. ":" .. ZeD.IdentityTab.sectionsKey(win)
         .. ":" .. tostring(win._identityPhotoExpanded) .. tostring(win._idTall) .. tostring(win._idSimple)
 end
 

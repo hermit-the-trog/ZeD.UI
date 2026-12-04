@@ -183,6 +183,14 @@ function M.extrasShown(playerNum)
     if ZeD.Safe and ZeD.Safe.on("moodles") then return false end
     return M.standIn(playerNum or 0) == nil
 end
+--- The key of the moodle under the pointer in ZeD's column (an extra one's own key, "LS:BeautyGood"), or nil
+function M.hoveredKey(playerNum)
+    local L = M._layers and M._layers[playerNum or 0]
+    if not (L and L._show and L._mode and L._list and L._hoverIndex) then return nil end
+    local ok, i = pcall(L._hoverIndex, L)
+    local m = ok and i and L._list[i]
+    return m and m.key or nil
+end
 
 -- The moodles that are on, in the given order, filled into out (emptied first) with entry tables from
 -- pool (reused when pool is the caller's own): { key, type, art, level, gbn (0 neutral, 1 good, 2 bad) }
