@@ -1,0 +1,502 @@
+[
+ {
+  "id": "disc_A",
+  "x": 29,
+  "y": 46,
+  "w": 150,
+  "h": 150,
+  "needs": null,
+  "kind": "press",
+  "name": "Disc Scratch"
+ },
+ {
+  "id": "disc_B",
+  "x": 493,
+  "y": 46,
+  "w": 150,
+  "h": 150,
+  "needs": null,
+  "kind": "press",
+  "name": "Disc Scratch"
+ },
+ {
+  "id": "song_prev",
+  "x": 276,
+  "y": 38,
+  "w": 22,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Change the song"
+ },
+ {
+  "id": "song_next",
+  "x": 302,
+  "y": 38,
+  "w": 22,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Change the song"
+ },
+ {
+  "id": "speed_up",
+  "x": 398,
+  "y": 30,
+  "w": 30,
+  "h": 13,
+  "needs": null,
+  "kind": "press",
+  "name": "Speed up"
+ },
+ {
+  "id": "speed_down",
+  "x": 398,
+  "y": 46,
+  "w": 30,
+  "h": 13,
+  "needs": null,
+  "kind": "press",
+  "name": "Slow down"
+ },
+ {
+  "id": "stop_loop",
+  "x": 268,
+  "y": 80,
+  "w": 34,
+  "h": 13,
+  "needs": null,
+  "kind": "press",
+  "name": "Stop Loop"
+ },
+ {
+  "id": "rec_loop",
+  "x": 325,
+  "y": 76,
+  "w": 22,
+  "h": 22,
+  "needs": null,
+  "kind": "press",
+  "name": "Record Loop (Requires Music 5)"
+ },
+ {
+  "id": "custom_loop",
+  "x": 404,
+  "y": 80,
+  "w": 46,
+  "h": 13,
+  "needs": null,
+  "kind": "press",
+  "name": "Custom Loop"
+ },
+ {
+  "id": "loop_0_A",
+  "x": 269,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Drumbeats A"
+ },
+ {
+  "id": "loop_0_B",
+  "x": 279,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Drumbeats B"
+ },
+ {
+  "id": "loop_0_C",
+  "x": 289,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Drumbeats C"
+ },
+ {
+  "id": "fader_0",
+  "x": 280,
+  "y": 144,
+  "w": 17,
+  "h": 54,
+  "needs": null,
+  "kind": "press",
+  "name": "Loop Mode 1 (Requires Music 2)"
+ },
+ {
+  "id": "loop_1_A",
+  "x": 316,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Dreamscape A"
+ },
+ {
+  "id": "loop_1_B",
+  "x": 326,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Dreamscape B"
+ },
+ {
+  "id": "loop_1_C",
+  "x": 336,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Dreamscape C"
+ },
+ {
+  "id": "loop_1_D",
+  "x": 346,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Dreamscape D"
+ },
+ {
+  "id": "fader_1",
+  "x": 327,
+  "y": 144,
+  "w": 17,
+  "h": 54,
+  "needs": null,
+  "kind": "press",
+  "name": "Loop Mode 2 (Requires Music 4)"
+ },
+ {
+  "id": "loop_2_A",
+  "x": 363,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Electrobeats A"
+ },
+ {
+  "id": "loop_2_B",
+  "x": 373,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Electrobeats B"
+ },
+ {
+  "id": "loop_2_C",
+  "x": 383,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Electrobeats C"
+ },
+ {
+  "id": "loop_2_D",
+  "x": 393,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Electrobeats D"
+ },
+ {
+  "id": "fader_2",
+  "x": 374,
+  "y": 144,
+  "w": 17,
+  "h": 54,
+  "needs": null,
+  "kind": "press",
+  "name": "Loop Mode 3 (Requires Music 6)"
+ },
+ {
+  "id": "loop_3_A",
+  "x": 410,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Lofi A"
+ },
+ {
+  "id": "loop_3_B",
+  "x": 420,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Lofi B"
+ },
+ {
+  "id": "loop_3_C",
+  "x": 430,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Lofi C"
+ },
+ {
+  "id": "loop_3_D",
+  "x": 440,
+  "y": 123,
+  "w": 8,
+  "h": 8,
+  "needs": null,
+  "kind": "press",
+  "name": "Lofi D"
+ },
+ {
+  "id": "fader_3",
+  "x": 421,
+  "y": 144,
+  "w": 17,
+  "h": 54,
+  "needs": null,
+  "kind": "press",
+  "name": "Loop Mode 4 (Requires Music 8)"
+ },
+ {
+  "id": "drum_0",
+  "x": 22,
+  "y": 262,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Kick"
+ },
+ {
+  "id": "drum_1",
+  "x": 76,
+  "y": 262,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Electric Kick"
+ },
+ {
+  "id": "drum_2",
+  "x": 130,
+  "y": 262,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Safari Kick"
+ },
+ {
+  "id": "drum_3",
+  "x": 184,
+  "y": 262,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Snare"
+ },
+ {
+  "id": "drum_4",
+  "x": 22,
+  "y": 288,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Electric Snare"
+ },
+ {
+  "id": "drum_5",
+  "x": 76,
+  "y": 288,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Snap"
+ },
+ {
+  "id": "drum_6",
+  "x": 130,
+  "y": 288,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Clap"
+ },
+ {
+  "id": "drum_7",
+  "x": 184,
+  "y": 288,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Open Hat"
+ },
+ {
+  "id": "fx_0",
+  "x": 486,
+  "y": 262,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Rewind"
+ },
+ {
+  "id": "fx_1",
+  "x": 540,
+  "y": 262,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Woosh"
+ },
+ {
+  "id": "fx_2",
+  "x": 594,
+  "y": 262,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Impact"
+ },
+ {
+  "id": "fx_3",
+  "x": 648,
+  "y": 262,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Crowd"
+ },
+ {
+  "id": "fx_4",
+  "x": 486,
+  "y": 288,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "War"
+ },
+ {
+  "id": "fx_5",
+  "x": 540,
+  "y": 288,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Synth"
+ },
+ {
+  "id": "fx_6",
+  "x": 594,
+  "y": 288,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Airhorn"
+ },
+ {
+  "id": "fx_7",
+  "x": 648,
+  "y": 288,
+  "w": 50,
+  "h": 14,
+  "needs": null,
+  "kind": "press",
+  "name": "Sirens"
+ },
+ {
+  "id": "light_0",
+  "x": 262,
+  "y": 272,
+  "w": 16,
+  "h": 22,
+  "needs": null,
+  "kind": "press",
+  "name": "Light Scheme 1"
+ },
+ {
+  "id": "light_1",
+  "x": 288,
+  "y": 272,
+  "w": 16,
+  "h": 22,
+  "needs": null,
+  "kind": "press",
+  "name": "Light Scheme 2"
+ },
+ {
+  "id": "light_2",
+  "x": 314,
+  "y": 272,
+  "w": 16,
+  "h": 22,
+  "needs": null,
+  "kind": "press",
+  "name": "Light Scheme 3"
+ },
+ {
+  "id": "light_3",
+  "x": 340,
+  "y": 272,
+  "w": 16,
+  "h": 22,
+  "needs": null,
+  "kind": "press",
+  "name": "Light Scheme 4"
+ },
+ {
+  "id": "light_4",
+  "x": 366,
+  "y": 272,
+  "w": 16,
+  "h": 22,
+  "needs": null,
+  "kind": "press",
+  "name": "Light Scheme 5"
+ },
+ {
+  "id": "light_5",
+  "x": 392,
+  "y": 272,
+  "w": 16,
+  "h": 22,
+  "needs": null,
+  "kind": "press",
+  "name": "Light Scheme 6"
+ }
+]

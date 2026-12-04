@@ -1,17 +1,20 @@
--- ZeDUI/tools/qa/lifestyle_dj_sim.lua  (Dec 3 2026, Build; punch list 284 piece 6, Lifestyle: Hobbies)
--- The mod's DJ deck in ZeD: kept clear of the character and whole on a controller.
--- With no game running, the real ModSupport/LifestyleHobbies_DJ.lua runs on stubs, over the mod's own deck
--- (ISUI/DJSoundboardOverlay.lua) when the Workshop copy is on disk. It checks:
+-- ZeDUI/tools/qa/lifestyle_dj_sim.lua  (Dec 3 2026, Build; punch list 284 piece 6, Lifestyle: Hobbies; the booth Dec 4)
+-- The mod's DJ deck in ZeD: ZeD's own booth plate, kept clear of the character and whole on a controller.
+-- With no game running, the real ModSupport/LifestyleHobbies_DJ.lua runs on stubs, with its generated plate data
+-- (LifestyleHobbies_DJBoothPx.lua), over the mod's own deck (ISUI/DJSoundboardOverlay.lua) when the Workshop copy is
+-- on disk. It checks:
 --   without the mod on the file does nothing; ZeD's words are in its English file;
+--   the plate data: 41 controls, each with a mod control behind it, every state picture the booth asks for is in
+--   the data and on disk;
 --   the place: under the feet when it fits, over the head when it does not, the screen's foot when neither fits,
---   across the middle of the screen; it follows the camera;
---   the deck's 51 controls; a pad player: the pad goes to the deck on its first frame and lands on Kick, the strip
---   under it (the deck taller by it), the mark on the control, its name in the mod's words (ZeD's for the arrows);
---   the D-pad walks to the control beside it (Left from Kick: the left disc; Up: Snare; Right: Electric Kick);
---   A presses as a click (a pad plays its sound, a switch switches, an arrow changes the song), X on a pad records a
---   loop (the prompts say so; not on a switch), B closes and the pad goes back; the deck going when the playing
---   stops gives the pad back too; a mouse player's deck is only placed (no pad, no strip);
---   in safe mode the deck is the mod's; wrapping twice wraps once.
+--   across the middle of the screen; it follows the camera; the size: a whole multiple, smaller on a small screen;
+--   the mod's art hidden; the plate drawn with the records turning, both arms down, ZeD's close box;
+--   the mouse: each kind of control calls the mod's own (a pad's sound, a disc's scratch, the song, a loop mode
+--   and its loop keys, the lights), the plate shows the mod's state (lamps, LCD, REC, MEMORY, tempo, MISS);
+--   a right click on a pad records; the close box closes;
+--   a pad player: the pad lands on Kick, the strip names it, the D-pad walks the plate, A presses, X records, B
+--   closes; the deck going gives the pad back;
+--   in safe mode the deck is the mod's; wrapping twice wraps once; the strip at a small screen.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/lifestyle_dj_sim.lua
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]lifestyle_dj_sim%.lua$", "")
 if ROOT == "" then ROOT = "./" end
@@ -70,7 +73,19 @@ local SAFE = false
 local C = { r = 1, g = 1, b = 1, a = 1 }
 ZeD.T = { px = function(n) return n end, fontF2 = "f2", surf2 = C, borderS = C, textHead = C, text = C, hair = 1 }
 ZeD.TM = { getFontHeight = function() return 12 end, MeasureStringX = function(_, _, s) return #tostring(s) * 7 end }
-ZeD.Atoms = { truncateText = function(s) return s end }
+local CLOSES = 0
+ZeD.Atoms = { truncateText = function(s) return s end, popCloseLid = function() return 16 end,
+    popCloseDraw = function(p, x, y) p._popClose = { x = x, y = y, w = 13, h = 13 }; CLOSES = CLOSES + 1 end,
+    popCloseDown = function(p, x, y) local r = p._popClose; if r and x >= r.x and x <= r.x + 13 and y >= r.y and y <= r.y + 13 then p._held = true; return true end return false end,
+    popCloseUp = function(p, x, y) local h = p._held; p._held = nil; if not h then return false, false end
+        local r = p._popClose; return (x >= r.x and x <= r.x + 13 and y >= r.y and y <= r.y + 13), true end }
+local ROOTS = 1
+ZeD.Scale = { root = function() return ROOTS end }
+local DRAWN = {}
+ZeD.Px = { k = function(s) return math.max(1, math.floor(s + 0.5)) end, tex = function(p) return { path = p, isReady = function() return true end } end }
+local NOW = 1000
+getTimestampMs = function() return NOW end
+ZombRand = function(n) return n - 1 end
 local MARKS, PROMPTS, TEXTS = {}, nil, {}
 local OVERLAYS = 0
 ZeD.Focus = { mark = function(p, x, y, w, h) MARKS[#MARKS + 1] = { x = x, y = y, w = w, h = h }; return false end,
@@ -79,6 +94,8 @@ ZeD.Molecules = { drawGlyphPrompts = function(_, x, y, h, pr) PROMPTS = pr; retu
 ZeD.Safe = { on = function(k) return SAFE and k == "windows" end }
 
 MODS = { "\\LifestyleHobbies" }
+local PXF = ROOT .. "42/media/lua/client/ZeD/ModSupport/LifestyleHobbies_DJBoothPx.lua"
+dofile(PXF)
 dofile(supp)
 local DJ = ZeD.ModSupport and ZeD.ModSupport.LifestyleDJ
 check("with the mod on the file loads", DJ ~= nil)
@@ -119,6 +136,8 @@ local function elem(o)
     function o:setX(v) self.x = v end
     function o:setY(v) self.y = v end
     function o:setHeight(v) self.height = v end
+    function o:setWidth(v) self.width = v end
+    function o:setVisible(v) self.visible = v end
     function o:initialise() end
     function o:instantiate() end
     function o:setMouseOverText(t) self.mouseovertext = t end
@@ -132,9 +151,13 @@ function ISPanelJoypad:new(x, y, w, h)
     local o = elem({ x = x, y = y, width = w, height = h, kids = {}, joypadButtonsY = {}, visible = true })
     o.initialise, o.instantiate = nil, nil   -- (the deck's own initialise is the mod's, on its class)
     function o:noBackground() end
-    function o:addChild(c) self.kids[#self.kids + 1] = c; c.parent = self end
+    o.children = {}
+    function o:addChild(c) self.kids[#self.kids + 1] = c; c.parent = self; self.children[#self.kids] = c; c.visible = true end
+    function o:drawTextureScaled(t) DRAWN[#DRAWN + 1] = t.path end
+    function o:isMouseOver() return self.mouseIn == true end
+    function o:getMouseX() return self.mx or -1 end
+    function o:getMouseY() return self.my or -1 end
     function o:insertNewLineOfButtons(b) self.joypadButtonsY[#self.joypadButtonsY + 1] = { b } end
-    function o:setVisible(v) self.visible = v end
     function o:removeFromUIManager() self.inUI = false end
     function o:addToUIManager() self.inUI = true end
     function o:drawRect() end
@@ -180,19 +203,141 @@ local function newDeck(pn)
     return d
 end
 
--- a mouse player: only placed
+-- the plate data ---------------------------------------------------------------------------------------
+local X = ZeD.ModSupport.LifestyleDJPx
+check("the plate is 776 x 358 with 41 controls", X.w == 776 and X.h == 358 and #X.hits == 41, #X.hits)
+do
+    local want = { "arm_0", "arm_1", "fail", "rec", "nofloor", "lcd_REC", "lcd_CUSTOM" }
+    for s = 0, 1 do for f = 1, 7 do want[#want + 1] = "label_" .. s .. "_" .. f end end
+    for n = 1, 4 do want[#want + 1] = "speed_" .. n end
+    for i = 0, 1 do for tk = 2, 9 do want[#want + 1] = "track_" .. i .. "_" .. tk end end
+    for n = 1, 12 do want[#want + 1] = "meterL_" .. n; want[#want + 1] = "meterR_" .. n end
+    for i = 0, 3 do want[#want + 1] = "mode_" .. i end
+    for m = 1, 3 do want[#want + 1] = "mem_" .. m end
+    for i = 0, 5 do want[#want + 1] = "light_" .. i end
+    for n = 0, 7 do want[#want + 1] = "pad_drum_" .. n; want[#want + 1] = "pad_fx_" .. n end
+    for i, md in ipairs(X.modes) do
+        want[#want + 1] = "lcd_" .. md .. ":-"
+        for j = 1, #X.keys[i] do want[#want + 1] = "lcd_" .. md .. ":" .. X.keys[i]:sub(j, j) end
+    end
+    local miss, nofile = {}, {}
+    for _, n in ipairs(want) do
+        local s = X.sprites[n]
+        if not s then miss[#miss + 1] = n
+        else
+            local f = io.open(ROOT .. "42/" .. X.texdir .. s.file .. ".png", "rb")
+            if f then f:close() else nofile[#nofile + 1] = s.file end
+        end
+    end
+    local bf = io.open(ROOT .. "42/" .. X.texdir .. X.base .. ".png", "rb")
+    if bf then bf:close() end
+    check("every state picture the booth draws is in the data (" .. #want .. ")", #miss == 0, table.concat(miss, " "))
+    check("and on disk, with the base", #nofile == 0 and bf ~= nil, table.concat(nofile, " "))
+end
+
+local function stopOf(deck, id) for i, s in ipairs(DJ.stops(deck)) do if s.id == id then return s, i end end end
+local function click(deck, id, right)
+    local s = stopOf(deck, id)
+    local cx, cy = s.x + math.floor(s.w / 2), s.y + math.floor(s.h / 2)
+    if right then return deck:onRightMouseUp(cx, cy) end
+    deck:onMouseDown(cx, cy)
+    return deck:onMouseUp(cx, cy)
+end
+local function has(list, n) for _, v in ipairs(list) do if v == n then return true end end return false end
+local function shows(deck, n) return has(DJ.sprites(deck, NOW, {}), n) end
+
+-- a mouse player
 local deck = newDeck(0)
 deck:update()
-check("a mouse player's deck takes no pad and no strip", deck.height == 320 and deck._zedFoc == nil)
-check("it sits under the character", deck.y == FEET + 16 and deck.x == math.floor((1920 - 860) / 2), deck.y)
+check("every control has a mod control behind it (the loop keys once a mode is on)", (function()
+    for _, h in ipairs(X.hits) do if not h.id:find("^bank_") and not DJ.target(deck, h.id) then return false end end
+    return true end)())
+check("a mouse player's booth: the plate at 1x with the close box's lid, no strip", deck.width == 776 and deck.height == 16 + 358 and deck._zedFoc == nil, deck.width .. "x" .. deck.height)
+check("it sits under the character, across the middle", deck.y == FEET + 16 and deck.x == math.floor((1920 - 776) / 2), deck.y)
 FEET = 600
 deck:update()
 check("it follows the camera", deck.y == 616)
 FEET = 560
-check("its 51 controls", #deck._zedStops == 51, #deck._zedStops)
+deck:update()
+check("the mod's own pictures and buttons are hidden", (function() for _, c in ipairs(deck.kids) do if c.visible then return false end end return #deck.kids > 50 end)())
+check("its 41 controls, Kick's box under the lid", #DJ.stops(deck) == 41 and stopOf(deck, "drum_0").x == 18 and stopOf(deck, "drum_0").y == 16 + 274)
+DRAWN = {}
+deck:prerender()
+check("the plate is drawn: the base first, the close box", DRAWN[1] == X.texdir .. "booth.png" and CLOSES >= 1, DRAWN[1])
+check("playing: both arms down on their records", shows(deck, "arm_0") and shows(deck, "arm_1"))
+check("no mod art is drawn", (function() for _, p in ipairs(DRAWN) do if p:find("DJBooth_") then return false end end return true end)())
+local fr = DJ.anim(deck).frame[1]
+NOW = NOW + 230
+deck:prerender()
+local fr2 = DJ.anim(deck).frame[1]
+check("the records turn while it plays (an eighth a turn)", fr2 == fr + 1 and shows(deck, "label_0_" .. fr2) and shows(deck, "label_1_" .. fr2), fr .. " " .. fr2)
+check("the meters move", DJ.anim(deck).meter[1] > 0)
 deck:render()
 check("no mark and no strip for the mouse", #MARKS == 0 and PROMPTS == nil)
-deck:destroy()
+
+-- the mouse on each kind of control
+KEYS = {}
+click(deck, "drum_0")
+check("a click on Kick plays the mod's Kick", KEYS[#KEYS] == 45 and shows(deck, "pad_drum_0"))
+NOW = NOW + 200
+check("the pad comes back up", not shows(deck, "pad_drum_0"))
+click(deck, "drum_1")
+check("Electric Kick is the mod's Electric Kick", KEYS[#KEYS] == 44)
+click(deck, "fx_0")
+check("Rewind is the mod's Rewind", KEYS[#KEYS] == 80 and deck.buttons.bBR[1].active)
+click(deck, "disc_B")
+check("a click on deck B's record scratches (the mod's right disc)", KEYS[#KEYS] == 79 and deck.buttons.vynils[2].phase == "2" and DJ.anim(deck).scr[2] == 7)
+local f0 = DJ.anim(deck).frame[2]
+NOW = NOW + 61; DJ.advance(deck, NOW)
+check("the scratch rocks the record", DJ.anim(deck).frame[2] ~= f0)
+LS_DJBooth.keyLEFTRIGHT = nil
+click(deck, "track_0_next")
+check("TRACK forward changes the song, and the CD half counts it", LS_DJBooth.keyLEFTRIGHT == true and shows(deck, "track_0_2"))
+click(deck, "track_1_prev")
+check("TRACK back on the other half wraps to 9", shows(deck, "track_1_9"))
+LS_DJBooth.keyLEFTRIGHT, LS_DJBooth.keyDOWN = nil, nil
+click(deck, "speed_down")
+check("TEMPO down is the mod's slow down", LS_DJBooth.keyDOWN == true)
+LS_DJBooth.speed = 3
+check("the tempo digit shows the mod's speed", shows(deck, "speed_3"))
+LS_DJBooth.speed = 0
+local nS = #SOUNDS
+click(deck, "bank_A")
+check("a loop key with no mode on: the mod's error sound", SOUNDS[#SOUNDS] == "UI_DJBooth_ERROR" and #SOUNDS == nS + 1)
+click(deck, "mode_2")
+check("key 3 switches Electrobeats on: its lamp, the LCD", deck.buttons.switch[3].active and shows(deck, "mode_2") and shows(deck, "lcd_ELECTRO:-"))
+KEYS = {}
+click(deck, "bank_B")
+check("BANK B plays Electrobeats B (the mod's key 10), the LCD reads ELECTRO:B", KEYS[1] == 10 and shows(deck, "lcd_ELECTRO:B"))
+check("its name is the mod's", DJ.nameOf(deck, "bank_B") == "UI_DJBooth_Loop3B")
+click(deck, "mode_0")
+check("key 1 switches to Drumbeats (the other off)", deck.buttons.switch[1].active and not deck.buttons.switch[3].active and shows(deck, "mode_0") and not shows(deck, "mode_2"))
+nS = #SOUNDS
+click(deck, "bank_D")
+check("Drumbeats has no D: the error sound", SOUNDS[#SOUNDS] == "UI_DJBooth_ERROR")
+click(deck, "fx_1", true)
+check("a right click on an effects pad records a loop: REC lit, the LCD reads REC", deck.buttons.switch[5].active and shows(deck, "rec") and shows(deck, "lcd_REC"))
+click(deck, "rec_loop")
+check("REC again stops recording", not deck.buttons.switch[5].active and not shows(deck, "rec"))
+check("recording lit the mod's memory lamp 1: MEMORY 1", shows(deck, "mem_1"))
+click(deck, "stop_loop")
+check("STOP puts the MEMORY lamps out, as the mod's own go", not shows(deck, "mem_1") and not shows(deck, "lcd_ELECTRO:B"))
+check("without a Disco Floor every light lamp is red", shows(deck, "nofloor"))
+nS = #SOUNDS
+click(deck, "light_1")
+check("and a rocker gives the mod's error", SOUNDS[#SOUNDS] == "UI_DJBooth_ERROR")
+deck.switchLightInteract = true
+click(deck, "light_1")
+check("with a floor, rocker 2 is the mod's disco scheme, lit", deck.switchLight.b.active and booth.md.LightStyle == "disco" and shows(deck, "light_1") and not shows(deck, "nofloor"))
+LS_DJBooth.failstate = true
+check("a miss: the MISS lamp, the arms up", shows(deck, "fail") and not shows(deck, "arm_0"))
+LS_DJBooth.failstate = nil
+deck.mouseIn, deck.mx, deck.my = true, stopOf(deck, "fx_2").x + 2, stopOf(deck, "fx_2").y + 2
+deck:prerender()
+deck.mouseIn = nil
+deck:onMouseDown(3, 3)
+deck:onMouseUp(3, 3)
+check("the close box closes the booth", deck.inUI == false)
 
 -- a pad player
 local JD = { player = 0 }
@@ -200,82 +345,80 @@ JoypadState.players[1] = JD
 deck = newDeck(0)
 deck:update()
 check("the pad goes to the deck on its first frame", JD.focus == deck)
-check("the strip makes it taller", deck.height == 344)
+check("the strip makes it taller", deck.height == 16 + 358 + DJ.stripH(), deck.height)
 check("it still sits under the character", deck.y == FEET + 16)
 local st = DJ.focused(deck)
-check("it lands on Kick", st and st.el == deck.buttons.bBL[2] and DJ.nameOf(st.el) == "Kick")
+check("it lands on Kick", st and st.id == "drum_0" and DJ.nameOf(deck, st.id) == "Kick")
 TEXTS = {}
+deck:prerender()
 deck:render()
 check("the mark is on Kick", #MARKS == 1 and MARKS[1].x == st.x - 2 and MARKS[1].w == st.w + 4)
 check("the strip names it", TEXTS[#TEXTS] == "Kick")
-check("the hand is drawn in the deck's overlay pass, after its controls (QA b, Dec 4 2026)", OVERLAYS == 1)
+check("the hand is drawn in the deck's overlay pass", OVERLAYS >= 1)
 check("the prompts: A Press, X Record Loop, B Close", PROMPTS and PROMPTS[1].label == "Press" and PROMPTS[2].glyph == "X"
     and PROMPTS[2].label == "Record Loop" and PROMPTS[3].label == "Close")
-deck:onJoypadDirUp(JD)
-check("Up from Kick: Snare", DJ.focused(deck).el == deck.buttons.bBL[5] and not deck.modUp)
-deck:onJoypadDirDown(JD)
 deck:onJoypadDirRight(JD)
-check("Right from Kick: Electric Kick", DJ.focused(deck).el == deck.buttons.bBL[1])
+check("Right from Kick: Electric Kick", DJ.focused(deck).id == "drum_1" and not deck.modUp)
 deck:onJoypadDirLeft(JD)
-deck:onJoypadDirLeft(JD)
-check("Left from Kick: the left disc", DJ.focused(deck).el == deck.buttons.vynils[1])
-check("a disc's name is the mod's", DJ.nameOf(DJ.focused(deck).el) == "Disc Scratch")
+deck:onJoypadDirDown(JD)
+check("Down from Kick: Electric Snare", DJ.focused(deck).id == "drum_4")
+deck:onJoypadDirUp(JD)
+deck:onJoypadDirUp(JD)
+check("Up from Kick: deck A's record", DJ.focused(deck).id == "disc_A" and DJ.nameOf(deck, "disc_A") == "Disc Scratch")
 MARKS = {}
 deck:render()
 local dk = DJ.focused(deck)
--- (the corners look draws 3 and a hair outside its box, the ants 2: the box ends 4 above the deck's foot, so no look
--- reaches the strip)
-check("a platter's mark stops at the deck's foot, clear of the strip in every look (QA c)", dk.y + dk.h > DJ.DECK_H
-    and #MARKS == 1 and MARKS[1].y + MARKS[1].h == DJ.DECK_H - 3 - 1 and MARKS[1].y == dk.y - 2,
-    MARKS[1] and (MARKS[1].y + MARKS[1].h))
-deck:onJoypadDirRight(JD)
+check("the mark stays on the plate, clear of the strip", #MARKS == 1 and MARKS[1].y + MARKS[1].h <= 16 + 358 - 3 - 1)
+deck:onJoypadDirDown(JD)
+check("Down from the record: the pad under its middle, Safari Kick", DJ.focused(deck).id == "drum_2", DJ.focused(deck).id)
 deck:onJoypadDown(Joypad.XButton, JD)
 check("X on a pad records a loop (the mod's right click)", deck.loop == true and deck.buttons.switch[5].active)
+KEYS = {}
 deck:onJoypadDown(Joypad.AButton, JD)
-check("A on a pad plays its sound, as a click does", KEYS[#KEYS] == 45 and deck.buttons.bBL[2].active and deck.loopKey == 2)
--- a switch: A switches it, no X
-local sw1
-for i, s in ipairs(deck._zedStops) do if s.el == deck.buttons.switch[1] then sw1 = i end end
-deck._zedFoc = sw1
-local nk = #KEYS
+check("A on a pad plays its sound, as a click does", KEYS[#KEYS] == 46 and deck.loopKey == 3, tostring(KEYS[#KEYS]) .. " " .. tostring(deck.loopKey))
+local _, mi = stopOf(deck, "mode_0")
+deck._zedFoc = mi
 deck:onJoypadDown(Joypad.AButton, JD)
-check("A on a loop switch switches it", deck.buttons.switch[1].active == true and KEYS[#KEYS] == 41 and #KEYS == nk + 1)
+check("A on loop key 1 switches Drumbeats", deck.buttons.switch[1].active == true)
 deck:render()
-check("no X on a switch", #PROMPTS == 2 and PROMPTS[2].glyph == "B")
+check("no X on a key", #PROMPTS == 2 and PROMPTS[2].glyph == "B")
 check("X there does nothing", not DJ.press(deck, true))
--- an arrow: ZeD's word, A changes the song
-local ar
-for i, s in ipairs(deck._zedStops) do if s.el == deck.buttons.arrows[1] then ar = i end end
-deck._zedFoc = ar
-check("an arrow's name is ZeD's", DJ.nameOf(deck.buttons.arrows[1]) == "Change the song" and DJ.nameOf(deck.buttons.arrows[3]) == "Speed up")
-deck:onJoypadDown(Joypad.AButton, JD)
-check("A on the arrow changes the song", LS_DJBooth.keyLEFTRIGHT == true and SOUNDS[#SOUNDS] == "UIActivateButton")
+check("the arrows' names are ZeD's", DJ.nameOf(deck, "track_0_next") == "Change the song" and DJ.nameOf(deck, "speed_up") == "Speed up")
 deck:onJoypadDown(Joypad.BButton, JD)
 check("B closes the deck and the pad goes back", deck.inUI == false and JD.focus == nil)
-
--- the playing stopped: the deck goes, the pad goes back
 deck = newDeck(0)
 deck:update()
 check("a new deck takes the pad", JD.focus == deck)
 deck:destroy()
 check("when the playing stops the pad goes back", JD.focus == nil)
+JoypadState.players[1] = nil
 
--- A on Close
+-- the size at 4K and on a small screen
+ROOTS, SW, SH = 2, 3840, 2160
 deck = newDeck(0)
 deck:update()
-for i, s in ipairs(deck._zedStops) do if s.el == deck.ok then deck._zedFoc = i end end
-TEXTS = {}
-deck:render()
-check("Close has its name in the strip, the mod's word (QA d)", DJ.nameOf(deck.ok) == "Close" and TEXTS[#TEXTS] == "Close")
-deck:onJoypadDown(Joypad.AButton, JD)
-check("A on Close closes it", deck.inUI == false and JD.focus == nil)
+check("at 4K the plate is drawn at 2x", deck.width == 1552 and deck.height == 16 + 716, deck.width .. "x" .. deck.height)
+SW, SH = 1280, 800
+deck:update()
+check("a screen too narrow for 2x: 1x", deck.width == 776, deck.width)
+ROOTS, SW, SH = 1, 1920, 1080
+deck:destroy()
 
 -- safe mode: the mod's deck
 SAFE = true
 deck = newDeck(0)
 deck.y0 = deck.y
 deck:update()
-check("in safe mode it is not placed and takes no pad", deck.y == deck.y0 and JD.focus == nil and deck.height == 320)
+check("in safe mode it is not placed, takes no pad and keeps the mod's art", deck.y == deck.y0 and JD.focus == nil and deck.height == 320
+    and deck.width == 860 and deck.kids[2].visible ~= false)
+SAFE = false
+local d2 = newDeck(0)
+d2:update()
+SAFE = true
+d2:update()
+check("safe mode turned on with the booth up: the mod's deck at its own size, its art shown", d2.width == 860 and d2.height == 320 and d2.kids[2].visible == true)
+d2:destroy()
+local JD = { player = 0 }
 deck:onJoypadDirUp(JD)
 check("the D-pad is the mod's", deck.modUp == true)
 SAFE = false
@@ -290,12 +433,12 @@ DJ.qaPad = true
 deck = newDeck(0)
 deck:update()
 local sh0 = DJ.stripH()
-check("QA's stand-in pad makes room for the strip", deck.height == 320 + sh0, tostring(deck.height))
-check("the deck and its strip end on the screen", deck.y + deck.height <= SH, deck.y .. "+" .. deck.height)
+check("QA's stand-in pad makes room for the strip", deck.height == 16 + 358 + sh0, tostring(deck.height))
+check("the booth and its strip end on the screen", deck.y + deck.height <= SH, deck.y .. "+" .. deck.height)
 local gfh = ZeD.TM.getFontHeight
 ZeD.TM.getFontHeight = function() return 30 end
 deck:update()
-check("large text makes the strip taller", DJ.stripH() == 36 and deck.height == 356 and deck.y + deck.height <= SH,
+check("large text makes the strip taller", DJ.stripH() == 36 and deck.height == 16 + 358 + 36 and deck.y + deck.height <= SH,
     DJ.stripH() .. " " .. deck.height .. " " .. deck.y)
 ZeD.TM.getFontHeight = gfh
 check("small text keeps the 24u strip", DJ.stripH() == 24, tostring(DJ.stripH()))

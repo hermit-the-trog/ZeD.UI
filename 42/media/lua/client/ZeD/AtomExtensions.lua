@@ -547,6 +547,8 @@ function ZeD.Atoms.popCloseDown(panel, x, y)
         panel._popCloseHeld = true
         return true
     end
+    -- (a press off the box: a hold left from a release outside the surface never eats this click's release)
+    panel._popCloseHeld = nil
     return false
 end
 

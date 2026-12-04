@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DJ Booth v2</title>
+<style>
+  :root { --surf1:#141414; --surf2:#1C1C1C; --surf3:#242424; --borderS:#383838; --text:#dadada; --dim:#a0a0a0; --accent:#D4922A; }
+  html, body { margin:0; background:#23241f; color:var(--text); font-family:"Fira Sans","Segoe UI",Arial,sans-serif; font-size:14px; }
+  main { max-width:1500px; margin:0 auto; padding:16px; }
+  h1 { font-size:18px; font-weight:600; margin:0 0 6px; }
+  p { margin:0 0 10px; line-height:1.45; max-width:900px; color:#c8c8c8; }
+  .bar { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin:12px 0 18px; padding:8px 10px; background:var(--surf1); border:1px solid var(--borderS); }
+  .bar label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+  .bar button { font:inherit; color:var(--text); background:var(--surf3); border:1px solid var(--borderS); outline:1px solid #000; outline-offset:-3px; padding:3px 10px; cursor:pointer; }
+  .bar button.on { background:var(--accent); color:#0c0c0c; }
+  .stagewrap { overflow:auto; padding:30px 0 10px; }
+  .stage { position:relative; margin:0 auto; }
+  .stage img { position:absolute; image-rendering:pixelated; pointer-events:none; }
+  .hit { position:absolute; cursor:pointer; }
+  .focus { position:absolute; pointer-events:none; outline:2px solid var(--accent); background:rgba(212,146,42,.28); display:none; }
+  .close { position:absolute; left:0; background:var(--surf2); border:1px solid var(--borderS); box-sizing:border-box; cursor:pointer; }
+  .close:hover { background:#3a2e1c; }
+  .close svg { position:absolute; inset:0; width:100%; height:100%; }
+  .strip { margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--surf2); border:1px solid var(--borderS); padding:4px 10px; box-sizing:border-box; min-height:30px; }
+  .strip .name { font-weight:600; }
+  .strip .prompts { display:flex; gap:12px; color:var(--dim); }
+  .pb { display:inline-block; width:16px; height:16px; border-radius:50%; text-align:center; line-height:16px; font-size:11px; font-weight:700; color:#0c0c0c; margin-right:4px; }
+  .pa { background:#5bb85b; } .px_ { background:#5b8fd8; } .pbb { background:#d85b5b; }
+  .map { columns:2 360px; column-gap:28px; margin-top:22px; color:#c8c8c8; }
+  .map div { break-inside:avoid; margin:0 0 6px; line-height:1.4; }
+  .map b { color:var(--text); font-weight:600; }
+  .closed { text-align:center; padding:60px 0; color:var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <h1>DJ booth v2</h1>
+  <p>Lifestyle: Hobbies' DJ deck as real 1993 gear, drawn in ZeD's own pixel style, after Hermit's reference photos. A coffin road case holds two silver direct-drive turntables, with a disco mixer between them and a dual CD player's controller under it. The CD player's two drawers sit in a rack under the table. On the case's front lip are a drum pad, a loop sampler, an effects rhythm programmer and a light controller. Every control on the mod's deck has a place. Click anything to try it. On a controller, the arrow keys walk the controls, Enter is A, X is X and Escape is B.</p>
+  <div class="bar">
+    <span>Size</span><span id="sizes"></span>
+    <label><input type="checkbox" id="playing" checked> Records playing</label>
+    <label><input type="checkbox" id="floor" checked> Disco Floor in the room</label>
+    <label><input type="checkbox" id="fail"> A missed beat (red zero)</label>
+  </div>
+  <div class="stagewrap"><div class="stage" id="stage"></div></div>
+  <div class="strip" id="strip"><span class="name" id="sname">Point at a control</span><span class="prompts"><span><span class="pb pa">A</span>Press</span><span id="xp"><span class="pb px_">X</span>Record a loop</span><span><span class="pb pbb">B</span>Close</span></span></div>
+  <div class="map">
+    <div><b>Records.</b> Disc Scratch: click a record. The labels turn while the arms are down. Deck B is between records, so its rubber mat is bare.</div>
+    <div><b>Sampler keys 1 to 4.</b> Loop Mode 1 to 4: Drumbeats, Dreamscape, Electrobeats, Lofi. A key turns its mode on or off (lamp lit) and picks it. Each needs the Music level printed under it.</div>
+    <div><b>Sampler BANK A to D.</b> Plays that loop in the picked mode. The LCD names it. Drumbeats has no D.</div>
+    <div><b>Stop, Custom and Rec.</b> Stop Loop, Custom Loop and Record Loop (Music 5). Rec lights while it records, and the memory lamps count the recorded loops.</div>
+    <div><b>Drum pad.</b> Kick, Electric Kick, Safari Kick, Snare, Electric Snare, Snap, Clap, Open Hat. The TRIG lamp blinks on a hit.</div>
+    <div><b>Rhythm programmer.</b> Its pads are Rewind, Woosh, Impact, Crowd, War, Synth, Airhorn, Sirens. TEMPO sets the speed, 0 to 4 on its LCD. The MISS lamp lights on a missed beat.</div>
+    <div><b>CD player.</b> TRACK back and forward change the song, and the track number counts on its LCD. Cue, Play, the jog wheels and the pitch sliders are part of the look.</div>
+    <div><b>Lights.</b> Light Scheme 1 to 6 (off, disco, jazz, electronic 1 to 3). Without a Disco Floor the lamps are red and the rockers do nothing.</div>
+    <div><b>Part of the look.</b> Start and stop, 33 and 45, the pitch sliders, the whole mixer (talk, mic, PFL, monitor, inputs, the equalizer, master and the crossfader), the meters and the jacks. The meters dance while the records play.</div>
+    <div><b>Close box.</b> Top left, as on every ZeD pop-out. B and Escape close too.</div>
+  </div>
+</main>
+<script>
+const D = /*DATA*/null;
+const stage = document.getElementById('stage');
+let k = 2;
+const imgs = {};
+const st = { playing:true, floor:true, fail:false, speed:0, modeOn:[0,0,0,0], track:[1,1], cur:null, lcd:'LOOP:-', mem:0, rec:false, light:null, frame:[0,0], scratch:[0,0], meter:[0,0] };
+let focusIdx = -1, closed = false;
+
+function el(tag, cls) { const e = document.createElement(tag); if (cls) e.className = cls; return e; }
+function build() {
+  stage.innerHTML = '';
+  if (closed) { stage.style.width = 'auto'; stage.innerHTML = '<div class="closed">The deck is closed. <button id="reopen">Play the booth again</button></div>'; document.getElementById('reopen').onclick = () => { closed = false; build(); }; return; }
+  stage.style.width = D.W * k + 'px'; stage.style.height = D.H * k + 'px';
+  const base = el('img'); base.src = 'data:image/png;base64,' + D.base; Object.assign(base.style, { left:0, top:0, width:D.W*k+'px', height:D.H*k+'px' }); stage.appendChild(base);
+  const order = Object.keys(D.sprites).sort((a, b) => (a.startsWith('arm') ? 1 : 0) - (b.startsWith('arm') ? 1 : 0));
+  for (const n of order) {
+    const s = D.sprites[n]; const im = el('img'); im.src = 'data:image/png;base64,' + s.png;
+    Object.assign(im.style, { left:s.x*k+'px', top:s.y*k+'px', width:s.w*k+'px', height:s.h*k+'px', display:'none' });
+    stage.appendChild(im); imgs[n] = im;
+  }
+  D.hits.forEach((h, i) => {
+    const d = el('div', 'hit'); Object.assign(d.style, { left:h.x*k+'px', top:h.y*k+'px', width:h.w*k+'px', height:h.h*k+'px' });
+    d.title = ''; d.onmouseenter = () => say(h); d.onclick = () => { focusIdx = i; act(h, false); drawFocus(); };
+    d.oncontextmenu = e => { e.preventDefault(); act(h, true); };
+    stage.appendChild(d);
+  });
+  const f = el('div', 'focus'); f.id = 'focus'; stage.appendChild(f);
+  const cb = 13 * k, c = el('div', 'close');
+  Object.assign(c.style, { top:-(cb + 3 * k) + "px", width:cb + 'px', height:cb + 'px' });
+  c.innerHTML = '<svg viewBox="0 0 13 13" shape-rendering="crispEdges"><path d="M3.5 3.5L9.5 9.5M9.5 3.5L3.5 9.5" stroke="#a0a0a0" stroke-width="1"/></svg>';
+  c.onclick = () => { closed = true; build(); };
+  c.onmouseenter = () => say({ name:'Close' });
+  stage.appendChild(c);
+  document.getElementById('strip').style.width = D.W * k + 'px';
+  paint(); drawFocus();
+}
+function show(n, on) { if (imgs[n]) imgs[n].style.display = on ? 'block' : 'none'; }
+function paint() {
+  if (closed) return;
+  for (const n in imgs) imgs[n].style.display = 'none';
+  show('arm_0', st.playing); show('arm_1', st.playing);
+  for (let s = 0; s < 2; s++) { const f = st.frame[s]; if (f) show('label_' + s + '_' + f, true); }
+  if (st.speed) show('speed_' + st.speed, true);
+  show('fail', st.fail);
+  if (st.meter[0]) show('meterL_' + st.meter[0], true); if (st.meter[1]) show('meterR_' + st.meter[1], true);
+  st.modeOn.forEach((f, i) => show('mode_' + i, !!f));
+  if (st.lcd !== 'LOOP:-') show('lcd_' + st.lcd, true);
+  if (st.mem) show('mem_' + st.mem, true);
+  show('rec', st.rec);
+  if (!st.floor) show('nofloor', true); else if (st.light !== null) show('light_' + st.light, true);
+  if (st.pad) show('pad_' + st.pad, true);
+  for (let i = 0; i < 2; i++) if (st.track[i] > 1) show('track_' + i + '_' + st.track[i], true);
+}
+function say(h) { document.getElementById('sname').textContent = h.name; document.getElementById('xp').style.visibility = (h.id && /^(drum|fx)_/.test(h.id)) ? 'visible' : 'hidden'; }
+function flash(key, ms) { st[key.k] = key.v; paint(); clearTimeout(flash[key.k]); flash[key.k] = setTimeout(() => { st[key.k] = null; paint(); }, ms); }
+function act(h, record) {
+  say(h);
+  const id = h.id; let m;
+  if (id === 'disc_A' || id === 'disc_B') { const s = id === 'disc_A' ? 0 : 1; st.scratch[s] = 7; return; }
+  if ((m = id.match(/^track_(\d)_(prev|next)$/))) { const i = +m[1]; st.track[i] = ((st.track[i] - 1 + (m[2] === 'next' ? 1 : 8)) % 9) + 1; return paint(); }
+  if (id === 'speed_up') { st.speed = Math.min(4, st.speed + 1); return paint(); }
+  if (id === 'speed_down') { st.speed = Math.max(0, st.speed - 1); return paint(); }
+  if ((m = id.match(/^mode_(\d)$/))) { const i = +m[1]; st.modeOn[i] = st.modeOn[i] ? 0 : 1; st.cur = i; st.lcd = st.modeOn[i] ? D.modes[i] + ':-' : 'LOOP:-'; return paint(); }
+  if ((m = id.match(/^bank_([A-D])$/))) { const i = st.cur; if (i !== null && st.modeOn[i] && D.keys[i].includes(m[1])) { st.lcd = D.modes[i] + ':' + m[1]; paint(); } return; }
+  if (id === 'stop_loop') { st.lcd = 'LOOP:-'; st.rec = false; return paint(); }
+  if (id === 'rec_loop') { st.rec = !st.rec; if (st.rec) st.lcd = 'REC'; else { st.mem = Math.min(3, st.mem + 1); st.lcd = 'LOOP:-'; } return paint(); }
+  if (id === 'custom_loop') { if (st.mem) { st.lcd = 'CUSTOM'; paint(); } return; }
+  if ((m = id.match(/^(drum|fx)_(\d)$/))) { if (record) { st.rec = true; st.lcd = 'REC'; } return flash({ k:'pad', v:m[1] + '_' + m[2] }, 160); }
+  if ((m = id.match(/^light_(\d)$/))) { if (st.floor) { st.light = +m[1]; paint(); } return; }
+}
+function drawFocus() {
+  const f = document.getElementById('focus'); if (!f) return;
+  if (focusIdx < 0) { f.style.display = 'none'; return; }
+  const h = D.hits[focusIdx];
+  Object.assign(f.style, { display:'block', left:(h.x-1)*k+'px', top:(h.y-1)*k+'px', width:(h.w+2)*k+'px', height:(h.h+2)*k+'px' });
+  say(h);
+}
+function nav(dx, dy) {
+  if (focusIdx < 0) { focusIdx = D.hits.findIndex(h => h.id === 'drum_0'); return drawFocus(); }
+  const a = D.hits[focusIdx], ax = a.x + a.w / 2, ay = a.y + a.h / 2; let best = -1, bs = 1e9;
+  D.hits.forEach((h, i) => {
+    if (i === focusIdx) return;
+    const vx = h.x + h.w / 2 - ax, vy = h.y + h.h / 2 - ay, along = vx * dx + vy * dy, off = Math.abs(vx * dy) + Math.abs(vy * dx);
+    if (along <= 2) return;
+    const s = along + off * 2.5; if (s < bs) { bs = s; best = i; }
+  });
+  if (best >= 0) focusIdx = best; drawFocus();
+}
+document.addEventListener('keydown', e => {
+  if (closed) return;
+  const map = { ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1] };
+  if (map[e.key]) { e.preventDefault(); nav(...map[e.key]); }
+  else if (e.key === 'Enter' && focusIdx >= 0) { e.preventDefault(); act(D.hits[focusIdx], false); }
+  else if ((e.key === 'x' || e.key === 'X') && focusIdx >= 0) act(D.hits[focusIdx], true);
+  else if (e.key === 'Escape') { closed = true; build(); }
+});
+const sizes = document.getElementById('sizes');
+[1, 2, 3].forEach(n => { const b = el('button'); b.textContent = n + 'x'; b.onclick = () => { k = n; [...sizes.children].forEach(c => c.classList.toggle('on', c === b)); build(); }; sizes.appendChild(b); });
+function fit() { const avail = Math.max(320, document.querySelector('main').clientWidth - 8); k = Math.max(1, Math.min(3, Math.floor(avail / D.W))); [...sizes.children].forEach((c, i) => c.classList.toggle('on', i + 1 === k)); }
+document.getElementById('playing').onchange = e => { st.playing = e.target.checked; paint(); };
+document.getElementById('floor').onchange = e => { st.floor = e.target.checked; if (!st.floor) st.light = null; paint(); };
+document.getElementById('fail').onchange = e => { st.fail = e.target.checked; paint(); };
+// the records turn (33 rpm: an eighth of a turn every 227 ms); a scratch rocks them; the meters dance
+let lastTurn = 0, lvl = [0, 0];
+function tick(t) {
+  if (!closed) {
+    let dirty = false;
+    for (let s = 0; s < 2; s++) {
+      if (st.scratch[s] > 0) { st.frame[s] = (st.frame[s] + (st.scratch[s] % 2 ? 1 : 7)) % 8; st.scratch[s]--; dirty = true; }
+    }
+    if (st.playing && t - lastTurn > 227) { lastTurn = t; for (let s = 0; s < 2; s++) if (!st.scratch[s]) st.frame[s] = (st.frame[s] + 1) % 8; dirty = true; }
+    if (Math.random() < 0.35) {
+      for (let c = 0; c < 2; c++) { const target = st.playing ? 4 + Math.round(Math.random() * 5 + (st.speed * 0.5)) : 0; lvl[c] = Math.max(0, Math.min(12, Math.round(lvl[c] * 0.4 + target * 0.6))); }
+      st.meter = lvl.slice(); dirty = true;
+    }
+    if (dirty) paint();
+  }
+  setTimeout(() => tick(performance.now()), 60);
+}
+fit(); build(); tick(0);
+</script>
+</body>
+</html>

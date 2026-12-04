@@ -1,0 +1,1231 @@
+{
+ "W": 776,
+ "H": 358,
+ "base": "booth_base.png",
+ "sprites": [
+  {
+   "name": "arm_0",
+   "file": "sprites/arm_0.png",
+   "x": 22,
+   "y": 14,
+   "w": 204,
+   "h": 216
+  },
+  {
+   "name": "fail",
+   "file": "sprites/fail.png",
+   "x": 522,
+   "y": 271,
+   "w": 3,
+   "h": 3
+  },
+  {
+   "name": "label_0_1",
+   "file": "sprites/label_0_1.png",
+   "x": 90,
+   "y": 107,
+   "w": 34,
+   "h": 28
+  },
+  {
+   "name": "label_0_2",
+   "file": "sprites/label_0_2.png",
+   "x": 90,
+   "y": 107,
+   "w": 34,
+   "h": 34
+  },
+  {
+   "name": "label_0_3",
+   "file": "sprites/label_0_3.png",
+   "x": 90,
+   "y": 109,
+   "w": 34,
+   "h": 26
+  },
+  {
+   "name": "label_0_4",
+   "file": "sprites/label_0_4.png",
+   "x": 84,
+   "y": 109,
+   "w": 40,
+   "h": 24
+  },
+  {
+   "name": "label_0_5",
+   "file": "sprites/label_0_5.png",
+   "x": 90,
+   "y": 107,
+   "w": 34,
+   "h": 28
+  },
+  {
+   "name": "label_0_6",
+   "file": "sprites/label_0_6.png",
+   "x": 90,
+   "y": 101,
+   "w": 34,
+   "h": 34
+  },
+  {
+   "name": "label_0_7",
+   "file": "sprites/label_0_7.png",
+   "x": 90,
+   "y": 107,
+   "w": 34,
+   "h": 24
+  },
+  {
+   "name": "lcd_CUSTOM",
+   "file": "sprites/lcd_CUSTOM.png",
+   "x": 215,
+   "y": 260,
+   "w": 25,
+   "h": 5
+  },
+  {
+   "name": "lcd_DREAM:-",
+   "file": "sprites/lcd_DREAM_-.png",
+   "x": 216,
+   "y": 260,
+   "w": 26,
+   "h": 5
+  },
+  {
+   "name": "lcd_DREAM:A",
+   "file": "sprites/lcd_DREAM_A.png",
+   "x": 216,
+   "y": 260,
+   "w": 26,
+   "h": 5
+  },
+  {
+   "name": "lcd_DREAM:B",
+   "file": "sprites/lcd_DREAM_B.png",
+   "x": 216,
+   "y": 260,
+   "w": 26,
+   "h": 5
+  },
+  {
+   "name": "lcd_DREAM:C",
+   "file": "sprites/lcd_DREAM_C.png",
+   "x": 216,
+   "y": 260,
+   "w": 26,
+   "h": 5
+  },
+  {
+   "name": "lcd_DREAM:D",
+   "file": "sprites/lcd_DREAM_D.png",
+   "x": 216,
+   "y": 260,
+   "w": 26,
+   "h": 5
+  },
+  {
+   "name": "lcd_DRUMS:-",
+   "file": "sprites/lcd_DRUMS_-.png",
+   "x": 216,
+   "y": 260,
+   "w": 26,
+   "h": 5
+  },
+  {
+   "name": "lcd_DRUMS:A",
+   "file": "sprites/lcd_DRUMS_A.png",
+   "x": 216,
+   "y": 260,
+   "w": 26,
+   "h": 5
+  },
+  {
+   "name": "lcd_DRUMS:B",
+   "file": "sprites/lcd_DRUMS_B.png",
+   "x": 216,
+   "y": 260,
+   "w": 26,
+   "h": 5
+  },
+  {
+   "name": "lcd_DRUMS:C",
+   "file": "sprites/lcd_DRUMS_C.png",
+   "x": 216,
+   "y": 260,
+   "w": 26,
+   "h": 5
+  },
+  {
+   "name": "lcd_ELECTRO:-",
+   "file": "sprites/lcd_ELECTRO_-.png",
+   "x": 216,
+   "y": 260,
+   "w": 32,
+   "h": 5
+  },
+  {
+   "name": "lcd_ELECTRO:A",
+   "file": "sprites/lcd_ELECTRO_A.png",
+   "x": 216,
+   "y": 260,
+   "w": 32,
+   "h": 5
+  },
+  {
+   "name": "lcd_ELECTRO:B",
+   "file": "sprites/lcd_ELECTRO_B.png",
+   "x": 216,
+   "y": 260,
+   "w": 32,
+   "h": 5
+  },
+  {
+   "name": "lcd_ELECTRO:C",
+   "file": "sprites/lcd_ELECTRO_C.png",
+   "x": 216,
+   "y": 260,
+   "w": 32,
+   "h": 5
+  },
+  {
+   "name": "lcd_ELECTRO:D",
+   "file": "sprites/lcd_ELECTRO_D.png",
+   "x": 216,
+   "y": 260,
+   "w": 32,
+   "h": 5
+  },
+  {
+   "name": "lcd_LOFI:-",
+   "file": "sprites/lcd_LOFI_-.png",
+   "x": 223,
+   "y": 260,
+   "w": 7,
+   "h": 5
+  },
+  {
+   "name": "lcd_LOFI:A",
+   "file": "sprites/lcd_LOFI_A.png",
+   "x": 223,
+   "y": 260,
+   "w": 13,
+   "h": 5
+  },
+  {
+   "name": "lcd_LOFI:B",
+   "file": "sprites/lcd_LOFI_B.png",
+   "x": 223,
+   "y": 260,
+   "w": 13,
+   "h": 5
+  },
+  {
+   "name": "lcd_LOFI:C",
+   "file": "sprites/lcd_LOFI_C.png",
+   "x": 223,
+   "y": 260,
+   "w": 13,
+   "h": 5
+  },
+  {
+   "name": "lcd_LOFI:D",
+   "file": "sprites/lcd_LOFI_D.png",
+   "x": 223,
+   "y": 260,
+   "w": 13,
+   "h": 5
+  },
+  {
+   "name": "lcd_REC",
+   "file": "sprites/lcd_REC.png",
+   "x": 216,
+   "y": 260,
+   "w": 20,
+   "h": 5
+  },
+  {
+   "name": "light_0",
+   "file": "sprites/light_0.png",
+   "x": 636,
+   "y": 265,
+   "w": 20,
+   "h": 32
+  },
+  {
+   "name": "light_1",
+   "file": "sprites/light_1.png",
+   "x": 680,
+   "y": 265,
+   "w": 21,
+   "h": 29
+  },
+  {
+   "name": "light_2",
+   "file": "sprites/light_2.png",
+   "x": 725,
+   "y": 265,
+   "w": 21,
+   "h": 29
+  },
+  {
+   "name": "light_3",
+   "file": "sprites/light_3.png",
+   "x": 636,
+   "y": 309,
+   "w": 21,
+   "h": 29
+  },
+  {
+   "name": "light_4",
+   "file": "sprites/light_4.png",
+   "x": 681,
+   "y": 309,
+   "w": 20,
+   "h": 29
+  },
+  {
+   "name": "light_5",
+   "file": "sprites/light_5.png",
+   "x": 726,
+   "y": 309,
+   "w": 20,
+   "h": 29
+  },
+  {
+   "name": "mem_1",
+   "file": "sprites/mem_1.png",
+   "x": 340,
+   "y": 335,
+   "w": 3,
+   "h": 3
+  },
+  {
+   "name": "mem_2",
+   "file": "sprites/mem_2.png",
+   "x": 340,
+   "y": 335,
+   "w": 15,
+   "h": 3
+  },
+  {
+   "name": "mem_3",
+   "file": "sprites/mem_3.png",
+   "x": 340,
+   "y": 335,
+   "w": 27,
+   "h": 3
+  },
+  {
+   "name": "meterL_1",
+   "file": "sprites/meterL_1.png",
+   "x": 448,
+   "y": 18,
+   "w": 4,
+   "h": 4
+  },
+  {
+   "name": "meterL_10",
+   "file": "sprites/meterL_10.png",
+   "x": 448,
+   "y": 18,
+   "w": 49,
+   "h": 4
+  },
+  {
+   "name": "meterL_11",
+   "file": "sprites/meterL_11.png",
+   "x": 448,
+   "y": 18,
+   "w": 54,
+   "h": 4
+  },
+  {
+   "name": "meterL_12",
+   "file": "sprites/meterL_12.png",
+   "x": 448,
+   "y": 18,
+   "w": 59,
+   "h": 4
+  },
+  {
+   "name": "meterL_2",
+   "file": "sprites/meterL_2.png",
+   "x": 448,
+   "y": 18,
+   "w": 9,
+   "h": 4
+  },
+  {
+   "name": "meterL_3",
+   "file": "sprites/meterL_3.png",
+   "x": 448,
+   "y": 18,
+   "w": 14,
+   "h": 4
+  },
+  {
+   "name": "meterL_4",
+   "file": "sprites/meterL_4.png",
+   "x": 448,
+   "y": 18,
+   "w": 19,
+   "h": 4
+  },
+  {
+   "name": "meterL_5",
+   "file": "sprites/meterL_5.png",
+   "x": 448,
+   "y": 18,
+   "w": 24,
+   "h": 4
+  },
+  {
+   "name": "meterL_6",
+   "file": "sprites/meterL_6.png",
+   "x": 448,
+   "y": 18,
+   "w": 29,
+   "h": 4
+  },
+  {
+   "name": "meterL_7",
+   "file": "sprites/meterL_7.png",
+   "x": 448,
+   "y": 18,
+   "w": 34,
+   "h": 4
+  },
+  {
+   "name": "meterL_8",
+   "file": "sprites/meterL_8.png",
+   "x": 448,
+   "y": 18,
+   "w": 39,
+   "h": 4
+  },
+  {
+   "name": "meterL_9",
+   "file": "sprites/meterL_9.png",
+   "x": 448,
+   "y": 18,
+   "w": 44,
+   "h": 4
+  },
+  {
+   "name": "meterR_1",
+   "file": "sprites/meterR_1.png",
+   "x": 448,
+   "y": 25,
+   "w": 4,
+   "h": 4
+  },
+  {
+   "name": "meterR_10",
+   "file": "sprites/meterR_10.png",
+   "x": 448,
+   "y": 25,
+   "w": 49,
+   "h": 4
+  },
+  {
+   "name": "meterR_11",
+   "file": "sprites/meterR_11.png",
+   "x": 448,
+   "y": 25,
+   "w": 54,
+   "h": 4
+  },
+  {
+   "name": "meterR_12",
+   "file": "sprites/meterR_12.png",
+   "x": 448,
+   "y": 25,
+   "w": 59,
+   "h": 4
+  },
+  {
+   "name": "meterR_2",
+   "file": "sprites/meterR_2.png",
+   "x": 448,
+   "y": 25,
+   "w": 9,
+   "h": 4
+  },
+  {
+   "name": "meterR_3",
+   "file": "sprites/meterR_3.png",
+   "x": 448,
+   "y": 25,
+   "w": 14,
+   "h": 4
+  },
+  {
+   "name": "meterR_4",
+   "file": "sprites/meterR_4.png",
+   "x": 448,
+   "y": 25,
+   "w": 19,
+   "h": 4
+  },
+  {
+   "name": "meterR_5",
+   "file": "sprites/meterR_5.png",
+   "x": 448,
+   "y": 25,
+   "w": 24,
+   "h": 4
+  },
+  {
+   "name": "meterR_6",
+   "file": "sprites/meterR_6.png",
+   "x": 448,
+   "y": 25,
+   "w": 29,
+   "h": 4
+  },
+  {
+   "name": "meterR_7",
+   "file": "sprites/meterR_7.png",
+   "x": 448,
+   "y": 25,
+   "w": 34,
+   "h": 4
+  },
+  {
+   "name": "meterR_8",
+   "file": "sprites/meterR_8.png",
+   "x": 448,
+   "y": 25,
+   "w": 39,
+   "h": 4
+  },
+  {
+   "name": "meterR_9",
+   "file": "sprites/meterR_9.png",
+   "x": 448,
+   "y": 25,
+   "w": 44,
+   "h": 4
+  },
+  {
+   "name": "mode_0",
+   "file": "sprites/mode_0.png",
+   "x": 281,
+   "y": 288,
+   "w": 3,
+   "h": 3
+  },
+  {
+   "name": "mode_1",
+   "file": "sprites/mode_1.png",
+   "x": 313,
+   "y": 288,
+   "w": 3,
+   "h": 3
+  },
+  {
+   "name": "mode_2",
+   "file": "sprites/mode_2.png",
+   "x": 345,
+   "y": 288,
+   "w": 3,
+   "h": 3
+  },
+  {
+   "name": "mode_3",
+   "file": "sprites/mode_3.png",
+   "x": 377,
+   "y": 288,
+   "w": 3,
+   "h": 3
+  },
+  {
+   "name": "nofloor",
+   "file": "sprites/nofloor.png",
+   "x": 644,
+   "y": 255,
+   "w": 94,
+   "h": 58
+  },
+  {
+   "name": "pad_drum_0",
+   "file": "sprites/pad_drum_0.png",
+   "x": 16,
+   "y": 258,
+   "w": 169,
+   "h": 52
+  },
+  {
+   "name": "pad_drum_1",
+   "file": "sprites/pad_drum_1.png",
+   "x": 59,
+   "y": 258,
+   "w": 126,
+   "h": 52
+  },
+  {
+   "name": "pad_drum_2",
+   "file": "sprites/pad_drum_2.png",
+   "x": 102,
+   "y": 258,
+   "w": 83,
+   "h": 52
+  },
+  {
+   "name": "pad_drum_3",
+   "file": "sprites/pad_drum_3.png",
+   "x": 145,
+   "y": 258,
+   "w": 45,
+   "h": 52
+  },
+  {
+   "name": "pad_drum_4",
+   "file": "sprites/pad_drum_4.png",
+   "x": 16,
+   "y": 258,
+   "w": 169,
+   "h": 90
+  },
+  {
+   "name": "pad_drum_5",
+   "file": "sprites/pad_drum_5.png",
+   "x": 59,
+   "y": 258,
+   "w": 126,
+   "h": 90
+  },
+  {
+   "name": "pad_drum_6",
+   "file": "sprites/pad_drum_6.png",
+   "x": 102,
+   "y": 258,
+   "w": 83,
+   "h": 90
+  },
+  {
+   "name": "pad_drum_7",
+   "file": "sprites/pad_drum_7.png",
+   "x": 145,
+   "y": 258,
+   "w": 45,
+   "h": 90
+  },
+  {
+   "name": "pad_fx_0",
+   "file": "sprites/pad_fx_0.png",
+   "x": 404,
+   "y": 306,
+   "w": 51,
+   "h": 21
+  },
+  {
+   "name": "pad_fx_1",
+   "file": "sprites/pad_fx_1.png",
+   "x": 453,
+   "y": 306,
+   "w": 52,
+   "h": 21
+  },
+  {
+   "name": "pad_fx_2",
+   "file": "sprites/pad_fx_2.png",
+   "x": 503,
+   "y": 306,
+   "w": 52,
+   "h": 21
+  },
+  {
+   "name": "pad_fx_3",
+   "file": "sprites/pad_fx_3.png",
+   "x": 553,
+   "y": 305,
+   "w": 51,
+   "h": 23
+  },
+  {
+   "name": "pad_fx_4",
+   "file": "sprites/pad_fx_4.png",
+   "x": 403,
+   "y": 328,
+   "w": 52,
+   "h": 21
+  },
+  {
+   "name": "pad_fx_5",
+   "file": "sprites/pad_fx_5.png",
+   "x": 453,
+   "y": 328,
+   "w": 52,
+   "h": 21
+  },
+  {
+   "name": "pad_fx_6",
+   "file": "sprites/pad_fx_6.png",
+   "x": 503,
+   "y": 328,
+   "w": 52,
+   "h": 21
+  },
+  {
+   "name": "pad_fx_7",
+   "file": "sprites/pad_fx_7.png",
+   "x": 553,
+   "y": 327,
+   "w": 51,
+   "h": 22
+  },
+  {
+   "name": "rec",
+   "file": "sprites/rec.png",
+   "x": 246,
+   "y": 328,
+   "w": 3,
+   "h": 3
+  },
+  {
+   "name": "speed_1",
+   "file": "sprites/speed_1.png",
+   "x": 580,
+   "y": 271,
+   "w": 7,
+   "h": 14
+  },
+  {
+   "name": "speed_2",
+   "file": "sprites/speed_2.png",
+   "x": 580,
+   "y": 273,
+   "w": 9,
+   "h": 10
+  },
+  {
+   "name": "speed_3",
+   "file": "sprites/speed_3.png",
+   "x": 580,
+   "y": 273,
+   "w": 7,
+   "h": 10
+  },
+  {
+   "name": "speed_4",
+   "file": "sprites/speed_4.png",
+   "x": 580,
+   "y": 271,
+   "w": 7,
+   "h": 14
+  },
+  {
+   "name": "track_0_2",
+   "file": "sprites/track_0_2.png",
+   "x": 277,
+   "y": 195,
+   "w": 3,
+   "h": 4
+  },
+  {
+   "name": "track_0_3",
+   "file": "sprites/track_0_3.png",
+   "x": 277,
+   "y": 195,
+   "w": 3,
+   "h": 4
+  },
+  {
+   "name": "track_0_4",
+   "file": "sprites/track_0_4.png",
+   "x": 277,
+   "y": 195,
+   "w": 3,
+   "h": 5
+  },
+  {
+   "name": "track_0_5",
+   "file": "sprites/track_0_5.png",
+   "x": 277,
+   "y": 195,
+   "w": 3,
+   "h": 5
+  },
+  {
+   "name": "track_0_6",
+   "file": "sprites/track_0_6.png",
+   "x": 277,
+   "y": 195,
+   "w": 3,
+   "h": 4
+  },
+  {
+   "name": "track_0_7",
+   "file": "sprites/track_0_7.png",
+   "x": 277,
+   "y": 195,
+   "w": 3,
+   "h": 5
+  },
+  {
+   "name": "track_0_8",
+   "file": "sprites/track_0_8.png",
+   "x": 277,
+   "y": 195,
+   "w": 3,
+   "h": 4
+  },
+  {
+   "name": "track_0_9",
+   "file": "sprites/track_0_9.png",
+   "x": 277,
+   "y": 195,
+   "w": 3,
+   "h": 5
+  },
+  {
+   "name": "track_1_2",
+   "file": "sprites/track_1_2.png",
+   "x": 429,
+   "y": 195,
+   "w": 3,
+   "h": 4
+  },
+  {
+   "name": "track_1_3",
+   "file": "sprites/track_1_3.png",
+   "x": 429,
+   "y": 195,
+   "w": 3,
+   "h": 4
+  },
+  {
+   "name": "track_1_4",
+   "file": "sprites/track_1_4.png",
+   "x": 429,
+   "y": 195,
+   "w": 3,
+   "h": 5
+  },
+  {
+   "name": "track_1_5",
+   "file": "sprites/track_1_5.png",
+   "x": 429,
+   "y": 195,
+   "w": 3,
+   "h": 5
+  },
+  {
+   "name": "track_1_6",
+   "file": "sprites/track_1_6.png",
+   "x": 429,
+   "y": 195,
+   "w": 3,
+   "h": 4
+  },
+  {
+   "name": "track_1_7",
+   "file": "sprites/track_1_7.png",
+   "x": 429,
+   "y": 195,
+   "w": 3,
+   "h": 5
+  },
+  {
+   "name": "track_1_8",
+   "file": "sprites/track_1_8.png",
+   "x": 429,
+   "y": 195,
+   "w": 3,
+   "h": 4
+  },
+  {
+   "name": "track_1_9",
+   "file": "sprites/track_1_9.png",
+   "x": 429,
+   "y": 195,
+   "w": 3,
+   "h": 5
+  }
+ ],
+ "controls": [
+  {
+   "id": "disc_A",
+   "x": 29,
+   "y": 46,
+   "w": 150,
+   "h": 150,
+   "name": "Disc Scratch",
+   "mod": "Disc Scratch on the left disc (the mod's vynils[1])"
+  },
+  {
+   "id": "disc_B",
+   "x": 549,
+   "y": 46,
+   "w": 150,
+   "h": 150,
+   "name": "Disc Scratch (between records)",
+   "mod": "Disc Scratch on the right disc (the mod's vynils[2]); deck B shows a bare mat, see the handoff"
+  },
+  {
+   "id": "drum_0",
+   "x": 18,
+   "y": 274,
+   "w": 41,
+   "h": 35,
+   "name": "Kick",
+   "mod": "drum pad: Kick (X records a loop)"
+  },
+  {
+   "id": "drum_1",
+   "x": 61,
+   "y": 274,
+   "w": 41,
+   "h": 35,
+   "name": "Electric Kick",
+   "mod": "drum pad: Electric Kick (X records a loop)"
+  },
+  {
+   "id": "drum_2",
+   "x": 104,
+   "y": 274,
+   "w": 41,
+   "h": 35,
+   "name": "Safari Kick",
+   "mod": "drum pad: Safari Kick (X records a loop)"
+  },
+  {
+   "id": "drum_3",
+   "x": 147,
+   "y": 274,
+   "w": 41,
+   "h": 35,
+   "name": "Snare",
+   "mod": "drum pad: Snare (X records a loop)"
+  },
+  {
+   "id": "drum_4",
+   "x": 18,
+   "y": 311,
+   "w": 41,
+   "h": 35,
+   "name": "Electric Snare",
+   "mod": "drum pad: Electric Snare (X records a loop)"
+  },
+  {
+   "id": "drum_5",
+   "x": 61,
+   "y": 311,
+   "w": 41,
+   "h": 35,
+   "name": "Snap",
+   "mod": "drum pad: Snap (X records a loop)"
+  },
+  {
+   "id": "drum_6",
+   "x": 104,
+   "y": 311,
+   "w": 41,
+   "h": 35,
+   "name": "Clap",
+   "mod": "drum pad: Clap (X records a loop)"
+  },
+  {
+   "id": "drum_7",
+   "x": 147,
+   "y": 311,
+   "w": 41,
+   "h": 35,
+   "name": "Open Hat",
+   "mod": "drum pad: Open Hat (X records a loop)"
+  },
+  {
+   "id": "bank_A",
+   "x": 260,
+   "y": 276,
+   "w": 26,
+   "h": 7,
+   "name": "Loop A in the chosen mode",
+   "mod": "the mod's small loop key A of the mode last switched on (Drumbeats has A to C only)"
+  },
+  {
+   "id": "bank_B",
+   "x": 292,
+   "y": 276,
+   "w": 26,
+   "h": 7,
+   "name": "Loop B in the chosen mode",
+   "mod": "the mod's small loop key B of the mode last switched on (Drumbeats has A to C only)"
+  },
+  {
+   "id": "bank_C",
+   "x": 324,
+   "y": 276,
+   "w": 26,
+   "h": 7,
+   "name": "Loop C in the chosen mode",
+   "mod": "the mod's small loop key C of the mode last switched on (Drumbeats has A to C only)"
+  },
+  {
+   "id": "bank_D",
+   "x": 356,
+   "y": 276,
+   "w": 26,
+   "h": 7,
+   "name": "Loop D in the chosen mode",
+   "mod": "the mod's small loop key D of the mode last switched on (Drumbeats has A to C only)"
+  },
+  {
+   "id": "mode_0",
+   "x": 260,
+   "y": 293,
+   "w": 26,
+   "h": 13,
+   "name": "Loop Mode 1 (Requires Music 2)",
+   "mod": "the mod's loop switch 1: Drumbeats on or off (Requires Music 2)"
+  },
+  {
+   "id": "mode_1",
+   "x": 292,
+   "y": 293,
+   "w": 26,
+   "h": 13,
+   "name": "Loop Mode 2 (Requires Music 4)",
+   "mod": "the mod's loop switch 2: Dreamscape on or off (Requires Music 4)"
+  },
+  {
+   "id": "mode_2",
+   "x": 324,
+   "y": 293,
+   "w": 26,
+   "h": 13,
+   "name": "Loop Mode 3 (Requires Music 6)",
+   "mod": "the mod's loop switch 3: Electrobeats on or off (Requires Music 6)"
+  },
+  {
+   "id": "mode_3",
+   "x": 356,
+   "y": 293,
+   "w": 26,
+   "h": 13,
+   "name": "Loop Mode 4 (Requires Music 8)",
+   "mod": "the mod's loop switch 4: Lofi on or off (Requires Music 8)"
+  },
+  {
+   "id": "stop_loop",
+   "x": 260,
+   "y": 328,
+   "w": 26,
+   "h": 12,
+   "name": "Stop Loop",
+   "mod": "Stop Loop"
+  },
+  {
+   "id": "custom_loop",
+   "x": 292,
+   "y": 328,
+   "w": 26,
+   "h": 12,
+   "name": "Custom Loop",
+   "mod": "Custom Loop"
+  },
+  {
+   "id": "rec_loop",
+   "x": 212,
+   "y": 326,
+   "w": 40,
+   "h": 14,
+   "name": "Record Loop (Requires Music 5)",
+   "mod": "Record Loop (Requires Music 5)"
+  },
+  {
+   "id": "speed_down",
+   "x": 406,
+   "y": 288,
+   "w": 13,
+   "h": 9,
+   "name": "Slow down",
+   "mod": "the mod's slow down arrow"
+  },
+  {
+   "id": "speed_up",
+   "x": 421,
+   "y": 288,
+   "w": 13,
+   "h": 9,
+   "name": "Speed up",
+   "mod": "the mod's speed up arrow (speed 0 to 4)"
+  },
+  {
+   "id": "fx_0",
+   "x": 406,
+   "y": 308,
+   "w": 46,
+   "h": 18,
+   "name": "Rewind",
+   "mod": "effects pad: Rewind (X records a loop)"
+  },
+  {
+   "id": "fx_1",
+   "x": 456,
+   "y": 308,
+   "w": 46,
+   "h": 18,
+   "name": "Woosh",
+   "mod": "effects pad: Woosh (X records a loop)"
+  },
+  {
+   "id": "fx_2",
+   "x": 506,
+   "y": 308,
+   "w": 46,
+   "h": 18,
+   "name": "Impact",
+   "mod": "effects pad: Impact (X records a loop)"
+  },
+  {
+   "id": "fx_3",
+   "x": 556,
+   "y": 308,
+   "w": 46,
+   "h": 18,
+   "name": "Crowd",
+   "mod": "effects pad: Crowd (X records a loop)"
+  },
+  {
+   "id": "fx_4",
+   "x": 406,
+   "y": 329,
+   "w": 46,
+   "h": 18,
+   "name": "War",
+   "mod": "effects pad: War (X records a loop)"
+  },
+  {
+   "id": "fx_5",
+   "x": 456,
+   "y": 329,
+   "w": 46,
+   "h": 18,
+   "name": "Synth",
+   "mod": "effects pad: Synth (X records a loop)"
+  },
+  {
+   "id": "fx_6",
+   "x": 506,
+   "y": 329,
+   "w": 46,
+   "h": 18,
+   "name": "Airhorn",
+   "mod": "effects pad: Airhorn (X records a loop)"
+  },
+  {
+   "id": "fx_7",
+   "x": 556,
+   "y": 329,
+   "w": 46,
+   "h": 18,
+   "name": "Sirens",
+   "mod": "effects pad: Sirens (X records a loop)"
+  },
+  {
+   "id": "light_0",
+   "x": 638,
+   "y": 271,
+   "w": 16,
+   "h": 22,
+   "name": "Light Scheme 1",
+   "mod": "the mod's light switch 1 (Light Scheme 1: off); red lamps without a Disco Floor"
+  },
+  {
+   "id": "light_1",
+   "x": 683,
+   "y": 271,
+   "w": 16,
+   "h": 22,
+   "name": "Light Scheme 2",
+   "mod": "the mod's light switch 2 (Light Scheme 2: disco); red lamps without a Disco Floor"
+  },
+  {
+   "id": "light_2",
+   "x": 728,
+   "y": 271,
+   "w": 16,
+   "h": 22,
+   "name": "Light Scheme 3",
+   "mod": "the mod's light switch 3 (Light Scheme 3: jazz); red lamps without a Disco Floor"
+  },
+  {
+   "id": "light_3",
+   "x": 638,
+   "y": 315,
+   "w": 16,
+   "h": 22,
+   "name": "Light Scheme 4",
+   "mod": "the mod's light switch 4 (Light Scheme 4: electronic 1); red lamps without a Disco Floor"
+  },
+  {
+   "id": "light_4",
+   "x": 683,
+   "y": 315,
+   "w": 16,
+   "h": 22,
+   "name": "Light Scheme 5",
+   "mod": "the mod's light switch 5 (Light Scheme 5: electronic 2); red lamps without a Disco Floor"
+  },
+  {
+   "id": "light_5",
+   "x": 728,
+   "y": 315,
+   "w": 16,
+   "h": 22,
+   "name": "Light Scheme 6",
+   "mod": "the mod's light switch 6 (Light Scheme 6: electronic 3); red lamps without a Disco Floor"
+  },
+  {
+   "id": "track_0_prev",
+   "x": 260,
+   "y": 216,
+   "w": 10,
+   "h": 8,
+   "name": "Change the song",
+   "mod": "the mod's song arrow (Change the song)"
+  },
+  {
+   "id": "track_0_next",
+   "x": 272,
+   "y": 216,
+   "w": 10,
+   "h": 8,
+   "name": "Change the song",
+   "mod": "the mod's song arrow (Change the song)"
+  },
+  {
+   "id": "track_1_prev",
+   "x": 412,
+   "y": 216,
+   "w": 10,
+   "h": 8,
+   "name": "Change the song",
+   "mod": "the mod's song arrow (Change the song)"
+  },
+  {
+   "id": "track_1_next",
+   "x": 424,
+   "y": 216,
+   "w": 10,
+   "h": 8,
+   "name": "Change the song",
+   "mod": "the mod's song arrow (Change the song)"
+  }
+ ],
+ "loop_modes": [
+  "DRUMS",
+  "DREAM",
+  "ELECTRO",
+  "LOFI"
+ ],
+ "loop_keys": [
+  "ABC",
+  "ABCD",
+  "ABCD",
+  "ABCD"
+ ],
+ "note": "1x pixels; draw at a whole multiple with nearest filtering. Sprites sit over the base at x, y."
+}
