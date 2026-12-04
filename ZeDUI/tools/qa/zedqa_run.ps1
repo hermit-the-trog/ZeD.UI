@@ -1106,6 +1106,10 @@ $staged = @(Get-ChildItem -Path "$($env:USERPROFILE.Replace('\','/'))/Zomboid/Wo
     Where-Object { Select-String -LiteralPath $_.FullName -Pattern '^\s*id=ZeD_UI\s*$' -Quiet -ErrorAction SilentlyContinue } |
     ForEach-Object { $_.FullName -replace '[\\/]mods[\\/].*$', '' } | Select-Object -Unique)
 if ($env:ZEDQA_ZDIR) { $staged = @() }   # (a separate game folder never reads the real Workshop folder)
+# (Dec 4 2026, QA: nor does a -nosteam game, which every launch here is with ZEDQA_NOSTEAM set: with the 1.0.18 stage in
+# Workshop/ZeD-GUI-Unstable, that day's -nosteam runs loaded Zomboid/mods/ZeD-UI/42 (console.txt) and ran its QA
+# bridge, which the stage leaves out)
+if ($env:ZEDQA_NOSTEAM -and -not $StagedCopy) { $staged = @() }
 if ($staged.Count -gt 0 -and $StagedCopy) {
     # -StagedCopy (release_check.ps1 -Staged): run against the staged copy on purpose; it needs the bridge put in for the run
     foreach ($folder in $staged) {

@@ -360,6 +360,10 @@ after(500, function()
     pcall(function() local w = H.charWin(); if H.up(w) then ZeD_CharacterWindow.toggle(0) end end)
     pcall(function() local w = H.worldWin(); if H.up(w) then ZeD_WorldWindow.toggle(0) end end)
     H.speed(1)
+    -- (Dec 4 2026: rt_kit.lua holds the HUD up for the release test's scripts; this test lets that hold go for its run
+    -- and puts it back at the end)
+    S.kitHold = HF._holds and HF._holds["qa_rt"] == true
+    pcall(HF.hold, "qa_rt", false)
     -- (the wakes and the faded draws, heard through the module's own table)
     S.realWake, S.realRun = HF.wake, HF.run
     HF.wake = function(q, w)
@@ -1063,6 +1067,7 @@ after(1500, function()
     pcall(function() if S.onFill then Events.OnFillWorldObjectContextMenu.Remove(S.onFill) end end)
     if HF and S.realWake then HF.wake = S.realWake end
     if HF and S.realRun then HF.run = S.realRun end
+    if HF and S.kitHold then pcall(HF.hold, "qa_rt", true) end
     pcall(function() if S.locked then ZeD.Input.Detector.setLockedMode(nil) end end)
     if S.thirst0 then H.stat(CharacterStat.THIRST, S.thirst0) end
     if S.god0 ~= nil then H.god(S.god0) end
