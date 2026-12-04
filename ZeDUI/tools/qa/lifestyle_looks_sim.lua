@@ -284,6 +284,29 @@ local kb = B.key(WIN)
 B.onClick(WIN, zs[2].x + 1, zs[2].y + 1)
 bframe()
 check("a click on the fold shuts it, the key moves", WIN._lkb.open == false and B.key(WIN) ~= kb)
+-- (QA's sighting a: the fold opened below the view) a short view: opened, the page is asked to move down once
+local function bshort(top, vh)
+    TEXT, BTNS, ROWS = {}, {}, {}
+    B.height(WIN, 400)
+    B.draw(PANEL, WIN, 0, top, 408, 100, vh)
+end
+bshort(40, 80)
+check("shut: nothing asked", B.takeScroll(WIN) == nil)
+fo = B.focusables(WIN)
+fo[2].onActivate(WIN)
+bshort(40, 80)
+local ts = B.takeScroll(WIN)
+check("opened below the view: the page moves down, the fold's head kept in sight",
+    type(ts) == "number" and ts > 60 and ts <= WIN._lkb.L.about.y, ts)
+check("asked once", B.takeScroll(WIN) == nil)
+bshort(40, 80)
+check("drawn again: not asked again", B.takeScroll(WIN) == nil)
+fo[2].onActivate(WIN)
+fo[2].onActivate(WIN)
+bshort(-2000, 4000)
+check("opened in full view: nothing asked", B.takeScroll(WIN) == nil)
+fo[2].onActivate(WIN)
+bframe()
 
 -- the scores
 OVERLAYS = {}
@@ -452,6 +475,31 @@ else
     NOW = NOW + 2000; tick()
     check("the Character window closed: discarded", LK.mirror == nil and HV.hair == "Long")
     OPEN = true
+    -- (QA's sighting b: after Apply by pad it fell to the last trait) the pad lands on Beauty's Show scores
+    local LANDS = {}
+    ZeD.Input = { Focus = { focusByIdSoon = function(w, zone, id) LANDS[#LANDS + 1] = zone .. ":" .. id end } }
+    o = openMirror()
+    mframe()
+    local stops = {}
+    for _, e in ipairs(MS.focusables(WIN)) do stops[e.id] = e end
+    stops["lsm:apply"].onActivate(WIN)
+    check("Apply by pad: the pad lands on Show scores", LK.mirror == nil and LANDS[1] == "charTabContent:lsb:show", LANDS[1])
+    o = openMirror()
+    mframe()
+    stops = {}
+    for _, e in ipairs(MS.focusables(WIN)) do stops[e.id] = e end
+    SandboxVars.Text.DividerArt = false
+    stops["lsm:discard"].onActivate(WIN)
+    check("Discard by pad, no Beauty section: the photo", LK.mirror == nil and LANDS[2] == "charTabContent:identity:photo", LANDS[2])
+    SandboxVars.Text.DividerArt = true
+    o = openMirror()
+    mframe()
+    stops = {}
+    for _, e in ipairs(MS.focusables(WIN)) do stops[e.id] = e end
+    stops["lsm:fold:hair"].onActivate(WIN)
+    check("a fold by pad: the pad stays", #LANDS == 2)
+    pcall(LK.mirrorDiscard, o)
+    ZeD.Input = nil
     -- ZeD's safe mode: the mod's own window
     SAFE = true
     local o2 = LSMirrorMenu:new(0, 0, 450, 600, 0, {}, false, {}, {}, {})

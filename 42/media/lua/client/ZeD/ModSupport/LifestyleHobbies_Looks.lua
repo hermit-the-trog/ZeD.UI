@@ -312,13 +312,33 @@ function LK.beautyDraw(panel, win, x, top, w, viewY, viewH)
     Mo.drawCategoryRow(panel, ax, ay, a.w, tr("UI_ZeD_Beauty_About"), nil, s.open, ho)
     if ho.hover or ho.focus then help(win, tr("UI_ZeD_Beauty_HelpAbout")) end
     zone("about", ax, ay, a.w, a.h)
+    -- (QA, Dec 3 2026: the fold opened below the view) just opened and its foot out of view: the view moves down
+    -- to show it, the fold's head kept in sight; the Identity page does it on its next frame (takeScroll)
+    if s.reveal then
+        s.reveal = nil
+        local seen = viewY - top                     -- how far down the section the view's top is
+        if s.open and L.h - seen > viewH then
+            local t = math.min(L.about.y, L.h - viewH)
+            if t > seen then s.scrollTo = t end
+        end
+    end
 end
 
 local function toggleAbout(win)
     local s = bst(win)
     s.open = not s.open
+    s.reveal = s.open or nil
     s.L = nil
     sound()
+end
+
+-- once after the fold opened below the view: how far down the section the view's top goes
+function LK.beautyTakeScroll(win)
+    local s = win._lkb
+    local t = s and s.scrollTo
+    if not t then return nil end
+    s.scrollTo = nil
+    return t
 end
 
 function LK.beautyClick(win, x, y)
@@ -376,7 +396,7 @@ local function registerBeauty()
     pcall(require, "ZeD/IdentityTab")
     if not (ZeD.IdentityTab and ZeD.IdentityTab.addSection) then return end
     ZeD.IdentityTab.addSection({ id = "lsbeauty", order = 20, height = LK.beautyHeight, draw = LK.beautyDraw,
-        focusables = LK.beautyFocusables, onClick = LK.beautyClick, key = LK.beautyKey })
+        focusables = LK.beautyFocusables, onClick = LK.beautyClick, key = LK.beautyKey, takeScroll = LK.beautyTakeScroll })
 end
 registerBeauty()
 
@@ -930,10 +950,24 @@ function LK.mirrorFocusables(win)
     local out = {}
     for _, it in ipairs(L.items) do
         local item = it
+        local ends = it.id == "lsm:apply" or it.id == "lsm:discard"
         out[#out + 1] = { id = it.id, x = s.x + it.x, y = s.top + it.y, w = it.w, h = it.h, onFocus = noop,
-            onActivate = function(w) mAct(w or win, item) end }
+            onActivate = function(w)
+                mAct(w or win, item)
+                if ends then LK.landAfterMirror(w or win) end
+            end }
     end
     return out
+end
+
+--- Where the pad lands once Apply or Discard took the section away (QA, Dec 3 2026: it fell to the last trait at
+--- the page's foot): Beauty's Show scores, now where the section was, else the photo.
+function LK.landAfterMirror(win)
+    local Fo = ZeD.Input and ZeD.Input.Focus
+    if not (Fo and Fo.focusByIdSoon) then return end
+    local id = (LK.beautyOn() and LK.pnOf(win) == 0) and "lsb:show" or "identity:photo"
+    LK._landed = id
+    Fo.focusByIdSoon(win, "charTabContent", id)
 end
 
 function LK.mirrorKey(win)

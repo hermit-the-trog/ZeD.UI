@@ -36,7 +36,7 @@ ZeD.IdentityTab = ZeD.IdentityTab or {}   -- (a mod's support file may add its s
 --   height(win, w) -> px (0: not shown now), draw(panel, win, x, top, w, viewY, viewH),
 --   focusables(win) -> the controller's stops, onClick(win, x, y) -> true when the click was its own,
 --   key(win) -> a string that changes when its stops move, takeScroll(win) -> true once to be scrolled into
---   view }. All but id and height may be left out.
+--   view (a number: that many px down the section at the view's top) }. All but id and height may be left out.
 -- ============================================================================
 ZeD.IdentityTab._sections = ZeD.IdentityTab._sections or {}
 --- Add a section, or replace the one with the same id
@@ -1724,11 +1724,14 @@ function ZeD.IdentityTab.render(panel, win, x, y, w, h)
     if HB and HB.takeScroll and HB.takeScroll(win) and needsScroll then
         scroll:setScrollPos(math.min(1, zoneAH / math.max(1, totalContentH - scrollH)))
     end
-    -- (a section that asks once, takeScroll true: it into view, as the make-up jump above)
+    -- (a section that asks once, takeScroll true: its top into view, as the make-up jump above; a number: that
+    -- far down the section at the view's top)
     local secOff = zoneAH + zoneHH
     for _, s in ipairs(secs) do
-        if secCall(s.def, "takeScroll", win) == true and needsScroll then
-            scroll:setScrollPos(math.min(1, secOff / math.max(1, totalContentH - scrollH)))
+        local ts = secCall(s.def, "takeScroll", win)
+        if (ts == true or type(ts) == "number") and needsScroll then
+            local at = secOff + ((type(ts) == "number") and ts or 0)
+            scroll:setScrollPos(math.max(0, math.min(1, at / math.max(1, totalContentH - scrollH))))
         end
         secOff = secOff + s.h
     end
