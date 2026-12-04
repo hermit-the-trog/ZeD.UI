@@ -15,7 +15,10 @@ $Z = $(if ($env:ZEDQA_ZDIR) { $env:ZEDQA_ZDIR } else { "$($env:USERPROFILE)\Zomb
 $staged = @(Get-ChildItem -Path "$($env:USERPROFILE.Replace('\','/'))/Zomboid/Workshop/*/Contents/mods/*/42/mod.info", "$($env:USERPROFILE.Replace('\','/'))/Zomboid/Workshop/*/Contents/mods/*/common/mod.info", "$($env:USERPROFILE.Replace('\','/'))/Zomboid/Workshop/*/Contents/mods/*/mod.info" -ErrorAction SilentlyContinue |
     Where-Object { Select-String -LiteralPath $_.FullName -Pattern '^\s*id=ZeD_UI\s*$' -Quiet -ErrorAction SilentlyContinue } |
     ForEach-Object { $_.FullName -replace '[\\/]mods[\\/].*$', '' } | Select-Object -Unique)
-if ($staged.Count -gt 0 -and -not $env:ZEDQA_ZDIR) {
+# (Dec 4 2026, QA: not with -NoSteam either. Started with -nosteam the game reads no Workshop folder: with the 1.0.18
+# stage in Workshop/ZeD-GUI-Unstable, that day's -nosteam runs loaded Zomboid/mods/ZeD-UI/42 (console.txt) and ran its
+# QA bridge, which the stage leaves out)
+if ($staged.Count -gt 0 -and -not $env:ZEDQA_ZDIR -and -not $NoSteam) {
     foreach ($folder in $staged) { Write-Output "A Workshop staging copy of ZeD-UI is at $folder; the game would load it instead of the dev mod. Remove its Contents folder (stage it again right before an upload)." }
     exit 3
 }

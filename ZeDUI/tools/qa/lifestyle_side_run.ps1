@@ -11,8 +11,9 @@
     that stays open a minute after DONE. latestSave.ini, fontSize=3 and language=EN are put back.
         $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/lifestyle_side_run.ps1 [-Only van|zed] [-Width 1280 -Height 800] [-Popups]
     -Width and -Height run windowed at that size (the Deck: 1280x800); the reports then end _<w>x<h>.
+    -Mouse starts QA's real pointer (release_check_mouse.ps1) for the run: the HUD fade's pointer and click checks.
 #>
-param([string]$Only = "", [int]$Width = 0, [int]$Height = 0, [string]$Suffix = "", [switch]$Popups, [string]$Man = "", [string]$ManVan = "")   # -ManVan: the mod alone (ZeD off), that manifest (piece 6's before pictures: lifestyle_hobbies_van.txt); -Popups: with ZeD only, lifestyle_side.lua then lifestyle_popups.lua (punch 284 piece 2); -Man: with ZeD only, that manifest (piece 6: lifestyle_hobbies_zed.txt)
+param([string]$Only = "", [int]$Width = 0, [int]$Height = 0, [string]$Suffix = "", [switch]$Popups, [string]$Man = "", [string]$ManVan = "", [switch]$Mouse)   # -ManVan: the mod alone (ZeD off), that manifest (piece 6's before pictures: lifestyle_hobbies_van.txt); -Popups: with ZeD only, lifestyle_side.lua then lifestyle_popups.lua (punch 284 piece 2); -Man: with ZeD only, that manifest (piece 6: lifestyle_hobbies_zed.txt)
 $size = if ($Width -gt 0 -and $Height -gt 0) { @("-Mode", "windowed", "-Width", "$Width", "-Height", "$Height") } else { @("-Mode", "fullscreen4k") }
 $sfx = $(if ($Width -gt 0 -and $Height -gt 0) { "_${Width}x${Height}" } else { "" }) + $Suffix   # -Suffix _rerun keeps the first reports
 $Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"; $reg = "$Z\mods\ZeD-UI\ZeDUI\qa\regression"
@@ -39,6 +40,17 @@ $dog = Start-Job -ArgumentList "$Z\console.txt" -ScriptBlock {
             Stop-Process -Id $g.Id -Force; Start-Sleep 20
         }
     }
+}
+# (-Mouse, Dec 4 2026, the HUD fade: QA's real pointer, release_check_mouse.ps1, for the run; one copy watches each
+# place a script's files can land: Zomboid/mod_storage/zed_ui on 42.23, Zomboid/Lua before)
+$mouseDirs = @("$Z\mod_storage\zed_ui", "$Z\Lua")
+$mouseJobs = @()
+if ($Mouse) {
+    foreach ($d in $mouseDirs) {
+        Remove-Item "$d\zedqa_click.txt", "$d\zedqa_click_done.txt", "$d\zedqa_click_stop.txt" -EA SilentlyContinue
+        $mouseJobs += Start-Job -ArgumentList "$qa\release_check_mouse.ps1", $d -ScriptBlock { param($s, $d) & pwsh -NoProfile -File $s -MaxMinutes 120 -LuaDir $d 2>&1 }
+    }
+    "the real pointer's helper is on (two copies)"
 }
 $runs = @(
     @{ save = "ZeD-Shots-LsVan"; mods = @("ZeDQAShim", "LifestyleHobbies"); man = "lifestyle_side_van.txt"; tag = "van" },
@@ -80,7 +92,7 @@ try {
             Receive-Job $guard; Stop-Job $guard; Remove-Job $guard
             $l = ([IO.File]::ReadAllText("$Z\console.txt")) -replace "`0", ""
             "   loaded: " + [regex]::Match($l, "Loading WorldDictionary:[^\r\n]*").Value
-            [regex]::Matches($l, "ZEDQA ls[spalwjdb] [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(6) }
+            [regex]::Matches($l, "ZEDQA (ls[spalwjdbi]|hf) [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(6) }
             [regex]::Matches($l, "(?m)^.*(ERROR|Exception|attempted index)[^\r\n]*") | Select-Object -First 6 | ForEach-Object { "   ! " + $_.Value.Trim() }
         }
         finally {
@@ -92,6 +104,12 @@ try {
 }
 finally {
     Receive-Job $dog; Stop-Job $dog; Remove-Job $dog
+    if ($mouseJobs.Count -gt 0) {
+        foreach ($d in $mouseDirs) { Set-Content "$d\zedqa_click_stop.txt" "stop" -EA SilentlyContinue }
+        Start-Sleep 2
+        foreach ($j in $mouseJobs) { Receive-Job $j | Select-Object -Last 30 | ForEach-Object { "   mouse: $_" }; Stop-Job $j; Remove-Job $j }
+        foreach ($d in $mouseDirs) { Remove-Item "$d\zedqa_click_stop.txt", "$d\zedqa_click.txt", "$d\zedqa_click_done.txt" -EA SilentlyContinue }
+    }
     Copy-Item "$Z\zed_backups\latestSave_director_20261114.ini" "$Z\latestSave.ini" -Force
     $ini = "$Z\options.ini"; $t = [IO.File]::ReadAllText($ini)
     $t = [regex]::Replace($t, '(?m)^fontSize=.*$', 'fontSize=3'); $t = [regex]::Replace($t, '(?m)^language=.*$', 'language=EN')

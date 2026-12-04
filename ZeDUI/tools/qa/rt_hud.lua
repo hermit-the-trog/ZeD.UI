@@ -48,6 +48,13 @@
 --             falls back to the screen's bottom right corner; the guide bubble comes out of it where it stands
 --   more      the action bar's queue count; the watch's light; an item pinned from its own menu, and a fourth pin
 --             taking off the oldest with a note; the run button's hold crouching and standing (RunSneak's QA hook)
+-- (Dec 4 2026, QA: punch 285, the ledger's HUD fade rows closed here:)
+--   fade      ZeD_HudFade.lua: left alone the HUD stays up to 10 s and is gone a second later; faded the belt still lays
+--             out, its pieces draw through the fade and nothing takes the pointer; the inventory opening wakes it,
+--             open it holds it and the count starts at its close, a rolled-up window counts as closed; paused the
+--             count waits; a moodle coming on wakes it and one going away does not; a right-click menu wakes it and
+--             holds it, one with no right press does not; the pad's menu, the pad on the belt and a D-pad wheel wake
+--             it; the setting's four times, a change waking it; at the door, the hint strip fades and keeps its place
 -- Every surface: RT.bounds. Puts back: every option, the stats, hands, worn watch, the watch's saved spot, Messages,
 -- the guide's flag file and timings, search mode, the time, the character's spot, the hint uses file, the pins, the
 -- hotbar, the game speed, the mini-map. Things given are taken back.
@@ -1006,6 +1013,28 @@ Q.step(2, function()
     local belt = S.hud()
     if belt and belt._drawn then Q.check(y + hh <= belt:getY(), "hint: the strip sits above the belt") end
     RT.bounds(Q, "hint strip")
+    -- (Dec 4 2026, QA: punch 285, the strip fades with the HUD (the director, Dec 4 2026). The kit's hold is let go
+    -- for it and the time left alone stood in by HF.debugIdle; the fade's other checks are its own section below.)
+    if not S.HF then return end
+    pcall(S.HF.hold, "qa_rt", false)
+    S.hfSeeRuns(true)
+    S.hfIdle(11500)
+end)
+Q.step(3, function()
+    if not (S.door and S.hintOn and S.HF) then return end
+    local h = Z.HintStrip._huds[S.pn]
+    local w = 0
+    pcall(function() w = h:getWidth() end)
+    local seen = S.hfRuns and S.hfRuns["ZeD_HintStripHUD"] == true
+    Q.check(S.hfA() <= 0.01 and seen and h ~= nil and h._p ~= nil and w > 0,
+        "fade: faded, the hint strip draws nothing and keeps its place (its prerender still sizes it)",
+        "alpha " .. S.f2(S.hfA()) .. ", drawn faded " .. tostring(seen) .. ", hints " .. tostring(h and h._p ~= nil) .. ", width " .. tostring(w))
+    S.hfSeeRuns(false)
+    S.hfWake()
+    pcall(S.HF.hold, "qa_rt", true)
+end)
+Q.step(2, function()
+    if not (S.door and S.hintOn) then return end
     S.pause(true)
 end)
 -- paused: no strip (H.prompts asks the game's speed controls)
@@ -2027,6 +2056,422 @@ Q.step(1, function()
     S.putRs()
 end)
 
+-- ===================================================================== the HUD fades when left alone (punch 285)
+-- (Dec 4 2026, QA: the ledger's HUD fade rows, by Build's PASS measures (FEATURE_MAP.md, "HUD fade (punch 285)"). The
+-- kit holds the fade up for the whole release test (ZeD.HudFade.hold "qa_rt"); here the hold is let go, the setting
+-- put on 10 seconds, and HF.debugIdle stands in for the time left alone where that time is not itself the check. The
+-- count starting at a window's close and the pause are timed for real. The hint strip's fade is checked at the door
+-- (above). The pointer resting where the belt sits needs QA's real pointer: hud_fade.lua (hf), not here.
+-- Puts back: the setting, the kit's hold, God Mode and thirst, the input lock, menus, the wheel, the belt's pad, the
+-- windows, the speed, HF.run.)
+S.HF = Z.HudFade
+function S.f2(x) if type(x) ~= "number" then return tostring(x) end; return string.format("%.2f", x) end
+function S.hfA() local a = -1; pcall(function() a = S.HF.alpha(S.pn) end); return a end
+function S.hfLive() local v = nil; pcall(function() v = S.HF.live(S.pn) end); return v end
+function S.hfIdle(ms) pcall(S.HF.debugIdle, S.pn, ms) end
+function S.hfWake() pcall(S.HF.wake, S.pn, "qa") end
+function S.hfWhy() local w, t = nil, nil; pcall(function() w, t = S.HF.why(S.pn) end); return w, t end
+-- the last wake was this word, at or after t
+function S.hfWoke(t, word) local w, at = S.hfWhy(); return w == word and at ~= nil and at >= t end
+-- ms since the player's last use (the count's start)
+function S.hfAgo()
+    local st = S.HF and S.HF._st and S.HF._st[S.pn]
+    if not (st and st.last) then return nil end
+    return getTimestampMs() - st.last
+end
+function S.hfSecs() local v = nil; pcall(function() v = Z.Settings.hudFadeSeconds() end); return v end
+function S.hfPaused() local v = false; pcall(function() v = isGamePaused() end); return v and true or false end
+function S.hfMenus()
+    pcall(function() local v = getPlayerContextMenu(S.pn); local m = v and v._zedMenu; if m then m:close() end end)
+    pcall(function() local v = getPlayerContextMenu(S.pn); if v and v:getIsVisible() then v:closeAll() end end)
+end
+function S.hfMenuUp()
+    local up = false
+    pcall(function() local v = getPlayerContextMenu(S.pn); up = (v ~= nil and v:isAnyVisible()) or (v ~= nil and v._zedMenu ~= nil and v._zedMenu.open == true) end)
+    return up and true or false
+end
+-- the world's menu at x, y (the floor under the character), as a right-click in the world builds it
+function S.hfWorldMenu(x, y)
+    local objs = {}
+    pcall(function() local fl = S.p:getCurrentSquare():getFloor(); if fl then objs[1] = fl end end)
+    local ok, e = pcall(ISWorldObjectContextMenu.createMenu, S.pn, objs, x, y, false)
+    if not ok then Q.say("NOTE fade: the world menu builder threw: " .. tostring(e)) end
+end
+function S.hfConsumes(el)
+    local v = nil
+    pcall(function()
+        local j = rawget(el, "javaObject")
+        pcall(function() j = S.HF.realOf(j) or j end)
+        v = j:isConsumeMouseEvents()
+    end)
+    return v
+end
+-- HF.run heard: the pieces drawn while faded (S.hfRuns[Type])
+function S.hfSeeRuns(on)
+    if on then
+        if S.hfRealRun then return end
+        S.hfRuns = {}
+        S.hfRealRun = S.HF.run
+        S.HF.run = function(el, q, fn, ...)
+            if type(el) == "table" then
+                local a = 1
+                pcall(function() a = S.HF.alpha(q) end)
+                if a < 0.999 then
+                    local ty = "?"
+                    pcall(function() ty = tostring(el.Type) end)
+                    S.hfRuns[ty] = true
+                end
+            end
+            return S.hfRealRun(el, q, fn, ...)
+        end
+    elseif S.hfRealRun then
+        S.HF.run = S.hfRealRun
+        S.hfRealRun = nil
+    end
+end
+-- the lowest and highest alpha over ms of real time (S.hfLo, S.hfHi, from S.hfT0), then fn
+function S.hfWatch(ms, fn)
+    Q.step(1, function() S.hfT0, S.hfLo, S.hfHi = getTimestampMs(), 1, 0 end)
+    Q.waitFor(1, 100000, function()
+        local a = S.hfA()
+        if a < S.hfLo then S.hfLo = a end
+        if a > S.hfHi then S.hfHi = a end
+        return getTimestampMs() - S.hfT0 >= ms
+    end, fn)
+end
+function S.putFade()
+    if not S.back.fade then return end
+    S.back.fade = nil
+    S.hfSeeRuns(false)
+    S.hfMenus()
+    pcall(function() local hud = S.hud(); if hud and rawget(hud, "_gp") ~= nil then pcall(function() hud:_leavePad() end); hud._gp = nil end end)
+    pcall(Z.DpadWheels.close, S.pn)
+    if S.hfLocked and S.hfDet then pcall(S.hfDet.setLockedMode, nil); S.hfLocked = nil end
+    pcall(function() local w = RT.cw(); if w and w.windowShaded then w:setWindowShaded(false) end end)
+    pcall(function() S.p:getStats():set(CharacterStat.THIRST, S.hf.thirst or 0) end)
+    pcall(function() S.p:setGodMod(S.hf.god) end)
+    if S.paused then S.pause(false) end
+    S.setOpt(Z.Settings.hudFadeOption, S.hf.opt or 2)
+    S.hfWake()
+    pcall(S.HF.hold, "qa_rt", true)
+end
+Q.step(5, function()
+    if not (S.HF and type(S.HF.debugIdle) == "function" and type(S.HF.why) == "function" and Z.Settings.hudFadeOption) then
+        S.hfSkip = true
+        Q.skip("fade: the HUD fading when left alone", "ZeD.HudFade, its QA hooks or its setting are missing")
+        return
+    end
+    S.hf = { opt = S.opt(Z.Settings.hudFadeOption), god = S.p:isGodMod() }
+    pcall(function() S.hf.thirst = S.p:getStats():get(CharacterStat.THIRST) end)
+    S.back.fade = true
+    S.hfMenus()
+    RT.pairShut()
+    if S.paused then S.pause(false) end
+    S.setOpt(Z.Settings.hudFadeOption, 2)
+    pcall(S.HF.hold, "qa_rt", false)
+    S.hfWake()
+end)
+-- the setting: its four choices read as times, live; a change wakes the HUD
+Q.step(3, function()
+    if S.hfSkip then return end
+    local got = {}
+    for i = 1, 4 do
+        S.setOpt(Z.Settings.hudFadeOption, i)
+        got[i] = tostring(S.hfSecs())
+    end
+    S.setOpt(Z.Settings.hudFadeOption, 2)
+    Q.check(table.concat(got, ",") == "0,10,30,60", "fade setting: Off, 10 seconds, 30 seconds and 1 minute read 0, 10, 30 and 60 seconds", table.concat(got, ","))
+    S.hfIdle(12000)
+end)
+Q.step(2, function()
+    if S.hfSkip then return end
+    S.hfT = getTimestampMs()
+    S.hfA0 = S.hfA()
+    S.setOpt(Z.Settings.hudFadeOption, 3)
+end)
+Q.step(2, function()
+    if S.hfSkip then return end
+    Q.check(S.hfA0 <= 0.01 and S.hfWoke(S.hfT, "setting"), "fade setting: a change wakes the HUD", "faded " .. S.f2(S.hfA0) .. ", then why " .. tostring(S.hfWhy()))
+    S.setOpt(Z.Settings.hudFadeOption, 2)
+end)
+-- left alone: up to 10 s, then gone over a second (HF.debugIdle: as if left alone that long)
+Q.step(40, function()
+    if S.hfSkip then return end
+    S.hfY0 = nil
+    pcall(function() S.hfY0 = UIManager.getSpeedControls():getY() end)
+    S.hfIdle(9900)
+end)
+Q.step(1, function()
+    if S.hfSkip then return end
+    Q.check(S.hfA() >= 0.999, "fade: left alone 9.9 s the HUD is still up", "alpha " .. S.f2(S.hfA()))
+    S.hfIdle(10500)
+end)
+Q.step(1, function()
+    if S.hfSkip then return end
+    local a = S.hfA()
+    Q.check(a >= 0.4 and a <= 0.6, "fade: at 10.5 s it is half gone (it fades over a second)", "alpha " .. S.f2(a))
+    S.hfIdle(11500)
+    S.hfSeeRuns(true)
+end)
+-- faded: the pieces still lay out, nothing takes the pointer
+Q.step(3, function()
+    if S.hfSkip then return end
+    local hud = S.hud()
+    local y = nil
+    pcall(function() y = UIManager.getSpeedControls():getY() end)
+    Q.check(S.hfA() <= 0.01, "fade: at 11.5 s the HUD is gone", "alpha " .. S.f2(S.hfA()))
+    local drawn = hud ~= nil and (rawget(hud, "_drawn") or rawget(hud, "_keysDrawn")) and true or false
+    Q.check(drawn and S.hfRuns and S.hfRuns["ZeD_BeltHUD"] == true, "fade: faded, the belt still lays out and draws through the fade", "drawn " .. tostring(drawn) .. ", drawn faded " .. tostring(S.hfRuns and S.hfRuns["ZeD_BeltHUD"]))
+    Q.check(y ~= nil and y == S.hfY0, "fade: faded, the game's speed controls stay where ZeD keeps them", tostring(S.hfY0) .. " -> " .. tostring(y))
+    local miss = {}
+    for _, k in ipairs({ "ZeD_BeltHUD.prerender", "ZeD_Watch.prerender", "ZeD_Dashboard.prerender", "ZeD_MoodleLayer.prerender", "ZeD_ErrorNotice.prerender", "ZeD_HintStripHUD.prerender" }) do
+        if not (S.HF._wrapped and S.HF._wrapped[k] ~= nil) then miss[#miss + 1] = k end
+    end
+    Q.check(#miss == 0, "fade: the belt, watch, dashboard, moodles, Messages notice and hint strip all draw through the fade", (#miss == 0) and "all six wrapped" or table.concat(miss, " "))
+    local seen = {}
+    for k, _ in pairs(S.hfRuns or {}) do seen[#seen + 1] = k end
+    Q.say("NOTE fade: drawn faded this frame: " .. table.concat(seen, " "))
+    local slot = S.boxes("slot")[1]
+    local took = nil
+    if hud and slot then pcall(function() took = hud:onMouseDown(slot.x + math.floor(slot.w / 2), slot.y + math.floor(slot.h / 2)) end) end
+    Q.check(S.hfLive() == false, "fade: faded, the HUD takes no clicks", "live " .. tostring(S.hfLive()))
+    if slot then
+        Q.check(took ~= true, "fade: faded, a press on a belt slot is not taken (it goes to the world)", "handler " .. tostring(took))
+    else
+        Q.skip("fade: faded, a press on a belt slot", "the belt shows no slot")
+    end
+    Q.check(S.hfConsumes(hud) == false, "fade: faded, the belt lets the pointer through (the game's flag off)", "consumes " .. tostring(S.hfConsumes(hud)))
+    S.hfSeeRuns(false)
+end)
+-- the inventory: opening it wakes the HUD, open it holds it, the count starts at the close
+Q.step(2, function()
+    if S.hfSkip then return end
+    S.hfIdle(12000)
+end)
+Q.step(2, function()
+    if S.hfSkip then return end
+    S.hfA0 = S.hfA()
+    S.hfT = getTimestampMs()
+    RT.pairOpen()
+end)
+Q.waitFor(1, 300, function() return S.hfA() >= 0.999 end, function(ok)
+    if S.hfSkip then return end
+    local d = getTimestampMs() - S.hfT
+    Q.check(S.hfA0 <= 0.01 and ok and RT.isOpen() and S.hfWoke(S.hfT, "inventory") and d <= 1300, "fade: opening the inventory brings the HUD back",
+        "faded " .. S.f2(S.hfA0) .. ", open " .. tostring(RT.isOpen()) .. ", why " .. tostring(S.hfWhy()) .. ", up after " .. d .. " ms")
+end)
+S.hfWatch(12000, function()
+    if S.hfSkip then return end
+    Q.check(S.hfLo >= 0.999 and S.hfWoke(S.hfT0, "inventory"), "fade: an open inventory holds the HUD up (12 s, past the 10 s mark)", "lowest alpha " .. S.f2(S.hfLo) .. ", why " .. tostring(S.hfWhy()))
+    RT.pairShut()
+    S.hfT = getTimestampMs()
+end)
+Q.step(2, function()
+    if S.hfSkip then return end
+    local ago = S.hfAgo()
+    Q.check(not RT.isOpen() and ago ~= nil and ago <= 400 and S.hfA() >= 0.999, "fade: closed, the count starts at the close", "open " .. tostring(RT.isOpen()) .. ", last use " .. tostring(ago) .. " ms ago")
+end)
+Q.waitMs(9000)
+Q.step(1, function()
+    if S.hfSkip then return end
+    Q.check(S.hfA() >= 0.999, "fade: closed, still up 9 s after the close", "alpha " .. S.f2(S.hfA()))
+end)
+Q.waitFor(1, 600, function() return S.hfA() <= 0.01 end, function(ok)
+    if S.hfSkip then return end
+    local d = getTimestampMs() - S.hfT
+    Q.check(ok and d >= 10500 and d <= 11700, "fade: closed, it is gone 11 s after the close", "after " .. d .. " ms")
+end)
+-- a rolled-up window counts as closed
+Q.step(2, function()
+    if S.hfSkip then return end
+    pcall(ZeD_CharacterWindow.toggle, S.pn)
+end)
+Q.step(20, function()
+    if S.hfSkip then return end
+    local w = RT.cw()
+    local up = false
+    pcall(function() up = w:getIsVisible() end)
+    if not (w and up and w.setWindowShaded) then S.hfNoShade = true; Q.skip("fade: a rolled-up window", "no Character window or no roll-up"); return end
+    pcall(function() w:setWindowShaded(true) end)
+end)
+Q.step(5, function()
+    if S.hfSkip or S.hfNoShade then return end
+    S.hfIdle(12000)
+    S.hfT = getTimestampMs()
+end)
+S.hfWatch(1500, function()
+    if S.hfSkip or S.hfNoShade then return end
+    local w = RT.cw()
+    Q.check(w ~= nil and w.windowShaded == true and S.hfHi <= 0.01 and not S.hfWoke(S.hfT, "inventory"), "fade: a rolled-up window counts as closed (it does not hold the HUD)",
+        "rolled " .. tostring(w and w.windowShaded) .. ", highest alpha " .. S.f2(S.hfHi) .. ", why " .. tostring(S.hfWhy()))
+    pcall(function() w:setWindowShaded(false) end)
+    pcall(ZeD_CharacterWindow.toggle, S.pn)
+end)
+-- paused, the count waits
+Q.step(10, function()
+    if S.hfSkip then return end
+    if RT.isOpen() then RT.pairShut() end
+    S.hfWake()
+end)
+Q.step(40, function()
+    if S.hfSkip then return end
+    S.hfIdle(8000)
+    S.pause(true)
+end)
+S.hfWatch(4000, function()
+    if S.hfSkip then return end
+    Q.check(S.hfPaused() and S.hfLo >= 0.999, "fade: paused, the count waits (8 s left alone, then paused 4 s: still up)", "paused " .. tostring(S.hfPaused()) .. ", lowest alpha " .. S.f2(S.hfLo))
+    S.pause(false)
+    S.hfT = getTimestampMs()
+end)
+Q.waitMs(1000)
+Q.step(1, function()
+    if S.hfSkip then return end
+    Q.check(S.hfA() >= 0.999, "fade: played again, still up a second on (the paused time did not count)", "alpha " .. S.f2(S.hfA()))
+end)
+Q.waitFor(1, 600, function() return S.hfA() <= 0.01 end, function(ok)
+    if S.hfSkip then return end
+    local d = getTimestampMs() - S.hfT
+    Q.check(ok and d >= 2500 and d <= 3800, "fade: then the rest of the time runs: gone about 3 s after playing again", "after " .. d .. " ms")
+end)
+Q.step(2, function()
+    if S.hfSkip then return end
+    S.hfIdle(12000)
+    S.pause(true)
+end)
+S.hfWatch(1500, function()
+    if S.hfSkip then return end
+    Q.check(S.hfPaused() and S.hfHi <= 0.01, "fade: paused while faded, it stays faded", "paused " .. tostring(S.hfPaused()) .. ", highest alpha " .. S.f2(S.hfHi))
+    S.pause(false)
+end)
+-- a moodle coming on wakes it, one going away does not (God Mode off for these seconds: the game puts a god's needs
+-- back to none on every update)
+Q.step(5, function()
+    if S.hfSkip then return end
+    S.hfIdle(12000)
+    pcall(function() S.p:setGodMod(false) end)
+    S.hfT = getTimestampMs()
+    pcall(function() S.p:getStats():set(CharacterStat.THIRST, 0.3) end)
+end)
+Q.waitFor(2, 900, function() return S.hfWoke(S.hfT, "moodle") end, function(ok)
+    if S.hfSkip then return end
+    Q.check(ok, "fade: a moodle coming on (Thirst) brings the HUD back", "why " .. tostring(S.hfWhy()) .. " after " .. (getTimestampMs() - S.hfT) .. " ms")
+    S.hfT2 = getTimestampMs()
+end)
+Q.waitFor(1, 300, function() return S.hfA() >= 0.999 end, function(ok)
+    if S.hfSkip then return end
+    local d = getTimestampMs() - S.hfT2
+    Q.check(ok and d <= 1200, "fade: woken, it is back up within about a second", d .. " ms")
+end)
+Q.step(30, function()
+    if S.hfSkip then return end
+    S.hfIdle(12000)
+    S.hfT = getTimestampMs()
+    pcall(function() S.p:getStats():set(CharacterStat.THIRST, 0) end)
+    pcall(function() S.p:setGodMod(S.hf.god) end)
+end)
+S.hfWatch(3000, function()
+    if S.hfSkip then return end
+    Q.check(not S.hfWoke(S.hfT, "moodle") and S.hfHi <= 0.01, "fade: a moodle going away does not wake it", "why " .. tostring(S.hfWhy()) .. ", highest alpha " .. S.f2(S.hfHi))
+end)
+-- a right-click menu (a right press first, as ZeD_MouseTick hands it over) wakes it and holds it while open; a menu with
+-- no right press (a held hotbar key's slot list) does not; the pad's menu wakes it
+Q.step(5, function()
+    if S.hfSkip then return end
+    S.hfDet = ZeD.Input and ZeD.Input.Detector
+    if S.hfDet and S.hfDet.setLockedMode then S.hfDet.setLockedMode("kbm"); S.hfLocked = true end
+    S.hfIdle(12000)
+end)
+Q.step(2, function()
+    if S.hfSkip then return end
+    S.hfT = getTimestampMs()
+    S.hfX, S.hfY = math.floor(S.sw / 2), math.floor(S.sh / 3)
+    pcall(S.HF.press, 1, S.hfX, S.hfY)
+    S.hfWorldMenu(S.hfX, S.hfY)
+end)
+Q.waitFor(1, 300, function() return S.hfA() >= 0.999 end, function(ok)
+    if S.hfSkip then return end
+    local d = getTimestampMs() - S.hfT
+    Q.check(ok and S.hfMenuUp() and S.hfWoke(S.hfT, "menu") and d <= 1300, "fade: a right-click menu brings the HUD back", "menu up " .. tostring(S.hfMenuUp()) .. ", why " .. tostring(S.hfWhy()) .. ", up after " .. d .. " ms")
+end)
+S.hfWatch(1500, function()
+    if S.hfSkip then return end
+    local ago = S.hfAgo()
+    Q.check(S.hfMenuUp() and S.hfLo >= 0.999 and ago ~= nil and ago <= 300, "fade: held while the menu is open", "menu up " .. tostring(S.hfMenuUp()) .. ", lowest alpha " .. S.f2(S.hfLo) .. ", last use " .. tostring(ago) .. " ms ago")
+    S.hfMenus()
+end)
+Q.waitMs(1700)
+Q.step(1, function()
+    if S.hfSkip then return end
+    S.hfIdle(12000)
+    S.hfT = getTimestampMs()
+    S.hfWorldMenu(S.hfX, S.hfY)
+end)
+S.hfWatch(800, function()
+    if S.hfSkip then return end
+    Q.check(not S.hfWoke(S.hfT, "menu") and S.hfHi <= 0.01, "fade: a menu with no right press (a held hotbar key's slot list) does not wake it", "menu up " .. tostring(S.hfMenuUp()) .. ", why " .. tostring(S.hfWhy()) .. ", highest alpha " .. S.f2(S.hfHi))
+    S.hfMenus()
+end)
+Q.step(5, function()
+    if S.hfSkip then return end
+    if not S.hfLocked then S.hfNoPad = true; Q.skip("fade: the pad's menu", "no input lock to set"); return end
+    S.hfDet.setLockedMode("gamepad")
+    S.hfIdle(12000)
+end)
+Q.step(2, function()
+    if S.hfSkip or S.hfNoPad then return end
+    S.hfT = getTimestampMs()
+    S.hfWorldMenu(S.hfX, S.hfY)
+end)
+Q.waitFor(2, 300, function() return S.hfWoke(S.hfT, "menu") end, function(ok)
+    if S.hfSkip or S.hfNoPad then return end
+    Q.check(ok, "fade: a menu opened on the pad brings the HUD back", "why " .. tostring(S.hfWhy()))
+    S.hfMenus()
+    S.hfDet.setLockedMode(nil)
+    S.hfLocked = nil
+end)
+-- a controller: the pad on the belt (B.focus) and a D-pad wheel wake it and hold it
+Q.step(5, function()
+    if S.hfSkip then return end
+    S.hfIdle(12000)
+    S.hfT = getTimestampMs()
+    local ok, e = pcall(Z.Belt.focus, S.pn)
+    if not ok then Q.say("NOTE fade: B.focus threw: " .. tostring(e)) end
+end)
+Q.waitFor(2, 300, function() return S.hfA() >= 0.999 end, function(ok)
+    if S.hfSkip then return end
+    local hud = S.hud()
+    Q.check(ok and hud ~= nil and rawget(hud, "_gp") ~= nil and S.hfWoke(S.hfT, "belt"), "fade: the pad on the belt brings the HUD back", "pad on it " .. tostring(hud and rawget(hud, "_gp") ~= nil) .. ", why " .. tostring(S.hfWhy()))
+end)
+S.hfWatch(1500, function()
+    if S.hfSkip then return end
+    local hud = S.hud()
+    Q.check(S.hfLo >= 0.999 and S.hfWoke(S.hfT0, "belt"), "fade: held while the pad is on the belt", "lowest alpha " .. S.f2(S.hfLo) .. ", why " .. tostring(S.hfWhy()))
+    pcall(function() hud:_leavePad() end)
+    if hud and rawget(hud, "_gp") ~= nil then hud._gp = nil end
+    pcall(function() setJoypadFocus(S.pn, nil) end)
+end)
+Q.step(5, function()
+    if S.hfSkip then return end
+    S.hfIdle(12000)
+    S.hfT = getTimestampMs()
+    local ok, e = pcall(Z.DpadWheels.open, "up", { player = S.pn, id = -1 }, nil, false)
+    if not ok then Q.say("NOTE fade: the wheel threw: " .. tostring(e)) end
+end)
+Q.waitFor(2, 300, function() return S.hfA() >= 0.999 end, function(ok)
+    if S.hfSkip then return end
+    local DW = Z.DpadWheels
+    local on = DW ~= nil and DW.state ~= nil and DW.state[S.pn] ~= nil
+    Q.check(ok and on and S.hfWoke(S.hfT, "wheel"), "fade: a D-pad wheel open brings the HUD back", "wheel " .. tostring(on) .. ", why " .. tostring(S.hfWhy()))
+end)
+S.hfWatch(1500, function()
+    if S.hfSkip then return end
+    Q.check(S.hfLo >= 0.999 and S.hfWoke(S.hfT0, "wheel"), "fade: held while the wheel is open", "lowest alpha " .. S.f2(S.hfLo) .. ", why " .. tostring(S.hfWhy()))
+    pcall(Z.DpadWheels.close, S.pn)
+    pcall(function() local rm = getPlayerRadialMenu(S.pn); if rm and rm:isReallyVisible() then rm:undisplay() end end)
+end)
+Q.step(5, function() S.putFade() end)
+
 -- ===================================================================== put back
 Q.mark()
 Q.step(5, function()
@@ -2034,7 +2479,8 @@ Q.step(5, function()
     if S.paused then S.pause(false) end
     S.putRs(); S.putLamp(); S.putAway()
     S.putPrompts(); S.putBalloon(); S.putPins(); S.putMiniMap(); S.putRc(); S.putAttach(); S.putBeltStyle(); S.putAbStyle()
-    S.putHands(); S.putWatch(); S.putMoodles(); S.putHalo(); S.putGuide(); S.putHint(); S.putForage()
+    S.putHands(); S.putWatch(); S.putMoodles(); S.putHalo(); S.putGuide(); S.putHint(); S.putForage(); S.putFade()
+    if S.HF then S.hfSeeRuns(false); pcall(S.HF.hold, "qa_rt", true) end   -- (the kit's hold, whatever step stopped)
     pcall(function() S.p:setZ(S.home.z); S.p:setLastZ(S.home.z) end)
     S.moveTo(S.home.x, S.home.y)
     if S.pairWas then RT.pairOpen() else RT.pairShut() end
@@ -2043,5 +2489,9 @@ Q.step(10, function()
     Q.check(math.abs(S.p:getX() - S.home.x) < 0.01 and math.abs(S.p:getY() - S.home.y) < 0.01, "put back: the character where it started")
     if S.mood then Q.check(S.opt(Z.Settings.moodlePlaceOption) == (S.mood.opt or 1), "put back: the moodles' place") end
     if S.watch then Q.check(S.opt(Z.Settings.watchPlaceOption) == S.watch.opt, "put back: the watch's place") end
+    if S.hf then
+        Q.check(S.opt(Z.Settings.hudFadeOption) == (S.hf.opt or 2), "put back: the HUD fade setting")
+        Q.check(S.HF._holds and S.HF._holds["qa_rt"] == true, "put back: the kit's hold on the HUD fade")
+    end
 end)
 Q.start()

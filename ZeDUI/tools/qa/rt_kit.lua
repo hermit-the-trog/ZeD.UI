@@ -210,6 +210,11 @@ function RT.bounds(Q, label)
         (#bad == 0) and (seen .. " seen") or table.concat(bad, "; "))
 end
 
+-- (Dec 4 2026, QA: punch 285, the HUD fading when left alone. A script leaves the player "alone" for seconds between
+-- its steps, and a faded belt lets a press through to the world, so the kit holds the HUD up with Build's QA hook:
+-- while any ZeD.HudFade.hold is on, every player's HUD is woken every frame. rt_hud.lua lets it go for the fade's own
+-- checks and puts it back; hud_fade.lua lets it go for its whole run.)
+if ZeD and type(ZeD.HudFade) == "table" and type(ZeD.HudFade.hold) == "function" then pcall(ZeD.HudFade.hold, "qa_rt", true) end
 say("kit ready: player " .. tostring(RT.pn) .. ", screen " .. RT.core:getScreenWidth() .. "x" .. RT.core:getScreenHeight())
 -- (Nov 18 2026, the first run: a DONE printed while the chunk still loads comes before the bridge's "run #n ok=true"
 -- line, and the runner does not count it; so DONE waits for the next drawn frame)

@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/lifestyle_workbench_van.txt  (Dec 4 2026, QA): Lifestyle: Hobbies alone (ZeDQAShim's bridge, ZeD off), the
+# mod's own invention workbench windows for punch 284 piece 7's before pictures (lsi): Research, Production and the
+# question over another project. On Saves/Sandbox/ZeD-Shots-LsVan only (lifestyle_side_run.ps1 -ManVan
+# lifestyle_workbench_van.txt makes and deletes it).
+lifestyle_workbench.lua | lsi | timeout=240

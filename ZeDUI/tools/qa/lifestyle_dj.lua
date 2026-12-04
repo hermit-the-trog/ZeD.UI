@@ -10,6 +10,8 @@
 --      strip): the first D-pad lands on the Kick pad, the strip names it with the prompts A Press, X Loop record,
 --      B Close; the D-pad walks; A on the song arrow is the mod's click on it; A on a pad is its click; X on a left
 --      pad is its right click (records a loop), X elsewhere does nothing; B closes the deck.
+--   M. (Dec 4, 5162d1d11 and 496e185ef) The pad's mark is drawn on every control and none runs below the deck into
+--      the strip (the platters' boxes do); the hand's overlay pass runs on the deck; Close is named in the strip.
 --   E. When the playing stops, the deck goes.
 -- What it places it takes away. Pictures lsdz_NN_<what>.png. grep "ZEDQA lsd".
 local TAG = "lsd"
@@ -296,6 +298,77 @@ step(10, function()
     end
     check(moved, "P2. the D-pad walks: Right, Up, Up, Right", table.concat(names, " > "))
     shot("pad_walked")
+    if not d then check(false, "M. the deck is still up"); S.ok = false; return end
+    -- M. the pad's mark on every control (Dec 4, 5162d1d11 and 496e185ef): the box each mark is drawn in, caught as
+    -- the deck draws it, and the overlay pass the hand is drawn in
+    S.marks, S.overlays = {}, 0
+    S.markOrig, S.ovOrig = ZeD.Focus.mark, ZeD.Focus.drawOverlay
+    local mk, ov = S.markOrig, S.ovOrig
+    ZeD.Focus.mark = function(win, x, y, w, h, ...)
+        if win == d and S.markAt then S.marks[S.markAt] = { x = x, y = y, w = w, h = h } end
+        return mk(win, x, y, w, h, ...)
+    end
+    ZeD.Focus.drawOverlay = function(win, ...)
+        if win == d then S.overlays = S.overlays + 1 end
+        return ov(win, ...)
+    end
+    S.markAt, S.markTick = 1, 0
+    d._zedFoc = 1
+end)
+-- (each control for two frames: its mark is caught on a draw after the focus moved there)
+step(2, function()
+    if not S.ok then return end
+    local d = deck()
+    if not d then return end
+    S.markTick = S.markTick + 1
+    if S.markTick < 2 then return "wait" end
+    S.markTick = 0
+    if S.markAt < #S.st then
+        S.markAt = S.markAt + 1
+        d._zedFoc = S.markAt
+        return "wait"
+    end
+end)
+step(3, function()
+    if not S.ok then return end
+    local d = deck()
+    ZeD.Focus.mark, ZeD.Focus.drawOverlay = S.markOrig, S.ovOrig
+    S.markOrig, S.ovOrig, S.markAt = nil, nil, nil
+    if not d then check(false, "M. the deck is still up"); S.ok = false; return end
+    -- (the corners look draws px(3) and a hair outside its box, the ants px(2): the box ends that much above the strip)
+    local hair = (ZeD.T and ZeD.T.hair) or 1
+    local limit = DJ.DECK_H - px(3) - hair
+    local low, side, missing = {}, {}, {}
+    local dw = d:getWidth()
+    for i, s in ipairs(S.st) do
+        local m = S.marks[i]
+        local nm = (DJ.nameOf(s.el) or s.kind) .. " " .. i
+        if not m then
+            missing[#missing + 1] = nm
+        else
+            if m.y + m.h > limit + 0.5 then low[#low + 1] = nm .. string.format(" ends at %d", math.floor(m.y + m.h)) end
+            if m.x < 0 or m.x + m.w > dw then side[#side + 1] = nm .. string.format(" %d to %d", math.floor(m.x), math.floor(m.x + m.w)) end
+        end
+    end
+    check(#missing == 0, "M1. the pad's mark is drawn on every control", (#S.st - #missing) .. " of " .. #S.st
+        .. (#missing > 0 and (": not " .. table.concat(missing, ", ")) or ""))
+    check(#low == 0, "M2. no mark runs below the deck into the strip (the platters' too)",
+        (#low == 0) and ("all end by " .. math.floor(limit) .. ", the deck " .. DJ.DECK_H .. " tall") or table.concat(low, "; "))
+    say("M2. marks past the deck's sides (the platters are drawn wider than the deck): " .. (#side > 0 and table.concat(side, "; ") or "none"))
+    check(S.overlays > 0, "M3. the hand's pass runs on the deck (its overlay, after the controls draw)", S.overlays .. " passes")
+    -- C. Close named in the strip
+    S.closeAt = nil
+    for i, s in ipairs(S.st) do if s.kind == "close" then S.closeAt = i end end
+    if S.closeAt then d._zedFoc = S.closeAt end
+end)
+step(10, function()
+    if not S.ok then return end
+    local d = deck()
+    local s = S.closeAt and S.st[S.closeAt]
+    local nm = s and DJ.nameOf(s.el)
+    local want = getText("UI_DJBooth_Close")
+    check(nm ~= nil and nm == want and want ~= "UI_DJBooth_Close", "C1. Close is named in the strip (the mod's word)", tostring(nm))
+    shot("pad_close")
     -- the highlight on a platter (its box runs past the deck's edge): a picture to look at
     if S.disc and d then d._zedFoc = S.disc end
 end)
@@ -390,6 +463,8 @@ end)
 
 -- the end (always: the booth away, the zoom back, the hook off)
 step(10, function()
+    if S.markOrig then ZeD.Focus.mark = S.markOrig end
+    if S.ovOrig then ZeD.Focus.drawOverlay = S.ovOrig end
     DJ.qaPad = nil
     stopPlaying()
     local d = deck()
