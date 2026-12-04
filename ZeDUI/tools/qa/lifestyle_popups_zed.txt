@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/lifestyle_popups_zed.txt  (Dec 3 2026, QA): Lifestyle: Hobbies with ZeD, the side by side's steps, then
+# the mod's pop-ups as ZeD's notices (punch 284 piece 2). On Saves/Sandbox/ZeD-Shots-LsZed only
+# (lifestyle_side_run.ps1 -Popups makes and deletes it).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+lifestyle_side.lua | lss | timeout=300
+lifestyle_popups.lua | lsp | timeout=240

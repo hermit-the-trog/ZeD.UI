@@ -445,12 +445,28 @@ step(5, function() closeAll({ LSAmbitionsMenu = true, LSAmbitionsConfMenu = true
 step(15, function()
     if not S.ok then return end
     pcall(function() LSUtil.doNote(p, { "QA: a note from Lifestyle: Hobbies, as its tutorials and level-ups show them.", "ZeDQA", nil, 30, nil, "QA info panel text", false }) end)
+    S.t5 = getTimestampMs()
 end)
 step(120, function()
     if not S.ok then return end
     local w = uiOfType({ LSNote = true })[1]
     local ok, d = false, "not shown"
     if w then ok, d = onScreen(w) end
+    -- (Build b2175d21d, punch 284 piece 2: with ZeD setup's Messages catch on, the note is ZeD's notice instead, a
+    -- balloon and a line in Messages; lifestyle_popups.lua checks that in full)
+    local LS = Z and ZeD.ModSupport and ZeD.ModSupport.Lifestyle
+    if LS and LS.catching and LS.catching() then
+        local s = ZeD.Messages.sources[LS.modName()]
+        local kept = false
+        for _, it in ipairs(s and s.items or {}) do if tostring(it.text or ""):find("QA: a note from Lifestyle", 1, true) then kept = true end end
+        -- (a note waits its turn in the mod's queue: the skill XP of step 0 may have put a level-up note first, ten
+        -- seconds, and the next comes on the game minute after)
+        if not kept and S.t5 and getTimestampMs() - S.t5 < 40000 then return "wait" end
+        say(string.format("5. the note's line came %.1f s after it was made", (getTimestampMs() - (S.t5 or 0)) / 1000))
+        check(w == nil and kept, "5. with ZeD's Messages catch on, the mod's note is kept in Messages", "the mod's note " .. (w and "shows" or "does not show") .. ", the line " .. tostring(kept))
+        shot("note")
+        return
+    end
     check(ok, "5. the mod's note shows on the screen", d)
     -- (Build fab1d08c1, Hermit "Fit the note": with ZeD the note takes ZeD's narrow type and keeps its game-alone size,
     -- 560x223 at 4K on Dec 3 (700x378 before); it starts under ZeD's corner watch when the two would touch)

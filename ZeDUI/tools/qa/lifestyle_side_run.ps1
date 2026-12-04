@@ -9,10 +9,10 @@
     zedqa_run.ps1 -ShotSave at 4K. The mod is copied to Zomboid/mods/Lifestyle from the SteamCMD download first
     (-nosteam loads mods from there). Pictures lssv_* and lssz_* in Zomboid/Screenshots. A watchdog closes a game
     that stays open a minute after DONE. latestSave.ini, fontSize=3 and language=EN are put back.
-        $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/lifestyle_side_run.ps1 [-Only van|zed] [-Width 1280 -Height 800]
+        $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/lifestyle_side_run.ps1 [-Only van|zed] [-Width 1280 -Height 800] [-Popups]
     -Width and -Height run windowed at that size (the Deck: 1280x800); the reports then end _<w>x<h>.
 #>
-param([string]$Only = "", [int]$Width = 0, [int]$Height = 0, [string]$Suffix = "")
+param([string]$Only = "", [int]$Width = 0, [int]$Height = 0, [string]$Suffix = "", [switch]$Popups)   # -Popups: with ZeD only, lifestyle_side.lua then lifestyle_popups.lua (punch 284 piece 2)
 $size = if ($Width -gt 0 -and $Height -gt 0) { @("-Mode", "windowed", "-Width", "$Width", "-Height", "$Height") } else { @("-Mode", "fullscreen4k") }
 $sfx = $(if ($Width -gt 0 -and $Height -gt 0) { "_${Width}x${Height}" } else { "" }) + $Suffix   # -Suffix _rerun keeps the first reports
 $Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"; $reg = "$Z\mods\ZeD-UI\ZeDUI\qa\regression"
@@ -44,6 +44,7 @@ $runs = @(
     @{ save = "ZeD-Shots-LsVan"; mods = @("ZeDQAShim", "LifestyleHobbies"); man = "lifestyle_side_van.txt"; tag = "van" },
     @{ save = "ZeD-Shots-LsZed"; mods = @("ZeD_UI", "LifestyleHobbies"); man = "lifestyle_side_zed.txt"; tag = "zed" }
 )
+if ($Popups) { $runs = @(@{ save = "ZeD-Shots-LsZed"; mods = @("ZeD_UI", "LifestyleHobbies"); man = "lifestyle_popups_zed.txt"; tag = "zed" }) }
 if ($Only) { $runs = @($runs | Where-Object { $_.tag -eq $Only }) }
 try {
     foreach ($r in $runs) {
@@ -77,7 +78,7 @@ try {
             Receive-Job $guard; Stop-Job $guard; Remove-Job $guard
             $l = ([IO.File]::ReadAllText("$Z\console.txt")) -replace "`0", ""
             "   loaded: " + [regex]::Match($l, "Loading WorldDictionary:[^\r\n]*").Value
-            [regex]::Matches($l, "ZEDQA lss [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(10) }
+            [regex]::Matches($l, "ZEDQA ls[sp] [^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(6) }
             [regex]::Matches($l, "(?m)^.*(ERROR|Exception|attempted index)[^\r\n]*") | Select-Object -First 6 | ForEach-Object { "   ! " + $_.Value.Trim() }
         }
         finally {
