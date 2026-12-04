@@ -7127,5 +7127,8 @@
     "UI_ZeD_LSPL_HelpName": "The playlist's name, up to 20 letters.",
     "UI_ZeD_LSPL_HelpListen": "Plays a little of the picked song.",
     "UI_ZeD_LSPL_HelpStop": "Stops the song.",
-    "UI_ZeD_LSPL_HelpRemove": "Takes the picked song out of the playlist."
+    "UI_ZeD_LSPL_HelpRemove": "Takes the picked song out of the playlist.",
+    "UI_ZeD_DJ_Song": "Change the song",
+    "UI_ZeD_DJ_Faster": "Speed up",
+    "UI_ZeD_DJ_Slower": "Slow down"
 }
