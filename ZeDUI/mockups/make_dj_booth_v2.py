@@ -1,9 +1,9 @@
 """DJ booth v2 (mockup): Lifestyle: Hobbies' DJ deck as real 1993 gear, from Hermit's reference photos (Dec 4 2026).
 
-A coffin road case (as in v1) holding two Teknique TK120 turntables, a disco mixer between them with the dual CD
+A coffin road case (as in v1) holding two Audiotronique AT-120 turntables, an Audiotronique disco mixer between them with the dual CD
 player's controller under it, and on the case's front lip: the drum pads (the SPD-8 kind), the loop sampler (the MS-1
 kind), the effects rhythm programmer (the RY10 kind) and a light controller. A record on each deck (Hermit, Dec 4
-2026: "A record on both decks.", as the mod has; deck A's label red, deck B's blue). Where the mod's controls went (the mod's words in brackets):
+2026: "A record on both decks.", as the mod has; deck A's label an American flag, deck B's blue with cream print: Hermit, Dec 4 2026, "1 and 3"). Where the mod's controls went (the mod's words in brackets):
   the two records ............ Disc Scratch
   CD TRACK back / forward .... change the song (each player's track number counts on its LCD)
   sampler keys 1-4 ........... Loop Mode 1-4 (Requires Music 2 / 4 / 6 / 8), lamp lit when on
@@ -37,8 +37,15 @@ _eng.F57.update({
     "k": ["10000", "10000", "10010", "10100", "11000", "10100", "10010"],
     "n": ["00000", "00000", "10110", "11001", "10001", "10001", "10001"],
     "i": ["1", "0", "1", "1", "1", "1", "1"],
-    "q": ["00000", "00000", "01111", "10001", "10001", "01111", "00001"],
+    # q: the bowl to the baseline like the others, then its tail (the descender) three rows below it (Hermit, Dec 4
+    # 2026: the q was "missing its drop")
+    "q": ["00000", "00000", "01111", "10001", "10001", "10001", "01111", "00001", "00001", "00001"],
     "u": ["00000", "00000", "10001", "10001", "10001", "10011", "01101"],
+    # d, o, t and r for Audiotronique (Hermit, Dec 4 2026: one maker on the turntables and the mixer)
+    "d": ["00001", "00001", "01111", "10001", "10001", "10001", "01111"],
+    "o": ["00000", "00000", "01110", "10001", "10001", "10001", "01110"],
+    "t": ["01000", "01000", "11110", "01000", "01000", "01000", "00110"],
+    "r": ["00000", "00000", "10110", "11001", "10000", "10000", "10000"],
 })
 import numpy as np
 from PIL import Image
@@ -50,6 +57,9 @@ add_ramp("vinyl", "#101012", light=1.4)
 add_ramp("mat_rubber", "#232326", light=1.3)   # the rubber platter mat with its raised rings
 add_ramp("label_a", "#b0392e")
 add_ramp("label_b", "#2d4f93")
+add_ramp("flag_red", "#b22234")
+add_ramp("flag_white", "#e6e1d4")      # (toned down from pure white)
+add_ramp("flag_navy", "#2e3266")
 add_ramp("mixer", "#222225", light=1.3)
 add_ramp("pad_rubber", "#6a6a6e", light=1.2)
 add_ramp("rec_red", "#a3241c", light=1.2)
@@ -59,6 +69,12 @@ add_ramp("foam", "#141414")
 add_ramp("navy", "#24316b")
 add_ramp("pad_dark", "#2f3034", light=1.2)
 add_ramp("ms_grey", "#2e2f32", light=1.25)
+# the sampler in the gold RY9's colors (Hermit's photo, Dec 4 2026)
+add_ramp("ms_gold", "#c9bb92", light=1.1)          # the champagne plastic
+add_ramp("ms_tan", "#dcb56c", light=1.1)           # the beige-yellow keys
+add_ramp("ms_blue", "#4f86c2", light=1.1)          # the one blue key
+add_ramp("ms_red", "#e0402f", light=1.1)           # the round REC button
+add_ramp("ms_pad", "#202022", light=1.3)           # the black rubber pads
 add_ramp("ry_black", "#1f1f22", light=1.3)
 add_ramp("mx_grey", "#3a3c40", light=1.25)
 add_ramp("arm_grey", "#4c4f55", light=1.3)            # the tonearm: dark like the real one, light enough to read over the record
@@ -119,16 +135,47 @@ def turntable(p, x0, y0, side, st):
         for rb in (38, 53, 66):                                   # the tracks' gaps
             d.tex[rec & (rr >= rb) & (rr < rb + 1.2)] -= 0.08
         lab = disc(d, cx, cy, 22)
-        d.paint(lab, "label_a" if side == "A" else "label_b", polish=0.2, flatlight=True)
-        # the label's print turns with the record (the game draws it live)
+        # the label's print turns with the record (the game draws it live): u across the label, v down it
         la = math.radians(st["label_ang"][0 if side == "A" else 1])
-        for dy, t in ((-9, "SIDE " + side), (5, "33")):
-            pass
         ca, sa = math.cos(la), math.sin(la)
-        bar = line_mask(d, cx + ca * 8, cy + sa * 8, cx + ca * 19, cy + sa * 19, 2.0) & lab
-        d.paint(bar, "label_ink", flatlight=True)
-        arc = lab & (rr >= 12) & (rr <= 14) & (((ang - math.degrees(la) + 180) % 360) < 60)
-        d.paint(arc, "label_ink", flatlight=True)
+        dx, dy = d.XX + 0.5 - cx, d.YY + 0.5 - cy
+        u, v = dx * ca + dy * sa, -dx * sa + dy * ca
+        if side == "A":
+            # deck A: an American flag (Hermit, Dec 4 2026, "1 and 3"): 13 stripes, red at top and bottom, the blue
+            # field over the top seven, rows of white stars in it
+            sh = 44.0 / 13
+            d.paint(lab, "flag_white", polish=0.2, flatlight=True)
+            d.paint(lab & (np.floor((v + 22) / sh) % 2 == 0), "flag_red", polish=0.2, flatlight=True)
+            fw, fh = 44 * 0.46, sh * 7
+            field = lab & (u < -22 + fw) & (v < -22 + fh)
+            d.paint(field, "flag_navy", polish=0.2, flatlight=True)
+            stars = np.zeros_like(field)
+            for r_ in range(5):
+                for c_ in range(5 if r_ % 2 else 6):
+                    su = -22 + (c_ + 0.5 + (0.5 if r_ % 2 else 0)) * fw / 6
+                    sv = -22 + (r_ + 0.6) * fh / 5.3
+                    # one pixel each, the one under the star's turned centre (a round mask this small comes
+                    # out as dashes)
+                    sx = int(math.floor(cx + su * ca - sv * sa))
+                    sy = int(math.floor(cy + su * sa + sv * ca))
+                    stars |= (d.XX == sx) & (d.YY == sy)
+            d.paint(field & stars, "flag_white", flatlight=True)
+        else:
+            # deck B: the blue label with cream print too small to read (Hermit, Dec 4 2026, "1 and 3"): a ring, the
+            # record company's name in a bold bar, a line of print, rules either side of the hole, two lines under
+            d.paint(lab, "label_b", polish=0.2, flatlight=True)
+            ink = lab & (rr >= 19.0) & (rr < 19.9)
+            ink |= (np.abs(u) <= 9) & (v >= -14) & (v < -11)
+            ink |= (np.abs(v) < 0.55) & (np.abs(u) >= 5.5) & (np.abs(u) <= 18)
+            for (v0, u0, u1, words) in ((-8.6, -12, 12, (4, 2, 5, 3, 3)), (6.0, -14, 14, (3, 5, 2, 4, 4, 2)),
+                                        (9.6, -11, 11, (5, 3, 2, 4))):
+                row = (v >= v0) & (v < v0 + 1.2)
+                x = u0
+                for w_ in words:                   # words of print, a gap after each
+                    if x >= u1: break
+                    ink |= row & (u >= x) & (u < min(x + w_, u1))
+                    x += w_ + 1.2
+            d.paint(lab & ink, "label_ink", flatlight=True)
     d.dome(cx, cy, 2.4, 2.4, Z_FACE + 6.0, "chrome", polish=1.0)
     # the tonearm (the Audio-Technica J arm, at true scale: 12 in. record = r 75): the round base plate with three
     # screws and the lift slot, the bearing yoke, the big counterweight with its dial behind the pivot, the
@@ -237,10 +284,10 @@ def turntable(p, x0, y0, side, st):
         d.glow(rbox(d, x0 + 48 - 8, y0 + 219, 13, 1), LAMP_AMB)
     # the brand
     bx = x0 + 7                                           # the badge, a letter at a time: a wider gap keeps the
-    for ch in "Teknique":                                 # lowercase from running together under its shadow
+    for ch in "Audiotronique":                            # lowercase from running together under its shadow
         nameplate(d, ch, bx, y0 + 5, on=Z_FACE + 2.0, mat="blackp", font="57")
         bx += text_w(ch, "57") + 2
-    d.text("TK120", x0 + 66, y0 + 9, "paint_k", flatlight=True)                       # the model number
+    d.text("AT-120", bx + 4, y0 + 9, "paint_k", flatlight=True)                       # the model number, after the badge
     d.text("QUARTZ DIRECT DRIVE", x0 + 132, y0 + 215, "paint_k", align="c", flatlight=True)
     # the hits
     p.hit("disc_" + side, cx - 75, cy - 75, 150, 150)
@@ -267,7 +314,7 @@ def mixer2(p, st):
         d.paint(rbox(d, sx - 1, sy, 3, 1), "paint_kd", flatlight=True)
     # the smoked window: brand, POWER, OUTPUT LEVEL
     window(d, x0 + 11, y0 + 4, w - 22, 20, 1.0, face="blackglass", bezel=None, r=1, bezel_t=1, on=on, lens=True)
-    d.text("AUDIOTRONICA", x0 + 15, y0 + 7, "paint_w", flatlight=True)
+    d.text("AUDIOTRONIQUE", x0 + 15, y0 + 7, "paint_w", flatlight=True)   # the turntables' maker too (Hermit, Dec 4 2026)
     d.text("DISCO MIXER DM-27", x0 + 15, y0 + 15, "paint_w", flatlight=True)
     bx = x0 + w - 112
     for (a, b, c_, e) in ((bx, y0 + 6, 25, 1), (bx, y0 + 21, 25, 1), (bx, y0 + 6, 1, 16), (bx + 24, y0 + 6, 1, 16)):
@@ -392,55 +439,64 @@ def pad_unit(p, st):
 
 
 def sampler(p, st):
-    """the loops (the Roland MS-1 kind): a charcoal case, the LCD, bank keys A to D (the loop), keys 1 to 4 (the
-    loop modes, their lamps lit when on), STOP and CUSTOM, the red REC key, the three memory lamps"""
+    """the loops: dressed like Yamaha's gold RY9 (Hermit, Dec 4 2026, from his photo: "The plastic color, the button
+    colors. I like that blue and red button and the beige yellow buttons"): a champagne case printed in black, the
+    grey LCD in its black bezel, beige-yellow keys for BANK A to D, a red STOP key printed white, black rubber pads with white numbers for
+    the loop modes 1 to 4 (their lamps lit when on), the one blue key for CUSTOM, the round red REC button, the three
+    memory lamps"""
     d = p.d
     x0, y0, w, h = R2_X[1], R2_Y, R2_W[1], R2_H
     body = Mask(W, H).rrect(x0, y0, w, h, 3).get()
-    d.slab(body, Z_FACE + 1.6, "ms_grey", bevel=2.0, polish=0.45)
-    d.grain_pebble(body, 0.03, seed=33)
-    window(d, x0 + 8, y0 + 7, 84, 16, 1.0, face="lcd", bezel="blackp", r=1, bezel_t=2, on=Z_FACE + 1.6, lens=False)
+    d.slab(body, Z_FACE + 1.6, "ms_gold", bevel=2.0, polish=0.55)
+    d.grain_pebble(body, 0.02, seed=33)
+    on = Z_FACE + 1.6
+    window(d, x0 + 8, y0 + 7, 84, 16, 1.0, face="lcd", bezel="blackp", r=1, bezel_t=2, on=on, lens=False)
     d.text(st["lcd"], x0 + 13, y0 + 12, "paint_kd", flatlight=True)
-    d.text("ROWLAND", x0 + w - 8, y0 + 7, "paint_w", font="57", align="r", flatlight=True)
-    d.text("DIGITAL SAMPLER MS-5", x0 + w - 8, y0 + 17, "paint_w", align="r", flatlight=True)
+    d.text("ROWLAND", x0 + w - 8, y0 + 7, "paint_k", font="57", align="r", flatlight=True)
+    d.text("DIGITAL SAMPLER MS-5", x0 + w - 8, y0 + 17, "paint_k", align="r", flatlight=True)
     cols = [x0 + 58 + i * 32 for i in range(4)]
-    d.text("BANK", x0 + 52, y0 + 29, "paint_w", align="r", flatlight=True)
+    d.text("BANK", x0 + 52, y0 + 29, "paint_k", align="r", flatlight=True)
     for i, ch in enumerate("ABCD"):
         m = Mask(W, H).rrect(cols[i], y0 + 28, 26, 7, 1).get()
-        d.slab(m, 1.4, "pad_key", bevel=0.8, polish=0.6, on=Z_FACE + 1.6)
+        d.slab(m, 1.4, "ms_tan", bevel=0.8, polish=0.6, on=on)
         d.text(ch, cols[i] + 13, y0 + 29, "paint_k", align="c", flatlight=True)
         p.hit(f"bank_{ch}", cols[i], y0 + 28, 26, 7)
     for i in range(4):
         cx = cols[i]
-        d.dome(cx + 22.5, y0 + 41.5, 1.8, 1.8, 1.0, "lens", polish=1.0, on=Z_FACE + 1.6)
+        d.dome(cx + 22.5, y0 + 41.5, 1.8, 1.8, 1.0, "lens", polish=1.0, on=on)
         if st["mode_on"][i]:
             d.glow(rbox(d, cx + 21, y0 + 40, 3, 3), LAMP_ON)
-        m = Mask(W, H).rrect(cx, y0 + 45, 26, 13, 1).get()
-        d.slab(m, 1.8, "pad_key", bevel=1.0, polish=0.6, on=Z_FACE + 1.6)
-        d.text(str(i + 1), cx + 13, y0 + 49, "paint_k", align="c", flatlight=True)
-        d.text(CH_NAMES[i], cx + 13, y0 + 61, "paint_w", align="c", flatlight=True)
-        d.text(f"MUSIC {CH_NEED[i]}", cx + 13, y0 + 68, "paint_c", align="c", flatlight=True)
+        m = Mask(W, H).rrect(cx, y0 + 45, 26, 13, 2).get()
+        d.slab(m, 1.8, "ms_pad", bevel=1.2, polish=0.35, on=on)
+        d.text(str(i + 1), cx + 13, y0 + 49, "paint_w", align="c", flatlight=True)
+        d.text(CH_NAMES[i], cx + 13, y0 + 61, "paint_k", align="c", flatlight=True)
+        d.text(f"MUSIC {CH_NEED[i]}", cx + 13, y0 + 68, "paint_r", align="c", flatlight=True)
         p.hit(f"mode_{i}", cx, y0 + 45, 26, 13)
-    for i, (t, hid) in enumerate((("STOP", "stop_loop"), ("CUSTOM", "custom_loop"))):
-        m = Mask(W, H).rrect(cols[i], y0 + 80, 26, 12, 1).get()
-        d.slab(m, 1.8, "pad_key", bevel=1.0, polish=0.6, on=Z_FACE + 1.6)
-        d.text(t, cols[i] + 13, y0 + 84, "paint_k", align="c", flatlight=True)
-        p.hit(hid, cols[i], y0 + 80, 26, 12)
-    d.text("MEMORY", cols[2] + 28, y0 + 78, "paint_w", align="c", flatlight=True)
+    # STOP red with white print (Hermit, Dec 4 2026: "Make the stop button red. White label text.")
+    for i, (t, hid, mat, ink) in enumerate((("STOP", "stop_loop", "ms_red", "paint_wb"),
+                                            ("CUSTOM", "custom_loop", "ms_blue", "paint_w"))):
+        # a key as wide as its word needs, 3 px either side (Hermit, Dec 4 2026: CUSTOM "needs to be wider so it
+        # fits the label"); it still ends clear of the MEMORY lamps
+        kw = max(26, text_w(t) + 6)
+        m = Mask(W, H).rrect(cols[i], y0 + 80, kw, 12, 1).get()
+        d.slab(m, 1.8, mat, bevel=1.0, polish=0.6, on=on)
+        d.text(t, cols[i] + kw // 2, y0 + 84, ink, align="c", flatlight=True, keep_ink=(t == "STOP"))
+        p.hit(hid, cols[i], y0 + 80, kw, 12)
+    d.text("MEMORY", cols[2] + 28, y0 + 78, "paint_k", align="c", flatlight=True)
     for i in range(3):
         mx = cols[2] + 16 + i * 12
-        d.dome(mx + 1.5, y0 + 88.5, 2.4, 2.4, 1.4, "lens", polish=1.0, on=Z_FACE + 1.6)
+        d.dome(mx + 1.5, y0 + 88.5, 2.4, 2.4, 1.4, "lens", polish=1.0, on=on)
         if st["mem"] > i:
             d.glow(disc(d, mx + 1.5, y0 + 88.5, 1.6), LAMP_AMB)
-        d.text(str(i + 1), mx + 2, y0 + 93, "paint_w", align="c", flatlight=True)
-    # SAMPLING: the red REC key, lit while it records
-    d.text("SAMPLING", x0 + 30, y0 + 70, "paint_w", align="c", flatlight=True)
-    m = Mask(W, H).rrect(x0 + 10, y0 + 78, 40, 14, 1).get()
-    d.slab(m, 1.8, "rec_red", bevel=1.0, polish=0.7, on=Z_FACE + 1.6)
-    d.text("REC", x0 + 30, y0 + 83, "paint_w", align="c", flatlight=True)
+        d.text(str(i + 1), mx + 2, y0 + 93, "paint_k", align="c", flatlight=True)
+    # SAMPLING: the round red REC button (the RY9's), its words above it, lit while it records
+    rx, ry = x0 + 30, y0 + 85
+    d.text("SAMPLING", rx, y0 + 66, "paint_k", align="c", flatlight=True)
+    d.text("REC", rx, y0 + 73, "paint_k", align="c", flatlight=True)
+    d.dome(rx + 0.5, ry + 0.5, 6.5, 6.5, 2.4, "ms_red", polish=0.8, on=on)
     if st["rec"]:
-        d.glow(rbox(d, x0 + 44, y0 + 80, 3, 3), "#ffd0a0")
-    p.hit("rec_loop", x0 + 10, y0 + 78, 40, 14)
+        d.glow(disc(d, rx + 0.5, ry + 0.5, 3.2), "#ffb09a")
+    p.hit("rec_loop", rx - 7, ry - 7, 15, 15)
 
 
 def rhythm(p, st):
@@ -575,8 +631,7 @@ def booth(**kw):
     d.grain_pebble(case, 0.05, seed=2)
     edge = case & ~Mask(W, H).rrect(4, 4, W - 8, H - 8, 2).get()
     d.slab(edge, Z_FACE + 0.8, "alu", bevel=1.2, polish=0.9)
-    for (cx, cy) in ((5, 5), (W - 6, 5), (5, H - 6), (W - 6, H - 6)):
-        d.dome(cx + 0.5, cy + 0.5, 5.5, 5.5, 3.0, "chrome", polish=1.0)
+    # (the ball corners are drawn last, below: Hermit, Dec 4 2026, "They need to be full circles")
     # the case's front lip, the front row's shelf
     lipm = rbox(d, 6, R2_Y - 4, W - 12, H - R2_Y - 2)
     d.slab(lipm, Z_FACE + 0.6, "tolex", bevel=1.0, polish=0.3)
@@ -589,6 +644,10 @@ def booth(**kw):
     rhythm(p, st)
     lights(p, st)
     cd_player(p, st)
+    # the ball corners, whole: drawn after the front lip and the gear (the lip used to cover the bottom two's inner
+    # quarter), and a little smaller, so each sits inside the case clear of the pad unit's frame (x 10)
+    for (cx, cy) in ((5.0, 5.0), (W - 5.0, 5.0), (5.0, H - 5.0), (W - 5.0, H - 5.0)):
+        d.dome(cx, cy, 4.5, 4.5, 3.0, "chrome", polish=1.0)
     import wear as WR
     WR.scuffs(d, WR.mat_mask(d, "tolex"), 0.0015, seed=6, amount=0.05)
     return p

@@ -6,8 +6,8 @@
 -- Playing a DJ booth puts up the mod's deck (DJSoundboardOverlay). Piece 6 (Dec 3 2026) kept the mod's art, placed
 -- it clear of the character and gave it the pad. The booth (Hermit, Dec 4 2026: "can we mockup a new DJ booth for
 -- Lifestyle support? in our own pixel graphic appliance plate look", then the mockup he passed, and "A record on
--- both decks.") replaces the mod's art: ZeD draws one plate, a black tolex road case holding two Teknique TK120
--- turntables, the Audiotronica mixer with the Dennon CD controller under it, and on the case's lip the Rowland drum
+-- both decks.") replaces the mod's art: ZeD draws one plate, a black tolex road case holding two Audiotronique AT-120
+-- turntables, the Audiotronique mixer with the Dennon CD controller under it, and on the case's lip the Rowland drum
 -- pads, the Rowland sampler, the Yamada rhythm programmer and the light rockers. The plate, its state pictures and
 -- its controls' boxes are generated (ZeDUI/mockups/make_dj_booth_v2.py, then "pack":
 -- ModSupport/LifestyleHobbies_DJBoothPx.lua and media/textures/ZeD/physpx/djbooth/).
