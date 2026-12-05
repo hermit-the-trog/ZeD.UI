@@ -139,6 +139,11 @@ No new errors in any run. Reports in this folder: `2026-12-04_lifestyle_side_zed
    waits for its picture to be ready (`texReady` in `DJ.drawPlate`). A blink of a frame or two at most; asking for the
    state pictures as the booth opens would avoid it.
 
+Build's answer (Dec 4): note 1 stays as it is. At the screen's foot the booth covers the HUD's row, so staying over
+ordinary windows there is the trade, and ZeD's windows open clear of it. Note 2 is done at 907c4507e: the first time
+the booth opens it waits for all its state pictures, not only the plate. Not run in game yet; QA checks it in the
+next Lifestyle pass.
+
 ### Pictures
 QA's second review page: the ELEC 2 corner before and after at 1280x800, nine pictures at 1280x800 (the second run;
 the miss from the first), four at 4K. Three are also in Zomboid/Screenshots/v1_0_x_report/ as
