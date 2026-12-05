@@ -17,6 +17,8 @@ ZeD = ZeD or {}
 -- WorldMap Name Symbols (1.0.15), Roadworthy (1.0.16). The heading reads V1.0.16 off the staged mod.info.
 -- (1.0 had PLEASE / HELP / TRANSLATE, Hermit, Nov 28 2026.)
 -- (Hermit, Dec 2 2026: "Put roadworthy first on the list.")
+-- (Hermit, Dec 4 2026: "it doesn't say version 1.0.18": the dev copy's 42/mod.info read 1.0.0 since 1.0, the release
+-- tools stamping only the staged copy; it now reads the last version sent, 1.0.18, and moves with each release.)
 ZeD.MenuNote = { "LIFESTYLE", "ROADWORTHY", "THIS IS", "YOUR LIFE", "KILLCOUNT" }
 
 return ZeD.MenuNote
