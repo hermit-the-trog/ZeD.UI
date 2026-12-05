@@ -625,14 +625,13 @@ function MM.drawGameArt(p, id, tx, ty, tw, th, t, fresh)
     p:drawRect(tx, ty, tw, th, WALL_DIM, 0, 0, 0)
 end
 
--- Scanlines and the tube's edges falling off into the dark, over everything on the screen.
+-- The tube's edges falling off into the dark, over everything on the screen.
+-- (No scanlines: the director, Dec 4 2026, punch 286: "remove the stripes behind the window on the desktop screens.
+-- It should only be in the toolbar." The stripes are ZeD's window title bar's alone.)
 function MM.drawGlass(p, L)
-    local T = ZeD.T
     local tx, ty, tw, th = L.tx, L.ty, L.tw, L.th
     MM.drawPowerOff(p, L)   -- (a game starting: the picture collapses under the glass)
     MM.drawPowerOn(p, L)    -- (the menu arriving: the picture opens out of a line)
-    local step, line = math.max(2, T.px(3)), math.max(1, T.px(1))
-    for y = ty, ty + th - 1, step do p:drawRect(tx, y, tw, line, 0.11, 0, 0, 0) end
     local band = math.max(1, math.floor(math.min(tw, th) * 0.008))
     for i = 1, 8 do   -- soft: the menu bar along the top edge keeps its contrast
         local d = i * band
@@ -2101,7 +2100,7 @@ end
 function ZeD_MMWake:render() end
 
 -- ============================================================================
--- THE GLASS (scanlines and the tube's edge) and the power button's label
+-- THE GLASS (the tube's edge) and the power button's label
 -- ============================================================================
 ZeD_MMGlass = ISPanel:derive("ZeD_MMGlass")
 

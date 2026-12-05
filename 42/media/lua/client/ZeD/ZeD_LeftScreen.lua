@@ -196,8 +196,7 @@ function ZeD_LeftDesk:prerender()
         local t = getTimestampMs()
         MM.drawDesk(self, L, t)
         MM.drawWallpaper(self, L, t)   -- (the chosen desktop, as on the main menu: Desktops, Nov 22 2026)
-        local step, line = math.max(2, px(3)), math.max(1, px(1))
-        for y = L.ty, L.ty + L.th - 1, step do self:drawRect(L.tx, y, L.tw, line, 0.11, 0, 0, 0) end
+        -- (no scanlines behind the window: the stripes are the title bar's alone, punch 286, Dec 4 2026)
     end)
     if not ok and ZeD.logOnce then ZeD.logOnce("left screen desk", err) end
 end
