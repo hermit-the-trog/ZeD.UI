@@ -138,6 +138,12 @@ def frame(state, px, py, down, pressed=None):
     nw = d.textlength(note, font=nf)
     cx = max((UP[0] + FAV[2]) / 2, UP[0] - 40 + nw / S / 2)   # (centered under the row; a long line starts near its left)
     d.text((cx * S - nw / 2, (Y1 + 16) * S), note, font=nf, fill=NOTE)
+    # and over the row, in the same gold (Hermit, Dec 4 2026: "and above have it say please rate")
+    ask = "Please rate"
+    af = note_font(ask)
+    aw = d.textlength(ask, font=af)
+    asc, desc = af.getmetrics()
+    d.text(((UP[0] + FAV[2]) / 2 * S - aw / 2, (Y0 - 10) * S - asc), ask, font=af, fill=NOTE)
 
     # Subscribe / Subscribed: the green button, lit from the top
     top, bot = SUB_TOP, SUB_BOT
