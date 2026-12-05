@@ -6302,6 +6302,7 @@ function ZeD_WorldWindow.toggle(playerNum)
 
         local screenX, screenY = getMouseX(), getMouseY()
         self._deferredSelect = nil
+        self._pressUndo = nil   -- (a press left from before: never kept past a new press; 289)
 
         -- Determine which column this item is in
         local colIdx, colCs = getColumnAtX(self, x)
@@ -6366,6 +6367,9 @@ function ZeD_WorldWindow.toggle(playerNum)
                 self._drag:beginPending(dragItems, item, screenX, screenY,
                     ZeD.InventoryRenderer.dragItems(self, dragItems, self._dragSourceInv))
             else
+                -- (the card waits for the release: a press that turns into a drag never opens the drawer, and a
+                -- drag puts these picks back; punch list 289, ZeD_CharacterWindow.notePress)
+                ZeD_CharacterWindow.notePress(self, sel, colCs)
                 for k in pairs(sel) do sel[k] = nil end
                 sel[item] = true
                 if colCs then colCs.lastClickedItem = item
@@ -6381,7 +6385,7 @@ function ZeD_WorldWindow.toggle(playerNum)
             self._lastClickedItem = colCs.lastClickedItem
         end
 
-        if not self._deferredSelect then
+        if not self._deferredSelect and not self._pressUndo then
             updateDrawer()
         end
 
@@ -6420,6 +6424,8 @@ function ZeD_WorldWindow.toggle(playerNum)
                and not tryFloorTransfer(self, items, self._dragSourceInv) then
                 handleDrop(self, items, self._dragSourceInv)
             end
+            -- (the picks from before the press come back, so the card that was open stays and none opens: 289)
+            ZeD_CharacterWindow.undoPress(self)
             -- (the rows let go over another list: this list lets go of their picks too) (QA B5-10)
             if ZeD_CharacterWindow and ZeD_CharacterWindow.letGoOfDragged then
                 ZeD_CharacterWindow.letGoOfDragged(self, items, self._dragSourceInv, x, y)
@@ -6435,6 +6441,8 @@ function ZeD_WorldWindow.toggle(playerNum)
         if self._drag:isPending() then
             self._drag:cancel()
         end
+        -- (a click: the row the press picked keeps its pick, and the updateDrawer below opens its card)
+        ZeD_CharacterWindow.forgetPress(self)
 
         if self._deferredSelect then
             local def = self._deferredSelect
@@ -6494,6 +6502,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                and not tryFloorTransfer(self, items, self._dragSourceInv) then
                 handleDrop(self, items, self._dragSourceInv)
             end
+            ZeD_CharacterWindow.undoPress(self)   -- (the picks from before the press: 289)
             -- (released outside this list: it lets go of the dragged rows' picks, as the game's list does) (QA B5-10)
             if ZeD_CharacterWindow and ZeD_CharacterWindow.letGoOfDragged then
                 ZeD_CharacterWindow.letGoOfDragged(self, items, self._dragSourceInv)
@@ -6502,11 +6511,16 @@ function ZeD_WorldWindow.toggle(playerNum)
             self._deferredSelect = nil
             self._dragSourceCol = nil
             self._dragSourceInv = nil
+            -- (the card follows the picks: the one open before the press stays, a dragged card's row let go shuts
+            -- it, and none is left open blank; punch list 289)
+            updateDrawer()
             return true
         end
         if self._drag:isPending() then
             self._drag:cancel()
         end
+        -- (a press let go outside the list before it became a drag: nothing was dragged, the picks go back)
+        if self._pressUndo then ZeD_CharacterWindow.undoPress(self); updateDrawer() end
         self._deferredSelect = nil
         self._dragSourceCol = nil
         self._dragSourceInv = nil
@@ -6532,7 +6546,8 @@ function ZeD_WorldWindow.toggle(playerNum)
             if self._drag:checkThreshold(getMouseX(), getMouseY()) then
                 self:setCapture(true)
                 self._deferredSelect = nil
-                win._drawerItem = nil  -- hide item card on drag
+                -- (the card stays as it was through the drag: one that was open keeps showing its item. Hiding
+                -- it here left the drawer open and blank, punch list 289)
             end
         elseif self._drag:isActive() then
             self._drag:updateGhostPos(getMouseX(), getMouseY())
@@ -6587,6 +6602,8 @@ function ZeD_WorldWindow.toggle(playerNum)
             self._drag:cancel()
             self:setCapture(false)
             self._deferredSelect = nil
+            -- (a cancelled drag: the picks from before the press, and their card; punch list 289)
+            if self._pressUndo then ZeD_CharacterWindow.undoPress(self); updateDrawer() end
             return true
         end
         return true
@@ -6620,6 +6637,8 @@ function ZeD_WorldWindow.toggle(playerNum)
             self._drag:cancel()
             self:setCapture(false)
             self._deferredSelect = nil
+            -- (a cancelled drag: the picks from before the press, and their card; punch list 289)
+            if self._pressUndo then ZeD_CharacterWindow.undoPress(self); updateDrawer() end
             return true
         end
         return true
