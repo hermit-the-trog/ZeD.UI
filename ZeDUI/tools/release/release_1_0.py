@@ -38,7 +38,12 @@ MODS = os.path.join(ZOMBOID, "mods")
 WSD = os.path.join(REPO, "ZeDUI", "workshop")
 OUT = os.path.join(WSD, "release_1_0")                                  # the paste-ready pages, written by `ids`
 MS_REPO = os.path.join(ZOMBOID, "ZeD-MultiSlot")
-LIMIT = 8000 - 60                                                        # Steam's 8,000 less the game's own foot lines
+LIMIT = 8000 - 60                                                        # Steam's 8,000 BYTES less the game's own foot lines
+# (Steamworks: k_cchPublishedDocumentDescriptionMax, "the maximum size in bytes"; an emoji or a Thai, Russian or Chinese
+# letter is two to four bytes in UTF-8, so a page is measured with nbytes, not len: Dec 4 2026)
+def nbytes(text):
+    return len(text.encode("utf-8"))
+
 
 BETA_ID = "3824968485"
 MS_ID = "3841153250"
@@ -110,11 +115,11 @@ def check_page(key, zed_id, lo_id):
     left = placeholders(full)
     if left:
         bad("%s page: placeholders with no id to fill: %s" % (key, ", ".join(left)))
-    if len(full) > LIMIT:
-        bad("%s page: %d characters with the ids filled, over %d" % (key, len(full), LIMIT))
+    if nbytes(full) > LIMIT:
+        bad("%s page: %d bytes with the ids filled, over %d" % (key, nbytes(full), LIMIT))
     else:
-        ok("%s page: %d characters with the ids filled (limit %d); waits for %s" % (
-            key, len(full), LIMIT, ", ".join(placeholders(text)) or "nothing"))
+        ok("%s page: %d bytes with the ids filled (limit %d); waits for %s" % (
+            key, nbytes(full), LIMIT, ", ".join(placeholders(text)) or "nothing"))
     for url in re.findall(r"\[img\]([^\[]+)\[/img\]", text):
         m = re.search(r"/ZeD\.UI/main/(.+)$", url)
         if not m:

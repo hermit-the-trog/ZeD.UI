@@ -52,8 +52,8 @@ page = swap(page, r"Version: \[b\][0-9.]+\[/b\]", "Version: [b]%s[/b]" % version
 left = R.placeholders(page)
 if left:
     raise SystemExit("STOP: the page still holds %s" % ", ".join(left))
-if len(page) > R.LIMIT:
-    raise SystemExit("STOP: the page is %d characters (Steam's limit less the game's foot lines: %d)" % (len(page), R.LIMIT))
+if R.nbytes(page) > R.LIMIT:
+    raise SystemExit("STOP: the page is %d bytes (Steam's limit less the game's foot lines: %d)" % (R.nbytes(page), R.LIMIT))
 note = R.read(os.path.join(R.WSD, note_name))
 if not note.startswith(version + ":"):
     raise SystemExit("STOP: the change note should start with '%s:'" % version)

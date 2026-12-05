@@ -16,8 +16,8 @@ page = R.fill(R.read(R.ITEMS["zed"]["page"]), ZED_ID, None)
 left = R.placeholders(page)
 if left:
     raise SystemExit("STOP: the page still holds %s" % ", ".join(left))
-if len(page) > R.LIMIT:
-    raise SystemExit("STOP: the page is %d characters (limit %d)" % (len(page), R.LIMIT))
+if R.nbytes(page) > R.LIMIT:
+    raise SystemExit("STOP: the page is %d bytes (limit %d)" % (R.nbytes(page), R.LIMIT))
 if chr(34) in page:
     raise SystemExit("STOP: the page holds a straight double quote, where SteamCMD would cut it")
 f = R.vdf("stable_page", [("appid", "108600"), ("publishedfileid", ZED_ID), ("visibility", "0"), ("description", page)])
