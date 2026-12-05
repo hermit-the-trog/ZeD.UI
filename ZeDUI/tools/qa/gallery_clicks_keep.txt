@@ -1,0 +1,14 @@
+# ZeDUI/tools/qa/gallery_clicks_keep.txt  (Dec 5 2026, QA): the moving gallery pictures of common tasks (Hermit, Dec 5:
+# "show some clicking, like a right click and the menu opening up and then a selection made ... how quick it is").
+# The gallery world's look, then the game is left open for gallery_clicks.ps1 to click with the real mouse.
+# ONLY on the throwaway copy Saves/Sandbox/ZeD-Shots-Clicks (gallery_clicks.ps1 -Start makes it):
+#   zedqa_run.ps1 -Manifest gallery_clicks_keep.txt -Mode fullscreen4k -ShotSave ZeD-Shots-Clicks -KeepOpen
+zedqa_prelude.lua | pre | timeout=120
+gallery_v2_world.lua | wld | timeout=240
+gallery_v2_tidy.lua | tdy | timeout=60
+zedqa_pin_windows.lua | pnw | timeout=60
+gallery_b11_look.lua | g14l | timeout=60
+gallery_daylight.lua | day | timeout=120
+gallery_b10_glasses.lua | gls | timeout=60
+gallery_hidecon.lua | hcn | timeout=60
+gallery_unload.lua | unl | timeout=120
