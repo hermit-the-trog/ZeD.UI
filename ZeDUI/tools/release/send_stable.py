@@ -3,14 +3,14 @@ update after 1.0, carrying the 42.23 work and the mod support from Unstable 1.0.
 stress run on frozen code). Modeled on send_unstable.py.
 
 Files from Zomboid/Workshop/ZeD-GUI/Contents (stage_workshop.ps1 -ItemFolder ZeD-GUI -Version <version>), the stable
-animated cover, the stable page (description_1.0_v3.bbcode, its id filled) with Hermit's support block brought up to
+animated cover, the stable page (description_1.0_v4.bbcode, its id filled) with Hermit's support block brought up to
 date, the change note named on the line, and visibility Public stated (a vdf without it flips visibility).
     py send_stable.py changenote_1.0.17.txt 1.0.17          plan only
     py send_stable.py changenote_1.0.17.txt 1.0.17 --go     send (the game and the Steam app closed; the director's go)
 
 The support block (Hermit, Dec 2 2026: "42.23 is the one that will change when stable updates"): the build that runs
 on 42.23 turns its "Build 42.23 RC" row to Yes, and Version names the build. After a good send, put the same two
-changes into description_1.0_v3.bbcode and release_1_0/zed_page.bbcode so the saved page matches the live one.
+changes into description_1.0_v4.bbcode and release_1_0/zed_page.bbcode so the saved page matches the live one.
 The version is numbers and dots only (the director, Dec 1 2026). The title is not sent: Hermit sets it on Steam (Dec 4 2026).
 """
 import os

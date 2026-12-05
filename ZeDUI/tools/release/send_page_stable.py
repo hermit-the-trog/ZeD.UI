@@ -1,5 +1,5 @@
 """Sends only the stable item's page text (ZeD-GUI, 3848838351) with SteamCMD: no files, no cover, no title, no change
-note (Dec 4 2026: Hermit's Testers wanted section at the foot of the page). The page is description_1.0_v3.bbcode with
+note (Dec 4 2026: Hermit's Testers wanted section at the foot of the page). The page is description_1.0_v4.bbcode with
 its id filled, the same text send_stable.py sends. Visibility Public is stated, as every vdf must (a vdf without it
 flips the item's visibility). The title is left as Hermit set it on Steam.
     py send_page_stable.py          plan only
