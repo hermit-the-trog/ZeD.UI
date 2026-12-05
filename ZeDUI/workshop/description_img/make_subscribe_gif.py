@@ -138,11 +138,7 @@ def frame(state, px, py, down, pressed=None):
     nf = note_font(note)
     # (both lines start at the thumbs-up's left edge, not centered: Hermit, Dec 4 2026, "just left align to the thumb")
     d.text((UP[0] * S, (Y1 + 16) * S), note, font=nf, fill=NOTE)
-    # and over the row, in the same gold (Hermit, Dec 4 2026: "and above have it say please rate")
-    ask = "Please rate"
-    af = note_font(ask)
-    asc, desc = af.getmetrics()
-    d.text((UP[0] * S, (Y0 - 10) * S - asc), ask, font=af, fill=NOTE)
+    # (nothing over the row: Hermit, Dec 4 2026, "Remove the please rate.")
 
     # Subscribe / Subscribed: the green button, lit from the top
     top, bot = SUB_TOP, SUB_BOT
