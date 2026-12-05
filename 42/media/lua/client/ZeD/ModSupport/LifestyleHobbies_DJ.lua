@@ -576,6 +576,7 @@ end
 -- ---------------------------------------------------------------------------
 local _list, _cv = {}, {}
 local _ready = {}
+local _allReady = false
 local function tex(name)
     local P = ZeD.Px
     local X = plateData()
@@ -596,6 +597,17 @@ function DJ.drawPlate(deck)
     local k, ox, oy = L.k or 1, L.ox or 0, L.oy or 0
     local base = tex(X.base)
     if not (base and texReady(base)) then return false end   -- (the whole booth waits for its picture)
+    -- (and for every state picture, the first time: a lamp asked for first on the frame it lights would blink out
+    -- for a frame or two while it loads; QA Dec 4 2026, REC and MEMORY 1 missing from one picture in four)
+    if not _allReady then
+        local all = true
+        for _, s in pairs(X.sprites) do
+            local t = tex(s.file)
+            if t and not texReady(t) then all = false end
+        end
+        if not all then return false end
+        _allReady = true
+    end
     local now = nowMs()
     DJ.advance(deck, now)
     deck:drawTextureScaled(base, ox, oy, X.w * k, X.h * k, 1, 1, 1, 1)
