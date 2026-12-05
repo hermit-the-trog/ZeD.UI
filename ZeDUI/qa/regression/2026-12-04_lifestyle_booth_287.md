@@ -88,3 +88,58 @@ QA's review page for Build and Hermit: the booth beside Design's mockup
 (ZeDUI/mockups/zed_dj_booth_v2/booth_playing.png) at 4K and at 1280x800, then the 4K run's 14 pictures (lsdz_01 to
 lsdz_14), then five at 1280x800 and two zooms on the character's boots. Four of the 4K pictures are also in
 Zomboid/Screenshots/v1_0_x_report/ as dj_booth_287_*.png.
+
+## Recheck: Build's fix for the two findings (main at 519ffcb1e, Dec 4 evening)
+
+Build went the mod's way on the effects pads (no X Record Loop on them; a right click or X there does nothing) and
+made the booth always on top while it sits at the screen's foot (an ordinary window anywhere else and in safe mode).
+QA's test, updated for it:
+- C3, R2 and P4 now expect an effects pad to be silent with no REC; the second loop now comes from a drum pad
+  (SAFARI), after a right click on REWIND that records nothing; on an effects pad the strip's prompts are A Press,
+  B Close (no X). A new picture of the pad on an effects pad (pad_fx).
+- At every place the booth takes (A1, D2, P0, Z2) the test checks its on-top state against where it sits, and at the
+  foot it reads the game's window list for anything drawn over the booth. (The game moves every always-on-top
+  element after the others each frame, in the order they stand, so the list order is the drawing order: read from
+  the game's UIManager.update.)
+- W1: the Character window is closed and opened again with the booth up, moved down over the booth's left half for
+  a picture, then put back at its own place.
+- Z1: in safe mode the mod's deck is not always on top.
+
+| run | lsd, the booth | the misses |
+|---|---|---|
+| 1280x800 (_287e) | 166/166 | none (W1 then moved a Character window open since the start, not one opened over the booth) |
+| 4K (_287e) | 165/166 | W1, the test's own: the Character window open since the start is older than the booth in the game's list, so the booth drew over it; the test now opens it with the booth up |
+| 1280x800 (_287f) | 167/167 | none |
+| 4K (_287f) | 167/167 | none |
+
+No new errors in any run. Reports in this folder: `2026-12-04_lifestyle_side_zed_287e.md`, `..._287f.md` (4K),
+`..._1280x800_287e.md`, `..._1280x800_287f.md`.
+
+### Build's checks
+1. 1280x800, the white page icon no longer draws over the ELEC 2 rocker: pass. The booth is always on top at the
+   foot (A1, D2 zoomed out and back, P0 with the strip, Z2 after safe mode) and last in the game's list, with nothing
+   after it over its area. The ELEC 2 corner before and after is the review's first picture.
+2. An effects pad's right click and X are silent with no REC: pass (C3 below Music 5; R2, REWIND at Music 10, MEMORY 1
+   alone after it; P4, X on WOOSH, and the strip there reads A Press, B Close).
+3. A drum pad's right click and X still record: pass (R1 KICK; R2 SAFARI records the second loop, MEMORY 2; Q3, QA's
+   real right click on OPEN HAT; P4, X on E KICK).
+4. 4K, the Character window opened over the booth still covers it: pass (_287f). At 4K the booth is an ordinary
+   window under the feet at every check. In safe mode the mod's deck is an ordinary window (Z1), and with safe mode
+   off the booth is on top at the foot again (Z2, 1280x800).
+
+### Notes
+1. At 1280x800, while the booth sits at the foot, an ordinary window over its area stays under it, even one just
+   opened or clicked: W1's Character window, opened with the booth up and moved down, vanished under it. ZeD's
+   windows open at the top, clear of it. A layer that keeps itself on top and comes later still draws over it:
+   ZeD's moodle note did (the miss in the first 1280x800 run), and by the game's code a question box would (not
+   tried in game).
+2. Once in the four runs (1280x800 _287e), the picture three frames after the first REC showed the sampler without
+   its REC pictures (the LCD at LOOP:-, no lamp on REC, no MEMORY 1), while R1 had just found the deck recording. The
+   other three runs drew them. Most likely the state pictures loading the first time they are drawn: only the plate
+   waits for its picture to be ready (`texReady` in `DJ.drawPlate`). A blink of a frame or two at most; asking for the
+   state pictures as the booth opens would avoid it.
+
+### Pictures
+QA's second review page: the ELEC 2 corner before and after at 1280x800, nine pictures at 1280x800 (the second run;
+the miss from the first), four at 4K. Three are also in Zomboid/Screenshots/v1_0_x_report/ as
+dj_booth_287_1280_*.png.

@@ -4,6 +4,9 @@
 -- Build 2728b1bd9, punch 287: Lifestyle's DJ deck is ZeD's own booth: one plate (776x358 at 1x, a whole multiple
 -- above) with the close box's lid over it. The mod's children stay, hidden, and each of the plate's 41 controls
 -- calls the matching child's own handler (ModSupport/LifestyleHobbies_DJ.lua; the plate's data _DJBoothPx.lua).
+-- Build 519ffcb1e (QA's two findings, Dec 4): the effects pads go the mod's way (no X Record Loop on them; a right
+-- click or X there is silent and records nothing; only the drum pads record), and at the screen's foot the booth is
+-- always on top (no HUD button over it), an ordinary window anywhere else and in safe mode.
 -- The playing four times over (the mod's own action, PlayDJBoothAction, as its menu queues it):
 --   1. The mouse; the mod's deck reads the save's Music level (0); no Disco Floor. The booth goes up whole on the
 --      screen and clear of the character, at a whole multiple; no mod art; the close box drawn in its lid; the
@@ -22,8 +25,11 @@
 --      light style, the mod's rest between changes); QA's real pointer: over a pad, a click, a right click, the
 --      close box.
 --   3. The pad (no controller here: Build's stand-in DJ.qaPad and the deck's own pad calls): the strip, Kick first,
---      the prompts, the D-pad reaches all 41, the mark on each and never in the strip, A presses, X records on a pad
---      and does nothing on a key, B closes.
+--      the prompts, the D-pad reaches all 41, the mark on each and never in the strip, A presses, X records on a drum
+--      pad and does nothing on an effects pad or a key (no X prompt there), B closes.
+--   (Between 1 and its sweep: the Character window opened over the booth. At 4K it covers the booth; at the
+--   screen's foot the booth stays on top. Each place the booth takes is checked for its on-top state, and at the
+--   foot for anything the game draws over it.)
 --   4. Safe mode for windows gives back the mod's deck (its art, its size) and the booth comes back after it; when
 --      the playing stops the booth goes.
 -- What it places it takes away (the booth, the floor, the Music level, the windows switch, the zoom).
@@ -280,7 +286,86 @@ function H.placement(d, label)
         atFoot and (label .. ": at the screen's foot, as it fits neither under the feet nor over the head")
             or (label .. ": clear of the character (" .. where .. ")"), detail)
     if fits then check(below and math.abs(y - (fy + px(16))) <= 2, label .. ": 16u under the feet, where it fits", detail) end
+    -- Build 519ffcb1e: at the screen's foot the booth is always on top (over the HUD's bottom row), anywhere else an
+    -- ordinary window
+    local top = nil
+    pcall(function() top = d.javaObject:isAlwaysOnTop() end)
+    check((top == true) == atFoot and (d._zedOnTop == true) == atFoot,
+        label .. (atFoot and ": at the foot, always on top" or ": an ordinary window, not always on top"),
+        "always on top " .. tostring(top) .. " (ZeD's mark " .. tostring(d._zedOnTop) .. "); " .. where)
+    if atFoot then
+        local bi, over, n = H.drawnOver(d)
+        local real = {}
+        for _, e in ipairs(over) do if not e.full then real[#real + 1] = e end end
+        check(bi ~= nil and #real == 0, label .. ": nothing the game draws comes over the booth (the HUD's row under it)",
+            "the booth " .. tostring(bi) .. " of " .. tostring(n) .. " in the game's list; drawn over it: " .. H.fmtOver(over))
+    end
     return where
+end
+-- what the game draws over the booth. The game draws its list in order, the always-on-top ones after the rest, so an
+-- element covers the booth when it is shown, overlaps it and comes after it (a whole-screen layer is listed as one)
+function H.uiName(el, t)
+    local nm = nil
+    if type(t) == "table" then
+        nm = t.Type or t.name or t.title
+        local img = rawget(t, "image") or rawget(t, "texture") or rawget(t, "iconTexture")
+        if img then
+            pcall(function()
+                local s = string.gsub(tostring(img:getName()), "\\", "/")
+                nm = tostring(nm) .. " (" .. (string.match(s, "([^/]+)$") or s) .. ")"
+            end)
+        end
+    end
+    if not nm then nm = string.match(tostring(el), "([%w_]+)@") or "?" end
+    return tostring(nm)
+end
+function H.drawnOver(d)
+    local out = {}
+    local ui = nil
+    pcall(function() ui = UIManager.getUI() end)
+    if not ui then return nil, out, 0 end
+    local jo = d.javaObject
+    local n = ui:size()
+    local bi = nil
+    for k = 0, n - 1 do
+        local el = ui:get(k)
+        local t = nil
+        pcall(function() t = el:getTable() end)
+        if t == d or el == jo then bi = k; break end
+    end
+    if not bi then return nil, out, n end
+    local bTop = false
+    pcall(function() bTop = jo:isAlwaysOnTop() == true end)
+    local bx, by, bw, bh = d:getAbsoluteX(), d:getAbsoluteY(), d:getWidth(), d:getHeight()
+    local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
+    for k = 0, n - 1 do
+        if k ~= bi then
+            local el = ui:get(k)
+            local vis, top, x, y, w, h = false, false, 0, 0, 0, 0
+            pcall(function()
+                vis = el:isVisible() == true
+                top = el:isAlwaysOnTop() == true
+                x, y, w, h = el:getAbsoluteX(), el:getAbsoluteY(), el:getWidth(), el:getHeight()
+            end)
+            local after = (top and not bTop) or (top == bTop and k > bi)
+            if vis and after and w > 0 and h > 0 and x < bx + bw and x + w > bx and y < by + bh and y + h > by then
+                local t = nil
+                pcall(function() t = el:getTable() end)
+                out[#out + 1] = { name = H.uiName(el, t), t = t, x = x, y = y, w = w, h = h, top = top, k = k,
+                    full = w >= sw and h >= sh }
+            end
+        end
+    end
+    return bi, out, n
+end
+function H.fmtOver(list)
+    local s = {}
+    local f = math.floor
+    for _, e in ipairs(list) do
+        s[#s + 1] = e.name .. " " .. f(e.x) .. "," .. f(e.y) .. " " .. f(e.w) .. "x" .. f(e.h) .. " (list " .. e.k
+            .. (e.top and ", on top" or "") .. (e.full and ", the whole screen" or "") .. ")"
+    end
+    return (#s > 0) and table.concat(s, "; ") or "nothing"
 end
 function H.size(d, label, strip)
     local L = DJ.layout(d)
@@ -625,6 +710,73 @@ step(120, function()
     H.placement(d, "D2 zoomed back")
     S.ci, S.cgap = 0, 0
 end)
+-- W. a window opened over the booth (Build 519ffcb1e: where the booth is an ordinary window, at 4K, the Character
+-- window covers it as before; at the screen's foot the booth stays on top of it). The Character window opens at its
+-- own place (the top of the screen, left of the middle), so for the look it is moved down over the booth's left half,
+-- clear of the character, and put back where it was before it closes.
+-- (It is opened now, with the booth up, as a player opens it: a window already open when the booth went up is older
+-- in the game's list and stays under the booth until it is clicked, the 4K run _287e. So one open is closed first.)
+step(1, function()
+    local d = H.need("W1"); if not d then return end
+    S.cwWas = ZeD_CharacterWindow.isOpen(pn)
+    if S.cwWas then pcall(ZeD_CharacterWindow.toggle, pn) end
+end)
+step(5, function()
+    local d = H.need("W1"); if not d then return end
+    check(not ZeD_CharacterWindow.isOpen(pn), "W1. the Character window closed before it opens over the booth",
+        "open at the start " .. tostring(S.cwWas))
+    pcall(ZeD_CharacterWindow.toggle, pn)
+end)
+step(20, function()
+    local d = H.need("W1"); if not d then return end
+    local cw = ZeD_CharacterWindow.getWindow(pn)
+    check(cw ~= nil and cw:isVisible(), "W1. the Character window opens")
+    if not cw then return end
+    S.cw, S.cwXY = cw, { cw:getX(), cw:getY() }
+    -- (its middle on the booth's middle, its top kept under the character's feet; it may hang off the screen's foot)
+    local ny = math.floor(d:getY() + d:getHeight() / 2 - cw:getHeight() / 2)
+    local fy = H.feet()
+    if fy then ny = math.max(ny, math.floor(fy) + 8) end
+    cw:setY(math.max(0, ny))
+end)
+step(20, function()
+    local d = H.need("W1"); if not d then return end
+    local cw = S.cw
+    if not cw then return end
+    local f = math.floor
+    local ox = math.min(cw:getX() + cw:getWidth(), d:getX() + d:getWidth()) - math.max(cw:getX(), d:getX())
+    local oy = math.min(cw:getY() + cw:getHeight(), d:getY() + d:getHeight()) - math.max(cw:getY(), d:getY())
+    local _, over = H.drawnOver(d)
+    local covers = false
+    for _, e in ipairs(over) do if e.t == cw then covers = true end end
+    local top = nil
+    pcall(function() top = d.javaObject:isAlwaysOnTop() end)
+    local fy = H.feet()
+    local detail = "the window " .. f(cw:getX()) .. "," .. f(cw:getY()) .. " " .. f(cw:getWidth()) .. "x" .. f(cw:getHeight())
+        .. " (its own place " .. f(S.cwXY[1]) .. "," .. f(S.cwXY[2]) .. "); over the booth " .. f(math.max(ox, 0)) .. "x" .. f(math.max(oy, 0))
+        .. "; the booth always on top " .. tostring(top) .. "; drawn over the booth: " .. H.fmtOver(over)
+    check(ox > 0 and oy > 0 and (fy == nil or cw:getY() > fy), "W1. the Character window over the booth's half, clear of the character", detail)
+    if d._zedOnTop == true then
+        check(not covers and top == true, "W1. at the screen's foot the booth stays on top of the Character window (always on top)", detail)
+    else
+        check(covers, "W1. the Character window opened over the booth covers it (the booth an ordinary window)", detail)
+    end
+    shot("char_window_over")
+end)
+step(1, function()
+    local cw = S.cw
+    if cw and S.cwXY then pcall(function() cw:setX(S.cwXY[1]); cw:setY(S.cwXY[2]) end) end
+    if not S.cwWas and ZeD_CharacterWindow.isOpen(pn) then pcall(ZeD_CharacterWindow.toggle, pn) end
+end)
+step(10, function()
+    local d = H.need("W1"); if not d then return end
+    local cw = ZeD_CharacterWindow.getWindow(pn)
+    local back = (not S.cwWas and cw == nil) or (S.cwWas and cw ~= nil and S.cwXY ~= nil
+        and math.abs(cw:getX() - S.cwXY[1]) < 1 and math.abs(cw:getY() - S.cwXY[2]) < 1)
+    check(back, "W1. the Character window back as it was (open at its own place, or closed)",
+        "open at the start " .. tostring(S.cwWas) .. "; now " .. (cw and (math.floor(cw:getX()) .. "," .. math.floor(cw:getY())) or "closed"))
+    S.cw = nil
+end)
 -- every control with the mouse, one every few frames
 step(3, function()
     local d = H.need("C1"); if not d then return end
@@ -651,9 +803,10 @@ step(1, function()
     check(H.has(r1.ui, "UI_DJBooth_ERROR") and not d.buttons.switch[5].active and not H.shows(d, "rec"),
         "C3. a right click on a drum pad below Music 5: the mod's error sound, nothing records",
         H.fmt(r1) .. "; the deck's Music " .. tostring(d.musicLevel))
+    -- (Build 519ffcb1e, the mod's way: its effects pads never record, so a right click there is silent)
     local r2 = H.click(d, "fx_2", true)
-    check(H.has(r2.ui, "UI_DJBooth_ERROR") and not d.buttons.switch[5].active and not H.shows(d, "rec"),
-        "C3. a right click on an effects pad below Music 5: the recorder's error sound, nothing records", H.fmt(r2))
+    check(r2.ok and #r2.keys == 0 and #r2.ui == 0 and #r2.world == 0 and not d.buttons.switch[5].active and not H.shows(d, "rec"),
+        "C3. a right click on an effects pad below Music 5: silent, nothing records", H.fmt(r2))
     -- a scratch on record B, watched
     S.rk = { last = DJ.anim(d).frame[2], moves = 0, t = now() }
     local r = H.click(d, "disc_B")
@@ -825,7 +978,7 @@ step(1, function()
         say("NOTE G3. the floor was not on both times (" .. tostring(S.fo1) .. ", " .. tostring(md.DFOnOff) .. "): its scheme not checked")
     end
 end)
--- REC from a right click, a second loop from an effects pad, CUSTOM, STOP
+-- REC from a right click, a second loop from another drum pad (an effects pad records nothing), CUSTOM, STOP
 step(3, function()
     local d = H.need("R1"); if not d then return end
     local r = H.click(d, "drum_0", true)
@@ -851,9 +1004,17 @@ end)
 step(1, H.waitMs(400))
 step(1, function()
     local d = H.need("R2"); if not d then return end
-    local r = H.click(d, "fx_0", true)
-    local ok = check(d.buttons.switch[5].active and DJ.lcdText(d) == "REC" and DJ.memCount(d) == 2 and H.shows(d, "mem_2"),
-        "R2. a right click on an effects pad (REWIND) records the second loop: REC lit, MEMORY 2 lit",
+    -- an effects pad at Music 10 (Build 519ffcb1e, the mod's way: only drum hits go in its loop): silent, no REC
+    local rf = H.click(d, "fx_0", true)
+    check(rf.ok and #rf.keys == 0 and #rf.ui == 0 and #rf.world == 0 and not d.buttons.switch[5].active and not H.shows(d, "rec")
+        and DJ.memCount(d) == 1,
+        "R2. a right click on an effects pad (" .. tostring(DJ.nameOf(d, "fx_0")) .. ") at Music 10: silent, nothing records, MEMORY 1 alone",
+        H.fmt(rf) .. "; LCD " .. H.lcd(d) .. "; memory " .. DJ.memCount(d))
+    -- the second loop from another drum pad (one not sounded in this playing: the mod takes a lit pad as a stop)
+    local r = H.click(d, "drum_2", true)
+    local ok = check(d.buttons.switch[5].active and DJ.lcdText(d) == "REC" and DJ.memCount(d) == 2 and H.shows(d, "mem_2")
+        and H.has(r.ui, "UI_Button_SELECT"),
+        "R2. a right click on a drum pad (" .. tostring(DJ.nameOf(d, "drum_2")) .. ") records the second loop: REC lit, MEMORY 2 lit",
         H.fmt(r) .. "; LCD " .. H.lcd(d) .. "; memory " .. DJ.memCount(d))
     if not ok and not d.buttons.switch[5].active then
         -- (so the run goes on: the second loop from REC itself, the mod's own key)
@@ -1174,10 +1335,24 @@ step(3, function()
         "P4. X on a drum pad (" .. tostring(DJ.nameOf(d, "drum_1")) .. ") records: REC lit, the LCD reads REC", H.fmt(rX) .. "; LCD " .. H.lcd(d))
     local rA = H.padPress(d, "rec_loop", Joypad.AButton)
     check(not d.buttons.switch[5].active, "P4. A on REC stops it", H.fmt(rA))
+    -- an effects pad (Build 519ffcb1e, the mod's way): no X prompt in the strip, and X there is silent with no REC
+    local _, fm = H.stopOf(d, "fx_1")
+    d._zedFoc = fm
+    local pf = {}
+    for _, x in ipairs(DJ.prompts(d)) do pf[#pf + 1] = x.glyph .. " " .. x.label end
+    local pfs = table.concat(pf, ", ")
     local rF = H.padPress(d, "fx_1", Joypad.XButton)
-    check(d.buttons.switch[5].active and DJ.lcdText(d) == "REC" and H.has(rF.ui, "UI_Button_SELECT"),
-        "P4. X on an effects pad (" .. tostring(DJ.nameOf(d, "fx_1")) .. ") records: REC lit, the LCD reads REC", H.fmt(rF) .. "; LCD " .. H.lcd(d))
+    check(rF.ok and #rF.keys == 0 and #rF.ui == 0 and #rF.world == 0 and not d.buttons.switch[5].active and not H.shows(d, "rec")
+        and pfs == "A " .. ZeD.tr("UI_ZeD_Prompt_Press") .. ", B " .. getText("UI_DJBooth_Close"),
+        "P4. on an effects pad (" .. tostring(DJ.nameOf(d, "fx_1")) .. "): the prompts A Press, B Close (no X), and X is silent with no REC",
+        "prompts " .. pfs .. "; " .. H.fmt(rF) .. "; LCD " .. H.lcd(d))
     if d.buttons.switch[5].active then H.padPress(d, "rec_loop", Joypad.AButton) end
+    d._zedFoc = fm
+    shot("pad_fx")
+end)
+-- (a picture comes three frames after its step: the loop key is a step of its own)
+step(1, function()
+    local d = H.need("P5"); if not d then return end
     local _, m = H.stopOf(d, "mode_0")
     d._zedFoc = m
     local pm = {}
@@ -1246,6 +1421,11 @@ step(15, function()
         "Z1. safe mode for windows gives back the mod's deck: all its pictures and buttons, its own size",
         "switch " .. tostring(S.winOpt and S.winOpt:getValue()) .. "; " .. vis .. " of " .. n .. " shown; " .. f(d:getWidth()) .. "x" .. f(d:getHeight())
         .. " at " .. f(d:getX()) .. "," .. f(d:getY()))
+    -- (Build 519ffcb1e: in safe mode the mod's deck is an ordinary window, as the mod made it)
+    local top = nil
+    pcall(function() top = d.javaObject:isAlwaysOnTop() end)
+    check(top == false and d._zedOnTop ~= true, "Z1. in safe mode the mod's deck is an ordinary window, not always on top",
+        "always on top " .. tostring(top) .. " (ZeD's mark " .. tostring(d._zedOnTop) .. ")")
     H.catchOn(d)
 end)
 step(2, function()
@@ -1266,6 +1446,7 @@ step(15, function()
     local k = DJ.layout(d).k or 0
     check(S.safeOff and vis == 0 and math.abs(d:getWidth() - X.w * k) < 0.5, "Z2. safe mode off again: ZeD's booth comes back",
         "switch " .. tostring(S.winOpt and S.winOpt:getValue()) .. "; " .. vis .. " of " .. n .. " shown; " .. math.floor(d:getWidth()) .. " wide at " .. k .. "x")
+    H.placement(d, "Z2 back in ZeD")
     S.d4 = d
     shot("back_zed")
 end)
