@@ -1,0 +1,22 @@
+1.0.20: Lifestyle: Hobbies support, its DJ booth, and the HUD fades when you leave it alone. Everything from Unstable 1.0.18 and 1.0.19, tested.
+
+Lifestyle: Hobbies (3403870858) in ZeD's own windows:
+- Its moodles sit in ZeD's moodle column.
+- Its notes and warnings show as ZeD's balloon and a line in Messages under Lifestyle: Hobbies, with the mod's More Info.
+- Ambitions is a page of the Journal.
+- Beauty is a section of the Character window's Identity page. Change Appearance at a mirror or a medicine cabinet opens the same page.
+- The main menu's desk has one Lifestyle icon. It opens a folder with the mod's four: Music, Disco, Homestead and Art.
+- Artwork Details opens the piece's card in the World window. Manage Playlists opens My Playlists.
+- An empty workbench's Research and Production open one Workbench window with both as tabs.
+- The DJ deck is a 1993 booth in a road case: two turntables with a record on each, the mixer, the drum pads, the loop sampler and the light switches. Every control does what the mod's own does, with its sounds and recorded loops. On a controller the D-pad walks its controls.
+
+The HUD fades when left alone:
+- After 10 seconds without a HUD use, the watch, the belt, the moodles, the hints, the action bar and the dashboard fade out. ZeD setup, Fade when left alone: Off, 10 seconds, 30 seconds or 1 minute.
+- They come back with a moodle changing, a right-click menu, the pointer where the belt sits, or a controller's belt and wheels. An open inventory, Character or World window keeps them up.
+
+Fixes:
+- Dragging an item no longer opens an empty drawer. A card that was open keeps showing its item through the drag.
+- On the Steam Deck, the car drawing's wagon bed lights its own spot.
+- On the desk's computer screens, the stripes show only in a window's title bar.
+
+All 27 languages have the new words as machine drafts.
