@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/pmbc_side_van.txt  (Dec 4 2026, QA): Better Containers alone (ZeDQAShim's bridge, ZeD off),
+# on a throwaway save only (pmbc_run.ps1 makes and deletes it).
+rt_kit.lua | rtk | timeout=60
+pmbc_side.lua | pmbc | timeout=300

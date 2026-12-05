@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/pmbc_side_zed.txt  (Dec 4 2026, QA): Picking Meister or Better Containers with ZeD,
+# on a throwaway save only (pmbc_run.ps1 makes and deletes it).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+pmbc_side.lua | pmbc | timeout=300
