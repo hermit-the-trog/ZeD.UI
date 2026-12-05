@@ -74,3 +74,23 @@ function Clk-FrontIfNeeded {
     $fpid = [uint32]0; [void][ClkInput]::GetWindowThreadProcessId([ClkInput]::GetForegroundWindow(), [ref]$fpid)
     if ($g -and $fpid -eq $g.Id) { return "front already" } else { return (Clk-Front) }
 }
+# pictures while Jon's timed action runs, one after another (each 4K picture stalls the game about 1.5 s), until the
+# queue is empty; each line says the action, its length in ticks and how far along it is
+function Clk-ActionShots([string]$prefix, [int]$from, [int]$max = 20) {
+    for ($k = $from; $k -le $max; $k++) {
+        $name = "{0}_{1:d2}" -f $prefix, $k
+        $f = "$ClkShots\$name"; if (Test-Path $f) { Remove-Item $f }
+        $r = Clk-Lua ("local q = ISTimedActionQueue.getTimedActionQueue(p); local a = q and q.queue and q.queue[1]; local d = a and a.action and a.action:getJobDelta(); getCore():TakeFullScreenshot('" + $name + "'); say('action ' .. tostring(a and a.Type) .. ' max ' .. tostring(a and a.maxTime) .. ' delta ' .. tostring(d))")
+        for ($i = 0; $i -lt 40 -and -not (Test-Path $f); $i++) { Start-Sleep -Milliseconds 150 }
+        Start-Sleep -Milliseconds 300; if (Test-Path $f) { Move-Item $f "$f.png" -Force }
+        "$name $r"
+        if ("$r" -match "action nil") { break }
+    }
+}
+# the clip's pictures into Screenshots/gallery_clicks/<clip>/raw as 01.png, 02.png ...
+function Clk-File([string]$prefix, [string]$clip) {
+    $d = "$env:USERPROFILE\Zomboid\Screenshots\gallery_clicks\$clip\raw"; New-Item -ItemType Directory -Force $d | Out-Null
+    Remove-Item "$d\*.png" -ErrorAction SilentlyContinue
+    Get-ChildItem "$ClkShots\$($prefix)_??.png" | ForEach-Object { Move-Item $_.FullName (Join-Path $d ($_.Name -replace "^$($prefix)_", '')) -Force }
+    return ((Get-ChildItem $d).Name -join " ")
+}
