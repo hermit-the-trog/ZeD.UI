@@ -134,7 +134,7 @@ def frame(state, px, py, down, pressed=None):
     text_at(d, FAV[0] + 58, FAV, "Favorited" if state >= 3 else "Favorite", font, TEXT)
 
     # the line under the rating row (the director, Nov 29; Dec 4 2026: "say this helps others find", gold and bold)
-    note = "This helps others find %s." % NAME
+    note = "Rating helps others find %s." % NAME   # (Hermit, Dec 4 2026: "Rating helps others find")
     nf = note_font(note)
     # (both lines start at the thumbs-up's left edge, not centered: Hermit, Dec 4 2026, "just left align to the thumb")
     d.text((UP[0] * S, (Y1 + 16) * S), note, font=nf, fill=NOTE)
