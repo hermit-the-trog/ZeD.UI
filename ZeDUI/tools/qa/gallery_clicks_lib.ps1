@@ -87,6 +87,38 @@ function Clk-ActionShots([string]$prefix, [int]$from, [int]$max = 20) {
         if ("$r" -match "action nil") { break }
     }
 }
+# (Dec 5 2026, punch 289) each window's drawer as the game has it now: the window's left and width, the drawer's
+# mode, open and width, the card's item and the card overlay's width (the last ZeD_Panel child by ID). BLANK: the
+# drawer is open in item mode with no card on it, the look punch 289 removes.
+$ClkStateLua = 'local function one(tag, w) if not w then say(tag .. " none") return end; local ov = w._itemDrawerPanel; local cv = w._itemCard and w._itemCard:isVisible(); local ow = (ov and ov:isVisible() and cv) and ov:getWidth() or 0; local it = w._drawerItem; local blank = w._drawerOpen and w._drawerMode == "item" and (w._drawerEffW or 0) > 0 and (it == nil or ow == 0); say(tag .. " x " .. math.floor(w:getX()) .. " w " .. math.floor(w:getWidth()) .. " mode " .. tostring(w._drawerMode) .. " open " .. tostring(w._drawerOpen) .. " drawerW " .. tostring(w._drawerEffW) .. " card " .. tostring(it and it:getName()) .. " cardW " .. math.floor(ow) .. (blank and " BLANK" or "") .. " drag " .. tostring(ISMouseDrag.dragging ~= nil)) end; one("char", ZeD_CharacterWindow.getWindow()); one("world", ZeD_WorldWindow.getWindow())'
+function Clk-State { Clk-Lua $ClkStateLua }
+# every item row in both lists, "char|world <name> x,y" (the row's middle, game coordinates)
+function Clk-Rows {
+    Clk-Lua 'for _, e in ipairs({{"char", ZeD_CharacterWindow.getWindow()}, {"world", ZeD_WorldWindow.getWindow()}}) do local c = e[2] and e[2]._contentPanel; for _, z in ipairs((c and c._hitZones) or {}) do local id = z.id; if type(id) ~= "string" and id.getName then say(e[1] .. " " .. id:getName() .. " " .. math.floor(c:getAbsoluteX() + z.x + z.w / 2) .. "," .. math.floor(c:getAbsoluteY() + z.y + z.h / 2) .. " w " .. math.floor(z.w)) end end end'
+}
+# the game's client area's top left on the desktop (0,0 fullscreen; the window's corner when windowed), for Clk-Move
+$script:ClkOX = 0; $script:ClkOY = 0
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class ClkWin { [StructLayout(LayoutKind.Sequential)] public struct P { public int X; public int Y; }
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref P p); }
+"@ -ErrorAction SilentlyContinue
+function Clk-Origin {
+    $g = Get-Process ProjectZomboid64 -ErrorAction SilentlyContinue | Select-Object -First 1
+    $pt = New-Object ClkWin+P; if ($g) { [void][ClkWin]::ClientToScreen($g.MainWindowHandle, [ref]$pt) }
+    $script:ClkOX = $pt.X; $script:ClkOY = $pt.Y; return "origin $($pt.X),$($pt.Y)"
+}
+# a press, a drag along a few points and a release, in game coordinates (Clk-Origin added); $mid runs while held
+function Clk-Drag([int]$x0, [int]$y0, [int]$x1, [int]$y1, [scriptblock]$mid = $null) {
+    $ox = $script:ClkOX; $oy = $script:ClkOY
+    Clk-Move ($x0 + $ox) ($y0 + $oy); Start-Sleep -Milliseconds 250
+    [ClkInput]::mouse_event(0x2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150
+    Clk-Glide ($x0 + $ox) ($y0 + $oy) ($x1 + $ox) ($y1 + $oy) 500; Start-Sleep -Milliseconds 300
+    if ($mid) { & $mid }
+    [ClkInput]::mouse_event(0x4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 400
+}
+# a left click in game coordinates (Clk-Origin added)
+function Clk-ClickAt([int]$x, [int]$y) { Clk-Move ($x + $script:ClkOX) ($y + $script:ClkOY); Start-Sleep -Milliseconds 200; Clk-LClick; Start-Sleep -Milliseconds 400 }
 # the clip's pictures into Screenshots/gallery_clicks/<clip>/raw as 01.png, 02.png ...
 function Clk-File([string]$prefix, [string]$clip) {
     $d = "$env:USERPROFILE\Zomboid\Screenshots\gallery_clicks\$clip\raw"; New-Item -ItemType Directory -Force $d | Out-Null
