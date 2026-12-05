@@ -1,4 +1,4 @@
-﻿#Requires -Version 7.0
+#Requires -Version 7.0
 <#
 .SYNOPSIS
     Unattended ZeD-UI regression run through the QA bridge (Oct 19 2026).
@@ -175,12 +175,11 @@ $ResetPrefix = 'pcall(function() if ZeD_Window and ZeD_Window.resetLayout then Z
 # game's own FPS graph can't be turned on from a script (its key never reaches Java), so this draws its own line in an
 # OnPostUIDraw handler, added once a game session (global ZEDQA_FPS), never a UI element (nothing on the UI list, no
 # clicks taken). ZeD's error-box clip must stay the frame's last OnPostUIDraw (ZeD_ErrorBox.lua), so lastInLine() runs
-# after the add. One line, no newline, so the script's line numbers still match. Off with ZEDQA_NOFPS=1, and off by
-# itself for a picture manifest, and hidden while a picture script runs ($FpsOffScripts, by name): Workshop pictures
-# never carry it. Gallery runners should still set ZEDQA_NOFPS=1 when their script names don't say so.
-$FpsPrefix = 'pcall(function() if ZEDQA_FPS then return end; local t = getTimestampMs(); ZEDQA_FPS = { n = 0, t0 = t, last = t, worst = 0, fps = 0, ms = 0, slow = 0 }; Events.OnPostUIDraw.Add(function() local F = ZEDQA_FPS; if not F or F.off then return end; local now = getTimestampMs(); local d = now - F.last; F.last = now; F.n = F.n + 1; if d > F.worst then F.worst = d end; local span = now - F.t0; if span >= 1000 then F.fps = math.floor(F.n * 1000 / span + 0.5); F.ms = math.floor(span * 10 / F.n + 0.5) / 10; F.slow = F.worst; F.n = 0; F.worst = 0; F.t0 = now end; local eng = 0; pcall(function() eng = math.floor(getAverageFPS() + 0.5) end); local s = "QA  FPS " .. tostring(F.fps) .. "   frame " .. tostring(F.ms) .. " ms   slowest " .. tostring(F.slow) .. " ms   game avg " .. tostring(eng); local tm = getTextManager(); local x = getCore():getScreenWidth() / 2; tm:DrawStringCentre(UIFont.Medium, x + 2, 10, s, 0, 0, 0, 0.9); tm:DrawStringCentre(UIFont.Medium, x, 8, s, 0.9, 0.9, 0.85, 1) end); if ZeD and ZeD.ErrorBox and ZeD.ErrorBox.lastInLine then ZeD.ErrorBox.lastInLine() end; print("[ZeD.QA] FPS readout on") end); '
-$FpsOffScripts = '(?i)gallery|cinema|shots|shot_save|trailer|portrait|avatar_capture|dishes_moves|ws_preview|menushot|mapshot'
-$FpsOn = -not $env:ZEDQA_NOFPS -and ((Split-Path $Manifest -Leaf) -notmatch $FpsOffScripts)
+# after the add. One line, no newline, so the script's line numbers still match. Gallery and Workshop pictures carry
+# it too (the director, Dec 4 2026: "I do not care if those show up in the gallery ... it would look like we're not
+# trying to hide anything"). ZEDQA_NOFPS=1 turns it off for one run, only when the director asks.
+$FpsPrefix = 'pcall(function() if ZEDQA_FPS then return end; local t = getTimestampMs(); ZEDQA_FPS = { n = 0, t0 = t, last = t, worst = 0, fps = 0, ms = 0, slow = 0 }; Events.OnPostUIDraw.Add(function() local F = ZEDQA_FPS; if not F or F.off then return end; local now = getTimestampMs(); local d = now - F.last; F.last = now; F.n = F.n + 1; if d > F.worst then F.worst = d end; local span = now - F.t0; if span >= 1000 then F.fps = math.floor(F.n * 1000 / span + 0.5); F.ms = math.floor(span * 10 / F.n + 0.5) / 10; F.slow = F.worst; F.n = 0; F.worst = 0; F.t0 = now end; local eng = 0; pcall(function() eng = math.floor(getAverageFPS() + 0.5) end); local s = "FPS " .. tostring(F.fps) .. "   frame " .. tostring(F.ms) .. " ms   slowest " .. tostring(F.slow) .. " ms   game avg " .. tostring(eng); local tm = getTextManager(); local x = getCore():getScreenWidth() / 2; tm:DrawStringCentre(UIFont.Medium, x + 2, 10, s, 0, 0, 0, 0.9); tm:DrawStringCentre(UIFont.Medium, x, 8, s, 0.9, 0.9, 0.85, 1) end); if ZeD and ZeD.ErrorBox and ZeD.ErrorBox.lastInLine then ZeD.ErrorBox.lastInLine() end; print("[ZeD.QA] FPS readout on") end); '
+$FpsOn = -not $env:ZEDQA_NOFPS
 $VersionTxt  = Join-Path $ZomboidDir "version.txt"
 $QaDir       = "$($env:USERPROFILE)\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa"
 $ReportDir   = "$($env:USERPROFILE)\Zomboid\mods\ZeD-UI\ZeDUI\qa\regression"
@@ -871,9 +870,7 @@ function Invoke-QaScript($Item, $Res) {
     # errors still match the file.
     $body = [System.IO.File]::ReadAllText($Item.Path)
     if (-not $Item.NoReset) { $body = $ResetPrefix + $body }
-    # (the readout: a picture script for the Workshop, by its name, hides it for as long as it runs)
-    if ($FpsOn -and ((Split-Path $Item.Path -Leaf) -match $FpsOffScripts)) { $body = 'pcall(function() if ZEDQA_FPS then ZEDQA_FPS.off = true end end); ' + $body }
-    elseif ($FpsOn) { $body = $FpsPrefix + 'pcall(function() ZEDQA_FPS.off = false end); ' + $body }
+    if ($FpsOn) { $body = $FpsPrefix + $body }
     try { Write-Text $BridgeLua $body }
     catch { Start-Sleep -Seconds 1; Write-Text $BridgeLua $body }
     $from = Update-Log
