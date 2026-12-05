@@ -1,0 +1,4 @@
+1.0.20: the same build as stable 1.0.20.
+
+Fixes:
+- Dragging an item no longer opens an empty drawer. A card that was open keeps showing its item through the drag.
