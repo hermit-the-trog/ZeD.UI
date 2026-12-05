@@ -1,0 +1,10 @@
+1.0.19: Lifestyle's DJ deck becomes ZeD's own DJ booth, and the desk's screens lose their stripes.
+
+The DJ booth (Lifestyle: Hobbies, 3403870858):
+- The mod's DJ deck is now a 1993 booth in a road case: two Audiotronique turntables, the disco mixer with the CD controller under it, and on the front the drum pads, the loop sampler, the rhythm programmer and the light switches.
+- A record on each turntable, its label turning while it plays.
+- Every control does what the mod's own does, with the mod's sounds, Music levels and recorded loops. The booth shows the mod's state: the loop lamps, the screens, the REC light, the memory lamps, the tempo and the lit light switch.
+- Where it sits and the controller's walk stay as in 1.0.18.
+
+The main menu:
+- On the desk's computer screens, the stripes show only in a window's title bar.
