@@ -30,7 +30,8 @@ NOTE = (236, 186, 52)   # the line under the rating row: gold, to stand out (Her
 
 font = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 26 * S)
 font_sub = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 30 * S)
-NOTE_ROOM = 470   # the line stays clear of the pointer's resting place (x 520): a long name gets a smaller size
+NOTE_ROOM = 450   # from the thumb's edge (x 60) the line stays clear of the pointer's resting place (x 520): a long
+                  # name gets a smaller size
 
 
 def note_font(text):
@@ -135,15 +136,13 @@ def frame(state, px, py, down, pressed=None):
     # the line under the rating row (the director, Nov 29; Dec 4 2026: "say this helps others find", gold and bold)
     note = "This helps others find %s." % NAME
     nf = note_font(note)
-    nw = d.textlength(note, font=nf)
-    cx = max((UP[0] + FAV[2]) / 2, UP[0] - 40 + nw / S / 2)   # (centered under the row; a long line starts near its left)
-    d.text((cx * S - nw / 2, (Y1 + 16) * S), note, font=nf, fill=NOTE)
+    # (both lines start at the thumbs-up's left edge, not centered: Hermit, Dec 4 2026, "just left align to the thumb")
+    d.text((UP[0] * S, (Y1 + 16) * S), note, font=nf, fill=NOTE)
     # and over the row, in the same gold (Hermit, Dec 4 2026: "and above have it say please rate")
     ask = "Please rate"
     af = note_font(ask)
-    aw = d.textlength(ask, font=af)
     asc, desc = af.getmetrics()
-    d.text(((UP[0] + FAV[2]) / 2 * S - aw / 2, (Y0 - 10) * S - asc), ask, font=af, fill=NOTE)
+    d.text((UP[0] * S, (Y0 - 10) * S - asc), ask, font=af, fill=NOTE)
 
     # Subscribe / Subscribed: the green button, lit from the top
     top, bot = SUB_TOP, SUB_BOT
