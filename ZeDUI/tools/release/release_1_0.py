@@ -51,7 +51,7 @@ LINK = "https://steamcommunity.com/sharedfiles/filedetails/?id="
 
 ITEMS = {
     "zed": dict(folder="ZeD-GUI", title="ZeD-GUI [STABLE] [v1.0]", tags="Build 42;Interface;QoL",
-                page=os.path.join(WSD, "description_1.0_v3.bbcode"),
+                page=os.path.join(WSD, "description_1.0_v4.bbcode"),   # (Dec 4 2026: the Add-ons row; v3 was the page live until v4 is sent)
                 preview=os.path.join(WSD, "thumbnail", "year_1993_dark_512.png"),
                 gif=os.path.join(WSD, "thumbnail", "year_1993_dark_animated.gif"),
                 gallery=os.path.join(WSD, "gallery", "upload_1_0")),
