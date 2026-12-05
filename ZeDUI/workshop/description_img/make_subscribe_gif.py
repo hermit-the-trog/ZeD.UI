@@ -25,10 +25,20 @@ FAV_CHECK = (122, 186, 246)   # Favorited: a light blue check over the blue star
 SUB_TOP = (164, 208, 7)
 SUB_BOT = (83, 105, 4)
 SUB_TEXT = (210, 232, 133)
-NOTE = (172, 178, 184)   # the description's own text color
+NOTE = (236, 186, 52)   # the line under the rating row: gold, to stand out (Hermit, Dec 4 2026: "gold or yellow or
+                        # something that stands out more and bolder")
 
 font = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 26 * S)
 font_sub = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 30 * S)
+NOTE_ROOM = 470   # the line stays clear of the pointer's resting place (x 520): a long name gets a smaller size
+
+
+def note_font(text):
+    for size in range(28, 17, -1):
+        f = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", size * S)
+        if f.getlength(text) <= NOTE_ROOM * S:
+            return f
+    return f
 
 Y0, Y1 = 50, 114          # the rating row (Steam's 30 px buttons, a bit over twice the size)
 UP = (60, Y0, 136, Y1)
@@ -122,10 +132,12 @@ def frame(state, px, py, down, pressed=None):
         d.line(ck, fill=FAV_CHECK, width=4 * S, joint="curve")
     text_at(d, FAV[0] + 58, FAV, "Favorited" if state >= 3 else "Favorite", font, TEXT)
 
-    # the line under the rating row (the director, Nov 29)
-    note = "Help others find %s." % NAME
-    nw = d.textlength(note, font=font)
-    d.text(((UP[0] + FAV[2]) / 2 * S - nw / 2, (Y1 + 16) * S), note, font=font, fill=NOTE)
+    # the line under the rating row (the director, Nov 29; Dec 4 2026: "say this helps others find", gold and bold)
+    note = "This helps others find %s." % NAME
+    nf = note_font(note)
+    nw = d.textlength(note, font=nf)
+    cx = max((UP[0] + FAV[2]) / 2, UP[0] - 40 + nw / S / 2)   # (centered under the row; a long line starts near its left)
+    d.text((cx * S - nw / 2, (Y1 + 16) * S), note, font=nf, fill=NOTE)
 
     # Subscribe / Subscribed: the green button, lit from the top
     top, bot = SUB_TOP, SUB_BOT
