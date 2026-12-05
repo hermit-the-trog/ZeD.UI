@@ -8,3 +8,4 @@ The first two carry 12 clear pixels on their right: the gap between covers ("a l
 Steam's page has no spacing of its own). Dishes is a mod of its own that works well with ZeD-GUI.
 zedgui.png: ZeD-GUI's cover (the still, 512 px preview.png) at 200 x 200, for the link on other mods' pages (Hermit, Dec 4 2026: cross-advertise on Dishes).
 zedgui.gif: the same cover moving (the live animated cover, year_1993_dark_animated.gif, at 200 x 200, one palette, its own timing); the Dishes page uses it (Hermit, Dec 4 2026: "use the animated version").
+dishes.gif: Dishes' animated cover (its workshop/thumbnail_animated.gif) at 200 x 200; the ZeD-GUI page's Add-ons row uses it (Hermit, Dec 4 2026).
