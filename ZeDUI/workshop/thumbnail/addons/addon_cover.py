@@ -20,6 +20,7 @@ spec.loader.exec_module(ms)
 ms.F57['V'] = ["10001", "10001", "10001", "10001", "10001", "01010", "00100"]
 ms.F57['X'] = ["10001", "10001", "01010", "00100", "01010", "10001", "10001"]
 ms.F57[','] = ["00", "00", "00", "00", "00", "01", "10"]
+CHARCOAL = (54, 54, 58)   # the lower half of the window, as on the shipped covers (Dec 4 2026: the name was missing)
 GOLD_ROWS = [(255, 220, 104), (255, 220, 104), (255, 220, 104), (252, 200, 72), (252, 200, 72), (252, 200, 72),
              (240, 176, 44), (240, 176, 44), (240, 176, 44)]   # (Hermit: brighter)   # gold for the charcoal: lighter at the top, deeper at the foot
 spec2 = importlib.util.spec_from_file_location("lc_font", os.path.join(HERE, "lc_font.py"))
