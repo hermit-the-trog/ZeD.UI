@@ -1,0 +1,11 @@
+VERSION = 1,
+
+mods
+{
+    mod = LootTrackerB42,
+    mod = ZeD_UI,
+}
+
+maps
+{
+}
