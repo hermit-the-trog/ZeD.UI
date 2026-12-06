@@ -840,6 +840,12 @@ local function makeActionDef(option, index, vanillaMenu, target)
         end
     end
 
+    -- an option the game or a mod marks on or off (ISContextMenu:setOptionChecked sets checkMark): the row's
+    -- checkbox, read live. Was: never drawn, on and off looked the same (QA, the admin map's switches, Dec 5 2026)
+    if option.checkMark ~= nil then
+        def.check = function() return option.checkMark == true end
+    end
+
     -- a supported mod may add to the def (ModSupport/ResponsiveUI.lua: its keep-open options); unset without it
     local deco = ZeD.ContextMenu and ZeD.ContextMenu.decorateDef
     if deco then pcall(deco, def, option, vanillaMenu) end

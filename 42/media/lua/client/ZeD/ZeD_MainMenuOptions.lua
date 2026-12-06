@@ -2416,6 +2416,11 @@ function MM.hookOptions(m)
             return
         end
         local w = win()
+        -- the game's own screen was the one up (opened in safe mode, and Apply turned safe mode off under it, so
+        -- these hooks came back while it stood): its own close, which shows the pause menu again. ZeD's window
+        -- never shows this screen (setVisible below sends it to ZeD's). Was: ZeD's finish, and Escape showed an
+        -- empty pause screen from then on (a player's report, Lark, Dec 5 2026; QA found why)
+        if self:isVisible() then return origClose(self) end
         JoypadState.controllerTest = nil
         self:setVisible(false)
         if w then w:finish() else origClose(self) end
