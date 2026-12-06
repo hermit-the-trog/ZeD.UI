@@ -51,7 +51,11 @@ the names those builds were sent under.
   keys work that watch (e0ed4aab9); 298, the player picks the list's columns (77e8a530d); and the `verify` fix
   (0c7e32113, DEVELOPING.md).
 - Open: 291 (the belt hint's key label too small at 1280x800) and 295 (QA's small notes from the 1.0.21 checks).
-- Testers report in a pinned "Testing reports" discussion on the Unstable item, not as contributors (Build, Dec 6).
+- Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors:
+  https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/ (Hermit rewrote its first
+  post on Dec 6: copy a report from the game through ZeD's Bug report, then Single player or a server, Full or Lite,
+  what happened and a screenshot; console.txt only when asked; Safe mode; no -debug). The repo's
+  `ZeDUI/workshop/steam_threads/1_bug_reports.txt` still holds the Oct 23 first post.
 
 ## Stable and Unstable, 1.0.16 to 1.0.22 (Dec 2 to Dec 5)
 

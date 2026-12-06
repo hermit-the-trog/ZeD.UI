@@ -24,7 +24,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 - QA measures the performance mode (292) and checks 296, then 297 (a watch's card shows its face) and 298 (the player
   picks the list's columns), which are on Build's branch `punch-nov30` with the `verify` fix. Still open: 291 and 295.
-- Testers report in a pinned "Testing reports" discussion on the Unstable item, not as contributors.
+- Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
+  (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
 - The next build is 1.0.23. Uploads go only on Hermit's own go, after QA's one final test on the frozen code (no
   fix-retest loops).
 - When Hermit edits a page on Steam, copy his text into the page file (stable: `description_1.0_v4.bbcode`) so
