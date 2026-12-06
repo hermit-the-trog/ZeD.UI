@@ -6600,6 +6600,7 @@ function ZeD_WorldWindow.toggle(playerNum)
         self._padMarks = nil
         if self._drag:isActive() or self._drag:isPending() then
             self._drag:cancel()
+            ZeD_CharacterWindow.eatRightRelease()   -- (this press only cancels: its release right-clicks nothing; 290)
             self:setCapture(false)
             self._deferredSelect = nil
             -- (a cancelled drag: the picks from before the press, and their card; punch list 289)
@@ -6610,6 +6611,7 @@ function ZeD_WorldWindow.toggle(playerNum)
     end
 
     content.onRightMouseUp = function(self, x, y)
+        if ZeD_CharacterWindow.rightReleaseEaten() then return true end   -- (a drag-cancelling press's release; 290)
         if self._drag:isActive() or self._drag:isPending() then return true end
         if ZeD.PausedLook and ZeD.PausedLook.on() == true then return true end   -- (paused: no item menu, as the game's; KISS #41)
 
@@ -6635,6 +6637,7 @@ function ZeD_WorldWindow.toggle(playerNum)
     content.onRightMouseDownOutside = function(self, x, y)
         if self._drag:isActive() or self._drag:isPending() then
             self._drag:cancel()
+            ZeD_CharacterWindow.eatRightRelease()   -- (this press only cancels: its release right-clicks nothing; 290)
             self:setCapture(false)
             self._deferredSelect = nil
             -- (a cancelled drag: the picks from before the press, and their card; punch list 289)

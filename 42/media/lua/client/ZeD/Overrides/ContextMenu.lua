@@ -196,10 +196,25 @@ end
 -- ISWorldObjectContextMenu.createMenu is the B42.16+ convergence point for
 -- both mouse RMB and the gamepad X button.
 -- ---------------------------------------------------------------------------
+-- A right press that cancelled a list's drag only cancels it (punch list 290, the director, Dec 5 2026): the menu its
+-- release would open, the world's or an item panel's, is shut straight away. The press's mark is
+-- ZeD._dragCancelRight (ZeD_CharacterWindow.eatRightRelease); the first mouse menu within 1.5 s takes it.
+local function _dragCancelEats(player, menu)
+    local t = ZeD._dragCancelRight
+    if not t then return false end
+    ZeD._dragCancelRight = nil
+    if getTimestampMs() - t >= 1500 or _isGamepadActive(player) then return false end
+    if menu then
+        if menu.hideAndChildren then menu:hideAndChildren() else menu:setVisible(false) end
+    end
+    return true
+end
+
 local origWorldCreateMenu = V.worldCreateMenu
 function ISWorldObjectContextMenu.createMenu(player, worldobjects, x, y, test)
     if ZeD.Safe.on() then return origWorldCreateMenu(player, worldobjects, x, y, test) end
     local menu = origWorldCreateMenu(player, worldobjects, x, y, test)
+    if menu and not test and _dragCancelEats(player, menu) then return menu end
     if menu and not test then
         menu._zedTarget = worldobjects
         -- Gamepad anchors at the PLAYER's screen position for world objects
@@ -244,6 +259,7 @@ function ISInventoryPaneContextMenu.createMenu(player, isInInv, items, x, y, ori
     local lootOld = W and W.syncLootPage and W.syncLootPage(player)
     local menu = origInvCreateMenu(player, isInInv, items, x, y, origin)
     if lootOld and not lootOld.open then W.restoreLootPage(player, lootOld) end
+    if menu and _dragCancelEats(player, menu) then return menu end
     if menu then
         menu._zedTarget = items
         -- (the menu's best guess reads these: the items, and whether the pad opened it, which keeps the menu where

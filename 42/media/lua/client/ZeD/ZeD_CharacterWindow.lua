@@ -357,6 +357,20 @@ function ZeD_CharacterWindow.forgetPress(content)
     if content then content._pressUndo = nil end
 end
 
+--- A right press that cancels a drag only cancels it (punch list 290, the director, Dec 5 2026: "Number 1"). Its
+--- release would right-click where the pointer is (a row's menu and card, or the world's menu over grass), so the
+--- press leaves a mark and the first right release within 1.5 s is eaten: the lists' own release, the item menu and
+--- the world menu each check it (rightReleaseEaten; Overrides/ContextMenu.lua reads ZeD._dragCancelRight too).
+function ZeD_CharacterWindow.eatRightRelease()
+    ZeD._dragCancelRight = getTimestampMs()
+end
+
+function ZeD_CharacterWindow.rightReleaseEaten()
+    local t = ZeD._dragCancelRight
+    ZeD._dragCancelRight = nil
+    return t ~= nil and getTimestampMs() - t < 1500
+end
+
 local function applyCharState(win, cs)
     local T = ZeD.T
     local screenW, screenH, screenL, screenT = ZeD.screenOf(win)
@@ -7761,6 +7775,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
         self._padMarks = nil
         if self._drag:isActive() or self._drag:isPending() then
             self._drag:cancel()
+            ZeD_CharacterWindow.eatRightRelease()   -- (this press only cancels: its release right-clicks nothing; 290)
             self:setCapture(false)
             self._deferredSelect = nil
             -- (a cancelled drag: the picks from before the press, and their card; punch list 289)
@@ -7771,6 +7786,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
     end
 
     content.onRightMouseUp = function(self, x, y)
+        if ZeD_CharacterWindow.rightReleaseEaten() then return true end   -- (a drag-cancelling press's release; 290)
         if self._drag:isActive() or self._drag:isPending() then return true end
         if ZeD.PausedLook and ZeD.PausedLook.on() == true then return true end   -- (paused: no item menu, as the game's; KISS #41)
 
@@ -7796,6 +7812,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
     content.onRightMouseDownOutside = function(self, x, y)
         if self._drag:isActive() or self._drag:isPending() then
             self._drag:cancel()
+            ZeD_CharacterWindow.eatRightRelease()   -- (this press only cancels: its release right-clicks nothing; 290)
             self:setCapture(false)
             self._deferredSelect = nil
             if self._pressUndo then ZeD_CharacterWindow.undoPress(self); updateDrawer(self) end   -- (289)

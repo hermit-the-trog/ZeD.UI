@@ -9,6 +9,8 @@
 --   * a press left from before never holds back the next press (each press clears it)
 --   * both windows: a plain press on a new row waits for the release, the drag's start no longer hides the card,
 --     a drop outside the list updates the card, a cancelled drag puts the picks back
+--   * punch list 290 (the director, Dec 5 2026, "Number 1"): a right press that cancels a drag only cancels it; the
+--     first right release within 1.5 s is eaten by the lists, the item menu and the world menu, once
 -- Run: lua.exe ZeDUI/tools/qa/drag_card_289_sim.lua (from the repo root)
 
 local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return (s:gsub("\r", "")) end
@@ -123,6 +125,35 @@ for name, src in pairs({ char = CW, world = WW }) do
     ok(rd:find("undoPress(self)", 1, true) ~= nil, "6: " .. name .. " a cancelled drag puts the picks back")
     local rdo = body(src, "    content.onRightMouseDownOutside = function(self, x, y)")
     ok(rdo:find("undoPress(self)", 1, true) ~= nil, "6: " .. name .. " a cancelled drag (outside) puts the picks back")
+end
+
+-- 7. punch 290: the cancel press's release right-clicks nothing
+do
+    ZeD = {}
+    local now = 1000
+    getTimestampMs = function() return now end
+    for _, h in ipairs({ "function ZeD_CharacterWindow.eatRightRelease(", "function ZeD_CharacterWindow.rightReleaseEaten(" }) do
+        assert(loadstring(cut(CW, h)))()
+    end
+    ok(CWm.rightReleaseEaten() == false, "7: no mark, a right release is not eaten")
+    CWm.eatRightRelease(); now = now + 300
+    ok(CWm.rightReleaseEaten() == true, "7: the release after a cancel is eaten")
+    ok(CWm.rightReleaseEaten() == false, "7: only once")
+    CWm.eatRightRelease(); now = now + 2000
+    ok(CWm.rightReleaseEaten() == false, "7: a mark older than 1.5 s eats nothing")
+    for name, src in pairs({ char = CW, world = WW }) do
+        local rd = body(src, "    content.onRightMouseDown = function(self, x, y)")
+        local rdo = body(src, "    content.onRightMouseDownOutside = function(self, x, y)")
+        local ru = body(src, "    content.onRightMouseUp = function(self, x, y)")
+        ok(rd:find("eatRightRelease()", 1, true) and rdo:find("eatRightRelease()", 1, true),
+            "7: " .. name .. " both cancelling presses leave the mark")
+        local e = ru:find("rightReleaseEaten()", 1, true)
+        local m = ru:find("createMenu(", 1, true)
+        ok(e and m and e < m, "7: " .. name .. " the release checks the mark before any menu")
+    end
+    local CM = slurp("42/media/lua/client/ZeD/Overrides/ContextMenu.lua")
+    local _, n = CM:gsub("_dragCancelEats%(player, menu%) then return menu end", "")
+    ok(n == 2, "7: the world menu and the item menu both shut for the cancel press (" .. n .. ")")
 end
 
 print(("drag_card_289_sim: %d pass, %d fail"):format(pass, fail))
