@@ -482,7 +482,10 @@ function ZeD.InventoryRenderer.listSort(panel, col, showCond)
     -- (punch 298: the Weight column unticked sorts as Name too, the same way)
     if not ((col == "cond" and not showCond) or (col == "wt" and panel._wtOff == true)) then return col end
     local p = panel._playerObj
-    if ZeD.InventoryRenderer.isGridKey(containerKeyOf(panel._inventory, p), p or getSpecificPlayer(0)) then return col end
+    -- (QA, Dec 6 2026: containerKeyOf is a local declared further down, so here it was the nil global and a hidden
+    -- column's sort threw on every draw; the field is set at the file's end, before any draw)
+    local IR = ZeD.InventoryRenderer
+    if IR.isGridKey(IR._containerKeyOf(panel._inventory, p), p or getSpecificPlayer(0)) then return col end
     return "name"
 end
 

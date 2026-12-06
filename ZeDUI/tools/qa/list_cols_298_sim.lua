@@ -132,8 +132,10 @@ end
 -- ===========================================================================
 local sortSrc = cut(IR, "function ZeD.InventoryRenderer.listSort(panel, col, showCond)", "\n-- (Grid width")
 local grid = false
-local senv = setmetatable({ ZeD = { InventoryRenderer = { isGridKey = function() return grid end } },
-    containerKeyOf = function() return "k" end, getSpecificPlayer = function() return {} end }, { __index = _G })
+-- (no global containerKeyOf: in the game it is a local declared below listSort, so listSort must reach it through
+-- the module's field; QA found the global call throwing, Dec 6 2026)
+local senv = setmetatable({ ZeD = { InventoryRenderer = { isGridKey = function() return grid end,
+    _containerKeyOf = function() return "k" end } }, getSpecificPlayer = function() return {} end }, { __index = _G })
 local sf = sortSrc and loadstring(sortSrc)
 if sf then setfenv(sf, senv); pcall(sf) end
 local LS = senv.ZeD.InventoryRenderer.listSort

@@ -55,7 +55,10 @@ require = function() end
 ZeD = { InventoryRenderer = {} }
 local GRIDKEYS = {}
 ZeD.InventoryRenderer.isGridKey = function(key) return GRIDKEYS[key] == true end
-containerKeyOf = function(inv) return inv and inv.key end   -- (listSort's upvalue, a global in the cut chunk)
+-- (listSort reaches the key through the module field: in the game containerKeyOf is a local declared below it;
+-- QA, Dec 6 2026)
+containerKeyOf = function(inv) return inv and inv.key end   -- (the other cut pieces call it as their upvalue)
+ZeD.InventoryRenderer._containerKeyOf = containerKeyOf
 SORT_COLS = { "name", "cat", "cond", "wt" }
 
 -- T at a scale: T.px as Tokens' (floor(units * scale + 0.5)), the spacing tokens it scales
