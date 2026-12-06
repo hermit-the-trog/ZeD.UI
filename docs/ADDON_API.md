@@ -177,6 +177,8 @@ part of the promise above, but change one only with a look at Quick Loot first (
 - `ZeD.ContainerControls.moveItems(p, items, dest)` and `.lootAll(p, src, dest)`: every Take, Take all and Store all.
 - `ZeD.ItemRules.filter(items, dest, p, nil)`: Empty to the floor. `ZeD.SmartAttach.after(p, items)`: after a single Take.
 - `ZeD.EscapeTakers` (it registers `quickLoot`); `ZeD.Input.Focus.menuClosed(win, pn)` and `.getFocusedWindow(pn)`.
+- `ZeD.FacePop._click(obj, at)`, `ZeD.TwoWayFull.showingObj(pn, obj)` and `ZeD.TwoWayFull.views[pn]` with its `close()`:
+  an oven or fridge click shows the list and puts away the face pop-out the same click opened (0.1.2, the director).
 - `ZeD_Window` derived like `ZeD_SeatChooser`: `update`, `onMouseDown` / `onMouseUp`, `titleBarHeight`, `footerHeight`,
   `getFooterPrompts`, `closeAction`, `setStencilRect` / `clearStencilRect`.
 - `ZeD.Molecules.drawBand` (spec.lead, spec.buttons, the rects it returns), `.scrollBar`, `.drawEmptyLine`, `.bandH`.
