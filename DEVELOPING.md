@@ -263,10 +263,11 @@ send one.
    `mod.info` with another version, or a page over 7,940 bytes. With `--go`, on Hermit's
    own go and with the game and Steam closed, it sends through SteamCMD. Send Unstable
    the same way (below), with one Steam shutdown for both.
-5. Afterwards: check the live page against `description_1.0_v4.bbcode` (on Dec 6 2026
-   `release_1_0.py verify` still compared it with the 1.0 copy in the untracked
-   `ZeDUI/workshop/release_1_0/zed_page.bbcode` and said PAGE DIFFERS, and it reads the
-   Unlisted item as hidden); remove the staged `Contents`; tag the commit
+5. Afterwards: `release_1_0.py verify` should say ALL PUBLIC AND RIGHT. It compares each
+   item with the page its `ITEMS` entry names (stable: `description_1.0_v4.bbcode`) and
+   takes the Unlisted Unstable item's "result 9" as meant (0c7e32113, on `punch-nov30`
+   until it reaches main; main's copy still compares the old 1.0 page and says PAGE
+   DIFFERS). Remove the staged `Contents`; tag the commit
    `v<version>` and push the tag; set `42/mod.info`'s `modversion=` to the next number.
 
 `py ZeDUI/tools/release/send_page_stable.py` sends only the stable page text (no files,
@@ -305,8 +306,8 @@ changes only titles (no files, page or cover); the stable title is Hermit's (abo
    UNSTABLE animated cover, the Unstable page with its link to 1.0 filled in, the title
    with the version, the change note and visibility 3, Unlisted, through SteamCMD. A
    version that isn't numbers and dots stops it.
-5. Afterwards: check the item in the signed-in Steam app (`verify` reads an Unlisted
-   item as hidden); move the stage out
+5. Afterwards: `verify` (above), and look at the item in the signed-in Steam app, since
+   Steam's public record doesn't show an Unlisted item; move the stage out
    of `Zomboid/Workshop` (the game lists anything there as a mod, and QA's runner
    won't start while it is there); tag the commit `v<version>` and push the tag.
 

@@ -47,7 +47,11 @@ the names those builds were sent under.
   and ZeD setup has Performance mode, Off, On or Strong. QA measures next.
 - Punch 296, a click in the game world rolls up the windows (fb505ffa5, a player's request on the Workshop). QA checks
   next.
+- On Build's branch `punch-nov30`, untested, reaching main after QA's runs: 297, a watch's card shows its face and its
+  keys work that watch (e0ed4aab9); 298, the player picks the list's columns (77e8a530d); and the `verify` fix
+  (0c7e32113, DEVELOPING.md).
 - Open: 291 (the belt hint's key label too small at 1280x800) and 295 (QA's small notes from the 1.0.21 checks).
+- Testers report in a pinned "Testing reports" discussion on the Unstable item, not as contributors (Build, Dec 6).
 
 ## Stable and Unstable, 1.0.16 to 1.0.22 (Dec 2 to Dec 5)
 

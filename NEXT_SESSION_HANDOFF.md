@@ -22,7 +22,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## What comes next
 
-- QA measures the performance mode (292) and checks 296. Still open: 291 and 295.
+- QA measures the performance mode (292) and checks 296, then 297 (a watch's card shows its face) and 298 (the player
+  picks the list's columns), which are on Build's branch `punch-nov30` with the `verify` fix. Still open: 291 and 295.
+- Testers report in a pinned "Testing reports" discussion on the Unstable item, not as contributors.
 - The next build is 1.0.23. Uploads go only on Hermit's own go, after QA's one final test on the frozen code (no
   fix-retest loops).
 - When Hermit edits a page on Steam, copy his text into the page file (stable: `description_1.0_v4.bbcode`) so
@@ -43,6 +45,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   scripts. **Design** draws and writes the handoffs in `ZeDUI/HANDOFF_design_*.md`. **Docs** (from Nov 30) keeps the front
   door current: README, DEVELOPING, STATE, this file, the punch list's and readiness file's status, and the paths in
   `docs/`. Tell Docs when a release step, a tool or a path changes.
+- New add-ons have their own sessions (Dec 6): Quick Loot in `Zomboid/mods/ZeD-QuickLoot` and Casualties Undead in
+  `Zomboid/mods/ZeD-Casualties`.
 - Multi-Slot has its own session, which does its mod.info and staging. Its code is public at
   https://github.com/hermit-the-trog/ZeD-MultiSlot (branch master).
 
