@@ -54,8 +54,8 @@ the names those builds were sent under.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors:
   https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/ (Hermit rewrote its first
   post on Dec 6: copy a report from the game through ZeD's Bug report, then Single player or a server, Full or Lite,
-  what happened and a screenshot; console.txt only when asked; Safe mode; no -debug). The repo's
-  `ZeDUI/workshop/steam_threads/1_bug_reports.txt` still holds the Oct 23 first post.
+  what happened and a screenshot; console.txt only when asked; Safe mode; no -debug). Its title and first post are
+  saved in `ZeDUI/workshop/steam_threads/1_bug_reports.txt`.
 
 ## Stable and Unstable, 1.0.16 to 1.0.22 (Dec 2 to Dec 5)
 
