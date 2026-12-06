@@ -206,6 +206,20 @@ local function _dragCancelEats(player, menu)
     if getTimestampMs() - t >= 1500 or _isGamepadActive(player) then return false end
     if menu then
         if menu.hideAndChildren then menu:hideAndChildren() else menu:setVisible(false) end
+        -- and held shut till the next tick: the game's caller of the world menu shows what it was given at once
+        -- (ISMenuContextWorld.createMenu: "createMenu(...) or ISContextMenu.get(...); context:setVisible(true)"),
+        -- so the hide alone lasted no frame (QA's look at punch 290 on the grass, Dec 5 2026). The menu is the
+        -- player's one shared ISContextMenu: its own setVisible comes back on the next tick, whatever happens.
+        local show = menu.setVisible
+        menu.setVisible = function(self, v)
+            if v then return end
+            return show(self, v)
+        end
+        local function reopen()
+            Events.OnTick.Remove(reopen)
+            if rawget(menu, "setVisible") then menu.setVisible = nil end
+        end
+        Events.OnTick.Add(reopen)
     end
     return true
 end

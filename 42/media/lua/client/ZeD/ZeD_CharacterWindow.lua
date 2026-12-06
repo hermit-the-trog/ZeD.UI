@@ -363,6 +363,25 @@ end
 --- the world menu each check it (rightReleaseEaten; Overrides/ContextMenu.lua reads ZeD._dragCancelRight too).
 function ZeD_CharacterWindow.eatRightRelease()
     ZeD._dragCancelRight = getTimestampMs()
+    -- the mark is for this press's release only: once the right button has been up a few ticks (the release has
+    -- been and gone, on a window's title band say, where nothing reads the mark), it goes. Else a real right click
+    -- inside the 1.5 s was eaten (QA's note on punch 290, Dec 5 2026)
+    ZeD_CharacterWindow._upTicks = 0
+    if not ZeD_CharacterWindow._watchingRelease then
+        ZeD_CharacterWindow._watchingRelease = true
+        Events.OnTick.Add(ZeD_CharacterWindow.watchRightRelease)
+    end
+end
+
+function ZeD_CharacterWindow.watchRightRelease()
+    if ZeD._dragCancelRight then
+        if isMouseButtonDown(1) then ZeD_CharacterWindow._upTicks = 0; return end
+        ZeD_CharacterWindow._upTicks = (ZeD_CharacterWindow._upTicks or 0) + 1
+        if ZeD_CharacterWindow._upTicks < 3 then return end
+        ZeD._dragCancelRight = nil
+    end
+    Events.OnTick.Remove(ZeD_CharacterWindow.watchRightRelease)
+    ZeD_CharacterWindow._watchingRelease = nil
 end
 
 function ZeD_CharacterWindow.rightReleaseEaten()

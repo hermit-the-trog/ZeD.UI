@@ -132,7 +132,10 @@ do
     ZeD = {}
     local now = 1000
     getTimestampMs = function() return now end
-    for _, h in ipairs({ "function ZeD_CharacterWindow.eatRightRelease(", "function ZeD_CharacterWindow.rightReleaseEaten(" }) do
+    Events = { OnTick = { Add = function() end, Remove = function() end } }
+    isMouseButtonDown = function() return true end
+    for _, h in ipairs({ "function ZeD_CharacterWindow.eatRightRelease(", "function ZeD_CharacterWindow.rightReleaseEaten(",
+                          "function ZeD_CharacterWindow.watchRightRelease(" }) do
         assert(loadstring(cut(CW, h)))()
     end
     ok(CWm.rightReleaseEaten() == false, "7: no mark, a right release is not eaten")
@@ -154,6 +157,52 @@ do
     local CM = slurp("42/media/lua/client/ZeD/Overrides/ContextMenu.lua")
     local _, n = CM:gsub("_dragCancelEats%(player, menu%) then return menu end", "")
     ok(n == 2, "7: the world menu and the item menu both shut for the cancel press (" .. n .. ")")
+
+    -- 8. QA's look (Dec 5 2026): the game's world-menu caller shows the menu again at once; it stays shut till the
+    -- next tick, then the menu is itself again. And the mark goes once the button has been up a few ticks.
+    local ticks = {}
+    Events = { OnTick = {
+        Add = function(f) ticks[f] = true end,
+        Remove = function(f) ticks[f] = nil end,
+    } }
+    local function tick() local fs = {}; for f in pairs(ticks) do fs[#fs + 1] = f end; for _, f in ipairs(fs) do f() end end
+    local function nticks() local c = 0; for _ in pairs(ticks) do c = c + 1 end; return c end
+    local eats = assert(loadstring("local _isGamepadActive = function() return false end\n"
+        .. cut(CM, "local function _dragCancelEats(") .. "\nreturn _dragCancelEats"))()
+    local Menu = {}; Menu.__index = Menu
+    function Menu:setVisible(v) self.visible = v end
+    function Menu:hideAndChildren() self.visible = false end
+    local menu = setmetatable({ visible = true }, Menu)
+    ZeD._dragCancelRight = now
+    ok(eats(0, menu) == true and menu.visible == false, "8: the cancel's menu is hidden")
+    menu:setVisible(true)   -- (the game's caller)
+    ok(menu.visible == false, "8: the game's setVisible(true) right after does not show it")
+    menu:setVisible(false)
+    ok(menu.visible == false, "8: a hide still hides")
+    tick()
+    ok(rawget(menu, "setVisible") == nil and nticks() == 0, "8: the next tick gives the menu its own setVisible back")
+    menu:setVisible(true)
+    ok(menu.visible == true, "8: the next real menu shows")
+
+    local down = true
+    isMouseButtonDown = function(b) return b == 1 and down end
+    ticks = {}
+    for _, h in ipairs({ "function ZeD_CharacterWindow.eatRightRelease(", "function ZeD_CharacterWindow.watchRightRelease(" }) do
+        assert(loadstring(cut(CW, h)))()
+    end
+    CWm._watchingRelease = nil   -- (section 7 ran with a stub tick)
+    CWm.eatRightRelease()
+    tick(); tick(); tick(); tick()
+    ok(ZeD._dragCancelRight ~= nil, "8: the mark stays while the right button is held")
+    down = false
+    tick(); tick()
+    ok(ZeD._dragCancelRight ~= nil, "8: and for the release's own ticks")
+    tick()
+    ok(ZeD._dragCancelRight == nil and nticks() == 0, "8: then it goes (nothing read it), and the watch stops")
+    CWm.eatRightRelease(); CWm.eatRightRelease()
+    ok(nticks() == 1, "8: one watch at a time")
+    ZeD._dragCancelRight = nil; tick()
+    ok(nticks() == 0, "8: a mark eaten by a release stops the watch")
 end
 
 print(("drag_card_289_sim: %d pass, %d fail"):format(pass, fail))
