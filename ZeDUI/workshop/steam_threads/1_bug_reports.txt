@@ -1,14 +1,29 @@
-TITLE: Bug reports
+TITLE: QA, Tester, and Bug reports
 
-[b]One post per problem.[/b] Include:
+[h1]One post per problem. This thread is for ZeD-GUI Unstable.[/h1]
+
+[h2]Copy a report from the game[/h2]
+ZeD-GUI writes most of the report for you. Pick Bug report on the ZeD wheel, or in the menu under the three lines on any ZeD window's title bar. It copies ZeD-GUI's version, the game's version, your mod list and every error caught this session. [u]Your user name is taken out of the copy. Paste it into your post.[/u]
+
+[h2]Then add[/h2]
 [list]
-[*][b]Versions:[/b] the ZeD-GUI version and the game version. Both are in the desk's ZeD menu, under About.
-[*][b]Single player or a server.[/b]
-[*][b]Other mods:[/b] your mod list, or a link to your Workshop collection.
-[*][b]What you did, what you expected, and what happened.[/b]
-[*][b]console.txt:[/b] C:\Users\(you)\Zomboid\console.txt on Windows, ~/Zomboid/console.txt on Linux and macOS. The game replaces this file each time it starts, so copy it before you restart. Upload it to a paste site and post the link.
-[*][b]A screenshot[/b], if the problem is something you can see.
+[*]Single player or a server.
+[*]Your Style, Full or Lite. It is in Options, ZeD setup, under Look.
+[*]What you did, what you expected and what happened.
+[*]A screenshot, if the problem is something you can see.
 [/list]
-[b]Safe mode:[/b] if ZeD-GUI stops you from playing, turn on Options, ZeD setup, Safe mode. The game's own screens return. Say so in your report.
+
+[h2]If you send console.txt[/h2]
+The copied report is usually enough. If you are asked for console.txt, it is in C:\Users\(you)\Zomboid\console.txt on Windows and ~/Zomboid/console.txt on Linux and macOS. The game replaces this file each time it starts, so copy it before you restart. [u]This file still has your user name in it. Look it over and take out your personal information before you upload it to a paste site and post the link. Do not post personal information in this thread.[/u]
+
+[h2]Versions[/h2]
+The copied report has both versions. They are also in the main menu: open the desk's ZeD menu and look under About.
+
+[h1]If ZeD-GUI stops you from playing[/h1]
+Turn on Safe mode in Options, ZeD setup, under Troubleshooting. The game's own interface comes back. Safe mode can also give back one screen at a time: the inventory windows, the belt, the watch, the dashboard, the moodles, the quick wheels and others. Say in your report which you turned on.
+
+When another mod takes over one of ZeD-GUI's screens, ZeD-GUI steps aside for that screen and says so in Messages. That is not a bug. Post the mod's name in the Compatibility thread.
 
 Play without the -debug launch option unless asked. With it, the game stops on every Lua error, including errors from other mods.
+
+A mod that does not work with ZeD-GUI goes in the Compatibility thread.

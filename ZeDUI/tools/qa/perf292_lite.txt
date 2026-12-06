@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/perf292_lite.txt (Dec 6 2026, QA; punch 292): perf_now's eight scenes in the Lite style, windows
+# pinned (perf_lite.txt with the probe). Run by perf292_batch.ps1.
+zedqa_prelude.lua | pre | timeout=120
+perf292_probe.lua | p292 | timeout=60
+zedqa_pin_windows.lua | pnw | timeout=60
+zedqa_style_lite.lua | stl | timeout=60
+perf_now.lua | pnow | timeout=900

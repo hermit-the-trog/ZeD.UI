@@ -1,0 +1,10 @@
+# ZeDUI/tools/qa/perf292_full.txt (Dec 6 2026, QA; punch 292): one launch for the Full-style numbers of GROUNDWORK
+# section 8: perf_now's eight scenes, suite_perf's ms a tick, perf_micro's draw-call cost and the function profile.
+# Windows pinned. Run by perf292_batch.ps1 (a separate game folder per variant); perf_lite.txt is the Lite launch.
+zedqa_prelude.lua | pre | timeout=120
+perf292_probe.lua | p292 | timeout=60
+zedqa_pin_windows.lua | pnw | timeout=60
+perf_now.lua | pnow | timeout=900
+suite_perf.lua | perf | timeout=240
+perf_micro.lua | pmic | timeout=300
+perf_fnprof_now.lua | pfn | timeout=900

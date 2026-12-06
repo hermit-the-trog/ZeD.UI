@@ -35,13 +35,16 @@ local function wrapAll()
                 if type(orig) == "function" then
                     local key = label .. "." .. k
                     W.list[#W.list + 1] = { t = tbl, k = k, f = orig }
-                    tbl[k] = function(...)
-                        if not W.on then return orig(...) end
-                        local t0 = getTimestampMs()
-                        local a, b, c, d, e, f2, g, h = orig(...)
+                    -- (Dec 6 2026, QA: the results pass through as they came. Returning a fixed eight values padded
+                    -- the call with nils, and math.min(x, f()) then threw "__lt not defined" inside ZeD's drawing.)
+                    local function done(t0, ...)
                         W.acc[key] = (W.acc[key] or 0) + (getTimestampMs() - t0)
                         W.n[key] = (W.n[key] or 0) + 1
-                        return a, b, c, d, e, f2, g, h
+                        return ...
+                    end
+                    tbl[k] = function(...)
+                        if not W.on then return orig(...) end
+                        return done(getTimestampMs(), orig(...))
                     end
                 end
             end
