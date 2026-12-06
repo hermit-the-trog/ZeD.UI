@@ -2877,6 +2877,7 @@
     "UI_ZeD_Traits_Builds": "Şablonlar...",
     "UI_ZeD_Traits_ClearTraits": "Özellik sıfırla",
     "UI_ZeD_Traits_DeleteBuild": "%1 sil...",
+    "UI_ZeD_Traits_FromNamed": "meslek: %1",
     "UI_ZeD_Traits_FromOccupation": "Meslekten.",
     "UI_ZeD_Traits_HeadChosen": "Seçilenler",
     "UI_ZeD_Traits_HeadNegative": "Olumsuz",

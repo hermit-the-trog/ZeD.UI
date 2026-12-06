@@ -4115,7 +4115,8 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Traits_Builds` | `Builds...` | Occupation and traits screen (new game): strip button that opens the Builds pop-up | 14 |
 | `UI_ZeD_Traits_ClearTraits` | `Reset traits` | Occupation and traits screen (new game): strip button that gives back every chosen trait | 16 |
 | `UI_ZeD_Traits_DeleteBuild` | `Delete %1...` | Occupation and traits screen (new game): row of the Builds pop-up. %1 is the saved build's name | - |
-| `UI_ZeD_Traits_FromOccupation` | `From the occupation.` | Occupation and traits screen (new game): added to the help of a trait the occupation gives for free | - |
+| `UI_ZeD_Traits_FromNamed` | `from %1` | Occupation and traits screen (new game): after a free trait in the chosen traits, %1 is the occupation that gives it ("Ax-pert  from Lumberjack"); a short dim note, no full stop | 24 |
+| `UI_ZeD_Traits_FromOccupation` | `From the occupation.` | Occupation and traits screen (new game): on the card of a trait the occupation gives for free | - |
 | `UI_ZeD_Traits_HeadChosen` | `Chosen` | Occupation and traits screen (new game): caps heading over the chosen traits | - |
 | `UI_ZeD_Traits_HeadNegative` | `Negative` | Occupation and traits screen (new game): caps heading over the negative traits column | - |
 | `UI_ZeD_Traits_HeadPositive` | `Positive` | Occupation and traits screen (new game): caps heading over the positive traits column | - |

@@ -2877,6 +2877,7 @@
     "UI_ZeD_Traits_Builds": "빌드...",
     "UI_ZeD_Traits_ClearTraits": "특성 초기화",
     "UI_ZeD_Traits_DeleteBuild": "%1 삭제...",
+    "UI_ZeD_Traits_FromNamed": "%1에서",
     "UI_ZeD_Traits_FromOccupation": "직업에서 제공.",
     "UI_ZeD_Traits_HeadChosen": "선택됨",
     "UI_ZeD_Traits_HeadNegative": "부정",

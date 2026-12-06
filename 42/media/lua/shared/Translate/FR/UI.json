@@ -2877,6 +2877,7 @@
     "UI_ZeD_Traits_Builds": "Builds...",
     "UI_ZeD_Traits_ClearTraits": "Réinit. traits",
     "UI_ZeD_Traits_DeleteBuild": "Supprimer %1...",
+    "UI_ZeD_Traits_FromNamed": "profession : %1",
     "UI_ZeD_Traits_FromOccupation": "Fourni par la profession.",
     "UI_ZeD_Traits_HeadChosen": "Choisis",
     "UI_ZeD_Traits_HeadNegative": "Négatifs",

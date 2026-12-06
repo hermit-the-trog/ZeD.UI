@@ -96,25 +96,11 @@ do
 end
 
 -- ---------------------------------------------------------------------------------------------- NG50
+-- (Dec 6 2026: the band under the columns is gone; option B's card shows the whole description and scrolls,
+-- traits_b_sim.lua checks it)
 do
-    local memo = cut(trs, "(local helpMemo, helpMemoN = .-\nend%s)", "TR helpLines")
-    local summ = cut(trs, "(local function profSummary.-\nend%s)", "TR profSummary")
-    local hh = cut(trs, "(function ZeD_MMTraits:helpHeight.-\nend%s)", "TR helpHeight")
-    UI = { plain = function(s) return s end }
-    ZeD = { T = { fontF2 = "f2", px = function(n) return n end },
-            Atoms = { wrapText = function(s) return { s } end } }   -- (a line per fact here)
-    MM = { fontH = function() return 18 end }
-    local P = { listboxProf = { selected = 1, items = { { text = "Chef", tooltip = "a\nb\nc\nd\ne" } } } }
-    prof = function() return P end
-    getText = function(k) return k end
-    ZeD_MMTraits = {}
-    assert(loadstring(memo .. summ .. hh, "@help"))()
-    local cols = { { { help = "a\nb\nc\nd\ne" } }, { { help = "x\ny\nz\nw\nv\nu\nt" } }, {} }
-    local h = ZeD_MMTraits.helpHeight({}, cols, 500, 0)
-    check("NG50: the band fits the longest description (7 lines)", h == 7 + 7 * 20 + 4, h)
-    local h2 = ZeD_MMTraits.helpHeight({}, { {}, {}, {} }, 500, 0)
-    check("NG50: the occupation line counts too (name plus 5 facts)", h2 == 7 + 5 * 20 + 4, h2)
-    check("NG50: prerender sizes the band with helpHeight", trs:find("self:helpHeight(cols", 1, true) ~= nil)
+    check("NG50: the card reads the whole description", trs:find("function ZeD_MMTraits:cardRows", 1, true) ~= nil)
+    check("NG50: the card scrolls as a pane", trs:find("self:drawColumn(4, pad, botY", 1, true) ~= nil)
 end
 
 -- ---------------------------------------------------------------------------------------------- NG39, NG30

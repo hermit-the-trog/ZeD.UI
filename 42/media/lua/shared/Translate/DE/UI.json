@@ -2877,6 +2877,7 @@
     "UI_ZeD_Traits_Builds": "Builds...",
     "UI_ZeD_Traits_ClearTraits": "Zurücksetzen",
     "UI_ZeD_Traits_DeleteBuild": "%1 löschen...",
+    "UI_ZeD_Traits_FromNamed": "Beruf: %1",
     "UI_ZeD_Traits_FromOccupation": "Vom Beruf.",
     "UI_ZeD_Traits_HeadChosen": "Gewählt",
     "UI_ZeD_Traits_HeadNegative": "Negativ",

@@ -2877,6 +2877,7 @@
     "UI_ZeD_Traits_Builds": "บิลด์...",
     "UI_ZeD_Traits_ClearTraits": "รีเซ็ตคุณลักษณะ",
     "UI_ZeD_Traits_DeleteBuild": "ลบ %1...",
+    "UI_ZeD_Traits_FromNamed": "จาก%1",
     "UI_ZeD_Traits_FromOccupation": "มาจากอาชีพ",
     "UI_ZeD_Traits_HeadChosen": "ที่เลือก",
     "UI_ZeD_Traits_HeadNegative": "ด้านลบ",

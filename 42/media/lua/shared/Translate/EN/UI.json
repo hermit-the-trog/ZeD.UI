@@ -2877,6 +2877,7 @@
     "UI_ZeD_Traits_Builds": "Builds...",
     "UI_ZeD_Traits_ClearTraits": "Reset traits",
     "UI_ZeD_Traits_DeleteBuild": "Delete %1...",
+    "UI_ZeD_Traits_FromNamed": "from %1",
     "UI_ZeD_Traits_FromOccupation": "From the occupation.",
     "UI_ZeD_Traits_HeadChosen": "Chosen",
     "UI_ZeD_Traits_HeadNegative": "Negative",

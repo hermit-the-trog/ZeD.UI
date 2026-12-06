@@ -2877,6 +2877,7 @@
     "UI_ZeD_Traits_Builds": "Сборки...",
     "UI_ZeD_Traits_ClearTraits": "Сбросить черты",
     "UI_ZeD_Traits_DeleteBuild": "Удалить %1...",
+    "UI_ZeD_Traits_FromNamed": "профессия: %1",
     "UI_ZeD_Traits_FromOccupation": "От профессии.",
     "UI_ZeD_Traits_HeadChosen": "Выбрано",
     "UI_ZeD_Traits_HeadNegative": "Отрицательные",

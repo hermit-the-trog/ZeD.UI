@@ -2877,6 +2877,7 @@
     "UI_ZeD_Traits_Builds": "方案...",
     "UI_ZeD_Traits_ClearTraits": "重置特质",
     "UI_ZeD_Traits_DeleteBuild": "删除 %1...",
+    "UI_ZeD_Traits_FromNamed": "来自%1",
     "UI_ZeD_Traits_FromOccupation": "来自职业。",
     "UI_ZeD_Traits_HeadChosen": "已选",
     "UI_ZeD_Traits_HeadNegative": "负面",
