@@ -279,7 +279,8 @@ end
 -- character and any action from the dash (_fire) read it fresh on the next frame.)
 local SLOW_MS = 200
 local SLOW_KEYS = { "hasKey", "fuelRaw", "battRaw", "engineCond", "engWarn", "battCond", "heaterCond", "hlL", "hlR",
-    "allLocked", "anyLocked", "hasTrunk", "trunkLocked", "hasHeater", "heaterOn", "heaterTemp", "fan", "ac" }
+    "allLocked", "anyLocked", "hasTrunk", "trunkLocked", "hasHeater", "heaterOn", "heaterTemp", "fan", "ac",
+    "radioPart", "radio", "radioOn", "radioSwitch" }
 local function _slowRead(vehicle, chr, st)
     st.hasKey   = _safe(function() return chr:getInventory():haveThisKeyId(vehicle:getKeyId()) ~= nil end, false)
     local tank = _safe(function() return vehicle:getPartById("GasTank") end, nil)
@@ -296,6 +297,13 @@ local function _slowRead(vehicle, chr, st)
     st.heaterCond = _partCond(vehicle, "Heater")
     st.hlL = _partCond(vehicle, "HeadlightLeft")
     st.hlR = _partCond(vehicle, "HeadlightRight")
+    -- the fitted radio, read the same way its close-up reads it (ZeD_RadioOps); with the slow readings since
+    -- punch 292 (it was read every frame: a dozen calls to the game)
+    local radio  = _safe(function() return vehicle:getPartById("Radio") end, nil)
+    st.radioPart = radio
+    st.radio     = radio and RO.read(radio) or nil
+    st.radioOn   = st.radio ~= nil and st.radio.on
+    st.radioSwitch = st.radio ~= nil and st.radio.switchOn
     st.allLocked = _get(vehicle, "areAllDoorsLocked", false)
     st.anyLocked = _get(vehicle, "isAnyDoorLocked", false)
     st.hasTrunk  = _safe(function() return vehicle:getPartById("TruckBed") ~= nil end, false)
@@ -341,12 +349,6 @@ local function _state(vehicle, chr, keep)
     -- the dash lights burn on the headlight switch while the lamps can actually light (vanilla's own test, its
     -- dashboard's lights icon: switched on and getHeadlightCanEmmitLight)
     st.dashLit  = st.lights and _get(vehicle, "getHeadlightCanEmmitLight", false) or false
-    -- the fitted radio, read the same way its close-up reads it (ZeD_RadioOps)
-    local radio  = _safe(function() return vehicle:getPartById("Radio") end, nil)
-    st.radioPart = radio
-    st.radio     = radio and RO.read(radio) or nil
-    st.radioOn   = st.radio ~= nil and st.radio.on
-    st.radioSwitch = st.radio ~= nil and st.radio.switchOn
     st.cruise    = _get(vehicle, "isRegulator", false)
     st.cruiseSpeed = _get(vehicle, "getRegulatorSpeed", 0)
     st.hasLightbar  = _get(vehicle, "hasLightbar", false)

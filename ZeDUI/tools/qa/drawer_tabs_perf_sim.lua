@@ -67,6 +67,7 @@ local FILES = {
     "42/media/lua/client/ZeD/Molecules.lua",
     "42/media/lua/client/ZeD/ZeD_BodyFigure.lua",
     "42/media/lua/client/ZeD/ProtectionTab.lua",
+    "42/media/lua/client/ZeD/ZeD_Refresh.lua",   -- (the tabs' shared refresh clock, punch 292; not in the old)
     "42/media/lua/client/ZeD/EquipDoll.lua",
     "42/media/lua/client/ZeD/EquipmentTab.lua",
     "42/media/lua/client/ZeD/ZeD_TabFill.lua",   -- (the fill blocks under the Thermal grid)
@@ -530,7 +531,7 @@ local function newWorld(label, getSrc)
     C = world.counts
     for _, path in ipairs(FILES) do
         local src = getSrc(path)
-        check(label .. ": " .. path .. " found", src ~= nil)
+        check(label .. ": " .. path .. " found", src ~= nil or path:find("ZeD_Refresh", 1, true) ~= nil)
         if src then
             local fn, err = loadstring(src, "@" .. path)
             check(label .. ": " .. path .. " compiles", fn ~= nil, err)

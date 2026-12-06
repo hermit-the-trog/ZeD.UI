@@ -61,26 +61,9 @@ end
 -- function): 30 frames were 500 ms at 60 FPS but ran 2.4-4 times as often at 144-240 Hz (QA, Nov 27
 -- 2026). True once periodMs has passed since owner[key], on the first call or when forced; a window's
 -- first run starts at its own phase (owner._zedPhase, shared by its tabs). No % on the clock (past 2^31).
-local function dueMs(owner, key, periodMs, force)
-    local now = getTimestampMs()
-    local last = owner[key]
-    if not force and last and now >= last and now - last < periodMs then return false end
-    if last == nil then
-        local ph = owner._zedPhase
-        if not ph then
-            ZeD._throttleN = (ZeD._throttleN or 0) + 1
-            local g = ZeD._throttleN * 0.6180339887
-            ph = g - math.floor(g)
-            owner._zedPhase = ph
-        end
-        owner[key] = now - math.floor(ph * periodMs)
-    elseif force or now < last or now - last >= periodMs * 2 then
-        owner[key] = now               -- (forced, or after a gap: the period starts again)
-    else
-        owner[key] = last + periodMs   -- (on the beat: a late frame doesn't stretch the next period)
-    end
-    return true
-end
+-- (the one copy now lives in ZeD_Refresh.lua R.due, where performance mode stretches the period, punch 292)
+require "ZeD/ZeD_Refresh"
+local dueMs = ZeD.Refresh.due
 
 -- ============================================================================
 -- THE CONCEALED CARRY PERMIT, by the game's profession id (CharacterProfession

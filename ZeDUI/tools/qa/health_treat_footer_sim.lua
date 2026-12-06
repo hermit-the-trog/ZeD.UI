@@ -163,6 +163,7 @@ ZeD.Molecules = {
     drawTag = function(p, x, y, label) rec({ tag = label, x = x, y = y }) end,
 }
 
+dofile(Z .. "ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, ZeD_Refresh.lua: punch 292)
 local src = readFile(Z .. "HealthTab.lua")
 check("HealthTab.lua is read", src ~= nil)
 local fn, err = loadstring(src or "", "=HealthTab.lua")

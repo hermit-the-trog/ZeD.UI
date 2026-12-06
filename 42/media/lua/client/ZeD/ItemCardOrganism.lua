@@ -909,8 +909,15 @@ local function renderClothingBody(card, item, x, y, w, compact, scrollOff, conte
     -- Zones disclosure + zone list.
     -- 220w: _drawZoneRow220's single rows (NAME|BAR|PCT|DOCK), grouped by anatomy.
     -- 480w: _drawZoneRow480's five columns (NAME|PCT|BAR|FLAG|DOCK), same grouping.
-    local zones = ZeD.ItemDetail and ZeD.ItemDetail.buildConfigs
-                 and ZeD.ItemDetail.buildConfigs(item) or {}
+    -- (read with the card's model, every 250 ms or when the item changes, not every frame: each zone's
+    -- holes, patches and repair walk the garment. punch 292. The model is new at each rebuild, so these
+    -- go with it.)
+    local zones = model and model.item == item and model.zones
+    if not zones then
+        zones = ZeD.ItemDetail and ZeD.ItemDetail.buildConfigs
+                and ZeD.ItemDetail.buildConfigs(item) or {}
+        if model and model.item == item then model.zones = zones end
+    end
     if #zones > 0 then
         local discKey = "clothing_zones"
         local expanded = (card._foldStates and card._foldStates[discKey]) ~= false
@@ -966,8 +973,11 @@ local function renderClothingBody(card, item, x, y, w, compact, scrollOff, conte
         -- Resolve item-level soil up front - used inline in the 480w
         -- disclosure header AND in the 220w soil-row-below path.
         local soil = nil
-        if ZeD.ItemDetail and ZeD.ItemDetail.buildItemSoil then
+        if model and model.item == item and model.soil ~= nil then
+            soil = model.soil or nil   -- (kept with the model, as the zones are: false is "none")
+        elseif ZeD.ItemDetail and ZeD.ItemDetail.buildItemSoil then
             soil = ZeD.ItemDetail.buildItemSoil(item)
+            if model and model.item == item then model.soil = soil or false end
         end
 
         -- Disclosure header.
@@ -1306,8 +1316,18 @@ local function verbHelp(id, label, card)
     if not k then return nil end
     -- (KISS #57) Repair names the fixer one click will spend: "Repair: repair it with Duct Tape"
     if id == "repair" and card and card.item and ZeD.ItemCard and ZeD.ItemCard.firstFixerName then
-        local okF, nm = pcall(ZeD.ItemCard.firstFixerName, getSpecificPlayer(card.playerNum or 0), card.item)
-        if okF and nm then return ZeD.tr("UI_ZeD_Card_HelpRepairWith", ZeD.btnCase(label or ""), nm) end
+        -- (the fixer is found with the card's model, every 250 ms, not every frame: it searches the
+        -- inventory. punch 292. false: none found.)
+        local m = card._model
+        local nm
+        if m and m.item == card.item and m.fixerName ~= nil then
+            nm = m.fixerName or nil
+        else
+            local okF, r = pcall(ZeD.ItemCard.firstFixerName, getSpecificPlayer(card.playerNum or 0), card.item)
+            nm = okF and r or nil
+            if m and m.item == card.item then m.fixerName = nm or false end
+        end
+        if nm then return ZeD.tr("UI_ZeD_Card_HelpRepairWith", ZeD.btnCase(label or ""), nm) end
     end
     return ZeD.tr(k, ZeD.btnCase(label or ""))
 end

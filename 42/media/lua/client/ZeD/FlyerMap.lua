@@ -106,17 +106,29 @@ local function fit()   -- the pins' whole zoom: the nearest whole number to the 
 end
 
 -- this frame's pins: { id, j, k, x, y, w, h (panel px), cx, cy (world), done }
+-- (punch 292: the pins are laid out again when the view moves, its middle, zoom or size, and every half second
+-- for a flyer newly read or a place visited; not every frame, which copied the read list and asked the game
+-- two calls a place each time.)
 function F.layout(mp)
+    local api = mp.mapAPI
+    local chr = mp.playerObj
+    local ck = fit()
+    local pw, ph = mp:getWidth(), mp:getHeight()
+    local vx, vy, vz = api:getCenterWorldX(), api:getCenterWorldY(), api:getZoomF()
+    local v = mp._flyerView
+    local R = ZeD.Refresh
+    if mp._flyerPins and v and v[1] == vx and v[2] == vy and v[3] == vz and v[4] == pw and v[5] == ph
+       and v[6] == ck and v[7] == chr and R and not R.due(mp, "_flyerAt", 500) then
+        return mp._flyerPins
+    end
+    if not v then v = {}; mp._flyerView = v end
+    v[1], v[2], v[3], v[4], v[5], v[6], v[7] = vx, vy, vz, pw, ph, ck, chr
     local pins = mp._flyerPins or {}
     for i = #pins, 1, -1 do pins[i] = nil end
     mp._flyerPins = pins
-    local chr = mp.playerObj
     local read = chr and chr.getReadPrintMedia and chr:getReadPrintMedia()
     if not (read and not read:isEmpty() and PrintMediaDefinitions and PrintMediaDefinitions.MiscDetails) then return pins end
-    local ck = fit()
     local w, h = PIN_W * ck, PIN_H * ck
-    local pw, ph = mp:getWidth(), mp:getHeight()
-    local api = mp.mapAPI
     local ids = ArrayList.new(read)
     for i = 0, ids:size() - 1 do
         local id = ids:get(i)

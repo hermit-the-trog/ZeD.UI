@@ -130,6 +130,7 @@ end
 local function start(lang)
     LANG = lang
     freshZeD()
+    dofile(CLIENT .. "ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, ZeD_Refresh.lua: punch 292)
     dofile(CLIENT .. "SkillsTab.lua")
     dofile(CLIENT .. "ZeD_Pins.lua")
     return ZeD.Pins, ZeD.SkillsTab

@@ -146,6 +146,7 @@ end
 -- ---------------------------------------------------------------------------
 -- THE MOD OFF
 -- ---------------------------------------------------------------------------
+dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, ZeD_Refresh.lua: punch 292)
 dofile(ROOT .. "42/media/lua/client/ZeD/SkillsTab.lua")
 ACTIVE = { "ZeD_UI" }
 dofile(ROOT .. "42/media/lua/client/ZeD/ModSupport/SkillRecoveryJournal.lua")

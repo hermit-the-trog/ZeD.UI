@@ -351,7 +351,12 @@ end
 function D.selection(win)
     local key = win and win._equipSelected
     if not (type(key) == "string" and key:sub(1, 5) == "doll:") then return nil end
-    win._equipDollData = D.gather(win._playerObj, win.playerNum or 0, win._equipDollBands)
+    -- (the slots are read again every 250 ms, as the doll's own view reads them, not every frame the card is
+    -- open: punch 292. A step through the layers reads the kept slots.)
+    local R = ZeD.Refresh
+    if not win._equipDollData or not R or R.due(win, "_equipDollSelAt", 250) then
+        win._equipDollData = D.gather(win._playerObj, win.playerNum or 0, win._equipDollBands)
+    end
     local items = itemsFor(win._equipDollData, key)
     local n = #items
     if n == 0 or not items[1] then return nil, 0, 0 end

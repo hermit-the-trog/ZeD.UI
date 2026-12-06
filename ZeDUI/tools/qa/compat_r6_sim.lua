@@ -94,6 +94,7 @@ local function char(boosts, traits, books)
 end
 
 dofile(ROOT .. "42/media/lua/shared/ZeD/GameCompat.lua")   -- (Nov 30 2026: the code asks ZeD.Compat; in game it loads first)
+dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, ZeD_Refresh.lua: punch 292)
 dofile(ROOT .. "42/media/lua/client/ZeD/SkillsTab.lua")
 dofile(ROOT .. "42/media/lua/client/ZeD/ModSupport/Clear_SkillSheet.lua")
 local CSS = ZeD.ModSupport.Clear_SkillSheet

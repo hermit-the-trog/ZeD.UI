@@ -114,6 +114,7 @@ end
 
 local realRequire = require
 require = function() end
+dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, ZeD_Refresh.lua: punch 292)
 local okLoad, errLoad = pcall(dofile, ROOT .. IT_PATH)
 require = realRequire
 check("IdentityTab.lua loads", okLoad, errLoad)
@@ -260,11 +261,11 @@ section("refresh on the clock")
 do
     check("render refreshes with dueMs, not a frame count",
         itSrc:find('if dueMs(win, "_identityAt", 500,', 1, true) ~= nil and itSrc:find("_identityTimer", 1, true) == nil)
-    local body = cut(itSrc, "local function dueMs(owner, key, periodMs, force)", "\n    return true\nend")
-    check("dueMs found", body ~= nil)
-    if body then
-        local fn = loadstring(body .. "\nreturn dueMs", "=dueMs")
-        local dueMs = fn and fn()
+    -- (the one copy lives in ZeD_Refresh.lua since punch 292: the tab takes ZeD.Refresh.due)
+    check("dueMs is the shared clock", itSrc:find("local dueMs = ZeD.Refresh.due", 1, true) ~= nil)
+    local dueMs = ZeD.Refresh and ZeD.Refresh.due
+    check("dueMs found", dueMs ~= nil)
+    do
         if dueMs then
             -- 2 seconds at 240 Hz: a frame count of 30 runs 16 times; the clock 4 or 5
             local owner, runs = {}, 0

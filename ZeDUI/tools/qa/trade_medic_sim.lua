@@ -629,6 +629,7 @@ ZeD_WorldWindow = {
 }
 
 runFile(ZL .. "client/ZeD/ObjectCards.lua", "ObjectCards.lua")
+dofile(ZL .. "client/ZeD/ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, ZeD_Refresh.lua: punch 292)
 runFile(ZL .. "client/ZeD/HealthTab.lua", "HealthTab.lua")
 CARD = ZeD_ObjectCard:new(0, 0, 480, 900, 0)
 if not OLD then

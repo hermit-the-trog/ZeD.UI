@@ -314,6 +314,38 @@ local function onScreen(mp, x, y, pad)
     return x > -pad and y > -pad and x < mp:getWidth() + pad and y < mp:getHeight() + pad
 end
 
+-- (punch 292: the marks' spots on screen are worked out again only when the view moves, its middle, its
+-- zoom or its size. Two calls to the game a mark, every frame, were most of the Survey's cost while the
+-- map sat still. M.drawMap reads the view once a frame (viewMoved); each list keeps its spots under its
+-- own name, in the same tables each time.)
+local EMPTY = {}
+local function viewMoved(mp)
+    local api = mp.mapAPI
+    local cx, cy, z = api:getCenterWorldX(), api:getCenterWorldY(), api:getZoomF()
+    local w, h = mp:getWidth(), mp:getHeight()
+    local v = mp._zedView
+    if v and v[1] == cx and v[2] == cy and v[3] == z and v[4] == w and v[5] == h then return false end
+    if not v then v = {}; mp._zedView = v end
+    v[1], v[2], v[3], v[4], v[5] = cx, cy, z, w, h
+    mp._zedViewN = (mp._zedViewN or 0) + 1
+    return true
+end
+local function spots(mp, list, name)
+    local pc = mp._zedSpots
+    if not pc then pc = {}; mp._zedSpots = pc end
+    local sp = pc[name]
+    if not sp then sp = { x = {}, y = {} }; pc[name] = sp end
+    if sp.list == list and sp.n == #list and sp.v == mp._zedViewN then return sp.x, sp.y end
+    local api = mp.mapAPI
+    local xs, ys = sp.x, sp.y
+    for i = 1, #list do
+        local p = list[i]
+        xs[i], ys[i] = api:worldToUIX(p.x, p.y), api:worldToUIY(p.x, p.y)
+    end
+    sp.list, sp.n, sp.v = list, #list, mp._zedViewN
+    return xs, ys
+end
+
 local function drawGrid(mp, data, ink, ppsq)
     local api = mp.mapAPI
     local b = data and data.bounds
@@ -395,8 +427,10 @@ end
 local function drawTowns(mp, data, ink, paper)
     local api = mp.mapAPI
     local T = ZeD.T
-    for _, t in ipairs(data.towns or {}) do
-        local sx, sy = api:worldToUIX(t.x, t.y), api:worldToUIY(t.x, t.y)
+    local list = data.towns or EMPTY
+    local xs, ys = spots(mp, list, "towns")
+    for i, t in ipairs(list) do
+        local sx, sy = xs[i], ys[i]
         if onScreen(mp, sx, sy, 20) then
             -- above the town's name: an open circle for a town, a ringed dot for a larger one, a filled square for a city
             local s = T.px(t.size == 3 and 9 or 8)
@@ -415,8 +449,10 @@ local function drawPlaces(mp, data, ink, paper, z)
     local api = mp.mapAPI
     local T = ZeD.T
     local s = M.placeBadgeSize(z)
-    for _, p in ipairs(data.places or {}) do
-        local sx, sy = api:worldToUIX(p.x, p.y), api:worldToUIY(p.x, p.y)
+    local list = data.places or EMPTY
+    local xs, ys = spots(mp, list, "places")
+    for i, p in ipairs(list) do
+        local sx, sy = xs[i], ys[i]
         if onScreen(mp, sx, sy, s) then
             local x, y = badge(mp, sx, sy, s, paper, ink)
             local icon = placeIcon(p.kind, s - 2)
@@ -441,7 +477,9 @@ local function drawShields(mp, data)
     local drawn = {}
     local names = {}
     if zoomOf(mp) < Z_TOWN_MAX then
-        for _, tn in ipairs(data.towns or {}) do names[#names + 1] = { api:worldToUIX(tn.x, tn.y), api:worldToUIY(tn.x, tn.y) } end
+        local tl = data.towns or EMPTY
+        local txs, tys = spots(mp, tl, "towns")
+        for i = 1, #tl do names[#names + 1] = { txs[i], tys[i] } end
     end
     local function clear(x, y)
         for _, d in ipairs(drawn) do
@@ -453,8 +491,10 @@ local function drawShields(mp, data)
         end
         return true
     end
-    for _, sh in ipairs(data.shields or {}) do
-        local sx, sy = api:worldToUIX(sh.x, sh.y), api:worldToUIY(sh.x, sh.y)
+    local list = data.shields or EMPTY
+    local xs, ys = spots(mp, list, "shields")
+    for i, sh in ipairs(list) do
+        local sx, sy = xs[i], ys[i]
         local t = tex(SHIELD_TEX[sh.t] or "")
         if t and onScreen(mp, sx, sy, 30) and clear(sx, sy) then
             drawn[#drawn + 1] = { sx, sy }
@@ -475,8 +515,10 @@ local function drawBridges(mp, data, ink, ppsq)
     local T = ZeD.T
     local len = math.max(T.px(8), math.floor(ppsq * 12))
     local gap = math.max(T.px(4), math.floor(ppsq * 5))
-    for _, br in ipairs(data.bridges or {}) do
-        local sx, sy = api:worldToUIX(br.x, br.y), api:worldToUIY(br.x, br.y)
+    local list = data.bridges or EMPTY
+    local xs, ys = spots(mp, list, "bridges")
+    for i, br in ipairs(list) do
+        local sx, sy = xs[i], ys[i]
         if onScreen(mp, sx, sy, -(len / 2 + gap)) then   -- (a mark only where the whole of it is on the map)
             -- the USGS bridge: two short lines along the road, one each side of it
             local a = ((br.a or 0) % 180 + 180) % 180   -- (Kahlua's % keeps a negative sign)
@@ -550,6 +592,7 @@ function M.drawMap(mp, win)
     local ink = { ir, ig, ib, pr, pg, pb }
     local paper = { pr, pg, pb }
     local ppsq = pxPerSquare(mp)
+    viewMoved(mp)   -- (once a frame: the marks' kept spots hold while the view is still, punch 292)
     drawZone(mp, data, pal)
     drawGrid(mp, data, ink, ppsq)
     if z >= Z_BRIDGE_MIN then drawBridges(mp, data, ink, ppsq) end

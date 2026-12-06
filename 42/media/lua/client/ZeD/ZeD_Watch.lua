@@ -223,10 +223,32 @@ W._isDark = _isDark   -- (the two-way radios' faces ask it too: TwoWayFace.lua)
 
 -- the readout for the plate's display fields (a field draws only when its value is here),
 -- filled into rd (reused every frame, so nothing is allocated)
+-- (punch 292: filled again only when what it shows changes, the game's second, the day, the alarm, the speed,
+-- the language, not every frame; the thermometer is read once a game minute.)
+local MON = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
+local _rdKey = setmetatable({}, { __mode = "k" })
+local _th = {}
+local function _clock24() return getCore():getOptionClock24Hour() end
+local function _celsius() return getCore():getOptionTemperatureDisplayCelsius() end
 local function _reading(rd, player, item, speed, setOpen, armed, alarmHour)
-    for k in pairs(rd) do rd[k] = nil end
     local gt = getGameTime()
-    local day = (gt:getDay() or 0) + 1
+    local hour, min = gt:getHour(), gt:getMinutes()
+    local tod = gt:getTimeOfDay() or (hour + min / 60)
+    local secN = math.floor(tod * 3600)
+    local gday = gt:getDay() or 0
+    local ok24, v24 = pcall(_clock24)
+    local fmt24 = not (ok24 and v24 == false)
+    local key = _rdKey[rd]
+    if not key then key = {}; _rdKey[rd] = key end
+    setOpen = setOpen and true or false
+    if key[1] == secN and key[2] == setOpen and key[3] == armed and key[4] == alarmHour and key[5] == speed
+       and key[6] == ZeD._trGen and key[7] == player and key[8] == gday and key[9] == fmt24 then
+        return rd
+    end
+    key[1], key[2], key[3], key[4], key[5], key[6], key[7], key[8] = secN, setOpen, armed, alarmHour, speed, ZeD._trGen, player, gday
+    key[9] = fmt24
+    for k in pairs(rd) do rd[k] = nil end
+    local day = gday + 1
     rd.dateWin = tostring(day)                         -- the date window is its own wheel: it stays while setting
     if setOpen then
         rd.setTitle = armed and _lcd("UI_ZeD_Watch_Alarm") or _lcd("UI_ZeD_Watch_AlarmOff")
@@ -235,11 +257,6 @@ local function _reading(rd, player, item, speed, setOpen, armed, alarmHour)
         rd.setText = armed and _lcd("UI_ZeD_Watch_SetText", string.format("%02d", alarmHour)) or _lcd("UI_ZeD_Watch_SetTextOff")
         return rd
     end
-    local hour, min = gt:getHour(), gt:getMinutes()
-    local tod = gt:getTimeOfDay() or (hour + min / 60)
-    local fmt24 = true
-    local ok24, v24 = pcall(function() return getCore():getOptionClock24Hour() end)
-    if ok24 and v24 == false then fmt24 = false end
     local h = hour
     if not fmt24 then
         h = hour % 12; if h == 0 then h = 12 end
@@ -254,13 +271,16 @@ local function _reading(rd, player, item, speed, setOpen, armed, alarmHour)
     rd.date = tostring(day)
     -- (the director, Nov 19 2026: "the watch only says the day, not the month": the plain face writes the month's
     -- short name too; the LCD faces keep their own day and number)
-    local MON = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
     rd.mon = ZeD.tr("UI_ZeD_MainMenu_Month" .. (MON[month] or "Jan"))
     -- (the director, Nov 19 2026: "I'm almost positive month is on the vanilla watch. Is that not how you track what
     -- month you're in game?" The game's clock shows month and day; the drawn digital faces' date reads 11-14 too,
     -- PhysPx.lua's dateMD fields. While setting, the faces' middle shows what is set, so the date keeps to the day.)
     rd.dateMD = setOpen and tostring(day) or (tostring(month) .. "-" .. tostring(day))
-    local t, unit = _thermo(player)
+    local tk = hour * 60 + min
+    local okC, vC = pcall(_celsius)
+    local cel = not (okC and vC == false)
+    if _th.k ~= tk or _th.p ~= player or _th.c ~= cel then _th.k, _th.p, _th.c = tk, player, cel; _th.t, _th.u = _thermo(player) end
+    local t, unit = _th.t, _th.u
     if t then rd.temp = t; rd.tempUnit = string.char(176) .. unit end   -- the degree sign (Kahlua: one character)
     if speed == 0 then rd.pause = _lcd("UI_ZeD_Watch_Pause") else rd.speed = speed end
     if armed then

@@ -137,6 +137,7 @@ ZeD.tr = function(k, a) return a ~= nil and (k .. ":" .. tostring(a)) or k end
 ZeD.upper = string.upper
 function getText(k) return k end
 dofile(ROOT .. "42/media/lua/client/ZeD/JournalTab.lua")
+dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, ZeD_Refresh.lua: punch 292)
 dofile(ROOT .. "42/media/lua/client/ZeD/IdentityTab.lua")
 require = realRequire
 

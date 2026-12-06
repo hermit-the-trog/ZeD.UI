@@ -224,6 +224,7 @@ end
 -- LOAD THE REAL FILES
 -- ---------------------------------------------------------------------------
 dofile(ROOT .. "42/media/lua/client/ZeD/TabFind.lua")
+dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, ZeD_Refresh.lua: punch 292)
 dofile(ROOT .. "42/media/lua/client/ZeD/SkillsTab.lua")
 dofile(ROOT .. "42/media/lua/client/ZeD/EquipDoll.lua")
 dofile(ROOT .. "42/media/lua/client/ZeD/EquipmentTab.lua")

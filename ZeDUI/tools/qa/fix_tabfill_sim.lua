@@ -310,6 +310,7 @@ end
 -- ===========================================================================
 section("OVERALL: the game's word for the overall health")
 -- ===========================================================================
+dofile(CLIENT .. "ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, punch 292)
 local okH, errH = load(CLIENT .. "HealthTab.lua")
 check("HealthTab.lua loads", okH, errH)
 local HT = ZeD.HealthTab

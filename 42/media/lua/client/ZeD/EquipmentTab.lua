@@ -177,26 +177,9 @@ end
 -- as the frame count went back to 0. A window's first run starts at its own
 -- phase (owner._zedPhase, shared by the tabs of one window), so windows opened together don't
 -- refresh on the same frame. Only differences of the clock are taken (no %: it is past 2^31).
-local function dueMs(owner, key, periodMs, force)
-    local now = getTimestampMs()
-    local last = owner[key]
-    if not force and last and now >= last and now - last < periodMs then return false end
-    if last == nil then
-        local ph = owner._zedPhase
-        if not ph then
-            ZeD._throttleN = (ZeD._throttleN or 0) + 1
-            local g = ZeD._throttleN * 0.6180339887
-            ph = g - math.floor(g)
-            owner._zedPhase = ph
-        end
-        owner[key] = now - math.floor(ph * periodMs)
-    elseif force or now < last or now - last >= periodMs * 2 then
-        owner[key] = now               -- (forced, or after a gap: the period starts again)
-    else
-        owner[key] = last + periodMs   -- (on the beat: a late frame doesn't stretch the next period)
-    end
-    return true
-end
+-- (the one copy now lives in ZeD_Refresh.lua R.due, where performance mode stretches the period, punch 292)
+require "ZeD/ZeD_Refresh"
+local dueMs = ZeD.Refresh.due
 
 -- ============================================================================
 -- SLOT DEFINITIONS
@@ -1226,7 +1209,7 @@ local function _drawSlotRow(panel, slot, selected, x, y, w, rowIdx, win, why, q)
     if slot.item then
         local mk, f = nil, nil
         if ZeD.ItemMeter then
-            mk, f = ZeD.ItemMeter.of(slot.item)
+            mk, f = ZeD.ItemMeter.ofStack(slot.item)   -- (kept 250 ms an item, not read every frame: punch 292)
             if mk == "hidden" then f = nil end
         else
             local condMax = safeGet(slot.item, "getConditionMax") or 0
@@ -1271,11 +1254,23 @@ end
 -- ============================================================================
 -- the slots shown: all of them while HELD + BELT is open, the filled ones
 -- while it is folded (as the group's own rows do)
+-- (punch 292: read with the tab's data, every 250 ms or when it is dropped, not every frame: the slots were
+-- read twice a frame, and what gives each slot walked every worn item for every row. win._equipBeltFor is
+-- the data the slots were read with; a new gather reads them again.)
 local function _beltSlots(win, expanded)
+    local data = win._equipCache
+    if data ~= nil and win._equipBeltFor == data and win._equipBelt then return win._equipBelt end
     local B = ZeD.Belt
     if not (B and B.slots) then return {} end
     local ok, slots = pcall(B.slots, win.playerNum or 0)
     if not ok or not slots then return {} end
+    -- what gives each slot (the second line's "from the duffel bag"), read with the slots
+    local player = win._playerObj
+    for _, s in ipairs(slots) do
+        local prov = s.slot and B.provider and B.provider(player, s.slot.slotType)
+        s.from = prov and ZeD.tr("UI_ZeD_Equip_BeltFrom", safeGet(prov, "getDisplayName") or "") or ZeD.tr("UI_ZeD_Equip_BeltAlways")
+    end
+    win._equipBelt, win._equipBeltFor = slots, data
     -- every slot, the empty ones too, open or folded: an empty slot is where a thing can go (the director's
     -- call 6, Nov 25 2026; expanded is kept for the callers)
     return slots
@@ -1318,7 +1313,6 @@ local function _drawBeltRows(panel, win, slots, x, y, w, zones)
     y = y + hh
 
     local rowH = _beltRowH()
-    local player = win._playerObj
     local keyW = math.max(tm:MeasureStringX(f1, "0") + T.px(8), f1h + T.px(4))
     local keyH = f1h + T.px(4)
     for ri, s in ipairs(slots) do
@@ -1382,8 +1376,7 @@ local function _drawBeltRows(panel, win, slots, x, y, w, zones)
             local dc = washB and T.textOnFocus or T.textDim
             panel:drawText(ZeD.tr("UI_ZeD_Equip_Empty"), tx, ty, dc.r, dc.g, dc.b, dc.a or 1, f2)
         end
-        local prov = B.provider(player, s.slot.slotType)
-        local from = prov and ZeD.tr("UI_ZeD_Equip_BeltFrom", safeGet(prov, "getDisplayName") or "") or ZeD.tr("UI_ZeD_Equip_BeltAlways")
+        local from = s.from or ZeD.tr("UI_ZeD_Equip_BeltAlways")   -- (read with the slots: _beltSlots)
         local sub = ZeD.textCase(B.slotName(s.slot)) .. DOT .. from
         local th = washB and T.textOnFocus or T.toneHi
         panel:drawText(A.truncateText(sub, f1, subW), tx, ty + f2h + T.px(2), th.r, th.g, th.b, th.a or 0.9, f1)
@@ -1392,7 +1385,7 @@ local function _drawBeltRows(panel, win, slots, x, y, w, zones)
         -- strip (left out when the verb takes its room: the item's card still shows it)
         local mk, f = nil, nil
         if s.item and (x + c.condX + c.condColW - T.px(2) <= rightEdge - T.px(6)) then
-            if ZeD.ItemMeter then mk, f = ZeD.ItemMeter.of(s.item); if mk == "hidden" then f = nil end
+            if ZeD.ItemMeter then mk, f = ZeD.ItemMeter.ofStack(s.item); if mk == "hidden" then f = nil end   -- (kept 250 ms, punch 292)
             else f = B.cond(s.item) end
         end
         local condHov = f and eqCondition(panel, x + c.condX + T.px(2), ty + math.floor(f2h / 2), c.condColW - T.px(4), f, mk)

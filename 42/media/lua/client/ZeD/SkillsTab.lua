@@ -29,26 +29,9 @@ ZeD.SkillsTab = {}
 -- scrolled away), starts the period again, as the frame count went back to 0. A window's first run starts at its
 -- own phase (owner._zedPhase, shared by the tabs of one window), so windows opened together don't
 -- refresh on the same frame. Only differences of the clock are taken (no %: it is past 2^31).
-local function dueMs(owner, key, periodMs, force)
-    local now = getTimestampMs()
-    local last = owner[key]
-    if not force and last and now >= last and now - last < periodMs then return false end
-    if last == nil then
-        local ph = owner._zedPhase
-        if not ph then
-            ZeD._throttleN = (ZeD._throttleN or 0) + 1
-            local g = ZeD._throttleN * 0.6180339887
-            ph = g - math.floor(g)
-            owner._zedPhase = ph
-        end
-        owner[key] = now - math.floor(ph * periodMs)
-    elseif force or now < last or now - last >= periodMs * 2 then
-        owner[key] = now               -- (forced, or after a gap: the period starts again)
-    else
-        owner[key] = last + periodMs   -- (on the beat: a late frame doesn't stretch the next period)
-    end
-    return true
-end
+-- (the one copy now lives in ZeD_Refresh.lua R.due, where performance mode stretches the period, punch 292)
+require "ZeD/ZeD_Refresh"
+local dueMs = ZeD.Refresh.due
 
 -- The controller's mark options for the element with this id: set only when the
 -- window is the focused one, the controller is in use and that element has the focus.

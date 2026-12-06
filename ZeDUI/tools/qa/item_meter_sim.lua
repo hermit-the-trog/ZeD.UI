@@ -127,7 +127,7 @@ check("COLUMN the sort follows the bar", src:find("return ZeD.ItemMeter.sortKey(
 local fe = io.open(CDIR .. "EquipmentTab.lua", "rb"); local esrc = fe:read("*a"); fe:close()
 local _, nMeter = esrc:gsub("ZeD%.ItemMeter%.of%(s?l?o?t?%.?s?%.?item%)", "")
 check("COLUMN the Equipment tab's Equipped rows and belt rows read ItemMeter",
-      esrc:find("mk, f = ZeD.ItemMeter.of(slot.item)", 1, true) ~= nil and esrc:find("mk, f = ZeD.ItemMeter.of(s.item)", 1, true) ~= nil)
+      esrc:find("mk, f = ZeD.ItemMeter.ofStack(slot.item)", 1, true) ~= nil and esrc:find("mk, f = ZeD.ItemMeter.ofStack(s.item)", 1, true) ~= nil)   -- (kept 250 ms an item since punch 292)
 check("COLUMN and draw its kind's bar (eqCondition takes it)", esrc:find("local function eqCondition(panel, x, cy, w, f, kind)", 1, true) ~= nil)
 -- the item card's "Used to make" rows flush left (153; the director: "flush left with the rest of the card"): a sub
 -- row's small label and secondary colour, without the indent

@@ -12,6 +12,7 @@
 require "ISUI/ISPanel"
 require "ZeD/Atoms"
 require "ZeD/AtomExtensions"
+require "ZeD/ZeD_Refresh"
 require "ZeD/Molecules"
 require "ZeD/ZeD_AddonAPI"
 require "ZeD/ZeD_HerbalName"   -- (berry and mushroom names, who reads nutrition: QA K3/K17)
@@ -1203,8 +1204,19 @@ function ZeD_ItemCard:_effectiveContext()
     -- same comparison (item:getContainer() ~= playerObj:getInventory()).
     if cnt == player:getInventory() then return "inventory" end
     -- (Nov 14 2026, punch list 227: a bag you carry is your inventory too; Grab shows only for the world's containers)
-    local okR, carried = pcall(function() return player:getInventory():containsRecursive(item) end)
-    if okR and carried then return "inventory" end
+    -- (the walk through every bag is kept 250 ms for this item in this container, not walked every frame:
+    -- punch 292)
+    local kept = self._carriedKept
+    local carried
+    if kept and kept.item == item and kept.cnt == cnt and ZeD.Refresh and not ZeD.Refresh.due(self, "_carriedAt", 250) then
+        carried = kept.v
+    else
+        local okR, r = pcall(function() return player:getInventory():containsRecursive(item) end)
+        carried = (okR and r) and true or false
+        if not kept then kept = {}; self._carriedKept = kept end
+        kept.item, kept.cnt, kept.v = item, cnt, carried
+    end
+    if carried then return "inventory" end
 
     local okT, t = pcall(function() return cnt:getType() end)
     if okT and t == "floor" then return "ground" end

@@ -108,6 +108,7 @@ local function jlist(t) return { size = function() return #t end, get = function
 local function installZeD()
     ZeD = { T = { px = function(n) return n end, sp = {}, positive = "pos", warning = "warn", danger = "dng",
                   accent = "acc", info = "inf" } }
+    dofile(Z .. "ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, punch 292)
     ZeD.tr = function(k, ...)
         local s = "Z:" .. k
         for i = 1, select("#", ...) do s = s .. "|" .. tostring((select(i, ...))) end
@@ -278,13 +279,17 @@ section("CLOCK (Health, Skills, Equipment: on the clock, not frames drawn)")
 local skillsNew = readFile(Z .. "SkillsTab.lua")
 local equipNew = readFile(Z .. "EquipmentTab.lua")
 local skillsOld, equipOld = baseFile("SkillsTab.lua"), baseFile("EquipmentTab.lua")
-local DUE_FROM, DUE_TO = "local function dueMs(owner, key, periodMs, force)", "    return true\nend"
-local dueH = cut(healthNew, DUE_FROM, DUE_TO)
-local dueS = cut(skillsNew, DUE_FROM, DUE_TO)
-local dueE = cut(equipNew, DUE_FROM, DUE_TO)
-check("CLOCK: dueMs is in all three tabs", dueH and dueS and dueE)
-check("CLOCK: the three copies are the same", dueH == dueS and dueS == dueE)
-check("CLOCK: no % on the clock", dueH and not dueH:find("%", 1, true))
+-- (punch 292: the one copy lives in ZeD_Refresh.lua, R.due, where performance mode stretches the period; the
+-- tabs take it. Run here at Off: the period as given.)
+local DUE_FROM, DUE_TO = "function R.due(owner, key, baseMs, force)", "    return true\nend"
+local dueR = cut(readFile(Z .. "ZeD_Refresh.lua") or "", DUE_FROM, DUE_TO)
+local SHARED = "local dueMs = ZeD.Refresh.due"
+check("CLOCK: the shared clock is in ZeD_Refresh.lua", dueR ~= nil)
+check("CLOCK: all three tabs take it", healthNew:find(SHARED, 1, true) and skillsNew:find(SHARED, 1, true)
+    and equipNew:find(SHARED, 1, true))
+check("CLOCK: no % on the clock", dueR and not dueR:find("%", 1, true))
+local dueH = dueR and ("local FACTORS = { 1, 2, 4 }\nlocal function level() return 1 end\n"
+    .. (dueR:gsub("^function R%.due%(", "local function dueMs(")))
 
 -- a throttle block cut from a file, run as function(win, gather) with the file's dueMs (or none, the old blocks)
 local function block(src, from, to, gatherName, withDue)
