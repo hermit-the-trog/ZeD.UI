@@ -205,7 +205,7 @@ check("WIRE: ... a check on each shown column, a press flips it", has(WM, "funct
 local OG = read(Z .. "ZeD_MainMenuOptionGroups.lua")
 check("WIRE: ZeD setup's Windows: one row of check boxes", has(OG, '{ "listColCat", nil, merge = "listCols" }') and has(OG, "listCols = { name = \"UI_ZeD_Settings_ListCols\""))
 check("WIRE: ... Defaults ticks them all again (on = true)", has(OG, "on = true,") and has(OG, "local def = d.on and 2 or 1"))
-check("WIRE: ... the other two are never under Other", has(OG, '"listColCond", "listColWt"'))
+check("WIRE: ... the other two are never under Other", has(OG, '"listColCond", "listColWt" }'))
 check("WIRE: nothing drawn for an unticked Weight (rows, stack heads, heading, divider)",
     has(IR, "if wtColW > 0 then   -- (punch 298: unticked, no Weight heading)") and select(2, string.gsub(IR, "if wtColW > 0 then hZ%(\"div:wt\"", "")) == 2
     and has(IR, "        if wtColW > 0 then\n            A.drawTextRight(self, weightText(item, stackInfo"))

@@ -222,9 +222,10 @@ G.ZED_GROUPS = {
 -- (QA's visual noise audit, Nov 20 2026) ZeD's options that keep working but have no row on ZeD setup: kept and saved
 -- as before (QA's runners and the Mods page still set them), never under Other. The ones a merged row works are here
 -- too. ZeD setup's Defaults still puts each back.
-G.SETUP_HIDDEN = { "listColCond", "listColWt", "mapLight", "solidInUse", "healthBlink", "gridTint", "inventoryView", "equipView", "charAccent", "worldAccent",
+G.SETUP_HIDDEN = { "mapLight", "solidInUse", "healthBlink", "gridTint", "inventoryView", "equipView", "charAccent", "worldAccent",
                    "readNext", "dimRead", "messagesToast", "autoLearn", "wheelCommit", "wheelToggle",
-                   "screenBelt", "screenWatch", "screenDashboard", "screenMoodles", "screenWheels", "screenCharInfo", "screenErrorBox" }
+                   "screenBelt", "screenWatch", "screenDashboard", "screenMoodles", "screenWheels", "screenCharInfo", "screenErrorBox",
+                   "listColCond", "listColWt" }
 
 -- (QA's visual noise audit, Nov 20 2026) One row on ZeD setup that reads and writes several options. Not an option of
 -- its own: what it shows is read from the options under it each time, and a pick sets each of them as a click on its

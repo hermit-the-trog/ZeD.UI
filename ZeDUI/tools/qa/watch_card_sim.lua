@@ -43,11 +43,13 @@ function getText(k) return k end
 local noop = { Add = function() end, Remove = function() end }
 Events = { OnPreUIDraw = noop, OnPostUIDraw = noop, OnGameStart = noop, OnTick = noop }
 ISPanel = { derive = function(self, name) local t = {}; t.__index = t; return setmetatable(t, { __index = self }) end }
+ZeD_Panel = ISPanel
 
 local logged = {}
 ZeD = {
     tr = function(k, a) return k .. (a and ("(" .. tostring(a) .. ")") or "") end,
     trDefaults = function() end,
+    trPlain = function(k) return k end,
     uiSound = function() end,
     logOnce = function(k, e) logged[#logged + 1] = tostring(k) .. ": " .. tostring(e) end,
     Safe = { register = function() end, on = function() return false end },
