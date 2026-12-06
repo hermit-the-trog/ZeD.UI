@@ -1624,16 +1624,22 @@ function ZeD_ItemCard:renderBody(ctx)
         local scrollOff = self._scrollPixels or 0
         local innerW = bodyW - bodyPad * 2
         local cat = model.cat
+        -- a watch's own face first, worn or carried (ZeD.Watch.drawCard: its keys work the watch; the director,
+        -- Dec 6 2026); 0 for anything else
+        local WT = ZeD.Watch
+        local faceH = (WT and WT.drawCard) and WT.drawCard(self, item, bodyX, bodyY - scrollOff, innerW,
+            self._headH, self._headH + bodyH) or 0
         local contentH
         if cat == "Clothing" then
             contentH = renderClothingBody(self, item,
-                bodyX, bodyY - scrollOff, innerW, compact, scrollOff,
+                bodyX, bodyY - scrollOff + faceH, innerW, compact, scrollOff,
                 self._headH + bodyH, model)
         else
             contentH = renderGenericBody(self, item,
-                bodyX, bodyY - scrollOff, innerW, compact, scrollOff,
+                bodyX, bodyY - scrollOff + faceH, innerW, compact, scrollOff,
                 self._headH + bodyH, model)
         end
+        contentH = (contentH or 0) + faceH
         -- an add-on's sections (ZeD.ItemCard.addSection; Loadouts: the loadouts and outfits it is on)
         contentH = (contentH or 0) + ZeD.ItemCard.drawSections(self, item, bodyX, bodyY - scrollOff + (contentH or 0), innerW, compact)
         -- what the character can make with it
@@ -1646,6 +1652,7 @@ function ZeD_ItemCard:renderBody(ctx)
     else
         self._moreRowRect, self._moreVerbRects, self._moreVerbs = nil, nil, nil
         self._makeRects, self._makesSecY = nil, nil
+        self._watchRects = nil
     end
 
     -- 5) The care verbs' band - drawn AFTER body so it sits at the foot, under

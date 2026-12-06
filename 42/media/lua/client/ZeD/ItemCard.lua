@@ -1612,6 +1612,20 @@ function ZeD_ItemCard:_pointer()
         self._makeWasDown = down and (hit ~= nil)
     end
 
+    -- The watch's keys on its face (ZeD.Watch.drawCard): released on one, that key on this watch
+    do
+        local hit = nil
+        for _, r in ipairs(self._watchRects or {}) do
+            if r.y + r.h > bodyTop and r.y < bodyBot and mx >= r.x and mx < r.x + r.w and my >= r.y and my < r.y + r.h then
+                hit = r
+            end
+        end
+        if self._watchWasDown and not down and hit and ZeD.Watch and ZeD.Watch.cardPress then
+            ZeD.Watch.cardPress(self, hit.key)
+        end
+        self._watchWasDown = down and (hit ~= nil)
+    end
+
     -- Scrollbar hover/drag
     if self._sb and self._sb.visible then
         local sbMx = mx - self:getAbsoluteX()
@@ -2086,6 +2100,17 @@ function ZeD_ItemCard:getZoneDockElements()
             onFocus    = function() card._gpFocusedBtnId = eid end,
             onActivate = function() card:_onZonePress(zIdx, zone, rect) end,
         }
+    end
+    -- the watch's keys on its face (ZeD.Watch.drawCard): A presses the key, as a click does. Only the keys inside
+    -- the body's view are stops, as the recipe rows below.
+    for _, rect in ipairs(self._watchRects or {}) do
+        local eid, key = rect.id, rect.key
+        if rect.inView then els[#els + 1] = {
+            x = rect.x, y = rect.y, w = rect.w, h = rect.h,
+            id = eid,
+            onFocus    = function() card._gpFocusedBtnId = eid end,
+            onActivate = function() if ZeD.Watch and ZeD.Watch.cardPress then ZeD.Watch.cardPress(card, key) end end,
+        } end
     end
     -- the recipes it makes: A opens the recipe, as a press does. Only the rows inside the body
     -- (drawMakes stamps inView): one scrolled out of sight is no stop, so Down scrolls the card on (gpDpad) and

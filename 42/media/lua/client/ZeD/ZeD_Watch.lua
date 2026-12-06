@@ -931,6 +931,90 @@ function ZeD_Watch:_act(id)
     if id == "setdn" then _alarmStep(item, -1); return end
 end
 
+-- ---------------------------------------------------------------------------
+-- ON THE ITEM CARD (the director, Dec 6 2026: "If you click on it, the item card should show the watch face, so you
+-- can check the time, the large watch face, just like a radio card." And "Yes, you can use the watch. That way you
+-- can turn off alarms on found watches.") Any watch's card, worn or in a bag, shows its own face at the top of the
+-- body, as large as the card's width takes (whole art pixels, at most twice the worn watch's), and every key on it
+-- works as on the worn watch, on THAT watch: the alarm on or off (off also stops a ringing one: the game's
+-- setAlarmSet stops the ring), the setting and its hour keys, the light; the speed keys are the game's, as on the
+-- wrist. Each card keeps its own setting and light (card._watchCard), so the card's watch and the worn one never
+-- share a state. A change to the alarm is sent to the server (syncAlarmClock), as the game's own alarm box does.
+-- The keys are the card's press spots (card._watchRects, screen rects: ItemCard's pointer and the controller's stops).
+-- ---------------------------------------------------------------------------
+local CARD_SYNC = { alarm = true, alarmtoggle = true, setup = true, setdn = true }
+
+--- A press on a key of the card's watch (pad: from the controller).
+function W.cardPress(card, id)
+    local pr = card and card._watchCard
+    if not (pr and pr._item and id) then return end
+    pcall(function() ZeD.uiSound("UIActivateButton") end)
+    local ok, err = pcall(ZeD_Watch._act, pr, id)
+    if not ok then ZeD.logOnce("watch card " .. tostring(id), err); return end
+    if CARD_SYNC[id] then pcall(function() pr._item:syncAlarmClock() end) end
+end
+
+--- Draw the watch's face on its item card at (x, y), w wide (the card's body: viewTop..viewBot, card-local, is
+--- what shows); returns the height it took, 0 for an item that is not a watch.
+function W.drawCard(card, item, x, y, w, viewTop, viewBot)
+    card._watchRects = nil
+    if not (item and instanceof(item, "AlarmClockClothing")) then card._watchCard = nil; return 0 end
+    local def = _defFor(item)
+    local des, ctx = _plateOf(def)
+    if not (des and (des.w or 0) > 0 and (des.h or 0) > 0) then return 0 end
+    local pr = card._watchCard
+    if not pr or pr._item ~= item then
+        pr = { _item = item, _setOpen = false, _litUntil = 0, _st = { display = {} } }
+        card._watchCard = pr
+    end
+    pr._def = def
+    local T = ZeD.T
+    local Sc = ZeD.Scale
+    local hudK = ZeD.Px.k(((Sc and Sc.root and Sc.root()) or 1) * (W.scale or 1))
+    local k = math.max(1, math.min(math.floor(w / des.w), 2 * hudK))
+    local fw, fh = des.w * k, des.h * k
+    local gap = T.px(6)
+    local fx, fy = x + math.floor((w - fw) / 2), y
+    local player = getSpecificPlayer(card.playerNum or 0)
+    local speed = _speed()
+    local armed = _callOr(item, "isAlarmSet", false) and true or false
+    local alarmHour = _callOr(item, "getHour", 6) or 6
+    local gt = getGameTime()
+    local st = pr._st
+    st.hour, st.minute = gt:getHour(), gt:getMinutes()
+    st.running = speed > 0
+    st.alarmOn = armed
+    st.setOpen = pr._setOpen
+    local on = getTimestampMs() < (pr._litUntil or 0)
+    local isBulb = des.light == "bulb"
+    st.lit = on and not isBulb
+    st.bulb = on and isBulb
+    st.dark = (not st.lit) and _isDark(gt:getTimeOfDay() or st.hour) or false
+    st.bulbDay = st.bulb and not st.dark
+    st.bulbNight = st.bulb and st.dark
+    _reading(st.display, player, item, speed, pr._setOpen, armed, alarmHour)
+    local cv = pr._cv
+    if not cv then cv = ZeD.Px.canvas(card, fx, fy, k); pr._cv = cv end
+    cv.el, cv.ox, cv.oy, cv.k = card, fx, fy, k
+    local okD, eD = pcall(ZeD.Plate.draw, cv, des, st, ctx)
+    if not okD then ZeD.logOnce("watch card plate " .. tostring(def and def.plate), eD); return fh + gap end
+    -- the keys: press spots in screen pixels, with the controller's mark on the one it is on
+    local rects = {}
+    local ax, ay = card:getAbsoluteX(), card:getAbsoluteY()
+    for _, h in ipairs(des.hits or {}) do
+        if (h.kind or "press") ~= "look" and (h.needs == nil or st[h.needs]) then
+            local rx, ry, rw, rh = fx + h.x * k, fy + h.y * k, h.w * k, h.h * k
+            local sid = "watch_" .. h.id
+            local f = card.focusFor and card:focusFor(sid) or nil
+            if f and ZeD.Focus and ZeD.Focus.mark then ZeD.Focus.mark(card, rx, ry, rw, rh, f) end
+            local inView = (viewTop == nil or viewBot == nil) or (ry >= viewTop and ry + rh <= viewBot)
+            rects[#rects + 1] = { x = ax + rx, y = ay + ry, w = rw, h = rh, id = sid, key = h.id, inView = inView }
+        end
+    end
+    card._watchRects = rects
+    return fh + gap
+end
+
 -- the popped watch's spot: where the player dragged it (kept per character, in
 -- design units), else just above the small one, outer edges lined up
 function ZeD_Watch:_placePopped(w, h)
