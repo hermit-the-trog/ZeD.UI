@@ -967,7 +967,7 @@ local function refresh(content)
     -- (a container event anywhere: the lists' model number moved; rebuilt soon, not every frame of a transfer)
     local gen = (R and R.modelGen) and R.modelGen() or 0
     local age = now - cc.frame   -- (cc.frame: the clock at the last build; -1000 asks for one now)
-    if same and cc.moves and age < CT.REFRESH_MS and (cc.sigGen == gen or age < CT.EVENT_MS) then return end
+    if same and cc.moves and age < (ZeD.Refresh and ZeD.Refresh.ms(CT.REFRESH_MS) or CT.REFRESH_MS) and (cc.sigGen == gen or age < CT.EVENT_MS) then return end
     if not same and cc.invSeen ~= inv then cc.ask = nil; cc.sx = {} end   -- another container: no pending question, the ribbons from their start
     cc.invSeen = inv
     cc.sigSet, cc.sigInv, cc.sigN1, cc.sigOther, cc.sigN2 = true, inv, n1, other, n2

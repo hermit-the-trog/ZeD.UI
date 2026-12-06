@@ -653,7 +653,7 @@ end
 function ZeD_ItemCard:verbAbility(key)
     local now = getTimestampMs()
     local c = self._abil
-    if not c or c.item ~= self.item or now - (c.t or 0) > ABILITY_MS then
+    if not c or c.item ~= self.item or now - (c.t or 0) > (ZeD.Refresh and ZeD.Refresh.ms(ABILITY_MS) or ABILITY_MS) then
         c = { item = self.item, t = now }
         self._abil = c
     end
@@ -1432,6 +1432,14 @@ function ZeD_ItemCard:update()
     ISPanel.update(self)
 end
 
+-- (punch 292: a tap shorter than one drawn frame still counts as a press: InputModeDetector latches it every
+-- game frame. Performance mode draws the interface only 20 or 30 times a second.)
+local function leftDown(owner, key)
+    local D = ZeD.Input and ZeD.Input.Detector
+    if D and D.leftDown then return D.leftDown(owner, key) end
+    return isMouseButtonDown(0)
+end
+
 function ZeD_ItemCard:_pointer()
     if not self.item then return end
 
@@ -1443,7 +1451,7 @@ function ZeD_ItemCard:_pointer()
     do
         local mxAbs   = getMouseX()
         local myAbs   = getMouseY()
-        local downAbs = isMouseButtonDown(0)
+        local downAbs = leftDown(self, "_tapSeenA")
         local ax, ay  = self:getAbsoluteX(), self:getAbsoluteY()
         local rects   = self._backBarRects
 
@@ -1510,7 +1518,7 @@ function ZeD_ItemCard:_pointer()
     -- Verb button interaction
     local mx   = getMouseX()
     local my   = getMouseY()
-    local down = isMouseButtonDown(0)
+    local down = leftDown(self, "_tapSeenB")
     local newVerbHover = nil
     for i, rect in ipairs(self.verbRects) do
         if mx >= rect.x and mx < rect.x + rect.w and my >= rect.y and my < rect.y + rect.h then

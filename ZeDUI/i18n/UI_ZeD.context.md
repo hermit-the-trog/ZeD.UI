@@ -3810,6 +3810,9 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Settings_HudFade10` | `10 seconds` | ZeD setup > HUD, Fade when left alone: the second choice (the default), after Off | 14 |
 | `UI_ZeD_Settings_HudFade30` | `30 seconds` | ZeD setup > HUD, Fade when left alone: the third choice | 14 |
 | `UI_ZeD_Settings_HudFade60` | `1 minute` | ZeD setup > HUD, Fade when left alone: the fourth choice | 14 |
+| `UI_ZeD_Settings_PerfMode` | `Performance mode` | ZeD setup > Look: a setting's name (three radio buttons: Off, On, Strong), beside Style; it saves frames on slower computers (Dec 5 2026) | 24 |
+| `UI_ZeD_Settings_PerfModeTip` | `For slower computers. On: ZeD reads the game half as often, draws a few things plainer and the interface redraws at most 30 times a second. Strong: a quarter as often and at most 20 times a second. Off puts your own settings back.` | ZeD setup > Look: the help line under Performance mode. On and Off are the game's own UI_On and UI_Off; "reads the game" = ZeD checks the character, the bags and the world for changes; "the interface redraws" = the game's own UI frame rate option | - |
+| `UI_ZeD_Settings_PerfStrong` | `Strong` | ZeD setup > Look, Performance mode: the third choice, after Off and On (the most savings) | 12 |
 | `UI_ZeD_Settings_SafeMode` | `Safe mode` | Options > Mods > ZeD-GUI: name of the safe mode setting | - |
 | `UI_ZeD_Settings_SafeModeOn` | `On: the game's own interface` | Options > Mods > ZeD-GUI: second choice of the Safe mode setting | - |
 | `UI_ZeD_Settings_SafeModeTip` | `On: ZeD-GUI steps aside and the game's own interface is used (its inventory, hotbar, clock, moodles and dashboard) until you turn it Off. Use it if ZeD-GUI ever fails to open. ZeD-GUI also steps aside by itself, for the rest of a session, if it hits an error that keeps repeating.` | Options > Mods > ZeD-GUI: hover help | - |

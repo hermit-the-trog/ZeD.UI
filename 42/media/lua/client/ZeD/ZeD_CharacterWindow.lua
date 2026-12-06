@@ -4089,7 +4089,7 @@ local function drawContainerStrip(self, win, content)
         win._containerTimer = 1
     else
         win._containerTimer = 0
-        win._containerDueMs = nowMs + 500
+        win._containerDueMs = nowMs + (ZeD.Refresh and ZeD.Refresh.ms(500) or 500)   -- (performance mode stretches it, punch 292)
         remapCharContainers(win, content, win._containers, buildContainers(win._playerObj))
         -- (a bag the belt's bag button asked for before the list had it: QA belt row run, Nov 22 2026)
         if win._bagAlonePending then ZeD_CharacterWindow._applyBagPending(win, content) end
@@ -5669,8 +5669,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 end
 
                 -- the license photo holds still (an idle's bowed head leaves a bust frame); the Equip
-                -- doll, the same model, keeps its idles
-                local still = win._activeTab == "identity"
+                -- doll, the same model, keeps its idles, but in performance mode (punch 292: no idle animations)
+                local still = win._activeTab == "identity" or (ZeD.Refresh and ZeD.Refresh.plain()) or false
                 if model._zedStill ~= still then
                     model._zedStill = still
                     model:setDoRandomExtAnimations(not still)

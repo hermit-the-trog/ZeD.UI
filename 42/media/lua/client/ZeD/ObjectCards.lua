@@ -68,6 +68,7 @@ OC.CARD_W  = 480     -- design units
 -- "in three" (OC.REFRESH - 3, 50 ms) keep their meaning.
 OC.REFRESH = 15      -- 60ths of a second between data refreshes
 OC.BROWSE_EVERY = 60 -- 60ths of a second between nearby-object scans
+-- (performance mode: the sixtieths count slower, so a "refresh now" (_refreshT = OC.REFRESH) still runs at once)
 OC.DOT = "|"   -- the separator: ZeD OS's pipe, never a middle dot
 OC.kinds = OC.kinds or {}
 
@@ -370,14 +371,14 @@ function OC.tick(e, player)
         end
     end
     local now = getTimestampMs()
-    t._refreshT = (t._refreshT or OC.REFRESH) + sixtieths(t, "_refreshAt", now)
+    t._refreshT = (t._refreshT or OC.REFRESH) + sixtieths(t, "_refreshAt", now) / (ZeD.Refresh and ZeD.Refresh.factor() or 1)
     if t._refreshT >= OC.REFRESH or not t.d then
         t._refreshT = beat(t._refreshT, OC.REFRESH)
         local ok, err = pcall(def.refresh, t, player)
         if not ok then ZeD.logOnce("ObjectCards refresh " .. tostring(def.id), err) end
     end
     local firstScan = e._browseT == nil
-    e._browseT = (e._browseT or OC.BROWSE_EVERY) + sixtieths(e, "_browseAt", now)
+    e._browseT = (e._browseT or OC.BROWSE_EVERY) + sixtieths(e, "_browseAt", now) / (ZeD.Refresh and ZeD.Refresh.factor() or 1)
     if e._browseT >= OC.BROWSE_EVERY or not e.list then
         e._browseT = firstScan and browsePhase(e) or beat(e._browseT, OC.BROWSE_EVERY)
         local ok, list = pcall(def.nearby or function() return { t } end, player)

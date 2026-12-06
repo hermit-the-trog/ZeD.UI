@@ -130,7 +130,7 @@ end
 local _ink = { t = -1, pen = {} }
 local function _mapInk(playerObj, fresh)
     local now = getTimestampMs()
-    if not fresh and _ink.who == playerObj and now - _ink.t < 250 then return _ink end
+    if not fresh and _ink.who == playerObj and now - _ink.t < (ZeD.Refresh and ZeD.Refresh.ms(250) or 250) then return _ink end
     _ink.who, _ink.t = playerObj, now
     local inv = playerObj and playerObj:getInventory()
     _ink.write = false

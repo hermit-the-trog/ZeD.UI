@@ -651,6 +651,85 @@ function ZeD.Settings.lite()
     return ok and v == 2
 end
 
+-- ----- PERFORMANCE MODE (punch 292, the director, Dec 5 2026) -----
+-- "Figure out the best way to save real FPS for slower computers or people that just don't want the UI to slow
+-- down their gameplay." Off (the default), On or Strong. On: ZeD's windows read the game half as often
+-- (ZeD_Refresh.lua), draw plainly, and the game draws its interface at most 30 times a second (its own UI frame
+-- rate, Options > Display > UI, with the offscreen interface on). Strong: a quarter as often, at most 20 times
+-- a second. Off puts the player's own two game settings back. While the mode is on they are kept in
+-- Lua/ZeD_perfmode_was.txt ("fbo fps set"), so a crash with the mode on never leaves the game at 20.
+local perfMode = opts:addComboBox("perfMode", ZeD.tr("UI_ZeD_Settings_PerfMode"), ZeD.tr("UI_ZeD_Settings_PerfModeTip"))
+perfMode:addItem(getText("UI_Off"), true)   -- default
+perfMode:addItem(getText("UI_On"), false)
+perfMode:addItem(ZeD.tr("UI_ZeD_Settings_PerfStrong"), false)
+ZeD.Settings.perfModeOption = perfMode
+--- 1 (Off), 2 (On) or 3 (Strong), the stored pick (ZeD.Refresh reads it once a tick).
+function ZeD.Settings.perfLevel()
+    local ok, v = pcall(perfMode.getValue, perfMode)
+    if ok and (v == 2 or v == 3) then return v end
+    return 1
+end
+
+local PERF_FILE = "ZeD_perfmode_was.txt"
+local PERF_FPS = { [2] = 30, [3] = 20 }
+-- the player's own values, kept while the mode is on: { fbo = 0 or 1, fps = n, set = the rate ZeD set }, or nil
+local function perfWas()
+    local ok, r = pcall(getFileReader, PERF_FILE, false)
+    if not (ok and r) then return nil end
+    local okL, line = pcall(function() return r:readLine() end)
+    pcall(function() r:close() end)
+    if not (okL and type(line) == "string") then return nil end
+    local fbo, fps, set = line:match("^(%d) (%d+) (%d+)")
+    if not fbo then return nil end
+    return { fbo = tonumber(fbo), fps = tonumber(fps), set = tonumber(set) }
+end
+local function perfKeep(text)
+    local ok, w = pcall(getFileWriter, PERF_FILE, true, false)
+    if ok and w then pcall(function() w:write(text); w:close() end) end
+end
+--- Sets the game's interface rate for the level (1, 2 or 3), or puts the player's own back for Off. Safe to call
+--- again: it changes and saves only what differs.
+function ZeD.Settings.perfApply(level)
+    local core = getCore and getCore()
+    if not core then return end
+    local okF, fbo = pcall(function() return core:getOptionUIFBO() end)
+    local okR, fps = pcall(function() return core:getOptionUIRenderFPS() end)
+    if not (okF and okR and type(fps) == "number") then return end
+    local was = perfWas()
+    local changed = false
+    if level == 2 or level == 3 then
+        local own = was and was.fps or fps
+        local want = math.min(own, PERF_FPS[level])   -- (never faster than the player's own rate)
+        if not was then
+            perfKeep((fbo and "1" or "0") .. " " .. tostring(fps) .. " " .. tostring(want))
+        elseif was.set ~= want then
+            perfKeep(tostring(was.fbo) .. " " .. tostring(was.fps) .. " " .. tostring(want))
+        end
+        if not fbo then pcall(function() core:setOptionUIFBO(true) end); changed = true end
+        if fps ~= want then pcall(function() core:setOptionUIRenderFPS(want) end); changed = true end
+    elseif was then
+        -- Off: the player's own back (the rate only while it is still the one ZeD set)
+        if fps == was.set and was.fps ~= fps then pcall(function() core:setOptionUIRenderFPS(was.fps) end); changed = true end
+        if was.fbo == 0 and fbo then pcall(function() core:setOptionUIFBO(false) end); changed = true end
+        perfKeep("")
+    end
+    if changed then pcall(function() core:saveOptions() end) end
+end
+-- At Apply, and once more on the next tick: the game's own options page may apply its interface rate after ZeD's.
+local function perfNextTick()
+    if Events.OnTickEvenPaused then Events.OnTickEvenPaused.Remove(perfNextTick) end
+    if Events.OnFETick then Events.OnFETick.Remove(perfNextTick) end
+    ZeD.Settings.perfApply(ZeD.Settings.perfLevel())
+end
+perfMode.onChangeApply = function(_, sel)
+    ZeD.Settings.perfApply(tonumber(sel) or ZeD.Settings.perfLevel())
+    if Events.OnTickEvenPaused then Events.OnTickEvenPaused.Remove(perfNextTick); Events.OnTickEvenPaused.Add(perfNextTick) end
+    if Events.OnFETick then Events.OnFETick.Remove(perfNextTick); Events.OnFETick.Add(perfNextTick) end
+end
+-- (the stored pick, at the menu and at a game's start: Off after a crash with the mode on puts the player's own back)
+if Events and Events.OnMainMenuEnter then Events.OnMainMenuEnter.Add(function() pcall(ZeD.Settings.perfApply, ZeD.Settings.perfLevel()) end) end
+if Events and Events.OnGameStart then Events.OnGameStart.Add(function() pcall(ZeD.Settings.perfApply, ZeD.Settings.perfLevel()) end) end
+
 -- ----- THE MAP, ALWAYS LIGHT (beta 21, the director, Nov 19 2026) -----
 -- "a toggle for seeing, in dark mode, seeing the map in light mode. Similar to how you can be in dark mode in
 -- Outlook, but still read the message in light mode." Follows the theme (the default) or Always light: the Survey map
@@ -867,6 +946,7 @@ do
         -- (QA B10-1) Style and Map had no entry, so they had no default: Defaults skipped them and the help
         -- band showed no "Default:" for them
         lookStyle = "UI_ZeD_Settings_LookStyle", mapLight = "UI_ZeD_Settings_MapLight",
+        perfMode = "UI_ZeD_Settings_PerfMode",   -- (performance mode, punch 292)
     }
     for id, key in pairs(nameKeys) do
         local o = opts.dict and opts.dict[id]

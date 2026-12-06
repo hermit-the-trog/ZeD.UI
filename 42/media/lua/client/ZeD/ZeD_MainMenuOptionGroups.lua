@@ -171,7 +171,7 @@ G.ZED_GROUPS = {
     -- to the Maps tab's own switch; Solid while in use is the rule now, the low-health pixel holds solid red and the
     -- item-colored tiles follow Style, so their three rows went; Status colors stays until the bars and checks read
     -- the game's own Accessibility colors, since it is the only way to the color-blind set. G.SETUP_HIDDEN below.)
-    { "UI_ZeD_Options_ZedLook", { { "lookStyle", "radio" }, { "baseTheme", "radio" }, { "accentColor", "swatch" }, { "statusColors", "radio" }, { "textSize", "radio" }, { "seeThrough", "scale" }, { "uiScale", "scale", short = { "UI_ZeD_Settings_Auto" } } } },
+    { "UI_ZeD_Options_ZedLook", { { "lookStyle", "radio" }, { "perfMode", "radio" }, { "baseTheme", "radio" }, { "accentColor", "swatch" }, { "statusColors", "radio" }, { "textSize", "radio" }, { "seeThrough", "scale" }, { "uiScale", "scale", short = { "UI_ZeD_Settings_Auto" } } } },
     -- (One row per family, each offering ZeD's full vision or a plainer one, with one phrase for
     -- the two forms: Immersive or simple, for the rows drawn as the thing itself or as a plain
     -- card, the Identity card (once in Look) among them. The Action bar (in HUD) and the Mods

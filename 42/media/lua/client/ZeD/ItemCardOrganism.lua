@@ -800,7 +800,7 @@ function ZeD_ItemCard:_cardModel(item, ctx)
     local g1, g2, g3, g4, g5, g6, g7, g8 = gens()
     local m = self._model
     if now == nil or not m or m.item ~= item or m.ctx ~= ctx or m.pn ~= playerNum
-        or now - m.at >= MODEL_MS or now < m.at
+        or now - m.at >= (ZeD.Refresh and ZeD.Refresh.ms(MODEL_MS) or MODEL_MS) or now < m.at
         or m.g1 ~= g1 or m.g2 ~= g2 or m.g3 ~= g3 or m.g4 ~= g4 or m.g5 ~= g5
         or m.g6 ~= g6 or m.g7 ~= g7 or m.g8 ~= g8 then
         return buildModel(self, item, ctx, playerNum, now or 0, g1, g2, g3, g4, g5, g6, g7, g8)
@@ -1422,7 +1422,7 @@ local function drawMakes(card, item, x, y, w, compact, viewTop, viewBot)
     local t = getTimestampMs and getTimestampMs() or 0
     if not c or c.ft ~= ft or t >= c.at then
         local ok, rows, more = pcall(RI.forCard, p, si, MAKES_MAX)
-        c = { ft = ft, at = t + MAKES_MS, rows = ok and rows or {}, more = ok and more or 0 }
+        c = { ft = ft, at = t + (ZeD.Refresh and ZeD.Refresh.ms(MAKES_MS) or MAKES_MS), rows = ok and rows or {}, more = ok and more or 0 }
         card._makesCache = c
     end
     if #c.rows == 0 then return 0 end

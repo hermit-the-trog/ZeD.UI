@@ -1383,7 +1383,7 @@ local function rowRec(key)
     local now = ZeD._nowMs or getTimestampMs()
     local IR = ZeD.InventoryRenderer
     local gen = IR.modelGen and IR.modelGen() or 0
-    if now - _rowKeepAt >= ROW_KEEP_MS or now < _rowKeepAt or gen ~= _rowKeepGen then
+    if now - _rowKeepAt >= (ZeD.Refresh and ZeD.Refresh.ms(ROW_KEEP_MS) or ROW_KEEP_MS) or now < _rowKeepAt or gen ~= _rowKeepGen then
         _rowKeep, _rowKeepAt, _rowKeepGen = {}, now, gen
     end
     local r = _rowKeep[key]
@@ -2449,8 +2449,9 @@ end
 -- when a model built now rebuilds by time: the next tick of the column's own
 -- one-second beat that is at least half a second away (0.5-1.5 s, 1 s apart after)
 local function modelDue(now, phase)
-    local due = now + MODEL_REFRESH_MS - modPos(now - phase, MODEL_REFRESH_MS)
-    if due - now < MODEL_REFRESH_MS / 2 then due = due + MODEL_REFRESH_MS end
+    local P = (ZeD.Refresh and ZeD.Refresh.ms(MODEL_REFRESH_MS) or MODEL_REFRESH_MS)   -- (performance mode stretches the beat, punch 292)
+    local due = now + P - modPos(now - phase, P)
+    if due - now < P / 2 then due = due + P end
     return due
 end
 

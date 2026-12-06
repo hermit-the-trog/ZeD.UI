@@ -3387,7 +3387,7 @@ local function drawWorldContainerStrip(self, win, content)
         win._containerTimer = 1
     else
         win._containerTimer = 0
-        win._containerAtMs, win._containerDueMs = nowMs, nowMs + WREF.ms
+        win._containerAtMs, win._containerDueMs = nowMs, nowMs + (ZeD.Refresh and ZeD.Refresh.ms(WREF.ms) or WREF.ms)
         win._containerSq, win._containersDirty = plSq, nil
         local oldContainers = win._containers
         win._containers = buildWorldContainers(win._playerObj)
@@ -3492,8 +3492,8 @@ local function drawWorldContainerStrip(self, win, content)
         -- while the Vehicle tab is open, else every WREF.sideMs or WREF.ms after the last on a new square. Both tabs
         -- show only while there is one (WORLD_TABS' visible), and the vehicle read ends inspections out of reach.
         local sideAge = nowMs - (win._sideScanAtMs or 0)
-        local sideDue = forced or sideAge >= WREF.sideMs
-            or (plSq ~= win._sideScanSq and sideAge >= WREF.ms)
+        local sideDue = forced or sideAge >= (ZeD.Refresh and ZeD.Refresh.ms(WREF.sideMs) or WREF.sideMs)
+            or (plSq ~= win._sideScanSq and sideAge >= (ZeD.Refresh and ZeD.Refresh.ms(WREF.ms) or WREF.ms))
         if sideDue then win._sideScanAtMs, win._sideScanSq = nowMs, plSq end
         if sideDue or win._activeTab == "radio" or plSq ~= win._radioSq then
             win._radioSq = plSq

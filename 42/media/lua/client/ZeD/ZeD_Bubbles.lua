@@ -449,12 +449,15 @@ end
 function B.cloudShadow(cv, x, y, w, h, a, r)
     rectsA(cv, cloudLists(w, h, r).all, B._shadow, a, x + 1, y + 1)
 end
+-- (performance mode leaves the shadows out: each is a few dozen more rectangles a cloud, punch 292)
+local function plain() local R = ZeD.Refresh; return R and R.plain() or false end
 function B.drawTrail(cv, T, dir, ox, oy, a)
     local sh = B._shadow
     local trail = TRAILS[dir] or TRAILS.down
+    local noShadow = plain()
     for t = 1, #trail do
         local TL = trail[t]
-        rectsA(cv, TL.sh, sh, a, ox, oy)
+        if not noShadow then rectsA(cv, TL.sh, sh, a, ox, oy) end
         rectsA(cv, TL.ink, T.borderS, a, ox, oy)
         rectsA(cv, TL.fill, B.solid.surf1, a, ox, oy)
     end
@@ -468,7 +471,7 @@ end
 -- the thought bubble's frame and trail (the layout inside is ZeD.ActionBar's)
 function B.drawThought(cv, T, L, a)
     local x, y, w, h = L.tx, L.ty, L.tw, L.th
-    B.cloudShadow(cv, x, y, w, h, a)
+    if not plain() then B.cloudShadow(cv, x, y, w, h, a) end
     B.drawTrail(cv, T, "down", x + math.floor(w / 2) - 6, y + h + 2, a)
     B.cloudBody(cv, T, x, y, w, h, a)
 end
@@ -477,8 +480,10 @@ end
 function B.drawSpeech(cv, T, L, a)
     local x, y, w, h, tail = L.sx, L.sy, L.sw, L.sh, L.tail
     local sh = B._shadow
-    B.roundBox(cv, x + 1, y + 1, w, h, sh, sh, a)
-    rectsA(cv, tail.sh, sh, a, 0, 0)
+    if not plain() then
+        B.roundBox(cv, x + 1, y + 1, w, h, sh, sh, a)
+        rectsA(cv, tail.sh, sh, a, 0, 0)
+    end
     B.roundBox(cv, x, y, w, h, B.solid.surf1, T.borderS, a)
     rectsA(cv, tail.ink, T.borderS, a, 0, 0)
     rectsA(cv, tail.fill, B.solid.surf1, a, 0, 0)

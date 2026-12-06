@@ -676,7 +676,7 @@ function D.draw(panel, win, x, y, w, viewH, mx, my)
     local data = win._equipDollData
     local _, bands = fit(w, viewH, data and #data.belt or 0)
     if (win._equipDollTimer or 0) >= 15 or not data or data.bands ~= bands
-        or now - (win._equipDollAt or 0) >= 250 then
+        or now - (win._equipDollAt or 0) >= (ZeD.Refresh and ZeD.Refresh.ms(250) or 250) then
         win._equipDollTimer = 0
         win._equipDollAt = now
         data = D.gather(win._playerObj, win.playerNum or 0, bands)

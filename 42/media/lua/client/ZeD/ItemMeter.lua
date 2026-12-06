@@ -73,7 +73,7 @@ function IM.ofStack(head, items)
     local clock = getTimestampMs
     if not (head and clock) then return IM.ofStackNow(head, items) end
     local now = ZeD._nowMs or clock()
-    if now - _keptAt >= IM.KEEP_MS or now < _keptAt then _kept, _keptAt = {}, now end
+    if now - _keptAt >= (ZeD.Refresh and ZeD.Refresh.ms(IM.KEEP_MS) or IM.KEEP_MS) or now < _keptAt then _kept, _keptAt = {}, now end
     local r = _kept[head]
     if r and r.items == items then return r.k, r.f end
     local k, f = IM.ofStackNow(head, items)

@@ -1239,7 +1239,7 @@ function B.bagChosen(p, pn)
     if not p then return nil end
     local c = B._bagCache[pn or 0]
     local now = getTimestampMs and getTimestampMs() or 0
-    if c and c.p == p and now - c.at < 500 then return c.e end
+    if c and c.p == p and now - c.at < (ZeD.Refresh and ZeD.Refresh.ms(500) or 500) then return c.e end
     local list = B.bagList(p)
     local rec = p:getModData()[B.BAG_KEY]
     local e = list[1]
@@ -1799,7 +1799,8 @@ function ZeD_BeltHUD:_drawStrap()
     local T = ZeD.T
     local s = self._strap
     local runs = self._runs or { { s.x, s.x + s.w, "leather" } }
-    if strapTexture("mid") then
+    -- (performance mode draws the plain leather below: the art's pieces are clipped one by one, punch 292)
+    if strapTexture("mid") and not (ZeD.Refresh and ZeD.Refresh.plain()) then
         -- the pixel-art straps: whole multiple k, centred on the strap's row; each run its own piece (its two
         -- cut ends and its middle repeated and clipped)
         local k = T.art   -- the nearest whole zoom
@@ -2321,7 +2322,7 @@ function ZeD_BeltHUD:_ammoState(p)
     local c = self._ammo
     local S0 = ZeD.Settings
     local on0 = S0 and S0.ammoBoxOn and S0.ammoBoxOn() or false
-    if c and c.gun == gun and c.p == p and c.on == on0 and now - c.t < AMMO_MS then return c.a end
+    if c and c.gun == gun and c.p == p and c.on == on0 and now - c.t < (ZeD.Refresh and ZeD.Refresh.ms(AMMO_MS) or AMMO_MS) then return c.a end
     local a = nil
     -- (ZeD setup's "Ammo on the belt", off for a new player: off means no ammo tab)
     local S = ZeD.Settings

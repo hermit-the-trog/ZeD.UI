@@ -109,7 +109,7 @@ local function cardDriver(spec)
         local okV, valid = pcall(def.valid, dev.t)
         if not (okV and valid) then return false end
         local t = now()
-        if not dev.t.d or t - (dev.at or 0) >= REFRESH_MS then
+        if not dev.t.d or t - (dev.at or 0) >= (ZeD.Refresh and ZeD.Refresh.ms(REFRESH_MS) or REFRESH_MS) then
             dev.at = t
             local ok, err = pcall(def.refresh, dev.t, chr)
             if not ok then ZeD.logOnce("face pop-out " .. spec.kind, err); return false end

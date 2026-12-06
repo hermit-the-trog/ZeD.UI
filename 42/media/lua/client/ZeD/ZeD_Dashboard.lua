@@ -336,7 +336,7 @@ local function _state(vehicle, chr, keep)
     if keep then
         local now = getTimestampMs()
         local sl = keep._slow
-        if not sl or keep._slowCar ~= vehicle or keep._slowChr ~= chr or not keep._slowAt or now - keep._slowAt >= SLOW_MS then
+        if not sl or keep._slowCar ~= vehicle or keep._slowChr ~= chr or not keep._slowAt or now - keep._slowAt >= (ZeD.Refresh and ZeD.Refresh.ms(SLOW_MS) or SLOW_MS) then
             sl = sl or {}
             _slowRead(vehicle, chr, sl)
             keep._slow, keep._slowCar, keep._slowChr, keep._slowAt = sl, vehicle, chr, now

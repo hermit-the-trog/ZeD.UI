@@ -363,7 +363,7 @@ function ZeD_MoodleLayer:_activeList(p)
     local order = si and si.order or M.order()
     local now = getTimestampMs()
     local at = self._actAt
-    if at and p == self._actP and order == self._actOrder and now >= at and now - at < ACTIVE_MS then return list end
+    if at and p == self._actP and order == self._actOrder and now >= at and now - at < (ZeD.Refresh and ZeD.Refresh.ms(ACTIVE_MS) or ACTIVE_MS) then return list end
     self._actP, self._actOrder, self._actAt = p, order, now
     hlc.have = false                       -- the highlight colours are read again with the list (Options apply them in play)
     fillActive(p:getMoodles(), order, list, self._actPool)

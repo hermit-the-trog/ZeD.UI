@@ -374,7 +374,7 @@ local SIDE_W = 236
 
 function E.sections(win)
     local now = getTimestampMs()
-    if win._mapSideSecT and now - win._mapSideSecT < 100 then return win._mapSideSec end
+    if win._mapSideSecT and now - win._mapSideSecT < (ZeD.Refresh and ZeD.Refresh.ms(100) or 100) then return win._mapSideSec end
     local out = {}
     local any = false
     for _, d in ipairs(E.list) do

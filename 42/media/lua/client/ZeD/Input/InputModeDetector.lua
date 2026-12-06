@@ -87,6 +87,7 @@ local _keyPressedThisTick   = false
 -- one last went down (menus opened by a click read it, see msSinceMouseClick).
 local _mouseHeld = { false, false, false }
 local _lastMouseClickMs = 0
+local _leftPressN = 0   -- left presses seen, counted every game frame (Detector.leftDown, punch 292)
 
 -- ---------------------------------------------------------------------------
 -- SDL STANDARD CONTROLLER AXIS INDICES
@@ -395,9 +396,26 @@ local function pollMouseButtons()
         if down and not _mouseHeld[b + 1] then
             _mouseClickedThisTick = true
             _lastMouseClickMs = getTimestampMs() or 0
+            if b == 0 then _leftPressN = _leftPressN + 1 end
         end
         _mouseHeld[b + 1] = down
     end
+end
+
+--- The left button as code that watches it from a draw sees it: down now, or pressed since owner[key] last
+--- asked. A tap that went down and up between two drawn frames still reads down once, so a click on release
+--- still lands (punch 292: in performance mode the interface draws only 20 or 30 times a second, while this
+--- counts every game frame). owner[key] keeps the count last seen and when; a press is only taken from the
+--- last 200 ms the owner was asking, so a card shown again after a while never reads an old click (the one
+--- that opened it) as a press on what is now under the pointer.
+function Detector.leftDown(owner, key)
+    local down = isMouseButtonDown(0) and true or false
+    local st = owner[key]
+    if not st then st = {}; owner[key] = st end
+    local now = getTimestampMs() or 0
+    local latched = st.at ~= nil and now - st.at < 200 and now >= st.at and st.n ~= _leftPressN
+    st.n, st.at = _leftPressN, now
+    return down or latched
 end
 
 --- Milliseconds since a mouse button last went down (huge if never). A menu

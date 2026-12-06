@@ -287,7 +287,7 @@ function LC.content(item, chr, count)
     local now = getTimestampMs()
     local e = _cache[item]
     local T = ZeD.T
-    if e and e.T == T and e.count == count and now - e.t < LC.KEEP_MS then return e.c end
+    if e and e.T == T and e.count == count and now - e.t < (ZeD.Refresh and ZeD.Refresh.ms(LC.KEEP_MS) or LC.KEEP_MS) then return e.c end
     local name = safe(item, "getName") or "?"
     -- (Nov 15 2026, punch list 244: the count as the inventory row writes it, "Rag x3"; this said "Rag " and a
     -- multiplication sign, a non-ASCII literal Kahlua does not keep whole)
