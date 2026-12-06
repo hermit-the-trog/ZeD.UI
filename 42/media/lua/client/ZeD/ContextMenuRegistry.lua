@@ -1056,8 +1056,10 @@ end
 -- ============================================================================
 
 local function safeCall(obj, method, ...)
-    local fn = obj[method]
-    if not fn then return nil end
+    -- (the lookup itself inside pcall: a Java object the game doesn't expose to Lua, such as a java.lang.Class,
+    -- throws on obj[method] before any pcall around the call could catch it. A player's report, Dec 5 2026)
+    local okF, fn = pcall(function() return obj[method] end)
+    if not okF or not fn then return nil end
     local ok, result = pcall(fn, obj, ...)
     if ok then return result end
     return nil
@@ -1352,13 +1354,14 @@ local function pickWorldObject(list, actions)
         end
     end
     if named == 1 then return only, onlyName end
-    -- Pass 3: corpses, by class name (the getCorpse / isCorpse flags vary)
+    -- Pass 3: corpses, by class (the getCorpse / isCorpse flags vary). instanceof, as isWorldTable uses: the
+    -- class object getClass returns can't be read from Lua (indexing it threw "getName of non-table", Lark's report
+    -- on ZeD-GUI 1.0.17, Dec 5 2026, and the heading fell back on every such square)
     for i = 0, sz - 1 do
         local obj = worldGet(list, i)
         if obj then
-            local cls = safeCall(obj, "getClass")
-            local clsName = cls and safeCall(cls, "getName") or ""
-            if clsName:find("IsoDeadBody") then
+            local okI, dead = pcall(function() return instanceof(obj, "IsoDeadBody") end)
+            if okI and dead then
                 return obj, ZeD.tr("IGUI_ItemCat_Corpse")
             end
         end
