@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/qa_keep_kitchen.txt (Dec 6 2026, QA): the game left open in the West Point kitchen (12028,7081) for
+# checks by hand: cupboards, counters, a fridge and an oven in reach. Run by perf292_keep.ps1 -Manifest qa_keep_kitchen.txt.
+gallery_v2_home_kitchen.lua | ghkitchen | timeout=60
+zedqa_prelude.lua | pre | timeout=120
+perf292_probe.lua | p292 | timeout=60
+gallery_hidecon.lua | hcn | timeout=60

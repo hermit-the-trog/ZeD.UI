@@ -5,8 +5,11 @@
 # into a scratch worktree outside Zomboid\mods, copied into the folder and removed at once. Drive the game with
 # gallery_clicks_lib.ps1 after pointing its paths at the folder:
 #   . gallery_clicks_lib.ps1; $Z = "$env:USERPROFILE\ZomboidStaged"; $ClkLua = "$Z\Lua"; $ClkLog = "$Z\console.txt"; $ClkShots = "$Z\Screenshots"
+# (Dec 6 2026) -Manifest picks the start list (perf292_keep.txt; qa_keep_kitchen.txt starts in the West Point kitchen);
+# -Extra "Folder:id,..." adds mods from Zomboid\mods to the folder and to the save copy's mod list (an add-on's checks).
 param([int]$Level = 2, [string]$Ref = "main", [string]$Mode = "fullscreen4k", [int]$Width = 1280, [int]$Height = 800,
-      [string]$Save = "$env:USERPROFILE\p292_save", [string]$Report = "")
+      [string]$Save = "$env:USERPROFILE\p292_save", [string]$Report = "", [string]$Manifest = "perf292_keep.txt",
+      [string]$Extra = "")
 $Qa = $PSScriptRoot
 $Root = "$env:USERPROFILE\Zomboid\mods\ZeD-UI"
 $Z = "$env:USERPROFILE\Zomboid"
@@ -27,7 +30,20 @@ Copy-Item $Save "$Stg\Saves\Sandbox\ZeD-QA" -Recurse
 if (Test-Path "$Z\version.txt") { Copy-Item "$Z\version.txt" "$Stg\version.txt" }
 Set-Content "$Stg\latestSave.ini" "ZeD-QA`r`nSandbox" -NoNewline
 Copy-Item "$Z\mods\reset-mods-*.txt" "$Stg\mods\" -ErrorAction SilentlyContinue
-Set-Content "$Stg\mods\default.txt" "VERSION = 1,`r`n`r`nmods`r`n{`r`n    mod = ZeD_UI,`r`n}`r`n`r`nmaps`r`n{`r`n}`r`n" -NoNewline
+$ids = @("ZeD_UI")
+foreach ($e in ($Extra -split "," | Where-Object { $_ })) {
+    $folder, $id = $e -split ":"
+    Copy-Item "$Z\mods\$folder" "$Stg\mods\$folder" -Recurse
+    Remove-Item "$Stg\mods\$folder\.git" -Recurse -Force -ErrorAction SilentlyContinue
+    $ids += $id
+    $mt = "$Stg\Saves\Sandbox\ZeD-QA\mods.txt"
+    if ((Test-Path $mt) -and -not (Select-String -Path $mt -Pattern "mod = $id," -SimpleMatch -Quiet)) {
+        (Get-Content $mt -Raw) -replace "(mods\s*\{[^}]*)\}", "`$1    mod = $id,`r`n}" | Set-Content $mt -NoNewline
+    }
+    Write-Output "extra mod: $folder ($id)"
+}
+$list = ($ids | ForEach-Object { "    mod = $_,`r`n" }) -join ""
+Set-Content "$Stg\mods\default.txt" "VERSION = 1,`r`n`r`nmods`r`n{`r`n$list}`r`n`r`nmaps`r`n{`r`n}`r`n" -NoNewline
 Set-Content "$Stg\Lua\zedqa.lock" "free" -NoNewline
 $fps = @{ 2 = 30; 3 = 20 }[$Level]
 $opt = (Get-Content "$Z\options.ini") | ForEach-Object {
@@ -38,7 +54,7 @@ $mo = @((Get-Content "$Z\Lua\ModOptions.ini") | Where-Object { $_ -notmatch '\|Z
 $mo += "combobox|ZeD_UI|perfMode|$Level"
 Set-Content "$Stg\Lua\ModOptions.ini" $mo
 if ($fps) { Set-Content "$Stg\Lua\ZeD_perfmode_was.txt" "1 60 $fps" -NoNewline }
-$man = "$Qa\perf292_keep.txt"
+$man = "$Qa\$Manifest"
 $runArgs = @("-NoProfile", "-File", "$Qa\zedqa_run.ps1", "-Manifest", $man, "-KeepOpen", "-Mode", $Mode)
 if ($Mode -eq "windowed") { $runArgs += @("-Width", "$Width", "-Height", "$Height") }
 if ($Report) { $runArgs += @("-Report", $Report) }
