@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "Menu klik kanan barang terbuka di tindakan yang paling mungkin kamu inginkan: Makan saat lapar, Minum saat haus, perban saat terluka; jika tidak, memindahkannya ke wadah yang baru kamu isi, pilihan terakhirmu untuk jenis barang itu, atau kegunaan utamanya. Dengan tetikus menu terbuka di bawah penunjuk.",
     "UI_ZeD_Settings_WornList": "Barang dipakai dan dipegang",
     "UI_ZeD_Settings_WornListTip": "Tempat barang yang Anda pakai dan pegang ditampilkan: di kelompoknya sendiri di akhir daftar inventaris, tempat klik ganda melepasnya, atau hanya di tab Perlengkapan, dengan satu baris di akhir daftar yang membukanya.",
+    "UI_ZeD_Settings_ListCols": "Kolom daftar",
+    "UI_ZeD_Settings_ListColsTip": "Kolom mana yang ditampilkan daftar inventaris dan jarahan di samping nama tiap barang. Kolom yang dicentang tetap terlipat bila daftar terlalu sempit: status dulu, lalu kategori.",
     "UI_ZeD_Settings_WornListTop": "Di daftar",
     "UI_ZeD_Settings_WornListTab": "Di tab Perlengkapan",
     "UI_ZeD_Settings_Dark": "Gelap",

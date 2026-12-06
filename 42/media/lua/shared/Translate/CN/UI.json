@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "物品的右键菜单会停在你最可能要的动作：饿了是进食，渴了是喝，受伤是绷带；否则是移到你刚放东西的容器、你上次对同类物品选的动作，或它的主要用途。用鼠标时菜单在指针下打开。",
     "UI_ZeD_Settings_WornList": "穿戴和手持的物品",
     "UI_ZeD_Settings_WornListTip": "你穿戴和手持的物品显示在哪里：在物品栏列表末尾自己的分组里，双击可脱下一件；或只在“装备”标签页上，列表末尾有一行可以打开它。",
+    "UI_ZeD_Settings_ListCols": "列表栏目",
+    "UI_ZeD_Settings_ListColsTip": "物品栏和搜刮列表在每件物品名称旁显示哪些栏目。列表太窄时，勾选的栏目仍会收起：先收状态，再收类别。",
     "UI_ZeD_Settings_WornListTop": "在列表中",
     "UI_ZeD_Settings_WornListTab": "在“装备”标签页上",
     "UI_ZeD_Settings_Dark": "深色",

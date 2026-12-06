@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "Egy tárgy jobb gombos menüje azon a műveleten nyílik, amit a legvalószínűbben akarsz: Evés, ha éhes vagy, Ivás, ha szomjas, kötszer, ha sérült; különben áthelyezés abba a tárolóba, ahová épp tettél dolgokat, amit legutóbb választottál ennél a fajta tárgynál, vagy a fő használata. Egérrel a mutató alatt nyílik.",
     "UI_ZeD_Settings_WornList": "Viselt és kézben tartott dolgok",
     "UI_ZeD_Settings_WornListTip": "Hol jelenjenek meg a viselt és kézben tartott dolgok: saját csoportban a felszereléslista végén, ahol dupla kattintással leveszel egyet, vagy csak a Viselet lapon, a lista végén egy sorral, amely megnyitja.",
+    "UI_ZeD_Settings_ListCols": "Lista oszlopai",
+    "UI_ZeD_Settings_ListColsTip": "Mely oszlopokat mutatja a leltár és a zsákmány listája az egyes tárgyak neve mellett. A bejelölt oszlop is eltűnik, ha a lista túl keskeny: előbb az állapot, aztán a kategória.",
     "UI_ZeD_Settings_WornListTop": "A listában",
     "UI_ZeD_Settings_WornListTab": "A Viselet lapon",
     "UI_ZeD_Settings_Dark": "Sötét",

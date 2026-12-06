@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "El menú contextual d'un objecte s'obre a l'acció que més probablement vols: Menjar si tens gana, Beure si tens set, una bena si estàs ferit; si no, moure'l al contenidor on acabes de moure coses, el que vas triar l'últim cop amb aquest tipus d'objecte, o el seu ús principal. Amb el ratolí s'obre sota el punter.",
     "UI_ZeD_Settings_WornList": "Coses posades i a la mà",
     "UI_ZeD_Settings_WornListTip": "On es mostren les coses que portes posades i a la mà: en un grup propi al final de la llista de l'inventari, on un doble clic en treu una, o només a la pestanya Equipament, amb una línia al final de la llista que l'obre.",
+    "UI_ZeD_Settings_ListCols": "Columnes de la llista",
+    "UI_ZeD_Settings_ListColsTip": "Quines columnes mostren les llistes de l'inventari i del botí al costat del nom de cada objecte. Una columna marcada encara s'amaga quan la llista és massa estreta: primer l'estat, després la categoria.",
     "UI_ZeD_Settings_WornListTop": "A la llista",
     "UI_ZeD_Settings_WornListTab": "A la pestanya Equipament",
     "UI_ZeD_Settings_Dark": "Fosc",

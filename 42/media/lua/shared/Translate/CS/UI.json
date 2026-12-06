@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "Nabídka předmětu se otevře na akci, kterou nejspíš chcete: Jíst, když máte hlad, Pít, když máte žízeň, obvaz, když jste zraněni; jinak přesun do kontejneru, kam jste právě něco dali, to, co jste naposledy zvolili u tohoto druhu předmětu, nebo jeho hlavní použití. Myší se otevře pod ukazatelem.",
     "UI_ZeD_Settings_WornList": "Nošené a držené věci",
     "UI_ZeD_Settings_WornListTip": "Kde se ukazují věci, které nosíš a držíš: ve vlastní skupině na konci seznamu inventáře, kde je dvojklik sundá, nebo jen na kartě Vybavení, s řádkem na konci seznamu, který ji otevře.",
+    "UI_ZeD_Settings_ListCols": "Sloupce seznamu",
+    "UI_ZeD_Settings_ListColsTip": "Které sloupce ukazují seznamy inventáře a kořisti vedle názvu každého předmětu. Zaškrtnutý sloupec se i tak skryje, když je seznam příliš úzký: nejdřív stav, pak kategorie.",
     "UI_ZeD_Settings_WornListTop": "V seznamu",
     "UI_ZeD_Settings_WornListTab": "Na kartě Vybavení",
     "UI_ZeD_Settings_Dark": "Tmavý",

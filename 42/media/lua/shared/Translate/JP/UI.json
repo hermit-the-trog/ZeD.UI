@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "アイテムの右クリックメニューは、最も望みそうな行動で開く。空腹なら食べる、渇いていれば飲む、負傷していれば包帯。それ以外は、直前に物を入れた容器へ移す、その種類のアイテムで前回選んだ行動、または主な用途。マウスではポインターの下に開く。",
     "UI_ZeD_Settings_WornList": "着用と手持ちの物",
     "UI_ZeD_Settings_WornListTip": "着用しているものと手に持っているものの表示場所。インベントリ一覧の最後の専用グループ(ダブルクリックで外せます)か、装備タブのみ(一覧の最後に装備タブを開く行が出ます)。",
+    "UI_ZeD_Settings_ListCols": "リストの列",
+    "UI_ZeD_Settings_ListColsTip": "所持品と戦利品のリストで、各アイテム名の横に表示する列。チェックした列も、リストが狭すぎるときは畳まれます：まず状態、次にカテゴリー。",
     "UI_ZeD_Settings_WornListTop": "一覧の中",
     "UI_ZeD_Settings_WornListTab": "装備タブ",
     "UI_ZeD_Settings_Dark": "ダーク",

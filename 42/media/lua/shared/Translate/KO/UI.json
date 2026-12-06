@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "물건의 우클릭 메뉴가 가장 원할 만한 동작에서 열린다. 배고프면 먹기, 목마르면 마시기, 다쳤으면 붕대. 그 외에는 방금 물건을 넣은 용기로 옮기기, 그 종류의 물건에 지난번 고른 동작, 또는 주된 용도. 마우스로는 포인터 아래에서 열린다.",
     "UI_ZeD_Settings_WornList": "착용 및 소지한 것",
     "UI_ZeD_Settings_WornListTip": "입고 든 것이 표시되는 곳: 소지품 목록 끝의 자체 그룹(더블클릭으로 벗을 수 있음) 또는 장비 탭에만(목록 끝에 장비 탭을 여는 줄이 표시됨).",
+    "UI_ZeD_Settings_ListCols": "목록 열",
+    "UI_ZeD_Settings_ListColsTip": "소지품과 전리품 목록에서 각 아이템 이름 옆에 보여 줄 열입니다. 체크한 열도 목록이 너무 좁으면 접힙니다: 상태가 먼저, 그다음 분류.",
     "UI_ZeD_Settings_WornListTop": "목록 안",
     "UI_ZeD_Settings_WornListTab": "장비 탭",
     "UI_ZeD_Settings_Dark": "어두움",

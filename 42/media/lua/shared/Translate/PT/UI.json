@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "O menu de contexto de um objeto abre na ação que mais provavelmente queres: Comer se tens fome, Beber se tens sede, uma ligadura se estás ferido; senão, movê-lo para o contentor onde acabaste de pôr coisas, o que escolheste da última vez nesse tipo de objeto, ou o seu uso principal. Com o rato abre sob o ponteiro.",
     "UI_ZeD_Settings_WornList": "Itens vestidos e na mão",
     "UI_ZeD_Settings_WornListTip": "Onde aparecem as coisas que vestes e seguras: num grupo próprio no fim da lista do inventário, onde um duplo clique tira uma delas, ou só no separador Equipamento, com uma linha no fim da lista que o abre.",
+    "UI_ZeD_Settings_ListCols": "Colunas da lista",
+    "UI_ZeD_Settings_ListColsTip": "Que colunas as listas do inventário e do saque mostram ao lado do nome de cada objeto. Uma coluna marcada continua a recolher-se quando a lista é demasiado estreita: primeiro o estado, depois a categoria.",
     "UI_ZeD_Settings_WornListTop": "Na lista",
     "UI_ZeD_Settings_WornListTab": "No separador Equipamento",
     "UI_ZeD_Settings_Dark": "Escuro",

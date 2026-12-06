@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "Menu przedmiotu pod prawym przyciskiem otwiera się na akcji, której najpewniej chcesz: Jedz, gdy jesteś głodny, Pij, gdy chce ci się pić, bandaż, gdy jesteś ranny; inaczej przeniesienie do pojemnika, do którego przed chwilą coś włożyłeś, twój ostatni wybór dla tego rodzaju przedmiotu albo jego główne użycie. Myszą otwiera się pod wskaźnikiem.",
     "UI_ZeD_Settings_WornList": "Noszone i trzymane rzeczy",
     "UI_ZeD_Settings_WornListTip": "Gdzie widać rzeczy, które nosisz i trzymasz: we własnej grupie na końcu listy ekwipunku, gdzie dwuklik je zdejmuje, albo tylko na karcie Wyposażenie, z wierszem na końcu listy, który ją otwiera.",
+    "UI_ZeD_Settings_ListCols": "Kolumny listy",
+    "UI_ZeD_Settings_ListColsTip": "Które kolumny listy ekwipunku i łupów pokazują obok nazwy każdego przedmiotu. Zaznaczona kolumna i tak się zwinie, gdy lista jest za wąska: najpierw stan, potem kategoria.",
     "UI_ZeD_Settings_WornListTop": "Na liście",
     "UI_ZeD_Settings_WornListTab": "Na karcie Wyposażenie",
     "UI_ZeD_Settings_Dark": "Ciemny",

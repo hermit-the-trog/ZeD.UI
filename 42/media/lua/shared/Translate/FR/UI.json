@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "Le menu contextuel d'un objet s'ouvre sur l'action que vous voulez le plus probablement : Manger si vous avez faim, Boire si vous avez soif, un bandage si vous êtes blessé ; sinon le déplacer vers le conteneur où vous venez de ranger des choses, votre dernier choix pour ce type d'objet, ou son usage principal. À la souris, il s'ouvre sous le pointeur.",
     "UI_ZeD_Settings_WornList": "Objets portés et tenus",
     "UI_ZeD_Settings_WornListTip": "Où s'affichent les objets que vous portez et tenez : dans leur propre groupe à la fin de la liste d'inventaire, où un double-clic en retire un, ou seulement dans l'onglet Équipement, avec une ligne à la fin de la liste qui l'ouvre.",
+    "UI_ZeD_Settings_ListCols": "Colonnes de la liste",
+    "UI_ZeD_Settings_ListColsTip": "Les colonnes que les listes d'inventaire et de butin affichent à côté du nom de chaque objet. Une colonne cochée se replie quand même si la liste est trop étroite : l'état d'abord, puis la catégorie.",
     "UI_ZeD_Settings_WornListTop": "Dans la liste",
     "UI_ZeD_Settings_WornListTab": "Dans l'onglet Équipement",
     "UI_ZeD_Settings_Dark": "Sombre",

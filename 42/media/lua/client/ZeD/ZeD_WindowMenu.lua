@@ -17,6 +17,7 @@
 --   See-through > 100% ... 60%
 --   Style > Full, Lite
 --   Controller highlight > Pointing hand, Corner marks, One wash, Marching ants (with a pad)
+--   List columns > Category, Status, Weight (the Character and World windows: checks, each on its own)
 --   ----
 --   Reset this window (and Reset both windows on the Character / World pair)
 --   Save position, Go to saved position (greyed while nothing is saved)
@@ -270,6 +271,17 @@ function WM.build(win)
             end
             items[#items + 1] = style
         end
+    end
+
+    -- (punch 298, the director, Dec 6 2026) the lists' columns, on the windows that have lists: three checks, each
+    -- on or off by itself (ZeD.Settings.setListCol, as ZeD setup's row and the Z wheel)
+    if pair and S.listColKeys and S.setListCol then
+        local cols = { name = tr("UI_ZeD_Settings_ListCols"), category = "look", children = {} }
+        for i, k in ipairs(S.listColKeys) do
+            cols.children[#cols.children + 1] = leaf(tr(S.listColLabels[i]), function() S.setListCol(k, not S.listCol(k)) end,
+                function() return S.listCol(k) end)
+        end
+        items[#items + 1] = cols
     end
 
     -- (the controller's highlight only with a pad: KISS #40)

@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "Esineen oikean painikkeen valikko avautuu toimintoon, jota todennäköisimmin haluat: Syö kun olet nälkäinen, Juo kun olet janoinen, side kun olet haavoittunut; muuten siirto säiliöön, johon juuri siirsit tavaroita, se mitä valitsit viimeksi tällaiselle esineelle, tai sen pääkäyttö. Hiirellä valikko avautuu osoittimen alle.",
     "UI_ZeD_Settings_WornList": "Päällä ja käsissä olevat",
     "UI_ZeD_Settings_WornListTip": "Missä päällä ja käsissä olevat näkyvät: omana ryhmänään tavaraluettelon lopussa, jossa kaksoisnapsautus riisuu tai laskee sen, tai vain Varusteet-välilehdellä, ja listan lopussa on rivi, joka avaa sen.",
+    "UI_ZeD_Settings_ListCols": "Luettelon sarakkeet",
+    "UI_ZeD_Settings_ListColsTip": "Mitkä sarakkeet tavaraluettelo ja saalisluettelo näyttävät kunkin esineen nimen vieressä. Valittu sarake piiloutuu silti, kun luettelo on liian kapea: ensin tila, sitten luokka.",
     "UI_ZeD_Settings_WornListTop": "Listassa",
     "UI_ZeD_Settings_WornListTab": "Varusteet-välilehdellä",
     "UI_ZeD_Settings_Dark": "Tumma",

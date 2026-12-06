@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "Bir eşyanın sağ tık menüsü büyük ihtimalle istediğin eylemde açılır: Açsan Ye, susadıysan İç, yaralıysan sargı; yoksa az önce eşya koyduğun kaba taşıma, o tür eşyada son seçtiğin şey ya da ana kullanımı. Fareyle imlecin altında açılır.",
     "UI_ZeD_Settings_WornList": "Giyilen ve tutulan eşyalar",
     "UI_ZeD_Settings_WornListTip": "Giydiğiniz ve tuttuğunuz eşyaların gösterildiği yer: envanter listesinin sonunda kendi gruplarında (çift tıklama birini çıkarır) ya da yalnızca Ekipman sekmesinde, listenin sonunda onu açan bir satırla.",
+    "UI_ZeD_Settings_ListCols": "Liste sütunları",
+    "UI_ZeD_Settings_ListColsTip": "Envanter ve ganimet listelerinin her eşyanın adının yanında gösterdiği sütunlar. İşaretli bir sütun da liste çok dar olduğunda katlanır: önce durum, sonra kategori.",
     "UI_ZeD_Settings_WornListTop": "Listede",
     "UI_ZeD_Settings_WornListTab": "Ekipman sekmesinde",
     "UI_ZeD_Settings_Dark": "Koyu",

@@ -901,6 +901,37 @@ ZeD.Settings.hudFadeSeconds = function()
     return 10
 end
 
+-- ----- THE LIST'S COLUMNS (punch 298, the director, Dec 6 2026) -----
+-- "Pick the column choices. That way, someone could show condition ... instead of category, or if they don't wanna
+-- see the weight, they only wanna see the item and the condition ... just check boxes in that menu." Which of
+-- Category, Status (the condition) and Weight the inventory and loot lists show beside the name, all three by
+-- default. A ticked column still folds away when the list is too narrow, as it always has (Status first, then
+-- Category; InventoryRenderer's fitColumns). Set from ZeD setup (Windows, one row of check boxes), the window
+-- menu's List columns and the Z wheel's. Saved by position: never reorder the items. (Fields only: this file's
+-- main chunk is close to Kahlua's 200 locals.)
+ZeD.Settings.listColKeys = { "cat", "cond", "wt" }
+ZeD.Settings.listColLabels = { "UI_ZeD_Inv_ColCat", "UI_ZeD_Inv_ColCond", "UI_ZeD_Inv_ColWt" }
+ZeD.Settings.listColOptions = {}
+for i, id in ipairs({ "listColCat", "listColCond", "listColWt" }) do
+    local o = opts:addComboBox(id, ZeD.tr(ZeD.Settings.listColLabels[i]), ZeD.tr("UI_ZeD_Settings_ListColsTip"))
+    o:addItem(getText("UI_Off"), false)
+    o:addItem(getText("UI_On"), true)   -- default: shown
+    ZeD.Settings.listColOptions[ZeD.Settings.listColKeys[i]] = o
+end
+--- Whether the lists show column key ("cat", "cond" or "wt"): the live pick while ZeD setup is open.
+ZeD.Settings.listCol = function(key)
+    local o = ZeD.Settings.listColOptions[key]
+    if not o then return true end
+    return (liveIdx(o) or 2) == 2
+end
+--- The window menu and the Z wheel set one as ZeD setup does, and save at once (no Apply there).
+ZeD.Settings.setListCol = function(key, on)
+    local o = ZeD.Settings.listColOptions[key]
+    if not o then return end
+    o:setValue(on and 2 or 1)
+    saveModOptions()
+end
+
 -- ----- THE KEYS OF THE OPTION NAMES -----
 -- ModOptions keeps each name as the text the option was made with, which is read once, here at
 -- file load, so the test language could never stretch it. Each option also keeps the key of its
@@ -916,6 +947,7 @@ do
         inventoryView = "UI_ZeD_Settings_Inventory", contextStyle = "UI_ZeD_Settings_ContextMenu",
         menuGuess = "UI_ZeD_Settings_MenuGuess",
         wornInList = "UI_ZeD_Settings_WornList",
+        listColCat = "UI_ZeD_Inv_ColCat", listColCond = "UI_ZeD_Inv_ColCond", listColWt = "UI_ZeD_Inv_ColWt",
         watchPlace = "UI_ZeD_Settings_Watch", actionBar = "UI_ZeD_Settings_ActionBar",
         charAccent = "UI_ZeD_Settings_CharAccent", worldAccent = "UI_ZeD_Settings_WorldAccent",
         glyphDisplay = "UI_ZeD_Settings_Glyphs", inputModeLock = "UI_ZeD_Settings_InputLock",

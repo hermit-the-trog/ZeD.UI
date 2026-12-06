@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "En tings højrekliksmenu åbner på den handling, du mest sandsynligt vil have: Spis når du er sulten, Drik når du er tørstig, en bandage når du er såret; ellers at flytte den til den beholder, du lige flyttede ting til, det du valgte sidst for den slags ting, eller dens hovedbrug. Med musen åbner den under markøren.",
     "UI_ZeD_Settings_WornList": "Ting, du bærer og holder",
     "UI_ZeD_Settings_WornListTip": "Hvor de ting, du har på og holder, vises: i deres egen gruppe sidst i inventarlisten, hvor et dobbeltklik tager en af, eller kun på fanen Udstyr, med en linje sidst i listen, der åbner den.",
+    "UI_ZeD_Settings_ListCols": "Listekolonner",
+    "UI_ZeD_Settings_ListColsTip": "Hvilke kolonner inventar- og byttelisterne viser ved siden af hver genstands navn. En valgt kolonne foldes stadig væk, når listen er for smal: først status, så kategori.",
     "UI_ZeD_Settings_WornListTop": "I listen",
     "UI_ZeD_Settings_WornListTab": "På fanen Udstyr",
     "UI_ZeD_Settings_Dark": "Mørk",

@@ -198,7 +198,7 @@ G.ZED_GROUPS = {
         { "smartAttach", "onoff" } } },
     -- (the audit: Inventory has the view button in every column header, Equipped items the Equip tab's own switch,
     -- the window accents each window's menu; Hidden actions has one-word choices, the help band explains them)
-    { "UI_ZeD_Options_ZedWindows", { { "contextStyle", "radio" }, { "menuGuess", "onoff" }, { "wornInList", "radio" }, { "uiSounds", "radio" }, { "hiddenActions", "radio" } } },
+    { "UI_ZeD_Options_ZedWindows", { { "contextStyle", "radio" }, { "menuGuess", "onoff" }, { "wornInList", "radio" }, { "listColCat", nil, merge = "listCols" }, { "uiSounds", "radio" }, { "hiddenActions", "radio" } } },
     -- (Lite's clock is always in the corner: the Watch row shows in Full only. Fade when left alone, after it, shows in
     -- Lite too: the director, Dec 3 2026, "for everyone"; a row too wide for its place falls back to a drop-down)
     { "UI_ZeD_Options_ZedHud", { { "moodlePlace", "radio", short = { "UI_ZeD_Options_MoodlesRight", "UI_ZeD_Options_MoodlesLeft", "UI_ZeD_Options_MoodlesBottom" } }, { "watchPlace", "radio", fullOnly = true },
@@ -222,7 +222,7 @@ G.ZED_GROUPS = {
 -- (QA's visual noise audit, Nov 20 2026) ZeD's options that keep working but have no row on ZeD setup: kept and saved
 -- as before (QA's runners and the Mods page still set them), never under Other. The ones a merged row works are here
 -- too. ZeD setup's Defaults still puts each back.
-G.SETUP_HIDDEN = { "mapLight", "solidInUse", "healthBlink", "gridTint", "inventoryView", "equipView", "charAccent", "worldAccent",
+G.SETUP_HIDDEN = { "listColCond", "listColWt", "mapLight", "solidInUse", "healthBlink", "gridTint", "inventoryView", "equipView", "charAccent", "worldAccent",
                    "readNext", "dimRead", "messagesToast", "autoLearn", "wheelCommit", "wheelToggle",
                    "screenBelt", "screenWatch", "screenDashboard", "screenMoodles", "screenWheels", "screenCharInfo", "screenErrorBox" }
 
@@ -278,6 +278,10 @@ G.MERGED = {
                   { "screenCharInfo", "UI_ZeD_Options_GiveCharInfo", "charinfo" },
                   -- (the game's red error box back: Error box, the director, Nov 22 2026)
                   { "screenErrorBox", "UI_ZeD_Options_GiveErrorBox" } } },
+    -- (punch 298, the director, Dec 6 2026) the lists' columns: one row of check boxes, every one ticked by default
+    -- (on = true: Defaults ticks them all again, where the screens' row unticks)
+    listCols = { name = "UI_ZeD_Settings_ListCols", tip = "UI_ZeD_Settings_ListColsTip", on = true,
+        ticks = { { "listColCat", "UI_ZeD_Inv_ColCat" }, { "listColCond", "UI_ZeD_Inv_ColCond" }, { "listColWt", "UI_ZeD_Inv_ColWt" } } },
 }
 
 -- a ZeD option's live pick (on the screen, Apply or not), else its stored value
@@ -321,12 +325,13 @@ local function mergedControl(key, d, zo)
                 local t = d.ticks[tonumber(i) or 0]
                 if t then setLiveOf(zo, t[1], on and 2 or 1) end
             end })
-        -- (Defaults: every one ZeD's again)
+        -- (Defaults: every one ZeD's again; a row whose ticks start on, d.on, every one ticked again)
+        local def = d.on and 2 or 1
         c.zedOffDefault = function()
-            for _, t in ipairs(d.ticks) do if liveOf(zo, t[1]) == 2 then return true end end
+            for _, t in ipairs(d.ticks) do if liveOf(zo, t[1]) ~= def then return true end end
             return false
         end
-        c.zedResetDefault = function() for _, t in ipairs(d.ticks) do setLiveOf(zo, t[1], 1) end end
+        c.zedResetDefault = function() for _, t in ipairs(d.ticks) do setLiveOf(zo, t[1], def) end end
         return c
     end
     for i, it in ipairs(d.items) do c.options[i] = it[1] end

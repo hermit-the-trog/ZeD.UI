@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "Das Rechtsklickmenü eines Gegenstands öffnet auf der Aktion, die du am ehesten willst: Essen bei Hunger, Trinken bei Durst, ein Verband bei Verletzung; sonst das Verschieben in den Behälter, in den du gerade Dinge gelegt hast, deine letzte Wahl bei dieser Art Gegenstand oder sein Hauptzweck. Mit der Maus öffnet es unter dem Zeiger.",
     "UI_ZeD_Settings_WornList": "Getragenes und Gehaltenes",
     "UI_ZeD_Settings_WornListTip": "Wo erscheint, was du trägst und hältst: in einer eigenen Gruppe am Ende der Inventarliste, wo ein Doppelklick es ablegt, oder nur im Tab Ausrüstung, mit einer Zeile am Ende der Liste, die ihn öffnet.",
+    "UI_ZeD_Settings_ListCols": "Listenspalten",
+    "UI_ZeD_Settings_ListColsTip": "Welche Spalten die Inventar- und Beutelisten neben dem Namen jedes Gegenstands zeigen. Eine angehakte Spalte klappt trotzdem weg, wenn die Liste zu schmal ist: zuerst Status, dann Kategorie.",
     "UI_ZeD_Settings_WornListTop": "In der Liste",
     "UI_ZeD_Settings_WornListTab": "Im Tab Ausrüstung",
     "UI_ZeD_Settings_Dark": "Dunkel",

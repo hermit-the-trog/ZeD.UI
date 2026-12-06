@@ -707,6 +707,24 @@ function Z.focusWheel()
     return comboWheel(S.focusStyleOption, S.focusStyleLabels or {}, FOCUS_ICON)
 end
 
+-- (punch 298, the director, Dec 6 2026) the lists' columns: Category, Status and Weight, each flipped on its own;
+-- the one shown says In use (ZeD.Settings.setListCol, as the window menu and ZeD setup)
+function Z.listColsWheel()
+    local S, out = ZeD.Settings, {}
+    for i, k in ipairs(S.listColKeys or {}) do
+        out[#out + 1] = { name = tr(S.listColLabels[i]), icon = "view_list", detail = inUse(S.listCol(k)),
+            run = function() S.setListCol(k, not S.listCol(k)) end }
+    end
+    return out
+end
+-- the top slice's second line: the columns shown, in order ("Category, Weight")
+function Z.listColsDetail()
+    local S = ZeD.Settings
+    local t = {}
+    for i, k in ipairs(S.listColKeys or {}) do if S.listCol(k) then t[#t + 1] = tr(S.listColLabels[i]) end end
+    return table.concat(t, ", ")
+end
+
 -- the label of a combo's choice, for the top level's second line
 local function current(opt, labels)
     local i = opt and opt:getValue()
@@ -757,6 +775,8 @@ D.B.zed = function(p, pn)
         { name = tr("UI_ZeD_Settings_FocusStyle"), icon = FOCUS_ICON,
           detail = current(S.focusStyleOption, S.focusStyleLabels or {}), sub = Z.focusWheel },
         { name = tr("UI_ZeD_Settings_UiScale"), icon = "scale", sub = Z.scaleWheel },
+        { name = tr("UI_ZeD_Settings_ListCols"), icon = "view_list", detail = (S.listColKeys and Z.listColsDetail()) or nil,
+          sub = Z.listColsWheel },
         { name = tr("UI_ZeD_Settings_Moodles"), icon = "smiley", detail = current(S.moodlePlaceOption, S.moodleLabels or {}), sub = Z.moodleWheel },
         { name = tr("UI_ZeD_Settings_LookStyle"), icon = "progress",
           detail = current(S.lookStyleOption, { "UI_ZeD_Settings_Full", "UI_ZeD_Settings_Lite" }), sub = Z.actionBarWheel },

@@ -2683,6 +2683,8 @@
     "UI_ZeD_Settings_MenuGuessTip": "Het rechtsklikmenu van een voorwerp opent op de actie die je waarschijnlijk wilt: Eten als je honger hebt, Drinken als je dorst hebt, een verband als je gewond bent; anders verplaatsen naar de container waar je net dingen in deed, wat je de vorige keer koos bij dat soort voorwerp, of het hoofdgebruik. Met de muis opent het onder de aanwijzer.",
     "UI_ZeD_Settings_WornList": "Gedragen en vastgehouden spullen",
     "UI_ZeD_Settings_WornListTip": "Waar de spullen die je draagt en vasthoudt verschijnen: in een eigen groep aan het eind van de inventarislijst, waar een dubbelklik er een uitdoet, of alleen op het tabblad Uitrusting, met een regel aan het eind van de lijst die het opent.",
+    "UI_ZeD_Settings_ListCols": "Lijstkolommen",
+    "UI_ZeD_Settings_ListColsTip": "Welke kolommen de inventaris- en buitlijsten naast de naam van elk voorwerp tonen. Een aangevinkte kolom klapt toch weg als de lijst te smal is: eerst Status, dan Categorie.",
     "UI_ZeD_Settings_WornListTop": "In de lijst",
     "UI_ZeD_Settings_WornListTab": "Op het tabblad Uitrusting",
     "UI_ZeD_Settings_Dark": "Donker",

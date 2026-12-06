@@ -479,7 +479,8 @@ end
 -- Category stays as it is with its column hidden: it groups the rows under category headings, which say it. The
 -- grid has no columns and every key, so it keeps every sort. Asks the grid choice only on that rare case.
 function ZeD.InventoryRenderer.listSort(panel, col, showCond)
-    if col ~= "cond" or showCond then return col end
+    -- (punch 298: the Weight column unticked sorts as Name too, the same way)
+    if not ((col == "cond" and not showCond) or (col == "wt" and panel._wtOff == true)) then return col end
     local p = panel._playerObj
     if ZeD.InventoryRenderer.isGridKey(containerKeyOf(panel._inventory, p), p or getSpecificPlayer(0)) then return col end
     return "name"
@@ -547,7 +548,14 @@ function ZeD.InventoryRenderer.padSort(win)
         -- (List columns, the director, Nov 22 2026) a list whose Status column is hidden skips it: that sort would
         -- show as Name (listSort), a press that seemed to do nothing. The grid has every key (its bar lists them).
         local shown = cs or cnt
-        if nxt == "cond" and shown._showCond == false then nxt = SORT_COLS[(i + 1) % #SORT_COLS + 1] end
+        -- (punch 298: and Weight, unticked in the list's columns, the same way; Category stays, its headings say it)
+        for _ = 1, #SORT_COLS do
+            local gone = (nxt == "cond" and shown._showCond == false)
+                or (nxt == "wt" and ZeD.Settings and ZeD.Settings.listCol and not ZeD.Settings.listCol("wt"))
+            if not gone then break end
+            i = i % #SORT_COLS + 1
+            nxt = SORT_COLS[i % #SORT_COLS + 1]
+        end
     end
     if cs then
         cs.sortCol, cs.sortAsc = nxt, nxtAsc
@@ -3014,9 +3022,24 @@ local function renderItemList(self)
     -- (List columns, the director, Nov 22 2026) one priority for every list, a column among several too (it used to
     -- show the name and the weight alone): the name, the weight, then Category where it fits, then Status where the
     -- name keeps COND_NAME_U beside it (fitColumns). The widths were measured once above, so this is sums only.
+    -- (punch 298, the director, Dec 6 2026) the columns the player ticked (ZeD.Settings.listCol: the window menu, the
+    -- Z wheel, ZeD setup): an unticked one takes no room and never shows; a ticked one folds by width as below.
+    -- (fields, not locals: this function is near Kahlua's 200-local limit)
+    if ZeD.Settings and ZeD.Settings.listCol then
+        self._catOff = not ZeD.Settings.listCol("cat")
+        self._condOff = not ZeD.Settings.listCol("cond")
+        self._wtOff = not ZeD.Settings.listCol("wt")
+    else
+        self._catOff, self._condOff, self._wtOff = false, false, false
+    end
+    if self._catOff then catColW = 0 end
+    if self._condOff then condColW = 0 end
+    if self._wtOff then wtColW = 0 end
     local wtD = wtColW - wtShare(colWData, wtColW)   -- (the unit's width: the bracket drops no column)
     showCond, showCat = fitColumns(colW - nameX - wtD - padX - scrollW - MIN_NAME, catColW, condColW,
         T.px(ZeD.InventoryRenderer.COND_NAME_U) - MIN_NAME)
+    if self._catOff then showCat = false end
+    if self._condOff then showCond = false end
     if not showCond then condColW = 0 end
     if not showCat then catColW = 0 end
     wtColW = wtFit(colWData, wtColW, colW - nameX - catColW - condColW - padX - scrollW, MIN_NAME)
@@ -3209,7 +3232,9 @@ local function renderItemList(self)
         -- 6th field; the director, Nov 11 2026: "I miscommunicated ... Change that back to left aligned")
         colDefs[#colDefs + 1] = {ZeD.tr("UI_ZeD_Inv_ColCond"), "cond", condX + padX, condX,  condColW}
     end
-    colDefs[#colDefs + 1] = {ZeD.tr("UI_ZeD_Inv_ColWt"),   "wt",   wtX + padX,   wtX,    wtColW, wtX + wtColW - padX}
+    if wtColW > 0 then   -- (punch 298: unticked, no Weight heading)
+        colDefs[#colDefs + 1] = {ZeD.tr("UI_ZeD_Inv_ColWt"),   "wt",   wtX + padX,   wtX,    wtColW, wtX + wtColW - padX}
+    end
     -- the grid has no columns: its bar carries the same sort keys end to end
     if self._gv.on then colDefs = gridSortDefs(padX, scroll.visible and (colW - scrollW) or colW) end
     if colHdrH == 0 then colDefs = {} end   -- (no head row: above)
@@ -3223,7 +3248,7 @@ local function renderItemList(self)
         if showCond then
             hZ("div:cond", condX - DIV_W / 2, hdrY, DIV_W, colHdrH)
         end
-        hZ("div:wt", wtX - DIV_W / 2, hdrY, DIV_W, colHdrH)
+        if wtColW > 0 then hZ("div:wt", wtX - DIV_W / 2, hdrY, DIV_W, colHdrH) end
     end
 
     for _, def in ipairs(colDefs) do
@@ -3362,7 +3387,7 @@ local function renderItemList(self)
         if showCond then
             hZ("div:cond", condX - DIV_W / 2, hdrY, DIV_W, colHdrH)
         end
-        hZ("div:wt", wtX - DIV_W / 2, hdrY, DIV_W, colHdrH)
+        if wtColW > 0 then hZ("div:wt", wtX - DIV_W / 2, hdrY, DIV_W, colHdrH) end
     end
     for _, def in ipairs(colDefs) do
         hZ("hdr:" .. def[2], def[4], hdrY, def[5], colHdrH)
@@ -3428,8 +3453,10 @@ local function renderItemList(self)
                     local cc = htc or T.toneHi
                     dT(hcat, catX + padX, y + math.floor((rowH - secFH) / 2), cc.r, cc.g, cc.b, cc.a, T.fontF1)
                 end
-                A.drawTextRight(self, weightText(hs.rep, hs, T.fontF3, wtColW - padX * 2), xOff + wtX + wtColW - padX,
-                    y + math.floor((rowH - statFH) / 2), T.fontF3, htc or T.toneHi)
+                if wtColW > 0 then
+                    A.drawTextRight(self, weightText(hs.rep, hs, T.fontF3, wtColW - padX * 2), xOff + wtX + wtColW - padX,
+                        y + math.floor((rowH - statFH) / 2), T.fontF3, htc or T.toneHi)
+                end
                 hZ("stack:" .. hs.key, 0, y, scrollX, rowH)
             end
             y      = y + rowH
@@ -3569,7 +3596,7 @@ local function renderItemList(self)
                     catColW - padX * 2 + (condFree and condColW or 0))
                 local cc = focusTxt or T.toneHi
                 dT(catLabel, catX + padX, secTextY, cc.r, cc.g, cc.b, cc.a, T.fontF1)
-            elseif not moving and isChild and not showCond then
+            elseif not moving and isChild and not showCond and not self._condOff then
                 -- (punch list 273, the director, Nov 30 2026: "when you open a group of items in list mode ... it
                 -- shows their condition, just like the vanilla game does") with the Status column hidden, an open
                 -- group's own rows show each item's condition where the category would be: the group's row says the
@@ -3585,9 +3612,11 @@ local function renderItemList(self)
         end
 
         -- Weight (F3, the data voice); a stack's head shows its total in brackets
-        local wtStr = weightText(item, stackInfo, T.fontF3, wtColW - padX * 2)
-        local wtTextY = y + math.floor((rowH - statFH) / 2)
-        A.drawTextRight(self, wtStr, xOff + wtX + wtColW - padX, wtTextY, T.fontF3, focusTxt or T.toneHi)
+        -- (punch 298: none with the Weight column unticked)
+        if wtColW > 0 then
+            A.drawTextRight(self, weightText(item, stackInfo, T.fontF3, wtColW - padX * 2), xOff + wtX + wtColW - padX,
+                y + math.floor((rowH - statFH) / 2), T.fontF3, focusTxt or T.toneHi)
+        end
 
         -- Hit zones: for stack headers, register chevron-area zone FIRST so
         -- it wins hit-testing for clicks on the arrow. Full-row item zone
