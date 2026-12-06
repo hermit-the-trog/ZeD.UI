@@ -1,0 +1,12 @@
+1.0.21: fixes from a player's report on a hosted server, and the game's admin map tools on ZeD's map.
+
+New:
+- Admins on a server get the game's map tools on ZeD's map. Right-click empty ground (or the controller's menu button on the map cursor): Show cell grid, Show tile grid, Show the whole map, and Teleport here.
+
+Fixes:
+- After turning safe mode off from the game's Options mid-game, Escape shows the pause menu again (it showed an empty screen).
+- Right-click menus show a checkbox on options that are on or off, from the game and from other mods.
+- The right-click menu no longer throws an error over some objects on a server.
+- The right press that cancels a drag only cancels it: no right-click menu opens where the pointer is.
+
+All 27 languages have the new words as machine drafts.
