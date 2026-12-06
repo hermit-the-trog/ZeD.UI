@@ -147,7 +147,7 @@ do
     local rmd = SRC:match("function ZeD_WorldMap:onRightMouseDown%(x, y%).-\nend\n") or ""
     ok(rmd:find("openAdminMenu(self, x, y", 1, true) ~= nil, "6: a right-click on empty ground opens it")
     local gp = SRC:match("function ZeD%.MapsTab%.gpContextMenuAtCursor%(win%).-\nend\n") or ""
-    ok(gp:find("openAdminMenu(mp, mp._gpCursorX, mp._gpCursorY", 1, true) ~= nil, "6: the controller's cursor opens it too")
+    ok(gp:find("openAdminMenu(mp, cx, cy, ax, ay)", 1, true) ~= nil, "6: the controller's cursor opens it too")
     local st = SRC:match("function ZeD_WorldMap:applyStyle%(style%).-\nend\n") or ""
     ok(st:find("if self._adminViewOn then ZeD.MapsTab.applyAdminView(self) end", 1, true) ~= nil, "6: a restyle keeps it")
     local r = SRC:match("function ZeD_WorldMap:render%(%).-\nend\n") or ""

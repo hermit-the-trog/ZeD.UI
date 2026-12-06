@@ -75,6 +75,8 @@ for _, id in ipairs({
     "RealisticDrivingOverhaul",
     -- (Dec 3 2026: Lifestyle: Hobbies; its action words, skill switches and gadget stats show in ZeD's own)
     "LifestyleHobbies",
+    -- (Dec 5 2026: Loot Tracker wraps the game's loot page and world map; ZeD's World window and map carry it)
+    "LootTrackerB42",
     -- supported outside ModSupport: the hair and beard pages (ZeD_HairBeard) and the Mods screen's folders
     "improvedhairmenubuild42", "NeatUI_Hairstyler", "SpnHairAPI", "ModFolders",
 }) do SA.SUPPORTED[id] = true end

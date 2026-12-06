@@ -1002,8 +1002,11 @@ end
 -- Right-click: context menu for a mark's edit / delete
 function ZeD_WorldMap:onRightMouseDown(x, y)
     local sym, api = ZeD.MapNotes.hitAt(self, x, y, ZeD.T.px(16))
-    if not sym then   -- empty ground: an admin's menu (THE ADMIN'S MENU)
-        return ZeD.MapsTab.openAdminMenu(self, x, y, self:getAbsoluteX() + x, self:getAbsoluteY() + y)
+    if not sym then   -- empty ground: an admin's menu (THE ADMIN'S MENU), then the extensions' (MapsTabExt.lua)
+        local ax, ay = self:getAbsoluteX() + x, self:getAbsoluteY() + y
+        local shown = ZeD.MapsTab.openAdminMenu(self, x, y, ax, ay)
+        if Ext.groundMenu(self, self._parentWin, x, y, ax, ay) then shown = true end
+        return shown
     end
     _openAnnotContextMenu(self, self:getAbsoluteX() + x, self:getAbsoluteY() + y, sym, api)
     return true
@@ -2457,9 +2460,11 @@ function ZeD.MapsTab.gpContextMenuAtCursor(win)
     local mp = win._worldMapPanel
     if not mp or not mp._gpCursorX then return end
     local hit = ZeD.MapsTab.gpFindAnnotAtCursor(win)
-    if not hit then   -- empty ground: an admin's menu, as the mouse's
-        ZeD.MapsTab.openAdminMenu(mp, mp._gpCursorX, mp._gpCursorY,
-            mp:getAbsoluteX() + mp._gpCursorX, mp:getAbsoluteY() + mp._gpCursorY)
+    if not hit then   -- empty ground: an admin's menu and the extensions', as the mouse's
+        local cx, cy = mp._gpCursorX, mp._gpCursorY
+        local ax, ay = mp:getAbsoluteX() + cx, mp:getAbsoluteY() + cy
+        ZeD.MapsTab.openAdminMenu(mp, cx, cy, ax, ay)
+        Ext.groundMenu(mp, win, cx, cy, ax, ay)
         return
     end
     _openAnnotContextMenu(mp,

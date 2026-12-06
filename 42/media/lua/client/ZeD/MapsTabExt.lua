@@ -42,6 +42,10 @@
 --     padA(mp, win, x, y, phase) controller A on the map's cursor while armed ("down", "hold", "up")
 --     cursor(mp, win, x, y)  preview at the pointer (or the controller's cursor) while armed
 --     mapMade(mp, win)  a map was made (the drawer's, or the unfolded window's)
+--     groundMenu(mp, win, x, y, absX, absY) -> true when it opened or added to a menu: a right-click (or the
+--                       controller's menu button on the map cursor) on ground with no mark under it. An admin's
+--                       menu (MapsTab.lua) may already be open there: ISContextMenu.get at the same absX, absY
+--                       gives it back only through getPlayerContextMenu, so read that first to add to it
 --     paper          true: also on a paper map's window (PaperMap.lua: a map item read from
 --                    the inventory, its own area and marks). Without it an extension is left
 --                    out there: its tools mark or read the world map, which that window is not.
@@ -674,6 +678,15 @@ end
 -- in the drawer, the area name. From ZeD_WorldMap:render. (The buttons' hints
 -- are the library's, drawn by the window's overlay after the shared delay.)
 -- ---------------------------------------------------------------------------
+-- a right-click on the map's ground (MapsTab.lua): each extension's menu; true when any opened or added
+function E.groundMenu(mp, win, x, y, absX, absY)
+    local shown = false
+    for _, d in ipairs(E.list) do
+        if call(d, "groundMenu", mp, win, x, y, absX, absY) then shown = true end
+    end
+    return shown
+end
+
 function E.drawMapUnder(mp, win)
     if #E.list == 0 then return end
     for _, d in ipairs(E.list) do call(d, "drawMap", mp, win) end

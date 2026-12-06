@@ -131,19 +131,52 @@ end
 -- ----------------------------------------------------------------------------
 -- A CONTAINER PICKED: what the lists show, frame by frame
 -- ----------------------------------------------------------------------------
---- Registers a picked-a-container hook (the header has fn's contract).
-function G.addChosen(id, fn)
-    addTo(G.chosen, id, fn)
+local function countFrames()
     if not G._ticking and Events and Events.OnPreUIDraw then
         G._ticking = true
         Events.OnPreUIDraw.Add(function() G.frame = G.frame + 1 end)
     end
 end
 
+--- Registers a picked-a-container hook (the header has fn's contract).
+function G.addChosen(id, fn)
+    addTo(G.chosen, id, fn)
+    countFrames()
+end
+
+-- WHAT THE LISTS SHOW NOW: for a support that needs a container to stay on screen a while (ModSupport/
+-- LootTrackerB42.lua counts a container searched after it has shown for the mod's own time). Off until asked for.
+--- Starts keeping, for each side ("char", "world"), the frame each container was last drawn in.
+function G.trackShown()
+    if not G._shown then G._shown = { char = {}, world = {} } end
+    countFrames()
+end
+--- Was inv drawn by a list on that side in the last two frames? (G.trackShown first)
+function G.shownNow(inv, side)
+    local t = G._shown and G._shown[side]
+    local f = t and t[inv]
+    return f ~= nil and G.frame - f <= 2
+end
+--- The containers a side drew in the last two frames, as a list (a new table each call).
+function G.shownList(side)
+    local out = {}
+    local t = G._shown and G._shown[side]
+    if not t then return out end
+    for inv, f in pairs(t) do
+        if G.frame - f <= 2 then out[#out + 1] = inv else t[inv] = nil end   -- (gone ones are forgotten)
+    end
+    return out
+end
+
 local function wipe(t) for k in pairs(t) do t[k] = nil end end
 
 --- Called by the list renderer for each container it draws (InventoryRenderer).
 function G.seen(panel, inv, playerObj)
+    local sh = G._shown
+    if sh and panel and inv then
+        local t = sh[panel._ccSide or ""]
+        if t then t[inv] = G.frame end
+    end
     local list = G.chosen
     if #list == 0 or not (panel and inv) then return end
     local side = panel._ccSide
