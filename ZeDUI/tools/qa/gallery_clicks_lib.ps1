@@ -92,6 +92,11 @@ function Clk-ActionShots([string]$prefix, [int]$from, [int]$max = 20) {
 # drawer is open in item mode with no card on it, the look punch 289 removes.
 $ClkStateLua = 'local function one(tag, w) if not w then say(tag .. " none") return end; local ov = w._itemDrawerPanel; local cv = w._itemCard and w._itemCard:isVisible(); local ow = (ov and ov:isVisible() and cv) and ov:getWidth() or 0; local it = w._drawerItem; local blank = w._drawerOpen and w._drawerMode == "item" and (w._drawerEffW or 0) > 0 and (it == nil or ow == 0); say(tag .. " x " .. math.floor(w:getX()) .. " w " .. math.floor(w:getWidth()) .. " mode " .. tostring(w._drawerMode) .. " open " .. tostring(w._drawerOpen) .. " drawerW " .. tostring(w._drawerEffW) .. " card " .. tostring(it and it:getName()) .. " cardW " .. math.floor(ow) .. (blank and " BLANK" or "") .. " drag " .. tostring(ISMouseDrag.dragging ~= nil)) end; one("char", ZeD_CharacterWindow.getWindow()); one("world", ZeD_WorldWindow.getWindow())'
 function Clk-State { Clk-Lua $ClkStateLua }
+# (Dec 5 2026, punch 290) every right-click menu on screen now: ZeD's lists and the game's menus, by type
+function Clk-Menus {
+    Clk-Lua 'local ui = UIManager.getUI(); local n = {}; for i = 0, ui:size() - 1 do local e = ui:get(i); local t = e and e:getTable(); if t and e:isVisible() and (t.Type == "ZeD_ContextList" or t.Type == "ISContextMenu") then table.insert(n, t.Type .. "(" .. tostring(t.title or (t.options and t.options[1] and t.options[1].name) or "") .. ")") end end; say("menus " .. #n .. " " .. table.concat(n, ", ")); say("mark " .. tostring(ZeD._dragCancelRight))'
+}
+function Clk-RClickAt([int]$x, [int]$y) { Clk-Move ($x + $script:ClkOX) ($y + $script:ClkOY); Start-Sleep -Milliseconds 200; Clk-RClick; Start-Sleep -Milliseconds 500 }
 # every item row in both lists, "char|world <name> x,y" (the row's middle, game coordinates)
 function Clk-Rows {
     Clk-Lua 'for _, e in ipairs({{"char", ZeD_CharacterWindow.getWindow()}, {"world", ZeD_WorldWindow.getWindow()}}) do local c = e[2] and e[2]._contentPanel; for _, z in ipairs((c and c._hitZones) or {}) do local id = z.id; if type(id) ~= "string" and id.getName then say(e[1] .. " " .. id:getName() .. " " .. math.floor(c:getAbsoluteX() + z.x + z.w / 2) .. "," .. math.floor(c:getAbsoluteY() + z.y + z.h / 2) .. " w " .. math.floor(z.w)) end end end'
