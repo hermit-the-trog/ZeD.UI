@@ -546,6 +546,7 @@ _buildWorldLootFocusables = function(win)
                     exitWorldMC(w, c)
                 end
                 w._activeContainer = el.containerIdx
+                w._autoInv = nil   -- (his pick, by the pad)
                 w._viewedContainer = nil
                 -- (shown, floor or not: a hold A after it adds a column beside it, KISS #10)
                 w._mainVisible     = true
@@ -572,6 +573,7 @@ _buildWorldLootFocusables = function(win)
                     end
                 else
                     w._activeContainer = el.containerIdx
+                    w._autoInv = nil   -- (his pick, by the pad)
                     w._viewedContainer = nil
                 end
             end,
@@ -615,6 +617,7 @@ _buildWorldLootFocusables = function(win)
                     exitWorldMC(w, c)
                 end
                 w._activeContainer = el.containerIdx
+                w._autoInv = nil   -- (his pick, by the pad)
                 w._viewedContainer = nil
                 w._mainVisible     = true   -- (shown: a hold A after it adds a column beside it, KISS #10)
                 -- the pad goes on to the container's first item (once its
@@ -640,6 +643,7 @@ _buildWorldLootFocusables = function(win)
                     end
                 else
                     w._activeContainer = el.containerIdx
+                    w._autoInv = nil   -- (his pick, by the pad)
                     w._viewedContainer = nil
                 end
             end,
@@ -2617,6 +2621,7 @@ mcToggleWorldContainer = function(win, content, cIdx)
 
     local containers = win._containers
     if not containers[cIdx] then return end
+    win._autoInv = nil   -- (his pick: the columns are his layout)
 
     -- Branch on isFloor, never on `cIdx == _activeContainer`. The
     -- floor (= the "main"/anchor column) has its own toggle semantics — hide
@@ -2743,6 +2748,7 @@ end
 -- adds a column beside it rather than in its place. A module field, not a local (this file is near Kahlua's limit).
 function ZeD_WorldWindow._showAlone(win, content, cIdx)
     if not (win and content and win._containers and win._containers[cIdx]) then return end
+    win._autoInv = nil   -- (his pick)
     local hadCols = #(win._mcSelected or {}) > 0
     if hadCols and exitWorldMC then exitWorldMC(win, content) end
     win._activeContainer = cIdx
@@ -3257,6 +3263,19 @@ end
 -- Returns an index into win._containers. faceOnly: only the faced square counts (nil when nothing is on it), for
 -- the turn rule in the strip's refresh. A field on the module table, not a local: this file is near Kahlua's limit.
 -- ----------------------------------------------------------------------------
+-- Is inv on show only because a World window chose it itself (on opening, on a turn, as one came into reach), not
+-- because the player picked it (the strip, a click on it in the world, the pad)? A player's pick since clears it.
+-- For a mod that counts what the player looked into (ModSupport/LootTrackerB42.lua: the game's loot page counts only
+-- his picks, QA's look at punch 294, Dec 5 2026).
+function ZeD_WorldWindow.chosenByWindow(inv)
+    if not inv then return false end
+    for pn = 0, 3 do
+        local w = ZeD_WorldWindow.getWindow(pn)
+        if w and w._autoInv == inv then return true end
+    end
+    return false
+end
+
 function ZeD_WorldWindow._pickShown(win, playerObj, faceOnly)
     local list = win._containers or {}
     if not playerObj then return #list > 0 and #list or nil end
@@ -3378,11 +3397,13 @@ local function drawWorldContainerStrip(self, win, content)
         -- (gone, the container he faces or the first in reach shows, not the Floor: KISS #13)
         local newActiveIdx = ZeD_WorldWindow._pickShown(win, win._playerObj) or #win._containers
         local activeGone = oldActive ~= nil
+        local byWindow = true   -- (the window's own pick, not his: ZeD_WorldWindow.chosenByWindow)
         if oldActive then
             for i, c in ipairs(win._containers) do
                 if c.inventory == oldActive.inventory then
                     newActiveIdx = i
                     activeGone = false
+                    byWindow = false
                     break
                 end
             end
@@ -3406,6 +3427,7 @@ local function drawWorldContainerStrip(self, win, content)
                 end
                 if pick and pick ~= newActiveIdx then
                     newActiveIdx = pick
+                    byWindow = true
                     win._mainVisible = true
                     content._selectedItems = {}
                     content._lastClickedItem = nil
@@ -3413,6 +3435,10 @@ local function drawWorldContainerStrip(self, win, content)
             end
         end
         win._activeContainer = newActiveIdx
+        if byWindow then
+            local c = win._containers[newActiveIdx]
+            win._autoInv = c and c.inventory or nil
+        end
 
         -- Remap _mcSelected indices by inventory identity
         local newSelected = {}
@@ -4040,6 +4066,7 @@ function ZeD_WorldWindow.toggle(playerNum)
     -- his seat (KISS #13; the game's loot page), the Floor only when nothing else is in reach.
     win._containers = buildWorldContainers(playerObj)
     win._activeContainer = ZeD_WorldWindow._pickShown(win, playerObj) or #win._containers
+    win._autoInv = win._containers[win._activeContainer] and win._containers[win._activeContainer].inventory or nil
     win._lookDir = playerObj:getDir()
     win._containerTimer = 0
     do
@@ -6774,6 +6801,7 @@ function ZeD_WorldWindow.selectContainer(inv, tries, pn)
                 if content and #(win._mcSelected or {}) > 0 and exitWorldMC then exitWorldMC(win, content) end
                 win._activeContainer = i
                 win._viewedContainer = nil
+                win._autoInv = nil   -- (his pick: a click on it in the world, or a mod's call)
                 win._mainVisible = true   -- (shown: a Ctrl-click or hold A after it adds a column beside it, KISS #10)
                 if content then
                     content._inventory = inv

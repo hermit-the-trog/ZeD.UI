@@ -120,6 +120,25 @@ ok(#marked == 0, "2: the Character window's lists count nothing")
 show(1000, crate2); show(300, floor)
 ok(#marked == 0, "2: a look shorter than the misclick time counts nothing")
 
+-- 2b. a container the World window shows on its own counts only once he picks it (QA's look at punch 294)
+local autoInv = nil
+ZeD_WorldWindow = { chosenByWindow = function(inv) return inv == autoInv end }
+local cup = { crate = true }
+marked = {}
+autoInv = cup
+show(3000, cup, floor)
+ok(#marked == 0, "2b: the window's own pick does not count, however long it shows")
+autoInv = nil   -- (he picks it: a click on it in the world, the strip, the pad)
+show(1000, cup, floor)
+ok(#marked == 0, "2b: his pick's clock starts at the pick")
+show(1000, cup, floor)
+ok(#marked == 1 and marked[1] == cup, "2b: then it counts")
+local WW = slurp("42/media/lua/client/ZeD/ZeD_WorldWindow.lua")
+local _, clears = WW:gsub("_autoInv = nil", "")
+ok(clears >= 7, "2b: his picks clear the window's own (the strip, the world click, the columns, the pad: " .. clears .. ")")
+ok(WW:find("win._autoInv = c and c.inventory or nil", 1, true) ~= nil, "2b: a turn or a container coming into reach is the window's own pick")
+ok(WW:find("function ZeD_WorldWindow.chosenByWindow(inv)", 1, true) ~= nil, "2b: the reader is there")
+
 -- 3. the stand-in
 local mp = { playerObj = { getPlayerNum = function() return 0 end } }
 gameRan, modRan = {}, {}

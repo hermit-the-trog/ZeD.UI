@@ -15,11 +15,15 @@
 -- map showed none of it. A player's report (Lark, a hosted server, Dec 5 2026;
 -- the director: "Add support").
 --
---   * Searched: a container shown in the World window's lists for the mod's
+--   * Searched: a container the player picked (the strip, a click on it in the
+--     world, the pad) and kept shown in the World window's lists for the mod's
 --     misclick time counts, through the mod's own LootTracker.markOpened (its
 --     rules: no bags, no floor, no cars or bodies, inside a building), and
 --     LootTracker.updateSeen keeps its item count when it leaves the list, as
---     the mod does when the player moves off a container.
+--     the mod does when the player moves off a container. One the window shows
+--     on its own (on opening, on a turn, as one comes into reach) does not
+--     count until he picks it, as the game's loot page shows one on its own and
+--     the mod counts only his picks (QA's look, Dec 5 2026).
 --   * The map: ZeD's map runs the mod's own drawing and its own right-click
 --     menu, so they look and work as the mod made them, its add-ons' layers and
 --     menu lines included. How: under the mod's wrappers on ISWorldMap (it
@@ -132,6 +136,8 @@ function S.poll(now)
             w = { t = now, counted = false, skip = not (okC and counts) }
             watch[inv] = w
         end
+        -- (the window's own pick: its clock starts when he picks it)
+        if not w.skip and not w.counted and S.byWindow(inv) then w.t = now end
         if not w.skip and not w.counted and now - w.t >= S.misclickMs() then
             w.counted = true
             pcall(L.markOpened, inv)
@@ -143,6 +149,14 @@ function S.poll(now)
             watch[inv] = nil
         end
     end
+end
+
+-- on show only because the World window chose it itself
+function S.byWindow(inv)
+    local W = ZeD_WorldWindow
+    if not (W and W.chosenByWindow) then return false end
+    local ok, r = pcall(W.chosenByWindow, inv)
+    return ok and r == true
 end
 
 function S.tick()
