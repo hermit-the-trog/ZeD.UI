@@ -40,7 +40,7 @@ floor at the player's square, both set to ring.
 | A narrow list still folds Status, then Category | pass: World window list at 711 units shows Category and Status; at 368 Status folds; at 200 Category folds too (p298_10, 11) |
 | The ZeD wheel's List columns slice (simulated) | pass: no controller here, so the slice was run from code (ZeD.DpadWheels.Z.listColsWheel, the items the wheel shows): its second line lists the columns on ("Weight"), and each item flips its column; the lists follow (p298_07) |
 | The Weight sort with Weight on | pass: ascending and descending by weight (stacks by their total) |
-| L3 skips unticked columns (the sort step run from code, as L3 calls it) | pass for Weight: with Weight off the steps go name, cat, name (no wt). Status is skipped while folded by width. Category off: L3 still visits Category, as the code's note says ("Category stays, its headings say it"); the punch text says unticked columns are skipped, so Build to confirm which is meant |
+| L3 skips unticked columns (the sort step run from code, as L3 calls it) | pass for Weight: with Weight off the steps go name, cat, name (no wt). Status is skipped while folded by width. Category off: L3 still visits Category, as the code's note says ("Category stays, its headings say it"). Build confirmed this is meant: a Category sort still groups the rows under headings, and the punch list says "L3 steps past unticked Status and Weight" |
 | ZeD setup > Windows: a row of three check boxes | pass: "List columns: Category, Status, Weight" (Find "column") (p298_13) |
 | Setup matches the menu after each change | pass both ways: Status unticked in setup shows unticked in the menu; Weight unticked in the menu shows unticked in setup (p298_14 to 20) |
 | Defaults ticks all three | pass: Reset to defaults ticks all three; Discard changes put them back as they were (p298_21 to 23) |
@@ -119,8 +119,7 @@ offscreen), no perfMode line in ModOptions.ini, latestSave the director's, the l
 ## For Build
 
 1. The 298 blocker: fixed in 729017b18 and rechecked in the game (above), Weight and Status both.
-2. 298: L3 still visits Category when it is unticked (the code's own note says so on purpose); the punch says unticked
-   columns are skipped. Which is meant?
+2. 298: L3 still visits Category when it is unticked: meant (Build, Dec 6), the punch list says Status and Weight.
 3. Quick Loot findings (none block): the oven click shows both the face pop-out and the list (the director's call);
    "Nothing inside." has no padding; "After:" shows two decimals where the load shows one, and whole weights drop the
    decimal; the check list says Zomboid/Lua for the spot file, the game puts it in Zomboid/mod_storage/zedquickloot.
