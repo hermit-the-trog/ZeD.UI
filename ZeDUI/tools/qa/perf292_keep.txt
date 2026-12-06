@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/perf292_keep.txt (Dec 6 2026, QA; punch 292): perf292_keep.ps1 leaves the game open after these.
+zedqa_prelude.lua | pre | timeout=120
+perf292_probe.lua | p292 | timeout=60
+gallery_hidecon.lua | hcn | timeout=60
