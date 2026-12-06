@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casualties Undead stitching</title>
+<!-- Built by build_mockup.py from stitching_src.html: the body figure pictures are ZeD-GUI's own (42/media/textures/ZeD/body), inlined. -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;500;700&family=Fira+Sans+Condensed:wght@400;500;600&display=swap');
+:root {
+  --font-mono: 'Fira Mono', monospace;
+  --font-sans: 'Fira Sans Condensed', 'Fira Sans', sans-serif;
+  --S: 600px;
+}
+/* ZeD.BaseThemes (Tokens.lua), surface alpha left out: the window sits on the dimmed screen */
+body[data-theme="dark"] {
+  --base: #0c0c0c; --surf1: #141414; --surf2: #1c1c1c; --surf3: #242424; --surf4: #2c2c2c;
+  --border: #202020; --borderS: #383838;
+  --text: #dadada; --textDim: rgba(161,161,161,0.65); --textHead: rgba(230,230,230,0.92);
+  --danger: #c45a2a; --dangerText: #de7045; --warning: #c49a2a; --positive: #7a9a34;
+  --groove-dark: rgba(0,0,0,0.6); --groove-light: rgba(255,255,255,0.06);
+  --scene: #060606;
+}
+body[data-theme="light"] {
+  --base: #c6c6c6; --surf1: #bebebe; --surf2: #b6b6b6; --surf3: #aeaeae; --surf4: #a6a6a6;
+  --border: #969696; --borderS: #767676;
+  --text: rgba(12,12,12,0.95); --textDim: rgba(12,12,12,0.72); --textHead: #050505;
+  --danger: #7a2a11; --dangerText: #7a2a11; --warning: #6b5510; --positive: #2a5511;
+  --groove-dark: rgba(0,0,0,0.3); --groove-light: rgba(255,255,255,0.5);
+  --scene: #2a2a2a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--scene); color: var(--text); font-family: var(--font-sans);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  overflow: hidden; user-select: none;
+}
+.caption { font-family: var(--font-sans); font-size: 14px; color: #9a9a9a; max-width: 900px; text-align: center; line-height: 1.35; }
+.caption b { font-weight: 500; color: #cfcfcf; }
+
+/* the window */
+.win { background: var(--surf1); border: 1px solid var(--borderS); display: flex; flex-direction: column; }
+.titlebar { height: 22px; background: var(--surf2); border-bottom: 1px solid var(--borderS); display: flex; align-items: center; gap: 8px; padding: 0 6px; font-family: var(--font-mono); font-size: 12px; color: var(--text); }
+.closebox { width: 12px; height: 12px; border: 1px solid var(--borderS); background: var(--surf1); position: relative; cursor: pointer; }
+.closebox::before, .closebox::after { content: ""; position: absolute; left: 1px; right: 1px; top: 4.5px; height: 1px; background: var(--textDim); }
+.closebox::before { transform: rotate(45deg); } .closebox::after { transform: rotate(-45deg); }
+.closebox:hover { background: var(--danger); }
+.crumb-sep { color: var(--textDim); }
+.titlebar .grow { flex: 1; }
+.timer { font-variant-numeric: tabular-nums; color: var(--textDim); }
+.timer.low { color: var(--dangerText); }
+.menubox { width: 12px; height: 12px; border: 1px solid var(--borderS); background: var(--surf1); display: grid; align-content: center; gap: 1px; padding: 0 2px; }
+.menubox i { display: block; height: 1px; background: var(--textDim); }
+
+.body { display: flex; gap: 8px; padding: 8px 8px 0 8px; }
+.panel { border: 1px solid var(--borderS); background: var(--base); }
+.band { height: 20px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; background: var(--surf2); border-bottom: 1px solid var(--borderS); font-family: var(--font-mono); font-weight: 500; font-size: 12px; color: var(--textHead); }
+.band .r { font-weight: 400; color: var(--textDim); font-variant-numeric: tabular-nums; }
+.stagewrap { position: relative; width: var(--S); height: var(--S); background: var(--base); }
+#stage { display: block; width: var(--S); height: var(--S); image-rendering: pixelated; cursor: none; }
+.floater { position: absolute; font-family: var(--font-mono); font-size: 12px; color: var(--textHead); background: var(--surf2); border: 1px solid var(--borderS); padding: 1px 5px; pointer-events: none; transform: translate(-50%, -100%); white-space: nowrap; }
+
+.side { width: 232px; display: flex; flex-direction: column; gap: 8px; }
+.side .panel { display: flex; flex-direction: column; }
+.card { padding: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--text); }
+.row .k { color: var(--textDim); }
+.num { font-variant-numeric: tabular-nums; }
+.hr { display: flex; align-items: baseline; gap: 6px; font-family: var(--font-mono); }
+.hr .big { font-size: 28px; font-weight: 500; color: var(--textHead); font-variant-numeric: tabular-nums; line-height: 1; }
+.hr .unit { font-size: 12px; color: var(--textDim); }
+canvas.px { image-rendering: pixelated; display: block; }
+.bar { height: 8px; border: 1px solid var(--borderS); background: var(--surf1); position: relative; }
+.bar > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+.bar.danger > i { background: var(--danger); }
+.figbox { display: flex; gap: 8px; align-items: flex-start; }
+.figtext { display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.25; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 11px; color: var(--text); }
+.chip::before { content: ""; width: 7px; height: 7px; background: var(--chip, var(--textDim)); }
+.chip.red { --chip: var(--danger); } .chip.grey { --chip: var(--textDim); } .chip.ok { --chip: var(--positive); }
+
+.help { margin: 8px 8px 0 8px; border: 1px solid var(--borderS); background: var(--base); display: flex; min-height: 48px; }
+.help .say { flex: 1; padding: 6px 8px; font-size: 15px; line-height: 1.3; color: var(--text); }
+.help .say.warn { color: var(--dangerText); }
+.help .tool { width: 232px; border-left: 1px solid var(--borderS); padding: 6px 8px; font-size: 14px; line-height: 1.3; color: var(--textDim); }
+
+.foot { margin-top: 8px; border-top: 1px solid var(--groove-dark); box-shadow: inset 0 1px 0 var(--groove-light); padding: 6px 8px; display: flex; align-items: center; gap: 14px; min-height: 36px; }
+.prompts { flex: 1; display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--text); flex-wrap: wrap; }
+.prompt { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.key { font-family: var(--font-mono); font-size: 11px; border: 1px solid var(--borderS); padding: 0 4px; line-height: 15px; color: var(--text); background: var(--surf2); }
+
+/* the System 7 keycap */
+.btn { position: relative; padding: 3px 12px; border: 1px solid var(--borderS); border-radius: 4px; background: var(--surf2); color: var(--text); font-family: var(--font-mono); font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.btn::before { content: ""; position: absolute; inset: 2px; border: 1px solid var(--borderS); border-radius: 2px; pointer-events: none; }
+.btn.default, .btn.default::before { border-color: var(--accent); }
+.btn.default { color: var(--accent); }
+.btn:hover { color: var(--textHead); }
+.btn.default:hover { color: var(--accent); }
+
+/* the result, a ZeD question window over the stage */
+.dlg { position: absolute; left: 50%; top: 82%; transform: translate(-50%, -50%); width: 300px; background: var(--surf1); border: 1px solid var(--borderS); display: none; flex-direction: column; }
+.dlg.show { display: flex; }
+.dlg .say { padding: 10px; font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; gap: 8px; }
+.dlg .foot { margin-top: 0; justify-content: flex-end; gap: 8px; }
+
+/* a phone: the side cards under the stage, the page scrolls */
+body.narrow { overflow: auto; justify-content: flex-start; padding: 10px 0; height: auto; min-height: 100%; }
+body.narrow .body { flex-direction: column; }
+body.narrow .side { width: var(--S); }
+body.narrow .help { flex-direction: column; }
+body.narrow .help .tool { width: auto; border-left: none; border-top: 1px solid var(--borderS); }
+
+/* the demo strip, under the window: not part of the game */
+.demo { display: flex; align-items: center; gap: 18px; font-family: var(--font-mono); font-size: 12px; color: #9a9a9a; flex-wrap: wrap; justify-content: center; }
+.demo label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.demo .grp { display: inline-flex; align-items: center; gap: 6px; }
+.cb { width: 12px; height: 12px; border: 1px solid #767676; background: #1c1c1c; position: relative; display: inline-block; }
+.cb.on::before, .cb.on::after { content: ""; position: absolute; left: 1px; right: 1px; top: 4.5px; height: 1px; background: #dadada; }
+.cb.on::before { transform: rotate(45deg); } .cb.on::after { transform: rotate(-45deg); }
+.rad { width: 12px; height: 12px; border: 1px solid #767676; border-radius: 50%; background: #1c1c1c; display: inline-block; position: relative; }
+.rad.on::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: #dadada; }
+.sw { width: 14px; height: 14px; border: 1px solid #383838; cursor: pointer; display: inline-block; }
+.sw.on { outline: 1px solid #dadada; outline-offset: 1px; }
+.demo .btn { color: #dadada; background: #1c1c1c; border-color: #383838; }
+.demo .btn::before { border-color: #383838; }
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="caption" id="caption">
+  <b>Casualties Undead, stitching, in ZeD-GUI's look.</b> A first pass to talk over: their game and its rules, ZeD's window and pixel art, and a controller that plays it.
+  Mouse: move the needle and hold the left button. Controller: left stick and A.
+</div>
+
+<div class="win" id="win">
+  <div class="titlebar">
+    <span class="closebox" id="closebox" title=""></span>
+    <span>Jon Zomboid</span><span class="crumb-sep">+</span><span>Stitching</span>
+    <span class="grow"></span>
+    <span class="timer" id="timer">1:10</span>
+    <span class="menubox"><i></i><i></i><i></i></span>
+  </div>
+
+  <div class="body">
+    <div class="panel">
+      <div class="band"><span id="partName">Right forearm</span><span class="r" id="tiedTop">Tied 0 of 4</span></div>
+      <div class="stagewrap" id="stagewrap">
+        <canvas id="stage" width="200" height="200"></canvas>
+        <div class="dlg" id="dlg">
+          <div class="titlebar"><span class="closebox" id="dlgClose"></span><span id="dlgTitle">Stitches done</span></div>
+          <div class="say">
+            <span id="dlgLine">Neat work.</span>
+            <div class="row"><span class="k">Quality</span><span class="num" id="dlgQ">90%</span></div>
+            <div class="bar" id="dlgBar"><i style="width:90%"></i></div>
+          </div>
+          <div class="foot">
+            <button class="btn" id="dlgCloseBtn">Close</button>
+            <button class="btn default" id="dlgAgain">Again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <div class="band"><span>Vitals</span><span class="r" id="rhythm">Steady</span></div>
+        <div class="card">
+          <div class="hr"><canvas class="px" id="heart" width="9" height="8"></canvas><span class="big" id="hrv">78</span><span class="unit">beats a minute</span></div>
+          <canvas class="px" id="trace" width="108" height="22" style="width:216px;height:44px"></canvas>
+          <div class="row"><span class="k">Pain</span><span class="num" id="painv">0%</span></div>
+          <div class="bar danger"><i id="painbar" style="width:0%"></i></div>
+          <div class="row"><span class="k">Blood loss</span><span class="num" id="bloodv">2%</span></div>
+          <div class="bar danger"><i id="bloodbar" style="width:2%"></i></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="band"><span>Patient</span><span class="r">Yourself</span></div>
+        <div class="card figbox">
+          <canvas class="px" id="fig" width="106" height="254" style="width:106px;height:254px"></canvas>
+          <div class="figtext">
+            <span>Right forearm</span>
+            <span class="chip red" id="chipDeep">Deep wound</span>
+            <span class="chip red" id="chipBleed">Bleeding</span>
+            <span class="chip grey">Laceration</span>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="band"><span>Stitches</span><span class="r" id="tiedSide">0 of 4</span></div>
+        <div class="card">
+          <div class="row"><span class="k">Progress</span><span class="num" id="progv">0%</span></div>
+          <div class="bar"><i id="progbar" style="width:0%"></i></div>
+          <div class="row"><span class="k">Quality</span><span class="num" id="qualv">100%</span></div>
+          <div class="bar" id="qualbarw"><i id="qualbar" style="width:100%"></i></div>
+          <div class="row"><span class="k">Tearing</span><span class="num" id="tearv">0%</span></div>
+          <div class="bar danger"><i id="tearbar" style="width:0%"></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="help">
+    <div class="say" id="say">Put the needle on the upper mark and hold the button to push it in.</div>
+    <div class="tool" id="tool">Suture needle, 4 left<br>Needle holder: yes</div>
+  </div>
+
+  <div class="foot">
+    <div class="prompts" id="prompts"></div>
+    <button class="btn" id="stopBtn">Stop</button>
+  </div>
+</div>
+
+<div class="demo" id="demo">
+  <span class="grp">Theme
+    <label data-theme-pick="dark"><span class="rad on"></span>Dark</label>
+    <label data-theme-pick="light"><span class="rad"></span>Light</label>
+  </span>
+  <span class="grp" id="swatches">Accent </span>
+  <label id="deepPick"><span class="cb"></span>Deep wound (5 stitches)</label>
+  <label id="holderPick"><span class="cb on"></span>Needle holder</label>
+  <span class="grp" id="demoPad"></span>
+  <button class="btn" id="restart">Start over</button>
+</div>
+
+<script>
+'use strict';
+// ---------------------------------------------------------------------------
+// ZeD-GUI's own pictures, inlined by build_mockup.py
+// ---------------------------------------------------------------------------
+const IMG_SRC = /*@IMAGES@*/{};
+
+// ---------------------------------------------------------------------------
+// theme: ZeD.AccentColors (Tokens.lua), dark and light
+// ---------------------------------------------------------------------------
+const ACCENTS = [
+  ['red', 'Red', '#CC4444', '#7A1A1A'], ['orange', 'Orange', '#D4922A', '#7A5010'], ['yellow', 'Yellow', '#CCAA22', '#6B5F0A'],
+  ['green', 'Green', '#44AA44', '#125518'], ['blue', 'Blue', '#4488CC', '#1A4477'], ['teal', 'PZ Teal', '#47A18C', '#1A6655'],
+  ['purple', 'Purple', '#8855BB', '#441888'], ['pink', 'Pink', '#DD5588', '#882244'], ['mono', 'None', '#888888', '#3A3A3A'],
+];
+let theme = 'dark', accentKey = 'teal';
+let ACC = '#47A18C';
+function css(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+function applyTheme() {
+  document.body.dataset.theme = theme;
+  const a = ACCENTS.find(x => x[0] === accentKey);
+  ACC = theme === 'dark' ? a[2] : a[3];
+  document.body.style.setProperty('--accent', ACC);
+  document.querySelectorAll('[data-theme-pick]').forEach(l => l.querySelector('.rad').classList.toggle('on', l.dataset.themePick === theme));
+  document.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s.dataset.k === accentKey));
+  buildArm(); drawFigure(); buildGlyphs(); renderPrompts();
+}
+
+// ---------------------------------------------------------------------------
+// the rules: Casualties Undead's suture game, the same steps and limits,
+// scaled to a 200 x 200 stage (their stage is measured in their own pixels)
+// ---------------------------------------------------------------------------
+const L = 200;
+const HIT = 7, LINE_TOL = 7, PULL = 45, SPEED_LIMIT = 0.065;   // px, px, px, px per ms
+const SNUG_LO = 0.50, SNUG_HI = 0.82, TIME_LIMIT = 70000;
+const WOUND_Y = 100, GAP = 14, SLANT = 3;
+const OPT = { deep: false, holder: true };
+let S = null;
+
+function reset() {
+  const n = OPT.deep ? 5 : 4, x0 = 50, x1 = 150;
+  S = {
+    stitches: [], cur: 0, phase: 'aim', tied: 0, tear: 0, tension: 0, quality: 1, elapsed: 0, result: null,
+    nx: 30, ny: 150, held: false, tieX: null, tieY: null, lastX: null, lastY: null,
+    pain: 0.05, blood: 0.02, hr: 78, warn: null, warnUntil: 0, drops: [], stains: [], pool: new Array(L).fill(0), spawnAcc: 0, progress: 0,
+  };
+  for (let i = 0; i < n; i++) {
+    const x = Math.round(x0 + (i + 0.5) / n * (x1 - x0));
+    S.stitches.push({ ax: x, ay: WOUND_Y - GAP, bx: x + SLANT, by: WOUND_Y + GAP, passT: 0, tied: false, k: 0 });
+  }
+  document.getElementById('dlg').classList.remove('show');
+  document.querySelectorAll('.floater').forEach(f => f.remove());
+  document.getElementById('tool').innerHTML = 'Suture needle, ' + n + ' left<br>Needle holder: ' + (OPT.holder ? 'yes' : 'no');
+  drawFigure();
+}
+const cur = () => S.stitches[S.cur];
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function alongLine(st, x, y) {
+  const dx = st.bx - st.ax, dy = st.by - st.ay, len2 = dx * dx + dy * dy;
+  const t = ((x - st.ax) * dx + (y - st.ay) * dy) / len2, tc = clamp(t, 0, 1);
+  return [t, dist(x, y, st.ax + dx * tc, st.ay + dy * tc)];
+}
+function warn(text, ms) { S.warn = text; S.warnUntil = S.elapsed + (ms || 900); }
+function hurt(a) { S.pain = Math.min(1, S.pain + a * 4); }
+function spend(q) { S.quality = Math.max(0, S.quality - q); }
+function closure() { return S.tied / S.stitches.length; }
+
+function grab() {
+  if (S.result) return;
+  const st = cur(); if (!st) return;
+  S.held = true;
+  if (S.phase === 'aim') {
+    const reach = HIT * (mode === 'pad' ? 1.6 : 1);   // a stick is less exact than a mouse
+    if (dist(S.nx, S.ny, st.ax, st.ay) <= reach) {
+      if (mode === 'pad') { S.nx = st.ax; S.ny = st.ay; }
+      S.phase = 'pass'; st.passT = 0; S.lastX = S.nx; S.lastY = S.ny;
+      bleedAt(st.ax, st.ay, 1); hurt(0.02);
+    } else warn('Start at the upper mark.', 900);
+  } else if (S.phase === 'tie') {
+    S.tieX = S.nx; S.tieY = S.ny; S.tension = 0;
+  }
+}
+function drag(dt) {
+  const st = cur(); if (!st || S.result) return;
+  if (S.phase === 'pass') {
+    const [t, off] = alongLine(st, S.nx, S.ny);
+    st.passT = Math.max(st.passT, clamp(t, 0, 1));
+    if (off > LINE_TOL) {
+      const over = Math.min(2.5, (off - LINE_TOL) / LINE_TOL);
+      S.tear += over * dt * 0.0010; spend(over * dt * 0.00008);
+      warn('Keep under the cut. The skin is tearing.', 400);
+    }
+    const moved = S.lastX == null ? 0 : dist(S.nx, S.ny, S.lastX, S.lastY);
+    const speed = dt > 0 ? moved / dt : 0;
+    S.lastX = S.nx; S.lastY = S.ny;
+    if (!OPT.holder && speed > SPEED_LIMIT && moved > 0) {
+      const over = Math.min(2, (speed - SPEED_LIMIT) / SPEED_LIMIT), share = moved / (GAP * 2);
+      S.tear += over * share * 0.45; spend(over * share * 0.05);
+      warn('Too fast. Without a needle holder, go slowly.', 400);
+    }
+  } else if (S.phase === 'tie' && S.tieX != null) {
+    S.tension = dist(S.nx, S.ny, S.tieX, S.tieY) / PULL;
+    if (S.tension > 1) {
+      S.tension = 0; S.tieX = null; S.tear += 0.30; spend(0.08); hurt(0.06);
+      bleedAt(st.ax, st.ay, 5); bleedAt(st.bx, st.by, 4);
+      st.passT = 0; S.phase = 'aim';
+      warn('Too tight. It ripped through the skin: put that one in again.', 1600);
+    }
+  }
+  checkTear();
+}
+function release() {
+  S.held = false;
+  const st = cur(); if (!st || S.result) return;
+  if (S.phase === 'pass') {
+    if (st.passT >= 0.85 && dist(S.nx, S.ny, st.bx, st.by) <= HIT * 1.5) {
+      S.phase = 'tie'; S.tieX = null; bleedAt(st.bx, st.by, 1);
+      warn(null);
+    } else {
+      st.passT = 0; S.phase = 'aim'; spend(0.03);
+      warn('All the way through to the lower mark, then let go.', 1100);
+    }
+  } else if (S.phase === 'tie' && S.tieX != null) {
+    const k = S.tension; S.tieX = null;
+    if (k < 0.12) return;
+    let word = 'Tied';
+    if (k < SNUG_LO) { spend(0.04 + 0.08 * (SNUG_LO - k) / SNUG_LO); warn('Loose, but it will do.', 900); word = 'Loose'; }
+    st.tied = true; st.k = k; S.tied++; S.cur++; S.phase = 'aim'; S.tension = 0;
+    floater(word, st.ax, st.ay - 8);
+    drawFigure();
+  }
+}
+function checkTear() {
+  if (S.tear >= 1 && !S.result) { S.tear = 1; bleedAt(100, WOUND_Y, 10); finish('fail', 'Treatment failed', 'The skin tore through.'); }
+}
+function finish(kind, title, line) {
+  S.result = kind; S.held = false;
+  document.getElementById('dlgTitle').textContent = title;
+  document.getElementById('dlgLine').textContent = line;
+  const q = Math.round(S.quality * 100);
+  document.getElementById('dlgQ').textContent = q + '%';
+  const bar = document.getElementById('dlgBar');
+  bar.firstElementChild.style.width = q + '%';
+  bar.classList.toggle('danger', q < 50);
+  document.getElementById('dlg').classList.add('show');
+  renderPrompts();
+}
+function stop() {
+  if (S.result) return;
+  finish('stop', 'Stopped', 'In the game this closes the window and the action ends here.');
+}
+
+// ---------------------------------------------------------------------------
+// blood: drops run down the skin from the open cut and gather under the arm
+// ---------------------------------------------------------------------------
+function bleedAt(x, y, n) { for (let i = 0; i < n; i++) S.drops.push({ x: x + (Math.random() * 4 - 2), y: y + 1, vy: 4 + Math.random() * 6, fall: false }); }
+function armBottom(x) { const th = armTh(x); return Math.round(WOUND_Y + th / 2 - 2); }
+
+// ---------------------------------------------------------------------------
+// pixel drawing on the 200 x 200 stage
+// ---------------------------------------------------------------------------
+const cv = document.getElementById('stage'), cx = cv.getContext('2d');
+function px(x, y, c) { cx.fillStyle = c; cx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+function line(x0, y0, x1, y1, c, g) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  g = g || cx; g.fillStyle = c;
+  const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy;
+  for (;;) { g.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
+}
+function ring(xc, yc, r, c) {
+  xc = Math.round(xc); yc = Math.round(yc);
+  let x = r, y = 0, err = 1 - r; cx.fillStyle = c;
+  while (x >= y) {
+    for (const [a, b] of [[x, y], [y, x], [-y, x], [-x, y], [-x, -y], [-y, -x], [y, -x], [x, -y]]) cx.fillRect(xc + a, yc + b, 1, 1);
+    y++; if (err < 0) err += 2 * y + 1; else { x--; err += 2 * (y - x) + 1; }
+  }
+}
+
+// skin: one tone, four shades, lit from above; the outline a dark brown
+const SKIN = { light: '#f0c39a', base: '#dca079', shadow: '#bb7f5a', deep: '#965c3f', line: '#3e2418' };
+const BLOOD = { dark: '#4e0a0e', mid: '#8a1418', wet: '#c0343c', halo: '#d88a78' };
+const THREAD = { c: '#1e2448', hi: '#5a68a8' };
+function armTh(x) { return 68 + 22 * (x / (L - 1)) + 4 * Math.sin(Math.PI * x / (L - 1)); }
+let armCanvas = null;
+function buildArm() {
+  const o = document.createElement('canvas'); o.width = o.height = L; const g = o.getContext('2d');
+  g.fillStyle = css('--base'); g.fillRect(0, 0, L, L);
+  for (let x = 0; x < L; x++) {
+    const th = armTh(x), top = Math.round(WOUND_Y - th / 2 - 2), bot = Math.round(WOUND_Y + th / 2 - 2);
+    // the arm's shadow on the table
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x, bot + 1, 1, 3);
+    for (let y = top; y <= bot; y++) {
+      const f = (y - top) / (bot - top), chk = (x + y) % 2 === 0;
+      let c;
+      if (y === top || y === bot) c = SKIN.line;
+      else if (f < 0.16) c = SKIN.light;
+      else if (f < 0.22) c = chk ? SKIN.light : SKIN.base;
+      else if (f < 0.58) c = SKIN.base;
+      else if (f < 0.66) c = chk ? SKIN.base : SKIN.shadow;
+      else if (f < 0.84) c = SKIN.shadow;
+      else if (f < 0.90) c = chk ? SKIN.shadow : SKIN.deep;
+      else c = SKIN.deep;
+      g.fillStyle = c; g.fillRect(x, y, 1, 1);
+    }
+  }
+  // the wrist crease and a few freckles, fixed
+  g.fillStyle = SKIN.shadow; for (let y = 70; y < 126; y += 2) g.fillRect(9, y, 1, 1);
+  g.fillStyle = SKIN.deep; for (const [x, y] of [[24, 76], [37, 116], [61, 70], [118, 120], [171, 76], [183, 128], [142, 72], [92, 124]]) g.fillRect(x, y, 1, 1);
+  armCanvas = o;
+}
+
+function drawCut() {
+  const open = 1 - 0.72 * closure(), H = 9 * open, c0 = 46, c1 = 154;
+  for (let x = c0; x <= c1; x++) {
+    const t = (x - c0) / (c1 - c0), hh = (H / 2) * Math.sin(Math.PI * t);
+    if (hh < 0.6) { px(x, WOUND_Y, BLOOD.mid); if ((x & 1) && t > 0.05 && t < 0.95) { px(x, WOUND_Y - 1, BLOOD.halo); } continue; }
+    const y0 = Math.round(WOUND_Y - hh), y1 = Math.round(WOUND_Y + hh);
+    px(x, y0 - 2, (x & 1) ? BLOOD.halo : SKIN.base);
+    px(x, y1 + 2, (x & 1) ? SKIN.shadow : BLOOD.halo);
+    px(x, y0 - 1, BLOOD.mid); px(x, y1 + 1, BLOOD.mid);
+    for (let y = y0; y <= y1; y++) px(x, y, y === y0 ? BLOOD.wet : BLOOD.dark);
+  }
+}
+function drawStitches() {
+  for (const st of S.stitches) {
+    if (!st.tied) continue;
+    const slack = clamp((SNUG_LO - st.k) / SNUG_LO, 0, 1), pull = Math.round(4 * (1 - slack));
+    const ay = st.ay + pull, by = st.by - pull;
+    line(st.ax, ay, st.bx, by, THREAD.c); line(st.ax - 1, ay, st.bx - 1, by, THREAD.hi);
+    px(st.ax, ay - 1, THREAD.c); px(st.ax + 1, ay - 1, THREAD.c); px(st.ax, ay - 2, THREAD.c);
+    line(st.ax, ay - 2, st.ax - 4, ay - 5, THREAD.c); line(st.ax + 1, ay - 2, st.ax + 4, ay - 6, THREAD.c);
+    px(st.ax, ay + 1, BLOOD.mid); px(st.bx, by + 1, BLOOD.mid);
+  }
+}
+function drawMarks() {
+  const st = cur(); if (!st || S.result) return;
+  if (S.phase === 'aim') ring(st.ax, st.ay, 4, ACC); else { px(st.ax, st.ay, BLOOD.wet); px(st.ax + 1, st.ay, BLOOD.mid); }
+  if (S.phase !== 'tie') {
+    ring(st.bx, st.by, 3, ACC);
+    for (let i = 0; i <= 10; i++) { if (i % 3 === 2) continue; const t = 0.18 + i / 10 * 0.64; px(st.ax + (st.bx - st.ax) * t, st.ay + (st.by - st.ay) * t, ACC); }
+  } else drawGauge(st);
+}
+function drawGauge(st) {
+  const x = st.bx + 30, h = 40, w = 5, y0 = Math.round(st.by - h / 2), bs = css('--borderS');
+  cx.fillStyle = bs; cx.fillRect(x - 1, y0 - 1, w + 2, h + 2);
+  cx.fillStyle = '#0c0c0c'; cx.fillRect(x, y0, w, h);
+  const yLo = y0 + h - Math.round(h * SNUG_LO), yHi = y0 + h - Math.round(h * SNUG_HI);
+  cx.fillStyle = '#c9c9cc'; cx.fillRect(x, yHi, w, yLo - yHi);
+  cx.fillStyle = css('--danger'); cx.fillRect(x, y0, w, yHi - y0);
+  const k = clamp(S.tension, 0, 1), yk = y0 + h - Math.round(h * k);
+  cx.fillStyle = ACC; cx.fillRect(x - 2, yk, w + 4, 1);
+}
+
+// the needle: a curved needle drawn pixel by pixel round its tip, the tip on the pointer
+const NR = 8;
+function needleAngle() {
+  const st = cur();
+  if (S.phase === 'pass' && st) return -1.2 * st.passT;
+  if (S.phase === 'tie') return -1.6;
+  return 0.15;
+}
+function needlePoint(theta, a) {
+  const lx = NR * Math.cos(theta) - NR, ly = -NR * Math.sin(theta), c = Math.cos(a), s = Math.sin(a);
+  return [S.nx + lx * c - ly * s, S.ny + lx * s + ly * c];
+}
+function needleEye() { return needlePoint(Math.PI, needleAngle()); }
+function drawNeedle() {
+  if (S.result) return;
+  const a = needleAngle(), seen = new Set();
+  const pts = [];
+  for (let th = 0; th <= Math.PI + 0.001; th += 0.05) {
+    const [x, y] = needlePoint(th, a), k = Math.round(x) + ',' + Math.round(y);
+    if (seen.has(k)) continue; seen.add(k); pts.push([Math.round(x), Math.round(y), th]);
+  }
+  cx.fillStyle = 'rgba(0,0,0,0.4)'; for (const [x, y] of pts) cx.fillRect(x + 1, y + 2, 1, 1);
+  for (const [x, y, th] of pts) {
+    if (th > 2.9 && th < 3.05) continue;   // the eye
+    px(x, y, th < 0.3 ? '#ffffff' : th > 2.6 ? '#7a808c' : (th > 1.0 && th < 2.1) ? '#e2e6ee' : '#a8b0bc');
+  }
+}
+function drawThread(time) {
+  const [ex, ey] = needleEye(), st = cur();
+  const tail = (x, y, len) => {
+    let pxx = x, pyy = y;
+    for (let i = 1; i <= 6; i++) {
+      const k = i / 6, nx = x - 6 * k + Math.sin(time * 0.004 + k * 3) * 1.2 * k, ny = y + len * k;
+      line(pxx, pyy, nx, ny, THREAD.c); pxx = nx; pyy = ny;
+    }
+  };
+  if (S.result) return;
+  if (st && S.phase === 'tie') {
+    tail(st.ax, st.ay, 10); line(st.ax, st.ay, st.bx, st.by, THREAD.c);
+    const hot = clamp((S.tension - SNUG_HI) / (1 - SNUG_HI), 0, 1);
+    line(st.bx, st.by, ex, ey, hot > 0 ? '#a02030' : THREAD.c);
+  } else if (st && S.phase === 'pass') {
+    tail(st.ax, st.ay, 10); line(st.ax, st.ay, ex, ey, THREAD.c);
+  } else tail(ex, ey, 24);
+}
+function drawBlood() {
+  for (const s of S.stains) px(s.x, s.y, s.age > 1500 ? BLOOD.dark : BLOOD.mid);
+  for (let x = 0; x < L; x++) { const b = armBottom(x) + 4; for (let h = 0; h < S.pool[x]; h++) px(x, b - h, h === S.pool[x] - 1 ? BLOOD.mid : BLOOD.dark); }
+  for (const d of S.drops) { px(d.x, d.y, BLOOD.wet); px(d.x, d.y + 1, BLOOD.mid); }
+}
+function stepBlood(dt) {
+  const bleed = (1 - closure() * 0.85) * (OPT.deep ? 1.2 : 0.8);
+  if (!S.result) {
+    S.spawnAcc += dt / 1000 * bleed * 1.3;
+    while (S.spawnAcc >= 1) {
+      S.spawnAcc -= 1;
+      const x = 58 + Math.random() * 84, t = (x - 46) / 108, hh = 4.5 * (1 - 0.72 * closure()) * Math.sin(Math.PI * t);
+      S.drops.push({ x, y: WOUND_Y + hh + 2, vy: 3 + Math.random() * 4, fall: false, stopAt: WOUND_Y + 6 + Math.random() * 40 });
+    }
+    S.blood = Math.min(1, S.blood + dt / 1000 * bleed * 0.004);
+  }
+  for (const d of S.drops) {
+    const bot = armBottom(d.x);
+    const lastY = Math.round(d.y);
+    if (d.stopAt && !d.fall && d.y >= d.stopAt) { d.dead = true; continue; }   // it dries on the skin
+    if (d.y < bot) { d.y += d.vy * dt / 1000; if (Math.round(d.y) !== lastY) S.stains.push({ x: Math.round(d.x), y: lastY, age: 0 }); }
+    else { d.fall = true; d.vy += 0.25 * dt; d.y += d.vy * dt / 1000; }
+    const i = clamp(Math.round(d.x), 0, L - 1);
+    if (d.y >= armBottom(i) + 4 - S.pool[i]) { S.pool[i] = Math.min(2, S.pool[i] + 1); if (S.pool[i] >= 2 && i + 1 < L) S.pool[i + 1] = Math.max(S.pool[i + 1], 1); d.dead = true; }
+  }
+  S.drops = S.drops.filter(d => !d.dead);
+  for (const s of S.stains) s.age += dt;
+  S.stains = S.stains.filter(s => s.age < 3000);
+}
+
+// ---------------------------------------------------------------------------
+// input: mouse, keyboard, controller; prompts follow the last one used
+// ---------------------------------------------------------------------------
+let mode = 'mouse';
+function setMode(m) { if (m !== mode) { mode = m; renderPrompts(); } }
+let scale = 3;
+// (pointer events: a mouse, a pen or a finger on a phone all steer the needle)
+function aimAt(e) {
+  if (S.result) return;
+  const r = cv.getBoundingClientRect();
+  S.nx = clamp((e.clientX - r.left) / scale, 0, L - 1); S.ny = clamp((e.clientY - r.top) / scale, 0, L - 1);
+}
+cv.style.touchAction = 'none';
+cv.addEventListener('pointermove', e => { setMode('mouse'); aimAt(e); });
+cv.addEventListener('pointerdown', e => {
+  setMode('mouse');
+  if (e.button !== 0) return;
+  aimAt(e); cv.setPointerCapture(e.pointerId); grab();
+});
+window.addEventListener('pointerup', e => { if (e.button === 0 && S.held && mode === 'mouse') release(); });
+window.addEventListener('pointercancel', () => { if (S.held && mode === 'mouse') release(); });
+cv.addEventListener('contextmenu', e => { e.preventDefault(); stop(); });
+
+const keys = {};
+window.addEventListener('keydown', e => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Escape', 'Enter', 'm', 'M'].includes(e.key)) e.preventDefault(); else return;
+  setMode('keys');
+  if (keys[e.key]) return; keys[e.key] = true;
+  if (e.key === ' ') { if (S.result) again(); else grab(); }
+  if (e.key === 'Escape') { if (S.result) closeDlg(); else stop(); }
+  if (e.key === 'm' || e.key === 'M') toMark();
+});
+window.addEventListener('keyup', e => { keys[e.key] = false; if (e.key === ' ' && S.held && mode === 'keys') release(); });
+
+function toMark() { const st = cur(); if (st && S.phase === 'aim' && !S.result) { S.nx = st.ax; S.ny = st.ay; } }
+
+const PAD_SPEED = 75, KEY_SPEED = 40, DPAD_SPEED = 25, DEAD = 0.18;
+let padPrev = [];
+function pollPad(dt) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  let gp = null; for (const p of pads) if (p && p.connected) { gp = p; break; }
+  if (!gp) return;
+  const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+  const pressed = i => b(i) && !padPrev[i], released = i => !b(i) && padPrev[i];
+  let sx = gp.axes[0] || 0, sy = gp.axes[1] || 0;
+  const mag = Math.hypot(sx, sy);
+  if (mag < DEAD) { sx = 0; sy = 0; } else { const m = Math.min(1, (mag - DEAD) / (1 - DEAD)); sx = sx / mag * m; sy = sy / mag * m; }
+  const dx = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), dy = (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
+  if (sx || sy || dx || dy || gp.buttons.some(x => x.pressed)) setMode('pad');
+  if (mode === 'pad' && !S.result) {
+    if (S.phase === 'tie' && S.held && S.tieX != null) {
+      // tying: how far the stick leans is how hard the thread pulls
+      S.nx = clamp(S.tieX + sx * PULL * 1.1, 0, L - 1); S.ny = clamp(S.tieY + sy * PULL * 1.1, 0, L - 1);
+    } else {
+      S.nx = clamp(S.nx + (sx * PAD_SPEED + dx * DPAD_SPEED) * dt / 1000, 0, L - 1);
+      S.ny = clamp(S.ny + (sy * PAD_SPEED + dy * DPAD_SPEED) * dt / 1000, 0, L - 1);
+    }
+  }
+  if (pressed(0)) { if (S.result) again(); else grab(); }
+  if (released(0) && S.held) release();
+  if (pressed(1)) { if (S.result) closeDlg(); else stop(); }
+  if (pressed(2)) toMark();
+  if (pressed(3)) toggleDeep();
+  if (pressed(8)) toggleHolder();
+  if (pressed(9)) again();
+  if (pressed(4) || pressed(5)) { const i = ACCENTS.findIndex(a => a[0] === accentKey); accentKey = ACCENTS[(i + (pressed(5) ? 1 : ACCENTS.length - 1)) % ACCENTS.length][0]; applyTheme(); }
+  padPrev = gp.buttons.map(x => x.pressed);
+}
+function stepKeys(dt) {
+  if (mode !== 'keys' || S.result) return;
+  const dx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), dy = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
+  S.nx = clamp(S.nx + dx * KEY_SPEED * dt / 1000, 0, L - 1); S.ny = clamp(S.ny + dy * KEY_SPEED * dt / 1000, 0, L - 1);
+}
+
+// ---------------------------------------------------------------------------
+// ZeD's controller pictures (ZeD_PadGlyphs.lua, the Xbox set), ported
+// ---------------------------------------------------------------------------
+const RING = ['....XXXXX....', '..XX.....XX..', '.X.........X.', '.X.........X.', 'X...........X', 'X...........X', 'X...........X', 'X...........X', 'X...........X', '.X.........X.', '.X.........X.', '..XX.....XX..', '....XXXXX....'];
+const BUMP = ['..XXXXXXXXXXXXXXX..', '.X...............X.', 'X.................X', 'X.................X', 'X.................X', 'X.................X', 'X.................X', 'X.................X', 'X.................X', 'X.................X', 'XXXXXXXXXXXXXXXXXXX'];
+const DPADP = ['....XXXXX....', '....X...X....', '....X...X....', '....X...X....', 'XXXXX...XXXXX', 'X...........X', 'X...........X', 'X...........X', 'XXXXX...XXXXX', '....X...X....', '....X...X....', '....X...X....', '....XXXXX....'];
+const VIEW = ['XXXX..', 'X..X..', 'X.XXXX', 'XXX..X', '..X..X', '..XXXX'];
+const F57 = { A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'], B: ['11110', '10001', '11110', '10001', '10001', '10001', '11110'],
+  X: ['10001', '10001', '01010', '00100', '01010', '10001', '10001'], Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'] };
+const F35 = { L: ['100', '100', '100', '100', '111'], R: ['110', '101', '110', '101', '101'], B: ['110', '101', '110', '101', '110'] };
+const PADCOL = { A: ['#57B03A', '#101010'], B: ['#D7423A', '#F4F2EC'], X: ['#3C78D8', '#F4F2EC'], Y: ['#E4B320', '#101010'] };
+function glyph(role) {
+  const w = role === 'LB' || role === 'RB' ? 19 : 13, h = role === 'LB' || role === 'RB' ? 11 : 13;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.className = 'px';
+  const k = 2; c.style.width = w * k + 'px'; c.style.height = h * k + 'px';
+  const g = c.getContext('2d'), ink = css('--textHead'), paper = css('--surf2');
+  const stamp = (rows, x0, y0, col) => { g.fillStyle = col; rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === 'X' || ch === '1') g.fillRect(x0 + x, y0 + y, 1, 1); })); };
+  const fill = (rows, col) => { g.fillStyle = col; rows.forEach((r, y) => { if (y === 0 || y === rows.length - 1) return; const a = r.indexOf('X'), b = r.lastIndexOf('X'); for (let x = a + 1; x < b; x++) if (r[x] !== 'X') g.fillRect(x, y, 1, 1); }); };
+  if (PADCOL[role]) { const [bg, fg] = PADCOL[role]; fill(RING, bg); stamp(RING, 0, 0, bg); stamp(F57[role], 4, 3, fg); }
+  else if (role === 'LS') { stamp(RING, 0, 0, ink); stamp(F57.L, 4, 3, ink); g.fillRect(6, 1, 1, 1); g.fillRect(6, 11, 1, 1); g.fillRect(1, 6, 1, 1); g.fillRect(11, 6, 1, 1); }
+  else if (role === 'LB' || role === 'RB') { fill(BUMP, paper); stamp(BUMP, 0, 0, ink); const s = role === 'LB' ? [F35.L, F35.B] : [F35.R, F35.B]; stamp(s[0], 6, 3, ink); stamp(s[1], 10, 3, ink); }
+  else if (role === 'DPAD') { fill(DPADP, paper); stamp(DPADP, 0, 0, ink); }
+  else if (role === 'SEL') { fill(RING, paper); stamp(RING, 0, 0, ink); stamp(VIEW, 4, 4, ink); }
+  else if (role === 'START') { fill(RING, paper); stamp(RING, 0, 0, ink); g.fillStyle = ink; for (const y of [4, 6, 8]) g.fillRect(4, y, 5, 1); }
+  return c;
+}
+let GLYPH = {};
+function buildGlyphs() { GLYPH = {}; for (const r of ['A', 'B', 'X', 'Y', 'LS', 'LB', 'RB', 'DPAD', 'SEL', 'START']) GLYPH[r] = glyph(r); }
+function badge(role) { const c = GLYPH[role]; const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.className = 'px'; n.style.width = c.style.width; n.style.height = c.style.height; n.getContext('2d').drawImage(c, 0, 0); return n; }
+function keycap(t) { const s = document.createElement('span'); s.className = 'key'; s.textContent = t; return s; }
+function prompt(parts, label) {
+  const p = document.createElement('span'); p.className = 'prompt';
+  for (const x of parts) p.appendChild(GLYPH[x] ? badge(x) : keycap(x));
+  p.appendChild(document.createTextNode(label)); return p;
+}
+
+// the foot's prompts and the help band's words, for the step and the input in use
+function stepWords() {
+  const st = cur(), P = mode === 'pad', K = mode === 'keys';
+  if (S.phase === 'aim') return P ? 'Move the needle to the upper mark with the left stick, then hold A to push it in. X puts the needle on the mark.'
+    : K ? 'Move the needle to the upper mark with the arrows, then hold Space to push it in. M puts the needle on the mark.'
+    : 'Put the needle on the upper mark and hold the left button to push it in.';
+  if (S.phase === 'pass') return (P ? 'Keep holding A and steer the needle under the cut to the lower mark, then let go.'
+    : K ? 'Keep holding Space and steer the needle under the cut to the lower mark, then let go.'
+    : 'Keep holding and draw the needle under the cut to the lower mark, then let go.') + (OPT.holder ? '' : ' Slowly: you have no needle holder.');
+  if (S.phase === 'tie') return P ? 'Hold A and lean the left stick to pull the thread. Let go of A while the line is in the light band.'
+    : K ? 'Hold Space and move away to pull the thread. Let go in the light band.'
+    : 'Hold the button and pull away to snug the thread. Let go in the light band.';
+  return '';
+}
+function capGlyph(id, role, label) { const el = document.getElementById(id); el.innerHTML = ''; if (role) el.appendChild(badge(role)); el.appendChild(document.createTextNode(label)); }
+let lastPromptKey = '';
+function renderPrompts() {
+  const box = document.getElementById('prompts'); box.innerHTML = '';
+  const P = mode === 'pad', K = mode === 'keys';
+  if (P) {
+    box.append(prompt(['LS'], 'Needle'));
+    box.append(prompt(['A'], S.phase === 'tie' ? 'Hold: pull' : 'Hold: stitch'));
+    if (S.phase === 'aim') box.append(prompt(['X'], 'To the mark'));
+  } else if (K) {
+    box.append(prompt(['Arrows'], 'Needle'), prompt(['Space'], 'Hold: stitch'), prompt(['M'], 'To the mark'), prompt(['Esc'], 'Stop'));
+  } else {
+    box.append(prompt(['Left button'], S.phase === 'tie' ? 'Hold: pull' : 'Hold: stitch'), prompt(['Right button'], 'Stop'));
+  }
+  capGlyph('dlgCloseBtn', P && 'B', 'Close'); capGlyph('dlgAgain', P && 'A', 'Again'); capGlyph('stopBtn', P && 'B', 'Stop');
+  const demo = document.getElementById('demoPad'); demo.innerHTML = '';
+  if (P) demo.append(prompt(['LB', 'RB'], 'Accent'), prompt(['Y'], 'Deep'), prompt(['SEL'], 'Holder'), prompt(['START'], 'Start over'));
+  lastPromptKey = '';
+}
+
+// ---------------------------------------------------------------------------
+// the side: heart, trace, ZeD's body figure with the wound on it
+// ---------------------------------------------------------------------------
+const IMG = {};
+let imgsLeft = 0;
+for (const [k, src] of Object.entries(IMG_SRC)) { imgsLeft++; const im = new Image(); im.onload = () => { if (--imgsLeft === 0) drawFigure(); }; im.src = src; IMG[k] = im; }
+const MARK_C = 7, SKIN_TINT = [0.996, 0.750, 0.518];
+function tinted(im, r, g, b) {
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d');
+  x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = `rgb(${r * 255},${g * 255},${b * 255})`; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); return c;
+}
+function hexRgb(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255]; }
+function drawFigure() {
+  const fc = document.getElementById('fig'), g = fc.getContext('2d');
+  g.clearRect(0, 0, fc.width, fc.height);
+  if (imgsLeft > 0 || !IMG.skeleton) return;
+  // 1. the ruler and outline, tinted toward the accent (ZeD_BodyFigure:drawAt)
+  const bg = theme === 'light' ? IMG.bgLight : IMG.bgDark, [ar, ag, ab] = hexRgb(ACC);
+  g.drawImage(tinted(bg, 1 + (ar - 1) * 0.45, 1 + (ag - 1) * 0.45, 1 + (ab - 1) * 0.45), 0, 0);
+  // 2. the skeleton, as drawn
+  g.drawImage(IMG.skeleton, 0, 0);
+  // 3. the right forearm's wound: a deep wound bleeding, then stitched as the stitches go in
+  const done = S && S.tied === S.stitches.length, any = S && S.tied > 0;
+  const skin = done ? IMG.skin1 : IMG.skin1b;
+  g.drawImage(tinted(skin, ...SKIN_TINT), 21, 108);
+  g.drawImage(any ? IMG.markStitch : IMG.markDeep, 26 - MARK_C, 116 - MARK_C);
+  if (!done) g.drawImage(IMG.markBleed, 27 - MARK_C, 122 - MARK_C);
+  document.getElementById('chipDeep').textContent = done ? 'Stitched' : 'Deep wound';
+  document.getElementById('chipDeep').className = 'chip ' + (done ? 'ok' : 'red');
+  document.getElementById('chipBleed').style.display = done ? 'none' : '';
+}
+const HEART = ['.XX...XX.', 'XXXX.XXXX', 'XXXXXXXXX', 'XXXXXXXXX', '.XXXXXXX.', '..XXXXX..', '...XXX...', '....X....'];
+function drawHeart() {
+  const h = document.getElementById('heart'), g = h.getContext('2d'); h.style.width = '18px'; h.style.height = '16px';
+  g.clearRect(0, 0, 9, 8); g.fillStyle = css('--danger');
+  HEART.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'X') g.fillRect(x, y, 1, 1); }));
+}
+const trace = new Array(108).fill(11);
+let beatPhase = 0, traceAcc = 0;
+function ecg(p) {
+  if (p < 0.08) return 1.2 * Math.sin(p / 0.08 * Math.PI);
+  if (p < 0.12) return 0; if (p < 0.14) return -1.5; if (p < 0.17) return 9; if (p < 0.20) return -3;
+  if (p < 0.34) return 0; if (p < 0.46) return 2 * Math.sin((p - 0.34) / 0.12 * Math.PI); return 0;
+}
+function stepTrace(dt) {
+  beatPhase = (beatPhase + dt / (60000 / S.hr)) % 1; traceAcc += dt;
+  while (traceAcc >= 25) { traceAcc -= 25; trace.shift(); trace.push(13 - ecg(beatPhase)); }
+  const t = document.getElementById('trace'), g = t.getContext('2d');
+  g.clearRect(0, 0, t.width, t.height); g.fillStyle = css('--positive');
+  for (let x = 1; x < trace.length; x++) {
+    const a = Math.round(trace[x - 1]), b = Math.round(trace[x]);
+    for (let y = Math.min(a, b); y <= Math.max(a, b); y++) g.fillRect(x, y, 1, 1);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// the loop
+// ---------------------------------------------------------------------------
+function floater(text, x, y) {
+  const f = document.createElement('div'); f.className = 'floater'; f.textContent = text;
+  f.style.left = (x * scale) + 'px'; f.style.top = (y * scale) + 'px';
+  document.getElementById('stagewrap').appendChild(f); setTimeout(() => f.remove(), 900);
+}
+function setText(id, v) { const e = document.getElementById(id); if (e.textContent !== v) e.textContent = v; }
+function setW(id, f) { document.getElementById(id).style.width = Math.round(clamp(f, 0, 1) * 100) + '%'; }
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(50, now - last); last = now;
+  pollPad(dt); stepKeys(dt);
+  if (!S.result) {
+    S.elapsed += dt;
+    if (S.held) drag(dt);
+    if (S.tear > 0 && S.phase !== 'pass') S.tear = Math.max(0, S.tear - dt * 0.00012);
+    const st = cur(); let partial = 0;
+    if (st && S.phase === 'pass') partial = st.passT * 0.6;
+    if (st && S.phase === 'tie') partial = 0.6 + 0.4 * clamp(S.tension / SNUG_LO, 0, 1);
+    S.progress = clamp((S.tied + partial) / S.stitches.length, 0, 1);
+    if (S.tied >= S.stitches.length) {
+      const q = S.quality;
+      finish('ok', 'Stitches done', q >= 0.85 ? 'Neat work. It will heal clean.' : q >= 0.6 ? 'It will hold.' : 'Rough, but it is closed.');
+    } else if (S.elapsed > TIME_LIMIT) finish('fail', 'Treatment failed', 'You ran out of time before the last stitch.');
+    S.pain = Math.max(0.05, S.pain - dt * 0.00008);
+  }
+  S.hr += ((78 + S.pain * 40 + S.tear * 25) - S.hr) * Math.min(1, dt * 0.002);
+  stepBlood(dt);
+
+  // the stage
+  cx.drawImage(armCanvas, 0, 0);
+  drawBlood(); drawCut(); drawStitches(); drawMarks(); drawThread(now); drawNeedle();
+
+  // the words and the bars
+  const left = Math.max(0, Math.ceil((TIME_LIMIT - S.elapsed) / 1000));
+  setText('timer', Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'));
+  document.getElementById('timer').classList.toggle('low', left <= 10);
+  const n = S.stitches.length;
+  setText('tiedTop', 'Tied ' + S.tied + ' of ' + n); setText('tiedSide', S.tied + ' of ' + n);
+  setText('progv', Math.round(S.progress * 100) + '%'); setW('progbar', S.progress);
+  setText('qualv', Math.round(S.quality * 100) + '%'); setW('qualbar', S.quality);
+  document.getElementById('qualbarw').classList.toggle('danger', S.quality < 0.5);
+  setText('tearv', Math.round(S.tear * 100) + '%'); setW('tearbar', S.tear);
+  setText('painv', Math.round(S.pain * 100) + '%'); setW('painbar', S.pain);
+  setText('bloodv', Math.round(S.blood * 100) + '%'); setW('bloodbar', S.blood);
+  setText('hrv', String(Math.round(S.hr))); setText('rhythm', S.hr > 100 ? 'Fast' : 'Steady');
+  const sayEl = document.getElementById('say'), warnOn = S.warn && S.elapsed < S.warnUntil && !S.result;
+  setText('say', S.result ? 'Again starts the stitches over.' : warnOn ? S.warn : stepWords());
+  sayEl.classList.toggle('warn', !!warnOn);
+  const pk = mode + S.phase + !!S.result; if (pk !== lastPromptKey) { renderPrompts(); lastPromptKey = pk; }
+  stepTrace(dt);
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------------------
+// fit, controls, start
+// ---------------------------------------------------------------------------
+function fit() {
+  // a narrow screen (a phone) stacks the side cards under the stage and scrolls the page
+  const narrow = Math.min(innerWidth, (window.screen && screen.width) || innerWidth) < 760;
+  const W = narrow ? Math.min(innerWidth, (window.screen && screen.width) || innerWidth) : innerWidth;
+  document.body.classList.toggle('narrow', narrow);
+  if (narrow) { scale = clamp((W - 20) / L, 1, 5); }   // a phone: fill the width (the pixels stay square, just not whole)
+  else {
+    const chrome = 22 + 20 + 8 + 56 + 44 + 2;
+    const availH = innerHeight - chrome - document.getElementById('caption').offsetHeight - document.getElementById('demo').offsetHeight - 40;
+    const availW = innerWidth - 232 - 8 - 16 - 24;
+    scale = clamp(Math.floor(Math.min(availH, availW) / L), 2, 5);
+  }
+  document.documentElement.style.setProperty('--S', (L * scale) + 'px');
+}
+function again() { reset(); renderPrompts(); }
+function closeDlg() { again(); }
+function toggleDeep() { OPT.deep = !OPT.deep; document.querySelector('#deepPick .cb').classList.toggle('on', OPT.deep); again(); }
+function toggleHolder() { OPT.holder = !OPT.holder; document.querySelector('#holderPick .cb').classList.toggle('on', OPT.holder); again(); }
+document.getElementById('dlgAgain').onclick = again;
+document.getElementById('dlgCloseBtn').onclick = closeDlg;
+document.getElementById('dlgClose').onclick = closeDlg;
+document.getElementById('closebox').onclick = stop;
+document.getElementById('stopBtn').onclick = stop;
+document.getElementById('restart').onclick = again;
+document.getElementById('deepPick').onclick = toggleDeep;
+document.getElementById('holderPick').onclick = toggleHolder;
+document.querySelectorAll('[data-theme-pick]').forEach(l => l.onclick = () => { theme = l.dataset.themePick; applyTheme(); });
+const swBox = document.getElementById('swatches');
+for (const [k, name, dark] of ACCENTS) { const s = document.createElement('span'); s.className = 'sw'; s.dataset.k = k; s.style.background = dark; s.title = ''; s.onclick = () => { accentKey = k; applyTheme(); }; swBox.appendChild(s); }
+window.addEventListener('resize', fit);
+
+reset(); fit(); applyTheme(); drawHeart();
+requestAnimationFrame(t => { last = t; fit(); frame(t); });
+</script>
+</body>
+</html>
