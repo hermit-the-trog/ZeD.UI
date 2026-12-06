@@ -1,0 +1,4 @@
+1.0.22
+
+New:
+- Loot Tracker support. A container you pick in the World window (the strip, a click on it in the world, or the controller) and keep open for Loot Tracker's misclick time counts as searched, as it does in the game's loot window. One the window shows on its own does not count until you pick it. ZeD's map shows Loot Tracker's building colors and counts, its right-click menu on buildings, a Loot: On / Off button, and its Tags and Towns windows in the side list.
