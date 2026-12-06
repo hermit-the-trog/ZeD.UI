@@ -575,6 +575,7 @@ function ZeD_WorldMap:applyStyle(style)
     api:setBoolean("ImagePyramid", false)
     if paper then initPaper(self) elseif style == "color" then initColor(self) else initSurvey(self) end
     api:setBoolean("HideUnvisited", true)
+    if self._adminViewOn then ZeD.MapsTab.applyAdminView(self) end   -- (an admin's grids and whole map stay)
     -- street and place names: Survey's; not over a picture (the paper prints its own)
     pcall(function()
         api:setBoolean("ShowStreetNames", style == "survey")
@@ -850,6 +851,70 @@ local function _openAnnotContextMenu(mp, absX, absY, sym, api, fromPad)
     if not canEdit then _optionNeeds(optEdit, editWhy) end
 end
 
+-- ============================================================================
+-- THE ADMIN'S MENU — the game's own map tools for an admin, on ZeD's map
+-- ============================================================================
+-- The game's map gives an admin on a server (or anyone in debug) a right-click
+-- menu on empty ground: Teleport here, the cell and tile grids and the whole
+-- map shown (ISWorldMap:onRightMouseUp, the same test). ZeD's map had none of
+-- it (a player's report, Lark, on a hosted server, Dec 5 2026; the director
+-- asked for them). Same rule, same words where the game has them, same send:
+-- on a server Teleport is the game's /teleportto. The world map only: a paper
+-- map read from the inventory keeps none (the game's ISMap has no such menu).
+-- The choices live on the map (_admin*) and come back on a restyle; anyone not
+-- an admin (any more) gets the plain map back the next frame it draws.
+function ZeD.MapsTab.isMapAdmin()
+    return getDebug() or (isClient() and getAccessLevel() == "admin")
+end
+
+-- the map's switches as the admin left them (applyStyle and render call it)
+function ZeD.MapsTab.applyAdminView(mp)
+    local api = mp and mp.mapAPI
+    if not api then return end
+    if not ZeD.MapsTab.isMapAdmin() then
+        mp._adminShowAll, mp._adminCellGrid, mp._adminTileGrid = nil, nil, nil
+    end
+    api:setBoolean("HideUnvisited", not mp._adminShowAll)
+    api:setBoolean("CellGrid", mp._adminCellGrid == true)
+    api:setBoolean("TileGrid", mp._adminTileGrid == true)
+    mp._adminViewOn = (mp._adminShowAll or mp._adminCellGrid or mp._adminTileGrid) and true or nil
+end
+
+-- the menu at (absX, absY), for the ground under the map's (x, y); true if it opened
+function ZeD.MapsTab.openAdminMenu(mp, x, y, absX, absY)
+    if not mp or mp._paperItem or not mp.mapAPI or not ZeD.MapsTab.isMapAdmin() then return false end
+    if not getSpecificPlayer(0) then return false end
+    local api = mp.mapAPI
+    local ctx = ISContextMenu.get(0, absX, absY)
+    local function flip(field)
+        return function(self2)
+            self2[field] = not self2[field] or nil
+            ZeD.MapsTab.applyAdminView(self2)
+        end
+    end
+    local o = ctx:addOption(ZeD.tr("UI_ZeD_Map_CellGrid"), mp, flip("_adminCellGrid"))
+    ctx:setOptionChecked(o, mp._adminCellGrid == true)
+    o = ctx:addOption(ZeD.tr("UI_ZeD_Map_TileGrid"), mp, flip("_adminTileGrid"))
+    ctx:setOptionChecked(o, mp._adminTileGrid == true)
+    o = ctx:addOption(ZeD.tr("UI_ZeD_Map_ShowAll"), mp, flip("_adminShowAll"))
+    ctx:setOptionChecked(o, mp._adminShowAll == true)
+    -- Teleport here, where the ground is real (the game's own test and word)
+    local wx, wy = api:uiToWorldX(x, y), api:uiToWorldY(x, y)
+    local okV, valid = pcall(function() return getWorld():getMetaGrid():isValidChunk(wx / 10, wy / 10) end)
+    if okV and valid then
+        ctx:addOption(getText("IGUI_ZombiePopulation_TeleportHere"), mp, function()
+            local p = getSpecificPlayer(0)
+            if not p then return end
+            if isClient() then
+                SendCommandToServer("/teleportto " .. tostring(wx) .. "," .. tostring(wy) .. ",0")
+            else
+                p:teleportTo(wx, wy, 0.0)
+            end
+        end)
+    end
+    return true
+end
+
 -- Mouse drag for panning (or annotation placement when tool is active)
 function ZeD_WorldMap:onMouseDown(x, y)
     -- the Survey / Color / Paper list, open over the map, takes the press
@@ -937,7 +1002,9 @@ end
 -- Right-click: context menu for a mark's edit / delete
 function ZeD_WorldMap:onRightMouseDown(x, y)
     local sym, api = ZeD.MapNotes.hitAt(self, x, y, ZeD.T.px(16))
-    if not sym then return false end
+    if not sym then   -- empty ground: an admin's menu (THE ADMIN'S MENU)
+        return ZeD.MapsTab.openAdminMenu(self, x, y, self:getAbsoluteX() + x, self:getAbsoluteY() + y)
+    end
     _openAnnotContextMenu(self, self:getAbsoluteX() + x, self:getAbsoluteY() + y, sym, api)
     return true
 end
@@ -1207,6 +1274,8 @@ end
 -- Do NOT call ISUIElement.render(self) — Java UIWorldMap handles its own rendering.
 function ZeD_WorldMap:render()
     self._drawnMs = getTimestampMs()   -- (requestStyle: drawn lately, so restyle after a hold)
+    -- an admin's view left on by someone no longer an admin: the plain map again
+    if self._adminViewOn and not ZeD.MapsTab.isMapAdmin() then ZeD.MapsTab.applyAdminView(self) end
     if self._pendingZoom then self:_zoomTo(self._pendingZoom) end
     if ZeD.MapsSurvey and ZeD.MapsSurvey.watch then ZeD.MapsSurvey.watch(self) end   -- (a theme change recolours Survey)
     self._gpCursorLive = false
@@ -2388,7 +2457,11 @@ function ZeD.MapsTab.gpContextMenuAtCursor(win)
     local mp = win._worldMapPanel
     if not mp or not mp._gpCursorX then return end
     local hit = ZeD.MapsTab.gpFindAnnotAtCursor(win)
-    if not hit then return end
+    if not hit then   -- empty ground: an admin's menu, as the mouse's
+        ZeD.MapsTab.openAdminMenu(mp, mp._gpCursorX, mp._gpCursorY,
+            mp:getAbsoluteX() + mp._gpCursorX, mp:getAbsoluteY() + mp._gpCursorY)
+        return
+    end
     _openAnnotContextMenu(mp,
         mp:getAbsoluteX() + mp._gpCursorX,
         mp:getAbsoluteY() + mp._gpCursorY,

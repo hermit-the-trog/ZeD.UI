@@ -2307,6 +2307,9 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | Key | English | Where it shows | Max |
 |---|---|---|---|
 | `UI_ZeD_Map_ChangeColor` | `Change color` | Maps tab: right-click menu on a map marking (changes its pen color) | - |
+| `UI_ZeD_Map_CellGrid` | `Show cell grid` | Maps tab: an admin's right-click menu on empty map ground (checked: the map draws the game's cell lines) | - |
+| `UI_ZeD_Map_TileGrid` | `Show tile grid` | Maps tab: an admin's right-click menu on empty map ground (checked: the map draws a line round every square) | - |
+| `UI_ZeD_Map_ShowAll` | `Show the whole map` | Maps tab: an admin's right-click menu on empty map ground (checked: places the character has not been to show as well) | - |
 | `UI_ZeD_Map_FoldBack` | `Click or press here to fold it back` | Maps tab: placeholder line while the map is open in its own window (A is the controller button) | - |
 | `UI_ZeD_Map_NoteDefault` | `Note` | Maps tab: default text of a new map note (saved with the note if left unchanged), the text box's starting text and the cursor preview | - |
 | `UI_ZeD_Map_PadFold` | `Fold` | Map window, controller prompt for B (fold the map back into the tab) | 12 |
