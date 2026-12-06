@@ -377,12 +377,19 @@ def cmd_verify():
     for d in got:
         k = names.get(d.get("publishedfileid"), "?")
         if d.get("result") != 1:
+            # (Dec 6 2026, Docs) the Unstable item is Unlisted on purpose (Hermit, Dec 4): Steam's public answer hides an
+            # unlisted item the same way as a hidden one (result 9), so for it that is the expected answer, not a fault
+            if k == "beta" and d.get("result") == 9:
+                ok("%s %s: unlisted, as meant (Steam's public answer hides it; check it in the Steam app)" % (k, d.get("publishedfileid")))
+                continue
             bad("%s %s: Steam answers result %s (hidden or missing)" % (k, d.get("publishedfileid"), d.get("result"))); continue
         tags = ";".join(t["tag"] for t in d.get("tags", []))
         line = "%s %s: %s, %.1f MB, visibility %s, tags %s" % (k, d["publishedfileid"], d["title"],
                                                                  int(d.get("file_size", 0)) / 1e6, d.get("visibility"), tags)
         if k in ("zed", "loadouts", "multislot"):
-            want = read(os.path.join(OUT, k + "_page.bbcode"))
+            # (Dec 6 2026, Docs) the page as it is now (ITEMS' page, filled with the ids), not the copy `ids` wrote on
+            # release day: that one is the 1.0 page and has been replaced since (v4 went live Dec 4)
+            want = fill(read(ITEMS[k]["page"]), ids.get("zed"), ids.get("loadouts"))   # (read() strips the ends)
             live = d.get("description", "").replace("\r\n", "\n")
             same = live.startswith(want) or want in live            # the game adds its own foot lines
             (ok if same and d.get("visibility") == 0 else bad)(line + (", page matches" if same else ", PAGE DIFFERS"))
