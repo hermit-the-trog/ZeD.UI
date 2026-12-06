@@ -169,6 +169,28 @@ stays after the press, for ticking boxes); Loadouts' item-card pop-up uses all t
 `ZeD.MapsTab.addExtension`, `ZeD.ItemFactsPanel.register`, `ZeD.ObjectCards.register`. `docs/reference/HOOK_MAP.md`
 lists them with the mods that use them.
 
+### Not promised, but an add-on of ours leans on it: keep it stable
+
+ZeD-GUI: Quick Loot (Dec 6 2026, its own repo `mods/ZeD-QuickLoot`, mod id `ZeDQuickLoot`) calls these. They are not
+part of the promise above, but change one only with a look at Quick Loot first (its sim: `tests/quickloot_sim.lua`).
+
+- `ZeD.ContainerControls.moveItems(p, items, dest)` and `.lootAll(p, src, dest)`: every Take, Take all and Store all.
+- `ZeD.ItemRules.filter(items, dest, p, nil)`: Empty to the floor. `ZeD.SmartAttach.after(p, items)`: after a single Take.
+- `ZeD.EscapeTakers` (it registers `quickLoot`); `ZeD.Input.Focus.menuClosed(win, pn)` and `.getFocusedWindow(pn)`.
+- `ZeD_Window` derived like `ZeD_SeatChooser`: `update`, `onMouseDown` / `onMouseUp`, `titleBarHeight`, `footerHeight`,
+  `getFooterPrompts`, `closeAction`, `setStencilRect` / `clearStencilRect`.
+- `ZeD.Molecules.drawBand` (spec.lead, spec.buttons, the rects it returns), `.scrollBar`, `.drawEmptyLine`, `.bandH`.
+- `ZeD.Atoms.loadText`, `.truncateText`, `.drawTextRight`, `.drawDividerH`.
+- `ZeD.Focus.mark` (opts `{ win, focused = true, zone }`), `ZeD.Help.set`, `ZeD.playerRect`, `ZeD.windowsFor`,
+  `ZeD.Safe.on("windows")`, `ZeD.padStart`, `ZeD.tr`, `ZeD.trDefaults`.
+- Tokens: `T.px`, `T.rowH`, `T.fontF1` / `F2`, `T.text`, `T.textSec`, `T.textDim`, `T.textOnFocus`, `T.accent`, `T.hover`,
+  `T.danger`, `T.selectionA`, `T.scrollbarW`, `T.sp.sm`.
+- Behavior: the loot page watch acts only while `getPlayerLoot(pn)` is visible (Quick Loot wraps
+  `ISObjectClickHandler.doClick` and hides the page after the game's click shows it); ZeD_CharacterWindow's no-op
+  `ISButtonPrompt.onYPress` takeover (Quick Loot wraps it, and `Focus.held(pn)` stops ZeD's Y tap while its list holds
+  the pad); Open re-shows the loot page with `setNewContainer` and `forceSelectedContainer`, and the watch opens the
+  World window there.
+
 ## The worked example: ZeD-GUI: Loadouts
 
 A separate mod since 1.0 (folder `ZeD-Loadouts`, `id=ZeDLoadouts`, `require=\ZeD_UI`). Its Lua lives in
