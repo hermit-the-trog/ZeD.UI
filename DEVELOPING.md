@@ -146,9 +146,9 @@ how to run it; none is needed to run the mod, only to change its pictures.
 
 ## How a build goes to the Workshop
 
-This is how the betas from 0.3.0-beta12 to 0.3.0-beta21c went up, as updates of the
-beta item. Version 1.0 went up a different way, and builds for the Unstable item now
-go up with `send_unstable.py` (both below).
+Builds now go up by "The stable item" and "The Unstable item" below. The numbered
+steps here are how the betas from 0.3.0-beta12 to 0.3.0-beta21c went up, as updates of
+the beta item; version 1.0 went up a different way (also below).
 `ZeDUI/tools/release/RELEASE_CHECKLIST.md` is the older, longer list, kept as the
 betas' history; where the two differ, follow this page.
 
@@ -159,7 +159,7 @@ betas' history; where the two differ, follow this page.
 2. Write the change note (`ZeDUI/workshop/tester_changenote_<version>.txt`, what
    changed since the last upload) and the page
    (`ZeDUI/workshop/tester_description_<version>.bbcode`, started from the last
-   one). Steam refuses a page over 8,000 characters.
+   one). Steam refuses a page over 8,000 bytes; the release tools stop at 7,940.
 3. Run the release test at both sizes (above): all PASS. Commit everything that
    should go up; the stage script copies files as they are on disk.
 4. Stage. `pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -DryRun` lists what
@@ -241,20 +241,54 @@ the ZeD-MultiSlot repository's `workshop/description.bbcode`; ZeD-GUI's discussi
 threads in `ZeDUI/workshop/steam_threads_1.0/`; and the Unstable item's page
 `ZeDUI/workshop/unstable_1.0.bbcode`.
 
+### The stable item
+
+Updates to the stable item, 3848838351, go up with `ZeDUI/tools/release/send_stable.py`.
+The first was 1.0.17 on Dec 3 2026. Since Dec 5 every stable build also goes to the
+Unstable item under the same number, so Unstable is never behind stable (Hermit); a
+build may go to Unstable alone. Hermit sets the stable item's title on Steam himself
+(since Dec 4, "ZeD-GUI - UI Overhaul [42.22 & 42.23]"), and `send_stable.py` doesn't
+send one.
+
+1. Write the change note, `ZeDUI/workshop/changenote_<version>.txt`, with no double
+   quotes. Hermit approves it.
+2. Freeze the code. QA runs one final test on it (the release test at 4K and at
+   1280x800, and the checks for what is new): blockers only, no fix-retest loops.
+3. Stage from the main checkout: `pwsh -File ZeDUI/tools/release/stage_workshop.ps1
+   -ItemFolder ZeD-GUI -Version <version>` (and `-ItemFolder ZeD-GUI-Unstable` when
+   Unstable gets the same build).
+4. `py ZeDUI/tools/release/send_stable.py <change note file> <version>` prints the plan:
+   the staged files and the page `ZeDUI/workshop/description_1.0_v4.bbcode` with the
+   Version line set. It stops on a version that isn't numbers and dots, a staged
+   `mod.info` with another version, or a page over 7,940 bytes. With `--go`, on Hermit's
+   own go and with the game and Steam closed, it sends through SteamCMD. Send Unstable
+   the same way (below), with one Steam shutdown for both.
+5. Afterwards: check the live page against `description_1.0_v4.bbcode` (on Dec 6 2026
+   `release_1_0.py verify` still compared it with the 1.0 copy in the untracked
+   `ZeDUI/workshop/release_1_0/zed_page.bbcode` and said PAGE DIFFERS, and it reads the
+   Unlisted item as hidden); remove the staged `Contents`; tag the commit
+   `v<version>` and push the tag; set `42/mod.info`'s `modversion=` to the next number.
+
+`py ZeDUI/tools/release/send_page_stable.py` sends only the stable page text (no files,
+cover, title or change note), with the same byte and double-quote checks; `--go` on
+Hermit's go. Just after a send, Steam's page can read "marked as hidden" for a minute:
+check Steam's public record (visibility 0 is public) before worrying.
+
 ### The Unstable item
 
 Builds for ZeD-GUI [UNSTABLE] (3824968485) go up with
 `ZeDUI/tools/release/send_unstable.py`. The first was 1.0.11, the build for the game's
-42.23 Pre-Release, on Nov 30 2026 (tag `v1.0.1-unstable1`, 6af28e5ea).
+42.23 Pre-Release, on Nov 30 2026 (tag `v1.0.1-unstable1`, 6af28e5ea). Hermit made the
+item Unlisted on Dec 4 2026: it doesn't show in Workshop searches, and Steam's public
+record no longer lists it, so check it in the signed-in Steam app.
 
 A version is numbers and dots only, such as 1.0.14, never words like "1.0.1 Unstable 3"
 (Hermit, Dec 1 2026). The same number goes in `-Version`, the change note's name and
 first line, the tag (`v1.0.14`) and the item's title, ZeD-GUI [UNSTABLE] [v<version>],
 which `send_unstable.py` builds from the version. The first three Unstable builds, sent as
 "1.0.1 Unstable 1" to "3", are 1.0.11 to 1.0.13 (Hermit); their tags
-`v1.0.1-unstable1` to `v1.0.1-unstable3` stay as they are. The stable item's title is
-ZeD-GUI [STABLE] [v1.0]. `ZeDUI/tools/release/retitle.py` changes only the two titles
-(no files, page or cover).
+`v1.0.1-unstable1` to `v1.0.1-unstable3` stay as they are. `ZeDUI/tools/release/retitle.py`
+changes only titles (no files, page or cover); the stable title is Hermit's (above).
 
 1. Write the change note, `ZeDUI/workshop/changenote_unstable_<version>.txt`, with no
    double quotes (SteamCMD cuts the text at one; use single quotes), and
@@ -263,14 +297,16 @@ ZeD-GUI [STABLE] [v1.0]. `ZeDUI/tools/release/retitle.py` changes only the two t
 2. QA runs the release test; commit everything that should go up.
 3. Stage: `pwsh -File ZeDUI/tools/release/stage_workshop.ps1 -ItemFolder
    ZeD-GUI-Unstable -Version <version>` fills `Zomboid/Workshop/ZeD-GUI-Unstable/Contents`.
-   `-Version` stamps `modversion=` in the staged `mod.info` only; the repository's
-   `42/mod.info` keeps the release version (1.0.0).
+   `-Version` stamps `modversion=` in the staged `mod.info`; the repository's
+   `42/mod.info` already reads the build being made (the next number is set after each
+   send).
 4. `py ZeDUI/tools/release/send_unstable.py <change note file> <version>` prints the
    plan; with `--go`, and the game and Steam closed, it sends the staged files, the
    UNSTABLE animated cover, the Unstable page with its link to 1.0 filled in, the title
-   with the version, the change note and visibility 0, Public, through SteamCMD. A
+   with the version, the change note and visibility 3, Unlisted, through SteamCMD. A
    version that isn't numbers and dots stops it.
-5. Afterwards: `release_1_0.py verify` should read the item Public; move the stage out
+5. Afterwards: check the item in the signed-in Steam app (`verify` reads an Unlisted
+   item as hidden); move the stage out
    of `Zomboid/Workshop` (the game lists anything there as a mod, and QA's runner
    won't start while it is there); tag the commit `v<version>` and push the tag.
 

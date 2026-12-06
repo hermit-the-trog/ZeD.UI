@@ -1,37 +1,82 @@
 # ZeD-GUI: STATE
 
-One page. What is true right now. Rewritten at every closeout, never appended to. Last rewritten Nov 30 2026 by the
-docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
+One page. What is true right now. Rewritten at every closeout, never appended to. Last rewritten Nov 30 2026 and brought
+up to date Dec 6 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
 Lines marked [check] could not be confirmed from those sources.
 
 History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.txt`), `ZeDUI/PUNCH_LIST.md`,
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
 (through S122).
 
-**Version:** 1.0.0, released Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.0.0` and
-`name=ZeD-GUI`. The corkboard note reads V1.0 / PLEASE / HELP / TRANSLATE (9a55f1622, Hermit, Nov 28).
-**Live on the Workshop, all Public since Nov 30 2026** (`release_1_0.py verify` matches all four, Build):
-- ZeD-GUI [STABLE] [v1.0]: item 3848838351, https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351.
-  README links here.
-- ZeD-GUI [UNSTABLE] [v1.0.15]: the old beta item, 3824968485. It now carries 1.0.15 (below), and has its own
+**Version:** stable 1.0.21 (tag `v1.0.21`, Dec 5 2026) and Unstable 1.0.22 (tag `v1.0.22`, Dec 5). 1.0.0 was released
+Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.0.23`, the next build, and `name=ZeD-GUI`;
+the corkboard's heading reads the version from it. The corkboard note was last changed Dec 4 (Lifestyle on top,
+ff6cd7cd7).
+**Live on the Workshop** (checked on Steam Dec 6 2026):
+- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.0.21, 156 subscribers.
+  https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
+  Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
+  `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
+  an Add-ons row and links to the three collections, about 7,700 of the 7,940 bytes the tools allow.
+- ZeD-GUI [UNSTABLE] [v1.0.22]: the old beta item, 3824968485. Hermit made it Unlisted on Dec 4: it doesn't show in
+  Workshop searches, and Steam's public record no longer lists it, so check it in the signed-in Steam app. It has its own
   animated cover with the UNSTABLE tape (`ZeDUI/workshop/thumbnail/unstable_cover.py`, bcee2bbc5) and its short page
-  (`ZeDUI/workshop/unstable_1.0.bbcode`), which links to 1.0. Players can subscribe to both but turn on only one in a
-  playthrough. From the week after 1.0, new betas go here first (Hermit, Nov 30).
+  (`ZeDUI/workshop/unstable_1.0.bbcode`). Players can subscribe to both but turn on only one in a playthrough. Since
+  Dec 5 every stable build also goes to Unstable under the same number, so Unstable is never behind stable (Hermit:
+  "I want to keep unstable either the same or ahead").
 - ZeD-GUI: Loadouts 1.0.0: item 3848812318. Its own folder, `Zomboid/mods/ZeD-Loadouts`; public repository
   https://github.com/hermit-the-trog/ZeD-Loadouts, branch master, tag v1.0.0.
 - ZeD-GUI: Multi-Slot 1.0.0: item 3841153250, [BETA] dropped. Public repository
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
-**Game:** Build 42.22.2 (3d39148846), the build every QA report since mid-November names. `versionMin=42.17.0`. Main
-also runs on the Pre-Release 42.23.0 RC1 (below).
-**Last change on main:** Dec 2 2026, Unstable 1.0.15 sent on Hermit's go (tag `v1.0.15`, 92a86d452); 1.0.14 and Lua
-Console 93 1.0.1 went live earlier the same day (below).
+**Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release; QA has tested on 42.23 RC2 since Dec 4 (5cc3304f4)
+and checked 42.22.2 on Dec 3. `versionMin=42.17.0`. What 42.23 changes for mods is below.
+- The three collections, all public since Dec 4 2026 on Hermit's go: ZeD-GUI Supported Mods (3850910391, 42 items:
+  every mod with a ZeD ModSupport file plus the libraries they need), ZeD-GUI and add-ons (3850913080: ZeD-GUI,
+  Loadouts, Multi-Slot and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
+  top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
+  `ZeDUI/workshop/thumbnail/collections/`.
+**Last change on main:** Dec 6 2026, a click in the game world rolls up the windows (punch 296, fb505ffa5), on top of
+the performance mode (punch 292). Neither is uploaded (below).
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
-to 1.0.13; 1.0.14 is the first sent under its number, and the next Unstable build is 1.0.16. The older sections below
-keep the names those builds were sent under.
-**Next:** Roadworthy (RealisticDrivingOverhaul, Workshop 3828608843) is the next mod to get full support, after 1.0.15
-(punch list 281, Hermit Dec 2).
+to 1.0.13; from 1.0.14 each build is sent under its own number. The next build is 1.0.23. The older sections below keep
+the names those builds were sent under.
 
-## 1.0.15, on the Unstable item since Dec 2
+## On main since 1.0.22, not uploaded
+
+- Punch 292, a performance mode (c32fcc9f3, 9e97dabee): the reads that ran every frame are on a clock for everyone,
+  and ZeD setup has Performance mode, Off, On or Strong. QA measures next.
+- Punch 296, a click in the game world rolls up the windows (fb505ffa5, a player's request on the Workshop). QA checks
+  next.
+- Open: 291 (the belt hint's key label too small at 1280x800) and 295 (QA's small notes from the 1.0.21 checks).
+
+## Stable and Unstable, 1.0.16 to 1.0.22 (Dec 2 to Dec 5)
+
+Each sent on Hermit's own go; the change notes are in `ZeDUI/workshop/`. Stable goes up with `send_stable.py`,
+Unstable with `send_unstable.py` (DEVELOPING.md).
+- Unstable 1.0.16, Dec 2 (tag on dd077df56): Roadworthy support (punch 281): its driving tips as ZeD's balloon, its
+  parts named in Mechanics, a spot for every part on the car drawing. Hermit then paused Unstable for deeper testing
+  until a stable build was ready; Roadworthy's finish (the pumps, the small parts at 1x) went to main in c2acc902c.
+- Stable 1.0.17, Dec 3 (code 3917e3fdf, tag on 633f6d500): the first stable update. Everything from Unstable 1.0.11
+  to 1.0.16, tested: the 42.23 work, In Memoriam, the worn and held strip, error colors, close boxes, and support for
+  This Is Your Life, KillCount, WorldMap Name Symbols and Roadworthy. QA's overnight run had no blockers: the release
+  test 16 of 16 in each of five setups. The page's 42.23 RC row went to Yes. QA's 42.22.2 run then found no ZeD faults,
+  and 1.0.17 was closed (b706bc93e).
+- Unstable 1.0.18, Dec 4 (tag on 599f6cfc4): Lifestyle: Hobbies (Workshop 3403870858) in ZeD's own windows (punch
+  283, 284): its moodles, notes, Ambitions, Beauty, the desk's Lifestyle folder, playlists, the workbench and the DJ
+  deck; and the HUD fades when left alone (punch 285). QA's final test: no blockers
+  (`ZeDUI/qa/regression/2026-12-04_1018_final.md`).
+- Unstable 1.0.19, Dec 4 (tag on 437019e43): the DJ deck as ZeD's own 1993 DJ booth (punch 287, 288) and no stripes on
+  the desk's screens (286). QA's final test passed all 18 runs.
+- Stable and Unstable 1.0.20, Dec 5 (tag on c8530899c): Unstable 1.0.18 and 1.0.19 on stable, with the drag and Deck
+  wagon fixes (282, 289). QA's stress run: no blockers (`2026-12-05_1020_stress_summary.md`).
+- Stable and Unstable 1.0.21, Dec 5 (code 590dd0f83, tag on 7d97135b8): fixes from Lark's hosted-server report (punch
+  293: the right-click heading error, Escape after safe mode off, check marks in right-click menus), the game's admin
+  map tools on ZeD's map, and a right press that cancels a drag only cancels it (290). QA's release pass: no blockers
+  (`2026-12-05_1021_release_pass.md`).
+- Unstable 1.0.22, Dec 5 (tag on f4da4bb74): Loot Tracker support (punch 294, QA passed it twice). Stable stays at
+  1.0.21.
+
+## 1.0.15, Unstable, Dec 2
 
 Sent Dec 2 2026 to ZeD-GUI [UNSTABLE] (3824968485) on Hermit's go, with `send_unstable.py` and
 `ZeDUI/workshop/changenote_unstable_1.0.15.txt`. Steam reads it public as "ZeD-GUI [UNSTABLE] [v1.0.15]", 84.8 MB,
@@ -50,7 +95,7 @@ updated Dec 3 00:29 UTC, and `release_1_0.py verify` reads all four items public
 - The Journal's write box hides when it scrolls past the log's top or foot, so it no longer runs under the window's
   foot (9a12e6a5e).
 
-## 1.0.14, on the Unstable item since Dec 2
+## 1.0.14, Unstable, Dec 2
 
 Sent Dec 2 2026 to ZeD-GUI [UNSTABLE] (3824968485) on Hermit's go, with `send_unstable.py` and
 `ZeDUI/workshop/changenote_unstable_1.0.14.txt`. Steam reads it public as "ZeD-GUI [UNSTABLE] [v1.0.14]", 84.8 MB,
@@ -113,7 +158,7 @@ Still saying `Zomboid/Lua` on 42.23: ZeD-GUI's own setup and Mods reset strings 
 view switch in `Atoms.lua`, QABridge, `ZeD_Messages`) still get the game's getFileWriter line on 42.23, also left for
 Build.
 
-## 1.0.1 Unstable 3, on the Unstable item since Dec 1
+## 1.0.1 Unstable 3 (1.0.13), Unstable, Dec 1
 
 Sent Dec 1 to ZeD-GUI [UNSTABLE] (3824968485) with `send_unstable.py` and
 `ZeDUI/workshop/changenote_unstable_1.0.1-u3.txt`. SteamCMD said Success and `release_1_0.py verify` reads all four
@@ -135,7 +180,7 @@ approved (3b4c25e40, QA's findings in d7d670cbe).
   reports mark the script FAIL for one Java exception, which is QA's own: the QA bridge's pcall while the script set up
   its kills, not a ZeD call. Every check passed.
 
-## 1.0.1 Unstable 2, on the Unstable item since Dec 1
+## 1.0.1 Unstable 2 (1.0.12), Unstable, Dec 1
 
 Sent Dec 1 to ZeD-GUI [UNSTABLE] (3824968485) with `send_unstable.py` and
 `ZeDUI/workshop/changenote_unstable_1.0.1-u2.txt` (its double quotes made single, since SteamCMD cuts at them). SteamCMD
@@ -269,9 +314,9 @@ Workshop mods with ZeD in game (Nov 28 to 29; `ZeDUI/qa/audits/2026-11-28_top100
 - `ZeDUI/RELEASE_1.0_READINESS.md`: Build's Nov 17 list of release checks, the screens still vanilla, the trims and the
   open calls, with a Nov 30 status note. Most of its checks and calls have no answer in the repo [check].
 - After 1.0 (project memory): ZeD's own map drawing; ModSupport for Map Legend UI, Authentic Z and Bandits NPC;
-  right-click rows from other mods with no icon; the game's poster on the desk. Roadworthy is the next mod to support
-  (punch list 281). Worn items in their own section (277), Pay your respects (278), KillCount and WorldMap Name Symbols
-  are built and on the Unstable item.
+  right-click rows from other mods with no icon; the game's poster on the desk. Worn items (277), Pay your respects
+  (278), and support for KillCount, WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies and Loot Tracker have all
+  shipped (above).
 
 ## Gamepad model
 

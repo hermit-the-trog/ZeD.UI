@@ -1,59 +1,41 @@
-# Next session handoff (rewritten Nov 30 2026, the day 1.0 went out)
+# Next session handoff (rewritten Nov 30 2026, the day 1.0 went out; brought up to date Dec 6 2026)
 
 Read this first, then STATE.md for what is true now. Earlier versions of this file are in git history.
 
 ## Where things stand
 
-- **1.0 is out, Public since Nov 30 2026:** ZeD-GUI 1.0 on Workshop item 3848838351, ZeD-GUI: Loadouts on 3848812318,
-  ZeD-GUI: Multi-Slot on 3841153250. `release_1_0.py verify` matches all four items; tag v1.0.0 is on all three
-  repositories.
-- **The Unstable channel:** the old beta item, 3824968485, is now "ZeD-GUI [UNSTABLE]" with the same 1.0 build, its
-  own animated cover and a short page that links to 1.0. Players can subscribe to both but turn on only one in a
-  playthrough. New builds go to the Unstable item first, by "The Unstable item" in DEVELOPING.md.
-- **Finished after the release (Nov 30):** the required items are set (Loadouts and Multi-Slot require 3848838351;
-  Multi-Slot no longer requires the Unstable item), and `CHANGELOG_1.0.md` lists every change in 1.0, linked from the
-  1.0 change note.
-- **The 42.23 Pre-Release:** main runs on the game's Pre-Release 42.23.0 RC1 and QA passed it on Nov 30 (eee4aec73).
-  It went to the Unstable item that evening as "1.0.1 Unstable 1" (tag `v1.0.1-unstable1`, `send_unstable.py`); stable
-  1.0 stays as released for 42.22. What 42.23 refuses to mods, ZeD's
-  answers (`ZeD.Compat` in `shared/ZeD/GameCompat.lua`, `ZeD.SaveAccess` in `client/ZeD/ZeD_SaveAccess.lua`) and the
-  known limits are in STATE.md.
-- **1.0.12 (sent as 1.0.1 Unstable 2), Dec 1:** on the Unstable item (tag `v1.0.1-unstable2`, 882eccbd0), with punch list 269, 273 to 277,
-  279 and 280 and the 42.23 Files tab, listed in STATE.md. QA passed it on 34c3b1ca4 and on f1bef9696; verify reads
-  all four items Public and right.
-- **1.0.13 (sent as 1.0.1 Unstable 3), Dec 1, live now as ZeD-GUI [UNSTABLE] [v1.0.13]:** on the Unstable item (tag `v1.0.1-unstable3`, 6faffaee3) with 278, Pay your respects
-  (In Memoriam), built from Hermit's approved mockup and checked by QA on 42.23 (bb8a7bd3e): a button on the death
-  screen and a gravestone app on the desk, the reports kept outside the save. Details in STATE.md.
-- **1.0.14, Dec 2, live now as ZeD-GUI [UNSTABLE] [v1.0.14]:** on the Unstable item (tag `v1.0.14`, 4b9c27c29), the
-  first build sent under a plain number. It adds This Is Your Life support in ZeD's parts (the mod's new-character
-  pages full screen over the desk in the mod's layout and art, its Survivor Journal as a ZeD book, its voice lines in
-  ZeD's speech bubble), close boxes on every pop-out, cleaner right-click menus with Enter Vehicle and Vehicle
-  Mechanics on a car, and the Looks rows fix. QA's full run before it passed. Details in STATE.md.
-- **1.0.15, Dec 2, live now as ZeD-GUI [UNSTABLE] [v1.0.15]:** on the Unstable item (tag `v1.0.15`, 92a86d452) with
-  KillCount support (the Journal's Zombies Killed list reads the mod's counts), WorldMap Name Symbols support (its
-  place names on ZeD's map) and the Journal write box fix. Details in STATE.md.
-- **Lua Console 93 1.0.1, live since Dec 2** (tag `lc93-v1.0.1`, 087f98cfe, Workshop 3839217454): on 42.23 its help
-  and messages name `Zomboid/mod_storage/luaconsole93`; new page and gallery. Details in STATE.md.
+- **Stable is 1.0.21** on Workshop item 3848838351, public, titled "ZeD-GUI - UI Overhaul [42.22 & 42.23]" (Hermit's
+  title, Dec 4). It runs on 42.22 and on the 42.23 Pre-Release. Stable updates go up with `send_stable.py`, page-only
+  changes with `send_page_stable.py` (DEVELOPING.md, "The stable item").
+- **Unstable is 1.0.22** on 3824968485, "ZeD-GUI [UNSTABLE] [v1.0.22]", Unlisted since Dec 4 (Hermit). Every stable
+  build also goes to Unstable under the same number; Unstable may be ahead, never behind (Hermit, Dec 5).
+- **Shipped since 1.0:** 1.0.11 to 1.0.16 on Unstable, then stable 1.0.17 (Dec 3) with all of it; 1.0.18 and 1.0.19
+  on Unstable (Lifestyle: Hobbies in ZeD's windows, the HUD fade, the DJ booth); 1.0.20 and 1.0.21 on both (Dec 5);
+  1.0.22 on Unstable (Loot Tracker). ZeD supports This Is Your Life, KillCount, WorldMap Name Symbols, Roadworthy,
+  Lifestyle: Hobbies and Loot Tracker. Each build is listed in STATE.md.
+- **Add-ons:** ZeD-GUI: Loadouts (3848812318) and ZeD-GUI: Multi-Slot (3841153250) are still 1.0, public.
+- **Lua Console 93 1.0.1** is live since Dec 2 (tag `lc93-v1.0.1`, Workshop 3839217454).
+- **Collections**, public since Dec 4: ZeD-GUI Supported Mods (3850910391), ZeD-GUI and add-ons (3850913080) and Tested
+  with ZeD-GUI (3850914061). The stable page links all three.
+- **On main, not uploaded:** the performance mode (punch 292) and a click in the game world rolling up the windows
+  (punch 296). `42/mod.info` reads 1.0.23, the next build.
 
 ## What comes next
 
-- Roadworthy (Workshop 3828608843) is the next mod to get full support (punch list 281, Hermit Dec 2).
-- The next Unstable build is 1.0.16 (`send_unstable.py <note> 1.0.16`). A version is numbers and dots only; the builds
-  sent as "1.0.1 Unstable 1" to "3" are 1.0.11 to 1.0.13 (DEVELOPING.md, "The Unstable item").
-- Later builds for the Unstable item (3824968485) go up by "The Unstable item" in DEVELOPING.md, once Hermit approves
-  the change note and gives the go.
-- When Hermit edits a page on Steam, copy his text into the page file so `release_1_0.py verify` keeps matching (his
-  Nov 30 edit to the 1.0 page's compatibility line is in `description_1.0_v3.bbcode`, 4dc0c78ca).
+- QA measures the performance mode (292) and checks 296. Still open: 291 and 295.
+- The next build is 1.0.23. Uploads go only on Hermit's own go, after QA's one final test on the frozen code (no
+  fix-retest loops).
+- When Hermit edits a page on Steam, copy his text into the page file (stable: `description_1.0_v4.bbcode`) so
+  `release_1_0.py verify` keeps matching. The stable page is close to the 7,940-byte limit the tools allow.
 - Waiting on The Indie Stone: Hermit posted the 42.23 question (`ZeDUI/workshop/tis_question_42_23_saves.txt`) on the
-  Project Zomboid Discord, and another mod author raised Mod Storage and getModFileWriter in #mod_development the same
-  day. Their answer bears on punch list 275 (a chat color picked in ZeD's chat isn't kept on 42.23) and on how ZeD's
-  Load screen works on 42.23.
+  Project Zomboid Discord. Their answer bears on punch list 275 and on how ZeD's Load screen works on 42.23.
 - After-1.0 work in the project memory: ZeD's own map drawing; ModSupport for Map Legend UI, Authentic Z and Bandits
-  NPC; right-click rows from other mods with no icon; the game's poster on the desk.
+  NPC; right-click rows from other mods with no icon; the game's poster on the desk; a trailer and moving gallery pages
+  (Hermit, Dec 4).
 - The open calls in `ZeDUI/RELEASE_1.0_READINESS.md` part 4 (the version watermark, growing seasons, the FPS overlay,
   the multiplayer leftovers, the trims, split screen) have no answer in the repo.
-- How 1.0 went up is in `ZeDUI/tools/release/RELEASE_1_0_MAP.md`, with the rehearsal's lessons; DEVELOPING.md,
-  "How a build goes to the Workshop", has the beta steps and the 1.0 route.
+- How 1.0 went up is in `ZeDUI/tools/release/RELEASE_1_0_MAP.md`; DEVELOPING.md, "How a build goes to the Workshop",
+  has the stable and Unstable steps.
 
 ## The sessions
 
