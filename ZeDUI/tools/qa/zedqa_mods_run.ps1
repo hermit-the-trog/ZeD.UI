@@ -21,7 +21,8 @@ param(
     [switch]$ZeDFirst,
     [switch]$NoZeD,     # (Nov 8 2026) no ZeD_UI in the list: the ZeD-off baseline (put ZeDQAShim in the list so the bridge runs)
     [int]$Width = 0,    # (Nov 2 2026) windowed only: passed to zedqa_run.ps1 (1280x800 the Deck, 1280x720)
-    [int]$Height = 0
+    [int]$Height = 0,
+    [switch]$KeepOpen   # (Dec 5 2026, QA) passed on: the game stays open for checks by hand; close it, then put ZeD-QA back from the copy as the message says
 )
 $ErrorActionPreference = "Stop"
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -46,6 +47,7 @@ try {
     $a = @{ Mode = $Mode; Report = $Report }
     if ($Manifest) { $a.Manifest = $Manifest }
     if ($Width -gt 0) { $a.Width = $Width; $a.Height = $Height }
+    if ($KeepOpen) { $a.KeepOpen = $true }
     # (Nov 17 2026, the director: the vanilla baseline is taken at the vanilla game's default font setting, 6 "Scale with
     # window height", not the 19px every ZeD run pins)
     $fontWas = $env:ZEDQA_FONTSIZE
