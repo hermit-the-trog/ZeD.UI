@@ -660,7 +660,10 @@ function B.meter(item, where)
     end
     local IM = ZeD.ItemMeter
     if IM and IM.of then
-        local kind, f = IM.of(item)
+        -- (kept a quarter second, as the lists' bars are: IM.ofStack; about seven game calls a box a frame before.
+        -- Dec 6 2026, punch 292)
+        local kind, f
+        if IM.ofStack then kind, f = IM.ofStack(item, nil) else kind, f = IM.of(item) end
         if kind == "fluid" or kind == "uses" then return f, kind end
         if kind == "cond" then return f, nil end
         return nil
@@ -1647,9 +1650,20 @@ local function blockShadow(p, x, y, w, h, round)
 end
 -- a white block's one-unit edge (the ink, or c): T.hair one-pixel borders, nested, as frameBox drew its lines. The
 -- belt draws every frame, so this is one Java call a pixel of the edge's width where ZeD.Atoms.frame makes four
+-- (Dec 6 2026, punch 292: a drawRectBorder is four Java calls itself, so at 4K, two pixels wide, that was eight;
+-- an edge wider than a pixel is now four rects of its width, the same pixels)
 local function inkEdge(p, x, y, w, h, c)
     c = c or INK
-    for i = 0, ZeD.T.hair - 1 do p:drawRectBorder(x + i, y + i, w - 2 * i, h - 2 * i, c.a or 1, c.r, c.g, c.b) end
+    local t = ZeD.T.hair
+    if t > 1 and w > 2 * t and h > 2 * t then
+        local a = c.a or 1
+        p:drawRect(x, y, w, t, a, c.r, c.g, c.b)
+        p:drawRect(x, y + h - t, w, t, a, c.r, c.g, c.b)
+        p:drawRect(x, y + t, t, h - 2 * t, a, c.r, c.g, c.b)
+        p:drawRect(x + w - t, y + t, t, h - 2 * t, a, c.r, c.g, c.b)
+        return
+    end
+    for i = 0, t - 1 do p:drawRectBorder(x + i, y + i, w - 2 * i, h - 2 * i, c.a or 1, c.r, c.g, c.b) end
 end
 -- the part of a round shape inside (rx, ry, rw, rh) of its box: the same picture, cut (or its rows, cut)
 local function roundDrawPart(p, x, y, e, a, c, rx, ry, rw, rh)

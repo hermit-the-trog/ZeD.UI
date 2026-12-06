@@ -291,6 +291,50 @@ function ZeD.Atoms.lineJo(panel)
     return panel.javaObject
 end
 
+-- Dots in a staircase, one textured draw (stair.png, make_line_tex.py): the staircase (u, D) is dots u px square,
+-- dot s (0 .. steps, steps = floor(D / u)) at (ox + floor(D s / steps), oy + D - ceil(D s / steps)), rising to the
+-- right; mirror: at (ox + D - floor(D s / steps), same y), falling to the right. Draws dots sA to sB (a run of them:
+-- the picture cut round those dots; dots stand at least u apart both ways, so the cut holds no other). The grow box's
+-- ridges and the close box's X were a rect a dot, about forty a window a frame (Dec 6 2026, punch 292: cheaper to
+-- draw). Returns false when it cannot (no texture, a size off the sheet, a panel whose rects are its own): the
+-- caller draws its rects as before.
+local STAIR_CELL, STAIR_U = 48, 4
+local floor, ceil = math.floor, math.ceil
+function ZeD.Atoms.stairDots(panel, ox, oy, u, D, mirror, sA, sB, a, r, g, b)
+    if not (u >= 1 and u <= STAIR_U and u == floor(u) and D >= u and D + u <= STAIR_CELL and D == floor(D)) then return false end
+    local jo = ZeD.Atoms.lineJo(panel)
+    local tex = jo and ZeD.Atoms.lineTex("stair")
+    if not tex then return false end
+    if sA > sB then return true end
+    local steps = floor(D / u)
+    local xa, xb = floor(D * sA / steps), floor(D * sB / steps)
+    local ya, yb = D - ceil(D * sA / steps), D - ceil(D * sB / steps)
+    local x0, x1
+    if mirror then x0, x1 = D - xb, D - xa + u else x0, x1 = xa, xb + u end
+    local w, h = x1 - x0, ya + u - yb
+    local col = ((mirror and STAIR_U or 0) + u - 1) * STAIR_CELL
+    jo:DrawSubTextureRGBA(tex, col + x0, (D - 1) * STAIR_CELL + yb, w, h, ox + x0, oy + yb, w, h, r, g, b, a)
+    return true
+end
+
+-- Rows sh px tall across x .. x + w, at y0, y0 + pitch, ... up to y1 (as `for y = y0, y1, pitch`): one textured
+-- draw (seg_v.png) where the rows fit the sheet, else a rect a row. The window title bar's stripes (Dec 6 2026).
+function ZeD.Atoms.hStripes(panel, x, w, y0, y1, pitch, sh, a, r, g, b)
+    if w <= 0 or pitch <= 0 or y1 < y0 then return end
+    local n = floor((y1 - y0) / pitch) + 1
+    local gap = pitch - sh
+    local H = (n - 1) * pitch + sh
+    if sh >= 1 and sh <= 4 and sh == floor(sh) and gap >= 1 and gap <= 64 and gap == floor(gap) and H <= 1024 then
+        local jo = ZeD.Atoms.lineJo(panel)
+        local tex = jo and ZeD.Atoms.lineTex("seg_v")
+        if tex then
+            jo:DrawSubTextureRGBA(tex, (sh - 1) * 64 + gap - 1, 0, 1, H, x, y0, w, H, r, g, b, a)
+            return
+        end
+    end
+    for k = 0, n - 1 do panel:drawRect(x, y0 + k * pitch, w, sh, a, r, g, b) end
+end
+
 -- each size's row in chev.png: the four arrows (right, left, down, up) side by side, s + 1 apart
 local CHEV_MAX = 40
 local _chevY = {}
@@ -432,17 +476,34 @@ function ZeD.Atoms.drawResizeRidges(panel, x, y, size)
         local y2 = y + size - T.px(4) - offset
         local steps = math.floor(math.max(math.abs(x2 - x1), math.abs(y2 - y1)) / u)
         if steps > 0 then
-            for s = 0, steps do
-                local px = x1 + math.floor((x2 - x1) * s / steps)
-                local py = y1 + math.floor((y2 - y1) * s / steps)
-                panel:drawRect(px, py, u, u, T.ridgeLightA, lt.r, lt.g, lt.b)
+            -- (each line as one textured draw where it can: stairDots, the same dots)
+            local D = x2 - x1
+            local even = D == y1 - y2
+            if not (even and ZeD.Atoms.stairDots(panel, x1, y1 - D, u, D, false, 0, steps, T.ridgeLightA, lt.r, lt.g, lt.b)) then
+                for s = 0, steps do
+                    local px = x1 + math.floor((x2 - x1) * s / steps)
+                    local py = y1 + math.floor((y2 - y1) * s / steps)
+                    panel:drawRect(px, py, u, u, T.ridgeLightA, lt.r, lt.g, lt.b)
+                end
             end
-            -- Shadow line (1px offset)
+            -- Shadow line (1px offset): the dots inside the box, a run of them
+            local lo, hi, run = nil, nil, true
             for s = 0, steps do
                 local px = x1 + math.floor((x2 - x1) * s / steps) + u
                 local py = y1 + math.floor((y2 - y1) * s / steps) + u
                 if px < x + size - u and py < y + size - u then
-                    panel:drawRect(px, py, u, u, T.ridgeDarkA, dk.r, dk.g, dk.b)
+                    if hi and hi < s - 1 then run = false end
+                    lo = lo or s
+                    hi = s
+                end
+            end
+            if lo and not (even and run and ZeD.Atoms.stairDots(panel, x1 + u, y1 - D + u, u, D, false, lo, hi, T.ridgeDarkA, dk.r, dk.g, dk.b)) then
+                for s = 0, steps do
+                    local px = x1 + math.floor((x2 - x1) * s / steps) + u
+                    local py = y1 + math.floor((y2 - y1) * s / steps) + u
+                    if px < x + size - u and py < y + size - u then
+                        panel:drawRect(px, py, u, u, T.ridgeDarkA, dk.r, dk.g, dk.b)
+                    end
                 end
             end
         end
@@ -483,6 +544,14 @@ function ZeD.Atoms.drawCloseBox(panel, x, y, size, hovered)
     local tc = T.textDim
     -- strokes are 1 design px (u); the loop steps one dot at a time so dots don't overlap
     local u = T.px(1)
+    -- (the two strokes as one textured draw each where they can: stairDots, the same dots; Dec 6 2026)
+    local lim = size - m * 2 - u
+    local n = (lim >= 0) and (math.floor(lim / u) + 1) or 0
+    local D = (n - 1) * u
+    if n >= 2 and ZeD.Atoms.stairDots(panel, x + m, y + m, u, D, true, 0, n - 1, tc.a, tc.r, tc.g, tc.b) then
+        ZeD.Atoms.stairDots(panel, x + m, y + size - m - u - D, u, D, false, 0, n - 1, tc.a, tc.r, tc.g, tc.b)
+        return
+    end
     for i = 0, size - m * 2 - u, u do
         local px = x + m + i
         panel:drawRect(px, y + m + i, u, u, tc.a, tc.r, tc.g, tc.b)

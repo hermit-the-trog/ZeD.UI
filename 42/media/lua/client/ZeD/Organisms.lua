@@ -766,19 +766,22 @@ function ZeD_Window:_drawTitleBar(w, tbH)
         local head = shown or pix
         local k1L, k1R = head and (titleX - tbp) or nil, head and (nameX + tW + tbp) or nil
         local k2L, k2R = statL and (statL - tbp) or nil, statL and (right + tbp) or nil
-        local sh = T.px(1)
-        for sy = T.px(2), tbH - T.px(2), T.px(4) do
-            local x0 = 0
-            if k1L then
-                if k1L > x0 then self:drawRect(x0, sy, k1L - x0, sh, st.a, st.r, st.g, st.b) end
-                x0 = k1R
-            end
-            if k2L then
-                if k2L > x0 then self:drawRect(x0, sy, k2L - x0, sh, st.a, st.r, st.g, st.b) end
-                if k2R > x0 then x0 = k2R end
-            end
-            if w > x0 then self:drawRect(x0, sy, w - x0, sh, st.a, st.r, st.g, st.b) end
+        -- (the runs between the gaps are the same on every row: each run's rows as one draw, ZeD.Atoms.hStripes;
+        -- Dec 6 2026, punch 292: fifteen rects a title bar were three draws)
+        local sh, sy0, sy1, pitch = T.px(1), T.px(2), tbH - T.px(2), T.px(4)
+        local HS = ZeD.Atoms.hStripes or function(p, sx, sw, a0, a1, pt, h1, a, r, g, b)
+            for sy = a0, a1, pt do p:drawRect(sx, sy, sw, h1, a, r, g, b) end
         end
+        local x0 = 0
+        if k1L then
+            if k1L > x0 then HS(self, x0, k1L - x0, sy0, sy1, pitch, sh, st.a, st.r, st.g, st.b) end
+            x0 = k1R
+        end
+        if k2L then
+            if k2L > x0 then HS(self, x0, k2L - x0, sy0, sy1, pitch, sh, st.a, st.r, st.g, st.b) end
+            if k2R > x0 then x0 = k2R end
+        end
+        if w > x0 then HS(self, x0, w - x0, sy0, sy1, pitch, sh, st.a, st.r, st.g, st.b) end
     end
 
     if pix and ZeD_Window.pixelLit(self._titleMarkBlink) then
@@ -1098,6 +1101,29 @@ local function drawRidges(p, x, y, size, lt, la, mirror)
         local x2 = x + size - T.px(2)
         local y2 = y + size - T.px(4) - off
         local steps = math.floor(math.max(math.abs(x2 - x1), math.abs(y2 - y1)) / u)
+        -- (each line as one textured draw where it can, ZeD.Atoms.stairDots: the light dots, then the shadow's, the
+        -- run of them inside the box; the two share a pixel only where a mirrored shadow dot lies on the light dot
+        -- before it, and there the light was drawn first either way. Dec 6 2026, punch 292)
+        local D = x2 - x1
+        local lo, hi, run = nil, nil, true
+        if steps > 0 and D == y1 - y2 then
+            for s = 0, steps do
+                local px = x1 + math.floor((x2 - x1) * s / steps)
+                if mirror then px = 2 * x + size - px - u end
+                local sx, sy = px + u, y1 + math.floor((y2 - y1) * s / steps) + u
+                if sx > x and sx < x + size - u and sy < y + size - u then
+                    if hi and hi < s - 1 then run = false end
+                    lo = lo or s
+                    hi = s
+                end
+            end
+            local ox = mirror and (2 * x + size - x1 - u - D) or x1
+            local A = ZeD.Atoms
+            if run and A.stairDots and A.stairDots(p, ox, y1 - D, u, D, mirror, 0, steps, la, lt.r, lt.g, lt.b) then
+                if lo then A.stairDots(p, ox + u, y1 - D + u, u, D, mirror, lo, hi, da, dk.r, dk.g, dk.b) end
+                steps = 0   -- (drawn)
+            end
+        end
         if steps > 0 then
             for s = 0, steps do
                 local px = x1 + math.floor((x2 - x1) * s / steps)

@@ -11,6 +11,16 @@ them with the colour and alpha the rects had, at 1:1 (nearest filtering), so the
                                            (gap - 1) * 64 + (cell - 1): gap px lit, cell px clear, repeated;
                                            read back and checked against that rule (the sim works its pixels
                                            out by the rule, so it is not in the dump)
+  42/media/textures/ZeD/lines/seg_v.png    256 x 1024: seg.png turned upright, column (gap - 1) * 64 + (cell - 1):
+                                           gap px lit, cell px clear, repeated downwards (stripes: rows of gap px,
+                                           cell px apart; the window title bar's, AtomExtensions' hStripes)
+  42/media/textures/ZeD/lines/stair.png    384 x 2256: the dot staircases of the grow box's ridges and the close
+                                           box's X (AtomExtensions' stairDots), 48 x 48 cells: the cell at column
+                                           u - 1 (u from 1 to 4, a dot u px square), row D - 1 (D from u to 48 - u)
+                                           holds the dots s = 0 .. steps (steps = D // u) at x = floor(D s / steps),
+                                           y = D - ceil(D s / steps), rising to the right; column 4 + u - 1 the same
+                                           cell mirrored left to right (x = D - floor(D s / steps)). Both read back
+                                           and checked against the rule; the sim works their pixels out by it
   ZeDUI/tools/qa/linetex_pixels.lua        the three other PNGs read back, as runs of lit pixels, for
                                            drawer_tabs_perf_sim's pixel comparison (the game does not read it)
 
@@ -28,7 +38,31 @@ DASH_N, DASH_LEN = 32, 1024
 CHEV_MIN, CHEV_MAX, CHEV_W, CHEV_H = 2, 40, 256, 1024
 SEG_CELL, SEG_GAP, SEG_LEN = 64, 4, 1024
 SEG_ROWS = SEG_CELL * SEG_GAP
+STAIR_CELL, STAIR_U = 48, 4
 WHITE, CLEAR = (255, 255, 255, 255), (0, 0, 0, 0)
+
+
+def stair_dots(u, d):
+    """The staircase (u, D)'s dots, as AtomExtensions' stairDots and the ridges' rects place them: [(x, y)]."""
+    steps = d // u
+    out = []
+    for s in range(steps + 1):
+        fl = (d * s) // steps
+        ce = -((-d * s) // steps)
+        out.append((fl, d - ce))
+    return out
+
+
+def stair_lit(u, d, mirror):
+    """The cell's lit pixels {(x, y)} by the rule."""
+    lit = set()
+    for (x, y) in stair_dots(u, d):
+        if mirror:
+            x = d - x
+        for i in range(u):
+            for j in range(u):
+                lit.add((x + i, y + j))
+    return lit
 
 
 def arrow_offsets(s):
@@ -91,6 +125,45 @@ def main():
             row = (g - 1) * SEG_CELL + c - 1
             for i in range(SEG_LEN):
                 assert (back[i, row][3] > 0) == (i % (c + g) < g), ("seg", c, g, i)
+    # seg.png upright: column (gap - 1) * 64 + (cell - 1), gap px lit, cell px clear, repeated downwards
+    sv = Image.new("RGBA", (SEG_ROWS, SEG_LEN), CLEAR)
+    for g in range(1, SEG_GAP + 1):
+        for c in range(1, SEG_CELL + 1):
+            col = (g - 1) * SEG_CELL + c - 1
+            for i in range(SEG_LEN):
+                if i % (c + g) < g:
+                    sv.putpixel((col, i), WHITE)
+    sv.save(os.path.join(OUT, "seg_v.png"), optimize=True)
+    back = Image.open(os.path.join(OUT, "seg_v.png")).convert("RGBA").load()
+    for g in range(1, SEG_GAP + 1):
+        for c in range(1, SEG_CELL + 1):
+            col = (g - 1) * SEG_CELL + c - 1
+            for i in range(SEG_LEN):
+                assert (back[col, i][3] > 0) == (i % (c + g) < g), ("seg_v", c, g, i)
+    # the dot staircases (AtomExtensions' stairDots): cell (u - 1, D - 1), and its mirror at column 4 + u - 1
+    d_max = STAIR_CELL - 1
+    st = Image.new("RGBA", (2 * STAIR_U * STAIR_CELL, d_max * STAIR_CELL), CLEAR)
+    for u in range(1, STAIR_U + 1):
+        for d in range(u, STAIR_CELL - u + 1):
+            for mirror in (False, True):
+                ox = ((STAIR_U if mirror else 0) + u - 1) * STAIR_CELL
+                oy = (d - 1) * STAIR_CELL
+                for (x, y) in stair_lit(u, d, mirror):
+                    assert 0 <= x < STAIR_CELL and 0 <= y < STAIR_CELL
+                    st.putpixel((ox + x, oy + y), WHITE)
+    st.save(os.path.join(OUT, "stair.png"), optimize=True)
+    back = Image.open(os.path.join(OUT, "stair.png")).convert("RGBA")
+    bw, bh = back.size
+    px = back.load()
+    for u in range(1, STAIR_U + 1):
+        for mirror in (False, True):
+            ox = ((STAIR_U if mirror else 0) + u - 1) * STAIR_CELL
+            for d in range(1, d_max + 1):
+                oy = (d - 1) * STAIR_CELL
+                lit = stair_lit(u, d, mirror) if u <= d <= STAIR_CELL - u else set()
+                for y in range(STAIR_CELL):
+                    for x in range(STAIR_CELL):
+                        assert (px[ox + x, oy + y][3] > 0) == ((x, y) in lit), ("stair", u, d, mirror, x, y)
     files = {"dash_h": dh, "dash_v": dv, "chev": ch}
     for name, im in files.items():
         im.save(os.path.join(OUT, name + ".png"), optimize=True)

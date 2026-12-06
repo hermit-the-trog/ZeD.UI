@@ -2330,8 +2330,13 @@ function ZeD.Molecules.drawWindowTitleBar(panel, x, y, w, title, stats, opts)
     -- Stripe lines
     local stripeA = T.stripe.a
     if stripeA > 0 then
-        for sy = y + T.px(2), y + tbH - T.px(2), T.px(4) do
-            panel:drawRect(x, sy, w, T.px(1), stripeA, T.stripe.r, T.stripe.g, T.stripe.b)
+        -- (the rows as one draw where it can: ZeD.Atoms.hStripes, Dec 6 2026)
+        if A.hStripes then
+            A.hStripes(panel, x, w, y + T.px(2), y + tbH - T.px(2), T.px(4), T.px(1), stripeA, T.stripe.r, T.stripe.g, T.stripe.b)
+        else
+            for sy = y + T.px(2), y + tbH - T.px(2), T.px(4) do
+                panel:drawRect(x, sy, w, T.px(1), stripeA, T.stripe.r, T.stripe.g, T.stripe.b)
+            end
         end
     end
 
