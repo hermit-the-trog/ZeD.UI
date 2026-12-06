@@ -30,6 +30,9 @@
 --   ROLLBOX  the roll box after the title as drawn, its room kept in the bar
 --   CAP      the snapped fold at the Deck with a 480 drawer at the half-screen cap: the swallowed width given back
 --            (444, not 160), the cap counters clean, the minimum width lowered; the World window's push settled
+--   WORLDCLICK  a press on the game world rolls the halves that are not pinned at once (the game's own inventory on a
+--            click outside it); an item held, the right press that cancels one, a controller, a window being moved
+--            or a tab opened by its key roll nothing
 --   PADY     one Y after the pad's aim brings the rolled halves back and never rolls a pinned one (the real
 --            FocusManager.lua, its Y through Focus.qaButton)
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/dual_pin_sim.lua
@@ -1250,6 +1253,58 @@ do
     ZeD_WorldWindow.settleCapPush = nil
     WW = nil
     SCREEN_W, SCREEN_H = 3840, 2160
+end
+
+-- ===========================================================================
+-- WORLDCLICK (Ache's request, Dec 6 2026): a press on the game world rolls the halves that are not pinned at
+-- once, as the game's own inventory does on a click outside it (H.worldPress: the game's OnMouseDown and
+-- OnRightMouseDown, which fire only for a press no window took)
+-- ===========================================================================
+do
+    WW = nil
+    local w = fresh()
+    away(); tick(1)
+    check("WORLDCLICK: (staged) nothing rolled yet", not w.windowShaded and not w._rolled and w._drawerOpen)
+    H.worldPress(); tick(1)
+    check("WORLDCLICK: a world press, nothing pinned: the window rolls to its title bar at once", w.windowShaded == true)
+    pointAt(w, 600, 10); rest(); tick(3)
+    check("WORLDCLICK: ... and the pointer resting on its bar brings it back", not w.windowShaded)
+
+    PLAYER.md = { ZeD_WinPinned = { charInv = false, charTabs = true, worldInv = false, worldTabs = true } }
+    CW = makeWindow("char"); WW = makeWindow("world")
+    away(); tick(1)
+    H.worldPress(); tick(1)
+    check("WORLDCLICK: the tab side pinned: both inventories roll under their rods, the drawers stay",
+        CW._rolled and WW._rolled and CW._drawerOpen and WW._drawerOpen and not CW.windowShaded and not WW.windowShaded)
+
+    PLAYER.md = { ZeD_WinPinned = { charInv = true, charTabs = true, worldInv = true, worldTabs = true } }
+    CW = makeWindow("char"); WW = nil
+    away(); tick(1)
+    H.worldPress(); tick(1)
+    check("WORLDCLICK: both halves pinned: nothing rolls", not CW.windowShaded and not CW._rolled and CW._drawerOpen)
+
+    w = fresh()
+    away(); tick(1)
+    DRAG = "char"; H.worldPress(); tick(1); DRAG = nil
+    check("WORLDCLICK: an item held: nothing rolls", not w.windowShaded and not w._rolled)
+    ZeD._dragCancelRight = CLOCK - 50
+    H.worldPress(); tick(1)
+    check("WORLDCLICK: the right press that only cancels a drag (punch 290): nothing rolls", not w.windowShaded and not w._rolled)
+    ZeD._dragCancelRight = CLOCK - 5000
+    JoypadState.players[1] = {}
+    H.worldPress(); tick(1)
+    JoypadState.players[1] = nil
+    check("WORLDCLICK: a controller plays: nothing rolls", not w.windowShaded and not w._rolled)
+    w._outSince = CLOCK + 600000
+    H.worldPress(); tick(1)
+    check("WORLDCLICK: a tab opened by its key (_outSince ahead): nothing rolls", not w.windowShaded and not w._rolled)
+    w._outSince = nil
+    w.moving = true
+    H.worldPress(); w.moving = false
+    check("WORLDCLICK: a window being moved: nothing rolls", not w._halves.inv.rolled and not w._halves.drawer.rolled)
+    H.worldPress(); tick(1)
+    check("WORLDCLICK: then a plain world press rolls it", w.windowShaded == true)
+    ZeD._dragCancelRight = nil
 end
 
 -- ===========================================================================

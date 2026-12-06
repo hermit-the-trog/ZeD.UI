@@ -6,8 +6,9 @@
 -- Each window has two halves: the inventory side (strip and list) and the tab
 -- drawer side (tab strip and drawer). Each half rolls up on its own, as the
 -- game's inventory pages do: 2 s after the pointer leaves that half, or at
--- once on aim, unless that half is pinned. A rolled half comes back when the
--- pointer is over its part of the title bar.
+-- once on aim or on a click in the game world (H.worldPress), unless that half
+-- is pinned. A rolled half comes back when the pointer is over its part of
+-- the title bar.
 --
 --   inventory rolled:  the curtain rolls it under its rod (the rod carries
 --                      the inventory's pin while it is rolled)
@@ -994,3 +995,40 @@ function H.attach(win, spec)
         end
     end
 end
+
+-- ---------------------------------------------------------------------------
+-- A click in the game world
+-- ---------------------------------------------------------------------------
+-- The game's own inventory rolls up at once on a click outside it, unless it is
+-- pinned. Here a left or right press on the game world does the same: every
+-- open Character and World window rolls the halves that are not pinned, as the
+-- 2 s timer would (the pointer resting on the bar brings them back). The game
+-- sends OnMouseDown and OnRightMouseDown only for a press no window took, so a
+-- press on another window, the HUD, a menu or a card rolls nothing. (Ache's
+-- request on the Workshop, Dec 6 2026.)
+-- Nothing rolls while an item is held or for the right press that only cancels
+-- one (punch 290), with a controller (the game pins its pages for one), for a
+-- window being moved, or while a tab opened by its key holds the timers
+-- (win._outSince ahead).
+H.CANCEL_GRACE_MS = 250   -- a right press this soon after a drag was cancelled is that cancel's own press
+
+function H.worldPress()
+    if itemDragging() then return end
+    local now = getTimestampMs() or 0
+    local cancelled = ZeD._dragCancelRight
+    if cancelled and now >= cancelled and now - cancelled < H.CANCEL_GRACE_MS then return end
+    for _, win in ipairs(pairWindows()) do
+        local pn = win.playerNum or 0
+        local pad = JoypadState and JoypadState.players and JoypadState.players[pn + 1] ~= nil
+        local held = win._outSince ~= nil and now < win._outSince
+        if win._halves and not pad and not win.moving and not held and win:isVisible() then
+            H.aim(win)
+        end
+    end
+end
+
+local function onWorldPress()
+    pcall(H.worldPress)
+end
+if Events and Events.OnMouseDown then Events.OnMouseDown.Add(onWorldPress) end
+if Events and Events.OnRightMouseDown then Events.OnRightMouseDown.Add(onWorldPress) end
