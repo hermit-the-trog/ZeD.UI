@@ -96,6 +96,12 @@ function Clk-State { Clk-Lua $ClkStateLua }
 function Clk-Menus {
     Clk-Lua 'local ui = UIManager.getUI(); local n = {}; for i = 0, ui:size() - 1 do local e = ui:get(i); local t = e and e:getTable(); if t and e:isVisible() and (t.Type == "ZeD_ContextList" or t.Type == "ISContextMenu") then table.insert(n, t.Type .. "(" .. tostring(t.title or (t.options and t.options[1] and t.options[1].name) or "") .. ")") end end; say("menus " .. #n .. " " .. table.concat(n, ", ")); say("mark " .. tostring(ZeD._dragCancelRight))'
 }
+# (Dec 5 2026, Lark's admin report) a real key press by its Windows key code (0x4D M, 0x1B Escape, 0x09 Tab)
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class ClkKeys { [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, UIntPtr e); }
+"@ -ErrorAction SilentlyContinue
+function Clk-Key([byte]$vk) { [ClkKeys]::keybd_event($vk, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [ClkKeys]::keybd_event($vk, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 400 }
 function Clk-RClickAt([int]$x, [int]$y) { Clk-Move ($x + $script:ClkOX) ($y + $script:ClkOY); Start-Sleep -Milliseconds 200; Clk-RClick; Start-Sleep -Milliseconds 500 }
 # every item row in both lists, "char|world <name> x,y" (the row's middle, game coordinates)
 function Clk-Rows {

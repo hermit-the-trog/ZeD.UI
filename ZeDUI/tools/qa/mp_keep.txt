@@ -1,0 +1,2 @@
+# ZeDUI/tools/qa/mp_keep.txt  (Dec 5 2026, QA): join the local server and leave the game open for checks by hand
+gallery_hidecon.lua | hcn | timeout=60

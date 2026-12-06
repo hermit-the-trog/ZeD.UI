@@ -259,8 +259,16 @@ $script:ModOptionsSaved = $null
 function Reset-ZeDSettings([string]$RunMode, [string]$Keep) {
     $t = Read-Text $ModOptions
     if ($null -eq $t) { $t = "" }
-    $script:ModOptionsSaved = $t
-    Write-Text $Keep $t
+    # (Dec 5 2026, QA: a -KeepOpen run leaves the kept file behind; a second launch before it was put back copied the
+    # first run's test settings over the director's. A kept file already there is his: keep it, and put it back after.)
+    $had = Read-Text $Keep
+    if ($null -ne $had -and $had -ne "") {
+        $script:ModOptionsSaved = $had
+        Add-Note "ZeD settings: the director's file was still kept aside from an earlier -KeepOpen run; kept as it was"
+    } else {
+        $script:ModOptionsSaved = $t
+        Write-Text $Keep $t
+    }
     if ($env:ZEDQA_KEEP_ADDITIONS) { Add-Note "ZeD settings: left as the caller wrote them"; return }   # (Nov 6 2026: the Vanilla Access repair check brings its own)
     # the UI scale: 1.75x at 4K, ZeD's default (Auto) in the 1080p window; the look stays the director's
     # The additions (ammo on the belt, read marks, loadouts, restock ...) start off for a new player since Oct 30 2026

@@ -16,7 +16,11 @@
 #>
 param([switch]$Start, [switch]$Stop, [switch]$Status, [switch]$NoServerPart, [string]$Set = "",   # (-Set "A=b;C=d", Nov 6 2026: server options for this start, the caller puts the file back)
       # (-NoServerPart, Nov 6 2026: step 10 of the tickets, no server folder in the server's ZeD and the Lua checksum off)
-    [ValidateSet("ZeD_UI", "ZeDQAShim", "ZeD_UI;ZeDQAShim")][string]$Mods = "ZeD_UI")   # (-Mods ZeDQAShim: the game's own windows, for the benchmark's comparison; -Mods "ZeD_UI;ZeDQAShim": ZeD plus the shim's ZeDQA.role, for mp_tickets.lua)
+    [ValidateSet("ZeD_UI", "ZeDQAShim", "ZeD_UI;ZeDQAShim")][string]$Mods = "ZeD_UI",
+    # (Dec 5 2026, a player's report: another mod beside ZeD) mod folders (each holding mod.info, e.g. a steamcmd
+    # download's mods\LootTracker) copied into the server's mods and their ids added after -Mods; the client needs the
+    # same folders in Zomboid\mods for the join
+    [string[]]$Extra = @())   # (-Mods ZeDQAShim: the game's own windows, for the benchmark's comparison; -Mods "ZeD_UI;ZeDQAShim": ZeD plus the shim's ZeDQA.role, for mp_tickets.lua)
 $ErrorActionPreference = "Stop"
 $GameDir  = "E:\Project Zomboid\steamapps\common\ProjectZomboid"
 $Cache    = "$($env:USERPROFILE)\Zomboid\zedqa_mp"
@@ -94,8 +98,17 @@ DefaultPort=16261
 UDPPort=16262
 "@
 }
-# the mod list for this start
-(Get-Content $ini) -replace '^Mods=.*$', "Mods=$Mods" | Set-Content $ini -Encoding ascii
+# the mod list for this start (plus -Extra's ids)
+$modList = $Mods
+foreach ($e in $Extra) {
+    $eDst = Join-Path $Cache "mods\$(Split-Path $e -Leaf)"
+    if (Test-Path $eDst) { Remove-Item $eDst -Recurse -Force }
+    Copy-Item $e $eDst -Recurse
+    $info = @(Get-ChildItem $e -Recurse -Filter mod.info)[0]
+    $eid = ((Get-Content $info.FullName) -match '^id=')[0].Substring(3).Trim()
+    $modList = "$modList;$eid"
+}
+(Get-Content $ini) -replace '^Mods=.*$', "Mods=$modList" | Set-Content $ini -Encoding ascii
 foreach ($kv in ($Set -split ";" | Where-Object { $_ })) {
     $k = ($kv -split "=")[0]
     (Get-Content $ini) -replace "^$k=.*$", $kv | Set-Content $ini -Encoding ascii
@@ -106,7 +119,7 @@ if ($NoServerPart) {
     (Get-Content $ini) -replace '^DoLuaChecksum=.*$', 'DoLuaChecksum=false' | Set-Content $ini -Encoding ascii
     "no server part, the Lua checksum off"
 }
-"mods: $Mods"
+"mods: $modList"
 $args = @("--enable-native-access=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED", "-XX:+UseZGC",
     "-XX:-CreateCoredumpOnCrash", "-XX:-OmitStackTraceInFastThrow", "-Xmx3072m",
     "-Djava.library.path=./natives/;./natives/win64/;./", "-cp", "./;projectzomboid.jar", "zombie.network.GameServer",
