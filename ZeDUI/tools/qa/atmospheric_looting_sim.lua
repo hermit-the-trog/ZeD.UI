@@ -46,6 +46,8 @@ ZeD = {
           surf2 = { r = 0.1, g = 0.1, b = 0.1 }, borderS = {}, text = { r = 1, g = 1, b = 1, a = 1 } },
     Atoms = { frame = function() rects[#rects + 1] = "frame" end },
 }
+local leftOut = {}
+ZeD.ContainerControls = { leaveOut = function(t) leftOut[t] = true end }
 local decorators = {}
 ZeD_CharacterWindow = { addStripDecorator = function(id, fn) decorators.char = fn end }
 local synced = {}
@@ -185,6 +187,13 @@ ok(#rects == 0, "9: searched, the floor and a locked one: no chip")
 local IS = slurp("42/media/lua/client/ZeD/ModSupport/ImmersiveSearching.lua")
 ok(IS:find("ZeD.StripDecorators.questionChip(panel, x, y, w)", 1, true) ~= nil and not IS:find("local GLYPH", 1, true),
     "9: Immersive Searching draws the same shared chip")
+
+-- 10. the mod's own Search on the loot page is not copied into the band (QA Dec 7: two Search buttons)
+ok(leftOut.AL_bek_2026_Search == true and leftOut.AL_bek_2026_SearchFloor == true,
+    "10: the mod's own Search buttons (its handlers' Types) are left out of the band")
+local CCSRC = slurp("42/media/lua/client/ZeD/ContainerControls.lua")
+ok(CCSRC:find("function CT.leaveOut(handlerType) OURS[handlerType] = true end", 1, true) ~= nil
+    and CCSRC:find("if not OURS[typ] and", 1, true) ~= nil, "10: the band skips a left-out handler as it skips its own moves")
 
 print(("atmospheric_looting_sim: %d pass, %d fail"):format(pass, fail))
 if fail > 0 then os.exit(1) end

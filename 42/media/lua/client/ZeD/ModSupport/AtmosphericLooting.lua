@@ -240,6 +240,12 @@ function S.specs(side, content, inv, g)
 end
 
 ZeD.ContainerGates.add(MOD_ID, gateFor)
+-- the mod's own Search on the game's loot page (its handler) stays off the band: ZeD's is there (QA Dec 7 2026)
+local CC = ZeD.ContainerControls
+if CC and CC.leaveOut then
+    CC.leaveOut("AL_bek_2026_Search")
+    CC.leaveOut("AL_bek_2026_SearchFloor")
+end
 
 -- ---------------------------------------------------------------------------
 -- THE MOD'S KEY: the game's hidden loot page put on what the World window

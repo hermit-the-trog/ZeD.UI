@@ -86,6 +86,9 @@ local OURS = {
     ISInventoryWindowControlHandler_TransferSameType              = true,
     ISInventoryWindowControlHandler_TransferSameTypeMultiContainer = true,
 }
+--- A mod's own page button (its handler's Type) left out of the band: ZeD's support for that mod puts its own
+--- button there instead (ModSupport/AtmosphericLooting.lua: its Search, QA Dec 7 2026, two Search buttons).
+function CT.leaveOut(handlerType) OURS[handlerType] = true end
 -- vanilla's own object controls: their Title Case words become button words;
 -- a few read as the fire card's verbs do. Mods' handlers keep their words.
 local VANILLA = {

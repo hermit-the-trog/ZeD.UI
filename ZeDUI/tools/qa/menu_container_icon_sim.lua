@@ -65,5 +65,11 @@ check("WIRED: param1 an ItemContainer", has(CR, 'if c and instanceof(c, "ItemCon
 check("WIRED: the game's onPutItems row reads the loot page", has(CR, "option.onSelect == ISInventoryPaneContextMenu.onPutItems"))
 check("WIRED: uses containerIcon", has(CR, "def.iconTexture = ZeD_WorldWindow.containerIcon(inv,"))
 
+-- WARM (Dec 7 2026, QA's window timings: the session's first right-click read the translations, about 34 ms)
+print("-- WARM")
+check("WARM: Registry.warm reads the words in", has(CR, "function Registry.warm()"))
+check("WARM: with a name nothing matches (every lookup runs to its end)", has(CR, 'local word = "zed warm"'))
+check("WARM: the group words and the icon names", has(CR, "pcall(Registry.categorize, word)") and has(CR, "pcall(resolveIconForName, word)"))
+check("WARM: as the game starts", has(CR, "Events.OnGameStart.Add(function() Registry.warm() end)"))
 print("menu_container_icon_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end

@@ -1415,6 +1415,16 @@ function Registry.getTargetDisplay(target, actions)
     return "", nil
 end
 
+--- Reads the translations in now (the group words, the icon names and patterns), not on the first menu: that read
+--- cost the session's first right-click about 34 ms, its one slow menu (QA's window timings, Dec 7 2026). Once, as
+--- the game starts; a mod that adds icon entries later still resets and the next menu reads them again.
+function Registry.warm()
+    local word = "zed warm"   -- (a name nothing matches: every lookup runs to its end, building what it reads)
+    pcall(Registry.categorize, word)
+    pcall(resolveIconForName, word)
+end
+if Events and Events.OnGameStart then Events.OnGameStart.Add(function() Registry.warm() end) end
+
 ZeD.ContextMenu.Registry = Registry
 
 return Registry
