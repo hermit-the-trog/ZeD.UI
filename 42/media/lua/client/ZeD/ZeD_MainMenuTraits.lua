@@ -333,9 +333,10 @@ local function traitCost(tr, free)
     return tostring(tr:getRightLabel() or signed(-tr:getCost()))
 end
 
--- what the card shows: the occupation or trait row under the pointer or the controller; while the pointer or the
--- controller is in the card's frame (the card itself, the skills, a gap in the chosen traits), the last one it
--- showed, so a long card is read to its end (QA, Dec 6 2026); else the chosen occupation
+-- what the card shows: the occupation or trait row under the pointer or the controller; while the pointer is in
+-- the window and on no other occupation or trait (the gaps, the card, the skills), or the controller is in the
+-- card's frame, the last one it showed, so a long card is read to its end (QA, Dec 6 2026; LB / RB scroll it from a
+-- list on the pad); else the chosen occupation
 function ZeD_MMTraits:cardSubject(inCard)
     local p = prof()
     local r = self._hover
@@ -588,8 +589,9 @@ function ZeD_MMTraits:prerender()
     if MM.gamepad() then
         inCard = (self.focusId or ""):find("^c[456]:") ~= nil
     else
+        -- (anywhere in the window: the way down from a list to the card crosses the gap between them; QA, Dec 6 2026)
         local mx, my = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()
-        inCard = mx >= pad and mx < w - pad and my >= botY and my < botY + botH
+        inCard = mx >= 0 and mx < w and my >= 0 and my < h
     end
     local s = self:cardSubject(inCard)
     if s and s.key ~= self._cardKey then self._cardKey = s.key; self.scroll[4] = 0 end
@@ -991,6 +993,11 @@ function ZeD_MMTraits:getFooterPrompts()
     else
         t[#t + 1] = { glyph = "A", label = ZeD.tr("UI_ZeD_MainMenu_PromptSelect") }
     end
+    local cb = self._colBox and self._colBox[4]
+    if cb and (self._colTotal[4] or 0) > cb.h then
+        t[#t + 1] = { glyph = "LB", label = "" }
+        t[#t + 1] = { glyph = "RB", label = ZeD.tr("UI_ZeD_CMap_Scroll") }
+    end
     t[#t + 1] = { glyph = "X", label = getText("UI_mapspawn_random") }
     t[#t + 1] = { glyph = "Y", label = ZeD.tr("UI_ZeD_Traits_PromptBuilds") }
     t[#t + 1] = { glyph = "B", label = ZeD.btnCase(getText("UI_btn_back")) }
@@ -1020,6 +1027,13 @@ function ZeD_MMTraits:keyOther(key)
 end
 
 function ZeD_MMTraits:close() self:back() end
+
+-- LB / RB scroll the card, from wherever the controller is: on a trait in a list, its card can't be reached by the
+-- d-pad without leaving the trait (QA, Dec 6 2026); drawColumn keeps it in range
+function ZeD_MMTraits:joyBumper(dir)
+    if self.confirm then return end
+    self.scroll[4] = (self.scroll[4] or 0) + dir * ZeD.T.px(TRAIT_H) * 2
+end
 
 function ZeD_MMTraits:wheel(del)
     local mx, my = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()

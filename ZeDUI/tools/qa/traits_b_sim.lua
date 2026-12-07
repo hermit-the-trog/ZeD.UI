@@ -299,6 +299,10 @@ check("QA: and stays where it was scrolled", win.scroll[4] == 12 or win.scroll[4
 MOUSE.x, MOUSE.y = bx[5].x + 20, bx[5].y + px(26) + 5
 frame(win)
 check("QA: over a skill, the card keeps the trait", win._cols[4][1].name == "Fast Learner", win._cols[4][1].name)
+-- in the gap between the lists and the card (QA's recheck: the way down crosses it): still the trait
+MOUSE.x, MOUSE.y = bx[2].x + 20, math.floor((bx[2].y + bx[2].h + bx[4].y) / 2)
+frame(win)
+check("QA: in the gap over the card, the card keeps the trait", win._cols[4][1].name == "Fast Learner", win._cols[4][1].name)
 -- off the panes: the chosen occupation
 MOUSE.x, MOUSE.y = -100, -100
 frame(win)
@@ -382,6 +386,27 @@ pw:joyDir("left"); frame(pw)
 check("QA: the pad into the card keeps the trait", pw.focusId == "c4:1" and pw._cols[4][1].name == "Fast Learner", pw.focusId .. " " .. tostring(pw._cols[4][1].name))
 pw:setJoy(1, 1); frame(pw)
 check("QA: the pad back on an occupation shows it", pw._cols[4][1].name == "Lumberjack", pw._cols[4][1].name)
+GP = false
+
+-- QA: LB / RB scroll a card that runs over, from a list; the prompt only then
+H, GP = 420, true
+local bw = newWin()
+frame(bw)
+bw:setJoy(1, 1); frame(bw)
+local over = (bw._colTotal[4] or 0) > bw._colBox[4].h
+check("QA: (the sim's short window makes the occupation's card run over)", over, tostring(bw._colTotal[4]) .. " / " .. tostring(bw._colBox[4].h))
+local hasRB = false
+for _, q in ipairs(bw:getFooterPrompts()) do if q.glyph == "RB" then hasRB = true end end
+check("QA: RB Scroll in the footer when the card runs over", hasRB)
+bw:joyBumper(1); frame(bw)
+check("QA: RB scrolls the card, the pad still on the occupation", bw.scroll[4] > 0 and bw.focusId == "c1:1" and bw._cols[4][1].name == "Lumberjack", bw.scroll[4])
+bw:joyBumper(-1); bw:joyBumper(-1); frame(bw)
+check("QA: LB back to the top, no further", bw.scroll[4] == 0, bw.scroll[4])
+H = 800
+frame(bw)
+hasRB = false
+for _, q in ipairs(bw:getFooterPrompts()) do if q.glyph == "RB" then hasRB = true end end
+check("QA: no RB when the card fits", not hasRB)
 GP = false
 
 -- QA: Random and a build bring the chosen occupation into sight
