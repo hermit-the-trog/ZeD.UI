@@ -265,7 +265,7 @@ local LANGS = { "AR", "CA", "CH", "CN", "CS", "DA", "DE", "EN", "ES", "ES_CL", "
 for _, l in ipairs(LANGS) do
     local s = readFile("42/media/lua/shared/Translate/" .. l .. "/UI.json") or ""
     check(l .. ": the three words", s:find('"UI_ZeD_Settings_PerfMode":', 1, true) and s:find('"UI_ZeD_Settings_PerfModeTip":', 1, true)
-        and s:find('"UI_ZeD_Settings_PerfStrong":', 1, true))
+        and s:find('"UI_ZeD_Settings_PerfLighter":', 1, true) and s:find('"UI_ZeD_Settings_PerfLightest":', 1, true))
 end
 
 print(string.format("perf_mode_292_sim: %d checks, %d failed", checks, failed))

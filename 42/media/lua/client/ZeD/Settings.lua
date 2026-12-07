@@ -653,17 +653,18 @@ end
 
 -- ----- PERFORMANCE MODE (punch 292, the director, Dec 5 2026) -----
 -- "Figure out the best way to save real FPS for slower computers or people that just don't want the UI to slow
--- down their gameplay." Off (the default), On or Strong. On: ZeD's windows read the game half as often
+-- down their gameplay." Off (the default), Lighter or Lightest (the director, Dec 7 2026: "Strong" read as using more; no word
+-- calls anybody's computer slow). Lighter: ZeD's windows read the game half as often
 -- (ZeD_Refresh.lua), draw plainly, and the game draws its interface at most 30 times a second (its own UI frame
--- rate, Options > Display > UI, with the offscreen interface on). Strong: a quarter as often, at most 20 times
+-- rate, Options > Display > UI, with the offscreen interface on). Strong: Lightest: a quarter as often, at most 20 times
 -- a second. Off puts the player's own two game settings back. While the mode is on they are kept in
 -- Lua/ZeD_perfmode_was.txt ("fbo fps set"), so a crash with the mode on never leaves the game at 20.
 local perfMode = opts:addComboBox("perfMode", ZeD.tr("UI_ZeD_Settings_PerfMode"), ZeD.tr("UI_ZeD_Settings_PerfModeTip"))
 perfMode:addItem(getText("UI_Off"), true)   -- default
-perfMode:addItem(getText("UI_On"), false)
-perfMode:addItem(ZeD.tr("UI_ZeD_Settings_PerfStrong"), false)
+perfMode:addItem(ZeD.tr("UI_ZeD_Settings_PerfLighter"), false)
+perfMode:addItem(ZeD.tr("UI_ZeD_Settings_PerfLightest"), false)
 ZeD.Settings.perfModeOption = perfMode
---- 1 (Off), 2 (On) or 3 (Strong), the stored pick (ZeD.Refresh reads it once a tick).
+--- 1 (Off), 2 (Lighter) or 3 (Lightest), the stored pick (ZeD.Refresh reads it once a tick).
 function ZeD.Settings.perfLevel()
     local ok, v = pcall(perfMode.getValue, perfMode)
     if ok and (v == 2 or v == 3) then return v end
