@@ -1,0 +1,340 @@
+<title>Mod options, organized</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;500;700&family=Fira+Sans+Condensed:wght@400;500;600&display=swap">
+<style>
+/* =============================================================================
+   ZeD-GUI | the game's mod options, organized. Mockup v1 (Dec 6 2026).
+   The director: "Not the GUI setup and options. I'm talking about the options
+   that appear in the game's own mod options. The big, long list of drop-downs.
+   There's got to be a better way to organize it and use other parts and pieces
+   of UI." Punch list 303, for 1.0.24.
+   Every mod, setting, choice and help line here is real: 15 of the director's
+   own subscriptions, read from their files (PZAPI.ModOptions calls). Parts:
+   the Options window as built (gallery 03), its radio buttons, stepped slider,
+   tick boxes, swatches, key fields, keycaps and help band. Dark theme, PZ Teal.
+   ============================================================================= */
+:root {
+  color-scheme: dark;
+  --mono: 'Fira Mono', ui-monospace, Consolas, monospace;
+  --sans: 'Fira Sans Condensed', 'Arial Narrow', Arial, sans-serif;
+  --page: #0a0b0b; --pageText: #c9cbc9; --pageDim: #8a8d8b; --pageHead: #e8e9e7;
+  --desk: #050606; --base: #0c0c0c; --surf1: #141414; --surf2: #1c1c1c; --surf3: #242424; --surf4: #2c2c2c;
+  --border: #202020; --borderS: #383838; --text: #dadada; --dim: rgba(161,161,161,.75); --head: #e6e6e6;
+  --acc: #47a18c; --accB: #5cc4aa; --accHover: rgba(71,161,140,.22); --onAcc: #0c0c0c;
+  --danger: #c45a2a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--page); color: var(--pageText); font-family: var(--sans); font-size: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 22px 56px; }
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-family: var(--sans); font-weight: 600; font-size: 24px; color: var(--pageHead); text-wrap: balance; }
+.lede { line-height: 1.55; max-width: 70ch; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.fact { background: #121414; border: 1px solid #262a29; padding: 8px 10px; min-width: 0; }
+.fact b { display: block; font-family: var(--mono); font-size: 18px; color: var(--accB); font-variant-numeric: tabular-nums; }
+.fact span { font-size: 12.5px; color: var(--pageDim); line-height: 1.35; }
+.picks { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.pick { display: flex; flex-direction: column; gap: 6px; }
+.pick > span { font-family: var(--mono); font-size: 11px; color: var(--pageDim); letter-spacing: .5px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button { font-family: var(--mono); font-size: 12px; color: #d6d8d6; background: #171a19; border: 1px solid #333836; padding: 5px 10px; cursor: pointer; }
+.seg button.on { background: var(--acc); color: var(--onAcc); border-color: var(--acc); }
+.stageWrap { overflow-x: auto; max-width: 100%; }
+.stage { position: relative; width: 1000px; height: 690px; background: var(--desk); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+.note { background: #111312; border-left: 2px solid var(--acc); padding: 8px 12px; line-height: 1.5; min-width: 0; }
+.note h3 { font-family: var(--sans); font-weight: 600; font-size: 15px; color: var(--pageHead); margin-bottom: 3px; }
+.note ul { padding-left: 18px; }
+.foot { font-size: 12.5px; color: var(--pageDim); line-height: 1.5; max-width: 80ch; }
+
+/* ---- the Options window ---- */
+.win { position: absolute; left: 8px; top: 8px; right: 8px; bottom: 8px; background: var(--surf1); border: 1px solid var(--borderS); display: flex; flex-direction: column; font-family: var(--sans); color: var(--text); }
+.tb { height: 24px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--surf2); border-bottom: 1px solid var(--borderS); }
+.tb .cb { width: 11px; height: 11px; border: 1px solid var(--borderS); background: var(--surf1); }
+.tb .t { font-family: var(--mono); font-size: 12px; color: var(--head); }
+.tb .t i { font-style: normal; color: var(--dim); }
+.body { flex: 1; display: flex; min-height: 0; }
+.side { width: 214px; flex: none; border-right: 1px solid var(--borderS); display: flex; flex-direction: column; min-height: 0; }
+.find { margin: 8px; height: 26px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid var(--borderS); background: var(--base); }
+.find input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--text); font-family: var(--mono); font-size: 12px; }
+.find .x { font-family: var(--mono); font-size: 12px; color: var(--dim); cursor: pointer; }
+.pages { flex: 1; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--borderS) transparent; }
+.pg { height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 10px; font-size: 13.5px; color: var(--text); border-bottom: 1px solid var(--border); cursor: default; white-space: nowrap; }
+.pg.dimmed { color: var(--dim); }
+.pg.on { background: var(--acc); color: var(--onAcc); }
+.pg.sub { padding-left: 22px; height: 26px; font-size: 13px; cursor: pointer; }
+.pg.sub:hover:not(.on) { background: var(--accHover); }
+.pg .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pg .ct { font-family: var(--mono); font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.pg.on .ct { color: var(--onAcc); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accB); flex: none; }
+.pg.on .dot { background: var(--onAcc); }
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.mhead { height: 34px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--borderS); background: var(--surf2); }
+.mhead .h { font-family: var(--mono); font-size: 12.5px; color: var(--head); }
+.mhead .c { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.mhead .sp { flex: 1; }
+.rows { flex: 1; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--borderS) transparent; }
+.row { min-height: 30px; display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 22px; border-bottom: 1px solid var(--border); position: relative; }
+.row:hover { background: rgba(255,255,255,.025); }
+.row .lab { width: 42%; flex: none; font-size: 13.5px; line-height: 1.25; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.row .lab .dot { position: absolute; left: 9px; }
+.row .ctl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.modhead { height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--surf2); border-bottom: 1px solid var(--borderS); font-family: var(--mono); font-size: 12.5px; color: var(--head); position: sticky; top: 0; z-index: 2; }
+.modhead.fold { cursor: pointer; position: static; }
+.modhead.fold:hover { background: var(--surf3); }
+.modhead .tri { width: 0; height: 0; border-left: 5px solid var(--dim); border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+.modhead.open .tri { transform: rotate(90deg); }
+.modhead .c { color: var(--dim); font-size: 11px; }
+.modhead .sp { flex: 1; }
+.sect { padding: 10px 12px 4px 22px; font-family: var(--mono); font-size: 11.5px; color: var(--accB); border-bottom: 1px solid var(--border); }
+.desc { padding: 5px 12px 6px 22px; font-size: 12.5px; color: var(--dim); line-height: 1.4; border-bottom: 1px solid var(--border); }
+.sep { height: 8px; border-bottom: 1px solid var(--border); }
+.empty { padding: 18px 22px; font-family: var(--mono); font-size: 12px; color: var(--dim); }
+/* controls */
+.tick { width: 14px; height: 14px; border: 1px solid #7a7a7a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; background: var(--base); }
+.tick.on::after { content: ""; width: 8px; height: 8px; background: var(--accB); }
+.combo { height: 22px; min-width: 170px; max-width: 100%; display: inline-flex; align-items: center; gap: 8px; padding: 0 8px; border: 1px solid var(--borderS); background: var(--surf3); font-size: 13px; cursor: pointer; position: relative; }
+.combo .v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combo .ch { width: 0; height: 0; border-top: 5px solid var(--dim); border-left: 4px solid transparent; border-right: 4px solid transparent; }
+.menu { position: absolute; left: -1px; top: 21px; min-width: calc(100% + 2px); background: var(--surf2); border: 1px solid var(--borderS); z-index: 9; }
+.menu div { height: 22px; display: flex; align-items: center; padding: 0 8px; white-space: nowrap; }
+.menu div:hover { background: var(--acc); color: var(--onAcc); }
+.radios { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.radio { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.radio i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #7a7a7a; display: inline-flex; align-items: center; justify-content: center; }
+.radio.on i::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accB); }
+.radio.on { color: var(--head); }
+.sl { display: flex; align-items: center; gap: 10px; }
+.sl .tr { position: relative; width: 210px; height: 16px; cursor: pointer; }
+.sl .tr::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 3px; background: var(--surf4); }
+.sl .fill { position: absolute; left: 0; top: 7px; height: 3px; background: var(--acc); }
+.sl .knob { position: absolute; top: 2px; width: 6px; height: 12px; background: var(--text); margin-left: -3px; }
+.sl .val { font-family: var(--mono); font-size: 12px; color: var(--head); min-width: 44px; font-variant-numeric: tabular-nums; }
+.sl .ends { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+.vbox { height: 22px; min-width: 56px; padding: 0 6px; display: inline-flex; align-items: center; border: 1px solid var(--borderS); background: var(--base); font-family: var(--mono); font-size: 12px; }
+.key { height: 22px; min-width: 90px; padding: 0 8px; display: inline-flex; align-items: center; border: 1px solid var(--borderS); background: var(--base); font-family: var(--mono); font-size: 12px; }
+.swatch { width: 46px; height: 18px; border: 1px solid var(--borderS); }
+.field { height: 22px; width: 220px; max-width: 100%; padding: 0 6px; display: inline-flex; align-items: center; border: 1px solid var(--borderS); background: var(--base); font-family: var(--mono); font-size: 12px; color: var(--text); overflow: hidden; }
+.kc { position: relative; height: 22px; padding: 0 12px; display: inline-flex; align-items: center; border: 1px solid #6a6a6a; border-radius: 4px; font-family: var(--mono); font-size: 12px; color: var(--text); background: var(--surf2); white-space: nowrap; cursor: pointer; }
+.kc::before { content: ""; position: absolute; inset: 2px; border: 1px solid #6a6a6a; border-radius: 2px; pointer-events: none; }
+.kc.def, .kc.def::before { border-color: var(--acc); } .kc.def { color: var(--accB); }
+.kc.off { opacity: .4; cursor: default; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
+.grid2 .cell { min-height: 28px; display: flex; align-items: center; gap: 8px; padding: 3px 12px 3px 22px; font-size: 13.5px; position: relative; min-width: 0; }
+.grid2 .cell:hover { background: rgba(255,255,255,.025); }
+.grid2 .cell .dot { position: absolute; left: 9px; }
+.grid2 .cell span { min-width: 0; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 12px 7px 22px; border-bottom: 1px solid var(--border); }
+.help { flex: none; height: 58px; display: flex; gap: 12px; padding: 7px 12px; border-top: 1px solid var(--borderS); background: var(--surf2); }
+.help p { flex: 1; font-size: 12.5px; line-height: 1.4; overflow: hidden; }
+.help .df { width: 170px; flex: none; font-family: var(--mono); font-size: 11px; color: var(--dim); border-left: 1px solid var(--borderS); padding-left: 10px; line-height: 1.5; overflow: hidden; }
+.wfoot { flex: none; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-top: 1px solid var(--borderS); background: var(--surf2); }
+.wfoot .st { flex: 1; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+</style>
+
+<div class="wrap">
+  <h1>The game's mod options, organized</h1>
+  <p class="lede">The Mods page of Options holds every setting every mod adds, one after another. Below is that page as ZeD-GUI draws it today, then two other ways to lay it out. The 16 mods are real ones from your subscriptions, with their own words and choices. Pick a layout, and switch between the game's controls and fitting ones.</p>
+  <div class="facts" id="facts"></div>
+  <div class="picks">
+    <div class="pick"><span>Layout</span><div class="seg" id="segLayout"></div></div>
+    <div class="pick"><span>Controls</span><div class="seg" id="segFit"></div></div>
+  </div>
+  <div class="stageWrap"><div class="stage"><div class="win" id="win"></div></div></div>
+  <div class="notes" id="notes"></div>
+  <p class="foot">Mockup only: nothing here is built. Find searches every mod in every layout. On a controller, LB and RB walk the pages as they do now; in layout 2 each mod is a page of its own, so a bumper press goes from one mod to the next. A mod's Defaults sets only that mod's settings back to the values the mod gave them.</p>
+</div>
+
+<script>
+/*DATA*/
+(function () {
+  const FACTS = [
+    ['137', 'of your 763 subscriptions put settings on this page'],
+    ['3', 'settings for a typical mod; half have 3 or fewer'],
+    ['66', 'settings in Auto All, the longest here (91 in its newest files)'],
+    ['458', 'tick boxes, the most common kind'],
+    ['190', 'drop-downs; 143 of them offer only 2 to 4 choices'],
+    ['204', 'sliders, 79 keys, 33 colors, 35 buttons'],
+  ];
+  const LAYOUTS = [
+    ['today', '1. Today: one long page'],
+    ['list', '2. Each mod in the page list'],
+    ['fold', '3. Each mod folded'],
+  ];
+  const FITS = [['game', "The game's controls"], ['fit', 'Fitting controls']];
+  const PAGES = ['ZeD setup', 'Display', 'Graphics', 'Audio', 'Controls', 'Gameplay', 'Interface', 'Accessibility'];
+  const NOTES = {
+    today: [['What it is now', ['Every mod one after another under its name: here 16 mods and 291 settings to scroll.', 'Each drop-down hides its choices until it is opened.', 'Find is the only way to jump to a mod.']]],
+    list: [['Each mod in the page list', ['Under Mods in the list at the left, every mod with settings, with how many it has. A dot marks a mod with a setting changed from its own default.', 'The right side shows one mod at a time, under its own headings, with a Defaults button for that mod alone.', 'Find narrows the list to the mods with a match and shows how many each has.']],
+           ['Why this one', ['It is how ZeD setup and the game pages already work: pick on the left, settings on the right.', 'The longest mod is one page of its own instead of a third of the scroll.', 'On a controller, LB and RB step through the mods like pages.']]],
+    fold: [['Each mod folded', ['One page, each mod a line with its name, its count and a dot if anything is changed. Click it to open it; opening one closes the one before.', 'Its Defaults button sits on its line.', 'Find opens every mod with a match.']],
+           ['Trade-off', ['Fewer clicks than layout 2 when you only want a glance, but a long mod still pushes the rest down while it is open.']]],
+    fit: [['Fitting controls', ['Two to four short choices: radio buttons, all in sight, no drop-down to open.', 'Five or more choices, or long ones: still a drop-down.', 'A run of four or more tick boxes: two columns.', 'Sliders: the track, both ends and the value beside it.', 'Buttons side by side; the mod\'s notes as quiet lines under its headings.', 'Only the drawing changes: each mod still keeps its settings as before.']]],
+  };
+  const S = { layout: 'list', fit: 'fit', mod: 0, open: 0, find: '', menu: null, hover: null, vals: {} };
+  const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const isSetting = (r) => !['title', 'desc', 'sep'].includes(r.k);
+  const key = (mi, ri) => mi + ':' + ri;
+  const defOf = (r) => r.k === 'tick' ? !!r.value : r.k === 'combo' || r.k === 'multi' ? (r.value || 0) : r.k === 'slider' ? r.value : null;
+  const valOf = (mi, ri) => { const k = key(mi, ri); return k in S.vals ? S.vals[k] : defOf(MODS[mi].rows[ri]); };
+  const changed = (mi, ri) => { const r = MODS[mi].rows[ri]; const d = defOf(r); return d !== null && valOf(mi, ri) !== d; };
+  const modChanged = (mi) => MODS[mi].rows.some((r, ri) => changed(mi, ri));
+  const count = (mi) => MODS[mi].rows.filter(isSetting).length;
+  const match = (r) => !S.find || (isSetting(r) && String(r.label).toLowerCase().includes(S.find.toLowerCase()));
+  const matches = (mi) => MODS[mi].rows.filter(match).length;
+  const fmt = (v, step) => { const d = (String(step).split('.')[1] || '').length; return Number(v).toFixed(d); };
+  const defText = (r) => r.k === 'tick' ? (r.value ? 'On' : 'Off') : (r.k === 'combo' || r.k === 'multi') ? (r.items || [])[r.value || 0] : r.k === 'slider' ? fmt(r.value, r.step) : r.k === 'key' ? r.key : null;
+
+  function control(mi, ri, r, fit) {
+    const v = valOf(mi, ri);
+    if (r.k === 'tick') return `<span class="tick${v ? ' on' : ''}" data-act="tick" data-k="${key(mi, ri)}"></span>`;
+    if (r.k === 'combo' || r.k === 'multi') {
+      const items = r.items || [];
+      const short = items.length >= 2 && items.length <= 4 && items.every((i) => i.length <= 24);
+      if (fit && short) return `<span class="radios">${items.map((it, i) => `<span class="radio${i === v ? ' on' : ''}" data-act="set" data-k="${key(mi, ri)}" data-v="${i}"><i></i>${esc(it)}</span>`).join('')}</span>`;
+      const open = S.menu === key(mi, ri);
+      return `<span class="combo" data-act="menu" data-k="${key(mi, ri)}"><span class="v">${esc(items[v] || '')}</span><span class="ch"></span>${open ? `<span class="menu">${items.map((it, i) => `<div data-act="set" data-k="${key(mi, ri)}" data-v="${i}">${esc(it)}</div>`).join('')}</span>` : ''}</span>`;
+    }
+    if (r.k === 'slider') {
+      const f = (v - r.min) / ((r.max - r.min) || 1);
+      if (!fit) return `<span class="sl"><span class="tr" data-act="slide" data-k="${key(mi, ri)}"><span class="fill" style="width:${f * 100}%"></span><span class="knob" style="left:${f * 100}%"></span></span><span class="vbox">${fmt(v, r.step)}</span></span>`;
+      return `<span class="sl"><span class="ends">${fmt(r.min, r.step)}</span><span class="tr" data-act="slide" data-k="${key(mi, ri)}"><span class="fill" style="width:${f * 100}%"></span><span class="knob" style="left:${f * 100}%"></span></span><span class="ends">${fmt(r.max, r.step)}</span><span class="val">${fmt(v, r.step)}</span></span>`;
+    }
+    if (r.k === 'key') return `<span class="key">${esc(r.key)}</span>`;
+    if (r.k === 'color') { const c = (r.rgb || [0.8, 0.8, 0.8]).map((x) => Math.round(Math.max(0, Math.min(1, x)) * 255)); return `<span class="swatch" style="background:rgb(${c.join(',')})"></span>`; }
+    if (r.k === 'button') return `<span class="kc">${esc(r.label)}</span>`;
+    if (r.k === 'text') return `<span class="field">${esc(r.value)}</span>`;
+    return '';
+  }
+
+  function rowsFor(mi, fit) {
+    const m = MODS[mi];
+    let h = '';
+    const rows = m.rows;
+    for (let ri = 0; ri < rows.length; ri++) {
+      const r = rows[ri];
+      if (S.find && !match(r)) continue;
+      if (r.k === 'title') { h += `<div class="sect">${esc(r.label)}</div>`; continue; }
+      if (r.k === 'desc') { h += fit ? `<div class="desc">${esc(r.label)}</div>` : `<div class="row" data-h="${key(mi, ri)}"><span class="lab" style="width:100%;color:var(--text)">${esc(r.label)}</span></div>`; continue; }
+      if (r.k === 'sep') { if (!S.find) h += '<div class="sep"></div>'; continue; }
+      if (fit && !S.find && r.k === 'tick') {
+        let j = ri; while (j < rows.length && rows[j].k === 'tick') j++;
+        if (j - ri >= 4) {
+          h += '<div class="grid2">' + rows.slice(ri, j).map((t, n) => `<div class="cell" data-h="${key(mi, ri + n)}">${changed(mi, ri + n) ? '<span class="dot"></span>' : ''}${control(mi, ri + n, t, fit)}<span>${esc(t.label)}</span></div>`).join('') + '</div>';
+          ri = j - 1; continue;
+        }
+      }
+      if (fit && !S.find && r.k === 'button') {
+        let j = ri; while (j < rows.length && rows[j].k === 'button') j++;
+        h += '<div class="btnrow">' + rows.slice(ri, j).map((b, n) => `<span class="kc" data-h="${key(mi, ri + n)}">${esc(b.label)}</span>`).join('') + '</div>';
+        ri = j - 1; continue;
+      }
+      const lab = r.k === 'button' ? '' : esc(r.label);
+      h += `<div class="row" data-h="${key(mi, ri)}">${changed(mi, ri) ? '<span class="dot" style="position:absolute;left:9px"></span>' : ''}<span class="lab">${lab}</span><span class="ctl">${control(mi, ri, r, fit)}</span></div>`;
+    }
+    return h;
+  }
+
+  function helpHtml() {
+    let help = 'Point at a setting to read about it here.', df = '';
+    if (S.hover) {
+      const [mi, ri] = S.hover.split(':').map(Number);
+      const r = MODS[mi] && MODS[mi].rows[ri];
+      if (r) { help = `<b>${esc(r.label)}</b>${r.help ? '. ' + esc(r.help) : ''}`; const d = defText(r); df = d != null ? `Default: ${esc(d)}<br>${esc(MODS[mi].name)}` : esc(MODS[mi].name); }
+    }
+    return `<p>${help}</p><div class="df">${df}</div>`;
+  }
+
+  function render() {
+    const fit = S.fit === 'fit' && S.layout !== 'today';
+    const total = MODS.reduce((a, m, i) => a + count(i), 0);
+    const nChanged = MODS.reduce((a, m, mi) => a + m.rows.filter((r, ri) => changed(mi, ri)).length, 0);
+    let side = `<div class="find"><input id="findIn" placeholder="Find" value="${esc(S.find)}" autocomplete="off"><span class="x" data-act="clear">${S.find ? 'x' : ''}</span></div><div class="pages">`;
+    side += PAGES.map((p) => `<div class="pg dimmed"><span class="nm">${p}</span></div>`).join('');
+    const modsLabel = `<span class="nm">Mods</span><span class="ct">${MODS.length}</span>`;
+    if (S.layout === 'list') {
+      side += `<div class="pg">${modsLabel}</div>`;
+      MODS.forEach((m, mi) => {
+        const n = S.find ? matches(mi) : count(mi);
+        if (S.find && !n) return;
+        side += `<div class="pg sub${mi === S.mod ? ' on' : ''}" data-act="mod" data-m="${mi}">${modChanged(mi) ? '<span class="dot"></span>' : ''}<span class="nm">${esc(m.name)}</span><span class="ct">${n}</span></div>`;
+      });
+    } else {
+      side += `<div class="pg on">${modsLabel}</div>`;
+    }
+    side += '</div>';
+    let head = '', body = '';
+    if (S.layout === 'list') {
+      if (S.find && !matches(S.mod)) { const f = MODS.findIndex((m, i) => matches(i)); if (f >= 0) S.mod = f; }
+      const mi = S.mod, m = MODS[mi];
+      head = `<span class="h">${esc(m.name)}</span><span class="c">${count(mi)} settings</span><span class="sp"></span><span class="kc${modChanged(mi) ? '' : ' off'}" data-act="defaults" data-m="${mi}">Defaults</span>`;
+      body = (S.find && !matches(mi)) ? '<div class="empty">No setting matches.</div>' : rowsFor(mi, fit);
+    } else if (S.layout === 'today') {
+      head = `<span class="h">Mods</span><span class="c">${MODS.length} mods, ${total} settings</span>`;
+      MODS.forEach((m, mi) => {
+        if (S.find && !matches(mi)) return;
+        body += `<div class="modhead">${esc(m.name)}</div>` + rowsFor(mi, false);
+      });
+      if (!body) body = '<div class="empty">No setting matches.</div>';
+    } else {
+      head = `<span class="h">Mods</span><span class="c">${MODS.length} mods, ${total} settings</span>`;
+      MODS.forEach((m, mi) => {
+        const n = S.find ? matches(mi) : count(mi);
+        if (S.find && !n) return;
+        const open = S.find ? true : S.open === mi;
+        body += `<div class="modhead fold${open ? ' open' : ''}" data-act="fold" data-m="${mi}"><span class="tri"></span>${modChanged(mi) ? '<span class="dot"></span>' : ''}<span>${esc(m.name)}</span><span class="c">${n}</span><span class="sp"></span>${open ? `<span class="kc${modChanged(mi) ? '' : ' off'}" data-act="defaults" data-m="${mi}">Defaults</span>` : ''}</div>`;
+        if (open) body += rowsFor(mi, fit);
+      });
+      if (!body) body = '<div class="empty">No setting matches.</div>';
+    }
+    const win = document.getElementById('win');
+    const scrollTop = (win.querySelector('.rows') || {}).scrollTop || 0;
+    const sideTop = (win.querySelector('.pages') || {}).scrollTop || 0;
+    const hadFocus = document.activeElement && document.activeElement.id === 'findIn';
+    win.innerHTML = `<div class="tb"><span class="cb"></span><span class="t">Options <i>/ Mods</i></span></div>
+      <div class="body"><div class="side">${side}</div><div class="main"><div class="mhead">${head}</div><div class="rows">${body}</div>
+      <div class="help">${helpHtml()}</div></div></div>
+      <div class="wfoot"><span class="st">${nChanged ? nChanged + ' changed, not applied' : ''}</span><span class="kc">Back</span><span class="kc">Reset to defaults</span><span class="kc${nChanged ? '' : ' off'}" data-act="discard">Discard changes</span><span class="kc def">Apply</span></div>`;
+    win.querySelector('.rows').scrollTop = S._keepScroll ? scrollTop : 0;
+    win.querySelector('.pages').scrollTop = sideTop;
+    S._keepScroll = false;
+    if (hadFocus) { const i = document.getElementById('findIn'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+    document.getElementById('segLayout').innerHTML = LAYOUTS.map(([k, t]) => `<button class="${S.layout === k ? 'on' : ''}" data-layout="${k}">${t}</button>`).join('');
+    document.getElementById('segFit').innerHTML = FITS.map(([k, t]) => `<button class="${S.fit === k ? 'on' : ''}" data-fit="${k}" ${S.layout === 'today' ? 'disabled style="opacity:.45;cursor:default"' : ''}>${t}</button>`).join('');
+    const notes = (NOTES[S.layout] || []).concat(fit ? NOTES.fit : []);
+    document.getElementById('notes').innerHTML = notes.map(([h, items]) => `<div class="note"><h3>${h}</h3><ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul></div>`).join('');
+  }
+
+  document.getElementById('facts').innerHTML = FACTS.map(([b, s]) => `<div class="fact"><b>${b}</b><span>${s}</span></div>`).join('');
+  document.addEventListener('click', (e) => {
+    const lb = e.target.closest('[data-layout]'); if (lb) { S.layout = lb.dataset.layout; S.menu = null; render(); return; }
+    const fb = e.target.closest('[data-fit]'); if (fb) { if (S.layout !== 'today') { S.fit = fb.dataset.fit; S.menu = null; render(); } return; }
+    const a = e.target.closest('[data-act]');
+    if (!a) { if (S.menu) { S.menu = null; S._keepScroll = true; render(); } return; }
+    const act = a.dataset.act, k = a.dataset.k;
+    S._keepScroll = true;
+    if (act === 'tick') { const [mi, ri] = k.split(':').map(Number); S.vals[k] = !valOf(mi, ri); }
+    else if (act === 'menu') { S.menu = S.menu === k ? null : k; }
+    else if (act === 'set') { S.vals[k] = Number(a.dataset.v); S.menu = null; e.stopPropagation(); }
+    else if (act === 'slide') {
+      const [mi, ri] = k.split(':').map(Number); const r = MODS[mi].rows[ri];
+      const b = a.getBoundingClientRect(); let f = (e.clientX - b.left) / b.width; f = Math.max(0, Math.min(1, f));
+      let v = r.min + f * (r.max - r.min); v = Math.round(v / r.step) * r.step; S.vals[k] = Math.max(r.min, Math.min(r.max, +v.toFixed(4)));
+    }
+    else if (act === 'mod') { S.mod = Number(a.dataset.m); S._keepScroll = false; }
+    else if (act === 'fold') { if (e.target.closest('[data-act="defaults"]')) return; const m = Number(a.dataset.m); S.open = S.open === m ? -1 : m; }
+    else if (act === 'defaults') { const m = Number(a.dataset.m); Object.keys(S.vals).forEach((x) => { if (x.split(':')[0] === String(m)) delete S.vals[x]; }); e.stopPropagation(); }
+    else if (act === 'discard') { S.vals = {}; }
+    else if (act === 'clear') { S.find = ''; S._keepScroll = false; }
+    render();
+  });
+  document.addEventListener('input', (e) => { if (e.target.id === 'findIn') { S.find = e.target.value; S._keepScroll = false; render(); } });
+  document.addEventListener('mouseover', (e) => {
+    const h = e.target.closest('[data-h]'); const v = h ? h.dataset.h : null;
+    if (v && v !== S.hover) { S.hover = v; const r = document.querySelector('#win .help'); if (r) r.innerHTML = helpHtml(); }
+  });
+  render();
+})();
+</script>
