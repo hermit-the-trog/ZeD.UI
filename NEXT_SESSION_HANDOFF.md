@@ -21,16 +21,15 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   in the game world rolling up the windows (296), a watch's card showing its face (297), the player picking the list's
   columns (298) and the occupation and traits screen, option B (299). Build's branch `punch-nov30` is merged into main.
   `42/mod.info` reads 1.0.23.
-- **Frozen since Dec 6 (Hermit):** 299 was the last feature for the next upload, which he calls 1.0.22 (ETA Monday
-  Dec 8). Only fixes for what QA finds go in now.
+- **Frozen since Dec 6 (Hermit):** 299 was the last feature for 1.0.23 (ETA Monday Dec 8). Only fixes for what QA
+  finds go in now.
 
 ## What comes next
 
-- QA's release test on the frozen code, then the send on Hermit's go. Which number it goes up under is [check]
-  (Unstable already has a 1.0.22). Still open: 291 and 295.
-- After that upload: split view (107), support for Atmospheric Looting (300) and You Are Here: The 1993 Atlas (301),
-  and the game's mod options page organized (303, not yet a punch row). The Coroner: Autopsy (302) is for the build
-  after.
+- QA's release test on the frozen 1.0.23, then the send on Hermit's go. Still open: 291 and 295.
+- 1.0.24, after that upload: split view (107), support for Atmospheric Looting (300) and You Are Here: The 1993 Atlas
+  (301), and the game's mod options page organized (303). 1.0.25: support for The Coroner: Autopsy (302). Hermit says
+  "0.23", "0.24" and so on for these; he means 1.0.23, 1.0.24.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
 - The next build is 1.0.23. Uploads go only on Hermit's own go, after QA's one final test on the frozen code (no
