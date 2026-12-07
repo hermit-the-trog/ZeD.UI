@@ -83,6 +83,19 @@ p299f_*). No Lua errors.
 Fix 1 matters only when a card is longer than its box: with the game's own traits that is Bushcrafter at 1280x800
 Large, by 2 pixels; mods' long trait texts would hit it more.
 
+## Second recheck of fix 1 (b42bf8a63)
+
+Windowed 1280x800, Large text (run report 2026-12-06_p299_fix2_keep_1280x800.md, pictures p299g_*). No Lua errors.
+
+| Check | Result |
+|---|---|
+| Mouse: slide down from Bushcrafter through the gap into the card | pass: Bushcrafter the last row in sight, a slow slide straight down (1.2 s) through the gap into the skills pane, then left into the card: the card says Bushcrafter all the way, and the wheel scrolls it to its end (p299g_01, p299g_02) |
+| Mouse: off the window | pass: the kept trait let go, the card back on the chosen occupation |
+| Pad: RB and LB scroll the card from the trait | pass, through the main menu's own button handler (MainScreen onJoypadDown, RBumper / LBumper): on Bushcrafter (44 of 49) RB scrolls the card to its end and LB back to the top, the controller never leaving the trait (p299g_03, p299g_04) |
+| Pad: "LB RB Scroll" in the footer | pass: shown on Bushcrafter (its card runs over), gone on Speed Demon (it doesn't) |
+
+All three of QA's punch 299 findings are now fixed.
+
 ## Put back
 
 The separate game folder and the save copy removed; options.ini untouched since Dec 5; no perfMode line in
