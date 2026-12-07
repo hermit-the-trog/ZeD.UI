@@ -1233,6 +1233,15 @@ do
     -- the draw hook calls it
     local O = io.open("42/media/lua/client/ZeD/Organisms.lua", "rb"):read("*a")
     check("FRAME: ZeD_Window._drawTop calls H.frameRest", O:find("ZeD.Halves.frameRest(win)", 1, true) ~= nil)
+    -- the close box: queued in the draw, closed at the start of the next frame (closeAction first)
+    local closed = {}
+    local wa = { isVisible = function() return true end, close = function() closed[#closed + 1] = "a" end }
+    local wb = { isVisible = function() return true end, closeAction = function() closed[#closed + 1] = "b" end }
+    local wc = { isVisible = function() return false end, close = function() closed[#closed + 1] = "c" end }
+    ZeD_Window._closeSoon = { wa, wb, wc }
+    ZeD_Window._closeQueued()
+    check("FRAME: queued close boxes close next frame (closeAction kept, a hidden one left)",
+        #closed == 2 and closed[1] == "a" and closed[2] == "b" and #ZeD_Window._closeSoon == 0)
     local at = O:find("function ZeD_Window._drawTop(win)", 1, true)
     local top = at and O:sub(at, at + 2500) or ""
     check("FRAME: a pin's click acts in the frame draw", top:find('act == "pin:inv"', 1, true) ~= nil
