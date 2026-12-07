@@ -1,0 +1,18 @@
+wtf the Context menu setting was 2 (1 the icon strip, 2 the List)
+wtf window timings in the plain world, 3840x2160; asking the driver
+wtf PASS the driver answers: ok driver pid 5380
+wtf part zed: 3 steps
+wtf WT|plain|zed|walk_menu_r1|react=118|frames=5|settle=133|idle=16.6|avg=18.5|worst=54|slow=1|lag=-|behind=-|a right-click on a bare square opens the menu (from the press)
+wtf PROF|zed|walk_menu_r1|d_worldPress=0/1 a_fill_appliances=0/1 a_fill_furniture=0/1 a_fill_all=0/1 a_createMenu=27/1 b_addDefault=0/1 b_build=1/1 b_pins=0/1 b_list_new=0/1 b_list_init=0/1 b_list_open=1/1 b_menu_prerender1=2/1 b_menu_render1=0/1 c_list_prerender1=1/1 c_list_render1=0/1
+wtf WT|plain|zed|walk_menu_r2|react=108|frames=5|settle=121|idle=16.5|avg=17.5|worst=42|slow=1|lag=-|behind=-|a right-click on a bare square opens the menu (from the press)
+wtf PROF|zed|walk_menu_r2|b_menu_prerender1=0/1 b_menu_render1=0/1 c_list_prerender1=2/1 c_list_render1=0/1 d_worldPress=0/1 a_fill_appliances=0/1 a_fill_furniture=1/1 a_fill_all=1/1 a_createMenu=21/1 b_addDefault=0/1 b_build=0/1 b_pins=0/1 b_list_new=0/1 b_list_init=0/1 b_list_open=1/1
+wtf WT|plain|zed|walk_menu_r3|react=97|frames=5|settle=113|idle=16.6|avg=16.5|worst=29|slow=0|lag=-|behind=-|a right-click on a bare square opens the menu (from the press)
+wtf PROF|zed|walk_menu_r3|b_menu_prerender1=0/1 b_menu_render1=0/1 c_list_prerender1=0/1 c_list_render1=0/1 d_worldPress=0/1 a_fill_appliances=0/1 a_fill_furniture=0/1 a_fill_all=0/1 a_createMenu=16/1 b_addDefault=0/1 b_build=1/1 b_pins=0/1 b_list_new=0/1 b_list_init=0/1 b_list_open=0/1
+wtf part game: 3 steps
+wtf WT|plain|game|walk_menu_r1|react=118|frames=6|settle=118|idle=16.7|avg=17.5|worst=31|slow=0|lag=-|behind=-|a right-click on a bare square opens the game's menu (from the press)
+wtf PROF|game|walk_menu_r1|b_menu_prerender1=0/2 b_menu_render1=0/2 c_list_prerender1=0/1 c_list_render1=0/1 d_worldPress=0/1 a_fill_appliances=0/1 a_fill_furniture=0/1 a_fill_all=0/1 a_createMenu=15/1 b_addDefault=0/74
+wtf WT|plain|game|walk_menu_r2|react=93|frames=5|settle=93|idle=16.7|avg=16.6|worst=31|slow=0|lag=-|behind=-|a right-click on a bare square opens the game's menu (from the press)
+wtf PROF|game|walk_menu_r2|b_addDefault=0/80 b_menu_prerender1=0/2 b_menu_render1=0/2 d_worldPress=0/1 a_fill_appliances=0/1 a_fill_furniture=0/1 a_fill_all=0/1 a_createMenu=17/1
+wtf WT|plain|game|walk_menu_r3|react=97|frames=5|settle=108|idle=16.6|avg=16.7|worst=34|slow=1|lag=-|behind=-|a right-click on a bare square opens the game's menu (from the press)
+wtf PROF|game|walk_menu_r3|b_addDefault=0/81 b_menu_prerender1=0/2 b_menu_render1=0/2 d_worldPress=0/1 a_fill_appliances=0/1 a_fill_furniture=0/1 a_fill_all=0/1 a_createMenu=16/1
+wtf 6 lines, 0 inputs the game never saw, 0 the driver could not do, 0 new Lua errors

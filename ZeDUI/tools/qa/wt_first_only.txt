@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/wt_first_only.txt  (Dec 7 2026, QA): the session's first right-click menu, ZeD against the game's,
+# with its pieces timed (wt_prof.lua). Run through wt_run.ps1 -Only 4k -Manifest <this> -Out <name>, once per fresh game.
+zedqa_prelude.lua | pre | timeout=120
+wt_kit.lua | wtk | timeout=60
+wt_first.lua | wfo | timeout=30
+wt_prof.lua | wtf | timeout=600

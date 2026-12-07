@@ -101,7 +101,7 @@ local styleWas
 pcall(function() styleWas = styleOpt:getValue() end)
 W.repHook = function(k, ui, st)
     if not styleOpt then return end
-    local want = (k >= 6) and 2 or 1
+    local want = (WT_PROF_OPTS and WT_PROF_OPTS.style) or ((k >= 6) and 2 or 1)
     pcall(function() if styleOpt:getValue() ~= want then styleOpt:setValue(want) end end)
 end
 local fin = W.finish
@@ -114,5 +114,7 @@ W.pick = {
     game = { "unpin", "pin", "close", "open", "walk_menu", "walk_go", "walk_pick" },
 }
 W.reps = 8
+-- (wt_first.lua sets WT_PROF_OPTS before this script: its own steps, tries and menu style)
+if WT_PROF_OPTS then W.pick, W.reps = WT_PROF_OPTS.pick or W.pick, WT_PROF_OPTS.reps or W.reps end
 print("ZEDQA wtf the Context menu setting was " .. tostring(styleWas) .. " (1 the icon strip, 2 the List)")
 WT.run("plain", "wtf", true)
