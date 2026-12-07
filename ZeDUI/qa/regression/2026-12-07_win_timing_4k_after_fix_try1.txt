@@ -1,0 +1,44 @@
+wtp window timings in the plain world, 3840x2160; asking the driver
+wtp PASS the driver answers: ok driver pid 27756
+wtp part zed: 24 steps
+wtp WT|plain|zed|unpin|react=33|frames=2|settle=33|idle=16.6|avg=17.4|worst=25|slow=0|lag=-|behind=-|a click on the pin unpins the window (ZeD acts on the release in its update, 10 a second)
+wtp WT|plain|zed|pin|react=82|frames=4|settle=82|idle=16.6|avg=20.6|worst=26|slow=0|lag=-|behind=-|a click on the pin pins the window again
+wtp WT|plain|zed|roll_up_hand|react=0|frames=0|settle=0|idle=16.6|avg=16.3|worst=21|slow=0|lag=-|behind=-|a double-click on the title bar rolls the window up
+wtp WT|plain|zed|roll_down_hand|react=0|frames=0|settle=0|idle=16.6|avg=17.0|worst=24|slow=0|lag=-|behind=-|a double-click on the bar rolls it down
+wtp WT|plain|zed|auto_roll_up|react=2013|frames=120|settle=2013|idle=18.2|avg=16.8|worst=23|slow=0|lag=-|behind=-|the pointer leaves the unpinned window and rests on the world (ZeD's set time: 2 s)
+wtp WT|plain|zed|auto_roll_down|react=137|frames=8|settle=137|idle=16.7|avg=16.9|worst=20|slow=0|lag=-|behind=-|the pointer rests on the rolled window's bar (ZeD's set time: 0.12 s since 06b1fbbe6, 0.3 s before) | note: width 777 before the roll-up, 777 now (list)
+wtp WT|plain|zed|click_rolled_bar|react=217|frames=13|settle=217|idle=16.8|avg=16.7|worst=26|slow=0|lag=-|behind=-|a click on the rolled window's bar, pressed as the pointer arrives (the game's own page: back at once) | note: width 777 before the roll-up, 777 now (list)
+wtp WT|plain|zed|sweep_rolled_bar|react=101|frames=6|settle=101|idle=16.5|avg=17.0|worst=21|slow=0|lag=-|behind=-|the pointer sweeps across the rolled bar on its way to the world | FAIL the sweep across the bar unrolled it
+wtp WT|plain|zed|drag_rolled_bar|react=0|frames=0|settle=570|idle=16.8|avg=16.7|worst=24|slow=0|lag=-|behind=-|the rolled window dragged by its bar | FAIL the drag unrolled it
+wtp WT|plain|zed|pin_rolled_bar|react=0|frames=0|settle=0|idle=16.6|avg=17.0|worst=25|slow=0|lag=-|behind=-|a click on the pin of a rolled bar (pinning a half brings it back, as it always has) | PASS the pin changed (0 to 1), rolled false
+wtp WT|plain|zed|close|react=19|frames=1|settle=19|idle=16.7|avg=16.8|worst=25|slow=0|lag=-|behind=-|a click on the close box closes the window
+wtp WT|plain|zed|open|react=107|frames=6|settle=107|idle=16.9|avg=16.5|worst=25|slow=0|lag=-|behind=-|the inventory key opens it
+wtp WT|plain|zed|drag|react=0|frames=0|settle=883|idle=16.7|avg=16.7|worst=24|slow=0|lag=0.0/0|behind=0.00/0|the title bar dragged across the screen
+wtp WT|plain|zed|grow|react=0|frames=0|settle=851|idle=16.6|avg=16.7|worst=28|slow=0|lag=0.0/0|behind=0.00/0|the grow box dragged (the window wider and taller)
+wtp WT|plain|zed|height_tab_shut|react=0|frames=0|settle=856|idle=16.6|avg=16.7|worst=28|slow=0|lag=0.0/0|behind=0.00/0|the bottom edge dragged, no tab open
+wtp WT|plain|zed|height_tab_open|react=0|frames=0|settle=852|idle=17.7|avg=18.4|worst=23|slow=0|lag=3.0/3|behind=11.00/11|the bottom edge dragged with a tab open
+wtp WT|plain|zed|tab_open|react=0|frames=0|settle=214|idle=16.6|avg=17.9|worst=28|slow=0|lag=-|behind=-|a click on a tab opens its drawer (settle = the drawer's slide)
+wtp WT|plain|zed|tab_switch|react=0|frames=0|settle=0|idle=18.0|avg=16.3|worst=27|slow=0|lag=-|behind=-|a click on another tab switches the drawer
+wtp WT|plain|zed|tab_close|react=0|frames=0|settle=219|idle=17.3|avg=16.4|worst=33|slow=0|lag=-|behind=-|a click on the open tab closes the drawer
+wtp WT|plain|zed|tab_key_open|react=111|frames=6|settle=320|idle=16.7|avg=16.8|worst=28|slow=0|lag=-|behind=-|the skills key opens the Skills tab
+wtp WT|plain|zed|tab_key_close|react=111|frames=7|settle=338|idle=17.1|avg=16.3|worst=20|slow=0|lag=-|behind=-|the skills key again closes it
+wtp WT|plain|zed|walk_menu|react=149|frames=5|settle=165|idle=16.6|avg=18.9|worst=78|slow=1|lag=-|behind=-|a right-click on a bare square opens the menu (from the press)
+wtp WT|plain|zed|walk_go|react=-|frames=-|settle=-|idle=-|avg=-|worst=-|slow=-|lag=-|behind=-|SKIP no Walk to row in the open menu (Walk to); rows: 
+wtp WT|plain|zed|run|react=15|frames=1|settle=3134|idle=16.8|avg=18.4|worst=55|slow=4|lag=-|behind=-|the run key and forward held 2.5 s (9.0 tiles in 3.1 s = 2.9 tiles a second)
+wtp part game: 15 steps
+wtp WT|plain|game|unpin|react=0|frames=0|settle=0|idle=16.8|avg=16.7|worst=20|slow=0|lag=-|behind=-|a click on the page's pin unpins it
+wtp WT|plain|game|pin|react=0|frames=0|settle=0|idle=16.7|avg=16.7|worst=21|slow=0|lag=-|behind=-|a click on the pin pins it again
+wtp WT|plain|game|auto_roll_up|react=-|frames=-|settle=-|idle=16.7|avg=16.6|worst=21|slow=0|lag=-|behind=-|the pointer leaves the unpinned page and rests on the world (the game: a count of 120, about 1.6 s) (no change seen)
+wtp WT|plain|game|auto_roll_down|react=-|frames=-|settle=-|idle=16.7|avg=16.7|worst=21|slow=0|lag=-|behind=-|the pointer on the rolled page's bar (the game: at once) (no change seen)
+wtp WT|plain|game|close|react=0|frames=0|settle=0|idle=16.5|avg=16.6|worst=21|slow=0|lag=-|behind=-|a click on the close box closes the page
+wtp WT|plain|game|open|react=105|frames=6|settle=105|idle=16.7|avg=16.7|worst=22|slow=0|lag=-|behind=-|the inventory key opens it
+wtp WT|plain|game|drag|react=0|frames=0|settle=850|idle=16.6|avg=16.7|worst=23|slow=0|lag=0.0/0|behind=0.00/0|the title bar dragged across the screen
+wtp WT|plain|game|grow|react=0|frames=0|settle=886|idle=16.7|avg=16.7|worst=21|slow=0|lag=0.0/0|behind=0.00/0|the grow box dragged out
+wtp WT|plain|game|height|react=0|frames=0|settle=901|idle=16.7|avg=16.7|worst=25|slow=0|lag=0.0/0|behind=0.00/0|the bottom edge dragged
+wtp WT|plain|game|info_key_open|react=89|frames=5|settle=89|idle=16.6|avg=16.9|worst=24|slow=0|lag=-|behind=-|the skills key opens the character info window on Skills
+wtp WT|plain|game|info_tab|react=0|frames=0|settle=0|idle=16.7|avg=16.6|worst=20|slow=0|lag=-|behind=-|a click on its first tab switches to it
+wtp WT|plain|game|info_close|react=0|frames=0|settle=0|idle=16.8|avg=16.4|worst=20|slow=0|lag=-|behind=-|a click on its close box closes it
+wtp WT|plain|game|walk_menu|react=101|frames=5|settle=108|idle=16.7|avg=16.7|worst=34|slow=1|lag=-|behind=-|a right-click on a bare square opens the game's menu (from the press)
+wtp WT|plain|game|walk_go|react=-|frames=-|settle=-|idle=-|avg=-|worst=-|slow=-|lag=-|behind=-|SKIP no Walk to row in the open menu (Walk to); rows: 
+wtp WT|plain|game|run|react=115|frames=7|settle=3153|idle=16.7|avg=16.7|worst=37|slow=1|lag=-|behind=-|the run key and forward held 2.5 s (10.4 tiles in 3.0 s = 3.4 tiles a second)
+wtp 39 lines, 0 inputs the game never saw, 0 the driver could not do, 0 new Lua errors
