@@ -66,9 +66,26 @@ No Lua errors in either run.
   "Foraging Bonuses" block does not show for Lumberjack because the game's Lumberjack text has no such lines; the
   heading and number column are drawn when a description has them (checked in traits_b_sim).
 
+## Recheck of Build's fixes (87f1a687b, at fb4480ce7)
+
+Windowed 1280x800, Small then Large text, the same way (run report 2026-12-06_p299_fix_keep_1280x800.md, pictures
+p299f_*). No Lua errors.
+
+| Fix | Result |
+|---|---|
+| 3. "from <occupation>" on a second line | pass: "Nutritionist / from Fitness Instructor" and "Keen Cook / from Burger Flipper" each on two lines in a taller row, nothing cut (p299f_01, p299f_02) |
+| 2. Random brings the chosen occupation into sight | pass: six presses (Nurse, Doctor, Farmer, Fitness Instructor, DIY Expert, Blacksmith), the chosen row in view each time and the pad's place in the list moved to it (p299f_03) |
+| 2. A loaded build brings it into sight | pass: ZeDQA_build (Construction Worker) saved, the list scrolled to Veteran at the bottom, the build loaded: Construction Worker in view (p299f_06); then deleted with the band's question, the file empty after (p299f_07) |
+| 1. The card keeps a trait while the pointer is in its frame | pass inside the frame: from Bushcrafter (Large text) straight into the card in one move, the card keeps Bushcrafter and the wheel scrolls it to its end (2 px; p299f_12, p299f_13) |
+| 1. Reaching the card with the mouse | fail: there is a 16 px gap between the lists and the card's frame (Positive ends at 321, the frame starts at 337 at 1280x800 Large). A pointer that crosses it, as any real move down does, shows the chosen occupation in the gap, and the card then keeps that (p299f_10, p299f_11: Lumberjack after a slide down from Bushcrafter) |
+| 1. Reaching the card with the pad | partly: the last trait of a list carries (Strong, the last Positive: Down to Starting skills, Left to the card, the card still Strong). Any other trait cannot reach the card: Down goes to the next trait, Left to an occupation, Right to a Negative trait, so Bushcrafter's card can't be read to its end on the pad |
+
+Fix 1 matters only when a card is longer than its box: with the game's own traits that is Bushcrafter at 1280x800
+Large, by 2 pixels; mods' long trait texts would hit it more.
+
 ## Put back
 
 The separate game folder and the save copy removed; options.ini untouched since Dec 5; no perfMode line in
 ModOptions.ini and no ZeD_perfmode_was.txt; latestSave.ini still 2026-11-14_09-44-42 / Sandbox; the QA lock free; the
 game closed; the real Lua/saved_builds.txt never written (the ZeDQA_build save and delete happened in the separate
-folder).
+folder). The same after the recheck.
