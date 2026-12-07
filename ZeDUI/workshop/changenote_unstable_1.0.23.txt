@@ -1,0 +1,9 @@
+1.0.23
+
+New:
+- The occupation and traits screen, rebuilt: the occupations, the traits and a card beside them that stays on what you last pointed at, so a long card can be read to its end. On a controller, LB and RB scroll a long card.
+- List columns: pick which of Category, Status and Weight the inventory and loot lists show, from the window menu (the Z box), the controller's Z wheel or ZeD setup.
+- A watch's card shows its face, large, so you can read the time, and its keys work that watch, so you can turn off a found watch's alarm.
+- Performance mode in ZeD setup, Look: Off, Lighter or Lightest. Less work for ZeD, more room for the game.
+- ZeD draws with fewer calls for everyone, whatever that setting.
+- A click in the game world rolls up the Character and World windows that aren't pinned, as the game's own inventory does.
