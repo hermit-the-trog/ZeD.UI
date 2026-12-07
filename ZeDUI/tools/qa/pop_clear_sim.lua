@@ -12,6 +12,7 @@ end
 -- the game's globals the file touches
 function getCore() return { getScreenHeight = function() return 2160 end } end
 ZeD = { T = { px = function(n) return n end } }
+ZeD.playerRect = ZeD.playerRect or function() local c = getCore(); return 0, 0, (c.getScreenWidth and c:getScreenWidth()) or 3840, c:getScreenHeight() end   -- (split view's per-player part: the whole screen here)
 local function mkWin(x, y, w, h, shown)
     return { getX = function() return x end, getY = function() return y end, getWidth = function() return w end,
              getHeight = function() return h end, isReallyVisible = function() return shown ~= false end }

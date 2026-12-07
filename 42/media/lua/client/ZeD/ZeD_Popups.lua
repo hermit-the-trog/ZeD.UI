@@ -226,7 +226,9 @@ end
 function P.onPress(button, x, y)
     local hit = nil
     for k, e in pairs(P._list) do
-        if not (e.noPress or e.selfClosing) and not inside(e, x, y) then
+        -- (split view: the mouse is the first player's, so another player's lists stay open on its press)
+        local other = type(e.player) == "number" and e.player > 0
+        if not (e.noPress or e.selfClosing or other) and not inside(e, x, y) then
             hit = hit or {}
             hit[#hit + 1] = k
         end

@@ -2123,16 +2123,18 @@ function ZeD_BeltHUD:_drawBox(b, o)
 end
 
 -- a press on the chat key or the PvP marker (pad: from the controller)
-function B.tailAct(kind, pad)
+-- pn: the belt's player (split view: the second player's marker opens their own Server tab)
+function B.tailAct(kind, pad, pn)
+    pn = pn or 0
     if kind == "chat" then
         if ZeD.Chat and ZeD.Chat.toggle then ZeD.Chat.toggle(pad) end
     elseif kind == "pvp" then
         -- the marker is a marker: the switch is in the Server tab, which it opens
         if ZeD_CharacterWindow and ZeD_CharacterWindow.openTab then
-            local ok, shown = pcall(ZeD_CharacterWindow.openTab, 0, "server")
+            local ok, shown = pcall(ZeD_CharacterWindow.openTab, pn, "server")
             -- (pressed on the controller: the pad goes to the Server tab, where the switch is)
             if pad and ok and shown and ZeD.AdminTab and ZeD.AdminTab.padFollow and ZeD_CharacterWindow.getWindow then
-                ZeD.AdminTab.padFollow(ZeD_CharacterWindow.getWindow(0), true)
+                ZeD.AdminTab.padFollow(ZeD_CharacterWindow.getWindow(pn), true)
             end
         end
     end
@@ -2143,7 +2145,9 @@ end
 function B.pvpWords(p)
     if not (p and isClient() and ZeD.ServerTab and ZeD.ServerTab.pvpState) then return nil end
     local pv = ZeD.ServerTab.pvpState(p)
-    B._pvp = pv
+    -- (kept per player: split view's two belts each show their own player's state)
+    B._pvpOf = B._pvpOf or {}
+    B._pvpOf[p:getPlayerNum()] = pv
     if not pv then return nil end
     local t = ZeD.tr(pv.on and "UI_ZeD_Srv_PvPOn" or "UI_ZeD_Srv_PvPOff")
     if pv.left > 0 then t = t .. " " .. tostring(pv.left) end
@@ -2257,7 +2261,7 @@ function ZeD_BeltHUD:_drawPvp(b, focus, hover)
     local oc = b.zone and T.accent or INK
     inkEdge(self, b.x, b.y, b.w, b.h, oc)
     if b.zone then self:drawRectBorder(b.x + T.px(2), b.y + T.px(2), b.w - T.px(4), b.h - T.px(4), 1, oc.r, oc.g, oc.b) end
-    local pv = B._pvp
+    local pv = B._pvpOf and B._pvpOf[self.playerNum or 0]
     local ds = T.px(6)
     local dc = (pv and pv.on) and T.danger or T.positive
     local fh = ZeD.TM:getFontHeight(T.fontF2)
@@ -2864,11 +2868,12 @@ function ZeD_BeltHUD:onMouseDown(x, y)
     end
     if b.kind == "chat" or b.kind == "pvp" then
         pcall(function() ZeD.uiSound("UIActivateButton") end)
-        B.tailAct(b.kind)
+        B.tailAct(b.kind, nil, self.playerNum)
         return true
     end
     if b.kind == "watch" then
         local id = ZeD.WatchMini.hit(b.plate, x - b.x, y - b.y)
+        if (self.playerNum or 0) ~= 0 then id = nil end   -- (split view: the one watch panel is the first player's)
         if id then
             pcall(function() ZeD.uiSound("UIActivateButton") end)
             ZeD.Watch.act(id)
@@ -3177,7 +3182,7 @@ function ZeD_BeltHUD:onJoypadDown(button, joypadData)
         return
     end
     if b.kind == "chat" or b.kind == "pvp" then
-        if button == Joypad.AButton then B.tailAct(b.kind, self.playerNum or true) end
+        if button == Joypad.AButton then B.tailAct(b.kind, self.playerNum or true, self.playerNum) end
         return
     end
     if b.kind == "extra" then
@@ -3193,6 +3198,8 @@ function ZeD_BeltHUD:onJoypadDown(button, joypadData)
         return
     end
     if b.kind == "watch" then
+        -- (split view: the one watch panel is the first player's, W.install; another player's belt watch only shows)
+        if (self.playerNum or 0) ~= 0 then return end
         -- A: the full watch, the pad on it (its setting, speed and alarm; B there comes back to this box)
         if button == Joypad.AButton then
             if not (ZeD.Watch.padOpen and ZeD.Watch.padOpen(self.playerNum, self)) then ZeD.Watch.act("face") end

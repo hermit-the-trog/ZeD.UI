@@ -46,12 +46,13 @@ function PC.spot(pn, x, y, w, h)
     if not b then return x, y end
     local T = ZeD.T
     local gap = (T and T.px) and T.px(8) or 8
-    local sh = getCore():getScreenHeight()
-    -- below the window, then above it: the first that is whole on the screen and over no window
+    -- (the player's part of the screen: the whole screen with one player, a half in split view)
+    local _, top, _, ph = ZeD.playerRect(pn or 0)
+    -- below the window, then above it: the first that is whole on the player's part and over no window
     local tries = { b.y + b.h + gap, b.y - h - gap }
     for i = 1, 2 do
         local ny = tries[i]
-        if ny >= 0 and ny + h <= sh and not hitOf(wins, x, ny, w, h) then return x, ny end
+        if ny >= top and ny + h <= top + ph and not hitOf(wins, x, ny, w, h) then return x, ny end
     end
     return x, y
 end

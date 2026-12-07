@@ -70,5 +70,46 @@ for _, p in ipairs({ "42/media/lua/client/ZeD/ZeD_CharacterWindow.lua", "42/medi
     local f = assert(io.open(ROOT .. p, "rb")); local s = f:read("*a"); f:close()
     check(p .. ": no window pinned at a bare 0", s:find("if newX < 0 then pushed = %-newX; newX = 0 end") == nil and s:find("if x < 0 then pushed = %-x; x = 0 end") == nil)
 end
+-- ===== the 1.0.24 audit (Dec 7 2026): code added during the hold, made per player =====
+ZeD.splitWindows = true
+-- a mouse press closes only the first player's open lists (ZeD_Popups.lua P.onPress)
+P = { _list = {} }
+local closed = {}
+P._close = function(k) closed[k] = true; P._list[k] = nil end
+cut("42/media/lua/client/ZeD/ZeD_Popups.lua", "(local function inside%(e, x, y%).-\nend%s)")
+do  -- (inside is local in the file: the cut defines it for the press below)
+    local f = assert(io.open(ROOT .. "42/media/lua/client/ZeD/ZeD_Popups.lua", "rb")); local src = f:read("*a"); f:close()
+    local body = src:match("(local function inside%(e, x, y%).-\nend%s+.-function P%.onPress%(button, x, y%).-\nend%s)")
+    check("found P.onPress with inside", body ~= nil)
+    if body then assert(loadstring(body, "@ZeD_Popups.lua"))() end
+end
+local far = { n = 1, rects = { { x = 0, y = 0, w = 10, h = 10 } } }
+P._list.mine = { player = 0, n = 1, rects = far.rects }
+P._list.theirs = { player = 1, n = 1, rects = far.rects }
+P.onPress(0, 500, 500)
+check("mouse press: the first player's list closes", closed.mine == true)
+check("mouse press: the second player's list stays", closed.theirs == nil)
+
+-- a prompt on the second player's pad doesn't stop the first player's windows (FocusManager Focus.modalUp(pn))
+Focus = {}
+_shown = function() return true end
+JoypadState = { players = { [2] = { focus = { Type = "ZeD_Prompt" } } } }
+cut("42/media/lua/client/ZeD/Input/FocusManager.lua", "(function Focus%.modalUp%(pn%).-\nend%s)")
+check("modalUp(0): the first player is free while the second answers", Focus.modalUp(0) == false)
+check("modalUp(1): the second player is held", Focus.modalUp(1) == true)
+check("modalUp(): any player held, as before", Focus.modalUp() == true)
+
+-- a pop-out spot stays on its player's half (PopClear.spot): player 2 on the right, a window filling their top
+ZeD.T = { px = function(n) return n end }
+PARTS[1] = { 0, 540, 1920, 540 }   -- (a top / bottom split: player 2 the bottom half)
+PARTS[0] = { 0, 0, 1920, 540 }
+local WIN = { getX = function() return 100 end, getY = function() return 560 end, getWidth = function() return 600 end,
+              getHeight = function() return 400 end, isReallyVisible = function() return true end }
+ZeD_CharacterWindow = { getWindow = function(pn) return pn == 1 and WIN or nil end }
+ZeD_WorldWindow = { getWindow = function() return nil end }
+dofile(ROOT .. "42/media/lua/client/ZeD/PopClear.lua")
+local sx, sy = ZeD.PopClear.spot(1, 200, 600, 300, 200)
+check("pop-out spot: never above the second player's half", sy >= 540, tostring(sx) .. "," .. tostring(sy))
+
 print(string.format("split_view_sim: %d checks, %d failed", checks, failed))
 if failed > 0 then os.exit(1) end

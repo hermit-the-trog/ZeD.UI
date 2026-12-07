@@ -883,9 +883,11 @@ end
 -- the menu at (absX, absY), for the ground under the map's (x, y); true if it opened
 function ZeD.MapsTab.openAdminMenu(mp, x, y, absX, absY)
     if not mp or mp._paperItem or not mp.mapAPI or not ZeD.MapsTab.isMapAdmin() then return false end
-    if not getSpecificPlayer(0) then return false end
+    -- (the map's own player: split view's second player gets their menu and moves themselves)
+    local pn = mp.playerNum or 0
+    if not getSpecificPlayer(pn) then return false end
     local api = mp.mapAPI
-    local ctx = ISContextMenu.get(0, absX, absY)
+    local ctx = ISContextMenu.get(pn, absX, absY)
     local function flip(field)
         return function(self2)
             self2[field] = not self2[field] or nil
@@ -903,7 +905,7 @@ function ZeD.MapsTab.openAdminMenu(mp, x, y, absX, absY)
     local okV, valid = pcall(function() return getWorld():getMetaGrid():isValidChunk(wx / 10, wy / 10) end)
     if okV and valid then
         ctx:addOption(getText("IGUI_ZombiePopulation_TeleportHere"), mp, function()
-            local p = getSpecificPlayer(0)
+            local p = getSpecificPlayer(pn)
             if not p then return end
             if isClient() then
                 SendCommandToServer("/teleportto " .. tostring(wx) .. "," .. tostring(wy) .. ",0")
@@ -2643,10 +2645,11 @@ end
 -- Escape (the prompts' key hook asks, as for the car radio): an open map pop-out closes and the
 -- game's pause menu stays shut. Registered below under ZeD.EscapeTakers. (QA K2-6)
 ZeD.MapsTab._openPops = ZeD.MapsTab._openPops or {}
+-- (split view: Escape is the keyboard's, so only the first player's window takes it)
 function ZeD.MapsTab.takeEscape()
     for win in pairs(ZeD.MapsTab._openPops) do
         local pop = win._mapPopout
-        if pop and pop:isReallyVisible() then
+        if pop and pop:isReallyVisible() and (win.playerNum or 0) == 0 then
             -- a focused note box keeps Escape (as the prompts' text boxes do), so a note being typed is not lost (QA K2 review)
             local te = win._mapTextEntry
             if te and te.isFocused and te:isFocused() and te:isReallyVisible() then return false end

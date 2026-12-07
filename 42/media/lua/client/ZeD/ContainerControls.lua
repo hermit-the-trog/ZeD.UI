@@ -792,16 +792,21 @@ function CT.headLootEnabled(content)
         local inv, po = content._inventory, content._playerObj
         if not (inv and po) then return false end
         local now = getTimestampMs()
-        local c = CT._colLoot[inv]
+        -- (kept per container and per player: what is wanted depends on the player, split view)
+        local pk = po:getPlayerNum()
+        local byInv = CT._colLoot[inv]
+        local c = byInv and byInv[pk]
         if not c or now - c.at > CT.COL_LOOT_MS or now < c.at then
-            if not c then
+            if not byInv then
                 -- (a new container: past 64 kept, start over, so the containers walked away from are let go)
                 if CT._colLootN >= 64 then CT._colLoot, CT._colLootN = {}, 0 end
                 CT._colLootN = CT._colLootN + 1
-                c = {}
+                byInv = {}
+                CT._colLoot[inv] = byInv
             end
+            c = c or {}
             c.at, c.on = now, not inv:isEmptyOrUnwanted(po)
-            CT._colLoot[inv] = c
+            byInv[pk] = c
         end
         return c.on
     end

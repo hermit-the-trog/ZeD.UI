@@ -7933,7 +7933,7 @@ end
 --- gamepad-only and is gated by callers, not internally.
 function ZeD_CharacterWindow.ensureBothOpenForGamepad(playerNum)
     playerNum = playerNum or 0
-    if ZeD.Input and ZeD.Input.Focus and ZeD.Input.Focus.modalUp and ZeD.Input.Focus.modalUp() then return end   -- (the join screen, a prompt; punch list 228a: Focus.held is the pad's own Y)
+    if ZeD.Input and ZeD.Input.Focus and ZeD.Input.Focus.modalUp and ZeD.Input.Focus.modalUp(playerNum) then return end   -- (the join screen, a prompt; punch list 228a: Focus.held is the pad's own Y)
     if not ZeD.windowsFor(playerNum) then return end   -- (split-screen: the game's own, ZeD.windowsFor)
     if not getSpecificPlayer(playerNum) then return end
     if getSpecificPlayer(playerNum):isDead() then return end

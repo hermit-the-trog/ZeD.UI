@@ -597,9 +597,10 @@ function ZeD_Keyboard:askClose(joypadData)
     if self._asking and not self._asking._dead then return end
     local jd = joypadData or self.joyfocus or self.joypadData
     local ok, o = pcall(function()
-        local core = getCore()
+        -- (centered on this player's part of the screen: the whole screen with one player, a half in split view)
+        local rl, rt, rw, rh = ZeD.playerRect(self.playerNum)
         local w, h = 460, 170
-        return ISModalRichText:new((core:getScreenWidth() - w) / 2, (core:getScreenHeight() - h) / 2, w, h,
+        return ISModalRichText:new(rl + (rw - w) / 2, rt + (rh - h) / 2, w, h,
             ZeD.tr("UI_ZeD_Keyboard_CloseAsk"), true, self, ZeD_Keyboard.onCloseAnswer, self.playerNum)
     end)
     if not (ok and o and o.kind == "rich") then return self:accept() end

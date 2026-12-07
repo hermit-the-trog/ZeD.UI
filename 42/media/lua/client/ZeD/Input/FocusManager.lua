@@ -534,13 +534,16 @@ function Focus.foreignHolder(pn)
 end
 
 -- the join screen or a ZeD prompt holding a pad: nothing takes the pad from these, not even a window opening
--- (the old Focus.held, which claimFocus and the pair's opening still read)
-function Focus.modalUp()
+-- (the old Focus.held, which claimFocus and the pair's opening still read). pn: that player's pad only (split view:
+-- the second player answering a prompt no longer stops the first player's windows); missing: any player's.
+function Focus.modalUp(pn)
     local CM = ZeD.CommunityCards
     if CM ~= nil and CM.joinWin ~= nil then return true end
     local P = JoypadState and JoypadState.players
     if P then
-        for i = 1, 4 do
+        local from, to = 1, 4
+        if type(pn) == "number" then from, to = pn + 1, pn + 1 end
+        for i = from, to do
             local f = P[i] and P[i].focus
             if f and f.Type == "ZeD_Prompt" and _shown(f) then return true end
         end
@@ -590,7 +593,7 @@ function Focus.claimFocus(w)
     local pn = _pnOf(w)
     local s = _S(pn)
     if s.win == w then return end
-    if Focus.modalUp() then return end   -- (punch list 228a: Focus.held's wider test is for the pad's own Y)
+    if Focus.modalUp(pn) then return end   -- (punch list 228a: Focus.held's wider test is for the pad's own Y)
 
     local old = s.win
     s.win = w

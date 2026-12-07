@@ -656,7 +656,8 @@ function WB.charGone(character)
     local gone = false
     pcall(function()
         gone = (LSUtil.isCharBusy and LSUtil.isCharBusy(character)) or character:isAiming() or character:isPlayerMoving()
-        if not gone and isKeyDown then
+        -- (the keyboard is the first player's: split view's second player's window ignores it)
+        if not gone and isKeyDown and character:getPlayerNum() == 0 then
             local core = getCore()
             gone = isKeyDown(core:getKey("Emote")) or isKeyDown(core:getKey("Shout"))
         end
@@ -1422,10 +1423,10 @@ end
 -- Escape: ZeD's key hook asks its takers (Overrides/Prompts.lua; a ZeD question on top answers it first), so the
 -- window cancels and the pause menu stays shut
 ZeD.EscapeTakers = ZeD.EscapeTakers or {}
+-- (split view: Escape is the keyboard's, so only the first player's window takes it)
 ZeD.EscapeTakers.lsWorkbench = function()
-    for _, w in pairs(WB.win) do
-        if w and not w._done and w:isVisible() and not w:isAsking() then w:cancel(); return true end
-    end
+    local w = WB.win[0]
+    if w and not w._done and w:isVisible() and not w:isAsking() then w:cancel(); return true end
     return false
 end
 

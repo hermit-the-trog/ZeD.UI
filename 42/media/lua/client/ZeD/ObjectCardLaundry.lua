@@ -173,14 +173,21 @@ local function inQueue(q, a)
     for i = 1, #q.queue do if q.queue[i] == a then return true end end
     return false
 end
+-- (kept per machine and per player: split view's two players each have their own chain on the same machine)
+local function chainKey(t, p)
+    local ok, pn = pcall(function() return p:getPlayerNum() end)
+    return tostring(t.key) .. "|" .. tostring(ok and pn or 0)
+end
 local function chainBusy(t, p)
-    local list = t and LD._chain[t.key]
-    if not (list and p) then return false end
+    if not (t and p) then return false end
+    local ck = chainKey(t, p)
+    local list = LD._chain[ck]
+    if not list then return false end
     local q = gameQueue(p)
     if q then
         for i = 1, #list do if inQueue(q, list[i]) then return true end end
     end
-    LD._chain[t.key] = nil
+    LD._chain[ck] = nil
     return false
 end
 LD.chainBusy = chainBusy
@@ -200,7 +207,7 @@ local function track(t, p, fn)
             if not before[a] then list[#list + 1] = a end
         end
     end
-    LD._chain[t.key] = (#list > 0) and list or nil
+    LD._chain[chainKey(t, p)] = (#list > 0) and list or nil
 end
 
 -- A control's press: refused while an earlier press's chain is still queued, else run and kept as the chain.

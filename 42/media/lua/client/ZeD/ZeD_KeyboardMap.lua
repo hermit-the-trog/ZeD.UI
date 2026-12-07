@@ -360,7 +360,8 @@ end
 function ZeD_KeyboardMap:prerender()
     local T = ZeD.T
     if not T then return end
-    local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
+    -- (this player's part of the screen: the whole screen with one player, a half in split view)
+    local sl, st, sw, sh = ZeD.playerRect(self.playerNum)
     local w = math.min(T.px(W_U), sw - T.px(20))
     local margin = T.px(14)
     local tbH = self:titleBarHeight()
@@ -385,8 +386,8 @@ function ZeD_KeyboardMap:prerender()
     local h = tbH + bodyH + fH
     if self.width ~= w or self.height ~= h then
         self:setWidth(w); self:setHeight(h)
-        self:setX(math.floor((sw - w) / 2))
-        self:setY(math.floor((sh - h) / 2))
+        self:setX(sl + math.floor((sw - w) / 2))
+        self:setY(st + math.floor((sh - h) / 2))
     end
     self.title = tr("UI_ZeD_KMap_Title")
     self._bodyH = bodyH
@@ -613,12 +614,12 @@ function KM.close(pn)
 end
 
 -- Escape from anywhere: the map on screen closes (but a key being set takes Escape as its answer first)
+-- (split view: Escape is the keyboard's, so only the first player's window takes it)
 function KM.takeEscape()
-    for _, win in pairs(KM.windows) do
-        if win and win:isReallyVisible() then
-            if win.listening then win.listening = nil; syncKeys(win) else win:close() end
-            return true
-        end
+    local win = KM.windows[0]
+    if win and win:isReallyVisible() then
+        if win.listening then win.listening = nil; syncKeys(win) else win:close() end
+        return true
     end
     return false
 end

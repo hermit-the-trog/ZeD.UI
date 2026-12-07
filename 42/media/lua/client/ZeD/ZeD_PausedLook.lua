@@ -47,8 +47,9 @@ function PL.on()
 end
 
 -- the windows held while paused: the Character window, and the World window's actions too, under the same veil
-local function charWin() return ZeD_CharacterWindow and ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow() end
-local function worldWin() return ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow() end
+-- (pn: the player's; missing, the first player's. Split view's second player has a pair of their own)
+local function charWin(pn) return ZeD_CharacterWindow and ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow(pn or 0) end
+local function worldWin(pn) return ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(pn or 0) end
 
 -- the controls the controller may still use while paused: both windows' tab strips and bags, and
 -- the pins in their title bars (WindowHalves: chrome, as the mouse's click on them)
@@ -59,7 +60,7 @@ local FREE_ZONES = { charTabBar = true, charContainerStrip = true, worldTabBar =
 --- focused element, is passed by FocusManager and not read here.)
 function PL.blocks(w, el)
     if not PL.on() then return false end
-    if not w or (w ~= charWin() and w ~= worldWin()) then return false end
+    if not w or (w ~= charWin(w.playerNum) and w ~= worldWin(w.playerNum)) then return false end
     local Focus = ZeD.Input and ZeD.Input.Focus
     local fz = Focus and Focus.liveZone and Focus.liveZone(w)
     if fz and FREE_ZONES[fz.zone] then return false end
@@ -71,7 +72,7 @@ end
 --- own bags would be used (eaten, worn), so it waits for play. (KISS #41)
 function PL.blocksUse(w, el)
     if not PL.on() then return false end
-    if not w or (w ~= charWin() and w ~= worldWin()) then return false end
+    if not w or (w ~= charWin(w.playerNum) and w ~= worldWin(w.playerNum)) then return false end
     local item = el and el.item
     if not item then return true end
     local p = w._playerObj or getSpecificPlayer(w.playerNum or 0)
@@ -200,8 +201,12 @@ end
 -- each frame before the UI draws: the glass on while paused, off while the game plays, on each window
 local SLOTS = { { key = "_glass", kids = "_kids", get = charWin, rect = function(w) return PL.rect(w) end },
                 { key = "_wglass", kids = "_wkids", get = worldWin, rect = function(w) return PL.worldRect(w) end } }
+-- (split view: the second player's pair gets its own glass; read only while split view is on)
+local SLOTS2 = { { key = "_glassP2", kids = "_kidsP2", get = function() return charWin(1) end, rect = function(w) return PL.rect(w) end },
+                 { key = "_wglassP2", kids = "_wkidsP2", get = function() return worldWin(1) end, rect = function(w) return PL.worldRect(w) end } }
 function PL.frame()
     for _, s in ipairs(SLOTS) do PL.frameFor(s) end
+    if ZeD.splitWindows == true then for _, s in ipairs(SLOTS2) do PL.frameFor(s) end end
     PL.padHold()
 end
 
@@ -211,10 +216,10 @@ end
 -- own put-back (ZeD_WheelGesture) cannot leave it off.
 function PL.padHold()
     local paused = PL.on()
-    local cw, ww = charWin(), worldWin()
     for i = 1, 4 do
         local jd = JoypadState and JoypadState.players and JoypadState.players[i]
         if jd then
+            local cw, ww = charWin(i - 1), worldWin(i - 1)   -- (that pad's own player's pair, split view)
             local held = paused and jd.focus ~= nil and (jd.focus == cw or jd.focus == ww)
             if held then
                 if not jd._zedPausedHold then jd._zedPausedHold, jd._zedPausedWas = true, jd.activeWhilePaused end

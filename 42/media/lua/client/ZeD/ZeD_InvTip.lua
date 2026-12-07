@@ -46,6 +46,10 @@ function IT.want(owner, item, rect, count, beside, pref, pad)
     if not (owner and item) then return end
     local w = IT._want
     if not w then w = {}; IT._want = w end
+    -- (split view: one card on screen at a time; the first player to ask in a frame keeps it, so two players asking
+    -- at once don't make it flicker between them. One player: always the same player, nothing changes)
+    if w.frame == IT._frame and w.owner and w.owner ~= owner and ZeD.splitWindows == true and ZeD.Theme and ZeD.Theme.ownerPn
+       and ZeD.Theme.ownerPn(w.owner) ~= ZeD.Theme.ownerPn(owner) then return end
     w.owner, w.item, w.frame, w.pad = owner, item, IT._frame, pad == true
     w.alt = altDown()
     w.content = nil

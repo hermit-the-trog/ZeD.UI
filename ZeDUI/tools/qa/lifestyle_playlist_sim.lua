@@ -174,6 +174,7 @@ function ZeD_Window:isMouseOver() return MOUSE_ON end
 
 -- ZeD's library: measures and recorded draws
 local C = { r = 1, g = 1, b = 1, a = 1 }
+ZeD.playerRect = ZeD.playerRect or function() return 0, 0, 3840, 2160 end   -- (split view's per-player part: the whole screen here)
 ZeD.T = { px = function(n) return n end, tabH = 20, inputH = 22, rowH = 20, buttonH = 22, titleBarH = 20, fontF1 = "f1", fontF2 = "f2",
     sp = { tabPadX = 8, scrollbarW = 12 }, borderS = C, base = C, accent = C, hover = C, text = C, textHead = C, textDim = C,
     textSec = C, textOnFocus = C, disabledAlpha = 0.4, selectionA = 0.3, line = function(n) return n end, borderW = 1 }

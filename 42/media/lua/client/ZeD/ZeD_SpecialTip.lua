@@ -416,10 +416,12 @@ function ST.drawOn(p)
     local lay = B.layout(c)
     local anchor = ST.squareScreenRect(pn, h.square)
     local cr = chr and ST.charScreenRect(pn, chr) or nil
-    local core = getCore()
+    -- (the first player's part of the screen: the whole screen with one player; in split view the first player's
+    -- part starts at the screen's corner, so its width and height are the bounds ST.place wants)
+    local _, _, rw, rh = ZeD.playerRect(pn)
     local cell = T.hair or 1
     local depth = B.TAIL * cell
-    local x, y, side = ST.place(lay.w, lay.h, anchor, cr, core:getScreenWidth(), core:getScreenHeight(), cell + depth, T.px(B.MARGIN))
+    local x, y, side = ST.place(lay.w, lay.h, anchor, cr, rw, rh, cell + depth, T.px(B.MARGIN))
     local pl = ST.placement(x, y, side, lay.w, anchor, cell, depth)
     local bx = B.draw(p, c, anchor, side, { key = "specialtip:" .. h.kind, owner = p, place = pl })
     ST.shown = bx ~= nil

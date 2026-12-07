@@ -1061,7 +1061,9 @@ function J.openBook(pn, archive)
         bk:addToUIManager()
         bk:setAlwaysOnTop(true)   -- (QA Dec 1: as the guide's book: a HUD button sat over the strip's Close at 1280x800)
         pcall(setGameSpeed, 0)
-        pcall(function() bk._pausedMsg = UIManager.isShowPausedMessage(); UIManager.setShowPausedMessage(false) end)
+        -- (split view: the first book to open keeps the game's own paused-notice setting; the last to close puts it back)
+        if J._pausedMsg == nil then pcall(function() J._pausedMsg = UIManager.isShowPausedMessage() end) end
+        pcall(function() UIManager.setShowPausedMessage(false) end)
     end
     bk:bringToTop()
     local jd = JoypadState and JoypadState.players and JoypadState.players[pn + 1]
@@ -1095,8 +1097,13 @@ function J.closeBook(pn)
     bk:setVisible(false)
     bk:removeFromUIManager()
     J._closedAt = getTimestampMs()
-    if bk._pausedMsg ~= nil then pcall(function() UIManager.setShowPausedMessage(bk._pausedMsg) end); bk._pausedMsg = nil end
-    pcall(setGameSpeed, 1)
+    -- (split view: the game runs again only when no other player's book is still open)
+    local other = false
+    for opn, ob in pairs(J.books) do if opn ~= (pn or 0) and ob:isReallyVisible() then other = true end end
+    if not other then
+        if J._pausedMsg ~= nil then pcall(function() UIManager.setShowPausedMessage(J._pausedMsg) end); J._pausedMsg = nil end
+        pcall(setGameSpeed, 1)
+    end
     local jd = JoypadState and JoypadState.players and JoypadState.players[(pn or 0) + 1]
     if jd then
         jd.focus = bk._prevFocus
@@ -1112,9 +1119,10 @@ end
 -- Escape (the prompts' key hook asks first): an open book closes and the game's pause menu stays shut; the press
 -- that just closed it from the book's own key handler is taken too
 ZeD.EscapeTakers = ZeD.EscapeTakers or {}
+-- (split view: Escape is the keyboard's, so only the first player's window takes it)
 ZeD.EscapeTakers.tiylJournal = function()
     for pn, bk in pairs(J.books) do
-        if bk:isReallyVisible() then
+        if pn == 0 and bk:isReallyVisible() then
             if bk:typing() then return false end
             J.closeBook(pn)
             return true

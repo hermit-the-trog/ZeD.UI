@@ -976,13 +976,13 @@ end
 -- Escape: ZeD's key hook asks its takers (Overrides/Prompts.lua; a ZeD question on top answers it first). The window
 -- cancels and the pause menu stays shut; the press that just let go of a typing box (createChildren) does nothing more.
 ZeD.EscapeTakers = ZeD.EscapeTakers or {}
+-- (split view: Escape is the keyboard's, so the first player's; a controller player's playlist is left alone)
 ZeD.EscapeTakers.lsPlaylist = function()
-    for _, w in pairs(PL.win) do
-        if w and not w._done and w:isVisible() then
-            if w._escAt and getTimestampMs() - w._escAt < 250 then w._escAt = nil; return true end
-            w:cancel()
-            return true
-        end
+    local w = PL.win[0]
+    if w and not w._done and w:isVisible() then
+        if w._escAt and getTimestampMs() - w._escAt < 250 then w._escAt = nil; return true end
+        w:cancel()
+        return true
     end
     return false
 end
@@ -1121,7 +1121,9 @@ end
 function PL.askImport(player, idx, songs)
     if not (player and ISModalDialog and ISModalDialog.new) then return false end
     local pn = player:getPlayerNum()
-    local ok, dlg = pcall(ISModalDialog.new, ISModalDialog, 0, 0, 320, 160, PL.importText(player, idx), true, player,
+    -- (on this player's part of the screen: split view's second player sees it on their own half)
+    local rl, rt, rw, rh = ZeD.playerRect(pn)
+    local ok, dlg = pcall(ISModalDialog.new, ISModalDialog, rl + math.floor((rw - 320) / 2), rt + math.floor((rh - 160) / 2), 320, 160, PL.importText(player, idx), true, player,
         PL.onImportAnswer, pn, idx, copy(songs))
     if not (ok and dlg) then return false end
     dlg:initialise()

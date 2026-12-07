@@ -100,6 +100,7 @@ local SAFE = false
 ZeD.Safe = { on = function() return SAFE end }
 ZeD.T = { hair = 1, px = function(n) return n end, dangerText = { r = 1 }, positiveText = { g = 1 }, textSec = { b = 1 }, warning = { r = 0.5 } }
 local DRAWN = {}
+ZeD.playerRect = ZeD.playerRect or function() local c = getCore(); return 0, 0, (c.getScreenWidth and c:getScreenWidth()) or 3840, c:getScreenHeight() end   -- (split view's per-player part: the whole screen here)
 ZeD.Balloon = { TAIL = 10, MARGIN = 4,
     layout = function(c) return { w = 240, h = 120 } end,
     draw = function(p, c, a, side, opts) DRAWN[#DRAWN + 1] = { c = c, a = a, side = side, opts = opts }; return opts.place.x end }

@@ -42,7 +42,7 @@ local function nowMs() return getTimestampMs and getTimestampMs() or 0 end
 local function isGrid(inv, playerObj)
     local IR = ZeD.InventoryRenderer
     if not (inv and IR and IR.containerKey and IR.isGridKey) then return false end
-    local ok, g = pcall(function() return IR.isGridKey(IR.containerKey(inv, playerObj)) end)
+    local ok, g = pcall(function() return IR.isGridKey(IR.containerKey(inv, playerObj), playerObj) end)   -- (the player's own choice, split view)
     return ok and g == true
 end
 

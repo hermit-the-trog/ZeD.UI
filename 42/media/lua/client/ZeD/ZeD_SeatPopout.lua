@@ -379,8 +379,9 @@ function ZeD_SeatPopout:place(w, h)
             if a.clearX then x, y = a.clearX, a.clearY end
         end
     end
-    local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
-    x = math.max(0, math.min(x, sw - w)); y = math.max(0, math.min(y, sh - h))
+    -- (kept on this player's part of the screen: the whole screen with one player, a half in split view)
+    local rl, rt, rw, rh = ZeD.playerRect(self.playerNum)
+    x = math.max(rl, math.min(x, rl + rw - w)); y = math.max(rt, math.min(y, rt + rh - h))
     x, y = math.floor(x + 0.5), math.floor(y + 0.5)
     if self.width ~= w then self:setWidth(w) end
     if self.height ~= h then self:setHeight(h) end

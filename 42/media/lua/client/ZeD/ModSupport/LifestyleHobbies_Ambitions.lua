@@ -850,6 +850,9 @@ local function wrapOpener()
     local orig = LSAmbtMng.AmbitionsMenu
     LSAmbtMng._zedAmbt = orig
     LSAmbtMng.AmbitionsMenu = function(...)
+        -- (split view: the mod's call doesn't say which player, so with more than one local player its own window opens)
+        local okN, n = pcall(getNumActivePlayers)
+        if okN and type(n) == "number" and n > 1 then return orig(...) end
         local p = getPlayer and getPlayer()
         if p and A.open(p:getPlayerNum()) then return end
         return orig(...)
