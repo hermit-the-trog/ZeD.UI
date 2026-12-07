@@ -338,7 +338,9 @@ function B.keyLabel(i)
     if not code or code == 0 then return nil end
     local name = _keyName[code]
     if name == nil then
-        name = Keyboard.getKeyName(code)
+        -- (pcall: Keyboard.getKeyName throws for a mouse button, which comes in as 10000 and up: the Mac check, Dec 7 2026)
+        local ok, n = pcall(Keyboard.getKeyName, code)
+        name = ok and n or nil
         if not name or name == "" then name = false end
         _keyName[code] = name
     end

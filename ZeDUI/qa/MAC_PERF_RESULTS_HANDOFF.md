@@ -171,3 +171,21 @@ from a git ref; `zedqa_run_mac.py` runs a manifest through the bridge (each laun
 start"); `perf_mac_batch.sh` runs before, off, lighter and lightest in both styles; `mac_compare.py` makes the
 tables. The Mac's inventory key is I, not Tab. Two lessons: `git archive ... 42 common` fails on main (no common
 folder) while the pipe exits 0, so archive to a file first; and don't edit a bash script while it's running.
+
+## 7. What the Build session did (Dec 7 2026)
+
+- **A1 to A3 (built, not yet checked in the game).** `H.REST_MS` is 120. `H.frameRest` in WindowHalves.lua runs every
+  drawn frame from `ZeD_Window._drawTop`: the rest on a rolled bar is timed frame by frame, and a click on a rolled
+  bar brings the half back on the release. It counts on the release, not the press, so a press that drags the
+  window by its rod or title bar is not unrolled under it. A click is a press and release within 4 px with the window
+  unmoved. The guards are as asked: not on a pin, not aiming, not a half rolled by hand, not with a controller, not
+  while an item is held. The roll-up on a click on the ground is unchanged (no A4). dual_pin_sim has 23 new checks
+  (FRAME) and its REST and EVEN timings are updated for 120 ms.
+- **C: nothing to fix.** List rows and stack headings (InventoryRenderer, `y + rowH <= contentTop or y >= h`) and
+  grid cells (`drawGridCell`) scrolled out of view are already skipped, so the extra draw calls are from more
+  visible rows.
+- **D: the key names.** `B.keyLabel` (ZeD_Belt.lua) and the mods pane's key row (ZeD_MainMenuModsPanes.lua) now call
+  the key-name functions in pcall. ZeD_Dashboard.lua's were already in one.
+- **D: the width after the first roll-down (723 to 745 px).** Not changed. It is most likely `H.gridHug` fitting a
+  grid to whole columns once the window is still. It's worth one look in QA's feel run: it should happen only in grid
+  view.

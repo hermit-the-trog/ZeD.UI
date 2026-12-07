@@ -1298,6 +1298,7 @@ function ZeD_Window._drawTop(win)
     local shaded = win.isCollapsed or win.windowShaded
     local lit = (not shaded) and win._rzLit or nil
     win:_watchBoxes()   -- (every frame drawn: update() runs only every 100 ms)
+    if win._halves and ZeD.Halves and ZeD.Halves.frameRest then ZeD.Halves.frameRest(win) end   -- (a rolled half's rest and click, the same reason)
     if not shaded then
         win:_drawHelpLine(p, w, h, lit)
         if lit then drawHandle(win, p, w, h, lit) end
