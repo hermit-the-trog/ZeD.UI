@@ -25,7 +25,9 @@
 --   * Options > Mods: ZeD reads the game's options page to draw its own. The
 --     mod moves the controls of shut sections up over the next ones, so ZeD's
 --     page came out jumbled. This file reads the page with every control back
---     where the game put it, and gives each mod's heading a fold of ZeD's own
+--     where the game put it. (Since punch 303, Dec 7 2026, each mod has a page of its own in
+--     ZeD's Options, so the folds below show only on the one Mods page ZeD falls back to.)
+--     It gives each mod's heading a fold of ZeD's own
 --     (the head that folds, as the Looks screen's details), shut or open as the
 --     mod keeps it (opening one in ZeD opens it in the game's page too). Find
 --     still searches every section. The mod's icons are not drawn.

@@ -634,16 +634,47 @@ end
 -- The window's pages are the groups (ZeD_MainMenuOptionGroups: ZeD setup,
 -- Display, Graphics, Audio, Controls, Gameplay, Interface, Accessibility,
 -- Mods), each re-filed from vanilla's pages.
+-- Mods is a heading in the list with each mod under it, a page of its own (punch 303, layout 2: the director,
+-- Dec 7 2026). No mod with settings: Mods stays one page, as before.
 function ZeD_MMOptions:pages()
     local t = {}
+    local mods = self:modPages()
     for _, g in ipairs(MM.optionGroups.GROUPS) do
-        t[#t + 1] = { title = MM.optionGroups.text(g.title), raw = g.id, group = true, setup = g.setup }
+        if g.id == "mods" and mods and #mods > 0 then
+            t[#t + 1] = { title = MM.optionGroups.text(g.title), raw = g.id, group = true, heading = true, count = #mods }
+            for i, m in ipairs(mods) do
+                t[#t + 1] = { title = m.name, raw = "mod:" .. i .. ":" .. tostring(m.name), sub = true, mod = m, count = m.count }
+            end
+        else
+            t[#t + 1] = { title = MM.optionGroups.text(g.title), raw = g.id, group = true, setup = g.setup }
+        end
     end
     return t
 end
 
+--- The Mods group's rows cut into one page per mod (MM.optionGroups.splitMods), kept with the group cache.
+function ZeD_MMOptions:modPages()
+    local gc = self:groupCache()
+    if gc.modsSplit == nil then gc.modsSplit = MM.optionGroups.splitMods(gc.rows.mods or {}) or false end
+    return gc.modsSplit or nil
+end
+
 function ZeD_MMOptions:rowsFor(page)
     if not page then return {} end
+    if page.heading then return {} end            -- (Mods over its mods: each mod's rows are on its own page)
+    if page.sub then self:groupCache(); return page.mod.rows end
+    local rows = self:groupCache().rows[page.raw] or {}
+    -- the first time ZeD runs, its setup opens by itself with a word on top
+    if page.setup and self.firstRun then
+        local t = { { kind = "note", text = ZeD.tr("UI_ZeD_Options_FirstRunNote") } }
+        for _, r in ipairs(rows) do t[#t + 1] = r end
+        return t
+    end
+    return rows
+end
+
+--- The groups' rows (ZeD_MainMenuOptionGroups' build), built again when a page, a state or an add-on changed.
+function ZeD_MMOptions:groupCache()
     local now = MM.now()
     local gc = self._groupCache
     -- (Nov 15 2026, add-on hooks: rev goes up each time an add-on adds a group, ZeD.Options.addGroup, so a group
@@ -657,14 +688,7 @@ function ZeD_MMOptions:rowsFor(page)
         gc = { at = now, rev = rev, st = st, sig = self:vpagesSig(), rows = MM.optionGroups.build(self:vpages(), function(p) return self:vrowsFor(p) end) }
         self._groupCache = gc
     end
-    local rows = gc.rows[page.raw] or {}
-    -- the first time ZeD runs, its setup opens by itself with a word on top
-    if page.setup and self.firstRun then
-        local t = { { kind = "note", text = ZeD.tr("UI_ZeD_Options_FirstRunNote") } }
-        for _, r in ipairs(rows) do t[#t + 1] = r end
-        return t
-    end
-    return rows
+    return gc
 end
 
 -- how many settings changed since the window opened (ZeD setup's copies not counted twice)
@@ -1013,6 +1037,7 @@ function ZeD_MMOptions:prerender()
     local w, h = self:place()
     local pages = self:pages()
     if self.pageIdx > #pages then self.pageIdx = 1 end
+    if pages[self.pageIdx] and pages[self.pageIdx].heading and pages[self.pageIdx + 1] then self.pageIdx = self.pageIdx + 1 end   -- (Mods' heading: its first mod)
     local page = pages[self.pageIdx]
     local q = string.lower(tostring(self.find:getInternalText() or ""))
     self.title = ZeD.tr("UI_ZeD_Options_Title")
@@ -1127,12 +1152,34 @@ function ZeD_MMOptions:drawPages(x, y, w, h, pages, finding)
     self:setStencilRect(x + T.px(1), top0, w - 2 * T.px(1), vh)
     local ry = top0 - self.pagesScroll
     for i, p in ipairs(pages) do
-        if ry + rh > top0 and ry < top0 + vh then
+        if ry + rh > top0 and ry < top0 + vh and p.heading then
+            -- Mods over its mods (punch 303): dim words, how many mods on the right, no click of its own
+            local d = T.textDim
+            local cnt = tostring(p.count or "")
+            local cw = MM.textW(f2, cnt)
+            local ty = ry + math.floor((rh - MM.fontH(f2)) / 2)
+            self:drawText(ZeD.Atoms.truncateText(p.title, f2, rw - cw - T.px(28)), x + T.px(10), ty, d.r, d.g, d.b, d.a or 1, f2)
+            self:drawText(cnt, x + rw - T.px(10) - cw, ty, d.r, d.g, d.b, d.a or 1, f2)
+        elseif ry + rh > top0 and ry < top0 + vh then
             local isSel = (i == self.pageIdx) and not finding
             local hid = kind .. ":page:" .. i
             MM.rowWash(self, x + T.px(1), ry, rw, rh, isSel, (not MM.gamepad()) and self:pctx().hot == hid)
             local tc = isSel and T.textHead or T.text
-            self:drawText(ZeD.Atoms.truncateText(p.title, f2, rw - T.px(18)), x + T.px(10), ry + math.floor((rh - MM.fontH(f2)) / 2), tc.r, tc.g, tc.b, tc.a or 1, f2)
+            local ty = ry + math.floor((rh - MM.fontH(f2)) / 2)
+            if p.sub then
+                -- a mod's page: in under Mods, its settings counted on the right, the changed dot when one changed
+                local d = T.textDim
+                local cnt = tostring(p.count or "")
+                local cw = MM.textW(f2, cnt)
+                if self:modChanged(p.mod) then
+                    local dsz = T.px(7)
+                    ZeD.Atoms.drawStatusDot(self, x + T.px(12), ry + math.floor((rh - dsz) / 2), T.accent, dsz)
+                end
+                self:drawText(ZeD.Atoms.truncateText(p.title, f2, rw - cw - T.px(46)), x + T.px(26), ty, tc.r, tc.g, tc.b, tc.a or 1, f2)
+                self:drawText(cnt, x + rw - T.px(10) - cw, ty, d.r, d.g, d.b, d.a or 1, f2)
+            else
+                self:drawText(ZeD.Atoms.truncateText(p.title, f2, rw - T.px(18)), x + T.px(10), ty, tc.r, tc.g, tc.b, tc.a or 1, f2)
+            end
             local top, bot = math.max(ry, top0), math.min(ry + rh, top0 + vh)   -- (a row half out takes clicks only where it shows)
             self._hits[#self._hits + 1] = { id = hid, x = ax + x, y = ay + top, w = rw + T.px(1), h = bot - top, fn = function()
                 if self.find:getInternalText() ~= "" then self.find:setText("") end
@@ -2155,6 +2202,93 @@ function ZeD_MMOptions:zedDefaults()
     end
 end
 
+-- A MOD'S DEFAULTS (punch 303) ------------------------------------------------------
+-- The game keeps no mod setting's default (only a key's), so each option's value is noted
+-- the first time it is seen before the game reads ModOptions.ini (PZAPI.ModOptions:load),
+-- that is, before the file's values go in. Keys are left alone (the key row's own question
+-- has Default); an option the mod turned off is left as it is.
+local function noteOne(opt)
+    local t = opt.type
+    if t == "multipletickbox" then
+        local v = {}
+        for i, e in ipairs(opt.values or {}) do v[i] = (type(e) == "table" and e.value) and true or false end
+        return v
+    elseif t == "combobox" then return opt.selected
+    elseif t == "tickbox" or t == "slider" or t == "textentry" then return opt.value
+    elseif t == "colorpicker" and type(opt.color) == "table" then
+        local c = opt.color
+        return { r = c.r, g = c.g, b = c.b, a = c.a }
+    end
+    return nil
+end
+local function noteModDefaults()
+    local MO = PZAPI and PZAPI.ModOptions
+    if not (MO and type(MO.load) == "function") or MO._zedDefWrap then return end
+    MO._zedDefWrap = true
+    local orig = MO.load
+    MO.load = function(...)
+        -- (each option once: one a mod adds later is noted at the next load, still before the file's value)
+        for _, o in ipairs(MO.Data or {}) do
+            for _, opt in ipairs(o.data or {}) do
+                if not opt.zedDefSeen then opt.zedDefSeen = true; opt.zedDef = noteOne(opt) end
+            end
+        end
+        return orig(...)
+    end
+end
+noteModDefaults()
+ZeD_MMOptions.noteModDefaults = noteModDefaults
+
+-- is this option off its default (zedDef), as its control stands now?
+local function modOptOff(o)
+    local el, d, t = o.element, o.zedDef, o.type
+    if el == nil or d == nil or el.disabled then return false end
+    if t == "tickbox" then return ((el.selected and el.selected[1]) and true or false) ~= (d and true or false)
+    elseif t == "multipletickbox" then
+        for i, v in ipairs(d) do if ((el.selected and el.selected[i]) and true or false) ~= v then return true end end
+        return false
+    elseif t == "combobox" then return el.selected ~= d
+    elseif t == "slider" then return el.getCurrentValue and el:getCurrentValue() ~= d
+    elseif t == "textentry" then return el.getText and el:getText() ~= tostring(d)
+    elseif t == "colorpicker" then
+        local c = el.backgroundColor
+        return c ~= nil and (c.r ~= d.r or c.g ~= d.g or c.b ~= d.b)
+    end
+    return false
+end
+local function modOptReset(self, r, o)
+    local el, d, t = o.element, o.zedDef, o.type
+    if t == "tickbox" then setTick(el, 1, d and true or false)
+    elseif t == "multipletickbox" then for i, v in ipairs(d) do if ((el.selected and el.selected[i]) and true or false) ~= v then setTick(el, i, v) end end
+    elseif t == "combobox" then setCombo(el, d)
+    elseif t == "slider" then el:setCurrentValue(d)
+    elseif t == "textentry" then
+        el:setText(tostring(d))
+        if el.onTextChange then el.onTextChange(el) end   -- (as the band's Set: the game marks it changed)
+    elseif t == "colorpicker" then
+        local c = el.backgroundColor
+        c.r, c.g, c.b = d.r, d.g, d.b
+        local mo0 = mo()
+        if mo0 and mo0.gameOptions and r.opt then mo0.gameOptions:onChange(r.opt) end
+    end
+end
+--- Any of this mod's settings off what the mod first gave it?
+function ZeD_MMOptions:modOffDefault(m)
+    for _, e in ipairs((m and m.opts) or {}) do if modOptOff(e.o) then return true end end
+    return false
+end
+--- This mod's settings back to their defaults (they wait for Apply, as every change does).
+function ZeD_MMOptions:modDefaults(m)
+    for _, e in ipairs((m and m.opts) or {}) do
+        if modOptOff(e.o) then pcall(modOptReset, self, e.r, e.o) end
+    end
+end
+--- Any of this mod's settings changed since the window opened? (the page list's dot)
+function ZeD_MMOptions:modChanged(m)
+    for _, r in ipairs((m and m.rows) or {}) do if self:isChanged(r) then return true end end
+    return false
+end
+
 -- THE STRIP -----------------------------------------------------------------------
 function ZeD_MMOptions:buildStrip(stripY, stripH, w)
     local T = ZeD.T
@@ -2219,6 +2353,10 @@ function ZeD_MMOptions:buildStrip(stripY, stripH, w)
         local pg = self:pages()[self.pageIdx]
         if pg and pg.setup and tostring(self.find:getInternalText() or "") == "" then
             lefts[2] = { "defaults", ZeD.tr("UI_ZeD_Options_Defaults"), function() self:zedDefaults() end, "default", not self:zedOffDefault() }
+        elseif pg and pg.sub and tostring(self.find:getInternalText() or "") == "" then
+            -- (punch 303) a mod's own Defaults: that mod's settings back to what the mod first gave them
+            local m = pg.mod
+            lefts[2] = { "defaults", ZeD.tr("UI_ZeD_Options_Defaults"), function() self:modDefaults(m) end, "default", not self:modOffDefault(m) }
         end
         UI.stripSpecs(self, stripY, w, row, lefts,
             { { "discard", discardWord, function() self:askDiscard() end, "default", not changed },
@@ -2306,9 +2444,14 @@ function ZeD_MMOptions:joyY() if not self.confirm and self:anyChanged() then sel
 --- LB / RB: the previous or next page, wrapping round; Find's words are cleared.
 function ZeD_MMOptions:joyBumper(dir)
     if self.confirm then return end
-    local n = #self:pages()
-    local i = self.pageIdx + dir
-    if i < 1 then i = n elseif i > n then i = 1 end
+    local pages = self:pages()
+    local n = #pages
+    local i = self.pageIdx
+    for _ = 1, 2 do   -- (Mods' heading is passed over: LB and RB walk the mods themselves)
+        i = i + dir
+        if i < 1 then i = n elseif i > n then i = 1 end
+        if not (pages[i] and pages[i].heading) then break end
+    end
     self.pageIdx = i
     self.scroll = 0
     self.focusId = nil

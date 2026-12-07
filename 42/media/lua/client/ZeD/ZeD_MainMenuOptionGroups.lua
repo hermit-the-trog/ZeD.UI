@@ -703,7 +703,7 @@ function G.build(pages, rowsOf)
         local all = {}
         for _, r in ipairs(realMods) do all[#all + 1] = r end
         for _, e in ipairs(extra) do
-            all[#all + 1] = { kind = "header", text = tostring(e.title or "") }
+            all[#all + 1] = { kind = "header", text = tostring(e.title or ""), zedExtraPage = true }
             for _, r in ipairs(e.rows) do all[#all + 1] = r end
         end
         byPage.mods = all
@@ -763,6 +763,66 @@ function G.build(pages, rowsOf)
     end
     out.zed, out.zedHidden = buildSetup(realMods, byName)
     return out
+end
+
+-- ----------------------------------------------------------------------------
+-- THE MODS PAGE, ONE MOD AT A TIME (punch 303, the director's layout 2 with fitting controls, Dec 7 2026)
+-- Each mod with settings is a page of its own in the page list, under Mods. The game's Mods page is one long
+-- list: each mod's section opens with its name as a heading (MainOptions:addHorizontalLine, from
+-- PZAPI.ModOptions.Data in that order), so the rows are cut there. A mod's own titles are headings too, so a
+-- heading starts a mod only when it is the next mod's name in the game's list. A page a mod added to Options
+-- (MainOptions:addPage) is one more mod, under its title. ZeD's own options (they live on ZeD setup) and a mod
+-- with nothing to set are left out.
+-- Fitting controls: a drop-down with 2 to 4 choices is drawn as radio buttons (ZeD setup's, the zedStyle
+-- "radio" path), all in sight; too wide for the row, it stays a drop-down. Only the drawing changes: a pick
+-- goes through the game's drop-down as a click would (setCombo), and the mod keeps its setting as before.
+-- ----------------------------------------------------------------------------
+G.FIT_MIN, G.FIT_MAX = 2, 4
+
+local function isSetting(r) return r.kind ~= "header" and r.kind ~= "note" and r.kind ~= "desc" end
+
+--- The Mods group's rows (in the page's order) split by mod: a list of { name, id, rows, count, opts } where
+--- rows leave out the mod's own heading (the page's title shows it), count is its settings and opts pairs each
+--- row with its PZAPI option ({ r, o }, for Defaults). nil when no heading matched a mod: the page stays one list.
+function G.splitMods(rows)
+    local MO = PZAPI and PZAPI.ModOptions
+    local names, optOf = {}, {}
+    for _, o in ipairs(MO and MO.Data or {}) do
+        names[#names + 1] = { text = getText(o.name), id = o.modOptionsID }
+        for _, opt in ipairs(o.data or {}) do if opt.element then optOf[opt.element] = opt end end
+    end
+    local out, cur, ni, matched = {}, nil, 1, false
+    for _, r in ipairs(rows or {}) do
+        local start = nil
+        if r.kind == "header" then
+            if r.zedExtraPage then
+                start = { name = r.text }
+            else
+                for j = ni, #names do
+                    if names[j].text == r.text then start = { name = r.text, id = names[j].id }; ni = j + 1; break end
+                end
+            end
+        end
+        if start then
+            matched = true
+            cur = { name = start.name, id = start.id, rows = {}, count = 0, opts = {} }
+            out[#out + 1] = cur
+        elseif cur and not r.zedOwn then
+            cur.rows[#cur.rows + 1] = r
+            if isSetting(r) then
+                cur.count = cur.count + 1
+                local o = r.control and optOf[r.control]
+                if o then cur.opts[#cur.opts + 1] = { r = r, o = o } end
+                -- fitting controls: 2 to 4 choices as radio buttons
+                local n = (r.kind == "combo" and r.control and r.control.options) and #r.control.options or 0
+                if r.zedStyle == nil and n >= G.FIT_MIN and n <= G.FIT_MAX then r.zedStyle, r.zedFit = "radio", true end
+            end
+        end
+    end
+    if not matched then return nil end
+    local keep = {}
+    for _, m in ipairs(out) do if m.count > 0 and m.id ~= "ZeD_UI" then keep[#keep + 1] = m end end
+    return keep
 end
 
 --- Find across the groups: the rows whose words (hayOf(r), lower case) hold q, each group's under its title.
