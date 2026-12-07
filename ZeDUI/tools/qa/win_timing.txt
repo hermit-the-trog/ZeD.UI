@@ -1,0 +1,11 @@
+# ZeDUI/tools/qa/win_timing.txt  (Dec 7 2026, QA): the window timings with the real mouse and keyboard, ZeD against the
+# game's own windows, in the plain world and again once the hellscape is at its worst. Run through wt_run.ps1 (it
+# starts wt_drive.ps1 beside the game).
+zedqa_prelude.lua | pre | timeout=120
+wt_kit.lua | wtk | timeout=60
+wt_plain.lua | wtp | timeout=900
+hell_kit.lua | hkit | timeout=60
+hell_s1.lua | hs1 | timeout=1200
+hell_s2.lua | hs2 | timeout=1500
+hell_s3.lua | hs3 | timeout=1800
+wt_worst.lua | wtw | timeout=900

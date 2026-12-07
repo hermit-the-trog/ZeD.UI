@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/wt_plain_only.txt  (Dec 7 2026, QA): the window timings in the plain world only (a quick try).
+zedqa_prelude.lua | pre | timeout=120
+wt_kit.lua | wtk | timeout=60
+wt_plain.lua | wtp | timeout=900

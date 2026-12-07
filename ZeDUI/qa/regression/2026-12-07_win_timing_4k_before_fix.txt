@@ -1,0 +1,41 @@
+wtp window timings in the plain world, 3840x2160; asking the driver
+wtp PASS the driver answers: ok driver pid 12896
+wtp part zed: 21 steps
+wtp WT|plain|zed|unpin|react=74|frames=4|settle=74|idle=19.6|avg=17.8|worst=26|slow=0|lag=-|behind=-|a click on the pin unpins the window (ZeD acts on the release in its update, 10 a second)
+wtp WT|plain|zed|pin|react=0|frames=0|settle=0|idle=17.0|avg=16.9|worst=25|slow=0|lag=-|behind=-|a click on the pin pins the window again
+wtp WT|plain|zed|roll_up_hand|react=0|frames=0|settle=0|idle=22.0|avg=15.8|worst=24|slow=0|lag=-|behind=-|a double-click on the title bar rolls the window up
+wtp WT|plain|zed|roll_down_hand|react=0|frames=0|settle=0|idle=16.5|avg=17.0|worst=25|slow=0|lag=-|behind=-|a double-click on the bar rolls it down
+wtp WT|plain|zed|auto_roll_up|react=2036|frames=122|settle=2036|idle=16.8|avg=16.7|worst=31|slow=0|lag=-|behind=-|the pointer leaves the unpinned window and rests on the world (ZeD's set time: 2 s)
+wtp WT|plain|zed|auto_roll_down|react=376|frames=22|settle=376|idle=17.5|avg=16.7|worst=27|slow=0|lag=-|behind=-|the pointer rests on the rolled window's bar (ZeD's set time: 0.3 s)
+wtp WT|plain|zed|click_rolled_bar|react=478|frames=28|settle=478|idle=16.6|avg=17.0|worst=29|slow=0|lag=-|behind=-|a click on the rolled window's bar, pressed as the pointer arrives (the game's own page: back at once)
+wtp WT|plain|zed|close|react=18|frames=1|settle=18|idle=16.4|avg=16.4|worst=27|slow=0|lag=-|behind=-|a click on the close box closes the window
+wtp WT|plain|zed|open|react=122|frames=6|settle=122|idle=16.7|avg=21.0|worst=34|slow=1|lag=-|behind=-|the inventory key opens it
+wtp WT|plain|zed|drag|react=0|frames=0|settle=865|idle=16.7|avg=17.1|worst=27|slow=0|lag=0.0/0|behind=0.00/0|the title bar dragged across the screen
+wtp WT|plain|zed|grow|react=0|frames=0|settle=867|idle=16.5|avg=17.2|worst=28|slow=0|lag=3.2/4|behind=9.95/11|the grow box dragged (the window wider and taller)
+wtp WT|plain|zed|height_tab_shut|react=0|frames=0|settle=878|idle=16.5|avg=16.9|worst=27|slow=0|lag=2.6/3|behind=8.92/11|the bottom edge dragged, no tab open
+wtp WT|plain|zed|height_tab_open|react=0|frames=0|settle=890|idle=18.6|avg=19.2|worst=27|slow=0|lag=2.7/3|behind=9.14/11|the bottom edge dragged with a tab open
+wtp WT|plain|zed|tab_open|react=0|frames=0|settle=216|idle=16.7|avg=18.4|worst=24|slow=0|lag=-|behind=-|a click on a tab opens its drawer (settle = the drawer's slide)
+wtp WT|plain|zed|tab_switch|react=0|frames=0|settle=0|idle=19.9|avg=18.0|worst=28|slow=0|lag=-|behind=-|a click on another tab switches the drawer
+wtp WT|plain|zed|tab_close|react=0|frames=0|settle=212|idle=17.7|avg=19.2|worst=29|slow=0|lag=-|behind=-|a click on the open tab closes the drawer
+wtp WT|plain|zed|tab_key_open|react=-|frames=-|settle=-|idle=-|avg=-|worst=-|slow=-|lag=-|behind=-|the driver could not: ERR|Method invocation failed because [System.Int32] does not contain a method named 'ContainsKey'.
+wtp WT|plain|zed|tab_key_close|react=-|frames=-|settle=-|idle=-|avg=-|worst=-|slow=-|lag=-|behind=-|the driver could not: ERR|Method invocation failed because [System.Int32] does not contain a method named 'ContainsKey'.
+wtp WT|plain|zed|walk_menu|react=149|frames=5|settle=167|idle=16.9|avg=18.9|worst=83|slow=1|lag=-|behind=-|a right-click on a bare square opens the menu (from the press)
+wtp WT|plain|zed|walk_go|react=-|frames=-|settle=-|idle=-|avg=-|worst=-|slow=-|lag=-|behind=-|SKIP no Walk to row in the open menu
+wtp WT|plain|zed|run|react=-|frames=-|settle=-|idle=-|avg=-|worst=-|slow=-|lag=-|behind=-|the driver could not: ERR|Method invocation failed because [System.Int32] does not contain a method named 'ContainsKey'.
+wtp part game: 15 steps
+wtp WT|plain|game|unpin|react=0|frames=0|settle=0|idle=16.7|avg=17.1|worst=22|slow=0|lag=-|behind=-|a click on the page's pin unpins it
+wtp WT|plain|game|pin|react=0|frames=0|settle=0|idle=16.6|avg=17.1|worst=24|slow=0|lag=-|behind=-|a click on the pin pins it again
+wtp WT|plain|game|auto_roll_up|react=-|frames=-|settle=-|idle=16.4|avg=17.1|worst=24|slow=0|lag=-|behind=-|the pointer leaves the unpinned page and rests on the world (the game: a count of 120, about 1.6 s) (no change seen)
+wtp WT|plain|game|auto_roll_down|react=-|frames=-|settle=-|idle=16.8|avg=16.7|worst=25|slow=0|lag=-|behind=-|the pointer on the rolled page's bar (the game: at once) (no change seen)
+wtp WT|plain|game|close|react=0|frames=0|settle=0|idle=16.9|avg=16.1|worst=20|slow=0|lag=-|behind=-|a click on the close box closes the page
+wtp WT|plain|game|open|react=-|frames=-|settle=-|idle=-|avg=-|worst=-|slow=-|lag=-|behind=-|the driver could not: ERR|Method invocation failed because [System.Int32] does not contain a method named 'ContainsKey'.
+wtp WT|plain|game|drag|react=0|frames=0|settle=843|idle=17.0|avg=16.6|worst=30|slow=0|lag=0.0/0|behind=0.00/0|the title bar dragged across the screen
+wtp WT|plain|game|grow|react=0|frames=0|settle=850|idle=16.8|avg=16.6|worst=26|slow=0|lag=0.0/0|behind=0.00/0|the grow box dragged out
+wtp WT|plain|game|height|react=0|frames=0|settle=882|idle=16.7|avg=16.6|worst=27|slow=0|lag=0.0/0|behind=0.00/0|the bottom edge dragged
+wtp WT|plain|game|info_key_open|react=-|frames=-|settle=-|idle=-|avg=-|worst=-|slow=-|lag=-|behind=-|the driver could not: ERR|Method invocation failed because [System.Int32] does not contain a method named 'ContainsKey'.
+wtp WT|plain|game|info_tab|react=-|frames=-|settle=-|idle=16.4|avg=17.8|worst=28|slow=0|lag=-|behind=-|a click on its first tab switches to it (no change seen)
+wtp WT|plain|game|info_close|react=-|frames=-|settle=-|idle=16.6|avg=16.4|worst=28|slow=0|lag=-|behind=-|a click on its close box closes it (no change seen)
+wtp WT|plain|game|walk_menu|react=81|frames=4|settle=81|idle=16.6|avg=17.6|worst=31|slow=0|lag=-|behind=-|a right-click on a bare square opens the game's menu (from the press)
+wtp WT|plain|game|walk_go|react=-|frames=-|settle=-|idle=-|avg=-|worst=-|slow=-|lag=-|behind=-|SKIP no Walk to row in the open menu
+wtp WT|plain|game|run|react=-|frames=-|settle=-|idle=-|avg=-|worst=-|slow=-|lag=-|behind=-|the driver could not: ERR|Method invocation failed because [System.Int32] does not contain a method named 'ContainsKey'.
+wtp 36 lines, 0 inputs the game never saw, 6 the driver could not do, 0 new Lua errors
