@@ -2971,7 +2971,7 @@ Items QA has confirmed in the game in full (their history stays in place above; 
     merges).** The game's debug-mode console (only with -debug: run Lua, read errors and output) rebuilt from ZeD's
     atoms and molecules as a ZeD window: the typed line, history, the output and error list, controller parity (the
     pad keyboard), safe mode hands back the game's own. Find the game's console class and what it offers first.
-107. **Split-screen: ZeD's own windows for every local player (the director, Nov 7 2026: next, before Dec 1).** The Nov 8
+107. **Split-screen: ZeD's own windows for every local player (the director, Nov 7 2026: next, before Dec 1).** **Back on for 1.0.23 (the director, Dec 6 2026, after a Workshop comment that the second player gets the game's own interface): "It won't go into 0.22. It'll go into the one after that." Built S0 to S4 plus the per-player highlight and theme, on hold since Nov 13 (cbff40c58) with the switch off (ZeD.splitWindows); first an audit of what landed since for player-1 assumptions, then the switch on and a two-player run.** The Nov 8
     build gives player 2+ the game's own windows (no sharing) and a belt and dash each. Next: FocusManager,
     BumperChord and InputModeDetector per player, then one Character and World window per player placed with
     getPlayerScreen*(pn), then the ~105 no-argument getters; the player-1 map is in the known-issues branch report.
