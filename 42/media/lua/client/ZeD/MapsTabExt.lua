@@ -42,6 +42,7 @@
 --     padA(mp, win, x, y, phase) controller A on the map's cursor while armed ("down", "hold", "up")
 --     cursor(mp, win, x, y)  preview at the pointer (or the controller's cursor) while armed
 --     mapMade(mp, win)  a map was made (the drawer's, or the unfolded window's)
+--     mapGone(mp, win)  the unfolded window's map is put away (a paper map's goes for good)
 --     groundMenu(mp, win, x, y, absX, absY) -> true when it opened or added to a menu: a right-click (or the
 --                       controller's menu button on the map cursor) on ground with no mark under it. An admin's
 --                       menu (MapsTab.lua) may already be open there: ISContextMenu.get at the same absX, absY
@@ -857,6 +858,11 @@ end
 -- a map was made (drawer or unfolded window)
 function E.mapMade(mp, win)
     for _, d in ipairs(E.list) do call(d, "mapMade", mp, win) end
+end
+
+-- the unfolded window's map is put away (MapsTab.closePopout): a paper map's is not shown again
+function E.mapGone(mp, win)
+    for _, d in ipairs(E.list) do call(d, "mapGone", mp, win) end
 end
 
 -- ---------------------------------------------------------------------------

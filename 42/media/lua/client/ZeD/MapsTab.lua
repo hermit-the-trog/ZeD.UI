@@ -435,6 +435,7 @@ end
 -- spawnSelectImagePyramid, laid out in world squares: not as detailed up close, but fun to
 -- look at). All keep vanilla's fog of war: only explored ground shows.
 local PAPER_MAX_ZOOM = 16.0   -- past this the illustration is only enlarged
+local PENCIL_STREET_ZOOM = 15.0   -- the pencil map's street names from here in (the pencil mod's own map: 15)
 local PAPER_FILE = nil
 local function paperFile()
     if PAPER_FILE == nil then
@@ -499,9 +500,25 @@ local function hideLabels(mp)
     end)
 end
 
--- vanilla's in-game map: its data, streets, style (ISWorldMap:initDataAndStyle)
-local function initSurvey(mp)
+-- PENCIL: another mod draws the world map in pencil as the character explores (ModSupport/YouAreHere.lua sets
+-- ZeD.MapsTab.pencil = { active = fn, around = fn(mp, setup) }). While it is on, the map is that mod's sketch
+-- alone: no Survey colours or printed marks (they would show ground not yet explored), no Color or Paper.
+local function pencilOn()
+    local p = ZeD.MapsTab.pencil
+    if not (p and p.active) then return false end
+    local ok, on = pcall(p.active)
+    return ok and on == true
+end
+ZeD.MapsTab.pencilOn = pencilOn
+
+-- vanilla's in-game map: its data, streets, style (ISWorldMap:initDataAndStyle). pen: the pencil mod's hooks
+-- (its setup runs inside pen.around, so the mod's own steps in the game's map setup take ZeD's map for the game's)
+local function initSurvey(mp, pen, bare)
     if not (MapUtils and MapUtils.initDefaultMapData) then return end
+    if pen and pen.around then
+        pen.around(mp, function() initSurvey(mp, nil, true) end)   -- (bare: the sketch keeps its own colours)
+        return
+    end
     if ZeD.Compat and ZeD.Compat.refuses("initDefaultAnnotations") and ISWorldMap and ISWorldMap.initDataAndStyle then
         -- (42.23 refuses the map's own labels to mods: loading them reloads Lua files. The game's own map setup
         -- does the same steps as below and loads them last, so it runs here; the labels are scaled after)
@@ -521,7 +538,7 @@ local function initSurvey(mp)
     end
     -- the paper-map colours for the theme, the woodland marks and the lakes (MapsSurvey.lua); the game's own look
     -- stays if that fails
-    if ZeD.MapsSurvey and ZeD.MapsSurvey.restyle then
+    if not bare and ZeD.MapsSurvey and ZeD.MapsSurvey.restyle then
         local ok, err = pcall(ZeD.MapsSurvey.restyle, mp)
         if not ok and ZeD.Safe and ZeD.Safe.fault then ZeD.Safe.fault("survey colours", err) end
     end
@@ -566,6 +583,7 @@ function ZeD_WorldMap:applyStyle(style)
     local api = self.mapAPI
     if style == true then style = "paper" elseif style == false or style == nil then style = "survey" end
     if style == "paper" and not paperFile() then style = "survey" end
+    if style == "pencil" and not pencilOn() then style = "survey" end
     local paper = style == "paper"
     local cx, cy, z = nil, nil, nil
     if self._styled then cx, cy, z = api:getCenterWorldX(), api:getCenterWorldY(), api:getZoomF() end
@@ -573,14 +591,17 @@ function ZeD_WorldMap:applyStyle(style)
     api:clearImages()
     api:clearData()
     api:setBoolean("ImagePyramid", false)
-    if paper then initPaper(self) elseif style == "color" then initColor(self) else initSurvey(self) end
+    if paper then initPaper(self) elseif style == "color" then initColor(self)
+    elseif style == "pencil" then initSurvey(self, ZeD.MapsTab.pencil) else initSurvey(self) end
     api:setBoolean("HideUnvisited", true)
     if self._adminViewOn then ZeD.MapsTab.applyAdminView(self) end   -- (an admin's grids and whole map stay)
-    -- street and place names: Survey's; not over a picture (the paper prints its own)
+    -- street and place names: Survey's; not over a picture (the paper prints its own). Pencil letters its own
+    -- names; its street names come in close up (render, as the pencil mod's own map does)
     pcall(function()
         api:setBoolean("ShowStreetNames", style == "survey")
         api:setBoolean("PlaceNames", style == "survey")
     end)
+    self._pencilStreets = nil
     self.style = style
     self.paper = paper
     self._styled = true
@@ -606,6 +627,7 @@ end
 -- the character's map style ("survey" / "color" / "paper"; the older true/false
 -- ZeD_MapPaper carries over)
 local function savedStyle(md)
+    if pencilOn() then return "pencil" end   -- (the pencil mod's map, whatever was chosen before: kept for later)
     if not md then return "survey" end
     if md.ZeD_MapStyle then return md.ZeD_MapStyle end
     return (md.ZeD_MapPaper == true) and "paper" or "survey"
@@ -676,6 +698,7 @@ function ZeD.MapsTab.setStyle(win, style)
     local mp = win and win._worldMapPanel
     if not mp then return end
     if style == "paper" and not paperFile() then return end
+    if pencilOn() then return end   -- (the pencil mod's map has no other style)
     if mp.style == style then return end
     local md = win._playerObj and win._playerObj:getModData()
     if md then md.ZeD_MapStyle = style; md.ZeD_MapPaper = nil end
@@ -1283,6 +1306,14 @@ function ZeD_WorldMap:render()
     if self._adminViewOn and not ZeD.MapsTab.isMapAdmin() then ZeD.MapsTab.applyAdminView(self) end
     if self._pendingZoom then self:_zoomTo(self._pendingZoom) end
     if ZeD.MapsSurvey and ZeD.MapsSurvey.watch then ZeD.MapsSurvey.watch(self) end   -- (a theme change recolours Survey)
+    if self.style == "pencil" and not self._paperItem then
+        -- the pencil map's street names from zoom 15, as the pencil mod's own map has them (set on a change only)
+        local near = self.mapAPI:getZoomF() >= PENCIL_STREET_ZOOM
+        if near ~= self._pencilStreets then
+            self._pencilStreets = near
+            pcall(function() self.mapAPI:setBoolean("ShowStreetNames", near) end)
+        end
+    end
     self._gpCursorLive = false
     -- what sits ON the map (stash icons, flyer pins and their pulse, previews, the
     -- extensions' marks) is clipped to the map: a pin by the edge never hangs over
@@ -1500,8 +1531,8 @@ end
 local function _styleChoice(panel, win, leftX, maxX, by, bs, focId, hov)
     win._mapStyleZones = {}
     win._mapStyleMenuZone, win._mapStyleMenuGeo = nil, nil
-    -- (none on a paper map: it is drawn as the paper is printed)
-    if win._mapPaperItem or not ZeD.MapsTab.hasPaper() then win._mapStyleMenuOpen = nil; return end
+    -- (none on a paper map: it is drawn as the paper is printed; none on the pencil mod's map: it has one look)
+    if win._mapPaperItem or not ZeD.MapsTab.hasPaper() or pencilOn() then win._mapStyleMenuOpen = nil; return end
     local T, A, tm = ZeD.T, ZeD.Atoms, ZeD.TM
     local f1 = T.fontF1
     local mp = win._worldMapPanel
@@ -1729,7 +1760,7 @@ end
 local function _bandH(panel, win, w)
     local askH = Ext.askH(win, w)
     if askH > 0 then return askH end
-    if (ZeD.MapsTab.hasPaper() and not win._mapPaperItem) or _lightShown(win) or Ext.buttonsW(win, panel, ZeD.T.buttonH, true) > 0 then
+    if (ZeD.MapsTab.hasPaper() and not win._mapPaperItem and not pencilOn()) or _lightShown(win) or Ext.buttonsW(win, panel, ZeD.T.buttonH, true) > 0 then
         return ZeD.Molecules.bandH()
     end
     return 0
@@ -2789,6 +2820,7 @@ function ZeD.MapsTab.closePopout(win, keepWorld)
     -- restore the drawer's parked ones.
     local big = win._worldMapPanel
     if big then pcall(function() big:setVisible(false) end) end
+    if big then Ext.mapGone(big, win) end   -- (the extensions let go of it: a paper map is not made again)
     -- (the world map is kept for the next unfold, out of the pop-out that is going: render() above)
     if big and not paper and big._isPopoutMap and not big._paperItem then
         if pcall(function() big:detachFromParent() end) then win._worldMapPanelSpare = big end

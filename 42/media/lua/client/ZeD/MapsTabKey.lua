@@ -249,8 +249,12 @@ function K.overlay(mp, win, ox, oy, focId)
     if style == "survey" then
         bodyH = T.px(13) + #KEYS * (rowH + T.px(3))
     else
-        lines = A.wrapText(ZeD.tr(style == "color" and "UI_ZeD_Map_KeyColor" or "UI_ZeD_Map_KeyPaper"), f2, w - T.px(16))
-        bodyH = T.px(14) + #lines * (h2 + T.px(2)) + T.px(10) + T.buttonH + T.px(8)
+        local words = (style == "color" and "UI_ZeD_Map_KeyColor") or (style == "pencil" and "UI_ZeD_Map_KeyPencil")
+            or "UI_ZeD_Map_KeyPaper"
+        lines = A.wrapText(ZeD.tr(words), f2, w - T.px(16))
+        bodyH = T.px(14) + #lines * (h2 + T.px(2))
+        -- (Show survey under the words; none on the pencil mod's map, which has no other style)
+        if style ~= "pencil" then bodyH = bodyH + T.px(10) + T.buttonH + T.px(8) else bodyH = bodyH + T.px(6) end
     end
     local h = headH + bodyH
     local x = T.px(8)
@@ -278,18 +282,20 @@ function K.overlay(mp, win, ox, oy, focId)
             mp:drawText(l, x + T.px(8), by, ts.r, ts.g, ts.b, ts.a or 1, f2)
             by = by + h2 + T.px(2)
         end
-        -- Show survey: a push button
-        local label = ZeD.tr("UI_ZeD_Map_ShowSurvey")
-        local M = ZeD.Molecules
-        local bw, bh = M.buttonW(label), T.buttonH
-        local bx, byy = x + T.px(8), by + T.px(8)
-        local o = _surveyOpts
-        o.hover = A.mouseIn(mp, bx, byy, bw, bh)
-        o.focus = (focId == "map:key:survey") and FOCUS or nil
-        o.help = o.hover and ZeD.tr("UI_ZeD_Map_HelpStyleSurvey") or nil
-        M.drawButton(mp, bx, byy, bw, bh, label, "default", false, nil, o)
-        zones[#zones + 1] = { id = "map:key:survey", x = bx + ox, y = byy + oy, w = bw, h = bh,
-            activate = function(w2) ZeD.MapsTab.setStyle(w2, "survey") end }
+        -- Show survey: a push button (not on the pencil mod's map)
+        if style ~= "pencil" then
+            local label = ZeD.tr("UI_ZeD_Map_ShowSurvey")
+            local M = ZeD.Molecules
+            local bw, bh = M.buttonW(label), T.buttonH
+            local bx, byy = x + T.px(8), by + T.px(8)
+            local o = _surveyOpts
+            o.hover = A.mouseIn(mp, bx, byy, bw, bh)
+            o.focus = (focId == "map:key:survey") and FOCUS or nil
+            o.help = o.hover and ZeD.tr("UI_ZeD_Map_HelpStyleSurvey") or nil
+            M.drawButton(mp, bx, byy, bw, bh, label, "default", false, nil, o)
+            zones[#zones + 1] = { id = "map:key:survey", x = bx + ox, y = byy + oy, w = bw, h = bh,
+                activate = function(w2) ZeD.MapsTab.setStyle(w2, "survey") end }
+        end
     end
     -- the panel's frame, last: nothing inside covers it
     A.frame(mp, x, y, w, h, T.borderS)

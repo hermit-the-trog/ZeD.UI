@@ -1784,6 +1784,7 @@
     "UI_ZeD_Map_KeyButton": "Key",
     "UI_ZeD_Map_KeyColor": "The Color map is the ground as it looks from above: roofs, roads and trees, not buildings by use. The key's colors are on Survey.",
     "UI_ZeD_Map_KeyPaper": "The Paper map is the road map as printed: roads, towns and water, not buildings by use. The key's colors are on Survey.",
+    "UI_ZeD_Map_KeyPencil": "You Are Here draws this map in pencil as you explore, while you carry paper and something to write with.",
     "UI_ZeD_Map_LearnedNotes": "Learned notes",
     "UI_ZeD_Map_NoteDefault": "Note",
     "UI_ZeD_Map_NotesEmpty": "No learned notes. Use %1 on a paper with someone's notes to learn them.",
