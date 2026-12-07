@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/mac/perf_stress_lite.txt (Dec 7 2026, QA on the Mac laptop): perf292_lite.txt in the crowded scene.
+zedqa_prelude.lua | pre | timeout=120
+perf292_probe.lua | p292 | timeout=60
+zedqa_pin_windows.lua | pnw | timeout=60
+zedqa_style_lite.lua | stl | timeout=60
+stress_probe.lua | sst | timeout=60
+perf_now.lua | pnow | timeout=900

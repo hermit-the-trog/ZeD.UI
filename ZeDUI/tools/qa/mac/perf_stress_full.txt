@@ -1,0 +1,8 @@
+# ZeDUI/tools/qa/mac/perf_stress_full.txt (Dec 7 2026, QA on the Mac laptop): perf292_full.txt in the crowded scene
+# (stress_build.lua's save), with stress_probe.lua first (ghost mode, the scene counted). No perf_micro or pfn.
+zedqa_prelude.lua | pre | timeout=120
+perf292_probe.lua | p292 | timeout=60
+zedqa_pin_windows.lua | pnw | timeout=60
+stress_probe.lua | sst | timeout=60
+perf_now.lua | pnow | timeout=900
+suite_perf.lua | perf | timeout=400

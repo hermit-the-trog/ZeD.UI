@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/mac/stress_build.txt (Dec 7 2026, QA on the Mac laptop): builds the crowded scene in a staged copy of
+# ZeD-QA (stage_mac.sh into ~/ZomboidStaged_stress); the runner's quit to the menu saves it.
+zedqa_prelude.lua | pre | timeout=120
+stress_build.lua | sbd | timeout=180
+stress_probe.lua | sst | timeout=60

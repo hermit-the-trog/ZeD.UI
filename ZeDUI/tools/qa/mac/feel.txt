@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/mac/feel.txt (Dec 7 2026, QA on the Mac laptop): the by-eye checks in the crowded scene. The prelude,
+# the probe, the scene counted (ghost mode), then feel_logger.lua times 150 s of real key presses and drags.
+zedqa_prelude.lua | pre | timeout=120
+perf292_probe.lua | p292 | timeout=60
+stress_probe.lua | sst | timeout=60
+feel_logger.lua | feel | timeout=200
