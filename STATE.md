@@ -47,8 +47,8 @@ the names those builds were sent under.
 
 Hermit froze the code on Dec 6: the occupation and traits screen (299) is the last feature in the next upload; after
 it only fixes for what QA finds, then QA's release test and the send on his go. The ETA given to him is Monday Dec 8.
-He calls the next upload 1.0.22 and it goes to Unstable; Unstable already carries a 1.0.22 and `42/mod.info` reads
-1.0.23, so the number it goes up under is [check].
+The frozen build is 1.0.23, in QA's release test now (Build, 82ed5d07f: Unstable 1.0.22 went up Dec 5; Hermit's
+"0.22 / 0.23 / 0.24" meant 1.0.23 / 1.0.24 / 1.0.25, which he caught himself).
 - Punch 292, a performance mode (c32fcc9f3, 9e97dabee): the reads that ran every frame are on a clock for everyone,
   and ZeD setup has Performance mode, Off, On or Strong. QA measured it Dec 6 (`ZeDUI/qa/regression/2026-12-06_p292_check.md`):
   On and Strong cut ZeD's UI time 45-83% at 4K. Hermit then asked for "Cheaper to draw." (5dd878879): the grow boxes,
@@ -66,11 +66,10 @@ He calls the next upload 1.0.22 and it goes to Unstable; Unstable already carrie
   `2026-12-06_p299_traits_check.md`.
 - The `verify` fix (0c7e32113) is on main now: it compares the live pages and takes the Unlisted Unstable as meant.
 - Open: 291 (the belt hint's key label too small at 1280x800) and 295 (QA's small notes from the 1.0.21 checks).
-- Set for the build after the freeze, to start once the next upload is up (Hermit, Dec 6): split view, ZeD's windows
-  for a second player on the same screen (107, back on after a Workshop comment); support for bek's Atmospheric
-  Looting (300, Workshop 3849562887); support for You Are Here: The 1993 Atlas (301, Workshop 3833987918). Two more
-  are in the project notes but not yet rows in the punch list: the game's own mod options page organized (303, for
-  the same build) and support for The Coroner: Autopsy (302, the build after) [check].
+- Set for 1.0.24, to start once 1.0.23 is up (Hermit, Dec 6): split view, ZeD's windows for a second player on the
+  same screen (107, back on after a Workshop comment); support for bek's Atmospheric Looting (300, Workshop
+  3849562887); support for You Are Here: The 1993 Atlas (301, Workshop 3833987918); the game's own mod options page
+  organized (303, explore first). For 1.0.25: support for The Coroner: Autopsy (302, Workshop 3838129476).
 - Add-ons in their own repos, not held by the freeze: Quick Loot (`mods/ZeD-QuickLoot`, branch `quick-loot`) passed
   QA at 0.1.0 and is at 0.2.0 (23a046d), the smaller list beside the character, not yet checked in the game. It calls
   some ZeD parts that `docs/ADDON_API.md` now lists to keep stable (e1e626f56, 467e58a27). Casualties Undead

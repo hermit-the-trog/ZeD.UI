@@ -42,7 +42,7 @@ means nothing checks it today.
 | **Many screens and sizes** | 4K, 1080p, 1440p, ultrawide, 720p, the Deck, UI scale 1x to 2x | **Partial.** 4K, 1080p, 1280x800 and the Deck are covered. Ultrawide (3440x1440) and 1440p aren't checked. |
 | **Every input** | Keyboard and mouse, Xbox, PlayStation, Nintendo, the Deck, a pad plugged or unplugged mid-game | **Partial.** A stand-in pad and the Deck. Hot-plugging a pad mid-game and PlayStation's own button layout aren't checked on hardware. |
 | **Multiplayer** | Joining, a dedicated server, an admin, PvP, a player with ZeD next to one without | **Partial.** A local two-player kit exists. A dedicated server with several real clients, and lag, aren't checked. |
-| **Split screen** | Two players on one PC | **On hold** by the director's call until the end of November. 1.0 must say so plainly. Back on Dec 6 2026 for the build after the freeze (punch 107). |
+| **Split screen** | Two players on one PC | **On hold** by the director's call until the end of November. 1.0 must say so plainly. Back on Dec 6 2026 for 1.0.24 (punch 107). |
 | **Other mods** | The top mods players use alongside ZeD | **Have,** in rounds. 1.0 needs one last pass over the most-subscribed UI and QoL mods. |
 | **Languages** | Every phrase translated, nothing overflowing, other alphabets showing | **Partial.** A guard checks every phrase has a key. Long languages (German, Russian), Chinese, Japanese, Korean and Thai are not looked at on screen in every window. |
 | **Game updates** | The game's next build breaking ZeD | **Partial.** Checked when a build lands. 1.0 needs one run on the game's unstable branch if there is one. |
@@ -92,7 +92,7 @@ means nothing checks it today.
 | 5 | **A server alert** (`/servermsg`): a big red line across the screen for 5 seconds. ZeD's own repeating server message tool sends these. | Chat/ISAlert.lua, `Events.OnAlertMessage` | Multiplayer |
 | 6 | **The admin's right-click "Tools"** (teleport, remove items, spawn a vehicle, horde manager, thunder) | DebugUIs/AdminContextMenu.lua, admins and moderators on a server | Staff only |
 | 7 | The admin's mini scoreboard | Its only door is a button ZeD hides | Unreachable; no ZeD equivalent |
-| 8 | Split-screen players 2 and up | Known; back on Dec 6 2026 for the build after the freeze (punch 107) | Planned |
+| 8 | Split-screen players 2 and up | Known; back on Dec 6 2026 for 1.0.24 (punch 107) | Planned |
 | 9 | Maybe a fish catalogue window (`PZAPI.UI.FishWindow`), if the game's Java opens it | No Lua caller found | Unsure |
 
 **Hidden corners that hold:**
