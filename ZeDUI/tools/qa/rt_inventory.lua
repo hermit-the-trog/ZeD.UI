@@ -1251,14 +1251,24 @@ step(4, function()
     Q.check(ok, "the crate's To floor button presses", why)
 end)
 waitFor(10, 900, H.queueEmpty, function()
-    local onFloor = 0
+    -- (the game lets no square's floor hold over 50 kg; in a world piled with things, as the hellscape run's, the
+    -- character's square can be full already: a thing the floor had no room for staying in the crate is the game's rule)
+    local onFloor, noRoom, left = 0, 0, 0
+    local fw = 0
+    pcall(function() fw = S.p:getCurrentSquare():getTotalWeightOfItemsOnFloor() end)
     for _, it in ipairs(S.crateGiven) do
         local wo = nil
         pcall(function() wo = it:getWorldItem() end)
-        if wo then onFloor = onFloor + 1 end
+        if wo then onFloor = onFloor + 1
+        else
+            local w = 0
+            pcall(function() w = it:getUnequippedWeight() end)
+            if fw + w > 50 then noRoom = noRoom + 1 else left = left + 1 end
+        end
     end
-    Q.check(onFloor == #S.crateGiven and H.inCrate(S.crateGiven) == 0, "To floor puts every thing in the crate on the floor",
-        onFloor .. " of " .. #S.crateGiven .. " on the floor, " .. H.size(S.crate) .. " left in the crate")
+    Q.check(left == 0 and (onFloor > 0 or noRoom > 0), "To floor puts every thing in the crate on the floor (all the floor has room for)",
+        onFloor .. " of " .. #S.crateGiven .. " on the floor, " .. noRoom .. " with no room (the floor holds "
+        .. string.format("%.1f", fw) .. " of 50 kg), " .. H.size(S.crate) .. " left in the crate")
 end)
 
 -- ===================================================================== 8. the ledger's rows (FEATURE_MAP.md, Check "rt_inv")
@@ -1584,9 +1594,16 @@ step(4, function()
     local top = 100
     pcall(function() local m = CharacterStat.BOREDOM:getMaximumValue(); if m and m > 0 then top = m end end)
     S.mnTo = ((S.mnBored or 0) < top * 0.5) and (top * 0.9) or (top * 0.3)
+    S.mnSeen = false
+    pcall(function()
+        setmetatable(S.mnL._notices, { __newindex = function(t, k, v) if v == "BORED" then S.mnSeen = true end; rawset(t, k, v) end })
+    end)
     pcall(function() S.p:getStats():set(CharacterStat.BOREDOM, S.mnTo) end)
 end)
-waitFor(4, 300, function() return S.mnSkip or H.has(S.mnL._notices, "BORED") end, function(ok)
+-- (in a busy world, as the hellscape run's, other moodles change in the same tick and the queue keeps only the newest
+-- few, so Bored can be queued and pushed out before any look: the queue is watched as each notice goes in)
+waitFor(1, 300, function() return S.mnSkip or S.mnSeen or H.has(S.mnL._notices, "BORED") end, function(ok)
+    pcall(function() setmetatable(S.mnL._notices, nil) end)
     if S.mnSkip then return end
     Q.check(ok, "Moodle notices on: a moodle that changes queues its notice", "boredom " .. tostring(S.mnBored) .. " -> " .. S.mnTo
         .. "; queued: " .. table.concat(S.mnL._notices or {}, " "))
@@ -1703,7 +1720,9 @@ step(4, function()
         Q.check(false, "restock: ZeD.Lists, ZeD.Restock, the over-head line and their switches are loaded"); return
     end
     local inv = S.p:getInventory()
-    for _, ft in ipairs({ "Base.Twine", "Base.Screwdriver", "Base.Saw", "Base.Scissors", "Base.Hammer" }) do
+    -- (the hellscape run fills his bags with common tools, so the list runs on to rarer things)
+    for _, ft in ipairs({ "Base.Twine", "Base.Screwdriver", "Base.Saw", "Base.Scissors", "Base.Hammer", "Base.Whetstone",
+            "Base.Tweezers", "Base.SutureNeedleHolder", "Base.Funnel", "Base.Paintbrush", "Base.Stapler" }) do
         local have = true
         pcall(function() have = inv:getCountTypeRecurse(ft) > 0 end)
         if not S.rsType and not have then S.rsType = ft end

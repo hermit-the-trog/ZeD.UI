@@ -1,0 +1,13 @@
+# ZeDUI/tools/qa/hell.txt  (Dec 7 2026, QA): the hellscape stress pass. Run ONLY through hell_run.ps1, which makes the
+# throwaway save ZeD-Shots-Hell from ZeD-QA and deletes it after (hell_kit.lua refuses any other save).
+# Three steps, heavy, heavier and worst, each staged on the last and measured inside it; then the release test's window
+# and inventory checks in the worst world, after the moves (hell_move.lua: walk, run, select and drag 100+ things).
+zedqa_prelude.lua | pre | timeout=120
+hell_kit.lua | hkit | timeout=60
+hell_s1.lua | hs1 | timeout=1200
+hell_s2.lua | hs2 | timeout=1500
+hell_s3.lua | hs3 | timeout=1800
+hell_move.lua | hmv | timeout=1500
+rt_kit.lua | rtk | timeout=60
+rt_windows.lua | rt_win | timeout=2400
+rt_inventory.lua | rt_inv | timeout=2400

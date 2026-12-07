@@ -1,0 +1,8 @@
+# ZeDUI/tools/qa/hell_moves.txt  (Dec 7 2026, QA): the hellscape climb and the moves only (no release-test scripts after).
+# Run through hell_run.ps1 -Manifest ZeDUI/tools/qa/hell_moves.txt.
+zedqa_prelude.lua | pre | timeout=120
+hell_kit.lua | hkit | timeout=60
+hell_s1.lua | hs1 | timeout=1200
+hell_s2.lua | hs2 | timeout=1500
+hell_s3.lua | hs3 | timeout=1800
+hell_move.lua | hmv | timeout=1500
