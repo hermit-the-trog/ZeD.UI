@@ -15,6 +15,9 @@
 --           was in the list over it, left / right in the same row, skipping an empty pane, down past a bottom
 --           pane to the band, up from the band back; A's word only where A does something
 --   STATUS  overspent, the footer line says why Next waits
+--   QA      (Dec 6 2026, QA's three) the card keeps the last trait while the pointer or the pad is in the card's frame,
+--           and goes back to the chosen occupation off it; Random and a build scroll the chosen occupation into sight;
+--           "from <occupation>" goes under the name when the two don't fit on one line, the row taller
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/traits_b_sim.lua
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]traits_b_sim%.lua$", "")
 if ROOT == "" then ROOT = "./" end
@@ -284,10 +287,26 @@ MOUSE.x, MOUSE.y = bx[6].x + 20, bx[6].y + px(26) + 5
 frame(win)
 c = win._cols[4][1]
 check("SUBJ: a free trait's card says Free and where it comes from", c.name == "Ax-pert" and c.cost == "Free" and c.lines[#c.lines] == "From the occupation.", tostring(c.name) .. " " .. tostring(c.cost))
--- the pointer on the card itself: the chosen occupation
+-- QA: from the trait into the card: the card keeps the trait, and where it was scrolled
+MOUSE.x, MOUSE.y = bx[2].x + 20, bx[2].y + px(30) + 5
+frame(win)
+win.scroll[4] = 12
 MOUSE.x, MOUSE.y = bx[4].x + 20, bx[4].y + 20
 frame(win)
-check("SUBJ: on the card, the chosen occupation", win._cols[4][1].name == "Lumberjack")
+check("QA: into the card, the card keeps the trait", win._cols[4][1].name == "Fast Learner", win._cols[4][1].name)
+check("QA: and stays where it was scrolled", win.scroll[4] == 12 or win.scroll[4] == math.max(0, (win._colTotal[4] or 0) - bx[4].h), win.scroll[4])
+-- across the skills pane on the way: still the trait
+MOUSE.x, MOUSE.y = bx[5].x + 20, bx[5].y + px(26) + 5
+frame(win)
+check("QA: over a skill, the card keeps the trait", win._cols[4][1].name == "Fast Learner", win._cols[4][1].name)
+-- off the panes: the chosen occupation
+MOUSE.x, MOUSE.y = -100, -100
+frame(win)
+check("QA: off the panes, the chosen occupation", win._cols[4][1].name == "Lumberjack", win._cols[4][1].name)
+MOUSE.x, MOUSE.y = bx[4].x + 20, bx[4].y + 20
+frame(win)
+check("SUBJ: into the card from nowhere, the chosen occupation", win._cols[4][1].name == "Lumberjack")
+MOUSE.x, MOUSE.y = -100, -100
 
 -- ------------------------------------------------------------------ DRAW at 1.75x
 SCALE = 1.75
@@ -354,6 +373,57 @@ pw:setJoy(3, 2)
 pw:joyDir("down")
 check("PAD: down from the negative list over an empty pane to the band", pw.focusId == "next", pw.focusId)
 P.listboxTraitSelected.items = keep
+
+-- QA: the pad from a trait down to the skills and left into the card keeps the trait
+pw:setJoy(2, 2)
+frame(pw)
+pw:joyDir("down"); frame(pw)
+pw:joyDir("left"); frame(pw)
+check("QA: the pad into the card keeps the trait", pw.focusId == "c4:1" and pw._cols[4][1].name == "Fast Learner", pw.focusId .. " " .. tostring(pw._cols[4][1].name))
+pw:setJoy(1, 1); frame(pw)
+check("QA: the pad back on an occupation shows it", pw._cols[4][1].name == "Lumberjack", pw._cols[4][1].name)
+GP = false
+
+-- QA: Random and a build bring the chosen occupation into sight
+local keepProf = P.listboxProf.items
+local many = {}
+for i = 1, 14 do many[i] = { text = "Job " .. i, item = (i % 2 == 0) and nurse or lumber } end
+P.listboxProf.items = many
+P.listboxProf.selected = 13
+function P:randomizeTraits() end
+CharacterCreationProfession.loadBuild = function() end
+local rw = newWin()
+frame(rw)
+check("QA: the list starts at the top", rw.scroll[1] == 0, rw.scroll[1])
+rw:random()
+frame(rw)
+local b1 = rw._colBox[1]
+local top = 12 * px(60)
+check("QA: Random scrolls the chosen occupation into sight", rw.scroll[1] > 0 and top >= rw.scroll[1] and top + px(60) <= rw.scroll[1] + b1.h, rw.scroll[1])
+check("QA: and the pad comes back to it", rw.jlast[1] == 13, rw.jlast[1])
+rw.scroll[1] = 0
+P.listboxProf.selected = 14
+rw:loadBuild(1)
+frame(rw)
+check("QA: a build scrolls its occupation into sight", 13 * px(60) + px(60) <= rw.scroll[1] + b1.h and rw.scroll[1] > 0, rw.scroll[1])
+rw.scroll[1] = 0
+frame(rw)
+check("QA: only once: the wheel's scroll is the player's after", rw.scroll[1] == 0, rw.scroll[1])
+P.listboxProf.items, P.listboxProf.selected = keepProf, 1
+
+-- QA: a long occupation name: "from <it>" under the trait's name, the row taller
+local fitness = occupation("Fitness", "Fitness Instructor Extraordinaire", 0, "Fit.", { Axe = 0 }, { "Axeman" })
+P.profession = fitness
+local lw = newWin()
+frame(lw)
+local fr = lw._cols[6][2]
+check("QA: a long from-line goes under the name", fr.from and fr.twoLine == true and fr.h > px(30), tostring(fr.twoLine) .. " " .. tostring(fr.h))
+local fd, nd = saw("from Fitness Instructor Extraordinaire"), saw("Ax-pert")
+check("QA: the whole from-line drawn under the name", fd ~= nil and nd ~= nil and fd.y > nd.y and fd.x == nd.x, fd and fd.s)
+P.profession = lumber
+local sw = newWin()
+frame(sw)
+check("QA: a short one stays on the line", sw._cols[6][2].twoLine == nil and sw._cols[6][2].h == px(30))
 
 -- ------------------------------------------------------------------ STATUS
 PTS = -3

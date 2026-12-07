@@ -136,6 +136,7 @@ function ZeD_MMTraits:random()
     MM.clickSound()
     p:randomizeTraits()
     self.scroll = { 0, 0, 0, 0, 0, 0 }
+    self._reveal = true   -- (the occupation it picked scrolls into sight: drawColumn)
 end
 
 function ZeD_MMTraits:clearTraits()
@@ -197,6 +198,7 @@ function ZeD_MMTraits:loadBuild(i)
     p.savedBuilds.selected = i
     CharacterCreationProfession.loadBuild(p, p.savedBuilds)
     self.scroll = { 0, 0, 0, 0, 0, 0 }
+    self._reveal = true
 end
 
 -- vanilla's saveBuildStep2 with the name from the band's field (its name rules)
@@ -331,17 +333,23 @@ local function traitCost(tr, free)
     return tostring(tr:getRightLabel() or signed(-tr:getCost()))
 end
 
--- what the card shows: the row under the pointer or the controller if it is an occupation or a trait, else the
--- chosen occupation
-function ZeD_MMTraits:cardSubject()
+-- what the card shows: the occupation or trait row under the pointer or the controller; while the pointer or the
+-- controller is in the card's frame (the card itself, the skills, a gap in the chosen traits), the last one it
+-- showed, so a long card is read to its end (QA, Dec 6 2026); else the chosen occupation
+function ZeD_MMTraits:cardSubject(inCard)
+    local p = prof()
     local r = self._hover
+    if not (r and (r.kind == "prof" or r.kind == "trait" or r.kind == "chosen")) then
+        r = inCard and self._cardRow or nil
+    end
+    self._cardRow = r
     if r and r.kind == "prof" then
-        return { prof = r.item.item, name = r.item.text, sel = r.sel, key = "p" .. tostring(r.index) }
+        local sel = (p ~= nil) and p.listboxProf.selected == r.index
+        return { prof = r.item.item, name = r.item.text, sel = sel, key = "p" .. tostring(r.index) }
     end
     if r and (r.kind == "trait" or r.kind == "chosen") then
         return { trait = r.trait, free = r.free, from = r.from, key = "t" .. tostring(r.trait:getType()) .. tostring(r.free) }
     end
-    local p = prof()
     local i = p and p.listboxProf.selected or 0
     local it = p and p.listboxProf.items[i]
     if it then return { prof = it.item, name = it.text, sel = true, key = "p" .. tostring(i) } end
@@ -559,9 +567,31 @@ function ZeD_MMTraits:prerender()
     self:drawRect(d1, botY + one, one, botH - one * 2, bs.a or 1, bs.r, bs.g, bs.b)
     self:drawRect(d2, botY + one, one, botH - one * 2, bs.a or 1, bs.r, bs.g, bs.b)
     self:drawColumn(5, d1 + one, botY, d2 - d1 - one, botH, cols[5], heads[5])
+    -- an occupation's free trait: "from <occupation>" goes under its name when the two don't fit on one line, the
+    -- row taller for it (QA, Dec 6 2026: "from Fitness In..." at 1280x800)
+    local f2, f3 = T.fontF2, T.fontF3
+    local room6 = (w - pad - d2 - one) - one * 2 - T.sp.scrollbarW
+        - T.px(8) - T.px(TRAIT_ICON) - T.px(8) - T.px(20) - T.px(7) - T.px(10)
+    for _, r in ipairs(cols[6]) do
+        if r.from then
+            local need = MM.textW(f2, tostring(r.trait:getLabel())) + T.px(10)
+                + MM.textW(f3, ZeD.tr("UI_ZeD_Traits_FromNamed", r.from)) + MM.textW(f2, traitCost(r.trait, true))
+            if need > room6 then
+                r.twoLine = true
+                r.h = math.max(r.h, MM.fontH(f2) + MM.fontH(f3) + T.px(8))
+            end
+        end
+    end
     self:drawColumn(6, d2 + one, botY, w - pad - d2 - one, botH, cols[6], heads[6])
     -- the card last, so it shows what this frame's pointer (or controller) is on
-    local s = self:cardSubject()
+    local inCard
+    if MM.gamepad() then
+        inCard = (self.focusId or ""):find("^c[456]:") ~= nil
+    else
+        local mx, my = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()
+        inCard = mx >= pad and mx < w - pad and my >= botY and my < botY + botH
+    end
+    local s = self:cardSubject(inCard)
     if s and s.key ~= self._cardKey then self._cardKey = s.key; self.scroll[4] = 0 end
     cols[4] = s and self:cardRows(s, d1 - pad - one * 2 - T.sp.scrollbarW) or {}
     self:drawColumn(4, pad, botY, d1 - pad, botH, cols[4], heads[4])
@@ -606,6 +636,21 @@ function ZeD_MMTraits:drawColumn(c, x, y, w, h, rows, opt)
     local sbW = T.sp.scrollbarW
     local over = total > vh
     local rw = w - T.px(2) - (over and sbW or 0)
+    if c == 1 and self._reveal then
+        -- after Random or a build: the chosen occupation into sight, as the arrow keys and the pad bring it (QA, Dec 6 2026)
+        self._reveal = nil
+        local yy = 0
+        for _, r in ipairs(rows) do
+            local rh = r.head and T.px(HEAD_H) or r.h
+            if r.sel then
+                if yy < (self.scroll[c] or 0) then self.scroll[c] = yy
+                elseif yy + rh > (self.scroll[c] or 0) + vh then self.scroll[c] = yy + rh - vh end
+                self.jlast[1] = r.index   -- (and the pad comes back to it in the list)
+                break
+            end
+            yy = yy + rh
+        end
+    end
     self.scroll[c] = math.max(0, math.min(self.scroll[c] or 0, math.max(0, total - vh)))
     self._colBox = self._colBox or {}
     self._colBox[c] = { x = x, y = vy, w = w, h = vh }
@@ -707,6 +752,14 @@ function ZeD_MMTraits:drawRow(r, x, y, w, h, onFocus)
         local nx = x + T.px(8) + isz + T.px(8)
         local room = rx - T.px(20) - dsz - nx
         local name = ZeD.Atoms.truncateText(tostring(tr:getLabel()), f2, room)
+        if r.twoLine then
+            -- (too long for one line: the name, and "from Fitness Instructor" under it; prerender made the row taller)
+            local ty = midY - math.floor((h2 + h3) / 2)
+            self:drawText(name, nx, ty, tc.r, tc.g, tc.b, tc.a or 1, f2)
+            local from = ZeD.Atoms.truncateText(ZeD.tr("UI_ZeD_Traits_FromNamed", r.from), f3, rx - T.px(10) - nx)
+            self:drawText(from, nx, ty + h2, d.r, d.g, d.b, d.a or 1, f3)
+            return
+        end
         self:drawText(name, nx, midY - math.floor(h2 / 2), tc.r, tc.g, tc.b, tc.a or 1, f2)
         -- an occupation's free trait: "from Lumberjack" after its name
         if r.from then
