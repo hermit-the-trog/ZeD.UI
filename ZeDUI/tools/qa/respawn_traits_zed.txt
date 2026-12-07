@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/respawn_traits_zed.txt  (Dec 6 2026, QA): ONLY through respawn_traits_run.ps1 (the character dies).
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+respawn_traits.lua | rspt | timeout=420
