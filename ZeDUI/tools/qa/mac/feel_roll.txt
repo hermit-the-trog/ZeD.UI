@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/mac/feel_roll.txt (Dec 7 2026, QA on the Mac laptop): the roll-up and close timings by hand, windows
+# unpinned (a player's default for the inventory sides), feel_logger timing 240 s of clicks and keys.
+zedqa_prelude.lua | pre | timeout=120
+perf292_probe.lua | p292 | timeout=60
+unpin_halves.lua | unp | timeout=60
+feel_logger.lua | feel | timeout=300
