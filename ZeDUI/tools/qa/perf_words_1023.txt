@@ -1,0 +1,4 @@
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rt_system.lua | rt_sys | timeout=1800
+perf_words_look.lua | pwl | timeout=90
