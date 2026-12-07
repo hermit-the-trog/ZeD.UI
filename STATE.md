@@ -35,22 +35,47 @@ and checked 42.22.2 on Dec 3. `versionMin=42.17.0`. What 42.23 changes for mods 
   Loadouts, Multi-Slot and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last change on main:** Dec 6 2026, a click in the game world rolls up the windows (punch 296, fb505ffa5), on top of
-the performance mode (punch 292). Neither is uploaded (below).
+**Last change on main:** Dec 6 2026, 21:28, punch list rows 300 and 301 and split view (107) set for the build after
+the freeze (bf2e8a163). Build's branch `punch-nov30` is merged; main and `punch-nov30` are the same commit. The last
+code change is punch 299's fix for the long trait card (b42bf8a63, passed QA in 4d6a38520). Nothing since 1.0.22 is
+uploaded (below).
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
 to 1.0.13; from 1.0.14 each build is sent under its own number. The next build is 1.0.23. The older sections below keep
 the names those builds were sent under.
 
 ## On main since 1.0.22, not uploaded
 
+Hermit froze the code on Dec 6: the occupation and traits screen (299) is the last feature in the next upload; after
+it only fixes for what QA finds, then QA's release test and the send on his go. The ETA given to him is Monday Dec 8.
+He calls the next upload 1.0.22 and it goes to Unstable; Unstable already carries a 1.0.22 and `42/mod.info` reads
+1.0.23, so the number it goes up under is [check].
 - Punch 292, a performance mode (c32fcc9f3, 9e97dabee): the reads that ran every frame are on a clock for everyone,
-  and ZeD setup has Performance mode, Off, On or Strong. QA measures next.
-- Punch 296, a click in the game world rolls up the windows (fb505ffa5, a player's request on the Workshop). QA checks
-  next.
-- On Build's branch `punch-nov30`, untested, reaching main after QA's runs: 297, a watch's card shows its face and its
-  keys work that watch (e0ed4aab9); 298, the player picks the list's columns (77e8a530d); and the `verify` fix
-  (0c7e32113, DEVELOPING.md).
+  and ZeD setup has Performance mode, Off, On or Strong. QA measured it Dec 6 (`ZeDUI/qa/regression/2026-12-06_p292_check.md`):
+  On and Strong cut ZeD's UI time 45-83% at 4K. Hermit then asked for "Cheaper to draw." (5dd878879): the grow boxes,
+  corner grips, close boxes and title bar stripes are one line drawn each where they were many small ones. Passed QA
+  Dec 6 (`2026-12-06_p292_cheaper_check.md`, a72b99370): draw calls down 8-20% at 4K and 10-39% at 1280x800, the
+  same pixels as before. Not yet tried: the mirrored corner grip in the game, Lite, Strong and a slow machine.
+- Punch 296, a click in the game world rolls up the windows (fb505ffa5, a player's request on the Workshop). Passed
+  QA at 4K Dec 6 (same report as 292); not yet tried at 1280x800.
+- Punch 297, a watch's card shows its face and its keys work that watch (e0ed4aab9), and 298, the player picks the
+  list's columns in the window menu and the pad's wheel (77e8a530d, with the fix 729017b18). Both passed QA at 4K and
+  1080p Dec 6 (`2026-12-06_p297_298_quickloot_check.md`, 5fc9930b3). The pad keys were simulated, not pressed on a
+  real controller.
+- Punch 299, the occupation and traits screen, option B (11f19d00c; Ache picked B Dec 5). Passed in the game
+  (cbbaf1a4f); QA's three fixes (87f1a687b, b42bf8a63) passed with the mouse and the pad (4d6a38520). Report:
+  `2026-12-06_p299_traits_check.md`.
+- The `verify` fix (0c7e32113) is on main now: it compares the live pages and takes the Unlisted Unstable as meant.
 - Open: 291 (the belt hint's key label too small at 1280x800) and 295 (QA's small notes from the 1.0.21 checks).
+- Set for the build after the freeze, to start once the next upload is up (Hermit, Dec 6): split view, ZeD's windows
+  for a second player on the same screen (107, back on after a Workshop comment); support for bek's Atmospheric
+  Looting (300, Workshop 3849562887); support for You Are Here: The 1993 Atlas (301, Workshop 3833987918). Two more
+  are in the project notes but not yet rows in the punch list: the game's own mod options page organized (303, for
+  the same build) and support for The Coroner: Autopsy (302, the build after) [check].
+- Add-ons in their own repos, not held by the freeze: Quick Loot (`mods/ZeD-QuickLoot`, branch `quick-loot`) passed
+  QA at 0.1.0 and is at 0.2.0 (23a046d), the smaller list beside the character, not yet checked in the game. It calls
+  some ZeD parts that `docs/ADDON_API.md` now lists to keep stable (e1e626f56, 467e58a27). Casualties Undead
+  (`mods/ZeD-Casualties`) has its stitching showcase and plan (branch `casualties-undead-addon` here, its own repo for
+  the showcase).
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors:
   https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/ (Hermit rewrote its first
   post on Dec 6: copy a report from the game through ZeD's Bug report, then Single player or a server, Full or Lite,

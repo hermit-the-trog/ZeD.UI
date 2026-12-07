@@ -265,9 +265,8 @@ send one.
    the same way (below), with one Steam shutdown for both.
 5. Afterwards: `release_1_0.py verify` should say ALL PUBLIC AND RIGHT. It compares each
    item with the page its `ITEMS` entry names (stable: `description_1.0_v4.bbcode`) and
-   takes the Unlisted Unstable item's "result 9" as meant (0c7e32113, on `punch-nov30`
-   until it reaches main; main's copy still compares the old 1.0 page and says PAGE
-   DIFFERS). Remove the staged `Contents`; tag the commit
+   takes the Unlisted Unstable item's "result 9" as meant (0c7e32113, on main since
+   Dec 6). Remove the staged `Contents`; tag the commit
    `v<version>` and push the tag; set `42/mod.info`'s `modversion=` to the next number.
 
 `py ZeDUI/tools/release/send_page_stable.py` sends only the stable page text (no files,

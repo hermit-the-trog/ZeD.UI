@@ -17,13 +17,20 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **Lua Console 93 1.0.1** is live since Dec 2 (tag `lc93-v1.0.1`, Workshop 3839217454).
 - **Collections**, public since Dec 4: ZeD-GUI Supported Mods (3850910391), ZeD-GUI and add-ons (3850913080) and Tested
   with ZeD-GUI (3850914061). The stable page links all three.
-- **On main, not uploaded:** the performance mode (punch 292) and a click in the game world rolling up the windows
-  (punch 296). `42/mod.info` reads 1.0.23, the next build.
+- **On main, not uploaded, all passed QA on Dec 6:** the performance mode and its cheaper drawing (punch 292), a click
+  in the game world rolling up the windows (296), a watch's card showing its face (297), the player picking the list's
+  columns (298) and the occupation and traits screen, option B (299). Build's branch `punch-nov30` is merged into main.
+  `42/mod.info` reads 1.0.23.
+- **Frozen since Dec 6 (Hermit):** 299 was the last feature for the next upload, which he calls 1.0.22 (ETA Monday
+  Dec 8). Only fixes for what QA finds go in now.
 
 ## What comes next
 
-- QA measures the performance mode (292) and checks 296, then 297 (a watch's card shows its face) and 298 (the player
-  picks the list's columns), which are on Build's branch `punch-nov30` with the `verify` fix. Still open: 291 and 295.
+- QA's release test on the frozen code, then the send on Hermit's go. Which number it goes up under is [check]
+  (Unstable already has a 1.0.22). Still open: 291 and 295.
+- After that upload: split view (107), support for Atmospheric Looting (300) and You Are Here: The 1993 Atlas (301),
+  and the game's mod options page organized (303, not yet a punch row). The Coroner: Autopsy (302) is for the build
+  after.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
 - The next build is 1.0.23. Uploads go only on Hermit's own go, after QA's one final test on the frozen code (no
@@ -46,8 +53,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   scripts. **Design** draws and writes the handoffs in `ZeDUI/HANDOFF_design_*.md`. **Docs** (from Nov 30) keeps the front
   door current: README, DEVELOPING, STATE, this file, the punch list's and readiness file's status, and the paths in
   `docs/`. Tell Docs when a release step, a tool or a path changes.
-- New add-ons have their own sessions (Dec 6): Quick Loot in `Zomboid/mods/ZeD-QuickLoot` and Casualties Undead in
-  `Zomboid/mods/ZeD-Casualties`.
+- New add-ons have their own sessions (Dec 6): Quick Loot in `Zomboid/mods/ZeD-QuickLoot` (0.2.0, the smaller list
+  beside the character, not yet checked in the game) and Casualties Undead in `Zomboid/mods/ZeD-Casualties`. The ZeD
+  parts Quick Loot calls are listed in `docs/ADDON_API.md` to keep stable.
 - Multi-Slot has its own session, which does its mod.info and staging. Its code is public at
   https://github.com/hermit-the-trog/ZeD-MultiSlot (branch master).
 
