@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/al_manifest.txt  (Dec 7 2026, QA, punch list 300): ZeD's support for bek's Atmospheric Looting
+# (Workshop 3849562887). Run through al_run.ps1 (the mod copied into Zomboid/mods, a throwaway save, wt_drive.ps1
+# beside the game for the real mouse and keyboard).
+zedqa_prelude.lua | pre | timeout=120
+al_check.lua | al | timeout=300
