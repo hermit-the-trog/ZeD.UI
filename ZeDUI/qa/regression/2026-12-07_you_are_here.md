@@ -10,7 +10,8 @@ and `2026-12-07_you_are_here_nomod_4k.txt` (without). The run reports beside the
 
 ## Result
 
-- With the mod: 71 pass, 1 fail (the pad's zoom on the hand-drawn map, below). No Lua error from ZeD or the mod.
+- With the mod: 71 pass; the one fail is expected (the mod caps its sketch at zoom 18, below). No Lua error from ZeD
+  or the mod.
 - Without the mod: all pass. The Maps tab is as before: Survey, Color and Paper, the full Survey key, Show survey on
   Paper's key.
 
@@ -42,8 +43,10 @@ and `2026-12-07_you_are_here_nomod_4k.txt` (without). The run reports beside the
    - The World window's Maps tab says Map unavailable while the world map is off, as it should.
 6. Mouse and pad on all three maps (drawer, unfolded, hand-drawn): a real mouse drag pans each; the pad's cursor pushed
    at an edge pans each; the pad's trigger zooms the drawer and the unfolded map (16 to 16.5).
-   - FAIL: on the hand-drawn map the pad's trigger did not zoom (18.00 before and after, read 20 ticks on). For Build
-     to look at: the same call zooms the world maps; the hand-drawn map is a paper map opened at 18.
+   - Expected, not a fault: on the hand-drawn map the pad's zoom-in trigger did not zoom (18.00 before and after).
+     The mod caps its sketch at zoom 18 (YAH_Sketch.lua, setMaxZoom(18), read by Build and confirmed) and opens its
+     map at 18, so zooming in has nowhere to go; the mod's own window does the same. yah_check.lua now zooms out at
+     the cap instead (not yet run again).
 7. Frames while panning the sketch (149 frames each, the map moved every frame):
 
 | Map | Zoom 12 | Zoom 15 | Zoom 18 | Zoom 20 |

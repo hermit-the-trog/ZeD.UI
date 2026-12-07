@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/hui.txt  (Dec 7 2026, QA): what the game's hidden windows cost under ZeD, lag first (measuring only).
+# Run ONLY through hui_run.ps1 (the throwaway save ZeD-Shots-Hell; hell_kit.lua refuses any other save).
+zedqa_prelude.lua | pre | timeout=120
+hell_kit.lua | hkit | timeout=60
+hui_measure.lua | hui | timeout=1500

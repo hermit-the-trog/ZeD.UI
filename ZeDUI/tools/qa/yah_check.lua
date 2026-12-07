@@ -262,7 +262,8 @@ local function padPan(win, mp, label)
     local moved = x0 and x and math.abs(x - x0) or 0
     check(label .. ": the pad's cursor pushed at the edge pans the map", moved > 1, string.format("focus %s, moved %.0f squares", tostring(ok), moved))
     S.padZ = { mp, z, label }
-    pcall(MT.gpZoom, win, -1)
+    -- (zoom in, unless at 18: You Are Here caps its sketch there, YAH_Sketch.lua setMaxZoom(18); then zoom out)
+    pcall(MT.gpZoom, win, (z and z >= 17.9) and 1 or -1)
 end
 -- (zoomAt eases in: read 20 ticks on)
 local function padZoomCheck()
