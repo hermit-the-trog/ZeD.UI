@@ -980,10 +980,17 @@ do
         lookStyle = "UI_ZeD_Settings_LookStyle", mapLight = "UI_ZeD_Settings_MapLight",
         perfMode = "UI_ZeD_Settings_PerfMode",   -- (performance mode, punch 292)
     }
+    -- an option whose help is not its name key plus "Tip": the three list columns are named by the
+    -- column headers, so they share List columns' help (QA 1.0.23 release test: the Tip keys had no text)
+    local tipKeys = {
+        listColCat = "UI_ZeD_Settings_ListColsTip", listColCond = "UI_ZeD_Settings_ListColsTip",
+        listColWt = "UI_ZeD_Settings_ListColsTip",
+    }
     for id, key in pairs(nameKeys) do
         local o = opts.dict and opts.dict[id]
         if o then
             o.zedNameKey = key
+            o.zedTipKey = tipKeys[id]
             -- the item each option starts on (its addItem marked true above): still the default here,
             -- since ModOptions.ini is read later, when vanilla builds its options screen. ZeD setup's
             -- Defaults button and the help band's "Default:" read it

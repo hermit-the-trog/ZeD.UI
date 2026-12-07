@@ -515,7 +515,8 @@ local function buildSetup(realMods, byName)
                     r.labelKey = opt.zedNameKey
                     -- its help: vanilla's options screen never gives a mod's drop-down the option's
                     -- tooltip, so the band would read nothing; the key is beside the name's (UI_ZeD_Settings_<x>Tip)
-                    r.zedTipKey = opt.zedNameKey and (opt.zedNameKey .. "Tip")
+                    -- (or the one Settings.lua names: the list columns share List columns' help)
+                    r.zedTipKey = opt.zedTipKey or (opt.zedNameKey and (opt.zedNameKey .. "Tip"))
                     r.zedOwn = true   -- (one of ZeD's own options: Find shows it on ZeD setup, G.findRows)
                     local c = copyRow(r, nil)
                     c.zedDefault = opt.zedDefault   -- (Settings.lua: the item it starts on)
