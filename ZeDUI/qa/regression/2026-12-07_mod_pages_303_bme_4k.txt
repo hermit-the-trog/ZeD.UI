@@ -1,0 +1,103 @@
+mo303b start (81 stages)
+mo303b NOTE mods active: [AutoAllBETA, SmokingSoundsOverhaul, LootTrackerB42, P4HasBeenRead, CombatText, BetterModExperience, ZeD_UI]
+mo303b NOTE theme on start: light
+mo303b PASS Options opened at the main menu | options
+mo303b PASS Mods is a heading in the page list | at 9
+mo303b NOTE mod pages: AutoAll=60, MuscleManager=32, SmokingSoundsOverhaul=16, LootTracker=24, P4HasBeenRead=6, CombatTextHpOptionID=19, CombatTextFdOptionID=17, CombatTextCthpOptionID=7, BetterModExperience=12
+mo303b PASS the heading's count is the number of mod pages | 9 for 9
+mo303b PASS each test mod with settings has its own page
+mo303b PASS every mod page lists all of its settings (against the mod's own list), none folded
+mo303b PASS the heading selected by hand moves on to its first mod | pageIdx 10
+mo303b PASS the heading takes no click | options:page:9
+mo303b PASS the first mod's row takes a click
+mo303b NOTE page list names: 4 whole, cut: Auto All - Cook, Read, Tailoring and Reload -> Auto All - Cook, Read, T... | Smoking Sounds Overhaul -> Smoking Sounds Overh... | Loot Tracker by willy_theBean -> Loot Tracker by willy_t... | Combat Text - FloatingDamage -> Combat Text - Floating... | Combat Text - Current/Total HP -> Combat Text - Current/T...
+mo303b PASS every mod's name is in the page list, whole or cut to fit
+mo303b PASS the page list: no new Lua error
+mo303b shot mo303b_pagelist.png
+mo303b NOTE Auto All: 4 drop-downs of 2 to 4 choices marked radio, 1 of them on screen as radio buttons now, 0 of 2 to 4 left a drop-down
+mo303b PASS drop-downs of 2 to 4 choices draw as radio buttons | 4 marked, 1 drawn
+mo303b NOTE radio row: Pick ingredients for, 3 choices, on 1, default 1
+mo303b PASS each choice is a button of its own | seg2
+mo303b PASS a click on a radio button picks it | 2
+mo303b PASS the row and the mod's page show the change | true
+mo303b shot mo303b_radio_mouse.png
+mo303b PASS the radio row is a stop for the pad
+mo303b PASS A on a radio row steps to the next choice (wrapping) | 2 -> 3
+mo303b PASS left steps back one | 3 -> 2
+mo303b PASS right steps on one | 2 -> 3
+mo303b PASS left and right stay on the row | orow:18
+mo303b shot mo303b_radio_pad.png
+mo303b PASS Apply (the mod options)
+mo303b PASS ModOptions.ini holds the pick | combobox|AutoAll|cookPriority|2
+mo303b PASS reopened, the radio pick held | 2 (want 2)
+mo303b PASS the radio buttons: no new Lua error
+mo303b NOTE SmokingSoundsOverhaul: changed tickbox lidClose, combobox mode, slider minGap, textentry nowPlaying
+mo303b PASS SmokingSoundsOverhaul: the band's Defaults is live once a setting is off its default | false
+mo303b PASS SmokingSoundsOverhaul: Apply
+mo303b PASS SmokingSoundsOverhaul: the changes were applied (off their defaults)
+mo303b PASS SmokingSoundsOverhaul: reopened, the changes held
+mo303b PASS SmokingSoundsOverhaul: Defaults is live on the reopened page
+mo303b PASS SmokingSoundsOverhaul: after Defaults the button greys (the mod at its defaults) | true
+mo303b PASS SmokingSoundsOverhaul: the put-back waits for Apply (the window shows a change)
+mo303b shot mo303b_defaults_SmokingSoundsOverhaul.png
+mo303b PASS SmokingSoundsOverhaul: Apply after Defaults
+mo303b PASS SmokingSoundsOverhaul: reopened, every setting is at the mod's own default
+mo303b PASS SmokingSoundsOverhaul: the other mods' settings untouched
+mo303b PASS SmokingSoundsOverhaul's Defaults: no new Lua error
+mo303b NOTE LootTracker: changed tickbox labelsOn, combobox labelSize, slider labelMinZoom, colorpicker colourHighlight
+mo303b PASS LootTracker: the band's Defaults is live once a setting is off its default | false
+mo303b PASS LootTracker: Apply
+mo303b PASS LootTracker: the changes were applied (off their defaults)
+mo303b PASS LootTracker: reopened, the changes held
+mo303b PASS LootTracker: Defaults is live on the reopened page
+mo303b PASS LootTracker: after Defaults the button greys (the mod at its defaults) | true
+mo303b PASS LootTracker: the put-back waits for Apply (the window shows a change)
+mo303b shot mo303b_defaults_LootTracker.png
+mo303b PASS LootTracker: Apply after Defaults
+mo303b PASS LootTracker: reopened, every setting is at the mod's own default
+mo303b PASS LootTracker: the other mods' settings untouched
+mo303b PASS LootTracker's Defaults: no new Lua error
+mo303b NOTE P4HasBeenRead: changed tickbox ShowCT, multipletickbox EnableTargets
+mo303b PASS P4HasBeenRead: the band's Defaults is live once a setting is off its default | false
+mo303b PASS P4HasBeenRead: Apply
+mo303b PASS P4HasBeenRead: the changes were applied (off their defaults)
+mo303b PASS P4HasBeenRead: reopened, the changes held
+mo303b PASS P4HasBeenRead: Defaults is live on the reopened page
+mo303b PASS P4HasBeenRead: after Defaults the button greys (the mod at its defaults) | true
+mo303b PASS P4HasBeenRead: the put-back waits for Apply (the window shows a change)
+mo303b shot mo303b_defaults_P4HasBeenRead.png
+mo303b PASS P4HasBeenRead: Apply after Defaults
+mo303b PASS P4HasBeenRead: reopened, every setting is at the mod's own default
+mo303b PASS P4HasBeenRead: the other mods' settings untouched
+mo303b PASS P4HasBeenRead's Defaults: no new Lua error
+mo303b PASS Auto All's radio pick still held after three other mods' Defaults | 2
+mo303b PASS RB walks every page once, passes the heading and wraps round | 1,2,3,4,5,6,7,8,10,11,12,13,14,15,16,17,18,1
+mo303b PASS LB walks every page once, passes the heading and wraps round | 1,18,17,16,15,14,13,12,11,10,8,7,6,5,4,3,2,1
+mo303b NOTE Find 'show': 47 rows under ZeD setup / Controls / Gameplay / Interface / [B42.20] Muscle Manager / Smoking Sounds Overhaul / Loot Tracker by willy_theBean / Has Been Read / Combat Text - HealthBar / Combat Text - FloatingDamage / Combat Text - Current/Total HP / Better Mod Experience
+mo303b PASS Find 'show' groups the hits under each mod's own name | 8 mod headings; 
+mo303b shot mo303b_find.png
+mo303b PASS Find: no new Lua error
+mo303b FRAME|zed_setup|frames=313|avgMs=12.8|worst=29
+mo303b FRAME|mod_page_smoking|frames=436|avgMs=9.2|worst=18
+mo303b FRAME|mod_page_autoall|frames=470|avgMs=8.5|worst=16
+mo303b FRAME|one_page_mods_before_303|frames=472|avgMs=8.5|worst=15
+mo303b PASS a mod's page draws no slower than the one long Mods page did | Auto All page 8.5 ms, one Mods page 8.5 ms, ZeD setup 12.8 ms
+mo303b PASS the window back to one page per mod after the measure
+mo303b PASS the look set to light | light
+mo303b shot mo303b_light_pagelist_mouse.png
+mo303b shot mo303b_light_radio_pad.png
+mo303b PASS the light look: no new Lua error
+mo303b PASS the look set to hicon | hicon
+mo303b shot mo303b_hicon_pagelist_mouse.png
+mo303b shot mo303b_hicon_radio_pad.png
+mo303b PASS the hicon look: no new Lua error
+mo303b PASS the look set to dark | dark
+mo303b shot mo303b_dark_pagelist_mouse.png
+mo303b shot mo303b_dark_radio_pad.png
+mo303b PASS the dark look: no new Lua error
+mo303b PASS put back: the look as found | light
+mo303b PASS put back: Options closed | main
+mo303b PASS no Lua error in the whole run | 0 new
+mo303b end: 72 pass, 0 fail, 0 skipped; 56 s
+mo303b VERDICT PASS 72
+mo303b DONE

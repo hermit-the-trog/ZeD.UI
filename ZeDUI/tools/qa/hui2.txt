@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/hui2.txt  (Dec 7 2026, QA): the second measuring, Build's fixes 1 to 4 (measuring only).
+# Run ONLY through hui_run.ps1 -Manifest hui2.txt -Tag hui2 -Out hidden_ui2 (the throwaway save ZeD-Shots-Hell; hell_kit.lua refuses any other save).
+zedqa_prelude.lua | pre | timeout=120
+hell_kit.lua | hkit | timeout=60
+hui2_measure.lua | hui2 | timeout=1500
