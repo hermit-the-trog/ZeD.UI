@@ -9,14 +9,15 @@
         $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/al_run.ps1 [-Manifest <txt>] [-Deck]
 #>
 param([string]$Manifest = "", [string]$WorkshopId = "3849562887", [string[]]$ModIds = @("Atmospheric_Looting_by_bek"),
-      [string]$Tag = "al", [string]$Out = "atmospheric_looting", [switch]$Deck)
+      [string]$Tag = "al", [string]$Out = "atmospheric_looting", [switch]$Deck, [switch]$NoMod)
 $Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"; $reg = "$Z\mods\ZeD-UI\ZeDUI\qa\regression"
 if (Get-Process ProjectZomboid64 -EA SilentlyContinue) { "STOP: the game runs"; exit 1 }
 $lk = (Get-Content "$Z\Lua\zedqa.lock" -Raw -EA SilentlyContinue); if ($lk -and $lk.Trim() -ne "free") { "STOP: lock $lk"; exit 1 }
 if (Test-Path "$Z\Workshop\ZeD-GUI\Contents") { "STOP: a staged ZeD-GUI copy is in Zomboid/Workshop"; exit 1 }
 $src = "C:\steamcmd\steamapps\workshop\content\108600\$WorkshopId\mods"
 $mods = @(Get-ChildItem -LiteralPath $src -Directory -EA SilentlyContinue)
-if ($mods.Count -lt 1) { "STOP: no download at $src"; exit 1 }
+# -NoMod: the same run with the mod left out (its check of ZeD as it is without it)
+if ($NoMod) { $mods = @(); $ModIds = @() } elseif ($mods.Count -lt 1) { "STOP: no download at $src"; exit 1 }
 $env:ZEDQA_NOSTEAM = "1"
 $man = if ($Manifest) { $Manifest } else { "$qa\al_manifest.txt" }
 $save = "$Z\Saves\Sandbox\ZeD-Shots-Mod"
@@ -48,7 +49,7 @@ try {
     $lines = [regex]::Matches($l, "ZEDQA $Tag [^\r\n]*") | ForEach-Object { $_.Value.Substring(6) }
     $lines | Set-Content "$reg\$($day)_$($Out)_$size.txt"
     $lines | Where-Object { $_ -match "^$Tag " } | ForEach-Object { "   " + $_ }
-    $err = [regex]::Matches($l, "(?m)^.*(ERROR: General|AtmosphericLooting|AL_bek_2026)[^\r\n]*(rror|xception)[^\r\n]*") | Select-Object -First 8
+    $err = [regex]::Matches($l, "(?m)^.*(ERROR: General|AtmosphericLooting|AL_bek_2026|YouAreHere|YAH_)[^\r\n]*(rror|xception)[^\r\n]*") | Select-Object -First 8
     $err | ForEach-Object { "   console: " + $_.Value.Trim() }
 }
 finally {

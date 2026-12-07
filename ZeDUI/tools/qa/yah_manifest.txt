@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/yah_manifest.txt  (Dec 7 2026, QA, punch 301): ZeD's support for You Are Here: The 1993 Atlas
+# (Workshop 3833987918). Run through al_run.ps1 -WorkshopId 3833987918 -ModIds YouAreHere1993 -Tag yah -Out you_are_here
+# (add -NoMod for the run without it).
+zedqa_prelude.lua | pre | timeout=120
+yah_check.lua | yah | timeout=600

@@ -1,0 +1,30 @@
+yah NOTE the mod not loaded
+yah PASS 1 without the mod: no pencil hook
+yah PASS 1 without the mod: ZeD's support not loaded
+yah PASS 2 the World window's Maps tab
+yah PASS 2 the drawer's map is there
+yah PASS 2 without the mod: the drawer's style is Survey, Color or Paper (survey)
+yah PASS 2 without the mod: the Survey / Color / Paper choice is there (3 style zones, paper picture true)
+yah NOTE without the mod, street names at 14 / 16: true / true
+yah PASS 2 without the mod: the key panel shows
+yah PASS 2 without the mod: Paper's key has Show survey
+yah PASS 2 without the mod: the style back as found (survey)
+yah PASS 6 drawer: a real mouse drag pans the map (moved 469 squares, driver ok)
+yah PASS 6 drawer: the pad's cursor pushed at the edge pans the map (focus nil, moved 2768 squares)
+yah PASS 6 drawer: the pad's trigger zooms (16.00 to 16.50)
+yah FRAMES drawer nomod zoom 12: 149 frames panning, average 17.9 ms (56 FPS), worst 68 ms, over 33 ms 2, over 50 ms 2
+yah FRAMES drawer nomod zoom 15: 149 frames panning, average 17.6 ms (57 FPS), worst 30 ms, over 33 ms 0, over 50 ms 0
+yah FRAMES drawer nomod zoom 18: 149 frames panning, average 16.2 ms (62 FPS), worst 24 ms, over 33 ms 0, over 50 ms 0
+yah PASS 2 the unfolded map is there
+yah PASS 2 without the mod: unfolded, not pencil (survey)
+yah PASS 6 unfolded: a real mouse drag pans the map (moved 146 squares, driver ok)
+yah PASS 6 unfolded: the pad's cursor pushed at the edge pans the map (focus table 0x1362134556{ x=0, y=65, w=2764, h=1470, id=map:canvas:cursor, isCanvasCursor=true, mapWin=ZeD_Window 0x1042491142, extraPrompts=table 0x76912043, onFocus=closure 0x397703748, onActivate=closure 0x214340392, onContextMenu=closure 0x1502868682, onCancel=closure 0x1904413342, promptB=Fold }, moved 458 squares)
+yah PASS 6 unfolded: the pad's trigger zooms (16.00 to 16.50)
+yah FRAMES unfolded nomod zoom 12: 149 frames panning, average 18.8 ms (53 FPS), worst 27 ms, over 33 ms 0, over 50 ms 0
+yah FRAMES unfolded nomod zoom 15: 149 frames panning, average 19.0 ms (53 FPS), worst 27 ms, over 33 ms 0, over 50 ms 0
+yah FRAMES unfolded nomod zoom 18: 149 frames panning, average 17.8 ms (56 FPS), worst 26 ms, over 33 ms 0, over 50 ms 0
+yah FRAMES unfolded nomod zoom 20: 149 frames panning, average 17.4 ms (57 FPS), worst 28 ms, over 33 ms 0, over 50 ms 0
+yah NOTE put back: 0 things, the position, the sandbox values
+yah PASS no Lua error over the whole run (0)
+yah RESULT PASS
+yah DONE

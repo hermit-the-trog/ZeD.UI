@@ -1,0 +1,102 @@
+yah NOTE the mod loaded, build 0.3.5
+yah PASS 1 the mod draws the map here (single player, Knox County, the whole map not known) (AllowWorldMap true, MapAllKnown false)
+yah PASS 1 ZeD's support loaded (ModSupport.YouAreHere)
+yah PASS 1 ZeD's pencil hook on (MapsTab.pencilOn)
+yah NOTE the mod's ledger: 0 units drawn in this save
+yah NOTE known in this save: 8820 of 9156 sampled units
+yah PASS 2 the World window's Maps tab
+yah PASS 2 the drawer's map is there
+yah PASS 2 drawer: the pencil style (pencil)
+yah PASS 2 drawer: no Survey / Color / Paper choice (0 style zones)
+yah PASS 2 drawer: no street names at zoom 14, names at 16 (from 15) (false / true)
+yah PASS 2 drawer: the key panel shows
+yah PASS 2 drawer: the key panel has no Show survey
+yah PASS 2 the key's one line of words is translated (You Are Here draws this map in pencil as you explore, while you carry paper and something to write with.)
+yah PASS 6 drawer: a real mouse drag pans the map (moved 469 squares, driver ok)
+yah PASS 6 drawer: the pad's cursor pushed at the edge pans the map (focus nil, moved 2768 squares)
+yah PASS 6 drawer: the pad's trigger zooms (16.00 to 16.50)
+yah FRAMES drawer pencil zoom 12: 149 frames panning, average 13.7 ms (73 FPS), worst 24 ms, over 33 ms 0, over 50 ms 0
+yah FRAMES drawer pencil zoom 15: 149 frames panning, average 16.4 ms (61 FPS), worst 25 ms, over 33 ms 0, over 50 ms 0
+yah FRAMES drawer pencil zoom 18: 149 frames panning, average 14.2 ms (70 FPS), worst 32 ms, over 33 ms 0, over 50 ms 0
+yah PASS 2 the unfolded map is there
+yah PASS 2 unfolded: the pencil style (pencil)
+yah PASS 2 unfolded: no Survey / Color / Paper choice (0 style zones)
+yah PASS 2 unfolded: street names from zoom 15 (14 / 16) (false / true)
+yah PASS 2 unfolded: the key panel, no Show survey
+yah PASS 6 unfolded: a real mouse drag pans the map (moved 146 squares, driver ok)
+yah PASS 6 unfolded: the pad's cursor pushed at the edge pans the map (focus table 0x593411405{ x=0, y=65, w=2764, h=1470, id=map:canvas:cursor, isCanvasCursor=true, mapWin=ZeD_Window 0x1010651679, extraPrompts=table 0x1768407339, onFocus=closure 0x380747698, onActivate=closure 0x679697188, onContextMenu=closure 0x2120302508, onCancel=closure 0x693684178, promptB=Fold }, moved 458 squares)
+yah PASS 6 unfolded: the pad's trigger zooms (16.00 to 16.50)
+yah FRAMES unfolded pencil zoom 12: 149 frames panning, average 14.4 ms (69 FPS), worst 23 ms, over 33 ms 0, over 50 ms 0
+yah FRAMES unfolded pencil zoom 15: 149 frames panning, average 17.0 ms (59 FPS), worst 25 ms, over 33 ms 0, over 50 ms 0
+yah FRAMES unfolded pencil zoom 18: 149 frames panning, average 14.7 ms (68 FPS), worst 26 ms, over 33 ms 0, over 50 ms 0
+yah FRAMES unfolded pencil zoom 20: 149 frames panning, average 16.2 ms (62 FPS), worst 30 ms, over 33 ms 0, over 50 ms 0
+yah NOTE took 0 pens, pencils, papers and drawn maps out of the inventory for the run
+yah NOTE no unexplored ground within 320 squares in the QA save: the ground from 110 to 420 squares east made unexplored for the run
+yah PASS 3 unexplored ground near the character (250 squares out)
+yah PASS 3 no kit: no pen, pencil or paper on him
+yah PASS 3 no kit: the ledger drew nothing on the way (0 to 0)
+yah PASS 3 no kit: the ground he stands on stays blank on the map (false)
+yah PASS 3 the kit given: a pencil and blank paper (tool true, paper true)
+yah PASS 3 with the kit: the ledger drew where he stands (within the mod's 30-tick check) (0 to 10)
+yah PASS 3 with the kit: the ground he stands on is on the map
+yah PASS 3 with the kit, walking on: more drawn along the way (10 to 19)
+yah PASS 3 no Lua error while drawing (0)
+yah PASS 4 a printed map (Rosewood) in the inventory
+yah NOTE the printed map open: 47 ticks
+yah PASS 4 the printed map opens in ZeD's paper map window
+yah PASS 4 reading it added its area to what is known (24 sample units newly known)
+yah NOTE the mod noted printed areas: 0 to 1
+yah PASS 4 the printed area on our map, in pencil (pencil)
+yah PASS 4 no Lua error reading the printed map (0)
+yah PASS 5 world map off: the mod's own map is active
+yah PASS 5 no drawn map yet, blank paper and a pencil on him
+yah NOTE game speed 1
+yah PASS 5 M with blank paper and a pencil starts the mod's drawing (YAH_DrawMapAction)
+yah NOTE the drawn map open: 519 ticks, 6274 ms after the key
+yah PASS 5 the paper became the Hand-Drawn Map
+yah PASS 5 it opens in ZeD's paper map window
+yah PASS 5 it is the mod's own map (Y.isOwnMap)
+yah PASS 5 on the character (1235,13060 / 1235,13060)
+yah PASS 5 at zoom 18 (18.00)
+yah PASS 5 the mod holds it (DrawnMap.window) with ZeD's close
+yah PASS 5 street names on at zoom 18
+yah PASS 5 street names off at zoom 13 (false)
+yah PASS 6 hand-drawn: a real mouse drag pans the map (moved 36 squares, driver ok)
+yah PASS 6 hand-drawn: the pad's cursor pushed at the edge pans the map (focus table 0x1383331605{ x=0, y=65, w=2764, h=1470, id=map:canvas:cursor, isCanvasCursor=true, mapWin=ZeD_Window 0x1010651679, extraPrompts=table 0x278256502, onFocus=closure 0x679120722, onActivate=closure 0x269296929, onContextMenu=closure 0x1569432426, onCancel=closure 0x1677434310, promptB=Close }, moved 115 squares)
+yah FAIL 6 hand-drawn: the pad's trigger zooms (18.00 to 18.00)
+yah FRAMES hand-drawn zoom 12: 149 frames panning, average 12.6 ms (79 FPS), worst 23 ms, over 33 ms 0, over 50 ms 0
+yah FRAMES hand-drawn zoom 15: 149 frames panning, average 15.3 ms (65 FPS), worst 24 ms, over 33 ms 0, over 50 ms 0
+yah FRAMES hand-drawn zoom 18: 149 frames panning, average 12.3 ms (81 FPS), worst 29 ms, over 33 ms 0, over 50 ms 0
+yah FRAMES hand-drawn zoom 20: 149 frames panning, average 12.9 ms (77 FPS), worst 28 ms, over 33 ms 0, over 50 ms 0
+yah PASS 5 M again puts it away (nil)
+yah PASS 5 the mod lets go of it
+yah NOTE the drawn map open (the game's Read Map action first): 68 ticks, 822 ms after the key
+yah PASS 5 M again opens it
+yah PASS 5 opened on the character at zoom 18 again (18.00)
+yah PASS 5 Escape puts it away
+yah PASS 5 Escape: the game's pause menu stays shut
+yah PASS 5 Escape: the mod lets go
+yah NOTE the drawn map open (the game's Read Map action first): 64 ticks, 805 ms after the key
+yah PASS 5 after Escape, M opens it again
+yah PASS 5 the close box puts it away
+yah PASS 5 close box: the mod lets go
+yah NOTE the drawn map open (the game's Read Map action first): 61 ticks, 846 ms after the key
+yah PASS 5 after the close box, M opens it again
+yah PASS 5 the pad's B puts it away
+yah PASS 5 B: the mod lets go
+yah NOTE the drawn map open (the game's Read Map action first): 68 ticks, 807 ms after the key
+yah PASS 5 after B, M opens it again
+yah PASS 5 and M puts it away
+yah PASS 5 no Lua error through M, Escape, the close box and B (0)
+yah PASS 5 the paper's right-click menu has Draw a Map
+yah PASS 5 ZeD's own menu opened for it
+yah NOTE picked in ZeD's menu: true
+yah NOTE the menu's drawn map: 403 ticks, 5855 ms after the key
+yah NOTE the menu's map open: 65 ticks
+yah PASS 5 Draw a Map from the menu draws the map
+yah PASS 5 and it opens in ZeD's paper map window
+yah PASS 5 no Lua error with the menu (0)
+yah NOTE put back: 0 things, the position, the sandbox values
+yah PASS no Lua error over the whole run (0)
+yah RESULT FAIL 1
+yah DONE
