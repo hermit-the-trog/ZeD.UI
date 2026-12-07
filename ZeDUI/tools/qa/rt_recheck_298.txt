@@ -1,0 +1,7 @@
+# ZeDUI/tools/qa/rt_recheck_298.txt  (Dec 6 2026, QA): the 1.0.23 release test's two fails again after Build's
+# e3fb774cb (the column options' help) and QA's rt_pad list (List columns, fourteen slices), plus a look at the Z wheel.
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rt_pad.lua | rt_pad | timeout=1800
+rt_system.lua | rt_sys | timeout=1800
+zwheel_look.lua | zwl | timeout=60
