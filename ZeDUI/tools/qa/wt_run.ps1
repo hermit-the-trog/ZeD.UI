@@ -8,7 +8,7 @@
     each size. The WT lines are written to qa/regression/<date>_win_timing_<size>.txt.
         $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/wt_run.ps1 [-Only 4k|deck] [-Manifest <txt>]
 #>
-param([string]$Only = "", [string]$Manifest = "")
+param([string]$Only = "", [string]$Manifest = "", [string]$Out = "win_timing")
 $Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"; $reg = "$Z\mods\ZeD-UI\ZeDUI\qa\regression"
 $modOpt = "$Z\Lua\ModOptions.ini"; $modKeep = [IO.File]::ReadAllBytes($modOpt)
 $latest = "$Z\latestSave.ini"; $latestKeep = [IO.File]::ReadAllBytes($latest)
@@ -30,10 +30,10 @@ foreach ($size in @(@{ tag = "4k"; args = @("-Mode", "fullscreen4k") }, @{ tag =
         "== $($size.tag) $(Get-Date -Format HH:mm:ss)"
         $drv = Start-Process pwsh -ArgumentList @("-NoProfile", "-File", "$qa\wt_drive.ps1") -WindowStyle Hidden -PassThru
         "   the driver runs, pid $($drv.Id)"
-        & pwsh -NoProfile -File "$qa\zedqa_run.ps1" -Manifest $man @($size.args) -ShotSave "ZeD-Shots-Hell" -Report "$reg\$($day)_win_timing_$($size.tag).md" 2>&1 | Select-Object -Last 12
+        & pwsh -NoProfile -File "$qa\zedqa_run.ps1" -Manifest $man @($size.args) -ShotSave "ZeD-Shots-Hell" -Report "$reg\$($day)_$($Out)_$($size.tag).md" 2>&1 | Select-Object -Last 12
         $l = ([IO.File]::ReadAllText("$Z\console.txt")) -replace "`0", ""
-        $lines = [regex]::Matches($l, "ZEDQA (wtk|wtp|wtw|hkit|hs\d) (WT\||FAIL|PASS|SKIP|part|window|SHARE|staged|\d+ lines)[^\r\n]*") | ForEach-Object { $_.Value.Substring(6) }
-        $lines | Set-Content "$reg\$($day)_win_timing_$($size.tag).txt"
+        $lines = [regex]::Matches($l, "ZEDQA (wtk|wtp|wtw|wtf|hkit|hs\d) (WT\||PROF\||FAIL|PASS|SKIP|part|window|SHARE|staged|note|the Context|\d+ lines)[^\r\n]*") | ForEach-Object { $_.Value.Substring(6) }
+        $lines | Set-Content "$reg\$($day)_$($Out)_$($size.tag).txt"
         $lines | ForEach-Object { "   " + $_ }
     }
     finally {

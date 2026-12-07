@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/wt_prof_only.txt  (Dec 7 2026, QA): Build's follow-up to the window timings (wt_prof.lua): the pins,
+# the close box, Walk to and the right-click menu 8 times each with ZeD and on the game's own windows, with the menu's
+# pieces timed. Run through wt_run.ps1 -Only 4k -Manifest <this>.
+zedqa_prelude.lua | pre | timeout=120
+wt_kit.lua | wtk | timeout=60
+wt_prof.lua | wtf | timeout=1200

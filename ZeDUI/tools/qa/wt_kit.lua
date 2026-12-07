@@ -1032,6 +1032,30 @@ function W.startPart()
         W.finish()
         return
     end
+    -- (a focused run: W.pick[ui] lists step names, run as a sequence W.reps times, each copy named <name>_r<k>;
+    -- W.repHook(k, ui, st), if set, runs before each copy's own prep)
+    if W.pick and W.pick[W.ui] then
+        local byName = {}
+        for _, s in ipairs(W.list) do byName[s.name] = s end
+        local out = {}
+        for k = 1, (W.reps or 1) do
+            for _, n in ipairs(W.pick[W.ui]) do
+                local s = byName[n]
+                if s then
+                    local c = {}
+                    for key, v in pairs(s) do c[key] = v end
+                    c.name = n .. "_r" .. k
+                    local prep = s.prep
+                    c.prep = function(st)
+                        if W.repHook then pcall(W.repHook, k, W.ui, st) end
+                        if prep then return prep(st) end
+                    end
+                    out[#out + 1] = c
+                end
+            end
+        end
+        W.list = out
+    end
     W.say("part " .. W.ui .. ": " .. #W.list .. " steps")
     W.nextStep()
 end

@@ -1,0 +1,69 @@
+pre the Lua console was open: closed
+pre start
+pre char true world true speed 1 ticks 60 frames 61
+pre search overlay: enabled false, override false, manager false
+pre layout char 1134,0 777x735 rolled false pinned true/true
+pre layout world 1929,0 777x735 rolled false pinned true/true
+pre ZeD version=1.0.24 dir=%USERPROFILE%\Zomboid\mods\ZeD-UI
+pre tabs: Character loot | World loot
+pre DONE
+al start: the mod true (SearchAPI true), ZeD's support true, the mod on true
+al words: empty 'Not searched.', not searched 'Not searched', waiting 'Waiting to search', searching 'Searching...', button 'Search'
+al crates down: carpentry_01_16, carpentry_01_16, carpentry_01_16, carpentry_01_16
+al PASS the four crates are on the World strip (4)
+al PASS crate 1 starts unsearched (the mod's own answer)
+al PASS crate 2 starts unsearched (the mod's own answer)
+al PASS crate 3 starts unsearched (the mod's own answer)
+al PASS crate 4 starts unsearched (the mod's own answer)
+al PASS 1 crate 1: the ? chip on its strip button (1796680963187)
+al PASS 1 crate 1: unsearched (unsearched)
+al PASS 1 crate 1: lists nothing (0)
+al PASS 1 crate 1: the empty line (Not searched.)
+al PASS 1 crate 1: the weight line (Not searched)
+al PASS 1 crate 1: no Take all, Same type or To floor (obj:AL_bek_2026_Search,al:search)
+al PASS 1 crate 1: Search in the band (obj:AL_bek_2026_Search,al:search)
+al FAIL 1 crate 1: one Search in the band (not the mod's own as well) (obj:AL_bek_2026_Search,al:search)
+al PASS 1 crate 1: showing it started no search ()
+al PASS 2 mouse: the search went through (4469 ms)
+al PASS 2 mouse: the driver did the input (ok)
+al PASS 2 mouse: 'Waiting to search' or 'Searching...' showed (waiting 0 ticks, searching 163)
+al PASS 2 mouse: 'Searching...' with a rising bar (163 samples, 0.01 to 1.00)
+al PASS 2 mouse: the mod searched this crate (false)
+al PASS 2 mouse: all three listed after (3)
+al PASS 2 mouse: Take all back, Search gone (take,same,floor)
+al PASS 2 mouse: the ? chip gone (1796680969405)
+al PASS 6 mouse: the game's loot window never showed (0 ticks)
+al PASS 2 mouse: ZeD started the mod's search from its band (search)
+al pad: the focus on Search
+al PASS 2 pad: the search went through (4694 ms)
+al PASS 2 pad: 'Waiting to search' or 'Searching...' showed (waiting 0 ticks, searching 186)
+al PASS 2 pad: 'Searching...' with a rising bar (186 samples, 0.00 to 1.00)
+al PASS 2 pad: the mod searched this crate (false)
+al PASS 2 pad: all three listed after (3)
+al PASS 2 pad: Take all back, Search gone (take,same,floor)
+al PASS 2 pad: the ? chip gone (1796680976309)
+al PASS 6 pad: the game's loot window never showed (0 ticks)
+al PASS 2 pad: ZeD started the mod's search from its band (search)
+al key: the mod's key 44 (Z); the game's loot page on crate 4 before it: true
+al PASS 2 key: the search went through (4344 ms)
+al PASS 2 key: the driver did the input (ok)
+al PASS 2 key: 'Waiting to search' or 'Searching...' showed (waiting 0 ticks, searching 198)
+al PASS 2 key: 'Searching...' with a rising bar (198 samples, 0.00 to 1.00)
+al PASS 2 key: the mod searched this crate (false)
+al PASS 2 key: all three listed after (3)
+al PASS 2 key: Take all back, Search gone (take,same,floor)
+al PASS 2 key: the ? chip gone (1796680982993)
+al PASS 6 key: the game's loot window never showed (0 ticks)
+al PASS 3 key: ZeD put the loot page on what the World window shows as the key went down (1796680978723)
+al PASS 3 key: crate 4 (where the page was left) still unsearched
+al PASS 4 the mod's pad prompt hook is in place (ISButtonPrompt.getBestInteractButtonAction) (no pad is bound here, so the prompt itself cannot show; joypad bind -1)
+al bags on the Character window strip (? = unsearched): Bag_ALICEpack_Army?, Bag_FannyPackBack?, Bag_Satchel_Leather?
+al PASS 5 bag: a worn bag on the Character window strip is unsearched
+al PASS 5 bag: the ? chip on its Character window button (1796680985787)
+al PASS 5 bag: on show in the Character window
+al PASS 5 bag: Search in its band (al:search)
+al PASS 5 bag: one Search in its band (al:search)
+al PASS 5 bag: lists nothing (0)
+al crates and bag taken away
+al RESULT FAIL 1
+al DONE
