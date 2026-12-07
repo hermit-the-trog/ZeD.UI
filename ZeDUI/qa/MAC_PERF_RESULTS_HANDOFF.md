@@ -27,8 +27,7 @@ as it is. If the bundle doesn't reach the PC, this file alone is enough to act o
 3. **A lead, not a bug:** ZeD's draw calls double when the loot lists are long. Item C below.
 4. Two small things to check (item D).
 
-Hermit hasn't picked between the choices in Fix A yet. Ask him, with these numbered choices, before changing the
-world-click roll-up (A4). A1 to A3 are the plain fix and my pick.
+**Hermit has decided (Dec 7): do A1 to A3, and keep the instant roll-up on a click on the ground.** Do not do A4.
 
 ## The laptop
 
@@ -106,13 +105,13 @@ All in `42/media/lua/client/ZeD/WindowHalves.lua`:
 
 Expected result: hovering brings a half back in about 0.12 to 0.15 s; clicking it brings it back in under 20 ms.
 
-### Hermit's choice (ask before doing A4)
+### Hermit's choice: 1 (decided Dec 7)
 
-1. A1 to A3 only (my pick).
-2. A1 to A3, and **A4: stop rolling up on a click on the ground** (`H.worldPress`, line 1015, hooked to
+1. **A1 to A3 only. Chosen: keep the ground-click roll-up as it is.**
+2. (Not chosen.) A1 to A3, and A4: stop rolling up on a click on the ground (`H.worldPress`, line 1015, hooked to
    `OnMouseDown` and `OnRightMouseDown` at the end of the file). The 2 s timer and aiming would still roll the halves
    up, as the game's own inventory does. The windows would stay over the world longer after a click.
-3. Leave it as it is.
+3. (Not chosen.) Leave it as it is.
 
 ### How to check the fix
 
