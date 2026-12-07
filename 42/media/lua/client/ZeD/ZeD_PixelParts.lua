@@ -610,21 +610,18 @@ local function fbMeasure(word)
     return w, lh, sf, sz, sy
 end
 
--- layouts: font -> string -> { cells = {...}, w = width in art pixels at scale 1 }, oldest dropped first
+-- layouts: font -> string -> { cells = {...}, w = width in art pixels at scale 1 }, kept in two generations: when
+-- the new one holds LAY_CAP texts it becomes the old one and a new one starts; a text found in the old one moves to
+-- the new. So the texts on screen stay and the ones gone by drop out (QA's lag measuring, Dec 7 2026: moving many
+-- items walks the bar through a new name and count each item, and the oldest-first store let those push out the
+-- texts still on screen).
 local LAY_CAP = 256
-local _lay, _layKeys, _layHead, _layN, _layFont = {}, {}, 0, 0, nil
+local _lay, _layOld, _layN, _layFont = {}, {}, 0, nil
 local function layStore(font, str, lay)
+    if _layN >= LAY_CAP then _layOld, _lay, _layN = _lay, {}, 0 end
     local bucket = _lay[font]
     if not bucket then bucket = {}; _lay[font] = bucket end
-    if _layN < LAY_CAP then
-        _layN = _layN + 1
-        _layKeys[_layN] = { font, str }
-    else
-        _layHead = _layHead % LAY_CAP + 1
-        local old = _layKeys[_layHead]
-        if _lay[old[1]] then _lay[old[1]][old[2]] = nil end
-        _layKeys[_layHead] = { font, str }
-    end
+    if bucket[str] == nil then _layN = _layN + 1 end
     bucket[str] = lay
 end
 
@@ -680,11 +677,14 @@ end
 local function layoutOf(str, font)
     local f1 = fbFont()
     if f1 ~= _layFont then                 -- another F1 face: the measured widths are stale
-        _lay, _layKeys, _layHead, _layN, _layFont = {}, {}, 0, 0, f1
+        _lay, _layOld, _layN, _layFont = {}, {}, 0, f1
     end
     local bucket = _lay[font]
     local lay = bucket and bucket[str]
     if lay then return lay end
+    local ob = _layOld[font]
+    lay = ob and ob[str]
+    if lay then ob[str] = nil; layStore(font, str, lay); return lay end   -- (still in use: into the new generation)
     local complete
     lay, complete = layoutBuild(str, font)
     if lay and complete then layStore(font, str, lay) end
@@ -729,15 +729,24 @@ local CHROME_ROWS = { [5] = { 8, 7, 6, 6, 5 }, [7] = { 8, 8, 7, 6, 6, 5, 4 } }
 -- the same text frame after frame, so their rects are worked out once, merged down where a run sits
 -- under one of the same colour, x and width (each pass covers its pixels exactly once, so the picture is the same),
 -- and a frame only draws them. Kept per text, face, scale, style and colours; past TC_MAX texts (a marquee walks
--- through many) and on a language change (the Turkish dotted I) the store starts over. A text with a word in the
+-- through many) and on a language change (the Turkish dotted I) the store starts afresh (two generations, below). A text with a word in the
 -- regular F1 face takes the full path below.
+-- (QA's lag measuring, Dec 7 2026: the store used to start over at TC_MAX, and every text on screen was worked out
+-- again in that one frame, up to 30 ms while items moved. Now two generations, as the layouts: past TC_MAX texts the
+-- store becomes the old one, and a text still in use moves over from it the next time it is drawn.)
 local TC_MAX = 768
-local _tc, _tcN, _tcGen = {}, 0, nil
+local _tc, _tcOld, _tcN, _tcGen = {}, {}, 0, nil
 local function textRects(str, font, scale, style, c, shadow, mul)
-    if _tcGen ~= ZeD._trGen or _tcN >= TC_MAX then _tc, _tcN, _tcGen = {}, 0, ZeD._trGen end
+    if _tcGen ~= ZeD._trGen then _tc, _tcOld, _tcN, _tcGen = {}, {}, 0, ZeD._trGen
+    elseif _tcN >= TC_MAX then _tcOld, _tc, _tcN = _tc, {}, 0 end
     local k1 = str .. "\1" .. font .. "\1" .. tostring(scale) .. "\1" .. tostring(style or "")
     local a = _tc[k1]
-    if not a then a = {}; _tc[k1] = a end
+    if not a then
+        a = _tcOld[k1]
+        if a then _tcOld[k1] = nil else a = {} end
+        _tc[k1] = a
+        _tcN = _tcN + 1
+    end
     local ck = c or false
     local b = a[ck]
     if not b then b = {}; a[ck] = b end
@@ -792,7 +801,6 @@ local function textRects(str, font, scale, style, c, shadow, mul)
         end
     end
     d[mk] = e
-    _tcN = _tcN + 1
     return e
 end
 
