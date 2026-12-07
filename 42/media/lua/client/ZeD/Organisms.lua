@@ -1298,6 +1298,14 @@ function ZeD_Window._drawTop(win)
     local shaded = win.isCollapsed or win.windowShaded
     local lit = (not shaded) and win._rzLit or nil
     win:_watchBoxes()   -- (every frame drawn: update() runs only every 100 ms)
+    -- a pin's click acts on the frame it lands: in update() it waited up to 100 ms (33 to 82 ms in QA's 4K check,
+    -- Dec 7 2026). The close box and the window box still act in update()
+    local act = win._boxDo
+    if act == "pin" or act == "pin:inv" or act == "pin:drawer" or act == "pin:both" then
+        win._boxDo = nil
+        if act == "pin" then win:setPinned(not win.pinned)
+        elseif ZeD.Halves then ZeD.Halves.togglePin(win, act:sub(5)) end
+    end
     if win._halves and ZeD.Halves and ZeD.Halves.frameRest then ZeD.Halves.frameRest(win) end   -- (a rolled half's rest and click, the same reason)
     if not shaded then
         win:_drawHelpLine(p, w, h, lit)

@@ -1193,6 +1193,13 @@ do
         check("FRAME " .. key .. ": a press held leaves it rolled", w._rolled == true)
         DOWN = false; frame(w, 1)
         check("FRAME " .. key .. ": the release of a click brings it back at once", not w._rolled, tostring(w._rolled))
+        -- the same click as the game gives it: the press on the bar sets win.moving before the frame draws
+        -- (ZeD_Window:onMouseDown), and the window doesn't move (QA's 4K check: this path never fired)
+        away(); tick(22)
+        check("FRAME " .. key .. ": (staged) rolled again", w._rolled == true)
+        onRod(); DOWN = true; w.moving = true; frame(w, 1); frame(w, 3)
+        DOWN = false; w.moving = false; frame(w, 1)
+        check("FRAME " .. key .. ": a click that set win.moving without moving it still brings it back", not w._rolled, tostring(w._rolled))
         -- a press that dragged the window by its bar: no unroll on the release
         away(); tick(22)
         onRod(); DOWN = true; frame(w, 1)
@@ -1226,6 +1233,10 @@ do
     -- the draw hook calls it
     local O = io.open("42/media/lua/client/ZeD/Organisms.lua", "rb"):read("*a")
     check("FRAME: ZeD_Window._drawTop calls H.frameRest", O:find("ZeD.Halves.frameRest(win)", 1, true) ~= nil)
+    local at = O:find("function ZeD_Window._drawTop(win)", 1, true)
+    local top = at and O:sub(at, at + 2500) or ""
+    check("FRAME: a pin's click acts in the frame draw", top:find('act == "pin:inv"', 1, true) ~= nil
+        and top:find("ZeD.Halves.togglePin(win, act:sub(5))", 1, true) ~= nil)
 end
 
 -- ===========================================================================

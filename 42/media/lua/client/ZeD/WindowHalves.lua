@@ -871,7 +871,7 @@ function H.frameRest(win)
     if not ((inv.rolled and not inv.hand) or (drw.rolled and not drw.hand)) then return end
     local pn = win.playerNum or 0
     if JoypadState and JoypadState.players and JoypadState.players[pn + 1] ~= nil then return end
-    if win.moving or itemDragging() then return end
+    if itemDragging() then return end
     local now = getTimestampMs()
     if win._outSince ~= nil and now < win._outSince then return end
     local aiming = false
@@ -881,22 +881,34 @@ function H.frameRest(win)
     local ax, ay = getMouseX(), getMouseY()
     local mx, my = ax - win:getAbsoluteX(), ay - win:getAbsoluteY()
     local invSplit, drwSplit = splits(win)
+    -- (the click first, before the window's move is looked at: a press on the title bar sets win.moving
+    -- in ZeD_Window:onMouseDown before this frame draws, so a moving guard here lost every click: QA's
+    -- 4K check, Dec 7 2026. A press that really moved the window fails the position test at the release)
     local changed = false
+    local onBar = {}
     for _, half in ipairs(HALVES) do
         local st = s[half]
         if st.rolled and not st.hand and not H.isPinned(win, half) then
             local _, bar = H.hit(win, half, mx, my, half == "inv" and invSplit or drwSplit)
             bar = bar and not H.onPin(win, half, mx, my)
+            onBar[half] = bar
             if bar and fresh then
                 s.barPress = { half = half, x = ax, y = ay, wx = win:getX(), wy = win:getY() }
-            end
-            if bar and released and press and press.half == half and math.abs(ax - press.x) <= H.CLICK_PX
+            elseif bar and released and press and press.half == half and math.abs(ax - press.x) <= H.CLICK_PX
                and math.abs(ay - press.y) <= H.CLICK_PX and win:getX() == press.wx and win:getY() == press.wy then
                 st.rolled, st.restSince, changed = false, nil, true
-            elseif bar and not down then
+                onBar[half] = false
+            end
+        end
+    end
+    -- the rest: not while the window moves
+    if not win.moving then
+        for _, half in ipairs(HALVES) do
+            local st = s[half]
+            if onBar[half] and not down and st.rolled then
                 st.restSince = st.restSince or now
                 if now - st.restSince >= H.REST_MS then st.rolled, st.restSince, changed = false, nil, true end
-            else
+            elseif st.rolled then
                 st.restSince = nil
             end
         end
