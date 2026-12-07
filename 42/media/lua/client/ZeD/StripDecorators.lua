@@ -68,3 +68,29 @@ function X.run(panel, win, side, entry, x, y, w, h)
         end
     end
 end
+
+-- ---------------------------------------------------------------------------
+-- THE "?" CHIP: a mod that hides a container's things until a search marks
+-- the unsearched ones with it (ModSupport/ImmersiveSearching.lua,
+-- ModSupport/AtmosphericLooting.lua). A small chip in the button's top right
+-- corner: the frame and well of ZeD's marks, a pixel question mark (5 x 7 units).
+-- ---------------------------------------------------------------------------
+local GLYPH = { { 1, 0, 3, 1 }, { 0, 1, 1, 1 }, { 4, 1, 1, 1 }, { 4, 2, 1, 1 }, { 3, 3, 1, 1 }, { 2, 4, 1, 1 }, { 2, 6, 1, 1 } }
+local CHIP_W, CHIP_H = 9, 11   -- design units: a 1u frame, 1u room, the glyph
+
+--- Draws the chip in the top right of the button at x, y (w wide) on panel.
+function X.questionChip(panel, x, y, w)
+    local T, A = ZeD.T, ZeD.Atoms
+    local u = T.px(1)
+    local cw, ch = T.px(CHIP_W), T.px(CHIP_H)
+    local cx = x + w - cw - T.px(2)
+    local cy = y + T.px(2)
+    local well = T.surf2
+    panel:drawRect(cx, cy, cw, ch, 1, well.r, well.g, well.b)
+    A.frame(panel, cx, cy, cw, ch, T.borderS)
+    local tc = T.text
+    local gx, gy = cx + T.px(2), cy + T.px(2)
+    for _, r in ipairs(GLYPH) do
+        panel:drawRect(gx + r[1] * u, gy + r[2] * u, r[3] * u, r[4] * u, tc.a or 1, tc.r, tc.g, tc.b)
+    end
+end
