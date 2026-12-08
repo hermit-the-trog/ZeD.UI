@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/hui8.txt  (Dec 7 2026, QA): the eighth measuring, Build's moving fix (803e58a72) (measuring only).
+# Run ONLY through hui_run.ps1 -Manifest hui8.txt -Tag hui8 -Out hidden_ui8 (the throwaway save ZeD-Shots-Hell; hell_kit.lua refuses any other save).
+zedqa_prelude.lua | pre | timeout=120
+hell_kit.lua | hkit | timeout=60
+hui8_measure.lua | hui8 | timeout=1500
