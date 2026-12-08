@@ -298,17 +298,22 @@ function K.moveTo(x, y)
 end
 function K.shot(name)
     local f = "hell_" .. K.SZ .. "_" .. name .. ".png"
+    -- (Dec 7 2026, Build: a 4K shot stalls about 1.5 s; hell_move.lua shoots while the recorder runs, so the shot's
+    -- frames are left out of the frame record. K.R: the recorder below is declared after this function.)
+    if K.R and K.R.on then K.R.skip = 3 end
     pcall(function() getCore():TakeFullScreenshot(f) end)
     return f
 end
 
 -- ---------------------------------------------------------------------------- the frame recorder
-local R = { on = false, n = 0, sum = 0, ds = {}, last = 0 }
+local R = { on = false, n = 0, sum = 0, ds = {}, last = 0, skip = 0 }
 K.R = R
-function R.reset() R.n, R.sum, R.ds, R.last = 0, 0, {}, 0 end
+function R.reset() R.n, R.sum, R.ds, R.last, R.skip = 0, 0, {}, 0, 0 end
 function R.tick()
     if not R.on then return end
     local t = getTimestampMs()
+    -- (the frames round a screenshot, K.shot: not counted)
+    if (R.skip or 0) > 0 then R.skip = R.skip - 1; R.last = t; return end
     if R.last > 0 then
         local d = t - R.last
         R.n = R.n + 1; R.sum = R.sum + d; R.ds[R.n] = d
