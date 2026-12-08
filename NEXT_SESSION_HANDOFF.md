@@ -1,10 +1,11 @@
-# Next session handoff (rewritten Nov 30 2026, the day 1.0 went out; brought up to date Dec 7 2026)
+# Next session handoff (rewritten Nov 30 2026, the day 1.0 went out; brought up to date Dec 8 2026)
 
 Read this first, then STATE.md for what is true now. Earlier versions of this file are in git history.
 
 ## Where things stand
 
-- **Stable is 1.0.23** on Workshop item 3848838351, public, titled "ZeD-GUI - UI Overhaul [42.22 & 42.23]" (Hermit's
+- **Stable is 1.0.23.1** (hotfix, Dec 8: 1.0.23 plus only the window timings from 1.0.24, tag `v1.0.23.1`) on
+  Workshop item 3848838351, public, titled "ZeD-GUI - UI Overhaul [42.22 & 42.23]" (Hermit's
   title, Dec 4). It runs on 42.22 and on the 42.23 Pre-Release. Stable updates go up with `send_stable.py`, page-only
   changes with `send_page_stable.py` (DEVELOPING.md, "The stable item").
 - **Unstable is 1.0.24** on 3824968485, "ZeD-GUI [UNSTABLE] [v1.0.24]", Unlisted since Dec 4 (Hermit). Every stable
@@ -24,6 +25,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   card (297), a world click rolling up the windows (296) and Performance mode, Off, Lighter or Lightest (292).
   Unstable 1.0.24 (tag `v1.0.24`) adds support for Atmospheric Looting (300) and You Are Here (301), one Options page
   per mod (303) and the lag fixes from QA's measuring. `42/mod.info` reads 1.0.25.
+- **Stable hotfix 1.0.23.1 went up Dec 8 at 10:33** on Hermit's "Yes, send it", after CoolKidAnton reported that the
+  inventory and loot windows open slower than the game's. It carries only the window timings from 1.0.24, cut from
+  the `v1.0.23` tag. Unstable stays at 1.0.24; the next build is 1.0.25.
 
 ## What comes next
 

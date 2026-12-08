@@ -1,27 +1,28 @@
 # ZeD-GUI: STATE
 
 One page. What is true right now. Rewritten at every closeout, never appended to. Last rewritten Nov 30 2026 and brought
-up to date Dec 7 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
+up to date Dec 8 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
 Lines marked [check] could not be confirmed from those sources.
 
 History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.txt`), `ZeDUI/PUNCH_LIST.md`,
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
 (through S122).
 
-**Version:** stable 1.0.23 (tag `v1.0.23`, Dec 7 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). 1.0.0 was released
+**Version:** stable 1.0.23.1 (tag `v1.0.23.1`, Dec 8 2026, a hotfix on 1.0.23) and Unstable 1.0.24 (tag `v1.0.24`,
+Dec 7). 1.0.0 was released
 Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.0.25`, the next build, and `name=ZeD-GUI`;
 the corkboard's heading reads the version from it. The corkboard note was last changed Dec 4 (Lifestyle on top,
 ff6cd7cd7).
-**Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends):
-- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.0.23 (updated Dec 7 21:31, its page's
-  Version line reads 1.0.23), 192 subscribers.
+**Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 8):
+- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.0.23.1 (updated Dec 8 10:33, its
+  page's Version line reads 1.0.23.1, Hermit's title kept), 192 subscribers on Dec 7.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
   `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
   an Add-ons row and links to the three collections. Page text sent again Dec 7 at 22:37 (Hermit): the Add-ons row has
   four linked covers on one line, Loadouts, Multi-Slot, Quick Loot and Dishes (Dishes' current cover), each made at
   152 px from its original (b422c486c); checked on Steam. The page is 7,889 bytes as sent (line ends counted once,
-  ID filled in at upload), close to the 7,940 the tools allow.
+  ID filled in at upload), close to the 7,940 the tools allow; Steam holds 7,890 bytes since the 1.0.23.1 send.
 - ZeD-GUI [UNSTABLE] [v1.0.24]: the old beta item, 3824968485 (updated Dec 7 21:32). Hermit made it Unlisted on Dec 4: it doesn't show in
   Workshop searches, and Steam's public record no longer lists it, so check it in the signed-in Steam app. It has its own
   animated cover with the UNSTABLE tape (`ZeDUI/workshop/thumbnail/unstable_cover.py`, bcee2bbc5) and its short page
@@ -45,12 +46,24 @@ and checked 42.22.2 on Dec 3. `versionMin=42.17.0`. What 42.23 changes for mods 
   Loadouts, Multi-Slot and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last change on main:** Dec 7 2026, 21:32, stable 1.0.23 and Unstable 1.0.24 sent and `42/mod.info` set to 1.0.25
-(e3dc4939d). The last code change is the button rows' rebuild while a batch moves (bbfaae08b), in 803e58a72, the
-tagged commit.
+**Last change on main:** Dec 8 2026, 10:33, stable hotfix 1.0.23.1 sent: its change note and the page's Version line
+(5c47d084b, merged 7f96769ee). The hotfix's code is on its tag only (1424ffb4a, cut from `v1.0.23`); main already
+had those timings from 1.0.24. The last code change on main is the button rows' rebuild while a batch moves
+(bbfaae08b), in 803e58a72, the `v1.0.24` commit.
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
 to 1.0.13; from 1.0.14 each build is sent under its own number. The next build is 1.0.25. The older sections below keep
 the names those builds were sent under.
+
+## Stable hotfix 1.0.23.1, Dec 8
+
+Sent by Build at 10:33 on Hermit's "Yes, send it", to the stable item only: stable 1.0.23 plus only the window timings
+from 1.0.24, after CoolKidAnton reported that the inventory and loot windows open slower than the game's. Tag
+`v1.0.23.1` on 1424ffb4a (`Organisms.lua`, `WindowHalves.lua`, `ZeD_Belt.lua`, `ZeD_MainMenuModsPanes.lua`,
+`mod.info`); change note `ZeDUI/workshop/changenote_1.0.23.1.txt`. It says a rolled-up window comes back in about a
+tenth of a second when the mouse rests on its bar (was up to half a second) and at once on a click; the close box
+closes on the next frame; a mouse button bound to a belt slot or a mod's key no longer stops the belt or the mod's
+settings from drawing. Checked on Steam Dec 8: public, updated 10:33, Version line 1.0.23.1, Hermit's title kept.
+Unstable stays at 1.0.24.
 
 ## Unstable 1.0.24, Dec 7
 
@@ -117,7 +130,7 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   for The Coroner: Autopsy (302, Workshop 3838129476). Split view moved from 1.0.24 to 1.0.25 (Build, Dec 7).
 - Also for 1.0.25: ZeD's main-menu Workshop window lists nothing on 42.23, because the game now refuses
   getSteamWorkshopStagedItems to mods (a SecurityException; found by the Quick Loot session, Dec 7).
-- Stable is 1.0.23; Unstable is one build ahead.
+- Stable is 1.0.23.1 (1.0.23 plus the window timings); Unstable is one build ahead.
 - Open: 291 (the belt hint's key label too small at 1280x800) and 295 (QA's small notes from the 1.0.21 checks).
 - Add-ons in their own repos: Quick Loot (`mods/ZeD-QuickLoot`, branch `quick-loot`) passed
   QA at 0.1.0; 0.2.2, the smaller list beside the character, passed its fixes in the game at 4K on Dec 7
