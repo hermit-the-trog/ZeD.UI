@@ -31,7 +31,7 @@ ff6cd7cd7).
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 - ZeD-GUI: Quick Loot 0.2.2: item 3852772195, public since Dec 7 2026 (night), mod id ZeDQuickLoot, tags Build 42,
   Interface and QoL. Its own folder, `Zomboid/mods/ZeD-QuickLoot` (branch `quick-loot`, no remote yet). Its page's Version
-  line reads 0.2 [check]. The stable page's Add-ons row gets its cover in the page file (5d243b851), not yet sent to
+  line reads 0.2 on purpose: the add-on pages give the first two numbers only. The stable page's Add-ons row gets its cover in the page file (5d243b851), not yet sent to
   Steam.
 **Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release; QA has tested on 42.23 RC2 since Dec 4 (5cc3304f4)
 and checked 42.22.2 on Dec 3. `versionMin=42.17.0`. What 42.23 changes for mods is below.
