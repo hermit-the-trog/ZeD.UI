@@ -1084,6 +1084,9 @@ Q.step(15, function()
         if st and st.a then Z.HintStrip.used(st.aFn, st.a) end
         Z.HintStrip.used("rightclick", "rightclick")
     end
+    -- (as the Interact key and the right-click do in play: the prompts read again on the next frame; since 72a1bedfb a
+    -- standing player's prompts are otherwise read once a second, after this check's half-second wait)
+    for _, s in pairs(Z.HintStrip._eval or {}) do s.force = true end
 end)
 Q.waitMs(500)
 Q.step(5, function()
