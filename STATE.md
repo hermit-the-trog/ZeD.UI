@@ -131,6 +131,11 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - Also for 1.0.25: ZeD's main-menu Workshop window lists nothing on 42.23, because the game now refuses
   getSteamWorkshopStagedItems to mods (a SecurityException; found by the Quick Loot session, Dec 7).
 - Stable is 1.0.23.1 (1.0.23 plus the window timings); Unstable is one build ahead.
+- Page text waiting to go up (Dec 8, from the Workshop page review doc; Hermit's files, 7ebecbd85): the stable page
+  (Compatibility first, Add-ons and Bugs after the features, a Performance mode bullet; 7,928 bytes), the Unstable
+  page (what it has over stable, a Bugs section with the testers' thread, a ratings line) and Lua Console 93's page (a
+  plain-sentence edit). None is on Steam yet. The stable page goes up with `send_page_stable.py`; how the
+  Unstable and Lua Console 93 pages go up alone is Build's call [check].
 - Open: 291 (the belt hint's key label too small at 1280x800) and 295 (QA's small notes from the 1.0.21 checks).
 - Add-ons in their own repos: Quick Loot (`mods/ZeD-QuickLoot`, branch `quick-loot`) passed
   QA at 0.1.0; 0.2.2, the smaller list beside the character, passed its fixes in the game at 4K on Dec 7
