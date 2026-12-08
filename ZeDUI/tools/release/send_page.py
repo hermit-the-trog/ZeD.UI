@@ -1,4 +1,4 @@
-"""Sends only the page text of the Unstable item or Lua Console 93 with SteamCMD: no files, no cover, no title, no
+"""Sends only the page text of the Unstable item, Lua Console 93 or an add-on (quickloot, dishes, multislot, loadouts) with SteamCMD: no files, no cover, no title, no
 change note (Dec 8 2026: Hermit's page review; the stable page has its own send_page_stable.py). Visibility is stated
 as every vdf must (a vdf without it flips the item's visibility): Unstable stays Unlisted, Lua Console 93 Public.
     py send_page.py unstable 1.0.24        plan only (the version fills the Unstable page's UNSTABLE_VERSION)
@@ -12,7 +12,14 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import release_1_0 as R  # noqa: E402
 
-ZED_ID = "3848838351"   # ZeD-GUI, the stable item the Unstable page links to
+ZED_ID = "3848838351"   # ZeD-GUI, the stable item the Unstable and add-on pages link to
+ZOMBOID = os.path.join(os.path.expanduser("~"), "Zomboid")
+ADDONS = {   # the add-on pages (Public), each read from its own repo's workshop/description.bbcode
+    "quickloot": (os.path.join(ZOMBOID, "mods", "ZeD-QuickLoot"), "3852772195"),
+    "dishes": (os.path.join(ZOMBOID, "Dishes"), "3841270009"),
+    "multislot": (os.path.join(ZOMBOID, "ZeD-MultiSlot"), "3841153250"),
+    "loadouts": (os.path.join(ZOMBOID, "mods", "ZeD-Loadouts"), "3848812318"),
+}
 args = [a for a in sys.argv[1:] if a != "--go"]
 which = args[0] if args else ""
 if which == "unstable":
@@ -24,10 +31,15 @@ if which == "unstable":
 elif which == "lc93":
     item, vis = "3839217454", "0"
     page = R.read(os.path.join(R.REPO, "products", "LuaConsole93", "workshop_description.bbcode"))
+elif which in ADDONS:
+    folder, item = ADDONS[which]
+    vis = "0"   # the add-ons are Public
+    page = R.fill(R.read(os.path.join(folder, "workshop", "description.bbcode")), ZED_ID, "3848812318")
+    page = page.replace("QUICKLOOT_ID", "3852772195")
 else:
-    raise SystemExit("STOP: say which page: unstable <version> or lc93")
+    raise SystemExit("STOP: say which page: unstable <version>, lc93, " + ", ".join(ADDONS))
 page = page.strip("\r\n").replace("\r\n", "\n")
-left = R.placeholders(page) + [p for p in ("ZEDGUI_LINK", "UNSTABLE_VERSION", "ZEDGUI_ID") if p in page]
+left = R.placeholders(page) + [p for p in ("ZEDGUI_LINK", "UNSTABLE_VERSION", "ZEDGUI_ID", "QUICKLOOT_ID") if p in page]
 if left:
     raise SystemExit("STOP: the page still holds %s" % ", ".join(sorted(set(left))))
 if R.nbytes(page) > R.LIMIT:
