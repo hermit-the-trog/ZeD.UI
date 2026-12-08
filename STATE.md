@@ -20,7 +20,7 @@ ff6cd7cd7).
   `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
   an Add-ons row and links to the three collections. Page text sent again Dec 7 at 22:37 (Hermit): the Add-ons row has
   four linked covers on one line, Loadouts, Multi-Slot, Quick Loot and Dishes (Dishes' current cover), each made at
-  152 px from its original (b422c486c); checked on Steam. The page is 7,888 bytes as sent (line ends counted once,
+  152 px from its original (b422c486c); checked on Steam. The page is 7,889 bytes as sent (line ends counted once,
   ID filled in at upload), close to the 7,940 the tools allow.
 - ZeD-GUI [UNSTABLE] [v1.0.24]: the old beta item, 3824968485 (updated Dec 7 21:32). Hermit made it Unlisted on Dec 4: it doesn't show in
   Workshop searches, and Steam's public record no longer lists it, so check it in the signed-in Steam app. It has its own
