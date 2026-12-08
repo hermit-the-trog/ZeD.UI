@@ -1,0 +1,55 @@
+hkit items 50 of 54, car kinds 22 of 24
+hkit ready: HELL.run(step, tag) for steps 1 to 3
+hkit VERDICT PASS 1
+hkit DONE
+sprobe probe starts; screen 3840x2160
+sprobe staged step 1 (heavy) at 3.2 s, live zombies 100
+sprobe staged step 2 (heavier) at 7.6 s, live zombies 250
+sprobe NOTE 6 crates made tough
+sprobe NOTE content panels found: char true, world true
+sprobe NOTE read marks: the setting true, ZeD.ReadMarks.on() true
+sprobe NOTE ContainerControls: REFRESH_MS 1000, EVENT_MS 250
+sprobe CC|t=47|char|frame=1796702857393
+sprobe CC|t=47|world|frame=1796702857404
+sprobe HEAVY|t=710|frame=35ms|list=11ms/2|CC.layout=7ms/2,CC.draw=0ms/2,ReadMarks.compute=0,ItemMeter.ofStackNow=0,InvTip.queued=0ms/18,GridLayout.attach=0ms/2,ContainerGates.seen=0ms/2,Atoms.truncateText=0ms/4
+sprobe CC|t=710|char|frame=1796702858411
+sprobe CC|t=710|world|frame=1796702858422
+sprobe HEAVY|t=1718|frame=38ms|list=12ms/2|CC.layout=8ms/2,CC.draw=0ms/2,ReadMarks.compute=0,ItemMeter.ofStackNow=0ms/1,InvTip.queued=0ms/18,GridLayout.attach=0ms/2,ContainerGates.seen=0ms/2,Atoms.truncateText=0ms/4
+sprobe CC|t=1718|char|frame=1796702859415
+sprobe CC|t=1718|world|frame=1796702859427
+sprobe HEAVY|t=2720|frame=32ms|list=12ms/2|CC.layout=8ms/2,CC.draw=0ms/2,ReadMarks.compute=0,ItemMeter.ofStackNow=0,InvTip.queued=0ms/18,GridLayout.attach=0ms/2,ContainerGates.seen=0ms/2,Atoms.truncateText=0ms/4
+sprobe CC|t=2720|char|frame=1796702860420
+sprobe CC|t=2720|world|frame=1796702860431
+sprobe HEAVY|t=3737|frame=34ms|list=12ms/2|CC.layout=8ms/2,CC.draw=0ms/2,ReadMarks.compute=0,ItemMeter.ofStackNow=0,InvTip.queued=0ms/18,GridLayout.attach=0ms/2,ContainerGates.seen=0ms/2,Atoms.truncateText=0ms/4
+sprobe CC|t=3737|char|frame=1796702861437
+sprobe CC|t=3737|world|frame=1796702861449
+sprobe CC|t=4758|char|frame=1796702862460
+sprobe CC|t=4758|world|frame=1796702862470
+sprobe HEAVY|t=5774|frame=41ms|list=14ms/2|CC.layout=10ms/2,CC.draw=0ms/2,ReadMarks.compute=0,ItemMeter.ofStackNow=0,InvTip.queued=0ms/18,GridLayout.attach=0ms/2,ContainerGates.seen=0ms/2,Atoms.truncateText=0ms/4
+sprobe CC|t=5774|char|frame=1796702863469
+sprobe CC|t=5774|world|frame=1796702863485
+sprobe HEAVY|t=6769|frame=33ms|list=10ms/2|CC.layout=8ms/2,CC.draw=1ms/2,ReadMarks.compute=0,ItemMeter.ofStackNow=0ms/1,InvTip.queued=0ms/18,GridLayout.attach=0ms/2,ContainerGates.seen=0ms/2,Atoms.truncateText=0ms/4
+sprobe CC|t=6769|char|frame=1796702864470
+sprobe CC|t=6807|world|frame=1796702864517
+sprobe HEAVY|t=7793|frame=40ms|list=10ms/2|CC.layout=7ms/2,CC.draw=1ms/2,ReadMarks.compute=0,ItemMeter.ofStackNow=0,InvTip.queued=0ms/18,GridLayout.attach=0ms/2,ContainerGates.seen=0ms/2,Atoms.truncateText=0ms/4
+sprobe CC|t=7793|char|frame=1796702865494
+sprobe CC|t=7825|world|frame=1796702865537
+sprobe HEAVY|t=8798|frame=34ms|list=9ms/2|CC.layout=6ms/2,CC.draw=0ms/2,ReadMarks.compute=0,ItemMeter.ofStackNow=0,InvTip.queued=0ms/18,GridLayout.attach=0ms/2,ContainerGates.seen=0ms/2,Atoms.truncateText=0ms/4
+sprobe CC|t=8798|char|frame=1796702866500
+sprobe CC|t=8826|world|frame=1796702866538
+sprobe HEAVY|t=9824|frame=32ms|list=12ms/2|CC.layout=7ms/2,CC.draw=1ms/2,ReadMarks.compute=0,ItemMeter.ofStackNow=0,InvTip.queued=1ms/18,GridLayout.attach=0ms/2,ContainerGates.seen=0ms/2,Atoms.truncateText=0ms/4
+sprobe CC|t=9824|char|frame=1796702867524
+sprobe CC|t=9851|world|frame=1796702867562
+sprobe SUMMARY|secs=10.0|frames=354|heavy list frames (over 8 ms)=9
+sprobe RATE|renderItemList|ms/s=138.49|calls/s=70.5|ms/call=1.965
+sprobe RATE|CC.layout|ms/s=13.34|calls/s=70.5|ms/call=0.189
+sprobe RATE|CC.draw|ms/s=13.54|calls/s=70.5|ms/call=0.192
+sprobe RATE|ReadMarks.compute|ms/s=0.20|calls/s=17.9|ms/call=0.011
+sprobe RATE|ItemMeter.ofStackNow|ms/s=0.30|calls/s=3.8|ms/call=0.079
+sprobe RATE|InvTip.queued|ms/s=3.09|calls/s=634.4|ms/call=0.005
+sprobe RATE|GridLayout.attach|ms/s=0.40|calls/s=70.5|ms/call=0.006
+sprobe RATE|ContainerGates.seen|ms/s=0.10|calls/s=70.5|ms/call=0.001
+sprobe RATE|Atoms.truncateText|ms/s=0.70|calls/s=141.0|ms/call=0.005
+sprobe PASS no Lua error while probing | 0 new
+sprobe RESULT PASS
+sprobe DONE
