@@ -140,7 +140,10 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   plain-sentence edit). Page-only sends by Build: `send_page_stable.py` for stable, the new `send_page.py` for the
   other two (9bab9f5e2). Checked on Steam's public record: the stable and Lua Console 93 pages match their files,
   both public. Unstable is Unlisted, so Build checked it in the Steam app (Version 1.0.24, the ratings line).
-  Page-only sends leave Steam's "updated" date alone.
+  Page-only sends leave Steam's "updated" date alone. The four add-on pages followed the same day on Hermit's "Yes,
+  send all 4.": Quick Loot, Multi-Slot and Loadouts gained a More add-ons row (Loadouts also a new first
+  paragraph and the four-line support block), and Dishes two wording fixes (Quick Loot 030bb49, Dishes 64e0570, Multi-Slot 64dc75d, Loadouts f9470f7, each in its own repository), sent
+  with `send_page.py` (ec4343476). Checked on Steam's public record: all four match their files and are public.
 - Open: 291 (the belt hint's key label too small at 1280x800) and 295 (QA's small notes from the 1.0.21 checks).
 - Add-ons in their own repos: Quick Loot (`mods/ZeD-QuickLoot`, branch `quick-loot`) passed
   QA at 0.1.0; 0.2.2, the smaller list beside the character, passed its fixes in the game at 4K on Dec 7
