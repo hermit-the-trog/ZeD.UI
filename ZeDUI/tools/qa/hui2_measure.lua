@@ -483,6 +483,17 @@ local function crateInv()
         local o = sq and K.crateOn(sq)
         if o and o:getContainer() and o:getContainer():getItems():size() > 20 then return o:getContainer() end
     end
+    -- (hui2) none left: a new crate in reach, filled as step 2 fills them, said so in the report
+    for _, i in ipairs(K.CRATE_AT) do
+        local sq = K.reach(i)
+        local o = sq and (K.crateOn(sq) or K.crate(sq))
+        if o and o:getContainer() then
+            K.fillInv(o:getContainer(), K.STEPS[2].crate)
+            pcall(function() o:setMaxHealth(1000000); o:setHealth(1000000) end)
+            say("NOTE the crates were broken: one rebuilt at reach " .. i)
+            return o:getContainer()
+        end
+    end
     return nil
 end
 local function queueMoves()
@@ -558,6 +569,20 @@ for step = 1, 2 do
         return false
     end)
 end
+-- (hui2) the crates made tough: in the first hui2 run the zombies broke all six before the move scene, leaving
+-- nothing to move and their 1200 things in a heap on the floor (a heavier scene than hui's)
+ph(function()
+    local n = 0
+    for _, i in ipairs(K.CRATE_AT) do
+        local o = K.crateOn(K.reach(i))
+        if o then
+            pcall(function() o:setMaxHealth(1000000); o:setHealth(1000000) end)
+            n = n + 1
+        end
+    end
+    say("NOTE " .. n .. " crates made tough")
+    return true
+end)
 wait(120)
 ph(function() say("shot " .. K.shot("hui_world")); return true end)
 

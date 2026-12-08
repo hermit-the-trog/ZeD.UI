@@ -1,0 +1,540 @@
+hkit items 50 of 54, car kinds 22 of 24
+hkit ready: HELL.run(step, tag) for steps 1 to 3
+hkit VERDICT PASS 1
+hkit DONE
+hui2 WRAP|ISInventoryPage.update|game:client/ISUI/ISInventoryPage.lua
+hui2 WRAP|ISInventoryPage.prerender|game:client/ISUI/ISInventoryPage.lua
+hui2 WRAP|ISInventoryPage.render|game:client/ISUI/ISInventoryPage.lua
+hui2 WRAP|ISInventoryPage.refreshBackpacks|game:client/ISUI/ISInventoryPage.lua
+hui2 WRAP|ISInventoryPage.updateContainerHighlight|ZeD-UI:client/ZeD/ZeD_WorldWindow.lua
+hui2 WRAP|ISInventoryPane.update|game:client/ISUI/ISInventoryPane.lua
+hui2 WRAP|ISInventoryPane.prerender|game:client/ISUI/ISInventoryPane.lua
+hui2 WRAP|ISInventoryPane.render|game:client/ISUI/ISInventoryPane.lua
+hui2 WRAP|ISInventoryPane.refreshContainer|game:client/ISUI/ISInventoryPane.lua
+hui2 WRAP|ISInventoryPane.updateTooltip|game:client/ISUI/ISInventoryPane.lua
+hui2 WRAP|ISInventoryPane.updateWorldObjectHighlight|game:client/ISUI/ISInventoryPane.lua
+hui2 WRAP|ISInventoryPage.dirtyUI|game:client/ISUI/ISInventoryPage.lua
+hui2 WRAP|ISInventoryPage.OnContainerUpdate|game:client/ISUI/ISInventoryPage.lua
+hui2 MODS|ZeD_UI,ZeDLoadouts,Dishes
+hui2 measuring starts; screen 3840x2160
+hui2 staged step 1 (heavy) at 4.2 s, live zombies 100
+hui2 staged step 2 (heavier) at 9.5 s, live zombies 250
+hui2 NOTE 6 crates made tough
+hui2 shot hell_4k_hui_world.png
+hui2 SPIKE|zed|shut|t=569|ms=37|ticks=1|uiUpdate=1|zedList=-|measured=5|other=32|top=ISInventoryPage.update=2ms/2,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ISEquippedItem:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,SUB:ZeD_BeltHUD:_drawStrap=1ms/1
+hui2 SPIKE|zed|shut|t=1090|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=2|other=34|top=SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ActionBarLayer:prerender=0ms/1
+hui2 SPIKE|zed|shut|t=3897|ms=38|ticks=1|uiUpdate=0|zedList=-|measured=3|other=35|top=UI:WaterMarkUI:render=2ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|shut|t=4479|ms=35|ticks=1|uiUpdate=1|zedList=-|measured=3|other=32|top=UI:WaterMarkUI:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Watch:prerender=1ms/1
+hui2 SPIKE|zed|shut|t=4540|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=1|other=33|top=SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|shut|t=4721|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=4|other=30|top=ISInventoryPage.update=2ms/2,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Watch:prerender=1ms/1
+hui2 SPIKE|zed|shut|t=5745|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=3|other=31|top=UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_layoutCached=2ms/1,ISInventoryPage.update=1ms/2
+hui2 SPIKE|zed|shut|t=6436|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=1|other=34|top=SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|shut|t=6561|ms=39|ticks=1|uiUpdate=0|zedList=-|measured=5|other=34|top=SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,UI:ISEquippedItem:prerender=1ms/1,UI:WaterMarkUI:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|shut|t=6740|ms=38|ticks=1|uiUpdate=1|zedList=-|measured=2|other=36|top=UI:ZeD_Watch:prerender=2ms/1,UI:ZeD_HintStripHUD:update=0ms/1,UI:ZeD_ErrorMarker:update=0ms/1
+hui2 SPIKE|zed|shut|t=6886|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=3|other=31|top=UI:ZeD_BeltHUD:prerender=2ms/1,UI:ISEquippedItem:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,SUB:ZeD_BeltHUD:_drawButton=1ms/6
+hui2 SPIKE|zed|shut|t=7363|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=2|other=33|top=UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|shut|t=7955|ms=38|ticks=1|uiUpdate=1|zedList=-|measured=2|other=36|top=UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawBuckle=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|shut|t=8091|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=2|other=32|top=SUB:ZeD_BeltHUD:_drawButton=1ms/6,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_ErrorNotice:prerender=1ms/1
+hui2 SPIKE|zed|shut|t=8630|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=6|other=28|top=UI:ZeD_BeltHUD:prerender=2ms/1,ISInventoryPage.update=1ms/2,UI:ZeD_HintStripHUD:prerender=1ms/1,UI:ISButtonPrompt:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_MoodleLayer:prerender=1ms/1
+hui2 SPIKE|zed|shut|t=9896|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=5|other=29|top=UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ISHotbar:update=1ms/1
+hui2 SPIKE|zed|shut|t=10298|ms=46|ticks=1|uiUpdate=0|zedList=-|measured=3|other=43|top=SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|shut|t=10458|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=3|other=31|top=UI:ZeD_Watch:prerender=2ms/1,UI:ISEquippedItem:render=1ms/1,UI:ZeD_HintStripHUD:update=0ms/1
+hui2 SPIKE|zed|shut|t=10495|ms=37|ticks=1|uiUpdate=0|zedList=-|measured=2|other=35|top=UI:ZeD_ErrorNotice:prerender=2ms/1,UI:ZeD_ActionBarLayer:prerender=0ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|shut|t=10985|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=3|other=32|top=UI:WaterMarkUI:render=2ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|shut|t=12559|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=3|other=31|top=ISInventoryPage.update=1ms/2,UI:ISEquippedItem:prerender=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|shut|t=13204|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=4|other=30|top=UI:ZeD_BeltHUD:prerender=3ms/1,UI:ZeD_HintStripHUD:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|shut|t=14055|ms=43|ticks=1|uiUpdate=0|zedList=-|measured=1|other=42|top=SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_ActionBarLayer:prerender=0ms/1
+hui2 SPIKE|zed|shut|t=14096|ms=41|ticks=1|uiUpdate=0|zedList=-|measured=2|other=39|top=SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|shut|t=14140|ms=44|ticks=1|uiUpdate=1|zedList=-|measured=6|other=38|top=UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,ISInventoryPage.update=1ms/2,SUB:ZeD_BeltHUD:_drawButton=1ms/6,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|shut|t=15235|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=2|other=32|top=ISInventoryPage.update=1ms/2,SUB:ZeD_BeltHUD:_layoutCached=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|shut|t=16455|ms=35|ticks=1|uiUpdate=1|zedList=-|measured=5|other=30|top=SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawButton=2ms/6,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ErrorNotice:prerender=1ms/1
+hui2 SPIKE|zed|shut|t=17467|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=1|other=34|top=SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|shut|t=17793|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=3|other=33|top=UI:ZeD_BeltHUD:prerender=2ms/1,UI:WaterMarkUI:render=1ms/1,SUB:ZeD_BeltHUD:_drawStrap=1ms/1
+hui2 SPIKE|zed|shut|t=19186|ms=35|ticks=1|uiUpdate=1|zedList=-|measured=3|other=32|top=UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawButton=2ms/6,ISInventoryPage.update=1ms/2
+hui2 SCENE|zed|shut|secs=20|frames=809|avgMs=24.7|p50=24|p95=32|p99=37|worst=46|over33=30|over50=0
+hui2 LONGEST|zed|shut|39,41,43,44,46
+hui2 BEAT|zed|shut|spikes=30|withUIUpdate=14 (frames with one: 22%)|beat100=0.18|beat500=0.18|beat1000=0.07|gaps=521,2807,582,61,181,1024,691,125,179,146,477,592,136,539,1266
+hui2 PIECE|zed|shut|UI:ZeD_BeltHUD:prerender|ms/s=53.49|calls/s=40.4|ms/call=1.33
+hui2 PIECE|zed|shut|SUB:ZeD_BeltHUD:_drawBox|ms/s=21.05|calls/s=282.5|ms/call=0.07
+hui2 PIECE|zed|shut|UI:ZeD_HintStripHUD:prerender|ms/s=9.68|calls/s=40.4|ms/call=0.24
+hui2 PIECE|zed|shut|SUB:ZeD.HintStrip.prompts|ms/s=8.38|calls/s=40.4|ms/call=0.21
+hui2 PIECE|zed|shut|SUB:ZeD_BeltHUD:_drawButton|ms/s=7.58|calls/s=242.2|ms/call=0.03
+hui2 PIECE|zed|shut|UI:WaterMarkUI:render|ms/s=7.43|calls/s=40.4|ms/call=0.18
+hui2 PIECE|zed|shut|ISInventoryPage.update|ms/s=6.29|calls/s=18.1|ms/call=0.35
+hui2 PIECE|zed|shut|SUB:ZeD_BeltHUD:_drawStrap|ms/s=5.34|calls/s=40.4|ms/call=0.13
+hui2 PIECE|zed|shut|UI:ISEquippedItem:prerender|ms/s=4.19|calls/s=40.4|ms/call=0.10
+hui2 PIECE|zed|shut|UI:ZeD_Watch:prerender|ms/s=4.04|calls/s=40.4|ms/call=0.10
+hui2 PIECE|zed|shut|UI:ZeD_ErrorNotice:prerender|ms/s=2.79|calls/s=40.4|ms/call=0.07
+hui2 PIECE|zed|shut|SUB:ZeD_BeltHUD:_layoutCached|ms/s=2.79|calls/s=40.4|ms/call=0.07
+hui2 PIECE|zed|shut|UI:ZeD_ActionBarLayer:prerender|ms/s=2.30|calls/s=40.4|ms/call=0.06
+hui2 PIECE|zed|shut|SUB:ZeD.Belt.slots|ms/s=2.30|calls/s=40.4|ms/call=0.06
+hui2 PIECE|zed|shut|UI:ISEquippedItem:render|ms/s=1.55|calls/s=40.4|ms/call=0.04
+hui2 PIECE|zed|shut|UI:ZeD_MoodleLayer:prerender|ms/s=1.45|calls/s=40.4|ms/call=0.04
+hui2 PIECE|zed|shut|UI:ZeD_Window:update|ms/s=1.25|calls/s=27.1|ms/call=0.05
+hui2 PIECE|zed|shut|UI:WaterMarkUI:prerender|ms/s=1.20|calls/s=40.4|ms/call=0.03
+hui2 PIECE|zed|shut|SUB:ZeD_BeltHUD:_drawBuckle|ms/s=1.05|calls/s=40.4|ms/call=0.03
+hui2 PIECE|zed|shut|SUB:ZeD_BeltHUD:_tooltip|ms/s=0.30|calls/s=40.4|ms/call=0.01
+hui2 PIECE|zed|shut|SUB:ZeD.HintStrip.teach|ms/s=0.05|calls/s=40.4|ms/call=0.00
+hui2 CALLER|zed|shut|ISInventoryPage.updateContainerHighlight|x17|game:client/ISUI/ISInventoryPage.lua:490
+hui2 CALLS|zed|shut|ISInventoryPage.updateContainerHighlight|364 in 20 s
+hui2 SPIKE|zed|stand|t=101|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=4|other=31|top=SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawBuckle=2ms/1,UI:ZeD_BeltHUD:prerender=2ms/1
+hui2 SPIKE|zed|stand|t=142|ms=41|ticks=1|uiUpdate=1|zedList=-|measured=5|other=36|top=UI:ZeD_ErrorNotice:prerender=2ms/1,ISInventoryPage.update=1ms/2,UI:ZeD_Watch:prerender=1ms/1,UI:ISHotbar:update=1ms/1
+hui2 SPIKE|zed|stand|t=355|ms=37|ticks=1|uiUpdate=1|zedList=-|measured=3|other=34|top=UI:ZeD_ActionBarLayer:prerender=1ms/1,SUB:ZeD.Belt.slots=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Watch:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=638|ms=37|ticks=1|uiUpdate=0|zedList=-|measured=2|other=35|top=SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=703|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=5|other=30|top=UI:WaterMarkUI:render=2ms/1,SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=739|ms=36|ticks=1|uiUpdate=1|zedList=-|measured=5|other=31|top=ISInventoryPage.update=1ms/2,UI:ISBackButtonWheel:update=1ms/1,UI:ISEquippedItem:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=773|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=5|other=29|top=SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,UI:ISEquippedItem:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=840|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=4|other=30|top=ISInventoryPage.update=1ms/2,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_MoodleLayer:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=878|ms=38|ticks=1|uiUpdate=0|zedList=-|measured=3|other=35|top=UI:ZeD_Window:prerender=2ms/2,UI:WaterMarkUI:render=1ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|stand|t=915|ms=37|ticks=1|uiUpdate=0|zedList=-|measured=3|other=34|top=SUB:ZeD_BeltHUD:_drawButton=2ms/6,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ErrorNotice:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=953|ms=38|ticks=1|uiUpdate=1|zedList=-|measured=3|other=35|top=ISInventoryPage.update=1ms/2,UI:ISBackButtonWheel:update=1ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=990|ms=37|ticks=1|uiUpdate=0|zedList=-|measured=6|other=31|top=UI:ZeD_HintStripHUD:prerender=4ms/1,SUB:ZeD.HintStrip.prompts=2ms/1,SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1
+hui2 SPIKE|zed|stand|t=1094|ms=40|ticks=1|uiUpdate=0|zedList=-|measured=4|other=36|top=UI:ISEquippedItem:prerender=2ms/1,UI:ZeD_Window:prerender=2ms/2,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|stand|t=1168|ms=42|ticks=1|uiUpdate=1|zedList=-|measured=5|other=37|top=ISInventoryPage.update=2ms/2,UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_Window:prerender=1ms/2,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|stand|t=1203|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=5|other=30|top=UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawButton=2ms/6,SUB:ZeD.HintStrip.prompts=1ms/1,UI:ISEquippedItem:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=1403|ms=50|ticks=1|uiUpdate=1|zedList=-|measured=2|other=48|top=SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Watch:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=1439|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=6|other=30|top=SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawStrap=2ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_Window:prerender=2ms/2
+hui2 SPIKE|zed|stand|t=1541|ms=38|ticks=1|uiUpdate=0|zedList=-|measured=4|other=34|top=UI:ISEquippedItem:render=1ms/1,UI:WaterMarkUI:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_ErrorNotice:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=1638|ms=37|ticks=1|uiUpdate=1|zedList=-|measured=5|other=32|top=SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,UI:ZeD_Window:update=1ms/5,UI:WaterMarkUI:render=1ms/1,SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=1672|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=3|other=31|top=UI:ZeD_ErrorNotice:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=1707|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=2|other=33|top=UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|stand|t=1742|ms=35|ticks=1|uiUpdate=1|zedList=-|measured=4|other=31|top=UI:ZeD_Window:update=2ms/5,UI:ZeD_ActionBarLayer:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=1867|ms=42|ticks=1|uiUpdate=1|zedList=-|measured=10|other=32|top=ISInventoryPage.update=2ms/2,UI:ZeD_ErrorNotice:prerender=2ms/1,SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_Window:update=1ms/5
+hui2 SPIKE|zed|stand|t=1903|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=2|other=34|top=UI:WaterMarkUI:prerender=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|stand|t=1938|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=3|other=32|top=UI:ISEquippedItem:render=3ms/1,UI:ZeD_ActionBarLayer:prerender=0ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|stand|t=1975|ms=37|ticks=1|uiUpdate=1|zedList=-|measured=2|other=35|top=ISInventoryPage.update=1ms/2,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_HintStripHUD:update=0ms/1
+hui2 SPIKE|zed|stand|t=2097|ms=39|ticks=1|uiUpdate=1|zedList=-|measured=3|other=36|top=SUB:ZeD.HintStrip.prompts=1ms/1,UI:ZeD_HintStripHUD:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=2131|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=4|other=30|top=UI:ZeD_BeltHUD:prerender=3ms/1,SUB:ZeD.Belt.slots=2ms/1,UI:ZeD_Window:prerender=1ms/2,SUB:ZeD_BeltHUD:_drawButton=1ms/6
+hui2 SPIKE|zed|stand|t=2198|ms=40|ticks=1|uiUpdate=1|zedList=-|measured=2|other=38|top=SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=2418|ms=37|ticks=1|uiUpdate=1|zedList=-|measured=4|other=33|top=UI:ZeD_Window:update=2ms/5,ISInventoryPane.updateTooltip=1ms/2,UI:ZeD_BeltHUD:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,ISInventoryPane.update=1ms/2
+hui2 SPIKE|zed|stand|t=2458|ms=40|ticks=1|uiUpdate=0|zedList=-|measured=2|other=38|top=UI:ZeD_Window:prerender=2ms/2,UI:ZeD_ActionBarLayer:prerender=0ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|stand|t=2530|ms=41|ticks=1|uiUpdate=1|zedList=-|measured=4|other=37|top=UI:ZeD_BeltHUD:prerender=3ms/1,SUB:ZeD_BeltHUD:_drawBox=3ms/7,SUB:ZeD.HintStrip.prompts=1ms/1,UI:ZeD_HintStripHUD:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=2569|ms=39|ticks=1|uiUpdate=0|zedList=-|measured=7|other=32|top=UI:ZeD_BeltHUD:prerender=3ms/1,UI:ZeD_ErrorNotice:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ISEquippedItem:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2,SUB:ZeD_BeltHUD:_tooltip=1ms/1
+hui2 SPIKE|zed|stand|t=2633|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=4|other=30|top=ISInventoryPage.update=2ms/2,SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1
+hui2 SPIKE|zed|stand|t=2872|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=4|other=30|top=ISInventoryPage.update=1ms/2,UI:WaterMarkUI:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=2911|ms=39|ticks=1|uiUpdate=0|zedList=-|measured=5|other=34|top=UI:ZeD_MoodleNote:render=1ms/1,UI:ISEquippedItem:render=1ms/1,UI:WaterMarkUI:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=2945|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=3|other=31|top=UI:ZeD_BeltHUD:prerender=2ms/1,UI:ISEquippedItem:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6
+hui2 SPIKE|zed|stand|t=3098|ms=35|ticks=1|uiUpdate=1|zedList=-|measured=6|other=29|top=UI:ZeD_ErrorNotice:prerender=2ms/1,ISInventoryPage.update=1ms/2,SUB:ZeD_BeltHUD:_layoutCached=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2,UI:ISBackButtonWheel:update=1ms/1
+hui2 SPIKE|zed|stand|t=3205|ms=46|ticks=1|uiUpdate=0|zedList=-|measured=2|other=44|top=SUB:ZeD.HintStrip.prompts=1ms/1,UI:ZeD_HintStripHUD:prerender=1ms/1,UI:ISEquippedItem:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=3241|ms=36|ticks=1|uiUpdate=1|zedList=-|measured=7|other=29|top=UI:ZeD_Window:prerender=2ms/2,ISInventoryPage.update=1ms/2,UI:ZeD_PausedNoticeBox:update=1ms/1,SUB:ZeD_BeltHUD:_layoutCached=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Watch:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=3458|ms=39|ticks=1|uiUpdate=0|zedList=-|measured=2|other=37|top=SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|stand|t=3493|ms=35|ticks=1|uiUpdate=1|zedList=-|measured=3|other=32|top=ISInventoryPage.update=1ms/2,SUB:ZeD_BeltHUD:_layoutCached=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=3796|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=3|other=31|top=SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=3861|ms=35|ticks=1|uiUpdate=1|zedList=-|measured=4|other=31|top=UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_Window:update=1ms/5,UI:ZeD_HintStripHUD:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6,SUB:ZeD_BeltHUD:_drawBox=1ms/7,SUB:ZeD.HintStrip.prompts=1ms/1
+hui2 SPIKE|zed|stand|t=3988|ms=38|ticks=1|uiUpdate=1|zedList=-|measured=4|other=34|top=UI:ZeD_Window:update=2ms/5,UI:ZeD_HintStripHUD:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=4024|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=2|other=34|top=UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|stand|t=4088|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=5|other=29|top=UI:ZeD_ActionBarLayer:prerender=2ms/1,ISInventoryPage.update=1ms/2,UI:WaterMarkUI:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=4180|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=3|other=31|top=UI:ZeD_Window:prerender=2ms/2,UI:WaterMarkUI:render=1ms/1,UI:ZeD_ActionBarLayer:prerender=0ms/1
+hui2 SPIKE|zed|stand|t=4221|ms=41|ticks=1|uiUpdate=1|zedList=-|measured=2|other=39|top=UI:ZeD_HintStripHUD:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=4801|ms=35|ticks=1|uiUpdate=1|zedList=-|measured=5|other=30|top=UI:ZeD_BeltHUD:prerender=3ms/1,UI:ZeD_ErrorMarker:update=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=4922|ms=35|ticks=1|uiUpdate=1|zedList=-|measured=2|other=33|top=SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=4968|ms=46|ticks=1|uiUpdate=0|zedList=-|measured=4|other=42|top=SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=5035|ms=36|ticks=1|uiUpdate=1|zedList=-|measured=5|other=31|top=ISInventoryPage.update=2ms/2,SUB:ZeD.Belt.slots=2ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=5127|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=6|other=28|top=UI:ZeD_MoodleNote:render=3ms/1,SUB:ZeD_BeltHUD:_drawButton=2ms/6,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=5163|ms=36|ticks=1|uiUpdate=1|zedList=-|measured=4|other=32|top=UI:ZeD_BeltHUD:prerender=2ms/1,ISInventoryPane.updateTooltip=1ms/2,UI:ZeD_ActionBarLayer:prerender=1ms/1,ISInventoryPane.update=1ms/2
+hui2 SPIKE|zed|stand|t=5200|ms=37|ticks=1|uiUpdate=0|zedList=-|measured=4|other=33|top=SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,UI:ZeD_Window:prerender=2ms/2
+hui2 SPIKE|zed|stand|t=5241|ms=41|ticks=1|uiUpdate=0|zedList=-|measured=2|other=39|top=SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ActionBarLayer:prerender=0ms/1
+hui2 SPIKE|zed|stand|t=5275|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=3|other=31|top=SUB:ZeD_BeltHUD:_drawButton=1ms/6,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2,UI:ZeD_ErrorNotice:prerender=1ms/1
+hui2 SPIKE|zed|stand|t=5488|ms=40|ticks=1|uiUpdate=0|zedList=-|measured=4|other=36|top=UI:ZeD_BeltHUD:prerender=3ms/1,SUB:ZeD_BeltHUD:_drawStrap=2ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|stand|t=5529|ms=41|ticks=1|uiUpdate=1|zedList=-|measured=4|other=37|top=UI:ZeD_BeltHUD:prerender=4ms/1,SUB:ZeD_BeltHUD:_drawStrap=2ms/1,SUB:ZeD_BeltHUD:_layoutCached=1ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6
+hui2 SCENE|zed|stand|secs=30|frames=972|avgMs=30.9|p50=30|p95=39|p99=45|worst=50|over33=223|over50=0
+hui2 LONGEST|zed|stand|46,46,46,49,50
+hui2 BEAT|zed|stand|spikes=223|withUIUpdate=111 (frames with one: 27%)|beat100=0.03|beat500=0.07|beat1000=0.08|gaps=41,213,283,65,36,34,67,38,37,38,37,104,74,35,200
+hui2 PIECE|zed|stand|UI:ZeD_BeltHUD:prerender|ms/s=42.11|calls/s=32.4|ms/call=1.30
+hui2 PIECE|zed|stand|UI:ZeD_Window:prerender|ms/s=20.47|calls/s=64.7|ms/call=0.32
+hui2 PIECE|zed|stand|SUB:ZeD_BeltHUD:_drawBox|ms/s=16.68|calls/s=226.5|ms/call=0.07
+hui2 PIECE|zed|stand|UI:ZeD_HintStripHUD:prerender|ms/s=9.92|calls/s=32.4|ms/call=0.31
+hui2 PIECE|zed|stand|SUB:ZeD.HintStrip.prompts|ms/s=8.49|calls/s=32.4|ms/call=0.26
+hui2 PIECE|zed|stand|SUB:ZeD_BeltHUD:_drawButton|ms/s=6.06|calls/s=194.1|ms/call=0.03
+hui2 PIECE|zed|stand|ISInventoryPage.update|ms/s=5.33|calls/s=17.2|ms/call=0.31
+hui2 PIECE|zed|stand|UI:WaterMarkUI:render|ms/s=4.73|calls/s=32.4|ms/call=0.15
+hui2 PIECE|zed|stand|SUB:ZeD_BeltHUD:_drawStrap|ms/s=3.96|calls/s=32.4|ms/call=0.12
+hui2 PIECE|zed|stand|UI:ZeD_Window:update|ms/s=3.86|calls/s=42.9|ms/call=0.09
+hui2 PIECE|zed|stand|UI:ZeD_Watch:prerender|ms/s=3.00|calls/s=32.4|ms/call=0.09
+hui2 PIECE|zed|stand|UI:ISEquippedItem:prerender|ms/s=2.96|calls/s=32.4|ms/call=0.09
+hui2 PIECE|zed|stand|UI:ZeD_ActionBarLayer:prerender|ms/s=2.40|calls/s=32.4|ms/call=0.07
+hui2 PIECE|zed|stand|SUB:ZeD_BeltHUD:_layoutCached|ms/s=2.36|calls/s=32.4|ms/call=0.07
+hui2 PIECE|zed|stand|UI:ZeD_ErrorNotice:prerender|ms/s=2.20|calls/s=32.4|ms/call=0.07
+hui2 PIECE|zed|stand|UI:ZeD_MoodleNote:render|ms/s=1.66|calls/s=32.4|ms/call=0.05
+hui2 PIECE|zed|stand|SUB:ZeD.Belt.slots|ms/s=1.63|calls/s=32.4|ms/call=0.05
+hui2 PIECE|zed|stand|UI:WaterMarkUI:prerender|ms/s=1.30|calls/s=32.4|ms/call=0.04
+hui2 PIECE|zed|stand|SUB:ZeD_BeltHUD:_drawBuckle|ms/s=0.63|calls/s=32.4|ms/call=0.02
+hui2 PIECE|zed|stand|SUB:ZeD_BeltHUD:_tooltip|ms/s=0.13|calls/s=32.4|ms/call=0.00
+hui2 PIECE|zed|stand|SUB:ZeD.HintStrip.teach|ms/s=0.10|calls/s=32.4|ms/call=0.00
+hui2 CALLER|zed|stand|ISInventoryPage.updateContainerHighlight|x23|game:client/ISUI/ISInventoryPage.lua:490
+hui2 CALLS|zed|stand|ISInventoryPage.updateContainerHighlight|518 in 30 s
+hui2 shot hell_4k_hui_zed_stand.png
+hui2 SPIKE|zed|move|t=100|ms=74|ticks=1|uiUpdate=1|zedList=-|measured=28|other=46|top=UI:ZeD_ActionBarLayer:render=21ms/1,SUB:ZeD.HintStrip.prompts=3ms/1,UI:ZeD_HintStripHUD:prerender=3ms/1,UI:ZeD_ActionBarLayer:prerender=2ms/1,UI:ZeD_Window:prerender=2ms/2
+hui2 SPIKE|zed|move|t=187|ms=87|ticks=1|uiUpdate=0|zedList=-|measured=33|other=54|top=UI:ZeD_ActionBarLayer:render=27ms/1,SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_Window:prerender=2ms/2,UI:ZeD_ActionBarLayer:prerender=1ms/1,UI:ISEquippedItem:prerender=1ms/1
+hui2 SPIKE|zed|move|t=259|ms=72|ticks=1|uiUpdate=1|zedList=-|measured=32|other=40|top=ISInventoryPage.update=27ms/2,ISInventoryPage.refreshBackpacks=26ms/1,ISInventoryPane.refreshContainer=3ms/1,UI:ZeD_Window:update=2ms/5,UI:ZeD_ActionBarLayer:render=1ms/1,UI:ISButtonPrompt:prerender=1ms/1
+hui2 SPIKE|zed|move|t=312|ms=53|ticks=1|uiUpdate=0|zedList=-|measured=8|other=45|top=SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_MoodleNote:render=1ms/1,UI:ISEquippedItem:render=1ms/1,SUB:ZeD_BeltHUD:_drawStrap=1ms/1
+hui2 SPIKE|zed|move|t=352|ms=40|ticks=1|uiUpdate=1|zedList=-|measured=5|other=35|top=ISInventoryPage.update=2ms/2,UI:WaterMarkUI:render=1ms/1,SUB:ZeD_BeltHUD:_drawBuckle=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=392|ms=40|ticks=1|uiUpdate=0|zedList=-|measured=3|other=37|top=UI:ZeD_ActionBarLayer:render=1ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=437|ms=45|ticks=1|uiUpdate=0|zedList=-|measured=7|other=38|top=UI:ZeD_MoodleNote:render=2ms/1,UI:ZeD_ActionBarLayer:prerender=2ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ActionBarLayer:render=1ms/1
+hui2 SPIKE|zed|move|t=481|ms=44|ticks=1|uiUpdate=1|zedList=-|measured=4|other=40|top=ISInventoryPage.update=1ms/2,UI:ZeD_ActionBarLayer:render=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Watch:prerender=1ms/1
+hui2 SPIKE|zed|move|t=527|ms=46|ticks=1|uiUpdate=0|zedList=-|measured=6|other=40|top=SUB:ZeD.HintStrip.prompts=4ms/1,UI:ZeD_HintStripHUD:prerender=4ms/1,SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1
+hui2 SPIKE|zed|move|t=579|ms=52|ticks=1|uiUpdate=1|zedList=-|measured=5|other=47|top=SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,ISInventoryPage.update=1ms/2,UI:ZeD_ActionBarLayer:render=1ms/1,UI:ZeD_ErrorNotice:prerender=1ms/1
+hui2 SPIKE|zed|move|t=628|ms=49|ticks=1|uiUpdate=0|zedList=-|measured=6|other=43|top=UI:ZeD_Window:prerender=3ms/2,UI:ZeD_ActionBarLayer:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ISEquippedItem:prerender=1ms/1
+hui2 SPIKE|zed|move|t=679|ms=51|ticks=1|uiUpdate=0|zedList=-|measured=5|other=46|top=SUB:ZeD_BeltHUD:_drawStrap=2ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ActionBarLayer:prerender=1ms/1,UI:ZeD_Watch:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=714|ms=35|ticks=1|uiUpdate=1|zedList=-|measured=3|other=32|top=UI:ZeD_Window:update=1ms/5,UI:ZeD_ActionBarLayer:prerender=1ms/1,SUB:ZeD.Belt.slots=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=750|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=6|other=30|top=SUB:ZeD.HintStrip.prompts=3ms/1,UI:ZeD_HintStripHUD:prerender=3ms/1,UI:ZeD_ActionBarLayer:prerender=1ms/1,UI:ZeD_ActionBarLayer:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=821|ms=40|ticks=1|uiUpdate=1|zedList=-|measured=4|other=36|top=UI:ZeD_ActionBarLayer:render=2ms/1,ISInventoryPage.update=1ms/2,UI:ZeD_Window:update=1ms/5
+hui2 SPIKE|zed|move|t=861|ms=40|ticks=1|uiUpdate=0|zedList=-|measured=4|other=36|top=SUB:ZeD_BeltHUD:_drawButton=2ms/6,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ActionBarLayer:render=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=932|ms=39|ticks=1|uiUpdate=1|zedList=-|measured=4|other=35|top=UI:ISBackButtonWheel:update=1ms/1,UI:ZeD_ActionBarLayer:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=967|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=8|other=27|top=SUB:ZeD.HintStrip.prompts=4ms/1,UI:ZeD_HintStripHUD:prerender=4ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ActionBarLayer:render=1ms/1,UI:ZeD_Window:prerender=1ms/2,SUB:ZeD_BeltHUD:_drawButton=1ms/6
+hui2 SPIKE|zed|move|t=1044|ms=45|ticks=1|uiUpdate=1|zedList=-|measured=8|other=37|top=UI:ZeD_Window:prerender=3ms/2,ISInventoryPage.update=2ms/2,UI:ZeD_ActionBarLayer:render=1ms/1,SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:update=1ms/5
+hui2 SPIKE|zed|move|t=1078|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=3|other=31|top=UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ActionBarLayer:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|move|t=1112|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=4|other=30|top=UI:ZeD_BeltHUD:prerender=3ms/1,SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_ActionBarLayer:prerender=1ms/1
+hui2 SPIKE|zed|move|t=1159|ms=47|ticks=1|uiUpdate=1|zedList=-|measured=6|other=41|top=ISInventoryPage.update=2ms/2,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ActionBarLayer:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_Watch:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawStrap=1ms/1
+hui2 SPIKE|zed|move|t=1207|ms=48|ticks=1|uiUpdate=0|zedList=-|measured=12|other=36|top=SUB:ZeD.HintStrip.prompts=5ms/1,UI:ZeD_HintStripHUD:prerender=5ms/1,UI:ZeD_ActionBarLayer:render=2ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,UI:WaterMarkUI:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|move|t=1246|ms=39|ticks=1|uiUpdate=0|zedList=-|measured=2|other=37|top=UI:ZeD_ActionBarLayer:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=1286|ms=40|ticks=1|uiUpdate=1|zedList=-|measured=3|other=37|top=UI:ZeD_ActionBarLayer:render=1ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=1343|ms=57|ticks=1|uiUpdate=0|zedList=-|measured=4|other=53|top=UI:ZeD_BeltHUD:prerender=3ms/1,SUB:ZeD_BeltHUD:_drawButton=3ms/6,UI:ZeD_ActionBarLayer:render=1ms/1
+hui2 SPIKE|zed|move|t=1384|ms=41|ticks=1|uiUpdate=0|zedList=-|measured=4|other=37|top=UI:ZeD_ActionBarLayer:render=2ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Watch:prerender=1ms/1
+hui2 SPIKE|zed|move|t=1424|ms=40|ticks=1|uiUpdate=1|zedList=-|measured=7|other=33|top=SUB:ZeD.HintStrip.prompts=3ms/1,UI:ZeD_HintStripHUD:prerender=3ms/1,UI:ZeD_ActionBarLayer:render=1ms/1,UI:ISEquippedItem:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=1468|ms=44|ticks=1|uiUpdate=0|zedList=-|measured=3|other=41|top=UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_ActionBarLayer:render=1ms/1
+hui2 SPIKE|zed|move|t=1533|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=2|other=32|top=UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2,UI:ZeD_ErrorMarker:update=0ms/1
+hui2 SPIKE|zed|move|t=1633|ms=39|ticks=1|uiUpdate=0|zedList=-|measured=8|other=31|top=SUB:ZeD.HintStrip.prompts=3ms/1,UI:ZeD_HintStripHUD:prerender=3ms/1,UI:ZeD_Window:prerender=2ms/2,UI:WaterMarkUI:render=2ms/1,UI:ZeD_ActionBarLayer:render=1ms/1
+hui2 SPIKE|zed|move|t=1690|ms=57|ticks=1|uiUpdate=1|zedList=-|measured=7|other=50|top=UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_Window:prerender=2ms/2,ISInventoryPage.update=1ms/2,UI:ZeD_MessagesToasts:render=1ms/4,UI:ZeD_ActionBarLayer:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|move|t=1741|ms=51|ticks=1|uiUpdate=0|zedList=-|measured=5|other=46|top=UI:ZeD_ActionBarLayer:render=2ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_layoutCached=1ms/1,UI:ZeD_Window:prerender=1ms/2,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|move|t=1780|ms=39|ticks=1|uiUpdate=1|zedList=-|measured=7|other=32|top=ISInventoryPage.update=2ms/2,UI:ZeD_Window:update=1ms/5,UI:ZeD_ActionBarLayer:render=1ms/1,UI:WaterMarkUI:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=1915|ms=43|ticks=1|uiUpdate=1|zedList=-|measured=7|other=36|top=ISInventoryPage.update=2ms/2,UI:ZeD_ActionBarLayer:render=1ms/1,UI:ISEquippedItem:prerender=1ms/1,UI:WaterMarkUI:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=2016|ms=38|ticks=1|uiUpdate=1|zedList=-|measured=6|other=32|top=UI:ZeD_Window:prerender=2ms/2,UI:ZeD_ActionBarLayer:render=2ms/1,ISInventoryPage.update=1ms/2,UI:ZeD_BeltHUD:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6
+hui2 SPIKE|zed|move|t=2051|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=7|other=28|top=UI:ZeD_HintStripHUD:prerender=4ms/1,SUB:ZeD.HintStrip.prompts=2ms/1,UI:ISEquippedItem:prerender=1ms/1,UI:WaterMarkUI:render=1ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=2116|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=5|other=29|top=SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_Window:update=1ms/5,UI:ZeD_ActionBarLayer:render=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=2215|ms=40|ticks=1|uiUpdate=0|zedList=-|measured=5|other=35|top=UI:ZeD_BeltHUD:prerender=3ms/1,SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_ActionBarLayer:render=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=2256|ms=41|ticks=1|uiUpdate=1|zedList=-|measured=6|other=35|top=UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,UI:ZeD_ActionBarLayer:render=1ms/1,UI:WaterMarkUI:render=1ms/1
+hui2 SPIKE|zed|move|t=2294|ms=38|ticks=1|uiUpdate=0|zedList=-|measured=5|other=33|top=UI:ZeD_HintStripHUD:prerender=1ms/1,UI:ZeD_ActionBarLayer:render=1ms/1,UI:ISEquippedItem:prerender=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=2333|ms=39|ticks=1|uiUpdate=0|zedList=-|measured=4|other=35|top=UI:ZeD_HintStripHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=2390|ms=57|ticks=1|uiUpdate=1|zedList=-|measured=5|other=52|top=UI:ZeD_ActionBarLayer:render=2ms/1,UI:ZeD_Window:prerender=2ms/2,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=2426|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=3|other=33|top=UI:ZeD_ActionBarLayer:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=2465|ms=39|ticks=1|uiUpdate=0|zedList=-|measured=8|other=31|top=SUB:ZeD.HintStrip.prompts=4ms/1,UI:ZeD_HintStripHUD:prerender=4ms/1,UI:ZeD_ActionBarLayer:render=1ms/1,UI:WaterMarkUI:prerender=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=2501|ms=36|ticks=1|uiUpdate=1|zedList=-|measured=3|other=33|top=ISInventoryPage.update=1ms/2,UI:ISEquippedItem:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=2539|ms=38|ticks=1|uiUpdate=0|zedList=-|measured=4|other=34|top=UI:ZeD_ActionBarLayer:render=2ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|move|t=2722|ms=42|ticks=1|uiUpdate=1|zedList=-|measured=4|other=38|top=UI:ZeD_ActionBarLayer:render=1ms/1,UI:ISEquippedItem:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=2765|ms=43|ticks=1|uiUpdate=0|zedList=-|measured=4|other=39|top=UI:ZeD_ActionBarLayer:render=1ms/1,UI:WaterMarkUI:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_ErrorNotice:prerender=1ms/1
+hui2 SPIKE|zed|move|t=2830|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=4|other=30|top=ISInventoryPage.updateContainerHighlight=1ms/2,ISInventoryPage.update=1ms/2,UI:ZeD_Window:update=1ms/5,UI:ZeD_ActionBarLayer:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=2895|ms=38|ticks=1|uiUpdate=0|zedList=-|measured=8|other=30|top=SUB:ZeD.HintStrip.prompts=4ms/1,UI:ZeD_HintStripHUD:prerender=4ms/1,UI:ZeD_ActionBarLayer:render=1ms/1,UI:WaterMarkUI:render=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_MessagesToasts:prerender=1ms/4
+hui2 SPIKE|zed|move|t=2932|ms=37|ticks=1|uiUpdate=1|zedList=-|measured=5|other=32|top=UI:ZeD_BeltHUD:prerender=2ms/1,ISInventoryPage.update=1ms/2,SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_Window:prerender=1ms/2,UI:WaterMarkUI:prerender=1ms/1
+hui2 SPIKE|zed|move|t=2971|ms=39|ticks=1|uiUpdate=0|zedList=-|measured=4|other=35|top=UI:ZeD_ActionBarLayer:render=2ms/1,SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=3005|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=5|other=29|top=UI:ZeD_ActionBarLayer:render=2ms/1,UI:ZeD_Window:prerender=2ms/2,SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=3168|ms=38|ticks=1|uiUpdate=1|zedList=-|measured=5|other=33|top=ISInventoryPage.update=2ms/2,UI:ZeD_ActionBarLayer:prerender=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,UI:ZeD_Window:prerender=1ms/2
+hui2 SPIKE|zed|move|t=3234|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=4|other=30|top=UI:ZeD_ActionBarLayer:render=2ms/1,UI:ISEquippedItem:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=3312|ms=45|ticks=1|uiUpdate=0|zedList=-|measured=8|other=37|top=SUB:ZeD.HintStrip.prompts=3ms/1,UI:ZeD_HintStripHUD:prerender=3ms/1,UI:ZeD_ActionBarLayer:prerender=2ms/1,UI:ZeD_Window:prerender=2ms/2,SUB:ZeD_BeltHUD:_drawStrap=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=3348|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=3|other=33|top=UI:ZeD_MoodleNote:render=1ms/1,UI:ZeD_ActionBarLayer:render=1ms/1,UI:ZeD_Watch:prerender=1ms/1
+hui2 SPIKE|zed|move|t=3397|ms=49|ticks=1|uiUpdate=1|zedList=-|measured=7|other=42|top=ISInventoryPage.update=2ms/2,UI:ISEquippedItem:prerender=2ms/1,ISInventoryPage.updateContainerHighlight=1ms/2,UI:ZeD_Window:prerender=1ms/2,SUB:ZeD_BeltHUD:_drawButton=1ms/6,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|move|t=3436|ms=39|ticks=1|uiUpdate=0|zedList=-|measured=2|other=37|top=UI:ZeD_ActionBarLayer:render=1ms/1,SUB:ZeD_BeltHUD:_layoutCached=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SCENE|zed|move|secs=40|frames=1114|avgMs=35.9|p50=33|p95=54|p99=66|worst=87|over33=544|over50=86
+hui2 LONGEST|zed|move|74,76,85,86,87
+hui2 BEAT|zed|move|spikes=544|withUIUpdate=242 (frames with one: 30%)|beat100=0.04|beat500=0.02|beat1000=0.03|gaps=87,72,53,40,40,45,44,46,52,49,51,35,36,71,40
+hui2 PIECE|zed|move|UI:ZeD_BeltHUD:prerender|ms/s=34.24|calls/s=27.8|ms/call=1.23
+hui2 PIECE|zed|move|UI:ZeD_ActionBarLayer:render|ms/s=29.22|calls/s=27.8|ms/call=1.05
+hui2 PIECE|zed|move|UI:ZeD_Window:prerender|ms/s=19.42|calls/s=55.6|ms/call=0.35
+hui2 PIECE|zed|move|UI:ZeD_HintStripHUD:prerender|ms/s=16.90|calls/s=27.8|ms/call=0.61
+hui2 PIECE|zed|move|SUB:ZeD.HintStrip.prompts|ms/s=15.95|calls/s=27.8|ms/call=0.57
+hui2 PIECE|zed|move|SUB:ZeD_BeltHUD:_drawBox|ms/s=13.85|calls/s=194.6|ms/call=0.07
+hui2 PIECE|zed|move|ISInventoryPage.update|ms/s=7.79|calls/s=16.9|ms/call=0.46
+hui2 PIECE|zed|move|UI:ZeD_ActionBarLayer:prerender|ms/s=6.81|calls/s=27.8|ms/call=0.25
+hui2 PIECE|zed|move|SUB:ZeD_BeltHUD:_drawButton|ms/s=5.42|calls/s=166.8|ms/call=0.03
+hui2 PIECE|zed|move|UI:ZeD_Window:update|ms/s=4.74|calls/s=42.3|ms/call=0.11
+hui2 PIECE|zed|move|UI:WaterMarkUI:render|ms/s=4.04|calls/s=27.8|ms/call=0.15
+hui2 PIECE|zed|move|UI:ISEquippedItem:prerender|ms/s=3.42|calls/s=27.8|ms/call=0.12
+hui2 PIECE|zed|move|SUB:ZeD_BeltHUD:_drawStrap|ms/s=3.07|calls/s=27.8|ms/call=0.11
+hui2 PIECE|zed|move|UI:ZeD_Watch:prerender|ms/s=2.25|calls/s=27.8|ms/call=0.08
+hui2 PIECE|zed|move|UI:ZeD_ErrorNotice:prerender|ms/s=1.85|calls/s=27.8|ms/call=0.07
+hui2 PIECE|zed|move|SUB:ZeD.Belt.slots|ms/s=1.62|calls/s=27.8|ms/call=0.06
+hui2 PIECE|zed|move|SUB:ZeD_BeltHUD:_layoutCached|ms/s=1.60|calls/s=27.8|ms/call=0.06
+hui2 PIECE|zed|move|UI:ZeD_MoodleNote:render|ms/s=1.30|calls/s=27.8|ms/call=0.05
+hui2 PIECE|zed|move|SUB:ZeD_BeltHUD:_drawBuckle|ms/s=0.45|calls/s=27.8|ms/call=0.02
+hui2 PIECE|zed|move|SUB:ZeD_BeltHUD:_tooltip|ms/s=0.17|calls/s=27.8|ms/call=0.01
+hui2 PIECE|zed|move|SUB:ZeD.HintStrip.teach|ms/s=0.07|calls/s=27.8|ms/call=0.00
+hui2 CALLER|zed|move|ISInventoryPage.updateContainerHighlight|x30|game:client/ISUI/ISInventoryPage.lua:490
+hui2 CALLER|zed|move|ISInventoryPage.refreshBackpacks|x1|game:client/ISUI/ISInventoryPage.lua:503
+hui2 CALLER|zed|move|ISInventoryPane.refreshContainer|x1|game:client/ISUI/ISInventoryPage.lua:1897 < game:client/ISUI/ISInventoryPage.lua:503
+hui2 CALLS|zed|move|ISInventoryPage.updateContainerHighlight|678 in 40 s
+hui2 CALLS|zed|move|ISInventoryPage.refreshBackpacks|1 in 40 s
+hui2 CALLS|zed|move|ISInventoryPane.refreshContainer|1 in 40 s
+hui2 NOTE move: 17 batches of up to 12 things moved
+hui2 SPIKE|zed|turn1|t=1816|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=5|other=29|top=SUB:ZeD.HintStrip.prompts=2ms/1,UI:ZeD_HintStripHUD:prerender=2ms/1,ISInventoryPage.update=1ms/2,UI:ISEquippedItem:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|turn1|t=2166|ms=42|ticks=1|uiUpdate=1|zedList=-|measured=5|other=37|top=SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,ISInventoryPage.update=1ms/2,UI:WaterMarkUI:render=1ms/1,UI:ZeD_MoodleLayer:prerender=1ms/1
+hui2 SPIKE|zed|turn1|t=2254|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=5|other=29|top=SUB:ZeD.HintStrip.prompts=4ms/1,UI:ZeD_HintStripHUD:prerender=4ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|turn1|t=14630|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=10|other=24|top=SUB:ZeD.HintStrip.prompts=5ms/1,UI:ZeD_HintStripHUD:prerender=5ms/1,UI:ISEquippedItem:prerender=4ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SCENE|zed|turn1|secs=15|frames=702|avgMs=21.4|p50=21|p95=28|p99=33|worst=42|over33=4|over50=0
+hui2 LONGEST|zed|turn1|33,34,34,34,42
+hui2 BEAT|zed|turn1|spikes=4|withUIUpdate=3 (frames with one: 20%)|beat100=0.36|beat500=0.62|beat1000=0.07|gaps=350,88,12376
+hui2 PIECE|zed|turn1|UI:ZeD_BeltHUD:prerender|ms/s=60.46|calls/s=46.7|ms/call=1.29
+hui2 PIECE|zed|turn1|SUB:ZeD_BeltHUD:_drawBox|ms/s=24.77|calls/s=327.2|ms/call=0.08
+hui2 PIECE|zed|turn1|UI:ZeD_HintStripHUD:prerender|ms/s=17.65|calls/s=46.7|ms/call=0.38
+hui2 PIECE|zed|turn1|SUB:ZeD.HintStrip.prompts|ms/s=15.85|calls/s=46.7|ms/call=0.34
+hui2 PIECE|zed|turn1|UI:WaterMarkUI:render|ms/s=8.92|calls/s=46.7|ms/call=0.19
+hui2 PIECE|zed|turn1|SUB:ZeD_BeltHUD:_drawButton|ms/s=8.06|calls/s=280.5|ms/call=0.03
+hui2 PIECE|zed|turn1|UI:ISEquippedItem:prerender|ms/s=6.79|calls/s=46.7|ms/call=0.15
+hui2 PIECE|zed|turn1|ISInventoryPage.update|ms/s=6.66|calls/s=18.2|ms/call=0.36
+hui2 PIECE|zed|turn1|SUB:ZeD_BeltHUD:_drawStrap|ms/s=5.59|calls/s=46.7|ms/call=0.12
+hui2 PIECE|zed|turn1|UI:ZeD_Watch:prerender|ms/s=3.80|calls/s=46.7|ms/call=0.08
+hui2 PIECE|zed|turn1|SUB:ZeD.Belt.slots|ms/s=2.86|calls/s=46.7|ms/call=0.06
+hui2 PIECE|zed|turn1|UI:ZeD_ErrorNotice:prerender|ms/s=2.66|calls/s=46.7|ms/call=0.06
+hui2 PIECE|zed|turn1|SUB:ZeD_BeltHUD:_layoutCached|ms/s=2.46|calls/s=46.7|ms/call=0.05
+hui2 PIECE|zed|turn1|UI:ZeD_ActionBarLayer:prerender|ms/s=2.46|calls/s=46.7|ms/call=0.05
+hui2 PIECE|zed|turn1|UI:ZeD_MoodleLayer:prerender|ms/s=2.33|calls/s=46.7|ms/call=0.05
+hui2 PIECE|zed|turn1|UI:ZeD_MoodleNote:render|ms/s=1.60|calls/s=46.7|ms/call=0.03
+hui2 PIECE|zed|turn1|UI:ISEquippedItem:render|ms/s=1.53|calls/s=46.7|ms/call=0.03
+hui2 PIECE|zed|turn1|UI:ZeD_Window:update|ms/s=1.27|calls/s=27.4|ms/call=0.05
+hui2 PIECE|zed|turn1|SUB:ZeD_BeltHUD:_drawBuckle|ms/s=0.73|calls/s=46.7|ms/call=0.02
+hui2 PIECE|zed|turn1|SUB:ZeD_BeltHUD:_tooltip|ms/s=0.33|calls/s=46.7|ms/call=0.01
+hui2 PIECE|zed|turn1|SUB:ZeD.HintStrip.teach|ms/s=0.07|calls/s=46.7|ms/call=0.00
+hui2 CALLER|zed|turn1|ISInventoryPage.updateContainerHighlight|x13|game:client/ISUI/ISInventoryPage.lua:490
+hui2 CALLS|zed|turn1|ISInventoryPage.updateContainerHighlight|274 in 15 s
+hui2 SPIKE|game|turn2|t=3963|ms=42|ticks=1|uiUpdate=0|zedList=-|measured=1|other=41|top=UI:WaterMarkUI:render=1ms/1,SUB:ZeD.HintStrip.prompts=0ms/1,UI:ZeD_HintStripHUD:prerender=0ms/1
+hui2 SPIKE|game|turn2|t=4020|ms=57|ticks=1|uiUpdate=1|zedList=-|measured=3|other=54|top=ISInventoryPage.update=1ms/2,UI:ISEquippedItem:prerender=1ms/1,UI:WaterMarkUI:render=1ms/1
+hui2 SPIKE|game|turn2|t=4113|ms=36|ticks=1|uiUpdate=1|zedList=-|measured=3|other=33|top=ISInventoryPage.update=2ms/2,UI:WaterMarkUI:render=1ms/1,UI:ZeD_ErrorMarker:update=0ms/1
+hui2 SPIKE|game|turn2|t=7853|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=2|other=32|top=ISInventoryPage.update=2ms/2,UI:ZeD_ErrorMarker:update=0ms/1,UI:ZeD_HintStripHUD:update=0ms/1
+hui2 SPIKE|game|turn2|t=12131|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=0|other=36|top=SUB:ZeD.HintStrip.prompts=0ms/1,SUB:ZeD.HintStrip.teach=0ms/1,UI:ZeD_HintStripHUD:prerender=0ms/1
+hui2 SCENE|game|turn2|secs=15|frames=741|avgMs=20.2|p50=19|p95=28|p99=33|worst=57|over33=5|over50=1
+hui2 LONGEST|game|turn2|34,36,36,42,57
+hui2 BEAT|game|turn2|spikes=5|withUIUpdate=3 (frames with one: 18%)|beat100=0.40|beat500=0.37|beat1000=0.81|gaps=57,93,3740,4278
+hui2 PIECE|game|turn2|UI:WaterMarkUI:render|ms/s=10.38|calls/s=49.1|ms/call=0.21
+hui2 PIECE|game|turn2|ISInventoryPage.update|ms/s=7.99|calls/s=18.2|ms/call=0.44
+hui2 PIECE|game|turn2|UI:ISEquippedItem:prerender|ms/s=3.33|calls/s=49.1|ms/call=0.07
+hui2 PIECE|game|turn2|ISInventoryPane.update|ms/s=2.20|calls/s=18.2|ms/call=0.12
+hui2 PIECE|game|turn2|UI:ISEquippedItem:render|ms/s=1.66|calls/s=49.1|ms/call=0.03
+hui2 PIECE|game|turn2|UI:ZeD_HintStripHUD:prerender|ms/s=1.33|calls/s=49.1|ms/call=0.03
+hui2 PIECE|game|turn2|UI:ZeD_Window:update|ms/s=1.07|calls/s=27.4|ms/call=0.04
+hui2 PIECE|game|turn2|ISInventoryPage.updateContainerHighlight|ms/s=0.93|calls/s=18.2|ms/call=0.05
+hui2 PIECE|game|turn2|UI:ISHotbar:update|ms/s=0.80|calls/s=9.1|ms/call=0.09
+hui2 PIECE|game|turn2|UI:ZeD_MessagesToasts:prerender|ms/s=0.80|calls/s=196.5|ms/call=0.00
+hui2 PIECE|game|turn2|UI:ZeD_HintStripHUD:render|ms/s=0.80|calls/s=49.1|ms/call=0.02
+hui2 PIECE|game|turn2|UI:WaterMarkUI:prerender|ms/s=0.67|calls/s=49.1|ms/call=0.01
+hui2 PIECE|game|turn2|UI:ISButtonPrompt:prerender|ms/s=0.47|calls/s=49.1|ms/call=0.01
+hui2 PIECE|game|turn2|SUB:ZeD.HintStrip.prompts|ms/s=0.33|calls/s=49.1|ms/call=0.01
+hui2 PIECE|game|turn2|UI:ISButtonPrompt:render|ms/s=0.13|calls/s=49.1|ms/call=0.00
+hui2 PIECE|game|turn2|UI:ZeD_MessagesToasts:render|ms/s=0.13|calls/s=196.5|ms/call=0.00
+hui2 PIECE|game|turn2|SUB:ZeD.HintStrip.teach|ms/s=0.07|calls/s=49.1|ms/call=0.00
+hui2 PIECE|game|turn2|UI:ZeD_PausedNoticeBox:update|ms/s=0.07|calls/s=9.1|ms/call=0.01
+hui2 CALLER|game|turn2|ISInventoryPage.updateContainerHighlight|x14|game:client/ISUI/ISInventoryPage.lua:490
+hui2 CALLS|game|turn2|ISInventoryPage.updateContainerHighlight|276 in 15 s
+hui2 SPIKE|zed|turn3|t=677|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=2|other=33|top=UI:ISEquippedItem:prerender=1ms/1,UI:ZeD_BeltHUD:prerender=1ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|turn3|t=866|ms=37|ticks=1|uiUpdate=0|zedList=-|measured=7|other=30|top=SUB:ZeD.HintStrip.prompts=5ms/1,UI:ZeD_HintStripHUD:prerender=5ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD.Belt.slots=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|turn3|t=964|ms=36|ticks=1|uiUpdate=1|zedList=-|measured=4|other=32|top=ISInventoryPage.update=1ms/2,UI:ZeD_Window:update=1ms/3,UI:ISEquippedItem:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|turn3|t=998|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=4|other=30|top=UI:ZeD_HintStripHUD:prerender=2ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6
+hui2 SPIKE|zed|turn3|t=2975|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=6|other=28|top=SUB:ZeD.HintStrip.prompts=3ms/1,UI:ZeD_HintStripHUD:prerender=3ms/1,UI:ZeD_BeltHUD:prerender=3ms/1,SUB:ZeD_BeltHUD:_drawButton=2ms/6,SUB:ZeD_BeltHUD:_layoutCached=1ms/1
+hui2 SPIKE|zed|turn3|t=3203|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=7|other=28|top=SUB:ZeD.HintStrip.prompts=5ms/1,UI:ZeD_HintStripHUD:prerender=5ms/1,UI:ISEquippedItem:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|turn3|t=4896|ms=40|ticks=1|uiUpdate=1|zedList=-|measured=7|other=33|top=UI:ZeD_HintStripHUD:prerender=4ms/1,SUB:ZeD.HintStrip.prompts=3ms/1,ISInventoryPage.update=1ms/2,UI:WaterMarkUI:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|turn3|t=5005|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=4|other=30|top=SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,ISInventoryPage.update=1ms/2,UI:ZeD_ErrorNotice:prerender=1ms/1
+hui2 SPIKE|zed|turn3|t=5040|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=3|other=32|top=UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_HintStripHUD:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,SUB:ZeD_BeltHUD:_drawButton=1ms/6
+hui2 SPIKE|zed|turn3|t=7421|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=7|other=29|top=SUB:ZeD.HintStrip.prompts=4ms/1,UI:ZeD_HintStripHUD:prerender=4ms/1,SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ErrorNotice:prerender=1ms/1
+hui2 SPIKE|zed|turn3|t=7489|ms=40|ticks=1|uiUpdate=1|zedList=-|measured=4|other=36|top=ISInventoryPage.update=2ms/2,UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD_BeltHUD:_drawBuckle=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|turn3|t=11427|ms=40|ticks=1|uiUpdate=1|zedList=-|measured=11|other=29|top=UI:ZeD_HintStripHUD:prerender=5ms/1,SUB:ZeD.HintStrip.prompts=5ms/1,UI:ZeD_BeltHUD:prerender=3ms/1,ISInventoryPage.update=2ms/2,SUB:ZeD_BeltHUD:_drawButton=1ms/6,UI:ISButtonPrompt:prerender=1ms/1
+hui2 SPIKE|zed|turn3|t=11517|ms=39|ticks=1|uiUpdate=0|zedList=-|measured=4|other=35|top=UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ActionBarLayer:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:WaterMarkUI:prerender=1ms/1
+hui2 SPIKE|zed|turn3|t=11557|ms=40|ticks=1|uiUpdate=1|zedList=-|measured=5|other=35|top=ISInventoryPage.update=2ms/2,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_ActionBarLayer:prerender=1ms/1
+hui2 SPIKE|zed|turn3|t=11817|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=4|other=32|top=UI:ZeD_BeltHUD:prerender=4ms/1,SUB:ZeD.Belt.slots=2ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|turn3|t=12336|ms=37|ticks=1|uiUpdate=1|zedList=-|measured=8|other=29|top=UI:ZeD_BeltHUD:prerender=5ms/1,ISInventoryPage.update=2ms/2,SUB:ZeD.Belt.slots=2ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_Window:update=1ms/3
+hui2 SPIKE|zed|turn3|t=12372|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=3|other=33|top=UI:ZeD_BeltHUD:prerender=2ms/1,UI:ISEquippedItem:prerender=1ms/1,UI:ZeD_ActionBarLayer:prerender=0ms/1
+hui2 SCENE|zed|turn3|secs=15|frames=662|avgMs=22.7|p50=22|p95=31|p99=36|worst=40|over33=17|over50=0
+hui2 LONGEST|zed|turn3|39,40,40,40,40
+hui2 BEAT|zed|turn3|spikes=17|withUIUpdate=7 (frames with one: 20%)|beat100=0.13|beat500=0.44|beat1000=0.04|gaps=189,98,34,1977,228,1693,109,35,2381,68,3938,90,40,260,519
+hui2 PIECE|zed|turn3|UI:ZeD_BeltHUD:prerender|ms/s=63.18|calls/s=44.1|ms/call=1.43
+hui2 PIECE|zed|turn3|SUB:ZeD_BeltHUD:_drawBox|ms/s=25.70|calls/s=308.5|ms/call=0.08
+hui2 PIECE|zed|turn3|UI:ZeD_HintStripHUD:prerender|ms/s=18.57|calls/s=44.1|ms/call=0.42
+hui2 PIECE|zed|turn3|SUB:ZeD.HintStrip.prompts|ms/s=16.78|calls/s=44.1|ms/call=0.38
+hui2 PIECE|zed|turn3|SUB:ZeD_BeltHUD:_drawButton|ms/s=9.19|calls/s=264.4|ms/call=0.03
+hui2 PIECE|zed|turn3|ISInventoryPage.update|ms/s=8.39|calls/s=18.0|ms/call=0.47
+hui2 PIECE|zed|turn3|UI:WaterMarkUI:render|ms/s=7.99|calls/s=44.1|ms/call=0.18
+hui2 PIECE|zed|turn3|SUB:ZeD_BeltHUD:_drawStrap|ms/s=5.26|calls/s=44.1|ms/call=0.12
+hui2 PIECE|zed|turn3|UI:ISEquippedItem:prerender|ms/s=4.46|calls/s=44.1|ms/call=0.10
+hui2 PIECE|zed|turn3|UI:ZeD_ErrorNotice:prerender|ms/s=4.33|calls/s=44.1|ms/call=0.10
+hui2 PIECE|zed|turn3|UI:ZeD_Watch:prerender|ms/s=4.26|calls/s=44.1|ms/call=0.10
+hui2 PIECE|zed|turn3|SUB:ZeD_BeltHUD:_layoutCached|ms/s=3.40|calls/s=44.1|ms/call=0.08
+hui2 PIECE|zed|turn3|SUB:ZeD.Belt.slots|ms/s=2.73|calls/s=44.1|ms/call=0.06
+hui2 PIECE|zed|turn3|UI:ZeD_MoodleNote:render|ms/s=2.33|calls/s=44.1|ms/call=0.05
+hui2 PIECE|zed|turn3|UI:ZeD_ActionBarLayer:prerender|ms/s=1.60|calls/s=44.1|ms/call=0.04
+hui2 PIECE|zed|turn3|ISInventoryPane.update|ms/s=1.46|calls/s=18.0|ms/call=0.08
+hui2 PIECE|zed|turn3|SUB:ZeD_BeltHUD:_drawBuckle|ms/s=1.26|calls/s=44.1|ms/call=0.03
+hui2 PIECE|zed|turn3|UI:ISEquippedItem:render|ms/s=1.20|calls/s=44.1|ms/call=0.03
+hui2 PIECE|zed|turn3|SUB:ZeD_BeltHUD:_tooltip|ms/s=0.60|calls/s=44.1|ms/call=0.01
+hui2 PIECE|zed|turn3|SUB:ZeD.HintStrip.teach|ms/s=0.00|calls/s=44.1|ms/call=0.00
+hui2 CALLER|zed|turn3|ISInventoryPage.updateContainerHighlight|x13|game:client/ISUI/ISInventoryPage.lua:490
+hui2 CALLS|zed|turn3|ISInventoryPage.updateContainerHighlight|272 in 15 s
+hui2 SPIKE|game|turn4|t=530|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=1|other=33|top=UI:ZeD_Window:update=1ms/3,UI:ZeD_ErrorMarker:update=0ms/1,UI:ZeD_HintStripHUD:update=0ms/1
+hui2 SPIKE|game|turn4|t=1116|ms=38|ticks=1|uiUpdate=0|zedList=-|measured=0|other=38|top=SUB:ZeD.HintStrip.prompts=0ms/1,SUB:ZeD.HintStrip.teach=0ms/1,UI:ZeD_HintStripHUD:prerender=0ms/1
+hui2 SPIKE|game|turn4|t=1151|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=0|other=35|top=SUB:ZeD.HintStrip.prompts=0ms/1,SUB:ZeD.HintStrip.teach=0ms/1,UI:ZeD_HintStripHUD:prerender=0ms/1
+hui2 SPIKE|game|turn4|t=2905|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=2|other=33|top=SUB:ZeD.HintStrip.prompts=1ms/1,UI:ZeD_HintStripHUD:prerender=1ms/1,UI:WaterMarkUI:render=1ms/1
+hui2 SPIKE|game|turn4|t=4425|ms=36|ticks=1|uiUpdate=0|zedList=-|measured=0|other=36|top=SUB:ZeD.HintStrip.prompts=0ms/1,SUB:ZeD.HintStrip.teach=0ms/1,UI:ZeD_HintStripHUD:prerender=0ms/1
+hui2 SCENE|game|turn4|secs=15|frames=780|avgMs=19.2|p50=18|p95=25|p99=30|worst=38|over33=5|over50=0
+hui2 LONGEST|game|turn4|34,35,35,36,38
+hui2 BEAT|game|turn4|spikes=5|withUIUpdate=1 (frames with one: 18%)|beat100=0.61|beat500=0.35|beat1000=0.24|gaps=586,35,1754,1520
+hui2 PIECE|game|turn4|UI:WaterMarkUI:render|ms/s=8.46|calls/s=51.0|ms/call=0.17
+hui2 PIECE|game|turn4|ISInventoryPage.update|ms/s=8.39|calls/s=18.2|ms/call=0.46
+hui2 PIECE|game|turn4|UI:ISEquippedItem:prerender|ms/s=4.33|calls/s=51.0|ms/call=0.08
+hui2 PIECE|game|turn4|UI:ZeD_HintStripHUD:prerender|ms/s=3.00|calls/s=51.0|ms/call=0.06
+hui2 PIECE|game|turn4|UI:ISEquippedItem:render|ms/s=2.73|calls/s=51.0|ms/call=0.05
+hui2 PIECE|game|turn4|ISInventoryPane.update|ms/s=1.86|calls/s=18.2|ms/call=0.10
+hui2 PIECE|game|turn4|UI:ZeD_Window:update|ms/s=1.07|calls/s=27.4|ms/call=0.04
+hui2 PIECE|game|turn4|UI:ISHotbar:update|ms/s=1.00|calls/s=9.1|ms/call=0.11
+hui2 PIECE|game|turn4|UI:ISButtonPrompt:prerender|ms/s=0.93|calls/s=51.0|ms/call=0.02
+hui2 PIECE|game|turn4|ISInventoryPage.updateContainerHighlight|ms/s=0.87|calls/s=18.2|ms/call=0.05
+hui2 PIECE|game|turn4|UI:ZeD_MessagesToasts:prerender|ms/s=0.60|calls/s=204.0|ms/call=0.00
+hui2 PIECE|game|turn4|UI:ZeD_HintStripHUD:render|ms/s=0.47|calls/s=51.0|ms/call=0.01
+hui2 PIECE|game|turn4|UI:WaterMarkUI:prerender|ms/s=0.33|calls/s=51.0|ms/call=0.01
+hui2 PIECE|game|turn4|SUB:ZeD.HintStrip.prompts|ms/s=0.27|calls/s=51.0|ms/call=0.01
+hui2 PIECE|game|turn4|UI:MainScreen:update|ms/s=0.20|calls/s=9.1|ms/call=0.02
+hui2 PIECE|game|turn4|UI:ISButtonPrompt:render|ms/s=0.13|calls/s=51.0|ms/call=0.00
+hui2 PIECE|game|turn4|ISInventoryPane.updateTooltip|ms/s=0.13|calls/s=18.2|ms/call=0.01
+hui2 PIECE|game|turn4|SUB:ZeD.HintStrip.teach|ms/s=0.13|calls/s=51.0|ms/call=0.00
+hui2 CALLER|game|turn4|ISInventoryPage.updateContainerHighlight|x13|game:client/ISUI/ISInventoryPage.lua:490
+hui2 CALLS|game|turn4|ISInventoryPage.updateContainerHighlight|274 in 15 s
+hui2 SPIKE|zed|turn5|t=1968|ms=37|ticks=1|uiUpdate=0|zedList=-|measured=2|other=35|top=UI:ISEquippedItem:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawButton=1ms/6,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SPIKE|zed|turn5|t=2030|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=2|other=32|top=SUB:ZeD_BeltHUD:_drawBox=2ms/7,UI:ZeD_BeltHUD:prerender=2ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|turn5|t=5213|ms=34|ticks=1|uiUpdate=1|zedList=-|measured=8|other=26|top=ISInventoryPage.update=2ms/2,UI:ZeD_HintStripHUD:prerender=2ms/1,UI:ZeD_BeltHUD:prerender=2ms/1,UI:ZeD_Window:update=1ms/3,UI:ZeD_ErrorNotice:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7
+hui2 SPIKE|zed|turn5|t=5564|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=9|other=26|top=SUB:ZeD.HintStrip.prompts=5ms/1,UI:ZeD_HintStripHUD:prerender=5ms/1,UI:ZeD_BeltHUD:prerender=4ms/1,SUB:ZeD_BeltHUD:_tooltip=3ms/1
+hui2 SPIKE|zed|turn5|t=5815|ms=34|ticks=1|uiUpdate=0|zedList=-|measured=3|other=31|top=UI:ZeD_BeltHUD:prerender=2ms/1,UI:ISEquippedItem:prerender=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,SUB:ZeD_BeltHUD:_drawStrap=1ms/1
+hui2 SPIKE|zed|turn5|t=10349|ms=64|ticks=1|uiUpdate=0|zedList=-|measured=1|other=63|top=UI:ZeD_Watch:prerender=1ms/1,UI:ZeD_ActionBarLayer:prerender=0ms/1,SUB:ZeD.HintStrip.prompts=0ms/1
+hui2 SPIKE|zed|turn5|t=11345|ms=36|ticks=1|uiUpdate=1|zedList=-|measured=2|other=34|top=UI:ZeD_HintStripHUD:render=1ms/1,SUB:ZeD_BeltHUD:_drawBox=1ms/7,UI:ZeD_BeltHUD:prerender=1ms/1
+hui2 SCENE|zed|turn5|secs=15|frames=699|avgMs=21.5|p50=21|p95=29|p99=33|worst=64|over33=7|over50=1
+hui2 LONGEST|zed|turn5|34,35,36,37,64
+hui2 BEAT|zed|turn5|spikes=7|withUIUpdate=2 (frames with one: 20%)|beat100=0.34|beat500=0.21|beat1000=0.20|gaps=62,3183,351,251,4534,996
+hui2 PIECE|zed|turn5|UI:ZeD_BeltHUD:prerender|ms/s=63.12|calls/s=46.4|ms/call=1.36
+hui2 PIECE|zed|turn5|SUB:ZeD_BeltHUD:_drawBox|ms/s=26.54|calls/s=325.0|ms/call=0.08
+hui2 PIECE|zed|turn5|UI:ZeD_HintStripHUD:prerender|ms/s=17.96|calls/s=46.4|ms/call=0.39
+hui2 PIECE|zed|turn5|SUB:ZeD.HintStrip.prompts|ms/s=16.43|calls/s=46.4|ms/call=0.35
+hui2 PIECE|zed|turn5|SUB:ZeD_BeltHUD:_drawButton|ms/s=8.05|calls/s=278.6|ms/call=0.03
+hui2 PIECE|zed|turn5|ISInventoryPage.update|ms/s=7.98|calls/s=18.2|ms/call=0.44
+hui2 PIECE|zed|turn5|UI:WaterMarkUI:render|ms/s=6.85|calls/s=46.4|ms/call=0.15
+hui2 PIECE|zed|turn5|UI:ISEquippedItem:prerender|ms/s=6.05|calls/s=46.4|ms/call=0.13
+hui2 PIECE|zed|turn5|SUB:ZeD_BeltHUD:_drawStrap|ms/s=5.52|calls/s=46.4|ms/call=0.12
+hui2 PIECE|zed|turn5|UI:ZeD_Watch:prerender|ms/s=4.86|calls/s=46.4|ms/call=0.10
+hui2 PIECE|zed|turn5|UI:ZeD_ErrorNotice:prerender|ms/s=3.99|calls/s=46.4|ms/call=0.09
+hui2 PIECE|zed|turn5|SUB:ZeD_BeltHUD:_layoutCached|ms/s=3.26|calls/s=46.4|ms/call=0.07
+hui2 PIECE|zed|turn5|UI:ZeD_ActionBarLayer:prerender|ms/s=3.19|calls/s=46.4|ms/call=0.07
+hui2 PIECE|zed|turn5|UI:ZeD_MoodleLayer:prerender|ms/s=2.53|calls/s=46.4|ms/call=0.05
+hui2 PIECE|zed|turn5|SUB:ZeD.Belt.slots|ms/s=2.33|calls/s=46.4|ms/call=0.05
+hui2 PIECE|zed|turn5|UI:ISEquippedItem:render|ms/s=2.13|calls/s=46.4|ms/call=0.05
+hui2 PIECE|zed|turn5|UI:ZeD_MoodleNote:render|ms/s=1.73|calls/s=46.4|ms/call=0.04
+hui2 PIECE|zed|turn5|UI:ZeD_HintStripHUD:render|ms/s=1.60|calls/s=46.4|ms/call=0.03
+hui2 PIECE|zed|turn5|SUB:ZeD_BeltHUD:_tooltip|ms/s=0.60|calls/s=46.4|ms/call=0.01
+hui2 PIECE|zed|turn5|SUB:ZeD_BeltHUD:_drawBuckle|ms/s=0.53|calls/s=46.4|ms/call=0.01
+hui2 PIECE|zed|turn5|SUB:ZeD.HintStrip.teach|ms/s=0.13|calls/s=46.4|ms/call=0.00
+hui2 CALLER|zed|turn5|ISInventoryPage.updateContainerHighlight|x13|game:client/ISUI/ISInventoryPage.lua:490
+hui2 CALLS|zed|turn5|ISInventoryPage.updateContainerHighlight|274 in 15 s
+hui2 SPIKE|game|turn6|t=58|ms=36|ticks=1|uiUpdate=1|zedList=-|measured=2|other=34|top=ISInventoryPage.update=2ms/2,UI:ZeD_ErrorMarker:update=0ms/1,UI:ZeD_HintStripHUD:update=0ms/1
+hui2 SPIKE|game|turn6|t=5549|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=0|other=35|top=SUB:ZeD.HintStrip.prompts=0ms/1,SUB:ZeD.HintStrip.teach=0ms/1,UI:ZeD_HintStripHUD:prerender=0ms/1
+hui2 SPIKE|game|turn6|t=9287|ms=35|ticks=1|uiUpdate=0|zedList=-|measured=1|other=34|top=UI:ISButtonPrompt:prerender=1ms/1,SUB:ZeD.HintStrip.prompts=0ms/1,UI:ZeD_HintStripHUD:prerender=0ms/1
+hui2 SCENE|game|turn6|secs=15|frames=783|avgMs=19.2|p50=18|p95=26|p99=31|worst=36|over33=3|over50=0
+hui2 LONGEST|game|turn6|32,33,35,35,36
+hui2 BEAT|game|turn6|spikes=3|withUIUpdate=1 (frames with one: 18%)|beat100=0.55|beat500=0.35|beat1000=0.35|gaps=5491,3738
+hui2 PIECE|game|turn6|ISInventoryPage.update|ms/s=8.52|calls/s=18.4|ms/call=0.46
+hui2 PIECE|game|turn6|UI:WaterMarkUI:render|ms/s=7.12|calls/s=51.1|ms/call=0.14
+hui2 PIECE|game|turn6|UI:ISEquippedItem:prerender|ms/s=3.53|calls/s=51.1|ms/call=0.07
+hui2 PIECE|game|turn6|UI:ZeD_HintStripHUD:prerender|ms/s=3.33|calls/s=51.1|ms/call=0.07
+hui2 PIECE|game|turn6|UI:ISEquippedItem:render|ms/s=1.80|calls/s=51.1|ms/call=0.04
+hui2 PIECE|game|turn6|ISInventoryPane.update|ms/s=1.53|calls/s=18.4|ms/call=0.08
+hui2 PIECE|game|turn6|UI:ZeD_Window:update|ms/s=1.13|calls/s=27.6|ms/call=0.04
+hui2 PIECE|game|turn6|ISInventoryPage.updateContainerHighlight|ms/s=0.87|calls/s=18.4|ms/call=0.05
+hui2 PIECE|game|turn6|UI:ZeD_MessagesToasts:prerender|ms/s=0.80|calls/s=204.4|ms/call=0.00
+hui2 PIECE|game|turn6|UI:ISHotbar:update|ms/s=0.80|calls/s=9.2|ms/call=0.09
+hui2 PIECE|game|turn6|UI:WaterMarkUI:prerender|ms/s=0.80|calls/s=51.1|ms/call=0.02
+hui2 PIECE|game|turn6|UI:ZeD_HintStripHUD:render|ms/s=0.60|calls/s=51.1|ms/call=0.01
+hui2 PIECE|game|turn6|UI:ISButtonPrompt:prerender|ms/s=0.53|calls/s=51.1|ms/call=0.01
+hui2 PIECE|game|turn6|UI:ZeD_MessagesToasts:render|ms/s=0.47|calls/s=204.4|ms/call=0.00
+hui2 PIECE|game|turn6|SUB:ZeD.HintStrip.prompts|ms/s=0.47|calls/s=51.1|ms/call=0.01
+hui2 PIECE|game|turn6|UI:MainScreen:update|ms/s=0.27|calls/s=9.2|ms/call=0.03
+hui2 PIECE|game|turn6|ISInventoryPane.updateTooltip|ms/s=0.20|calls/s=18.4|ms/call=0.01
+hui2 PIECE|game|turn6|SUB:ZeD.HintStrip.teach|ms/s=0.13|calls/s=51.1|ms/call=0.00
+hui2 CALLER|game|turn6|ISInventoryPage.updateContainerHighlight|x14|game:client/ISUI/ISInventoryPage.lua:490
+hui2 CALLS|game|turn6|ISInventoryPage.updateContainerHighlight|276 in 15 s
+hui2 NOTE pass B (zed, stand): 985 UI elements timed, the whole tree
+hui2 TREE|zed|stand|ZeD_Window|ZeD|visible=true|inUIList=true|update=2.95|prerender=149.13|render=8.94|total=161.02 ms/s
+hui2 TREE|zed|stand|ZeD_Window|ZeD|visible=true|inUIList=true|update=2.25|prerender=83.13|render=8.14|total=93.51 ms/s
+hui2 TREE|zed|stand|ZeD_BeltHUD|ZeD|visible=true|inUIList=true|update=0.00|prerender=38.69|render=0.10|total=38.79 ms/s
+hui2 TREE|zed|stand|MainScreen|game|visible=false|inUIList=true|update=16.18|prerender=0.00|render=0.00|total=16.18 ms/s
+hui2 TREE|zed|stand|ZeD_HintStripHUD|ZeD|visible=true|inUIList=true|update=0.00|prerender=15.33|render=0.35|total=15.68 ms/s
+hui2 TREE|zed|stand|WaterMarkUI|game|visible=true|inUIList=true|update=0.00|prerender=2.00|render=5.89|total=7.89 ms/s
+hui2 TREE|zed|stand|ISEquippedItem|game|visible=true|inUIList=true|update=0.15|prerender=3.40|render=2.75|total=6.29 ms/s
+hui2 TREE|zed|stand|ISInventoryPage|game|visible=false|inUIList=true|update=4.94|prerender=0.00|render=0.00|total=4.94 ms/s
+hui2 TREE|zed|stand|ISInventoryPage|game|visible=false|inUIList=true|update=3.15|prerender=0.00|render=0.00|total=3.15 ms/s
+hui2 TREE|zed|stand|ZeD_Watch|ZeD|visible=true|inUIList=true|update=0.00|prerender=2.75|render=0.15|total=2.90 ms/s
+hui2 TREE|zed|stand|ZeD_ErrorNotice|ZeD|visible=true|inUIList=true|update=0.05|prerender=1.85|render=0.25|total=2.15 ms/s
+hui2 TREE|zed|stand|ZeD_MoodleNote|ZeD|visible=true|inUIList=true|update=0.00|prerender=0.00|render=1.75|total=1.75 ms/s
+hui2 TREE|zed|stand|ZeD_ActionBarLayer|ZeD|visible=true|inUIList=true|update=0.00|prerender=1.20|render=0.10|total=1.30 ms/s
+hui2 TREE|zed|stand|ZeD_MoodleLayer|ZeD|visible=true|inUIList=true|update=0.00|prerender=1.10|render=0.00|total=1.10 ms/s
+hui2 TREE|zed|stand|ISCharacterInfoWindow|game|visible=false|inUIList=true|update=0.90|prerender=0.00|render=0.00|total=0.90 ms/s
+hui2 TREE|zed|stand|ISHotbar|game|visible=true|inUIList=true|update=0.40|prerender=0.10|render=0.05|total=0.55 ms/s
+hui2 TREE|zed|stand|ZeD_MessagesToasts|ZeD|visible=true|inUIList=true|update=0.00|prerender=0.35|render=0.00|total=0.35 ms/s
+hui2 TREE|zed|stand|ZeD_MessagesToasts|ZeD|visible=true|inUIList=true|update=0.00|prerender=0.25|render=0.10|total=0.35 ms/s
+hui2 TREE|zed|stand|ISButtonPrompt|game|visible=true|inUIList=true|update=0.05|prerender=0.20|render=0.00|total=0.25 ms/s
+hui2 TREE|zed|stand|ZeD_MessagesToasts|ZeD|visible=true|inUIList=true|update=0.00|prerender=0.05|render=0.10|total=0.15 ms/s
+hui2 TREE|zed|stand|ZeD_PausedNoticeBox|ZeD|visible=false|inUIList=true|update=0.10|prerender=0.00|render=0.00|total=0.10 ms/s
+hui2 TREE|zed|stand|ISDesignationZonePanel|game|visible=false|inUIList=true|update=0.10|prerender=0.00|render=0.00|total=0.10 ms/s
+hui2 TREE|zed|stand|ZeD_MessagesToasts|ZeD|visible=true|inUIList=true|update=0.00|prerender=0.10|render=0.00|total=0.10 ms/s
+hui2 TREE|zed|stand|ISMoveablesIconPopup|game|visible=false|inUIList=true|update=0.05|prerender=0.00|render=0.00|total=0.05 ms/s
+hui2 TREE|zed|stand|ZeD_ErrorMarker|ZeD|visible=false|inUIList=true|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 TREE|zed|stand|ISContextMenu|game|visible=false|inUIList=true|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 WIN|zed|stand|character|open=true|tab=loot|drawerOpen=false|drawerMode=nil|rolled=nil
+hui2 CHILD|zed|stand|character|ZeD_Panel|elements=6|update=0.30|prerender=149.08|render=0.40|total=149.78 ms/s
+hui2 CHILD|zed|stand|character|ZeD_WindowOverlay|elements=1|update=0.25|prerender=0.05|render=8.54|total=8.84 ms/s
+hui2 CHILD|zed|stand|character|ZeD_Window|elements=1|update=2.20|prerender=0.00|render=0.00|total=2.20 ms/s
+hui2 CHILD|zed|stand|character|ZeD_SearchField|elements=3|update=0.15|prerender=0.00|render=0.00|total=0.15 ms/s
+hui2 CHILD|zed|stand|character|ZeD_ItemCard|elements=1|update=0.05|prerender=0.00|render=0.00|total=0.05 ms/s
+hui2 CHILD|zed|stand|character|ZeD_TextEntry|elements=1|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 CHILD|zed|stand|character|ISUI3DModel|elements=1|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 CHILD|zed|stand|character|ISPanel|elements=2|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 CHILD|zed|stand|character|ZeD_Button|elements=1|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 WIN|zed|stand|world|open=true|tab=loot|drawerOpen=false|drawerMode=nil|rolled=nil
+hui2 CHILD|zed|stand|world|ZeD_Panel|elements=5|update=0.30|prerender=83.13|render=0.20|total=83.63 ms/s
+hui2 CHILD|zed|stand|world|ZeD_WindowOverlay|elements=1|update=0.00|prerender=0.00|render=7.94|total=7.94 ms/s
+hui2 CHILD|zed|stand|world|ZeD_Window|elements=1|update=1.65|prerender=0.00|render=0.00|total=1.65 ms/s
+hui2 CHILD|zed|stand|world|ZeD_SearchField|elements=2|update=0.25|prerender=0.00|render=0.00|total=0.25 ms/s
+hui2 CHILD|zed|stand|world|ZeD_ItemCard|elements=1|update=0.05|prerender=0.00|render=0.00|total=0.05 ms/s
+hui2 CHILD|zed|stand|world|ZeD_ObjectCard|elements=1|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 CHILD|zed|stand|world|ISPanel|elements=1|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 NOTE pass B (zed, move): 985 UI elements timed, the whole tree
+hui2 TREE|zed|move|ZeD_Window|ZeD|visible=true|inUIList=true|update=3.34|prerender=141.86|render=8.03|total=153.24 ms/s
+hui2 TREE|zed|move|ZeD_Window|ZeD|visible=true|inUIList=true|update=2.20|prerender=80.09|render=8.43|total=90.71 ms/s
+hui2 TREE|zed|move|ZeD_BeltHUD|ZeD|visible=true|inUIList=true|update=0.00|prerender=37.57|render=0.00|total=37.57 ms/s
+hui2 TREE|zed|move|ZeD_HintStripHUD|ZeD|visible=true|inUIList=true|update=0.00|prerender=16.57|render=0.30|total=16.87 ms/s
+hui2 TREE|zed|move|MainScreen|game|visible=false|inUIList=true|update=15.77|prerender=0.00|render=0.00|total=15.77 ms/s
+hui2 TREE|zed|move|WaterMarkUI|game|visible=true|inUIList=true|update=0.05|prerender=1.55|render=6.19|total=7.78 ms/s
+hui2 TREE|zed|move|ISEquippedItem|game|visible=true|inUIList=true|update=0.25|prerender=4.14|render=1.75|total=6.14 ms/s
+hui2 TREE|zed|move|ISInventoryPage|game|visible=false|inUIList=true|update=4.19|prerender=0.00|render=0.00|total=4.19 ms/s
+hui2 TREE|zed|move|ISInventoryPage|game|visible=false|inUIList=true|update=3.44|prerender=0.00|render=0.00|total=3.44 ms/s
+hui2 TREE|zed|move|ZeD_Watch|ZeD|visible=true|inUIList=true|update=0.00|prerender=2.49|render=0.00|total=2.49 ms/s
+hui2 TREE|zed|move|ZeD_ErrorNotice|ZeD|visible=true|inUIList=true|update=0.05|prerender=2.05|render=0.00|total=2.10 ms/s
+hui2 TREE|zed|move|ZeD_ActionBarLayer|ZeD|visible=true|inUIList=true|update=0.00|prerender=1.90|render=0.05|total=1.95 ms/s
+hui2 TREE|zed|move|ISCharacterInfoWindow|game|visible=false|inUIList=true|update=1.40|prerender=0.00|render=0.00|total=1.40 ms/s
+hui2 TREE|zed|move|ZeD_MoodleNote|ZeD|visible=true|inUIList=true|update=0.00|prerender=0.15|render=0.95|total=1.10 ms/s
+hui2 TREE|zed|move|ZeD_MoodleLayer|ZeD|visible=true|inUIList=true|update=0.00|prerender=0.65|render=0.05|total=0.70 ms/s
+hui2 TREE|zed|move|ZeD_MessagesToasts|ZeD|visible=true|inUIList=true|update=0.00|prerender=0.40|render=0.10|total=0.50 ms/s
+hui2 TREE|zed|move|ISDesignationZonePanel|game|visible=false|inUIList=true|update=0.35|prerender=0.00|render=0.00|total=0.35 ms/s
+hui2 TREE|zed|move|ISButtonPrompt|game|visible=true|inUIList=true|update=0.00|prerender=0.30|render=0.05|total=0.35 ms/s
+hui2 TREE|zed|move|ZeD_MessagesToasts|ZeD|visible=true|inUIList=true|update=0.10|prerender=0.20|render=0.00|total=0.30 ms/s
+hui2 TREE|zed|move|ISHotbar|game|visible=true|inUIList=true|update=0.10|prerender=0.00|render=0.05|total=0.15 ms/s
+hui2 TREE|zed|move|ZeD_MessagesToasts|ZeD|visible=true|inUIList=true|update=0.00|prerender=0.00|render=0.15|total=0.15 ms/s
+hui2 TREE|zed|move|ZeD_MessagesToasts|ZeD|visible=true|inUIList=true|update=0.00|prerender=0.10|render=0.00|total=0.10 ms/s
+hui2 TREE|zed|move|ZeD_Dashboard|ZeD|visible=false|inUIList=true|update=0.05|prerender=0.00|render=0.00|total=0.05 ms/s
+hui2 TREE|zed|move|ZeD_ErrorMarker|ZeD|visible=false|inUIList=true|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 TREE|zed|move|ZeD_DashNote|ZeD|visible=false|inUIList=true|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 TREE|zed|move|ISMoveablesIconPopup|game|visible=false|inUIList=true|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 TREE|zed|move|ISContextMenu|game|visible=false|inUIList=true|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 WIN|zed|move|character|open=true|tab=loot|drawerOpen=false|drawerMode=nil|rolled=nil
+hui2 CHILD|zed|move|character|ZeD_Panel|elements=6|update=0.25|prerender=141.71|render=0.05|total=142.01 ms/s
+hui2 CHILD|zed|move|character|ZeD_WindowOverlay|elements=1|update=0.10|prerender=0.15|render=7.98|total=8.23 ms/s
+hui2 CHILD|zed|move|character|ZeD_Window|elements=1|update=2.69|prerender=0.00|render=0.00|total=2.69 ms/s
+hui2 CHILD|zed|move|character|ZeD_Button|elements=1|update=0.20|prerender=0.00|render=0.00|total=0.20 ms/s
+hui2 CHILD|zed|move|character|ZeD_TextEntry|elements=1|update=0.05|prerender=0.00|render=0.00|total=0.05 ms/s
+hui2 CHILD|zed|move|character|ISPanel|elements=2|update=0.05|prerender=0.00|render=0.00|total=0.05 ms/s
+hui2 CHILD|zed|move|character|ZeD_SearchField|elements=3|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 CHILD|zed|move|character|ZeD_ItemCard|elements=1|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 CHILD|zed|move|character|ISUI3DModel|elements=1|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 WIN|zed|move|world|open=true|tab=loot|drawerOpen=false|drawerMode=nil|rolled=nil
+hui2 CHILD|zed|move|world|ZeD_Panel|elements=5|update=0.35|prerender=80.09|render=0.35|total=80.78 ms/s
+hui2 CHILD|zed|move|world|ZeD_WindowOverlay|elements=1|update=0.05|prerender=0.00|render=8.08|total=8.13 ms/s
+hui2 CHILD|zed|move|world|ZeD_Window|elements=1|update=1.45|prerender=0.00|render=0.00|total=1.45 ms/s
+hui2 CHILD|zed|move|world|ZeD_SearchField|elements=2|update=0.30|prerender=0.00|render=0.00|total=0.30 ms/s
+hui2 CHILD|zed|move|world|ZeD_ItemCard|elements=1|update=0.05|prerender=0.00|render=0.00|total=0.05 ms/s
+hui2 CHILD|zed|move|world|ZeD_ObjectCard|elements=1|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 CHILD|zed|move|world|ISPanel|elements=1|update=0.00|prerender=0.00|render=0.00|total=0.00 ms/s
+hui2 NOTE pass B move: 94 batches
+hui2 PASS no Lua error while measuring | 0 new
+hui2 PASS ZeD back after safe mode
+hui2 RESULT PASS
+hui2 DONE
