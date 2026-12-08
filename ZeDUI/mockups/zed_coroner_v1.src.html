@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>The Coroner in ZeD-GUI</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;500;700&family=Fira+Sans+Condensed:wght@400;500;600&display=swap">
@@ -220,7 +221,7 @@ h1 { font-weight: 600; font-size: 24px; color: var(--pageHead); text-wrap: balan
     },
     autopsy: {
       today: [['Today', ['Its own dark panel, no close box; Stop ends it. Mistakes flash the whole window red.', 'Mouse only: the drawn tool is the cursor, and the hand shakes with skill, moodles and the sandbox setting.', 'Its numbers sit as loose lines under the body.']]],
-      zed: [['As a ZeD window', ['The view stays the mod’s own: the 3D body, its layers, the drawn tools, the shaking hand and every rule.', 'A strip of steps shows where the autopsy stands; it picks up where it was left, as today.', 'The numbers are a small table; the tool line turns yellow when the tool is a poor one.', 'Mistakes show as a note in ZeD’s danger color at the top of the view, with no full-window flash (ZeD has no flashing anywhere).', 'The report is a ZeD card with the same score and grades.']],
+      zed: [['As a ZeD window', ['The view stays the mod’s own: the 3D body, its layers, its green markers, the drawn tools, the shaking hand and every rule.', 'A strip of steps shows where the autopsy stands; it picks up where it was left, as today.', 'The numbers are a small table; the tool line turns yellow when the tool is a poor one.', 'Mistakes show as a note in ZeD’s danger color at the top of the view, with no full-window flash (ZeD has no flashing anywhere).', 'The report is a ZeD card with the same score and grades.']],
             ['On a controller', ['The left stick moves the tool. A light push moves it slowly; a full push moves it faster than a clean cut allows, so a pad player slips for the same reason a fast mouse does.', 'Hold A to press, as the mouse button. B stops and saves.', 'The hand still shakes the same way.']]],
     },
     cards: {
@@ -327,7 +328,7 @@ h1 { font-weight: 600; font-size: 24px; color: var(--pageHead); text-wrap: balan
     let layers = `<div style="position:absolute;left:${bx(-125)}px;top:${by(-15)}px;width:${250 * 2 * k}px;height:${500 * 2 * k}px;background:rgb(107,115,122)"></div>`;
     layers += `<img class="img" src="${IMG.TCA_Body}" style="left:${L}px;top:${T}px;width:${CW}px;height:${CH}px">`;
     if (st.img) layers += `<img class="img" src="${IMG[st.img]}" style="left:${L}px;top:${T}px;width:${CW}px;height:${CH}px">`;
-    const green = zed ? 'var(--accB)' : 'rgb(51,230,77)';
+    const green = 'rgb(51,230,77)';   // (the view is the mod's own drawing: its words say "the green dot")
     let svg = '';
     if (S.stage === 'incision') {
       const segs = [[[-37.5, 96], [0, 107.5]], [[37.5, 96], [0, 107.5]], [[0, 107.5], [0, 225]]];
@@ -343,7 +344,7 @@ h1 { font-weight: 600; font-size: 24px; color: var(--pageHead); text-wrap: balan
       svg += `<circle cx="${bx(-21)}" cy="${by(114)}" r="7" fill="none" stroke="${green}" stroke-width="2"/>`;
     }
     if (S.stage === 'plastron') svg += `<rect x="${bx(-35)}" y="${by(103)}" width="${71 * 2 * k}" height="${83 * 2 * k}" fill="none" stroke="${green}" stroke-width="2" stroke-dasharray="4 3"/>`;
-    if (S.stage === 'open') svg += `<line x1="${bx(-14)}" y1="${by(100)}" x2="${bx(-14)}" y2="${by(222)}" stroke="rgb(189,179,158)" stroke-width="3"/><line x1="${bx(14)}" y1="${by(100)}" x2="${bx(14)}" y2="${by(222)}" stroke="rgb(189,179,158)" stroke-width="3"/><circle cx="${bx(-14)}" cy="${by(160)}" r="7" fill="${zed ? 'rgba(92,196,170,.35)' : 'rgba(51,230,77,.35)'}"/>`;
+    if (S.stage === 'open') svg += `<line x1="${bx(-14)}" y1="${by(100)}" x2="${bx(-14)}" y2="${by(222)}" stroke="rgb(189,179,158)" stroke-width="3"/><line x1="${bx(14)}" y1="${by(100)}" x2="${bx(14)}" y2="${by(222)}" stroke="rgb(189,179,158)" stroke-width="3"/><circle cx="${bx(-14)}" cy="${by(160)}" r="7" fill="rgba(51,230,77,.35)"/>`;
     if (S.stage === 'organs') { svg += `<rect x="${bx(-12)}" y="${by(104)}" width="${50 * k}" height="${60 * k}" fill="none" stroke="${green}" stroke-width="2"/>`; for (let i = 0; i < 6; i++) svg += `<rect x="${bx(-2 + i * 2) - 1}" y="${by(103 - i) - 1}" width="2" height="2" fill="#fff"/>`; svg += `<circle cx="${bx(-2)}" cy="${by(103)}" r="6" fill="none" stroke="${green}" stroke-width="2"/>`; }
     let over = '';
     if (S.stage === 'open') over += zed ? `<div class="notice" style="top:8px">The skin tears</div>` : `<div style="position:absolute;left:50%;top:8px;transform:translateX(-50%);padding:3px 10px;background:rgba(20,5,5,.75);border:1px solid rgb(179,38,38);color:rgb(255,89,89);font-size:13px;white-space:nowrap">The skin tears</div>`;
@@ -355,7 +356,7 @@ h1 { font-weight: 600; font-size: 24px; color: var(--pageHead); text-wrap: balan
     return { layers, svg, over };
   }
   function autopsyZed() {
-    const W = 470, H = 664, L = 265, T = 18, VW = 400, VH = 452;
+    const W = 580, H = 664, L = 210, T = 18, VW = 400, VH = 440;
     const st = STAGE[S.stage], v = autopsyView(VW, VH, true);
     const ci = STAGES.findIndex(([id]) => id === S.stage);
     const steps = STAGES.slice(0, 5).map(([id, t], i) => `<span class="step${i < ci ? ' done' : ''}${i === ci ? ' cur' : ''}"><span class="sq"></span>${t}</span>`).join('');
@@ -364,7 +365,7 @@ h1 { font-weight: 600; font-size: 24px; color: var(--pageHead); text-wrap: balan
     return `<div class="win" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px">
       <div class="tb"><span class="cb"></span><span class="sp"></span><span class="t">${esc(st.title)}</span><span class="sp"></span><span style="width:11px"></span></div>
       <div class="steps">${steps}</div>
-      <div class="wbody" style="padding:10px 34px;justify-content:center;flex:none"><div class="view" style="width:${VW + 2}px;height:${VH + 2}px">${v.layers}<svg width="${VW}" height="${VH}">${v.svg}</svg>${v.over}</div></div>
+      <div class="wbody" style="padding:10px 0;justify-content:center;flex:none"><div class="view" style="width:${VW + 2}px;height:${VH + 2}px">${v.layers}<svg width="${VW}" height="${VH}">${v.svg}</svg>${v.over}</div></div>
       <div class="facts">${st.facts.map(([a, b]) => `<div><b>${esc(a)}</b><span class="${a === 'Cuts' && b !== '0' ? 'bad' : ''}">${esc(b)}</span></div>`).join('')}<div class="tool"><b>Tool</b><span class="${toolNote ? 'note2' : ''}">${esc(st.tool + toolNote)}</span></div></div>
       <div class="help">${esc(st.ins)}${pad}</div>
       <div class="wfoot"><span class="st">Progress is kept: stop any time and come back.</span>${S.stage === 'done' ? `<span class="kc def">${g('A', 'Finish')}</span>` : `<span class="kc">${g('B', 'Stop')}</span>`}</div>
