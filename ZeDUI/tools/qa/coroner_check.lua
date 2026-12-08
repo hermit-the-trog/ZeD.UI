@@ -398,6 +398,13 @@ local function letGo(ui) padA(ui, false); C.qaStick = nil; S.st = "go" end
 drive(function()
     local ui = S.au; if not ui then return end
     if ui.stage ~= "incision" then return end
+    if now() - (S.diagAt or 0) > 3000 then
+        S.diagAt = now()
+        local sx, sy = ui:currentStartPoint()
+        say(string.format("incision: seg %s prog %.2f cutting %s st %s | blade %.0f,%.0f start %.0f,%.0f pointer %s,%s g %.2f radius %.1f",
+            tostring(ui.segIndex), ui.segProgress or 0, tostring(ui.cutting), tostring(S.st), ui.bladeX or -1, ui.bladeY or -1,
+            sx or -1, sy or -1, tostring(ui._zedPX), tostring(ui._zedPY), ui.g or 0, (AutopsyUIRadius or 14) * (ui.g or 0)))
+    end
     if not ui.cutting then
         if S.st == "held" and now() - S.t0 > 400 then letGo(ui) end
         if S.st ~= "held" then pressAt(ui) end
