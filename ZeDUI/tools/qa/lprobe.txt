@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/lprobe.txt  (Dec 7 2026, QA): Build's list probe for 1.0.25 (measuring only).
+# Run ONLY through hui_run.ps1 -Manifest lprobe.txt -Tag lprobe -Out list_probe (the throwaway save ZeD-Shots-Hell; hell_kit.lua refuses any other save).
+zedqa_prelude.lua | pre | timeout=120
+hell_kit.lua | hkit | timeout=60
+lprobe_measure.lua | lprobe | timeout=900

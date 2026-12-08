@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/sprobe.txt  (Dec 7 2026, QA): Build's SUB probe for 1.0.25 (measuring only).
+# Run ONLY through hui_run.ps1 -Manifest sprobe.txt -Tag sprobe -Out sub_probe (the throwaway save ZeD-Shots-Hell; hell_kit.lua refuses any other save).
+zedqa_prelude.lua | pre | timeout=120
+hell_kit.lua | hkit | timeout=60
+sprobe_measure.lua | sprobe | timeout=900
