@@ -599,38 +599,135 @@ cardCheck("organ", "an organ", true)
 cardCheck("beta", "a beta blocker", false)
 cardCheck("bullet", "a spent bullet", false)
 cardCheck("corpse", "a carried corpse", true)
--- the card scrolled a notch at a time until all of the well is in view: the picture shows and turns
-step(function() S.notches, S.wheelAt = 0, 0 end)
-drive(function()
-    local c = card(); if not c then return end
-    if now() - S.wheelAt > 350 then S.wheelAt = now(); S.notches = S.notches + 1; pcall(c.onMouseWheel, c, 1) end
-end, function() return modelOn() or (S.notches or 0) >= 20 end, 10, "the card scrolled until the corpse's well is in view")
+-- the card scrolled a notch at a time until all of the well is in view: the picture shows and turns. getC gives
+-- the card (the inventory drawer's, or the Equipment tab's own)
+local function scrollToWell(getC, label)
+    step(function() S.notches, S.wheelAt = 0, 0 end)
+    drive(function()
+        local c = getC(); if not c then return end
+        if now() - S.wheelAt > 350 then S.wheelAt = now(); S.notches = S.notches + 1; pcall(c.onMouseWheel, c, 1) end
+    end, function()
+        local c = getC(); local m = c and c._zedTcaModel
+        return (m ~= nil and m:getIsVisible()) or (S.notches or 0) >= 20
+    end, 10, label)
+end
+-- the picture whole inside the card's own area (the card's view: the picture never hangs past its foot)
+local function wholeIn(c)
+    local m = c and c._zedTcaModel
+    if not (m and m:getIsVisible()) then return false, "not showing" end
+    local cy, ch, my, mh = c:getAbsoluteY(), c:getHeight(), m:getAbsoluteY(), m:getHeight()
+    local cx, cw, mx, mw = c:getAbsoluteX(), c:getWidth(), m:getAbsoluteX(), m:getWidth()
+    local ok = my >= cy and my + mh <= cy + ch and mx >= cx and mx + mw <= cx + cw
+    return ok, string.format("picture %d,%d %dx%d in card %d,%d %dx%d", mx, my, mw, mh, cx, cy, cw, ch)
+end
+-- hidden at once: a few frames, well under a fifth of a second
+local function hidesAtOnce(getC, act, what)
+    step(function() S.h0 = now(); act() end)
+    waitFor(function() local c = getC(); local m = c and c._zedTcaModel; return not (m and m:getIsVisible()) end, 2, what, true)
+    step(function()
+        local c = getC(); local m = c and c._zedTcaModel
+        local dt = now() - (S.h0 or 0)
+        check(not (m and m:getIsVisible()) and dt < 250, what .. " (" .. dt .. " ms)")
+    end)
+end
+local function closeCard()
+    local win = ZeD_CharacterWindow.getWindow(pn)
+    local cnt = win and win._mainContent
+    if not cnt then return end
+    local sel = cnt._selectedItems or {}
+    for k in pairs(sel) do sel[k] = nil end
+    cnt._lastClickedItem = nil
+    pcall(win._updateDrawer, cnt)
+end
+
+scrollToWell(card, "the card scrolled until the corpse's well is in view")
 step(function()
     check(modelOn(), "the corpse shows in its well once all of it is in the card's view (" .. S.notches .. " notches down)")
     check(S.cpStart == true or modelOn(), "the corpse picture is hidden while its well is part way out of view, shown once in")
+    local ok, why = wholeIn(card())
+    check(ok, "all of the corpse picture is inside the card (" .. why .. ")")
     S.turn0 = model() and model().turn
 end)
 wait(2.5)
 step(function()
     local t1 = model() and model().turn
     check(t1 ~= nil and t1 ~= S.turn0, "the corpse turns (" .. tostring(S.turn0) .. " to " .. tostring(t1) .. ")")
-    shot("card_corpse_well")
 end)
-wait(2.2)
-step(function() local c = card(); if c then for _ = 1, 20 do pcall(c.onMouseWheel, c, -1) end end; openCard(S.organ) end)
-wait(0.6)
-step(function() check(not modelOn(), "the corpse picture hides when the card shows another item") end)
+shot3("card_corpse_well")
+-- another item on the card: hidden at once
+hidesAtOnce(card, function() openCard(S.organ) end, "the corpse picture hides at once when the card shows another item")
+-- the card closed: hidden at once
+step(function() openCard(S.corpse) end)
+wait(0.8)
+scrollToWell(card, "the corpse's card again, scrolled to its well")
+step(function() check(modelOn(), "the corpse picture back for the close test") end)
+hidesAtOnce(card, closeCard, "the corpse picture hides at once when the card closes")
+-- the mod's option off: no picture even with all of the well in view
 step(function()
     local o = TCA_UIScale and TCA_UIScale.getOption and TCA_UIScale.getOption("corpsePreview")
     S.cpOpt = o
     if o then pcall(function() o:setValue(false) end) end
     openCard(S.corpse)
 end)
+wait(0.8)
+step(function() local c = card(); if c then for _ = 1, 20 do pcall(c.onMouseWheel, c, 1) end end end)
 wait(1)
 step(function()
-    check(S.cpOpt ~= nil and not modelOn(), "with the mod's Corpse preview option off, no corpse picture")
+    check(S.cpOpt ~= nil and not modelOn(), "with the mod's Corpse preview option off, no corpse picture (card scrolled to its foot)")
     if S.cpOpt then pcall(function() S.cpOpt:setValue(true) end) end
+    closeCard()
 end)
+wait(0.5)
+
+-- the Equipment tab: the corpse carried in both hands, its card opened from the tab (its own card, another holder)
+local function goCharTab(id)
+    local w = ZeD_CharacterWindow.getWindow(pn)
+    local strip = w and w._tabStripPanel
+    for _, z in ipairs(strip and strip._hitZones or {}) do
+        if z.id == "tab:" .. id then
+            if w._activeTab ~= id or w._drawerOpen == false then strip:onMouseDown(z.x + 2, z.y + 2) end
+            return true
+        end
+    end
+    return false
+end
+local function eqCard()
+    local w = ZeD_CharacterWindow.getWindow(pn)
+    local c = w and w._drawerPanel and w._drawerPanel._equipCard
+    if c and c:getIsVisible() then return c end
+end
+step(function()
+    pcall(function() p:setPrimaryHandItem(S.corpse); p:setSecondaryHandItem(S.corpse) end)
+    say("the corpse in both hands: " .. tostring(p:getPrimaryHandItem() == S.corpse and p:getSecondaryHandItem() == S.corpse))
+    check(goCharTab("equip"), "the Equipment tab opens")
+end)
+wait(0.8)
+step(function() local w = ZeD_CharacterWindow.getWindow(pn); if w then w._equipSelected = "PRI" end end)
+wait(1)
+step(function()
+    local c = eqCard()
+    check(c ~= nil and c.item == S.corpse, "the Equipment tab shows the corpse's card (" .. tostring(c and c.item and c.item:getFullType()) .. ")")
+    local lines = c and K.lines and K.lines(c, S.corpse)
+    check(c ~= nil and (lines ~= nil or K.isCorpse(S.corpse)), "the Equipment tab's card has a The Coroner section")
+end)
+scrollToWell(eqCard, "the Equipment tab's card scrolled until the corpse's well is in view")
+step(function()
+    local c = eqCard(); local m = c and c._zedTcaModel
+    check(m ~= nil and m:getIsVisible(), "the corpse shows in the Equipment tab's card (" .. S.notches .. " notches down)")
+    local ok, why = wholeIn(c)
+    check(ok, "all of the corpse picture is inside the Equipment tab's card (" .. why .. ")")
+    S.eqModel = m
+end)
+wait(1)
+shot3("card_corpse_equip")
+hidesAtOnce(function() return S.eqModel and { _zedTcaModel = S.eqModel } end,
+    function() local w = ZeD_CharacterWindow.getWindow(pn); if w then w._equipSelected = nil end end,
+    "the corpse picture hides at once when the Equipment tab's card closes")
+step(function()
+    pcall(function() p:setPrimaryHandItem(nil); p:setSecondaryHandItem(nil) end)
+    goCharTab("loot")
+end)
+wait(0.5)
 step(function() pcall(function() if ZeD_CharacterWindow.isOpen(pn) then ZeD_CharacterWindow.toggleBothPaired(pn) end end) end)
 wait(1)
 
