@@ -160,7 +160,16 @@ ZeD = {
         frame = function() count("frame") end,
         drawDividerH = function() end,
         drawScrollThumb = function() end,
-        wrapText = function(s) return { s } end,
+        wrapText = function(s, f, w)
+            -- (words onto lines no wider than w, as the real one)
+            local out, line = {}, ""
+            for word in tostring(s):gmatch("%S+") do
+                local try = (line == "") and word or (line .. " " .. word)
+                if line ~= "" and ZeD.TM:MeasureStringX(f, try) > (w or 1e9) then out[#out + 1] = line; line = word else line = try end
+            end
+            if line ~= "" then out[#out + 1] = line end
+            return out
+        end,
         truncateText = function(s, f, w)
             if ZeD.TM:MeasureStringX(f, s) <= w then return s end
             cut[#cut + 1] = s
@@ -193,7 +202,9 @@ ZeD = {
         drawButton = function() count("button") end,
         drawGlyphPrompts = function(p, x, y, h, list, font)
             if p.width then prompts[#prompts + 1] = list; promptFonts[#promptFonts + 1] = font or "F5" end
-            return x + #list * T.px(60)
+            -- (as the real one: a picture about the band's height, a gap, the words, the gap after)
+            for _, pr in ipairs(list) do x = x + h + T.px(3) + ZeD.TM:MeasureStringX(font or "F5", pr.label or "") + T.sp.sm * 2 end
+            return x
         end,
         drawFactsRuleThin = function() return 1 end,
         drawFactsRow = function(p, x, y, w, label, value, cls, sub) rows[#rows + 1] = { label, value, cls, sub }; return 18 end,
@@ -757,7 +768,7 @@ C.qaPad = nil
 local allF2 = #promptFonts >= 2
 for _, f in ipairs(promptFonts) do if f ~= T.fontF2 then allF2 = false end end
 ok(allF2, "10.2: both help bands draw the prompts in the help line's face")
-ok(C.promptsW({ { glyph = "A", label = "Press" }, { glyph = "B", label = "Stop" } }, T.px(22)) == 2 * T.px(60),
+ok(C.promptsW({ { glyph = "A", label = "Press" }, { glyph = "B", label = "Stop" } }, T.px(22)) == (T.px(22) + T.px(3) + ZeD.TM:MeasureStringX("F2", "Press") + T.sp.sm * 2) + (T.px(22) + T.px(3) + ZeD.TM:MeasureStringX("F2", "Stop") + T.sp.sm * 2),
     "10.2: the room kept is drawGlyphPrompts' own measure")
 -- 4 the organ card inside the window, the window's edge drawn under it
 for _, where in ipairs({ { 0.98, 0.5 }, { 0.5, 0.99 }, { 0.02, 0.02 } }) do
@@ -786,6 +797,28 @@ for _, sc in ipairs({ { 1024, 576, 1 }, { 1280, 720, 1 }, { 3840, 2160, 1.75 } }
     for _, c in ipairs(cut) do if c == "Skin pulled back" then cutSkin = true end end
     ok(whole and not cutSkin, "10.5: 'Skin pulled back' whole (" .. SW .. "x" .. SH .. ")")
 end
+SW, SH = 1920, 1080
+setScale(1)
+
+-- 11: QA's round 2 (Dec 8 2026): with the pad's prompts in the help line's face the autopsy's words for a step were
+-- cut; its band holds two lines now, so they show whole at every screen
+C.qaPad = true
+for _, sc in ipairs({ { 1024, 576, 1 }, { 1280, 720, 1 }, { 1920, 1080, 1 }, { 3840, 2160, 1.75 } }) do
+    SW, SH = sc[1], sc[2]
+    setScale(sc[3])
+    local wholeAll = true
+    for _, st in ipairs({ "incision", "open", "ribs", "plastron", "organs" }) do
+        cut, texts = {}, {}
+        local o = newAutopsy()
+        o.stage = st
+        frame(o)
+        for _, c in ipairs(cut) do if c:find("Hold A", 1, true) then wholeAll = false; print("  cut: " .. c) end end
+    end
+    ok(wholeAll, "11: the autopsy's pad words for every step whole (" .. SW .. "x" .. SH .. ")")
+    local o = newAutopsy()
+    ok(o.x >= 0 and o.y >= 0 and o.y + o.height <= SH, "11: the taller band still fits the screen (" .. SW .. "x" .. SH .. ")")
+end
+C.qaPad = nil
 SW, SH = 1920, 1080
 setScale(1)
 

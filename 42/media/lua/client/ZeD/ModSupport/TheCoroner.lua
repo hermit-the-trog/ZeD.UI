@@ -689,7 +689,27 @@ function C.drawHelpBand(ui, y, h, list, name, text, c)
         x = x + tw(f3, s) + px(10)
     end
     if text and maxX > x then
-        ui:drawText(A.truncateText(text, f2, maxX - x), x, ty, c.r, c.g, c.b, c.a or 1, f2)
+        -- the words on one line, or wrapped onto as many as the band holds (the autopsy's band holds two), the last
+        -- cut with "..." only when even those are not enough
+        local lh = fh(f2)
+        local room = math.max(1, math.floor((h - px(4)) / lh))
+        local list = (room > 1) and A.wrapText(text, f2, maxX - x) or nil
+        if list and #list > 1 then
+            local n = math.min(room, #list)
+            local top = y + math.floor((h - n * lh) / 2)
+            for i = 1, n do
+                local s = list[i]
+                if i == n and #list > n then
+                    -- (the rest joined onto the last line, then cut)
+                    local rest = {}
+                    for j = n, #list do rest[#rest + 1] = list[j] end
+                    s = table.concat(rest, " ")
+                end
+                ui:drawText(A.truncateText(s, f2, maxX - x), x, top + (i - 1) * lh, c.r, c.g, c.b, c.a or 1, f2)
+            end
+        else
+            ui:drawText(A.truncateText(text, f2, maxX - x), x, ty, c.r, c.g, c.b, c.a or 1, f2)
+        end
     end
 end
 
@@ -1191,7 +1211,8 @@ function Y.layout(ui)
     ui.smallH, ui.mediumH = fh(f2), fh(T.fontF3)
     local stepsH = math.max(px(22), fh(T.fontF1) + px(8))
     local factsH = Y.factsH()
-    local helpH = math.max(px(22), fh(f2) + px(6))
+    -- (two lines tall: the pad's words for a step and its prompts did not fit one line: QA, Dec 8 2026)
+    local helpH = math.max(px(22), fh(f2) * 2 + px(8))
     local bandH = M.bandH()
     local fixedH = tb + stepsH + pad + 2 + pad + factsH + helpH + bandH
     local viewH = clamp(math.floor(sh * 0.94) - fixedH, px(260), px(Y.VIEW_H))
