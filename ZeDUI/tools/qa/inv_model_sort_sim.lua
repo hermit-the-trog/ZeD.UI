@@ -253,6 +253,7 @@ local HANDLERS = {}
 Events = {
     OnContainerUpdate = { Add = function(f) HANDLERS.container = f end },
     OnClothingUpdated = { Add = function(f) HANDLERS.clothing = f end },
+    OnPreUIDraw = { Add = function(f) HANDLERS.uidraw = f end },
 }
 instanceof = function(o, cls) return type(o) == "table" and o._class == cls end
 
@@ -608,6 +609,72 @@ local _, rb1 = draw(colA, main, "wt", true, { Food = true })
 NOW = NOW + 16
 local _, rb2 = draw(colA, main, "wt", true, { Food = true })
 check("the clock set back: rebuilt once, then kept", rb1 and not rb2)
+
+-- ---------------------------------------------------------------------------
+-- A STREAM OF MOVES (Dec 7 2026, QA's hui3: every finished move rebuilt both lists on the same frame, 11-16 ms at
+-- 4K beside a full crate). A list whose things keep changing rebuilds at most every 250 ms; the first change after a
+-- quiet spell shows on its frame; one list rebuilds a frame; what the player picks still rebuilds at once.
+-- ---------------------------------------------------------------------------
+check("the frame count hooked", type(HANDLERS.uidraw) == "function")
+local function frame() NOW = NOW + 16.6667; HANDLERS.uidraw() end
+local SF = { Food = true }
+for _ = 1, 120 do frame(); draw(colA, main, "wt", true, SF) end   -- (two quiet seconds)
+frame()
+main.things[#main.things + 1] = mkItem(6000, main)
+HANDLERS.container()
+local mOne, rOne = draw(colA, main, "wt", true, SF)
+check("STREAM: one move after a quiet spell: rebuilt on its frame", rOne)
+local nStream, nextId = 0, 6001
+for _ = 1, 60 do   -- (a thing arrives every frame for a second)
+    frame()
+    main.things[#main.things + 1] = mkItem(nextId, main); nextId = nextId + 1
+    HANDLERS.container()
+    local _, r = draw(colA, main, "wt", true, SF)
+    if r then nStream = nStream + 1 end
+end
+check("STREAM: a thing a frame for a second: 3-5 rebuilds, not 60", nStream >= 3 and nStream <= 5, nStream)
+local caught, last = false, nil
+local want = newBuild(main, player, true, "wt", true, SF, {}).nShown
+for i = 1, 20 do   -- (the stream stops: the list catches up within 250 ms and a frame)
+    frame()
+    last = draw(colA, main, "wt", true, SF)
+    if last.nShown == want then caught = i; break end
+end
+check("STREAM: after the last move the list shows every thing within 250 ms", caught and caught <= 16, caught)
+-- a sort picked while the stream waits: at once
+frame()
+main.things[#main.things + 1] = mkItem(nextId, main); nextId = nextId + 1
+draw(colA, main, "wt", true, SF)
+frame()
+main.things[#main.things + 1] = mkItem(nextId, main); nextId = nextId + 1
+local _, rPick = draw(colA, main, "name", true, SF)
+check("STREAM: a sort picked mid-stream rebuilds on its frame", rPick)
+-- two lists changing on the same frame (a move out of one into the other): one rebuilds, the other the next frame
+for _ = 1, 40 do frame(); draw(colA, main, "wt", true, SF); draw(colB, bag) end
+frame()
+main.things[#main.things + 1] = mkItem(nextId, main); nextId = nextId + 1
+local moved = table.remove(bag.things)
+HANDLERS.container()
+local _, r1 = draw(colA, main, "wt", true, SF)
+local _, r2 = draw(colB, bag)
+frame()
+local _, r1b = draw(colA, main, "wt", true, SF)
+local _, r2b = draw(colB, bag)
+check("STREAM: two lists change together: one rebuilds on the frame", r1 and not r2, tostring(r1) .. "/" .. tostring(r2))
+check("STREAM: the other rebuilds on the next frame", r2b and not r1b, tostring(r1b) .. "/" .. tostring(r2b))
+bag.things[#bag.things + 1] = moved
+-- a frame count that stops (no UI draw event): a list waits one call at most
+for _ = 1, 40 do NOW = NOW + 16.6667; draw(colA, main, "wt", true, SF); draw(colB, bag) end
+NOW = NOW + 600
+main.things[#main.things + 1] = mkItem(nextId, main); nextId = nextId + 1
+table.remove(bag.things)
+local _, s1 = draw(colA, main, "wt", true, SF)
+local _, s2 = draw(colB, bag)
+NOW = NOW + 16
+local _, s3 = draw(colA, main, "wt", true, SF)
+local _, s4 = draw(colB, bag)
+check("STREAM: with the frame count stopped, each list waits one call at most", (s1 or s3) and (s2 or s4),
+    tostring(s1) .. tostring(s2) .. tostring(s3) .. tostring(s4))
 
 table.sort = origSort
 print("inv_model_sort_sim: " .. runs .. " builds compared old vs new (300 things a container)")

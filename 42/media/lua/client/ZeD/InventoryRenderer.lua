@@ -1385,17 +1385,17 @@ local _tipRect = { x = 0, y = 0, w = 0, h = 0 }   -- (the hovered row or cell, h
 -- What a row asks the game about its item, kept a short while: the picture, the name, the belt slot, the
 -- bar, the cooking state and the weight. Every visible row asked about a dozen of these every frame (a
 -- stack's head asked them of every item in the stack), the bulk of the lists' 3 ms a draw at 4K. The whole
--- table starts over every ROW_KEEP_MS and on every container event (the models' number), so a rename, a
--- worn condition or a drained lighter shows at most a quarter second late, and nothing is kept for long.
--- (QA's speed audit, Nov 20 2026, finding 2)
+-- table starts over every ROW_KEEP_MS, so a rename, a worn condition or a drained lighter shows at most a
+-- quarter second late, and nothing is kept for long. (QA's speed audit, Nov 20 2026, finding 2)
+-- (Dec 7 2026, QA's hui3: it also started over on every container event, so while things moved every row of
+-- both lists asked the game again after each finished move; a thing's picture, name and weight do not change
+-- by moving, and the quarter second still bounds the rest)
 local ROW_KEEP_MS = 250
-local _rowKeep, _rowKeepAt, _rowKeepGen = {}, 0, -1
+local _rowKeep, _rowKeepAt = {}, 0
 local function rowRec(key)
     local now = ZeD._nowMs or getTimestampMs()
-    local IR = ZeD.InventoryRenderer
-    local gen = IR.modelGen and IR.modelGen() or 0
-    if now - _rowKeepAt >= (ZeD.Refresh and ZeD.Refresh.ms(ROW_KEEP_MS) or ROW_KEEP_MS) or now < _rowKeepAt or gen ~= _rowKeepGen then
-        _rowKeep, _rowKeepAt, _rowKeepGen = {}, now, gen
+    if now - _rowKeepAt >= (ZeD.Refresh and ZeD.Refresh.ms(ROW_KEEP_MS) or ROW_KEEP_MS) or now < _rowKeepAt then
+        _rowKeep, _rowKeepAt = {}, now
     end
     local r = _rowKeep[key]
     if not r then r = {}; _rowKeep[key] = r end
@@ -2431,7 +2431,11 @@ end
 
 local MODEL_REFRESH_MS = 1000   -- the time-based rebuild, ms (each column on its own phase)
 local MODEL_EVENT_MS   = 500    -- an event's rebuild comes at most this long after the last build (a storm of events)
+local MODEL_SIZE_MS    = 250    -- a list whose things keep changing (a stream of moves) rebuilds at most this often
 local _modelGen, _modelPhases = 0, 0
+-- the frame's number (counted before the UI draws) and the frame a list last rebuilt in: one rebuild a frame
+local _frameN, _builtFrame = 0, -1
+if Events and Events.OnPreUIDraw then Events.OnPreUIDraw.Add(function() _frameN = _frameN + 1 end) end
 
 -- every list model rebuilds on its next draw: a container's things changed
 -- (the game's OnContainerUpdate, a player's clothes put on or off), a drop moved things
@@ -2770,12 +2774,20 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     local now = getTimestampMs()
     -- kept: not due by time (and the clock not set back), no event since it was built (or one
     -- within MODEL_EVENT_MS of the last build: it waits that long), nothing it is built from changed
-    if c and now < c.due and now >= c.t and (c.gen == _modelGen or now - c.t < MODEL_EVENT_MS)
-       and c.n == n and c.w == w and c.sortCol == sortCol
+    -- (Dec 7 2026, QA's hui3: every finished move changed the count of both lists, and both rebuilt in the same frame,
+    -- 11 to 16 ms at 4K beside a full crate. Now a stream of moves rebuilds a list at most every MODEL_SIZE_MS: the
+    -- first change after a quiet spell shows at once, as before; and one list rebuilds a frame, the other one frame
+    -- later. What the player chose (a sort, a fold, the hands) still rebuilds at once.)
+    if c and now >= c.t and c.sortCol == sortCol
        and c.sortAsc == sortAsc and c.cf == cf and c.ef == ef and c.ph == ph and c.sh == sh and c.wo == wo
        and c.isP == isPlayerInv and c.gs == gs and c.gg == gg then
-        return c.m
+        local fresh = now < c.due and (c.gen == _modelGen or now - c.t < MODEL_EVENT_MS)
+        if fresh and c.n == n and c.w == w then return c.m end
+        if fresh and c.sizeAt and now - c.sizeAt < MODEL_SIZE_MS then return c.m end
+        -- (only once the frames are counted, and one wait a frame number: a count that stops never holds a list back)
+        if _frameN > 0 and _builtFrame == _frameN and c.waited ~= _frameN then c.waited = _frameN; return c.m end
     end
+    _builtFrame = _frameN
     if not c then
         -- containers come and go as the player walks: start over past 24
         self._modelCacheN = (self._modelCacheN or 0) + 1
@@ -2787,6 +2799,8 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
         c = {}
         cache[key] = c
     end
+    -- (a rebuild because its things changed: the next one waits MODEL_SIZE_MS, see above)
+    c.sizeAt = (c.n ~= nil and (c.n ~= n or c.w ~= w)) and now or nil
     c.t, c.due, c.gen = now, modelDue(now, self._modelPhase), _modelGen
     c.n, c.w, c.sortCol, c.sortAsc = n, w, sortCol, sortAsc
     c.cf, c.ef, c.ph, c.sh, c.isP, c.gs, c.gg, c.wo = cf, ef, ph, sh, isPlayerInv, gs, gg, wo
