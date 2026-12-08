@@ -1,0 +1,444 @@
+<title>The Coroner in ZeD-GUI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;500;700&family=Fira+Sans+Condensed:wght@400;500;600&display=swap">
+<style>
+/* =============================================================================
+   ZeD-GUI | The Coroner: Autopsy (Workshop 3838129476, 1.0.11), the full job.
+   Mockup v1 (Dec 8 2026), punch list 302, for 1.0.25. The director picked the
+   full job: its windows as ZeD windows with the pad, and its item details on
+   ZeD's item cards. Every word is the mod's own (its English files); the body
+   art is the mod's own textures, standing in for its live 3D body, which stays
+   as it is. Dark theme, PZ Teal, the parts as built (Options window, gallery).
+   ============================================================================= */
+:root {
+  color-scheme: dark;
+  --mono: 'Fira Mono', ui-monospace, Consolas, monospace;
+  --sans: 'Fira Sans Condensed', 'Arial Narrow', Arial, sans-serif;
+  --page: #0a0b0b; --pageText: #c9cbc9; --pageDim: #8a8d8b; --pageHead: #e8e9e7;
+  --desk: #050606; --base: #0c0c0c; --surf1: #141414; --surf2: #1c1c1c; --surf3: #242424; --surf4: #2c2c2c;
+  --border: #202020; --borderS: #383838; --text: #dadada; --dim: rgba(161,161,161,.75); --head: #e6e6e6;
+  --acc: #47a18c; --accB: #5cc4aa; --accHover: rgba(71,161,140,.22); --onAcc: #0c0c0c;
+  --danger: #c45a2a; --dangerB: #e0784a; --warn: #c49040; --pos: #4a9a5a; --posB: #6cc07c; --lilac: #b49ad0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--page); color: var(--pageText); font-family: var(--sans); font-size: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 22px 56px; }
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-weight: 600; font-size: 24px; color: var(--pageHead); text-wrap: balance; }
+.lede { line-height: 1.55; max-width: 72ch; }
+.picks { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.pick { display: flex; flex-direction: column; gap: 6px; }
+.pick > span { font-family: var(--mono); font-size: 11px; color: var(--pageDim); letter-spacing: .5px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button { font-family: var(--mono); font-size: 12px; color: #d6d8d6; background: #171a19; border: 1px solid #333836; padding: 5px 10px; cursor: pointer; }
+.seg button.on { background: var(--acc); color: var(--onAcc); border-color: var(--acc); }
+.stageWrap { overflow-x: auto; max-width: 100%; }
+.stage { position: relative; width: 1000px; height: 700px; background: var(--desk); overflow: hidden; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+.note { background: #111312; border-left: 2px solid var(--acc); padding: 8px 12px; line-height: 1.5; min-width: 0; }
+.note.today { border-left-color: #6a6a6a; }
+.note h3 { font-weight: 600; font-size: 15px; color: var(--pageHead); margin-bottom: 3px; }
+.note ul { padding-left: 18px; }
+.foot { font-size: 12.5px; color: var(--pageDim); line-height: 1.5; max-width: 80ch; }
+
+/* ---- ZeD window ---- */
+.win { position: absolute; background: var(--surf1); border: 1px solid var(--borderS); display: flex; flex-direction: column; color: var(--text); }
+.tb { height: 22px; flex: none; display: flex; align-items: center; padding: 0 6px; gap: 6px; border-bottom: 1px solid var(--borderS);
+  background: repeating-linear-gradient(to bottom, var(--surf3) 0 2px, var(--surf2) 2px 4px); }
+.tb .cb { width: 11px; height: 11px; border: 1px solid var(--borderS); background: var(--surf1); flex: none; }
+.tb .sp { flex: 1; }
+.tb .t { font-family: var(--mono); font-size: 12px; color: var(--accB); background: var(--surf2); padding: 0 8px; }
+.wbody { flex: 1; display: flex; min-height: 0; }
+.help { flex: none; min-height: 40px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-top: 1px solid var(--borderS); background: var(--surf2); font-size: 13px; line-height: 1.35; }
+.help.warn { color: var(--warn); }
+.help .pad { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-left: auto; white-space: nowrap; }
+.wfoot { flex: none; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-top: 1px solid var(--borderS); background: var(--surf2); }
+.wfoot .st { flex: 1; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+.kc { position: relative; height: 24px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #6a6a6a; border-radius: 4px; font-family: var(--mono); font-size: 12px; color: var(--text); background: var(--surf2); white-space: nowrap; cursor: pointer; }
+.kc::before { content: ""; position: absolute; inset: 2px; border: 1px solid #6a6a6a; border-radius: 2px; pointer-events: none; }
+.kc.def, .kc.def::before { border-color: var(--acc); } .kc.def { color: var(--accB); }
+.kc.off { opacity: .4; cursor: default; }
+.glyph { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: var(--onAcc); flex: none; }
+.g-A { background: #6cc07c; } .g-B { background: #e0784a; } .g-X { background: #6a9ad8; } .g-Y { background: #d8c060; }
+.g-LS { background: #9a9a9a; width: 22px; border-radius: 8px; }
+.hand { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 5; }
+.hand::before { content: "\261E"; position: absolute; right: 2px; top: -11px; font-size: 18px; color: var(--accB); text-shadow: 0 0 2px #000; }
+/* body view */
+.view { position: relative; flex: none; background: var(--base); border: 1px solid var(--borderS); overflow: hidden; }
+.view .img { position: absolute; pointer-events: none; image-rendering: auto; }
+.view svg { position: absolute; inset: 0; }
+.mk { cursor: pointer; }
+/* exam right side */
+.side { flex: 1; min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--borderS); background: var(--surf1); }
+.tabs { display: flex; height: 28px; flex: none; border-bottom: 1px solid var(--borderS); background: var(--surf2); }
+.tab { padding: 0 14px; display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px; color: var(--dim); border-right: 1px solid var(--borderS); cursor: pointer; position: relative; }
+.tab.on { background: var(--surf1); color: var(--head); }
+.tab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--surf1); }
+.tab .n { font-size: 10.5px; color: var(--dim); }
+.list { flex: 1; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--borderS) transparent; }
+.fr { padding: 6px 12px 7px; border-bottom: 1px solid var(--border); position: relative; cursor: default; }
+.fr.foc { background: var(--accHover); }
+.fr .l { font-family: var(--mono); font-size: 11.5px; color: var(--accB); }
+.fr .r { font-size: 13.5px; line-height: 1.35; margin-top: 1px; }
+.fr .r.dim { color: var(--dim); }
+.fr .a { font-family: var(--mono); font-size: 10.5px; color: var(--dim); margin-top: 1px; }
+.ch { padding: 8px 12px 4px; font-family: var(--mono); font-size: 11.5px; color: var(--accB); border-bottom: 1px solid var(--border); }
+.ch.locked { color: var(--dim); }
+.gl { padding: 5px 12px 6px 20px; font-size: 13px; line-height: 1.4; border-bottom: 1px solid var(--border); }
+.gl.dim { color: var(--dim); }
+.bite { padding: 7px 12px; font-size: 13px; color: var(--dangerB); border-bottom: 1px solid var(--border); background: rgba(196,90,42,.08); }
+.cause { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--borderS); background: var(--surf2); }
+.cause .lab { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.cause .rowc { display: flex; gap: 8px; align-items: center; }
+.combo { height: 24px; flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 8px; padding: 0 8px; border: 1px solid var(--borderS); background: var(--surf3); font-size: 13px; cursor: pointer; position: relative; }
+.combo .v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combo .chev { width: 0; height: 0; border-top: 5px solid var(--dim); border-left: 4px solid transparent; border-right: 4px solid transparent; }
+.menu { position: absolute; left: -1px; bottom: 23px; min-width: calc(100% + 2px); background: var(--surf2); border: 1px solid var(--borderS); z-index: 9; }
+.menu div { height: 22px; display: flex; align-items: center; padding: 0 8px; white-space: nowrap; }
+.menu div:hover { background: var(--acc); color: var(--onAcc); }
+/* timeline */
+.tl { flex: none; padding: 8px 22px 6px; border-top: 1px solid var(--borderS); display: flex; flex-direction: column; gap: 4px; position: relative; }
+.tl .ttl { display: flex; align-items: baseline; gap: 10px; }
+.tl .ttl b { font-family: var(--mono); font-size: 11px; color: var(--dim); font-weight: 400; }
+.tl .ttl span { font-size: 14px; color: var(--head); }
+.tl .ttl span.bad { color: var(--dangerB); }
+.tr { position: relative; height: 22px; cursor: pointer; margin: 0 6px; }
+.tr::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 4px; background: var(--surf4); }
+.tr .fill { position: absolute; top: 9px; height: 4px; background: var(--acc); }
+.tr .knob { position: absolute; top: 3px; width: 7px; height: 16px; background: var(--text); margin-left: -3px; }
+.tr .knob.sel { outline: 1px solid var(--accB); outline-offset: 2px; }
+.ticks { position: relative; height: 14px; margin: 0 6px; font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+.ticks i { position: absolute; top: 0; transform: translateX(-50%); font-style: normal; white-space: nowrap; }
+/* autopsy */
+.steps { flex: none; display: flex; height: 30px; border-bottom: 1px solid var(--borderS); background: var(--surf2); }
+.step { flex: 1; display: flex; align-items: center; gap: 6px; padding: 0 8px; font-family: var(--mono); font-size: 11px; color: var(--dim); border-right: 1px solid var(--border); white-space: nowrap; overflow: hidden; }
+.step .sq { width: 9px; height: 9px; border: 1px solid var(--dim); flex: none; }
+.step.done .sq { background: var(--dim); }
+.step.cur { color: var(--head); background: var(--surf1); }
+.step.cur .sq { border-color: var(--accB); background: var(--accB); }
+.facts { flex: none; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--borderS); }
+.facts div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.facts div:nth-child(odd) { border-right: 1px solid var(--border); }
+.facts b { font-family: var(--mono); font-size: 11.5px; font-weight: 400; color: var(--dim); align-self: center; }
+.facts span { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.facts .tool { grid-column: 1 / -1; border-right: 0 !important; }
+.facts .bad { color: var(--dangerB); } .facts .note2 { color: var(--warn); }
+.notice { position: absolute; left: 50%; transform: translateX(-50%); padding: 4px 12px; background: var(--base); border: 1px solid var(--danger); color: var(--dangerB); font-size: 13px; white-space: nowrap; }
+.report { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 300px; background: var(--surf1); border: 1px solid var(--borderS); }
+.report .h { height: 24px; display: flex; align-items: center; padding: 0 10px; font-family: var(--mono); font-size: 12px; color: var(--head); background: var(--surf2); border-bottom: 1px solid var(--borderS); }
+.report .rr { display: flex; justify-content: space-between; padding: 4px 10px; font-size: 13px; border-bottom: 1px solid var(--border); }
+.report .rr span { font-family: var(--mono); font-size: 12.5px; }
+.report .sc { padding: 8px 10px; display: flex; align-items: baseline; justify-content: space-between; }
+.report .sc b { font-family: var(--mono); font-size: 18px; color: var(--posB); font-weight: 500; }
+.report .sc span { font-size: 13.5px; color: var(--posB); }
+/* today (the mod's own look, drawn from its code) */
+.old { position: absolute; background: rgba(20,20,23,.95); border: 1px solid #808080; color: #fff; font-family: Arial, sans-serif; }
+.old .img { position: absolute; pointer-events: none; }
+.old .ot { position: absolute; left: 0; right: 0; text-align: center; }
+.old .obtn { position: absolute; height: 25px; border: 1px solid #6a6a6a; background: rgba(40,40,40,.9); color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.old .opanel { position: absolute; background: rgba(10,10,13,.6); border: 1px solid #4d4d52; }
+/* item cards */
+.card { position: absolute; width: 330px; background: var(--surf1); border: 1px solid var(--borderS); }
+.card .back { height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--surf2); border-bottom: 1px solid var(--borderS); font-family: var(--mono); font-size: 12px; }
+.card .back .tri { width: 0; height: 0; border-right: 5px solid var(--dim); border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+.card .back .verbs { margin-left: auto; display: flex; gap: 6px; }
+.card .back .verbs span { font-size: 11.5px; color: var(--text); border: 1px solid var(--borderS); padding: 1px 6px; }
+.card .head { display: flex; gap: 10px; padding: 10px; border-bottom: 1px solid var(--border); align-items: center; }
+.card .head img { width: 48px; height: 48px; image-rendering: pixelated; background: var(--base); border: 1px solid var(--border); }
+.card .head .nm { font-size: 16px; color: var(--head); }
+.card .head .ty { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.card .flags { display: flex; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.card .flags span { font-family: var(--mono); font-size: 10.5px; padding: 1px 6px; border: 1px solid var(--borderS); color: var(--dim); }
+.card .flags span.bad { color: var(--dangerB); border-color: var(--danger); }
+.card .sec { padding: 8px 10px 2px; font-family: var(--mono); font-size: 11px; color: var(--accB); }
+.card .kv { display: flex; justify-content: space-between; gap: 10px; padding: 3px 10px; font-size: 13px; }
+.card .kv span { font-family: var(--mono); font-size: 12px; text-align: right; }
+.card .line { padding: 3px 10px 3px; font-size: 13px; line-height: 1.35; }
+.card .prev { margin: 8px 10px 10px; height: 230px; background: var(--base); border: 1px solid var(--border); position: relative; overflow: hidden; }
+.card .prev img { position: absolute; left: 50%; top: 8px; height: 214px; transform: translateX(-50%); }
+.card .prev .dir { position: absolute; right: 6px; bottom: 4px; font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+</style>
+
+<div class="wrap">
+  <h1>The Coroner in ZeD-GUI</h1>
+  <p class="lede">The Coroner adds two windows: the examination (time of death, wounds, and its cheat sheet) and the autopsy with its surgery minigame. Today both draw in their own look, mouse only, with no close box. Below is each one as it is today and as a ZeD window that also plays on a controller, plus its item details on ZeD's item cards. The body here is the mod's own picture; in the game its live 3D body stays exactly as it is.</p>
+  <div class="picks">
+    <div class="pick"><span>Window</span><div class="seg" id="segWin"></div></div>
+    <div class="pick"><span>Look</span><div class="seg" id="segLook"></div></div>
+    <div class="pick" id="pickHands"><span>Hands</span><div class="seg" id="segHands"></div></div>
+    <div class="pick" id="pickStage"><span>Autopsy stage</span><div class="seg" id="segStage"></div></div>
+  </div>
+  <div class="stageWrap"><div class="stage" id="stage"></div></div>
+  <div class="notes" id="notes"></div>
+  <p class="foot">Mockup only: nothing here is built. The rules stay The Coroner's own: every test, hold time, pull, slip, tremor, score and grade works as it does today. Only the window around the body changes, and the controller gets a way in. Click the green markers on the body, the tabs, the timeline handles and the cause list; in Controller, the pointing hand shows what the pad has picked.</p>
+</div>
+
+<script>
+/*IMAGES*/
+(function () {
+  const S = { win: 'exam', look: 'zed', hands: 'mouse', tab: 'findings', stage: 'incision', focus: 'jaw', lo: 12, hi: 48, sel: 'lo', menu: false, cause: null, hold: null, done: { temp: 1, eyes: 1, livor: 1, decomp: 0, insects: 0, jaw: 0, arm: 0 }, wdone: { Head: 1, 'Left Forearm': 1, 'Upper Torso': 1 } };
+  const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  // ---- the mod's own data (its English files) ----
+  const ZONES = [
+    { id: 'temp', lab: 'Temperature', x: -30, y: 122, r: 12, hint: 'hold the thermometer under the armpit without moving', pad: 'Hold A, 3 s', res: 'Body: 18.4 °C / room air: 18.1 °C' },
+    { id: 'eyes', lab: 'Eyes', x: 12.5, y: 31.5, r: 6, hint: 'hold the click on the eye to lift the eyelid', pad: 'Hold A, 1 s', res: 'Cloudy cornea, black band on the white of the eye.' },
+    { id: 'jaw', lab: 'Jaw stiffness', x: 0, y: 64, r: 12, hint: 'grab the chin and pull down', pad: 'Hold A, push the stick down', res: 'Very stiff.' },
+    { id: 'arm', lab: 'Arm stiffness', x: 75, y: 250, r: 12, hint: 'grab the hand and pull up', pad: 'Hold A, push the stick up', res: 'Clear stiffness.' },
+    { id: 'livor', lab: 'Lividity', x: 25, y: 185, r: 12, hint: 'press the purple patch on the flank and hold', pad: 'Hold A, 1.5 s', res: 'Marked lividity. The patch does not blanch under pressure.' },
+    { id: 'decomp', lab: 'Decomposition', x: 0, y: 205, r: 16, hint: 'hold the click on the abdomen to observe it', pad: 'Hold A, 0.8 s', res: 'Greenish patch on the lower abdomen.' },
+    { id: 'insects', lab: 'Insects', x: 0, y: 44, r: 6, hint: 'hold the click on the nostrils to look for insects', pad: 'Hold A, 1.2 s', res: 'Small maggots a few millimeters long.' },
+  ];
+  const WOUNDS = [['Head', 0, 25, 'No visible wound.'], ['Neck', 0, 80, 'No visible wound.'], ['Upper Torso', 0, 135, 'Blunt force wound, inflicted after death.'], ['Right Upper Arm', -50, 145, 'No visible wound.'], ['Left Upper Arm', 50, 145, 'No visible wound.'], ['Lower Torso', 0, 190, 'No visible wound.'], ['Right Forearm', -58, 200, 'No visible wound.'], ['Left Forearm', 58, 200, 'Human bite (×1), inflicted before death.'], ['Groin', 0, 235, 'No visible wound.'], ['Right Hand', -75, 250, 'No visible wound.'], ['Left Hand', 75, 250, 'No visible wound.'], ['Right Thigh', -18, 280, 'No visible wound.'], ['Left Thigh', 18, 280, 'No visible wound.'], ['Right Shin', -18, 368, 'No visible wound.'], ['Left Shin', 18, 368, 'No visible wound.'], ['Right Foot', -18, 438, 'No visible wound.'], ['Left Foot', 18, 438, 'No visible wound.']];
+  const GUIDE = [
+    ['Early signs', true, ['Temperature: a body loses about 1 °C per hour at first, then more and more slowly, until it reaches room temperature after about a day.', 'Eyes: the cornea stays clear for about 2 h, becomes hazy between 2 and 12 h, cloudy between 12 and 24 h (black band on the white of the eye), then opaque with a sunken eye after 24 h.', 'Rigor: it appears between 2 and 6 h, is complete around 12 h, then fades between 24 and 48 h.', 'Lividity: visible between 30 min and 4 h. It blanches under pressure before 6 h, only pales between 6 and 12 h, then becomes fixed.', 'Cross-check the clues: each one gives a range, keep where they overlap.']],
+    ['Timeline of death', true, ['It starts in the jaw and moves down to the limbs, then fades in the same order.', 'Jaw stiffer than the arm: rigor is setting in. Arm stiffer than the jaw: it is fading.', 'Decomposition: green patch on the lower abdomen around 1 to 3 days, bloating and marbling around 3 to 7 days, advanced decomposition after 1 to 3 weeks.', 'Insects: eggs within a few hours, small maggots around 1 to 2 days, centimeter-long maggots around 2 to 3 days, large maggots around 3 to 6 days, brown pupae around 6 to 12 days, then empty cases.', 'Wounds: a wound inflicted while alive has bled and is surrounded by bruising. A wound that neither bled nor bruised was inflicted after death.']],
+    ['Cold and special cases', false, ['Unknown chapter. Read “Forensic Medicine III: Cold and Special Cases” or reach First Aid level 9.']],
+  ];
+  const CAUSES = ['Infection (bite)', 'Blunt force', 'Blade', 'Axe', 'Stabbing (spear)', 'Firearm', 'Fall', 'Vehicle accident', 'Burns (fire)', 'Natural death'];
+  const TICKS = [[1, '1 h'], [6, '6 h'], [24, '24 h'], [48, '2 d'], [168, '7 d'], [720, '30 d'], [2160, '3 mo'], [8760, '1.0 yr']];
+  const MINH = 0.5, MAXH = 17520;
+  const pos = (h) => Math.log(h / MINH) / Math.log(MAXH / MINH);
+  const hrs = (p) => MINH * Math.pow(MAXH / MINH, p);
+  const fmtH = (h) => h < 1 ? '< 1 h' : h < 48 ? Math.round(h) + ' h' : h < 1440 ? Math.round(h / 24) + ' d' : h < 8760 ? Math.round(h / 720) + ' mo' : (h / 8760).toFixed(1) + ' yr';
+  const STAGES = [['incision', 'Incision'], ['open', 'Open the chest'], ['ribs', 'Ribs'], ['plastron', 'Chest plate'], ['organs', 'Organs'], ['done', 'Done']];
+  const STAGE = {
+    incision: { title: 'Autopsy - Y incision', ins: 'Click the green dot, hold and follow the dotted line.', pad: 'Hold A on the dot, steer with the left stick', img: null, facts: [['Progress', '40%'], ['Cuts', '0'], ['Accuracy', '92%'], ['Hand', 'Steady hand']], tool: 'Scalpel' },
+    open: { title: 'Autopsy - opening the chest', ins: 'Grip the incision edge with forceps and pull gently outward.', pad: 'Hold A on the edge, push the stick outward', img: 'torso_step1', facts: [['Skin pulled back', '55%'], ['Tears', '1'], ['Accuracy', '92%'], ['Hand', 'Shaky hand']], tool: 'Tweezers' },
+    ribs: { title: 'Autopsy - opening the chest', ins: 'Click a marker and saw up and down.', pad: 'Hold A on a marker, move the stick up and down', img: 'torso_step1', facts: [['Ribs cut', '5 / 12'], ['Cuts', '1'], ['Accuracy', '92%'], ['Hand', 'Steady hand']], tool: 'Saw' },
+    plastron: { title: 'Autopsy - opening the chest', ins: 'Grab the chest plate and lift it out.', pad: 'Hold A on the plate, pull the stick away', img: 'torso_step1', facts: [['Ribs cut', '12 / 12'], ['Cuts', '1'], ['Accuracy', '92%'], ['Hand', 'Steady hand']], tool: 'Saw' },
+    organs: { title: 'Autopsy - organ removal', ins: 'Cut the attachments: start at the green marker, follow the dots.', pad: 'Hold A on the marker, follow the dots with the stick', img: 'torso_step2', facts: [['Organs removed', '0 / 11'], ['Organs damaged', '0'], ['Accuracy', '92%'], ['Hand', 'Steady hand']], tool: 'Scalpel' },
+    done: { title: 'Autopsy - organ removal', ins: 'Autopsy complete: all organs have been removed.', pad: '', img: 'torso_step13', facts: [['Organs removed', '11 / 11'], ['Organs damaged', '1'], ['Accuracy', '92%'], ['Hand', 'Steady hand']], tool: 'Scalpel' },
+  };
+
+  const NOTES = {
+    exam: {
+      today: [['Today', ['Its own dark panel, no title bar or close box; dragged by its top lines. Escape does nothing.', 'Mouse only: every test is a hold or a pull on a green pulsing marker.', 'Findings, Wounds and Cheat sheet share one panel, switched by two buttons that swap names.']]],
+      zed: [['As a ZeD window', ['Title bar, close box and Escape close it; it moves and keeps its place like every ZeD window.', 'Findings, Wounds and Cheat sheet are tabs, each with a count.', 'The markers are still rings on the body, in the accent color, with no pulsing; a finished test turns grey. The help band under the body says what the marker wants, in place of the floating line.', 'The timeline is ZeD’s slider with two handles; the verdict line sits above it.', 'Close and Conclude sit at the foot. Conclude stays dim while the range is too wide, as today.']],
+            ['On a controller', ['The D-pad walks the markers on the body, then down to the timeline and the buttons. The pointing hand shows the pick.', 'Hold A for a hold test (the ring fills). For the jaw and arm, hold A and push the stick down or up: the pull works by how far the stick goes.', 'Y switches tabs. On the timeline, left and right move a handle and A swaps handles. B closes.']]],
+    },
+    autopsy: {
+      today: [['Today', ['Its own dark panel, no close box; Stop ends it. Mistakes flash the whole window red.', 'Mouse only: the drawn tool is the cursor, and the hand shakes with skill, moodles and the sandbox setting.', 'Its numbers sit as loose lines under the body.']]],
+      zed: [['As a ZeD window', ['The view stays the mod’s own: the 3D body, its layers, the drawn tools, the shaking hand and every rule.', 'A strip of steps shows where the autopsy stands; it picks up where it was left, as today.', 'The numbers are a small table; the tool line turns yellow when the tool is a poor one.', 'Mistakes show as a note in ZeD’s danger color at the top of the view, with no full-window flash (ZeD has no flashing anywhere).', 'The report is a ZeD card with the same score and grades.']],
+            ['On a controller', ['The left stick moves the tool. A light push moves it slowly; a full push moves it faster than a clean cut allows, so a pad player slips for the same reason a fast mouse does.', 'Hold A to press, as the mouse button. B stops and saves.', 'The hand still shakes the same way.']]],
+    },
+    cards: {
+      zed: [['Item details on ZeD cards', ['Today The Coroner writes its lines on the game’s hover tooltip, which ZeD replaces, so they show nowhere.', 'They move onto ZeD’s item card: appearance, damage, disease and infection for organs; caliber for a spent bullet; time left for beta blockers; human flesh in food.', 'A corpse’s card gets its turning 3D picture with all its clothes, as the mod shows it next to the tooltip.']]],
+    },
+  };
+
+  const segs = () => {
+    const mk = (id, opts, key) => { const el = document.getElementById(id); el.innerHTML = ''; opts.forEach(([v, t]) => { const b = $(`<button class="${S[key] === v ? 'on' : ''}">${esc(t)}</button>`); b.onclick = () => { S[key] = v; S.menu = false; render(); }; el.appendChild(b); }); };
+    mk('segWin', [['exam', 'Examination'], ['autopsy', 'Autopsy'], ['cards', 'Item cards']], 'win');
+    mk('segLook', S.win === 'cards' ? [['zed', 'ZeD-GUI']] : [['today', 'Today'], ['zed', 'ZeD-GUI']], 'look');
+    mk('segHands', [['mouse', 'Mouse'], ['pad', 'Controller']], 'hands');
+    mk('segStage', STAGES, 'stage');
+    document.getElementById('pickHands').style.display = S.look === 'zed' && S.win !== 'cards' ? '' : 'none';
+    document.getElementById('pickStage').style.display = S.win === 'autopsy' ? '' : 'none';
+  };
+  const g = (b, t) => S.hands === 'pad' ? `<span class="glyph g-${b}">${b}</span>` + (t || '') : (t || '');
+
+  // ---------- examination, ZeD ----------
+  function examZed() {
+    const W = 860, H = 664, L = 70, T = 18;
+    const VW = 300, VH = 470, sc = Math.min(VW / 260, VH / 510), ox = (VW - 260 * sc) / 2;
+    const bx = (u) => ox + (u + 130) * sc, by = (v) => (v + 20) * sc;
+    const wounds = S.tab === 'wounds';
+    const zones = wounds ? WOUNDS.map(([lab, x, y, res]) => ({ id: lab, lab, x, y, r: 9, hint: 'hold the click to inspect the wounds', pad: 'Hold A, 0.8 s', res, w: true })) : ZONES;
+    const isDone = (z) => z.w ? !!S.wdone[z.id] : !!S.done[z.id];
+    const foc = zones.find((z) => z.id === S.focus) || zones[0];
+    let svg = '';
+    if (!wounds) for (let yy = 140; yy <= 225; yy += 6) svg += `<circle cx="${bx(25)}" cy="${by(yy)}" r="${2.2}" fill="rgba(107,41,92,.45)"/><circle cx="${bx(-25)}" cy="${by(yy)}" r="2.2" fill="rgba(107,41,92,.45)"/>`;
+    zones.forEach((z) => {
+      const d = isDone(z), x = bx(z.x), y = by(z.y), rr = Math.max(4, z.r * 0.6);
+      const col = d ? 'rgba(218,218,218,.55)' : 'var(--accB)';
+      svg += `<g class="mk" data-z="${esc(z.id)}"><circle cx="${x}" cy="${y}" r="${z.r + 2}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${rr}" fill="none" stroke="${col}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="1.5" fill="${col}"/></g>`;
+      if (S.hold && S.hold.id === z.id) {
+        const a = Math.min(1, S.hold.p) * Math.PI * 2 - 0.0001, R = 12;
+        svg += `<path d="M ${x} ${y - R} A ${R} ${R} 0 ${a > Math.PI ? 1 : 0} 1 ${x + R * Math.sin(a)} ${y - R * Math.cos(a)}" fill="none" stroke="var(--accB)" stroke-width="3"/>`;
+      }
+    });
+    const handAt = S.hands === 'pad' ? `<div class="hand" style="left:${bx(foc.x) - (foc.r * .6) - 4}px;top:${by(foc.y)}px"></div>` : '';
+    const nDone = ZONES.filter((z) => S.done[z.id]).length;
+    const nW = Object.keys(S.wdone).length;
+    let list = '';
+    if (S.tab === 'findings') ZONES.forEach((z) => { const d = S.done[z.id]; list += `<div class="fr${S.hands === 'pad' && z.id === foc.id ? ' foc' : ''}"><div class="l">${esc(z.lab)}</div><div class="r${d ? '' : ' dim'}">${esc(d ? z.res : 'Not examined')}</div>${d && z.id === 'temp' ? '<div class="a">noted 20 min ago</div>' : ''}</div>`; });
+    if (S.tab === 'wounds') {
+      if (S.wdone['Left Forearm']) list += `<div class="bite">Bite found: this body was infected. Its organs are deadly.</div>`;
+      WOUNDS.forEach(([lab, , , res]) => { const d = S.wdone[lab]; if (d) list += `<div class="fr${S.hands === 'pad' && lab === foc.id ? ' foc' : ''}"><div class="l">${esc(lab)}</div><div class="r">${esc(res)}</div></div>`; });
+      list += `<div class="fr"><div class="r dim">${17 - nW} regions not inspected yet.</div></div>`;
+    }
+    if (S.tab === 'guide') GUIDE.forEach(([t, known, lines]) => { list += `<div class="ch${known ? '' : ' locked'}">${esc(t)}</div>` + lines.map((l) => `<div class="gl${known ? '' : ' dim'}">${esc(l)}</div>`).join(''); });
+    const cause = wounds ? `<div class="cause"><div class="lab">Cause of death</div><div class="rowc"><span class="combo" data-act="menu"><span class="v">${esc(S.cause || 'Infection (bite)')}</span><span class="chev"></span>${S.menu ? `<span class="menu">${CAUSES.map((c) => `<div data-cause="${esc(c)}">${esc(c)}</div>`).join('')}</span>` : ''}</span><span class="kc def">${g('A', 'Conclude')}</span></div></div>` : '';
+    const ratio = S.hi / S.lo, wide = ratio > 6;
+    const tl = `<div class="tl"><div class="ttl"><b>Time of death</b><span class="${wide ? 'bad' : ''}">Died between ${fmtH(S.lo)} and ${fmtH(S.hi)} ago${wide ? ' (too vague)' : ''}</span></div>
+      <div class="tr" id="tr"><div class="fill" style="left:${pos(S.lo) * 100}%;width:${(pos(S.hi) - pos(S.lo)) * 100}%"></div><div class="knob${S.sel === 'lo' && S.hands === 'pad' ? ' sel' : ''}" style="left:${pos(S.lo) * 100}%"></div><div class="knob${S.sel === 'hi' && S.hands === 'pad' ? ' sel' : ''}" style="left:${pos(S.hi) * 100}%"></div></div>
+      <div class="ticks">${TICKS.map(([h, t]) => `<i style="left:${pos(h) * 100}%">${t}</i>`).join('')}</div></div>`;
+    const helpTxt = `<b style="font-family:var(--mono);font-size:12px;color:var(--accB);font-weight:400">${esc(foc.lab)}</b>&nbsp; ${esc(S.hands === 'pad' ? foc.pad : foc.hint)}`;
+    const thermo = !wounds && foc.id === 'temp' ? '' : '';
+    return `<div class="win" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px">
+      <div class="tb"><span class="cb"></span><span class="sp"></span><span class="t">External examination - time of death</span><span class="sp"></span><span style="width:11px"></span></div>
+      <div class="wbody" style="padding:10px;gap:10px">
+        <div class="view" id="view" style="width:${VW + 2}px;height:${VH + 2}px">
+          <img class="img" src="${IMG.TCA_Body}" style="left:${ox}px;top:0;width:${260 * sc}px;height:${510 * sc}px">
+          <svg width="${VW}" height="${VH}">${svg}</svg>${handAt}
+        </div>
+        <div class="side">
+          <div class="tabs">${[['findings', 'Findings', nDone + '/7'], ['wounds', 'Wounds', nW + '/17'], ['guide', 'Cheat sheet', '2/3']].map(([id, t, n], i) => `<span class="tab${S.tab === id ? ' on' : ''}" data-tab="${id}">${i === 0 ? g('Y') : ''}${t} <span class="n">${n}</span></span>`).join('')}</div>
+          <div class="list">${list}</div>${cause}
+        </div>
+      </div>
+      ${tl}
+      <div class="help">${helpTxt}${thermo}</div>
+      <div class="wfoot"><span class="st">${nDone} of 7 tests done</span><span class="kc">${g('B', 'Close')}</span><span class="kc def${wide ? ' off' : ''}">${S.hands === 'pad' ? '<span class="glyph g-X">X</span>' : ''}Conclude</span></div>
+    </div>`;
+  }
+
+  // ---------- examination, today (drawn from its code) ----------
+  function examToday() {
+    const W = 800, H = 660, L = 100, T = 20, sc = 0.843, ox = (300 - 260 * sc) / 2;
+    const bx = (u) => ox + (u + 130) * sc, by = (v) => (v + 20) * sc;
+    let svg = '';
+    ZONES.forEach((z) => { const d = S.done[z.id]; svg += `<circle cx="${bx(z.x)}" cy="${by(z.y)}" r="${z.r * 0.6}" fill="none" stroke="${d ? 'rgba(255,255,255,.45)' : 'rgb(51,230,77)'}" stroke-width="2"/><circle cx="${bx(z.x)}" cy="${by(z.y)}" r="1.5" fill="${d ? 'rgba(255,255,255,.45)' : 'rgb(51,230,77)'}"/>`; });
+    const list = ZONES.map((z) => `<div style="color:rgb(242,217,153);font-size:13px">${esc(z.lab)}</div><div style="padding-left:10px;font-size:13px;color:${S.done[z.id] ? '#fff' : '#8c8c94'};margin-bottom:6px">${esc(S.done[z.id] ? z.res : 'Not examined')}</div>`).join('');
+    const p = (h) => 50 + pos(h) * 700;
+    return `<div class="old" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px">
+      <div class="ot" style="top:10px;font-size:17px">External examination - time of death</div>
+      <div class="ot" style="top:33px;font-size:13px;color:#8c8c94">Examine the body, then set your range on the timeline.</div>
+      <div style="position:absolute;left:20px;top:60px;width:300px;height:430px;background:rgb(31,33,36)"><img src="${IMG.TCA_Body}" style="position:absolute;left:${ox}px;top:0;width:${260 * sc}px;height:${510 * sc}px"><svg width="300" height="430" style="position:absolute;inset:0">${svg}</svg></div>
+      <div class="opanel" style="left:340px;top:60px;width:440px;height:430px;padding:6px 10px;overflow:hidden"><div style="font-size:16px;margin-bottom:12px">Findings</div>${list}</div>
+      <div class="obtn" style="left:528px;top:66px;width:120px;height:20px;font-size:12px">Wounds</div><div class="obtn" style="left:654px;top:66px;width:120px;height:20px;font-size:12px">Cheat sheet</div>
+      <div class="ot" style="top:504px;font-size:13px">Died between ${fmtH(S.lo)} and ${fmtH(S.hi)} ago</div>
+      <div style="position:absolute;left:50px;top:535px;width:700px;height:8px;background:rgba(46,46,51,.8);border:1px solid #666"></div>
+      <div style="position:absolute;left:${p(S.lo)}px;top:535px;width:${p(S.hi) - p(S.lo)}px;height:8px;background:rgba(51,230,77,.85)"></div>
+      <div style="position:absolute;left:${p(S.lo) - 3}px;top:529px;width:6px;height:20px;background:#fff"></div><div style="position:absolute;left:${p(S.hi) - 3}px;top:529px;width:6px;height:20px;background:#fff"></div>
+      ${TICKS.map(([h, t]) => `<div style="position:absolute;left:${p(h)}px;top:552px;transform:translateX(-50%);font-size:11px;color:#b3b3b3">${t}</div>`).join('')}
+      <div class="obtn" style="left:250px;top:623px;width:140px">Close</div><div class="obtn" style="left:410px;top:623px;width:140px">Conclude</div>
+    </div>`;
+  }
+
+  // ---------- autopsy ----------
+  function autopsyView(VW, VH, zed) {
+    const st = STAGE[S.stage];
+    // body box x -100..100, y -10..250 at 2 px per unit; canvas x -130..130, y -20..490
+    const k = VW / 400, L = (-130 + 100) * 2 * k, T = (-20 + 10) * 2 * k, CW = 520 * k, CH = 1020 * k;
+    const bx = (u) => (u + 100) * 2 * k, by = (v) => (v + 10) * 2 * k;
+    let layers = `<div style="position:absolute;left:${bx(-125)}px;top:${by(-15)}px;width:${250 * 2 * k}px;height:${500 * 2 * k}px;background:rgb(107,115,122)"></div>`;
+    layers += `<img class="img" src="${IMG.TCA_Body}" style="left:${L}px;top:${T}px;width:${CW}px;height:${CH}px">`;
+    if (st.img) layers += `<img class="img" src="${IMG[st.img]}" style="left:${L}px;top:${T}px;width:${CW}px;height:${CH}px">`;
+    const green = zed ? 'var(--accB)' : 'rgb(51,230,77)';
+    let svg = '';
+    if (S.stage === 'incision') {
+      const segs = [[[-37.5, 96], [0, 107.5]], [[37.5, 96], [0, 107.5]], [[0, 107.5], [0, 225]]];
+      segs.forEach(([a, b], i) => { const n = Math.hypot(b[0] - a[0], b[1] - a[1]) / 5; for (let j = 0; j <= n; j++) { const t = j / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; if (i < 2 || t > 0.4) svg += `<rect x="${bx(x) - 1.5}" y="${by(y) - 1.5}" width="3" height="3" fill="#fff"/>`; } });
+      svg += `<path d="M ${bx(-37.5)} ${by(96)} L ${bx(0)} ${by(107.5)} M ${bx(37.5)} ${by(96)} L ${bx(0)} ${by(107.5)} L ${bx(0.5)} ${by(154)}" stroke="rgb(115,13,13)" stroke-width="3" fill="none"/>`;
+      // the tool: a scalpel at the blade point
+      const tx = bx(0.5), ty = by(154);
+      svg += `<line x1="${tx}" y1="${ty}" x2="${tx + 12}" y2="${ty - 8}" stroke="#e6e6f2" stroke-width="3"/><line x1="${tx + 12}" y1="${ty - 8}" x2="${tx + 30}" y2="${ty - 20}" stroke="#404047" stroke-width="5"/>`;
+    }
+    if (S.stage === 'ribs') {
+      const R = [[21, 114], [22, 123], [23.5, 132], [25, 141], [26.5, 150], [28, 159]];
+      let n = 0; [-1, 1].forEach((s) => R.forEach(([x, y]) => { n++; const cut = n <= 5; svg += cut ? `<rect x="${bx(s * x) - 1.5}" y="${by(y) - 5}" width="3" height="10" fill="rgb(40,8,8)"/>` : `<circle cx="${bx(s * x)}" cy="${by(y)}" r="6" fill="rgba(255,255,255,.15)"/><circle cx="${bx(s * x)}" cy="${by(y)}" r="2" fill="#fff"/>`; }));
+      svg += `<circle cx="${bx(-21)}" cy="${by(114)}" r="7" fill="none" stroke="${green}" stroke-width="2"/>`;
+    }
+    if (S.stage === 'plastron') svg += `<rect x="${bx(-35)}" y="${by(103)}" width="${71 * 2 * k}" height="${83 * 2 * k}" fill="none" stroke="${green}" stroke-width="2" stroke-dasharray="4 3"/>`;
+    if (S.stage === 'open') svg += `<line x1="${bx(-14)}" y1="${by(100)}" x2="${bx(-14)}" y2="${by(222)}" stroke="rgb(189,179,158)" stroke-width="3"/><line x1="${bx(14)}" y1="${by(100)}" x2="${bx(14)}" y2="${by(222)}" stroke="rgb(189,179,158)" stroke-width="3"/><circle cx="${bx(-14)}" cy="${by(160)}" r="7" fill="${zed ? 'rgba(92,196,170,.35)' : 'rgba(51,230,77,.35)'}"/>`;
+    if (S.stage === 'organs') { svg += `<rect x="${bx(-12)}" y="${by(104)}" width="${50 * k}" height="${60 * k}" fill="none" stroke="${green}" stroke-width="2"/>`; for (let i = 0; i < 6; i++) svg += `<rect x="${bx(-2 + i * 2) - 1}" y="${by(103 - i) - 1}" width="2" height="2" fill="#fff"/>`; svg += `<circle cx="${bx(-2)}" cy="${by(103)}" r="6" fill="none" stroke="${green}" stroke-width="2"/>`; }
+    let over = '';
+    if (S.stage === 'open') over += zed ? `<div class="notice" style="top:8px">The skin tears</div>` : `<div style="position:absolute;left:50%;top:8px;transform:translateX(-50%);padding:3px 10px;background:rgba(20,5,5,.75);border:1px solid rgb(179,38,38);color:rgb(255,89,89);font-size:13px;white-space:nowrap">The skin tears</div>`;
+    if (S.stage === 'done') {
+      const rows = [['Incision accuracy', '92%'], ['Skin tears', '1'], ['Organ damage', '1'], ['Hand cuts', '1']];
+      over += zed ? `<div class="report"><div class="h">Autopsy report</div>${rows.map(([a, b]) => `<div class="rr">${a}<span>${b}</span></div>`).join('')}<div class="sc"><b>Score: 76 / 100</b><span>Good work</span></div></div>`
+        : `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:300px;background:rgba(13,13,15,.85);border:1px solid rgb(166,242,89);padding:10px 12px;font-family:Arial"><div style="text-align:center;font-size:16px;margin-bottom:8px">Autopsy report</div>${rows.map(([a, b]) => `<div style="display:flex;justify-content:space-between;font-size:13px;color:#ccc">${a}<span style="color:#fff">${b}</span></div>`).join('')}<div style="text-align:center;font-size:16px;color:rgb(166,242,89);margin-top:8px">Score: 76 / 100</div><div style="text-align:center;font-size:13px;color:rgb(166,242,89)">Good work</div></div>`;
+    }
+    return { layers, svg, over };
+  }
+  function autopsyZed() {
+    const W = 470, H = 664, L = 265, T = 18, VW = 400, VH = 452;
+    const st = STAGE[S.stage], v = autopsyView(VW, VH, true);
+    const ci = STAGES.findIndex(([id]) => id === S.stage);
+    const steps = STAGES.slice(0, 5).map(([id, t], i) => `<span class="step${i < ci ? ' done' : ''}${i === ci ? ' cur' : ''}"><span class="sq"></span>${t}</span>`).join('');
+    const toolNote = S.stage === 'ribs' ? ' (less precise)' : '';
+    const pad = S.hands === 'pad' && st.pad ? `<span class="pad">${esc(st.pad)}</span>` : '';
+    return `<div class="win" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px">
+      <div class="tb"><span class="cb"></span><span class="sp"></span><span class="t">${esc(st.title)}</span><span class="sp"></span><span style="width:11px"></span></div>
+      <div class="steps">${steps}</div>
+      <div class="wbody" style="padding:10px 34px;justify-content:center;flex:none"><div class="view" style="width:${VW + 2}px;height:${VH + 2}px">${v.layers}<svg width="${VW}" height="${VH}">${v.svg}</svg>${v.over}</div></div>
+      <div class="facts">${st.facts.map(([a, b]) => `<div><b>${esc(a)}</b><span class="${a === 'Cuts' && b !== '0' ? 'bad' : ''}">${esc(b)}</span></div>`).join('')}<div class="tool"><b>Tool</b><span class="${toolNote ? 'note2' : ''}">${esc(st.tool + toolNote)}</span></div></div>
+      <div class="help">${esc(st.ins)}${pad}</div>
+      <div class="wfoot"><span class="st">Progress is kept: stop any time and come back.</span>${S.stage === 'done' ? `<span class="kc def">${g('A', 'Finish')}</span>` : `<span class="kc">${g('B', 'Stop')}</span>`}</div>
+    </div>`;
+  }
+  function autopsyToday() {
+    const W = 440, H = 680, L = 280, T = 10, VW = 400, VH = 528, st = STAGE[S.stage], v = autopsyView(VW, VH, false);
+    const lines = st.facts;
+    return `<div class="old" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px">
+      <div class="ot" style="top:10px;font-size:17px">${esc(st.title)}</div>
+      <div class="ot" style="top:33px;font-size:13px;color:#8c8c94">${esc(st.ins)}</div>
+      <div style="position:absolute;left:20px;top:60px;width:${VW}px;height:${VH}px;overflow:hidden;border:1px solid #4d4d52">${v.layers}<svg width="${VW}" height="${VH}" style="position:absolute;inset:0">${v.svg}</svg>${v.over}</div>
+      <div style="position:absolute;left:20px;top:594px;font-size:13px">${esc(lines[0][0])}: ${esc(lines[0][1])}</div><div style="position:absolute;right:20px;top:594px;font-size:13px;color:rgb(255,153,153)">${esc(lines[1][0])}: ${esc(lines[1][1])}</div>
+      <div style="position:absolute;left:20px;top:609px;font-size:13px">Accuracy: 92%</div><div style="position:absolute;right:20px;top:609px;font-size:13px;color:rgb(204,204,255)">Steady hand</div>
+      <div style="position:absolute;left:20px;top:624px;font-size:13px;color:#8c8c94">Tool: ${esc(st.tool)}</div>
+      <div class="obtn" style="left:150px;top:643px;width:140px">${S.stage === 'done' ? 'Finish' : 'Stop'}</div>
+    </div>`;
+  }
+
+  // ---------- item cards ----------
+  function cards() {
+    return `<div class="card" style="left:150px;top:40px">
+        <div class="back"><span class="tri"></span>Back<span class="verbs"><span>Eat</span><span>Drop</span></span></div>
+        <div class="head"><img src="${IMG.heart}"><div><div class="nm">Heart</div><div class="ty">Food, 0.3 kg</div></div></div>
+        <div class="flags"><span class="bad">Infected</span><span>Organ</span></div>
+        <div class="sec">The Coroner</div>
+        <div class="kv">Appearance<span>discolored and soft</span></div>
+        <div class="kv">Damage<span style="color:var(--dangerB)">Damaged (2)</span></div>
+        <div class="line" style="color:var(--lilac)">Blackened, hardened tissue: typical signs of the infection.</div>
+        <div class="sec">Food</div>
+        <div class="kv">Hunger<span>-12</span></div><div class="kv">Calories<span>280</span></div>
+        <div style="height:8px"></div>
+      </div>
+      <div class="card" style="left:520px;top:40px">
+        <div class="back"><span class="tri"></span>Back<span class="verbs"><span>Grab</span><span>Drop</span></span></div>
+        <div class="head"><div><div class="nm">Corpse</div><div class="ty">Male, 82 kg</div></div></div>
+        <div class="sec">The Coroner</div>
+        <div class="prev"><img src="${IMG.TCA_Body}"><span class="dir">turns slowly, all its clothes</span></div>
+      </div>`;
+  }
+
+  function render() {
+    segs();
+    const st = document.getElementById('stage');
+    st.innerHTML = S.win === 'cards' ? cards() : S.win === 'exam' ? (S.look === 'zed' ? examZed() : examToday()) : (S.look === 'zed' ? autopsyZed() : autopsyToday());
+    const nb = document.getElementById('notes'); nb.innerHTML = '';
+    const look = S.win === 'cards' ? 'zed' : S.look;
+    (NOTES[S.win][look] || []).forEach(([h, items]) => nb.appendChild($(`<div class="note${look === 'today' ? ' today' : ''}"><h3>${esc(h)}</h3><ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>`)));
+    wire();
+  }
+  function wire() {
+    const st = document.getElementById('stage');
+    st.querySelectorAll('[data-tab]').forEach((el) => el.onclick = () => { S.tab = el.dataset.tab; S.menu = false; S.focus = S.tab === 'wounds' ? 'Left Forearm' : 'jaw'; render(); });
+    st.querySelectorAll('.mk').forEach((el) => {
+      el.onmouseenter = () => { if (!S.hold) { S.focus = el.dataset.z; render(); } };
+      el.onmousedown = (e) => {
+        e.preventDefault(); const id = el.dataset.z; S.focus = id; S.hold = { id, p: 0 };
+        const t0 = performance.now(), dur = 900;
+        const tick = (t) => { if (!S.hold || S.hold.id !== id) return; S.hold.p = (t - t0) / dur; if (S.hold.p >= 1) { if (S.tab === 'wounds') S.wdone[id] = 1; else S.done[id] = 1; S.hold = null; render(); return; } render(); requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      };
+    });
+    document.onmouseup = () => { if (S.hold) { S.hold = null; render(); } };
+    const combo = st.querySelector('[data-act="menu"]');
+    if (combo) combo.onclick = (e) => { const c = e.target.closest('[data-cause]'); if (c) { S.cause = c.dataset.cause; S.menu = false; } else S.menu = !S.menu; render(); };
+    const tr = st.querySelector('#tr');
+    if (tr) tr.onmousedown = (e) => {
+      const r = tr.getBoundingClientRect();
+      const move = (ev) => { const p = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)); const h = hrs(p); if (S.sel === 'lo') S.lo = Math.min(h, S.hi * 0.99); else S.hi = Math.max(h, S.lo * 1.01); render(); };
+      const p = (e.clientX - r.left) / r.width; S.sel = Math.abs(p - pos(S.lo)) < Math.abs(p - pos(S.hi)) ? 'lo' : 'hi'; move(e);
+      const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
+      document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+    };
+  }
+  render();
+})();
+</script>
