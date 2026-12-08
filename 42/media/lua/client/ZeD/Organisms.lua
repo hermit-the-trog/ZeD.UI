@@ -1291,6 +1291,28 @@ end
 -- The overlay's draw (ZeD_WindowOverlay:render), after every other child of the window: the
 -- help line, a resize handle, the frame, then the controller's focus mark from ZeD.Focus
 -- (which may reach past the window's edge: nothing here clips it)
+-- Windows whose close box was released in the last frame drawn: closed at the start of the next frame
+-- (OnPreUIDraw), outside any window's render (_drawTop queues them)
+ZeD_Window._closeSoon = ZeD_Window._closeSoon or {}
+function ZeD_Window._closeQueued()
+    local q = ZeD_Window._closeSoon
+    if #q == 0 then return end
+    ZeD_Window._closeSoon = {}
+    for _, w in ipairs(q) do
+        -- (a window whose close means something of its own, a prompt's close its No, says so in closeAction)
+        local ok, err = pcall(function()
+            if w:isVisible() then
+                if w.closeAction then w:closeAction() else w:close() end
+            end
+        end)
+        if not ok then ZeD.logOnce("ZeD_Window close box", err) end
+    end
+end
+if Events and Events.OnPreUIDraw and not ZeD_Window._closeHooked then
+    ZeD_Window._closeHooked = true
+    Events.OnPreUIDraw.Add(function() ZeD_Window._closeQueued() end)
+end
+
 function ZeD_Window._drawTop(win)
     local p = win._zedOverlay
     if not p then return end
@@ -1298,6 +1320,19 @@ function ZeD_Window._drawTop(win)
     local shaded = win.isCollapsed or win.windowShaded
     local lit = (not shaded) and win._rzLit or nil
     win:_watchBoxes()   -- (every frame drawn: update() runs only every 100 ms)
+    -- a pin's click acts on the frame it lands, the close box's at the start of the next frame (closed before the
+    -- draw, not in it): in update() they waited up to 100 ms (pins 33 to 82 ms, the close box 0 to 110 ms, where
+    -- the game's own closes the same frame: QA's 4K checks, Dec 7 2026). The window box still acts in update()
+    local act = win._boxDo
+    if act == "pin" or act == "pin:inv" or act == "pin:drawer" or act == "pin:both" then
+        win._boxDo = nil
+        if act == "pin" then win:setPinned(not win.pinned)
+        elseif ZeD.Halves then ZeD.Halves.togglePin(win, act:sub(5)) end
+    elseif act == "close" then
+        win._boxDo = nil
+        ZeD_Window._closeSoon[#ZeD_Window._closeSoon + 1] = win
+    end
+    if win._halves and ZeD.Halves and ZeD.Halves.frameRest then ZeD.Halves.frameRest(win) end   -- (a rolled half's rest and click, the same reason)
     if not shaded then
         win:_drawHelpLine(p, w, h, lit)
         if lit then drawHandle(win, p, w, h, lit) end

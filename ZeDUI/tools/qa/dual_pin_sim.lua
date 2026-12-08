@@ -1116,11 +1116,11 @@ do
 end
 
 -- ===========================================================================
--- REST: a rolled half comes back only after the pointer rests on its bar for 0.3 s (H.REST_MS);
+-- REST: a rolled half comes back only after the pointer rests on its bar for 0.12 s (H.REST_MS; 0.3 s before the Mac check);
 -- a pointer passing over does not unroll it. Timed on the clock, the updates 100 ms apart.
 -- ===========================================================================
 do
-    check("REST: the rest is 300 ms", H.REST_MS == 300)
+    check("REST: the rest is 120 ms", H.REST_MS == 120)
     for _, key in ipairs({ "char", "world" }) do
         PLAYER.md = { ZeD_WinPinned = { charInv = false, charTabs = true, worldInv = false, worldTabs = true } }
         local w
@@ -1131,25 +1131,24 @@ do
         local rod = w._rod
         local cx = (key == "char") and (rod:getWidth() / 2) or (rod:getWidth() - 20)   -- (the rod's bar, off its pin and tab)
         local function onRod() MX, MY = rod:getX() + cx, rod:getY() + 10 end
-        -- a 200 ms pass: the pointer is on the bar for two updates, then gone
+        -- a 100 ms pass: the pointer is on the bar for two updates, then gone
         onRod(); tick(2); away(); tick(3)
-        check("REST " .. key .. ": a 200 ms pass over the rod leaves it rolled", w._rolled == true)
-        -- a 350 ms rest
-        onRod(); tick(3)
-        check("REST " .. key .. ": ... still rolled at 200 ms of rest", w._rolled == true)
-        CLOCK = CLOCK + 50   -- (350 ms on the clock at the next update)
+        check("REST " .. key .. ": a 100 ms pass over the rod leaves it rolled", w._rolled == true)
+        -- a rest
+        onRod(); tick(2)
+        check("REST " .. key .. ": ... still rolled at 100 ms of rest", w._rolled == true)
         tick(1)
         rodSettle(w)
-        check("REST " .. key .. ": a 350 ms rest brings it back", not w._rolled, tostring(w._rolled))
+        check("REST " .. key .. ": a 200 ms rest brings it back", not w._rolled, tostring(w._rolled))
         -- the rolled title bar the same
         away(); w:setWindowShaded(true); tick(1)   -- (rolled up whole, from elsewhere, both halves down before)
         local bx = (key == "char") and 600 or 50   -- (the inventory's part of the bar)
         pointAt(w, bx, 10); tick(2); away(); tick(2)
-        check("REST " .. key .. ": a 200 ms pass over the rolled bar leaves it rolled", w.windowShaded == true)
-        pointAt(w, bx, 10); tick(3)
-        check("REST " .. key .. ": ... still rolled at 200 ms", w.windowShaded == true)
-        CLOCK = CLOCK + 50; tick(1)
-        check("REST " .. key .. ": a 350 ms rest on the bar brings it back", not w.windowShaded,
+        check("REST " .. key .. ": a 100 ms pass over the rolled bar leaves it rolled", w.windowShaded == true)
+        pointAt(w, bx, 10); tick(2)
+        check("REST " .. key .. ": ... still rolled at 100 ms", w.windowShaded == true)
+        tick(1)
+        check("REST " .. key .. ": a 200 ms rest on the bar brings it back", not w.windowShaded,
             string.format("inv %s drw %s split %s rolled %s", tostring(w._halves.inv.rolled), tostring(w._halves.drawer.rolled), tostring(H.split(w)), tostring(w._rolled)))
         -- an item held over the rolled bar still brings it down at once
         away(); w:setWindowShaded(true); tick(1)
@@ -1161,6 +1160,92 @@ do
         content._drag = nil
     end
     WW = nil
+end
+
+-- ===========================================================================
+-- FRAME (the Mac check, Dec 7 2026: a rolled half took about half a second to come back from a click, the
+-- game's own inventory comes back at once; the director chose: rest checked every frame, a click brings it
+-- back at once, the roll-up on a click on the ground stays). H.frameRest runs each drawn frame (16 ms here).
+-- ===========================================================================
+do
+    local function frame(w, n) for _ = 1, n or 1 do CLOCK = CLOCK + 16; H.frameRest(w); layout(w); rodSettle(w) end end
+    for _, key in ipairs({ "char", "world" }) do
+        PLAYER.md = { ZeD_WinPinned = { charInv = false, charTabs = true, worldInv = false, worldTabs = true } }
+        local w
+        if key == "char" then w = fresh(PLAYER.md.ZeD_WinPinned); WW = nil
+        else CW = nil; WW = makeWindow("world"); w = WW end
+        away(); tick(22)
+        check("FRAME " .. key .. ": (staged) the inventory under its rod", w._rolled == true)
+        local rod = w._rod
+        local cx = (key == "char") and (rod:getWidth() / 2) or (rod:getWidth() - 20)
+        local function onRod() MX, MY = rod:getX() + cx, rod:getY() + 10 end
+        -- the rest, timed frame by frame
+        onRod(); frame(w, 6)
+        check("FRAME " .. key .. ": still rolled at 96 ms of rest", w._rolled == true)
+        frame(w, 3)
+        check("FRAME " .. key .. ": back by 144 ms, between updates", not w._rolled, tostring(w._rolled))
+        -- a pass of 80 ms leaves it
+        away(); tick(22)
+        onRod(); frame(w, 5); away(); frame(w, 10)
+        check("FRAME " .. key .. ": an 80 ms pass leaves it rolled", w._rolled == true)
+        -- a click: press and release on the bar, back on the release
+        onRod(); DOWN = true; frame(w, 1); frame(w, 2)
+        check("FRAME " .. key .. ": a press held leaves it rolled", w._rolled == true)
+        DOWN = false; frame(w, 1)
+        check("FRAME " .. key .. ": the release of a click brings it back at once", not w._rolled, tostring(w._rolled))
+        -- the same click as the game gives it: the press on the bar sets win.moving before the frame draws
+        -- (ZeD_Window:onMouseDown), and the window doesn't move (QA's 4K check: this path never fired)
+        away(); tick(22)
+        check("FRAME " .. key .. ": (staged) rolled again", w._rolled == true)
+        onRod(); DOWN = true; w.moving = true; frame(w, 1); frame(w, 3)
+        DOWN = false; w.moving = false; frame(w, 1)
+        check("FRAME " .. key .. ": a click that set win.moving without moving it still brings it back", not w._rolled, tostring(w._rolled))
+        -- a press that dragged the window by its bar: no unroll on the release
+        away(); tick(22)
+        onRod(); DOWN = true; frame(w, 1)
+        w:setX(w:getX() + 30); rod:setX(rod:getX() + 30); MX = MX + 30
+        frame(w, 2); DOWN = false; frame(w, 1)
+        check("FRAME " .. key .. ": a press that moved the window: still rolled on the release", w._rolled == true)
+        -- the release away from where the press was: not a click
+        away(); tick(1)
+        onRod(); DOWN = true; frame(w, 1); MX = MX + 12; DOWN = false; frame(w, 1)
+        check("FRAME " .. key .. ": a release 12 px away is not a click", w._rolled == true)
+        -- a half rolled by hand stays
+        away(); tick(1)
+        w._halves.inv.hand = true
+        onRod(); frame(w, 20); DOWN = true; frame(w, 1); DOWN = false; frame(w, 1)
+        check("FRAME " .. key .. ": a half rolled by hand stays (rest and click)", w._rolled == true)
+        w._halves.inv.hand = false
+        -- aiming stays
+        PLAYER.aiming = true
+        onRod(); frame(w, 20)
+        check("FRAME " .. key .. ": not while aiming", w._rolled == true)
+        PLAYER.aiming = false
+        -- the rolled title bar: a click brings it back
+        onRod(); DOWN = true; frame(w, 1); DOWN = false; frame(w, 1)   -- (the inventory down first, as REST stages it)
+        away(); w:setWindowShaded(true); tick(1)
+        local bx = (key == "char") and 600 or 50
+        pointAt(w, bx, 10); DOWN = true; frame(w, 1); DOWN = false; frame(w, 1)
+        check("FRAME " .. key .. ": a click on the rolled title bar brings it back", not w.windowShaded)
+        away()
+    end
+    WW = nil
+    -- the draw hook calls it
+    local O = io.open("42/media/lua/client/ZeD/Organisms.lua", "rb"):read("*a")
+    check("FRAME: ZeD_Window._drawTop calls H.frameRest", O:find("ZeD.Halves.frameRest(win)", 1, true) ~= nil)
+    -- the close box: queued in the draw, closed at the start of the next frame (closeAction first)
+    local closed = {}
+    local wa = { isVisible = function() return true end, close = function() closed[#closed + 1] = "a" end }
+    local wb = { isVisible = function() return true end, closeAction = function() closed[#closed + 1] = "b" end }
+    local wc = { isVisible = function() return false end, close = function() closed[#closed + 1] = "c" end }
+    ZeD_Window._closeSoon = { wa, wb, wc }
+    ZeD_Window._closeQueued()
+    check("FRAME: queued close boxes close next frame (closeAction kept, a hidden one left)",
+        #closed == 2 and closed[1] == "a" and closed[2] == "b" and #ZeD_Window._closeSoon == 0)
+    local at = O:find("function ZeD_Window._drawTop(win)", 1, true)
+    local top = at and O:sub(at, at + 2500) or ""
+    check("FRAME: a pin's click acts in the frame draw", top:find('act == "pin:inv"', 1, true) ~= nil
+        and top:find("ZeD.Halves.togglePin(win, act:sub(5))", 1, true) ~= nil)
 end
 
 -- ===========================================================================
@@ -1192,7 +1277,9 @@ do
         -- the drawer's half: a quarter of the way in from the drawer's end, well past the old sliver
         local drawerX = (key == "char") and math.floor(W * 0.3) or math.floor(W * 0.7)
         local invX = (key == "char") and math.floor(W * 0.7) or math.floor(W * 0.3)
-        pointAt(w, drawerX, 10); rest(); tick(3)
+        -- (checked the update after the drawer's return: with the rest at 120 ms the pointer, now over the
+        -- unrolled window's inventory part of the bar, brings the inventory back too 200 ms later)
+        pointAt(w, drawerX, 10); rest(); tick(1)
         check("EVEN " .. key .. ": a rest on the drawer's half of the bar brings back only the drawer",
             not w.windowShaded and w._drawerOpen and H.foldedTab(w) == nil and w._rolled == true,
             tostring(w.windowShaded) .. " " .. tostring(w._drawerOpen) .. " " .. tostring(w._rolled))

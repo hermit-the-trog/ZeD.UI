@@ -265,7 +265,10 @@ function ZeD_MMMods:drawOptionRow(e, i, ix, iw, cy, vy, vh)
         elseif r.kind == "key" or r.kind == "text" then
             -- a key or a typed value is set in the Options window (its key catcher, its field)
             local val
-            if r.kind == "key" then val = tostring(getKeyName(r.entry and r.entry.keyCode or 0) or "")
+            if r.kind == "key" then
+                -- (pcall: a mouse button bound as a key may not have a key name)
+                local ok, n = pcall(getKeyName, r.entry and r.entry.keyCode or 0)
+                val = tostring(ok and n or "")
             else val = tostring(r.control:getText() or "") end
             local d, c = T.textDim, T.text
             self:drawText(ZeD.Atoms.truncateText(val, f2, cw), cx, cy + math.floor((T.px(OPT_ROW_H) - MM.fontH(f2)) / 2), c.r, c.g, c.b, c.a or 1, f2)

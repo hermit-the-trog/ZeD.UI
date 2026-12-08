@@ -43,7 +43,8 @@ ZeD.Halves = ZeD.Halves or {}
 local H = ZeD.Halves
 
 H.COLLAPSE_MS = 2000
-H.REST_MS = 300       -- the pointer's rest on a rolled half's bar before that half comes back
+H.REST_MS = 120       -- the pointer's rest on a rolled half's bar before that half comes back (300 until the Mac check, Dec 7 2026)
+H.CLICK_PX = 4        -- a press and release on a rolled bar within this many pixels is a click: the half comes back at once
 local HALVES = { "inv", "drawer" }
 local ENDS = { "left", "right" }
 
@@ -847,6 +848,75 @@ function H.update(win)
     end
     H.drive(win)
     syncZone(win)
+end
+
+--- Every frame drawn (ZeD_Window._drawTop): a rolled half comes back as soon as the pointer has
+--- rested on its bar for H.REST_MS, and at once on a click on its bar (a press and release there that
+--- did not move the window). update() runs only every 100 ms and a press held its timers, so the rest
+--- took 300 to 400 ms and a click waited for the release and then the rest: about half a second from
+--- the press, where the game's own inventory comes back at once (the Mac check, Dec 7 2026; the
+--- director chose this fix and kept the roll-up on a click on the ground). The click counts on the
+--- release so a press that drags the window by its rod or title bar is not unrolled under it.
+--- Only rolled, unpinned halves the pointer rolled (not one rolled by hand), never on a pin, nor with a
+--- controller, an item held, the window moving or the player aiming. With nothing rolled it returns at once.
+function H.frameRest(win)
+    local s = win._halves
+    if not s then return end
+    local inv, drw = s.inv, s.drawer
+    local down = isMouseButtonDown(0)
+    local fresh, released = down and not s.frameDown, (not down) and s.frameDown
+    s.frameDown = down
+    local press = s.barPress
+    if not down then s.barPress = nil end
+    if not ((inv.rolled and not inv.hand) or (drw.rolled and not drw.hand)) then return end
+    local pn = win.playerNum or 0
+    if JoypadState and JoypadState.players and JoypadState.players[pn + 1] ~= nil then return end
+    if itemDragging() then return end
+    local now = getTimestampMs()
+    if win._outSince ~= nil and now < win._outSince then return end
+    local aiming = false
+    local p = getSpecificPlayer(pn)
+    pcall(function() aiming = p and p:isAiming() end)
+    if aiming or isMouseButtonDown(1) then return end
+    local ax, ay = getMouseX(), getMouseY()
+    local mx, my = ax - win:getAbsoluteX(), ay - win:getAbsoluteY()
+    local invSplit, drwSplit = splits(win)
+    -- (the click first, before the window's move is looked at: a press on the title bar sets win.moving
+    -- in ZeD_Window:onMouseDown before this frame draws, so a moving guard here lost every click: QA's
+    -- 4K check, Dec 7 2026. A press that really moved the window fails the position test at the release)
+    local changed = false
+    local onBar = {}
+    for _, half in ipairs(HALVES) do
+        local st = s[half]
+        if st.rolled and not st.hand and not H.isPinned(win, half) then
+            local _, bar = H.hit(win, half, mx, my, half == "inv" and invSplit or drwSplit)
+            bar = bar and not H.onPin(win, half, mx, my)
+            onBar[half] = bar
+            if bar and fresh then
+                s.barPress = { half = half, x = ax, y = ay, wx = win:getX(), wy = win:getY() }
+            elseif bar and released and press and press.half == half and math.abs(ax - press.x) <= H.CLICK_PX
+               and math.abs(ay - press.y) <= H.CLICK_PX and win:getX() == press.wx and win:getY() == press.wy then
+                st.rolled, st.restSince, changed = false, nil, true
+                onBar[half] = false
+            end
+        end
+    end
+    -- the rest: not while the window moves
+    if not win.moving then
+        for _, half in ipairs(HALVES) do
+            local st = s[half]
+            if onBar[half] and not down and st.rolled then
+                st.restSince = st.restSince or now
+                if now - st.restSince >= H.REST_MS then st.rolled, st.restSince, changed = false, nil, true end
+            elseif st.rolled then
+                st.restSince = nil
+            end
+        end
+    end
+    if changed then
+        H.drive(win)
+        syncZone(win)
+    end
 end
 
 --- The aiming escape with a controller (FocusManager): the unpinned halves roll,
