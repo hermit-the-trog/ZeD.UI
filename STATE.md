@@ -22,7 +22,7 @@ ff6cd7cd7).
   an Add-ons row and links to the three collections. Page text sent again Dec 7 at 22:37 (Hermit): the Add-ons row has
   four linked covers on one line, Loadouts, Multi-Slot, Quick Loot and Dishes (Dishes' current cover), each made at
   152 px from its original (b422c486c); checked on Steam. The page is 7,889 bytes as sent (line ends counted once,
-  ID filled in at upload), close to the 7,940 the tools allow; Steam holds 7,890 bytes since the 1.0.23.1 send.
+  ID filled in at upload), close to the 7,940 the tools allow. Since the Dec 8 page send (below, under Next) Steam holds 7,929 bytes.
 - ZeD-GUI [UNSTABLE] [v1.0.24]: the old beta item, 3824968485 (updated Dec 7 21:32). Hermit made it Unlisted on Dec 4: it doesn't show in
   Workshop searches, and Steam's public record no longer lists it, so check it in the signed-in Steam app. It has its own
   animated cover with the UNSTABLE tape (`ZeDUI/workshop/thumbnail/unstable_cover.py`, bcee2bbc5) and its short page
@@ -131,11 +131,13 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - Also for 1.0.25: ZeD's main-menu Workshop window lists nothing on 42.23, because the game now refuses
   getSteamWorkshopStagedItems to mods (a SecurityException; found by the Quick Loot session, Dec 7).
 - Stable is 1.0.23.1 (1.0.23 plus the window timings); Unstable is one build ahead.
-- Page text waiting to go up (Dec 8, from the Workshop page review doc; Hermit's files, 7ebecbd85): the stable page
-  (Compatibility first, Add-ons and Bugs after the features, a Performance mode bullet; 7,928 bytes), the Unstable
-  page (what it has over stable, a Bugs section with the testers' thread, a ratings line) and Lua Console 93's page (a
-  plain-sentence edit). None is on Steam yet. The stable page goes up with `send_page_stable.py`; how the
-  Unstable and Lua Console 93 pages go up alone is Build's call [check].
+- New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the
+  stable page (Compatibility first, Add-ons and Bugs after the features, a Performance mode bullet), the Unstable page
+  (what it has over stable, a Bugs section with the testers' thread, a ratings line) and Lua Console 93's page (a
+  plain-sentence edit). Page-only sends by Build: `send_page_stable.py` for stable, the new `send_page.py` for the
+  other two (9bab9f5e2). Checked on Steam's public record: the stable and Lua Console 93 pages match their files,
+  both public. Unstable is Unlisted, so Build checked it in the Steam app (Version 1.0.24, the ratings line).
+  Page-only sends leave Steam's "updated" date alone.
 - Open: 291 (the belt hint's key label too small at 1280x800) and 295 (QA's small notes from the 1.0.21 checks).
 - Add-ons in their own repos: Quick Loot (`mods/ZeD-QuickLoot`, branch `quick-loot`) passed
   QA at 0.1.0; 0.2.2, the smaller list beside the character, passed its fixes in the game at 4K on Dec 7
