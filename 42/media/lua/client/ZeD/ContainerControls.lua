@@ -66,13 +66,20 @@ local CT = ZeD.ContainerControls
 CT.PAD_X   = 8     -- design units: the band's edges
 CT.GAP     = 8     -- between buttons (4 between two icons)
 CT.DIV_PAD = 5     -- each side of the divider before the container's own buttons
-CT.REFRESH_MS = 1000   -- ms: the safety beat for rebuilding the button set when nothing it watches moved
+CT.REFRESH_MS = 3000   -- ms: the safety beat for rebuilding the button set when nothing it watches moved
 CT.EVENT_MS   = 250    -- ms: a container event rebuilds it at most this often (a transfer fires many)
 -- (These were 15 frames, a rebuild 4 times a second at 60 Hz and 10 at 144, whether
 -- or not anything changed: a 300-item crate cost thousands of game calls each time.
 -- Now the row is rebuilt when its signature changes (containers, counts, gates,
 -- marks), soon after a container event, and once a second anyway for what none of
 -- those catch, a favorite or an item equipped, say. QA's speed audit, Nov 20 2026.)
+-- (Dec 7 2026, QA's SUB probe: beside a full crate and a crowd of containers each build took 6 to 10 ms, the two
+-- windows' rows on the same frame, once a second: the beat and the game's container signal, which comes about once
+-- a second in a busy world. Now the beat is 3 s; the game's signal, which names no container, waits for it (ZeD's
+-- own moves and the player's clothes still rebuild within EVENT_MS: InventoryRenderer.hardGen); and one row
+-- rebuilds a frame, the other window's on the next.)
+local _frameN, _builtFrame = 0, -1
+if Events and Events.OnPreUIDraw then Events.OnPreUIDraw.Add(function() _frameN = _frameN + 1 end) end
 
 -- vanilla's moves, done here on the ZeD windows' containers
 local OURS = {
@@ -973,9 +980,16 @@ local function refresh(content)
     local same = cc.sigSet and cc.sigInv == inv and cc.sigN1 == n1 and cc.sigOther == other and cc.sigN2 == n2
         and cc.sigG1 == g1 and cc.sigG2 == g2 and cc.sigM == m
     -- (a container event anywhere: the lists' model number moved; rebuilt soon, not every frame of a transfer)
-    local gen = (R and R.modelGen) and R.modelGen() or 0
+    local gen = (R and R.hardGen) and R.hardGen() or 0
     local age = now - cc.frame   -- (cc.frame: the clock at the last build; -1000 asks for one now)
     if same and cc.moves and age < (ZeD.Refresh and ZeD.Refresh.ms(CT.REFRESH_MS) or CT.REFRESH_MS) and (cc.sigGen == gen or age < CT.EVENT_MS) then return end
+    -- one row a frame: the same container's row waits one frame when the other window's was built on this one (only
+    -- once the frames are counted, and one wait a frame number: a count that stops never holds a row back)
+    if cc.moves and cc.sigInv == inv and _frameN > 0 and _builtFrame == _frameN and cc.waited ~= _frameN then
+        cc.waited = _frameN
+        return
+    end
+    _builtFrame = _frameN
     if not same and cc.invSeen ~= inv then cc.ask = nil; cc.sx = {} end   -- another container: no pending question, the ribbons from their start
     cc.invSeen = inv
     cc.sigSet, cc.sigInv, cc.sigN1, cc.sigOther, cc.sigN2 = true, inv, n1, other, n2

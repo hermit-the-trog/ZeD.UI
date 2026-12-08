@@ -2457,6 +2457,9 @@ end
 -- the number both move: the container buttons rebuild when it does
 -- (ContainerControls; QA's speed audit, Nov 20 2026)
 function ZeD.InventoryRenderer.modelGen() return _modelGen end
+-- the number only dirtyModels moves (ZeD's own moves, the player's clothes): the container buttons' rows rebuild
+-- soon after it moves, and wait for their own beat on the game's signal (ContainerControls; QA's SUB probe, Dec 7 2026)
+function ZeD.InventoryRenderer.hardGen() return _hardGen end
 if Events then
     if Events.OnContainerUpdate then Events.OnContainerUpdate.Add(ZeD.InventoryRenderer.softDirty) end
     if Events.OnClothingUpdated then
