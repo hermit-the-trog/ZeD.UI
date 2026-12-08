@@ -150,6 +150,38 @@ local s3, s4 = both()
 check("FRAME: with the frame count stopped, each row waits one call at most", (s1 or s3) and (s2 or s4),
     tostring(s1) .. tostring(s2) .. tostring(s3) .. tostring(s4))
 
+-- BATCH: ZeD moves a batch, one item landing every 50 ms for a second (QA's hui7: each landing rebuilt a row, 7 to
+-- 13 ms): the first landing rebuilds at once, then at most one a row each SIZE_MS (250), and the last count shows
+-- within SIZE_MS and a frame or two after the batch ends
+for _ = 1, 60 do frame(); both() end
+local bC, bW, firstAt = 0, 0, nil
+for i = 1, 60 do
+    frame()
+    if i % 3 == 1 then
+        local t = table.remove(crate.things); if t then main.things[#main.things + 1] = t end
+        R.dirtyModels()
+    end
+    local a, b = both()
+    if a then bC = bC + 1 end
+    if b then bW = bW + 1 end
+    if (a or b) and not firstAt then firstAt = i end
+end
+check("BATCH: the first landing rebuilds within two frames", firstAt ~= nil and firstAt <= 2, firstAt)
+check("BATCH: twenty landings in a second: at most 6 rebuilds a row (20 each before)", bC <= 6 and bW <= 6, bC .. "/" .. bW)
+check("BATCH: still rebuilt while the batch lands (at least 3 a row)", bC >= 3 and bW >= 3, bC .. "/" .. bW)
+local lastC, lastW
+for i = 1, 30 do
+    frame()
+    local a, b = both()
+    if a then lastC = i end
+    if b then lastW = i end
+    if lastC and lastW then break end
+end
+check("BATCH: the last count shows within 250 ms and two frames of the batch's end", lastC and lastW and lastC <= 17 and lastW <= 17,
+    tostring(lastC) .. "/" .. tostring(lastW))
+check("BATCH: the rows show the final counts", charC._cc.sigN1 == #main.things and worldC._cc.sigN1 == #crate.things)
+
 print(string.format("  ten seconds standing: %d / %d row builds (20 before: 10 each, both on the same frames)", nC, nW))
+print(string.format("  a one-second batch, 20 landings: %d / %d row builds (20 each before)", bC, bW))
 print("cc_beat_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end

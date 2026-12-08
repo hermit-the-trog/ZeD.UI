@@ -68,6 +68,7 @@ CT.GAP     = 8     -- between buttons (4 between two icons)
 CT.DIV_PAD = 5     -- each side of the divider before the container's own buttons
 CT.REFRESH_MS = 3000   -- ms: the safety beat for rebuilding the button set when nothing it watches moved
 CT.EVENT_MS   = 250    -- ms: a container event rebuilds it at most this often (a transfer fires many)
+CT.SIZE_MS    = 250    -- ms: while counts keep changing (a batch moving), the row is rebuilt at most this often
 -- (These were 15 frames, a rebuild 4 times a second at 60 Hz and 10 at 144, whether
 -- or not anything changed: a 300-item crate cost thousands of game calls each time.
 -- Now the row is rebuilt when its signature changes (containers, counts, gates,
@@ -983,6 +984,12 @@ local function refresh(content)
     local gen = (R and R.hardGen) and R.hardGen() or 0
     local age = now - cc.frame   -- (cc.frame: the clock at the last build; -1000 asks for one now)
     if same and cc.moves and age < (ZeD.Refresh and ZeD.Refresh.ms(CT.REFRESH_MS) or CT.REFRESH_MS) and (cc.sigGen == gen or age < CT.EVENT_MS) then return end
+    -- only a count moved (the same containers, gates and marks): the first change rebuilds at once, and while a batch
+    -- keeps landing items the row waits SIZE_MS after a build a count brought (the lists' MODEL_SIZE_MS rule). Each
+    -- finished move rebuilt it, about every 50 ms, 7 to 13 ms each (QA's hui7, Dec 7 2026).
+    local counts = not same and cc.sigSet and cc.sigInv == inv and cc.sigOther == other
+        and cc.sigG1 == g1 and cc.sigG2 == g2 and cc.sigM == m
+    if counts and cc.moves and cc.sizeAt and now - cc.sizeAt < CT.SIZE_MS then return end
     -- one row a frame: the same container's row waits one frame when the other window's was built on this one (only
     -- once the frames are counted, and one wait a frame number: a count that stops never holds a row back)
     if cc.moves and cc.sigInv == inv and _frameN > 0 and _builtFrame == _frameN and cc.waited ~= _frameN then
@@ -995,6 +1002,7 @@ local function refresh(content)
     cc.sigSet, cc.sigInv, cc.sigN1, cc.sigOther, cc.sigN2 = true, inv, n1, other, n2
     cc.sigG1, cc.sigG2, cc.sigM = g1, g2, m
     cc.frame, cc.sigGen = now, gen
+    cc.sizeAt = counts and now or nil
     local ok, moves, objs
     if content._ccSide == "char" then ok, moves, objs = pcall(buildChar, content)
     else ok, moves, objs = pcall(buildWorld, content) end
