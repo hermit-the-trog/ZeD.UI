@@ -1,0 +1,3 @@
+# coroner_ref.txt (Dec 8 2026, QA): reference pictures of The Coroner's windows with ZeD on, for punch 302 (coroner_ref_run.ps1)
+zedqa_prelude.lua | pre | timeout=120
+coroner_ref.lua | cor | timeout=200
