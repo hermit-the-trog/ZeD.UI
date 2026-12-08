@@ -1,0 +1,12 @@
+1.0.24
+
+New:
+- Atmospheric Looting support. Unsearched containers carry a "?" on their strip button and list nothing until searched. One Search button in the band runs the mod's own search with its action bar, and the mod's key aims at the World window's container.
+- You Are Here support. While it runs, ZeD's map in the Maps tab is its pencil sketch, and its hand-drawn map opens in the paper window.
+- Options, Mods: each mod with settings gets its own page, with a count of its settings and a dot when one is changed. Defaults puts one mod's settings back. LB and RB walk the mods. Choices of two to four draw as radio buttons.
+
+Faster and steadier:
+- The inventory and loot lists no longer stutter about once a second beside a full crate. They rebuild when their own container changes, and at most four times a second while items move.
+- The buttons under the lists rebuild the same way: no once-a-second hitch, and at most four times a second while a batch moves.
+- No hitch at the start of moving items, and the first right-click menu of a session opens without a pause.
+- A rolled-up window comes back faster, a click on its bar brings it back, and the close box closes on the next frame.

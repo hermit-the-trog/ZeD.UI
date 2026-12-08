@@ -1,0 +1,10 @@
+1.0.23: everything from Unstable 1.0.22 and 1.0.23.
+
+New:
+- Loot Tracker support. A container you pick in the World window (the strip, a click on it in the world, or the controller) and keep open for Loot Tracker's misclick time counts as searched, as it does in the game's loot window. ZeD's map shows Loot Tracker's building colors and counts, its right-click menu on buildings, a Loot: On / Off button, and its Tags and Towns windows in the side list.
+- The occupation and traits screen, rebuilt: the occupations, the traits and a card beside them that stays on what you last pointed at, so a long card can be read to its end. On a controller, LB and RB scroll a long card.
+- List columns: pick which of Category, Status and Weight the inventory and loot lists show, from the window menu (the Z box), the controller's Z wheel or ZeD setup.
+- A watch's card shows its face, large, so you can read the time, and its keys work that watch, so you can turn off a found watch's alarm.
+- Performance mode in ZeD setup, Look: Off, Lighter or Lightest. Less work for ZeD, more room for the game.
+- ZeD draws with fewer calls for everyone, whatever that setting.
+- A click in the game world rolls up the Character and World windows that aren't pinned, as the game's own inventory does.
