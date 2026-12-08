@@ -25,7 +25,7 @@ The item linked above is the stable release. [ZeD-GUI [UNSTABLE]](https://steamc
 
 ## Add-ons
 
-Add-ons are separate mods that require ZeD-GUI. [docs/ADDON_API.md](docs/ADDON_API.md) lists the plug-in points ZeD-GUI keeps stable for them (an Equip tab section, a Journal page, a controller wheel slice, item card marks, right-click rows, options in ZeD setup and more), with ZeD-GUI: Loadouts ([its repository](https://github.com/hermit-the-trog/ZeD-Loadouts)) as the worked example. ZeD-GUI: Multi-Slot ([its repository](https://github.com/hermit-the-trog/ZeD-MultiSlot)) uses the inventory layout hooks. [WATCH_ADDON_GUIDE.md](WATCH_ADDON_GUIDE.md) shows how a mod adds watches on the same controls.
+Add-ons are separate mods that require ZeD-GUI. [docs/ADDON_API.md](docs/ADDON_API.md) lists the plug-in points ZeD-GUI keeps stable for them (an Equip tab section, a Journal page, a controller wheel slice, item card marks, right-click rows, options in ZeD setup and more), with ZeD-GUI: Loadouts ([its repository](https://github.com/hermit-the-trog/ZeD-Loadouts)) as the worked example. ZeD-GUI: Multi-Slot ([its repository](https://github.com/hermit-the-trog/ZeD-MultiSlot)) uses the inventory layout hooks. [ZeD-GUI: Quick Loot](https://steamcommunity.com/sharedfiles/filedetails/?id=3852772195) opens a small list of a container's things beside the character. [WATCH_ADDON_GUIDE.md](WATCH_ADDON_GUIDE.md) shows how a mod adds watches on the same controls.
 
 ## License
 

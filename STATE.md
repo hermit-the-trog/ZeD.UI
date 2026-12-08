@@ -29,6 +29,10 @@ ff6cd7cd7).
   https://github.com/hermit-the-trog/ZeD-Loadouts, branch master, tag v1.0.0.
 - ZeD-GUI: Multi-Slot 1.0.0: item 3841153250, [BETA] dropped. Public repository
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
+- ZeD-GUI: Quick Loot 0.2.2: item 3852772195, public since Dec 7 2026 (night), mod id ZeDQuickLoot, tags Build 42,
+  Interface and QoL. Its own folder, `Zomboid/mods/ZeD-QuickLoot` (branch `quick-loot`, no remote yet). Its page's Version
+  line reads 0.2 on purpose: the add-on pages give the first two numbers only. The stable page's Add-ons row gets its cover in the page file (5d243b851), not yet sent to
+  Steam.
 **Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release; QA has tested on 42.23 RC2 since Dec 4 (5cc3304f4)
 and checked 42.22.2 on Dec 3. `versionMin=42.17.0`. What 42.23 changes for mods is below.
 - The three collections, all public since Dec 4 2026 on Hermit's go: ZeD-GUI Supported Mods (3850910391, 42 items:
@@ -109,8 +113,8 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - Stable is 1.0.23; Unstable is one build ahead.
 - Open: 291 (the belt hint's key label too small at 1280x800) and 295 (QA's small notes from the 1.0.21 checks).
 - Add-ons in their own repos: Quick Loot (`mods/ZeD-QuickLoot`, branch `quick-loot`) passed
-  QA at 0.1.0 and is at 0.2.2, the smaller list beside the character; 0.2.2's three fixes passed in the game at 4K
-  on Dec 7 (0d72acb). Its Workshop page is being written (3afe955); whether it is uploaded is [check]. It calls
+  QA at 0.1.0; 0.2.2, the smaller list beside the character, passed its fixes in the game at 4K on Dec 7
+  (0d72acb) and went up Dec 7 as item 3852772195 (above); its six moving gallery pictures go up next. It calls
   some ZeD parts that `docs/ADDON_API.md` now lists to keep stable (e1e626f56, 467e58a27). Casualties Undead
   (`mods/ZeD-Casualties`) has its stitching showcase and plan (branch `casualties-undead-addon` here, its own repo for
   the showcase).
