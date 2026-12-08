@@ -43,6 +43,29 @@ local function jlist(l)
     return t
 end
 
+-- Your folders in Workshop/, each as the game's SteamWorkshopItem. Asked directly, as on 42.22; 42.23 refuses
+-- the item's constructor to mods (SteamWorkshopItem.<init>, which getSteamWorkshopStagedItems runs for each
+-- folder: "is not available to mods", and the window listed nothing). There the list comes from the game's own
+-- uploader, which the main menu builds hidden in Steam mode: its first page's aboutToShow is the function its
+-- screen runs to list the folders, and as a game function it may build the items. Each listbox row keeps its
+-- item. The same way ZeD reads saves through the game's Load screen (ZeD_SaveAccess.lua).
+local function stagedItems()
+    local C = ZeD.Compat
+    if not (C and C.refuses("getSteamWorkshopStagedItems")) then
+        local ok, r = pcall(getSteamWorkshopStagedItems)
+        if ok then return jlist(r) end
+        if not (C and C.noteRefused("getSteamWorkshopStagedItems", r)) then return {} end
+    end
+    local ws = MainScreen and MainScreen.instance and MainScreen.instance.workshopSubmit
+    local page = ws and ws.page1
+    if not (page and page.aboutToShow and page.listbox) then return {} end
+    local ok, err = pcall(function() page:aboutToShow(nil) end)
+    if not ok then print("[ZeD] Workshop: the game's folder list could not be read: " .. tostring(err)); return {} end
+    local out = {}
+    for _, row in ipairs(page.listbox.items or {}) do if row.item then out[#out + 1] = row.item end end
+    return out
+end
+
 -- the change note: a box of several lines, as vanilla's (Page6, 512 lines); it grows with its
 -- text from NOTE_MIN to NOTE_MAX lines, then keeps the cursor in view
 local NOTE_LINES, NOTE_MIN, NOTE_MAX = 512, 3, 8
@@ -130,7 +153,7 @@ function ZeD_MMWorkshop:onShow()
     self.scroll, self.fscroll = 0, 0
     self.focusId = nil
     self.items = {}
-    pcall(function() self.items = jlist(getSteamWorkshopStagedItems()) end)
+    self.items = stagedItems()
     self.unsaved = {}
     keepLoad()
     if not self._pickedLast then   -- (the first time this session: the folder picked last)

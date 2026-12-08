@@ -38,6 +38,7 @@ C.REFUSED_4223 = {
     renameSavefile = true, setSavefilePlayer1 = true, showFolderInDesktop = true, checkSaveFolderExists = true,
     saveOptions = true, quitToDesktop = true, savePresetFile = true, loadSpawnPointsFile = true,
     serverSettingsLoad = true, newSandboxOptions = true, initDefaultAnnotations = true, getFullSaveDirectoryTable = true,
+    getSteamWorkshopStagedItems = true,   -- (builds a SteamWorkshopItem, whose constructor is refused: Dec 8 2026)
 }
 C._refused = C._refused or {}
 
