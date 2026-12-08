@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/hui5.txt  (Dec 7 2026, QA): the fifth measuring, Build's list timer (ff0391464) (measuring only).
+# Run ONLY through hui_run.ps1 -Manifest hui5.txt -Tag hui5 -Out hidden_ui5 (the throwaway save ZeD-Shots-Hell; hell_kit.lua refuses any other save).
+zedqa_prelude.lua | pre | timeout=120
+hell_kit.lua | hkit | timeout=60
+hui5_measure.lua | hui5 | timeout=1500
