@@ -21,7 +21,8 @@ ZeD.HintStrip = ZeD.HintStrip or {}
 local H = ZeD.HintStrip
 
 local USES = 3                -- First hours: a hint stops after this many uses
-local EVAL_MS = 200           -- keyboard: the rules run this often
+local EVAL_MS = 200           -- keyboard: the rules run this often while he moves or turns
+local EVAL_IDLE_MS = 1000     -- ... and this often while he stands where he was (QA's lag measuring, Dec 7 2026)
 local FILE = "ZeD_hints.txt"
 
 local function now() return getTimestampMs() end
@@ -133,10 +134,15 @@ local function keyPrompts(pn, out)
         H._eval[pn] = st
     end
     local t = now()
-    if t - st.at >= EVAL_MS then
-        st.at = t
+    -- (QA's lag measuring, Dec 7 2026: the game's rules for the prompt cost 1 to 3 ms a run, five runs a second, and
+    -- the hints were made again every frame. Now the rules run every EVAL_MS while he moves, turns or presses the key,
+    -- every EVAL_IDLE_MS while he stands; the hints are made with the run and kept between)
+    local p = getSpecificPlayer(pn)
+    local sq, dir = nil, nil
+    if p then sq, dir = p:getCurrentSquare(), p:getDir() end
+    if t - st.at >= EVAL_MS and (st.force or sq ~= st.sq or dir ~= st.dir or t - st.at >= EVAL_IDLE_MS) then
+        st.at, st.sq, st.dir, st.force = t, sq, dir, nil
         local bp = st.bp
-        local p = getSpecificPlayer(pn)
         pcall(function()
             bp:clearButtonBindings()
             local dir = p:getDir()
@@ -157,16 +163,20 @@ local function keyPrompts(pn, out)
                 end
             end)
         end
+        local list = {}
+        if st.a and st.a ~= "" then
+            local key = keyDoes(st.aFn, st.a) and keyName("Interact")
+            if key and not spent(st.aFn, st.a) then list[#list + 1] = { glyph = key, key = true, label = tostring(st.a) } end
+            -- (a held radio always makes the game's A prompt "Device Options", wherever you stand: in an empty field no
+            -- right-click menu has more for it, so no "Right-click More" hint (beast W55); in front of a crafting station
+            -- the right-click still opens the station's menu, so the hint stays there (QA B6-7))
+            local heldDevice = ISButtonPrompt and st.aFn ~= nil and st.aFn == ISButtonPrompt.openDeviceOptions
+            if not (heldDevice and not st.station) and not spent("rightclick", "rightclick") then list[#list + 1] = { glyph = getText("IGUI_mouse_btn_1"), key = true, label = ZeD.tr("UI_ZeD_Hint_More") } end
+        end
+        st.list = list
     end
-    if st.a and st.a ~= "" then
-        local key = keyDoes(st.aFn, st.a) and keyName("Interact")
-        if key and not spent(st.aFn, st.a) then out[#out + 1] = { glyph = key, key = true, label = tostring(st.a) } end
-        -- (a held radio always makes the game's A prompt "Device Options", wherever you stand: in an empty field no
-        -- right-click menu has more for it, so no "Right-click More" hint (beast W55); in front of a crafting station
-        -- the right-click still opens the station's menu, so the hint stays there (QA B6-7))
-        local heldDevice = ISButtonPrompt and st.aFn ~= nil and st.aFn == ISButtonPrompt.openDeviceOptions
-        if not (heldDevice and not st.station) and not spent("rightclick", "rightclick") then out[#out + 1] = { glyph = getText("IGUI_mouse_btn_1"), key = true, label = ZeD.tr("UI_ZeD_Hint_More") } end
-    end
+    local list = st.list
+    for i = 1, (list and #list or 0) do out[#out + 1] = list[i] end
 end
 
 -- may the strip show anything for this player now?
@@ -393,6 +403,9 @@ end
 
 -- the keyboard's uses: the Interact key on a hint it does; a right-click in the world
 local function onKey(key)
+    -- (the Interact key: the prompts are read again on the next frame, a door's Open turning to Close at once)
+    local okI, codeI = pcall(function() return getCore():getKey("Interact") end)
+    if okI and codeI == key then for _, s in pairs(H._eval) do s.force = true end end
     if mode() ~= "first" then return end
     local st = H._eval[0]
     if st and st.a and keyDoes(st.aFn, st.a) then
@@ -401,6 +414,7 @@ local function onKey(key)
     end
 end
 local function onRightClick()
+    for _, s in pairs(H._eval) do s.force = true end   -- (the right-click's use counted: its hint read again)
     if mode() ~= "first" then return end
     local st = H._eval[0]
     if st and st.a then H.used("rightclick", "rightclick") end

@@ -113,38 +113,63 @@ end
 
 -- the thought bubble's body: corner radius 10.5 (the ends nearly half round), its ink the cells on its edge;
 -- a taller cloud (the moodles' notes) passes its own radius
+-- (QA's lag measuring, Dec 7 2026: this was worked out cell by cell, every cell of the cloud, each time a new size
+-- came up, and the action bar's cloud takes a new width with each item name while things move: 21 to 30 ms frames.
+-- The shape is round at its ends and straight between, so each row is one span: only the corners are walked now,
+-- and each row's ink and fill come from its span and the spans above and below. The same cells as before:
+-- clouds_rows_sim checks every size against the old cell-by-cell way.)
 B._clouds = B._clouds or {}
+B._cloudsN = B._cloudsN or 0
+local CLOUDS_MAX = 256
+local function cloudIn(X, Y, w, h, Rr)
+    local cx, cy = X + 0.5, Y + 0.5
+    local dx = cx - math.min(math.max(cx, Rr), w - Rr)
+    local dy = cy - math.min(math.max(cy, Rr), h - Rr)
+    return dx * dx + dy * dy <= Rr * Rr
+end
 local function cloudLists(w, h, r)
     local Rr = r or 10.5
     local key = (w * 1000 + h) * 100 + math.floor(Rr * 2)
     local c = B._clouds[key]
     if c then return c end
-    local m = {}
+    -- each row's span lo..hi (lo > hi: the row is empty), walked in from both ends
+    local lo, hi = {}, {}
     for Y = 0, h - 1 do
-        local row = {}
-        for X = 0, w - 1 do
-            local cx, cy = X + 0.5, Y + 0.5
-            local dx = cx - math.min(math.max(cx, Rr), w - Rr)
-            local dy = cy - math.min(math.max(cy, Rr), h - Rr)
-            row[X] = dx * dx + dy * dy <= Rr * Rr
-        end
-        m[Y] = row
+        local a = 0
+        while a < w and not cloudIn(a, Y, w, h, Rr) do a = a + 1 end
+        local b = w - 1
+        while b > a and not cloudIn(b, Y, w, h, Rr) do b = b - 1 end
+        if a >= w then lo[Y], hi[Y] = 0, -1 else lo[Y], hi[Y] = a, b end
     end
     c = { all = {}, ink = {}, fill = {} }
+    local function run(list, x0, x1, Y) if x1 >= x0 then local n = #list; list[n + 1], list[n + 2], list[n + 3], list[n + 4] = x0, Y, x1 - x0 + 1, 1 end end
     for Y = 0, h - 1 do
-        local row = m[Y]
-        for X = 0, w - 1 do
-            if row[X] then
-                addCell(c.all, X, Y)
-                local edge = X == 0 or X == w - 1 or Y == 0 or Y == h - 1
-                    or not (row[X - 1] and row[X + 1] and m[Y - 1][X] and m[Y + 1][X])
-                if edge then addCell(c.ink, X, Y) else addCell(c.fill, X, Y) end
+        local a, b = lo[Y], hi[Y]
+        if b >= a then
+            run(c.all, a, b, Y)
+            -- a cell is fill when it is not on the row's ends or the cloud's edge and the rows above and below hold it
+            local f0, f1 = a + 1, b - 1
+            if Y == 0 or Y == h - 1 then f0, f1 = 1, 0
+            else
+                f0 = math.max(f0, lo[Y - 1], lo[Y + 1], 1)
+                f1 = math.min(f1, hi[Y - 1], hi[Y + 1], w - 2)
+            end
+            if f1 >= f0 then
+                run(c.ink, a, f0 - 1, Y)
+                run(c.fill, f0, f1, Y)
+                run(c.ink, f1 + 1, b, Y)
+            else
+                run(c.ink, a, b, Y)
             end
         end
     end
+    -- (a store of sizes seen; past CLOUDS_MAX it starts again: a cloud is now a few dozen steps to work out)
+    if B._cloudsN >= CLOUDS_MAX then B._clouds, B._cloudsN = {}, 0 end
     B._clouds[key] = c
+    B._cloudsN = B._cloudsN + 1
     return c
 end
+B._cloudLists = cloudLists
 
 -- the trail: hand-set bubbles (# ink, o fill), biggest first, each at its top-left from the trail's
 -- origin: down to the head (the action bar's), or in a row to the right or left (the moodles'
