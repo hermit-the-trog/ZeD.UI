@@ -275,9 +275,10 @@ Hermit's go. Just after a send, Steam's page can read "marked as hidden" for a m
 check Steam's public record (visibility 0 is public) before worrying.
 
 `py ZeDUI/tools/release/send_page.py unstable <version>` and `py ZeDUI/tools/release/send_page.py lc93`
-send only the Unstable item's or Lua Console 93's page text the same way (9bab9f5e2, Dec 8). The vdf states
-each item's visibility, Unlisted for Unstable and Public for Lua Console 93, because a vdf without it changes
-it. Without `--go` it only shows the plan; with `--go` the game and the Steam app must be closed.
+send only the Unstable item's or Lua Console 93's page text the same way (9bab9f5e2, Dec 8);
+`send_page.py quickloot`, `dishes`, `multislot` and `loadouts` do the same for the add-ons, reading each page
+from its own repository (ec4343476). The vdf states each item's visibility, Unlisted for Unstable and Public for
+the rest, because a vdf without it changes it. Without `--go` it only shows the plan; with `--go` the game and the Steam app must be closed.
 
 ### The Unstable item
 
