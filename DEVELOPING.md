@@ -250,8 +250,11 @@ build may go to Unstable alone. Hermit sets the stable item's title on Steam him
 (since Dec 4, "ZeD-GUI - UI Overhaul [42.22 & 42.23]"), and `send_stable.py` doesn't
 send one.
 
-1. Write the change note, `ZeDUI/workshop/changenote_<version>.txt`, with no double
-   quotes. Hermit approves it.
+1. Update the corkboard note before every upload, stable, Unstable or hotfix (Hermit,
+   Dec 8 2026): the five lines in `42/media/lua/client/ZeD/MenuNote.lua`, ten
+   characters each in capitals, name the mods supported since 1.0 with the newest
+   first. Hermit approves the lines, asked as choices. Write the change note,
+   `ZeDUI/workshop/changenote_<version>.txt`, with no double quotes. Hermit approves it.
 2. Freeze the code. QA runs one final test on it (the release test at 4K and at
    1280x800, and the checks for what is new): blockers only, no fix-retest loops.
 3. Stage from the main checkout: `pwsh -File ZeDUI/tools/release/stage_workshop.ps1
@@ -296,7 +299,8 @@ which `send_unstable.py` builds from the version. The first three Unstable build
 `v1.0.1-unstable1` to `v1.0.1-unstable3` stay as they are. `ZeDUI/tools/release/retitle.py`
 changes only titles (no files, page or cover); the stable title is Hermit's (above).
 
-1. Write the change note, `ZeDUI/workshop/changenote_unstable_<version>.txt`, with no
+1. Update the corkboard note, as for stable (above): before every upload (Hermit, Dec 8
+   2026). Write the change note, `ZeDUI/workshop/changenote_unstable_<version>.txt`, with no
    double quotes (SteamCMD cuts the text at one; use single quotes), and
    update the page's "It contains" line in `ZeDUI/workshop/unstable_1.0.bbcode` if
    the build is for something new.
