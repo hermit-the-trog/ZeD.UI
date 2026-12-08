@@ -1758,22 +1758,36 @@ function H.rsShed()
     local need = 0
     pcall(function() need = S.rsItem:getUnequippedWeight() or 0 end)
     local load0, most = H.rsLoad()
-    S.rsShed = {}
+    S.rsShed, S.rsShedFrom = {}, {}
     if load0 + need > most then
         local inv = S.p:getInventory()
+        -- the loose things first, then (Dec 7 2026: the hellscape's full bags left him over his limit at both sizes)
+        -- the things inside the bags he carries or wears; each goes back to the container it came from
         local loose = {}
         pcall(function()
             local items = inv:getItems()
-            for i = 0, items:size() - 1 do loose[#loose + 1] = items:get(i) end
+            for i = 0, items:size() - 1 do loose[#loose + 1] = { it = items:get(i), from = inv } end
         end)
-        for _, it in ipairs(loose) do
+        pcall(function()
+            local items = inv:getItems()
+            for i = 0, items:size() - 1 do
+                local bag = items:get(i)
+                local bi = instanceof(bag, "InventoryContainer") and bag:getInventory() or nil
+                if bi then
+                    local inside = bi:getItems()
+                    for j = 0, inside:size() - 1 do loose[#loose + 1] = { it = inside:get(j), from = bi } end
+                end
+            end
+        end)
+        for _, e in ipairs(loose) do
             local load = H.rsLoad()
             if load + need <= most then break end
+            local it, from = e.it, e.from
             local keep = true
-            pcall(function() keep = S.p:isEquipped(it) or (it:getAttachedSlot() or -1) > -1 end)
+            pcall(function() keep = S.p:isEquipped(it) or (it:getAttachedSlot() or -1) > -1 or instanceof(it, "InventoryContainer") end)
             if not keep then
-                pcall(function() inv:Remove(it); S.crate:AddItem(it) end)
-                if H.where(it) == S.crate then S.rsShed[#S.rsShed + 1] = it end
+                pcall(function() from:Remove(it); S.crate:AddItem(it) end)
+                if H.where(it) == S.crate then S.rsShed[#S.rsShed + 1] = it; S.rsShedFrom[it] = from end
             end
         end
     end
@@ -1789,9 +1803,10 @@ end
 function H.rsUnshed()
     local inv = S.p:getInventory()
     for _, it in ipairs(S.rsShed or {}) do
-        if H.where(it) == S.crate then pcall(function() S.crate:Remove(it); inv:AddItem(it) end) end
+        local back = (S.rsShedFrom and S.rsShedFrom[it]) or inv
+        if H.where(it) == S.crate then pcall(function() S.crate:Remove(it); back:AddItem(it) end) end
     end
-    S.rsShed = nil
+    S.rsShed, S.rsShedFrom = nil, nil
 end
 -- what the thought bubble over his head draws this frame (the layer's own drawn state), and the restock's line
 function H.rsBubble()

@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/hui4.txt  (Dec 7 2026, QA): the fourth measuring, Build's windows trim (5df0dd7bb) (measuring only).
+# Run ONLY through hui_run.ps1 -Manifest hui4.txt -Tag hui4 -Out hidden_ui4 (the throwaway save ZeD-Shots-Hell; hell_kit.lua refuses any other save).
+zedqa_prelude.lua | pre | timeout=120
+hell_kit.lua | hkit | timeout=60
+hui4_measure.lua | hui4 | timeout=1500
