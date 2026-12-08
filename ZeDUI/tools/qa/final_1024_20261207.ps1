@@ -7,13 +7,13 @@
 #   2. hui5 (the fifth lag measuring, hui_run.ps1 on the throwaway save ZeD-Shots-Hell)
 # Each run waits (up to an hour) for any other session's game and the QA lock to be free; it stops if 42/ changed.
 # -Pick "release test 4K","hui5" runs only those.
-param([string[]]$Pick)
+# -Frozen, -Hui, -Name: a later run on newer code, e.g. -Frozen 798b87a08 -Hui hui6 -Name 1024b
+param([string[]]$Pick, [string]$Frozen = "ff0391464", [string]$Hui = "hui5", [string]$Name = "1024")
 $Qa = $PSScriptRoot
 $Root = "$($env:USERPROFILE)\Zomboid\mods\ZeD-UI"
 $Rep = "$Root\ZeDUI\qa\regression"
 $Out = "$Root\ZeDUI\qa\final_1024_20261207.log"
 $Lua = "$($env:USERPROFILE)\Zomboid\Lua"
-$Frozen = "ff0391464"
 function Note($s) { $l = "$(Get-Date -Format HH:mm:ss) $s"; $l | Add-Content $Out; $l }
 function Thawed {
     $d = (git -C $Root diff --name-only $Frozen -- 42) + (git -C $Root status --porcelain -- 42)
@@ -32,11 +32,11 @@ function Loaded {
     return $(if ($m) { ($m -join ", ") } else { "no ZeD path in console.txt" })
 }
 $env:ZEDQA_NOSTEAM = "1"
-$P = "$Rep\2026-12-07_1024"
+$P = "$Rep\2026-12-07_$Name"
 $runs = @(
     @{ n = "release test 4K"; f = { & pwsh -NoProfile -File "$Qa\zedqa_run.ps1" -Manifest "$Qa\release_test.txt" -Mode fullscreen4k -Report "${P}_release_test_4k" } },
     @{ n = "release test 1280x800"; f = { & pwsh -NoProfile -File "$Qa\zedqa_run.ps1" -Manifest "$Qa\release_test.txt" -Mode windowed -Width 1280 -Height 800 -Report "${P}_release_test_deck" } },
-    @{ n = "hui5"; f = { & pwsh -NoProfile -File "$Qa\hui_run.ps1" -Manifest hui5.txt -Tag hui5 -Out hidden_ui5 } }
+    @{ n = $Hui; f = { & pwsh -NoProfile -File "$Qa\hui_run.ps1" -Manifest "$Hui.txt" -Tag $Hui -Out "hidden_ui$($Hui -replace '\D', '')" } }
 )
 if ($Pick) { $Pick = @($Pick | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
 if ($Pick) { $runs = @($runs | Where-Object { $_.n -in $Pick }) }
