@@ -1,7 +1,7 @@
 1.0.24
 
 New:
-- Atmospheric Looting support. Unsearched containers carry a "?" on their strip button and list nothing until searched. One Search button in the band runs the mod's own search with its action bar, and the mod's key aims at the World window's container.
+- Atmospheric Looting support. Unsearched containers carry a question mark on their strip button and list nothing until searched. One Search button in the band runs the mod's own search with its action bar, and the mod's key aims at the World window's container.
 - You Are Here support. While it runs, ZeD's map in the Maps tab is its pencil sketch, and its hand-drawn map opens in the paper window.
 - Options, Mods: each mod with settings gets its own page, with a count of its settings and a dot when one is changed. Defaults puts one mod's settings back. LB and RB walk the mods. Choices of two to four draw as radio buttons.
 
