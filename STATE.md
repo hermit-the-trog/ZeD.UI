@@ -18,7 +18,10 @@ ff6cd7cd7).
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
   `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
-  an Add-ons row and links to the three collections, about 7,700 of the 7,940 bytes the tools allow.
+  an Add-ons row and links to the three collections. Page text sent again Dec 7 at 22:37 (Hermit): the Add-ons row has
+  four linked covers on one line, Loadouts, Multi-Slot, Quick Loot and Dishes (Dishes' current cover), each made at
+  152 px from its original (b422c486c); checked on Steam. The page is 7,888 bytes as sent (line ends counted once,
+  ID filled in at upload), close to the 7,940 the tools allow.
 - ZeD-GUI [UNSTABLE] [v1.0.24]: the old beta item, 3824968485 (updated Dec 7 21:32). Hermit made it Unlisted on Dec 4: it doesn't show in
   Workshop searches, and Steam's public record no longer lists it, so check it in the signed-in Steam app. It has its own
   animated cover with the UNSTABLE tape (`ZeDUI/workshop/thumbnail/unstable_cover.py`, bcee2bbc5) and its short page
@@ -31,8 +34,8 @@ ff6cd7cd7).
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
 - ZeD-GUI: Quick Loot 0.2.2: item 3852772195, public since Dec 7 2026 (night), mod id ZeDQuickLoot, tags Build 42,
   Interface and QoL. Its own folder, `Zomboid/mods/ZeD-QuickLoot` (branch `quick-loot`, no remote yet). Its page's Version
-  line reads 0.2 on purpose: the add-on pages give the first two numbers only. The stable page's Add-ons row gets its cover in the page file (5d243b851), not yet sent to
-  Steam.
+  line reads 0.2 on purpose: the add-on pages give the first two numbers only.
+  Its linked cover is in the stable page's Add-ons row since Dec 7 at 22:37.
 **Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release; QA has tested on 42.23 RC2 since Dec 4 (5cc3304f4)
 and checked 42.22.2 on Dec 3. `versionMin=42.17.0`. What 42.23 changes for mods is below.
 - The three collections, all public since Dec 4 2026 on Hermit's go: ZeD-GUI Supported Mods (3850910391, 42 items:
@@ -110,6 +113,8 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 
 - Split view, ZeD's windows for a second player on the same screen (107, audited Dec 7, switch still off), and support
   for The Coroner: Autopsy (302, Workshop 3838129476). Split view moved from 1.0.24 to 1.0.25 (Build, Dec 7).
+- Also for 1.0.25: ZeD's main-menu Workshop window lists nothing on 42.23, because the game now refuses
+  getSteamWorkshopStagedItems to mods (a SecurityException; found by the Quick Loot session, Dec 7).
 - Stable is 1.0.23; Unstable is one build ahead.
 - Open: 291 (the belt hint's key label too small at 1280x800) and 295 (QA's small notes from the 1.0.21 checks).
 - Add-ons in their own repos: Quick Loot (`mods/ZeD-QuickLoot`, branch `quick-loot`) passed
