@@ -6,6 +6,10 @@ Copies of the 1.0 page's pictures, and the Add-ons row: loadouts.png, multislot.
 covers at 200 x 200 side by side in Steam's 655-pixel description (Hermit, Dec 4 2026: "resize so they all fit").
 The first two carry 12 clear pixels on their right: the gap between covers ("a little more space between them";
 Steam's page has no spacing of its own). Dishes is a mod of its own that works well with ZeD-GUI.
+Dec 7 2026, Quick Loot joins the row (Hermit: "Add a thumbnail and link to it to the workshop description of ZeD-GUI"):
+four covers now, 154 x 154, loadouts.png, multislot.png and quickloot.png each with 12 clear pixels on the right, dishes.gif
+last (652 of 655 pixels). All four made again from their 512 px originals (the Workshop folders' preview.png, Quick
+Loot's workshop/preview.png, Dishes' current workshop/thumbnail_animated.gif), not from the 200 px copies.
 zedgui.png: ZeD-GUI's cover (the still, 512 px preview.png) at 200 x 200, for the link on other mods' pages (Hermit, Dec 4 2026: cross-advertise on Dishes).
 zedgui.gif: the same cover moving (the live animated cover, year_1993_dark_animated.gif, at 200 x 200, one palette, its own timing); the Dishes page uses it (Hermit, Dec 4 2026: "use the animated version").
 dishes.gif: Dishes' animated cover (its workshop/thumbnail_animated.gif) at 200 x 200; the ZeD-GUI page's Add-ons row uses it (Hermit, Dec 4 2026).
