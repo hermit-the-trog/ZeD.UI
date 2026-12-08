@@ -35,7 +35,9 @@ ff6cd7cd7).
 - ZeD-GUI: Quick Loot 0.2.2: item 3852772195, public since Dec 7 2026 (night), mod id ZeDQuickLoot, tags Build 42,
   Interface and QoL. Its own folder, `Zomboid/mods/ZeD-QuickLoot` (branch `quick-loot`, no remote yet). Its page's Version
   line reads 0.2 on purpose: the add-on pages give the first two numbers only.
-  Its linked cover is in the stable page's Add-ons row since Dec 7 at 22:37.
+  Its linked cover is in the stable page's Add-ons row since Dec 7 at 22:37. Its page has the rating GIF since Dec 8
+  (`ZeDUI/workshop/description_img/addons/quickloot_subscribe.gif`, after the first paragraph like the other add-ons;
+  page source `workshop/description.bbcode` in its folder, commit d6ae228; 2,591 bytes, checked on Steam).
 **Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release; QA has tested on 42.23 RC2 since Dec 4 (5cc3304f4)
 and checked 42.22.2 on Dec 3. `versionMin=42.17.0`. What 42.23 changes for mods is below.
 - The three collections, all public since Dec 4 2026 on Hermit's go: ZeD-GUI Supported Mods (3850910391, 42 items:
