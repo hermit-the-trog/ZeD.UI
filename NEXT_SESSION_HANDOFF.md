@@ -4,33 +4,34 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## Where things stand
 
-- **Stable is 1.0.21** on Workshop item 3848838351, public, titled "ZeD-GUI - UI Overhaul [42.22 & 42.23]" (Hermit's
+- **Stable is 1.0.23** on Workshop item 3848838351, public, titled "ZeD-GUI - UI Overhaul [42.22 & 42.23]" (Hermit's
   title, Dec 4). It runs on 42.22 and on the 42.23 Pre-Release. Stable updates go up with `send_stable.py`, page-only
   changes with `send_page_stable.py` (DEVELOPING.md, "The stable item").
-- **Unstable is 1.0.23** on 3824968485, "ZeD-GUI [UNSTABLE] [v1.0.23]", Unlisted since Dec 4 (Hermit). Every stable
+- **Unstable is 1.0.24** on 3824968485, "ZeD-GUI [UNSTABLE] [v1.0.24]", Unlisted since Dec 4 (Hermit). Every stable
   build also goes to Unstable under the same number; Unstable may be ahead, never behind (Hermit, Dec 5).
 - **Shipped since 1.0:** 1.0.11 to 1.0.16 on Unstable, then stable 1.0.17 (Dec 3) with all of it; 1.0.18 and 1.0.19
   on Unstable (Lifestyle: Hobbies in ZeD's windows, the HUD fade, the DJ booth); 1.0.20 and 1.0.21 on both (Dec 5);
-  1.0.22 on Unstable (Loot Tracker); 1.0.23 on Unstable (Dec 7, below). ZeD supports This Is Your Life, KillCount, WorldMap Name Symbols, Roadworthy,
-  Lifestyle: Hobbies and Loot Tracker. Each build is listed in STATE.md.
+  1.0.22 on Unstable (Loot Tracker); stable 1.0.23 and Unstable 1.0.24 on Dec 7 (below). ZeD supports This Is Your
+  Life, KillCount, WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies, Loot Tracker, and on Unstable Atmospheric
+  Looting and You Are Here. Each build is listed in STATE.md.
 - **Add-ons:** ZeD-GUI: Loadouts (3848812318) and ZeD-GUI: Multi-Slot (3841153250) are still 1.0, public.
 - **Lua Console 93 1.0.1** is live since Dec 2 (tag `lc93-v1.0.1`, Workshop 3839217454).
 - **Collections**, public since Dec 4: ZeD-GUI Supported Mods (3850910391), ZeD-GUI and add-ons (3850913080) and Tested
   with ZeD-GUI (3850914061). The stable page links all three.
-- **Unstable 1.0.23 went up Dec 7** on Hermit's go (tag `v1.0.23`, 4df2f46b6): the occupation and traits screen,
-  option B (299), list columns (298), a watch's card showing its face (297), a click in the game world rolling up the
-  windows (296), and Performance mode, now Off, Lighter or Lightest, with cheaper drawing for everyone (292). QA's
-  release test passed after two fixes. Stable stays 1.0.21 until Hermit says to send it. `42/mod.info` reads 1.0.24.
+- **Stable 1.0.23 and Unstable 1.0.24 went up Dec 7 at 21:31** on Hermit's "Yes, send both". Stable 1.0.23 (tag
+  `v1.0.23`) brings Loot Tracker, the occupation and traits screen (299), list columns (298), a watch's face on its
+  card (297), a world click rolling up the windows (296) and Performance mode, Off, Lighter or Lightest (292).
+  Unstable 1.0.24 (tag `v1.0.24`) adds support for Atmospheric Looting (300) and You Are Here (301), one Options page
+  per mod (303) and the lag fixes from QA's measuring. `42/mod.info` reads 1.0.25.
 
 ## What comes next
 
 - Still open: 291 and 295.
-- 1.0.24, starting now: split view (107), support for Atmospheric Looting (300) and You Are Here: The 1993 Atlas
-  (301), and the game's mod options page organized (303, mockup v1 waiting on Hermit's pick). 1.0.25: support for The Coroner: Autopsy (302). Hermit says
-  "0.23", "0.24" and so on for these; he means 1.0.23, 1.0.24.
+- 1.0.25: split view (107, audited Dec 7, its switch still off) and support for The Coroner: Autopsy (302). Hermit
+  says "0.25" and so on; he means 1.0.25.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
-- The next build is 1.0.24. Uploads go only on Hermit's own go, after QA's one final test on the frozen code (no
+- The next build is 1.0.25. Uploads go only on Hermit's own go, after QA's one final test on the frozen code (no
   fix-retest loops).
 - When Hermit edits a page on Steam, copy his text into the page file (stable: `description_1.0_v4.bbcode`) so
   `release_1_0.py verify` keeps matching. The stable page is close to the 7,940-byte limit the tools allow.
@@ -51,7 +52,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   door current: README, DEVELOPING, STATE, this file, the punch list's and readiness file's status, and the paths in
   `docs/`. Tell Docs when a release step, a tool or a path changes.
 - New add-ons have their own sessions (Dec 6): Quick Loot in `Zomboid/mods/ZeD-QuickLoot` (0.2.0, the smaller list
-  beside the character, not yet checked in the game) and Casualties Undead in `Zomboid/mods/ZeD-Casualties`. The ZeD
+  beside the character, 0.2.2's fixes passed in the game Dec 7) and Casualties Undead in `Zomboid/mods/ZeD-Casualties`, which ships on its own when ready. The ZeD
   parts Quick Loot calls are listed in `docs/ADDON_API.md` to keep stable.
 - Multi-Slot has its own session, which does its mod.info and staging. Its code is public at
   https://github.com/hermit-the-trog/ZeD-MultiSlot (branch master).
