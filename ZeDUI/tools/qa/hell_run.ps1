@@ -7,8 +7,11 @@
     each size.
         $env:ZEDQA_NOSTEAM = "1"; pwsh -File ZeDUI/tools/qa/hell_run.ps1 [-Only 4k|deck] [-Manifest <txt>]
 #>
-param([string]$Only = "", [string]$Manifest = "")
-$Z = "$env:USERPROFILE\Zomboid"; $qa = "$Z\mods\ZeD-UI\ZeDUI\tools\qa"; $reg = "$Z\mods\ZeD-UI\ZeDUI\qa\regression"
+#   (Dec 7 2026) with $env:ZEDQA_ZDIR set (a separate game folder made by tag_stage.ps1, a tagged build in its mods/), the
+#   save, settings and console are that folder's; the scripts and reports stay in the repo. -Out names the reports.
+param([string]$Only = "", [string]$Manifest = "", [string]$Out = "hell")
+$repo = "$env:USERPROFILE\Zomboid"; $qa = "$repo\mods\ZeD-UI\ZeDUI\tools\qa"; $reg = "$repo\mods\ZeD-UI\ZeDUI\qa\regression"
+$Z = $(if ($env:ZEDQA_ZDIR) { $env:ZEDQA_ZDIR } else { $repo })
 $modOpt = "$Z\Lua\ModOptions.ini"; $modKeep = [IO.File]::ReadAllBytes($modOpt)
 $latest = "$Z\latestSave.ini"; $latestKeep = [IO.File]::ReadAllBytes($latest)
 if (Get-Process ProjectZomboid64 -EA SilentlyContinue) { "STOP: the game runs"; exit 1 }
@@ -25,7 +28,7 @@ foreach ($size in @(@{ tag = "4k"; args = @("-Mode", "fullscreen4k") }, @{ tag =
         Copy-Item "$Z\Saves\Sandbox\ZeD-QA" $save -Recurse
         [IO.File]::WriteAllText($latest, "ZeD-QA`r`nSandbox")
         "== $($size.tag) $(Get-Date -Format HH:mm:ss)"
-        & pwsh -NoProfile -File "$qa\zedqa_run.ps1" -Manifest $man @($size.args) -ShotSave "ZeD-Shots-Hell" -Report "$reg\$(Get-Date -Format yyyy-MM-dd)_hell_$($size.tag).md" 2>&1 | Select-Object -Last 14
+        & pwsh -NoProfile -File "$qa\zedqa_run.ps1" -Manifest $man @($size.args) -ShotSave "ZeD-Shots-Hell" -Report "$reg\$(Get-Date -Format yyyy-MM-dd)_$($Out)_$($size.tag).md" 2>&1 | Select-Object -Last 14
         $l = ([IO.File]::ReadAllText("$Z\console.txt")) -replace "`0", ""
         [regex]::Matches($l, "ZEDQA (hkit|hs\d|hmv) (FRAME|SHARE|STOP|SKIP|staged|FAIL|PASS|items|safe|live)[^\r\n]*") | ForEach-Object { "   " + $_.Value.Substring(6) }
     }
