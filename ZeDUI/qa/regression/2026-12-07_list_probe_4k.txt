@@ -1,0 +1,24 @@
+hkit items 50 of 54, car kinds 22 of 24
+hkit ready: HELL.run(step, tag) for steps 1 to 3
+hkit VERDICT PASS 1
+hkit DONE
+lprobe probe starts; screen 3840x2160
+lprobe staged step 1 (heavy) at 3.3 s, live zombies 100
+lprobe staged step 2 (heavier) at 7.9 s, live zombies 250
+lprobe NOTE 6 crates made tough
+lprobe NOTE char window: 1 panels keep list models (char content)
+lprobe NOTE world window: 1 panels keep list models (world content)
+lprobe REBUILD|ms=29|char/char content|new=true|cacheN=1|type=none|parent=IsoPlayer|inv=ItemContainer:[type:none, parent:IsoPlay...|pastDue=-|diff=none
+lprobe REBUILD|ms=29|world/world content|new=true|cacheN=2|type=floor|parent=nil|inv=ItemContainer:[type:floor, parent:null]|pastDue=-|diff=none
+lprobe REBUILD|ms=29|world/world content|new=true|cacheN=2|type=inventoryfemale|parent=IsoDeadBody@925,13039|inv=ItemContainer:[type:inventoryfemale, par...|pastDue=-|diff=none
+lprobe REBUILD|ms=2542|char/char content|new=false|cacheN=1|type=none|parent=IsoPlayer|inv=ItemContainer:[type:none, parent:IsoPlay...|pastDue=true(7ms)|diff=none
+lprobe REBUILD|ms=2934|world/world content|new=false|cacheN=2|type=inventoryfemale|parent=IsoDeadBody@925,13039|inv=ItemContainer:[type:inventoryfemale, par...|pastDue=true(7ms)|diff=none
+lprobe REBUILD|ms=5540|char/char content|new=false|cacheN=1|type=none|parent=IsoPlayer|inv=ItemContainer:[type:none, parent:IsoPlay...|pastDue=true(6ms)|diff=none
+lprobe REBUILD|ms=5950|world/world content|new=false|cacheN=2|type=inventoryfemale|parent=IsoDeadBody@925,13039|inv=ItemContainer:[type:inventoryfemale, par...|pastDue=true(22ms)|diff=none
+lprobe REBUILD|ms=8571|char/char content|new=false|cacheN=1|type=none|parent=IsoPlayer|inv=ItemContainer:[type:none, parent:IsoPlay...|pastDue=true(25ms)|diff=none
+lprobe REBUILD|ms=8940|world/world content|new=false|cacheN=2|type=inventoryfemale|parent=IsoDeadBody@925,13039|inv=ItemContainer:[type:inventoryfemale, par...|pastDue=true(13ms)|diff=none
+lprobe SUMMARY|frames=340|lines=9|rebuild lines by panel (the first frame's baseline included): char/char content=4, world/world content=5
+lprobe shot hell_4k_lprobe_stand.png
+lprobe PASS no Lua error while probing | 0 new
+lprobe RESULT PASS
+lprobe DONE
