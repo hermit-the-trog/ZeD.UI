@@ -54,7 +54,7 @@ local WORDS = {
     IGUI_TCA_ExamTooWideTag = "(too wide)", IGUI_TCA_CauseUnknown = "Cause not given",
     IGUI_TCA_Cuts = "Cuts: %1", IGUI_TCA_Progress = "Progress: %1", IGUI_TCA_Accuracy = "Accuracy: %1",
     IGUI_TCA_OrgansDone = "Organs removed: %1 / %2", IGUI_TCA_OrgansDamaged = "Organs damaged: %1",
-    IGUI_TCA_Tool = "Tool: %1", IGUI_TCA_Ribs = "Ribs cut: %1", IGUI_TCA_SkinOpened = "Skin opened: %1",
+    IGUI_TCA_Tool = "Tool: %1", IGUI_TCA_Ribs = "Ribs cut: %1", IGUI_TCA_SkinOpened = "Skin pulled back: %1",
     IGUI_TCA_Tears = "Tears: %1", IGUI_TCA_Stop = "Stop", IGUI_TCA_Finish = "Finish",
     IGUI_TCA_ReportTitle = "Autopsy report", IGUI_TCA_ReportScore = "Score: %1", IGUI_TCA_Grade1 = "Excellent",
     IGUI_TCA_NoValue = "Nothing to fill",
@@ -65,7 +65,8 @@ local function fill(s, ...)
     for i = 1, #args do s = s:gsub("%%" .. i, (tostring(args[i]):gsub("%%", "%%%%"))) end
     return s
 end
-getText = function(key, ...) local s = WORDS[key]; if not s then return key end; return fill(s, ...) end
+local textArgs = {}
+getText = function(key, ...) textArgs[key] = select("#", ...); local s = WORDS[key]; if not s then return key end; return fill(s, ...) end
 
 -- a panel: what ISPanel gives the windows and the card
 local drawn = {}
@@ -101,7 +102,8 @@ function Panel:getIsVisible() return self.visible end
 function Panel:addChild(c) c.parent = self; self.children[#self.children + 1] = c end
 function Panel:setWantKeyEvents(v) self.wantKeys = v end
 function Panel:drawRect() count("drawRect") end
-function Panel:drawText() count("drawText") end
+local texts = {}
+function Panel:drawText(s) count("drawText"); texts[#texts + 1] = s end
 function Panel:drawTextRight() count("drawText") end
 function Panel:drawTextCentre() count("drawText") end
 function Panel:setStencilRect() end
@@ -142,7 +144,7 @@ setScale(1)
 local FONT_H = { F1 = 14, F2 = 16, F3 = 18, F4 = 16, F5 = 13 }
 local defaults = {}
 local safeOn = false
-local rows, dots, hollows, prompts, marks = {}, {}, {}, {}, {}
+local rows, dots, hollows, prompts, marks, promptFonts, shells, cut = {}, {}, {}, {}, {}, {}, {}, {}
 ZeD = {
     T = T,
     TM = {
@@ -159,10 +161,14 @@ ZeD = {
         drawDividerH = function() end,
         drawScrollThumb = function() end,
         wrapText = function(s) return { s } end,
-        truncateText = function(s) return s end,
+        truncateText = function(s, f, w)
+            if ZeD.TM:MeasureStringX(f, s) <= w then return s end
+            cut[#cut + 1] = s
+            return s:sub(1, 3) .. "..."
+        end,
         drawStatusDot = function(p, x, y, c) dots[#dots + 1] = c end,
         drawStatusHollow = function(p, x, y, c) hollows[#hollows + 1] = c end,
-        drawHoverShell = function() count("shell") end,
+        drawHoverShell = function(p, x, y, w, h) count("shell"); shells[#shells + 1] = { x = x, y = y, w = w, h = h, pw = p.width, ph = p.height } end,
         hoverBoxPlace = function(p, x, y) return x, y end,
         mouseIn = function() return false end,
         textCase = function(s) return s end,
@@ -185,7 +191,10 @@ ZeD = {
         drawTab = function() return T.px(90) end,
         drawPopupMenu = function() count("popup") end,
         drawButton = function() count("button") end,
-        drawGlyphPrompts = function(p, x, y, h, list) prompts[#prompts + 1] = list end,
+        drawGlyphPrompts = function(p, x, y, h, list, font)
+            if p.width then prompts[#prompts + 1] = list; promptFonts[#promptFonts + 1] = font or "F5" end
+            return x + #list * T.px(60)
+        end,
         drawFactsRuleThin = function() return 1 end,
         drawFactsRow = function(p, x, y, w, label, value, cls, sub) rows[#rows + 1] = { label, value, cls, sub }; return 18 end,
     },
@@ -653,7 +662,9 @@ ok(C.labelOf("IGUI_TCA_NoValue") == nil and C.labelOf("IGUI_TCA_Missing") == nil
 ok(C.colorStatus(BAD) == "bad" and C.colorStatus(GOOD) == "good" and C.colorStatus(TEXT) == nil, "7: the mod's colors as statuses")
 
 -- 8: the item card
-local card = Panel:new(0, 0, 330, 400)
+local drawer = Panel:new(0, 0, 400, 600)
+local card = Panel:new(5, 7, 330, 400)
+drawer:addChild(card)
 card._headH, card.playerNum = 40, 0
 function card:viewH() return self.height - self._headH - 30 end
 local draw = sections.thecoroner.draw
@@ -674,13 +685,14 @@ rows = {}
 draw(card, { lines = { { text = "Active: 2.0 h left", color = GOOD } } }, 10, 60, 300, false)
 ok(rows[2] and rows[2][1] == "Active" and rows[2][3] == "good", "8: a good facts row gets the good class")
 ok(K.split("A label far too long to be a label: x") == nil and K.split("Damaged (2)") == nil, "8: long or plain lines stay words")
--- the corpse
+-- the corpse: the model sits on the card's holder, after the card (the card draws its body over its own children)
 local corpse = { corpse = true }
+card.item = corpse
 local hc = draw(card, corpse, 10, 50, 300, false)
 local m = card._zedTcaModel
-ok(m ~= nil and m.parent == card, "8: a corpse gets its model, on the card")
+ok(m ~= nil and m.parent == drawer and drawer.children[#drawer.children] == m, "8: a corpse gets its model, on the card's holder after the card")
 ok(m and m.visible and m.desc and m.desc.of == corpse, "8: shown, dressed as the corpse")
-ok(m and m.x > 10 and m.x + m.width < 310 and m.y > 50, "8: inside the well")
+ok(m and m.x > card.x + 10 and m.x + m.width < card.x + 310 and m.y > card.y + 50, "8: inside the well (the card's place in the holder added)")
 ok(hc >= T.px(K.WELL_H), "8: the section makes room for the well")
 ok(m and m.state == "idle" and m.iso == false and m.zoom == -3, "8: the mod's own pose and zoom")
 local dir0 = m.dir
@@ -697,11 +709,22 @@ m:prerender()
 ok(not m.visible, "8: not drawn for a moment: hidden")
 draw(card, corpse, 10, 50, 300, false)
 ok(m.visible, "8: drawn again: shown")
+card.visible = false
+m:prerender()
+ok(not m.visible, "8: the card hidden: hidden at once")
+card.visible = true
+draw(card, corpse, 10, 50, 300, false)
+card.item = organ
+m:prerender()
+ok(not m.visible, "8: the card on another item: hidden at once")
+card.item = corpse
 draw(card, corpse, 10, 200, 300, false)
 ok(not m.visible, "8: hidden while part of the well is out of view")
 draw(card, corpse, 10, 50, 300, false)
+card.item = organ
 draw(card, organ, 10, 50, 300, false)
 ok(not m.visible, "8: hidden for another item")
+card.item = corpse
 previewOn = false
 local hOff = draw(card, corpse, 10, 50, 300, false)
 ok(hOff == 0 and not m.visible, "8: the mod's option off: no picture")
@@ -710,6 +733,61 @@ draw(card, corpse, 10, 50, 300, false)
 safeOn = true
 ok(draw(card, corpse, 10, 50, 300, false) == 0 and not m.visible, "8: safe mode: nothing")
 safeOn = false
+-- a short card (1280x800): the well fits its view, so scrolled to it the picture shows
+local short = Panel:new(0, 0, 330, 220)
+short._headH, short.playerNum, short.item = 40, 0, corpse
+function short:viewH() return self.height - self._headH - 30 end
+drawer:addChild(short)
+local hs = draw(short, corpse, 10, 15, 300, false)   -- (scrolled to the well)
+local ms = short._zedTcaModel
+ok(ms and ms.visible and hs < T.px(K.WELL_H), "8: a short card's well fits its view and shows the picture")
+ok(ms and ms ~= m, "8: each card its own picture")
+
+-- 10: QA's five (Dec 8 2026)
+-- 1 the mod's lines asked for with stand-ins for their values (asked with none, the game logs "Missing arguments")
+for _, k in ipairs({ "IGUI_TCA_Cuts", "IGUI_TCA_OrgansDone", "IGUI_TCA_Progress" }) do
+    ok((textArgs[k] or 0) >= 2, "10.1: " .. k .. " asked with stand-ins")
+end
+-- 2 the pad's prompts in the help line's face, not the footers' micro face
+promptFonts = {}
+C.qaPad = true
+local ex = newExam(); frame(ex)
+local au2 = newAutopsy(); frame(au2)
+C.qaPad = nil
+local allF2 = #promptFonts >= 2
+for _, f in ipairs(promptFonts) do if f ~= T.fontF2 then allF2 = false end end
+ok(allF2, "10.2: both help bands draw the prompts in the help line's face")
+ok(C.promptsW({ { glyph = "A", label = "Press" }, { glyph = "B", label = "Stop" } }, T.px(22)) == 2 * T.px(60),
+    "10.2: the room kept is drawGlyphPrompts' own measure")
+-- 4 the organ card inside the window, the window's edge drawn under it
+for _, where in ipairs({ { 0.98, 0.5 }, { 0.5, 0.99 }, { 0.02, 0.02 } }) do
+    shells = {}
+    local o = newAutopsy()
+    o.stage, o.hoverOrgan = "organs", {}
+    o.bladeX, o.bladeY = o.width * where[1], o.height * where[2]
+    frame(o)
+    local s = shells[#shells]
+    ok(s and s.x >= 0 and s.y >= 0 and s.x + s.w <= o.width and s.y + s.h <= o.height,
+        "10.4: the organ card stays in the window (tool at " .. where[1] .. ", " .. where[2] .. ")")
+end
+ok(SRC:find('A.frame(ui, 0, 0, ui.width, ui.height, T.borderS, nil, T.line and T.line(T.borderW or 1) or nil)\n    if s == "done"', 1, true) ~= nil,
+    "10.4: the window's edge is drawn before the report and the cards")
+-- 5 the facts: "Skin pulled back" whole at every screen
+for _, sc in ipairs({ { 1024, 576, 1 }, { 1280, 720, 1 }, { 3840, 2160, 1.75 } }) do
+    SW, SH = sc[1], sc[2]
+    setScale(sc[3])
+    cut, texts = {}, {}
+    local o = newAutopsy()
+    o.stage = "open"
+    frame(o)
+    local whole = false
+    for _, t in ipairs(texts) do if t == "Skin pulled back" then whole = true end end
+    local cutSkin = false
+    for _, c in ipairs(cut) do if c == "Skin pulled back" then cutSkin = true end end
+    ok(whole and not cutSkin, "10.5: 'Skin pulled back' whole (" .. SW .. "x" .. SH .. ")")
+end
+SW, SH = 1920, 1080
+setScale(1)
 
 -- 9: every word of ZeD's has a default and an English line
 local EN = slurp("42/media/lua/shared/Translate/EN/UI.json")

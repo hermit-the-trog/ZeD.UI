@@ -4672,11 +4672,13 @@ end
 -- A button is drawn as ZeD's pixel picture of it (ZeD_PadGlyphs)
 -- when the glyph names one (or `pad` gives its roles), and as
 -- the boxed name when the glyph setting is Keyboard/mouse or Off.
+-- font: the words' face (default T.fontF5, the footers' micro face; a help band passes its own line's face so
+-- the words read at 1280x800: QA, The Coroner, Dec 8 2026).
 -- ============================================================================
-function ZeD.Molecules.drawGlyphPrompts(panel, x, y, h, prompts)
+function ZeD.Molecules.drawGlyphPrompts(panel, x, y, h, prompts, font)
     local T = ZeD.T
     local tm = ZeD.TM
-    local font = T.fontF5
+    font = font or T.fontF5
     local fh = tm:getFontHeight(font)
     local box = h - T.px(4)
     local textY = y + math.floor((h - fh) / 2)

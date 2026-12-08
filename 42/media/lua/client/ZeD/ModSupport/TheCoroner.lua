@@ -163,16 +163,26 @@ C.nearest = nearest
 local _fo = {}
 local function focusOpts(ui) _fo.win, _fo.pad, _fo.focused = ui, true, true; return _fo end
 
---- The room the pad's prompts take in a band h tall (drawGlyphPrompts' measure: a glyph's box, its gap, the words,
---- the gap after; a picture of the pad's button is about the box's width).
+--- The pad's prompts' words: the help line's own face (the footers' micro face could not be read at 1280x800: QA,
+--- Dec 8 2026).
+function C.promptFont() return ZeD.T.fontF2 end
+
+-- (a panel that draws nothing: drawGlyphPrompts run on it only measures, the ZeD_Wheel way)
+local NOP = { drawRectBorder = function() end, drawText = function() end, drawRect = function() end,
+    drawTextureScaled = function() end, drawTextureScaledAspect = function() end, drawRectBorderStatic = function() end }
+
+--- The room the pad's prompts take in a band h tall (drawGlyphPrompts itself, measuring: its pictures of the pad's
+--- buttons, the words, the gaps).
 function C.promptsW(list, h)
+    local M = ZeD.Molecules
+    local ok, right = pcall(M.drawGlyphPrompts, NOP, 0, 0, h, list, C.promptFont())
+    if ok and type(right) == "number" then return right end
+    -- (a fallback: a box and the words each)
     local T = ZeD.T
-    local f5 = T.fontF5
-    local box = h - px(4)
+    local f = C.promptFont()
     local w = 0
     for _, p in ipairs(list or {}) do
-        local g = math.max(box, tw(f5, tostring(p.glyph or "")) + px(4))
-        w = w + g + px(3) + tw(f5, tostring(p.label or "")) + T.sp.sm * 2
+        w = w + math.max(h - px(4), tw(f, tostring(p.glyph or "")) + px(4)) + px(3) + tw(f, tostring(p.label or "")) + T.sp.sm * 2
     end
     return w
 end
@@ -665,7 +675,7 @@ function C.drawHelpBand(ui, y, h, list, name, text, c)
     if list then
         -- (the prompts at the right: the room they need is kept; the words take what is left)
         local px0 = math.max(x, maxX - C.promptsW(list, h))
-        M.drawGlyphPrompts(ui, px0, y, h, list)
+        M.drawGlyphPrompts(ui, px0, y, h, list, C.promptFont())
         maxX = px0 - px(10)
     end
     c = c or T.text
@@ -1136,12 +1146,15 @@ local function AutopsyUI() return TCA_AutopsyUI end
 
 --- A label from one of the mod's "Name: %1" lines (its own words in every language): the words before its first
 --- value, the colon and space taken off ("Organs removed: %1 / %2" gives "Organs removed"). nil when it has none.
+--- (The line is asked for with stand-ins for its values and cut at the first: asked with none, the game logs
+--- "Missing arguments" for each key: QA, Dec 8 2026.)
+local MARK1, MARK2 = "{ZeD1}", "{ZeD2}"
 local _labels = {}
 local function labelOf(key)
     local s = _labels[key]
     if s ~= nil then return s or nil end
-    local t = tostring(getText(key) or "")
-    local at = t:find("%1", 1, true)
+    local t = tostring(getText(key, MARK1, MARK2) or "")
+    local at = t:find(MARK1, 1, true)
     s = at and (t:sub(1, at - 1):gsub("[%s:]+$", "")) or ""
     if s == "" or t == key then s = false end
     _labels[key] = s
@@ -1320,9 +1333,17 @@ function Y.drawFacts(ui, y)
     local x0 = ui.viewX
     local colW = math.floor(ui.viewW / 2)
     local rowH = fh(f2) + px(4)
-    local labW = 0
-    for _, r in ipairs(rows) do labW = math.max(labW, tw(f1, r[1])) end
-    labW = math.min(labW, math.floor(colW * 0.5))
+    -- each column's labels measured on their own, and given what its values leave (a shared half-column cap cut
+    -- "Skin pulled back" short: QA, Dec 8 2026)
+    local labW, valW = { 0, 0 }, { 0, 0 }
+    for i, r in ipairs(rows) do
+        local c = ((i - 1) - math.floor((i - 1) / 2) * 2) + 1
+        labW[c] = math.max(labW[c], tw(f1, r[1]))
+        if not (i == #rows and c == 1) then valW[c] = math.max(valW[c], tw(f2, r[2])) end
+    end
+    for c = 1, 2 do
+        labW[c] = math.min(labW[c], math.max(math.floor(colW * 0.4), colW - px(16) - valW[c]))
+    end
     for i, r in ipairs(rows) do
         local col = ((i - 1) - math.floor((i - 1) / 2) * 2)
         local row = math.floor((i - 1) / 2)
@@ -1331,8 +1352,9 @@ function Y.drawFacts(ui, y)
         local x = x0 + col * colW
         local ry = y + row * rowH
         local d = T.textDim
-        ui:drawText(ZeD.Atoms.truncateText(r[1], f1, labW), x, ry + math.floor((fh(f2) - fh(f1)) / 2), d.r, d.g, d.b, d.a or 1, f1)
-        local vx = x + labW + px(8)
+        local lw = labW[col + 1]
+        ui:drawText(ZeD.Atoms.truncateText(r[1], f1, lw), x, ry + math.floor((fh(f2) - fh(f1)) / 2), d.r, d.g, d.b, d.a or 1, f1)
+        local vx = x + lw + px(8)
         local room = (full and (x0 + ui.viewW) or (x + colW - px(8))) - vx
         local c = r[3]
         ui:drawText(ZeD.Atoms.truncateText(r[2], f2, room), vx, ry, c.r, c.g, c.b, c.a or 1, f2)
@@ -1397,6 +1419,18 @@ function Y.drawReport(ui)
     ui:drawText(getText("IGUI_TCA_Grade" .. grade), x + pad, ty, gc.r, gc.g, gc.b, gc.a or 1, f2)
 end
 
+--- Where a card w by h goes by the point (ax, ay): below and right of it, else left of or above it, and always
+--- inside the window (it ran past the right edge: QA, Dec 8 2026).
+function Y.placeCard(ui, ax, ay, w, h)
+    local m = px(4)
+    local x, y = ax + px(12), ay + px(18)
+    if x + w > ui.width - m then x = ax - px(12) - w end
+    if y + h > ui.height - m then y = ay - px(8) - h end
+    x = clamp(x, m, math.max(m, ui.width - m - w))
+    y = clamp(y, m, math.max(m, ui.height - m - h))
+    return x, y
+end
+
 --- An organ under the tool: the mod's lines in a ZeD hover card by the tool (the help band names the step).
 function Y.drawOrganCard(ui)
     if ui.stage ~= "organs" or ui.cutting or ui:getMissingToolText() then return end
@@ -1412,7 +1446,7 @@ function Y.drawOrganCard(ui)
     local h = #lines * lh + px(10)
     local ax, ay = ui:getMouseX(), ui:getMouseY()
     if ui:isToolShown() and ui.bladeX and ui.bladeY then ax, ay = ui.bladeX, ui.bladeY end
-    local x, y = A.hoverBoxPlace(ui, ax, ay, w, h)
+    local x, y = Y.placeCard(ui, ax, ay, w, h)
     A.drawHoverShell(ui, x, y, w, h)
     local sq = px(7)
     for i, l in ipairs(lines) do
@@ -1491,10 +1525,11 @@ function Y.render(ui)
     ui:clearStencilRect()
     A.frame(ui, ui.viewX - 1, ui.viewY - 1, ui.viewW + 2, ui.viewH + 2, T.borderS)
     if ui:isMouseInside() or ui.cutting then ui:drawTool() end
+    -- (the window's edge before the cards, so a card near it covers it)
+    A.frame(ui, 0, 0, ui.width, ui.height, T.borderS, nil, T.line and T.line(T.borderW or 1) or nil)
     if s == "done" and not ui.organFly then Y.drawReport(ui) end
     Y.drawMessages(ui)
     Y.drawOrganCard(ui)
-    A.frame(ui, 0, 0, ui.width, ui.height, T.borderS, nil, T.line and T.line(T.borderW or 1) or nil)
     if ZeD.Focus and ZeD.Focus.drawOverlay then ZeD.Focus.drawOverlay(ui, ui) end
 end
 
@@ -1765,8 +1800,10 @@ function K.isCorpse(item)
     return true
 end
 
--- the turning model, one per card, a child of the card (so a window over the card covers it); it goes away by
--- itself when the card stops drawing it
+-- the turning model, one per card. It sits on the card's holder (the drawer), added after the card, so it draws
+-- after all of the card: the card draws its body in render(), after its own children, so a child model was drawn
+-- over by the card's surfaces and came out nearly black (QA, Dec 8 2026; ZeD's identity portrait sits on its window
+-- for the same reason). A window over the card still covers it. It goes away by itself when the card stops drawing it.
 local function hideModel(card)
     local m = card and card._zedTcaModel
     if m and m:getIsVisible() then m:setVisible(false) end
@@ -1786,13 +1823,17 @@ local function modelFor(card)
     m:setIsometric(false)
     m:setZoom(P.ZOOM or -3)
     m:setYOffset(P.Y_OFFSET or 0)
-    m.turn, m.lastTurn, m._seen = 1, 0, 0
-    -- it turns as the mod's own preview turns; not drawn for a moment (the card closed, scrolled, another item):
-    -- hidden
+    m.turn, m.lastTurn, m._seen, m._card = 1, 0, 0, card
+    -- it turns as the mod's own preview turns; hidden at once when the card is hidden or shows another item, and
+    -- when it has not been drawn for a moment (scrolled away, the drawer closed)
     local basePre = m.prerender
     function m:prerender()
         local now = nowMs()
-        if now - (self._seen or 0) > K.HIDE_MS then self:setVisible(false) return end
+        local cd = self._card
+        if now - (self._seen or 0) > K.HIDE_MS or not cd:getIsVisible() or cd.item ~= self._item then
+            self:setVisible(false)
+            return
+        end
         local dirs = P.DIRECTIONS or { IsoDirections.S }
         if now - (self.lastTurn or 0) >= (P.TURN_MS or 900) then
             self.lastTurn = now
@@ -1803,15 +1844,17 @@ local function modelFor(card)
     end
     -- the picture is only a picture: the wheel scrolls the card, a press does nothing (no dragging it round)
     function m:onMouseWheel(del)
-        local p = self.parent
-        if p and p.onMouseWheel then return p:onMouseWheel(del) end
+        local cd = self._card
+        if cd and cd.onMouseWheel then return cd:onMouseWheel(del) end
         return false
     end
     function m:onMouseDown() return true end
     function m:onMouseUp() return true end
     function m:onMouseMove() return false end
     function m:onRightMouseDown() return true end
-    card:addChild(m)
+    local host = card.parent or card
+    host:addChild(m)
+    m._host = host
     m:setVisible(false)
     card._zedTcaModel = m
     return m
@@ -1830,9 +1873,12 @@ function K.showCorpse(card, item, x, y, w, h, viewTop, viewBottom)
         m.turn, m.lastTurn = 1, nowMs()
         m:setDirection(IsoDirections.S)
     end
+    -- (in the holder's place: the card's own place in it added)
+    local dx, dy = 0, 0
+    if m._host ~= card then dx, dy = card:getX(), card:getY() end
     local mw, mh = math.min(px(K.MODEL_W), w - px(2)), h - px(2)
-    m:setX(x + math.floor((w - mw) / 2))
-    m:setY(y + px(1))
+    m:setX(dx + x + math.floor((w - mw) / 2))
+    m:setY(dy + y + px(1))
     if m:getWidth() ~= mw then m:setWidth(mw) end
     if m:getHeight() ~= mh then m:setHeight(mh) end
     m._seen = nowMs()
@@ -1879,12 +1925,15 @@ function K.draw(card, item, x, y, w, compact)
         end
     end
     if corpse then
-        local wh = px(K.WELL_H)
-        cy = cy + px(4)
-        A.surfaceFill(card, x, cy, w, wh, "base")
-        A.frame(card, x, cy, w, wh, T.border)
         local top = card._headH or 0
         local bottom = top + ((card.viewH and card:viewH()) or card:getHeight())
+        -- the well no taller than the card's view, so scrolled down all of it shows (at 1280x800 a full one never
+        -- fitted, and the picture never showed: QA, Dec 8 2026); filled solid, not the see-through surface
+        local wh = math.min(px(K.WELL_H), math.max(px(120), bottom - top - px(8)))
+        cy = cy + px(4)
+        local b = T.base
+        card:drawRect(x, cy, w, wh, 1, b.r, b.g, b.b)
+        A.frame(card, x, cy, w, wh, T.border)
         K.showCorpse(card, item, x, cy, w, wh, top, bottom)
         cy = cy + wh + px(4)
     end
