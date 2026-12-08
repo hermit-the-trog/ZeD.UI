@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/hui7.txt  (Dec 7 2026, QA): the seventh measuring, Build's button-row fix (406b79b3e) (measuring only).
+# Run ONLY through hui_run.ps1 -Manifest hui7.txt -Tag hui7 -Out hidden_ui7 (the throwaway save ZeD-Shots-Hell; hell_kit.lua refuses any other save).
+zedqa_prelude.lua | pre | timeout=120
+hell_kit.lua | hkit | timeout=60
+hui7_measure.lua | hui7 | timeout=1500
