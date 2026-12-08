@@ -1,0 +1,3 @@
+# coroner_check.txt (Dec 8 2026, QA): punch 302 in game, The Coroner's windows as ZeD windows (through stage_branch_run.ps1 with the mod beside ZeD)
+zedqa_prelude.lua | pre | timeout=120
+coroner_check.lua | cr2 | timeout=1200
