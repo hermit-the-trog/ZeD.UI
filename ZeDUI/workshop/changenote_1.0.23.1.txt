@@ -1,0 +1,5 @@
+1.0.23.1: window timing fix.
+
+- A rolled-up window comes back faster when the mouse rests on its bar (about a tenth of a second, was up to half a second), and a click on its bar brings it back at once.
+- The close box closes on the next frame.
+- A mouse button bound to a belt slot or to a mod's key no longer stops the belt or the mod's settings from drawing.
