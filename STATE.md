@@ -32,7 +32,9 @@ ff6cd7cd7).
 - ZeD-GUI: Loadouts 1.0.0: item 3848812318. Its own folder, `Zomboid/mods/ZeD-Loadouts`; public repository
   https://github.com/hermit-the-trog/ZeD-Loadouts, branch master, tag v1.0.0.
 - ZeD-GUI: Multi-Slot 1.0.0: item 3841153250, [BETA] dropped. Public repository
-  https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0.
+  https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0. New gallery Dec 8 about 12:10 on
+  Hermit's "Yep, put them up.": seven pictures lead (01_drag.gif to 05_bag.gif, 06_full_screen.jpg, 07_setup.jpg,
+  in file-name order) and the old five follow for now; 12 on the public page, checked Dec 8.
 - ZeD-GUI: Quick Loot 0.2.2: item 3852772195, public since Dec 7 2026 (night), mod id ZeDQuickLoot, tags Build 42,
   Interface and QoL. Its own folder, `Zomboid/mods/ZeD-QuickLoot` (branch `quick-loot`, no remote yet). Its page's Version
   line reads 0.2 on purpose: the add-on pages give the first two numbers only.
