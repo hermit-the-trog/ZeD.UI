@@ -274,6 +274,11 @@ cover, title or change note), with the same byte and double-quote checks; `--go`
 Hermit's go. Just after a send, Steam's page can read "marked as hidden" for a minute:
 check Steam's public record (visibility 0 is public) before worrying.
 
+`py ZeDUI/tools/release/send_page.py unstable <version>` and `py ZeDUI/tools/release/send_page.py lc93`
+send only the Unstable item's or Lua Console 93's page text the same way (9bab9f5e2, Dec 8). The vdf states
+each item's visibility, Unlisted for Unstable and Public for Lua Console 93, because a vdf without it changes
+it. Without `--go` it only shows the plan; with `--go` the game and the Steam app must be closed.
+
 ### The Unstable item
 
 Builds for ZeD-GUI [UNSTABLE] (3824968485) go up with
