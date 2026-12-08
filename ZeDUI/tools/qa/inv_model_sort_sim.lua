@@ -396,7 +396,7 @@ check("the list model cut from InventoryRenderer.lua", a ~= nil and b ~= nil)
 local newChunk = assert(loadstring(src:sub(a, b - 1) .. "\nreturn itemModel, buildItemModel", "new_model"))
 local itemModel, newBuild = newChunk()
 check("dirtyModels is there", type(ZeD.InventoryRenderer.dirtyModels) == "function")
-check("the container event hooked", HANDLERS.container == ZeD.InventoryRenderer.dirtyModels)
+check("the container event hooked (softDirty: QA's hui5, Dec 7 2026)", HANDLERS.container == ZeD.InventoryRenderer.softDirty)
 
 -- ---------------------------------------------------------------------------
 -- SAME ORDER: every sort, both ways, grouped and flat, a mod's groups or none,
@@ -569,29 +569,56 @@ local _, rH = draw(colA, main, "wt", true, { Food = true })
 check("a hand changed: rebuilt on that frame", rH)
 player.ph = T[77]
 draw(colA, main, "wt", true, { Food = true })
--- an event (the game's OnContainerUpdate, a drop): rebuilt within MODEL_EVENT_MS of the last build
+-- ZeD's own move (a drop, an add-on's grid placing: dirtyModels): rebuilt within MODEL_EVENT_MS of the last build
 local F2 = { Food = true, Junk = true }
 NOW = NOW + 16
 local _, rF2 = draw(colA, main, "wt", true, F2)   -- (a fold: a build now)
 check("another fold: rebuilt on that frame", rF2)
 local tBuilt = NOW
-HANDLERS.container()
+ZeD.InventoryRenderer.dirtyModels()
 local waited, rebuilt = 0, false
 for i = 1, 40 do
     NOW = NOW + 16
     local _, r = draw(colA, main, "wt", true, F2)
     if r then rebuilt = true; waited = NOW - tBuilt; break end
 end
-check("after an event: rebuilt within 500 ms of the last build", rebuilt and waited <= 516, waited)
--- right after a build an event waits; a storm of events every frame rebuilds at most twice a second
+check("after ZeD's own move: rebuilt within 500 ms of the last build", rebuilt and waited <= 516, waited)
+-- right after a build it waits; ZeD's moves every frame rebuild at most twice a second
 local storm = 0
 for i = 1, 60 do
     NOW = NOW + 16.6667
-    HANDLERS.container()
+    ZeD.InventoryRenderer.dirtyModels()
     local _, r = draw(colA, main, "wt", true, F2)
     if r then storm = storm + 1 end
 end
-check("an event every frame for a second: 1-3 rebuilds", storm >= 1 and storm <= 3, storm)
+check("ZeD's own move every frame for a second: 1-3 rebuilds", storm >= 1 and storm <= 3, storm)
+-- (QA's hui5, Dec 7 2026) the game's OnContainerUpdate names no container, and in a busy world it comes about once a
+-- second: a list whose own container shows no change keeps its model until its beat; the container buttons' number
+-- still moves
+for _ = 1, 200 do NOW = NOW + 16.6667; draw(colA, main, "wt", true, F2) end
+local gen0 = ZeD.InventoryRenderer.modelGen()
+local soft = 0
+for i = 1, 90 do   -- (a game event every 10 frames for a second and a half, nothing changed in this container)
+    NOW = NOW + 16.6667
+    if i % 10 == 0 then HANDLERS.container() end
+    local _, r = draw(colA, main, "wt", true, F2)
+    if r then soft = soft + 1 end
+end
+check("SOFT: the game's event with nothing changed here: no rebuild (the beat at most once)", soft <= 1, soft)
+check("SOFT: the container buttons' number still moves", ZeD.InventoryRenderer.modelGen() > gen0)
+-- a thing swapped (one out, one in at the end: the count the same), weight the same: rebuilt on its frame
+local outT = table.remove(main.things, 1)
+local inT = mkItem(7777, main)
+inT.getUnequippedWeight = outT.getUnequippedWeight
+main.things[#main.things + 1] = inT
+NOW = NOW + 16.6667
+HANDLERS.container()
+local mSw, rSw = draw(colA, main, "wt", true, F2)
+check("SOFT: one thing out and one in, the count the same: rebuilt on its frame", rSw)
+main.things[#main.things] = nil
+table.insert(main.things, 1, outT)
+NOW = NOW + 600
+draw(colA, main, "wt", true, F2)
 -- a zombie dressing: nothing; the player: a rebuild
 local zed = { _class = "IsoZombie" }
 NOW = NOW + 16

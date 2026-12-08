@@ -2440,16 +2440,25 @@ local _modelGen, _modelPhases = 0, 0
 local _frameN, _builtFrame = 0, -1
 if Events and Events.OnPreUIDraw then Events.OnPreUIDraw.Add(function() _frameN = _frameN + 1 end) end
 
--- every list model rebuilds on its next draw: a container's things changed
--- (the game's OnContainerUpdate, a player's clothes put on or off), a drop moved things
+-- every list model rebuilds on its next draw (within MODEL_EVENT_MS): ZeD moved things itself (a drop, an
+-- add-on's grid placing), a player's clothes put on or off
+local _hardGen = 0
 function ZeD.InventoryRenderer.dirtyModels()
     _modelGen = _modelGen + 1
+    _hardGen = _hardGen + 1
 end
--- the number dirtyModels moves: the container buttons rebuild when it does
+-- the game's OnContainerUpdate: it says some container somewhere changed, not which. (Dec 7 2026, QA's hui5: in a
+-- busy world it comes about once a second, and every list rebuilt on it, 9 to 12 ms a time beside a full crate.)
+-- A list rebuilds on it only when its own container shows a change: its count, its weight, its first or last thing
+-- (itemModel); anything else waits for the list's own beat. The container buttons still follow every one.
+function ZeD.InventoryRenderer.softDirty()
+    _modelGen = _modelGen + 1
+end
+-- the number both move: the container buttons rebuild when it does
 -- (ContainerControls; QA's speed audit, Nov 20 2026)
 function ZeD.InventoryRenderer.modelGen() return _modelGen end
 if Events then
-    if Events.OnContainerUpdate then Events.OnContainerUpdate.Add(ZeD.InventoryRenderer.dirtyModels) end
+    if Events.OnContainerUpdate then Events.OnContainerUpdate.Add(ZeD.InventoryRenderer.softDirty) end
     if Events.OnClothingUpdated then
         Events.OnClothingUpdated.Add(function(chr)
             -- (only a player on this machine: zombies dress through this event too)
@@ -2776,6 +2785,10 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     local items = inv and inv:getItems()
     local n = items and items:size() or -1
     local w = inv and inv:getCapacityWeight() or -1
+    -- its first and last thing: a thing taken out and another put in (the game adds at the end) shows here when the
+    -- count and the weight stay the same (softDirty)
+    local f1, fl = nil, nil
+    if n > 0 then f1, fl = items:get(0), items:get(n - 1) end
     local ph, sh = nil, nil
     local wo = false   -- (KISS #11: the Worn and held choice and how many things are worn; the list is built again when they change)
     if isPlayerInv then
@@ -2811,8 +2824,8 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     if c and now >= c.t and c.sortCol == sortCol
        and c.sortAsc == sortAsc and c.cf == cf and c.ef == ef and c.ph == ph and c.sh == sh and c.wo == wo
        and c.isP == isPlayerInv and c.gs == gs and c.gg == gg then
-        local fresh = now < c.due and (c.gen == _modelGen or now - c.t < MODEL_EVENT_MS)
-        if fresh and c.n == n and c.w == w then return c.m end
+        local fresh = now < c.due and (c.gen == _hardGen or now - c.t < MODEL_EVENT_MS)
+        if fresh and c.n == n and c.w == w and c.f1 == f1 and c.fl == fl then return c.m end
         if fresh and c.sizeAt and now - c.sizeAt < MODEL_SIZE_MS then return c.m end
         -- (only once the frames are counted, and one wait a frame number: a count that stops never holds a list back)
         if _frameN > 0 and _builtFrame == _frameN and c.waited ~= _frameN then c.waited = _frameN; return c.m end
@@ -2830,9 +2843,9 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
         cache[key] = c
     end
     -- (a rebuild because its things changed: the next one waits MODEL_SIZE_MS, see above)
-    c.sizeAt = (c.n ~= nil and (c.n ~= n or c.w ~= w)) and now or nil
-    c.t, c.due, c.gen = now, modelDue(now, self._modelPhase), _modelGen
-    c.n, c.w, c.sortCol, c.sortAsc = n, w, sortCol, sortAsc
+    c.sizeAt = (c.n ~= nil and (c.n ~= n or c.w ~= w or c.f1 ~= f1 or c.fl ~= fl)) and now or nil
+    c.t, c.due, c.gen = now, modelDue(now, self._modelPhase), _hardGen
+    c.n, c.w, c.f1, c.fl, c.sortCol, c.sortAsc = n, w, f1, fl, sortCol, sortAsc
     c.cf, c.ef, c.ph, c.sh, c.isP, c.gs, c.gg, c.wo = cf, ef, ph, sh, isPlayerInv, gs, gg, wo
     c.m = buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, collapsed, expandedStacks)
     return c.m
