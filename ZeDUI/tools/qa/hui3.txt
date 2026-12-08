@@ -1,0 +1,5 @@
+# ZeDUI/tools/qa/hui3.txt  (Dec 7 2026, QA): the third measuring, Build's cloud and strip fixes (f6e200bf5) (measuring only).
+# Run ONLY through hui_run.ps1 -Manifest hui3.txt -Tag hui3 -Out hidden_ui3 (the throwaway save ZeD-Shots-Hell; hell_kit.lua refuses any other save).
+zedqa_prelude.lua | pre | timeout=120
+hell_kit.lua | hkit | timeout=60
+hui3_measure.lua | hui3 | timeout=1500

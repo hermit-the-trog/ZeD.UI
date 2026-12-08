@@ -1721,11 +1721,15 @@ step(4, function()
     end
     local inv = S.p:getInventory()
     -- (the hellscape run fills his bags with common tools, so the list runs on to rarer things)
+    -- (Dec 7 2026, Build: in the hellscape a type hell_kit.lua strews is never picked, so a nearer one in the crates or
+    -- heaps round him can't be fetched in place of the test's; the clean save's runs pick as before)
+    local strewn = {}
+    if HELL and HELL.ITEMS then for _, t in ipairs(HELL.ITEMS) do strewn[t] = true end end
     for _, ft in ipairs({ "Base.Twine", "Base.Screwdriver", "Base.Saw", "Base.Scissors", "Base.Hammer", "Base.Whetstone",
             "Base.Tweezers", "Base.SutureNeedleHolder", "Base.Funnel", "Base.Paintbrush", "Base.Stapler" }) do
         local have = true
         pcall(function() have = inv:getCountTypeRecurse(ft) > 0 end)
-        if not S.rsType and not have then S.rsType = ft end
+        if not S.rsType and not have and not strewn[ft] then S.rsType = ft end
     end
     if not Q.check(S.rsType ~= nil, "restock: a kind of thing the character lacks is found") then return end
     local s = L.store(S.p)

@@ -333,6 +333,46 @@ function Restore-FontSize {
     Add-Note "font size: the director's line put back ($(if ($script:FontSizeWas) { $script:FontSizeWas } else { 'none' }))"
 }
 
+# The game's sound (Dec 7 2026, the director: "turn off game sounds when you do QAs, unless you need the sound on"):
+# every volume in options.ini goes to 0 for the run and the director's lines go back once the game has closed.
+# ZEDQA_SOUND=1 keeps his volumes (a run that needs sound). His lines are also kept in Lua/zedqa_volumes_was.txt until
+# they are back, so a run that died before putting them back is mended at the start of the next one.
+$VolKeys = @("soundVolume", "musicVolume", "ambientVolume", "vehicleEngineVolume", "jumpScareVolume", "voiceVolumePlayers")
+$VolWasFile = Join-Path $LuaDir "zedqa_volumes_was.txt"
+function Set-VolumeLines([string]$t, [hashtable]$lines) {
+    foreach ($k in $lines.Keys) {
+        $m = [regex]::Match($t, "(?m)^$k=[^\r\n]*")
+        if ($m.Success) { $t = $t.Substring(0, $m.Index) + $lines[$k] + $t.Substring($m.Index + $m.Length) }
+    }
+    return $t
+}
+function Restore-Quiet {
+    if (-not (Test-Path -LiteralPath $VolWasFile)) { return }
+    if (Test-GameRunning) { Add-Note "sound NOT put back (the game is still running): Lua/zedqa_volumes_was.txt holds the director's volumes"; return }
+    $t = Read-Text $OptionsIni
+    if ($null -eq $t) { return }
+    $was = @{}
+    foreach ($l in (Get-Content -LiteralPath $VolWasFile)) { if ($l -match '^(\w+)=') { $was[$Matches[1]] = $l } }
+    [IO.File]::WriteAllText($OptionsIni, (Set-VolumeLines $t $was))
+    Remove-Item -LiteralPath $VolWasFile -Force
+    Add-Note "sound: the director's volumes put back ($((($was.Values) | Sort-Object) -join ' '))"
+}
+function Set-Quiet {
+    Restore-Quiet   # (a run that died before putting them back)
+    if ($env:ZEDQA_SOUND -eq "1") { Add-Note "sound: on for this run (ZEDQA_SOUND=1)"; return }
+    $t = Read-Text $OptionsIni
+    if ($null -eq $t) { Add-Note "sound NOT turned off (no options.ini)"; return }
+    $was = @(); $zero = @{}
+    foreach ($k in $VolKeys) {
+        $m = [regex]::Match($t, "(?m)^$k=[^\r\n]*")
+        if ($m.Success) { $was += $m.Value; $zero[$k] = "$k=0" }
+    }
+    if ($was.Count -eq 0) { Add-Note "sound NOT turned off (no volume lines)"; return }
+    Set-Content -LiteralPath $VolWasFile -Value $was
+    [IO.File]::WriteAllText($OptionsIni, (Set-VolumeLines $t $zero))
+    Add-Note "sound: off for the run (every volume 0; was $($was -join ' '))"
+}
+
 function Set-Lock([string]$State) {
     try { Write-Text $LockFile $State } catch { Write-Warning "could not write $LockFile ($State): $($_.Exception.Message)" }
 }
@@ -1220,6 +1260,7 @@ try {
     $script:TutWas = $(if ($script:TutHad) { [IO.File]::ReadAllBytes($script:TutFile) } else { $null })
     Reset-ZeDSettings $Mode $KeepIni
     Set-FontSize
+    Set-Quiet
     if ($Mode -eq "windowed") { Start-GameWindowed } else { Start-Game4K }
     $opt = Read-Text $OptionsIni
     if ($opt) { $info.Display = ((([regex]::Matches($opt, '(?m)^(fullScreen|width|height|fontSize)=\S+')) | ForEach-Object { $_.Value }) -join " ") }
@@ -1262,8 +1303,8 @@ finally {
                 Add-Note "pzrestorewin.ps1: $($out -replace '\s*\r?\n\s*', ' / ')"
             }
         }
-        if (-not $KeepOpen) { Restore-FontSize }
-        else { Add-Note "-KeepOpen: options.ini still has the run's fontSize=$PinFontSize" }
+        if (-not $KeepOpen) { Restore-FontSize; Restore-Quiet }
+        else { Add-Note "-KeepOpen: options.ini still has the run's fontSize=$PinFontSize and its volumes at 0 (Lua/zedqa_volumes_was.txt holds the director's)" }
         if (-not $KeepOpen) { Restore-ZeDSettings $KeepIni }
         else { Add-Note "-KeepOpen: ZeD settings are still the test's; the director's file is $KeepIni" }
         if (-not $KeepOpen -and -not (Test-GameRunning)) { Restore-ModStore }
