@@ -14,7 +14,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   1.0.22 on Unstable (Loot Tracker); stable 1.0.23 and Unstable 1.0.24 on Dec 7 (below). ZeD supports This Is Your
   Life, KillCount, WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies, Loot Tracker, and on Unstable Atmospheric
   Looting and You Are Here. Each build is listed in STATE.md.
-- **Add-ons:** ZeD-GUI: Loadouts (3848812318) and ZeD-GUI: Multi-Slot (3841153250) are still 1.0, public.
+- **Add-ons:** ZeD-GUI: Loadouts (3848812318) and ZeD-GUI: Multi-Slot (3841153250) are still 1.0, public. ZeD-GUI:
+  Quick Loot 0.2.2 (3852772195) went up Dec 7, public.
 - **Lua Console 93 1.0.1** is live since Dec 2 (tag `lc93-v1.0.1`, Workshop 3839217454).
 - **Collections**, public since Dec 4: ZeD-GUI Supported Mods (3850910391), ZeD-GUI and add-ons (3850913080) and Tested
   with ZeD-GUI (3850914061). The stable page links all three.
@@ -51,8 +52,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   scripts. **Design** draws and writes the handoffs in `ZeDUI/HANDOFF_design_*.md`. **Docs** (from Nov 30) keeps the front
   door current: README, DEVELOPING, STATE, this file, the punch list's and readiness file's status, and the paths in
   `docs/`. Tell Docs when a release step, a tool or a path changes.
-- New add-ons have their own sessions (Dec 6): Quick Loot in `Zomboid/mods/ZeD-QuickLoot` (0.2.0, the smaller list
-  beside the character, 0.2.2's fixes passed in the game Dec 7) and Casualties Undead in `Zomboid/mods/ZeD-Casualties`, which ships on its own when ready. The ZeD
+- New add-ons have their own sessions (Dec 6): Quick Loot in `Zomboid/mods/ZeD-QuickLoot` (0.2.2 on the
+  Workshop since Dec 7) and Casualties Undead in `Zomboid/mods/ZeD-Casualties`, which ships on its own when ready. The ZeD
   parts Quick Loot calls are listed in `docs/ADDON_API.md` to keep stable.
 - Multi-Slot has its own session, which does its mod.info and staging. Its code is public at
   https://github.com/hermit-the-trog/ZeD-MultiSlot (branch master).
