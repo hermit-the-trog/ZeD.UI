@@ -144,7 +144,7 @@ setScale(1)
 local FONT_H = { F1 = 14, F2 = 16, F3 = 18, F4 = 16, F5 = 13 }
 local defaults = {}
 local safeOn = false
-local rows, dots, hollows, prompts, marks, promptFonts, shells, cut = {}, {}, {}, {}, {}, {}, {}, {}
+local rows, dots, hollows, prompts, marks, promptFonts, shells, cut, promptHs = {}, {}, {}, {}, {}, {}, {}, {}, {}
 ZeD = {
     T = T,
     TM = {
@@ -201,7 +201,7 @@ ZeD = {
         drawPopupMenu = function() count("popup") end,
         drawButton = function() count("button") end,
         drawGlyphPrompts = function(p, x, y, h, list, font)
-            if p.width then prompts[#prompts + 1] = list; promptFonts[#promptFonts + 1] = font or "F5" end
+            if p.width then prompts[#prompts + 1] = list; promptFonts[#promptFonts + 1] = font or "F5"; promptHs[#promptHs + 1] = h end
             -- (as the real one: a picture about the band's height, a gap, the words, the gap after)
             for _, pr in ipairs(list) do x = x + h + T.px(3) + ZeD.TM:MeasureStringX(font or "F5", pr.label or "") + T.sp.sm * 2 end
             return x
@@ -821,6 +821,59 @@ end
 C.qaPad = nil
 SW, SH = 1920, 1080
 setScale(1)
+
+-- 12: QA's round 3 (Dec 8 2026)
+-- 1 the pad's glyphs one line tall in the autopsy's two-line band, the exam's size, centred in it
+C.qaPad = true
+for _, sc in ipairs({ { 1280, 800, 1 }, { 3840, 2160, 1.75 } }) do
+    SW, SH = sc[1], sc[2]
+    setScale(sc[3])
+    local h1 = C.promptH()
+    promptHs = {}
+    local e = newExam(); frame(e)
+    local eh = promptHs[#promptHs]
+    promptHs = {}
+    local o = newAutopsy(); frame(o)
+    local ah = promptHs[#promptHs]
+    ok(eh == h1 and ah == h1, "12.1: the glyphs one line tall in both windows (" .. SW .. "x" .. SH .. ": exam "
+        .. tostring(eh) .. ", autopsy " .. tostring(ah) .. ", line " .. h1 .. ")")
+    ok(o._zedL.helpH > h1, "12.1: the autopsy's band still two lines tall (" .. SW .. "x" .. SH .. ")")
+end
+SW, SH = 1920, 1080
+setScale(1)
+-- 2 the cut's start on the pad: X lifts a held cut and jumps (no stroke for the mod's speed); A near the start catches it
+AU.START_RADIUS = 14
+C.qaHeld, C.qaStick = false, nil
+local a3 = newAutopsy()
+a3.incisionTool, a3.g = { getDisplayName = function() return "Scalpel" end }, 0.63
+frame(a3)
+local s3x, s3y = a3:currentStartPoint()
+a3.cutting, a3._zedHoldA = true, true
+a3._zedPX, a3._zedPY = s3x + 80, s3y + 60
+local nUp = nCalls("autopsy.up")
+a3:onJoypadDown(Joypad.XButton)
+ok(nCalls("autopsy.up") == nUp + 1 and not a3._zedHoldA, "12.2: X while a cut is held lets it go first")
+ok(near(a3:getMouseX(), s3x) and near(a3:getMouseY(), s3y), "12.2: then X takes the tool to the start")
+ok(near(a3.lastMouseX, s3x) and near(a3.lastMouseY, s3y), "12.2: X is a jump, not a stroke the mod reads as speed")
+a3.cutting = nil
+local r3 = 14 * 0.63
+a3._zedPX, a3._zedPY = s3x + r3 * 1.6, s3y
+a3:onJoypadDown(Joypad.AButton)
+local d3 = last("autopsy.down")
+ok(d3 and near(d3[1], s3x) and near(a3.bladeX, s3x), "12.2: A within twice the start ring takes the blade to the start")
+a3._zedHoldA = false
+a3._zedPX, a3._zedPY = s3x + r3 * 2.5, s3y
+a3:onJoypadDown(Joypad.AButton)
+d3 = last("autopsy.down")
+ok(d3 and near(d3[1], s3x + r3 * 2.5), "12.2: A farther off presses where the tool is")
+a3._zedHoldA = false
+a3.stage = "ribs"
+a3._zedPX, a3._zedPY = s3x + 1, s3y
+a3:onJoypadDown(Joypad.AButton)
+d3 = last("autopsy.down")
+ok(d3 and near(d3[1], s3x + 1), "12.2: the catch is the cut's only, not the ribs'")
+a3._zedHoldA = false
+C.qaPad = nil
 
 -- 9: every word of ZeD's has a default and an English line
 local EN = slurp("42/media/lua/shared/Translate/EN/UI.json")

@@ -167,6 +167,10 @@ local function focusOpts(ui) _fo.win, _fo.pad, _fo.focused = ui, true, true; ret
 --- Dec 8 2026).
 function C.promptFont() return ZeD.T.fontF2 end
 
+--- One line of the help band: the height the pad's prompts are drawn at in every band, the exam's and the autopsy's
+--- two-line one alike, so their glyphs stay the same size (QA, Dec 8 2026: they grew blocky in the taller band).
+function C.promptH() return math.max(px(22), fh(ZeD.T.fontF2) + px(6)) end
+
 -- (a panel that draws nothing: drawGlyphPrompts run on it only measures, the ZeD_Wheel way)
 local NOP = { drawRectBorder = function() end, drawText = function() end, drawRect = function() end,
     drawTextureScaled = function() end, drawTextureScaledAspect = function() end, drawRectBorderStatic = function() end }
@@ -311,7 +315,7 @@ function X.layout(ui)
     ui.titleH = ui.mediumH
     -- under the body: the timeline (its line, the track, the ticks' names), the help band, the keycaps' band
     local tlH = fh(f2) + px(10) + px(8) + px(6) + fh(f1) + px(4)
-    local helpH = math.max(px(22), fh(f2) + px(6))
+    local helpH = C.promptH()
     local bandH = M.bandH()
     local fixedH = tb + pad + 2 + pad + tlH + helpH + bandH
     local viewH = clamp(math.floor(sh * 0.94) - fixedH, px(260), px(X.VIEW_H))
@@ -673,9 +677,11 @@ function C.drawHelpBand(ui, y, h, list, name, text, c)
     local x = px(10)
     local maxX = w - px(10)
     if list then
-        -- (the prompts at the right: the room they need is kept; the words take what is left)
-        local px0 = math.max(x, maxX - C.promptsW(list, h))
-        M.drawGlyphPrompts(ui, px0, y, h, list, C.promptFont())
+        -- (the prompts at the right: the room they need is kept; the words take what is left. They are drawn one
+        -- line tall, centred, in a taller band too: the glyphs grow with the height they are given)
+        local h1 = math.min(h, C.promptH())
+        local px0 = math.max(x, maxX - C.promptsW(list, h1))
+        M.drawGlyphPrompts(ui, px0, y + math.floor((h - h1) / 2), h1, list, C.promptFont())
         maxX = px0 - px(10)
     end
     c = c or T.text
@@ -1624,14 +1630,42 @@ function Y.padTick(ui)
     end
 end
 
+--- Put the stand-in pointer at (x, y) as a jump, not a stroke: the mod reads the pointer's last spot to measure the
+--- hand's speed, and a jump read as a stroke shakes the blade harder for a frame (its tremor grows with speed).
+function Y.jumpTo(ui, x, y)
+    ui._zedPX, ui._zedPY = x, y
+    ui.lastMouseX, ui.lastMouseY = x, y
+end
+
+--- The cut's start ring is small (14 at the mod's scale: about 9 px on a 1280x800 screen) and the blade shakes. A
+--- pad's A within twice that of the start takes the blade to it first, so a steady thumb starts the cut; a mouse
+--- keeps the mod's own ring. (QA, Dec 8 2026: once, at 1280x800, the second leg of the cut never started.)
+Y.START_CATCH = 2
+function Y.catchStart(ui)
+    if ui.stage ~= "incision" or ui.complete or ui.cutting or not ui.incisionTool then return end
+    local AU = AutopsyUI()
+    local sx, sy = ui:currentStartPoint()
+    local r = (AU and AU.START_RADIUS or 14) * (ui.g or 1) * Y.START_CATCH
+    local dx, dy = (ui._zedPX or 0) - sx, (ui._zedPY or 0) - sy
+    if dx * dx + dy * dy > r * r then return end
+    Y.jumpTo(ui, sx, sy)
+    ui.bladeX, ui.bladeY = sx, sy
+end
+
 function Y.joypadDown(ui, button)
     if button == Joypad.AButton then
         if ui.stage == "done" then Y.act(ui, "finish"); return end
         ui._zedHoldA = true
+        Y.catchStart(ui)
         ui:onMouseDown(ui._zedPX or 0, ui._zedPY or 0)
     elseif button == Joypad.BButton then Y.act(ui, "finish")
     elseif button == Joypad.XButton then
-        if not ui.cutting then ui._zedPX, ui._zedPY = Y.startPoint(ui) end
+        -- (a cut still held is lifted first, the way a mouse lets go, then the tool goes to the start)
+        if ui.cutting or ui._zedHoldA then
+            ui._zedHoldA = false
+            ui:onMouseUp(ui._zedPX or 0, ui._zedPY or 0)
+        end
+        Y.jumpTo(ui, Y.startPoint(ui))
     end
 end
 
