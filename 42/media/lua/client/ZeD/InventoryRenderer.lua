@@ -2429,7 +2429,10 @@ end
 -- (Kept out of renderItemList, which sits near Kahlua's 200-local limit.)
 -- ============================================================================
 
-local MODEL_REFRESH_MS = 1000   -- the time-based rebuild, ms (each column on its own phase)
+-- (Dec 7 2026, QA's hui4: beside a full crate the timed rebuild was a 9 to 13 ms frame once a second, standing still;
+-- every 3 s now. What it catches events do not tell of: food ageing, a worn condition in a Condition sort, a name;
+-- the rows' own words and bars refresh every quarter second either way, see rowRec)
+local MODEL_REFRESH_MS = 3000   -- the time-based rebuild, ms (each column on its own phase)
 local MODEL_EVENT_MS   = 500    -- an event's rebuild comes at most this long after the last build (a storm of events)
 local MODEL_SIZE_MS    = 250    -- a list whose things keep changing (a stream of moves) rebuilds at most this often
 local _modelGen, _modelPhases = 0, 0
@@ -2462,7 +2465,7 @@ local function modPos(x, m)
 end
 
 -- when a model built now rebuilds by time: the next tick of the column's own
--- one-second beat that is at least half a second away (0.5-1.5 s, 1 s apart after)
+-- beat (MODEL_REFRESH_MS) that is at least half a beat away (half a beat to a beat and a half, a beat apart after)
 local function modelDue(now, phase)
     local P = (ZeD.Refresh and ZeD.Refresh.ms(MODEL_REFRESH_MS) or MODEL_REFRESH_MS)   -- (performance mode stretches the beat, punch 292)
     local due = now + P - modPos(now - phase, P)
@@ -2478,6 +2481,33 @@ local function foldKey(t)
         if v then s = s .. tostring(k) .. "\n" end
     end
     return s
+end
+
+-- An item's facts that never change, its category key and its full type, kept between rebuilds: a full crate's
+-- rebuild asked the game for them hundreds of times (QA's hui4, Dec 7 2026). Two generations, turned over every
+-- FIXED_MS or past FIXED_CAP items and never carried forward, so a thing gone is let go and nothing is kept past
+-- two turns.
+local FIXED_MS, FIXED_CAP = 10000, 4096
+local _fx, _fxOld, _fxN, _fxAt = {}, {}, 0, 0
+local function fixedOf(item)
+    local r = _fx[item] or _fxOld[item]
+    if r then return r end
+    local now = getTimestampMs()
+    if _fxN >= FIXED_CAP or now - _fxAt >= FIXED_MS or now < _fxAt then _fxOld, _fx, _fxN, _fxAt = _fx, {}, 0, now end
+    r = {}
+    _fx[item] = r
+    _fxN = _fxN + 1
+    return r
+end
+local function fixedCat(item)
+    local r = fixedOf(item)
+    if r.ck == nil then r.ck = ZeD.InventoryRenderer.catKey(item) end
+    return r.ck
+end
+local function fixedType(item)
+    local r = fixedOf(item)
+    if r.ft == nil then r.ft = item.getFullType and item:getFullType() or tostring(item) end
+    return r.ft
 end
 
 -- equipped or worn by the player (hidden from their own list: the Equip tab shows them)
@@ -2546,7 +2576,7 @@ local function sortRec(item, col)
     end
     local k
     if col == "cat" then
-        k = ZeD.InventoryRenderer.catKey(item)
+        k = fixedCat(item)
     elseif col == "cond" then
         k = ZeD.ItemMeter.sortKey(item)   -- (getCondPct: the column's bar)
     else
@@ -2592,7 +2622,7 @@ local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, col
             end
             if shown and (not gate or ZeD.ContainerGates.keeps(gate, item)) then
                 -- a mod's group first (ContainerGroups.lua: a folder the player filed it in), else its category
-                local cat = ZeD.ContainerGroups.groupOf(item, inv, playerObj, isPlayerInv) or ZeD.InventoryRenderer.catKey(item)
+                local cat = ZeD.ContainerGroups.groupOf(item, inv, playerObj, isPlayerInv) or fixedCat(item)
                 if isWorn then cat = ZeD.InventoryRenderer.WORN_KEY end   -- (KISS #11)
                 catOf[item] = cat
                 -- the game's list ages every food it draws, and in single player nothing else does: a steak in a
@@ -2640,7 +2670,7 @@ local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, col
         local byType = {}
         local ordered = {}
         for _, item in ipairs(itemList) do
-            local ft = item.getFullType and item:getFullType() or tostring(item)
+            local ft = fixedType(item)
             if not byType[ft] then
                 byType[ft] = { rep = item, items = { item }, count = 1, key = ft }
                 ordered[#ordered + 1] = byType[ft]

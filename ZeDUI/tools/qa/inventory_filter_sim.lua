@@ -26,7 +26,7 @@
 --   FLOOR KEY the floor (the game's one floor container: the real containerKey gives "type:floor" in every town) and
 --             a car not yet saved keep no filter: typed on the floor it is not saved, a new window on the floor opens
 --             unfiltered, a crate shown beside the floor is never given its filter, and one an old save kept is let go
---   TIMED     the real itemModel builds each column's model again about once a second with nothing changed: the count
+--   TIMED     the real itemModel builds each column's model again about every 3 s with nothing changed: the count
 --             stays the same table and the bar is not laid out again (no pad stops rebuilt) for ten seconds; a new
 --             thing in a crate changes the count without moving a stop; a narrower window moves them
 --   COLUMNS   the real Loot column refresh of both windows (charMC / worldMC, on the real FocusManager): the pad on
@@ -500,7 +500,7 @@ do
     check("FLOOR KEY: the crates' own filters stay", STORE[NEWC.key] == "rope" and STORE["player"] ~= nil)
 end
 
-section("TIMED (each column's model built again about once a second)")
+section("TIMED (each column's model built again about every 3 s)")
 do
     -- the World window's two columns, the bar open on "sheet", the real itemModel on a clock moving 16 ms a frame
     worldP._colStates = { { inventory = CRATE }, { inventory = SHELF } }
@@ -520,7 +520,7 @@ do
         local a = timedFrame()
         if a ~= last then builds, last = builds + 1, a end
     end
-    check("TIMED: ten seconds: the models were built again (the timer ran)", builds >= 8, builds)
+    check("TIMED: ten seconds: the models were built again (the timer ran, every 3 s since Dec 7)", builds >= 3, builds)
     check("TIMED: the count stays the same table", SW.agg == agg0)
     check("TIMED: the bar is not laid out again, so no pad stop is rebuilt", SW.lgen == lgen0, SW.lgen - lgen0)
     -- a new thing in the crate: a new count, its chip's number one up, no stop moved

@@ -547,9 +547,9 @@ for frame = 1, 3600 do
     if rc then nC = nC + 1 end
     if (ra and rb) or (ra and rc) or (rb and rc) then together = together + 1 end
 end
-check("about once a second (a minute: 58-61 builds a column)", nA >= 58 and nA <= 61 and nB >= 58 and nB <= 61 and nC >= 58 and nC <= 61, nA .. "/" .. nB .. "/" .. nC)
+check("about every 3 s (a minute: 19-21 builds a column; QA's hui4, Dec 7 2026: once a second was a heavy frame a second)", nA >= 19 and nA <= 21 and nB >= 19 and nB <= 21 and nC >= 19 and nC <= 21, nA .. "/" .. nB .. "/" .. nC)
 check("the columns never rebuild on the same frame", together == 0, together)
-local timing = string.format("  a minute at 60 fps, three columns: %d / %d / %d builds (every 30 frames before: 120 each, all on the same frames)", nA, nB, nC)
+local timing = string.format("  a minute at 60 fps, three columns: %d / %d / %d builds (every 30 frames on Nov 7: 120 each, all on the same frames; 60 each to Dec 7)", nA, nB, nC)
 -- a change of what it is built from: at once
 local sz = #main.things
 main.things[#main.things + 1] = mkItem(5000, main)
@@ -675,6 +675,20 @@ local _, s3 = draw(colA, main, "wt", true, SF)
 local _, s4 = draw(colB, bag)
 check("STREAM: with the frame count stopped, each list waits one call at most", (s1 or s3) and (s2 or s4),
     tostring(s1) .. tostring(s2) .. tostring(s3) .. tostring(s4))
+
+-- KEPT FACTS (QA's hui4, Dec 7 2026): a rebuild asks each item its category and full type once; the next rebuild of
+-- the same things asks neither again
+local crate = makeInv(nil, 300, 9000)   -- (things no build has seen yet)
+local g0 = GETS
+newBuild(crate, player, false, "cat", true, {}, {})
+local first = GETS - g0
+g0 = GETS
+local mk = newBuild(crate, player, false, "cat", true, {}, {})
+local again = GETS - g0
+check("KEPT: a second rebuild of the same things asks the game less", again < first, first .. " -> " .. again)
+local ref = oldBuild(crate, player, false, "cat", true, {}, {})
+check("KEPT: and builds the same rows", #mk.flatItems == #ref.flatItems and mk.flatItems[1] == ref.flatItems[1] and mk.flatItems[#mk.flatItems] == ref.flatItems[#ref.flatItems])
+print(string.format("  a rebuild of a new crate (cat sort): %d asks the first time, %d after", first, again))
 
 table.sort = origSort
 print("inv_model_sort_sim: " .. runs .. " builds compared old vs new (300 things a container)")
