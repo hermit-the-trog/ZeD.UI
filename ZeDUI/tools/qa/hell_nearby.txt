@@ -1,0 +1,8 @@
+# hell_nearby.txt (Dec 8 2026, QA): punch 305 in the hellscape, the one list against Columns. Run ONLY through
+# hell_run.ps1 -Manifest (the throwaway save ZeD-Shots-Hell, deleted after).
+zedqa_prelude.lua | pre | timeout=120
+hell_kit.lua | hkit | timeout=60
+hell_s1.lua | hs1 | timeout=1200
+hell_s2.lua | hs2 | timeout=1500
+hell_s3.lua | hs3 | timeout=1800
+hell_nearby.lua | hnb | timeout=900

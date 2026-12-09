@@ -1,0 +1,4 @@
+# nearby_check.txt (Dec 8 2026, QA): punch 305 in game, Nearby loot as one list (zedqa_run.ps1, 4K and 1280x800)
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+nearby_check.lua | nb1 | timeout=900
