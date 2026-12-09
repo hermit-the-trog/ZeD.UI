@@ -547,6 +547,29 @@ step(function()
     check(fc == ZeD.tr("UI_ZeD_Nearby_Places", 2), "the corn's From reads " .. ZeD.tr("UI_ZeD_Nearby_Places", 2), tostring(fc))
     S.sort0 = { c._sortCol, c._sortAsc }
 end)
+-- (Dec 9 2026, Build's 14e2bfdb9: the one list skips the 3 s timed rebuild; it rebuilds when its things are refilled)
+-- the corn row regroups after a take (3 to 2) and after a can comes back to its counter (2 to 3), within a few seconds
+local function cornN()
+    local c = wc()
+    local head = rowOf(S.it.corn1, c)
+    local st = head and c._stacks and c._stacks[head]
+    return st and #(st.items or {}) or 0
+end
+step(function()
+    S.regroupAt = getTimestampMs()
+    local ok = N.take(p, { S.it.corn3 })
+    check(ok, "regroup: one can of corn taken from counter B (the band's grab)")
+end)
+waitFor(function() return mine(S.it.corn3) and queueEmpty() end, 20, "regroup: the can comes to the character")
+step(function() S.regroupAt = getTimestampMs() end)
+waitFor(function() return cornN() == 2 end, 5, "regroup: after the take the corn's row reads a stack of 2 within 5 s")
+step(function() say("regroup: the row read 2 after " .. (getTimestampMs() - S.regroupAt) .. " ms") end)
+step(function()
+    pcall(function() inv():Remove(S.it.corn3); S.B.inv:AddItem(S.it.corn3) end)
+    S.regroupAt = getTimestampMs()
+end)
+waitFor(function() return cornN() == 3 end, 5, "regroup: the can put back on counter B, the row reads 3 again within 5 s")
+step(function() say("regroup: the row read 3 after " .. (getTimestampMs() - S.regroupAt) .. " ms") end)
 for _, col in ipairs({ "name", "cat", "wt" }) do
     step(function()
         local c = wc()

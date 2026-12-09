@@ -1,0 +1,4 @@
+# p306_check.txt (Dec 9 2026, QA): punch 306, Ache's four bugs (mouse binds, the wheel, menus while walking, the rolled band)
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+p306_check.lua | p06 | timeout=420
