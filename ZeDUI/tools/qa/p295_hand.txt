@@ -1,0 +1,2 @@
+# p295_hand.txt (Dec 9 2026, QA): ONLY through p295_hand_run.ps1 (the real mouse and keys); alone, for a fresh load
+p295_hand.lua | p95 | timeout=240
