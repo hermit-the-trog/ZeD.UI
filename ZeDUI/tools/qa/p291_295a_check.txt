@@ -1,0 +1,4 @@
+# p291_295a_check.txt (Dec 9 2026, QA): punch 291 (the hint strip key words) and 295a (the admin map switches kept)
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+p291_295a_check.lua | p91 | timeout=300
