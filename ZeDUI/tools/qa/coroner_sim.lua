@@ -873,6 +873,31 @@ a3:onJoypadDown(Joypad.AButton)
 d3 = last("autopsy.down")
 ok(d3 and near(d3[1], s3x + 1), "12.2: the catch is the cut's only, not the ribs'")
 a3._zedHoldA = false
+-- 13: QA's round 4 (Dec 8 2026): on an attachment cut the stick holds the tool within the mod's step of the cut
+AU.ATTACH_MAX_STEP = 8
+local a4 = newAutopsy()
+frame(a4)
+a4.stage, a4.cutting, a4.attachActive, a4.g = "organs", true, 1, 0.63
+a4.attachWork = { 0.2 }
+a4.getAttachSegmentScreen = function() return 100, 100, 300, 100 end
+local maxX = 100 + (0.2 + 8 * 0.63 * Y.AHEAD / 200) * 200
+C.qaStick = { 1, 0 }
+a4._zedPX, a4._zedPY = 140, 104
+for _ = 1, 20 do a4._zedPadAt = now - 100; frame(a4) end
+ok(near(a4._zedPX, maxX), "13: a full push stops three quarters of the mod's step past the cut (" .. a4._zedPX .. ")")
+ok(near(a4._zedPY, 104), "13: only along the cut: the tool's offset from the line is kept")
+a4.attachWork[1] = 0.5
+for _ = 1, 3 do a4._zedPadAt = now - 100; frame(a4) end
+ok(a4._zedPX > maxX + 50, "13: as the cut moves on, the tool follows it")
+C.qaStick = { -1, 0 }
+a4._zedPadAt = now - 100; frame(a4)
+local back = a4._zedPX
+ok(back < 100 + (0.5 + 8 * 0.63 * Y.AHEAD / 200) * 200, "13: back along the cut is free")
+a4.cutting = false
+C.qaStick = { 1, 0 }
+for _ = 1, 20 do a4._zedPadAt = now - 100; frame(a4) end
+ok(a4._zedPX > 300, "13: no cut held: the stick moves freely")
+C.qaStick = nil
 C.qaPad = nil
 
 -- 9: every word of ZeD's has a default and an English line

@@ -1621,12 +1621,35 @@ function Y.padTick(ui)
         local v = Y.FULL_SPEED * m * m * ui.g * dt
         ui._zedPX = ui._zedPX + sx / m * v
         ui._zedPY = ui._zedPY + sy / m * v
+        Y.holdAtCut(ui)
     end
     ui._zedPX = clamp(ui._zedPX, ui.viewX, ui.viewX + ui.viewW - 1)
     ui._zedPY = clamp(ui._zedPY, ui.viewY, ui.viewY + ui.viewH - 1)
     if ui._zedHoldA and not C.aHeld(ui) then
         ui._zedHoldA = false
         ui:onMouseUp(ui._zedPX, ui._zedPY)
+    end
+end
+
+--- (QA round 4, Dec 8 2026) An organ's attachment is cut only while the blade stays within the mod's step
+--- (TCA_AutopsyUI.ATTACH_MAX_STEP x g) of where the cut has reached; a blade pushed further on stops the cut with no
+--- word until it comes back. The mouse feels the cut lag and slows; the stick does not, so during an attachment cut
+--- the stand-in pointer is held to three quarters of that step ahead of the cut (the tremor keeps the rest). Only
+--- along the cut: the stick still steers off the line, and the mod's warning and nick still answer that.
+Y.AHEAD = 0.75
+function Y.holdAtCut(ui)
+    local i = ui.stage == "organs" and ui.cutting and ui.attachActive
+    if not (i and ui.attachWork and ui.getAttachSegmentScreen) then return end
+    local A = AutopsyUI()
+    local ax, ay, bx, by = ui:getAttachSegmentScreen(i)
+    local vx, vy = bx - ax, by - ay
+    local len = math.sqrt(vx * vx + vy * vy)
+    if len <= 0 then return end
+    local t = ((ui._zedPX - ax) * vx + (ui._zedPY - ay) * vy) / (len * len)
+    local maxT = (ui.attachWork[i] or 0) + (A.ATTACH_MAX_STEP or 8) * ui.g * Y.AHEAD / len
+    if t > maxT then
+        ui._zedPX = ui._zedPX - (t - maxT) * vx
+        ui._zedPY = ui._zedPY - (t - maxT) * vy
     end
 end
 
