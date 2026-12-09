@@ -1,0 +1,4 @@
+# p306c2_check.txt (Dec 9 2026, QA): punch 306c round 2, a press off a mouse list menu shuts it
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+p306c2_check.lua | p6c | timeout=240
