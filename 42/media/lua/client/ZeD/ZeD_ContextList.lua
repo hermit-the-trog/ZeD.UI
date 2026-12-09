@@ -163,6 +163,12 @@ end
 
 function ZeD_ContextList:open()
     self._ctx.open = true
+    -- (the open list a press off its rows shuts, ZeD_ContextList.onAnyPress)
+    ZeD_ContextList._shown, self._openedAt = self, getTimestampMs()
+    if not ZeD_ContextList._listening and ZeD.MouseTick and ZeD.MouseTick.listen then
+        ZeD_ContextList._listening = true
+        ZeD.MouseTick.listen(function(b, x, y) return ZeD_ContextList.onAnyPress(b, x, y) end)
+    end
     -- (the director, Dec 1 2026: some menus showed a blank heading row: a target with no name to give gets no heading)
     local headOn = not self.noHead
     if headOn and not self.headText then
@@ -723,6 +729,19 @@ function ZeD_ContextList:onMouseUp(x, y)
 end
 
 function ZeD_ContextList:onRightMouseDown(x, y) self:close(); return true end
+-- (punch 306c, QA Dec 9 2026: the list covers the screen, so the game never tells it of a press "outside", and a
+-- press that lands on a window drawn over it never reaches it. With the walk-off rule now for the pad only, a mouse
+-- list stayed up. ZeD's own press listener (ZeD_MouseTick) hears every press: one off the list's boxes shuts it, as a
+-- release off its rows does. The press that opened it, or one in the first moments after, is let be.)
+ZeD_ContextList.OPEN_GRACE_MS = 150
+function ZeD_ContextList.onAnyPress(button, x, y)
+    local l = ZeD_ContextList._shown
+    if not (l and l._ctx and l._ctx.open) then return end
+    if getTimestampMs() - (l._openedAt or 0) < ZeD_ContextList.OPEN_GRACE_MS then return end
+    -- (a press on the list's own boxes, rows or not, is left to its release, ZeD_ContextList:onMouseUp)
+    if l:_levelAt(x - l:getAbsoluteX(), y - l:getAbsoluteY()) then return end
+    l:close()
+end
 function ZeD_ContextList:onRightMouseUp(x, y) return true end
 function ZeD_ContextList:onMouseWheel(del) self:move(del > 0 and 1 or -1); return true end
 
