@@ -19,6 +19,9 @@ ZeD = ZeD or {}
 -- (Hermit, Dec 2 2026: "Put roadworthy first on the list.")
 -- (Hermit, Dec 4 2026: "it doesn't say version 1.0.18": the dev copy's 42/mod.info read 1.0.0 since 1.0, the release
 -- tools stamping only the staged copy; it now reads the last version sent, 1.0.18, and moves with each release.)
-ZeD.MenuNote = { "LIFESTYLE", "ROADWORTHY", "THIS IS", "YOUR LIFE", "KILLCOUNT" }
+-- (1.0.25, Hermit, Dec 8 2026, the choice "Mods, then One list": the mods supported since the note last changed,
+-- newest first: The Coroner, You Are Here: The 1993 Atlas, Atmospheric Looting, Loot Tracker; then Nearby loot's
+-- One list. The Dec 4 lines were LIFESTYLE / ROADWORTHY / THIS IS / YOUR LIFE / KILLCOUNT.)
+ZeD.MenuNote = { "CORONER", "ATLAS 1993", "ATMOSPHERE", "LOOT TRACK", "ONE LIST" }
 
 return ZeD.MenuNote
