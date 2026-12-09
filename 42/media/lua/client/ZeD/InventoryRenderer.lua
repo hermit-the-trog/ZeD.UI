@@ -2825,6 +2825,10 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     local gs = gate and (gate.sig or true) or false
     -- a mod's groups: their signature changes as things are filed (ContainerGroups.lua)
     local gg = ZeD.ContainerGroups.sig(inv, playerObj, isPlayerInv)
+    -- (Nearby loot's one list, punch 305 round 2: its timed rebuild over 3,600 things in 95 places was a 110 ms frame
+    -- every 3 s standing still, QA Dec 9 2026. It has no time beat: it rebuilds when NearbyLoot refills its things,
+    -- a new list table each time, and on what the player chooses. Its rows' words still refresh every quarter second.)
+    local vl = ZeD.NearbyLoot and ZeD.NearbyLoot.isProxy(inv) and items and items.l or false
     local cache = self._modelCache
     if not cache then
         cache = {}
@@ -2846,7 +2850,7 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     -- later. What the player chose (a sort, a fold, the hands) still rebuilds at once.)
     if c and now >= c.t and c.sortCol == sortCol
        and c.sortAsc == sortAsc and c.cf == cf and c.ef == ef and c.ph == ph and c.sh == sh and c.wo == wo
-       and c.isP == isPlayerInv and c.gs == gs and c.gg == gg then
+       and c.isP == isPlayerInv and c.gs == gs and c.gg == gg and c.vl == vl then
         local fresh = now < c.due and (c.gen == _hardGen or now - c.t < MODEL_EVENT_MS)
         if fresh and c.n == n and c.w == w and c.f1 == f1 and c.fl == fl then return c.m end
         if fresh and c.sizeAt and now - c.sizeAt < MODEL_SIZE_MS then return c.m end
@@ -2867,7 +2871,8 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     end
     -- (a rebuild because its things changed: the next one waits MODEL_SIZE_MS, see above)
     c.sizeAt = (c.n ~= nil and (c.n ~= n or c.w ~= w or c.f1 ~= f1 or c.fl ~= fl)) and now or nil
-    c.t, c.due, c.gen = now, modelDue(now, self._modelPhase), _hardGen
+    c.t, c.due, c.gen = now, vl and now + 31536000000 or modelDue(now, self._modelPhase), _hardGen   -- (one list: no beat)
+    c.vl = vl
     c.n, c.w, c.f1, c.fl, c.sortCol, c.sortAsc = n, w, f1, fl, sortCol, sortAsc
     c.cf, c.ef, c.ph, c.sh, c.isP, c.gs, c.gg, c.wo = cf, ef, ph, sh, isPlayerInv, gs, gg, wo
     c.m = buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, collapsed, expandedStacks)
