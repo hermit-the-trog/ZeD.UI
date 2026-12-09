@@ -793,7 +793,9 @@ function ZeD_ContextMenu:update()
     if not self._ctx.open then return end
     local p = getSpecificPlayer and getSpecificPlayer(self.player)
     local at = self._openAt
-    if p and at then
+    -- (punch 306c, Ache Dec 9 2026: a mouse menu stays up while the player walks, as the game's own; a click elsewhere
+    -- or Escape shuts it. Walking off closes only a menu the pad is working, punch list 220's rule for the pad.)
+    if p and at and self._joyfocus then
         local okOff, off = pcall(function()
             -- (beast W12: in a car the player moves with it; only getting in, out or changing vehicle closes the menu)
             local veh = p:getVehicle()

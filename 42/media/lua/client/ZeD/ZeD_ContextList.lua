@@ -624,6 +624,9 @@ end
 
 -- true when the list's player walked off from where it opened (punch list 228d)
 function ZeD_ContextList:_walkedOff()
+    -- (punch 306c, Ache Dec 9 2026: only a list the pad is working; a mouse list stays up while the player walks, as
+    -- the game's own menu does, and a click elsewhere or Escape shuts it)
+    if not self._joyfocus then return false end
     local now = standAt(self.player)
     if not now then return false end
     local at = self._openAt

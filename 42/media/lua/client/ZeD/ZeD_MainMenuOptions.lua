@@ -530,7 +530,31 @@ function ZeD_MMKeyCatcher:new(win)
     o:setWantExtraMouseEvents(true)
     return o
 end
-function ZeD_MMKeyCatcher:prerender() end
+-- (punch 306a, Ache Dec 9 2026: the middle and side buttons never bound. The game's extra mouse events did not reach
+-- this catcher, so it also reads those buttons itself on every frame drawn while it waits, as they go down: buttons
+-- 2 to 7, the left and right buttons being the window's own clicks. A button already down when the wait began is
+-- taken only once it has come up and gone down again.)
+ZeD_MMKeyCatcher.FIRST_BTN, ZeD_MMKeyCatcher.LAST_BTN = 2, 7
+function ZeD_MMKeyCatcher:armButtons()
+    self._btnWas = {}
+    for b = self.FIRST_BTN, self.LAST_BTN do
+        local ok, d = pcall(isMouseButtonDown, b)
+        self._btnWas[b] = ok and d or false
+    end
+end
+function ZeD_MMKeyCatcher:prerender()
+    if not (self.win and self.win.confirm == "key" and self._btnWas) then return end
+    for b = self.FIRST_BTN, self.LAST_BTN do
+        local ok, d = pcall(isMouseButtonDown, b)
+        d = ok and d or false
+        if d and not self._btnWas[b] then
+            self._btnWas = nil   -- (one button a wait)
+            self.win:gotKey(Mouse.BTN_OFFSET + b, false, false, false)
+            return
+        end
+        self._btnWas[b] = d
+    end
+end
 function ZeD_MMKeyCatcher:render() end
 function ZeD_MMKeyCatcher:isKeyConsumed(key) return true end
 function ZeD_MMKeyCatcher:onKeyRelease(key)
@@ -547,7 +571,8 @@ function ZeD_MMKeyCatcher:onKeyRelease(key)
 end
 function ZeD_MMKeyCatcher:onMouseButtonDown(btn)
     -- a click on the band's own buttons (No key / Default / Cancel) is not a binding
-    if self.win:pointerOnStrip() then return end
+    if self.win:pointerOnStrip() or self.win.confirm ~= "key" then return end
+    self._btnWas = nil
     self.win:gotKey(Mouse.BTN_OFFSET + btn, false, false, false)
 end
 
@@ -877,6 +902,7 @@ function ZeD_MMOptions:startCapture(e)
     end
     self.catcher:addToUIManager()
     self.catcher:setAlwaysOnTop(true)
+    self.catcher:armButtons()
     GameKeyboard.setDoLuaKeyPressed(false)
 end
 

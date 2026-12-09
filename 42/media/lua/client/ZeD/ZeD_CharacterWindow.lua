@@ -890,6 +890,50 @@ function ZeD_CharacterWindow._showAlone(win, content, cIdx)
     if hadCols and _syncRingZonesToActiveTab then _syncRingZonesToActiveTab(win, content) end
 end
 
+-- The wheel over the bag column (punch 306b, Ache Dec 9 2026), as the game's inventory (ISInventoryPage:onMouseWheel):
+-- down shows the next bag in the column's order (main at the top, then the list as drawn), up the last, the list slid
+-- to keep it in sight; round from the last to the first only after a pause (750 ms), as the game's. Loot tab with one
+-- bag on show only; false leaves the wheel to slide the list. A module field (this file is near Kahlua's limit).
+ZeD_CharacterWindow.WHEEL_WRAP_MS = 750
+function ZeD_CharacterWindow.wheelContainer(win, content, del)
+    if not (win and content and del and del ~= 0) or win._activeTab ~= "loot" then return false end
+    if #(win._mcSelected or {}) > 0 then return false end
+    local order = { 1 }
+    for _, ci in ipairs(win._stripListEntries or {}) do order[#order + 1] = ci end
+    local n = #order
+    if n < 2 then return false end
+    local cur = win._viewedContainer or win._activeContainer or 1
+    local at = 0
+    for i, ci in ipairs(order) do if ci == cur then at = i; break end end
+    local now = getTimestampMs()
+    local wrap = (now - (win._wheelAt or 0)) > ZeD_CharacterWindow.WHEEL_WRAP_MS or now < (win._wheelAt or 0)
+    win._wheelAt = now
+    local i = at + ((del > 0) and 1 or -1)
+    if at == 0 then i = (del > 0) and 1 or n end
+    if i < 1 or i > n then
+        if not wrap then return true end   -- (the end of the column: the wheel stops here)
+        i = (i < 1) and n or 1
+    end
+    local pick = order[i]
+    if not (pick and win._containers and win._containers[pick]) or pick == cur then return true end
+    ZeD_CharacterWindow._showAlone(win, content, pick)
+    pcall(function() ZeD.uiSound("UISelectListItem") end)
+    local L, T = win._stripLay, ZeD.T
+    if L and L.entries and L.listH and T then
+        local bh = T.px(CONTAINER_BTN_SZ)
+        for k, ci in ipairs(L.entries) do
+            if ci == pick then
+                local top = (k - 1) * bh
+                local off = win._stripScrollOffset or 0
+                if top < off then off = top elseif top + bh > off + L.listH then off = top + bh - L.listH end
+                win._stripScrollOffset = math.max(0, off)
+                break
+            end
+        end
+    end
+    return true
+end
+
 -- Active scroll dispatch — each scrollable tab has its own scroll state
 local function getActiveScroll(win)
     if win._activeTab == "health"  then return win._healthScroll end
@@ -6704,6 +6748,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
     end
 
     containerStrip.onMouseWheel = function(self, del)
+        -- (punch 306b: the wheel shows the next or the last bag, as the game's inventory; columns or another tab slide)
+        if ZeD_CharacterWindow.wheelContainer(win, content, del) then return true end
         local T = ZeD.T
         local entries = win._stripListEntries or {}
         if #entries > 0 then

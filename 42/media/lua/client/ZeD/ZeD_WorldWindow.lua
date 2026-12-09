@@ -431,6 +431,59 @@ function ZeD_WorldWindow.padNextContainer(pn)
     return true
 end
 
+--- The wheel over the container strip (punch 306b, Ache Dec 9 2026), as the game's loot window
+--- (ISInventoryPage:onMouseWheel): down shows the next container in the strip's order, up the last, past locked ones,
+--- the list slid to keep it in sight. Round from the last to the first only after a pause (750 ms, the game's), so a
+--- fast spin stops at the end. Loot tab with one container on show only; false leaves the wheel to slide the list.
+ZeD_WorldWindow.WHEEL_WRAP_MS = 750
+function ZeD_WorldWindow.wheelContainer(win, content, del)
+    if not (win and content and del and del ~= 0) or win._activeTab ~= "loot" then return false end
+    if #(win._mcSelected or {}) > 0 then return false end
+    local cnts = win._containers or {}
+    local order = {}
+    if cnts[0] and ZeD.NearbyLoot.on() then order[1] = 0
+    elseif cnts[#cnts] and cnts[#cnts].isFloor then order[1] = #cnts end
+    for _, ci in ipairs(_worldStripListOrder(win)) do order[#order + 1] = ci end
+    local n = #order
+    if n < 2 then return false end
+    local at = 0
+    for i, ci in ipairs(order) do if ci == win._activeContainer then at = i; break end end
+    local now = getTimestampMs()
+    local wrap = (now - (win._wheelAt or 0)) > ZeD_WorldWindow.WHEEL_WRAP_MS or now < (win._wheelAt or 0)
+    win._wheelAt = now
+    local dir = (del > 0) and 1 or -1
+    local pick, i = nil, at
+    if at == 0 then i = (dir > 0) and 0 or (n + 1) end
+    for _ = 1, n do
+        i = i + dir
+        if i < 1 or i > n then
+            if not wrap then break end
+            i = (i < 1) and n or 1
+        end
+        if i == at then break end
+        local c = cnts[order[i]]
+        if c and not c.locked then pick = order[i]; break end
+    end
+    if not pick then return true end   -- (the end of the list, or nothing else open: the wheel stops here)
+    ZeD_WorldWindow._showAlone(win, content, pick)
+    pcall(function() ZeD.uiSound("UISelectListItem") end)
+    -- keep it in sight: its place in the list against the list's scroll
+    local L, T = win._stripLay, ZeD.T
+    if L and L.entries and L.listH and T then
+        local bh = T.px(CONTAINER_BTN_SZ)
+        for k, ci in ipairs(L.entries) do
+            if ci == pick then
+                local top = (k - 1) * bh
+                local off = win._stripScrollOffset or 0
+                if top < off then off = top elseif top + bh > off + L.listH then off = top + bh - L.listH end
+                win._stripScrollOffset = math.max(0, off)
+                break
+            end
+        end
+    end
+    return true
+end
+
 local function _gpReorderWorldContainer(win, containerIdx, dir)
     if not win or not containerIdx then return end
     local containers = win._containers
@@ -4456,6 +4509,10 @@ function ZeD_WorldWindow.toggle(playerNum)
     end
 
     containerStrip.onMouseWheel = function(self, del)
+        -- (punch 306b, Ache Dec 9 2026: as the game's loot window, the wheel over the strip shows the next or the
+        -- last container, past locked ones; ZeD_WorldWindow.wheelContainer. Columns open or another tab: it only
+        -- slides the list, as before.)
+        if ZeD_WorldWindow.wheelContainer(win, content, del) then return true end
         local T = ZeD.T
         local total = #win._containers - 1  -- minus the floor (pinned, not in the scrolled list)
         if total > 0 then
@@ -4756,6 +4813,11 @@ function ZeD_WorldWindow.toggle(playerNum)
         else
             -- At rest: accept user resize
             if win:getWidth() > maxW then win:setWidth(maxW) end
+            -- (punch 306d, Ache Dec 9 2026: a rolled side left the window wider than its drawer and tabs, an empty
+            -- dark band right of the tabs. Rolled, the window is the drawer and the tabs: never wider than those.)
+            if win._rolled and effectiveW > 0 and win:getWidth() > effectiveW + T.px(ACTION_TAB_STRIP_W) + 1 then
+                win:setWidth(effectiveW + T.px(ACTION_TAB_STRIP_W))
+            end
             -- (a window the player made narrower than the cap has nothing to give back)
             if (win._drawerCapLost or 0) > 0 and win:getWidth() + (win._rolled and (win._rollW or 0) or 0) < maxW - 1 then win._drawerCapLost = 0 end
         end
