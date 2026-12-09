@@ -391,7 +391,19 @@ wait(2.2)
 -- the drivers: X to the step's start, A held, the stick at a light push along the line
 local function pressAt(ui)
     local st = S.st or "go"
-    if st == "go" then ui:onJoypadDown(Joypad.XButton); S.st, S.t0 = "aim", now()
+    if st == "go" then
+        ui:onJoypadDown(Joypad.XButton); S.st, S.t0 = "aim", now()
+        -- right after X (Build's list): the first tries of each incision leg, then every 20th
+        if ui.stage == "incision" then
+            if S.xSeg ~= ui.segIndex then S.xSeg, S.xTries = ui.segIndex, 0 end
+            S.xTries = (S.xTries or 0) + 1
+            if S.xTries <= 3 or S.xTries % 20 == 0 then
+                local sx, sy = ui:currentStartPoint()
+                say(string.format("after X (try %d): stage %s seg %s prog %.2f cutting %s pad %s pointer %.0f,%.0f blade %.0f,%.0f start %.0f,%.0f",
+                    S.xTries, tostring(ui.stage), tostring(ui.segIndex), ui.segProgress or 0, tostring(ui.cutting), tostring(ui._zedPad),
+                    ui._zedPX or -1, ui._zedPY or -1, ui.bladeX or -1, ui.bladeY or -1, sx or -1, sy or -1))
+            end
+        end
     elseif st == "aim" then if now() - S.t0 > 200 then padA(ui, true); S.st, S.t0 = "held", now() end end
 end
 local function letGo(ui) padA(ui, false); C.qaStick = nil; S.st = "go" end
@@ -529,8 +541,19 @@ drive(function()
             if S.st ~= "held" then pressAt(ui) end
             return
         end
-        local _, _, bx, by = ui:getAttachSegmentScreen(ui.attachActive)
-        stickTo(ui, bx, by, 0.4)
+        -- the stick aims a little ahead of where the cut has reached (the mod only takes the cut on while the blade is
+        -- within a short step of it: aimed at the line's end, a blade that got ahead stayed there and the cut stopped)
+        local a = ui.attachActive
+        local ax, ay, bx, by = ui:getAttachSegmentScreen(a)
+        local w = (ui.attachWork and ui.attachWork[a]) or 0
+        local t = math.min(1, w + 0.25)
+        if S.workA ~= a or w > (S.workW or -1) then S.workA, S.workW, S.workAt = a, w, now() end
+        if now() - (S.workAt or now()) > 3000 then
+            say(string.format("organ cut stalled 3 s: %s attach %d work %.2f blade %.0f,%.0f line %.0f,%.0f to %.0f,%.0f g %.2f",
+                tostring(organ.key or organ.id), a, w, ui.bladeX or -1, ui.bladeY or -1, ax, ay, bx, by, ui.g or 0))
+            S.workAt = now()
+        end
+        stickTo(ui, ax + (bx - ax) * t, ay + (by - ay) * t, 0.4)
         return
     end
     if not ui.cutting then
