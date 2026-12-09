@@ -27,6 +27,8 @@ The item linked above is the stable release. [ZeD-GUI [UNSTABLE]](https://steamc
 
 Add-ons are separate mods that require ZeD-GUI. [docs/ADDON_API.md](docs/ADDON_API.md) lists the plug-in points ZeD-GUI keeps stable for them (an Equip tab section, a Journal page, a controller wheel slice, item card marks, right-click rows, options in ZeD setup and more), with ZeD-GUI: Loadouts ([its repository](https://github.com/hermit-the-trog/ZeD-Loadouts)) as the worked example. ZeD-GUI: Multi-Slot ([its repository](https://github.com/hermit-the-trog/ZeD-MultiSlot)) uses the inventory layout hooks. [ZeD-GUI: Quick Loot](https://steamcommunity.com/sharedfiles/filedetails/?id=3852772195) opens a small list of a container's things beside the character. [WATCH_ADDON_GUIDE.md](WATCH_ADDON_GUIDE.md) shows how a mod adds watches on the same controls.
 
+Support for other mods comes through add-ons. If ZeD-GUI doesn't work well with a mod you play, an add-on can fix it: [Supporting another mod](docs/ADDON_API.md#supporting-another-mod) shows how, with ZeD-GUI's own support files as examples.
+
 ## License
 
 Source-available, not open source. Read the code, learn from it, build add-ons for it and send changes back; do not re-upload or repost the mod anywhere. The [LICENSE](LICENSE) file has the terms, and says what happens if the project is ever abandoned: a named successor takes over, or it passes to everyone under the GPL.
