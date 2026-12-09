@@ -212,6 +212,15 @@ ok(#p._srcs == #srcsBefore, "6 a place coming into reach refills")
 local steady = p._view.l
 N.tick(win); N.tick(win)
 ok(p._view.l == steady, "6 nothing changed: no refill frame to frame")
+-- (round 3, QA Dec 9: each read of the containers called entry, which refilled every time: a full rebuild twice a second)
+N.entry(win); N.entry(win)
+ok(win._zedNearbyEntry.inventory == p, "7 a read keeps the same stand-in")
+ok(p._view.l == steady, "7 entry does not refill when nothing changed")
+win._containers[2].locked = true
+N.entry(win)
+ok(p._view.l ~= steady and #p._srcs == #srcsBefore - 1, "7 a read after a place left reach refills")
+ok(win._zedNearbyEntry.name ~= nil and win._zedNearbyEntry.inventory == p, "7 the entry still names the places")
+win._containers[2].locked = nil
 
 print(string.format("nearby_loot_sim: %d pass, %d fail", pass, fail))
 if fail > 0 then os.exit(1) end

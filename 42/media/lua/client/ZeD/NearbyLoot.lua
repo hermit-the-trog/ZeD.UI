@@ -212,7 +212,16 @@ end
 
 --- The round box's entry: what the strip, the heading and the title read from win._containers[0].
 function N.entry(win)
-    local p = N.refresh(win)
+    -- (punch 305 round 3, QA Dec 9 2026: this ran on every read of the containers, about twice a second, and refilled
+    -- every time; the list's model is keyed on the things' table, so each read was a full rebuild of the one list, a
+    -- 100 to 200 ms frame in the hellscape. Now a read refills only when tick sees a change: a place gained or lost
+    -- a thing, or a place came into reach or left it.)
+    local p = win._zedNearby
+    if p then N.tick(win)
+    else
+        p = N.refresh(win)
+        p._sum, p._at = sizeSum(p), getTimestampMs()
+    end
     local e = win._zedNearbyEntry or { isNearby = true }
     win._zedNearbyEntry = e
     e.inventory = p
