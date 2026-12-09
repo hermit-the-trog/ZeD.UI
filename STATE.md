@@ -148,12 +148,13 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   paragraph and the four-line support block), and Dishes two wording fixes (Quick Loot 030bb49, Dishes 64e0570, Multi-Slot 64dc75d, Loadouts f9470f7, each in its own repository), sent
   with `send_page.py` (ec4343476). Checked on Steam's public record: all four match their files and are public.
 - 291 (readable key words in the hint strip), 295a (admin map switches kept) and 295c (Escape shuts a menu only) are
-  fixed on `punch-nov30` (1238e0456), not on main yet: they go on main once the game is free. 295b is by design
+  fixed on `punch-nov30` (1238e0456), on main since 760c5bcb7 (Dec 8). 295b is by design
   (Survey's printed grid). 279, 280, 285, 286 and 287 are relabeled DONE in the punch list (Build, Dec 8).
 - Support for other mods is left to the community, through add-ons (Hermit, Dec 8). `docs/ADDON_API.md` has a
   "Supporting another mod" section with ZeD's own support files as examples, and README says so. On the stable
   page file, Hermit picked "Support for other mods comes through add-ons (guide on GitHub)." in place of "Support
-  comes in regular updates, one mod at a time." (7,939 bytes, one under the tools' 7,940); not on Steam yet.
+  comes in regular updates, one mod at a time." (7,939 bytes, one under the tools' 7,940). Build sent it as page text
+  only on Hermit's go (Dec 8, from 3f4595388); checked on Steam's public record: it matches the file and is public.
 - Add-ons in their own repos: Quick Loot (`mods/ZeD-QuickLoot`, branch `quick-loot`) passed
   QA at 0.1.0; 0.2.2, the smaller list beside the character, passed its fixes in the game at 4K on Dec 7
   (0d72acb) and went up Dec 7 as item 3852772195 (above); its six moving gallery pictures go up next. It calls
