@@ -1,9 +1,9 @@
-# ZeD-UI regression - 2026-12-08 16:09 - fullscreen4k (3840x2160 fullscreen)
+# ZeD-UI regression - 2026-12-08 22:29 - fullscreen4k (3840x2160 fullscreen)
 
 | | |
 |---|---|
-| Started | 2026-12-08 16:09:08 |
-| Finished | 2026-12-08 16:15:45 (6 min 37 s) |
+| Started | 2026-12-08 22:29:18 |
+| Finished | 2026-12-08 22:35:52 (6 min 34 s) |
 | Mode | fullscreen4k (3840x2160 fullscreen) |
 | Display | fontSize=3 fullScreen=false height=2160 width=3840 |
 | Game build | 42.23.0-RC2 a394c913e1 |
@@ -34,14 +34,14 @@ Screenshots are in `%USERPROFILE%/Zomboid/Screenshots` (the next run overwrites 
 
 | # | Script | Tag | Status | Seconds | Screenshots | Notes |
 |---:|---|---|---|---:|---|---|
-| 1 | zedqa_prelude.lua | pre | PASS | 6 |  |  |
-| 2 | coroner_check.lua | cr2 | PASS | 294 |  |  |
+| 1 | zedqa_prelude.lua | pre | PASS | 5 |  |  |
+| 2 | coroner_check.lua | cr2 | PASS | 295 |  |  |
 
 ## Scripts
 
-### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 6 s
+### 1. zedqa_prelude.lua (`ZEDQA pre`) - PASS, 5 s
 
-- go 10000 at 16:10:17
+- go 10000 at 22:30:24
 
 ```text
 [ZeD.QA] state #1 speed=1 paused=false player=911,13039 grid=19 inCar=false vehicles=44 missing=get
@@ -55,17 +55,17 @@ ZEDQA pre start
 [ZeD.QA] FPS readout: font heights Small 33, Medium 28, Code 22; screen 3840x2160
 ZEDQA pre char true world true speed 1 ticks 299 frames 300
 ZEDQA pre search overlay: enabled false, override false, manager false
-    LOG  : Lua          f:400> ZEDQA layout pre default
-    OG  : Lua          f:400> ZEDQA pre layout char 1134,0 777x735 rolled false pinned true/true
+ZEDQA layout pre default
+ZEDQA pre layout char 1134,0 777x735 rolled false pinned true/true
 ZEDQA pre layout world 1929,0 777x735 rolled false pinned true/true
 ZEDQA pre ZeD version=1.0.25 dir=%USERPROFILE%\ZomboidBranch\mods\ZeD-UI
 ZEDQA pre tabs: Character loot | World loot
 ZEDQA pre DONE
 ```
 
-### 2. coroner_check.lua (`ZEDQA cr2`) - PASS, 294 s
+### 2. coroner_check.lua (`ZEDQA cr2`) - PASS, 295 s
 
-- go 10001 at 16:10:26
+- go 10001 at 22:30:33
 
 ```text
 [ZeD.QA] state #2 speed=1 paused=false player=925,13040 grid=19 inCar=false vehicles=32 missing=get
@@ -91,15 +91,15 @@ ZEDQA cr2 PASS the pad drives the window (stand-in)
 ZEDQA cr2 the D-pad reached: zone, bar, btn
 ZEDQA cr2 PASS the D-pad walks the markers, the timeline and the keycaps
 ZEDQA cr2 findings to do: temp, eyes, jaw, arm, livor, decomp, insects
-ZEDQA cr2 test temp finished (a hold, 3009 ms)
-ZEDQA cr2 test eyes finished (a hold, 1022 ms)
+ZEDQA cr2 test temp finished (a hold, 3012 ms)
+ZEDQA cr2 test eyes finished (a hold, 1011 ms)
 ZEDQA cr2 pull jaw reached 1.00, A let go
-ZEDQA cr2 test jaw finished (a pull, 34 ms)
+ZEDQA cr2 test jaw finished (a pull, 32 ms)
 ZEDQA cr2 pull arm reached 1.00, A let go
-ZEDQA cr2 test arm finished (a pull, 33 ms)
-ZEDQA cr2 test livor finished (a hold, 1516 ms)
-ZEDQA cr2 test decomp finished (a hold, 815 ms)
-ZEDQA cr2 test insects finished (a hold, 1226 ms)
+ZEDQA cr2 test arm finished (a pull, 29 ms)
+ZEDQA cr2 test livor finished (a hold, 1527 ms)
+ZEDQA cr2 test decomp finished (a hold, 834 ms)
+ZEDQA cr2 test insects finished (a hold, 1210 ms)
 ZEDQA cr2 NOTE every finding done by the pad in 10.6 s
 ZEDQA cr2 PASS every test done: holds, the thermometer and the pulls (7)
 ZEDQA cr2 SHOT cr2_4k_exam_findings_dark.png
@@ -114,7 +114,7 @@ ZEDQA cr2 PASS a narrow range is fine
 ZEDQA cr2 SHOT cr2_4k_exam_timeline.png
 ZEDQA cr2 PASS Y goes to the Wounds tab (wounds)
 ZEDQA cr2 wound regions: 17
-ZEDQA cr2 NOTE every wound region looked at in 20.9 s
+ZEDQA cr2 NOTE every wound region looked at in 20.7 s
 ZEDQA cr2 PASS every wound region done by holding A (17)
 ZEDQA cr2 PASS the D-pad picks a cause of death (Infection (bite) to Blunt force)
 ZEDQA cr2 SHOT cr2_4k_exam_wounds_dark.png
@@ -144,10 +144,10 @@ ZEDQA cr2 incision tool now: Base.Scalpel
 ZEDQA cr2 PASS a full push of the stick is too fast: the cut slips, with a note
 ZEDQA cr2 the note: Ouch! Too fast
 ZEDQA cr2 SHOT cr2_4k_autopsy_slip_note.png
-ZEDQA cr2 incision: seg 1 prog 0.00 cutting false st nil | blade 427,431 start 396,418 pointer 427.7954599172906,427.69137693873836 g 1.48 radius 20.7
-ZEDQA cr2 after X (try 1): stage incision seg 1 prog 0.00 cutting false pad true pointer 396,418 blade 427,431 start 396,418
-ZEDQA cr2 after X (try 1): stage incision seg 2 prog 0.00 cutting false pad true pointer 618,418 blade 517,456 start 618,418
-ZEDQA cr2 after X (try 1): stage incision seg 3 prog 0.00 cutting false pad true pointer 507,452 blade 483,454 start 507,452
+ZEDQA cr2 incision: seg 1 prog 0.00 cutting false st nil | blade 430,429 start 396,418 pointer 429.91900339895614,428.3425969397824 g 1.48 radius 20.7
+ZEDQA cr2 after X (try 1): stage incision seg 1 prog 0.00 cutting false pad true pointer 396,418 blade 430,429 start 396,418
+ZEDQA cr2 after X (try 1): stage incision seg 2 prog 0.00 cutting false pad true pointer 618,418 blade 525,459 start 618,418
+ZEDQA cr2 after X (try 1): stage incision seg 3 prog 0.00 cutting false pad true pointer 507,452 blade 485,458 start 507,452
 ZEDQA cr2 NOTE the incision cut by the stick, segment by segment in 2.4 s
 ZEDQA cr2 PASS the incision is done: the step strip moves to Open (open)
 ZEDQA cr2 PASS no forceps: the help band names the missing tool (Requires forceps or tweezers.)
@@ -165,36 +165,37 @@ ZEDQA cr2 PASS on to the ribs (ribs)
 ZEDQA cr2 SHOT cr2_4k_autopsy_ribs_dark.png
 ZEDQA cr2 SHOT cr2_4k_autopsy_ribs_light.png
 ZEDQA cr2 SHOT cr2_4k_autopsy_ribs_hicon.png
-ZEDQA cr2 NOTE every rib sawn in 8.3 s
+ZEDQA cr2 NOTE every rib sawn in 8.4 s
 ZEDQA cr2 PASS on to the chest plate (plastron)
 ZEDQA cr2 NOTE the chest plate lifted out in 0.9 s
 ZEDQA cr2 PASS on to the organs (organs)
 ZEDQA cr2 the first organ: heart, the tool over it true
 ZEDQA cr2 SHOT cr2_4k_autopsy_organ_card.png
-ZEDQA cr2 organs: heart done 0, attaches left 2, cutting false, active nil, drag false, st go, pad 494,493 blade 492,492 start 490,497, scalpel true, msgs 0
-ZEDQA cr2 organs: heart done 0, attaches left 0, cutting true, active nil, drag true, st held, pad 494,468 blade 496,466 start 507,578, scalpel true, msgs 0
-ZEDQA cr2 organs: lung_l done 1, attaches left 0, cutting true, active nil, drag true, st held, pad 539,436 blade 536,440 start 507,578, scalpel true, msgs 0
-ZEDQA cr2 organs: lung_r done 2, attaches left 1, cutting true, active 1, drag false, st held, pad 488,525 blade 487,521 start 487,523, scalpel true, msgs 0
-ZEDQA cr2 organs: liver done 3, attaches left 2, cutting false, active nil, drag false, st held, pad 472,287 blade 474,289 start 506,571, scalpel true, msgs 0
-ZEDQA cr2 organs: liver done 3, attaches left 0, cutting true, active nil, drag true, st held, pad 450,500 blade 449,498 start 507,578, scalpel true, msgs 0
-ZEDQA cr2 organs: stomach done 4, attaches left 0, cutting false, active nil, drag false, st held, pad 500,688 blade 504,690 start 507,578, scalpel true, msgs 0
-ZEDQA cr2 organs: intestines done 5, attaches left 2, cutting true, active 1, drag false, st held, pad 457,655 blade 454,653 start 456,655, scalpel true, msgs 0
-ZEDQA cr2 organs: intestines done 5, attaches left 0, cutting true, active nil, drag true, st held, pad 568,579 blade 569,581 start 507,578, scalpel true, msgs 0
-ZEDQA cr2 organs: pancreas done 6, attaches left 0, cutting true, active nil, drag true, st held, pad 561,575 blade 562,574 start 507,578, scalpel true, msgs 0
-ZEDQA cr2 organs: kidney_r done 7, attaches left 0, cutting true, active nil, drag true, st held, pad 472,570 blade 472,569 start 507,578, scalpel true, msgs 0
-ZEDQA cr2 organ cut stalled 3 s: kidney_l attach 1 work 0.12 blade 538,629 line 534,631 to 548,605 g 1.48
-ZEDQA cr2 organs: kidney_l done 8, attaches left 0, cutting true, active nil, drag true, st held, pad 531,583 blade 533,586 start 507,578, scalpel true, msgs 0
-ZEDQA cr2 organs: spleen done 9, attaches left 0, cutting false, active nil, drag false, st held, pad 575,594 blade 571,592 start 507,578, scalpel true, msgs 0
-ZEDQA cr2 organs: bladder done 10, attaches left 1, cutting true, active 1, drag false, st held, pad 495,782 blade 495,783 start 495,782, scalpel true, msgs 0
-ZEDQA cr2 NOTE every organ cut free and lifted out in 28.3 s
-ZEDQA cr2 PASS the autopsy is done (done, organs 11, damage 0)
+ZEDQA cr2 organs: heart done 0, attaches left 2, cutting false, active nil, drag false, st go, pad 494,493 blade 491,496 start 490,497, scalpel true, msgs 0
+ZEDQA cr2 organs: heart done 0, attaches left 0, cutting true, active nil, drag true, st held, pad 494,477 blade 495,476 start 507,578, scalpel true, msgs 1
+ZEDQA cr2 organs: lung_l done 1, attaches left 0, cutting false, active nil, drag false, st held, pad 856,104 blade 854,102 start 507,578, scalpel true, msgs 0
+ZEDQA cr2 organs: lung_r done 2, attaches left 0, cutting false, active nil, drag false, st held, pad 605,715 blade 605,721 start 507,578, scalpel true, msgs 0
+ZEDQA cr2 organs: liver done 3, attaches left 2, cutting false, active nil, drag false, st aim, pad 506,571 blade 507,568 start 506,571, scalpel true, msgs 0
+ZEDQA cr2 organs: liver done 3, attaches left 1, cutting true, active 2, drag false, st held, pad 492,595 blade 489,597 start 491,596, scalpel true, msgs 0
+ZEDQA cr2 organs: liver done 3, attaches left 0, cutting true, active nil, drag true, st held, pad 450,473 blade 451,472 start 507,578, scalpel true, msgs 0
+ZEDQA cr2 organs: stomach done 4, attaches left 0, cutting true, active nil, drag true, st held, pad 531,552 blade 529,554 start 507,578, scalpel true, msgs 0
+ZEDQA cr2 organs: intestines done 5, attaches left 1, cutting false, active nil, drag false, st aim, pad 516,781 blade 518,778 start 516,781, scalpel true, msgs 0
+ZEDQA cr2 organs: pancreas done 6, attaches left 1, cutting false, active nil, drag false, st held, pad 568,494 blade 570,498 start 497,638, scalpel true, msgs 0
+ZEDQA cr2 organs: kidney_r done 7, attaches left 1, cutting false, active nil, drag false, st held, pad 561,473 blade 558,474 start 468,605, scalpel true, msgs 0
+ZEDQA cr2 organs: kidney_l done 8, attaches left 1, cutting false, active nil, drag false, st held, pad 472,444 blade 472,444 start 534,631, scalpel true, msgs 0
+ZEDQA cr2 organs: spleen done 9, attaches left 1, cutting false, active nil, drag false, st held, pad 531,437 blade 532,439 start 570,631, scalpel true, msgs 0
+ZEDQA cr2 organs: spleen done 9, attaches left 0, cutting true, active nil, drag true, st held, pad 583,523 blade 586,519 start 507,578, scalpel true, msgs 1
+ZEDQA cr2 organs: bladder done 10, attaches left 0, cutting true, active nil, drag true, st held, pad 509,686 blade 505,690 start 507,578, scalpel true, msgs 0
+ZEDQA cr2 NOTE every organ cut free and lifted out in 29.9 s
+ZEDQA cr2 PASS with the stick pushed full along every attachment, no organ cut stalls (0 stalls of 3 s)
+ZEDQA cr2 PASS the autopsy is done (done, organs 11, damage 2)
 ZEDQA cr2 SHOT cr2_4k_autopsy_report_dark.png
 ZEDQA cr2 SHOT cr2_4k_autopsy_report_light.png
 ZEDQA cr2 SHOT cr2_4k_autopsy_report_hicon.png
 ZEDQA cr2 PASS A on the report finishes
 ZEDQA cr2 after Finish the queue holds:
-ZEDQA cr2 items: organ TCA.Organ_heart, beta true, bullet true, corpse Base.CorpseFemale (a human corpse to the mod: true)
-ZEDQA cr2 an organ card lines: Appearance: advanced decomposition | Intact | Blackened, hardened tissue: typical signs of the infection.
+ZEDQA cr2 items: organ TCA.Organ_heart, beta true, bullet true, corpse Base.CorpseMale (a human corpse to the mod: true)
+ZEDQA cr2 an organ card lines: Appearance: advanced decomposition | Damaged (1) | Blackened, hardened tissue: typical signs of the infection.
 ZEDQA cr2 PASS an organ: the card has a The Coroner section
 ZEDQA cr2 SHOT cr2_4k_card_organ_dark.png
 ZEDQA cr2 SHOT cr2_4k_card_organ_light.png
@@ -219,14 +220,14 @@ ZEDQA cr2 PASS the corpse turns (1 to 3)
 ZEDQA cr2 SHOT cr2_4k_card_corpse_well_dark.png
 ZEDQA cr2 SHOT cr2_4k_card_corpse_well_light.png
 ZEDQA cr2 SHOT cr2_4k_card_corpse_well_hicon.png
-ZEDQA cr2 PASS the corpse picture hides at once when the card shows another item (16 ms)
+ZEDQA cr2 PASS the corpse picture hides at once when the card shows another item (26 ms)
 ZEDQA cr2 NOTE the corpse's card again, scrolled to its well in 5.3 s
 ZEDQA cr2 PASS the corpse picture back for the close test
-ZEDQA cr2 PASS the corpse picture hides at once when the card closes (29 ms)
+ZEDQA cr2 PASS the corpse picture hides at once when the card closes (26 ms)
 ZEDQA cr2 PASS with the mod's Corpse preview option off, no corpse picture (card scrolled to its foot)
 ZEDQA cr2 the corpse in both hands: true
 ZEDQA cr2 PASS the Equipment tab opens
-ZEDQA cr2 PASS the Equipment tab shows the corpse's card (Base.CorpseFemale)
+ZEDQA cr2 PASS the Equipment tab shows the corpse's card (Base.CorpseMale)
 ZEDQA cr2 PASS the Equipment tab's card has a The Coroner section
 ZEDQA cr2 NOTE the Equipment tab's card scrolled until the corpse's well is in view in 5.7 s
 ZEDQA cr2 PASS the corpse shows in the Equipment tab's card (17 notches down)
@@ -240,7 +241,7 @@ ZEDQA cr2 PASS the examination opens with safe mode for windows on
 ZEDQA cr2 PASS safe mode for windows: the mod's own window comes back
 ZEDQA cr2 SHOT cr2_4k_exam_safe_mode.png
 ZEDQA cr2 PASS no new errors in the game's error count (0 to 0)
-ZEDQA cr2 65 passed, 0 failed
+ZEDQA cr2 66 passed, 0 failed
 ZEDQA cr2 DONE
 ```
 

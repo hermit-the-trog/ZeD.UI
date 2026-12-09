@@ -1,4 +1,4 @@
--- ZeDUI/tools/qa/coroner_check.lua  (Dec 8 2026, QA; tag cr2)
+-- ZeDUI/tools/qa/coroner_check.lua  (Dec 8 2026, QA; tag cr2; round 5: the stick pushed full on the organ cuts)
 -- Punch 302 in game: The Coroner's windows as ZeD windows (42/media/lua/client/ZeD/ModSupport/TheCoroner.lua) with
 -- The Coroner: Autopsy 1.0.11 on, on a staged copy of the QA save (coroner_check_run.ps1). A morgue table, two bodies
 -- beside the character; the windows opened through the mod's own menu handlers (TCA_Client.onExam / onAutopsy, so its
@@ -541,19 +541,20 @@ drive(function()
             if S.st ~= "held" then pressAt(ui) end
             return
         end
-        -- the stick aims a little ahead of where the cut has reached (the mod only takes the cut on while the blade is
-        -- within a short step of it: aimed at the line's end, a blade that got ahead stayed there and the cut stopped)
+        -- (round 5, Build's 7825c6b2e: the stick holds the blade within the mod's step of the cut, so the stick is
+        -- pushed full at the line's end, as a player pushes it; a stall of 3 s is a FAIL)
         local a = ui.attachActive
         local ax, ay, bx, by = ui:getAttachSegmentScreen(a)
         local w = (ui.attachWork and ui.attachWork[a]) or 0
-        local t = math.min(1, w + 0.25)
-        if S.workA ~= a or w > (S.workW or -1) then S.workA, S.workW, S.workAt = a, w, now() end
+        local t = 1
+        local wk = tostring(organ.key or organ.id) .. ":" .. a   -- (each organ's each attachment: a new one starts the clock)
+        if S.workA ~= wk or w > (S.workW or -1) then S.workA, S.workW, S.workAt = wk, w, now() end
         if now() - (S.workAt or now()) > 3000 then
             say(string.format("organ cut stalled 3 s: %s attach %d work %.2f blade %.0f,%.0f line %.0f,%.0f to %.0f,%.0f g %.2f",
                 tostring(organ.key or organ.id), a, w, ui.bladeX or -1, ui.bladeY or -1, ax, ay, bx, by, ui.g or 0))
-            S.workAt = now()
+            S.workAt = now(); S.stalls = (S.stalls or 0) + 1
         end
-        stickTo(ui, ax + (bx - ax) * t, ay + (by - ay) * t, 0.4)
+        stickTo(ui, ax + (bx - ax) * t, ay + (by - ay) * t, 1.0)
         return
     end
     if not ui.cutting then
@@ -567,6 +568,7 @@ drive(function()
     end
     C.qaStick = { 0, -0.35 }
 end, function() local ui = S.au; return not ui or ui.stage ~= "organs" end, 300, "every organ cut free and lifted out")
+step(function() check((S.stalls or 0) == 0, "with the stick pushed full along every attachment, no organ cut stalls (" .. tostring(S.stalls or 0) .. " stalls of 3 s)") end)
 step(function() local ui = S.au; if ui then letGo(ui) end; check(ui and ui.stage == "done", "the autopsy is done (" .. tostring(ui and ui.stage) .. ", organs " .. tostring(ui and ui.organsDone) .. ", damage " .. tostring(ui and ui.organDamage) .. ")") end)
 wait(1)
 shot3("autopsy_report")
