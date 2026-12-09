@@ -13,7 +13,9 @@ Dec 7). 1.0.0 was released
 Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.0.25`, the next build, and `name=ZeD-GUI`;
 the corkboard's heading reads the version from it. The corkboard note was last changed Dec 4 (Lifestyle on top,
 ff6cd7cd7), so 1.0.23, 1.0.24 and 1.0.23.1 went up without Loot Tracker, Atmospheric Looting or You Are Here on it.
-From Dec 8 the note is updated before every upload (Hermit; step 1 of both release lists in DEVELOPING.md).
+From Dec 8 the note is updated before every upload (Hermit; step 1 of both release lists in DEVELOPING.md). For
+1.0.25 it reads CORONER, ATLAS 1993, ATMOSPHERE, LOOT TRACK, ONE LIST (Hermit picked "Mods, then One list"; on main
+by 929e4c394). QA's corkboard picture (`zedqa_menunote_shot.lua`) is still due before staging.
 **Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 8):
 - ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.0.23.1 (updated Dec 8 10:33, its
   page's Version line reads 1.0.23.1, Hermit's title kept), 192 subscribers on Dec 7.
