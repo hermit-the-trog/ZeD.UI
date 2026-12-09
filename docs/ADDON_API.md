@@ -193,6 +193,25 @@ part of the promise above, but change one only with a look at Quick Loot first (
   the pad); Open re-shows the loot page with `setNewContainer` and `forceSelectedContainer`, and the watch opens the
   World window there.
 
+## Supporting another mod
+
+ZeD-GUI leaves support for other mods to the community, through add-ons (Hermit, Dec 8 2026). If a mod you play
+doesn't work well with ZeD, an add-on can fix that without waiting for ZeD. ZeD's own support files in
+`42/media/lua/client/ZeD/ModSupport/` are worked examples, one file per mod:
+
+| To do this | Look at | The hooks it uses |
+|---|---|---|
+| Hold a container shut until the mod says so, with a "?" on its strip button | `AtmosphericLooting.lua`, `ImmersiveSearching.lua` | `ZeD.ContainerGates.add(id, fn)` (and `.addChosen`), `ZeD.StripDecorators.questionChip(panel, x, y, w)` |
+| Put your own button in the container band in place of the mod's | `AtmosphericLooting.lua` | `ZeD.ContainerControls.leaveOut(handlerType)` (the mod's button handler's Type) |
+| Redraw a mod's own windows in ZeD's look while the mod still does the work | `TheCoroner.lua` (the DJ booth's way, `LifestyleHobbies_DJ.lua`) | wraps the mod's window class (`initialise`, `createChildren`, `prerender` / `render`, the mouse) and draws with ZeD's atoms; `ZeD.Safe.on("windows")` gives the mod's window back |
+| Let a window of yours catch Escape before the game's pause menu | `LifestyleHobbies_Playlist.lua`, `TIYL_JournalBook.lua` | `ZeD.EscapeTakers.<your id> = function() ... end` |
+| Draw on the Maps tab or add to its side list | `YouAreHere.lua` (also `BB_WhereAmI.lua`, `DRAW_ON_MAP.lua`) | `ZeD.MapsTab.addExtension(id, ext)` (`MapsTabExt.lua`) |
+
+`docs/reference/HOOK_MAP.md` lists every hook with the mods that use it. For the look, take the sizes and colors from
+`42/media/lua/shared/ZeD/Tokens.lua` (`ZeD.T`) and draw with ZeD's atoms, as the support files do; the
+[ZeD-UI design system](https://claude.ai/artifact/CYvs9hqtbx1153ZooxhHkz) shows the parts and the rules. When the
+hook you need isn't there, ask for one: new hooks come as small updates on request.
+
 ## The worked example: ZeD-GUI: Loadouts
 
 A separate mod since 1.0 (folder `ZeD-Loadouts`, `id=ZeDLoadouts`, `require=\ZeD_UI`). Its Lua lives in
