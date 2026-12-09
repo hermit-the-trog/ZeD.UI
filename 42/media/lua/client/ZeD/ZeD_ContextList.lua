@@ -163,12 +163,7 @@ end
 
 function ZeD_ContextList:open()
     self._ctx.open = true
-    -- (the open list a press off its rows shuts, ZeD_ContextList.onAnyPress)
-    ZeD_ContextList._shown, self._openedAt = self, getTimestampMs()
-    if not ZeD_ContextList._listening and ZeD.MouseTick and ZeD.MouseTick.listen then
-        ZeD_ContextList._listening = true
-        ZeD.MouseTick.listen(function(b, x, y) return ZeD_ContextList.onAnyPress(b, x, y) end)
-    end
+    self:_noteShown()
     -- (the director, Dec 1 2026: some menus showed a blank heading row: a target with no name to give gets no heading)
     local headOn = not self.noHead
     if headOn and not self.headText then
@@ -734,10 +729,20 @@ function ZeD_ContextList:onRightMouseDown(x, y) self:close(); return true end
 -- list stayed up. ZeD's own press listener (ZeD_MouseTick) hears every press: one off the list's boxes shuts it, as a
 -- release off its rows does. The press that opened it, or one in the first moments after, is let be.)
 ZeD_ContextList.OPEN_GRACE_MS = 150
+-- the open list a press off its boxes shuts (every :open, the window box's menu's too, ZeD_WindowMenu)
+function ZeD_ContextList:_noteShown()
+    ZeD_ContextList._shown, self._openedAt = self, getTimestampMs()
+    if not ZeD_ContextList._listening and ZeD.MouseTick and ZeD.MouseTick.listen then
+        ZeD_ContextList._listening = true
+        ZeD.MouseTick.listen(function(b, x, y) return ZeD_ContextList.onAnyPress(b, x, y) end)
+    end
+end
 function ZeD_ContextList.onAnyPress(button, x, y)
     local l = ZeD_ContextList._shown
     if not (l and l._ctx and l._ctx.open) then return end
     if getTimestampMs() - (l._openedAt or 0) < ZeD_ContextList.OPEN_GRACE_MS then return end
+    -- (a place the list's owner keeps for itself: the window box that toggles its menu, ZeD_WindowMenu:keepsPress)
+    if l.keepsPress and l:keepsPress(x, y) then return end
     -- (a press on the list's own boxes, rows or not, is left to its release, ZeD_ContextList:onMouseUp)
     if l:_levelAt(x - l:getAbsoluteX(), y - l:getAbsoluteY()) then return end
     l:close()

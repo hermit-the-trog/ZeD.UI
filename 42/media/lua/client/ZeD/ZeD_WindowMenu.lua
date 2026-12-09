@@ -69,6 +69,7 @@ function ZeD_WindowMenu:open()
     self:_place(top, self._anchorX - top.w, self._anchorY, nil)
     self._levels = { top }
     self:_notePress()
+    self:_noteShown()   -- (punch 306c: a press off it shuts it, ZeD_ContextList.onAnyPress)
     if JoypadState and JoypadState.players and JoypadState.players[self.player + 1] then
         top.sel = self:_firstLive(top, 1, 1) or 1
         self._joyfocus = true
@@ -80,6 +81,16 @@ function ZeD_WindowMenu:open()
     -- a menu is above every window, the always-on-top ones too (the Lua console, the chat): one that was not drew beneath them
     pcall(function() self:setAlwaysOnTop(true) end)
     pcall(function() self:bringToTop() end)
+end
+
+-- A press on the window's own box is the menu's to answer (its release shuts it, as before): shut on the press, the
+-- box would see a fresh press with nothing over it and pull the menu down again.
+function ZeD_WindowMenu:keepsPress(x, y)
+    local win = self.win
+    local box = win and win.windowBoxRect and win:windowBoxRect()
+    if not box then return false end
+    local bx, by = win:getAbsoluteX() + box.x, win:getAbsoluteY() + box.y
+    return x >= bx and x < bx + box.w and y >= by and y < by + box.h
 end
 
 function ZeD_WindowMenu:close()
