@@ -151,8 +151,9 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   fixed on `punch-nov30` (1238e0456), not on main yet: they go on main once the game is free. 295b is by design
   (Survey's printed grid). 279, 280, 285, 286 and 287 are relabeled DONE in the punch list (Build, Dec 8).
 - Support for other mods is left to the community, through add-ons (Hermit, Dec 8). `docs/ADDON_API.md` has a
-  "Supporting another mod" section with ZeD's own support files as examples, and README says so. The stable page
-  says "Support comes in regular updates, one mod at a time" until Hermit picks its new line; nothing sent.
+  "Supporting another mod" section with ZeD's own support files as examples, and README says so. On the stable
+  page file, Hermit picked "Support for other mods comes through add-ons (guide on GitHub)." in place of "Support
+  comes in regular updates, one mod at a time." (7,939 bytes, one under the tools' 7,940); not on Steam yet.
 - Add-ons in their own repos: Quick Loot (`mods/ZeD-QuickLoot`, branch `quick-loot`) passed
   QA at 0.1.0; 0.2.2, the smaller list beside the character, passed its fixes in the game at 4K on Dec 7
   (0d72acb) and went up Dec 7 as item 3852772195 (above); its six moving gallery pictures go up next. It calls
