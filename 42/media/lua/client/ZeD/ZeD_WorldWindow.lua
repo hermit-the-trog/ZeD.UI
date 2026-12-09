@@ -560,7 +560,14 @@ _buildWorldLootFocusables = function(win)
                 local inv = cnt and cnt.inventory
                 local Fo = ZeD.Input and ZeD.Input.Focus
                 if inv and Fo and Fo.focusSoon then
-                    Fo.focusSoon(w, "worldMainInv", function(e) return e.item ~= nil and (cnt.isNearby or e.item:getContainer() == inv) end, 1)
+                    -- (punch 305, QA Dec 8 2026: once at 1280x800 A on the round box landed on row 2: the stops were still the
+                    -- last container's rows, whose things are in the one list too. The one list waits until its own
+                    -- rows are the stops: the list drawn as the one list, two frames on.)
+                    Fo.focusSoon(w, "worldMainInv", function(e)
+                        if e.item == nil then return false end
+                        if cnt.isNearby then return w._mainContent ~= nil and w._mainContent._nearby == inv end
+                        return e.item:getContainer() == inv
+                    end, cnt.isNearby and 3 or 1)
                 end
             end,
             onHoldActivate = function(w, el)
@@ -630,7 +637,14 @@ _buildWorldLootFocusables = function(win)
                 local inv = cnt and cnt.inventory
                 local Fo = ZeD.Input and ZeD.Input.Focus
                 if inv and Fo and Fo.focusSoon then
-                    Fo.focusSoon(w, "worldMainInv", function(e) return e.item ~= nil and (cnt.isNearby or e.item:getContainer() == inv) end, 1)
+                    -- (punch 305, QA Dec 8 2026: once at 1280x800 A on the round box landed on row 2: the stops were still the
+                    -- last container's rows, whose things are in the one list too. The one list waits until its own
+                    -- rows are the stops: the list drawn as the one list, two frames on.)
+                    Fo.focusSoon(w, "worldMainInv", function(e)
+                        if e.item == nil then return false end
+                        if cnt.isNearby then return w._mainContent ~= nil and w._mainContent._nearby == inv end
+                        return e.item:getContainer() == inv
+                    end, cnt.isNearby and 3 or 1)
                 end
             end,
             onHoldActivate = function(w, el)

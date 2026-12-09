@@ -3114,6 +3114,12 @@ local function renderItemList(self)
     showCond, showCat = fitColumns(colW - nameX - wtD - padX - scrollW - MIN_NAME, catColW, condColW,
         T.px(ZeD.InventoryRenderer.COND_NAME_U) - MIN_NAME)
     if self._catOff then showCat = false end
+    -- (punch 305, QA Dec 8 2026: at 1280x800 the width fold took the one list's From away, so the list showed no place.
+    -- From never folds: it narrows to the room past the name's least width, at least 48 units, its words cut to fit.)
+    if self._nearby and not showCat then
+        showCat, showCond = true, false
+        catColW = math.max(T.px(48), math.min(catColW, colW - nameX - wtD - padX - scrollW - MIN_NAME))
+    end
     if self._condOff then showCond = false end
     if not showCond then condColW = 0 end
     if not showCat then catColW = 0 end

@@ -117,12 +117,9 @@ end
 --- The window's stand-in, filled from its container list: every container in reach that is not locked, nearest
 --- first (the Floor at distance 0: nothing to walk to). Kept on the window, the same table every time, so the
 --- list's model cache (keyed by the container) keeps working. Called after each read of the containers.
-function N.refresh(win)
-    local p = win._zedNearby
-    if not p then
-        p = setmetatable({ _view = setmetatable({ l = {}, set = {} }, View), _srcs = {}, _name = {}, _w = 0, _cap = 0, _sum = -1, _at = 0 }, P)
-        win._zedNearby = p
-    end
+-- the unlocked places in reach, nearest first (the floor at 0)
+local function byDistance(a, b) if a.d ~= b.d then return a.d < b.d end return a.i < b.i end
+local function ordered(win)
     local po = win._playerObj
     local px, py = po and po:getX() or 0, po and po:getY() or 0
     local ents = {}
@@ -136,7 +133,18 @@ function N.refresh(win)
             ents[#ents + 1] = { e = e, d = d, i = #ents }
         end
     end
-    table.sort(ents, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.i < b.i end)
+    table.sort(ents, byDistance)
+    return ents
+end
+
+function N.refresh(win)
+    local p = win._zedNearby
+    if not p then
+        p = setmetatable({ _view = setmetatable({ l = {}, set = {} }, View), _srcs = {}, _name = {}, _w = 0, _cap = 0, _sum = -1, _at = 0 }, P)
+        win._zedNearby = p
+    end
+    local po = win._playerObj
+    local ents = ordered(win)
     local l, set, srcs, name = {}, {}, {}, {}
     local w, cap = 0, 0
     for _, r in ipairs(ents) do
@@ -155,26 +163,50 @@ function N.refresh(win)
             cap = cap + (okC and cc or 0)
         end
     end
-    p._view.l, p._view.set, p._srcs, p._name, p._w, p._cap = l, set, srcs, name, w, cap
+    local inSet = {}   -- (the places as a set, for tick's check: a place's name may be nil)
+    for _, inv in ipairs(srcs) do inSet[inv] = true end
+    p._view.l, p._view.set, p._srcs, p._name, p._w, p._cap, p._in = l, set, srcs, name, w, cap, inSet
     return p
 end
 
 --- Each frame the one list draws: its things refilled when a place in reach gained or lost one (the sizes' sum, read
---- each frame, about one call per place), else once a second (a thing moved between two places in reach stays in the
---- list; its From cell reads where it is now). Things taken leave the list at once, not at the next look round.
+--- each frame, about one call per place) or a place came into reach or left it. A thing moved between two places in
+--- reach stays in the list (its From cell reads where it is now). Things taken leave the list at once.
+--- (punch 305, QA's hellscape Dec 8 2026: the list was refilled once a second as well, about 3,000 things through
+--- 200 places, and its worst frames doubled, 162 ms against 87. Now the beat only puts the places in nearest-first
+--- order again for the next take, as the player walks; the things are refilled only when something changed.)
 N.BEAT_MS = 1000
-function N.tick(win)
-    local p = win and win._zedNearby
-    if not p then return end
+local function sameSources(win, p)
+    local n = 0
+    for _, e in ipairs(win._containers or {}) do
+        if e.inventory and not e.locked then
+            if not (p._in and p._in[e.inventory]) then return false end
+            n = n + 1
+        end
+    end
+    return n == #p._srcs
+end
+local function sizeSum(p)
     local sum = 0
     for _, inv in ipairs(p._srcs) do
         local ok, n = pcall(function() return inv:getItems():size() end)
         sum = sum + (ok and n or 0)
     end
+    return sum
+end
+function N.tick(win)
+    local p = win and win._zedNearby
+    if not p then return end
+    local sum = sizeSum(p)
     local now = getTimestampMs()
-    if sum ~= p._sum or not p._at or now - p._at > N.BEAT_MS or now < p._at then
+    if sum ~= p._sum or not p._at or not sameSources(win, p) then
         N.refresh(win)
-        p._sum, p._at = sum, now
+        -- (the sum over the places just taken: a place that came into reach counts from now, not a refill late)
+        p._sum, p._at = sizeSum(p), now
+    elseif now - p._at > N.BEAT_MS or now < p._at then
+        local srcs = {}
+        for _, r in ipairs(ordered(win)) do srcs[#srcs + 1] = r.e.inventory end
+        p._srcs, p._at = srcs, now
     end
 end
 

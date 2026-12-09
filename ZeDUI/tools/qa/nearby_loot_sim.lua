@@ -191,15 +191,27 @@ ok(p:getItems():size() == size0 + 1, "6 a thing put in shows at once")
 table.remove(crateNear.list)
 N.tick(win)
 ok(p:getItems():size() == size0, "6 a thing taken leaves at once")
--- a thing moved between two places: the sum stays, the beat refills
+-- a thing moved between two places: the sum stays, nothing refills, not even on the beat (QA's hellscape, Dec 8)
 local moved = table.remove(crateNear.list, 1); moved.c = crateFar; crateFar.list[#crateFar.list + 1] = moved
 local before = p._view.l
 N.tick(win)
-ok(p._view.l == before, "6 same sum: no refill before the beat")
+ok(p._view.l == before, "6 same sum: no refill")
 now = now + 1500
+local srcsBefore = p._srcs
 N.tick(win)
-ok(p._view.l ~= before, "6 the beat refills")
+ok(p._view.l == before, "6 the beat keeps the things: no refill")
+ok(p._srcs ~= srcsBefore and #p._srcs == #srcsBefore, "6 the beat puts the places in order again")
 ok(N.fromLabel(p, moved) == "Crate", "6 the moved thing's From reads where it is now")
+-- a place leaving reach refills, though the sum may stay
+win._containers[2].locked = true
+N.tick(win)
+ok(p._view.l ~= before and #p._srcs == #srcsBefore - 1, "6 a place leaving reach refills")
+win._containers[2].locked = nil
+N.tick(win)
+ok(#p._srcs == #srcsBefore, "6 a place coming into reach refills")
+local steady = p._view.l
+N.tick(win); N.tick(win)
+ok(p._view.l == steady, "6 nothing changed: no refill frame to frame")
 
 print(string.format("nearby_loot_sim: %d pass, %d fail", pass, fail))
 if fail > 0 then os.exit(1) end
