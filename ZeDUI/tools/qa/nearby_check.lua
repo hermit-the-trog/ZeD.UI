@@ -750,7 +750,9 @@ end)
 step(function()
     stopAll(); restock()
     S.drops = {}
-    for k = 1, 3 do S.drops[k] = addTo(inv(), T.spoon) end
+    -- (Dec 9 2026: three different things, one row each: two spoons stacked in one row went together on the second drop)
+    local kinds = { T.spoon, T.bleach, T.pot }
+    for k = 1, 3 do S.drops[k] = addTo(inv(), kinds[k]) end
     -- the character faces counter A
     pcall(function() p:faceLocation(S.A.sq:getX(), S.A.sq:getY()) end)
 end)
@@ -769,9 +771,9 @@ step(function()
     if not z then check(false, "drops: the round box's button is on the strip"); return end
     local x, y = mid(z)
     local ok, err = dragTo(cc(), rowOf(S.drops[2], cc()) or S.drops[2], st, at(st, x, y))
-    check(ok, "drops: a spoon dragged onto the round box", err)
+    check(ok, "drops: a bleach bottle dragged onto the round box", err)
 end)
-waitFor(function() return S.drops[2]:getContainer() == S.dest end, 15, "drops: onto the round box, the spoon lands in the faced container")
+waitFor(function() return S.drops[2]:getContainer() == S.dest end, 15, "drops: onto the round box, the bleach lands in the faced container")
 step(function()
     local w, o = ww(), cw()
     local y = w:getAbsoluteY() + math.floor(w:titleBarHeight() / 2)
@@ -783,13 +785,13 @@ step(function()
     end
     if not x then check(false, "drops: a spot on the World window's title not over the Character window"); return end
     local ok, why = grab(cc(), rowOf(S.drops[3], cc()) or S.drops[3])
-    if not ok then check(false, "drops: a spoon picked up for the title", why); return end
+    if not ok then check(false, "drops: a pot picked up for the title", why); return end
     fakeOn(x, y)
     local okL, err = let(cc(), nil)
     fakeOff()
-    check(okL, "drops: a spoon let go on the World window's title", err)
+    check(okL, "drops: a pot let go on the World window's title", err)
 end)
-waitFor(function() return S.drops[3]:getContainer() == S.dest end, 15, "drops: onto the title, the spoon lands in the faced container")
+waitFor(function() return S.drops[3]:getContainer() == S.dest end, 15, "drops: onto the title, the pot lands in the faced container")
 -- "No room": counter A filled, a spoon held over the one list
 step(function()
     stopAll()
@@ -849,6 +851,34 @@ step(function()
     check(z == "worldMainInv" and e and e.item ~= nil and e.item == first, "pad: the focus goes on to the list's first row", tostring(z))
 end)
 shotStep("pad_firstrow")
+-- (Dec 9 2026, Build's round 1 fix: A on the round box waits for the one list before it lands) five more times, each
+-- from another container shown first, rotating through the places in reach
+step(function() S.aRounds, S.aGood = 0, 0 end)
+for r = 1, 5 do
+    step(function()
+        local cs = ww()._containers or {}
+        local n = #cs
+        local i = (n > 1) and (1 + ((r - 1) % (n - 1)) + 0) or 1
+        showIdx(i)
+        F.claimFocus(ww())
+    end)
+    wait(0.8)
+    step(function() focusStrip1() end)
+    wait(0.3)
+    padTap("A", Joypad.AButton)
+    wait(0.6)
+    step(function()
+        local _, z, e = focused()
+        local c = wc()
+        local first = nil
+        for _, it in ipairs(c._flatItems or {}) do if zone(c, it) then first = it; break end end
+        local good = ww()._activeContainer == 0 and z == "worldMainInv" and e and e.item ~= nil and e.item == first
+        S.aRounds = S.aRounds + 1
+        if good then S.aGood = S.aGood + 1 end
+        say(string.format("pad: A round %d: the list %s, the focus %s:%s (%s), the first row %s", r, tostring(ww()._activeContainer), tostring(z), tostring(e and e.id), tostring(e and e.item and e.item:getName()), tostring(first and first:getName())))
+    end)
+end
+step(function() check(S.aGood == S.aRounds, "pad: A on the round box from another container lands on row 1 every time", S.aGood .. " of " .. S.aRounds) end)
 -- RB from the rows: round the containers, the round box in the round
 step(function() S.rb = {} end)
 for _ = 1, 7 do

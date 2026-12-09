@@ -5,6 +5,10 @@
 --   still  both windows on Loot, the character standing (60 frames to settle, 300 recorded)
 --   walk   the character moved to a new spot every 1.5 s, 20 moves (each move: a new reach, the one list refilled)
 -- "FRAME|nb|<mode>-<scene>|frames=N|avgMs=X|p95=Y|worst=Z|errs=E"; a picture per mode. The option is put back after.
+-- (Dec 9 2026, after Build's round 1 fix: the standing one list still had a 160 ms frame.) Each scene also lists its
+-- frames over 100 ms ("SPIKE|<scene>|at=<ms from the start>|ms=<length>|since=<ms since the last spike>"), and calls
+-- that take over 30 ms are logged ("SLOW|<name>|ms=..|at=..") for NearbyLoot's tick, refresh and groups and the
+-- World window's and its list's prerender and render.
 -- grep "ZEDQA hnb".
 local function say(s) print("ZEDQA hnb " .. tostring(s)) end
 local K = HELL
@@ -22,6 +26,46 @@ local OPT0 = 1
 pcall(function() OPT0 = OPT:getValue() end)
 local P, pi, wait = {}, 1, 0
 local frames = {}
+-- ---------------------------------------------------------------- the spike probe
+local SP = { on = false, t0 = 0, last = 0, list = {} }
+local function spTick()
+    if not SP.on then return end
+    local t = getTimestampMs()
+    if SP.last > 0 and t - SP.last > 100 then SP.list[#SP.list + 1] = { at = SP.last - SP.t0, ms = t - SP.last } end
+    SP.last = t
+end
+Events.OnRenderTick.Add(spTick)
+local function spStart() SP.list, SP.t0, SP.last, SP.on = {}, getTimestampMs(), 0, true end
+local function spStop(name)
+    SP.on = false
+    local prev = nil
+    for _, e in ipairs(SP.list) do
+        say(string.format("SPIKE|%s|at=%d|ms=%d|since=%s", name, e.at, e.ms, prev and tostring(e.at - prev) or "-"))
+        prev = e.at
+    end
+    say(string.format("SPIKES|%s|%d over 100 ms", name, #SP.list))
+end
+local function timed(name, fn)
+    return function(...)
+        local t = getTimestampMs()
+        local a, b, c = fn(...)
+        local d = getTimestampMs() - t
+        if d > 30 and SP.on then say(string.format("SLOW|%s|ms=%d|at=%d", name, d, t - SP.t0)) end
+        return a, b, c
+    end
+end
+local NL = ZeD.NearbyLoot
+local keepNL = { tick = NL.tick, refresh = NL.refresh, groups = NL.groups }
+for k, f in pairs(keepNL) do NL[k] = timed("N." .. k, f) end
+local wrapped = {}
+local function wrapPanel(o, name)
+    if not o or wrapped[o] then return end
+    wrapped[o] = true
+    for _, m in ipairs({ "prerender", "render" }) do
+        local f = o[m]
+        if type(f) == "function" then o[m] = timed(name .. "." .. m, f) end
+    end
+end
 local function ww() return K.WW() end
 local function setMode(v)
     pcall(function() OPT:setValue(v) end)
@@ -30,10 +74,11 @@ end
 local function scene(mode, name)
     local e0 = 0
     P[#P + 1] = { frames = 60 }
-    P[#P + 1] = function() e0 = K.errs(); R.reset(); R.on = true; return true end
+    P[#P + 1] = function() e0 = K.errs(); R.reset(); R.on = true; wrapPanel(ww(), "WW"); wrapPanel(ww()._mainContent, "WW.list"); spStart(); return true end
     P[#P + 1] = { frames = 300 }
     P[#P + 1] = function()
         R.on = false
+        spStop(mode .. "-" .. name)
         local line, avg = R.line(0, mode .. "-" .. name, K.errs() - e0)
         if line then say(line:gsub("|s0|", "|nb|")); frames[mode .. "-" .. name] = avg else check(false, mode .. " " .. name .. " recorded frames", "none") end
         return true
@@ -42,7 +87,7 @@ end
 local function walk(mode)
     local W = { n = 0, at = 0 }
     local e0 = 0
-    P[#P + 1] = function() e0 = K.errs(); R.reset(); R.on = true; W.at = getTimestampMs(); return true end
+    P[#P + 1] = function() e0 = K.errs(); R.reset(); R.on = true; W.at = getTimestampMs(); spStart(); return true end
     P[#P + 1] = function()
         if getTimestampMs() - W.at < 1500 then return false end
         W.at = getTimestampMs()
@@ -54,6 +99,7 @@ local function walk(mode)
     end
     P[#P + 1] = function()
         R.on = false
+        spStop(mode .. "-walk")
         local line, avg = R.line(0, mode .. "-walk", K.errs() - e0)
         if line then say(line:gsub("|s0|", "|nb|")); frames[mode .. "-walk"] = avg else check(false, mode .. " walk recorded frames", "none") end
         K.moveTo(K.hx + 0.5, K.hy + 0.5)
@@ -86,6 +132,8 @@ for _, m in ipairs({ { 1, "columns" }, { 2, "onelist" } }) do
 end
 P[#P + 1] = function()
     setMode(OPT0)
+    for k, f in pairs(keepNL) do NL[k] = f end
+    Events.OnRenderTick.Remove(spTick)
     local c, o = frames["columns-still"], frames["onelist-still"]
     local cw, ow = frames["columns-walk"], frames["onelist-walk"]
     say(string.format("SHARE|nb|columns still %.1f walk %.1f|onelist still %.1f walk %.1f", c or -1, cw or -1, o or -1, ow or -1))
