@@ -594,7 +594,7 @@ function ZeD_WorldMap:applyStyle(style)
     if paper then initPaper(self) elseif style == "color" then initColor(self)
     elseif style == "pencil" then initSurvey(self, ZeD.MapsTab.pencil) else initSurvey(self) end
     api:setBoolean("HideUnvisited", true)
-    if self._adminViewOn then ZeD.MapsTab.applyAdminView(self) end   -- (an admin's grids and whole map stay)
+    if self._adminViewOn or (ZeD.MapsTab.adminKept and ZeD.MapsTab.adminKept(self)) then ZeD.MapsTab.applyAdminView(self) end   -- (an admin's grids and whole map stay)
     -- street and place names: Survey's; not over a picture (the paper prints its own). Pencil letters its own
     -- names; its street names come in close up (render, as the pencil mod's own map does)
     pcall(function()
@@ -890,13 +890,30 @@ function ZeD.MapsTab.isMapAdmin()
     return getDebug() or (isClient() and getAccessLevel() == "admin")
 end
 
+-- (punch list 295a, QA Dec 5 2026: the switches lived on the map only, so closing ZeD's map and opening it again, a new
+-- map, turned them off. They are kept per player for the game's session, as the game's own map keeps them.)
+ZeD.MapsTab._adminKeep = ZeD.MapsTab._adminKeep or {}
+local function adminPn(mp) return mp.playerNum or (mp.playerObj and mp.playerObj:getPlayerNum()) or 0 end
+--- The switches kept for this map's player, or nil (none on).
+function ZeD.MapsTab.adminKept(mp)
+    return mp and ZeD.MapsTab._adminKeep[adminPn(mp)] or nil
+end
+
 -- the map's switches as the admin left them (applyStyle and render call it)
 function ZeD.MapsTab.applyAdminView(mp)
     local api = mp and mp.mapAPI
     if not api then return end
+    if not mp._adminTaken then
+        -- a map just made takes the switches its player left on the last one
+        mp._adminTaken = true
+        local k = ZeD.MapsTab.adminKept(mp)
+        if k then mp._adminShowAll, mp._adminCellGrid, mp._adminTileGrid = k.all, k.cell, k.tile end
+    end
     if not ZeD.MapsTab.isMapAdmin() then
         mp._adminShowAll, mp._adminCellGrid, mp._adminTileGrid = nil, nil, nil
     end
+    local on = (mp._adminShowAll or mp._adminCellGrid or mp._adminTileGrid) and true or nil
+    ZeD.MapsTab._adminKeep[adminPn(mp)] = on and { all = mp._adminShowAll, cell = mp._adminCellGrid, tile = mp._adminTileGrid } or nil
     api:setBoolean("HideUnvisited", not mp._adminShowAll)
     api:setBoolean("CellGrid", mp._adminCellGrid == true)
     api:setBoolean("TileGrid", mp._adminTileGrid == true)
@@ -913,6 +930,7 @@ function ZeD.MapsTab.openAdminMenu(mp, x, y, absX, absY)
     local ctx = ISContextMenu.get(pn, absX, absY)
     local function flip(field)
         return function(self2)
+            self2._adminTaken = true   -- (the flip is the player's own; nothing kept overwrites it)
             self2[field] = not self2[field] or nil
             ZeD.MapsTab.applyAdminView(self2)
         end

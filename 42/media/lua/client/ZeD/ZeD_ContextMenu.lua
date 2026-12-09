@@ -1012,7 +1012,9 @@ function ZeD_ContextMenu:onKeyPress(key)
     if     key == Keyboard.KEY_LEFT   then self:prev()
     elseif key == Keyboard.KEY_RIGHT  then self:next()
     elseif key == Keyboard.KEY_RETURN then self:confirm()
-    elseif key == Keyboard.KEY_ESCAPE or key == Keyboard.KEY_BACK then self:cancel()
+    elseif key == Keyboard.KEY_ESCAPE or key == Keyboard.KEY_BACK then
+        if key == Keyboard.KEY_ESCAPE and ZeD.ContextList and ZeD.ContextList.escNow then ZeD.ContextList.escNow() end   -- (295c)
+        self:cancel()
     elseif key == Keyboard.KEY_TAB    then
         -- Shift-Tab = prevGroup, Tab = nextGroup (group jumps, as the bumpers)
         if isKeyDown and isKeyDown(Keyboard.KEY_LSHIFT) then self:prevGroup()

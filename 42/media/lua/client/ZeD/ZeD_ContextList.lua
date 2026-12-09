@@ -749,8 +749,20 @@ function ZeD_ContextList:onKeyPress(key)
     elseif key == Keyboard.KEY_RIGHT then self:_openSub(#self._levels, true)
     elseif key == Keyboard.KEY_LEFT then if #self._levels > 1 then self:cancel() end
     elseif key == Keyboard.KEY_RETURN then self:confirm()
-    elseif key == Keyboard.KEY_ESCAPE then self:cancel() end
+    elseif key == Keyboard.KEY_ESCAPE then ZeD.ContextList.escNow(); self:cancel() end
 end
+-- (punch list 295c, QA Dec 5 2026: Escape shut the menu as the key went down, and the game's pause menu, which opens
+-- as the key comes up (OnKeyPressed), opened too, the menu being gone by then. The key's release is now the menu's
+-- too: an Escape taker swallows the one release that follows a menu's own Escape.)
+ZeD.ContextList = ZeD.ContextList or {}
+function ZeD.ContextList.escNow() ZeD.ContextList._escAt = getTimestampMs() end
+function ZeD.ContextList.takeEscape()
+    local t = ZeD.ContextList._escAt
+    ZeD.ContextList._escAt = nil
+    return t ~= nil and getTimestampMs() - t < 1000
+end
+ZeD.EscapeTakers = ZeD.EscapeTakers or {}
+ZeD.EscapeTakers.contextMenu = ZeD.ContextList.takeEscape
 if Keyboard then
     NAV = { [Keyboard.KEY_UP] = true, [Keyboard.KEY_DOWN] = true, [Keyboard.KEY_LEFT] = true,
             [Keyboard.KEY_RIGHT] = true, [Keyboard.KEY_RETURN] = true, [Keyboard.KEY_ESCAPE] = true }

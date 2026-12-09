@@ -51,8 +51,14 @@ local function pick(name)
 end
 local function find(name) for _, o in ipairs(menu.opts) do if o.name == name then return o end end end
 
-for _, h in ipairs({ "function ZeD.MapsTab.isMapAdmin(", "function ZeD.MapsTab.applyAdminView(",
-                      "function ZeD.MapsTab.openAdminMenu(" }) do
+-- (the keep, adminPn and applyAdminView share locals: one chunk from the keep to applyAdminView's end)
+do
+    local a = assert(SRC:find("ZeD.MapsTab._adminKeep = ", 1, true))
+    local h = assert(SRC:find("function ZeD.MapsTab.applyAdminView(", a, true))
+    local _, b = SRC:find("\nend\n", h, true)
+    assert(loadstring(SRC:sub(a, b)))()
+end
+for _, h in ipairs({ "function ZeD.MapsTab.isMapAdmin(", "function ZeD.MapsTab.openAdminMenu(" }) do
     assert(loadstring(cut(SRC, h)))()
 end
 local M = ZeD.MapsTab
@@ -142,6 +148,29 @@ do
     level = "admin"
 end
 
+-- 5b. a map opened again keeps the switches its player left on (punch list 295a)
+do
+    M._adminKeep = {}
+    local mp = newMap(); mp.playerNum = 0
+    M.openAdminMenu(mp, 5, 6, 50, 60); pick("UI_ZeD_Map_CellGrid")
+    M.openAdminMenu(mp, 5, 6, 50, 60); pick("UI_ZeD_Map_ShowAll")
+    local again = newMap(); again.playerNum = 0
+    ok(M.adminKept(again) ~= nil, "5b: the new map finds the kept switches")
+    M.applyAdminView(again)
+    ok(again.bools.CellGrid == true and again.bools.HideUnvisited == false and again._adminViewOn == true,
+        "5b: the map opened again has the cell grid and the whole map on")
+    local other = newMap(); other.playerNum = 1
+    M.applyAdminView(other)
+    ok(other.bools.CellGrid == false and other._adminViewOn == nil, "5b: split view's second player keeps their own")
+    M.openAdminMenu(again, 5, 6, 50, 60); pick("UI_ZeD_Map_CellGrid")
+    M.openAdminMenu(again, 5, 6, 50, 60); pick("UI_ZeD_Map_ShowAll")
+    local third = newMap(); third.playerNum = 0
+    M.applyAdminView(third)
+    ok(M.adminKept(third) == nil and third.bools.CellGrid == false and third._adminViewOn == nil,
+        "5b: switched all off, the next map opens plain")
+    M._adminKeep = {}
+end
+
 -- 6. wiring
 do
     local rmd = SRC:match("function ZeD_WorldMap:onRightMouseDown%(x, y%).-\nend\n") or ""
@@ -149,7 +178,7 @@ do
     local gp = SRC:match("function ZeD%.MapsTab%.gpContextMenuAtCursor%(win%).-\nend\n") or ""
     ok(gp:find("openAdminMenu(mp, cx, cy, ax, ay)", 1, true) ~= nil, "6: the controller's cursor opens it too")
     local st = SRC:match("function ZeD_WorldMap:applyStyle%(style%).-\nend\n") or ""
-    ok(st:find("if self._adminViewOn then ZeD.MapsTab.applyAdminView(self) end", 1, true) ~= nil, "6: a restyle keeps it")
+    ok(st:find("if self._adminViewOn or (ZeD.MapsTab.adminKept and ZeD.MapsTab.adminKept(self)) then ZeD.MapsTab.applyAdminView(self) end", 1, true) ~= nil, "6: a restyle keeps it")
     local r = SRC:match("function ZeD_WorldMap:render%(%).-\nend\n") or ""
     ok(r:find("self._adminViewOn and not ZeD.MapsTab.isMapAdmin()", 1, true) ~= nil, "6: the render takes it from a non-admin")
     local langs, missing = 0, {}

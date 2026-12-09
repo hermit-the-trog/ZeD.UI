@@ -339,10 +339,13 @@ end
 -- ---------------------------------------------------------------------------
 local STRIP_H, PIC_H = 22, 14
 function G.stripH() return ZeD.T.px(STRIP_H) end
+--- The words on a keyboard or mouse key in the strip ("Right Click", "E"): the chrome face (Fira Mono Bold, 11 px at
+--- Small), not the 9 px micro face, which did not read at 1280x800 (punch list 291, QA's 289 check, Dec 5 2026).
+function G.keyFont() return ZeD.T.fontF1 end
 --- The width drawStrip needs for these prompts (its 10u margins included).
 function G.stripW(prompts, pn)
     local T, tm = ZeD.T, ZeD.TM
-    local f2, f5 = T.fontF2, T.fontF5
+    local f2, f5 = T.fontF2, G.keyFont()
     local pic, gap, between = T.px(PIC_H), T.px(4), T.px(8)
     local set = G.set(pn)
     local k = G.k(pic)
@@ -369,7 +372,7 @@ function G.drawStrip(panel, x, y, w, prompts)
     local s2, bs = T.surf2, T.borderS
     panel:drawRect(x, y, w, h, 1, s2.r, s2.g, s2.b)
     panel:drawRect(x, y, w, T.hair, bs.a or 1, bs.r, bs.g, bs.b)
-    local f2, f5 = T.fontF2, T.fontF5
+    local f2, f5 = T.fontF2, G.keyFont()
     local pic, gap, between = T.px(PIC_H), T.px(4), T.px(8)
     local set = G.set(G.playerOf(panel))   -- the pictures of the pad that owns this panel
     local k = G.k(pic)
@@ -411,10 +414,11 @@ function G.drawStrip(panel, x, y, w, prompts)
                 G.draw(panel, _sr[i], px, y, h, k, set)
             else
                 local g = tostring(pr.glyph or "")
-                local gy = y + math.floor((h - pic) / 2)
-                local fh5 = T.fontF5H or tm:getFontHeight(f5)
-                ZeD.Atoms.frame(panel, px, gy, gw, pic, bs)
-                panel:drawText(g, px + math.floor((gw - tm:MeasureStringX(f5, g)) / 2), gy + math.floor((pic - fh5) / 2), tc.r, tc.g, tc.b, tc.a or 1, f5)
+                local fh5 = tm:getFontHeight(f5)
+                local kh = math.min(h - T.px(2), math.max(pic, fh5 + T.px(2)))   -- (the key's box fits its words)
+                local gy = y + math.floor((h - kh) / 2)
+                ZeD.Atoms.frame(panel, px, gy, gw, kh, bs)
+                panel:drawText(g, px + math.floor((gw - tm:MeasureStringX(f5, g)) / 2), gy + math.floor((kh - fh5) / 2), tc.r, tc.g, tc.b, tc.a or 1, f5)
             end
             local label = tostring(pr.label or "")
             if label ~= "" then panel:drawText(label, px + gw + ((gw > 0) and gap or 0), textY, tc.r, tc.g, tc.b, tc.a or 1, f2) end
