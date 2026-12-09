@@ -198,7 +198,7 @@ G.ZED_GROUPS = {
         { "smartAttach", "onoff" } } },
     -- (the audit: Inventory has the view button in every column header, Equipped items the Equip tab's own switch,
     -- the window accents each window's menu; Hidden actions has one-word choices, the help band explains them)
-    { "UI_ZeD_Options_ZedWindows", { { "contextStyle", "radio" }, { "menuGuess", "onoff" }, { "wornInList", "radio" }, { "listColCat", nil, merge = "listCols" }, { "uiSounds", "radio" }, { "hiddenActions", "radio" } } },
+    { "UI_ZeD_Options_ZedWindows", { { "contextStyle", "radio" }, { "menuGuess", "onoff" }, { "wornInList", "radio" }, { "nearbyLoot", "radio", fullOnly = true }, { "listColCat", nil, merge = "listCols" }, { "uiSounds", "radio" }, { "hiddenActions", "radio" } } },
     -- (Lite's clock is always in the corner: the Watch row shows in Full only. Fade when left alone, after it, shows in
     -- Lite too: the director, Dec 3 2026, "for everyone"; a row too wide for its place falls back to a drop-down)
     { "UI_ZeD_Options_ZedHud", { { "moodlePlace", "radio", short = { "UI_ZeD_Options_MoodlesRight", "UI_ZeD_Options_MoodlesLeft", "UI_ZeD_Options_MoodlesBottom" } }, { "watchPlace", "radio", fullOnly = true },

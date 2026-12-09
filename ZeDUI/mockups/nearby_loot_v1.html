@@ -1,0 +1,118 @@
+<title>Nearby loot: columns or one list</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;500;700&family=Fira+Sans+Condensed:wght@400;500;600&display=swap">
+<style>
+:root{--base:#1a1a1e;--s1:#222226;--s2:#2a2a2e;--s3:#333338;--border:rgba(255,255,255,.10);--bs:rgba(255,255,255,.20);
+--text:#d4d4d8;--t2:rgba(255,255,255,.45);--th:rgba(255,255,255,.65);--accent:#d4922a;--danger:#c44040;--pos:#4a9a5a;
+--mono:'Fira Mono',monospace;--sans:'Fira Sans Condensed',sans-serif}
+body{background:#0f0f11;color:var(--text);font-family:var(--sans);margin:0;padding:18px max(16px,env(safe-area-inset-left,0px)) 24px}
+h1{font-family:var(--mono);font-size:15px;color:var(--th);font-weight:500;margin:0 0 4px}
+p.lead{margin:0 0 14px;color:var(--t2);font-size:14px;max-width:70ch}
+.pick{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.btn{position:relative;padding:4px 14px;border:1px solid var(--bs);border-radius:4px;background:var(--s2);color:var(--text);font-family:var(--mono);font-size:12px;cursor:pointer}
+.btn::before{content:"";position:absolute;inset:2px;border:1px solid var(--bs);border-radius:2px;pointer-events:none}
+.btn.on,.btn.on::before{border-color:var(--accent)}.btn.on{color:var(--accent)}
+.row2{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.win{background:rgba(26,26,30,.95);border:1px solid var(--bs);width:640px;max-width:100%;font-size:13px}
+.tb{height:18px;border-bottom:1px solid var(--bs);background:repeating-linear-gradient(var(--s3) 0 2px,var(--s2) 2px 4px);display:flex;align-items:center;justify-content:center;position:relative}
+.tb span{background:var(--s2);padding:0 8px;font-family:var(--mono);font-size:11px;color:var(--accent)}
+.tb i{position:absolute;left:6px;top:3px;width:10px;height:10px;border:1px solid var(--bs);background:var(--s1)}
+.body{display:flex;height:330px}
+.strip{width:34px;border-right:1px solid var(--border);background:var(--s1);display:flex;flex-direction:column;gap:3px;padding:4px 3px}
+.ic{width:26px;height:24px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;background:var(--s2)}
+.ic.sel{border-color:var(--accent);background:rgba(212,146,42,.18)}
+.ic.open{border-color:var(--accent)}
+.ic.all{font-size:16px;color:var(--accent)}
+.main{flex:1;display:flex;min-width:0}
+.col{flex:1;display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--border)}
+.col:last-child{border-right:0}
+.head{display:flex;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid var(--border);background:var(--s2)}
+.head b{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--th);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.head .k{font-size:10px;padding:2px 8px}
+.ch{display:grid;grid-template-columns:1fr 40px;padding:2px 8px;font-family:var(--mono);font-size:10px;color:var(--t2);border-bottom:1px solid var(--border)}
+.one .ch,.one .it{grid-template-columns:1fr 92px 40px}
+.it{display:grid;grid-template-columns:1fr 40px;padding:3px 8px;align-items:center}
+.it:nth-child(odd){background:rgba(255,255,255,.025)}
+.it .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .n em{font-style:normal;margin-right:6px}
+.it .w{text-align:right;font-variant-numeric:tabular-nums;color:var(--t2)}
+.it .f{font-family:var(--mono);font-size:10px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it.hand{background:rgba(212,146,42,.14)}
+.it.hand .n::before{content:"\261E";color:var(--accent);margin-right:4px}
+.grp{padding:4px 8px 2px;font-family:var(--mono);font-size:11px;color:var(--th)}
+.list{flex:1;overflow:hidden}
+.xf{width:22px;background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--t2);font-size:10px}
+.foot{display:flex;justify-content:flex-end;gap:8px;padding:5px 8px;border-top:1px solid var(--border);background:var(--s2)}
+.help{padding:5px 8px;border-top:1px solid var(--border);background:var(--s2);font-size:12px;color:var(--t2)}
+.help b{color:var(--accent);font-family:var(--mono);font-weight:500;font-size:11px;margin-right:8px}
+.note{max-width:330px;font-size:14px;line-height:1.45}
+.note h2{font-family:var(--mono);font-size:12px;color:var(--th);font-weight:500;margin:0 0 6px}
+.note ul{margin:0;padding-left:18px}.note li{margin-bottom:5px}
+.set{margin-top:18px}
+.opt{display:flex;align-items:center;gap:14px;padding:8px 10px;font-size:13px}
+.opt .lab{font-family:var(--mono);font-size:12px;width:120px;color:var(--text)}
+.r{display:inline-flex;align-items:center;gap:6px;margin-right:12px;cursor:pointer}
+.r i{width:11px;height:11px;border:1px solid var(--bs);border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+.r.on i::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.opt.focus{background:rgba(212,146,42,.10)}
+.opt.focus .lab::before{content:"\261E";color:var(--accent);margin-right:6px}
+</style>
+
+<h1>Nearby loot: columns or one list</h1>
+<p class="lead">Mockup for Hermit, Dec 8. The same World window Loot tab, crates, corpse and floor beside Angel. Pick a look with the keycaps; the setting that chooses it is under the window.</p>
+
+<div class="pick">
+  <button class="btn" id="bA" onclick="show('A')">Columns (today)</button>
+  <button class="btn on" id="bB" onclick="show('B')">One list (new)</button>
+</div>
+
+<div class="row2">
+  <div>
+    <div class="win">
+      <div class="tb"><i></i><span>World</span></div>
+      <div class="body">
+        <div class="strip" id="strip"></div>
+        <div class="main" id="main"></div>
+      </div>
+      <div class="help" id="help"></div>
+    </div>
+
+    <div class="win set">
+      <div class="tb"><i></i><span>ZeD setup</span></div>
+      <div class="grp" style="padding:8px 10px 2px">Windows</div>
+      <div class="opt focus"><span class="lab">Nearby loot</span>
+        <span class="r" id="rA" onclick="show('A')"><i></i>Columns</span>
+        <span class="r" id="rB" onclick="show('B')"><i></i>One list</span></div>
+      <div class="help" id="shelp"></div>
+    </div>
+  </div>
+
+  <div class="note" id="note"></div>
+</div>
+
+<script>
+const C=[{i:"\u{1F4E6}",n:"Crate",items:[["\u{1F96B}","Canned Corn","0.8"],["\u{1F528}","Claw Hammer","1.5"],["\u{1F9F4}","Bleach","1.6"]]},
+{i:"\u{1F4E6}",n:"Crate",items:[["\u{1F96B}","Canned Corn (2)","1.6"],["\u{1F35E}","Bread (Fresh)","0.3"],["\u{1F6AC}","Cigarette Pack","0.2"]]},
+{i:"\u{1F480}",n:"Corpse",items:[["⌚","Digital Watch","0.1"],["\u{1F45F}","Sneakers","0.6"],["\u{1F511}","Car Key","0.0"]]},
+{i:"\u{1F5D1}",n:"Garbage Bag",items:[["\u{1F963}","Empty Bowl","0.5"],["\u{1F4F0}","Newspaper","0.1"]]},
+{i:"⬛",n:"Floor",items:[["\u{1FA93}","Broken Baseball Bat","1.0"],["\u{1F9E5}","Small Backpack","0.6"]]}];
+function strip(mode){let h=mode=="B"?'<div class="ic all sel">&#9678;</div>':"";
+ C.forEach((c,k)=>{let cls="ic";if(mode=="A"&&k==0)cls+=" sel";if(mode=="A"&&(k==1||k==2))cls+=" open";h+=`<div class="${cls}">${c.i}</div>`});return h}
+function colHTML(c,hand){let r=c.items.map((it,j)=>`<div class="it${hand&&j==0?" hand":""}"><span class="n"><em>${it[0]}</em>${it[1]}</span><span class="w">${it[2]}</span></div>`).join("");
+ return `<div class="col"><div class="head"><b>${c.n}</b><button class="btn k">Loot all</button></div><div class="ch"><span>Name</span><span style="text-align:right">Wt</span></div><div class="list">${r}</div></div>`}
+function one(){
+ const rows=[["Food"],["\u{1F96B}","Canned Corn (3)","2 crates","2.4",1],["\u{1F35E}","Bread (Fresh)","Crate","0.3"],
+ ["Tools"],["\u{1F528}","Claw Hammer","Crate","1.5"],["\u{1FA93}","Broken Baseball Bat","Floor","1.0"],
+ ["Clothing"],["\u{1F45F}","Sneakers","Corpse","0.6"],["⌚","Digital Watch","Corpse","0.1"],
+ ["Other"],["\u{1F9F4}","Bleach","Crate","1.6"],["\u{1F9E5}","Small Backpack","Floor","0.6"],["\u{1F511}","Car Key","Corpse","0.0"],["\u{1F6AC}","Cigarette Pack","Crate","0.2"]];
+ let r=rows.map(x=>x.length==1?`<div class="grp">${x[0]}</div>`:`<div class="it${x[4]?" hand":""}"><span class="n"><em>${x[0]}</em>${x[1]}</span><span class="f">${x[2]}</span><span class="w">${x[3]}</span></div>`).join("");
+ return `<div class="col one"><div class="head"><b>Nearby: 5 places</b><button class="btn k">Pick all</button></div><div class="ch"><span>Name</span><span>From</span><span style="text-align:right">Wt</span></div><div class="list">${r}</div><div class="foot"><button class="btn k">Take all</button></div></div>`}
+const NOTE={A:`<h2>Columns (today)</h2><ul><li>Each container you pick from the strip opens as its own column, up to what the window's width holds.</li><li>Good for sorting: drag between crates, see what is where.</li><li>The strip's lit boxes are the open columns.</li></ul>`,
+B:`<h2>One list (new)</h2><ul><li>A new round box tops the strip and is picked on its own: everything in reach in one list, grouped like your inventory.</li><li>A From line says where each thing is. Like things from two places stack, and say how many places.</li><li>Taking walks to each place in turn, nearest first. Take all empties every place.</li><li>Pressing any other box in the strip still shows that one container alone, as today.</li><li>Walk off and it follows you: the list refills as new things come in reach.</li></ul>`};
+const HELP={A:'<b>Crate</b>Three columns open. Pick another box in the strip to add a column.',B:'<b>Nearby</b>Everything within reach, from 5 places. Canned Corn: 2 in one crate, 1 in the other.'};
+const SH={A:'<b>Nearby loot</b>Columns: each container you pick opens beside the others.',B:'<b>Nearby loot</b>One list: a round box at the top of the strip shows everything in reach as one list.'};
+function show(m){document.getElementById("strip").innerHTML=strip(m);
+ document.getElementById("main").innerHTML=m=="A"?colHTML(C[0],true)+'<div class="xf">&#9654;<br>&#9664;</div>'+colHTML(C[1])+'<div class="xf">&#9654;<br>&#9664;</div>'+colHTML(C[2]):one();
+ document.getElementById("help").innerHTML=HELP[m];document.getElementById("shelp").innerHTML=SH[m];document.getElementById("note").innerHTML=NOTE[m];
+ for(const k of ["A","B"]){document.getElementById("b"+k).classList.toggle("on",k==m);document.getElementById("r"+k).classList.toggle("on",k==m)}}
+show("B");
+</script>

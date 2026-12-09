@@ -109,6 +109,7 @@ local function buildWorldContainers(p)
     return truth()
 end
 local ZeD = {
+    NearbyLoot = { on = function() return false end },   -- (Dec 8 2026: Nearby loot off, Columns)
     RadioTab = { buildWorldRadios = function(p)
         calls.radios = calls.radios + 1
         local out = {}

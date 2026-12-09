@@ -49,6 +49,8 @@ do
     check("DROP: InventoryRenderer.lua loads on the stubs", okL, errL)
     -- (Nov 15 2026, add-on hooks: the drop asks GridLayout and ItemRules, the real files, with no add-on registered)
     rawset(ZeD, "GridLayout", {}); rawset(ZeD, "ItemRules", {})
+    -- (Dec 8 2026: Nearby loot off, the one list's questions answer no)
+    rawset(ZeD, "NearbyLoot", { isProxy = function() return false end, spread = function() return false end })
     check("DROP: GridLayout.lua loads", (load(CLIENT .. "GridLayout.lua")))
     check("DROP: ItemRules.lua loads", (load(CLIENT .. "ItemRules.lua")))
     local IR = ZeD.InventoryRenderer

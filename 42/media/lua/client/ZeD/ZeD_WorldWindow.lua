@@ -319,10 +319,12 @@ local function _worldStripListOrder(win, force)
     local containers = win._containers
     local sortMode = win._containerSortMode or "dist"
     local list = win._worldListOrder
-    if force or not list or win._worldListFor ~= containers or win._worldListMode ~= sortMode then
+    -- (One list: the round box takes row 1, the Floor comes down into the list; NearbyLoot.lua)
+    local near = containers[0] ~= nil and ZeD.NearbyLoot.on()
+    if force or not list or win._worldListFor ~= containers or win._worldListMode ~= sortMode or win._worldListNear ~= near then
         list = {}
         for i, c in ipairs(containers) do
-            if not c.isFloor then list[#list + 1] = i end
+            if near or not c.isFloor then list[#list + 1] = i end
         end
         if sortMode == "wt" then
             local wt = {}
@@ -336,7 +338,7 @@ local function _worldStripListOrder(win, force)
                 return (containers[a].name or "") < (containers[b].name or "")
             end)
         end
-        win._worldListOrder, win._worldListFor, win._worldListMode = list, containers, sortMode
+        win._worldListOrder, win._worldListFor, win._worldListMode, win._worldListNear = list, containers, sortMode, near
     end
     return list
 end
@@ -402,7 +404,8 @@ function ZeD_WorldWindow.padNextContainer(pn)
     local cnts = w._containers or {}
     -- the strip's order: the Floor (last in the list, drawn at the top), then the others as drawn
     local order = {}
-    if cnts[#cnts] and cnts[#cnts].isFloor then order[1] = #cnts end
+    if cnts[0] and ZeD.NearbyLoot.on() then order[1] = 0
+    elseif cnts[#cnts] and cnts[#cnts].isFloor then order[1] = #cnts end
     for _, ci in ipairs(_worldStripListOrder(w)) do order[#order + 1] = ci end
     local at = 0
     for i, ci in ipairs(order) do if ci == w._activeContainer then at = i; break end end
@@ -512,7 +515,9 @@ _buildWorldLootFocusables = function(win)
     local elements = {}
     local floorIdx = n
     local floorCnt = win._containers[floorIdx]
-    if floorCnt and floorCnt.isFloor then
+    -- (One list: row 1 is the round box, index 0; the Floor is in the list below. NearbyLoot.lua)
+    if win._containers[0] and ZeD.NearbyLoot.on() then floorIdx, floorCnt = 0, win._containers[0] end
+    if floorCnt and (floorCnt.isFloor or floorCnt.isNearby) then
         elements[#elements + 1] = {
             x = 0, y = stripY, w = T.px(CONTAINER_STRIP_W), h = T.stripH - T.px(1),
             id = "container:" .. tostring(floorIdx),
@@ -555,7 +560,7 @@ _buildWorldLootFocusables = function(win)
                 local inv = cnt and cnt.inventory
                 local Fo = ZeD.Input and ZeD.Input.Focus
                 if inv and Fo and Fo.focusSoon then
-                    Fo.focusSoon(w, "worldMainInv", function(e) return e.item ~= nil and e.item:getContainer() == inv end, 1)
+                    Fo.focusSoon(w, "worldMainInv", function(e) return e.item ~= nil and (cnt.isNearby or e.item:getContainer() == inv) end, 1)
                 end
             end,
             onHoldActivate = function(w, el)
@@ -625,7 +630,7 @@ _buildWorldLootFocusables = function(win)
                 local inv = cnt and cnt.inventory
                 local Fo = ZeD.Input and ZeD.Input.Focus
                 if inv and Fo and Fo.focusSoon then
-                    Fo.focusSoon(w, "worldMainInv", function(e) return e.item ~= nil and e.item:getContainer() == inv end, 1)
+                    Fo.focusSoon(w, "worldMainInv", function(e) return e.item ~= nil and (cnt.isNearby or e.item:getContainer() == inv) end, 1)
                 end
             end,
             onHoldActivate = function(w, el)
@@ -2618,6 +2623,8 @@ end
 mcToggleWorldContainer = function(win, content, cIdx)
     -- MC only allowed on Loot tab
     if win._activeTab ~= "loot" then return end
+    -- (One list: no columns, the setting is one or the other; the container shows alone, NearbyLoot.lua)
+    if ZeD.NearbyLoot.on() then ZeD_WorldWindow._showAlone(win, content, cIdx); return end
 
     local containers = win._containers
     if not containers[cIdx] then return end
@@ -3278,6 +3285,8 @@ end
 
 function ZeD_WorldWindow._pickShown(win, playerObj, faceOnly)
     local list = win._containers or {}
+    -- (Nearby loot as One list: the window's own pick is the round box, everything in reach; NearbyLoot.lua)
+    if not faceOnly and list[0] and ZeD.NearbyLoot.on() then return 0 end
     if not playerObj then return #list > 0 and #list or nil end
     local veh = playerObj:getVehicle()
     if veh then
@@ -3391,6 +3400,8 @@ local function drawWorldContainerStrip(self, win, content)
         win._containerSq, win._containersDirty = plSq, nil
         local oldContainers = win._containers
         win._containers = buildWorldContainers(win._playerObj)
+        -- (One list: the round box's entry at index 0, refilled from this read; NearbyLoot.lua)
+        if ZeD.NearbyLoot.on() then win._containers[0] = ZeD.NearbyLoot.entry(win) end
 
         -- Remap _activeContainer by inventory identity (not raw index)
         local oldActive = oldContainers and oldContainers[win._activeContainer]
@@ -3407,6 +3418,8 @@ local function drawWorldContainerStrip(self, win, content)
                     break
                 end
             end
+            -- (the round box stays shown while One list is on: it is no container to lose)
+            if oldActive.isNearby and win._containers[0] then newActiveIdx, activeGone, byWindow = 0, false, false end
         end
         -- (KISS #13) As the game's page: a turn shows the first container on the square he now faces, and a list
         -- that was the Floor alone shows the first container that comes into reach. Not while columns are open
@@ -3420,7 +3433,7 @@ local function drawWorldContainerStrip(self, win, content)
                 and ISTimedActionQueue.isPlayerDoingAction(win._playerObj)) or win._playerObj:shouldBeTurning())
             if #(win._mcSelected or {}) == 0 and not busy then
                 local pick = nil
-                if turned then pick = ZeD_WorldWindow._pickShown(win, win._playerObj, true) end
+                if turned and not ZeD.NearbyLoot.on() then pick = ZeD_WorldWindow._pickShown(win, win._playerObj, true) end
                 if not pick and oldActive and oldActive.isFloor and oldContainers and #oldContainers == 1
                    and #win._containers > 1 then
                     pick = ZeD_WorldWindow._pickShown(win, win._playerObj)
@@ -3541,10 +3554,12 @@ local function drawWorldContainerStrip(self, win, content)
     -- --------------------------------------------------------
     local floorIdx = #containers
     local floorCnt = containers[floorIdx]
+    -- (One list: row 1 is the round box, index 0, drawn as the Floor was; the Floor is in the list below)
+    if containers[0] and ZeD.NearbyLoot.on() then floorIdx, floorCnt = 0, containers[0] end
     local curY = 0
     -- the floor cell and the line under it are row 1 (T.stripH), level with the tab's header
     local floorH = T.stripH - T.px(1)
-    if floorCnt and floorCnt.isFloor then
+    if floorCnt and (floorCnt.isFloor or floorCnt.isNearby) then
         local isActive = (win._activeContainer == floorIdx)
         local isMC = false
         for _, ci in ipairs(win._mcSelected or {}) do
@@ -3566,7 +3581,7 @@ local function drawWorldContainerStrip(self, win, content)
         -- (the button's fill and the shown one's frame inside the strip's own lines, the insets its scroll row uses:
         -- the frame's right side lay half under the right line, 2 px of its 4 at 4K, QA ctab3, Nov 25 2026)
         ZeD.GridTint.stripCell(self, cL, curY, cR - cL, floorH, floorCnt.texture or ZeD.genericContainerTex(), floorOn, isHover)
-        if isHover then ZeD.Help.set(self, ZeD.tr("UI_ZeD_World_FloorHelp")) end
+        if isHover then ZeD.Help.set(self, ZeD.tr(floorCnt.isNearby and "UI_ZeD_Nearby_StripHelp" or "UI_ZeD_World_FloorHelp")) end
         local onFocusF = false
         if gpFocusedCI == floorIdx then
             stripFocus.solid = floorOn and true or false   -- (on the lit panel the mark leaves out its wash, as on a lit tab)
@@ -3574,8 +3589,11 @@ local function drawWorldContainerStrip(self, win, content)
         end
 
         local iconAlpha = mainVis and 1 or 0.5
-        local tex = floorCnt.texture or ZeD.genericContainerTex()
-        if tex then
+        local tex = not floorCnt.isNearby and (floorCnt.texture or ZeD.genericContainerTex()) or nil
+        if floorCnt.isNearby then
+            -- the round box: its rings in the ink that reads on the lit panel when shown (NearbyLoot.lua)
+            ZeD.NearbyLoot.drawRings(self, 0, curY, w - T.px(1), floorH, (floorOn or onFocusF) and T.textOnFocus or (mainVis and T.text or T.textSec))
+        elseif tex then
             local ix = math.floor((w - iconSz) / 2)
             local iy = curY + math.floor((floorH - iconSz) / 2)
             self:drawTextureScaledAspect(tex, ix, iy, iconSz, iconSz, iconAlpha, 1, 1, 1)
@@ -3589,7 +3607,7 @@ local function drawWorldContainerStrip(self, win, content)
         end
 
         -- other mods' marks on the button (StripDecorators.lua); before the badge below so the badge stays on top
-        ZeD.StripDecorators.run(self, win, "world", floorCnt, 0, curY, w - T.px(1), floorH)
+        if not floorCnt.isNearby then ZeD.StripDecorators.run(self, win, "world", floorCnt, 0, curY, w - T.px(1), floorH) end
         -- MC badge for floor when shown as a column in MC mode.
         -- Floor is at the LAST colSel position when mainVisible=true, so its
         -- badge = #_mcSelected + 1. Doesn't appear in _mcSelected itself
@@ -3683,7 +3701,7 @@ local function drawWorldContainerStrip(self, win, content)
     do
         local L = win._stripLay or {}
         win._stripLay = L
-        L.floorIdx = (floorCnt and floorCnt.isFloor) and floorIdx or nil
+        L.floorIdx = (floorCnt and (floorCnt.isFloor or floorCnt.isNearby)) and floorIdx or nil
         L.listY, L.listH, L.scroll, L.entries = listStartY, listAreaH, scrollOff, listEntries
     end
 
@@ -4065,6 +4083,7 @@ function ZeD_WorldWindow.toggle(playerNum)
     -- Container state (floor is always last). The one shown first is the one he faces, seated the glove box or
     -- his seat (KISS #13; the game's loot page), the Floor only when nothing else is in reach.
     win._containers = buildWorldContainers(playerObj)
+    if ZeD.NearbyLoot.on() then win._containers[0] = ZeD.NearbyLoot.entry(win) end   -- (One list: NearbyLoot.lua)
     win._activeContainer = ZeD_WorldWindow._pickShown(win, playerObj) or #win._containers
     win._autoInv = win._containers[win._activeContainer] and win._containers[win._activeContainer].inventory or nil
     win._lookDir = playerObj:getDir()
@@ -5384,6 +5403,13 @@ function ZeD_WorldWindow.toggle(playerNum)
         -- what the list shows follows the selection, by the container object: the view, a last column
         -- whose container left reach, and below the columns themselves (InventoryRenderer's syncColStates)
         _holdWorldView(win)
+        -- (One list: columns close when it is turned on, and the round box shown when it is turned off gives way to
+        -- the window's own pick; NearbyLoot.lua)
+        if #(win._mcSelected or {}) > 0 and ZeD.NearbyLoot.on() then exitWorldMC(win, self) end
+        if win._activeContainer == 0 and not (win._containers[0] and ZeD.NearbyLoot.on()) then
+            win._containers[0] = nil
+            win._activeContainer = ZeD_WorldWindow._pickShown(win, win._playerObj) or #win._containers
+        end
         if #(win._mcSelected or {}) == 0 and self._colStates then
             exitWorldMC(win, self)
             if _syncWorldRingZones then _syncWorldRingZones(win, self) end
@@ -5416,6 +5442,7 @@ function ZeD_WorldWindow.toggle(playerNum)
             win._titleBase = ZeD.tr(#colSel == 1 and "UI_ZeD_World_ContainersOne" or "UI_ZeD_World_ContainersMany", #colSel)
             win._titleCount = nil
             self._ccEntry = nil
+            self._nearby = nil
             self._defaultHdrYOffset = ZeD.T.stripH   -- (row 1, read fresh: punch list 178)
             r.renderMultiColumnContent(self)
             -- (after the columns drew: they now hold this frame's picks) the help line's own words,
@@ -5448,7 +5475,7 @@ function ZeD_WorldWindow.toggle(playerNum)
                 self._containerInfo = {
                     name    = cnt.name,
                     texture = not cnt.isFloor and cnt.texture or nil,
-                    stats   = cnt.isFloor and "" or ZeD.ContainerGates.status(cInv, win._playerObj) or ZeD.Atoms.loadText(cWeight, cMax),
+                    stats   = (cnt.isFloor or cnt.isNearby) and "" or ZeD.ContainerGates.status(cInv, win._playerObj) or ZeD.Atoms.loadText(cWeight, cMax),
                     -- (QA's visual noise audit 2, Nov 20 2026: an empty list says "Nothing here." alone, no "0 items")
                     count   = (cItems == 0) and "" or ZeD.tr(cItems == 1 and "UI_ZeD_Inv_ItemsOne" or "UI_ZeD_Inv_ItemsMany", cItems),
                 }
@@ -5466,6 +5493,9 @@ function ZeD_WorldWindow.toggle(playerNum)
                     "UI_ZeD_Inv_ItemsOne", "UI_ZeD_Inv_ItemsMany", win._playerObj)
             end
             self._ccEntry = cnt
+            -- (the one list: its rows' From words and its moves read the stand-in from here; NearbyLoot.lua)
+            self._nearby = cnt and cnt.isNearby and cnt.inventory or nil
+            if self._nearby then ZeD.NearbyLoot.tick(win) end
             self._hdrYOffset = ZeD.T.stripH   -- (row 1, read fresh: punch list 178)
             r.renderItemList(self)
         end

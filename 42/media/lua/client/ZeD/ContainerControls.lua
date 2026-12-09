@@ -477,6 +477,8 @@ function CT.grabItems(playerObj, items, dest)
     if not (playerObj and items and #items > 0) then return false end
     if playerObj.isAsleep and playerObj:isAsleep() then return false end
     dest = dest or playerObj:getInventory()
+    -- (things from the one list may lie in several places: each place in turn, nearest first; NearbyLoot.lua)
+    if ZeD.NearbyLoot and ZeD.NearbyLoot.spread(items) then return ZeD.NearbyLoot.take(playerObj, items, dest) end
     local src = items[1]:getContainer()
     if src and src ~= dest and not isFloor(src) and not luautils.walkToContainer(src, playerObj:getPlayerNum()) then return false end
     if #items == 1 and isForceDropHeavyItem and isForceDropHeavyItem(items[1]) then
@@ -768,6 +770,8 @@ end
 --- and the controller's X on a container's button take from. (KISS #18)
 function CT.lootAll(playerObj, src, d)
     if not (playerObj and src and d) then return end
+    -- (the one list: every place in reach in turn; NearbyLoot.lua)
+    if ZeD.NearbyLoot and ZeD.NearbyLoot.isProxy(src) then ZeD.NearbyLoot.takeAll(playerObj, src, d); return end
     local pn = playerObj:getPlayerNum()
     if not isFloor(src) and not luautils.walkToContainer(src, pn) then return end
     local items, heavy, n = takeAllItems(playerObj, src)
@@ -841,6 +845,26 @@ local function buildWorld(content)
     local pn = playerObj:getPlayerNum()
     local inv = content._inventory
     local dest = otherInventory(content)
+    -- (the one list, everything in reach: Take all, or with rows marked Take; each walks to every place in turn.
+    -- No container buttons: it is no one container. NearbyLoot.lua)
+    if ZeD.NearbyLoot and ZeD.NearbyLoot.isProxy(inv) then
+        local marked = markedOf(content)
+        local cc = content._cc
+        local any = not inv:isEmptyOrUnwanted(playerObj)
+        if cc then cc.lootEnabled = any end
+        if marked then
+            return { { id = "take", label = ZeD.tr("UI_ZeD_Controls_TakeMarked"), enabled = true, marks = markedSet(marked),
+                icon = "tray_in", hint = ZeD.tr("UI_ZeD_Controls_HintTakeMarked", #marked),
+                run = function(ct)
+                    local items = markedOf(ct)
+                    if not items then return end
+                    ZeD.InventoryRenderer.padClearMarksOf(ct)
+                    ZeD.NearbyLoot.take(playerObj, items, otherInventory(ct))
+                end } }, {}
+        end
+        return { { id = "take", label = CT.lootAllLabel(), enabled = any, hint = CT.lootAllLabel(),
+            run = function(ct) CT.lootAll(playerObj, ct._inventory, otherInventory(ct)) end } }, {}
+    end
     local onFloor = isFloor(inv)
     local moves = {}
     local marked = markedOf(content)

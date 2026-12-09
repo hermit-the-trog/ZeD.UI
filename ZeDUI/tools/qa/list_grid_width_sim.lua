@@ -327,7 +327,7 @@ check("COLUMNS one fit for every list (no forced name and weight in a column amo
     IR:find("local wtColW   = self._compactMode and colWData.wtC or colWData.wt", 1, true) ~= nil
     and not IR:find("-- Force compact in multi-column: NAME + WT only", 1, true)
     and IR:find("showCond, showCat = fitColumns(colW - nameX - wtD - padX - scrollW - MIN_NAME, catColW, condColW,", 1, true) ~= nil)
-check("COLUMNS headings only for shown columns", IR:find("if showCat then\n        colDefs[#colDefs + 1] = {ZeD.tr(\"UI_ZeD_Inv_ColCat\")", 1, true) ~= nil
+check("COLUMNS headings only for shown columns", IR:find("if showCat then\n        colDefs[#colDefs + 1] = {ZeD.tr(self._nearby and \"UI_ZeD_Nearby_From\" or \"UI_ZeD_Inv_ColCat\")", 1, true) ~= nil
     and IR:find("if showCond then\n        -- (left, as Name", 1, true) ~= nil)
 
 -- ---------------------------------------------------------------------------

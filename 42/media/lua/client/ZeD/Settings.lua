@@ -261,6 +261,12 @@ local invView = opts:addComboBox("inventoryView", ZeD.tr("UI_ZeD_Settings_Invent
 invView:addItem(ZeD.tr("UI_ZeD_Settings_ViewList"), true)   -- default: the list
 invView:addItem(ZeD.tr("UI_ZeD_Settings_ViewGrid"), false)
 ZeD.Settings.inventoryViewOption = invView
+-- Nearby loot in the World window: a column per container picked (the default, as before), or One list, everything in
+-- reach together under a round box at the top of the container strip (NearbyLoot.lua; the director, Dec 8 2026).
+local nearbyLoot = opts:addComboBox("nearbyLoot", ZeD.tr("UI_ZeD_Settings_NearbyLoot"), ZeD.tr("UI_ZeD_Settings_NearbyLootTip"))
+nearbyLoot:addItem(ZeD.tr("UI_ZeD_Settings_NearbyCols"), true)   -- default: columns
+nearbyLoot:addItem(ZeD.tr("UI_ZeD_Settings_NearbyList"), false)
+ZeD.Settings.nearbyLootOption = nearbyLoot
 -- The right-click menu: the strip of icons, or a list of words (ZeD_ContextList).
 local ctxStyle = opts:addComboBox("contextStyle", ZeD.tr("UI_ZeD_Settings_ContextMenu"),
     ZeD.tr("UI_ZeD_Settings_ContextMenuTip"))
@@ -946,7 +952,7 @@ do
         statusColors = "UI_ZeD_Settings_StatusColors",
         moodlePlace = "UI_ZeD_Settings_Moodles", equipView = "UI_ZeD_Settings_EquipView",
         inventoryView = "UI_ZeD_Settings_Inventory", contextStyle = "UI_ZeD_Settings_ContextMenu",
-        menuGuess = "UI_ZeD_Settings_MenuGuess",
+        menuGuess = "UI_ZeD_Settings_MenuGuess", nearbyLoot = "UI_ZeD_Settings_NearbyLoot",
         wornInList = "UI_ZeD_Settings_WornList",
         listColCat = "UI_ZeD_Inv_ColCat", listColCond = "UI_ZeD_Inv_ColCond", listColWt = "UI_ZeD_Inv_ColWt",
         watchPlace = "UI_ZeD_Settings_Watch", actionBar = "UI_ZeD_Settings_ActionBar",

@@ -56,6 +56,8 @@ ISPanel = { derive = function() return setmetatable({}, { __index = stub }) end 
 local okL, errL = pcall(assert(loadfile(CLIENT .. "InventoryRenderer.lua")))
 check("InventoryRenderer.lua loads on the stubs", okL, errL)
 rawset(ZeD, "GridLayout", {}); rawset(ZeD, "ItemRules", {})
+    -- (Dec 8 2026: Nearby loot off, the one list's questions answer no)
+    rawset(ZeD, "NearbyLoot", { isProxy = function() return false end, spread = function() return false end })
 check("GridLayout.lua loads", (pcall(assert(loadfile(CLIENT .. "GridLayout.lua")))))
 check("ItemRules.lua loads", (pcall(assert(loadfile(CLIENT .. "ItemRules.lua")))))
 local IR = ZeD.InventoryRenderer

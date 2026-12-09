@@ -442,6 +442,7 @@ end
 
 -- a container's own choice (its view button), else the ZeD option "Inventory"
 function ZeD.InventoryRenderer.isGridKey(key, playerObj)
+    if key == "type:zednearby" then return false end   -- (the one list is a list: its From column says where; NearbyLoot.lua)
     local s = key and gridStore(playerObj)
     if s and s[key] ~= nil then return s[key] == true end
     local o = ZeD.Settings and ZeD.Settings.inventoryViewOption
@@ -643,6 +644,13 @@ function ZeD.InventoryRenderer.lootAllOf(content, key)
     if isGamePaused() then return end
     -- (Nov 22 2026, "Number 1": into the bag on show, where the band's Loot all put them; it is the only one now)
     ZeD.ContainerControls.lootAllFrom(po, src, ZeD.ContainerControls.otherInventory(content))
+end
+
+-- A row's Category cell: its category, or in the World window's one list where it is (the From column: a place's
+-- name, or "2 places" for a stack from two; NearbyLoot.lua). stack: the row's closed stack, if it heads one.
+function ZeD.InventoryRenderer.catCell(content, item, stack)
+    if content._nearby then return ZeD.NearbyLoot.fromLabel(content._nearby, item, stack) or "" end
+    return ZeD.InventoryRenderer.catLabel(content._catOf[item] or ZeD.InventoryRenderer.catKey(item))
 end
 
 -- Double-click a row: vanilla's quick use. In your main inventory the item's
@@ -1211,7 +1219,11 @@ function ZeD.InventoryRenderer.quickUse(item, playerNum, rows, wear)   -- rows: 
         ISInventoryPaneContextMenu.equipHeavyItem(playerObj, item)
     elseif not (item:isHumanCorpse() and playerObj:getVehicle()) then
         local floor = src:getType() == "floor"
-        if floor or luautils.walkToContainer(src, playerNum) then
+        if rows and ZeD.NearbyLoot and ZeD.NearbyLoot.spread(rows) then
+            -- (a stack of the one list from several places: each place in turn, NearbyLoot.lua)
+            ZeD.NearbyLoot.take(playerObj, rows, dest)
+            if not wear and ZeD.SmartAttach then ZeD.SmartAttach.after(playerObj, rows) end
+        elseif floor or luautils.walkToContainer(src, playerNum) then
             ZeD.ContainerControls.moveItems(playerObj, rows or { item }, dest)
             if not wear and ZeD.SmartAttach then ZeD.SmartAttach.after(playerObj, rows or { item }) end   -- (smart attach, the director, Nov 24 2026)
             if wear then
@@ -3089,7 +3101,7 @@ local function renderItemList(self)
     -- Z wheel, ZeD setup): an unticked one takes no room and never shows; a ticked one folds by width as below.
     -- (fields, not locals: this function is near Kahlua's 200-local limit)
     if ZeD.Settings and ZeD.Settings.listCol then
-        self._catOff = not ZeD.Settings.listCol("cat")
+        self._catOff = not ZeD.Settings.listCol("cat") and not self._nearby   -- (the one list's From always shows)
         self._condOff = not ZeD.Settings.listCol("cond")
         self._wtOff = not ZeD.Settings.listCol("wt")
     else
@@ -3288,7 +3300,7 @@ local function renderItemList(self)
         {ZeD.tr("UI_ZeD_Inv_ColName"), "name", nameX, 0, catX},
     }
     if showCat then
-        colDefs[#colDefs + 1] = {ZeD.tr("UI_ZeD_Inv_ColCat"),  "cat",  catX + padX,  catX,   catColW}
+        colDefs[#colDefs + 1] = {ZeD.tr(self._nearby and "UI_ZeD_Nearby_From" or "UI_ZeD_Inv_ColCat"),  "cat",  catX + padX,  catX,   catColW}
     end
     if showCond then
         -- (left, as Name and Category: only Weight, a number, sits at the right, over its values' right edge, the
@@ -3511,7 +3523,7 @@ local function renderItemList(self)
                 local hc = htc or T.toneNorm
                 dT(hname, nameX + tri + T.px(6), y + math.floor((rowH - bodyFH) / 2), hc.r, hc.g, hc.b, hc.a or 1, T.fontF2)
                 if showCat and not hspill then
-                    local hcat = truncateText(ZeD.InventoryRenderer.catLabel(self._catOf[hs.rep] or ZeD.InventoryRenderer.catKey(hs.rep)),
+                    local hcat = truncateText(ZeD.InventoryRenderer.catCell(self, hs.rep, hs),
                         T.fontF1, catColW - padX * 2)
                     local cc = htc or T.toneHi
                     dT(hcat, catX + padX, y + math.floor((rowH - secFH) / 2), cc.r, cc.g, cc.b, cc.a, T.fontF1)
@@ -3655,7 +3667,7 @@ local function renderItemList(self)
             -- the name with its freshness, the condition and the weight; QA's visual noise audit 35, Nov 20 2026)
             local moving = queueMark(self, item, catX + padX, secTextY, catColW - padX * 2, xOff, y, scrollX, rowH)
             if not moving and not isChild then
-                local catLabel = truncateText(ZeD.InventoryRenderer.catLabel(self._catOf[item] or ZeD.InventoryRenderer.catKey(item)), T.fontF1,
+                local catLabel = truncateText(ZeD.InventoryRenderer.catCell(self, item, stackInfo), T.fontF1,
                     catColW - padX * 2 + (condFree and condColW or 0))
                 local cc = focusTxt or T.toneHi
                 dT(catLabel, catX + padX, secTextY, cc.r, cc.g, cc.b, cc.a, T.fontF1)
@@ -4488,6 +4500,16 @@ local function handleDrop(content, items, srcInventory)
         end
     end
 
+    -- (the one list is no container: a drop on it, its round box or its title goes into the container the player
+    -- faces, else the first in reach, else the floor; NearbyLoot.lua)
+    if ZeD.NearbyLoot and ZeD.NearbyLoot.isProxy(destContainer) then
+        if ZeD.NearbyLoot.isProxy(srcContainer) then return end   -- (the one list onto itself)
+        destContainer = ZeD.NearbyLoot.dropDest(playerObj)
+        if not destContainer then return end
+    end
+    -- (out of the one list: each thing from its own place, the floor's off the floor)
+    local fromNearby = ZeD.NearbyLoot ~= nil and ZeD.NearbyLoot.isProxy(srcContainer)
+
     local srcIsFloor  = srcContainer ~= nil and srcContainer:getType() == "floor"
     local destIsFloor = destContainer ~= nil and destContainer:getType() == "floor"
 
@@ -4515,8 +4537,14 @@ local function handleDrop(content, items, srcInventory)
 
     for _, item in ipairs(items) do
         local cur = item:getContainer()
+        if fromNearby and cur and cur ~= destContainer then
+            srcContainer = cur
+            srcIsFloor = cur:getType() == "floor"
+        end
         if not (cur == srcContainer or (srcIsFloor and cur ~= nil and cur:getType() == "floor")) then
             -- Item moved/gone, skip
+        elseif destIsFloor and srcIsFloor then
+            -- (from the one list's floor onto the floor: it is there already)
         elseif destIsFloor or not destContainer then
             -- To the floor: vanilla's drop action
             if not item:isFavorite() then
@@ -4577,6 +4605,10 @@ function ZeD.InventoryRenderer.dragNoRoom(pn)
         local srcWin = (charWin and charWin._contentPanel == content and charWin)
             or (worldWin and worldWin._contentPanel == content and worldWin) or nil
         dest = titleBarDropTarget(charWin, srcWin) or titleBarDropTarget(worldWin, srcWin)
+    end
+    if ZeD.NearbyLoot and ZeD.NearbyLoot.isProxy(dest) then
+        if ZeD.NearbyLoot.isProxy(src) then return false end
+        dest = ZeD.NearbyLoot.dropDest(playerObj)
     end
     -- nothing under the pointer, the same container, or the floor: no weight limit to read here
     if not dest or dest == src or dest:getType() == "floor" then return false end
