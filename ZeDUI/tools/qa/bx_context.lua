@@ -1962,7 +1962,9 @@ step(2, function()
     S.dg = nil
 end)
 
--- ===================================================================== 10. walking away closes the menu
+-- ===================================================================== 10. walking away: a mouse menu stays, a pad menu closes
+-- (punch 306c, Dec 9 2026: a mouse menu stays up while the player walks, as the game's own; walking off closes only a
+-- menu the pad is working, punch list 220's rule. Here the menu is a mouse one: it must stay. p306_check.lua has the pad's.)
 step(3, function()
     local T = S.T.ground
     S.wo = false
@@ -1978,9 +1980,9 @@ waitFor(1, 90, function() return not S.wo or H.opened() end, function()
     if not S.woM then S.wo = false; Q.skip("walking away closes the menu", "no menu opened on the ground"); return end
     H.stand(S.home.x - 1.5, S.home.y - 1.9)   -- (2.4 squares off: more than the two the menu allows)
 end)
-waitFor(1, 90, function() return not S.wo or H.menu() == nil end, function(ok)
+waitFor(1, 30, function() return not S.wo or H.menu() == nil end, function(gone)
     if not S.wo then return end
-    Q.check(ok and S.woM._ctx.open == false, "walk off: the menu closes once the character is more than two squares from where it opened")
+    Q.check(not gone and S.woM._ctx.open == true, "walk off: a mouse menu stays up 2.4 squares from where it opened (punch 306c; the pad's closes)")
     H.stand(S.home.x, S.home.y)
     H.closeMenu()
     S.wo = false
