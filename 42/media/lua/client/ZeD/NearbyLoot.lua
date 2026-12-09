@@ -218,6 +218,8 @@ function N.entry(win)
     e.inventory = p
     local n = #p._srcs
     e.name = ZeD.tr(n == 1 and "UI_ZeD_Nearby_HeadOne" or "UI_ZeD_Nearby_HeadMany", n)
+    -- (the heading's shorter name, where "Nearby: 192 places" would be cut short on a small screen: QA, punch list 305)
+    e.short = n > 1 and ZeD.tr("UI_ZeD_Nearby_Places", n) or nil
     e.texture = N.texture()
     return e
 end

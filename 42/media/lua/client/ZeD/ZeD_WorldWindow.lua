@@ -5488,6 +5488,7 @@ function ZeD_WorldWindow.toggle(playerNum)
 
                 self._containerInfo = {
                     name    = cnt.name,
+                    short   = cnt.short,   -- (Nearby loot's "192 places", where the name won't fit)
                     texture = not cnt.isFloor and cnt.texture or nil,
                     stats   = (cnt.isFloor or cnt.isNearby) and "" or ZeD.ContainerGates.status(cInv, win._playerObj) or ZeD.Atoms.loadText(cWeight, cMax),
                     -- (QA's visual noise audit 2, Nov 20 2026: an empty list says "Nothing here." alone, no "0 items")

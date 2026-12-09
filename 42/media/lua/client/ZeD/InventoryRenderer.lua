@@ -2142,6 +2142,14 @@ end
 -- (Kept out of renderItemList: in -debug the game's compiler keeps every
 -- local a function declares, block or not, and stops at 200; renderItemList
 -- runs close to that limit.)
+-- The heading's name in maxW: the name, or where it would be cut short and the place has a shorter one (ci.short,
+-- Nearby loot's "192 places": its round box and the title say Nearby, punch list 305), that one; cut short last.
+function ZeD.InventoryRenderer.headName(ci, maxW)
+    local f4, name = ZeD.T.fontF4, ci.name or ""
+    if ci.short and ZeD.TM:MeasureStringX(f4, name) > maxW then name = ci.short end
+    return ZeD.Atoms.truncateText(name, f4, maxW)
+end
+
 local function drawColumnHeading(self, GV, xOff, colW, barH, hdrY, padX, secFH, f5FH)
     local ci = self._containerInfo
     if not ci then return end
@@ -2178,7 +2186,7 @@ local function drawColumnHeading(self, GV, xOff, colW, barH, hdrY, padX, secFH, 
         end
         local maxNameW = colW - togW - cx - padX   -- (ends a pad short of the buttons)
         if maxNameW > 0 then
-            local name = ZeD.Atoms.truncateText(ci.name or "", T.fontF4, maxNameW)
+            local name = ZeD.InventoryRenderer.headName(ci, maxNameW)
             self:drawText(name, xOff + cx, topY, ntc.r, ntc.g, ntc.b, ntc.a, T.fontF4)
         end
         -- the weight, then the count on the same baseline when it fits (the weight alone when not)
@@ -2233,7 +2241,7 @@ local function drawColumnHeading(self, GV, xOff, colW, barH, hdrY, padX, secFH, 
     end
     local maxNameW = stackR - stackW - cx - padX
     if maxNameW > 0 then
-        local name = ZeD.Atoms.truncateText(ci.name or "", T.fontF4, maxNameW)
+        local name = ZeD.InventoryRenderer.headName(ci, maxNameW)
         self:drawText(name, xOff + cx, nameY, ntc.r, ntc.g, ntc.b, ntc.a, T.fontF4)
     end
 end
