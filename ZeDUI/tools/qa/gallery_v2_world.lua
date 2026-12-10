@@ -135,7 +135,7 @@ local function spinTick(p)
     local sp = W.spin
     if not sp then return end
     if sp.set and p:getDir() ~= sp.set then W.spin = nil; return end   -- the script set a facing of its own
-    if W.t % 4 ~= 0 then return end
+    if W.t % 8 ~= 0 then return end
     sp.i = sp.i + 1
     if sp.i > #DIRS * 2 then
         pcall(function() p:setDir(sp.final) end)
@@ -330,7 +330,7 @@ Events.OnTick.Add(placeWatch)
 
 -- GAL_VANTAGE(onDone): the director, Nov 29: "If you go up onto a rooftop, or the highest vantage point, is the easiest
 -- way to clear the cloud vision." A new world draws every roof and upper floor Jon has not seen as black cloud. This
--- takes him up to the highest floor within 20 squares (a roof or a top storey, up to the 5th level), turns him round
+-- takes him up to the highest floor within 20 squares (a roof or a top storey, up to the 5th level), turns him all the way round
 -- twice there over two seconds, waits three more, and brings him back where he stood, facing as he was; then onDone().
 -- Logged "ZEDQA wld vantage". Scripts call it only where they wait for a place to settle (see gallery_v2_home_*.lua).
 -- the highest free floor in each quarter round (px, py) within r: up to four lookouts, highest first
@@ -383,7 +383,7 @@ local function roomsNear(px, py, r, cap)
                                 for dy = 0, math.max(1, rd:getH()) do
                                     local q = cell:getGridSquare(rd:getX() + ((dx + math.floor(rd:getW() / 2)) % math.max(1, rd:getW())),
                                         rd:getY() + ((dy + math.floor(rd:getH() / 2)) % math.max(1, rd:getH())), z)
-                                    if q and q:getRoom() and q:isFree(false) then spot = { x = q:getX(), y = q:getY(), z = z, per = 36, room = true }; break end
+                                    if q and q:getRoom() and q:isFree(false) then spot = { x = q:getX(), y = q:getY(), z = z, per = 116, room = true }; break end
                                 end
                             end
                             if spot then out[#out + 1] = spot end
@@ -400,24 +400,24 @@ function GAL_VANTAGE(onDone)
     if not p or V then if onDone then onDone() end; return end
     local px, py = math.floor(p:getX()), math.floor(p:getY())
     local spots = {}
-    for _, s in ipairs(lookouts(px, py, 30)) do s.per = 100; spots[#spots + 1] = s end
+    for _, s in ipairs(lookouts(px, py, 30)) do s.per = 116; spots[#spots + 1] = s end
     local nRoof = #spots
     local rooms = {}
     pcall(function() rooms = roomsNear(px, py, 30, 110) end)   -- (every floor; a main street block has more than 60 rooms)
     for _, s in ipairs(rooms) do spots[#spots + 1] = s end
-    if nRoof == 0 then
-        -- no roof or upper floor near (a one-storey place): a ring of ground spots round him too, 10 and 18 squares out
+    do
+        -- a ring of ground spots round him too, 10 and 18 squares out (Dec 10 2026: always, not only where there is no roof)
         for _, r in ipairs({ 10, 18 }) do
             for k = 0, 7 do
                 local a = k * math.pi / 4
                 local x, y = math.floor(px + r * math.cos(a) + 0.5), math.floor(py + r * math.sin(a) + 0.5)
                 local sq = getCell():getGridSquare(x, y, 0)
-                if sq and sq:isFree(false) then spots[#spots + 1] = { x = x, y = y, z = 0, per = 36 } end
+                if sq and sq:isFree(false) then spots[#spots + 1] = { x = x, y = y, z = 0, per = 116 } end
             end
         end
     end
     -- and last, a full 720 on his own spot
-    spots[#spots + 1] = { x = px, y = py, z = math.floor(p:getZ()), per = 40, home = true }
+    spots[#spots + 1] = { x = px, y = py, z = math.floor(p:getZ()), per = 260, home = true }
     V = { back = { x = p:getX(), y = p:getY(), z = p:getZ(), dir = p:getDir() }, done = onDone, spots = spots, k = 0, st = 0, at = nil }
     say(string.format("look round from %d,%d: %d lookouts up high, %d rooms, %d spots in all", px, py, nRoof, #rooms, #spots))
     local vt
@@ -458,8 +458,10 @@ function GAL_VANTAGE(onDone)
             return
         end
         V.st = V.st + 1
-        -- two full turns: a facing every 2 frames for rooms and the ground (32 frames), every 4 up high (64)
-        local step = (V.at.per >= 100) and 4 or 2
+        -- two full turns
+        -- (Dec 10 2026, the director: "you are only doing like maybe a quarter turn") a facing changed every 2 to 4 frames
+        -- is faster than his body turns, so his sight never went all the way round: 7 frames a facing, 16 on his own spot
+        local step = V.at.home and 16 or 7
         if V.st % step == 0 and V.st <= step * 16 then
             pcall(function() pl:setDir(IsoDirections[DIRS[((V.st / step - 1) % #DIRS) + 1]]) end)
         end
