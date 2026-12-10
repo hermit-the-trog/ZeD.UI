@@ -1,0 +1,4 @@
+# ZeDUI/tools/qa/zedqa_lo_rc3.txt  (Dec 10 2026, QA): Loadouts on 42.23 RC3 (RC4 by the time it ran) (zedqa_addons_rc3_run.ps1)
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zedqa_lo_rc3.lua | lorc3 | timeout=300
