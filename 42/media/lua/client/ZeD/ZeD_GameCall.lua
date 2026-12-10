@@ -56,7 +56,9 @@ local function finish(b, done, s)
     -- disabled button), its update put back to the class's by a plain assignment, then taken off the list.)
     b.enable = false
     b.update = idle
-    local gone = not pcall(function() return ZeD.GameCall == GC end) or ZeD == nil or ZeD.GameCall ~= GC
+    -- (only reads here: a missing global reads as nil, and the debug game prints even a caught error's stack)
+    local z = ZeD
+    local gone = (z == nil) or (z.GameCall ~= GC)
     if gone then return end   -- (the game reloaded its Lua: the old list and the old screens went with it)
     pcall(function() b:removeFromUIManager() end)
     if done then
