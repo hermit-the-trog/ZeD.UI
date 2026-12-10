@@ -19,6 +19,7 @@
 --     ZeD.ItemCard.addMark           a mark on the item card's mark strip
 --     ZeD.ItemCard.addSection        a section in the item card's body
 --     ZeD.ItemCard.addGen            a value the card's model is rebuilt on
+--     ZeD.ItemFactsPanel.addSource   rows in an item's facts panel (1.1, Dec 10 2026)
 --     ZeD.Options.addGroup / addRows / joinPreset   (shared/ZeD/AddonOptions.lua)
 --     ZeD.PxIcon.addWarm / addMark   pixel icons warmed early, an icon's mark color
 --     ZeD.ActionBar.addLine          a job's step in the thought bubble over the head
