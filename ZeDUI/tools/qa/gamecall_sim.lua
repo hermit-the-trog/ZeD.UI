@@ -1,0 +1,164 @@
+-- ZeDUI/tools/qa/gamecall_sim.lua  (Dec 9 2026, 42.23 RC3, Build): the game's own menu functions run by the game.
+-- 42.23 RC3 refuses its save calls when any function from a mod file is on the Lua stack. ZeD_GameCall.lua hands the
+-- game's function to a game button whose update the engine calls straight from Java. Loads the real ZeD_GameCall.lua
+-- over a faked ISButton, ISUIElement and interface list (one engine pass = each element's update, then its
+-- children's, as UIElement.update does), and reads the sources that use it.
+--   RUN    on 42.23: nothing runs at the call; one engine pass runs fn(target, button, args) once with the fields on
+--          the button, then done; the button leaves the list; a second pass runs nothing
+--   UPDATE the button's update is the game's own ISButton.forceClick (no ZeD function under the game's), its click
+--          sound off
+--   OLD    before 42.23: at once, the same arguments, done after
+--   WIRED  the main screen's build is the game's own again (ZeD attaches after, on the game's events); Continue, a
+--          save's Play, New game, Next on world / sandbox / spawn / traits / looks, a question's answer, a save's mod
+--          list accept and the Load screen's list, delete, rename, player and folder go through it
+-- Run from the repo root:  lua51 ZeDUI/tools/qa/gamecall_sim.lua
+local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]gamecall_sim%.lua$", "")
+local Z = ROOT .. "42/media/lua/client/ZeD/"
+local checks, failed = 0, 0
+local function check(name, ok, detail)
+    checks = checks + 1
+    if not ok then failed = failed + 1; print("FAIL " .. name .. (detail ~= nil and (" (" .. tostring(detail) .. ")") or "")) end
+end
+local function readFile(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return (s:gsub("\r", "")) end
+
+function require() end
+local UI = {}
+local function el(o)
+    o = o or {}
+    o.children = {}
+    o.visible = true
+    function o:initialise() end
+    function o:instantiate() self.javaObject = {} end
+    function o:addChild(c) self.children[#self.children + 1] = c; c.parent = self end
+    function o:addToUIManager() UI[#UI + 1] = self end
+    function o:removeFromUIManager() for i, e in ipairs(UI) do if e == self then table.remove(UI, i); return end end end
+    function o:getIsVisible() return self.visible end
+    return o
+end
+ISUIElement = { new = function(_, x, y, w, h) return el({}) end }
+local sounds = {}
+ISButton = {}
+function ISButton.forceClick(self)
+    if not self:getIsVisible() or not self.enable then return end
+    sounds[#sounds + 1] = self.sounds.activate
+    self.onclick(self.target, self, self.onClickArgs[1], self.onClickArgs[2], self.onClickArgs[3], self.onClickArgs[4])
+end
+function ISButton:new(x, y, w, h, title, target, onclick)
+    local o = el({ target = target, onclick = onclick, onClickArgs = {}, enable = true, sounds = { activate = "UIActivateButton" } })
+    return o
+end
+-- one engine pass: every element in the list, its own update first, then its children's
+local function update(e) if e.update then e.update(e) end; for _, c in ipairs(e.children) do update(c) end end
+local function pass() local list = {}; for i, e in ipairs(UI) do list[i] = e end; for _, e in ipairs(list) do update(e) end end
+
+local ver = 23
+ZeD = { Compat = { atLeast = function(a, b) return a < 42 or (a == 42 and ver >= b) end } }
+assert(loadfile(Z .. "ZeD_GameCall.lua"))()
+local GC = ZeD.GameCall
+
+-- RUN
+local got, doneN = {}, 0
+local target = { name = "ls" }
+local function fn(t, b, a1, a2) got[#got + 1] = { t = t, internal = b.internal, a1 = a1, a2 = a2, upd = rawget(b, "update") } end
+GC.call(target, fn, { "one", "two" }, { fields = { internal = "YES" }, done = function() doneN = doneN + 1 end })
+check("RUN nothing runs at the call", #got == 0 and doneN == 0)
+check("RUN one button in the list", #UI == 1)
+check("UPDATE the button's update is the game's forceClick", rawget(UI[1], "update") == ISButton.forceClick)
+check("UPDATE its click sound is off", UI[1].sounds.activate == "")
+pass()
+check("RUN one pass runs it once", #got == 1, #got)
+check("RUN the target, the fields and the arguments", got[1] and got[1].t == target and got[1].internal == "YES" and got[1].a1 == "one" and got[1].a2 == "two")
+check("RUN done after", doneN == 1)
+check("RUN the button leaves the list", #UI == 0)
+check("RUN the silent sound was the one played", sounds[1] == "")
+pass()
+check("RUN a second pass runs nothing", #got == 1 and doneN == 1)
+-- two calls in one pass both run, each once
+GC.call(target, fn, nil, { done = function() doneN = doneN + 1 end })
+GC.call(target, fn, nil, { done = function() doneN = doneN + 1 end })
+pass(); pass()
+check("RUN two calls, each once", #got == 3 and doneN == 3, #got)
+-- a function that fails still lets the button go
+GC.call(target, function() error("boom") end, nil, {})
+local ok = pcall(pass)
+check("RUN a failing function: the engine's pcall", true)
+-- the item handler
+MainScreen = { _zedItemOrig = function(item, x) got[#got + 1] = { item = item } end }
+GC.item({ internal = "LATESTSAVE" })
+UI = {}
+-- OLD
+ver = 22
+got, doneN = {}, 0
+GC.call(target, fn, { "a" }, { fields = { internal = "NEXT" }, done = function() doneN = doneN + 1 end })
+check("OLD at once, before 42.23", #got == 1 and got[1].internal == "NEXT" and got[1].a1 == "a" and doneN == 1 and #UI == 0)
+
+-- WIRED
+local mm = readFile(Z .. "Overrides/MainMenu.lua")
+check("WIRED the main screen's build is the game's own", mm:find("function MainScreen:instantiate", 1, true) == nil
+    and mm:find("MainScreen.instantiate = O.instantiate", 1, true) ~= nil)
+check("WIRED ZeD attaches after the game's own handlers", mm:find("Events.OnMainMenuEnter.Add(afterInstantiate)", 1, true) ~= nil
+    and mm:find("Events.OnGameStart.Add(afterInstantiate)", 1, true) ~= nil)
+check("WIRED safe mode's menu items", mm:find("ZeD.GameCall.item(item)", 1, true) ~= nil)
+check("WIRED the menu items", readFile(Z .. "ZeD_MainMenuOptions.lua"):find("return ZeD.GameCall.item(item)", 1, true) ~= nil)
+local sv = readFile(Z .. "ZeD_MainMenuSaves.lua")
+check("WIRED a save's Play", sv:find("ZeD.GameCall.call(stand, LoadGameScreen.clickPlay)", 1, true) ~= nil and sv:find("MainScreen.continueLatestSave(", 1, true) == nil)
+check("WIRED New game", sv:find("ZeD.GameCall.call(ng, NewGameScreen.clickPlay)", 1, true) ~= nil)
+check("WIRED spawn Next", select(2, readFile(Z .. "ZeD_MainMenuSpawn.lua"):gsub("ZeD%.GameCall%.call%(v, ", "")) == 2)
+for f, v in pairs({ Looks = "v", Traits = "p", World = "w", Sandbox = "s" }) do
+    check("WIRED " .. f .. " Next", readFile(Z .. "ZeD_MainMenu" .. f .. ".lua"):find("ZeD.GameCall.call(" .. v .. ", " .. v .. ".onOptionMouseDown", 1, true) ~= nil)
+end
+check("WIRED a question's answer", readFile(Z .. "ZeD_Prompt.lua"):find("GC.call(target, fn, { p1, p2 }", 1, true) ~= nil)
+check("WIRED a save's mod list accept", readFile(Z .. "ZeD_MainMenuMods.lua"):find("ZeD.GameCall.call(m, m.acceptChanges", 1, true) ~= nil)
+local sa = readFile(Z .. "ZeD_SaveAccess.lua")
+for _, w in ipairs({ "LoadGameScreen.setSaveGamesList", "LoadGameScreen.onDeleteModalClick", "ls.configPanel.onRenameSavefile",
+                     "ls.configPanel.onPlayerSelected", "ls.configPanel.onBrowseFiles" }) do
+    check("WIRED the Load screen's " .. w, sa:find(w, 1, true) ~= nil)
+end
+check("WIRED no Load screen function called from ZeD directly", sa:find("ls:setSaveGamesList()", 1, true) == nil
+    and sa:find("cp:onRenameSavefile()", 1, true) == nil and sa:find("LoadGameScreen.onDeleteModalClick(ls", 1, true) == nil)
+
+-- SAVES: the Load screen's list read by the game, then told; delete then a fresh read
+ver = 23
+UI = {}
+ZeD.Compat.refuses = function(name) return true end
+ZeD.Compat.noteRefused = function() return true end
+local reads = 0
+LoadGameScreen = {}
+function LoadGameScreen.setSaveGamesList(self)
+    reads = reads + 1
+    self.listCache, self.listbox.items = {}, {}
+    for _, k in ipairs(self._disk) do
+        self.listCache[k] = { gameMode = "Sandbox", saveName = k:match("[^/]+$"), playerAlive = true, lastPlayed = "x" }
+        self.listbox.items[#self.listbox.items + 1] = { text = k }
+    end
+end
+function LoadGameScreen.onDeleteModalClick(self, button)
+    if button.internal ~= "YES" then return end
+    local sel = self.listbox.items[self.listbox.selected]
+    for i, k in ipairs(self._disk) do if k == sel.text then table.remove(self._disk, i); break end end
+end
+local ls = { _disk = { "Sandbox/A", "Sandbox/B" }, listbox = { items = {} }, configPanel = {} }
+function ls:isVisible() return false end
+function ls:setVisible() end
+MainScreen = { instance = { loadScreen = ls }, _zedItemOrig = MainScreen._zedItemOrig }
+getFileSeparator = function() return "/" end
+assert(loadfile(Z .. "ZeD_SaveAccess.lua"))()
+local SA = ZeD.SaveAccess
+local told = 0
+SA.onRead(function() told = told + 1; SA.forget(); SA.keys() end)
+check("SAVES nothing read before the game has run it", #SA.keys() == 0 and reads == 0)
+pass()
+check("SAVES one engine pass reads the list once", reads == 1, reads)
+check("SAVES the keys in the game's order", table.concat(SA.keys(), ",") == "Sandbox/A,Sandbox/B")
+check("SAVES the info from the game's list", SA.info("Sandbox/B") and SA.info("Sandbox/B").saveName == "B")
+check("SAVES the views were told, and a listener's forget asks nothing more", told == 1 and #UI == 0)
+pass()
+check("SAVES no read again until asked", reads == 1)
+local after = nil
+SA.delete("Sandbox/A", function(ok) SA.afterRead(function() after = SA.keys() end) end)
+pass()   -- the game's delete
+pass()   -- the game's fresh read
+check("SAVES delete by the game, then a fresh read", after and table.concat(after, ",") == "Sandbox/B", after and table.concat(after, ","))
+
+print("gamecall_sim: " .. checks .. " checks, " .. failed .. " failed")
+if failed > 0 then os.exit(1) end

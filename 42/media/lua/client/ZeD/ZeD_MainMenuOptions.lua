@@ -38,6 +38,7 @@
 --     checkboxes and pop-up menus, in groups, with a Defaults button
 -- ============================================================================
 
+require "ZeD/ZeD_GameCall"
 require "ZeD/ZeD_MainMenu"
 require "ZeD/ZeD_MainMenuSaves"
 require "ZeD/ZeD_MainMenuOptionGroups"
@@ -2633,7 +2634,8 @@ MainScreen.onMenuItemMouseDownMainMenu = function(item, x, y)
             return
         end
     end
-    return MainScreen._zedItemOrig(item, x, y)
+    -- (Dec 9 2026, 42.23 RC3: run by the game, so the save calls under it are the game's alone; ZeD_GameCall.lua)
+    return ZeD.GameCall.item(item)
 end
 
 -- the wheel goes to whichever list view is up

@@ -25,6 +25,7 @@
 require "OptionScreens/MainScreen"
 require "OptionScreens/LoadGameScreen"
 require "OptionScreens/NewGameScreen"
+require "ZeD/ZeD_GameCall"
 require "ZeD/ZeD_MainMenu"
 require "ZeD/ZeD_MainMenuSaves"
 require "ZeD/ZeD_MainMenuMods"
@@ -184,24 +185,32 @@ end
 
 Safe.register("main menu", { leave = handBack, enter = takeOver })
 
-function MainScreen:instantiate()
-    -- another mod's step in this chain may fail after vanilla's built the screen (seen in
-    -- the wild: the Change Sandbox Options mod reads a quitToDesktop button 42.21 no longer
-    -- makes); its error must not leave the screen without ZeD's desk or pause window
-    local ok, err = pcall(O.instantiate, self)
-    if not ok then print("[ZeD] Main menu: another mod's part of the main screen failed (" .. tostring(err) .. "); ZeD's menu is built anyway") end
+-- (Dec 9 2026, 42.23 RC3: the game refuses getSaveDirectory and the other save calls when a mod's function is
+-- anywhere on the stack, and its MainScreen:instantiate makes them. ZeD no longer stands in for instantiate: the
+-- game's own runs from its own OnMainMenuEnter / OnGameStart handler, and ZeD attaches right after, from handlers
+-- added after the game's (ZeD_GameCall.lua). A ZeD of an older build may have replaced it in this session: put back.)
+if MainScreen.instantiate ~= O.instantiate then MainScreen.instantiate = O.instantiate end
+
+local function afterInstantiate()
+    local self = MainScreen.instance
+    if not self or self._zedAttached then return end
     self._zedBottomX = self.bottomPanel and self.bottomPanel:getX()
     -- vanilla's options screen was just built, and with it the saved options read: Safe mode now
     Safe.reread()
     if Safe.on() then return end
     attachZeD(self)
 end
+MM.afterInstantiate = afterInstantiate
+if Events then
+    if Events.OnMainMenuEnter then Events.OnMainMenuEnter.Add(afterInstantiate) end
+    if Events.OnGameStart then Events.OnGameStart.Add(afterInstantiate) end
+end
 
 -- safe mode: vanilla's OPTIONS and CREDITS items (ZeD_MainMenuOptions.lua turns them into ZeD's)
 if MainScreen.onMenuItemMouseDownMainMenu ~= MainScreen._zedSafeItem then
     MainScreen._zedSafeItemInner = MainScreen.onMenuItemMouseDownMainMenu
     MainScreen._zedSafeItem = function(item, x, y)
-        if Safe.on() and MainScreen._zedItemOrig then return MainScreen._zedItemOrig(item, x, y) end
+        if Safe.on() and MainScreen._zedItemOrig then return ZeD.GameCall.item(item) end   -- (the game's, run by the game)
         return MainScreen._zedSafeItemInner(item, x, y)
     end
     MainScreen.onMenuItemMouseDownMainMenu = MainScreen._zedSafeItem

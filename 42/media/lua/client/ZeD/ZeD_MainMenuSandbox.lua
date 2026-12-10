@@ -29,6 +29,7 @@ require "ZeD/ZeD_MainMenu"
 require "ZeD/ZeD_MainMenuSaves"
 require "ZeD/ZeD_MainMenuOptions"
 require "OptionScreens/SandboxOptions"
+require "ZeD/ZeD_GameCall"
 
 local MM = ZeD.MainMenu
 local U  = MM.U
@@ -257,7 +258,7 @@ function ZeD_MMSandbox:next()
     self:commitCell()
     MM.clickSound()
     MM.toVanilla()
-    s:onOptionMouseDown({ internal = "PLAY" }, 0, 0)
+    ZeD.GameCall.call(s, s.onOptionMouseDown, nil, { fields = { internal = "PLAY" } })   -- (42.23 RC3: run by the game, ZeD_GameCall.lua)
 end
 
 -- BACK: vanilla's (map / spawn lands on the monitor); the values stay for next time

@@ -26,6 +26,7 @@ require "ZeD/ZeD_MainMenu"
 require "ZeD/ZeD_MainMenuSaves"
 require "ZeD/ZeD_MainMenuOptions"
 require "OptionScreens/CharacterCreationMain"
+require "ZeD/ZeD_GameCall"
 
 local MM = ZeD.MainMenu
 local U  = MM.U
@@ -621,7 +622,8 @@ function ZeD_MMLooks:play()
     self:syncNames()
     MM.clickSound()
     MM.toVanilla()
-    v:onOptionMouseDown({ internal = "NEXT" }, 0, 0)
+    -- (42.23 RC3: run by the game, ZeD_GameCall.lua)
+    ZeD.GameCall.call(v, v.onOptionMouseDown, nil, { fields = { internal = "NEXT" } })
 end
 
 function ZeD_MMLooks:back()

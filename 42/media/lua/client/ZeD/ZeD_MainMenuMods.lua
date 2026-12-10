@@ -634,8 +634,21 @@ function ZeD_MMMods:accept()
     local go = self._leaveAfter
     self._leaveAfter = nil
     self._accepting = true
+    -- (Dec 9 2026, 42.23 RC3: a save's own list is written with manipulateSavefile, which the game refuses when
+    -- ZeD's code is on the stack: that accept is run by the game, and the rest follows it; ZeD_GameCall.lua)
+    if m.loadGameFolder and ZeD.GameCall and ZeD.GameCall.needed() then
+        ZeD.GameCall.call(m, m.acceptChanges, nil, { done = function()
+            self._accepting = nil
+            self:afterAccept(m, inst, server, force, go)
+        end })
+        return
+    end
     m:acceptChanges()        -- Load / New Game land back on the monitor through the redirects
     self._accepting = nil
+    self:afterAccept(m, inst, server, force, go)
+end
+
+function ZeD_MMMods:afterAccept(m, inst, server, force, go)
     -- (MM5: the player's own list accepted, nothing waits for a reload any more)
     if not (server or m.isNewGame or m.loadGameFolder) then self._resetPending, self._filesChanged, self._picksRefreshed = nil, nil, nil end
     if force then

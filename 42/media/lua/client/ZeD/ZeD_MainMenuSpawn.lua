@@ -23,6 +23,7 @@
 require "ZeD/ZeD_MainMenu"
 require "ZeD/ZeD_MainMenuSaves"
 require "OptionScreens/MapSpawnSelect"
+require "ZeD/ZeD_GameCall"
 
 local MM = ZeD.MainMenu
 local U  = MM.U
@@ -298,10 +299,10 @@ function ZeD_MMSpawn:next()
             local towns = self:randomTowns(items)
             v.listbox.selected = towns[ZombRand(#towns) + 1]
         end
-        v:clickNext()
+        ZeD.GameCall.call(v, v.clickNext)   -- (42.23 RC3: run by the game, ZeD_GameCall.lua)
         return
     end
-    MapSpawnSelect.clickNext(v)
+    ZeD.GameCall.call(v, MapSpawnSelect.clickNext)   -- (42.23 RC3: run by the game, ZeD_GameCall.lua)
 end
 
 -- BACK: vanilla's clickBack (New Game and Load Game land back on the monitor)

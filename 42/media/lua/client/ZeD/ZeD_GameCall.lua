@@ -1,0 +1,92 @@
+-- ZeD-UI/42/media/lua/client/ZeD/ZeD_GameCall.lua
+-- ============================================================================
+-- THE GAME'S OWN MENU FUNCTIONS, RUN BY THE GAME (Dec 9 2026). Client.
+--
+-- 42.23 RC3 refuses the save calls (getSaveDirectory, getSaveInfo, createWorld,
+-- checkSaveFolderExists, manipulateSavefile, deleteSave and more, 22 in all) when
+-- ANY function from a mod file is anywhere on the Lua stack below the call
+-- (LuaManager.disallowedModFrame walks the whole stack; RC2 looked only at the
+-- nearest function). So the game's own Continue, Load, New game, spawn pick and
+-- character finish all fail when ZeD's code started them, even though the game's
+-- own code makes the call.
+--
+-- The way round: the game itself starts the function, with no Lua under it. Each
+-- interface element's update is called by the engine straight from Java
+-- (UIElement.update, about 10 times a second, hidden or not). A plain game button
+-- is put in the interface list with its update set to the game's own
+-- ISButton.forceClick, its onclick to the game's function and its target and
+-- arguments to what ZeD would have passed: the engine runs forceClick, forceClick
+-- runs the function, and the stack holds only the game's own code. A child of the
+-- button, updated right after it in the same pass, takes the button away again and
+-- calls back, so each call runs once. The button's click sound is turned off (an
+-- empty name, which the game's sound call skips).
+--
+--   GC.call(target, fn, args, opts)
+--       runs fn(target, button, args[1] .. args[4]) by the game. opts.fields go onto the
+--       button (it is the second argument: internal = "NEXT" for an onOptionMouseDown,
+--       "YES" for a question's answer). opts.done() runs after. Before 42.23 the call
+--       is made at once, the same way.
+-- ============================================================================
+require "ISUI/ISUIElement"
+require "ISUI/ISButton"
+
+ZeD = ZeD or {}
+ZeD.GameCall = ZeD.GameCall or {}
+local GC = ZeD.GameCall
+
+-- the game's own click, kept before anything can wrap it
+GC._force = GC._force or (ISButton and ISButton.forceClick)
+
+--- True where the game refuses its save calls to anything a mod started (42.23 and later).
+function GC.needed()
+    return ZeD.Compat and ZeD.Compat.atLeast and ZeD.Compat.atLeast(42, 23) or false
+end
+
+local function finish(b, done)
+    if b._zedGcDone then return end
+    b._zedGcDone = true
+    rawset(b, "update", nil)
+    pcall(function() b:removeFromUIManager() end)
+    if done then
+        local ok, err = pcall(done)
+        if not ok then print("[ZeD] GameCall: after the game's call: " .. tostring(err)) end
+    end
+end
+
+function GC.call(target, fn, args, opts)
+    if type(fn) ~= "function" then return false end
+    args, opts = args or {}, opts or {}
+    if not (GC.needed() and GC._force and ISButton and ISUIElement) then
+        local b = {}
+        for k, v in pairs(opts.fields or {}) do b[k] = v end
+        local ok, err = pcall(fn, target, b, args[1], args[2], args[3], args[4])
+        if not ok then print("[ZeD] GameCall: " .. tostring(err)) end
+        if opts.done then pcall(opts.done) end
+        return ok
+    end
+    local b = ISButton:new(-100, -100, 0, 0, "", target, fn)
+    b:initialise()
+    b:instantiate()
+    b.sounds = { activate = "" }
+    b.onClickArgs = { args[1], args[2], args[3], args[4] }
+    for k, v in pairs(opts.fields or {}) do b[k] = v end
+    b.update = GC._force
+    local s = ISUIElement:new(0, 0, 0, 0)
+    s:initialise()
+    s:instantiate()
+    s.update = function() finish(b, opts.done) end
+    b:addChild(s)
+    b:addToUIManager()
+    return true
+end
+
+--- The game's own main menu item handler (MainScreen.onMenuItemMouseDownMainMenu as the game made it, kept by
+--- ZeD_MainMenuOptions.lua before ZeD stands in front of it), run by the game: Continue, Load and the rest reach
+--- the save calls.
+function GC.item(item)
+    local fn = MainScreen and MainScreen._zedItemOrig
+    if type(fn) ~= "function" then return false end
+    return GC.call(item, fn)
+end
+
+print("[ZeD] GameCall: loaded")

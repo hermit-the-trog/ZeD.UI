@@ -26,6 +26,8 @@
 
 require "ZeD/ZeD_MainMenu"
 require "ZeD/ZeD_SaveAccess"
+require "ZeD/ZeD_GameCall"
+require "OptionScreens/LoadGameScreen"
 require "ISUI/ISTextEntryBox"
 
 local MM = ZeD.MainMenu
@@ -351,7 +353,11 @@ function ZeD_MMLoad:play()
     local s = self:selected()
     if not s or self:whyNot(s) then return end
     if self.find:isFocused() then self.find:unfocus() end
-    MainScreen.continueLatestSave(s.mode, s.saveName)   -- vanilla's LoadGameScreen:clickPlay
+    -- vanilla's LoadGameScreen:clickPlay, on a stand-in for its list holding this save, run by the game (42.23 RC3:
+    -- the save calls under it are refused when ZeD's code is on the stack; ZeD_GameCall.lua)
+    local stand = { listbox = { items = { { item = { gameMode = s.mode, saveName = s.saveName } } }, selected = 1 },
+                    setVisible = function() end }
+    ZeD.GameCall.call(stand, LoadGameScreen.clickPlay)
 end
 
 function ZeD_MMLoad:askDelete()
@@ -370,8 +376,14 @@ end
 function ZeD_MMLoad:delete()
     local s = self:deleteTarget()   -- (never the save picked since: a fold or a Find can move the pick) (QA B6-1)
     if not s then return end
-    ZeD.SaveAccess.delete(s.key)
     self:setConfirm(false)
+    -- (42.23 RC3: the game deletes it a moment later, then reads its list again: ZeD_SaveAccess)
+    ZeD.SaveAccess.delete(s.key, function()
+        ZeD.SaveAccess.afterRead(function() self:afterDelete() end)
+    end)
+end
+
+function ZeD_MMLoad:afterDelete()
     -- vanilla keeps the main menu's Continue and Load in step with what is left
     local m = ms()
     if m then
@@ -431,13 +443,18 @@ function ZeD_MMLoad:rename()
     local text = self.renameEntry:getText()
     if not self:renameValid(text) then return end
     local wasLatest = (MainScreen.latestSaveWorld == s.saveName and MainScreen.latestSaveGameMode == s.mode)
-    if ZeD.SaveAccess.rename(s.key, saveInfoOf(s), text) then
-        self.sel = s.mode .. getFileSeparator() .. text
-        if wasLatest and ms() then ms():getLatestSave(); MM.refresh() end
-    end
     self:setConfirm(false)
-    self:readSaves()
-    self:filter()
+    -- (42.23 RC3: the game renames it a moment later: ZeD_SaveAccess)
+    ZeD.SaveAccess.rename(s.key, saveInfoOf(s), text, function(ok)
+        ZeD.SaveAccess.afterRead(function()
+            if ok then
+                self.sel = s.mode .. getFileSeparator() .. text
+                if wasLatest and ms() then ms():getLatestSave(); MM.refresh() end
+            end
+            self:readSaves()
+            self:filter()
+        end)
+    end)
 end
 
 -- vanilla's ConfigPanel:onNewPlayer: the save starts with a new character
@@ -445,8 +462,7 @@ function ZeD_MMLoad:newPlayer()
     local s = self:selected()
     if not s or s.mode == "A Really CD DA" then return end
     if self:whyNot(s) then return end   -- (LJ12, Nov 27 2026: a save that cannot be played is never set to a new character)
-    if not ZeD.SaveAccess.setPlayer(s.key, saveInfoOf(s), -1) then return end
-    self:play()
+    ZeD.SaveAccess.setPlayer(s.key, saveInfoOf(s), -1, function(ok) if ok then self:play() end end)
 end
 
 -- vanilla's ConfigPanel:onChooseMods: the mod list for this save, back here after
@@ -506,11 +522,30 @@ end
 
 function ZeD_MMLoad:pickPlayer(s, p)
     if not p then return end
-    if not ZeD.SaveAccess.setPlayer(s.key, saveInfoOf(s), p.sqlID) then return end   -- (42.23: through the game's Load screen)
-    local info = ZeD.SaveAccess.info(s.key)
-    local ok = type(info) == "table"
-    if ok and type(info) == "table" then s.info = info; self:readPlayers(s) end
+    -- (42.23: through the game's Load screen, run by the game a moment later)
+    ZeD.SaveAccess.setPlayer(s.key, saveInfoOf(s), p.sqlID, function(done)
+        if not done then return end
+        ZeD.SaveAccess.afterRead(function()
+            local info = ZeD.SaveAccess.info(s.key)
+            if type(info) == "table" then s.info = info; self:readPlayers(s) end
+        end)
+    end)
 end
+
+-- (42.23 RC3: the game's save list comes in a moment after it is asked for. Each read that comes in draws the
+-- Continue card and an open Load list again, the pick kept.)
+ZeD.SaveAccess.onRead(function()
+    if not MM.root then return end
+    MM.refresh()
+    local w = MM.root.loadWin
+    if not (w and w:isVisible() and not w.confirm) then return end
+    local keep = w.sel
+    w:readSaves()
+    w.sel = nil
+    for _, s in ipairs(w.saves) do if s.key == keep then w.sel = keep end end
+    if not w.sel then w.sel = w.saves[1] and w.saves[1].key or nil end
+    w:filter()
+end)
 
 function ZeD_MMLoad:openPlayers(anchor)
     local s = self:selected()
@@ -1032,7 +1067,7 @@ function ZeD_MMNewGame:next()
     ng.inChallengesView = self.challenges
     ng.selectedItem = { data = d }
     MM.toVanilla()
-    NewGameScreen.clickPlay(ng)
+    ZeD.GameCall.call(ng, NewGameScreen.clickPlay)   -- (42.23 RC3: run by the game, ZeD_GameCall.lua)
 end
 
 function ZeD_MMNewGame:back()

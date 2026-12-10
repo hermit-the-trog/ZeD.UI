@@ -274,6 +274,7 @@ ZeD = {
 -- ---------------------------------------------------------------------------
 -- THE FILES: ZeD's, then the game's own respawn files, then ZeD's hook
 -- ---------------------------------------------------------------------------
+dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_GameCall.lua")   -- (Dec 9 2026: Next runs through it; before 42.23 at once)
 dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_MainMenu.lua")
 local MM = ZeD.MainMenu
 MM.ui = { placeOnTube = function(w) return w.width, w.height end, newEntry = function(p) return ISTextEntryBox:new("", 0, 0, 10, 10) end }

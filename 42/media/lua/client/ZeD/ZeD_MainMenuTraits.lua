@@ -29,6 +29,7 @@
 require "ZeD/ZeD_MainMenu"
 require "ZeD/ZeD_MainMenuSaves"
 require "OptionScreens/CharacterCreationProfession"
+require "ZeD/ZeD_GameCall"
 
 local MM = ZeD.MainMenu
 local U  = MM.U
@@ -151,7 +152,7 @@ function ZeD_MMTraits:next()
     if not p or p:PointToSpend() < 0 then return end
     MM.clickSound()
     MM.toVanilla()
-    p:onOptionMouseDown({ internal = "NEXT" }, 0, 0)
+    ZeD.GameCall.call(p, p.onOptionMouseDown, nil, { fields = { internal = "NEXT" } })   -- (42.23 RC3: run by the game, ZeD_GameCall.lua)
 end
 
 function ZeD_MMTraits:back()

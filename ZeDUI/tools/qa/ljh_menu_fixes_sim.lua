@@ -49,7 +49,7 @@ setSavefilePlayer1 = function() setCalls = setCalls + 1 end
 -- (Nov 30 2026: newPlayer sets the character through ZeD.SaveAccess.setPlayer, the 42.23 route; its saveInfoOf is a
 -- local of the file, stood in here as the cut function reads it)
 saveInfoOf = function(s) return { gameMode = s.mode, saveName = s.saveName } end
-ZeD.SaveAccess = { setPlayer = function(key, info, id) setSavefilePlayer1(info.gameMode, info.saveName, id); return true end }
+ZeD.SaveAccess = { setPlayer = function(key, info, id, done) setSavefilePlayer1(info.gameMode, info.saveName, id); if done then done(true) end; return true end }   -- (Dec 9 2026: done(ok) after)
 isDesktopOpenSupported = function() return false end
 local w12 = setmetatable({ sav = { mode = "Survivor", saveName = "x", key = "Survivor/x" }, reason = "UI_worldscreen_MapNotFound" }, { __index = ZeD_MMLoad })
 function w12:selected() return self.sav end

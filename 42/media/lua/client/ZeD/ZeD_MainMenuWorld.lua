@@ -20,6 +20,7 @@
 require "ZeD/ZeD_MainMenu"
 require "ZeD/ZeD_MainMenuSaves"
 require "OptionScreens/WorldSelect"
+require "ZeD/ZeD_GameCall"
 
 local MM = ZeD.MainMenu
 local U  = MM.U
@@ -120,7 +121,7 @@ function ZeD_MMWorld:next()
     self:pick(self.sel)
     MM.clickSound()
     MM.toVanilla()
-    w:onOptionMouseDown({ internal = "NEXT" }, 0, 0)
+    ZeD.GameCall.call(w, w.onOptionMouseDown, nil, { fields = { internal = "NEXT" } })   -- (42.23 RC3: run by the game, ZeD_GameCall.lua)
 end
 function ZeD_MMWorld:back()
     local w = ws()

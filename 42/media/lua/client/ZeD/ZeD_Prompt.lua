@@ -35,6 +35,7 @@ require "ZeD/Tokens"
 require "ZeD/Atoms"
 require "ZeD/Molecules"
 require "ZeD/Organisms"
+require "ZeD/ZeD_GameCall"
 
 ZeD = ZeD or {}
 ZeD.Prompt = ZeD.Prompt or {}
@@ -500,6 +501,15 @@ function ZeD_Prompt:close()
     if type(self.player) == "number" and JoypadState.players[self.player + 1] then setJoypadFocus(self.player, nil) end
 end
 
+-- (Dec 9 2026, 42.23 RC3: the game refuses its save calls when ZeD's code is on the stack, and a question's
+-- answer often makes them (Continue's check of an old save, a delete). The answer's callback is run by the game,
+-- with the answer's internal, player and parent on its button (ZeD_GameCall.lua). Before 42.23: at once, as before.)
+local function answer(fn, target, button, p1, p2)
+    local GC = ZeD.GameCall
+    if not (GC and GC.needed()) then return fn(target, button, p1, p2) end
+    GC.call(target, fn, { p1, p2 }, { fields = { internal = button.internal, player = button.player, parent = button.parent } })
+end
+
 -- the button callback, as each vanilla class runs it
 function ZeD_Prompt:onClick(button)
     if self._dead then return end   -- answered already: one answer per prompt
@@ -510,11 +520,11 @@ function ZeD_Prompt:onClick(button)
         self:destroy()
         if self.onclick ~= nil then
             button.player = self.player
-            self.onclick(self.target, button, self.param1, self.param2)
+            answer(self.onclick, self.target, button, self.param1, self.param2)
         end
     elseif K == "rich" then
         self:destroy()
-        if self.onclick ~= nil then self.onclick(self.target, button, self.param1, self.param2) end
+        if self.onclick ~= nil then answer(self.onclick, self.target, button, self.param1, self.param2) end
     elseif K == "text" then
         if type(self.player) == "number" and getJoypadData(self.player) then
             setJoypadFocus(self.player, self.prevFocus)
