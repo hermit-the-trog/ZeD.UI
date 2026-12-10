@@ -1950,7 +1950,12 @@ end, function(ok)
     RT.bounds(Q, "rich prompt")
     Q.check(S.prClick(o, o.ok), "prompt: the rich prompt has its OK")
 end)
-Q.step(5, function()
+-- (Dec 9 2026, 1.0.25 on RC3: a prompt's answer is run by the game on its next update (ZeD_GameCall.lua), up to a
+-- tenth of a second later; at 1280x800 five frames came before it and this failed. It waits for the answer now.)
+Q.waitFor(3, 60, function()
+    local o = S.pr.rich
+    return o == nil or (S.pr.got ~= nil and S.prShut(o))
+end, function()
     local o = S.pr.rich
     if not o then return end
     Q.check(S.pr.got ~= nil and S.pr.got.internal == "OK" and S.prShut(o), "prompt: OK answers and closes the rich prompt")
@@ -1970,7 +1975,8 @@ Q.waitFor(3, 120, function() return S.pr.keySkip or Z.Prompt.top() == S.pr.q1 en
     -- (the game's own key handler: ToggleEscapeMenu is ZeD's onKey, with the game's behind it)
     ToggleEscapeMenu(Keyboard.KEY_ESCAPE)
 end)
-Q.step(5, function()
+-- (Dec 9 2026: the answer is run by the game on its next update on 42.23 (ZeD_GameCall.lua): waited for)
+Q.waitFor(3, 60, function() return S.pr.keySkip or (S.pr.got ~= nil and S.prShut(S.pr.q1)) end, function()
     if S.pr.keySkip then return end
     local g = S.pr.got
     Q.check(g ~= nil and g.internal == "NO" and S.prShut(S.pr.q1), "prompt: Escape answers No on the prompt on top", g and g.internal)
@@ -1984,7 +1990,7 @@ Q.waitFor(3, 120, function() return S.pr.keySkip or Z.Prompt.top() == S.pr.q2 en
     if not Q.check(ok, "prompt: the second question is the prompt on top") then return end
     ToggleEscapeMenu(Keyboard.KEY_RETURN)
 end)
-Q.step(5, function()
+Q.waitFor(3, 60, function() return S.pr.keySkip or (S.pr.got ~= nil and S.prShut(S.pr.q2)) end, function()
     if not S.pr.keySkip then
         local g = S.pr.got
         Q.check(g ~= nil and g.internal == "YES" and S.prShut(S.pr.q2), "prompt: Enter presses the main answer (Yes)", g and g.internal)

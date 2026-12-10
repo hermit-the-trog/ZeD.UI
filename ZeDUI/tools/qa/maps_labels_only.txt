@@ -1,0 +1,4 @@
+# 1.0.25 (Dec 9 2026, QA): the Maps tab labels on RC3, with a picture
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zedqa_maps_labels.lua | mlab | timeout=300

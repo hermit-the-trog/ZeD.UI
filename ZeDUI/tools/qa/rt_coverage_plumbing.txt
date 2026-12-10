@@ -29,3 +29,4 @@ TestInventory.lua               # a debug helper, not reachable by a player
 MapsSurveyData.lua              # generated data (ZeDUI/tools/map/make_survey_data.py) the Survey map rows draw
 shared/GameCompat.lua           # game version checks (42.22 vs 42.23); the Radio, Nutrition and video rows test what uses them
 ZeD_SaveAccess.lua              # the save calls 42.23 refuses to mods, through the game's Load screen; the Load and Continue rows test it
+ZeD_GameCall.lua                # 42.23: runs the game's own save calls on the game's stack (no feature of its own; the 308 menu runs test it)

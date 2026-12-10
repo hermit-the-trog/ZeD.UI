@@ -1,0 +1,5 @@
+# 1.0.25 recheck (Dec 9 2026, QA): the Maps tab fix (rt_windows) and the rich prompt wait (rt_hud)
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rt_windows.lua | rt_win | timeout=1800
+rt_hud.lua | rt_hud | timeout=1800
