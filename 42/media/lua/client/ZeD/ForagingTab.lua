@@ -7,12 +7,17 @@
 -- (hero band, More detail fold, Recent finds) scrolls as one. The chosen focus
 -- is written into vanilla's hidden search window, and ISSearchManager.spotIcon
 -- is wrapped to log finds.
+-- (1.1, Dec 10 2026) Switches another mod's support adds (ZeD.ForagingTab.addSwitch)
+-- show as tick boxes under a Highlights head, right after the hero band: the
+-- highlight mods that hung their switches on the game's Forage button
+-- (ModSupport/AnnLikkiHighlights.lua). None registered: no head, no rows.
 -- ============================================================================
 
 require "ZeD/Tokens"
 require "ZeD/Atoms"
 require "ZeD/AtomExtensions"
 require "ZeD/Molecules"
+require "ZeD/ZeD_AddonAPI"
 require "Foraging/ISSearchManager"
 
 ZeD = ZeD or {}
@@ -43,6 +48,8 @@ local FINDS_DIST_W     = 48
 local FINDS_WT_W       = 36
 local FINDS_PAD_X      = 12
 local FINDS_MAX        = 20      -- LIFO cap
+
+local SWITCH_ROW_H     = 20      -- a switch's row under the Highlights head (1.1)
 
 -- ============================================================================
 -- LIVE DATA GETTERS — vanilla API reads, one helper per fact
@@ -993,6 +1000,110 @@ local function drawMoreBody(panel, win, x, y, w)
 end
 
 -- ============================================================================
+-- SWITCHES (1.1, Dec 10 2026): another mod's on and off, as tick boxes under a
+-- Highlights head right after the hero band. The game kept such switches by its
+-- Forage button (the left-edge column ZeD hides), so they live by ZeD's search.
+--   ZeD.ForagingTab.addSwitch(id, def); def:
+--     order        lower first (default 100)
+--     visible(p)   false: no row (default: shown)
+--     label(p)     the row's words
+--     on(p)        true while it is on
+--     toggle(p)    turn it over (a click, the controller's A)
+--     help(p)      the help line while the row is pointed at or focused
+-- Each runs in pcall (ZeD.API.call). Nothing registered, or none visible: no
+-- head, no rows, no controller stops.
+-- ============================================================================
+ZeD.ForagingTab._switches = ZeD.API.registry()
+
+function ZeD.ForagingTab.addSwitch(id, def)
+    return ZeD.API.add(ZeD.ForagingTab._switches, "forage switch", id, def)
+end
+
+-- the log tags, made once per switch (not a new string every frame)
+local function swTag(def, what)
+    local k = "_zfTag" .. what
+    local t = def[k]
+    if not t then t = "forage switch " .. tostring(def.id) .. " " .. what; def[k] = t end
+    return t
+end
+
+-- The switches showing this frame: a reused list of { def, label, on, help }, and how many.
+local _shownSw = {}
+local function shownSwitches(player)
+    local n = 0
+    local call = ZeD.API.call
+    for _, def in ipairs(ZeD.ForagingTab._switches.list) do
+        local vis = true
+        if def.visible then vis = call(swTag(def, "visible"), def.visible, player) and true or false end
+        if vis then
+            n = n + 1
+            local e = _shownSw[n]
+            if not e then e = {}; _shownSw[n] = e end
+            e.def = def
+            e.label = tostring(call(swTag(def, "label"), def.label, player) or def.id)
+            e.on = call(swTag(def, "on"), def.on, player) and true or false
+            e.help = nil
+            if def.help then e.help = call(swTag(def, "help"), def.help, player) end
+        end
+    end
+    for i = n + 1, #_shownSw do _shownSw[i] = nil end
+    return _shownSw, n
+end
+
+local function switchesHeight(n)
+    if n <= 0 then return 0 end
+    return ZeD.T.px(SUB_HEADER_H) + n * ZeD.T.px(SWITCH_ROW_H)
+end
+
+-- the switch the controller's mark is being asked about (one matcher, no closure a frame)
+local _swMatch = nil
+local function _isSwitchEl(el) return el.forageSwitch ~= nil and el.forageSwitch == _swMatch end
+
+--- Turn a switch over by its id (a click, the controller's A). True when there was one.
+function ZeD.ForagingTab.toggleSwitch(win, id)
+    local def = ZeD.ForagingTab._switches.byId[id]
+    if not def then return false end
+    ZeD.API.call(swTag(def, "toggle"), def.toggle, win and win._playerObj)
+    return true
+end
+
+-- The head and a row per switch: its tick box and words. Each row's place (the panel's
+-- coordinates, the scroll baked in) goes into win._forageSwitchZones for the click and the
+-- controller's stops.
+local function drawSwitches(panel, win, x, y, w, list, n)
+    local zones = win._forageSwitchZones
+    if not zones then zones = {}; win._forageSwitchZones = zones end
+    for i = n + 1, #zones do zones[i] = nil end
+    if n <= 0 then return 0 end
+    local T, A, tm = ZeD.T, ZeD.Atoms, ZeD.TM
+    local curY = y + drawSubHeader(panel, x, y, w, ZeD.tr("UI_ZeD_Forage_Highlights"), nil)
+    local rowH = T.px(SWITCH_ROW_H)
+    local inset = T.px(GRID_PAD_X)
+    local cb = T.checkboxSz
+    local f2 = T.fontF2
+    local fh = tm:getFontHeight(f2)
+    for i = 1, n do
+        local e = list[i]
+        local hovered = (not win._ddBlocksHover) and A.mouseIn(panel, x, curY, w, rowH) and true or false
+        _swMatch = e.def.id
+        local focused = _gpFocusMatches(win, _isSwitchEl)
+        local onF = focused and _paintGpCue(panel, x + inset - T.px(3), curY + T.px(1), w - inset * 2 + T.px(6), rowH - T.px(2)) or false
+        A.drawCheckbox(panel, x + inset, curY + math.floor((rowH - cb) / 2), e.on, hovered, false)
+        local tx = x + inset + cb + T.px(6)
+        local words = ZeD.Atoms.truncateText(e.label, f2, x + w - inset - tx)
+        local tc = onF and T.textOnFocus or T.text
+        panel:drawText(words, tx, curY + math.floor((rowH - fh) / 2), tc.r, tc.g, tc.b, tc.a or 1, f2)
+        if (hovered or focused) and e.help and ZeD.Help and ZeD.Help.set then ZeD.Help.set(panel, tostring(e.help)) end
+        local z = zones[i]
+        if not z then z = {}; zones[i] = z end
+        z.x, z.y, z.w, z.h, z.id, z.on = x, curY, w, rowH, e.def.id, e.on
+        curY = curY + rowH
+    end
+    _swMatch = nil
+    return curY - y
+end
+
+-- ============================================================================
 -- DRAW: RECENT FINDS
 -- ============================================================================
 
@@ -1168,6 +1279,9 @@ function ZeD.ForagingTab.render(panel, win, x, y, w, h)
     -- First pass: measure total content height for scroll
     -- (We draw directly with scroll offset applied)
     local totalContentH = T.px(HERO_MIN_H) + T.px(DISCLOSURE_H)
+    -- (1.1) the switches another mod's support added, under their Highlights head
+    local swList, swN = shownSwitches(win._playerObj)
+    totalContentH = totalContentH + switchesHeight(swN)
     if win._moreDetailOpen then
         local catRows = math.ceil(#win._frameCategories / 2)
         local modRows = math.ceil(#win._frameModifiers / 2)
@@ -1204,6 +1318,7 @@ function ZeD.ForagingTab.render(panel, win, x, y, w, h)
     -- Draw the body (use cw for content, not full w), clipped between header and band
     panel:setStencilRect(x, bodyTop, w, bodyH)
     curY = curY + drawHero(panel, win, x, curY, cw)
+    curY = curY + drawSwitches(panel, win, x, curY, cw, swList, swN)
     curY = curY + drawDisclosure(panel, win, x, curY, cw)
     curY = curY + drawMoreBody(panel, win, x, curY, cw)
     curY = curY + drawFindsHeader(panel, x, curY, cw)
@@ -1254,6 +1369,17 @@ function ZeD.ForagingTab.onClick(win, x, y)
     if sb and x >= sb.x and x <= sb.x + sb.w and y >= sb.y and y <= sb.y + sb.h then
         ZeD.ForagingTab.toggleSearch(win)
         return true
+    end
+
+    -- (1.1) a switch under the Highlights head (only where the body shows it)
+    local zones = win._forageSwitchZones
+    if zones and y >= (win._forageBodyTop or 0) and y < (win._forageBodyBottom or 0) then
+        for _, z in ipairs(zones) do
+            if x >= z.x and x < z.x + z.w and y >= z.y and y < z.y + z.h then
+                ZeD.ForagingTab.toggleSwitch(win, z.id)
+                return true
+            end
+        end
     end
 
     -- More Detail disclosure (only where the body shows it: not under the header or the band)
