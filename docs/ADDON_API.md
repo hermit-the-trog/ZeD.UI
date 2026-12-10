@@ -98,6 +98,18 @@ ZeD draws the chip after Favorite, No craft and Dispose, gives it the pointer's 
 `toggle_<id>`, and leaves it out in Lite. Sections draw after the facts, before "Used to make". A mark's state is
 part of the card's model (kept a moment): anything it shows must move a gen when it changes.
 
+Rows in the item's facts panel (1.1, `ItemFactsPanel.lua`), for a mod that adds lines to the game's item tooltip:
+
+```lua
+ZeD.ItemFactsPanel.addSource("mymod", function(item, player, key)   -- key: the item's panel ("nutrition"...) or nil
+    return { { label = "Burden", value = "2 / 4", valueClass = "warn" } }, "garment"   -- rows (or nil), the group to follow
+end)
+```
+
+The rows are one group of the panel, drawn as the panel's own (a thin rule above). The group to follow is a panel
+group's key ("garment" on clothing, "macros" on food, "amount" on a drink); nil or unknown: at the end. An item with
+no panel gets a plain Facts panel. Asked each time the card builds its model; a source that throws is left out.
+
 ### Options: rows among ZeD's, showIf, the Additions preset (`shared/ZeD/AddonOptions.lua`)
 
 - `ZeD.Options.addGroup { owner, title, after, rows }`: a group of your own on ZeD setup (version 1).

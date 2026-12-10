@@ -20,6 +20,9 @@
 --     }
 --   }
 --
+-- A group may carry a key ("garment", "macros", "amount"): a mod's rows added
+-- through addSource (below, 1.1) can ask to follow that group.
+--
 -- needsProbe = true → the facts row appends a small "*" badge after the
 -- label in the warning color: the value comes from a Java getter not yet
 -- confirmed in-game. The flag comes off as each getter is confirmed.
@@ -130,7 +133,7 @@ function M.DefenseFacts(item)
             rows[#rows + 1] = {label = ZeD.tr("UI_ZeD_Card_Run"), value = string.format("%+d%%", pr),
                 valueClass = pr < 0 and "warn" or (pr > 0 and "good" or nil)}
         end
-        panel.groups[#panel.groups + 1] = { rows = rows }
+        panel.groups[#panel.groups + 1] = { rows = rows, key = "garment" }   -- (key: a mod's rows can follow it, addSource)
     end
 
     -- Group 1: bite/scratch/bullet. No status mark on these rows - protection
@@ -220,6 +223,7 @@ function M.NutritionFacts(item, playerNum)
     end
     if seen then
         panel.groups[#panel.groups + 1] = {
+            key = "macros",   -- (a mod's nutrients follow it, addSource; the same key on the reason's group below)
             rows = {
                 {label = getText("Tooltip_food_Calories"), value = cal     and tostring(math.floor(cal     + 0.5))             or "-"},
                 {label = getText("Tooltip_food_Prots"),    value = protein and string.format("%d g", math.floor(protein + 0.5)) or "-"},
@@ -229,6 +233,7 @@ function M.NutritionFacts(item, playerNum)
         }
     elseif why then
         panel.groups[#panel.groups + 1] = {
+            key = "macros",
             rows = { {label = getText("Tooltip_food_Nutrition"), value = getText(why), valueClass = "dim"} },
         }
     end
@@ -452,7 +457,7 @@ function M.LiquidFacts(item)
     panel.groups[#panel.groups + 1] = { rows = rows }
     local total = { label = ZeD.tr("UI_ZeD_Card_Amount"),
                     value = hidden and word("Fluid_Unknown", "Unknown") or (L(safeGet(fc, "getAmount") or 0) .. " / " .. L(cap)) }
-    local g2 = { rows = { total } }
+    local g2 = { rows = { total }, key = "amount" }   -- (key: a mod's rows for the drink follow it, addSource)
     if tainted then g2.rows[#g2.rows + 1] = { label = word("Tooltip_tainted", "Tainted"), value = "", valueClass = "bad" } end
     panel.groups[#panel.groups + 1] = g2
     -- (a pot or a bottle swung is a weapon too: its combat facts follow)
@@ -578,14 +583,110 @@ M._registry = {
 --- @return panel | nil
 function M.factsFor(item, playerNum)
     if not item then return nil end
+    local panel = nil
     for _, entry in ipairs(M._registry) do
-        local panel = entry.factory(item, playerNum)
+        panel = entry.factory(item, playerNum)
         if panel then
             panel._key = entry.key
-            return panel
+            break
         end
     end
-    return nil
+    -- (1.1: the rows other mods add, below; none registered, the panel is as it was)
+    if #M._sources.list > 0 then panel = M.addSourceRows(panel, item, playerNum) end
+    return panel
+end
+
+-- ---------------------------------------------------------------------------
+-- Sources: rows another mod adds to an item's facts (1.1, Dec 10 2026: a
+-- player's requested mods). Other mods add lines to the game's item tooltip,
+-- and ZeD's card replaces that tooltip, so those lines only showed while Alt
+-- was held. A ModSupport file hands the card the same facts here instead:
+--   ZeD.ItemFactsPanel.addSource(id, fn)
+--     fn(item, player, key) -> rows, after
+--       player  the card's character (IsoPlayer, or nil)
+--       key     the item's own panel ("nutrition", "defense", "liquid"...), or nil when it has none
+--       rows    a list of { label, value, valueClass?, isSub?, short? }, the same rows as the panel's own
+--               (label and value already in words; valueClass nil, "good", "warn", "bad" or "dim"), or nil
+--       after   the key of the panel's group to follow ("macros"...); nil or not found: at the end
+-- Each source's rows are one group of the panel, drawn by the card like the
+-- panel's own rows (a thin rule above, ZeD.Molecules.drawFactsRow). An item
+-- with no panel of its own gets a plain "Facts" panel for them. Each source
+-- runs in pcall: one that throws is logged once and left out, never the card.
+-- The card asks again each time it builds its model (a few times a second
+-- while it shows), so the rows follow the other mod's numbers. The same id
+-- registered again replaces the earlier one in its place.
+-- ---------------------------------------------------------------------------
+M._sources = M._sources or { list = {}, byId = {} }
+
+--- @param id string the source's name (one per mod: "NutritionReborn")
+--- @param fn function(item, player, key) -> rows|nil, after|nil
+--- @return true when taken
+function M.addSource(id, fn)
+    if type(id) ~= "string" or id == "" or type(fn) ~= "function" then return false end
+    local S = M._sources
+    local old = S.byId[id]
+    local def = { id = id, fn = fn }
+    S.byId[id] = def
+    local at = nil
+    if old then
+        for i, d in ipairs(S.list) do
+            if d == old then at = i; break end
+        end
+    end
+    if at then S.list[at] = def else S.list[#S.list + 1] = def end
+    M.gen = (M.gen or 0) + 1   -- a card showing an item builds its model again (ItemCardOrganism.lua)
+    return true
+end
+
+-- One row from a source, copied into the panel's own shape (only the fields the card draws; a label is needed).
+local CLASSES = { good = true, warn = true, bad = true, dim = true }
+local function sourceRow(r)
+    if type(r) ~= "table" or r.label == nil then return nil end
+    local vc = r.valueClass
+    return {
+        label = tostring(r.label),
+        value = r.value ~= nil and tostring(r.value) or "",
+        valueClass = (vc and CLASSES[vc]) and vc or nil,
+        isSub = r.isSub and true or nil,
+        short = r.short ~= nil and tostring(r.short) or nil,
+    }
+end
+
+--- The sources' rows into panel (made when the item has none); returns the panel, or nil when it had none and no
+--- source gave a row.
+function M.addSourceRows(panel, item, playerNum)
+    local player = getSpecificPlayer and getSpecificPlayer(playerNum or 0) or nil
+    local key = panel and panel._key or nil
+    for _, src in ipairs(M._sources.list) do
+        local ok, rows, after = pcall(src.fn, item, player, key)
+        if not ok then
+            if ZeD.logOnce then ZeD.logOnce("facts source " .. src.id, rows) end
+        elseif type(rows) == "table" then
+            local clean = {}
+            for _, r in ipairs(rows) do
+                local c = sourceRow(r)
+                if c then clean[#clean + 1] = c end
+            end
+            if #clean > 0 then
+                if not panel then
+                    panel = { title = ZeD.tr and ZeD.tr("UI_ZeD_Card_Facts") or "Facts", hasDisclosure = false,
+                              groups = {}, _key = "sources" }
+                end
+                local group = { rows = clean, source = src.id }
+                local at = #panel.groups + 1
+                if after ~= nil then
+                    local found = false
+                    for i, g in ipairs(panel.groups) do
+                        if g.key == after then at = i + 1; found = true end   -- (the last group of that key)
+                    end
+                    -- (it takes the key too, so a second source that asks for the same place comes after it)
+                    if found then group.key = after end
+                end
+                table.insert(panel.groups, at, group)
+            end
+        end
+    end
+    return panel
 end
 
 --- Late-register or override a factory, so an add-on mod can card its own

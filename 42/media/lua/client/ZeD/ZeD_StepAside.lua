@@ -78,7 +78,7 @@ for _, id in ipairs({
     -- (Dec 5 2026: Loot Tracker wraps the game's loot page and world map; ZeD's World window and map carry it)
     "LootTrackerB42",
     -- (Dec 10 2026, 1.1: Limber Up and Nutrition Reborn draw moodles of their own; ZeD's moodles carry them)
-    "LimberUp", "NutritionReborn",
+    "LimberUp", "NutritionReborn", "ArmorMakesSense",
     -- supported outside ModSupport: the hair and beard pages (ZeD_HairBeard) and the Mods screen's folders
     "improvedhairmenubuild42", "NeatUI_Hairstyler", "SpnHairAPI", "ModFolders",
 }) do SA.SUPPORTED[id] = true end
