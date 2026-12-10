@@ -1028,7 +1028,9 @@ MM.act = {
     host      = function()   -- ZeD_MainMenuHost.lua: vanilla's COOP item without its trailing menu hide
         MM.ctx.open = nil; clickSound()
         local c = ms() and ms().onlineCoopScreen
-        if c then c:aboutToShow(); c:setVisible(true, JoypadState.getMainMenuJoypad()) end
+        -- (Ache, Dec 10 2026: no hosting with ZeD on. 42.23 up to RC3 refuses the screen's look at the saved world
+        -- when ZeD is what started it, so the screen never came up: run by the game, ZeD_GameCall.lua)
+        if c then ZeD.GameCall.call(c, c.aboutToShow, nil, { done = function() c:setVisible(true, JoypadState.getMainMenuJoypad()) end }) end
     end,
     tutorial  = function() if MM.leaveGuard(MM.act.tutorial) then return end; fire("tutorialOption") end,   -- (DK19, Nov 27 2026)
     options   = function() MM.openOptions() end,   -- ZeD_MainMenuOptions.lua (main menu and in game)

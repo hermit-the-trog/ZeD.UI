@@ -56,6 +56,20 @@ end
 -- would only take ZeD away for the edit, so NEXT goes on without it. Any other difference
 -- reloads as vanilla does (the editor is then vanilla's until SAVE / CANCEL reloads back).
 local ZED_ID = "ZeD_UI"
+-- (Ache, Dec 10 2026) the game's own button, run by the game (ZeD_GameCall.lua): 42.23 up to RC3 refuses the settings'
+-- files (loadFiles, saveFiles, rename, deleteFiles, the spawn points) to anything ZeD started. One at a time.
+local holdJoypad   -- (below)
+local busyAt = nil
+local function byGame(page, fn, done)
+    local now = MM.now()
+    if busyAt and now >= busyAt and now - busyAt < 2000 then return false end
+    busyAt = now
+    return ZeD.GameCall.call(page, fn, nil, { done = function()
+        busyAt = nil
+        if done then done() end
+        holdJoypad()
+    end }) or false
+end
 local function onlyZeDDiffers(ids)
     local loaded = getActivatedMods()
     local a, b = {}, {}
@@ -71,16 +85,16 @@ end
 local function modsNext(cw)
     local ids = {}
     for _, it in ipairs(cw.listbox.items) do ids[#ids + 1] = it.item.modID end
-    if not onlyZeDDiffers(ids) then cw:onButtonNext(); return end
+    if not onlyZeDDiffers(ids) then byGame(cw, cw.onButtonNext); return end
     local orig = ActiveMods.requiresResetLua
-    ActiveMods.requiresResetLua = function() return false end
-    local ok, err = pcall(function() cw:onButtonNext() end)
-    ActiveMods.requiresResetLua = orig
-    if not ok then error(err) end
+    local keep = function() return false end
+    ActiveMods.requiresResetLua = keep
+    local ran = byGame(cw, cw.onButtonNext, function() if ActiveMods.requiresResetLua == keep then ActiveMods.requiresResetLua = orig end end)
+    if not ran then ActiveMods.requiresResetLua = orig end
 end
 
 -- vanilla's page flips hand the controller to its hidden pages; the desk keeps it
-local function holdJoypad()
+function holdJoypad()
     local jd = JoypadState and JoypadState.getMainMenuJoypad and JoypadState.getMainMenuJoypad()
     local m = ms()
     if jd and m and jd.focus ~= m then jd.focus = m; updateJoypadFocus(jd) end
@@ -836,7 +850,7 @@ function ZeD_MMServer:drawCustom(panel, x, y, w, h)
         self:drawList("presets", ix, cy, iw, listH, rows, lb.selected, function(i) lb.selected = i end, nil, 100, 1)
         cy = cy + listH + T.px(8)
         self:button("presetApply", getText("UI_btn_apply"), ix, cy, function()
-            panel:onButtonApplyPreset(); self:refreshDiff(true); MM.clickSound() end, lb.items[lb.selected] == nil, 600, 1)
+            byGame(panel, panel.onButtonApplyPreset, function() self:refreshDiff(true) end); MM.clickSound() end, lb.items[lb.selected] == nil, 600, 1)
         cy = cy + bh + T.px(10)
         note(ZeD.tr("UI_ZeD_Server_PresetNote"))
     end
@@ -1076,22 +1090,23 @@ function ZeD_MMServer:act(what)
         local p1 = S.pageStart
         if what == "back" then
             local prev = S.prevScreen
-            p1:onButtonBack()             -- Host comes back through its own view
-            if not prev then MM.showView("main") end
+            byGame(p1, p1.onButtonBack, function()             -- Host comes back through its own view
+                if not prev then MM.showView("main") end
+            end)
         elseif what == "new" then p1:onButtonNew()
         elseif p1.listbox.items[p1.listbox.selected] then
-            if what == "edit" then p1:onButtonEdit()
+            if what == "edit" then byGame(p1, p1.onButtonEdit)
             elseif what == "duplicate" then p1:onButtonDuplicate()
             elseif what == "rename" then p1:onButtonRename()
             elseif what == "delete" then p1:onButtonDelete(); self.focusId = "confirm:no" end   -- (the delete question lands on Cancel)
         end
     elseif m == "new" then
-        if what == "back" then S.pageNew:onButtonBack() elseif not self:nameProblem(m) then S.pageNew:onButtonNext() end
+        if what == "back" then S.pageNew:onButtonBack() elseif not self:nameProblem(m) then byGame(S.pageNew, S.pageNew.onButtonNext) end
     elseif m == "duplicate" or m == "rename" then
         local p = (m == "duplicate") and S.pageDuplicate or S.pageRename
-        if what == "back" then p:onButtonCancel() elseif not self:nameProblem(m) then p:onButtonAccept() end
+        if what == "back" then p:onButtonCancel() elseif not self:nameProblem(m) then byGame(p, p.onButtonAccept) end
     elseif m == "delete" then
-        if what == "back" then S.pageDelete:onButtonCancel() elseif what == "accept" then S.pageDelete:onButtonAccept() end
+        if what == "back" then S.pageDelete:onButtonCancel() elseif what == "accept" then byGame(S.pageDelete, S.pageDelete.onButtonAccept) end
     elseif m == "mods" then
         local cw = S.pageEdit.chooseModsWindow
         if what == "back" then cw:onButtonCancel() elseif what == "choose" then cw:onButtonMods() else modsNext(cw) end
@@ -1101,14 +1116,14 @@ function ZeD_MMServer:act(what)
             local sp = self:customPanel("SpawnRegionsPanel")
             if sp then sp.listbox.currentItem = nil end   -- the list holds the regions' values (vanilla's row fields are not in use)
             self:setConfirm(false)   -- (through setConfirm: _backFocus cleared)
-            pe:onButtonSave()
+            byGame(pe, pe.onButtonSave)
         elseif what == "back" then
             if self:anyChanged() and self.confirm ~= "discard" then self:setConfirm("discard"); return end
             self:setConfirm(false)
             pe:onButtonCancel()
         end
     elseif m == "points" then
-        if what == "back" then S.pageSpawnPoints:onButtonCancel() elseif not self:pointsProblem() then S.pageSpawnPoints:onButtonAccept() end
+        if what == "back" then S.pageSpawnPoints:onButtonCancel() elseif not self:pointsProblem() then byGame(S.pageSpawnPoints, S.pageSpawnPoints.onButtonAccept) end
     end
     holdJoypad()
 end

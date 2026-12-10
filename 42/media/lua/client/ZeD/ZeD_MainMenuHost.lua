@@ -85,19 +85,33 @@ function ZeD_MMHost:idle()
 end
 
 -- ACTIONS (vanilla's own) -------------------------------------------------------------
+-- (Ache, Dec 10 2026) each is run by the game (ZeD_GameCall.lua): 42.23 up to RC3 refuses the settings files and the
+-- saved world (ServerSettings.saveFiles and loadFiles, checkSaveFolderExists, deleteSave and more) to anything ZeD
+-- started, and the server then never launched. One at a time: a second press in the moment between is let go.
+local busyAt = nil
+local function byGame(c, fn, args, opts)
+    local now = MM.now()
+    if busyAt and now >= busyAt and now - busyAt < 2000 then return false end
+    busyAt = now
+    opts = opts or {}
+    local after = opts.done
+    opts.done = function() busyAt = nil; if after then after() end end
+    return ZeD.GameCall.call(c, fn, args, opts)
+end
+
 function ZeD_MMHost:back()
     local c = coop()
     MM.clickSound()
     if not c then MM.showView("main"); return end
     if not self:idle() then return end
-    c:onBackButtonDown()
+    byGame(c, c.onBackButtonDown)
 end
 
 function ZeD_MMHost:start()
     local c = coop()
     if not c or not self:idle() or self:problem() then return end
     MM.clickSound()
-    c:onStartButtonDown()
+    byGame(c, c.onStartButtonDown)
 end
 
 function ZeD_MMHost:abort()
@@ -113,7 +127,7 @@ function ZeD_MMHost:editSettings()
     local c = coop()
     if not c then return end
     MM.clickSound()
-    c:onEditSettings()
+    byGame(c, c.onEditSettings)
 end
 
 function ZeD_MMHost:answer(yes)
@@ -121,9 +135,11 @@ function ZeD_MMHost:answer(yes)
     local mode = self.confirm
     self:setConfirm(false)
     if not yes or not c then return end
-    if mode == "reset" then c:onSoftResetStep2({ internal = "YES" }, nil)
-    elseif mode == "deleteWorld" then c:onDeleteWorldStep2({ internal = "YES" }, nil)
-    elseif mode == "deletePlayer" then c:onDeletePlayerStep2({ internal = "YES" }, nil) end
+    local fn
+    if mode == "reset" then fn = c.onSoftResetStep2
+    elseif mode == "deleteWorld" then fn = c.onDeleteWorldStep2
+    elseif mode == "deletePlayer" then fn = c.onDeletePlayerStep2 end
+    if fn then byGame(c, fn, nil, { fields = { internal = "YES" } }) end
 end
 
 -- The answer the controller lands on when a question opens: each of these loses
@@ -161,7 +177,8 @@ function ZeD_MMHost:openCombo(c, anchor)
         if i == c.selected then t = t .. "  " .. string.char(171) end
         items[#items + 1] = { text = t, fn = function()
             c.selected = i
-            if c.onChange then c.onChange(c.target, c, c.onChangeArgs and c.onChangeArgs[1], c.onChangeArgs and c.onChangeArgs[2]) end
+            -- (run by the game: the settings' pick looks at their saved world. Both take no more than the screen)
+            if c.onChange then byGame(c.target, c.onChange, c.onChangeArgs) end
         end }
     end
     MM.openPopup("host", items, anchor, false)

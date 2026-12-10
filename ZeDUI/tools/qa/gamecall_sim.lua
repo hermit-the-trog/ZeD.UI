@@ -11,6 +11,7 @@
 --   WIRED  the main screen's build is the game's own again (ZeD attaches after, on the game's events); Continue, a
 --          save's Play, New game, Next on world / sandbox / spawn / traits / looks, a question's answer, a save's mod
 --          list accept and the Load screen's list, delete, rename, player and folder go through it
+--   HOST   the Host screen and the server settings: the files' calls never with ZeD on the stack, one at a time
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/gamecall_sim.lua
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]gamecall_sim%.lua$", "")
 local Z = ROOT .. "42/media/lua/client/ZeD/"
@@ -146,6 +147,69 @@ for _, w in ipairs({ "LoadGameScreen.setSaveGamesList", "LoadGameScreen.onDelete
 end
 check("WIRED no Load screen function called from ZeD directly", sa:find("ls:setSaveGamesList()", 1, true) == nil
     and sa:find("cp:onRenameSavefile()", 1, true) == nil and sa:find("LoadGameScreen.onDeleteModalClick(ls", 1, true) == nil)
+
+-- HOST (Ache, Dec 10 2026, "Can't host a game with this mod enabled"): the Host screen and the server settings. The
+-- real ZeD_MainMenuHost.lua over a faked host screen whose file calls fail, as the game's do up to RC3, when a ZeD
+-- file is on the stack.
+do
+    ver = 23
+    UI = {}
+    local sv2 = readFile(Z .. "ZeD_MainMenuServer.lua")
+    for _, w in ipairs({ "p1:onButtonEdit()", "p1:onButtonBack()", "S.pageNew:onButtonNext()", "p:onButtonAccept()", "S.pageDelete:onButtonAccept()",
+                         "cw:onButtonNext()", "pe:onButtonSave()", "S.pageSpawnPoints:onButtonAccept()", "panel:onButtonApplyPreset()" }) do
+        check("HOST server settings: not called from ZeD: " .. w, sv2:find(w, 1, true) == nil)
+    end
+    check("HOST the menu's Host a game", readFile(Z .. "ZeD_MainMenu.lua"):find("ZeD.GameCall.call(c, c.aboutToShow", 1, true) ~= nil)
+    check("HOST the stick's hold is one local, named before its first use", sv2:find("local holdJoypad", 1, true) ~= nil
+        and sv2:find("local holdJoypad", 1, true) < sv2:find("holdJoypad()", 1, true) and sv2:find("local function holdJoypad", 1, true) == nil)
+    local clock, ran, refused = 5000, {}, 0
+    local function files(what)
+        if debug.traceback():find("ZeD_MainMenuHost", 1, true) then refused = refused + 1; error(what .. " is not available to mods (mod ZeD_UI)") end
+        ran[#ran + 1] = what
+    end
+    local c = { uiStatus = "idle", abortButton = {}, accountNameEntry = { getText = function() return "Angel" end } }
+    function c:isVisible() return true end
+    function c:onStartButtonDown() files("start"); self.uiStatus = "launching" end
+    function c:onEditSettings() files("edit") end
+    function c:onBackButtonDown() files("back") end
+    function c:onDeleteWorldStep2(button) if button.internal == "YES" then files("delete") end end
+    function c:onSettingsSelected() files("pick") end
+    local keep = { MainScreen, getSteamModeActive, checkServerName, CoopConnection, ZeD_MMWindow }
+    MainScreen = { instance = { onlineCoopScreen = c }, _zedItemOrig = MainScreen._zedItemOrig }
+    getSteamModeActive = function() return true end
+    checkServerName = function() return nil end
+    CoopConnection = { servername = "servertest" }
+    local items
+    ZeD.MainMenu = { U = {}, ui = {}, ctx = {}, now = function() return clock end, clickSound = function() end, addView = function() end,
+                     openPopup = function(_, l) items = l end, showView = function() end }
+    ZeD.T = { px = function(n) return n end }
+    ZeD_MMWindow = { derive = function() return {} end }
+    assert(loadfile(Z .. "ZeD_MainMenuHost.lua"))()
+    local H = ZeD_MMHost
+    local h = setmetatable({ confirm = false }, { __index = H })
+    h:start()
+    check("HOST Start runs nothing with ZeD on the stack", #ran == 0 and refused == 0)
+    h:start()
+    pass(); pass()
+    check("HOST Start, pressed twice, launches once", #ran == 1 and ran[1] == "start" and c.uiStatus == "launching" and refused == 0, #ran)
+    h:start(); pass()
+    check("HOST no second start while a server starts", #ran == 1)
+    c.uiStatus = "idle"
+    h:editSettings(); pass()
+    h:back(); pass()
+    h.confirm = "deleteWorld"; h:answer(true); pass()
+    c.options, c.selected, c.target, c.onChange = { "a", "b" }, 1, c, c.onSettingsSelected
+    function c:getOptionText(i) return self.options[i] end
+    h:openCombo(c, {}); items[2].fn(); pass()
+    check("HOST settings, Back, delete and the settings' pick, each by the game", table.concat(ran, ",") == "start,edit,back,delete,pick" and refused == 0
+        and c.selected == 2, table.concat(ran, ",") .. " refused " .. refused)
+    ver = 22
+    h:editSettings()
+    check("HOST before 42.23: at once", refused == 1 and #UI == 0)   -- (refused only by this sim's fake)
+    ver, UI = 23, {}
+    ZeD.MainMenu, ZeD.T = nil, nil
+    MainScreen, getSteamModeActive, checkServerName, CoopConnection, ZeD_MMWindow = keep[1], keep[2], keep[3], keep[4], keep[5]
+end
 
 -- SAVES: the Load screen's list read by the game, then told; delete then a fresh read
 ver = 23
