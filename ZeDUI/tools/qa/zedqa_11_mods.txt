@@ -1,0 +1,4 @@
+# zedqa_11_mods.txt (Dec 10 2026, QA): 1.1, melixrism's mods (zedqa_11_run.ps1)
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zedqa_11_mods.lua | m11 | timeout=600

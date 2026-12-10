@@ -1,0 +1,4 @@
+# zedqa_11_plain.txt (Dec 10 2026, QA): 1.1, Nearby loot and ZeD alone (zedqa_11_run.ps1)
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+zedqa_11_nearby.lua | nl11 | timeout=420
