@@ -11,7 +11,9 @@ answer until he is back.
   Workshop item 3848838351. It carries the 42.23 RC3 fix (308: the main menu, saves, New game, Choose mods and the
   Maps tab work again), Nearby loot as one list (305), Ache's four bugs (306), support for The Coroner (302) and
   Comfortable Drying Rack Handling (307), and everything from Unstable 1.0.24. QA's release test on RC3 was clear
-  after one fix (3b3db5d9c). Before it, stable was the 1.0.23.1 hotfix (Dec 8). The item is public, titled "ZeD-GUI - UI Overhaul [42.22 & 42.23]" (Hermit's
+  after one fix (3b3db5d9c). **Hotfix 1.0.25.1** followed the same night on Hermit's "Hotfix" (tag `v1.0.25.1` on
+  27e322517): ZeD's Workshop window lists the player's folders again on RC3. Before 1.0.25, stable was the 1.0.23.1
+  hotfix (Dec 8). The item is public, titled "ZeD-GUI - UI Overhaul [42.22 & 42.23]" (Hermit's
   title, Dec 4). It runs on 42.22 and on the 42.23 Pre-Release. Stable updates go up with `send_stable.py`, page-only
   changes with `send_page_stable.py` (DEVELOPING.md, "The stable item").
 - **Unstable is 1.0.24** on 3824968485, "ZeD-GUI [UNSTABLE] [v1.0.24]", Unlisted since Dec 4 (Hermit). It was not

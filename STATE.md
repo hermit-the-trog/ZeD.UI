@@ -8,7 +8,8 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
 (through S122).
 
-**Version:** stable 1.0.25 (tag `v1.0.25` on 273ebb04c, Dec 9 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7).
+**Version:** stable 1.0.25.1 (tag `v1.0.25.1` on 27e322517, Dec 9 2026, a hotfix on 1.0.25) and Unstable 1.0.24
+(tag `v1.0.24`, Dec 7).
 For the first time stable is ahead of Unstable: Unstable was not sent with 1.0.25, and Hermit says he will hide the
 Unstable item himself. 1.0.0 was released
 Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.0.26`, the next build, and `name=ZeD-GUI`;
@@ -19,8 +20,8 @@ the send (3b3db5d9c).
 **Hermit is stepping away from the project for now (Dec 9, after the 1.0.25 send).** Nothing that needs his answer
 should be sent to him until he is back.
 **Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 9):
-- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.0.25 (sent Dec 9; `release_1_0.py
-  verify` reads Version 1.0.25, public, 86.5 MB; Hermit's title kept), 192 subscribers on Dec 7.
+- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.0.25.1 (sent Dec 9 after 1.0.25 the
+  same night; `release_1_0.py verify` reads Version 1.0.25.1, public; Hermit's title kept), 192 subscribers on Dec 7.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
   `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
@@ -59,9 +60,19 @@ tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). `versionMin=
   Loadouts, Multi-Slot and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last change on main:** Dec 9 2026, stable 1.0.25 sent: the saved stable page's Version line and `mod.info` 1.0.26
-(255298880), after QA's release test on RC3 (3b3db5d9c). The last code change is 273ebb04c, the `v1.0.25` commit (the
-Maps tab's labels loaded by the game's own mini-map code on RC3).
+**Last change on main:** Dec 9 2026, stable hotfix 1.0.25.1 sent: the saved stable page's Version line and
+`mod.info` back to 1.0.26 (8248c361b). The last code change is 546dfe141, the Workshop window's fix, tagged in
+27e322517.
+
+## Stable hotfix 1.0.25.1, Dec 9
+
+Sent by Build to the stable item only, on Hermit's "Hotfix", the same night as 1.0.25. Tag `v1.0.25.1` on
+27e322517, on main this time (1.0.23.1 was cut on a side branch); change note
+`ZeDUI/workshop/changenote_1.0.25.1.txt`. One fix (546dfe141): on 42.23 RC3, ZeD's Workshop window lists the
+player's Workshop folders again, so they can upload from it; the game reads the folders itself through
+`ZeD_GameCall.lua`, a moment after the window opens. QA checked it with Steam on at 4K (b84c17150,
+`ZeDUI/tools/qa/zedqa_ws_hotfix_run.ps1`); not at 1280x800 [check]. `verify` reads the page right: Version
+1.0.25.1, public. Unstable was not touched.
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
 to 1.0.13; from 1.0.14 each build is sent under its own number. The next build is 1.0.26. The older sections below keep
 the names those builds were sent under.
@@ -85,7 +96,8 @@ wrote `changenote_unstable_1.0.25.txt`, not sent). `release_1_0.py verify` reads
   Passed QA on RC3 at both sizes, the mod on and off (same report as 308).
 - Punch 302, The Coroner: Autopsy: its windows open as ZeD windows that work on a controller, and its item details
   show on ZeD's item cards. FEATURE_MAP row added with the release test (3b3db5d9c). [check] its own QA report.
-- Punch 304, the Workshop window lists the player's folders on 42.23 again (fixed Dec 8).
+- Punch 304, the Workshop window lists the player's folders on 42.23 again (fixed Dec 8, on RC2). RC3 stopped it
+  again; hotfix 1.0.25.1 (above) fixed that.
 - QA's release test on 273ebb04c, at 4K and 1280x800 on RC3 (`ZeDUI/qa/regression/2026-12-09_1025_release_test_4k.md`
   and `_deck.md`, rechecks in `2026-12-09_1025_recheck_*.md`, `_rt_hud_*.md`, `_maps_labels_4k.md`): one blocker, the
   Maps tab refused `reloadLuaFile` on every open, fixed by Build in 273ebb04c and rechecked; the rest passed on the first
@@ -167,7 +179,7 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 
 - Hermit is stepping away for now (Dec 9). No new build is planned; `mod.info` reads 1.0.26 for whenever one comes.
 - Split view (107) waits as a later add-on.
-- Stable is 1.0.25; Unstable stays at 1.0.24 until Hermit hides it.
+- Stable is 1.0.25.1; Unstable stays at 1.0.24 until Hermit hides it.
 
 Dec 8 notes, kept for the record:
 - New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the
