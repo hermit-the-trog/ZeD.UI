@@ -186,7 +186,7 @@ end
 -- is gone with it: no hidden interface, no 17.5 MB files in Screenshots.)
 -- ---------------------------------------------------------------------------
 local pics = {}   -- key -> texture, or false when there is none
-local stale = {}  -- key -> true when its file may have been rewritten since the texture loaded (the game keeps
+local picStale = {}  -- (Dec 9 2026: its own name; it hid the list's stale flag) key -> true when its file may have been rewritten since the texture loaded (the game keeps
                   -- textures by path: the old picture stays until reloaded from its file)
 
 local function picPath(key)
@@ -222,15 +222,15 @@ end
 --- Every picture already loaded is read again from its file at its next use (the list is read afresh: SA.forget).
 function SA.picturesStale()
     for k, t in pairs(pics) do
-        if t then stale[k] = true else pics[k] = nil end
+        if t then picStale[k] = true else pics[k] = nil end
     end
     missingAt = {}
 end
 
 function SA.ownPicture(key, light)
     local t = pics[key]
-    if t and stale[key] then
-        stale[key] = nil
+    if t and picStale[key] then
+        picStale[key] = nil
         local p = picPath(key)
         local ok = pcall(function() Texture.reload(p) end)
         if not ok then pcall(function() t:reloadFromFile(p) end) end

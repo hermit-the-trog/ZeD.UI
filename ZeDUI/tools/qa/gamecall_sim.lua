@@ -48,7 +48,9 @@ function ISButton:new(x, y, w, h, title, target, onclick)
     return o
 end
 -- one engine pass: every element in the list, its own update first, then its children's
-local function update(e) if e.update then e.update(e) end; for _, c in ipairs(e.children) do update(c) end end
+local P = pcall   -- (the engine's LuaCaller.pcallvoid: an update that fails is caught, the children still update)
+local update
+update = function(e) if e.update then P(e.update, e) end; for _, c in ipairs(e.children) do update(c) end end
 local function pass() local list = {}; for i, e in ipairs(UI) do list[i] = e end; for _, e in ipairs(list) do update(e) end end
 
 local ver = 23
@@ -92,8 +94,24 @@ pass(); pass()
 check("RUN two calls, each once", #got == got0 + 2 and doneN == done0 + 2, #got - got0)
 -- a function that fails still lets the button go
 GC.call(target, function() error("boom") end, nil, {})
-local ok = pcall(pass)
-check("RUN a failing function: the engine's pcall", true)
+pass()
+check("RUN a failing function: the button still leaves the list", #UI == 0, #UI)
+-- the game reloads its Lua inside the call: the old file's globals are gone, finish still runs without a call to nil
+do
+    local keepZeD, keepPcall = ZeD, pcall
+    local doneR = 0
+    GC.call(target, function() ZeD = nil end, nil, { done = function() doneR = doneR + 1 end })
+    local ok, err = keepPcall(pass)
+    local held0 = #UI
+    ZeD = keepZeD
+    check("RELOAD finish after a reload: no error", ok, err)
+    check("RELOAD no call back into the old screens", doneR == 0)
+    local held = UI[1]
+    local before = #got
+    if held then keepPcall(update, held) end
+    check("RELOAD the button left behind never presses or reads a global", held == nil or (#got == before and held.update ~= ISButton.forceClick))
+    UI = {}
+end
 -- the item handler
 MainScreen = { _zedItemOrig = function(item, x) got[#got + 1] = { item = item } end }
 GC.item({ internal = "LATESTSAVE" })
@@ -166,10 +184,20 @@ check("SAVES the info from the game's list", SA.info("Sandbox/B") and SA.info("S
 check("SAVES the views were told, and a listener's forget asks nothing more", told == 1 and #UI == 0)
 pass()
 check("SAVES no read again until asked", reads == 1)
+Core = { getMyDocumentFolder = function() return "Docs" end }
+fileExists = function() return true end
+local reloaded = 0
+getTexture = function(path) return { reloadFromFile = function() reloaded = reloaded + 1 end } end
+Texture = { reload = function() reloaded = reloaded + 1 end }
+check("SAVES a save's picture loads", SA.ownPicture("Sandbox/B") ~= nil)
 local after = nil
 SA.delete("Sandbox/A", function(ok) SA.afterRead(function() after = SA.keys() end) end)
 pass()   -- the game's delete
 pass()   -- the game's fresh read
+local okF, errF = pcall(SA.forget)
+check("SAVES forget after a delete (the list's flag, not the pictures' table)", okF, errF)
+local okP, errP = pcall(SA.ownPicture, "Sandbox/B")
+check("SAVES the picture after a delete: read again from its file", okP and reloaded == 1, tostring(errP) .. " " .. reloaded)
 check("SAVES delete by the game, then a fresh read", after and table.concat(after, ",") == "Sandbox/B", after and table.concat(after, ","))
 
 print("gamecall_sim: " .. checks .. " checks, " .. failed .. " failed")

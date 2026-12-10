@@ -33,6 +33,11 @@ require "ISUI/ISButton"
 ZeD = ZeD or {}
 ZeD.GameCall = ZeD.GameCall or {}
 local GC = ZeD.GameCall
+-- (QA, Dec 9 2026 on RC3: Continue or Play that reloads the game's Lua leaves this button in the list one more
+-- pass, and finish then runs in the old Lua, whose globals are gone ("tried to call nil"). What finish needs is held
+-- here, and finish only switches the button off when ZeD is not this file's any more.)
+local pcall, print, tostring = pcall, print, tostring
+local function idle() end
 
 -- the game's own click, kept before anything can wrap it
 GC._force = GC._force or (ISButton and ISButton.forceClick)
@@ -42,14 +47,17 @@ function GC.needed()
     return ZeD.Compat and ZeD.Compat.atLeast and ZeD.Compat.atLeast(42, 23) or false
 end
 
-local function finish(b, done)
+local function finish(b, done, s)
+    if s then s.update = idle end
     if b._zedGcDone then return end
     b._zedGcDone = true
     -- (QA, Dec 9 2026 on RC3: rawset here failed in the game ("tried to call nil"), so the button stayed and pressed
     -- again every pass. Nothing here can fail before the button is dead: switched off first (forceClick returns on a
     -- disabled button), its update put back to the class's by a plain assignment, then taken off the list.)
     b.enable = false
-    b.update = nil
+    b.update = idle
+    local gone = not pcall(function() return ZeD.GameCall == GC end) or ZeD == nil or ZeD.GameCall ~= GC
+    if gone then return end   -- (the game reloaded its Lua: the old list and the old screens went with it)
     pcall(function() b:removeFromUIManager() end)
     if done then
         local ok, err = pcall(done)
@@ -78,7 +86,7 @@ function GC.call(target, fn, args, opts)
     local s = ISUIElement:new(0, 0, 0, 0)
     s:initialise()
     s:instantiate()
-    s.update = function() finish(b, opts.done) end
+    s.update = function(self) finish(b, opts.done, self) end
     b:addChild(s)
     b:addToUIManager()
     return true
