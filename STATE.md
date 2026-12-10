@@ -202,9 +202,10 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   three rebuilt book pages. `verify` still checks Loadouts against the old
   `ZeDUI/workshop/addons/loadouts_description_1.0.bbcode` (Build's note).
 - Moving gallery pictures (Hermit, Dec 10): the nine are three on Steam, checked live, each with a text box in the bottom
-  left (builder in `Screenshots/gallery_clicks/_combined`). New ones for each tab drawer are on hold: Hermit passed on
-  the first crafting picture ("Composition matters") and wants scenes picked first, no reshoots yet. The scenes, two or
-  more per tab: https://claude.ai/artifact/T5sJnd7sWW8UgmEXnbaQS5. The old shot list in the shared notes is replaced.
+  left (builder in `Screenshots/gallery_clicks/_combined`). New ones for each tab drawer: Hermit passed on the first
+  crafting picture ("Composition matters"), then picked the first scene of every tab and pop-up, 32 in all, from
+  https://claude.ai/artifact/T5sJnd7sWW8UgmEXnbaQS5. QA has the list (`tab_scenes_20261210.md`, shared notes) and shoots
+  crafting first; Docs builds. Nothing goes on Steam until he says so.
 - Split view (107) waits as a later add-on.
 - Stable is 1.1; Unstable stays at 1.0.24, hidden.
 
