@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "Visszaállít",
     "UI_ZeD_Host_Resetting": "Visszaállítás",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Játék hosztolása",
+    "UI_ZeD_Host_ZedOff": "A ZeD-GUI ki van kapcsolva ezen a szerveren. Itt kapcsolható be: „%1”.",
     "UI_ZeD_Hud_PutAway": "Eltesz",
     "UI_ZeD_Hutch_Bleach": "Hypó | kétszer gyorsabb",
     "UI_ZeD_Hutch_BothShut": "Mindkét ajtó zárva",

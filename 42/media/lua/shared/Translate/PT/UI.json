@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "Reiniciar",
     "UI_ZeD_Host_Resetting": "A reiniciar",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Alojar um jogo",
+    "UI_ZeD_Host_ZedOff": "O ZeD-GUI está desligado neste servidor. Pode ligá-lo em «%1».",
     "UI_ZeD_Hud_PutAway": "Guardar",
     "UI_ZeD_Hutch_Bleach": "Lixívia | duas vezes mais rápido",
     "UI_ZeD_Hutch_BothShut": "Ambas fechadas",

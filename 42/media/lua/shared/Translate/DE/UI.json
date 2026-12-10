@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "Zurücksetzen",
     "UI_ZeD_Host_Resetting": "Wird zurückgesetzt",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Spiel hosten",
+    "UI_ZeD_Host_ZedOff": "ZeD-GUI ist auf diesem Server aus. Einschalten geht unter „%1“.",
     "UI_ZeD_Hud_PutAway": "Wegstecken",
     "UI_ZeD_Hutch_Bleach": "Bleiche | doppelt so schnell",
     "UI_ZeD_Hutch_BothShut": "Beide Türen zu",

@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "Nulstil",
     "UI_ZeD_Host_Resetting": "Nulstiller",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Start et spil",
+    "UI_ZeD_Host_ZedOff": "ZeD-GUI er slået fra på denne server. Du kan slå det til under »%1«.",
     "UI_ZeD_Hud_PutAway": "Læg væk",
     "UI_ZeD_Hutch_Bleach": "Blegemiddel | dobbelt så hurtigt",
     "UI_ZeD_Hutch_BothShut": "Begge døre lukket",

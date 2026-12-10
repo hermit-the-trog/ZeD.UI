@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "Resetten",
     "UI_ZeD_Host_Resetting": "Bezig met resetten",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Spel hosten",
+    "UI_ZeD_Host_ZedOff": "ZeD-GUI staat uit op deze server. Je kunt het aanzetten via ‘%1’.",
     "UI_ZeD_Hud_PutAway": "Wegleggen",
     "UI_ZeD_Hutch_Bleach": "Bleekmiddel | twee keer zo snel",
     "UI_ZeD_Hutch_BothShut": "Beide deuren dicht",

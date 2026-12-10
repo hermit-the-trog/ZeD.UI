@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "リセット",
     "UI_ZeD_Host_Resetting": "リセット中",
     "UI_ZeD_Host_Title": "Project Zomboid  +  ゲームをホスト",
+    "UI_ZeD_Host_ZedOff": "このサーバーではZeD-GUIがオフです。「%1」でオンにできます。",
     "UI_ZeD_Hud_PutAway": "しまう",
     "UI_ZeD_Hutch_Bleach": "漂白剤 | 2倍速",
     "UI_ZeD_Hutch_BothShut": "両扉閉鎖",

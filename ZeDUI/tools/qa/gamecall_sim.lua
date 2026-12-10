@@ -206,8 +206,36 @@ do
     ver = 22
     h:editSettings()
     check("HOST before 42.23: at once", refused == 1 and #UI == 0)   -- (refused only by this sim's fake)
+    -- the note when the server has no ZeD (Hermit, Dec 10 2026)
+    local disk, reads, refuse = { bare = "", other = "\\Foo;Bar", on = "Foo;ZeD_UI", on2 = "\\ZeD_UI;Foo", near = "ZeD_UI_More" }, 0, false
+    local notes = {}
+    ZeD.Compat.refuses = function(n) return notes[n] == true end
+    ZeD.Compat.noteRefused = function(n, err) if tostring(err):find("not available to mods", 1, true) then notes[n] = true; return true end; return false end
+    serverFileExists = function(n) return disk[n:gsub("%.ini$", "")] ~= nil end
+    ServerSettings = { new = function(n)
+        return { loadFiles = function() reads = reads + 1; if refuse then error("ServerSettings.loadFiles is not available to mods (mod ZeD_UI)") end end,
+                 getServerOptions = function() return { getOptionByName = function() return { getValue = function() return disk[n] end } end } end } end }
+    getText = function() return "Manage settings..." end
+    ZeD.MainMenu.ui.plain = function(t) return t end
+    ZeD.tr = function(k, a1) return k .. ":" .. tostring(a1) end
+    local function noteOn(n) CoopConnection.servername = n; return h:zedOffNote() end
+    local NOTE = "UI_ZeD_Host_ZedOff:Manage settings"
+    check("NOTE a server with no mods", noteOn("bare") == NOTE, noteOn("bare"))
+    check("NOTE a server never started", noteOn("servertest") == NOTE)
+    check("NOTE a server with other mods", noteOn("other") == NOTE and noteOn("near") == NOTE)
+    check("NOTE none when ZeD is in its mods", noteOn("on") == nil and noteOn("on2") == nil)
+    local r0 = reads
+    for _ = 1, 50 do h:zedOffNote() end
+    check("NOTE not read every frame", reads == r0, reads - r0)
+    disk.on2 = ""
+    c.accountNameEntry.getText = function() return "" end
+    h.account = { setText = function() end }
+    h:onShow()
+    check("NOTE read again as the screen opens", h:zedOffNote() == NOTE)
+    refuse = true
+    check("NOTE nothing said where the game refuses the files, and not asked again", noteOn("bare") == nil and noteOn("other") == nil and reads == r0 + 2, reads - r0)
     ver, UI = 23, {}
-    ZeD.MainMenu, ZeD.T = nil, nil
+    ZeD.MainMenu, ZeD.T, ZeD.tr = nil, nil, nil
     MainScreen, getSteamModeActive, checkServerName, CoopConnection, ZeD_MMWindow = keep[1], keep[2], keep[3], keep[4], keep[5]
 end
 

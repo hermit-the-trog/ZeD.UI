@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "Sıfırla",
     "UI_ZeD_Host_Resetting": "Sıfırlanıyor",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Oyun kur",
+    "UI_ZeD_Host_ZedOff": "ZeD-GUI bu sunucuda kapalı. “%1” bölümünden açabilirsiniz.",
     "UI_ZeD_Hud_PutAway": "Kaldır",
     "UI_ZeD_Hutch_Bleach": "Çamaşır suyu | iki kat hızlı",
     "UI_ZeD_Hutch_BothShut": "İki kapı kapalı",

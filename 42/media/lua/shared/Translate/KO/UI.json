@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "리셋",
     "UI_ZeD_Host_Resetting": "리셋 중",
     "UI_ZeD_Host_Title": "Project Zomboid  +  게임 호스트",
+    "UI_ZeD_Host_ZedOff": "이 서버에서는 ZeD-GUI가 꺼져 있습니다. '%1'에서 켤 수 있습니다.",
     "UI_ZeD_Hud_PutAway": "치우기",
     "UI_ZeD_Hutch_Bleach": "표백제 | 두 배 빠름",
     "UI_ZeD_Hutch_BothShut": "문 둘 다 닫힘",

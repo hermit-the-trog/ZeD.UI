@@ -1894,6 +1894,7 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Host_Reset` | `Reset` | Host screen: strip button that confirms the soft reset | 12 |
 | `UI_ZeD_Host_Resetting` | `Resetting` | Host screen: caps heading over the soft reset progress bar | - |
 | `UI_ZeD_Host_Title` | `Project Zomboid  +  Host a game` | Host screen: title bar. The + is the ZeD title separator | - |
+| `UI_ZeD_Host_ZedOff` | `ZeD-GUI is off on this server. You can turn it on in %1.` | Host screen: note under the server settings choice. %1 is the game's own "Manage settings" button, without its dots | - |
 
 ## Hud
 

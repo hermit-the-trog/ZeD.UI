@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "Réinit.",
     "UI_ZeD_Host_Resetting": "Réinitialisation",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Héberger une partie",
+    "UI_ZeD_Host_ZedOff": "ZeD-GUI est désactivé sur ce serveur. Vous pouvez l'activer dans « %1 ».",
     "UI_ZeD_Hud_PutAway": "Ranger",
     "UI_ZeD_Hutch_Bleach": "Eau de Javel | deux fois plus vite",
     "UI_ZeD_Hutch_BothShut": "Portes fermées",

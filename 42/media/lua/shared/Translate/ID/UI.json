@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "Atur ulang",
     "UI_ZeD_Host_Resetting": "Mengatur ulang",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Host permainan",
+    "UI_ZeD_Host_ZedOff": "ZeD-GUI mati di server ini. Kamu bisa menyalakannya di “%1”.",
     "UI_ZeD_Hud_PutAway": "Simpan",
     "UI_ZeD_Hutch_Bleach": "Pemutih | dua kali lebih cepat",
     "UI_ZeD_Hutch_BothShut": "Kedua pintu tutup",

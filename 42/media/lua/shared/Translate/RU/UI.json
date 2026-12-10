@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "Сбросить",
     "UI_ZeD_Host_Resetting": "Сброс",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Создать игру",
+    "UI_ZeD_Host_ZedOff": "ZeD-GUI выключен на этом сервере. Включить его можно в разделе «%1».",
     "UI_ZeD_Hud_PutAway": "Убрать",
     "UI_ZeD_Hutch_Bleach": "Отбеливатель | вдвое быстрее",
     "UI_ZeD_Hutch_BothShut": "Обе двери закрыты",

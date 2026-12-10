@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "รีเซ็ต",
     "UI_ZeD_Host_Resetting": "กำลังรีเซ็ต",
     "UI_ZeD_Host_Title": "Project Zomboid  +  โฮสต์เกม",
+    "UI_ZeD_Host_ZedOff": "ZeD-GUI ปิดอยู่บนเซิร์ฟเวอร์นี้ เปิดได้ที่ “%1”",
     "UI_ZeD_Hud_PutAway": "เก็บเข้า",
     "UI_ZeD_Hutch_Bleach": "น้ำยาฟอกขาว | เร็วขึ้นสองเท่า",
     "UI_ZeD_Hutch_BothShut": "ปิดประตูทั้งสอง",

@@ -1370,6 +1370,7 @@
     "UI_ZeD_Host_Reset": "Reset",
     "UI_ZeD_Host_Resetting": "Resetting",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Host a game",
+    "UI_ZeD_Host_ZedOff": "ZeD-GUI is off on this server. You can turn it on in %1.",
     "UI_ZeD_Hud_PutAway": "Put away",
     "UI_ZeD_Hutch_Bleach": "Bleach | twice as fast",
     "UI_ZeD_Hutch_BothShut": "Both doors shut",

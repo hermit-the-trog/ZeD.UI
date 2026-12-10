@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "Resetează",
     "UI_ZeD_Host_Resetting": "Se resetează",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Găzduiește un joc",
+    "UI_ZeD_Host_ZedOff": "ZeD-GUI este oprit pe acest server. Îl poți porni din „%1”.",
     "UI_ZeD_Hud_PutAway": "Pune la loc",
     "UI_ZeD_Hutch_Bleach": "Înălbitor | de două ori mai repede",
     "UI_ZeD_Hutch_BothShut": "Ambele uși închise",

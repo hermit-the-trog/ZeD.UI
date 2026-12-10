@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "重置",
     "UI_ZeD_Host_Resetting": "重置中",
     "UI_ZeD_Host_Title": "Project Zomboid  +  建立伺服器",
+    "UI_ZeD_Host_ZedOff": "此伺服器未啟用 ZeD-GUI。可在「%1」中啟用。",
     "UI_ZeD_Hud_PutAway": "收起",
     "UI_ZeD_Hutch_Bleach": "漂白水 | 速度加倍",
     "UI_ZeD_Hutch_BothShut": "兩扇門都關著",

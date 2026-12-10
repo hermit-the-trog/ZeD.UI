@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "Nollaa",
     "UI_ZeD_Host_Resetting": "Nollataan",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Isännöi peli",
+    "UI_ZeD_Host_ZedOff": "ZeD-GUI on pois päältä tällä palvelimella. Sen voi kytkeä päälle kohdassa ”%1”.",
     "UI_ZeD_Hud_PutAway": "Laita pois",
     "UI_ZeD_Hutch_Bleach": "Valkaisuaine | kaksi kertaa nopeammin",
     "UI_ZeD_Hutch_BothShut": "Ovet kiinni",

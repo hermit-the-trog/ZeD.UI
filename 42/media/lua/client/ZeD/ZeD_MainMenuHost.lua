@@ -75,6 +75,7 @@ function ZeD_MMHost:onShow()
     local c = coop()
     self.confirm = false
     self.focusId = nil
+    self._zedFor = nil   -- (the server's mods may have been edited since)
     if c then self.account:setText(s(c.accountNameEntry:getText())) end
 end
 
@@ -168,6 +169,43 @@ function ZeD_MMHost:problem()
     return nil
 end
 
+-- (Hermit, Dec 10 2026: a new server starts with no mods, the game's rule, so a game hosted from here can drop
+-- ZeD on the way in with nothing said.) Is ZeD in this server's mods? True, false, or nil where the game will not
+-- say (42.23 up to RC3 refuses a server's settings files to mods). The .ini only; read, never written.
+local function zedOnServer(name)
+    local on
+    local ok, err = pcall(function()
+        if ZeD.Compat.refuses("serverModsRead") then return end
+        -- (a server never started or edited has no files yet: Start makes them with no mods)
+        if not serverFileExists(name .. ".ini") then on = false; return end
+        local st = ServerSettings.new(name)
+        st:loadFiles()
+        local mods = st:getServerOptions():getOptionByName("Mods"):getValue()
+        on = (";" .. s(mods):gsub("\\", ""):gsub("%s", "") .. ";"):find(";ZeD_UI;", 1, true) ~= nil
+    end)
+    if not ok then
+        if not ZeD.Compat.noteRefused("serverModsRead", err) then print("[ZeD] Host: the server's mods not read: " .. tostring(err)) end
+        return nil
+    end
+    return on
+end
+
+-- the note under the server's name when ZeD is not among its mods, or nil. Read as the screen opens and as the
+-- choice changes, not every frame.
+function ZeD_MMHost:zedOffNote()
+    local name = s(CoopConnection.servername)
+    if name == "" then return nil end
+    if self._zedFor ~= name then
+        self._zedFor = name
+        self._zedOn = zedOnServer(name)
+    end
+    if self._zedOn ~= false then return nil end
+    -- (the button's name without the dots it ends on; 8230 is the three dots as one letter)
+    local b = UI.plain(getText("UI_coopscreen_edit_settings"))
+    while #b > 1 and (b:sub(-1) == "." or b:sub(-1) == " " or b:byte(#b) == 8230) do b = b:sub(1, #b - 1) end
+    return ZeD.tr("UI_ZeD_Host_ZedOff", b)
+end
+
 -- a vanilla combo box as one of the desk's pop-up menus: the chosen row marked with a guillemet
 -- (string.char(171)), the list opened scrolled to it
 function ZeD_MMHost:openCombo(c, anchor)
@@ -253,6 +291,18 @@ function ZeD_MMHost:prerender()
         label(ZeD.tr("UI_ZeD_Host_LabelSettings"), cy)
         box("settings", cy, c.settingsComboBox)
         cy = cy + rowH
+        local off = self:zedOffNote()
+        if off then
+            local dsz = T.px(7)
+            local tc = T.text
+            cy = cy + T.px(4)
+            for i, l in ipairs(ZeD.Atoms.wrapText(off, f2, bx + bw - T.px(24) - vx - dsz - T.px(8))) do
+                if i == 1 then ZeD.Atoms.drawStatusDot(self, vx, cy + math.floor((MM.fontH(f2) - dsz) / 2), T.warningText, dsz) end
+                self:drawText(l, vx + dsz + T.px(8), cy, tc.r, tc.g, tc.b, tc.a or 1, f2)
+                cy = cy + MM.fontH(f2) + T.px(3)
+            end
+            cy = cy + T.px(4)
+        end
         button("edit", UI.plain(getText("UI_coopscreen_edit_settings")), cy, function() self:editSettings() end)
         cy = cy + rowH
         label(ZeD.textCase(ZeD.tr("IGUI_GameStats_Memory")), cy)

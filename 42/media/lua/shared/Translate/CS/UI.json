@@ -1364,6 +1364,7 @@
     "UI_ZeD_Host_Reset": "Reset",
     "UI_ZeD_Host_Resetting": "Resetuje se",
     "UI_ZeD_Host_Title": "Project Zomboid  +  Hostovat hru",
+    "UI_ZeD_Host_ZedOff": "ZeD-GUI je na tomto serveru vypnuté. Zapnout ho můžete v části „%1“.",
     "UI_ZeD_Hud_PutAway": "Schovat",
     "UI_ZeD_Hutch_Bleach": "Bělidlo | dvakrát rychleji",
     "UI_ZeD_Hutch_BothShut": "Obě dvířka zavřena",
