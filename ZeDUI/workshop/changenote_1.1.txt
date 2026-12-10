@@ -1,0 +1,9 @@
+1.1: Nearby loot switch and key, and support for five more mods.
+
+- Nearby loot: switch between Columns and One list from the menu under the three lines on the Character and World windows, or with a key you set in Options, ZeD setup, under Nearby loot.
+- Limber Up: its stretches are in the Health tab's exercise list, and its moodle shows with ZeD's moodles.
+- Nutrition Reborn: its moodles show with ZeD's, and food and drink cards show its nutrients.
+- Armor Makes Sense: armor cards show Burden and Breathing, and the Equip tab has a Burden section with Take off armor and Wear armor.
+- Highlight Dead Animals and Highlight Interactibles: turn them on and off on the World window's Foraging tab, or from the Search wheel on a controller.
+- PZ Optimization: its settings screen is under Settings on the main menu desk, once you have it installed.
+- Any mod that adds exercises now shows them in the Health tab.
