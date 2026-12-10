@@ -10,7 +10,7 @@ return function(ROOT, CC, openings)
     local src = (f:read("*a"):gsub("\r\n", "\n"))
     f:close()
     local parts = { "local CC = ...\n" }
-    for _, pat in ipairs({ "\nlocal _phaseN = [^\n]*", "\nlocal LOGIC_EVERY_MS = [^\n]*", "\nlocal LOGIC_FULL_MS *= [^\n]*",
+    for _, pat in ipairs({ "\nlocal _phaseN = [^\n]*", "\nlocal LOGIC_EVERY_MS = [^\n]*", "\nlocal LOGIC_FULL_MS *= [^\n]*", "\nlocal LOGIC_FRAME_MS *= [^\n]*", "\nlocal LOGIC_SHOW_MS *= [^\n]*", "\nlocal LOGIC_STALE_MS *= [^\n]*", "\nlocal LOGIC_GAP_MAX *= [^\n]*",
                            "\nlocal STATUS_RANK = [^\n]*" }) do
         local line = src:match(pat)
         if line then parts[#parts + 1] = line .. "\n" end

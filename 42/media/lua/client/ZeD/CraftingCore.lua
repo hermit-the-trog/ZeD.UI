@@ -545,6 +545,10 @@ end
 -- ============================================================================
 local LOGIC_EVERY_MS = 1200
 local LOGIC_FULL_MS  = 6000
+local LOGIC_FRAME_MS = 4      -- the most a frame spends asking; the rest of the recipes wait for the next one
+local LOGIC_SHOW_MS  = 250    -- a pass still running re-sorts the list this often at most
+local LOGIC_STALE_MS = 3000   -- a pass left off this long (the tab was away) starts over
+local LOGIC_GAP_MAX  = 10000
 
 -- What the game's per-recipe answers rest on, read cheaply: each container in reach
 -- with its item count and weight, the recipes known, every skill level,
@@ -580,83 +584,111 @@ end
 -- findSurface (optional): returns the table or counter the hand recipes are made on, asked once per
 -- scan (not per recipe); the logic is handed it as vanilla's hand craft panel does, and a new one
 -- sets the recipes again. Without it the game refuses every any-surface recipe. (QA B6-14)
+-- (Punch 311, Dec 10 2026, REDDLINE's 1 fps in Crafting.) Handed the whole list, setRecipes asks about every
+-- recipe inside one frame; with many mods' recipes and a full floor that took longer than LOGIC_EVERY_MS, so
+-- every frame did it again. And one recipe the game fails on lost every answer. So the logic is handed no
+-- recipes (that only forgets the old answers) and getCachedRecipeInfo works out each recipe as it is asked:
+-- LOGIC_FRAME_MS of them a frame, the next scan counted from the end of this one.
 function CC.logicScan(data, win, prefix, makeLogic, always, findSurface)
     local recipes = data and data.recipes
     if not recipes or #recipes == 0 or not makeLogic then return false end
     local now = getTimestampMs()
-    local atKey = "_" .. prefix .. "LogicAt"
-    if win[atKey] and now - win[atKey] < LOGIC_EVERY_MS then return false end
-    win[atKey] = now
+    local atKey, iKey, seenKey = "_" .. prefix .. "LogicAt", "_" .. prefix .. "LogicNext", "_" .. prefix .. "LogicSeen"
     local lKey, dKey = "_" .. prefix .. "Logic", "_" .. prefix .. "LogicData"
-    local sKey = "_" .. prefix .. "LogicSig"
+    local sKey, badKey = "_" .. prefix .. "LogicSig", "_" .. prefix .. "LogicBad"
+    local gapKey, chKey = "_" .. prefix .. "LogicGap", "_" .. prefix .. "LogicChanged"
+    local listId = data.listId or data
     local logic = win[lKey]
-    if not logic then
-        local ok, l = pcall(makeLogic)
-        if not ok or not l then
-            for _, rd in ipairs(recipes) do rd.fromLogic = nil end   -- (as below: no answer, none held)
+    -- a pass under way goes on where it stopped (the next recipe to ask), unless a press asked for the answers
+    -- afresh (LogicAt gone), the logic is gone or the tab was away
+    local at = win[iKey]
+    if at and (not win[atKey] or not logic or now - (win[seenKey] or 0) > LOGIC_STALE_MS) then at = nil end
+    win[iKey] = nil
+    if not at then
+        if win[atKey] and now - win[atKey] < (win[gapKey] or LOGIC_EVERY_MS) then return false end
+        win[atKey] = now
+        at = 1
+        if not logic then
+            local ok, l = pcall(makeLogic)
+            if not ok or not l then
+                for _, rd in ipairs(recipes) do rd.fromLogic = nil end   -- (as below: no answer, none held)
+                return false
+            end
+            logic = l
+            win[lKey], win[dKey], win[sKey] = logic, nil, nil
+            win[badKey] = {}
+            win["_" .. prefix .. "LogicSurface"] = nil   -- (a new logic holds no surface yet) (QA B6-14)
+        end
+        local ok = pcall(function()
+            -- the containers as they are now (and the quick scan's cache and the Craft button's start check
+            -- follow them), then, where something changed, the old answers dropped
+            local containers = CC.craftContainers(win._playerObj)  -- (beast W25)
+            win["_" .. prefix .. "Containers"] = containers
+            win["_" .. prefix .. "TypeCache"] = nil
+            -- the answers are dropped when the rows' recipes change (data.listId: the tabs keep one
+            -- data table and its rows and mark a change of membership; a table without it keys on itself)
+            if win[dKey] ~= listId then
+                win[dKey] = listId
+                win[sKey] = nil
+            end
+            -- (always: a bench bound, whose fuel, heat or fluid the signature cannot see; set every scan)
+            local okS, sig, sq = false, nil, nil
+            if not always then okS, sig, sq = pcall(logicSig, win._playerObj, containers) end
+            if not okS then sig = nil end
+            -- the craft surface, looked up once for the whole scan; a different one (or none now) is handed
+            -- to the logic and forces the full set below, as vanilla re-checks on a new surface (QA B6-14)
+            local surfChanged = false
+            if findSurface then
+                local surfKey = "_" .. prefix .. "LogicSurface"
+                local surf = findSurface()
+                local held = win[surfKey]   -- (nil: a new logic, which holds none)
+                if surf ~= held then
+                    logic:setIsoObject(surf)
+                    win[surfKey] = surf
+                    surfChanged = true
+                end
+            end
+            local fKey, qKey, ckKey = "_" .. prefix .. "LogicFullAt", "_" .. prefix .. "LogicSq", "_" .. prefix .. "LogicConts"
+            if always or surfChanged or sig == nil or win[sKey] ~= sig or win[qKey] ~= sq or not sameContainers(win[ckKey], containers)
+               or not win[fKey] or now - win[fKey] >= LOGIC_FULL_MS then
+                logic:setContainers(containers)
+                CC._noRecipes = CC._noRecipes or ArrayList.new()
+                logic:setRecipes(CC._noRecipes)   -- (the old answers forgotten; each recipe's is worked out as it is asked below)
+                win[sKey], win[qKey], win[ckKey], win[fKey] = sig, sq, containers, now
+            end
+        end)
+        if not ok then
+            -- (the game would not answer, so its last answers no longer stand: the quick scan and
+            -- the card's count take the recipes back. Kept, a craftable answer would hold until the
+            -- game answered again, carried over by the rows rebuilt every 30 frames)
+            win[lKey] = nil
+            for _, rd in ipairs(recipes) do rd.fromLogic = nil end
             return false
         end
-        logic = l
-        win[lKey], win[dKey], win[sKey] = logic, nil, nil
-        win["_" .. prefix .. "LogicSurface"] = nil   -- (a new logic holds no surface yet) (QA B6-14)
+        -- (gathering the containers and reading them cannot be cut up: where that alone is slow, it is done less often)
+        win[gapKey] = math.min(LOGIC_GAP_MAX, math.max(LOGIC_EVERY_MS, (getTimestampMs() - now) * 10))
+    elseif win[dKey] ~= listId then
+        -- (the rows changed while the pass ran: from the top, the answers already given cost nothing)
+        win[dKey] = listId
+        at = 1
     end
-    local ok = pcall(function()
-        -- the containers as they are now (and the quick scan's cache and the Craft button's start check
-        -- follow them), then the recipes: setting them fills the per-recipe cache from those containers
-        local containers = CC.craftContainers(win._playerObj)  -- (beast W25)
-        win["_" .. prefix .. "Containers"] = containers
-        win["_" .. prefix .. "TypeCache"] = nil
-        -- the list is made again only when the rows' recipes change (data.listId: the tabs keep one
-        -- data table and its rows and mark a change of membership; a table without it keys on itself)
-        local lk = "_" .. prefix .. "LogicList"
-        local listId = data.listId or data
-        if win[dKey] ~= listId or not win[lk] then
-            local list = ArrayList.new()
-            for _, rd in ipairs(recipes) do if rd.entry.recipe then list:add(rd.entry.recipe) end end
-            win[lk] = list
-            win[dKey] = listId
-            win[sKey] = nil
-        end
-        -- (always: a bench bound, whose fuel, heat or fluid the signature cannot see; set every scan)
-        local okS, sig, sq = false, nil, nil
-        if not always then okS, sig, sq = pcall(logicSig, win._playerObj, containers) end
-        if not okS then sig = nil end
-        -- the craft surface, looked up once for the whole scan; a different one (or none now) is handed
-        -- to the logic and forces the full set below, as vanilla re-checks on a new surface (QA B6-14)
-        local surfChanged = false
-        if findSurface then
-            local surfKey = "_" .. prefix .. "LogicSurface"
-            local surf = findSurface()
-            local held = win[surfKey]   -- (nil: a new logic, which holds none)
-            if surf ~= held then
-                logic:setIsoObject(surf)
-                win[surfKey] = surf
-                surfChanged = true
-            end
-        end
-        local fKey, qKey, ckKey = "_" .. prefix .. "LogicFullAt", "_" .. prefix .. "LogicSq", "_" .. prefix .. "LogicConts"
-        if always or surfChanged or sig == nil or win[sKey] ~= sig or win[qKey] ~= sq or not sameContainers(win[ckKey], containers)
-           or not win[fKey] or now - win[fKey] >= LOGIC_FULL_MS then
-            logic:setContainers(containers)
-            logic:setRecipes(win[lk])
-            win[sKey], win[qKey], win[ckKey], win[fKey] = sig, sq, containers, now
-        end
-    end)
-    if not ok then
-        -- (the game would not answer, so its last answers no longer stand: the quick scan and
-        -- the card's count take the recipes back. Kept, a craftable answer would hold until the
-        -- game answered again, carried over by the rows rebuilt every 30 frames)
-        win[lKey] = nil
-        for _, rd in ipairs(recipes) do rd.fromLogic = nil end
-        return false
-    end
-    local changed = false
+    local bad = win[badKey] or {}
+    win[badKey] = bad
     local getInfo = logic.getCachedRecipeInfo   -- (pcall'd with its arguments: no closure per recipe)
-    for _, rd in ipairs(recipes) do
+    local n = #recipes
+    local t = getTimestampMs()
+    local stop = t + LOGIC_FRAME_MS
+    while at <= n do
+        local rd = recipes[at]
+        at = at + 1
         local r = rd.entry.recipe
-        if r and rd.status ~= "station" then
+        -- (a recipe the game failed on twice is not asked again: each failure prints an error)
+        if r and rd.status ~= "station" and (bad[r] or 0) < 2 then
             local okI, info = pcall(getInfo, logic, r)
-            if okI and info then
+            if not okI then
+                bad[r] = (bad[r] or 0) + 1
+                rd.fromLogic = nil
+            elseif info then
                 local st
                 if not info:isValid() then st = "locked"
                 elseif info:isCanPerform() then st = "craftable"
@@ -664,10 +696,22 @@ function CC.logicScan(data, win, prefix, makeLogic, always, findSurface)
                 -- (a recipe not learned or short of skill stays locked whatever the materials say)
                 if (rd.learned == false or rd.hasSkill == false) then st = "locked" end
                 rd.fromLogic = true
-                if st ~= rd.status then rd.status = st; changed = true end
+                if st ~= rd.status then rd.status = st; win[chKey] = true end
             end
         end
+        t = getTimestampMs()
+        if t >= stop then break end
     end
+    local shownKey = "_" .. prefix .. "LogicShown"
+    if at <= n then
+        win[iKey], win[seenKey] = at, t
+        if t - (win[shownKey] or 0) < LOGIC_SHOW_MS then return false end
+    else
+        win[atKey] = t
+    end
+    local changed = win[chKey] == true
+    win[chKey] = nil
+    if changed then win[shownKey] = t end
     return changed
 end
 

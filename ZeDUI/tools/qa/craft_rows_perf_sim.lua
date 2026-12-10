@@ -509,6 +509,7 @@ local function worldAnswer(name)   -- what the game would answer now, from every
     local k = h % 3
     return (k == 0 and "craftable") or (k == 1 and "missing") or "invalid"
 end
+SLOW = { ms = 0, bad = nil, badAsks = 0 }   -- (what one recipe's answer costs; the recipe the game fails on)
 local function fakeLogic()
     local cache = {}
     local l = {}
@@ -516,12 +517,13 @@ local function fakeLogic()
     function l:setRecipes(rl)
         LC.setR = LC.setR + 1
         cache = {}
-        for i = 0, rl:size() - 1 do local r = rl:get(i); cache[r] = worldAnswer(r:getName()) end
+        for i = 0, rl:size() - 1 do local r = rl:get(i); if r == SLOW.bad then SLOW.badAsks = SLOW.badAsks + 1; error("the game fails on this recipe") end; cache[r] = worldAnswer(r:getName()); CLOCK = CLOCK + SLOW.ms end
     end
     function l:getCachedRecipeInfo(r)
         LC.info = LC.info + 1
+        if r == SLOW.bad then SLOW.badAsks = SLOW.badAsks + 1; error("the game fails on this recipe") end
+        if not cache[r] then cache[r] = worldAnswer(r:getName()); CLOCK = CLOCK + SLOW.ms end   -- (the game's own: worked out when first asked)
         local a = cache[r]
-        if not a then return nil end
         return { isValid = function() return a ~= "invalid" end, isCanPerform = function() return a == "craftable" end }
     end
     return l
@@ -684,6 +686,55 @@ do
         if LC.setR == r0 + 1 then tc = tc + 1 end
     end
     check("at a bench: the full set every scan", tc == 5, tc)
+
+    -- (punch 311) slow answers: 15 ms a recipe, over a second for the list, at a bench, where the old scan ran every frame
+    local winS = { _playerObj = player }
+    for _, rd in ipairs(dB.recipes) do rd.status, rd.fromLogic = "unlocked", nil end
+    SLOW.ms = 15
+    local worst, frames, told, t0, askedAll = 0, 0, 0, CLOCK, nil
+    while CLOCK - t0 < 60000 do
+        local c0 = CLOCK
+        if CC.logicScan(dB, winS, "craft", fakeLogic, true) then told = told + 1 end
+        worst = math.max(worst, CLOCK - c0)
+        frames = frames + 1
+        if not askedAll then
+            local all = true
+            for _, rd in ipairs(dB.recipes) do if rd.entry.recipe and rd.status ~= "station" and not rd.fromLogic then all = false; break end end
+            if all then askedAll = (CLOCK - t0) / 1000 end
+        end
+        CLOCK = CLOCK + 16
+    end
+    print(string.format("   %d recipes at 15 ms each: %.0f fps, the worst frame's scan %d ms, all answered after %.1f s, %d re-sorts a minute",
+        #dB.recipes, frames / 60, worst, askedAll or -1, told))
+    check("SLOW a frame's scan stays short", worst <= 15, worst)
+    check("SLOW the game keeps its frames", frames / 60 > 30, frames / 60)
+    check("SLOW every recipe is answered", askedAll ~= nil)
+    check("SLOW the list is not sorted every frame", told <= 60 * 4, told)
+    -- a press (LogicAt gone) in the middle of a pass starts it over
+    CLOCK = CLOCK + 2000
+    winS._craftLogicAt = nil
+    CC.logicScan(dB, winS, "craft", fakeLogic, true)
+    for _ = 1, 4 do CLOCK = CLOCK + 16; CC.logicScan(dB, winS, "craft", fakeLogic, true) end
+    local mid = winS._craftLogicNext
+    winS._craftLogicAt = nil
+    local rS = LC.setR
+    CC.logicScan(dB, winS, "craft", fakeLogic, true)
+    check("SLOW a press in the middle of a pass asks afresh", mid and mid > 2 and winS._craftLogicNext == 2 and LC.setR == rS + 1, mid)
+    -- the tab away for a while: the pass left off starts over
+    CC.logicScan(dB, winS, "craft", fakeLogic, true)
+    CLOCK = CLOCK + 20000
+    CC.logicScan(dB, winS, "craft", fakeLogic, true)
+    check("SLOW a pass left off starts over", winS._craftLogicNext == 2, winS._craftLogicNext)
+    -- a recipe the game fails on: the others keep their answers, and it is asked twice only
+    SLOW.ms = 0
+    local winX = { _playerObj = player }
+    SLOW.bad, SLOW.badAsks = rd2.entry.recipe, 0
+    for _ = 1, 8 do CLOCK = CLOCK + 1300; CC.logicScan(dB, winX, "craft", fakeLogic, true) end
+    local lost = 0
+    for _, rd in ipairs(dB.recipes) do if rd ~= rd2 and rd.entry.recipe and rd.status ~= "station" and not rd.fromLogic then lost = lost + 1 end end
+    check("BAD one recipe that fails costs no other its answer", lost == 0 and rd2.fromLogic == nil, lost)
+    check("BAD it is asked twice only", SLOW.badAsks == 2, SLOW.badAsks)
+    SLOW.bad = nil
 end
 
 -- ---------------------------------------------------------------------------
