@@ -1,0 +1,18 @@
+1.0.25
+
+Works with 42.23 RC3:
+- The main menu, Continue, Load, New game and a save's Choose mods work again on the 42.23 RC3 Pre-Release, which stopped mods from reaching save files. ZeD now lets the game run those steps itself.
+
+New:
+- Nearby loot: in ZeD setup, Windows, pick Columns (as before) or One list, where everything around you shows in one list.
+- The Coroner: Autopsy support. Its examination and field guide windows open as ZeD windows that work on a controller, and its item details and corpse picture show on ZeD's item cards.
+- B42 Comfortable Drying Rack Handling support. ZeD leaves that mod's racks to it, and keeps its own drying rack card for the rest.
+
+Fixes:
+- A middle or side mouse button can be bound in Options, Controls and a mod's keys.
+- The mouse wheel over the World window's container strip moves to the next or last container, as the game's own loot window does.
+- A right-click menu stays open while you walk. A click anywhere else, or Escape, shuts it, and so does a click off the window box's menu.
+- The World window's loot side, rolled up beside an open Maps side, no longer leaves an empty band.
+- The Workshop window lists your folders on 42.23.
+- The key words in the hint above the belt read clearly at small screen sizes.
+- The admin map switches stay as you set them.
