@@ -97,7 +97,12 @@ function ST.classify(obj, general)
     local bench = call(obj, "getComponent", ComponentType.CraftBench)
     if bench then return "bench", bench end
     local dry = call(obj, "getComponent", ComponentType.DryingCraftLogic)
-    if dry then return "machine", dry end
+    if dry then
+        -- (a mod that brings its own rack window takes the rack: ZeD neither lists it nor opens it, and the game's
+        -- open goes on to that mod (ModSupport/ComfortableDryingRack.lua))
+        if ST.handsOff and ST.handsOff(obj) then return nil end
+        return "machine", dry
+    end
     -- any other craft machine on the same contract (DryingCraftLogic is one): StationMachine's view
     local logic = ComponentType.CraftLogic and call(obj, "getComponent", ComponentType.CraftLogic)
     if logic then return "machine", logic end
