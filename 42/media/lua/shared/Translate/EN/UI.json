@@ -2409,6 +2409,8 @@
     "UI_ZeD_HL_HelpInteractibles": "Things to pick up: press to show or hide arrows over logs, branches, stones, clay and ore nearby (Highlight Interactibles)",
     "UI_ZeD_HL_On": "On",
     "UI_ZeD_HL_Off": "Off",
+    "UI_ZeD_PZOpt_Menu": "PZ Optimization...",
+    "UI_ZeD_PZOpt_MenuUpdate": "PZ Optimization (update available)...",
     "UI_ZeD_Plain_Playback": "Playback",
     "UI_ZeD_Plain_Playing": "Playing",
     "UI_ZeD_Plain_PlugIn": "Plug in",
