@@ -472,6 +472,12 @@ function ZeD_MMLoad:chooseMods()
     local jd = JoypadState.getMainMenuJoypad()
     ModSelector.instance.model.isNewGame = false   -- vanilla leaves it set after a New Game visit
     ModSelector.instance.model.isServerSettingsMods = false
+    -- (Dec 9 2026, 42.23 RC3, QA: the save's list is read with getSaveInfo, refused under ZeD's code: the game's own
+    -- Choose mods on its Load screen's panel runs it, on this save's row, with the pad's focus handed through)
+    if ZeD.GameCall.needed() and ZeD.SaveAccess.chooseMods then
+        s.mapsAvailable = nil
+        return ZeD.SaveAccess.chooseMods(s.key, jd)
+    end
     ModSelector.instance:setExistingSavefile(s.key)
     ModSelector.instance:setVisible(true, jd)
     ModSelector.instance:reloadMods()

@@ -365,6 +365,17 @@ function SA.setPlayer(key, info, sqlID, done)
 end
 
 --- Opens the save's folder on the desktop.
+--- (42.23) The save's mod list opened by the game's own Choose mods (ConfigPanel.onChooseMods: getSaveInfo is
+--- refused under ZeD's code), on this save's row; the pad's focus goes to the mod list. false when it cannot.
+function SA.chooseMods(key, joypad)
+    local ls = loadScreen()
+    local cp = ls and ls.configPanel
+    if not (cp and cp.onChooseMods and selectRow(ls, key)) then return false end
+    local keepJoy = ls.joyfocus
+    ls.joyfocus = joypad
+    return ZeD.GameCall.call(cp, cp.onChooseMods, nil, { done = function() ls.joyfocus = keepJoy end })
+end
+
 function SA.showFolder(key)
     local okDirect, _, refused = direct("showFolderInDesktop", function() showFolderInDesktop(getAbsoluteSaveFolderName(key)) end)
     if okDirect or not refused then return end

@@ -198,6 +198,19 @@ local okF, errF = pcall(SA.forget)
 check("SAVES forget after a delete (the list's flag, not the pictures' table)", okF, errF)
 local okP, errP = pcall(SA.ownPicture, "Sandbox/B")
 check("SAVES the picture after a delete: read again from its file", okP and reloaded == 1, tostring(errP) .. " " .. reloaded)
+-- Choose mods: the game's own, on this save's row, the pad's focus handed through and put back
+local chose = nil
+ls.joyfocus = "mine"
+function ls.configPanel.onChooseMods(cp, button)
+    chose = { row = ls.listbox.items[ls.listbox.selected].text, joy = ls.joyfocus, cp = cp }
+end
+SA.chooseMods("Sandbox/B", "pad1")
+check("MODS nothing at the call", chose == nil)
+pass()
+check("MODS the game's Choose mods ran on the save's row with the pad", chose and chose.row == "Sandbox/B" and chose.joy == "pad1" and chose.cp == ls.configPanel)
+check("MODS the Load screen's own pad focus back after", ls.joyfocus == "mine" and #UI == 0)
+check("MODS a save not in the list: nothing asked", SA.chooseMods("Sandbox/Nope", nil) == false and #UI == 0)
+check("WIRED a save's Choose mods", readFile(Z .. "ZeD_MainMenuSaves.lua"):find("return ZeD.SaveAccess.chooseMods(s.key, jd)", 1, true) ~= nil)
 check("SAVES delete by the game, then a fresh read", after and table.concat(after, ",") == "Sandbox/B", after and table.concat(after, ","))
 
 print("gamecall_sim: " .. checks .. " checks, " .. failed .. " failed")
