@@ -46,7 +46,8 @@ D.MAX_INNER = MAX_INNER                   -- (an add-on's inner ring keeps to it
 -- ============================================================================
 -- PLUG-IN POINT: A SLICE ON A WHEEL (1.0 add-on API; docs/ADDON_API.md)
 --   ZeD.DpadWheels.addSlice(wheel, id, def); wheel: "character" (the Character wheel: an
---   add-on's slices go after ZeD's own, before the belt, so no slice of ZeD's moves). def:
+--   add-on's slices go after ZeD's own, before the belt, so no slice of ZeD's moves) or "search" (1.1, Dec 10
+--   2026: the World wheel's Search ring, after its three; an entry there is a plain slice with run). def:
 --     order            lower first among the add-ons' slices (default 100)
 --     visible(p, pn)   false: no slice (default: shown)
 --     entry(p, pn)     -> the slice, the shape ZeD's own slices have: { name, icon (a ZeD pixel
@@ -1208,7 +1209,9 @@ function Wd.search(p, pn)
     local found = nil
     if m and m.closeIcons then for _, icon in pairs(m.closeIcons) do found = icon; break end end
     local foundName = found and found.itemObj and safe(function() return found.itemObj:getDisplayName() end) or nil
-    return {
+    -- (1.1, Dec 10 2026: after the game's three, the slices another mod's support adds to the "search" ring, the
+    -- highlight switches that hung on the game's Forage button: ModSupport/AnnLikkiHighlights.lua)
+    return D.addonSlices("search", {
         { name = getText(on and "UI_disable_search_mode" or "UI_enable_search_mode"), icon = on and "eye_off" or "eye",
           run = function(pl) local mm = ISSearchManager.getManager(pl); if mm then mm:toggleSearchMode() end end,
           off = (not m) and tr("UI_ZeD_Wheel_NotNow") or nil },
@@ -1219,7 +1222,7 @@ function Wd.search(p, pn)
               if mm then for _, icon in pairs(mm.closeIcons) do icon:doForage(); break end end
           end,
           off = (not found) and tr("UI_ZeD_Wheel_NothingFound") or nil },
-    }
+    }, p, pn)
 end
 
 -- the car's wheel: the game's vehicle slices, then the Dashboard slice in the driver's seat (the World wheel's

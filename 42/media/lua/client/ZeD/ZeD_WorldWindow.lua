@@ -833,6 +833,7 @@ end
 --   1. Focus dropdown          — in the header strip; A opens/commits, D-pad
 --                                nav inside, B closes
 --   2. MORE DETAIL disclosure  — A + L/R tree-nav toggles _moreDetailOpen
+--   2b. SWITCHES (1.1)         — another mod's tick boxes over it; A turns one over
 --   3. SEARCH button           — the band's main action (isPrimary); A toggles
 --                                ISSearchManager search mode, and the stop is
 --                                the same id, so focus stays on the button
@@ -906,6 +907,21 @@ local function _buildForageFocusables(win)
             sectionKey = "moreDetail",  -- used by L/R tree-nav branch
             onActivate = function(w, el)
                 w._moreDetailOpen = not (w._moreDetailOpen or false)
+            end,
+        }
+    end
+
+    -- 2b. (1.1, Dec 10 2026) the switches under the Highlights head, a stop each:
+    -- A turns one over (ZeD.ForagingTab.addSwitch; another mod's support adds them).
+    for _, z in ipairs(win._forageSwitchZones or {}) do
+        local id = z.id
+        elements[#elements + 1] = {
+            x = z.x, y = z.y, w = z.w, h = z.h,
+            id = "forage:switch:" .. tostring(id),
+            forageSwitch = id,
+            promptA = ZeD.tr(z.on and "UI_ZeD_Forage_SwitchOff" or "UI_ZeD_Forage_SwitchOn"),
+            onActivate = function(w, el)
+                ZeD.ForagingTab.toggleSwitch(w, id)
             end,
         }
     end
