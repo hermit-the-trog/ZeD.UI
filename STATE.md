@@ -1,27 +1,23 @@
 # ZeD-GUI: STATE
 
 One page. What is true right now. Rewritten at every closeout, never appended to. Last rewritten Nov 30 2026 and brought
-up to date Dec 9 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
+up to date Dec 10 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
 Lines marked [check] could not be confirmed from those sources.
 
 History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.txt`), `ZeDUI/PUNCH_LIST.md`,
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
 (through S122).
 
-**Version:** stable 1.0.25.1 (tag `v1.0.25.1` on 27e322517, Dec 9 2026, a hotfix on 1.0.25) and Unstable 1.0.24
-(tag `v1.0.24`, Dec 7).
-For the first time stable is ahead of Unstable: Unstable was not sent with 1.0.25, and Hermit says he will hide the
-Unstable item himself. 1.0.0 was released
-Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.0.26`, the next build, and `name=ZeD-GUI`;
+**Version:** stable 1.1 (tag `v1.1` on e42faf165, Dec 10 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
+is ahead of Unstable: Unstable was not sent from 1.0.25 on, and it stays hidden. 1.0.0 was released
+Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.2`, the next build, and `name=ZeD-GUI`;
 the corkboard's heading reads the version from it. From Dec 8 the corkboard note is updated before every upload
-(Hermit; step 1 of both release lists in DEVELOPING.md). For 1.0.25 it reads CORONER, ATLAS 1993, ATMOSPHERE, LOOT
-TRACK, ONE LIST (Hermit picked "Mods, then One list"; on main by 929e4c394), and QA checked it at both sizes before
-the send (3b3db5d9c).
-**Hermit is stepping away from the project for now (Dec 9, after the 1.0.25 send).** Nothing that needs his answer
-should be sent to him until he is back.
-**Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 9):
-- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.0.25.1 (sent Dec 9 after 1.0.25 the
-  same night; `release_1_0.py verify` reads Version 1.0.25.1, public; Hermit's title kept), 192 subscribers on Dec 7.
+(Hermit; step 1 of both release lists in DEVELOPING.md). For 1.1 it reads ARMOR, NUTRITION, LIMBER UP, HIGHLIGHTS,
+NEARBY KEY (Hermit's choice 1, e42faf165).
+**Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
+**Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 10):
+- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.1 (sent Dec 10; `release_1_0.py
+  verify` reads Version 1.1, public; Hermit's title kept), 192 subscribers on Dec 7.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
   `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
@@ -60,10 +56,24 @@ tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). `versionMin=
   Loadouts, Multi-Slot and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last change on main:** Dec 9 2026, stable hotfix 1.0.25.1 sent: the saved stable page's Version line and
-`mod.info` back to 1.0.26 (8248c361b). The last code change is 546dfe141, the Workshop window's fix, tagged in
-27e322517.
+**Last change on main:** Dec 10 2026, stable 1.1 sent: the saved stable page's Version line and `mod.info` 1.2
+(1e364325d). The last code change is e42faf165, the `v1.1` commit (the corkboard note and change note).
 
+## Stable 1.1, Dec 10
+
+Sent by Build to the stable item only, on Hermit's "1, and send". Tag `v1.1` on e42faf165; change note
+`ZeDUI/workshop/changenote_1.1.txt`. `verify` reads the page right: Version 1.1, public. Hermit called it 1.1 ("finish
+up nearby loot, make a toggle switch for it, and a keybind... Call it 1.1"), then said "All" to the mods.
+- Nearby loot: Columns or One list from the windows' menu, and a Nearby loot key in ZeD setup (5429d1f12).
+- Support for five mods: Limber Up and Nutrition Reborn (58b11161b; moodles in ZeD's row, Limber Up's stretches in
+  the Health tab), Nutrition Reborn and Armor Makes Sense rows on item cards through the new
+  `ItemFactsPanel.addSource` (8e068b654), Armor Makes Sense's Burden as a fold on the Equip tab (9b240a6ff), and
+  Highlight Dead Animals and Highlight Interactibles switches on the Foraging tab and the Search wheel (c90d29b26).
+- PZ Optimization: its settings screen from the desk's Settings menu, only with that mod installed (75be55375).
+- Any mod's exercises show in the Health tab.
+- QA at 4K on 1be9a4189 (c0009e901): clear. Reports `ZeDUI/qa/regression/2026-12-10_11_*_4k.md` (Nearby loot 30/30,
+  ZeD alone, the key, the five mods). Not run at 1280x800 [check]. PZ Optimization was not tested in the game: it
+  is Hermit's to install.
 ## Stable hotfix 1.0.25.1, Dec 9
 
 Sent by Build to the stable item only, on Hermit's "Hotfix", the same night as 1.0.25. Tag `v1.0.25.1` on
@@ -74,7 +84,7 @@ player's Workshop folders again, so they can upload from it; the game reads the 
 `ZeDUI/tools/qa/zedqa_ws_hotfix_run.ps1`); not at 1280x800 [check]. `verify` reads the page right: Version
 1.0.25.1, public. Unstable was not touched.
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
-to 1.0.13; from 1.0.14 each build is sent under its own number. The next build is 1.0.26. The older sections below keep
+to 1.0.13; from 1.0.14 each build is sent under its own number; after 1.0.25.1 came 1.1 (Dec 10). The next build is 1.2. The older sections below keep
 the names those builds were sent under.
 
 ## Stable 1.0.25, Dec 9
@@ -177,9 +187,13 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 
 ## Next
 
-- Hermit is stepping away for now (Dec 9). No new build is planned; `mod.info` reads 1.0.26 for whenever one comes.
+- 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
+  collections. It is to start with a scan of what each mod adds to the game's interface in the top 25 collections;
+  the scan is not on main yet. `mod.info` reads 1.2.
+- Build suggests adding the five 1.1 mods to the Supported Mods collection (3850910391) and the Compatibility
+  thread; not done [check].
 - Split view (107) waits as a later add-on.
-- Stable is 1.0.25.1; Unstable stays at 1.0.24 until Hermit hides it.
+- Stable is 1.1; Unstable stays at 1.0.24, hidden.
 
 Dec 8 notes, kept for the record:
 - New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the
