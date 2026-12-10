@@ -3514,6 +3514,11 @@ local function drawWorldContainerStrip(self, win, content)
                 end
             end
         end
+        -- (1.1: One list just turned on by its key or the window's menu: the round box shows, as when the window opens)
+        if win._nearbyJump then
+            win._nearbyJump = nil
+            if win._containers[0] then newActiveIdx, byWindow = 0, true end
+        end
         win._activeContainer = newActiveIdx
         if byWindow then
             local c = win._containers[newActiveIdx]
@@ -3970,6 +3975,19 @@ end
 --- The open World window, or nil. pn: whose window (nil: the first player's).
 function ZeD_WorldWindow.getWindow(pn)
     return _worldWins[pn or 0]
+end
+
+--- (1.1) Nearby loot just changed (ZeD.Settings.setNearbyLoot): every World window reads its containers again on its
+--- next frame; turned on, the round box shows. The columns close and a round box turned off gives way on their own
+--- (the content's prerender).
+function ZeD_WorldWindow.nearbyChanged(oneList)
+    for _, win in pairs(_worldWins) do
+        if win then
+            win._containerTimer = 30
+            win._containersDirty = true
+            win._nearbyJump = oneList and true or nil
+        end
+    end
 end
 
 --- Returns the virtual floor container (for identity checks from other modules).

@@ -198,7 +198,7 @@ G.ZED_GROUPS = {
         { "smartAttach", "onoff" } } },
     -- (the audit: Inventory has the view button in every column header, Equipped items the Equip tab's own switch,
     -- the window accents each window's menu; Hidden actions has one-word choices, the help band explains them)
-    { "UI_ZeD_Options_ZedWindows", { { "contextStyle", "radio" }, { "menuGuess", "onoff" }, { "wornInList", "radio" }, { "nearbyLoot", "radio", fullOnly = true }, { "listColCat", nil, merge = "listCols" }, { "uiSounds", "radio" }, { "hiddenActions", "radio" } } },
+    { "UI_ZeD_Options_ZedWindows", { { "contextStyle", "radio" }, { "menuGuess", "onoff" }, { "wornInList", "radio" }, { "nearbyLoot", "radio", fullOnly = true }, { "nearbyLootKey", fullOnly = true }, { "listColCat", nil, merge = "listCols" }, { "uiSounds", "radio" }, { "hiddenActions", "radio" } } },
     -- (Lite's clock is always in the corner: the Watch row shows in Full only. Fade when left alone, after it, shows in
     -- Lite too: the director, Dec 3 2026, "for everyone"; a row too wide for its place falls back to a drop-down)
     { "UI_ZeD_Options_ZedHud", { { "moodlePlace", "radio", short = { "UI_ZeD_Options_MoodlesRight", "UI_ZeD_Options_MoodlesLeft", "UI_ZeD_Options_MoodlesBottom" } }, { "watchPlace", "radio", fullOnly = true },
@@ -510,7 +510,8 @@ local function buildSetup(realMods, byName)
     for _, opt in ipairs(zo and zo.data or {}) do
         if opt.element then
             for _, r in ipairs(mods) do
-                if r.control == opt.element then
+                -- (a key option's element is the game's key entry, whose button is the row's control: Nearby loot key, 1.1)
+                if r.control == opt.element or (opt.type == "keybind" and type(opt.element) == "table" and opt.element.btn == r.control) then
                     -- the name is drawn through ZeD.tr each frame (ZeD_MainMenuOptions), so the test language reaches it
                     r.labelKey = opt.zedNameKey
                     -- its help: vanilla's options screen never gives a mod's drop-down the option's

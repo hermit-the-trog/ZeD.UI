@@ -267,6 +267,42 @@ local nearbyLoot = opts:addComboBox("nearbyLoot", ZeD.tr("UI_ZeD_Settings_Nearby
 nearbyLoot:addItem(ZeD.tr("UI_ZeD_Settings_NearbyCols"), true)   -- default: columns
 nearbyLoot:addItem(ZeD.tr("UI_ZeD_Settings_NearbyList"), false)
 ZeD.Settings.nearbyLootOption = nearbyLoot
+-- (1.1, the director, Dec 10 2026: "finish up nearby loot, make a toggle switch for it, and a keybind") A key that
+-- flips Nearby loot between Columns and One list, set on ZeD setup under it (no key at first: the player picks one,
+-- so it takes no other mod's key), and the same switch in the Character and World windows' menu (ZeD_WindowMenu).
+local nearbyKey = opts:addKeyBind("nearbyLootKey", ZeD.tr("UI_ZeD_Settings_NearbyLootKey"), 0, ZeD.tr("UI_ZeD_Settings_NearbyLootKeyTip"))
+ZeD.Settings.nearbyLootKeyOption = nearbyKey
+--- Nearby loot to One list (true) or Columns (false); the World windows follow at once (ZeD_WorldWindow.nearbyChanged).
+function ZeD.Settings.setNearbyLoot(oneList)
+    local o = ZeD.Settings.nearbyLootOption
+    if not o then return end
+    o:setValue(oneList and 2 or 1)
+    saveModOptions()
+    if ZeD_WorldWindow and ZeD_WorldWindow.nearbyChanged then pcall(ZeD_WorldWindow.nearbyChanged, oneList) end
+end
+--- True while Nearby loot is One list (the setting itself; Lite aside).
+function ZeD.Settings.nearbyLootList()
+    local o = ZeD.Settings.nearbyLootOption
+    local ok, v = pcall(function() return o and o:getValue() end)
+    return ok and v == 2
+end
+if Events and Events.OnKeyPressed then
+    Events.OnKeyPressed.Add(function(key)
+        local ok, k = pcall(function() return nearbyKey:getValue() end)
+        k = ok and tonumber(k) or 0
+        if k == 0 or key ~= k then return end
+        local S = ZeD.Settings
+        if S.lite and S.lite() then return end   -- (Lite has no one list)
+        local pl = getSpecificPlayer and getSpecificPlayer(0)
+        if not pl then return end
+        local on = not S.nearbyLootList()
+        S.setNearbyLoot(on)
+        -- (said over his head, as the game says a switch it flips; the World window, if open, shows it too)
+        if HaloTextHelper and HaloTextHelper.addText then
+            pcall(HaloTextHelper.addText, pl, ZeD.tr("UI_ZeD_Settings_NearbyLoot") .. ": " .. ZeD.tr(on and "UI_ZeD_Settings_NearbyList" or "UI_ZeD_Settings_NearbyCols"))
+        end
+    end)
+end
 -- The right-click menu: the strip of icons, or a list of words (ZeD_ContextList).
 local ctxStyle = opts:addComboBox("contextStyle", ZeD.tr("UI_ZeD_Settings_ContextMenu"),
     ZeD.tr("UI_ZeD_Settings_ContextMenuTip"))
@@ -952,7 +988,7 @@ do
         statusColors = "UI_ZeD_Settings_StatusColors",
         moodlePlace = "UI_ZeD_Settings_Moodles", equipView = "UI_ZeD_Settings_EquipView",
         inventoryView = "UI_ZeD_Settings_Inventory", contextStyle = "UI_ZeD_Settings_ContextMenu",
-        menuGuess = "UI_ZeD_Settings_MenuGuess", nearbyLoot = "UI_ZeD_Settings_NearbyLoot",
+        menuGuess = "UI_ZeD_Settings_MenuGuess", nearbyLoot = "UI_ZeD_Settings_NearbyLoot", nearbyLootKey = "UI_ZeD_Settings_NearbyLootKey",
         wornInList = "UI_ZeD_Settings_WornList",
         listColCat = "UI_ZeD_Inv_ColCat", listColCond = "UI_ZeD_Inv_ColCond", listColWt = "UI_ZeD_Inv_ColWt",
         watchPlace = "UI_ZeD_Settings_Watch", actionBar = "UI_ZeD_Settings_ActionBar",

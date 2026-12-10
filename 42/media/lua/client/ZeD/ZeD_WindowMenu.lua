@@ -295,6 +295,17 @@ function WM.build(win)
         items[#items + 1] = cols
     end
 
+    -- (1.1, the director, Dec 10 2026) Nearby loot, Columns or One list, on the windows that have lists (ZeD setup's
+    -- row and its key do the same: ZeD.Settings.setNearbyLoot). Full only: Lite has no one list.
+    if pair and S.setNearbyLoot and not (S.lite and S.lite()) then
+        local near = { name = tr("UI_ZeD_Settings_NearbyLoot"), category = "look", children = {} }
+        near.children[1] = leaf(tr("UI_ZeD_Settings_NearbyCols"), function() S.setNearbyLoot(false) end,
+            function() return not S.nearbyLootList() end)
+        near.children[2] = leaf(tr("UI_ZeD_Settings_NearbyList"), function() S.setNearbyLoot(true) end,
+            function() return S.nearbyLootList() end)
+        items[#items + 1] = near
+    end
+
     -- (the controller's highlight only with a pad: KISS #40)
     if S.focusStyleKeys and pad then
         local fs = { name = tr("UI_ZeD_Settings_FocusStyle"), category = "look", children = {} }
