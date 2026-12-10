@@ -1,20 +1,28 @@
-# Next session handoff (rewritten Nov 30 2026, the day 1.0 went out; brought up to date Dec 8 2026)
+# Next session handoff (rewritten Nov 30 2026, the day 1.0 went out; brought up to date Dec 9 2026)
 
 Read this first, then STATE.md for what is true now. Earlier versions of this file are in git history.
 
+**Hermit is stepping away from the project for now (Dec 9, after the 1.0.25 send).** Send him nothing that needs an
+answer until he is back.
+
 ## Where things stand
 
-- **Stable is 1.0.23.1** (hotfix, Dec 8: 1.0.23 plus only the window timings from 1.0.24, tag `v1.0.23.1`) on
-  Workshop item 3848838351, public, titled "ZeD-GUI - UI Overhaul [42.22 & 42.23]" (Hermit's
+- **Stable is 1.0.25** (Dec 9, tag `v1.0.25` on 273ebb04c, note `ZeDUI/workshop/changenote_1.0.25.txt`) on
+  Workshop item 3848838351. It carries the 42.23 RC3 fix (308: the main menu, saves, New game, Choose mods and the
+  Maps tab work again), Nearby loot as one list (305), Ache's four bugs (306), support for The Coroner (302) and
+  Comfortable Drying Rack Handling (307), and everything from Unstable 1.0.24. QA's release test on RC3 was clear
+  after one fix (3b3db5d9c). Before it, stable was the 1.0.23.1 hotfix (Dec 8). The item is public, titled "ZeD-GUI - UI Overhaul [42.22 & 42.23]" (Hermit's
   title, Dec 4). It runs on 42.22 and on the 42.23 Pre-Release. Stable updates go up with `send_stable.py`, page-only
   changes with `send_page_stable.py` (DEVELOPING.md, "The stable item").
-- **Unstable is 1.0.24** on 3824968485, "ZeD-GUI [UNSTABLE] [v1.0.24]", Unlisted since Dec 4 (Hermit). Every stable
-  build also goes to Unstable under the same number; Unstable may be ahead, never behind (Hermit, Dec 5).
+- **Unstable is 1.0.24** on 3824968485, "ZeD-GUI [UNSTABLE] [v1.0.24]", Unlisted since Dec 4 (Hermit). It was not
+  sent with 1.0.25, so it is now behind stable; Hermit says he will hide it himself (Dec 9). Until then the rule was
+  that every stable build also goes to Unstable (Hermit, Dec 5).
 - **Shipped since 1.0:** 1.0.11 to 1.0.16 on Unstable, then stable 1.0.17 (Dec 3) with all of it; 1.0.18 and 1.0.19
   on Unstable (Lifestyle: Hobbies in ZeD's windows, the HUD fade, the DJ booth); 1.0.20 and 1.0.21 on both (Dec 5);
-  1.0.22 on Unstable (Loot Tracker); stable 1.0.23 and Unstable 1.0.24 on Dec 7 (below). ZeD supports This Is Your
-  Life, KillCount, WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies, Loot Tracker, and on Unstable Atmospheric
-  Looting and You Are Here. Each build is listed in STATE.md.
+  1.0.22 on Unstable (Loot Tracker); stable 1.0.23 and Unstable 1.0.24 on Dec 7 (below); stable 1.0.23.1 on Dec 8;
+  stable 1.0.25 on Dec 9 (above). ZeD supports This Is Your Life, KillCount, WorldMap Name Symbols, Roadworthy,
+  Lifestyle: Hobbies, Loot Tracker, Atmospheric Looting, You Are Here, The Coroner: Autopsy and B42 Comfortable Drying
+  Rack Handling. Each build is listed in STATE.md.
 - **Add-ons:** ZeD-GUI: Loadouts (3848812318) and ZeD-GUI: Multi-Slot (3841153250) are still 1.0, public. ZeD-GUI:
   Quick Loot 0.2.2 (3852772195) went up Dec 7, public.
 - **Lua Console 93 1.0.1** is live since Dec 2 (tag `lc93-v1.0.1`, Workshop 3839217454).
@@ -31,12 +39,12 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## What comes next
 
-- Still open: 291 and 295.
-- 1.0.25: split view (107, audited Dec 7, its switch still off) and support for The Coroner: Autopsy (302). Hermit
-  says "0.25" and so on; he means 1.0.25.
+- No build is planned while Hermit is away. `42/mod.info` reads 1.0.26. Hermit says "0.25" and so on; he means
+  1.0.25.
+- Split view (107) is out of ZeD-GUI and waits as a later add-on (Hermit, Dec 9); its switch stays off.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
-- The next build is 1.0.25. Uploads go only on Hermit's own go, after QA's one final test on the frozen code (no
+- The next build is 1.0.26. Uploads go only on Hermit's own go, after QA's one final test on the frozen code (no
   fix-retest loops).
 - When Hermit edits a page on Steam, copy his text into the page file (stable: `description_1.0_v4.bbcode`) so
   `release_1_0.py verify` keeps matching. The stable page is close to the 7,940-byte limit the tools allow.

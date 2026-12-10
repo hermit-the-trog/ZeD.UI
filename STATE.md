@@ -1,24 +1,26 @@
 # ZeD-GUI: STATE
 
 One page. What is true right now. Rewritten at every closeout, never appended to. Last rewritten Nov 30 2026 and brought
-up to date Dec 8 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
+up to date Dec 9 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
 Lines marked [check] could not be confirmed from those sources.
 
 History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.txt`), `ZeDUI/PUNCH_LIST.md`,
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
 (through S122).
 
-**Version:** stable 1.0.23.1 (tag `v1.0.23.1`, Dec 8 2026, a hotfix on 1.0.23) and Unstable 1.0.24 (tag `v1.0.24`,
-Dec 7). 1.0.0 was released
-Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.0.25`, the next build, and `name=ZeD-GUI`;
-the corkboard's heading reads the version from it. The corkboard note was last changed Dec 4 (Lifestyle on top,
-ff6cd7cd7), so 1.0.23, 1.0.24 and 1.0.23.1 went up without Loot Tracker, Atmospheric Looting or You Are Here on it.
-From Dec 8 the note is updated before every upload (Hermit; step 1 of both release lists in DEVELOPING.md). For
-1.0.25 it reads CORONER, ATLAS 1993, ATMOSPHERE, LOOT TRACK, ONE LIST (Hermit picked "Mods, then One list"; on main
-by 929e4c394). QA's corkboard picture (`zedqa_menunote_shot.lua`) is still due before staging.
-**Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 8):
-- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.0.23.1 (updated Dec 8 10:33, its
-  page's Version line reads 1.0.23.1, Hermit's title kept), 192 subscribers on Dec 7.
+**Version:** stable 1.0.25 (tag `v1.0.25` on 273ebb04c, Dec 9 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7).
+For the first time stable is ahead of Unstable: Unstable was not sent with 1.0.25, and Hermit says he will hide the
+Unstable item himself. 1.0.0 was released
+Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.0.26`, the next build, and `name=ZeD-GUI`;
+the corkboard's heading reads the version from it. From Dec 8 the corkboard note is updated before every upload
+(Hermit; step 1 of both release lists in DEVELOPING.md). For 1.0.25 it reads CORONER, ATLAS 1993, ATMOSPHERE, LOOT
+TRACK, ONE LIST (Hermit picked "Mods, then One list"; on main by 929e4c394), and QA checked it at both sizes before
+the send (3b3db5d9c).
+**Hermit is stepping away from the project for now (Dec 9, after the 1.0.25 send).** Nothing that needs his answer
+should be sent to him until he is back.
+**Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 9):
+- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.0.25 (sent Dec 9; `release_1_0.py
+  verify` reads Version 1.0.25, public, 86.5 MB; Hermit's title kept), 192 subscribers on Dec 7.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
   `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
@@ -31,7 +33,8 @@ by 929e4c394). QA's corkboard picture (`zedqa_menunote_shot.lua`) is still due b
   animated cover with the UNSTABLE tape (`ZeDUI/workshop/thumbnail/unstable_cover.py`, bcee2bbc5) and its short page
   (`ZeDUI/workshop/unstable_1.0.bbcode`). Players can subscribe to both but turn on only one in a playthrough. Since
   Dec 5 every stable build also goes to Unstable under the same number, so Unstable is never behind stable (Hermit:
-  "I want to keep unstable either the same or ahead").
+  "I want to keep unstable either the same or ahead"). 1.0.25 broke that pattern: it went to stable only, and Hermit
+  says he will hide the Unstable item himself (Dec 9).
 - ZeD-GUI: Loadouts 1.0.0: item 3848812318. Its own folder, `Zomboid/mods/ZeD-Loadouts`; public repository
   https://github.com/hermit-the-trog/ZeD-Loadouts, branch master, tag v1.0.0.
 - ZeD-GUI: Multi-Slot 1.0.0: item 3841153250, [BETA] dropped. Public repository
@@ -45,20 +48,47 @@ by 929e4c394). QA's corkboard picture (`zedqa_menunote_shot.lua`) is still due b
   Its linked cover is in the stable page's Add-ons row since Dec 7 at 22:37. Its page has the rating GIF since Dec 8
   (`ZeDUI/workshop/description_img/addons/quickloot_subscribe.gif`, after the first paragraph like the other add-ons;
   page source `workshop/description.bbcode` in its folder, commit d6ae228; 2,591 bytes, checked on Steam).
-**Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release; QA has tested on 42.23 RC2 since Dec 4 (5cc3304f4)
-and checked 42.22.2 on Dec 3. `versionMin=42.17.0`. What 42.23 changes for mods is below.
+**Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
+at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
+tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). `versionMin=42.17.0`. What 42.23 changes for mods is below.
 - The three collections, all public since Dec 4 2026 on Hermit's go: ZeD-GUI Supported Mods (3850910391, 42 items:
   every mod with a ZeD ModSupport file plus the libraries they need), ZeD-GUI and add-ons (3850913080: ZeD-GUI,
   Loadouts, Multi-Slot and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last change on main:** Dec 8 2026, 10:33, stable hotfix 1.0.23.1 sent: its change note and the page's Version line
-(5c47d084b, merged 7f96769ee). The hotfix's code is on its tag only (1424ffb4a, cut from `v1.0.23`); main already
-had those timings from 1.0.24. The last code change on main is the button rows' rebuild while a batch moves
-(bbfaae08b), in 803e58a72, the `v1.0.24` commit.
+**Last change on main:** Dec 9 2026, stable 1.0.25 sent: the saved stable page's Version line and `mod.info` 1.0.26
+(255298880), after QA's release test on RC3 (3b3db5d9c). The last code change is 273ebb04c, the `v1.0.25` commit (the
+Maps tab's labels loaded by the game's own mini-map code on RC3).
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
-to 1.0.13; from 1.0.14 each build is sent under its own number. The next build is 1.0.25. The older sections below keep
+to 1.0.13; from 1.0.14 each build is sent under its own number. The next build is 1.0.26. The older sections below keep
 the names those builds were sent under.
+
+## Stable 1.0.25, Dec 9
+
+Sent by Build to the stable item only, on Hermit's go ("I want to get stable up and fixed."). Tag `v1.0.25` on
+273ebb04c; change note `ZeDUI/workshop/changenote_1.0.25.txt` (Unstable 1.0.24 plus 1.0.25; 8e35b211b, which also
+wrote `changenote_unstable_1.0.25.txt`, not sent). `release_1_0.py verify` reads the stable page right: Version
+1.0.25, public, 86.5 MB. Unstable was not sent and stays at 1.0.24.
+- Punch 308, 42.23 RC3 (9af691fcc and the commits before it): RC3 refuses the save calls whenever a mod's function is
+  anywhere on the call stack, so with ZeD on the menu broke and no save loaded. ZeD now has the game run its own menu
+  functions (`ZeD_GameCall.lua`): the menu, Continue, Load, New game and its setup screens, a save's Choose mods.
+  Passed QA on RC3 at 4K and 1280x800 (`ZeDUI/qa/regression/2026-12-09_308_rc3.md`).
+- Punch 305, Nearby loot as one list: ZeD setup, Windows, Columns (as before) or One list. Passed QA at both sizes
+  (89a2f1418).
+- Punch 306, Ache's four bugs from the Unstable testing thread (a middle or side mouse button can be bound; the
+  wheel over the container strip; a right-click menu stays open while walking; the rolled loot side beside Maps).
+  Passed QA at both sizes (89a2f1418, 1e39c220a); a mod key and a mouse bind acting in play were not checked.
+- Punch 307, B42 Comfortable Drying Rack Handling (Workshop 3800366689): with that mod on, ZeD leaves its racks to it.
+  Passed QA on RC3 at both sizes, the mod on and off (same report as 308).
+- Punch 302, The Coroner: Autopsy: its windows open as ZeD windows that work on a controller, and its item details
+  show on ZeD's item cards. FEATURE_MAP row added with the release test (3b3db5d9c). [check] its own QA report.
+- Punch 304, the Workshop window lists the player's folders on 42.23 again (fixed Dec 8).
+- QA's release test on 273ebb04c, at 4K and 1280x800 on RC3 (`ZeDUI/qa/regression/2026-12-09_1025_release_test_4k.md`
+  and `_deck.md`, rechecks in `2026-12-09_1025_recheck_*.md`, `_rt_hud_*.md`, `_maps_labels_4k.md`): one blocker, the
+  Maps tab refused `reloadLuaFile` on every open, fixed by Build in 273ebb04c and rechecked; the rest passed on the first
+  run.
+- Split view (107) is out: Hermit, Dec 9, after the first TV run, made it a later add-on (30b385929). The switch stays
+  off and its code stays in for the add-on to turn on.
 
 ## Stable hotfix 1.0.23.1, Dec 8
 
@@ -130,13 +160,13 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - The list column options share List columns' help line (QA's release test fault, e3fb774cb).
 - The `verify` fix (0c7e32113) is on main: it compares the live pages and takes the Unlisted Unstable as meant.
 
-## Next: 1.0.25
+## Next
 
-- Split view, ZeD's windows for a second player on the same screen (107, audited Dec 7, switch still off), and support
-  for The Coroner: Autopsy (302, Workshop 3838129476). Split view moved from 1.0.24 to 1.0.25 (Build, Dec 7).
-- Also for 1.0.25: ZeD's main-menu Workshop window lists nothing on 42.23, because the game now refuses
-  getSteamWorkshopStagedItems to mods (a SecurityException; found by the Quick Loot session, Dec 7).
-- Stable is 1.0.23.1 (1.0.23 plus the window timings); Unstable is one build ahead.
+- Hermit is stepping away for now (Dec 9). No new build is planned; `mod.info` reads 1.0.26 for whenever one comes.
+- Split view (107) waits as a later add-on.
+- Stable is 1.0.25; Unstable stays at 1.0.24 until Hermit hides it.
+
+Dec 8 notes, kept for the record:
 - New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the
   stable page (Compatibility first, Add-ons and Bugs after the features, a Performance mode bullet), the Unstable page
   (what it has over stable, a Bugs section with the testers' thread, a ratings line) and Lua Console 93's page (a
