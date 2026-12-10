@@ -196,8 +196,10 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   `workshop_fixes_20261210.md`). Done and checked on Steam: the stable, Loadouts, Multi-Slot and Quick Loot page text
   (Casualties cover, five covers at 118 px, Testers wanted out, "Support comes in regular updates, one mod at a time.");
   ten mods into Supported Mods and three into ZeD-GUI and add-ons; the Bug reports, Compatibility and Add-on makers first
-  posts; the reply to Ache in Requests. Still to do: QA's six moving page pictures, three gallery retakes and the
-  Loadouts and Multi-Slot runs on RC3 (each on Hermit's yes in QA); `verify` still checks Loadouts against the old
+  posts; the reply to Ache in Requests. Loadouts and Multi-Slot passed QA's short run
+  on 42.23.0-RC4 (07fd1381b1, where the Pre-Release now stands; one machine, solo, -nosteam), and their page files say
+  42.23 RC: Yes, not sent yet. The moving page pictures and the three gallery pages are built and wait on Hermit's look;
+  `verify` still checks Loadouts against the old
   `ZeDUI/workshop/addons/loadouts_description_1.0.bbcode` (Build's note).
 - Split view (107) waits as a later add-on.
 - Stable is 1.1; Unstable stays at 1.0.24, hidden.
