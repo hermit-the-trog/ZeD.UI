@@ -17,3 +17,6 @@ Dec 10 2026, Casualties Undead joins the row (Hermit: "All of them", from the Wo
 loadouts.png, multislot.png, quickloot.png and casualties.png each with 12 clear pixels on the right, dishes.gif last
 (5 x 118 + 4 x 12 = 638 of the 644 pixels). Made from the 512 px originals as before (Casualties' workshop/preview.png in
 its own folder). The add-on pages' More add-ons rows use the same files.
+Dec 10 2026, five moving pictures in place of the 1.0 page's four collages (Hermit: "simple, clean animated examples"):
+grid.gif, watch.gif, pin.gif, wheel.gif and mods.gif, 636 px wide, built by ZeDUI/workshop/gallery/clicks/page_clips.py
+from QA's raw frames. Build them again from the frames, never from a finished GIF.
