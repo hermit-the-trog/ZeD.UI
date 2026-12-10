@@ -50,8 +50,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).
-- The gallery's nine moving pictures are now three with a text box, live. New ones for each tab drawer wait for Hermit
-  to pick scenes; no reshoots until then. See STATE.md.
+- The gallery's nine moving pictures are now three with a text box, live. Hermit picked the scenes for the new ones,
+  32 in all; QA has the list and Docs builds. Not on Steam until he says so. See STATE.md.
 - Split view (107) is out of ZeD-GUI and waits as a later add-on (Hermit, Dec 9); its switch stays off.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
