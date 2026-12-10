@@ -198,9 +198,12 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   ten mods into Supported Mods and three into ZeD-GUI and add-ons; the Bug reports, Compatibility and Add-on makers first
   posts; the reply to Ache in Requests. Loadouts and Multi-Slot passed QA's short run
   on 42.23.0-RC4 (07fd1381b1, where the Pre-Release now stands; one machine, solo, -nosteam), and their page files say
-  42.23 RC: Yes, not sent yet. The moving page pictures and the three gallery pages are built and wait on Hermit's look;
-  `verify` still checks Loadouts against the old
+  42.23 RC: Yes, live. Also live and checked: five moving pictures on the stable page (img/*.gif) and the gallery's
+  three rebuilt book pages. `verify` still checks Loadouts against the old
   `ZeDUI/workshop/addons/loadouts_description_1.0.bbcode` (Build's note).
+- Moving gallery pictures (Hermit, Dec 10): the nine become three, each with a text box in the bottom left saying what
+  it shows (drafts and the builder in `Screenshots/gallery_clicks/_combined`; Hermit: "Yes"); new ones show a thing done
+  in each tab drawer, crafting first. QA's shot list is `gallery_tab_clips_20261210.md` in the shared notes. Not on Steam.
 - Split view (107) waits as a later add-on.
 - Stable is 1.1; Unstable stays at 1.0.24, hidden.
 
