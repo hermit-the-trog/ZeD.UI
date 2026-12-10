@@ -187,6 +187,7 @@ end)
 -- main menu's Continue at fixed screen spots, so with -debug and a
 -- <Zomboid>/Lua/zedqa.autoload file reading "1", the main menu continues the
 -- latest save by itself, once (the flag is cleared before it fires).
+local answerConvert, answerConvertFirst   -- (set below; hoisted so autoload sees them)
 local autoTicks = 0
 local function autoload()
     autoTicks = autoTicks + 1
@@ -196,17 +197,39 @@ local function autoload()
     local item = ms and ms.latestSaveOption
     if not (item and item.internal == "LATESTSAVE") then print("[ZeD.QA] autoload: no Continue on the main menu") return end
     print("[ZeD.QA] autoload: continuing the latest save")
+    -- (42.23 RC3, QA Dec 9 2026, punch 308: the game refuses its save calls when this file is on the stack, so the
+    -- game runs its own Continue through ZeD.GameCall, about 100 ms later; before 42.23 it runs at once)
+    local GC = ZeD.GameCall
+    if GC and GC.needed() and GC.item(item) then
+        Events.OnFETick.Add(answerConvertFirst)
+        return
+    end
     MainScreen.onMenuItemMouseDownMainMenu(item, 0, 0)
-    -- a game update that raises the world version asks first whether to convert the save
-    -- (seen on 42.22); the QA runner has checked the latest save is the QA save
-    local m = ms.checkSavefileModal
-    if m then
-        print("[ZeD.QA] autoload: the game asks to convert the save for this version; yes")
-        -- (42.23, QA Nov 30 2026) with a modded save the game asks again after it reloads the mods
-        -- (MainScreen.onResetLua "continueSave" checks the world version once more): "2" answers that one too
-        local w = getFileWriter("zedqa.autoload", true, false)
-        if w then w:write("2"); w:close() end
-        if m.pressPrimary then m:pressPrimary() elseif m.yes and m.onClick then m:onClick(m.yes) end
+    answerConvert(ms.checkSavefileModal)
+end
+
+-- a game update that raises the world version asks first whether to convert the save
+-- (seen on 42.22); the QA runner has checked the latest save is the QA save
+answerConvert = function(m)
+    if not m then return end
+    print("[ZeD.QA] autoload: the game asks to convert the save for this version; yes")
+    -- (42.23, QA Nov 30 2026) with a modded save the game asks again after it reloads the mods
+    -- (MainScreen.onResetLua "continueSave" checks the world version once more): "2" answers that one too
+    local w = getFileWriter("zedqa.autoload", true, false)
+    if w then w:write("2"); w:close() end
+    if m.pressPrimary then m:pressPrimary() elseif m.yes and m.onClick then m:onClick(m.yes) end
+end
+-- (RC3: Continue runs a moment later, so its question is looked for over the next few seconds)
+local firstTicks = 0
+answerConvertFirst = function()
+    firstTicks = firstTicks + 1
+    local ms = MainScreen and MainScreen.instance
+    local m = ms and ms.checkSavefileModal
+    if m and m:isVisible() then
+        Events.OnFETick.Remove(answerConvertFirst)
+        answerConvert(m)
+    elseif firstTicks > 300 then
+        Events.OnFETick.Remove(answerConvertFirst)
     end
 end
 

@@ -116,7 +116,10 @@ try {
 }
 finally {
     if (Running) {
-        Write-T (Join-Path $Lua "zedqa.lua") "if MainScreen and MainScreen.instance and MainScreen.instance.quitToDesktop then MainScreen.instance:quitToDesktop() else getCore():quitToDesktop() end"
+        # (Dec 9 2026, 42.23 RC3, punch 308: the game refuses MainScreen's quit when this script (a mod file) is on the
+        # stack, so on 42.23 the game runs its own quit through ZeD.GameCall; a load already under way (Play) quits by
+        # getCore():quit(), which the game lets mods call)
+        Write-T (Join-Path $Lua "zedqa.lua") "local GC = ZeD and ZeD.GameCall; local m = MainScreen and MainScreen.instance; if GC and GC.needed() and m and m:isVisible() and m.quitToDesktop then GC.call(m, MainScreen.quitToDesktop) elseif GC and GC.needed() then getCore():quit() elseif m and m.quitToDesktop then m:quitToDesktop() else getCore():quitToDesktop() end"
         Bump
         for ($i = 0; $i -lt 60 -and (Running); $i++) { Start-Sleep -Seconds 2 }
     }

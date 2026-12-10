@@ -1,0 +1,4 @@
+# rack_check.txt (Dec 9 2026, QA): punch 307, B42 Comfortable Drying Rack Handling gets its racks (rack_run.ps1)
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+rack_check.lua | dr7 | timeout=300
