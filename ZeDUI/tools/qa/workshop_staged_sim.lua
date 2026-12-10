@@ -14,10 +14,10 @@ end
 local f = assert(io.open(root .. "client/ZeD/ZeD_MainMenuWorkshop.lua", "rb"))
 local src = f:read("*a"); f:close()
 local jl = src:match("(local function jlist%(l%).-\nend)")
-local st = src:match("(local function stagedItems%(%).-\nend)")
+local st = src:match("(local function stagedItems%(done%).-\nend)")
 check("jlist found", jl ~= nil)
 check("stagedItems found", st ~= nil)
-check("onShow uses it", src:find("self.items = stagedItems()", 1, true) ~= nil)
+check("onShow uses it", src:find("local now = stagedItems(function(items)", 1, true) ~= nil)
 check("no direct call left in onShow", not src:find("pcall(function() self.items = jlist(getSteamWorkshopStagedItems()) end)", 1, true))
 local cf = assert(io.open(root .. "shared/ZeD/GameCompat.lua", "rb"))
 local csrc = cf:read("*a"); cf:close()
@@ -55,6 +55,16 @@ local function setup(opts)
     end
     return calls
 end
+
+-- RC3 (Dec 9 2026): the game runs its page's aboutToShow (ZeD_GameCall); the list comes in done, nothing at once
+c = setup({ v4223 = true })
+local called = 0
+ZeD.GameCall = { needed = function() return true end, call = function(t, fn, a, o) called = called + 1; fn(t, {}); if o and o.done then o.done() end; return true end }
+local got = nil
+r = get(function(items) got = items end)
+check("RC3 nothing at once", r == nil)
+check("RC3 the game ran its page", called == 1 and c.page == 1 and c.direct == 0)
+check("RC3 two items after", got and #got == 2 and got[1] == A and got[2] == B)
 
 -- 42.22: the direct call works; the game's page is not touched
 local c = setup({})

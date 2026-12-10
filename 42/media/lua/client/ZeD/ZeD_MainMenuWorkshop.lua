@@ -22,6 +22,7 @@
 require "ZeD/ZeD_MainMenu"
 require "ZeD/ZeD_MainMenuSaves"
 require "ZeD/ZeD_WorkshopText"
+require "ZeD/ZeD_GameCall"
 
 local MM = ZeD.MainMenu
 local U  = MM.U
@@ -49,7 +50,10 @@ end
 -- uploader, which the main menu builds hidden in Steam mode: its first page's aboutToShow is the function its
 -- screen runs to list the folders, and as a game function it may build the items. Each listbox row keeps its
 -- item. The same way ZeD reads saves through the game's Load screen (ZeD_SaveAccess.lua).
-local function stagedItems()
+-- (Dec 9 2026, 42.23 RC3, Hermit: "RC broke it": RC3 refuses the constructor whenever ZeD's code is anywhere on the
+-- stack, so the page's aboutToShow run from here was refused too. The game runs it (ZeD_GameCall.lua) and the list
+-- comes a moment later: done(items). Returns the items when they are there at once (42.22), else nil.)
+local function stagedItems(done)
     local C = ZeD.Compat
     if not (C and C.refuses("getSteamWorkshopStagedItems")) then
         local ok, r = pcall(getSteamWorkshopStagedItems)
@@ -59,11 +63,18 @@ local function stagedItems()
     local ws = MainScreen and MainScreen.instance and MainScreen.instance.workshopSubmit
     local page = ws and ws.page1
     if not (page and page.aboutToShow and page.listbox) then return {} end
+    local function rows()
+        local out = {}
+        for _, row in ipairs(page.listbox.items or {}) do if row.item then out[#out + 1] = row.item end end
+        return out
+    end
+    if ZeD.GameCall and ZeD.GameCall.needed() then
+        ZeD.GameCall.call(page, page.aboutToShow, nil, { done = function() if done then done(rows()) end end })
+        return nil
+    end
     local ok, err = pcall(function() page:aboutToShow(nil) end)
     if not ok then print("[ZeD] Workshop: the game's folder list could not be read: " .. tostring(err)); return {} end
-    local out = {}
-    for _, row in ipairs(page.listbox.items or {}) do if row.item then out[#out + 1] = row.item end end
-    return out
+    return rows()
 end
 
 -- the change note: a box of several lines, as vanilla's (Page6, 512 lines); it grows with its
@@ -153,7 +164,16 @@ function ZeD_MMWorkshop:onShow()
     self.scroll, self.fscroll = 0, 0
     self.focusId = nil
     self.items = {}
-    self.items = stagedItems()
+    self.unsaved = {}
+    local now = stagedItems(function(items)
+        if not self:isVisible() then return end
+        self.items = items
+        self:afterItems()
+    end)
+    if now then self.items = now; self:afterItems() end
+end
+
+function ZeD_MMWorkshop:afterItems()
     self.unsaved = {}
     keepLoad()
     if not self._pickedLast then   -- (the first time this session: the folder picked last)
