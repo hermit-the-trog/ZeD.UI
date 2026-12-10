@@ -37,8 +37,10 @@ C.REFUSED_4223 = {
     getSaveInfo = true, getLastPlayedDate = true, getTextureFromSaveDir = true, deleteSave = true,
     renameSavefile = true, setSavefilePlayer1 = true, showFolderInDesktop = true, checkSaveFolderExists = true,
     saveOptions = true, quitToDesktop = true, savePresetFile = true, loadSpawnPointsFile = true,
-    serverSettingsLoad = true, newSandboxOptions = true, initDefaultAnnotations = true, getFullSaveDirectoryTable = true,
+    serverSettingsLoad = true, initDefaultAnnotations = true, getFullSaveDirectoryTable = true,
     getSteamWorkshopStagedItems = true,   -- (builds a SteamWorkshopItem, whose constructor is refused: Dec 8 2026)
+    -- (newSandboxOptions left the list Dec 9 2026: RC3 marks SandboxOptions' constructor AllowModCallers, and the
+    -- preset getter it fell back to is refused there; an earlier 42.23 that refuses it is remembered on the first try)
 }
 C._refused = C._refused or {}
 
@@ -122,7 +124,7 @@ function C.perModStorage()
     return getModStorage ~= nil
 end
 
---- A new SandboxOptions. 42.23 refuses SandboxOptions.new to mods (its constructor loads the Apocalypse preset
+--- A new SandboxOptions. 42.23 RC3 allows SandboxOptions.new to mods again (AllowModCallers). Earlier 42.23 refused it (its constructor loads the Apocalypse preset
 --- through loadGameFile, which disallowModCallers guards); there the game's own preset getter makes it
 --- (SandboxOptionsScreen:getSandboxPreset, which builds and loads a preset's options), Apocalypse's values in
 --- it as the constructor's would be. nil when neither can.
