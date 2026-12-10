@@ -45,7 +45,11 @@ end
 local function finish(b, done)
     if b._zedGcDone then return end
     b._zedGcDone = true
-    rawset(b, "update", nil)
+    -- (QA, Dec 9 2026 on RC3: rawset here failed in the game ("tried to call nil"), so the button stayed and pressed
+    -- again every pass. Nothing here can fail before the button is dead: switched off first (forceClick returns on a
+    -- disabled button), its update put back to the class's by a plain assignment, then taken off the list.)
+    b.enable = false
+    b.update = nil
     pcall(function() b:removeFromUIManager() end)
     if done then
         local ok, err = pcall(done)

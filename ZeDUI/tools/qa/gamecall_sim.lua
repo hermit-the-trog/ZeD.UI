@@ -52,6 +52,7 @@ local function update(e) if e.update then e.update(e) end; for _, c in ipairs(e.
 local function pass() local list = {}; for i, e in ipairs(UI) do list[i] = e end; for _, e in ipairs(list) do update(e) end end
 
 local ver = 23
+rawset = nil   -- (QA, Dec 9 2026: rawset failed in ZeD_GameCall.finish on RC3; the code must not need it)
 ZeD = { Compat = { atLeast = function(a, b) return a < 42 or (a == 42 and ver >= b) end } }
 assert(loadfile(Z .. "ZeD_GameCall.lua"))()
 local GC = ZeD.GameCall
@@ -73,11 +74,22 @@ check("RUN the button leaves the list", #UI == 0)
 check("RUN the silent sound was the one played", sounds[1] == "")
 pass()
 check("RUN a second pass runs nothing", #got == 1 and doneN == 1)
+-- a button the list still holds after finish (a removal that did not take) never presses again
+local stuck = nil
+GC.call(target, fn, nil, { done = function() stuck = UI[1] end })
+local keepRemove = UI[1].removeFromUIManager
+UI[1].removeFromUIManager = function() error("no") end
+pass()
+local before = #got
+if stuck then update(stuck) end
+check("RUN a button left in the list after finish never presses again", stuck ~= nil and #got == before, #got - before)
+UI = {}
 -- two calls in one pass both run, each once
+local got0, done0 = #got, doneN
 GC.call(target, fn, nil, { done = function() doneN = doneN + 1 end })
 GC.call(target, fn, nil, { done = function() doneN = doneN + 1 end })
 pass(); pass()
-check("RUN two calls, each once", #got == 3 and doneN == 3, #got)
+check("RUN two calls, each once", #got == got0 + 2 and doneN == done0 + 2, #got - got0)
 -- a function that fails still lets the button go
 GC.call(target, function() error("boom") end, nil, {})
 local ok = pcall(pass)
