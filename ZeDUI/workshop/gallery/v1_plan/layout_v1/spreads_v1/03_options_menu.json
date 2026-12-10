@@ -20,7 +20,7 @@
     "p": "*Options* opens on *ZeD setup*, the first page in the list at the left of the window. The game's own pages follow it: *Display*, *Graphics*, *Audio*, *Controls*, *Gameplay*, *Interface*, *Accessibility* and *Mods*. *ZeD setup* begins with *Look*, shown in Figure 3-1."
    },
    {
-    "at": 674
+    "at": 699
    },
    {
     "caption": [
@@ -37,12 +37,12 @@
   ],
   "prints": [
    {
-    "src": "~/Zomboid/Screenshots/gallery_t14/mm4_01_options_zed.png",
+    "src": "~/Zomboid/Screenshots/gallery_clicks/page_stills/pgm_setup_look.png",
     "box": [
      1390,
      375,
      2820,
-     880
+     938
     ],
     "scale": 0.43,
     "at": [
@@ -87,7 +87,7 @@
   "sticky": {
    "at": [
     560,
-    868
+    880
    ],
    "w": 290,
    "text": "Options opens on ZeD setup. Hidden actions is under Windows.",
