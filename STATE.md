@@ -47,13 +47,15 @@ NEARBY KEY (Hermit's choice 1, e42faf165).
   page source `workshop/description.bbcode` in its folder, commit d6ae228; 2,591 bytes, checked on Steam).
 - ZeD-GUI: Casualties Undead 0.1.0: item 3853741437, public since Dec 9 2026, mod id ZeDCasualtiesUndead. Needs
   ZeD-GUI (3848838351) and Casualties Undead (3805748433). Its own folder, `Zomboid/mods/ZeD-Casualties` (branch
-  `casualties-addon`, no remote and no tag yet; page number in 23f1a29). Not in the stable page's Add-ons row.
+  `casualties-addon`, no remote and no tag yet; page number in 23f1a29). Its cover is in the stable page's Add-ons row
+  and the add-on pages' More add-ons rows since Dec 10 (`img/casualties.png`).
 **Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
 tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). `versionMin=42.17.0`. What 42.23 changes for mods is below.
-- The three collections, all public since Dec 4 2026 on Hermit's go: ZeD-GUI Supported Mods (3850910391, 42 items:
-  every mod with a ZeD ModSupport file plus the libraries they need), ZeD-GUI and add-ons (3850913080: ZeD-GUI,
-  Loadouts, Multi-Slot and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
+- The three collections, all public since Dec 4 2026 on Hermit's go: ZeD-GUI Supported Mods (3850910391, 52 items since
+  Dec 10: every mod with a ZeD ModSupport file plus the libraries they need; PZ Optimization 3805285544 is left out, as
+  Steam hides it), ZeD-GUI and add-ons (3850913080, 7 items since Dec 10: ZeD-GUI, Loadouts, Multi-Slot, Quick Loot,
+  Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
 **Last change on main:** Dec 10 2026, stable 1.1 sent: the saved stable page's Version line and `mod.info` 1.2
@@ -190,8 +192,13 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections. It is to start with a scan of what each mod adds to the game's interface in the top 25 collections;
   the scan is not on main yet. `mod.info` reads 1.2.
-- Build suggests adding the five 1.1 mods to the Supported Mods collection (3850910391) and the Compatibility
-  thread; not done [check].
+- Workshop page fixes, Dec 10 (Hermit: "All of them"; list in the review artifact and the shared notes'
+  `workshop_fixes_20261210.md`). Done and checked on Steam: the stable, Loadouts, Multi-Slot and Quick Loot page text
+  (Casualties cover, five covers at 118 px, Testers wanted out, "Support comes in regular updates, one mod at a time.");
+  ten mods into Supported Mods and three into ZeD-GUI and add-ons; the Bug reports, Compatibility and Add-on makers first
+  posts; the reply to Ache in Requests. Still to do: QA's six moving page pictures, three gallery retakes and the
+  Loadouts and Multi-Slot runs on RC3 (each on Hermit's yes in QA); `verify` still checks Loadouts against the old
+  `ZeDUI/workshop/addons/loadouts_description_1.0.bbcode` (Build's note).
 - Split view (107) waits as a later add-on.
 - Stable is 1.1; Unstable stays at 1.0.24, hidden.
 

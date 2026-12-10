@@ -47,8 +47,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections, starting with a scan of what those mods add to the game's interface. `42/mod.info` reads 1.2.
-- The five 1.1 mods may want adding to the Supported Mods collection (3850910391) and the Compatibility thread
-  (Build's note); not done.
+- Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
+  add-ons 7), the three first posts and the reply to Ache. Left: QA's six moving page pictures, three gallery retakes
+  and the Loadouts and Multi-Slot RC3 runs, each on Hermit's yes in QA.
 - Split view (107) is out of ZeD-GUI and waits as a later add-on (Hermit, Dec 9); its switch stays off.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
