@@ -27,7 +27,7 @@ The item linked above is the stable release, and the one to use. ZeD-GUI [UNSTAB
 
 Add-ons are separate mods that require ZeD-GUI. [docs/ADDON_API.md](docs/ADDON_API.md) lists the plug-in points ZeD-GUI keeps stable for them (an Equip tab section, a Journal page, a controller wheel slice, item card marks, right-click rows, options in ZeD setup and more), with ZeD-GUI: Loadouts ([its repository](https://github.com/hermit-the-trog/ZeD-Loadouts)) as the worked example. ZeD-GUI: Multi-Slot ([its repository](https://github.com/hermit-the-trog/ZeD-MultiSlot)) uses the inventory layout hooks. [ZeD-GUI: Quick Loot](https://steamcommunity.com/sharedfiles/filedetails/?id=3852772195) opens a small list of a container's things beside the character. [ZeD-GUI: Casualties Undead](https://steamcommunity.com/sharedfiles/filedetails/?id=3853741437) redraws the medical minigames of the Casualties Undead mod in ZeD-GUI's look and lets you play them on a controller. [WATCH_ADDON_GUIDE.md](WATCH_ADDON_GUIDE.md) shows how a mod adds watches on the same controls.
 
-Support for other mods comes through add-ons. If ZeD-GUI doesn't work well with a mod you play, an add-on can fix it: [Supporting another mod](docs/ADDON_API.md#supporting-another-mod) shows how, with ZeD-GUI's own support files as examples.
+ZeD-GUI adds support for other mods in regular updates, one mod at a time. An add-on can do it too, if ZeD-GUI doesn't work well with a mod you play: [Supporting another mod](docs/ADDON_API.md#supporting-another-mod) shows how, with ZeD-GUI's own support files as examples.
 
 ## License
 
