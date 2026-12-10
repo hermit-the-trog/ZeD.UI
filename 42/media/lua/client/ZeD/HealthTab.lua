@@ -1454,12 +1454,58 @@ local EXERCISE_LABELS = {
     bicepscurl    = { vkey = "IGUI_BicepsCurl" },
 }
 
--- the exercise's name in the player's language (an unknown exercise id shows as is)
+-- the exercise's name in the player's language. (Dec 10 2026, 1.1: an exercise another mod adds, Limber Up's
+-- stretches for one, has no word of ZeD's: its own name from the game's exercise list is shown, read as a
+-- translation key when it is one, and the id only when it has no name at all.)
 function ZeD.HealthTab.exerciseLabel(exeId)
     local d = EXERCISE_LABELS[exeId]
-    if not d then return exeId end
+    if not d then
+        local all = FitnessExercises and FitnessExercises.exercisesType
+        local exeData = type(all) == "table" and all[exeId] or nil
+        local name = type(exeData) == "table" and exeData.name or nil
+        if type(name) ~= "string" or name == "" then return tostring(exeId) end
+        -- (a key has no spaces; the game's lists set the name already translated)
+        if not name:find(" ", 1, true) and getText then
+            local ok, tr = pcall(getText, name)
+            if ok and type(tr) == "string" and tr ~= "" then return tr end
+        end
+        return name
+    end
     if d.vkey then return getText(d.vkey) end
     return ZeD.tr(d.key)
+end
+
+-- (Dec 10 2026, 1.1, for Limber Up and any mod that adds exercises.) The list above was fixed, so an exercise
+-- another mod adds to the game's list (FitnessExercises.exercisesType, the one the game's own fitness window
+-- reads) could not be picked here. Now ZeD's seven stay first, in their order, and every other exercise the game
+-- knows follows them, by name. The list is filled in place, so everything that walks it sees the same one; it is
+-- read when this file loads and again at each game start. ZeD's start path already runs any type.
+ZeD.HealthTab._coreExercises = #EXERCISES
+function ZeD.HealthTab.refreshExercises()
+    local core = ZeD.HealthTab._coreExercises
+    local all = FitnessExercises and FitnessExercises.exercisesType
+    for i = #EXERCISES, core + 1, -1 do EXERCISES[i] = nil end
+    if type(all) ~= "table" then return EXERCISES end
+    local mine = {}
+    for i = 1, core do mine[EXERCISES[i]] = true end
+    local more, names = {}, {}
+    for id, exeData in pairs(all) do
+        if type(id) == "string" and type(exeData) == "table" and not mine[id] then
+            more[#more + 1] = id
+            local ok, label = pcall(ZeD.HealthTab.exerciseLabel, id)
+            names[id] = ok and tostring(label) or id
+        end
+    end
+    table.sort(more, function(a, b)
+        if names[a] ~= names[b] then return names[a] < names[b] end
+        return a < b
+    end)
+    for _, id in ipairs(more) do EXERCISES[#EXERCISES + 1] = id end
+    return EXERCISES
+end
+pcall(ZeD.HealthTab.refreshExercises)
+if Events and Events.OnGameStart then
+    Events.OnGameStart.Add(function() pcall(ZeD.HealthTab.refreshExercises) end)
 end
 
 -- Session length, as vanilla's fitness window sets it: 10 to 60 minutes in
@@ -2067,7 +2113,8 @@ function ZeD.HealthTab._renderBand(panel, win, x, y, w)
     -- exercise's, so picking another never moves the time keys.
     local boxX = x + edge
     -- the widest label only changes with the language, the scale and the fonts: measured once per those (beast W18)
-    local natKey = table.concat({ tostring(T.scale), TM:getFontHeight(T.fontF1),
+    -- (and with how many exercises there are: other mods' join the list at game start, Dec 10 2026, 1.1)
+    local natKey = table.concat({ tostring(T.scale), TM:getFontHeight(T.fontF1), #EXERCISES,
         ZeD.tr("UI_ZeD_Health_ExercisePick", ZeD.HealthTab.exerciseLabel(EXERCISES[1])) }, "|")
     local nat = win._healthNat
     if not nat or win._healthNatKey ~= natKey then
