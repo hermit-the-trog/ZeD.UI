@@ -24,7 +24,8 @@ answer until he is back.
   Lifestyle: Hobbies, Loot Tracker, Atmospheric Looting, You Are Here, The Coroner: Autopsy and B42 Comfortable Drying
   Rack Handling. Each build is listed in STATE.md.
 - **Add-ons:** ZeD-GUI: Loadouts (3848812318) and ZeD-GUI: Multi-Slot (3841153250) are still 1.0, public. ZeD-GUI:
-  Quick Loot 0.2.2 (3852772195) went up Dec 7, public.
+  Quick Loot 0.2.2 (3852772195) went up Dec 7, public. ZeD-GUI: Casualties Undead 0.1.0 (3853741437, needs Casualties
+  Undead 3805748433) went up Dec 9, public; its folder is `Zomboid/mods/ZeD-Casualties`, with no remote yet.
 - **Lua Console 93 1.0.1** is live since Dec 2 (tag `lc93-v1.0.1`, Workshop 3839217454).
 - **Collections**, public since Dec 4: ZeD-GUI Supported Mods (3850910391), ZeD-GUI and add-ons (3850913080) and Tested
   with ZeD-GUI (3850914061). The stable page links all three.

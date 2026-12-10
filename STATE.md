@@ -48,6 +48,9 @@ should be sent to him until he is back.
   Its linked cover is in the stable page's Add-ons row since Dec 7 at 22:37. Its page has the rating GIF since Dec 8
   (`ZeDUI/workshop/description_img/addons/quickloot_subscribe.gif`, after the first paragraph like the other add-ons;
   page source `workshop/description.bbcode` in its folder, commit d6ae228; 2,591 bytes, checked on Steam).
+- ZeD-GUI: Casualties Undead 0.1.0: item 3853741437, public since Dec 9 2026, mod id ZeDCasualtiesUndead. Needs
+  ZeD-GUI (3848838351) and Casualties Undead (3805748433). Its own folder, `Zomboid/mods/ZeD-Casualties` (branch
+  `casualties-addon`, no remote and no tag yet; page number in 23f1a29). Not in the stable page's Add-ons row.
 **Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
 tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). `versionMin=42.17.0`. What 42.23 changes for mods is below.
