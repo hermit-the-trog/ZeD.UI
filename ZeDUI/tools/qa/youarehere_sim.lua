@@ -80,6 +80,7 @@ ok(#Ext.list == 1 and Ext.list[1].id == "youarehere" and Ext.list[1].paper == tr
 local SRC = slurp(ROOT .. "ZeD/MapsTab.lua")
 local chunk = "local ZeD_WorldMap, scaleLabels, initPaper, initColor, paperFile = ...\nlocal PAPER_MAX_ZOOM = 16.0\n"
     .. cut(SRC, "local function pencilOn(")
+    .. cut(SRC, "local function loadLabels(")
     .. cut(SRC, "local function initSurvey(")
     .. cut(SRC, "function ZeD_WorldMap:applyStyle(")
     .. cut(SRC, "local function savedStyle(")
@@ -114,6 +115,12 @@ ISWorldMap = { initDataAndStyle = function(self)
     MapUtils.initDefaultMapData(self); MapUtils.initDefaultStreetData(self); MapUtils.initDefaultStyleV3(self)
     MapUtils.overlayPaper(self); log("annotations")
 end }
+-- (Dec 9 2026, RC3: the labels are loaded by the game's mini-map prerender, run by the game through ZeD.GameCall, on a
+-- stand-in holding the map's API; the sim's game call runs it at once)
+ISMiniMapInner = { prerender = function(self)
+    self:drawTextureScaled(); if self.mapAPI then log("annotations") end
+end }
+ZeD.GameCall = { call = function(target, fn, args, opts) fn(target, {}); if opts and opts.done then opts.done() end; return true end }
 ZeD.MapsSurvey = { restyle = function(mp) log("restyle:" .. tostring(mp.Type)) end }
 ZeD.Safe = { fault = function() end }
 

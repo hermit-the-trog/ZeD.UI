@@ -17,6 +17,8 @@ require "ZeD/Molecules"
 require "ZeD/MapsTabExt"
 require "ZeD/ZeD_Popups"
 require "ISUI/Maps/ISMapDefinitions"
+require "ISUI/Maps/ISMiniMap"
+require "ZeD/ZeD_GameCall"
 
 ZeD = ZeD or {}
 ZeD.MapsTab = ZeD.MapsTab or {}
@@ -511,6 +513,19 @@ local function pencilOn()
 end
 ZeD.MapsTab.pencilOn = pencilOn
 
+-- (Dec 9 2026, 42.23 RC3, QA's release test: loading the map's own labels reloads Lua files, refused to mods when ZeD's
+-- code is anywhere on the stack, even under the game's ISWorldMap:initDataAndStyle. The game's mini-map loads them in its
+-- prerender (ISMiniMapInner.prerender: a dark overlay, then the labels); the game runs it on a stand-in holding this
+-- map's API, its drawing a no-op, so only the game's code is under the load. The labels are a store, not the style:
+-- loading them after the style is set changes nothing else.)
+local function loadLabels(mp)
+    if not (ZeD.GameCall and ISMiniMapInner and ISMiniMapInner.prerender and mp and mp.mapAPI) then return end
+    local stand = { mapAPI = mp.mapAPI, width = 0, height = 0 }
+    function stand.drawTextureScaled() end
+    function stand.checkTerrainImage() end
+    ZeD.GameCall.call(stand, ISMiniMapInner.prerender, nil, { done = function() scaleLabels(mp) end })
+end
+
 -- vanilla's in-game map: its data, streets, style (ISWorldMap:initDataAndStyle). pen: the pencil mod's hooks
 -- (its setup runs inside pen.around, so the mod's own steps in the game's map setup take ZeD's map for the game's)
 local function initSurvey(mp, pen, bare)
@@ -519,12 +534,7 @@ local function initSurvey(mp, pen, bare)
         pen.around(mp, function() initSurvey(mp, nil, true) end)   -- (bare: the sketch keeps its own colours)
         return
     end
-    if ZeD.Compat and ZeD.Compat.refuses("initDefaultAnnotations") and ISWorldMap and ISWorldMap.initDataAndStyle then
-        -- (42.23 refuses the map's own labels to mods: loading them reloads Lua files. The game's own map setup
-        -- does the same steps as below and loads them last, so it runs here; the labels are scaled after)
-        ISWorldMap.initDataAndStyle(mp)
-        scaleLabels(mp)
-    else
+    do
         MapUtils.initDefaultMapData(mp)
         mp.mapAPI:setBoundsFromWorld()
         if MapUtils.initDefaultStreetData then
@@ -535,6 +545,7 @@ local function initSurvey(mp, pen, bare)
         if MapUtils.overlayPaper then
             MapUtils.overlayPaper(mp)
         end
+        if ZeD.Compat and ZeD.Compat.refuses("initDefaultAnnotations") then pcall(loadLabels, mp) end
     end
     -- the paper-map colours for the theme, the woodland marks and the lakes (MapsSurvey.lua); the game's own look
     -- stays if that fails

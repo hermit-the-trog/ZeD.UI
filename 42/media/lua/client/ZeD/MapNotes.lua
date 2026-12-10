@@ -103,8 +103,8 @@ end
 -- worldmap-annotations.lua, loaded once into the store as vanilla's map and
 -- mini-map do every frame (ISWorldMap:prerender). Vanilla shows them; so does ZeD.
 function M.initDefaults()
-    -- (42.23 refuses this to mods: it reloads the label files. The map's setup loads them through the game's own
-    -- ISWorldMap:initDataAndStyle (MapsTab), and this per-frame call is only for after the map editor changed them)
+    -- (42.23 refuses this to mods: it reloads the label files. The map's setup has the game load them (MapsTab
+    -- loadLabels), and this per-frame call is only for after the map editor changed them)
     if ZeD.Compat and ZeD.Compat.refuses("initDefaultAnnotations") then return end
     local api = M.api()
     if api then api:initDefaultAnnotations() end

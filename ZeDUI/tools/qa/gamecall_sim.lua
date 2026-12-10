@@ -213,5 +213,9 @@ check("MODS a save not in the list: nothing asked", SA.chooseMods("Sandbox/Nope"
 check("WIRED a save's Choose mods", readFile(Z .. "ZeD_MainMenuSaves.lua"):find("return ZeD.SaveAccess.chooseMods(s.key, jd)", 1, true) ~= nil)
 check("SAVES delete by the game, then a fresh read", after and table.concat(after, ",") == "Sandbox/B", after and table.concat(after, ","))
 
+local mt = readFile(Z .. "MapsTab.lua")
+check("WIRED the map's labels loaded by the game's mini-map code", mt:find("ZeD.GameCall.call(stand, ISMiniMapInner.prerender", 1, true) ~= nil
+    and mt:find("ISWorldMap.initDataAndStyle(mp)", 1, true) == nil)
+
 print("gamecall_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end
