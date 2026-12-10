@@ -237,7 +237,12 @@ function O.listKey(m)
     if not m then return "@list main menu" end
     if m.isServerSettingsMods then
         local n
-        pcall(function() n = ServerSettingsScreen.instance.pageEdit.settings:getName() end)
+        -- (QA, Dec 10 2026: on the mods page the server is the mods window's; the edit page's is the one edited before,
+        -- or none yet)
+        local pe = ServerSettingsScreen and ServerSettingsScreen.instance and ServerSettingsScreen.instance.pageEdit
+        local cw = pe and pe.chooseModsWindow
+        local st = (cw and cw.settings) or (pe and pe.settings)
+        if st then n = st:getName() end
         return "@list server " .. tostring(n or "settings")
     end
     if m.loadGameFolder then return "@list save " .. tostring(m.loadGameFolder) end
