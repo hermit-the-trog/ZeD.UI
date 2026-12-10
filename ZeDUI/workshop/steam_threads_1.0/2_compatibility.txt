@@ -1,8 +1,10 @@
 TITLE: Compatibility with other mods
 
-ZeD-GUI officially supports these mods: This Is Your Life (3773911887), KillCount (2553809727), WorldMap Name Symbols (3342110208) and Roadworthy (3828608843). Most other mods should work. In case of a conflict, ZeD-GUI should step aside, though I can't guarantee that for every situation. Support comes in regular updates, one mod at a time, so each one is done in a way that respects the other mod.
+ZeD-GUI has its own support for the mods in Supported Mods, and Tested with ZeD-GUI lists over 800 more that load with no errors. In case of a conflict, ZeD-GUI should step aside, though I can't guarantee that for every situation. Support comes in regular updates, one mod at a time, so each one is done in a way that respects the other mod.
 
-[i]Tell me which mods don't work, in this thread or the comments. The madder you are, the faster a fix gets uploaded. Hyped-up disapproval and rants about what sucks all speed things up. Specifics help. Don't use slurs.[/i]
+[h2]Collections[/h2]
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3850910391]Supported Mods[/url]
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3850914061]Tested with ZeD-GUI[/url]
 
 [h2]What to post[/h2]
 One reply per mod:
@@ -20,15 +22,7 @@ A reply that says a mod works is useful too.
 [*]Loads with no errors: the game started and loaded a save with both on, and nothing more was checked.
 [*]Supported: ZeD-GUI has code of its own for that mod, so its parts show in ZeD-GUI's windows.
 [/list]
-A mod is added to this post under one of these only after it is checked for 1.0.
-
-[h2]Supported[/h2]
-[list]
-[*]This Is Your Life (3773911887), since 1.0.17
-[*]KillCount (2553809727), since 1.0.17
-[*]WorldMap Name Symbols (3342110208), since 1.0.17
-[*]Roadworthy (3828608843), since 1.0.17
-[/list]
+A mod goes into a collection only after it is checked.
 
 [h2]Before you post[/h2]
 [list]
