@@ -306,7 +306,7 @@ check("WIRED a save's Choose mods", readFile(Z .. "ZeD_MainMenuSaves.lua"):find(
 check("SAVES delete by the game, then a fresh read", after and table.concat(after, ",") == "Sandbox/B", after and table.concat(after, ","))
 
 local mt = readFile(Z .. "MapsTab.lua")
-check("WIRED the map's labels loaded by the game's mini-map code", mt:find("ZeD.GameCall.call(stand, ISMiniMapInner.prerender", 1, true) ~= nil
+check("WIRED the map's labels loaded by the game's mini-map code", mt:find("ZeD.GameCall.call(stand, mini,", 1, true) ~= nil and mt:find("local gameMini = ISMiniMapInner and ISMiniMapInner.prerender", 1, true) ~= nil
     and mt:find("ISWorldMap.initDataAndStyle(mp)", 1, true) == nil)
 
 print("gamecall_sim: " .. checks .. " checks, " .. failed .. " failed")
