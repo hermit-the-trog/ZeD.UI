@@ -1154,6 +1154,9 @@ local function _previewMark(mp, toolId, x, y, c, alpha, text)
     if toolId == "text" then
         if text and text ~= "" then
             pcall(function()
+                -- (the engine sizes a written note by the line height of the map's note letters too)
+                local api = ZeD.MapNotes.panelAPI(mp)
+                if api then s = api:getDisplayScale("text-note", (ISMap and ISMap.SCALE) or 0.666, true) end
                 mp.javaObject:DrawTextSdfRotated("text-note", text, x, y, 0.5, 0.5, 0.0, s, false, true, c.r, c.g, c.b, alpha)
             end)
         end
