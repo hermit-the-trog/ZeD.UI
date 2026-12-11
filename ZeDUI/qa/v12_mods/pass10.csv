@@ -1,0 +1,195 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+3171167894,that DAMN Library,3307962,works,Its car wheel slices are on ZeD's wheel and its part rules hold on the Vehicle tab; its install hints show on a part's right-click menu.,,read
+2553809727,KillCount,1906458,works,"Its kills show in ZeD's Journal, kills by weapon included.",ZeD's support file for it,read
+2866258937,Mini Health Panel,1590632,works,Its small body window stays on screen and a click on it opens ZeD's Health tab.,,read
+2757712197,Vehicle Repair Overhaul,1570604,fixed,"Its own repairs are on a car part's right-click menu, and the game's repairs it hides are no longer offered on ZeD's Vehicle tab or item card.",ZeD.fixListed (Atoms.lua),sim
+2366717227,Swap It,1154720,works,"The belt's number keys and clicks run its swap, so a held weapon goes on an empty slot.",,read
+2769706949,Tidy Up Meister,1122318,works,Its rows are on ZeD's right-click menu.,,read
+2650547917,Manage Containers,1027131,left,"Its right-click rows work, but Shift with Transfer all, which sends things to the containers it assigned, is not on ZeD's Transfer all, and its controller assign reads the hidden loot window's pick.",,read
+2944344655,"Replace Bandage [B41, B42]",672174,works,Its replace-bandage rows are on the Health tab's body part menu and the First aid wheel.,,read
+3386906181,[B42+] Sandbox Options,535696,works,Its key and right-click row open the game's own sandbox editor over ZeD.,,read
+3101668503,Mutie's Context Menu Icons,158240,works,"ZeD's right-click menus draw the icons it gives, the belt slot's menu included.",,read
+3460812542,Washing Menus Improved [B42],86138,works,Its washing rows are on ZeD's right-click menu.,,read
+3523472206,No more wiggly vehicle,85555,needs nothing,It steadies driving; nothing on screen.,,read
+3495594275,Lantern Fix,82047,works,Its lantern rows are on ZeD's right-click menu.,,read
+3676456221,Lua Digital Watch Framework,80064,left,"Its watch face sits where the game's clock was, which ZeD moves off screen; ZeD's watch shows the time, date and alarm.",,read
+3447775367,Drink Smart [B42],78362,works,Its sip-to-zero Drink row is on ZeD's right-click menu.,,read
+3480305133,TwisTonFire - Stats,76611,needs nothing,"Its stats and chart windows are its own, on its keys.",,read
+3808152720,[B42] Dynamic Gear Rattling,76245,needs nothing,Sounds only.,,read
+3408740647,Wesch's Better Wringing 42.20,76030,works,Its wring row is on ZeD's right-click menu.,,read
+3727753275,[B42] Buildable Garage Doors,75353,works,Its garage doors build from the Build tab and its keys size the door while placing it.,,read
+3389115640,[B42MP] Take Any Amount,74511,works,Its grab and put amount rows are on ZeD's right-click menu and its amount box is a ZeD prompt.,,read
+3638880637,Yanghu Town,72009,works,Its rows are on ZeD's right-click menu.,,read
+3760545452,NeatUI XP Drop [42.21],71623,needs nothing,"Its XP pop-ups and bar are its own, drawn over the game.",,read
+3778284920,Propane Refuelling at Gas Pumps,71417,works,Its refuel row is on ZeD's right-click menu.,,read
+2849467715,[42.20MP] Water Goes Bad,71389,works,Its rows and notes are on ZeD's right-click menu.,,read
+2998737588,Comfy Sleeping [B41 & B42.19+],69686,works,Its sleep rows and its question are on ZeD's right-click menu and prompts.,,read
+3775272983,Brush Tool Save Fix [B42],69213,needs nothing,A fix to the game's debug brush tool.,,read
+3795847162,Better Fire Extinguishers [B42] [SP & MP],68689,needs nothing,Its spray is drawn in the world.,,read
+3591708775,JB's Fireflies - B41 and B42 + MP,67807,needs nothing,Fireflies in the world.,,read
+3717099183,Working Knowledge - Lootable Skill Documents,67634,fixed,"Its rows are on ZeD's right-click menu, and a document it counts as read now shows Read in ZeD's lists.",ReadMarks.lua (a mod's read tick),sim
+3570485296,TwisTonFire - Better Fishing,67375,works,Its bait wheel is ZeD's wheel and its status box is its own.,,read
+2290459371,Vehicle Doors Hotkey,67223,needs nothing,A key for car doors.,,read
+3684808606,Repair Wall Cracks [B42 SP/MP],65093,works,Its rows are on ZeD's right-click menu.,,read
+3772779441,Companion Dogs - Chihuahua,64941,works,Its moodle is in ZeD's moodles and its rows on ZeD's right-click menu.,,read
+2776874515,M-13's Reading Tweaks,64435,left,"Its reading blur, sitting on the ground and getting in a car while reading work; Rest picked from ZeD's right-click menu while reading stops the book instead of resting and reading on, as its hook is on the game's own menu click.",,read
+3512708849,Shotgun Trajectory,64320,needs nothing,A spread drawn in the world while aiming.,,read
+3680638986,Industrial Works,63756,works,Its rows are on ZeD's right-click menu.,,read
+3763444466,StartWithDog for CD [no longer maintained - trait version recommended],62438,needs nothing,Starts the character with a dog.,,read
+3781533687,True Sleep - Better Multiplayer Sleep,61908,needs nothing,Its sleep overlay is its own.,,read
+3410947298,[B42] Nested Containers,61859,works,Bags inside bags open in ZeD's lists.,ZeD's support file for it,read
+3775657408,Companion Dogs - Pomeranian,60753,works,Its moodle is in ZeD's moodles and its rows on ZeD's right-click menu.,,read
+3808805481,Over the Shoulder,60389,needs nothing,A camera and aiming change on its own keys.,,read
+3414409419,Faster Cloth Ripping  + Rip all [42.20],59627,works,Its rip rows are on ZeD's right-click menu.,,read
+3641027178,[42] Rip All Button In context Menu,55208,works,Its Rip all row is on ZeD's right-click menu.,,read
+3429176285,Camp in the Rain [B42],53810,needs nothing,Game rules only.,,read
+3815631078,Project Viewpoint: Visible Construction,52211,works,Its walls build from the Build tab and turn on the game's rotate key.,,read
+3511400502,Do not push! PLEASE!! [B42],51404,needs nothing,Game rules only.,,read
+3446203945,Tow Truck [B42],50446,works,Its tow slices are on ZeD's car wheel.,,read
+3418701509,Mad Crafter [B42],50293,works,Its rows are on ZeD's right-click menu and its weapon panel is its own.,,read
+3690308807,Vehicle Ground Guard [B42 SP + MP],49084,works,Its Self Rescue slice is on ZeD's car wheel.,,read
+3776262249,Ping Items! Friends! 42.20 MP Official,48349,fixed,"Its pings show in the world and on ZeD's right-click menu, and its chat lines now show in ZeD's chat window on a server.",ZeD_Chat.lua (a mod's own chat line),sim
+3632134603,Automatic Refueling [B42][SP][MP],47219,works,Its refuel slices are on ZeD's car wheel and its pump rows on ZeD's right-click menu.,,read
+3568280195,Milk Them All [B42],47118,works,Its icons over the animals are its own and its rows are on ZeD's right-click menu.,,read
+3769335201,NVG [B42],46352,needs nothing,A night vision overlay on its own key.,,read
+3783989538,Project Parkour,44780,needs nothing,Moves on its own keys.,,read
+3549290115,[B42.20] Ogrim Mod's - My Own Well,43254,works,Its well rows are on ZeD's right-click menu and its fluid info opens ZeD's fluid card.,,read
+3660382016,Body Count Rewards,43125,works,Its rows are on ZeD's right-click menu and its stats window is its own.,,read
+3464723777,Attack Interruption Action,42868,needs nothing,A key that stops the action.,,read
+3788393574,Real Vehicle VFX,42335,needs nothing,Car effects in the world.,,read
+3776531193,Palm Pilot,39812,works,"A double click on its Palm Pilot in ZeD's lists and its belt slot open its window, and its rows are on ZeD's right-click menu.",,read
+3755185651,dustinguished cleaning wipes,39685,works,Its rows are on ZeD's right-click menu.,,read
+3737104021,BuildingCraft - PertsPartyTiles,38866,needs nothing,Tiles to build with.,,read
+3456212729,Eat Smart,38699,works,Its eat rows are on ZeD's right-click menu.,,read
+3609351095,Better Cooking,38656,works,Its cooking rows and window come from ZeD's right-click menu.,,read
+3813943783,Item Arrange Extension,37801,works,"Shift and drop lays things on the surface it lights, from ZeD's windows too.",,read
+3641187488,PZ Marketplace - Global Economic System,37292,works,Its rows are on ZeD's right-click menu and its market window is its own.,,read
+3599665197,Immersive Water Shutoff [B42MP],37248,works,Its rows are on ZeD's right-click menu.,,read
+3704055215,RV Interior Manager,37153,fixed,"Its rows are on ZeD's right-click menu, and its admin button is now a row in the Admin tab's More tools on a server.",AdminTab.lua (mods' admin buttons),sim
+3573232324,TwisTonFire - Better Trapping,36484,works,Its rows are on ZeD's right-click menu and its trap marks are drawn in the world.,,read
+3580557206,Better Daily Reports,35465,needs nothing,"Its report window is its own, on its key.",,read
+3582919946,Somewhat Companions,34878,works,Its companions' rows are on ZeD's right-click menu and the extra belt places it adds show on ZeD's belt.,,read
+3480790670,TwisTonFire - Restingmod,33213,works,Its rest and sit rows are on ZeD's right-click menu and its stamina meter is its own.,,read
+3752069346,Sunset Lake Town B42 version,32909,needs nothing,A map.,,read
+3827336316,Better Holsters & Belts 3D for Viewpoint [B42] byDGV,32552,works,"Holsters on ZeD's belt follow its places, as ZeD's belt goes through the game's.",,read
+3781535024,高级声音设置汉化,32518,needs nothing,A translation.,,read
+3794429489,Skill & Recipe Collector's Shelf,32421,works,Its shelf rows are on ZeD's right-click menu.,,read
+3629468811,Consistent Cooking Names [B42.20+ SP+MP],31543,needs nothing,Food names.,,read
+3824459820,Build Your Own Kayak [B42],31393,works,Its kayak rows are on ZeD's right-click menu and paddling is on its keys.,,read
+3677588446,Player Dog Tags [42],31113,works,Its dog tag rows are on ZeD's right-click menu.,,read
+3827956263,Detailed Vanilla Models - Part 2: Tools & Melee,31004,needs nothing,Models.,,read
+3394886446,SportXAI's Sunlight [B42],28834,needs nothing,A light on the screen.,,read
+3399805175,ShowAmmoCount,28767,needs nothing,Its ammo count beside the character is its own.,,read
+3828758996,Detailed Vanilla Models - Part 7: Melee II & Instruments,26831,needs nothing,Models.,,read
+3609311749,SMB They SEE You,26620,needs nothing,Game rules only.,,read
+3749844752,Bring Back Real Names (B42),25770,works,Names it fills in show on ZeD's keys page too.,,read
+3688537535,EZRoof [B42.20],25266,works,Its roof rows are on ZeD's right-click menu.,,read
+3688879406,Knox Detection Kit [B42][MP],25246,works,Its kit rows are on ZeD's right-click menu.,,read
+3780140905,Tactical Helmets+,24738,works,Its rows are on ZeD's right-click menu and its swap key works.,,read
+3828254924,Detailed Vanilla Models - Part 4: Medical,24517,needs nothing,Models.,,read
+3699222911,Repair Floor Cracks [B42 SP/MP],24270,works,Its repair rows are on ZeD's right-click menu.,,read
+3718412967,Icons Inventory,24172,left,"Its icon grid lives inside the game's inventory windows, which ZeD hides; ZeD's own lists show instead.",,read
+3828255283,Detailed Vanilla Models - Part 6: Kitchen,23385,needs nothing,Models.,,read
+3728275018,[B42] Zombies Have Money [SP/MP],23358,works,Money drops and its rows are on ZeD's right-click menu; its notes button sits on the main menu.,,read
+3677910297,BBQ Propane Protection (B42),23064,needs nothing,Game rules only.,,read
+3828255114,Detailed Vanilla Models - Part 5: Electronics,22881,needs nothing,Models.,,read
+3599368309,Pain Sense - Updated for Build 42.20,22431,needs nothing,Game rules only.,,read
+3806513504,Basement Building (Counts as Indoors · Powered · Multi-Level · Expandable · Multilingual · Mid-Save) [B42.22.2] [SP/MP],22428,works,Its basement rows are on ZeD's right-click menu and its ladder works on the game's keys.,,read
+3828759859,Detailed Vanilla Models - Part 8: Smoking,21826,needs nothing,Models.,,read
+3576268735,"TwisTonFire - Dude, Where Is My Car?",21759,left,"Its rows and car wheel slice work, but the car marker lands on the map only once the game's own map has been opened, as it looks for that map or the mini-map, which ZeD hides; ZeD's map then shows it.",,read
+3763759011,Vehicle Claims (Sunday Drivers) [B42],21711,works,Its claim slices are on ZeD's car wheel and its window is its own.,,read
+3729411754,Hold Crouch to Sit,21500,needs nothing,Holding the crouch key sits.,,read
+3797356103,"Knox Aquarium V2 - Live Fish Tanks, Turtles, Pet Rats & Fishing Overhaul BR Support [B42] (Beta)",21264,works,Its tank rows are on ZeD's right-click menu and its own wheel is drawn as ZeD's.,,read
+3617732907,Inspect Items Framework,21077,left,"Its Inspect row on ZeD's right-click menu opens its window; its O key, which reads the item picked in the game's hidden inventory window, finds nothing.",,read
+3414095241,More batch operation menus,21041,works,Its batch rows are on ZeD's right-click menu.,,read
+3615459796,"[42.20, SP+MP] Woody's Rain & Wet Snow Cleaning",20911,needs nothing,Game rules only.,,read
+3702832442,Safehouse & Faction Manager B42.20,20719,left,"Its rules and logs run, but its VIP list, highlight and faction block buttons sit on the game's safehouse and faction windows, which ZeD's Server tab cards stand in for.",,read
+3693405389,Chainmail Crafting,20051,works,Its rows are on ZeD's right-click menu.,,read
+3658756227,[B42] Nearby Animals v1.0.7 - DBD,18889,needs nothing,Its animal list is its own window on its key.,,read
+3623247107,Multiplayer Pause & Fast Forward (B42),18519,needs nothing,Pause and speed on the game's keys.,,read
+3653913180,Karas Zone Selector API For B42,18437,works,Its zone picking holds back the right-click menu as the game's does.,,read
+3749404383,Functional Car Wash [B42],17553,works,Its rows are on ZeD's right-click menu and its wash meter is its own.,,read
+3622629134,"[42.20, SP+MP] Woody's Lib",16873,needs nothing,A library for Woody's mods.,,read
+3780662663,KDOT (Kentucky Department of Traffic Spawns),16615,needs nothing,Spawns.,,read
+3774828917,Open Container Protection,16493,works,Its rows are on ZeD's right-click menu.,,read
+2950717145,All Chat Speech Bubble,15401,needs nothing,Bubbles over players' heads.,,read
+3842199842,Grappling Hook [B42],15116,works,Its rows are on ZeD's right-click menu and the hook is on its keys with its own hint.,,read
+3562596955,[MP/SP] Door Knock,14586,works,Its knock wheel is drawn as ZeD's.,,read
+3654929003,Batch Floor Action[SP/MP][42.21],14556,works,Its batch rows are on ZeD's right-click menu.,,read
+3783074106,Kentucky Mineral Tools,14472,works,Its rows are on ZeD's right-click menu.,,read
+3776694741,Lawnmower,14426,works,Its mower slices are on ZeD's car wheel.,,read
+3828761862,Detailed Vanilla Models - Part 9: Firearms,14365,needs nothing,Models.,,read
+3402208866,"Barricades, Doors, Windows, and Vehicles Hurt Zombies [Build 42]",14358,needs nothing,Game rules; its defaults button is on the game's sandbox screen.,,read
+3814371646,True Cigarettes [42.22.2],14204,works,Its smoking rows are on ZeD's right-click menu.,,read
+3794829930,Skill Books Give XP [B42],13876,needs nothing,Game rules only.,,read
+3615543131,Better Foraging,13856,works,Its arrow changes show on ZeD's foraging.,,read
+3781482130,Fish Window Crash Fix,13705,needs nothing,A crash fix.,,read
+3688594206,[B42.22] SpearTraps Fix (Unofficial) | MP & SP,13056,works,Its trap rows are on ZeD's right-click menu.,,read
+3698139680,City Standpipes,12998,works,Its standpipe rows are on ZeD's right-click menu and its fluid info opens ZeD's fluid card.,,read
+3812500419,"PhunInteriors: Interiors for RVs, Campers, Tents and more",12904,fixed,"Its slices are on ZeD's car wheel, and its admin button is now a row in the Admin tab's More tools on a server.",AdminTab.lua (mods' admin buttons),sim
+3739210444,Cut That Tree! (Tree Chopping Minigame),12860,works,Its chop row is on ZeD's right-click menu and its minigame window is its own.,,read
+3393291384,[B42] Auto Read,12813,works,Its rows are on ZeD's right-click menu.,,read
+3712348921,[B42+ MP] Tactical Hold Complete Fixed,12709,needs nothing,Aiming holds on its own keys.,,read
+3841859057,[B42] Tailor's Bench,12576,works,Its bench rows are on ZeD's right-click menu and crafting at it goes through the game's.,,read
+3813773958,Rain Wash,12123,works,Its wash rows are on ZeD's right-click menu.,,read
+3660401764,Pick Up All[SP/MP][42.20],12030,works,Its Pick up all rows are on ZeD's right-click menu.,,read
+3635809875,Neat Crafting Addon - Show all recipes and tooltips,11957,left,"It adds a button to Neat Crafting's window, an overhaul whose job ZeD's Crafting does; a player picks one.",,read
+3802480042,PM2 - Complete Repair Overhaul,11731,works,"Its repair stats are on ZeD's right-click menus, the Mechanics tab's part menu too.",,read
+3818605173,Any Wall Posters 3D - Project Viewpoint [B42],10974,works,Its poster rows are on ZeD's right-click menu and placing is on its keys.,,read
+3418143319,[42] Simple UI API,10406,needs nothing,A library for other mods' windows.,,read
+3823265327,Persistent Remains,10335,works,Its rows are on ZeD's right-click menu and its window is its own.,,read
+3492090092,TwisTonFire - Calories & Nutrition,9353,needs nothing,Its meter is its own.,,read
+3813932543,Blood Screen,8500,needs nothing,A screen effect.,,read
+3810876724,Remove & Install Doors [B42.21] - Single & Double Doors,8329,works,Its door rows are on ZeD's right-click menu.,,read
+3818605688,Any Wall Flags 3D - Project Viewpoint [B42],8174,works,Its flag rows are on ZeD's right-click menu and placing is on its keys.,,read
+3728582856,[B42] Read and Recall,8136,needs nothing,Its quiz window is its own.,,read
+3689877181,Turbo Game! (Mini Games for The Handheld),7792,works,Its play row is on ZeD's right-click menu and its games are its own windows.,,read
+3835027823,Crows of Kentucky [B42] [SP/MP],7764,works,Its rows are on ZeD's right-click menu.,,read
+3418148392,[42] To-Do List,7203,works,Its To-Do button is a box on ZeD's belt.,ZeD_SideButtons.lua,read
+3702228788,[B42/41] No Menu & Loading Screen Music,6651,needs nothing,Menu music only.,,read
+3713657908,Random Zombies FIX (42.17),6607,needs nothing,A fix to zombie settings.,,read
+3798211972,Can Repair Doors,6414,works,Its repair rows are on ZeD's right-click menu.,,read
+3789877869,Spiked Barrel Traps,5639,works,Its trap rows are on ZeD's right-click menu.,,read
+3819357845,Civilian Transport Pack,4870,works,Its ride rows are on ZeD's right-click menu and riding is on its keys.,,read
+3475937552,Immersive Overlay B42,4845,needs nothing,Screen overlays.,,read
+3823810167,SKYLIFT,4798,needs nothing,Its own window.,,read
+3728125014,Icons Inventory x Has Been Read compatibility,4715,left,"It adds read marks to Icons Inventory's grid, which does not show under ZeD; ZeD marks read books itself.",,read
+3815538848,Drag Bodies - Project Viewpoint (First & Third Person),4646,needs nothing,Dragging bodies on its keys.,,read
+3717082142,Chaos Mod + Twitch/YouTube [B42/SP],4523,works,"Its effects run; its rows and keys go through the game's, and ZeD's menus pass them on.",,read
+3728123002,Icons Inventory x Item Rarity UI compatibility,4426,left,"It adds a rarity sort to Icons Inventory's grid, which does not show under ZeD.",,read
+3818237096,IEUI - Inventory and Screens for Viewpoint,3507,left,A whole inventory and screens interface of its own for Viewpoint; a player picks it or ZeD.,,read
+3832098001,"(Discontinued, check MCO COMBAT OVERHAUL)",3351,needs nothing,Discontinued.,,read
+3832958401,"(Discountinued, please check MCO COMBAT OVERHAUL)",2862,needs nothing,Discontinued.,,read
+3821892101,Viewpoint Tension,2543,needs nothing,A screen effect.,,read
+3839799937,Zomboid Smart Suggestions,2330,needs nothing,Its suggestions float in the world.,,read
+3812650654,Better Reactions,1896,works,Its slices are on ZeD's wheels.,,read
+3818189107,A-Life Faction Relations x Viewpoint UI - Compatibility Patch,1669,works,Its talk slices are on ZeD's emote wheel and its tags are drawn in the world.,,read
+3778147509,[B42.20.2+] To-Do List (Maintained),1652,works,Its To-Do button is a box on ZeD's belt.,ZeD_SideButtons.lua,read
+3685879226,Civil Unrest Archives: Echo Creek [B42.22],1347,works,Its rows are on ZeD's right-click menu and its archive window is its own.,,read
+3817281714,Absolute Respawn Vehicles,1328,needs nothing,Game rules only.,,read
+3847852361,EFZF Weapon Stand (Viewpoint Support),833,fixed,"Its rows and rack window work, and the stand's own store is now kept off ZeD's World strip, as the mod keeps it off the game's.",PageButtons.lua (taken off the page),sim
+3709458504,Regional Temperature 1993 (Alpha) (Build 42) 42.17,645,needs nothing,Weather.,,read
+3791382598,Clean To-Do List,635,needs nothing,Its list is its own window on its key.,,read
+3818685512,Absolute Welcome Message,602,works,Its welcome window is its own on its key.,,read
+3815497737,Screen Grime - Blood & Dirt on Screen [B42],578,needs nothing,A screen effect.,,read
+3820209139,Stealth Sight Classic (Build 42),503,works,Its peek is on its key and its rows are on ZeD's right-click menu.,,read
+3841742290,Tidy Up - Auto Item Placer,431,works,Drop and Move to floor from ZeD's menus lay things out tidily; a drag to the floor in ZeD's windows drops them the game's way.,,read
+3838967465,"Walls, Fences & Roofs[B42] - Beta",419,works,Its build rows are on ZeD's right-click menu and climbing is on its keys.,,read
+3849451738,Maska-1Sch Helmet,418,works,Its rows are on ZeD's right-click menu.,,read
+3745865873,Check Around - PATCH,378,needs nothing,Game rules only.,,read
+3849563504,CoXMeleeStand,366,works,Its stand rows are on ZeD's right-click menu.,,read
+3834053751,Viewpoint Finishers [B42],298,works,Its rows are on ZeD's right-click menu and finishers are on its key.,,read
+3834681425,Still Online - Dial-Up Internet [B42 | Viewpoint],248,works,Its rows are on ZeD's right-click menu and its computer window is its own.,,read
+3846278985,DeadEye RDR2 | Mod Update!,123,needs nothing,Aiming on its key with its own screen effect.,,read
+2950902979,Equipment UI - Paper Doll Equipment Interface [DISCONTINUED],1733550,left,"A paper doll built into the game's inventory window, which ZeD replaces with its own windows and Equipment tab; a player picks one.",,read
+3461263912,Clean HotBar [B42],1349540,left,"Its own hotbar in place of the game's, the job ZeD's belt does; a player picks one.",,read
+3437629766,CleanUI [B42],959088,left,"The game's inventory and loot windows redrawn, the job ZeD's windows do; a player picks one.",,read
+3502080466,Neat Crafting [B42],924890,left,"Its own crafting window in place of the game's, the job ZeD's Crafting does; a player picks one.",,read
+3536052310,Neat Building [B42],689724,left,"Its own building window in place of the game's, the job ZeD's Build tab does; a player picks one.",,read
+3451167732,Modern Status [B42],601432,left,"Its status indicators in place of the moodles, which ZeD keeps as the game's; a player picks one.",,read
+3567084868,[B42] Mod Manager,388934,left,"A whole mod manager in place of the game's Mods screen, the job ZeD's Mods screen does; a player picks one.",,read
+3682936016,Equipment UI – STABLE +,207321,left,"Equipment UI's stable fork: a paper doll in the game's inventory window, which ZeD replaces; a player picks one.",,read
+3790656296,NeatUI Equipment [42.21],168197,left,"Its equipment view built into the game's inventory window, which ZeD replaces; a player picks one.",,read
+3723726293,Neat Rocco's UI [B42],152085,left,"Its character, health, foraging and radio windows in place of the game's, the jobs ZeD's tabs do; a player picks one.",,read
+3780682550,Equipment UI - Paper Doll Equipment Interface SP/MP [B42.20+],65508,left,"Equipment UI's paper doll in the game's inventory window, which ZeD replaces; a player picks one.",,read
+3772457854,Comfy Grid - Tile Inventory [B42],9213,left,"A tile grid inventory in place of the game's inventory window, the job ZeD's windows do; a player picks one.",,read
