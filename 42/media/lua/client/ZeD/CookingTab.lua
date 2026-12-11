@@ -661,6 +661,7 @@ function ZeD_CookAdd:complete()
     self.chain.base = self.baseItem
     -- (chain.pending: the chain's ingredients, not seasonings, still to complete)
     if not self.spice then self.chain.pending = math.max(0, (self.chain.pending or 1) - 1) end
+    if self.onIn then self.onIn() end
     return ok
 end
 
@@ -693,6 +694,15 @@ local function findDish(chr, recipe, chain)
     return nil
 end
 
+-- onIn called once a game's own add is done (a stopped one never performs)
+local function whenIn(add, onIn)
+    local perform = add.perform
+    add.perform = function(self)
+        perform(self)
+        onIn()
+    end
+end
+
 ZeD_CookWait = ZeD_CookWait or ISBaseTimedAction:derive("ZeD_CookWait")
 function ZeD_CookWait:new(character, recipe, chain, usedItem)
     local o = ISBaseTimedAction.new(self, character)
@@ -714,6 +724,7 @@ function ZeD_CookWait:update()
         ch.base, ch.baseId = dish, dish:getID()
         ch.seen[ch.baseId] = true
         local add = ISAddItemInRecipe:new(self.character, self.recipe, dish, self.usedItem)
+        if self.onIn then whenIn(add, self.onIn) end
         ISTimedActionQueue.addAfter(self, add)
         if ch.track then ch.track[#ch.track + 1] = add end   -- (Make stays gray while it runs: K9)
         self:forceComplete()
@@ -815,6 +826,17 @@ local function make(s, chr, n)
         if o ~= b and o.ok and o.item:getFullType() == b.item:getFullType() and o.recipe == b.recipe then bases[#bases + 1] = o end
     end
     local taken, back = {}, {}
+    local dishes = math.min(n, #bases)
+    -- an ingredient is off the list once it is in (the last of the dishes): left there it read "Not in reach", and
+    -- it counted against the room the started dish has left
+    local function offList(e)
+        return function()
+            for i, x in ipairs(s.plan) do
+                if x == e then table.remove(s.plan, i); break end
+            end
+            s.scanAt = -1
+        end
+    end
     -- an item of the planned row, never another row's (a rotten or stale one is its own row: K1)
     local function pick(key)
         local g = byKey[key]
@@ -842,7 +864,7 @@ local function make(s, chr, n)
         local items = inv:getItems()
         for i = 0, items:size() - 1 do seen[items:get(i):getID()] = true end
     end
-    for k = 1, math.min(n, #bases) do
+    for k = 1, dishes do
         local bk = bases[k]
         -- (a base in reach but not carried, a pot on the stove, comes to the player first and goes back after, as
         -- the game's own menu does: ISInventoryPaneContextMenu.onAddItemInEvoRecipe. Call 5)
@@ -863,15 +885,17 @@ local function make(s, chr, n)
                 if it then
                     bring(it)
                     if instanceof(it, "Food") then it:setChef(chr:getUsername()) end
+                    local onIn = (k == dishes) and offList(e) or nil
                     if not server then
                         local a = ZeD_CookAdd:new(chr, bk.recipe, chain, it)
-                        a.spice = e.spice and true or false
+                        a.spice, a.onIn = e.spice and true or false, onIn
                         if not a.spice then chain.pending = chain.pending + 1 end
                         queue(a)
                     elseif first then
-                        queue(ISAddItemInRecipe:new(chr, bk.recipe, bk.item, it))
+                        local a = queue(ISAddItemInRecipe:new(chr, bk.recipe, bk.item, it))
+                        if onIn then whenIn(a, onIn) end
                     else
-                        queue(ZeD_CookWait:new(chr, bk.recipe, chain, it))
+                        queue(ZeD_CookWait:new(chr, bk.recipe, chain, it)).onIn = onIn
                     end
                     first = false
                 end

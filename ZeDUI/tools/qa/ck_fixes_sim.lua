@@ -9,6 +9,7 @@
 --   K9   Make stays busy while its adds are in the player's queue; a second Make queues nothing
 --   K8   seasoning is offered once the plan has its first ingredient (from the recipe's own list), and Make
 --        puts the ingredients in before the seasoning; the seasoning's start check waits on the ingredient
+--   IN   an ingredient leaves the list once it is in the dish; one whose add was stopped stays
 --   K11  the half card (220u): no pane gets a negative width at 1.75 px a unit (385 px tab) or Large text (443)
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/ck_fixes_sim.lua
 -- It prints FAIL lines and a last line "ck_fixes_sim: N checks, M failed", and exits 1 if any failed.
@@ -355,6 +356,96 @@ do
     check("its room is the limit less what it holds: 4 more do not fit a 4-item saucepan holding 1", CK.planFits(s) == false)
     s.plan = { s.plan[1], s.plan[2], s.plan[3] }
     check("3 more fit", CK.planFits(s) == true)
+    Q.queue, s.queued, s.plan = {}, nil, {}
+    ITEMS = { PAN, STALE, ROT, FRESH1, FRESH2 }
+    fresh()
+end
+
+-- ---------------------------------------------------------------------------
+section("IN: what went in leaves the list")
+do
+    isClient = function() return false end
+    local DISH
+    -- (the game's add: the pan turns into the dish, which holds one more)
+    ISAddItemInRecipe.complete = function(self)
+        if not DISH then
+            DISH = Item("Base.SaucepanStew", "Stew", { _food = false, _in = 0 })
+            DISH.getExtraItems = function(d)
+                return { size = function() return d._in end }
+            end
+            for i, it in ipairs(ITEMS) do if it == PAN then ITEMS[i] = DISH end end
+        end
+        self.baseItem = DISH
+        DISH._in = DISH._in + 1
+        for i, it in ipairs(ITEMS) do if it == self.usedItem then table.remove(ITEMS, i); break end end
+        return true
+    end
+    ISAddItemInRecipe.perform = noop
+    local function start(n, extra)
+        DISH = nil
+        ITEMS = { PAN }
+        local pans = extra and { Item("Base.Saucepan", "Saucepan", { _food = false }) } or {}
+        for _, p in ipairs(pans) do ITEMS[#ITEMS + 1] = p end
+        for _ = 1, n * (extra and 2 or 1) do ITEMS[#ITEMS + 1] = Item("Base.Tomato", "Tomato") end
+        s.plan = {}
+        fresh()
+        s.baseIdx = 1
+        local g = s.ingCache.byFt["Base.Tomato"]
+        for i = 1, n do s.plan[i] = { ft = "Base.Tomato", key = g.key, name = "Tomato", base = "Tomato" } end
+        Q.queue, s.queued = {}, nil
+        X.make(s, CHR, extra and 2 or 1)
+        return adds()
+    end
+    local a = start(3)
+    check("three adds, still listed while queued", #a == 3 and #s.plan == 3, #a .. " " .. #s.plan)
+    a[1]:complete()
+    fresh()
+    check("one in: two listed", #s.plan == 2, #s.plan)
+    check("what is listed fits the room the dish has left", CK.planFits(s) == true)
+    a[2]:complete(); a[3]:complete()
+    Q.queue = {}
+    fresh()
+    local need = X.planCounts(s)
+    local short = 0
+    for k, c in pairs(need) do
+        local g = s.ingCache.byKey[k]
+        if not g or g.n < c then short = short + 1 end
+    end
+    check("all in: nothing listed, nothing not in reach", #s.plan == 0 and short == 0, #s.plan .. " " .. short)
+    -- stopped after the first
+    a = start(3)
+    a[1]:complete()
+    Q.queue = {}
+    check("stopped after one: the other two stay listed", #s.plan == 2, #s.plan)
+    -- two dishes: listed until the second one's
+    a = start(2, true)
+    check("two dishes: four adds", #a == 4, #a)
+    a[1]:complete(); a[2]:complete()
+    check("the first dish made: the list stays for the second", #s.plan == 2, #s.plan)
+    DISH = nil
+    a[3]:complete(); a[4]:complete()
+    check("the second made: the list is empty", #s.plan == 0, #s.plan)
+    -- on a server the first add is the game's own action, done when it performs
+    isClient = function() return true end
+    a = start(1)
+    check("server: still listed while queued", #a == 1 and #s.plan == 1)
+    a[1]:perform()
+    check("server: done, off the list", #s.plan == 0, #s.plan)
+    -- and the later ones come from the wait
+    a = start(2)
+    local w = Q.queue[2]
+    check("server: the second waits for the dish", w ~= nil and w.onIn ~= nil)
+    if w and w.onIn then
+        DISH = Item("Base.SaucepanStew", "Stew", { _food = false })
+        INV.getItemById = function(_, id) return id == PAN._id and DISH or nil end
+        getTimestampMs = function() return 100000 end
+        w.forceComplete, w.forceStop = noop, noop
+        w:start(); w:update()
+        local add = Q.queue[#Q.queue]
+        add:perform()
+        check("server: its add done takes the second off", #s.plan == 1 and s.plan[1] ~= nil, #s.plan)
+    end
+    isClient = function() return false end
     Q.queue, s.queued, s.plan = {}, nil, {}
     ITEMS = { PAN, STALE, ROT, FRESH1, FRESH2 }
     fresh()
