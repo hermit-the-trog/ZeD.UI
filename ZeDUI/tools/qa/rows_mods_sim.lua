@@ -3,6 +3,7 @@
 --   PROX   Proximity Inventory: its key switches ZeD's Nearby loot; its own in safe mode
 --   COND   Item Condition Overlay: its number on the belt, but a weapon's and what it has nothing for
 --   TICK   Picking Meister: a right-click (or Y) on a menu row ticks it and ZeD's menu stays up
+--   HANDS  Hands: its keys and Alt-click put the row pointed at in a hand
 --   SADDLE Horse Utility Add-on: its scabbards as boxes on the belt, its panel off the screen
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/rows_mods_sim.lua
 -- It prints FAIL lines and a last line "rows_mods_sim: N checks, M failed", and exits 1 if any failed.
@@ -136,6 +137,72 @@ check("SADDLE the gun in it, its key and its words", a and a.item == gun and a.b
 check("SADDLE an empty one, past the last key", b and b.item == nil and b.badge == nil and b.tex ~= nil and two.hint(b) == "Right")
 check("SADDLE a press is the mod's own, no menu", b and two.menu(0, b) == nil and hit == 2)
 check("SADDLE a player without one", one and one.state({}, 1) == nil)
+
+-- HANDS: Stow, Equip, Place
+do
+    local clickFn, start, took = nil, nil, {}
+    Events = { OnGameStart = { Add = function(fn) start = fn end } }
+    local player, alt, prim = { me = true }, false, nil
+    local bound = {}
+    safe = false
+    ZeD.Safe = { on = function() return safe end }
+    -- the real asking function of ZeD's lists
+    ZeD.InventoryRenderer = {}
+    local fr = io.open(ROOT .. "42/media/lua/client/ZeD/InventoryRenderer.lua", "rb")
+    local whole = fr:read("*a"):gsub("\r", ""); fr:close()
+    local a, b = whole:find("local _rowClicks = {}", 1, true), whole:find("--- A release on a ZeD list of a drag another window started", 1, true)
+    assert(loadstring(whole:sub(a, b - 1)))()
+    local IR = ZeD.InventoryRenderer
+    local content = { _playerObj = { getPlayerNum = function() return 0 end } }
+    local axe, saw = { n = "axe" }, { n = "saw" }
+    check("HANDS no mod: a click on a row is ZeD's", load("StowInHands", false) and IR.rowClick(content, axe, false) == false)
+    ZeD.InvTip = { _frame = 10 }
+    check("HANDS the file runs with the mod, before the mod's own", load("StowInHands", true) and IR.rowClick(content, axe, false) == false)
+    StowInHands = { PLAYER = 0, player = function() return player end, useAltClick = function() return true end,
+        isAltDown = function() return alt end, handForButton = function(l) return l end,
+        handItem = function(_, p) return p and prim or nil end,
+        equip = function(_, it, p) took[#took + 1] = it.n .. (p and " primary" or " secondary") end,
+        bind = function(name, fn) bound[name] = fn end }
+    start()
+    check("HANDS its two keys are bound", bound["Equip Hovered To Primary"] and bound["Equip Hovered To Secondary"])
+    check("HANDS a plain click is ZeD's", IR.rowClick(content, axe, false) == false and #took == 0)
+    alt = true
+    check("HANDS Alt and a click: the main hand", IR.rowClick(content, axe, false) == true and took[1] == "axe primary")
+    check("HANDS Alt and a right click: the other", IR.rowClick(content, axe, true) == true and took[2] == "axe secondary")
+    prim = axe
+    check("HANDS the thing held there already: ZeD's click", IR.rowClick(content, axe, false) == false and #took == 2)
+    check("HANDS a heading or a button is not a row", IR.rowClick(content, "hdr:name", false) == false)
+    content._playerObj = { getPlayerNum = function() return 1 end }
+    check("HANDS another player's window is not the mod's", IR.rowClick(content, saw, false) == false)
+    local press = bound["Equip Hovered To Secondary"]
+    press()
+    check("HANDS the key with nothing pointed at", #took == 2)
+    ZeD.InvTip._want = { item = saw, owner = { _playerObj = { getPlayerNum = function() return 0 end } }, frame = 10 }
+    press()
+    check("HANDS the key: the row pointed at", took[3] == "saw secondary")
+    ZeD.InvTip._frame = 12; press()
+    check("HANDS the pointer gone from it", #took == 3)
+    ZeD.InvTip._want.frame, ZeD.InvTip._want.pad = 12, true; press()
+    check("HANDS the controller's stop is not pointed at", #took == 3)
+    safe = true
+    ISInventoryPane = { getActualItems = function(l) return l end }
+    getPlayerInventory = function() return { getIsVisible = function() return false end } end
+    getPlayerLoot = function() return { getIsVisible = function() return true end, inventoryPane = { items = { axe, saw }, mouseOverOption = 2 } } end
+    press()
+    check("HANDS in safe mode the game's own list", took[4] == "saw secondary")
+    safe, player = false, nil
+    ZeD.InvTip._want.pad = nil; press()
+    check("HANDS paused or dead: nothing", #took == 4)
+    IR.addRowClick(function() error("mod") end)
+    local good = true
+    for _ = 1, 5 do good = good and pcall(IR.rowClick, content, saw, false) end
+    check("HANDS a mod's error never reaches ZeD's click", good)
+    for _, w in ipairs({ "ZeD_CharacterWindow", "ZeD_WorldWindow" }) do
+        local fw = io.open(ROOT .. "42/media/lua/client/ZeD/" .. w .. ".lua", "rb")
+        local n = select(2, fw:read("*a"):gsub("InventoryRenderer%.rowClick%(", "")); fw:close()
+        check("HANDS " .. w .. " asks on both clicks", n == 2, n)
+    end
+end
 
 say(string.format("rows_mods_sim: %d checks, %d failed", checks, failed))
 if failed > 0 then os.exit(1) end

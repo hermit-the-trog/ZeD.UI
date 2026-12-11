@@ -360,7 +360,9 @@ function ZeD_MMServer:rowsFor(page)
                 elseif c.Type == "ISComboBox" then kind = "combo"
                 elseif c.Type == "ISTextEntryBox" then kind = "entry" end
                 if kind then
-                    rows[#rows + 1] = { kind = kind, control = c, label = s(st.translatedName or st.name), name = st.name, category = page.category,
+                    -- the words on the game's own row, which a mod can change there (Visible Vehicle Coupling, Workshop 3807182783)
+                    local own = page.panel and page.panel.labels and page.panel.labels[st.name]
+                    rows[#rows + 1] = { kind = kind, control = c, label = s(own and own.name or st.translatedName or st.name), name = st.name, category = page.category,
                                         group = group, secret = (page.category == "INI" and st.name == "Password") }
                 end
             end

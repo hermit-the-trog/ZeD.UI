@@ -4720,6 +4720,30 @@ ZeD.InventoryRenderer.findIndex                  = findIndex
 ZeD.InventoryRenderer.collectSelectedItems       = collectSelectedItems
 ZeD.InventoryRenderer.handleDrop                 = handleDrop
 
+--- A mod's own click on a row (ModSupport/StowInHands.lua): fn(item, player number, right) -> true when the click was
+--- its own and ZeD's does nothing. Three errors end it.
+local _rowClicks = {}
+function ZeD.InventoryRenderer.addRowClick(fn)
+    _rowClicks[#_rowClicks + 1] = { fn = fn, bad = 0 }
+end
+--- Asked by both windows' lists, for a press on a row (right: a right click on it). True when a mod took it.
+function ZeD.InventoryRenderer.rowClick(content, item, right)
+    if #_rowClicks == 0 or item == nil or type(item) == "string" then return false end
+    local pn = content._playerObj and content._playerObj:getPlayerNum() or 0
+    for _, c in ipairs(_rowClicks) do
+        if c.bad < 3 then
+            local ok, took = pcall(c.fn, item, pn, right == true)
+            if not ok then
+                c.bad = c.bad + 1
+                if c.bad == 1 then print("[ZeD] a mod's click on a row: " .. tostring(took)) end
+            elseif took == true then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 --- A release on a ZeD list of a drag another window started (a mod's item slot sets ISMouseDrag and its
 --- draggingFocus; ZeD's own drags set no focus): the things go into the list under the pointer, as in the game's
 --- lists. True when there was such a drag.

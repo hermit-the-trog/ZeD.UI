@@ -1,0 +1,6 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+3575778063,TwisTonFire - Improved Soundoptions,155138,fixed,"Options, Audio, Advanced opens the mod's own sound screen, with its search, favorites and mute box.",ZeD_MainMenuOptionsSub.lua,sim
+3786918614,"Hands: Stow, Equip, Place [B42]",49051,fixed,"Its stow keys, its keys for the thing you point at, and Alt and a click on a row all work in ZeD's lists.",ModSupport/StowInHands.lua,sim
+3807182783,Visible Vehicle Coupling,32524,fixed,"Its settings for a new world or server show as its own short list, each with its name.",ZeD_MainMenuSandbox.lua; ZeD_MainMenuServer.lua,sim
+3618123324,Better Crafting,23914,fixed,The XP shows and its sort by XP is in the Craft tab's Sort list; its green mark on the best recipes is not shown.,ModSupport/EURY_CRAFTING.lua,sim
+3478924012,Auto Forage,3644,left,Its auto-forage buttons are not on ZeD's Foraging card; turn on its Context Options in the sandbox settings and they are on the right-click menu while searching.,ForagingTab.lua,read
