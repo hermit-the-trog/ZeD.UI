@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Usunąć notatki %1? Ich 1 miejsce zniknie z twojej mapy.",
     "UI_ZeD_Map_SetHidden": "ukryte",
     "UI_ZeD_Map_SetHiddenBefore": "Wcześniej ukryte na mapie gry",
+    "UI_ZeD_Map_GameMap": "Własna mapa gry",
     "UI_ZeD_Map_SetPlace": "1 miejsce",
     "UI_ZeD_Map_SetPlaces": "Miejsca: %1",
     "UI_ZeD_Map_ShowSurvey": "Pokaż plan",

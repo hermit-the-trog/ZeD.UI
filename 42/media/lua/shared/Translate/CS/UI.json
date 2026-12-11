@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Smazat poznámky %1? Jejich 1 místo zmizí z tvé mapy.",
     "UI_ZeD_Map_SetHidden": "skryto",
     "UI_ZeD_Map_SetHiddenBefore": "Dříve skryto na mapě hry",
+    "UI_ZeD_Map_GameMap": "Vlastní mapa hry",
     "UI_ZeD_Map_SetPlace": "1 místo",
     "UI_ZeD_Map_SetPlaces": "Míst: %1",
     "UI_ZeD_Map_ShowSurvey": "Ukázat průzkum",

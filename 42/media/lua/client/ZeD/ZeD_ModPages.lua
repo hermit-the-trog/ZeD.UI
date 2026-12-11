@@ -76,7 +76,7 @@ local function modOfView(mods, view)
     while type(t) == "table" and hops < 6 and t ~= ISUIElement and t ~= ISPanel and t ~= ISPanelJoypad do
         for _, f in pairs(t) do
             if type(f) == "function" then
-                local m = ZeD.StepAside.modOf(mods, f)
+                local m = ZeD.StepAside.ownerOfFn(f, mods)
                 if m then return m end
             end
         end
@@ -129,7 +129,7 @@ local function drawersOf(g, view)
     local function look(t)
         if type(t) ~= "table" then return end
         for _, k in ipairs(DRAWS) do
-            local m = ZeD.StepAside.modOf(MP.mods, rawget(t, k))
+            local m = ZeD.StepAside.ownerOfFn(rawget(t, k), MP.mods)
             if m and not seen[m.id] and not LEFT_OUT[m.id] and not ZeD.StepAside.SUPPORTED[m.id] then
                 seen[m.id] = true
                 if #names < 2 then names[#names + 1] = m.name end

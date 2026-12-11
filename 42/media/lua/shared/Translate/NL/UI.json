@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "De notities %1 verwijderen? De 1 plaats verdwijnt van je kaart.",
     "UI_ZeD_Map_SetHidden": "verborgen",
     "UI_ZeD_Map_SetHiddenBefore": "Eerder verborgen op de kaart van het spel",
+    "UI_ZeD_Map_GameMap": "De eigen kaart van het spel",
     "UI_ZeD_Map_SetPlace": "1 plaats",
     "UI_ZeD_Map_SetPlaces": "%1 plaatsen",
     "UI_ZeD_Map_ShowSurvey": "Opmeting tonen",

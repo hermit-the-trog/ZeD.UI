@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Видалити нотатки %1? Єдине місце зникне з вашої карти.",
     "UI_ZeD_Map_SetHidden": "приховано",
     "UI_ZeD_Map_SetHiddenBefore": "Раніше приховано на карті гри",
+    "UI_ZeD_Map_GameMap": "Власна карта гри",
     "UI_ZeD_Map_SetPlace": "1 місце",
     "UI_ZeD_Map_SetPlaces": "Місць: %1",
     "UI_ZeD_Map_ShowSurvey": "Показати кадастр",

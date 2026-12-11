@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Удалить заметки «%1»? С вашей карты исчезнет 1 место.",
     "UI_ZeD_Map_SetHidden": "скрыто",
     "UI_ZeD_Map_SetHiddenBefore": "Раньше скрыто на карте игры",
+    "UI_ZeD_Map_GameMap": "Собственная карта игры",
     "UI_ZeD_Map_SetPlace": "1 место",
     "UI_ZeD_Map_SetPlaces": "Мест: %1",
     "UI_ZeD_Map_ShowSurvey": "Показать съёмку",

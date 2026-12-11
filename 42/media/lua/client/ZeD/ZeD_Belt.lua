@@ -517,7 +517,8 @@ end
 --   B.addBox(id, spec)  a box of the mod's own, a slot's size, after the strap (before the speed keys), while
 --                       spec.state(playerObj) returns a table: { item, meter (0..1 or nil: no strip), kind, lit (the
 --                       lamp of a light that is on), badge (a few characters on the box's top left, as a slot's key),
---                       key (a string: a change lays the belt out again) }. spec.hint(st) words the hover hint;
+--                       key (a string: a change lays the belt out again); with no item: tex (a texture) or icon (a ZeD
+--                       pixel icon id) }. spec.hint(st) words the hover hint;
 --                       spec.menu(playerNum, st, x, y, pad) opens its context menu from a click, a right-click, A or X
 --                       and returns it. Mask Filter Indicator (ModSupport/MaskFilterIndicator.lua) is the first.
 -- A meter or a box that throws is skipped for that frame; ZeD's own drawing goes on.
@@ -2014,6 +2015,10 @@ function ZeD_BeltHUD:_drawBox(b, o)
             local iy = round and (b.y + math.floor((b.h - isz) / 2)) or (b.y + math.floor((stripTop - isz) / 2))
             self:drawTextureScaledAspect(tex, b.x + math.floor((b.w - isz) / 2), iy, isz, isz, o.inHand and 0.25 or 1, 1, 1, 1)
         end
+    elseif o.tex then
+        -- (another mod's box with a picture of its own and no item: a side panel button, ZeD_SideButtons.lua)
+        local isz = math.floor(b.w * 0.8)
+        self:drawTextureScaledAspect(o.tex, b.x + math.floor((b.w - isz) / 2), b.y + math.floor((b.h - isz) / 2), isz, isz, 1, 1, 1, 1)
     elseif o.icon then
         -- an empty hand's icon, dim like the slots' names, centred in the ring (the main hand's larger)
         local box = T.px((b.which == "p") and HAND_ICON or HAND_ICON_OFF)
@@ -2665,6 +2670,7 @@ function ZeD_BeltHUD:_prerender()
             -- another mod's box (B.addBox): its item, its own meter or none, its lamp and badge
             local st = self._xs and self._xs[b.id] or {}
             o.item, o.ownMeter, o.meter, o.meterKind, o.lit, o.badge = st.item, true, st.meter, st.kind, st.lit, st.badge
+            o.tex, o.icon = st.tex, st.icon
         else
             local s = b.s
             o.item, o.key, o.label, o.inHand = s.item, s.key, s.short, s.inHand

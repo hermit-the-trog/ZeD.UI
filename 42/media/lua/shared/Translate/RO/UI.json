@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Ștergi notele %1? Locul lor dispare de pe harta ta.",
     "UI_ZeD_Map_SetHidden": "ascuns",
     "UI_ZeD_Map_SetHiddenBefore": "Ascuns înainte pe harta jocului",
+    "UI_ZeD_Map_GameMap": "Harta jocului",
     "UI_ZeD_Map_SetPlace": "1 loc",
     "UI_ZeD_Map_SetPlaces": "Locuri: %1",
     "UI_ZeD_Map_ShowSurvey": "Arată cadastru",

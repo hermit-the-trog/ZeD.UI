@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Poistetaanko merkinnät: %1? Sen 1 paikka poistuu kartaltasi.",
     "UI_ZeD_Map_SetHidden": "piilotettu",
     "UI_ZeD_Map_SetHiddenBefore": "Piilotettu pelin kartalla aiemmin",
+    "UI_ZeD_Map_GameMap": "Pelin oma kartta",
     "UI_ZeD_Map_SetPlace": "1 paikka",
     "UI_ZeD_Map_SetPlaces": "%1 paikkaa",
     "UI_ZeD_Map_ShowSurvey": "Näytä kartoitus",

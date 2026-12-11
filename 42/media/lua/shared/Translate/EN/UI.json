@@ -1801,6 +1801,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Delete the notes %1? Its 1 place goes from your map.",
     "UI_ZeD_Map_SetHidden": "hidden",
     "UI_ZeD_Map_SetHiddenBefore": "Hidden on the game's map before",
+    "UI_ZeD_Map_GameMap": "The game's own map",
     "UI_ZeD_Map_SetPlace": "1 place",
     "UI_ZeD_Map_SetPlaces": "%1 places",
     "UI_ZeD_Map_ShowSurvey": "Show survey",

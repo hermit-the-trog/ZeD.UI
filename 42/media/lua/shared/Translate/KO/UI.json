@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "메모 %1을(를) 삭제하시겠습니까? 지도에서 장소 1곳이 사라집니다.",
     "UI_ZeD_Map_SetHidden": "숨김",
     "UI_ZeD_Map_SetHiddenBefore": "이전에 게임 지도에서 숨김",
+    "UI_ZeD_Map_GameMap": "게임 기본 지도",
     "UI_ZeD_Map_SetPlace": "장소 1곳",
     "UI_ZeD_Map_SetPlaces": "장소 %1곳",
     "UI_ZeD_Map_ShowSurvey": "측량 표시",

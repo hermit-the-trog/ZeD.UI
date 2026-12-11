@@ -163,15 +163,25 @@ local function fileOf(fn)
     return safe(getFilenameOfClosure, fn)
 end
 
---- The mods that are on, and the one whose file a Lua function was written in (nil: the game's, or ZeD's own), for
---- ZeD.ModPages. The function itself is asked, so a wrapped one names only the mod that wrapped it last.
-function SA.mods() return (readMods()) end
-function SA.modOf(mods, fn)
+--- Whose function this is, for the bridges that carry what other mods hang on the game's windows (ZeD_GameMap.lua,
+--- ZeD_SideButtons.lua, ZeD_MenuItems.lua, ZeD_ModPages.lua): { id, name } of the mod whose file it was written in; nil for the
+--- game's own, ZeD's, or one that cannot be told. mods: SA.mods()'s list (each file's answer is kept on it).
+function SA.ownerOfFn(fn, mods)
     local path = fileOf(fn)
-    local m = path and ownerOf(mods, path) or nil
-    if m and m.id ~= ZED_ID then return m end
-    return nil
+    if not path then return nil end
+    mods = mods or (readMods())
+    local known = mods.files
+    if not known then known = {}; mods.files = known end
+    local m = known[path]
+    if m == nil then
+        m = ownerOf(mods, path) or false
+        if m and m.id == ZED_ID then m = false end
+        known[path] = m
+    end
+    return m or nil
 end
+--- The mods that are on ({ id, name, dir, ... }), for SA.ownerOfFn
+function SA.mods() return (readMods()) end
 
 -- ---------------------------------------------------------------------------
 -- reading a mod's file: does the new function call the one it replaced?

@@ -145,7 +145,7 @@ ZeD = {
     TabPx = { ICONS = {}, ALIAS = {} },
     StepAside = { SUPPORTED = { carried_mod = true }, reads = 0,
         mods = function() ZeD.StepAside.reads = ZeD.StepAside.reads + 1; return {} end,
-        modOf = function(_, fn) return ZeD.StepAside.files[fn] end, files = {} },
+        ownerOfFn = function(fn) return ZeD.StepAside.files[fn] end, files = {} },
 }
 local WINS, ORDER = {}, { "identity", "skills" }
 ZeD_CharacterWindow = { _extTabs = { cooking = { id = "cooking", label = function() return "Cooking" end } },
@@ -436,7 +436,7 @@ local cw = slurp(L .. "ZeD_CharacterWindow.lua")
 local _, closes = cw:gsub("ZeD%.ModPages%.onClose", "")
 ok(closes == 2, "9: both closes")
 local sa = slurp(L .. "ZeD_StepAside.lua")
-ok(sa:find("function SA.modOf", 1, true) ~= nil and sa:find("function SA.mods", 1, true) ~= nil, "9: the mods, from step aside")
+ok(sa:find("function SA.ownerOfFn", 1, true) ~= nil and sa:find("function SA.mods", 1, true) ~= nil, "9: the mods, from step aside")
 
 io.write(string.format("char_pages_sim: %d checks, %d failed\n", pass + fail, fail))
 os.exit(fail == 0 and 0 or 1)

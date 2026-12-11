@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "ลบบันทึก %1 หรือไม่? สถานที่ 1 แห่งจะหายไปจากแผนที่ของคุณ",
     "UI_ZeD_Map_SetHidden": "ซ่อนอยู่",
     "UI_ZeD_Map_SetHiddenBefore": "เคยถูกซ่อนบนแผนที่ของเกม",
+    "UI_ZeD_Map_GameMap": "แผนที่เดิมของเกม",
     "UI_ZeD_Map_SetPlace": "1 แห่ง",
     "UI_ZeD_Map_SetPlaces": "%1 แห่ง",
     "UI_ZeD_Map_ShowSurvey": "แสดงแผนที่สำรวจ",

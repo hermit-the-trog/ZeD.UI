@@ -122,6 +122,19 @@ function ISWorldMap.ShowWorldMap(playerNum, centerX, centerY, zoom)
     if _zedOpenUnfolded(playerNum) then _centerWhenReady(playerNum, centerX, centerY, zoom); return end
     return _origShow(playerNum, centerX, centerY, zoom)
 end
+ZeD.WorldMapHook.show = ISWorldMap.ShowWorldMap   -- (ZeD's own: ZeD_GameMap.lua asks whether a mod wraps it)
+
+-- The game's own map is up (ZeD_GameMap.lua opened it, or it was wanted above): it is the one the key and the calls
+-- put away. Its close saves the options, which 42.23 refuses to anything a mod's function is under, so there the game
+-- runs it (ZeD_GameCall.lua).
+local function _gameMapUp()
+    return ISWorldMap_instance ~= nil and ISWorldMap_instance:isVisible() == true
+end
+local function _closeGameMap(playerNum)
+    local GC = ZeD.GameCall
+    if GC and GC.needed() then GC.call(ISWorldMap_instance, ISWorldMap_instance.close); return end
+    return _origHide(playerNum)
+end
 
 function ISWorldMap.HideWorldMap(playerNum)
     -- (split-screen: another player's map is the game's own, ZeD.windowsFor)
@@ -131,6 +144,7 @@ function ISWorldMap.HideWorldMap(playerNum)
         ZeD.MapsTab.closePopout(win)
         return
     end
+    if _gameMapUp() then return _closeGameMap(playerNum) end
     return _origHide(playerNum)
 end
 
@@ -141,6 +155,7 @@ function ISWorldMap.ToggleWorldMap(playerNum)
         ZeD.MapsTab.closePopout(win)
         return
     end
+    if _gameMapUp() then return _closeGameMap(playerNum) end
     -- (a paper map open: the Map key reads the world map, as in vanilla, where it opens over
     -- the paper; ZeD's puts the paper away when the world map opens: _zedOpenUnfolded)
     -- Opening is vanilla's: its Allow / light / post-death checks, then the
