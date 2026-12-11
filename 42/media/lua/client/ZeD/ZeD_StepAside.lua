@@ -25,6 +25,8 @@
 --     hooks.render(self), MyMod.vanilla.render(self)) wraps it and does not
 --     count, nor anything this file cannot read or is unsure of (no copy kept
 --     under a name it can see, a definition it cannot find, a hook library).
+--   * a car dashboard mod named in WHOLE below, while its own functions are in the game's dash: it draws a dash of its
+--     own over the game's in a way this reading cannot tell (wrapped, or under a copied class name)
 --   Less than that (one copied and edited function, which is how most mods add
 --   a tab or a button) hands nothing back and says nothing to the player: one
 --   line goes to console.txt ("[ZeD] Step aside: partial ...") for testing.
@@ -94,6 +96,9 @@ SA.CORE = {
     dashboard = { "ISVehicleDashboard", { "createChildren", "prerender", "render" } },
     wheels = { "ISRadialMenu", { "new", "instantiate" } },   -- (the wheel itself is the game's Java)
 }
+-- mods known to draw the whole screen themselves, by id (Dec 10 2026: Realistic Dashboard and Gauges 3635591071,
+-- Banger's Retro Car Dashboard 3739256322, Retro Car Dashboard Digital 3743082626)
+SA.WHOLE = { dashboard = { RealisticDash = true, RetroDashboard = true, RetroDashboardDigital = true } }
 SA.ORDER = { "windows", "belt", "charinfo", "dashboard", "wheels" }
 
 -- (every function in CORE is one the game's own media/lua defines, checked against 42.21's files: a mod giving a
@@ -427,6 +432,18 @@ local function checkFunctions(screen, mods, zedAt)
     return nil
 end
 
+-- a mod named in WHOLE with a function of its own in the screen's class (its code did run); two of them: the later loaded
+local function checkListed(screen, mods, zedAt)
+    local ids, c = SA.WHOLE[screen], _G[SA.CORE[screen][1]]
+    if not ids or type(c) ~= "table" then return nil end
+    local best
+    for _, fn in pairs(c) do
+        local m = type(fn) == "function" and counts(mods, zedAt, fileOf(fn)) or nil
+        if m and ids[m.id] and (not best or m.at > best.at) then best = m end
+    end
+    return best, SA.CORE[screen][1]
+end
+
 -- the first function of the view's own class (and up its parents) that a counted mod wrote
 local function viewOwner(view, mods, zedAt)
     local mt, hops = getmetatable(view), 0
@@ -481,6 +498,7 @@ function SA.detect()
     for _, screen in ipairs(SA.ORDER) do
         local m, why
         if screen == "charinfo" then m, why = checkPages(mods, zedAt) end
+        if not m then m, why = checkListed(screen, mods, zedAt) end
         if not m then m, why = checkFunctions(screen, mods, zedAt) end
         if m then found[screen] = { id = m.id, name = m.name, why = why } end
     end
@@ -583,6 +601,36 @@ local function noteTakenBack()
     return changed
 end
 
+-- A driver is never left with no dash: while a mod has it, an error of that mod's is caught and said once, and after
+-- three (one, as it takes the car) the dash is ZeD's again, kept as a take-back.
+local guarded, dashErrs = false, 0
+local function dashFailed(weight, err)
+    dashErrs = dashErrs + weight
+    local s = rec.set.dashboard
+    if dashErrs <= weight then print("[ZeD] Step aside: " .. tostring(s.id) .. "'s dashboard failed: " .. tostring(err)) end
+    if dashErrs < 3 then return end
+    rec.set.dashboard, rec.kept.dashboard = nil, s.id
+    save()
+    setOn("dashboard", false)
+    print("[ZeD] Step aside: dashboard taken back from " .. tostring(s.id) .. ", which kept failing")
+end
+local function guardDash()
+    local c = ISVehicleDashboard
+    if guarded or type(c) ~= "table" then return end
+    guarded = true
+    for method, weight in pairs({ prerender = 1, render = 1, setVehicle = 3 }) do
+        local was = c[method]
+        if type(was) == "function" then
+            c[method] = function(self, a)
+                if not (rec and rec.set.dashboard) then return was(self, a) end
+                local ok, r = pcall(was, self, a)
+                if ok then return r end
+                dashFailed(weight, r)
+            end
+        end
+    end
+end
+
 function SA.check()
     if not rec then load() end
     local found, mods = SA.detect()
@@ -611,6 +659,7 @@ function SA.check()
         end
     end
     save()
+    if rec.set.dashboard then guardDash() end
     return found
 end
 
