@@ -1306,6 +1306,76 @@ function AT.alertAct(win, animal, verb)
     if verb == "milk" or verb == "shear" then return QK().start(player, verb, { animal }) == true end
     return QK().act(verb, player, animal) == true
 end
+
+-- ============================================================================
+-- NEARBY (1.2 extras item 11, Hermit, Dec 11 2026: what Nearby Animals shows). Every animal within ten tiles on
+-- the character's floor that he can see, penned or not, nearest first (AnimalsData.nearby, read once a second
+-- while the overview shows). A row: the portrait, the name and the species, and a Petted tag while petting would
+-- do nothing more. A click or A opens the animal's page; one outside the ranch keeps to these ten tiles.
+-- ============================================================================
+
+local NEAR_REACH    = 10     -- tiles
+local NEAR_EVERY_MS = 1000
+
+local function nearList(win)
+    local c = win._animalsNear
+    local now = getTimestampMs()
+    if c and now - c.t < NEAR_EVERY_MS then return c.list end
+    local list = AD().nearby(getSpecificPlayer(WPN(win)), NEAR_REACH)
+    win._animalsNear = { t = now, list = list }
+    return list
+end
+
+local function drawNearRow(panel, x, y, w, animal, win, idx, inView)
+    local T = ZeD.T
+    local A = ZeD.Atoms
+    local ad = AD()
+    local rowH = T.px(ALERT_ROW_H)
+    if inView and A.mouseIn(panel, x, y, w, rowH) then
+        local hv = T.hover
+        panel:drawRect(x, y, w, rowH, hv.a, hv.r, hv.g, hv.b)
+        help(panel, "UI_ZeD_Animals_HelpAnimalRow")
+    end
+    local onFocus = markId(panel, win, "animals:near:" .. tostring(idx), x, y, w, rowH)
+    local ink = onFocus and T.textOnFocus or T.text
+    local inkDim = onFocus and T.textOnFocus or T.textDim
+    local tex = getTexture(ad.resolvePortrait(animal))
+    if tex then
+        panel:drawTextureScaledAspect(tex, x + T.px(ALERT_PAD), y + math.floor((rowH - T.px(ALERT_ICON_SZ)) / 2),
+            T.px(ALERT_ICON_SZ), T.px(ALERT_ICON_SZ), 0.9, 1, 1, 1)
+    end
+    local nameX = x + T.px(ALERT_PAD) + T.px(ALERT_ICON_SZ) + T.px(ALERT_PAD)
+    local atype = ad.getAnimalType(animal)
+    local f2 = T.fontF2
+    local fh = ZeD.TM:getFontHeight(f2)
+    local textY = y + math.floor((rowH - fh * 2) / 2)
+    local right = x + w - T.px(ALERT_PAD)
+    local petted = ad.petted(animal)
+    local tagX = right
+    if petted then
+        local label = ZeD.tr("UI_ZeD_Animals_Petted")
+        tagX = right - tagWidth(label, true)
+        drawTag(panel, tagX, tagY(y, rowH), label, "good")
+    end
+    local room = tagX - T.px(8) - nameX
+    panel:drawText(A.truncateText(ad.getDisplayName(animal), f2, room), nameX, textY, ink.r, ink.g, ink.b, ink.a or 1, f2)
+    panel:drawText(A.truncateText(getText("IGUI_AnimalType_" .. atype) or atype, f2, room), nameX, textY + fh,
+        inkDim.r, inkDim.g, inkDim.b, inkDim.a or 1, f2)
+    A.drawDividerH(panel, x, y + rowH - T.px(1), w, false)
+    return rowH
+end
+
+--- A Nearby row pressed: the animal's page. One outside the ranch steps back once it is more than ten tiles off
+-- (WorldRoutes.animalLeft), so the page says nothing the character could not see.
+function AT.openNear(win, animal)
+    if not (win and animal and AT.showAnimal) then return end
+    AT.showAnimal(win, animal)
+    win._zedAnimalReach = nil
+    if AD().getZoneName(animal) == nil then
+        win._zedAnimalReach = { animal = animal, chr = getSpecificPlayer(WPN(win)), reach = NEAR_REACH }
+    end
+end
+
 -- ============================================================================
 -- M-ZRSUM — ZONE SUMMARY CARD
 -- Zone name + animal count + species breakdown + 3 mini-meters (food/water/roof)
@@ -1545,9 +1615,11 @@ local function renderRanchOverview(panel, win, x, y, w, h)
     win._animalsZoneCardZones = {}
     win._animalsSectionZones = {}
     win._animalsAlertZones = {}
+    win._animalsNearZones = {}
 
     local zones = AP().getZoneList(WPN(win))
-    if #zones == 0 then
+    local near = nearList(win)
+    if #zones == 0 and #near == 0 then
         drawEmptyState(panel, win, x, y, w, h)
         return
     end
@@ -1564,6 +1636,7 @@ local function renderRanchOverview(panel, win, x, y, w, h)
             totalsExpanded = true,
         }
     end
+    if ovState.nearExpanded == nil then ovState.nearExpanded = true end
     local ovState = win._animalsOverviewState
 
     -- the scroll: the page's height from the last frame, the bar at the right
@@ -1618,8 +1691,31 @@ local function renderRanchOverview(panel, win, x, y, w, h)
         end
     end
 
+    -- ── NEARBY SECTION ── (1.2 extras item 11: any animal within ten tiles he can see, penned or not)
+    if #near > 0 then
+        local secY = curY
+        local catH = catRow(panel, win, x, curY, w, ZeD.tr("UI_ZeD_Animals_SecNearby"), #near,
+            ovState.nearExpanded, false, "animals:disclosure:nearExpanded", "UI_ZeD_Animals_HelpFold")
+        table.insert(win._animalsSectionZones, { x = x, y = secY, w = w, h = catH, key = "nearExpanded" })
+        rows["animals:disclosure:nearExpanded"] = { cy = secY - top, h = catH }
+        curY = curY + catH
+        if ovState.nearExpanded then
+            local my = panel:getMouseY()
+            local inView = my >= y and my < y + h
+            for i, e in ipairs(near) do
+                local rh = drawNearRow(panel, x + pad, curY, w - pad * 2, e.animal, win, i, inView)
+                table.insert(win._animalsNearZones, { x = x + pad, y = curY, w = w - pad * 2, h = rh, i = i, animal = e.animal })
+                rows["animals:near:" .. tostring(i)] = { cy = curY - top, h = rh }
+                curY = curY + rh
+            end
+        end
+    end
+
     -- ── ZONES SECTION ── (always open: its head has no triangle and is not pressed)
     curY = curY + catRow(panel, win, x, curY, w, ZeD.tr("UI_ZeD_Animals_SecZones"), #zones, true, true, nil, nil)
+    if #zones == 0 then
+        curY = curY + T.px(8) + M.drawEmptyLine(panel, x + pad, curY + T.px(8), w - pad * 2, ZeD.tr("UI_ZeD_Animals_NoZonesYet"))
+    end
 
     for _, zone in ipairs(zones) do
         local summary = AP().getSummaryOf(zone, WPN(win))   -- (the zone's own: two zones can share a name)
@@ -3913,6 +4009,7 @@ function ZeD.AnimalsTab.render(panel, win, x, y, w, h)
     win._animalsZoneHelpZone = nil
     win._animalsZoneCardZones, win._animalsSectionZones = nil, nil
     win._animalsAlertZones, win._animalsOvClip = nil, nil   -- (not _animalsOvRows: the follow reads last frame's)
+    win._animalsNearZones = nil
     if win._animalsScroll then win._animalsScroll.visible = false end   -- (the Ranch page's bar: it shows it)
     -- (only the view drawn this frame answers the wheel)
     win._animalsDetailScroll, win._animalsRosterScroll, win._animalsButcherScroll = nil, nil, nil
@@ -4125,6 +4222,15 @@ function ZeD.AnimalsTab.onClick(win, x, y)
     -- Section header collapse/expand clicks (overview). The page scrolls: rows out of its view take no click
     local ovClip = win._animalsOvClip
     local inOv = not ovClip or (y >= ovClip.y and y < ovClip.y + ovClip.h)
+    -- A Nearby row: the animal's page
+    if inOv and win._animalsNearZones then
+        for _, nz in ipairs(win._animalsNearZones) do
+            if hitZone(nz, x, y) then
+                AT.openNear(win, nz.animal)
+                return true
+            end
+        end
+    end
     -- An alert's button: its verb (a greyed one takes the press and does nothing)
     if inOv and win._animalsAlertZones then
         for _, az in ipairs(win._animalsAlertZones) do
