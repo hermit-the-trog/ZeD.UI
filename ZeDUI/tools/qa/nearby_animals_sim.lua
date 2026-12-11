@@ -136,6 +136,10 @@ check("CACHE the cell is read once inside a second", scans == 1 and a1 == a2, sc
 NOW = NOW + 700
 nearList(win)
 check("CACHE and again after it", scans == 2, scans)
+CELL = { hen }
+NOW = NOW + 1100
+local l3 = nearList(win)
+check("CACHE the Petted mark is read with the list", l3[1] and l3[1].petted == true)
 
 section("OPEN")
 -- the real reach check (WorldRoutes)

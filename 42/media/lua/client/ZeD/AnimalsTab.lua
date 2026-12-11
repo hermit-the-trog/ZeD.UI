@@ -1322,11 +1322,12 @@ local function nearList(win)
     local now = getTimestampMs()
     if c and now - c.t < NEAR_EVERY_MS then return c.list end
     local list = AD().nearby(getSpecificPlayer(WPN(win)), NEAR_REACH)
+    for _, e in ipairs(list) do e.petted = AD().petted(e.animal) end   -- (read with the list, not each frame)
     win._animalsNear = { t = now, list = list }
     return list
 end
 
-local function drawNearRow(panel, x, y, w, animal, win, idx, inView)
+local function drawNearRow(panel, x, y, w, animal, petted, win, idx, inView)
     local T = ZeD.T
     local A = ZeD.Atoms
     local ad = AD()
@@ -1350,7 +1351,6 @@ local function drawNearRow(panel, x, y, w, animal, win, idx, inView)
     local fh = ZeD.TM:getFontHeight(f2)
     local textY = y + math.floor((rowH - fh * 2) / 2)
     local right = x + w - T.px(ALERT_PAD)
-    local petted = ad.petted(animal)
     local tagX = right
     if petted then
         local label = ZeD.tr("UI_ZeD_Animals_Petted")
@@ -1703,7 +1703,7 @@ local function renderRanchOverview(panel, win, x, y, w, h)
             local my = panel:getMouseY()
             local inView = my >= y and my < y + h
             for i, e in ipairs(near) do
-                local rh = drawNearRow(panel, x + pad, curY, w - pad * 2, e.animal, win, i, inView)
+                local rh = drawNearRow(panel, x + pad, curY, w - pad * 2, e.animal, e.petted, win, i, inView)
                 table.insert(win._animalsNearZones, { x = x + pad, y = curY, w = w - pad * 2, h = rh, i = i, animal = e.animal })
                 rows["animals:near:" .. tostring(i)] = { cy = curY - top, h = rh }
                 curY = curY + rh
