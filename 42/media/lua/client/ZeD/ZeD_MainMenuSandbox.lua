@@ -131,7 +131,7 @@ function ZeD_MMSandbox:pages()
     local t = {}
     for _, it in ipairs(s and s.listbox and s.listbox.items or {}) do
         local p = it.item and it.item.page
-        if p then t[#t + 1] = { title = tostring(it.text), raw = tostring(p.name), page = p } end
+        if p then t[#t + 1] = { title = tostring(it.text), raw = tostring(p.name), page = p, labels = it.item.panel and it.item.panel.labels } end
     end
     return t
 end
@@ -154,7 +154,9 @@ function ZeD_MMSandbox:rowsFor(page)
             elseif st.type == "enum" then kind = "combo"
             elseif st.advancedCombo then kind = "adv"
             elseif st.type == "entry" or st.type == "string" then kind = "entry" end
-            local label = tostring(st.translatedName or st.name)
+            -- the words on the game's own row, which a mod can change there (Visible Vehicle Coupling, Workshop 3807182783)
+            local own = page.labels and page.labels[st.name]
+            local label = tostring(own and own.name or st.translatedName or st.name)
             -- NG30 (Nov 27 2026): the two debug-only shutoff rows take vanilla's debug label (SandboxOptions.lua:658-660)
             if getDebug() and (st.name == "WaterShutModifier" or st.name == "ElecShutModifier") then
                 label = getText("IGUI_DebugContext_Title") .. " " .. getText("Sandbox_" .. st.name)

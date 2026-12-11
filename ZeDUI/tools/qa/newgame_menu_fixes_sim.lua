@@ -138,6 +138,31 @@ do
         { name = "WaterShutModifier", type = "entry", translatedName = "Water Shutoff" } } } })
     check("NG30: the debug row reads as the game's debug label", rows[2] and rows[2].label == "<IGUI_DebugContext_Title> <Sandbox_WaterShutModifier>", rows[2] and rows[2].label)
     check("NG30: the plain row keeps its name", rows[1] and rows[1].label == "Water Shutoff")
+    -- 1.2: a mod that rewords the game's own rows (Visible Vehicle Coupling drops a list and renames the number under it)
+    getDebug = function() return false end
+    local settings = { { name = "VVC.WalkPreset", type = "enum", translatedName = "Trip chance" },
+        { name = "VVC.WalkCustom", type = "entry", translatedName = "Custom chance:" },
+        { name = "VVC.Other", type = "entry", translatedName = "Other" } }
+    local labels = { ["VVC.WalkCustom"] = { name = "Trip chance while walking (%)" } }
+    S2.controls = { ["VVC.WalkCustom"] = {}, ["VVC.Other"] = {} }
+    rows = ZeD_MMSandbox.rowsFor({}, { raw = 2, labels = labels, page = { settings = settings } })
+    check("a mod's dropped setting has no row, its renamed one the mod's words", #rows == 2 and rows[1].label == "Trip chance while walking (%)", rows[1] and rows[1].label)
+    check("a setting with no words of its own on the game's page keeps its name", rows[2] and rows[2].label == "Other")
+    S2.listbox = { items = { { text = "VVC", item = { page = { name = "VVC" }, panel = { labels = labels } } }, { text = "P", item = { page = { name = "P" } } } } }
+    local pages = assert(loadstring(cut(sbs, "(function ZeD_MMSandbox:pages.-\nend%s)", "SB pages"), "@pages"))
+    pages()
+    local pg = ZeD_MMSandbox.pages({})
+    check("a page brings the words on the game's rows, or none", #pg == 2 and pg[1].labels == labels and pg[2].labels == nil)
+    -- the server's editor, the same
+    local svs = read(Z .. "ZeD_MainMenuServer.lua")
+    ZeD_MMServer = {}
+    sss = function() return { pageEdit = { controls = { Sandbox = { ["VVC.WalkCustom"] = { Type = "ISTextEntryBox" }, ["VVC.Other"] = { Type = "ISTextEntryBox" } } } } } end
+    s = tostring
+    assert(loadstring(cut(svs, "(function ZeD_MMServer:rowsFor.-\nend%s)", "SV rowsFor"), "@svRowsFor"))()
+    local sv = ZeD_MMServer.rowsFor({}, { raw = "a", category = "Sandbox", panel = { labels = labels }, page = { settings = settings } })
+    check("the server's editor reads the mod's words too", #sv == 2 and sv[1].label == "Trip chance while walking (%)" and sv[2].label == "Other", sv[1] and sv[1].label)
+    sv = ZeD_MMServer.rowsFor({}, { raw = "b", category = "Sandbox", page = { settings = settings } })
+    check("and a page with no panel keeps the settings' names", #sv == 2 and sv[1].label == "Custom chance:")
 end
 
 -- ---------------------------------------------------------------------------------------------- NG12
