@@ -663,6 +663,11 @@ local function _radioFillRead(win, dev, tw)
                          value = _channelValue(p.freq, tv), sel = (i == st.presetIdx),
                          fn = function() O.recall(win._playerObj, dev, idx) end }
     end
+    -- a mod's own button from the game's radio window, a row after the channels (ZeD_RadioExtras RX.addRow)
+    d.presetsN = #d.presets
+    for _, m in ipairs(RX and RX.rows and RX.rows[1] and RX.modRows(dev, dd, win._playerObj) or {}) do
+        d.presets[#d.presets + 1] = { id = "fill:radio:modrow:" .. m.id, label = m.label, cut = true, fn = m.press }
+    end
     local lines = (not noTx) and ZeD.Rtv.heardLines and ZeD.Rtv.heardLines(st) or nil
     for i, l in ipairs(RX and not noTx and RX.lines(dev, dd, win._playerObj) or {}) do
         d.heard[i] = { id = "fill:radio:mod:" .. i, label = l, read = true }
@@ -746,7 +751,7 @@ function ZeD.RadioTab.renderFill(panel, win, tw, x, y, w)
     _radioFillOpts.view = tw.view
     -- (Channels in both windows: one word for the set's stored channels)
     local h = F.block(panel, win, "radio", "channels", x, y, w,
-        ZeD.tr("UI_ZeD_Radio_Channels"), #d.presets, d.presets, _radioFillOpts)
+        ZeD.tr("UI_ZeD_Radio_Channels"), d.presetsN or #d.presets, d.presets, _radioFillOpts)
     h = h + F.block(panel, win, "radio", "heard", x, y + h, w, ZeD.tr("UI_ZeD_Radio_Heard"), d.heardN or #d.heard, d.heard, _radioFillOpts)
     h = h + F.block(panel, win, "radio", "power", x, y + h, w, getText("IGUI_RadioPower"), nil, d.power, _radioFillOpts)
     return h

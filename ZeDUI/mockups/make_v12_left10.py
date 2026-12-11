@@ -243,7 +243,27 @@ def claims_mockup():
     caption(od, 20, H + 110, "Simple dash: the same in its Readouts row. Claim and unclaim stay on the vehicle wheel.")
     out.save(os.path.join(OUT, "v12_vehicle_claims_dash.png"))
 
+def rfm_mockup():
+    im, d = window(420, 330, "Character")
+    TEXT, DIM = (214, 214, 206), (140, 140, 134)
+    y = 40
+    d.text((12, y), "v Channels (3)", font=SANS(15), fill=TEXT_HEAD); y += 26
+    for i, (n, f) in enumerate((("Automated Emergency Broadcast", "89.4"), ("KnoxTalk Radio", "93.2"), ("Survivor net", "101.6"))):
+        if i == 1: d.rectangle([1, y, 418, y + 23], fill=(70, 52, 22))
+        d.text((18, y + 3), "Ch %d: %s" % (i + 1, n), font=SANS(14), fill=TEXT)
+        d.text((372, y + 3), f, font=SANS(14), fill=TEXT); y += 24
+    # the mod's row: its own words, the whole row presses (hover wash shown)
+    d.rectangle([1, y, 418, y + 23], fill=(44, 44, 44))
+    d.text((18, y + 3), "Open RFM", font=SANS(14), fill=TEXT); y += 34
+    d.text((12, y), "v Heard (1)", font=SANS(15), fill=TEXT_HEAD); y += 26
+    d.text((18, y + 3), "Nothing heard on this channel yet", font=SANS(14), fill=DIM); y += 34
+    d.text((12, y), "v Power", font=SANS(15), fill=TEXT_HEAD); y += 26
+    d.text((18, y + 3), "Battery", font=SANS(14), fill=TEXT); d.text((372, y + 3), "84%", font=SANS(14), fill=TEXT)
+    caption(d, 12, 300, "Radio tab: the mod's Open RFM row ends Channels.")
+    im.save(os.path.join(OUT, "v12_radio_frequency_manager.png"))
+
 if __name__ == "__main__":
+    rfm_mockup()
     claims_mockup()
     tv_mockup()
     smoke_mockup()

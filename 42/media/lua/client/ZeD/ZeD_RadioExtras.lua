@@ -126,6 +126,39 @@ function RX.picture(dev, dd)
     return nil
 end
 
+-- A mod's own button from the game's radio window, as a row at the foot of the Radio tab's Channels (Dec 11 2026,
+-- 1.2: Radio Frequency Manager's Open RFM; ModSupport files register):
+--   RX.addRow(id, fn)   fn(dev, dd, player) -> { label = the mod's words, press = function() } for this set, or nil
+-- RadioTab reads them with the set's other rows, twice a second.
+RX.rows = RX.rows or {}
+function RX.addRow(id, fn)
+    for _, r in ipairs(RX.rows) do
+        if r.id == id then r.fn = fn; return end
+    end
+    RX.rows[#RX.rows + 1] = { id = id, fn = fn }
+end
+
+--- This set's mod rows: { { id, label, press }, ... }, or nil with none.
+function RX.modRows(dev, dd, player)
+    local out = nil
+    for _, r in ipairs(RX.rows) do
+        local key = "row " .. r.id
+        if (fails[key] or 0) < FAILS then
+            local ok, row = pcall(r.fn, dev, dd, player)
+            if not ok then failed(key, row)
+            elseif type(row) == "table" and type(row.label) == "string" and type(row.press) == "function" then
+                local press = row.press
+                out = out or {}
+                out[#out + 1] = { id = r.id, label = row.label, press = function()
+                    local okP, err = pcall(press)
+                    if not okP then failed(key, err) end
+                end }
+            end
+        end
+    end
+    return out
+end
+
 if Events and Events.OnGameStart then
     Events.OnGameStart.Add(function() modList, on, fails = nil, {}, {} end)
 end
