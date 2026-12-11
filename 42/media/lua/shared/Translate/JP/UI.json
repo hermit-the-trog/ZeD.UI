@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "書き込み%1を削除しますか? 1か所が地図から消えます。",
     "UI_ZeD_Map_SetHidden": "非表示",
     "UI_ZeD_Map_SetHiddenBefore": "以前にゲームの地図で非表示",
+    "UI_ZeD_Map_GameMap": "ゲーム標準の地図",
     "UI_ZeD_Map_SetPlace": "1か所",
     "UI_ZeD_Map_SetPlaces": "%1か所",
     "UI_ZeD_Map_ShowSurvey": "測量を表示",

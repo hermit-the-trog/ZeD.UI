@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Notizen %1 löschen? Der 1 Ort verschwindet von deiner Karte.",
     "UI_ZeD_Map_SetHidden": "ausgeblendet",
     "UI_ZeD_Map_SetHiddenBefore": "Vorher auf der Spielkarte ausgeblendet",
+    "UI_ZeD_Map_GameMap": "Die eigene Karte des Spiels",
     "UI_ZeD_Map_SetPlace": "1 Ort",
     "UI_ZeD_Map_SetPlaces": "%1 Orte",
     "UI_ZeD_Map_ShowSurvey": "Vermessung zeigen",

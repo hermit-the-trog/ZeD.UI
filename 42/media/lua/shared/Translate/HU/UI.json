@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Törlöd a jegyzeteket (%1)? Az 1 hely eltűnik a térképedről.",
     "UI_ZeD_Map_SetHidden": "rejtett",
     "UI_ZeD_Map_SetHiddenBefore": "Korábban rejtett a játék térképén",
+    "UI_ZeD_Map_GameMap": "A játék saját térképe",
     "UI_ZeD_Map_SetPlace": "1 hely",
     "UI_ZeD_Map_SetPlaces": "%1 hely",
     "UI_ZeD_Map_ShowSurvey": "Felmérés mutatása",

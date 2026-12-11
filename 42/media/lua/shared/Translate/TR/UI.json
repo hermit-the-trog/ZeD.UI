@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "%1 notları silinsin mi? 1 yeri haritanızdan kalkar.",
     "UI_ZeD_Map_SetHidden": "gizli",
     "UI_ZeD_Map_SetHiddenBefore": "Daha önce oyunun haritasında gizlendi",
+    "UI_ZeD_Map_GameMap": "Oyunun kendi haritası",
     "UI_ZeD_Map_SetPlace": "1 yer",
     "UI_ZeD_Map_SetPlaces": "%1 yer",
     "UI_ZeD_Map_ShowSurvey": "Etüdü göster",

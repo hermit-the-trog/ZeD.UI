@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "刪除筆記 %1？它的 1 個地點會從你的地圖上消失。",
     "UI_ZeD_Map_SetHidden": "已隱藏",
     "UI_ZeD_Map_SetHiddenBefore": "先前在遊戲地圖上已隱藏",
+    "UI_ZeD_Map_GameMap": "遊戲內建的地圖",
     "UI_ZeD_Map_SetPlace": "1 個地點",
     "UI_ZeD_Map_SetPlaces": "%1 個地點",
     "UI_ZeD_Map_ShowSurvey": "顯示測繪",

@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Supprimer les notes %1 ? Son 1 lieu disparaît de votre carte.",
     "UI_ZeD_Map_SetHidden": "masqué",
     "UI_ZeD_Map_SetHiddenBefore": "Masqué auparavant sur la carte du jeu",
+    "UI_ZeD_Map_GameMap": "La carte du jeu",
     "UI_ZeD_Map_SetPlace": "1 lieu",
     "UI_ZeD_Map_SetPlaces": "%1 lieux",
     "UI_ZeD_Map_ShowSurvey": "Voir le relevé",

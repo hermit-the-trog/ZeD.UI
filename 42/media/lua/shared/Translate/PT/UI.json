@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Apagar as anotações %1? O 1 lugar delas sai do teu mapa.",
     "UI_ZeD_Map_SetHidden": "oculto",
     "UI_ZeD_Map_SetHiddenBefore": "Oculto antes no mapa do jogo",
+    "UI_ZeD_Map_GameMap": "O mapa do próprio jogo",
     "UI_ZeD_Map_SetPlace": "1 lugar",
     "UI_ZeD_Map_SetPlaces": "%1 lugares",
     "UI_ZeD_Map_ShowSurvey": "Mostrar cadastro",

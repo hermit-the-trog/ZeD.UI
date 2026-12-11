@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "¿Eliminar las notas %1? Su lugar desaparece de tu mapa.",
     "UI_ZeD_Map_SetHidden": "oculto",
     "UI_ZeD_Map_SetHiddenBefore": "Antes oculto en el mapa del juego",
+    "UI_ZeD_Map_GameMap": "El mapa del propio juego",
     "UI_ZeD_Map_SetPlace": "1 lugar",
     "UI_ZeD_Map_SetPlaces": "%1 lugares",
     "UI_ZeD_Map_ShowSurvey": "Ver catastro",

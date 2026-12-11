@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Eliminar les notes %1? El seu 1 lloc surt del teu mapa.",
     "UI_ZeD_Map_SetHidden": "ocult",
     "UI_ZeD_Map_SetHiddenBefore": "Abans ocult al mapa del joc",
+    "UI_ZeD_Map_GameMap": "El mapa del joc",
     "UI_ZeD_Map_SetPlace": "1 lloc",
     "UI_ZeD_Map_SetPlaces": "%1 llocs",
     "UI_ZeD_Map_ShowSurvey": "Mostrar topografia",

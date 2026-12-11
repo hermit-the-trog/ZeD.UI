@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Hapus catatan %1? 1 tempatnya hilang dari peta Anda.",
     "UI_ZeD_Map_SetHidden": "tersembunyi",
     "UI_ZeD_Map_SetHiddenBefore": "Sebelumnya disembunyikan di peta permainan",
+    "UI_ZeD_Map_GameMap": "Peta bawaan game",
     "UI_ZeD_Map_SetPlace": "1 tempat",
     "UI_ZeD_Map_SetPlaces": "%1 tempat",
     "UI_ZeD_Map_ShowSurvey": "Tampilkan Survei",

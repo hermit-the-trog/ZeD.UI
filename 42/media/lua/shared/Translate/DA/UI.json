@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Slet noterne %1? Sættets 1 sted fjernes fra dit kort.",
     "UI_ZeD_Map_SetHidden": "skjult",
     "UI_ZeD_Map_SetHiddenBefore": "Tidligere skjult på spillets kort",
+    "UI_ZeD_Map_GameMap": "Spillets eget kort",
     "UI_ZeD_Map_SetPlace": "1 sted",
     "UI_ZeD_Map_SetPlaces": "%1 steder",
     "UI_ZeD_Map_ShowSurvey": "Vis opmåling",

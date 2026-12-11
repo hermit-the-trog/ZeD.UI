@@ -1794,6 +1794,7 @@
     "UI_ZeD_Map_SetDeleteAskOne": "Cancellare le note %1? Il suo 1 luogo sparisce dalla tua mappa.",
     "UI_ZeD_Map_SetHidden": "nascoste",
     "UI_ZeD_Map_SetHiddenBefore": "Prima nascoste sulla mappa del gioco",
+    "UI_ZeD_Map_GameMap": "La mappa del gioco",
     "UI_ZeD_Map_SetPlace": "1 luogo",
     "UI_ZeD_Map_SetPlaces": "%1 luoghi",
     "UI_ZeD_Map_ShowSurvey": "Mostra rilievo",

@@ -2350,6 +2350,7 @@ The Find field in the heading of the Character window's Skills and Equipment tab
 | `UI_ZeD_Map_SetPlaces` | `%1 places` | Maps tab with Share Annotations: a learned set's row. %1 how many marks it has | - |
 | `UI_ZeD_Map_SetHidden` | `hidden` | Maps tab with Share Annotations: a learned set's row, after the places, when the set is hidden | - |
 | `UI_ZeD_Map_SetHiddenBefore` | `Hidden on the game's map before` | Maps tab with Share Annotations: a set hidden on the game's own map, which can be shown again here | - |
+| `UI_ZeD_Map_GameMap` | `The game's own map` | Maps tab: name of the button that opens the game's own full-screen map (only with a mod that adds things to that map) | - |
 | `UI_ZeD_Map_SetDeleteAsk` | `Delete the notes %1? Its %2 places go from your map.` | Maps tab with Share Annotations: the side list's question before deleting a set. %1 the set's name, %2 how many marks | - |
 | `UI_ZeD_Map_NotesEmpty` | `No learned notes. Use %1 on a paper with someone's notes to learn them.` | Maps tab with Share Annotations: side list when no notes are learned. %1 the mod's menu entry (Remember annotations) | - |
 | `UI_ZeD_Map_WhereOff` | `Kentucky, USA` | Maps tab with Where Am I?: over the map when the character is in none of the mod's areas (the mod's own words) | - |
