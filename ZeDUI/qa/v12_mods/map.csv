@@ -7,7 +7,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3627539752,TwisTonFire - Map Improvements,139968,works,"Everything drawn with it shows on the Map card; its drawing tools are on the game's own map, one button away.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
 3498347699,Somewhat Traits,128839,works,A Flat Earther gets no map from ZeD either.,MapsTab.lua (the game's own rule on whether the map is allowed),read
 3582891045,Unseasonal Weather,84717,works,The weather channel's name shows on ZeD's radios.,ZeD_RadioExtras.lua,sim
-3572564421,TwisTonFire - minimap,64972,works,The mod's own mini-map window still opens and closes as the mod has it.,its own window,read
+3572564421,TwisTonFire - minimap,64972,works,The mod's own mini-map shows; a button on ZeD's belt opens it again.,ZeD_SideButtons.lua,read
 3796402502,Project Writing [42.21],50297,left,"Its writing tools are on the game's own map, one button away; freehand ink doesn't show on ZeD's Map card, notes and symbols do.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
 3571222611,Darker Map & Satellite View,46679,works,"The darker and satellite views are on the game's own map, one button away.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
 3794379457,Better World Map,45049,fixed,"Its place names show on the Map card; the satellite view is on the game's own map, one button away.",ZeD_MapLayers.lua,read
