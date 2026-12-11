@@ -183,6 +183,7 @@ end
 function FT.setMode(pn, mode)
     FT.state.mode = mode
     FT.pick = nil
+    FT.face = nil
     local cur = cursorOf(pn) or FT.startCursor(pn, mode)
     if cur then cur:setMoveableMode(mode) end
 end
@@ -263,6 +264,34 @@ function FT.restorePick(cur, sq)
         cur.objectListCache = nil
         cur.objectIndex = p.idx
     end
+end
+
+-- A facing chosen on the tab, for the piece it was chosen for. Vanilla drops the cursor's facing when the mouse
+-- crosses any other UI on the way to the ground, and again on the press that places it (rotateMouse).
+local function keepFace(cur, mode, fi, idx)
+    local omp = cur.origMoveProps
+    FT.face = { cur = cur, mode = mode, idx = idx, dir = fi.dir, sprite = omp and omp.spriteName,
+        sq = (mode == "rotate") and targetSquare(cur) or nil }
+end
+
+-- Before vanilla's isValid: the chosen facing, for this call only (the game's rotate key is off while one is set).
+-- Returns true when cursorFacing was lent.
+function FT.lendFace(cur, sq)
+    local f = FT.face
+    if not f then return false end
+    local e = f.mode == "place" and type(cur.objectListCache) == "table" and cur.objectListCache[cur.objectIndex or -1] or nil
+    if f.cur ~= cur or f.mode ~= ISMoveableCursor.mode[cur.player] or (e and e.moveProps and e.moveProps.spriteName ~= f.sprite) then
+        FT.face = nil   -- (another cursor, mode or piece)
+        return false
+    end
+    if f.sq and f.sq ~= sq then return false end
+    if f.dir then
+        if not cur.joypadFacing then cur.joypadFacing = f.idx end
+        return false
+    end
+    if cur.cursorFacing then return false end
+    cur.cursorFacing = f.idx
+    return true
 end
 
 -- Leave the tab for the Loot view (the cursor went away some other way).
@@ -490,12 +519,14 @@ local function setFacing(cur, mode, fi, idx)
     if not cur then return end
     if fi.dir then
         cur.joypadFacing = idx
+        keepFace(cur, mode, fi, idx)
     elseif mode == "rotate" then
         cur.cursorFacing = nil
         cur.objectIndex = idx
         pickOn(cur, idx)
     else
         cur:setCursorFacing(idx)
+        keepFace(cur, mode, fi, idx)
     end
     pcall(function() ZeD.uiSound("UIObjectMenuObjectRotateOutline") end)
 end
@@ -825,7 +856,7 @@ function FT.render(panel, win, x, y, w, h)
                     drawRow(panel, s, bx0, cy, bw0, "fur:inv:" .. i, it and call(it, "getTex"), it and it:getDisplayName() or "?",
                         (ZeD.ObjectCards.whereOf(it, getSpecificPlayer(pn)) or "") .. " " .. DOT .. " " .. string.format("%.1f", it and it:getActualWeight() or 0),
                         selected and ZeD.tr("UI_ZeD_Furn_OnCursor") or txt("IGUI_Place", "Place"), selected,
-                        function() cur.objectIndex = idx; cur.cacheInvObjectSprite = nil; cur.cursorFacing = nil; cur.joypadFacing = nil end)
+                        function() cur.objectIndex = idx; cur.cacheInvObjectSprite = nil; cur.cursorFacing = nil; cur.joypadFacing = nil; FT.face = nil end)
                 end
                 cy = cy + T.px(ROW_H)
             end
@@ -1142,13 +1173,15 @@ end
 -- Hooks
 -- ---------------------------------------------------------------------------
 --- Wraps the vanilla cursor and info window, once each: setInfoPanel (capture
---- what it says), isValid (the hold and the pick), render (draw at the held
+--- what it says), isValid (the hold, the pick and the facing), render (draw at the held
 --- tile), and the info window stops drawing while the tab is up.
 function FT.install()
     if ISMoveableCursor and not ISMoveableCursor._zedFurnitureHooked then
         ISMoveableCursor._zedFurnitureHooked = true
         local orig = ISMoveableCursor.setInfoPanel
         ISMoveableCursor.setInfoPanel = function(self, sq, obj, mp, tex)
+            -- (a lent facing has done its work by now; left set, vanilla would give no info lines)
+            if self._zedLent then self._zedLent = nil; self.cursorFacing = nil end
             local panel = orig(self, sq, obj, mp, tex)
             local ok, err = pcall(FT.capture, self, sq, obj, mp, tex, panel)
             if not ok then ZeD.logOnce("FurnitureTab: capture failed", err) end
@@ -1164,7 +1197,18 @@ function FT.install()
             local ok, held = pcall(ZeD.FurnitureTab.heldSquare, self, sq)
             if ok then sq = held end
             pcall(ZeD.FurnitureTab.restorePick, self, sq)
-            return origV(self, sq, ...)
+            local okF, lent = pcall(ZeD.FurnitureTab.lendFace, self, sq)
+            self._zedLent = (okF and lent) or nil
+            local r = origV(self, sq, ...)
+            if self._zedLent then self._zedLent = nil; self.cursorFacing = nil end
+            return r
+        end
+        -- placed (or turned): the facing was for that one, as vanilla's own is
+        local origC = ISMoveableCursor.create
+        ISMoveableCursor.create = function(self, ...)
+            local r = origC(self, ...)
+            if self.canCreate then ZeD.FurnitureTab.face = nil end
+            return r
         end
         local origRn = ISMoveableCursor.render
         ISMoveableCursor.render = function(self, x, y, z, sq)
