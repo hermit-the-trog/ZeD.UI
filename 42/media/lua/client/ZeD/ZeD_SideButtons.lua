@@ -22,6 +22,8 @@
 --                 places one button wide, the first of them the game's own
 --                 button: the others are the mod's, a box each.
 --   a button      one that is not the game's, loose or in the column.
+--   a mini-map    a mod's own in place of the game's (TwisTonFire): the game
+--                 opens it from the map button's slide-out, which ZeD hides.
 -- Looked for a second and ten seconds into the game, and from then on every
 -- few seconds, only while some mod works on the column.
 -- ============================================================================
@@ -128,6 +130,14 @@ end
 
 local taken = {}   -- slide-outs met while hidden, by field: shown later (their window is open), they keep their box
 
+-- a mod's mini-map in place of the game's (both functions its own; the game then has none)
+local function ownMiniMap()
+    local M = ISMiniMap
+    return type(M) == "table" and ownerOf(M.InitPlayer) ~= nil and ownerOf(M.ToggleMiniMap) ~= nil
+        and getPlayerMiniMap(0) == nil
+end
+local function pressMiniMap() ISMiniMap.ToggleMiniMap(0) end
+
 --- What mods have on this column: { [key] = { key, e, button, cell, x, y, tex, name, inColumn } }, and the keys in order.
 function SB.read(panel)
     local out, order = {}, {}
@@ -183,6 +193,7 @@ function SB.read(panel)
             button("child" .. n, c, true)
         end
     end
+    if ownMiniMap() then put({ key = "miniMap", call = pressMiniMap, glyph = "minimap", name = getText("IGUI_ToggleMinimap") }) end
     return out, order
 end
 
@@ -217,7 +228,7 @@ function SB.press(t)
         local b = panel and panel[k]
         if b then vis[b] = b:getIsVisible() end
     end
-    local ok, err = pcall(t.button and pressButton or pressSlideOut, t.button and t.e or t)
+    local ok, err = pcall(t.call or (t.button and pressButton) or pressSlideOut, t.button and t.e or t)
     for b, v in pairs(vis) do if b:getIsVisible() ~= v then pcall(b.setVisible, b, v) end end
     if not ok then once("a mod's button, " .. tostring(t.name), err) end
 end
@@ -248,7 +259,7 @@ local function state(key, pn)
     local t = now[key]
     if not t then return nil end
     if t.inColumn and not (JoypadState and JoypadState.players and JoypadState.players[1] and t.e:getIsVisible()) then return nil end
-    t.icon = not t.tex and ICON or nil
+    t.icon = not t.tex and (t.glyph or ICON) or nil
     return t
 end
 
