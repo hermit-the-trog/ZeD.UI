@@ -389,6 +389,7 @@ ISHealthPanel.dropItemsOnBodyPart = by("band", "Bandages")            -- (not dr
 ISCharacterScreen.loadTraits = by("words", "Trait words")
 ISCharacterScreen.render = by("ImmersiveWeighing", "Hides the weight")
 ISClothingInsPanel.render = by("carried_mod", "Supported")
+ISSkillProgressBar.updateTooltip = by("TooltipLib", "TooltipLib")      -- (a library nothing uses on the skills)
 restart()
 ok(#ORDER == before and MP.pages[0] == nil, "8: none of these gives a tab")
 ISHealthPanel.render = by("cure", "The Only Cure")
@@ -422,6 +423,12 @@ ISHealthPanel.render, ISHealthPanel.prerender, ISHealthPanel.createChildren = ni
 restart()
 ok(H.visible(win) == false, "8: a game without the mod: no tab")
 ok(type(H.label()) == "string", "8: its label never fails")
+ISSkillProgressBar.updateTooltip = by("TooltipLib", "TooltipLib")
+restart()
+ok(MP.page(0, gid("skills")) == nil, "8: TooltipLib with nothing for the skills: no tab")
+TooltipLib = { _providersByTarget = { skill = { {} } } }
+restart()
+ok(MP.page(0, gid("skills")) ~= nil, "8: and with a mod's lines for them: a tab")
 
 -- ---------------------------------------------------------------------------
 -- 9. the wiring

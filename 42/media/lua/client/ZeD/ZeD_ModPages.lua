@@ -123,6 +123,13 @@ local GAME_PAGES = {
 local LEFT_OUT = { EURY_BETTERUI = true, ImmersiveWeighing = true, GrowStubble = true, ExactMinuteClock = true,
     twistbetterpause = true, twistbetterpause_cleanui_compat = true }
 
+-- TooltipLib wraps the skill bars for other mods: a page is drawn on only when one gives it lines for a skill
+local function unused(id)
+    if id ~= "TooltipLib" then return false end
+    local list = safe(function() return TooltipLib._providersByTarget.skill end)
+    return type(list) ~= "table" or #list == 0
+end
+
 -- the names of the mods that draw on a game page (two at most), or nil
 local function drawersOf(g, view)
     local names, seen = {}, {}
@@ -130,7 +137,7 @@ local function drawersOf(g, view)
         if type(t) ~= "table" then return end
         for _, k in ipairs(DRAWS) do
             local m = ZeD.StepAside.ownerOfFn(rawget(t, k), MP.mods)
-            if m and not seen[m.id] and not LEFT_OUT[m.id] and not ZeD.StepAside.SUPPORTED[m.id] then
+            if m and not seen[m.id] and not LEFT_OUT[m.id] and not ZeD.StepAside.SUPPORTED[m.id] and not unused(m.id) then
                 seen[m.id] = true
                 if #names < 2 then names[#names + 1] = m.name end
             end
