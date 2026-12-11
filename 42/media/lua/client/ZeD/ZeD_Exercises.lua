@@ -1,0 +1,97 @@
+-- ZeD-UI/42/media/lua/client/ZeD/ZeD_Exercises.lua
+-- ============================================================================
+-- OTHER MODS' EXERCISES - client logic for the Health tab, nothing drawn.
+-- (Dec 10 2026, 1.2: one general way for every mod that adds exercises or
+-- changes the game's fitness window.)
+--
+-- The exercises themselves are the game's table (FitnessExercises), which the
+-- Health tab already reads. What a mod changes in the game's fitness window
+-- (ISFitnessUI) was lost, as ZeD never opens it. So ZeD asks that window,
+-- through a small stand-in for one, and the mod's own code answers:
+--   ZeD.Exercises.offered(player)  the ids the window would list, { [id] = true },
+--       or nil when it cannot be asked. Fitness & Workout Overhaul leaves its
+--       treadmill and bench out of the list: they start at the machine.
+--   ZeD.Exercises.start(player, id, minutes, data)  presses the window's OK:
+--       the gear comes off or stays on as the mod says (Exercise With Gear
+--       Again, Fitness & Workout Overhaul's Keep bags on), then the exercise.
+--       "done"      all of it was the window's (or it said no)
+--       "equipped"  the gear is done, the exercise is still to queue
+--       nil         it could not be asked: ZeD's own start, as before
+-- The window's class is looked up each time, as a mod may replace it. A mod's
+-- error never reaches ZeD: said once in console.txt, then ZeD's own way.
+-- ============================================================================
+
+ZeD = ZeD or {}
+ZeD.Exercises = ZeD.Exercises or {}
+local X = ZeD.Exercises
+
+local said = {}
+local function warnOnce(what, err)
+    if said[what] then return end
+    said[what] = true
+    print("[ZeD] Exercises: " .. what .. ": " .. tostring(err))
+end
+
+local function nothing() end
+
+local function class() return type(ISFitnessUI) == "table" and ISFitnessUI or nil end
+
+-- a stand-in for the game's fitness window: its fields, its class's functions, nothing on screen
+local function standIn(cls, player, id, minutes, data)
+    local w = {
+        player = player, selectedExe = id, exeData = data, itemsToReequip = {},
+        ok = { internal = "OK", enable = true }, cancel = {}, close = {},
+        exeTime = { getInternalText = function() return tostring(minutes or 10) end },
+        removeFromUIManager = nothing, setVisible = nothing,
+    }
+    if player and player.getFitness then w.fitness = player:getFitness() end
+    return setmetatable(w, { __index = cls })
+end
+
+--- The ids the game's fitness window would list for this player, or nil.
+function X.offered(player)
+    local cls = class()
+    if not (player and cls and type(cls.updateExercises) == "function") then return nil end
+    local ids, n = {}, 0
+    local w = standIn(cls, player)
+    w.exercises = {
+        clear = nothing,
+        addOption = function(_, _, id)
+            if id ~= nil and not ids[id] then ids[id] = true; n = n + 1 end
+        end,
+    }
+    local ok, err = pcall(cls.updateExercises, w)
+    if not ok then warnOnce("the list", err); return nil end
+    if n == 0 then return nil end
+    return ids
+end
+
+-- is a fitness session queued for this player
+local function queued(player)
+    local q = ISTimedActionQueue and ISTimedActionQueue.getTimedActionQueue(player)
+    for _, a in ipairs(q and q.queue or {}) do
+        if a.Type == "ISFitnessAction" then return true end
+    end
+    return false
+end
+
+--- Start an exercise as the game's fitness window would.
+function X.start(player, id, minutes, data)
+    local cls = class()
+    if not (player and data and cls) then return nil end
+    local w = standIn(cls, player, id, minutes, data)
+    if type(cls.onClick) == "function" then
+        local ok, err = pcall(cls.onClick, w, w.ok)
+        if ok or queued(player) then return "done" end
+        warnOnce("the start", err)
+        return nil
+    end
+    if type(cls.equipItems) == "function" then
+        local ok, had = pcall(cls.equipItems, w)
+        if ok then return had == false and "done" or "equipped" end
+        warnOnce("the gear", had)
+    end
+    return nil
+end
+
+return X

@@ -25,6 +25,7 @@ require "ZeD/ZeD_BodyFigure"
 require "XpSystem/ISUI/ISHealthPanel"
 require "ZeD/ZeD_TabFill"
 require "ZeD/ZeD_Popups"
+require "ZeD/ZeD_Exercises"
 
 ZeD = ZeD or {}
 ZeD.HealthTab = {}
@@ -1479,18 +1480,34 @@ end
 -- another mod adds to the game's list (FitnessExercises.exercisesType, the one the game's own fitness window
 -- reads) could not be picked here. Now ZeD's seven stay first, in their order, and every other exercise the game
 -- knows follows them, by name. The list is filled in place, so everything that walks it sees the same one; it is
--- read when this file loads and again at each game start. ZeD's start path already runs any type.
+-- read when this file loads, again at each game start and each time the list opens. ZeD's start path already runs
+-- any type.
+-- (1.2: and only the ones the game's own fitness window would list, ZeD.Exercises.offered: a mod whose exercise is
+-- done at a machine leaves it out there, Fitness & Workout Overhaul's treadmill and bench.)
 ZeD.HealthTab._coreExercises = #EXERCISES
-function ZeD.HealthTab.refreshExercises()
-    local core = ZeD.HealthTab._coreExercises
+do
+    local CORE = {}
+    for i = 1, #EXERCISES do CORE[i] = EXERCISES[i] end
+    ZeD.HealthTab._coreIds = CORE
+end
+function ZeD.HealthTab.refreshExercises(playerObj)
+    local CORE = ZeD.HealthTab._coreIds
     local all = FitnessExercises and FitnessExercises.exercisesType
-    for i = #EXERCISES, core + 1, -1 do EXERCISES[i] = nil end
-    if type(all) ~= "table" then return EXERCISES end
+    if not playerObj and getSpecificPlayer then playerObj = getSpecificPlayer(0) end
+    local offered = nil
+    if playerObj and ZeD.Exercises and type(all) == "table" then offered = ZeD.Exercises.offered(playerObj) end
+    for i = #EXERCISES, 1, -1 do EXERCISES[i] = nil end
     local mine = {}
-    for i = 1, core do mine[EXERCISES[i]] = true end
+    for _, id in ipairs(CORE) do
+        mine[id] = true
+        if not offered or offered[id] then EXERCISES[#EXERCISES + 1] = id end
+    end
+    if type(all) ~= "table" then return EXERCISES end
     local more, names = {}, {}
     for id, exeData in pairs(all) do
-        if type(id) == "string" and type(exeData) == "table" and not mine[id] then
+        -- (ttfStationOnly: TwisTonFire - Exercises Plus's bench, whose window has no list to ask)
+        if type(id) == "string" and type(exeData) == "table" and not mine[id] and not exeData.ttfStationOnly
+            and (not offered or offered[id]) then
             more[#more + 1] = id
             local ok, label = pcall(ZeD.HealthTab.exerciseLabel, id)
             names[id] = ok and tostring(label) or id
@@ -1501,6 +1518,7 @@ function ZeD.HealthTab.refreshExercises()
         return a < b
     end)
     for _, id in ipairs(more) do EXERCISES[#EXERCISES + 1] = id end
+    if #EXERCISES == 0 then for i, id in ipairs(CORE) do EXERCISES[i] = id end end
     return EXERCISES
 end
 pcall(ZeD.HealthTab.refreshExercises)
@@ -1527,7 +1545,9 @@ end
 local function exerciseBlockKey(playerObj)
     local moodles = playerObj:getMoodles()
     local key = nil
-    if moodles:getMoodleLevel(MoodleType.ENDURANCE) > 2 then key = "Tooltip_TooExhaustedFitness" end
+    -- (the game's own threshold: 2, or what a mod has set it to)
+    local tired = ISFitnessUI and ISFitnessUI.enduranceLevelThreshold or 2
+    if moodles:getMoodleLevel(MoodleType.ENDURANCE) > tired then key = "Tooltip_TooExhaustedFitness" end
     if moodles:getMoodleLevel(MoodleType.HEAVY_LOAD) > 2 then key = "Tooltip_TooHeavyFitness" end
     if playerObj:getVariableBoolean("sitonground") or playerObj:isSittingOnFurniture() then
         key = "Tooltip_StandStillFitness"
@@ -1710,7 +1730,12 @@ end
 --- The exercise the footer band's pop-up has picked (what the info describes and
 --- Start does), per window; vanilla's preselected squats until one is picked.
 function ZeD.HealthTab.selectedExercise(win)
-    return win and win._healthExerciseSel or "squats"
+    local sel = win and win._healthExerciseSel or "squats"
+    -- (one no longer on the list is not offered: the list's first instead)
+    for i = 1, #EXERCISES do
+        if EXERCISES[i] == sel then return sel end
+    end
+    return EXERCISES[1] or sel
 end
 
 -- ----------------------------------------------------------------------------
@@ -1845,7 +1870,22 @@ function ZeD.HealthTab._startExercise(playerObj, exerciseId, minutes)
     -- Note the hands and bags first, so they go back on when the session ends
     ZeD.HealthTab._noteGear(playerObj)
 
-    -- Equip/unequip (replicate vanilla ISFitnessUI:equipItems)
+    -- The game's own fitness window starts it, so what another mod changes there counts (bags kept on, its own
+    -- gear): ZeD_Exercises.lua. "done": that was all of it. "equipped": the gear is done. nil: ZeD's own way below.
+    local fitness = playerObj:getFitness()
+    fitness:init()
+    local how = ZeD.Exercises and ZeD.Exercises.start(playerObj, exerciseId, minutes or DEFAULT_EXERCISE_TIME, exeData)
+    if how == "done" then return end
+    if how ~= "equipped" then ZeD.HealthTab._equipGear(playerObj, exeData) end
+
+    -- Start the exercise action for the chosen time
+    fitness:setCurrentExercise(exeData.type)
+    local action = ISFitnessAction:new(playerObj, exerciseId, minutes or DEFAULT_EXERCISE_TIME, exeData, exeData.type)
+    ISTimedActionQueue.addGetUpAndThen(playerObj, action)
+end
+
+-- ZeD's own copy of vanilla ISFitnessUI:equipItems, for when the game's window cannot be asked
+function ZeD.HealthTab._equipGear(playerObj, exeData)
     if not exeData.prop then
         ISInventoryPaneContextMenu.unequipItem(playerObj:getPrimaryHandItem(), playerObj:getPlayerNum())
         if not playerObj:isItemInBothHands(playerObj:getPrimaryHandItem()) then
@@ -1868,14 +1908,6 @@ function ZeD.HealthTab._startExercise(playerObj, exerciseId, minutes)
             ISTimedActionQueue.add(ISUnequipAction:new(playerObj, item, 50))
         end
     end
-
-    -- Initialize fitness system and start exercise action for the chosen time
-    local fitness = playerObj:getFitness()
-    fitness:init()
-    fitness:setCurrentExercise(exeData.type)
-
-    local action = ISFitnessAction:new(playerObj, exerciseId, minutes or DEFAULT_EXERCISE_TIME, exeData, exeData.type)
-    ISTimedActionQueue.addGetUpAndThen(playerObj, action)
 end
 
 -- ----------------------------------------------------------------------------
@@ -1921,6 +1953,7 @@ end
 --- The exercise pop-up list: opened by the box, shut by a pick, a click anywhere else or B;
 --- the pad returns to the box it came from (_healthReturnToMenu, read by the tab's focusables)
 function ZeD.HealthTab.openMenu(win)
+    if win._healthFooterMode ~= "treat" then pcall(ZeD.HealthTab.refreshExercises, win._playerObj) end
     win._healthMenuOpen = true
     win._healthMenuZones = nil
 end
