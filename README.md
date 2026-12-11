@@ -21,7 +21,7 @@ The item linked above is the stable release, and the one to use. ZeD-GUI [UNSTAB
 
 ## Translating
 
-[TRANSLATING.md](TRANSLATING.md) says which two files to translate, the length limits, how to check the result in the game and how to publish it.
+[TRANSLATING.md](TRANSLATING.md) says which files to translate, the length limits, how to check the result in the game and how to publish it.
 
 ## Add-ons
 
