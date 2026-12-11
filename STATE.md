@@ -8,16 +8,16 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
 (through S122).
 
-**Version:** stable 1.1 (tag `v1.1` on e42faf165, Dec 10 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
+**Version:** stable 1.1.1 (tag `v1.1.1` on 85a9579c3, Dec 11 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
 is ahead of Unstable: Unstable was not sent from 1.0.25 on, and it stays hidden. 1.0.0 was released
 Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.2`, the next build, and `name=ZeD-GUI`;
 the corkboard's heading reads the version from it. From Dec 8 the corkboard note is updated before every upload
 (Hermit; step 1 of both release lists in DEVELOPING.md). For 1.1 it reads ARMOR, NUTRITION, LIMBER UP, HIGHLIGHTS,
 NEARBY KEY (Hermit's choice 1, e42faf165).
 **Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
-**Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 10):
-- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.1 (sent Dec 10; `release_1_0.py
-  verify` reads Version 1.1, public; Hermit's title kept), 192 subscribers on Dec 7.
+**Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 11):
+- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.1.1 (sent Dec 11; its page
+  reads Version 1.1.1, public; Hermit's title kept), 192 subscribers on Dec 7.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
   `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
@@ -61,8 +61,17 @@ tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). `versionMin=
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last change on main:** Dec 10 2026, punches 309 to 312 (d9f4056a4) and QA's pass on them (53f9c75d1). 1.2's code is
+**Last change on main:** Dec 11 2026, the 1.1.1 send (32a3b17a1). 1.2's code is
 on the branch `bridges-12` (worktree `Zomboid/wt/v12`), not on main yet.
+
+## Stable 1.1.1, Dec 11
+
+Sent by Build to the stable item only at 09:35, on Hermit's "Send it." Tag `v1.1.1` on 85a9579c3; change note
+`ZeDUI/workshop/changenote_1.1.1.txt`. Bug fixes only, punches 309 to 312: hosting a game works again on the early
+42.23 Pre-Releases (309), the Host screen says when a server does not have ZeD-GUI on (310), Crafting no longer drops to
+1 fps with a big mod list (311) and QA's notes from the picture shoot (312). QA's reports:
+`ZeDUI/qa/regression/2026-12-10_host_steam_on.md` and `2026-12-10_punches_310_312.md`. The new translations are not in
+it; they come with 1.2.
 
 ## Stable 1.1, Dec 10
 
@@ -89,7 +98,7 @@ player's Workshop folders again, so they can upload from it; the game reads the 
 `ZeDUI/tools/qa/zedqa_ws_hotfix_run.ps1`); not at 1280x800 [check]. `verify` reads the page right: Version
 1.0.25.1, public. Unstable was not touched.
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
-to 1.0.13; from 1.0.14 each build is sent under its own number; after 1.0.25.1 came 1.1 (Dec 10). The next build is 1.2. The older sections below keep
+to 1.0.13; from 1.0.14 each build is sent under its own number; after 1.0.25.1 came 1.1 (Dec 10) and 1.1.1 (Dec 11). The next build is 1.2. The older sections below keep
 the names those builds were sent under.
 
 ## Stable 1.0.25, Dec 9
@@ -206,11 +215,10 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - Translations, Dec 10: all 27 languages proofread against the English (one file each, plus `apply.py` in the shared notes,
   `translations_20261210/`), with 70 new lines each, all in on `bridges-12`. They are still machine drafts;
   `native_checks/` lists what a native speaker should look at.
-- Punches 309 to 312 are on main since 1.1: hosting a game works again (309, Ache's report), the Host screen says when a
+- Punches 309 to 312 went out in 1.1.1 (Dec 11): hosting a game works again (309, Ache's report), the Host screen says when a
   server does not have ZeD-GUI on (310), Crafting no longer drops to a crawl with a big mod list (311) and QA's notes
   from the picture shoot (312). QA passed 310 to 312 with the frame cap off
-  (`ZeDUI/qa/regression/2026-12-10_punches_310_312.md`). Build has them ready to send to stable as 1.1.1, without the
-  new translations; it waits for Hermit's yes.
+  (`ZeDUI/qa/regression/2026-12-10_punches_310_312.md`).
 - Workshop page fixes, Dec 10 (Hermit: "All of them"; list in the review artifact and the shared notes'
   `workshop_fixes_20261210.md`). Done and checked on Steam: the stable, Loadouts, Multi-Slot and Quick Loot page text
   (Casualties cover, five covers at 118 px, Testers wanted out, "Support comes in regular updates, one mod at a time.");
@@ -227,7 +235,7 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   replace are saved in `_live_before_32`. Not on Steam yet: the Steam window needs Hermit's approval at the computer.
   The 66 guide pictures stay, so the page ends at 98.
 - Split view (107) waits as a later add-on.
-- Stable is 1.1; Unstable stays at 1.0.24, hidden.
+- Stable is 1.1.1; Unstable stays at 1.0.24, hidden.
 
 Dec 8 notes, kept for the record:
 - New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the

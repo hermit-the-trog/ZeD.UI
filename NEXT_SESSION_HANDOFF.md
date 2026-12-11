@@ -1,10 +1,13 @@
-# Next session handoff (rewritten Nov 30 2026, the day 1.0 went out; brought up to date Dec 10 2026)
+# Next session handoff (rewritten Nov 30 2026, the day 1.0 went out; brought up to date Dec 11 2026)
 
 Read this first, then STATE.md for what is true now. Earlier versions of this file are in git history.
 
 ## Where things stand
 
-- **Stable is 1.1** (Dec 10, on Hermit's "1, and send"; tag `v1.1` on e42faf165, note
+- **Stable is 1.1.1** (Dec 11, on Hermit's "Send it."; tag `v1.1.1` on 85a9579c3, note
+  `ZeDUI/workshop/changenote_1.1.1.txt`): bug fixes only, punches 309 to 312 (hosting, the Host screen's warning, Crafting
+  with a big mod list, and QA's notes from the picture shoot).
+- **Stable 1.1** (Dec 10, on Hermit's "1, and send"; tag `v1.1` on e42faf165, note
   `ZeDUI/workshop/changenote_1.1.txt`). It adds a Nearby loot switch in the windows' menu and a Nearby loot key,
   support for Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead Animals and Highlight Interactibles, a
   PZ Optimization entry on the desk (only with that mod installed), and other mods' exercises in the Health tab. QA
@@ -19,12 +22,12 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   title, Dec 4). It runs on 42.22 and on the 42.23 Pre-Release. Stable updates go up with `send_stable.py`, page-only
   changes with `send_page_stable.py` (DEVELOPING.md, "The stable item").
 - **Unstable is 1.0.24** on 3824968485, "ZeD-GUI [UNSTABLE] [v1.0.24]", Unlisted since Dec 4 (Hermit). It was not
-  sent with 1.0.25 or 1.1, so it is behind stable, and it stays hidden (Hermit hides it himself, Dec 9). Until then the rule was
+  sent with 1.0.25, 1.1 or 1.1.1, so it is behind stable, and it stays hidden (Hermit hides it himself, Dec 9). Until then the rule was
   that every stable build also goes to Unstable (Hermit, Dec 5).
 - **Shipped since 1.0:** 1.0.11 to 1.0.16 on Unstable, then stable 1.0.17 (Dec 3) with all of it; 1.0.18 and 1.0.19
   on Unstable (Lifestyle: Hobbies in ZeD's windows, the HUD fade, the DJ booth); 1.0.20 and 1.0.21 on both (Dec 5);
   1.0.22 on Unstable (Loot Tracker); stable 1.0.23 and Unstable 1.0.24 on Dec 7 (below); stable 1.0.23.1 on Dec 8;
-  stable 1.0.25 and 1.0.25.1 on Dec 9; stable 1.1 on Dec 10 (above). ZeD supports This Is Your Life, KillCount,
+  stable 1.0.25 and 1.0.25.1 on Dec 9; stable 1.1 on Dec 10 and 1.1.1 on Dec 11 (above). ZeD supports This Is Your Life, KillCount,
   WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies, Loot Tracker, Atmospheric Looting, You Are Here, The Coroner:
   Autopsy, B42 Comfortable Drying Rack Handling, Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead
   Animals, Highlight Interactibles and PZ Optimization. Each build is listed in STATE.md.
@@ -50,7 +53,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   collections. The code is on `bridges-12` (worktree `Zomboid/wt/v12`); QA tests it in the game, the fixed mods first
   (`ZeDUI/qa/v12_mods.csv` there). Still to do before it goes up: QA's pass, Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
   new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
-- Waiting on Hermit: the go for 1.1.1 (punches 309 to 312, ready); a yes to QA's in-game checks for 1.2; approve the
+- Waiting on Hermit: a yes to QA's in-game checks for 1.2; approve the
   Steam window at the computer so the 32 pictures can go up; the 1.2 words. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
