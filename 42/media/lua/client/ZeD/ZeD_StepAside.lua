@@ -87,6 +87,9 @@ for _, id in ipairs({
     "twisttool", "YouAreHere1993", "HorseUtilityAddon", "ItemCondition_KingEJ", "ProximityInventory",
     "ProjectALifeNPCs", "EURY_CRAFTING", "StowInHands", "TVRadio_ReInvented", "MuzzleSmoke", "SurvivalHUD",
     "ProjectWriting", "VehicleClaims4220MP", "Kaldo_RadioFrequencyManagerB42", "TacticalUtilityPack",
+    -- (Dec 11 2026, 1.2: Project Viewpoint; its 3D view gives the mouse back over ZeD's windows. Its hill shading on
+    -- the game's map is on ZeD's already, ZeD_MapLayers.lua)
+    "Viewpoint",
     -- supported outside ModSupport: the hair and beard pages (ZeD_HairBeard) and the Mods screen's folders
     "improvedhairmenubuild42", "NeatUI_Hairstyler", "SpnHairAPI", "ModFolders",
 }) do SA.SUPPORTED[id] = true end
