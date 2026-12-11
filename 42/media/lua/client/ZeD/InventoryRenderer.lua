@@ -20,6 +20,7 @@ require "ZeD/Organisms"
 require "ZeD/ZeD_Panel"
 require "ZeD/ReadMarks"
 require "ZeD/RowMarks"         -- (the marks other mods draw on the game's rows: 1.2, Dec 10 2026)
+require "ZeD/ItemMore"         -- (a blade's edge, a gun's rounds, a garment's holes: 1.2, Dec 11 2026)
 require "ZeD/ListRefresh"      -- (what other mods do as the game lists a container: 1.2, Dec 10 2026)
 require "ZeD/ContainerGates"   -- (a mod that hides a container's things until searched: ModSupport files)
 require "ZeD/ContainerGroups"  -- (a mod that files things into groups of its own: ModSupport files)
@@ -3018,6 +3019,18 @@ local function rowCondition(self, item, x, y, w, rowH, stackInfo)
     local A = ZeD.Atoms
     local fc, graduated = IM.style(kind)
     local ch = (A.fillBarCompactH and A.fillBarCompactH()) or ZeD.T.px(8)
+    -- (1.2, the extras list's #2) a blade's sharpness or a head's condition: a thin strip under the condition's, the
+    -- pair centred in the row (ItemMore.lua)
+    local IMo = ZeD.ItemMore
+    local ef, ew
+    if kind == "cond" and IMo then ef, ew = IMo.edge(item) end
+    if ef then
+        local eh, gap = IMo.edgeH(), ZeD.T.px(2)
+        local top = y + math.floor((rowH - ch - gap - eh) / 2)
+        A.drawFillBar(self, x, top, w, f, graduated, fc, ch, IM.label(kind))
+        A.drawFillBar(self, x, top + ch + gap, w, ef, true, nil, eh, ew)
+        return true
+    end
     A.drawFillBar(self, x, y + math.floor((rowH - ch) / 2), w, f, graduated, fc, ch, IM.label(kind))
     return true
 end
@@ -3652,6 +3665,15 @@ local function renderItemList(self)
         if nextTag then avail = avail - nextW - T.px(6) end
         local dotW = (rs and not showCond) and readTagW(rs) or 0   -- (the mark and its word: readTagW)
         if dotW > 0 then avail = avail - dotW - T.px(6) end
+        -- (1.2, the extras list's #2) a gun's rounds or Jammed, a garment's holes: a tag after the name (ItemMore.lua);
+        -- a shut stack's row leaves it to its own rows
+        local moreText, moreMark, moreW = nil, nil, 0
+        local mt = (not isStackHead) and ZeD.ItemMore.rowTag(item) or nil
+        if mt then
+            moreText, moreMark = mt.text, mt.mark
+            moreW = tagW(moreText)
+            avail = avail - moreW - T.px(6)
+        end
         -- what other mods mark on the game's row (RowMarks.lua): room kept for its pictures
         local marks = ZeD.RowMarks and ZeD.RowMarks.of(item, self, stackInfo and stackInfo.items) or nil
         if marks then avail = avail - ZeD.RowMarks.roomOf(marks) end
@@ -3673,6 +3695,10 @@ local function renderItemList(self)
         if dotW > 0 then
             drawReadCond(self, rs, xOff + afterName, y, rowH, dotW + math.floor(padX / 2), padX, focusTxt)
             afterName = afterName + dotW + T.px(6)
+        end
+        if moreText then
+            rowTag(self, xOff + afterName, y, rowH, moreText, focusTxt, moreMark)
+            afterName = afterName + moreW + T.px(6)
         end
         if marks then
             afterName = ZeD.RowMarks.draw(self, marks, xOff + afterName, y, rowH, xOff + nameX + nameW, focusTxt) - xOff

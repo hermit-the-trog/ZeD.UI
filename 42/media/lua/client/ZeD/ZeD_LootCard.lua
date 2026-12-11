@@ -116,6 +116,10 @@ function LC.facts(item, chr)
             if safe(item, "hasSharpness") then
                 local sh = safe(item, "getSharpness")
                 if sh then rows[#rows + 1] = { tr("UI_ZeD_Loot_Sharpness"), pct(sh * 100), nil, nil } end
+            elseif safe(item, "hasHeadCondition") then
+                -- (1.2, the extras list's #2: the head an axe or a hammer wears, as the belt's and the rows' thin strip)
+                local hm = safe(item, "getHeadConditionMax") or 0
+                if hm > 0 then rows[#rows + 1] = { label("Tooltip_weapon_HeadCondition"), pct((safe(item, "getHeadCondition") or 0) * 100 / hm), nil, nil } end
             end
             local r = safe(item, "getMaxRange")
             if r and r > 0 then rows[#rows + 1] = { tr("UI_ZeD_Card_Reach"), f1(r), nil, nil } end
@@ -125,6 +129,8 @@ function LC.facts(item, chr)
         if h and h ~= 0 then rows[#rows + 1] = { label("Tooltip_food_Hunger"), signed(-h * 100), nil, nil } end
         if t and t ~= 0 then rows[#rows + 1] = { label("Tooltip_food_Thirst"), signed(-t * 100), nil, nil } end
     elseif isA(item, "Clothing") then
+        local holes = safe(item, "getHolesNumber") or 0   -- (1.2, #2: as the rows' tag)
+        if holes > 0 then rows[#rows + 1] = { label("Tooltip_clothing_holes"), tostring(holes), nil, nil } end
         local worn = wornThere(item, chr)
         for _, d in ipairs({ { "getBiteDefense", "IGUI_health_Bite" }, { "getScratchDefense", "IGUI_health_Scratch" } }) do
             local v = safe(item, d[1]) or 0
