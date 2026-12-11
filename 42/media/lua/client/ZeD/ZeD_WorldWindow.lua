@@ -6593,6 +6593,8 @@ function ZeD_WorldWindow.toggle(playerNum)
             return true
         end
 
+        if ZeD.InventoryRenderer.takeOthers(self) then return true end
+
         if self._drag:isActive() then
             local items = self._drag:complete()
             if not tryStripDrop(self, items, self._dragSourceInv)
