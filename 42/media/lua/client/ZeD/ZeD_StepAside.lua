@@ -85,7 +85,8 @@ for _, id in ipairs({
     "REORDER_THE_HOTBAR", "MinimalHotbar", "Buildable_Roofs_Garage_Doors",
     "Atmospheric_Looting_by_bek", "BagAndBind", "B42CDRH", "BB_CommonSense", "Horse", "MGRS_FMCCYAYFGLE", "thecoroner",
     "twisttool", "YouAreHere1993", "HorseUtilityAddon", "ItemCondition_KingEJ", "ProximityInventory",
-    "ProjectALifeNPCs", "EURY_CRAFTING", "StowInHands",
+    "ProjectALifeNPCs", "EURY_CRAFTING", "StowInHands", "TVRadio_ReInvented", "MuzzleSmoke", "SurvivalHUD",
+    "ProjectWriting", "VehicleClaims4220MP", "Kaldo_RadioFrequencyManagerB42", "TacticalUtilityPack",
     -- supported outside ModSupport: the hair and beard pages (ZeD_HairBeard) and the Mods screen's folders
     "improvedhairmenubuild42", "NeatUI_Hairstyler", "SpnHairAPI", "ModFolders",
 }) do SA.SUPPORTED[id] = true end

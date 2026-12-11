@@ -99,7 +99,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3580276809,[B42.21] The Only Cure,281879,fixed,"Amputate and its wound care are in each body part's menu, on the First aid wheel and on a Health tab.",ZeD_DpadWheels.lua; HealthTab.lua; ZeD_ModPages.lua,sim
 2629074154,Stack All,280237,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
 3666137359,Rocco's Tiles,276987,works,"What it adds is in the Build tab, the menus and its own windows.",the Build tab,read
-3420581050,TV & Radio ReInvented,276284,left,ZeD's own drawn radios and TVs show instead of the mod's pictures; everything on the sets still works.,Overrides/RadioWindow.lua (ZeD draws its own sets),read
+3420581050,TV & Radio ReInvented,276284,works,"Its picture for the channel shows on ZeD's own TVs while they are on: the station's clip, a tape's, an ad between broadcasts, static once they are over, fitted to the screen with black at the sides of a wide one; its no-signal picture where it has none. ZeD's sets stay ZeD's.",ModSupport/TVRadio_ReInvented.lua; ZeD_RadioExtras.lua (RX.addPicture); RtvFace.lua,sim
 2756434288,Better Server Settings,267190,works,Copying your own mods to a server works in the server settings window.,ZeD_MainMenuServer.lua,read
 3589548354,Improved Hair Menu Build 42,266783,left,"In the game its hair and beard choices show in ZeD's menu. On the new character screen they are a plain list of names, without the mod's grid of pictures.",ZeD_MainMenuLooks.lua,read
 3360392628,Map Mod Manager,265406,works,It is listed on ZeD's menu and opens its own screen.,ZeD_MenuItems.lua,read
@@ -259,7 +259,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3631512406,ItemAndWeaponDetailsDisplay,89567,works,Its item and weapon details are on the item card.,ItemTipRows.lua,read
 3404074048,[B42] Exercise With Corpses,89465,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
 3765795716,Practice Crafting Skills,86276,works,The recipes it hides stay hidden in the Craft tab.,ZeD_CraftExtras,sim
-3766508989,Aegis - Admin Panel,85097,left,"Its own window works, but its admin switch for crafting anything free does nothing in the Craft tab; ZeD supports no cheats.",none (a cheat),read
+3766508989,Aegis - Admin Panel,85097,left,"Its window and its tools work; its switch for crafting anything free does nothing in ZeD's Craft tab, because ZeD supports no cheats (crafting with no materials skips the game's costs).",none (a cheat),read
 3582891045,Unseasonal Weather,84717,works,The weather channel's name shows on ZeD's radios.,ZeD_RadioExtras.lua,sim
 3776949545,[SVRP] ClassicBows,83214,fixed,Bow lines are on the item card; in the game's own tooltip (Alt) they now fit the box.,ItemTipRows.lua; Overrides/Tooltip.lua,sim
 3387640099,[B42] Bigger Character Avatar,81370,works,Its bigger portrait is on an Info tab with its name; ZeD's own photo keeps its size.,ZeD_ModPages.lua,read
@@ -269,7 +269,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3604080281,Better Clothing Info,76470,fixed,What a garment replaces and how coverage changes was left out; now it is on the item card.,ItemTipRows.lua,sim
 3597673472,Long Term Preservation Extended [42.20+],76228,works,All its recipes are in the Craft tab under Preservation; only its option to list them under Cooking is not followed.,Craft tab,read
 3628835042,Workshop Update Checker,75003,works,Its check for updates button is a row in the desk's Settings menu and its list opens over the desk.,ZeD_MenuItems.lua,read
-3787909643,Muzzle Smoke,73369,left,The amount of smoke can be set in ZeD's Options; the little preview of the smoke there is not shown.,ZeD_MainMenuOptions.lua,read
+3787909643,Muzzle Smoke,73369,works,"The amount of smoke is set in ZeD's Options as before, and under the slider is the mod's preview: a box with its Play button that fires a puff of its own smoke at the amount set.",ModSupport/MuzzleSmoke.lua; ZeD_MainMenuOptions.lua (custom row),sim
 3665548194,Legion Weaponry,73163,needs nothing,The current game does not load its tooltip code.,,read
 3806020504,This Is Me - More Character Traits,72614,fixed,A book the character wrote now shows its own pages read on the item card.,ReadMarks.lua; ItemFactsPanel.lua,read
 3653092321,Immersive Hotwire,72409,works,The dash's ignition and the car's wheel start its hotwiring.,ZeD_Dashboard.lua,read
@@ -289,7 +289,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3807099610,Hug The Plushie!,61563,needs nothing,It adds nothing a player reads on an item.,,read
 3522680786,Interactive Tailoring,61281,fixed,"Inspect opens its tailoring window, whichever mod loads first.",Overrides/Garment,sim
 3404956403,N&C's Narcotics (42.20 UPDATED),60603,fixed,Its occupations' texts show on the Identity tab.,IdentityTab.lua,sim
-3495906499,[B42] Survival HUD,58800,left,"ZeD's belt, hand slots, side buttons and moodles take the place of its own; its needs icons still sit at the bottom right beside ZeD's moodles.",none (a whole HUD),read
+3495906499,[B42] Survival HUD,58800,works,"ZeD's belt, hand slots and side buttons take the place of its hotbar; its needs icons stay at the bottom right, and while they are up ZeD's moodles leave out the needs they show (hunger, thirst, tiredness and the rest), as the mod does with the game's.",ModSupport/SurvivalHUD.lua; ZeD_Moodles.lua (M.leaveOut),sim
 3784003967,Horse Utility Add-on,58683,fixed,"While riding, the saddle's two gun slots are boxes on ZeD's belt.",ModSupport/HorseUtilityAddon,sim
 3813053718,Useful Pallets,57802,fixed,"Planks on a pallet beside you count in the Craft tab, and Craft uses them.",ZeD_CraftExtras,sim
 3398874593,True Music Jukebox 42,57266,works,Its settings page is in ZeD's Options under its name.,ZeD_MainMenuOptionGroups.lua,read
@@ -298,7 +298,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3822813865,Knox Packs: Upgradable Backpacks,56799,fixed,The pack's lines were on the item card; its progress bar now reads right at large text too.,ItemTipRows.lua,read
 3830018449,Better Context Menu Icons,55038,works,Its pictures show on rows of ZeD's menu that have none of ZeD's own.,ContextMenu,read
 3526968739,[B42/41] Automatic Stove Shutoff,52644,works,"The oven and microwave cards ask the mod before they switch on, so its timer holds.",StationAppliance,sim
-3796402502,Project Writing [42.21],50297,left,"Its writing tools are on the game's own map, one button away; freehand ink doesn't show on ZeD's Map card, notes and symbols do.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3796402502,Project Writing [42.21],50297,works,"Its freehand ink shows on ZeD's Map card, in the drawer and the unfolded window, and a paper map's ink on that map, by the mod's own brush at its pen width; notes and symbols showed already. Its writing tools stay on the game's own map, one button away.",ModSupport/ProjectWriting.lua (MapsTabExt drawMap),sim
 3694097672,Tooltiplib - Tooltip Framework for Modders,49796,fixed,No empty second Skills tab any more: one shows only when a mod uses it to add to the skills.,ZeD_ModPages.lua,sim
 3825312974,Sandbox Control - Cheat & Creative Menu [B42.22] [MP],49774,needs nothing,"Its own buttons stay on the game's left panel; it is a cheat menu, so nothing was added for it.",Overrides/Belt.lua,read
 3736555309,The Psychopath Trait [B42.23+ SP/MP],49169,fixed,"The butcher hook opens the window with its rows; before, they were missing from the hook card.",ObjectCardHook,sim
@@ -378,7 +378,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3811696048,A-Life Faction Relations,15605,fixed,Faction outposts show on the Map card.,ZeD_MapLayers.lua,sim
 3776747895,Multi-VHS TVs,15391,works,A Multi-VHS TV opens the mod's own window.,Overrides/RadioWindow.lua,read
 3430224478,HydeCo. Bees! 42.21.0,14927,works,Its bee details show on ZeD's cards.,ItemTipRows,read
-3775276785,Lemon's Vehicle Claims Mod,14816,left,Its claim button and countdown do not show on ZeD's dash; claim or release from the car's wheel or right-click menu.,,read
+3775276785,Lemon's Vehicle Claims Mod,14816,works,"In a claimed car, ZeD's dash shows the claim's time left (days, hours and minutes) as a padlock mark on the plate's top edge, and on the simple dash as a Claim Remaining readout. Claim and unclaim stay on the vehicle wheel, as the mod has them.",ModSupport/VehicleClaims.lua (ZeD.Dashboard.addExtra),sim
 3589758717,All In One Tool!,14652,fixed,"The wrench and screwdriver it lends for a car go back when you walk away from the car; before, they stayed in the inventory.",MechanicsTab,sim
 3818297469,DayZ Health HUD,14517,fixed,"Its health display shows over the game, and its hide-moodles option hides ZeD's moodles too.",ZeD_ModMoodles.lua,sim
 3820158257,[B41/B42] Minimal Car Dashboard (Auto-Hide),14460,left,ZeD's dash does not slide away; ZeD setup's HUD fade does much the same.,,read
@@ -389,7 +389,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3790912405,Auto Center Map,11738,works,ZeD's Map card opens on the player already; the mod's follow button is on the game's own map.,ZeD_GameMap.lua (the Map card's button to the game's own map),read
 3721602150,Manual Save & Slot Manager [B42],11478,works,Its save and load items are buttons on the pause window and rows in the desk's Settings menu.,ZeD_MenuItems.lua,read
 3778856579,[B42] Medicine Moodles,11327,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
-3659543622,Radio Frequency Manager [B42],10425,left,"The saved-channels window can't be opened, because its button was in the game's radio window.",none,read
+3659543622,Radio Frequency Manager [B42],10425,works,"On a radio that can transmit (not a TV or the CD player), the Radio tab's Channels ends with the mod's Open RFM row; a click or the controller's A opens or closes its saved-channels window, as its button in the game's radio window did.",ModSupport/RadioFrequencyManager.lua; ZeD_RadioExtras.lua (RX.addRow); RadioTab.lua,sim
 3414468585,PZLinux,10259,works,Its lines are on the generator card.,ZeD_CardWindows,sim
 3435936144,Barefoot Moodle,10180,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
 3805628478,Buildable Roofs & Garage Doors,9906,fixed,"Its roofs and garage doors are on the right-click menu, under the mod's name.",ModSupport/Buildable_Roofs_Garage_Doors.lua,sim
@@ -463,7 +463,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3786669030,Zone Crafting,1148,left,"Its zone panel is drawn inside the game crafting window, so it is not in the Craft tab.",none,read
 3775876784,[B42] Real Knockouts,1112,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
 3776741805,[42.20 SP/MP] Craft Output Destination,1034,left,"Its choice of where finished items go is in the game crafting window, so it is not in the Craft tab.",none,read
-3825235994,Bonneville Bobber,1025,left,Its service picture is not in the Mechanics tab; every part is listed and can be worked on.,MechanicsTab,read
+3825235994,Bonneville Bobber,1025,works,"Once it is inspected, the Mechanics tab shows the bike's own service diagram where ZeD has no figure of its own: its part boxes in ZeD's condition colors, its words where the box is wide enough to read them, no blinking and no tooltips. The same for any vehicle mod with its own mechanics picture.",MechModPicture.lua; MechanicsTab.lua (drawFigure),sim
 3790709946,Mattnetic's Short & Long Arms Traits [B42],901,left,"The containers it adds count in the Craft tab, but its step as the game crafting window opens is not taken.",Craft tab,read
 3789973252,Map UI Suite,895,cannot tell,Its town pictures should show on the start map; its slides beside the list may not.,ZeD_MainMenuSpawn.lua,read
 3783710943,Within Arm's Reach,879,left,"Things it reaches through a window do not stay in ZeD's floor list, as ZeD fills that list itself.",none,read
@@ -482,9 +482,12 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3804704268,Quick Map Mark / Marca Rápida [B42],514,works,"Its quick marks are made on the game's own map, one button away, and show on both.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
 3833913275,Ammo Count and Sort,362,works,Its ammo count shows on ZeD's rows; its sort does not.,RowMarks,read
 3847068987,1993 Colt Python,341,needs nothing,Its tooltip code changes nothing a player reads.,,read
-3850741092,BBG Rifle Pack and Ammo Pouch [B42],339,left,"What is inside its carried packs still lists in ZeD, though the mod stops it being taken out.",none,read
+3850741092,BBG Rifle Pack and Ammo Pouch [B42],339,works,"A carried pack (or one in a crate) lists nothing in ZeD's windows, with the mod's own line Set the bag down to unzip it, has no moves on its band and takes nothing dropped on it; set down, it is unzipped in the mod's own window as before.",ModSupport/TacticalUtilityPack.lua (ContainerGates),sim
 3837671100,MrMikojo's Super Race Car Survival Kit,289,works,Its locked mounts show locked on ZeD's strip.,PageButtons,read
-3834832757,Immersive Held Map,263,left,The map is held in the hands only when the game's own map is opened; ZeD's Map card opens instead.,ZeD_GameMap.lua (the Map card's button to the game's own map); ZeD_MapLayers.lua leaves its paper look off ZeD's map,read
+3834832757,Immersive Held Map,263,left,"The map is held in the hands only on the game's own map, one button away on ZeD's Map card. Holding it while ZeD's Map card is open would hold up every other action for as long as the card stays open, which ZeD's card can during play.","none (ZeD_GameMap.lua's button to the game's own map, as before)",read
+3640496116,VSGirlBodyAdultsToys,,works,"Its three bust size buttons (S, M and L) show in ZeD's character creation after the body rows, its Bust label on the first, for a woman as on the game's screen; a click or the controller's A puts on that body, as its button does. The same for any mod that adds its own buttons, lists or ticks to the game's body panel.",ZeD_MainMenuModLooks.lua; ZeD_MainMenuLooks.lua (rowsNow),sim
+3701964565,[PZCh]RealismV,,left,"Its moodles and its body page show; its body roll, re-roll button and body type list in character creation do not, so the body is rolled at random later. The mod makes them only when the game's own creation screen is shown, and running that would redress the character and bring the game's screen up behind ZeD's.",none (not reached: its controls are made in the game's screen's setVisible),read
+3388808256,L4D2 Zombie Siege background Main Menu [16:9-Intro],,left,"Its background does not show, because ZeD's desk is the main menu. A mockup shows where it could: one more desktop on the desk's screen, beside the painting, the game's title video and the patterns (ZeDUI/mockups/v12_menu_background_on_desk.png). Nothing built yet.",none (mockup v12_menu_background_on_desk.png),read
 2335368829,Authentic Z - Backpacks+,,works,Its bags and their belt slots work; its option to hide the backpack slots hides nothing on ZeD's belt.,Belt,read
 3268487204,Bandits,,works,Its count of bandits killed is on an Info tab with its name.,ZeD_ModPages.lua,read
 3556544454,[B42]统一中文汉化 (排序置底),,needs nothing,It is a Chinese translation; its words show in ZeD where ZeD uses the game's.,none,read
@@ -494,7 +497,6 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3388468313,RaccoonCityB42,,works,How much its two packs hold is on the item card.,ItemTipRows.lua,read
 3818189653,Viewpoint - Visible Loot,,needs nothing,It draws a container's things in the room.,none,read
 3633421539,AAA_BackpackSystem(42.19)(SP/MP),,works,"What it says of a gun's parts and lasers is on the item card, some of it while Alt is held.",ItemTipRows.lua; ListRefresh.lua,read
-3640496116,VSGirlBodyAdultsToys,,left,Its three body size buttons do not show in character creation; its clothes and exercise work.,none,read
 3238830225,Real Firearms,,works,"Its guns and menus work, and the game's own guns leave a container as ZeD lists it.",ListRefresh.lua,read
 3615135168,Zombie Virus Vaccine: Research Lab Intern Profession [B42.20+ SP/MP],,works,Its vaccine and blood rows are in an arm's menu on the Health tab.,HealthTab.lua,read
 3479667649,Willowbrook Bastion!,,works,"Its skill page is a Skills tab with its name, and its lines are on the item card.",ZeD_ModPages.lua; ItemTipRows.lua,read
@@ -502,7 +504,6 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3632610172,True Moozic - Mumble Remover 42+ SP/MP,,fixed,"Its players, hi-fi and CD players open the mod's own windows; before they could open ZeD's Radio tab.",Overrides/RadioWindow.lua; PageButtons.lua,sim
 3818733381,The Only Cure+ (Field Surgery),,works,"Its surgery rows are in each body part's menu, and its wound notes on a Health tab with its name.",HealthTab.lua; ZeD_ModPages.lua,read
 2999595757,Wallpapers and More Paint [B42],,fixed,"Siding, tiles, wood stain and moldings now go on the wall from the Build tab; before they would have plastered it.",BuildingTab.lua,sim
-3388808256,L4D2 Zombie Siege background Main Menu [16:9-Intro],,left,"Its background does not show, because ZeD's desk is the main menu.",none,read
 3774898489,TTRP Hairstyles,,works,"Its hairstyles show, and its Grow Hair button is on an Info tab with its name.",ZeD_ModPages.lua,read
 3813032735,Shoot to Thrill (formerly I SEE THEM),,works,"Its crosshair, HUD and options work; on the Skills tab its old throwing skill is still listed.",ZeD_MainMenuOptionGroups.lua,read
 3689462578,""" 影狸战术: 调度 "" Shadow Cat Tactics: Dispatch """,,left,"Its own menus work; its Start button in character creation does not show, and clothes it hides are not green in the list.",none,read
@@ -527,7 +528,6 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3484029638,Bard To The Bone,,works,"Its skill is on the Skills tab, even on a server that turns it off.",SkillsTab.lua,read
 3540268758,My So-Called Toy,,works,"Its lines are on the item card; its pens' extra colors are on the game's own map, from the Map card's button.",ItemTipRows.lua; ZeD_GameMap.lua,read
 3813483790,"Skyhammer Air Support - AC-130, Apache & B-2 [Viewpoint]",,needs nothing,It draws its own screens.,none,read
-3701964565,[PZCh]RealismV,,left,"Its moodles and its body page show; its body type choice in character creation does not, so the body is picked at random.",ZeD_ModPages.lua; ZeD_MoodleFrameworks.lua,read
 3822346365,Stinger Anti-Air,,needs nothing,Its launcher and helicopters work in the world.,none,read
 3842296031,Delta's Power Armor,,needs nothing,It draws its own HUD and crafting window.,none,read
 3823106060,QOSM Bandit True Ballistics v0.3.32,,left,"It comes with an inventory overhaul of its own (Project Tarkov, on Inventory Tetris), so one of the two has to be picked.",overhaul,read
