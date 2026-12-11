@@ -1573,8 +1573,11 @@ function ZeD.Atoms.newHintLayer(win, field)
         ZeD.Atoms.drawPendingHover(self, win, true)
         local c = win[field]
         win[field] = nil
-        local kf, sf, wf = field .. "Key", field .. "Since", field .. "Warm"
+        local kf, sf, wf, hf = field .. "Key", field .. "Since", field .. "Warm", field .. "Hush"
         local Bn = ZeD.Balloon
+        -- (hushHint: the control was clicked; its hint stays away until the pointer leaves it)
+        if win[hf] and not (c and c.key == win[hf]) then win[hf] = nil end
+        if win[hf] then return end
         if not c then
             win[kf] = nil
             if Bn then Bn.redrawHeld(self, self) end
@@ -1596,6 +1599,13 @@ function ZeD.Atoms.newHintLayer(win, field)
         Bn.draw(self, cc, a, side, { key = c.key, since = win[sf], owner = self })
     end
     return layer
+end
+
+--- The control key was clicked: its hint goes now, and stays away until the pointer leaves the control. (A pointer left
+--- resting on a clicked tab kept its name up, over the drawer the click had just opened.)
+function ZeD.Atoms.hushHint(win, field, key)
+    win[field .. "Hush"] = key
+    if ZeD.Balloon then ZeD.Balloon.dismiss() end
 end
 
 -- Keeps the layer the size of its window (call from the window's per-frame code,

@@ -5303,6 +5303,7 @@ function ZeD_WorldWindow.toggle(playerNum)
         -- Tab click
         if type(zid) == "string" and zid:sub(1, 4) == "tab:" then
             local tabId = zid:sub(5)
+            ZeD.Atoms.hushHint(win, "_tabHintCand", zid)
 
             -- A click on the tab under an open object card only closes the
             -- card (a pinned card stays); any other tab click drops it and

@@ -5017,6 +5017,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
         end
         if type(zid) == "string" and zid:sub(1, 4) == "tab:" then
             local tabId = zid:sub(5)
+            ZeD.Atoms.hushHint(win, "_tabHintCand", zid)
             -- MC columns stay open on the way to Loot; any other tab closes them (below)
             local mcSel = win._mcSelected or {}
             local mcActive = #mcSel > 0
