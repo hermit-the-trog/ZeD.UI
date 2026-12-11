@@ -138,7 +138,7 @@ local function fresh(active, before)
     ZeD_WorldWindow = { getWindow = function() return win.gone and nil or win end, isOpen = function() return not win.gone and not win.shut end, open = function() end }
     win._actionTabStrip = { _hitZones = { { id = "tab:maps", x = 0, y = 0 } } }
     if before then before() end
-    for _, f in ipairs({ "ZeD_StepAside.lua", "ZeD_GameCall.lua", "MapsTabExt.lua", "Overrides/WorldMap.lua", "ZeD_GameMap.lua" }) do
+    for _, f in ipairs({ "ZeD_StepAside.lua", "ZeD_GameCall.lua", "MapsTabExt.lua", "Overrides/WorldMap.lua", "ZeD_MapLayers.lua", "ZeD_GameMap.lua" }) do
         assert(loadfile(ROOT .. f))()
     end
     return win
