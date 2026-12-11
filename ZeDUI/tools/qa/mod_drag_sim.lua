@@ -104,7 +104,7 @@ local lay = setmetatable({ _show = true, javaObject = { setVisible = function(_,
 local key = nil
 function lay:_clickKey() return key end
 ok(lay:onMouseDown(1, 1) == false and vis == false, "MOODLES the layer steps out of the way")
-local line = assert(M:match("\n(    if self%._aside then[^\n]*)\n"), "placement line")
+local line = assert(M:match("\r?\n(    if self%._aside then.-\n    end)\r?\n"), "placement lines")
 assert(loadstring("local self = ...\n" .. line))(lay)
 ok(vis == true and lay._aside == nil, "MOODLES back at the next placement")
 key = "hungry"

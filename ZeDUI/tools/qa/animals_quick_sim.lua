@@ -1954,7 +1954,7 @@ check("SOURCE a pick starts the feeding run with the food's name",
 local CL = readFile(Z .. "ZeD_ContextList.lua")
 check("SOURCE the list: A confirms, B cancels",
     CL:find("if button == Joypad.AButton then self:confirm()", 1, true) ~= nil
-    and CL:find("elseif button == Joypad.BButton then self:cancel() end", 1, true) ~= nil)
+    and CL:find("elseif button == Joypad.BButton then self:cancel()", 1, true) ~= nil)
 local AQS = readFile(Z .. "AnimalsQuick.lua")
 check("SOURCE the act is the game's onFeedAnimalFood", AQS:find("AnimalContextMenu.onFeedAnimalFood(player, animal, tool)", 1, true) ~= nil)
 -- (Nov 13 2026: two false FAILs in the farm pass were the script's reading, not the mod. d judged the cow made first,
