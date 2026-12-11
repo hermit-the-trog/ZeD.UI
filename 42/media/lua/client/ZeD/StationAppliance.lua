@@ -213,6 +213,21 @@ function SA.stepTimer(st, dir)
     setLeft(st, times[i] * 60)      -- while running, the knob reads time left, so the new stop is time left too
 end
 
+-- The game's oven or microwave window's own OK, when a mod has changed it (1.2: Automatic Stove Shutoff checks what is
+-- in it there and watches the stove from there): asked of the game's function with the heat and the timer it would read
+-- from its knobs. False when no mod has: ZeD sends the command itself.
+local function modOK(player, st, timerSec, heat)
+    local cls = st.kind == "micro" and ISMicrowaveUI or ISOvenUI
+    local SA = ZeD.StepAside
+    if not (cls and cls.onClick and SA and SA.ownerOfFn and SA.ownerOfFn(cls.onClick)) then return false end
+    local none = function() end
+    local function knob(v) return { getValue = function() return v end, setKnobPosition = none } end
+    local ok, err = pcall(cls.onClick, { character = player, playerNum = player:getPlayerNum(), oven = st.obj,
+        timerKnob = knob(timerSec / 60), tempKnob = knob(heat) }, { internal = "OK" })
+    if not ok then ZeD.logOnce("StationAppliance: a mod's stove window", err) end
+    return ok
+end
+
 -- on / off: vanilla's command, carrying the heat and the timer (time left while it runs, as vanilla's knob reads it)
 function SA.toggle(player, st, timerSec)
     local obj = st.obj
@@ -222,7 +237,9 @@ function SA.toggle(player, st, timerSec)
         local r = read(st)
         timerSec = (r.run > 0 and r.timer > 0) and math.ceil(r.left / 60) * 60 or r.timer
     end
-    local args = { x = obj:getX(), y = obj:getY(), z = obj:getZ(), timer = timerSec, maxTemperature = call(obj, "getMaxTemperature") or 0 }
+    local heat = call(obj, "getMaxTemperature") or 0
+    if modOK(player, st, timerSec, heat) then return end
+    local args = { x = obj:getX(), y = obj:getY(), z = obj:getZ(), timer = timerSec, maxTemperature = heat }
     sendClientCommand(player, "stove", "setOvenParamsAndToggle", args)
 end
 local function switch(player, st, on)

@@ -384,6 +384,7 @@ local function placeAvatar(card, t, x, y, w, h)
                     p:setIsometric(false)
                     p:setAnimSetName(a:GetAnimSetName())
                     p:setCharacter(a)
+                    if ZeD.animalFigure then ZeD.animalFigure(p, a) end   -- (ModSupport/Horse.lua)
                     p._zedAnimal = a
                     return p
                 end)
