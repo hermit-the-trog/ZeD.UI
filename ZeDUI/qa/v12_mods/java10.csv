@@ -1,0 +1,413 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+2200148440,Brita's Weapon Pack,3168546,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+2489148104,'87 TOYOTA Land Cruiser FJ60 [Working/Outdated],1386188,needs nothing,"It has no Build 42 files, so the game does not load it.",,read
+3619862853,ZombieBuddy,1285374,works,"Its Java loads the other mods; its options are in ZeD's Options, and if its Java part is missing its install note opens as a ZeD prompt.",Overrides/Prompts.lua,read
+2441990998,'89 LAND ROVER Defender 110 [Working/Outdated],1226986,needs nothing,"It has no Build 42 files, so the game does not load it.",,read
+2463499011,Grapeseed [B42 Unstable Remake],1218392,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+2837923608,PertsPartyTiles,1168592,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+2879745353,Melos Tiles for Miles Tilepack,1092896,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3809306528,Project Viewpoint,1040975,fixed,"In its 3D view the mouse turned the camera even with ZeD's windows open, as Viewpoint frees the pointer only for the game's windows; now the pointer comes back over any ZeD window and goes back to the camera when the last one closes. Its hill shading shows on ZeD's map. Not established: its inventory key may also open its own first-person inventory screen over ZeD's windows.",ModSupport/Viewpoint.lua; ZeD_MapLayers.lua,sim
+2469388752,'85 Mercedes Benz W123 [Working/Outdated],945270,needs nothing,"It has no Build 42 files, so the game does not load it.",,read
+2443275640,'89 LAND ROVER Defender 90 [Working/Outdated],942303,needs nothing,"It has no Build 42 files, so the game does not load it.",,read
+2852704777,Simon MDs Tiles [B41/B42],825949,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+2516123638,'88 Volkswagen Golf Mk2 [Working/Outdated],774333,needs nothing,"It has no Build 42 files, so the game does not load it.",,read
+2422681177,'90 Lada Niva [Working/Outdated],751155,needs nothing,"It has no Build 42 files, so the game does not load it.",,read
+2522173579,'88 Volkswagen Jetta Mk2 [Working/Outdated],728670,needs nothing,"It has no Build 42 files, so the game does not load it.",,read
+3810302175,6282 3D models for Viewpoint [sour_kisel],701273,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3119788162,42.21 | Every Texture Optimized,680848,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3577903007,Vanilla Foods Expanded,558932,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+2850935956,Boots Expanded 11 for B41 and B42,424789,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3616536783,Tomb's Wardrobe - Alternative,418173,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+2799742455,Improvised Silencers by Maxwell218,415481,needs nothing,"It has no Build 42 files, so the game does not load it.",,read
+3470426196,KATTAJ1 Military Pack [B41/B42MP],415310,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3307376332,[B42MP] Frockin Splendor! Vol.1,386231,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3538353228,Legendary Backpacks,374710,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3409143790,Sapph's Cooking [B42+],349115,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3628736763,Community Tile Pack,345658,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3635394848,[B42MP] Frockin Splendor! Vol.5,342361,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3346506593,Erika's tiles,337275,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3739256725,New Music [42+],328419,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3812612054,Project Viewpoint: Recoil & ADS,316678,works,Its aim down the sights and recoil work in the 3D view; its settings window and options work.,,read
+3812864848,Viewpoint True Ballistics,316115,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3813194971,Viewpoint - Advanced Throwables,308287,works,Throwing in the 3D view; its settings window works.,,read
+3475347500,[B42MP] Frockin Splendor! Vol.4,297089,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3046728955,Drazion's Tilepack,293310,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+2834352171,'08 Mercury Sable,284544,needs nothing,"It has no Build 42 files, so the game does not load it.",,read
+3813908957,Project Viewpoint: True Weathers & Lighting,260572,needs nothing,Weather and light in Viewpoint's 3D view; its settings window is its own.,,read
+2732407704,[ Reworked] Madax Weapon Pack - B42,252628,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3813172420,Project Viewpoint: KK's TREE in 3D （Animated & Seasonal）,231783,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3811256204,Project Viewpoint QOL,221702,works,"Its looting key, inventory actions and hotbar cycling work; its pointer unlock watches the game's windows only, so over ZeD's windows the pointer comes from Viewpoint itself (ZeD's Viewpoint support).",ModSupport/Viewpoint.lua,read
+3736813592,[B42MP] Frockin Stompers!,220846,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3811472160,3d Blood VFX for Viewpoint (experimental),219436,needs nothing,Blood spray and splats in Viewpoint's 3D view; its options work.,,read
+3488617262,More MRE and World Cuisine,199165,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3817413313,Project Viewpoint - Immersive Driving,194805,works,Driving in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3728357493,Haven Fall [B42],188715,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3816442251,Viewpoint: Living Props,182261,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3815931973,Project Viewpoint: KK's Shelves in 3D,170813,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3717576490, [B42.22] FantasyWorkshop 4.0,167676,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3694705423,Oujinjin's Tile Pack B42 Overhaul,164029,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3817294484,Viewpoint - Roofs (WIP),158647,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3386522562,B42简体中文修复,143284,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3798149669,[B42MP] Frockin Splendor! Vol.6,142384,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3813489363,SMB steps,141182,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3645980077,Project Arcade [B42MP],136054,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3815630947,Viewpoint Rolling Hills,133058,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3520263838,"Extranoise's Newburbs Tiles (Official Continuation) (Testing, and updated for stable!)",132313,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3812702301,Viewpoint Advanced Movement,131258,needs nothing,"Prone, lean, vault and the rest of its movement in the 3D view; no window of the game's is touched.",,read
+3818859807,"Project Viewpoint - 3D Doors, Gates & Garages",126023,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3820965001,Viewpoint - Visceral,120318,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3819166046,Project Viewpoint - Isometric No More (Not Needed for Viewpoint 0.1.7+),111311,works,"Its build hints and livestock zone steps in the 3D view work; it is built into Viewpoint 0.1.7, which says to turn it off there.",,read
+3810179295,Project Viewpoint Minimap (PZ3D Minimap) [B42.22.2] [SP/MP],109901,works,"Its minimap and its show and hide key work; the game's side panel it can add a toggle to is hidden under ZeD, where ZeD's belt carries a mod's slide-out.",ZeD_SideButtons.lua,read
+3814994364,Viewpoint Foraging,109072,works,Search pins and arrows in the 3D view; its settings window works.,,read
+3812616893,Viewpoint - Interface,107592,left,"A whole first and third person interface of its own (hotbar, looting, crafting, health): pick that one or ZeD.",none (a whole interface),read
+3580819781,Atlanta,107173,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3237652872,VS3发型拓展hair,107079,needs nothing,"It has no Build 42 files, so the game does not load it.",,read
+3820158673,Viewpoint - 3D RVs [B42.22] [WIP],97227,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3815019204,Project Viewpoint - KI5 Vehicle Parts Fix,96483,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3827957976,Project Real Limbs - Physics Bodies for Zombies Ragdolls and NPCs,94566,works,Its physics bodies for zombies; its settings window and right-click choices work.,,read
+3814178814,Viewpoint Tile Fix - Complete Roofs V1.4,94013,works,A fix for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3813929757,Project Viewpoint: KK's General Mod Map Fix,91186,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3781818628,Dynamic Snow for Vanilla Vehicles [B42 MP],89110,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3486814612,Fort Waterfront B42,86496,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3818359767,3D Helicopter Event (Project Viewpoint),79480,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) and its right-click choices work as they are.,,read
+3815999052,OldPoint - Rotating Overhead Camera [B42 / Viewpoint],78686,works,"Its rotating overhead camera works; its loot highlight hangs on the game's loot window, which ZeD keeps hidden.",,read
+3813723091,Viewpoint 3D Fences and Gates (Beta),73640,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3817555882,Rolling Hills Physics Addon (Project Viewpoint),71881,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3816586790,Immersive Snow - Viewpoint,71741,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3813801053,Blood FX for Viewpoint - Fixes,70192,works,A fix for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3814560827,Viewpoint Fishing,68453,works,Fishing in the 3D view; its own fishing window works.,,read
+3818853354,Viewpoint - Grassier Grass Port,68354,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3397182976,Random Clothing [B41/B42.20],66996,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3815223174,Viewpoint Better Terrain,65594,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3819018807,Viewpoint - Right Click Fix,64971,works,A right click in the 3D view opens the menu of what the pointer is on; ZeD's menu shows it.,Overrides/ContextMenu.lua,read
+3828905319,Shelf Contents 3D (Viewpoint),63260,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3826550325,Viewpoint Vehicle Interiors,61548,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3751364201,New Music - Greatest Hits,58840,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3816856700,Yeah it's water bitch-(more-more-fix-update),55342,works,"A fix for Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices, its own windows and its wheel slices work as they are.",,read
+3412944806,LifeStyle - Acoustic Guitar (B41/B42),53646,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3765079521,New Music - Graves 80's Mixtape,53013,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3765670104,New Music - Graves 90's Mixtape,52480,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3818432217,Immersive Camera Motion : Project Viewpoint Add-on,49227,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3812259313,PZ HD Floors & Terrain,49149,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3821308495,Viewpoint Visual Fixes,48656,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3811645644,Project Viewpoint Parkour,47652,needs nothing,Parkour moves in the 3D view; its options work.,,read
+3813857786,Fletcher: Archery Overhaul,47626,works,"Bows, arrows and the Archery skill; its menus and options work.",,read
+3422418897,[B42.15]Ahu's ToolWeapon Pack,46762,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3811141563,Source Movement for Viewpoint (Bhop),45939,needs nothing,Source-style movement in the 3D view; its options work.,,read
+3765077081,New Music - Graves 70's Mixtape,45443,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3812312558,Construction 1P Viewpoint,45330,works,Building and moving furniture from the 3D view with the game's own actions; its window works.,,read
+3823558761,Viewpoint - Wind Sway + Falling Leaves,45161,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3820609079,[42.21 ONLY] Wall Texture Fix for Viewpoint,45043,works,A fix for Viewpoint's 3D view; its right-click choices and its own windows work as they are.,,read
+3824281294,[Viewpoint] Lowpoly Tree Pack,44831,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3816521966,Viewpoint Placement Fix,44213,works,Furniture turns while placed in the 3D view; placing from ZeD's item menus goes through the game's own steps it wraps.,,read
+3823979843,Ceiling Lights (Viewpoint),42500,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3815544725,Viewpoint Immersive Map,41985,works,"In the 3D view its map key takes the paper map out in the hands, as it wraps the game's map key that ZeD's Map key goes through; out of the 3D view the key opens ZeD's map.",Overrides/WorldMap.lua,read
+3825682908,Railings 3D (Viewpoint),41229,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3816419379,Project Viewpoint Map Mod Furniture - Sprite Edition (works with 6244) [B42.22.2][SP/MP],40895,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3412969115,[B42]舌尖上的中国,39536,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3791429975,肯德基美食扩展(KFCFoodExpansion),37341,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3818700431,Viewpoint's Models Overhaul,35023,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3782173659,[Map] [B42] Nekomata Ridge,34932,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3812659173,Viewpoint - Crop Visibility Fix [B42.22],34895,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3822854313,[DISCONTINUED] Viewpoint x A-LIFE,34153,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3814472954,Surplus & Thrift: The 1993 Wardrobe,34047,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3817135911,Viewpoint - Physics & Collision,33821,works,What it adds plays in Viewpoint's 3D view; its right-click choices and its own windows work as they are.,,read
+3813230118,Viewpoint - Equipment Overlays,33792,works,Gear seen from inside in first person; its menus and settings work.,,read
+3817970320,Project Translate B42.15+ | Mod Translation (Localization),32391,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3333779609,Beauty of zomboid(Remaking for viewpoint),32290,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3835034413,Project Reflections,32280,works,What it adds plays in Viewpoint's 3D view; its right-click choices work as they are.,,read
+3815166404,"|WORK| MvdoxGrass ""grass mods for viewpoint"" Unofficial mods|",31851,works,What it adds is drawn in Viewpoint's 3D view; its own windows work as they are.,,read
+3812559973,Viewpoint Turbo - Light Performance Improvement [B42],31005,works,Speeds up Viewpoint's drawing; its options (in ZeD's Options) work as they are.,,read
+3822754688,Vehicle Handling & Crash Physics (Project Viewpoint),30837,needs nothing,Driving in Viewpoint's 3D view; no window of the game's is touched.,,read
+3824354252,Visible Vehicle Coupling - Viewpoint Addon,30368,needs nothing,Driving in Viewpoint's 3D view; no window of the game's is touched.,,read
+3820462383,Project Viewpoint - Actual Door Rattling,30270,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) and its right-click choices work as they are.,,read
+3672792485,HEF - Helicopter Event Framework,29195,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3819972196,WinterFX,28444,works,"What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
+3832452920,Visible Vehicle Corpses,28205,works,"Driving in Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
+3827959230,Detailed Vanilla Models - Part 3: Food & Drinks,27904,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3828883205,Wall Vines 3D (Viewpoint),27253,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3826176290,Project Viewpoint - Drive-By Shooting,27181,works,Driving in Viewpoint's 3D view; its own windows work as they are.,,read
+3825976597,Detailed Vanilla Models - Part 1: Lights & Bags,25760,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3828755546,Viewpoint's Workstations Overhaul,25738,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3677147974,Zed's Universal Mod Unbork,25508,works,What it adds plays in the game; its options (in ZeD's Options) work as they are.,,read
+3730152356,QWE - Balloons & Plush Charms,25408,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3815531837,Viewpoint Bunker Fix,25211,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3781163661,New Music | Bocchi the Rock!,24826,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3816588758,Death Cam Mod for Project Viewpoint,24366,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3811640626,Project Viewpoint - 3D Tracer Fix,23921,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3818585720,Viewpoint Binoculars,23743,needs nothing,Binoculars and zoom through Viewpoint's camera; its options work.,,read
+3818548144,Redraw (Project viewpoint shaderpack),23336,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3828842183,Viewpoint GPU Fix,23276,works,A fix for Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
+3821241473,Project Viewpoint: Kentucky Nights,21919,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3823978904,Barricades 3D (Viewpoint),21524,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3820972331,"Xanny Arms Extended: ADS, Recoil, Lights & Lasers",21438,works,"Aiming, recoil, lights and lasers for Xanny Arms guns in the 3D view; its settings window and menus work.",,read
+3818656834,Deadwood Shaders - Cinematic Shaders for Viewpoint,19763,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3827484088,Glowsticks 3D for Viewpoint [B42] byDGV,19681,works,What it adds is drawn in Viewpoint's 3D view; its right-click choices work as they are.,,read
+3819322670,Project Viewpoint - Visible Helicopter Events,19490,works,"Driving in Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
+3815014026,Viewpoint Compass,19461,works,"Its compass ribbon in the 3D view works; destinations are picked on the game's map, one button away on ZeD's Map card.",ZeD_GameMap.lua,read
+3820156996,Viewpoint FPS Optimization,19347,works,Speeds up Viewpoint's drawing; its options (in ZeD's Options) and its own windows work as they are.,,read
+3814635273,RVV+Viewpoint (WIP),18655,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3812510377,Project Viewpoint - Fixes,18642,works,A fix for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3824826320,Viewpoint - 3D Military Armory [B42.21] [WIP],18198,works,Its gun racks show the stored guns in the world; its picture for the rack's button shows on ZeD's container strip.,PageButtons.lua,read
+3825705636,Clothes HD,18165,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3821185516,Size Matters,18114,cannot tell,Its Size and shape page should be a tab on ZeD's Character window and its drawing on the Info page a tab of its own; its look sliders in character creation and its guard on the Mods screen were not checked.,ZeD_ModPages.lua,read
+3819976507,Hot Brass for Viewpoint,17187,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3837617201,VLS: Visible Laser Sights - Viewpoint & Isometric,16664,works,"What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
+3835182791,Project Viewpoint - Vanilla Steering,16514,needs nothing,Driving in Viewpoint's 3D view; no window of the game's is touched.,,read
+3821174725,Viewpoint - 3D RV Van,16411,works,"The van's cargo floor and its furniture show as containers on ZeD's World window, from the buttons it adds to the game's loot window.",PageButtons.lua; ExtraContainers.lua,read
+3812518796,Project Viewpoint - Place Items (SUB-MOD),16399,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3812617196,Simple Viewpoint Lock - First & Third Person Only,16038,works,What it adds plays in Viewpoint's 3D view; its right-click choices work as they are.,,read
+3820063546,Viewpoint: Free Aim,15443,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3827710289,Water Physicality - Viewpoint,14921,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3816830877,PZVR,14725,left,"VR for Viewpoint: it moves the game's own HUD, tooltip and minimap into the headset in Java; ZeD's windows are not carried into VR.",none,read
+3846255100,Project Viewpoint\Oldpoint - Wall Thickness [B42] (0 FPS COST),14594,needs nothing,Speeds up Viewpoint's drawing; no window of the game's is touched.,,read
+3814046234,ViewpointFPS+,14428,works,What it adds plays in Viewpoint's 3D view; its own windows work as they are.,,read
+3820421584,Project Viewpoint - Solid Horses,14393,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3812583935,PZ HD Walls ×2,14383,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3386567345,Oujiangjiang Tiles4 B42,14085,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3815950578,Flesh & Blood: The 1993 Bodies,13957,needs nothing,What it adds is drawn in the game; no window of the game's is touched.,,read
+3811987208,Chinook,13854,works,Its flight HUD stands where the dash was and ZeD's dash stays away for it; its seat menu works.,ZeD_DashExtras.lua,read
+3822667831,Viewpoint Audio Sync FIX,13757,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3842220650,Johnson's Weapon Racks - Viewpoint Support,13631,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3818838508,Viewpoint DLSS Frame Generation [B42] [Beta],13370,needs nothing,Speeds up Viewpoint's drawing; no window of the game's is touched.,,read
+3563035377,SpawnSelectImage-ModMaps,13232,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3440897421,Adept's Better Blood,13062,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3771088405,CD: Survivor Breed Pack (15 Dogs) [ALPHA],12986,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3825760974,Viewpoint - 3D Rocks,12969,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3786970737,Exhaustive Power Rework [EPR Fork],12424,works,"Its lines on a generator show at the foot of ZeD's generator card; its pointer shows on ZeD's map and its legend and utility box are on the game's map, one button away.",ZeD_CardWindows.lua; ZeD_MapLayers.lua; ZeD_GameMap.lua,read
+3819316734,Viewpoint Hands: Loot & Inventory [B42] + Controller support,12285,left,Its first-person loot and inventory screens are an inventory of their own: pick that one or ZeD's windows.,none (an inventory of its own),read
+3813112276,Black Hawk,12084,works,Its flight HUD stands where the dash was and ZeD's dash stays away for it; its own seat picture is not on ZeD's seat chooser.,ZeD_DashExtras.lua,read
+3824290776,Grassier Grass (Pixels),11922,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3390311555,all tiles b41,11851,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3814993552,Bullet Holes + (Viewpoint optional),11840,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3842962628,Viewpoint Isometric Plus,11614,needs nothing,Viewpoint's light and effects in the isometric view; no window of the game's is touched.,,read
+3817129409,Viewpoint Stability Fix,11613,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3819505238,Off the Rack: The 1993 Military Gear,11379,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3823984682,Level Furniture (Viewpoint),11274,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3821721515,Hollow Light (Viewpoint shader pack),11107,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3812978679,Viewpoint Extended Support,10436,works,"Its camera and vehicle settings work; its pointer unlock watches the game's inventory pages, so over ZeD's windows the pointer comes from Viewpoint itself (ZeD's Viewpoint support).",ModSupport/Viewpoint.lua,read
+3816819422,Viewpoint DayZ,10297,left,"DayZ's grid inventory, HUD and windows: a whole interface of its own, pick that one or ZeD.",none (a whole interface),read
+3849888641,KINETICS - Parkour (Viewpoint and vanilla compatible),10192,works,A fix for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3585014312,[B42.20]True Music Addon_BanG Dream MyGo&Ave Mujica Music Pack,10173,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3817501459,Viewpoint Texture Fix,9865,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3813889000,Project Viewpoint Marking Beams (PZ3D Marking Beams) [B42.22.2] [SP/MP],9586,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
+3821934230,UH-1 Huey,9582,works,Its flight HUD stands where the dash was and ZeD's dash stays away for it; its seat menu works.,ZeD_DashExtras.lua,read
+3814074009,Viewpoint Precision FIX,9468,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3822122728,Night Vision RABS (Viewpoint),9420,works,Night vision and thermals in the 3D view; its lines on the item tooltip show on ZeD's item card.,ItemTipRows.lua,read
+3827117908,"Viewpoint Doctor: Crashes, Flicker & 3D Packs [B42]",9326,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
+3812048943,3D越肩瞄准 / 3D Shoulder Aim [Project Viewpoint],9251,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3821252123,Emissive Eyes for Viewpoint,9240,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3841245458,Viewpoint: 3D Community Model Pack,9108,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3843340097,Snowbound Winter [B42.22] - Project Viewpoint Support,8991,works,"Snow and blizzards work; its sandbox settings are plain rows on ZeD's sandbox pages, without its paired range layout.",ZeD_MainMenuSandbox.lua,read
+3844771339,Fitted Sheets - Viewpoint 3D Patch (B42),8980,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3828762413,Vehicles HD,8867,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3815721297,A-Life x Viewpoint Compat,8771,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3828488394,Viewpoint Complete Fixes,8695,works,A fix for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3825098116,Viewpoint Eyes: HUD Interface & UI [B42],8663,left,"A whole HUD of its own (bars, held map, wheel, crafting): pick that one or ZeD.",none (a whole HUD),read
+3843942344,Atmospherics (Project Viewpoint),7973,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3844962331,Project Pinpoint: Accuracy & Gunplay Overhaul for Viewpoint,7866,needs nothing,Gunplay and accuracy in the 3D view; its settings window works.,,read
+3821860091,(OBSOLETE) VoidFix - Viewpoint Eye Culling,7857,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3838091936,ViewDoctor | Health Overhaul for Project Zomboid/Viewpoint,7799,works,Its health overhaul window is its own.,,read
+3824199038,View3dfix - Complete Crop Overhaul,7764,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3848393248,Peek,7744,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3847720099,Atmospheric Light & Smoke (Project Viewpoint),7369,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3819562668,Fence Hopper - Project Viewpoint,7286,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3815225881,Viewpoint PZO Eclipse Shader Compatibility,7091,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3814742214,Camera Tweaks for Viewpoint,7061,needs nothing,Camera and body settings for the 3D view; its options work.,,read
+3813008614,Viewpoint Interim HUD,6988,works,"Its small HUD of health, endurance and damage is its own.",,read
+3821900767,Project Viewpoint - Radial Cursor,6903,works,A pointer for the game's wheel menus in the 3D view; ZeD's wheels are the game's.,,read
+3825990309,Companion Dogs 3D Fix [B42],6702,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3825697513,Viewpoint Road Lights [B42],6684,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3838190691,Viewpoint Line of Sight,6520,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3821712511,Viewpoint Uplink,6495,works,A shader look for Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
+3819623420,Zombie Dismemberment x True Ballistics (compat add-on),6456,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3817699144,Vanilla Camera Expanded: Cameras,6430,works,Its cameras take photos in both views; its photo windows and menus are its own.,,read
+3823638665,Shift Your Gear,6383,needs nothing,Driving in Viewpoint's 3D view; no window of the game's is touched.,,read
+3848691055,Build 3d Bases in Project Viewpoint,6367,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3819451599,Gyrocopters,6367,works,Its flight HUD stands where the dash was and ZeD's dash stays away for it.,ZeD_DashExtras.lua,read
+3838486440,Inspect your Weapon,6339,works,"What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
+3824460482,Smart Cursor (Viewpoint) (Outdated),6293,works,Outdated: its pointer unlock watches the game's windows only; over ZeD's windows the pointer comes from Viewpoint itself (ZeD's Viewpoint support).,ModSupport/Viewpoint.lua,read
+3818039291,Steel Sights: Tank Gunner Overhaul + M1 Abrams [B42],6260,works,Its gunner's sight for tanks works; its marks on the game's seat window are not on ZeD's seat chooser.,,read
+3829877829,Viewpoint Advanced Headlights,6249,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) and its wheel slices work as they are.,,read
+3837506742,Viewpoint RTX,5971,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3818857682,Viewpoint Advanced Flashlight(Outdated),5798,works,Outdated flashlight modes for the 3D view; its tooltip lines show on ZeD's item card.,ItemTipRows.lua,read
+3822818373,Viewpoint Perfomance,5691,needs nothing,Speeds up Viewpoint's drawing; no window of the game's is touched.,,read
+3838585015,Physical Doors,5689,works,What it adds is drawn in the game; its options (in ZeD's Options) work as they are.,,read
+3815025536,BALLS (project viewpoint),5609,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3818422092,"Knox Mobile: 19 Phones, Calls, Texts, Camera & GPS | ES, RU, PT, 中文 (B42, Viewpoint, Bandits, VR)",5575,works,Its phones work from their own screens; their battery and signal lines show on ZeD's item card.,ItemTipRows.lua,read
+3826175971,Viewpoint [The Motorious Zone Vehicle Pack Interiors],5528,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3842088739,KJ Hair Physics,5512,works,What it adds plays in the game; its options (in ZeD's Options) and its own windows work as they are.,,read
+3845862269,Fitted Barricades - Viewpoint 3D Patch (B42),5508,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3824138281,Nomadic Living,5454,works,Its bedding and camping work; its moodle shows in ZeD's moodles through Moodle Framework; its VCR step on the game's radio window does not run in ZeD's Radio tab.,ZeD_MoodleFrameworks.lua,read
+3824718209,Animal Hitbox Fix - Viewpoint True Ballistics [B42],5438,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3813771373,Project Viewpoint - Weapon Handling (ABANDONED),5411,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3829214172,Check Yourself [B42] - Continued,5376,works,Its body check from the Health key plays in its own window.,,read
+3814208706,Viewpoint Aim Smoothing,5354,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3812659488,Viewpoint - Papa_Chad Vehicle Compatibility [B42.22],5277,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3814919342,BRITA'S WP FOR VIEWPORT ADS,5190,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3822775022,Car Battery Charger 3D Model (+ Viewpoint patch),5145,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3817276586,Project Viewpoint: Vehicle Top Speed,5058,needs nothing,Driving in Viewpoint's 3D view; no window of the game's is touched.,,read
+3827201530,Whiteout - [Compatibility & Gameplay Patch],4964,works,"A fix for Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
+3841675458,Deep Snow,4864,works,What it adds is drawn in Viewpoint's 3D view; its right-click choices work as they are.,,read
+3818120333,Project Viewpoint Map Mod Furniture - Sprite Edition (works with 6244): Project Russia [B42.22.2][SP/MP],4861,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3812198995,Project Viewpoint - Shovel Graves(SUBMOD),4839,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3812723539,Viewpoint - Butcher Hook 3D Compatibility [B42.21],4751,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3811444257,3d镭射瞄准,4729,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
+3830477223,Viewpoint - Wipers & Wet Glass,4719,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3819801335,KI5 Vehicle Panels Fix [Project Viewpoint],4693,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3813581445,Project Viewpoint - Magnified Optics (ABANDONED),4641,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3827994388,Toxic Zones,4485,works,What it adds plays in Viewpoint's 3D view; its own windows work as they are.,,read
+3820279516,Viewpint Directional Melee,4431,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
+3822607546,Todds mods: Multi purpose item rack Project viewpoint compatibility mod,4421,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3834561718,Viewpoint - Part Paint [Modded Cars Supported],4401,works,Car parts keep their paint; the part's paint line shows on ZeD's item card.,ItemTipRows.lua,read
+3823537384,Viewpoint Clean UI,4389,left,"A clean interface of its own (hotbar, health list, dock): pick that one or ZeD.",none (a whole interface),read
+3812132692,3D枪口后坐力 / 3D Muzzle Recoil [Project Viewpoint],4341,works,"What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
+3814419826,Better Third Person for Viewpoint,4226,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3826458381,Viewpoint Smooth 3D,4205,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3825978464,View Distance Extension for Grassier Grass (Viewpoint),4202,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3825053092,Viewpoint - Render Distance,4188,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3812396995,Viewpoint Threat Detector,4139,works,Its threat warnings are its own.,,read
+3841305030,Incandescent Flashlights 1993 ,4105,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3818586767,Viewpoint Local Splitscreen Add-on,4017,cannot tell,Two players in first person on one screen; ZeD's split screen windows next to its own were not checked.,,read
+3815033432,Silent View(point),3979,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3847281630,Useful Pallets - Project Viewpoint 3D Patch [B42],3973,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3822339643,Project Viewpoint-IrisEyot,3888,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3840702720,CamRecorder & CCTV for Viewpoint,3833,works,Its cameras and CCTV work; its tidy-up of the game's inventory list does not apply to ZeD's lists.,,read
+3816050608,Polaroid Camera & Photo Wall,3805,works,Photos and the photo wall work; a photo's status line shows on ZeD's item card.,ItemTipRows.lua,read
+3812833283,Viewpoint: Director's Cut - Cinematic Cameras & Tank Controls [B42],3788,needs nothing,Fixed camera angles and tank controls; its options work.,,read
+3829002754,Simply Real Water,3699,works,A shader look for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3832914606,Viewpoint Gun FX (BETA),3676,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3836316527,Off the Rack: The 1993 Common Wear,3671,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3826349170,Viewpoint Interface Plus,3644,left,"An add-on for Viewpoint - Interface, a whole interface of its own.",none,read
+3814918750,Viewpoint Fixes (Unofficial),3554,works,A fix for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3818587612,Vandalism,3551,works,Freehand spray painting from its own window.,,read
+3824433732,Viewpoint Far Tree Models,3517,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3844209065,Bandits Vehicles Expansion 42.22 MP ( Project Viewpoint+ ),3474,works,Driving in Viewpoint's 3D view; its right-click choices work as they are.,,read
+3820195046,coldFog Shaders,3434,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3830225957,Better Sound: Voice Range & Spatial Audio for Viewpoint [B42],3416,needs nothing,Voice range and spatial sound; its settings window works.,,read
+3848995453,3D Log Wall (McCoy Estate),3415,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3846314455,Gunfighter 2.0: A Project Viewpoint ADS System,3378,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
+3815612755,Quick Loot PZ - PZ3D & Viewpoint,3348,works,Its quick loot window is its own.,,read
+3821747909,Project Viewpoint FrameGen,3282,needs nothing,Speeds up Viewpoint's drawing; no window of the game's is touched.,,read
+3815739336,Viewpoint Vehicle Tuning Compatibility,3243,left,"It adds a button to Viewpoint - Interface, a whole interface of its own.",none,read
+3825569951,A-Life Voices,3241,works,"What it adds plays in the game; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
+3826157418,Viewpoint Clean UI,3235,left,"A whole interface of its own (inventory, health, skills in one menu): pick that one or ZeD.",none (a whole interface),read
+3820322189,Oz's Street 3D (3D street props),3200,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3811955583,Backrooms Sandbox by Azakaela,3183,cannot tell,"The Backrooms work; its sky settings, which it locks and unlocks on the game's options screen, were not checked on ZeD's Options.",,read
+3815669816,Minecraft Game Shader Pack,3162,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3821216065,Knox Real Terrain,3141,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3815801816,车内顶灯 (Dome Light for viewpoint),3117,works,What it adds is drawn in Viewpoint's 3D view; its own windows work as they are.,,read
+3822953581,Viewpoint Shader Tracers,3102,works,A shader look for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3816312077,Halcyon (Viewpoint shader pack),3098,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3826608236,Cityscape Viewpoint Maps,3055,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3819221828,Mitypoint Shaders - Viewpoint,3050,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3822411039,Viewpoint - Forage 3D,3045,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3812307739,Viewpoint Gael Aim,3034,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3818558537,Viewpoint HUD TPS - Interface de survie en perspective [B42.21],3025,left,A whole HUD of its own for the 3D view: pick that one or ZeD.,none (a whole HUD),read
+3818607519,First-Person Placement (for Viewpoint),3020,works,What it adds plays in Viewpoint's 3D view; its own windows work as they are.,,read
+3813726756,Tactical Strike [SP/MP],2992,works,What it adds plays in Viewpoint's 3D view; its own windows work as they are.,,read
+3816823515,Viewpoint Free Look,2984,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3817695454,Dead Forest 42.20+,2937,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3812195130,Weapon Calibration for Viewpoint 枪械姿态校准,2936,needs nothing,Gun position tuning for the 3D view in its own window.,,read
+3823573829,Worn Lens,2928,works,A shader look for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3816311907,Triage,2862,works,Its self check in first person is its own window.,,read
+3819702412,Project Viewpoint - KI5 Blood Texture Fix,2830,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3820872629,TripFX - Psychedelic Visuals for Viewpoint (N&C's Narcotics),2813,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3844450966,[42.22] MCO - Modern combat overhaul (Vanilla or Viewpoint),2760,needs nothing,Melee footwork and lock-on; its settings window works.,,read
+3816311689,ViewpointChess,2750,works,"What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
+3820467974,Wasteland Shaders (Viewpoint),2702,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3815539888,Quick adds - QOL for  Viewpoint,2637,cannot tell,"A server's small tweaks built on Viewpoint - Interface: its hotbar slot menu, can tooltip and base build step were not checked with ZeD.",,read
+3824314063,Wheel Drive (Viewpoint Compatible),2614,cannot tell,"The wheel, pedals and shifter work; its optional 80s dash is drawn on the game's dashboard, which ZeD replaces, and whether it or ZeD's dash shows was not established.",,read
+3830920925,Far Snow Ground (Viewpoint add-on),2515,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3847501354,KJ Viewpoint - 10 years later,2489,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) and its right-click choices work as they are.,,read
+3834668005,No More Ghost Cars - Vehicle Visibility Fix [B42 | Viewpoint],2425,works,A fix for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3821523334,This Is How Zombies Died - Sniper Cam,2397,works,What it adds plays in the game; its right-click choices and its own windows work as they are.,,read
+3823907732,No Aim Zoom for Viewpoint,2369,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3823639135,Viewpoint Shader Panini,2284,works,A shader look for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3822336435,Zed Time For Blood FX,2270,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3849703124,Fuel Hose 3D (Viewpoint),2251,works,What it adds is drawn in Viewpoint's 3D view; its right-click choices work as they are.,,read
+3845835846,ToFight For (UNNARMED COMBAT),2215,works,What it adds plays in the game; its options (in ZeD's Options) work as they are.,,read
+3823866661,"Viewpoint on Metal (macOS, Apple Silicon)",2198,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3846396703,Viewpoint Zones 3D,2196,needs nothing,Animal and other zones drawn on the 3D ground.,,read
+3835184588,KnoxCom Cable - Real TV!,2109,works,"Its cable channels and their list are on the game's TV window, which a TV in the room opens under ZeD with 3D Working TVs (a mod it needs).",Overrides/RadioWindow.lua,read
+3822785865,Nitro Booster & Gas Thrusters,2083,left,Nitro and thrusters work from its keys; its nitro button on the game's dashboard is not on ZeD's dash.,,read
+3847413912,Drawn to the Light (Viewpoint & OldPoint Compatibility),1994,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3846808958,Container Labels 3D,1982,works,"What it adds is drawn in the game; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
+3829098876,Viewpoint Mouse Wheel Camera Switch,1922,needs nothing,Driving in Viewpoint's 3D view; no window of the game's is touched.,,read
+2766645289,Project Golf,1896,works,"Golf works; its tee marks are on the game's map, one button away on ZeD's Map card.",ZeD_GameMap.lua,read
+3832316945,Viewpoint - Model Selector,1691,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
+3847503398,KJ Every Wall 3D (Viewpoint) (0 FPS COST),1602,needs nothing,Speeds up Viewpoint's drawing; no window of the game's is touched.,,read
+3825785966,Viewpoint Chase Camera + Mode Labels,1584,needs nothing,A chase camera and a label for the camera mode.,,read
+3827358939,Viewpoint Extraction Support,1517,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3825959901,Genome Codex - Resident Evil Watches,1505,works,Its watch faces are its own windows.,,read
+3846363578,M1128 Stryker MGS ,1448,works,Its turret and gun work and ZeD's dash stays away while its own is up; its armor panel on the game's mechanics window is not on ZeD's Mechanics tab.,ZeD_DashExtras.lua,read
+3826617690,Viewpoint: Player Bullet Control,1343,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3838495284,Woodland Trees (for Project Viewpoint),1331,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
+3849001453,Viewpoint - Horse Controls,1303,needs nothing,Smooth horse steering in the 3D view.,,read
+3834478468,Vanilla Camera Expanded: Camcorders,1236,cannot tell,"Camcorders record; a tape plays from the game's TV window, which a TV in the room opens under ZeD only with 3D Working TVs; in ZeD's Radio tab its tapes were not checked.",Overrides/RadioWindow.lua,read
+3828547927,Viewpoint Turrets,1206,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3832084972,Digital View 2000 [Viewpoint | B42 | Beta],1124,works,"What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
+3827396721,Silent Viewpoint Enhanced,1093,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3828314527,Viewpoint - Playable 3D Chess,1012,works,What it adds is drawn in Viewpoint's 3D view; its right-click choices and its own windows work as they are.,,read
+3827871781,Project Viewpoint - Auto View,1005,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3836092501,Vehicle Basic Decal System,987,works,"Driving in the game; its options (in ZeD's Options), its right-click choices, its own windows and its wheel slices work as they are.",,read
+3828762052,Photon Viewpoint Fix,961,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3837589344,Team Compass [B42],928,works,Its compass bar at the top is its own.,,read
+3820807771,Ashes Zone | Chernobyl Exclusion Zone,868,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3848838748,MotoForge,864,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3830127514,ZombReplay (VIEWPOINT),862,works,Recording and replays from its own windows; its button on the game's main menu becomes a row in the desk's Settings menu.,ZeD_MenuItems.lua,read
+3827882563,Check Yourself [B42] (Community Reupload),812,works,Its body check from the Health key plays in its own window.,,read
+3832048016,Viewpoint Combat HUD,792,works,Health bars and damage numbers in the 3D view are its own.,,read
+3829352332,PZVR Real Fishing,787,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) and its wheel slices work as they are.,,read
+3825536271,PZVR Foraging,772,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3827190227,FrostPack: 80 Days of Winter,755,works,Its winter page is a tab on ZeD's Character window and its side button is on ZeD's belt.,ZeD_ModPages.lua; ZeD_SideButtons.lua,read
+3847217178,Viewpoint Interface Classic 0.1.7.0,716,left,"The classic Viewpoint interface, a whole interface of its own: pick that one or ZeD.",none (a whole interface),read
+3828018179,ROPC_Headshot Only,688,works,What it adds plays in Viewpoint's 3D view; its right-click choices work as they are.,,read
+3846682183,PZViewpointOptimizer (v4.2.4 Universal),671,needs nothing,Speeds up Viewpoint's drawing; no window of the game's is touched.,,read
+3845581746,Blizzard Cycle - Winter & Seasonal Weather for Project Viewpoint,662,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) and its right-click choices work as they are.,,read
+3826882498,MH-6 Little Bird,650,works,"It flies; its parts list on the game's mechanics window is not the one ZeD's Mechanics tab shows, where every part is listed.",,read
+3845662747,Viewpoint: Mouse Steering,591,needs nothing,Mouse steering in the 3D view.,,read
+3820563040,Oz's Photon Shaders (Division look),579,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3846422654,Heli Crash Sites,561,works,Crash sites in the world; their marks on the game's map show on ZeD's map or one button away.,ZeD_MapLayers.lua; ZeD_GameMap.lua,read
+3830113693,Viewpoint - Black Outlines Fix [For 0.1.7 NO NEEDED],546,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
+3850612804,Dead County Nights - shader pack for Project Viewpoint [B42],510,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3830356785,[B42] Viewpoint - Fly's Galaxy and Constellations with Stargazing,498,works,What it adds plays in Viewpoint's 3D view; its right-click choices and its own windows work as they are.,,read
+3830031686,Tactical Pace: Adjustable Movement Speed,466,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
+3836586936,Viewpoint TV Screens,457,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
+3839873733,CoXTreePack-Viewpoint,441,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
+3834678212,"Advanced Headlights - High Beams, Bulbs, Spotlight [B42 | Viewpoint]",440,left,High beams and bulbs work from its wheel; the light lamp on ZeD's dash does not turn blue for high beams.,,read
+3826743329,MH-X Silent Hawk,420,works,"It flies; its parts list on the game's mechanics window is not the one ZeD's Mechanics tab shows, where every part is listed.",,read
+3832959803,Viewpoint Nametags,418,needs nothing,Name tags over other players in the 3D view.,,read
+3847837124,ToGrab Anything (ALL EQUIPPED ITEMS VISIBLE),390,needs nothing,What it adds plays in the game; no window of the game's is touched.,,read
+3840500538,Viewpoint Laser Visuals,359,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) and its wheel slices work as they are.,,read
+3842964788,CoXShaders Viewpoint,356,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3845748808,CoXShaders2 - Knox Edition,353,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
+3820626317,Resident Evil Death Cam,345,cannot tell,"Its death camera plays; its red overlay is drawn on the game's death screen, which ZeD draws its own way, and which one shows was not checked.",Overrides/PostDeath.lua,read
+3840622578,Interactions - Walkie Talkies [B42] [Viewpoint],313,left,"Its animated walkie-talkie controls go through the game's radio window, which ZeD's Radio tab replaces.",,read
+3833112553,[B42.22] Panzer Tank Viewpoint Adapter,303,needs nothing,Tank aiming in the 3D view.,,read
+3834416012,Project Golf x A-Life,303,works,What it adds plays in the game; its right-click choices work as they are.,,read
+3835836571,Viewpoint - Target HP [B42.21] [Beta],300,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
+3837960711,Viewpoint PingWheel - Outlast Trials,295,works,Driving in Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
+3849956710,No Shenanigans Aircraft,157,works,Its throttle HUD stands where the dash was and ZeD's dash stays away for it.,ZeD_DashExtras.lua,read
+3848823441,Hit Direction 3D,111,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
+3814486926,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3419411196,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3418366499,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3575320927,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3386961288,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3478788261,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3812984535,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+2959472220,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3820772682,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3816746100,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3719712021,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3822594517,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+2844685624,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3428712661,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3513107552,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3564950449,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3476595954,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3468159865,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3719237374,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3580165578,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
+3488174689,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
