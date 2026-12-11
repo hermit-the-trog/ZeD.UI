@@ -1,0 +1,6 @@
+# ZeDUI/tools/qa/p312_punch.txt (Dec 10 2026, QA): punches 311 and 312, the frame cap off (p312_run.ps1)
+zedqa_prelude.lua | pre | timeout=120
+rt_kit.lua | rtk | timeout=60
+p311_old.lua | pold | timeout=60
+p311_craft.lua | p311 | timeout=900
+p311_probe.lua | p311b | timeout=200
