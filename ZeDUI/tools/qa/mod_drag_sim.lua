@@ -65,7 +65,7 @@ local take = assert(loadstring("local getColumnAtX, handleDrop = ...\n" .. cut(R
     "return ZeD.InventoryRenderer.takeOthers"))
 local cols = nil
 take = take(function() return cols and 1, cols end, function(_, it, src, dest) drops[#drops + 1] = { it[1], src, dest } end)
-local content = { _inventory = "bag", getMouseX = function() return 1 end }
+local content = { _inventory = "bag", getMouseX = function() return 1 end, setCapture = function() end }
 local gun = { getContainer = function() return "rack" end }
 local mine = { getContainer = function() return "bag" end }
 local heard = 0
@@ -94,6 +94,7 @@ ok(own({ w = {} }), "STATION a mod's window is the mod's")
 ok(not own({ w = ISEntityWindow }) and not own({ w = ISEntityTabWindow }) and not own({}), "STATION the game's are ZeD's")
 
 -- MOODLES
+P4MedicalMeister = {}
 ZeD_MoodleLayer = {}
 local M = slurp(Z .. "ZeD_Moodles.lua")
 assert(loadstring(cut(M, "function ZeD_MoodleLayer:_passClick()")))()

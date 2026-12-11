@@ -174,7 +174,8 @@ end
 --- ZeD's own crafts are made from CC.craftContainers.
 function CC.countContainers(playerObj, prefix)
     local CX = ZeD.CraftExtras
-    return prefix == "craft" and CX and CX.containers and CX.containers(playerObj) or CC.craftContainers(playerObj)
+    -- (only with a mod that starts crafts its own way too: ZeD's own start does not reach the mod's)
+    return prefix == "craft" and CX and CX.containers and CX.starts() and CX.containers(playerObj) or CC.craftContainers(playerObj)
 end
 
 --- Vanilla's craft window (ISWidgetHandCraftControl:startHandcraft) moves a recipe's inputs into

@@ -1524,14 +1524,9 @@ function ZeD_DragState:drawGhost(panel)
     if wt then panel:drawText(wt, wx, ty, tc.r, tc.g, tc.b, 0.85, T.fontF3) end
 end
 
--- the game's own drag is cleared only while it is still this one's (another list's, or a mod's, is left alone)
-local function letGo(drag)
-    if drag.items == nil or ISMouseDrag.dragging ~= drag.items then return end
-    ISMouseDrag.dragging, ISMouseDrag.draggingFocus = nil, nil
-end
-
 function ZeD_DragState:cancel()
-    if self.active then letGo(self) end
+    -- the game's own drag is cleared only while it is still this one's (another list's, or a mod's, is left alone)
+    if self.active and ISMouseDrag.dragging == self.items then ISMouseDrag.dragging, ISMouseDrag.draggingFocus = nil, nil end
     self.active     = false
     self.pending    = false
     self.items      = nil
@@ -1547,8 +1542,9 @@ function ZeD_DragState:isTaken() return ISMouseDrag.dragging ~= self.items end
 --- The button is up: what was carried, or an empty list when something else has it
 function ZeD_DragState:complete()
     if not self.active then return nil end
-    local items = self:isTaken() and {} or self.items
-    letGo(self)
+    local taken = self:isTaken()
+    local items = taken and {} or self.items
+    if not taken then ISMouseDrag.dragging, ISMouseDrag.draggingFocus = nil, nil end
     self.active     = false
     self.pending    = false
     self.items      = nil

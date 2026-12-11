@@ -412,7 +412,11 @@ end
 
 function ZeD_MoodleLayer:_place()
     local T = ZeD.T
-    if self._aside then self._aside = nil; self.javaObject:setVisible(true) end   -- (a click passed on, _passClick)
+    if self._aside then   -- (a click passed on, _passClick; the game's column then heard the pointer come and not go)
+        self._aside = nil
+        self.javaObject:setVisible(true)
+        pcall(function() self:vanilla():onMouseMoveOutside(0, 0) end)
+    end
     local mui = self:vanilla()
     local p = self:player()
     local place = M.place()
@@ -930,7 +934,7 @@ end
 -- (a click ZeD has no list for may be a mod's, asking whether the pointer is on the game's column (Medical Meister):
 -- the layer lies over it, so it is out of the way until the next frame's _place)
 function ZeD_MoodleLayer:_passClick()
-    if not self._show then return false end
+    if not self._show or P4MedicalMeister == nil then return false end
     self._aside = true
     self.javaObject:setVisible(false)
     return false

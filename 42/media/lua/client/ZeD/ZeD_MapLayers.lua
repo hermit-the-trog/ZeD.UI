@@ -97,7 +97,10 @@ function L.run(name, mp, win, ...)
     -- what the game's part would change besides the map, put back after
     local inst, inst2, dark = ISWorldMap_instance, ISWorldMap.instance, MapUtils and MapUtils.renderDarkModeOverlay
     if dark then MapUtils.renderDarkModeOverlay = noop end
+    local chat = ISChat and ISChat.chat   -- (on a server the game's render brings the chat to the front)
+    if chat then ISChat.chat = nil end
     local ok, r = pcall(ISWorldMap[name], s, ...)
+    if chat then ISChat.chat = chat end
     if dark then MapUtils.renderDarkModeOverlay = dark end
     ISWorldMap_instance, ISWorldMap.instance = inst, inst2
     if name == "render" then getWorld():setDrawWorld(true) end
