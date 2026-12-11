@@ -3503,11 +3503,11 @@ local function _buildJournalSubContent(win)
     -- a question is up (delete an entry?): its two answers are the only stops (Cancel first; B cancels)
     local JT = ZeD.JournalTab
     if win._journalAsk and JT and JT.askFocusables then return JT.askFocusables(win) end
-    -- KillCount's Player list open: its rows alone (ModSupport/KillCount.lua)
-    local KC = ZeD.KillCount
+    -- KillCount's Player list open: its rows alone (KillFold.lua)
+    local KC = ZeD.KillFold
     if KC and KC.listOpen(win) then return KC.focusables(win) end
     local elements = _buildJournalKillsFocusable(win)
-    -- KillCount's stops in the open fold (the Player box, Include dead characters, each group)
+    -- the open fold's stops (each group; KillCount's Player box and Include dead characters)
     if KC and win._killsExpanded then
         local kcs = KC.focusables(win)
         for i = 1, #kcs do elements[#elements + 1] = kcs[i] end
@@ -5681,7 +5681,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
         local showJournal = effectiveW > 0 and win._drawerMode == "tab" and win._activeTab == "journal"
         -- (KillCount's Player list open: the write box, a child panel, would lie over it)
         local showJournalInput = showJournal and (win._journalSubTab or 1) == 1
-            and not (ZeD.KillCount and ZeD.KillCount.listOpen(win))
+            and not (ZeD.KillFold and ZeD.KillFold.listOpen(win))
             and not win._journalInputOut   -- (scrolled past the log's top or foot: JournalTab)
         win._journalInput:setVisible(showJournalInput)
         win._journalSaveBtn:setVisible(showJournalInput)
@@ -6124,9 +6124,9 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 end
             end
             -- Journal kills expand/collapse (only in Journal sub-tab)
-            -- KillCount's fold (ModSupport/KillCount.lua): its group rows, the Player box and list
+            -- the kills fold (KillFold.lua): its group rows; KillCount's Player box and list
             if win._activeTab == "journal" and not journalAsking and (win._journalSubTab or 1) == 1
-               and ZeD.KillCount and ZeD.KillCount.onClick(win, x, y) then
+               and ZeD.KillFold and ZeD.KillFold.onClick(win, x, y) then
                 return true
             end
             if win._activeTab == "journal" and not journalAsking and (win._journalSubTab or 1) == 1 and win._killsRowH > 0 then

@@ -22,6 +22,7 @@ require "ZeD/CraftingCore"
 require "ZeD/RadioTab"   -- (ZeD.SubTabs, the sub-page tab strip)
 require "ZeD/ZeD_JournalReaders"
 require "ZeD/KillTracker"
+require "ZeD/KillFold"
 require "ZeD/ZeD_AddonAPI"
 
 ZeD = ZeD or {}
@@ -793,13 +794,18 @@ function ZeD.JournalTab.gatherData(playerObj, win)
         journalEntries = md.ZeD_Journal.entries
     end
 
-    -- KillCount on (ModSupport/KillCount.lua): the fold reads the mod's tree, its weapons and car models
+    -- the fold's rows (KillFold.lua): ZeD's own, each group's weapons; with KillCount on
+    -- (ModSupport/KillCount.lua) the mod's tree, its weapons and car models
     -- (only for a window: the death record keeps ZeD's own rows)
     local kc = nil
     local KC = ZeD.KillCount
     if win and KC and KC.on() then
         local ok, v = pcall(KC.view, playerObj, win, zk, totalKills, WEAPON_CAT_ORDER)
         if ok then kc = v else print("[ZeD] KillCount support: " .. tostring(v)) end
+    end
+    if win and not kc and zk and ZeD.KillFold then
+        local ok, v = pcall(ZeD.KillFold.ownView, zk, totalKills, WEAPON_CAT_ORDER)
+        if ok then kc = v end
     end
 
     return {
@@ -1169,9 +1175,9 @@ local function renderJournal(panel, win, x, y, w, h)
     curY = curY + rowH + T.sp.rowGap
 
     if win._killsExpanded and data.kc then
-        -- KillCount on: its groups fold open to their weapons (ModSupport/KillCount.lua)
+        -- each group folds open to its weapons (KillFold.lua; KillCount's tree with that mod on)
         _kcHelpers.help, _kcHelpers.focusOf, _kcHelpers.hoverIn = help, focusOf, hoverIn
-        curY = ZeD.KillCount.drawFold(panel, win, data.kc, x + T.sp.md, curY, drawW - T.sp.md, y, y + h, _kcHelpers)
+        curY = ZeD.KillFold.drawFold(panel, win, data.kc, x + T.sp.md, curY, drawW - T.sp.md, y, y + h, _kcHelpers)
     elseif win._killsExpanded then
         local indent = T.sp.md
         local innerW = drawW - indent
@@ -1358,10 +1364,10 @@ local function renderJournal(panel, win, x, y, w, h)
 
     -- KillCount's Player list, open: last, over the log
     if data.kc and win._killsExpanded then
-        ZeD.KillCount.drawList(panel, win)
+        ZeD.KillFold.drawList(panel, win)
     else
         win._kcZones = nil
-        if ZeD.KillCount then ZeD.KillCount.shutList(win) end
+        if ZeD.KillFold then ZeD.KillFold.shutList(win) end
     end
 
     panel:clearStencilRect()
@@ -1693,7 +1699,7 @@ function ZeD.JournalTab.pageListOpen(win)
     elseif sub == 3 then
         return ZeD.JournalReaders.listOpen(win)
     elseif sub == 1 then
-        return ZeD.KillCount ~= nil and ZeD.KillCount.listOpen(win)
+        return ZeD.KillFold ~= nil and ZeD.KillFold.listOpen(win)
     elseif sub > OWN_PAGES then
         return pageCall(win, "listOpen") and true or false
     end
@@ -1705,7 +1711,7 @@ local function shutPageLists(win)
     local s = win._jrecipeState
     if s then s.catDropdownOpen, s.sortMenuOpen, s.showMenuOpen = false, false, false end
     ZeD.JournalReaders.shutList(win)
-    if ZeD.KillCount then ZeD.KillCount.shutList(win) end
+    if ZeD.KillFold then ZeD.KillFold.shutList(win) end
     -- (every add-on page's own list, not only the open page's)
     for _, def in ipairs(ZeD.JournalTab._pages.list) do
         if def.shutList then ZeD.API.call("journal page " .. def.id .. " shutList", def.shutList, win) end

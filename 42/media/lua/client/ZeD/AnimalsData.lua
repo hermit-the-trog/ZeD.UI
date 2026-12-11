@@ -214,6 +214,42 @@ function AD.getZoneName(animal)
     return (ok and val) or nil
 end
 
+--- Every animal within reach tiles on the character's floor that he can see (in his line of sight), penned or
+-- not, nearest first: { { animal, d2 } }. From the cell's own list of animals, so no squares are walked.
+-- (1.2 extras item 11: what Nearby Animals shows; the Animals tab reads it once a second)
+function AD.nearby(player, reach)
+    local out = {}
+    local cell = getCell and getCell()
+    local ok0, list = pcall(function() return cell and cell:getAnimals() end)
+    if not (player and ok0 and list) then return out end
+    local px, py, pz = player:getX(), player:getY(), math.floor(player:getZ())
+    local pn = player:getPlayerNum()
+    local r2 = reach * reach
+    for i = 0, list:size() - 1 do
+        local a = list:get(i)
+        local ok, d2 = pcall(function()
+            if a:getHealth() <= 0 or math.floor(a:getZ()) ~= pz then return nil end
+            local dx, dy = a:getX() - px, a:getY() - py
+            local d = dx * dx + dy * dy
+            if d > r2 then return nil end
+            local sq = a:getCurrentSquare()
+            if not (sq and sq:isCouldSee(pn)) then return nil end
+            return d
+        end)
+        if ok and d2 then out[#out + 1] = { animal = a, d2 = d2 } end
+    end
+    table.sort(out, function(p, q) return p.d2 < q.d2 end)
+    return out
+end
+
+--- True while petting would do nothing more: it can be petted and the game's pet timer still runs
+-- (IsoAnimal.petTimerDone; the game's right-click Pet shows it only to the debug cheat).
+function AD.petted(animal)
+    if not animal then return false end
+    local ok, v = pcall(function() return animal:canBePet() and not animal:petTimerDone() end)
+    return ok and v == true
+end
+
 function AD.getDaysSurvived(animal)
     if not animal then return 0 end
     local data = animal.getData and animal:getData()

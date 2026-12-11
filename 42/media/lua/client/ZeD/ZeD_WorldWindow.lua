@@ -1149,6 +1149,18 @@ local function _buildAnimalsFocusables(win)
                 }
             end
         end
+        -- Nearby's rows (1.2 extras item 11): A opens the animal's page
+        for _, nz in ipairs(win._animalsNearZones or {}) do
+            elements[#elements + 1] = {
+                x = nz.x, y = nz.y, w = nz.w, h = nz.h,
+                id = "animals:near:" .. tostring(nz.i),
+                animal = nz.animal,
+                onActivate = function(w, el)
+                    if AT.openNear then AT.openNear(w, el.animal) end
+                    w._animalsNavFocusTarget = "breadcrumb"   -- (as a roster row lands)
+                end,
+            }
+        end
         -- Zone summary cards → navigate to zone view.
         if win._animalsZoneCardZones then
             for _, zc in ipairs(win._animalsZoneCardZones) do

@@ -929,6 +929,13 @@ local smartAttach = onSwitch("smartAttach", "UI_ZeD_Settings_SmartAttach", "UI_Z
 ZeD.Settings.smartAttachOption = smartAttach
 ZeD.Settings.smartAttachOn = function() return (smartAttach:getValue() or 1) == 2 end
 
+-- ----- THE MAP FOLLOWS YOU (1.2 extras item 9, Hermit, Dec 11 2026: what Auto Center Map does) -----
+-- While the character walks, ZeD's open map moves with him; a drag still moves it, and it follows from there
+-- (MapsTab.lua's map reads it each frame it draws). Off for a new player. Not an addition: the presets leave it.
+-- Item 1 Off, item 2 On. (Fields only: this file's main chunk is close to Kahlua's 200 locals.)
+ZeD.Settings.mapFollowOption = onSwitch("mapFollow", "UI_ZeD_Settings_MapFollow", "UI_ZeD_Settings_MapFollowTip")
+ZeD.Settings.mapFollowOn = function() return (ZeD.Settings.mapFollowOption:getValue() or 1) == 2 end
+
 -- ----- THE HUD FADES WHEN LEFT ALONE (punch 285, the director, Dec 3 2026) -----
 -- Left alone this long, the watch, the belt, the moodles, the hints, the action bar and the dashboard fade away
 -- (ZeD_HudFade.lua reads this once a frame, the live pick while the options screen is open, so a change applies at
@@ -1020,6 +1027,7 @@ do
         uiSounds = "UI_ZeD_Settings_UiSounds",
         appliances = "UI_ZeD_Settings_Appliances",
         smartAttach = "UI_ZeD_Settings_SmartAttach",   -- (smart attach, the director, Nov 24 2026)
+        mapFollow = "UI_ZeD_Settings_MapFollow",   -- (the map follows you, 1.2 extras item 9)
         hudFade = "UI_ZeD_Settings_HudFade",   -- (the HUD fades when left alone, the director, Dec 3 2026)
         -- (QA B10-1) Style and Map had no entry, so they had no default: Defaults skipped them and the help
         -- band showed no "Default:" for them

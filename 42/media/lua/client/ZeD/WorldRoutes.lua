@@ -368,7 +368,7 @@ local function dist2d(chr, o)
     return math.sqrt(dx * dx + dy * dy)
 end
 
-function WR.animalInReach(chr, animal)
+function WR.animalInReach(chr, animal, reach)
     if not (chr and animal) then return false end
     if AnimalContextMenu and AnimalContextMenu.cheat then return true end
     local ok, inReach = pcall(function()
@@ -382,7 +382,7 @@ function WR.animalInReach(chr, animal)
         if veh then return dist2d(chr, veh) <= WR.ANIMAL_REACH_IN end
         if animal:isHeld() then return true end
         if not animal:isExistInTheWorld() then return false end
-        local maxD = (ISAnimalUI and type(ISAnimalUI.maxDist) == "number") and ISAnimalUI.maxDist or WR.ANIMAL_REACH
+        local maxD = reach or ((ISAnimalUI and type(ISAnimalUI.maxDist) == "number") and ISAnimalUI.maxDist or WR.ANIMAL_REACH)
         return dist2d(chr, animal) <= maxD
     end)
     return ok and inReach == true
@@ -403,7 +403,7 @@ function WR.animalLeft(win, animal)
         win._zedAnimalReach = nil   -- the player moved on to another animal in ZeD's own views: no reach
         return false
     end
-    if WR.animalInReach(r.chr, animal) then return false end
+    if WR.animalInReach(r.chr, animal, r.reach) then return false end   -- (reach: the Animals tab's Nearby, 10 tiles)
     win._zedAnimalReach = nil
     return true
 end
