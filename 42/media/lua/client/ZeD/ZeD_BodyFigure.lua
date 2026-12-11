@@ -1151,7 +1151,8 @@ end
 -- stencil rect so it clips properly with scroll.
 -- ============================================================================
 
-function ZeD_BodyFigure:drawAt(panel, px, py, pw, ph)
+-- placeOnly: the figure takes its place (for the pointer and the stops) and draws nothing: scrolled out of view.
+function ZeD_BodyFigure:drawAt(panel, px, py, pw, ph, placeOnly)
     if not self.texturesLoaded then
         self:loadTextures()
     end
@@ -1167,6 +1168,7 @@ function ZeD_BodyFigure:drawAt(panel, px, py, pw, ph)
     self._drawAtS = s
     self._drawAtX = xOff
     self._drawAtY = yOff
+    if placeOnly then return end
 
     -- 1. the height ruler and the body's outline, in the theme's colour
     local bg = self:_background()

@@ -798,24 +798,78 @@ local function segCells(n, gap, w)
     return cells
 end
 
--- m gaps gap wide, cellW apart, the first at gx, in colour c (the well's): one draw from the line texture
--- seg.png (its row for this cell width and gap: gap lit, cellW clear, repeated, at 1:1 across and
--- stretched down, nearest filtering: the gaps' own pixels, tinted), where the panel's rects are the plain
+-- The framed strip's evenly spread cells (drawSegBar) for n cells in an inside w wide with gap between them, from the
+-- inside's left: cellW a cell's width, widths each cell's, ends each cell's right edge, runs the gaps as runs the same
+-- distance apart (by how many gaps show, made when first asked for: segRuns). Kept by n, gap and w, as segCells (tab
+-- speed, Dec 10 2026: a tab's bars worked the same sums out again every frame).
+local _geo, _geoN = {}, 0
+local function segGeo(n, gap, w)
+    local byN = _geo[n]
+    local byG = byN and byN[gap]
+    local g = byG and byG[w]
+    if g then return g end
+    g = { cellW = math.floor((w - (n - 1) * gap) / n), widths = {}, ends = {}, runs = {} }
+    local cellW = g.cellW
+    local pitch = cellW + gap
+    local r = w - (n * cellW + (n - 1) * gap)         -- (spare pixels, fewer than n)
+    local wa = math.ceil(r / 2)                        -- (the first wa cells and the last r - wa a pixel wider)
+    local wbFrom = n - (r - wa)                        -- (cells past this one are wide at the far end)
+    g.wa, g.wbFrom, g.pitch = wa, wbFrom, pitch
+    for i = 1, n do
+        local j = i - 1
+        local cw = cellW + (((i <= wa) or (i > wbFrom)) and 1 or 0)
+        g.widths[i] = cw
+        g.ends[i] = j * pitch + math.min(j, wa) + math.max(0, j - wbFrom) + cw
+    end
+    if _geoN >= SEG_KEEP then _geo, _geoN = {}, 0 end
+    _geoN = _geoN + 1
+    if w == w then
+        byN = _geo[n] or {}; _geo[n] = byN
+        byG = byN[gap] or {}; byN[gap] = byG
+        byG[w] = g
+    end
+    return g
+end
+-- the first `gaps` gaps as a flat list, three numbers a run: its first gap's place from the inside's left, how many
+-- gaps, and the cells' width between them (the gap after cell i sits at the cell's right edge)
+local function segRuns(g, gaps)
+    local out = g.runs[gaps]
+    if out then return out end
+    out = {}
+    local widths = g.widths
+    local i = 1
+    while i <= gaps do
+        local cw = (i < gaps) and widths[i + 1] or g.cellW
+        local m = 1
+        while i + m <= gaps and widths[i + m] == cw do m = m + 1 end
+        local n = #out
+        out[n + 1], out[n + 2], out[n + 3] = g.ends[i], m, cw
+        i = i + m
+    end
+    g.runs[gaps] = out
+    return out
+end
+
+-- The gaps drawn over the cells in colour c (the well's), a run at a time (segRuns), x the inside's left: one draw a
+-- run from the line texture seg.png (its row for this cell width and gap: gap lit, cellW clear, repeated, at 1:1
+-- across and stretched down, nearest filtering: the gaps' own pixels, tinted), where the panel's rects are the plain
 -- ones (ZeD.Atoms.lineJo, AtomExtensions); else one rect a gap.
 local SEG_MAX_CELL, SEG_MAX_GAP, SEG_LEN = 64, 4, 1024
-local function segGaps(panel, gx, y, m, cellW, gap, h, c)
-    if m <= 0 then return end
-    local spanW = (m - 1) * (cellW + gap) + gap
+local function segGaps(panel, x, y, runs, gap, h, c)
     local A = ZeD.Atoms
-    local jo = A.lineJo and cellW <= SEG_MAX_CELL and gap <= SEG_MAX_GAP and gap == math.floor(gap)
-               and spanW <= SEG_LEN and A.lineJo(panel)
+    local jo = A.lineJo and gap <= SEG_MAX_GAP and gap == math.floor(gap) and A.lineJo(panel)
     local tex = jo and A.lineTex("seg")
-    if tex then
-        jo:DrawSubTextureRGBA(tex, 0, (gap - 1) * SEG_MAX_CELL + cellW - 1, spanW, 1, gx, y, spanW, h, c.r, c.g, c.b, 1)
-        return
+    local r, g, b = c.r, c.g, c.b
+    for i = 1, #runs, 3 do
+        local gx, m, cellW = x + runs[i], runs[i + 1], runs[i + 2]
+        local pitch = cellW + gap
+        local spanW = (m - 1) * pitch + gap
+        if tex and cellW <= SEG_MAX_CELL and spanW <= SEG_LEN then
+            jo:DrawSubTextureRGBA(tex, 0, (gap - 1) * SEG_MAX_CELL + cellW - 1, spanW, 1, gx, y, spanW, h, r, g, b, 1)
+        else
+            for j = 0, m - 1 do panel:drawRect(gx + j * pitch, y, gap, h, 1, r, g, b) end
+        end
     end
-    local pitch = cellW + gap
-    for i = 0, m - 1 do panel:drawRect(gx + i * pitch, y, gap, h, 1, c.r, c.g, c.b) end
 end
 
 function ZeD.Atoms.drawSegBar(panel, x, y, w, h, n, k, onColor, offColor, gap, opts)
@@ -840,35 +894,28 @@ function ZeD.Atoms.drawSegBar(panel, x, y, w, h, n, k, onColor, offColor, gap, o
         -- the spare pixels go one a cell to the cells nearest the two ends, as many at each end as they go, so the
         -- cells meet the frame at both ends. At most seven draws a bar: the frame, the lit cells as one rect, the
         -- dark cells (or the well) as one, then the gaps in the well's colour, a run per stretch of equal cells (segGaps).
-        local cellW = math.floor((w - (n - 1) * gap) / n)
-        if cellW >= 1 then
-            local pitch = cellW + gap
-            local r = w - (n * cellW + (n - 1) * gap)        -- (spare pixels, fewer than n)
-            local wa = math.ceil(r / 2)                       -- (the first wa cells and the last r - wa a pixel wider)
-            local wbFrom = n - (r - wa)                       -- (cells past this one are wide at the far end)
-            local function left(i) local j = i - 1; return x + j * pitch + math.min(j, wa) + math.max(0, j - wbFrom) end
-            local function width(i) return cellW + (((i <= wa) or (i > wbFrom)) and 1 or 0) end
-            local litEnd = (k >= n) and (x + w) or (left(k) + width(k))   -- (the k-th cell's right edge)
+        local geo = segGeo(n, gap, w)
+        if geo.cellW >= 1 then
+            -- (the k-th cell's right edge)
+            local litEnd = x + w
+            if k > 0 and k < n then
+                local e = geo.ends[k]
+                if not e then   -- (a share of a cell: none of the bars asks for one)
+                    local j = k - 1
+                    e = j * geo.pitch + math.min(j, geo.wa) + math.max(0, j - geo.wbFrom)
+                        + geo.cellW + (((k <= geo.wa) or (k > geo.wbFrom)) and 1 or 0)
+                end
+                litEnd = x + e
+            end
             if k > 0 then panel:drawRect(x, y, litEnd - x, h, 1, onColor.r, onColor.g, onColor.b) end
-            local rest = offColor or bg
             if k < n then
+                local rest = offColor or bg
                 local from = (k > 0) and litEnd or x
                 panel:drawRect(from, y, x + w - from, h, 1, rest.r, rest.g, rest.b)
             end
             -- (with no dark colour the cells past the lit ones are the well already: only the lit ones' gaps)
             local gaps = offColor and (n - 1) or math.max(0, k - 1)
-            if gap > 0 and gaps > 0 then
-                -- the gap after cell i sits at left(i) + width(i); runs of gaps the same distance apart, one draw a run
-                local i = 1
-                while i <= gaps do
-                    local gx = left(i) + width(i)
-                    local cw = (i < gaps) and width(i + 1) or cellW
-                    local m = 1
-                    while i + m <= gaps and width(i + m) == cw do m = m + 1 end
-                    segGaps(panel, gx, y, m, cw, gap, h, bg)
-                    i = i + m
-                end
-            end
+            if gap > 0 and gaps > 0 then segGaps(panel, x, y, segRuns(geo, gaps), gap, h, bg) end
             return fh
         end
         panel:drawRect(x, y, w, h, 1, bg.r, bg.g, bg.b)

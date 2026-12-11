@@ -682,6 +682,51 @@ for _, base in ipairs({ { "skills", "Skills" }, { "thermal", "Thermal" }, { "ide
                         variant = true, frame = windowColours }
 end
 
+-- The tabs at the height a window opens at (about 420 units less its bars), the scroll walked from top to bottom and
+-- back: most of a tab is out of view there, so what it draws out of view counts (Dec 10 2026, tab speed)
+local SHORT_H = 650
+local function walkScroll(Z, f, st, win)
+    local sc = win._thisScroll
+    if sc and f > 20 then sc.scrollPos = math.abs(((f - 20) % 40) - 20) / 20 end
+end
+for _, base in ipairs({ { "skills", "Skills" }, { "thermal", "Thermal" }, { "identity", "Identity" }, { "equip", "Equip list" },
+                        { "equip", "Equip doll" } }) do
+    local src
+    for _, t in ipairs(TABS) do if t.name == base[2] then src = t end end
+    local key = "_" .. base[1] .. "Scroll"
+    local function aim(Z, win) win._thisScroll = win[key] end
+    TABS[#TABS + 1] = { id = src.id, name = base[2] .. ", short card", fn = src.fn, view = src.view, H = SHORT_H, setup = aim }
+    TABS[#TABS + 1] = { id = src.id, name = base[2] .. ", short card, scrolling", fn = src.fn, view = src.view, H = SHORT_H,
+                        setup = aim, variant = true, frame = walkScroll }
+end
+
+-- What a frame drew wholly out of the view it set (above or under its stencil) shows nothing, and a tab may leave it
+-- undrawn: dropped from the frame's draws before two frames are compared. (The words are 16 px tall here.)
+local function inView(world)
+    local clip, frame, cmds = nil, {}, {}
+    local j, lastOut = 0, false
+    for _, c in ipairs(world.cmds) do
+        local k = c[1]
+        local line
+        if k ~= "bar" then j = j + 1; line = world.frame[j] end
+        local y, h = nil, nil
+        if k == "setStencilRect" then clip = { c[4], c[4] + c[6] }
+        elseif k == "clearStencilRect" then clip = nil
+        elseif k == "drawRect" or k == "drawRectBorder" or k == "bar" then y, h = c[4], c[6]
+        elseif k == "drawText" or k == "drawTextRight" or k == "drawTextCentre" or k == "drawTextZoomed" then y, h = c[5], 16
+        elseif k == "drawTextureScaled" or k == "drawTextureScaledAspect" then y, h = c[5], c[7]
+        elseif k == "jo:DrawSubTextureRGBA" then y, h = c[9], c[11] end
+        local gone = clip and type(y) == "number" and type(h) == "number" and (y + h <= clip[1] or y >= clip[2])
+        -- (the body figure's parts go with its whole-canvas pictures, drawn just before them)
+        if k == "drawTextureScaled" then lastOut = gone elseif k == "drawTextureScaledUniform" then gone = clip and lastOut end
+        if not gone then
+            if line then frame[#frame + 1] = line end
+            cmds[#cmds + 1] = c
+        end
+    end
+    world.frame, world.cmds = frame, cmds
+end
+
 -- Calls n deep (not tail calls) with room for locals at each: this Lua's full collect shrinks the stack and
 -- its call list, and a frame that grew them back counted it as memory the tab allocates (a deeper call
 -- chain, more "memory"). They are grown back before the frame is measured. (Kahlua has no such count.)
@@ -707,7 +752,7 @@ local function runTab(world, tab, frames, pointer, mode, profile)
     local panel = newPanel(world)
     Z.LeanDraw = { drawRect = panel.drawRect }   -- (its rects are the plain ones: ZeD.Atoms.lineJo draws from the line textures)
     local render = tab.fn(Z)
-    local W, H = tab.W or 840, 1500   -- (the full card at 4K 1.75x: 480 units)
+    local W, H = tab.W or 840, tab.H or 1500   -- (the full card at 4K 1.75x: 480 units)
     if tab.setup then tab.setup(Z, win) end
     local frameState = {}
     world.figL = nil   -- (this tab's figure frame, once it has drawn one: see the pointer below)
@@ -737,17 +782,17 @@ local function runTab(world, tab, frames, pointer, mode, profile)
     end
     for f = 1, frames do
         clock.ms = clock.ms + 16
-        if tab.frame then tab.frame(Z, f, frameState) end
+        if tab.frame then tab.frame(Z, f, frameState, win) end
         if pointer then
             -- (down the card in small steps, in turn over the left and right columns' bars, the names, the figure)
             local XS = { 365, 395, 785, 805, 520, 150, 300, 700 }
-            local px, py = XS[(f % #XS) + 1], 40 + (f * 11) % 1460
+            local px, py = XS[(f % #XS) + 1], 40 + (f * 11) % ((tab.H or 1500) - 40)   -- (inside the card)
             -- The path is laid out on the figure's 272-row canvas. The figure stands on the canvas's floor, so rows
             -- cut from (or added to) the canvas's top move the figure and everything under the frame up (or down)
             -- by d; the pointer moves with them, or the old and the new layout would be pointed at different rows
             -- and their memory a frame would differ for that alone. The text beside the frame stays put down to
             -- the old frame's bottom. (The frame comes from the frame before: the layout is the same every frame.)
-            local L = world.figL
+            local L = not tab.H and world.figL   -- (the short cards leave an out of view figure undrawn)
             if L and L.zoom and L.figH then
                 local d = L.figH - L.zoom * PATH_CANVAS_H
                 local leftOfText = px < L.frameX + L.frameW
@@ -774,6 +819,7 @@ local function runTab(world, tab, frames, pointer, mode, profile)
             break
         end
         if f > 20 then out.alloc = out.alloc + (m1 - m0) end
+        if mode == "log" then inView(world) end
         out.frames[f] = table.concat(world.frame, "\n")
         out.helps[f] = table.concat(world.helps, "\n")
         if mode == "log" then out.cmds[f] = world.cmds end

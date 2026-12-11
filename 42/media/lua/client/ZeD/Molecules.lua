@@ -2233,9 +2233,10 @@ function ZeD.Molecules.drawStatBarRow(panel, x, y, w, value, label, fillRatio, f
     local A = ZeD.Atoms
     local valFont = T.fontF3
     local lblFont = T.fontF2
-    local valH = ZeD.TM:getFontHeight(valFont)
-    local lblH = ZeD.TM:getFontHeight(lblFont)
-    local rowH = math.max(valH, lblH) + T.px(8)
+    local tm, px = ZeD.TM, T.px
+    local valH = tm:getFontHeight(valFont)
+    local lblH = tm:getFontHeight(lblFont)
+    local rowH = math.max(valH, lblH) + px(8)
 
     fillRatio = math.max(0, math.min(1, fillRatio or 0))
 
@@ -2255,8 +2256,8 @@ function ZeD.Molecules.drawStatBarRow(panel, x, y, w, value, label, fillRatio, f
     -- 2. Value badge, in the chrome's data voice
     local vc = valueColor or T.toneNorm
     local bg = T.surf3
-    local valW = ZeD.TM:MeasureStringX(valFont, value)
-    local badgeW = valW + T.px(10)
+    local valW = tm:MeasureStringX(valFont, value)
+    local badgeW = valW + px(10)
     if not flat then panel:drawRect(x, y, badgeW, rowH, T.badgeBgA, bg.r, bg.g, bg.b) end
     local valX = x + math.floor((badgeW - valW) / 2)
     local textY = y + math.floor((rowH - valH) / 2)

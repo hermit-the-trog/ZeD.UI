@@ -428,10 +428,17 @@ local SEP, NILA = string.char(1), string.char(2)
 local trm, trmN, trmGen, trmOn = {}, 0, nil, nil
 --- the text for key in the player's language, %1..%4 filled from the arguments; the English
 --- registered with ZeD.trDefault when the files lack the key, and failing that the key itself
-function ZeD.tr(key, ...)
+function ZeD.tr(key, a1, a2, a3, a4)
+    -- (the plain phrase already kept, the usual ask, first: the checks below, inline; a tab asks for a hundred a frame)
+    if a1 == nil and a2 == nil and a3 == nil and a4 == nil then
+        local now = ZeD._nowMs
+        if now and now < st.nextRead and trmGen == ZeD._trGen and trmOn == st.on and trmN < TRM_MAX then
+            local hit = key ~= nil and trm[key]
+            if hit then return hit end
+        end
+    end
     if key == nil then return "" end
     if type(key) ~= "string" then key = tostring(key) end
-    local a1, a2, a3, a4 = ...
     -- (argText inline: the windows ask for hundreds of phrases a frame)
     if type(a1) == "number" then a1 = tostring(a1) end
     if type(a2) == "number" then a2 = tostring(a2) end

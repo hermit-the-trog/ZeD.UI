@@ -318,11 +318,23 @@ local function invStandIn(p)
         if not list then list = {}; walkItems(real, function(it) list[#list + 1] = it; return false end) end
         return list
     end
+    -- (each test's answer is kept for the read: the menu asks the same few tests once per style, and the things carried
+    -- do not change under it. Every style over every thing was the frame that hitched: tab speed, Dec 10 2026)
+    local found = {}
+    local function first(test)
+        local v = found[test]
+        if v == nil then
+            v = false
+            for _, it in ipairs(all()) do if test(it) then v = it; break end end
+            found[test] = v
+        end
+        return v
+    end
     local inv = {
-        containsEvalRecurse = function(_, test) for _, it in ipairs(all()) do if test(it) then return true end end return false end,
-        getFirstEvalRecurse = function(_, test) for _, it in ipairs(all()) do if test(it) then return it end end return nil end,
-        containsEval = function(_, test) for _, it in ipairs(all()) do if test(it) then return true end end return false end,
-        getFirstEval = function(_, test) for _, it in ipairs(all()) do if test(it) then return it end end return nil end,
+        containsEvalRecurse = function(_, test) return first(test) ~= false end,
+        getFirstEvalRecurse = function(_, test) return first(test) or nil end,
+        containsEval = function(_, test) return first(test) ~= false end,
+        getFirstEval = function(_, test) return first(test) or nil end,
     }
     return setmetatable(inv, { __index = forwarder(real) })
 end
@@ -565,7 +577,10 @@ local function outRows(p, part, rows)
                 list[#list + 1] = hs
             end
         end
-        table.sort(list, function(a, b) return hairWord(a:getName()) < hairWord(b:getName()) end)
+        -- (each style's word is looked up once, not at every comparison)
+        local word = {}
+        for _, hs in ipairs(list) do word[hs] = hairWord(hs:getName()) end
+        table.sort(list, function(a, b) return word[a] < word[b] end)
         for _, hs in ipairs(list) do
             local n, lv = hs:getName(), hs:getLevel()
             local short = lv > curLevel or curLevel == 0
@@ -606,16 +621,40 @@ local function state(win)
     return st
 end
 
+-- What the game's hair and beard menus go by, in one string: while it holds, a read of them would give the same rows
+-- (who, the sex, the hair and beard now, which tools are carried, the words). nil with a hair mod on (its own rules).
+local function readKey(st, p)
+    local ep = ZeD.Text.wordsEpoch()
+    if not ep or HB.spongieOn() or HB.picturesMod() then return nil end
+    local hv, tl = p:getHumanVisual(), st.tools
+    return tostring(ep) .. "|" .. tostring(st.female) .. "|" .. tostring(hv:getHairModel()) .. "|" .. (st.female and "" or tostring(hv:getBeardModel()))
+        .. "|" .. tostring(p:getVisual():getNonAttachedHair()) .. "|" .. tostring(tl.razor ~= nil) .. tostring(tl.scissors ~= nil)
+        .. tostring(tl.gel ~= nil) .. tostring(tl.spray ~= nil) .. tostring(tl.hairdo ~= nil)
+end
+
+-- Reading the menus is the section's one heavy frame (every style sorted and looked up), so a read whose answer cannot
+-- have changed keeps the last one's rows; every fourth is made all the same. (tab speed, Dec 10 2026)
+local READ_KEEP = 3
 local function refresh(win, st, p, force)
     st.tick = (st.tick or 0) + 1
     if not force and st.tick < REFRESH_FRAMES and st.player == p then return end
     st.tick = 0
+    local samePlayer = st.player == p
     st.player = p
     st.female = p:isFemale()
     st.tools = tools(p)
-    local hr, hp = buildRows(win, p, "hair")
-    local br, bp = {}, {}
-    if not st.female then br, bp = buildRows(win, p, "beard") end
+    local rk = readKey(st, p)
+    local kept = (not force and samePlayer and rk ~= nil and rk == st.readKey and (st.readKept or 0) < READ_KEEP) and st.byPart or nil
+    local hr, hp, br, bp
+    if kept then
+        st.readKept = (st.readKept or 0) + 1
+        hr, hp, br, bp = kept.hair.rows, kept.hair.pics, kept.beard.rows, kept.beard.pics
+    else
+        st.readKept, st.readKey = 0, rk
+        hr, hp = buildRows(win, p, "hair")
+        br, bp = {}, {}
+        if not st.female then br, bp = buildRows(win, p, "beard") end
+    end
     local mr = {}
     local okM, rowsM = pcall(ZeD.MakeUp.rows, p, st.mkPrefer)
     if okM then mr = rowsM else ZeD.logOnce("makeup rows", rowsM) end
@@ -624,8 +663,9 @@ local function refresh(win, st, p, force)
     st.counts = { hair = #hr, beard = #br, makeup = #mr }
     st.byPart = { hair = { rows = hr, pics = hp }, beard = { rows = br, pics = bp }, makeup = { rows = mr, pics = {} } }
     local cur = st.byPart[st.part]
+    local sameRows = kept ~= nil and st.rows == cur.rows and st.part ~= "makeup" and st.outPart == st.part
     st.rows, st.pics = cur.rows, cur.pics
-    st.out = outRows(p, st.part, st.rows)
+    if not sameRows then st.out, st.outPart = outRows(p, st.part, st.rows), st.part end
     -- a picked row that is gone (the hair changed) is let go
     if st.sel then
         local keep = false
@@ -649,7 +689,7 @@ function HB.setPart(win, part)
     st.part, st.sel = part, nil
     if st.byPart then
         st.rows, st.pics = st.byPart[part].rows, st.byPart[part].pics
-        if st.player then st.out = outRows(st.player, part, st.rows) end
+        if st.player then st.out, st.outPart = outRows(st.player, part, st.rows), part end
     end
 end
 
@@ -1193,6 +1233,14 @@ function HB.layout(win, w)
     if not p then return L end
     refresh(win, st, p)
     watchBusy(win, st, p)
+    -- (the last layout while what it was made from holds: the rows, the part, the fold, the width, the words and the
+    -- theme. It was made again every frame, a table a row and the buttons' words measured: tab speed, Dec 10 2026)
+    local ep, set = ZeD.Text.wordsEpoch(), DS.setting()
+    local o = st.L
+    if ep and o and o.k_ep == ep and o.k_T == T and o.k_w == w and o.k_rows == st.rows and o.k_out == st.out and o.k_part == st.part
+        and o.k_set == set and o.k_open == DS.isOpen(moreKey(st)) and o.k_female == st.female and o.k_pics == st.pics then
+        return o
+    end
     local pad = T.sp.sm
     local cw = w - pad * 2
     local x, y = pad, T.px(12)
@@ -1294,6 +1342,8 @@ function HB.layout(win, w)
         y = y + nh
     end
     L.h = y + T.sp.sm
+    L.k_ep, L.k_T, L.k_w, L.k_rows, L.k_out, L.k_part = ep, T, w, st.rows, st.out, st.part
+    L.k_set, L.k_open, L.k_female, L.k_pics = set, DS.isOpen(moreKey(st)), st.female, st.pics
     st.L = L
     return L
 end
@@ -1606,10 +1656,14 @@ function HB.draw(panel, win, L, x, top, w, viewY, viewH)
         local ix = it.x + x
         local vis = y + (it.h or T.px(30)) >= viewY and y <= viewY + viewH
         local item = it
-        if ix ~= it.x then
-            item = {}
-            for k, v in pairs(it) do item[k] = v end
-            item.x = ix
+        if vis and ix ~= it.x then
+            item = it.at   -- (the piece moved to this x: kept on it, the layout being kept too)
+            if not item or item.x ~= ix then
+                item = {}
+                for k, v in pairs(it) do item[k] = v end
+                item.x, item.at = ix, nil
+                it.at = item
+            end
         end
         local k = it.kind
         -- Cut's laid-out rect, in view or not (the controller's stop is this rect: HB.focusables)
