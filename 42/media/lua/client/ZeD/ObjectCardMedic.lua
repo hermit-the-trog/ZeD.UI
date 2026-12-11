@@ -358,9 +358,13 @@ function def.body(card, x, y, w, t, doctor)
     -- figure, as the Health tab's column lists them, so no one scrolls past the figure to reach a treatment. The
     -- column grows down with the card and scrolls with it. A figure part in hand takes the summary's place; an injury
     -- row in hand does not, as the row already shows its part and a column that changed height under the pointer
-    -- would slide the rows it points at (the director, Nov 26 2026)
+    -- would slide the rows it points at (the director, Nov 26 2026). Nor does a hurt part of the figure: its wounds
+    -- are in the list right below, so they read twice (312, QA)
     if L.two then
-        if active and onFig and d.partHealth[active] then
+        local conds = active and d.condsByFigureName and d.condsByFigureName[active]
+        local listed = conds and #conds > 0
+            and not (d.extraByFigureName and d.extraByFigureName[active])
+        if active and onFig and d.partHealth[active] and not listed then
             bottom = ZeD.HealthTab._renderDetailView(card, t.fakeWin, d, active, rx, ry, rw)
         else
             bottom = summary(card, t, rx, ry, rw)

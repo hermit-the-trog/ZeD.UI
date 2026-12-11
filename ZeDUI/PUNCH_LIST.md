@@ -5402,3 +5402,4 @@ items marked "confirmed" in the code. "Check in game" means the code reads that 
     - Crafting and Building: a slot that takes rag, twine or rope is named for what is in reach (Rope, not Rag) and, with whole things like rope, asks for the whole amount (12/4, not 12/1), as the game does. `CraftingCore.lua` slotNeed; cb_craft_fixes_sim.
     - Washer: on house water the tub is dry but while a wash runs; the water meter still reads. `ObjectCardLaundry.lua`; oc_laundry_sim.
     - Left as they are: the furniture label (ZeD's, put beside the tile on purpose) and the doll at the default height (it scrolls by design since Oct 30). Both are Hermit's to call.
+    - Medical check: pointing at a hurt part of another player's figure listed its wounds twice; the summary stays there now, as the list below names the part. `ObjectCardMedic.lua`.
