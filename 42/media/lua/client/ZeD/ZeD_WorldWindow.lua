@@ -6466,6 +6466,11 @@ function ZeD_WorldWindow.toggle(playerNum)
 
         local item = zid
         if type(item) == "string" then return true end  -- not an item
+        -- a mod's own click on a row (Alt and a click: ModSupport/StowInHands.lua)
+        if ZeD.InventoryRenderer.rowClick(self, item, false) then
+            self._deferredSelect = nil
+            return true
+        end
         -- double-click: vanilla's quick use (InventoryRenderer.doubleClick)
         -- (Shift too, as the game: Shift + double-click takes a garment and wears it; the first click of the pair
         -- still does Shift's run selection below, L1-5)
@@ -6791,6 +6796,8 @@ function ZeD_WorldWindow.toggle(playerNum)
         if ZeD_CharacterWindow.rightReleaseEaten() then return true end   -- (a drag-cancelling press's release; 290)
         if self._drag:isActive() or self._drag:isPending() then return true end
         if ZeD.PausedLook and ZeD.PausedLook.on() == true then return true end   -- (paused: no item menu, as the game's; KISS #41)
+        local onRow = self:hitZoneAt(x, y)
+        if onRow and ZeD.InventoryRenderer.rowClick(self, onRow.id, true) then return true end   -- (a mod's own)
 
         local colIdx, colCs = getColumnAtX(self, x)
         local inv = (colCs and colCs.inventory) or self._inventory
