@@ -35,6 +35,7 @@ ZeD.InventoryPicked = ZeD.InventoryPicked or {}
 local P = ZeD.InventoryPicked
 
 local CHECK_MS   = 100    -- how often the picks are looked at
+local ASK_MAX    = 300    -- list searches in one look
 local REWEIGH_MS = 1000   -- how often an unchanged pick is weighed again
 
 P.CHECK_MS, P.REWEIGH_MS = CHECK_MS, REWEIGH_MS
@@ -97,10 +98,11 @@ end
 --- shown list is asked). A lone clicked pick stays: its card may be open on it (a thing taken from the World window
 --- keeps its card), and the window closes the card of a thing that is gone; it is handed back so the line leaves it out.
 function P.prune(holder, cols)
-    local lists, tables, seen = {}, {}, {}
+    local lists, tables, seen, shown = {}, {}, {}, {}
     local known = true
     local function add(inv, sel)
         if inv then
+            shown[inv] = true
             local items = inv.getItems and inv:getItems()
             if items and items.contains then lists[#lists + 1] = items else known = false end
         end
@@ -109,13 +111,19 @@ function P.prune(holder, cols)
     add(holder._inventory, holder._selectedItems)
     for _, cs in ipairs(cols or {}) do add(cs.inventory, cs.selectedItems) end
     if not known or #lists == 0 then return nil end   -- (a list that can't be read: nothing is known to be gone)
-    local gone, was = {}, 0
+    local gone, was, asked = {}, 0, 0
     for _, sel in ipairs(tables) do
         for it in pairs(sel) do
             was = was + 1
-            local here = false
-            for i = 1, #lists do
-                if lists[i]:contains(it) then here = true; break end
+            -- (its own container first; searching a list is slow, so a big pick of things that don't name theirs waits)
+            local at = it.getContainer and it:getContainer()
+            local here = at ~= nil and shown[at] == true
+            if not here then
+                asked = asked + #lists
+                if asked > ASK_MAX then return nil end
+                for i = 1, #lists do
+                    if lists[i]:contains(it) then here = true; break end
+                end
             end
             if not here then gone[#gone + 1] = { sel, it } end
         end
