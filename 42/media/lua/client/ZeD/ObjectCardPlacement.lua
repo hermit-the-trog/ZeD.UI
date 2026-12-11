@@ -27,6 +27,17 @@ local function round(v, dp) local m = 10 ^ (dp or 3) return math.floor(v * m + 0
 -- a floored remainder: Kahlua's % keeps the dividend's sign (-10 % 360 is -10, not 350)
 local function wrap360(a) return a - math.floor(a / 360) * 360 end
 
+-- how far from the tile's corner a thing may be moved: 0 to 1, the tile. Decoholic (Workshop 3197857648) widens the
+-- game's placement window the same on either side of 0, by its option; by 1 in multiplayer
+local function moveLimits()
+    local P = P4Decoholic
+    if type(P) ~= "table" then return 0, 1 end
+    local o = P.options and P.options.OffsetRange
+    local r = not P.isMultiplay and o and tonumber(o.value) or 1
+    return -r, r
+end
+local function moved(a) local lo, hi = moveLimits(); return math.max(lo, math.min(hi, a)) end
+
 -- gameDist: the leash is the game's own, DistToProper from his square to the item's past 3 (ISExtendedPlacementUI)
 -- (QA PL3, Nov 26 2026)
 local def = { id = "place3d", leash = 3, gameDist = true }
@@ -52,8 +63,7 @@ function def.resolve(player, wi)
         end,
         onTranslateGizmo = function(self, v)
             if not def.valid(t) then return end
-            local function c01(a) return math.max(0, math.min(1, a)) end
-            t.obj:setOffX(c01(v:x() - t.obj:getX())); t.obj:setOffY(c01(v:y() - t.obj:getY())); t.obj:setOffZ(c01(v:z() - t.obj:getZ()))
+            t.obj:setOffX(moved(v:x() - t.obj:getX())); t.obj:setOffY(moved(v:y() - t.obj:getY())); t.obj:setOffZ(moved(v:z() - t.obj:getZ()))
             t.obj:setExtendedPlacement(true)
         end,
     }
@@ -80,7 +90,7 @@ local AXES = {
 
 local function setAxis(t, section, ax, v)
     if section == "move" then
-        v = math.max(0, math.min(1, v))
+        v = moved(v)
         t.group = "translate"
     else
         v = wrap360(v)   -- (0..360 as vanilla keeps it: "-15" from 5 is 350)
@@ -150,7 +160,8 @@ local function axisRow(card, x, y, w, t, section, ax)
     local ac = T.accent
     local isMove = section == "move"
     local v = ax.get(t)
-    local frac = isMove and v or (wrap360(v) / 360)   -- (an angle saved below 0 still finds its place)
+    local lo, hi = moveLimits()
+    local frac = isMove and (v - lo) / (hi - lo) or (wrap360(v) / 360)   -- (an angle saved below 0 still finds its place)
     card:drawText(AXIS_NAME[ax.id] or ax.id, x, y + math.floor((h - tm:getFontHeight(f1)) / 2), ac.r, ac.g, ac.b, 1, f1)
     -- nudges (right)
     local nud = isMove and MOVE_NUDGE or TURN_NUDGE
@@ -195,7 +206,7 @@ local function axisRow(card, x, y, w, t, section, ax)
         help = ZeD.tr("UI_ZeD_Place_HelpSlider"),
         drag = function(c, mx, my)
             local fr = math.max(0, math.min(1, (mx - sx0) / math.max(1, sw)))
-            setAxis(t, section, ax, isMove and fr or math.floor(fr * 360 + 0.5))
+            setAxis(t, section, ax, isMove and lo + fr * (hi - lo) or math.floor(fr * 360 + 0.5))
         end,
         dpad = function(dir)
             local step = isMove and MOVE_STEP or TURN_STEP

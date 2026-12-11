@@ -5,6 +5,7 @@
 --   IN       a drag a mod's slot started, let go on a ZeD list, goes into that list; the slot hears its release
 --   STATION  a station with its mod's own window class opens that window; the game's classes stay ZeD's
 --   MOODLES  a click ZeD has no list for takes the layer out of the way until the next placement
+--   DECOHOLIC  the placement card moves a thing as far as that mod lets the game's window
 --   CRAFT    What can I craft?'s row opens the Craft tab with the thing in the search; the mod's own in safe mode
 -- Functions cut from the real files. Run: lua.exe ZeDUI/tools/qa/mod_drag_sim.lua (from the repo root)
 local Z = "42/media/lua/client/ZeD/"
@@ -124,6 +125,17 @@ ok(got and got[2] == "p0" and got[7] == "Base.Plank" and theirs == 0, "CRAFT the
 safe = true
 WhatCanICraft.showRecipes({}, 0)
 ok(theirs == 1, "CRAFT the mod's own in safe mode")
+
+-- DECOHOLIC: how far the placement card moves a thing
+local lim = assert(loadstring(cut(slurp(Z .. "ObjectCardPlacement.lua"), "local function moveLimits()") .. "return moveLimits"))()
+local function is(lo, hi) local a, b = lim(); return a == lo and b == hi end
+ok(is(0, 1), "DECOHOLIC without it: the tile")
+P4Decoholic = { isMultiplay = false, options = { OffsetRange = { value = 3 } } }
+ok(is(-3, 3), "DECOHOLIC its range")
+P4Decoholic.isMultiplay = true
+ok(is(-1, 1), "DECOHOLIC in multiplayer 1")
+P4Decoholic = { }
+ok(is(-1, 1), "DECOHOLIC no option yet")
 
 print("mod_drag_sim: " .. n .. " checks, " .. bad .. " failed")
 if bad > 0 then os.exit(1) end
