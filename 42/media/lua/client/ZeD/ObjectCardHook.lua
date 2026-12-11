@@ -113,7 +113,30 @@ local function hookOf(o)
     return nil
 end
 
+-- True where a mod has built the game's hook window itself (The Psychopath Trait, Butchering Animals Plus): what it
+-- hangs or gathers there is its own, so that window opens instead of this card.
+local ownedFn, owned
+function def.modWindow()
+    local fn = ISButcherHookUI and ISButcherHookUI.create
+    if fn ~= ownedFn then
+        local SA = ZeD.StepAside
+        if not (SA and SA.ownerOfFn) then return false end
+        ownedFn, owned = fn, SA.ownerOfFn(fn) ~= nil
+    end
+    return owned == true
+end
+
+--- That window, for the Animals tab's row: the walk, then the game's own opening of it.
+function def.instead(player, obj)
+    if not (def.modWindow() and hookOf(obj)) then return false end
+    if luautils.walkAdj(player, obj:getSquare(), false) then
+        ISTimedActionQueue.add(ISOpenButcherHookUI:new(player, obj))
+    end
+    return true
+end
+
 function def.resolve(player, obj)
+    if def.modWindow() then return nil end
     local h = hookOf(obj)
     if not (h and h:getSquare()) then return nil end
     local t = { obj = h, sq = h:getSquare(), key = OC.keyOf(h:getSquare(), "hook") }
