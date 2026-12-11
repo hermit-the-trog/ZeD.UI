@@ -638,6 +638,12 @@ end
 -- the rows of the three blocks for this set, from the game (tw: the face's record, its driver among it)
 local function _radioFillRead(win, dev, tw)
     local T, O = ZeD.T, ZeD.RadioOps
+    local RX = ZeD.RadioExtras   -- (what other mods add to the game's radio window)
+    if RX and tw and not tw.modPresets then
+        tw.modPresets = true
+        local dd0 = _fillGet(dev, "getDeviceData")
+        if dd0 and _fillGet(dd0, "getIsTelevision") == true then RX.presets(dev, dd0, win._playerObj) end
+    end
     local st = ZeD.Rtv and ZeD.Rtv.read and ZeD.Rtv.read(dev)
     if not (st and O) then return nil end
     local dd = st.dd
@@ -658,8 +664,11 @@ local function _radioFillRead(win, dev, tw)
                          fn = function() O.recall(win._playerObj, dev, idx) end }
     end
     local lines = (not noTx) and ZeD.Rtv.heardLines and ZeD.Rtv.heardLines(st) or nil
+    for i, l in ipairs(RX and not noTx and RX.lines(dev, dd, win._playerObj) or {}) do
+        d.heard[i] = { id = "fill:radio:mod:" .. i, label = l, read = true }
+    end
     for i, l in ipairs(lines or {}) do
-        d.heard[i] = { id = "fill:radio:heard:" .. i, label = l, read = true }
+        d.heard[#d.heard + 1] = { id = "fill:radio:heard:" .. i, label = l, read = true }
     end
     -- nothing shown yet on this channel this session: the block stays, with one dim line saying so (an empty
     -- block drew nothing, and the review read that as Heard missing)

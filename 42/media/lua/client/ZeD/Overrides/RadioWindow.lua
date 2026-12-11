@@ -86,6 +86,12 @@ local function hookActivate()
     ISRadioWindow._zedRoute = vanilla
     ISRadioWindow.activate = function(player, device, ...)
         if ZeD.Safe.on() then return vanilla(player, device, ...) end   -- safe mode: the game's window
+        -- (Multi-VHS TVs, Workshop 3776747895: a set that plays many tapes has the mod's own window, and where its
+        -- file loads before ZeD's, the way to it is under this wrapper)
+        if TunaMV and type(TunaMV.isMultiVHS) == "function" then
+            local ok, multi = pcall(TunaMV.isMultiVHS, device)
+            if ok and multi == true then return vanilla(player, device, ...) end
+        end
         local ok, handled = pcall(ZeD.WorldRoutes.radio, player, device)
         if ok and handled then return nil end
         if not ok then print("[ZeD] RadioWindow: the device kept the game's window: " .. tostring(handled)) end

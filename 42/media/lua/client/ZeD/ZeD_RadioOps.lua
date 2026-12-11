@@ -202,7 +202,7 @@ function O.read(part)
     st.max = _get(dd, "getMaxChannelRange", 108000)
     st.presets, st.maxPresets = O.presetList(dd)
     for i, p in ipairs(st.presets) do if p.freq == st.channel then st.presetIdx = i; break end end
-    st.name = O.chanName(st.channel)
+    st.name = (ZeD.RadioExtras and ZeD.RadioExtras.name(part, dd)) or O.chanName(st.channel)
     st.signal = _get(dd, "isReceivingSignal", false)
     st.twoWay = _get(dd, "getIsTwoWay", false)
     st.micMuted = _get(dd, "getMicIsMuted", false)

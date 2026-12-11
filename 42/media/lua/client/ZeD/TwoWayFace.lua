@@ -196,7 +196,7 @@ function TW.read(dev)
     st.max = _get(dd, "getMaxChannelRange", 108000)
     st.presets, st.maxPresets = O.presetList(dd)
     for i, p in ipairs(st.presets) do if p.freq == st.channel then st.presetIdx = i; break end end
-    st.name = O.chanName(st.channel)
+    st.name = (ZeD.RadioExtras and ZeD.RadioExtras.name(dev, dd)) or O.chanName(st.channel)
     st.micMuted = _get(dd, "getMicIsMuted", false)
     st.range = _get(dd, "getTransmitRange", 0)
     -- (QA B1 and B2, Nov 27 2026: the battery in or out and the headphones, as the game's Power and Volume boxes)
