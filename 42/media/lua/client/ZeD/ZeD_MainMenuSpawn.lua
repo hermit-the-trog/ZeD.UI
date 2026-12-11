@@ -24,6 +24,7 @@ require "ZeD/ZeD_MainMenu"
 require "ZeD/ZeD_MainMenuSaves"
 require "OptionScreens/MapSpawnSelect"
 require "ZeD/ZeD_GameCall"
+require "ZeD/ZeD_StepAside"
 
 local MM = ZeD.MainMenu
 local U  = MM.U
@@ -125,7 +126,38 @@ function ZeD_MMSpawnMap:prerender()
     end
 end
 
-function ZeD_MMSpawnMap:render() ISUIElement.render(self) end
+-- A map mod's picture of its town (Constown, New Hartburg, Tikitown) is drawn over the game's map by a wrap of
+-- MapSpawnSelect.render. ZeD's window never runs that screen's render, so a mod's is run here, after the map: on a
+-- stand-in for the screen whose own drawing goes nowhere, with the map panel real.
+local over = { strikes = 0 }
+local function nothing() end
+local function standIn(v, mp)
+    if over.v ~= v then
+        over.v = v
+        local rich = { x = 0, y = 0, text = "", getWidth = function() return 0 end, getHeight = function() return 0 end, paginate = nothing }
+        over.self = setmetatable({ mapPanel = mp, richText = rich }, { __index = function(_, k)
+            local x = v[k]
+            if type(x) == "function" then return nothing end
+            return x
+        end })
+    end
+    -- (the same town as last time, so the game's part never moves the map)
+    over.self.selectedMapIndex = v.listbox and v.listbox.selected
+    return over.self
+end
+function ZeD_MMSpawnMap:render()
+    ISUIElement.render(self)
+    local fn = MapSpawnSelect.render
+    if fn ~= over.fn then over.fn, over.strikes, over.mod = fn, 0, ZeD.StepAside.ownerOfFn(fn) end
+    local v = over.mod and over.strikes < 3 and vanilla()
+    if not v or v.mapPanel ~= self then return end
+    local ok, err = pcall(fn, standIn(v, self))
+    if not ok then
+        over.strikes = over.strikes + 1
+        self:clearStencilRect()
+        if ZeD.logOnce then ZeD.logOnce("a map mod's picture on the start map (" .. over.mod.id .. ")", err) end
+    end
+end
 function ZeD_MMSpawnMap:onMouseDown(x, y) return false end
 function ZeD_MMSpawnMap:onMouseMove(dx, dy) return false end
 function ZeD_MMSpawnMap:onMouseMoveOutside(dx, dy) return false end

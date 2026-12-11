@@ -12,6 +12,8 @@
 --   8  a mod's error on the press; an empty menu is put away; the controller's menu opens on the strip
 --   9  the strip's handlers: press and release on the same button, a cancelled drag, a bag being dragged
 --  10  the Character strip's X and its prompt; the World window's Z menu row, only when a mod added to the menu
+--  13  a container a mod put a button for (in the game's event or after the refresh) is one more on ZeD's strip, and
+--      which are not: the game's own, a shut or locked one, a made-up list, one from before he moved
 --  11  the windows' own code calls all of it, and a container a mod locks does not stay on show
 -- Run: lua.exe ZeDUI/tools/qa/page_buttons_sim.lua (from the repo root)
 
@@ -370,6 +372,94 @@ pad, code = false, 123; l = PB.dress("world", po, list())
 ok(not l[2].modLocked, "12: so does one with a code")
 code = 0; l = PB.dress("world", po, list())
 ok(l[2].modLocked == true, "12: with no lock of the game's on it, a mod shut it")
+
+-- 13. containers mods put buttons for
+JoypadState = nil
+do
+    newGame(); scene()
+    ISInventoryPage.checkExplored = function(_, c) c.looked = true end
+    local trailer, cart, late, shutOne, lockedOne, all = inv("trailer", { parent = obj() }), inv("cart", { item = { getName = function() return "Cart" end, getTex = function() return "cart pic" end, getContainer = function() return nil end } }),
+        inv("shelf", { parent = obj() }), inv("safe", { parent = obj() }), inv("locker", { parent = obj() }), inv("everything")
+    local pouch = inv("pouch", { item = { getName = function() return "Pouch" end, getTex = function() return "pouch pic" end, getContainer = function() return nil end } })
+    pouch.carried = true
+    for _, c in ipairs({ trailer, cart, late, shutOne, lockedOne, all, pouch, crate, fridge, bag, floor }) do
+        c.isInCharacterInventory = function(x) return x.carried == true end
+        c.isLockedToCharacter = function(x) return x == lockedOne end
+    end
+    local sq, car = {}, nil
+    po.getCurrentSquare = function() return sq end
+    po.getVehicle = function() return car end
+    getSpecificPlayer = function() return po end
+    local handlers, modOn = {}, true
+    triggerEvent = function(name, ...) for _, h in ipairs(handlers) do h(...) end end
+    local realTrigger = triggerEvent
+    -- the game's refresh, as it starts its event
+    function ISInventoryPage:refreshBackpacks()
+        for i, b in ipairs(self.backpacks) do table.insert(self.pool, i, b) end
+        self.backpacks = {}
+        triggerEvent("OnRefreshInventoryWindowContainers", self, "begin")
+        for i, a in ipairs(self.asks) do
+            if i == #self.asks then triggerEvent("OnRefreshInventoryWindowContainers", self, "beforeFloor") end
+            self:addContainerButton(a[1], a[2], a[3], a[3])
+        end
+        triggerEvent("OnRefreshInventoryWindowContainers", self, "buttonsAdded")
+        if self.breaks then error("the game broke") end
+        triggerEvent("OnRefreshInventoryWindowContainers", self, "end")
+    end
+    -- stand-ins: parts of a trailer before the floor, a cart after it, a reach that adds after the whole refresh,
+    -- one that shuts its button, one that lists everything in one, a pouch in a worn bag
+    handlers[1] = function(page, stage)
+        if not modOn then return end
+        if page == pages.world and stage == "beforeFloor" then page:addContainerButton(trailer, tex("trailer pic"), "Trailer", "Trailer") end
+        if page == pages.world and stage == "buttonsAdded" then
+            page:addContainerButton(cart, nil, "Shopping Cart", "x")
+            page:addContainerButton(shutOne, nil, "Safe", "x").onclick = nil
+            page:addContainerButton(lockedOne, nil, "Locker", "x")
+            page:addContainerButton(all, nil, "Everything", "x")
+            page:addContainerButton(crate, nil, "Crate again", "x")
+        end
+        if page == pages.char and stage == "buttonsAdded" then
+            page:addContainerButton(pouch, nil, "Pouch", "x"); page:addContainerButton(cart, nil, "Cart", "x")
+        end
+    end
+    local oldR = ISInventoryPage.refreshBackpacks
+    function ISInventoryPage:refreshBackpacks()
+        oldR(self)
+        if modOn and self == pages.world then self:addContainerButton(late, nil, "Far Shelf", "x") end
+    end
+    PB = load()
+    assert(loadstring(slurp("42/media/lua/client/ZeD/ExtraContainers.lua")))()
+    local function build(side, base)
+        local function once() return PB.dress(side, po, ZeD.ExtraContainers.merge(side, po, base())) end
+        once(); refresh(side); return once()
+    end
+    local function has(l, c) for _, e in ipairs(l) do if e.inventory == c then return e end end end
+    local l = build("world", list)
+    ok(has(l, trailer) and has(l, trailer).name == "Trailer" and has(l, trailer).texture.n == "trailer pic", "13: one added in the event, its name and picture")
+    ok(has(l, cart) and has(l, cart).name == "Shopping Cart", "13: one in an item")
+    ok(has(l, late) ~= nil, "13: one added after the refresh")
+    ok(#l == 7, "13: and nothing else (" .. #l .. ")")
+    ok(not has(l, shutOne) and not has(l, lockedOne) and not has(l, all), "13: not a shut one, a locked one or a made-up list")
+    ok(l[#l].isFloor, "13: the floor stays last")
+    ok(trailer.looked and not cart.looked, "13: looked through, as the game does its own")
+    ok(triggerEvent == realTrigger, "13: the game's own function is back")
+    sq = {}
+    l = PB.dress("world", po, ZeD.ExtraContainers.merge("world", po, list()))
+    ok(#l == 4, "13: not once he has moved")
+    refresh("world"); l = PB.dress("world", po, ZeD.ExtraContainers.merge("world", po, list()))
+    ok(#l == 7, "13: until the game looks again")
+    car = {}; l = PB.dress("world", po, ZeD.ExtraContainers.merge("world", po, list())); ok(#l == 4, "13: nor once he is in a car"); car = nil
+    pages.char.asks = { { inv("none"), tex("pocket"), "Inventory" } }
+    l = build("char", function() return { { inventory = pages.char.asks[1][1], isMain = true } } end)
+    ok(#l == 2 and has(l, pouch), "13: the Character strip: only what he carries")
+    pages.world.breaks = true
+    ok(pcall(refresh, "world") == false and triggerEvent == realTrigger, "13: an error in the game's refresh is the game's, and puts things back")
+    pages.world.breaks = nil
+    modOn = false
+    refresh("world"); l = PB.dress("world", po, ZeD.ExtraContainers.merge("world", po, list()))
+    ok(#l == 4, "13: no mod: the window's own list")
+    triggerEvent = nil
+end
 
 print(("page_buttons_sim: %d pass, %d fail"):format(pass, fail))
 if fail > 0 then os.exit(1) end

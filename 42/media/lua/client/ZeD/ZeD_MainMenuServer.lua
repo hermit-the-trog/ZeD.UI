@@ -285,7 +285,12 @@ function ZeD_MMServer:enterMode(m, prev)
 end
 
 function ZeD_MMServer:onShow()
-    self._mode = nil
+    if self._choosing and self._mode == "edit" and self:mode() == "edit" then
+        self.dirty = true
+    else
+        self._mode = nil
+    end
+    self._choosing = nil
     self.field:setVisible(false)
 end
 
@@ -754,7 +759,15 @@ function ZeD_MMServer:drawCustom(panel, x, y, w, h)
         local listH = y + h - T.px(48) - cy
         self:drawList("mods", ix, cy, iw, listH, rows, nil, function() end, ZeD.tr("UI_ZeD_Server_NoMods"))
         cy = cy + listH + T.px(10)
-        note(ZeD.tr("UI_ZeD_Server_ModsNote"))
+        -- (a mod that skips the mods step on the way in puts its own button on this page, which the game's has not:
+        -- Better Server Settings. Coming back is the same edit going on: onShow)
+        local b = panel.button
+        if b and type(b.onclick) == "function" then
+            self:button("modsChoose", getText("UI_NewGame_ChooseMods"), ix, cy, function()
+                self._choosing = byGame(panel, b.onclick) end, false, 600, 1)
+        else
+            note(ZeD.tr("UI_ZeD_Server_ModsNote"))
+        end
     elseif panel.Type == "ServerSettingsScreenMapsPanel" then
         cy = cy + self:label(ZeD.tr("UI_ZeD_Server_LabelMaps"), ix, cy)
         local rows = {}

@@ -521,6 +521,10 @@ end
 --                       pixel icon id) }. spec.hint(st) words the hover hint;
 --                       spec.menu(playerNum, st, x, y, pad) opens its context menu from a click, a right-click, A or X
 --                       and returns it. Mask Filter Indicator (ModSupport/MaskFilterIndicator.lua) is the first.
+--   B.setReorder(fn)    a mod that lets the slots be put in another order: fn(playerNum, from, to) moves slot from to
+--                       slot to's place. While one is set, a slot dragged onto another moves there, and on the
+--                       controller Y picks the slot up, Left / Right carry it, Y, A or B puts it down
+--                       (ModSupport/REORDER_THE_HOTBAR.lua).
 -- A meter or a box that throws is skipped for that frame; ZeD's own drawing goes on.
 -- ----------------------------------------------------------------------------
 B._meters = B._meters or {}
@@ -534,6 +538,7 @@ local function addById(list, id, rec)
 end
 function B.addMeter(id, fn) addById(B._meters, id, { fn = fn }) end
 function B.addBox(id, spec) addById(B._extras, id, { spec = spec }) end
+function B.setReorder(fn) B._reorder = fn end
 -- B.addHold(id, fn): fn(hud) true while a mod has moved the belt for the length of its drawing (Auto-Hide Hotbar slides
 -- it and puts it back after): the belt then keeps the mod's place for that frame instead of putting itself home
 B._holds = B._holds or {}
@@ -2684,6 +2689,12 @@ function ZeD_BeltHUD:_prerender()
                 local st = self:_dropState(b, dragging)
                 if st == "fit" then o.state = (b == over) and "fitHover" or "fit" else o.state = "no" end
             end
+            if B._reorder and b.kind == "slot" then
+                -- (the slot a dragged one would move to; the one the pad carries)
+                local od = self._out
+                if od and od.active and b == over and b.i ~= od.from.i then o.state = "fitHover" end
+                if gpTarget == b and self._gp.lift then o.state = "fitHover" end
+            end
             o.focus = gpTarget == b
             o.hover = b == over and not dragging
             self:_drawBox(b, o)
@@ -2784,6 +2795,9 @@ function ZeD_BeltHUD:_prerender()
         if tex then
             local isz = T.px(32)
             self:drawTextureScaledAspect(tex, mx + T.px(10), my - T.px(4), isz, isz, 0.85, 1, 1, 1)
+        elseif not self._out.item then
+            -- (an empty slot, or one whose item is in hand, on its way to another place)
+            self:drawText(self._out.from.s.short, mx + T.px(10), my, T.text.r, T.text.g, T.text.b, 1, T.fontF2)
         end
     end
     if padHere then self:_drawPadList() end
@@ -2889,8 +2903,10 @@ function ZeD_BeltHUD:onMouseDown(x, y)
         return true
     end
     self._press = { b = b, x = getMouseX(), y = getMouseY() }
-    if b.kind == "slot" and b.s.item and not b.s.inHand then
-        self._out = { item = b.s.item, from = b, active = false }
+    local takes = b.kind == "slot" and b.s.item ~= nil and not b.s.inHand
+    if takes or (b.kind == "slot" and B._reorder) then
+        -- (no item: only the slot itself is dragged, B.setReorder)
+        self._out = { item = takes and b.s.item or nil, from = b, active = false }
         self:setCapture(true)
     end
     return true
@@ -2914,6 +2930,11 @@ function ZeD_BeltHUD:_finishOut(x, y)
     if not (o and o.active) then return false end
     -- onto a hand: draw it into that hand
     local b = (x >= 0 and y >= 0 and x < self:getWidth() and y < self:getHeight()) and self:boxAt(x, y) or nil
+    if b and b.kind == "slot" and B._reorder then
+        if b.i ~= o.from.i then B._reorder(self.playerNum, o.from.i, b.i) end
+        return true
+    end
+    if not o.item then return true end
     if b and b.kind == "hand" then
         B.equipHand(self.playerNum, o.item, b.which)
         return true
@@ -3114,23 +3135,33 @@ function ZeD_BeltHUD:_padStep(i, d)
     while self._boxes[i] and self._boxes[i].kind == "ammo" do i = i + d end
     return self._boxes[i] and i or nil
 end
+-- The slot the pad carries (Y, B.setReorder) one place over; at the last slot it stays.
+function ZeD_BeltHUD:_padCarry(d)
+    local g = self._gp
+    local a, b = self._boxes[g.idx], self._boxes[g.idx + d]
+    if not (B._reorder and a and b and a.kind == "slot" and b.kind == "slot") then return end
+    if B._reorder(self.playerNum, a.i, b.i) then g.idx = g.idx + d end
+end
 -- (the Messages notice is a box on the row now, "notice", walked in row order: the pad's mark on it is drawn by its
 -- own element, ZeD.ErrorBox.padOn; A opens Messages. Belt row, the director, Nov 23 2026)
 function ZeD_BeltHUD:onJoypadDirLeft()
     local g = self._gp
     if not g or g.inList then return end
+    if g.lift then self:_padCarry(-1); return end
     local i = self:_padStep(g.idx, -1)
     if i then g.idx = i else self:_leavePad() end
 end
 function ZeD_BeltHUD:onJoypadDirRight()
     local g = self._gp
     if not g or g.inList then return end
+    if g.lift then self:_padCarry(1); return end
     local i = self:_padStep(g.idx, 1)
     if i then g.idx = i else self:_leavePad() end
 end
 function ZeD_BeltHUD:onJoypadDirUp()
     local g = self._gp
     if not g then return end
+    if g.lift then return end
     if not g.inList then
         if #g.list > 0 then g.inList, g.row = true, #g.list else self:_leavePad() end
     elseif g.row > 1 then g.row = g.row - 1 end
@@ -3138,6 +3169,7 @@ end
 function ZeD_BeltHUD:onJoypadDirDown()
     local g = self._gp
     if not g then return end
+    if g.lift then return end
     if not g.inList then self:_leavePad(); return end
     if g.row < #g.list then g.row = g.row + 1 else g.inList = false end
 end
@@ -3147,6 +3179,10 @@ function ZeD_BeltHUD:onJoypadDown(button, joypadData)
     local g = self._gp
     if not g then return end
     local p = self:player()
+    if g.lift then
+        if button == Joypad.YButton or button == Joypad.AButton or button == Joypad.BButton then g.lift = nil end
+        return
+    end
     if button == Joypad.BButton then
         if g.inList then g.inList = false else self:_leavePad() end
         return
@@ -3176,6 +3212,7 @@ function ZeD_BeltHUD:onJoypadDown(button, joypadData)
         end
         return
     end
+    if b.kind == "slot" and button == Joypad.YButton and B._reorder then g.lift = true; return end
     if b.kind == "speed" then
         if button == Joypad.AButton then B.speedKey(b.n) end   -- (KISS #22)
         return
