@@ -144,6 +144,19 @@ function MI.press(e, kind)
     return ok
 end
 
+--- The buttons mods put on one of the game's hidden screens, for a ZeD screen that stands in for it:
+--- { { text, fn }, ... }; a picture's words are its hover text. skip = the game's own, { [button] = true }.
+function MI.buttonsOn(screen, skip)
+    local out = {}
+    for _, e in ipairs(screen and screen.childrenInOrder or {}) do
+        if not skip[e] and isButton(e) and not MI.broken[e] and shown(e) and ownerOf(e.onclick) then
+            local text = words(e.title) or words(e.tooltip)
+            if text then out[#out + 1] = { text = ZeD.btnCase(text), fn = function() MI.press(e, "button") end } end
+        end
+    end
+    return out
+end
+
 -- the panels brought in front of the desk ([panel] = true)
 MI.front = MI.front or {}
 
