@@ -1,0 +1,12 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+3490188370,Project Cook,774342,works,"Its cooking button is a box on the belt, and its key, its right-click row and its slice on the controller wheel open the same cooking window.",ZeD_SideButtons,sim
+2972289937,Visible Generator Range,682338,works,"Open the generator card and the reach shows on the ground around it, as it did with the game window.",ZeD_CardWindows,sim
+3635856965,Better Auto Mechanics [B42.22+ MP+SP],550085,works,"Right-click a part in the Mechanics tab, or press X on it, and the Train and Uninstall rows are there.",MechanicsTab part menu,sim
+3661336777,Horse Mod [B42.20+/MP],500692,works,"Horses have their own card, picture and needs.",ModSupport/Horse,read
+3387539308,Auto Mechanics,472003,works,"Right-click a part in the Mechanics tab, or press X on it, and its practice rows are there.",MechanicsTab part menu,sim
+3470659758,The Shortcut [B42],410538,works,Its shortcut buttons sit in the header of the Craft tab.,ZeD_CraftExtras,sim
+3576056135,Better Generator Info,346067,works,Its extra lines and buttons are on the generator card; its drawn fuel gauge is not needed because the card has one.,ZeD_CardWindows,sim
+3402493701,Autotsar Trailers B42,283101,works,"The heater box on the dashboard asks the mod first, so a trailer heater behaves as the mod wants.",ZeD_Dashboard,read
+3779562002,LG Extended Electricity,138799,works,Its power lines are on the generator card.,ZeD_CardWindows,sim
+3501302358,Vehicle Seat UI (KI5),138076,works,The seat picker draws its car outlines with the seats where it puts them.,ZeD_SeatChooser,read
+3783444342,[B42]Aviation Core (Beta),96002,works,"Its helicopter part rules hold in the Mechanics tab, and its seat rules hold in the seat picker.",MechanicsTab part menu,read
