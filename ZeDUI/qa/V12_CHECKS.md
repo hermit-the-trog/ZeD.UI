@@ -62,3 +62,18 @@ With mods:
 29. Detailed Descriptions 3387957272 (Identity, character creation), Easy Exercise 3768745256 (the list's last row), Mod
     Load Order Sorter 3423660713 (Host, a server's mods page), Mod Update and Alert 3077900375, No Welcome Window
     3389338537 (Mods, first time).
+
+## Tab speed (Dec 10 2026, night)
+
+30. Temperature, Equipment (list and doll), Identity's Hair and beard, Radio and Skills do less work a frame. Nothing
+    should look different: opening height and full height, scrolled by mouse and pad, theme, text size and language
+    changed while open, two players. Time the tabs with `ZEDQA_FRESH_STOPS` nil and true (zedqa_prelude.lua:16), then
+    `ZeDUI/tools/qa/archive/zedqa_tab_cost.lua`. Tonight, with it true: Radio 21.0 ms, Temperature 20.3, Identity 20.2,
+    Equipment 19.6, both windows on lists 11.4.
+31. True Music 3397198968 loaded before ZeD: a boombox opens its window, a plain radio ZeD's. Wallpapers and More Paint
+    2999595757: siding from the Build tab. 3D Working TVs 3821610732: a room's TV opens the game's window. A halftrack
+    or Kubelwagen (3823702935, 3824835985, 3827541519): its own dash only. Project A-Life 3803984183 on the map.
+32. Pad, D-pad Up with Companion Dogs 3740052292, Lifestyle and Authentic Animations: their slices come last and run.
+    Draw On The Map: craft Drawing Paper, draw on it, shut it, open it. AnruisiTown's helicopter: one panel.
+33. Soundoptions 3575778063: Options, Audio, Advanced, by mouse and pad, at the desk and in game. Hands 3786918614:
+    Alt and a click on a row. Better Crafting 3618123324: its sort. Visible Vehicle Coupling 3807182783: row names.
