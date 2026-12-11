@@ -947,6 +947,16 @@ ZeD.Settings.hudFadeSeconds = function()
     return 10
 end
 
+-- ----- THE ACTION BAR'S FILL (1.2 extras #8, what RYG Progress Indicator adds; Hermit, Dec 11 2026) -----
+-- The accent (the default, as before) or Red to green: red, then yellow, then green as the job goes (ZeD_ActionBar.lua
+-- reads it as it draws, the live pick while ZeD setup is open). Not an addition: the presets and Lite leave it. Saved
+-- by position: never reorder the items. (Fields only: this file's main chunk is close to Kahlua's 200 locals.)
+ZeD.Settings.barFillOption = opts:addComboBox("barFill", ZeD.tr("UI_ZeD_Settings_BarFill"), ZeD.tr("UI_ZeD_Settings_BarFillTip"))
+ZeD.Settings.barFillOption:addItem(ZeD.tr("UI_ZeD_Settings_BarFillAccent"), true)   -- default
+ZeD.Settings.barFillOption:addItem(ZeD.tr("UI_ZeD_Settings_BarFillRyg"), false)
+--- True while the action bar fills red to green.
+ZeD.Settings.barFillRyg = function() return (liveIdx(ZeD.Settings.barFillOption) or 1) == 2 end
+
 -- ----- THE LIST'S COLUMNS (punch 298, the director, Dec 6 2026) -----
 -- "Pick the column choices. That way, someone could show condition ... instead of category, or if they don't wanna
 -- see the weight, they only wanna see the item and the condition ... just check boxes in that menu." Which of
@@ -1021,6 +1031,7 @@ do
         appliances = "UI_ZeD_Settings_Appliances",
         smartAttach = "UI_ZeD_Settings_SmartAttach",   -- (smart attach, the director, Nov 24 2026)
         hudFade = "UI_ZeD_Settings_HudFade",   -- (the HUD fades when left alone, the director, Dec 3 2026)
+        barFill = "UI_ZeD_Settings_BarFill",   -- (the action bar red to green, 1.2 extras #8)
         -- (QA B10-1) Style and Map had no entry, so they had no default: Defaults skipped them and the help
         -- band showed no "Default:" for them
         lookStyle = "UI_ZeD_Settings_LookStyle", mapLight = "UI_ZeD_Settings_MapLight",

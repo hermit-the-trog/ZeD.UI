@@ -574,6 +574,25 @@ function AB.trackAccent(T)
     if d and d.accent then return d.accent, d.bright or d.accent end
     return T.accent, T.accentBright or T.accent
 end
+-- (1.2 extras #8, what RYG Progress Indicator adds; Hermit, Dec 11 2026) ZeD setup's Action bar fill on Red to green:
+-- a running job's fill goes red, then yellow, then green as it goes, f its share done. The Dark theme's status
+-- colours (or that theme's colour-blind set), as the fill keeps the Dark accent on the dark track; the top line a
+-- quarter lighter, as the accent's bright one. nil while the choice is Accent (the default): the fill as before.
+AB._ryg = { r = 0, g = 0, b = 0, a = 1 }
+AB._rygB = { r = 0, g = 0, b = 0, a = 1 }
+function AB.rygFill(T, f)
+    local S = ZeD.Settings
+    if type(S) ~= "table" or type(S.barFillRyg) ~= "function" or S.barFillRyg() ~= true then return nil end
+    local set = ZeD.statusSet and ZeD.statusSet("dark", T.statusKey)
+    if not (set and set.danger and set.warning and set.positive) then return nil end
+    local a, b, t
+    if f < 0.5 then a, b, t = set.danger, set.warning, f * 2 else a, b, t = set.warning, set.positive, (f - 0.5) * 2 end
+    t = math.max(0, math.min(1, t))
+    local c, cb = AB._ryg, AB._rygB
+    c.r, c.g, c.b = a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t
+    cb.r, cb.g, cb.b = c.r + (1 - c.r) * 0.25, c.g + (1 - c.g) * 0.25, c.b + (1 - c.b) * 0.25
+    return c, cb
+end
 
 -- sizes, so the element can be placed before it draws
 function AB.sizeSimple() return 53, 9 end
@@ -612,7 +631,8 @@ function AB.drawSimple(cv, T, st, a, ms)
     local function sx(i) return 2 + i * (sw + gap) end
     local function lit(i, c, f)
         R(cv, sx(i), 2, sw, sh, c, a * (f or 1))
-        if c == acc then R(cv, sx(i), 2, sw, 1, accB, a * (f or 1)) end
+        if c == acc then R(cv, sx(i), 2, sw, 1, accB, a * (f or 1))
+        elseif c == AB._ryg then R(cv, sx(i), 2, sw, 1, AB._rygB, a * (f or 1)) end
     end
     for i = 0, n - 1 do R(cv, sx(i), 2, sw, sh, AB.TRACK_SEG, a) end
     if st.noend and st.phase ~= "stopped" then
@@ -623,10 +643,12 @@ function AB.drawSimple(cv, T, st, a, ms)
     elseif st.phase == "done" then
         for i = 0, n - 1 do lit(i, T.positive) end
     else
-        local full = math.floor(overall(st) * n)
+        local f = overall(st)
+        local full = math.floor(f * n)
         -- (a stopped bar always shows at least one grey segment, so it never looks like an empty one: QA, Nov 17 2026)
         if st.phase == "stopped" and full < 1 then full = 1 end
         local c = st.phase == "stopped" and AB.TRACK_DIM or acc
+        if st.phase == "work" then c = AB.rygFill(T, f) or c end
         for i = 0, full - 1 do lit(i, c) end
         if st.phase == "work" and full < n then
             lit(full, c, 0.25 + 0.35 * (0.5 + 0.5 * math.sin(ms / 1000 * math.pi * 2 * 0.9)))
@@ -745,6 +767,7 @@ function AB.drawVerboseBody(cv, T, st, a, ms, px, py, bw)
     else
         local c = st.phase == "done" and T.positive or (st.phase == "stopped" and AB.TRACK_DIM or acc)
         local f = st.phase == "done" and 1 or overall(st)
+        if st.phase == "work" then c = AB.rygFill(T, f) or c end
         local w = math.floor(fwid * f + 0.5)
         if f > 0 then w = math.max(2, w) end                      -- two units at least, as the strip
         if w > 0 then R(cv, fx, fy, w, fh, c, a) end
