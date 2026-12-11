@@ -1416,13 +1416,24 @@ local SHOW_FULL = {
 }
 local SHOW_RO = { SHOW_FULL[2], SHOW_FULL[3] }
 
+--- A mod's own sort, last in the band's Sort list (1.2; ModSupport/EURY_CRAFTING.lua). label(): its words;
+--- score(recipe, playerObj): a number, the larger the higher up (within what can be made, then what cannot).
+CC.extraSorts = CC.extraSorts or {}
+function CC.addSort(id, label, score)
+    if not CC.extraSorts[id] then SORT_FULL[#SORT_FULL + 1] = { id = id, words = label } end
+    CC.extraSorts[id] = { score = score, fails = 0 }
+end
+
 -- The choices of the band's "sort" or "show" pop-up for this config, labels current.
 function CC.popModes(kind, config)
     local ro = config and config.readOnly
     local modes
     if kind == "show" then modes = ro and SHOW_RO or SHOW_FULL
     else modes = ro and SORT_RO or SORT_FULL end
-    for i = 1, #modes do modes[i].label = ZeD.tr(modes[i].key) end
+    for i = 1, #modes do
+        local m = modes[i]
+        m.label = m.words and m.words() or ZeD.tr(m.key)
+    end
     return modes
 end
 
@@ -1545,7 +1556,8 @@ function CC.filterAndSort(data, state, config, win)
     -- Recent was dropped (it ordered exactly as Freq); an old saved pick reads as Freq (QA K1-12; CC.sortOf says the same)
     if sortMode == "recent" then sortMode = "freq" end
     local playerObj = nil
-    if sortMode == "freq" then
+    local extra = CC.extraSorts and CC.extraSorts[sortMode]
+    if sortMode == "freq" or extra then
         -- (the counts are the window's character's: split view has a window per player; no window, player 1)
         playerObj = getSpecificPlayer((win and win.playerNum) or 0)
     end
@@ -1575,6 +1587,16 @@ function CC.filterAndSort(data, state, config, win)
             local count = 0
             if playerObj then count = CC.getCraftCount(playerObj, rd.entry.name, countKey) end
             sk = pin * 10000 + (9999 - math.min(9999, count))
+
+        elseif extra and extra.fails < 3 then
+            -- a mod's (CC.addSort): what can be made first, the mod's score within
+            local ok, v = pcall(extra.score, rd.entry.recipe, playerObj)
+            if not ok then
+                extra.fails = extra.fails + 1
+                if extra.fails == 1 then print("[ZeD] Craft: a mod's sort: " .. tostring(v)) end
+            end
+            v = ok and type(v) == "number" and v > 0 and v or 0   -- (a NaN is no number here: it fails v > 0)
+            sk = pin * 10000 + (STATUS_RANK[rd.status] or 3) * 1000 + (999 - math.min(999, v))
 
         else
             sk = pin * 10000

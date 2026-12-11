@@ -287,6 +287,57 @@ ok(byMod({}, st(), PL[1], nil, nil, entry, 7) == true and #QUEUE == 7 and COUNTE
 ok(tabSrc:find("if startByMod(win, state, playerObj, bench, surface, entry, qty) then return end", 1, true)
     and tabSrc:find("chk.most = CX.most(logic, chk.most)", 1, true), "the tab asks")
 
+-- a mod's own sort (Better Crafting's: CC.addSort, ModSupport/EURY_CRAFTING.lua)
+do
+    fresh({ "\\EURY_CRAFTING" }, false)
+    ZeD = ZeD or {}
+    ZeD.tr = function(k) return k end
+    getSpecificPlayer = function(n) return PL[n + 1] end
+    local C = { showMode = function() return "all" end }
+    ZeD.CraftingCore = C
+    local whole = slurp(ROOT .. "CraftingCore.lua")
+    assert(loadstring("local CC = ...\nlocal SHOW_LABEL = {}\nlocal STATUS_RANK = { craftable = 0, missing = 2, locked = 3 }\n"
+        .. between(whole, "local SORT_FULL = {", "-- The label of a choice in a mode list") .. between(whole, "function CC.filterAndSort(", "-- RENDERING"), "=cc"))(C)
+    ok(#C.popModes("sort", {}) == 4, "sort: the four without a mod")
+    local clock = 1000
+    getTimestampMs = function() return clock end
+    getTextOrNull = function(k) return k == "IGUI_BetterCrafting_BestXPGain" and "Best XP Gain" or nil end
+    local real, mult, asks = require, 1, 0
+    require = function(p)
+        if p == "EURY_CRAFTING/CraftingXP" then
+            return { getRecipeXPAwards = function(r) return r.xp end,
+                getEffectiveXP = function(_, perk, n) asks = asks + 1; return n * (perk == "Cooking" and mult or 1) end }
+        end
+    end
+    assert(loadfile(ROOT .. "ModSupport/EURY_CRAFTING.lua"))()
+    local m = C.popModes("sort", {})
+    ok(#m == 5 and m[5].label == "Best XP Gain", "sort: the mod's is last, in its own words", m[5] and m[5].label)
+    ok(#C.popModes("sort", { readOnly = true }) == 3, "sort: not in the Journal's list")
+    local function row(n, status, xp) return { status = status, hasSkill = true, learned = true, entry = { name = n, displayName = n, category = "x", inputDefs = {}, outputDefs = {}, recipe = { xp = xp } } } end
+    local data = { recipes = { row("a", "craftable", {}), row("b", "missing", { { perk = "Cooking", amount = 90 } }),
+        row("c", "craftable", { { perk = "Cooking", amount = 5 } }), row("d", "craftable", { { perk = "Carving", amount = 2 }, { perk = "Cooking", amount = 8 } }), row("e", "locked", {}) } }
+    local function names(sort)
+        local l, s = C.filterAndSort(data, { sort = sort, pins = {} }, {}), ""
+        for _, r in ipairs(l) do s = s .. r.entry.name end
+        return s
+    end
+    ok(names("bestxp") == "dcabe", "sort: the most XP first, what can be made first", names("bestxp"))
+    ok(names("craftable") == "acdbe", "sort: the others as ever", names("craftable"))
+    local before = asks
+    names("bestxp")
+    ok(asks == before, "sort: the mod is not asked again at once")
+    mult, clock = 0.1, 7000
+    ok(names("bestxp") == "dcabe" and asks > before, "sort: and again after five seconds", names("bestxp"))
+    ok(names("gone") == "abcde", "sort: one that is gone is the names' order", names("gone"))
+    C.addSort("bad", function() return "Bad" end, function() error("mod") end)
+    ok(pcall(names, "bad") and pcall(names, "bad") and names("bad") == "abcde", "sort: a mod's that fails", names("bad"))
+    require = real
+    fresh({}, false)
+    local n = #C.popModes("sort", {})
+    assert(loadfile(ROOT .. "ModSupport/EURY_CRAFTING.lua"))()
+    ok(#C.popModes("sort", {}) == n, "sort: no mod, no file")
+end
+
 -- the wiring: the card, the click, the pad
 local CC = slurp(ROOT .. "CraftingCore.lua")
 local card = between(CC, "function CC.renderCraftCard(", "\nend\n")
