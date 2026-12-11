@@ -149,19 +149,22 @@ end
 -- What a row comes to at this width: its right side's parts, its wrapped words and its height, kept on the row (r._lay)
 -- while its words, its width, the theme and the measures hold. A tab asks for each row twice a frame, to measure and to
 -- draw, and its words change a few times a second at most (tab speed, Dec 10 2026). Nothing kept while the fonts load.
+-- Two are kept: a tab that measures as if its scroll bar shows asks at one width and draws at another.
+local function layHolds(L, r, w, T, ep, dotted, hasBar)
+    return L ~= nil and ep ~= nil and L.ep == ep and L.T == T and L.w == w and L.label == r.label and L.value == r.value
+        and L.word == r.word and L.wordW == r.wordW and L.sub == r.sub and L.dotted == dotted and L.hasBar == hasBar and L.cut == r.cut
+end
 local function rowLay(r, w, dotCol)
     local T, A = ZeD.T, ZeD.Atoms
     local X = ZeD.Text
     local ep = X and X.measureEpoch and X.measureEpoch() or nil
     local dotted = (r.dot or dotCol) and true or false
     local hasBar = r.bar and true or false
-    local L = r._lay
-    if L and ep and L.ep == ep and L.T == T and L.w == w and L.label == r.label and L.value == r.value and L.word == r.word
-       and L.wordW == r.wordW and L.sub == r.sub and L.dotted == dotted and L.hasBar == hasBar and L.cut == r.cut then
-        return L
-    end
-    L = L or {}
-    r._lay = L
+    local a, b = r._lay, r._lay2
+    if layHolds(a, r, w, T, ep, dotted, hasBar) then return a end
+    if layHolds(b, r, w, T, ep, dotted, hasBar) then return b end
+    local L = b or {}   -- (the older one is made again)
+    r._lay, r._lay2 = L, a
     L.ep, L.T, L.w, L.label, L.value, L.word, L.wordW, L.sub = ep, T, w, r.label, r.value, r.word, r.wordW, r.sub
     L.dotted, L.hasBar, L.cut = dotted, hasBar, r.cut
     local f1, f2, f3 = T.fontF1, T.fontF2, T.fontF3
@@ -172,8 +175,8 @@ local function rowLay(r, w, dotCol)
     local lines
     if r.cut then
         -- (the one line kept on the row: no table made per frame; the cut is the atoms' memo)
-        lines = r._oneLine
-        if not lines then lines = {}; r._oneLine = lines end
+        lines = L.oneLine
+        if not lines then lines = {}; L.oneLine = lines end
         lines[1] = A.truncateText(r.label or "", f2, textW)
     else
         lines = A.wrapText(r.label or "", f2, textW)
