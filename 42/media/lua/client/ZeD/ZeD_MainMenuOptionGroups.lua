@@ -202,7 +202,7 @@ G.ZED_GROUPS = {
     -- (Lite's clock is always in the corner: the Watch row shows in Full only. Fade when left alone, after it, shows in
     -- Lite too: the director, Dec 3 2026, "for everyone"; a row too wide for its place falls back to a drop-down)
     { "UI_ZeD_Options_ZedHud", { { "moodlePlace", "radio", short = { "UI_ZeD_Options_MoodlesRight", "UI_ZeD_Options_MoodlesLeft", "UI_ZeD_Options_MoodlesBottom" } }, { "watchPlace", "radio", fullOnly = true },
-        { "hudFade", "radio" } } },
+        { "hudFade", "radio" }, { "barFill", "radio" } } },
     -- (the button pictures: Auto, which follows the game's own controller button style, or Letters; how the wheels are
     -- worked, one pop-up for open, commit and toggle mode; then the Run button that also crouches, Input/RunSneak.lua)
     { "UI_ZeD_Options_ZedControls", { { "focusStyle" }, { "glyphDisplay", "radio", merge = "glyphs" },

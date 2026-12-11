@@ -508,6 +508,31 @@ function D.derive(st, mem, dtMs)
     return st
 end
 
+-- (1.2 extras #10, what Minimal Car Dashboard adds; Hermit, Dec 11 2026) A faded HUD comes back up when the car needs
+-- a look: the fuel under 15% (the fuel lamp's mark), the battery flat with the key on, the engine stopping (a stall,
+-- or turned off), the engine under 30% (its lamp's red step) or a hit that takes a tenth off it at once. Each wakes
+-- the driver's HUD once, as it starts; it fades again as usual. Read from what the dash already reads (st, after
+-- D.derive). Returns the reason, or nil.
+D.ALERT_FUEL, D.ALERT_ENGINE, D.ALERT_HIT = 0.15, 30, 10
+function D.alerts(dash, st, vehicle)
+    local m = dash._alert
+    if not m or m.car ~= vehicle then
+        m = { car = vehicle }
+        dash._alert = m
+    end
+    local live = st.running or st.keysIn or st.hotwired
+    local fuel = st.power == true and (st.fuelRaw or 1) < D.ALERT_FUEL
+    local batt = live and (st.battRaw or 1) <= 0 or false
+    local eng = live and (st.engineCond or 100) < D.ALERT_ENGINE or false
+    local stop = m.running == true and not st.running
+    local hit = m.cond ~= nil and st.engineCond ~= nil and m.cond - st.engineCond >= D.ALERT_HIT
+    local why = (fuel and not m.fuel and "fuel") or (batt and not m.batt and "battery") or (stop and "stall")
+        or (eng and not m.eng and "engine") or (hit and "hit") or nil
+    m.fuel, m.batt, m.eng, m.running, m.cond = fuel, batt, eng, st.running == true, st.engineCond
+    if why then hudWake(dash.playerNum, "car " .. why) end
+    return why
+end
+
 -- ---------------------------------------------------------------------------
 -- Night: no gauge is backlit; small incandescent bulbs
 -- in the cluster panel's corners and a lamp under the brow light what they can
@@ -2316,7 +2341,8 @@ function ZeD_Dashboard:prerender()
     end
     if DX then DX.frame(self, st, vehicle) end                 -- (what other mods do with the game's dash)
     D.derive(st, self._mem, dt)
-    self._xs = (#D._extras > 0) and D.extrasNow(chr, vehicle, self._driver) or nil   -- (other mods' readouts, D.addExtra)
+    D.alerts(self, st, vehicle)                                -- (the car needs a look: a faded HUD comes back)
+    self._xs =(#D._extras > 0) and D.extrasNow(chr, vehicle, self._driver) or nil   -- (other mods' readouts, D.addExtra)
     self:_trip(vehicle, st, dt)
     self._st = st
     local scriptName = _safe(function() return tostring(vehicle:getScriptName() or "") end, "")
