@@ -29,3 +29,36 @@ map, side buttons, menu items. First, with no other mod on: the windows look and
     follows the picked town).
 15. Minimal Hotbar 3688576740: the belt fades. TwisTonFire minimap 3572564421: shut it, bring it back from the belt.
     CH Status HUD 3776182375: hide moodles. The Psychopath Trait 3736555309: the frenzy icon.
+
+## Second round (Dec 10 2026, evening), riskiest first
+
+With no other mod on:
+
+16. Dragging, the drop code was changed twice: list to list, onto the belt, the doll and the floor, from Equipment, out of
+    a car, over a tab, over a game window, two quick drags in a row. Nothing doubled, lost, dropped or put on by surprise.
+17. Right-click menus, both looks: a right-click elsewhere still shuts the menu; X, Y and B on a pad.
+18. Crafting and Building: the once-a-second row refresh runs across frames (3,576 recipes: the worst frame was 41 ms).
+    Leave Crafting and come straight back on Show: Ready: the list stays whole. Craft, search, change station meanwhile.
+19. Moodles: hover and click, no blink, Hungry, Thirsty and wounds still open their lists. The 3D placing card's sliders
+    run as before. The exercise list, Identity, the butcher hook, a station and the server's mods page look as in 1.1.
+
+With mods:
+
+20. The map (ZeD_MapLayers.lua runs the mods' drawing every frame: frame rate, pan, zoom, tilt): Military Grid
+    2928660831, Reactive Sound Events 3656190498, Better World Map 3794379457, Derpy Autodrive 3775160975, Route Finder
+    3794687247, Dead Man's Dossier 3675740871, Share Map Notes 3676995511. Several at once. On a server: the chat stays put.
+21. Containers: Extended Categories 3650035249 and Guns of Tien 3820183693 with 500 things (a hitch when one opens?),
+    Reorder Containers 2901962885, Smarter Storage 3290232938, Proximity Inventory 2847184718's key.
+22. 3D Gun Racks 3784677588, 3D Equipment Lockers 3793403177, ShelterHold Beehive 3596827035, Computer Mod 3725497089:
+    their windows open, things drag in and out of ZeD's lists.
+23. Common Sense 2875848298 and Condition On Dash 3306168142: the ammo tab and the lamps' colors. High Beams 3438126404.
+24. Picking Meister 3422220305: ticks by right-click and Y. Obvious Skill Tapes 3739168410. Item Condition Overlay
+    3641048285. Horse Utility 3784003967 while riding. Medical Meister 3173649443: a click on a moodle.
+25. More Car Features 3520758551: Alt and a number, the number past the last seat, Y on a pad.
+26. Crafting beside a loaded pallet (Useful Pallets 3813053718); smelting Max (Break Big Rocks 3538602374).
+27. Buildable Roofs & Garage Doors 3805628478: its row on the right-click menu starts a roof and a door; a pad too.
+28. The Only Cure 3580276809: the First aid wheel, then an amputation from it. Interactive Tailoring 3522680786: Inspect.
+    Psychopath Trait 3736555309 and Butchering Animals Plus 3432399223: the hook's window. All In One Tool 3589758717.
+29. Detailed Descriptions 3387957272 (Identity, character creation), Easy Exercise 3768745256 (the list's last row), Mod
+    Load Order Sorter 3423660713 (Host, a server's mods page), Mod Update and Alert 3077900375, No Welcome Window
+    3389338537 (Mods, first time).
