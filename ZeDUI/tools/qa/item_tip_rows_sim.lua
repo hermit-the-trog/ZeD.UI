@@ -30,7 +30,7 @@ end
 -- ---------------------------------------------------------------------------
 function require() end
 instanceof = function(o, cls) return type(o) == "table" and rawget(o, "_is") ~= nil and o._is[cls] == true end
-local WORDS = { Tooltip_weapon_Condition = "Condition", Tooltip_item_Weight = "Weight", Tooltip_Burn = "Burns 20 min<br>Keep dry", Tooltip_Fishing_TooSmallForSlicing = "Too small" }
+local WORDS = { Tooltip_weapon_Condition = "Condition", Tooltip_item_Weight = "Weight", Tooltip_container_Capacity = "Capacity", Tooltip_Burn = "Burns 20 min<br>Keep dry", Tooltip_Fishing_TooSmallForSlicing = "Too small" }
 getText = function(k) return WORDS[k] or k end
 local NOW = 100000
 getTimestampMs = function() return NOW end
@@ -389,6 +389,17 @@ r = rowOf(p, "Zinc")
 check("TWICE the figure before its name", r and r.value == "+2" and p.groups[3].source == "tooltip")
 FP._sources.list = { FP._sources.byId.tooltip }
 PANEL = nil
+-- a mod that draws the whole tooltip over again with a line of its own under a game's word (Plysken's batteries)
+after(function(self)
+    self.tooltip:DrawText("f", "Weight: 8", 5, 100, 1, 1, 1, 1)
+    self.tooltip:DrawText("f", "Condition: 8", 5, 114, 1, 1, 1, 1)
+    self.tooltip:DrawText("f", "Capacity: 399 / 400", 5, 128, 1, 1, 1, 1)
+end)
+local cell = thing("CarBattery")
+p = facts(cell)
+check("TWICE Capacity of a thing that holds nothing is the mod's own", p and count(p) == 1 and rowOf(p, "Capacity"), p and count(p))
+cell._is = { InventoryContainer = true }
+check("TWICE a bag's Capacity is the game's", facts(cell) == nil)
 -- one game label alone is the mod's own line
 after(function(self)
     self.tooltip:DrawText("f", "Condition: 8", 5, 120, 1, 1, 1, 1)
