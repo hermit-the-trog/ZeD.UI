@@ -38,11 +38,13 @@ require "ZeD/ZeD_MainMenu"
 require "ZeD/ZeD_MainMenuSaves"
 require "ZeD/ZeD_ModScan"
 require "ZeD/ZeD_ModOrder"
+require "ZeD/ZeD_ModKinds"
 
 local MM = ZeD.MainMenu
 local U  = MM.U
 local UI = MM.ui
 local MS = ZeD.ModScan
+local K  = ZeD.ModKinds
 
 -- design units
 local LIST_SHARE = 0.48
@@ -65,27 +67,33 @@ local function jlist(l)
 end
 
 -- ----------------------------------------------------------------------------
--- THE SCREEN'S OWN STATE: the tab and Hide incompatible are kept between
--- visits and games, in Zomboid/Lua/ZeD_modsview.txt (tab=<the tab>, hideInc=<0 or 1>)
+-- THE SCREEN'S OWN STATE: the tab, Hide incompatible and the sort are kept between
+-- visits and games, in Zomboid/Lua/ZeD_modsview.txt (tab=<the tab>, hideInc=<0 or 1>, sort=<the sort>)
 -- ----------------------------------------------------------------------------
 local VIEW_FILE = "ZeD_modsview.txt"
 local VIEW_TABS = { all = true, enabled = true, off = true, favs = true, maps = true, problems = true, conflicts = true, ws = true }
+-- (1.2: Sort's choices, ZeD_ModKinds.lua; the words on its button)
+local SORT_KEYS = { name = "UI_ZeD_Mods_SortName", kind = "UI_ZeD_Mods_SortKind", added = "UI_ZeD_Mods_SortAdded", updated = "UI_ZeD_Mods_SortUpdated" }
 -- the tabs the Simple view shows (ZeD setup: Mods screen, Simple)
 local SIMPLE_TABS = { all = true, enabled = true, off = true, problems = true }
 local ROW_H_SIMPLE = 30
 local function viewLoad()
-    local v = { tab = "all", hideInc = false }
+    local v = { tab = "all", hideInc = false, sort = "name" }
     local lines = ZeD.ModFolders and ZeD.ModFolders.readLines(VIEW_FILE)
     for _, l in ipairs(lines or {}) do
         local t = l:match("^tab=(%w+)$")
         if t and VIEW_TABS[t] then v.tab = t end
         local h = l:match("^hideInc=(%d)$")
         if h then v.hideInc = h == "1" end
+        local s = l:match("^sort=(%w+)$")
+        if s and SORT_KEYS[s] then v.sort = s end
     end
     return v
 end
 local function viewSave(v)
-    if ZeD.ModFolders then ZeD.ModFolders.writeLines({ "tab=" .. tostring(v.tab), "hideInc=" .. (v.hideInc and "1" or "0") }, VIEW_FILE) end
+    if ZeD.ModFolders then
+        ZeD.ModFolders.writeLines({ "tab=" .. tostring(v.tab), "hideInc=" .. (v.hideInc and "1" or "0"), "sort=" .. tostring(v.sort or "name") }, VIEW_FILE)
+    end
 end
 
 -- ============================================================================
@@ -104,6 +112,7 @@ function ZeD_MMMods:new()
     o.page = "list"          -- "list" | "order" | "maps"
     o.filter = "all"         -- "all" | "enabled" | "off" | "favs" | "maps" | "problems" | "conflicts" | "ws"
     o.hideInc = false        -- Hide incompatible: mods that are off and cannot be turned on leave the list
+    o.sort = "name"          -- "name" | "kind" | "added" | "updated" (Sort, 1.2: ZeD_ModKinds)
     o.sel = nil
     o.scroll, o.dscroll = 0, 0
     o.confirm = false        -- false | "back" | "template" | "save" | "paste" | "delete" | "update" | "rename" | "dup" | "turnoff" | "reset" | "preplace"
@@ -144,7 +153,7 @@ function ZeD_MMMods:onShow()
     -- the tab and Hide incompatible as they were left (ZeD_modsview.txt), read once a session
     if not self._view then
         self._view = viewLoad()
-        self.filter, self.hideInc = self._view.tab, self._view.hideInc
+        self.filter, self.hideInc, self.sort = self._view.tab, self._view.hideInc, self._view.sort
     end
     -- the info pane's settings read afresh; ZeD picks' copies rebuilt from the mods as they are now
     -- (a picked mod Steam updated: its copy changes, and the next reload runs it)
@@ -177,13 +186,43 @@ end
 --- Kept while the tab, Find and the records stay the same (a list of 1300+ mods filtered every
 --- frame cost the screen its frame rate), and for a moment at most.
 local ROWS_MS = 500
+
+--- The list's sort (Sort, 1.2): the player's pick; the Simple view keeps A to Z.
+function ZeD_MMMods:sortMode()
+    if self:simple() then return "name" end
+    return SORT_KEYS[self.sort or ""] and self.sort or "name"
+end
+--- Sort's next choice (its button: A to Z, kind, newest added, last updated, round again).
+function ZeD_MMMods:nextSort()
+    local cur, nxt = self:sortMode(), K.MODES[1]
+    for i, s in ipairs(K.MODES) do if s == cur then nxt = K.MODES[i % #K.MODES + 1] end end
+    self.sort = nxt
+    self.scroll = 0
+    self._rowsC = nil
+    if self._view then self._view.sort = nxt; viewSave(self._view) end
+end
+-- a record's Steam date (0: not from the Workshop, or Steam has not answered)
+local function updatedOf(d)
+    local it = MS.wsFor(d.modInfo)
+    return it and it.updated or 0
+end
+--- Kind headings over the list: Sort by kind, the mod list (not Steam's), no folders (they group it themselves).
+function ZeD_MMMods:kindsOn()
+    return self:sortMode() == "kind" and self.filter ~= "ws" and not (self.foldersOn and self:foldersOn())
+end
+
 function ZeD_MMMods:rows()
     local m = model()
     if not m then return {} end
     local q = string.lower(tostring(self.find:getInternalText() or ""))
     local src = m.sortedMods
+    -- (when each mod was first listed: noted once per list of records, ZeD_ModKinds; vanilla refills the same
+    -- table when a mod downloads while the list is up, so its length counts too)
+    if src and (self._addedFor ~= src or self._addedN ~= #src) then self._addedFor, self._addedN = src, #src; pcall(K.noteAdded, src) end
+    local sort = self:sortMode()
     local c = self._rowsC
-    if c and c.src == src and c.n == #(src or {}) and c.q == q and c.filter == self.filter and c.hide == self.hideInc and MM.now() - c.at < ROWS_MS then
+    if c and c.src == src and c.n == #(src or {}) and c.q == q and c.filter == self.filter and c.hide == self.hideInc and MM.now() - c.at < ROWS_MS
+        and c.sort == sort and (sort ~= "updated" or c.ws == MS.ws.items) and (sort ~= "kind" or c.kgen == K.gen) then
         return c.out
     end
     local out, idx = {}, {}
@@ -210,10 +249,66 @@ function ZeD_MMMods:rows()
             end
             keep = h:find(q, 1, true) ~= nil
         end
-        if keep then out[#out + 1] = d; idx[d.modId] = #out end
+        if keep then out[#out + 1] = d end
     end
-    self._rowsC = { src = src, n = #(src or {}), q = q, filter = self.filter, hide = self.hideInc, out = out, idx = idx, at = MM.now() }
+    -- the sort (A to Z as the records come); kinds are read a few ms a frame until all are known
+    if sort ~= "name" then
+        if sort == "kind" then K.classify(out, m) end
+        K.sort(out, sort, updatedOf)
+    end
+    for i, d in ipairs(out) do idx[d.modId] = i end
+    self._rowsC = { src = src, n = #(src or {}), q = q, filter = self.filter, hide = self.hideInc, out = out, idx = idx, at = MM.now(),
+                    sort = sort, ws = MS.ws.items, kgen = K.gen }
     return out
+end
+
+--- The dim line under a mod's name in the Full list while sorted by a date: when it was added, or
+--- when Steam last updated it. Made for the rows in sight and kept while the sort and Steam's answer are.
+function ZeD_MMMods:rowNote(d)
+    local sort = self:sortMode()
+    if sort ~= "added" and sort ~= "updated" then return nil end
+    local c = self._noteC
+    if not (c and c.sort == sort and c.ws == MS.ws.items) then c = { sort = sort, ws = MS.ws.items, v = {} }; self._noteC = c end
+    local v = c.v[d]
+    if v == nil then
+        v = false
+        if sort == "added" then
+            local ago = MS.ago(K.addedAt(d.modId))
+            if ago ~= "" then v = ZeD.tr("UI_ZeD_Mods_AddedAgo", ago) end
+        else
+            local wid = ""
+            pcall(function() wid = tostring(d.modInfo:getWorkshopID() or "") end)
+            local ago = MS.ago(updatedOf(d))
+            if wid == "" then v = ZeD.tr("UI_ZeD_Mods_NotWorkshop")
+            elseif ago ~= "" then v = ZeD.tr("UI_ZeD_Mods_WsUpdatedAgo", ago) end
+        end
+        c.v[d] = v
+    end
+    return v or nil
+end
+
+--- Sort's button at the right of Find (left of Hide incompatible); returns the width it takes. Not in the
+--- Simple view, nor on the Workshop tab (Steam's items keep their order).
+function ZeD_MMMods:sortButton(x, fY, w, fH)
+    if self:simple() or self.filter == "ws" then return 0 end
+    local T = ZeD.T
+    local sp = self._sortSpec
+    if not sp then
+        -- (row 99990 with Find, its Clear and Hide incompatible: the controller reaches it from Find)
+        sp = { id = "sort", variant = "default", row = 99990, col = 2.5, fn = function() self:nextSort() end }
+        self._sortSpec = sp
+    end
+    local val = ZeD.tr(SORT_KEYS[self:sortMode()])
+    local text = ZeD.tr("UI_ZeD_Mods_Sort", val)
+    -- (Find keeps room for its label, a usable field and its Clear; short of it the button says the sort alone)
+    local room = w - T.px(16) - (MM.textW(T.fontF2, ZeD.tr("UI_ZeD_Options_Find")) + T.px(16) + T.px(140))
+    if (self.find:getInternalText() or "") ~= "" then room = room - ZeD.Molecules.buttonW(ZeD.tr("UI_ZeD_Order_Clear")) - T.px(6) end
+    if ZeD.Molecules.buttonW(text) > room then text = val end
+    sp.text, sp.help = text, ZeD.tr("UI_ZeD_Mods_HelpSort")
+    sp.w, sp.h = ZeD.Molecules.buttonW(text), T.buttonH
+    sp.x, sp.y = x + w - T.px(8) - sp.w, fY + math.floor((fH - sp.h) / 2)
+    self._specs[#self._specs + 1] = sp
+    return sp.w + T.px(8)
 end
 
 -- counts and profile comparisons run several times a frame: kept for a moment, dropped on any change
@@ -1481,9 +1576,10 @@ function ZeD_MMMods:drawList(x, y, w, h)
     ZeD.Surface.fill(self, x + T.px(1), fY, w - 2 * T.px(1), fH - T.px(1), "surf2")
     ZeD.Atoms.drawDividerH(self, x, fY + fH - T.px(1), w, true)
     local f2 = T.fontF2
-    -- Hide incompatible sits at the right of Find
+    -- Hide incompatible sits at the right of Find, Sort between them
     local hw = self:hideIncBox(x, fY, w, fH)
-    self:findBar(x, fY, w - hw, fH)
+    local sw = self:sortButton(x, fY, w - hw, fH)
+    self:findBar(x, fY, w - hw - sw, fH)
     -- (the tab and the box kept as they change: written only on a change)
     local v = self._view
     if v and (v.tab ~= self.filter or v.hideInc ~= self.hideInc) then
@@ -1498,6 +1594,8 @@ function ZeD_MMMods:drawList(x, y, w, h)
     local top = fY + fH
     if self.listLine then top = self:listLine(x, top, w, "list") end
     if self.foldersOn and self:foldersOn() then self:drawFolderRows(x, y, w, h, top); return end
+    -- (Sort by kind: the rows under a heading per kind, drawn as the folders are: ZeD_MainMenuModsFolders kindView)
+    if self.kindView and self:kindsOn() then self:drawFolderRows(x, y, w, h, top); return end
     local rows = self:rows()
     if not self.sel and rows[1] then self.sel = rows[1].modId end
     local vy, vh = top, h - (top - y) - T.px(1)
@@ -1678,8 +1776,14 @@ function ZeD_MMMods:drawModRow(d, x, ry, rw, rh, vy, vh, gp, rid, indent, star)
             local maxW = chipR - T.px(4) - nx
             -- (QA's visual noise audit 25, Nov 20 2026: the mod's ID no longer sits under every name; the pane's
             -- ModID row has it and Find still matches it. The second line is only for what is wrong.)
-            local l1y = prob and (ry + T.px(5)) or (ry + math.floor((rh - MM.fontH(f2)) / 2))
+            -- (Sort by a date, 1.2: when it was added or updated takes the second line, when nothing is wrong)
+            local note = (not prob) and self:rowNote(d) or nil
+            local l1y = (prob or note) and (ry + T.px(5)) or (ry + math.floor((rh - MM.fontH(f2)) / 2))
             self:drawText(ZeD.Atoms.truncateText(tostring(d.name), f2, maxW), nx, l1y, nameC.r, nameC.g, nameC.b, nameC.a or 1, f2)
+            if note then
+                local f3, dim = T.fontF3, onFocus and T.textOnFocus or T.textDim
+                self:drawText(ZeD.Atoms.truncateText(note, f3, maxW), nx, ry + rh - T.px(5) - MM.fontH(f3), dim.r, dim.g, dim.b, dim.a or 1, f3)
+            end
             if prob then
                 local f3, dim = T.fontF3, onFocus and T.textOnFocus or T.textDim
                 local l2y = ry + rh - T.px(5) - MM.fontH(f3)
@@ -2029,6 +2133,12 @@ function ZeD_MMMods:drawAbout(d, ix, iw, cy, vy, vh, prob, wid)
         for i, id in ipairs(order) do if id == d.modId then kv(ZeD.tr("UI_ZeD_Mods_KvLoadOrder"), ZeD.tr("UI_ZeD_Mods_OrderOf", i, #order)) end end
     end
     kv(ZeD.tr("UI_ZeD_Mods_KvType"), (d.category and d.category ~= "") and (getTextOrNull(d.category) or d.category) or nil)
+    -- (1.2: its kind, as Sort files it, and how many installed mods need a framework; when the screen first listed it)
+    local kind = K.kindNow(d, m)
+    local need = K.need[d.modId] or 0
+    kv(ZeD.tr("UI_ZeD_Mods_KvKind"), need > 0 and ZeD.tr(need == 1 and "UI_ZeD_Mods_KindNeedOne" or "UI_ZeD_Mods_KindNeedMany", K.name(kind), need) or K.name(kind))
+    local added = MS.ago(K.addedAt(d.modId))
+    kv(ZeD.tr("UI_ZeD_Mods_KvAdded"), added ~= "" and added or nil)
     kv(ZeD.tr("UI_ZeD_Mods_KvReplaces"), MS.overrideText(d.modId))
     if updatedNow then
         cy = cy + T.px(4)
