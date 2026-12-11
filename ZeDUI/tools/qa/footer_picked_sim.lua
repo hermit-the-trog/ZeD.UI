@@ -165,6 +165,45 @@ do
     check("picks gone: back to nothing", t == nil, t)
 end
 
+section("GONE")
+do
+    -- a container that can be asked what it holds (the game's: getItems():contains)
+    local function bag(...)
+        local held = {}
+        for _, it in ipairs({ ... }) do held[it] = true end
+        local n = 0
+        for _ in pairs(held) do n = n + 1 end
+        local list = { contains = function(_, it) return held[it] == true end }
+        return { n = n, held = held, getItems = function() return list end }
+    end
+    local cInv = bag(a, b, c, s1)
+    local h = { _selectedItems = { [a] = true, [b] = true, [c] = true }, _inventory = cInv, _stacks = {}, _padMarks = true }
+    check("all here: three picked", lineNow(h, nil, 4) == "3 of 4 picked | " .. string.format("%.1f", 2.05) .. " kg")
+    cInv.held[a], cInv.held[b] = nil, nil
+    local t = lineNow(h, nil, 2)
+    check("two taken away: one picked", t == "1 of 2 picked | 0.3 kg", t)
+    check("their picks are dropped", h._selectedItems[a] == nil and h._selectedItems[b] == nil and h._selectedItems[c] == true)
+    cInv.held[c] = nil
+    t = lineNow(h, nil, 1)
+    check("the last one too: nothing, and the marks' rule with it", t == nil and h._selectedItems[c] == nil and h._padMarks == nil, t)
+    -- one clicked thing: its card may be open on it
+    h._selectedItems = { [a] = true }
+    t = lineNow(h, nil, 1)
+    check("a lone pick that is gone is not counted", t == nil, t)
+    check("but stays for its card", h._selectedItems[a] == true)
+    h._selectedItems[s1] = true
+    t = lineNow(h, nil, 1)
+    check("until another is picked", t == "1 of 1 picked | 0.1 kg" and h._selectedItems[a] == nil, t)
+    -- columns: a click in the first leaves its table shared with the last (the panel's own)
+    local i1, i2 = bag(a, b), bag(c)
+    local shared = { [a] = true, [b] = true, [s1] = true }
+    local cs1, cs2 = { inventory = i1, selectedItems = shared }, { inventory = i2, selectedItems = shared }
+    local h2 = { _selectedItems = shared, _inventory = i2 }
+    t = lineNow(h2, { cs1, cs2 })
+    check("columns: a thing any column holds stays, one none holds goes", shared[a] and shared[b] and not shared[s1]
+        and t == "2 of 3 picked | " .. string.format("%.1f", 1.75) .. " kg", t)
+end
+
 section("COLUMNS")
 do
     local i1, i2, i3 = inv(10), inv(20), inv(5)
