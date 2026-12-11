@@ -19,6 +19,7 @@ require "ZeD/Molecules"
 require "ZeD/Organisms"
 require "ZeD/ZeD_Panel"
 require "ZeD/ReadMarks"
+require "ZeD/RowMarks"         -- (the marks other mods draw on the game's rows: 1.2, Dec 10 2026)
 require "ZeD/ContainerGates"   -- (a mod that hides a container's things until searched: ModSupport files)
 require "ZeD/ContainerGroups"  -- (a mod that files things into groups of its own: ModSupport files)
 require "ZeD/InventoryFilter"  -- (the window's Filter: its state, matching and bar)
@@ -1852,6 +1853,13 @@ local function onRects(list, mx, my)
     return false
 end
 
+-- what other mods mark on the game's row (RowMarks.lua), down a cell's left side under its top corner
+local function drawCellMarks(self, item, stackInfo, x, y, GV)
+    local RM = ZeD.RowMarks
+    local m = RM and RM.of(item, self, stackInfo and stackInfo.items)
+    if m then RM.drawGrid(self, m, x + ZeD.T.px(1), y + GV.f5FH + ZeD.T.px(2)) end
+end
+
 -- One SHAPED cell (an add-on's layout, GridLayout version 2; geo is its drawing, made once with the layout): each
 -- square filled with the item's tint (always on here: the director's approved shapes are all tinted; a plain tile
 -- where the item has no main color), the gaps between its squares one shade darker, a dark outline round the shape.
@@ -1965,6 +1973,7 @@ local function drawShapeCell(self, GV, item, cx, cy, g)
         RM.drawMark(self, lx + T.px(3), ly + sq - ms - T.px(3), rs.st)
         if rs.next and RM.nextOn() then RM.drawUp(self, ax + g.fx + T.px(2), cy + g.fy + T.px(2)) end
     end
+    drawCellMarks(self, item, stackInfo, ax + g.fx, cy + g.fy, GV)
     queueMark(self, item, nil, nil, 0, ax + g.fx, cy + g.fy, sq, sq)   -- (waiting to move: the bar along its first square)
     if over then
         local nm = item:getName() or "?"
@@ -2097,6 +2106,7 @@ local function drawGridCell(self, GV, item, cx, cy, cw, ch, geo)
         RM.drawMark(self, ax + T.px(3), cy + ch - ms - T.px(3), rs.st)
         if rs.next and RM.nextOn() then RM.drawUp(self, ax + T.px(2) + (GV._beltW > 0 and GV._beltW + T.px(2) or 0), cy + T.px(2)) end
     end
+    drawCellMarks(self, item, stackInfo, ax, cy, GV)
     queueMark(self, item, nil, nil, 0, ax, cy, cw, ch)   -- (waiting to move: the bar along its foot)
     if over then
         local nm = shownName(item) or "?"
@@ -3013,6 +3023,7 @@ end
 local function renderItemList(self)
     local T  = ZeD.T
     local A  = ZeD.Atoms
+    if ZeD.RowMarks then ZeD.RowMarks.pump() end
     -- one list with its heading: the frame's Filter starts here (side by side, renderMultiColumnContent starts it)
     if not self._compactMode then filterFrame(self, false) end
 
@@ -3639,6 +3650,9 @@ local function renderItemList(self)
         if nextTag then avail = avail - nextW - T.px(6) end
         local dotW = (rs and not showCond) and readTagW(rs) or 0   -- (the mark and its word: readTagW)
         if dotW > 0 then avail = avail - dotW - T.px(6) end
+        -- what other mods mark on the game's row (RowMarks.lua): room kept for its pictures
+        local marks = ZeD.RowMarks and ZeD.RowMarks.of(item, self, stackInfo and stackInfo.items) or nil
+        if marks then avail = avail - ZeD.RowMarks.roomOf(marks) end
         local displayName = baseName .. suffix
         if suffix ~= "" and ZeD.TM:MeasureStringX(T.fontF2, displayName) > avail then
             displayName = truncateText(baseName, T.fontF2, avail - ZeD.TM:MeasureStringX(T.fontF2, suffix)) .. suffix
@@ -3657,6 +3671,9 @@ local function renderItemList(self)
         if dotW > 0 then
             drawReadCond(self, rs, xOff + afterName, y, rowH, dotW + math.floor(padX / 2), padX, focusTxt)
             afterName = afterName + dotW + T.px(6)
+        end
+        if marks then
+            afterName = ZeD.RowMarks.draw(self, marks, xOff + afterName, y, rowH, xOff + nameX + nameW, focusTxt) - xOff
         end
 
         -- On the belt: a Belt n tag after the name (n = the key that draws it),
@@ -3686,7 +3703,7 @@ local function renderItemList(self)
             -- the name with its freshness, the condition and the weight; QA's visual noise audit 35, Nov 20 2026)
             local moving = queueMark(self, item, catX + padX, secTextY, catColW - padX * 2, xOff, y, scrollX, rowH)
             if not moving and not isChild then
-                local catLabel = truncateText(ZeD.InventoryRenderer.catCell(self, item, stackInfo), T.fontF1,
+                local catLabel = truncateText((marks and marks.cat) or ZeD.InventoryRenderer.catCell(self, item, stackInfo), T.fontF1,
                     catColW - padX * 2 + (condFree and condColW or 0))
                 local cc = focusTxt or T.toneHi
                 dT(catLabel, catX + padX, secTextY, cc.r, cc.g, cc.b, cc.a, T.fontF1)
