@@ -30,7 +30,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   Animals, Highlight Interactibles and PZ Optimization. Each build is listed in STATE.md.
 - **Add-ons:** ZeD-GUI: Loadouts (3848812318) and ZeD-GUI: Multi-Slot (3841153250) are still 1.0, public. ZeD-GUI:
   Quick Loot 0.2.2 (3852772195) went up Dec 7, public. ZeD-GUI: Casualties Undead (3853741437, needs Casualties
-  Undead 3805748433) went up Dec 9, public, and is at 0.3.0 since Dec 10; its folder is `Zomboid/mods/ZeD-Casualties`,
+  Undead 3805748433) went up Dec 9, public, and is at 0.4.0 since Dec 11; its folder is `Zomboid/mods/ZeD-Casualties`,
   its repository https://github.com/hermit-the-trog/ZeD-Casualties.
 - **Lua Console 93 1.0.1** is live since Dec 2 (tag `lc93-v1.0.1`, Workshop 3839217454).
 - **Collections**, public since Dec 4: ZeD-GUI Supported Mods (3850910391), ZeD-GUI and add-ons (3850913080) and Tested
@@ -49,9 +49,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections. The code is on `bridges-12` (worktree `Zomboid/wt/v12`); QA tests it in the game, the fixed mods first
   (`ZeDUI/qa/v12_mods.csv` there). Still to do before it goes up: QA's pass, Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
-  new section (`addon_guide_audit_20261210.md`, B4), and Casualties Undead's next version before it or with it.
+  new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
 - Waiting on Hermit: the go for 1.1.1 (punches 309 to 312, ready); a yes to QA's in-game checks for 1.2; approve the
-  Steam window at the computer so the 32 pictures can go up; the 1.2 words; the go for Casualties Undead 0.4; whether two rude lines in the Chinese About page stay.
+  Steam window at the computer so the 32 pictures can go up; the 1.2 words. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).

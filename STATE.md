@@ -45,11 +45,12 @@ NEARBY KEY (Hermit's choice 1, e42faf165).
   Its linked cover is in the stable page's Add-ons row since Dec 7 at 22:37. Its page has the rating GIF since Dec 8
   (`ZeDUI/workshop/description_img/addons/quickloot_subscribe.gif`, after the first paragraph like the other add-ons;
   page source `workshop/description.bbcode` in its folder, commit d6ae228; 2,591 bytes, checked on Steam).
-- ZeD-GUI: Casualties Undead 0.3.0: item 3853741437, public since Dec 9 2026, mod id ZeDCasualtiesUndead. Needs
+- ZeD-GUI: Casualties Undead 0.4.0: item 3853741437, public since Dec 9 2026, mod id ZeDCasualtiesUndead. Needs
   ZeD-GUI (3848838351) and Casualties Undead (3805748433). Its own folder, `Zomboid/mods/ZeD-Casualties` (branch
-  `casualties-addon`, 8763c08; https://github.com/hermit-the-trog/ZeD-Casualties; no tag yet). 0.3.0 went up
-  Dec 10: every one of their medical games in pixel art, and their own windows in ZeD's look. Its next
-  version has to go up before ZeD-GUI 1.2 or with it, or players see their Health page twice. Its cover is in the stable page's Add-ons row
+  `casualties-addon`, 9afdb0b; https://github.com/hermit-the-trog/ZeD-Casualties; no tag yet). 0.3.0 went up
+  Dec 10: every one of their medical games in pixel art, and their own windows in ZeD's look. 0.4.0
+  went up Dec 11 at 09:33: lost limbs on the body figure, their moodles in ZeD's column and a bandage's remaining
+  time on its card. ZeD-GUI 1.2 needs it (without it, players see their Health page twice). Its cover is in the stable page's Add-ons row
   and the add-on pages' More add-ons rows since Dec 10 (`img/casualties.png`).
 **Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
