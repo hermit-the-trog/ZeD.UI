@@ -91,5 +91,80 @@ ZONES = { broken }
 local ok = pcall(discover, player)
 check("BROKEN zone bounds: no error", ok)
 
+-- Two zones that touch or overlap are one to the game: each one's getAnimalsConnected holds the animals of both, and its
+-- zone window shows that count for each. ZeD gave them all to the first and the other read 0 (Dec 10 2026).
+local herd = {}
+for i = 1, 7 do herd[i] = animal(125 + i, 125, 0, nil) end
+local ranch = zone("Ranch", 100, 100, 40, 40, 0, herd)
+local pasture = zone("North Pasture", 120, 120, 20, 20, 0, herd)
+for i = 1, 7 do herd[i].getDZone = function() return pasture end end
+local far = zone("Ranch", 160, 160, 5, 5, 0, {})
+CELL = herd
+ZONES = { ranch, pasture, far }
+animals, zoneMap, zoneList = discover(player)
+check("TOUCHING zones: both count the herd", #zoneMap[ranch] == 7 and #zoneMap[pasture] == 7,
+    #zoneMap[ranch] .. ", " .. #zoneMap[pasture])
+check("TOUCHING zones: the totals count it once", #animals == 7, #animals)
+
+-- The whole refresh: two zones of one name (the game calls every ranch on its map "Ranch")
+for _, z in ipairs(ZONES) do z.getName = function() return z.name end end
+getSpecificPlayer = function() return player end
+getTimestampMs = function() return 1 end
+local AP = assert(loadstring("local AP, discoverPlayerAnimals = ...\nlocal CACHE_ = {}\nlocal function cacheOf() return CACHE_ end\n"
+    .. "local function computeAlerts() return {} end\nlocal function computeTotals(l) return { totalAnimals = #l } end\n"
+    .. "local function computeZoneSummary(z, l) return { zone = z, name = z:getName(), count = #l, animals = l } end\n"
+    .. cut(src, "function AP.refreshCache(pn)", "-- ============================================================================\n-- EVENT HOOK")
+    .. "\nreturn AP"))({}, discover)
+AP.refreshCache()
+check("NAME shared: the second Ranch does not blank the first", AP.getZoneSummary("Ranch").count == 7, AP.getZoneSummary("Ranch").count)
+local rows = cut(slurp("42/media/lua/client/ZeD/AnimalsTab.lua"), "    for _, zone in ipairs(zones) do\n", "    -- \226\148\128\226\148\128 TOTALS SECTION")
+local shown = {}
+local okRows, why = pcall(assert(loadstring("local zones, AP, WPN, drawZoneSummary, rows, win, panel, x, curY, w, pad, top = ...\n" .. rows)),
+    AP.getZoneList(), function() return AP end, function() return 0 end,
+    function(_, _, _, _, sum) shown[#shown + 1] = sum.name .. " " .. sum.count; return 10 end, {}, {}, {}, 0, 0, 100, 4, 0)
+check("ROWS: each zone its own count", okRows and table.concat(shown, ", ") == "Ranch 7, North Pasture 7, Ranch 0",
+    okRows and table.concat(shown, ", ") or why)
+check("ZONE NAME of an animal in both: its own zone's", AP.getZoneNameOf(herd[1]) == "North Pasture", AP.getZoneNameOf(herd[1]))
+
+-- Portraits (Dec 10 2026): every cow drew brown, because the breed's name was searched for a color and the game's breeds
+-- name none; several of the game's animal types drew no animal at all. The resolver is cut from AnimalsData.lua.
+do
+    local AD = {
+        getAnimalType = function(a) return a.t end, getBreedName = function(a) return a.b end,
+        isFemale = function(a) return a.f == true end, isBaby = function(a) return a.k == true end,
+    }
+    assert(loadstring("local AD = ...\n" .. cut(slurp("42/media/lua/client/ZeD/AnimalsData.lua"), "local PORTRAITS = {",
+        "-- ============================================================================\n-- ACTION ICONS")))(AD)
+    local function art(t, b, f, k)
+        return (tostring(AD.resolvePortrait({ t = t, b = b, f = f, k = k })):gsub("^media/ui/", ""):gsub("%.png$", ""))
+    end
+    for _, w in ipairs({
+        { "cow", "angus", true, false, "Item_Head_CowFemale_Black" },
+        { "cow", "holstein", true, false, "Item_Head_CowFemale_BlackWhite" },
+        { "cow", "simmental", true, false, "Item_Head_CowFemale_Brown" },
+        { "bull", "holstein", false, false, "Item_Head_CowMale_BlackWhite" },
+        { "cowcalf", "angus", true, true, "Item_Head_CowCalf_Black" },
+        { "hen", "leghorn", true, false, "Item_Chicken_HenWhite" },
+        { "cockerel", "leghorn", false, false, "Item_Chicken_RoosterWhite" },
+        { "cockerel", "rhodeisland", false, false, "Item_Chicken_RoosterBrown" },
+        { "chick", "leghorn", true, true, "Item_Chicken_Chick" },
+        { "sow", "largeblack", true, false, "Item_Head_PigFemale_Black" },
+        { "sow", "landrace", true, false, "Item_Head_PigFemale_Pink" },
+        { "ewe", "suffolk", true, false, "Item_Head_Sheep_Black" },
+        { "ram", "friesian", false, false, "Item_Head_Sheep_White" },
+        { "gobblers", "meleagris", false, false, "Item_Head_Turkey" },
+        { "turkeypoult", "meleagris", true, true, "Item_Head_Turkey_Poult" },
+        { "rabdoe", "swamp", true, false, "Item_Head_Rabbit_Grey" },
+        { "rabkitten", "appalachian", true, true, "Item_Head_Rabbit_Brown_Kit" },
+        { "raccoonsow", "grey", true, false, "Item_Head_Raccoon" },
+        { "buck", "whitetailed", false, false, "Item_Head_DeerMale" },
+        { "cow", "Mod Black and White", true, false, "Item_Head_CowFemale_BlackWhite" },   -- (a mod's breed: its words)
+        { "dragon", "red", true, false, "Zone_Animal_On" },
+    }) do
+        local got = art(w[1], w[2], w[3], w[4])
+        check("PORTRAIT " .. w[1] .. " " .. w[2], got == w[5], got)
+    end
+end
+
 print(string.format("%d checks, %d failed", checks, failed))
 if failed > 0 then os.exit(1) end

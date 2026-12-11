@@ -575,6 +575,29 @@ local PORTRAITS = {
 
 AD.PORTRAITS = PORTRAITS
 
+-- The game's breeds do not say their color (angus, leghorn): the color of each one's own head item or body
+-- (AnimalPartsDefinitions.lua, Definitions/animal). A breed from a mod goes by the color words in its name.
+local BREED_COLOR = {
+    angus = "black", holstein = "blackwhite", simmental = "brown",
+    leghorn = "white", rhodeisland = "brown",
+    landrace = "pink", largeblack = "black",
+    suffolk = "black", rambouillet = "white", friesian = "white",
+    appalachian = "brown", swamp = "grey", cottontail = "grey",
+}
+-- the game's young, by type
+local YOUNG = { chick = true, cowcalf = true, calf = true, piglet = true, lamb = true, turkeypoult = true,
+                rabkitten = true, fawn = true }
+
+local function breedColor(breed)
+    if BREED_COLOR[breed] then return BREED_COLOR[breed] end
+    local black, white = breed:find("black", 1, true), breed:find("white", 1, true)
+    if black and white then return "blackwhite" end
+    if black then return "black" end
+    if white then return "white" end
+    if breed:find("grey", 1, true) or breed:find("gray", 1, true) then return "grey" end
+    return nil
+end
+
 --- Resolve portrait texture path for a given animal.
 -- Tries breed-specific → species+sex → species fallback → default.
 function AD.resolvePortrait(animal)
@@ -583,25 +606,24 @@ function AD.resolvePortrait(animal)
     local atype  = string.lower(AD.getAnimalType(animal))
     local breed  = string.lower(AD.getBreedName(animal)):gsub("%s+", "")
     local female = AD.isFemale(animal)
-    local baby   = AD.isBaby(animal)
+    local baby   = AD.isBaby(animal) or YOUNG[atype] == true
+    local color  = breedColor(breed)
 
     -- Chicken special handling (full body sprites, sex-specific)
-    if atype == "chicken" or atype == "rooster" or atype == "hen" then
+    if atype == "chicken" or atype == "rooster" or atype == "hen" or atype == "cockerel" or atype == "chick" then
         if baby then return PORTRAITS.chicken_chick or PORTRAITS._default end
         if female then
-            if breed:find("white") then return PORTRAITS.chicken_hen_white end
+            if color == "white" then return PORTRAITS.chicken_hen_white end
             return PORTRAITS.chicken_hen_brown
         else
-            if breed:find("white") then return PORTRAITS.chicken_rooster_white end
+            if color == "white" then return PORTRAITS.chicken_rooster_white end
             return PORTRAITS.chicken_rooster_brown
         end
     end
 
     -- Cow
-    if atype == "cow" or atype == "bull" or atype == "calf" then
-        local color = "brown"
-        if breed:find("black") and breed:find("white") then color = "blackwhite"
-        elseif breed:find("black") then color = "black" end
+    if atype == "cow" or atype == "bull" or atype == "calf" or atype == "cowcalf" then
+        color = color or "brown"
         if baby then return PORTRAITS["cow_calf_" .. color] or PORTRAITS.cow_calf_brown end
         if female then return PORTRAITS["cow_female_" .. color] or PORTRAITS.cow_female_brown end
         return PORTRAITS["cow_male_" .. color] or PORTRAITS.cow_male_brown
@@ -609,7 +631,7 @@ function AD.resolvePortrait(animal)
 
     -- Pig
     if atype == "pig" or atype == "sow" or atype == "boar" or atype == "piglet" then
-        local color = breed:find("black") and "black" or "pink"
+        color = color or "pink"
         if baby then return PORTRAITS["pig_piglet_" .. color] or PORTRAITS.pig_piglet_pink end
         if female then return PORTRAITS["pig_female_" .. color] or PORTRAITS.pig_female_pink end
         return PORTRAITS["pig_male_" .. color] or PORTRAITS.pig_male_pink
@@ -617,29 +639,31 @@ function AD.resolvePortrait(animal)
 
     -- Sheep
     if atype == "sheep" or atype == "ewe" or atype == "ram" or atype == "lamb" then
-        local color = breed:find("suffolk") and "black" or (breed:find("black") and "black" or "white")
+        color = color or "white"
         if baby then return PORTRAITS["sheep_lamb_" .. color] or PORTRAITS.sheep_lamb_white end
         return PORTRAITS["sheep_" .. color] or PORTRAITS.sheep_white
     end
 
     -- Turkey
-    if atype == "turkey" or atype == "turkeyhen" then
+    if atype == "turkey" or atype == "turkeyhen" or atype == "gobblers" or atype == "turkeypoult" then
         if baby then return PORTRAITS.turkey_poult end
         return PORTRAITS.turkey_tom
     end
 
     -- Rabbit
-    if atype == "rabbit" then
-        local color = breed:find("grey") and "grey" or "brown"
+    if atype == "rabbit" or atype == "rabdoe" or atype == "rabbuck" or atype == "rabkitten" then
+        color = color or "brown"
         if baby then return PORTRAITS["rabbit_kit_" .. color] or PORTRAITS.rabbit_kit_brown end
         return PORTRAITS["rabbit_" .. color] or PORTRAITS.rabbit_brown
     end
 
     -- Raccoon
-    if atype == "raccoon" then return PORTRAITS.raccoon end
+    if atype == "raccoon" or atype == "raccoonsow" or atype == "raccoonboar" or atype == "raccoonkit" then
+        return PORTRAITS.raccoon
+    end
 
     -- Deer
-    if atype == "deer" or atype == "stag" or atype == "doe" or atype == "fawn" then
+    if atype == "deer" or atype == "stag" or atype == "doe" or atype == "buck" or atype == "fawn" then
         if baby then return PORTRAITS.deer_fawn end
         if female then return PORTRAITS.deer_female end
         return PORTRAITS.deer_male

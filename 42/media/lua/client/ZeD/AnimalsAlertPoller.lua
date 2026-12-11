@@ -67,7 +67,7 @@ local function discoverPlayerAnimals(player)
 
     local SCAN_RADIUS = 75  -- covers most ranch setups
     local cx, cy, cz = sq:getX(), sq:getY(), sq:getZ()
-    local seen, placed = {}, {}   -- [animal] = true: in the list; given a zone (no animal counts twice)
+    local seen, placed = {}, {}   -- [animal] = true: in the list (no animal counts twice); given a zone
     local ok, list = pcall(cell.getAnimals, cell)
     -- (the list is a LinkedList, slow by index: walked once with its iterator)
     local it = ok and list and list:iterator()
@@ -80,12 +80,15 @@ local function discoverPlayerAnimals(player)
         end
     end
 
+    -- (zones that touch or overlap are one to the game: its window shows the same animals for each, so each lists them)
+    local inZone = {}   -- [zone] = { [animal] = true }
     local function put(zone, obj)
         if not zoneMap[zone] then
-            zoneMap[zone] = {}
+            zoneMap[zone], inZone[zone] = {}, {}
             table.insert(zoneList, zone)
         end
-        if obj and not placed[obj] then
+        if obj and not inZone[zone][obj] then
+            inZone[zone][obj] = true
             placed[obj] = true
             table.insert(zoneMap[zone], obj)
             -- (connected to the zone but past the scan's reach: the totals count it too, as the zone row does)
@@ -332,14 +335,20 @@ function AP.refreshCache(pn)
     CACHE.alerts     = computeAlerts(animals)
     CACHE.totals     = computeTotals(animals)
 
-    -- Zone summaries (keyed by zone name for stable identity across cache refreshes)
+    -- Zone summaries: by name (stable across cache refreshes), and by the zone itself for the overview's rows. The
+    -- game names every ranch on the map "Ranch": a name two zones share is the first one's, as the zone page finds it.
     CACHE.zoneSummaries = {}
+    CACHE.summaryOf = {}
     CACHE.zoneOf = {}
     for _, zone in ipairs(zoneList) do
         local summary = computeZoneSummary(zone, zoneMap[zone] or {})
         local key = summary.name or "?"
-        CACHE.zoneSummaries[key] = summary
-        for _, a in ipairs(zoneMap[zone] or {}) do CACHE.zoneOf[a] = key end
+        CACHE.summaryOf[zone] = summary
+        if not CACHE.zoneSummaries[key] then CACHE.zoneSummaries[key] = summary end
+        for _, a in ipairs(zoneMap[zone] or {}) do
+            -- (in several zones: its own, else the first)
+            if not CACHE.zoneOf[a] or (a.getDZone and a:getDZone() == zone) then CACHE.zoneOf[a] = key end
+        end
     end
 
     CACHE.lastTick = getTimestampMs() or 0
@@ -360,6 +369,12 @@ function AP.isReady(pn)         return cacheOf(pn).ready end
 --- Get zone summary by name (stable key).
 function AP.getZoneSummary(zoneName, pn)
     return cacheOf(pn).zoneSummaries[zoneName]
+end
+
+--- The summary of one zone the last refresh listed (getZoneList), whatever its name.
+function AP.getSummaryOf(zone, pn)
+    local c = cacheOf(pn)
+    return c.summaryOf and c.summaryOf[zone] or nil
 end
 
 --- The name of the zone the last refresh put this animal in (the zone rows' own count), or nil.

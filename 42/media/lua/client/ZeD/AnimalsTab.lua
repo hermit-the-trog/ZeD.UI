@@ -1622,13 +1622,7 @@ local function renderRanchOverview(panel, win, x, y, w, h)
     curY = curY + catRow(panel, win, x, curY, w, ZeD.tr("UI_ZeD_Animals_SecZones"), #zones, true, true, nil, nil)
 
     for _, zone in ipairs(zones) do
-        -- Get zone name for name-based cache lookup
-        local zname = ""
-        if zone.getName then
-            local ok, val = pcall(zone.getName, zone)
-            if ok and val then zname = val end
-        end
-        local summary = AP().getZoneSummary(zname, WPN(win))
+        local summary = AP().getSummaryOf(zone, WPN(win))   -- (the zone's own: two zones can share a name)
         if summary then
             local ch = drawZoneSummary(panel, x + pad, curY, w - pad * 2, summary, win)
             rows["animals:zonecard:" .. tostring(summary.name)] = { cy = curY - top, h = ch }
