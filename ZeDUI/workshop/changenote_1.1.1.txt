@@ -1,0 +1,14 @@
+1.1.1: Bug fixes, with hosting and Crafting first.
+
+- Hosting: Host a game and the server settings work again on the early 42.23 Pre-Releases. The Host screen also says when the server you picked does not have ZeD-GUI on.
+- Crafting and Building: a big mod list no longer drops the game to 1 fps. With Show: Ready, the other recipes stay in the list after you press Craft or Build. Slots that take rope, twine or rags name what you have and how much is needed.
+- Cooking: an ingredient leaves the list once it is in the dish.
+- Maps: ink colors are easier to read on the dark Survey map, and what you are writing in a note stays when you fold or unfold the map.
+- Foraging: a find is listed once, and leaves the list once you take it.
+- Inventory: things that are gone drop out of what you have picked, and a container you lock leaves the list.
+- Fires: ID cards are never burned by Light or All fuel.
+- Furniture: the facing you choose stays until you place the piece.
+- Radio and TV: scrambled broadcasts show the game's static.
+- Animals: zones that touch each count their own animals.
+- Medical check: pointing at a hurt part no longer lists its wounds twice.
+- Smaller fixes to the license photo, animal tracks, the washer and tab names.

@@ -23,6 +23,7 @@ ZeD = ZeD or {}
 -- newest first: The Coroner, You Are Here: The 1993 Atlas, Atmospheric Looting, Loot Tracker; then Nearby loot's
 -- One list. The Dec 4 lines were LIFESTYLE / ROADWORTHY / THIS IS / YOUR LIFE / KILLCOUNT.)
 -- (1.1, Hermit, Dec 10 2026, choice 1: the mods 1.1 supports, newest first, then the Nearby loot key)
-ZeD.MenuNote = { "ARMOR", "NUTRITION", "LIMBER UP", "HIGHLIGHTS", "NEARBY KEY" }
+-- (1.1.1, Dec 11 2026, a bug fix update: its line on top, the last one off, as the rule above)
+ZeD.MenuNote = { "BUG FIXES", "ARMOR", "NUTRITION", "LIMBER UP", "HIGHLIGHTS" }
 
 return ZeD.MenuNote
