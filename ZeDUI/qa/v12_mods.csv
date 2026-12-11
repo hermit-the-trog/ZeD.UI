@@ -101,7 +101,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3666137359,Rocco's Tiles,276987,works,"What it adds is in the Build tab, the menus and its own windows.",the Build tab,read
 3420581050,TV & Radio ReInvented,276284,left,ZeD's own drawn radios and TVs show instead of the mod's pictures; everything on the sets still works.,Overrides/RadioWindow.lua (ZeD draws its own sets),read
 2756434288,Better Server Settings,267190,works,Copying your own mods to a server works in the server settings window.,ZeD_MainMenuServer.lua,read
-3589548354,Improved Hair Menu Build 42,266783,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3589548354,Improved Hair Menu Build 42,266783,left,"In the game its hair and beard choices show in ZeD's menu. On the new character screen they are a plain list of names, without the mod's grid of pictures.",ZeD_MainMenuLooks.lua,read
 3360392628,Map Mod Manager,265406,works,It is listed on ZeD's menu and opens its own screen.,ZeD_MenuItems.lua,read
 3422220305,Picking Meister,262304,fixed,"Its Grab contents menus work, and a right-click or Y now ticks several things to grab together; the outline on things of the same type is not shown.",ContextMenu (modPress),sim
 3785740658,Fence Sheets,258836,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
@@ -117,12 +117,12 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3784677588,3D Gun Racks,238310,fixed,The gun rack opens as its own window again and guns drag between it and ZeD's lists; ZeD's plain station showed and drags did nothing.,"Overrides/Stations.lua, InventoryRenderer.lua",sim
 3763470184,Propane Exchange Cabinets,236135,works,Its cabinets fill and show as they should.,the game's hidden pages keep their container buttons,read
 3810071828,Immersive Snow,235982,needs nothing,Its menu hook only saves its snow when you quit.,-,read
-3659676359,AnruisiTown (Military Bastion),234532,works,Its gear is used from ZeD's belt; its flight panel is its own.,ZeD_Belt.lua,read
+3659676359,AnruisiTown (Military Bastion),234532,fixed,"Flying its helicopter, only the mod's flight panel is up; before, ZeD's dash stood in the same place. Its gear is used from ZeD's belt.",ZeD_DashExtras.lua,sim
 2849455153,[41/42/MP]Special Emergency Vehicles & FBI for Filibuster Rhymes' Used Cars!,234242,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
-3767639280,[B42.20] Item Arrange,234236,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3767639280,[B42.20] Item Arrange,234236,works,"Hold Shift while dropping things on the floor and they are laid out in order, from ZeD's windows too. It has no menu rows.",InventoryRenderer.lua,read
 3780639614,[B42.21+ MP] - Push Vehicle,233831,works,"Its wheel slices, rows or prompts show.","Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
 3650071729,True Action Dancing B42,233423,works,"Its dances are on the emote wheel, ZeD's too.",Overrides/Wheels.lua,read
-3725311427,Plysken Solar Revolution,226992,works,A battery bank's charge shows on its row and card.,RowMarks + ItemTipRows,read
+3725311427,Plysken Solar Revolution,226992,fixed,"A battery bank's charge shows on its row, and its Capacity line now shows on the item card (it was left out before).",ItemTipRows.lua,sim
 3602388131,Greenleaf B42 version,225182,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
 2928660831,Military Grid Reference System For Map Callouts Cause You And Your Friends Get Lost Easily,224801,fixed,"The cell name shows at the pointer on the Map card, and a button there turns the cell grid on.",ZeD_MapLayers.lua + ModSupport/MGRS_FMCCYAYFGLE.lua,sim
 3808944882,Survivor Briefing,224685,needs nothing,"Its card stands at the lower left, under ZeD's windows when one is open.",,read
@@ -165,7 +165,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3607686447,Immersive Blackouts [B42MP],170226,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
 3390169945,[Deprecated] What can I craft?,169712,fixed,Its menu row raised an error; it opens the Craft tab with the thing searched.,ModSupport/WhatCanICraft.lua,sim
 3717902500,JB's Bugs In Lights [B42],167820,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
-3409723807,[B42] UH-1B Helicopter (Beta),165022,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3409723807,[B42] UH-1B Helicopter (Beta),165022,needs nothing,Only a vehicle: the one menu row in it is switched off by the mod itself.,,read
 3391537655,ModTag,164489,works,"Its tags and filters are on the game's Mods screen, opened by the row Mods: ModTag; not on ZeD's own Mods screen.",ZeD_MenuItems.lua,read
 3656190498,Reactive Sound Events,164421,fixed,"Radio report markers show on the Map card, and a right-click removes one.",ZeD_MapLayers.lua,sim
 3776182375,CH Status HUD,163711,works,"Its status display shows, and its hide-moodles choice hides ZeD's.",ZeD_ModMoodles.lua,sim
