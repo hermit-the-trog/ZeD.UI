@@ -282,6 +282,18 @@ local c = win._cols[4][1]
 check("SUBJ: the card shows the trait under the pointer", c.name == "Fast Learner" and c.cost == "Cost -6", c.name .. " " .. tostring(c.cost))
 check("SUBJ: a trait's boost line comes out of its text", c.lines[1] == "Learns faster." and c.lines[2] == nil, c.lines[2])
 check("SUBJ: a trait's boost under Major Skills", win._cols[4][2] and win._cols[4][2].head == "Major Skills")
+-- a mod's longer hover text on the list's row (More Description For Traits)
+P.listboxTrait.items[2].tooltip = "Learns faster.\n+1 Carving\nReads in half the time."
+frame(win)
+c = win._cols[4][1]
+check("SUBJ: a mod's longer text for a trait", c.lines[1] == "Learns faster." and c.lines[2] == "Reads in half the time.", c.lines[2])
+P.listboxTrait.items[2].tooltip = nil
+P.listboxProf.items[1].tooltip = "A mod's words for it."
+MOUSE.x, MOUSE.y = -100, -100
+frame(win)
+check("SUBJ: a mod's longer text for an occupation", win._cols[4][1].lines[1] == "A mod's words for it.", win._cols[4][1].lines[1])
+P.listboxProf.items[1].tooltip = nil
+frame(win)
 -- the pointer on the occupation's free trait
 MOUSE.x, MOUSE.y = bx[6].x + 20, bx[6].y + px(26) + 5
 frame(win)

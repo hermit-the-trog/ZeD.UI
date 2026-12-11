@@ -142,6 +142,47 @@ P.prof = nil
 check("no profession: --", gather().profession == "--", gather().profession)
 
 -- ---------------------------------------------------------------------------
+section("A mod's text about the occupation (1.2)")
+-- ---------------------------------------------------------------------------
+do
+    local runs, mods = 0, {}
+    ZeD.StepAside = { ownerOfFn = function(fn) return mods[fn] end }
+    ZeD.logOnce = function(k) runs = runs end
+    ISCharacterScreen = { loadProfession = function(s) runs = runs + 1; s.profession = "Burger Flipper" end }
+    P.prof = prof("base:burgerflipper", "Burger Flipper")
+    check("the game's own page: no text, not run", gather().profText == nil and runs == 0, runs)
+    ISCharacterScreen.loadProfession = function(s)
+        runs = runs + 1
+        s.profession = DEFS[s.char.prof.id]:getUIName() .. "\n\nFlips burgers.<br>+1 Cooking <RGB:1,0,0>"
+    end
+    mods[ISCharacterScreen.loadProfession] = { id = "ModA" }
+    P.prof = prof("base:chef", "Chef")
+    check("a mod's text, its markup gone", gather().profText == "Flips burgers.\n+1 Cooking", tostring(gather().profText))
+    check("asked once for an occupation", runs == 1, runs)
+    ISCharacterScreen.loadProfession = function(s) s.profession = "Nurse" end
+    mods[ISCharacterScreen.loadProfession] = { id = "ModA" }
+    P.prof = prof("base:nurse", "Nurse")
+    check("a mod that says the name alone: nothing", gather().profText == nil)
+    ISCharacterScreen.loadProfession = function(s) error("a mod's error") end
+    mods[ISCharacterScreen.loadProfession] = { id = "ModA" }
+    P.prof = prof("base:smith", "Smith")
+    local okE, dE = pcall(gather)
+    check("a mod's error stays in", okE and dE.profText == nil)
+    P.prof = nil
+    -- the hover and the stop: the card beside the photo, or under one as wide as the card
+    local win, zones = { _identityPhotoZone = { x = 10, y = 20, w = 80, h = 100 } }, { n = 0 }
+    I.occupationZone({}, win, { profession = "Chef", profText = "Flips." }, zones, 0, 10, 400, 150)
+    local z = zones[1]
+    check("beside the photo", zones.n == 1 and z.x == 90 and z.w == 310 and z.y == 10 and z.h == 150 and z.desc == "Flips.", z and z.x)
+    win._identityPhotoZone = { x = 10, y = 20, w = 380, h = 100 }
+    zones = { n = 0 }
+    I.occupationZone({}, win, { profession = "Chef", profText = "Flips." }, zones, 0, 10, 400, 150)
+    z = zones[1]
+    check("under it", z and z.x == 0 and z.y == 120 and z.h == 40, z and z.y)
+    ISCharacterScreen, ZeD.StepAside = nil, nil
+end
+
+-- ---------------------------------------------------------------------------
 section("I8 gray hair")
 -- ---------------------------------------------------------------------------
 local function hairOf(r, g, b) P.hair = color(r, g, b); return gather().hairColor end

@@ -406,6 +406,30 @@ local function professionOf(desc)
     return raw, id
 end
 
+-- A mod's text about the occupation on the game's Info page (Detailed Descriptions): its own loadProfession fills
+-- it in on a stand-in page, once per occupation. nil for the game's, whose page says the name alone.
+local profTexts = {}
+local function professionText(playerObj, id, name)
+    if not (id and ISCharacterScreen and ZeD.StepAside) then return nil end
+    if profTexts[id] == nil then
+        profTexts[id] = false
+        local fn = ISCharacterScreen.loadProfession
+        if ZeD.StepAside.ownerOfFn(fn) then
+            local page = { char = playerObj }
+            local ok, err = pcall(fn, page)
+            if not ok then ZeD.logOnce("Identity: a mod's occupation text", err) end
+            local s = page.professionDescription or page.profession
+            if ok and type(s) == "string" then
+                s = s:gsub("<[Bb][Rr]>", "\n"):gsub("<LINE>", "\n"):gsub("<[^>]*>", "")
+                if s:sub(1, #name) == name then s = s:sub(#name + 1) end
+                s = s:gsub("^%s+", ""):gsub("%s+$", "")
+                if s ~= "" then profTexts[id] = s end
+            end
+        end
+    end
+    return profTexts[id] or nil
+end
+
 -- ============================================================================
 -- DATA AGGREGATION
 -- ============================================================================
@@ -451,6 +475,7 @@ function ZeD.IdentityTab.gatherData(playerObj)
         data.sexStr     = playerObj:isFemale() and getText("IGUI_char_Female") or getText("IGUI_char_Male")
         local profName, profId = professionOf(desc)
         data.profession = profName
+        data.profText   = professionText(playerObj, profId, profName)
         data.permit     = profId and CARRY_PERMIT[profId] or nil
         data.hairStyle  = getHairStyleName(playerObj)
         data.bodyHair   = getBodyHairName(playerObj)
@@ -1829,6 +1854,7 @@ function ZeD.IdentityTab.render(panel, win, x, y, w, h)
     win._idTraitZoneList = tz
     tz.n = 0
     win._idTraitZones = tz
+    if data.profText then ZeD.IdentityTab.occupationZone(panel, win, data, tz, x, drawY, contentW, zoneAH) end
     renderZoneB(panel, win, data, x, drawY + zoneAH + zoneHH + zoneXH, contentW, traitCols)
     for i = tz.n + 1, #tz do tz[i] = nil end
 
@@ -1847,6 +1873,29 @@ function ZeD.IdentityTab.render(panel, win, x, y, w, h)
     -- description (hover) and the controller's focused one (asked the same way)
     if HB then HB.drawHints(panel, win) end
     ZeD.IdentityTab.drawTraitHint(panel, win, x, scrollY, contentW, scrollH)
+end
+
+--- With a mod's text about the occupation: the card beside the photo (under it when the photo takes the width)
+--- is a hover and a stop like a trait's.
+function ZeD.IdentityTab.occupationZone(panel, win, data, zones, x, y, w, h)
+    local pz = win._identityPhotoZone
+    if pz then
+        if pz.w < w * 0.6 then
+            local r = pz.x + pz.w
+            x, w = r, x + w - r
+        else
+            local b = pz.y + pz.h
+            y, h = b, y + h - b
+        end
+    end
+    if w < 1 or h < 1 then return end
+    local n = (zones.n or 0) + 1
+    zones.n = n
+    local z = zones[n] or {}
+    z.x, z.y, z.w, z.h, z.id, z.name, z.desc = x, y, w, h, "identity:occupation", data.profession, data.profText
+    zones[n] = z
+    local F = ZeD.Input and ZeD.Input.Focus
+    if F and F.isFocused and F.isFocused(win, nil, z.id) then ZeD.Focus.mark(panel, x, y, w, h, { win = win }) end
 end
 
 -- a trait's description: on hover (the shared detail card, after its pause) and on

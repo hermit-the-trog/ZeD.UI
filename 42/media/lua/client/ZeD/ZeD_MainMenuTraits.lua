@@ -347,14 +347,14 @@ function ZeD_MMTraits:cardSubject(inCard)
     self._cardRow = r
     if r and r.kind == "prof" then
         local sel = (p ~= nil) and p.listboxProf.selected == r.index
-        return { prof = r.item.item, name = r.item.text, sel = sel, key = "p" .. tostring(r.index) }
+        return { prof = r.item.item, name = r.item.text, text = r.item.tooltip, sel = sel, key = "p" .. tostring(r.index) }
     end
     if r and (r.kind == "trait" or r.kind == "chosen") then
-        return { trait = r.trait, free = r.free, from = r.from, key = "t" .. tostring(r.trait:getType()) .. tostring(r.free) }
+        return { trait = r.trait, text = r.text, free = r.free, from = r.from, key = "t" .. tostring(r.trait:getType()) .. tostring(r.free) }
     end
     local i = p and p.listboxProf.selected or 0
     local it = p and p.listboxProf.items[i]
-    if it then return { prof = it.item, name = it.text, sel = true, key = "p" .. tostring(i) } end
+    if it then return { prof = it.item, name = it.text, text = it.tooltip, sel = true, key = "p" .. tostring(i) } end
     return nil
 end
 
@@ -365,7 +365,7 @@ function ZeD_MMTraits:cardRows(s, w)
     local f2, f3 = T.fontF2, T.fontF3
     local key = s.key .. "|" .. tostring(s.sel) .. "|" .. tostring(w) .. "|" .. tostring(T.px(100)) .. "|" .. tostring(f2)
     local m = self._cardMemo
-    if m and m.key == key then return m.rows end
+    if m and m.key == key and m.text == s.text then return m.rows end
     local lh = MM.fontH(f2) + T.px(2)
     local A = ZeD.Atoms
     local def = s.prof or s.trait
@@ -378,7 +378,9 @@ function ZeD_MMTraits:cardRows(s, w)
     local granted = s.prof and grantedLabels(s.prof) or {}
     for _, l in ipairs(granted) do drop[l] = true end
     local intro, rest, inBody = {}, {}, false
-    for _, l in ipairs(descLines(def:getDescription())) do
+    -- (the list's own hover text: the game's description, or a mod's longer one)
+    local text = type(s.text) == "string" and s.text ~= "" and s.text or def:getDescription()
+    for _, l in ipairs(descLines(text)) do
         if not drop[l] then
             if l:sub(-1) == ":" then
                 inBody = true
@@ -461,7 +463,7 @@ function ZeD_MMTraits:cardRows(s, w)
         rows[#rows + 1] = { kind = "text", plain = true, h = #granted * lh + T.px(2), vw = 0, ind = 0, lines = granted }
     end
 
-    self._cardMemo = { key = key, rows = rows }
+    self._cardMemo = { key = key, text = s.text, rows = rows }
     return rows
 end
 
@@ -489,7 +491,7 @@ function ZeD_MMTraits:panes()
         self._heads[c] = { head = head, count = #list }
         for _, it in ipairs(list) do
             local tr = it.item
-            cols[c][#cols[c] + 1] = { h = T.px(TRAIT_H), kind = "trait", trait = tr, fn = function() self:takeTrait(tr) end, focusable = true }
+            cols[c][#cols[c] + 1] = { h = T.px(TRAIT_H), kind = "trait", trait = tr, text = it.tooltip, fn = function() self:takeTrait(tr) end, focusable = true }
         end
     end
     traitRows(2, p.listboxTrait.items, ZeD.tr("UI_ZeD_Traits_HeadPositive"))
@@ -506,7 +508,7 @@ function ZeD_MMTraits:panes()
     pcall(function() occName = occ and occ:getUIName() end)
     for i, it in ipairs(p.listboxTraitSelected.items) do
         local tr = it.item
-        local row = { h = T.px(TRAIT_H), kind = "chosen", trait = tr, focusable = true }
+        local row = { h = T.px(TRAIT_H), kind = "chosen", trait = tr, text = it.tooltip, focusable = true }
         if tr:isFree() then
             row.free = true
             local given = false

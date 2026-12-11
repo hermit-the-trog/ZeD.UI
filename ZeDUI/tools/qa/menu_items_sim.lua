@@ -256,6 +256,15 @@ mouse.x = 1500
 check("the desk answers again", MM.modOver() == false)
 row("Mod B").fn()
 check("and back", panel:isVisible())
+-- a panel folded to its button at the edge opens as it comes up
+panel:setVisible(false)
+panel.collapsed = true
+panel.onClickCollapse = function(s) s.collapsed = not s.collapsed end
+row("Mod B").fn()
+check("a folded panel opens", panel:isVisible() and panel.collapsed == false)
+row("Mod B").fn(); row("Mod B").fn()
+check("and an open one stays open", panel:isVisible() and panel.collapsed == false)
+panel.collapsed, panel.onClickCollapse = nil, nil
 -- two panels of one mod: one row
 local p2 = new(0, 0, 100, 100, { prerender = paint })
 m:removeChild(root); m:removeChild(panel)

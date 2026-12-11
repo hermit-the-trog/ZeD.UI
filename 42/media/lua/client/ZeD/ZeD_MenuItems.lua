@@ -162,6 +162,8 @@ function MI.toggle(list)
             m:addChild(e)   -- added last: above the desk
             e:setVisible(true)
             MI.front[e] = true
+            -- (one folded to its button at the screen's edge, Mod Update and Alert System's, opens)
+            if e.collapsed == true and type(e.onClickCollapse) == "function" then e:onClickCollapse() end
         end)
         if not ok then MI.broken[e] = true; once("panel", err) end
     end

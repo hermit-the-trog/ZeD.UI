@@ -1412,6 +1412,7 @@ local function recorder()
     function r:isEmpty() return #self.options == 0 end
     function r:setVisible() end
     function r:getIsVisible() return false end
+    function r:bringToTop() end
     return r
 end
 
@@ -1454,12 +1455,15 @@ function H.treatments(p, pn)
     if not (ISHealthPanel and ISHealthPanel.doBodyPartContextMenu and ISContextMenu) then return {} end
     local adapter = { character = p, otherPlayer = nil, blockingMessage = nil, actions = {} }
     function adapter:getDoctor() return self.character end
+    function adapter:getPatient() return self.character end
     function adapter:getAbsoluteX() return 0 end
     function adapter:getAbsoluteY() return 0 end
     adapter.checkItems = ISHealthPanel.checkItems
     adapter.checkContainerItems = ISHealthPanel.checkContainerItems
     local out = {}
     local origGet = ISContextMenu.get
+    -- (a mod that adds to the menu after the game built it, The Only Cure's Amputate, reads it here and shows it)
+    local origMenu = getPlayerContextMenu
     local parts = p:getBodyDamage():getBodyParts()
     for i = 0, parts:size() - 1 do
         local bp = parts:get(i)
@@ -1467,8 +1471,10 @@ function H.treatments(p, pn)
         if wants then
             local rec = recorder()
             ISContextMenu.get = function() return rec end
+            getPlayerContextMenu = ISContextMenu.get
             pcall(ISHealthPanel.doBodyPartContextMenu, adapter, bp, 0, 0)
             ISContextMenu.get = origGet
+            getPlayerContextMenu = origMenu
             local part = safe(function() return BodyPartType.getDisplayName(bp:getType()) end)
             local rank = safe(H.partRank, p, bp) or 5
             local health = safe(function() return bp:getHealth() end) or 100
