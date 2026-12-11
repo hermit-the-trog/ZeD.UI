@@ -854,6 +854,19 @@ local function needsFor(s, part, verb, chr, v)
     s.needsCache[key] = { t = t, v = val }
     return val
 end
+-- The armor bolted over a part (Tsar's Common Library), its id, or nil: the part stays on while it is there, and the
+-- mod grays the game's own Uninstall for it.
+function MT.heldBy(v, part)
+    local id = nil
+    pcall(function()
+        local t = part:getModData().tuning2
+        for q, on in pairs(t and t.protectionRequireUninstalled or {}) do
+            local qp = on and v:getPartById(q)
+            if qp and qp:getInventoryItem() then id = q end
+        end
+    end)
+    return id
+end
 needsCompute = function(s, part, verb, chr, v)
     local rows, items = {}, itemsFor(s, chr)
     local success, failure = 100, 0
@@ -900,6 +913,11 @@ needsCompute = function(s, part, verb, chr, v)
             if verb == "install" then can = v:canInstallPart(chr, part) else can = v:canUninstallPart(chr, part) end
         end)
         ok = ok and can
+        local held = verb == "uninstall" and MT.heldBy(v, part)
+        if held then
+            rows[#rows + 1] = { ok = false, label = partName(held), value = getText("UI_WorkshopServerItemState_Installed"), kicker = ZeD.tr("UI_ZeD_Veh_KMustBeOff") }
+            ok = false
+        end
     elseif verb == "inflate" then
         local pump = nil
         pcall(function() pump = chr:getInventory():getFirstTypeRecurse("TirePump") end)
@@ -1152,8 +1170,12 @@ local function partContextMenu(part, chr, win, atX, atY)
     ui.chr = chr
     local sx, sy = atX or getMouseX(), atY or getMouseY()
     local ax, ay = sx - ui:getAbsoluteX(), sy - ui:getAbsoluteY()
+    ui.context = nil
     pcall(ui.doPartContextMenu, ui, part, ax, ay)
     local ctx = ui.context
+    -- (the game hides the menu of a part with no rows of its own; a mod's rows added after that, "train on everything"
+    -- on the whole car, still open it)
+    pcall(function() if ctx.numOptions > 1 and not ctx:getIsVisible() then ctx:setVisible(true) end end)
     if win and win._mech then win._mech.partMenu = ctx end   -- (B shuts it first: closePartMenu, M11)
     local pn = chr:getPlayerNum()
     if ctx and win and JoypadState and JoypadState.players and JoypadState.players[pn + 1] then
@@ -1926,6 +1948,8 @@ local function stepBefore(v, part, verb)
             return { id = q, text = getText("Tooltip_vehicle_requireUnistalled", partName(q)), off = true }
         end
     end
+    local held = verb == "uninstall" and MT.heldBy(v, part)
+    if held then return { id = held, text = getText("Tooltip_vehicle_requireUnistalled", partName(held)), off = true } end
     if verb == "install" then
         for _, q in ipairs(idsIn(kv.requireInstalled)) do
             local qp = v:getPartById(q)
