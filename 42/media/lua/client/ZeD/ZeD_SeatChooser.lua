@@ -664,7 +664,8 @@ function S.modPress(self, name, arg)
     local ok, err = pcall(ISVehicleSeatUI[name], st, arg)
     if not ok then
         strikes = strikes + 1
-        ZeD.logOnce("SeatChooser " .. name, err)
+        -- (printed: another mod's error does not count toward ZeD's safe mode)
+        if strikes == 1 then print("[ZeD] SeatChooser " .. name .. ": " .. tostring(err)) end
     end
     return ok
 end

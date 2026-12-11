@@ -383,6 +383,8 @@ local function gatherDetail(rd, playerObj, win)
         if entry.recipe and rd.status == "craftable" then
             chk.ok, chk.most, logic = ZeD.CraftingTab.startCheck(playerObj, bench, containers, entry.recipe, entry.allowBatch,
                 surface)
+            local CX = ZeD.CraftExtras
+            if chk.ok and entry.allowBatch and CX and CX.most then chk.most = CX.most(logic, chk.most) end
         end
         -- The card's have counts, as the game's craft window counts them (QA cb sweep, Nov 25 2026,
         -- C4): the start check's logic when it ran, else one made for the count alone
@@ -422,6 +424,33 @@ end
 -- ============================================================================
 -- CRAFT EXECUTION — the start check (HandcraftLogic), then the batch
 -- ============================================================================
+
+-- A craft ZeD's own start refuses, where a mod starts the game's crafts its own way (ZeD_CraftExtras: ingredients from
+-- a pallet, a batch that reuses its crucible): its check, the moves and the walk as below, then the mod's actions.
+-- True when they are queued.
+local function startByMod(win, state, playerObj, bench, surface, entry, qty)
+    local CX = ZeD.CraftExtras
+    if not (CX and CX.starts and CX.starts()) then return false end
+    local ok, most, logic = ZeD.CraftingTab.startCheck(playerObj, bench, CC.countContainers(playerObj, "craft"), entry.recipe,
+        qty > 1, surface)
+    if not (ok and logic) or CX.most(logic, most) < qty then return false end
+    local back, moved = CC.moveCraftInputs(playerObj, logic)
+    -- (to an any-surface recipe's table the mod's start walks, as the game's does)
+    local list = nil
+    if not bench or ISEntityUI.WalkToEntity(playerObj, bench.obj) then list = CX.start(playerObj, logic, qty) end
+    if not list then CC.returnCraftInputs(playerObj, moved); return false end
+    for _, action in ipairs(list) do
+        if action.craftRecipe then CC.countOnDone(action, playerObj, state.selected, "ZeD_CraftCounts") end
+        ISTimedActionQueue.add(action)
+    end
+    CC.returnCraftInputs(playerObj, back)
+    CC.trackCraftActions(win, list, state.selected)
+    state.qty = 1
+    state.filterDirty = true
+    win["_craftContainerAt"] = nil
+    win["_craftTypeCache"] = nil
+    return true
+end
 
 --- Craft (the band's button, the pad's A): queues state.qty crafts of the selected
 --- recipe, after the start check and a walk to the bench or the table.
@@ -464,6 +493,7 @@ function ZeD.CraftingTab.startCraft(win, state)
     local surface = craftSurface(playerObj, entry, bench)
     local canStart, most, checkLogic = ZeD.CraftingTab.startCheck(playerObj, bench, containers, recipe, qty > 1, surface)
     if canStart == false or (canStart and qty > 1 and most < qty) then
+        if startByMod(win, state, playerObj, bench, surface, entry, qty) then return end
         win._craftStartChk = nil
         win["_craftLogicAt"] = nil
         win["_craftLogicFullAt"] = nil   -- (the next scan sets the game's recipes in full: a refusal its signature cannot see)

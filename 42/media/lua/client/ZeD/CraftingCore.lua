@@ -170,6 +170,13 @@ function CC.craftContainers(playerObj)
     return CC.buildContainers(playerObj)
 end
 
+--- What a tab's list and card count: the same, with what a mod adds to the Craft tab's (ZeD_CraftExtras). Only counted:
+--- ZeD's own crafts are made from CC.craftContainers.
+function CC.countContainers(playerObj, prefix)
+    local CX = ZeD.CraftExtras
+    return prefix == "craft" and CX and CX.containers and CX.containers(playerObj) or CC.craftContainers(playerObj)
+end
+
 --- Vanilla's craft window (ISWidgetHandCraftControl:startHandcraft) moves a recipe's inputs into
 --- the main inventory first when the recipe cannot be made from the floor, and queues the kept
 --- ones back to where they were after the craft. logic: a HandcraftLogic that has the recipe's
@@ -522,7 +529,7 @@ function CC.backgroundIngredientScan(data, win, prefix)
     local contKey = "_" .. prefix .. "Containers"
     local containers = win[contKey]
     if not containers then
-        containers = CC.craftContainers(win._playerObj)  -- (the floor and nearby containers too, as vanilla: beast W25)
+        containers = CC.countContainers(win._playerObj, prefix)  -- (the floor and nearby containers too, as vanilla: beast W25)
         win[contKey] = containers
     end
 
@@ -633,7 +640,7 @@ function CC.logicScan(data, win, prefix, makeLogic, always, findSurface)
         local ok = pcall(function()
             -- the containers as they are now (and the quick scan's cache and the Craft button's start check
             -- follow them), then, where something changed, the old answers dropped
-            local containers = CC.craftContainers(win._playerObj)  -- (beast W25)
+            local containers = CC.countContainers(win._playerObj, prefix)  -- (beast W25)
             win["_" .. prefix .. "Containers"] = containers
             win["_" .. prefix .. "TypeCache"] = nil
             -- the answers are dropped when the rows' recipes change (data.listId: the tabs keep one
@@ -1617,7 +1624,7 @@ function CC.gatherDetail(rd, playerObj, win, prefix)
     local contKey  = "_" .. prefix .. "Containers"
     local cacheKey = "_" .. prefix .. "TypeCache"
     if CC.due(win, "_" .. prefix .. "ContainerAt", CONTAINER_MS, not win[contKey]) then
-        win[contKey] = CC.craftContainers(playerObj)  -- (beast W25)
+        win[contKey] = CC.countContainers(playerObj, prefix)  -- (beast W25)
         win[cacheKey] = nil  -- invalidate type cache on container refresh
     end
     local containers = win[contKey]

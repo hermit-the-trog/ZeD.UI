@@ -4,6 +4,8 @@
 --   Slot    a button added to the recipe header (The Shortcut's kind)
 --   Hider   recipes taken out of the game's list after it is set (Practice Crafting Skills', dane's Library's kind)
 --   Feeder  the list's feed replaced (Realistic Recipes' kind)
+--   Pallet  ingredients from a pallet, with the mod's own start (Useful Pallets' kind)
+--   Batch   a batch that reuses its crucible (Break Big Rocks' kind)
 --   twisttool  a stand-in for Tool Priority's two globals
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/craft_extras_sim.lua
 local ROOT = "42/media/lua/client/ZeD/"
@@ -214,6 +216,76 @@ ok(#st.zones == 1 and DRAWN[1].label == "UI_TWF_TP_Button", "Tool Priority's but
 CX.press(st.zones[1].btn)
 ok(OPENED and OPENED[1] == PL[1] and OPENED[2].recipe == AXE, "it opens the mod's window on that recipe")
 ok(draw(CX, SPEAR, "craft") == 0 and draw(CX, AXE, "build") == 0, "none without tools, none for a build")
+
+-- ingredients and the start: CX.containers / most / start, with startCraft's startByMod and CC.countContainers cut out
+-- of the real tab
+local tabSrc, coreSrc = slurp(ROOT .. "CraftingTab.lua"), slurp(ROOT .. "CraftingCore.lua")
+local TAB = between(tabSrc, "local function startByMod(", "--- Craft (the band's button")
+local COUNT = between(coreSrc, "function CC.countContainers(", "--- Vanilla's craft window")
+local function craftGame()
+    ISHandCraftPanel = { updateContainers = gameFn("function(self) return self.logic:setContainers(REAL) end") }
+    ISEntityUI = { HandcraftStartMultiple = gameFn("function(p, l, force, qty) local t = {} for i = 1, qty do t[i] = { craftRecipe = l.recipe, kind = 'game' } end return t end"),
+        WalkToEntity = function() return WALKS end }
+    ISWidgetHandCraftControl = { onButtonClick = gameFn("function(self, b) if self.buttonCraft and b == self.buttonCraft then error('no') end if b == self.buttonMax then self:setCraftQuantity(self.logic:getMost()) end end") }
+end
+REAL = { "bags" }
+local QUEUE, TRACKED, BACK, COUNTED
+local function tab(mk)
+    QUEUE, TRACKED, BACK, COUNTED, WALKS = {}, nil, nil, 0, true
+    local C = { craftContainers = function() return REAL end, moveCraftInputs = function() return { "kept" }, { "kept", "used" } end,
+        returnCraftInputs = function(_, l) BACK = #l end, countOnDone = function() COUNTED = COUNTED + 1 end,
+        trackCraftActions = function(w, l, n) TRACKED = #l .. " " .. n end }
+    assert(loadstring("local CC = ...\n" .. COUNT))(C)
+    ISTimedActionQueue = { add = function(a) QUEUE[#QUEUE + 1] = a.kind end }
+    ZeD.CraftingTab = { startCheck = mk }
+    return C, assert(loadstring("local CC = ...\n" .. TAB .. "\nreturn startByMod"))(C)
+end
+local function logic(most) return { recipe = SPEAR, getPlayer = function() return PL[1] end, getMost = function() return most end } end
+local entry = { recipe = SPEAR, allowBatch = true }
+local function st() return { selected = "Spear", qty = 3 } end
+
+CX = fresh({ "ZeD_UI" }, craftGame)
+local C, byMod = tab(function() return true, 5, logic(5) end)
+ok(C.countContainers(PL[1], "craft") == REAL and CX.most(logic(9), 2) == 2, "no such mod: the bags, and the most as it was")
+ok(byMod({}, st(), PL[1], nil, nil, entry, 1) == false and #QUEUE == 0, "and a refused craft stays refused")
+
+local PALLET = { "bags", "pallet" }
+PILE = PALLET
+CX = fresh({ "ZeD_UI", "Pallet" }, function()
+    craftGame()
+    local old = ISHandCraftPanel.updateContainers
+    ISHandCraftPanel.updateContainers = modFn("Pallet", "function(self, f) local keep = REAL; REAL = PILE; local ok, r = pcall(OLD, self, f); REAL = keep; if not ok then error(r) end return r end")
+    OLD = old
+    ISEntityUI.HandcraftStartMultiple = modFn("Pallet", "function(p, l, force, qty) return { { kind = 'take' }, { kind = 'craft', craftRecipe = l.recipe } } end")
+end)
+local asked
+C, byMod = tab(function(_, _, cs) asked = cs; return cs == PALLET, 3, logic(3) end)
+ok(C.countContainers(PL[1], "craft") == PALLET and REAL[2] == nil, "the Craft tab counts the pallet")
+ok(C.countContainers(PL[1], "build") == REAL, "the Build tab does not")
+local state = st()
+ok(byMod({}, state, PL[1], nil, nil, entry, 3) == true and asked == PALLET, "a craft the bags cannot make is the mod's to start")
+ok(table.concat(QUEUE, ",") == "take,craft" and TRACKED == "2 Spear" and COUNTED == 1 and BACK == 1 and state.qty == 1,
+    "its actions are queued and watched, one craft counted, the kept inputs go back", table.concat(QUEUE, ",") .. " " .. tostring(TRACKED))
+ok(byMod({}, st(), PL[1], nil, nil, entry, 4) == false, "more than it makes is refused")
+C, byMod = tab(function() return true, 3, logic(3) end)
+WALKS = false
+ok(byMod({}, st(), PL[1], { obj = {} }, nil, entry, 1) == false and #QUEUE == 0 and BACK == 2, "no way to the bench: nothing queued, all go back")
+ISHandCraftPanel.updateContainers = modFn("Pallet", "function() error('theirs') end")
+ok(C.countContainers(PL[1], "craft") == REAL and C.countContainers(PL[1], "craft") == REAL and count("theirs") == 1, "its error: the bags, said once")
+
+CX = fresh({ "ZeD_UI", "Batch" }, function()
+    craftGame()
+    OLD = ISWidgetHandCraftControl.onButtonClick
+    ISWidgetHandCraftControl.onButtonClick = modFn("Batch", "function(self, b) if b == self.buttonMax and self.logic.crucible then if self.entryBox:getInternalText() ~= '7' then self:setCraftQuantity(7) end return end return OLD(self, b) end")
+    OLDM = ISEntityUI.HandcraftStartMultiple
+    ISEntityUI.HandcraftStartMultiple = modFn("Batch", "function(...) return OLDM(...) end")
+end)
+local smelt = logic(1); smelt.crucible = true
+ok(CX.most(smelt, 1) == 7 and CX.most(logic(4), 4) == 4, "the mod's Max for its recipe, the game's for another")
+C, byMod = tab(function() return true, 1, smelt end)
+ok(byMod({}, st(), PL[1], nil, nil, entry, 7) == true and #QUEUE == 7 and COUNTED == 7, "a batch past the game's count is queued", #QUEUE)
+ok(tabSrc:find("if startByMod(win, state, playerObj, bench, surface, entry, qty) then return end", 1, true)
+    and tabSrc:find("chk.most = CX.most(logic, chk.most)", 1, true), "the tab asks")
 
 -- the wiring: the card, the click, the pad
 local CC = slurp(ROOT .. "CraftingCore.lua")

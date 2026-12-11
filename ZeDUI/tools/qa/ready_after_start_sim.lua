@@ -143,6 +143,7 @@ CC = {
     resolveCategory = function() return "cat" end, getPerkType = function() return nil end,
     getInputName = function() return "?" end,
     craftContainers = function() local l = ArrayList.new(); l:add(CONT); return l end,
+    countContainers = function() return CC.craftContainers() end,
     findHandSurface = function() return nil end, craftSurface = function() return nil end,
     moveCraftInputs = function() return {}, {} end, returnCraftInputs = noop, prepCraftAction = noop,
     incrementCraftCount = noop, getCraftCount = function() return 0 end,

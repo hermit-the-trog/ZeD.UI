@@ -19,7 +19,9 @@ Joypad = { AButton = 0, BButton = 1, XButton = 2, YButton = 3 }
 local down = {}
 function isKeyDown(k) return down[k] == true end
 local theirs, logged = {}, 0
-ZeD = { StepAside = { ownerOfFn = function(fn) return theirs[fn] and { id = "m" } or nil end }, logOnce = function() logged = logged + 1 end }
+ZeD = { StepAside = { ownerOfFn = function(fn) return theirs[fn] and { id = "m" } or nil end } }
+local say = print
+print = function() logged = logged + 1 end
 local said = {}
 local car = { getScript = function() return {} end, getMaxPassengers = function() return 4 end }
 local function fresh()
@@ -78,7 +80,7 @@ theirs = { [ISVehicleSeatUI.onKeyRelease] = true }
 for _ = 1, 5 do p:onKeyRelease(3) end
 ok(got() == "sit 1,sit 1,sit 1,sit 1,sit 1", "ERROR: the key still sits")
 ok(runs == 3, "ERROR: left out after three", runs)
-ok(logged == 3, "ERROR: handed to the log", logged)
+ok(logged == 1, "ERROR: said once", logged)
 
-print("seat_mod_keys_sim: " .. checks .. " checks, " .. failed .. " failed")
+say("seat_mod_keys_sim: " .. checks .. " checks, " .. failed .. " failed")
 os.exit(failed > 0 and 1 or 0)
