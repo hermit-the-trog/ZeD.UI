@@ -521,8 +521,6 @@ function ZeD.BuildingTab.startBuild(win, state)
     -- Check for wall covering params
     local okWC, wallCoveringParams = pcall(function() return logic:getWallCoveringParams() end)
 
-    local buildStarted = false
-
     if okInfo and objectInfo then
         -- Standard build: ISBuildIsoEntity placement cursor.
         -- (B6, QA cb sweep, Nov 25 2026) It starts on the facing the preview card showed for this recipe
@@ -598,7 +596,10 @@ function ZeD.BuildingTab.startBuild(win, state)
             local after = q and q.queue
             if after then
                 for i = math.max(1, before), #after do
-                    if after[i] and after[i].Type == "ISBuildAction" then built = true end
+                    if after[i] and after[i].Type == "ISBuildAction" then
+                        built = true
+                        CC.countOnDone(after[i], playerObj, recipeName, "ZeD_BuildCounts")
+                    end
                 end
             end
             if #all > 0 then CC.returnCraftInputs(playerObj, built and keep or all) end
@@ -606,8 +607,6 @@ function ZeD.BuildingTab.startBuild(win, state)
         _active[pn] = a
 
         getCell():setDrag(buildEntity, pn)
-        buildStarted = true
-
     elseif okWC and wallCoveringParams then
         -- Wall covering: paint or wallpaper cursor
         local cursor
@@ -618,14 +617,19 @@ function ZeD.BuildingTab.startBuild(win, state)
             cursor = ISPaintCursor:new(playerObj, wallCoveringParams.actionType:toString(),
                 wallCoveringParams)
         end
+        -- (the cursor queues its paint, plaster or paper action last)
+        local create = cursor.create
+        cursor.create = function(self, x, y, z, north, sprite)
+            create(self, x, y, z, north, sprite)
+            local q = ISTimedActionQueue.getTimedActionQueue(playerObj)
+            local last = q and q.queue and q.queue[#q.queue]
+            local t = last and last.Type
+            if t == "ISPaintAction" or t == "ISPlasterAction" or t == "ISWallpaperAction" or t == "ISPaintSignAction" then
+                CC.countOnDone(last, playerObj, recipeName, "ZeD_BuildCounts")
+            end
+        end
         _active[pn] = { cursor = cursor, player = playerObj }   -- (B5: the window's close drops it too)
         getCell():setDrag(cursor, pn)
-        buildStarted = true
-    end
-
-    -- Increment build count only if a cursor was created
-    if buildStarted then
-        CC.incrementCraftCount(playerObj, recipeName, "ZeD_BuildCounts")
     end
 
     -- Reset state

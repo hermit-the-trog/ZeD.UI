@@ -2,7 +2,7 @@
 -- pieces of CraftingCore.lua and CraftingTab.lua with no game running.
 --   C1   Craft grays and a press is refused while a craft ZeD queued is still in the player's queue; a craft built
 --        without chosen inputs asks the game's check at its start and stops (forceStop) when it fails
---   C19  the use count goes up when each craft starts, not at the press
+--   C19  the use count goes up when each craft is done, not at the press or the start, and the list draws it again
 --   C4   the card's have counts are the game's (logic:getInputCount; a uses slot: isInputSatisfied)
 --   C7   with chosen ingredients, Max and the amount count only the crafts the choice covers
 --   C9   a failed walk sends back every input moved for the craft, and queues no craft
@@ -64,7 +64,7 @@ getTimestampMs = function() return 1000 end
 getText = function(k) return k end
 
 -- ---------------------------------------------------------------------------
-section("C1 / C19: busy, the checked start, the count at start")
+section("C1 / C19: busy, the checked start, the count when done")
 -- ---------------------------------------------------------------------------
 do
     local block = cutBetween(CCS, "-- A craft in progress (QA cb sweep", "--- An any-surface recipe in Hand mode")
@@ -102,6 +102,7 @@ do
         local function mk(manual)
             local a = { manualInputs = manual }
             a.forceStop = function() stopped = stopped + 1 end
+            a.perform = function(self) self.done = true end
             a.setOnStart = function(self, f, t) self.onStartFunc = f; self.onStartTarget = t end
             return a
         end
@@ -120,7 +121,10 @@ do
         local c = mk(nil)
         CC.prepCraftAction(c, p, "Rip", "ZeD_CraftCounts")
         c:start()
-        check("each craft that starts counts one", p.counts.ZeD_CraftCounts and p.counts.ZeD_CraftCounts.Rip == 2)
+        check("a craft under way counts none", p.counts.ZeD_CraftCounts == nil)
+        b:perform()
+        c:perform()
+        check("each craft that is done counts one", b.done and c.done and p.counts.ZeD_CraftCounts and p.counts.ZeD_CraftCounts.Rip == 2)
         local m = mk({ [1] = {} })
         CC.prepCraftAction(m, p, "Rip", "ZeD_CraftCounts")
         check("a chosen-inputs craft keeps the game's own start", m.start == nil)
@@ -133,6 +137,24 @@ do
         and has(CTS, "CC.trackCraftActions(win, queued, recipeName)"))
     check("wire: the chosen-inputs start preps and tracks", has(CCS, "CC.prepCraftAction(actions[i], playerObj, name")
         and has(CCS, "CC.trackCraftActions(win, queued, name)"))
+    do   -- (the drawn count is kept with the list: one more made builds the list again, once)
+        local inc = cutBetween(CCS, "function CC.incrementCraftCount(", "function CC.getCraftCount(")
+        local seen = string.match(CCS, "\n(    if state%._countGen ~= CC%._countGen then\n.-\n    end\n)")
+        check("C19: the render looks for a new count", seen ~= nil)
+        if seen then
+            local C, md, state = {}, {}, {}
+            load(inc, "local CC = ...\n", "count")(C)
+            local look = loadstring("local CC, state = ...\n" .. seen)
+            look(C, state)
+            check("C19: nothing made: the list stays", not state.filterDirty)
+            C.incrementCraftCount({ getModData = function() return md end }, "Rip", "ZeD_CraftCounts")
+            look(C, state)
+            check("C19: one made: the list is built again", state.filterDirty == true and md.ZeD_CraftCounts.Rip == 1)
+            state.filterDirty = false
+            look(C, state)
+            check("C19: once", state.filterDirty == false)
+        end
+    end
     check("wire: no count at the press any more", not has(CTS, "CC.incrementCraftCount(") and
         not has(CCS, "CC.incrementCraftCount(playerObj, name"))
 end

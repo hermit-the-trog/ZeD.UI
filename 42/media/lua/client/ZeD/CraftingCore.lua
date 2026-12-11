@@ -313,11 +313,15 @@ function CC.craftBusy(win, playerObj)
     return busy
 end
 
---- Counts a craft in the use counts (Freq, Most used) when it starts, not at the press: a batch of
---- three counts three, a craft the game refuses at its start counts none. (C19)
-local function countOnStart(target, action)
-    if target and target.player and target.name then
-        CC.incrementCraftCount(target.player, target.name, target.key or "ZeD_CraftCounts")
+--- Counts a craft or build in the use counts (Freq, Most used) when its action is done: a batch of three
+--- counts three, one refused at its start or cancelled counts none. (C19)
+function CC.countOnDone(action, player, name, key)
+    if not (action and player and name) or action._zedCounts then return end
+    action._zedCounts = true
+    local perform = action.perform
+    action.perform = function(self)
+        perform(self)
+        CC.incrementCraftCount(player, name, key or "ZeD_CraftCounts")
     end
 end
 
@@ -342,13 +346,11 @@ function CC.checkedCraftStart(self)
     return ISHandcraftAction.start(self)
 end
 
---- Readies a craft action ZeD queues: its use count goes up when it starts (countKey: the tab's
+--- Readies a craft action ZeD queues: its use count goes up when it is done (countKey: the tab's
 --- key), and one built without chosen inputs asks the start check at its start.
 function CC.prepCraftAction(action, playerObj, recipeName, countKey)
     if not action then return end
-    if action.setOnStart then
-        action:setOnStart(countOnStart, { player = playerObj, name = recipeName, key = countKey })
-    end
+    CC.countOnDone(action, playerObj, recipeName, countKey)
     if not action.manualInputs then action.start = CC.checkedCraftStart end
 end
 
@@ -969,6 +971,7 @@ function CC.incrementCraftCount(player, recipeName, countKey)
     local md = player:getModData()
     if not md[countKey] then md[countKey] = {} end
     md[countKey][recipeName] = (md[countKey][recipeName] or 0) + 1
+    CC._countGen = (CC._countGen or 0) + 1   -- (the lists draw it again: CC.render)
 end
 
 function CC.getCraftCount(player, recipeName, countKey)
@@ -4263,6 +4266,11 @@ function CC.render(panel, win, x, y, w, h, state, config, data)
     -- list's top (last frame's zone, still holding the old position) and renderRecipeList scrolls to restore it.
     -- Skipped when something else moved the scroll since the last draw (a wheel turn, a filter pick resetting it).
     state._holdRow = nil
+    -- (one more made: its count, and its place among the most used)
+    if state._countGen ~= CC._countGen then
+        state._countGen = CC._countGen
+        state.filterDirty = true
+    end
     if state.filterDirty and state.selected and lastZones and state._listGeo and state.scroll
        and state._scrollSeen == state.scroll.scrollPos then
         for _, z in ipairs(lastZones) do
