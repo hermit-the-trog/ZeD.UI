@@ -23,6 +23,9 @@
 --   TPMS Indicator's tire lamp: the word on the dash's top edge, amber or red by
 --     the mod's own two limits; a readout on the simple dash.
 --   Tsar's Common Library: a vehicle it says has no door locks has no lock switch.
+--   Condition On Dash and Common Sense, which show the engine's and battery's condition on
+--     the game's lamps: ZeD's warning lamps, with their condition cards, are on.
+--   Nepenthe's High Beams: the headlight lamp is green on low beam, blue on high.
 --
 -- Nothing is read until a game starts, and next to nothing without such a mod: a
 -- function's file is looked up once. A mod that errs is said once in console.txt
@@ -162,6 +165,11 @@ function X.frame(inst, st, vehicle)
         local ok, r = pcall(noLock, inst, vehicle)
         if ok then st.noLock = r else X.lockOn = false; warnOnce("Tsar's Common Library", r) end
     end
+    if X.beamsOn then
+        local ok, md = pcall(NepHBO7.getModData, vehicle)
+        if ok then st.lowBeam = not (type(md) == "table" and md.highBeamsOn)
+        else X.beamsOn, st.lowBeam = false, nil; warnOnce("Nepenthe's High Beams", md) end
+    end
 end
 
 -- ----------------------------------------------------------------------------
@@ -276,6 +284,10 @@ function X.setup()
     X.nav, X.navFails = nil, 0
     X.milesOn = type(MileageExpansionAPI) == "table" and type(MileageExpansionAPI.getVehicleOdometerValue) == "function"
     X.lockOn = modOn("tsarslib")
+    X.beamsOn = type(NepHBO7) == "table" and type(NepHBO7.getModData) == "function"
+    local cs = type(SandboxVars) == "table" and SandboxVars.CommonSense or nil
+    X.lamps = modOn("ConditionOnDash")
+        or (type(cs) == "table" and cs.PartsHighlighter == true and (modOn("BB_CommonSense") or modOn("BB_CommonSenseRoy")))
     if modOn("Navigator") then
         local ok, m = pcall(require, "NavigatorRadio/MonitorRender")
         if ok and type(m) == "table" and type(m.draw) == "function" then X.nav = m

@@ -11,6 +11,8 @@
 --   MILES   the mod's odometer on ZeD's, the trip ZeD's own; the library's odometer comes first
 --   TIRES   the tire lamp's two limits, a burst tire, the key out, a car not on its list; on the plate and the strip
 --   LOCK    a vehicle with no door locks: the lock switch is dead
+--   LAMPS   a mod that colors the game's lamps by condition: ZeD's warning lamps are on, by the mod's own option too
+--   BEAMS   a high beams mod: the headlight lamp green on low, its own color on high; a mod that throws is said once
 -- What it can't show: how it looks, and the real mods (FEATURE_MAP's row).
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/dash_extras_sim.lua
 
@@ -513,6 +515,52 @@ drive(newCar({ script = "Base.CarNormal" }))
 frame()
 for _, h in ipairs(inst._hit) do if h.id == "lock" then lockLive = h.enabled end end
 check("LOCK any other car's works", lockLive == true, lockLive)
+
+-- LAMPS
+local function engLampOf() return inst._st.lampsOn, inst._st.engLamp end
+local worn = { script = "Base.CarNormal", keysIn = true, running = true, engine = 40 }
+MODS = {}
+start(true); go(); drive(newCar(worn)); frame()
+check("LAMPS no mod: as the setting says", inst._st.lampsOn == false)
+MODS = { "\\ConditionOnDash" }
+start(true); go(); drive(newCar(worn)); frame()
+check("LAMPS the mod on: on, the worn engine's color", inst._st.lampsOn == true and inst._st.engLamp == ZeD.Dashboard.LAMP_COLOR.worn, inst._st.engLamp)
+MODS = { "\\BB_CommonSense" }
+start(true); SandboxVars = { CommonSense = { PartsHighlighter = false } }; go(); drive(newCar(worn)); frame()
+check("LAMPS its option off: as the setting says", inst._st.lampsOn == false)
+start(true); SandboxVars = { CommonSense = { PartsHighlighter = true } }; go(); drive(newCar(worn)); frame()
+check("LAMPS its option on: on", inst._st.lampsOn == true)
+MODS = {}
+
+-- BEAMS
+start(true); go()
+local lit = { script = "Base.CarNormal", keysIn = true, running = true, lights = true }
+drive(newCar(lit)); frame()
+check("BEAMS no mod: the lamp's own color", inst._st.hiBeam == true)
+local HIGH, beamThrows = false, false
+NepHBO7 = { getModData = function() if beamThrows then error("their bug") end return { highBeamsOn = HIGH } end }
+start(true); go(); drive(newCar(lit)); frame()
+local low = ZeD.Dashboard.LAMP_COLOR.low
+check("BEAMS low: green", low ~= nil and inst._st.hiBeam == low, inst._st.hiBeam)
+local g = ZeD.Px.color(low or "#000000")
+local green = string.format("%.4f %.4f %.4f", g.r, g.g, g.b)
+check("BEAMS low: on the plate", drawn(green))
+HIGH = true
+frame()
+check("BEAMS high: the lamp's own color", inst._st.hiBeam == true and not drawn(green))
+HIGH = false
+car.lights = false
+frame()
+check("BEAMS lights off: dark", inst._st.hiBeam == false)
+car.lights = true
+env.simple = true
+frame(); frame()
+check("BEAMS on the simple strip", inst._st.hiBeam == low and #LOG > 0)
+env.simple = false
+SAID, beamThrows = {}, true
+frame(); frame()
+check("BEAMS a mod that throws: said once, the lamp's own color", #SAID == 1 and inst._st.hiBeam == true, #SAID)
+NepHBO7 = nil
 
 check("no error out of the dash", #env.errors == 0, env.errors[1])
 realPrint("dash_extras_sim: " .. checks .. " checks, " .. failed .. " failed")

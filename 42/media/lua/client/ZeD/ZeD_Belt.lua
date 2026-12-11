@@ -2351,13 +2351,12 @@ function ZeD_BeltHUD:_ammoState(p)
     local now = getTimestampMs and getTimestampMs() or 0
     local c = self._ammo
     local S0 = ZeD.Settings
-    local on0 = S0 and S0.ammoBoxOn and S0.ammoBoxOn() or false
+    -- (B.ammoMod: a mod that shows the gun's rounds has the tab on, ModSupport/CommonSense.lua)
+    local on0 = (S0 and S0.ammoBoxOn and S0.ammoBoxOn()) or (B.ammoMod and B.ammoMod()) or false
     if c and c.gun == gun and c.p == p and c.on == on0 and now - c.t < (ZeD.Refresh and ZeD.Refresh.ms(AMMO_MS) or AMMO_MS) then return c.a end
     local a = nil
     -- (ZeD setup's "Ammo on the belt", off for a new player: off means no ammo tab)
-    local S = ZeD.Settings
-    local on = S and S.ammoBoxOn and S.ammoBoxOn() or false
-    if on and gun and instanceof(gun, "HandWeapon") then a = B.ammo(p) end
+    if on0 and gun and instanceof(gun, "HandWeapon") then a = B.ammo(p) end
     self._ammo = { gun = gun, p = p, t = now, a = a, on = on0 }
     return a
 end

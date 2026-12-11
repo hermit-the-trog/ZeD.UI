@@ -368,7 +368,8 @@ local FROM_REST = { speed_mph = true, speed_kmh = true, rpm = true, fuel = true,
 
 -- The condition steps: f 0..1 -> "good" / "worn" (under 60%) /
 -- "poor" (under 30%) / "dead" (under 10%); nil stays nil (no such part)
-D.LAMP_COLOR = { worn = "#ffb02e", poor = "#ff3a20", dead = "#c41a10" }
+D.LAMP_COLOR = { worn = "#ffb02e", poor = "#ff3a20", dead = "#c41a10",
+                 low = "#58d858" }    -- (low: the headlights' own, with a mod's high beams in the car)
 D.BLINK_MS = 500
 local TONE_RANK = { good = 0, worn = 1, poor = 2, dead = 3 }
 function D.tone(f)
@@ -383,6 +384,8 @@ function D.chargeTone(c)
     return "good"
 end
 function D.lampsOn()
+    -- (a mod that colors the dash's lamps by condition has them on, ZeD_DashExtras.lua)
+    if ZeD.DashExtras and ZeD.DashExtras.lamps then return true end
     local S = ZeD.Settings
     return S and S.dashLampsOn and S.dashLampsOn() or false
 end
@@ -486,7 +489,7 @@ function D.derive(st, mem, dtMs)
     -- engine really running hot, without the bulb check: the Simple dash's Temperature bar reads that (_plainCells)
     st.hot        = st.power and v.temp > 0.8 or false
     st.tempLamp   = check or st.hot
-    st.hiBeam     = st.power and st.lights or false
+    st.hiBeam     = st.power and st.lights and (st.lowBeam and D.LAMP_COLOR.low or true) or false
     st.lightsLamp = st.hiBeam
     st.turnL, st.turnR, st.fourWD = false, false, false
     st.cruiseLamp = st.power and st.cruise or false
@@ -2101,7 +2104,8 @@ function ZeD_Dashboard:_plainLamps(items, st, zones)
         local v = nil
         if it.pub then v = it.pub.state else v = st[it.src] end
         local col = nil
-        if type(v) == "string" then col = (v == D.LAMP_COLOR.worn) and T.warning or T.danger
+        if v == D.LAMP_COLOR.low then col = T.positive
+        elseif type(v) == "string" then col = (v == D.LAMP_COLOR.worn) and T.warning or T.danger
         elseif v then col = it.pub and T.info or T[LAMP_TOKEN[it.src] or "danger"] end
         local dy = it.y + math.floor((fh2 - ds) / 2)
         if col then ZeD.Atoms.drawStatusDot(self, it.x, dy, col, ds)

@@ -1,0 +1,62 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+2875848298,Common Sense,3388617,fixed,"The gun's rounds show in the ammo tab on ZeD's belt, and the engine, battery and heater lamps color by condition.",ModSupport/CommonSense.lua; ZeD_DashExtras.lua,sim
+1299328280,"More Traits [Legacy, read description]",1862066,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3402491515,Tsar's Common Library B42,1204341,works,"Its cars drive with ZeD's dash, and a car it says has no locks has no lock switch.",ZeD_DashExtras.lua,sim
+3490188370,Project Cook [B42],774342,works,"Its button is a box on ZeD's belt and opens its window; its right-click row, wheel slice and key work too.",ZeD_SideButtons.lua,sim
+3396446795,Moodle Framework,567755,works,"Moodles made with it are in ZeD's moodles, with their own pictures and words.",ZeD_MoodleFrameworks.lua,sim
+3306168142,Condition On Dash,533609,fixed,"The dash's lamps color by condition, and pointing at one shows the engine, battery or headlight condition.",ZeD_DashExtras.lua,sim
+3635591071,Realistic Dashboard & Gauges [MP],414336,works,Its dashboard shows in place of ZeD's.,ZeD_StepAside.lua,sim
+2459400130,Dynamic Traits and Expanded Moodles [B41 & B42],392123,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3395171770,Moodles in lua [B42.20],258328,works,ZeD draws the moodles in its pictures.,ZeD_MoodleFrameworks.lua,sim
+3438126404,Nepenthe's High Beams,189476,fixed,The headlight lamp is green on low beam and blue on high; its key and wheel slice work.,ZeD_DashExtras.lua,sim
+2980583716,Kilometers Per Hour,188588,needs nothing,ZeD's dash already reads kilometers when the game's units are metric.,ZeD_Dashboard.lua,read
+3776182375,CH Status HUD,163711,works,"Its status display shows, and its hide-moodles choice hides ZeD's.",ZeD_ModMoodles.lua,sim
+3796669056,The Mutants,153383,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3708816224,Navigator | Navigation Mod for Project Zomboid B42,148353,works,Its monitor and map stand on ZeD's dash.,ZeD_DashExtras.lua,sim
+3739256322,Banger's Retro Car Dashboard [B42],147611,works,Its dashboard shows in place of ZeD's.,ZeD_StepAside.lua,sim
+3402171609,Simple Moodle Indicators,124714,works,ZeD draws the moodles in its pictures.,ZeD_MoodleFrameworks.lua,read
+3772979228,[B42.22] Plain Moodles Redone,121718,works,ZeD draws the moodles in its pictures.,ZeD_ModMoodles.lua,sim
+3211693903,Traits Purchase System,95624,works,Its side button is a box on ZeD's belt.,ZeD_SideButtons.lua,read
+3674800555,Dynamic Moodles,94847,works,ZeD draws the moodles in its pictures.,ZeD_MoodleFrameworks.lua,read
+2863908612,SixthSense,79750,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3653092321,Immersive Hotwire,72409,works,The dash's ignition and the car's wheel start its hotwiring.,ZeD_Dashboard.lua,read
+3392116408,Neon moodle levels,70818,works,ZeD draws the moodles in its pictures. Its small sideways shift is dropped.,ZeD_MoodleFrameworks.lua,read
+3812497744,[RKC]TRUCKSMITH Vehicle,69876,works,Its trucks start and switch their lights and doors from ZeD's dash.,ZeD_DashExtras.lua,sim
+3386486141,Old moodles +new [B42+],62133,works,ZeD draws the moodles in its pictures.,ZeD_MoodleFrameworks.lua,read
+3825312974,Sandbox Control - Cheat & Creative Menu [B42.22] [MP],49774,needs nothing,"Its own buttons stay on the game's left panel; it is a cheat menu, so nothing was added for it.",Overrides/Belt.lua,read
+3569718104,[B42] Plain Moodle Resurrection,43853,works,ZeD draws the moodles in its pictures.,ZeD_MoodleFrameworks.lua,read
+3778421142,碾压尸体稳定驾驶 / Stable Corpse Driving,38168,needs nothing,"It only steadies the game dash's flicker, and ZeD's dash does not flicker.",,read
+3565244378,[B42] Briefing,38024,works,Its briefing covers the screen and ZeD comes back after it.,,read
+3381815115,Tire Pressure Monitoring System (TPMS),37255,works,Its tire warning shows on ZeD's dash.,ZeD_DashExtras.lua,sim
+3813362974,They Knew Continued,34050,works,"With Moodle Framework its moodles are in ZeD's; without it they sit at the top right, where the game's would be.",ZeD_MoodleFrameworks.lua,read
+3417051694,Devcatt's Pixel Moodles [Build 42+],29261,works,ZeD draws the moodles in its pictures.,ZeD_MoodleFrameworks.lua,read
+3389609367,V1CeNtE's Moodles [B42] + WIP,27724,works,ZeD draws the moodles in its pictures.,ZeD_MoodleFrameworks.lua,read
+3391323469,Quarter border for moodles [B42+],27210,works,ZeD draws the moodles in its pictures.,ZeD_MoodleFrameworks.lua,read
+3743082626,Retro Dashboard Digitals,23764,works,Its dashboard shows in place of ZeD's.,ZeD_StepAside.lua,sim
+3714335263,CommonSense FIX (42.19),21056,fixed,"The engine, battery and heater lamps color by condition; this version has no gun stats of its own.",ZeD_DashExtras.lua,sim
+3645687954,MoodleFramework Safety Patch,19107,works,It only guards Moodle Framework against errors; the moodles stay in ZeD's.,ZeD_MoodleFrameworks.lua,read
+3391739520,[B42] Medicine Moodles,17460,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3775276785,Lemon's Vehicle Claims Mod,14816,left,Its claim button and countdown do not show on ZeD's dash; claim or release from the car's wheel or right-click menu.,,read
+3818297469,DayZ Health HUD,14517,works,"Its health display shows over the game, and its option to hide moodles hides the mods' moodles.",ZeD_MoodleFrameworks.lua,read
+3820158257,[B41/B42] Minimal Car Dashboard (Auto-Hide),14460,left,ZeD's dash does not slide away; ZeD setup's HUD fade does much the same.,,read
+3565697910,Weather Moodles [B42],13383,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3778856579,[B42] Medicine Moodles,11327,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3435936144,Barefoot Moodle,10180,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3674907249,Wash Or Rot [B42 SP/MP],9326,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3566766862,Trap Manager,9113,works,Its side button is a box on ZeD's belt.,ZeD_SideButtons.lua,read
+3789425624,Off-Grid: Solar Power,9024,works,"Its button stays on the left of the screen, and is a box on the belt for a controller.",ZeD_SideButtons.lua,read
+3676431328,[B42] I Regret Nothing Trait,7845,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3656843695,Frostbite,7821,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3798530362,PzDrones,4359,works,"Its own dash shows for its drones, and ZeD's stays away.",ZeD_DashExtras.lua,sim
+3387023791,Square border for moodles [B42+],3984,works,ZeD draws the moodles in its pictures.,ZeD_MoodleFrameworks.lua,read
+3649918714,Mileage Expansion Revival,2279,works,ZeD's odometer shows its miles; its own odometer looks are not carried.,ZeD_DashExtras.lua,sim
+3786352314,Bloodlust Overwhelming,2248,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3824297397,Scrap Copters,2163,works,"Its own dash shows for its helicopters, and ZeD's stays away.",ZeD_DashExtras.lua,sim
+3846339600,True Consumption,1857,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3800040687,Freedom Scooter,1678,works,"Its own dash shows for its scooter, and ZeD's stays away.",ZeD_DashExtras.lua,sim
+3826328952,Golf Cart,1664,works,"Its own dash shows for its cart, and ZeD's stays away.",ZeD_DashExtras.lua,sim
+3651953915,Sleepy Moodle [B42 / 42.19 / Legacy 41],1347,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3651944662,Out of Breath Moodle [B42 / 42.19 / Legacy 41],1331,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3775876784,[B42] Real Knockouts,1112,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
+3808538628,Restore Hunger Moodles,660,left,"Its two early well-fed moodles do not show; ZeD shows that moodle from Stuffed up, as the game does.",,read
+3812392920,Earplugs: Sleep in Peace,641,works,"Its earplugs icon shows at the top right, where the game's moodles would be.",,read
