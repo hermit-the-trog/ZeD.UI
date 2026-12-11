@@ -359,4 +359,8 @@ CTX = [
     (2, "r1-chop", "r_chop"), (2, "r1-slice", "r_slice"), (2, "r1-dice", "r_dice"), (2, "r1-peel", "r_peel"),
     (4, "r1-install", "r_install"), (4, "r1-uninstall", "r_uninstall"), (4, "r1-disassemble", "r_disassemble"),
     (4, "r1-destroy", "r_destroy"), (4, "r1-light", "r_light"), (6, "r1-dig", "r_dig"),
+    # punch 313 (Dec 11 2026; ZeDUI/qa/audits/2026-12-11_context_icons.md): the rows the audit found with no icon or the
+    # game's picture. Two new drawings (crowbar, lightning); the rest name drawings the wheels already have
+    (4, "zed-crowbar", "crowbar"), (6, "zed-lightning", "lightning"), (5, "zed-unjam", "unjam"),
+    (6, "zed-headlight", "headlight_on"), (6, "zed-car", "car"), (6, "zed-bullhorn", "bullhorn"), (1, "zed-key", "key"),
 ]
