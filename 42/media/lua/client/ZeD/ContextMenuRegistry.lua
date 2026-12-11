@@ -682,6 +682,34 @@ function Registry.keepsOrder(menu)
     return false
 end
 
+-- (punch 313, Dec 11 2026) The game's debug rows draw its beetle item picture (ISContextMenu:addDebugOption) or its
+-- bug icon; on a server an admin's every right-click has one, Tools. True for either picture.
+local function isGameBug(tex)
+    local ok, name = pcall(function() return tex:getName() end)
+    if not ok or type(name) ~= "string" then return false end
+    return name:find("Plumpabug", 1, true) ~= nil or name:find("BugIcon", 1, true) ~= nil
+end
+
+-- (punch 313) The game names a bed's row for its tile and draws a cut piece of the bed's sprite there; the row opens
+-- Rest and Sleep (ISWorldObjectContextMenuLogic.doBedMenu; a chair's row opens Rest too). True when a child row acts
+-- on something with a bed type, the property the game's own sleep reads.
+local function opensBed(children)
+    for _, ch in ipairs(children) do
+        local o = ch.vanillaRef
+        if o then
+            local cands = { o.target, o.param1, o.param2, o.param3 }
+            for i = 1, 4 do
+                local c = cands[i]
+                local ok, bed = pcall(function()
+                    return instanceof(c, "IsoObject") and c:getProperties() and c:getProperties():get("BedType") ~= nil
+                end)
+                if ok and bed then return true end
+            end
+        end
+    end
+    return false
+end
+
 -- Translate a single vanilla option into an ActionDef
 local function makeActionDef(option, index, vanillaMenu, target)
     local def = {}
@@ -716,6 +744,11 @@ local function makeActionDef(option, index, vanillaMenu, target)
             local ok, tex = pcall(function() return option.itemForTexture:getTexture() end)
             if ok then def.iconTexture = tex end
         end
+    end
+    -- (punch 313) the game's debug picture: ZeD's own bug
+    if not keep and option.iconTexture and def.iconTexture == option.iconTexture and isGameBug(option.iconTexture)
+            and ZeD.PxIcon and ZeD.PxIcon.has("bug") then
+        def.iconTexture, def.pxIcon, def.iconTintable = ZeD.PxIcon.tex("bug", 16), "bug", true
     end
 
     -- An option ZeD adds may say more than vanilla's fields (the loadouts'
@@ -838,6 +871,11 @@ local function makeActionDef(option, index, vanillaMenu, target)
                 def.children[#def.children + 1] = makeActionDef(subOpt, j, sub, target)
             end
         end
+    end
+    -- (punch 313) a bed's row: ZeD's bed in place of the cut piece of the bed's sprite
+    if not keep and def.children and option.iconTexture and def.iconTexture == option.iconTexture
+            and ZeD.PxIcon and ZeD.PxIcon.has("bed") and opensBed(def.children) then
+        def.iconTexture, def.pxIcon, def.iconTintable, def.iconTrim = ZeD.PxIcon.tex("bed", 16), "bed", true, nil
     end
 
     -- an option the game or a mod marks on or off (ISContextMenu:setOptionChecked sets checkMark): the row's
