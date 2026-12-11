@@ -3495,9 +3495,9 @@ local function drawWorldContainerStrip(self, win, content)
         local activeGone = oldActive ~= nil
         local byWindow = true   -- (the window's own pick, not his: ZeD_WorldWindow.chosenByWindow)
         if oldActive then
+            -- (one that is locked to him now is gone too, as the game's page leaves it: ISInventoryPage:update; 312, QA; or shut by a mod, PageButtons.lua)
             for i, c in ipairs(win._containers) do
-                -- (one a mod has locked since is as gone; PageButtons.lua)
-                if c.inventory == oldActive.inventory and not c.modLocked then
+                if c.inventory == oldActive.inventory and not c.locked then
                     newActiveIdx = i
                     activeGone = false
                     byWindow = false
@@ -3550,7 +3550,7 @@ local function drawWorldContainerStrip(self, win, content)
             local oldCnt = oldContainers and oldContainers[oldIdx]
             if oldCnt then
                 for i, c in ipairs(win._containers) do
-                    if c.inventory == oldCnt.inventory and not c.modLocked then
+                    if c.inventory == oldCnt.inventory and not c.locked then
                         newSelected[#newSelected + 1] = i
                         break
                     end
@@ -3571,7 +3571,7 @@ local function drawWorldContainerStrip(self, win, content)
         win._viewedContainer = nil
         if oldView then
             for i, c in ipairs(win._containers) do
-                if c.inventory == oldView.inventory and not c.modLocked then
+                if c.inventory == oldView.inventory and not c.locked then
                     win._viewedContainer = i
                     break
                 end

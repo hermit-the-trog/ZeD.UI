@@ -50,7 +50,10 @@ function def.resolve(player, track)
     local t = { obj = track, at = at, key = "track:" .. tostring(track) }
     if instanceof(track, "IsoAnimalTrack") then
         t.sq = track:getSquare()
-        t.tex = getTexture(track:getSprite():getName())
+        -- (the prints alone, not the whole tile they are a few pixels of; they are black, so they lie on a gray
+        -- ground as in the game's own window: 312, QA)
+        t.tex = OC.spriteIcon(track)
+        t.iconBack = ZeD.paperTone({ r = 0.8, g = 0.8, b = 0.8, a = 0.5 })
     else
         t.sq = itemSquare(track)
         t.tex = call(track, "getTex") or call(track, "getTexture")
@@ -136,7 +139,17 @@ function def.body(card, x, y, w, t, player)
     -- the track itself
     local ih = T.px(96)
     UI.fill(card, px, y, lw, ih, "surf2")
-    if t.tex then card:drawTextureScaledAspect(t.tex, px + T.px(4), y + T.px(4), lw - 2 * T.px(4), ih - 2 * T.px(4), 1, 1, 1, 1) end
+    local bc = t.iconBack
+    if bc then card:drawRect(px, y, lw, ih, bc.a, bc.r, bc.g, bc.b) end
+    if t.tex then
+        -- (as large as the box, up to 4 units a pixel: a single print stays a print)
+        local tw, th = lw - 2 * T.px(4), ih - 2 * T.px(4)
+        if bc then
+            tw = math.min(tw, t.tex:getWidth() * T.px(4))
+            th = math.min(th, t.tex:getHeight() * T.px(4))
+        end
+        card:drawTextureScaledAspect(t.tex, px + math.floor((lw - tw) / 2), y + math.floor((ih - th) / 2), tw, th, 1, 1, 1, 1)
+    end
     A.frame(card, px, y, lw, ih, T.borderS)
     -- compass under it
     local r = T.px(60)

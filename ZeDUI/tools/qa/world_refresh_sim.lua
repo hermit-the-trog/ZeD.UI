@@ -229,6 +229,35 @@ if newF and oldF then
     world.radios[player.sq.key] = nil
 end
 
+-- 1b. a container that is locked to him now is left, as the game's page leaves it (312, QA Dec 10 2026)
+if newF then
+    world.lists[player.sq.key], world.bump = nil, 0
+    local keep = truth
+    local function lockedRead(p)
+        local l = keep()
+        l[1].locked = true
+        return l
+    end
+    local lockF = compile("LOCK: today's block", PRE, NEW_W)(lockedRead, ZeD, WREF, getTimestampMs)
+    local function go(set)
+        local w = newWin()
+        w._activeContainer, w._containerTimer = 1, 30
+        set(w)
+        local c = { _inventory = inv("crate"), _selectedItems = { x = true }, _lastClickedItem = "x" }
+        lockF(w, c)
+        return w, c
+    end
+    local w, c = go(function() end)
+    check("LOCK: the list leaves the container he just locked", w._activeContainer ~= 1 and c._inventory ~= inv("crate"), c._inventory.name)
+    check("LOCK: nothing stays picked in it", next(c._selectedItems) == nil and c._lastClickedItem == nil)
+    w = go(function(x) x._mcSelected = { 1, 2 } end)
+    check("LOCK: its column shuts, the other stays", #w._mcSelected == 1 and w._mcSelected[1] == 2, #w._mcSelected)
+    w = go(function(x) x._viewedContainer = 1 end)
+    check("LOCK: a list viewed from another tab leaves it", w._viewedContainer == nil)
+    w = go(function(x) x._activeContainer = 2 end)
+    check("LOCK: another container's list stays", w._activeContainer == 2)
+end
+
 -- 2. calls in 10 s, and how stale the list can get
 local function run(fn, fps, opts)
     calls.build, calls.radios, calls.vehicles = 0, 0, 0

@@ -284,6 +284,28 @@ do
     PLAIN = false
     washer.on = false
     DRUM = {}
+    -- 312 (QA, Dec 10 2026): on the house pipes (10000 of 10000 L) the drum is dry but while a wash runs
+    local amt, cap = washer.getFluidAmount, washer.getFluidCapacity
+    washer.getFluidAmount = function() return 10000 end
+    washer.getFluidCapacity = function() return 10000 end
+    def.refresh(t, player)
+    st = LD.plateState(t, t.d)
+    check("312 piped, off and empty: no water in the tub", st.waterBare == 0 and st.waterLoad == 0 and st.water == 0, st.waterBare)
+    check("312 the meter still reads the supply", st.waterMeter == 5, st.waterMeter)
+    DRUM = { shirt(60, 0, 0) }
+    def.refresh(t, player)
+    st = LD.plateState(t, t.d)
+    check("312 piped, off with a load: no water", st.waterLoad == 0, st.waterLoad)
+    washer.on = true
+    def.refresh(t, player)
+    st = LD.plateState(t, t.d)
+    check("312 piped and washing: the water is in", st.waterLoad == 5, st.waterLoad)
+    washer.getFluidAmount, washer.getFluidCapacity = amt, cap
+    washer.on = false
+    def.refresh(t, player)
+    st = LD.plateState(t, t.d)
+    check("312 a tank of its own: its water shows, off too", st.waterLoad == 3, st.waterLoad)
+    DRUM = {}
 end
 
 -- ===========================================================================

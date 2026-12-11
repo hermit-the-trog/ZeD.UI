@@ -330,7 +330,7 @@ ok(has(C, 'ZeD.PageButtons.dress("char", playerObj, ZeD.ExtraContainers.merge("c
 ok(has(W, 'ZeD.PageButtons.bindStrip(containerStrip, win, "world")') and has(C, 'ZeD.PageButtons.bindStrip(containerStrip, win, "char")'), "11: both strips")
 ok(has(C, "onContextMenu = ZeD.PageButtons.padPress, promptX = ZeD.PageButtons.padPrompt"), "11: the Character strip's X")
 ok(has(M, "pcall(ZeD.PageButtons.menuRow, win)"), "11: the Z menu")
-ok(has(W, "if c.inventory == oldActive.inventory and not c.modLocked then") and has(W, "if c.modLocked then return true end"), "11: a container a mod locked does not stay on show or open")
+ok(has(W, "if c.inventory == oldActive.inventory and not c.locked then") and has(W, "if c.modLocked then return true end"), "11: a container a mod locked does not stay on show or open")
 ok(has(C, 'require "ZeD/PageButtons"') and has(W, 'require "ZeD/PageButtons"'), "11: both windows load it")
 
 -- 12. the pad is not left on the game's hidden page; a key picked up a moment ago

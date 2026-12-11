@@ -434,13 +434,17 @@ local function plateState(t, d)
         w = (d.cap > 0) and math.floor(math.min(1, d.fluid / d.cap) * 5 + 0.5) or 5
         if w < 1 then w = 1 end              -- any water lights a bar
     end
-    st.water = w
+    -- (on the pipes the game reports a tank that is always full, so the drum stood full of suds with the machine off
+    -- and empty: there it holds water only while a wash runs: 312, QA)
+    local drum = w
+    if d.piped and not (d.on and d.washMode) then drum = 0 end
+    st.water = drum
     markMeters()
     st.waterMeter = d.powered and w or 0     -- (the meter: dark without power; the drum keeps `water`)
     st.noWater = d.washMode and not d.hasWater
     st.hasItems = d.n > 0
-    st.waterLoad = st.hasItems and w or 0    -- (the top-loader's water among the clothes: its `soak` pictures)
-    st.waterBare = (not st.hasItems) and w or 0   -- (and in the empty tub: its `water` pictures)
+    st.waterLoad = st.hasItems and drum or 0 -- (the top-loader's water among the clothes: its `soak` pictures)
+    st.waterBare = (not st.hasItems) and drum or 0   -- (and in the empty tub: its `water` pictures)
     st.modeWash = d.combo and d.washMode
     st.modeDry = d.combo and not d.washMode
     clockState(t, d, st)

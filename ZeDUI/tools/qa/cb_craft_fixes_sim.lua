@@ -200,6 +200,55 @@ do
 end
 
 -- ---------------------------------------------------------------------------
+section("312: the log wall's rag, twine or rope slot (QA, Dec 10 2026)")
+-- ---------------------------------------------------------------------------
+do
+    local parts = {}
+    for _, open in ipairs({ "function CC.countWithTypes(", "function CC.slotNeed(", "function CC.prebakeInputs(", "function CC.gatherDetail(" }) do
+        parts[#parts + 1] = cutFn(CCS, open) or ""
+    end
+    local chunk, err = load(table.concat(parts, "\n"), "local CC, CONTAINER_MS = ...\n", "CraftingCore.lua (slots)")
+    check("the slot functions cut and load", chunk ~= nil, err)
+    if chunk then
+        local C = { getInputName = function() return "Rag" end, due = function() return false end,
+            typeName = function(ft) return (string.gsub(ft, "Base%.", "")) end }
+        chunk(C, 1500)
+        ResourceType = { Item = "item" }
+        ItemType = { DRAINABLE = "drainable" }
+        local function jl(t) return { size = function() return #t end, get = function(_, i) return t[i + 1] end } end
+        local function sitem(ft, drain)
+            return { getFullName = function() return ft end, isItemType = function(_, ty) return drain and ty == "drainable" or false end }
+        end
+        local rag, twine, rope = sitem("Base.RippedSheets"), sitem("Base.Twine", true), sitem("Base.Rope")
+        local input = {
+            isAutomationOnly = function() return false end, isTool = function() return false end, isKeep = function() return false end,
+            getPossibleInputItems = function() return jl({ rag, twine, rope }) end, getResourceType = function() return "item" end,
+            isItemCount = function() return false end, getIntAmount = function() return 4 end,
+            isUsesPartialItem = function(_, it) return it:isItemType("drainable") end,
+        }
+        local defs = C.prebakeInputs({ getInputs = function() return jl({ input }) end })
+        local function slot(cache)
+            local rd = { entry = { name = "Wall", inputDefs = defs, skillDefs = {} } }
+            C.gatherDetail(rd, {}, { _buildContainers = {}, _buildTypeCache = cache }, "build")
+            return rd.ingredients[1], rd.missingCount, rd.status
+        end
+        local ing = slot({ ["Base.Rope"] = 12 })
+        check("twelve ropes: 12/4, as the game counts whole rope", ing.have == 12 and ing.need == 4, ing.have .. "/" .. ing.need)
+        check("the slot is named for the rope in reach", ing.foundName == "Rope", ing.foundName)
+        check("the slot's own name stays its key", ing.name == "Rag")
+        local short, missing
+        ing, missing, short = slot({ ["Base.Rope"] = 1 })
+        check("one rope: 1/4, short", ing.need == 4 and missing == 1 and short == "missing", ing.need)
+        ing, missing = slot({ ["Base.Twine"] = 1 })
+        check("one twine holds every use: 1/1", ing.need == 1 and missing == 0 and ing.foundName == "Twine", ing.need)
+        ing = slot({ ["Base.RippedSheets"] = 5 })
+        check("rags in reach keep the slot's name: 5/4", ing.need == 4 and ing.foundName == nil, ing.need)
+        ing, missing = slot({})
+        check("nothing in reach: short", missing == 1 and ing.foundName == nil)
+    end
+end
+
+-- ---------------------------------------------------------------------------
 section("C4: the card's have counts are the game's")
 -- ---------------------------------------------------------------------------
 do
@@ -236,6 +285,14 @@ do
         CC.applyGameCounts(rd2, { [1] = 0 })
         check("the game's list answer is left alone", rd2.status == "craftable")
         check("no logic: no counts", CC.gameInputCounts(nil, entry) == nil)
+        -- 312 (QA, Dec 10 2026): a covered uses slot that takes 4 whole ropes reads 4, not 1
+        local rd3 = { status = "craftable", ingredients = { { have = 12, need = 4, usesBased = true },
+            { have = 2, need = 4, usesBased = true }, { have = 5, need = 4, usesBased = true } } }
+        CC.applyGameCounts(rd3, { [1] = 1, [2] = 0, [3] = 0 })
+        check("312 a covered rope slot reads its need", rd3.ingredients[1].have == 4, rd3.ingredients[1].have)
+        check("312 a short rope slot keeps what is there", rd3.ingredients[2].have == 2, rd3.ingredients[2].have)
+        check("312 a rope slot the game refuses reads 0", rd3.ingredients[3].have == 0, rd3.ingredients[3].have)
+        check("312 two slots short", rd3.missingCount == 2, rd3.missingCount)
     end
     check("wire: the tab puts the game's counts on the card", has(CTS, "chk.counts = CC.gameInputCounts(logic, entry)")
         and has(CTS, "CC.applyGameCounts(rd, chk.counts)"))
