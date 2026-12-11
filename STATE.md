@@ -209,7 +209,11 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   314 work as they are, 95 fixed, 87 need nothing, 45 still lose something and 1 it can't tell. 120 of those ran in a
   test outside the game, the other 422 are read from code; none has been seen in the game yet, so no page calls any of
   them compatible. QA's checks are written (26 sets of mods, `ZeDUI/tools/qa/v12_run.ps1`; Build's 33 checks,
-  `ZeDUI/qa/V12_CHECKS.md` on the branch) and wait for Hermit's yes.
+  `ZeDUI/qa/V12_CHECKS.md` on the branch). Hermit said yes the morning of Dec 11 and QA is running them [check].
+- One line per collection, Dec 11 (Hermit: "Count both, say which"): for each of the 25 biggest Build 42 collections, a
+  line like "ZeD-GUI does the job of 3 mods in this collection and the main job of 20 more.", with both lists under it.
+  `ZeDUI/qa/audits/2026-12-11_collections_lines.md` on `bridges-12` (a77492613); 11 mods fully replaced, 50 main
+  job, read from descriptions and code, not run in the game. Nothing posted; where it goes is Hermit's call.
 - 1.2's words (three corkboard choices, the change note and a page note) are drafted in the shared notes,
   `v12_words_draft_20261210.md`, for Hermit to pick from.
 - Translations, Dec 10: all 27 languages proofread against the English (one file each, plus `apply.py` in the shared notes,
