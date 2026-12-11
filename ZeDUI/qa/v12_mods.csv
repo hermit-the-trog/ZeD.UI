@@ -177,7 +177,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 2462898835,More Skill Books [42.22],157242,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
 3430172149,[B42MP] FlipVehiclePlusTrailer,156808,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
 2244879881,Soul Filcher's Exploring Time,155187,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
-3575778063,TwisTonFire - Improved Soundoptions,155138,left,"ZeD's sound page stands in for its own: the search, the favorites and the box that mutes the menu music are out of reach. Volumes saved before still play.",,read
+3575778063,TwisTonFire - Improved Soundoptions,155138,fixed,"Options, Audio, Advanced opens the mod's own sound screen, with its search, favorites and mute box.",ZeD_MainMenuOptionsSub.lua,sim
 3531611692,Lethal Stealth,153525,works,Its stealth bonuses show in the hover texts of a Skills (Lethal Stealth) tab.,ZeD_ModPages.lua,read
 3636171151,[B42][MP]MoreMenuOptions,153459,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
 3796669056,The Mutants,153383,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
@@ -302,7 +302,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3694097672,Tooltiplib - Tooltip Framework for Modders,49796,fixed,No empty second Skills tab any more: one shows only when a mod uses it to add to the skills.,ZeD_ModPages.lua,sim
 3825312974,Sandbox Control - Cheat & Creative Menu [B42.22] [MP],49774,needs nothing,"Its own buttons stay on the game's left panel; it is a cheat menu, so nothing was added for it.",Overrides/Belt.lua,read
 3736555309,The Psychopath Trait [B42.23+ SP/MP],49169,fixed,"The butcher hook opens the window with its rows; before, they were missing from the hook card.",ObjectCardHook,sim
-3786918614,"Hands: Stow, Equip, Place [B42]",49051,left,"Its stow keys work; Alt and a click on a row, and its keys for the thing you point at, do nothing in ZeD's lists.",none,read
+3786918614,"Hands: Stow, Equip, Place [B42]",49051,fixed,"Its stow keys, its keys for the thing you point at, and Alt and a click on a row all work in ZeD's lists.",ModSupport/StowInHands.lua,sim
 3715296334,TwisTonFire - Tool Priority,48556,works,The tool you chose is the one used.,ModSupport/ToolPriority,sim
 3019672735,Mod Comparer,47815,works,Its list of changed mods opens over the desk on Continue.,ZeD_MainMenuOptions.lua,read
 3404461962,Show Sowing Season In Seed Tooltip,47641,works,The sowing season is on the seed's card.,ItemTipRows.lua,read
@@ -334,7 +334,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3813362974,They Knew Continued,34050,works,"With Moodle Framework its moodles are in ZeD's; without it they sit at the top right, where the game's would be.",ZeD_MoodleFrameworks.lua,read
 3579410548,TwisTonFire - Quick'n'Auto Mark,33920,works,"Buildings it marks show on the Map card, and its color bar is its own window.",map symbols are shared by every map,read
 3557515648,Vac Mod Utils,33783,fixed,What it does to things as a container is opened happens for ZeD's lists too.,ListRefresh,sim
-3807182783,Visible Vehicle Coupling,32524,cannot tell,Its trimmed list of settings for a new world or server may show every setting instead; either way they save.,ZeD_MainMenuSandbox.lua; ZeD_MainMenuServer.lua,read
+3807182783,Visible Vehicle Coupling,32524,fixed,"Its settings for a new world or server show as its own short list, each with its name.",ZeD_MainMenuSandbox.lua; ZeD_MainMenuServer.lua,sim
 3685155134,Female Idle Stance,31138,needs nothing,"It changes how the character stands, not a window.",-,read
 3776875714,Water Trailer B42.20 Fix,31037,works,"Its menus and wheel slices work, and the tank part shows what it holds; only the drinkable or tainted line is not on the part card.",MechanicsTab part menu,read
 3522009163,[B42] Home Inventory Improved,30737,works,The count at home is on the item card when its option is on.,ItemTipRows.lua,read
@@ -356,7 +356,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3600186927,Hide Equipped Items,24962,needs nothing,ZeD's list already leaves out what you wear and hold.,setting Worn items in the list,read
 3797292945,"Locksmith - Padlocks, Lockpicking, & Re-pinning [B42]",24786,works,A padlocked container shows locked on ZeD's strip and cannot be emptied.,PageButtons,read
 3821807453,LiveWire - Electrical Skill Overhaul,24236,works,Its container names show on ZeD's buttons and its rows in the menu.,PageButtons + ContextMenu,read
-3618123324,Better Crafting,23914,left,"The XP shows, but its sort by XP and its green mark on the best XP recipes do not reach the Craft tab; they only sort and color a list.",ZeD_CraftExtras,read
+3618123324,Better Crafting,23914,fixed,The XP shows and its sort by XP is in the Craft tab's Sort list; its green mark on the best recipes is not shown.,ModSupport/EURY_CRAFTING.lua,sim
 3743082626,Retro Dashboard Digitals,23764,works,Its dashboard shows in place of ZeD's.,ZeD_StepAside.lua,sim
 3674013419,Jeeve's Claims,23241,works,A claimed car still cannot be worked on or taken; it can be looked at in the Mechanics tab.,the game actions,read
 3741565717,[B42.20] Liquid's Survival Journals,23004,works,The journal's lines are on the item card.,ItemTipRows.lua,read
@@ -427,7 +427,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3728084370,[B42 STABLE] Container Favorite,4082,works,Favorite containers stay put when you move everything; they are not sorted first.,none,read
 3387023791,Square border for moodles [B42+],3984,works,ZeD draws the moodles in its pictures.,ZeD_MoodleFrameworks.lua,read
 3416525606,Recut,3889,needs nothing,It adds nothing to an item's tooltip.,,read
-3478924012,Auto Forage,3644,left,"Its auto-forage buttons were in the game's search window, which ZeD's Foraging card replaces.",ForagingTab.lua,read
+3478924012,Auto Forage,3644,left,Its auto-forage buttons are not on ZeD's Foraging card; turn on its Context Options in the sandbox settings and they are on the right-click menu while searching.,ForagingTab.lua,read
 3788701107,Remember Map Sharing,3621,left,"It remembers the sharing choice on the game's own map only, not for marks made on ZeD's.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
 3820433992,"Random Events Project Viewpoint - Airdrops, Heli Crashes, Zombie Hordes, Radio",3566,fixed,An admin's event marks show on the Map card.,ZeD_MapLayers.lua,sim
 3842576676,Advanced Lumberjack / Chainsaws / Cut Down Trees with Handsaws,3382,works,Its bonus lists are on a Skills tab with its name and its volume sliders in ZeD's Options.,ZeD_ModPages.lua; ZeD_MainMenuOptionGroups.lua,read
