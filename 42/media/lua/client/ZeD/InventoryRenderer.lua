@@ -3370,7 +3370,7 @@ local function renderItemList(self)
     local mx      = self:getMouseX()
     local my      = self:getMouseY()
     local localMx = mx - xOff
-    local mouseInCol = localMx >= 0 and localMx < colW and my >= 0 and my < h
+    local mouseInCol = localMx >= 0 and localMx < colW and my >= 0 and my < h and not ZeD.Atoms.covered(self)   -- (a window over this one takes the hover)
     local colDrag = self._colDrag
 
     if mouseInCol and my >= hdrY and my < hdrY + colHdrH and localMx < scrollX then

@@ -172,6 +172,7 @@ blocked = function(w)
     local owner, item = w.owner, w.item
     if not (owner.isReallyVisible and owner:isReallyVisible()) then return true end
     if held(owner) then return true end
+    if ZeD.Atoms and ZeD.Atoms.covered and ZeD.Atoms.covered(owner) then return true end   -- (a window stands over it)
     local win = ZeD.Atoms and ZeD.Atoms.windowOf and ZeD.Atoms.windowOf(owner) or nil
     local chr = characterOf(win or owner)   -- (the belt is in no window: its own player)
     local pn = chr and chr.getPlayerNum and chr:getPlayerNum() or 0
