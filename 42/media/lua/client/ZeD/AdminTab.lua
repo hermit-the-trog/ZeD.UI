@@ -120,6 +120,27 @@ local MORE = {
 }
 A.MORE = MORE
 
+-- Buttons mods add to the game's admin panel (a mod's wrap of its create: RV Interior Manager, PhunInteriors,
+-- Viewpoint True Weathers), read once from a stand-in panel that is never shown: more rows, each pressing the
+-- mod's own button. Nothing is made while the panel's create is the game's.
+local modBtns = nil
+function A.modButtons()
+    if modBtns then return modBtns end
+    modBtns = {}
+    local SA, MI = ZeD.StepAside, ZeD.MenuItems
+    if not (ISAdminPanelUI and SA and SA.ownerOfFn and MI and MI.buttonsOn) then return modBtns end
+    if not SA.ownerOfFn(ISAdminPanelUI.create) then return modBtns end
+    local was = ISAdminPanelUI.instance
+    local ok, out = pcall(function()
+        local o = ISAdminPanelUI:new(-10000, -10000, 220, 400)
+        o:initialise()
+        return MI.buttonsOn(o, {})
+    end)
+    ISAdminPanelUI.instance = was
+    if ok and type(out) == "table" then modBtns = out else ZeD.logOnce("admin tab: the mods' admin buttons", out) end
+    return modBtns
+end
+
 -- ---------------------------------------------------------------------------
 -- LAYOUT
 -- ---------------------------------------------------------------------------
@@ -180,6 +201,7 @@ local function build(p, st, win)
         local ok = M.can(m.cap) or (m.capAlt ~= nil and M.can(m.capAlt))
         more[#more + 1] = B("more:" .. m.id, getText(m.key), ok and tr(m.help or (m.card and "UI_ZeD_Adm_HelpMoreCard" or "UI_ZeD_Adm_HelpMore")) or M.why(m.cap), not ok)
     end
+    for i, mb in ipairs(A.modButtons()) do more[#more + 1] = B("mod:" .. i, mb.text, tr("UI_ZeD_Msg_HelpCardButton", mb.text)) end
     add(L, { k = "head", text = tr("UI_ZeD_Adm_MoreTools"), right = tr("UI_ZeD_Adm_MoreLine") })
     btns(L, more)
     return L
@@ -425,6 +447,9 @@ local function press(win, st, b)
     if id:sub(1, 5) == "more:" then
         local want = id:sub(6)
         for _, m in ipairs(MORE) do if m.id == want then ok, err = pcall(m.run, p, win, st) end end
+    elseif id:sub(1, 4) == "mod:" then
+        local mb = A.modButtons()[tonumber(id:sub(5))]
+        if mb then ok, err = pcall(mb.fn) end
     elseif DO[id] then
         ok, err = pcall(DO[id], p, st, win)
     end
