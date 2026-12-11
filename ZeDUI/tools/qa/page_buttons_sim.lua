@@ -331,5 +331,45 @@ ok(has(M, "pcall(ZeD.PageButtons.menuRow, win)"), "11: the Z menu")
 ok(has(W, "if c.inventory == oldActive.inventory and not c.modLocked then") and has(W, "if c.modLocked then return true end"), "11: a container a mod locked does not stay on show or open")
 ok(has(C, 'require "ZeD/PageButtons"') and has(W, 'require "ZeD/PageButtons"'), "11: both windows load it")
 
+-- 12. the pad is not left on the game's hidden page; a key picked up a moment ago
+newGame(); scene()
+local focus, renamedWith = "zed", nil
+JoypadState = { players = { {} } }
+getJoypadFocus = function() return focus end
+setJoypadFocus = function(_, f) focus = f end
+for _, p in pairs(pages) do p.getIsVisible = function(q) return q.shown == true end end
+function ISInventoryPage:onBackpackRightMouseDown() focus = pages.world end   -- (an empty menu's closeAll)
+function ISInventoryPage.onRenameContainerClick(_, button) renamedWith = button; focus = pages.char end
+PB = load(); l = dressed()
+win = { playerNum = 0, _containers = l }
+PB.press(win, "world", l[1])
+ok(focus == "zed", "12: a right-click with no menu: the pad is back")
+pages.world.shown = true; focus = "zed"; PB.press(win, "world", l[1])
+ok(focus == pages.world, "12: the game's page on screen keeps it"); pages.world.shown = nil
+focus = "zed"; ISInventoryPage.onRenameContainerClick(nil, "OK", po, crate)
+ok(focus == "zed" and renamedWith == "OK", "12: the rename box: the game's own work done, the pad back")
+JoypadState.players = {}
+focus = "zed"; PB.press(win, "world", l[1])
+ok(focus == pages.world, "12: no pad on this player: left as the game has it")
+newGame(); scene()
+do
+    local oldR = ISInventoryPage.refreshBackpacks
+    function ISInventoryPage:refreshBackpacks()
+        oldR(self)
+        for _, b in ipairs(self.backpacks) do
+            if b.inventory == fridge then b.onclick, b.textureOverride = nil, "lock.png" end
+        end
+    end
+end
+fridgeO.cls = "IsoThumpable"
+local pad, code = true, 0
+fridgeO.isLockedByPadlock, fridgeO.getLockedByCode = function() return pad end, function() return code end
+PB = load(); l = dressed()
+ok(not l[2].modLocked and l[2].isoObject == fridgeO, "12: a padlocked crate whose key he has just picked up opens")
+pad, code = false, 123; l = PB.dress("world", po, list())
+ok(not l[2].modLocked, "12: so does one with a code")
+code = 0; l = PB.dress("world", po, list())
+ok(l[2].modLocked == true, "12: with no lock of the game's on it, a mod shut it")
+
 print(("page_buttons_sim: %d pass, %d fail"):format(pass, fail))
 if fail > 0 then os.exit(1) end

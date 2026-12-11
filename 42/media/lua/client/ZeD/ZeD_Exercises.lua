@@ -70,7 +70,8 @@ end
 local function queued(player)
     local q = ISTimedActionQueue and ISTimedActionQueue.getTimedActionQueue(player)
     for _, a in ipairs(q and q.queue or {}) do
-        if a.Type == "ISFitnessAction" then return true end
+        -- (sitting, he gets up first, and the session is queued after)
+        if a.Type == "ISFitnessAction" or a.Type == "ISWaitWhileGettingUp" then return true end
     end
     return false
 end

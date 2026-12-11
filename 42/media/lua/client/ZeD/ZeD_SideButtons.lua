@@ -43,7 +43,7 @@ local ICON = "more"    -- a box whose picture cannot be told
 local GAMES = {}
 for _, k in ipairs({ "mainHand", "offHand", "invBtn", "healthBtn", "craftingBtn", "buildBtn", "movableBtn", "searchBtn",
                      "zoneBtn", "mapBtn", "debugBtn", "arfBtn", "clientBtn", "adminBtn", "safetyBtn", "radialIcon",
-                     "warManagerBtn", "movableTooltip", "inventory", "loot", "infopanel", "toolTip", "toolRender",
+                     "warManagerBtn", "movableTooltip", "movablePopup", "inventory", "loot", "infopanel", "toolTip", "toolRender",
                      "parent", "javaObject", "chr", "safety" }) do GAMES[k] = true end
 -- the game's buttons ZeD hides (a mod's press may show one again)
 local HIDDEN = { "invBtn", "healthBtn", "craftingBtn", "buildBtn", "movableBtn", "searchBtn", "zoneBtn", "mapBtn" }

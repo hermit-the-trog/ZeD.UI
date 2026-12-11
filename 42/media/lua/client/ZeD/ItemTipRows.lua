@@ -643,6 +643,8 @@ function R.rows(item, player, key, panel)
     if R._off or failsAll >= TRIES_ALL or not (item and item.getFullType) then return nil end
     if ZeD.Safe and ZeD.Safe.on and ZeD.Safe.on() then return nil end
     if not R.routes(item) then return nil end
+    -- (The Coroner shows its picture of a carried corpse whenever a tooltip of one is drawn)
+    if item.isHumanCorpse and item:isHumanCorpse() then return nil end
     local pn = player and player:getPlayerNum() or 0
     local now = getTimestampMs()
     local c = kept[pn]

@@ -103,7 +103,7 @@ local function show(pn)
     ask(pn)
 end
 
-local WAIT = 60   -- the ticks the game's map may take to come up (a few, when the game makes it)
+local WAIT_MS = 1000   -- how long the game's map may take to come up (about 0.1 s, when the game makes it)
 
 -- the map put away again: ZeD's map unfolded as it was, when it was
 local function comeBack(b)
@@ -123,8 +123,7 @@ local function watch()
     local b = G._back
     if b then
         if G.up() then b.seen = true; return end
-        b.wait = b.wait - 1
-        if not b.seen and b.wait > 0 then return end
+        if not b.seen and getTimestampMs() < b.till then return end
         G._back = nil
         local ok, err = pcall(comeBack, b)
         if not ok then print("[ZeD] The game's map: " .. tostring(err)) end
@@ -138,7 +137,7 @@ function G.open(win)
     local pn = win.playerNum or 0
     local pl = getSpecificPlayer(pn)
     if not pl or pl:isDead() then return end
-    local b = { win = win, pn = pn, owns = win._mapOwnsWindow, wait = WAIT }
+    local b = { win = win, pn = pn, owns = win._mapOwnsWindow, till = getTimestampMs() + WAIT_MS }
     if win._mapPopout and not win._mapPaperItem then
         b.unfold = true
         ZeD.MapsTab.closePopout(win, true)   -- (so the Map key and Escape are the game's map's while it is up)
@@ -146,7 +145,7 @@ function G.open(win)
     G._back = b
     show(pn)
     if G.up() then b.seen = true
-    elseif not ZeD.GameCall.needed() then b.wait = 0 end   -- (a mod kept it shut: straight back)
+    elseif not ZeD.GameCall.needed() then b.till = 0 end   -- (a mod kept it shut: straight back)
     if tickEvent and not ticking then
         ticking = true
         tickEvent.Add(watch)
@@ -188,6 +187,7 @@ end
 if Events and Events.OnGameStart then
     Events.OnGameStart.Add(function()
         n = 0
+        G._back = nil
         Events.OnTick.Remove(early)
         Events.OnTick.Add(early)
     end)

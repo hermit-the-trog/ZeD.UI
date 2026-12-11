@@ -68,6 +68,30 @@ local function install()
         end
         return b
     end
+    -- the rename box gives the pad to the game's inventory page, whatever was pressed; ZeD hides that page, and
+    -- with the pad on it the game shows it again
+    local renamed = ISInventoryPage.onRenameContainerClick
+    if renamed then
+        ISInventoryPage.onRenameContainerClick = function(target, button, player, ...)
+            local pn = player and player:getPlayerNum() or 0
+            local had = PB.padOn(pn)
+            renamed(target, button, player, ...)
+            PB.padKept(pn, had)
+        end
+    end
+end
+
+-- Who has player pn's pad, and the pad given back to it when a piece of the game's code put it on the game's own
+-- inventory or loot page while that is hidden.
+function PB.padOn(pn)
+    if not (JoypadState and JoypadState.players and JoypadState.players[pn + 1] and getJoypadFocus) then return nil end
+    return getJoypadFocus(pn)
+end
+function PB.padKept(pn, had)
+    local now = PB.padOn(pn)
+    if not now or now == had then return end
+    if now ~= getPlayerInventory(pn) and now ~= getPlayerLoot(pn) then return end
+    if not now:getIsVisible() then setJoypadFocus(pn, had) end
 end
 
 local function pageOf(side, pn)
@@ -98,7 +122,11 @@ end
 local function shutByMod(b, e, playerObj)
     if b.onclick ~= nil or not b.textureOverride or e.locked or e.isFloor then return false end
     local o = e.isoObject
-    if o and instanceof(o, "IsoThumpable") and o:isLockedToCharacter(playerObj) then return false end
+    if o and instanceof(o, "IsoThumpable") then
+        if o:isLockedToCharacter(playerObj) then return false end
+        -- (its key picked up a moment ago: the game's button still has the padlock of its last refresh)
+        if o.isLockedByPadlock and o:isLockedByPadlock() or o.getLockedByCode and o:getLockedByCode() > 0 then return false end
+    end
     return true
 end
 
@@ -181,7 +209,9 @@ function PB.press(win, side, entry, ax, ay)
     end
     -- some mods look for the button under the pointer
     for _, o in ipairs(page.backpacks) do o.mouseOver = (o == b) end
+    local had = PB.padOn(pn)
     local ok, err = pcall(b.onRightMouseDown, b, 1, 1)
+    PB.padKept(pn, had)   -- (an empty menu's close hands the pad to the page: a car's trunk, seat or glove box)
     for _, o in ipairs(page.backpacks) do o.mouseOver = false end
     if not ok and ZeD.logOnce then ZeD.logOnce("PageButtons: a container button's right-click failed", err) end
     local menu = getPlayerContextMenu and getPlayerContextMenu(pn)
