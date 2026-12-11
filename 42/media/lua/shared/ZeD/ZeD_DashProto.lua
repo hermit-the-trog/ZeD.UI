@@ -41,6 +41,13 @@ DP.GRACE_MS = 10000      -- a driver's last send can land after they got out or 
 DP.PRUNE_AT = 256        -- the server forgets drivers past their grace once it remembers this many cars
 DP.ASK_MS = 1000         -- the server answers one ask a player this often (the dash asks again after 2 s, 3 times at most)
 DP.ASH_MS = 500          -- the server takes one ash tray press a player this often (each one sends the car out)
+DP.NAME = "name"         -- a name for the car (ZeD_Names.lua; a label only, nothing in play reads it): { veh, name = text,
+                         -- "" to take it away }. The server writes DP.NAME_KEY on its own copy of the car (kept with the
+                         -- world, the same for every player) and sends the car out, as at the ash tray
+DP.NAME_KEY = "ZeD_name" -- the car's modData: its name, or nil
+DP.NAME_MAX = 28         -- characters: the game's own longest name (MAXIMUM_RENAME_LENGTH)
+DP.NAME_MS = 1000        -- the server takes one name a player this often
+DP.NAME_REACH = 8        -- tiles: how far from the car a name is taken (in it, or by it)
 
 --- a reading either side takes: a number, not NaN or infinite, inside 0 .. ODO_MAX
 function DP.okMiles(n) return type(n) == "number" and n == n and n >= 0 and n < DP.ODO_MAX end
@@ -56,6 +63,26 @@ end
 --- an ash tray press as the server takes it (DP.ASH)
 function DP.okAsh(a)
     return type(a) == "table" and DP.okVeh(a.veh) and type(a.open) == "boolean"
+end
+--- a car's name as both sides keep it: spaces trimmed, nil for none; nil too for anything that is not text or is too long
+function DP.cleanName(s)
+    if type(s) ~= "string" then return nil end
+    s = s:match("^%s*(.-)%s*$")
+    if s == "" or #s > DP.NAME_MAX or s:find("[%c]") then return nil end
+    return s
+end
+--- a name as the server takes it (DP.NAME): "" or a name DP.cleanName keeps
+function DP.okName(a)
+    return type(a) == "table" and DP.okVeh(a.veh) and type(a.name) == "string"
+        and (a.name == "" or DP.cleanName(a.name) ~= nil)
+end
+--- who may name a car on a server (staff aside, which each side asks itself): whoever holds its key, or finds the key
+--- in its ignition, as the game asks before it starts the engine. Single player names any car (the client's own rule)
+function DP.mayName(p, v)
+    local ok, r = pcall(function()
+        return p:getInventory():haveThisKeyId(v:getKeyId()) or v:isKeysInIgnition()
+    end)
+    return ok and r == true
 end
 
 -- ============================================================================

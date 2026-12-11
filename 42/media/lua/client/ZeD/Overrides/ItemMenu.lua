@@ -170,6 +170,29 @@ local function watchRename()
     if l.misses >= 2 then closeRename() end
 end
 
+-- A name box opened from a menu or a wheel takes the controller (the car's and the container's names too, ZeD_Names.lua)
+local function givePad(box, pn)
+    local jd = JoypadState.players[pn + 1]
+    if not jd then return end
+    -- (Nov 14 2026, punch list 231: live, the box never had the pad: the menu that ran this option closes after
+    -- it and hands the pad on before the box shows. The box takes it now, again for its first few ticks if
+    -- something took it, and gives it back to the window that had it when it closes.)
+    local back = getJoypadFocus and getJoypadFocus(pn) or nil
+    if back and back.vanillaMenu ~= nil then back = nil end   -- (the closing menu itself: no)
+    local F = ZeD.Input and ZeD.Input.Focus
+    box.prevFocus = back or (F and F.getFocusedWindow and F.getFocusedWindow(pn)) or nil
+    setJoypadFocus(pn, box)
+    local ticks = 0
+    local function hold()
+        ticks = ticks + 1
+        if ticks > 5 or not boxOpen(box) then Events.OnTick.Remove(hold); return end
+        if getJoypadFocus(pn) ~= box and not (OnScreenKeyboard and OnScreenKeyboard.IsVisible and OnScreenKeyboard.IsVisible()) then
+            setJoypadFocus(pn, box)
+        end
+    end
+    Events.OnTick.Add(hold)
+end
+
 local function onRename(item, pn, card)
     -- (Nov 14 2026, punch list 234: Rename ran twice for one choice and left two boxes. A box already up for this
     -- item is the one: it comes to the front and takes the pad, and no second one opens.)
@@ -183,26 +206,7 @@ local function onRename(item, pn, card)
     local box = ISTextBox:new(0, 0, 280, 180, ZeD.tr("UI_ZeD_ItemMenu_NameThis"), item:getName(), nil, onRenameClick, pn, getSpecificPlayer(pn), item)
     box:initialise()
     box:addToUIManager()
-    local jd = JoypadState.players[pn + 1]
-    if jd then
-        -- (Nov 14 2026, punch list 231: live, the box never had the pad: the menu that ran this option closes after
-        -- it and hands the pad on before the box shows. The box takes it now, again for its first few ticks if
-        -- something took it, and gives it back to the window that had it when it closes.)
-        local back = getJoypadFocus and getJoypadFocus(pn) or nil
-        if back and back.vanillaMenu ~= nil then back = nil end   -- (the closing menu itself: no)
-        local F = ZeD.Input and ZeD.Input.Focus
-        box.prevFocus = back or (F and F.getFocusedWindow and F.getFocusedWindow(pn)) or nil
-        setJoypadFocus(pn, box)
-        local ticks = 0
-        local function hold()
-            ticks = ticks + 1
-            if ticks > 5 or not boxOpen(box) then Events.OnTick.Remove(hold); return end
-            if getJoypadFocus(pn) ~= box and not (OnScreenKeyboard and OnScreenKeyboard.IsVisible and OnScreenKeyboard.IsVisible()) then
-                setJoypadFocus(pn, box)
-            end
-        end
-        Events.OnTick.Add(hold)
-    end
+    givePad(box, pn)
     live = { box = box, item = item, card = card, misses = 0 }
 end
 
@@ -295,4 +299,6 @@ end
 ZeD.ItemMenu = ZeD.ItemMenu or {}
 ZeD.ItemMenu.rename = onRename
 ZeD.ItemMenu.closeRename = closeRename
+ZeD.ItemMenu.givePad = givePad
+ZeD.ItemMenu.RENAME_MAX = RENAME_MAX
 ZeD.ItemMenu._watch = watchRename

@@ -1305,7 +1305,7 @@ end
 
 -- the car's wheel: the game's vehicle slices, then the Dashboard slice in the driver's seat (the World wheel's
 -- Vehicle slice, and D-pad Up seated: KISS #20)
-function D.vehicleFill(pl, n) ISVehicleMenu.showRadialMenu(pl); H.dashSlice(pl, n) end
+function D.vehicleFill(pl, n) ISVehicleMenu.showRadialMenu(pl); H.dashSlice(pl, n); H.nameSlice(pl, n) end
 
 D.B.world = function(p, pn)
     local vehicle = ask("vehicleInReach", p, pn)
@@ -1906,6 +1906,17 @@ function H.dashSlice(p, pn)
     addEntry(getPlayerRadialMenu(pn), pn, {
         name = getText("IGUI_VehiclePartCatdashboard"), icon = "gauge", detail = tr("UI_ZeD_Wheel_DashboardDetail"),
         run = function(pl) nextFrame(function() Dash.takePad(pl) end) end })
+end
+
+-- After the dash: Name this car (ZeD_Names.lua), the car's name as its detail. The box opens a frame later, once the
+-- wheel has let go of the pad.
+function H.nameSlice(p, pn)
+    local Nm = ZeD.Names
+    local e = Nm and Nm.wheelEntry and Nm.wheelEntry(p)
+    if not e then return end
+    local run = e.run
+    e.run = function(pl) nextFrame(function() run(pl) end) end
+    addEntry(getPlayerRadialMenu(pn), pn, e)
 end
 
 -- The pause screen, opened from the wheel, worked by the wheel's controller (Nov 15 2026, punch list 241). The

@@ -88,6 +88,8 @@ local function seatName(script, i)
 end
 
 local function vehicleName(v)
+    local given = ZeD.Names and ZeD.Names.car(v)   -- (the name the player gave it: ZeD_Names.lua)
+    if given then return given end
     local name = ""
     pcall(function()
         local sc = v:getScript()

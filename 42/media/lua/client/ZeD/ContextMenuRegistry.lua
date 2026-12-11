@@ -1264,6 +1264,8 @@ local function pickWorldObject(list, actions)
         local sq = o and safeCall(o, "getSquare")
         local car = sq and safeCall(sq, "getVehicleContainer")
         if car then
+            local given = ZeD.Names and ZeD.Names.car(car)   -- (the name the player gave it: ZeD_Names.lua)
+            if given then return car, given end
             local key = nil
             pcall(function() local sc = car:getScript(); key = sc:getCarModelName() or sc:getName() end)
             local nm = key and getTextOrNull and getTextOrNull("IGUI_VehicleName" .. tostring(key)) or nil
