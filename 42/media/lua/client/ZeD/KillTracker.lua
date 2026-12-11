@@ -3,7 +3,8 @@
 -- KILL TRACKER — client; sorts the player's zombie kills by cause.
 -- Tracks weapon category, fire, vehicle, and explosion kills.
 --
--- Stores persistent data in player:getModData().ZeD_Kills.
+-- Stores persistent data in player:getModData().ZeD_Kills. Its items keep each weapon's own kills
+-- under the weapon's group: items[group][full type] = kills (the Journal folds a group open to them).
 -- No external mod dependencies — uses vanilla PZ events only.
 --
 -- Event flow:
@@ -115,6 +116,13 @@ local function getWeaponCategory(weapon)
     return "Other"
 end
 
+--- The weapon's full type (Base.Axe), the key of its own count; bare hands too.
+local function weaponItem(weapon)
+    if not weapon then return nil end
+    local ok, t = pcall(function() return weapon.getFullType and weapon:getFullType() or weapon:getType() end)
+    return ok and t and tostring(t) or nil
+end
+
 --- True only for a real explosive (pipe bomb, aerosol bomb and the like).
 -- Not isInstantExplosion(): that is true for any weapon with no timer, sensor or
 -- remote, so a bat or bare hands pass it. Not isExplosive() either: 42.21 may not
@@ -172,6 +180,7 @@ local function rebuildRows(kd, base)
     local veh = math.min(math.max(tonumber(kd.vehicle) or 0, 0), base)
     kd.vehicle = veh
     kd.weapon = {}
+    kd.items = {}
     if base - veh > 0 then kd.weapon.Other = base - veh end
     kd.explosion = 0
 end
@@ -233,7 +242,8 @@ function ZeD.KillTracker.settle(playerObj)
     return ZeD.KillTracker.data(playerObj, true)
 end
 
---- Add a logged hit to the tally, or take it back off (delta -1).
+--- Add a logged hit to the tally, or take it back off (delta -1). The weapon's own count goes
+-- under its group in items (a bomb's kills are the explosion row's alone).
 local function tally(kd, hit, delta)
     if hit.isExplosion then
         kd.explosion = math.max(0, kd.explosion + delta)
@@ -241,6 +251,13 @@ local function tally(kd, hit, delta)
         local cat = hit.category or "Other"
         local n = (kd.weapon[cat] or 0) + delta
         kd.weapon[cat] = n > 0 and n or nil
+        if hit.item then
+            if type(kd.items) ~= "table" then kd.items = {} end
+            local g = kd.items[cat] or {}
+            local m = (g[hit.item] or 0) + delta
+            g[hit.item] = m > 0 and m or nil
+            kd.items[cat] = g
+        end
     end
 end
 
@@ -282,6 +299,7 @@ local function onHitZombie(victim, wielder, bodyPart, weapon)
 
     hitLog[key] = {
         category    = getWeaponCategory(weapon),
+        item        = weaponItem(weapon),
         ts          = t,
         isExplosion = explosive,
         who         = wielder,   -- (whose kill table the death goes to: split view has up to four)

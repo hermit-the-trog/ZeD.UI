@@ -1556,6 +1556,7 @@
     "UI_ZeD_Journal_KillFire": "Fire",
     "UI_ZeD_Journal_KillVehicle": "Vehicle",
     "UI_ZeD_Journal_KillNotCounted": "Not counted by KillCount",
+    "UI_ZeD_Journal_KillNotNoted": "Weapon not noted",
     "UI_ZeD_Journal_KillPlayer": "Player: %1",
     "UI_ZeD_Journal_MonthApr": "Apr",
     "UI_ZeD_Journal_MonthAug": "Aug",

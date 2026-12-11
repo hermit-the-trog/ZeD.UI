@@ -12,6 +12,8 @@
 
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]killcount_sim%.lua$", "")
 local FILE = ROOT .. "42/media/lua/client/ZeD/ModSupport/KillCount.lua"
+-- (the fold itself, its stops, clicks and the Player list: KillFold.lua, the Journal's, with or without the mod)
+local FOLD = ROOT .. "42/media/lua/client/ZeD/KillFold.lua"
 
 local checks, failed = 0, 0
 local function check(name, ok, detail)
@@ -112,6 +114,8 @@ check("no mod: ZeD.KillCount stays nil", load() == nil)
 print = realPrint
 MODS = { "\\KillCount", "ZeD-UI" }
 local K = load()
+dofile(FOLD)
+local F = ZeD.KillFold
 check("the mod on: ZeD.KillCount made", K ~= nil)
 check("K.on with the mod's code", K and K.on())
 
@@ -199,9 +203,9 @@ check("MP: keepTrackOfDead off: no checkbox", v.picker.keepDead == false)
 SandboxVars.KillCount.keepTrackOfDead = true
 
 -- pick zoe
-K.pick(win, 3)
+F.pick(win, 3)
 check("pick: the name kept", win._kcPick == "zoe")
-check("pick: lands back on the box", K.takeLand(win) == "journal:__kcpick" and K.takeLand(win) == nil)
+check("pick: lands back on the box", F.takeLand(win) == "journal:__kcpick" and F.takeLand(win) == nil)
 v = K.view(PLAYER, win, zk, 25, ORDER)
 check("pick: zoe selected", v.picker.sel == 3)
 check("pick: no Fire or Explosion for another player", rowBy(v, "Fire") == nil and rowBy(v, "Explosion") == nil)
@@ -212,7 +216,7 @@ check("pick: no Not counted for another player", rowBy(v, "Not counted by KillCo
 GMD.zoe = nil
 v = K.view(PLAYER, win, zk, 25, ORDER)
 check("pick: the one picked gone: back to own", v.picker.sel == 1 and win._kcPick == nil)
-K.pick(win, 1)
+F.pick(win, 1)
 check("pick own: _kcPick nil", win._kcPick == nil)
 GMD = { dave = GMD.dave }
 v = K.view(PLAYER, win, zk, 25, ORDER)
@@ -233,32 +237,32 @@ win = { _kcZones = {
     { x = 10, y = 60, w = 80, h = 16, id = "journal:__kcpick", kind = "box" },
     { x = 100, y = 60, w = 90, h = 16, id = "journal:__kcdead", kind = "dead" },
 } }
-check("click a group: it opens", K.onClick(win, 20, 105) and win._kcOpen.Axe == true)
-check("click it again: it folds", K.onClick(win, 20, 105) and not win._kcOpen.Axe)
-check("click the tick: ticked", K.onClick(win, 110, 65) and win._kcDead == true)
-check("click outside: not taken", K.onClick(win, 400, 400) == false)
-check("click the box: the list opens", K.onClick(win, 20, 65) and win._kcListOpen == true)
-check("list not listOpen until its rows are drawn", K.listOpen(win) == false)
+check("click a group: it opens", F.onClick(win, 20, 105) and win._kcOpen.Axe == true)
+check("click it again: it folds", F.onClick(win, 20, 105) and not win._kcOpen.Axe)
+check("click the tick: ticked", F.onClick(win, 110, 65) and win._kcDead == true)
+check("click outside: not taken", F.onClick(win, 400, 400) == false)
+check("click the box: the list opens", F.onClick(win, 20, 65) and win._kcListOpen == true)
+check("list not listOpen until its rows are drawn", F.listOpen(win) == false)
 win._kcPicker = { names = { "dave", "bob", "zoe" }, sel = 1 }
 win._kcListZones = {
     { x = 10, y = 76, w = 80, h = 15, idx = 1, id = "journal:__kcrow:1" },
     { x = 10, y = 91, w = 80, h = 15, idx = 2, id = "journal:__kcrow:2" },
     { x = 10, y = 106, w = 80, h = 15, idx = 3, id = "journal:__kcrow:3" },
 }
-check("list open: listOpen", K.listOpen(win))
-local els = K.focusables(win)
+check("list open: listOpen", F.listOpen(win))
+local els = F.focusables(win)
 check("list open: its rows alone hold the pad", #els == 3 and els._menuRows == true and els[1].id == "journal:__kcrow:1")
 check("list open: the focus lands on the current choice", els._focusIdx == 1)
-check("list open: a click on the group under it picks the row, not the group", K.onClick(win, 20, 108) and win._kcPick == "zoe" and not K.listOpen(win))
+check("list open: a click on the group under it picks the row, not the group", F.onClick(win, 20, 108) and win._kcPick == "zoe" and not F.listOpen(win))
 win._kcListOpen = true
 win._kcListZones = { { x = 10, y = 76, w = 80, h = 15, idx = 1, id = "journal:__kcrow:1" } }
-check("list open: a click outside shuts it", K.onClick(win, 400, 400) and not win._kcListOpen)
+check("list open: a click outside shuts it", F.onClick(win, 400, 400) and not win._kcListOpen)
 win._kcListOpen = true
 win._kcListZones = { { x = 10, y = 76, w = 80, h = 15, idx = 1, id = "journal:__kcrow:1" } }
-els = K.focusables(win)
+els = F.focusables(win)
 els[1].onCancel(win)
-check("B in the list: it shuts and the focus lands on the box", not win._kcListOpen and K.takeLand(win) == "journal:__kcpick")
-els = K.focusables(win)
+check("B in the list: it shuts and the focus lands on the box", not win._kcListOpen and F.takeLand(win) == "journal:__kcpick")
+els = F.focusables(win)
 check("fold's stops: box, tick, group", #els == 3 and els[1].id == "journal:__kgrp:Axe" and els[1].isDisclosure)
 els[1].onActivate(win, els[1])
 check("A on a group folds it open", win._kcOpen.Axe == true)
