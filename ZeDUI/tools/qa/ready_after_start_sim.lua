@@ -159,7 +159,7 @@ ZeD.CraftingCore = CC
 local cut = dofile(ROOT .. "ZeDUI/tools/qa/cc_cut.lua")
 cut(ROOT, CC, { "function CC.due(", "function CC.buildTypeCache(", "function CC.countWithTypes(", "function CC.slotNeed(", "function CC.quickCraftCheck(",
     "function CC.backgroundIngredientScan(", "function CC.rowsBegin(", "function CC.refreshRow(", "function CC.perkLevelOf(",
-    "function CC.rowsEnd(", "function CC.showMode(", "function CC.filterAndSort(", "function CC.stableSort(", "function CC.refilter(",
+    "function CC.rowsEnd(", "function CC.rowsRun(", "function CC.showMode(", "function CC.filterAndSort(", "function CC.stableSort(", "function CC.refilter(",
     "local function logicSig(", "local function sameContainers(", "function CC.logicScan(",
     "function CC.trackCraftActions(", "function CC.craftBusy(" })
 local okC, errC = pcall(dofile, ROOT .. "42/media/lua/client/ZeD/CraftingTab.lua")
