@@ -9,6 +9,8 @@
 --   * given back: another tab, the drawer folded, the window closed or gone, safe mode; everything put over it undone
 --   * errors: a page that keeps failing loses its tab, no error leaves the window, a clip left set comes off
 --   * the pad: one stop; the D-pad scrolls then lets go; A in, B and the bumpers out; split screen's players apart
+--   * the game's own pages: a mod's drawing function on a page's class or panel gives that page a tab under ZeD's own,
+--     named for both; the rest (another function, an inherited one, a supported mod, one that only hides things) none
 --   * the wiring: the icon alias, the two closes, plain ASCII
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/char_pages_sim.lua
 
@@ -190,7 +192,7 @@ for _, f in ipairs(Events.OnGameStart.f) do f() end
 ticks(600)
 frame(win)
 ok(#ORDER == 2, "1: no page, no tab")
-ok(ZeD.StepAside.reads == 0, "1: no page, the mods are not read")
+ok(ZeD.StepAside.reads <= 1, "1: the mods read once a game at most")
 ok(win._modPage == nil and MP.pages[0] == nil, "1: nothing made")
 
 -- ---------------------------------------------------------------------------
@@ -369,19 +371,72 @@ ok(page1.jp == INFO[1].panel and page0.jp == win._modPage.host, "7: one closed, 
 ok(#ORDER == 5, "7: the same tab for both (Hygiene, Bad, Broken)")
 
 -- ---------------------------------------------------------------------------
--- 8. the wiring
+-- 8. the game's own pages (the second bridge)
+-- ---------------------------------------------------------------------------
+MP.onClose(win); MP.onClose(win1)
+ISHealthPanel, ISCharacterScreen, ISCharacterProtection = ISPanelJoypad:derive(), ISPanelJoypad:derive(), ISPanelJoypad:derive()
+ISClothingInsPanel, ISCharacterInfo, ISSkillProgressBar = ISPanelJoypad:derive(), ISPanelJoypad:derive(), ISPanel:derive()
+local function by(id, name) local fn = function() end; ZeD.StepAside.files[fn] = { id = id, name = name }; return fn end
+local function restart()
+    WINS[1], PLAYERS[1], INFO[1] = nil, nil, nil
+    for _, f in ipairs(Events.OnGameStart.f) do f() end
+    newInfo(0); ticks(60)
+end
+local function gid(k) return "modpage:game:" .. k end
+local before = #ORDER
+ISPanelJoypad.prerender = by("base", "A mod of every panel")          -- (inherited: not the page's own)
+ISHealthPanel.dropItemsOnBodyPart = by("band", "Bandages")            -- (not drawing)
+ISCharacterScreen.loadTraits = by("words", "Trait words")
+ISCharacterScreen.render = by("ImmersiveWeighing", "Hides the weight")
+ISClothingInsPanel.render = by("carried_mod", "Supported")
+restart()
+ok(#ORDER == before and MP.pages[0] == nil, "8: none of these gives a tab")
+ISHealthPanel.render = by("cure", "The Only Cure")
+ISHealthPanel.createChildren = by("second", "Second")
+ISHealthPanel.prerender = by("third", "Third")
+ISSkillProgressBar.updateTooltip = by("tips", "Skill Tips")
+ok(#ORDER == before, "8: asked at the start of a game only")
+restart()
+local H = ZeD_CharacterWindow._extTabs[gid("health")]
+ok(H ~= nil and ZeD_CharacterWindow._extTabs[gid("skills")] ~= nil and #ORDER == before + 2, "8: Health and Skills have one each")
+ok(H.group == 1 and H.after == "health" and ZeD.TabPx.ALIAS[gid("health")] == "health" and H.iconName == "health-tab-white", "8: under ZeD's Health, with its icon")
+local label = H.label()
+ok(label:find("IGUI_XP_Health (", 1, true) == 1 and label:find(", ", 1, true) ~= nil and label ~= getText("IGUI_XP_Health"), "8: named for the page and two mods at most")
+local _, commas = label:gsub(",", "")
+ok(commas == 1, "8: two names, no more")
+local ih
+for i, id in ipairs(ORDER) do if id == "skills" then ih = i end end
+ok(ORDER[ih + 1] == gid("skills"), "8: Skills' second tab right after Skills")
+win._drawerMode = "tab"; win._activeTab = gid("health"); win.dw = nil
+frame(win)
+ok(INFO[0].healthView.jp == win._modPage.host and INFO[0].panel.activeView.view == INFO[0].healthView, "8: the game's own Health page in the drawer")
+frame(win)
+win._activeTab = gid("skills"); frame(win)
+ok(INFO[0].healthView.jp == INFO[0].panel and INFO[0].characterView.jp == win._modPage.host, "8: one page for another")
+MP.onClose(win)
+ok(INFO[0].characterView.jp == INFO[0].panel, "8: and back")
+INFO[0] = nil; ticks(60)
+newInfo(0); rawset(INFO[0].protectionView, "render", by("armor", "On the panel")); for _, f in ipairs(Events.OnGameStart.f) do f() end; ticks(60)
+ok(MP.page(0, gid("equip")) ~= nil, "8: a function put on the panel itself counts")
+ISHealthPanel.render, ISHealthPanel.prerender, ISHealthPanel.createChildren = nil, nil, nil
+restart()
+ok(H.visible(win) == false, "8: a game without the mod: no tab")
+ok(type(H.label()) == "string", "8: its label never fails")
+
+-- ---------------------------------------------------------------------------
+-- 9. the wiring
 -- ---------------------------------------------------------------------------
 local src = slurp(L .. "ZeD_ModPages.lua")
-ok(not src:find("[\128-\255]"), "8: ASCII")
-ok(not src:find("%f[%w]next%("), "8: no next()")
+ok(not src:find("[\128-\255]"), "9: ASCII")
+ok(not src:find("%f[%w]next%("), "9: no next()")
 local tabpx = slurp(L .. "ZeD_TabPx.lua")
-ok(tabpx:find("id = TP.ALIAS[id] or id", 1, true) ~= nil, "8: the icon alias")
-ok(tabpx:find("TP.ALIAS[id] or id", 1, true) > tabpx:find("function TP.drawIcon", 1, true), "8: read where the icon draws")
+ok(tabpx:find("id = TP.ALIAS[id] or id", 1, true) ~= nil, "9: the icon alias")
+ok(tabpx:find("TP.ALIAS[id] or id", 1, true) > tabpx:find("function TP.drawIcon", 1, true), "9: read where the icon draws")
 local cw = slurp(L .. "ZeD_CharacterWindow.lua")
 local _, closes = cw:gsub("ZeD%.ModPages%.onClose", "")
-ok(closes == 2, "8: both closes")
+ok(closes == 2, "9: both closes")
 local sa = slurp(L .. "ZeD_StepAside.lua")
-ok(sa:find("function SA.modOf", 1, true) ~= nil and sa:find("function SA.mods", 1, true) ~= nil, "8: the mods, from step aside")
+ok(sa:find("function SA.modOf", 1, true) ~= nil and sa:find("function SA.mods", 1, true) ~= nil, "9: the mods, from step aside")
 
 io.write(string.format("char_pages_sim: %d checks, %d failed\n", pass + fail, fail))
 os.exit(fail == 0 and 0 or 1)

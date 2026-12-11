@@ -10,6 +10,14 @@
 -- game's five, nor one ZeD already carries (a ModSupport tab of the same name, or a mod on ZeD.StepAside.SUPPORTED),
 -- gets a tab (ZeD_CharacterWindow.addTab). No such page: that look is all it costs.
 --
+-- The game's own pages (the second bridge): a mod that draws on the game's Info, Skills, Health, Protection or
+-- Temperature page drew on a page ZeD does not show. Such a page gets a tab of its own here, right under ZeD's tab of
+-- the same page, named for the page and the mod: "Health (The Only Cure)". Told by the functions themselves: a drawing
+-- function of the page's class (DRAWS) that a mod's file holds now, asked once a game, about a second in. A mod that
+-- only changes what a button does, a menu or the trait words reaches ZeD's own tabs already, and gets none. Limit:
+-- only the mod that wrapped a function last is seen. LEFT_OUT: mods whose drawing there only hides or fixes something
+-- of the game's page, so their tab would show the player nothing new.
+--
 -- How it shows (host / release): the game's own tab panel is asked for the page first (activateView), so the mod's
 -- "shown now" code runs as in the game; then the panel's element moves into a plain panel in ZeD's drawer. Its Lua
 -- .parent stays the game's tab panel: mods climb it (self.parent.parent:close(), setWidthAndParentWidth), and the
@@ -96,6 +104,50 @@ function MP.page(pn, id)
     return nil
 end
 
+-- ---------------------------------------------------------------------------
+-- the game's own pages, where a mod draws on one
+-- ---------------------------------------------------------------------------
+local DRAWS = { "render", "prerender", "create", "createChildren", "doDrawItem", "updateTooltip" }
+local GAME_PAGES = {
+    { key = "identity", view = "charScreen", word = "IGUI_XP_Info", group = 2, iconName = "identy-tab-white",
+      classes = { "ISCharacterScreen" } },
+    { key = "skills", view = "characterView", word = "IGUI_XP_Skills", group = 2, iconName = "skills-tab-white",
+      classes = { "ISCharacterInfo", "ISSkillProgressBar" } },
+    { key = "health", view = "healthView", word = "IGUI_XP_Health", group = 1, iconName = "health-tab-white",
+      classes = { "ISHealthPanel", "ISHealthBodyPartListBox", "ISHealthBodyPartPanel" } },
+    { key = "equip", view = "protectionView", word = "IGUI_XP_Protection", group = 1, iconName = "equipment-tab-white",
+      classes = { "ISCharacterProtection" } },
+    { key = "thermal", view = "clothingView", word = "IGUI_XP_ClothingIns", group = 1, iconName = "thermal-tab-white",
+      classes = { "ISClothingInsPanel" } },
+}
+local LEFT_OUT = { EURY_BETTERUI = true, ImmersiveWeighing = true, GrowStubble = true, ExactMinuteClock = true,
+    twistbetterpause = true, twistbetterpause_cleanui_compat = true }
+
+-- the names of the mods that draw on a game page (two at most), or nil
+local function drawersOf(g, view)
+    local names, seen = {}, {}
+    local function look(t)
+        if type(t) ~= "table" then return end
+        for _, k in ipairs(DRAWS) do
+            local m = ZeD.StepAside.modOf(MP.mods, rawget(t, k))
+            if m and not seen[m.id] and not LEFT_OUT[m.id] and not ZeD.StepAside.SUPPORTED[m.id] then
+                seen[m.id] = true
+                if #names < 2 then names[#names + 1] = m.name end
+            end
+        end
+    end
+    for _, c in ipairs(g.classes) do look(_G[c]) end
+    look(view)
+    return #names > 0 and table.concat(names, ", ") or nil
+end
+
+--- What each game page is drawn on by: { [the page's key] = the mods' names }, worked out once a game.
+function MP.findDrawers(info)
+    MP.mods = MP.mods or ZeD.StepAside.mods()
+    MP.drawers = {}
+    for _, g in ipairs(GAME_PAGES) do MP.drawers[g.key] = drawersOf(g, info[g.view]) end
+end
+
 local function pnOf(win) return win and win.playerNum or 0 end
 
 --- A tab on the Character window's rail for the pages of one id. def: label(), icon (a ZeD_TabPx icon), iconName
@@ -122,16 +174,24 @@ local function scan(pn)
     local tp = info and info.panel
     local old = MP.pages[pn]
     if not (tp and type(tp.viewList) == "table") then MP.pages[pn] = nil; return end
+    if not MP.drawers then MP.findDrawers(info) end
     local of
+    -- the page for a view of the game's tab panel: last second's, unless the view is another now
+    local function note(id, v, skip)
+        local p = old and old[id]
+        if not (p and p.view == v.view) then
+            p = { id = id, name = v.name, view = v.view, tabPanel = tp, info = info, pn = pn, fails = 0,
+                skip = skip ~= nil and skip(v) }
+            p.dead = p.skip
+        end
+        of = of or {}
+        of[id] = p
+        return p
+    end
     for _, v in ipairs(tp.viewList) do
         if type(v.view) == "table" and type(v.name) == "string" and not gamesOwn(info, v) then
             local id = TAB .. v.name
-            local p = old and old[id]
-            if not (p and p.view == v.view) then
-                p = { id = id, name = v.name, view = v.view, tabPanel = tp, info = info, pn = pn, fails = 0, skip = carried(v) }
-            end
-            of = of or {}
-            of[id] = p
+            local p = note(id, v, carried)
             if not p.skip and not MP.tabs[id] then
                 local name = v.name
                 MP.addTab(id, { label = function() return name end, icon = PLAIN_ICON, iconName = "craft-tab-white",
@@ -139,7 +199,23 @@ local function scan(pn)
                 MP.last = id
                 print("[ZeD] Mod pages: " .. name .. " is a tab on the Character window")
             end
-            if p.skip then p.dead = true end
+        end
+    end
+    for _, g in ipairs(GAME_PAGES) do
+        if MP.drawers[g.key] then
+            for _, v in ipairs(tp.viewList) do
+                if v.view ~= nil and v.view == info[g.view] then
+                    local id = TAB .. "game:" .. g.key
+                    note(id, v)
+                    if not MP.tabs[id] then
+                        MP.addTab(id, { label = function() return getText(g.word) .. " (" .. tostring(MP.drawers and MP.drawers[g.key]) .. ")" end,
+                            icon = g.key, iconName = g.iconName, after = g.key, group = g.group })
+                        -- (the next mod's page goes after Skills' own second tab, not between the two)
+                        if g.key == MP.last then MP.last = id end
+                        print("[ZeD] Mod pages: the game's " .. g.key .. " page is a tab: drawn on by " .. MP.drawers[g.key])
+                    end
+                end
+            end
         end
     end
     MP.pages[pn] = of
@@ -503,7 +579,7 @@ local function tick()
     if getSpecificPlayer(0) then MP.check() end
 end
 if Events then
-    if Events.OnGameStart then Events.OnGameStart.Add(function() MP.pages, MP.mods, n = {}, nil, 0 end) end
+    if Events.OnGameStart then Events.OnGameStart.Add(function() MP.pages, MP.mods, MP.drawers, n = {}, nil, nil, 0 end) end
     if Events.OnTickEvenPaused then Events.OnTickEvenPaused.Add(tick) elseif Events.OnTick then Events.OnTick.Add(tick) end
 end
 
