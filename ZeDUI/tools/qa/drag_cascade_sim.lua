@@ -43,7 +43,7 @@ ZeD_DragState.__index = ZeD_DragState
 ZeD_DragState.BEHIND_MAX = 2
 for _, h in ipairs({ "function ZeD_DragState.pickBehind(", "function ZeD_DragState:beginPending(",
                      "function ZeD_DragState:activate()", "function ZeD_DragState:drawGhost(",
-                     "function ZeD_DragState:cancel()", "function ZeD_DragState:complete()" }) do
+                     "function ZeD_DragState:cancel()", "function ZeD_DragState:isTaken()", "function ZeD_DragState:complete()" }) do
     assert(loadstring(cut(SRC, h)))()
 end
 
@@ -213,6 +213,16 @@ ok(d.ghostBehind == nil, "CLEAR: cancel clears the chips behind")
 d = drag({ a, b }, a)
 d:complete()
 ok(d.ghostBehind == nil, "CLEAR: complete clears the chips behind")
+
+-- another mod takes the drag while the button is down (1.2, Dec 10 2026: Drag And Drop starts placing the item)
+d = drag({ a }, a)
+ok(#d:complete() == 1, "TAKEN: let go as usual, what was carried is dropped")
+d = drag({ a }, a)
+ISMouseDrag.dragging = nil
+P.draws = {}
+d:drawGhost(P)
+ok(#P.draws == 0, "TAKEN: the chip goes")
+ok(#d:complete() == 0 and not d.active, "TAKEN: nothing is dropped a second time")
 
 print(string.format("drag_cascade_sim: %d pass, %d fail", pass, fail))
 os.exit(fail == 0 and 0 or 1)
