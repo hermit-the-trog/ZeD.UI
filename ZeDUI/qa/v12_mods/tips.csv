@@ -1,0 +1,57 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+3722064198,[42.21MP] Gunworks Framework,781748,works,The line that says why a gun cannot shoot (chamber open) is on the item card.,ItemTipRows.lua,sim
+3470422050,KATTAJ1 Clothes Core [B41/B42MP],679853,needs nothing,It only holds back the game's tooltip while a bag is worn; the item card opens as usual.,ItemTipRows.lua,read
+3722134990,[42.22.2MP] GoM - Gunz of Marz,579987,works,"The gun, magazine and attachment lines are on the item card.",ItemTipRows.lua,read
+3592172476,[B42:SP/MP] Take A Bath And Shower,305487,works,Its moodles stand with ZeD's; the bath salt tooltip is switched off by the mod itself.,ZeD_MoodleFrameworks.lua,read
+2996978365,Dynamic Backpack Upgrades [ B41-B42.20 ],299795,works,The bag's upgrade lines are on the item card.,ItemTipRows.lua,read
+3779164273,Improvised Silencers - Build 42.20 Compatibility,202399,works,Noise reduction and silencer wear are on the item card.,ItemTipRows.lua,read
+3488835702,[B42] 栀子的模组补充简体中文汉化_CN,202089,works,Its lines are on the item card (Chinese only).,ItemTipRows.lua,read
+3420478458,[B42.22] Better Flashlights,201704,needs nothing,Its tooltip line never shows in the game either.,,read
+3639628777,Burd's Survival Journals (B41/42),183628,fixed,The journal's lines were on the card; its own description now is too.,ItemTipRows.lua,read
+3716522633,"[B41,B42] Show VHS skills in tooltip",152469,works,The skills a tape teaches are on the item card.,ItemTipRows.lua,read
+3721829036,ST Additions - Better Hutches,147974,fixed,The egg's Fertilized line was left out; now it is on the item card.,ItemTipRows.lua,sim
+2744797858,Video Meister,133864,works,The tape's lines are on the item card.,ItemTipRows.lua,read
+3423984426,True Smoking [B42MP],126672,fixed,How much of a cigarette remains was left out; now it is on the item card. Its moodles stand with ZeD's.,ItemTipRows.lua; ZeD_MoodleFrameworks.lua,read
+3772269882,[B42] Knox Buildworks,99081,works,The magazine lines are on the item card; its catalog and planning buttons are on the belt.,ItemTipRows.lua; ZeD_SideButtons.lua,read
+3631512406,ItemAndWeaponDetailsDisplay,89567,works,Its item and weapon details are on the item card.,ItemTipRows.lua,read
+3776949545,[SVRP] ClassicBows,83214,fixed,Bow lines are on the item card; in the game's own tooltip (Alt) they now fit the box.,ItemTipRows.lua; Overrides/Tooltip.lua,sim
+3604080281,Better Clothing Info,76470,fixed,What a garment replaces and how coverage changes was left out; now it is on the item card.,ItemTipRows.lua,sim
+3665548194,Legion Weaponry,73163,needs nothing,The current game does not load its tooltip code.,,read
+3749848348,Plysken Attachments Reborn,68183,works,The attachment lines are on the item card.,ItemTipRows.lua,read
+3444499190,Farming Expansion B42,67616,works,The seed and crop lines are on the item card.,ItemTipRows.lua,read
+3651242585,N.W.M.F. Weaponry,64570,needs nothing,The current game does not load its tooltip code.,,read
+3807099610,Hug The Plushie!,61563,needs nothing,It adds nothing a player reads on an item.,,read
+3822813865,Knox Packs: Upgradable Backpacks,56799,fixed,The pack's lines were on the item card; its progress bar now reads right at large text too.,ItemTipRows.lua,read
+3404461962,Show Sowing Season In Seed Tooltip,47641,works,The sowing season is on the seed's card.,ItemTipRows.lua,read
+3777587577,LG Tape XP Indicator,40367,works,The tape's XP lines are on the item card.,ItemTipRows.lua,read
+3522009163,[B42] Home Inventory Improved,30737,works,The count at home is on the item card when its option is on.,ItemTipRows.lua,read
+3692027888,Chainsaw B42,28400,fixed,"Chain and fuel are on the item card; low fuel now reads as a warning, not as danger.",ItemTipRows.lua,read
+3416208765,Bath Towels Overhaul,28064,works,How wet the towel is shows on the item card.,ItemTipRows.lua,read
+3391710239,[B42] Show Weapon Stats Plus,26250,works,The weapon stats are on the item card.,ItemTipRows.lua,read
+3741565717,[B42.20] Liquid's Survival Journals,23004,works,The journal's lines are on the item card.,ItemTipRows.lua,read
+3025679944,Anthro Traits,22981,left,Its trait line is on the item card; the food figures it changes for the trait still show the usual ones.,ItemTipRows.lua,read
+3709126801,Nature's Call [B42.16+ MP],22648,works,"Its lines are on the item card, its button on the belt and its moodles with ZeD's.",ItemTipRows.lua; ZeD_SideButtons.lua; ZeD_MoodleFrameworks.lua,read
+3080644670,Show Food Stats,20384,fixed,The food's figures were on the card; its Condition line now is too.,ItemTipRows.lua,sim
+3847371025,GoM PMAG Magazines (for Guns of Marz),4536,fixed,The magazine's description was left out; now it is on the item card.,ItemTipRows.lua,sim
+3416525606,Recut,3889,needs nothing,It adds nothing to an item's tooltip.,,read
+3501701205,Show Key Origin [B42],3206,works,Where the key belongs is on the item card.,ItemTipRows.lua,read
+3838107692,Jim's Movie Theater - Watch Real Movies,772,left,The movie poster is a picture and does not come to the card.,ItemTipRows.lua,read
+3800202984,Junk Wax: Lore-Friendly Baseball Cards,765,fixed,What a baseball card says was left out; now it is on the item card.,ItemTipRows.lua,sim
+3597829439,Realistic Shoes [B42],649,works,The shoe lines are on the item card.,ItemTipRows.lua,read
+3819509915,Davy's Real Crosswords,566,fixed,What a crossword says was left out; now it is on the item card.,ItemTipRows.lua,sim
+3847068987,1993 Colt Python,341,needs nothing,Its tooltip code changes nothing a player reads.,,read
+3378285185,Starlit Library,791813,works,Every line a mod adds through it is on the item card.,ItemTipRows.lua,sim
+3734639991,Seed Season Indicator,161169,works,The season to plant in is on the seed's card.,ItemTipRows.lua,read
+3392259028,[B42] eris food expiry,46630,works,Days until a food spoils is on the item card.,ItemTipRows.lua,read
+3820183693,Guns of Marz Extension: Guns of Tien,40114,left,"The gun lines are on the item card; the suppressor's own wear bar is not, since it has the same name as the gun's Condition.",ItemTipRows.lua,read
+3494108029,Smart Radial Menu [B42 Stable],36455,needs nothing,Its extra lines belong to its own wheel and still show there.,,read
+3797292945,"Locksmith - Padlocks, Lockpicking, & Re-pinning [B42]",24786,works,The lock and key lines are on the item card.,ItemTipRows.lua,read
+3430224478,HydeCo. Bees! 42.21.0,14927,works,The bee and hive lines are on the item card.,ItemTipRows.lua,read
+3819229276,"WaterWorks: pumps, water tower and sprinklers for LG Extended Plumbing [B42]",3329,works,The pump and pipe lines are on the item card.,ItemTipRows.lua,read
+3850741092,BBG Rifle Pack and Ammo Pouch [B42],339,works,Its lines are on the item card.,ItemTipRows.lua,read
+3806020504,This Is Me - More Character Traits,72614,fixed,A book the character wrote now shows its own pages read on the item card.,ReadMarks.lua; ItemFactsPanel.lua,read
+3694097672,Tooltiplib - Tooltip Framework for Modders,49796,works,Lines and bars mods add through it are on the item card.,ItemTipRows.lua,read
+3496924086,[B42 STABLE/SP/MP] Home Inventory,35384,works,The count at home is on the item card.,ItemTipRows.lua,read
+3842576676,Advanced Lumberjack / Chainsaws / Cut Down Trees with Handsaws,3382,works,The chainsaw lines are on the item card.,ItemTipRows.lua,read
+3836051294,Tien's Skill Mastery,1898,works,Its lines are on the item card.,ItemTipRows.lua,read
+3802542350,Kaoe's Mod Patches,878,works,The count at home is on the item card.,ItemTipRows.lua,read
