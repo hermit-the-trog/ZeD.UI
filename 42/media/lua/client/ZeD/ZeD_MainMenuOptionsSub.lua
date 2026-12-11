@@ -29,7 +29,8 @@
 --   options are on; in place of ISGameSounds). The game's sound categories
 --   down the left, each sound with a volume slider (0 to 200 percent in steps
 --   of 5, as vanilla) and Play / Stop to hear it. Leaving the page saves the
---   volumes as vanilla's Close does (GameSounds.saveINI).
+--   volumes as vanilla's Close does (GameSounds.saveINI). A mod's own version
+--   of that screen opens in its place (modsSounds).
 --
 -- The window's methods this file takes over keep their originals once as
 -- O._zedBase_*; while no sub-page is open (self.sub is nil) each one hands
@@ -208,6 +209,14 @@ end
 function O:openVanillaController() self:openSub("pad") end
 
 function O:onShow()
+    -- back from a mod's sound screen: as it was left, the changes not applied yet with it
+    if self._handed then
+        self._handed = nil
+        local m = ms()
+        local jd = m and m.inGame and JoypadState and JoypadState.getMainMenuJoypad and JoypadState.getMainMenuJoypad()
+        if jd then jd.focus = m; updateJoypadFocus(jd) end
+        return
+    end
     if self.sub then self:closeSub() end   -- (left with Escape in game: the volumes are saved now)
     return base.onShow(self)
 end
@@ -1007,7 +1016,28 @@ end
 
 -- ----------------------------------------------------------------------------
 -- vanilla's Advanced sounds button: this window's page while it shows (vanilla's screen otherwise)
+-- (Dec 10 2026, 1.2) a mod that wrote the game's sound screen anew (TwisTonFire - Improved Soundoptions: a search,
+-- favorites, its own volumes file) has its own screen opened; its Close comes back to this window
 -- ----------------------------------------------------------------------------
+local function modsSounds()
+    local SA, C = ZeD.StepAside, ISGameSounds
+    if not (SA and SA.ownerOfFn) or type(C) ~= "table" or MM.respawn then return false end
+    return SA.ownerOfFn(rawget(C, "createChildren")) ~= nil
+end
+local function handSounds(o, w, m, ...)
+    MM.ctx.open = nil
+    w._handed = true
+    if m.inGame then MM.pauseView = "vanilla" else MM.toVanilla() end
+    local jf = o.joyfocus
+    o.joyfocus = jf or (JoypadState and JoypadState.getMainMenuJoypad and JoypadState.getMainMenuJoypad()) or nil
+    local ok, err = pcall(MainOptions._zedSoundsOrig, o, ...)
+    o.joyfocus = jf
+    if ok then return end
+    print("[ZeD] Options: the mod's sound screen: " .. tostring(err))
+    if m.inGame then MM.pauseView = "options" else MM.showView("options") end
+    w._handed = nil
+    w:openSub("sounds")
+end
 if MainOptions and not MainOptions._zedSoundsOrig then
     MainOptions._zedSoundsOrig = MainOptions.onGameSounds
     MainOptions.onGameSounds = function(self, ...)
@@ -1015,7 +1045,10 @@ if MainOptions and not MainOptions._zedSoundsOrig then
         local m = ms()
         local w = nil
         if m and m.inGame then w = MM.pauseOpts elseif MM.root then w = MM.root.optsWin end
-        if w and w:isVisible() and not (Safe and Safe.on()) then w:openSub("sounds"); return end
+        if w and w:isVisible() and not (Safe and Safe.on()) then
+            if modsSounds() then handSounds(self, w, m, ...) else w:openSub("sounds") end
+            return
+        end
         return MainOptions._zedSoundsOrig(self, ...)
     end
 end

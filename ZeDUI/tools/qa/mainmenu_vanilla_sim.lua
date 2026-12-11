@@ -936,6 +936,49 @@ ow:joyBumper(1)
 check("A6 RB: the next category", ow.sndCat == 2 and called("stopPreview") ~= nil)
 ow:keyEscape()
 check("A6 leaving saves the volumes as the game's Close did", ow.sub == nil and called("saveINI") ~= nil)
+-- a mod that wrote the game's sound screen anew (1.2): its screen, the desk out of the way, and back with nothing lost
+do
+    local modCC = function() end
+    ISGameSounds = { createChildren = modCC }
+    ZeD.StepAside = { ownerOfFn = function(fn) return fn == modCC and { id = "TTF", name = "TTF" } or nil end }
+    local bp, jf = m.bottomPanel, nil
+    local was = MainOptions._zedSoundsOrig
+    MainOptions._zedSoundsOrig = function(o) rec("vanilla onGameSounds"); jf = o.joyfocus end
+    PAD = { id = 0 }
+    CALLS = {}
+    MainOptions.onGameSounds(mainOptions)
+    check("A6 a mod's sound screen opens, not ZeD's page", called("vanilla onGameSounds") ~= nil and ow.sub == nil)
+    check("A6 the desk steps aside for it", bp:isVisible() == false)
+    check("A6 the controller goes to it, and the game's screen is left without", jf == PAD and mainOptions.joyfocus == nil)
+    local shows = 0
+    local toUI = mainOptions.toUI
+    mainOptions.toUI = function() shows = shows + 1 end
+    ow.snap = { kept = "1" }
+    MM.showView("options")
+    check("A6 its Close: ZeD's Options again, the changes not applied yet kept", bp:isVisible() and shows == 0 and ow.snap.kept == "1")
+    MM.showView("options")
+    check("A6 the next opening starts over as ever", shows == 1)
+    MainOptions._zedSoundsOrig = function() error("mod") end
+    MainOptions.onGameSounds(mainOptions)
+    check("A6 a mod's screen that fails: ZeD's page, the desk there", ow.sub == "sounds" and bp:isVisible())
+    ow:closeSub()
+    -- in game: ZeD's windows out of the way, the pad back on the pause screen after
+    MainOptions._zedSoundsOrig = was
+    local po, pv = MM.pauseOpts, MM.pauseView
+    m.inGame, MM.pauseOpts, MM.pauseView = true, ow, "options"
+    MainOptions.onGameSounds(mainOptions)
+    check("A6 in game: ZeD's pause windows step aside", MM.pauseView == "vanilla" and ow.sub == nil)
+    PAD.focus = nil
+    MM.openOptions()
+    check("A6 in game: Close comes back to ZeD's Options, the controller with it", MM.pauseView == "options" and PAD.focus == m)
+    m.inGame, MM.pauseOpts, MM.pauseView = false, po, pv
+    -- the game's own screen, or another mod's hand elsewhere: ZeD's page as ever
+    ISGameSounds = { createChildren = function() end }
+    MainOptions.onGameSounds(mainOptions)
+    check("A6 the game's own sound screen: ZeD's page", ow.sub == "sounds")
+    ow:closeSub()
+    mainOptions.toUI, PAD, ISGameSounds, ZeD.StepAside = toUI, nil, nil, nil
+end
 -- safe mode, or ZeD's Options not up: the game's own screen
 SAFE = true
 CALLS = {}
