@@ -27,6 +27,7 @@ require "ZeD/ZeD_StepAside"
 require "ZeD/ZeD_GameCall"
 require "ZeD/MapsTab"
 require "ZeD/MapsTabExt"
+require "ZeD/ZeD_MapLayers"
 
 ZeD = ZeD or {}
 ZeD.GameMap = ZeD.GameMap or {}
@@ -46,8 +47,9 @@ G.SKIP = {
     checkKey = true, onKeyStartPressed = true, onKeyKeepPressed = true, onKeyReleased = true, OnPlayerDeath = true,
     _zedOrigToggle = true, _zedOrigHide = true, _zedOrigCheckKey = true,
 }
--- (supported on ZeD's map, and not in ZeD.StepAside.SUPPORTED)
-G.SUPPORTED = { YouAreHere1993 = true }
+-- (supported on ZeD's map, and not in ZeD.StepAside.SUPPORTED; or nothing of theirs for a player on the game's: Map Legend
+-- UI shows the game's key, ZeD's Key button, and Spawn Selector marks spawn points in debug only)
+G.SUPPORTED = { YouAreHere1993 = true, MapLegendUI = true, SpawnSelector = true }
 
 --- The mods that work on the game's map.
 function G.find()
@@ -182,12 +184,14 @@ local function early()
     if n ~= 60 and n ~= 600 then return end
     local ok, err = pcall(G.check)
     if not ok then print("[ZeD] The game's map: " .. tostring(err)) end
-    if G.on or n >= 600 then Events.OnTick.Remove(early) end
+    pcall(ZeD.MapLayers.check)   -- (what they draw on it, on ZeD's: ZeD_MapLayers.lua)
+    if n >= 600 then Events.OnTick.Remove(early) end
 end
 if Events and Events.OnGameStart then
     Events.OnGameStart.Add(function()
         n = 0
         G._back = nil
+        ZeD.MapLayers.reset()
         Events.OnTick.Remove(early)
         Events.OnTick.Add(early)
     end)
