@@ -26,6 +26,7 @@
 --     (Draw), A down and up again draws a straight line (Line), A held erases.
 -- While a drawing tool is up, a press on the map draws instead of panning; the
 -- mouse wheel still zooms. ZeD's own mark tools and these put each other down.
+-- A paper map has them too (1.2): the mod's craftable Drawing Paper is a blank one to draw on.
 --
 -- ModSupport/<mod id>.lua returns at once unless that mod is on.
 -- ============================================================================
@@ -113,8 +114,14 @@ end
 -- ---------------------------------------------------------------------------
 -- STROKES: the mod's addSymbol / drawLine, into the game's store
 -- ---------------------------------------------------------------------------
-local function addDot(win, wx, wy, sound)
-    local api = ZeD.MapNotes.api()
+-- (on a paper map the strokes are the paper's own, as in the mod: its Drawing Paper is one)
+local function storeOf(mp)
+    if mp._paperItem then return ZeD.MapNotes.panelAPI(mp) end
+    return ZeD.MapNotes.api()
+end
+
+local function addDot(mp, win, wx, wy, sound)
+    local api = storeOf(mp)
     if not api then return false end
     if api:getSymbolCount() > LIMIT then return false end
     local c = ZeD.MapsTab.inkColor(win)
@@ -130,7 +137,7 @@ local function addDot(win, wx, wy, sound)
 end
 
 -- dots from the stroke's last point to (wx, wy), at the mod's spacing
-local function drawTo(win, wx, wy, stroke)
+local function drawTo(mp, win, wx, wy, stroke)
     local s = st(win)
     local limit = scale() * (2.4 * s.thick / DEFAULT_SCALE / s.fill)
     local dx, dy = wx - stroke.wx, wy - stroke.wy
@@ -138,7 +145,7 @@ local function drawTo(win, wx, wy, stroke)
     if diff <= limit then return end
     local n = math.floor(diff / limit) + 1
     for i = 1, n do
-        if not addDot(win, stroke.wx + dx / n * i, stroke.wy + dy / n * i, false) then break end
+        if not addDot(mp, win, stroke.wx + dx / n * i, stroke.wy + dy / n * i, false) then break end
     end
     stroke.wx, stroke.wy = wx, wy
 end
@@ -198,7 +205,7 @@ end
 -- ---------------------------------------------------------------------------
 -- THE EXTENSION
 -- ---------------------------------------------------------------------------
-local X = { order = 20 }
+local X = { order = 20, paper = true }
 
 function X.button(win)
     local s = st(win)
@@ -264,7 +271,7 @@ local function press(mp, win, x, y)
     local wx, wy = mp.mapAPI:uiToWorldX(x, y), mp.mapAPI:uiToWorldY(x, y)
     if s.tool == "draw" then
         s.stroke = { wx = wx, wy = wy }
-        addDot(win, wx, wy, true)
+        addDot(mp, win, wx, wy, true)
     elseif s.tool == "line" then
         s.stroke = { wx = wx, wy = wy, line = true }
     elseif s.tool == "erase" then
@@ -276,7 +283,7 @@ end
 local function move(mp, win, x, y)
     local s = st(win)
     if s.tool == "draw" and s.stroke then
-        drawTo(win, mp.mapAPI:uiToWorldX(x, y), mp.mapAPI:uiToWorldY(x, y), s.stroke)
+        drawTo(mp, win, mp.mapAPI:uiToWorldX(x, y), mp.mapAPI:uiToWorldY(x, y), s.stroke)
     end
 end
 
@@ -284,7 +291,7 @@ local function release(mp, win, x, y)
     local s = st(win)
     if s.stroke and (s.tool == "draw" or s.tool == "line") then
         local first = s.stroke.line
-        drawTo(win, mp.mapAPI:uiToWorldX(x, y), mp.mapAPI:uiToWorldY(x, y), s.stroke)
+        drawTo(mp, win, mp.mapAPI:uiToWorldX(x, y), mp.mapAPI:uiToWorldY(x, y), s.stroke)
         if first and win._playerObj then win._playerObj:playSoundLocal("MapAddSymbol") end
     end
     s.stroke, s.erasing, s.prevX, s.prevY = nil, nil, nil, nil
