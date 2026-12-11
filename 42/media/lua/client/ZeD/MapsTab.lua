@@ -663,6 +663,7 @@ function ZeD_WorldMap:_reopen()
         self:_zoomTo(self.paper and 15.0 or 18.0)
     end
     self._annotationsLoaded = false
+    self._followX = nil   -- (centered on him just now: following starts from here)
 end
 
 function ZeD_WorldMap:createChildren()
@@ -1340,8 +1341,27 @@ end
 
 -- ISUIElement render — draw overlays on top of the Java map.
 -- Do NOT call ISUIElement.render(self) — Java UIWorldMap handles its own rendering.
+-- The map follows the character as he walks (ZeD setup, Map follows you as you walk: 1.2 extras item 9, what Auto
+-- Center Map does). His step since the map last drew moves its center as far, so a drag or the pad's pan keeps
+-- its offset and the map follows from there; held still while the mouse drags it. Not a paper map (an item).
+function ZeD_WorldMap:_follow()
+    local p = self.playerObj
+    local S = ZeD.Settings
+    if not p or self._paperItem or not (S and S.mapFollowOn and S.mapFollowOn()) then
+        self._followX = nil
+        return
+    end
+    local x, y = p:getX(), p:getY()
+    local fx, fy = self._followX, self._followY
+    self._followX, self._followY = x, y
+    if not fx or self.dragging or (x == fx and y == fy) then return end
+    local api = self.mapAPI
+    api:centerOn(api:getCenterWorldX() + x - fx, api:getCenterWorldY() + y - fy)
+end
+
 function ZeD_WorldMap:render()
     ZeD.MapNotes.unlighten()   -- (first: the engine has drawn the marks; MapNotes.lua)
+    self:_follow()
     self._drawnMs = getTimestampMs()   -- (requestStyle: drawn lately, so restyle after a hold)
     -- an admin's view left on by someone no longer an admin: the plain map again
     if self._adminViewOn and not ZeD.MapsTab.isMapAdmin() then ZeD.MapsTab.applyAdminView(self) end
