@@ -324,7 +324,46 @@ def creation_controls_mockup():
     caption(d, 12, 300, "A mod's own buttons on the game's screen, as rows in ZeD's.")
     im.save(os.path.join(OUT, "v12_creation_mod_controls.png"))
 
+def menu_background_mockup():
+    # ZeD's desk (1920 x 1080, the desk picture at 4x): a main menu background mod's picture as the tube's desktop,
+    # one more choice beside the painting, the game's video and the patterns. Mockup only, no code.
+    k = 4
+    desk = Image.open(os.path.join(ROOT, "42", "media", "textures", "ZeD", "mainmenu", "desk.png")).convert("RGBA")
+    out = desk.resize((desk.width * k, desk.height * k), Image.NEAREST)
+    tx, ty, tw, th = 120 * k, 30 * k, 240 * k, 180 * k
+    # a stand-in for the mod's background (not its art): a dusk street and figures, dimmed as the wallpaper is
+    bg = Image.new("RGB", (tw, th), (40, 22, 20))
+    bd = ImageDraw.Draw(bg)
+    for yy in range(th):
+        c = int(30 + 60 * yy / th)
+        bd.line([(0, yy), (tw, yy)], fill=(c + 20, c // 2, c // 3))
+    bd.rectangle([0, th * 0.62, tw, th], fill=(26, 20, 18))
+    for i in range(9):
+        x = 60 + i * 100 + (i % 3) * 13
+        bd.ellipse([x, th * 0.5, x + 22, th * 0.5 + 22], fill=(12, 10, 10))
+        bd.rectangle([x + 2, th * 0.5 + 20, x + 20, th * 0.5 + 90], fill=(12, 10, 10))
+    bg = Image.blend(bg, Image.new("RGB", (tw, th), (0, 0, 0)), 0.45)
+    out.paste(bg, (tx, ty))
+    d = ImageDraw.Draw(out)
+    # ZeD's windows sit on the tube as on any desktop: the menu column, left
+    d.rectangle([tx + 24, ty + 40, tx + 300, ty + 420], fill=SURF1, outline=BORDER_S)
+    d.rectangle([tx + 25, ty + 41, tx + 299, ty + 68], fill=SURF2)
+    d.text((tx + 120, ty + 45), "ZeD", font=SANS(18), fill=TEXT_HEAD)
+    for i, t in enumerate(("Continue", "New game", "Load", "Options", "Mods")):
+        keycap(d, tx + 44, ty + 90 + i * 56, 236, 40, t, SANS(16))
+    # the Desktops choice in Options, the new entry picked
+    ox, oy = tx + 440, ty + 300
+    d.rectangle([ox, oy, ox + 460, oy + 300], fill=SURF1, outline=BORDER_S)
+    d.text((ox + 14, oy + 10), "Desktop", font=SANS(18), fill=TEXT_HEAD)
+    for i, (t, on) in enumerate((("Painting", False), ("Title video", False), ("Pattern", False), ("Main menu mod's background", True))):
+        y = oy + 52 + i * 56
+        if on: d.rectangle([ox + 1, y - 6, ox + 459, y + 38], fill=(70, 52, 22))
+        d.text((ox + 24, y + 4), t, font=SANS(17), fill=TEXT_HEAD)
+    caption(d, 20, 1040, "Mockup only: a main menu background mod's picture as one more desktop on ZeD's tube (L4D2 Zombie Siege background and its kind).", 22)
+    out.convert("RGB").save(os.path.join(OUT, "v12_menu_background_on_desk.png"))
+
 if __name__ == "__main__":
+    menu_background_mockup()
     creation_controls_mockup()
     bbg_mockup()
     mech_picture_mockup()
