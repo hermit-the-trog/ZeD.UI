@@ -629,9 +629,9 @@ function ZeD.BuildingTab.startBuild(win, state)
     end
 
     -- Reset state
+    -- (the rows stay: dropped, they forgot the game's answers and Show: Ready emptied)
     state.qty = 1
     state.filterDirty = true
-    win._buildCache = nil
     win["_buildContainerAt"] = nil
     win["_buildTypeCache"] = nil      -- invalidate type cache
 end

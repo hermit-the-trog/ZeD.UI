@@ -500,7 +500,7 @@ CC.craftContainers = function(p) return CC.buildContainers(p) end
 PerkFactory = { PerkList = list({ "P_carp", "P_cook", "P_tail", "P_metal", "P_elec" }) }
 function player:getKnownRecipes() return { size = function() return KNOWN_N.n end } end
 
-local LC = { setC = 0, setR = 0, info = 0 }
+local LC = { set = 0, info = 0 }   -- (set: the recipes asked afresh, a logic handed its containers)
 local function worldAnswer(name)   -- what the game would answer now, from everything
     local h = 0
     for i = 1, #name do h = h + string.byte(name, i) end
@@ -513,10 +513,9 @@ SLOW = { ms = 0, bad = nil, badAsks = 0 }   -- (what one recipe's answer costs; 
 local function fakeLogic()
     local cache = {}
     local l = {}
-    function l:setContainers() LC.setC = LC.setC + 1 end
+    function l:setContainers() LC.set = LC.set + 1 end
+    -- (the game's HandcraftLogic: an answer it gave is worked out again only for a recipe it is handed again)
     function l:setRecipes(rl)
-        LC.setR = LC.setR + 1
-        cache = {}
         for i = 0, rl:size() - 1 do local r = rl:get(i); if r == SLOW.bad then SLOW.badAsks = SLOW.badAsks + 1; error("the game fails on this recipe") end; cache[r] = worldAnswer(r:getName()); CLOCK = CLOCK + SLOW.ms end
     end
     function l:getCachedRecipeInfo(r)
@@ -554,12 +553,12 @@ do
         if f == 52 * 144 then BAG.w = BAG.w + 1.0 end
         dN = ZeD.CraftingTab.gatherData(player, winN)
         if f % 30 == 0 then dO = oldCraftRows(player, dN.flatRecipes, nil, dO) end
-        local s0, r0, i0 = LC.setC, LC.setR, LC.info
+        local r0, i0 = LC.set, LC.info
         CC.logicScan(dN, winN, "craft", fakeLogic)
-        newSets, newInfo = newSets + (LC.setR - r0), newInfo + (LC.info - i0)
-        s0, r0, i0 = LC.setC, LC.setR, LC.info
+        newSets, newInfo = newSets + (LC.set - r0), newInfo + (LC.info - i0)
+        r0, i0 = LC.set, LC.info
         oldLogicScan(dO, winO, "craft", fakeLogic)
-        oldSets, oldInfo = oldSets + (LC.setR - r0), oldInfo + (LC.info - i0)
+        oldSets, oldInfo = oldSets + (LC.set - r0), oldInfo + (LC.info - i0)
         -- compare the statuses by name on the frames both scans ran (between scans the rows refresh on
         -- their own clocks, 30 frames before and ROWS_MS now, and either may show its base status)
         if winN._craftLogicAt == CLOCK and winO._craftLogicAt == CLOCK then
@@ -574,47 +573,47 @@ do
         scansCompared = scansCompared + 1
         end
     end
-    print(string.format("   60 s of Craft at 144 Hz: setContainers / setRecipes %d -> %d, getCachedRecipeInfo %d -> %d (closures %d -> 0)",
+    print(string.format("   60 s of Craft at 144 Hz: recipes asked afresh %d -> %d, getCachedRecipeInfo %d -> %d (closures %d -> 0)",
         oldSets, newSets, oldInfo, newInfo, oldInfo))
     check("the same answers as the old scan at every scan (what the signature sees)", diffAt == nil and scansCompared >= 45, diffAt or scansCompared)
     check("a change it cannot see is caught within LOGIC_FULL_MS", lagStart == nil and lagMax <= 6000 + 1200, lagMax)
     print(string.format("   the hidden change caught after %.1f s", lagMax / 1000))
-    check("setRecipes far fewer than the old scan's", newSets * 3 <= oldSets, newSets .. " vs " .. oldSets)
+    check("asked afresh far fewer times than the old scan", newSets * 3 <= oldSets, newSets .. " vs " .. oldSets)
     check("getCachedRecipeInfo as often as before (no closure per recipe)", newInfo == oldInfo, newInfo .. " vs " .. oldInfo)
 
     -- a new bench or a list whose recipes change asks the game afresh at once
-    local r0 = LC.setR
+    local r0 = LC.set
     winN._craftLogic = nil; winN._craftLogicAt = nil
     CC.logicScan(dN, winN, "craft", fakeLogic)
-    check("a new logic (a new bench): its recipes set at once", LC.setR == r0 + 1)
-    r0 = LC.setR
+    check("a new logic (a new bench): its recipes set at once", LC.set == r0 + 1)
+    r0 = LC.set
     VIS.R1 = false; winN._craftCache = nil
     dN = ZeD.CraftingTab.gatherData(player, winN)
     winN._craftLogicAt = nil
     CC.logicScan(dN, winN, "craft", fakeLogic)
-    check("a list that changed: made again and set at once", LC.setR == r0 + 1)
-    r0 = LC.setR
+    check("a list that changed: made again and set at once", LC.set == r0 + 1)
+    r0 = LC.set
     winN._craftLogicAt = nil
     CC.logicScan(dN, winN, "craft", fakeLogic)
-    check("nothing changed: not set again", LC.setR == r0)
+    check("nothing changed: not set again", LC.set == r0)
     -- a signature that cannot be read: set every scan, as before
     local saved = player.getKnownRecipes
     player.getKnownRecipes = function() error("no") end
-    r0 = LC.setR
+    r0 = LC.set
     winN._craftLogicAt = nil
     CC.logicScan(dN, winN, "craft", fakeLogic)
     winN._craftLogicAt = nil
     CC.logicScan(dN, winN, "craft", fakeLogic)
-    check("no signature: set every scan, as before", LC.setR == r0 + 2)
+    check("no signature: set every scan, as before", LC.set == r0 + 2)
     player.getKnownRecipes = saved
     -- another bag of the same items and weight in place of the first: set again (compared as objects)
     local realBuild = CC.buildContainers
     local OTHER = container(BAG)
     CC.buildContainers = function() local l = ArrayList.new(); l:add(MAINC); l:add(OTHER); return l end
-    r0 = LC.setR
+    r0 = LC.set
     winN._craftLogicAt = nil
     CC.logicScan(dN, winN, "craft", fakeLogic)
-    check("another bag, the same counts and weight: set again", LC.setR == r0 + 1)
+    check("another bag, the same counts and weight: set again", LC.set == r0 + 1)
     CC.buildContainers = realBuild
     winN._craftLogicAt = nil
     CC.logicScan(dN, winN, "craft", fakeLogic)
@@ -656,9 +655,9 @@ do
     ZeD.CraftingTab.startCraft(winN, st)
     check("the press is refused: nothing queued", queued == 0)
     CLOCK = CLOCK + 16
-    local r0 = LC.setR
+    local r0 = LC.set
     CC.logicScan(dN, winN, "craft", fakeLogic)                -- (the next frame's scan)
-    check("the refused press: the next frame's scan sets the recipes in full", LC.setR == r0 + 1)
+    check("the refused press: the next frame's scan sets the recipes in full", LC.set == r0 + 1)
     check("the refused press: the row shows the game's new answer on that frame", rd2.status == expect(rd2), rd2.status)
 
     -- at a bench: every scan sets the recipes in full, so a bench's own change (a forge reaching heat)
@@ -670,20 +669,20 @@ do
     CLOCK = CLOCK + 1200
     CC.logicScan(dB, winB, "craft", fakeLogic, true)
     CC.logicScan(dB, winH, "craft", fakeLogic, false)
-    local rB = LC.setR
+    local rB = LC.set
     HIDDEN.cond = HIDDEN.cond + 1                              -- (the bench reaches heat: unseen by the signature)
     CLOCK = CLOCK + 1200
     CC.logicScan(dB, winB, "craft", fakeLogic, true)
-    check("at a bench: the change shows within 1.2 s", LC.setR == rB + 1 and rd2.status == expect(rd2), rd2.status)
-    local rH = LC.setR
+    check("at a bench: the change shows within 1.2 s", LC.set == rB + 1 and rd2.status == expect(rd2), rd2.status)
+    local rH = LC.set
     CC.logicScan(dB, winH, "craft", fakeLogic, false)
-    check("in Hand mode: no full set on an unseen change before LOGIC_FULL_MS (the saving kept)", LC.setR == rH)
+    check("in Hand mode: no full set on an unseen change before LOGIC_FULL_MS (the saving kept)", LC.set == rH)
     local tc = 0
     for i = 1, 5 do
         CLOCK = CLOCK + 1200
-        r0 = LC.setR
+        r0 = LC.set
         CC.logicScan(dB, winB, "craft", fakeLogic, true)
-        if LC.setR == r0 + 1 then tc = tc + 1 end
+        if LC.set == r0 + 1 then tc = tc + 1 end
     end
     check("at a bench: the full set every scan", tc == 5, tc)
 
@@ -717,9 +716,9 @@ do
     for _ = 1, 4 do CLOCK = CLOCK + 16; CC.logicScan(dB, winS, "craft", fakeLogic, true) end
     local mid = winS._craftLogicNext
     winS._craftLogicAt = nil
-    local rS = LC.setR
+    local rS = LC.set
     CC.logicScan(dB, winS, "craft", fakeLogic, true)
-    check("SLOW a press in the middle of a pass asks afresh", mid and mid > 2 and winS._craftLogicNext == 2 and LC.setR == rS + 1, mid)
+    check("SLOW a press in the middle of a pass asks afresh", mid and mid > 2 and winS._craftLogicNext == 2 and LC.set == rS + 1, mid)
     -- the tab away for a while: the pass left off starts over
     CC.logicScan(dB, winS, "craft", fakeLogic, true)
     CLOCK = CLOCK + 20000
