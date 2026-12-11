@@ -146,6 +146,7 @@ do
     function getPlayerRadialMenu() return MENU end
     ZeD.Wheel.isBack = function() return false end
     H.dashSlice = function() end
+    H.nameSlice = function() end   -- (Name this car: ZeD_Names, its own sim)
     CAR = { isDriver = function() return true end }
     D.open("up", { player = 0 })
     local st = D.state[0]

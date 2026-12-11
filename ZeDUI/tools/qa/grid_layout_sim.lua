@@ -276,6 +276,7 @@ ZeD.Atoms = {
 ZeD.ItemMeter = { ofStack = function(item, items) if item._cond then return "cond", item._cond end return nil end,
                   style = function() return rgb(0, 1, 0), true end, label = function() return "Condition" end }
 ZeD.ReadMarks = { state = function() return nil end, dimOn = function() return false end, nextOn = function() return false end }
+ZeD.ItemMarks = { state = function() return {} end, rowW = function() return 0 end }   -- (your mark and New: item_marks_sim)
 ZeD.Focus = { mark = function(p, x, y, w, h) p.log[#p.log + 1] = string.format("focus %d %d %d %d", x, y, w, h) end }
 ZeD.playerNumOf = function() return 0 end
 local NOTES = {}
