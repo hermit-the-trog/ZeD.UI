@@ -36,7 +36,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3432399223,Butchering Animals Plus [B42.22],20557,fixed,"The butcher hook opens the window with its grease row; before, it was missing from the hook card.",ObjectCardHook,sim
 3589758717,All In One Tool!,14652,fixed,"The wrench and screwdriver it lends for a car go back when you walk away from the car; before, they stayed in the inventory.",MechanicsTab,sim
 3414468585,PZLinux,10259,works,Its lines are on the generator card.,ZeD_CardWindows,sim
-3805628478,Buildable Roofs & Garage Doors,9906,left,"Its roofs and garage doors cannot be started from the Build tab: they are rows drawn only in the game build window, not recipes. It would take a support file of its own.",none,read
+3805628478,Buildable Roofs & Garage Doors,9906,fixed,"Its roofs and garage doors are on the right-click menu, under the mod's name.",ModSupport/Buildable_Roofs_Garage_Doors.lua,sim
 3432470769,Legend Craft Evolved,9430,left,Its guard against using up an upgraded item in a recipe is not asked by the Craft tab; its crafting itself runs from its menus.,none,read
 3745815281,[B42.21] The Best Lockpicking,8955,works,The dashboard shows the heater and locks as the mod sets them.,ZeD_Dashboard,read
 3830233194,Fold Those Rear Seats! (Vanilla Vehicles + KI5 + Motorious Zone),6660,works,The part menu greys the rows of a folded seat; the list says Missing where the mod says Folded.,MechanicsTab part menu,read
