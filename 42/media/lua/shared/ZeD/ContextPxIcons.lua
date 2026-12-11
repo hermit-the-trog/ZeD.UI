@@ -108,6 +108,7 @@ ZeD.ContextPxIcons = {
     ["vest-patches"] = "shirt",
     ["washer"] = "washer",
     ["washing-dishes"] = "tap",
+    ["zed-key"] = "key",
     -- group 2
     ["Butter"] = "butter",
     ["add-basket"] = "plus",
@@ -312,6 +313,7 @@ ZeD.ContextPxIcons = {
     ["welding"] = "welder",
     ["window-alt"] = "window",
     ["wrench-alt"] = "wrench",
+    ["zed-crowbar"] = "crowbar",
     -- group 5
     ["ammo-check"] = "ammo",
     ["angle-double-small-up"] = "mag_in",
@@ -360,6 +362,7 @@ ZeD.ContextPxIcons = {
     ["target"] = "target",
     ["temperature-list"] = "thermometer",
     ["unload-bullet"] = "rounds_out",
+    ["zed-unjam"] = "unjam",
     -- group 6
     ["V_BearTrap"] = "trap",
     ["address-card"] = "screwdriver",
@@ -436,6 +439,10 @@ ZeD.ContextPxIcons = {
     ["trash"] = "trash",
     ["trash-check"] = "trash",
     ["triangle-warning"] = "warning",
+    ["zed-bullhorn"] = "bullhorn",
+    ["zed-car"] = "car",
+    ["zed-headlight"] = "headlight_on",
+    ["zed-lightning"] = "lightning",
 }
 
 -- ZeD.PxIconMark: an icon id -> "blue", "red" or "gold". The icon's mark (a plus or minus,
