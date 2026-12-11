@@ -174,7 +174,32 @@ def survival_hud_mockup():
         d.text((ox + 4, 14), title, font=SANS(20), fill=TEXT_HEAD)
     out.save(os.path.join(OUT, "v12_survival_hud_moodles.png"))
 
+def map_ink_mockup():
+    im, d = window(760, 590, "World")
+    # the Map card: its band, the map, ZeD's own marks
+    d.rectangle([1, 29, 758, 60], fill=SURF2)
+    d.text((12, 36), "Map", font=SANS(16), fill=TEXT_HEAD)
+    for i, t in enumerate(("Key", "Survey", "Marks")):
+        keycap(d, 470 + i * 92, 34, 84, 22, t, SANS(13))
+    mx, my, mw, mh = 1, 61, 758, 498
+    d.rectangle([mx, my, mx + mw - 1, my + mh - 1], fill=(206, 200, 180))
+    for k in range(0, mw, 60): d.line([(mx + k, my), (mx + k + 120, my + mh)], fill=(170, 166, 150), width=6)
+    d.line([(mx, my + 250), (mx + mw, my + 220)], fill=(150, 146, 132), width=10)
+    for bx, by in ((200, 150), (260, 180), (420, 320), (520, 140), (600, 380)):
+        d.rectangle([bx, by, bx + 44, by + 30], fill=(160, 150, 140), outline=(120, 112, 104))
+    # the mod's ink: freehand strokes in its pens' colors, the width following the zoom
+    import math
+    pts = [(180 + i * 6, 300 + 30 * math.sin(i / 4)) for i in range(40)]
+    d.line(pts, fill=(30, 50, 150), width=4, joint="curve")
+    d.ellipse([500, 120, 590, 200], outline=(170, 30, 30), width=4)
+    d.line([(470, 330), (560, 300), (585, 330)], fill=(20, 20, 20), width=3)
+    # a ZeD note mark stays as it was
+    d.rectangle([610, 250, 626, 266], fill=ACCENT, outline=(0, 0, 0))
+    caption(d, 12, 564, "Project Writing's freehand ink on ZeD's Map card, the drawer and the unfolded window, and on paper maps.")
+    im.save(os.path.join(OUT, "v12_project_writing_ink.png"))
+
 if __name__ == "__main__":
     tv_mockup()
     smoke_mockup()
     survival_hud_mockup()
+    map_ink_mockup()
