@@ -1,0 +1,9 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+2335368829,Authentic Z - Backpacks+,,works,"Its bags and their belt slots work; its option to hide the backpack slots hides nothing on ZeD's belt.",Belt,read
+3268487204,Bandits,,works,Its count of bandits killed is on an Info tab with its name.,ZeD_ModPages.lua,read
+3803984183,Project A-Life [ALIFE NPCS],,fixed,"Its map marks now show on ZeD's map; its Reputation page is a tab, its journal button a box on the belt, its radio window a row in a radio's menu.",ModSupport/ProjectALifeNPCs.lua; ZeD_ModPages.lua; ZeD_SideButtons.lua,sim
+3409472393,W900 Semi-Truck,,works,"Its menus, wheel slices and every part work; its own order of the tires is not kept.",MechanicsTab,read
+3037854728,Tikitown,,works,"Its picture of the town is on the start map, and its rotor's condition on the item card.",ZeD_MainMenuSpawn.lua; ItemTipRows.lua,read
+3388468313,RaccoonCityB42,,works,How much its two packs hold is on the item card.,ItemTipRows.lua,read
+3397198968,True Music_b42,,fixed,Its boomboxes and walkmans open the mod's own window; before they could open ZeD's Radio tab.,Overrides/RadioWindow.lua,sim
+3632610172,True Moozic - Mumble Remover 42+ SP/MP,,fixed,"Its players, hi-fi and CD players open the mod's own windows; before they could open ZeD's Radio tab.",Overrides/RadioWindow.lua; PageButtons.lua,sim
