@@ -126,7 +126,9 @@ if csrc then
     ZeD = { ThermalTab = { useCelsius = function() return true end, tempText = function() return "36.6 C" end },
             T = { sp = { sm = 6 }, fontF3 = "f3", fontF2 = "f2", px = function(n) return n * scale end },
             Atoms = { fillBarMinW = function() return 40 * scale end, rowBarW = function() return 80 * scale end },
+            Text = { wordsEpoch = function() return nil end },   -- (nothing kept: the fonts still loading)
             TM = { MeasureStringX = function(_, f, s) return #s * 7 * scale end } }
+    _colsKept = { count = 0, byW = {} }   -- (the file local it keeps its answers in)
     local fn, e = loadstring(csrc, "gridCols")
     check("COLS: loads", fn ~= nil, e)
     if fn then
@@ -138,7 +140,7 @@ if csrc then
     end
 end
 check("COLS: the draw uses it", has(TT, "local nCols = ZeD.ThermalTab.gridCols(listW, celsius)"))
-check("COLS: the measure uses it", has(TT, "math.ceil(#PART_ORDER / ZeD.ThermalTab.gridCols(listW))"))
+check("COLS: the measure uses it", has(TT, "math.ceil(#PART_ORDER / ZeD.ThermalTab.gridCols(listW, celsius))"))
 check("COLS: one column stacks every cell", has(TT, "if nCols == 1 then leftY = cy + rowH + rowGap"))
 
 print("-- HOVER")

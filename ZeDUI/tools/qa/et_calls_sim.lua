@@ -97,7 +97,7 @@ check("WETC: the detail rows", has(TT, "wet and ZeD.ThermalTab.wetColor(uiVal) o
 check("WETW: the detail rows' word", has(TT, "getText(wet and ZeD.ThermalTab.wetWordKey(uiVal) or F.scaleWord("))
 
 print("-- PCT")
-check("PCT: the grid reads %", has(TT, 'valStr = math.floor(fillPct * 100 + 0.5) .. "%"'))
+check("PCT: the grid reads %", has(TT, 'c.val[partName] = math.floor(fillPct * 100 + 0.5) .. "%"'))
 check("PCT: no 0.59 left", not has(TT, 'string.format("%.2f", uiVal)'))
 
 print("-- WEAR")
@@ -221,7 +221,7 @@ print("-- QA's reads (Nov 25 2026)")
 check("READ 1: a list belt row's double-click takes it off", has(ET, "function ZeD.EquipmentTab.beltRowClick(win, zone)") and has(CW, "if ZeD.EquipmentTab.beltRowClick(win, zone) then return true end"))
 check("READ 2: Two hands as the game offers it", has(ICO, 'safeGet(item, "isTwoHandWeapon") == true or safeGet(item, "isRequiresEquippedBothHands") == true'))
 check("READ 3: the meter reads the moodles", has(TT, "ZeD.ThermalTab.coreLook(data.coreTemp, ZeD.ThermalTab.moodleLevel(win._playerObj))") and has(TT, "MoodleType.HYPOTHERMIA"))
-check("READ 4: the grid % clamped as the rows", has(TT, 'valStr = math.floor(fillPct * 100 + 0.5) .. "%"'))
+check("READ 4: the grid % clamped as the rows", has(TT, 'c.val[partName] = math.floor(fillPct * 100 + 0.5) .. "%"'))
 check("READ 5: a stale click wait is dropped, and a tab switch clears it", has(ET, "if age > ZeD.EquipmentTab.DOUBLE_MS + 500 then") and has(CW, "win._equipSelected = nil; win._equipClickWait = nil end"))
 
 print("et_calls_sim: " .. checks .. " checks, " .. failed .. " failed")

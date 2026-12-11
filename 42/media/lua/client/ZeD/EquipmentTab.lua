@@ -439,6 +439,13 @@ local function eqFocus(win, id)
     return _eqFocus
 end
 
+-- True when a row h tall at y is wholly scrolled out of the list's view: it keeps its zone and its place for the
+-- controller, and is not drawn (tab speed, Dec 10 2026). The row the controller is on is drawn wherever it is.
+local function eqOut(win, y, h)
+    local c = win and win._equipRowClip
+    return c ~= nil and c.y0 ~= nil and (y + h <= c.y0 or y >= c.y1)
+end
+
 -- The pointer is on (x, y, w, h) of the list (inside its scroll view, which the
 -- tab stamps as win._equipRowClip), and the controller's mark is not showing
 local function eqHover(panel, win, x, y, w, h)
@@ -886,27 +893,33 @@ local function _ensureDefBodyFigure(win)
     return win._equipDefBodyFigure
 end
 
-local function _drawDefenseFigure(panel, win, protData, px, py, pw, ph, frame)
+-- out: scrolled out of view (the figure takes its place, for the pointer and the stops, and is not drawn)
+local function _drawDefenseFigure(panel, win, protData, px, py, pw, ph, frame, out)
     local fig = _ensureDefBodyFigure(win)
     if protData.isFemale ~= nil then
         fig:setSex(protData.isFemale)
     end
     -- the height chart in the frame's margins, under the figure (Figure frame, Nov 22 2026)
-    if frame then fig:drawChart(panel, frame) end
+    if frame and not out then fig:drawChart(panel, frame) end
     -- (no clearColors: every part the figure maps is coloured again below each frame, in tables it reuses)
-    local ALL_PARTS    = ZeD.ProtectionTab.ALL_PARTS
-    local PART_TO_FIG  = ZeD.ProtectionTab.PART_TO_FIGURE
-    local colorForDef  = ZeD.ProtectionTab.protectionColorForDef
-    for _, partStr in ipairs(ALL_PARTS) do
-        local def       = protData.partDefense[partStr] or -1
-        local color     = colorForDef(def)
-        local figureName = PART_TO_FIG[partStr]
-        if figureName then
-            fig:setPartColor(figureName, color.r, color.g, color.b, 0.65)
+    -- (and only with a new reading or theme: tab speed, Dec 10 2026)
+    local T = ZeD.T
+    if fig._colData ~= protData or fig._colT ~= T then
+        fig._colData, fig._colT = protData, T
+        local ALL_PARTS    = ZeD.ProtectionTab.ALL_PARTS
+        local PART_TO_FIG  = ZeD.ProtectionTab.PART_TO_FIGURE
+        local colorForDef  = ZeD.ProtectionTab.protectionColorForDef
+        for _, partStr in ipairs(ALL_PARTS) do
+            local def       = protData.partDefense[partStr] or -1
+            local color     = colorForDef(def)
+            local figureName = PART_TO_FIG[partStr]
+            if figureName then
+                fig:setPartColor(figureName, color.r, color.g, color.b, 0.65)
+            end
         end
     end
     fig.selectedPart = win._equipDefHoveredPart or nil
-    fig:drawAt(panel, px, py, pw, ph)
+    fig:drawAt(panel, px, py, pw, ph, out)
 end
 
 local function _measureDefenseDashboard(win, protData, w)
@@ -1008,8 +1021,14 @@ local function _drawDefenseDashboard(panel, win, protData, x, y, w, bodyOnly)
     local layout = ZeD.Molecules.layoutZoneA(x, contentY, w)
 
     -- Left half: the body figure in its frame, at the layout's whole zoom (Figure frame, the director, Nov 22 2026)
-    M.drawFigureFrame(panel, layout)
-    _drawDefenseFigure(panel, win, protData, layout.figX, layout.figY, layout.figW, layout.figH, layout)
+    -- (the block is the last thing in the scroll, so out of view is under its foot: nothing of it is drawn)
+    local clip = win._equipRowClip
+    local out = clip ~= nil and clip.y1 ~= nil and contentY >= clip.y1
+    if not out then M.drawFigureFrame(panel, layout) end
+    _drawDefenseFigure(panel, win, protData, layout.figX, layout.figY, layout.figW, layout.figH, layout, out)
+    if out then
+        return headerH + M.figureZoneH(layout, ZeD.ProtectionTab._measureRightColumn(protData)) + pad * 2
+    end
 
     -- Right column: hover detail OR default stats
     local rightX = layout.rightX
@@ -1102,9 +1121,11 @@ local function _drawGroupHeader(panel, win, group, expanded, x, y, w)
         if s.item then count = count + 1 end
     end
 
+    local fo = eqFocus(win, "__group_" .. tostring(group.id))
+    if not fo and eqOut(win, y, h) then return end
     local o = _grpOpts
     o.hover, o.h, o.inset = hovered, h, T.sp.sm + T.px(2)
-    o.focus = eqFocus(win, "__group_" .. tostring(group.id))
+    o.focus = fo
     ZeD.Molecules.drawCategoryRow(panel, x, y, w, ZeD.EquipmentTab.wordsOf(group), count, expanded, o)
     if hovered then ZeD.Help.set(panel, ZeD.tr(expanded and "UI_ZeD_Inv_CatFoldHelp" or "UI_ZeD_Inv_CatOpenHelp")) end
 end
@@ -1116,6 +1137,8 @@ local function _drawSlotRow(panel, slot, selected, x, y, w, rowIdx, win, why, q)
     local tm = ZeD.TM
     local empty = not slot.item
     local rowH = T.rowH
+    if eqOut(win, y, rowH) and not eqFocus(win, slot.type) then return end
+    local over = eqHover(panel, win, x, y, w, rowH)
 
     -- Alternating row stripe
     if rowIdx and rowIdx % 2 == 1 then
@@ -1130,11 +1153,11 @@ local function _drawSlotRow(panel, slot, selected, x, y, w, rowIdx, win, why, q)
     if selected then
         local ac = T.accent
         panel:drawRect(x, y, w, rowH, T.selectionA or 0.30, ac.r, ac.g, ac.b)
-    elseif slot.item and eqHover(panel, win, x, y, w, rowH) then
+    elseif slot.item and over then
         local hv = T.hover
         panel:drawRect(x, y, w, rowH, hv.a, hv.r, hv.g, hv.b)
         ZeD.Help.set(panel, ZeD.tr("UI_ZeD_Doll_SlotHelp", safeGet(slot.item, "getDisplayName") or "?"))
-    elseif not slot.item and eqHover(panel, win, x, y, w, rowH) then
+    elseif not slot.item and over then
         -- an empty row: a press opens what fits it (the director's call 5)
         local hv = T.hover
         panel:drawRect(x, y, w, rowH, hv.a, hv.r, hv.g, hv.b)
@@ -1151,7 +1174,7 @@ local function _drawSlotRow(panel, slot, selected, x, y, w, rowIdx, win, why, q)
     local washed = fo and ZeD.Focus.mark(panel, x, y, w, rowH, fo) or false
     -- the loot card, as the inventory rows show it (punch list 230b)
     if slot.item then
-        ZeD.EquipmentTab.itemTip(panel, win, slot.item, x, y, w, rowH, eqHover(panel, win, x, y, w, rowH), fo ~= nil)
+        ZeD.EquipmentTab.itemTip(panel, win, slot.item, x, y, w, rowH, over, fo ~= nil)
     end
 
     -- Column layout: NAME SLOT COND BITE SCR BUL WT
@@ -1180,7 +1203,12 @@ local function _drawSlotRow(panel, slot, selected, x, y, w, rowIdx, win, why, q)
         local dc = washed and T.textOnFocus or (T.textDim or T.textSec)
         panel:drawText("---", x + c.nameX, textY, dc.r, dc.g, dc.b, dc.a or 0.28, T.fontF2)
     else
-        local name = safeGet(slot.item, "getDisplayName") or safeGet(slot.item, "getName") or "?"
+        -- (the name and the weight are read once a gather, every 250 ms: the slots are new tables each time)
+        local name = slot.name
+        if not name then
+            name = safeGet(slot.item, "getDisplayName") or safeGet(slot.item, "getName") or "?"
+            slot.name = name
+        end
         local nameColor = washed and T.textOnFocus or (selected and T.toneHi or T.text)
         name = A.truncateText(name, T.fontF2, c.nameW)
         panel:drawText(name, x + c.nameX, textY,
@@ -1233,8 +1261,11 @@ local function _drawSlotRow(panel, slot, selected, x, y, w, rowIdx, win, why, q)
 
     -- Weight
     if slot.item and c.wtOn then
-        local wt = safeGet(slot.item, "getUnequippedWeight") or 0
-        local wtStr = string.format("%.1f", wt)
+        local wtStr = slot.wtStr
+        if not wtStr then
+            wtStr = string.format("%.1f", safeGet(slot.item, "getUnequippedWeight") or 0)
+            slot.wtStr = wtStr
+        end
         A.drawTextRight(panel, wtStr, x + c.wtX + c.wtColW - c.wtPad, secTextY)
     end
 
@@ -1315,16 +1346,28 @@ local function _drawBeltRows(panel, win, slots, x, y, w, zones)
     local rowH = _beltRowH()
     local keyW = math.max(tm:MeasureStringX(f1, "0") + T.px(8), f1h + T.px(4))
     local keyH = f1h + T.px(4)
+    local inHandTxt = ZeD.tr("UI_ZeD_Equip_InHand")
+    -- (a push button inside a list row: T.buttonH - 4u, the label measured as it draws)
+    local bh = math.min(rowH - T.px(6), T.buttonH - T.px(4))
     for ri, s in ipairs(slots) do
+      local fid = "belt:" .. tostring(s.i)
+      local foB = eqFocus(win, fid)
+      -- the verb at the right edge, IN HAND before it
+      local action, label
+      if s.item and s.inHand then action, label = "putback", ZeD.tr("UI_ZeD_Equip_PutBack")
+      elseif s.item then action, label = "detach", ZeD.tr("UI_ZeD_Equip_Detach")
+      else action, label = "attach", ZeD.tr("ContextMenu_Attach") end
+      local bw = ZeD.Molecules.buttonW(label)
+      local bx = x + w - c.padX - bw
+      local by = y + math.floor((rowH - bh) / 2)
+      if foB or not eqOut(win, y, rowH) then   -- (a row scrolled out of view keeps its zone only)
         if ri % 2 == 1 then local st = T.stripe; panel:drawRect(x, y, w, rowH, st.a, st.r, st.g, st.b) end
-        local fid = "belt:" .. tostring(s.i)
         -- the pointer's hover wash, then the controller's focus mark (the row is one stop: A runs its verb)
         local rowHover = eqHover(panel, win, x, y, w, rowH)
         if rowHover then
             local hv = T.hover
             panel:drawRect(x, y, w, rowH, hv.a, hv.r, hv.g, hv.b)
         end
-        local foB = eqFocus(win, fid)
         local washB = foB and ZeD.Focus.mark(panel, x, y, w, rowH, foB) or false
         -- the key (an outlined "-" past the eighth slot, which has none)
         local kx = x + c.padX
@@ -1348,17 +1391,6 @@ local function _drawBeltRows(panel, win, slots, x, y, w, zones)
             local tex = safeGet(s.item, "getTex")
             if tex then panel:drawTextureScaledAspect(tex, iconX, iconY, c.iconW, c.iconW, 1, 1, 1, 1) end
         end
-        -- the verb at the right edge, IN HAND before it
-        local action, label
-        if s.item and s.inHand then action, label = "putback", ZeD.tr("UI_ZeD_Equip_PutBack")
-        elseif s.item then action, label = "detach", ZeD.tr("UI_ZeD_Equip_Detach")
-        else action, label = "attach", ZeD.tr("ContextMenu_Attach") end
-        local inHandTxt = ZeD.tr("UI_ZeD_Equip_InHand")
-        -- (a push button inside a list row: T.buttonH - 4u, the label measured as it draws)
-        local bh = math.min(rowH - T.px(6), T.buttonH - T.px(4))
-        local bw = ZeD.Molecules.buttonW(label)
-        local bx = x + w - c.padX - bw
-        local by = y + math.floor((rowH - bh) / 2)
         local rightEdge = bx
         if s.inHand then rightEdge = bx - T.px(6) - _beltTagW(inHandTxt) end
         -- the item over the slot and what gives it: the name stops at the
@@ -1400,11 +1432,12 @@ local function _drawBeltRows(panel, win, slots, x, y, w, zones)
         if s.inHand then
             _beltTag(panel, inHandTxt, bx - T.px(6) - _beltTagW(inHandTxt), y + math.floor((rowH - T.px(16)) / 2), washB and T.textOnFocus or nil)
         end
-        zones[#zones + 1] = { x = x, y = y, w = w, h = rowH, i = s.i, item = s.item, action = action,
-                              btn = { x = bx, y = by, w = bw, h = bh }, fid = fid }
-        win._equipSlotYMap[fid] = y
         A.drawDividerH(panel, x, y + rowH - T.px(1), w, false)
-        y = y + rowH
+      end
+      zones[#zones + 1] = { x = x, y = y, w = w, h = rowH, i = s.i, item = s.item, action = action,
+                            btn = { x = bx, y = by, w = bw, h = bh }, fid = fid }
+      win._equipSlotYMap[fid] = y
+      y = y + rowH
     end
     return y
 end
@@ -1695,7 +1728,11 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
     win._equipPanel = panel   -- (the drawer its zones are stamped in: a drop reads the pointer there, EquipDoll.takeDrop)
 
     -- Throttled data refresh (every 250 ms on the clock: 15 frames at 60 FPS)
+    -- (win._equipReadNow: this frame read the worn things; the defense numbers and the doll, on the same 250 ms, take
+    -- a frame after it, so no one frame does all the reading: tab speed, Dec 10 2026)
+    win._equipReadNow = false
     if dueMs(win, "_equipAt", 250, not win._equipCache) then
+        win._equipReadNow = win._equipCache ~= nil   -- (nil: something changed, read it all now)
         win._equipCache = ZeD.EquipmentTab.gatherData(win._playerObj)
     end
     local data = win._equipCache
@@ -1832,7 +1869,10 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
     local scroll = win._equipScroll
 
     -- Throttled protection data refresh (every 250 ms on the clock: 15 frames at 60 FPS)
-    if dueMs(win, "_equipProtAt", 250, not win._equipProtCache) then
+    if win._equipReadNow and win._equipProtCache and not win._equipProtLate then
+        win._equipProtLate = true    -- (one frame at most)
+    elseif dueMs(win, "_equipProtAt", 250, not win._equipProtCache) then
+        win._equipProtLate = nil
         win._equipProtCache = ZeD.ProtectionTab.gatherData(win._playerObj)
     end
     local protData = win._equipProtCache
