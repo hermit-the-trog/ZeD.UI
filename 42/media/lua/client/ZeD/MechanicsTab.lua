@@ -681,7 +681,7 @@ local function verbsFor(part, chr)
     if hasType and not item and part:getTable("install") then add("install") end
     if hasType and item then
         local fixes = ZeD.getFixes(item)
-        if part:getScriptPart():isRepairMechanic() and fixes and not fixes:isEmpty() then add("fix") end
+        if part:getScriptPart():isRepairMechanic() and ZeD.anyFixListed(item, fixes, chr:getPlayerNum(), part) then add("fix") end
     end
     if part:isContainer() and part:getContainerContentType() == "Air" and item then
         add("inflate"); add("deflate")
@@ -828,43 +828,46 @@ local function fixRows(part, chr)
     if not fixes then return rows end
     for fi = 0, fixes:size() - 1 do
         local fixing = fixes:get(fi)
-        local global = fixing:getGlobalItem()
-        local globalName, globalOk = nil, true
-        if global then
-            local gname = global:getFixerName()
-            local full = fixing:getModule():getName() .. "." .. gname
-            globalName = getItem(full) and getItemName(full) or gname
-            if global:getNumberOfUse() > 1 then globalName = globalName .. " (" .. tostring(global:getNumberOfUse()) .. ")" end
-            globalOk = fixing:haveGlobalItem(chr) ~= nil
-        end
-        for xi = 0, fixing:getFixers():size() - 1 do
-            local fixer = fixing:getFixers():get(xi)
-            local full = fixing:getModule():getName() .. "." .. fixer:getFixerName()
-            local nm = getItem(full) and getItemName(full) or fixer:getFixerName()
-            local n = fixer:getNumberOfUse()
-            local label = (n > 1 and ZeD.tr("UI_ZeD_Veh_CountName", n, nm) or nm) .. (globalName and (" + " .. globalName) or "")
-            local have = fixing:haveThisFixer(chr, fixer, item) ~= nil and fixing:countUses(chr, fixer, item) >= n
-            local skillsOk, skillParts = true, {}
-            local skills = fixer:getFixerSkills()
-            if skills then
-                for k = 0, skills:size() - 1 do
-                    local sk = skills:get(k)
-                    local perk = Perks.FromString(sk:getSkillName())
-                    local lvl = chr:getPerkLevel(perk)
-                    if lvl < sk:getSkillLevel() then skillsOk = false end
-                    skillParts[#skillParts + 1] = PerkFactory.getPerk(perk):getName() .. " " .. tostring(sk:getSkillLevel())
-                end
+        -- (one a mod leaves off the game's repair menu is left off here too: ZeD.fixListed)
+        if ZeD.fixListed(item, fixing, fi, chr:getPlayerNum(), part) then
+            local global = fixing:getGlobalItem()
+            local globalName, globalOk = nil, true
+            if global then
+                local gname = global:getFixerName()
+                local full = fixing:getModule():getName() .. "." .. gname
+                globalName = getItem(full) and getItemName(full) or gname
+                if global:getNumberOfUse() > 1 then globalName = globalName .. " (" .. tostring(global:getNumberOfUse()) .. ")" end
+                globalOk = fixing:haveGlobalItem(chr) ~= nil
             end
-            local repaired = math.ceil(FixingManager.getCondRepaired(item, chr, fixing, fixer))
-            local success = math.ceil(100 - FixingManager.getChanceOfFail(item, chr, fixing, fixer))
-            local meta = table.concat(skillParts, " " .. DOT .. " ")
-            meta = (meta ~= "" and (meta .. " " .. DOT .. " ") or "") .. ZeD.tr("UI_ZeD_Veh_FixOutcome", tostring(repaired) .. "%", tostring(success) .. "%")
-            local why = nil
-            if not have then why = ZeD.tr("UI_ZeD_Veh_FixMissing", nm)
-            elseif not globalOk then why = ZeD.tr("UI_ZeD_Veh_FixMissing", tostring(globalName))
-            elseif not skillsOk then why = ZeD.tr("UI_ZeD_Veh_FixSkillLow") end
-            rows[#rows + 1] = { fixingNum = fi, fixerNum = xi, label = label, meta = meta,
-                                ok = have and globalOk and skillsOk, why = why }
+            for xi = 0, fixing:getFixers():size() - 1 do
+                local fixer = fixing:getFixers():get(xi)
+                local full = fixing:getModule():getName() .. "." .. fixer:getFixerName()
+                local nm = getItem(full) and getItemName(full) or fixer:getFixerName()
+                local n = fixer:getNumberOfUse()
+                local label = (n > 1 and ZeD.tr("UI_ZeD_Veh_CountName", n, nm) or nm) .. (globalName and (" + " .. globalName) or "")
+                local have = fixing:haveThisFixer(chr, fixer, item) ~= nil and fixing:countUses(chr, fixer, item) >= n
+                local skillsOk, skillParts = true, {}
+                local skills = fixer:getFixerSkills()
+                if skills then
+                    for k = 0, skills:size() - 1 do
+                        local sk = skills:get(k)
+                        local perk = Perks.FromString(sk:getSkillName())
+                        local lvl = chr:getPerkLevel(perk)
+                        if lvl < sk:getSkillLevel() then skillsOk = false end
+                        skillParts[#skillParts + 1] = PerkFactory.getPerk(perk):getName() .. " " .. tostring(sk:getSkillLevel())
+                    end
+                end
+                local repaired = math.ceil(FixingManager.getCondRepaired(item, chr, fixing, fixer))
+                local success = math.ceil(100 - FixingManager.getChanceOfFail(item, chr, fixing, fixer))
+                local meta = table.concat(skillParts, " " .. DOT .. " ")
+                meta = (meta ~= "" and (meta .. " " .. DOT .. " ") or "") .. ZeD.tr("UI_ZeD_Veh_FixOutcome", tostring(repaired) .. "%", tostring(success) .. "%")
+                local why = nil
+                if not have then why = ZeD.tr("UI_ZeD_Veh_FixMissing", nm)
+                elseif not globalOk then why = ZeD.tr("UI_ZeD_Veh_FixMissing", tostring(globalName))
+                elseif not skillsOk then why = ZeD.tr("UI_ZeD_Veh_FixSkillLow") end
+                rows[#rows + 1] = { fixingNum = fi, fixerNum = xi, label = label, meta = meta,
+                                    ok = have and globalOk and skillsOk, why = why }
+            end
         end
     end
     return rows
@@ -2008,8 +2011,7 @@ function MT.repairOnlyOff(part)
         local item = part:getInventoryItem()
         local itype = part:getItemType()
         if item and itype and not itype:isEmpty() and not part:getScriptPart():isRepairMechanic() then
-            local fixes = ZeD.getFixes(item)
-            yes = fixes ~= nil and not fixes:isEmpty()
+            yes = ZeD.anyFixListed(item, ZeD.getFixes(item), 0, nil)
         end
     end)
     return yes

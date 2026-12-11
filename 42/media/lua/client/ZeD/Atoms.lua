@@ -2043,6 +2043,56 @@ function ZeD.getFixes(item)
     return nil
 end
 
+-- Has a mod wrapped the game's repair menu (its buildFixingMenu from another file than the game's)? Once per function.
+local fixAsked, fixWrapped = nil, false
+local function fixMenuWrapped()
+    local M = ISInventoryPaneContextMenu
+    local fn = M and M.buildFixingMenu
+    if fn == fixAsked then return fixWrapped end
+    fixAsked, fixWrapped = fn, false
+    if type(fn) ~= "function" or not getFilenameOfClosure then return false end
+    local ok, file = pcall(getFilenameOfClosure, fn)
+    if ok and type(file) == "string" and file ~= "" then
+        fixWrapped = string.gsub(file, "\\", "/"):match("ISUI/ISInventoryPaneContextMenu%.lua$") == nil
+    end
+    return fixWrapped
+end
+
+-- Whether the game's repair menu lists repair fi of the item's list (getFixes). A mod can leave one out of that menu
+-- (Vehicle Repair Overhaul hides the game's repairs it replaces, in its wrap of buildFixingMenu); ZeD's cards leave
+-- it out too. Told by running the menu's function with its rows caught; an error keeps the repair.
+local fixSeen, fixSeenAt = {}, 0
+function ZeD.fixListed(item, fixing, fi, pn, part)
+    if not fixMenuWrapped() then return true end
+    -- (the cards ask from their render: each answer is kept two seconds)
+    local key = tostring(fixing:getName()) .. "|" .. tostring(item:getFullType()) .. "|" .. tostring(part ~= nil)
+    local t = getTimestampMs()
+    if t - fixSeenAt > 2000 then fixSeen, fixSeenAt = {}, t end
+    if fixSeen[key] ~= nil then return fixSeen[key] end
+    local M = ISInventoryPaneContextMenu
+    local sub, used, pool = M.addFixerSubOption, M.tooltipsUsed, M.tooltipPool
+    local n0 = type(used) == "table" and #used or 0
+    local listed = false
+    M.addFixerSubOption = function() listed = true; return {} end
+    local ok = pcall(M.buildFixingMenu, item, pn or 0, fixing, fi, nil, nil, part)
+    M.addFixerSubOption = sub
+    -- (the tooltip the menu took from the game's pool goes back to it)
+    if type(used) == "table" and type(pool) == "table" then
+        while #used > n0 do pool[#pool + 1] = table.remove(used) end
+    end
+    fixSeen[key] = listed or not ok
+    return fixSeen[key]
+end
+
+-- Whether any repair of the list is on the game's repair menu (ZeD.fixListed).
+function ZeD.anyFixListed(item, list, pn, part)
+    if not list then return false end
+    for fi = 0, list:size() - 1 do
+        if ZeD.fixListed(item, list:get(fi), fi, pn, part) then return true end
+    end
+    return false
+end
+
 ZeD.SPLIT_MIN_W, ZeD.SPLIT_MIN_H = 960, 600
 function ZeD.partFits(pn)
     local _, _, w, h = ZeD.playerRect(pn)
