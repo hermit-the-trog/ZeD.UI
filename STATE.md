@@ -205,10 +205,12 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   collections. `mod.info` reads 1.2. The code is on `bridges-12`: instead of one fix per mod, ZeD now carries over
   what any mod adds to the game's own windows (Character window pages, the Craft and Build tabs, item tooltips,
   inventory rows, container buttons, the side panel, the map, the mini-map, the dash, radios and TVs, moodles,
-  exercises, right-click menus, the main menu). Build's list, `ZeDUI/qa/v12_mods.csv` on that branch, has 542 mods:
-  314 work as they are, 95 fixed, 87 need nothing, 45 still lose something and 1 it can't tell. 120 of those ran in a
-  test outside the game, the other 422 are read from code; none has been seen in the game yet, so no page calls any of
-  them compatible. QA's checks are written (26 sets of mods, `ZeDUI/tools/qa/v12_run.ps1`; Build's 33 checks,
+  exercises, right-click menus, the main menu). Build's list, `ZeDUI/qa/v12_mods.csv` on that branch (f5f3fd37b, Dec 11,
+  now with the top 10 collections' Java mods), has 1,148 mods: 577 work as they are, 287 need nothing, 102 fixed, 73
+  still lose something and 109 it can't tell (80 can't be downloaded, 21 are gone from the Workshop). None has been
+  seen in the game yet, so no page calls any of them compatible. The 15 additions Hermit picked and the mod support
+  add 47 English lines to `UI.json` since a77492613 (`git diff a77492613..f5f3fd37b -- 42/media/lua/shared/Translate/EN`);
+  none of the 27 other languages has them yet. QA's checks are written (26 sets of mods, `ZeDUI/tools/qa/v12_run.ps1`; Build's 33 checks,
   `ZeDUI/qa/V12_CHECKS.md` on the branch). Hermit said yes the morning of Dec 11 and QA is running them [check].
 - One line per collection, Dec 11 (Hermit: "Count both, say which"): for each of the 25 biggest Build 42 collections, a
   line like "ZeD-GUI does the job of 3 mods in this collection and the main job of 20 more.", with both lists under it.
