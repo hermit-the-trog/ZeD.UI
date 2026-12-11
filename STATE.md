@@ -202,12 +202,13 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - 1.2's words (three corkboard choices, the change note and a page note) are drafted in the shared notes,
   `v12_words_draft_20261210.md`, for Hermit to pick from.
 - Translations, Dec 10: all 27 languages proofread against the English (one file each, plus `apply.py` in the shared notes,
-  `translations_20261210/`), with 70 new lines each. Build puts them in with 1.2. They are still machine drafts;
+  `translations_20261210/`), with 70 new lines each, in on `bridges-12`. They are still machine drafts;
   `native_checks/` lists what a native speaker should look at.
 - Punches 309 to 312 are on main since 1.1: hosting a game works again (309, Ache's report), the Host screen says when a
   server does not have ZeD-GUI on (310), Crafting no longer drops to a crawl with a big mod list (311) and QA's notes
   from the picture shoot (312). QA passed 310 to 312 with the frame cap off
-  (`ZeDUI/qa/regression/2026-12-10_punches_310_312.md`); they go out with 1.2.
+  (`ZeDUI/qa/regression/2026-12-10_punches_310_312.md`). Build has them ready to send to stable as 1.1.1, without the
+  new translations; it waits for Hermit's yes.
 - Workshop page fixes, Dec 10 (Hermit: "All of them"; list in the review artifact and the shared notes'
   `workshop_fixes_20261210.md`). Done and checked on Steam: the stable, Loadouts, Multi-Slot and Quick Loot page text
   (Casualties cover, five covers at 118 px, Testers wanted out, "Support comes in regular updates, one mod at a time.");

@@ -1,0 +1,571 @@
+{
+ "rows": {
+  "what": "marks and work on the lists",
+  "checks": "2, 21, 24",
+  "mods": [
+   "P4HasBeenRead",
+   "KnownAndCollected",
+   "SeedSeasonIndicator",
+   "ItemRarityUI",
+   "Obvious_Skill_Tapes",
+   "ItemCondition_KingEJ",
+   "CAExtendedCategories",
+   "SunshiCS",
+   "P4MySoCalledSnack"
+  ],
+  "folders": {
+   "P4HasBeenRead": "C:/steamcmd/steamapps/workshop/content/108600/2544353492/mods/P4HasBeenRead",
+   "KnownAndCollected": "C:/steamcmd/steamapps/workshop/content/108600/2881764317/mods/KnownAndCollected",
+   "SeedSeasonIndicator": "C:/steamcmd/steamapps/workshop/content/108600/3734639991/mods/SeedSeasonIndicator",
+   "ItemRarityUI": "C:/steamcmd/steamapps/workshop/content/108600/3662387304/mods/item-rarity-ui",
+   "Obvious_Skill_Tapes": "C:/steamcmd/steamapps/workshop/content/108600/3739168410/mods/Obvious_Skill_Tapes",
+   "ItemCondition_KingEJ": "C:/steamcmd/steamapps/workshop/content/108600/3641048285/mods/ItemCondition_KingEJ",
+   "CAExtendedCategories": "C:/steamcmd/steamapps/workshop/content/108600/3650035249/mods/CAExtendedCategories",
+   "SunshiCS": "C:/steamcmd/steamapps/workshop/content/108600/3682702613/mods/Sunshi_Cooler_System",
+   "P4MySoCalledSnack": "C:/steamcmd/steamapps/workshop/content/108600/2877535263/mods/P4MySoCalledSnack"
+  },
+  "missing": [],
+  "items": [
+   2544353492,
+   2881764317,
+   3734639991,
+   3662387304,
+   3739168410,
+   3641048285,
+   3650035249,
+   3682702613,
+   2877535263
+  ]
+ },
+ "storage": {
+  "what": "containers and dragging",
+  "checks": "1, 16, 21",
+  "mods": [
+   "REORDER_CONTAINERS",
+   "SmarterStorage",
+   "ProximityInventory",
+   "DragAndDrop",
+   "vac_mod_b42_utils"
+  ],
+  "folders": {
+   "REORDER_CONTAINERS": "C:/steamcmd/steamapps/workshop/content/108600/2901962885/mods/ReorderContainers",
+   "SmarterStorage": "C:/steamcmd/steamapps/workshop/content/108600/3290232938/mods/SmarterStorage",
+   "ProximityInventory": "C:/steamcmd/steamapps/workshop/content/108600/2847184718/mods/ProximityInventory",
+   "DragAndDrop": "C:/steamcmd/steamapps/workshop/content/108600/3828392514/mods/PlaceOnDrop",
+   "vac_mod_b42_utils": "C:/steamcmd/steamapps/workshop/content/108600/3557515648/mods/Vac Mod Utils"
+  },
+  "missing": [],
+  "items": [
+   2901962885,
+   3290232938,
+   2847184718,
+   3828392514,
+   3557515648
+  ]
+ },
+ "carts": {
+  "what": "containers mods add",
+  "checks": "1",
+  "mods": [
+   "Trucksmith",
+   "UnifiedCarts"
+  ],
+  "folders": {
+   "Trucksmith": "C:/steamcmd/steamapps/workshop/content/108600/3812497744/mods/Trucksmith",
+   "UnifiedCarts": "C:/steamcmd/steamapps/workshop/content/108600/3841311674/mods/UnifiedCarts"
+  },
+  "missing": [],
+  "items": [
+   3812497744,
+   3841311674
+  ]
+ },
+ "guns": {
+  "what": "guns on the lists and the cards",
+  "checks": "21",
+  "mods": [
+   "SWMG",
+   "GunsOfMarz",
+   "GoMExtensionGunsOfTien",
+   "GoMPMAG",
+   "VFExpansion1",
+   "SVRPClassicBows"
+  ],
+  "folders": {
+   "SWMG": "C:/steamcmd/steamapps/workshop/content/108600/3722064198/mods/Gunworks_gang_framework",
+   "GunsOfMarz": "C:/steamcmd/steamapps/workshop/content/108600/3722134990/mods/GunsOfMarz",
+   "GoMExtensionGunsOfTien": "C:/steamcmd/steamapps/workshop/content/108600/3820183693/mods/GoMExtensionGunsOfTien",
+   "GoMPMAG": "C:/steamcmd/steamapps/workshop/content/108600/3847371025/mods/GoMPMAG",
+   "VFExpansion1": "C:/steamcmd/steamapps/workshop/content/108600/3761077099/mods/VFE",
+   "SVRPClassicBows": "C:/steamcmd/steamapps/workshop/content/108600/3776949545/mods/[SVRP] ClassicBows"
+  },
+  "missing": [],
+  "items": [
+   3820183693,
+   3847371025,
+   3761077099,
+   3776949545
+  ]
+ },
+ "cards": {
+  "what": "the item card's lines",
+  "checks": "",
+  "mods": [
+   "BurdSurvivalJournals",
+   "STA_BetterHutches",
+   "MoodleFramework",
+   "StarlitLibrary",
+   "TrueSmoking",
+   "EURY_CLOTHINGINFO",
+   "ChainsawB42",
+   "shu307.showfoodstats",
+   "KnoxPacks",
+   "CrosswordPuzzles",
+   "JunkWax",
+   "thisIsMe-Traits"
+  ],
+  "folders": {
+   "BurdSurvivalJournals": "C:/steamcmd/steamapps/workshop/content/108600/3639628777/mods/BurdSurvivalJournals",
+   "STA_BetterHutches": "C:/steamcmd/steamapps/workshop/content/108600/3721829036/mods/STA_BetterHutches",
+   "MoodleFramework": "C:/steamcmd/steamapps/workshop/content/108600/3396446795/mods/MoodleFramework",
+   "StarlitLibrary": "C:/steamcmd/steamapps/workshop/content/108600/3378285185/mods/StarlitLibrary",
+   "TrueSmoking": "C:/steamcmd/steamapps/workshop/content/108600/3423984426/mods/TrueSmoking",
+   "EURY_CLOTHINGINFO": "C:/steamcmd/steamapps/workshop/content/108600/3604080281/mods/BetterClothingInfo",
+   "ChainsawB42": "C:/steamcmd/steamapps/workshop/content/108600/3692027888/mods/ChainsawB42",
+   "shu307.showfoodstats": "C:/steamcmd/steamapps/workshop/content/108600/3080644670/mods/ShowFoodStats",
+   "KnoxPacks": "C:/steamcmd/steamapps/workshop/content/108600/3822813865/mods/KnoxPacks",
+   "CrosswordPuzzles": "C:/steamcmd/steamapps/workshop/content/108600/3819509915/mods/CrosswordPuzzles",
+   "JunkWax": "C:/steamcmd/steamapps/workshop/content/108600/3800202984/mods/JunkWax",
+   "thisIsMe-Traits": "C:/steamcmd/steamapps/workshop/content/108600/3806020504/mods/thisIsMe-Traits"
+  },
+  "missing": [],
+  "items": [
+   3639628777,
+   3721829036,
+   3423984426,
+   3604080281,
+   3692027888,
+   3080644670,
+   3822813865,
+   3819509915,
+   3800202984,
+   3806020504
+  ]
+ },
+ "map": {
+  "what": "the Map card",
+  "checks": "20",
+  "mods": [
+   "ChuckleberryFinnAlertSystem",
+   "errorMagnifier",
+   "MGRS_FMCCYAYFGLE",
+   "ReactiveSE",
+   "BetterWorldMap",
+   "ForestWildlifeDensity",
+   "DeadMansDossier",
+   "Compass_Direction_Indicator",
+   "DerpyAutodrive",
+   "PZShareMapNotes",
+   "Tuna_GPS",
+   "QuestSystem",
+   "animalmapping"
+  ],
+  "folders": {
+   "ChuckleberryFinnAlertSystem": "C:/steamcmd/steamapps/workshop/content/108600/3077900375/mods/chuckleberryModdingAlertSystem",
+   "errorMagnifier": "C:/steamcmd/steamapps/workshop/content/108600/2896041179/mods/errorMagnifier",
+   "MGRS_FMCCYAYFGLE": "C:/steamcmd/steamapps/workshop/content/108600/2928660831/mods/MGRS",
+   "ReactiveSE": "C:/steamcmd/steamapps/workshop/content/108600/3656190498/mods/ReactiveSE",
+   "BetterWorldMap": "C:/steamcmd/steamapps/workshop/content/108600/3794379457/mods/BetterWorldMap",
+   "ForestWildlifeDensity": "C:/steamcmd/steamapps/workshop/content/108600/3799499804/mods/ForestWildlifeDensity",
+   "DeadMansDossier": "C:/steamcmd/steamapps/workshop/content/108600/3675740871/mods/DeadMansDossier",
+   "Compass_Direction_Indicator": "C:/steamcmd/steamapps/workshop/content/108600/3787835610/mods/Compass_Direction_Indicator",
+   "DerpyAutodrive": "C:/steamcmd/steamapps/workshop/content/108600/3775160975/mods/DerpyAutodrive",
+   "PZShareMapNotes": "C:/steamcmd/steamapps/workshop/content/108600/3676995511/mods/PZShareMapNotes",
+   "Tuna_GPS": "C:/steamcmd/steamapps/workshop/content/108600/3794687247/mods/Tuna_GPS",
+   "QuestSystem": "C:/steamcmd/steamapps/workshop/content/108600/3794041246/mods/Quest RPG",
+   "animalmapping": "C:/steamcmd/steamapps/workshop/content/108600/3409035433/mods/animalmapping"
+  },
+  "missing": [],
+  "items": [
+   2928660831,
+   3656190498,
+   3794379457,
+   3799499804,
+   3675740871,
+   3787835610,
+   3775160975,
+   3676995511,
+   3794687247,
+   3794041246,
+   3409035433
+  ]
+ },
+ "dash": {
+  "what": "the belt and the dash",
+  "checks": "15, 23, 25",
+  "mods": [
+   "BB_CommonSense",
+   "ConditionOnDash",
+   "NepHighBeams",
+   "WayMoreCars",
+   "MinimalHotbar"
+  ],
+  "folders": {
+   "BB_CommonSense": "C:/steamcmd/steamapps/workshop/content/108600/2875848298/mods/CommonSense",
+   "ConditionOnDash": "C:/steamcmd/steamapps/workshop/content/108600/3306168142/mods/ConditionOnDash",
+   "NepHighBeams": "C:/steamcmd/steamapps/workshop/content/108600/3438126404/mods/Nep High Beams",
+   "WayMoreCars": "C:/steamcmd/steamapps/workshop/content/108600/3520758551/mods/More Car Features + Spawn Zones Expansion",
+   "MinimalHotbar": "C:/steamcmd/steamapps/workshop/content/108600/3688576740/mods/MinimalHotbar"
+  },
+  "missing": [],
+  "items": [
+   2875848298,
+   3306168142,
+   3438126404,
+   3520758551,
+   3688576740
+  ]
+ },
+ "dashes": {
+  "what": "a whole dashboard of a mod's",
+  "checks": "3",
+  "mods": [
+   "RetroDashboard"
+  ],
+  "folders": {
+   "RetroDashboard": "C:/steamcmd/steamapps/workshop/content/108600/3739256322/mods/RetroDashboard"
+  },
+  "missing": [],
+  "items": [
+   3739256322
+  ]
+ },
+ "dashes2": {
+  "what": "another",
+  "checks": "3",
+  "mods": [
+   "RetroDashboardDigital"
+  ],
+  "folders": {
+   "RetroDashboardDigital": "C:/steamcmd/steamapps/workshop/content/108600/3743082626/mods/RetroDashboardDigital"
+  },
+  "missing": [],
+  "items": [
+   3743082626
+  ]
+ },
+ "dashes3": {
+  "what": "another",
+  "checks": "3",
+  "mods": [
+   "RealisticDash"
+  ],
+  "folders": {
+   "RealisticDash": "C:/steamcmd/steamapps/workshop/content/108600/3635591071/mods/RealisticDashboardAndGauges"
+  },
+  "missing": [],
+  "items": [
+   3635591071
+  ]
+ },
+ "stations": {
+  "what": "windows of a mod's own",
+  "checks": "22, 28",
+  "mods": [
+   "Tuna_GunRacks",
+   "Tuna_EquipmentRacks",
+   "NeatUI_Framework",
+   "ShelterHold_Beehive",
+   "ComputerModkum",
+   "PK42Psychopath",
+   "ButcheringAnimalsPlus",
+   "FunctionalGutters"
+  ],
+  "folders": {
+   "Tuna_GunRacks": "C:/steamcmd/steamapps/workshop/content/108600/3784677588/mods/Tuna_GunRacks",
+   "Tuna_EquipmentRacks": "C:/steamcmd/steamapps/workshop/content/108600/3793403177/mods/Tuna_EquipmentRacks",
+   "NeatUI_Framework": "C:/steamcmd/steamapps/workshop/content/108600/3508537032/mods/NeatUI_Framework",
+   "ShelterHold_Beehive": "C:/steamcmd/steamapps/workshop/content/108600/3596827035/mods/ShelterHold_Beehive",
+   "ComputerModkum": "C:/steamcmd/steamapps/workshop/content/108600/3725497089/mods/ComputerMod",
+   "PK42Psychopath": "C:/steamcmd/steamapps/workshop/content/108600/3736555309/mods/PsychoKiller42",
+   "ButcheringAnimalsPlus": "C:/steamcmd/steamapps/workshop/content/108600/3432399223/mods/ButcheringAnimalPlus",
+   "FunctionalGutters": "C:/steamcmd/steamapps/workshop/content/108600/3439305933/mods/FunctionalGutters"
+  },
+  "missing": [],
+  "items": [
+   3784677588,
+   3793403177,
+   3596827035,
+   3725497089,
+   3736555309,
+   3432399223,
+   3439305933
+  ]
+ },
+ "body": {
+  "what": "health, moodles and exercise",
+  "checks": "24, 28, 29",
+  "mods": [
+   "TheOnlyCure",
+   "P4MedicalMeister",
+   "AutoAllBETA",
+   "AutoExercisePlus"
+  ],
+  "folders": {
+   "TheOnlyCure": "C:/steamcmd/steamapps/workshop/content/108600/3580276809/mods/The-Only-Cure",
+   "P4MedicalMeister": "C:/steamcmd/steamapps/workshop/content/108600/3173649443/mods/P4MedicalMeister",
+   "AutoAllBETA": "C:/steamcmd/steamapps/workshop/content/108600/3781941980/mods/AutoAllBETA",
+   "AutoExercisePlus": "C:/steamcmd/steamapps/workshop/content/108600/3768745256/mods/AutoExercisePlus"
+  },
+  "missing": [],
+  "items": [
+   3580276809,
+   3173649443,
+   3781941980,
+   3768745256
+  ]
+ },
+ "exercise": {
+  "what": "another exercise mod",
+  "checks": "",
+  "mods": [
+   "TwisTonFireExercises",
+   "twistexercisesplus"
+  ],
+  "folders": {
+   "TwisTonFireExercises": "C:/steamcmd/steamapps/workshop/content/108600/3790614739/mods/TwisTonFire - Exercises",
+   "twistexercisesplus": "C:/steamcmd/steamapps/workshop/content/108600/3790614739/mods/TwisTonFire - Exercises Plus"
+  },
+  "missing": [],
+  "items": [
+   3790614739
+  ]
+ },
+ "moodles": {
+  "what": "Plain Moodles",
+  "checks": "8",
+  "mods": [
+   "PlainMoodles_by_Slobodskoy",
+   "CompanionDogs"
+  ],
+  "folders": {
+   "PlainMoodles_by_Slobodskoy": "C:/steamcmd/steamapps/workshop/content/108600/3772979228/mods/PlainMoodles",
+   "CompanionDogs": "C:/steamcmd/steamapps/workshop/content/108600/3740052292/mods/CompanionDogs"
+  },
+  "missing": [],
+  "items": [
+   3772979228,
+   3740052292
+  ]
+ },
+ "hud": {
+  "what": "another mod's HUD",
+  "checks": "15",
+  "mods": [
+   "DayZ_HUD"
+  ],
+  "folders": {
+   "DayZ_HUD": "C:/steamcmd/steamapps/workshop/content/108600/3818297469/mods/DayZ Vitals"
+  },
+  "missing": [],
+  "items": [
+   3818297469
+  ]
+ },
+ "craft": {
+  "what": "crafting and building",
+  "checks": "5, 26, 27",
+  "mods": [
+   "UsefulPallets",
+   "BreakBigRocks",
+   "NeatUI_Framework",
+   "TheShortcut",
+   "twisttool",
+   "WhatCanICraft",
+   "Buildable_Roofs_Garage_Doors"
+  ],
+  "folders": {
+   "UsefulPallets": "C:/steamcmd/steamapps/workshop/content/108600/3813053718/mods/UsefulPallets",
+   "BreakBigRocks": "C:/steamcmd/steamapps/workshop/content/108600/3538602374/mods/DestroyBoulder",
+   "NeatUI_Framework": "C:/steamcmd/steamapps/workshop/content/108600/3508537032/mods/NeatUI_Framework",
+   "TheShortcut": "C:/steamcmd/steamapps/workshop/content/108600/3470659758/mods/TheShortcut",
+   "twisttool": "C:/steamcmd/steamapps/workshop/content/108600/3715296334/mods/TwisTonFire - Tool Priority",
+   "WhatCanICraft": "C:/steamcmd/steamapps/workshop/content/108600/3390169945/mods/WhatCanICraft",
+   "Buildable_Roofs_Garage_Doors": "C:/steamcmd/steamapps/workshop/content/108600/3805628478/mods/Buildable_Roofs_Garage_Doors"
+  },
+  "missing": [],
+  "items": [
+   3813053718,
+   3538602374,
+   3470659758,
+   3715296334,
+   3390169945,
+   3805628478
+  ]
+ },
+ "practice": {
+  "what": "Practice Crafting Skills",
+  "checks": "5",
+  "mods": [
+   "CraftingSkillsPractice"
+  ],
+  "folders": {
+   "CraftingSkillsPractice": "C:/steamcmd/steamapps/workshop/content/108600/3765795716/mods/CraftingSkillsPractice"
+  },
+  "missing": [],
+  "items": [
+   3765795716
+  ]
+ },
+ "menus": {
+  "what": "the right-click menu",
+  "checks": "7, 24",
+  "mods": [
+   "P4PickingMeister",
+   "ContextMenuCleanup"
+  ],
+  "folders": {
+   "P4PickingMeister": "C:/steamcmd/steamapps/workshop/content/108600/3422220305/mods/P4PickingMeister",
+   "ContextMenuCleanup": "C:/steamcmd/steamapps/workshop/content/108600/3780688809/mods/ContextMenuCleanup"
+  },
+  "missing": [],
+  "items": [
+   3422220305,
+   3780688809
+  ]
+ },
+ "words": {
+  "what": "texts of traits, occupations and skills",
+  "checks": "29",
+  "mods": [
+   "DetailedDescriptionsForOccupationsAndTraits",
+   "N&CsNarcotics",
+   "DefinitiveDescriptions"
+  ],
+  "folders": {
+   "DetailedDescriptionsForOccupationsAndTraits": "C:/steamcmd/steamapps/workshop/content/108600/3387957272/mods/Detailed Descriptions for Occupations and Traits",
+   "N&CsNarcotics": "C:/steamcmd/steamapps/workshop/content/108600/3404956403/mods/N&C's Narcotics",
+   "DefinitiveDescriptions": "C:/steamcmd/steamapps/workshop/content/108600/3802917504/mods/DefinitiveDescriptions"
+  },
+  "missing": [],
+  "items": [
+   3387957272,
+   3404956403,
+   3802917504
+  ]
+ },
+ "words2": {
+  "what": "another of them",
+  "checks": "",
+  "mods": [
+   "MoreDescriptionForTraits4213"
+  ],
+  "folders": {
+   "MoreDescriptionForTraits4213": "C:/steamcmd/steamapps/workshop/content/108600/3623919908/mods/MoreDescriptionForTraits4213"
+  },
+  "missing": [],
+  "items": [
+   3623919908
+  ]
+ },
+ "horse": {
+  "what": "horses",
+  "checks": "11, 24",
+  "mods": [
+   "Horse",
+   "HorseUtilityAddon"
+  ],
+  "folders": {
+   "Horse": "C:/steamcmd/steamapps/workshop/content/108600/3661336777/mods/HorseMod",
+   "HorseUtilityAddon": "C:/steamcmd/steamapps/workshop/content/108600/3784003967/mods/HorseUtilityAddon"
+  },
+  "missing": [],
+  "items": [
+   3784003967
+  ]
+ },
+ "wear": {
+  "what": "clothes and tools",
+  "checks": "6, 28",
+  "mods": [
+   "ChuckleberryFinnAlertSystem",
+   "errorMagnifier",
+   "InteractiveTailoring",
+   "AllInOne",
+   "P4Decoholic",
+   "REORDER_THE_HOTBAR"
+  ],
+  "folders": {
+   "ChuckleberryFinnAlertSystem": "C:/steamcmd/steamapps/workshop/content/108600/3077900375/mods/chuckleberryModdingAlertSystem",
+   "errorMagnifier": "C:/steamcmd/steamapps/workshop/content/108600/2896041179/mods/errorMagnifier",
+   "InteractiveTailoring": "C:/steamcmd/steamapps/workshop/content/108600/3522680786/mods/InteractiveTailoring",
+   "AllInOne": "C:/steamcmd/steamapps/workshop/content/108600/3589758717/mods/AllinOne",
+   "P4Decoholic": "C:/steamcmd/steamapps/workshop/content/108600/3197857648/mods/P4Decoholic",
+   "REORDER_THE_HOTBAR": "C:/steamcmd/steamapps/workshop/content/108600/2903771337/mods/ReorderTheHotbar"
+  },
+  "missing": [],
+  "items": [
+   3522680786,
+   3589758717,
+   3197857648,
+   2903771337
+  ]
+ },
+ "power": {
+  "what": "generators, stoves and cars",
+  "checks": "4, 10, 11, 12",
+  "mods": [
+   "BetterGeneratorInfo",
+   "AutomaticStoveShutoff",
+   "better-auto-mechanics",
+   "ImprovedFarmingInfoWindow"
+  ],
+  "folders": {
+   "BetterGeneratorInfo": "C:/steamcmd/steamapps/workshop/content/108600/3576056135/mods/Better Generator Info",
+   "AutomaticStoveShutoff": "C:/steamcmd/steamapps/workshop/content/108600/3526968739/mods/Automatic Stove Shutoff",
+   "better-auto-mechanics": "C:/steamcmd/steamapps/workshop/content/108600/3635856965/mods/better-auto-mechanics",
+   "ImprovedFarmingInfoWindow": "C:/steamcmd/steamapps/workshop/content/108600/3470852353/mods/Improved Farming Info Window"
+  },
+  "missing": [],
+  "items": [
+   3576056135,
+   3526968739,
+   3635856965,
+   3470852353
+  ]
+ },
+ "media": {
+  "what": "radio, weather and TVs",
+  "checks": "13",
+  "mods": [
+   "TrueMusicRadio42",
+   "UnseasonalWeather",
+   "Tuna_MultiVHS"
+  ],
+  "folders": {
+   "TrueMusicRadio42": "C:/steamcmd/steamapps/workshop/content/108600/3631572046/mods/TrueMusicRadio",
+   "UnseasonalWeather": "C:/steamcmd/steamapps/workshop/content/108600/3582891045/mods/Unseasonal Weather",
+   "Tuna_MultiVHS": "C:/steamcmd/steamapps/workshop/content/108600/3776747895/mods/Tuna_MultiVHS"
+  },
+  "missing": [],
+  "items": [
+   3631572046,
+   3582891045,
+   3776747895
+  ]
+ },
+ "bind": {
+  "what": "Bag and Bind",
+  "checks": "",
+  "mods": [
+   "BagAndBind"
+  ],
+  "folders": {
+   "BagAndBind": "C:/steamcmd/steamapps/workshop/content/108600/3825634153/mods/BagAndBind"
+  },
+  "missing": [],
+  "items": [
+   3825634153
+  ]
+ }
+}

@@ -48,11 +48,11 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections. The code is on `bridges-12` (worktree `Zomboid/wt/v12`); QA tests it in the game, the fixed mods first
-  (`ZeDUI/qa/v12_mods.csv` there). Still to do before it goes up: QA's pass, the translations (shared notes,
+  (`ZeDUI/qa/v12_mods.csv` there). Still to do before it goes up: QA's pass, the last translations (shared notes,
   `translations_20261210/apply.py`), Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
   new section (`addon_guide_audit_20261210.md`, B4), and Casualties Undead's next version before it or with it.
-- Waiting on Hermit: approve the Steam window at the computer so the 32 pictures can go up; the 1.2 words; the go
-  for Casualties Undead's next version; whether two rude lines in the Chinese About page stay.
+- Waiting on Hermit: the go for 1.1.1 (punches 309 to 312, ready); a yes to QA's in-game checks for 1.2; approve the
+  Steam window at the computer so the 32 pictures can go up; the 1.2 words; the go for Casualties Undead 0.4; whether two rude lines in the Chinese About page stay.
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).
