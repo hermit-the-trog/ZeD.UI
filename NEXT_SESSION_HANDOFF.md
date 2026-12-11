@@ -51,7 +51,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   (`ZeDUI/qa/v12_mods.csv` there). Still to do before it goes up: QA's pass, Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
   new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
 - Waiting on Hermit: the go for 1.1.1 (punches 309 to 312, ready); a yes to QA's in-game checks for 1.2; approve the
-  Steam window at the computer so the 32 pictures can go up; the 1.2 words; whether two rude lines in the Chinese About page stay.
+  Steam window at the computer so the 32 pictures can go up; the 1.2 words. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).
