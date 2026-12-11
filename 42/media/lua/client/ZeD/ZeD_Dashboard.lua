@@ -2690,6 +2690,17 @@ function D.canHeater(character)
     if inst.playerNum ~= character:getPlayerNum() then return false end
     return _safe(function() return vehicle:getPartById("Heater") ~= nil end, false)
 end
+-- The game's rule for turning the heater on, from its window's own function, so a mod's rule counts too (Autotsar
+-- Trailers: a trailer home's motor): updateButtons, on a stand-in, says whether the Turn on button is live.
+local function heaterAllowed(v, character)
+    if _safe(function() return v:isEngineRunning() or v:isKeysInIgnition() end, false) then return true end
+    if not (ISVehicleACUI and ISVehicleACUI.updateButtons) then return false end
+    local on = false
+    local none = function() end
+    local ok = { setEnable = function(_, e) on = e end, setTooltip = none, setTitle = none }
+    pcall(ISVehicleACUI.updateButtons, { vehicle = v, character = character, heater = v:getPartById("Heater"), ok = ok })
+    return on == true
+end
 function D.heater(character)
     if not D.canHeater(character) then return false end
     local inst = D._instances[character:getPlayerNum()] or D._instance
@@ -2698,7 +2709,7 @@ function D.heater(character)
     local st = _state(v, character)
     if st.heaterOn then
         _sendHeater(character, v, false, st.heaterTemp)
-    elseif _safe(function() return v:isEngineRunning() or v:isKeysInIgnition() end, false) then
+    elseif heaterAllowed(v, character) then
         _sendHeater(character, v, true, st.heaterTemp)
     elseif HaloTextHelper and HaloTextHelper.addBadText then
         pcall(HaloTextHelper.addBadText, character, getText("UI_Vehicle_HeaterNeedKey"))

@@ -1014,6 +1014,7 @@ local function ensureAvatar(s, panel, a)
             av:setAnimSetName(a:GetAnimSetName())
             av:setCharacter(a)
             av:setDirection(IsoDirections.S)
+            if ZeD.animalFigure then ZeD.animalFigure(av, a) end   -- (ModSupport/Horse.lua)
         end)
         av._zedAnimal = a
     end

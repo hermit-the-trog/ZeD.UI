@@ -54,6 +54,7 @@
 
 require "ZeD/Molecules"
 require "ZeD/CookClock"
+require "ZeD/ZeD_CardWindows"   -- (what mods add to the game windows the cards stand in for)
 
 ZeD = ZeD or {}
 ZeD.ObjectCards = ZeD.ObjectCards or {}
@@ -990,6 +991,8 @@ function ZeD_ObjectCard:setEntry(entry)
         local ok, err = pcall(old.def.onClose, old.t, self)
         if not ok then print("[ZeD] ObjectCards: onClose failed: " .. tostring(err)) end
     end
+    local CW = ZeD.CardWindows
+    if CW and old ~= entry then CW.close(self) end
     self.entry = entry
     self._confirm = nil
     self._pendingFocus = nil
@@ -1574,6 +1577,8 @@ function ZeD_ObjectCard:prerender()
     fm.win, fm.zone = win, "worldItemCard"
     self:updateHover()
     local def, t = e.def, e.t
+    local CW = ZeD.CardWindows
+    if CW then CW.frame(self, def, t, player) end
     -- (QA FA4, Nov 26 2026) the card now shows another object than the one the question asked about: the question
     -- goes without acting
     if self._confirm and self._confirm.key ~= (t and t.key) then
@@ -1669,7 +1674,9 @@ function ZeD_ObjectCard:prerender()
         ZeD.logOnce("ObjectCards body " .. tostring(def.id), bodyH)
         bodyH = 0
     end
-    self._bodyH = (bodyH or 0) + T.px(18)
+    bodyH = bodyH or 0
+    if CW then bodyH = bodyH + CW.draw(self, pad, viewY + T.px(8) - off + bodyH, bw - pad * 2, T, UI) end
+    self._bodyH = bodyH + T.px(18)
     self:clearStencilRect()
     if needs then scroll:draw(self) end
 
