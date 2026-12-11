@@ -45,12 +45,22 @@ local function shot(name) pcall(function() RT.core:TakeFullScreenshot("v12_" .. 
 
 local function leg(label, name, open)
     Q.step(2, open)
-    Q.waitMs(2000)
-    Q.step(1, function() M.n, M.sum, M.worst, M.over, M.last, M.on = 0, 0, 0, 0, nil, true end)
-    Q.waitMs(2500)
+    -- twice: as with the mouse (the controller's stops may wait, ZEDQA_FRESH_STOPS nil), then with them rebuilt every
+    -- frame, as the prelude keeps them (Build's ask, Dec 10 2026; the second is what earlier tab numbers measured)
+    for k = 1, 2 do
+        Q.step(2, function() ZEDQA_FRESH_STOPS = (k == 2) or nil end)
+        Q.waitMs(k == 1 and 2000 or 600)
+        Q.step(1, function() M.n, M.sum, M.worst, M.over, M.last, M.on = 0, 0, 0, 0, nil, true end)
+        Q.waitMs(2500)
+        Q.step(1, function()
+            M.on = false
+            if M.n > 0 then
+                Q.say(string.format("FPS %s, %s: %d, worst %d ms, %d over 50", label, k == 1 and "mouse" or "stops rebuilt",
+                    math.floor(M.n * 1000 / math.max(1, M.sum)), M.worst, M.over))
+            end
+        end)
+    end
     Q.step(1, function()
-        M.on = false
-        if M.n > 0 then Q.say(string.format("FPS %s: %d, worst %d ms, %d over 50", label, math.floor(M.n * 1000 / math.max(1, M.sum)), M.worst, M.over)) end
         errs(label)
         RT.bounds(Q, label)
         shot(name)
@@ -165,6 +175,7 @@ end)
 Q.mark()
 Q.step(2, function()
     Events.OnRenderTick.Remove(frame)
+    ZEDQA_FRESH_STOPS = true
     RT.charTab("loot"); RT.worldTab("loot")
     errs("the end")
 end)

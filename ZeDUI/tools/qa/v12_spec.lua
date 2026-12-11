@@ -29,7 +29,7 @@ local function recipes()
     pcall(function() n = #RT.ww()._craftCache.recipes end)
     return n
 end
-Q.step(2, function() RT.core:setFramerate(1); RT.pairOpen(); RT.charTab("loot"); RT.worldTab("loot") end)
+Q.step(2, function() ZEDQA_FRESH_STOPS = nil; RT.core:setFramerate(1); RT.pairOpen(); RT.charTab("loot"); RT.worldTab("loot") end)
 
 if V.set == "none" then
     Q.step(10, function() RT.worldTab("craft") end)
@@ -106,6 +106,7 @@ end
 Q.mark()
 Q.step(2, function()
     Events.OnRenderTick.Remove(frame)
+    ZEDQA_FRESH_STOPS = true
     RT.worldTab("loot")
 end)
 Q.start()
