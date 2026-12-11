@@ -14,6 +14,8 @@
 --   * A picture, a name or a lock a mod put on the game's button shows on
 --     ZeD's (a color: a small square of it). What a mod put there is told from the game's own by keeping what
 --     the game asked for as each button is made (install, below).
+--   * A container a mod takes off the loot page after the game made its
+--     button is left off the World strip too (the floor stays).
 --   * A container a mod put a button for shows as one more on ZeD's
 --     (ExtraContainers.lua): a trailer's parts, a cart, a longer reach.
 --   * The order a mod keeps the bags' buttons in is the Character strip's, and
@@ -220,8 +222,28 @@ local function showSquares()
     ZeD.StripDecorators.add("world", "PageButtons", square)
 end
 
+-- Containers a mod took off the game's loot page after the game made their buttons (an aircraft he may not open, a
+-- train car's inner stores, a weapon stand's slots): left off ZeD's World strip as well. The floor stays, and so does
+-- one the mod shut first (a sealed vending machine: shown locked, below).
+local function takenOff(page, list)
+    local made = page and page._zedMade
+    if not made or #made == 0 or not page.backpacks then return end
+    local on = {}
+    for _, b in ipairs(page.backpacks) do if b.inventory then on[b.inventory] = true end end
+    local off = nil
+    for _, b in ipairs(made) do
+        if b.inventory and b.onclick ~= nil and not on[b.inventory] then off = off or {}; off[b.inventory] = true end
+    end
+    if not off then return end
+    for i = #list, 1, -1 do
+        local e = list[i]
+        if off[e.inventory] and not e.isFloor and not e.isMain then table.remove(list, i) end
+    end
+end
+
 local function read(side, playerObj, list)
     if side == "world" then
+        takenOff(pageOf(side, playerObj:getPlayerNum()), list)
         for _, n in ipairs(namesOn()) do
             for _, e in ipairs(list) do
                 local o = e.sourceType == "object" and e.inventory:getParent()
