@@ -155,7 +155,7 @@ end
 
 local function onTexture(_, tex, x, y, a1, a2, a3, a4, a5, a6)
     if not A or A.row or tex == nil then return end
-    local o = rowAt(y)
+    local o = type(y) == "number" and rowAt(y + 4) or nil   -- (a picture may stand a little over its row's top)
     if not o then return end
     for _, t in ipairs(o.tex) do if t == tex then return end end
     o.tex[#o.tex + 1] = tex

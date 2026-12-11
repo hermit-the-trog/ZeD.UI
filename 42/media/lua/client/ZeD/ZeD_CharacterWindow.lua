@@ -1554,6 +1554,7 @@ local function _gpReorderCharContainer(win, containerIdx, dir)
         end
         Focus.setRingZoneElements(win, "charContainerStrip", newEls, newIdx)
     end
+    ZeD.PageButtons.keepOrder("char", win, containerIdx)
 end
 
 -- A on a container goes on to its first item once its rows have drawn
@@ -4154,7 +4155,12 @@ local function drawContainerStrip(self, win, content)
     -- Build display order
     local containers = win._containers
     local order = win._containerOrder
-    if not order or #order ~= #containers then
+    -- (a mod that keeps the bags' order: read when the list was, PageButtons.lua)
+    local kept = win._containerTimer == 0 and not win._stripDrag and ZeD.PageButtons.orderOf("char", win._playerObj, containers)
+    if kept then
+        order = kept
+        win._containerOrder = order
+    elseif not order or #order ~= #containers then
         order = {}
         for i = 1, #containers do order[i] = i end
         win._containerOrder = order
@@ -6643,6 +6649,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
                         if dstOrderIdx > srcOrderIdx then dstOrderIdx = dstOrderIdx - 1 end
                         table.insert(order, dstOrderIdx, val)
                         win._containerSortByWT = false
+                        ZeD.PageButtons.keepOrder("char", win, srcCI)
                     end
                 end
             else

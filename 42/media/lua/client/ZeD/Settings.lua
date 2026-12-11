@@ -286,21 +286,24 @@ function ZeD.Settings.nearbyLootList()
     local ok, v = pcall(function() return o and o:getValue() end)
     return ok and v == 2
 end
+--- The key's press: the other of the two (Proximity Inventory's key as well: ModSupport/ProximityInventory.lua).
+function ZeD.Settings.flipNearbyLoot()
+    local S = ZeD.Settings
+    if S.lite and S.lite() then return end   -- (Lite has no one list)
+    local pl = getSpecificPlayer and getSpecificPlayer(0)
+    if not pl then return end
+    local on = not S.nearbyLootList()
+    S.setNearbyLoot(on)
+    -- (said over his head, as the game says a switch it flips; the World window, if open, shows it too)
+    if HaloTextHelper and HaloTextHelper.addText then
+        pcall(HaloTextHelper.addText, pl, ZeD.tr("UI_ZeD_Settings_NearbyLoot") .. ": " .. ZeD.tr(on and "UI_ZeD_Settings_NearbyList" or "UI_ZeD_Settings_NearbyCols"))
+    end
+end
 if Events and Events.OnKeyPressed then
     Events.OnKeyPressed.Add(function(key)
         local ok, k = pcall(function() return nearbyKey:getValue() end)
         k = ok and tonumber(k) or 0
-        if k == 0 or key ~= k then return end
-        local S = ZeD.Settings
-        if S.lite and S.lite() then return end   -- (Lite has no one list)
-        local pl = getSpecificPlayer and getSpecificPlayer(0)
-        if not pl then return end
-        local on = not S.nearbyLootList()
-        S.setNearbyLoot(on)
-        -- (said over his head, as the game says a switch it flips; the World window, if open, shows it too)
-        if HaloTextHelper and HaloTextHelper.addText then
-            pcall(HaloTextHelper.addText, pl, ZeD.tr("UI_ZeD_Settings_NearbyLoot") .. ": " .. ZeD.tr(on and "UI_ZeD_Settings_NearbyList" or "UI_ZeD_Settings_NearbyCols"))
-        end
+        if k ~= 0 and key == k then ZeD.Settings.flipNearbyLoot() end
     end)
 end
 -- The right-click menu: the strip of icons, or a list of words (ZeD_ContextList).

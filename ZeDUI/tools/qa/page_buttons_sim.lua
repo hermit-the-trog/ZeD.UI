@@ -14,6 +14,7 @@
 --  10  the Character strip's X and its prompt; the World window's Z menu row, only when a mod added to the menu
 --  13  a container a mod put a button for (in the game's event or after the refresh) is one more on ZeD's strip, and
 --      which are not: the game's own, a shut or locked one, a made-up list, one from before he moved
+--  14  a color a mod paints a button; the order a mod keeps the bags in
 --  11  the windows' own code calls all of it, and a container a mod locks does not stay on show
 -- Run: lua.exe ZeDUI/tools/qa/page_buttons_sim.lua (from the repo root)
 
@@ -459,6 +460,81 @@ do
     refresh("world"); l = PB.dress("world", po, ZeD.ExtraContainers.merge("world", po, list()))
     ok(#l == 4, "13: no mod: the window's own list")
     triggerEvent = nil
+end
+
+-- 14. the color a mod paints a button (Smarter Storage's way): a small square on ZeD's; the game's own black and gray
+--     none. And the order a mod keeps the bags in (Reorder Containers' way): read, and a move on ZeD's strip kept by it
+do
+    newGame(); scene()
+    local old = ISInventoryPage.addContainerButton
+    function ISInventoryPage:addContainerButton(c, ...)
+        local b = old(self, c, ...)
+        b.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
+        if c == crate then b.backgroundColor = { r = 0.4, g = 0, b = 0, a = 1 } end
+        if c == fridge then b.backgroundColor = { r = 0.7, g = 0.7, b = 0.7, a = 1 } end
+        return b
+    end
+    PB = load()
+    assert(loadstring(slurp("42/media/lua/client/ZeD/StripDecorators.lua")))()
+    local dots = {}
+    ZeD.Atoms = { drawStatusDot = function(_, x, y, c) dots[#dots + 1] = c end }
+    local l = dressed()
+    for _, e in ipairs(l) do ZeD.StripDecorators.run({}, {}, "world", e, 0, 0, 30, 30) end
+    ok(#dots == 1 and dots[1].r == 0.8 and dots[1].g == 0, "14: one square, the crate's, bright enough to see")
+    pages.world.blinkContainer = true
+    ok(dressed()[1].modColor == nil, "14: not the tutorial's own blink")
+
+    -- bags: the main inventory, three bags; saved = the mod's order, kept by name
+    local main, b1, b2, b3 = inv("none"), inv("b1"), inv("b2"), inv("b3")
+    local saved, sent = {}, 0
+    local function chars()
+        return { { inventory = main, isMain = true }, { inventory = b1, name = "1" }, { inventory = b2, name = "2" }, { inventory = b3, name = "3" } }
+    end
+    pages.char.buttonSize = 32
+    pages.char.asks = { { main, nil, "" }, { b1, nil, "" }, { b2, nil, "" }, { b3, nil, "" } }
+    local mk = ISInventoryPage.addContainerButton
+    function ISInventoryPage:addContainerButton(c, ...)
+        local b = mk(self, c, ...)
+        local page = self
+        b.y = (#self.backpacks - 1) * 32
+        b.getY, b.setY = function(s) return s.y end, function(s, v) s.y = v end
+        b.onMouseUp = function(s)
+            if not s.draggingToReorder or math.abs(s.y - s.reorderStartY) <= 32 then return end
+            s.draggingToReorder = false
+            sent = sent + 1
+            for _, o in ipairs(page.backpacks) do saved[o.inventory] = o:getY() end
+            page:refreshBackpacks()
+        end
+        return b
+    end
+    local list4 = chars()
+    local win = { playerNum = 0, _containers = list4, _containerOrder = { 1, 4, 2, 3 } }
+    refresh("char")
+    ok(PB.orderOf("char", po, list4) == nil, "14: no mod keeps an order: none")
+    PB.keepOrder("char", win, 4)
+    ok(sent == 0, "14: and nothing is moved")
+    function ISInventoryPage:applyBackpackOrder() for _, b in ipairs(self.backpacks) do if saved[b.inventory] then b:setY(saved[b.inventory]) end end end
+    local re = ISInventoryPage.refreshBackpacks
+    function ISInventoryPage:refreshBackpacks() re(self); self:applyBackpackOrder() end
+    local function order() return table.concat(PB.orderOf("char", po, list4), " ") end
+    ok(order() == "1 2 3 4", "14: the mod's order, as it finds it")
+    PB.keepOrder("char", win, 4)
+    ok(sent == 1 and order() == "1 4 2 3", "14: a bag moved on the strip moves in the mod's (" .. order() .. ")")
+    refresh("char")
+    ok(order() == "1 4 2 3", "14: and stays")
+    saved[main] = 500
+    refresh("char")
+    ok(order() == "1 4 2 3", "14: the main inventory stays first")
+    list4[5] = { inventory = inv("pouch") }
+    ok(order() == "1 4 2 3 5" or order() == "1 4 5 2 3", "14: one the mod has no button for keeps its place")
+    pages.char.backpacks[2].onMouseUp = function() error("boom") end
+    list4[5] = nil
+    win._containerOrder = { 1, 2, 3, 4 }
+    PB.keepOrder("char", win, 2); PB.keepOrder("char", win, 2); PB.keepOrder("char", win, 2)
+    ok(PB.orderOf("char", po, list4) == nil, "14: three errors and the order is the window's own again")
+    local cw = slurp("42/media/lua/client/ZeD/ZeD_CharacterWindow.lua")
+    local _, n = cw:gsub("ZeD%.PageButtons%.keepOrder%(", "")
+    ok(n == 2 and cw:find('ZeD.PageButtons.orderOf("char"', 1, true), "14: the Character window calls them (mouse and controller)")
 end
 
 print(("page_buttons_sim: %d pass, %d fail"):format(pass, fail))
