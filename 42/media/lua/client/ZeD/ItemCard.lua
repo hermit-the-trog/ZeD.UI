@@ -461,7 +461,7 @@ local function firstFixer(player, item)
         local fixing = fixingList:get(fi)
         for xi = 0, fixing:getFixers():size() - 1 do
             local fixer = fixing:getFixers():get(xi)
-            if fixing:haveThisFixer(player, fixer, item) then
+            if fixing:haveThisFixer(player, fixer, item) and ZeD.fixListed(item, fixing, fi, player:getPlayerNum()) then
                 -- the item's own display name (as the game's repair menu shows it); the raw type if it has none
                 local full = fixing:getModule():getName() .. "." .. fixer:getFixerName()
                 local okN, nm = pcall(getItemNameFromFullType, full)
@@ -490,8 +490,7 @@ local function tryFixingManager(card)
     end
     -- No fixer in the bags: the character says what the repair needs (a
     -- greyed verb still answers a press with its reason)
-    local fixList = ZeD.getFixes(item)
-    if fixList and not fixList:isEmpty() then noteNeeds(card, "repair") end
+    if ZeD.anyFixListed(item, ZeD.getFixes(item), card.playerNum) then noteNeeds(card, "repair") end
 end
 
 VERB_DISPATCH.repair  = function(card) tryFixingManager(card) end
@@ -603,11 +602,12 @@ end
 -- the item's vanilla repairs (FixingManager): whether it has any, and whether a fixer is in the bags
 local function fixState(player, item)
     local list = ZeD.getFixes(item)
-    if not list or list:isEmpty() then return false, false end
+    local pn = player:getPlayerNum()
+    if not ZeD.anyFixListed(item, list, pn) then return false, false end
     for fi = 0, list:size() - 1 do
         local fixing = list:get(fi)
         for xi = 0, fixing:getFixers():size() - 1 do
-            if fixing:haveThisFixer(player, fixing:getFixers():get(xi), item) then return true, true end
+            if fixing:haveThisFixer(player, fixing:getFixers():get(xi), item) and ZeD.fixListed(item, fixing, fi, pn) then return true, true end
         end
     end
     return true, false
