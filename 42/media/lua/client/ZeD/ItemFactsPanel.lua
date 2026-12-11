@@ -487,7 +487,9 @@ function M.ReadingFacts(item, playerNum)
     local fullType     = safeGet(item, "getFullType")
     local pagesRead    = nil
     if pages and pages > 0 then
-        pagesRead = player and fullType and safeGet(player, "getAlreadyReadPages", fullType)
+        local RM = ZeD.ReadMarks
+        pagesRead = player and fullType and (RM and RM.pagesRead and RM.pagesRead(player, item)
+                or safeGet(player, "getAlreadyReadPages", fullType))
             or safeGet(item, "getAlreadyReadPages")
     end
 

@@ -328,9 +328,10 @@ local function applyTooltipOverrides()
             end
             return baseRect(s, x, y, ...)
         end
-        self.drawRectBorder = function(s, x, y, ...)
-            if not inBox and boxed and x == 0 and y == 0 then return end   -- (the box has its frame)
-            return baseBorder(s, x, y, ...)
+        self.drawRectBorder = function(s, x, y, w, h, a, ...)
+            -- (the box has its frame; passed on unseen, for a mod that measures by the border: SVRP ClassicBows)
+            if not inBox and boxed and x == 0 and y == 0 then a = 0 end
+            return baseBorder(s, x, y, w, h, a, ...)
         end
         local ok, err = pcall(_vanilla_inv_render, self)
         self.drawRect, self.drawRectBorder = hadRect, hadBorder
