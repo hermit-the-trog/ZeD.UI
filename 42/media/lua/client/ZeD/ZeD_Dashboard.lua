@@ -583,13 +583,19 @@ local function _sendHeater(chr, v, on, temp)
     sendClientCommand(chr, "vehicle", "toggleHeater", { on = on, temp = temp })
 end
 local ACT = {}
+-- the game dashboard's switch, where a mod has put its own in (ZeD_DashExtras.lua); true when it was pressed
+local function modPress(name, chr, v)
+    local X = ZeD.DashExtras
+    return X ~= nil and X.press(name, chr, v) or false
+end
 ACT.ignition = function(chr, v, st, secondary)
     if secondary then if st.keysIn and not st.running and not st.started then v:setKeysInIgnition(false) end; return end
     if st.running then ISVehicleMenu.onShutOff(chr); return end
     if st.keysIn or st.hotwired then ISVehicleMenu.onStartEngine(chr); return end
     if st.hasKey then v:setKeysInIgnition(true); return end
+    modPress("onClickKeys", chr, v)      -- (no key to turn: a mod's own start, Trucksmith's trucks)
 end
-ACT.lights = function(chr, v) ISVehicleMenu.onToggleHeadlights(chr) end
+ACT.lights = function(chr, v) if not modPress("onClickHeadlights", chr, v) then ISVehicleMenu.onToggleHeadlights(chr) end end
 -- the ash tray: open or shut (a car the dash has not touched shows its own default), kept on the car's modData
 -- (ZeD_ash), one tray a car, saved with it. Single player writes it there. On a server the press is written to this
 -- client's copy at once (so it shows now) and asked of the server (DP.ASH, as the player who pressed), which writes its
@@ -618,8 +624,8 @@ ACT.odoButton = function(chr, v, st, secondary, dash)
 end
 -- the taxi's meter: the flag down starts it from the flag drop, up stops it (the dash keeps it, per car)
 ACT.meter  = function(chr, v, st, secondary, dash) if st.power then dash:_meterFlag(v, not st.meterOn) end end
-ACT.lock   = function(chr, v) ISVehiclePartMenu.onLockDoors(chr, v, not v:isAnyDoorLocked()) end
-ACT.trunk  = function(chr, v) ISVehicleMenu.onToggleTrunkLocked(chr) end
+ACT.lock   = function(chr, v) if not modPress("onClickDoors", chr, v) then ISVehiclePartMenu.onLockDoors(chr, v, not v:isAnyDoorLocked()) end end
+ACT.trunk  = function(chr, v) if not modPress("onClickTrunk", chr, v) then ISVehicleMenu.onToggleTrunkLocked(chr) end end
 ACT.cruise = function(chr, v)
     if v:isRegulator() then v:setRegulator(false); return end
     local sp = v:getCurrentSpeedForRegulator(); if sp and sp >= 5 then v:setRegulatorSpeed(sp); v:setRegulator(true) end
@@ -1666,7 +1672,8 @@ D.SIREN_WORD = SIREN_WORD
 local function _hitEnabled(hz, st)
     local en = true
     if hz.needs then en = st[hz.needs] and true or false end
-    if hz.id == "ignition" then en = st.hasKey or st.keysIn or st.hotwired or st.running end
+    if hz.id == "ignition" then en = st.hasKey or st.keysIn or st.hotwired or st.running or st.modKey end
+    if hz.id == "lock" and st.noLock then en = false end
     if hz.id == "meter" then en = st.power end
     if hz.id == "odoButton" then en = st.power end      -- (the electronic odometer's button needs the key; the stem doesn't)
     return en and true or false
@@ -2265,6 +2272,7 @@ function ZeD_Dashboard:prerender()
     end
     if ISUIHandler and ISUIHandler.allUIVisible == false then
         if self._odoCar then self:_odoLeave() end              -- (hidden, the dash stops counting: what it counted goes now)
+        if ZeD.DashExtras then ZeD.DashExtras.draw(self) end   -- (a mod's screen on top of it goes too)
         self:setVisible(false); return
     end
     if self.vehicle ~= vehicle then                            -- a new car: its needles start from rest
@@ -2288,11 +2296,21 @@ function ZeD_Dashboard:prerender()
     if self._odoCar and not self._driver then self:_odoLeave() end    -- (moved out of the driver's seat)
     -- (no dash for a passenger, as in the game: one that missed the seat change goes now; KISS #56)
     if not self._driver then self:setVisible(false); self:_release(); self:_unregister(); return end
+    local DX = ZeD.DashExtras
+    local theirs = DX and DX.ownDash(self, vehicle, vd) or nil
+    if theirs == "wait" then return end
+    if theirs then                                             -- (a mod's own dash is up for this car: ZeD's stays away)
+        if self._odoCar then self:_odoLeave() end
+        self.vehicle = nil
+        self:setVisible(false); self:_release(); self:_unregister()
+        return
+    end
     local st = _state(vehicle, chr, self)
     local pubV = ZeD.ModSupport and ZeD.ModSupport.VSKDash
     if pubV then
         if self._driver then st.pub = pubV.read(vehicle, chr, self._mem) else st.pub = pubV.figures(vehicle, self._mem) end
     end
+    if DX then DX.frame(self, st, vehicle) end                 -- (what other mods do with the game's dash)
     D.derive(st, self._mem, dt)
     self._xs = (#D._extras > 0) and D.extrasNow(chr, vehicle, self._driver) or nil   -- (other mods' readouts, D.addExtra)
     self:_trip(vehicle, st, dt)
@@ -2344,6 +2362,7 @@ function ZeD_Dashboard:prerender()
     if self._reg and Focus and Focus.getFocusedWindow and Focus.getFocusedWindow(self.playerNum) ~= self then self:_unregister() end
     self._hit = {}; self._elements = {}
     self._consoleRect = des.console   -- the radio and siren props up close line up on the console (plate pixels; _s = k)
+    if DX then DX.draw(self) end      -- (a mod's screen standing on the dash, behind it)
     if plain then
         local okP, eP = pcall(self._plain, self, des, st, k)
         if not okP then ZeD.logOnce("dash plain", eP) end
@@ -2629,6 +2648,7 @@ function D.show(character)
         -- on the screen instead (ZeD_Belt wanted: KISS #56)
         if inst._odoCar then pcall(inst._odoLeave, inst) end    -- (moved over from the wheel: the last miles first)
         inst.vehicle = nil
+        if ZeD.DashExtras then ZeD.DashExtras.draw(inst) end    -- (a mod's screen on the dash goes with it)
         inst:setVisible(false); inst:_release(); inst:_unregister()
     else
         if inst._odoCar then pcall(inst._odoLeave, inst) end    -- (the last miles first: a hidden dash draws nothing)
@@ -2700,6 +2720,7 @@ function D.hide(character)
     -- (the driver got out: the miles not sent yet go now, while the car is still beside them and the server still
     -- looks after it; once hidden, this dash gets no prerender to send them from. ZeD_Dashboard:_odoLeave)
     if inst._odoCar then pcall(inst._odoLeave, inst) end
+    if ZeD.DashExtras then ZeD.DashExtras.draw(inst) end    -- (a mod's screen on the dash goes with it)
     inst:setVisible(false); inst:_release(); inst:_unregister()
 end
 
