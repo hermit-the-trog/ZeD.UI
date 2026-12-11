@@ -562,12 +562,20 @@ ZeD.MapsTab.pencilOn = pencilOn
 -- prerender (ISMiniMapInner.prerender: a dark overlay, then the labels); the game runs it on a stand-in holding this
 -- map's API, its drawing a no-op, so only the game's code is under the load. The labels are a store, not the style:
 -- loading them after the style is set changes nothing else.)
+-- (Dec 10 2026: a mod that draws on the mini-map wraps that function, Companion Dogs for one: its code would be on the
+-- stack, and it would draw on the stand-in. The one kept here as this file loads is the game's unless that mod loaded
+-- first; then the stand-in answers what it asks of a map, with nothing.)
+local gameMini = ISMiniMapInner and ISMiniMapInner.prerender
 local function loadLabels(mp)
-    if not (ZeD.GameCall and ISMiniMapInner and ISMiniMapInner.prerender and mp and mp.mapAPI) then return end
-    local stand = { mapAPI = mp.mapAPI, width = 0, height = 0 }
-    function stand.drawTextureScaled() end
-    function stand.checkTerrainImage() end
-    ZeD.GameCall.call(stand, ISMiniMapInner.prerender, nil, { done = function() scaleLabels(mp) end })
+    local mini = gameMini or (ISMiniMapInner and ISMiniMapInner.prerender)
+    if not (ZeD.GameCall and mini and mp and mp.mapAPI) then return end
+    local stand = { mapAPI = mp.mapAPI, width = 0, height = 0, playerNum = 0 }
+    local function nothing() return 0 end
+    for _, k in ipairs({ "drawTextureScaled", "checkTerrainImage", "drawTexture", "drawTextureScaledAspect", "drawText",
+                         "drawTextCentre", "drawRect", "drawRectBorder", "getWidth", "getHeight", "getAbsoluteX", "getAbsoluteY" }) do
+        stand[k] = nothing
+    end
+    ZeD.GameCall.call(stand, mini, nil, { done = function() scaleLabels(mp) end })
 end
 
 -- vanilla's in-game map: its data, streets, style (ISWorldMap:initDataAndStyle). pen: the pencil mod's hooks
