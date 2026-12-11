@@ -88,5 +88,55 @@ def tv_mockup():
         x += im.width + 20
     out.save(os.path.join(OUT, "v12_tv_pictures.png"))
 
+def window(w, h, title):
+    im = Image.new("RGB", (w, h), SURF1)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, w - 1, 27], fill=SURF2)
+    d.line([(0, 28), (w, 28)], fill=BORDER_S)
+    d.rectangle([0, 0, w - 1, h - 1], outline=BORDER_S)
+    tw = d.textlength(title, font=SANS(15))
+    d.text(((w - tw) / 2, 5), title, font=SANS(15), fill=TEXT_HEAD)
+    return im, d
+
+def puff(im, cx, cy, r, a):
+    lay = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(lay).ellipse([cx - r, cy - r, cx + r, cy + r], fill=(190, 190, 185, a))
+    im.paste(Image.alpha_composite(im.convert("RGBA"), lay).convert("RGB"))
+
+def smoke_mockup():
+    im, d = window(900, 330, "Options")
+    f2 = SANS(16)
+    # the page list, left
+    d.rectangle([1, 29, 210, 328], fill=SURF2)
+    for i, (t, on) in enumerate((("Display", False), ("Audio", False), ("Mods", True))):
+        y = 44 + i * 30
+        if on: d.rectangle([2, y - 4, 209, y + 24], fill=(54, 42, 22))
+        d.text((16, y), t, font=f2, fill=TEXT)
+    x0 = 226
+    d.text((x0, 42), "Muzzle Smoke", font=SANS(14), fill=TEXT_DIM)
+    d.line([(x0, 64), (880, 64)], fill=BORDER_S)
+    # the mod's slider row as ZeD draws it
+    y = 74
+    d.text((x0 + 26, y + 6), "Smoke amount", font=f2, fill=TEXT)
+    cx = 520
+    d.rectangle([cx, y + 12, cx + 280, y + 19], fill=SURF3, outline=BORDER_S)
+    d.rectangle([cx + 1, y + 13, cx + 279, y + 18], fill=ACCENT)
+    d.rectangle([cx + 274, y + 6, cx + 286, y + 24], fill=(60, 60, 60), outline=BORDER_S)
+    d.text((cx + 298, y + 5), "100", font=f2, fill=TEXT)
+    # the preview row: ZeD's box, the mod's smoke drawn from its own particle functions, the mod's word on a keycap
+    y = 112
+    bx, by, bw, bh = cx, y + 4, 330, 150
+    d.rectangle([bx, by, bx + bw - 1, by + bh - 1], fill=(14, 14, 14), outline=BORDER_S)
+    ox, oy = bx + int(bw * 0.15), by + int(bh * 0.55)
+    for i in range(14):
+        t = i / 13
+        puff(im, int(ox + 8 + t * 170), int(oy - 4 - t * 45 - (i % 3) * 5), int(6 + t * 20), int(150 - t * 110))
+    d = ImageDraw.Draw(im)
+    d.rectangle([ox - 2, oy - 2, ox + 2, oy + 2], fill=ACCENT)
+    keycap(d, bx + bw - 84, by + 6, 76, 24, "Preview", SANS(14))
+    caption(d, x0, 290, "The mod's preview under its slider: click Preview (or A on the row) to fire a puff at the amount set.")
+    im.save(os.path.join(OUT, "v12_muzzle_smoke_preview.png"))
+
 if __name__ == "__main__":
     tv_mockup()
+    smoke_mockup()

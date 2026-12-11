@@ -1652,6 +1652,14 @@ function ZeD_MMOptions:drawControl(r, cx, ry, cw, rh, rowId, clip)
         local vx = cx + bh + gap
         self:drawText(val, vx + math.floor((vw - MM.textW(f2, val)) / 2), midY - math.floor(MM.fontH(f2) / 2), tc.r, tc.g, tc.b, tc.a or 1, f2)
         step(rowId .. ":dzp", "+", vx + vw + gap, r.plus)
+    elseif r.kind == "custom" then
+        -- (1.2, Dec 11 2026) a row a mod's support file draws itself (ModSupport/MuzzleSmoke.lua's preview):
+        -- r.draw(win, x, y, w, h, clip) -> the rect a click (or A, activateRow) runs r.activate on. It may set its own
+        -- stencil (they don't nest): the list's is put back after it.
+        local ok, bx, by, bw, bh = pcall(r.draw, self, cx, ry, cw, rh, clip)
+        local L = self._list
+        if L then self:setStencilRect(L.x + T.px(1), L.y, L.w - T.px(2), L.h) end
+        if ok and bx and r.activate then hit(rowId .. ":custom", bx, by, bw, bh, r.activate) end
     elseif r.kind == "special" then
         local text = ZeD.tr("UI_ZeD_Options_OpenController")
         local b = { x = cx, y = midY - math.floor(T.buttonH / 2), w = ZeD.Molecules.buttonW(text), h = T.buttonH, compact = true, text = text, variant = "default" }
@@ -1666,6 +1674,7 @@ end
 function ZeD_MMOptions:rowHeight(r, cw)
     local T = ZeD.T
     if r.kind == "header" then return T.px(HEAD_H) + T.px(6) end
+    if r.kind == "custom" then return r.h and r.h() or T.px(ROW_H) end
     if r.kind == "note" or r.kind == "desc" then
         local lines = ZeD.Atoms.wrapText(r.text or "", T.fontF2, cw)
         return math.max(1, #lines) * (MM.fontH(T.fontF2) + T.px(3)) + T.px(8)
@@ -2155,6 +2164,7 @@ function ZeD_MMOptions:activateRow(r)
     elseif r.kind == "color" then self:openPalette(r, { x = self:getAbsoluteX() + self.width / 2, y = self:getAbsoluteY() + self.height / 3, w = 10, h = 10 })
     elseif r.kind == "text" then self:editText(r)
     elseif r.kind == "special" then self:openVanillaController(self:pages()[self.pageIdx])
+    elseif r.kind == "custom" then if r.activate then r.activate() end
     elseif r.kind == "chord" then
         self:openChord(r, { x = self:getAbsoluteX() + self.width / 2, y = self:getAbsoluteY() + self.height / 4, w = math.floor(ZeD.T.px(COMBO_W) * 1.6), h = ZeD.T.px(24) })
     end
