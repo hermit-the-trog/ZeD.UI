@@ -106,6 +106,9 @@ end
 
 function C.onMessage(message)
     if not C.active() then return end
+    -- (a message the game's event and the wrap of ISChat.addLineInChat below both bring: once)
+    if message == C._lastMsg then return end
+    C._lastMsg = message
     local author = safe(function() return message:getAuthor() end, nil)
     -- (muted in the game's chat: kept out here too)
     local muted = safe(function() return ISChat.instance and ISChat.instance.mutedUsers and ISChat.instance.mutedUsers[author] end, nil)
@@ -1538,6 +1541,16 @@ if ISChat and C._origToggle then
             return
         end
         return C._origToggle(key)
+    end
+end
+
+-- a line a mod puts straight in the game's chat (ISChat.addLineInChat, not through OnAddMessage: Ping Items! Friends'
+-- pings) comes here too
+C._origAddLine = C._origAddLine or (ISChat and ISChat.addLineInChat)
+if ISChat and C._origAddLine then
+    ISChat.addLineInChat = function(message, tabID)
+        pcall(C.onMessage, message)
+        return C._origAddLine(message, tabID)
     end
 end
 
