@@ -770,7 +770,7 @@ end
 function CC.refreshRow(pool, entry, gen, prevGen, status, hasSkill, learned, playerLevel)
     local rd = pool[entry]
     if not rd then rd = {}; pool[entry] = rd end
-    local carry = prevGen ~= nil and rd._gen == prevGen and rd.fromLogic
+    local carry = prevGen ~= nil and (rd._gen or -1) >= prevGen and rd.fromLogic
         and status ~= "locked" and status ~= "station"
         and (rd.status == "craftable" or rd.status == "missing")
     rd._gen = gen

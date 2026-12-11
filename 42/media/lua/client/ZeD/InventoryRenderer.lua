@@ -4373,7 +4373,7 @@ local function pointerOverUI()
     local ok, over = pcall(function()
         local mx, my = getMouseX(), getMouseY()
         local uis = UIManager.getUI()
-        for i = 0, uis:size() - 1 do
+        for i = uis:size() - 1, 0, -1 do   -- (the last is drawn on top)
             local ui = uis:get(i)
             if ui:isPointOver(mx, my) then
                 -- a see-through overlay (it lets clicks through) is not a window
@@ -4729,6 +4729,8 @@ function ZeD.InventoryRenderer.takeOthers(content)
     local ok, items = pcall(ISInventoryPane.getActualItems, ISMouseDrag.dragging)
     if focus.onMouseUp then pcall(focus.onMouseUp, focus, 0, 0) end   -- (while it is still its drag, as the game does)
     ISMouseDrag.dragging, ISMouseDrag.draggingFocus = nil, nil
+    if content._drag then content._drag:cancel() end   -- (a press of its own that never moved)
+    content:setCapture(false)
     local _, cs = getColumnAtX(content, content:getMouseX())
     local dest = cs and cs.inventory or content._inventory
     for _, item in ipairs(ok and dest and items or {}) do

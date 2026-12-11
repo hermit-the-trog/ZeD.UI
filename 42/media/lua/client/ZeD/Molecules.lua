@@ -1524,15 +1524,20 @@ function ZeD_DragState:drawGhost(panel)
     if wt then panel:drawText(wt, wx, ty, tc.r, tc.g, tc.b, 0.85, T.fontF3) end
 end
 
+-- the game's own drag is cleared only while it is still this one's (another list's, or a mod's, is left alone)
+local function letGo(drag)
+    if drag.items == nil or ISMouseDrag.dragging ~= drag.items then return end
+    ISMouseDrag.dragging, ISMouseDrag.draggingFocus = nil, nil
+end
+
 function ZeD_DragState:cancel()
+    if self.active then letGo(self) end
     self.active     = false
     self.pending    = false
     self.items      = nil
     self.ghostItem  = nil
     self.ghostCount = 0
     self.ghostBehind = nil
-    ISMouseDrag.dragging      = nil
-    ISMouseDrag.draggingFocus = nil
 end
 
 -- Something else ended the drag and has what was carried: another mod (Drag And Drop puts it in the hand to be placed),
@@ -1543,14 +1548,13 @@ function ZeD_DragState:isTaken() return ISMouseDrag.dragging ~= self.items end
 function ZeD_DragState:complete()
     if not self.active then return nil end
     local items = self:isTaken() and {} or self.items
+    letGo(self)
     self.active     = false
     self.pending    = false
     self.items      = nil
     self.ghostItem  = nil
     self.ghostCount = 0
     self.ghostBehind = nil
-    ISMouseDrag.dragging      = nil
-    ISMouseDrag.draggingFocus = nil
     return items
 end
 
