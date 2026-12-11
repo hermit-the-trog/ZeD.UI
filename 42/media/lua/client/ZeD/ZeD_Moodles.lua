@@ -188,6 +188,8 @@ end
 --   pictures = function(m, size) ... end }            -- for one of M.active's entries: the plate's texture (drawn at
 --       its own width and height by size / 128), the icon's texture or nil, the icon's offset x, y, and the alpha;
 --       nil for the game's own pictures
+--   draw = function(layer, m, x, y, size) ... end }   -- or this in pictures' place: draws the moodle itself on ZeD's
+--       layer, true when it did (Plain Moodles Redone: ZeD_ModMoodles.lua)
 -- The mod hides its own drawing while M.lookShown(playerNum) is true. (1.2, Dec 10 2026: Moodles in Lua.)
 local look = nil
 --- Make `spec` (above) the moodles' look; nil takes it away.
@@ -205,6 +207,11 @@ function M.lookShown(playerNum)
     return not (ZeD.Safe and ZeD.Safe.on("moodles"))
 end
 
+-- Another mod's own switch that hides the game's moodles (its status panel shows them): while fn(playerNum) is true
+-- ZeD draws none and keeps the game's column out of sight. (1.2, Dec 10 2026: CH Status HUD.)
+local hider = nil
+function M.setHider(fn) hider = fn end
+
 -- Extra moodles: another mod's own moodles (not the game's MoodleType), shown in ZeD's column, row or columns
 -- after the game's, with ZeD's balloon and notices, as if they were the game's (punch 284: Lifestyle: Hobbies).
 -- spec = { id = "<mod id>",
@@ -213,7 +220,7 @@ end
 --     name = "<the title>", desc = "<the line>" }
 --   and, for one that draws more than that (Moodle Framework's): bg = <its own plate>, bgPlain = true (that plate
 --   in its own colors), noBg / noRing = true (no plate, no outline), chev = { n = 1..3, tex, border } (chevrons),
---   shake = true (wiggle once now)
+--   shake = true (wiggle once now), tr / tg / tb = ZeD's plate in the mod's own color
 -- The mod hides its own drawing while M.extrasShown(playerNum) is true. While a stand-in draws, extras are not
 -- asked for (that mod's panel is the moodles then), and the mod's own drawing stays.
 local extras = {}
@@ -303,6 +310,7 @@ local function hlColours()
 end
 Events.OnGameStart.Add(function() hlc.have = false end)
 function M.backing(m)
+    if m.tr then return m.tr, m.tg or 0, m.tb or 0 end       -- (an extra moodle's own plate color)
     local r, g, b
     if m.gbn == 1 then local c = hlColours(); r, g, b = c.gr, c.gg, c.gb
     elseif m.gbn == 2 then local c = hlColours(); r, g, b = c.br, c.bg, c.bb
@@ -420,6 +428,11 @@ function ZeD_MoodleLayer:_place()
     -- column stays wherever that mod put it; no row, no note, M.rect nil)
     local si = M.standIn(pn)
     if si and si.whole then self._show = false; return end
+    if hider and safe(hider, pn) then
+        self._show = false
+        if mui:getY() > -5000 then mui:setY(-10000) end
+        return
+    end
     local shown = (ISUIHandler == nil or ISUIHandler.allUIVisible ~= false) and mui:isVisible()
     self._show = shown
     self._look = M.look(pn)                                  -- (another mod's pictures: ZeD's copy draws them)
@@ -589,6 +602,10 @@ end
 -- One moodle in another mod's look (M.setLook): its plate and its icon. False when the mod has no picture for it.
 function ZeD_MoodleLayer:_drawLook(m, x, y)
     local size = self._size
+    if self._look.draw then
+        local ok, done = pcall(self._look.draw, self, m, x, y, size)
+        return ok and done == true
+    end
     local ok, plate, icon, ox, oy, a = pcall(self._look.pictures, m, size)
     if not ok or not plate then return false end
     local k = size / 128
