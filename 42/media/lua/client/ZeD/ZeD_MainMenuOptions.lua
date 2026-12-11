@@ -1067,6 +1067,7 @@ function ZeD_MMOptions:prerender()
     if pages[self.pageIdx] and pages[self.pageIdx].heading and pages[self.pageIdx + 1] then self.pageIdx = self.pageIdx + 1 end   -- (Mods' heading: its first mod)
     local page = pages[self.pageIdx]
     local q = string.lower(tostring(self.find:getInternalText() or ""))
+    if not q:find("%S") then q = "" end   -- (only spaces: no Find)
     self.title = ZeD.tr("UI_ZeD_Options_Title")
     self.titleStats = {}
     if self:anyChanged() then self.titleStats = { { text = ZeD.tr("UI_ZeD_Options_Changed"), color = T.accent } } end
@@ -1088,16 +1089,17 @@ function ZeD_MMOptions:prerender()
         local fc = self._findCache
         if not (fc and fc.q == q and fc.gc == self._groupCache and fc.page == self.pageIdx and fc.n == #pages) then
             fc = { q = q, gc = self._groupCache, page = self.pageIdx, n = #pages }
-            fc.rows = MM.optionGroups.findRows(pages, function(p) return self:rowsFor(p) end, q, function(r)
+            fc.rows, fc.counts = MM.optionGroups.findRows(pages, function(p) return self:rowsFor(p) end, q, function(r)
                 local name = r.labelKey and ZeD.tr(r.labelKey) or ""
-                return string.lower(tostring(r.label or "") .. " " .. name .. " " .. tostring(help(r) or ""))
+                return tostring(r.label or "") .. " " .. name .. " " .. tostring(help(r) or "")
             end)
             self._findCache = fc
         end
         rows = fc.rows
-        self._findCounts = true
+        self._findCounts = fc.counts   -- (how many each page found: the page list says it, drawPages)
     else
         rows = self:rowsFor(page)
+        self._findCounts = nil
     end
     self:drawPages(pad, bodyY, pw, bodyH, pages, q ~= "")
     self:drawRows(pad * 2 + pw, bodyY, w - pad * 3 - pw, bodyH, rows, page, q ~= "")
@@ -1178,11 +1180,14 @@ function ZeD_MMOptions:drawPages(x, y, w, h, pages, finding)
     self._pagesRowW = rw   -- (Sandbox in game sets its change marks inside the rows)
     self:setStencilRect(x + T.px(1), top0, w - 2 * T.px(1), vh)
     local ry = top0 - self.pagesScroll
+    -- (1.2, Options Search's ask: while Find has words each page says how many options it found, in the accent,
+    -- and a page with none dims. Options sets them; Sandbox's lists draw here without)
+    local counts = finding and self._findCounts or nil
     for i, p in ipairs(pages) do
         if ry + rh > top0 and ry < top0 + vh and p.heading then
             -- Mods over its mods (punch 303): dim words, how many mods on the right, no click of its own
             local d = T.textDim
-            local cnt = tostring(p.count or "")
+            local cnt = counts and "" or tostring(p.count or "")
             local cw = MM.textW(f2, cnt)
             local ty = ry + math.floor((rh - MM.fontH(f2)) / 2)
             self:drawText(ZeD.Atoms.truncateText(p.title, f2, rw - cw - T.px(28)), x + T.px(10), ty, d.r, d.g, d.b, d.a or 1, f2)
@@ -1193,10 +1198,13 @@ function ZeD_MMOptions:drawPages(x, y, w, h, pages, finding)
             MM.rowWash(self, x + T.px(1), ry, rw, rh, isSel, (not MM.gamepad()) and self:pctx().hot == hid)
             local tc = isSel and T.textHead or T.text
             local ty = ry + math.floor((rh - MM.fontH(f2)) / 2)
+            local found = counts and (counts[i] or 0) or nil
+            if found == 0 then tc = T.textDim end
             if p.sub then
                 -- a mod's page: in under Mods, its settings counted on the right, the changed dot when one changed
                 local d = T.textDim
                 local cnt = tostring(p.count or "")
+                if found then cnt = found > 0 and tostring(found) or ""; d = T.accentText or T.accent end
                 local cw = MM.textW(f2, cnt)
                 if self:modChanged(p.mod) then
                     local dsz = T.px(7)
@@ -1204,6 +1212,11 @@ function ZeD_MMOptions:drawPages(x, y, w, h, pages, finding)
                 end
                 self:drawText(ZeD.Atoms.truncateText(p.title, f2, rw - cw - T.px(46)), x + T.px(26), ty, tc.r, tc.g, tc.b, tc.a or 1, f2)
                 self:drawText(cnt, x + rw - T.px(10) - cw, ty, d.r, d.g, d.b, d.a or 1, f2)
+            elseif found and found > 0 then
+                local cnt, a = tostring(found), T.accentText or T.accent
+                local cw = MM.textW(f2, cnt)
+                self:drawText(ZeD.Atoms.truncateText(p.title, f2, rw - cw - T.px(28)), x + T.px(10), ty, tc.r, tc.g, tc.b, tc.a or 1, f2)
+                self:drawText(cnt, x + rw - T.px(10) - cw, ty, a.r, a.g, a.b, a.a or 1, f2)
             else
                 self:drawText(ZeD.Atoms.truncateText(p.title, f2, rw - T.px(18)), x + T.px(10), ty, tc.r, tc.g, tc.b, tc.a or 1, f2)
             end
