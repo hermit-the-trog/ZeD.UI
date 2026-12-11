@@ -178,10 +178,21 @@ function ZeD.carGone(v)
 end
 local carGone = ZeD.carGone
 
+-- What a mod does as the game's mechanics window closes (All In One Tool takes back the wrench it lent): that window
+-- is never open, so the mod's function runs as a look ends, on a stand-in.
+local function idle() end
+function MT.modClose()
+    local fn = ISVehicleMechanics and ISVehicleMechanics.close
+    if not (fn and ZeD.StepAside and ZeD.StepAside.ownerOfFn and ZeD.StepAside.ownerOfFn(fn)) then return end
+    pcall(fn, setmetatable({ playerNum = -1, setVisible = idle, setEnabled = idle, removeFromUIManager = idle },
+        { __index = ISVehicleMechanics }))
+end
+
 local function endInspection(vid, chr, gone)
     local e = INSP[vid]
     INSP[vid] = nil   -- (keyed by the car's id, which the game hands to the next car it adds: always dropped) (QA B7-6)
     if not e then return end
+    MT.modClose()
     if gone then return end   -- (a car that is gone has no hood to close, no mechanic flag to clear) (QA B7-6)
     local v, hood = e.vehicle, e.hood
     if v then setMechOpen(v, false, chr) end
