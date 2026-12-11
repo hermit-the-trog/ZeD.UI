@@ -723,7 +723,14 @@ function ZeD_ContextList:onMouseUp(x, y)
     return true
 end
 
-function ZeD_ContextList:onRightMouseDown(x, y) self:close(); return true end
+function ZeD_ContextList:onRightMouseDown(x, y)
+    -- (a row a mod ticks on a right-click keeps the menu up)
+    local li, ri = rowAt(self, x, y)
+    local r = li and self._levels[li].rows[ri]
+    if r and ZeD.ContextMenu.modPress(self, r.def, "onRightMouseUp", x, y) then return true end
+    self:close()
+    return true
+end
 -- (punch 306c, QA Dec 9 2026: the list covers the screen, so the game never tells it of a press "outside", and a
 -- press that lands on a window drawn over it never reaches it. With the walk-off rule now for the pad only, a mouse
 -- list stayed up. ZeD's own press listener (ZeD_MouseTick) hears every press: one off the list's boxes shuts it, as a
@@ -758,7 +765,12 @@ function ZeD_ContextList:onMouseWheel(del) self:move(del > 0 and 1 or -1); retur
 function ZeD_ContextList:onJoypadDown(button)
     self._nav = "pad"
     if button == Joypad.AButton then self:confirm()
-    elseif button == Joypad.BButton then self:cancel() end
+    elseif button == Joypad.BButton then self:cancel()
+    elseif button == Joypad.YButton then
+        local lv = self._levels[#self._levels]
+        local r = lv and lv.sel and lv.rows[lv.sel]
+        if r then ZeD.ContextMenu.modPress(self, r.def, "onJoypadDown", button) end
+    end
 end
 function ZeD_ContextList:onJoypadDirUp() self._nav = "pad"; self:move(-1) end
 function ZeD_ContextList:onJoypadDirDown() self._nav = "pad"; self:move(1) end

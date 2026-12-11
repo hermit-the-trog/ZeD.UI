@@ -2,6 +2,7 @@
 -- The small ModSupport files of that list, on stand-ins of the game, ZeD and each mod:
 --   PROX   Proximity Inventory: its key switches ZeD's Nearby loot; its own in safe mode
 --   COND   Item Condition Overlay: its number on the belt, but a weapon's and what it has nothing for
+--   TICK   Picking Meister: a right-click (or Y) on a menu row ticks it and ZeD's menu stays up
 --   SADDLE Horse Utility Add-on: its scabbards as boxes on the belt, its panel off the screen
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/rows_mods_sim.lua
 -- It prints FAIL lines and a last line "rows_mods_sim: N checks, M failed", and exits 1 if any failed.
@@ -70,6 +71,48 @@ ask(nil)
 check("COND nothing from the mod", v == nil)
 ask({ percent = 250 })
 check("COND never past full", v == 1)
+
+-- TICK (ZeD.ContextMenu.modPress, cut from Overrides/ContextMenu.lua; the menus' own presses from their files)
+local function slurp(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return (s:gsub("\r", "")) end
+local LUA = ROOT .. "42/media/lua/client/ZeD/"
+local function cut(file, head)
+    local s = slurp(LUA .. file)
+    local a = s:find(head, 1, true)
+    if not a then return end
+    local _, b = s:find("\nend\n", a, true)
+    assert(loadstring(s:sub(a, b)))()
+end
+local owner, fresh, logs = "mod", 0, 0
+ZeD.ContextMenu = { refreshInPlace = function() fresh = fresh + 1 end }
+ZeD.StepAside = { ownerOfFn = function() return owner end }
+ZeD.logOnce = function() logs = logs + 1 end
+cut("Overrides/ContextMenu.lua", "function ZeD.ContextMenu.modPress(")
+Joypad = { AButton = 0, BButton = 1, LBumper = 4, RBumper = 5, YButton = 3 }
+local function toggle(m) local o = m.options[m.mouseOver]; if o and o.pick then o.checkMark = not o.checkMark end end
+ISContextMenu = { onRightMouseUp = toggle, onJoypadDown = function(m, b) if b == Joypad.YButton then toggle(m) end end }
+local game = { mouseOver = -1, options = { { pick = true }, { pick = true }, {} } }
+local defs = { { isBack = true } }
+for i, o in ipairs(game.options) do defs[i + 1] = { vanillaRef = o, _vanillaMenu = game } end
+ZeD_ContextMenu = {}
+for _, h in ipairs({ "onRightMouseDown", "onJoypadDown" }) do cut("ZeD_ContextMenu.lua", "function ZeD_ContextMenu:" .. h .. "(") end
+local shut = 0
+local strip = setmetatable({ vanillaMenu = {}, _ctx = { items = defs, selected = 2 }, close = function() shut = shut + 1 end,
+    hitZoneAt = function(_, x) return x and { id = x } end }, { __index = ZeD_ContextMenu })
+strip:onRightMouseDown("ctxcell_3")
+check("TICK the row under a right-click, the menu stays", game.options[2].checkMark == true and shut == 0 and fresh == 1 and game.mouseOver == -1)
+strip:onJoypadDown(Joypad.YButton)
+check("TICK the selected row with Y", game.options[1].checkMark == true and shut == 0 and fresh == 2)
+strip:onRightMouseDown("ctxcell_2")
+check("TICK and off again", game.options[1].checkMark == false and shut == 0)
+strip:onRightMouseDown("ctxcell_4"); strip:onRightMouseDown("ctxcell_1"); strip:onRightMouseDown(nil)
+check("TICK any other row or place: the right-click shuts it", shut == 3)
+owner = nil
+strip:onRightMouseDown("ctxcell_3")
+check("TICK without a mod, as it was", shut == 4 and game.options[2].checkMark == true)
+owner = "mod"
+ISContextMenu.onRightMouseUp = function() error("broken") end
+strip:onRightMouseDown("ctxcell_3")
+check("TICK a mod's error: shut as ever, and said", shut == 5 and logs == 1)
 
 -- SADDLE
 local boxes = {}

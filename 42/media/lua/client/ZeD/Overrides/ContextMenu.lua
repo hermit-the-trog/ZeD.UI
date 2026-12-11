@@ -377,6 +377,23 @@ function ZeD.ContextMenu.refreshInPlace(context, held)
     return true
 end
 
+-- A mod's own press on a menu's row (Picking Meister ticks the row under a right-click, or the pad's Y, to grab the
+-- ticked ones together). The mod's function runs on the game's menu with that row under its pointer; true when it
+-- ticked or unticked the row, and ZeD's menu stays up with the new marks. name: the game's function a mod wraps.
+function ZeD.ContextMenu.modPress(held, def, name, ...)
+    local SA, menu, opt = ZeD.StepAside, def and def._vanillaMenu, def and def.vanillaRef
+    local fn = ISContextMenu[name]
+    if not (menu and opt and SA and SA.ownerOfFn(fn)) then return false end
+    local was, over = opt.checkMark, menu.mouseOver
+    for i, o in ipairs(menu.options) do if o == opt then menu.mouseOver = i end end
+    local ok, err = pcall(fn, menu, ...)
+    menu.mouseOver = over
+    if not ok then ZeD.logOnce("a mod's press on a menu row failed", err) end
+    if opt.checkMark == was then return false end
+    ZeD.ContextMenu.refreshInPlace(held.vanillaMenu, held)
+    return true
+end
+
 -- ---------------------------------------------------------------------------
 -- THE HOOK: override prerender. First frame with populated options spawns
 -- the ZeD organism and hides the vanilla menu offscreen. Subsequent frames

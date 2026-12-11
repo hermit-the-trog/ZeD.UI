@@ -931,6 +931,11 @@ function ZeD_ContextMenu:onRightMouseDown(x, y)
     -- Right-click always fully dismisses (does NOT pop a submenu level —
     -- intent is "abort and try elsewhere"). Keyboard Esc / gamepad B still
     -- pop submenus one level at a time.
+    -- (a row a mod ticks on a right-click keeps the menu up)
+    local zone = self:hitZoneAt(x, y)
+    local i = zone and tonumber(tostring(zone.id):match("^ctxcell_(%d+)$"))
+    local n = #self._ctx.items
+    if i and n > 0 and ZeD.ContextMenu.modPress(self, self._ctx.items[((i - 1) % n) + 1], "onRightMouseUp", x, y) then return true end
     self:close()
 end
 
@@ -987,6 +992,8 @@ function ZeD_ContextMenu:onJoypadDown(button)
         self:prevGroup()
     elseif button == Joypad.RBumper then
         self:nextGroup()
+    elseif button == Joypad.YButton then
+        ZeD.ContextMenu.modPress(self, self._ctx.items[self._ctx.selected], "onJoypadDown", button)
     end
 end
 
