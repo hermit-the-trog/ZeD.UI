@@ -146,6 +146,8 @@ section("loading")
 local okP, errP = loadZ("ObjectCardPower.lua")
 check("ObjectCardPower.lua loads", okP, errP)
 local OCP = ZeD.ObjectCardPower
+-- (the Reach row, 1.2 extras #6, has its own sim, gen_reach_sim.lua: here it takes no room)
+OCP.reachRow = function() return 0 end
 local def = OC.kinds.generator
 check("the generator kind registers", def ~= nil)
 ZeD.Wheel = {}

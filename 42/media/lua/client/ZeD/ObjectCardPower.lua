@@ -306,6 +306,104 @@ ZeD.ObjectCardPower.LOAD_FULL = LOAD_FULL
 
 local function isGenerator(o) return o ~= nil and instanceof(o, "IsoGenerator") end
 
+-- ---------------------------------------------------------------------------
+-- THE REACH (1.2, what Better Generator Info adds; Hermit, Dec 11 2026). While the card draws, the edge of the squares
+-- the generator powers is outlined on the ground of the floor the player stands on, when its power reaches that floor
+-- (the game's own test, IsoGenerator.isPoweringSquare, and its floors, getMin / getMaxAffectedLevel). The edge is
+-- worked out once per range as runs along each row (about 60 for the sandbox's 20 tiles) and drawn as the game's
+-- area highlights for that player. The card's Reach row switches it; off is kept in the player's mod data
+-- (ZeD_GenReachOff) and nothing is kept while on.
+-- ---------------------------------------------------------------------------
+local PW = ZeD.ObjectCardPower
+PW.REACH_A = 0.45          -- the outline's alpha on the ground
+PW._reach = PW._reach or {}   -- range -> { { dx1, dx2, dy }, ... }, around the generator's square
+
+--- The sandbox's generator range in tiles (20 when it can't be read).
+function PW.reachRange()
+    local r = tonumber(SandboxVars and SandboxVars.GeneratorTileRange) or 20
+    return math.max(1, math.floor(r))
+end
+
+--- The edge's runs for range r: each powered square with an unpowered one beside it, joined along its row.
+function PW.reachRuns(r)
+    local runs = PW._reach[r]
+    if runs then return runs end
+    runs = {}
+    local reach = r + 2
+    local lit = {}
+    local ok = pcall(function()
+        for dy = -reach, reach do
+            local row = {}
+            lit[dy] = row
+            for dx = -reach, reach do row[dx] = IsoGenerator.isPoweringSquare(0, 0, 0, dx, dy, 0) == true end
+        end
+    end)
+    if not ok then return runs end   -- (not kept: asked again next time)
+    local function on(dx, dy) local row = lit[dy]; return row ~= nil and row[dx] == true end
+    for dy = -reach, reach do
+        local start = nil
+        for dx = -reach, reach + 1 do
+            local edge = on(dx, dy) and not (on(dx - 1, dy) and on(dx + 1, dy) and on(dx, dy - 1) and on(dx, dy + 1))
+            if edge and start == nil then start = dx
+            elseif not edge and start ~= nil then
+                runs[#runs + 1] = { start, dx - 1, dy }
+                start = nil
+            end
+        end
+    end
+    PW._reach[r] = runs
+    return runs
+end
+
+--- True while the player has the outline switched off.
+function PW.reachOff(player)
+    local md = call(player, "getModData")
+    return md ~= nil and md.ZeD_GenReachOff == true
+end
+function PW.setReach(player, on)
+    local md = call(player, "getModData")
+    if md then md.ZeD_GenReachOff = (not on) or nil end
+end
+
+--- The floor the player stands on (a whole floor on the stairs too), and whether generator g's power reaches it.
+function PW.reachFloor(g, player)
+    local sq = call(player, "getCurrentSquare")
+    local z = sq and call(sq, "getZ") or math.floor(call(player, "getZ") or 0)
+    local lo, hi = call(g, "getMinAffectedLevel"), call(g, "getMaxAffectedLevel")
+    return z, (lo == nil or z >= lo) and (hi == nil or z <= hi)
+end
+
+--- Outline generator g's reach for the player on floor z in colour c; returns the highlights drawn.
+function PW.drawReach(g, player, z, c)
+    local sq = call(g, "getSquare")
+    if not sq then return 0 end
+    local gx, gy = sq:getX(), sq:getY()
+    local pn = call(player, "getPlayerNum") or 0
+    local runs = PW.reachRuns(PW.reachRange())
+    local a = PW.REACH_A
+    for i = 1, #runs do
+        local r = runs[i]
+        addAreaHighlightForPlayer(pn, gx + r[1], gy + r[3], gx + r[2] + 1, gy + r[3] + 1, z, c.r, c.g, c.b, a)
+    end
+    return #runs
+end
+
+--- The card's Reach row (draws the outline too, once a frame as the card draws): the range in tiles, or that this
+--- floor gets none, and the Off | On switch. Returns its height.
+function PW.reachRow(card, x, y, w, t, player)
+    local T = ZeD.T
+    local g = t.obj
+    local on = not PW.reachOff(player)
+    local z, here = PW.reachFloor(g, player)
+    if on and here then PW.drawReach(g, player, z, (t.d and t.d.on) and T.positive or T.textDim) end
+    return ZeD.ObjectCardPlain.row(card, x, y, w, {
+        label = ZeD.tr("UI_ZeD_Power_Reach"),
+        value = here and ZeD.tr("UI_ZeD_Power_ReachTiles", PW.reachRange()) or ZeD.tr("UI_ZeD_Power_ReachNotHere"),
+        ctl = { kind = "switch", fid = "gen:reach", on = on, help = ZeD.tr("UI_ZeD_Power_HelpReach"),
+                run = function(cc, p) PW.setReach(p, PW.reachOff(p)) end },
+    })
+end
+
 --- Indoors by the game's own rule for the toxic line: not outside and in a building (ISGeneratorInfoWindow.getRichText).
 function ZeD.ObjectCardPower.indoors(g)
     local sq = g and call(g, "getSquare")
@@ -795,6 +893,8 @@ function def.body(card, x, y, w, t, player)
     if d.cond <= 0 then condTxt = ZeD.tr("UI_ZeD_Power_Broken", condTxt)
     elseif d.cond <= 50 then condTxt = ZeD.tr("UI_ZeD_Power_MayFail", condTxt) end
     y = y + UI.meter(card, x, y, w, ZeD.tr("IGUI_invpanel_Condition"), condTxt, d.cond <= 50 and T.warning or nil, d.cond, condC) + gap
+    -- the squares it powers, outlined on this floor (the Reach row, above)
+    y = y + PW.reachRow(card, x, y, w, t, player) + gap
 
     if d.on then
         y = y + UI.section(card, x, y, w, ZeD.tr("UI_ZeD_Power_Powering"), tostring(#d.items))
