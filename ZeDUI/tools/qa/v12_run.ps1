@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 # ZeDUI/tools/qa/v12_run.ps1  (Dec 10 2026, QA): 1.2 (wt/v12, branch bridges-12) in the game with a set of mods, from a
 # game folder of its own (-cachedir %USERPROFILE%\ZomboidV12), so neither the shared checkout, the real Zomboid folder nor
 # a save of his is touched. The mods come from SteamCMD's downloads (v12_sets.json, written by v12_sets.py); the set
@@ -63,7 +63,7 @@ function New-Stage([string]$n, $s) {
     git -C $Wt archive -o "$Stg\zed.tar" $Ref 42
     & "$env:SystemRoot\System32\tar.exe" -xf "$Stg\zed.tar" -C "$Stg\mods\ZeD-UI"
     if (-not (Test-Path "$Stg\mods\ZeD-UI\42\media\lua\client\ZeD\QABridge.lua")) { throw "1.2 has no QA bridge" }
-    foreach ($id in $s.mods) { $f = $s.folders[$id]; Copy-Item $f "$Stg\mods\$(Split-Path $f -Leaf)" -Recurse -Force }
+    foreach ($id in $s.mods) { $f = $s.folders[$id]; Copy-Item -LiteralPath $f -Destination "$Stg\mods\$(Split-Path $f -Leaf)" -Recurse -Force }  # -LiteralPath: a folder like "[SVRP] ClassicBows" is not a pattern
     Copy-Item "$Z\Saves\Sandbox\ZeD-QA" "$Stg\Saves\Sandbox\ZeD-QA" -Recurse
     Copy-Item "$Z\options.ini" "$Stg\options.ini"
     if (Test-Path "$Z\version.txt") { Copy-Item "$Z\version.txt" "$Stg\version.txt" }
@@ -80,8 +80,11 @@ function New-Stage([string]$n, $s) {
     [IO.File]::WriteAllText("$Stg\Lua\zedqa.lock", "free", $Utf8)
     # the set's name and mods for the scripts, and the list of scripts
     $l = (@($s.mods) | ForEach-Object { '"' + $_ + '"' }) -join ", "
-    [IO.File]::WriteAllText("$Stg\qa\v12_set.lua", "ZEDQA_V12 = { set = `"$n`", mods = { $l } }`nprint(`"ZEDQA vset DONE`")`n", $Utf8)
-    $man = "zedqa_prelude.lua | pre | timeout=180`nrt_kit.lua | rtk | timeout=60`n$Stg\qa\v12_set.lua | vset | timeout=30`nv12_smoke.lua | v12 | timeout=1200`nv12_spec.lua | vsp | timeout=600`n"
+    # (on the first script's own first line: a script of its own prints DONE before the bridge says it ran, and the
+    # runner would wait for another)
+    $head = "ZEDQA_V12 = { set = `"$n`", mods = { $l } } "
+    [IO.File]::WriteAllText("$Stg\qa\v12_smoke.lua", $head + [IO.File]::ReadAllText("$Qa\v12_smoke.lua"), $Utf8)
+    $man = "zedqa_prelude.lua | pre | timeout=180`nrt_kit.lua | rtk | timeout=60`n$Stg\qa\v12_smoke.lua | v12 | timeout=1200`nv12_spec.lua | vsp | timeout=600`n"
     [IO.File]::WriteAllText("$Stg\qa\v12.txt", $man, $Utf8)
 }
 $keep = "$Z\qa_v12"

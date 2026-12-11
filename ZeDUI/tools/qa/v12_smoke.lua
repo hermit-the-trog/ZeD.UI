@@ -41,7 +41,14 @@ local function frame()
     M.last = t
 end
 Events.OnRenderTick.Add(frame)
-local function shot(name) pcall(function() RT.core:TakeFullScreenshot("v12_" .. V.set .. "_" .. name .. ".png") end) end
+-- (the world, the game's ticks and the interface are drawn at rates of their own: the options' uiRenderFPS holds the
+-- interface at 60, so the run's own readout, which counts that, stays at 60)
+local function uiFrame() if M.on then M.ui = M.ui + 1 end end
+local function tickFrame() if M.on then M.tk = M.tk + 1 end end
+Events.OnPreUIDraw.Add(uiFrame)
+Events.OnTick.Add(tickFrame)
+-- a tab id can hold ":" (modpage:game:health), which a Windows file name cannot
+local function shot(name) name = name:gsub("[^%w_%-]", "_"); pcall(function() RT.core:TakeFullScreenshot("v12_" .. V.set .. "_" .. name .. ".png") end) end
 
 local function leg(label, name, open)
     Q.step(2, open)
@@ -50,13 +57,15 @@ local function leg(label, name, open)
     for k = 1, 2 do
         Q.step(2, function() ZEDQA_FRESH_STOPS = (k == 2) or nil end)
         Q.waitMs(k == 1 and 2000 or 600)
-        Q.step(1, function() M.n, M.sum, M.worst, M.over, M.last, M.on = 0, 0, 0, 0, nil, true end)
+        Q.step(1, function() M.n, M.sum, M.worst, M.over, M.last, M.ui, M.tk, M.on = 0, 0, 0, 0, nil, 0, 0, true end)
         Q.waitMs(2500)
         Q.step(1, function()
             M.on = false
             if M.n > 0 then
-                Q.say(string.format("FPS %s, %s: %d, worst %d ms, %d over 50", label, k == 1 and "mouse" or "stops rebuilt",
-                    math.floor(M.n * 1000 / math.max(1, M.sum)), M.worst, M.over))
+                local sec = math.max(1, M.sum) / 1000
+                Q.say(string.format("FPS %s, %s: %d, worst %d ms, %d over 50 (ticks %d, interface %d, the game says %d)", label,
+                    k == 1 and "mouse" or "stops rebuilt", math.floor(M.n / sec), M.worst, M.over,
+                    math.floor(M.tk / sec), math.floor(M.ui / sec), math.floor(getAverageFPS() or 0)))
             end
         end)
     end
@@ -99,7 +108,7 @@ Q.step(5, function()
     Q.say("things made: " .. (#l > 0 and table.concat(l, ", ") or "none"))
     -- and some of the game's, for mods that mark those
     for _, ft in ipairs({ "Base.Book", "Base.Magazine", "Base.VHS_Home", "Base.CarrotSeed", "Base.Apple", "Base.Shirt_FormalWhite",
-        "Base.Pistol", "Base.Bullets9mmBox", "Base.Cigarettes", "Base.WaterBottle", "Base.Bag_DuffelBag" }) do
+        "Base.Pistol", "Base.Bullets9mmBox", "Base.CigaretteSingle", "Base.WaterBottle", "Base.Bag_DuffelBag" }) do
         local it = RT.give(ft)
         if it then S.made[#S.made + 1] = it end
     end
@@ -175,6 +184,8 @@ end)
 Q.mark()
 Q.step(2, function()
     Events.OnRenderTick.Remove(frame)
+    Events.OnPreUIDraw.Remove(uiFrame)
+    Events.OnTick.Remove(tickFrame)
     ZEDQA_FRESH_STOPS = true
     RT.charTab("loot"); RT.worldTab("loot")
     errs("the end")

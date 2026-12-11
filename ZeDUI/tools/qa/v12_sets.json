@@ -204,14 +204,14 @@
   "what": "the belt and the dash",
   "checks": "15, 23, 25",
   "mods": [
-   "BB_CommonSense",
+   "BB_CommonSenseRoy",
    "ConditionOnDash",
    "NepHighBeams",
    "WayMoreCars",
    "MinimalHotbar"
   ],
   "folders": {
-   "BB_CommonSense": "C:/steamcmd/steamapps/workshop/content/108600/2875848298/mods/CommonSense",
+   "BB_CommonSenseRoy": "C:/steamcmd/steamapps/workshop/content/108600/3714335263/mods/BB_CommonSenseRoy",
    "ConditionOnDash": "C:/steamcmd/steamapps/workshop/content/108600/3306168142/mods/ConditionOnDash",
    "NepHighBeams": "C:/steamcmd/steamapps/workshop/content/108600/3438126404/mods/Nep High Beams",
    "WayMoreCars": "C:/steamcmd/steamapps/workshop/content/108600/3520758551/mods/More Car Features + Spawn Zones Expansion",
@@ -219,7 +219,33 @@
   },
   "missing": [],
   "items": [
-   2875848298,
+   3714335263,
+   3306168142,
+   3438126404,
+   3520758551,
+   3688576740
+  ]
+ },
+ "dashvb": {
+  "what": "the belt and the dash, the other Common Sense",
+  "checks": "15, 23, 25",
+  "mods": [
+   "VB_CommonSense",
+   "ConditionOnDash",
+   "NepHighBeams",
+   "WayMoreCars",
+   "MinimalHotbar"
+  ],
+  "folders": {
+   "VB_CommonSense": "C:/steamcmd/steamapps/workshop/content/108600/3750253491/mods/CommonSense",
+   "ConditionOnDash": "C:/steamcmd/steamapps/workshop/content/108600/3306168142/mods/ConditionOnDash",
+   "NepHighBeams": "C:/steamcmd/steamapps/workshop/content/108600/3438126404/mods/Nep High Beams",
+   "WayMoreCars": "C:/steamcmd/steamapps/workshop/content/108600/3520758551/mods/More Car Features + Spawn Zones Expansion",
+   "MinimalHotbar": "C:/steamcmd/steamapps/workshop/content/108600/3688576740/mods/MinimalHotbar"
+  },
+  "missing": [],
+  "items": [
+   3750253491,
    3306168142,
    3438126404,
    3520758551,

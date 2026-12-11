@@ -13,7 +13,10 @@ SETS = {
     "guns": ("guns on the lists and the cards", [3820183693, 3847371025, 3761077099, 3776949545], "21"),
     "cards": ("the item card's lines", [3639628777, 3721829036, 3423984426, 3604080281, 3692027888, 3080644670, 3822813865, 3819509915, 3800202984, 3806020504], ""),
     "map": ("the Map card", [2928660831, 3656190498, 3794379457, 3799499804, 3675740871, 3787835610, 3775160975, 3676995511, 3794687247, 3794041246, 3409035433], "20"),
-    "dash": ("the belt and the dash", [2875848298, 3306168142, 3438126404, 3520758551, 3688576740], "15, 23, 25"),
+    # Common Sense 2875848298 stops the world loading on 42.23 (its recipe asks for the fluid Alcohol): the two fixed copies instead,
+    # Common Sense-42.17 FIX 3714335263 (BB_CommonSenseRoy, the same mod with the fix) and Common Sense 3750253491 (VB_CommonSense, reworked)
+    "dash": ("the belt and the dash", [3714335263, 3306168142, 3438126404, 3520758551, 3688576740], "15, 23, 25"),
+    "dashvb": ("the belt and the dash, the other Common Sense", [3750253491, 3306168142, 3438126404, 3520758551, 3688576740], "15, 23, 25"),
     "dashes": ("a whole dashboard of a mod's", [3739256322], "3"),
     "dashes2": ("another", [3743082626], "3"),
     "dashes3": ("another", [3635591071], "3"),
