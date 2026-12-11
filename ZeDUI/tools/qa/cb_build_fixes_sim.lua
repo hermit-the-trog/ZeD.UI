@@ -329,6 +329,32 @@ if BTF then
         c.last:perform()
         check("COUNT: plaster done: one", c.last.done and count() == 4, count())
     end
+    -- a mod's own wall work (Wallpapers and More Paint): its cursor, picked in the game's build panel
+    local asked, mode = nil, "cursor"
+    ZeD.StepAside = { ownerOfFn = function(fn) return fn == ISBuildPanel.createBuildIsoEntity and { id = "x" } or nil end }
+    ISBuildPanel = { createBuildIsoEntity = function(self)
+        asked = { player = self.player, logic = self.logic }
+        if mode == "fails" then error("no") end
+        if mode == "cursor" then self.buildEntity = { mine = true, create = function() end } end
+    end }
+    local function press()
+        drags[0], asked, q.queue = nil, nil, {}
+        ZeD.BuildingTab.dropCursor(0)
+        ZeD.BuildingTab.startBuild(win, { selected = "Crate" })
+        return drags[0]
+    end
+    c = press()
+    check("WALL: a mod's build panel picks the cursor", c ~= nil and c.mine == true and asked ~= nil
+        and asked.player == player and asked.logic == logics[#logics])
+    mode = "refuses"
+    check("WALL: the mod refused: no cursor", press() == nil and asked ~= nil)
+    mode = "fails"
+    c = press()
+    check("WALL: the mod's function failed: the game's plaster cursor", c ~= nil and c.mine == nil)
+    ZeD.StepAside.ownerOfFn = function() return nil end
+    c = press()
+    check("WALL: no mod's: the game's, the panel not asked", c ~= nil and c.mine == nil and asked == nil)
+    ZeD.StepAside, ISBuildPanel = nil, nil
     drags[0] = nil
     BuildLogic = { new = newLogic }
 end

@@ -74,8 +74,10 @@ local function gameDash(pn) return getPlayerVehicleDashboard and getPlayerVehicl
 -- ----------------------------------------------------------------------------
 local WAIT_MS = 200     -- (a game dash with no car this long after the driver sat down was kept away by a mod)
 
--- a car whose maker dresses the game's dash (Freedom Scooter's shared file: its list, by the car's script)
-local function dressed(vehicle)
+-- a car whose maker dresses the game's dash (Freedom Scooter's shared file: its list, by the car's script; the M3A1
+-- Halftrack's, Kubelwagen's and Sd.Kfz.251's maker marks the dash itself while that car has it)
+local function dressed(vehicle, vd)
+    if vd.m3a1SkinActive == true or vd.k82Active == true or vd.sdkfz251SkinActive == true then return true end
     local c = ConceVehicleDash
     if type(c) ~= "table" or type(c.registry) ~= "table" then return false end
     return c.registry[vehicle:getScriptName()] ~= nil
@@ -87,7 +89,7 @@ function X.ownDash(inst, vehicle, vd)
     if not vd then return nil end
     if vd.vehicle ~= nil then
         inst._noDashAt = nil
-        local ok, yes = pcall(dressed, vehicle)
+        local ok, yes = pcall(dressed, vehicle, vd)
         if ok and yes and vd.vehicle == vehicle then
             if not vd:isVisible() then vd:setVisible(true) end
             return "theirs"

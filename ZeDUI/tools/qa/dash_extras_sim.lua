@@ -347,6 +347,15 @@ check("OWN a dressed game dash: it shows, ZeD's goes", inst.shown == false and v
 drive(newCar({ script = "Base.CarNormal" }))
 frame()
 check("OWN and not for another car", inst.shown ~= false and vd.vis == false)
+for _, mark in ipairs({ "m3a1SkinActive", "k82Active", "sdkfz251SkinActive" }) do
+    vd[mark], vd.vis = true, true
+    frame()
+    check("OWN the game dash marked as dressed (" .. mark .. "): it shows, ZeD's goes", inst.shown == false and vd.vis == true)
+    vd[mark] = false
+    drive(newCar({ script = "Base.CarNormal" }))
+    frame()
+    check("OWN and no longer (" .. mark .. ")", inst.shown ~= false and vd.vis == false)
+end
 
 -- SWITCH
 start(true); go()

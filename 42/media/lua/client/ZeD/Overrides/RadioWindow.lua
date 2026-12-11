@@ -84,6 +84,9 @@ ZeD.Safe.register("radio window", { leave = restoreVanillaRadioAutoOpen, enter =
 -- what is under ZeD's wrapper is a mod's: else their own is on top of it, and has already passed the device on.
 local function modsOwn(under, player, dev)
     if TunaMV and type(TunaMV.isMultiVHS) == "function" and TunaMV.isMultiVHS(dev) == true then return true end
+    -- (3D Working TVs & Radios, 3821610732: a set in the room plays videos and channels from the game's window, where
+    -- the mod's guide, playlists and buttons are; a radio in hand or in a car keeps ZeD's)
+    if ViewpointTV_Client and instanceof(dev, "IsoWaveSignal") then return true end
     local TC, HI = TCMusic, HiFiDevices
     if not (TC or HI) or player ~= getPlayer() or not ZeD.StepAside.ownerOfFn(under) then return false end
     local function listed(ty, ...)

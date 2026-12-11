@@ -2,6 +2,7 @@
 --   PLAYERS  True Music's and True Moozic's boomboxes, walkmans, CD players and hi-fi open the mods' own window where
 --            the mod loads before ZeD (Overrides/RadioWindow.lua); any other set is ZeD's, and so is theirs once their
 --            own wrapper is on top and passed it on
+--            (and 3D Working TVs & Radios' sets in the room the game's window, where its buttons are)
 --   A-LIFE   Project A-Life's map marks are drawn on ZeD's map (ModSupport/ProjectALifeNPCs.lua)
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/more_mods_sim.lua
 local ROOT = "42/media/lua/client/ZeD/"
@@ -52,6 +53,10 @@ ok(go(part("Base.HamRadio1")) == "zed" and go(part(nil)) == "zed", "any other ca
 go = routes(nil)
 ok(go(item("T.Boombox")) == "zed", "with the mod's wrapper on top, what it passes on is ZeD's")
 TCMusic, HiFiDevices, CustomCDMusic = nil, nil, nil
+ViewpointTV_Client = {}
+ok(go(world("tv")) == "mod", "3D Working TVs: a set in the room opens the game's window, with the mod's buttons")
+ok(go(item("Base.RadioRed")) == "zed" and go(part("Base.HamRadio1")) == "zed", "and a radio in hand or in a car ZeD's")
+ViewpointTV_Client = nil
 
 -- A-LIFE
 local added
