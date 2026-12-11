@@ -414,6 +414,26 @@ def one(c, s):
     c.rect(u(4.5), u(13), u(12) - u(4.5), u(15) - u(13))
 
 
+# (punch 313, Dec 11 2026: the admin's Trigger Thunder row)
+BOLT16 = ["........###.....",
+          ".......###......",
+          "......#######...",
+          "........###.....",
+          ".......###......",
+          "......###.......",
+          "......##........",
+          "......#........."]
+
+
+@icon("lightning", "ctx6", "a cloud, a bolt of lightning under it: thunder", ["Trigger Thunder"])
+def lightning(c, s):
+    u = U(s)
+    for x, y, r in ((4.6, 4.6, 2.6), (8.4, 3.4, 3.0), (11.8, 4.8, 2.4)): c.dot(u(x), u(y), u(r) - u(0))   # the cloud
+    c.rect(u(2), u(4.8), u(14.2) - u(2), u(7.2) - u(4.8))
+    if s == 16: c.grid(BOLT16, ox=0, oy=8)
+    else: c.poly([(14.5, 11.5), (8.0, 17.6), (12.0, 17.6), (8.6, 23.0), (16.6, 15.6), (12.6, 15.6), (16.6, 11.5)])   # the bolt
+
+
 @icon("tally", "ctx6", "tally marks, four and a stroke through: uses, a count", ["ContextMenu_Uses"])
 def tally(c, s):
     u = U(s)
