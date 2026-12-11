@@ -219,6 +219,7 @@ local function blocked()
     if MM._vanillaOptions then return true end
     local ds = DebugScenarios and DebugScenarios.instance
     if ds and ds:isVisible() and ds:isMouseOver() then return true end
+    if MM.modOver and MM.modOver() then return true end   -- (a mod's window in front of the desk: ZeD_MenuItems.lua)
     return false
 end
 
@@ -2402,6 +2403,11 @@ function ZeD_MMWindow:build()
             end
             if m and m.scoreOption then list[#list + 1] = { "players", getText("UI_mainscreen_scoreboard"), A.players } end
             if m and m.inviteOption then list[#list + 1] = { "invite", getText("UI_mainscreen_invite"), A.invite } end
+            -- what mods add to the game's pause menu (ZeD_MenuItems.lua)
+            if MM.modPauseItems then
+                local okMod, more = pcall(MM.modPauseItems, list)
+                for _, r in ipairs(okMod and more or {}) do list[#list + 1] = r end
+            end
             for _, r in ipairs(list) do
                 row = row + 1
                 add({ id = r[1], text = r[2], variant = r[4] or "default", fn = r[3], row = row, col = 1, help = bigHelp(r[1]),
