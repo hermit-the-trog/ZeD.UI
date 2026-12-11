@@ -1,0 +1,5 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+2804531012,Draw On The Map - Free Hand Drawing [DISCONTINUED],1343940,fixed,"Its drawing tools are on paper maps too, so its Drawing Paper can be drawn on.",ModSupport/DRAW_ON_MAP.lua,sim
+3740052292,Companion Dogs [ALPHA],524218,fixed,"The dog's menus, map marks and moodles show, and a controller reaches its wheel slices; only its red menu words are not red.",ZeD_DpadWheels.lua,sim
+3403870858,Lifestyle: Hobbies,484554,fixed,"What it adds shows on ZeD's own screens, and a controller reaches its Ambitions slice.","ZeD's support file for it, ZeD_DpadWheels.lua",sim
+2207282444,Authentic Animations,418777,fixed,"Its emotes are on the emote wheel, with a mouse and now with a controller.",ZeD_DpadWheels.lua,sim
