@@ -235,66 +235,49 @@ local function skillTagOf(entry, playerObj)
     return out
 end
 
+-- One recipe's row (CC.rowsRun): its skill and learned checks.
+local function buildRow(p, entry, playerObj)
+    -- Skill check
+    local hasSkill = true
+    local playerLevel = 0
+    if entry.skillName then
+        playerLevel = CC.perkLevelOf(p.levels, playerObj, entry.skillName)
+        hasSkill = playerLevel >= entry.requiredLevel
+        -- (the game's rule for every required skill, not the first only: a recipe whose second skill is short
+        -- is locked; playerLevel stays the first skill's, for the row)
+        if entry.recipe then
+            local okS, has = pcall(entry.recipe.characterHasRequiredSkills, entry.recipe, playerObj)
+            if okS then hasSkill = has and true or false end
+        end
+    end
+
+    -- (QA B11-2) some build recipes do need learning (metal and welding): ask whether the player really knows it
+    -- (the second argument), as the game's build window does; a recipe that needs none reads learned
+    local learned = true
+    if entry.needLearn then
+        pcall(function()
+            if not playerObj:isRecipeKnown(entry.recipe, true) then learned = false end
+        end)
+    end
+    -- (QA B13-1) the status weighs learned too, as the Craft tab's does: decided before it, the row read unlocked here
+    -- and locked in the scan, and flipped every refresh
+    local status = (hasSkill and learned) and "unlocked" or "locked"
+    local rd = CC.refreshRow(p.pool, entry, p.gen, p.prevGen, status, hasSkill, learned, playerLevel)
+    -- The list opens on Show: All, so a recipe short of skill is listed: its row carries the skill it is short of
+    -- ("Carpentry 3") in the danger color, as the game's build list writes it in red (the director's call 6,
+    -- Nov 25 2026). Asked only of a short row, once a refresh.
+    rd.skillTag = (not hasSkill) and skillTagOf(entry, playerObj) or nil
+    return rd
+end
+
 function ZeD.BuildingTab.gatherData(playerObj, win)
     buildBuildCatalog(playerObj)
     if not _flatRecipes then return { recipes = {}, categories = _categories, flatRecipes = _flatRecipes } end
 
-    -- Throttled: every ROWS_MS, at once when the cache was dropped
-    local prev = win._buildCache
-    if not CC.due(win, "_buildRowsAt", ROWS_MS, not prev) then
-        return prev
-    end
-
     -- The rows are rewritten in place (CC.refreshRow), as the Craft tab's are; a dropped cache
     -- starts a new data table and nothing carries into it.
-    local data = prev
-    if not data then
-        data = { recipes = {} }
-    end
+    local data = CC.rowsRun(win, "build", ROWS_MS, win._buildCache, _flatRecipes, buildRow, playerObj)
     data.categories, data.flatRecipes = _categories, _flatRecipes
-    local recipes = data.recipes
-    local pool, gen = CC.rowsBegin(win, "build")
-    local prevGen = prev and prev.gen or nil
-    local levels = {}   -- (each skill's level asked once per refresh)
-    local n, changed = 0, prev == nil
-
-    for _, entry in ipairs(_flatRecipes) do
-        -- Skill check
-        local hasSkill = true
-        local playerLevel = 0
-        if entry.skillName then
-            playerLevel = CC.perkLevelOf(levels, playerObj, entry.skillName)
-            hasSkill = playerLevel >= entry.requiredLevel
-            -- (the game's rule for every required skill, not the first only: a recipe whose second skill is short
-            -- is locked; playerLevel stays the first skill's, for the row)
-            if entry.recipe then
-                local okS, has = pcall(entry.recipe.characterHasRequiredSkills, entry.recipe, playerObj)
-                if okS then hasSkill = has and true or false end
-            end
-        end
-
-        -- (QA B11-2) some build recipes do need learning (metal and welding): ask whether the player really knows it
-        -- (the second argument), as the game's build window does; a recipe that needs none reads learned
-        local learned = true
-        if entry.needLearn then
-            pcall(function()
-                if not playerObj:isRecipeKnown(entry.recipe, true) then learned = false end
-            end)
-        end
-        -- (QA B13-1) the status weighs learned too, as the Craft tab's does: decided before it, the row read unlocked here
-        -- and locked in the scan, and flipped every refresh
-        local status = (hasSkill and learned) and "unlocked" or "locked"
-        local rd = CC.refreshRow(pool, entry, gen, prevGen, status, hasSkill, learned, playerLevel)
-        -- The list opens on Show: All, so a recipe short of skill is listed: its row carries the skill it is short of
-        -- ("Carpentry 3") in the danger color, as the game's build list writes it in red (the director's call 6,
-        -- Nov 25 2026). Asked only of a short row, once a refresh.
-        rd.skillTag = (not hasSkill) and skillTagOf(entry, playerObj) or nil
-        n = n + 1
-        if recipes[n] ~= rd then recipes[n] = rd; changed = true end
-    end
-
-    CC.rowsEnd(data, n, changed)
-    data.gen = gen
     win._buildCache = data
     return data
 end

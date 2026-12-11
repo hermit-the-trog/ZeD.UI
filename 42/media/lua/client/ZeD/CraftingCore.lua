@@ -815,6 +815,57 @@ function CC.rowsEnd(data, n, changed)
     end
 end
 
+-- The rows of a tab, gathered again every `every` ms: row(p, entry, playerObj, a, b) writes one recipe's row
+-- (CC.refreshRow) and returns it, or nil for a recipe left out; p.levels is that refresh's skill levels. The first
+-- list is made whole. After that a refresh takes ROWS_FRAME_MS of a frame and goes on in the next: 3,600 mods'
+-- recipes took 41 ms in one frame, once a second (311, QA). Until it ends the list is the last one; a list whose
+-- recipes changed is built beside it.
+local ROWS_FRAME_MS = 3
+local ROWS_STALE_MS = 500   -- a refresh the tab went away from is dropped
+function CC.rowsRun(win, prefix, every, prev, source, row, playerObj, a, b)
+    local key = "_" .. prefix .. "RowPass"
+    local t = getTimestampMs()
+    local p = win[key]
+    if p and (p.data ~= prev or p.source ~= source or p.playerObj ~= playerObj or t - p.seen > ROWS_STALE_MS) then p = nil end
+    win[key] = nil
+    if not p then
+        if not CC.due(win, "_" .. prefix .. "RowsAt", every, not prev) then return prev end
+        local data = prev or { recipes = {} }
+        local pool, gen = CC.rowsBegin(win, prefix)
+        p = { data = data, source = source, playerObj = playerObj, out = data.recipes, i = 1, n = 0, changed = prev == nil,
+              pool = pool, gen = gen, prevGen = prev and prev.gen or nil, levels = {} }
+    end
+    local data, out, i, n = p.data, p.out, p.i, p.n
+    local last, stop = #source, t + ROWS_FRAME_MS
+    while i <= last do
+        local rd = row(p, source[i], playerObj, a, b)
+        i = i + 1
+        if rd then
+            n = n + 1
+            if out[n] ~= rd then
+                if prev and out == data.recipes then
+                    out = {}
+                    for k = 1, n - 1 do out[k] = data.recipes[k] end
+                end
+                out[n] = rd
+                p.changed = true
+            end
+        end
+        if prev and i % 16 == 0 and i <= last then
+            t = getTimestampMs()
+            if t >= stop then
+                p.out, p.i, p.n, p.seen = out, i, n, t
+                win[key] = p
+                return prev
+            end
+        end
+    end
+    data.recipes = out
+    CC.rowsEnd(data, n, p.changed)
+    data.gen = p.gen
+    return data
+end
+
 -- ============================================================================
 -- UTILITY — truncText (binary search ellipsis truncation)
 -- ============================================================================

@@ -216,8 +216,68 @@ local function boundBench(playerObj)
     return nil
 end
 
+-- One recipe's row (CC.rowsRun): its skill and learned checks; nil for one the game would not list for the character
+-- (RecipeIndex.visible: See Not Known Recipes off hides a must-learn recipe not learned; a failed OnAddToMenu check
+-- hides one).
+local function craftRow(p, entry, playerObj, bench, boundCase)
+    local RI = ZeD.RecipeIndex
+    if RI and not RI.visible(playerObj, entry.recipe, "craft") then return nil end
+    -- Skill check
+    local hasSkill = true
+    local playerLevel = 0
+    if entry.skillName then
+        playerLevel = CC.perkLevelOf(p.levels, playerObj, entry.skillName)
+        hasSkill = playerLevel >= entry.requiredLevel
+        -- (the game's rule for every required skill, not the first only: a recipe whose second skill is short
+        -- is locked; playerLevel stays the first skill's, for the row)
+        if entry.recipe then
+            local okS, has = pcall(entry.recipe.characterHasRequiredSkills, entry.recipe, playerObj)
+            if okS then hasSkill = has and true or false end
+        end
+    end
+
+    -- Learned check (force Lua boolean; pcall'd with its arguments, no closure)
+    local learned = true
+    if entry.needLearn then
+        -- (QA B11-2) the second argument asks whether the player really knows it: with "See Not Known Recipes" on,
+        -- the one-argument form answers true without looking, so the row's status flipped every scan
+        local okK, known = pcall(playerObj.isRecipeKnown, playerObj, entry.recipe, true)
+        learned = (okK and known) and true or false
+    end
+
+    local status
+    if not learned or not hasSkill then
+        status = "locked"
+    else
+        status = "unlocked"
+    end
+
+    -- Hand mode: a recipe that needs a station cannot be made by hand
+    local needs = (not bench) and entry.stationInfo or nil
+    if needs and status == "unlocked" then status = "station" end
+
+    -- the station's short name in sentence case, once per recipe (ZeD.textCase is a pure function of it;
+    -- false holds "none")
+    local shortCase = nil
+    if entry.stationInfo then
+        local sc = entry._shortCase
+        if sc == nil then
+            sc = ZeD.textCase(entry.stationInfo.short)
+            if sc == nil then sc = false end
+            entry._shortCase = sc
+        end
+        shortCase = sc or nil
+    end
+
+    local rd = CC.refreshRow(p.pool, entry, p.gen, p.prevGen, status, hasSkill, learned, playerLevel)
+    rd.stationNeed = needs
+    rd.stationTag  = needs and shortCase or nil   -- (a tag reads in sentence case)
+    rd.boundShort  = bench and (entry.stationInfo and shortCase or boundCase) or nil
+    return rd
+end
+
 --- The tab's recipes ({ recipes, categories, flatRecipes }): the catalog, or the bound
---- bench's part of it, with each recipe's skill and learned checks; rebuilt every 30 frames.
+--- bench's part of it, with each recipe's skill and learned checks; gathered again every ROWS_MS.
 function ZeD.CraftingTab.gatherData(playerObj, win)
     buildCatalog()
     if not _flatRecipes then return { recipes = {}, categories = _categories, flatRecipes = _flatRecipes } end
@@ -229,12 +289,6 @@ function ZeD.CraftingTab.gatherData(playerObj, win)
         win._craftCacheKey = srcKey
     end
 
-    -- Throttled: every ROWS_MS, at once when the cache was dropped
-    local prev = win._craftCache
-    if not CC.due(win, "_craftRowsAt", ROWS_MS, not prev) then
-        return prev
-    end
-
     local source, categories, boundShort = _flatRecipes, _categories, nil
     if bench then source, categories, boundShort = benchSource(bench) end
     local boundCase = bench and ZeD.textCase(boundShort) or nil
@@ -242,80 +296,8 @@ function ZeD.CraftingTab.gatherData(playerObj, win)
     -- The rows are rewritten in place (CC.refreshRow), one table per recipe kept for the tab, into one
     -- data table kept while the cache stands; a dropped cache starts a new one,
     -- and nothing carries into it.
-    local data = prev
-    if not data then
-        data = { recipes = {} }
-    end
+    local data = CC.rowsRun(win, "craft", ROWS_MS, win._craftCache, source, craftRow, playerObj, bench, boundCase)
     data.categories, data.flatRecipes = categories, source
-    local recipes = data.recipes
-    local pool, gen = CC.rowsBegin(win, "craft")
-    local prevGen = prev and prev.gen or nil
-    local levels = {}   -- (each skill's level asked once per refresh)
-    local n, changed = 0, prev == nil
-
-    -- only the recipes the game would list for the character (RecipeIndex.visible: See Not Known Recipes off
-    -- hides a must-learn recipe not learned; a failed OnAddToMenu check hides one)
-    local RI = ZeD.RecipeIndex
-    for _, entry in ipairs(source) do
-      if not RI or RI.visible(playerObj, entry.recipe, "craft") then
-        -- Skill check
-        local hasSkill = true
-        local playerLevel = 0
-        if entry.skillName then
-            playerLevel = CC.perkLevelOf(levels, playerObj, entry.skillName)
-            hasSkill = playerLevel >= entry.requiredLevel
-            -- (the game's rule for every required skill, not the first only: a recipe whose second skill is short
-            -- is locked; playerLevel stays the first skill's, for the row)
-            if entry.recipe then
-                local okS, has = pcall(entry.recipe.characterHasRequiredSkills, entry.recipe, playerObj)
-                if okS then hasSkill = has and true or false end
-            end
-        end
-
-        -- Learned check (force Lua boolean; pcall'd with its arguments, no closure)
-        local learned = true
-        if entry.needLearn then
-            -- (QA B11-2) the second argument asks whether the player really knows it: with "See Not Known Recipes" on,
-            -- the one-argument form answers true without looking, so the row's status flipped every scan
-            local okK, known = pcall(playerObj.isRecipeKnown, playerObj, entry.recipe, true)
-            learned = (okK and known) and true or false
-        end
-
-        local status
-        if not learned or not hasSkill then
-            status = "locked"
-        else
-            status = "unlocked"
-        end
-
-        -- Hand mode: a recipe that needs a station cannot be made by hand
-        local needs = (not bench) and entry.stationInfo or nil
-        if needs and status == "unlocked" then status = "station" end
-
-        -- the station's short name in sentence case, once per recipe (ZeD.textCase is a pure function of it;
-        -- false holds "none")
-        local shortCase = nil
-        if entry.stationInfo then
-            local sc = entry._shortCase
-            if sc == nil then
-                sc = ZeD.textCase(entry.stationInfo.short)
-                if sc == nil then sc = false end
-                entry._shortCase = sc
-            end
-            shortCase = sc or nil
-        end
-
-        local rd = CC.refreshRow(pool, entry, gen, prevGen, status, hasSkill, learned, playerLevel)
-        rd.stationNeed = needs
-        rd.stationTag  = needs and shortCase or nil   -- (a tag reads in sentence case)
-        rd.boundShort  = bench and (entry.stationInfo and shortCase or boundCase) or nil
-        n = n + 1
-        if recipes[n] ~= rd then recipes[n] = rd; changed = true end
-      end
-    end
-
-    CC.rowsEnd(data, n, changed)
-    data.gen = gen
     win._craftCache = data
     return data
 end
