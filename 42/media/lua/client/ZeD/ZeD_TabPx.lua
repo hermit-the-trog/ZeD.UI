@@ -39,6 +39,8 @@ TP.ICONS = { loot = true, equip = true, health = true, thermal = true, identity 
              vehicle = true,
              -- (Nov 14 2026, punch list 216: not a tab of its own: the World Radio tab draws it while a TV set shows on it)
              tv = true }
+-- (Dec 10 2026, 1.2) a tab with no icon of its own draws another's (another mod's page, ZeD_ModPages.lua): its id -> that id
+TP.ALIAS = TP.ALIAS or {}
 local TONES = { "w", "l", "m", "d", "k" }
 
 --- True when this tab id has a lit icon; the windows draw a tab only then.
@@ -224,6 +226,7 @@ end
 -- the icon centred on (cx, cy)
 function TP.drawIcon(el, id, cx, cy, isActive, bg)
     if not TP.ICONS[id] then return false end
+    id = TP.ALIAS[id] or id
     local k = TP.k()
     local sz = 16 * k
     local ix, iy = cx - math.floor(sz / 2), cy - math.floor(sz / 2)

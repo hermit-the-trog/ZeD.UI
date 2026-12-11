@@ -4620,6 +4620,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
             ZeD.Input.Focus.unregisterWindow(_charWins[playerNum])
         end
         if ZeD.TabFind then ZeD.TabFind.onClose(_charWins[playerNum]) end
+        if ZeD.ModPages then ZeD.ModPages.onClose(_charWins[playerNum]) end   -- (a mod's page in the drawer goes back)
         _charWins[playerNum]:removeFromUIManager()
         _charWins[playerNum] = nil
         _hideVanilla()
@@ -4691,6 +4692,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
         end
         -- (the pad keyboard typing into a Find field goes with the window; the text does too)
         if ZeD.TabFind then ZeD.TabFind.onClose(self) end
+        if ZeD.ModPages then ZeD.ModPages.onClose(self) end   -- (a mod's page in the drawer goes back)
         self:removeFromUIManager()
         _charWins[self.playerNum or 0] = nil
         _hideVanilla()

@@ -163,6 +163,16 @@ local function fileOf(fn)
     return safe(getFilenameOfClosure, fn)
 end
 
+--- The mods that are on, and the one whose file a Lua function was written in (nil: the game's, or ZeD's own), for
+--- ZeD.ModPages. The function itself is asked, so a wrapped one names only the mod that wrapped it last.
+function SA.mods() return (readMods()) end
+function SA.modOf(mods, fn)
+    local path = fileOf(fn)
+    local m = path and ownerOf(mods, path) or nil
+    if m and m.id ~= ZED_ID then return m end
+    return nil
+end
+
 -- ---------------------------------------------------------------------------
 -- reading a mod's file: does the new function call the one it replaced?
 -- ---------------------------------------------------------------------------
