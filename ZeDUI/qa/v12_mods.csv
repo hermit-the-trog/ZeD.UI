@@ -11,7 +11,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3508537032,NeatUI Framework [B42],1604197,needs nothing,A toolbox for other mods; it shows nothing by itself.,,read
 2714198296,[B42] I Don't Need A Lighter,1400920,works,Its rows show in ZeD's menus and its slice on the wheel.,"Overrides/ContextMenu.lua, Overrides/Wheels.lua",read
 2903771337,Reorder The Hotbar [DISCONTINUED],1369105,works,Belt slots drag into the order you want.,ModSupport/REORDER_THE_HOTBAR,read
-2804531012,Draw On The Map - Free Hand Drawing [DISCONTINUED],1343940,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+2804531012,Draw On The Map - Free Hand Drawing [DISCONTINUED],1343940,fixed,"Its drawing tools are on paper maps too, so its Drawing Paper can be drawn on.",ModSupport/DRAW_ON_MAP.lua,sim
 2901962885,Reorder Containers - Backpack Orders [DISCONTINUED],1340683,fixed,Your bags on ZeD's strip stay in the order you set in the mod; the loot window's order is not carried.,PageButtons,sim
 2734705913,Map Symbol Size Slider,1245314,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
 515555911,More Builds,1241610,works,Its menu row opens its own building window.,Overrides/ContextMenu.lua,read
@@ -46,12 +46,12 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3635856965,Better Auto Mechanics [B42.22+ MP+SP],550085,works,"Right-click a part in the Mechanics tab, or press X on it, and the Train and Uninstall rows are there.",MechanicsTab part menu,sim
 3306168142,Condition On Dash,533609,fixed,"The dash's lamps color by condition, and pointing at one shows the engine, battery or headlight condition.",ZeD_DashExtras.lua,sim
 3387957272,[B42.20] Detailed Descriptions for Occupations and Traits,525298,fixed,The long texts show for traits and occupations in character creation and on the Identity tab.,IdentityTab.lua,sim
-3740052292,Companion Dogs [ALPHA],524218,works,"The dog's menus, map marks and moodles show; only its red menu words are not red.","ContextMenu, GameMap, ModMoodles",read
+3740052292,Companion Dogs [ALPHA],524218,fixed,"The dog's menus, map marks and moodles show, and a controller reaches its wheel slices; only its red menu words are not red.",ZeD_DpadWheels.lua,sim
 3703948448,'79 Chevrolet Camaro,505458,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
 3661336777,Horse Mod [B42.20+/MP],500692,works,"Horses have their own card, picture and needs.",ModSupport/Horse,read
 2696986935,Barricaded World - Extended Erosion [b41/b42],497115,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
 2835852387,Disassemble Container With Items,491987,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
-3403870858,Lifestyle: Hobbies,484554,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3403870858,Lifestyle: Hobbies,484554,fixed,"What it adds shows on ZeD's own screens, and a controller reaches its Ambitions slice.","ZeD's support file for it, ZeD_DpadWheels.lua",sim
 3618557184,Here Goes the Sun [B42MP],473297,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
 3387539308,Auto Mechanics,472003,works,"Right-click a part in the Mechanics tab, or press X on it, and its practice rows are there.",MechanicsTab part menu,sim
 2699828474,Rebalanced Prop Moving,463502,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
@@ -61,7 +61,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3041733782,Spongie's Hairstyle Unlocker,425299,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
 3624971238,Yet Another PZ LIbrary,421431,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
 3436499337,Vehicle Military Zones,420422,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
-2207282444,Authentic Animations,418777,works,"Its dances are on the emote wheel, ZeD's too.",Overrides/Wheels.lua,read
+2207282444,Authentic Animations,418777,fixed,"Its emotes are on the emote wheel, with a mouse and now with a controller.",ZeD_DpadWheels.lua,sim
 2714850307,Horde Night,418032,needs nothing,"Its horde icon stands at the top right, clear of ZeD's watch on the belt.",,read
 3770890864,'91 Lexus LS400,416513,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
 3635591071,Realistic Dashboard & Gauges [MP],414336,works,Its dashboard shows in place of ZeD's.,ZeD_StepAside.lua,sim
