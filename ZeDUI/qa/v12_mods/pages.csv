@@ -1,0 +1,22 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+3077900375,Mod Update and Alert System,1836988,works,Its news panel has its own row in the desk's Settings menu and the pause window: pick it and the mod's icon comes to the front.,ZeD_MenuItems.lua,read
+3423660713,Mod Load Order Sorter [b42],963165,works,"The row Mods: Mod Load Order Sorter opens the game's Mods screen, with its sort button and rules.",ZeD_MenuItems.lua,read
+2940354599,Fitness & Workout Overhaul,865355,works,The bench press and treadmill exercises are in Fitness when you stand by the machine.,ZeD_Exercises.lua,read
+3387957272,[B42.20] Detailed Descriptions for Occupations and Traits,525298,left,Trait texts show their numbers in character creation and the Character window; an occupation's text does not show in game.,IdentityTab.lua,read
+3389605231,TchernoLib,371365,works,Every tab a mod adds with it is a tab of the Character window.,ZeD_ModPages.lua,read
+2392676812,Antibodies (v1.98) [B41 + B42],322726,works,Its Hygiene page is a tab and its infection reading is on a Health (Antibodies) tab.,ZeD_ModPages.lua,read
+3480990544,Constown (B42),291791,works,Its picture of the town shows on the start map.,ZeD_MainMenuSpawn.lua,read
+3580276809,[B42.21] The Only Cure,281879,left,Amputate and its wound care are in each body part's menu and on a Health tab; the pad's wheel also opens the game's own menu.,HealthTab.lua; ZeD_ModPages.lua,read
+2756434288,Better Server Settings,267190,works,Its mod list tools work in the server settings window.,ZeD_MainMenuServer.lua,read
+3388183573,Auto Tailoring,256027,works,Its padding tools are on a Protection (Auto Tailoring) tab.,ZeD_ModPages.lua,read
+3810071828,Immersive Snow,235982,needs nothing,Its one menu hook only saves its snow when you quit.,-,read
+3488600400,TwisTonFire - Better Character Info,190795,works,Its bigger portrait and skill layout are the Info and Skills tabs with its name.,ZeD_ModPages.lua,read
+3391537655,ModTag,164489,works,"Its tags and filters are on the game's Mods screen, opened by the row Mods: ModTag.",ZeD_MenuItems.lua,read
+3388721641,Auto Cook,160589,works,Its Cook page is a tab of the Character window.,ZeD_ModPages.lua,read
+3531611692,Lethal Stealth,153525,works,Its stealth bonuses show in the hover texts of a Skills (Lethal Stealth) tab.,ZeD_ModPages.lua,read
+3390760692,Exercise With Gear Again,134651,works,You can exercise with the gear it allows.,ZeD_Exercises.lua,read
+3572846242,Detailed Skill Tooltips,107102,works,Its long skill hover texts are on a Skills tab with its name.,ZeD_ModPages.lua,read
+3623919908,More Description For Traits [42.13],97727,left,"Its longer trait texts show on an Info tab in game, not in character creation.",ZeD_MainMenuTraits.lua,read
+3750907049,Full Dynamic Scarring System!!(B42/B41),96596,works,Its Injury History page is a tab of the Character window.,ZeD_ModPages.lua,read
+3741334453,New Hartburg,91895,works,Its picture of the town shows on the start map.,ZeD_MainMenuSpawn.lua,read
+3404956403,N&C's Narcotics (42.20 UPDATED),60603,left,Its longer trait texts do not show on the Info tab.,IdentityTab.lua,read
