@@ -69,6 +69,12 @@ local function perkName(perk)
     return pk and tostring(pk:getName()) or ""
 end
 
+--- How far the character has read this book, in pages (This Is Me keeps its own books under a key each, not the type).
+function R.pagesRead(p, item)
+    local md = call(item, "hasModData") and call(item, "getModData") or nil
+    return p:getAlreadyReadPages(md and md.timUnique or item:getFullType()) or 0
+end
+
 -- a skill book's status, or nil when it is not one
 local function skillBook(p, item, s)
     local skill = call(item, "getSkillTrained")
@@ -78,7 +84,7 @@ local function skillBook(p, item, s)
     local lo, hi = call(item, "getLvlSkillTrained") or 0, call(item, "getMaxLevelTrained") or 0
     local pname = perkName(sb.perk)
     local pages = call(item, "getNumberOfPages") or 0
-    local done = (pages > 0) and (p:getAlreadyReadPages(item:getFullType()) or 0) or 0
+    local done = (pages > 0) and R.pagesRead(p, item) or 0
     local pagesLine = getText("IGUI_Pages") .. " " .. ZeD.tr("UI_ZeD_Read_Pages", done, pages)
     if hi < lvl + 1 then
         -- past the book's levels: read, as the game (and its tick) has it
@@ -179,7 +185,7 @@ function R.compute(p, item)
     -- pages kept with no skill (the game's own test)
     local pages = call(item, "getNumberOfPages") or 0
     if pages > 0 then
-        local done = p:getAlreadyReadPages(item:getFullType()) or 0
+        local done = R.pagesRead(p, item)
         if done >= pages then return readOrNot(s, true) end
         if done > 0 then
             s.st, s.word = "p", ZeD.tr("UI_ZeD_Read_Pages", done, pages)

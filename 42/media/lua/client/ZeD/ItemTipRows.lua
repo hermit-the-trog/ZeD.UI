@@ -24,15 +24,18 @@
 -- the tooltip is left in its measuring mode throughout.
 --   * a mod that changes the item's own text line while the tooltip draws
 --     (setTooltip, or modData.Tooltip) is caught by comparing that text.
+-- The item's own text line (what the game's tooltip ends with: a script's
+-- "Tooltip =", setTooltip, modData.Tooltip) comes first, for a mod's item or a
+-- text a mod gave the game's item (R._ownText; no tooltip is drawn for it).
 -- What can't be read: pictures, and bars or pips drawn any other way (the row
 -- then shows its label alone), and what a mod draws straight to the screen.
 --
 -- NOT TWICE: a row whose label is already on the card, one of the game's own
--- tooltip labels (some mods list the game's lines again), or the item's name
--- is left out.
+-- tooltip labels (some mods list the game's lines again; a lone one is the
+-- mod's own), or the item's name is left out.
 --
--- COST: no mod has touched the tooltip: two comparisons and nothing else
--- (R.routes). Otherwise an item is read when its card opens and about once a
+-- COST: no mod has touched the tooltip: a few comparisons and the item's text
+-- (R.routes, R._ownText). Otherwise an item is read when its card opens and about once a
 -- second while it stays open, less often when a reading is slow. A reading
 -- that throws twice on one kind of item is not tried on it again, and six
 -- throws in all end it for the session. The card never sees the error.
@@ -70,7 +73,7 @@ local function fileOf(fn)
     return (string.gsub(name, "\\", "/"))
 end
 
--- Is fn the game's own ISToolTipInv.render? (a file of the same name inside a mod is not)
+-- Is fn one of the game's own ISToolTipInv methods? (a file of the same name inside a mod is not)
 local function isGames(fn)
     local f = fileOf(fn)
     if not f then return false end
@@ -81,16 +84,16 @@ end
 -- What mods draw from by overriding it on the tooltip's class; the game leaves these to ISUIElement.
 local CLASS_KEYS = { "drawRect", "drawRectBorder", "setHeight", "setWidth", "drawText" }
 
-local seen = { top = nil, on = false }
+local seen = { top = nil, on = false, set = nil }
 local function renderWrapped()
-    local top = ISToolTipInv.render
-    if top ~= seen.top then
-        seen.top = top
+    local top, set = ISToolTipInv.render, ISToolTipInv.setItem
+    if top ~= seen.top or set ~= seen.set then
+        seen.top, seen.set = top, set
         -- ZeD's own render wraps what was there at boot (Overrides/Tooltip.lua keeps both)
         local V = ISToolTip and ISToolTip._zedVanilla
         local base = top
         if V and V.zedInvRender == top then base = V.invRender end
-        seen.on = not isGames(base)
+        seen.on = not isGames(base) or (set ~= nil and not isGames(set))
     end
     if seen.on then return true end
     for i = 1, #CLASS_KEYS do
@@ -173,7 +176,7 @@ end
 local function onRect(o, tex, x, y, w, h)
     local last = A.rect
     A.rect = nil
-    if tex ~= nil or type(h) ~= "number" or h < 2 or h > 12 or type(w) ~= "number" or type(x) ~= "number" then return end
+    if tex ~= nil or type(h) ~= "number" or h < 2 or h > 20 or type(w) ~= "number" or type(x) ~= "number" then return end
     if last and last.o == o and last.y == y and last.h == h then
         if last.x == x and last.w > 0 and w <= last.w then
             addBar(o, y, w / last.w)
@@ -328,7 +331,9 @@ local function makeSlots(probe)
         A.list[#A.list + 1] = e
     end))
     addSlot(itIdx, "setLabel", noteRow(function(e, text, r, g, b) e.label = text; e.lc = { r, g, b } end))
-    addSlot(itIdx, "setValue", noteRow(function(e, text, r, g, b) e.value = text; e.vc = { r, g, b } end))
+    addSlot(itIdx, "setValue", noteRow(function(e, text, r, g, b)
+        e.value, e.class, e.vc = text, nil, { r, g, b }
+    end))
     addSlot(itIdx, "setValueRight", noteRow(function(e, v, highGood)
         local n = math.floor(tonumber(v) or 0)
         e.value = (n > 0 and "+" or "") .. tostring(n)
@@ -432,6 +437,7 @@ local function classOf(c)
     if not (r and g and b) then return nil end
     if r > 1 or g > 1 or b > 1 then r, g, b = r / 255, g / 255, b / 255 end
     if g - r > 0.2 and g - b > 0.2 then return "good" end
+    if r > 0.7 and g >= 0.35 and r - g > 0.2 and g - b > 0.15 then return "warn" end
     if r - g > 0.25 and r - b > 0.25 and g < 0.5 then return "bad" end
     if r > 0.7 and g >= 0.4 and r - b > 0.35 and r >= g - 0.1 then return "warn" end
     local hi, lo = math.max(r, g, b), math.min(r, g, b)
@@ -505,13 +511,19 @@ function R._rowsOf(rec)
     if rec.note then pushLines(out, rec.note, nil, false) end
     local list, used = rec.list, {}
 
-    -- a box drawn beside the tooltip (its own X) is another item's, unless that is all there is
-    local aside, beside = 0, 0
+    -- a box drawn beside the tooltip (its own X) is another item's, unless it names this one or is all there is
+    local aside, beside, named = 0, 0, false
+    local name = rec.item and rec.item.getDisplayName and norm(rec.item:getDisplayName()) or nil
     local function away(e) return e.tx ~= nil and rec.tx ~= nil and math.abs(e.tx - rec.tx) > 40 end
     for _, e in ipairs(list) do
-        if away(e) then aside = aside + 1 else beside = beside + 1 end
+        if away(e) then
+            aside = aside + 1
+            if norm(e.text) == name then named = true end
+        else
+            beside = beside + 1
+        end
     end
-    local dropAside = aside > 0 and beside > 0
+    local dropAside = aside > 0 and beside > 0 and not named
 
     local headX = {}   -- the x of each panel's last whole-width line: further right under it is a sub line
     for i, e in ipairs(list) do
@@ -521,8 +533,10 @@ function R._rowsOf(rec)
             local class = e.class or classOf(e.vc)
             if e.value == nil then class = classOf(e.lc) end
             local value = e.value
-            if (value == nil or value == "") and e.frac then value = percent(e.frac); class = nil end
-            if e.label ~= nil and tostring(e.label) ~= "" and (value == nil or value == "") then
+            local label = e.label ~= nil and trim(tostring(e.label)) or ""
+            if value ~= nil and trim(tostring(value)) == "" then value = nil end
+            if value == nil and e.frac and label ~= "" then value = percent(e.frac); class = nil end   -- (no label: a rule)
+            if label ~= "" and (value == nil or value == "") then
                 pushLines(out, tostring(e.label), e.lc, false)
             else
                 pushRow(out, e.label, value, class, false)
@@ -533,7 +547,7 @@ function R._rowsOf(rec)
             local frac = e.frac
             for j = i + 1, #list do
                 local o = list[j]
-                if not used[j] and o.src == e.src and not (dropAside and away(o)) and math.abs(o.y - e.y) <= 2
+                if not used[j] and o.src == e.src and away(o) == away(e) and math.abs(o.y - e.y) <= 2
                     and (o.al == "R" or o.x > x0 + 8) and e.al ~= "R" then
                     used[j] = true
                     value = value and (value .. " " .. o.text) or o.text
@@ -613,15 +627,28 @@ function R._newRows(rows, panel, item)
     end
     have[norm(ZeD.tr("UI_ZeD_Weight"))] = true
     have[norm(ZeD.tr("UI_ZeD_Card_Kind"))] = true
+    if instanceof(item, "HandWeapon") or instanceof(item, "Clothing") then   -- (the card has their condition)
+        have[norm(getText("Tooltip_weapon_Condition"))] = true
+    end
     local games = gameSet()
-    local out, seenRow = {}, {}
+    local again = {}     -- the game's labels among them: two or more, and the mod lists the game's lines again
+    local nAgain = 0
     for _, r in ipairs(rows) do
         local l = norm(r.name or r.label)
+        if games[l] and not again[l] then again[l] = true; nAgain = nAgain + 1 end
+    end
+    if nAgain < 2 then again = {} end
+    local out, seenRow = {}, {}
+    for i, r in ipairs(rows) do
+        local l = norm(r.name or r.label)
         local k = norm(r.label) .. "|" .. norm(r.value)
-        if l ~= "" and not have[l] and not games[l] and not seenRow[k] then
+        if l ~= "" and not have[l] and not again[l] and not seenRow[k] then
             seenRow[k] = true
             out[#out + 1] = r
             if #out >= MAX_ROWS then break end
+        elseif r.isSub and #out > 0 and out[#out] == rows[i - 1] and not out[#out].isSub
+            and out[#out].value == "" and not (rows[i + 1] and rows[i + 1].isSub) then
+            out[#out] = nil   -- (a heading whose only line was left out)
         end
     end
     return out
@@ -638,13 +665,31 @@ local function menuOpen()
     return c ~= nil and c.visibleCheck and true or false
 end
 
---- The rows for one item on the card (ZeD.ItemFactsPanel.addSource: item, player, the panel's key, the panel).
-function R.rows(item, player, key, panel)
-    if R._off or failsAll >= TRIES_ALL or not (item and item.getFullType) then return nil end
-    if ZeD.Safe and ZeD.Safe.on and ZeD.Safe.on() then return nil end
-    if not R.routes(item) then return nil end
-    -- (The Coroner shows its picture of a carried corpse whenever a tooltip of one is drawn)
-    if item.isHumanCorpse and item:isHumanCorpse() then return nil end
+-- The one text the game itself puts on an item of its own (Fish.lua, FishingNet.lua).
+local FISH = "Tooltip_Fishing_TooSmallForSlicing"
+local OWN_LINES = 8
+
+--- The item's own text line as rows, when a mod wrote it: a mod's item, or a text that is not the one in the script of
+--- the game's item. nil when there is none.
+function R._ownText(item)
+    local text = item.getTooltip and item:getTooltip() or nil
+    if type(text) ~= "string" or text == "" then return nil end
+    local id = item.getModID and item:getModID() or nil
+    if id == nil or id == "pz-vanilla" then
+        local si = item.getScriptItem and item:getScriptItem() or nil
+        if not si or text == si:getTooltip() or text == FISH or text == getText(FISH) then return nil end
+    end
+    local words = getText(text)
+    if string.find(words, "^Tooltip_[%w_]+$") then return nil end   -- (a key with no words)
+    local out = {}
+    pushLines(out, words, nil, false)
+    for i = #out, OWN_LINES + 1, -1 do out[i] = nil end
+    return #out > 0 and out or nil
+end
+
+-- What mods' tooltip code adds (a kept reading, or a new one), or nil.
+local function readRows(item, player)
+    if failsAll >= TRIES_ALL or not R.routes(item) then return nil end
     local pn = player and player:getPlayerNum() or 0
     local now = getTimestampMs()
     local c = kept[pn]
@@ -666,8 +711,23 @@ function R.rows(item, player, key, panel)
         R._reads = (R._reads or 0) + 1   -- (QA)
         R._took = took
     end
-    if not c or #c.rows == 0 then return nil end
-    local rows = R._newRows(c.rows, panel, item)
+    return c and c.rows or nil
+end
+
+--- The rows for one item on the card (ZeD.ItemFactsPanel.addSource: item, player, the panel's key, the panel).
+function R.rows(item, player, key, panel)
+    if R._off or not (item and item.getFullType) then return nil end
+    if ZeD.Safe and ZeD.Safe.on and ZeD.Safe.on() then return nil end
+    -- (The Coroner shows its picture of a carried corpse whenever a tooltip of one is drawn)
+    if item.isHumanCorpse and item:isHumanCorpse() then return nil end
+    local rows = readRows(item, player)
+    local own = R._ownText(item)
+    if own then
+        for _, r in ipairs(rows or {}) do own[#own + 1] = r end
+        rows = own
+    end
+    if not rows or #rows == 0 then return nil end
+    rows = R._newRows(rows, panel, item)
     return #rows > 0 and rows or nil
 end
 

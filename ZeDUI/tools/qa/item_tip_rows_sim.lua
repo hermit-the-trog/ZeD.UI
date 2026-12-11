@@ -6,10 +6,12 @@
 --   PANEL     self:drawText lines, drawProgressBar and a hand-drawn bar
 --   LAYOUT    layout rows through an event (Starlit Library's way): value, bar, signed number; a class's DoTooltip
 --             patched for good
---   TEXT      the item's own text line changed while the tooltip draws; changed for good: not ours
+--   TEXT      the item's own text line changed while the tooltip draws
+--   OWN       the item's own text: a mod's item, a text put on the game's item; the game's own text is not a row
 --   TWICE     a label already on the card, the game's own labels, the item's name, another source's rows
 --   ERROR     a mod that throws: the card keeps its panel, the mod is left alone after two tries
 --   CLEAN     nothing is drawn on the screen, every swapped method is back, other things' draws pass through
+--   FRAME     ZeD's own tooltip box: the game's border is passed on unseen, for a mod that measures by it
 --   BEAT      read once a second, at once for another item, slower when slow; a right-click menu open; safe mode
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/item_tip_rows_sim.lua
 -- It prints FAIL lines and a last line "item_tip_rows_sim: N checks, M failed", and exits 1 if any failed.
@@ -28,7 +30,7 @@ end
 -- ---------------------------------------------------------------------------
 function require() end
 instanceof = function(o, cls) return type(o) == "table" and rawget(o, "_is") ~= nil and o._is[cls] == true end
-local WORDS = { Tooltip_weapon_Condition = "Condition", Tooltip_item_Weight = "Weight", Tooltip_Burn = "Burns 20 min<br>Keep dry" }
+local WORDS = { Tooltip_weapon_Condition = "Condition", Tooltip_item_Weight = "Weight", Tooltip_Burn = "Burns 20 min<br>Keep dry", Tooltip_Fishing_TooSmallForSlicing = "Too small" }
 getText = function(k) return WORDS[k] or k end
 local NOW = 100000
 getTimestampMs = function() return NOW end
@@ -116,11 +118,11 @@ function ISToolTipInv:render()
     self:drawRectBorder(0, 0, self.width, self.height, 1, 1, 1, 1)
     if self.item then self.item:DoTooltip(t) end
 end
-local GAME_RENDER = ISToolTipInv.render
+local GAME_RENDER, GAME_SETITEM = ISToolTipInv.render, ISToolTipInv.setItem
 ISToolTip = {}
 local GAME_FILE = "E:\\Project Zomboid\\media\\lua\\client\\ISUI\\ISToolTipInv.lua"
 getFilenameOfClosure = function(fn)
-    if fn == GAME_RENDER then return GAME_FILE end
+    if fn == GAME_RENDER or fn == GAME_SETITEM then return GAME_FILE end
     return "C:/Zomboid/mods/Some/42/media/lua/client/some.lua"
 end
 
@@ -130,6 +132,7 @@ local function itemClass()
         getDisplayName = function(o) return o.name end, getName = function(o) return o.name end,
         getFullType = function(o) return o.ft end, getTooltip = function(o) return o.tip end,
         setTooltip = function(o, v) o.tip = v end, hasModData = function(o) return o.md ~= nil end,
+        getModID = function(o) return o.mod or "pz-vanilla" end, getScriptItem = function(o) return o.script end,
         getModData = function(o) if not o.md then o.md = {} end; return o.md end }
     return class(idx), idx
 end
@@ -192,6 +195,10 @@ noMods()
 check("NONE a method overridden on the tooltip's class is a route", R.routes(apple) == true)
 ISToolTipInv.setHeight = nil
 check("NONE and gone again", R.routes(apple) == false)
+ISToolTipInv.setItem = function(self, i) return GAME_SETITEM(self, i) end
+check("NONE a wrapped setItem is a route", R.routes(apple) == true)
+ISToolTipInv.setItem = GAME_SETITEM
+check("NONE and the game's again is none", R.routes(apple) == false)
 
 -- TIP
 after(function(self)
@@ -231,6 +238,23 @@ after(function(self)
 end)
 p = facts(apple)
 check("TIP a box drawn beside it is left out", rowOf(p, "Mine") and not rowOf(p, "Worn now"))
+-- a box beside it about this item (Better Clothing Info: Adds, Replaces)
+after(function(self)
+    local t = self.tooltip
+    t:DrawText("f", "Mine", 5, 100, 1, 1, 1, 1)
+    local x = t:getX()
+    t:setX(x + 300)
+    t:DrawText("f", "Adds", 5, 100, 1, 1, 1, 1)
+    t:DrawText("f", "Apple", 15, 114, 1, 1, 1, 1)
+    t:DrawText("f", "Replaces", 5, 128, 1, 1, 1, 1)
+    t:DrawText("f", "Old hat: worn", 15, 142, 1, 0.4, 0, 1)
+    t:setX(x)
+end)
+p = facts(apple)
+check("TIP a box beside it that names this item is read", rowOf(p, "Mine") and rowOf(p, "Replaces"))
+check("TIP its heading over nothing but the name is left out", not rowOf(p, "Adds") and not rowOf(p, "Apple"))
+r = rowOf(p, "Old hat")
+check("TIP orange is a warning", r and r.isSub == true and r.valueClass == "warn", r and r.valueClass)
 
 -- PANEL
 after(function(self)
@@ -242,6 +266,9 @@ after(function(self)
     self:drawProgressBar(60, 122, 100, 4, 0.8, {})
     self:drawText("Queen:", 5, 132, 1, 1, 1, 1)
     self:drawText("alive", 70, 132, 1, 1, 1, 1)
+    self:drawText("Pack", 5, 170, 1, 1, 1, 1)
+    self:drawRect(90, 170, 100, 18, 1, 0.1, 0.1, 0.1)
+    self:drawRect(90, 170, 60, 18, 1, 0.2, 0.8, 0.2)
     self:drawText("This is a long sentence a mod writes under the game's own tooltip.", 5, 146, 0.6, 0.6, 0.6, 1)
 end)
 p = facts(apple)
@@ -251,7 +278,9 @@ r = rowOf(p, "Pollen")
 check("PANEL drawProgressBar is its percent", r and r.value == "80%", r and r.value)
 r = rowOf(p, "Queen")
 check("PANEL label and value", r and r.value == "alive")
-check("PANEL a long sentence wraps", p and p.groups[1].rows[4] and p.groups[1].rows[4].wrap == true and count(p) == 4)
+check("PANEL a long sentence wraps", p and p.groups[1].rows[5] and p.groups[1].rows[5].wrap == true and count(p) == 5)
+r = rowOf(p, "Pack")
+check("PANEL a tall bar (large text) is its percent", r and r.value == "60%", r and r.value)
 check("PANEL nothing reached the screen", #DRAWN == 0, DRAWN[1])
 
 -- LAYOUT: Starlit's way, one layout in both passes, a listener adds rows
@@ -260,6 +289,7 @@ local LISTENER = function(tip, layout)
     it = layout:addItem(); it:setLabel("Season:", 1, 1, 0.8, 1); it:setValue("Spring", 0.2, 1, 0.2, 1)
     it = layout:addItem(); it:setLabel("Bulk", 1, 1, 0.8, 1); it:setValueRight(3, false)
     it = layout:addItem(); it:setLabel("Best planted now", 1, 1, 0.8, 1)
+    it = layout:addItem(); it:setLabel(" ", 1, 1, 1, 1); it:setProgress(1, 1, 1, 1, 1)
 end
 local function starlit(self)
     local idx = getmetatable(self.item).__index
@@ -310,7 +340,33 @@ end)
 p = facts(apple)
 check("TEXT a text set for the draw, line by line", rowOf(p, "Burns 20 min") and rowOf(p, "Keep dry") and apple.tip == nil)
 mod(function(self) self.item:setTooltip("Tooltip_Burn"); GAME_RENDER(self) end)
-check("TEXT set for good: the game's own line, not a row", facts(thing("Flare")) == nil)
+local flare = thing("Flare"); flare.script = { getTooltip = function() return nil end }
+check("TEXT set for good: its lines, once", count(facts(flare)) == 2)
+
+-- OWN
+noMods()
+local own = thing("Vest", "Mod.Vest"); own.mod = "SomeMod"; own.tip = "Tooltip_Burn"
+p = facts(own)
+check("OWN a mod's item: its text, line by line", count(p) == 2 and rowOf(p, "Burns 20 min") and rowOf(p, "Keep dry"))
+own.tip = "Tooltip_NoWords"
+check("OWN a key with no words is not shown", facts(own) == nil)
+own.tip = "A long text a mod wrote on its thing: it says more than one line of the card can hold."
+p = facts(own)
+check("OWN a long text wraps", count(p) == 1 and p.groups[1].rows[1].wrap == true)
+own.tip = nil
+check("OWN none: the card as before", facts(own) == nil)
+local pan = thing("Pan"); pan.tip = "Tooltip_Burn"; pan.script = { getTooltip = function() return "Tooltip_Burn" end }
+check("OWN the game's item with the game's text: as before", facts(pan) == nil)
+pan.tip = "Written by a mod"
+check("OWN the game's item with a mod's text", rowOf(facts(pan), "Written by a mod") ~= nil)
+pan.tip = "Tooltip_Fishing_TooSmallForSlicing"
+check("OWN the game's small fish: as before", facts(pan) == nil)
+own.tip = "Tooltip_Burn"
+after(function(self) self.tooltip:DrawText("f", "Keep dry", 5, 100, 1, 1, 1, 1) end)
+check("OWN a mod that lists it again: once", count(facts(own)) == 2)
+SAFE = true
+check("OWN safe mode: off", facts(own) == nil)
+SAFE = false
 
 -- TWICE
 PANEL = function() return { title = "Facts", groups = { { key = "macros", rows = { { label = "Calories", value = "90" } } } } } end
@@ -333,6 +389,16 @@ r = rowOf(p, "Zinc")
 check("TWICE the figure before its name", r and r.value == "+2" and p.groups[3].source == "tooltip")
 FP._sources.list = { FP._sources.byId.tooltip }
 PANEL = nil
+-- one game label alone is the mod's own line
+after(function(self)
+    self.tooltip:DrawText("f", "Condition: 8", 5, 120, 1, 1, 1, 1)
+    self.tooltip:DrawText("f", "Pollen: 2", 5, 134, 1, 1, 1, 1)
+end)
+p = facts(apple)
+check("TWICE one game label alone is the mod's own", rowOf(p, "Condition") and rowOf(p, "Pollen"))
+local bat = thing("Bat"); bat._is = { HandWeapon = true }
+p = facts(bat)
+check("TWICE but not a weapon's condition, which the card has", not rowOf(p, "Condition") and rowOf(p, "Pollen"))
 
 -- CLEAN
 local ok = true
@@ -429,6 +495,34 @@ for _, idx in pairs({ TipIdx, LayoutIdx, LayoutItemIdx }) do
     for k, f in pairs(idx) do if not JAVA[f] then ok = k end end
 end
 check("ERROR every swapped method is the game's again", ok == true, ok)
+
+-- FRAME: the tooltip itself, in ZeD's box (Overrides/Tooltip.lua)
+do
+    local BOOT
+    Events = { OnGameBoot = { Add = function(f) BOOT = f end } }
+    local ink = { r = 1, g = 1, b = 1, a = 1 }
+    ZeD.T = { base = ink, surf1 = ink, borderS = ink, textSec = ink, accentText = ink }
+    ZeD.Atoms = { drawHardShadow = function() end, frame = function() end }
+    noMods()
+    local seenBorder
+    local border = ISUIElement.drawRectBorder
+    ISUIElement.drawRectBorder = function(self, x, y, w, h, a) DRAWN[#DRAWN + 1] = "border " .. tostring(a) end
+    ISToolTipInv.drawRectBorder = function(self, x, y, w, h, a, ...)
+        seenBorder = w .. "x" .. h
+        ISUIElement.drawRectBorder(self, x, y, w, h, a, ...)
+    end
+    assert(loadfile(CDIR .. "Overrides/Tooltip.lua"))()
+    BOOT()
+    local tip = ISToolTipInv:new(apple)
+    tip:instantiate()
+    DRAWN = {}
+    tip:render()
+    check("FRAME a mod that measures by the border hears it", seenBorder == "50x100", seenBorder)
+    local n = 0
+    for _, d in ipairs(DRAWN) do if string.find(d, "border", 1, true) and d ~= "border 0" then n = n + 1 end end
+    check("FRAME and the game's own border is not seen", n == 0, n)
+    ISUIElement.drawRectBorder, ISToolTipInv.drawRectBorder = border, nil
+end
 
 print("item_tip_rows_sim: " .. checks .. " checks, " .. failed .. " failed")
 os.exit(failed > 0 and 1 or 0)
