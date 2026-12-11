@@ -23,6 +23,7 @@ O_STUB = {
 }
 SandboxOptions = { isValidPresetName = function(n) return n ~= "" and not n:find("[/\:]") end }
 getFileWriter = function() return { write = function() end, close = function() end } end
+GameFile = { MOD_LIST_SETTINGS = { writer = function() return getFileWriter() end, lines = function() return {} end } }   -- (42.23 RC3)
 local CLIP
 Clipboard = { setClipboard = function(t) CLIP = t end }
 luautils = { split = function(inputstr, sep)
@@ -73,6 +74,7 @@ local active
 ActiveMods = { getById = function() return active end, requiresResetLua = function() return false end }
 MapGroups = { new = function() return {} end }
 getActivatedMods = function() return jarr({ "ZeD_UI", "Gone_Mod", "ZeD_Picks" }) end
+getModInfoByID = getModInfoByID or function() return nil end   -- (the game's Mods screen asks for a renamed mod's id, 42.23 RC3)
 getText = function(k) return k end
 require = noop
 Events = setmetatable({}, { __index = function() return { Add = noop, Remove = noop } end })
