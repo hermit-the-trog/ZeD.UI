@@ -548,6 +548,7 @@ CC.buildContainers = function() local l = ArrayList.new(); l:add(MAINC); l:add(B
 -- (the tabs now gather the game's list, CC.craftContainers (beast W25); here it is the carried list, so the
 -- tests that swap CC.buildContainers still steer the scan)
 CC.craftContainers = function(p) return CC.buildContainers(p) end
+CC.countContainers = function(p) return CC.craftContainers(p) end
 PerkFactory = { PerkList = list({ "P_carp", "P_cook", "P_tail", "P_metal", "P_elec" }) }
 function player:getKnownRecipes() return { size = function() return KNOWN_N.n end } end
 

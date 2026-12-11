@@ -4,6 +4,7 @@
 --   * a mod's whole-car row on a part with no rows of its own (Better Auto Mechanics, Auto Mechanics): the menu opens,
 --     by mouse and by controller; no such mod, and a part with nothing to offer opens nothing, as before
 --   * armor over a part (Tsar's Common Library): Uninstall greys, its needs name the armor; off again, it lights
+--   * a mod's function on the game's window closing (All In One Tool) runs as a look ends; the game's own does not
 -- What it can't show: the drawing, the game's own menu, the pad's dispatch.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/mech_menu_sim.lua
 
@@ -207,6 +208,17 @@ local function run(src)
         res[bug] = ok and pass == true
         why[bug] = ok and d or pass
     end
+    try("close", function()
+        local lent, gameClosed = true, 0
+        local function game(self) self:setVisible(false); self:removeFromUIManager(); gameClosed = gameClosed + 1 end
+        ISVehicleMechanics.close = game
+        ZeD.StepAside = { ownerOfFn = function(fn) return fn ~= game and { id = "m" } or nil end }
+        MT.modClose()
+        if gameClosed ~= 0 then return false, "the game's own close ran" end
+        ISVehicleMechanics.close = function(self) lent = false; return game(self) end
+        MT.modClose()
+        return not lent and gameClosed == 1 and src:find("    MT.modClose%(%)\r?\n    if gone then return end") ~= nil
+    end)
     local win = { _mech = {} }
     local v = car({ canUninstall = true })
     local bare, tire = partStub("GloveBox", {}), partStub("TireFrontLeft", { item = {} })
@@ -258,7 +270,7 @@ local src = readFile(ROOT .. MTP)
 check("MechanicsTab.lua is read", src ~= nil)
 local res, why = run(src or "")
 check("the tab loads on the stubs", res.load, why.load)
-for _, b in ipairs({ "plain", "broken", "mouse", "pad", "armor" }) do check(b .. " (the tab now)", res[b] == true, why[b]) end
+for _, b in ipairs({ "plain", "broken", "mouse", "pad", "armor", "close" }) do check(b .. " (the tab now)", res[b] == true, why[b]) end
 
 local old = gitShow(MTP)
 if old ~= "" then

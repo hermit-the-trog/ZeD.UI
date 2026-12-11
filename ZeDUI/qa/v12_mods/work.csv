@@ -1,0 +1,56 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+3490188370,Project Cook,774342,works,"Its cooking button is a box on the belt, and its key, its right-click row and its slice on the controller wheel open the same cooking window.",ZeD_SideButtons,sim
+2972289937,Visible Generator Range,682338,works,"Open the generator card and the reach shows on the ground around it, as it did with the game window.",ZeD_CardWindows,sim
+3635856965,Better Auto Mechanics [B42.22+ MP+SP],550085,works,"Right-click a part in the Mechanics tab, or press X on it, and the Train and Uninstall rows are there.",MechanicsTab part menu,sim
+3661336777,Horse Mod [B42.20+/MP],500692,works,"Horses have their own card, picture and needs.",ModSupport/Horse,read
+3387539308,Auto Mechanics,472003,works,"Right-click a part in the Mechanics tab, or press X on it, and its practice rows are there.",MechanicsTab part menu,sim
+3470659758,The Shortcut [B42],410538,works,Its shortcut buttons sit in the header of the Craft tab.,ZeD_CraftExtras,sim
+3576056135,Better Generator Info,346067,works,Its extra lines and buttons are on the generator card; its drawn fuel gauge is not needed because the card has one.,ZeD_CardWindows,sim
+3402493701,Autotsar Trailers B42,283101,works,"The heater box on the dashboard asks the mod first, so a trailer heater behaves as the mod wants.",ZeD_Dashboard,read
+3520758551,More Car Features + Spawn Zones Expansion,211496,fixed,"In the seat picker, Alt with a number winds that window, and the number past the last seat (Y on a controller) gets in or out by the trunk; its part rows and wheel slices were there already.",ZeD_SeatChooser,sim
+3779562002,LG Extended Electricity,138799,works,Its power lines are on the generator card.,ZeD_CardWindows,sim
+3501302358,Vehicle Seat UI (KI5),138076,works,The seat picker draws its car outlines with the seats where it puts them.,ZeD_SeatChooser,read
+3783444342,[B42]Aviation Core (Beta),96002,works,"Its helicopter part rules hold in the Mechanics tab, and its seat rules hold in the seat picker.",MechanicsTab part menu,read
+3765795716,Practice Crafting Skills,86276,works,The recipes it hides stay hidden in the Craft tab.,ZeD_CraftExtras,sim
+3766508989,Aegis - Admin Panel,85097,left,"Its own window works, but its admin switch for crafting anything free does nothing in the Craft tab; ZeD supports no cheats.",none (a cheat),read
+3597673472,Long Term Preservation Extended [42.20+],76228,works,All its recipes are in the Craft tab under Preservation; only its option to list them under Cooking is not followed.,Craft tab,read
+3470852353,[B42/41] Improved Farming Info Window,63193,works,"Its extra lines are on the plant card, and the watched plant is lit on the ground.",ZeD_CardWindows,read
+3392460250,[B42] Traduccion Español,63150,needs nothing,A translation; its window code only tidies the category list of the game windows that ZeD replaces.,none,read
+3538602374,Break Big Rocks - Enhanced Mining & Crafting,61984,fixed,"Smelting: Max counts what the crucible still holds, and Craft makes that many.",ZeD_CraftExtras,sim
+3522680786,Interactive Tailoring,61281,fixed,"Inspect opens its tailoring window, whichever mod loads first.",Overrides/Garment,sim
+3813053718,Useful Pallets,57802,fixed,"Planks on a pallet beside you count in the Craft tab, and Craft uses them.",ZeD_CraftExtras,sim
+3526968739,[B42/41] Automatic Stove Shutoff,52644,works,"The oven and microwave cards ask the mod before they switch on, so its timer holds.",StationAppliance,sim
+3736555309,The Psychopath Trait [B42.23+ SP/MP],49169,fixed,"The butcher hook opens the window with its rows; before, they were missing from the hook card.",ObjectCardHook,sim
+3715296334,TwisTonFire - Tool Priority,48556,works,The tool you chose is the one used.,ModSupport/ToolPriority,sim
+3646414716,Aquatsar Yacht Club B42,44480,needs nothing,"Boats bring their own seat window, opened from the boat menus.",its own window,read
+3788543896,Rolling Refuge (1973 Winnebago Chieftain D-27C),39319,works,The seat picker draws the camper outline.,ZeD_SeatChooser,read
+3715021740,dane's Library,36780,works,The recipes its mods hide stay hidden in the Craft tab.,ZeD_CraftExtras,sim
+3486217110,[B42] Intuitive Crafting,34670,works,The XP a recipe gives is on its page in the Craft tab; ZeD sorts the categories its own way.,ZeD_CraftExtras,read
+3776875714,Water Trailer B42.20 Fix,31037,works,"Its menus and wheel slices work, and the tank part shows what it holds; only the drinkable or tainted line is not on the part card.",MechanicsTab part menu,read
+3428715523,Crafting XP Display,30476,works,The XP a recipe gives is on its page in the Craft tab.,ZeD_CraftExtras,sim
+3791686284,Vehicle Fluid Logistics Library,27374,works,Its tanks and rows work; the part card names the liquid but not the mod word for what the tank is for.,MechanicsTab,read
+3618123324,Better Crafting,23914,left,"The XP shows, but its sort by XP and its green mark on the best XP recipes do not reach the Craft tab; they only sort and color a list.",ZeD_CraftExtras,read
+3674013419,Jeeve's Claims,23241,works,A claimed car still cannot be worked on or taken; it can be looked at in the Mechanics tab.,the game actions,read
+3833260073,"Julles Tanker Trucks - Water, Fuel, Propane & Any Liquid [B42 MP]",22635,works,Its tanker picture is in the Mechanics tab; the tank shows its amount without the name of the liquid.,MechanicsTab,read
+3795521454,Realistic Recipes,22550,works,The recipes it hides stay hidden in the Craft tab.,ZeD_CraftExtras,sim
+3432399223,Butchering Animals Plus [B42.22],20557,fixed,"The butcher hook opens the window with its grease row; before, it was missing from the hook card.",ObjectCardHook,sim
+3589758717,All In One Tool!,14652,fixed,"The wrench and screwdriver it lends for a car go back when you walk away from the car; before, they stayed in the inventory.",MechanicsTab,sim
+3414468585,PZLinux,10259,works,Its lines are on the generator card.,ZeD_CardWindows,sim
+3805628478,Buildable Roofs & Garage Doors,9906,left,"Its roofs and garage doors cannot be started from the Build tab: they are rows drawn only in the game build window, not recipes. It would take a support file of its own.",none,read
+3432470769,Legend Craft Evolved,9430,left,Its guard against using up an upgraded item in a recipe is not asked by the Craft tab; its crafting itself runs from its menus.,none,read
+3745815281,[B42.21] The Best Lockpicking,8955,works,The dashboard shows the heater and locks as the mod sets them.,ZeD_Dashboard,read
+3830233194,Fold Those Rear Seats! (Vanilla Vehicles + KI5 + Motorious Zone),6660,works,The part menu greys the rows of a folded seat; the list says Missing where the mod says Folded.,MechanicsTab part menu,read
+3812222734,Cummins Onan 12.5JC Generator,6125,works,Its lines are on the generator card.,ZeD_CardWindows,read
+3825500587,FTZ Flying - Helicopter Flight System [B42] [BETA],5600,works,"Its aircraft part rules hold in the Mechanics tab, and its seat rules hold in the seat picker.",MechanicsTab part menu,read
+3821940125,Navigator - Controller & Modded Cars (Add-on),4766,works,Its radio is put in order as you get in and from the part menu.,MechanicsTab part menu,read
+3807514980,[B42] Animal Barns,4580,needs nothing,"Barns bring their own window, opened from their menus and the interact key.",its own window,read
+3839187513,Lugli - B42 Modpack Compats & Fixes,4366,needs nothing,It only patches other mods.,none,read
+3782604022,Mechanic Sound - and more action time,4152,left,"The heater knob makes no sound; the mod plays it from the game heater window, which ZeD replaces.",none,read
+3832261165,"real greenhouse (viewpoint, +mp)",1951,needs nothing,It keeps the build cursor after the game build window closes; the Build tab places from its own list.,none,read
+3840098692,BRDM-2 Standard & Armed [Build 42] [Public Beta],1605,left,Its own names for two parts and its large drawing are not in the Mechanics tab; every part is listed and can be worked on.,MechanicsTab,read
+3390291442,Fluid UI Enhancements (FluidUIStay/Transfer Liquid Fixes),1353,needs nothing,"It improves the game transfer window, which the ZeD fluid card replaces.",none,read
+3786669030,Zone Crafting,1148,left,"Its zone panel is drawn inside the game crafting window, so it is not in the Craft tab.",none,read
+3776741805,[42.20 SP/MP] Craft Output Destination,1034,left,"Its choice of where finished items go is in the game crafting window, so it is not in the Craft tab.",none,read
+3825235994,Bonneville Bobber,1025,left,Its service picture is not in the Mechanics tab; every part is listed and can be worked on.,MechanicsTab,read
+3790709946,Mattnetic's Short & Long Arms Traits [B42],901,left,"The containers it adds count in the Craft tab, but its step as the game crafting window opens is not taken.",Craft tab,read
+3749271269,Remember Last Recipe,702,needs nothing,It remembers the recipe in the game crafting window.,none,read

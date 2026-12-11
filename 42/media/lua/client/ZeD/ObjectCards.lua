@@ -218,6 +218,7 @@ end
 function OC.openNear(player, kindId, obj, sq)
     local def = OC.kinds[kindId]
     if not (def and player and obj) then return false end
+    if def.instead and def.instead(player, obj) then return true end   -- (a mod's own window: ObjectCardHook.lua)
     local leash = def.leash or OC.LEASH
     if call(player, "getVehicle") and not def.vehicleOk then return false end   -- (no walk from a seat: QA FL5, Nov 26 2026)
     if sq and (math.floor(player:getZ()) ~= sq:getZ() or OC.squareDist(player, sq) > leash - 0.5) then

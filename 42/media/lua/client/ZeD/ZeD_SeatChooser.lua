@@ -632,9 +632,48 @@ function ZeD_SeatChooser:onKeyPress(key)
     end
 end
 
+-- What a mod puts on the keys or buttons of the game's seat window (More Car Features: Alt + a number winds that
+-- window, the number past the last seat and the controller's Y get in or out by the trunk): its function runs on a
+-- stand-in of that window, whose seats and closing are this picker's. True when it took the press.
+local STRIKES = 3
+local owned, strikes = {}, 0
+local function isMods(name)
+    local fn = ISVehicleSeatUI and ISVehicleSeatUI[name]
+    if not fn or strikes >= STRIKES then return false end
+    local o = owned[name]
+    if not o or o.fn ~= fn then
+        local SA = ZeD.StepAside
+        o = { fn = fn, mod = (SA and SA.ownerOfFn and SA.ownerOfFn(fn)) ~= nil }
+        owned[name] = o
+    end
+    return o.mod
+end
+function S.modPress(self, name, arg)
+    if not isMods(name) then return false end
+    local st = self._gameWin
+    if not st then
+        st = setmetatable({}, { __index = ISVehicleSeatUI })
+        st.useSeat = function(_, seat) self:useSeat(seat) end
+        st.exitSeat = function(_, seat) self:exitSeat(seat) end
+        st.close = function() self:close() end
+        st.closeSelf = st.close
+        self._gameWin = st
+    end
+    st.vehicle, st.character, st.playerNum = self.vehicle, self.character, self.playerNum
+    st.joypadSeat, st.joyfocus = self.joypadSeat, self.joyfocus
+    local ok, err = pcall(ISVehicleSeatUI[name], st, arg)
+    if not ok then
+        strikes = strikes + 1
+        -- (printed: another mod's error does not count toward ZeD's safe mode)
+        if strikes == 1 then print("[ZeD] SeatChooser " .. name .. ": " .. tostring(err)) end
+    end
+    return ok
+end
+
 function ZeD_SeatChooser:onKeyRelease(key)
     local v = self.vehicle
     if not (v and v:getScript()) then return end
+    if S.modPress(self, "onKeyRelease", key) then return end
     local num = v:getMaxPassengers()
     if key >= Keyboard.KEY_1 and key < Keyboard.KEY_1 + num then
         if isKeyDown(Keyboard.KEY_LSHIFT) or isKeyDown(Keyboard.KEY_RSHIFT) then self:exitSeat(key - Keyboard.KEY_1)
@@ -653,7 +692,8 @@ function ZeD_SeatChooser:onJoypadDown(button, joypadData)
     if ZeD.padStart and ZeD.padStart(button, joypadData, self.playerNum) then return end   -- (Start pauses: punch list 263; the seat pop-out shares this)
     if button == Joypad.AButton then self:useSeat(self.joypadSeat - 1)
     elseif button == Joypad.XButton then self:exitSeat(self.joypadSeat - 1)
-    elseif button == Joypad.BButton then self:close() end
+    elseif button == Joypad.BButton then self:close()
+    else S.modPress(self, "onJoypadDown", button) end
 end
 
 local function count(self) local sc = self.vehicle and self.vehicle:getScript(); return sc and sc:getPassengerCount() or 0 end

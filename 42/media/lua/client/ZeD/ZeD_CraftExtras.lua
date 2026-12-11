@@ -10,6 +10,10 @@
 --   XP          with a mod on that writes a recipe's XP in the game's list (XP_MODS), the card says it too.
 --   hidden      a recipe a mod takes out of the game's list (ISHandCraftPanel.refreshRecipeList) is not in ZeD's.
 --               The game's own function is run once a game on a stand-in window, and what it leaves out is kept.
+--   ingredients a mod brings to the game's window from somewhere else (ISHandCraftPanel.updateContainers, Useful
+--               Pallets): the Craft tab counts them. A craft ZeD's own start refuses, for want of those or past its
+--               count, the mod's start makes (ISEntityUI.HandcraftStartMultiple), and the most a batch makes is the
+--               mod's where its Max says more (ISWidgetHandCraftControl.onButtonClick, Break Big Rocks).
 --
 -- Each is told by whose file the game's function is in now (ZeD.StepAside.ownerOfFn), asked once a game: with no such
 -- mod that is all it costs. A mod's error is caught and said once; after FAILS of them it is left alone.
@@ -255,6 +259,54 @@ function CX.drawCard(panel, x, y, state, config)
 end
 
 -- ---------------------------------------------------------------------------
+-- the ingredients and the start
+-- ---------------------------------------------------------------------------
+local modsFn = {}   -- [class .. name] = is that function a mod's
+local function isMods(class, name)
+    local key = class .. "." .. name
+    if modsFn[key] == nil then
+        local c = _G[class]
+        local fn = type(c) == "table" and c[name]
+        modsFn[key] = type(fn) == "function" and ownerOf(fn) ~= nil
+    end
+    return modsFn[key] and not off(key)
+end
+
+--- The containers the game's crafting window would count with a mod's in them; nil when no mod adds any.
+function CX.containers(playerObj)
+    if not isMods("ISHandCraftPanel", "updateContainers") then return nil end
+    local got = nil
+    local ok, err = pcall(ISHandCraftPanel.updateContainers, {
+        player = playerObj, logic = { setContainers = function(_, c) got = c; return false end },
+    })
+    if not ok then failed("ISHandCraftPanel.updateContainers", err); return nil end
+    return got
+end
+
+--- The most a batch of logic's recipe makes: most, or a mod's Max where it is more.
+function CX.most(logic, most)
+    if not logic or not isMods("ISWidgetHandCraftControl", "onButtonClick") then return most end
+    local max, got = {}, nil
+    local ok, err = pcall(ISWidgetHandCraftControl.onButtonClick, {
+        logic = logic, player = logic:getPlayer(), buttonMax = max,
+        entryBox = { getInternalText = function() return "" end },
+        setCraftQuantity = function(_, n) got = n end,
+    }, max)
+    if not ok then failed("ISWidgetHandCraftControl.onButtonClick", err); return most end
+    return math.max(most or 1, tonumber(got) or 0)
+end
+
+--- A mod's craft actions for logic's recipe, qty of them, not queued yet; nil when no mod starts crafts or it makes none.
+function CX.start(playerObj, logic, qty)
+    if not isMods("ISEntityUI", "HandcraftStartMultiple") then return nil end
+    local ok, list = pcall(ISEntityUI.HandcraftStartMultiple, playerObj, logic, false, qty, false)
+    if not ok then failed("ISEntityUI.HandcraftStartMultiple", list); return nil end
+    if type(list) ~= "table" or #list == 0 then return nil end
+    return list
+end
+function CX.starts() return isMods("ISEntityUI", "HandcraftStartMultiple") end
+
+-- ---------------------------------------------------------------------------
 -- the recipes a mod hides
 -- ---------------------------------------------------------------------------
 local function noop() end
@@ -296,7 +348,7 @@ end
 if Events and Events.OnGameStart then
     Events.OnGameStart.Add(function()
         modList, headerMod, xpOn, hidden = nil, nil, nil, nil
-        kept, fails = {}, {}
+        kept, fails, modsFn = {}, {}, {}
     end)
 end
 

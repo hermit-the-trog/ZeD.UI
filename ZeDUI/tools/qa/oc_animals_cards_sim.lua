@@ -439,4 +439,26 @@ hook.refresh(tk, player)
 add = verb(tk, "add")
 check("HK7: no bodies at all: greyed, with the empty list's own lines", add and add.enabled == false and add.needsLine == nil)
 
+-- MOD: a mod that built the game's hook window itself (Psychopath, Butchering Animals Plus) keeps that window; one
+-- that only touched another function of it (Horse Mod) leaves the card
+local fNear = ocSrc:match("\n(function OC%.openNear%(.-\nend)\n")
+assert(loadstring("local OC, call, ZeDOpenCardAction = ...\n" .. fNear, "openNear"))(OC, call, { new = function() return {} end })
+local theirs = function() end
+ISButcherHookUI = { create = function() end, setAnimalAvatar = theirs, isCorpseValid = ISButcherHookUI and ISButcherHookUI.isCorpseValid }
+ZeD.StepAside = { ownerOfFn = function(fn) return fn == theirs and { id = "m" } or nil end }
+luautils = { walkAdj = function() return true end }
+ISOpenButcherHookUI = { new = function(_, p, h) return { opens = h } end }
+hk = newHookT().obj
+player.x = 119.5
+opened, Q.queue = {}, {}
+check("MOD: with none, the card's target is found", hook.resolve(player, hk) ~= nil)
+OC.openNear(player, "hook", hk, hk:getSquare())
+check("MOD: and the row opens the card", #opened == 1 and #Q.queue == 0, #opened .. " / " .. #Q.queue)
+ISButcherHookUI = { create = theirs }
+opened, Q.queue = {}, {}
+check("MOD: a mod's own hook window: the card says no, so the game's opens", hook.resolve(player, hk) == nil)
+local said = OC.openNear(player, "hook", hk, hk:getSquare())
+check("MOD: the Animals tab's row walks there and opens it", said == true and #opened == 0 and #Q.queue == 1
+    and Q.queue[1].opens == hk, #opened .. " / " .. #Q.queue)
+
 done()
