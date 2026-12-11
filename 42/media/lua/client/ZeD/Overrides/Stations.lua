@@ -139,6 +139,8 @@ local function apply()
                 local plain = (recipe == nil) and (itemString == nil or itemString == "")
                 if not (ZeD_WorldWindow and ZeD_WorldWindow.openTab) then return false end
                 if not ZeD_WorldWindow.openTab(player:getPlayerNum(), "build", plain) then return false end
+                -- (a mod that looks for the game's window afterwards finds none, rather than an error: Functional Gutters)
+                if ISEntityUI.EnsurePlayers then ISEntityUI.EnsurePlayers() end
                 padTake(player:getPlayerNum(), plain)
                 focusRecipe("_buildState", "_buildSearch", recipe, itemString, player:getPlayerNum())
                 return true
