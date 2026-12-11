@@ -130,6 +130,46 @@ local function rightParts(r, w)
     return used, vw, bw, ww
 end
 
+-- What a row comes to at this width: its right side's parts, its wrapped words and its height, kept on the row (r._lay)
+-- while its words, its width, the theme and the measures hold. A tab asks for each row twice a frame, to measure and to
+-- draw, and its words change a few times a second at most (tab speed, Dec 10 2026). Nothing kept while the fonts load.
+local function rowLay(r, w, dotCol)
+    local T, A = ZeD.T, ZeD.Atoms
+    local X = ZeD.Text
+    local ep = X and X.measureEpoch and X.measureEpoch() or nil
+    local dotted = (r.dot or dotCol) and true or false
+    local hasBar = r.bar and true or false
+    local L = r._lay
+    if L and ep and L.ep == ep and L.T == T and L.w == w and L.label == r.label and L.value == r.value and L.word == r.word
+       and L.wordW == r.wordW and L.sub == r.sub and L.dotted == dotted and L.hasBar == hasBar and L.cut == r.cut then
+        return L
+    end
+    L = L or {}
+    r._lay = L
+    L.ep, L.T, L.w, L.label, L.value, L.word, L.wordW, L.sub = ep, T, w, r.label, r.value, r.word, r.wordW, r.sub
+    L.dotted, L.hasBar, L.cut = dotted, hasBar, r.cut
+    local f1, f2, f3 = T.fontF1, T.fontF2, T.fontF3
+    local padX, padV = T.px(PAD_X), T.px(PAD_V)
+    local dotW = dotted and (T.px(DOT_BOX) + T.px(GAP)) or 0
+    local used, vw, bw, ww = rightParts(r, w)
+    local textW = math.max(T.px(40), w - padX * 2 - dotW - used)
+    local lines
+    if r.cut then
+        -- (the one line kept on the row: no table made per frame; the cut is the atoms' memo)
+        lines = r._oneLine
+        if not lines then lines = {}; r._oneLine = lines end
+        lines[1] = A.truncateText(r.label or "", f2, textW)
+    else
+        lines = A.wrapText(r.label or "", f2, textW)
+    end
+    local subs = (r.sub and r.sub ~= "") and A.wrapText(r.sub, f3, textW) or nil
+    L.vw, L.bw, L.ww, L.lines, L.subs, L.padX, L.dotW = vw, bw, ww, lines, subs, padX, dotW
+    L.h1, L.h2, L.h3 = fh(f1), fh(f2), subs and fh(f3) or 0
+    L.ch = #lines * L.h2 + (subs and (#subs * L.h3 + T.px(1)) or 0)
+    L.h = math.max(T.px(ROW_MIN), padV * 2 + L.ch)
+    return L
+end
+
 --- One row. r = {
 ---   id         controller / press id (nil: a row nothing presses and no stop)
 ---   dot        status square color (nil none); hollow = true draws it hollow
@@ -145,26 +185,15 @@ end
 --- }
 --- panel nil: measure only. opts { view, dotCol (reserve the square's room) }. Returns its height.
 function F.row(panel, win, key, r, x, y, w, opts)
+    local L = rowLay(r, w, opts and opts.dotCol)
+    local h = L.h
+    if not panel then return h end
     local T, A = ZeD.T, ZeD.Atoms
     local f1, f2, f3 = T.fontF1, T.fontF2, T.fontF3
-    local padX, padV = T.px(PAD_X), T.px(PAD_V)
-    local dotW = (r.dot or (opts and opts.dotCol)) and (T.px(DOT_BOX) + T.px(GAP)) or 0
-    local used, vw, bw, ww = rightParts(r, w)
-    local textX = x + padX + dotW
-    local textW = math.max(T.px(40), w - padX * 2 - dotW - used)
-    local lines
-    if r.cut then
-        -- (the one line kept on the row: no table made per frame; the cut is the atoms' memo)
-        lines = r._oneLine
-        if not lines then lines = {}; r._oneLine = lines end
-        lines[1] = A.truncateText(r.label or "", f2, textW)
-    else
-        lines = A.wrapText(r.label or "", f2, textW)
-    end
-    local subs = (r.sub and r.sub ~= "") and A.wrapText(r.sub, f3, textW) or nil
-    local ch = #lines * fh(f2) + (subs and (#subs * fh(f3) + T.px(1)) or 0)
-    local h = math.max(T.px(ROW_MIN), padV * 2 + ch)
-    if not panel then return h end
+    local lines, subs, ch, padX = L.lines, L.subs, L.ch, L.padX
+    local vw, bw, ww = L.vw, L.bw, L.ww
+    local h1, h2, h3 = L.h1, L.h2, L.h3
+    local textX = x + padX + L.dotW
 
     local view = opts and opts.view
     local live = r.fn ~= nil
@@ -177,28 +206,28 @@ function F.row(panel, win, key, r, x, y, w, opts)
         local hv = T.hover
         panel:drawRect(x, y, w, h, hv.a, hv.r, hv.g, hv.b)
     end
-    if (hover or (r.help and A.mouseIn(panel, x, y, w, h, view))) and r.help and ZeD.Help then ZeD.Help.set(win, r.help) end
+    if r.help and ZeD.Help and (hover or A.mouseIn(panel, x, y, w, h, view)) then ZeD.Help.set(win, r.help) end
     local onFocus = false
     if r.id then
         local fo = focusOf(win, r.id)
         if fo then onFocus = ZeD.Focus.mark(panel, x, y, w, h, fo) end
     end
     local top = y + math.floor((h - ch) / 2)
-    local l1 = top + math.floor((fh(f2) - fh(f1)) / 2)   -- the right side sits on the first line
+    local l1 = top + math.floor((h2 - h1) / 2)   -- the right side sits on the first line
     if r.dot then
-        local dy = top + math.floor((fh(f2) - T.px(DOT_BOX)) / 2)
+        local dy = top + math.floor((h2 - T.px(DOT_BOX)) / 2)
         if r.hollow then A.drawStatusHollow(panel, x + padX, dy, r.dot, T.px(DOT_BOX))
         else A.drawStatusDot(panel, x + padX, dy, r.dot, T.px(DOT_BOX)) end
     end
     local tc = onFocus and T.textOnFocus or (r.dim and T.textDim or T.text)
-    for i, s in ipairs(lines) do
-        panel:drawText(s, textX, top + (i - 1) * fh(f2), tc.r, tc.g, tc.b, tc.a or 1, f2)
+    for i = 1, #lines do
+        panel:drawText(lines[i], textX, top + (i - 1) * h2, tc.r, tc.g, tc.b, tc.a or 1, f2)
     end
     if subs then
         local dc = onFocus and T.textOnFocus or T.textDim
-        local sy = top + #lines * fh(f2) + T.px(1)
-        for i, s in ipairs(subs) do
-            panel:drawText(s, textX, sy + (i - 1) * fh(f3), dc.r, dc.g, dc.b, dc.a or 1, f3)
+        local sy = top + #lines * h2 + T.px(1)
+        for i = 1, #subs do
+            panel:drawText(subs[i], textX, sy + (i - 1) * h3, dc.r, dc.g, dc.b, dc.a or 1, f3)
         end
     end
     -- the right side, from the edge in: the word, the bar, the value
@@ -213,7 +242,7 @@ function F.row(panel, win, key, r, x, y, w, opts)
         rx = rx - bw
         local bh = A.fillBarCompactH()
         local n = r.barN or A.FILL_SEGS
-        local hov = A.drawSegFill(panel, rx, top + math.floor((fh(f2) - bh) / 2), bw, bh, n, A.fillSegsLit(r.bar, n), r.barColor or T.accent)
+        local hov = A.drawSegFill(panel, rx, top + math.floor((h2 - bh) / 2), bw, bh, n, A.fillSegsLit(r.bar, n), r.barColor or T.accent)
         if hov and ZeD.Help and r.value then ZeD.Help.set(win, ZeD.tr("UI_ZeD_Bar_Help", r.label or "", r.value)) end
         rx = rx - T.px(GAP)
     end
