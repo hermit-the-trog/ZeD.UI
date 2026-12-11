@@ -4,6 +4,7 @@
 --   TAB    its gun stats on: the belt's ammo tab is on for a gun; its option off: ZeD's own setting
 --   COLUMN its picture and count draw nothing and do not keep the empty panel up; any other child does
 --   BACK   safe mode: both draw again
+--   VB     the rework (VB_CommonSense): its own panel stays hidden, the ammo tab is on; safe mode: its update runs
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/common_sense_sim.lua
 
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]common_sense_sim%.lua$", "")
@@ -99,6 +100,24 @@ start(false)
 check("TAB its option off: the setting", hud:_ammoState(P) == nil)
 paint()
 check("COLUMN its option off: untouched", column.pic.drew == true)
+
+-- VB
+MODS = { "VB_CommonSense" }
+local ran = 0
+VB_CS_GunStatsPanel = { update = function(self) ran = ran + 1; self.vis = true end }
+local inst = setmetatable({ vis = true, isVisible = function(self) return self.vis end, setVisible = function(self, v) self.vis = v end },
+    { __index = VB_CS_GunStatsPanel })
+VB_CS_GunStatsPanel.instance = inst
+start(true)
+check("VB its panel hidden at once", inst.vis == false and ran == 0)
+inst:update()
+check("VB its update does not run", inst.vis == false and ran == 0)
+check("VB the ammo tab is on", hud:_ammoState(P) == "rounds")
+SAFE = true
+inst:update()
+check("VB safe mode: its own update", ran == 1 and inst.vis == true)
+SAFE = false
+VB_CS_GunStatsPanel = nil
 
 realPrint("common_sense_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end

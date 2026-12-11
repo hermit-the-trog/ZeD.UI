@@ -83,7 +83,7 @@ for _, id in ipairs({
     "LimberUp", "NutritionReborn", "ArmorMakesSense",
     -- (Dec 10 2026, 1.2: both work on the game's hotbar; ZeD's belt carries them)
     "REORDER_THE_HOTBAR", "MinimalHotbar", "Buildable_Roofs_Garage_Doors",
-    "Atmospheric_Looting_by_bek", "BagAndBind", "B42CDRH", "BB_CommonSense", "Horse", "MGRS_FMCCYAYFGLE", "thecoroner",
+    "Atmospheric_Looting_by_bek", "BagAndBind", "B42CDRH", "BB_CommonSense", "VB_CommonSense", "Horse", "MGRS_FMCCYAYFGLE", "thecoroner",
     "twisttool", "YouAreHere1993", "HorseUtilityAddon", "ItemCondition_KingEJ", "ProximityInventory",
     "ProjectALifeNPCs", "EURY_CRAFTING", "StowInHands",
     -- supported outside ModSupport: the hair and beard pages (ZeD_HairBeard) and the Mods screen's folders

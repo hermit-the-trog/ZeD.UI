@@ -1,6 +1,7 @@
 -- ZeD-UI/42/media/lua/client/ZeD/ModSupport/CommonSense.lua
 -- ============================================================================
--- SUPPORT FOR COMMON SENSE (mod id BB_CommonSense, Workshop 2875848298).
+-- SUPPORT FOR COMMON SENSE (mod id BB_CommonSense, Workshop 2875848298; and its rework, mod id VB_CommonSense,
+-- Workshop 3750253491, whose gun stats are a panel of their own beside the hand: VB_CS_GunStatsPanel).
 -- Client.
 --
 -- The mod's gun stats (its sandbox option GunStats) are a round's picture and a
@@ -8,20 +9,23 @@
 -- with that option on the belt's ammo tab is on, and the mod's two draw nothing
 -- and do not keep the empty panel up. In safe mode the panel and they are back.
 --
+-- (The 42.17 fix, BB_CommonSenseRoy, turns its gun stats off: nothing here; its
+-- dash colors are known to ZeD_DashExtras.lua.)
+--
 -- Its warning colors on the dash are ZeD_DashExtras.lua's; its pry entries are
 -- in the menus ZeD draws.
 --
 -- ModSupport/<mod id>.lua returns at once unless that mod is on.
 -- ============================================================================
 
-local MOD_ID = "BB_CommonSense"
+local MOD_IDS = { BB_CommonSense = true, VB_CommonSense = true }
 
 local function modOn()
     local list = getActivatedMods and getActivatedMods()
     if not list then return false end
     for i = 0, list:size() - 1 do
         local id = tostring(list:get(i)):gsub("^\\", "")
-        if id == MOD_ID then return true end
+        if MOD_IDS[id] then return true end
     end
     return false
 end
@@ -60,5 +64,20 @@ function ISEquippedItem:addChild(child)
     end
     return addChild(self, child)
 end
+
+-- the rework's panel: hidden unless the game's own panel is the one in use (its update also tints the game's hand)
+local function hushPanel()
+    local P = VB_CS_GunStatsPanel
+    if type(P) ~= "table" or P._zedHushed or type(P.update) ~= "function" then return end
+    P._zedHushed = true
+    local update = P.update
+    function P:update()
+        if ZeD.Safe.on("belt") then return update(self) end
+        if self:isVisible() then self:setVisible(false) end
+    end
+    if P.instance then P.instance:update() end
+end
+hushPanel()
+if Events and Events.OnGameStart then Events.OnGameStart.Add(hushPanel) end
 
 print("[ZeD] ModSupport: Common Sense is on; its gun stats are the belt's ammo tab")
