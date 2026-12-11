@@ -291,7 +291,22 @@ def mech_picture_mockup():
     caption(d, 212, 512, "No ZeD figure: the mod's own picture.")
     im.save(os.path.join(OUT, "v12_vehicle_mod_picture.png"))
 
+def bbg_mockup():
+    im, d = window(420, 300, "Character")
+    TEXT, DIM = (214, 214, 206), (140, 140, 134)
+    # the container strip: main inventory, the worn rifle pack (picked)
+    keycap(d, 10, 38, 120, 24, "Inventory", SANS(13))
+    keycap(d, 136, 38, 140, 24, "Rifle carry pack", SANS(13), on=True)
+    d.line([(1, 70), (418, 70)], fill=BORDER_S)
+    # the band: no Transfer all, no moves while the pack is zipped
+    d.text((12, 78), "Rifle carry pack", font=SANS(15), fill=TEXT_HEAD)
+    d.line([(1, 102), (418, 102)], fill=BORDER_S)
+    d.text((12, 150), "Set the bag down to unzip it", font=SANS(14), fill=DIM)
+    caption(d, 12, 270, "A carried BBG pack lists nothing, takes nothing.")
+    im.save(os.path.join(OUT, "v12_bbg_pack_locked.png"))
+
 if __name__ == "__main__":
+    bbg_mockup()
     mech_picture_mockup()
     rfm_mockup()
     claims_mockup()
