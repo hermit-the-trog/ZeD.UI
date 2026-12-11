@@ -195,14 +195,15 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   collections. `mod.info` reads 1.2. The code is on `bridges-12`: instead of one fix per mod, ZeD now carries over
   what any mod adds to the game's own windows (Character window pages, the Craft and Build tabs, item tooltips,
   inventory rows, container buttons, the side panel, the map, the mini-map, the dash, radios and TVs, moodles,
-  exercises, right-click menus, the main menu). Build's list, `ZeDUI/qa/v12_mods.csv` on that branch, has 486 mods:
-  293 work as they are, 77 fixed, 74 need nothing, 40 left and 2 it can't tell. Those are read from code, about 100
-  also run in a test outside the game; none has been seen in the game yet, so no page calls any of them
-  compatible. QA has the game and starts with the fixed ones.
+  exercises, right-click menus, the main menu). Build's list, `ZeDUI/qa/v12_mods.csv` on that branch, has 542 mods:
+  314 work as they are, 95 fixed, 87 need nothing, 45 still lose something and 1 it can't tell. 120 of those ran in a
+  test outside the game, the other 422 are read from code; none has been seen in the game yet, so no page calls any of
+  them compatible. QA's checks are written (26 sets of mods, `ZeDUI/tools/qa/v12_run.ps1`; Build's 33 checks,
+  `ZeDUI/qa/V12_CHECKS.md` on the branch) and wait for Hermit's yes.
 - 1.2's words (three corkboard choices, the change note and a page note) are drafted in the shared notes,
   `v12_words_draft_20261210.md`, for Hermit to pick from.
 - Translations, Dec 10: all 27 languages proofread against the English (one file each, plus `apply.py` in the shared notes,
-  `translations_20261210/`), with 70 new lines each, in on `bridges-12`. They are still machine drafts;
+  `translations_20261210/`), with 70 new lines each, all in on `bridges-12`. They are still machine drafts;
   `native_checks/` lists what a native speaker should look at.
 - Punches 309 to 312 are on main since 1.1: hosting a game works again (309, Ache's report), the Host screen says when a
   server does not have ZeD-GUI on (310), Crafting no longer drops to a crawl with a big mod list (311) and QA's notes
