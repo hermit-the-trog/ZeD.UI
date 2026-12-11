@@ -1495,6 +1495,11 @@
    "means": "a sledgehammer: crush, smash, destroy, take down a floor",
    "mapped": true
   },
+  "crowbar": {
+   "group": "ctx4",
+   "means": "a crowbar on the slant, its hooked end over the top: force a door or window open",
+   "mapped": true
+  },
   "paintbrush": {
    "group": "ctx4",
    "means": "a paintbrush: apply, varnish",
@@ -1890,40 +1895,15 @@
    "means": "a figure one: one",
    "mapped": true
   },
+  "lightning": {
+   "group": "ctx6",
+   "means": "a cloud, a bolt of lightning under it: thunder",
+   "mapped": true
+  },
   "tally": {
    "group": "ctx6",
    "means": "tally marks, four and a stroke through: uses, a count",
    "mapped": true
-  },
-  "outfit": {
-   "group": "lists",
-   "means": "a shirt on its hanger: an outfit",
-   "mapped": false
-  },
-  "outfit_add": {
-   "group": "lists",
-   "means": "a shirt on its hanger, a plus: save to an outfit",
-   "mapped": false
-  },
-  "outfit_remove": {
-   "group": "lists",
-   "means": "a shirt on its hanger, a minus: take out of the outfit",
-   "mapped": false
-  },
-  "loadout": {
-   "group": "lists",
-   "means": "a clipboard with its list: a loadout",
-   "mapped": false
-  },
-  "loadout_add": {
-   "group": "lists",
-   "means": "a clipboard with its list, a plus: save to a loadout",
-   "mapped": false
-  },
-  "loadout_remove": {
-   "group": "lists",
-   "means": "a clipboard with its list, a minus: take out of the loadout",
-   "mapped": false
   },
   "r_favorite": {
    "group": "r1",
@@ -5419,6 +5399,41 @@
    "group": 6,
    "picture": "r1-dig",
    "id": "r_dig"
+  },
+  {
+   "group": 4,
+   "picture": "zed-crowbar",
+   "id": "crowbar"
+  },
+  {
+   "group": 6,
+   "picture": "zed-lightning",
+   "id": "lightning"
+  },
+  {
+   "group": 5,
+   "picture": "zed-unjam",
+   "id": "unjam"
+  },
+  {
+   "group": 6,
+   "picture": "zed-headlight",
+   "id": "headlight_on"
+  },
+  {
+   "group": 6,
+   "picture": "zed-car",
+   "id": "car"
+  },
+  {
+   "group": 6,
+   "picture": "zed-bullhorn",
+   "id": "bullhorn"
+  },
+  {
+   "group": 1,
+   "picture": "zed-key",
+   "id": "key"
   }
  ]
 }
