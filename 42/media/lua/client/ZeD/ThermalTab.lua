@@ -402,15 +402,19 @@ function ZeD.ThermalTab.render(panel, win, x, y, w, h)
         -- layoutZoneA receives contentW (post-scroll) so rightW is correct with/without scrollbar
         local layout = M.layoutZoneA(x, curY, contentW)
         -- the figure in its frame at the layout's whole zoom (Figure frame, the director, Nov 22 2026)
-        M.drawFigureFrame(panel, layout)
+        -- (what is scrolled out of view is not drawn: tab speed, Dec 10 2026)
+        local out = ZeD.TabFill.outOfView(win._thermalBodyRect, layout.frameY, layout.frameH)
+        if not out then M.drawFigureFrame(panel, layout) end
         ZeD.ThermalTab._drawBodyFigure(panel, win, data,
-            layout.figX, layout.figY, layout.figW, layout.figH, layout)
+            layout.figX, layout.figY, layout.figW, layout.figH, layout, out)
 
         -- (the readings stay: a pointed part shows in the picked region's block under the grid)
-        ZeD.ThermalTab._renderHeader(panel, win, data,
-            layout.rightX, layout.rightY, layout.rightW)
+        if not ZeD.TabFill.outOfView(win._thermalBodyRect, layout.rightY, rightColH) then
+            ZeD.ThermalTab._renderHeader(panel, win, data,
+                layout.rightX, layout.rightY, layout.rightW)
+        end
 
-    else
+    elseif not ZeD.TabFill.outOfView(win._thermalBodyRect, curY, rightColH) then
         ZeD.ThermalTab._renderHeader(panel, win, data, x + pad, curY, contentW - pad * 2)
     end
     curY = drawY + zoneAH
@@ -643,7 +647,8 @@ function ZeD.ThermalTab._ensureBodyFigure(win)
     return win._thermalBodyFigure
 end
 
-function ZeD.ThermalTab._drawBodyFigure(panel, win, data, px, py, pw, ph, frame)
+-- out: the frame is scrolled out of view (the figure takes its place and is not drawn)
+function ZeD.ThermalTab._drawBodyFigure(panel, win, data, px, py, pw, ph, frame, out)
     local fig = ZeD.ThermalTab._ensureBodyFigure(win)
 
     if data.isFemale ~= nil then
@@ -651,7 +656,7 @@ function ZeD.ThermalTab._drawBodyFigure(panel, win, data, px, py, pw, ph, frame)
     end
 
     -- the height chart in the frame's margins, under the controller's mark and the figure (Figure frame, Nov 22 2026)
-    if frame then fig:drawChart(panel, frame) end
+    if frame and not out then fig:drawChart(panel, frame) end
 
     -- Color by active view metric
     local viewIdx = win._thermalView or 1
@@ -685,7 +690,7 @@ function ZeD.ThermalTab._drawBodyFigure(panel, win, data, px, py, pw, ph, frame)
     end
 
     -- Draw onto the parent panel (inside stencil — clips properly)
-    fig:drawAt(panel, px, py, pw, ph)
+    fig:drawAt(panel, px, py, pw, ph, out)
 end
 
 -- ============================================================================
@@ -774,8 +779,12 @@ function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, rh)
     -- the content line under it; not folding, so no triangle
     local ho = ZeD.ThermalTab._headOpts
     ho.noArrow, ho.inset, ho.h = true, 0, T.px(20)
-    drawY = drawY + M.drawCategoryRow(panel, listX, drawY, listW,
-        ZeD.tr("UI_ZeD_Thermal_ByRegion", ZeD.ThermalTab.labelOf(view)), nil, true, ho)
+    local clip, out = win._thermalBodyRect, ZeD.TabFill.outOfView
+    if out(clip, drawY, ho.h) then drawY = drawY + ho.h   -- (scrolled out of view: its room, not drawn)
+    else
+        drawY = drawY + M.drawCategoryRow(panel, listX, drawY, listW,
+            ZeD.tr("UI_ZeD_Thermal_ByRegion", ZeD.ThermalTab.labelOf(view)), nil, true, ho)
+    end
     drawY = drawY + T.sp.xs
 
     -- Two-column body part grid (one column where two would leave a cell no room for its part's name)
@@ -801,17 +810,21 @@ function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, rh)
         -- (or A) picks it; pointed at, it shows in the block under the grid
         local cid = ids[partName]
         if not cid then cid = "fill:thermal:cell:" .. partName; ids[partName] = cid end
-        if win._thermalPick == partName then
-            local ac = T.accent
-            panel:drawRect(cx, cy, colW, cellH, T.selectionA or 0.30, ac.r, ac.g, ac.b)
-        end
-        if A.mouseIn(panel, cx, cy, colW, cellH, win._thermalBodyRect) then
-            local hv = T.hover
-            panel:drawRect(cx, cy, colW, cellH, hv.a, hv.r, hv.g, hv.b)
-            win._thermalHoverCell = partName
-        end
+        -- (a cell scrolled out of view keeps its place and is not drawn, unless the controller is on it)
         local fo = ZeD.TabFill.focusOf(win, cid)
-        if fo then ZeD.Focus.mark(panel, cx, cy, colW, cellH, fo) end
+        local shown = fo or not out(clip, cy, cellH)
+        if shown then
+            if win._thermalPick == partName then
+                local ac = T.accent
+                panel:drawRect(cx, cy, colW, cellH, T.selectionA or 0.30, ac.r, ac.g, ac.b)
+            end
+            if A.mouseIn(panel, cx, cy, colW, cellH, clip) then
+                local hv = T.hover
+                panel:drawRect(cx, cy, colW, cellH, hv.a, hv.r, hv.g, hv.b)
+                win._thermalHoverCell = partName
+            end
+            if fo then ZeD.Focus.mark(panel, cx, cy, colW, cellH, fo) end
+        end
         local fn = fns[partName]
         if not fn then
             local pick = partName
@@ -820,7 +833,8 @@ function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, rh)
         end
         local z = ZeD.TabFill.zone(win, "thermal", cid)
         z.x, z.y, z.w, z.h, z.partName, z.fn, z.read = cx, cy, colW, cellH, partName, fn, false
-        local rowH = M.drawStatBarRow(panel, cx, cy, colW, facts.val[partName], facts.name[partName], facts.pct[partName], facts.color[partName], T.toneNorm, true)
+        local rowH = cellH   -- (drawStatBarRow's own height)
+        if shown then M.drawStatBarRow(panel, cx, cy, colW, facts.val[partName], facts.name[partName], facts.pct[partName], facts.color[partName], T.toneNorm, true) end
 
         if nCols == 1 then leftY = cy + rowH + rowGap
         elseif isLeft then leftY = cy + rowH + rowGap

@@ -76,6 +76,7 @@ function F.folded(win, key, block)
     return bag(win, key).fold[block] == true
 end
 
+local _headOpts = {}   -- (the head's look, refilled at each draw)
 -- the controller's mark options when the element has the focus
 local _focusOpts = {}
 local function focusOf(win, id)
@@ -87,6 +88,14 @@ local function focusOf(win, id)
     return nil
 end
 F.focusOf = focusOf
+
+-- True when a thing h tall at y is wholly scrolled out of the tab's view: it keeps its place (its zone), and is not
+-- drawn (tab speed, Dec 10 2026: most of a tab is out of view in a window at its opening height). A thing the
+-- controller is on is drawn wherever it is.
+local function outOfView(view, y, h)
+    return view ~= nil and view.y ~= nil and view.h ~= nil and (y + h <= view.y or y >= view.y + view.h)
+end
+F.outOfView = outOfView
 
 --- The fold head's height.
 function F.headH() return ZeD.T.px(HEAD_H) end
@@ -103,9 +112,16 @@ function F.head(panel, win, key, block, x, y, w, label, count, opts)
     local id = b.headIds[block]
     if not id then id = "fill:" .. key .. ":head:" .. block; b.headIds[block] = id end
     local open = b.fold[block] ~= true
-    local hover = ZeD.Atoms.mouseIn(panel, x, y, w, h, opts and opts.view)
-    ZeD.Molecules.drawCategoryRow(panel, x, y, w, label, count, open, { hover = hover, focus = focusOf(win, id), h = h })
-    if hover and ZeD.Help then ZeD.Help.set(win, ZeD.tr(open and "UI_ZeD_Lists_HelpHide" or "UI_ZeD_Lists_HelpShow", label)) end
+    local view = opts and opts.view
+    local fo = focusOf(win, id)
+    if fo or not outOfView(view, y, h) then
+        local hover = ZeD.Atoms.mouseIn(panel, x, y, w, h, view)
+        local ho = _headOpts
+        ho.hover, ho.focus, ho.h = hover, fo, h
+        ZeD.Molecules.drawCategoryRow(panel, x, y, w, label, count, open, ho)
+        ho.focus = nil
+        if hover and ZeD.Help then ZeD.Help.set(win, ZeD.tr(open and "UI_ZeD_Lists_HelpHide" or "UI_ZeD_Lists_HelpShow", label)) end
+    end
     local fn = b.folds[block]
     if not fn then fn = function() b.fold[block] = not b.fold[block] end; b.folds[block] = fn end
     local z = zoneFor(b, id)
@@ -188,6 +204,15 @@ function F.row(panel, win, key, r, x, y, w, opts)
     local L = rowLay(r, w, opts and opts.dotCol)
     local h = L.h
     if not panel then return h end
+    local view = opts and opts.view
+    local fo = r.id and focusOf(win, r.id) or nil
+    if not fo and outOfView(view, y, h) then
+        if r.id then
+            local z = zoneFor(bag(win, key), r.id)
+            z.x, z.y, z.w, z.h, z.fn, z.read, z.partName = x, y, w, h, r.fn, (r.fn == nil), nil
+        end
+        return h
+    end
     local T, A = ZeD.T, ZeD.Atoms
     local f1, f2, f3 = T.fontF1, T.fontF2, T.fontF3
     local lines, subs, ch, padX = L.lines, L.subs, L.ch, L.padX
@@ -195,7 +220,6 @@ function F.row(panel, win, key, r, x, y, w, opts)
     local h1, h2, h3 = L.h1, L.h2, L.h3
     local textX = x + padX + L.dotW
 
-    local view = opts and opts.view
     local live = r.fn ~= nil
     local hover = live and A.mouseIn(panel, x, y, w, h, view)
     if r.sel then
@@ -208,10 +232,7 @@ function F.row(panel, win, key, r, x, y, w, opts)
     end
     if r.help and ZeD.Help and (hover or A.mouseIn(panel, x, y, w, h, view)) then ZeD.Help.set(win, r.help) end
     local onFocus = false
-    if r.id then
-        local fo = focusOf(win, r.id)
-        if fo then onFocus = ZeD.Focus.mark(panel, x, y, w, h, fo) end
-    end
+    if fo then onFocus = ZeD.Focus.mark(panel, x, y, w, h, fo) end
     local top = y + math.floor((h - ch) / 2)
     local l1 = top + math.floor((h2 - h1) / 2)   -- the right side sits on the first line
     if r.dot then
