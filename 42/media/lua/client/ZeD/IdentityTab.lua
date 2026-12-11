@@ -1559,15 +1559,20 @@ local function renderTraitRow(panel, win, trait, tx, ty, tw)
     z.x, z.y, z.w, z.h, z.id, z.name, z.desc = tx, ty, tw, rh, key, trait.name, trait.desc
     zones[n] = z
 
+    local focused = false
+    local F = ZeD.Input and ZeD.Input.Focus
+    local onIt = F and F.isFocused and F.isFocused(win, nil, key) or false
+    -- (a row scrolled out of view keeps its zone and is not drawn, unless the controller is on it: tab speed, Dec 10 2026)
+    local v = win._idView
+    if v and v.y and v.h and not onIt and (ty + rh <= v.y or ty >= v.y + v.h) then return end
+
     -- the hover wash and the controller's mark under the words
     local hover = A.mouseIn(panel, tx, ty, tw, rh, win._idView)   -- (the tab's view bounds the hover)
     if hover then
         local hv = T.hover
         panel:drawRect(tx, ty, tw, rh, hv.a, hv.r, hv.g, hv.b)
     end
-    local focused = false
-    local F = ZeD.Input and ZeD.Input.Focus
-    if F and F.isFocused and F.isFocused(win, nil, key) then
+    if onIt then
         focused = ZeD.Focus.mark(panel, tx, ty, tw, rh, { win = win })
     end
 
