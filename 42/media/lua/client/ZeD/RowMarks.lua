@@ -22,7 +22,9 @@
 --     the game draws them, so a mod that changes those (a color, a season, the
 --     rounds in a box) is seen by the difference.
 -- ISInventoryPane.drawItemDetails (an open stack's rows) is run too, when a mod
--- works on it; the game's own words there are left out by their labels.
+-- works on it; the game's own words there are left out by their labels. So is
+-- ISUIElement.drawItemIcon: a mod that tints the things' pictures there (Obvious
+-- Skill Tapes) gives the row a square of that color.
 --
 -- WHAT A ROW SHOWS: at most two things: pictures first, then one short word or
 -- a colored square. A word is drawn only where the name leaves it room. A
@@ -72,14 +74,15 @@ local queue = {}
 function R.on()
     local P = ISInventoryPane
     if not P or R._dead then return false end
-    local rows, details, text = P.renderdetails, P.drawItemDetails, P.drawText
-    if rows ~= seen.rows or details ~= seen.details or text ~= seen.text then
-        seen.rows, seen.details, seen.text = rows, details, text
+    local rows, details, text, icon = P.renderdetails, P.drawItemDetails, P.drawText, P.drawItemIcon
+    if rows ~= seen.rows or details ~= seen.details or text ~= seen.text or icon ~= seen.icon then
+        seen.rows, seen.details, seen.text, seen.icon = rows, details, text, icon
         seen.readRows = isMods(rows) or (ISUIElement ~= nil and text ~= ISUIElement.drawText and isMods(text))
         seen.readDetails = isMods(details)
+        seen.readIcons = icon ~= nil and isMods(icon)
         cache, older, queue = {}, {}, {}
     end
-    return seen.readRows or seen.readDetails
+    return seen.readRows or seen.readDetails or seen.readIcons
 end
 
 -- ---------------------------------------------------------------------------
@@ -92,6 +95,7 @@ local HDR, ROW = 20, 40     -- its header's and a row's height
 --   rows    the pane's list        out   what was found, a table a row
 --   stage   0, then 1 (the game's drawing began), then 2 (it is over)
 --   row     the row whose details are drawn, or nil (a row is told by its y)
+--   icon    the thing's own picture, while a mod draws it
 --   want    the words being drawn as the game draws them
 --   rect    the last thin rectangle (half of a bar)
 local A = nil
@@ -157,6 +161,7 @@ local function onTexture(_, tex, x, y, a1, a2, a3, a4, a5, a6)
     if not A or A.row or tex == nil then return end
     local o = rowAt(y)
     if not o then return end
+    if tex == A.icon then o.tint = { r = a3, g = a4, b = a5 } end   -- (DrawTextureScaledAspect: w, h, r, g, b, a)
     for _, t in ipairs(o.tex) do if t == tex then return end end
     o.tex[#o.tex + 1] = tex
 end
@@ -310,7 +315,7 @@ local function marksOf(o, item)
         if tonumber(w.text) == nil then word, color = w.text, colorful(w); break end
     end
     word = word or o.suffix or detailWord(o, item) or (o.bar and percent(o.bar))
-    color = color or colorful(o.color)
+    color = color or colorful(o.color) or colorful(o.tint)
     local icon = item:getTex()
     local tex = {}
     for _, t in ipairs(o.tex) do
@@ -373,6 +378,12 @@ local function readRows(batch)
                 A.row = i
                 p:drawItemDetails(e.item, i - 1, 0, 0, false)
             end
+        end
+    end
+    if seen.readIcons then
+        for i, e in ipairs(batch) do
+            A.row, A.icon = nil, e.item:getTex()
+            p:drawItemIcon(e.item, 0, HDR + (i - 1) * ROW + 4, 1, 32, 32)
         end
     end
     for i, e in ipairs(batch) do e.marks = marksOf(out[i], e.item) end
