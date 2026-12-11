@@ -137,11 +137,38 @@ local function readOrNot(s, read)
     return s
 end
 
+-- A mod's own answer to the game's read tick (its wrap of ISInventoryPane:isLiteratureRead: Working Knowledge's
+-- documents stay read for good), or nil when the function is the game's. Whose it is, asked once per function.
+local litAsked, litMod = nil, false
+local function modSaysRead(p, item)
+    local fn = ISInventoryPane and ISInventoryPane.isLiteratureRead
+    if fn ~= litAsked then
+        litAsked, litMod = fn, false
+        if type(fn) == "function" and getFilenameOfClosure then
+            local ok, file = pcall(getFilenameOfClosure, fn)
+            if ok and type(file) == "string" and file ~= "" then
+                litMod = string.gsub(file, "\\", "/"):match("ISUI/ISInventoryPane%.lua$") == nil
+            end
+        end
+    end
+    if not litMod then return nil end
+    local ok, read = pcall(fn, nil, p, item)
+    return ok and read == true
+end
+
 --- The status of an item for a player, or nil when it is nothing the game keeps a read record for:
 --- { st = "u" | "p" | "r", word = the COND column's word, short = a shorter word for a narrow column or nil,
 ---   lines = the hover text, next = "Mechanics 4" or nil }
---- Not cached and not gated by ZeD setup; the lists use R.state.
+--- Not cached and not gated by ZeD setup; the lists use R.state. A mod's own read tick that says read wins.
+local compute
 function R.compute(p, item)
+    local s = compute(p, item)
+    if (s == nil or s.st ~= "r") and call(item, "IsLiterature") and not call(item, "canBeWrite") and modSaysRead(p, item) then
+        return readOrNot({}, true)
+    end
+    return s
+end
+compute = function(p, item)
     if not (p and item) then return nil end
     local s = {}
     -- tapes and discs: all or nothing (the game says whether every line has been heard)
