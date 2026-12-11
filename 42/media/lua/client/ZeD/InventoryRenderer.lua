@@ -4368,7 +4368,7 @@ end
 -- True when the pointer is over a window or panel that takes the mouse (as
 -- vanilla's pane asks before it drops dragged items on the floor). Read once
 -- per drop, never per frame. When it can't tell, it answers true: a drop that
--- does nothing beats items left on the ground.
+-- does nothing beats items left on the ground. Second: what the pointer is over, when it can tell.
 local function pointerOverUI()
     local ok, over = pcall(function()
         local mx, my = getMouseX(), getMouseY()
@@ -4378,12 +4378,12 @@ local function pointerOverUI()
             if ui:isPointOver(mx, my) then
                 -- a see-through overlay (it lets clicks through) is not a window
                 local okC, takes = pcall(function() return ui:isConsumeMouseEvents() end)
-                if not okC or takes then return true end
+                if not okC or takes then return ui end
             end
         end
         return false
     end)
-    return (not ok) or over
+    return (not ok) or over ~= false, ok and over or nil
 end
 
 --- The things a drag from a list carries: a closed stack's row is every thing in
@@ -4414,7 +4414,21 @@ end
 
 ZeD.InventoryRenderer.dragItems = dragItems   -- (the double-click takes a closed stack the way a drag does, QA K2-8)
 
-local function handleDrop(content, items, srcInventory)
+-- A drag let go over another mod's window (ui: what is under the pointer): the list lets go first (the press raised
+-- its window), so the drag stays the game's (ISMouseDrag) until the frame is drawn, for that window's own release to
+-- take, as the game's lists do. Not for ZeD's own windows, nor the game's hands column: the belt has the hands.
+local function leaveForOthers(ui, items)
+    local ok, cls = pcall(function() return ui:getTable().Type end)
+    if not ok or type(cls) ~= "string" or cls:sub(1, 3) == "ZeD" or cls == "ISEquippedItem" then return end
+    ISMouseDrag.dragging = items
+    local function done()
+        Events.OnPreUIDraw.Remove(done)
+        if ISMouseDrag.dragging == items then ISMouseDrag.dragging = nil end
+    end
+    Events.OnPreUIDraw.Add(done)
+end
+
+local function handleDrop(content, items, srcInventory, destInventory)
     if not items or #items == 0 then return end
     ZeD.InventoryRenderer.dirtyModels()   -- (a drop moves things: every list model rebuilds)
 
@@ -4453,7 +4467,7 @@ local function handleDrop(content, items, srcInventory)
 
     -- A rolled-up side's tab (WindowCurtain) takes the drop for its container;
     -- otherwise: is the mouse over a different column (multi-column transfer)
-    local destContainer = ZeD.Curtain and ZeD.Curtain.dropTarget and ZeD.Curtain.dropTarget() or nil
+    local destContainer = destInventory or (ZeD.Curtain and ZeD.Curtain.dropTarget and ZeD.Curtain.dropTarget()) or nil
     local mx = content:getMouseX()
     -- A column counts only while the pointer is inside the list top to bottom too: a release above
     -- or below the window (or over another window) at a column's X must fall through to the floor
@@ -4557,7 +4571,11 @@ local function handleDrop(content, items, srcInventory)
     -- No container under the pointer. As vanilla: items fall to the floor only
     -- on a release over the world, never over a window (the source list, a
     -- tab, the card, a locked container's button), and never from the floor.
-    if not destContainer and (srcIsFloor or pointerOverUI()) then return end
+    if not destContainer then
+        local over, ui = pointerOverUI()
+        if ui then leaveForOthers(ui, items) end
+        if srcIsFloor or over then return end
+    end
 
     -- Seated in a car, things go out to the ground only through the seat's door window when it is open, broken
     -- out or missing, as vanilla's loot pane rules (ISInventoryPane.lua ~1913-1931) (beast W5)
@@ -4701,6 +4719,24 @@ ZeD.InventoryRenderer.countSelected              = countSelected
 ZeD.InventoryRenderer.findIndex                  = findIndex
 ZeD.InventoryRenderer.collectSelectedItems       = collectSelectedItems
 ZeD.InventoryRenderer.handleDrop                 = handleDrop
+
+--- A release on a ZeD list of a drag another window started (a mod's item slot sets ISMouseDrag and its
+--- draggingFocus; ZeD's own drags set no focus): the things go into the list under the pointer, as in the game's
+--- lists. True when there was such a drag.
+function ZeD.InventoryRenderer.takeOthers(content)
+    local focus = ISMouseDrag.draggingFocus
+    if not (focus and ISMouseDrag.dragging) then return false end
+    local ok, items = pcall(ISInventoryPane.getActualItems, ISMouseDrag.dragging)
+    if focus.onMouseUp then pcall(focus.onMouseUp, focus, 0, 0) end   -- (while it is still its drag, as the game does)
+    ISMouseDrag.dragging, ISMouseDrag.draggingFocus = nil, nil
+    local _, cs = getColumnAtX(content, content:getMouseX())
+    local dest = cs and cs.inventory or content._inventory
+    for _, item in ipairs(ok and dest and items or {}) do
+        local src = item:getContainer()
+        if src and src ~= dest then handleDrop(content, { item }, src, dest) end
+    end
+    return true
+end
 ZeD.InventoryRenderer.dragItems                  = dragItems
 ZeD.InventoryRenderer.buildContainers            = buildContainers
 ZeD.InventoryRenderer.rebuildColStates           = rebuildColStates

@@ -1,0 +1,161 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+2503622437,Skill Recovery Journal,2825299,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+2896041179,errorMagnifier,2743692,needs nothing,Its button and its error window are its own.,,read
+2286124931,Combat Text (B40+B41+B42),1857415,needs nothing,Its numbers over the heads are drawn in the world.,,read
+3508537032,NeatUI Framework [B42],1604197,needs nothing,A toolbox for other mods; it shows nothing by itself.,,read
+2714198296,[B42] I Don't Need A Lighter,1400920,works,Its rows show in ZeD's menus and its slice on the wheel.,"Overrides/ContextMenu.lua, Overrides/Wheels.lua",read
+2804531012,Draw On The Map - Free Hand Drawing [DISCONTINUED],1343940,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+2734705913,Map Symbol Size Slider,1245314,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+515555911,More Builds,1241610,works,Its menu row opens its own building window.,Overrides/ContextMenu.lua,read
+2920899878,[B41 / B42] Load All Magazines,1165220,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3052360250,'87 Toyota MR2,1022363,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
+2969343830,'93 Ford CF8000 Elgin Street Sweeper,1014872,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
+3670064951,Campers!,970458,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
+3543229299,[B42]Project RV Interior,822073,works,Going in and out of the camper shows on the wheel and in the menu.,Overrides/Wheels.lua,read
+2845952197,Read While Walking,789533,works,Reading while walking works; it finds books in the same bags and shelves.,the game's hidden pages keep their container buttons,read
+3414634809,Spongie's Character Customisation,763715,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3504401781,'91 Nissan 240SX,718365,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
+2840805724,[B41/B42SP] SOTO (Simple Overhaul: Traits and Occupations),716916,needs nothing,Traits and jobs; ZeD shows them as the game lists them.,,read
+3413150945,More Damaged Objects [42MP],716014,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3426448380,Immersive Suicide [B42/B41],714361,works,Its menu row and wheel slice show.,Overrides/ContextMenu.lua,read
+2584112711,[B41/B42] Faster Hood Opening,713932,works,The hood opens faster; ZeD's mechanics screen opens as ever.,Overrides/VehicleMechanics.lua,read
+3436537035,Useful Barrels,677784,works,A barrel opens in ZeD's fluid card.,Overrides/Fluids.lua,read
+2705406713,Military Tool Kit,616677,works,Its tank sight and its windows are its own.,,read
+2948824747,Inspect Weapon,606895,works,Its inspect window opens from the menu and the wheel.,Overrides/ContextMenu.lua,read
+3775549570,Alice's Weapon Sling,575134,works,Its sling slots are on ZeD's belt.,ZeD_Belt.lua,read
+3579640010,ST Additions - Pry Open (A Crowbar Mod),564813,works,Pry open shows in the menu and on the wheel.,Overrides/ContextMenu.lua,read
+3703948448,'79 Chevrolet Camaro,505458,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
+2696986935,Barricaded World - Extended Erosion [b41/b42],497115,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+2835852387,Disassemble Container With Items,491987,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3403870858,Lifestyle: Hobbies,484554,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3618557184,Here Goes the Sun [B42MP],473297,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+2699828474,Rebalanced Prop Moving,463502,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3465040406,Open All Containers [42MP],453806,works,Its menu row and its key work.,Overrides/ContextMenu.lua,read
+3780683663,Cye's Push Doors! [SP/MP],451787,works,"Its wheel slices, rows or prompts show.","Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
+3774826484,Jumbo Tree Indoor Fix,431127,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3041733782,Spongie's Hairstyle Unlocker,425299,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3624971238,Yet Another PZ LIbrary,421431,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3436499337,Vehicle Military Zones,420422,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+2207282444,Authentic Animations,418777,works,"Its dances are on the emote wheel, ZeD's too.",Overrides/Wheels.lua,read
+2714850307,Horde Night,418032,needs nothing,"Its horde icon stands at the top right, clear of ZeD's watch on the belt.",,read
+3770890864,'91 Lexus LS400,416513,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
+3629835761,"Ladders?! B42.22+ (collapsible, movable and craftable)",407338,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3546314080,[B42] Water Pipes,400246,works,Its menu rows and its own windows open; what it builds is in the Build tab.,Overrides/ContextMenu.lua,read
+2830570280,"You drive, I sleep",395755,works,"Its wheel slices, rows or prompts show.","Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
+3042138819,Functional Appliances 2,386328,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3378304610,[42MP] Repairable Windows,380466,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+2857762294,[B42.22.2+/B41]Smoking Sounds Overhaul,374036,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3461415167,[B42.20+/MP] Bicycle!,365972,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3006882690,[B41&B42] Repair Wall,354234,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3404737883,Autotsar Motor Club B42,353345,works,Its motorcycles and buses show in ZeD's mechanics screen; on a bike no empty box is listed.,"PageButtons.lua, Overrides/VehicleMechanics.lua",read
+3779561845,LG Extended Plumbing,348767,works,Its menu rows and its own windows open; what it builds is in the Build tab.,Overrides/ContextMenu.lua,read
+2969455858,Target Square: On Load Commands,314033,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3097650043,Where Am I?,312492,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3459887404,Building Craft,310951,works,Its menu rows and its own windows open; what it builds is in the Build tab.,Overrides/ContextMenu.lua,read
+3002666175,[B41&B42] Show Wall Health,308444,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3412105017,(STABLE)[B42/B41]Project Seasons,302224,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3671176591,dustinguished bolt cutters,302125,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3693258802,Tactical Hold Complete,300249,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3755993986,Gas Pump Indicator,290720,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3540503606,Neat Crafting & Neat Building – XP & Mod Display,288813,needs nothing,"It only works with the Neat windows, which ZeD's tabs stand in for.",,read
+2816646537,Clean Ashes,288441,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+2629074154,Stack All,280237,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3666137359,Rocco's Tiles,276987,works,"What it adds is in the Build tab, the menus and its own windows.",the Build tab,read
+3589548354,Improved Hair Menu Build 42,266783,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3360392628,Map Mod Manager,265406,works,It is listed on ZeD's menu and opens its own screen.,ZeD_MenuItems.lua,read
+3785740658,Fence Sheets,258836,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+2957935793,Another Vehicle Claim System,255720,works,What it adds to a car's menu or wheel shows.,"Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
+3795414660,Fitted Barricades,253850,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3044807092,Stairs Alert,251734,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+2398253681,Conditional-Speech,247050,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+2914075159,Evolving Traits World (ETW) + More Traits continuation,245811,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3642084851,[B41/42] Minimal Sidebar (Auto Hide),242588,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3056481712,On the Door,241317,needs nothing,Its window is its own; ZeD hides nothing of it.,,read
+3784677588,3D Gun Racks,238310,fixed,The gun rack opens as its own window again and guns drag between it and ZeD's lists; ZeD's plain station showed and drags did nothing.,"Overrides/Stations.lua, InventoryRenderer.lua",sim
+3763470184,Propane Exchange Cabinets,236135,works,Its cabinets fill and show as they should.,the game's hidden pages keep their container buttons,read
+3659676359,AnruisiTown (Military Bastion),234532,works,Its gear is used from ZeD's belt; its flight panel is its own.,ZeD_Belt.lua,read
+2849455153,[41/42/MP]Special Emergency Vehicles & FBI for Filibuster Rhymes' Used Cars!,234242,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3767639280,[B42.20] Item Arrange,234236,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3780639614,[B42.21+ MP] - Push Vehicle,233831,works,"Its wheel slices, rows or prompts show.","Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
+3650071729,True Action Dancing B42,233423,works,"Its dances are on the emote wheel, ZeD's too.",Overrides/Wheels.lua,read
+3602388131,Greenleaf B42 version,225182,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3808944882,Survivor Briefing,224685,needs nothing,"Its card stands at the lower left, under ZeD's windows when one is open.",,read
+3554048011,Hide Menu Debug + Remove Build Information,224171,needs nothing,It only hides the game's debug and version lines.,,read
+3387110070,They Knew [B42],223308,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+2991923398,Simple Lockpicking [B41/B42MP],219436,works,What it adds to a car's menu or wheel shows.,"Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
+2939187818,Darker Map,218299,left,"It darkens the game's map only; ZeD's map takes its colors from ZeD's theme, and the dark themes have a dark map.",,read
+3402812859,Autotsar Bus B42,218112,works,Its motorcycles and buses show in ZeD's mechanics screen; on a bike no empty box is listed.,"PageButtons.lua, Overrides/VehicleMechanics.lua",read
+3559737194,[B42] Custom Map Labels,215104,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3309896124,Simple Silencers,214165,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3814073243,Zombie Visibility Fix + Stair-O-Vision,212582,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3652371248,Lock-Mart Industries M577,211256,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
+3428369137,Dismantle Any Car,208866,works,What it adds to a car's menu or wheel shows.,"Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
+2897115343,Hand Crank Flashlights [41.78 and 42.20.2],204501,works,"Its wheel slices, rows or prompts show.","Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
+3407042038,Autotsar Tuning Atelier - Jaap Wrungel [B42],192855,works,What it adds to a car's menu or wheel shows.,"Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
+3392001801,[42.20MP] Excavation - Basement Expansion,190503,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3745718141,US Military Grenades [B42],187147,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3796373365,It is of interest to me!,185690,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+2925034918,Easy Laundry,180115,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3641697417,[B42.13]Reading+,179399,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+2959854619,Alice's DuffelBag Tweak,179231,needs nothing,Its window is its own; ZeD hides nothing of it.,,read
+3791294616,CD: Cats,179066,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3391902125,[B41 & B42] Throw your bag across,178734,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3197857648,Decoholic,177424,fixed,ZeD's placing card moves a thing as far as the mod allows; it stopped at the tile's edge.,ObjectCardPlacement.lua,sim
+3389448389,Auto Reload,176522,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3816324722,Attachments UI [B42],174411,needs nothing,Its bench window is its own; its option to fold the inventory away does nothing to ZeD's windows.,,read
+3607686447,Immersive Blackouts [B42MP],170226,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3390169945,[Deprecated] What can I craft?,169712,fixed,Its menu row raised an error; it opens the Craft tab with the thing searched.,ModSupport/WhatCanICraft.lua,sim
+3717902500,JB's Bugs In Lights [B42],167820,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3409723807,[B42] UH-1B Helicopter (Beta),165022,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3784847437,Traits As Skills,162766,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3739168410,Obvious Skill Tapes - highlight useful VHS tapes,162392,fixed,"A useful tape's row has a square of the mod's color, and its star if that is on; the tape's picture is not tinted.",RowMarks.lua,sim
+3725497089,Computer Mod,160538,fixed,Parts drag from ZeD's lists into its repair window.,InventoryRenderer.lua,sim
+2462898835,More Skill Books [42.22],157242,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3430172149,[B42MP] FlipVehiclePlusTrailer,156808,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
+2244879881,Soul Filcher's Exploring Time,155187,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3575778063,TwisTonFire - Improved Soundoptions,155138,left,"ZeD's sound page stands in for its own: the search, the favorites and the box that mutes the menu music are out of reach. Volumes saved before still play.",,read
+3636171151,[B42][MP]MoreMenuOptions,153459,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3676347667,Tanks Have Propane (B42) .14 & .15,152440,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3456675747,[B42.20+ MP] Skateboard!,151974,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3793403177,3D Equipment Lockers,151131,fixed,The locker opens as its own window again and gear drags between it and ZeD's lists.,"Overrides/Stations.lua, InventoryRenderer.lua",sim
+3652012357,Lean & Lie,149851,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3232993626,Safe User Login,145444,needs nothing,Its name box over the head is its own.,,read
+3384377738,[B41/B42] Elyon Lib,143000,needs nothing,A toolbox for other mods; its dock at the screen's edge is its own.,,read
+3414047248,[42.20+]BetterBeltsB42,138119,works,Its belts' slots are on ZeD's belt.,ZeD_Belt.lua,read
+3779327129,CD: Labrador,136494,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3540297822,[B42][MP]Table Saw,134342,works,Its saw window is its own and finds the wood in reach.,the game's hidden pages keep their container buttons,read
+2999183635, Better Electronics,134047,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3760534563,NeatUI Hairstyler [42.21],133319,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3774776279,Climb Ladders [B42SP & MP],131370,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3811483602,Zombie Dismemberment,129646,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+2951270166,Trees Have Loot [B41 &  B42],129458,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3778868211,Nick's Turn Off Fridges,129077,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3783535220,Neat Lockpicking,128030,works,"Its wheel slices, rows or prompts show.","Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
+3792740760,[42.20.+] True Line of Sight [SP/MP],125839,needs nothing,It changes what is seen in the world.,,read
+3790021065,[Ki5]AM General Tanker Functionality,124738,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
+3596827035,ShelterHold: Beehive,123521,fixed,The beehive and the honey extractor open as their own windows with frames and queen; frames drag in from ZeD's lists.,"Overrides/Stations.lua, InventoryRenderer.lua",sim
+3390753141,Daisy County B42 version,123158,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3173649443,Medical Meister,120779,fixed,"A click on a moodle takes the right thing again, with the moodles in their column; not in a row at the bottom or in columns.",ZeD_Moodles.lua,sim
+3799050151,More Traits Definitive Edition,118435,works,Its menu rows light up the body they are for.,Overrides/ContextMenu.lua,read
+3677430162,Armor Makes Sense,114070,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+3282215361,Functional Clothesline,113914,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+2983905789,Wandering Zombies,111926,needs nothing,"It only hides its own unused boxes on the game's sandbox page; on ZeD's page they may show, without harm.",,read
+3565698092,Injury Indicator [B42],106519,needs nothing,Its words show over the head.,,read
+3413529369,[B42] OSRS XP Drops Retextured,104965,needs nothing,Its experience drops are its own and can be moved.,,read
+3634921455,Context Menu Icons,103132,left,ZeD's own menu pictures come first; the mod's show on the rows ZeD has none for. Wanted: one set of pictures.,,read
+3521263771,[J&G] Firefighter Uniform [B42/41],100233,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3710913197,Mini Health Plus,97876,needs nothing,Its small health panel is its own; a click opens ZeD's Health tab.,,read
+3687394815,Taillights and Stoplights,97453,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3683878228,[B42.19] Filibuster Rhymes' Certified Used Cars,96557,works,What it adds to a car's menu or wheel shows.,"Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
+3806944055,Project A-Life - Jeem Extension,95589,works,"Its buttons stand in the left column, ZeD's menus have its rows.",Overrides/Belt.lua,read
+3779201168,[B42]Mod Folders,95470,works,What it adds shows on ZeD's own screens.,ZeD's support file for it,read
+2890440427,Pump Pury,94449,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3768298886,Better Lockpicking (Continued) b42.20+,93003,works,"Its wheel slices, rows or prompts show.","Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
+612100872,US Military Pack [B42.20],92396,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3439305933,[B42] Functional Gutters,92209,fixed,Its button that opens building could raise an error; now the Build tab opens (without its search filled in).,Overrides/Stations.lua,read
+3775407557,42.21 FIX Rebalanced Prop Moving,91828,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3566088272,Easy Set Alarm,91131,needs nothing,"It looks for the game's clock, which ZeD puts away; ZeD's watch sets its alarm itself.",,read
+3739173520,Plysken Irrigation Pipes,91040,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3396867685,Starving Zombies [B42],90553,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
+3781319724,[B42.21+ MP] - Furniture Push & Pull,89820,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
+3404074048,[B42] Exercise With Corpses,89465,needs nothing,It works in the world; nothing of ZeD's is touched.,,read

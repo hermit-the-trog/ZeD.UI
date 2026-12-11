@@ -72,6 +72,14 @@ local function focusRecipe(stateKey, searchKey, recipe, itemString, pn)
     end
 end
 
+-- A station whose script names a window its mod wrote (3D Gun Racks' slots, a beehive's frames and queen): what it
+-- does is in that window, so it opens as the mod has it.
+local function modsOwnWindow(entity)
+    if not ISEntityUI.GetWindowClass then return false end
+    local w = ISEntityUI.GetWindowClass(entity)
+    return w ~= nil and w ~= ISEntityWindow and w ~= ISEntityTabWindow and w ~= ISBaseEntityWindow
+end
+
 local function apply()
     if not ISEntityUI then return end
 
@@ -85,6 +93,7 @@ local function apply()
             local ok, handled = pcall(function()
                 if not (player and entity) then return false end
                 if not ISEntityUI.CanOpenWindowFor(player, entity) then return false end
+                if modsOwnWindow(entity) then return false end
                 -- (a station ZeD has no view of its own for opens the general one)
                 local kind = ST.classify(ST.call(entity, "getMasterObject") or entity, true)
                 if not ST.isEntityKind(kind) then return false end
@@ -139,6 +148,8 @@ local function apply()
                 local plain = (recipe == nil) and (itemString == nil or itemString == "")
                 if not (ZeD_WorldWindow and ZeD_WorldWindow.openTab) then return false end
                 if not ZeD_WorldWindow.openTab(player:getPlayerNum(), "build", plain) then return false end
+                -- (a mod that looks for the game's window afterwards finds none, rather than an error: Functional Gutters)
+                if ISEntityUI.EnsurePlayers then ISEntityUI.EnsurePlayers() end
                 padTake(player:getPlayerNum(), plain)
                 focusRecipe("_buildState", "_buildSearch", recipe, itemString, player:getPlayerNum())
                 return true

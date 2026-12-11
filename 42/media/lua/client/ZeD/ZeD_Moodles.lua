@@ -412,6 +412,7 @@ end
 
 function ZeD_MoodleLayer:_place()
     local T = ZeD.T
+    if self._aside then self._aside = nil; self.javaObject:setVisible(true) end   -- (a click passed on, _passClick)
     local mui = self:vanilla()
     local p = self:player()
     local place = M.place()
@@ -926,10 +927,18 @@ function ZeD_MoodleLayer:_clickKey()
     local Q = ZeD.QuickWheel
     return (m and Q and Q.MOODLE_LIST and Q.MOODLE_LIST[m.key]) and m.key or nil
 end
-function ZeD_MoodleLayer:onMouseDown(x, y) return self:_clickKey() ~= nil end
+-- (a click ZeD has no list for may be a mod's, asking whether the pointer is on the game's column (Medical Meister):
+-- the layer lies over it, so it is out of the way until the next frame's _place)
+function ZeD_MoodleLayer:_passClick()
+    if not self._show then return false end
+    self._aside = true
+    self.javaObject:setVisible(false)
+    return false
+end
+function ZeD_MoodleLayer:onMouseDown(x, y) return self:_clickKey() ~= nil or self:_passClick() end
 function ZeD_MoodleLayer:onMouseUp(x, y)
     local key = self:_clickKey()
-    if not key then return false end
+    if not key then return self:_passClick() end
     local ok, took = pcall(ZeD.QuickWheel.moodleMenu, self.playerNum, key, getMouseX(), getMouseY())
     if not ok then ZeD.logOnce("moodle click", took) end
     return true

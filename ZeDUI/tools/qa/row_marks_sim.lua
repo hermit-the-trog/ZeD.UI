@@ -6,6 +6,7 @@
 --   WORD      a word with a color; bare numbers left out; a bar is its percent
 --   NAME      the name recolored, words added to it, the category changed, through self.drawText
 --   DETAILS   drawItemDetails: a count, a bar of the mod's own, the game's own words and the name left out
+--   ICON      a thing's own picture in a mod's color
 --   CLEAN     nothing is drawn, the game's own row drawing does not run, a real pane is as before
 --   ERROR     a mod that throws: said once, the rows as before, the pane made anew, six and it stops
 --   BEAT      a few rows at a time, again after a second, only rows in view, fewer when slow; one player, one
@@ -397,6 +398,27 @@ frame(); frame()
 check("BEAT the others after it", #counts == 3 and counts[2] == "0crate" and counts[3] == "1bag", table.concat(counts, " "))
 frame(40000); frame(40000)
 check("BEAT rows long gone are forgotten", R.of(apple, ONE) == nil)
+
+-- ICON: a mod that draws a thing's own picture in a color, and a badge on it
+function ISUIElement:drawItemIcon(it, x, y, a, w, h) self.javaObject:DrawItemIcon(it, x, y, a, w, h) end
+function ISUIElement:drawTextureScaledAspect(t, x, y, w, h, a, r, g, b) self.javaObject:DrawTextureScaledAspect(t, x, y, w, h, r, g, b, a) end
+GAME.drawItemIcon = ISUIElement.drawItemIcon
+start()
+check("ICON the game's own: nothing on", R.on() == false)
+start(function()
+    function ISInventoryPane:drawItemIcon(it, x, y, a, w, h)
+        if it.name ~= "Tape" then return ISUIElement.drawItemIcon(self, it, x, y, a, w, h) end
+        self:drawTextureScaledAspect(it:getTex(), x, y, w, h, a, 0.4, 1, 0.4)
+        self:drawTextureScaled("star", x, y, 9, 9, a, 0.4, 1, 0.4)
+    end
+end)
+local tape = item("Tape")
+R.of(apple, ONE); R.of(tape, ONE); frame()
+m = R.of(tape, ONE)
+check("ICON the tinted thing's square and badge", m and m.color and m.color.g == 1 and m.color.r == 0.4 and m.tex[1] == "star" and #m.tex == 1)
+check("ICON the other has none", R.of(apple, ONE) == nil)
+check("ICON nothing is drawn", #DRAWN == 0)
+ISInventoryPane.drawItemIcon = nil
 
 -- DRAW
 start()
