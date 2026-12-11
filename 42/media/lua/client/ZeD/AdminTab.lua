@@ -120,9 +120,13 @@ local MORE = {
 }
 A.MORE = MORE
 
--- Buttons mods add to the game's admin panel (a mod's wrap of its create: RV Interior Manager, PhunInteriors,
--- Viewpoint True Weathers), read once from a stand-in panel that is never shown: more rows, each pressing the
--- mod's own button. Nothing is made while the panel's create is the game's.
+-- Buttons mods add to the game's admin panel (a mod's wrap of its create: RV Interior Manager, PhunInteriors, VFE),
+-- read once from a stand-in panel that is never shown: more rows, each pressing the mod's own button. The game's own
+-- buttons are left out by name (a mod that wraps their click would make them look like its own). Nothing is made
+-- while the panel's create is the game's.
+local GAME_BTNS = { "checkStatsBtn", "adminPowerBtn", "itemListBtn", "seeOptionsBtn", "nonpvpzoneBtn", "seeFactionBtn",
+    "seeRolesBtn", "seeUsersBtn", "seeSafehousesBtn", "safezoneBtn", "seeTicketsBtn", "miniScoreboardBtn",
+    "sandboxOptionsBtn", "climateOptionsBtn", "showStatisticsBtn", "pvpLogTool", "zoneEditor", "cancel" }
 local modBtns = nil
 function A.modButtons()
     if modBtns then return modBtns end
@@ -134,7 +138,9 @@ function A.modButtons()
     local ok, out = pcall(function()
         local o = ISAdminPanelUI:new(-10000, -10000, 220, 400)
         o:initialise()
-        return MI.buttonsOn(o, {})
+        local skip = {}
+        for _, k in ipairs(GAME_BTNS) do if o[k] then skip[o[k]] = true end end
+        return MI.buttonsOn(o, skip)
     end)
     ISAdminPanelUI.instance = was
     if ok and type(out) == "table" then modBtns = out else ZeD.logOnce("admin tab: the mods' admin buttons", out) end
