@@ -2795,7 +2795,7 @@ function ZeD_BeltHUD:_prerender()
         if tex then
             local isz = T.px(32)
             self:drawTextureScaledAspect(tex, mx + T.px(10), my - T.px(4), isz, isz, 0.85, 1, 1, 1)
-        elseif not self._out.item then
+        elseif self._out.from and not self._out.item then
             -- (an empty slot, or one whose item is in hand, on its way to another place)
             self:drawText(self._out.from.s.short, mx + T.px(10), my, T.text.r, T.text.g, T.text.b, 1, T.fontF2)
         end
