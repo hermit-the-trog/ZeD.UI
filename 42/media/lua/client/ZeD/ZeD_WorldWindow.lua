@@ -24,6 +24,7 @@ require "ZeD/Atoms"
 require "ZeD/AtomExtensions"
 require "ZeD/Molecules"
 require "ZeD/Organisms"
+require "ZeD/PageButtons"
 require "ZeD/ZeD_Panel"
 require "ZeD/SafeMode"
 require "ZeD/ZeD_TabPx"
@@ -3336,7 +3337,8 @@ local function buildWorldContainers(playerObj)
 
     -- other mods' containers (ExtraContainers.lua): each one placed after the
     -- container it is carried in; the floor stays last
-    return ZeD.ExtraContainers.merge("world", playerObj, containers)
+    -- and what mods put on the game's own button for each: a name, a picture, a lock (PageButtons.lua)
+    return ZeD.PageButtons.dress("world", playerObj, ZeD.ExtraContainers.merge("world", playerObj, containers))
 end
 
 
@@ -3494,7 +3496,8 @@ local function drawWorldContainerStrip(self, win, content)
         local byWindow = true   -- (the window's own pick, not his: ZeD_WorldWindow.chosenByWindow)
         if oldActive then
             for i, c in ipairs(win._containers) do
-                if c.inventory == oldActive.inventory then
+                -- (one a mod has locked since is as gone; PageButtons.lua)
+                if c.inventory == oldActive.inventory and not c.modLocked then
                     newActiveIdx = i
                     activeGone = false
                     byWindow = false
@@ -3547,7 +3550,7 @@ local function drawWorldContainerStrip(self, win, content)
             local oldCnt = oldContainers and oldContainers[oldIdx]
             if oldCnt then
                 for i, c in ipairs(win._containers) do
-                    if c.inventory == oldCnt.inventory then
+                    if c.inventory == oldCnt.inventory and not c.modLocked then
                         newSelected[#newSelected + 1] = i
                         break
                     end
@@ -3568,7 +3571,7 @@ local function drawWorldContainerStrip(self, win, content)
         win._viewedContainer = nil
         if oldView then
             for i, c in ipairs(win._containers) do
-                if c.inventory == oldView.inventory then
+                if c.inventory == oldView.inventory and not c.modLocked then
                     win._viewedContainer = i
                     break
                 end
@@ -3824,7 +3827,9 @@ local function drawWorldContainerStrip(self, win, content)
             ZeD.GridTint.stripCell(self, cL, drawY, cR - cL, T.px(CONTAINER_BTN_SZ),
                 cnt.texture or ZeD.genericContainerTex(), isOn, isHover)
             if isHover then
-                ZeD.Help.set(self, ZeD.tr(cnt.locked and "UI_ZeD_World_LockedHelp" or "UI_ZeD_World_ContainerHelp", cnt.name or ""))
+                -- (locked by a mod: there is no lock card to press for)
+                ZeD.Help.set(self, cnt.modLocked and ((cnt.name or "") .. ": " .. ZeD.tr("UI_ZeD_Prompt_Locked"))
+                    or ZeD.tr(cnt.locked and "UI_ZeD_World_LockedHelp" or "UI_ZeD_World_ContainerHelp", cnt.name or ""))
             end
             local onFocusC = false
             if gpFocusedCI == ci then
@@ -4541,6 +4546,8 @@ function ZeD_WorldWindow.toggle(playerNum)
         end
         return true
     end
+
+    ZeD.PageButtons.bindStrip(containerStrip, win, "world")   -- (a right-click: the game's menu for the container)
 
     containerStrip.onMouseWheel = function(self, del)
         -- (punch 306b, Ache Dec 9 2026: as the game's loot window, the wheel over the strip shows the next or the
@@ -6938,6 +6945,7 @@ function ZeD_WorldWindow.selectContainer(inv, tries, pn)
         if win ~= _worldWins[pn or 0] then return true end
         for i, c in ipairs(win._containers or {}) do
             if c.inventory == inv then
+                if c.modLocked then return true end   -- (a mod shut it: nothing to show; PageButtons.lua)
                 local content = win._mainContent
                 if content and #(win._mcSelected or {}) > 0 and exitWorldMC then exitWorldMC(win, content) end
                 win._activeContainer = i

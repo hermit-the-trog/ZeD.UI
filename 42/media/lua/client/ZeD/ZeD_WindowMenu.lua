@@ -212,6 +212,11 @@ function WM.build(win)
         local ok, extra = pcall(win.extraMenu, win)
         if ok and type(extra) == "table" then for _, it in ipairs(extra) do items[#items + 1] = it end end
     end
+    -- (the container on show's own menu, when a mod added to it; PageButtons.lua)
+    if pair and ZeD.PageButtons then
+        local ok, row = pcall(ZeD.PageButtons.menuRow, win)
+        if ok and row then items[#items + 1] = row end
+    end
 
     local function keys()
         if ZeD.Theme and ZeD.Theme.keysFor then return ZeD.Theme.keysFor(pn) end
