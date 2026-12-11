@@ -5,6 +5,7 @@
 --   A a slide-out of two places beside crafting, pressed on the mouse's down (Project Cook's kind)
 --   B a slide-out of three with a list of places, label and picture each, on the mouse's up (Knox Buildworks')
 --   C a loose button (Home Inventory's)     D a button in the column (Companion Dogs', Off-Grid's)
+--   G a mini-map of its own in place of the game's (TwisTonFire's)
 --   E a panel of its own that always shows, F a window kept on the column: neither is a slide-out
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/side_buttons_sim.lua
 local ROOT = "42/media/lua/client/ZeD/"
@@ -87,6 +88,7 @@ local function fresh(active)
     JoypadState = { players = {} }
     Events = { OnTick = event(), OnGameStart = event(), OnMainMenuEnter = event(), EveryOneMinute = event() }
     getPlayerData = function() return { equipped = PANEL } end
+    ISMiniMap, getPlayerMiniMap = { InitPlayer = function() end, ToggleMiniMap = function() end }, function() return {} end
     ISEquippedItem = { prerender = assert(loadstring("return function() end", "@E:/Game/media/lua/client/ISUI/ISEquippedItem.lua"))() }
     PANEL = column()
     PANEL.inventory.onMouseUp = modFn("Cook", "function() end")
@@ -230,6 +232,22 @@ Events.EveryOneMinute.fire()
 list, st = boxes(hud)
 ok(#list == 1 and st[list[1]].name == "Almanac", "late: there within a minute")
 ok(#LOGGED == 0, "nothing logged")
+
+-- G
+hud = fresh({ "ZeD_UI", "Mini" })
+ISMiniMap.ToggleMiniMap = modFn("Mini", "function() end")
+start()
+ok(#boxes(hud) == 0, "G: a mod's step in the game's mini-map: no box")
+hud = fresh({ "ZeD_UI", "Mini" })
+MINI = 0
+ISMiniMap.InitPlayer = modFn("Mini", "function() end")
+ISMiniMap.ToggleMiniMap = modFn("Mini", "function(pn) MINI = MINI + 1 + pn end")
+getPlayerMiniMap = function() return nil end
+start()
+list, st = boxes(hud)
+ok(#list == 1 and st[list[1]].icon == "minimap" and st[list[1]].name == "IGUI_ToggleMinimap", "G: a mod's own mini-map: a box", #list)
+press(hud, list[1])
+ok(MINI == 1, "G: pressed, its mini-map opens and closes", MINI)
 
 -- the belt draws a box's picture with no item
 local SRC = slurp(ROOT .. "ZeD_Belt.lua")
