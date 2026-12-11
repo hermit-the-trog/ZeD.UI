@@ -79,6 +79,41 @@ end)
 
 ZeD.Safe.register("radio window", { leave = restoreVanillaRadioAutoOpen, enter = suppressVanillaRadioAutoOpen })
 
+-- Has this device a window of a mod's own? Multi-VHS TVs (Workshop 3776747895), and the music players of True Music
+-- (3397198968) and True Moozic (3632610172): boomboxes, walkmans, record and CD players, the hi-fi. Those two ask that
+-- what is under ZeD's wrapper is a mod's: else their own is on top of it, and has already passed the device on.
+local function modsOwn(under, player, dev)
+    if TunaMV and type(TunaMV.isMultiVHS) == "function" and TunaMV.isMultiVHS(dev) == true then return true end
+    -- (3D Working TVs & Radios, 3821610732: a set in the room plays videos and channels from the game's window, where
+    -- the mod's guide, playlists and buttons are; a radio in hand or in a car keeps ZeD's)
+    if ViewpointTV_Client and instanceof(dev, "IsoWaveSignal") then return true end
+    local TC, HI = TCMusic, HiFiDevices
+    if not (TC or HI) or player ~= getPlayer() or not ZeD.StepAside.ownerOfFn(under) then return false end
+    local function listed(ty, ...)
+        for _, t in ipairs({ ... }) do if t[ty] then return true end end
+        return false
+    end
+    local hifi, floor = HI or {}, TC and TC.WorldMusicPlayer or {}
+    if instanceof(dev, "Radio") then
+        local cds = CustomCDMusic and CustomCDMusic.CustomDevices or {}
+        return listed(dev:getFullType(), hifi, cds, TC and TC.ItemMusicPlayer or {}, TC and TC.WalkmanPlayer or {})
+    end
+    if instanceof(dev, "VehiclePart") then
+        local it = dev:getInventoryItem()
+        return it ~= nil and listed(it:getFullType(), hifi)
+    end
+    if not instanceof(dev, "IsoWaveSignal") then return false end
+    local sp, sq = dev:getSprite(), dev:getSquare()
+    if sp and listed(tostring(sp:getName()), floor) then return true end
+    -- (put down as an item: the player itself lies on the device's square)
+    local here = dev:getModData().RadioItemID and sq and sq:getWorldObjects()
+    for i = 0, here and here:size() - 1 or -1 do
+        local it = here:get(i):getItem()
+        if it and instanceof(it, "Radio") and listed(it:getFullType(), hifi, floor) then return true end
+    end
+    return false
+end
+
 -- Every route into the game's radio window (see the header). Asked at call time: safe mode needs nothing put back.
 local function hookActivate()
     if ISRadioWindow == nil or ISRadioWindow.activate == nil or ISRadioWindow._zedRoute then return end
@@ -86,12 +121,9 @@ local function hookActivate()
     ISRadioWindow._zedRoute = vanilla
     ISRadioWindow.activate = function(player, device, ...)
         if ZeD.Safe.on() then return vanilla(player, device, ...) end   -- safe mode: the game's window
-        -- (Multi-VHS TVs, Workshop 3776747895: a set that plays many tapes has the mod's own window, and where its
-        -- file loads before ZeD's, the way to it is under this wrapper)
-        if TunaMV and type(TunaMV.isMultiVHS) == "function" then
-            local ok, multi = pcall(TunaMV.isMultiVHS, device)
-            if ok and multi == true then return vanilla(player, device, ...) end
-        end
+        -- (a set with a mod's own window: where the mod loads before ZeD, the way to it is under this wrapper)
+        local okM, theirs = pcall(modsOwn, vanilla, player, device)
+        if okM and theirs then return vanilla(player, device, ...) end
         local ok, handled = pcall(ZeD.WorldRoutes.radio, player, device)
         if ok and handled then return nil end
         if not ok then print("[ZeD] RadioWindow: the device kept the game's window: " .. tostring(handled)) end

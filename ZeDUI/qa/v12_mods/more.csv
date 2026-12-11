@@ -1,0 +1,57 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+2335368829,Authentic Z - Backpacks+,,works,Its bags and their belt slots work; its option to hide the backpack slots hides nothing on ZeD's belt.,Belt,read
+3268487204,Bandits,,works,Its count of bandits killed is on an Info tab with its name.,ZeD_ModPages.lua,read
+3556544454,[B42]统一中文汉化 (排序置底),,needs nothing,It is a Chinese translation; its words show in ZeD where ZeD uses the game's.,none,read
+3803984183,Project A-Life [ALIFE NPCS],,fixed,"Its map marks now show on ZeD's map; its Reputation page is a tab, its journal button a box on the belt, its radio window a row in a radio's menu.",ModSupport/ProjectALifeNPCs.lua; ZeD_ModPages.lua; ZeD_SideButtons.lua,sim
+3409472393,W900 Semi-Truck,,works,"Its menus, wheel slices and every part work; its own order of the tires is not kept.",MechanicsTab,read
+3037854728,Tikitown,,works,"Its picture of the town is on the start map, and its rotor's condition on the item card.",ZeD_MainMenuSpawn.lua; ItemTipRows.lua,read
+3388468313,RaccoonCityB42,,works,How much its two packs hold is on the item card.,ItemTipRows.lua,read
+3818189653,Viewpoint - Visible Loot,,needs nothing,It draws a container's things in the room.,none,read
+3633421539,AAA_BackpackSystem(42.19)(SP/MP),,works,"What it says of a gun's parts and lasers is on the item card, some of it while Alt is held.",ItemTipRows.lua; ListRefresh.lua,read
+3640496116,VSGirlBodyAdultsToys,,left,Its three body size buttons do not show in character creation; its clothes and exercise work.,none,read
+3238830225,Real Firearms,,works,"Its guns and menus work, and the game's own guns leave a container as ZeD lists it.",ListRefresh.lua,read
+3615135168,Zombie Virus Vaccine: Research Lab Intern Profession [B42.20+ SP/MP],,works,Its vaccine and blood rows are in an arm's menu on the Health tab.,HealthTab.lua,read
+3479667649,Willowbrook Bastion!,,works,"Its skill page is a Skills tab with its name, and its lines are on the item card.",ZeD_ModPages.lua; ItemTipRows.lua,read
+3397198968,True Music_b42,,fixed,Its boomboxes and walkmans open the mod's own window; before they could open ZeD's Radio tab.,Overrides/RadioWindow.lua,sim
+3632610172,True Moozic - Mumble Remover 42+ SP/MP,,fixed,"Its players, hi-fi and CD players open the mod's own windows; before they could open ZeD's Radio tab.",Overrides/RadioWindow.lua; PageButtons.lua,sim
+3818733381,The Only Cure+ (Field Surgery),,works,"Its surgery rows are in each body part's menu, and its wound notes on a Health tab with its name.",HealthTab.lua; ZeD_ModPages.lua,read
+2999595757,Wallpapers and More Paint [B42],,fixed,"Siding, tiles, wood stain and moldings now go on the wall from the Build tab; before they would have plastered it.",BuildingTab.lua,sim
+3388808256,L4D2 Zombie Siege background Main Menu [16:9-Intro],,left,"Its background does not show, because ZeD's desk is the main menu.",none,read
+3774898489,TTRP Hairstyles,,works,"Its hairstyles show, and its Grow Hair button is on an Info tab with its name.",ZeD_ModPages.lua,read
+3813032735,Shoot to Thrill (formerly I SEE THEM),,works,"Its crosshair, HUD and options work; on the Skills tab its old throwing skill is still listed.",ZeD_MainMenuOptionGroups.lua,read
+3689462578,""" 影狸战术: 调度 "" Shadow Cat Tactics: Dispatch """,,left,"Its own menus work; its Start button in character creation does not show, and clothes it hides are not green in the list.",none,read
+3818941548,Viewpoint - Proper Roofs,,needs nothing,It draws the roofs of buildings.,none,read
+3424309174,HGO-Expansion-Exp,,works,"Its moodles show, its pigeon lofts are on ZeD's map and its birds' food and water on the item card; the map has no button to hide the lofts.",ZeD_MapLayers.lua; ItemTipRows.lua; ZeD_MoodleFrameworks.lua,read
+3821610732,Viewpoint - 3D Working TVs & Radios,,fixed,"A TV or radio in the room now opens the game's window, where the mod's guide, playlists and buttons are.",Overrides/RadioWindow.lua,sim
+3800233932,Snake's ModPack Build 42 - Ammo Maker Underfire,,works,"Its mods' item lines are on the item card, its repairs in a part's menu and its fishing page on an Info tab.",ItemTipRows.lua; MechanicsTab; ZeD_ModPages.lua,read
+3819385365,Viewpoint Tactical - 3D Weapons [ALPHA DEMO],,works,"Its weapons, wheel and options work.",ZeD_MainMenuOptionGroups.lua,read
+3817841172,Боевая форма Black Division,,works,Its gear and holster slots work on ZeD's belt.,Belt,read
+3811471690,HydeCo. Knox Underground!,,works,"Its gauges and spore badge are its own, its lines are on the item card and its cave zones in the game's search window.",ItemTipRows.lua,read
+3819478254,Animal Remaster,,works,Its animals show; its own names for coats are not on ZeD's animal card.,AnimalsData.lua,read
+3822736282,[RKC]WINGSMITH Aircraft,,works,"Its cockpit, seats and repairs work, and the repairs are in a part's menu.",MechanicsTab; ZeD_DashExtras.lua,read
+3827791363,Hands-On Interactions (Isometric),,works,Its carrying and reaching work with ZeD's lists.,none,read
+3846882234,Hunting,,works,Its journal button is a box on ZeD's belt.,ZeD_SideButtons.lua,read
+3820190473,Viewpoint - 3D Construction,,needs nothing,"Its walls, gates and towers are in the world, built as any other.",none,read
+3828766487,V.Real VHS,,needs nothing,Its tapes play in the world.,none,read
+3830310103,Last Ones Standing - The 1993 Survivors,,left,"Its screen for picking how the world starts does not come up, so every world begins its ordinary way; its people, windows and wheels work.",none,read
+3832537462,Perfect Moovment,,needs nothing,It changes how the character moves.,none,read
+3813477039,KNOX TV,,works,Its videos start from a TV's right-click menu.,none,read
+3820523053,"Check out my big log, bitch",,needs nothing,It changes how trees fall.,none,read
+3821955789,Viewpoint Wearable Badges [B42],,works,Its badges have their pictures in ZeD's lists.,ListRefresh.lua,read
+3484029638,Bard To The Bone,,works,"Its skill is on the Skills tab, even on a server that turns it off.",SkillsTab.lua,read
+3540268758,My So-Called Toy,,works,"Its lines are on the item card; its pens' extra colors are on the game's own map, from the Map card's button.",ItemTipRows.lua; ZeD_GameMap.lua,read
+3813483790,"Skyhammer Air Support - AC-130, Apache & B-2 [Viewpoint]",,needs nothing,It draws its own screens.,none,read
+3701964565,[PZCh]RealismV,,left,"Its moodles and its body page show; its body type choice in character creation does not, so the body is picked at random.",ZeD_ModPages.lua; ZeD_MoodleFrameworks.lua,read
+3822346365,Stinger Anti-Air,,needs nothing,Its launcher and helicopters work in the world.,none,read
+3842296031,Delta's Power Armor,,needs nothing,It draws its own HUD and crafting window.,none,read
+3823106060,QOSM Bandit True Ballistics v0.3.32,,left,"It comes with an inventory overhaul of its own (Project Tarkov, on Inventory Tetris), so one of the two has to be picked.",overhaul,read
+3842219455,The Last of Us Infected — Restored,,needs nothing,It changes the zombies.,none,read
+3826075054,PZ PLAYGROUND,,needs nothing,Its slides and swings work in the world.,none,read
+3823702935,.50 BMG Ammo - Legacy Compatibility Entry,,fixed,The M3A1 Halftrack's own dashboard now shows in it; before ZeD's dash stood in its place.,ZeD_DashExtras.lua,sim
+3839984373,ГАЗ-233014 «Тигр» / GAZ Tigr,,works,"Its wheel, doors and parts work; its drawn seat plan is not shown, as ZeD's seat chooser opens.",ZeD_SeatChooser.lua; MechanicsTab,read
+3845568832,SMB GORE,,works,Its options are on ZeD's Options.,ZeD_MainMenuOptions.lua,read
+3824835985,82桶车 / Type 82 Kubelwagen [B42] v0.1.16,,fixed,The Kubelwagen's own dashboard now shows in it; before ZeD's dash stood in its place.,ZeD_DashExtras.lua,sim
+3834950823,Interactions - Ammo Check,,works,Its ammo check is on the weapon wheel and in an item's menu.,none,read
+3827541519,Sd.Kfz.251 Halftracks [B42] v0.1.33,,fixed,The Sd.Kfz.251's own dashboard now shows in it; before ZeD's dash stood in its place.,ZeD_DashExtras.lua,sim
+3795623907,Am i crazy ?!,,works,Its moodle shows.,ZeD_MoodleFrameworks.lua,read
+3796779454,[B42] Spiffophonic Sound,,left,Its button sounds for the radio window are not heard on ZeD's radios.,none,read

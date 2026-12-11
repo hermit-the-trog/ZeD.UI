@@ -124,8 +124,8 @@ ok(tvdd.pres[2] == "Music TV", "a channel a mod adds to the TV is on the set")
 -- Multi-VHS TVs: the mod's wrapper under ZeD's
 local function routes(withMod)
     local S = slurp(ROOT .. "Overrides/RadioWindow.lua")
-    local a = assert(S:find("local function hookActivate()", 1, true))
-    local b = select(2, S:find("\nend\n", a, true))
+    local a = assert(S:find("local function modsOwn(", 1, true))
+    local b = select(2, S:find("\nend\n", S:find("local function hookActivate()", 1, true), true))
     local went
     ZeD = { Safe = { on = function() return false end }, WorldRoutes = { radio = function() went = "zed"; return true end } }
     ISRadioWindow = { activate = function(_, d) went = (withMod and d.tapes) and "mod" or "game" end }

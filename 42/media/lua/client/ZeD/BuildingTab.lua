@@ -593,7 +593,24 @@ function ZeD.BuildingTab.startBuild(win, state)
     elseif okWC and wallCoveringParams then
         -- Wall covering: paint or wallpaper cursor
         local cursor
-        if wallCoveringParams.actionType == WallCoveringType.WALLPAPER then
+        -- (a mod's own wall work, "Wallpapers and More Paint": its siding, tiles and moldings name themselves paint or
+        -- plaster, and the mod picks their cursor in the game's build panel; asked here on a stand-in for it. No cursor
+        -- from it: the mod refused, and the character has said why)
+        local theirs = ISBuildPanel and ISBuildPanel.createBuildIsoEntity
+        if theirs and ZeD.StepAside and ZeD.StepAside.ownerOfFn and ZeD.StepAside.ownerOfFn(theirs) then
+            local panel = { player = playerObj, logic = logic }
+            local okM, err = pcall(theirs, panel)
+            if not okM then
+                print("[ZeD] Build: a mod's wall covering failed: " .. tostring(err))
+            elseif panel.buildEntity then
+                cursor = panel.buildEntity
+            else
+                return
+            end
+        end
+        if cursor then
+            -- (the mod's)
+        elseif wallCoveringParams.actionType == WallCoveringType.WALLPAPER then
             cursor = ISPaperCursor:new(playerObj, wallCoveringParams.wallpaperType,
                 WallPaper["wall"][wallCoveringParams.wallpaperType])
         else
