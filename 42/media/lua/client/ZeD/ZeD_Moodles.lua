@@ -49,6 +49,9 @@
 -- A stand-in marked whole (ModSupport/ImmersiveMoodles.lua: its own column, side,
 -- top and hover text) is left the moodles entirely while it draws: ZeD places
 -- nothing, draws no row and no note, and M.rect is nil.
+--
+-- A mod that only gives the game's moodles other pictures (Moodles in Lua and its packs: ZeD_MoodleFrameworks.lua)
+-- hands them over with M.setLook: ZeD draws the moodles in its own places with those pictures (1.2, Dec 10 2026).
 -- ============================================================================
 
 require "ZeD/Tokens"
@@ -179,12 +182,38 @@ function M.standIn(playerNum)
     return nil
 end
 
+-- A look: another mod's pictures for the game's moodles, drawn by ZeD in ZeD's own places (right, left, the row,
+-- columns), with ZeD's notes, fade and other mods' extra moodles as ever. spec = { id = "<mod id>",
+--   on = function(playerNum) ... end                  -- true while that mod would draw the moodles
+--   pictures = function(m, size) ... end }            -- for one of M.active's entries: the plate's texture (drawn at
+--       its own width and height by size / 128), the icon's texture or nil, the icon's offset x, y, and the alpha;
+--       nil for the game's own pictures
+-- The mod hides its own drawing while M.lookShown(playerNum) is true. (1.2, Dec 10 2026: Moodles in Lua.)
+local look = nil
+--- Make `spec` (above) the moodles' look; nil takes it away.
+function M.setLook(spec) look = spec end
+-- The look to draw this player's moodles in now, or nil (a stand-in draws its own)
+function M.look(playerNum)
+    if not look or not look.on or M.standIn(playerNum or 0) then return nil end
+    if safe(look.on, playerNum or 0) then return look end
+    return nil
+end
+--- True while ZeD draws this player's moodles in the look (its layer is shown, not safe mode)
+function M.lookShown(playerNum)
+    local L = M._layers and M._layers[playerNum or 0]
+    if not (L and L._show and L._look) then return false end
+    return not (ZeD.Safe and ZeD.Safe.on("moodles"))
+end
+
 -- Extra moodles: another mod's own moodles (not the game's MoodleType), shown in ZeD's column, row or columns
 -- after the game's, with ZeD's balloon and notices, as if they were the game's (punch 284: Lifestyle: Hobbies).
 -- spec = { id = "<mod id>",
 --          list = function(player, playerNum, size, out) ... end }   -- appends its lit moodles to out, each
 --   { key = "<unique, the mod's>", level = 1..4, gbn = 0 / 1 / 2, tex = <Texture, drawn at the slot's size>,
 --     name = "<the title>", desc = "<the line>" }
+--   and, for one that draws more than that (Moodle Framework's): bg = <its own plate>, bgPlain = true (that plate
+--   in its own colors), noBg / noRing = true (no plate, no outline), chev = { n = 1..3, tex, border } (chevrons),
+--   shake = true (wiggle once now)
 -- The mod hides its own drawing while M.extrasShown(playerNum) is true. While a stand-in draws, extras are not
 -- asked for (that mod's panel is the moodles then), and the mod's own drawing stays.
 local extras = {}
@@ -393,6 +422,7 @@ function ZeD_MoodleLayer:_place()
     if si and si.whole then self._show = false; return end
     local shown = (ISUIHandler == nil or ISUIHandler.allUIVisible ~= false) and mui:isVisible()
     self._show = shown
+    self._look = M.look(pn)                                  -- (another mod's pictures: ZeD's copy draws them)
     if place == "bottom" then
         -- vanilla's column out of sight (re-applied each frame: UIManager.resize resets it)
         if mui:getY() > -5000 then mui:setY(-10000) end
@@ -439,7 +469,7 @@ function ZeD_MoodleLayer:_place()
     local cols = 1
     if n > perCol then cols = math.ceil(n / perCol) end
     self._cols, self._perCol = cols, perCol
-    self._fadeCopy = (not M.standIn(pn)) and hudAlpha(pn) < 0.999
+    self._fadeCopy = (not M.standIn(pn)) and (hudAlpha(pn) < 0.999 or self._look ~= nil)
     -- (the copy taking over one column: its wiggles start still, not from levels it last saw before the game's
     -- column drew them)
     if self._fadeCopy and not wasCopy and cols == 1 and self._wig then
@@ -556,15 +586,46 @@ function ZeD_MoodleLayer:_hoverIndex()
     return i + 1
 end
 
+-- One moodle in another mod's look (M.setLook): its plate and its icon. False when the mod has no picture for it.
+function ZeD_MoodleLayer:_drawLook(m, x, y)
+    local size = self._size
+    local ok, plate, icon, ox, oy, a = pcall(self._look.pictures, m, size)
+    if not ok or not plate then return false end
+    local k = size / 128
+    a = a or 1
+    self:drawTextureScaled(plate, x, y, plate:getWidth() * k, plate:getHeight() * k, a, 1, 1, 1)
+    if icon then self:drawTextureScaled(icon, x + (ox or 0), y + (oy or 0), size, size, a, 1, 1, 1) end
+    return true
+end
+
 -- One moodle as vanilla draws it: backing tinted by level, outline ring, icon
 function ZeD_MoodleLayer:_drawMoodle(m, x, y)
     local size = self._size
+    if m.type and self._look and self:_drawLook(m, x, y) then return end
     local bg, ring = tex(size, "_Moodles_BGsolid"), tex(size, "_Moodles_BGoutline")
     local r, g, b = M.backing(m)
-    if bg then self:drawTexture(bg, x, y, 1, r, g, b) end
-    if ring then self:drawTexture(ring, x, y, 1, 1, 1, 1) end
+    if m.bg then
+        -- (an extra moodle's own plate: the slot's size across its shorter side, as its mod draws it)
+        if m.bgPlain then r, g, b = 1, 1, 1 end
+        local tw, th = m.bg:getWidth(), m.bg:getHeight()
+        local w, h = size, size
+        if th > tw and tw > 0 then h = size * th / tw elseif tw > th and th > 0 then w = size * tw / th end
+        self:drawTextureScaled(m.bg, x, y, w, h, 1, r, g, b)
+    elseif bg and not m.noBg then self:drawTexture(bg, x, y, 1, r, g, b) end
+    if ring and not m.noRing then self:drawTexture(ring, x, y, 1, 1, 1, 1) end
     -- (an extra moodle: its own picture, drawn at the slot's size as its mod draws it)
-    if m.tex then self:drawTextureScaled(m.tex, x, y, size, size, 1, 1, 1, 1); return end
+    if m.tex then self:drawTextureScaled(m.tex, x, y, size, size, 1, 1, 1, 1) end
+    local ch = m.chev
+    if ch and ch.tex then
+        local k = size / 32
+        local cw, cht = ch.tex:getWidth() * k, ch.tex:getHeight() * k
+        for i = 1, ch.n do
+            local cx, cy = x + 24 * k, y + 8 * k + 4 - i * 4
+            self:drawTextureScaled(ch.tex, cx, cy, cw, cht, 1, 1, 1, 1)
+            if ch.border then self:drawTextureScaled(ch.border, cx, cy, cw, cht, 1, 1, 1, 1) end
+        end
+    end
+    if m.tex or not m.art then return end
     local icon = tex(size, m.art)
     if icon then
         local off = math.ceil((size - icon:getWidth()) / 2)
@@ -587,6 +648,7 @@ function ZeD_MoodleLayer:_drawRow(from)
         local w = self._wig[m.key]
         if not w then w = { level = m.level, osc = 0 }; self._wig[m.key] = w end
         if w.level ~= m.level then w.level = m.level; w.osc = 1 end
+        if m.shake then m.shake = nil; w.osc = 1 end           -- (an extra moodle's mod asked for a wiggle)
         if w.osc > 0.01 then w.osc = w.osc - w.osc * 0.04 * frac else w.osc = 0 end
         -- (the row's slot, or a column's slot when the stack runs in columns, QA B9-1; the wiggle is sideways)
         if i >= from then
@@ -949,7 +1011,11 @@ ZeD.Safe.register("moodles", {
             if layer._note then layer._note:setVisible(false) end
             layer._show = false
             local mui = getSpecificPlayer(pn) and layer:vanilla()
-            if mui then
+            if mui and M.look(pn) then
+                -- (the mod whose pictures these are draws the moodles again: the game's column stays out of sight)
+                mui:setX(-4096)
+                mui:setY(-4096)
+            elseif mui then
                 mui:setX(getPlayerScreenLeft(pn) + getPlayerScreenWidth(pn) - EDGE - mui:getWidth())
                 mui:setY(getPlayerScreenTop(pn) + 120)
             end
