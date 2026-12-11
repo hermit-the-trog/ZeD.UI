@@ -349,9 +349,16 @@ function ZeD_MMSpawn:back()
     MapSpawnSelect.clickBack(v)
 end
 
+-- the game's hidden list follows the choice: a map mod reads its picture's town there (Cedar Hill, ZeD_MMSpawnMap:render)
+function ZeD_MMSpawn:choose(i)
+    self.sel = i
+    local v = vanilla()
+    if v and v.listbox then v.listbox.selected = i end
+end
+
 function ZeD_MMSpawn:pick(i)
     if i ~= self.sel then MM.hoverSound() end
-    self.sel = i
+    self:choose(i)
     self.focusId = "town:" .. i
 end
 
@@ -757,7 +764,7 @@ function ZeD_MMSpawn:joyDir(dir)
     ZeD_MMWindow.joyDir(self, dir)
     for _, b in ipairs(self._specs) do
         if b.id == self.focusId and b.index then
-            self.sel = b.index
+            self:choose(b.index)
             local vh = self._list and self._list.h or 0
             if b.ry < self.scroll then self.scroll = b.ry
             elseif b.ry + b.rh > self.scroll + vh then self.scroll = b.ry + b.rh - vh end
