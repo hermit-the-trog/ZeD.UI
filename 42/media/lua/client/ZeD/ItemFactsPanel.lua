@@ -602,11 +602,12 @@ end
 -- and ZeD's card replaces that tooltip, so those lines only showed while Alt
 -- was held. A ModSupport file hands the card the same facts here instead:
 --   ZeD.ItemFactsPanel.addSource(id, fn)
---     fn(item, player, key) -> rows, after
+--     fn(item, player, key, panel) -> rows, after
 --       player  the card's character (IsoPlayer, or nil)
 --       key     the item's own panel ("nutrition", "defense", "liquid"...), or nil when it has none
---       rows    a list of { label, value, valueClass?, isSub?, short? }, the same rows as the panel's own
---               (label and value already in words; valueClass nil, "good", "warn", "bad" or "dim"), or nil
+--       panel   the panel so far, with the rows of the sources before this one, to read (never to change), or nil
+--       rows    a list of { label, value, valueClass?, isSub?, short? }, the same rows as the panel's own,
+--               or { label, wrap = true }: a long text on as many lines as it needs (label and value already in words; valueClass nil, "good", "warn", "bad" or "dim"), or nil
 --       after   the key of the panel's group to follow ("macros"...); nil or not found: at the end
 -- Each source's rows are one group of the panel, drawn by the card like the
 -- panel's own rows (a thin rule above, ZeD.Molecules.drawFactsRow). An item
@@ -614,18 +615,20 @@ end
 -- runs in pcall: one that throws is logged once and left out, never the card.
 -- The card asks again each time it builds its model (a few times a second
 -- while it shows), so the rows follow the other mod's numbers. The same id
--- registered again replaces the earlier one in its place.
+-- registered again replaces the earlier one in its place. last = true: asked after all the others, however late they
+-- register (ItemTipRows.lua, which leaves out what they already said).
 -- ---------------------------------------------------------------------------
 M._sources = M._sources or { list = {}, byId = {} }
 
 --- @param id string the source's name (one per mod: "NutritionReborn")
 --- @param fn function(item, player, key) -> rows|nil, after|nil
+--- @param last boolean|nil  asked after the sources without it
 --- @return true when taken
-function M.addSource(id, fn)
+function M.addSource(id, fn, last)
     if type(id) ~= "string" or id == "" or type(fn) ~= "function" then return false end
     local S = M._sources
     local old = S.byId[id]
-    local def = { id = id, fn = fn }
+    local def = { id = id, fn = fn, last = last and true or nil }
     S.byId[id] = def
     local at = nil
     if old then
@@ -633,7 +636,15 @@ function M.addSource(id, fn)
             if d == old then at = i; break end
         end
     end
-    if at then S.list[at] = def else S.list[#S.list + 1] = def end
+    if at then
+        S.list[at] = def
+    else
+        at = #S.list + 1
+        if not last then
+            while at > 1 and S.list[at - 1].last do at = at - 1 end
+        end
+        table.insert(S.list, at, def)
+    end
     M.gen = (M.gen or 0) + 1   -- a card showing an item builds its model again (ItemCardOrganism.lua)
     return true
 end
@@ -649,6 +660,7 @@ local function sourceRow(r)
         valueClass = (vc and CLASSES[vc]) and vc or nil,
         isSub = r.isSub and true or nil,
         short = r.short ~= nil and tostring(r.short) or nil,
+        wrap = r.wrap and true or nil,
     }
 end
 
@@ -658,7 +670,7 @@ function M.addSourceRows(panel, item, playerNum)
     local player = getSpecificPlayer and getSpecificPlayer(playerNum or 0) or nil
     local key = panel and panel._key or nil
     for _, src in ipairs(M._sources.list) do
-        local ok, rows, after = pcall(src.fn, item, player, key)
+        local ok, rows, after = pcall(src.fn, item, player, key, panel)
         if not ok then
             if ZeD.logOnce then ZeD.logOnce("facts source " .. src.id, rows) end
         elseif type(rows) == "table" then

@@ -681,9 +681,17 @@ local function drawFactsGroups(card, item, x, cy, w, panel, compact, noZoneCond)
                 end
                 local vc = row.valueClass
                 if mirror and row.mirrorKey == mirror then vc = danger and "bad" or "warn" end
-                cy = cy + (M.drawFactsRow and
-                    M.drawFactsRow(card, x, cy, w,
-                        lbl, row.value, vc, row.isSub, row.needsProbe) or 0)
+                if row.wrap and M.drawFactsRow then
+                    -- a long text (another mod's, ItemFactsPanel.addSource): its lines, flush left
+                    local room = w - (row.isSub and T.px(14) or 0)
+                    for _, line in ipairs(ZeD.Atoms.wrapText(lbl, T.fontF2, math.max(1, room - T.px(8)))) do
+                        cy = cy + M.drawFactsRow(card, x, cy, w, line, "", nil, true, nil, not row.isSub)
+                    end
+                else
+                    cy = cy + (M.drawFactsRow and
+                        M.drawFactsRow(card, x, cy, w,
+                            lbl, row.value, vc, row.isSub, row.needsProbe) or 0)
+                end
             end
         end
     end

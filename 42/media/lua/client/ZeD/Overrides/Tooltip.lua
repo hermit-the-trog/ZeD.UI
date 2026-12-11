@@ -336,6 +336,7 @@ local function applyTooltipOverrides()
         self.drawRect, self.drawRectBorder = hadRect, hadBorder
         if not ok then error(err) end
     end
+    V.zedInvRender = ISToolTipInv.render   -- (ItemTipRows.lua tells ZeD's own render from a mod's by it)
 
     -- ========================================================================
     -- ISToolTip:new() hook
