@@ -58,7 +58,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).
 - The gallery: 32 new moving pictures, one for each tab and pop-up, lead the stable page since Dec 11, ahead of the 66
-  guide pictures. The zomboid-chromatic picture goes up after them next. See STATE.md.
+  guide pictures. The zomboid-chromatic picture is 33rd. See STATE.md.
 - Split view (107) is out of ZeD-GUI and waits as a later add-on (Hermit, Dec 9); its switch stays off.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).

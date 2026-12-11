@@ -231,10 +231,10 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - Moving gallery pictures (Hermit, Dec 10): the nine are three on Steam, checked live, each with a text box in the bottom
   left (builder in `Screenshots/gallery_clicks/_combined`). Then 32 new ones, one for every tab and pop-up: shot, built
   and approved the same day ("They are good. Please upload them to the gallery. Only replace the non-bitchin' guide.
-  Everything else can be replaced."). They are on the stable page since Dec 11, checked on the public page: 98
-  pictures, the 32 first and then the 66 guide pictures. The files are in `Screenshots/gallery_clicks/_upload_32`, and the
-  seven they replaced are in `_live_before_32`. The zomboid-chromatic picture (`00_33_chromatic.png`, Hermit's yes
-  Dec 11) goes after them; not up yet [check].
+  Everything else can be replaced."). They are on the stable page since Dec 11, checked on the public page: 99
+  pictures, the 32 first, then zomboid-chromatic, then the 66 guide pictures. The files are in `Screenshots/gallery_clicks/_upload_32`, and the
+  seven they replaced are in `_live_before_32`. Zomboid-chromatic is `00_33_chromatic.png` (Hermit's
+  yes, Dec 11: the gallery only, not the description).
 - Split view (107) waits as a later add-on.
 - Stable is 1.1.1; Unstable stays at 1.0.24, hidden.
 
