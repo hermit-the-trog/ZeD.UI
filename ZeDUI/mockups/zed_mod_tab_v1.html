@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>ZeD-GUI 1.2 | Character: a mod's page as a tab, v1</title>
+<style>
+/* Mockup v1 (Dec 10 2026): a page another mod adds to the game's Character window, as a tab in ZeD's (ZeD_ModPages.lua).
+   Colors from Tokens.lua; window sizes from zed_traits_tab_v1.html; the tab icons are the mod's own textures.
+   The pages inside the drawer are sketches of what a mod draws, not any mod's art. */
+:root{--base:#0c0c0c;--s1:#141414;--s2:#1c1c1c;--s3:#242424;--s4:#2c2c2c;--bd:#202020;--bs:#383838;--tx:#dadada;--ts:#969696;--th:#e6e6e6;--ac:#d4922a;--acb:#e8a830;--toa:#0c0c0c}
+.light{--base:#d2d2d2;--s1:#bebebe;--s2:#cacaca;--s3:#b2b2b2;--s4:#a6a6a6;--bd:#aaa;--bs:#8c8c8c;--tx:#1c1c1c;--ts:#4a4a4a;--th:#101010;--ac:#b4701a;--acb:#c8841e;--toa:#fff}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0b0a08;color:#d8d8d8;font-family:'Fira Sans','Segoe UI',sans-serif;padding:22px 24px 60px}
+h1{font-weight:600;font-size:22px;margin-bottom:6px}
+.lede{font-size:14px;line-height:1.55;color:#b9b4a6;max-width:900px}
+.ctl{display:flex;flex-wrap:wrap;gap:18px;margin:14px 0}
+.seg{display:flex;gap:4px;align-items:center;font-size:13px;color:#9a9486}
+.seg button{font:inherit;color:#d8d4c8;background:#1c1b18;border:1px solid #3a3832;padding:4px 10px;cursor:pointer}
+.seg button.on{background:#d8c070;color:#111}
+.stage{position:relative;width:1000px;height:720px;background:radial-gradient(ellipse at 45% 40%,#2c3320,#1c2216 45%,#0f120c);border:1px solid #2a2924}
+.win{position:absolute;left:40px;top:24px;width:920px;height:672px;background:var(--s1);border:1px solid var(--bs);display:flex;flex-direction:column;color:var(--tx)}
+.tb{height:24px;background:var(--s2);border-bottom:1px solid var(--bs);display:flex;align-items:center}
+.cb{width:12px;height:12px;border:1px solid var(--ts);margin:0 8px 0 6px}
+.tb span{font-size:14px;color:var(--th)}
+.wb{flex:1;display:flex;min-height:0}
+.strip{width:36px;border-right:1px solid var(--bs)}
+.tab{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--bd);cursor:default}
+.tab img{width:20px;height:20px;image-rendering:pixelated}
+.tab.add{cursor:pointer}
+.tab.act{background:var(--ac)}
+.drawer{width:480px;border-right:1px solid var(--bs);display:flex;flex-direction:column;min-height:0}
+.dh{height:37px;border-bottom:1px solid var(--bs);display:flex;align-items:center;padding:0 8px;font-size:17px;color:var(--th)}
+.area{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.row{flex:1;min-height:0;display:flex}
+.host{flex:1;min-width:0;overflow:hidden;position:relative;background:rgba(0,0,0,.9);color:#fff}
+.page{position:absolute;left:0;top:0;font-size:14px}
+.sb{width:12px;border-left:1px solid var(--bs);background:var(--s1);position:relative}
+.sb i{position:absolute;left:1px;right:0;top:14px;height:260px;background:var(--s3);border:1px solid var(--bs)}
+.sb b,.sb u{position:absolute;left:2px;font-size:8px;color:var(--ts);text-decoration:none;font-weight:400}.sb b{top:1px}.sb u{bottom:1px}
+.foot{height:12px;border-top:1px solid var(--bs);border-bottom:1px solid var(--bs);position:relative}
+.foot i{position:absolute;left:0;width:330px;top:0;bottom:0;background:var(--s3);border:1px solid var(--bs)}
+.small .drawer{width:220px}
+.inv{flex:1;min-width:0}.cs{width:36px;border-left:1px solid var(--bs)}
+.irow{display:flex;height:28px;align-items:center;padding:0 10px;font-size:14px;border-bottom:1px solid var(--bd)}
+.irow .n{flex:1}.irow .c{width:86px;color:var(--ts)}.irow .w{width:34px;text-align:right;color:var(--ts)}
+.g{display:flex;align-items:center;gap:10px;padding:6px 14px}.g .l{width:110px;text-align:right;color:#ccc}
+.g .m{width:200px;height:12px;border:1px solid #666;background:#111}.g .m i{display:block;height:100%}
+.btn{display:inline-block;border:1px solid #b3b3b3;padding:3px 12px;margin:8px 14px;background:#000}
+.fig{position:absolute;left:20px;top:20px;width:130px;height:330px;border:1px solid #555;color:#888;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px}
+.foc .host{outline:2px solid var(--acb);outline-offset:-2px}
+.cap{font-size:13px;color:#8f8a7c;margin-top:8px;max-width:900px;line-height:1.5}
+</style></head><body>
+<h1>A mod's page as a tab of ZeD's Character window</h1>
+<p class="lede">Some mods add a page to the game's own Character window, which ZeD replaces, so the page had nowhere to show. Now it is a tab here, under the page's own name, with the mod's own page inside the drawer. Mods that draw on one of the game's own pages get a second tab under the matching one, named for the page and the mod. Click the two added tabs, or the buttons.</p>
+<div class="ctl">
+<div class="seg">Tab <button data-k="tab" data-v="mod">A mod's own page</button><button data-k="tab" data-v="game">A game page a mod draws on</button></div>
+<div class="seg">Page <button data-k="size" data-v="fit">Fits</button><button data-k="size" data-v="big">Taller than the drawer</button><button data-k="size" data-v="small">Small screen</button></div>
+<div class="seg">Theme <button data-k="theme" data-v="dark">Dark</button><button data-k="theme" data-v="light">Light</button></div>
+</div>
+<div class="stage"><div class="win" id="win"><div class="tb"><div class="cb"></div><span id="tt"></span></div><div class="wb">
+<div class="strip"><div class="tab "  title="Loot"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAn0lEQVR4nGNgoBAwgohHO6r+k6rx3I59DAETTjCyIAuQArq23EG4wEpFhGQXgMCxO28gLlgxJQ3uJELekfNoY9xQYPEf5gIWZEmQZkJeQVfDhG46Ps0gW9HVMKGbjk9zmY8KhhomYlwA04xNDRMhFyBrxqaGCZ8L0DWT5IIuLJqxuYAF3XTkRAWLaxSAZjCKAaAEgqkDP6A4KZOjDwUAALalXo/EcGFNAAAAAElFTkSuQmCC" alt=""></div><div class="tab "  title="Equipment"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoklEQVR4nGNgoDZYsargPwgTK86EzMkudIIrQFaMzEZWAwKM2CRsLfWwuu7w8Utw9tT+fYxwF2SjmYqssLpmFYYYsh4WrFahaUDXDAPKalL/mdBth3kB3RvYxLC6YCrEbxiGwlwBkke2lAlZ0Y6tNxhIBUwk6yDGAFtSwmAHFmdjC3VkMWQ9LHdvPYMnJmIBsh6SwwAU98h8rLajKyLkCooAAAqtUy6ipWx5AAAAAElFTkSuQmCC" alt=""></div><div class="tab "  title="Health"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkklEQVR4nGNgoBb4/+zR/xtGVmCMLgcTzxKQwJBjgmlG14CNnaekxIBuCAtMwU2fCAxbsbkUZAjDPYb/0z68YATxGXEpJAQm3bvHADKEiYFCwESu7XADNM4dY6SrCyYh2Q43QIMMV8BigQkmQIwhMNthmlEMIGQINs1Yw0ADiyG4NGM1AN0QfJoJAlC6x5aBqAoAqChSnMDqrkAAAAAASUVORK5CYII=" alt=""></div><div class="tab add" id="t-game" title="Health (The Only Cure)"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkklEQVR4nGNgoBb4/+zR/xtGVmCMLgcTzxKQwJBjgmlG14CNnaekxIBuCAtMwU2fCAxbsbkUZAjDPYb/0z68YATxGXEpJAQm3bvHADKEiYFCwESu7XADNM4dY6SrCyYh2Q43QIMMV8BigQkmQIwhMNthmlEMIGQINs1Yw0ADiyG4NGM1AN0QfJoJAlC6x5aBqAoAqChSnMDqrkAAAAAASUVORK5CYII=" alt=""></div><div class="tab "  title="Temperature"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAhElEQVR4nGNgwAGevfv0H4T1rNz+M+ABTLg0g2gpIT7GVT++MOAzhAWXBEjzDSOr/7gMh6lhwec8XAYT5QJcgH4uuIHF//R1AS5AdRcw4bMBBvAlJiZsmj+5eDAQawgTugA2zfgA1ryADYRx8BA2ABRA2BTi0gwCKCEKA7gC7NKxXRjqAeZbP9qhqSB5AAAAAElFTkSuQmCC" alt=""></div><div class="tab "  title="Info"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAc0lEQVR4nGNgGGjACCKe3TnwnxzNUioOjEzk2uwRVAGmWbAJwsCOdR0EDWJBFxCwqwPTHw41gemICd8wNK0o4MJtAD7F2AALXlk0F2AzjAWb82FskGaKXYAtHHCGwQdowKHHAj5XsGDTQApgARHo8T/CAAA0PiI4oFECHQAAAABJRU5ErkJggg==" alt=""></div><div class="tab "  title="Journal"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAb0lEQVR4nGNgYGBg0NNQ+Y+PxgZebNAByzExkAFgmkGA5c2jIzAOXtrJLYHh0o07jOiGMTFQCFhgDJAN2MC+XQuIM2AfAYVD1AX7iDCUhWYu2EekgSzkusCt4gf5CckNqplsA5CTNCO+HEdIM1UAAIArNOeD9i3xAAAAAElFTkSuQmCC" alt=""></div><div class="tab "  title="Skills"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWUlEQVR4nGNgGJmga8KM/0oa8v9BbCZKDWMix1ayDMAFmHDKMDAw+Kyz+w/C+NQwMRAA16oeMpBkgA8RthJ0wTUCtmIY4EOirVhdcI0EW7EaQC5gxJY46AoAN+wdjZlq5v8AAAAASUVORK5CYII=" alt=""></div><div class="tab add" id="t-mod" title="Hygiene"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAlklEQVR4nGNgIBJs2nXkPwijizNiEwSBqrIihisXTjHCNINoPzcbMB8ZMOGysa2rj0HHwAyr4SADYXIsIJtgoMWBiaHmwD+83sDwAgMS2FBgAVYAMgTmfGyakb3HxEAiQNZMlgHogImBQsA0QgzYhBSF6AmMiVjNoOiDJWVkQyj2AkpqQ3YacmJBT8LIiQkjd+ECuAwHALsXULtWkmciAAAAAElFTkSuQmCC" alt=""></div></div>
+<div class="drawer"><div class="dh" id="dh"></div><div class="area"><div class="row"><div class="host"><div class="page" id="page"></div></div><div class="sb" id="sb"><b>&#9650;</b><i></i><u>&#9660;</u></div></div><div class="foot" id="foot"><i></i></div></div></div>
+<div class="inv"><div class="dh">Inventory</div><div class="irow"><span class="n">Bandage (4)</span><span class="c">First aid</span><span class="w">0.1</span></div><div class="irow"><span class="n">Bottle of Water</span><span class="c">Drink</span><span class="w">0.9</span></div><div class="irow"><span class="n">Crowbar</span><span class="c">Tool</span><span class="w">2.0</span></div><div class="irow"><span class="n">Canned Beans (2)</span><span class="c">Food</span><span class="w">1.6</span></div><div class="irow"><span class="n">Flashlight</span><span class="c">Light</span><span class="w">0.5</span></div><div class="irow"><span class="n">Notebook</span><span class="c">Book</span><span class="w">0.2</span></div><div class="irow"><span class="n">Soap</span><span class="c">Cleaning</span><span class="w">0.2</span></div></div><div class="cs"></div>
+</div></div></div>
+<p class="cap">The page keeps the size, colors and words its mod gave it, on the game's own dark window color, so its white text reads on every theme. Larger than the drawer, it gets ZeD's scroll bars. On a controller: the bumpers step on and off the tab, the D-pad scrolls it, A goes into it and B comes back. The bar along the foot shows only where a page is wider than the drawer.</p>
+<script>
+var st={tab:'mod',size:'fit',theme:'dark'};
+var g=function(l,p,c){return '<div class="g"><span class="l">'+l+'</span><div class="m"><i style="width:'+p+'%;background:'+c+'"></i></div></div>'};
+var P={mod:{n:'Hygiene',w:400,h:function(b){var s='<div style="width:400px;padding-top:12px">'+g('Body',72,'#4c9a3a')+g('Hands',35,'#c9a227')+g('Head',88,'#4c9a3a')+g('Clothes',20,'#b5402a')+'<span class="btn">Wash</span></div>';if(b)for(var i=0;i<14;i++)s+=g('Wound '+(i+1),100-i*6,'#888');return s}},
+game:{n:'Health (The Only Cure)',w:560,h:function(b){var s='<div style="width:560px;height:'+(b?900:420)+'px"><div class="fig">the game\'s body figure</div><div style="position:absolute;left:170px;top:20px;width:370px;line-height:2"><div>Overall body status</div><div style="color:#d05a4a">Minor damage</div><div style="margin-top:14px">Left hand</div><div style="color:#d05a4a;padding-left:20px">Cut off</div><div style="padding-left:20px;color:#bbb">Cauterized</div></div></div>';return s}}};
+function draw(){var p=P[st.tab],big=st.size!='fit';
+document.getElementById('dh').textContent=p.n;document.getElementById('tt').textContent='Angel Cross  +  '+p.n;
+document.getElementById('page').innerHTML=p.h(big);
+var w=document.getElementById('win');w.className='win '+(st.theme=='light'?'light ':'')+(st.size=='small'?'small':'');
+var dw=st.size=='small'?220:480;
+document.getElementById('sb').style.display=big?'':'none';
+document.getElementById('foot').style.display=p.w>dw?'':'none';
+document.querySelector('.foot i').style.width=Math.round((dw-12)*(dw-12)/p.w)+'px';
+document.getElementById('t-mod').classList.toggle('act',st.tab=='mod');document.getElementById('t-game').classList.toggle('act',st.tab=='game');
+document.querySelectorAll('.seg button').forEach(function(b){b.classList.toggle('on',st[b.dataset.k]==b.dataset.v)})}
+document.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){st[b.dataset.k]=b.dataset.v;draw()}});
+document.getElementById('t-mod').onclick=function(){st.tab='mod';draw()};document.getElementById('t-game').onclick=function(){st.tab='game';draw()};
+(location.hash||'').slice(1).split(',').forEach(function(x){var a=x.split('=');if(a[1])st[a[0]]=a[1]});draw();
+</script></body></html>
