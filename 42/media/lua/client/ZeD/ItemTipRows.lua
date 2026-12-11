@@ -606,7 +606,7 @@ local function gameSet()
     if gameLabels and gameStamp == stamp then return gameLabels end
     gameLabels, gameStamp = {}, stamp
     for _, k in ipairs(GAME_KEYS) do
-        local t = getText(k)
+        local t = getText(k, "%1")   -- (two of them take a %1: given it back, so the game logs no missing argument)
         if type(t) == "string" and t ~= k then gameLabels[norm(t)] = true end
     end
     return gameLabels
