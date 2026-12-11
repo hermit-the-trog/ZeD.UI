@@ -25,6 +25,9 @@
 -- picks are looked at every CHECK_MS, not per frame, and weighed only when they
 -- changed. A pick that stays put is weighed again every REWEIGH_MS: a bottle
 -- drunk from while picked shows its new weight.
+--
+-- A picked thing that has left every shown list (eaten, crafted away, moved,
+-- taken by someone) drops out of the picks at the same look (P.prune).
 -- ============================================================================
 
 ZeD = ZeD or {}
@@ -90,6 +93,40 @@ function P.gather(holder, cols, playerObj)
     return set, n
 end
 
+--- Drops the picks of things no shown list holds any more, out of the tables themselves (columns share them, so every
+--- shown list is asked). A lone clicked pick stays: its card may be open on it (a thing taken from the World window
+--- keeps its card), and the window closes the card of a thing that is gone; it is handed back so the line leaves it out.
+function P.prune(holder, cols)
+    local lists, tables, seen = {}, {}, {}
+    local known = true
+    local function add(inv, sel)
+        if inv then
+            local items = inv.getItems and inv:getItems()
+            if items and items.contains then lists[#lists + 1] = items else known = false end
+        end
+        if sel and not seen[sel] then seen[sel] = true; tables[#tables + 1] = sel end
+    end
+    add(holder._inventory, holder._selectedItems)
+    for _, cs in ipairs(cols or {}) do add(cs.inventory, cs.selectedItems) end
+    if not known or #lists == 0 then return nil end   -- (a list that can't be read: nothing is known to be gone)
+    local gone, was = {}, 0
+    for _, sel in ipairs(tables) do
+        for it in pairs(sel) do
+            was = was + 1
+            local here = false
+            for i = 1, #lists do
+                if lists[i]:contains(it) then here = true; break end
+            end
+            if not here then gone[#gone + 1] = { sel, it } end
+        end
+    end
+    if #gone == 0 then return nil end
+    if was == 1 and not holder._padMarks then return gone[1][2] end
+    for _, g in ipairs(gone) do g[1][g[2]] = nil end
+    if #gone == was then holder._padMarks = nil end   -- (nothing picked any more: as the windows' own clears do)
+    return nil
+end
+
 --- What the picked things weigh together (kg, unrounded).
 function P.weigh(set)
     local w = 0
@@ -127,7 +164,9 @@ function P.line(holder, cols, total, oneKey, manyKey, playerObj)
     -- (a clock that went back, a load: look again at once)
     if not c.at or now - c.at >= CHECK_MS or now < c.at then
         c.at = now
+        local ok, lone = pcall(P.prune, holder, cols)
         local set, n = P.gather(holder, cols, playerObj)
+        if ok and lone and set[lone] then set[lone] = nil; n = n - 1 end
         local reweigh = not c.wAt or now - c.wAt >= REWEIGH_MS or now < c.wAt
         if reweigh or not sameSet(set, n, c.set, c.n) then
             c.set, c.n = set, n
