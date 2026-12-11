@@ -892,6 +892,24 @@ if Events and Events.OnClothingUpdated then
     end)
 end
 
+-- Hair and beard can change with no such event: a dye in multiplayer (the packet only resets the character in the
+-- world), a mod or a script. So the window asks twice a second while the figure's tab is open.
+D.LOOK_MS = 500
+local function hue(c)
+    local r, g, b = call(c, "getRedFloat"), call(c, "getGreenFloat"), call(c, "getBlueFloat")
+    return r and g and b and string.format("%.3f,%.3f,%.3f", r, g, b) or "-"
+end
+--- True when the character's hair or beard is not the one the model was last dressed with.
+function D.lookChanged(model, chr)
+    local hv = call(chr, "getHumanVisual")
+    if not hv or not ZeD.Refresh.due(model, "_zedLookAt", D.LOOK_MS, false) then return false end
+    local key = tostring(call(hv, "getHairModel")) .. "|" .. tostring(call(hv, "getBeardModel")) .. "|"
+        .. hue(call(hv, "getHairColor")) .. "|" .. hue(call(hv, "getBeardColor")) .. "|" .. tostring(call(hv, "getBodyHairIndex"))
+    if model._zedLook == key then return false end
+    model._zedLook = key
+    return true
+end
+
 -- ----------------------------------------------------------------------------
 -- The pad across the figure and into the bands. Left / Right between the two
 -- columns go to the nearest row on the other side (the columns don't line up

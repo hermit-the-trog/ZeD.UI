@@ -5706,6 +5706,12 @@ function ZeD_CharacterWindow.toggle(playerNum)
         do
             local model = win._identityModel
             if model then
+                -- (hair or a beard that changed with no event from the game: EquipDoll.lua)
+                if effectiveW > 0 and win._drawerMode == "tab" and (win._activeTab == "identity" or win._activeTab == "equip")
+                   and ZeD.EquipDoll.lookChanged(model, win._playerObj) then
+                    model._characterBound = false
+                end
+
                 -- Deferred character binding (avoids nil player during init)
                 if not model._characterBound and win._playerObj then
                     model:setCharacter(win._playerObj)

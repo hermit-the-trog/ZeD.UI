@@ -279,5 +279,40 @@ do
     end
 end
 
+-- ---------------------------------------------------------------------------
+section("the license photo follows the hair")
+-- ---------------------------------------------------------------------------
+do
+    local edSrc = readFile("42/media/lua/client/ZeD/EquipDoll.lua") or ""
+    local bind = cut(cwSrc, "                -- (hair or a beard that changed with no event", "model._characterBound = true\n                end")
+        or cut(cwSrc, "                -- Deferred character binding", "model._characterBound = true\n                end")
+    check("the photo's binding found", bind ~= nil)
+    local caller = cut(edSrc, "local function call(o, m, ...)", "\nend\n") or ""
+    local look = cut(edSrc, "D.LOOK_MS = 500", "    return true\nend")
+    ZeD.EquipDoll = {}
+    if look then assert(loadstring("local D = ZeD.EquipDoll\n" .. caller .. look))() end
+    local hair, beard, red = "Long", "Full", 0.5
+    local color = { getRedFloat = function() return red end, getGreenFloat = function() return 0.2 end, getBlueFloat = function() return 0.1 end }
+    local hv = { getHairModel = function() return hair end, getBeardModel = function() return beard end,
+                 getHairColor = function() return color end, getBeardColor = function() return color end, getBodyHairIndex = function() return 0 end }
+    local binds = 0
+    local model = { _characterBound = false, setCharacter = function() binds = binds + 1 end }
+    local win = { _activeTab = "identity", _drawerMode = "tab", _playerObj = { getHumanVisual = function() return hv end } }
+    local frame = assert(loadstring("local win, model, effectiveW = ...\n" .. (bind or "")))
+    local function secondOf() local was = binds; for _ = 1, 60 do clockMs = clockMs + 16; frame(win, model, 400) end; return binds - was end
+    secondOf()
+    check("nothing changed: the photo is left alone", secondOf() == 0)
+    hair = "Buzz"
+    check("new hair with no event: the photo is taken again, once", secondOf() == 1)
+    beard = ""
+    check("a shave too", secondOf() == 1)
+    red = 0.9
+    check("and a dye", secondOf() == 1)
+    win._activeTab = "health"; hair = "Bald"
+    check("another tab open: no work", secondOf() == 0)
+    win._activeTab = "equip"
+    check("the equipped items' figure catches up when it shows", secondOf() == 1)
+end
+
 print(string.format("info_fixes_sim: %d checks, %d failed", checks, failed))
 if failed > 0 then os.exit(1) end
