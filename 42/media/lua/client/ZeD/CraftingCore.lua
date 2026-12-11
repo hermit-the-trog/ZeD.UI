@@ -3751,6 +3751,9 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
         if type(skillLines) ~= "table" then skillLines = { needSkill } end
         chipH = chipH + T.px(4) + #skillLines * skillStep
     end
+    -- what other mods add to the game's recipe header, under the badges (ZeD_CraftExtras.lua)
+    local CX, extraY = ZeD.CraftExtras, chipH
+    if CX then chipH = chipH + CX.cardH(state, config, entry, playerObj, w) end
     local inputsH = ROW_H + #(rd.ingredients or {}) * ROW_H  -- header + rows
     -- The tool rows' notes, in the game's own words (the director's call 3, Nov 25 2026): what the
     -- game's input tooltip says of a tool or kept item (may damage it, may dull it, must be worn),
@@ -3943,6 +3946,8 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
     if (not stNeed) and rd.boundShort then
         A.drawBadge(panel, rd.boundShort, chipX, curY, nil)
     end
+
+    if CX and chipH > extraY then CX.drawCard(panel, x, curY + extraY, state, config) end
 
     curY = curY + chipH + T.px(4)
 
@@ -4704,6 +4709,10 @@ function CC.onClick(state, config, win, x, y, playerObj)
                 end
                 return true
 
+            elseif zone.type == "modBtn" then
+                ZeD.CraftExtras.press(zone.btn)
+                return true
+
             elseif zone.type == "altStrip_back" then
                 CC.exitAltMode(state)
                 return true
@@ -5138,6 +5147,15 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                         ZeD.Stations.bind(w._playerObj, el.station)
                     end
                 end,
+            }
+        elseif z.type == "modBtn" then
+            elements[#elements + 1] = {
+                x = z.x, y = z.y, w = z.w, h = z.h,
+                id = prefix .. ":modBtn:" .. tostring(z.id),
+                craftKind = "modBtn",
+                modBtn = z.btn,
+                onFocus = function(w, el) end,
+                onActivate = function(w, el) ZeD.CraftExtras.press(el.modBtn) end,
             }
         elseif z.type == "catDropdown" then
             elements[#elements + 1] = {

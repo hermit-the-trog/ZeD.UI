@@ -755,7 +755,7 @@ end
 -- (the alternatives list's stops too, now that it picks the materials: B there leaves the list first, as the
 -- Craft tab's B does, CC.padBack; the director's call 7, Nov 25 2026)
 local CARD_KINDS = { cardSection = true, slotAlt = true, icon = true, actBuild = true,
-    altPick = true, altBack = true, altOwned = true }
+    altPick = true, altBack = true, altOwned = true, modBtn = true }
 
 function ZeD.BuildingTab.cardCancels(win, elements)
     local state = win and win._buildState
