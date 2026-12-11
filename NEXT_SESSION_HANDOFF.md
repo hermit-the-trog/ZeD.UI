@@ -53,13 +53,12 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   collections. The code is on `bridges-12` (worktree `Zomboid/wt/v12`); QA tests it in the game, the fixed mods first
   (`ZeDUI/qa/v12_mods.csv` there). Still to do before it goes up: QA's pass, Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
   new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
-- Waiting on Hermit: a yes to QA's in-game checks for 1.2; approve the
-  Steam window at the computer so the 32 pictures can go up; the 1.2 words. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
+- Waiting on Hermit: a yes to QA's in-game checks for 1.2 [check: QA had the game at 10:00 Dec 11]; the 1.2 words. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).
-- The gallery: 32 new moving pictures, one for each tab and pop-up, are built and approved (Hermit, Dec 10) and wait
-  in `Screenshots/gallery_clicks/_upload_32`. They replace everything but the 66 guide pictures. See STATE.md.
+- The gallery: 32 new moving pictures, one for each tab and pop-up, lead the stable page since Dec 11, ahead of the 66
+  guide pictures. The zomboid-chromatic picture goes up after them next. See STATE.md.
 - Split view (107) is out of ZeD-GUI and waits as a later add-on (Hermit, Dec 9); its switch stays off.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
