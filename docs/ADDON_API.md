@@ -108,7 +108,10 @@ end)
 
 The rows are one group of the panel, drawn as the panel's own (a thin rule above). The group to follow is a panel
 group's key ("garment" on clothing, "macros" on food, "amount" on a drink); nil or unknown: at the end. An item with
-no panel gets a plain Facts panel. Asked each time the card builds its model; a source that throws is left out.
+no panel gets a plain Facts panel. Asked each time the card builds its model; a source that throws is left out. A
+long sentence as `{ label = text, wrap = true }` takes as many lines as it needs. Lines a mod adds to the game's
+item tooltip are read and shown on their own (1.2, `ItemTipRows.lua`); a row of yours with the same label takes the
+place of such a line.
 
 ### Options: rows among ZeD's, showIf, the Additions preset (`shared/ZeD/AddonOptions.lua`)
 
