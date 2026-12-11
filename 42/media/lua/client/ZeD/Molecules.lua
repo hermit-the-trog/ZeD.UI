@@ -1450,7 +1450,7 @@ function ZeD_DragState.pickBehind(items, front)
 end
 
 function ZeD_DragState:drawGhost(panel)
-    if not self.active then return end
+    if not self.active or self:isTaken() then return end
     local T = ZeD.T
     local item = self.ghostItem
     if not item then return end
@@ -1535,9 +1535,14 @@ function ZeD_DragState:cancel()
     ISMouseDrag.draggingFocus = nil
 end
 
+-- Something else ended the drag and has what was carried: another mod (Drag And Drop puts it in the hand to be placed),
+-- or a window of the game's it was let go on
+function ZeD_DragState:isTaken() return ISMouseDrag.dragging ~= self.items end
+
+--- The button is up: what was carried, or an empty list when something else has it
 function ZeD_DragState:complete()
     if not self.active then return nil end
-    local items = self.items
+    local items = self:isTaken() and {} or self.items
     self.active     = false
     self.pending    = false
     self.items      = nil

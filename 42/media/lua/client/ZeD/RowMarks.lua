@@ -155,7 +155,7 @@ end
 
 local function onTexture(_, tex, x, y, a1, a2, a3, a4, a5, a6)
     if not A or A.row or tex == nil then return end
-    local o = rowAt(y)
+    local o = type(y) == "number" and rowAt(y + 4) or nil   -- (a picture may stand a little over its row's top)
     if not o then return end
     for _, t in ipairs(o.tex) do if t == tex then return end end
     o.tex[#o.tex + 1] = tex
@@ -235,13 +235,20 @@ local function drawWords(p)
     end
 end
 
-local function makePane(box)
+-- the stand-in's base, also ListRefresh.lua's: a list that draws nothing
+function R.newPane(box)
     local p = ISInventoryPane:new(0, 0, W, H, box, 1)
     p.javaObject = JO
     p.headerHgt, p.itemHgt = HDR, ROW
     p.column2, p.column3, p.column4 = HDR * 2 + 1, 400, W
     p.collapsed = SHUT
     p.mode = "details"
+    p.refreshContainer = nothing
+    return p
+end
+
+local function makePane(box)
+    local p = R.newPane(box)
     p.updateScrollbars = function(self)
         if A and A.stage == 0 then A.stage = 1; self.itemslist = {} end
     end
@@ -252,7 +259,6 @@ local function makePane(box)
         for i, v in ipairs(A.rows) do self.items[i] = v end
         drawWords(self)
     end
-    p.refreshContainer = nothing
     return p
 end
 
@@ -326,7 +332,7 @@ end
 -- ---------------------------------------------------------------------------
 local pane = nil
 
-local function pageOf(box, player, pn)
+function R.pageOf(box, player, pn)
     local inv = getPlayerInventory and getPlayerInventory(pn) or nil
     local mine = box and player and box:isInCharacterInventory(player)
     if mine or not getPlayerLoot then return inv end
@@ -341,7 +347,7 @@ local function readRows(batch)
     local p = pane
     p.player = pn
     p.inventory = box or player:getInventory()
-    local page = pageOf(box, player, pn)
+    local page = R.pageOf(box, player, pn)
     p.parent, p.inventoryPage = page or {}, page or {}
     p.hotbar = getPlayerHotbar and getPlayerHotbar(pn) or nil
     p.selected, p.items = {}, {}

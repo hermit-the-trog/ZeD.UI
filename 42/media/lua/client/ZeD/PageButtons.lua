@@ -12,10 +12,12 @@
 --     the game's button for the same container, so its menu opens: the game's
 --     own rows (the bag's menu, Rename on a crate) and every mod's.
 --   * A picture, a name or a lock a mod put on the game's button shows on
---     ZeD's. What a mod put there is told from the game's own by keeping what
+--     ZeD's (a color: a small square of it). What a mod put there is told from the game's own by keeping what
 --     the game asked for as each button is made (install, below).
 --   * A container a mod put a button for shows as one more on ZeD's
 --     (ExtraContainers.lua): a trailer's parts, a cart, a longer reach.
+--   * The order a mod keeps the bags' buttons in is the Character strip's, and
+--     a bag dragged on the strip is moved in the mod's.
 --
 -- Nothing is drawn here and no mod's code runs except on that press. The
 -- rest is read when a window rebuilds its container list (twice a second).
@@ -24,10 +26,13 @@
 --   ZeD.PageButtons.bindStrip(strip, win, side)   the strip's right-click
 --   ZeD.PageButtons.press(win, side, entry)       the press itself
 --   ZeD.PageButtons.menuRow(win)                  the Z menu's row, or nil
+--   ZeD.PageButtons.orderOf(side, playerObj, list)  the list's order as a mod keeps it, or nil
+--   ZeD.PageButtons.keepOrder(side, win, idx)     a bag was moved on the strip: the mod keeps the new order
 -- ============================================================================
 
 require "ZeD/Tr"
 require "ZeD/ExtraContainers"
+require "ZeD/StripDecorators"
 
 ZeD = ZeD or {}
 ZeD.PageButtons = ZeD.PageButtons or { strikes = 0 }
@@ -192,6 +197,29 @@ local function shutByMod(b, e, playerObj)
     return true
 end
 
+-- The color a mod painted the button (the game's own are black, gray and the tutorial's red), made bright enough to
+-- see, or nil.
+local function paint(page, b)
+    local c = b.backgroundColor
+    if not c or page.blinkContainer or not (c.r and c.g and c.b) or (c.a or 0) <= 0 then return nil end
+    local top = math.max(c.r, c.g, c.b)
+    if top - math.min(c.r, c.g, c.b) < 0.1 then return nil end
+    local k = math.max(1, 0.8 / top)
+    return { r = c.r * k, g = c.g * k, b = c.b * k, a = 1 }
+end
+
+-- ...as a small square in the top left corner of ZeD's button (on the strips from the first one found)
+local function square(panel, entry, x, y)
+    if entry.modColor then ZeD.Atoms.drawStatusDot(panel, x + ZeD.T.px(3), y + ZeD.T.px(3), entry.modColor, ZeD.T.px(6)) end
+end
+local squares = false
+local function showSquares()
+    if squares then return end
+    squares = true
+    ZeD.StripDecorators.add("char", "PageButtons", square)
+    ZeD.StripDecorators.add("world", "PageButtons", square)
+end
+
 local function read(side, playerObj, list)
     if side == "world" then
         for _, n in ipairs(namesOn()) do
@@ -210,10 +238,12 @@ local function read(side, playerObj, list)
             local name = b.name ~= b._zedName and type(b.name) == "string" and b.name ~= "" and b.name
             local image = b.image and b.image ~= ownImage(page, b) and b.image
             local shut = side == "world" and b.onclick == nil
-            local e = (name or image or shut) and entryFor(list, b.inventory)
+            local color = paint(page, b)
+            local e = (name or image or shut or color) and entryFor(list, b.inventory)
             if e and not e.isMain then
                 if name then e.name = name end
                 if image then e.texture = image end
+                if color then e.modColor = color; showSquares() end
                 if shut and shutByMod(b, e, playerObj) then
                     e.locked, e.modLocked = true, true
                     e.isoObject = nil   -- (no padlock of the game's, so no lock card)
@@ -234,6 +264,53 @@ function PB.dress(side, playerObj, list)
         if ZeD.logOnce then ZeD.logOnce("PageButtons: reading the game's container buttons failed", err) end
     end
     return list
+end
+
+-- ---------------------------------------------------------------------------
+-- The order (Reorder Containers, Better Containers: both call it applyBackpackOrder and keep it in the buttons' y)
+-- ---------------------------------------------------------------------------
+local function sorted(side, pn)
+    local page = pageOf(side, pn)
+    if not (page and page.applyBackpackOrder and page.backpacks) or PB.strikes >= MAX_STRIKES then return nil end
+    return page
+end
+
+local function byY(a, b) if a.y ~= b.y then return a.y < b.y end return a.i < b.i end
+
+--- The window's list in the order a mod keeps its buttons in, as places in the list (the main inventory first; one
+--- with no button stays behind the one before it), or nil: no such mod.
+function PB.orderOf(side, playerObj, list)
+    local page = playerObj and sorted(side, playerObj:getPlayerNum())
+    if not page then return nil end
+    local y = {}
+    for _, b in ipairs(page.backpacks) do if b.inventory then y[b.inventory] = b:getY() end end
+    local rows, last = {}, -100000
+    for i, e in ipairs(list) do
+        last = e.isMain and -100000 or y[e.inventory] or last
+        rows[i] = { i = i, y = last }
+    end
+    table.sort(rows, byY)
+    for i, r in ipairs(rows) do rows[i] = r.i end
+    return rows
+end
+
+--- The player moved the window's entry idx on the strip: the mod's buttons are put in that order and the mod's own
+--- release of a drag run on the one moved, so what it keeps and tells a server is its own.
+function PB.keepOrder(side, win, idx)
+    local page = sorted(side, win.playerNum or 0)
+    local list, order = win._containers, win._containerOrder
+    local b = page and list and list[idx] and buttonFor(page, list[idx].inventory)
+    if not (b and order and b.onMouseUp and page.buttonSize) then return end
+    local y, step = {}, page.buttonSize
+    for i, ci in ipairs(order) do if list[ci] then y[list[ci].inventory] = (i - 1) * step end end
+    for i, o in ipairs(page.backpacks) do o:setY(y[o.inventory] or (#order + i) * step) end
+    b.reorderStartY, b.draggingToReorder = b:getY() + step * 1000, true   -- (moved far enough to count)
+    local ok, err = pcall(b.onMouseUp, b, 0, 0)
+    b.draggingToReorder = false
+    if not ok then
+        PB.strikes = PB.strikes + 1
+        if ZeD.logOnce then ZeD.logOnce("PageButtons: keeping the bags' order failed", err) end
+    end
 end
 
 -- ---------------------------------------------------------------------------

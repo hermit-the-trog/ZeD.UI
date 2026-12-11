@@ -1,0 +1,71 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+2544353492,Has Been Read,2903217,fixed,"Its read and watched marks show on ZeD's rows, each on its own row now.",RowMarks,sim
+2847184718,Proximity Inventory B42.20+ | We are so back,2305099,fixed,"Everything nearby is ZeD's Nearby loot list, and the mod's key switches it.",ModSupport/ProximityInventory + NearbyLoot,sim
+2903771337,Reorder The Hotbar [DISCONTINUED],1369105,works,Belt slots drag into the order you want.,ModSupport/REORDER_THE_HOTBAR,read
+2901962885,Reorder Containers - Backpack Orders [DISCONTINUED],1340683,fixed,Your bags on ZeD's strip stay in the order you set in the mod; the loot window's order is not carried.,PageButtons,sim
+3378285185,Starlit Library,791813,works,What mods add to tips through it shows on ZeD's item card.,ItemTipRows,read
+3290232938,Smarter Storage,770734,fixed,The colors you give containers show on ZeD's container buttons.,PageButtons,sim
+3740052292,Companion Dogs [ALPHA],524218,works,"The dog's menus, map marks and moodles show; only its red menu words are not red.","ContextMenu, GameMap, ModMoodles",read
+3641048285,Item Condition Overlay (BUILD 42 STABLE),294653,fixed,Its number for an item's condition or charge shows on the belt; the rounds left in guns that are not in your hands do not.,ModSupport/ItemCondition_KingEJ,sim
+3422220305,Picking Meister,262304,fixed,"Its Grab contents menus work, and a right-click or Y now ticks several things to grab together; the outline on things of the same type is not shown.",ContextMenu (modPress),sim
+3725311427,Plysken Solar Revolution,226992,works,A battery bank's charge shows on its row and card.,RowMarks + ItemTipRows,read
+3761077099,[B42] Vanilla Firearms Expansion [CLASSIC],210373,fixed,"Each gun shows the picture of its parts, in crates too.",ListRefresh,sim
+2867163008,Everything Has a Name,186860,works,"The names you give containers show on ZeD's buttons, and its rename rows are in the menu.",PageButtons + ContextMenu,read
+3806955469,True Cargo - Project Full HD,185715,works,Its loading rows are in the menu; only the small count of cargo off the bed is not shown in the title.,ContextMenu,read
+3782920935,Nick's Inventory Selection Fix,184077,needs nothing,"It mends how the game's list picks rows, and ZeD's list picks its own.",none,read
+3477237184,[B42] Item Details,179118,works,Its details show on ZeD's rows.,RowMarks,read
+3734639991,Seed Season Indicator,161169,works,Seeds in season are marked on their rows and cards.,RowMarks + ItemTipRows,read
+3669550831,[FIXED] Proximity Inventory B42.20 COMPATIBLE [SP/MP],140327,fixed,"As Proximity Inventory: ZeD's Nearby loot list, switched by the mod's key.",ModSupport/ProximityInventory + NearbyLoot,sim
+2881764317,Known And Collected,133732,works,Its known and collected marks show on ZeD's rows.,RowMarks,read
+3663625294,Reorder The Hotbar (B42+ Fixed),124286,works,Belt slots drag into the order you want.,ModSupport/REORDER_THE_HOTBAR,read
+3586216562,Better Containers,119442,fixed,"Its container order, names, pictures, colors and nested bags show; its own categories, pins and search do not, as ZeD has its own.",PageButtons,sim
+3771638611,Fancy Handwork B42.20,110824,works,Its hand animations play as you take and use things.,none,read
+3587884762,Smarter Storage - Extra Presets,110185,works,Its presets are in the right-click menu of ZeD's container buttons.,PageButtons,read
+3783623999,Livestock Panel Plus,108210,works,Its livestock marks show on ZeD's rows.,RowMarks,read
+3409527910,Alarm Syndrome,104363,works,Its marks show on ZeD's rows.,RowMarks,read
+3651954650,SaucedCarts - Pushable Carts,103926,works,"Carts push, fill and empty as they do in the game.",none,read
+3662387304,Item Rarity UI (Build 41 + 42),99240,works,An item's rarity shows as a colored word on its row; the list cannot be sorted by it.,RowMarks,read
+3650035249,Extended categories - Better Hoarding! (B42 SP/MP),96367,fixed,"Its categories show on every ZeD list, in loot containers too.",ListRefresh,sim
+3028528478,Beds Have Blankets,81188,works,A bed's blanket shows as a word on its row.,RowMarks,read
+3761218629,Dismantle All at Once,76733,works,Its Dismantle all row is in the menu.,ContextMenu,read
+3647117173,ImmersiveSolarArrays [42.16+],70042,works,A battery bank's charge shows on its row and card.,RowMarks + ItemTipRows,read
+3495906499,[B42] Survival HUD,58800,left,"ZeD's belt, hand slots, side buttons and moodles take the place of its own; its needs icons still sit at the bottom right beside ZeD's moodles.",none (a whole HUD),read
+3784003967,Horse Utility Add-on,58683,fixed,"While riding, the saddle's two gun slots are boxes on ZeD's belt.",ModSupport/HorseUtilityAddon,sim
+3567695139,Has Research,57238,works,What you can still research is marked on ZeD's rows.,RowMarks,read
+3830018449,Better Context Menu Icons,55038,works,Its pictures show on rows of ZeD's menu that have none of ZeD's own.,ContextMenu,read
+3786918614,"Hands: Stow, Equip, Place [B42]",49051,left,"Its stow keys work; Alt and a click on a row, and its keys for the thing you point at, do nothing in ZeD's lists.",none,read
+3780688809,Context Menu Cleanup,47303,works,"The rows it hides, moves or renames are so in ZeD's menu too.",ContextMenu,read
+3392259028,[B42] eris food expiry,46630,works,How fresh food is shows on its row and card.,RowMarks + ItemTipRows,read
+2969478819,Immersive Solar Arrays [BETA],45296,works,A battery bank's charge shows on its row and card.,RowMarks + ItemTipRows,read
+3820183693,Guns of Marz Extension: Guns of Tien,40114,fixed,"Its guns sit under their own category in every ZeD list, and their cards show its details.",ListRefresh + ItemTipRows,sim
+3688576740,MinimalHotbar,37943,works,"ZeD's belt shows fewer slots, as the mod is set.",ModSupport/MinimalHotbar,read
+3494108029,Smart Radial Menu [B42 Stable],36455,works,Its radial menu opens as it does in the game.,none,read
+3682702613,[B42.22] Sunshi's Cooler System,36439,fixed,Things in its coolers show how cold they are and keep cold while listed.,ListRefresh + RowMarks,sim
+3557515648,Vac Mod Utils,33783,fixed,What it does to things as a container is opened happens for ZeD's lists too.,ListRefresh,sim
+3370707195,organizedCategories,29089,fixed,"Its categories show on ZeD's rows; pinned things do not come first, as ZeD sorts its own way.",ListRefresh + RowMarks,sim
+3600186927,Hide Equipped Items,24962,needs nothing,ZeD's list already leaves out what you wear and hold.,setting Worn items in the list,read
+3797292945,"Locksmith - Padlocks, Lockpicking, & Re-pinning [B42]",24786,works,A padlocked container shows locked on ZeD's strip and cannot be emptied.,PageButtons,read
+3821807453,LiveWire - Electrical Skill Overhaul,24236,works,Its container names show on ZeD's buttons and its rows in the menu.,PageButtons + ContextMenu,read
+3841311674,Unified Carts,22624,works,A cart's container is on ZeD's strip.,PageButtons,read
+2877535263,My So-Called Snack,20604,works,Desserts chill while their container is listed and show how far they are.,RowMarks,read
+3828392514,Drag And Drop (Item Placements),20091,fixed,"Shift and a drag out of ZeD's windows places the thing in the world, and it is no longer dropped a second time.",Molecules (DragState:isTaken),sim
+3430224478,HydeCo. Bees! 42.21.0,14927,works,Its bee details show on ZeD's cards.,ItemTipRows,read
+3801382099,Gurney Transport: Wheel Them Out,9602,works,A gurney's container is on ZeD's strip with its picture.,PageButtons,read
+3032216726,Loot Is First - Sorting [B42 Stable],8865,left,Its order of categories is not used; ZeD's lists sort their own way.,none,read
+3771083376,Offline Survivor [B42.20 Stable],8516,works,"An offline player's things are listed but cannot be taken, as the mod means.",none,read
+3806072658,Real Vending,7692,works,A sealed machine shows locked on ZeD's strip.,PageButtons,read
+3652024179,[B42.13] Immersive Solar Arrays,7086,works,A battery bank's charge shows on its row and card.,RowMarks + ItemTipRows,read
+3779480293,Better Walkie Talkies,6330,left,Its radios work; its battery mark on a hotbar slot is not shown on ZeD's belt.,none,read
+3728084370,[B42 STABLE] Container Favorite,4082,works,Favorite containers stay put when you move everything; they are not sorted first.,none,read
+3819229276,"WaterWorks: pumps, water tower and sprinklers for LG Extended Plumbing [B42]",3329,fixed,Its water things carry their own categories and card details in ZeD's lists.,ListRefresh + ItemTipRows,sim
+3787753909,Dirty Hotbar,3080,left,"It restyles the game's hotbar, and ZeD shows its own belt.",none,read
+3795593080,More Simple Context Menu Icons,2993,works,Its pictures show on rows of ZeD's menu that have none of ZeD's own.,ContextMenu,read
+3779907776,Cats Mod [B42 Stable] SP only,2645,works,The cat's menus work; its rows are not tinted cyan.,"ContextMenu, GameMap",read
+3831336014,Nested Containers B42,2499,works,Bags inside bags are on ZeD's strip.,PageButtons,read
+3823092551,Co-op Overhaul,2283,left,"It restyles the menus, the HUD and the map for a small group, and ZeD shows its own.",none (a whole HUD),read
+3478036872,Sidebar Controller Support,2194,needs nothing,ZeD's side buttons already work with the controller.,side panel,read
+3783710943,Within Arm's Reach,879,left,"Things it reaches through a window do not stay in ZeD's floor list, as ZeD fills that list itself.",none,read
+3785894677,Bigger Icons,726,needs nothing,ZeD's lists have their own picture sizes.,grid and row size settings,read
+3833913275,Ammo Count and Sort,362,works,Its ammo count shows on ZeD's rows; its sort does not.,RowMarks,read
+3850741092,BBG Rifle Pack and Ammo Pouch [B42],339,left,"What is inside its carried packs still lists in ZeD, though the mod stops it being taken out.",none,read
+3837671100,MrMikojo's Super Race Car Survival Kit,289,works,Its locked mounts show locked on ZeD's strip.,PageButtons,read

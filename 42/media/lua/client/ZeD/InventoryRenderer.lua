@@ -20,6 +20,7 @@ require "ZeD/Organisms"
 require "ZeD/ZeD_Panel"
 require "ZeD/ReadMarks"
 require "ZeD/RowMarks"         -- (the marks other mods draw on the game's rows: 1.2, Dec 10 2026)
+require "ZeD/ListRefresh"      -- (what other mods do as the game lists a container: 1.2, Dec 10 2026)
 require "ZeD/ContainerGates"   -- (a mod that hides a container's things until searched: ModSupport files)
 require "ZeD/ContainerGroups"  -- (a mod that files things into groups of its own: ModSupport files)
 require "ZeD/InventoryFilter"  -- (the window's Filter: its state, matching and bar)
@@ -2641,6 +2642,7 @@ end
 local NO_OPEN = {}   -- (no stack open: the grid's model, punch list 245)
 
 local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, collapsed, expandedStacks)
+    if ZeD.ListRefresh then ZeD.ListRefresh.run(inv, playerObj) end   -- (other mods' work on its things first)
     local groups, catOrder, flatItems = {}, {}, {}
     local catOf = {}   -- item -> its category key (the rows draw it every frame)
     local items = inv and inv:getItems()
