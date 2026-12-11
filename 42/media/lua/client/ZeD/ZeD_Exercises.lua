@@ -17,6 +17,10 @@
 --       "done"      all of it was the window's (or it said no)
 --       "equipped"  the gear is done, the exercise is still to queue
 --       nil         it could not be asked: ZeD's own start, as before
+--   ZeD.Exercises.windowMod()  the mod that puts its own controls on the window
+--       (Easy Exercise's and Auto All's AUTO box, TwisTonFire Exercises' whole
+--       window), or nil: its name is the last row of the exercise pop-up, and
+--   ZeD.Exercises.openWindow(player)  that row opens the game's window itself.
 -- The window's class is looked up each time, as a mod may replace it. A mod's
 -- error never reaches ZeD: said once in console.txt, then ZeD's own way.
 -- ============================================================================
@@ -93,6 +97,35 @@ function X.start(player, id, minutes, data)
         warnOnce("the gear", had)
     end
     return nil
+end
+
+--- The mod that puts its own controls on the game's fitness window, or nil (asked while the pop-up is open).
+X.ROW = "mod:window"   -- its row's id in the pop-up
+function X.windowMod()
+    local cls = class()
+    local fn = cls and cls.initialise
+    if fn ~= X._winFn then
+        X._winFn = fn
+        local ok, m = pcall(function() return ZeD.StepAside and ZeD.StepAside.ownerOfFn(fn) end)
+        X._winMod = ok and m or nil
+    end
+    return X._winMod
+end
+
+--- Open the game's own fitness window, as its Fitness button does.
+function X.openWindow(player)
+    local cls = class()
+    if not (player and cls) then return end
+    local ok, err = pcall(function()
+        local pn = player:getPlayerNum()
+        local old = cls.instance and cls.instance[pn + 1]
+        if old then old:removeFromUIManager() end
+        local w = cls:new(0, 0, 600, 350, player)
+        w:initialise()
+        w:addToUIManager()
+        if JoypadState.players[pn + 1] then setJoypadFocus(pn, w) end
+    end)
+    if not ok then warnOnce("the window", err) end
 end
 
 return X

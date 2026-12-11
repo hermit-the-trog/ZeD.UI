@@ -210,6 +210,9 @@ local function hookNag()
         if core:isModsPopupDone() then return end
         local offOk, off = pcall(function() return getDebug() and getDebugOptions():getBoolean("UI.DisableWelcomeMessage") end)
         if offOk and off then return end
+        -- (No Welcome Window presses the game's OK as the panel draws: ZeD's note stays away for it too)
+        local panel = ISModsNagPanel
+        if panel and ZeD.StepAside and ZeD.StepAside.ownerOfFn(panel.render) then core:setModsPopupDone(true); return end
         local ok, err = pcall(function()
             local w, h = 650, 400
             local sw, sh = core:getScreenWidth(), core:getScreenHeight()

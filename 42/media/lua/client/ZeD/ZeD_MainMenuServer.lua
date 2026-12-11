@@ -1193,6 +1193,12 @@ function ZeD_MMServer:buildStrip(stripY, stripH, w)
         lefts = { { "back", cancel, function() self:act("back") end } }
         rights = { { "choose", getText("UI_NewGame_ChooseMods"), function() self:act("choose") end },
                    { "next", getText("UI_btn_next"), function() self:act("next") end, "primary" } }
+        -- (a mod's own buttons on the game's page: Mod Load Order Sorter's Use current active client mods)
+        local cw, MI = S.pageEdit.chooseModsWindow, ZeD.MenuItems
+        local ok, theirs = pcall(function()
+            return MI.buttonsOn(cw, { [cw.buttonCancel] = true, [cw.buttonAccept] = true, [cw.buttonMods] = true })
+        end)
+        for i, b in ipairs(ok and theirs or {}) do table.insert(rights, i + 1, { "mod:" .. i, b.text, b.fn }) end
     elseif m == "edit" then
         lefts = { { "back", cancel, function() self:act("back") end } }
         rights = { { "save", getText("UI_btn_save"), function() self:act("save") end, "primary" } }

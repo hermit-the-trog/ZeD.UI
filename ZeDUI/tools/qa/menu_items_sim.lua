@@ -256,6 +256,15 @@ mouse.x = 1500
 check("the desk answers again", MM.modOver() == false)
 row("Mod B").fn()
 check("and back", panel:isVisible())
+-- a panel folded to its button at the edge opens as it comes up
+panel:setVisible(false)
+panel.collapsed = true
+panel.onClickCollapse = function(s) s.collapsed = not s.collapsed end
+row("Mod B").fn()
+check("a folded panel opens", panel:isVisible() and panel.collapsed == false)
+row("Mod B").fn(); row("Mod B").fn()
+check("and an open one stays open", panel:isVisible() and panel.collapsed == false)
+panel.collapsed, panel.onClickCollapse = nil, nil
 -- two panels of one mod: one row
 local p2 = new(0, 0, 100, 100, { prerender = paint })
 m:removeChild(root); m:removeChild(panel)
@@ -278,6 +287,25 @@ m:addChild(root)
 m:addChild(new(0, 0, 400, 200, { prerender = paint }))
 check("one the size of the screen, a speck, a hidden one, one no mod wrote, one in front already: no row",
     texts(settings()) == PLAIN, texts(settings()))
+
+-- ============================================================================
+section("BUTTONS ON A HIDDEN SCREEN")
+-- ============================================================================
+fresh()
+do
+    local theirs, gone = function() game.copied = (game.copied or 0) + 1 end, function() end
+    owner[theirs], owner[gone] = modA, modA
+    local scr = new(0, 0, 800, 600)
+    local own, nextB = button("Cancel", function() end), button("Next", theirs)
+    local pic, off = button("", theirs, { tooltip = "Use my mods" }), button("Hidden", gone)
+    off:setVisible(false)
+    for _, b in ipairs({ own, nextB, pic, off }) do scr:addChild(b) end
+    local list = MI.buttonsOn(scr, { [nextB] = true })
+    check("a mod's button, by its hover text", #list == 1 and list[1].text == "Use my mods", #list)
+    if list[1] then list[1].fn() end
+    check("picking it presses it", game.copied == 1, game.copied)
+    check("no screen: none", #MI.buttonsOn(nil, {}) == 0)
+end
 
 -- ============================================================================
 section("MODS")

@@ -1,0 +1,60 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+3077900375,Mod Update and Alert System,1836988,fixed,"Its news panel has a row in the desk's Settings menu and a button on the pause window; picking it opens the panel, not just its icon.",ZeD_MenuItems.lua,sim
+3423660713,Mod Load Order Sorter [b42],963165,fixed,Its sort button and rules open by the row Mods: Mod Load Order Sorter; its Use current active client mods button is on ZeD's server mods page.,ZeD_MenuItems.lua; ZeD_MainMenuServer.lua,sim
+2940354599,Fitness & Workout Overhaul,865355,works,The bench press and treadmill start at the machine and their rules for bags hold in ZeD's exercises.,ZeD_Exercises.lua,read
+3387957272,[B42.20] Detailed Descriptions for Occupations and Traits,525298,fixed,The long texts show for traits and occupations in character creation and on the Identity tab.,IdentityTab.lua,sim
+3389605231,TchernoLib,371365,works,Every tab a mod adds with it is a tab of the Character window.,ZeD_ModPages.lua,read
+2392676812,Antibodies (v1.98) [B41 + B42],322726,works,Its Hygiene page is a tab and its infection reading is on a Health (Antibodies) tab.,ZeD_ModPages.lua,read
+3480990544,Constown (B42),291791,works,Its picture of the town shows on the start map.,ZeD_MainMenuSpawn.lua,read
+3580276809,[B42.21] The Only Cure,281879,fixed,"Amputate and its wound care are in each body part's menu, on the First aid wheel and on a Health tab.",ZeD_DpadWheels.lua; HealthTab.lua; ZeD_ModPages.lua,sim
+2756434288,Better Server Settings,267190,works,Copying your own mods to a server works in the server settings window.,ZeD_MainMenuServer.lua,read
+3388183573,Auto Tailoring,256027,works,Its tools for padding clothes are on a Protection (Auto Tailoring) tab.,ZeD_ModPages.lua,read
+3810071828,Immersive Snow,235982,needs nothing,Its menu hook only saves its snow when you quit.,-,read
+3488600400,TwisTonFire - Better Character Info,190795,works,Its bigger portrait and its skill list are the Info and Skills tabs with its name.,ZeD_ModPages.lua,read
+3391537655,ModTag,164489,works,"Its tags and filters are on the game's Mods screen, opened by the row Mods: ModTag; not on ZeD's own Mods screen.",ZeD_MenuItems.lua,read
+3388721641,Auto Cook,160589,works,Its Cook page is a tab of the Character window.,ZeD_ModPages.lua,read
+3531611692,Lethal Stealth,153525,works,Its stealth bonuses show in the hover texts of a Skills (Lethal Stealth) tab.,ZeD_ModPages.lua,read
+3390760692,Exercise With Gear Again,134651,works,You can exercise with the gear it allows.,ZeD_Exercises.lua,read
+3572846242,Detailed Skill Tooltips,107102,works,Its long skill texts are on a Skills tab with its name; the ones for starting skills in character creation are not shown.,ZeD_ModPages.lua,read
+3623919908,More Description For Traits [42.13],97727,fixed,"Its longer texts show in character creation, and in game on an Info tab.",ZeD_MainMenuTraits.lua; ZeD_ModPages.lua,sim
+3750907049,Full Dynamic Scarring System!!(B42/B41),96596,works,Its Injury History page is a tab of the Character window.,ZeD_ModPages.lua,read
+3741334453,New Hartburg,91895,works,Its picture of the town shows on the start map.,ZeD_MainMenuSpawn.lua,read
+3387640099,[B42] Bigger Character Avatar,81370,works,Its bigger portrait is on an Info tab with its name; ZeD's own photo keeps its size.,ZeD_ModPages.lua,read
+3628835042,Workshop Update Checker,75003,works,Its check for updates button is a row in the desk's Settings menu and its list opens over the desk.,ZeD_MenuItems.lua,read
+3787909643,Muzzle Smoke,73369,left,The amount of smoke can be set in ZeD's Options; the little preview of the smoke there is not shown.,ZeD_MainMenuOptions.lua,read
+3806020504,This Is Me - More Character Traits,72614,works,Its protection for bare feet shows on a Protection tab with its name.,ZeD_ModPages.lua,read
+3600401184,Realistic Temperature Mod [B42.18+ MP],70475,works,Its body heat readings are on a Temperature tab with its name and its heaters are on the generator card.,ZeD_ModPages.lua; ZeD_CardWindows.lua,read
+3389338537,No Welcome Window [B42.21+],63429,fixed,The About mods warning no longer opens with this mod on.,Overrides/Prompts.lua,sim
+3404956403,N&C's Narcotics (42.20 UPDATED),60603,fixed,Its occupations' texts show on the Identity tab.,IdentityTab.lua,sim
+3398874593,True Music Jukebox 42,57266,works,Its settings page is in ZeD's Options under its name.,ZeD_MainMenuOptionGroups.lua,read
+3774360904,"Railroader [MP | Viewpoint 3D]: Drivable Trains, Rolling Stock & Railway Life",57152,works,Looking after another player's wounds works inside a moving train car.,HealthTab.lua,read
+3694097672,Tooltiplib - Tooltip Framework for Modders,49796,fixed,No empty second Skills tab any more: one shows only when a mod uses it to add to the skills.,ZeD_ModPages.lua,sim
+3019672735,Mod Comparer,47815,works,Its list of changed mods opens over the desk on Continue.,ZeD_MainMenuOptions.lua,read
+3196111875,Error Fixifier™,42964,needs nothing,It only watches the menu for its own joke in April.,-,read
+3768745256,Easy Exercise,37975,fixed,Its AUTO box is one pick away: the last row of the exercise list opens the game's window with it.,ZeD_Exercises.lua,sim
+3779405481,Nested Health Info,36599,works,Its nested list of wounds is on a Health tab with its name.,ZeD_ModPages.lua,read
+3496924086,[B42 STABLE/SP/MP] Home Inventory,35384,works,Its page is a tab of the Character window.,ZeD_ModPages.lua,read
+3807182783,Visible Vehicle Coupling,32524,cannot tell,Its trimmed list of settings for a new world or server may show every setting instead; either way they save.,ZeD_MainMenuSandbox.lua; ZeD_MainMenuServer.lua,read
+3685155134,Female Idle Stance,31138,needs nothing,"It changes how the character stands, not a window.",-,read
+3620552991,Zomboid Storylines,30068,works,Its reputation is on an Info tab with its name and its quest buttons are by the pause window.,ZeD_ModPages.lua; ZeD_MenuItems.lua,read
+3781941980,[B42.20] Auto All Official (Stable Beta),28541,fixed,"Its tab, its Treat all and the AUTO box for exercises can all be reached.",ZeD_Exercises.lua; ZeD_ModPages.lua; HealthTab.lua,sim
+3699503439,Quick Restart [B42.21+],17063,works,Its restart panel opens over ZeD's death screen.,Overrides/PostDeath.lua,read
+3587876626,Grow Stubble,16961,works,Shaving the stubble is a row in Hair and beard.,ZeD_HairBeard.lua,read
+3778884296,EXACT MINUTE CLOCK [B42],13417,needs nothing,It keeps a line on the game's Info page that ZeD shows by itself.,-,read
+3790614739,TwisTonFire - Exercises,11805,fixed,Its exercises are in ZeD's list and the last row opens its own window.,ZeD_Exercises.lua,sim
+3721602150,Manual Save & Slot Manager [B42],11478,works,Its save and load items are buttons on the pause window and rows in the desk's Settings menu.,ZeD_MenuItems.lua,read
+3803330427,Mattnetic's One Eyed Trait [B42],7059,left,Which eye is blind cannot be chosen in character creation.,ZeD_MainMenuTraits.lua,read
+3733659974,Days Gone Counter [B42],6911,left,The days gone by are not shown on the main menu: ZeD's desk covers them.,ZeD_MainMenu.lua,read
+3696291148,TwisTonFire - Better Pause,6762,needs nothing,What it changes on the game's Health page is for the game's own pause; ZeD has its own.,-,read
+3705567149,Rhae's Improved Bandaging,6113,works,Its Dress wounds entry is in each body part's menu.,HealthTab.lua,read
+3802917504,"Definitive Descriptions (Occupations, Moodles, Skills & Traits + Mod Support!)",4923,fixed,"Its texts for traits and occupations show in character creation and on the Identity tab, its skill texts on a Skills tab.",IdentityTab.lua; ZeD_ModPages.lua,sim
+3842576676,Advanced Lumberjack / Chainsaws / Cut Down Trees with Handsaws,3382,works,Its bonus lists are on a Skills tab with its name and its volume sliders in ZeD's Options.,ZeD_ModPages.lua; ZeD_MainMenuOptionGroups.lua,read
+3595980185,Better User Interface,2981,left,A whole new interface of its own: pick that one or ZeD.,-,read
+3819434851,Hardship: Self,2728,works,Its facts about the character are on an Info tab with its name.,ZeD_ModPages.lua,read
+3843627113,GSA : M2 Flamethrower,2566,works,Its lung damage shows on a Health tab with its name.,ZeD_ModPages.lua,read
+3822837481,Options Search,2519,needs nothing,ZeD's Options has its own Find box.,ZeD_MainMenuOptions.lua,read
+3836051294,Tien's Skill Mastery,1898,works,Its Mastery page is a tab and its skill lines are on a Skills tab with its name.,ZeD_ModPages.lua,read
+3789973252,Map UI Suite,895,cannot tell,Its town pictures should show on the start map; its slides beside the list may not.,ZeD_MainMenuSpawn.lua,read
+3802542350,Kaoe's Mod Patches,878,left,The skill groups it rearranges keep the game's order on ZeD's Skills tab.,-,read
+3791897755,Immersive Weighing [B42+],806,left,It hides your weight until you use a scale; ZeD's Identity tab still shows it.,IdentityTab.lua,read
+3795580253,Menu Cleanup,804,needs nothing,"It tidies the game's menus, which ZeD replaces.",-,read
