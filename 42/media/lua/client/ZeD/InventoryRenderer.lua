@@ -20,6 +20,8 @@ require "ZeD/Organisms"
 require "ZeD/ZeD_Panel"
 require "ZeD/ReadMarks"
 require "ZeD/RowMarks"         -- (the marks other mods draw on the game's rows: 1.2, Dec 10 2026)
+require "ZeD/ItemMarks"        -- (your own mark and New: 1.2, the extras list's #4)
+require "ZeD/ItemMore"         -- (a blade's edge, a gun's rounds, a garment's holes: 1.2, Dec 11 2026)
 require "ZeD/ListRefresh"      -- (what other mods do as the game lists a container: 1.2, Dec 10 2026)
 require "ZeD/ContainerGates"   -- (a mod that hides a container's things until searched: ModSupport files)
 require "ZeD/ContainerGroups"  -- (a mod that files things into groups of its own: ModSupport files)
@@ -1855,10 +1857,13 @@ local function onRects(list, mx, my)
 end
 
 -- what other mods mark on the game's row (RowMarks.lua), down a cell's left side under its top corner
-local function drawCellMarks(self, item, stackInfo, x, y, GV)
+local function drawCellMarks(self, item, stackInfo, x, y, GV, w)
     local RM = ZeD.RowMarks
     local m = RM and RM.of(item, self, stackInfo and stackInfo.items)
     if m then RM.drawGrid(self, m, x + ZeD.T.px(1), y + GV.f5FH + ZeD.T.px(2)) end
+    -- (your mark and New, ItemMarks.lua: down the right side under the weight)
+    local ms = ZeD.ItemMarks.state(GV.player, item)
+    if ms.mine or ms.new then ZeD.ItemMarks.drawGrid(self, ms, x + w, y + GV.f5FH + ZeD.T.px(2)) end
 end
 
 -- One SHAPED cell (an add-on's layout, GridLayout version 2; geo is its drawing, made once with the layout): each
@@ -1974,7 +1979,7 @@ local function drawShapeCell(self, GV, item, cx, cy, g)
         RM.drawMark(self, lx + T.px(3), ly + sq - ms - T.px(3), rs.st)
         if rs.next and RM.nextOn() then RM.drawUp(self, ax + g.fx + T.px(2), cy + g.fy + T.px(2)) end
     end
-    drawCellMarks(self, item, stackInfo, ax + g.fx, cy + g.fy, GV)
+    drawCellMarks(self, item, stackInfo, ax + g.fx, cy + g.fy, GV, sq)
     queueMark(self, item, nil, nil, 0, ax + g.fx, cy + g.fy, sq, sq)   -- (waiting to move: the bar along its first square)
     if over then
         local nm = item:getName() or "?"
@@ -2107,7 +2112,7 @@ local function drawGridCell(self, GV, item, cx, cy, cw, ch, geo)
         RM.drawMark(self, ax + T.px(3), cy + ch - ms - T.px(3), rs.st)
         if rs.next and RM.nextOn() then RM.drawUp(self, ax + T.px(2) + (GV._beltW > 0 and GV._beltW + T.px(2) or 0), cy + T.px(2)) end
     end
-    drawCellMarks(self, item, stackInfo, ax, cy, GV)
+    drawCellMarks(self, item, stackInfo, ax, cy, GV, cw)
     queueMark(self, item, nil, nil, 0, ax, cy, cw, ch)   -- (waiting to move: the bar along its foot)
     if over then
         local nm = shownName(item) or "?"
@@ -3018,6 +3023,18 @@ local function rowCondition(self, item, x, y, w, rowH, stackInfo)
     local A = ZeD.Atoms
     local fc, graduated = IM.style(kind)
     local ch = (A.fillBarCompactH and A.fillBarCompactH()) or ZeD.T.px(8)
+    -- (1.2, the extras list's #2) a blade's sharpness or a head's condition: a thin strip under the condition's, the
+    -- pair centred in the row (ItemMore.lua)
+    local IMo = ZeD.ItemMore
+    local ef, ew
+    if kind == "cond" and IMo then ef, ew = IMo.edge(item) end
+    if ef then
+        local eh, gap = IMo.edgeH(), ZeD.T.px(2)
+        local top = y + math.floor((rowH - ch - gap - eh) / 2)
+        A.drawFillBar(self, x, top, w, f, graduated, fc, ch, IM.label(kind))
+        A.drawFillBar(self, x, top + ch + gap, w, ef, true, nil, eh, ew)
+        return true
+    end
     A.drawFillBar(self, x, y + math.floor((rowH - ch) / 2), w, f, graduated, fc, ch, IM.label(kind))
     return true
 end
@@ -3652,6 +3669,19 @@ local function renderItemList(self)
         if nextTag then avail = avail - nextW - T.px(6) end
         local dotW = (rs and not showCond) and readTagW(rs) or 0   -- (the mark and its word: readTagW)
         if dotW > 0 then avail = avail - dotW - T.px(6) end
+        -- (1.2, the extras list's #2) a gun's rounds or Jammed, a garment's holes: a tag after the name (ItemMore.lua);
+        -- a shut stack's row leaves it to its own rows
+        local moreText, moreMark, moreW = nil, nil, 0
+        local mt = (not isStackHead) and ZeD.ItemMore.rowTag(item) or nil
+        if mt then
+            moreText, moreMark = mt.text, mt.mark
+            moreW = tagW(moreText)
+            avail = avail - moreW - T.px(6)
+        end
+        -- (1.2, the extras list's #4) your mark and New (ItemMarks.lua): room kept for them
+        local ims = ZeD.ItemMarks.state(playerObj or getSpecificPlayer(0), item)
+        local imW = ZeD.ItemMarks.rowW(ims)
+        if imW > 0 then avail = avail - imW end
         -- what other mods mark on the game's row (RowMarks.lua): room kept for its pictures
         local marks = ZeD.RowMarks and ZeD.RowMarks.of(item, self, stackInfo and stackInfo.items) or nil
         if marks then avail = avail - ZeD.RowMarks.roomOf(marks) end
@@ -3665,6 +3695,7 @@ local function renderItemList(self)
             nameColor.r, nameColor.g, nameColor.b, nameColor.a or 1, T.fontF2)
         local afterName = nameX + childIndent + chevW + ZeD.TM:MeasureStringX(T.fontF2, displayName) + T.px(6)
         if ZeD.InvTip then ZeD.InvTip.nameEnd(self, item, xOff + afterName) end   -- (the loot card's tail past the name)
+        if imW > 0 then afterName = ZeD.ItemMarks.drawRow(self, ims, xOff + afterName, y, rowH, focusTxt) - xOff end
         if nextTag then
             -- (the accent, as the grid's next-level arrow)
             rowTag(self, xOff + afterName, y, rowH, nextTag, focusTxt, T.accentText or T.accent)
@@ -3673,6 +3704,10 @@ local function renderItemList(self)
         if dotW > 0 then
             drawReadCond(self, rs, xOff + afterName, y, rowH, dotW + math.floor(padX / 2), padX, focusTxt)
             afterName = afterName + dotW + T.px(6)
+        end
+        if moreText then
+            rowTag(self, xOff + afterName, y, rowH, moreText, focusTxt, moreMark)
+            afterName = afterName + moreW + T.px(6)
         end
         if marks then
             afterName = ZeD.RowMarks.draw(self, marks, xOff + afterName, y, rowH, xOff + nameX + nameW, focusTxt) - xOff

@@ -37,6 +37,7 @@ require "ZeD/Tokens"
 require "ZeD/Atoms"
 require "ZeD/ZeD_Panel"
 require "ZeD/SafeMode"
+require "ZeD/ItemMore"
 
 ZeD = ZeD or {}
 ZeD.Belt = ZeD.Belt or {}
@@ -1991,6 +1992,37 @@ end
 -- stands above it.
 local STRIP_INSET = 3
 local SLOT_PIC = 28
+local SLOT_PIC_EDGE = 24   -- (with the edge strip over the condition strip)
+
+-- a radio (a walkie) that is on lights its lamp as a light does (ZeD.ItemMore)
+function B.radioOn(item)
+    local IMo = ZeD.ItemMore
+    return IMo ~= nil and IMo.radioOn(item) or false
+end
+
+-- A gun hanging on the belt: its rounds ("12+1") on a small paper tag at the box's right, over the strip; a jammed
+-- one the jam's mark in the danger color instead (the hover card words it). bottom: the tag's foot.
+function B.drawRounds(p, b, item, bottom)
+    local IMo = ZeD.ItemMore
+    local rounds, jammed = IMo.gun(item)
+    if not rounds then return end
+    local T, tm = ZeD.T, ZeD.TM
+    if jammed then
+        local s = T.px(12)
+        local w = s + T.px(4)
+        local x, y = b.x + b.w - w - T.px(2), bottom - s - T.px(4)
+        p:drawRect(x, y, w, s + T.px(4), 1, col(T.danger))
+        ZeD.Atoms.drawPxIcon(p, "unjam", x + T.px(2), y + T.px(2), s, 1, PAPER)
+        return
+    end
+    local f1 = T.fontF1
+    local th = tm:getFontHeight(f1)
+    local tw = tm:MeasureStringX(f1, rounds) + T.px(4)
+    local x, y = b.x + b.w - tw - T.px(2), bottom - th
+    p:drawRect(x, y, tw, th, 1, col(PAPER))
+    p:drawRectBorder(x, y, tw, th, 1, col(INK))
+    p:drawText(rounds, x + T.px(2), y, INK.r, INK.g, INK.b, 1, f1)
+end
 
 function ZeD_BeltHUD:_drawBox(b, o)
     local T, tm = ZeD.T, ZeD.TM
@@ -2011,11 +2043,17 @@ function ZeD_BeltHUD:_drawBox(b, o)
     elseif o.hover then hoverWash(self, b, round) end
     local stripH = ZeD.Atoms.fillBarCompactH()
     local stripTop = b.h - T.px(STRIP_INSET) - stripH         -- (the slots: where the condition strip begins)
+    -- (1.2, the extras list's #2) a blade's sharpness or a head's condition: a thin strip over the slot's condition
+    -- strip, the picture a little smaller above both; a gun on the belt: its rounds, or its jam (ZeD.ItemMore)
+    local IMo = (not round and o.item and not o.inHand and not o.ownMeter) and ZeD.ItemMore or nil
+    local edgeF, edgeWord, edgeH = nil, nil, 0
+    if IMo then edgeF, edgeWord = IMo.edge(o.item) end
+    if edgeF then edgeH = IMo.edgeH(); stripTop = stripTop - edgeH - p1 end
     -- the item, or the slot's name when empty
     if o.item then
         local tex = call(o.item, "getTex")
         -- (the hands' picture fits inside their condition ring, centred; the slots' sits above their strip)
-        local isz = (round and b.which == "p") and T.px(HAND_PIC) or T.px(SLOT_PIC)
+        local isz = (round and b.which == "p") and T.px(HAND_PIC) or T.px(edgeF and SLOT_PIC_EDGE or SLOT_PIC)
         if tex then
             local iy = round and (b.y + math.floor((b.h - isz) / 2)) or (b.y + math.floor((stripTop - isz) / 2))
             self:drawTextureScaledAspect(tex, b.x + math.floor((b.w - isz) / 2), iy, isz, isz, o.inHand and 0.25 or 1, 1, 1, 1)
@@ -2079,6 +2117,11 @@ function ZeD_BeltHUD:_drawBox(b, o)
             local fc = B.meterColor(T, kind)
             ZeD.Atoms.drawFillBar(self, b.x + ins, b.y + b.h - ins - stripH, b.w - 2 * ins, f, fc == nil, fc, stripH)   -- (ten segments)
         end
+        if edgeF then
+            local ins = T.px(STRIP_INSET)
+            ZeD.Atoms.drawFillBar(self, b.x + ins, b.y + stripTop, b.w - 2 * ins, edgeF, true, nil, edgeH, edgeWord)
+        end
+        if IMo then B.drawRounds(self, b, o.item, b.y + stripTop - p1) end
     end
     -- the key that draws it (another mod's box: its badge in the same place, on the dim tag)
     local keyTxt = o.key
@@ -2669,7 +2712,7 @@ function ZeD_BeltHUD:_prerender()
             end
             -- one item in both hands: the off hand peeks from under the main hand, empty of picture and words
             if b.peek then o.label, o.icon, o.peek = nil, nil, true end
-            o.lit = item and call(item, "canBeActivated") and call(item, "isActivated")
+            o.lit = item and ((call(item, "canBeActivated") and call(item, "isActivated")) or B.radioOn(item))
         elseif b.kind == "extra" then
             -- another mod's box (B.addBox): its item, its own meter or none, its lamp and badge
             local st = self._xs and self._xs[b.id] or {}
@@ -2680,7 +2723,7 @@ function ZeD_BeltHUD:_prerender()
             o.item, o.key, o.label, o.inHand = s.item, s.key, s.short, s.inHand
             o.side = B.sideMark(s.slot and s.slot.slotType)
             o.sideR = o.side ~= nil and SIDE[s.slot.slotType] == "R"
-            o.lit = s.item and not instanceof(s.item, "HandWeapon") and call(s.item, "canBeActivated") and call(s.item, "isActivated")
+            o.lit = s.item and not instanceof(s.item, "HandWeapon") and ((call(s.item, "canBeActivated") and call(s.item, "isActivated")) or B.radioOn(s.item))
         end
         if b.kind ~= "bag" and b.kind ~= "speed" and b.kind ~= "watch" and b.kind ~= "ammo" and b.kind ~= "chat" and b.kind ~= "pvp" and b.kind ~= "notice" then
             -- a drag in progress lights the boxes that take it (and dims the rest)

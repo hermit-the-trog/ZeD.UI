@@ -187,7 +187,7 @@ G.ZED_GROUPS = {
         -- (QA's visual noise audit, Nov 20 2026: Read marks, Next level on skill books and Dim read items are one
         -- three-way row; Keep notes in Messages and its toast one; Hidden facts takes Recipes skills teach. Each such
         -- row works the options under it, G.MERGED below.)
-        { "ammoBox", "onoff" }, { "readMarks", "radio", merge = "readMarks" }, { "dashLamps", "onoff" },
+        { "ammoBox", "onoff" }, { "readMarks", "radio", merge = "readMarks" }, { "newMarks", "onoff" }, { "dashLamps", "onoff" },
         { "moodleNotices", "onoff" }, { "messagesCatch", "radio", merge = "messages" }, { "haloBubble", "onoff" }, { "hintStrip", "radio" }, { "putBack", "onoff" },
         { "sandboxInGame", "onoff", under = "UI_ZeD_Options_UnderSandboxIG" }, { "hiddenFacts", "radio", merge = "hiddenFacts" },
         -- (a row with showIf = another option's id is hidden while that one is off. The audit: hiding is quieter

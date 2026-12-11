@@ -5,7 +5,7 @@
 -- inventory's COND / AMT column, the grid cells' strip and the loot card read one bar per item from here:
 --   "fluid"  a liquid container (a bottle, a pot, a gas can): how full, the fill bar's ten cells in the liquid
 --            blue (T.info); its condition, if it has one, on the item card (the director: "One bar: amount wins")
---   "uses"   something that runs down (a lighter, a battery, thread, glue, propane): what is left, ten cells in a light
+--   "uses"   something that runs down (a lighter, a battery, thread, glue, propane, a walkie's battery): what is left, ten cells in a light
 --            neutral, the text's own tone (the director, Nov 11 2026, after QA saw the accent's teal sit close to the
 --            liquid blue: "A light neutral"), never close to the liquid blue or any accent, and no status colour
 --   "cond"   something that wears: a weapon (any tool, pot or bottle swung), clothing, or anything already below
@@ -49,6 +49,11 @@ function IM.of(item)
             if safe(fc, "isHiddenAmount") then return "hidden", nil end
             return "fluid", clamp((safe(fc, "getAmount") or 0) / cap)
         end
+    end
+    -- a battery radio (a walkie): its power, as a battery's (1.2, the extras list's #2); none in it reads empty
+    if isA(item, "Radio") then
+        local dd = safe(item, "getDeviceData")
+        if dd and safe(dd, "getIsBatteryPowered") then return "uses", safe(dd, "getHasBattery") and clamp(safe(dd, "getPower")) or 0 end
     end
     if isA(item, "DrainableComboItem") then
         local u = safe(item, "getCurrentUsesFloat") or safe(item, "getUsedDelta")
