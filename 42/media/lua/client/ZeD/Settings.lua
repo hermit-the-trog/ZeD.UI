@@ -480,6 +480,15 @@ dimRead:addItem(getText("UI_On"), false)
 ZeD.Settings.dimReadOption = dimRead
 ZeD.Settings.dimReadOn = function() return (dimRead:getValue() or 1) == 2 end
 
+-- ----- NEW ON THINGS NEVER PICKED UP (ItemMarks.lua; 1.2, the extras list's #4) -----
+-- A New tag in the item lists on every kind of thing this character has never carried. Off for a new player; not
+-- one of the presets' additions (the presets leave it as it is): a whole new character's loot would all read New.
+local newMarks = opts:addComboBox("newMarks", ZeD.tr("UI_ZeD_Settings_NewMarks"), ZeD.tr("UI_ZeD_Settings_NewMarksTip"))
+newMarks:addItem(getText("UI_Off"), true)   -- default
+newMarks:addItem(getText("UI_On"), false)
+ZeD.Settings.newMarksOption = newMarks
+ZeD.Settings.newMarksOn = function() return (newMarks:getValue() or 1) == 2 end
+
 -- ----- WHAT VANILLA DOES NOT DO: each thing the vanilla game does not do
 -- is a switch. Each off for a new player (every addition starts off, the
 -- Vanilla preset below); off puts that part back as it was. Read every frame by
@@ -1002,7 +1011,7 @@ do
         solidInUse = "UI_ZeD_Settings_SolidInUse", healthBlink = "UI_ZeD_Settings_HealthBlink", gridTint = "UI_ZeD_Settings_GridTint", focusStyle = "UI_ZeD_Settings_FocusStyle",
         hiddenActions = "UI_ZeD_Settings_HiddenActions",
         messagesCatch = "UI_ZeD_Settings_MsgCatch", messagesToast = "UI_ZeD_Settings_MsgToast", haloBubble = "UI_ZeD_Settings_HaloBubble", hintStrip = "UI_ZeD_Settings_HintStrip",
-        sandboxInGame = "UI_ZeD_Settings_SandboxIG", dimRead = "UI_ZeD_Settings_DimRead",
+        sandboxInGame = "UI_ZeD_Settings_SandboxIG", dimRead = "UI_ZeD_Settings_DimRead", newMarks = "UI_ZeD_Settings_NewMarks",
         ammoBox = "UI_ZeD_Settings_AmmoBox", readMarks = "UI_ZeD_Settings_ReadMarks", readNext = "UI_ZeD_Settings_ReadNext",
         dashLamps = "UI_ZeD_Settings_DashLamps", moodleNotices = "UI_ZeD_Settings_MoodleNotices",
         additionsPreset = "UI_ZeD_Settings_Preset",
