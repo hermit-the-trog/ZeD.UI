@@ -12,6 +12,8 @@
 --   ESC      B4: Escape with a cursor up skips ZeD's Escape takers (the recipe card) and goes on to the game's, which
 --            drops the cursor; with none up the card still takes it
 --   PADB     B11: pad B on the build card's stops closes the card and puts the focus back on its row
+--   COUNT    the use count: none for Build pressed or a build stopped, one for each build done; a paint, plaster or
+--            wallpaper the same
 --   SKILL    B10: the card names the skill short in the game's words; "Unknown" only when the recipe is not known
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/cb_build_fixes_sim.lua
 -- It prints FAIL lines and a last line "cb_build_fixes_sim: N checks, M failed", and exits 1 if any failed.
@@ -260,6 +262,75 @@ if BTF then
     check("PADB: B on build:card:req closes the card", took == true and closed == st and st.selected == nil)
     check("PADB: the focus goes back to its row", landed == "worldTabContent|build:row:Crate", landed)
     check("PADB: no card open: B falls through (the game's B)", els[2].onCancel({}, els[2]) == false)
+end
+
+-- ---------------------------------------------------------------------------
+if BTF then
+    print("-- COUNT: a build counts when it is done")
+    drags[0] = nil
+    ZeD.BuildingTab.dropCursor(0)
+    local md = {}
+    player.getModData = function() return md end
+    local C = {}
+    local inc = cut(CCS, "function CC.incrementCraftCount(", "\nend\n")
+    local cod = cut(CCS, "function CC.countOnDone(", "\nend\n") or ""
+    loadstring("local CC = ...\n" .. inc .. cod)(C)
+    CCstub.incrementCraftCount, CCstub.countOnDone = C.incrementCraftCount, C.countOnDone
+    CCstub.returnCraftInputs = function() end
+    local function count() return (md.ZeD_BuildCounts and md.ZeD_BuildCounts.Crate) or 0 end
+    local q = { queue = {} }
+    ISTimedActionQueue = { getTimedActionQueue = function() return q end }
+    local function action(Type)
+        -- (as the game's: perform comes from the class)
+        local a = setmetatable({}, { __index = { Type = Type, perform = function(self) self.done = true end } })
+        q.queue[#q.queue + 1] = a
+        return a
+    end
+    ISBuildIsoEntity.tryBuild = function(self) action("ISWalkToTimedAction"); self.last = action("ISBuildAction") end
+    local win = { _playerObj = player }
+    ZeD.BuildingTab.startBuild(win, { selected = "Crate" })
+    local c = drags[0]
+    check("COUNT: Build pressed: none", c ~= nil and count() == 0, count())
+    local n = 0
+    for i = 1, 3 do
+        q.queue = {}
+        c:tryBuild(1, 2, 0)
+        if count() ~= n then n = -9 end
+        c.last:perform()
+        n = n + 1
+        check("COUNT: build " .. i .. " done: " .. i, c.last.done and count() == i, count())
+    end
+    q.queue = {}
+    c:tryBuild(1, 2, 0)
+    q.queue = {}   -- (stopped: never performed)
+    check("COUNT: one stopped counts none", count() == 3, count())
+    -- paint, plaster, wallpaper: their own cursors
+    drags[0] = nil
+    ZeD.BuildingTab.dropCursor(0)
+    local newLogic = BuildLogic.new
+    BuildLogic = { new = function(...)
+        local l = newLogic(...)
+        l.getSelectedBuildObject = function() return nil end
+        l.getWallCoveringParams = function() return { actionType = { toString = function() return "plaster" end } } end
+        return l
+    end }
+    WallCoveringType = { WALLPAPER = "Wallpaper" }
+    ISPaintCursor = { new = function() return setmetatable({}, { __index = { create = function(self, x)
+        action("ISInventoryTransferAction")
+        self.at, self.last = x, action("ISPlasterAction")
+    end } }) end }
+    q.queue = {}
+    ZeD.BuildingTab.startBuild(win, { selected = "Crate" })
+    c = drags[0]
+    check("COUNT: plaster pressed: none", c ~= nil and count() == 3, count())
+    if c then
+        c:create(7, 2, 0, false, "s")
+        check("COUNT: plaster under way: none", c.at == 7 and count() == 3, count())
+        c.last:perform()
+        check("COUNT: plaster done: one", c.last.done and count() == 4, count())
+    end
+    drags[0] = nil
+    BuildLogic = { new = newLogic }
 end
 
 -- ---------------------------------------------------------------------------

@@ -4646,7 +4646,6 @@ function ZeD_WorldWindow.toggle(playerNum)
                 win._craftState.scroll:setScrollPos(0)
             end
         end
-        win._craftCache = nil
     end
     drawer:addChild(craftSearch)
     win._craftSearch = craftSearch
@@ -4665,7 +4664,6 @@ function ZeD_WorldWindow.toggle(playerNum)
                 win._buildState.scroll:setScrollPos(0)
             end
         end
-        win._buildCache = nil
     end
     drawer:addChild(buildSearch)
     win._buildSearch = buildSearch

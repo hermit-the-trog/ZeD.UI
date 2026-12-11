@@ -525,9 +525,9 @@ function ZeD.CraftingTab.startCraft(win, state)
     CC.trackCraftActions(win, queued, recipeName)   -- (and the card's progress band names it: the director's call 2, Nov 25 2026)
 
     -- Reset state
+    -- (the rows stay: dropped, they forgot the game's answers and Show: Ready emptied)
     state.qty = 1
     state.filterDirty = true
-    win._craftCache = nil
     win["_craftContainerAt"] = nil  -- force container rescan
     win["_craftTypeCache"] = nil      -- invalidate type cache
 end

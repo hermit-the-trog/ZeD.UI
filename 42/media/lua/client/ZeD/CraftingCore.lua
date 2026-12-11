@@ -313,11 +313,15 @@ function CC.craftBusy(win, playerObj)
     return busy
 end
 
---- Counts a craft in the use counts (Freq, Most used) when it starts, not at the press: a batch of
---- three counts three, a craft the game refuses at its start counts none. (C19)
-local function countOnStart(target, action)
-    if target and target.player and target.name then
-        CC.incrementCraftCount(target.player, target.name, target.key or "ZeD_CraftCounts")
+--- Counts a craft or build in the use counts (Freq, Most used) when its action is done: a batch of three
+--- counts three, one refused at its start or cancelled counts none. (C19)
+function CC.countOnDone(action, player, name, key)
+    if not (action and player and name) or action._zedCounts then return end
+    action._zedCounts = true
+    local perform = action.perform
+    action.perform = function(self)
+        perform(self)
+        CC.incrementCraftCount(player, name, key or "ZeD_CraftCounts")
     end
 end
 
@@ -342,13 +346,11 @@ function CC.checkedCraftStart(self)
     return ISHandcraftAction.start(self)
 end
 
---- Readies a craft action ZeD queues: its use count goes up when it starts (countKey: the tab's
+--- Readies a craft action ZeD queues: its use count goes up when it is done (countKey: the tab's
 --- key), and one built without chosen inputs asks the start check at its start.
 function CC.prepCraftAction(action, playerObj, recipeName, countKey)
     if not action then return end
-    if action.setOnStart then
-        action:setOnStart(countOnStart, { player = playerObj, name = recipeName, key = countKey })
-    end
+    CC.countOnDone(action, playerObj, recipeName, countKey)
     if not action.manualInputs then action.start = CC.checkedCraftStart end
 end
 
@@ -587,8 +589,9 @@ end
 -- (Punch 311, Dec 10 2026, REDDLINE's 1 fps in Crafting.) Handed the whole list, setRecipes asks about every
 -- recipe inside one frame; with many mods' recipes and a full floor that took longer than LOGIC_EVERY_MS, so
 -- every frame did it again. And one recipe the game fails on lost every answer. So the logic is handed no
--- recipes (that only forgets the old answers) and getCachedRecipeInfo works out each recipe as it is asked:
--- LOGIC_FRAME_MS of them a frame, the next scan counted from the end of this one.
+-- recipes and getCachedRecipeInfo works out each recipe as it is asked: LOGIC_FRAME_MS of them a frame, the
+-- next scan counted from the end of this one. To ask afresh a new logic is made: the game's HandcraftLogic
+-- repeats an answer it gave for good (its rebuild clears a map of its own, not the one the answers are in).
 function CC.logicScan(data, win, prefix, makeLogic, always, findSurface)
     local recipes = data and data.recipes
     if not recipes or #recipes == 0 or not makeLogic then return false end
@@ -608,17 +611,7 @@ function CC.logicScan(data, win, prefix, makeLogic, always, findSurface)
         if win[atKey] and now - win[atKey] < (win[gapKey] or LOGIC_EVERY_MS) then return false end
         win[atKey] = now
         at = 1
-        if not logic then
-            local ok, l = pcall(makeLogic)
-            if not ok or not l then
-                for _, rd in ipairs(recipes) do rd.fromLogic = nil end   -- (as below: no answer, none held)
-                return false
-            end
-            logic = l
-            win[lKey], win[dKey], win[sKey] = logic, nil, nil
-            win[badKey] = {}
-            win["_" .. prefix .. "LogicSurface"] = nil   -- (a new logic holds no surface yet) (QA B6-14)
-        end
+        if not logic then win[badKey] = {} end
         local ok = pcall(function()
             -- the containers as they are now (and the quick scan's cache and the Craft button's start check
             -- follow them), then, where something changed, the old answers dropped
@@ -635,25 +628,18 @@ function CC.logicScan(data, win, prefix, makeLogic, always, findSurface)
             local okS, sig, sq = false, nil, nil
             if not always then okS, sig, sq = pcall(logicSig, win._playerObj, containers) end
             if not okS then sig = nil end
-            -- the craft surface, looked up once for the whole scan; a different one (or none now) is handed
-            -- to the logic and forces the full set below, as vanilla re-checks on a new surface (QA B6-14)
-            local surfChanged = false
-            if findSurface then
-                local surfKey = "_" .. prefix .. "LogicSurface"
-                local surf = findSurface()
-                local held = win[surfKey]   -- (nil: a new logic, which holds none)
-                if surf ~= held then
-                    logic:setIsoObject(surf)
-                    win[surfKey] = surf
-                    surfChanged = true
-                end
-            end
+            -- the craft surface, looked up once for the whole scan; a different one (or none now) asks afresh
+            -- below, as vanilla re-checks on a new surface (QA B6-14)
+            local surfKey = "_" .. prefix .. "LogicSurface"
+            local surf = nil
+            if findSurface then surf = findSurface() end
             local fKey, qKey, ckKey = "_" .. prefix .. "LogicFullAt", "_" .. prefix .. "LogicSq", "_" .. prefix .. "LogicConts"
-            if always or surfChanged or sig == nil or win[sKey] ~= sig or win[qKey] ~= sq or not sameContainers(win[ckKey], containers)
+            if not logic or always or surf ~= win[surfKey] or sig == nil or win[sKey] ~= sig or win[qKey] ~= sq or not sameContainers(win[ckKey], containers)
                or not win[fKey] or now - win[fKey] >= LOGIC_FULL_MS then
+                logic = makeLogic()
+                if surf then logic:setIsoObject(surf) end
                 logic:setContainers(containers)
-                CC._noRecipes = CC._noRecipes or ArrayList.new()
-                logic:setRecipes(CC._noRecipes)   -- (the old answers forgotten; each recipe's is worked out as it is asked below)
+                win[lKey], win[surfKey] = logic, surf
                 win[sKey], win[qKey], win[ckKey], win[fKey] = sig, sq, containers, now
             end
         end)
@@ -695,8 +681,9 @@ function CC.logicScan(data, win, prefix, makeLogic, always, findSurface)
                 else st = "missing" end
                 -- (a recipe not learned or short of skill stays locked whatever the materials say)
                 if (rd.learned == false or rd.hasSkill == false) then st = "locked" end
-                rd.fromLogic = true
-                if st ~= rd.status then rd.status = st; win[chKey] = true end
+                -- (its first answer marks the list too: the quick scan sets a status without re-filtering)
+                if st ~= rd.status or (st ~= "locked" and not rd.fromLogic) then win[chKey] = true end
+                rd.status, rd.fromLogic = st, true
             end
         end
         t = getTimestampMs()
@@ -984,6 +971,7 @@ function CC.incrementCraftCount(player, recipeName, countKey)
     local md = player:getModData()
     if not md[countKey] then md[countKey] = {} end
     md[countKey][recipeName] = (md[countKey][recipeName] or 0) + 1
+    CC._countGen = (CC._countGen or 0) + 1   -- (the lists draw it again: CC.render)
 end
 
 function CC.getCraftCount(player, recipeName, countKey)
@@ -3484,7 +3472,7 @@ function CC.startPickedCraft(win, state)
     state.filterDirty = true
     -- (the Craft tab's caches, as its startCraft clears them: 90 = CONTAINER_INTERVAL,
     -- so the next frame gathers the containers again)
-    win._craftCache = nil
+    -- (the rows stay: dropped, they forgot the game's answers and Show: Ready emptied)
     win["_craftContainerAt"] = nil
     win["_craftTypeCache"] = nil
     return true
@@ -4278,6 +4266,11 @@ function CC.render(panel, win, x, y, w, h, state, config, data)
     -- list's top (last frame's zone, still holding the old position) and renderRecipeList scrolls to restore it.
     -- Skipped when something else moved the scroll since the last draw (a wheel turn, a filter pick resetting it).
     state._holdRow = nil
+    -- (one more made: its count, and its place among the most used)
+    if state._countGen ~= CC._countGen then
+        state._countGen = CC._countGen
+        state.filterDirty = true
+    end
     if state.filterDirty and state.selected and lastZones and state._listGeo and state.scroll
        and state._scrollSeen == state.scroll.scrollPos then
         for _, z in ipairs(lastZones) do
