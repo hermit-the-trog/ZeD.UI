@@ -349,15 +349,18 @@ R._heard = R._heard or {}      -- key -> { lines, ms, mode }
 R._clock = R._clock or {}      -- key -> { ms, t (running since), media, lines (heard since play) }
 R._zap = R._zap or {}          -- key -> { ch, t } the channel last seen and when it changed
 
-local function isStatic(line)
-    local ok, v = pcall(function() return ZomboidRadio.isStaticSound(line) end)
-    return ok and v == true
+-- a line's chat markup off, the game's static kept: where a broadcast breaks up it writes <bzzt>, <fzzt>, <wzzt> or
+-- <szzt> in place of the lost words (ZomboidRadio.staticSounds), which the markup rule takes for a tag
+local function cleanLine(line)
+    local B = ZeD.Bubbles
+    if not (B and B.clean) then return line end
+    local s = B.clean((line:gsub("<(%azzt)>", "\1%1\2")))
+    return (s:gsub("\1(%azzt)\2", "<%1>"))
 end
 function R.onDeviceText(_guid, _codes, _x, _y, _z, line, dev)
-    if not dev or type(line) ~= "string" or line == "" or isStatic(line) then return end
+    if not dev or type(line) ~= "string" or line == "" then return end
     local key = O.keyOf(dev)
-    local B = ZeD.Bubbles
-    local s = (B and B.clean) and B.clean(line) or line
+    local s = cleanLine(line)
     if s == "" then return end
     local h = R._heard[key]
     if not h then h = { lines = {} }; R._heard[key] = h end

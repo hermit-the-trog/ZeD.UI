@@ -41,5 +41,38 @@ check("the battery goes to the radio the tab shows, not the TV on its square", q
 queued = {}
 R.queueMedia({}, radio, false, { disc = true })
 check("the media action too", queued[1] and queued[1].deviceData == RADIO_DD)
+
+-- Scrambled broadcasts (Dec 10 2026): the game writes <bzzt>, <fzzt>, <wzzt> or <szzt> where words are lost, and the
+-- screen took them off as chat markup, so a line read as a broken sentence. The real markup rule (ZeD_Bubbles.lua)
+-- and the real listener (RtvFace.lua) are cut out and run.
+local fb = assert(io.open(ROOT .. "42/media/lua/client/ZeD/ZeD_Bubbles.lua", "rb"))
+local bub = fb:read("*a"):gsub("\r\n", "\n"); fb:close()
+local ba = bub:find("function B.clean(s)", 1, true)
+local be = ba and select(2, bub:find("\nend\n", ba, true))
+local la = src:find("R._heard = R._heard or {}", 1, true)
+local lb = src:find("if Events and Events.OnDeviceText", 1, true)
+check("the markup rule and the listener are found", ba ~= nil and be ~= nil and la ~= nil and lb ~= nil)
+if ba and be and la and lb then
+    local B = {}
+    assert(loadstring("local B = ...\n" .. bub:sub(ba, be)))(B)
+    ZeD = { Bubbles = B }
+    local STATIC = { ["<bzzt>"] = true, ["<fzzt>"] = true, ["<wzzt>"] = true, ["<szzt>"] = true }
+    ZomboidRadio = { isStaticSound = function(l) return STATIC[l] == true end }
+    local Rt = { LINES = 8 }
+    assert(loadstring("local R = ...\nlocal O = { keyOf = function(d) return d.key end }\nlocal function now() return 1 end\n"
+        .. src:sub(la, lb - 1)))(Rt)
+    local function shown(line)
+        Rt._heard = {}
+        Rt.onDeviceText(nil, nil, 0, 0, 0, line, { key = "tv" })
+        local h = Rt._heard.tv
+        return h and h.lines[1]
+    end
+    check("the static stays in a broken line", shown("<fzzt> Ohio. ") == "<fzzt> Ohio.", shown("<fzzt> Ohio. "))
+    check("and inside one", shown("fine art dining <szzt> the <bzzt> while handgun <wzzt> ")
+        == "fine art dining <szzt> the <bzzt> while handgun <wzzt>", shown("fine art dining <szzt> the <bzzt> while handgun <wzzt> "))
+    check("a line lost whole shows its static, as over the set", shown("<bzzt>") == "<bzzt>", shown("<bzzt>"))
+    check("chat markup still comes off", shown("<RGB:1,0,0>Hi [img=music] there") == "Hi there", shown("<RGB:1,0,0>Hi [img=music] there"))
+    check("a line of markup alone is no line", shown("[img=music]") == nil, shown("[img=music]"))
+end
 print("rtv_battery_sim: " .. checks .. " checks, " .. failed .. " failed")
 os.exit(failed > 0 and 1 or 0)
