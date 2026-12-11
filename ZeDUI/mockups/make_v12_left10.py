@@ -305,7 +305,27 @@ def bbg_mockup():
     caption(d, 12, 270, "A carried BBG pack lists nothing, takes nothing.")
     im.save(os.path.join(OUT, "v12_bbg_pack_locked.png"))
 
+def creation_controls_mockup():
+    im, d = window(520, 330, "New character: looks")
+    TEXT, DIM = (214, 214, 206), (140, 140, 134)
+    y = 40
+    d.text((12, y), "Body", font=SANS(15), fill=TEXT_HEAD); y += 30
+    d.text((24, y + 3), "Skin color", font=SANS(14), fill=TEXT)
+    for i, c in enumerate(((236, 200, 170), (210, 160, 120), (170, 120, 80), (120, 80, 50), (80, 52, 34))):
+        d.rectangle([220 + i * 26, y + 2, 240 + i * 26, y + 22], fill=c, outline=(0, 0, 0))
+    y += 32
+    # a mod's own buttons from the game's screen, one row each, its label on the first
+    for i, t in enumerate(("S", "M", "L")):
+        if i == 0: d.text((24, y + 3), "Bust", font=SANS(14), fill=TEXT)
+        keycap(d, 220, y, 44, 24, t, SANS(13)); y += 32
+    d.text((12, y + 6), "Hair", font=SANS(15), fill=TEXT_HEAD); y += 36
+    d.text((24, y + 3), "Hair style", font=SANS(14), fill=TEXT)
+    d.rectangle([220, y, 400, y + 24], fill=SURF2, outline=BORDER_S); d.text((228, y + 3), "Bob", font=SANS(14), fill=TEXT)
+    caption(d, 12, 300, "A mod's own buttons on the game's screen, as rows in ZeD's.")
+    im.save(os.path.join(OUT, "v12_creation_mod_controls.png"))
+
 if __name__ == "__main__":
+    creation_controls_mockup()
     bbg_mockup()
     mech_picture_mockup()
     rfm_mockup()

@@ -27,6 +27,7 @@ require "ZeD/ZeD_MainMenuSaves"
 require "ZeD/ZeD_MainMenuOptions"
 require "OptionScreens/CharacterCreationMain"
 require "ZeD/ZeD_GameCall"
+require "ZeD/ZeD_MainMenuModLooks"
 
 local MM = ZeD.MainMenu
 local U  = MM.U
@@ -228,6 +229,7 @@ function ZeD_MMLooks:rowsNow()
     local spn = ZeD.ModSupport and ZeD.ModSupport.SPNCC
     if male or (spn and spn.bodyHairForAll) then rows[#rows + 1] = { kind = "tick", label = label("UI_ChestHair"), control = v.chestHairTickBox } end
     if spn then spn.looksRows(v, rows, head) end
+    local bodyEnd = #rows   -- (other mods' own controls go here, ZeD_MainMenuModLooks.lua)
     head(label("UI_characreation_hair"))
     rows[#rows + 1] = { kind = "combo", label = label("UI_characreation_hairtype"), control = v.hairTypeCombo }
     local hc = hairColors()
@@ -261,6 +263,7 @@ function ZeD_MMLooks:rowsNow()
         rows[#rows + 1] = { kind = "cloth", label = s.text, loc = s.loc, control = s.combo,
             tint = v.clothingColorBtn and v.clothingColorBtn[s.loc], tex = v.clothingTextureCombo and v.clothingTextureCombo[s.loc] }
     end
+    if ZeD.ModLooks then ZeD.ModLooks.insert(v, rows, bodyEnd) end
     return rows
 end
 
