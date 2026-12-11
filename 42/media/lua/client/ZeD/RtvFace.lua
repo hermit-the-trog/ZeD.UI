@@ -426,7 +426,7 @@ function R.read(dev)
     st.max = _get(dd, "getMaxChannelRange", 108000)
     st.presets = O.presetList(dd)
     for i, p in ipairs(st.presets) do if p.freq == st.channel then st.presetIdx = i; break end end
-    st.name = O.chanName(st.channel)
+    st.name = (ZeD.RadioExtras and ZeD.RadioExtras.name(dev, dd)) or O.chanName(st.channel)
     -- on air: the game's flag is true only at the moment a line arrives, so a station also counts while it has shown a
     -- line in the last HEARD_MS (without this, 98.0 NNR read "no signal" between its lines)
     st.signal = _get(dd, "isReceivingSignal", false)

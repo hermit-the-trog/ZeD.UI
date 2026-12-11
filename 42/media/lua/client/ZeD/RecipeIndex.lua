@@ -134,6 +134,8 @@ function RI.forget() _memo = setmetatable({}, { __mode = "k" }) end
 
 -- false when the game would not list the recipe for the character (see the head of the file)
 local function visibleNow(player, rec)
+    -- (a mod takes it out of the game's crafting list: ZeD_CraftExtras.lua)
+    if rec.kind == "craft" and ZeD.CraftExtras and ZeD.CraftExtras.hidden(rec.recipe) then return false end
     if rec.needLearn and not RI.seeUnknown() then
         local known = false
         pcall(function() known = player:isRecipeActuallyKnown(rec.recipe) == true end)
