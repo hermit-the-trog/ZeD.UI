@@ -17,7 +17,8 @@
 --   left   vanilla's own 3D figure, moved into the window: turn it with the
 --          arrows (or drag it, or LB / RB), Idle / Walk / Run under it
 --   right  NAME (forename, surname, sex), BODY (skin as swatches, chest hair),
---          HAIR (style, colour as swatches, stubble), BEARD, VOICE (type, pitch,
+--          HAIR (style with its pictures, colour as swatches and a More well for
+--          any colour, stubble), BEARD (with its pictures), VOICE (type, pitch,
 --          a preview), CLOTHING (each slot: its item, its tint, its fabric type)
 --   band   Back | Outfits..., Random | Play
 -- ============================================================================
@@ -28,6 +29,7 @@ require "ZeD/ZeD_MainMenuOptions"
 require "OptionScreens/CharacterCreationMain"
 require "ZeD/ZeD_GameCall"
 require "ZeD/ZeD_MainMenuModLooks"
+require "ZeD/ZeD_HairBeard"
 
 local MM = ZeD.MainMenu
 local U  = MM.U
@@ -38,6 +40,10 @@ local FIGURE_SHARE = 0.34
 local SW, SW_GAP = 22, 6          -- a colour swatch and the gap between swatches
 local TEX_W, TINT_W = 96, 28      -- a clothing row's fabric list box and tint swatch
 local ROW_H = 32
+-- 1.2, suggestion 15: a hair or beard picture's frame, the gap between, the most in a line (odd: the one in use in
+-- the middle), the figures kept, new looks set a frame (each builds a model), frames between reads of the shared look
+local PIC_W, PIC_H, PIC_GAP, PIC_MAX = 60, 68, 6, 9
+local PIC_POOL, PIC_DRESS, PIC_BASE_EVERY = PIC_MAX * 2, 6, 15
 
 local function ms() return MainScreen and MainScreen.instance end
 local function looks() local m = ms(); return m and m.charCreationMain end
@@ -88,6 +94,25 @@ local function clothCols(r)
     if r.tint and r.tint:isVisible() then cols[#cols + 1] = "tint" end
     if r.tex and r.tex:isVisible() and #(r.tex.options or {}) > 1 then cols[#cols + 1] = "tex" end
     return cols
+end
+
+-- a swatch row's cells: its colors, and the More well after them
+local function cellCount(r) return #r.colors + (r.more and 1 or 0) end
+
+-- the More well's place in the grid (column, line): beside the last swatch when the row has room, else a line under
+local function moreCell(r, per, cw)
+    local T = ZeD.T
+    local n = #r.colors
+    if n == 0 then return 0, 0 end
+    local col, line = (n - 1) % per + 1, math.floor((n - 1) / per)
+    if (col + 1) * (T.px(SW) + T.px(SW_GAP)) - T.px(SW_GAP) > cw then col, line = 0, line + 1 end
+    return col, line
+end
+
+-- what a hair or beard picture line adds under its row: the frames, their names, a gap
+local function picsH()
+    local T = ZeD.T
+    return T.px(PIC_H) + T.px(4) + MM.fontH(T.fontF1) + T.px(8)
 end
 
 -- ============================================================================
@@ -177,6 +202,18 @@ function ZeD_MMLooks:onShow()
     local model = v.avatarPanel and v.avatarPanel.avatarPanel
     if model and model.parent ~= self then self:addChild(model) end
     self._model = model
+    -- the hair and beard pictures' figures, made once (a child added while the window draws would upset it)
+    -- (ZeD's own Looks window only: This Is Your Life's record, TIYL_Looks.lua, draws its rows its own way)
+    local AVM = ZeD.HairBeard and ZeD.HairBeard.AVM
+    if AVM and self.kind == "looks" and not self._picPool then
+        self._picPool, self._picAv = {}, {}
+        for i = 1, PIC_POOL do
+            local m = AVM.make()
+            self:addChild(m)
+            self._picPool[i] = m
+        end
+    end
+    self._picBase = nil
 end
 
 -- NG62 (Nov 27 2026): vanilla's 3D figure goes back into vanilla's avatar panel, under its turn buttons and pose
@@ -217,6 +254,7 @@ function ZeD_MMLooks:rowsNow()
     local rows = {}
     if not v or not d then return rows end
     local male = not d:isFemale()
+    local pics = self._picPool ~= nil   -- (the hair and beard pictures: ZeD's own Looks window)
     local function head(t) rows[#rows + 1] = { kind = "header", text = t } end
     head(getText("IGUI_Name"))
     rows[#rows + 1] = { kind = "name", label = label("UI_characreation_forename"), entry = self.fore, key = "fore" }
@@ -231,16 +269,20 @@ function ZeD_MMLooks:rowsNow()
     if spn then spn.looksRows(v, rows, head) end
     local bodyEnd = #rows   -- (other mods' own controls go here, ZeD_MainMenuModLooks.lua)
     head(label("UI_characreation_hair"))
-    rows[#rows + 1] = { kind = "combo", label = label("UI_characreation_hairtype"), control = v.hairTypeCombo }
+    rows[#rows + 1] = { kind = "combo", label = label("UI_characreation_hairtype"), control = v.hairTypeCombo, pics = pics and "hair" or nil }
     local hc = hairColors()
     local cur = d:getHumanVisual():getHairColor()
+    local curCol = cur and { r = cur:getRedFloat(), g = cur:getGreenFloat(), b = cur:getBlueFloat() } or nil
+    -- (1.2, suggestion 15: after the game's colors a More well opens ZeD's palette; a color off the list is that well's)
+    local hi = curCol and nearest(hc, curCol.r, curCol.g, curCol.b) or nil
     rows[#rows + 1] = { kind = "swatch", label = label("UI_characreation_color"), colors = hc, key = "hair",
-        cur = cur and nearest(hc, cur:getRedFloat(), cur:getGreenFloat(), cur:getBlueFloat()) or nil,
+        cur = hi or (curCol and #hc + 1) or nil, more = curCol or { r = 0, g = 0, b = 0 },
+        onMore = function(c) v:onHairColorPicked(c, true) end,
         pick = function(i) v:onHairColorPicked(hc[i], true) end }
     rows[#rows + 1] = { kind = "tick", label = label("UI_Stubble"), control = v.hairStubbleTickBox }
     if male then
         head(label("UI_characreation_beard"))
-        rows[#rows + 1] = { kind = "combo", label = label("UI_characreation_beardtype"), control = v.beardTypeCombo }
+        rows[#rows + 1] = { kind = "combo", label = label("UI_characreation_beardtype"), control = v.beardTypeCombo, pics = pics and "beard" or nil }
         rows[#rows + 1] = { kind = "tick", label = label("UI_Stubble"), control = v.beardStubbleTickBox }
     end
     head(label("UI_characreation_voice"))
@@ -281,8 +323,13 @@ function ZeD_MMLooks:rowHeight(r, cw)
         per = math.min(per, 10)
         local lines = math.max(1, math.ceil(#r.colors / per))
         r._per = per   -- (Nov 15 2026, punch list 239: the D-pad's Up and Down step a line of this many)
+        if r.more then
+            local _, line = moreCell(r, per, cw)
+            lines = math.max(lines, line + 1)
+        end
         return math.max(T.px(ROW_H), lines * (T.px(SW) + T.px(SW_GAP)) + T.px(10))
     end
+    if r.pics then return T.px(ROW_H) + picsH() end
     -- (names over the controls, labelAbove: a clothing row's fabric box takes a line of its own under the item's)
     if r.kind == "cloth" and self.labelAbove then
         local tex = false
@@ -307,6 +354,11 @@ end
 
 function ZeD_MMLooks:drawControl(r, cx, ry, cw, rh, rowId, clip)
     local T = ZeD.T
+    if r.pics then
+        ZeD_MMOptions.drawControl(self, r, cx, ry, cw, T.px(ROW_H), rowId, clip)
+        self:drawPics(r, cx, ry + T.px(ROW_H), cw, rowId, clip)
+        return
+    end
     local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
     local midY = ry + math.floor(rh / 2)
     local inView = ry >= clip.y and ry + rh <= clip.y + clip.h
@@ -327,25 +379,42 @@ function ZeD_MMLooks:drawControl(r, cx, ry, cw, rh, rowId, clip)
         local y0 = ry + T.px(6)
         -- (Nov 15 2026, punch list 239: the controller's cursor in this grid, when the row has the focus)
         local at = (MM.gamepad() and self:focusedRow() == r) and self:swatchAt(r) or nil
-        for i, c in ipairs(r.colors) do
+        local n = #r.colors
+        for i = 1, cellCount(r) do
+            local c = r.colors[i]
             local col, line = (i - 1) % per, math.floor((i - 1) / per)
+            if i > n then col, line = moreCell(r, per, cw) end
             local x = cx + col * (s + g)
             local y = y0 + line * (s + g)
             local id = rowId .. ":sw" .. i
             -- colour wells, as System 7 has them in the Color control panel: the chosen one in a 2u frame,
             -- the one under the pointer (or the controller's cursor) in a 1u frame; the cursor on the chosen one
             -- in a 1u frame outside its 2u one
-            self:drawRect(x, y, s, s, 1, c.r, c.g, c.b)
-            ZeD.Atoms.frame(self, x, y, s, s, bs)
             local th = T.textHead
+            if c then
+                self:drawRect(x, y, s, s, 1, c.r, c.g, c.b)
+            elseif i == r.cur then
+                local m = r.more   -- (the More well: the color in use when it is off the list, else three dots)
+                self:drawRect(x, y, s, s, 1, m.r, m.g, m.b)
+            else
+                local s3 = T.surf3
+                self:drawRect(x, y, s, s, 1, s3.r, s3.g, s3.b)
+                local dot = math.max(1, T.px(2))
+                for k = -1, 1 do
+                    self:drawRect(x + math.floor(s / 2) + k * T.px(4) - math.floor(dot / 2), y + math.floor((s - dot) / 2), dot, dot, 1, th.r, th.g, th.b)
+                end
+            end
+            if not c then r._moreAt = { x = ax + x, y = ay + y, w = s, h = s } end
+            ZeD.Atoms.frame(self, x, y, s, s, bs)
             if i == r.cur then
                 ZeD.Atoms.frame(self, x - T.px(3), y - T.px(3), s + 2 * T.px(3), s + 2 * T.px(3), th, 1, T.px(2))
                 if i == at then ZeD.Atoms.frame(self, x - T.px(5), y - T.px(5), s + 2 * T.px(5), s + 2 * T.px(5), th) end
             elseif i == at or MM.ctx.hot == self.kind .. ":" .. id then ZeD.Atoms.frame(self, x - T.px(2), y - T.px(2), s + 2 * T.px(2), s + 2 * T.px(2), th) end
             local top, bot = math.max(y, clip.y), math.min(y + s, clip.y + clip.h)
             if bot > top then
+                local at2 = { x = ax + x, y = ay + y, w = s, h = s }
                 self._hits[#self._hits + 1] = { id = self.kind .. ":" .. id, x = ax + x, y = ay + top, w = s, h = bot - top, sound = true,
-                    fn = function() r.pick(i); MM.clickSound() end }
+                    fn = function() if c then r.pick(i); MM.clickSound() else self:openMore(r, at2) end end }
             end
         end
         return
@@ -421,6 +490,150 @@ function ZeD_MMLooks:pickColor(col)
     self._palette = nil
     if p and p.row and p.row.onColor then p.row.onColor(col) end
     MM.clickSound()
+end
+
+-- the More well: ZeD's palette (the clothing tints' 84), its pick the hair's color (and the beard's, as the game does)
+function ZeD_MMLooks:openMore(r, anchor)
+    self:openPalette({ control = { backgroundColor = r.more }, onColor = r.onMore }, anchor)
+end
+
+-- HAIR AND BEARD PICTURES (1.2, suggestion 15) ----------------------------------------------
+-- Under the hair and beard style boxes, a line of pictures: the character as now, wearing each style, the one in
+-- use in the middle (a 2u frame), the pointer's in a 1u frame; a click puts that style on through the box's own
+-- handler, the wheel over the line steps the styles. The figures are the game's own 3D figures (ZeD_HairBeard's),
+-- each a copy of a stand-in SurvivorDesc (the character's is never touched), laid over the frames as window
+-- children; a frame cut by the list's edge shows its part (the figure's camera does the cut). They hide while a
+-- drop list is open and where the palette covers them. A controller has the box: left and right step the style
+-- and the pictures follow.
+function ZeD_MMLooks:pickStyle(c, i)
+    if c.selected == i then return end
+    c.selected = i
+    if c.onChange then c.onChange(c.target, c, c.onChangeArgs and c.onChangeArgs[1], c.onChangeArgs and c.onChangeArgs[2]) end
+    MM.clickSound()
+end
+
+function ZeD_MMLooks:drawPics(r, cx, y, cw, rowId, clip)
+    local T = ZeD.T
+    local c = r.control
+    local n = #(c.options or {})
+    if n == 0 or not self._picWants then return end
+    local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
+    -- (the line starts under the row's name and runs to the control's right edge, as the mockup has it)
+    local l = self._list
+    local lx = l and (l.x + T.px(26)) or cx
+    if lx < cx then cw, cx = cw + (cx - lx), lx end
+    local fw, fh, g = T.px(PIC_W), T.px(PIC_H), T.px(PIC_GAP)
+    local per = math.min(PIC_MAX, n, math.max(1, math.floor((cw + g) / (fw + g))))
+    if per < n and per % 2 == 0 then per = per - 1 end
+    local sel = math.max(1, math.min(n, c.selected or 1))
+    local first = math.max(1, math.min(sel - math.floor(per / 2), n - per + 1))
+    local y0 = y + T.px(2)
+    local f1, th, bs, s3, dim = T.fontF1, T.textHead, T.borderS, T.surf3, T.textDim
+    local beard = r.pics == "beard"
+    local minH = (ZeD.HairBeard.AVM.minH or 6)
+    for k = 0, per - 1 do
+        local i = first + k
+        local x = cx + k * (fw + g)
+        local id = rowId .. ":pic" .. i
+        self:drawRect(x, y0, fw, fh, 1, s3.r, s3.g, s3.b)
+        ZeD.Atoms.frame(self, x, y0, fw, fh, bs)
+        if i == sel then
+            ZeD.Atoms.frame(self, x - T.px(3), y0 - T.px(3), fw + 2 * T.px(3), fh + 2 * T.px(3), th, 1, T.px(2))
+        elseif MM.ctx.hot == self.kind .. ":" .. id and not MM.gamepad() then
+            ZeD.Atoms.frame(self, x - T.px(2), y0 - T.px(2), fw + 2 * T.px(2), fh + 2 * T.px(2), th)
+        end
+        local name = ZeD.Atoms.truncateText(comboText(c, i), f1, fw)
+        local tc = (i == sel) and th or dim
+        self:drawText(name, x + math.floor((fw - MM.textW(f1, name)) / 2), y0 + fh + T.px(4), tc.r, tc.g, tc.b, tc.a or 1, f1)
+        -- the figure inside the frame's border, cut where the list's edge cuts the frame
+        local fy, fhh = y0 + 1, fh - 2
+        local ct = math.max(0, clip.y - fy)
+        local cb = math.max(0, fy + fhh - (clip.y + clip.h))
+        if fhh - ct - cb >= minH then
+            self._picWants[#self._picWants + 1] = { x = x + 1, y = fy, w = fw - 2, h = fhh, ct = ct, cb = cb, close = beard or nil,
+                style = tostring(c:getOptionData(i) or ""), beard = beard }
+        end
+        local top, bot = math.max(y0, clip.y), math.min(y0 + fh, clip.y + clip.h)
+        if bot > top then
+            self._hits[#self._hits + 1] = { id = self.kind .. ":" .. id, x = ax + x, y = ay + top, w = fw, h = bot - top, sound = true,
+                fn = function() self:pickStyle(c, i) end }
+        end
+    end
+    self._picStrips[#self._picStrips + 1] = { x = ax + cx, y = ay + y0, w = per * (fw + g), h = fh, c = c }
+end
+
+-- after the rows: each wanted picture gets a figure (one already wearing its look keeps it), the rest hide
+function ZeD_MMLooks:placePics()
+    local pool = self._picPool
+    if not pool then return end
+    local AVM = ZeD.HairBeard.AVM
+    local d = desc()
+    local wants = self._picWants
+    if MM.ctx.open or not d then wants = {} end
+    local pal = self._palette and self._paletteRect
+    local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
+    for _, m in ipairs(pool) do m._use = nil end
+    local need = {}
+    if #wants > 0 then
+        -- the look they all share (skin, colors, clothes), read every few frames
+        self._picTick = ((self._picTick or 0) + 1) % PIC_BASE_EVERY
+        if not self._picBase or self._picTick == 0 then self._picBase = AVM.baseKey(d) end
+        AVM.sync(self._picAv, d, self._picBase)
+        local hv = d:getHumanVisual()
+        local curHair, curBeard = tostring(hv:getHairModel() or ""), tostring(hv:getBeardModel() or "")
+        local kept = {}
+        for _, w in ipairs(wants) do
+            -- (the palette over a picture: its figure hides, the palette shows)
+            local under = pal and ax + w.x < pal.x + pal.w and ax + w.x + w.w > pal.x and ay + w.y < pal.y + pal.h and ay + w.y + w.h > pal.y
+            if not under then
+                w.hair = w.beard and curHair or w.style
+                w.beardM = w.beard and w.style or curBeard
+                w.look = self._picBase .. "#" .. w.hair .. "/" .. w.beardM .. (w.beard and "@S" or "")
+                for _, m in ipairs(pool) do
+                    if not m._use and m._look == w.look then m._use = w; w.m = m; break end
+                end
+                if not w.m then need[#need + 1] = w end
+                kept[#kept + 1] = w
+            end
+        end
+        wants = kept
+        local dressed = 0
+        local shv = self._picAv.desc:getHumanVisual()
+        local female = d:isFemale()
+        for _, w in ipairs(need) do
+            if dressed >= PIC_DRESS then break end
+            local free
+            for _, m in ipairs(pool) do if not m._use then free = m; break end end
+            if not free then break end
+            shv:setHairModel(w.hair)
+            if not female then shv:setBeardModel(w.beardM) end
+            free:setSurvivorDesc(self._picAv.desc)
+            free:setDirection(w.beard and AVM.dirBeard or AVM.dirHair)
+            free._look, free._use, w.m = w.look, w, free
+            dressed = dressed + 1
+        end
+    end
+    for _, w in ipairs(wants) do
+        if w.m then
+            AVM.fit(w.m, w, 0, 0)
+            AVM.shown(w.m, true)
+        end
+    end
+    for _, m in ipairs(pool) do if not m._use then AVM.shown(m, false) end end
+end
+
+-- the wheel over a picture line steps its styles (down: the next)
+function ZeD_MMLooks:wheel(del)
+    local mx, my = getMouseX(), getMouseY()
+    for _, s in ipairs(self._picStrips or {}) do
+        if mx >= s.x and mx < s.x + s.w and my >= s.y and my < s.y + s.h then
+            local c = s.c
+            local i = math.max(1, math.min(#(c.options or {}), (c.selected or 1) + (del > 0 and 1 or -1)))
+            self:pickStyle(c, i)
+            return true
+        end
+    end
+    return ZeD_MMOptions.wheel(self, del)
 end
 
 -- THE FIGURE ---------------------------------------------------------------------------
@@ -510,7 +723,9 @@ function ZeD_MMLooks:prerender()
     local fw = math.floor((w - pad * 3) * FIGURE_SHARE)
     self:drawFigure(pad, bodyY, fw, bodyH)
     self._shown = {}
+    self._picWants, self._picStrips = {}, {}
     self:drawRows(pad * 2 + fw, bodyY, w - pad * 3 - fw, bodyH, self:rowsNow(), nil, false)
+    self:placePics()
     -- a name field whose row is out of view hides
     for _, e in ipairs({ self.fore, self.sur }) do
         if not self._shown[e] and e:isVisible() then
@@ -675,7 +890,7 @@ end
 
 -- the controller's cursor in a swatch row: where it was left, else the chosen swatch
 function ZeD_MMLooks:swatchAt(r)
-    local n = #r.colors
+    local n = cellCount(r)
     local mem = self._swMem or {}
     local i = mem[r.key or r.label] or r.cur or 1
     return math.max(1, math.min(math.max(n, 1), i))
@@ -689,7 +904,15 @@ function ZeD_MMLooks:swatchDir(r, dir)
     local per = math.max(1, r._per or n)
     local i = self:swatchAt(r)
     local j = i
-    if dir == "left" then j = math.max(1, i - 1)
+    if r.more and (i > n or (i == n and dir == "right")) then
+        -- (the More well: right from the last swatch, left back to it; up to the line above, down leaves the row)
+        if dir == "right" then j = n + 1
+        elseif dir == "left" then j = n
+        elseif dir == "up" then
+            if n - per < 1 then return false end
+            j = n - per
+        else return false end
+    elseif dir == "left" then j = math.max(1, i - 1)
     elseif dir == "right" then j = math.min(n, i + 1)
     elseif dir == "up" then
         if i - per < 1 then return false end
@@ -738,7 +961,8 @@ function ZeD_MMLooks:activateRow(r)
         r.entry:focus()
     elseif r.kind == "swatch" then
         local i = self:swatchAt(r)
-        if r.colors[i] then r.pick(i); MM.clickSound() end
+        if r.colors[i] then r.pick(i); MM.clickSound()
+        elseif r.more and i == #r.colors + 1 then self:openMore(r, r._moreAt or anchor) end
     elseif r.kind == "cloth" then
         local col = self:clothCol(r)
         if col == "tint" then

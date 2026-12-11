@@ -491,7 +491,10 @@ local function overallCond(v)
     return math.floor(total / n + 0.5)
 end
 
-local function vehicleName(v)
+-- the name the player gave the car (ZeD_Names.lua), else (and with modelOnly) its model as the game names it
+local function vehicleName(v, modelOnly)
+    local given = not modelOnly and ZeD.Names and ZeD.Names.car(v)
+    if given then return given end
     local sc = v:getScript()
     local carName = sc:getCarModelName() or sc:getName()
     local name = txt("IGUI_VehicleName" .. tostring(carName), tostring(carName))
@@ -1286,7 +1289,9 @@ function MT.vehicleTabItems(list)
         _vehTabItems[i] = it
         it.label = (seen[n] > 1) and (n .. " (" .. tostring(MT.vehicleNumber(n, e.id or v:getId())) .. ")") or n
         local ty = mechType(v)
-        it.help = (ty ~= "") and (n .. " | " .. ty) or n
+        local model = vehicleName(v, true)
+        local hn = (model ~= n) and (n .. " | " .. model) or n   -- (a named car: its model too)
+        it.help = (ty ~= "") and (hn .. " | " .. ty) or hn
     end
     for i = #_vehTabItems, #(list or {}) + 1, -1 do _vehTabItems[i] = nil end
     return _vehTabItems

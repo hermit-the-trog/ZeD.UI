@@ -2247,7 +2247,8 @@ function ZeD_Dashboard:_plain(des, st, k)
     local b = T.borderS
     self:drawRectBorder(0, 0, W, bodyH, b.a or 1, b.r, b.g, b.b)
     local th, td = T.textHead or T.text, T.textDim
-    local name = (self._badge and self._badge.plainName) or ""
+    -- (the name the player gave the car first: ZeD_Names.lua)
+    local name = (ZeD.Names and ZeD.Names.car(self.vehicle)) or (self._badge and self._badge.plainName) or ""
     self:drawText(name, pad, pad, th.r, th.g, th.b, th.a or 1, f1)
     if not self._driver then
         local pass = ZeD.textCase(ZeD.tr("UI_ZeD_Dash_Passenger"))

@@ -165,4 +165,25 @@ Srv.register(DP.MOD, DP.ASH, {}, function(p, a)
     v:transmitModData()
 end)
 
+-- a name for the car (DP.NAME, ZeD_Names.lua): a label only, nothing in play reads it. Taken from someone in the car or within
+-- DP.NAME_REACH tiles of it who holds its key or finds the key in its ignition (DP.mayName), or from staff. The server writes
+-- DP.NAME_KEY on its own copy, kept with the world, and sends the car out to the clients near it, so every player sees the same
+-- name. One a player each DP.NAME_MS, refused silently; nothing written when the car already has that name
+Srv.register(DP.MOD, DP.NAME, {}, function(p, a)
+    if not DP.okName(a) then return Srv.bad(p, "car name") end
+    if Srv.left(p, "car name", DP.NAME_MS) then return end
+    Srv.mark(p, "car name")
+    local v = getVehicleById(a.veh)
+    if not v then return end
+    local dx, dy = p:getX() - v:getX(), p:getY() - v:getY()
+    if p:getVehicle() ~= v and dx * dx + dy * dy > DP.NAME_REACH * DP.NAME_REACH then return end
+    if not (DP.mayName(p, v) or Srv.can(p, Srv.CAP_STAFF)) then return end
+    local name = DP.cleanName(a.name)
+    local vmd = v:getModData()
+    if vmd[DP.NAME_KEY] == name then return end
+    vmd[DP.NAME_KEY] = name
+    v:transmitModData()
+    Srv.action("vehicle", p:getUsername(), name and "named a car" or "took a car's name away", nil, name, math.floor(v:getX()), math.floor(v:getY()))
+end)
+
 return M

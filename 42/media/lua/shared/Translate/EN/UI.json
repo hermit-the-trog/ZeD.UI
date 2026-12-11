@@ -1512,6 +1512,8 @@
     "UI_ZeD_ItemAct_Reading": "Reading",
     "UI_ZeD_ItemAct_Repairing": "Repairing",
     "UI_ZeD_ItemMenu_NameThis": "Name this item",
+    "UI_ZeD_Names_NameCar": "Name this car",
+    "UI_ZeD_Names_NameContainer": "Name this container",
     "UI_ZeD_Join_AddAccount": "Add account...",
     "UI_ZeD_Join_AddServer": "Add server...",
     "UI_ZeD_Join_AskDeleteAccount": "Delete the account %1?",

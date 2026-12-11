@@ -217,6 +217,11 @@ function WM.build(win)
         local ok, row = pcall(ZeD.PageButtons.menuRow, win)
         if ok and row then items[#items + 1] = row end
     end
+    -- (the container on show's name, the game's own: ZeD_Names.lua)
+    if pair and ZeD.Names and ZeD.Names.menuRow then
+        local ok, row = pcall(ZeD.Names.menuRow, win)
+        if ok and row then items[#items + 1] = row end
+    end
 
     local function keys()
         if ZeD.Theme and ZeD.Theme.keysFor then return ZeD.Theme.keysFor(pn) end
