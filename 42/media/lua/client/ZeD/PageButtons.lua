@@ -14,6 +14,8 @@
 --   * A picture, a name or a lock a mod put on the game's button shows on
 --     ZeD's. What a mod put there is told from the game's own by keeping what
 --     the game asked for as each button is made (install, below).
+--   * A container a mod put a button for shows as one more on ZeD's
+--     (ExtraContainers.lua): a trailer's parts, a cart, a longer reach.
 --
 -- Nothing is drawn here and no mod's code runs except on that press. The
 -- rest is read when a window rebuilds its container list (twice a second).
@@ -25,6 +27,7 @@
 -- ============================================================================
 
 require "ZeD/Tr"
+require "ZeD/ExtraContainers"
 
 ZeD = ZeD or {}
 ZeD.PageButtons = ZeD.PageButtons or { strikes = 0 }
@@ -52,18 +55,25 @@ local function namesOn()
     return names
 end
 
+local function pageOf(side, pn)
+    if side == "char" then return getPlayerInventory and getPlayerInventory(pn) end
+    return getPlayerLoot and getPlayerLoot(pn)
+end
+
 -- What the game asks for as each button is made, kept on the button; and the page's buttons of its last refresh,
 -- those a mod then takes off the page too (a sealed machine's). Put in place on the first read, so it sits around
 -- the mods' own changes to this function and sees the game's words before them. Once only (a Lua reload).
 local function install()
     if not (ISInventoryPage and ISInventoryPage.addContainerButton) or ISInventoryPage._zedKeepsAsked then return end
     ISInventoryPage._zedKeepsAsked = true
+    PB.watchTurns()
     local make = ISInventoryPage.addContainerButton
     ISInventoryPage.addContainerButton = function(self, container, texture, name, ...)
         if not self._zedMade or #self.backpacks == 0 then self._zedMade = {} end   -- (a refresh starts with none)
         local b = make(self, container, texture, name, ...)
         if type(b) == "table" then
             b._zedName, b._zedTex = name or "", texture or false
+            b._zedByMod = not self._zedGame and container or nil
             self._zedMade[#self._zedMade + 1] = b
         end
         return b
@@ -81,6 +91,62 @@ local function install()
     end
 end
 
+-- Whose turn it is in a refresh of the game's buttons: the game's own (page._zedGame), or the mods', which add theirs
+-- in the game's OnRefreshInventoryWindowContainers event or after it. The game starts that event from Lua, so its
+-- triggerEvent is stood in for while a refresh runs.
+function PB.watchTurns()
+    local refresh = ISInventoryPage.refreshBackpacks
+    if not (refresh and triggerEvent) then return end
+    ISInventoryPage.refreshBackpacks = function(self, ...)
+        local real = triggerEvent
+        triggerEvent = function(name, ...)
+            if name ~= "OnRefreshInventoryWindowContainers" then return real(name, ...) end
+            local page, stage = ...
+            page._zedGame = false
+            real(name, ...)
+            page._zedGame = stage ~= "end"
+        end
+        self._zedGame = true
+        local p = getSpecificPlayer(self.player)
+        self._zedAt, self._zedCar = p and p:getCurrentSquare(), p and p:getVehicle()
+        local ok, err = pcall(refresh, self, ...)
+        triggerEvent = real
+        self._zedGame = false
+        if not ok then error(err, 0) end
+    end
+    ZeD.ExtraContainers.add("char", "PageButtons", function(p, list) return PB.added("char", p, list) end)
+    ZeD.ExtraContainers.add("world", "PageButtons", function(p, list) return PB.added("world", p, list) end)
+end
+
+--- The containers mods put buttons for on the game's page (an ExtraContainers provider; those already listed are
+--- skipped there). Only what the game's own button would open: not one a mod shut, nor one locked to him, nor any
+--- left from before he moved. A list a mod makes up (everything in reach in one) is nobody's container: left out.
+function PB.added(side, playerObj)
+    local page = pageOf(side, playerObj:getPlayerNum())
+    if not page or not page.backpacks then return nil end
+    local world = side == "world"
+    if world and (page._zedAt ~= playerObj:getCurrentSquare() or page._zedCar ~= playerObj:getVehicle()) then return nil end
+    local out = {}
+    for _, b in ipairs(page.backpacks) do
+        local inv = b._zedByMod
+        if inv and inv == b.inventory and b.onclick ~= nil then
+            local o, bag = inv:getParent(), inv:getContainingItem()
+            local ok
+            if not world then
+                ok = bag and inv:isInCharacterInventory(playerObj)
+            else
+                ok = (bag or (o and not instanceof(o, "IsoPlayer"))) and not inv:isInCharacterInventory(playerObj)
+                    and not inv:isLockedToCharacter(playerObj)
+            end
+            if ok then
+                if o and page.checkExplored then page:checkExplored(inv, playerObj) end   -- (as the game fills its own)
+                out[#out + 1] = { container = inv, item = bag, name = b.name, texture = b.image }
+            end
+        end
+    end
+    return out
+end
+
 -- Who has player pn's pad, and the pad given back to it when a piece of the game's code put it on the game's own
 -- inventory or loot page while that is hidden.
 function PB.padOn(pn)
@@ -94,10 +160,6 @@ function PB.padKept(pn, had)
     if not now:getIsVisible() then setJoypadFocus(pn, had) end
 end
 
-local function pageOf(side, pn)
-    if side == "char" then return getPlayerInventory and getPlayerInventory(pn) end
-    return getPlayerLoot and getPlayerLoot(pn)
-end
 
 local function buttonFor(page, inv)
     for _, b in ipairs(page and page.backpacks or {}) do

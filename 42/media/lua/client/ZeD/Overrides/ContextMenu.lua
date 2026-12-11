@@ -22,6 +22,7 @@ require "ZeD/ZeD_ContextMenu"
 require "ZeD/ZeD_ContextList"
 require "ZeD/SafeMode"
 require "ZeD/ZeD_MenuGuess"
+require "ZeD/ZeD_StepAside"
 
 -- In safe mode (SafeMode.lua) every hook below hands straight to vanilla's own
 -- function, so the game's menu opens and draws as it would without ZeD.
@@ -382,6 +383,41 @@ end
 -- are a no-op — vanilla stays offscreen, ZeD menu handles all input.
 -- ---------------------------------------------------------------------------
 local origPrerender = V.prerender
+
+-- MODS THAT TIDY A MENU AS IT IS DRAWN (Context Menu Cleanup: rows hidden, moved or renamed): each wraps prerender, and
+-- tidies each menu as that menu shows. One that loaded before ZeD is inside V.prerender, which ZeD's menu never calls;
+-- one after it is around ZeD's own and gets the top menu alone, as the game's submenus never show. So with such a mod
+-- on, V.prerender runs on the menu once, and prerender once on each submenu, before ZeD reads the rows.
+local tidy = { strikes = 0 }
+local zedPrerender = nil   -- (below)
+local function tidyInside()
+    if tidy.inside == nil then
+        local SA = ZeD.StepAside
+        tidy.inside = SA ~= nil and SA.ownerOfFn(origPrerender) ~= nil
+    end
+    return tidy.inside and tidy.strikes < 3
+end
+local function tidied(fn, menu)
+    local cursor = displayCursorReminder
+    if cursor == nil then displayCursorReminder = false end   -- (the game's part turns the mouse pointer on otherwise)
+    local ok, err = pcall(fn, menu)
+    displayCursorReminder = cursor
+    if not ok then
+        tidy.strikes = tidy.strikes + 1
+        ZeD.logOnce("a mod's change to the menus failed", err)
+    end
+end
+local function tidySubs(menu, depth)
+    for _, o in ipairs(menu.options) do
+        local sub = o.subOption and menu:getSubMenu(o.subOption)
+        if sub and depth < 8 and tidy.strikes < 3 then
+            sub.addedDefaultOptions = true   -- (the game's "back" rows: ZeD's menu has its own way back)
+            tidied(sub.prerender, sub)
+            tidySubs(sub, depth + 1)
+        end
+    end
+end
+
 function ISContextMenu:prerender()
     if ZeD.Safe.on() then return origPrerender(self) end
     -- Submenu instances — these are the child ISContextMenu objects vanilla
@@ -389,6 +425,7 @@ function ISContextMenu:prerender()
     -- submenus entirely in the ZeD organism (via the path/drillInto state),
     -- so vanilla submenus are pure noise here. Keep them offscreen.
     if self.parent and type(self.parent) == "table" and self.parent.options then
+        if tidyInside() then tidied(origPrerender, self) end
         self:setX(-100000)
         self:setY(-100000)
         return
@@ -409,6 +446,11 @@ function ISContextMenu:prerender()
     -- that once ourselves so our tree is complete.
     if self.addDefaultOptions then
         pcall(function() self:addDefaultOptions() end)
+    end
+    if not self:isEmpty() and (tidyInside() or ISContextMenu.prerender ~= zedPrerender) then
+        if tidyInside() then tidied(origPrerender, self) end
+        local ok, err = pcall(tidySubs, self, 1)
+        if not ok then ZeD.logOnce("the menus' submenus could not be tidied", err) end
     end
 
     -- Empty menu — let vanilla handle (it'll hide itself at x=100000 per
@@ -494,6 +536,7 @@ function ISContextMenu:prerender()
         return origPrerender(self)
     end
 end
+zedPrerender = ISContextMenu.prerender
 
 -- ---------------------------------------------------------------------------
 -- Suppress vanilla render too — with the menu at x = -100000 it's already
