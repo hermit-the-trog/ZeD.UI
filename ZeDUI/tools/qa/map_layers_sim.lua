@@ -184,6 +184,10 @@ ok(EXT.groundMenu(mp, win, 10, 20) == false, "MENU: none without such a mod")
 -- BARRED
 fresh({ DRAW }, { "POM" })
 ok(EXT == nil, "BARRED: Players On Map draws through its support")
+fresh({ DRAW }, { "ImmersiveHeldMap" })
+ok(EXT == nil, "BARRED: the held map's paper look stays on the held map")
+fresh({ DRAW, PRE, ROUTE }, { "ProjectWriting" })
+ok(EXT == nil, "BARRED: Project Writing restyles and moves its own map only")
 mp, win = fresh({ DRAW, PRE, ROUTE }, { "LootTrackerB42" })
 frame(mp, win)
 ok(names() == "mark@14", "BARRED: Loot Tracker's support runs the other two", names())
@@ -218,6 +222,21 @@ ok(cell == true, "MGRS: an admin's grid stays")
 getActivatedMods, EXT = nil, nil
 assert(loadfile("42/media/lua/client/ZeD/ModSupport/MGRS_FMCCYAYFGLE.lua"))()
 ok(EXT == nil, "MGRS: nothing without the mod")
+
+-- BAG & BIND (ModSupport/BagAndBind.lua): tied or blindfolded, no map
+local oldMods, oldDark = getActivatedMods, ZeD.MapsTab.tooDark
+ZeD.MapsTab.tooDark = function() return false end
+local plain = ZeD.MapsTab.tooDark
+assert(loadfile("42/media/lua/client/ZeD/ModSupport/BagAndBind.lua"))()
+ok(ZeD.MapsTab.tooDark == plain, "BIND: nothing without the mod")
+getActivatedMods = function() return { size = function() return 1 end, get = function() return "\\BagAndBind" end } end
+local tied = true
+BagAndBind = { mapBlocked = function() if tied == "bad" then error("x") end return tied end }
+assert(loadfile("42/media/lua/client/ZeD/ModSupport/BagAndBind.lua"))()
+ok(ZeD.MapsTab.tooDark({}) == true, "BIND: no map while tied")
+tied = false; ok(ZeD.MapsTab.tooDark({}) == false, "BIND: the map once free")
+tied = "bad"; ok(ZeD.MapsTab.tooDark({}) == false, "BIND: the mod's error is caught")
+getActivatedMods, ZeD.MapsTab.tooDark, BagAndBind = oldMods, oldDark, nil
 
 print = realPrint
 print(string.format("map_layers_sim: %d checks, %d failed", checks, failed))

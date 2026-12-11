@@ -1,0 +1,42 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+2710167561,Map Legend UI [B42\41],1984112,works,The Map card's Key button shows the same eight kinds of building.,MapsTabKey.lua,read
+3772052709,Spawn Selector [B42 Stable],365490,needs nothing,"The spawn map is the mod's own full screen, and it opens over ZeD as it should.",its own window; its map hooks are for debug only,read
+3420581050,TV & Radio ReInvented,276284,left,ZeD's own drawn radios and TVs show instead of the mod's pictures; everything on the sets still works.,Overrides/RadioWindow.lua (ZeD draws its own sets),read
+2928660831,Military Grid Reference System For Map Callouts Cause You And Your Friends Get Lost Easily,224801,fixed,"The cell name shows at the pointer on the Map card, and a button there turns the cell grid on.",ZeD_MapLayers.lua + ModSupport/MGRS_FMCCYAYFGLE.lua,sim
+3656190498,Reactive Sound Events,164421,fixed,"Radio report markers show on the Map card, and a right-click removes one.",ZeD_MapLayers.lua,sim
+3627539752,TwisTonFire - Map Improvements,139968,works,"Everything drawn with it shows on the Map card; its drawing tools are on the game's own map, one button away.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3498347699,Somewhat Traits,128839,works,A Flat Earther gets no map from ZeD either.,MapsTab.lua (the game's own rule on whether the map is allowed),read
+3582891045,Unseasonal Weather,84717,works,The weather channel's name shows on ZeD's radios.,ZeD_RadioExtras.lua,sim
+3572564421,TwisTonFire - minimap,64972,works,The mod's own mini-map window still opens and closes as the mod has it.,its own window,read
+3796402502,Project Writing [42.21],50297,left,"Its writing tools are on the game's own map, one button away; freehand ink doesn't show on ZeD's Map card, notes and symbols do.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3571222611,Darker Map & Satellite View,46679,works,"The darker and satellite views are on the game's own map, one button away.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3794379457,Better World Map,45049,fixed,"Its place names show on the Map card; the satellite view is on the game's own map, one button away.",ZeD_MapLayers.lua,read
+3631572046,True Music Radio 42,44712,works,Song names and the mod's stations show on ZeD's radios and TVs.,ZeD_RadioExtras.lua,read
+3799499804,Forest Wildlife Density (B42),38276,fixed,Animal paths show on the Map card when the mod's option for them is on.,ZeD_MapLayers.lua,sim
+3675740871,Dead Man's Dossier [B42][MP],35009,fixed,Stash marks show on the Map card; the button that hides them is on the game's own map.,ZeD_MapLayers.lua,sim
+3579410548,TwisTonFire - Quick'n'Auto Mark,33920,works,"Buildings it marks show on the Map card, and its color bar is its own window.",map symbols are shared by every map,read
+3787835610,Compass Direction Indicator (for the in-game map),29346,fixed,The player's dot and heading show on the Map card.,ZeD_MapLayers.lua,sim
+3558422176,Keep That Radio On - Mod Friendly,28762,needs nothing,ZeD doesn't switch a radio off when it leaves your hands.,RadioTab.lua and ZeD_RadioOps.lua (no switching off),read
+3775160975,[B42.20] Derpy Autodrive,27937,fixed,"The route shows on the Map card, and a right-click there sets where to drive.",ZeD_MapLayers.lua,sim
+3676995511,Share Map Notes [B42][MP],27883,fixed,"Shared drawings show on the Map card; drawing new ones is on the game's own map, one button away.",ZeD_MapLayers.lua,sim
+3260240772,sch1zk's Walkies Reimagined [B42],20177,works,"The microphone key and sounds work, and ZeD's radios have their own microphone switch.",ZeD_RadioOps.lua,read
+3811696048,A-Life Faction Relations,15605,fixed,Faction outposts show on the Map card.,ZeD_MapLayers.lua,sim
+3776747895,Multi-VHS TVs,15391,works,A Multi-VHS TV opens the mod's own window.,Overrides/RadioWindow.lua,read
+3792142238,Airdrop Manager [42.20+],13945,works,"The drop circle shows on the game's own map, one button away, not on ZeD's Map card.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3790912405,Auto Center Map,11738,works,ZeD's Map card opens on the player already; the mod's follow button is on the game's own map.,ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3659543622,Radio Frequency Manager [B42],10425,left,"The saved-channels window can't be opened, because its button was in the game's radio window.",none,read
+3813658145,"Live to Fight Another Day: CHAPTER 2 ""Out There.""",9464,works,"The orders are marked once the game's own map is opened from the Map card, and then show on both.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3409035433,Where are the animals?,6500,fixed,Animals show on the Map card.,ZeD_MapLayers.lua,sim
+3794687247,Route Finder '93,6380,fixed,"The route shows on the Map card, and a right-click there sets one.",ZeD_MapLayers.lua,sim
+3794041246,Quest RPG,4085,fixed,Quest markers show on the Map card.,ZeD_MapLayers.lua,sim
+3478924012,Auto Forage,3644,left,"Its auto-forage buttons were in the game's search window, which ZeD's Foraging card replaces.",ForagingTab.lua,read
+3788701107,Remember Map Sharing,3621,left,"It remembers the sharing choice on the game's own map only, not for marks made on ZeD's.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3820433992,"Random Events Project Viewpoint - Airdrops, Heli Crashes, Zombie Hordes, Radio",3566,fixed,An admin's event marks show on the Map card.,ZeD_MapLayers.lua,sim
+3777731571,Better VoIP,2975,left,"Talking through a radio in hand works; talking through one standing in the room doesn't, because the mod waits for the game's radio window.",none,read
+3583419499,TwisTonFire - Backup Notes and Symbols,2901,works,"Its backup button is on the game's own map, one button away.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3825634153,Bag & Bind [Viewpoint],2472,fixed,The map can't be opened while tied up or blindfolded.,ModSupport/BagAndBind.lua,sim
+3789597000,LG Walkie Talkies,2325,left,"ZeD's radios have on and off, without the mod's Leave On choice; a radio stays on when it's put away anyway.",RadioTab.lua,read
+3798979045,Bigger Icons - TV & Radio ReInvented,1212,needs nothing,"It resizes TV & Radio ReInvented's windows, and ZeD's own radios show instead.",Overrides/RadioWindow.lua (ZeD draws its own sets),read
+3788782975,Location Header,745,left,"The place name at the top shows only on the game's own map, one button away.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3804704268,Quick Map Mark / Marca Rápida [B42],514,works,"Its quick marks are made on the game's own map, one button away, and show on both.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3834832757,Immersive Held Map,263,left,The map is held in the hands only when the game's own map is opened; ZeD's Map card opens instead.,ZeD_GameMap.lua (the Map card's button to the game's own map); ZeD_MapLayers.lua leaves its paper look off ZeD's map,read

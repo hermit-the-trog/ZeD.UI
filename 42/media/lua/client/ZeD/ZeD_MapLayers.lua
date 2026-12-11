@@ -27,12 +27,15 @@ local L = ZeD.MapLayers
 local FAILS = 3
 L.HOOKS = { "prerender", "onMouseMove", "render", "onRightMouseUp" }
 
--- mods whose own part must not run on ZeD's map
+-- mods whose part must not run on ZeD's map
 L.NOT = {
-    prerender = { LootTrackerB42 = true, BetterWorldMap = true },   -- (its support runs it; a map style of its own)
-    render = { POM = true },                                        -- (its support draws the players)
-    onRightMouseUp = { LootTrackerB42 = true, SandboxControl = true },   -- (its support runs it; a cheat)
-    all = { AP = true },                                            -- (Aegis: buttons that only the game's map presses)
+    -- (Loot Tracker's support runs it; Better World Map sets a style of its own there)
+    prerender = { LootTrackerB42 = true, BetterWorldMap = true },
+    -- (Players On Map's support draws them; Immersive Held Map draws the held paper's own look)
+    render = { POM = true, ImmersiveHeldMap = true },
+    onRightMouseUp = { LootTrackerB42 = true, SandboxControl = true },   -- (its support; a cheat)
+    -- (Aegis draws buttons only the game's map presses; Project Writing restyles the map and moves it)
+    all = { AP = true, ProjectWriting = true },
 }
 
 local on, fails, said = {}, {}, {}
