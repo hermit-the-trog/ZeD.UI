@@ -1,0 +1,266 @@
+-- ZeD-UI/42/media/lua/client/ZeD/PageButtons.lua
+-- ============================================================================
+-- THE GAME'S OWN CONTAINER BUTTONS, READ (client): a bridge for other mods.
+--
+-- ZeD hides the game's inventory and loot windows but the game still keeps
+-- their container buttons (ISInventoryPage.backpacks), with every mod's
+-- changes on them. Mods name a crate, give it a picture, lock it or add to
+-- its right-click menu there. This file carries those onto ZeD's strips:
+--
+--   * A right-click on a strip button (X on the Character window's strip; a
+--     row of the World window's Z menu, when a mod added to that menu) presses
+--     the game's button for the same container, so its menu opens: the game's
+--     own rows (the bag's menu, Rename on a crate) and every mod's.
+--   * A picture, a name or a lock a mod put on the game's button shows on
+--     ZeD's. What a mod put there is told from the game's own by keeping what
+--     the game asked for as each button is made (install, below).
+--
+-- Nothing is drawn here and no mod's code runs except on that press. The
+-- rest is read when a window rebuilds its container list (twice a second).
+--
+--   ZeD.PageButtons.dress(side, playerObj, list)  the window's list, dressed
+--   ZeD.PageButtons.bindStrip(strip, win, side)   the strip's right-click
+--   ZeD.PageButtons.press(win, side, entry)       the press itself
+--   ZeD.PageButtons.menuRow(win)                  the Z menu's row, or nil
+-- ============================================================================
+
+require "ZeD/Tr"
+
+ZeD = ZeD or {}
+ZeD.PageButtons = ZeD.PageButtons or { strikes = 0 }
+local PB = ZeD.PageButtons
+
+local MAX_STRIKES = 3   -- this many errors while reading and the reading stops (the press still works)
+
+-- Names two mods keep on the container's object and draw only in the game's title bar.
+-- over: wins over the name the game's own Rename gave, as in that mod.
+local NAMES = {
+    { mod = "EverythingHasAName", key = "renameEverything_name" },
+    { mod = "SmarterStorage",     key = "SmarterStorage_Name", over = true },
+}
+local names = nil   -- the rows of NAMES whose mod is on, read once
+
+local function namesOn()
+    if names then return names end
+    names = {}
+    local on = {}
+    local list = getActivatedMods and getActivatedMods()
+    for i = 0, (list and list:size() or 0) - 1 do
+        on[(tostring(list:get(i)):gsub("^\\", ""))] = true
+    end
+    for _, n in ipairs(NAMES) do if on[n.mod] then names[#names + 1] = n end end
+    return names
+end
+
+-- What the game asks for as each button is made, kept on the button; and the page's buttons of its last refresh,
+-- those a mod then takes off the page too (a sealed machine's). Put in place on the first read, so it sits around
+-- the mods' own changes to this function and sees the game's words before them. Once only (a Lua reload).
+local function install()
+    if not (ISInventoryPage and ISInventoryPage.addContainerButton) or ISInventoryPage._zedKeepsAsked then return end
+    ISInventoryPage._zedKeepsAsked = true
+    local make = ISInventoryPage.addContainerButton
+    ISInventoryPage.addContainerButton = function(self, container, texture, name, ...)
+        if not self._zedMade or #self.backpacks == 0 then self._zedMade = {} end   -- (a refresh starts with none)
+        local b = make(self, container, texture, name, ...)
+        if type(b) == "table" then
+            b._zedName, b._zedTex = name or "", texture or false
+            self._zedMade[#self._zedMade + 1] = b
+        end
+        return b
+    end
+end
+
+local function pageOf(side, pn)
+    if side == "char" then return getPlayerInventory and getPlayerInventory(pn) end
+    return getPlayerLoot and getPlayerLoot(pn)
+end
+
+local function buttonFor(page, inv)
+    for _, b in ipairs(page and page.backpacks or {}) do
+        if b.inventory == inv then return b end
+    end
+    return nil
+end
+
+local function entryFor(list, inv)
+    for _, e in ipairs(list) do if e.inventory == inv then return e end end
+    return nil
+end
+
+-- the picture the game would give the button (ISInventoryPage:addContainerButton)
+local function ownImage(page, b)
+    if b._zedTex and instanceof(b._zedTex, "Texture") then return b._zedTex end
+    return (ContainerButtonIcons and ContainerButtonIcons[b.inventory:getType()]) or page.conDefault
+end
+
+-- Shut by a mod the way the game shuts a locked crate: no click, a padlock picture on the button. A crate the game
+-- itself shuts is the window's own to say (a key he carries opens it there).
+local function shutByMod(b, e, playerObj)
+    if b.onclick ~= nil or not b.textureOverride or e.locked or e.isFloor then return false end
+    local o = e.isoObject
+    if o and instanceof(o, "IsoThumpable") and o:isLockedToCharacter(playerObj) then return false end
+    return true
+end
+
+local function read(side, playerObj, list)
+    if side == "world" then
+        for _, n in ipairs(namesOn()) do
+            for _, e in ipairs(list) do
+                local o = e.sourceType == "object" and e.inventory:getParent()
+                if o and o:hasModData() and (n.over or not e.inventory:getCustomName()) then
+                    local s = o:getModData()[n.key]
+                    if type(s) == "string" and s ~= "" then e.name = s end
+                end
+            end
+        end
+    end
+    local page = pageOf(side, playerObj:getPlayerNum())
+    for _, b in ipairs(page and page._zedMade or {}) do
+        if b.inventory then
+            local name = b.name ~= b._zedName and type(b.name) == "string" and b.name ~= "" and b.name
+            local image = b.image and b.image ~= ownImage(page, b) and b.image
+            local shut = side == "world" and b.onclick == nil
+            local e = (name or image or shut) and entryFor(list, b.inventory)
+            if e and not e.isMain then
+                if name then e.name = name end
+                if image then e.texture = image end
+                if shut and shutByMod(b, e, playerObj) then
+                    e.locked, e.modLocked = true, true
+                    e.isoObject = nil   -- (no padlock of the game's, so no lock card)
+                end
+            end
+        end
+    end
+end
+
+--- The window's container list with what mods put on the game's buttons. Always the same list; an error leaves it
+--- as it is, and after a few the reading stops.
+function PB.dress(side, playerObj, list)
+    if PB.strikes >= MAX_STRIKES or not playerObj then return list end
+    install()
+    local ok, err = pcall(read, side, playerObj, list)
+    if not ok then
+        PB.strikes = PB.strikes + 1
+        if ZeD.logOnce then ZeD.logOnce("PageButtons: reading the game's container buttons failed", err) end
+    end
+    return list
+end
+
+-- ---------------------------------------------------------------------------
+-- The right-click
+-- ---------------------------------------------------------------------------
+local function can(entry)
+    if not (entry and entry.inventory) then return false end
+    return not (entry.isMain or entry.isFloor or entry.isNearby or entry.locked)
+end
+
+-- the game's button for this entry, with a right-click to press
+local function pressable(side, pn, entry)
+    if not can(entry) then return nil end
+    local page = pageOf(side, pn)
+    local b = buttonFor(page, entry.inventory)
+    if b and b.onRightMouseDown and page.inventoryPane then return b, page end
+    return nil
+end
+
+--- Presses the game's button for a strip entry with the right mouse button: the game's menu and the mods' rows
+--- open (Overrides/ContextMenu.lua draws them). ax, ay: where the menu opens for a controller; nil, at the pointer.
+--- Returns true when a button was pressed.
+function PB.press(win, side, entry, ax, ay)
+    if ZeD.PausedLook and ZeD.PausedLook.on() == true then return false end   -- (paused: no menu, as a row's)
+    local pn = win.playerNum or 0
+    local b, page = pressable(side, pn, entry)
+    if not b then return false end
+    local inv = entry.inventory
+    -- (the game's handler asks a container in no bag for the square it stands on)
+    if not (inv:getContainingItem() or inv:getParent()) then return false end
+    if side == "world" then
+        -- the mods' rows act on the container the game's window shows (as ZeD_WorldWindow.syncLootPage puts it)
+        page.inventory, page.inventoryPane.inventory, page.inventoryPane.lastinventory = inv, inv, inv
+        page.title = entry.name or page.title
+    end
+    -- some mods look for the button under the pointer
+    for _, o in ipairs(page.backpacks) do o.mouseOver = (o == b) end
+    local ok, err = pcall(b.onRightMouseDown, b, 1, 1)
+    for _, o in ipairs(page.backpacks) do o.mouseOver = false end
+    if not ok and ZeD.logOnce then ZeD.logOnce("PageButtons: a container button's right-click failed", err) end
+    local menu = getPlayerContextMenu and getPlayerContextMenu(pn)
+    if menu and menu:getIsVisible() then
+        if menu:isEmpty() then menu:setVisible(false)
+        elseif ax then menu._zedAnchorMode, menu._zedAnchorX, menu._zedAnchorY = "cursor", ax, ay end
+    end
+    return true
+end
+
+-- the entry a strip's hit zone stands for: World numbers them, Character says "cnt:3"
+local function entryAt(win, zone)
+    local id = zone and zone.id
+    if type(id) == "string" and id:sub(1, 4) == "cnt:" then id = tonumber(id:sub(5)) end
+    return type(id) == "number" and win._containers and win._containers[id] or nil
+end
+
+--- Gives a window's container strip its right-click. side: "char" or "world".
+function PB.bindStrip(strip, win, side)
+    strip.onRightMouseDown = function(self) self._rmbDown = true; return true end
+    strip.onRightMouseUpOutside = function(self) self._rmbDown = nil end
+    strip.onRightMouseUp = function(self, x, y)
+        local mine = self._rmbDown
+        self._rmbDown = nil
+        -- (a press that only cancelled a list's drag; punch 290)
+        if ZeD_CharacterWindow and ZeD_CharacterWindow.rightReleaseEaten() then return true end
+        if not mine or win._stripDrag then return true end
+        PB.press(win, side, entryAt(win, self:hitZoneAt(x, y)))
+        return true
+    end
+end
+
+--- The controller on a Character strip button: X opens its menu. Its prompt: the word while there is a button to
+--- press, false (no prompt) otherwise.
+function PB.padPress(win, el)
+    local strip = win and win._containerStrip
+    local entry = win and win._containers and win._containers[el.containerIdx]
+    if not strip then return end
+    PB.press(win, "char", entry, strip:getAbsoluteX() + math.floor((el.w or 0) / 2),
+             strip:getAbsoluteY() + (el.y or 0) + math.floor((el.h or 0) / 2))
+end
+function PB.padPrompt(win, el)
+    local entry = win and win._containers and win._containers[el.containerIdx]
+    if not pressable("char", win and win.playerNum or 0, entry) then return false end
+    return ZeD.tr("UI_ZeD_Prompt_Menu")
+end
+
+-- Has a mod added to the container buttons' right-click? Its function is then in another file than the game's.
+-- Asked when the Z menu opens, and once per function.
+local askedFn, askedAnswer = nil, false
+function PB.modMenu()
+    local fn = ISInventoryPage and ISInventoryPage.onBackpackRightMouseDown
+    if fn == askedFn then return askedAnswer end
+    askedFn, askedAnswer = fn, false
+    if type(fn) ~= "function" or not getFilenameOfClosure then return false end
+    local ok, file = pcall(getFilenameOfClosure, fn)
+    if ok and type(file) == "string" and file ~= "" then
+        askedAnswer = file:gsub("\\", "/"):match("ISUI/ISInventoryPage%.lua$") == nil
+    end
+    return askedAnswer
+end
+
+--- The World window's Z menu row for the container on show ("Metal Shelves: Menu"), only when a mod added to that
+--- menu: X on the World strip is Take all, so this is the controller's way to it. Nil otherwise.
+function PB.menuRow(win)
+    local pn = win and win.playerNum or 0
+    if not (ZeD_WorldWindow and ZeD_WorldWindow.getWindow(pn) == win and PB.modMenu()) then return nil end
+    local entry = (win._containers or {})[win._viewedContainer or win._activeContainer]
+    if not pressable("world", pn, entry) then return nil end
+    return {
+        name = (entry.name or "") .. ": " .. ZeD.tr("UI_ZeD_Prompt_Menu"), category = "container",
+        onFire = function()
+            local D, strip = ZeD.Input and ZeD.Input.Detector, win._containerStrip
+            local pad = D and D.getMode and D.getMode(pn) == "gamepad"
+            if pad and strip then
+                PB.press(win, "world", entry, strip:getAbsoluteX() + strip:getWidth(), strip:getAbsoluteY() + ZeD.T.px(60))
+            else
+                PB.press(win, "world", entry)
+            end
+        end,
+    }
+end

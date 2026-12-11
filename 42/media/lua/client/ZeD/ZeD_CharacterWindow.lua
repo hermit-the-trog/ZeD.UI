@@ -38,6 +38,7 @@ require "ZeD/EquipmentTab"
 require "ZeD/TabFind"
 require "ZeD/RadioTab"
 require "ZeD/ExtraContainers"
+require "ZeD/PageButtons"
 require "ZeD/StripDecorators"
 require "ZeD/ZeD_WorldWindow"
 
@@ -1681,6 +1682,8 @@ _buildLootFocusables = function(win)
                 containerIdx = ci,
                 inventory = win._containers[ci].inventory,
                 onFocus = function(w, el) end,
+                -- (X: the bag's menu, as a right-click on its button; PageButtons.lua)
+                onContextMenu = ZeD.PageButtons.padPress, promptX = ZeD.PageButtons.padPrompt,
                 -- Same tap-vs-hold model as the main container.
                 -- Tap = switch active (no tab swap). Hold = MC toggle, with
                 -- the cross-tab snap to Loot baked in. _mainVisible mirrors
@@ -3996,7 +3999,8 @@ local function buildContainers(playerObj)
     end
     -- other mods' containers (ExtraContainers.lua): each one placed after the
     -- bag it is carried in; the main inventory stays first
-    return ZeD.ExtraContainers.merge("char", playerObj, containers)
+    -- and what mods put on the game's own button for each: a name, a picture (PageButtons.lua)
+    return ZeD.PageButtons.dress("char", playerObj, ZeD.ExtraContainers.merge("char", playerObj, containers))
 end
 
 
@@ -6753,6 +6757,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
         end
         return true
     end
+
+    ZeD.PageButtons.bindStrip(containerStrip, win, "char")   -- (a right-click: the game's menu for the bag)
 
     containerStrip.onMouseWheel = function(self, del)
         -- (punch 306b: the wheel shows the next or the last bag, as the game's inventory; columns or another tab slide)
