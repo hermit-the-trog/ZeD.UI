@@ -971,6 +971,11 @@ local function fitFigure(m, w, ox, oy)
     m._cut = ct + cb
 end
 
+-- the figure's pieces, for the Character view's hair and beard pictures (ZeD_MainMenuLooks.lua): a SurvivorDesc
+-- answers getHumanVisual, getWornItems and isFemale as the player does
+HB.AVM = { make = makeModel, fit = fitFigure, sync = syncDesc, shown = setShown, baseKey = baseKeyOf,
+           dirHair = AV_DIR, dirBeard = AV_DIR_BEARD, minH = AV_MIN_H }
+
 -- the stand-in wearing a make-up row's change for one figure (mk = { wear = fullType } or { off = fullType }); returns
 -- how to put it back (the model copies the stand-in when it is set, so the change lasts only for that figure)
 function HB.dressMakeUp(desc, mk)
