@@ -17,10 +17,11 @@
 --          (ZeD.Moodles.setLook) and its own drawing waits, unless its own
 --          "Draw the moodle stack with this mod" is off.
 --   HIDE   CH Status HUD (3776182375): its "hide moodles" choice, off unless
---          the player turns it on, hides ZeD's moodles too.
+--          the player turns it on, hides ZeD's moodles too. So does
+--          DayZ Health HUD's (3818297469).
 --
 -- Safe mode, or a mod that draws the moodles in whole: theirs show as without
--- ZeD. Nothing at all without one of the four. A mod's error is said once in
+-- ZeD. Nothing at all without one of the five. A mod's error is said once in
 -- console.txt, and after three that mod's moodles are left to it.
 -- ============================================================================
 
@@ -214,11 +215,14 @@ local function wrapPlain()
 end
 
 -- ----------------------------------------------------------------------------
--- HIDE: CH Status HUD
+-- HIDE: CH Status HUD, DayZ Health HUD
 -- ----------------------------------------------------------------------------
 function S.hidden()
     local C = CHStatusHUD
-    return C.instance ~= nil and C.config.hideMoodles == true
+    if type(C) == "table" and C.instance ~= nil and C.config and C.config.hideMoodles == true then return true end
+    -- (Only3D: its display, and so its hiding, only in the 3D view)
+    local d = DayZHealthHUD and DayZHealthHUD.Config or nil
+    return d ~= nil and d.ModEnabled == true and d.HideMoodles == true and not d.Only3D
 end
 
 -- ----------------------------------------------------------------------------
@@ -233,7 +237,8 @@ function S.setup()
         wrapPlain()
         M.setLook({ id = "PlainMoodles", on = S.plainOn, draw = S.drawPlain })
     end
-    if type(CHStatusHUD) == "table" and type(CHStatusHUD.config) == "table" then M.setHider(S.hidden) end
+    if (type(CHStatusHUD) == "table" and type(CHStatusHUD.config) == "table")
+        or (type(DayZHealthHUD) == "table" and type(DayZHealthHUD.Config) == "table") then M.setHider(S.hidden) end
 end
 if Events and Events.OnGameStart then
     Events.OnGameStart.Add(function()

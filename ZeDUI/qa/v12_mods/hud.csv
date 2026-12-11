@@ -37,7 +37,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3645687954,MoodleFramework Safety Patch,19107,works,It only guards Moodle Framework against errors; the moodles stay in ZeD's.,ZeD_MoodleFrameworks.lua,read
 3391739520,[B42] Medicine Moodles,17460,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
 3775276785,Lemon's Vehicle Claims Mod,14816,left,Its claim button and countdown do not show on ZeD's dash; claim or release from the car's wheel or right-click menu.,,read
-3818297469,DayZ Health HUD,14517,works,"Its health display shows over the game, and its option to hide moodles hides the mods' moodles.",ZeD_MoodleFrameworks.lua,read
+3818297469,DayZ Health HUD,14517,fixed,"Its health display shows over the game, and its hide-moodles option hides ZeD's moodles too.",ZeD_ModMoodles.lua,sim
 3820158257,[B41/B42] Minimal Car Dashboard (Auto-Hide),14460,left,ZeD's dash does not slide away; ZeD setup's HUD fade does much the same.,,read
 3565697910,Weather Moodles [B42],13383,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
 3778856579,[B42] Medicine Moodles,11327,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read

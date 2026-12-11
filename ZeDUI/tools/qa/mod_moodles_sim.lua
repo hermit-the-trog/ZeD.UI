@@ -7,7 +7,7 @@
 --   PSYCHO  The Psychopath Trait's icon while its frenzy runs, its step by the streak; its option off: none
 --   PLAIN   Plain Moodles Redone: ZeD draws its plate, icon and bar in every place, its own drawing waits; its option
 --           off: the game's column, and its drawing runs
---   HIDE    CH Status HUD's hide choice: no moodles, the game's column out of sight; off again, back
+--   HIDE    CH Status HUD's hide choice, and DayZ Health HUD's: no moodles, the game's column out of sight; off again, back
 --   BACK    safe mode: each draws its own
 --   BREAK   a mod that fails three times is left to itself, said once, the others stay
 -- What it can't show: how it looks, and the real mods (see FEATURE_MAP for QA).
@@ -270,6 +270,16 @@ PLACE = 1
 CHStatusHUD.config.hideMoodles = false
 frame(); frame()
 check("HIDE off again: back", MUI[0].y > -100 and M.rect(0) ~= nil)
+CHStatusHUD = nil
+DayZHealthHUD = { Config = { ModEnabled = true, HideMoodles = true } }
+fire("OnGameStart")
+frame(); frame()
+check("HIDE the DayZ one's: out of sight", MUI[0].y < -4000 and M.rect(0) == nil)
+DayZHealthHUD.Config.HideMoodles = false
+frame(); frame()
+check("HIDE the DayZ one's off: back", MUI[0].y > -100 and M.rect(0) ~= nil)
+DayZHealthHUD = nil
+CHStatusHUD = { config = { hideMoodles = false }, instance = {} }
 
 -- PLAIN
 local own, plainDrew, barsBeside = true, 0, true
