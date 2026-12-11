@@ -7,7 +7,7 @@
 -- and so never draws: what a mod draws on it, or does on a press of one of its
 -- switches, is lost. What can be carried:
 --   A car with a dash of its own (Scrap Copters' helicopters, Golf Cart,
---     PzDrones; Freedom Scooter and others by its maker). The mod keeps the
+--     PzDrones; Freedom Scooter and others by its maker; AnruisiTown's). The mod keeps the
 --     game's dash from coming up for that car and shows its own, or dresses the
 --     game's in its own plate. ZeD's dash stays away there, so theirs is the
 --     only one up.
@@ -83,10 +83,20 @@ local function dressed(vehicle, vd)
     return c.registry[vehicle:getScriptName()] ~= nil
 end
 
+-- AnruisiTown's helicopter: its flight panel stands where the dash does, and the mod puts the game's dash away under it
+-- (the panel is the first player's only).
+local function flightPanel(inst, vehicle)
+    local h = AnruisHUD
+    if type(h) ~= "table" or h.panel == nil or (inst.playerNum or 0) ~= 0 then return false end
+    return string.find(tostring(vehicle:getScriptName()), "AnruisSky", 1, true) ~= nil
+end
+
 --- For the driver: "theirs" while a mod has a dash of its own up for this car (ZeD's stays away), "wait" while it
 --- cannot be told yet, else nil. vd: the game's dash for this player.
 function X.ownDash(inst, vehicle, vd)
     if not vd then return nil end
+    local okP, panel = pcall(flightPanel, inst, vehicle)
+    if okP and panel then return "theirs" end
     if vd.vehicle ~= nil then
         inst._noDashAt = nil
         local ok, yes = pcall(dressed, vehicle, vd)
