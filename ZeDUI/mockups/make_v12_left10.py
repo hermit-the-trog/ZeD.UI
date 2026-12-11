@@ -262,7 +262,37 @@ def rfm_mockup():
     caption(d, 12, 300, "Radio tab: the mod's Open RFM row ends Channels.")
     im.save(os.path.join(OUT, "v12_radio_frequency_manager.png"))
 
+def mech_picture_mockup():
+    # the Mechanics tab, right column, a modded motorbike ZeD has no figure for: the mod's own diagram at k 0.7
+    im, d = window(560, 540, "Vehicle")
+    TEXT, DIM = (214, 214, 206), (140, 140, 134)
+    d.rectangle([1, 29, 200, 539], fill=SURF2)
+    for i, n in enumerate(("Battery", "Engine", "Front wheel", "Rear wheel", "Muffler", "Gas tank")):
+        d.text((12, 40 + i * 26), n, font=SANS(14), fill=TEXT)
+    k = 0.7; ox = 200 + (360 - int(290 * k)) // 2; oy = 36
+    good, worn, bad = (96, 168, 72), (214, 170, 52), (200, 70, 50)
+    slots = [(18, 90, 126, 96, good, "88%", "Battery"), (156, 90, 126, 96, worn, "52%", "Engine"),
+             (18, 366, 126, 96, good, "97%", "Front wheel"), (156, 366, 126, 96, bad, "12%", "Rear wheel"),
+             (18, 476, 264, 78, good, "75%", "Muffler")]
+    d.text((ox + 150 * k - 50, oy + 42 * k), "Service diagram", font=MONO(11), fill=TEXT)
+    # the mod's side profile, a stand-in drawing
+    px0, py0 = ox + 12 * k, oy + 202 * k
+    d.ellipse([px0 + 10, py0 + 50, px0 + 60, py0 + 100], outline=DIM, width=3)
+    d.ellipse([px0 + 130, py0 + 50, px0 + 180, py0 + 100], outline=DIM, width=3)
+    d.line([(px0 + 35, py0 + 75), (px0 + 80, py0 + 40), (px0 + 140, py0 + 40), (px0 + 155, py0 + 75)], fill=DIM, width=3)
+    for x, y, w, h, c, st, n in slots:
+        x0, y0 = ox + x * k, oy + y * k
+        d.rectangle([x0, y0, x0 + w * k, y0 + h * k], fill=(18, 18, 18), outline=c)
+        d.rectangle([x0 + 6, y0 + 6, x0 + 32, y0 + 32], fill=(60, 60, 60))
+        d.text((x0 + w * k * 0.68 - 12, y0 + 20 * k), st, font=MONO(11), fill=c)
+        d.text((x0 + w * k / 2 - len(n) * 3, y0 + h * k - 27 * k), n, font=MONO(11), fill=TEXT)
+    d.line([(201, oy + 600 * k + 10), (558, oy + 600 * k + 10)], fill=BORDER_S)
+    d.text((212, oy + 600 * k + 18), "Overall", font=SANS(14), fill=TEXT); d.text((500, oy + 600 * k + 18), "68%", font=SANS(14), fill=TEXT)
+    caption(d, 212, 512, "No ZeD figure: the mod's own picture.")
+    im.save(os.path.join(OUT, "v12_vehicle_mod_picture.png"))
+
 if __name__ == "__main__":
+    mech_picture_mockup()
     rfm_mockup()
     claims_mockup()
     tv_mockup()

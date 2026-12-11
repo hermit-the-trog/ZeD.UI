@@ -37,6 +37,7 @@ require "ZeD/AtomExtensions"
 require "ZeD/Molecules"
 require "ZeD/MechFigs"
 require "ZeD/MechTrailer"
+require "ZeD/MechModPicture"
 require "ZeD/ZeD_Popups"
 require "ZeD/RadioTab"   -- (ZeD.SubTabs, the sub-page tab strip)
 
@@ -1428,7 +1429,12 @@ local function drawFigure(panel, s, fx, fy, fw, fh, v, parts, hlId, unknown, wor
     local prefix, props = overlayInfo(v)
     local F = ZeD.MechFigs
     local U = prefix and F and F.unions and F.unions[prefix]
-    if not U then return fh end
+    if not U then
+        -- a modded vehicle ZeD has no figure for: its own service picture, once inspected (MechModPicture.lua)
+        local MP = ZeD.MechModPicture
+        local chr = (s.win and s.win._playerObj) or getSpecificPlayer(0)
+        return (not unknown and MP and MP.draw(panel, fx, fy, fw, fh, v, chr)) or fh
+    end
     -- (Every part a spot, Dec 2 2026) the Roadworthy column stands outside the left one; a car without the mod's
     -- parts is centred without it (MechFigs.cores), so it looks as it did. The zoom below still fits the widest
     -- figure with the column, so it is the same for both.
