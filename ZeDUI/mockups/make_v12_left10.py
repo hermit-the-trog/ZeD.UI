@@ -198,7 +198,53 @@ def map_ink_mockup():
     caption(d, 12, 564, "Project Writing's freehand ink on ZeD's Map card, the drawer and the unfolded window, and on paper maps.")
     im.save(os.path.join(OUT, "v12_project_writing_ink.png"))
 
+PIX35 = {"0": "111101101101111", "1": "010110010010111", "2": "111001111100111", "3": "111001011001111",
+         "4": "101101111001001", "5": "111100111001110", "6": "011100111101111", "7": "111001010010010",
+         "8": "111101111101111", "9": "111101111001110"}
+
+def pix_text(im, x, y, text, ink, sh, k):
+    d = ImageDraw.Draw(im)
+    def dot(px, py, c): d.rectangle([px * k, py * k, px * k + k - 1, py * k + k - 1], fill=c)
+    for ch in text:
+        if ch == ":":
+            rows = ["0", "1", "0", "1", "0"]
+        else:
+            g = PIX35[ch]; rows = [g[i * 3:i * 3 + 3] for i in range(5)]
+        for r, row in enumerate(rows):
+            for c, b in enumerate(row):
+                if b == "1":
+                    dot(x + c + 1, y + r + 1, sh); dot(x + c, y + r, ink)
+        x += len(rows[0]) + 1
+    return x
+
+def claims_mockup():
+    k = 2
+    src = Image.open(os.path.join(ROOT, "42", "media", "textures", "ZeD", "dashpx", "dash_wagon__v_walnut.png")).convert("RGBA")
+    W, H = src.width * k, src.height * k
+    out = Image.new("RGB", (W + 40, H + 150), SURF1)
+    pl = src.resize((W, H), Image.NEAREST)
+    ink, sh = (236, 222, 190), (40, 28, 20)
+    # the mark: a padlock (7 wide) then the time left, days:hours:minutes, on the top edge's left end
+    lock = ["0111110", "0100010", "1111111", "1110111", "1111111"]
+    d = ImageDraw.Draw(pl)
+    x0, y0 = 30, 2
+    for r, row in enumerate(lock):
+        for c, b in enumerate(row):
+            if b == "1":
+                d.rectangle([(x0 + c + 1) * k, (y0 + r + 1) * k, (x0 + c + 1) * k + k - 1, (y0 + r + 1) * k + k - 1], fill=sh)
+                d.rectangle([(x0 + c) * k, (y0 + r) * k, (x0 + c) * k + k - 1, (y0 + r) * k + k - 1], fill=ink)
+    pix_text(pl, x0 + 10, y0, "02:13:45", ink, sh, k)
+    out.paste(pl, (20, 40), pl)
+    od = ImageDraw.Draw(out)
+    od.text((20, 10), "ZeD's dash in a claimed car: the claim's time left on the top edge", font=SANS(16), fill=TEXT_HEAD)
+    # the simple dash's Readouts row
+    od.rectangle([20, H + 60, 20 + 420, H + 92], fill=SURF2, outline=BORDER_S)
+    od.text((30, H + 66), "Claim Remaining: 02:13:45", font=SANS(15), fill=TEXT_HEAD)
+    caption(od, 20, H + 110, "Simple dash: the same in its Readouts row. Claim and unclaim stay on the vehicle wheel.")
+    out.save(os.path.join(OUT, "v12_vehicle_claims_dash.png"))
+
 if __name__ == "__main__":
+    claims_mockup()
     tv_mockup()
     smoke_mockup()
     survival_hud_mockup()
