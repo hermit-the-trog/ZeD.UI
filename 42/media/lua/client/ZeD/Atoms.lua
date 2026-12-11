@@ -132,6 +132,50 @@ function ZeD.Atoms.isAncestor(anc, panel)
     return false
 end
 
+--- True when the pointer is on another window standing over the one `panel` sits in: that window takes the hover,
+-- so nothing under it lights or shows a card (QA, Dec 11 2026: the Keyboard map over the Character window, and the
+-- inventory row under the map still showed its card). Windows are ZeD's, the game's (ISCollapsableWindow) and its
+-- prompts (ISModalDialog); HUD layers, balloons, cards and menus are not. Read from the screen's own list, top first,
+-- down to `panel`'s window; one read per window while the pointer stays still, a fresh one every 30 ms.
+local _cov = {}
+local function isWindow(t)
+    local c = getmetatable(t)
+    for _ = 1, 12 do
+        if c == nil then return false end
+        if c == ZeD_Window or (ISCollapsableWindow and c == ISCollapsableWindow) or (ISModalDialog and c == ISModalDialog) then
+            return true
+        end
+        c = getmetatable(c)
+    end
+    return false
+end
+function ZeD.Atoms.covered(panel)
+    if type(panel) ~= "table" then return false end
+    local root, n = panel, 0
+    while type(root.parent) == "table" and n < 64 do root = root.parent; n = n + 1 end
+    if not (root and root.javaObject and UIManager and UIManager.getUI) then return false end
+    local ax, ay, now = getMouseX(), getMouseY(), getTimestampMs()
+    local c = _cov[root]
+    if c and c.x == ax and c.y == ay and now - c.t < 30 then return c.on end
+    -- (the first window over the pointer above its own; its window not on the list at all: nothing said to be over it)
+    local on, over, ui = false, false, UIManager.getUI()
+    local me = root.javaObject
+    for i = ui:size() - 1, 0, -1 do
+        local el = ui:get(i)
+        if el == me then on = over; break end
+        if not over and el:isVisible() then
+            local x, y = el:getAbsoluteX(), el:getAbsoluteY()
+            if ax >= x and ay >= y and ax < x + el:getWidth() and ay < y + el:getHeight() then
+                local t = el:getTable()
+                over = type(t) == "table" and isWindow(t)
+            end
+        end
+    end
+    if not c then c = {}; _cov[root] = c end
+    c.x, c.y, c.t, c.on = ax, ay, now, on
+    return on
+end
+
 --- Mouse hover over a rect in panel space, for library pieces whose callers pass
 -- no hover state. Off while the controller's mark is showing, so a pointer left
 -- resting on a button never paints a second highlight beside the pad's.
@@ -153,6 +197,7 @@ function ZeD.Atoms.mouseIn(panel, x, y, w, h, view)
         end
     end
     if not (mx >= x and mx < x + w and my >= y and my < y + h) then return false end
+    if ZeD.Atoms.covered(panel) then return false end
     local S = ZeD.Surface
     local c = S and S.clip and S.clip()
     if c then
