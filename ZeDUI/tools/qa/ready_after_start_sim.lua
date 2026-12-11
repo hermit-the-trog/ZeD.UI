@@ -157,7 +157,7 @@ CC = {
 }
 ZeD.CraftingCore = CC
 local cut = dofile(ROOT .. "ZeDUI/tools/qa/cc_cut.lua")
-cut(ROOT, CC, { "function CC.due(", "function CC.buildTypeCache(", "function CC.countWithTypes(", "function CC.quickCraftCheck(",
+cut(ROOT, CC, { "function CC.due(", "function CC.buildTypeCache(", "function CC.countWithTypes(", "function CC.slotNeed(", "function CC.quickCraftCheck(",
     "function CC.backgroundIngredientScan(", "function CC.rowsBegin(", "function CC.refreshRow(", "function CC.perkLevelOf(",
     "function CC.rowsEnd(", "function CC.showMode(", "function CC.filterAndSort(", "function CC.stableSort(", "function CC.refilter(",
     "local function logicSig(", "local function sameContainers(", "function CC.logicScan(",

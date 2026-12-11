@@ -210,8 +210,12 @@ end
 -- (QA FI3, Nov 26 2026) tinder the player would not want burnt: a skill book, anything that teaches a recipe,
 -- a map, or a favorite. The game lists them like any paper, so the card puts them last and never picks them
 -- when Light is pressed.
+-- (312, QA Dec 10 2026) and an ID card or anything else in someone's name (a passport, a press pass): the game
+-- names the ID cards in its tinder list, so Light with and All fuel took his own first.
 keptTinder = function(item)
     if call(item, "isFavorite") == true then return true end
+    if ItemTag and ((ItemTag.IDCARD and call(item, "hasTag", ItemTag.IDCARD) == true)
+        or (ItemTag.APPLY_OWNER_NAME and call(item, "hasTag", ItemTag.APPLY_OWNER_NAME) == true)) then return true end
     if call(item, "IsMap") == true or (instanceof and instanceof(item, "MapItem")) then return true end
     local sk = call(item, "getSkillTrained")
     if sk ~= nil and tostring(sk) ~= "" then return true end

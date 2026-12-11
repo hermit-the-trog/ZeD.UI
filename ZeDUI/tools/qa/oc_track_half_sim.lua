@@ -72,5 +72,52 @@ local firstFactX = nil
 for _, e in ipairs(texts) do if e.s == "Label" then firstFactX = e.x; break end end
 check("full card: the facts sit beside the picture", firstFactX and firstFactX >= ZeD.T.px(140), firstFactX)
 
+-- ---------------------------------------------------------------------------
+-- 312 (QA, Dec 10 2026): a print on the ground shows its drawn part alone, on the game's gray ground, in the box and
+-- the header; a dropping keeps its own picture on the card's
+-- ---------------------------------------------------------------------------
+local function tex(n, w2, h2) return { name = n, getWidth = function() return w2 end, getHeight = function() return h2 end } end
+getTexture = function(n) return tex("tile", 128, 256) end
+instanceof = function(o, c) return o._cls == c end
+ZeD.ObjectCards.call = function(o, m, ...) if o and o[m] then return o[m](o, ...) end return nil end
+ZeD.ObjectCards.spriteIcon = function() return tex("print", 10, 14) end
+ZeD.paperTone = function(c) return c end
+registered = nil
+ok, err = pcall(dofile, ROOT .. "42/media/lua/client/ZeD/ObjectCardTrack.lua")
+def = registered or def
+local at = {}
+local ground = { _cls = "IsoAnimalTrack", getAnimalTracks = function() return at end, getSquare = function() return "sq" end,
+    getSprite = function() return { getName = function() return "tracks_01_0" end } end }
+local dung = { _cls = "Food", getAnimalTracks = function() return at end, getTex = function() return tex("dung", 32, 32) end,
+    isInPlayerInventory = function() return true end }
+local function pics(track)
+    local t = def.resolve({}, track)
+    local drew, rects = nil, 0
+    local card = { drawText = function() end, drawRect = function() rects = rects + 1 end,
+        drawTextureScaledAspect = function(_, tx, x, y, w, h) drew = { n = tx.name, w = w, h = h, x = x } end }
+    t.d = { level = 2, type = "a", species = "b", fresh = "c" }
+    def.body(card, 0, 0, half, t, {})
+    return t, drew, rects
+end
+local t, drew, rects = pics(ground)
+check("a print: its drawn part, not the whole tile", drew and drew.n == "print", drew and drew.n)
+check("a print: on the gray ground, the header's too", rects == 1 and t.iconBack ~= nil, rects)
+check("a print: no more than 4 units a pixel", drew and drew.w <= 10 * ZeD.T.px(4) and drew.h <= 14 * ZeD.T.px(4), drew and drew.w)
+t, drew, rects = pics(dung)
+check("a dropping: its own picture, no ground", drew and drew.n == "dung" and rects == 0 and t.iconBack == nil, rects)
+
+-- 312: the foot strip's height is whole, so no row goes unpainted between it and the band under it
+do
+    local f = io.open(ROOT .. "42/media/lua/client/ZeD/ObjectCards.lua", "rb")
+    local src = string.gsub(f:read("*a"), "\r\n", "\n")
+    f:close()
+    local a = string.find(src, "local function footStripH(", 1, true)
+    local b = a and string.find(src, "\nend\n", a, true)
+    local fn = a and loadstring(string.sub(src, a, b + 4) .. "return footStripH")
+    ZeD.TM.getFontHeight = function() return 23.4 end
+    local n = fn and fn()({ "one", "two" })
+    check("the foot strip's height is whole, and holds its lines", n and n == math.floor(n) and n >= 2 * 23.4, n)
+end
+
 print("oc_track_half_sim: " .. checks .. " checks, " .. failed .. " failed")
 os.exit(failed > 0 and 1 or 0)

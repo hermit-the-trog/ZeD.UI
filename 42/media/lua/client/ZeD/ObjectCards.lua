@@ -1202,6 +1202,10 @@ function ZeD_ObjectCard:drawHeader(e, hh, win)
     local iy = math.floor((hh - isz) / 2)
     A.frame(self, cx, iy, isz, isz, T.borderS)
     local icon = kindCall(e, def.icon, t)
+    if icon and t.iconBack then   -- (a dark picture's own ground: a track's prints)
+        local bc, hl = t.iconBack, T.hair
+        self:drawRect(cx + hl, iy + hl, isz - 2 * hl, isz - 2 * hl, bc.a, bc.r, bc.g, bc.b)
+    end
     if icon then self:drawTextureScaledAspect(icon, cx + T.px(2), iy + T.px(2), isz - 2 * T.px(2), isz - 2 * T.px(2), 1, 1, 1, 1)
     else
         -- (a card about a person, not a thing: ZeD's own pixel icon in the frame)
@@ -1411,7 +1415,9 @@ end
 -- The strip's height for these lines.
 local function footStripH(lines)
     local T = ZeD.T
-    return #lines * (ZeD.TM:getFontHeight(T.fontF2) + T.px(2)) + T.px(12)
+    -- (whole pixels: a font's height is a fraction, and the game drops it from a rect's place and its height apart,
+    -- so a row between the strip and the band under it went unpainted and the world showed through: 312, QA)
+    return math.ceil(#lines * (ZeD.TM:getFontHeight(T.fontF2) + T.px(2)) + T.px(12))
 end
 -- Draw the strip: the band's own fill and line, the dot, then the lines.
 local function drawFootStrip(self, fy, w, lines, dotC)

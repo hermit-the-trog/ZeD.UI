@@ -54,13 +54,13 @@ local function item(f)
     it.getDisplayCategory = function() return f.skill and "SkillBook" or (f.lit and "Literature" or "Item") end
     it.getTeachedRecipes = function() return f.recipes and jlist({ "Make Stew" }) or nil end
     it.IsLiterature = function() return f.lit == true end
-    it.hasTag = function() return false end
+    it.hasTag = function(_, tag) return f.tag ~= nil and tag == f.tag end
     it.getCurrentUsesFloat = function() return f.uses or 0 end
     return it
 end
 
-campingLightFireType = { SheetPaper2 = 5 / 60, PaperNapkins = 5 / 60, RecipeClipping = 5 / 60 }
-ItemTag = { IS_FIRE_TINDER = "tinder" }
+campingLightFireType = { IDcard = 5 / 60, SheetPaper2 = 5 / 60, PaperNapkins = 5 / 60, RecipeClipping = 5 / 60 }
+ItemTag = { IS_FIRE_TINDER = "tinder", IDCARD = "idcard", APPLY_OWNER_NAME = "ownername" }
 CharacterStat = { ENDURANCE = "endurance" }
 SandboxVars = { MaximumFireFuelHours = 8 }
 getTimestampMs = function() return 1000 end
@@ -204,6 +204,27 @@ do
     check("FI3 only kept tinder: Light is not pressable", v and v.enabled == false, v and tostring(v.enabled))
     check("FI3 only kept tinder: Light says what it needs", v and v.needs == "UI_ZeD_Fire_NeedsTinder", v and v.needs)
     check("FI3 only kept tinder: the rows stay, each with its own button", #t.d.lightRows == 2 and t.d.lightRows[1].enabled ~= false)
+end
+
+do
+    -- 312 (QA, Dec 10 2026): his ID card is in the game's tinder list, and "ID Card" sorts before "Sheet of Paper"
+    local id = item({ name = "ID Card", type = "IDcard", tag = "idcard" })
+    local pass = item({ name = "Passport", type = "Passport", tag = "ownername" })
+    local paper = item({ name = "Sheet of Paper", type = "SheetPaper2", lit = true })
+    CURRENT_INFO = info({ id, pass, paper }, { matchbook })
+    local t = campfire(30)
+    DEF.refresh(t, PLAYER)
+    local rows = t.d.lightRows
+    check("312 the paper leads, not the ID card", rows[1] and rows[1].name == "Sheet of Paper", rows[1] and rows[1].name)
+    check("312 the ID card and the passport are kept, with their own buttons", #rows == 3 and rows[2].kept and rows[3].kept
+        and rows[2].enabled ~= false and rows[3].enabled ~= false)
+    local r = rowIndexOfJump(t)
+    check("312 Light goes to the paper", r and r.name == "Sheet of Paper", r and r.name)
+    CURRENT_INFO = info({ id }, { matchbook })
+    t = campfire(30)
+    DEF.refresh(t, PLAYER)
+    local v = verb(t, "light")
+    check("312 only the ID card: Light waits", v and v.enabled == false)
 end
 
 do

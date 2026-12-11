@@ -471,6 +471,24 @@ end
 -- UTILITY — quickCraftCheck (O(inputs * altTypes) via cached type map)
 -- ============================================================================
 
+--- How many items the slot takes of what is in reach, and the first of its types there (nil: none). An input
+--- counted in uses (thread, glue) takes one item, but a type of it the game counts whole takes the amount: a log
+--- wall's 4 ropes read 12/1 because its twine is counted in uses (312, QA).
+function CC.slotNeed(inp, typeCache)
+    local need = inp.amount or 1
+    if not (inp.types and typeCache) then return need, nil end
+    local first = nil
+    for i = 1, #inp.types do
+        local ft = inp.types[i]
+        if (typeCache[ft] or 0) > 0 then
+            first = first or ft
+            if not inp.whole or not inp.whole[ft] then return need, first end
+        end
+    end
+    if inp.whole and inp.whole[first or inp.types[1]] then need = inp.wholeAmount or need end
+    return need, first
+end
+
 function CC.quickCraftCheck(rd, containers, typeCache)
     -- Already locked (not learned or missing skill) — skip ingredient check
     -- Station recipes in Hand mode keep their status: no hand craft is possible
@@ -480,7 +498,7 @@ function CC.quickCraftCheck(rd, containers, typeCache)
     -- Each in its own amount (4 planks need 4, as the card's rows count), not just one of it. (QA B6-16)
     local entry = rd.entry
     for _, inp in ipairs(entry.inputDefs) do
-        if CC.countWithTypes(inp.validTypes, containers, typeCache) < (inp.amount or 1) then
+        if CC.countWithTypes(inp.validTypes, containers, typeCache) < CC.slotNeed(inp, typeCache) then
             return "missing"
         end
     end
@@ -1033,6 +1051,7 @@ function CC.prebakeInputs(recipe)
                 -- may expose getFullType() OR getFullName() depending on the
                 -- PZ build.  Try both, plus manual module.name construction.
                 local validTypes = {}
+                local types = {}   -- (the same, in the game's order: CC.slotNeed)
                 local altCount = 0
                 local okP, possible = pcall(function() return input:getPossibleInputItems() end)
                 if okP and possible then
@@ -1056,7 +1075,10 @@ function CC.prebakeInputs(recipe)
                                     ft = modName .. "." .. item:getName()
                                 end)
                             end
-                            if ft then validTypes[ft] = true end
+                            if ft then
+                                if not validTypes[ft] then types[#types + 1] = ft end
+                                validTypes[ft] = true
+                            end
                         end
                     end
                     altCount = possible:size()
@@ -1068,6 +1090,7 @@ function CC.prebakeInputs(recipe)
                 -- isItemCount) keeps 1: one item may hold every use it needs. (beast W24)
                 local amount = 1
                 local usesBased = false   -- (kept on the def: the card's game count reads it, CC.gameInputCounts)
+                local wholeAmount, whole = nil, nil
                 pcall(function()
                     if input:getResourceType() ~= ResourceType.Item then return end
                     if not input:isItemCount() and okP and possible then
@@ -1076,7 +1099,15 @@ function CC.prebakeInputs(recipe)
                             if item and item:isItemType(ItemType.DRAINABLE) then usesBased = true; break end
                         end
                     end
-                    if not usesBased then amount = math.max(1, input:getIntAmount()) end
+                    if not usesBased then amount = math.max(1, input:getIntAmount()) return end
+                    -- (312) the types such an input takes that the game still counts whole: twine is uses, rope is not
+                    wholeAmount, whole = math.max(1, input:getIntAmount()), {}
+                    for j = 0, possible:size() - 1 do
+                        local item = possible:get(j)
+                        if not item:isItemType(ItemType.DRAINABLE) and not input:isUsesPartialItem(item) then
+                            whole[item:getFullName()] = true
+                        end
+                    end
                 end)
 
                 -- Tag for display: TOOL, KEEP, or nil (FUEL comes later, in CC.gatherDetail:
@@ -1092,6 +1123,9 @@ function CC.prebakeInputs(recipe)
                     isTool     = isTool,
                     isKeep     = isKeep,
                     validTypes = validTypes,
+                    types      = types,
+                    wholeAmount = wholeAmount,   -- (an input counted in uses: how many of a `whole` type it takes)
+                    whole      = whole,
                     altCount   = altCount > 1 and altCount or 0,  -- 0 or 1 = specific item
                     tag        = tag,
                     amount     = amount,  -- items the input takes (beast W24)
@@ -1599,13 +1633,16 @@ function CC.gatherDetail(rd, playerObj, win, prefix)
     local missingCount = 0
     for _, inp in ipairs(entry.inputDefs) do
         local have = CC.countWithTypes(inp.validTypes, containers, typeCache)
-        local need = inp.amount or 1   -- (the input's own amount: 4 planks need 4; beast W24)
+        local need, found = CC.slotNeed(inp, typeCache)   -- (the input's own amount: 4 planks need 4; beast W24)
         -- Tools/kept items ARE returned after craft, but you still need them to start
         if have < need then
             missingCount = missingCount + 1
         end
         ingredients[#ingredients + 1] = {
             name       = inp.name,
+            -- (the game's craft window names the slot by what is in reach: Rope, not Rag: 312, QA)
+            foundName  = found and (inp.altCount or 0) > 0 and found ~= inp.types[1] and CC.typeName(found) or nil,
+            usesBased  = inp.usesBased,
             need       = need,
             have       = have,
             isTool     = inp.isTool,
@@ -1709,7 +1746,13 @@ function CC.applyGameCounts(rd, counts)
     local missing = 0
     for i, ing in ipairs(rd.ingredients) do
         local c = counts[i]
-        if type(c) == "number" then ing.have = c end
+        if type(c) == "number" then
+            local need, have = ing.need or 1, ing.have or 0
+            -- (a slot counted in uses: the game's answer is yes or no, so a covered one reads its need)
+            if not ing.usesBased then ing.have = c
+            elseif c > 0 then ing.have = need
+            elseif have >= need then ing.have = 0 end
+        end
         if (ing.have or 0) < (ing.need or 1) then missing = missing + 1 end
     end
     rd.missingCount = missing
@@ -4049,7 +4092,7 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
             -- its have, so a slot short of chosen items reads red
             local chosenItems = chosen and CC.itemPicksFor(state, state.selected, idx) or nil
             local shownHave = (shortIdx == idx) and 0 or ing.have -- the input the game says is short reads red (QA K1-7)
-            local shownName = chosen and (ing.name .. ": " .. CC.typeName(chosen)) or ing.name
+            local shownName = chosen and (ing.name .. ": " .. CC.typeName(chosen)) or ing.foundName or ing.name
             if chosenItems then
                 local nm = nil
                 pcall(function() nm = chosenItems[1]:getDisplayName() end)
