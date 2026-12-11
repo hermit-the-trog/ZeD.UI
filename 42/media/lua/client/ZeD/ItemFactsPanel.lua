@@ -296,7 +296,7 @@ end
 -- ---------------------------------------------------------------------------
 -- CombatFacts - weapons
 -- ---------------------------------------------------------------------------
-function M.CombatFacts(item)
+function M.CombatFacts(item, playerNum)
     if not item then return nil end
     if not (instanceof and instanceof(item, "HandWeapon")) then return nil end
 
@@ -361,11 +361,58 @@ function M.CombatFacts(item)
     -- the label alone with the red square, no value (QA B8-1)
     if jammed then g3rows[#g3rows + 1] = {label = (ZeD.ItemCard and ZeD.ItemCard.jammedWords and ZeD.ItemCard.jammedWords()) or ZeD.tr("UI_ZeD_Jammed"),
                                             value = "", valueClass = "bad"} end   -- (names the Rack key: KISS #54)
+    -- (1.2, the extras list's #7) a blade's sharpness, else a head's condition, in the game's own words
+    if safeGet(item, "hasSharpness") then
+        local sh, shMax = safeGet(item, "getSharpness"), safeGet(item, "getMaxSharpness")
+        local r = (sh and shMax and shMax > 0) and (sh / shMax) or nil
+        g3rows[#g3rows + 1] = {label = getText("Tooltip_weapon_Sharpness"), value = r and string.format("%d%%", math.floor(r * 100 + 0.5)) or "-",
+                               valueClass = _condClass(r)}
+    elseif safeGet(item, "hasHeadCondition") then
+        local hc, hcMax = safeGet(item, "getHeadCondition"), safeGet(item, "getHeadConditionMax")
+        g3rows[#g3rows + 1] = {label = getText("Tooltip_weapon_HeadCondition"), value = (hc and hcMax) and string.format("%d / %d", hc, hcMax) or "-",
+                               valueClass = _condClass((hc and hcMax and hcMax > 0) and (hc / hcMax) or nil)}
+    end
     g3rows[#g3rows + 1] = {label = getText("Tooltip_weapon_Ammo"), value = ammoStr,
                            valueClass = (not hasAmmo) and "dim" or nil}
     panel.groups[#panel.groups + 1] = { rows = g3rows }
 
+    -- Group 4 (1.2, the extras list's #7): how far it is heard and how often it wears, as the game rolls them. A hit
+    -- (zombie or anything but a tree) loses condition 1 in (its chance + the character's maintenance bonus, the
+    -- Maintenance level and half the weapon's own skill); a shot 1 in its chance, no bonus; a tree hit rolls twice,
+    -- 1 in (the chance, doubled for an axe, + the character's bonus) and then the hit's own.
+    local g4 = M.wearRows(item, getSpecificPlayer and getSpecificPlayer(playerNum or 0) or nil)
+    if g4 then panel.groups[#panel.groups + 1] = { rows = g4 } end
+
     return panel
+end
+
+--- The noise and wear rows of a weapon for character chr (nil: no bonus), or nil
+function M.wearRows(item, chr)
+    local rows = {}
+    local radius = safeGet(item, "getSoundRadius")
+    if radius and radius > 0 then
+        rows[#rows + 1] = {label = ZeD.tr("UI_ZeD_Card_NoiseReach"),
+                           value = ZeD.tr(radius == 1 and "UI_ZeD_Animals_TilesOne" or "UI_ZeD_Animals_TilesMany", radius)}
+    end
+    local clc = safeGet(item, "getConditionLowerChance")
+    local cmax = safeGet(item, "getConditionMax")
+    if clc and clc > 0 and cmax and cmax > 0 then
+        if safeGet(item, "isRanged") then
+            rows[#rows + 1] = {label = ZeD.tr("UI_ZeD_Card_WearShot"), value = ZeD.tr("UI_ZeD_Card_OneIn", clc)}
+        else
+            local bonus = (chr and safeGet(item, "getMaintenanceMod", false, chr)) or 0
+            local hit = clc + bonus
+            rows[#rows + 1] = {label = ZeD.tr("UI_ZeD_Card_WearHit"), value = ZeD.tr("UI_ZeD_Card_OneIn", hit)}
+            local tree = safeGet(item, "getTreeDamage")
+            if tree and tree > 0 then
+                local axe = Perks and safeGet(item, "getPerk") == Perks.Axe
+                local first = clc * (axe and 2 or 1) + ((chr and safeGet(chr, "getMaintenanceMod")) or 0)
+                rows[#rows + 1] = {label = ZeD.tr("UI_ZeD_Card_WearTree"), value = ZeD.tr("UI_ZeD_Card_OneIn", math.max(1, first) * hit)}
+            end
+        end
+    end
+    if #rows == 0 then return nil end
+    return rows
 end
 
 -- ---------------------------------------------------------------------------
