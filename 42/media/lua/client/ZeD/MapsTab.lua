@@ -1931,7 +1931,9 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
 
     -- Lazy-create inline text entry for map annotations
     if not win._mapTextEntry then
-        local te = ISTextEntryBox:new(ZeD.tr("UI_ZeD_Map_NoteDefault"), 0, 0, T.px(100), T.px(MAP_TEXT_INPUT_H) - T.px(4))
+        -- (the world map's box takes up the words of the one it stands in for: openPopout, closePopout)
+        local words = not win._mapPaperItem and win._mapNoteWords or ZeD.tr("UI_ZeD_Map_NoteDefault")
+        local te = ISTextEntryBox:new(words, 0, 0, T.px(100), T.px(MAP_TEXT_INPUT_H) - T.px(4))
         te:initialise()
         te.zedEntry = true   -- typed text follows the UI scale (ZeD.Text.fitEntry)
         te:setVisible(false)
@@ -2804,7 +2806,10 @@ function ZeD.MapsTab.openPopout(win, paperItem)
     if win._worldMapPanelInline then win._worldMapPanelInline:setVisible(false) end
     win._worldMapPanel = nil
     win._mapTextEntryInline = win._mapTextEntry
-    if win._mapTextEntryInline then win._mapTextEntryInline:setVisible(false) end
+    if win._mapTextEntryInline then
+        win._mapTextEntryInline:setVisible(false)
+        if not paperItem then win._mapNoteWords = win._mapTextEntryInline:getText() end
+    end
     win._mapTextEntry = nil
     win._mapDragging = false
     win._mapStyleMenuOpen = nil   -- (the style list belongs to the toolbar it hung from)
@@ -2857,11 +2862,15 @@ function ZeD.MapsTab.closePopout(win, keepWorld)
     if big and not paper and big._isPopoutMap and not big._paperItem then
         if pcall(function() big:detachFromParent() end) then win._worldMapPanelSpare = big end
     end
-    if win._mapTextEntry then pcall(function() win._mapTextEntry:setVisible(false) end) end
+    if win._mapTextEntry then
+        pcall(function() win._mapTextEntry:setVisible(false) end)
+        if not paper then win._mapNoteWords = win._mapTextEntry:getText() end
+    end
     win._worldMapPanel = win._worldMapPanelInline
     win._worldMapPanelInline = nil
     win._mapTextEntry = win._mapTextEntryInline
     win._mapTextEntryInline = nil
+    if win._mapTextEntry and not paper and win._mapNoteWords then win._mapTextEntry:setText(win._mapNoteWords) end
     win._mapFoldZone = nil
 
     local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
