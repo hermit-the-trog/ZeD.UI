@@ -1277,7 +1277,7 @@ function ZeD_WorldMap:renderToolCursor()
     if mx < 0 or my < 0 or mx > self:getWidth() or my > self:getHeight() then return end
     if win._mapEdit then return end   -- (rewording a note: the next click puts the words on it)
 
-    local c = MAP_COLORS[_inkShown(win)] or MAP_COLORS[1]
+    local c = ZeD.MapNotes.inksOn(self)[_inkShown(win) or 1]
     local previewText = (win._mapTextEntry and win._mapTextEntry:getText()) or ZeD.tr("UI_ZeD_Map_NoteDefault")
     _previewMark(self, win._mapActiveTool, mx, my, c, 0.5, previewText)
 end
@@ -1324,7 +1324,7 @@ function ZeD_WorldMap:renderGamepadCursor()
     -- Tool preview at cursor when a tool is armed, so the user sees what
     -- A-press will place. Mirrors renderToolCursor's mouse-preview styling.
     if win._mapActiveTool and not win._mapEdit then
-        local c = MAP_COLORS[_inkShown(win)] or MAP_COLORS[1]
+        local c = ZeD.MapNotes.inksOn(self)[_inkShown(win) or 1]
         local previewText = (win._mapTextEntry and win._mapTextEntry:getText()) or ZeD.tr("UI_ZeD_Map_NoteDefault")
         _previewMark(self, win._mapActiveTool, cx, cy, c, 0.5, previewText)
     end
@@ -1333,6 +1333,7 @@ end
 -- ISUIElement render — draw overlays on top of the Java map.
 -- Do NOT call ISUIElement.render(self) — Java UIWorldMap handles its own rendering.
 function ZeD_WorldMap:render()
+    ZeD.MapNotes.unlighten()   -- (first: the engine has drawn the marks; MapNotes.lua)
     self._drawnMs = getTimestampMs()   -- (requestStyle: drawn lately, so restyle after a hold)
     -- an admin's view left on by someone no longer an admin: the plain map again
     if self._adminViewOn and not ZeD.MapsTab.isMapAdmin() then ZeD.MapsTab.applyAdminView(self) end
@@ -1452,7 +1453,7 @@ local _swR = {}   -- (the swatch the hint's balloon points at)
 local SW_PAD = { pad = true }   -- (the controller's focus: punch list 230)
 local function _swatch(panel, win, ci, sx, sy, sz, ink, focId, hov)
     local T, A = ZeD.T, ZeD.Atoms
-    local c, pen = MAP_COLORS[ci], MAP_COLOR_PENS[ci]
+    local c, pen = ZeD.MapNotes.inksOn(win._worldMapPanel)[ci], MAP_COLOR_PENS[ci]   -- (as it shows on the map)
     local has = ink.pen[ci] and true or false
     local ring = T.px(2)
     local rx, ry, rs = sx - ring, sy - ring, sz + 2 * ring
@@ -2019,6 +2020,8 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
         if holding then
             ZeD.Atoms.surfaceFill(panel, x, mapY, w, mapH, "surf1")
             _drawStyleMenu(panel, win, 0, 0)   -- (the map draws the open list; it is off the screen)
+        else
+            ZeD.MapNotes.lighten(mp)
         end
     else
         -- Fallback: show error state

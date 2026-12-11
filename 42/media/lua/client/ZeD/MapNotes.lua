@@ -46,6 +46,17 @@ M.INKS = {
     { item = "GreenPen", r = 0.06,  g = 0.39,  b = 0.17  },
 }
 
+-- The same inks, light enough to read on the dark Survey map (the director, Dec 10 2026: all five were hard to see
+-- there). Only how they are drawn on that map: a mark keeps the game's color in the save, on the other maps and for
+-- other players.
+M.INKS_ON_DARK = {
+    { r = 0.72, g = 0.72, b = 0.72 },
+    { r = 0.88, g = 0.88, b = 0.88 },
+    { r = 0.50, g = 0.63, b = 1.0  },
+    { r = 0.95, g = 0.33, b = 0.33 },
+    { r = 0.36, g = 0.78, b = 0.48 },
+}
+
 -- vanilla's note limit (ISWorldMapSymbolTool_AddNote: modal.maxChars)
 M.NOTE_MAX_CHARS = 45
 
@@ -172,6 +183,45 @@ function M.inkOf(sym)
         if d < bestD then best, bestD = i, d end
     end
     return best
+end
+
+--- The inks as map panel mp draws them (nil: no map), a list in M.INKS' order.
+function M.inksOn(mp)
+    if mp and mp.style == "survey" and not mp._paperItem and ZeD.MapsSurvey and ZeD.MapsSurvey.key
+       and ZeD.MapsSurvey.key() ~= "light" then return M.INKS_ON_DARK end
+    return M.INKS
+end
+
+-- The engine draws the marks itself, in their own color, and takes a copy of each as the map element begins to draw,
+-- before its Lua runs. So the marks are given the light inks by the map's parent just before (M.lighten, the end of
+-- MapsTab.render) and their own colors back as soon as the map's Lua draws (M.unlighten, ZeD_WorldMap:render).
+local lit, litInk, nLit = {}, {}, 0
+
+function M.unlighten()
+    local n = nLit
+    nLit = 0
+    for i = 1, n do
+        local s, k = lit[i], litInk[i]
+        lit[i] = nil
+        s:setRGBA(k.r, k.g, k.b, s:getAlpha())
+    end
+end
+
+function M.lighten(mp)
+    M.unlighten()
+    local inks = M.inksOn(mp)
+    if inks == M.INKS then return end
+    local api = M.panelAPI(mp)
+    if not api then return end
+    for i = 0, api:getSymbolCount() - 1 do
+        local s = api:getSymbolByIndex(i)
+        local k = M.isMark(s) and M.inkOf(s)
+        if k then
+            nLit = nLit + 1
+            lit[nLit], litInk[nLit] = s, M.INKS[k]
+            s:setRGBA(inks[k].r, inks[k].g, inks[k].b, s:getAlpha())
+        end
+    end
 end
 
 -- The mark under (x, y) on a visible map that this player may change, and the
