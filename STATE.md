@@ -45,9 +45,11 @@ NEARBY KEY (Hermit's choice 1, e42faf165).
   Its linked cover is in the stable page's Add-ons row since Dec 7 at 22:37. Its page has the rating GIF since Dec 8
   (`ZeDUI/workshop/description_img/addons/quickloot_subscribe.gif`, after the first paragraph like the other add-ons;
   page source `workshop/description.bbcode` in its folder, commit d6ae228; 2,591 bytes, checked on Steam).
-- ZeD-GUI: Casualties Undead 0.1.0: item 3853741437, public since Dec 9 2026, mod id ZeDCasualtiesUndead. Needs
+- ZeD-GUI: Casualties Undead 0.3.0: item 3853741437, public since Dec 9 2026, mod id ZeDCasualtiesUndead. Needs
   ZeD-GUI (3848838351) and Casualties Undead (3805748433). Its own folder, `Zomboid/mods/ZeD-Casualties` (branch
-  `casualties-addon`, no remote and no tag yet; page number in 23f1a29). Its cover is in the stable page's Add-ons row
+  `casualties-addon`, 8763c08; https://github.com/hermit-the-trog/ZeD-Casualties; no tag yet). 0.3.0 went up
+  Dec 10: every one of their medical games in pixel art, and their own windows in ZeD's look. Its next
+  version has to go up before ZeD-GUI 1.2 or with it, or players see their Health page twice. Its cover is in the stable page's Add-ons row
   and the add-on pages' More add-ons rows since Dec 10 (`img/casualties.png`).
 **Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
@@ -58,8 +60,8 @@ tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). `versionMin=
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last change on main:** Dec 10 2026, stable 1.1 sent: the saved stable page's Version line and `mod.info` 1.2
-(1e364325d). The last code change is e42faf165, the `v1.1` commit (the corkboard note and change note).
+**Last change on main:** Dec 10 2026, punches 309 to 312 (d9f4056a4) and QA's pass on them (53f9c75d1). 1.2's code is
+on the branch `bridges-12` (worktree `Zomboid/wt/v12`), not on main yet.
 
 ## Stable 1.1, Dec 10
 
@@ -190,8 +192,22 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 ## Next
 
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
-  collections. It is to start with a scan of what each mod adds to the game's interface in the top 25 collections;
-  the scan is not on main yet. `mod.info` reads 1.2.
+  collections. `mod.info` reads 1.2. The code is on `bridges-12`: instead of one fix per mod, ZeD now carries over
+  what any mod adds to the game's own windows (Character window pages, the Craft and Build tabs, item tooltips,
+  inventory rows, container buttons, the side panel, the map, the mini-map, the dash, radios and TVs, moodles,
+  exercises, right-click menus, the main menu). Build's list, `ZeDUI/qa/v12_mods.csv` on that branch, has 486 mods:
+  293 work as they are, 77 fixed, 74 need nothing, 40 left and 2 it can't tell. Those are read from code, about 100
+  also run in a test outside the game; none has been seen in the game yet, so no page calls any of them
+  compatible. QA has the game and starts with the fixed ones.
+- 1.2's words (three corkboard choices, the change note and a page note) are drafted in the shared notes,
+  `v12_words_draft_20261210.md`, for Hermit to pick from.
+- Translations, Dec 10: all 27 languages proofread against the English (one file each, plus `apply.py` in the shared notes,
+  `translations_20261210/`), with 70 new lines each. Build puts them in with 1.2. They are still machine drafts;
+  `native_checks/` lists what a native speaker should look at.
+- Punches 309 to 312 are on main since 1.1: hosting a game works again (309, Ache's report), the Host screen says when a
+  server does not have ZeD-GUI on (310), Crafting no longer drops to a crawl with a big mod list (311) and QA's notes
+  from the picture shoot (312). QA passed 310 to 312 with the frame cap off
+  (`ZeDUI/qa/regression/2026-12-10_punches_310_312.md`); they go out with 1.2.
 - Workshop page fixes, Dec 10 (Hermit: "All of them"; list in the review artifact and the shared notes'
   `workshop_fixes_20261210.md`). Done and checked on Steam: the stable, Loadouts, Multi-Slot and Quick Loot page text
   (Casualties cover, five covers at 118 px, Testers wanted out, "Support comes in regular updates, one mod at a time.");
@@ -202,10 +218,11 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   three rebuilt book pages. `verify` still checks Loadouts against the old
   `ZeDUI/workshop/addons/loadouts_description_1.0.bbcode` (Build's note).
 - Moving gallery pictures (Hermit, Dec 10): the nine are three on Steam, checked live, each with a text box in the bottom
-  left (builder in `Screenshots/gallery_clicks/_combined`). New ones for each tab drawer: Hermit passed on the first
-  crafting picture ("Composition matters"), then picked the first scene of every tab and pop-up, 32 in all, from
-  https://claude.ai/artifact/T5sJnd7sWW8UgmEXnbaQS5. QA has the list (`tab_scenes_20261210.md`, shared notes) and shoots
-  crafting first; Docs builds. Nothing goes on Steam until he says so.
+  left (builder in `Screenshots/gallery_clicks/_combined`). Then 32 new ones, one for every tab and pop-up: shot, built
+  and approved the same day ("They are good. Please upload them to the gallery. Only replace the non-bitchin' guide.
+  Everything else can be replaced."). They are ready in `Screenshots/gallery_clicks/_upload_32`, and the seven they
+  replace are saved in `_live_before_32`. Not on Steam yet: the Steam window needs Hermit's approval at the computer.
+  The 66 guide pictures stay, so the page ends at 98.
 - Split view (107) waits as a later add-on.
 - Stable is 1.1; Unstable stays at 1.0.24, hidden.
 

@@ -29,8 +29,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   Autopsy, B42 Comfortable Drying Rack Handling, Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead
   Animals, Highlight Interactibles and PZ Optimization. Each build is listed in STATE.md.
 - **Add-ons:** ZeD-GUI: Loadouts (3848812318) and ZeD-GUI: Multi-Slot (3841153250) are still 1.0, public. ZeD-GUI:
-  Quick Loot 0.2.2 (3852772195) went up Dec 7, public. ZeD-GUI: Casualties Undead 0.1.0 (3853741437, needs Casualties
-  Undead 3805748433) went up Dec 9, public; its folder is `Zomboid/mods/ZeD-Casualties`, with no remote yet.
+  Quick Loot 0.2.2 (3852772195) went up Dec 7, public. ZeD-GUI: Casualties Undead (3853741437, needs Casualties
+  Undead 3805748433) went up Dec 9, public, and is at 0.3.0 since Dec 10; its folder is `Zomboid/mods/ZeD-Casualties`,
+  its repository https://github.com/hermit-the-trog/ZeD-Casualties.
 - **Lua Console 93 1.0.1** is live since Dec 2 (tag `lc93-v1.0.1`, Workshop 3839217454).
 - **Collections**, public since Dec 4: ZeD-GUI Supported Mods (3850910391), ZeD-GUI and add-ons (3850913080) and Tested
   with ZeD-GUI (3850914061). The stable page links all three.
@@ -46,12 +47,17 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 ## What comes next
 
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
-  collections, starting with a scan of what those mods add to the game's interface. `42/mod.info` reads 1.2.
+  collections. The code is on `bridges-12` (worktree `Zomboid/wt/v12`); QA tests it in the game, the fixed mods first
+  (`ZeDUI/qa/v12_mods.csv` there). Still to do before it goes up: QA's pass, the translations (shared notes,
+  `translations_20261210/apply.py`), Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
+  new section (`addon_guide_audit_20261210.md`, B4), and Casualties Undead's next version before it or with it.
+- Waiting on Hermit: approve the Steam window at the computer so the 32 pictures can go up; the 1.2 words; the go
+  for Casualties Undead's next version; whether two rude lines in the Chinese About page stay.
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).
-- The gallery's nine moving pictures are now three with a text box, live. Hermit picked the scenes for the new ones,
-  32 in all; QA has the list and Docs builds. Not on Steam until he says so. See STATE.md.
+- The gallery: 32 new moving pictures, one for each tab and pop-up, are built and approved (Hermit, Dec 10) and wait
+  in `Screenshots/gallery_clicks/_upload_32`. They replace everything but the 66 guide pictures. See STATE.md.
 - Split view (107) is out of ZeD-GUI and waits as a later add-on (Hermit, Dec 9); its switch stays off.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
