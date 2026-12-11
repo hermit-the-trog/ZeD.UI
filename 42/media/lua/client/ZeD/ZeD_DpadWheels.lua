@@ -77,6 +77,83 @@ function D.addonSlices(wheel, ring, p, pn)
     end
     return ring
 end
+
+-- ============================================================================
+-- OTHER MODS' SLICES ON THE GAME'S TWO WHEELS THE PAD NO LONGER OPENS (1.2, Dec 10 2026): a group of emotes or orders
+-- on its emote wheel (Companion Dogs, Authentic Animations, Lifestyle) and a slice on its Select wheel (Companion
+-- Dogs' window). The game's own fillers, with the mods' code around them, run on a wheel that is never shown; what
+-- is not the game's goes last on ZeD's Social and Select wheels, so no slice of ZeD's moves.
+-- ============================================================================
+local EMOTES = { friendly = true, hostile = true, group = true, signal = true, shout = true }
+local COMMANDS = { PlayerInfo = true, Crafting = true, Building = true, ZoomMinus = true, ZoomPlus = true, Pause = true,
+    FastForward = true, MoveFurniture = true, ForageMode = true, ForageItem = true, TogglePVP = true }
+
+local function noop() end
+local function zero() return 0 end
+-- a wheel that only takes slices: { text, tex, cmd = { function, target, args... } }
+local function quietWheel(pn, class)
+    local w = { playerNum = pn, slices = {}, clear = noop, center = noop, setX = noop, setY = noop, getWidth = zero,
+        getHeight = zero, addToUIManager = noop, removeFromUIManager = noop, setVisible = noop, setHideWhenButtonReleased = noop }
+    w.addSlice = function(self, text, tex, ...)
+        if text and (...) then self.slices[#self.slices + 1] = { text = text, texture = tex, command = { ... } } end
+    end
+    return setmetatable(w, { __index = class })
+end
+
+local function runSlice(s)
+    local c = s.command
+    return { name = s.text, tex = s.texture, run = function() c[1](c[2], c[3], c[4], c[5], c[6], c[7]) end }
+end
+
+local _said = {}
+local function sayOnce(what, err)
+    if _said[what] then return end
+    _said[what] = true
+    print("[ZeD] DpadWheels: a mod's " .. what .. ": " .. tostring(err))
+end
+
+--- The mods' own groups and slices on the game's emote wheel, appended to ring.
+function D.modEmotes(ring, p, pn)
+    if not ISEmoteRadialMenu.menu then ISEmoteRadialMenu:init() end
+    local erm = ISEmoteRadialMenu:new(p)
+    erm.display = noop
+    local wheel, shared = quietWheel(pn, ISRadialMenu), getPlayerRadialMenu
+    getPlayerRadialMenu = function(n) if n == pn then return wheel end; return shared(n) end
+    local ok, err = pcall(erm.fillMenu, erm)
+    getPlayerRadialMenu = shared
+    erm.display = nil   -- (a pick may put up a wheel of its own: Companion Dogs' tricks)
+    if not ok then sayOnce("emotes", err) end
+    for _, s in ipairs(wheel.slices) do
+        local c = s.command
+        local id = c[3]
+        if not (c[2] == erm and EMOTES[tostring(id)]) and not W.isBack(s) then
+            local e = runSlice(s)
+            if c[2] == erm and c[1] == erm.fillMenu and id ~= nil then
+                e.run = nil
+                e.fill = function(pl) ISEmoteRadialMenu:new(pl):fillMenu(id) end
+            end
+            ring[#ring + 1] = e
+        end
+    end
+    return ring
+end
+
+--- The mods' own slices on the game's Select wheel, appended to ring. (A mod that loads after ZeD adds its own itself.)
+function D.modSelect(ring, p, pn)
+    local add = D.orig and D.orig.select
+    if not add then return ring end
+    local wheel = quietWheel(pn, ISBackButtonWheel)
+    local ok, err = pcall(add, wheel)
+    if not ok then sayOnce("Select wheel", err) end
+    for _, s in ipairs(wheel.slices) do
+        local c = s.command
+        if not (c[2] == wheel and COMMANDS[tostring(c[3])]) and not (ISSearchWindow and c[1] == ISSearchWindow.toggleWindow) then
+            ring[#ring + 1] = runSlice(s)
+        end
+    end
+    return ring
+end
+
 local BACK_TEX = "media/ui/emotes/back.png"
 local CHEVRON = "  +  "                     -- (the window titles' own separator, "Character  +  Eat": no breadcrumb arrows)
 
@@ -804,6 +881,7 @@ D.B.zed = function(p, pn)
         out[#out + 1] = { name = tr("UI_ZeD_Console_Title"), icon = "pencil", detail = tr("UI_ZeD_Console_WheelDetail"),
                           run = function(pl, pn2) DCon.open(pn2) end }
     end
+    safe(D.modSelect, out, p, pn)
     return out
 end
 
@@ -1284,6 +1362,7 @@ D.B.social = function(p, pn)
     out[#out + 1] = serverSlice(tr("UI_ZeD_Wheel_Chat"), "chat", ask("chat", p, pn))
     out[#out + 1] = serverSlice(tr("UI_ZeD_Wheel_Safety"), "padlock", ask("safety", p, pn))
     out[#out + 1] = serverSlice(tr("UI_ZeD_Wheel_Players"), "group", ask("players", p, pn))
+    safe(D.modEmotes, out, p, pn)
     return out
 end
 
