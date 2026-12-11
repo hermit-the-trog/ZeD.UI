@@ -54,7 +54,11 @@ NEARBY KEY (Hermit's choice 1, e42faf165).
   and the add-on pages' More add-ons rows since Dec 10 (`img/casualties.png`).
 **Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
-tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). `versionMin=42.17.0`. What 42.23 changes for mods is below.
+tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). RC4 (07fd1381b1) reached this PC on Dec 10 at
+09:45; TIS's notes (Dec 10): a sound cut-out fix and "More updates to mod_storage", and 42.23 Stable "relatively soon".
+QA's 310 to 312 checks for 1.1.1 ran on RC4, and so did the Dec 11 picture shoots, with no call refused. RC4 does log a
+notice for each old file call ZeD makes ("use getModStorage() instead"): only a notice, the calls still work; ZeD has
+92 of them in 32 files [check whether Stable removes them]. `versionMin=42.17.0`. What 42.23 changes for mods is below.
 - The three collections, all public since Dec 4 2026 on Hermit's go: ZeD-GUI Supported Mods (3850910391, 52 items since
   Dec 10: every mod with a ZeD ModSupport file plus the libraries they need; PZ Optimization 3805285544 is left out, as
   Steam hides it), ZeD-GUI and add-ons (3850913080, 7 items since Dec 10: ZeD-GUI, Loadouts, Multi-Slot, Quick Loot,
