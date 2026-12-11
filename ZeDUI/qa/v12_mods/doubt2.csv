@@ -1,0 +1,6 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+3725311427,Plysken Solar Revolution,226992,fixed,"A battery bank's charge shows on its row, and its Capacity line now shows on the item card (it was left out before).",ItemTipRows.lua,sim
+3659676359,AnruisiTown (Military Bastion),234532,fixed,"Flying its helicopter, only the mod's flight panel is up; before, ZeD's dash stood in the same place. Its gear is used from ZeD's belt.",ZeD_DashExtras.lua,sim
+3589548354,Improved Hair Menu Build 42,266783,left,"In the game its hair and beard choices show in ZeD's menu. On the new character screen they are a plain list of names, without the mod's grid of pictures.",ZeD_MainMenuLooks.lua,read
+3767639280,[B42.20] Item Arrange,234236,works,"Hold Shift while dropping things on the floor and they are laid out in order, from ZeD's windows too. It has no menu rows.",InventoryRenderer.lua,read
+3409723807,[B42] UH-1B Helicopter (Beta),165022,needs nothing,Only a vehicle: the one menu row in it is switched off by the mod itself.,,read

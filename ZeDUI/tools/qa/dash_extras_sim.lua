@@ -356,6 +356,16 @@ for _, mark in ipairs({ "m3a1SkinActive", "k82Active", "sdkfz251SkinActive" }) d
     frame()
     check("OWN and no longer (" .. mark .. ")", inst.shown ~= false and vd.vis == false)
 end
+-- (AnruisiTown's helicopter: the game's dash has the car, the mod's panel stands in its place)
+start(true); go()
+AnruisHUD = { panel = {} }
+drive(newCar({ script = "Base.AnruisSky" }))
+frame()
+check("OWN a flight panel in the dash's place: ZeD's goes, the game's stays away", inst.shown == false and vd.vis == false and #LOG == 0)
+drive(newCar({ script = "Base.AnruisM113" }))
+frame()
+check("OWN and not for its other vehicles", inst.shown ~= false and #LOG > 0)
+AnruisHUD = nil
 
 -- SWITCH
 start(true); go()

@@ -633,9 +633,14 @@ function R._newRows(rows, panel, item)
     local games = gameSet()
     local again = {}     -- the game's labels among them: two or more, and the mod lists the game's lines again
     local nAgain = 0
+    -- (the game says Capacity of a bag or a liquid alone: on anything else, Plysken's batteries, it is the mod's own)
+    local cap = nil
+    if not instanceof(item, "InventoryContainer") and not (item.getFluidContainer and item:getFluidContainer()) then
+        cap = norm(getText("Tooltip_container_Capacity"))
+    end
     for _, r in ipairs(rows) do
         local l = norm(r.name or r.label)
-        if games[l] and not again[l] then again[l] = true; nAgain = nAgain + 1 end
+        if l ~= cap and games[l] and not again[l] then again[l] = true; nAgain = nAgain + 1 end
     end
     if nAgain < 2 then again = {} end
     local out, seenRow = {}, {}
