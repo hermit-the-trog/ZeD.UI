@@ -15,6 +15,8 @@ local function check(name, ok)
 end
 
 ISMap = { SCALE = 0.666 }
+local postDraw
+Events = { OnPostUIDraw = { Add = function(f) postDraw = f end } }
 dofile(Z .. "MapNotes.lua")
 local M = ZeD.MapNotes
 local base = "dark"
@@ -30,6 +32,7 @@ local marks = {}
 for _, k in ipairs(M.INKS) do marks[#marks + 1] = mark(k.r, k.g, k.b, true, 0.75) end
 marks[#marks + 1] = mark(0.2, 0.2, 0.2, false)     -- a label of the map's own
 marks[#marks + 1] = mark(0.9, 0.5, 0.0, true)      -- another mod's orange
+marks[#marks + 1] = mark(0.16, 0.16, 0.16, true)   -- and its near-black
 local api = { getSymbolCount = function() return #marks end, getSymbolByIndex = function(_, i) return marks[i + 1] end }
 local mp = { style = "survey", _zedNotesBound = true, mapAPI = { getSymbolsAPIv2 = function() return api end } }
 
@@ -49,7 +52,7 @@ local function ownColors(what)
         local s = marks[i]
         check(what .. ": " .. k.item .. " keeps its color", s.r == k.r and s.g == k.g and s.b == k.b and s.a == 0.75)
     end
-    check(what .. ": the label and the other color keep theirs", marks[6].r == 0.2 and marks[7].r == 0.9 and marks[7].g == 0.5)
+    check(what .. ": the label and the other color keep theirs", marks[6].r == 0.2 and marks[7].r == 0.9 and marks[7].g == 0.5 and marks[8].r == 0.16)
 end
 
 local ground = lum({ 0x34 / 255, 0x36 / 255, 0x3A / 255 })   -- MapsSurvey's dark ground
@@ -68,6 +71,8 @@ for _, b in ipairs({ "dark", "hicon" }) do
 end
 M.lighten(mp); M.lighten(mp); M.unlighten()   -- (a frame the map did not draw)
 ownColors("twice")
+M.lighten(mp); postDraw()                     -- (an item card hid the map: the frame ends without it)
+ownColors("hidden")
 base = "dark"; M.lighten(mp); base = "light"; frame()
 ownColors("theme changed between")
 

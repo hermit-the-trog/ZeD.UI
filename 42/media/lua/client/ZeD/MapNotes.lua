@@ -194,14 +194,16 @@ end
 
 -- The engine draws the marks itself, in their own color, and takes a copy of each as the map element begins to draw,
 -- before its Lua runs. So the marks are given the light inks by the map's parent just before (M.lighten, the end of
--- MapsTab.render) and their own colors back as soon as the map's Lua draws (M.unlighten, ZeD_WorldMap:render).
-local lit, litInk, nLit = {}, {}, 0
+-- MapsTab.render) and their own colors back as soon as the map's Lua draws (M.unlighten, ZeD_WorldMap:render),
+-- or at the end of the frame's drawing when the map did not draw (an item card over the tab hides it): the color is
+-- the mark's own, and one left on would be saved.
+local lit, own, nLit = {}, {}, 0
 
 function M.unlighten()
     local n = nLit
     nLit = 0
     for i = 1, n do
-        local s, k = lit[i], litInk[i]
+        local s, k = lit[i], own[i]
         lit[i] = nil
         s:setRGBA(k.r, k.g, k.b, s:getAlpha())
     end
@@ -218,11 +220,15 @@ function M.lighten(mp)
         local k = M.isMark(s) and M.inkOf(s)
         if k then
             nLit = nLit + 1
-            lit[nLit], litInk[nLit] = s, M.INKS[k]
+            local o = own[nLit] or {}
+            lit[nLit], own[nLit] = s, o
+            o.r, o.g, o.b = s:getRed(), s:getGreen(), s:getBlue()
             s:setRGBA(inks[k].r, inks[k].g, inks[k].b, s:getAlpha())
         end
     end
 end
+
+if Events and Events.OnPostUIDraw then Events.OnPostUIDraw.Add(function() M.unlighten() end) end
 
 -- The mark under (x, y) on a visible map that this player may change, and the
 -- api it came from: the engine's own hit test first (vanilla's tools use it),

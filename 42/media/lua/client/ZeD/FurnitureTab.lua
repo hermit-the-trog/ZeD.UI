@@ -280,8 +280,9 @@ function FT.lendFace(cur, sq)
     local f = FT.face
     if not f then return false end
     local e = f.mode == "place" and type(cur.objectListCache) == "table" and cur.objectListCache[cur.objectIndex or -1] or nil
-    if f.cur ~= cur or f.mode ~= ISMoveableCursor.mode[cur.player] or (e and e.moveProps and e.moveProps.spriteName ~= f.sprite) then
-        FT.face = nil   -- (another cursor, mode or piece)
+    if f.cur ~= cur then return false end   -- (another player's)
+    if f.mode ~= ISMoveableCursor.mode[cur.player] or (e and e.moveProps and e.moveProps.spriteName ~= f.sprite) then
+        FT.face = nil   -- (another mode or piece)
         return false
     end
     if f.sq and f.sq ~= sq then return false end
@@ -1207,7 +1208,8 @@ function FT.install()
         local origC = ISMoveableCursor.create
         ISMoveableCursor.create = function(self, ...)
             local r = origC(self, ...)
-            if self.canCreate then ZeD.FurnitureTab.face = nil end
+            local f = ZeD.FurnitureTab.face
+            if self.canCreate and f and f.cur == self then ZeD.FurnitureTab.face = nil end
             return r
         end
         local origRn = ISMoveableCursor.render
