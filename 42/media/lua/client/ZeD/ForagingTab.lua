@@ -1252,6 +1252,7 @@ function ZeD.ForagingTab.render(panel, win, x, y, w, h)
     -- Sync recent finds from discovery hook queue
     local playerNum = win._playerObj and win._playerObj:getPlayerNum() or 0
     win._recentFinds = ZeD.ForagingTab._findQueues[playerNum] or {}
+    ZeD.ForagingTab.dropTaken(win._recentFinds)
 
     -- Suppress hover effects when dropdown is expanded (prevents bleed-through)
     win._ddBlocksHover = win._forageDropdown and win._forageDropdown.isOpen or false
@@ -1424,6 +1425,29 @@ end
 
 local _origSpotIcon = nil
 
+-- Takes a forage spot's row out of every player's list (picked up, or the game took the spot back)
+function ZeD.ForagingTab.dropFind(id)
+    for _, queue in pairs(ZeD.ForagingTab._findQueues) do
+        for i = #queue, 1, -1 do
+            if queue[i].id == id then table.remove(queue, i) end
+        end
+    end
+end
+
+-- Takes out the rows of things that lay on the ground and lie there no more (only where the ground is loaded)
+function ZeD.ForagingTab.dropTaken(queue)
+    for i = #queue, 1, -1 do
+        local f = queue[i]
+        if f.pile and getCell():getGridSquare(f.x, f.y, f.z) then
+            local there = false
+            for _, item in pairs(f.pile) do
+                if item:getWorldItem() then there = true end
+            end
+            if not there then table.remove(queue, i) end
+        end
+    end
+end
+
 local function installForageHook()
     if _origSpotIcon then return end  -- keep vanilla once: a reload never wraps the wrapper
     _origSpotIcon = ISSearchManager.spotIcon
@@ -1459,10 +1483,33 @@ local function installForageHook()
             queue = {}
             ZeD.ForagingTab._findQueues[playerNum] = queue
         end
-        table.insert(queue, 1, { dist = dist, bearing = bearing, name = name, weight = weight })
+        -- (the search stopped and started makes a new icon for a spot already found: the same row, not a second one)
+        local find
+        for i = 1, #queue do
+            if _icon.iconID and queue[i].id == _icon.iconID then find = queue[i] end
+        end
+        if not find then
+            find = { id = _icon.iconID }
+            table.insert(queue, 1, find)
+        end
+        find.dist, find.bearing, find.name, find.weight = dist, bearing, name, weight
+        find.pile = _icon.iconClass == "worldObject" and _icon.itemObjTable or nil
+        find.x, find.y, find.z = ix, iy, _icon.zCoord or 0
         -- Cap at FINDS_MAX
         while #queue > FINDS_MAX do
             queue[#queue] = nil
+        end
+    end
+
+    -- A find picked up leaves the list. (Multiplayer takes the icon away in the action alone, with no event.)
+    Events.onUpdateIcon.Add(function(_zoneData, _iconID, _icon)
+        if not _icon then ZeD.ForagingTab.dropFind(_iconID) end
+    end)
+    if ISForageAction and ISForageAction.perform then
+        local origPerform = ISForageAction.perform
+        ISForageAction.perform = function(self, ...)
+            ZeD.ForagingTab.dropFind(self.iconID)
+            return origPerform(self, ...)
         end
     end
 end
