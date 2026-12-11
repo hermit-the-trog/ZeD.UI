@@ -1,0 +1,15 @@
+# ZeDUI/tools/qa/gallery_scenes_keep.txt  (Dec 10 2026, QA): the moving gallery pictures of the tabs (Hermit, Dec 10:
+# "Composition matters ... where's a good place that each tab would be used?"). As gallery_clicks_keep.txt, with the
+# scene kit; the game is left open and driven with gallery_clicks_lib.ps1.
+#   zedqa_run.ps1 -Manifest gallery_scenes_keep.txt -Mode fullscreen4k -ShotSave ZeD-Shots-Clicks -KeepOpen
+zedqa_prelude.lua | pre | timeout=120
+gallery_scene_nolook.lua | snl | timeout=60
+gallery_v2_world.lua | wld | timeout=240
+gallery_v2_tidy.lua | tdy | timeout=60
+zedqa_pin_windows.lua | pnw | timeout=60
+gallery_b11_look.lua | g14l | timeout=60
+gallery_daylight.lua | day | timeout=120
+gallery_b10_glasses.lua | gls | timeout=60
+gallery_hidecon.lua | hcn | timeout=60
+gallery_unload.lua | unl | timeout=120
+gallery_scene_kit.lua | skt | timeout=60
