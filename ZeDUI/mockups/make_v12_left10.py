@@ -137,6 +137,44 @@ def smoke_mockup():
     caption(d, x0, 290, "The mod's preview under its slider: click Preview (or A on the row) to fire a puff at the amount set.")
     im.save(os.path.join(OUT, "v12_muzzle_smoke_preview.png"))
 
+GAME_UI = r"E:\Project Zomboid\steamapps\common\ProjectZomboid\media\ui"
+
+def moodle(name, size, bad=True):
+    bg = Image.open(os.path.join(GAME_UI, "Moodles", "64", "_Moodles_BGsolid.png")).convert("RGBA").resize((size, size))
+    tint = (150, 60, 50, 255) if bad else (60, 120, 60, 255)
+    plate = Image.new("RGBA", (size, size), tint)
+    plate.putalpha(bg.split()[3])
+    ic = Image.open(os.path.join(GAME_UI, "Moodles", "64", name + ".png")).convert("RGBA").resize((size, size))
+    plate.alpha_composite(ic)
+    return plate
+
+def survival_hud_mockup():
+    W, H = 1280, 720
+    out = Image.new("RGB", (W * 2 + 20, H + 60), SURF1)
+    d = ImageDraw.Draw(out)
+    for i, (title, both) in enumerate((("Before: hunger and thirst twice", True), ("After: ZeD leaves the mod's needs to its icons", False))):
+        ox = i * (W + 20)
+        scr = Image.new("RGB", (W, H), (58, 66, 52))
+        sd = ImageDraw.Draw(scr)
+        for yy in range(0, H, 40): sd.line([(0, yy), (W, yy + 20)], fill=(64, 72, 57))
+        # ZeD's moodle column, right edge, centred
+        names = (["Status_Hunger", "Status_Thirst"] if both else []) + ["Mood_Stressed", "Status_Wet", "Mood_Bored"]
+        y = H // 2 - len(names) * 42 // 2
+        for n in names:
+            scr.paste(moodle(n, 36, n != "Mood_Bored"), (W - 50, y), moodle(n, 36, n != "Mood_Bored")); y += 42
+        # the mod's needs icons, bottom right (stand-in rings with the game's pictures)
+        x = W - 15 - 5 * 52
+        for n in ("Status_Hunger", "Status_Thirst", "Mood_Sleepy", "Status_TemperatureLow", "Mood_Ill"):
+            sd.ellipse([x, H - 15 - 48, x + 48, H - 15], fill=(30, 30, 30), outline=(200, 200, 200), width=3)
+            ic = Image.open(os.path.join(GAME_UI, "Moodles", "64", n + ".png")).convert("RGBA").resize((30, 30))
+            scr.paste(ic, (x + 9, H - 15 - 39), ic); x += 52
+        # ZeD's belt, bottom centre
+        sd.rectangle([W // 2 - 220, H - 54, W // 2 + 220, H - 10], fill=SURF2, outline=BORDER_S)
+        out.paste(scr, (ox, 50))
+        d.text((ox + 4, 14), title, font=SANS(20), fill=TEXT_HEAD)
+    out.save(os.path.join(OUT, "v12_survival_hud_moodles.png"))
+
 if __name__ == "__main__":
     tv_mockup()
     smoke_mockup()
+    survival_hud_mockup()

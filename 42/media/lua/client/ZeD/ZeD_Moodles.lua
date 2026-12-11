@@ -254,11 +254,11 @@ end
 
 -- The moodles that are on, in the given order, filled into out (emptied first) with entry tables from
 -- pool (reused when pool is the caller's own): { key, type, art, level, gbn (0 neutral, 1 good, 2 bad) }
-local function fillActive(md, order, out, pool)
+local function fillActive(md, order, out, pool, skip)
     local n = 0
     if md then
         for _, e in ipairs(order) do
-            local t = MoodleType[e[1]]
+            local t = (not (skip and skip[e[1]])) and MoodleType[e[1]] or nil
             local lvl = t and safe(md.getMoodleLevel, md, t) or 0
             -- vanilla shows Well Fed and up only from Stuffed (level 3)
             if e[1] == "FOOD_EATEN" and lvl < 3 then lvl = 0 end
@@ -274,6 +274,28 @@ local function fillActive(md, order, out, pool)
     end
     for i = #out, n + 1, -1 do out[i] = nil end
     return out
+end
+
+-- Moodles another mod shows its own way (Survival HUD's needs icons, 1.2, Dec 11 2026): while spec.on(playerNum) is
+-- true, ZeD leaves those of the game's moodles out of its column, row or columns, as the mod leaves them out of the
+-- game's. spec = { id, keys = { HUNGRY = true, ... } (MoodleType names), on = function(playerNum) -> bool }
+local leaveOuts = {}
+function M.leaveOut(spec)
+    if type(spec) ~= "table" or not spec.id or type(spec.keys) ~= "table" or type(spec.on) ~= "function" then return end
+    for i, e in ipairs(leaveOuts) do if e.id == spec.id then leaveOuts[i] = spec; return end end
+    leaveOuts[#leaveOuts + 1] = spec
+end
+--- The keys left out for this player now (the first spec that is on), or nil
+function M.leftOut(playerNum)
+    for _, e in ipairs(leaveOuts) do
+        local ok, on = pcall(e.on, playerNum)
+        if ok and on then return e.keys end
+        if not ok and not e.said then   -- (said here: another mod's error does not count toward safe mode)
+            e.said = true
+            print("[ZeD] Moodles left out: " .. tostring(e.id) .. ": " .. tostring(on))
+        end
+    end
+    return nil
 end
 
 -- The moodles that are on, in vanilla's slot order (the stand-in's, when one draws):
@@ -403,7 +425,7 @@ function ZeD_MoodleLayer:_activeList(p)
     if at and p == self._actP and order == self._actOrder and now >= at and now - at < (ZeD.Refresh and ZeD.Refresh.ms(ACTIVE_MS) or ACTIVE_MS) then return list end
     self._actP, self._actOrder, self._actAt = p, order, now
     hlc.have = false                       -- the highlight colours are read again with the list (Options apply them in play)
-    fillActive(p:getMoodles(), order, list, self._actPool)
+    fillActive(p:getMoodles(), order, list, self._actPool, leaveOuts[1] and M.leftOut(self.playerNum) or nil)
     -- the game's moodles are the first _nGame; another mod's extra moodles follow them (not under a stand-in)
     self._nGame = #list
     if not si and extras[1] then appendExtras(p, self.playerNum, self._size or M.size(), list) end
