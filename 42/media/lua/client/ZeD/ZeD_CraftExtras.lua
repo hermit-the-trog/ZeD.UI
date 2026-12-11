@@ -105,7 +105,7 @@ function CX.add(id, read)
     CX.sources[#CX.sources + 1] = { id = id, read = read }
 end
 
-local kept = {}   -- [player number .. prefix] = { recipe, list }
+local kept = {}   -- [player number .. prefix] = { recipe, list, who }
 --- The mods' buttons for this recipe (kept until another recipe is asked for); nil when there are none.
 function CX.buttons(recipe, playerObj, prefix)
     if headerMod == nil then
@@ -115,7 +115,7 @@ function CX.buttons(recipe, playerObj, prefix)
     if not recipe or not playerObj or (not fromHeader and #CX.sources == 0) then return nil end
     local key = playerObj:getPlayerNum() .. prefix
     local k = kept[key]
-    if k and k.recipe == recipe then return k.list end
+    if k and k.recipe == recipe and k.who == playerObj then return k.list end   -- (a new character: new buttons)
     local list = {}
     if fromHeader then
         local ok, r = pcall(headerButtons, recipe, playerObj)
@@ -130,7 +130,7 @@ function CX.buttons(recipe, playerObj, prefix)
     end
     while #list > MOST do list[#list] = nil end
     if #list == 0 then list = nil end
-    kept[key] = { recipe = recipe, list = list }
+    kept[key] = { recipe = recipe, list = list, who = playerObj }
     return list
 end
 

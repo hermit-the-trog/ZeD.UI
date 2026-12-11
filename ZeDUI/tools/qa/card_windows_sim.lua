@@ -173,6 +173,20 @@ CW.frame(card, FARMDEF, { obj = { typeOfSeed = "Cabbages" } }, "P")
 draw(card)
 ok(MADE == 1 and #DRAWN == 0, "FARM made, and silent", DRAWN[1])
 ok(#OUT == 3 and has("# Farm mod") and has("Cursed = No") and has("Repels = Aphids, Flies"), "FARM the mod's rows alone", table.concat(OUT, " / "))
+local rows, drawn = card._modWin.rows, 0
+local whole = ISFarmingInfo.render
+function ISFarmingInfo:render() drawn = drawn + 1; whole(self) end
+mod(ISFarmingInfo.render, "Farm", "Farm mod")
+for _ = 1, 30 do NOW = NOW + 16; CW.frame(card, FARMDEF, { obj = card._modWinOf }, "P") end
+ok(drawn == 30 and card._modWin.rows == rows, "FARM drawn every frame, read once a second", drawn)
+NOW = NOW + 1000; CW.frame(card, FARMDEF, { obj = card._modWinOf }, "P")
+ok(card._modWin.rows ~= rows and #card._modWin.rows == #rows, "FARM and read again")
+CW.close(card); MADE = 0
+local plot = { typeOfSeed = "none" }
+CW.frame(card, FARMDEF, { obj = plot }, "P")
+plot.typeOfSeed = "Cabbages"
+CW.frame(card, FARMDEF, { obj = plot }, "P")
+ok(MADE == 1, "FARM sown from its own card")
 
 -- SAFE
 CW.close(card); MADE, SAFE = 0, true

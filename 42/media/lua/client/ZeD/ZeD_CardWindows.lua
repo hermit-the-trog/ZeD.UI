@@ -79,7 +79,8 @@ local function gameLines(g)
 end
 
 -- the labels of the game's own plant window
-local FARM_OWN = { "Farming_Current_growing_phase", "Farming_Next_growing_phase", "Farming_Compost", "Farming_Disease",
+-- (its current phase is a cheat's, and its next phase asks Farming 6: where the game draws neither, a row is a mod's)
+local FARM_OWN = { "Farming_Compost", "Farming_Disease",
                    "Farming_Aphid", "Farming_Mildew", "Farming_Pest_Flies", "Farming_Slugs", "Farming_Water_levels" }
 
 local function unColon(s) return (string.gsub(trim(tostring(s)), "%s*:$", "")) end
@@ -127,18 +128,23 @@ KINDS.generator = {
 KINDS.plant = {
     class = "ISFarmingInfo",
     only = "render",
+    -- (a plot is the same table once it is sown)
+    ready = function(plant) return plant.typeOfSeed ~= nil and plant.typeOfSeed ~= "none" end,
     open = function(t, player)
         local plant = t.obj
-        if not plant or plant.typeOfSeed == nil or plant.typeOfSeed == "none" then return nil end
         local win = ISFarmingInfo:new(0, 0, ISFarmingInfo.RequiredWidth(), 400, player, plant)
         silence(win)
         win.parent = { setVisible = idle, getIsVisible = function() return true end }
         win.setHeightAndParentHeight = idle
         win.setHeight = idle
         -- a label at the left and its value at the right of the same line; a value alone goes on from the last one
-        win.drawText = function(_, s, x, y) win._lab = { text = unColon(s), y = y } end
+        win.drawText = function(_, s, x, y)
+            if not win._rows then return end
+            win._lab = { text = unColon(s), y = y }
+        end
         win.drawTextRight = function(_, s, x, y)
             local rows, lab = win._rows, win._lab
+            if not rows then return end
             win._lab = nil
             if lab and lab.y == y then
                 rows[#rows + 1] = { label = lab.text, value = tostring(s) }
@@ -148,12 +154,23 @@ KINDS.plant = {
         end
         return win
     end,
-    frame = function(st)
+    -- (drawn every frame, for what a mod marks on the ground; its rows are read once a second)
+    frame = function(st, now)
         local win = st.win
-        win._rows, win._lab = {}, nil
+        local due = now >= (st.readAt or 0)
+        win._rows, win._lab = due and {} or nil, nil
         win:render()
+        if not due then return end
+        st.readAt = now + ROWS_MS
         local own, rows = {}, {}
         for _, k in ipairs(FARM_OWN) do own[getText(k)] = true end
+        local chr = st.player
+        if ISFarmingMenu and ISFarmingMenu.cheat then
+            own[getText("Farming_Current_growing_phase")] = true
+            own[getText("Farming_Next_growing_phase")] = true
+        elseif chr and chr.getPerkLevel and chr:getPerkLevel(Perks.Farming) >= 6 then
+            own[getText("Farming_Next_growing_phase")] = true
+        end
         for _, r in ipairs(win._rows) do
             if r.label ~= "" and not own[r.label] then rows[#rows + 1] = r end
         end
@@ -198,6 +215,7 @@ function CW.frame(card, def, t, player)
     local K = KINDS[def.id]
     if not K and not card._modWinOf then return end
     local obj = K and t and t.obj or nil
+    if obj and K.ready and not K.ready(obj) then obj = nil end
     if card._modWinOf ~= obj then
         CW.close(card)
         card._modWinOf = obj
@@ -206,7 +224,7 @@ function CW.frame(card, def, t, player)
         if not names then return end
         local ok, win = pcall(K.open, t, player)
         if not ok then failed(K, win); return end
-        if win then card._modWin = { K = K, win = win, obj = obj, names = names } end
+        if win then card._modWin = { K = K, win = win, obj = obj, names = names, player = player } end
     end
     local st = card._modWin
     if not st then return end
