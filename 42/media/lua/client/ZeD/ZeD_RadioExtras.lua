@@ -103,6 +103,29 @@ function RX.presets(dev, dd, player)
     if not ok then failed("readPresets", err) end
 end
 
+-- A mod's own picture on a TV's screen (Dec 11 2026, 1.2: TV and Radio ReInvented's clips; ModSupport files register):
+--   RX.addPicture(id, fn)   fn(dev, dd) -> a texture for the screen now, or nil (ZeD's own screen)
+-- RtvFace.lua asks only while the set is on and something is registered.
+RX.pics = RX.pics or {}
+function RX.addPicture(id, fn)
+    for _, p in ipairs(RX.pics) do
+        if p.id == id then p.fn = fn; return end
+    end
+    RX.pics[#RX.pics + 1] = { id = id, fn = fn }
+end
+
+--- The first registered picture for this set, or nil.
+function RX.picture(dev, dd)
+    for _, p in ipairs(RX.pics) do
+        local key = "picture " .. p.id
+        if (fails[key] or 0) < FAILS then
+            local ok, tex = pcall(p.fn, dev, dd)
+            if not ok then failed(key, tex) elseif tex then return tex end
+        end
+    end
+    return nil
+end
+
 if Events and Events.OnGameStart then
     Events.OnGameStart.Add(function() modList, on, fails = nil, {}, {} end)
 end

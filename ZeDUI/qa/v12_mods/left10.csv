@@ -1,0 +1,2 @@
+workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
+3420581050,TV & Radio ReInvented,276284,works,"Its picture for the channel shows on ZeD's own TVs while they are on: the station's clip, a tape's, an ad between broadcasts, static once they are over, fitted to the screen with black at the sides of a wide one; its no-signal picture where it has none. ZeD's sets stay ZeD's.",ModSupport/TVRadio_ReInvented.lua; ZeD_RadioExtras.lua (RX.addPicture); RtvFace.lua,sim

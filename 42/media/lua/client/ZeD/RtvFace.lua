@@ -667,9 +667,23 @@ local function drawPicture(cv, sp, st, tube)
     end
 end
 
+-- a mod's own picture (ZeD_RadioExtras.lua, RX.picture): fitted keeping its shape, black round it, through the tube
+local function drawModPicture(cv, sp, tex, tube)
+    roundRect(cv, sp.x, sp.y, sp.w, sp.h, sp.r or 0, P.color("#000000"))
+    local tw, th = _get(tex, "getWidth", 0), _get(tex, "getHeight", 0)
+    if tw <= 0 or th <= 0 then tw, th = 4, 3 end
+    local s = math.min(sp.w / tw, sp.h / th)
+    local w, h = math.floor(tw * s), math.floor(th * s)
+    local x, y = sp.x + math.floor((sp.w - w) / 2), sp.y + math.floor((sp.h - h) / 2)
+    if tube then P.imageTint(cv, tex, x, y, w, h, tube) else P.image(cv, tex, x, y, w, h) end
+end
+
 -- the screen while the set is on (off, the plate's own dark tube shows)
 local function drawScreen(cv, des, sp, st)
     local tube = sp.tint and P.color(sp.tint) or nil
+    local RX = ZeD.RadioExtras
+    local pic = RX and RX.pics and RX.pics[1] and RX.picture(st.dev, st.dd)
+    if pic then drawModPicture(cv, sp, pic, tube); return end
     local air = st.air
     if st.playing or air == "picture" then drawPicture(cv, sp, st, tube); return end
     local name, id = air, nil
