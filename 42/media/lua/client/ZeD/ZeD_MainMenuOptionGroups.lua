@@ -826,27 +826,89 @@ function G.splitMods(rows)
     return keep
 end
 
---- Find across the groups: the rows whose words (hayOf(r), lower case) hold q, each group's under its title.
+-- Find's letters without their accents (1.2, Options Search's ask): the Latin letters by code point, made
+-- with string.char so this file stays ASCII; a code the runtime cannot make is skipped. Built on first use.
+local FOLD
+local FOLD_SPANS = {
+    { "a", 192, 197 }, { "ae", 198, 198 }, { "c", 199, 199 }, { "e", 200, 203 }, { "i", 204, 207 }, { "n", 209, 209 },
+    { "o", 210, 214 }, { "o", 216, 216 }, { "u", 217, 220 }, { "y", 221, 221 }, { "ss", 223, 223 },
+    { "a", 224, 229 }, { "ae", 230, 230 }, { "c", 231, 231 }, { "e", 232, 235 }, { "i", 236, 239 }, { "n", 241, 241 },
+    { "o", 242, 246 }, { "o", 248, 248 }, { "u", 249, 252 }, { "y", 253, 253 }, { "y", 255, 255 },
+    { "a", 256, 261 }, { "c", 262, 269 }, { "d", 270, 273 }, { "e", 274, 283 }, { "g", 284, 291 }, { "h", 292, 295 },
+    { "i", 296, 305 }, { "j", 308, 309 }, { "k", 310, 312 }, { "l", 313, 322 }, { "n", 323, 329 }, { "o", 332, 337 },
+    { "oe", 338, 339 }, { "r", 340, 345 }, { "s", 346, 353 }, { "t", 354, 359 }, { "u", 360, 371 }, { "w", 372, 373 },
+    { "y", 374, 376 }, { "z", 377, 382 }, { "s", 536, 537 }, { "t", 538, 539 },
+}
+local CYR_IE = { { 1025, 1045 }, { 1105, 1077 } }   -- (Cyrillic Io read as Ie, capital and small)
+local function foldTable()
+    if FOLD then return FOLD end
+    FOLD = {}
+    for _, s in ipairs(FOLD_SPANS) do
+        for c = s[2], s[3] do
+            local ok, ch = pcall(string.char, c)
+            if ok and ch then FOLD[ch] = s[1] end
+        end
+    end
+    for _, p in ipairs(CYR_IE) do
+        local ok, a = pcall(string.char, p[1])
+        local ok2, b = pcall(string.char, p[2])
+        if ok and ok2 and a and b then FOLD[a] = b end
+    end
+    return FOLD
+end
+
+--- Words for Find: lower case, accents off (a text with only ASCII letters is returned lowered, untouched).
+function G.fold(s)
+    s = string.lower(tostring(s or ""))
+    if not string.find(s, "[^\1-\127]") then return s end
+    local F = foldTable()
+    return (string.gsub(s, "[^\1-\127]", function(ch) return F[ch] or ch end))
+end
+
+--- Find's words, folded (several words: each must match, in any order).
+function G.findWords(q)
+    local words = {}
+    for w in string.gmatch(G.fold(q), "%S+") do words[#words + 1] = w end
+    return words
+end
+
+local function hasAll(hay, words)
+    for _, w in ipairs(words) do
+        if not string.find(hay, w, 1, true) then return false end
+    end
+    return true
+end
+
+--- Find across the groups: the rows whose words (hayOf(r)), with their section's and page's titles, hold every
+--- word of q, accents ignored, each group's under its title; and how many each page found (by page number).
+--- (A page's or a section's or a mod's name finds all its options: Options Search's ask, 1.2.)
 --- ZeD's own options are found on ZeD setup, drawn with ZeD's own controls (radio rows, wells, the slider);
 --- their plain drop-downs on the Mods page are left out, so Find never offers the same option twice.
 --- ZeD setup's copies of the game's settings are left out the other way: each is found in its own group.
 function G.findRows(pages, rowsFor, q, hayOf)
-    local rows = {}
-    for _, p in ipairs(pages) do
+    local rows, counts = {}, {}
+    local words = G.findWords(q)
+    if #words == 0 then return rows, counts end
+    for i, p in ipairs(pages) do
         local hits = {}
+        local title = " " .. G.fold(p.title)
+        local section = ""
         for _, r in ipairs(rowsFor(p) or {}) do
-            if r.kind ~= "header" and r.kind ~= "note" and r.kind ~= "desc" then
+            if r.kind == "header" then
+                section = " " .. G.fold(r.text)
+            elseif r.kind ~= "note" and r.kind ~= "desc" then
                 local keep
                 if p.setup then keep = r.zedOwn == true else keep = not r.zedOwn end
-                if keep and string.find(hayOf(r), q, 1, true) then hits[#hits + 1] = r end
+                if keep and hasAll(G.fold(hayOf(r)) .. section .. title, words) then hits[#hits + 1] = r end
             end
         end
+        counts[i] = #hits
         if #hits > 0 then
             rows[#rows + 1] = { kind = "header", text = p.title }
             for _, r in ipairs(hits) do rows[#rows + 1] = r end
         end
     end
-    return rows
+    return rows, counts
 end
 
 -- ----------------------------------------------------------------------------

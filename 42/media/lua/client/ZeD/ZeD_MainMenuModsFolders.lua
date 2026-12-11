@@ -117,7 +117,50 @@ local function boxText(n, k)
     return ZeD.tr(k == n and "UI_ZeD_Folders_BoxOff" or "UI_ZeD_Folders_BoxOn", n)
 end
 
+--- Sort by kind (1.2, no folders): the rows under a heading per kind, in the kinds' order (ZeD_ModKinds);
+--- drawn by drawFolderRows like the folders, a heading with no box, no fold and no stop of its own.
+function ZeD_MMMods:kindView()
+    local T = ZeD.T
+    local K = ZeD.ModKinds
+    local rows = self:rows()
+    local c = self._kView
+    if c and c.rows == rows and c.scale == T.scale and c.kgen == K.gen then return c end
+    local rh, hh = T.px(ROW_H), T.px(HEAD_H)
+    local n = {}
+    for _, d in ipairs(rows) do local k = K.kindOf(d.modId) or "other"; n[k] = (n[k] or 0) + 1 end
+    local ents, at, y, last = {}, {}, 0, nil
+    for _, d in ipairs(rows) do
+        local k = K.kindOf(d.modId) or "other"
+        if k ~= last then
+            last = k
+            ents[#ents + 1] = { k = "kind", y = y, h = hh, name = K.name(k), cnt = tostring(n[k]) }
+            y = y + hh
+        end
+        local me = { k = "mod", d = d, sid = "mrow:" .. d.modId, y = y, h = rh, flat = true }
+        ents[#ents + 1] = me
+        at[me.sid] = #ents
+        y = y + rh
+    end
+    c = { rows = rows, scale = T.scale, kgen = K.gen, ents = ents, at = at, total = y }
+    self._kView = c
+    return c
+end
+
+-- a kind's heading: its name and how many, on the folder heading's band
+function ZeD_MMMods:drawKindHead(e, x, ry, rw)
+    local T = ZeD.T
+    local f2, f3 = T.fontF2, T.fontF3
+    local s2, hc, dim = T.surf2, T.textHead, T.textDim
+    self:drawRect(x + T.px(1), ry, rw, e.h, s2.a or 1, s2.r, s2.g, s2.b)
+    self:drawRect(x + T.px(1), ry + e.h - T.px(1), rw, T.px(1), T.borderS.a, T.borderS.r, T.borderS.g, T.borderS.b)
+    local nx = x + T.px(10)
+    local shown = ZeD.Atoms.truncateText(e.name, f2, rw - T.px(60))
+    self:drawText(shown, nx, ry + math.floor((e.h - MM.fontH(f2)) / 2), hc.r, hc.g, hc.b, hc.a or 1, f2)
+    self:drawText(e.cnt, nx + MM.textW(f2, shown) + T.px(8), ry + math.floor((e.h - MM.fontH(f3)) / 2), dim.r, dim.g, dim.b, dim.a or 1, f3)
+end
+
 function ZeD_MMMods:folderView()
+    if self.kindsOn and self:kindsOn() then return self:kindView() end
     local T = ZeD.T
     local rows = self:rows()
     local q = string.lower(tostring(self.find:getInternalText() or ""))
@@ -361,6 +404,7 @@ end
 
 -- an entry's controller stop (made once per change)
 function ZeD_MMMods:folderStop(e, k)
+    if e.k == "kind" then return end   -- (a kind's heading: no stop)
     local sp = e.spec
     if not sp then
         if e.k == "folder" then
@@ -403,7 +447,8 @@ function ZeD_MMMods:drawFolderRows(x, y, w, h, vy)
     self._list = L
     -- nothing picked yet: the first entry
     if self.sel == nil and self.fsel == nil and ents[1] then
-        if ents[1].k == "mod" then self.sel = ents[1].d.modId else self.fsel = ents[1].fkey end
+        local e1 = (ents[1].k == "kind") and ents[2] or ents[1]
+        if e1 and e1.k == "mod" then self.sel = e1.d.modId elseif e1 then self.fsel = e1.fkey end
     end
     if #ents == 0 then
         local msg = (self.filter == "favs") and ZeD.tr("UI_ZeD_Mods_EmptyFavs") or ((self.filter == "problems") and ZeD.tr("UI_ZeD_Mods_EmptyProblems") or ZeD.tr("UI_ZeD_Mods_EmptyNone"))
@@ -420,9 +465,10 @@ function ZeD_MMMods:drawFolderRows(x, y, w, h, vy)
         if ry >= vy + vh then break end
         self:folderStop(e, k)
         if e.k == "folder" then self:drawFolderHead(e, x, ry, rw, vy, vh, gp)
+        elseif e.k == "kind" then self:drawKindHead(e, x, ry, rw)
         else
             self._rowTint = ZeD_MMMods.folderTint(e.fkey)   -- (its folder's color, beta 21; drawModRow washes the row)
-            self:drawModRow(e.d, x, ry, rw, e.h, vy, vh, gp, e.sid, T.px(INDENT), star)
+            self:drawModRow(e.d, x, ry, rw, e.h, vy, vh, gp, e.sid, e.flat and 0 or T.px(INDENT), star)
             self._rowTint = nil
         end
         k = k + 1
