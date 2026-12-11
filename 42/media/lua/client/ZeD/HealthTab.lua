@@ -1963,7 +1963,8 @@ function ZeD.HealthTab.menuIsOpen(win) return win._healthMenuOpen == true end
 
 --- Shut the list; pickId, when given, becomes the picked exercise.
 function ZeD.HealthTab.closeMenu(win, pickId)
-    if pickId then win._healthExerciseSel = pickId end
+    if pickId and ZeD.Exercises and pickId == ZeD.Exercises.ROW then ZeD.Exercises.openWindow(win._playerObj)
+    elseif pickId then win._healthExerciseSel = pickId end
     win._healthMenuOpen = false
     win._healthMenuZones = nil
     win._healthReturnToMenu = true
@@ -2233,6 +2234,15 @@ function ZeD.HealthTab._renderMenu(panel, win)
             if not m then m = {}; _menuModes[i] = m end
             m.id, m.label = EXERCISES[i], ZeD.HealthTab.exerciseLabel(EXERCISES[i])
         end
+        -- (last, the game's own fitness window, under the name of a mod that adds to it: ZeD_Exercises.lua)
+        local mod = ZeD.Exercises and ZeD.Exercises.windowMod()
+        if mod then
+            n = n + 1
+            local m = modes[n] or {}
+            modes[n] = m
+            m.id, m.label = ZeD.Exercises.ROW, tostring(mod.name or mod.id)
+        end
+        for i = #modes, n + 1, -1 do modes[i] = nil end
         selId = ZeD.HealthTab.selectedExercise(win)
     end
     local hoverId = nil
@@ -2259,6 +2269,7 @@ function ZeD.HealthTab._renderMenu(panel, win)
     if tipId and ZeD.Help then
         local words
         if treat then words = ZeD.tr("UI_ZeD_Health_HelpTreat", ZeD.partLabel(tipId))
+        elseif ZeD.Exercises and tipId == ZeD.Exercises.ROW then words = getText("ContextMenu_Fitness")
         else
             words = ZeD.tr("UI_ZeD_Health_HelpExercise", ZeD.HealthTab.exerciseLabel(tipId),
                 ZeD.HealthTab.getExerciseMinutes(win))

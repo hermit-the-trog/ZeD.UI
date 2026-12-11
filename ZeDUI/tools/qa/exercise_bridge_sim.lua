@@ -10,6 +10,7 @@
 --   NEED    equipment an exercise names in the game's list is still asked for
 --   TIRED   the game's own tiredness threshold (a mod may raise it)
 --   SEAT    player 2's exercise is player 2's
+--   WINDOW  a mod that adds controls to the game's window: the pop-up's last row opens that window; none without one
 -- What it can't show: the animation, and the real mods (see FEATURE_MAP for QA).
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/exercise_bridge_sim.lua
 
@@ -225,6 +226,50 @@ check("TIRED a mod raised it to 4: 3 starts", H.canStart(win) == true)
 CALLS, QUEUES = {}, {}
 H._startExercise(P1, "squats", 10)
 check("SEAT player 2's start is player 2's", saw("start") == 1 and CALLS[#CALLS][4] == 1)
+
+-- WINDOW
+do
+    local opened, focus = {}, nil
+    local modOf = {}
+    ZeD.StepAside = { ownerOfFn = function(fn) return modOf[fn] end }
+    JoypadState = { players = {} }
+    setJoypadFocus = function(pn, w) focus = { pn, w } end
+    local rows
+    ZeD.Molecules = { popupListH = function(n) return n * 20 end,
+        drawSortMenuList = function(_, _, _, modes) rows = {}; for i, m in ipairs(modes) do rows[i] = m.id .. "=" .. m.label end; return 1, 1, {} end }
+    local w = { _playerObj = P1, _healthMenuOpen = true, _healthBand = { box = { x = 0, y = 500, w = 100, h = 20 } }, playerNum = 1 }
+    local PANEL = {}
+    ISFitnessUI = gameWindow()
+    ISFitnessUI.instance = {}
+    function ISFitnessUI:initialise() end
+    function ISFitnessUI:new(_, _, _, _, p)
+        local o = setmetatable({ player = p }, { __index = self })
+        function o:addToUIManager() opened[#opened + 1] = p end
+        return o
+    end
+    H._renderMenu(PANEL, w)
+    local plain = #rows
+    check("WINDOW no such mod: the exercises alone", plain > 0 and not table.concat(rows, "|"):find("mod:window", 1, true))
+    local theirs = function(self) end
+    ISFitnessUI.initialise = theirs
+    modOf[theirs] = { id = "AutoMod", name = "Auto Mod" }
+    H._renderMenu(PANEL, w)
+    check("WINDOW a mod's: one more row, last, with its name", #rows == plain + 1 and rows[#rows] == "mod:window=Auto Mod", rows[#rows])
+    w._healthExerciseSel = "pushups"
+    H.closeMenu(w, "mod:window")
+    check("WINDOW picked: the game's window for that player", #opened == 1 and opened[1] == P1)
+    check("WINDOW the picked exercise stays", w._healthExerciseSel == "pushups" and w._healthMenuOpen == false)
+    check("WINDOW no controller: no focus taken", focus == nil)
+    JoypadState.players[2] = {}
+    H.closeMenu(w, "mod:window")
+    check("WINDOW a controller goes to it", focus and focus[1] == 1)
+    ISFitnessUI.new = function() error("a mod's error") end
+    check("WINDOW a mod's error stays in", pcall(H.closeMenu, w, "mod:window"))
+    ISFitnessUI.initialise = function() end
+    w._healthMenuOpen = true
+    H._renderMenu(PANEL, w)
+    check("WINDOW gone again: the exercises alone", #rows == plain, #rows)
+end
 
 realPrint("exercise_bridge_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end
