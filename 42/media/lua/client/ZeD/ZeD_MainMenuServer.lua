@@ -93,6 +93,38 @@ local function modsNext(cw)
     if not ran then ActiveMods.requiresResetLua = orig end
 end
 
+-- (Ache, Dec 11 2026: "as soon as I load into the server (right at the spawn town selection screen), the UI reverts
+-- to vanilla." QA found it: a hosted server loads a Workshop mod only when its number is in the server's Steam
+-- Workshop list, and Choose Mods fills only the mods. The server said "required mod ZeD_UI not found" and ran
+-- without it.) The Workshop numbers of the mods in modIds that wsHave (number -> true) lacks, in the mods' order.
+-- A mod from a folder, not the Workshop, has none. The game itself once filled the list so (DefaultServerSettings:
+-- setDefaultsFromSingleplayer, turned off).
+function MM.serverWorkshopMissing(modIds, wsHave)
+    local out, seen = {}, {}
+    for _, id in ipairs(modIds or {}) do
+        local mid = tostring(id):gsub("\\", "")
+        local wid = nil
+        pcall(function() local info = getModInfoByID(mid); wid = info and info:getWorkshopID() end)
+        wid = wid and tostring(wid) or ""
+        if wid ~= "" and not wsHave[wid] and not seen[wid] then out[#out + 1] = wid; seen[wid] = true end
+    end
+    return out
+end
+
+-- On Save, the Steam Workshop list gets the number of every Workshop mod on the server's Mods list that it lacks
+-- (never takes one off: one Workshop item can hold several mods and maps). Returns how many went in.
+function ZeD_MMServer:fillWorkshop()
+    local wp = self:customPanel("ServerSettingsScreenWorkshopPanel")
+    local mp = self:customPanel("ServerSettingsScreenModsPanel")
+    if not (wp and wp.listbox and mp and mp.listbox) then return 0 end
+    local have, ids = {}, {}
+    for _, it in ipairs(wp.listbox.items or {}) do have[tostring(it.item and it.item.workshopID or "")] = true end
+    for _, it in ipairs(mp.listbox.items or {}) do ids[#ids + 1] = it.item and it.item.modID end
+    local add = MM.serverWorkshopMissing(ids, have)
+    for _, wid in ipairs(add) do wp:addItemToList(wid) end
+    return #add
+end
+
 -- vanilla's page flips hand the controller to its hidden pages; the desk keeps it
 function holdJoypad()
     local jd = JoypadState and JoypadState.getMainMenuJoypad and JoypadState.getMainMenuJoypad()
@@ -1115,6 +1147,7 @@ function ZeD_MMServer:act(what)
         if what == "save" then
             local sp = self:customPanel("SpawnRegionsPanel")
             if sp then sp.listbox.currentItem = nil end   -- the list holds the regions' values (vanilla's row fields are not in use)
+            pcall(self.fillWorkshop, self)   -- (the Workshop list gets the server's Workshop mods: Ache, Dec 11)
             self:setConfirm(false)   -- (through setConfirm: _backFocus cleared)
             byGame(pe, pe.onButtonSave)
         elseif what == "back" then

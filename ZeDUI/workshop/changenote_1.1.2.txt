@@ -1,5 +1,6 @@
-1.1.2: Bug fixes for the pointer, the right-click menu, the Welcome window, the Radio tab and animal tracks.
+1.1.2: Bug fixes for hosting, the pointer, the right-click menu, the Welcome window, the Radio tab and animal tracks.
 
+- Hosting: a server's Steam Workshop list gets the Workshop mods on its Mods list when you save its settings. ZeD-GUI was dropped on joining your own server, at the spawn screen, when the list lacked it, and the Host screen now says so.
 - Windows: a window on top takes the pointer. Nothing in the window under it lights up or shows its item card, for example the inventory under the Keyboard map.
 - Right-click menu: rows aimed at your character no longer show a stray male or female sign. An admin's Tools row on a server has ZeD's icon in place of the game's colored debug picture. Trade with, Check Stats, beds, doors, windows, curtains, ladders and many more rows that had no icon or a stray one now have ZeD's.
 - Welcome window: the Style choice's description fits beside the preview, where it was cut off.
