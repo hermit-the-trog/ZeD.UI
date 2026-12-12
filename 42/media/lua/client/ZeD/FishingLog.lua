@@ -67,11 +67,29 @@ function L.isRod(item)
     return item ~= nil and safe(function() return item:hasTag(ItemTag.FISHING_ROD) end, false) == true
 end
 
---- The rod in p's main hand, or nil.
+-- The game's bait actions. Its Add bait (ISInventoryPaneContextMenu.addLure) puts the worm in the other hand first,
+-- which takes the two-handed rod out of both hands, and only hands the rod back when the bait is on
+-- (AIAttachLureAction:perform). While one of these is queued or running, the rod it works on still counts as in hand.
+local BAIT_ACTS = { AIAttachLureAction = true, AIRemoveLureAction = true }
+
+-- the rod a queued or running bait action works on, or nil
+local function rodInBaitAction(p)
+    local q = ISTimedActionQueue and ISTimedActionQueue.queues and ISTimedActionQueue.queues[p]
+    local list = q and q.queue
+    if type(list) ~= "table" then return nil end
+    for i = 1, #list do
+        local a = list[i]
+        if type(a) == "table" and BAIT_ACTS[a.Type] and L.isRod(a.rod) then return a.rod end
+    end
+    return nil
+end
+L._rodInBaitAction = rodInBaitAction
+
+--- The rod in p's main hand (or the one a bait change has in hand for the moment), or nil.
 function L.rodInHand(p)
     local it = p and p:getPrimaryHandItem()
     if L.isRod(it) then return it end
-    return nil
+    return p and rodInBaitAction(p) or nil
 end
 
 -- every item p carries, bags included (the game's own walk, as its rod menu takes it)

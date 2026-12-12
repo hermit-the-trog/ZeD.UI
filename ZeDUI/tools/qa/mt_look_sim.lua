@@ -271,7 +271,10 @@ local function run(src)
         local i = MT.damageOdds and MT.damageOdds("install", 65, 35)
         local u = MT.damageOdds and MT.damageOdds("uninstall", 65, 35)
         local label = string.find(src, 'getText("Tooltip_chanceFailure")', 1, true)
-        return i == 12 and u == 35 and MT.damageOdds("install", 100, 0) == 0 and label ~= nil, "install " .. tostring(i) .. ", uninstall " .. tostring(u)
+        -- (punch 316: when success and damage don't both fit on one line, the damage odds drop to the next)
+        local wraps = string.find(src, 'TM:MeasureStringX(T.fontF1, succ) + T.px(12) + TM:MeasureStringX(T.fontF1, dmg) > iw', 1, true)
+        return i == 12 and u == 35 and MT.damageOdds("install", 100, 0) == 0 and label ~= nil and wraps ~= nil,
+            "install " .. tostring(i) .. ", uninstall " .. tostring(u) .. ", wraps " .. tostring(wraps ~= nil)
     end)
 
     -- M8: the half card stacks, the full card keeps the split

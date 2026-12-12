@@ -2455,7 +2455,13 @@ local function renderCardBody(panel, win, s, x, top, w, bodyH, v, chr, cm)
             panel:drawText(succ, x + pad, cy, tt.r, tt.g, tt.b, tt.a or 1, T.fontF1)
             -- (QA M16c, Nov 26 2026: the right side said "Failure 35%", the game's second roll, beside 65% success; the
             -- real odds the part is damaged, in the game's words, "Chance of damage:")
-            A.drawTextRight(panel, getText("Tooltip_chanceFailure") .. " " .. tostring(MT.damageOdds(s.verb, sc, fc)) .. "%", x + pad + iw, cy, T.fontF1, tt)
+            local dmg = getText("Tooltip_chanceFailure") .. " " .. tostring(MT.damageOdds(s.verb, sc, fc)) .. "%"
+            -- (punch 316, Dec 12 2026: on a narrow card the two ran into each other; the damage odds take the next
+            -- line, still at the right, when they don't both fit with a gap)
+            if TM:MeasureStringX(T.fontF1, succ) + T.px(12) + TM:MeasureStringX(T.fontF1, dmg) > iw then
+                cy = cy + T.fontF1H
+            end
+            A.drawTextRight(panel, dmg, x + pad + iw, cy, T.fontF1, tt)
             cy = cy + T.fontF1H + T.px(10)
         end
     end
