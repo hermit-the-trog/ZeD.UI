@@ -148,6 +148,7 @@ if keeper then
     local fn, err = loadstring(keeper, "=perfKeeper")
     check("the keeper compiles", fn ~= nil, err)
     if fn then
+        do local e = env; local z = rawget(e, "ZeD"); if type(z) ~= "table" then z = {}; rawset(e, "ZeD", z) end; local c = rawget(z, "Compat"); if c == nil then c = {}; rawset(z, "Compat", c) end; if rawget(c, "fileReader") == nil then rawset(c, "fileReader", function(n) return e.getFileReader(n, false) end) end; if rawget(c, "fileWriter") == nil then rawset(c, "fileWriter", function(n, a) return e.getFileWriter(n, true, a and true or false) end) end end   -- (punch 314: ZeD.Compat's file helpers, over this side's stubs)
         setfenv(fn, env)
         fn()
         local apply = env.ZeD.Settings.perfApply
@@ -214,6 +215,7 @@ if latch then
     local fn, err = loadstring(wrap, "=leftDown")
     check("leftDown compiles", fn ~= nil, err)
     if fn then
+        do local e = env; local z = rawget(e, "ZeD"); if type(z) ~= "table" then z = {}; rawset(e, "ZeD", z) end; local c = rawget(z, "Compat"); if c == nil then c = {}; rawset(z, "Compat", c) end; if rawget(c, "fileReader") == nil then rawset(c, "fileReader", function(n) return e.getFileReader(n, false) end) end; if rawget(c, "fileWriter") == nil then rawset(c, "fileWriter", function(n, a) return e.getFileWriter(n, true, a and true or false) end) end end   -- (punch 314: ZeD.Compat's file helpers, over this side's stubs)
         setfenv(fn, env)
         local D, press = fn()
         -- the card's click on release, drawn every 50 ms (20 a second), the game frame every 16 ms

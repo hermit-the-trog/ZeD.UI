@@ -51,6 +51,7 @@ local function start(stats)
         Settings = { ammoBoxOn = function() return SETTING end } }
     ISEquippedItem = { addChild = function(self, c) self.children[#self.children + 1] = c end }
     AMMO = ISEquippedItem.addChild
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     dofile(Z .. "ModSupport/CommonSense.lua")
     ZeD_BeltHUD = {}
     assert(loadstring("local B, AMMO_MS = ZeD.Belt, 250\n" .. slice("ZeD_Belt.lua", "function ZeD_BeltHUD:_ammoState(p)")))()

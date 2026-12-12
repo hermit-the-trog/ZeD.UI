@@ -680,7 +680,7 @@ ZeD.Settings.lookStyleOption = lookStyle
 -- starts in Full, as the change note says.)
 local CARRY_FILE = "ZeD_style_carry.txt"
 function ZeD.Settings.carryStyle()
-    local ok, r = pcall(function() return getFileReader(CARRY_FILE, false) end)
+    local ok, r = pcall(function() return ZeD.Compat.fileReader(CARRY_FILE) end)
     if ok and r then pcall(function() r:close() end); return false end
     local all = true
     for _, id in ipairs({ "actionBar", "beltStyle", "devicesStyle", "watchStyle", "dashStyle", "guideStyle", "modsStyle", "identityStyle" }) do
@@ -688,7 +688,7 @@ function ZeD.Settings.carryStyle()
         local okv, v = pcall(function() return o and o:getValue() end)
         if not (okv and v == 2) then all = false; break end
     end
-    local wok, w = pcall(function() return getFileWriter(CARRY_FILE, true, false) end)
+    local wok, w = pcall(function() return ZeD.Compat.fileWriter(CARRY_FILE) end)
     if wok and w then pcall(function() w:write("1"); w:close() end) end
     if all and lookStyle:getValue() ~= 2 then
         lookStyle:setValue(2)
@@ -729,7 +729,7 @@ local PERF_FILE = "ZeD_perfmode_was.txt"
 local PERF_FPS = { [2] = 30, [3] = 20 }
 -- the player's own values, kept while the mode is on: { fbo = 0 or 1, fps = n, set = the rate ZeD set }, or nil
 local function perfWas()
-    local ok, r = pcall(getFileReader, PERF_FILE, false)
+    local ok, r = pcall(ZeD.Compat.fileReader, PERF_FILE)
     if not (ok and r) then return nil end
     local okL, line = pcall(function() return r:readLine() end)
     pcall(function() r:close() end)
@@ -739,7 +739,7 @@ local function perfWas()
     return { fbo = tonumber(fbo), fps = tonumber(fps), set = tonumber(set) }
 end
 local function perfKeep(text)
-    local ok, w = pcall(getFileWriter, PERF_FILE, true, false)
+    local ok, w = pcall(ZeD.Compat.fileWriter, PERF_FILE)
     if ok and w then pcall(function() w:write(text); w:close() end) end
 end
 --- Sets the game's interface rate for the level (1, 2 or 3), or puts the player's own back for Off. Safe to call
@@ -1154,7 +1154,7 @@ local function setUpAdditions()
     -- the Custom set: kept in the file at Apply; held for the screen while a preset is tried over it
     local held = nil
     local function saveCustom(read)
-        local ok, w = pcall(function() return getFileWriter(CUSTOM_FILE, true, false) end)
+        local ok, w = pcall(function() return ZeD.Compat.fileWriter(CUSTOM_FILE) end)
         if not (ok and w) then return end
         -- (a failed write must not stop Apply, and the writer closes either way. No temp-file swap: the game's
         -- Lua has no rename. Losing this file costs only the Custom memory: the values live in ModOptions.ini.)
@@ -1169,7 +1169,7 @@ local function setUpAdditions()
     end
     -- nil when there is no file or it cannot be read (Custom then keeps the values as they are)
     local function loadCustom()
-        local ok, r = pcall(function() return getFileReader(CUSTOM_FILE, false) end)
+        local ok, r = pcall(function() return ZeD.Compat.fileReader(CUSTOM_FILE) end)
         if not (ok and r) then return nil end
         local out = {}
         local ok2 = pcall(function()
@@ -1298,9 +1298,9 @@ local function setUpAdditions()
     local function repairVanillaAccess()
         if repairSeen then return end
         repairSeen = true
-        local okR, r = pcall(function() return getFileReader(REPAIR_FILE, false) end)
+        local okR, r = pcall(function() return ZeD.Compat.fileReader(REPAIR_FILE) end)
         if okR and r then pcall(function() r:close() end); return end
-        local okW, w = pcall(function() return getFileWriter(REPAIR_FILE, true, false) end)
+        local okW, w = pcall(function() return ZeD.Compat.fileWriter(REPAIR_FILE) end)
         if not (okW and w) then return end      -- no mark, no repair: it must never run twice
         local wrote = pcall(function() w:write("beta 6 Identity row repaired\n"); w:close() end)
         if not wrote then return end
@@ -1346,7 +1346,7 @@ local function setUpAdditions()
     -- joined with ZeD.Options.joinPreset's wasOn gets the same, in ZeD.Settings.joinAddition below.)
     local WAS_ON = { "ammoBox", "readMarks", "readNext", "dashLamps", "moodleNotices", "messagesCatch", "messagesToast" }
     local iniHad, iniVal = false, {}   -- (every owner's saved lines, by "<owner>.<id>": joinAddition and savedValue)
-    local ok, r = pcall(function() return getFileReader("ModOptions.ini", false) end)
+    local ok, r = pcall(function() return ZeD.Compat.fileReader("ModOptions.ini") end)
     if ok and r then
         local had, has, val = false, {}, {}
         pcall(function()
@@ -1732,7 +1732,7 @@ ZeD.Settings.saveNow = saveModOptions
 
 --- Every ZeD option's value to the setup file. True when it wrote.
 function ZeD.Settings.saveSetup(file)
-    local ok, w = pcall(function() return getFileWriter(file or ZeD.Settings.SETUP_FILE, true, false) end)
+    local ok, w = pcall(function() return ZeD.Compat.fileWriter(file or ZeD.Settings.SETUP_FILE) end)
     if not (ok and w) then return false end
     local wrote = pcall(function()
         w:write("ZeD-GUI setup; <option id>=<item>\n")
@@ -1748,14 +1748,14 @@ end
 
 --- True while a setup file is there to load.
 function ZeD.Settings.hasSetup(file)
-    local ok, r = pcall(function() return getFileReader(file or ZeD.Settings.SETUP_FILE, false) end)
+    local ok, r = pcall(function() return ZeD.Compat.fileReader(file or ZeD.Settings.SETUP_FILE) end)
     if ok and r then pcall(function() r:close() end); return true end
     return false
 end
 
 --- The setup file's values onto the options, the theme on screen and ModOptions.ini saved. The count it set, or nil.
 function ZeD.Settings.loadSetup(file)
-    local ok, r = pcall(function() return getFileReader(file or ZeD.Settings.SETUP_FILE, false) end)
+    local ok, r = pcall(function() return ZeD.Compat.fileReader(file or ZeD.Settings.SETUP_FILE) end)
     if not (ok and r) then return nil end
     local n = 0
     pcall(function()

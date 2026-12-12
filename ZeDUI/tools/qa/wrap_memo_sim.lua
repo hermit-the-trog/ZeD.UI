@@ -62,6 +62,7 @@ function require() end
 ISPanel = { derive = function(self, name) local o = { Type = name }; setmetatable(o, { __index = self }); return o end }
 
 ZeD = {}
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(ROOT .. "42/media/lua/shared/ZeD/Scale.lua"))()
 local S, X = ZeD.Scale, ZeD.Text
 X._fontsSettled, X.fallback = true, false
@@ -76,6 +77,7 @@ local function setTokens()
 end
 setTokens()
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(ROOT .. "42/media/lua/client/ZeD/Atoms.lua"))()
 local A = ZeD.Atoms
 local newWrap, newTrunc = A.wrapText, A.truncateText

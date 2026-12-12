@@ -56,6 +56,18 @@ require "ZeD/Tr"
 ZeD = ZeD or {}
 ZeD.Safe = ZeD.Safe or {}
 local S = ZeD.Safe
+-- ZeD's own files go through ZeD.Compat's storage helpers (punch 314); Lua Console 93 carries this file without
+-- GameCompat, so there the old calls
+local function compatReader(name)
+    local C = ZeD.Compat
+    if C and C.fileReader then return C.fileReader(name) end
+    return getFileReader(name, false)
+end
+local function compatWriter(name)
+    local C = ZeD.Compat
+    if C and C.fileWriter then return C.fileWriter(name) end
+    return getFileWriter(name, true, false)
+end
 
 -- vanilla functions a hook replaced, kept so it can hand them back (the belt: ISHotbar)
 S._originals = S._originals or {}
@@ -250,7 +262,7 @@ end
 
 local function writeTripFile(text)
     local ok, err = pcall(function()
-        local f = getFileWriter(TRIP_FILE, true, false)
+        local f = compatWriter(TRIP_FILE)
         if f then f:write(text); f:close() end
     end)
     if not ok then print("[ZeD] Safe mode: " .. TRIP_FILE .. " could not be written: " .. tostring(err)) end
@@ -374,7 +386,7 @@ end
 local function lastTimeNote()
     local where
     pcall(function()
-        local r = getFileReader(TRIP_FILE, false)
+        local r = compatReader(TRIP_FILE)
         if r then
             where = r:readLine()
             r:close()

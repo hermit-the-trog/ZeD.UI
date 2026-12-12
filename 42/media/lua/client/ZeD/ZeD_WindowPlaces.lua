@@ -82,7 +82,7 @@ end
 --- Read the file again (on first use; the sims call it after a write).
 function P.load()
     P.places = {}
-    local ok, r = pcall(function() return getFileReader(P.FILE, false) end)
+    local ok, r = pcall(function() return ZeD.Compat.fileReader(P.FILE) end)
     if not (ok and r) then return P.places end
     pcall(function()
         local l = r:readLine()
@@ -118,7 +118,7 @@ local function write()
         end
         lines[#lines + 1] = table.concat(parts, "|") .. "\n"
     end
-    local ok, w = pcall(function() return getFileWriter(P.FILE, true, false) end)
+    local ok, w = pcall(function() return ZeD.Compat.fileWriter(P.FILE) end)
     if not (ok and w) then return false end
     local okW = pcall(function() for _, l in ipairs(lines) do w:write(l) end end)
     pcall(function() w:close() end)

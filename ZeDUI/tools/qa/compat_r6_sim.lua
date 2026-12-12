@@ -93,9 +93,13 @@ local function char(boosts, traits, books)
     }
 end
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/shared/ZeD/GameCompat.lua")   -- (Nov 30 2026: the code asks ZeD.Compat; in game it loads first)
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, ZeD_Refresh.lua: punch 292)
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/SkillsTab.lua")
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ModSupport/Clear_SkillSheet.lua")
 local CSS = ZeD.ModSupport.Clear_SkillSheet
 check("the support loaded", CSS ~= nil and CSS.X ~= nil)
@@ -183,6 +187,7 @@ ClearSkillSheet = nil
 -- BETTER FOLDERS
 -- ---------------------------------------------------------------------------
 section("Better Folders")
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ContainerGroups.lua")
 local CG = ZeD.ContainerGroups
 check("no provider: nothing asked", CG.any() == false and CG.groupOf({}, nil, nil, true) == nil and CG.sig() == false)
@@ -237,6 +242,7 @@ else
                      getPlayerNum = function() return 0 end }
     getSpecificPlayer = function(n) if n == 0 then return player end return nil end
     instanceof = function() return true end
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     dofile(VIF_STATE)
     VIFFolderRows = { itemKey = function(it)
         local ok, v = pcall(it.getID, it)
@@ -260,6 +266,7 @@ else
     ISContextMenu = { getNew = function() return menuStub() end }
     getPlayerInventory = function() return nil end   -- (ZeD's windows up: the game's page has no pane for the mod)
 
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     dofile(ROOT .. "42/media/lua/client/ZeD/ModSupport/VIF_DualRender_B42.lua")
     local BF = ZeD.ModSupport.VIF_DualRender_B42
     check("the support loaded", BF ~= nil and BF.G ~= nil and CG.any())
@@ -476,6 +483,7 @@ JoypadState = { getMainMenuJoypad = function() return mmJoy end }
 updateJoypadFocus = function(jd) if jd == mmJoy then focusUpdates = focusUpdates + 1 end end
 getModInfoByID = function() return { getName = function() return "Better Mod Experience" end } end
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ModSupport/BetterModExperience.lua")
 local BME = ZeD.ModSupport.BetterModExperience
 check("the support loaded", BME ~= nil)

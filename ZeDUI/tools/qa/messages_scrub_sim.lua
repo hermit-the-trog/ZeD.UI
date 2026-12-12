@@ -27,6 +27,7 @@ function getCore() return { getVersion = function() return "42.21.0" end } end
 function getTimestampMs() return 1000 end
 ZeD = { tr = function(k) return k end }
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(ROOT .. "42/media/lua/client/ZeD/ZeD_Messages.lua"))()
 local M = ZeD.Messages
 check("the file loads with its scrub", M and M.scrub and M.SCRUB_NOTE)

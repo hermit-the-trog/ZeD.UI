@@ -180,9 +180,11 @@ local loaded = {}
 require = function(name)
     if REAL[name] and not loaded[name] then
         loaded[name] = true
+        ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
         dofile(CLIENT .. name .. ".lua")
     elseif name == "ZeD/ZeD_DashProto" and not loaded[name] then
         loaded[name] = true
+        ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
         dofile(SHARED .. name .. ".lua")
     end
 end
@@ -195,6 +197,7 @@ ZeD.ServerPart = { send = function(module, command, args, player)
     if car and command == ZeD.DashProto.ODO then car.sent = car.sent + 1 end
     return true
 end, on = function(module, fn) ROUTES[module] = fn end }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(CLIENT .. "ZeD/ZeD_Dashboard.lua")
 local D = ZeD.Dashboard
 local P = ZeD.Px

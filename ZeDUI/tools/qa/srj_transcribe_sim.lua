@@ -146,9 +146,12 @@ end
 -- ---------------------------------------------------------------------------
 -- THE MOD OFF
 -- ---------------------------------------------------------------------------
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, ZeD_Refresh.lua: punch 292)
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/SkillsTab.lua")
 ACTIVE = { "ZeD_UI" }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ModSupport/SkillRecoveryJournal.lua")
 check("mod off: no support loaded", ZeD.ModSupport == nil or ZeD.ModSupport.SkillRecoveryJournal == nil)
 check("mod off: no extra added", #ZeD.SkillsTab.extras == 0)
@@ -157,6 +160,7 @@ check("mod off: no extra added", #ZeD.SkillsTab.extras == 0)
 -- THE MOD ON
 -- ---------------------------------------------------------------------------
 ACTIVE = { "SkillRecoveryJournal", "ZeD_UI" }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ModSupport/SkillRecoveryJournal.lua")
 local S = ZeD.ModSupport.SkillRecoveryJournal
 local X = S.X
@@ -272,6 +276,7 @@ do
     CONTEXT_OK = false
     -- (a fresh load of the support: the module caches the mod's table)
     ACTIVE = { "SkillRecoveryJournal", "ZeD_UI" }
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     dofile(ROOT .. "42/media/lua/client/ZeD/ModSupport/SkillRecoveryJournal.lua")
     local X2 = ZeD.ModSupport.SkillRecoveryJournal.X
     local w = fresh()

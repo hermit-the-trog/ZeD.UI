@@ -38,8 +38,8 @@ MS.OUT_MAX = 20
 MS.BOXES_MAX = 20
 
 MS.io = MS.io or {
-    reader = function(name) return getFileReader(name, false) end,
-    writer = function(name) return getFileWriter(name, true, false) end,
+    reader = function(name) return ZeD.Compat.fileReader(name) end,
+    writer = function(name) return ZeD.Compat.fileWriter(name) end,
 }
 
 MS.seq = MS.seq or 0                 -- bumps on every change (the screens re-read)

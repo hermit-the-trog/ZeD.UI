@@ -143,6 +143,7 @@ local JON = { fore = "Jon", sur = "Zomboid", fem = false, prof = "Burger Flipper
     traits = { "Impatient", "Fast Learner" }, recipes = list(38), books = list(4), lit = list(7), weight = 74.4,
     md = { ["Fav:Kitchen Knife"] = 120, ["Fav:Baseball Bat"] = 40, ZeD_Fishing = { fish = 5 } } }
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_InMemoriam.lua")
 local IM = ZeD.InMemoriam
 

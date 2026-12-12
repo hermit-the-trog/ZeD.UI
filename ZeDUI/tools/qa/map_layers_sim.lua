@@ -114,6 +114,7 @@ local function fresh(mods, active)
         } }
     function ZeD.MapsTab.addExtension(id, d) EXT = d end
     for _, src in ipairs(mods) do assert(loadstring(src, "@mod/a.lua"))() end
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     assert(loadfile("42/media/lua/client/ZeD/ZeD_MapLayers.lua"))()
     ZeD.MapLayers.check()
     local api = { worldToUIX = function(_, x) return x * 2 end, getBoolean = function() return false end, centerOn = function() MOVED = MOVED + 1 end,
@@ -209,6 +210,7 @@ getFileReader = function() local lines = { file:match("[^\n]*") }; return { read
 getFileWriter = function() file = ""; return { write = function(_, t) file = file .. t end, close = function() end } end
 ZeD.tr = function(k) return k end
 EXT = nil
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile("42/media/lua/client/ZeD/ModSupport/MGRS_FMCCYAYFGLE.lua"))()
 local cell = false
 local gm = { mapAPI = { getBoolean = function() return cell end, setBoolean = function(_, k, v) if k == "CellGrid" then cell = v end end } }
@@ -220,6 +222,7 @@ ok(cell == false and file == "CellGrid=false,\n", "MGRS: off, and kept", file)
 gm._adminCellGrid = true; EXT.drawMap(gm)
 ok(cell == true, "MGRS: an admin's grid stays")
 getActivatedMods, EXT = nil, nil
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile("42/media/lua/client/ZeD/ModSupport/MGRS_FMCCYAYFGLE.lua"))()
 ok(EXT == nil, "MGRS: nothing without the mod")
 
@@ -227,11 +230,13 @@ ok(EXT == nil, "MGRS: nothing without the mod")
 local oldMods, oldDark = getActivatedMods, ZeD.MapsTab.tooDark
 ZeD.MapsTab.tooDark = function() return false end
 local plain = ZeD.MapsTab.tooDark
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile("42/media/lua/client/ZeD/ModSupport/BagAndBind.lua"))()
 ok(ZeD.MapsTab.tooDark == plain, "BIND: nothing without the mod")
 getActivatedMods = function() return { size = function() return 1 end, get = function() return "\\BagAndBind" end } end
 local tied = true
 BagAndBind = { mapBlocked = function() if tied == "bad" then error("x") end return tied end }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile("42/media/lua/client/ZeD/ModSupport/BagAndBind.lua"))()
 ok(ZeD.MapsTab.tooDark({}) == true, "BIND: no map while tied")
 tied = false; ok(ZeD.MapsTab.tooDark({}) == false, "BIND: the map once free")

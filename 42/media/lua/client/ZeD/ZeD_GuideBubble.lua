@@ -36,7 +36,7 @@ G.st = G.st or nil        -- this game's state: { t0, nextAt, shows, done, why }
 -- ---------------------------------------------------------------------------
 function G.seenEver()
     local r = nil
-    pcall(function() r = getFileReader(FILE, false) end)
+    pcall(function() r = ZeD.Compat.fileReader(FILE) end)
     if not r then return false end
     local seen = false
     pcall(function()
@@ -52,7 +52,7 @@ end
 
 function G.markShown()
     pcall(function()
-        local w = getFileWriter(FILE, true, false)
+        local w = ZeD.Compat.fileWriter(FILE)
         if not w then return end
         w:write("shown=1\n")
         w:close()

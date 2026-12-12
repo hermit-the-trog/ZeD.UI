@@ -35,6 +35,18 @@ local KEEP_ERRORS = 12          -- full error texts kept per mod (for the bug re
 local function now() return getTimestampMs and getTimestampMs() or 0 end
 local function bump() M.seq = M.seq + 1 end
 local function safe(fn, ...) local ok, r = pcall(fn, ...); if ok then return r end return nil end
+-- ZeD's own files go through ZeD.Compat's storage helpers (punch 314); Lua Console 93 carries this file without
+-- GameCompat, so there the old calls
+local function compatReader(name)
+    local C = ZeD.Compat
+    if C and C.fileReader then return C.fileReader(name) end
+    return getFileReader(name, false)
+end
+local function compatWriter(name)
+    local C = ZeD.Compat
+    if C and C.fileWriter then return C.fileWriter(name) end
+    return getFileWriter(name, true, false)
+end
 
 -- ---------------------------------------------------------------------------
 -- settings (Settings.lua: Messages) and the per-mod pop-up list
@@ -51,7 +63,7 @@ end
 
 local function loadPopups()
     M.popups = {}
-    local ok, r = pcall(function() return getFileReader(FILE, false) end)
+    local ok, r = pcall(function() return compatReader(FILE) end)
     if not (ok and r) then return end
     pcall(function()
         local l = r:readLine()
@@ -71,7 +83,7 @@ local function savePopups()
     table.sort(names)
     local lines = { "ZeD-UI Messages: the mods whose notes still show as pop-ups\n" }
     for _, n in ipairs(names) do lines[#lines + 1] = "popup=" .. n .. "\n" end
-    local ok, w = pcall(function() return getFileWriter(FILE, true, false) end)
+    local ok, w = pcall(function() return compatWriter(FILE) end)
     if not (ok and w) then return end
     pcall(function() w:write(table.concat(lines)) end)
     pcall(function() w:close() end)
@@ -573,7 +585,7 @@ local placesDirty = false
 local function clean(s) return (tostring(s or ""):gsub("[\t\r\n]", " ")) end
 function M.savePlaces()
     placesDirty = false
-    local w = safe(function() return getFileWriter(PLACES_FILE, true, false) end)
+    local w = safe(function() return compatWriter(PLACES_FILE) end)
     if not w then return end
     pcall(function()
         for name, src in pairs(M.sources) do

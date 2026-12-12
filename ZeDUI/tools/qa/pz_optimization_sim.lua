@@ -38,6 +38,7 @@ local function freshZeD()
             logOnce = function(k, m) logged[k] = tostring(m) end }
     boots = {}
     Events = { OnGameBoot = { Add = function(f) boots[#boots + 1] = f end } }
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local f = assert(loadfile(CDIR .. "ZeD_MainMenuOptionGroups.lua"))
     f()
     local MM = ZeD.MainMenu
@@ -50,6 +51,7 @@ local function freshZeD()
     return MM
 end
 local function loadSupport()
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local f, err = loadfile(CDIR .. "ModSupport/PZ_Optimization.lua")
     check("the support file parses", f ~= nil, err)
     local ok, e = pcall(f)

@@ -177,6 +177,8 @@ ZeD = {
         return best
     end },
 }
+-- (punch 314) ZeD.Compat's file helpers over the stubs above
+ZeD.Compat = { fileReader = function(n) return getFileReader(n, false) end, fileWriter = function(n, a) return getFileWriter(n, true, a and true or false) end }
 
 -- ---------------------------------------------------------------------------
 -- THE WINDOW ORGANISM AND THE DESK'S OWN WINDOW, as far as the desk's apps use them

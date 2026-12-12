@@ -126,6 +126,7 @@ ZeD = { tr = function(k, a) return a and (k .. "(" .. a .. ")") or k end,
         Atoms = { truncateText = function(s) return s end },
         Help = { set = function(_, t) W.help = t end } }
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local f, err = loadfile(ROOT .. "42/media/lua/client/ZeD/ZeD_Studio.lua")
 if not f then print("studio_sim: " .. tostring(err)); os.exit(1) end
 f()

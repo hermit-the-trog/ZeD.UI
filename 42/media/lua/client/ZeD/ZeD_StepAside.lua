@@ -526,7 +526,7 @@ end
 
 local function load()
     rec = { mods = nil, set = {}, kept = {} }
-    local r = safe(function() return getFileReader(FILE, false) end)
+    local r = safe(function() return ZeD.Compat.fileReader(FILE) end)
     if not r then return rec end
     pcall(function()
         local l = r:readLine()
@@ -554,7 +554,7 @@ local function save()
         if s then lines[#lines + 1] = "set=" .. sc .. "|" .. tostring(s.id) .. "|" .. tostring(s.name) .. "\r\n" end
         if rec.kept[sc] then lines[#lines + 1] = "kept=" .. sc .. "|" .. tostring(rec.kept[sc]) .. "\r\n" end
     end
-    local w = safe(function() return getFileWriter(FILE, true, false) end)
+    local w = safe(function() return ZeD.Compat.fileWriter(FILE) end)
     if not w then return end
     pcall(function() w:write(table.concat(lines)) end)
     pcall(function() w:close() end)

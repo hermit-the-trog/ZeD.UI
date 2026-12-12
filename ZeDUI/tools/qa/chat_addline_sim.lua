@@ -45,6 +45,7 @@ ZeD = { tr = function(k) return k end, trDefaults = function() end, logOnce = fu
 local function class() local c = {}; c.__index = c; function c:derive() local d = setmetatable({}, { __index = self }); d.__index = d; return d end; return c end
 ZeD_Window, ISPanel, ISUIElement = class(), class(), class()
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local fn, err = loadfile(ROOT .. "42/media/lua/client/ZeD/ZeD_Chat.lua")
 check("ZeD_Chat.lua loads", fn, err)
 if not fn then done() end

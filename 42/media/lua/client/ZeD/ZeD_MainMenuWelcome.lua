@@ -31,14 +31,14 @@ WL.SEEN_FILE = "ZeD_setup_seen.txt"
 WL.TUTORIAL_FILE = "ZeD_tutorial.txt"
 
 local function writeFile(name, text)
-    local ok, w = pcall(function() return getFileWriter(name, true, false) end)
+    local ok, w = pcall(function() return ZeD.Compat.fileWriter(name) end)
     if not (ok and w) then return false end
     local wrote = pcall(function() w:write(text) end)
     pcall(function() w:close() end)
     return wrote
 end
 local function readFirst(name)
-    local ok, r = pcall(function() return getFileReader(name, false) end)
+    local ok, r = pcall(function() return ZeD.Compat.fileReader(name) end)
     if not (ok and r) then return nil end
     local l = nil
     pcall(function() l = r:readLine() end)

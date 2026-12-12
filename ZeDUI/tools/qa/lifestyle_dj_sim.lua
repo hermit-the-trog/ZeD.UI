@@ -37,6 +37,7 @@ local MODS = {}
 getActivatedMods = function()
     return { size = function() return #MODS end, get = function(_, i) return MODS[i + 1] end }
 end
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(supp)
 check("with the mod off the file does nothing", not ZeD.ModSupport)
 
@@ -95,7 +96,9 @@ ZeD.Safe = { on = function(k) return SAFE and k == "windows" end }
 
 MODS = { "\\LifestyleHobbies" }
 local PXF = ROOT .. "42/media/lua/client/ZeD/ModSupport/LifestyleHobbies_DJBoothPx.lua"
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(PXF)
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(supp)
 local DJ = ZeD.ModSupport and ZeD.ModSupport.LifestyleDJ
 check("with the mod on the file loads", DJ ~= nil)
@@ -190,6 +193,7 @@ getCell = function() return { getGridSquare = function() return nil end } end
 UIManager = { getSpeedControls = function() return nil end }
 local KEYS = {}
 LS_DJBooth = { keyPress = function(n) KEYS[#KEYS + 1] = n end }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(DECK_FILE)
 for _, fn in ipairs(STARTS) do fn() end
 check("the deck is wrapped", DJSoundboardOverlay._zedDJ == true)

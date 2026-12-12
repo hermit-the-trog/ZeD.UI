@@ -113,6 +113,7 @@ do
     if a and e then assert(loadstring(s:sub(a, e + 4)))() end
 end
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local okM, eM = pcall(dofile, ROOT .. "42/media/lua/client/ZeD/InventoryPicked.lua")
 check("InventoryPicked.lua loads", okM, eM)
 local P = ZeD.InventoryPicked

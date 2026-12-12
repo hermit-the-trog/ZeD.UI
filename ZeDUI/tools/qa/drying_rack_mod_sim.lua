@@ -35,6 +35,7 @@ local function obj(comps, script, cls)
     return o
 end
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(Z .. "Stations.lua"))()
 local ST = ZeD.Stations
 local rack  = obj({ DryingCraftLogic = {} }, "Base.Herb_Drying_Rack")
@@ -46,6 +47,7 @@ function stove:isMicrowave() return false end
 
 -- OFF
 mods = {}
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(Z .. "ModSupport/ComfortableDryingRack.lua"))()
 check("OFF no hands-off without the mod", ST.handsOff == nil)
 check("OFF a rack is ZeD's machine", (ST.classify(rack)) == "machine")
@@ -54,6 +56,7 @@ check("OFF a rack is ZeD's machine", (ST.classify(rack)) == "machine")
 mods = { "\B42CDRH" }
 B42CDRH = { racks = { ["Base.Herb_Drying_Rack"] = 20, ["Base.DryingRackLarge"] = 1 } }
 function B42CDRH.capacity(e) local s = e and e:getEntityScript(); return s and B42CDRH.racks[s:getFullName()] end
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(Z .. "ModSupport/ComfortableDryingRack.lua"))()
 check("ON hands-off set", type(ST.handsOff) == "function")
 check("ON a plant rack the mod names is nothing to ZeD", ST.classify(rack) == nil)

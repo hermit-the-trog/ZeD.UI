@@ -150,6 +150,7 @@ local loaded = {}
 require = function(name)
     if REAL[name] and not loaded[name] then
         loaded[name] = true
+        ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
         dofile(CLIENT .. name .. ".lua")
     end
 end
@@ -161,6 +162,7 @@ local function boot(source, withV)
     ZeD_Dashboard = nil
     installGlobals()
     installZeD()
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     if withV then dofile(CLIENT .. "ZeD/ModSupport/VSKDash.lua") end
     local f, err = loadstring(source, "=ZeD_Dashboard")
     assert(f, err)
@@ -254,6 +256,7 @@ local function start(withX, simple)
     getSpecificPlayer = function() return chr end
     MileageExpansionAPI, LAWLYTPMS, ConceVehicleDash, SandboxVars = nil, nil, nil, {}
     ZeD.DashExtras = nil
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     if withX then dofile(CLIENT .. "ZeD/ZeD_DashExtras.lua") end
 end
 local function go() if ZeD.DashExtras then ZeD.DashExtras.setup() end end

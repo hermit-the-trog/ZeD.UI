@@ -64,7 +64,7 @@ local function safe(fn, ...) local ok, r = pcall(fn, ...); if ok then return r e
 local picks, held, offs = nil, nil, nil
 local function load()
     picks, held, offs = {}, {}, {}
-    local r = safe(function() return getFileReader(FILE, false) end)
+    local r = safe(function() return ZeD.Compat.fileReader(FILE) end)
     if not r then return end
     local l = safe(function() return r:readLine() end)
     while l do
@@ -79,7 +79,7 @@ local function load()
     pcall(function() r:close() end)
 end
 local function save()
-    local w = safe(function() return getFileWriter(FILE, true, false) end)
+    local w = safe(function() return ZeD.Compat.fileWriter(FILE) end)
     if not w then return end
     w:write("ZeD-UI file picks (the Mods screen): pick=<path>|<mod id>; held=<path> (a copy the helper keeps); off=<path>|<mod id> (switched off)\n")
     local paths = {}

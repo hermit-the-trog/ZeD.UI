@@ -82,7 +82,7 @@ local function modsOf(name)
     local now = getTimestampMs()
     if now - _modsAt > 1000 then
         _modsAt, _mods = now, {}
-        local ok, r = pcall(function() return getFileReader(KM.FILE, false) end)
+        local ok, r = pcall(function() return ZeD.Compat.fileReader(KM.FILE) end)
         if ok and r then
             pcall(function()
                 local l = r:readLine()
@@ -175,7 +175,7 @@ end
 -- SAVING: keysB42.ini as the game's Options writes it, and the game told at once
 -- ---------------------------------------------------------------------------
 local function readLines()
-    local ok, r = pcall(function() return getFileReader(KM.FILE, false) end)
+    local ok, r = pcall(function() return ZeD.Compat.fileReader(KM.FILE) end)
     if not (ok and r) then return nil end
     local lines = {}
     pcall(function()
@@ -186,7 +186,7 @@ local function readLines()
     return (#lines > 0) and lines or nil
 end
 local function writeLines(lines)
-    local ok, w = pcall(function() return getFileWriter(KM.FILE, true, false) end)
+    local ok, w = pcall(function() return ZeD.Compat.fileWriter(KM.FILE) end)
     if not (ok and w) then return false end
     local wrote = pcall(function() for _, l in ipairs(lines) do w:write(l .. "\r\n") end end)
     pcall(function() w:close() end)

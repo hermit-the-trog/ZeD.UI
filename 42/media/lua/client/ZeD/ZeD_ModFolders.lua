@@ -192,7 +192,7 @@ end
 -- the file's lines (nil: there is none)
 function F.readLines(file)
     local r = nil
-    pcall(function() r = getFileReader(file or F.FILE, false) end)
+    pcall(function() r = ZeD.Compat.fileReader(file or F.FILE) end)
     if not r then return nil end
     local t = {}
     local ok = pcall(function()
@@ -212,7 +212,7 @@ local SPARE = "ZeD_modfolders_spare.txt"
 -- the text in the file, in one write, and read back: n lines
 local function putText(file, text, n)
     local w = nil
-    pcall(function() w = getFileWriter(file, true, false) end)
+    pcall(function() w = ZeD.Compat.fileWriter(file) end)
     if not w then return false end
     local ok = pcall(function() w:write(text) end)
     pcall(function() w:close() end)

@@ -98,6 +98,7 @@ end
 local card = setmetatable({ zone = function() end, focusOf = function() return nil end, drawText = function() end }, autoMT)
 
 ZeD.ObjectCardPower = {}
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local f, err = loadfile(CLIENT .. "ObjectCardPower.lua")
 check("ObjectCardPower.lua loads", f ~= nil, err)
 if f then local ok, e = pcall(f); check("ObjectCardPower.lua runs", ok, e) end

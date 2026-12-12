@@ -138,6 +138,7 @@ ZeD = { T = { px = function(u) return u end, textDim = { r = 0.5, g = 0.5, b = 0
         drawStatusDot = function(el, x, y, c, s) DRAWN[#DRAWN + 1] = "dot " .. x end },
     Molecules = { drawTag = function(el, x, y, s, m) DRAWN[#DRAWN + 1] = "tag " .. s .. " " .. x .. (m and " dot" or "") end } }
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local chunk = loadfile(CDIR .. "RowMarks.lua")
 check("RowMarks.lua is there", chunk ~= nil)
 if not chunk then

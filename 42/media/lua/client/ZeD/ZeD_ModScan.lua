@@ -100,7 +100,7 @@ MS.modName = modName
 local hidden = nil
 local function hiddenLoad()
     hidden = {}
-    local r = getFileReader(HIDE_FILE, false)
+    local r = ZeD.Compat.fileReader(HIDE_FILE)
     if not r then return end
     local line = r:readLine()
     while line do
@@ -110,7 +110,7 @@ local function hiddenLoad()
     r:close()
 end
 local function hiddenSave()
-    local wr = getFileWriter(HIDE_FILE, true, false)
+    local wr = ZeD.Compat.fileWriter(HIDE_FILE)
     if not wr then return end
     for k in pairs(hidden) do wr:write(k .. "\n") end
     wr:close()

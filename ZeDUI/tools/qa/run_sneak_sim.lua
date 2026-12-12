@@ -345,6 +345,7 @@ end
 -- ---------------------------------------------------------------------------
 section("Settings: the switch")
 ZeD.Settings = nil
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local chunk, err = loadfile(LUA .. "client/ZeD/Settings.lua")
 local opts
 if chunk then
@@ -379,11 +380,13 @@ ZeD.Safe = { on = function() return SAFE end }
 -- ---------------------------------------------------------------------------
 -- THE MODULE
 -- ---------------------------------------------------------------------------
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local okLoad, loadErr = pcall(dofile, LUA .. "client/ZeD/Input/RunSneak.lua")
 check("RunSneak.lua loads", okLoad, loadErr)
 local RS = ZeD.Input and ZeD.Input.RunSneak or {}
 check("one OnPlayerUpdate handler, no OnTick handler", #updFns == 1 and #tickFns == 0, #updFns .. "/" .. #tickFns)
 check("the game's radial menu code is untouched", ISJoystickButtonRadialMenu.onRepeatLeftStickButton == VANILLA_REPEAT)
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 pcall(dofile, LUA .. "client/ZeD/Input/RunSneak.lua")
 check("a reload keeps one handler", #updFns == 1, #updFns)
 check("HOLD_MS is the game's 400 ms tap limit", RS.HOLD_MS == 400, RS.HOLD_MS)

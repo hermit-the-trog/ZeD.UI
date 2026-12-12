@@ -51,6 +51,7 @@ local MODS = {}
 getActivatedMods = function()
     return { size = function() return #MODS end, get = function(_, i) return MODS[i + 1] end }
 end
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(supp)
 check("with the mod off the file does nothing", not ZeD.ModSupport)
 
@@ -181,10 +182,12 @@ if haveMirror then
     ISPanelJoypad = { new = function() return { noBackground = function() end } end }
     function ISPanelJoypad:derive(name) local c = {}; c.__index = c; return setmetatable(c, { __index = self }) end
     package.preload["ISUI/ISPanelJoypad"] = function() end
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     dofile(MIRROR_FILE)
 end
 
 MODS = { "\\LifestyleHobbies" }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(supp)
 local LK = ZeD.ModSupport and ZeD.ModSupport.LifestyleLooks
 check("with the mod on the file loads", LK ~= nil)

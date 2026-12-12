@@ -33,7 +33,7 @@ local grid = nil   -- read from the mod's file on first need
 local function gridOn()
     if grid == nil then
         grid = false
-        local r = getFileReader(FILE, true)
+        local r = ZeD.Compat.fileReader(FILE)
         local line = r and r:readLine()
         while line do
             if line:find("CellGrid=true", 1, true) then grid = true end
@@ -46,7 +46,7 @@ end
 
 local function flip()
     grid = not gridOn()
-    local w = getFileWriter(FILE, true, false)
+    local w = ZeD.Compat.fileWriter(FILE)
     if not w then return end
     w:write("CellGrid=" .. tostring(grid) .. ",\n")
     w:close()

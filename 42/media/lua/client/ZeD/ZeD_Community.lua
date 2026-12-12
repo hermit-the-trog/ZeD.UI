@@ -59,7 +59,7 @@ function M.canNews() return ZeD.Admin.can(Cm.CAP_NEWS) end
 -- ---------------------------------------------------------------------------
 local function readKept()
     local out = {}
-    local r = getFileReader(APPEAL_FILE, false)
+    local r = ZeD.Compat.fileReader(APPEAL_FILE)
     if not r then return out end
     local l = r:readLine()
     while l do
@@ -72,7 +72,7 @@ local function readKept()
 end
 
 local function writeKept(list)
-    local f = getFileWriter(APPEAL_FILE, true, false)
+    local f = ZeD.Compat.fileWriter(APPEAL_FILE)
     for _, e in ipairs(list) do f:write(e.key .. "|" .. e.appeal .. "\n") end
     f:close()
 end

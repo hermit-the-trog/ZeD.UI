@@ -224,6 +224,11 @@ local function baseEnv()
     return env
 end
 local function runFile(env, rel)
+    -- (punch 314) ZeD.Compat's file helpers, over this side's Zomboid/Lua stubs
+    env.ZeD = env.ZeD or {}
+    env.ZeD.Compat = env.ZeD.Compat or {}
+    env.ZeD.Compat.fileReader = env.ZeD.Compat.fileReader or function(n) return env.getFileReader(n, false) end
+    env.ZeD.Compat.fileWriter = env.ZeD.Compat.fileWriter or function(n, a) return env.getFileWriter(n, true, a and true or false) end
     local f = assert(loadfile(ROOT .. rel))
     setfenv(f, env)
     return f()

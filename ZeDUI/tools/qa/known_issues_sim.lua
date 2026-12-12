@@ -68,6 +68,7 @@ section("ASH")
 do
     isServer = function() return true end
     ZeD = {}
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     dofile(LUA .. "shared/ZeD/ZeD_DashProto.lua")
     local DP = ZeD.DashProto
     local handlers, bad, last = {}, {}, {}
@@ -96,6 +97,7 @@ do
     local function player(name, car)
         return { name = name, getUsername = function() return name end, getVehicle = function() return car end }
     end
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     dofile(LUA .. "server/ZeD/ZeD_ServerDash.lua")
     local ash = handlers[DP.MOD .. "." .. tostring(DP.ASH)]
     check("the server takes the ash tray command", DP.ASH ~= nil and type(ash) == "function")
@@ -239,6 +241,7 @@ do
     ZeD.Input = { Focus = { getFocusedWindow = function() return { isVisible = function() return true end } end,
         reclaimEngineFocus = function() reclaimed = reclaimed + 1 end } }
     ISUIHandler = nil
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local ok, err = pcall(dofile, LUA .. "client/ZeD/ZeD_Belt.lua")
     check("the belt file loads", ok, err)
     local B = ZeD.Belt
@@ -297,6 +300,7 @@ do
     local remote = { isLocalPlayer = function() return false end, n = 9 }
     getPlayer = function() return first end
     sendClientCommand = function(p, module, command, args) sentBy[#sentBy + 1] = p end
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local okL, errL = pcall(dofile, LUA .. "client/ZeD/ZeD_ServerLink.lua")
     check("the server link loads", okL, errL)
     local S = ZeD.ServerPart

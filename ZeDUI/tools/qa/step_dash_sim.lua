@@ -103,6 +103,7 @@ local function start(list, src)
     assert(loadstring(GAME, "@C:/game/media/lua/client/Vehicles/ISUI/ISVehicleDashboard.lua"))()
     ZeD = { Settings = { screenOptions = {} }, tr = function(k, a) return k .. ":" .. tostring(a) end,
             Messages = { notice = function(_, text) NOTES[#NOTES + 1] = text end } }
+    ZeD.Compat = { fileReader = function(n) return getFileReader(n, false) end, fileWriter = function(n, a) return getFileWriter(n, true, a and true or false) end }   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     OPTS = OPTS or {}
     for _, s in ipairs(SCREENS) do
         OPTS[s] = OPTS[s] or { v = 1, getValue = function(o) return o.v end, setValue = function(o, v) o.v = v end }

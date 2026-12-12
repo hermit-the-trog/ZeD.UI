@@ -141,10 +141,12 @@ local GunClass, GunIdx = itemClass()
 local function thing(name, ft) return setmetatable({ name = name, ft = ft or ("Base." .. name) }, ThingClass) end
 local function gun(name) return setmetatable({ name = name, ft = "Base." .. name }, GunClass) end
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(CDIR .. "ItemFactsPanel.lua"))()
 local FP = ZeD.ItemFactsPanel
 local PANEL = nil   -- the item's own panel, as the registry would give it
 FP._registry = { { key = "own", factory = function() return PANEL and PANEL() or nil end } }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(CDIR .. "ItemTipRows.lua"))()
 local R = ZeD.ItemTipRows
 R._isLua = function(fn) return fn ~= nil and not JAVA[fn] end
@@ -522,6 +524,7 @@ do
         seenBorder = w .. "x" .. h
         ISUIElement.drawRectBorder(self, x, y, w, h, a, ...)
     end
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     assert(loadfile(CDIR .. "Overrides/Tooltip.lua"))()
     BOOT()
     local tip = ISToolTipInv:new(apple)

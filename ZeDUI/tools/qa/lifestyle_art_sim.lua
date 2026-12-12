@@ -42,6 +42,7 @@ local MODS = {}
 getActivatedMods = function()
     return { size = function() return #MODS end, get = function(_, i) return MODS[i + 1] end }
 end
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(supp)
 check("with the mod off the file does nothing", not ZeD.ModSupport)
 
@@ -102,6 +103,7 @@ ArtCardContextMenu = { onAction = function() MODWIN = MODWIN + 1 end }
 AuthorPainting = { createPaintingName = function() MODWIN = MODWIN + 1 end }
 
 MODS = { "LifestyleHobbies" }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(supp)
 local LA = ZeD.ModSupport and ZeD.ModSupport.LifestyleArt
 check("with the mod on the file loads", LA ~= nil)

@@ -105,7 +105,7 @@ function H.write(md)
     out[#out + 1] = H.END
     local text = table.concat(out, "\n") .. "\n"
     if text == H.wrote then return true end
-    local w = getFileWriter(H.QUEUE, true, false)
+    local w = ZeD.Compat.fileWriter(H.QUEUE)
     if not w then return false end
     w:write(text)
     w:close()
@@ -116,7 +116,7 @@ end
 --- The helper's answers for this world: a list of { id, try, res, text }. H.seen becomes the file's time. Nothing
 --- there: {}
 function H.read(md)
-    local r = getFileReader(H.ANSWERS, false)
+    local r = ZeD.Compat.fileReader(H.ANSWERS)
     if not r then return {} end
     local out = {}
     local head = r:readLine()

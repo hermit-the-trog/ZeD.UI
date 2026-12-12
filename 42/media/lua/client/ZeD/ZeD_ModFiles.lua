@@ -367,7 +367,7 @@ end
 local placeList = nil
 function F.readPlaces(reader)
     placeList = {}
-    local r = reader or safe(function() return getFileReader(F.PLACES_FILE, false) end)
+    local r = reader or safe(function() return ZeD.Compat.fileReader(F.PLACES_FILE) end)
     if not r then return placeList end
     local l = safe(function() return r:readLine() end)
     while l do
@@ -406,7 +406,7 @@ end
 -- OPEN IN MODS (from an error card in the game, to the Mods screen at the menu)
 -- ----------------------------------------------------------------------------
 function F.setJump(name, file)
-    local w = safe(function() return getFileWriter(F.JUMP_FILE, true, false) end)
+    local w = safe(function() return ZeD.Compat.fileWriter(F.JUMP_FILE) end)
     if not w then return false end
     pcall(function() w:write("jump\t" .. tostring(name) .. "\t" .. tostring(file or "") .. "\n"); w:close() end)
     return true
@@ -414,13 +414,13 @@ end
 
 --- The target left by Open in Mods ({ name, file }), once: the file is emptied.
 function F.takeJump()
-    local r = safe(function() return getFileReader(F.JUMP_FILE, false) end)
+    local r = safe(function() return ZeD.Compat.fileReader(F.JUMP_FILE) end)
     if not r then return nil end
     local l = safe(function() return r:readLine() end)
     pcall(function() r:close() end)
     local name, file = tostring(l or ""):match("^jump\t([^\t]*)\t(.*)$")
     if not name then return nil end
-    local w = safe(function() return getFileWriter(F.JUMP_FILE, true, false) end)
+    local w = safe(function() return ZeD.Compat.fileWriter(F.JUMP_FILE) end)
     if w then pcall(function() w:close() end) end
     return { name = name, file = file }
 end

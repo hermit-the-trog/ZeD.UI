@@ -126,11 +126,13 @@ ZeD.Atoms = {
     -- (as Atoms.lua's pctText)
     pctText = function(p) return tostring(math.floor(math.max(0, math.min(1, p)) * 100 + 1e-6)) .. "%" end,
 }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "ZeDUI/tools/qa/closebox_stub.lua")(ROOT)   -- (the real close-box atoms on the stub, Dec 1 2026)
 ZeD.Molecules = {}
 ZeD.Safe = { guard = function(self, fn) return fn(self) end, on = function() return false end }
 function require() end
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local fn, err = loadfile(CLIENT .. "Organisms.lua")
 if not fn then error(err) end
 fn()
@@ -232,6 +234,7 @@ local function loadSettings()
         getTextOrNull = function(k) return k end,
     }, { __index = function(_, k) local g = _G[k]; if g ~= nil then return g end return dummy end })
     ZeD.Settings = nil
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local sf, serr = loadfile(CLIENT .. "Settings.lua")
     if not sf then error(serr) end
     setfenv(sf, env)
@@ -466,6 +469,7 @@ do
     -- the real pins: a skill, a flashlight, a water bottle (the forms the title bar is handed)
     Events = Events or setmetatable({}, { __index = function() return { Add = function() end } end })
     _G._zedPinsHooked = true
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local pinsFn = assert(loadfile(CLIENT .. "ZeD_Pins.lua"))
     pinsFn()
     local ITEMS = {

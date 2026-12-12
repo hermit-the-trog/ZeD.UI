@@ -109,6 +109,7 @@ ZeD.Safe = { on = function() return false end }
 function require() end
 
 -- ZeD_Messages.lua, the real one -------------------------------------------------------------
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(CLIENT .. "ZeD_Messages.lua"))()
 local MS = ZeD.Messages
 check("Messages loads with the notice path", MS and MS.notice and MS.dropToast)
@@ -143,6 +144,7 @@ SurvivalGuide.OnGameStart = VANILLA_START
 SurvivalGuide.onKeyPressed = function() end
 Events.OnGameStart.Add(VANILLA_START)
 Events.OnKeyPressed.Add(SurvivalGuide.onKeyPressed)
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local okSG, errSG = pcall(function() assert(loadfile(CLIENT .. "ZeD_SurvivalGuide.lua"))() end)
 check("the real ZeD_SurvivalGuide.lua loads over stand-ins", okSG, errSG)
 local W = ZeD.Guide
@@ -159,6 +161,7 @@ if W then
 end
 
 -- ZeD_GuideBubble.lua, the real one
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(CLIENT .. "ZeD_GuideBubble.lua"))()
 local G = ZeD.GuideBubble
 check("the bubble driver loads", G and G.tick and G.start)

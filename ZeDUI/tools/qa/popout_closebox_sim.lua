@@ -20,6 +20,7 @@ local function color(r, g, b) return { r = r, g = g, b = b, a = 1 } end
 ZeD = { T = { closeBoxSz = 26, hair = 2, px = function(n) return n * 2 end, sp = { sm = 8 },
               surf2 = color(0.8, 0.8, 0.8), hover = { r = 0, g = 0, b = 0, a = 0.1 }, borderS = color(0, 0, 0),
               textDim = color(0.3, 0.3, 0.3) } }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. DIR .. "AtomExtensions.lua")
 local A = ZeD.Atoms
 check("the atom loads", type(A.closeBoxRect) == "function" and type(A.inCloseBox) == "function" and type(A.popCloseDraw) == "function"

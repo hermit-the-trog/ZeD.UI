@@ -711,7 +711,7 @@ local FOLDER_TINT_A = 0.18
 local _colors = nil
 local function colorsLoad()
     _colors = {}
-    local ok, r = pcall(function() return getFileReader(COLOR_FILE, false) end)
+    local ok, r = pcall(function() return ZeD.Compat.fileReader(COLOR_FILE) end)
     if not (ok and r) then return end
     pcall(function()
         local l = r:readLine()
@@ -724,7 +724,7 @@ local function colorsLoad()
     pcall(function() r:close() end)
 end
 local function colorsSave()
-    local ok, w = pcall(function() return getFileWriter(COLOR_FILE, true, false) end)
+    local ok, w = pcall(function() return ZeD.Compat.fileWriter(COLOR_FILE) end)
     if not (ok and w) then return end
     pcall(function()
         w:write("ZeD-GUI: the Mods screen's folder colors; <folder id>=<accent key>\n")

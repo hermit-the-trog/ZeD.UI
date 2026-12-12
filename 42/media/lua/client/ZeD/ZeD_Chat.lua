@@ -171,7 +171,7 @@ end
 -- every line of the file: { key, name }
 local function readMutes()
     local out = {}
-    local r = getFileReader(MUTE_FILE, false)
+    local r = ZeD.Compat.fileReader(MUTE_FILE)
     if not r then return out end
     local l = r:readLine()
     while l do
@@ -222,7 +222,7 @@ function C.setMuted(name, on)
                 mine = mine - 1
             end
         end
-        local f = getFileWriter(MUTE_FILE, true, false)
+        local f = ZeD.Compat.fileWriter(MUTE_FILE)
         for _, e in ipairs(list) do
             if e then f:write(e[1] .. "|" .. e[2] .. "\n") end
         end
@@ -1419,12 +1419,12 @@ function C.savePlace(win)
     if s == C._savedPlace then return end
     C._savedPlace = s
     pcall(function()
-        local f = getFileWriter("ZeD_chatwin.txt", true, false)
+        local f = ZeD.Compat.fileWriter("ZeD_chatwin.txt")
         f:write(s); f:close()
     end)
 end
 local function readPlace()
-    local r = getFileReader("ZeD_chatwin.txt", false)
+    local r = ZeD.Compat.fileReader("ZeD_chatwin.txt")
     if not r then return nil end
     local l = r:readLine()
     r:close()
