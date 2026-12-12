@@ -93,6 +93,45 @@ local function modsNext(cw)
     if not ran then ActiveMods.requiresResetLua = orig end
 end
 
+-- (QA, Dec 11 2026: New, then Choose Mods with any mod besides ZeD. NEXT reloads the game's Lua to load those
+-- mods, and the game then looks the settings up by name among the saved ones. New settings are not saved yet, so
+-- the screen came back to the list and the new settings were gone.) After that reload the new settings are made
+-- again under the same name, the way New makes them, with the mods picked, and NEXT goes on to the editor: the
+-- mods are loaded now, so there is no second reload. Nothing else was set yet (Choose Mods comes before the
+-- editor). Saved settings are the game's to reopen, and it does.
+local NEW_RELOAD = "ServerSettingsChange="
+local function newAfterReload(reason)
+    reason = tostring(reason or "")
+    if reason:sub(1, #NEW_RELOAD) ~= NEW_RELOAD then return false end
+    local name = reason:sub(#NEW_RELOAD + 1)
+    local S = sss()
+    if name == "" or not (S and S.pageNew and S.pageNew.entry and S.pageEdit and S.pageEdit.chooseModsWindow) then return false end
+    if S.pageEdit:getIsVisible() then return false end
+    local mgr = getServerSettingsManager and getServerSettingsManager()
+    if not (mgr and mgr:isValidNewName(name)) then return false end   -- saved: the game reopened it
+    local am = ActiveMods.getById("serversettings")
+    local list = am and am:getMods()
+    local mods = {}
+    for i = 0, (list and list:size() or 0) - 1 do mods[#mods + 1] = list:get(i) end
+    if #mods == 0 then return false end
+    if S.pageStart then S.pageStart:setVisible(false) end
+    S.pageNew:aboutToShow()
+    S.pageNew.entry:setText(name)
+    return byGame(S.pageNew, S.pageNew.onButtonNext, function()
+        local cw = S.pageEdit.chooseModsWindow
+        if not (cw.settings and cw:getIsVisible()) then return end
+        if S.pageStart then S.pageStart:setVisible(false) end
+        cw.settings:getServerOptions():getOptionByName("Mods"):setValue(table.concat(mods, ";"))
+        cw:aboutToShow()
+        -- (only when NEXT would not reload again: otherwise Choose Mods stays open with the mods picked)
+        if onlyZeDDiffers(mods) then modsNext(cw) end
+    end)
+end
+MM.serverNewAfterReload = newAfterReload
+if Events and Events.OnResetLua then
+    Events.OnResetLua.Add(function(reason) pcall(newAfterReload, reason) end)
+end
+
 -- (Ache, Dec 11 2026: "as soon as I load into the server (right at the spawn town selection screen), the UI reverts
 -- to vanilla." QA found it: a hosted server loads a Workshop mod only when its number is in the server's Steam
 -- Workshop list, and Choose Mods fills only the mods. The server said "required mod ZeD_UI not found" and ran
