@@ -235,6 +235,9 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   `ZeDUI/workshop/changenote_1.1.2.txt`. QA checks 1.1.2 on Hermit's "Yes, QA should QA." [check]; not seen in the game
   yet. After it passes, QA reshoots the hunting clip (Hermit: "Reshoot the hunting clip after the fix") for the gallery
   and the quotes video. Sending 1.1.2 needs Hermit's go.
+- Ache, Dec 11 about 4:20 PM on the stable page, after 1.1.1: hosting works now, but "as soon as I load into the server
+  (right at the spawn town selection screen), the UI reverts to vanilla." Sent to Build the same evening; cause not known
+  yet (their game build, and whether ZeD-GUI is in that server's mod list, are unknown) [check]. No reply posted.
 - Punches 309 to 312 went out in 1.1.1 (Dec 11): hosting a game works again (309, Ache's report), the Host screen says when a
   server does not have ZeD-GUI on (310), Crafting no longer drops to a crawl with a big mod list (311) and QA's notes
   from the picture shoot (312). QA passed 310 to 312 with the frame cap off
