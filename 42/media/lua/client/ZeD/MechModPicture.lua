@@ -11,7 +11,9 @@
 --   - the game's window draws in about OW x OH; one scale k keeps its shape
 --   - condition colors are ZeD's (Atoms.statusColor), the game's blink on a
 --     missing part is held steady, and there are no tooltips or hover
---   - words only where they stay readable (k >= TEXT_K), in ZeD's data font
+--   - words only where they stay readable (k >= TEXT_K), in ZeD's data font and
+--     body text; words the mod colors by condition get a status pixel before
+--     them; a dark backing the mod puts behind them is ZeD's raised surface
 -- Shown once the vehicle is inspected, as ZeD's own figure's conditions are.
 -- A vehicle whose picture draws nothing keeps the empty space as before (told
 -- once per vehicle script). A mod's error is caught and said once; after FAILS
@@ -99,18 +101,39 @@ function Stand:drawTexture(t, x, y, a, r, g, b)
 end
 function Stand:drawRect(x, y, w, h, a, r, g, b)
     P.drew = true
+    local hi, lo = math.max(r or 0, g or 0, b or 0), math.min(r or 0, g or 0, b or 0)
+    if hi <= 0.2 and hi - lo < 0.05 then   -- (a dark gray backing: ZeD's raised surface, which its text reads on)
+        local s2 = ZeD.T.surf2
+        a, r, g, b = s2.a or 1, s2.r, s2.g, s2.b
+    end
     P.panel:drawRect(X(x), Y(y), w * P.k, h * P.k, a, r, g, b)
 end
 function Stand:drawRectBorder(x, y, w, h, a, r, g, b)
     P.drew = true
     P.panel:drawRectBorder(X(x), Y(y), w * P.k, h * P.k, a, r, g, b)
 end
+-- the condition color (ZeD's, from getConditionRGB) the mod drew words in, or nil
+local STATUS = { "positive", "warning", "danger" }
+local function statusOf(r, g, b)
+    local T = ZeD.T
+    for _, key in ipairs(STATUS) do
+        local c = T[key]
+        if c and math.abs(c.r - (r or 0)) + math.abs(c.g - (g or 0)) + math.abs(c.b - (b or 0)) < 0.01 then return c end
+    end
+    return nil
+end
+-- words in ZeD's body text; a condition's words with a status pixel before them, as ZeD's own rows
 local function text(s, x, y, r, g, b, a, centre)
     if P.k < TEXT_K or s == nil then return end
-    local f = ZeD.T.fontF3
+    local T = ZeD.T
+    local f, str, tc = T.fontF3, tostring(s), T.text
+    local st = statusOf(r, g, b)
+    local d = T.px(7)
+    local lead = st and d + T.px(4) or 0
     local tx = X(x)
-    if centre then tx = tx - math.floor(ZeD.TM:MeasureStringX(f, tostring(s)) / 2) end
-    P.panel:drawText(tostring(s), tx, Y(y), r or 1, g or 1, b or 1, a or 1, f)
+    if centre then tx = tx - math.floor((ZeD.TM:MeasureStringX(f, str) + lead) / 2) end
+    if st then ZeD.Atoms.drawStatusDot(P.panel, tx, Y(y) + math.floor((ZeD.TM:getFontHeight(f) - d) / 2), st, d) end
+    P.panel:drawText(str, tx + lead, Y(y), tc.r, tc.g, tc.b, tc.a or 1, f)
 end
 function Stand:drawText(s, x, y, r, g, b, a) text(s, x, y, r, g, b, a, false) end
 function Stand:drawTextCentre(s, x, y, r, g, b, a) text(s, x, y, r, g, b, a, true) end
