@@ -660,7 +660,9 @@ local function objectIconOf(option)
             end
             local obj = c
             if type(c) == "table" and c.object then obj = c.object end
-            if obj and instanceof(obj, "IsoObject") and obj:getSprite() then
+            -- (not a person or an animal: a player's sprite is named "Male" or "Female", and the game's DBG rows, which
+            -- carry the player as their target, drew that sprite's sign. Hermit's odd icon, punch 313, found by QA Dec 11)
+            if obj and instanceof(obj, "IsoObject") and not instanceof(obj, "IsoGameCharacter") and obj:getSprite() then
                 return getTexture(obj:getSprite():getName())
             end
         end)
