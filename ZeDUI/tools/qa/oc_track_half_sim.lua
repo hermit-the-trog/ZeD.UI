@@ -47,7 +47,7 @@ check("the track card is a half card (def.half)", def and def.half == true)
 local function draw(w)
     local texts = {}
     local card = { drawText = function(_, s, x) texts[#texts + 1] = { s = s, x = x } end,
-                   drawTextureScaledAspect = function() end }
+                   drawTextureScaledAspect = function() end, drawTextureScaledAspect2 = function() end }
     local t = { d = { level = 2, type = "Footsteps of a very long animal name here", species = "Medium-sized animal tracks of a deer",
                       fresh = "A few hours old, still clearly visible", dir = "NE" } }
     local h = def.body(card, 0, 0, w, t, {})
@@ -78,7 +78,7 @@ check("full card: the facts sit beside the picture", firstFactX and firstFactX >
 -- ---------------------------------------------------------------------------
 local function tex(n, w2, h2) return { name = n, getWidth = function() return w2 end, getHeight = function() return h2 end } end
 getTexture = function(n) return tex("tile", 128, 256) end
-instanceof = function(o, c) return o._cls == c end
+instanceof = function(o, c) return o._cls == c or (c == "InventoryItem" and o._cls == "Food") end
 ZeD.ObjectCards.call = function(o, m, ...) if o and o[m] then return o[m](o, ...) end return nil end
 ZeD.ObjectCards.spriteIcon = function() return tex("print", 10, 14) end
 ZeD.paperTone = function(c) return c end
@@ -94,7 +94,7 @@ local function pics(track)
     local t = def.resolve({}, track)
     local drew, rects = nil, 0
     local card = { drawText = function() end, drawRect = function() rects = rects + 1 end,
-        drawTextureScaledAspect = function(_, tx, x, y, w, h) drew = { n = tx.name, w = w, h = h, x = x } end }
+        drawTextureScaledAspect2 = function(_, tx, x, y, w, h) drew = { n = tx.name, w = w, h = h, x = x } end }
     t.d = { level = 2, type = "a", species = "b", fresh = "c" }
     def.body(card, 0, 0, half, t, {})
     return t, drew, rects
@@ -102,7 +102,8 @@ end
 local t, drew, rects = pics(ground)
 check("a print: its drawn part, not the whole tile", drew and drew.n == "print", drew and drew.n)
 check("a print: on the gray ground, the header's too", rects == 1 and t.iconBack ~= nil, rects)
-check("a print: no more than 4 units a pixel", drew and drew.w <= 10 * ZeD.T.px(4) and drew.h <= 14 * ZeD.T.px(4), drew and drew.w)
+check("a print: no more than 8 units a pixel", drew and drew.w <= 10 * ZeD.T.px(8) and drew.h <= 14 * ZeD.T.px(8), drew and drew.w)
+check("a print: larger than at 4 units a pixel (Dec 11: specks)", drew and drew.h > 14 * ZeD.T.px(4), drew and drew.h)
 t, drew, rects = pics(dung)
 check("a dropping: its own picture, no ground", drew and drew.n == "dung" and rects == 0 and t.iconBack == nil, rects)
 

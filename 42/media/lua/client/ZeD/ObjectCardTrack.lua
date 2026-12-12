@@ -52,12 +52,16 @@ function def.resolve(player, track)
         t.sq = track:getSquare()
         -- (the prints alone, not the whole tile they are a few pixels of; they are black, so they lie on a gray
         -- ground as in the game's own window: 312, QA)
-        t.tex = OC.spriteIcon(track)
-        t.iconBack = ZeD.paperTone({ r = 0.8, g = 0.8, b = 0.8, a = 0.5 })
+        t.tex = OC.spriteIcon(track) or call(track, "getTexture")
     else
         t.sq = itemSquare(track)
         t.tex = call(track, "getTex") or call(track, "getTexture")
     end
+    -- (Dec 11 2026, Hermit: "Yeah, that's a bug we need to fix." The prints read as three dark specks on the dark
+    -- card: they are dark marks made for the ground, and the gray ground of 312 was only under a card opened on the
+    -- print itself. Now prints lie on a light ground of their own, a sheet at the paper tone, however the card was
+    -- opened, and fill the box (def.body). A thing in a bag (droppings) keeps its own picture on the card's.)
+    if not instanceof(track, "InventoryItem") then t.iconBack = ZeD.paperTone({ r = 0.86, g = 0.82, b = 0.74, a = 1 }) end
     return t
 end
 
@@ -142,13 +146,12 @@ function def.body(card, x, y, w, t, player)
     local bc = t.iconBack
     if bc then card:drawRect(px, y, lw, ih, bc.a, bc.r, bc.g, bc.b) end
     if t.tex then
-        -- (as large as the box, up to 4 units a pixel: a single print stays a print)
-        local tw, th = lw - 2 * T.px(4), ih - 2 * T.px(4)
-        if bc then
-            tw = math.min(tw, t.tex:getWidth() * T.px(4))
-            th = math.min(th, t.tex:getHeight() * T.px(4))
-        end
-        card:drawTextureScaledAspect(t.tex, px + math.floor((lw - tw) / 2), y + math.floor((ih - th) / 2), tw, th, 1, 1, 1, 1)
+        -- (the prints themselves fill the box: the Aspect2 draw fits the picture's drawn part, not the whole tile it
+        -- is a few pixels of, which the plain draw fits and so shrank them to specks; up to 8 units a pixel)
+        local tw, th = lw - 2 * T.px(6), ih - 2 * T.px(6)
+        tw = math.min(tw, t.tex:getWidth() * T.px(8))
+        th = math.min(th, t.tex:getHeight() * T.px(8))
+        card:drawTextureScaledAspect2(t.tex, px + math.floor((lw - tw) / 2), y + math.floor((ih - th) / 2), tw, th, 1, 1, 1, 1)
     end
     A.frame(card, px, y, lw, ih, T.borderS)
     -- compass under it
