@@ -919,6 +919,10 @@ function ZeD.RadioTab.render(panel, win, x, y, w, h)
     win._radioIdx = idx
 
     local current = radios[idx]
+    -- (1.2, Dec 12 2026) the radio on screen, and when: a mod that acts on the radio whose window is open (Better VoIP
+    -- talks through a set in the room while its window shows) reads it. Kept per window's player.
+    ZeD.RadioTab.onScreen = ZeD.RadioTab.onScreen or {}
+    ZeD.RadioTab.onScreen[win._playerObj or 0] = { entry = current, at = getTimestampMs() }
 
     -- Standard ZeD drawer-header strip height — sourced from the spacing token.
     local headerH = T.stripH   -- row 1

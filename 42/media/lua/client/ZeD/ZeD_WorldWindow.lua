@@ -3058,6 +3058,17 @@ function ZeD_WorldWindow.addStripDecorator(id, fn)
     ZeD.StripDecorators.add("world", id, fn)
 end
 
+--- (1.2, Dec 12 2026) A mod that puts more on the game's Floor after its own 3x3 scan (the game's
+--- OnRefreshInventoryWindowContainers "beforeFloor", which ZeD's scan clears) adds it here, as its support file asks:
+---   ZeD_WorldWindow.addFloorFill(id, fn)   fn(playerObj, floorContainer), after ZeD's scan, standing only
+ZeD_WorldWindow.floorFills = ZeD_WorldWindow.floorFills or {}
+function ZeD_WorldWindow.addFloorFill(id, fn)
+    for _, h in ipairs(ZeD_WorldWindow.floorFills) do
+        if h.id == id then h.fn = fn; return end
+    end
+    ZeD_WorldWindow.floorFills[#ZeD_WorldWindow.floorFills + 1] = { id = id, fn = fn }
+end
+
 local function buildWorldContainers(playerObj)
     local containers = {}
 
@@ -3338,6 +3349,11 @@ local function buildWorldContainers(playerObj)
     -- a car is always empty, and the list lands on the glove box or his seat instead (KISS #13). The strip, its
     -- stops and the columns all test isFloor, so a list with no Floor draws the car's buttons alone.
     if not seatedIn then
+        -- what a mod adds to the Floor after the scan (addFloorFill: Within Arm's Reach, through a window)
+        for _, h in ipairs(ZeD_WorldWindow.floorFills) do
+            local okF, errF = pcall(h.fn, playerObj, floorC)
+            if not okF then print("[ZeD] World window: the Floor of " .. tostring(h.id) .. ": " .. tostring(errF)) end
+        end
         containers[#containers + 1] = {
             inventory = floorC,
             name = getTextOrNull("IGUI_ContainerTitle_floor") or "Floor",

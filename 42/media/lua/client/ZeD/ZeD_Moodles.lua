@@ -260,8 +260,9 @@ local function fillActive(md, order, out, pool, skip)
         for _, e in ipairs(order) do
             local t = (not (skip and skip[e[1]])) and MoodleType[e[1]] or nil
             local lvl = t and safe(md.getMoodleLevel, md, t) or 0
-            -- vanilla shows Well Fed and up only from Stuffed (level 3)
-            if e[1] == "FOOD_EATEN" and lvl < 3 then lvl = 0 end
+            -- vanilla shows Well Fed and up only from Stuffed (level 3); a mod may show it from 1
+            -- (M.foodEatenFrom: Restore Hunger Moodles; 1.2, Dec 12 2026)
+            if e[1] == "FOOD_EATEN" and lvl < (M.foodEatenFrom or 3) then lvl = 0 end
             if lvl and lvl > 0 then
                 n = n + 1
                 local m = pool[n]

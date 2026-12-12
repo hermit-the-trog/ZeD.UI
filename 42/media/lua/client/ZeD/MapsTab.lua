@@ -770,12 +770,16 @@ local function _placeAnnotationAt(mp, uiX, uiY)
             win._mapActiveTool = nil
             if N.contains(ed.api, ed.sym) then done = N.setText(ed.sym, noteText, ed.api) end
         else
-            done = N.addNote(noteText, worldX, worldY, colorIdx, api) ~= nil
+            local sym = N.addNote(noteText, worldX, worldY, colorIdx, api)
+            done = sym ~= nil
+            if sym and N.placed then N.placed(sym, mp.playerObj, api) end
         end
     else
         -- A mark: the tool stays up, so a string of the same mark can be
         -- dropped without picking it again.
-        done = N.addSymbol(N.SYMBOL_BY_ICON[toolId], worldX, worldY, colorIdx, api) ~= nil
+        local sym = N.addSymbol(N.SYMBOL_BY_ICON[toolId], worldX, worldY, colorIdx, api)
+        done = sym ~= nil
+        if sym and N.placed then N.placed(sym, mp.playerObj, api) end
     end
     if done then mp.playerObj:playSoundLocal(toolId == "text" and "MapAddNote" or "MapAddSymbol") end
     return true

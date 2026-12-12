@@ -314,14 +314,48 @@ local function hiddenPerk(perk)
     return false
 end
 
+-- (1.2, Dec 12 2026) A mod that moves skills between groups, or hides some, on the game's Skills page does it in
+-- ISCharacterInfo.loadPerk (Kaoe's Mod Patches: Science under Crafting, an Integrity group, the amputation skills
+-- hidden). With such a mod's hand on it, the game's own function is asked once a game on a stand-in page, and the
+-- groups it hands back are ZeD's: [perk id] = the group it is in; a skill not in them is left out. Nil: no mod's.
+local _mg, _mgFn = nil, nil
+local function modGroups()
+    local fn = ISCharacterInfo and ISCharacterInfo.loadPerk
+    if type(fn) ~= "function" then return nil end
+    if _mgFn == fn then return _mg or nil end
+    _mgFn, _mg = fn, false
+    local SA = ZeD.StepAside
+    if not (SA and SA.ownerOfFn and SA.ownerOfFn(fn)) then return nil end
+    local ok, map = pcall(fn, { txtLen = 0 })
+    if not ok or type(map) ~= "table" then
+        print("[ZeD] Skills: a mod's skill groups (ISCharacterInfo.loadPerk): " .. tostring(map))
+        return nil
+    end
+    local by = {}
+    for parent, list in pairs(map) do
+        if type(list) == "table" then
+            for _, p in ipairs(list) do
+                local okId, id = pcall(function() return tostring(p:getId()) end)
+                if okId then by[id] = parent end
+            end
+        end
+    end
+    _mg = by
+    return by
+end
+ZeD.SkillsTab._modGroups = modGroups   -- (the sim asks it)
+if Events and Events.OnGameStart then Events.OnGameStart.Add(function() _mg, _mgFn = nil, nil end) end
+
 function ZeD.SkillsTab.gatherData(playerObj)
     local groupMap = {}
     local parentOrder = {}
+    local mg = modGroups()
 
     for i = 0, PerkFactory.PerkList:size() - 1 do
         local perk = PerkFactory.PerkList:get(i)
-        if perk:getParent() ~= Perks.None and not hiddenPerk(perk) then
-            local parentType = perk:getParent()
+        local parentType = perk:getParent()
+        if mg then parentType = mg[tostring(perk:getId())] end
+        if parentType and parentType ~= Perks.None and not hiddenPerk(perk) then
             if not groupMap[parentType] then
                 local parentPerk = PerkFactory.getPerk(parentType)
                 groupMap[parentType] = {

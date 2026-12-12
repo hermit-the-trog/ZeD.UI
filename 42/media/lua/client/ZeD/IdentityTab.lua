@@ -472,6 +472,16 @@ function ZeD.IdentityTab.gatherData(playerObj)
         -- 79.6 kg read 79 here and 80 there (QA I3, Nov 27 2026)
         data.weightStr  = ZeD.tr("UI_ZeD_Identity_WeightKg", math.floor(nutrition:getWeight() + 0.5))
         data.trend      = weightTrend(nutrition)
+        -- a mod that keeps the weight unknown (Immersive Weighing: a scale tells it) blanks it, as the empty license
+        -- does: ZeD.IdentityTab.hideWeight = function(playerObj) -> true (1.2, Dec 12 2026)
+        local hide = ZeD.IdentityTab.hideWeight
+        if hide then
+            local okH, h = pcall(hide, playerObj)
+            if okH and h then
+                data.weightStr = ZeD.tr("UI_ZeD_Identity_WeightKg", "--")
+                data.trend = ""
+            end
+        end
         data.sexStr     = playerObj:isFemale() and getText("IGUI_char_Female") or getText("IGUI_char_Male")
         local profName, profId = professionOf(desc)
         data.profession = profName

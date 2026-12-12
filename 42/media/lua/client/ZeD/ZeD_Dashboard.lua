@@ -605,10 +605,26 @@ end
 -- ---------------------------------------------------------------------------
 -- Actions (vanilla verbs). Errors are caught by _fire.
 -- ---------------------------------------------------------------------------
+-- (1.2, Dec 12 2026) A mod that answers the game's heater window (a sound for the knob and the fan: Mechanic Sound)
+-- answers ZeD's heater here, as its support file asks:
+--   ZeD.Dashboard.addHeaterHook(id, fn)   fn(chr, v, wasOn, on, oldTemp, temp), after the change is sent
+D.heaterHooks = D.heaterHooks or {}
+function D.addHeaterHook(id, fn)
+    for _, h in ipairs(D.heaterHooks) do
+        if h.id == id then h.fn = fn; return end
+    end
+    D.heaterHooks[#D.heaterHooks + 1] = { id = id, fn = fn }
+end
 local function _sendHeater(chr, v, on, temp)
     local heater = v:getPartById("Heater"); if not heater then return end
-    temp = math.max(-25, math.min(25, temp or (tonumber(heater:getModData().temperature) or 0)))
+    local md = heater:getModData()
+    local wasOn, oldTemp = md.active == true, tonumber(md.temperature) or 0
+    temp = math.max(-25, math.min(25, temp or oldTemp))
     sendClientCommand(chr, "vehicle", "toggleHeater", { on = on, temp = temp })
+    for _, h in ipairs(D.heaterHooks) do
+        local ok, err = pcall(h.fn, chr, v, wasOn, on and true or false, oldTemp, temp)
+        if not ok then print("[ZeD] Dashboard: the heater hook of " .. tostring(h.id) .. ": " .. tostring(err)) end
+    end
 end
 local ACT = {}
 -- the game dashboard's switch, where a mod has put its own in (ZeD_DashExtras.lua); true when it was pressed

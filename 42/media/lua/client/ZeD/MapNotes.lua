@@ -299,6 +299,23 @@ function M.addNote(text, wx, wy, inkIdx, api)
     return sym
 end
 
+-- (1.2, Dec 12 2026) A mark or a note the player just put down on ZeD's map (MapsTab.lua; not the old marks moved
+-- over, nor a paper map's own): a mod that acts on the game's new marks does so here, as its support file asks:
+--   ZeD.MapNotes.addPlaced(id, fn)   fn(sym, playerObj, api); asked in pcall, in order
+M.placedHooks = M.placedHooks or {}
+function M.addPlaced(id, fn)
+    for _, h in ipairs(M.placedHooks) do
+        if h.id == id then h.fn = fn; return end
+    end
+    M.placedHooks[#M.placedHooks + 1] = { id = id, fn = fn }
+end
+function M.placed(sym, playerObj, api)
+    for _, h in ipairs(M.placedHooks) do
+        local ok, err = pcall(h.fn, sym, playerObj, api)
+        if not ok then print("[ZeD] MapNotes: " .. tostring(h.id) .. " on a new mark: " .. tostring(err)) end
+    end
+end
+
 -- ISWorldMapSymbolTool_RemoveAnnotation:removeAnnotation, branch for branch.
 -- A NOTE is always taken off locally (removeSymbolByIndex), shared or not, as
 -- vanilla does. A SYMBOL that is shared on a server is taken off by asking the

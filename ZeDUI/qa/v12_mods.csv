@@ -859,7 +859,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3826458381,Viewpoint Smooth 3D,4205,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
 3825978464,View Distance Extension for Grassier Grass (Viewpoint),4202,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
 3825053092,Viewpoint - Render Distance,4188,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
-3782604022,Mechanic Sound - and more action time,4152,left,"The heater knob makes no sound; the mod plays it from the game heater window, which ZeD replaces.",none,read
+3782604022,Mechanic Sound - and more action time,4152,fixed,"The heater knob clicks and the fan starts and stops from ZeD's dash, as in the game heater window.",ModSupport/AuDmodMechanicSoundB42.lua; Dashboard.addHeaterHook; sim v12_eight_mods_sim,read
 3812396995,Viewpoint Threat Detector,4139,works,Its threat warnings are its own.,,read
 3841305030,Incandescent Flashlights 1993 ,4105,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
 3794041246,Quest RPG,4085,fixed,Quest markers show on the Map card.,ZeD_MapLayers.lua,sim
@@ -878,7 +878,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3836316527,Off the Rack: The 1993 Common Wear,3671,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
 3826349170,Viewpoint Interface Plus,3644,left,"An add-on for Viewpoint - Interface, a whole interface of its own.",none,read
 3478924012,Auto Forage,3644,left,Its auto-forage buttons are not on ZeD's Foraging card; turn on its Context Options in the sandbox settings and they are on the right-click menu while searching.,ForagingTab.lua,read
-3788701107,Remember Map Sharing,3621,left,"It remembers the sharing choice on the game's own map only, not for marks made on ZeD's.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3788701107,Remember Map Sharing,3621,fixed,"The sharing chosen on ZeD's map is remembered as the mod remembers it, and each new mark or note on ZeD's map takes it.",ModSupport/RememberMapSharing.lua; MapNotes.addPlaced; sim v12_eight_mods_sim,read
 3820433992,"Random Events Project Viewpoint - Airdrops, Heli Crashes, Zombie Hordes, Radio",3566,fixed,An admin's event marks show on the Map card.,ZeD_MapLayers.lua,sim
 3814918750,Viewpoint Fixes (Unofficial),3554,works,A fix for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
 3818587612,Vandalism,3551,works,Freehand spray painting from its own window.,,read
@@ -916,7 +916,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3813726756,Tactical Strike [SP/MP],2992,works,What it adds plays in Viewpoint's 3D view; its own windows work as they are.,,read
 3816823515,Viewpoint Free Look,2984,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
 3595980185,Better User Interface,2981,left,A whole new interface of its own: pick that one or ZeD.,-,read
-3777731571,Better VoIP,2975,left,"Talking through a radio in hand works; talking through one standing in the room doesn't, because the mod waits for the game's radio window.",none,read
+3777731571,Better VoIP,2975,fixed,"Talking through a radio in the room works while ZeD's Radio tab shows it, as with the game radio window.",ModSupport/BetterVoip.lua; RadioTab.onScreen; sim v12_eight_mods_sim,read
 3817695454,Dead Forest 42.20+,2937,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
 3812195130,Weapon Calibration for Viewpoint 枪械姿态校准,2936,needs nothing,Gun position tuning for the 3D view in its own window.,,read
 3823573829,Worn Lens,2928,works,A shader look for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
@@ -1000,14 +1000,14 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3837589344,Team Compass [B42],928,works,Its compass bar at the top is its own.,,read
 3790709946,Mattnetic's Short & Long Arms Traits [B42],901,left,"The containers it adds count in the Craft tab, but its step as the game crafting window opens is not taken.",Craft tab,read
 3789973252,Map UI Suite,895,cannot tell,Its town pictures should show on the start map; its slides beside the list may not.,ZeD_MainMenuSpawn.lua,read
-3783710943,Within Arm's Reach,879,left,"Things it reaches through a window do not stay in ZeD's floor list, as ZeD fills that list itself.",none,read
-3802542350,Kaoe's Mod Patches,878,left,The skill groups it rearranges keep the game's order on ZeD's Skills tab.,-,read
+3783710943,Within Arm's Reach,879,fixed,"Things it reaches through a window stay in ZeD's Floor list, with its costs when taken.",ModSupport/WithinArmsReach.lua; ZeD_WorldWindow.addFloorFill; sim v12_eight_mods_sim,read
+3802542350,Kaoe's Mod Patches,878,fixed,The skill groups it rearranges or hides are the same on ZeD's Skills tab.,SkillsTab.lua (modGroups: ISCharacterInfo.loadPerk); sim v12_eight_mods_sim,read
 3820807771,Ashes Zone | Chernobyl Exclusion Zone,868,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
 3848838748,MotoForge,864,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
 3830127514,ZombReplay (VIEWPOINT),862,works,Recording and replays from its own windows; its button on the game's main menu becomes a row in the desk's Settings menu.,ZeD_MenuItems.lua,read
 3847852361,EFZF Weapon Stand (Viewpoint Support),833,fixed,"Its rows and rack window work, and the stand's own store is now kept off ZeD's World strip, as the mod keeps it off the game's.",PageButtons.lua (taken off the page),sim
 3827882563,Check Yourself [B42] (Community Reupload),812,works,Its body check from the Health key plays in its own window.,,read
-3791897755,Immersive Weighing [B42+],806,left,It hides your weight until you use a scale; ZeD's Identity tab still shows it.,IdentityTab.lua,read
+3791897755,Immersive Weighing [B42+],806,fixed,"Its weight stays unknown on ZeD's Identity tab too (the license reads --), and its scale says the weight as before.",ModSupport/ImmersiveWeighing.lua; IdentityTab.hideWeight; sim v12_eight_mods_sim,read
 3795580253,Menu Cleanup,804,needs nothing,"It tidies the game's menus, which ZeD replaces.",-,read
 3832048016,Viewpoint Combat HUD,792,works,Health bars and damage numbers in the 3D view are its own.,,read
 3829352332,PZVR Real Fishing,787,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) and its wheel slices work as they are.,,read
@@ -1022,7 +1022,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3828018179,ROPC_Headshot Only,688,works,What it adds plays in Viewpoint's 3D view; its right-click choices work as they are.,,read
 3846682183,PZViewpointOptimizer (v4.2.4 Universal),671,needs nothing,Speeds up Viewpoint's drawing; no window of the game's is touched.,,read
 3845581746,Blizzard Cycle - Winter & Seasonal Weather for Project Viewpoint,662,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) and its right-click choices work as they are.,,read
-3808538628,Restore Hunger Moodles,660,left,"Its two early well-fed moodles do not show; ZeD shows that moodle from Stuffed up, as the game does.",,read
+3808538628,Restore Hunger Moodles,660,fixed,"Its two early well-fed moodles show in ZeD's moodles, in the same pictures as the rest.",ModSupport/RestoreHungerMoodles.lua; Moodles.foodEatenFrom; sim v12_eight_mods_sim,read
 3826882498,MH-6 Little Bird,650,works,"It flies; its parts list on the game's mechanics window is not the one ZeD's Mechanics tab shows, where every part is listed.",,read
 3597829439,Realistic Shoes [B42],649,works,The shoe lines are on the item card.,ItemTipRows.lua,read
 3709458504,Regional Temperature 1993 (Alpha) (Build 42) 42.17,645,needs nothing,Weather.,,read
@@ -1042,7 +1042,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3830031686,Tactical Pace: Adjustable Movement Speed,466,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
 3836586936,Viewpoint TV Screens,457,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
 3839873733,CoXTreePack-Viewpoint,441,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
-3834678212,"Advanced Headlights - High Beams, Bulbs, Spotlight [B42 | Viewpoint]",440,left,High beams and bulbs work from its wheel; the light lamp on ZeD's dash does not turn blue for high beams.,,read
+3834678212,"Advanced Headlights - High Beams, Bulbs, Spotlight [B42 | Viewpoint]",440,fixed,The light lamp on ZeD's dash is green on low beams and blue on high beams or a flash.,ZeD_DashExtras.lua (ihHigh); sim v12_eight_mods_sim,read
 3841742290,Tidy Up - Auto Item Placer,431,works,Drop and Move to floor from ZeD's menus lay things out tidily; a drag to the floor in ZeD's windows drops them the game's way.,,read
 3826743329,MH-X Silent Hawk,420,works,"It flies; its parts list on the game's mechanics window is not the one ZeD's Mechanics tab shows, where every part is listed.",,read
 3838967465,"Walls, Fences & Roofs[B42] - Beta",419,works,Its build rows are on ZeD's right-click menu and climbing is on its keys.,,read

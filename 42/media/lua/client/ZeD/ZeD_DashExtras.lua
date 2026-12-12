@@ -26,6 +26,7 @@
 --   Condition On Dash and Common Sense, which show the engine's and battery's condition on
 --     the game's lamps: ZeD's warning lamps, with their condition cards, are on.
 --   Nepenthe's High Beams: the headlight lamp is green on low beam, blue on high.
+--   Advanced Headlights (ImmersiveHeadlights): the same, from its own test (high beams on, or a flash for a moment).
 --
 -- Nothing is read until a game starts, and next to nothing without such a mod: a
 -- function's file is looked up once. A mod that errs is said once in console.txt
@@ -167,6 +168,18 @@ local function noLock(inst, vehicle)
     return inst._xNoLock
 end
 
+-- Advanced Headlights (ImmersiveHeadlights, 1.2, Dec 12 2026): high beams on, a flash for a moment, or Nepenthe's
+-- high beams under its care: its own test on the game's dash (ISVehicleDashboard.prerender turns the lamp blue)
+local function ihHigh(vehicle)
+    local IH = ImmersiveHeadlights
+    if IH.isHigh(vehicle) then return true end
+    local C, id = IH.cl, vehicle:getId()
+    local f = C and C.flashUntil and C.flashUntil[id]
+    if f and f > getTimestampMs() then return true end
+    local car = C and C.cars and C.cars[id]
+    return car ~= nil and car.nepHigh == true
+end
+
 function X.frame(inst, st, vehicle)
     st.modKey = X.wrapped("onClickKeys") ~= nil and not X.failed.onClickKeys
     if X.milesOn then
@@ -181,6 +194,11 @@ function X.frame(inst, st, vehicle)
         local ok, md = pcall(NepHBO7.getModData, vehicle)
         if ok then st.lowBeam = not (type(md) == "table" and md.highBeamsOn)
         else X.beamsOn, st.lowBeam = false, nil; warnOnce("Nepenthe's High Beams", md) end
+    end
+    if X.ihOn then
+        local ok, hi = pcall(ihHigh, vehicle)
+        if ok then st.lowBeam = not hi
+        else X.ihOn, st.lowBeam = false, nil; warnOnce("Advanced Headlights", hi) end
     end
 end
 
@@ -297,6 +315,7 @@ function X.setup()
     X.milesOn = type(MileageExpansionAPI) == "table" and type(MileageExpansionAPI.getVehicleOdometerValue) == "function"
     X.lockOn = modOn("tsarslib")
     X.beamsOn = type(NepHBO7) == "table" and type(NepHBO7.getModData) == "function"
+    X.ihOn = type(ImmersiveHeadlights) == "table" and type(ImmersiveHeadlights.isHigh) == "function"
     local cs = type(SandboxVars) == "table" and SandboxVars.CommonSense or nil
     X.lamps = modOn("ConditionOnDash")
         or (type(cs) == "table" and cs.PartsHighlighter == true and (modOn("BB_CommonSense") or modOn("BB_CommonSenseRoy")))
