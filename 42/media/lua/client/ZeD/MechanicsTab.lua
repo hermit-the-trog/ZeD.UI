@@ -2218,7 +2218,7 @@ local function renderList(panel, win, s, x, top, w, bodyH, v, chr, inspected, pa
         local ch = M.drawCategoryRow(panel, x, cy, cw, ZeD.tr("UI_ZeD_Veh_PartsLabel"), #parts, false,
             { noArrow = true, inset = pad })
         cy = cy + ch + T.px(8)
-        cy = cy + M.drawEmptyLine(panel, x + pad, cy, cw - pad * 2, ZeD.tr("UI_ZeD_Veh_InspectParts", vehicleName(v))) + T.px(8)
+        cy = cy + M.drawEmptyLine(panel, x + pad, cy, cw - pad * 2, ZeD.tr("UI_ZeD_Veh_InspectParts", vehicleName(v, true))) + T.px(8)   -- (the model, not the name given: QA, Dec 11)
     end
     panel:clearStencilRect()
 

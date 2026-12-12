@@ -131,6 +131,16 @@ check("NEW the axe no longer reads New", not K.state(p, axe).new)
 local s0 = sent
 ticks.cu(); NOW = NOW + 1100; ticks.tick()
 check("NEW nothing new carried: nothing sent", sent == s0, sent - s0)
+-- (QA, Dec 11 2026: twigs picked up through the game's transfer action stayed New; no OnContainerUpdate came)
+local twigs = item({ type = "Base.Twigs" })
+inv2[#inv2 + 1] = twigs
+NOW = NOW + 1100
+ticks.tick()
+check("NEW a pickup with no container event: recorded by the next second", p._md.ZeDHad["Base.Twigs"] == true)
+check("NEW the twigs no longer read New", (function() NOW = NOW + 600; return not K.state(p, twigs).new end)())
+local s1 = sent
+NOW = NOW + 1100; ticks.tick()
+check("NEW nothing changed: no reading, nothing sent", sent == s1, sent - s1)
 
 -- KEPT
 local pick = item({ type = "Base.PickAxe" })

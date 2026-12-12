@@ -1636,8 +1636,8 @@ local function renderRanchOverview(panel, win, x, y, w, h)
             totalsExpanded = true,
         }
     end
-    if ovState.nearExpanded == nil then ovState.nearExpanded = true end
     local ovState = win._animalsOverviewState
+    if ovState.nearExpanded == nil then ovState.nearExpanded = true end   -- (after the local: QA, Dec 11)
 
     -- the scroll: the page's height from the last frame, the bar at the right
     local scroll = win._animalsScroll

@@ -161,10 +161,29 @@ end
 
 local dirty, nextAt = true, 0
 function K.onContainerUpdate() if K.newOn() then dirty = true end end
+-- what a character carries, read cheaply: the count of things on them and their weight. A pickup through the game's
+-- own transfer action did not always send OnContainerUpdate (QA, Dec 11 2026: twigs and a branch stayed New), so a
+-- change here wakes the read too.
+local sig = {}
+local function signature(p)
+    local inv = call(p, "getInventory")
+    if not inv then return nil end
+    local items = call(inv, "getItems")
+    return tostring(items and items:size() or 0) .. ":" .. tostring(call(inv, "getCapacityWeight") or 0)
+end
 function K.onTick()
-    if not dirty then return end
     local now = getTimestampMs()
     if now < nextAt then return end
+    if not dirty then
+        if not K.newOn() then return end
+        nextAt = now + K.SCAN_MS
+        for pn = 0, math.max(0, (getNumActivePlayers and getNumActivePlayers() or 1) - 1) do
+            local p = getSpecificPlayer(pn)
+            local s = p and signature(p)
+            if s and s ~= sig[pn] then sig[pn] = s; dirty = true end
+        end
+        if not dirty then return end
+    end
     nextAt = now + K.SCAN_MS
     dirty = false
     if not K.newOn() then return end
