@@ -801,7 +801,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3848691055,Build 3d Bases in Project Viewpoint,6367,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
 3819451599,Gyrocopters,6367,works,Its flight HUD stands where the dash was and ZeD's dash stays away for it.,ZeD_DashExtras.lua,read
 3838486440,Inspect your Weapon,6339,works,"What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
-3779480293,Better Walkie Talkies,6330,left,Its radios work; its battery mark on a hotbar slot is not shown on ZeD's belt.,none,read
+3779480293,Better Walkie Talkies,6330,fixed,"Its radios and low battery beeps work; a walkie's battery strip on ZeD's belt takes its colors by its limits (green, amber at 20% or less, red at 10% or less), and its battery option turns that off.",ModSupport/BetterWalkieTalkies.lua; Belt.addMeter (a color table); sim v12_small_marks_sim,read
 3824460482,Smart Cursor (Viewpoint) (Outdated),6293,works,Outdated: its pointer unlock watches the game's windows only; over ZeD's windows the pointer comes from Viewpoint itself (ZeD's Viewpoint support).,ModSupport/Viewpoint.lua,read
 3818039291,Steel Sights: Tank Gunner Overhaul + M1 Abrams [B42],6260,works,Its gunner's sight for tanks works; its marks on the game's seat window are not on ZeD's seat chooser.,,read
 3829877829,Viewpoint Advanced Headlights,6249,works,What it adds is drawn in Viewpoint's 3D view; its options (in ZeD's Options) and its wheel slices work as they are.,,read
@@ -956,7 +956,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3478036872,Sidebar Controller Support,2194,needs nothing,ZeD's side buttons already work with the controller.,side panel,read
 3824297397,Scrap Copters,2163,works,"Its own dash shows for its helicopters, and ZeD's stays away.",ZeD_DashExtras.lua,sim
 3835184588,KnoxCom Cable - Real TV!,2109,works,"Its cable channels and their list are on the game's TV window, which a TV in the room opens under ZeD with 3D Working TVs (a mod it needs).",Overrides/RadioWindow.lua,read
-3822785865,Nitro Booster & Gas Thrusters,2083,left,Nitro and thrusters work from its keys; its nitro button on the game's dashboard is not on ZeD's dash.,,read
+3822785865,Nitro Booster & Gas Thrusters,2083,fixed,"Nitro and thrusters work from its keys; for the driver its nitro shows as a mark on ZeD's dash (ready green, firing blue, filling back up) and a readout on the simple dash; firing stays W twice.",ModSupport/NitroBooster.lua; Dashboard.addExtra; sim v12_small_marks_sim,read
 3847413912,Drawn to the Light (Viewpoint & OldPoint Compatibility),1994,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
 3846808958,Container Labels 3D,1982,works,"What it adds is drawn in the game; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
 3832261165,"real greenhouse (viewpoint, +mp)",1951,needs nothing,It keeps the build cursor after the game build window closes; the Build tab places from its own list.,none,read

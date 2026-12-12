@@ -512,7 +512,8 @@ end
 -- same id replaces the first), so a mod that draws on the game's hotbar or hand slots shows on the belt instead
 -- (and B.addHold, below, for a mod that moves the belt while it draws):
 --   B.addMeter(id, fn)  fn(item, where) -> f (0..1) and a kind ("fluid": T.info; "flat": one color, T.positive; nil:
---                       the condition's graduated colors),
+--                       the condition's graduated colors; a color table {r, g, b}: ten segments in that color, read
+--                       fresh each frame, e.g. one of ZeD.T's status colors: Better Walkie Talkies),
 --                       or nil to leave the item to the next meter and then to ZeD's own condition. where: "slot" or
 --                       "hand". Item Condition Restored (ModSupport/ItemConditionRestored.lua) is the first.
 --   B.addBox(id, spec)  a box of the mod's own, a slot's size, after the strap (before the speed keys), while
@@ -682,6 +683,7 @@ end
 
 -- a meter kind's fixed color, or nil for the graduated condition colors
 function B.meterColor(T, kind)
+    if type(kind) == "table" then return kind end     -- (a mod's own color: B.addMeter)
     if kind == "fluid" then return T.info end
     if kind == "flat" then return T.positive end
     if kind == "uses" then return T.text end          -- (the light neutral: ItemMeter.style)
