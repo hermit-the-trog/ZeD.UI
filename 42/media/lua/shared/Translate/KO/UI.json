@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "업로드가 완료되지 않았습니다 (Steam 응답: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "창작마당 | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Steam에서 열기",
+    "UI_ZeD_Workshop_ChangeNotes": "변경 사항",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, 적합",
     "UI_ZeD_Workshop_PictureWrongSize": "이 그림은 %1 x %2입니다. 게임은 256 x 256 또는 512 x 512만 받습니다.",
     "UI_ZeD_Workshop_Saved": "Workshop/%1/workshop.txt에 저장했습니다",

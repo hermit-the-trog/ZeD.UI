@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "上傳沒有成功（Steam 的回答：%1）",
     "UI_ZeD_Workshop_OnWorkshop": "已在工作坊 | %1",
     "UI_ZeD_Workshop_OpenInSteam": "在 Steam 中開啟",
+    "UI_ZeD_Workshop_ChangeNotes": "更改說明",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2，可以使用",
     "UI_ZeD_Workshop_PictureWrongSize": "這張是 %1 x %2；遊戲只接受 256 x 256 或 512 x 512。",
     "UI_ZeD_Workshop_Saved": "已儲存到 Workshop/%1/workshop.txt",

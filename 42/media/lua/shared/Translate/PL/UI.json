@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "Wgranie się nie udało (odpowiedź Steam: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "W Warsztacie | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Otwórz w Steam",
+    "UI_ZeD_Workshop_ChangeNotes": "Informacje o zmianach",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, OK",
     "UI_ZeD_Workshop_PictureWrongSize": "Ten ma %1 x %2; gra przyjmuje tylko 256 x 256 lub 512 x 512.",
     "UI_ZeD_Workshop_Saved": "Zapisano w Workshop/%1/workshop.txt",

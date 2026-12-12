@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "La pujada no s'ha completat (resposta de Steam: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "Al Workshop | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Obrir a Steam",
+    "UI_ZeD_Workshop_ChangeNotes": "Notes de canvis",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, correcte",
     "UI_ZeD_Workshop_PictureWrongSize": "Aquesta fa %1 x %2; el joc només accepta 256 x 256 o 512 x 512.",
     "UI_ZeD_Workshop_Saved": "Desat a Workshop/%1/workshop.txt",

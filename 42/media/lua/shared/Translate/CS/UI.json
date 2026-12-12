@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "Nahrání se nezdařilo (odpověď Steamu: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "Na Workshopu | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Otevřít ve Steamu",
+    "UI_ZeD_Workshop_ChangeNotes": "Poznámky ke změnám",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, OK",
     "UI_ZeD_Workshop_PictureWrongSize": "Tento má %1 x %2; hra přijme jen 256 x 256 nebo 512 x 512.",
     "UI_ZeD_Workshop_Saved": "Uloženo do Workshop/%1/workshop.txt",

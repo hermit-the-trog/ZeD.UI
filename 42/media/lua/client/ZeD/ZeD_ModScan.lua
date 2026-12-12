@@ -500,6 +500,20 @@ function MS.openInSteam(wid)
     else openUrl("https://steamcommunity.com/sharedfiles/filedetails/?id=" .. tostring(wid)) end
 end
 
+--- A Workshop mod's change notes, on Steam's own page: the game's Steam link gives a mod's dates and size, never its
+--- notes, so the button opens the page (the overlay when it is on, else the browser, as Open in Steam).
+--- (Hermit, Dec 11 2026: "a direct link to the change note on Steam would be nice if we can't hook the text ourselves.")
+function MS.changeNotesUrl(wid)
+    return "https://steamcommunity.com/sharedfiles/filedetails/changelog/" .. tostring(wid)
+end
+function MS.openChangeNotes(wid)
+    if not wid or wid == "" then return end
+    local overlay = false
+    pcall(function() overlay = isSteamOverlayEnabled() end)
+    if overlay then activateSteamOverlayToWebPage(MS.changeNotesUrl(wid))
+    else openUrl(MS.changeNotesUrl(wid)) end
+end
+
 local loadedSet = nil
 --- Did the game load this mod? (Fixed until the next reload, which reloads this file too.)
 function MS.isLoaded(id)

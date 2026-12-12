@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "La subida no se completó (respuesta de Steam: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "En el Workshop | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Abrir en Steam",
+    "UI_ZeD_Workshop_ChangeNotes": "ملاحظات التغيير",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, correcto",
     "UI_ZeD_Workshop_PictureWrongSize": "Esta es de %1 x %2; el juego solo admite 256 x 256 o 512 x 512.",
     "UI_ZeD_Workshop_Saved": "Guardado en Workshop/%1/workshop.txt",

@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "Загрузка не прошла (ответ Steam: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "В Мастерской | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Открыть в Steam",
+    "UI_ZeD_Workshop_ChangeNotes": "Список изменений",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, подходит",
     "UI_ZeD_Workshop_PictureWrongSize": "Эта - %1 x %2; игра принимает только 256 x 256 или 512 x 512.",
     "UI_ZeD_Workshop_Saved": "Сохранено в Workshop/%1/workshop.txt",

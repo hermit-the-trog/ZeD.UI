@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "アップロードできませんでした(Steamの応答: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "ワークショップ上 | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Steamで開く",
+    "UI_ZeD_Workshop_ChangeNotes": "変更内容",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2、OK",
     "UI_ZeD_Workshop_PictureWrongSize": "この画像は%1 x %2です。ゲームが受け付けるのは256 x 256か512 x 512のみです。",
     "UI_ZeD_Workshop_Saved": "Workshop/%1/workshop.txtに保存しました",

@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "Yükleme tamamlanamadı (Steam'in yanıtı: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "Workshop'ta | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Steam'de aç",
+    "UI_ZeD_Workshop_ChangeNotes": "Değişiklik notları",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, uygun",
     "UI_ZeD_Workshop_PictureWrongSize": "Bu %1 x %2; oyun yalnızca 256 x 256 ya da 512 x 512 kabul eder.",
     "UI_ZeD_Workshop_Saved": "Workshop/%1/workshop.txt dosyasına kaydedildi",

@@ -3263,6 +3263,7 @@
     "UI_ZeD_Workshop_NotUpdated": "The upload did not go through (Steam's answer: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "On the Workshop | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Open in Steam",
+    "UI_ZeD_Workshop_ChangeNotes": "Change notes",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, OK",
     "UI_ZeD_Workshop_PictureWrongSize": "This one is %1 x %2; the game takes only 256 x 256 or 512 x 512.",
     "UI_ZeD_Workshop_Saved": "Saved to Workshop/%1/workshop.txt",

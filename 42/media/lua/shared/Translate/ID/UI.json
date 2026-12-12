@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "Unggahan tidak berhasil (jawaban Steam: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "Di Workshop | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Buka di Steam",
+    "UI_ZeD_Workshop_ChangeNotes": "Catatan perubahan",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, OK",
     "UI_ZeD_Workshop_PictureWrongSize": "Ini %1 x %2; game hanya menerima 256 x 256 atau 512 x 512.",
     "UI_ZeD_Workshop_Saved": "Disimpan ke Workshop/%1/workshop.txt",

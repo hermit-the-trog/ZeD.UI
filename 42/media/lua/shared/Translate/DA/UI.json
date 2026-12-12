@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "Uploaden gik ikke igennem (Steams svar: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "På Værkstedet | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Åbn i Steam",
+    "UI_ZeD_Workshop_ChangeNotes": "Ændringsnoter",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, OK",
     "UI_ZeD_Workshop_PictureWrongSize": "Dette er %1 x %2; spillet tager kun imod 256 x 256 eller 512 x 512.",
     "UI_ZeD_Workshop_Saved": "Gemt i Workshop/%1/workshop.txt",

@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "A feltöltés nem sikerült (a Steam válasza: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "A Műhelyben | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Megnyitás Steamen",
+    "UI_ZeD_Workshop_ChangeNotes": "Változási jegyzetek",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, rendben",
     "UI_ZeD_Workshop_PictureWrongSize": "Ez %1 x %2; a játék csak 256 x 256 vagy 512 x 512 méretet fogad el.",
     "UI_ZeD_Workshop_Saved": "Mentve ide: Workshop/%1/workshop.txt",

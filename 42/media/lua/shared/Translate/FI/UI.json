@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "Lähetys ei onnistunut (Steamin vastaus: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "Workshopissa | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Avaa Steamissä",
+    "UI_ZeD_Workshop_ChangeNotes": "Muutosmerkinnät",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, OK",
     "UI_ZeD_Workshop_PictureWrongSize": "Tämä on %1 x %2; peli hyväksyy vain 256 x 256 tai 512 x 512.",
     "UI_ZeD_Workshop_Saved": "Tallennettu: Workshop/%1/workshop.txt",

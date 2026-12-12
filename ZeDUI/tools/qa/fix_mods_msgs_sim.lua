@@ -679,5 +679,25 @@ check("RESETID2: the mod's own files are listed", bd["Bandits.ini"] and bd["Band
 check("RESETID2: a longer id in use spelled with a separator keeps its file (BanditsWeekOne)", not bd["Bandits_WeekOne.ini"])
 check("RESETID2: a file another, uninstalled mod may have left is not listed", not bd["Bandits_Extra.ini"])
 
+-- CHANGE NOTES (Hermit, Dec 11 2026: "a direct link to the change note on Steam would be nice if we can't hook the
+-- text ourselves."): the game's Steam link gives no notes, so a Workshop mod's button opens Steam's change notes page
+local opened, how = nil, nil
+isSteamOverlayEnabled = function() return true end
+activateSteamOverlayToWebPage = function(u) opened, how = u, "overlay" end
+openUrl = function(u) opened, how = u, "browser" end
+MS.openChangeNotes("3848838351")
+check("NOTES: the button opens the mod's change notes in the Steam overlay",
+    opened == "https://steamcommunity.com/sharedfiles/filedetails/changelog/3848838351" and how == "overlay", tostring(opened) .. " " .. tostring(how))
+opened, how = nil, nil
+isSteamOverlayEnabled = function() return false end
+MS.openChangeNotes(3848838351)
+check("NOTES: with the overlay off, the browser gets the same page", how == "browser" and opened and opened:find("changelog/3848838351$") ~= nil, tostring(opened))
+opened = nil
+MS.openChangeNotes("")
+check("NOTES: a mod with no Workshop number opens nothing", opened == nil)
+local src = io.open(ROOT .. "42/media/lua/client/ZeD/ZeD_MainMenuMods.lua"):read("*a")
+local _, n = src:gsub('"notes", ZeD.tr%("UI_ZeD_Workshop_ChangeNotes"%)', "")
+check("NOTES: both mod details (installed and the Workshop list) carry the button", n == 2, n)
+
 print("fix_mods_msgs_sim: " .. checks .. " checks, " .. failed .. " failed")
 os.exit(failed == 0 and 0 or 1)

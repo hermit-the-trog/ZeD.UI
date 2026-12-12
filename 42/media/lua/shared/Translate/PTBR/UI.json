@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "O envio não passou (resposta do Steam: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "No Workshop | %1",
     "UI_ZeD_Workshop_OpenInSteam": "Abrir no Steam",
+    "UI_ZeD_Workshop_ChangeNotes": "Notas de alteração",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2, OK",
     "UI_ZeD_Workshop_PictureWrongSize": "Esta tem %1 x %2; o jogo só aceita 256 x 256 ou 512 x 512.",
     "UI_ZeD_Workshop_Saved": "Salvo em Workshop/%1/workshop.txt",

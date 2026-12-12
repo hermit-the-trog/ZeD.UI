@@ -3248,6 +3248,7 @@
     "UI_ZeD_Workshop_NotUpdated": "อัปโหลดไม่สำเร็จ (คำตอบจาก Steam: %1)",
     "UI_ZeD_Workshop_OnWorkshop": "อยู่ในเวิร์กชอป | %1",
     "UI_ZeD_Workshop_OpenInSteam": "เปิดใน Steam",
+    "UI_ZeD_Workshop_ChangeNotes": "บันทึกการเปลี่ยนแปลง",
     "UI_ZeD_Workshop_PictureOk": "%1 x %2 ใช้ได้",
     "UI_ZeD_Workshop_PictureWrongSize": "รูปนี้ขนาด %1 x %2 เกมรับเฉพาะ 256 x 256 หรือ 512 x 512",
     "UI_ZeD_Workshop_Saved": "บันทึกไปที่ Workshop/%1/workshop.txt แล้ว",

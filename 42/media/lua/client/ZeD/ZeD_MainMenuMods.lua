@@ -2041,7 +2041,7 @@ function ZeD_MMMods:drawDetail(x, y, w, h)
     if self.folderVerb and self.filter ~= "ws" and not self:simple() then verb("fmove", ZeD.tr("UI_ZeD_Folders_VerbMove"), function() self:folderVerb(d) end) end
     local wid, src, url = nil, "", ""
     pcall(function() wid = info:getWorkshopID(); src = tostring(info:getSource() or ""); url = tostring(info:getUrl() or "") end)
-    if wid and wid ~= "" then verb("workshop", ZeD.tr("UI_ZeD_Workshop_OpenInSteam"), function() MS.openInSteam(wid) end) end
+    if wid and wid ~= "" then verb("workshop", ZeD.tr("UI_ZeD_Workshop_OpenInSteam"), function() MS.openInSteam(wid) end); verb("notes", ZeD.tr("UI_ZeD_Workshop_ChangeNotes"), function() MS.openChangeNotes(wid) end) end
     -- (QA MM31, director's pick Nov 27 2026: Homepage asks before the browser opens, in the game's words
     -- (ModInfoPanelParam's UI_mods_openModUrl); the pad lands on No)
     if url ~= "" then verb("homepage", ZeD.tr("Homepage"), function() self._homeUrl = url; self:setConfirm("homepage") end) end
@@ -2335,7 +2335,7 @@ function ZeD_MMMods:drawWsDetail(x, vy, w, vh)
         ZeD.Text.draw(self, hf, l, ix, cy, z, tc.r, tc.g, tc.b, tc.a or 1, "l")
         cy = cy + bigH
     end
-    cy = self:paneVerbs({ { "workshop", ZeD.tr("UI_ZeD_Workshop_OpenInSteam"), function() MS.openInSteam(it.id) end } }, ix, cy + T.px(8), iw, vy, vh, 500) + T.px(12)
+    cy = self:paneVerbs({ { "workshop", ZeD.tr("UI_ZeD_Workshop_OpenInSteam"), function() MS.openInSteam(it.id) end }, { "notes", ZeD.tr("UI_ZeD_Workshop_ChangeNotes"), function() MS.openChangeNotes(it.id) end } }, ix, cy + T.px(8), iw, vy, vh, 500) + T.px(12)
     local f1, f2 = T.fontF1, T.fontF2
     local kvH = T.px(KV_ROW_H)
     local vx = ix + T.px(KV_LABEL_W)
