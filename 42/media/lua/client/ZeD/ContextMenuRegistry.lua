@@ -25,6 +25,16 @@ require "ZeD/Tr"              -- ZeD.tr
 ZeD = ZeD or {}
 ZeD.ContextMenu = ZeD.ContextMenu or {}
 
+--- A supported mod's touch on each row ZeD builds from the game's menu: fn(def, option, vanillaMenu), run in pcall
+--- after the row is made (def.onFire, the row's run, may be wrapped). Registered again under the same id: replaced.
+ZeD.ContextMenu.decorators = ZeD.ContextMenu.decorators or {}
+function ZeD.ContextMenu.addDecorator(id, fn)
+    for _, d in ipairs(ZeD.ContextMenu.decorators) do
+        if d.id == id then d.fn = fn; return end
+    end
+    ZeD.ContextMenu.decorators[#ZeD.ContextMenu.decorators + 1] = { id = id, fn = fn }
+end
+
 local Registry = {}
 
 -- ============================================================================
@@ -886,9 +896,11 @@ local function makeActionDef(option, index, vanillaMenu, target)
         def.check = function() return option.checkMark == true end
     end
 
-    -- a supported mod may add to the def (ModSupport/ResponsiveUI.lua: its keep-open options); unset without it
+    -- a supported mod may add to the def (ModSupport/ResponsiveUI.lua: its keep-open options); unset without it.
+    -- More than one mod: each adds its own through ZeD.ContextMenu.addDecorator (ModSupport/M13ReadingTweaks.lua)
     local deco = ZeD.ContextMenu and ZeD.ContextMenu.decorateDef
     if deco then pcall(deco, def, option, vanillaMenu) end
+    for _, d in ipairs((ZeD.ContextMenu and ZeD.ContextMenu.decorators) or {}) do pcall(d.fn, def, option, vanillaMenu) end
 
     return def
 end

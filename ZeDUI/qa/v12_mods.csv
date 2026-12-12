@@ -406,7 +406,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3819018807,Viewpoint - Right Click Fix,64971,works,A right click in the 3D view opens the menu of what the pointer is on; ZeD's menu shows it.,Overrides/ContextMenu.lua,read
 3772779441,Companion Dogs - Chihuahua,64941,works,Its moodle is in ZeD's moodles and its rows on ZeD's right-click menu.,,read
 3651242585,N.W.M.F. Weaponry,64570,needs nothing,The current game does not load its tooltip code.,,read
-2776874515,M-13's Reading Tweaks,64435,left,"Its reading blur, sitting on the ground and getting in a car while reading work; Rest picked from ZeD's right-click menu while reading stops the book instead of resting and reading on, as its hook is on the game's own menu click.",,read
+2776874515,M-13's Reading Tweaks,64435,fixed,"Its reading blur, sitting on the ground and getting in a car while reading work, and Rest picked from ZeD's right-click menu while reading now rests and reads on, through the mod's own handling of the pick.",ModSupport/M13ReadingTweaks.lua; ContextMenuRegistry decorators,sim
 3512708849,Shotgun Trajectory,64320,needs nothing,A spread drawn in the world while aiming.,,read
 3680638986,Industrial Works,63756,works,Its rows are on ZeD's right-click menu.,,read
 3389338537,No Welcome Window [B42.21+],63429,fixed,The About mods warning no longer opens with this mod on.,Overrides/Prompts.lua,sim
@@ -613,13 +613,13 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3806513504,Basement Building (Counts as Indoors · Powered · Multi-Level · Expandable · Multilingual · Mid-Save) [B42.22.2] [SP/MP],22428,works,Its basement rows are on ZeD's right-click menu and its ladder works on the game's keys.,,read
 3821241473,Project Viewpoint: Kentucky Nights,21919,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
 3828759859,Detailed Vanilla Models - Part 8: Smoking,21826,needs nothing,Models.,,read
-3576268735,"TwisTonFire - Dude, Where Is My Car?",21759,left,"Its rows and car wheel slice work, but the car marker lands on the map only once the game's own map has been opened, as it looks for that map or the mini-map, which ZeD hides; ZeD's map then shows it.",,read
+3576268735,"TwisTonFire - Dude, Where Is My Car?",21759,fixed,"Its rows and car wheel slice work, and the car marker lands on the map within a game minute of getting out: its waiting marks go into the map store ZeD's map draws.",ModSupport/twistdwimc.lua,sim
 3763759011,Vehicle Claims (Sunday Drivers) [B42],21711,works,Its claim slices are on ZeD's car wheel and its window is its own.,,read
 3823978904,Barricades 3D (Viewpoint),21524,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
 3729411754,Hold Crouch to Sit,21500,needs nothing,Holding the crouch key sits.,,read
 3820972331,"Xanny Arms Extended: ADS, Recoil, Lights & Lasers",21438,works,"Aiming, recoil, lights and lasers for Xanny Arms guns in the 3D view; its settings window and menus work.",,read
 3797356103,"Knox Aquarium V2 - Live Fish Tanks, Turtles, Pet Rats & Fishing Overhaul BR Support [B42] (Beta)",21264,works,Its tank rows are on ZeD's right-click menu and its own wheel is drawn as ZeD's.,,read
-3617732907,Inspect Items Framework,21077,left,"Its Inspect row on ZeD's right-click menu opens its window; its O key, which reads the item picked in the game's hidden inventory window, finds nothing.",,read
+3617732907,Inspect Items Framework,21077,fixed,"Its Inspect row on ZeD's right-click menu opens its window, and its O key opens it on the item under the pointer (or the controller's row, or the open item card).",ModSupport/ItemInspectionUI.lua,sim
 3714335263,CommonSense FIX (42.19),21056,fixed,"The engine, battery and heater lamps color by condition; this version has no gun stats of its own.",ZeD_DashExtras.lua,sim
 3414095241,More batch operation menus,21041,works,Its batch rows are on ZeD's right-click menu.,,read
 3615459796,"[42.20, SP+MP] Woody's Rain & Wet Snow Cleaning",20911,needs nothing,Game rules only.,,read
