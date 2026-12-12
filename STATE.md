@@ -238,6 +238,8 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - Ache, Dec 11 about 4:20 PM on the stable page, after 1.1.1: hosting works now, but "as soon as I load into the server
   (right at the spawn town selection screen), the UI reverts to vanilla." Sent to Build the same evening; cause not known
   yet (their game build, and whether ZeD-GUI is in that server's mod list, are unknown) [check]. No reply posted.
+  Build's lead, from code: the server's file names ZeD_UI under Mods but has no Workshop item, so the server runs
+  without it; the Host warning reads only Mods. QA has a repro for its next run on Hermit's go; no fix until it shows the cause.
 - Punches 309 to 312 went out in 1.1.1 (Dec 11): hosting a game works again (309, Ache's report), the Host screen says when a
   server does not have ZeD-GUI on (310), Crafting no longer drops to a crawl with a big mod list (311) and QA's notes
   from the picture shoot (312). QA passed 310 to 312 with the frame cap off
