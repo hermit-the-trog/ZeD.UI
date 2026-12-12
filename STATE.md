@@ -8,7 +8,7 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
 (through S122).
 
-**Version:** stable 1.1.1 (tag `v1.1.1` on 85a9579c3, Dec 11 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
+**Version:** stable 1.1.2 (tag `v1.1.2` on 54be21422, Dec 11 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
 is ahead of Unstable: Unstable was not sent from 1.0.25 on, and it stays hidden. 1.0.0 was released
 Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.2`, the next build, and `name=ZeD-GUI`;
 the corkboard's heading reads the version from it. From Dec 8 the corkboard note is updated before every upload
@@ -16,8 +16,8 @@ the corkboard's heading reads the version from it. From Dec 8 the corkboard note
 NEARBY KEY (Hermit's choice 1, e42faf165).
 **Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
 **Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 11):
-- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.1.1 (sent Dec 11; its page
-  reads Version 1.1.1, public; Hermit's title kept), 192 subscribers on Dec 7.
+- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.1.2 (sent Dec 11 18:21; Build checked
+  it live: public, page as saved but for Version 1.1.2, 86.4 MB; Hermit's title kept), 192 subscribers on Dec 7.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
   `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
@@ -68,8 +68,20 @@ calls already use mod_storage and nothing is refused; moving them is punch 314, 
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last change on main:** Dec 11 2026, the 1.1.1 send (32a3b17a1). 1.2's code is
+**Last change on main:** Dec 11 2026, the 1.1.2 send (391ec8739). 1.2's code is
 on the branch `bridges-12` (worktree `Zomboid/wt/v12`), not on main yet.
+
+## Stable 1.1.2, Dec 11
+
+Sent by Build to the stable item only at 18:21, on Hermit's go ("whenever the computer's available"). Tag `v1.1.2` on
+54be21422; change note `ZeDUI/workshop/changenote_1.1.2.txt`. Bug fixes only: hosting (Ache's report: saving a
+server's settings now puts its Workshop mods in its Steam Workshop list, and the Host screen says when ZeD-GUI would be
+dropped at the spawn screen; f2e5f5c8a, QA reproduced it first), a window on top takes the pointer (f403c6c17),
+punch 313's right-click icons (no stray male or female sign; Trade with, Check Stats and many more rows get ZeD's icons),
+the Welcome window's Style text, the Radio tab's Headphones line and the Animal Tracks card's prints (1fd6838b5). The
+last commit before the send moved Manage settings' fillWorkshop below ZeD_MMServer's derive (54be21422: above it the
+file stopped loading, an all-black screen QA found). Unstable not sent; it stays hidden at 1.0.24. Any reply to Ache
+is Hermit's.
 
 ## Stable 1.1.1, Dec 11
 
@@ -105,7 +117,7 @@ player's Workshop folders again, so they can upload from it; the game reads the 
 `ZeDUI/tools/qa/zedqa_ws_hotfix_run.ps1`); not at 1280x800 [check]. `verify` reads the page right: Version
 1.0.25.1, public. Unstable was not touched.
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
-to 1.0.13; from 1.0.14 each build is sent under its own number; after 1.0.25.1 came 1.1 (Dec 10) and 1.1.1 (Dec 11). The next build is 1.2. The older sections below keep
+to 1.0.13; from 1.0.14 each build is sent under its own number; after 1.0.25.1 came 1.1 (Dec 10), 1.1.1 and 1.1.2 (both Dec 11). The next build is 1.2. The older sections below keep
 the names those builds were sent under.
 
 ## Stable 1.0.25, Dec 9
@@ -228,18 +240,15 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - Translations, Dec 10: all 27 languages proofread against the English (one file each, plus `apply.py` in the shared notes,
   `translations_20261210/`), with 70 new lines each, all in on `bridges-12`. They are still machine drafts;
   `native_checks/` lists what a native speaker should look at.
-- 1.1.2 is staged on main, not sent (Hermit, Dec 11: "any fixes we make goes in a hotfix before 1.2, or goes in an
-  update before 1.2"): a window on top takes the pointer (the inventory under the Keyboard map no longer lights up or
-  shows its card; f403c6c17), punch 313's right-click icons and the Animal Tracks card's prints, which now lie on a
-  light ground and fill their box (1fd6838b5; Hermit, Dec 11: "that's a bug we need to fix"). Change note:
-  `ZeDUI/workshop/changenote_1.1.2.txt`. QA checks 1.1.2 on Hermit's "Yes, QA should QA." [check]; not seen in the game
-  yet. After it passes, QA reshoots the hunting clip (Hermit: "Reshoot the hunting clip after the fix") for the gallery
-  and the quotes video. Sending 1.1.2 needs Hermit's go.
+- 1.1.2 went out Dec 11 at 18:21 (see Stable 1.1.2 above). QA's reshoots on a build with it, all waiting on Hermit's
+  pick of the cast and spots: the hunting clip (Hermit: "Reshoot the hunting clip after the fix"), the trade clip (its
+  right-click menu showed the male sign: "The trading scene needs to be redone"), a fuller foraging scene (the hand
+  from the cloud, the pins, the eye), the warming-up clip and a languages clip (Japanese, Brazilian Portuguese and
+  Mexican Spanish, for "Nobody gets left out").
 - Ache, Dec 11 about 4:20 PM on the stable page, after 1.1.1: hosting works now, but "as soon as I load into the server
-  (right at the spawn town selection screen), the UI reverts to vanilla." Sent to Build the same evening; cause not known
-  yet (their game build, and whether ZeD-GUI is in that server's mod list, are unknown) [check]. No reply posted.
-  Build's lead, from code: the server's file names ZeD_UI under Mods but has no Workshop item, so the server runs
-  without it; the Host warning reads only Mods. QA has a repro for its next run on Hermit's go; no fix until it shows the cause.
+  (right at the spawn town selection screen), the UI reverts to vanilla." QA reproduced it (required mod ZeD_UI not
+  found: the server's file named ZeD_UI under Mods with no Workshop item); Build's fix went out in 1.1.2. No reply posted;
+  any reply is Hermit's.
 - Punches 309 to 312 went out in 1.1.1 (Dec 11): hosting a game works again (309, Ache's report), the Host screen says when a
   server does not have ZeD-GUI on (310), Crafting no longer drops to a crawl with a big mod list (311) and QA's notes
   from the picture shoot (312). QA passed 310 to 312 with the frame cap off
@@ -261,7 +270,7 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   seven they replaced are in `_live_before_32`. Zomboid-chromatic is `00_33_chromatic.png` (Hermit's
   yes, Dec 11: the gallery only, not the description).
 - Split view (107) waits as a later add-on.
-- Stable is 1.1.1; Unstable stays at 1.0.24, hidden.
+- Stable is 1.1.2; Unstable stays at 1.0.24, hidden.
 
 Dec 8 notes, kept for the record:
 - New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the
