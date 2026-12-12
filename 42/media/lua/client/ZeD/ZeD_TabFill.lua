@@ -202,12 +202,20 @@ function F.row(panel, win, key, r, x, y, w, opts)
         end
     end
     -- the right side, from the edge in: the word, the bar, the value
+    -- (QA, Dec 11 2026: on a walkie's narrow card "Headphones" ran over "Not plugged in": a word wider than the
+    -- words' room stays whole, and the right side was drawn whatever the words took. The value and the bar now end
+    -- where the first line's words end: the value cut with "...", the bar narrower or left out.)
     local rx = x + w - padX
+    local lx = textX + tw(f2, lines[1] or "") + T.px(GAP)
     if ww > 0 then
         rx = rx - ww
         local dc = onFocus and T.textOnFocus or T.textDim
         panel:drawText(r.word, rx, l1, dc.r, dc.g, dc.b, dc.a or 1, f1)
         rx = rx - T.px(GAP)
+    end
+    if bw > 0 then
+        local room = rx - lx - ((vw > 0) and (vw + T.px(GAP)) or 0)
+        if room < bw then bw = (room >= A.fillBarMinW()) and room or 0 end
     end
     if bw > 0 then
         rx = rx - bw
@@ -218,9 +226,11 @@ function F.row(panel, win, key, r, x, y, w, opts)
         rx = rx - T.px(GAP)
     end
     if vw > 0 then
+        local value = r.value
+        if rx - lx < vw then value = A.truncateText(value, f1, rx - lx); vw = (value ~= "") and tw(f1, value) or 0 end
         rx = rx - vw
         local vc = onFocus and T.textOnFocus or (T.toneNorm or T.text)
-        panel:drawText(r.value, rx, l1, vc.r, vc.g, vc.b, vc.a or 1, f1)
+        if vw > 0 then panel:drawText(value, rx, l1, vc.r, vc.g, vc.b, vc.a or 1, f1) end
     end
     if r.id then
         local z = zoneFor(bag(win, key), r.id)

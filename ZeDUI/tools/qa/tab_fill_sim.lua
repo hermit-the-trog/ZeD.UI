@@ -376,9 +376,12 @@ do
     local fill = readFile("42/media/lua/client/ZeD/ZeD_TabFill.lua") or ""
     -- (words wrap, never cut; the one exception the design review asked for: a row that asks for one line, the radio's
     -- channel names, cut with "..." only where they do not fit)
+    -- (QA, Dec 11 2026: the value at the right is the other cut, where the words leave it too little room:
+    -- fill_value_fit_sim.lua)
     local cutAt, truncAt = fill:find("if r.cut then", 1, true), fill:find("truncateText", 1, true)
     local _, nTrunc = fill:gsub("truncateText", "")
-    check("the kit cuts words only on a row that asks for one line", cutAt and truncAt and nTrunc == 1 and truncAt > cutAt
+    local _, nValue = fill:gsub("value = A%.truncateText%(value, f1,", "")
+    check("the kit cuts words only on a row that asks for one line", cutAt and truncAt and nTrunc == 2 and nValue == 1 and truncAt > cutAt
         and truncAt - cutAt < 400, tostring(nTrunc))
 end
 
