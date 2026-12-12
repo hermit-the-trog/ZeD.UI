@@ -98,7 +98,7 @@ local recs = {
     mod("Town", "Raven Town", { maps = { "RavenTown" }, files = { "media/lua/client" } }),
     mod("MapCat", "Some Place", { category = "map" }),
     mod("Car", "Big Truck", { files = { "media/models_X/vehicles", "media/scripts" } }),
-    mod("Coat", "Long Coats", { files = { "media/clothing", "media/lua/client" } }),
+    mod("Coat", "Long Coats", { files = { "media/clothing", "media/lua/client", "media/textures/Clothes" } }),
     mod("Play", "Better Sorting", { files = { "media/lua/server" } }),
     mod("Pics", "Retexture", { files = { "media/textures" } }),
     mod("Lang", "Polish words", { files = { "media/lua/shared/Translate" } }),
@@ -111,6 +111,21 @@ local want = { Lib = "framework", Api = "framework", Town = "map", MapCat = "map
 for _, d in ipairs(recs) do
     local k = K.read(d, M)
     check("KIND: " .. d.modId .. " is " .. want[d.modId], k == want[d.modId], k)
+end
+-- (QA, Dec 11: ZeD-GUI went under Clothing for its watch) what a mod's files or name say past its kind
+local more = {
+    { mod("Gui", "ZeD-GUI", { files = { "media/clothing", "media/lua/client", "media/textures", "media/scripts" } }), "gameplay",
+      "an interface mod with a wearable in the game's look is not clothing" },
+    { mod("Traits", "More Traits", { files = { "media/clothing", "media/lua/client" } }), "gameplay", "nor a traits mod with a few" },
+    { mod("Pack", "Military Pack", { files = { "media/clothing", "media/lua/client", "media/textures/Clothes" } }), "clothing",
+      "a clothing pack with code and its own pictures is" },
+    { mod("Hats", "Hats", { files = { "media/clothing", "media/lua/server", "media/scripts" } }), "clothing", "and one with no code on his side" },
+    { mod("Armor", "Armor", { files = { "media/clothing", "media/lua/client", "media/models_X" } }), "clothing", "or with its own models" },
+    { mod("Lib2", "Riverside Library", { maps = { "RiversideLibrary" } }), "map", "a map named Library is a map" },
+}
+for _, c in ipairs(more) do
+    local k = K.read(c[1], M)
+    check("KIND: " .. c[3], k == c[2], k)
 end
 local _, need = K.read(LIB, M)
 check("KIND: a framework says how many need it", need == 2, need)
