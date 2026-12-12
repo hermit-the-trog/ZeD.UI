@@ -174,7 +174,7 @@ local parts = { "local MM, MS, K = ...\n", "local function model() return MM._mo
 local pieces = {
     { src, "local SORT_KEYS", true }, { src, "local ROWS_MS", true }, { src, "function ZeD_MMMods:sortMode(" },
     { src, "function ZeD_MMMods:nextSort(" }, { src, "local function updatedOf(" }, { src, "function ZeD_MMMods:kindsOn(" },
-    { src, "function ZeD_MMMods:rows(" }, { src, "function ZeD_MMMods:rowNote(" },
+    { src, "function ZeD_MMMods:rows(" }, { src, "function ZeD_MMMods:rowNote(" }, { src, "function ZeD_MMMods:sortButton(" },
     { fsrc, "local ROW_H, HEAD_H", true }, { fsrc, "function ZeD_MMMods:kindView(" },
 }
 local okCut = true
@@ -235,6 +235,30 @@ if okCut and ZeD_MMMods.rows then
     check("SCREEN: or that it is not from the Workshop", w:rowNote(NEW2) == "UI_ZeD_Mods_NotWorkshop", w:rowNote(NEW2))
     w:nextSort()
     check("SCREEN: and round to A to Z", w:sortMode() == "name" and ids(w:rows()) == ids(recs))
+    -- the button's words: "Sort: " on all four or on none (QA, Dec 11: the two long ones lost it, A to Z and Kind
+    -- kept it). Room for "Sort: Kind" but not "Sort: Newest added", then room for all
+    local words = { ["UI_ZeD_Mods_SortName"] = "A to Z", ["UI_ZeD_Mods_SortKind"] = "Kind", ["UI_ZeD_Mods_SortAdded"] = "Newest added", ["UI_ZeD_Mods_SortUpdated"] = "Last updated" }
+    local keepTr = ZeD.tr
+    ZeD.tr = function(k, a) if k == "UI_ZeD_Mods_Sort" then return "Sort: " .. a end return words[k] or k end
+    ZeD.Molecules = { buttonW = function(t) return #t * 10 + 20 end }
+    ZeD.T.fontF2, ZeD.T.buttonH = "F2", 22
+    MMs.textW = function(_, t) return #t * 10 end
+    local function texts(w0)
+        local out, prefixed = {}, 0
+        for _, mode in ipairs({ "name", "kind", "added", "updated" }) do
+            w.sort, w._specs = mode, {}
+            w:sortButton(0, 0, w0, 30)
+            out[#out + 1] = w._sortSpec.text
+            if w._sortSpec.text:sub(1, 6) == "Sort: " then prefixed = prefixed + 1 end
+        end
+        return prefixed, table.concat(out, ", ")
+    end
+    local room = 16 + (#"UI_ZeD_Options_Find" * 10 + 16 + 140)
+    local n, t = texts(room + #"Sort: Kind" * 10 + 20 + 30)
+    check("SCREEN: short of room, the sort alone on all four", n == 0, t)
+    n, t = texts(room + #"Sort: Newest added" * 10 + 20 + 30)
+    check("SCREEN: with room for the longest, Sort: on all four", n == 4, t)
+    ZeD.tr = keepTr
     w.sort = "kind"
     isSimple = true
     check("SCREEN: the Simple view stays A to Z", w:sortMode() == "name" and w:kindsOn() == false and ids(w:rows()) == ids(recs))

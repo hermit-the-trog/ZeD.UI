@@ -303,7 +303,10 @@ function ZeD_MMMods:sortButton(x, fY, w, fH)
     -- (Find keeps room for its label, a usable field and its Clear; short of it the button says the sort alone)
     local room = w - T.px(16) - (MM.textW(T.fontF2, ZeD.tr("UI_ZeD_Options_Find")) + T.px(16) + T.px(140))
     if (self.find:getInternalText() or "") ~= "" then room = room - ZeD.Molecules.buttonW(ZeD.tr("UI_ZeD_Order_Clear")) - T.px(6) end
-    if ZeD.Molecules.buttonW(text) > room then text = val end
+    -- (all four read the same way, QA Dec 11: "Sort: " goes when the longest of them would not fit)
+    local widest = 0
+    for _, k in pairs(SORT_KEYS) do widest = math.max(widest, ZeD.Molecules.buttonW(ZeD.tr("UI_ZeD_Mods_Sort", ZeD.tr(k)))) end
+    if widest > room then text = val end
     sp.text, sp.help = text, ZeD.tr("UI_ZeD_Mods_HelpSort")
     sp.w, sp.h = ZeD.Molecules.buttonW(text), T.buttonH
     sp.x, sp.y = x + w - T.px(8) - sp.w, fY + math.floor((fH - sp.h) / 2)
