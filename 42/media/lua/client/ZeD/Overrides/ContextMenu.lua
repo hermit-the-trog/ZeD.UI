@@ -228,7 +228,12 @@ end
 local origWorldCreateMenu = V.worldCreateMenu
 function ISWorldObjectContextMenu.createMenu(player, worldobjects, x, y, test)
     if ZeD.Safe.on() then return origWorldCreateMenu(player, worldobjects, x, y, test) end
+    -- (on a controller the game's world rows that read its hidden loot page's pick, backpackChoice, follow the World
+    -- window's container, as the item menu's do below: Manage Containers' Configure container. Dec 12 2026)
+    local W = ZeD_WorldWindow
+    local lootOld = _isGamepadActive(player) and W and W.syncLootPage and W.syncLootPage(player) or nil
     local menu = origWorldCreateMenu(player, worldobjects, x, y, test)
+    if lootOld and not lootOld.open then W.restoreLootPage(player, lootOld) end
     if menu and not test and _dragCancelEats(player, menu) then return menu end
     if menu and not test then
         menu._zedTarget = worldobjects

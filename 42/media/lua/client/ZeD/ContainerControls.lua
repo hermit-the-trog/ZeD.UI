@@ -690,6 +690,37 @@ local function addProviderSpecs(list, side, content, inv, other)
     return list
 end
 
+-- ----------------------------------------------------------------------------
+-- A MOD'S OWN TRANSFER ALL (ZeD/ModSupport/<mod id>.lua)
+-- A mod that changes the game's Transfer all (ISInventoryPage:transferAll, which
+-- ZeD's button does not call: the game's page is parked) puts its rule here:
+-- CT.addTransferAllHook("<mod id>", function(content, playerObj, inv) ... end)
+-- returns true when it did the move itself (Manage Containers: Shift held sends
+-- the things to the containers it assigned), anything else lets ZeD's move run.
+-- Called inside pcall when the Character window's Transfer all is pressed.
+-- ----------------------------------------------------------------------------
+CT.transferAllHooks = CT.transferAllHooks or {}
+
+--- Registers a mod's Transfer all rule (the banner above has the contract).
+function CT.addTransferAllHook(id, fn)
+    for _, h in ipairs(CT.transferAllHooks) do
+        if h.id == id then h.fn = fn; return end   -- registered again (a reload): replace
+    end
+    CT.transferAllHooks[#CT.transferAllHooks + 1] = { id = id, fn = fn }
+end
+
+--- True when a mod's rule did this Transfer all.
+function CT.runTransferAllHooks(content)
+    local playerObj = content and content._playerObj
+    if not playerObj then return false end
+    for _, h in ipairs(CT.transferAllHooks) do
+        local ok, done = pcall(h.fn, content, playerObj, content._inventory)
+        if ok and done == true then return true end
+        if not ok then print("[ZeD] ContainerControls: Transfer all of " .. tostring(h.id) .. " failed: " .. tostring(done)) end
+    end
+    return false
+end
+
 -- the controller's marked rows of a list, nil without any, and the set the band washes
 local function markedOf(content)
     local R = ZeD.InventoryRenderer
@@ -741,6 +772,7 @@ local function buildChar(content)
             -- (no icon: Transfer all is a word button, a wrong guess dropped loose things on the floor; KISS #7)
             hint = sentence(getText("IGUI_invpage_Transfer_all")),
             run = function(ct)
+                if CT.runTransferAllHooks(ct) then return end
                 local d = transferDest(ct)
                 CT.moveItems(playerObj, transferAllItems(playerObj, ct._inventory, d), d)
             end }

@@ -33,7 +33,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 2769706949,Tidy Up Meister,1122318,works,Its rows are on ZeD's right-click menu.,,read
 2879745353,Melos Tiles for Miles Tilepack,1092896,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
 3809306528,Project Viewpoint,1040975,fixed,"In its 3D view the mouse turned the camera even with ZeD's windows open, as Viewpoint frees the pointer only for the game's windows; now the pointer comes back over any ZeD window and goes back to the camera when the last one closes. Its hill shading shows on ZeD's map. Not established: its inventory key may also open its own first-person inventory screen over ZeD's windows.",ModSupport/Viewpoint.lua; ZeD_MapLayers.lua,sim
-2650547917,Manage Containers,1027131,left,"Its right-click rows work, but Shift with Transfer all, which sends things to the containers it assigned, is not on ZeD's Transfer all, and its controller assign reads the hidden loot window's pick.",,read
+2650547917,Manage Containers,1027131,fixed,"Its right-click rows and its put-away button work; Shift on ZeD's Transfer all sends things to the containers it assigned, and on a controller Configure container is for the container the World window shows.",ModSupport/manageContainers.lua; ContainerControls; ZeD_WorldWindow.syncLootPage,sim
 3052360250,'87 Toyota MR2,1022363,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
 2969343830,'93 Ford CF8000 Elgin Street Sweeper,1014872,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
 3670064951,Campers!,970458,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read

@@ -3982,10 +3982,18 @@ function ZeD_WorldWindow.syncLootPage(pn)
     local inv, name = c and c.inventory, c and c.name
     local open = inv ~= nil
     if not inv then inv = ISInventoryPage.GetFloorContainer and ISInventoryPage.GetFloorContainer(pn) end
-    if not inv or (vl.inventory == inv and vl.inventoryPane.inventory == inv) then return nil end
+    if not inv then return nil end
+    -- (the page's pick among its buttons, backpackChoice: the controller's way to it, which the game's pad rows and
+    -- mods read, Manage Containers' Configure container for one. Dec 12 2026)
+    local choice = nil
+    for i, b in ipairs(vl.backpacks or {}) do
+        if b and b.inventory == inv then choice = i; break end
+    end
+    if vl.inventory == inv and vl.inventoryPane.inventory == inv and (choice == nil or vl.backpackChoice == choice) then return nil end
     local old = { inventory = vl.inventory, pane = vl.inventoryPane.inventory, last = vl.inventoryPane.lastinventory,
-                  title = vl.title, open = open }
+                  title = vl.title, open = open, choice = vl.backpackChoice }
     vl.inventory, vl.inventoryPane.inventory, vl.inventoryPane.lastinventory = inv, inv, inv
+    if choice then vl.backpackChoice = choice end
     if name then vl.title = name end
     return old
 end
@@ -3996,6 +4004,7 @@ function ZeD_WorldWindow.restoreLootPage(pn, old)
     if not (vl and vl.inventoryPane) then return end
     vl.inventory, vl.inventoryPane.inventory, vl.inventoryPane.lastinventory = old.inventory, old.pane, old.last
     vl.title = old.title
+    if old.choice ~= nil then vl.backpackChoice = old.choice end
 end
 
 --- Rebuilds the controller's stops for the tab now showing (Reset windows calls
