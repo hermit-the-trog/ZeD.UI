@@ -1,0 +1,4 @@
+1.1.3: A bug fix for new server settings, and the mod list's description.
+
+- Server settings: a new server's settings are kept when Choose Mods adds a mod besides ZeD-GUI. The game reloads to load those mods and then came back to the list with the new settings gone; now it goes on to the editor with your mods.
+- Mod list: ZeD-GUI's description matches the Workshop page.
