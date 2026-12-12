@@ -281,5 +281,21 @@ ZeD.RadioTab.onScreen[ME] = { entry = { kind = "world", deviceData = dd(false) }
 run("OnTick")
 check("VOIP: a set turned off, not", BetterVoip.openWorldRadioDD == nil)
 
+-- ---------------------------------------------------------------------------
+realPrint("-- TRUCK: Trucksmith's part names (the BRDM-2's)")
+ZeD = {}
+getText = function(k) return k == "IGUI_BRDM2SeatGunner" and "Gunner seat" or k end
+local truckCfg = { mechanics = { partNames = { SeatRearLeft = "IGUI_BRDM2SeatGunner", Muffler = "IGUI_Missing_Key" } } }
+Trucksmith = { feature = function(v, key) return v.brdm and truckCfg[key] or nil end }
+support("Trucksmith.lua", "Trucksmith")
+local nh = ZeD.MechanicsTab and ZeD.MechanicsTab.nameHooks and ZeD.MechanicsTab.nameHooks[1]
+check("TRUCK: a name hook", type(nh) == "function")
+if nh then
+    check("TRUCK: the vehicle's own name", nh("SeatRearLeft", { brdm = true }, "Rear Left Seat") == "Gunner seat")
+    check("TRUCK: a key with no words, the game's", nh("Muffler", { brdm = true }, "Muffler") == nil)
+    check("TRUCK: another part, the game's", nh("Engine", { brdm = true }, "Engine") == nil)
+    check("TRUCK: another vehicle, the game's", nh("SeatRearLeft", {}, "Rear Left Seat") == nil)
+end
+
 realPrint("v12_eight_mods_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end

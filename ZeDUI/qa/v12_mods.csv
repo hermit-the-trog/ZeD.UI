@@ -970,7 +970,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3818189107,A-Life Faction Relations x Viewpoint UI - Compatibility Patch,1669,works,Its talk slices are on ZeD's emote wheel and its tags are drawn in the world.,,read
 3826328952,Golf Cart,1664,works,"Its own dash shows for its cart, and ZeD's stays away.",ZeD_DashExtras.lua,sim
 3778147509,[B42.20.2+] To-Do List (Maintained),1652,works,Its To-Do button is a box on ZeD's belt.,ZeD_SideButtons.lua,read
-3840098692,BRDM-2 Standard & Armed [Build 42] [Public Beta],1605,left,Its own names for two parts and its large drawing are not in the Mechanics tab; every part is listed and can be worked on.,MechanicsTab,read
+3840098692,BRDM-2 Standard & Armed [Build 42] [Public Beta],1605,fixed,"Its own names for the engine cover, the gunner's seat and the exhaust show in ZeD's Mechanics tab; its large drawing is the game window's, and every part is listed and can be worked on.",ModSupport/Trucksmith.lua; MechanicsTab.nameHooks; sim v12_eight_mods_sim,read
 3847503398,KJ Every Wall 3D (Viewpoint) (0 FPS COST),1602,needs nothing,Speeds up Viewpoint's drawing; no window of the game's is touched.,,read
 3825785966,Viewpoint Chase Camera + Mode Labels,1584,needs nothing,A chase camera and a label for the camera mode.,,read
 3827358939,Viewpoint Extraction Support,1517,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
