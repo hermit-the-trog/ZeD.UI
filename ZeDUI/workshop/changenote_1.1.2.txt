@@ -1,5 +1,7 @@
-1.1.2: Bug fixes for the pointer, the right-click menu and animal tracks.
+1.1.2: Bug fixes for the pointer, the right-click menu, the Welcome window, the Radio tab and animal tracks.
 
 - Windows: a window on top takes the pointer. Nothing in the window under it lights up or shows its item card, for example the inventory under the Keyboard map.
 - Right-click menu: rows aimed at your character no longer show a stray male or female sign. An admin's Tools row on a server has ZeD's icon in place of the game's colored debug picture. Trade with, Check Stats, beds, doors, windows, curtains, ladders and many more rows that had no icon or a stray one now have ZeD's.
+- Welcome window: the Style choice's description fits beside the preview, where it was cut off.
+- Radio tab: on a walkie-talkie's narrow card the Headphones line no longer prints over Not plugged in; long words in other languages fit too.
 - Animal tracks: the prints show on the track's card, large and on a light ground, where they were three dark specks.
