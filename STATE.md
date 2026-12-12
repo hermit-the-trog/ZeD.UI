@@ -278,6 +278,14 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   pictures, the 32 first, then zomboid-chromatic, then the 66 guide pictures. The files are in `Screenshots/gallery_clicks/_upload_32`, and the
   seven they replaced are in `_live_before_32`. Zomboid-chromatic is `00_33_chromatic.png` (Hermit's
   yes, Dec 11: the gallery only, not the description).
+- The video (Dec 11): every gallery clip played on a 3D model of the main menu's desk (made with Meshy, finished in
+  Blender), with its own music and computer sounds, 3:56, no words. Hermit uploaded it to YouTube himself
+  (https://youtu.be/ofxAcyMItTA, "ZeD-GUI - Project Zomboid UI overhaul"); Build added it to the stable page in the
+  Steam app on his yes there, the page's only video, pictures untouched; checked on the public page. The builder is in
+  `Screenshots/gallery_clicks/_video` (quotes_video.py, music.py, desk/desk_scene.py). Jan's clips (light theme,
+  accents rotating pink, purple, blue, yellow, green) and QA's reshoots go in when shot; a new cut is a new upload.
+  Meshy's terms (read Dec 11, dated Dec 4 2026): on a paid plan the customer owns the output, private by default, with
+  no credit needed (only the free plan is CC BY 4.0, credit Meshy); don't strip Meshy's AI identifiers from the files.
 - Split view (107) waits as a later add-on.
 - Stable is 1.1.3; Unstable stays at 1.0.24, hidden.
 
