@@ -18,12 +18,27 @@ if "--path" in sys.argv:
 MISSING = ["next"]   # add others as they are found (verify against the game first)
 pat = re.compile(r"(?<![\w.:])(%s)\s*\(" % "|".join(MISSING))
 MULTI = re.compile(r"(?<![\w.:])tonumber\s*\(\s*(ZeD\.API|API)\.call\s*\(")   # functions that return two values
+MADE = re.compile(r"^([A-Za-z_][\w.]*)\s*=\s*(?!nil\b)\S")   # a table made at the file's top level
+METHOD = re.compile(r"^function\s+([A-Za-z_][\w.]*)[:.]\w+\s*\(")
 bad = []
 for d, _, fs in os.walk(ROOT):
     for f in fs:
         if not f.endswith(".lua"):
             continue
         p = os.path.join(d, f)
+        # A method on a table the file makes further down: the file stops at that line in game, and a sim that
+        # stubs the table never sees it (QA, Dec 11 2026: ZeD_MMServer:fillWorkshop above its derive, an all-black
+        # Manage settings screen).
+        lines = open(p, encoding="utf-8", errors="replace").read().split("\n")
+        made = {}
+        for n, line in enumerate(lines, 1):
+            m = MADE.match(line)
+            if m and m.group(1) not in made:
+                made[m.group(1)] = n
+        for n, line in enumerate(lines, 1):
+            m = METHOD.match(line)
+            if m and m.group(1) in made and n < made[m.group(1)]:
+                bad.append("%s:%d: %s defined before line %d makes %s" % (os.path.relpath(p, ROOT), n, line.strip(), made[m.group(1)], m.group(1)))
         for n, line in enumerate(open(p, encoding="utf-8", errors="replace"), 1):
             code = line.split("--", 1)[0]
             # Kahlua's tonumber takes a nil second argument as a base and throws on a number, so a call that returns
