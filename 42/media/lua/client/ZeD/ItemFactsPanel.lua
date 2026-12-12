@@ -183,11 +183,35 @@ function M.DefenseFacts(item)
 end
 
 -- ---------------------------------------------------------------------------
+-- WHAT A FOOD GIVES THIS PLAYER (1.2, Dec 12 2026). A mod whose traits change what a food gives (Anthro Traits: a
+-- carnivore gets more from meat) shows it in the game's tooltip by drawing it for a copy of the food with the changed
+-- figures. Its support file hands the card and the hover card that copy here:
+--   ZeD.ItemFactsPanel.addFoodView(id, fn)   fn(item, playerNum) -> the item to read the figures from, or nil
+-- The first view that answers wins; none, the food itself. Asked inside pcall.
+-- ---------------------------------------------------------------------------
+M.foodViews = M.foodViews or {}
+function M.addFoodView(id, fn)
+    M.gen = (M.gen or 0) + 1   -- (a card showing a food builds again)
+    for _, v in ipairs(M.foodViews) do
+        if v.id == id then v.fn = fn; return end
+    end
+    M.foodViews[#M.foodViews + 1] = { id = id, fn = fn }
+end
+function M.foodItem(item, playerNum)
+    for _, v in ipairs(M.foodViews) do
+        local ok, got = pcall(v.fn, item, playerNum)
+        if ok and got then return got end
+    end
+    return item
+end
+
+-- ---------------------------------------------------------------------------
 -- NutritionFacts - food
 -- ---------------------------------------------------------------------------
 function M.NutritionFacts(item, playerNum)
     if not item then return nil end
     if not (instanceof and instanceof(item, "Food")) then return nil end
+    item = M.foodItem(item, playerNum)   -- (a mod that changes what a food gives this player: its figures, below)
 
     local hunger   = safeGet(item, "getHungerChange")
     local thirst   = safeGet(item, "getThirstChange")

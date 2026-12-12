@@ -603,7 +603,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3674013419,Jeeve's Claims,23241,works,A claimed car still cannot be worked on or taken; it can be looked at in the Mechanics tab.,the game actions,read
 3677910297,BBQ Propane Protection (B42),23064,needs nothing,Game rules only.,,read
 3741565717,[B42.20] Liquid's Survival Journals,23004,works,The journal's lines are on the item card.,ItemTipRows.lua,read
-3025679944,Anthro Traits,22981,left,Its trait line is on the item card; the food figures it changes for the trait still show the usual ones.,ItemTipRows.lua,read
+3025679944,Anthro Traits,22981,fixed,"Its trait line is on the item card, and the card's food figures and the hover card's hunger and thirst are what the food gives this character.",ModSupport/AnthroTraits.lua; ItemFactsPanel.addFoodView,sim
 3828255114,Detailed Vanilla Models - Part 5: Electronics,22881,needs nothing,Models.,,read
 3709126801,Nature's Call [B42.16+ MP],22648,works,"Its lines are on the item card, its button on the belt and its moodles with ZeD's.",ItemTipRows.lua; ZeD_SideButtons.lua; ZeD_MoodleFrameworks.lua,read
 3833260073,"Julles Tanker Trucks - Water, Fuel, Propane & Any Liquid [B42 MP]",22635,works,Its tanker picture is in the Mechanics tab; the tank shows its amount without the name of the liquid.,MechanicsTab,read
@@ -739,7 +739,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3821934230,UH-1 Huey,9582,works,Its flight HUD stands where the dash was and ZeD's dash stays away for it; its seat menu works.,ZeD_DashExtras.lua,read
 3814074009,Viewpoint Precision FIX,9468,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
 3813658145,"Live to Fight Another Day: CHAPTER 2 ""Out There.""",9464,works,"The orders are marked once the game's own map is opened from the Map card, and then show on both.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
-3432470769,Legend Craft Evolved,9430,left,Its guard against using up an upgraded item in a recipe is not asked by the Craft tab; its crafting itself runs from its menus.,none,read
+3432470769,Legend Craft Evolved,9430,fixed,"Its upgrades run from its right-click rows, and the Craft tab refuses a craft that would use up an upgraded weapon, with the mod's words.",ModSupport/LegendCraftEvolvedB42.lua; CraftingCore.addStartGuard,sim
 3822122728,Night Vision RABS (Viewpoint),9420,works,Night vision and thermals in the 3D view; its lines on the item tooltip show on ZeD's item card.,ItemTipRows.lua,read
 3492090092,TwisTonFire - Calories & Nutrition,9353,needs nothing,Its meter is its own.,,read
 3674907249,Wash Or Rot [B42 SP/MP],9326,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read

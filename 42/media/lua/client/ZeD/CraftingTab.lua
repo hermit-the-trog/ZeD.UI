@@ -416,6 +416,7 @@ local function startByMod(win, state, playerObj, bench, surface, entry, qty)
     local ok, most, logic = ZeD.CraftingTab.startCheck(playerObj, bench, CC.countContainers(playerObj, "craft"), entry.recipe,
         qty > 1, surface)
     if not (ok and logic) or CX.most(logic, most) < qty then return false end
+    if CC.guardRefuses and CC.guardRefuses(playerObj, logic) then return true end   -- (a mod refused it and said why: nothing queued)
     local back, moved = CC.moveCraftInputs(playerObj, logic)
     -- (to an any-surface recipe's table the mod's start walks, as the game's does)
     local list = nil
@@ -488,6 +489,9 @@ function ZeD.CraftingTab.startCraft(win, state)
     -- inputs off the floor or out of a crate move into the inventory first when the recipe cannot
     -- be made from the floor, as vanilla's craft window does before its walk (startHandcraft); the
     -- kept ones are queued back after the crafts (beast W25)
+    -- a mod's refusal (CC.addStartGuard: Legend Craft Evolved keeps an upgraded weapon): nothing moved or queued
+    if checkLogic and CC.guardRefuses and CC.guardRefuses(playerObj, checkLogic) then return end
+
     local back, moved = {}, {}
     if checkLogic then back, moved = CC.moveCraftInputs(playerObj, checkLogic) end
 

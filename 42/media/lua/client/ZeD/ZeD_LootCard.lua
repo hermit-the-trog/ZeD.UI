@@ -125,7 +125,9 @@ function LC.facts(item, chr)
             if r and r > 0 then rows[#rows + 1] = { tr("UI_ZeD_Card_Reach"), f1(r), nil, nil } end
         end
     elseif food then
-        local h, t = safe(item, "getHungerChange"), safe(item, "getThirstChange")
+        local FP = ZeD.ItemFactsPanel   -- (a mod's figures for this player: ItemFactsPanel.foodItem)
+        local fi = (FP and FP.foodItem and chr and chr.getPlayerNum) and FP.foodItem(item, chr:getPlayerNum()) or item
+        local h, t = safe(fi, "getHungerChange"), safe(fi, "getThirstChange")
         if h and h ~= 0 then rows[#rows + 1] = { label("Tooltip_food_Hunger"), signed(-h * 100), nil, nil } end
         if t and t ~= 0 then rows[#rows + 1] = { label("Tooltip_food_Thirst"), signed(-t * 100), nil, nil } end
     elseif isA(item, "Clothing") then

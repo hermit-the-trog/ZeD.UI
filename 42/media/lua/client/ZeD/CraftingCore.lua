@@ -217,6 +217,49 @@ function CC.moveCraftInputs(playerObj, logic, seen)
     return back, all
 end
 
+--- (1.2, Dec 12 2026) A mod's refusal of a craft, asked before the Craft tab queues it: a mod that guards the
+--- game's craft start (Legend Craft Evolved: an upgraded weapon is never used up) puts its rule here, as its support
+--- file does: CC.addStartGuard(id, fn), fn(playerObj, logic, used) -> words to say when it refuses, else nil.
+--- used: the items the craft would use up (the recipe's inputs less those put back), a Lua list.
+CC.startGuards = CC.startGuards or {}
+function CC.addStartGuard(id, fn)
+    for _, g in ipairs(CC.startGuards) do
+        if g.id == id then g.fn = fn; return end
+    end
+    CC.startGuards[#CC.startGuards + 1] = { id = id, fn = fn }
+end
+
+--- The items logic's craft would use up (a Lua list; empty when the game's data can't be read).
+function CC.usedUp(logic)
+    local out = {}
+    pcall(function()
+        local data = logic:getRecipeData()
+        if not data then return end
+        local items, back = data:getAllInputItems(), data:getAllPutBackInputItems()
+        for i = 0, items:size() - 1 do
+            local it = items:get(i)
+            if it and not back:contains(it) then out[#out + 1] = it end
+        end
+    end)
+    return out
+end
+
+--- True when a mod refuses this craft; the player says the mod's words.
+function CC.guardRefuses(playerObj, logic)
+    if #CC.startGuards == 0 or not logic then return false end
+    local used = CC.usedUp(logic)
+    for _, g in ipairs(CC.startGuards) do
+        local ok, words = pcall(g.fn, playerObj, logic, used)
+        if ok and words then
+            if playerObj and playerObj.Say then pcall(function() playerObj:Say(words) end) end
+            return true
+        elseif not ok then
+            print("[ZeD] CraftingCore: the start guard of " .. tostring(g.id) .. " failed: " .. tostring(words))
+        end
+    end
+    return false
+end
+
 --- Queues the kept inputs CC.moveCraftInputs moved back to their containers (after the crafts).
 --- (beast W25)
 function CC.returnCraftInputs(playerObj, back)
