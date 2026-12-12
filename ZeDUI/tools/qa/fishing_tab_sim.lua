@@ -243,6 +243,29 @@ p.inv = {}
 L._resetCarry()
 ok(ids(FT.band(FT.snap(p, st), st)) == "", "norod, no rod at all: no keys")
 
+-- Add bait (punch 316): the game's addLure puts the worm in the other hand, which takes the two-handed rod out of
+-- both hands until AIAttachLureAction:perform hands it back. The tab keeps the rod for as long as the action is queued.
+local oldQ = ISTimedActionQueue
+local baitRod = rodItem(nil)
+local worm = item("Base.Worm", { bag = satchel })
+p.prim = worm
+p.inv = { baitRod, item("Base.Worm", { bag = satchel }) }
+L._resetCarry()
+ISTimedActionQueue = { queues = { [p] = { queue = { { Type = "ISEquipWeaponAction", item = baitRod },
+                                                    { Type = "AIAttachLureAction", rod = baitRod, lure = worm } } } } }
+s = FT.snap(p, st)
+ok(s.state == "ready" and s.rod == baitRod, "Add bait under way, the rod out of the hands: still ready with that rod (" .. tostring(s.state) .. ")")
+ok(L.visible(p), "Add bait under way: the tab stays")
+ISTimedActionQueue.queues[p].queue = { { Type = "AIRemoveLureAction", rod = baitRod } }
+ok(FT.snap(p, st).state == "ready", "Remove bait under way: still ready")
+ISTimedActionQueue.queues[p].queue = { { Type = "ISEquipWeaponAction", item = baitRod } }
+ok(FT.snap(p, st).state == "norod", "only an equip queued, no bait action: norod as before")
+ISTimedActionQueue.queues[p].queue = { { Type = "AIAttachLureAction", rod = worm, lure = worm } }
+ok(FT.snap(p, st).state == "norod", "a bait action whose rod isn't a rod: norod")
+ISTimedActionQueue = oldQ
+p.prim, p.inv = nil, {}
+L._resetCarry()
+
 -- ---------------------------------------------------------------------------
 -- RECORDING A CATCH THROUGH THE GAME'S LANDING
 -- ---------------------------------------------------------------------------
