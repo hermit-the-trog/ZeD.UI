@@ -8,7 +8,7 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
 (through S122).
 
-**Version:** stable 1.1.2 (tag `v1.1.2` on 54be21422, Dec 11 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
+**Version:** stable 1.1.3 (tag `v1.1.3` on b905ac026, Dec 11 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
 is ahead of Unstable: Unstable was not sent from 1.0.25 on, and it stays hidden. 1.0.0 was released
 Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.2`, the next build, and `name=ZeD-GUI`;
 the corkboard's heading reads the version from it. From Dec 8 the corkboard note is updated before every upload
@@ -16,8 +16,8 @@ the corkboard's heading reads the version from it. From Dec 8 the corkboard note
 NEARBY KEY (Hermit's choice 1, e42faf165).
 **Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
 **Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 11):
-- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.1.2 (sent Dec 11 18:21; Build checked
-  it live: public, page as saved but for Version 1.1.2, 86.4 MB; Hermit's title kept), 192 subscribers on Dec 7.
+- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.1.3 (sent Dec 11 19:57; Build checked
+  it live: public, page as saved but for Version 1.1.3; Hermit's title kept), 192 subscribers on Dec 7.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
   `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
@@ -70,8 +70,15 @@ calls already use mod_storage and nothing is refused; moving them is punch 314, 
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last change on main:** Dec 11 2026, the 1.1.2 send (391ec8739). 1.2's code is
+**Last change on main:** Dec 11 2026, the 1.1.3 send (6bfefd78d). 1.2's code is
 on the branch `bridges-12` (worktree `Zomboid/wt/v12`), not on main yet.
+
+## Stable 1.1.3, Dec 11
+
+Sent by Build to the stable item only at 19:57, on Hermit's own go. Tag `v1.1.3` on b905ac026; change note
+`ZeDUI/workshop/changenote_1.1.3.txt`. Punch 315 (a new server's settings are kept when Choose Mods adds a mod; QA
+passed it in game) and ZeD-GUI's description in the mod list matching the Workshop page, with no brand disclaimer
+(only the look line). Unstable unchanged, hidden at 1.0.24.
 
 ## Stable 1.1.2, Dec 11
 
@@ -119,7 +126,7 @@ player's Workshop folders again, so they can upload from it; the game reads the 
 `ZeDUI/tools/qa/zedqa_ws_hotfix_run.ps1`); not at 1280x800 [check]. `verify` reads the page right: Version
 1.0.25.1, public. Unstable was not touched.
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
-to 1.0.13; from 1.0.14 each build is sent under its own number; after 1.0.25.1 came 1.1 (Dec 10), 1.1.1 and 1.1.2 (both Dec 11). The next build is 1.2. The older sections below keep
+to 1.0.13; from 1.0.14 each build is sent under its own number; after 1.0.25.1 came 1.1 (Dec 10), 1.1.1, 1.1.2 and 1.1.3 (all Dec 11). The next build is 1.2. The older sections below keep
 the names those builds were sent under.
 
 ## Stable 1.0.25, Dec 9
@@ -272,10 +279,7 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   seven they replaced are in `_live_before_32`. Zomboid-chromatic is `00_33_chromatic.png` (Hermit's
   yes, Dec 11: the gallery only, not the description).
 - Split view (107) waits as a later add-on.
-- Stable is 1.1.2; Unstable stays at 1.0.24, hidden.
-- On main for the next 1.1.x, not sent: punch 315 (new server settings survive the reload Choose Mods makes; 7419c7260,
-  QA passed it by hand) and mod.info and README with only the page's look line, "The look borrows from Macintosh
-  System 6 and 7, DOS and the Texas Instruments TI-99/4A.", the brand disclaimer gone (74b887ca9, Hermit Dec 11).
+- Stable is 1.1.3; Unstable stays at 1.0.24, hidden.
 
 Dec 8 notes, kept for the record:
 - New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the

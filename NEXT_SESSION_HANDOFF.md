@@ -4,7 +4,10 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## Where things stand
 
-- **Stable is 1.1.2** (Dec 11 18:21, on Hermit's "whenever the computer's available"; tag `v1.1.2` on 54be21422, note
+- **Stable is 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
+  `ZeDUI/workshop/changenote_1.1.3.txt`): punch 315 (new server settings kept when Choose Mods adds a mod) and the
+  mod list's description matching the page.
+- **Stable 1.1.2** (Dec 11 18:21, on Hermit's "whenever the computer's available"; tag `v1.1.2` on 54be21422, note
   `ZeDUI/workshop/changenote_1.1.2.txt`): bug fixes only, for hosting (Ache's report), the pointer, the right-click
   icons (the stray male sign), the Welcome window, the Radio tab and animal tracks.
 - **Stable 1.1.1** (Dec 11, on Hermit's "Send it."; tag `v1.1.1` on 85a9579c3, note
@@ -25,12 +28,12 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   title, Dec 4). It runs on 42.22 and on the 42.23 Pre-Release. Stable updates go up with `send_stable.py`, page-only
   changes with `send_page_stable.py` (DEVELOPING.md, "The stable item").
 - **Unstable is 1.0.24** on 3824968485, "ZeD-GUI [UNSTABLE] [v1.0.24]", Unlisted since Dec 4 (Hermit). It was not
-  sent with 1.0.25, 1.1, 1.1.1 or 1.1.2, so it is behind stable, and it stays hidden (Hermit hides it himself, Dec 9). Until then the rule was
+  sent with 1.0.25 or any 1.1.x, so it is behind stable, and it stays hidden (Hermit hides it himself, Dec 9). Until then the rule was
   that every stable build also goes to Unstable (Hermit, Dec 5).
 - **Shipped since 1.0:** 1.0.11 to 1.0.16 on Unstable, then stable 1.0.17 (Dec 3) with all of it; 1.0.18 and 1.0.19
   on Unstable (Lifestyle: Hobbies in ZeD's windows, the HUD fade, the DJ booth); 1.0.20 and 1.0.21 on both (Dec 5);
   1.0.22 on Unstable (Loot Tracker); stable 1.0.23 and Unstable 1.0.24 on Dec 7 (below); stable 1.0.23.1 on Dec 8;
-  stable 1.0.25 and 1.0.25.1 on Dec 9; stable 1.1 on Dec 10, 1.1.1 and 1.1.2 on Dec 11 (above). ZeD supports This Is Your Life, KillCount,
+  stable 1.0.25 and 1.0.25.1 on Dec 9; stable 1.1 on Dec 10, 1.1.1, 1.1.2 and 1.1.3 on Dec 11 (above). ZeD supports This Is Your Life, KillCount,
   WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies, Loot Tracker, Atmospheric Looting, You Are Here, The Coroner:
   Autopsy, B42 Comfortable Drying Rack Handling, Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead
   Animals, Highlight Interactibles and PZ Optimization. Each build is listed in STATE.md.
