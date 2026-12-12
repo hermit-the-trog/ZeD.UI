@@ -60,7 +60,8 @@ Hermit pasted it): Stable "likely early next week", before their Christmas break
 this weekend; legacy41 leaves the public betas the same day. Sent to Build the same evening.
 QA's 310 to 312 checks for 1.1.1 ran on RC4, and so did the Dec 11 picture shoots, with no call refused. RC4 does log a
 notice for each old file call ZeD makes ("use getModStorage() instead"): only a notice, the calls still work; ZeD has
-92 of them in 32 files [check whether Stable removes them]. `versionMin=42.17.0`. What 42.23 changes for mods is below.
+73 in 32 files by Build's count. Build's call (Dec 11): nothing needed for Stable's first day, since on 42.23 these
+calls already use mod_storage and nothing is refused; moving them is punch 314, for 1.2, with a full save-and-reload check. `versionMin=42.17.0`. What 42.23 changes for mods is below.
 - The three collections, all public since Dec 4 2026 on Hermit's go: ZeD-GUI Supported Mods (3850910391, 52 items since
   Dec 10: every mod with a ZeD ModSupport file plus the libraries they need; PZ Optimization 3805285544 is left out, as
   Steam hides it), ZeD-GUI and add-ons (3850913080, 7 items since Dec 10: ZeD-GUI, Loadouts, Multi-Slot, Quick Loot,
@@ -227,6 +228,10 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - Translations, Dec 10: all 27 languages proofread against the English (one file each, plus `apply.py` in the shared notes,
   `translations_20261210/`), with 70 new lines each, all in on `bridges-12`. They are still machine drafts;
   `native_checks/` lists what a native speaker should look at.
+- 1.1.2 is staged on main, not sent (Hermit, Dec 11: "any fixes we make goes in a hotfix before 1.2, or goes in an
+  update before 1.2"): a window on top takes the pointer (the inventory under the Keyboard map no longer lights up or
+  shows its card; f403c6c17) and punch 313's right-click icons. Change note: `ZeDUI/workshop/changenote_1.1.2.txt`.
+  Sending it needs Hermit's go.
 - Punches 309 to 312 went out in 1.1.1 (Dec 11): hosting a game works again (309, Ache's report), the Host screen says when a
   server does not have ZeD-GUI on (310), Crafting no longer drops to a crawl with a big mod list (311) and QA's notes
   from the picture shoot (312). QA passed 310 to 312 with the frame cap off
