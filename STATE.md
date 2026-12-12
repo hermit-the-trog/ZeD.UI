@@ -230,8 +230,11 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   `native_checks/` lists what a native speaker should look at.
 - 1.1.2 is staged on main, not sent (Hermit, Dec 11: "any fixes we make goes in a hotfix before 1.2, or goes in an
   update before 1.2"): a window on top takes the pointer (the inventory under the Keyboard map no longer lights up or
-  shows its card; f403c6c17) and punch 313's right-click icons. Change note: `ZeDUI/workshop/changenote_1.1.2.txt`.
-  Sending it needs Hermit's go.
+  shows its card; f403c6c17), punch 313's right-click icons and the Animal Tracks card's prints, which now lie on a
+  light ground and fill their box (1fd6838b5; Hermit, Dec 11: "that's a bug we need to fix"). Change note:
+  `ZeDUI/workshop/changenote_1.1.2.txt`. QA checks 1.1.2 on Hermit's "Yes, QA should QA." [check]; not seen in the game
+  yet. After it passes, QA reshoots the hunting clip (Hermit: "Reshoot the hunting clip after the fix") for the gallery
+  and the quotes video. Sending 1.1.2 needs Hermit's go.
 - Punches 309 to 312 went out in 1.1.1 (Dec 11): hosting a game works again (309, Ache's report), the Host screen says when a
   server does not have ZeD-GUI on (310), Crafting no longer drops to a crawl with a big mod list (311) and QA's notes
   from the picture shoot (312). QA passed 310 to 312 with the frame cap off
