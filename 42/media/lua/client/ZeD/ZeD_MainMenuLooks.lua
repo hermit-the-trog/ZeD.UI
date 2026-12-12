@@ -502,9 +502,9 @@ end
 -- use in the middle (a 2u frame), the pointer's in a 1u frame; a click puts that style on through the box's own
 -- handler, the wheel over the line steps the styles. The figures are the game's own 3D figures (ZeD_HairBeard's),
 -- each a copy of a stand-in SurvivorDesc (the character's is never touched), laid over the frames as window
--- children; a frame cut by the list's edge shows its part (the figure's camera does the cut). They hide while a
--- drop list is open and where the palette covers them. A controller has the box: left and right step the style
--- and the pictures follow.
+-- children; a frame cut by the list's edge shows its part (the figure's camera does the cut). They hide where an
+-- open drop list or the palette covers them (all of them the frame a list opens, before it is placed). A controller
+-- has the box: left and right step the style and the pictures follow.
 function ZeD_MMLooks:pickStyle(c, i)
     if c.selected == i then return end
     c.selected = i
@@ -562,6 +562,11 @@ function ZeD_MMLooks:drawPics(r, cx, y, cw, rowId, clip)
     self._picStrips[#self._picStrips + 1] = { x = ax + cx, y = ay + y0, w = per * (fw + g), h = fh, c = c }
 end
 
+-- does rect r (screen px) cover any of the box?
+local function covers(r, x, y, w, h)
+    return r ~= nil and x < r.x + r.w and x + w > r.x and y < r.y + r.h and y + h > r.y
+end
+
 -- after the rows: each wanted picture gets a figure (one already wearing its look keeps it), the rest hide
 function ZeD_MMLooks:placePics()
     local pool = self._picPool
@@ -569,7 +574,9 @@ function ZeD_MMLooks:placePics()
     local AVM = ZeD.HairBeard.AVM
     local d = desc()
     local wants = self._picWants
-    if MM.ctx.open or not d then wants = {} end
+    local drop = MM.ctx.open and MM.ctx.dropAt
+    if drop and (drop.key ~= MM.ctx.open or drop.seq ~= MM.ctx.openSeq) then drop = nil end
+    if (MM.ctx.open and not drop) or not d then wants = {} end
     local pal = self._palette and self._paletteRect
     local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
     for _, m in ipairs(pool) do m._use = nil end
@@ -583,9 +590,8 @@ function ZeD_MMLooks:placePics()
         local curHair, curBeard = tostring(hv:getHairModel() or ""), tostring(hv:getBeardModel() or "")
         local kept = {}
         for _, w in ipairs(wants) do
-            -- (the palette over a picture: its figure hides, the palette shows)
-            local under = pal and ax + w.x < pal.x + pal.w and ax + w.x + w.w > pal.x and ay + w.y < pal.y + pal.h and ay + w.y + w.h > pal.y
-            if not under then
+            -- (the palette or the open list over a picture: its figure hides, they show)
+            if not (covers(pal, ax + w.x, ay + w.y, w.w, w.h) or covers(drop, ax + w.x, ay + w.y, w.w, w.h)) then
                 w.hair = w.beard and curHair or w.style
                 w.beardM = w.beard and w.style or curBeard
                 w.look = self._picBase .. "#" .. w.hair .. "/" .. w.beardM .. (w.beard and "@S" or "")

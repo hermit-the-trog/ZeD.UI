@@ -8,7 +8,7 @@
 --            picture the hair in use, face on); one already wearing a look keeps it; six new looks a frame; the shared
 --            look read every 15 frames, a new one re-dresses them
 --   PICK     a click puts the style on through the box's own handler (once); the wheel over a line steps it
---   HIDE     a drop list open hides them all; the palette hides only the ones it covers; a picture cut by the list's
+--   HIDE     an open drop list or the palette hides only the ones it covers (a list not placed yet, all); a picture cut by the list's
 --            edge gets its part, one out of view none
 --   MORE     a color on the game's list is its swatch, one off it the More well's; the well opens ZeD's palette and its
 --            pick goes to the game's own hair color handler; the controller reaches it right of the last swatch
@@ -341,13 +341,27 @@ W.scroll = 0
 -- ---------------------------------------------------------------------------
 section("HIDE")
 frame()
-MM.ctx.open = "combo"
+local first = shownBy("beard")[1]
+-- (QA, Dec 11: with the Sex list open every picture went blank) only those under the open list hide
+MM.ctx.open, MM.ctx.openSeq = "combo", 7
 frame()
-check("a drop list open: none shows", #shown() == 0)
-MM.ctx.open = nil
+check("a list opened, not placed yet: none shows", #shown() == 0)
+MM.ctx.dropAt = { key = "combo", seq = 7, x = first.x, y = first.y, w = 1, h = 1 }
+frame()
+check("the open list hides the one it covers, only", #shown() == 17 and not first.vis, #shown())
+MM.ctx.openSeq = 8
+frame()
+check("another list, where the last one was: none until it is placed", #shown() == 0)
+MM.ctx.open, MM.ctx.dropAt = nil, nil
 frame()
 check("closed: back", #shown() == 18, #shown())
-local first = shownBy("beard")[1]
+do
+    local mf = io.open(ROOT .. "42/media/lua/client/ZeD/ZeD_MainMenu.lua", "rb")
+    local ms = mf and mf:read("*a") or ""
+    if mf then mf:close() end
+    check("the drop list says where it is, and each pop-up opened counts", ms:find("at.key, at.seq, at.x, at.y, at.w, at.h = key, MM.ctx.openSeq", 1, true) ~= nil
+        and ms:find("MM.ctx.openSeq = (MM.ctx.openSeq or 0) + 1", 1, true) ~= nil)
+end
 W._palette = { row = {} }
 W._paletteRect = { x = first.x, y = first.y, w = 1, h = 1 }
 frame()

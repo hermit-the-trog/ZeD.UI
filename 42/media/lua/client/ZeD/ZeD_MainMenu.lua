@@ -1812,6 +1812,7 @@ end
 function MM.openPopup(key, items, anchor, up)
     MM.popup = { key = key, items = items, anchor = anchor, up = up }
     MM.ctx.open = key
+    MM.ctx.openSeq = (MM.ctx.openSeq or 0) + 1
     MM.ctx.dropFocus = 1
     MM.ctx.dropScroll = 0
 end
@@ -1933,6 +1934,10 @@ function ZeD_MMDrop:prerender()
     local off = MM.ctx.dropScroll
     if self.x ~= x or self.y ~= y then self:setX(x); self:setY(y) end
     if self.width ~= w + step or self.height ~= h + step then self:setWidth(w + step); self:setHeight(h + step) end
+    -- where the open list is on the screen (the Looks screen's hair pictures hide only under it)
+    local at = MM.ctx.dropAt or {}
+    MM.ctx.dropAt = at
+    at.key, at.seq, at.x, at.y, at.w, at.h = key, MM.ctx.openSeq, self:getAbsoluteX(), self:getAbsoluteY(), w + step, h + step
 
     local s1, bs = T.surf1, T.borderS
     ZeD.Atoms.drawHardShadow(self, 0, 0, w, h)
