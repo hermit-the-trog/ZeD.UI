@@ -1,4 +1,5 @@
-1.1.2: Bug fixes for the pointer and the right-click menu.
+1.1.2: Bug fixes for the pointer, the right-click menu and animal tracks.
 
 - Windows: a window on top takes the pointer. Nothing in the window under it lights up or shows its item card, for example the inventory under the Keyboard map.
 - Right-click menu: an admin's Tools row on a server has ZeD's icon in place of the game's colored debug picture. Trade with, Check Stats, beds, doors, windows, curtains, ladders and many more rows that had no icon or a stray one now have ZeD's.
+- Animal tracks: the prints show on the track's card, large and on a light ground, where they were three dark specks.

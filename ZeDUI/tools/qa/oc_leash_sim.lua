@@ -123,7 +123,7 @@ local function loadKind(src, extraEnv)
     local env = { require = noop,
                   ZeD = { ObjectCards = { ui = {}, call = realCall, DOT = "|", cap = function(s) return s end,
                                           register = function(d) reg = d end }, tr = function(k, a) return k .. (a and (" " .. tostring(a)) or "") end,
-                          T = { textDim = { dim = true }, positive = { green = true }, text = {} } },
+                          T = { textDim = { dim = true }, positive = { green = true }, text = {} }, paperTone = function(c) return c end },
                   getText = function(k) return k end, getTextOrNull = function() return nil end,
                   print = noop }
     for k, v in pairs(extraEnv or {}) do env[k] = v end
