@@ -111,20 +111,6 @@ function MM.serverWorkshopMissing(modIds, wsHave)
     return out
 end
 
--- On Save, the Steam Workshop list gets the number of every Workshop mod on the server's Mods list that it lacks
--- (never takes one off: one Workshop item can hold several mods and maps). Returns how many went in.
-function ZeD_MMServer:fillWorkshop()
-    local wp = self:customPanel("ServerSettingsScreenWorkshopPanel")
-    local mp = self:customPanel("ServerSettingsScreenModsPanel")
-    if not (wp and wp.listbox and mp and mp.listbox) then return 0 end
-    local have, ids = {}, {}
-    for _, it in ipairs(wp.listbox.items or {}) do have[tostring(it.item and it.item.workshopID or "")] = true end
-    for _, it in ipairs(mp.listbox.items or {}) do ids[#ids + 1] = it.item and it.item.modID end
-    local add = MM.serverWorkshopMissing(ids, have)
-    for _, wid in ipairs(add) do wp:addItemToList(wid) end
-    return #add
-end
-
 -- vanilla's page flips hand the controller to its hidden pages; the desk keeps it
 function holdJoypad()
     local jd = JoypadState and JoypadState.getMainMenuJoypad and JoypadState.getMainMenuJoypad()
@@ -223,6 +209,20 @@ end
 
 -- ============================================================================
 ZeD_MMServer = ZeD_MMSandbox:derive("ZeD_MMServer")
+
+-- On Save, the Steam Workshop list gets the number of every Workshop mod on the server's Mods list that it lacks
+-- (never takes one off: one Workshop item can hold several mods and maps). Returns how many went in.
+function ZeD_MMServer:fillWorkshop()
+    local wp = self:customPanel("ServerSettingsScreenWorkshopPanel")
+    local mp = self:customPanel("ServerSettingsScreenModsPanel")
+    if not (wp and wp.listbox and mp and mp.listbox) then return 0 end
+    local have, ids = {}, {}
+    for _, it in ipairs(wp.listbox.items or {}) do have[tostring(it.item and it.item.workshopID or "")] = true end
+    for _, it in ipairs(mp.listbox.items or {}) do ids[#ids + 1] = it.item and it.item.modID end
+    local add = MM.serverWorkshopMissing(ids, have)
+    for _, wid in ipairs(add) do wp:addItemToList(wid) end
+    return #add
+end
 
 function ZeD_MMServer:new()
     local o = ZeD_MMWindow.new(self, "srvset")
