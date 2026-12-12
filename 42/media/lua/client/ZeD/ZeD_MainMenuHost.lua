@@ -182,6 +182,13 @@ local function zedOnServer(name)
         st:loadFiles()
         local mods = st:getServerOptions():getOptionByName("Mods"):getValue()
         on = (";" .. s(mods):gsub("\\", ""):gsub("%s", "") .. ";"):find(";ZeD_UI;", 1, true) ~= nil
+        -- (Ache, Dec 11 2026: on the Mods list but not in the Steam Workshop list, a Workshop copy of ZeD is not found
+        -- by the server, which runs without it. A copy from a folder needs no number.)
+        if on and MM.serverWorkshopMissing then
+            local have = {}
+            for w in s(st:getServerOptions():getOptionByName("WorkshopItems"):getValue()):gmatch("[^;%s]+") do have[w] = true end
+            if #MM.serverWorkshopMissing({ "ZeD_UI" }, have) > 0 then on = false end
+        end
     end)
     if not ok then
         if not ZeD.Compat.noteRefused("serverModsRead", err) then print("[ZeD] Host: the server's mods not read: " .. tostring(err)) end

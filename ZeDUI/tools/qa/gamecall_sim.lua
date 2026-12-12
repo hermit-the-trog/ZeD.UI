@@ -207,6 +207,11 @@ do
     h:editSettings()
     check("HOST before 42.23: at once", refused == 1 and #UI == 0)   -- (refused only by this sim's fake)
     -- the note when the server has no ZeD (Hermit, Dec 10 2026)
+    local wsList = {}
+    -- the real helper the note and the server settings' Save share (ZeD_MainMenuServer.lua)
+    local helper = sv2:match("(function MM%.serverWorkshopMissing.-\nend)")
+    assert(helper, "serverWorkshopMissing not in ZeD_MainMenuServer.lua")
+    assert(loadstring("local MM = ZeD.MainMenu" .. "\n" .. helper))()
     local disk, reads, refuse = { bare = "", other = "\\Foo;Bar", on = "Foo;ZeD_UI", on2 = "\\ZeD_UI;Foo", near = "ZeD_UI_More" }, 0, false
     local notes = {}
     ZeD.Compat.refuses = function(n) return notes[n] == true end
@@ -214,7 +219,9 @@ do
     serverFileExists = function(n) return disk[n:gsub("%.ini$", "")] ~= nil end
     ServerSettings = { new = function(n)
         return { loadFiles = function() reads = reads + 1; if refuse then error("ServerSettings.loadFiles is not available to mods (mod ZeD_UI)") end end,
-                 getServerOptions = function() return { getOptionByName = function() return { getValue = function() return disk[n] end } end } end } end }
+                 getServerOptions = function() return { getOptionByName = function(_, o) return { getValue = function()
+                     if o == "WorkshopItems" then return wsList[n] or "" end
+                     return disk[n] end } end } end } end }
     getText = function() return "Manage settings..." end
     ZeD.MainMenu.ui.plain = function(t) return t end
     ZeD.tr = function(k, a1) return k .. ":" .. tostring(a1) end
@@ -224,6 +231,39 @@ do
     check("NOTE a server never started", noteOn("servertest") == NOTE)
     check("NOTE a server with other mods", noteOn("other") == NOTE and noteOn("near") == NOTE)
     check("NOTE none when ZeD is in its mods", noteOn("on") == nil and noteOn("on2") == nil)
+    -- (Ache, Dec 11 2026: ZeD on the Mods list, the Steam Workshop list empty, and the server ran without it)
+    local keepInfo = getModInfoByID
+    getModInfoByID = function(id) if id == "ZeD_UI" then return { getWorkshopID = function() return "3848838351" end } end end
+    disk.wsoff, disk.wson, wsList.wson = "ZeD_UI", "ZeD_UI;Foo", "111;3848838351"
+    check("NOTE a Workshop ZeD on the Mods list but not the Workshop list: ZeD is off there", noteOn("wsoff") == NOTE, noteOn("wsoff"))
+    check("NOTE none when both lists have it", noteOn("wson") == nil, noteOn("wson"))
+    getModInfoByID = function(id) if id == "ZeD_UI" then return { getWorkshopID = function() return "" end } end end
+    disk.dev = "ZeD_UI"
+    check("NOTE a copy from a folder needs no number", noteOn("dev") == nil)
+    getModInfoByID = function(id)
+        local w = ({ ZeD_UI = "3848838351", Foo = "222", Bar = "222", Loose = "" })[id]
+        if w then return { getWorkshopID = function() return w end } end
+    end
+    local M = ZeD.MainMenu.serverWorkshopMissing
+    local got = M({ "\\ZeD_UI", "Foo", "Bar", "Loose", "Gone" }, { ["111"] = true })
+    check("SAVE the Workshop numbers the list lacks, once each, none for a folder mod or one not installed", table.concat(got, ";") == "3848838351;222", table.concat(got, ";"))
+    check("SAVE none when the list has them", #M({ "ZeD_UI", "Foo" }, { ["3848838351"] = true, ["222"] = true }) == 0)
+    -- the Save itself: the real fillWorkshop on the game's two panels
+    local fill = sv2:match("(function ZeD_MMServer:fillWorkshop.-\nend)")
+    assert(fill, "fillWorkshop not in ZeD_MainMenuServer.lua")
+    local keepSrv = ZeD_MMServer
+    ZeD_MMServer = {}
+    assert(loadstring("local MM = ZeD.MainMenu" .. "\n" .. fill))()
+    local added = {}
+    local wp = { listbox = { items = { { item = { workshopID = "111" } } } }, addItemToList = function(_, w) added[#added + 1] = w end }
+    local mp = { listbox = { items = { { item = { modID = "ZeD_UI" } }, { item = { modID = "Foo" } } } } }
+    local srv = { customPanel = function(_, t) return ({ ServerSettingsScreenWorkshopPanel = wp, ServerSettingsScreenModsPanel = mp })[t] end }
+    local n = ZeD_MMServer.fillWorkshop(srv)
+    check("SAVE the server's Workshop list gets ZeD's number and the other mods' before the game saves", n == 2 and table.concat(added, ";") == "3848838351;222", table.concat(added, ";"))
+    check("HOST Save fills the Workshop list first", sv2:find("pcall(self.fillWorkshop, self)", 1, true) ~= nil
+        and sv2:find("pcall(self.fillWorkshop, self)", 1, true) < sv2:find("byGame(pe, pe.onButtonSave)", 1, true))
+    ZeD_MMServer, getModInfoByID = keepSrv, keepInfo
+    noteOn("on2")   -- (back on the server the checks below read again)
     local r0 = reads
     for _ = 1, 50 do h:zedOffNote() end
     check("NOTE not read every frame", reads == r0, reads - r0)
