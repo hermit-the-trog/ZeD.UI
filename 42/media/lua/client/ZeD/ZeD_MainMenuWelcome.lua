@@ -232,9 +232,15 @@ function ZeD_MMWelcome:prerender()
     local f2h, f3h = MM.fontH(T.fontF2), MM.fontH(T.fontF3)
     local rowH = math.max(T.buttonH, f2h) + T.px(8)
     -- (KISS #53: the Style tip sits under the Style row, wrapped to the choices' column; its lines add to the height)
+    -- (QA, Dec 11 2026: it was wrapped to the whole left side but drawn from the choices' column, so it ran under the
+    -- preview, cut. It wraps to the choices' column; a run with no spaces (Chinese, Japanese) breaks between letters.)
     local tipPad = T.px(U.STACK_PAD)
     local tipPrevW = math.floor((w - tipPad * 2) * 0.34)
-    local tipLines = ZeD.Atoms.wrapText(tr("UI_ZeD_Settings_LookStyleTip"), T.fontF3, w - tipPad * 2 - tipPrevW - T.px(16))
+    local labelW = T.px(120)   -- the labels' column; the choices and the tip start after it
+    local tipW = w - tipPad * 2 - tipPrevW - T.px(16) - labelW
+    local tipText = tr("UI_ZeD_Settings_LookStyleTip")
+    local tipLines = ZeD.Balloon and ZeD.Balloon.wrap and ZeD.Balloon.wrap(tipText, "F3", tipW)
+                     or ZeD.Atoms.wrapText(tipText, T.fontF3, tipW)
     local tipH = #tipLines * f3h + T.px(6)
     local fit = T.titleBarH + T.px(U.STACK_PAD) * 2 + f2h + T.px(10) + (f2h + f3h + T.px(16)) + T.px(14)
                 + (#WL.ROWS + 1) * rowH + tipH + MM.bandH() + self:footerHeight()
@@ -282,7 +288,6 @@ function ZeD_MMWelcome:prerender()
     local live = self.way == 1
     local prevW = math.floor((w - pad * 2) * 0.34)
     local leftW = w - pad * 2 - prevW - T.px(16)
-    local labelW = T.px(120)
     local rh = math.max(T.buttonH, MM.fontH(f2)) + T.px(8)
     for r, row in ipairs(WL.ROWS) do
         local ry = cy + (r - 1) * rh + ((r > 1) and tipH or 0)   -- (rows below Style drop by the tip's height, KISS #53)
