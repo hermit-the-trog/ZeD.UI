@@ -172,5 +172,18 @@ check("KEEP: a row's own picture that is not the bug stays", d.iconTexture == cr
 d = make(opt("Medical Check", { iconTexture = tex("Item_Plumpabug_Left") }))
 check("KEEP: ZeD's map wins over the game's picture", d.pxIcon == "stethoscope", d.pxIcon)
 
+print("-- PERSON")
+-- (QA Dec 11 2026: the game's DBG rows carry the player as their target, and the player's sprite is "Male": the sign
+-- Hermit saw. A person or an animal never lends its sprite to a row)
+getTexture = function(n) return tex(n) end
+instanceof = function(o, cls) return type(o) == "table" and ((o._iso == true and cls == "IsoObject") or (o._char == true and cls == "IsoGameCharacter")) end
+local function spr(n) return function() return { getName = function() return n end } end end
+local me = { _iso = true, _char = true, getSprite = spr("Male") }
+d = make(opt("DBG: ISVehicleMechanics.cheat=true", { target = me }))
+check("PERSON: a row aimed at the player draws no Male sign", d.iconTexture == nil, d.iconTexture and d.iconTexture.getName and d.iconTexture:getName())
+local crate2 = { _iso = true, getSprite = spr("location_shop_generic_01_1") }
+d = make(opt("Some mod row", { target = crate2 }))
+check("PERSON: a row aimed at a thing still draws the thing", d.iconTexture ~= nil and d.iconTrim == true)
+
 print("ctx_icons_313_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end
