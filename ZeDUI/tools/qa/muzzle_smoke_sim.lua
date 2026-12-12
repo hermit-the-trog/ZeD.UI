@@ -82,8 +82,58 @@ ok(said == 1, "an error is said once", said)
 -- ZeD's Options window knows the row
 local src = slurp(ROOT .. "ZeD_MainMenuOptions.lua")
 ok(src:find('r.kind == "custom" then return r.h and r.h()', 1, true) ~= nil, "rowHeight asks the row")
-ok(src:find('pcall(r.draw, self, cx, ry, cw, rh, clip)', 1, true) ~= nil, "drawControl draws it in pcall")
+ok(src:find('pcall(r.draw, win, x, y, w, h, clip)', 1, true) ~= nil, "drawControl draws it in pcall")
 ok(src:find('elseif r.kind == "custom" then if r.activate then r.activate() end', 1, true) ~= nil, "A on the row runs it")
+
+-- a custom row's stencils can't hide the rest of the page (QA, Dec 11: with the preview on its page the help band and
+-- the foot buttons were gone). The game counts stencil levels: the list sets one, and every set a row leaves standing,
+-- or a set the window itself made after the row, keeps the level up, so all drawn after fails the test.
+do
+    local body = src:match("\nlocal function drawCustomRow%(.-\nend\n")
+    ok(body ~= nil, "drawControl draws a custom row through drawCustomRow")
+    local draw = body and assert(loadstring((body:gsub("\nlocal function drawCustomRow%(", "\nreturn function(", 1))))()
+    local level, repainted = 0, {}
+    local W = {}
+    W.__index = W
+    function W:setStencilRect() level = level + 1 end
+    function W:clearStencilRect() level = level - 1 end
+    function W:repaintStencilRect(x, y, w, h) repainted[#repainted + 1] = { x, y, w, h } end
+    function W:drawRect() end
+    function W:drawTextureScaled() end
+    local page = setmetatable({}, W)
+    local function row(fn) return { draw = fn } end
+    if draw then
+        -- the list's own stencil
+        page:setStencilRect()
+        -- 1 the preview, playing: sets its clip and leaves it
+        MM = fresh({ "ZeD_UI", "MuzzleSmoke" }, theMod)
+        local pr = MM.optionRows({})[3]
+        pr.activate()
+        local okd, bx, _, bw = draw(page, pr, 100, 50, 600, 160, clip)
+        ok(okd and bx == 100 and bw == 330, "the preview's box comes back")
+        ok(level == 1, "the preview's clip is cleared: back at the list's level", level)
+        ok(#repainted == 1 and repainted[1][1] == 101 and repainted[1][3] == 328, "and its rect repainted at that level")
+        ok(rawget(page, "setStencilRect") == nil and rawget(page, "clearStencilRect") == nil, "the window's own functions are back")
+        -- 2 a row that sets two and errors
+        repainted = {}
+        okd = draw(page, row(function(w) w:setStencilRect(0, 0, 10, 10); w:setStencilRect(0, 0, 5, 5); error("boom") end), 0, 0, 100, 40, clip)
+        ok(okd == false and level == 1, "an error after two sets: both cleared", level)
+        -- 3 a row that clears more than it set: the list's stays
+        okd = draw(page, row(function(w) w:setStencilRect(0, 0, 10, 10); w:clearStencilRect(); w:clearStencilRect(); w:clearStencilRect() end), 0, 0, 100, 40, clip)
+        ok(okd and level == 1, "clears beyond its own: the list's stencil stays", level)
+        -- 4 a rect outside the row and the list's band is cut to them
+        repainted = {}
+        draw(page, row(function(w) w:setStencilRect(-50, -50, 400, 2000) end), 10, 20, 100, 40, { y = 0, h = 500 })
+        local q = repainted[1]
+        ok(q and q[1] == 10 and q[2] == 0 and q[3] == 100 and q[4] == 500, "the repaint stays in the row and the band", q and table.concat(q, " "))
+        -- 5 a row with no stencil: nothing set, nothing cleared
+        repainted = {}
+        draw(page, row(function() return 1, 2, 3, 4 end), 0, 0, 100, 40, clip)
+        ok(level == 1 and #repainted == 0, "a plain row: the stencil untouched")
+        page:clearStencilRect()
+        ok(level == 0, "the list's clear brings the page back to the bottom: the help band and the foot draw")
+    end
+end
 
 print = realPrint
 print(string.format("muzzle_smoke_sim: %d checks, %d failed", checks, failed))

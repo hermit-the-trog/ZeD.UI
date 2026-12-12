@@ -1489,6 +1489,32 @@ function ZeD_MMOptions:drawFocusSample(x0, y, x1, h)
     if not ok then ZeD.logOnce("ZeD.Focus.drawSample", err) end
 end
 
+-- A mod's custom row (kind "custom", below), drawn with its stencils counted: what it leaves set is cleared, and
+-- each rect it set is repainted at the list's level (cut to its row and the list's band), so it can't hide the rest.
+local function drawCustomRow(win, r, x, y, w, h, clip)
+    local ownSet, ownClear = rawget(win, "setStencilRect"), rawget(win, "clearStencilRect")
+    local set, clear = win.setStencilRect, win.clearStencilRect
+    local open, rects = 0, {}
+    win.setStencilRect = function(s, sx, sy, sw, sh)
+        open = open + 1
+        rects[#rects + 1] = { sx, sy, sw, sh }
+        return set(s, sx, sy, sw, sh)
+    end
+    win.clearStencilRect = function(s) if open > 0 then open = open - 1; return clear(s) end end
+    local ok, bx, by, bw, bh = pcall(r.draw, win, x, y, w, h, clip)
+    win.setStencilRect, win.clearStencilRect = ownSet, ownClear
+    for _ = 1, open do clear(win) end
+    if win.repaintStencilRect then
+        local top, bot = clip and clip.y or y, clip and clip.y + clip.h or y + h
+        for _, q in ipairs(rects) do
+            local x0, y0 = math.max(q[1], x), math.max(q[2], top)
+            local x1, y1 = math.min(q[1] + q[3], x + w), math.min(q[2] + q[4], bot)
+            if x1 > x0 and y1 > y0 then win:repaintStencilRect(x0, y0, x1 - x0, y1 - y0) end
+        end
+    end
+    return ok, bx, by, bw, bh
+end
+
 --- One row's control, drawn at (cx, ry) in width cw; registers its hit boxes, cut to clip (the
 --- list's visible band). The Sandbox, Looks and Mods windows draw their rows' controls with it.
 function ZeD_MMOptions:drawControl(r, cx, ry, cw, rh, rowId, clip)
@@ -1668,10 +1694,10 @@ function ZeD_MMOptions:drawControl(r, cx, ry, cw, rh, rowId, clip)
     elseif r.kind == "custom" then
         -- (1.2, Dec 11 2026) a row a mod's support file draws itself (ModSupport/MuzzleSmoke.lua's preview):
         -- r.draw(win, x, y, w, h, clip) -> the rect a click (or A, activateRow) runs r.activate on. It may set its own
-        -- stencil (they don't nest): the list's is put back after it.
-        local ok, bx, by, bw, bh = pcall(r.draw, self, cx, ry, cw, rh, clip)
-        local L = self._list
-        if L then self:setStencilRect(L.x + T.px(1), L.y, L.w - T.px(2), L.h) end
+        -- stencil inside the list's. The game counts stencil levels: one set but not cleared (by the row, or an error
+        -- in it) leaves the level up and hides all drawn after (the help band, the foot). So each set is counted and
+        -- cleared here, never the list's own, and its rect repainted at the list's level.
+        local ok, bx, by, bw, bh = drawCustomRow(self, r, cx, ry, cw, rh, clip)
         if ok and bx and r.activate then hit(rowId .. ":custom", bx, by, bw, bh, r.activate) end
     elseif r.kind == "special" then
         local text = ZeD.tr("UI_ZeD_Options_OpenController")

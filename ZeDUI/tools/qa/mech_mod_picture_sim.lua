@@ -24,9 +24,12 @@ local function fresh()
     require = function() end
     Events = { OnGameStart = { Add = function() end } }
     ZeD = { StepAside = { ownerOfFn = function(fn) return OWNER and fn == OWNER and { id = "TriumphBobberTest" } or nil end },
-            T = { px = function(v) return v end, textDim = { r = 0.5, g = 0.5, b = 0.5 }, fontF3 = "F3" },
-            Atoms = { statusColor = function(f) return { r = 1 - f, g = f, b = 0 } end },
-            TM = { MeasureStringX = function(_, _, s) return #s * 6 end } }
+            T = { px = function(v) return v end, textDim = { r = 0.5, g = 0.5, b = 0.5 }, fontF3 = "F3", text = { r = 0.9, g = 0.9, b = 0.9, a = 1 },
+                  surf2 = { r = 0.1, g = 0.1, b = 0.1, a = 0.9 }, positive = { r = 0, g = 1, b = 0 }, warning = { r = 1, g = 1, b = 0 }, danger = { r = 1, g = 0, b = 0 } },
+            Atoms = { drawStatusDot = function(p, x, y, c, d) p:drawRect(x, y, d, d, 1, c.r, c.g, c.b) end },
+            TM = { MeasureStringX = function(_, _, s) return #s * 6 end, getFontHeight = function() return 14 end } }
+    -- ZeD's condition colors, as Atoms.statusColor gives them
+    ZeD.Atoms.statusColor = function(f) local T = ZeD.T; return (f >= 0.8 and T.positive) or (f >= 0.4 and T.warning) or T.danger end
     -- the game's own renderCarOverlay, as it draws a CarList vehicle
     ISCarMechanicsOverlay = { CarList = { ["Base.CarNormal"] = { imgPrefix = "4door_", x = 10, y = 0 } }, PartList = {} }
     ISVehicleMechanics = {}
@@ -56,7 +59,7 @@ ok(#CALLS == 2 and CALLS[1].m == "drawTextureScaled", "its base and a part drawn
 local a = CALLS[1].args
 ok(math.abs(a[2] - (100 + math.floor((300 - 203) / 2) + 7)) < 1 and math.abs(a[4] - 263 * 0.7) < 0.01, "moved and scaled into ZeD's box", a[2])
 ok(a[6] == 0.7 and a[7] == 0.5, "the untinted base in ZeD's dim")
-ok(CALLS[2].args[6] == 0.85 and math.abs(CALLS[2].args[7] - 0.6) < 1e-9, "a part in ZeD's condition color, its blink held steady", CALLS[2].args[6])
+ok(CALLS[2].args[6] == 0.85 and CALLS[2].args[7] == 1 and CALLS[2].args[9] == 0, "a part in ZeD's condition color, its blink held steady", CALLS[2].args[6])
 
 -- a car with no picture of any kind: the empty space as before, and asked no more
 CALLS = {}
@@ -84,6 +87,69 @@ ok(h and #CALLS == 1 and CALLS[1].m == "drawRectBorder", "a narrow box: no words
 CALLS = {}
 ok(MP.draw(panel, 0, 0, 300, 258, car("Other.Thing"), chr) == nil, "the mod's wrapper, another vehicle that draws nothing: nothing")
 ok(MP.draw(panel, 0, 0, 300, 258, car("Other.Thing"), chr) == nil and #CALLS == 0, "... and not asked again")
+
+-- QA, Dec 11: the Bobber's percentages were dim green on its dark gray boxes. Its boxes as it draws them, under every
+-- theme, accent and status set of ZeD's (Tokens.lua): the words in ZeD's body text on ZeD's raised surface, 4.5 : 1
+-- over a dark and a bright world behind the window; the condition a status pixel before them
+do
+    UIFont = setmetatable({}, { __index = function(_, k) return k end })
+    local keep = ZeD
+    ZeD = {}
+    dofile("42/media/lua/shared/ZeD/Tokens.lua")
+    local Tok = ZeD
+    ZeD = keep
+    local function lin(v) return (v <= 0.03928) and (v / 12.92) or (((v + 0.055) / 1.055) ^ 2.4) end
+    local function lum(c) return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b) end
+    local function over(top, under, a) return { r = top.r * a + under.r * (1 - a), g = top.g * a + under.g * (1 - a), b = top.b * a + under.b * (1 - a) } end
+    local function ratio(f, b) local x, y = lum(f), lum(b); if x < y then x, y = y, x end; return (x + 0.05) / (y + 0.05) end
+    local WORLDS = { { r = 0.05, g = 0.05, b = 0.06 }, { r = 0.55, g = 0.60, b = 0.45 } }
+    local function bobber(self)
+        for _, cond in ipairs({ 100, 50, 10 }) do
+            local rgb = self:getConditionRGB(cond)
+            self:drawRect(18, 90, 126, 96, 0.55, 0.05, 0.05, 0.05)
+            self:drawRectBorder(18, 90, 126, 96, 0.9, rgb.r, rgb.g, rgb.b)
+            self:drawTextCentre(cond .. "%", 18 + 126 * 0.68, 110, rgb.r, rgb.g, rgb.b, 1, "Small")
+        end
+    end
+    local accents = {}
+    for k in pairs(Tok.AccentColors) do accents[#accents + 1] = k end
+    local worst, worstAt, pixels, words = 99, "", 0, 0
+    for _, base in ipairs({ "dark", "light", "hicon" }) do
+        for _, ac in ipairs(accents) do
+            for _, st in ipairs({ "standard", "cb" }) do
+                MP = fresh()
+                local T = {}
+                local cur = ZeD
+                ZeD = Tok
+                Tok.buildColors(T, base, ac, st)
+                ZeD = cur
+                T.px, T.fontF3 = function(v) return v end, "F3"
+                ZeD.T = T
+                ISVehicleMechanics.renderCarOverlay = bobber
+                OWNER = bobber
+                MP.draw(panel, 0, 0, 300, 258, car("Base.TriumphBobber"), chr)
+                local s1, backing = T.surf1, nil
+                for _, c in ipairs(CALLS) do
+                    local a = c.args
+                    if c.m == "drawRect" and a[3] > 20 then backing = c
+                    elseif c.m == "drawRect" then pixels = pixels + 1
+                    elseif c.m == "drawText" and backing then
+                        words = words + 1
+                        local b = backing.args
+                        for _, w in ipairs(WORLDS) do
+                            local bg = over({ r = b[6], g = b[7], b = b[8] }, over(s1, w, base == "dark" and (s1.a or 1) or 1), b[5])
+                            local fg = over({ r = a[4], g = a[5], b = a[6] }, bg, a[7] or 1)
+                            local r = ratio(fg, bg)
+                            if r < worst then worst, worstAt = r, base .. " " .. ac .. " " .. st end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    ok(words > 0 and worst >= 4.5, "the percentages read 4.5 : 1 in every theme", string.format("%.2f %s", worst, worstAt))
+    ok(pixels == words, "each with a status pixel in its condition color", pixels .. " " .. words)
+end
 
 -- errors: said once, left alone after three
 function ISVehicleMechanics:renderCarOverlay() error("boom") end

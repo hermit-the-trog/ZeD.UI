@@ -98,13 +98,30 @@ local function install()
     end
 end
 
+-- A loot page left with no button at all (a seat he cannot reach the container of, a mod that took them all off):
+-- the game's own code reads the last button there and errors every frame (refreshBackpacks, update). The floor's
+-- button keeps one, emptied while he sits in a car.
+local function keepOne(page)
+    if page.onCharacter or #page.backpacks > 0 or not ISInventoryPage.GetFloorContainer then return end
+    local floor = ISInventoryPage.GetFloorContainer(page.player)
+    if not floor then return end
+    local p = getSpecificPlayer(page.player)
+    if p and p:getVehicle() then floor:removeItemsFromProcessItems(); floor:clear() end
+    local was = page._zedGame
+    page._zedGame = true
+    page:addContainerButton(floor, ContainerButtonIcons and ContainerButtonIcons.floor, getTextOrNull("IGUI_ContainerTitle_floor") or "", nil)
+    page._zedGame = was
+end
+
 -- Whose turn it is in a refresh of the game's buttons: the game's own (page._zedGame), or the mods', which add theirs
 -- in the game's OnRefreshInventoryWindowContainers event or after it. The game starts that event from Lua, so its
--- triggerEvent is stood in for while a refresh runs.
+-- triggerEvent is stood in for while a refresh runs. A mod that wraps this again (as BBG packs' does whenever the
+-- function is not its own) only adds a layer around it; a refresh already inside this one just runs.
 function PB.watchTurns()
     local refresh = ISInventoryPage.refreshBackpacks
     if not (refresh and triggerEvent) then return end
     ISInventoryPage.refreshBackpacks = function(self, ...)
+        if self._zedIn then return refresh(self, ...) end
         local real = triggerEvent
         triggerEvent = function(name, ...)
             if name ~= "OnRefreshInventoryWindowContainers" then return real(name, ...) end
@@ -112,12 +129,15 @@ function PB.watchTurns()
             page._zedGame = false
             real(name, ...)
             page._zedGame = stage ~= "end"
+            if stage == "buttonsAdded" then pcall(keepOne, page) end
         end
-        self._zedGame = true
+        self._zedGame, self._zedIn = true, true
         local p = getSpecificPlayer(self.player)
         self._zedAt, self._zedCar = p and p:getCurrentSquare(), p and p:getVehicle()
         local ok, err = pcall(refresh, self, ...)
         triggerEvent = real
+        self._zedIn = nil
+        pcall(keepOne, self)
         self._zedGame = false
         if not ok then error(err, 0) end
     end

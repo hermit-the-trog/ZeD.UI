@@ -98,7 +98,7 @@ local recs = {
     mod("Town", "Raven Town", { maps = { "RavenTown" }, files = { "media/lua/client" } }),
     mod("MapCat", "Some Place", { category = "map" }),
     mod("Car", "Big Truck", { files = { "media/models_X/vehicles", "media/scripts" } }),
-    mod("Coat", "Long Coats", { files = { "media/clothing", "media/lua/client" } }),
+    mod("Coat", "Long Coats", { files = { "media/clothing", "media/lua/client", "media/textures/Clothes" } }),
     mod("Play", "Better Sorting", { files = { "media/lua/server" } }),
     mod("Pics", "Retexture", { files = { "media/textures" } }),
     mod("Lang", "Polish words", { files = { "media/lua/shared/Translate" } }),
@@ -111,6 +111,21 @@ local want = { Lib = "framework", Api = "framework", Town = "map", MapCat = "map
 for _, d in ipairs(recs) do
     local k = K.read(d, M)
     check("KIND: " .. d.modId .. " is " .. want[d.modId], k == want[d.modId], k)
+end
+-- (QA, Dec 11: ZeD-GUI went under Clothing for its watch) what a mod's files or name say past its kind
+local more = {
+    { mod("Gui", "ZeD-GUI", { files = { "media/clothing", "media/lua/client", "media/textures", "media/scripts" } }), "gameplay",
+      "an interface mod with a wearable in the game's look is not clothing" },
+    { mod("Traits", "More Traits", { files = { "media/clothing", "media/lua/client" } }), "gameplay", "nor a traits mod with a few" },
+    { mod("Pack", "Military Pack", { files = { "media/clothing", "media/lua/client", "media/textures/Clothes" } }), "clothing",
+      "a clothing pack with code and its own pictures is" },
+    { mod("Hats", "Hats", { files = { "media/clothing", "media/lua/server", "media/scripts" } }), "clothing", "and one with no code on his side" },
+    { mod("Armor", "Armor", { files = { "media/clothing", "media/lua/client", "media/models_X" } }), "clothing", "or with its own models" },
+    { mod("Lib2", "Riverside Library", { maps = { "RiversideLibrary" } }), "map", "a map named Library is a map" },
+}
+for _, c in ipairs(more) do
+    local k = K.read(c[1], M)
+    check("KIND: " .. c[3], k == c[2], k)
 end
 local _, need = K.read(LIB, M)
 check("KIND: a framework says how many need it", need == 2, need)
@@ -174,7 +189,7 @@ local parts = { "local MM, MS, K = ...\n", "local function model() return MM._mo
 local pieces = {
     { src, "local SORT_KEYS", true }, { src, "local ROWS_MS", true }, { src, "function ZeD_MMMods:sortMode(" },
     { src, "function ZeD_MMMods:nextSort(" }, { src, "local function updatedOf(" }, { src, "function ZeD_MMMods:kindsOn(" },
-    { src, "function ZeD_MMMods:rows(" }, { src, "function ZeD_MMMods:rowNote(" },
+    { src, "function ZeD_MMMods:rows(" }, { src, "function ZeD_MMMods:rowNote(" }, { src, "function ZeD_MMMods:sortButton(" },
     { fsrc, "local ROW_H, HEAD_H", true }, { fsrc, "function ZeD_MMMods:kindView(" },
 }
 local okCut = true
@@ -235,6 +250,30 @@ if okCut and ZeD_MMMods.rows then
     check("SCREEN: or that it is not from the Workshop", w:rowNote(NEW2) == "UI_ZeD_Mods_NotWorkshop", w:rowNote(NEW2))
     w:nextSort()
     check("SCREEN: and round to A to Z", w:sortMode() == "name" and ids(w:rows()) == ids(recs))
+    -- the button's words: "Sort: " on all four or on none (QA, Dec 11: the two long ones lost it, A to Z and Kind
+    -- kept it). Room for "Sort: Kind" but not "Sort: Newest added", then room for all
+    local words = { ["UI_ZeD_Mods_SortName"] = "A to Z", ["UI_ZeD_Mods_SortKind"] = "Kind", ["UI_ZeD_Mods_SortAdded"] = "Newest added", ["UI_ZeD_Mods_SortUpdated"] = "Last updated" }
+    local keepTr = ZeD.tr
+    ZeD.tr = function(k, a) if k == "UI_ZeD_Mods_Sort" then return "Sort: " .. a end return words[k] or k end
+    ZeD.Molecules = { buttonW = function(t) return #t * 10 + 20 end }
+    ZeD.T.fontF2, ZeD.T.buttonH = "F2", 22
+    MMs.textW = function(_, t) return #t * 10 end
+    local function texts(w0)
+        local out, prefixed = {}, 0
+        for _, mode in ipairs({ "name", "kind", "added", "updated" }) do
+            w.sort, w._specs = mode, {}
+            w:sortButton(0, 0, w0, 30)
+            out[#out + 1] = w._sortSpec.text
+            if w._sortSpec.text:sub(1, 6) == "Sort: " then prefixed = prefixed + 1 end
+        end
+        return prefixed, table.concat(out, ", ")
+    end
+    local room = 16 + (#"UI_ZeD_Options_Find" * 10 + 16 + 140)
+    local n, t = texts(room + #"Sort: Kind" * 10 + 20 + 30)
+    check("SCREEN: short of room, the sort alone on all four", n == 0, t)
+    n, t = texts(room + #"Sort: Newest added" * 10 + 20 + 30)
+    check("SCREEN: with room for the longest, Sort: on all four", n == 4, t)
+    ZeD.tr = keepTr
     w.sort = "kind"
     isSimple = true
     check("SCREEN: the Simple view stays A to Z", w:sortMode() == "name" and w:kindsOn() == false and ids(w:rows()) == ids(recs))

@@ -4,10 +4,11 @@
 -- a data module the Mods screen reads, with no UI of its own. Client.
 --
 -- KIND, read from the mod itself, nothing guessed past its files:
---   framework   another installed mod needs it (mod.info require=), or its name says so
+--   framework   another installed mod needs it (mod.info require=), or its name says so (not a map's)
 --   map         a map folder (getMapFoldersForMod) or category=map
 --   vehicle     category=vehicle or vehicle models (media/models_X/vehicles)
---   clothing    clothing (media/clothing)
+--   clothing    clothing (media/clothing) with its own pictures or models, or with no code on the
+--               player's side (a code mod's few wearables in the game's look, ZeD's watch, are not)
 --   gameplay    code or scripts (media/lua, media/scripts) or category=features
 --   textures    pictures or models and no code (media/textures, texture packs, models)
 --   translation only translations (media/lua/shared/Translate)
@@ -80,12 +81,13 @@ end
 function K.read(d, m)
     local id, info = d.modId, d.modInfo
     local need = neededCount(m, id)
-    if need > 0 or nameSaysFramework(d.name) then return "framework", need end
+    if need > 0 then return "framework", need end
     local cat = tostring(d.category or "")
     if cat == "map" then return "map", need end
     local maps = nil
     pcall(function() maps = getMapFoldersForMod(id) end)
     if jsize(maps) > 0 then return "map", need end
+    if nameSaysFramework(d.name) then return "framework", need end   -- (after the maps: a town's Library is a place)
     local dirs = dirsOf(info)
     local function has(rel)
         for _, dir in ipairs(dirs) do
@@ -95,7 +97,9 @@ function K.read(d, m)
         return false
     end
     if cat == "vehicle" or has("media/models_X/vehicles") then return "vehicle", need end
-    if has("media/clothing") then return "clothing", need end
+    if has("media/clothing") and (has("media/textures/Clothes") or has("media/models_X") or not has("media/lua/client")) then
+        return "clothing", need
+    end
     if cat == "features" or has("media/lua/client") or has("media/lua/server") or has("media/scripts") then return "gameplay", need end
     local packs = 0
     pcall(function() packs = jsize(info:getPacks()) end)
