@@ -32,8 +32,10 @@ NEARBY KEY (Hermit's choice 1, e42faf165).
   Dec 5 every stable build also goes to Unstable under the same number, so Unstable is never behind stable (Hermit:
   "I want to keep unstable either the same or ahead"). 1.0.25 broke that pattern: it went to stable only, and Hermit
   says he will hide the Unstable item himself (Dec 9).
-- ZeD-GUI: Loadouts 1.0.0: item 3848812318. Its own folder, `Zomboid/mods/ZeD-Loadouts`; public repository
-  https://github.com/hermit-the-trog/ZeD-Loadouts, branch master, tag v1.0.0.
+- ZeD-GUI: Loadouts 1.0.1: item 3848812318, public, sent by Build Dec 11 at 19:54 on Hermit's own go (tag v1.0.1 on
+  f2b2f1e): the red ZeD disk with a list mark as its icon (was the gray clipboard), the page with Hermit's Dec 8 reviewed
+  text, Build 42.23 RC at Yes and the More add-ons row with Casualties. Its own folder, `Zomboid/mods/ZeD-Loadouts`;
+  public repository https://github.com/hermit-the-trog/ZeD-Loadouts, branch master.
 - ZeD-GUI: Multi-Slot 1.0.0: item 3841153250, [BETA] dropped. Public repository
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0. New gallery Dec 8 about 12:10 on
   Hermit's "Yep, put them up.": seven pictures lead (01_drag.gif to 05_bag.gif, 06_full_screen.jpg, 07_setup.jpg,
@@ -271,6 +273,9 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   yes, Dec 11: the gallery only, not the description).
 - Split view (107) waits as a later add-on.
 - Stable is 1.1.2; Unstable stays at 1.0.24, hidden.
+- On main for the next 1.1.x, not sent: punch 315 (new server settings survive the reload Choose Mods makes; 7419c7260,
+  QA passed it by hand) and mod.info and README with only the page's look line, "The look borrows from Macintosh
+  System 6 and 7, DOS and the Texas Instruments TI-99/4A.", the brand disclaimer gone (74b887ca9, Hermit Dec 11).
 
 Dec 8 notes, kept for the record:
 - New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the
