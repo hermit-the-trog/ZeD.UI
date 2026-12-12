@@ -70,7 +70,9 @@ do
     local safeAsks = 0
     ZeD = { Safe = { on = function() safeAsks = safeAsks + 1; return true end } }
     local f = LUA .. "Overrides/ContextMenu.lua"
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     assert(loadfile(f))()
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     assert(loadfile(f))()             -- a reload
     local function one(name, fn)
         safeAsks, calls = 0, {}
@@ -116,6 +118,7 @@ end
 section("the desk Mail: a letter the store refuses")
 do
     require = realRequire
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local D = dofile(ROOT .. "ZeDUI/tools/qa/desk_stub.lua")
     D.boot(ROOT, true)
     local MM, MS = ZeD.MainMenu, ZeD.MailStore
@@ -158,6 +161,7 @@ do
     Keyboard = { KEY_F6 = 64 }
     isDebugEnabled = function() return dbg end
     getSpecificPlayer = function() asked = asked + 1; return nil end
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     assert(loadfile(LUA .. "TestInventory.lua"))()
     check("F6 is bound", handler ~= nil)
     if handler then
@@ -179,6 +183,7 @@ do
     function ZeD_Window:derive(name) local c = { Type = name }; c.__index = c; return setmetatable(c, { __index = self }) end
     local keepJoypad = Joypad
     Joypad = { AButton = 1, BButton = 2 }
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     assert(loadfile(LUA .. "ZeD_ControllerMap.lua"))()
     local shut = 0
     local w = setmetatable({ playerNum = 0 }, { __index = ZeD_ControllerMap })

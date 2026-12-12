@@ -346,6 +346,7 @@ local function zedStubs()
     package.loaded["XpSystem/ISUI/ISCharacterInfoWindow"] = true
     package.loaded["ZeD/SafeMode"] = true
     ZeD = { _sim = true }
+    ZeD.Compat = { fileReader = function(n) return getFileReader(n, false) end, fileWriter = function(n, a) return getFileWriter(n, true, a and true or false) end }   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     ZeD.windowsFor = function(pn) return pn == nil or pn == 0 end   -- (Atoms.lua: split-screen, the first player's windows)
     local en = readFile(ROOT .. "42/media/lua/shared/Translate/EN/UI.json")
     ZeD.tr = function(key, ...)

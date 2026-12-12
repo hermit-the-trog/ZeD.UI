@@ -380,6 +380,7 @@ local function boot(source, mods)
     assert(f, err)
     f()
     for _, name in ipairs(SUPPORT) do
+        ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
         local g, e2 = loadfile(CLIENT .. "ZeD/ModSupport/" .. name .. ".lua")
         assert(g, e2)
         g()
@@ -1077,6 +1078,7 @@ check("BIT without ZeD's file the first menu's style goes back to the file (the 
 -- with it
 newEnv(); env.mods.BetterItemTransfer = true; installGlobals(); installZeD()
 style = stubModOptions()
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(CLIENT .. "ZeD/ModSupport/BetterItemTransfer.lua"))()
 fire("OnGameStart")
 check("BIT primed at game start", ZeD.ModSupport.BetterItemTransfer.primed == true and PZAPI.ModOptions.loads == 1 and PZAPI.ModOptions.saves == 1)
@@ -1086,6 +1088,7 @@ check("BIT the style set in game holds on the first menu", style.value == 2)
 -- a value changed before the read is written first, so the read gives it back
 newEnv(); env.mods.BetterItemTransfer = true; installGlobals(); installZeD()
 style = stubModOptions()
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(CLIENT .. "ZeD/ModSupport/BetterItemTransfer.lua"))()
 style.value = 2
 fire("OnGameStart")
@@ -1094,12 +1097,14 @@ check("BIT a value not yet written survives the read", style.value == 2)
 newEnv(); env.mods.BetterItemTransfer = true; installGlobals(); installZeD()
 style = stubModOptions()
 PZAPI.ModOptions.save = function() error("disk") end
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(CLIENT .. "ZeD/ModSupport/BetterItemTransfer.lua"))()
 fire("OnGameStart")
 check("BIT a failed save: no read made", PZAPI.ModOptions.loads == 0 and ZeD.ModSupport.BetterItemTransfer.primed == false)
 -- the mod's file missing: nothing
 newEnv(); env.mods.BetterItemTransfer = true; installGlobals(); installZeD()
 stubModOptions(); BetterItemTransferOptions = nil
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(CLIENT .. "ZeD/ModSupport/BetterItemTransfer.lua"))()
 local okB = pcall(fire, "OnGameStart")
 check("BIT the mod's options table missing: nothing breaks", okB and ZeD.ModSupport.BetterItemTransfer.primed == false)
@@ -1168,6 +1173,7 @@ section("METER: the belt's one bar, the inventory's rule (punch list 152)")
 -- the accent, what wears its condition (the status five), anything else none
 do
     boot(NEW)
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     assert(loadfile(CLIENT .. "ZeD/ItemMeter.lua"))()
     local B = ZeD.Belt
     local function fluid(amt, cap) return { getCapacity = function() return cap end, getAmount = function() return amt end,

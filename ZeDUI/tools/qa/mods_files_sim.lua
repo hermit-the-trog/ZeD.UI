@@ -138,6 +138,7 @@ mod("ZeD_UI", {})
 local ON = { "BanditsWeekOne", "Other", "ZeD_UI", "ZeD_Picks" }
 boot(ON)
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local function load(rel) assert(loadfile(ROOT .. "42/media/lua/client/ZeD/" .. rel))() end
 load("ZeD_VanillaLua.lua")
 load("ZeD_ModPicks.lua")

@@ -129,6 +129,7 @@ ZeD.Input = { Focus = { cuesVisible = function() return false end } }
 
 local realRequire = require
 require = function() end
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(SRC .. "RadioTab.lua")
 require = realRequire
 
@@ -328,7 +329,9 @@ ZeD.CraftingCore = {}
 -- (Nov 23 2026, the 1.0 plug-in points) a fifth page is an add-on's (ZeD-GUI: Loadouts' page left ZeD with it): ZeD's
 -- add-on API, then a test page registered as an add-on does (ZeD.JournalTab.addPage, shown while its switch is on)
 local testPageOn = true
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(SRC .. "ZeD_AddonAPI.lua")
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(SRC .. "JournalTab.lua")
 ZeD.JournalTab.addPage("testpage", { key = "UI_Test_PageTab", order = 10, visible = function() return testPageOn end,
     listOpen = function() return false end, shutList = function() end, placeSearch = function() end, render = function() end })

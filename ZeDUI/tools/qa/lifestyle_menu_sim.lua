@@ -37,6 +37,7 @@ local MODS = {}
 getActivatedMods = function()
     return { size = function() return #MODS end, get = function(_, i) return MODS[i + 1] end }
 end
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(supp)
 check("with the mod off the file does nothing", not ZeD.ModSupport)
 
@@ -139,6 +140,7 @@ function m.bubble_disco:onclick() self.gravityActive = true; self.vx = 0; self.v
 MainScreen = { instance = m }
 
 MODS = { "\\LifestyleHobbies" }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(supp)
 local LM = ZeD.ModSupport and ZeD.ModSupport.LifestyleMenu
 check("with the mod on the file loads", LM ~= nil)
@@ -159,6 +161,7 @@ check("the left column: Lifestyle after In Memoriam", last.id == "lifestyle" and
 check("the left column: its name", last.labelFn() == "Lifestyle")
 check("the ZeD menu: its name", defaults[last.menu] == "Lifestyle")
 check("the view is registered", VIEWS.lifestyle and VIEWS.lifestyle.field == "lifestyleWin")
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(supp)
 local n = 0
 for _, a in ipairs(MM.leftApps) do if a.id == "lifestyle" then n = n + 1 end end

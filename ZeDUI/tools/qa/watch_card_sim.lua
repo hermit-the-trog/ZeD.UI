@@ -75,6 +75,7 @@ ZeD.PhysPx = { texdir = "", plates = {
     classic_black = { w = 150, h = 176, hits = { { id = "crown", x = 140, y = 80, w = 10, h = 16 } } },
 } }
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. DIR .. "ZeD_Watch.lua")
 local W = ZeD.Watch
 check("the file loads with W.drawCard and W.cardPress", type(W.drawCard) == "function" and type(W.cardPress) == "function")

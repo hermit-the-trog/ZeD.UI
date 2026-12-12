@@ -199,6 +199,7 @@ check("and they load", chunk ~= nil, err)
 if chunk then chunk() end
 
 -- ZeD_Chat.lua itself
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local ok, e = pcall(dofile, CLIENT .. "ZeD_Chat.lua")
 check("ZeD_Chat.lua loads on the stubs", ok, e)
 require = realRequire

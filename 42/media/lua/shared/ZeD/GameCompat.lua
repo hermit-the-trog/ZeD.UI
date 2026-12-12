@@ -124,6 +124,42 @@ function C.perModStorage()
     return getModStorage ~= nil
 end
 
+-- ZeD's own files (punch 314). 42.23 logs a notice for each getFileReader / getFileWriter a mod calls ("use
+-- getModStorage():writer(name) or appender(name) instead") and may refuse them later. Its ModStorage writes the
+-- same folder the old calls already go to there (Zomboid/mod_storage/<mod id>), and its reader falls back to the
+-- old file in Zomboid/Lua as theirs does, so settings carry over either way. Both answer the same writer (write,
+-- writeln, close: LuaFileWriter) and reader (readLine, close: BufferedReader). 42.22 has no getModStorage: the old
+-- calls. The storage is the calling mod's (the game reads it off the Lua stack), kept once found.
+local _ms = nil
+local function modStorage()
+    if _ms then return _ms end
+    if getModStorage == nil then return nil end
+    local ok, ms = pcall(getModStorage)
+    if ok and ms then _ms = ms end
+    return _ms
+end
+
+--- A reader for one of ZeD's files (nil when there is none), from the mod's storage where the game has one.
+function C.fileReader(name)
+    local ms = modStorage()
+    if ms then
+        local ok, r = pcall(function() return ms:reader(name) end)
+        if ok then return r end
+    end
+    return getFileReader(name, false)
+end
+
+--- A writer for one of ZeD's files, emptied first (append: added to the end), in the mod's storage where the
+--- game has one.
+function C.fileWriter(name, append)
+    local ms = modStorage()
+    if ms then
+        local ok, w = pcall(function() if append then return ms:appender(name) end return ms:writer(name) end)
+        if ok and w then return w end
+    end
+    return getFileWriter(name, true, append and true or false)
+end
+
 --- A new SandboxOptions. 42.23 RC3 allows SandboxOptions.new to mods again (AllowModCallers). Earlier 42.23 refused it (its constructor loads the Apocalypse preset
 --- through loadGameFile, which disallowModCallers guards); there the game's own preset getter makes it
 --- (SandboxOptionsScreen:getSandboxPreset, which builds and loads a preset's options), Apocalypse's values in

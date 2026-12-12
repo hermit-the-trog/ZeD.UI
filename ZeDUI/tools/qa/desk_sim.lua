@@ -27,6 +27,7 @@ local function check(name, ok, detail)
 end
 local function section(s) print("-- " .. s) end
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local D = dofile(ROOT .. "ZeDUI/tools/qa/desk_stub.lua")
 local W, DISK = D.W, D.DISK
 local MAIL = io.open(ROOT .. "42/media/lua/client/ZeD/ZeD_MainMenuMail.lua", "r")

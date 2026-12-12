@@ -244,6 +244,7 @@ require = function(name)
     if base then
         local path = WO .. "shared/" .. base .. ".lua"
         if not readFile(path) then path = WO .. "client/" .. base .. ".lua" end
+        ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
         if readFile(path) then dofile(path) end
     end
 end
@@ -282,6 +283,7 @@ local function boot(source, woOn, withSupport)
     end
     HEALTH_SOURCE = source
     require "ZeD/HealthTab"
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     if withSupport then dofile(CLIENT .. "ZeD/ModSupport/WoundsOverhaul.lua") end
     for _, f in ipairs(Events.OnGameStart.fns) do pcall(f) end
 end

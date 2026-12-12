@@ -274,15 +274,20 @@ ZeD = {
 -- ---------------------------------------------------------------------------
 -- THE FILES: ZeD's, then the game's own respawn files, then ZeD's hook
 -- ---------------------------------------------------------------------------
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_GameCall.lua")   -- (Dec 9 2026: Next runs through it; before 42.23 at once)
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_MainMenu.lua")
 local MM = ZeD.MainMenu
 MM.ui = { placeOnTube = function(w) return w.width, w.height end, newEntry = function(p) return ISTextEntryBox:new("", 0, 0, 10, 10) end }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_MainMenuSpawn.lua")
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_MainMenuTraits.lua")
 -- Looks, for its name fields (its Options base is the main menu's Options window; only the band's fields here)
 ZeD_MMOptions = ZeD_MMWindow:derive("ZeD_MMOptions")
 function ZeD_MMOptions:createChildren() self.find = MM.ui.newEntry(self); self.field = MM.ui.newEntry(self) end
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ZeD_MainMenuLooks.lua")
 
 -- the windows on the desk: the real classes' Next and Back (what the respawn changed), on stand-in windows
@@ -329,6 +334,7 @@ end
 local function looksBack() MM.toVanilla(); looks():onOptionMouseDown({ internal = "BACK" }, 0, 0) end
 
 -- the game's files
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local function game(path) dofile(PZ .. "/" .. path) end
 game("client/OptionScreens/CoopCharacterCreation.lua")
 game("client/OptionScreens/CoopUserName.lua")
@@ -341,6 +347,7 @@ game("client/ISUI/ISPostDeathUI.lua")
 MainScreen = { instance = { inGame = true, isReallyVisible = function() return false end, isVisible = function() return false end,
     bottomPanel = UIBase:new(0, 0, 10, 10) } }
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/Overrides/Respawn.lua")
 local R = ZeD.Respawn
 check("the respawn hook loaded", R ~= nil and R.begin ~= nil and ZeD_MMRespawnDesk ~= nil)
@@ -398,6 +405,7 @@ check("the ZeD menu has only the About block", #zi == 1 and zi[1].about == true)
 -- the notepad file adds CletusWorks and the apps to the ZeD menu; the desk after a death has none of their views
 do
     ZeD.DeskNotes = ZeD.DeskNotes or { seq = 0 }
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local okN, errN = pcall(dofile, ROOT .. "42/media/lua/client/ZeD/ZeD_MainMenuNotes.lua")
     check("the notepad file loads", okN, errN)
     MM.leftApps = { { id = "mail", menu = "UI_ZeD_Desk_Mail", open = function() end } }
@@ -697,6 +705,7 @@ TIYL.Flow = {
     abandon = function() TIYL.PendingOriginId = nil end,
 }
 CORE.setSelectedMap = noop
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/client/ZeD/ModSupport/ThisIsYourLife.lua")
 MM.addView("tiyl", "tiylWin", function() return View:new("tiyl") end)   -- (a stand-in for the board; its Back and pick, ZeD.TIYL's, run below)
 TOWNS[#TOWNS + 1] = TIYL_REGION

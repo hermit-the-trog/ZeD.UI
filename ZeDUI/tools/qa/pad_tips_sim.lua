@@ -70,9 +70,11 @@ ZeD = { Input = {} }
 ZeD.Input.Detector = { getMode = function() return "gamepad" end }
 ZeD.Input.Action = { fromGamepadButton = function() return nil end }
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local okF, errF = pcall(dofile, Z .. "Input/FocusManager.lua")
 check("FocusManager.lua loads", okF, errF)
 local Focus = ZeD.Input.Focus
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local okA, errA = pcall(dofile, Z .. "Atoms.lua")
 check("Atoms.lua loads", okA, errA)
 local A = ZeD.Atoms

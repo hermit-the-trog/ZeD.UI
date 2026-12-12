@@ -87,7 +87,7 @@ local WHOLE = "-- whole"
 -- a file's lines (nil: no file, false: it did not read to its end)
 local function readAll(file)
     local r = nil
-    pcall(function() r = getFileReader(file, false) end)
+    pcall(function() r = ZeD.Compat.fileReader(file) end)
     if not r then return nil end
     local t = {}
     local ok = pcall(function()
@@ -101,7 +101,7 @@ end
 
 local function writeAll(file, text)
     local w = nil
-    pcall(function() w = getFileWriter(file, true, false) end)
+    pcall(function() w = ZeD.Compat.fileWriter(file) end)
     if not w then return false end
     local ok = pcall(function() w:write(text) end)
     pcall(function() w:close() end)

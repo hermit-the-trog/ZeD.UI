@@ -52,6 +52,7 @@ ZeD = {
 section("PROTECT: the layers add up, at most 100; a garment in a hand is not worn")
 -- ---------------------------------------------------------------------------
 do
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local okLoad, err = pcall(dofile, ROOT .. DIR .. "ProtectionTab.lua")
     check("ProtectionTab.lua loads", okLoad, err)
     local P = ZeD.ProtectionTab

@@ -629,6 +629,7 @@ ZeD_WorldWindow = {
 }
 
 runFile(ZL .. "client/ZeD/ObjectCards.lua", "ObjectCards.lua")
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ZL .. "client/ZeD/ZeD_Refresh.lua")   -- (the tabs' shared refresh clock, ZeD_Refresh.lua: punch 292)
 runFile(ZL .. "client/ZeD/HealthTab.lua", "HealthTab.lua")
 CARD = ZeD_ObjectCard:new(0, 0, 480, 900, 0)

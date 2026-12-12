@@ -544,7 +544,7 @@ end
 function MM.desktop()
     if MM._wall == nil then
         local l = nil
-        local r = getFileReader(WALL_FILE, false)
+        local r = ZeD.Compat.fileReader(WALL_FILE)
         if r then
             l = r:readLine()
             r:close()
@@ -558,7 +558,7 @@ end
 function MM.setDesktop(id)
     id = ZeD.Desktops.idOf(id)
     MM._wall = id
-    local wr = getFileWriter(WALL_FILE, true, false)
+    local wr = ZeD.Compat.fileWriter(WALL_FILE)
     if wr then wr:write(id .. "\n"); wr:close() end
     clickSound()
 end

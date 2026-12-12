@@ -41,6 +41,7 @@ end
 -- ---------------------------------------------------------------------------
 -- THE STUBS: the desk's (desk_stub.lua), and the game's color and textures
 -- ---------------------------------------------------------------------------
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local S = dofile(ROOT .. "ZeDUI/tools/qa/desk_stub.lua")
 local W, DISK = S.W, S.DISK
 local MM = ZeD.MainMenu
@@ -55,6 +56,7 @@ end
 core.getOptionDoVideoEffects = function() return G.effects end
 getCore = function() return core end
 -- (Nov 30 2026: the desktop asks ZeD.Compat.videoEffectsOn, which reads the option above on 42.22 and says yes on 42.23)
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "42/media/lua/shared/ZeD/GameCompat.lua")
 getTexture = function(path) return { path = path, smooth = true } end
 Texture = { getSharedTexture = function(path, flags) return { path = path, flags = flags } end }
@@ -67,6 +69,7 @@ for _, n in ipairs({ "drawRect", "drawTextureScaled", "setStencilRect", "clearSt
 
 -- ---------------------------------------------------------------------------
 section("the options")
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(CDIR .. "ZeD_MainMenuDesktops.lua")
 local D = ZeD.Desktops
 check("ZeD.Desktops is the module", type(D) == "table" and type(D.draw) == "function")
@@ -299,6 +302,7 @@ ZeD_MMWindow.drawText = function(self, s, x, y, r, g, b, a, f) texts[#texts + 1]
 ZeD_MMIcons = ZeD_MMIcons or ISPanel:derive("ZeD_MMIcons")
 local real = require
 require = function() end
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(CDIR .. "ZeD_MainMenuDesktopPick.lua")
 require = real
 check("MM.openDesktopPick is there", type(MM.openDesktopPick) == "function")

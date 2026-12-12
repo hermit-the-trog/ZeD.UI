@@ -182,6 +182,10 @@ ZeD.ModSettings = {
     end,
     reset = noop,
 }
+-- (punch 314) ZeD.Compat's file helpers over the stubs above; 42.22's files (no per-mod storage)
+ZeD.Compat = { fileReader = function(n) return getFileReader(n, false) end,
+               fileWriter = function(n, a) return getFileWriter(n, true, a and true or false) end,
+               perModStorage = function() return false end }
 
 local function load(rel) assert(loadfile(ZDIR .. rel))() end
 local function lines(n, fn) local t = {}; for i = 1, n do t[i] = fn(i) end; return t end

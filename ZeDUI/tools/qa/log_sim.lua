@@ -353,6 +353,7 @@ local function baseEnv()
 end
 local function runFile(env, rel)
     local f = assert(loadfile(ROOT .. rel))
+    do local e = env; local z = rawget(e, "ZeD"); if type(z) ~= "table" then z = {}; rawset(e, "ZeD", z) end; local c = rawget(z, "Compat"); if c == nil then c = {}; rawset(z, "Compat", c) end; if rawget(c, "fileReader") == nil then rawset(c, "fileReader", function(n) return e.getFileReader(n, false) end) end; if rawget(c, "fileWriter") == nil then rawset(c, "fileWriter", function(n, a) return e.getFileWriter(n, true, a and true or false) end) end end   -- (punch 314: ZeD.Compat's file helpers, over this side's stubs)
     setfenv(f, env)
     return f()
 end

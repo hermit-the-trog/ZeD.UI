@@ -61,6 +61,7 @@ ZeD = {
 -- ---------------------------------------------------------------------------
 -- 263: ZeD.padStart
 -- ---------------------------------------------------------------------------
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. DIR .. "ZeD_Panel.lua")
 check("263: ZeD.padStart is there", type(ZeD.padStart) == "function")
 check("263: Start pauses", ZeD.padStart(Joypad.Start, JoypadState.players[1], 0) == true and paused == 1)
@@ -101,6 +102,7 @@ check("251: finds TW.nearest", nearestBody ~= nil)
 ZeD.TwoWay = {}
 assert(loadstring("local TW = ...\n" .. nearestBody))(ZeD.TwoWay)
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. DIR .. "ZeD_Watch.lua")
 local W = ZeD.Watch
 check("251: W.padOpen is there", type(W.padOpen) == "function")

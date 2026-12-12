@@ -159,6 +159,7 @@ function require(name)
     local path = ROOT .. "42/media/lua/client/ZeD/" .. short .. ".lua"
     local f = io.open(path, "rb")
     if f then f:close() else path = ROOT .. "42/media/lua/shared/ZeD/" .. short .. ".lua" end
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local fn, err = loadfile(path)
     if not fn then error(err) end
     fn()
@@ -227,6 +228,7 @@ ZeD.applyTheme("dark", "orange", "small")
 check("the real files load", TC ~= nil and TABS.server ~= nil and TABS.admin ~= nil)
 
 ZEDQA_CARDS_SIM = true
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local Q = assert(loadfile(ROOT .. "ZeDUI/tools/qa/mp_ticket_cards.lua"))()
 
 -- the stub panel: every draw is checked against the drawer ---------------------------------

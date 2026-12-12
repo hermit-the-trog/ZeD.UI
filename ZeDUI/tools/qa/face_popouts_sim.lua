@@ -122,6 +122,7 @@ local function hitAt(hits, x, y)
     for _, h in ipairs(hits or {}) do if x >= h.x and x < h.x + h.w and y >= h.y and y < h.y + h.h then return h end end
     return nil
 end
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "ZeDUI/tools/qa/closebox_stub.lua")(ROOT)   -- (the real close-box atoms on the stub, Dec 1 2026)
 ZeD.TwoWay = {
     hitAt = hitAt,
@@ -137,6 +138,7 @@ ZeD.TwoWay = {
 ZeD.PhysPx.plates.walkie = { w = 60, h = 120, plate = "walkie" }
 
 local function load(path)
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local fn, err = loadfile(path)
     check("LOAD " .. path, fn ~= nil, err)
     if fn then fn() end

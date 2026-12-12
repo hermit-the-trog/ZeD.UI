@@ -39,6 +39,7 @@ ZeD = {
 require = function() end
 getText = function(k) return "Label:" end
 getTextOrNull = function() return nil end
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local ok, err = pcall(dofile, ROOT .. "42/media/lua/client/ZeD/ObjectCardTrack.lua")
 check("ObjectCardTrack.lua loads on the stubs", ok, err)
 local def = registered
@@ -83,6 +84,7 @@ ZeD.ObjectCards.call = function(o, m, ...) if o and o[m] then return o[m](o, ...
 ZeD.ObjectCards.spriteIcon = function() return tex("print", 10, 14) end
 ZeD.paperTone = function(c) return c end
 registered = nil
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 ok, err = pcall(dofile, ROOT .. "42/media/lua/client/ZeD/ObjectCardTrack.lua")
 def = registered or def
 local at = {}

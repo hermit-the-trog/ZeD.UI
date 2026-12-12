@@ -153,6 +153,7 @@ ZeD.Atoms = {
     mouseIn = function(p, x, y, w, h) local mx, my = p:getMouseX(), p:getMouseY(); return mx >= x and mx < x + w and my >= y and my < y + h end,
     truncateText = function(s) return s end,
 }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 dofile(ROOT .. "ZeDUI/tools/qa/closebox_stub.lua")(ROOT)   -- (the real close-box atoms on the stub, Dec 1 2026)
 ZeD.Molecules = { drawBodyBg = function() end, drawWindowTitleBar = function() end }
 ZeD.Focus = { mark = function() return true end }
@@ -175,6 +176,7 @@ function require(name)
     LOADED[name] = true
 end
 local function load(file)
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local fn, err = loadfile(CLIENT .. file)
     if not fn then error(err) end
     fn()

@@ -136,6 +136,7 @@ isClient = function() return CLIENT end
 local function loadSettings(ini)
     FILES["ModOptions.ini"] = ini
     ZeD.Settings = nil
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local chunk, err = loadfile(LUA .. "client/ZeD/Settings.lua")
     if not chunk then return nil, err end
     local ok, e = pcall(chunk)
@@ -382,6 +383,7 @@ ZeD.Guide.Rules.SurvivalGuide_zombie_attacks_title = function() return OLD_INF e
 local performed = 0
 ISReadABook = { perform = function() performed = performed + 1 end }
 
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local chunk, lerr = loadfile(LUA .. "client/ZeD/ZeD_HiddenFacts.lua")
 check("ZeD_HiddenFacts.lua loads", chunk ~= nil, lerr)
 if not chunk then

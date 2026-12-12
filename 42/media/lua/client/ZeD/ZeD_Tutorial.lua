@@ -30,7 +30,7 @@ TU.WAIT_SHOW_MS = 2000     -- how long a step waits for what it opens to come up
 local function tr(k, ...) return ZeD.tr(k, ...) end
 
 local function readFirst()
-    local ok, r = pcall(function() return getFileReader(TU.FILE, false) end)
+    local ok, r = pcall(function() return ZeD.Compat.fileReader(TU.FILE) end)
     if not (ok and r) then return nil end
     local l = nil
     pcall(function() l = r:readLine() end)
@@ -38,7 +38,7 @@ local function readFirst()
     return l
 end
 local function writeWord(word)
-    local ok, w = pcall(function() return getFileWriter(TU.FILE, true, false) end)
+    local ok, w = pcall(function() return ZeD.Compat.fileWriter(TU.FILE) end)
     if not (ok and w) then return end
     pcall(function() w:write(word) end)
     pcall(function() w:close() end)

@@ -88,7 +88,7 @@ local Keep = { picked = nil, notes = {} }
 
 local function keepLoad()
     Keep.picked, Keep.notes = nil, {}
-    local r = getFileReader(KEEP_FILE, false)
+    local r = ZeD.Compat.fileReader(KEEP_FILE)
     if not r then return end
     local lines, cur = {}, nil
     local line = r:readLine()
@@ -105,7 +105,7 @@ local function keepLoad()
 end
 
 local function keepSave()
-    local w = getFileWriter(KEEP_FILE, true, false)
+    local w = ZeD.Compat.fileWriter(KEEP_FILE)
     if not w then return end
     w:write("ZeD-UI Workshop window: the folder picked last, and the change notes not uploaded yet\n")
     if Keep.picked then w:write("picked=" .. Keep.picked .. "\n") end

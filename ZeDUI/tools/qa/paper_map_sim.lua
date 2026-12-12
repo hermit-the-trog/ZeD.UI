@@ -197,6 +197,7 @@ local LOADED = {}
 local STUBBED = { ["ZeD/MapsTab"] = true, ["ZeD/Tokens"] = true, ["ZeD/Atoms"] = true, ["ZeD/AtomExtensions"] = true,
                   ["ZeD/Molecules"] = true, ["ZeD/Tr"] = true }
 local function loadZeD(rel)
+    ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     local fn, err = loadfile(ROOT .. "42/media/lua/client/" .. rel)
     if not fn then error(err) end
     fn()

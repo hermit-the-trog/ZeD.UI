@@ -46,8 +46,8 @@ N.NAME_MAX = 32         -- characters in a note's name
 N.STICKY_MAX = 600      -- characters on the sticky note
 
 N.io = N.io or {
-    reader = function(name) return getFileReader(name, false) end,
-    writer = function(name) return getFileWriter(name, true, false) end,
+    reader = function(name) return ZeD.Compat.fileReader(name) end,
+    writer = function(name) return ZeD.Compat.fileWriter(name) end,
 }
 
 N.seq = N.seq or 0      -- bumps on every change (the desktop and the notepad re-read)

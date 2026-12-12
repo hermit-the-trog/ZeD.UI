@@ -869,14 +869,14 @@ local function firstRun()
     -- the screen is still fading in (openOptions would refuse): try again next tick
     if (m.delay or 0) > 0 and firstTicks < 1200 then return end
     Events.OnFETick.Remove(firstRun)
-    local r = getFileReader(SEEN_FILE, false)
+    local r = ZeD.Compat.fileReader(SEEN_FILE)
     if r then r:close(); return end
     -- (beta 21, the director: the first launch offers a setup of its own, pick your own, load a setup or skip,
     -- ZeD_MainMenuWelcome.lua; it writes the seen file when it is answered, so a launch that never answers asks again)
     if MM.openWelcome then MM.openWelcome(); return end
     MM.openOptions()
     if MM.view ~= "options" then return end   -- it did not open: the marker stays unwritten, so the next launch tries again
-    local w = getFileWriter(SEEN_FILE, true, false)
+    local w = ZeD.Compat.fileWriter(SEEN_FILE)
     if w then w:write("1"); w:close() end
     win.firstRun = true
     win.pageIdx = 1

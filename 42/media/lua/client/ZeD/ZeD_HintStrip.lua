@@ -39,7 +39,7 @@ H.uses = H.uses or nil
 local function loadUses()
     H.uses = {}
     local r = nil
-    pcall(function() r = getFileReader(FILE, false) end)
+    pcall(function() r = ZeD.Compat.fileReader(FILE) end)
     if not r then return end
     pcall(function()
         local l = r:readLine()
@@ -53,7 +53,7 @@ local function loadUses()
 end
 local function saveUses()
     pcall(function()
-        local w = getFileWriter(FILE, true, false)
+        local w = ZeD.Compat.fileWriter(FILE)
         if not w then return end
         local keys = {}
         for k in pairs(H.uses or {}) do keys[#keys + 1] = k end

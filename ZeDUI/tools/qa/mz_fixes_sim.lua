@@ -118,6 +118,7 @@ ZeD.MapsTab = { isAllowed = function() return ISWorldMap.IsAllowed() == true end
     openPopout = function(w) w._mapPopout = {}; log("zed:unfold") end,
     closePopout = function(w) w._mapPopout = nil; w._mapPaperItem = nil; log("zed:fold") end,
 }
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(CL .. "Overrides/WorldMap.lua"))()
 
 -- unfolded, paused: M folds it
@@ -192,7 +193,9 @@ ZeD.MapsTab.openPopout = function(w, item) w._mapPopout = {}; w._mapPaperItem = 
 ZeD.MapsTab.closePopout = function(w) w._mapPopout = nil; w._mapPaperItem = nil end
 ZeD.MapsTab.addExtension = function() end
 WIN._mapPopout, WIN._mapPaperItem = nil, nil
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(CL .. "PaperMap.lua"))()
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 assert(loadfile(CL .. "Overrides/PaperMap.lua"))()
 
 -- Read Map: the action is queued, no window yet, no read yet

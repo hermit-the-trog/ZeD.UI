@@ -2020,7 +2020,10 @@ ZeD.splitWindows = ZeD.splitWindows or false
 -- (the director's test, Nov 13 2026: an empty file named ZeD_splitview_on.txt in Zomboid/Lua turns split view on from
 -- the next game start, so it can be tried on keyboard and mouse plus one controller without the debug console)
 do
-    local ok, r = pcall(getFileReader, "ZeD_splitview_on.txt", false)
+    -- (through ZeD.Compat's storage reader, punch 314; Lua Console 93 carries this file without it: the old call)
+    local C = ZeD.Compat
+    local read = (C and C.fileReader) or function(n) return getFileReader(n, false) end
+    local ok, r = pcall(read, "ZeD_splitview_on.txt")
     if ok and r then
         ZeD.splitWindows = true
         pcall(function() r:close() end)

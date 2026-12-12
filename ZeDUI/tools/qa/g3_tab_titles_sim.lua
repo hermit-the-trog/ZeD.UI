@@ -135,6 +135,7 @@ ST.current = function() return nil end
 local CC = { }
 -- (the module's own locals the cut pieces read)
 _catLabelCache, DD_MAX_VIS, DD_ROW_H = {}, 9, 26
+ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
 local cut = dofile(ROOT .. "ZeDUI/tools/qa/cc_cut.lua")
 local CCSRC = readFile(CL .. "CraftingCore.lua")
 local okCut, errCut = pcall(cut, ROOT, CC, { "local function anyOpen(", "function CC.categoryLabel(",
