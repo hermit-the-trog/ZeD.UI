@@ -34,7 +34,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies, Loot Tracker, Atmospheric Looting, You Are Here, The Coroner:
   Autopsy, B42 Comfortable Drying Rack Handling, Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead
   Animals, Highlight Interactibles and PZ Optimization. Each build is listed in STATE.md.
-- **Add-ons:** ZeD-GUI: Loadouts (3848812318) and ZeD-GUI: Multi-Slot (3841153250) are still 1.0, public. ZeD-GUI:
+- **Add-ons:** ZeD-GUI: Loadouts (3848812318) is 1.0.1 since Dec 11 19:54 (the ZeD disk icon, the reviewed page), public;
+  ZeD-GUI: Multi-Slot (3841153250) is still 1.0, public. ZeD-GUI:
   Quick Loot 0.2.2 (3852772195) went up Dec 7, public. ZeD-GUI: Casualties Undead (3853741437, needs Casualties
   Undead 3805748433) went up Dec 9, public, and is at 0.4.0 since Dec 11; its folder is `Zomboid/mods/ZeD-Casualties`,
   its repository https://github.com/hermit-the-trog/ZeD-Casualties.
