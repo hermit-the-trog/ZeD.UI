@@ -151,7 +151,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3666137359,Rocco's Tiles,276987,works,"What it adds is in the Build tab, the menus and its own windows.",the Build tab,read
 3420581050,TV & Radio ReInvented,276284,works,"Its picture for the channel shows on ZeD's own TVs while they are on: the station's clip, a tape's, an ad between broadcasts, static once they are over, fitted to the screen with black at the sides of a wide one; its no-signal picture where it has none. ZeD's sets stay ZeD's.",ModSupport/TVRadio_ReInvented.lua; ZeD_RadioExtras.lua (RX.addPicture); RtvFace.lua,sim
 2756434288,Better Server Settings,267190,works,Copying your own mods to a server works in the server settings window.,ZeD_MainMenuServer.lua,read
-3589548354,Improved Hair Menu Build 42,266783,left,"In the game its hair and beard choices show in ZeD's menu. On the new character screen they are a plain list of names, without the mod's grid of pictures.",ZeD_MainMenuLooks.lua,read
+3589548354,Improved Hair Menu Build 42,266783,fixed,"In the game its hair and beard choices show in ZeD's menu. On the new character screen ZeD shows its own line of hair and beard pictures (Dec 11, passed QA in the game).",ZeD_MainMenuLooks.lua,read
 3360392628,Map Mod Manager,265406,works,It is listed on ZeD's menu and opens its own screen.,ZeD_MenuItems.lua,read
 3422220305,Picking Meister,262304,fixed,"Its Grab contents menus work, and a right-click or Y now ticks several things to grab together; the outline on things of the same type is not shown.",ContextMenu (modPress),sim
 3813908957,Project Viewpoint: True Weathers & Lighting,260572,needs nothing,Weather and light in Viewpoint's 3D view; its settings window is its own.,,read
@@ -780,7 +780,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3815225881,Viewpoint PZO Eclipse Shader Compatibility,7091,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
 3652024179,[B42.13] Immersive Solar Arrays,7086,works,A battery bank's charge shows on its row and card.,RowMarks + ItemTipRows,read
 3814742214,Camera Tweaks for Viewpoint,7061,needs nothing,Camera and body settings for the 3D view; its options work.,,read
-3803330427,Mattnetic's One Eyed Trait [B42],7059,left,Which eye is blind cannot be chosen in character creation.,ZeD_MainMenuTraits.lua,read
+3803330427,Mattnetic's One Eyed Trait [B42],7059,left,"Which eye is blind cannot be chosen in character creation; with the trait taken the mod refuses Next, and ZeD has already put its desk away, so no screen is left up (read Dec 12). Mockup: v12_one_eyed.png.",ZeD_MainMenuTraits.lua,read
 3813008614,Viewpoint Interim HUD,6988,works,"Its small HUD of health, endurance and damage is its own.",,read
 3733659974,Days Gone Counter [B42],6911,left,The days gone by are not shown on the main menu: ZeD's desk covers them.,ZeD_MainMenu.lua,read
 3821900767,Project Viewpoint - Radial Cursor,6903,works,A pointer for the game's wheel menus in the 3D view; ZeD's wheels are the game's.,,read
