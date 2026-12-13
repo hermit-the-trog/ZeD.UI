@@ -16,7 +16,7 @@
 --          over the game's. Its plates, icons and level bars are ZeD's look
 --          (ZeD.Moodles.setLook) and its own drawing waits, unless its own
 --          "Draw the moodle stack with this mod" is off.
---   HIDE   CH Status HUD (3776182375): its "hide moodles" choice, off unless
+--   HIDE   CH Status HUD (3776182375), Modern Status (3451167732): its "hide moodles" choice, off unless
 --          the player turns it on, hides ZeD's moodles too. So does
 --          DayZ Health HUD's (3818297469).
 --
@@ -215,11 +215,22 @@ local function wrapPlain()
 end
 
 -- ----------------------------------------------------------------------------
--- HIDE: CH Status HUD, DayZ Health HUD
+-- HIDE: CH Status HUD, DayZ Health HUD, Modern Status
 -- ----------------------------------------------------------------------------
 function S.hidden()
     local C = CHStatusHUD
     if type(C) == "table" and C.instance ~= nil and C.config and C.config.hideMoodles == true then return true end
+    -- (Modern Status's Hide vanilla moodles, read in its own order of names; its table is asked for, not kept)
+    local G = MSConfig
+    if type(G) == "table" and type(G.getGlobalConfig) == "function" then
+        local ok, c = pcall(G.getGlobalConfig, 0)
+        if ok and type(c) == "table" then
+            local v = c.hideOriginalMoodles
+            if v == nil then v = c.hideVanillaMoodles end
+            if v == nil then v = c.hideOriginalMoodle end
+            if v == true then return true end
+        end
+    end
     -- (Only3D: its display, and so its hiding, only in the 3D view)
     local d = DayZHealthHUD and DayZHealthHUD.Config or nil
     return d ~= nil and d.ModEnabled == true and d.HideMoodles == true and not d.Only3D
@@ -238,7 +249,8 @@ function S.setup()
         M.setLook({ id = "PlainMoodles", on = S.plainOn, draw = S.drawPlain })
     end
     if (type(CHStatusHUD) == "table" and type(CHStatusHUD.config) == "table")
-        or (type(DayZHealthHUD) == "table" and type(DayZHealthHUD.Config) == "table") then M.setHider(S.hidden) end
+        or (type(DayZHealthHUD) == "table" and type(DayZHealthHUD.Config) == "table")
+        or (type(MSConfig) == "table" and type(MSConfig.getGlobalConfig) == "function") then M.setHider(S.hidden) end
 end
 if Events and Events.OnGameStart then
     Events.OnGameStart.Add(function()

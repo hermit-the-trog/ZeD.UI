@@ -11,14 +11,14 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 1299328280,"More Traits [Legacy, read description]",1862066,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
 2286124931,Combat Text (B40+B41+B42),1857415,needs nothing,Its numbers over the heads are drawn in the world.,,read
 3077900375,Mod Update and Alert System,1836988,fixed,"Its news panel has a row in the desk's Settings menu and a button on the pause window; picking it opens the panel, not just its icon.",ZeD_MenuItems.lua,sim
-2950902979,Equipment UI - Paper Doll Equipment Interface [DISCONTINUED],1733550,left,"A paper doll built into the game's inventory window, which ZeD replaces with its own windows and Equipment tab; a player picks one.",,read
+2950902979,Equipment UI - Paper Doll Equipment Interface [DISCONTINUED],1733550,works,"Its key opens ZeD's Equipment tab, where the same things are worn; its panel shows when it is popped out.",v12_whole_sim,sim
 3508537032,NeatUI Framework [B42],1604197,needs nothing,A toolbox for other mods; it shows nothing by itself.,,read
 2866258937,Mini Health Panel,1590632,works,Its small body window stays on screen and a click on it opens ZeD's Health tab.,,read
 2757712197,Vehicle Repair Overhaul,1570604,fixed,"Its own repairs are on a car part's right-click menu, and the game's repairs it hides are no longer offered on ZeD's Vehicle tab or item card.",ZeD.fixListed (Atoms.lua),sim
 2714198296,[B42] I Don't Need A Lighter,1400920,works,Its rows show in ZeD's menus and its slice on the wheel.,"Overrides/ContextMenu.lua, Overrides/Wheels.lua",read
 2489148104,'87 TOYOTA Land Cruiser FJ60 [Working/Outdated],1386188,needs nothing,"It has no Build 42 files, so the game does not load it.",,read
 2903771337,Reorder The Hotbar [DISCONTINUED],1369105,works,Belt slots drag into the order you want.,ModSupport/REORDER_THE_HOTBAR,read
-3461263912,Clean HotBar [B42],1349540,left,"Its own hotbar in place of the game's, the job ZeD's belt does; a player picks one.",,read
+3461263912,Clean HotBar [B42],1349540,fixed,Its hotbar waits behind ZeD's belt and is back in safe mode; its wear rings go with the hand slots they mark.,v12_whole_sim,sim
 2804531012,Draw On The Map - Free Hand Drawing [DISCONTINUED],1343940,fixed,"Its drawing tools are on paper maps too, so its Drawing Paper can be drawn on.",ModSupport/DRAW_ON_MAP.lua,sim
 2901962885,Reorder Containers - Backpack Orders [DISCONTINUED],1340683,fixed,Your bags on ZeD's strip stay in the order you set in the mod; the loot window's order is not carried.,PageButtons,sim
 3619862853,ZombieBuddy,1285374,works,"Its Java loads the other mods; its options are in ZeD's Options, and if its Java part is missing its install note opens as a ZeD prompt.",Overrides/Prompts.lua,read
@@ -68,7 +68,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 2944344655,"Replace Bandage [B41, B42]",672174,works,Its replace-bandage rows are on the Health tab's body part menu and the First aid wheel.,,read
 2705406713,Military Tool Kit,616677,works,Its tank sight and its windows are its own.,,read
 2948824747,Inspect Weapon,606895,works,Its inspect window opens from the menu and the wheel.,Overrides/ContextMenu.lua,read
-3451167732,Modern Status [B42],601432,left,"Its status indicators in place of the moodles, which ZeD keeps as the game's; a player picks one.",,read
+3451167732,Modern Status [B42],601432,fixed,Its status bars show as they are; its switch that hides the game's moodles hides ZeD's too.,v12_whole_sim,sim
 3722134990,[42.22.2MP] GoM - Gunz of Marz,579987,works,"The gun, magazine and attachment lines are on the item card.",ItemTipRows.lua,read
 3775549570,Alice's Weapon Sling,575134,works,Its sling slots are on ZeD's belt.,ZeD_Belt.lua,read
 3396446795,Moodle Framework,567755,works,"Moodles made with it are in ZeD's moodles, with their own pictures and words.",ZeD_MoodleFrameworks.lua,sim
@@ -106,7 +106,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3546314080,[B42] Water Pipes,400246,works,Its menu rows and its own windows open; what it builds is in the Build tab.,Overrides/ContextMenu.lua,read
 2830570280,"You drive, I sleep",395755,works,"Its wheel slices, rows or prompts show.","Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
 2459400130,Dynamic Traits and Expanded Moodles [B41 & B42],392123,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
-3567084868,[B42] Mod Manager,388934,left,"A whole mod manager in place of the game's Mods screen, the job ZeD's Mods screen does; a player picks one.",,read
+3567084868,[B42] Mod Manager,388934,works,ZeD's Mods screen shows in its place; turning a mod off there no longer brings up this mod's question as well.,v12_whole_sim,sim
 3042138819,Functional Appliances 2,386328,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
 3307376332,[B42MP] Frockin Splendor! Vol.1,386231,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
 3378304610,[42MP] Repairable Windows,380466,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
@@ -194,7 +194,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3652371248,Lock-Mart Industries M577,211256,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
 3761077099,[B42] Vanilla Firearms Expansion [CLASSIC],210373,fixed,"Each gun shows the picture of its parts, in crates too.",ListRefresh,sim
 3428369137,Dismantle Any Car,208866,works,What it adds to a car's menu or wheel shows.,"Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
-3682936016,Equipment UI – STABLE +,207321,left,"Equipment UI's stable fork: a paper doll in the game's inventory window, which ZeD replaces; a player picks one.",,read
+3682936016,Equipment UI – STABLE +,207321,works,"Its key opens ZeD's Equipment tab, where the same things are worn; its panel shows when it is popped out.",v12_whole_sim,sim
 2897115343,Hand Crank Flashlights [41.78 and 42.20.2],204501,works,"Its wheel slices, rows or prompts show.","Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
 3779164273,Improvised Silencers - Build 42.20 Compatibility,202399,works,Noise reduction and silencer wear are on the item card.,ItemTipRows.lua,read
 3488835702,[B42] 栀子的模组补充简体中文汉化_CN,202089,works,Its lines are on the item card (Chinese only).,ItemTipRows.lua,read
@@ -226,7 +226,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3815931973,Project Viewpoint: KK's Shelves in 3D,170813,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
 3607686447,Immersive Blackouts [B42MP],170226,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
 3390169945,[Deprecated] What can I craft?,169712,fixed,Its menu row raised an error; it opens the Craft tab with the thing searched.,ModSupport/WhatCanICraft.lua,sim
-3790656296,NeatUI Equipment [42.21],168197,left,"Its equipment view built into the game's inventory window, which ZeD replaces; a player picks one.",,read
+3790656296,NeatUI Equipment [42.21],168197,works,"Its key opens ZeD's Equipment tab, where the same things are worn; its panel shows when it is popped out.",v12_whole_sim,sim
 3717902500,JB's Bugs In Lights [B42],167820,needs nothing,It works in the world; nothing of ZeD's is touched.,,read
 3717576490, [B42.22] FantasyWorkshop 4.0,167676,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
 3409723807,[B42] UH-1B Helicopter (Beta),165022,needs nothing,Only a vehicle: the one menu row in it is switched off by the mod itself.,,read
@@ -400,7 +400,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 2290459371,Vehicle Doors Hotkey,67223,needs nothing,A key for car doors.,,read
 3397182976,Random Clothing [B41/B42.20],66996,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
 3815223174,Viewpoint Better Terrain,65594,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
-3780682550,Equipment UI - Paper Doll Equipment Interface SP/MP [B42.20+],65508,left,"Equipment UI's paper doll in the game's inventory window, which ZeD replaces; a player picks one.",,read
+3780682550,Equipment UI - Paper Doll Equipment Interface SP/MP [B42.20+],65508,works,"Its key opens ZeD's Equipment tab, where the same things are worn; its panel shows when it is popped out.",v12_whole_sim,sim
 3684808606,Repair Wall Cracks [B42 SP/MP],65093,works,Its rows are on ZeD's right-click menu.,,read
 3572564421,TwisTonFire - minimap,64972,works,The mod's own mini-map shows; a button on ZeD's belt opens it again.,ZeD_SideButtons.lua,read
 3819018807,Viewpoint - Right Click Fix,64971,works,A right click in the 3D view opens the menu of what the pointer is on; ZeD's menu shows it.,Overrides/ContextMenu.lua,read
@@ -591,7 +591,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3816588758,Death Cam Mod for Project Viewpoint,24366,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
 3699222911,Repair Floor Cracks [B42 SP/MP],24270,works,Its repair rows are on ZeD's right-click menu.,,read
 3821807453,LiveWire - Electrical Skill Overhaul,24236,works,Its container names show on ZeD's buttons and its rows in the menu.,PageButtons + ContextMenu,read
-3718412967,Icons Inventory,24172,left,"Its icon grid lives inside the game's inventory windows, which ZeD hides; ZeD's own lists show instead.",,read
+3718412967,Icons Inventory,24172,fixed,"Its icon grid belongs to the game's inventory windows, which ZeD's stand in for; its welcome window waits.",v12_whole_sim,sim
 3811640626,Project Viewpoint - 3D Tracer Fix,23921,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
 3618123324,Better Crafting,23914,fixed,The XP shows and its sort by XP is in the Craft tab's Sort list; its green mark on the best recipes is not shown.,ModSupport/EURY_CRAFTING.lua,sim
 3743082626,Retro Dashboard Digitals,23764,works,Its dashboard shows in place of ZeD's.,ZeD_StepAside.lua,sim
