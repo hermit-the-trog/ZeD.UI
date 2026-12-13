@@ -621,9 +621,7 @@ function ZeD_MMLooks:play()
     if not v then return end
     self:syncNames()
     MM.clickSound()
-    MM.toVanilla()
-    -- (42.23 RC3: run by the game, ZeD_GameCall.lua)
-    ZeD.GameCall.call(v, v.onOptionMouseDown, nil, { fields = { internal = "NEXT" } })
+    MM.handOver(v, v.onOptionMouseDown, { internal = "NEXT" })
 end
 
 function ZeD_MMLooks:back()
