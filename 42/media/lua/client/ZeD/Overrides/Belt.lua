@@ -143,11 +143,23 @@ local function swapKeyHandlers()
     Events.OnKeyKeepPressed.Add(holdKeepPressed)
 end
 
+-- The bar's own methods as they were before the belt first parked it. A hotbar mod that wraps the belt's empty ones
+-- afterward (Clean HotBar and Comfy Grid do, at the game's boot) becomes what safe mode gives back, and its wrapper
+-- calls the belt's: those pass on to these while the belt is off, or its bar stayed blank and off screen (whole
+-- collections, Dec 13 2026).
+local HB_FIRST = nil
+local function firstHotbar(k, self)
+    local f = not ISHotbar._zedBelt and HB_FIRST and HB_FIRST[k]
+    if f then f(self); return true end
+    return false
+end
+
 -- the belt draws; vanilla's bar stays alive but out of sight and reach
 local ZED_HOTBAR = {
-    render = function(self) end,
-    prerender = function(self) end,
+    render = function(self) firstHotbar("render", self) end,
+    prerender = function(self) firstHotbar("prerender", self) end,
     setSizeAndPosition = function(self)
+        if firstHotbar("setSizeAndPosition", self) then return end
         -- top-level panels clamp onto the screen unless told not to
         -- (ISUIElement:setX), which would leave it at the top-left corner
         self.keepOnScreen = false
@@ -176,6 +188,7 @@ end
 local function parkHotbar()
     if not ISHotbar then return end
     local O = ZeD.Safe._originals
+    HB_FIRST = HB_FIRST or O.ISHotbarFirst
     if ISHotbar._zedBelt then
         -- another mod set its own hotbar drawing after ours (Reorder The Hotbar does, on OnLoad, on
         -- purpose; the hotbar stayed off screen, but its drawing ran): its methods
@@ -188,6 +201,10 @@ local function parkHotbar()
         print("[ZeD] Belt: another mod set the hotbar's drawing again; the belt parks it (safe mode gives that mod's back)")
     else
         O.ISHotbar = O.ISHotbar or { render = ISHotbar.render, prerender = ISHotbar.prerender, setSizeAndPosition = ISHotbar.setSizeAndPosition }
+        if not HB_FIRST then
+            HB_FIRST = { render = O.ISHotbar.render, prerender = O.ISHotbar.prerender, setSizeAndPosition = O.ISHotbar.setSizeAndPosition }
+            O.ISHotbarFirst = HB_FIRST   -- (a Lua reload of this file keeps them)
+        end
         ISHotbar._zedBelt = true
     end
     ISHotbar.render = ZED_HOTBAR.render

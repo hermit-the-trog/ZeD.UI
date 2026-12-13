@@ -264,6 +264,22 @@ function ISWorldObjectContextMenu.createMenu(player, worldobjects, x, y, test)
     return menu
 end
 
+-- Neat Building loaded before ZeD sets the world menu to its own wrapper, over the one it kept at load, when its options
+-- are applied (the game's boot, or changed in game), and ZeD's anchoring and drag cancel went with it. ZeD goes back on
+-- top and calls the mod's. Only with that mod loaded first: loaded after, its wrapper calls ZeD's. (Dec 13 2026)
+local zedWorldCreateMenu = ISWorldObjectContextMenu.createMenu
+local neatOld = ISWorldObjectContextMenu._NB_old_createMenu
+if neatOld and neatOld ~= zedWorldCreateMenu then
+    local function backOnTop()
+        local W = ISWorldObjectContextMenu
+        if W.createMenu == zedWorldCreateMenu or W._NB_old_createMenu ~= neatOld then return end
+        origWorldCreateMenu = W.createMenu
+        W.createMenu = zedWorldCreateMenu
+    end
+    Events.OnGameStart.Add(backOnTop)
+    Events.EveryOneMinute.Add(backOnTop)
+end
+
 -- ---------------------------------------------------------------------------
 -- INVENTORY RMB PATH — same pattern. Gamepad anchors at the selected item's
 -- screen row (instead of dock-bottom). Falls back to dock if we can't

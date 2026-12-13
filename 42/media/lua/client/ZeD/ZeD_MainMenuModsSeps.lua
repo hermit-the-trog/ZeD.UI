@@ -743,7 +743,7 @@ function ZeD_MMMods:sepTurn(ids, on, together)
                 -- a save's own list: a mod its world may hold stays on (its own row asks first)
                 local grade = "safe"
                 if m.loadGameFolder and SF and SF.forTurnOff then pcall(function() grade = SF.forTurnOff(m, d).grade end) end
-                if grade ~= "safe" then keptOn[#keptOn + 1] = tostring(d.name) else m:forceActivateMods(d.modInfo, false) end
+                if grade ~= "safe" then keptOn[#keptOn + 1] = tostring(d.name) else m:forceActivateMods(d.modInfo, false, true) end
             end
         end
     end
