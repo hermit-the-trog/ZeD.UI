@@ -492,6 +492,14 @@ function ZeD.CraftingTab.startCraft(win, state)
     -- a mod's refusal (CC.addStartGuard: Legend Craft Evolved keeps an upgraded weapon): nothing moved or queued
     if checkLogic and CC.guardRefuses and CC.guardRefuses(playerObj, checkLogic) then return end
 
+    -- a mod that makes it its own way (CC.addStarter: Zone Crafting fetches from across the home zone)
+    if checkLogic and CC.startedByMod and CC.startedByMod(win, playerObj, checkLogic, qty, recipeName, "ZeD_CraftCounts") then
+        state.qty = 1
+        state.filterDirty = true
+        win["_craftContainerAt"], win["_craftTypeCache"] = nil, nil
+        return
+    end
+
     local back, moved = {}, {}
     if checkLogic then back, moved = CC.moveCraftInputs(playerObj, checkLogic) end
 
@@ -715,6 +723,7 @@ function ZeD.CraftingTab.focusKey(win)
     -- (the progress band's Cancel comes and goes with the running craft: the director's call 2, Nov 25 2026;
     -- the chosen type's item rows come and go in the alternatives list: call 1)
     k = k .. ":" .. tostring(state._progOn) .. ":" .. tostring(state._altItemN or 0)
+    if ZeD.CraftOptions then k = k .. ":" .. ZeD.CraftOptions.key(state) end   -- (a mod's choices at the card's foot)
     if view and view.focusKey then k = k .. ":" .. tostring(view.focusKey(win, state, st)) end
     return k
 end

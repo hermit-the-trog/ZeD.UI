@@ -488,7 +488,8 @@ function ZeD_ContextList:prerender()
                     -- selection is on keeps the whole icon in its words' color
                     A.drawPxIcon(self, def.pxIcon, ix, cy + math.floor((rowH - isz) / 2), isz, a, tc, (not pointed and not openParent) and T.marks or nil)
                 elseif def.iconTexture then
-                    local tint = def.iconTintable and tc or { r = 1, g = 1, b = 1 }
+                    -- (def.iconColor: an icon pack's color, picked by the player: ModSupport/ContextMenuIconPacks.lua)
+                    local tint = def.iconTintable and tc or def.iconColor or T.iconWhite
                     local draw = def.iconTrim and A.drawIconTrim or A.drawIcon   -- (punch list 200: world sprites cropped)
                     draw(self, def.iconTexture, ix, cy + math.floor((rowH - isz) / 2), isz, a, tint)
                 end

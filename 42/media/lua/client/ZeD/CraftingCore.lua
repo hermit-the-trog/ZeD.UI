@@ -20,6 +20,7 @@ require "ZeD/Atoms"
 require "ZeD/AtomExtensions"
 require "ZeD/Molecules"
 require "ZeD/ZeD_Popups"
+require "ZeD/ZeD_CraftOptions"
 
 ZeD = ZeD or {}
 ZeD.CraftingCore = ZeD.CraftingCore or {}
@@ -256,6 +257,35 @@ function CC.guardRefuses(playerObj, logic)
         elseif not ok then
             print("[ZeD] CraftingCore: the start guard of " .. tostring(g.id) .. " failed: " .. tostring(words))
         end
+    end
+    return false
+end
+
+--- (1.2, Dec 13 2026) A mod that makes a craft its own way where it can: it fetches the ingredients from across a
+--- home zone (Zone Crafting). Its support file gives CC.addStarter(id, fn), fn(playerObj, logic, qty, onCrafts) -> the
+--- actions it queued, or nil to leave the craft to ZeD. Asked once the craft's checks have passed, before ZeD moves
+--- anything. onCrafts(list): for the craft actions it only makes later, when its own have run.
+CC.starters = CC.starters or {}
+function CC.addStarter(id, fn)
+    for _, g in ipairs(CC.starters) do
+        if g.id == id then g.fn = fn; return end
+    end
+    CC.starters[#CC.starters + 1] = { id = id, fn = fn }
+end
+
+--- True when a mod took the craft: its actions are followed as ZeD's own are (Craft gray, the use count).
+function CC.startedByMod(win, playerObj, logic, qty, name, countKey)
+    if #CC.starters == 0 or not logic then return false end
+    local function follow(list)
+        for _, a in ipairs(list) do
+            if a.craftRecipe then CC.countOnDone(a, playerObj, name, countKey) end
+        end
+        CC.trackCraftActions(win, list, name)
+    end
+    for _, g in ipairs(CC.starters) do
+        local ok, list = pcall(g.fn, playerObj, logic, qty, follow)
+        if ok and list then follow(list); return true
+        elseif not ok then print("[ZeD] CraftingCore: the craft start of " .. tostring(g.id) .. " failed: " .. tostring(list)) end
     end
     return false
 end
@@ -3605,6 +3635,15 @@ function CC.startPickedCraft(win, state)
         return true
     end
 
+    -- a mod's refusal, as the usual start asks it (CC.addStartGuard)
+    for i = 1, #logics do if logics[i] and CC.guardRefuses(playerObj, logics[i]) then return true end end
+    if CC.startedByMod(win, playerObj, logics[1], #actions, name, state._countKey or "ZeD_CraftCounts") then
+        state.qty = 1
+        state.filterDirty = true
+        win["_craftContainerAt"], win["_craftTypeCache"] = nil, nil
+        return true
+    end
+
     -- inputs off the floor or out of a crate move into the inventory first, as vanilla's craft
     -- window moves them (before its walk); the kept ones go back after the crafts (beast W25)
     local back, moved, all = {}, {}, {}
@@ -3954,6 +3993,9 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
     end
     local outputsH = CC.outputsRepeatTitle(entry) and 0 or (ROW_H + #(entry.outputDefs or {}) * ROW_H)
     local actionH = 0   -- (the amount and Craft / Build live in the card's band, CC.renderBand)
+    -- a mod's crafting choices at the foot (ZeD_CraftOptions.lua: where finished things go, a home zone's)
+    local CO = ZeD.CraftOptions
+    local optsH = CO and CO.height(state, config, playerObj, w) or 0
     -- Learn info section height (readOnly + not accessible)
     local showLearnSection = config.readOnly and (not rd.learned or rd.hasSkill == false)
     local learnH = 0
@@ -4003,7 +4045,7 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
     end
     local benchLine = lineText ~= nil
     local benchH = benchLine and (T.fontF2H + T.px(4)) or 0
-    local totalH = headerH + chipH + T.px(4) + needH + inputsH + benchH + T.px(4) + outputsH + learnH + actionH
+    local totalH = headerH + chipH + T.px(4) + needH + inputsH + benchH + T.px(4) + outputsH + learnH + optsH + actionH
 
     -- Scrollbar (for very long ingredient lists)
     local scrollW = T.sp.scrollbarW
@@ -4027,6 +4069,10 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
     if needsScroll then
         scrollOff = math.floor(scroll.scrollPos * math.max(0, (totalH - actionH) - availH))
     end
+    -- (the part of the card on screen: a press outside it is not the card's, and a controller stop scrolls into it)
+    local cg = state._cardGeo or {}
+    state._cardGeo = cg
+    cg.y, cg.h, cg.total = y, availH, totalH - actionH
 
     local curY = y - scrollOff
 
@@ -4312,6 +4358,7 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
             end
         end
     end
+    if optsH > 0 then CO.draw(panel, x, curY, contentW, state, mx, my) end
 
     panel:clearStencilRect()
 
@@ -4321,6 +4368,19 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
     end
 
     return h
+end
+
+--- Scrolls the recipe card just enough that a controller stop on it is in view.
+function CC.cardFollow(state, el)
+    local g, sc = state._cardGeo, state.cardScroll
+    if not (g and sc and el and el.y) or g.total <= g.h then return end
+    local span = g.total - g.h
+    local old = math.floor(sc.scrollPos * span)
+    local off = old
+    if el.y < g.y then off = old - (g.y - el.y)
+    elseif el.y + el.h > g.y + g.h then off = old + (el.y + el.h - g.y - g.h) end
+    off = math.max(0, math.min(span, off))
+    if off ~= old then sc:setScrollPos((off + 0.5) / span) end
 end
 
 -- The craft card's progress band (the director's call 2, Nov 25 2026): while a craft ZeD queued for
@@ -4432,6 +4492,7 @@ function CC.render(panel, win, x, y, w, h, state, config, data)
 
     -- Reset click zones each frame
     state.zones = {}
+    state._cardGeo, state._optBox = nil, nil
 
     -- Filter + sort (cached — only rebuild when dirty); the card follows the list
     -- (QA B10-4) The open recipe's row keeps its place on screen across the re-sort: note its offset from the
@@ -4588,6 +4649,7 @@ function CC.render(panel, win, x, y, w, h, state, config, data)
     -- the lists drawn this frame tell ZeD.Popups they are open (a press outside, the tab hidden, an action or a
     -- walk shuts them; the director, Nov 23 2026)
     CC.popupsShown(panel, win, state, config)
+    if state._optOpen then ZeD.CraftOptions.drawList(panel, win, state, y, y + h) end
 
     -- Station dropdown overlay (crafting)
     if config.stations and ZeD.Stations then
@@ -4752,6 +4814,8 @@ end
 -- CLICK DISPATCHER — called from tab wrapper's onClick
 -- ============================================================================
 
+local CARD_ROWS = { cardSection = true, slotAlt = true, modBtn = true, stationUse = true, detailIcon = true, modOpt = true, modOptHead = true }
+
 --- A press at (x, y). An open list or select takes every press; otherwise the
 --- zone under it acts. True when something took the press.
 function CC.onClick(state, config, win, x, y, playerObj)
@@ -4804,6 +4868,7 @@ function CC.onClick(state, config, win, x, y, playerObj)
         CC.closePopMenu(state, kind)
         return true
     end
+    if state._optOpen then return ZeD.CraftOptions.listClick(state, x, y) end
 
     local zones = state.zones or {}
 
@@ -4817,6 +4882,9 @@ function CC.onClick(state, config, win, x, y, playerObj)
         local zt = zone.type
         local hidden = lg and (zt == "recipeRow" or zt == "recipeStar" or zt == "sectionHeader")
             and (y < lg.viewY or y >= lg.viewY + lg.viewH)
+        -- (the same for the card's rows scrolled under the band or the header)
+        local cg = CARD_ROWS[zt] and state._cardGeo
+        if cg and (y < cg.y or y >= cg.y + cg.h) then hidden = true end
         if not hidden and x >= zone.x and x < zone.x + zone.w and y >= zone.y and y < zone.y + zone.h then
 
             if zone.type == "detailIcon" then
@@ -4878,6 +4946,14 @@ function CC.onClick(state, config, win, x, y, playerObj)
 
             elseif zone.type == "modBtn" then
                 ZeD.CraftExtras.press(zone.btn)
+                return true
+
+            elseif zone.type == "modOpt" then
+                ZeD.CraftOptions.press(state, zone)
+                return true
+
+            elseif zone.type == "modOptHead" then
+                ZeD.CraftOptions.fold(state, zone.id)
                 return true
 
             elseif zone.type == "altStrip_back" then
@@ -4982,6 +5058,7 @@ function CC.onMouseWheel(state, del, x, y, panelX, panelW)
         return true
     end
     if state.sortMenuOpen or state.showMenuOpen then return true end
+    if state._optOpen then ZeD.CraftOptions.wheel(state, del); return true end
     -- the one amount box (a band short of room): the wheel steps it, up for more; only
     -- while the band drew it in the last 250 ms
     local qb = state._qtyBox
@@ -5172,6 +5249,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
     if state.showMenuOpen and state._showMenuZones then
         return popRowFocusables(state, prefix, "show")
     end
+    if state._optOpen and state._optGeo then return ZeD.CraftOptions.listStops(state) end
 
     local zones = state.zones or {}
     local elements = {}
@@ -5275,7 +5353,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 x = z.x, y = z.y, w = z.w, h = z.h,
                 id = prefix .. ":icon",
                 craftKind = "icon",
-                onFocus = function(w, el) end,
+                onFocus = function(w, el) CC.cardFollow(state, el) end,
                 onActivate = function(w, el) CC.openPreview(w, state, w._playerObj) end,
             }
         elseif z.type == "sortMenu" or z.type == "showMenu" then
@@ -5308,7 +5386,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 id = prefix .. ":stUse",
                 craftKind = "stUse",
                 station = z.station,
-                onFocus = function(w, el) end,
+                onFocus = function(w, el) CC.cardFollow(state, el) end,
                 onActivate = function(w, el)
                     if ZeD.Stations and w._playerObj and el.station then
                         ZeD.Stations.bind(w._playerObj, el.station)
@@ -5321,9 +5399,11 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 id = prefix .. ":modBtn:" .. tostring(z.id),
                 craftKind = "modBtn",
                 modBtn = z.btn,
-                onFocus = function(w, el) end,
+                onFocus = function(w, el) CC.cardFollow(state, el) end,
                 onActivate = function(w, el) ZeD.CraftExtras.press(el.modBtn) end,
             }
+        elseif z.type == "modOpt" or z.type == "modOptHead" then
+            elements[#elements + 1] = ZeD.CraftOptions.stop(state, z, CC.cardFollow)
         elseif z.type == "catDropdown" then
             elements[#elements + 1] = {
                 x = z.x, y = z.y, w = z.w, h = z.h,
@@ -5344,7 +5424,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 craftKind = "cardSection",
                 journalKind = (prefix == "jrecipe") and "jrecipeCardSection" or nil,
                 cardSectionId = z.id,
-                onFocus = function(w, el) end,
+                onFocus = function(w, el) CC.cardFollow(state, el) end,
                 -- A toggles expand/collapse, as the mouse click on the header does
                 onActivate = function(w, el)
                     if el.cardSectionId == "req" then state.reqCollapsed = not state.reqCollapsed
@@ -5362,7 +5442,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 slotName = z.id,
                 slotIdx = z.idx,
                 inputDef = z.inputDef,
-                onFocus = function(w, el) end,
+                onFocus = function(w, el) CC.cardFollow(state, el) end,
                 onActivate = function(w, el)
                     local containers = w["_" .. prefix .. "Containers"]
                     if containers and el.inputDef then

@@ -579,6 +579,7 @@ end
 local function drawTiles(p, tiles, tx, ty, tw, th, alpha)
     local a, b, c, d = tex(tiles[1], true), tex(tiles[2], true), tex(tiles[3], true), tex(tiles[4], true)
     if not (a and b and c and d) then return false end
+    if ZeD.Desktops.menuMod() then return ZeD.Desktops.drawMenuMod(p, a, b, c, d, tx, ty, tw, th, alpha) end
     local k = th / WALL_H
     local x0 = tx - math.floor(WALL_CROP_X * k)
     local x1, x2 = x0 + math.floor(WALL_SPLIT_X * k), x0 + math.floor(WALL_W * k)
@@ -622,6 +623,8 @@ function MM.drawGameArt(p, id, tx, ty, tw, th, t, fresh)
     end
     drawTiles(p, WALL_TILES, tx, ty, tw, th, 1)
     local zap = zapLevel(t)
+    local mod = ZeD.Desktops.menuMod()
+    if mod and not mod.zap then zap = 0 end      -- (a mod's picture with no lightning of its own: not the painting's over it)
     if zap > 0 then drawTiles(p, WALL_ZAP_TILES, tx, ty, tw, th, zap) end
     p:drawRect(tx, ty, tw, th, WALL_DIM, 0, 0, 0)
 end

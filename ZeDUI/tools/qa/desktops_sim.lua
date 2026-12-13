@@ -231,6 +231,62 @@ if chunk then
     check("the painting's lightning still comes", SIM.zap == 1)
     SIM.zapLevel = nil
 
+    -- a main menu background mod: the painting's option, named for it, at its tiles' own sizes
+    local function jl(t) return { size = function() return #t end, get = function(_, i) return t[i + 1] end } end
+    local oldMods, oldInfo, oldFiles, oldTr = getActivatedMods, getModInfoByID, listFilesInModDirectory, ZeD.tr
+    local FILES = { ["\\other"] = { "media/ui/Title_Bar.png" }, ["\\siege"] = { "media/ui/title.png", "media/ui/Title2.png", "media/ui/Title_lightning.png" } }
+    local LIST, LISTED = { "\\other", "\\siege" }, 0
+    getActivatedMods = function() return jl(LIST) end
+    getModInfoByID = function(id) return { getName = function() return "Zombie Siege [16:9] 100%" end } end
+    listFilesInModDirectory = function(id, dir) LISTED = LISTED + 1; return jl(dir == "media/ui" and FILES[id] or {}) end
+    ZeD.tr = function(k, a) return a and (k .. ":" .. a) or k end
+    D.qaForgetMenuMod()
+    local m = D.menuMod()
+    check("a background mod is found by its title picture", m and m.name == "Zombie Siege [16:9] 100%" and m.zap == true, m and m.name)
+    D.menuMod(); D.menuMod()
+    check("asked of the game once", LISTED == 1, LISTED)
+    check("its name and note on the painting's option", D.nameText("painting") == "UI_ZeD_Desktop_MenuMod"
+        and D.noteText("painting") == "UI_ZeD_Desktop_MenuMod_Note:Zombie Siege [16:9] 100%")
+    check("the others keep theirs", D.nameText("video") == "UI_ZeD_Desktop_Video" and D.noteText("classic") == "UI_ZeD_Desktop_Classic_Note")
+    SIM.zapLevel = 0.5
+    paint(nil, "painting")
+    check("with its own lightning: it flashes", SIM.zap == 1)
+    FILES["\\siege"][3] = nil
+    D.qaForgetMenuMod()
+    paint(nil, "painting")
+    check("with none: the painting's does not flash over it", SIM.tiles == 1 and SIM.zap == 0)
+    SIM.zapLevel = nil
+    local function tx4(w1, w2, h1, h2)
+        local function t(w, h) return { getWidth = function() return w end, getHeight = function() return h end } end
+        return t(w1, h1), t(w2, h1), t(w1, h2), t(w2, h2)
+    end
+    for _, s in ipairs({ { 960, 960, 1024, 56 }, { 1280, 1280, 1024, 56 }, { 1024, 896, 1024, 56 }, { 300, 300, 600, 200 } }) do
+        for _, r in ipairs({ { 480, 180, 960, 720 }, { 10, 10, 64, 48 }, { 0, 0, 1921, 1441 } }) do
+            local a, b, c, d = tx4(s[1], s[2], s[3], s[4])
+            log = {}
+            local done = D.drawMenuMod(Pan, a, b, c, d, r[1], r[2], r[3], r[4], 1)
+            local e = {}
+            for _, x in ipairs(log) do if x[1] == "drawTextureScaled" then e[#e + 1] = x end end
+            local l, t, rr, bb = e[1][3], e[1][4], e[2][3] + e[2][5], e[3][4] + e[3][6]
+            local n = s[1] + s[2] .. " wide in " .. r[3]
+            check(n .. ": fills the rect", done and #e == 4 and l <= r[1] and t <= r[2] and rr >= r[1] + r[3] and bb >= r[2] + r[4])
+            check(n .. ": no seam", e[2][3] == e[1][3] + e[1][5] and e[3][4] == e[1][4] + e[1][6] and e[4][3] == e[2][3] and e[4][4] == e[3][4])
+            check(n .. ": centered, not stretched", math.abs((r[1] - l) - (rr - r[1] - r[3])) <= 1 and math.abs((r[2] - t) - (bb - r[2] - r[4])) <= 1
+                and math.abs((rr - l) / (bb - t) - (s[1] + s[2]) / (s[3] + s[4])) < 0.05)
+        end
+    end
+    local a, b, c, d = tx4(1, 1, 1, 1)
+    check("not loaded yet: nothing drawn", D.drawMenuMod(Pan, a, b, c, d, 0, 0, 960, 720, 1) == false)
+    LIST = { "\\other" }
+    D.qaForgetMenuMod()
+    check("no such mod: the painting", D.menuMod() == nil and D.nameText("painting") == "UI_ZeD_Desktop_Painting")
+    listFilesInModDirectory = function() error("no") end
+    D.qaForgetMenuMod()
+    check("the game refuses the list: the painting", D.menuMod() == nil)
+    getActivatedMods, getModInfoByID, listFilesInModDirectory, ZeD.tr = oldMods, oldInfo, oldFiles, oldTr
+    check("the tiles go through it in ZeD_MainMenu.lua", SRC:find("if ZeD.Desktops.menuMod() then return ZeD.Desktops.drawMenuMod(", 1, true) ~= nil)
+    for _, k in ipairs({ "UI_ZeD_Desktop_MenuMod", "UI_ZeD_Desktop_MenuMod_Note" }) do check(k .. " is in EN", hasKey(k)) end
+
     -- a pattern: the toned ground, the tiles from the tube's corner at zoom 1, no dimming, no game pictures
     G.reads = 0
     paint(nil, "classic")

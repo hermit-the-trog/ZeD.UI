@@ -219,3 +219,5 @@ GeneralMod.lua| cambio nombre a
 GeneralMod.lua| cambio tag a 
 GeneralMod.lua| disolvio faccion 
 GeneralMod.lua|Owner: 
+# (a mod's own name, until the game gives it)
+ZoneCrafting.lua|Zone Crafting

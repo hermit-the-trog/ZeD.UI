@@ -359,7 +359,12 @@ function X.memberRows(items, st, t, kind, v)
         local row = { k = "member", kindOf = kind, name = n, owner = n == v.owner, you = n == me, on = on }
         local can = v.manage and n ~= me and n ~= v.owner
         local open = can and cl.row == kind .. ":" .. n
-        row.c = { id = "m:" .. n, help = can and tr("UI_ZeD_Cl_HelpRow") or nil, open = open,
+        local rowHelp
+        for _, e in ipairs(v.extras or {}) do
+            if e.marks and e.marks[n] then row.mark = (row.mark and (row.mark .. "  ") or "") .. e.marks[n] end
+            rowHelp = rowHelp or e.rowHelp
+        end
+        row.c = { id = "m:" .. n, help = can and (rowHelp or tr("UI_ZeD_Cl_HelpRow")) or nil, open = open,
             run = can and function() X.toggleRow(st, t, kind, n) end or nil }
         if open then
             -- (on someone else's claim the confirm keeps the claim it was asked on: X.stamp)
@@ -367,9 +372,10 @@ function X.memberRows(items, st, t, kind, v)
             local own = { id = "own:" .. n, text = X.word(X.plain("IGUI_SafehouseUI_ChangeOwnership")), help = tr("UI_ZeD_Cl_HelpOwner"),
                 run = function(ww) X.ask(ww, st, t, { act = "owner", kind = kind, who = n, v = ov }) end }
             if not on then own.disabled, own.why = true, tr("UI_ZeD_Cl_MustBeOnline", n) end
-            row.acts = { own,
-                { id = "rem:" .. n, text = getText("ContextMenu_Remove"), help = tr("UI_ZeD_Cl_HelpRemove"), variant = "danger",
-                  run = function(ww) X.ask(ww, st, t, { act = "remove", kind = kind, who = n, v = ov }) end } }
+            row.acts = X.modActs(t, v, n)
+            row.acts[#row.acts + 1] = own
+            row.acts[#row.acts + 1] = { id = "rem:" .. n, text = getText("ContextMenu_Remove"), help = tr("UI_ZeD_Cl_HelpRemove"), variant = "danger",
+                run = function(ww) X.ask(ww, st, t, { act = "remove", kind = kind, who = n, v = ov }) end }
         end
         items[#items + 1] = row
     end
@@ -389,6 +395,45 @@ function X.memberRows(items, st, t, kind, v)
     end
 end
 
+-- another mod's buttons for a member's opened row (C.addExtras); the card says how the press went
+function X.modActs(t, v, n)
+    local out = {}
+    for _, e in ipairs(v.extras or {}) do
+        local a = e.acts and e.acts[n]
+        if a then
+            out[#out + 1] = { id = a.id .. ":" .. n, text = a.text, help = a.help, disabled = a.disabled, why = a.why,
+                run = function()
+                    if C.qaHold then return end
+                    C.runExtra(e.id, a.run, function(ok) X.answered(t, ok, a.done) end)
+                end }
+        end
+    end
+    return out
+end
+
+-- the players' count, after what a mod counts beside it
+function X.playersCount(v)
+    local s = ""
+    for _, e in ipairs(v.extras or {}) do
+        if e.right then s = s .. e.right .. "    " end
+    end
+    return s .. tostring(#v.names)
+end
+
+-- Add Player's button (add, nil for a member who can't), a mod's own at the right of its line
+function X.addLine(items, v, add)
+    local foot = {}
+    for _, e in ipairs(v.extras or {}) do
+        local b = e.foot
+        if b then
+            foot[#foot + 1] = { id = b.id, text = b.text, help = b.help, variant = b.on and "on" or nil,
+                run = function() if not C.qaHold then C.runExtra(e.id, b.run) end end }
+        end
+    end
+    if #foot > 0 then items[#items + 1] = { k = "addline", c = add, foot = foot }
+    elseif add then items[#items + 1] = { k = "btn", c = add } end
+end
+
 function X.toggleRow(st, t, kind, n)
     local cl = X.cl(t)
     local key = kind .. ":" .. n
@@ -401,12 +446,12 @@ function X.addDrawer(items, st, t, kind, v)
     -- (why, label: another mod's limit on who can be added, and its words for the button)
     local full, label = C.guard("add", kind, v)
     if full and cl.drawer == kind then cl.drawer = nil end
-    items[#items + 1] = { k = "btn", c = { id = "add", text = X.word(label or getText("IGUI_SafehouseUI_AddPlayer")), help = tr("UI_ZeD_Cl_HelpAdd"),
+    X.addLine(items, v, { id = "add", text = X.word(label or getText("IGUI_SafehouseUI_AddPlayer")), help = tr("UI_ZeD_Cl_HelpAdd"),
         disabled = full ~= nil, why = full,
         run = function()
             if cl.drawer == kind then cl.drawer = nil else cl.drawer = kind end
             t.items = nil
-        end } }
+        end })
     if cl.drawer ~= kind then return end
     items[#items + 1] = { k = "dhead", text = tr("UI_ZeD_Cl_PlayersOnline"), right = tr("UI_ZeD_Cl_PickInvite") }
     local n = 0
@@ -691,9 +736,9 @@ function X.itemsSafe(win, st, t, card, h)
         X.check(items, "respawn", getText("IGUI_SafehouseUI_Respawn"), sub, h.respawn and r.respawn,
             function() if C.qaHold then return end; C.setRespawn(not h.respawn, h.other and h or nil) end, not h.manage, why)
     end
-    items[#items + 1] = { k = "label", text = X.plain("IGUI_SafehouseUI_Players"), right = tostring(#h.names) }
+    items[#items + 1] = { k = "label", text = X.plain("IGUI_SafehouseUI_Players"), right = X.playersCount(h) }
     X.memberRows(items, st, t, "safe", h)
-    if h.manage then X.addDrawer(items, st, t, "safe", h) end
+    if h.manage then X.addDrawer(items, st, t, "safe", h) else X.addLine(items, h, nil) end
     X.addRules(items)
     return items
 end
@@ -1415,6 +1460,7 @@ TC.items.member = {
         local nameW = math.max(tm:MeasureStringX(T.fontF2, X.memberName(it)) + px(8), px(NAME_COL))
         local badgeW = it.owner and (ZeD.Atoms.tagW(X.ownerBadge(), false, { keepCase = true }) + px(8)) or 0
         local stW = tm:MeasureStringX(T.fontF3, X.memberWords(it)) + px(16)
+        if it.mark then stW = stW + px(12) + tm:MeasureStringX(T.fontF3, it.mark) end
         it.nameRoom = w - px(4)
         if not it.acts then return line end
         local actsW = 0
@@ -1467,6 +1513,14 @@ TC.items.member = {
             end
             local sc = onF and T.textOnFocus or T.textDim
             panel:drawText(A.truncateText(word, T.fontF3, room), tx + px(10), y + px(1), sc.r, sc.g, sc.b, sc.a or 1, T.fontF3)
+            -- (another mod's word for this player, cut to the room left; with next to none, left out)
+            if it.mark then
+                local mx0 = tx + px(10) + ZeD.TM:MeasureStringX(T.fontF3, word) + px(12)
+                if right - mx0 > px(16) then
+                    local kc = onF and T.textOnFocus or T.accentText
+                    panel:drawText(A.truncateText(it.mark, T.fontF3, right - mx0), mx0, y + px(1), kc.r, kc.g, kc.b, kc.a or 1, T.fontF3)
+                end
+            end
         end
         A.drawDividerH(panel, x, dy + it.h - T.hair, w, false)
         X.drawActs(panel, win, t, it.acts, x, dy, mx, my)
@@ -1479,6 +1533,39 @@ TC.items.member = {
         end
         X.actStops(add, it.acts, x0, dy, it.y)
     end,
+}
+
+-- Add Player at the left, a mod's buttons at the right of its line, or under it when both don't fit
+TC.items.addline = {
+    gap = 6,
+    layout = function(win, it, w)
+        local M, T = ZeD.Molecules, ZeD.T
+        local all, left = {}, 0
+        if it.c then all[1] = it.c end
+        for _, c in ipairs(it.foot) do all[#all + 1] = c end
+        for _, c in ipairs(all) do c.w, c.h = math.min(M.buttonW(c.text), w), T.buttonH end
+        if it.c then it.c.dx, it.c.dy, left = 0, 0, it.c.w + px(8) end
+        local need = -px(6)
+        for _, c in ipairs(it.foot) do need = need + c.w + px(6) end
+        it.all = all
+        if left + need <= w then
+            local dx = w - need
+            for _, c in ipairs(it.foot) do
+                c.dx, c.dy = dx, 0
+                dx = dx + c.w + px(6)
+            end
+            return T.buttonH
+        end
+        local dx, dy = 0, it.c and (T.buttonH + px(6)) or 0
+        for _, c in ipairs(it.foot) do
+            if dx > 0 and dx + c.w > w then dx, dy = 0, dy + c.h + px(6) end
+            c.dx, c.dy = dx, dy
+            dx = dx + c.w + px(6)
+        end
+        return dy + T.buttonH
+    end,
+    draw = function(panel, win, t, it, x, dy, w, mx, my) X.drawActs(panel, win, t, it.all, x, dy, mx, my) end,
+    stops = function(it, x0, dy, w, add) X.actStops(add, it.all, x0, dy, it.y) end,
 }
 
 TC.items.dhead = {

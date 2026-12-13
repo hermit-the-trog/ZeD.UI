@@ -1953,9 +1953,11 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
 
     -- the tab's title first, as every tab's body opens (punch list 175, C1 and D6); the pop-out's window
     -- has its own title bar
+    local headH = nil
     if not Ext.isPopout(win, panel) then
         local th = ZeD.Molecules.drawTabHeader(panel, x, y, w, ZeD.tr("UI_ZeD_World_TabMaps"), false, false, true)
         y, h = y + th, h - th
+        headH = th
     end
 
     if _mapBlocked(panel, win, x, y, w, h) then return end
@@ -1977,6 +1979,8 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
     end
 
     local toolbarH = renderMapToolbar(panel, win, x, y, w)
+    -- (where the character is, on the heading: ModSupport/LocationHeader.lua)
+    if headH then Ext.drawPlace(panel, win, x, y - headH, w, headH, ZeD.tr("UI_ZeD_World_TabMaps"), _liveFocusId(win)) end
     -- the structure line under the toolbar, edge to edge (it meets the frame)
     ZeD.Atoms.drawDividerH(panel, x, y + toolbarH - T.line(T.borderW), w, true)
 

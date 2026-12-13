@@ -12,7 +12,10 @@
 --   factions locked: no faction is opened or made
 --   melee PVP in factions not allowed: the tick is off and grayed
 --   each act goes to the mod's log, in the mod's own words
--- Its territory claims, VIP data and border highlight run on their own.
+--   its VIPs (Hermit's pick, Dec 12 2026): the owner's Make VIP and Remove VIP in a member's opened row, the mod's word
+--     after a VIP's status, how many beside the count of players
+--   its Highlight, the safehouse's border on the ground, at the right of Add Player's line
+-- Its territory claims run on their own.
 --
 -- A VIP gets no more buttons than a member: the game's server takes an
 -- invitation, or another player's removal, from the owner's connection alone
@@ -115,7 +118,78 @@ function S.watch(act, kind, obj, value)
     if text then sendClientCommand("FactionLog", "log", { text = "Owner: " .. C.me() .. text }) end
 end
 
+-- ---------------------------------------------------------------------------
+-- ITS VIPS AND ITS HIGHLIGHT
+-- ---------------------------------------------------------------------------
+-- the safehouse's VIPs, as the mod's server keeps them: by its corner and size (General_Vip.lua, getSafehouseID)
+local function vipsOf(h)
+    local data = ModData.get("GeneralModData")
+    if not (data and data.vips and h) then return {} end
+    return data.vips[tostring(h:getX()) .. ":" .. tostring(h:getY()) .. ":" .. tostring(h:getW()) .. ":" .. tostring(h:getH())] or {}
+end
+
+-- The mod's window counts to the server's MaxVip, its server stops at MaxSafehouseVips, or 3 where none is set
+-- (General_Server.lua, SetVip), and says nothing when it does: the lower of the two is what can be had.
+local function mostVips(sv) return math.min(sv.MaxVip or 5, sv.MaxSafehouseVips or 3) end
+
+-- the mod's word for a VIP, 20 letters at most; "VIP" where the server set none
+local function vipWord(sv)
+    local s = string.gsub(tostring(sv.VipLabel or ""), "^%s*(.-)%s*$", "%1")
+    if s == "" then return "VIP" end
+    return string.sub(s, 1, 20)
+end
+
+local function vipAct(h, who, is, full, max)
+    return {
+        id = "vip", text = ZeD.tr(is and "UI_ZeD_Sfm_RemoveVip" or "UI_ZeD_Sfm_MakeVip"),
+        help = ZeD.tr(is and "UI_ZeD_Sfm_HelpRemoveVip" or "UI_ZeD_Sfm_HelpMakeVip"),
+        disabled = full and not is, why = (full and not is) and ZeD.tr("UI_ZeD_Sfm_VipFull", max) or nil,
+        done = ZeD.tr(is and "UI_ZeD_Sfm_NoVip" or "UI_ZeD_Sfm_NowVip", who),
+        run = function(answer)
+            GeneralMod.setVip(who, not is)
+            C.expect(function() return (vipsOf(h)[who] == true) == (not is) end, answer)
+        end,
+    }
+end
+
+function S.extras(kind, v)
+    local sv = vars()
+    if kind ~= "safe" or not sv or not GeneralMod then return nil end
+    local out = { sig = "", marks = {}, acts = {} }
+    local vips, n, word, max = vipsOf(v.obj), 0, vipWord(sv), mostVips(sv)
+    for _, who in ipairs(v.names) do
+        if vips[who] == true then
+            n = n + 1
+            out.marks[who] = word
+            out.sig = out.sig .. who .. ","
+        end
+    end
+    -- (a server that allows none, with none made: nothing to show)
+    if max > 0 or n > 0 then
+        out.right = word .. " " .. tostring(n) .. "/" .. tostring(max)
+        -- (the mod's server takes it from the owner alone, for the safehouse they live in)
+        if v.isOwner and not v.other and GeneralMod.setVip then
+            for _, who in ipairs(v.names) do
+                if who ~= v.owner then out.acts[who] = vipAct(v.obj, who, vips[who] == true, n >= max, max) end
+            end
+            out.rowHelp = ZeD.tr("UI_ZeD_Sfm_HelpRow")
+        end
+    end
+    local H = GeneralMod.Highlight
+    if sv.HighlightEnabled and not v.other and H and H.toggle and H.isEnabled then
+        local p = getPlayer()
+        local on = H.isEnabled(p) and true or false
+        out.foot = { id = "border", text = ZeD.tr("UI_ZeD_Sfm_Highlight"), on = on,
+            help = ZeD.tr(on and "UI_ZeD_Sfm_HelpHighlightOn" or "UI_ZeD_Sfm_HelpHighlight"),
+            run = function() H.toggle(getPlayer()) end }
+        out.sig = out.sig .. (on and "on" or "off")
+    end
+    out.sig = out.sig .. tostring(out.right)
+    return out
+end
+
 C.addGuard(MOD_ID, S.guard)
+C.addExtras(MOD_ID, S.extras)
 C.addWatch(MOD_ID, S.watch)
 
 print("[ZeD] Safehouse & Faction Manager support loaded")

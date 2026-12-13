@@ -251,6 +251,10 @@ function ZeD.Molecules.drawButton(panel, x, y, w, h, text, variant, pressed, col
         local pulse = math.sin((getTimestampMs() or 0) / 400) * 0.5 + 0.5
         local fillA = T.dangerPulseMin + pulse * (T.dangerPulseMax - T.dangerPulseMin)
         A.fillRounded(panel, x, y, w, h, T.danger.r, T.danger.g, T.danger.b, fillA)
+    elseif variant == "on" then
+        -- (a button that is a switch, while it is on: the plain outline, its word in the accent)
+        borderColor = T.borderS
+        textColor = T.accentText
     else
         borderColor = T.borderS
         textColor = T.text
@@ -4118,7 +4122,7 @@ function ZeD.Molecules.drawContextCell(panel, x, y, def, flags, T)
         if def.iconTintable then
             tint = flags.isActive and (T.textOnAccent or T.text) or ink
         else
-            tint = T.iconWhite
+            tint = def.iconColor or T.iconWhite   -- (iconColor: an icon pack's color, picked by the player)
         end
         -- def.pxIcon (ZeD's pixel icon's id): its drawing that fits the box, at its own size; at rest on the
         -- paper its mark (a pair's plus or minus, arrow or strike) takes its color (punch list 138)

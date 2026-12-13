@@ -945,6 +945,8 @@
     "UI_ZeD_Desktop_Done": "Done",
     "UI_ZeD_Desktop_Painting": "Painting",
     "UI_ZeD_Desktop_Painting_Note": "the game's old title painting, dimmed behind the windows.",
+    "UI_ZeD_Desktop_MenuMod": "Menu mod",
+    "UI_ZeD_Desktop_MenuMod_Note": "the background from %1, dimmed behind the windows.",
     "UI_ZeD_Desktop_Video": "Title video",
     "UI_ZeD_Desktop_Video_Note": "Build 42's title video, playing on the monitor.",
     "UI_ZeD_Desktop_Classic": "Classic",
@@ -7278,5 +7280,16 @@
     "UI_ZeD_TCA_PadAttach": "Hold A on the marker, follow the dots with the stick",
     "UI_ZeD_TCA_PadExtract": "Hold A on the organ, pull the stick away",
     "UI_ZeD_TCA_Section": "The Coroner",
-    "UI_ZeD_TCA_ToStart": "Go to the start"
+    "UI_ZeD_TCA_ToStart": "Go to the start",
+    "UI_ZeD_Sfm_MakeVip": "Make VIP",
+    "UI_ZeD_Sfm_RemoveVip": "Remove VIP",
+    "UI_ZeD_Sfm_HelpMakeVip": "Make this player one of the safehouse's VIPs.",
+    "UI_ZeD_Sfm_HelpRemoveVip": "Take this player off the safehouse's VIPs. They stay a member.",
+    "UI_ZeD_Sfm_VipFull": "This server allows %1 VIPs in a safehouse.",
+    "UI_ZeD_Sfm_NowVip": "%1 is a VIP.",
+    "UI_ZeD_Sfm_NoVip": "%1 is no longer a VIP.",
+    "UI_ZeD_Sfm_HelpRow": "Pick for Make VIP, Change Owner and Remove.",
+    "UI_ZeD_Sfm_Highlight": "Highlight",
+    "UI_ZeD_Sfm_HelpHighlight": "Show the safehouse's border on the ground.",
+    "UI_ZeD_Sfm_HelpHighlightOn": "The safehouse's border shows on the ground. Pick to hide it."
 }

@@ -80,6 +80,72 @@ function D.nameKey(id) return "UI_ZeD_Desktop_" .. cap(id) end
 --- the translation key of an option's note, e.g. "UI_ZeD_Desktop_Classic_Note"
 function D.noteKey(id) return "UI_ZeD_Desktop_" .. cap(id) .. "_Note" end
 
+-- ---------------------------------------------------------------------------
+-- A MAIN MENU BACKGROUND MOD (1.2, Hermit's pick, Dec 12 2026: L4D2 Zombie Siege background Main Menu, Workshop
+-- 3388808256, and its kind). Such a mod ships its own media/ui/Title*.png, the four tiles of the game's old title
+-- painting, and the game hands those out in place of its own to whoever asks. So with one on there is no painting to
+-- show, and its picture takes the painting's place: the same option ("painting" in the file), named for the mod,
+-- drawn at the sizes the mod made its tiles (they need not be the game's) and centered, as the game does.
+-- ---------------------------------------------------------------------------
+local menuMod                                    -- (nil until asked: the mods loaded are the same until the Lua reloads)
+
+--- { name, zap } of the mod whose title picture shows (the last loaded that ships one), else nil. zap: it ships the
+--- lightning's tiles too
+function D.menuMod()
+    if menuMod == nil then
+        menuMod = false
+        pcall(function()
+            local ids = getActivatedMods()
+            for i = ids:size() - 1, 0, -1 do
+                local id = ids:get(i)
+                local has, files = {}, listFilesInModDirectory(id, "media/ui")
+                for j = 0, (files and files:size() or 0) - 1 do
+                    has[string.lower((string.gsub(tostring(files:get(j)), "^.*[/\\]", "")))] = true
+                end
+                if has["title.png"] then
+                    local info = getModInfoByID(id)
+                    menuMod = { name = info and info:getName() or id, zap = has["title_lightning.png"] == true }
+                    return
+                end
+            end
+        end)
+    end
+    return menuMod or nil
+end
+
+--- for the simulations: ask again
+function D.qaForgetMenuMod() menuMod = nil end
+
+--- a background mod's four tiles (textures a b over c d) filling the rect, centered, nothing stretched
+function D.drawMenuMod(p, a, b, c, d, tx, ty, tw, th, alpha)
+    local w1, h1, w2, h2 = a:getWidth(), a:getHeight(), b:getWidth(), c:getHeight()
+    local W, H = w1 + w2, h1 + h2
+    if W < 4 or H < 4 then return false end      -- (still loading)
+    local k = math.max(tw / W, th / H)
+    local pw, ph = math.ceil(W * k), math.ceil(H * k)
+    local x0, y0 = tx - math.floor((pw - tw) / 2), ty - math.floor((ph - th) / 2)
+    local x1, y1 = x0 + math.floor(w1 * k), y0 + math.floor(h1 * k)
+    local x2, y2 = x0 + pw, y0 + ph
+    p:setStencilRect(tx, ty, tw, th)
+    p:drawTextureScaled(a, x0, y0, x1 - x0, y1 - y0, alpha, 1, 1, 1)
+    p:drawTextureScaled(b, x1, y0, x2 - x1, y1 - y0, alpha, 1, 1, 1)
+    p:drawTextureScaled(c, x0, y1, x1 - x0, y2 - y1, alpha, 1, 1, 1)
+    p:drawTextureScaled(d, x1, y1, x2 - x1, y2 - y1, alpha, 1, 1, 1)
+    p:clearStencilRect()
+    return true
+end
+
+--- an option's name and its note, in the player's words
+function D.nameText(id)
+    if id == "painting" and D.menuMod() then return ZeD.tr("UI_ZeD_Desktop_MenuMod") end
+    return ZeD.tr(D.nameKey(id))
+end
+function D.noteText(id)
+    local m = id == "painting" and D.menuMod()
+    if m then return ZeD.tr("UI_ZeD_Desktop_MenuMod_Note", m.name) end
+    return ZeD.tr(D.noteKey(id))
+end
+
 --- true for the game's own pictures (the painting, the title video), which MM.drawWallpaper draws itself
 function D.isGame(id)
     local o = D.OPT[id]

@@ -71,11 +71,19 @@ function C.bump() C.seq = C.seq + 1 end
 --                       (open or make a faction), "pvp" (the faction's melee tick)
 --   C.addWatch(id, fn)  fn(act, kind, obj, value), just before the game is asked: "claim", "invite", "remove", "owner",
 --                       "create", "rename", "tag", "disband"
+--   C.addExtras(id, fn) fn(kind, v): what the mod adds to a card, or nil. Asked with each read (once a second), so:
+--                       sig      a string that changes when any of the rest does (the card is laid out again on it)
+--                       right    words beside the count of players          marks    name -> a short word after the status
+--                       acts     name -> { id, text, help, disabled, why, done, run(answer) }: a button in the opened row
+--                       rowHelp  the row's help when it has one             foot     { id, text, help, on, run() }: a button
+--                                                                                    at the right of Add Player's line
 -- ---------------------------------------------------------------------------
 C.guards = C.guards or {}
 C.watches = C.watches or {}
+C.extraFns = C.extraFns or {}
 function C.addGuard(id, fn) C.guards[id] = fn end
 function C.addWatch(id, fn) C.watches[id] = fn end
+function C.addExtras(id, fn) C.extraFns[id] = fn end
 
 -- (said once, in the log alone: ZeD.logOnce counts toward safe mode, and this is the other mod's error)
 local said = {}
@@ -93,6 +101,29 @@ function C.guard(act, kind, v, who)
         else why, label = why or w or nil, label or l end
     end
     return why, label
+end
+
+-- what the other mods add to a claim's card: a list, each with its mod's id; nil when none does
+function C.readExtras(kind, v)
+    local out
+    for id, fn in pairs(C.extraFns) do
+        local ok, e = pcall(fn, kind, v)
+        if not ok then modFailed(id, e)
+        elseif e then
+            out = out or {}
+            e.id = id
+            out[#out + 1] = e
+        end
+    end
+    return out
+end
+
+-- a press on one of them: the other mod's code runs, so its error is its own
+function C.runExtra(id, fn, ...)
+    local ok, err = pcall(fn, ...)
+    if not ok then modFailed(id, err) end
+    C.dirty = true
+    return ok
 end
 
 local function tell(act, kind, obj, value)
@@ -308,6 +339,9 @@ function C.signature()
     elseif C.watch then
         parts[#parts + 1] = "o-gone"
     end
+    for _, v in ipairs({ h or false, f or false, o or false }) do
+        for _, e in ipairs(v and v.extras or {}) do parts[#parts + 1] = tostring(e.sig) end
+    end
     if not f then
         -- (nothing else changes when a player passes the day to create one)
         parts[#parts + 1] = tostring(safe(C.canCreateFaction, false)) .. tostring(math.floor(safe(C.hoursSurvived, 0) / 24))
@@ -330,6 +364,9 @@ function C.refresh()
     C.fac = safe(function() return C.readFaction(p) end, nil)
     C.wars = safe(function() return C.readWars(p) end, {})
     C.other = safe(function() return C.readOther(p) end, nil)
+    if C.safe then C.safe.extras = C.readExtras("safe", C.safe) end
+    if C.fac then C.fac.extras = C.readExtras("fac", C.fac) end
+    if C.other then C.other.extras = C.readExtras(C.other.kind, C.other) end
     C.prune()
     local sig = C.signature()
     if sig ~= C.sig then

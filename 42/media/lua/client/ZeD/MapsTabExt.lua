@@ -32,6 +32,8 @@
 --                       it: docked at the right of the unfolded map, a panel over the map's
 --                       right edge in the drawer (a list button on the band shows / hides it there)
 --     banner(win)    -> nil or text: drawn over the top of the map
+--     place(win)     -> nil or { id, text, help, activate = fn(win) }: where the character is, at the right of the
+--                       tab's heading (the drawer; the unfolded window has no heading, so there it is the banner)
 --     overlay(mp, win, ox, oy) -> a panel over the map (map-local drawing; ox / oy turn its
 --                       zones into the tab's coordinates); returns a list of zones
 --                       { id, x, y, w, h, activate = fn(win), hint }
@@ -701,6 +703,46 @@ function E.drawMapUnder(mp, win)
     end
 end
 
+-- the first extension's place name, or nil
+local function placeOf(win)
+    for _, d in ipairs(E.list) do
+        local p = d.place and call(d, "place", win)
+        if p and p.text and p.text ~= "" then return p end
+    end
+    return nil
+end
+
+--- The place name at the right of the tab's heading (h tall at y), a control: its words in the accent, the hover wash
+--- and the controller's mark behind them. Drawn after the toolbar, which starts the frame's list of zones.
+function E.drawPlace(panel, win, x, y, w, h, title, focId)
+    local p = placeOf(win)
+    if not p then return end
+    local T, tm, A = ZeD.T, ZeD.TM, ZeD.Atoms
+    local f = T.fontF2
+    -- (its room: what the title leaves, 16u from it; too little for a name, none is drawn)
+    local pad, left = T.px(8), x + T.px(8) + tm:MeasureStringX(T.fontF4, title) + T.px(16)
+    local room = x + w - pad - left
+    if room < T.px(48) then return end
+    local text = A.truncateText(p.text, f, room)
+    local tw = tm:MeasureStringX(f, text)
+    local tx = x + w - pad - tw
+    local zx, zh = tx - T.px(6), h - T.px(1)
+    local zw = x + w - zx
+    local id = "map:ext:" .. p.id
+    local focused = focId == id
+    local over = A.mouseIn(panel, zx, y, zw, zh)
+    local onFocus = false
+    if over then
+        local hv = T.hover
+        panel:drawRect(zx, y, zw, zh, hv.a, hv.r, hv.g, hv.b)
+    end
+    if focused then onFocus = ZeD.Focus.mark(panel, zx, y, zw, zh, FOCUS) end
+    local c = onFocus and T.textOnFocus or T.accentText or T.accent
+    panel:drawText(text, tx, y + math.floor((h - tm:getFontHeight(f)) / 2), c.r, c.g, c.b, c.a or 1, f)
+    if (over or focused) and p.help then ZeD.Help.set(panel, p.help) end
+    win._mapExtZones[#win._mapExtZones + 1] = { id = id, x = zx, y = y, w = zw, h = zh, activate = p.activate }
+end
+
 function E.drawMapOver(mp, win, focId)
     local T, tm, A = ZeD.T, ZeD.TM, ZeD.Atoms
     local ox, oy = mp:getX(), mp:getY()
@@ -708,6 +750,10 @@ function E.drawMapOver(mp, win, focId)
     -- window's surface with a 1u frame
     for _, d in ipairs(E.list) do
         local text = call(d, "banner", win)
+        if not text and mp._isPopoutMap and d.place then
+            local p = call(d, "place", win)
+            text = p and p.text
+        end
         if text and text ~= "" then
             local f = T.fontF4
             text = A.truncateText(text, f, math.max(T.px(40), mp:getWidth() - T.px(56)))

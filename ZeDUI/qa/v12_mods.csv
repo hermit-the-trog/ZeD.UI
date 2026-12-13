@@ -240,7 +240,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3388721641,Auto Cook,160589,works,Its Cook page is a tab of the Character window.,ZeD_ModPages.lua,read
 3725497089,Computer Mod,160538,fixed,Parts drag from ZeD's lists into its repair window.,InventoryRenderer.lua,sim
 3817294484,Viewpoint - Roofs (WIP),158647,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
-3101668503,Mutie's Context Menu Icons,158240,works,"ZeD's right-click menus draw the icons it gives, the belt slot's menu included.",,read
+3101668503,Mutie's Context Menu Icons,158240,works,"Its pictures show on ZeD's right-click menus, ahead of ZeD's own; ZeD's show on the rows it has none for.",ModSupport/ContextMenuIconPacks.lua,sim
 2462898835,More Skill Books [42.22],157242,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
 3430172149,[B42MP] FlipVehiclePlusTrailer,156808,works,Its vehicle and its wheel slices work on ZeD's wheel.,Overrides/Wheels.lua,read
 2244879881,Soul Filcher's Exploring Time,155187,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
@@ -314,7 +314,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3413529369,[B42] OSRS XP Drops Retextured,104965,needs nothing,Its experience drops are its own and can be moved.,,read
 3409527910,Alarm Syndrome,104363,works,Its marks show on ZeD's rows.,RowMarks,read
 3651954650,SaucedCarts - Pushable Carts,103926,works,"Carts push, fill and empty as they do in the game.",none,read
-3634921455,Context Menu Icons,103132,left,ZeD's own menu pictures come first; the mod's show on the rows ZeD has none for. Wanted: one set of pictures.,,read
+3634921455,Context Menu Icons,103132,fixed,"Its pictures show on ZeD's right-click menus, ahead of ZeD's own; ZeD's show on the rows it has none for.",ModSupport/ContextMenuIconPacks.lua,sim
 3521263771,[J&G] Firefighter Uniform [B42/41],100233,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
 3662387304,Item Rarity UI (Build 41 + 42),99240,works,An item's rarity shows as a colored word on its row; the list cannot be sorted by it.,RowMarks,read
 3772269882,[B42] Knox Buildworks,99081,works,The magazine lines are on the item card; its catalog and planning buttons are on the belt.,ItemTipRows.lua; ZeD_SideButtons.lua,read
@@ -435,7 +435,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3822813865,Knox Packs: Upgradable Backpacks,56799,fixed,The pack's lines were on the item card; its progress bar now reads right at large text too.,ItemTipRows.lua,read
 3816856700,Yeah it's water bitch-(more-more-fix-update),55342,works,"A fix for Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices, its own windows and its wheel slices work as they are.",,read
 3641027178,[42] Rip All Button In context Menu,55208,works,Its Rip all row is on ZeD's right-click menu.,,read
-3830018449,Better Context Menu Icons,55038,works,Its pictures show on rows of ZeD's menu that have none of ZeD's own.,ContextMenu,read
+3830018449,Better Context Menu Icons,55038,works,"Its pictures show on ZeD's right-click menus, ahead of ZeD's own; ZeD's show on the rows it has none for.",ModSupport/ContextMenuIconPacks.lua,sim
 3429176285,Camp in the Rain [B42],53810,needs nothing,Game rules only.,,read
 3412944806,LifeStyle - Acoustic Guitar (B41/B42),53646,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
 3765079521,New Music - Graves 80's Mixtape,53013,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
@@ -623,7 +623,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3714335263,CommonSense FIX (42.19),21056,fixed,"The engine, battery and heater lamps color by condition; this version has no gun stats of its own.",ZeD_DashExtras.lua,sim
 3414095241,More batch operation menus,21041,works,Its batch rows are on ZeD's right-click menu.,,read
 3615459796,"[42.20, SP+MP] Woody's Rain & Wet Snow Cleaning",20911,needs nothing,Game rules only.,,read
-3702832442,Safehouse & Faction Manager B42.20,20719,left,"Its limits, locks, hidden admins and logs work on ZeD's Server tab cards; its VIP list and Highlight are not on them yet.",ModSupport/GeneralMod.lua,sim
+3702832442,Safehouse & Faction Manager B42.20,20719,fixed,"Its limits, locks, hidden admins and logs work on ZeD's Server tab cards, and its VIPs and Highlight are on the Safehouse card.",ModSupport/GeneralMod.lua,sim
 2877535263,My So-Called Snack,20604,works,Desserts chill while their container is listed and show how far they are.,RowMarks,read
 3432399223,Butchering Animals Plus [B42.22],20557,fixed,"The butcher hook opens the window with its grease row; before, it was missing from the hook card.",ObjectCardHook,sim
 3080644670,Show Food Stats,20384,fixed,The food's figures were on the card; its Condition line now is too.,ItemTipRows.lua,sim
@@ -912,7 +912,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3812307739,Viewpoint Gael Aim,3034,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
 3818558537,Viewpoint HUD TPS - Interface de survie en perspective [B42.21],3025,left,A whole HUD of its own for the 3D view: pick that one or ZeD.,none (a whole HUD),read
 3818607519,First-Person Placement (for Viewpoint),3020,works,What it adds plays in Viewpoint's 3D view; its own windows work as they are.,,read
-3795593080,More Simple Context Menu Icons,2993,works,Its pictures show on rows of ZeD's menu that have none of ZeD's own.,ContextMenu,read
+3795593080,More Simple Context Menu Icons,2993,works,"Its pictures show on ZeD's right-click menus, ahead of ZeD's own; ZeD's show on the rows it has none for.",ModSupport/ContextMenuIconPacks.lua,sim
 3813726756,Tactical Strike [SP/MP],2992,works,What it adds plays in Viewpoint's 3D view; its own windows work as they are.,,read
 3816823515,Viewpoint Free Look,2984,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
 3595980185,Better User Interface,2981,left,A whole new interface of its own: pick that one or ZeD.,-,read
@@ -987,11 +987,11 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3834478468,Vanilla Camera Expanded: Camcorders,1236,cannot tell,"Camcorders record; a tape plays from the game's TV window, which a TV in the room opens under ZeD only with 3D Working TVs; in ZeD's Radio tab its tapes were not checked.",Overrides/RadioWindow.lua,read
 3798979045,Bigger Icons - TV & Radio ReInvented,1212,needs nothing,"It resizes TV & Radio ReInvented's windows, and ZeD's own radios show instead.",Overrides/RadioWindow.lua (ZeD draws its own sets),read
 3828547927,Viewpoint Turrets,1206,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
-3786669030,Zone Crafting,1148,left,"Its zone panel is drawn inside the game crafting window, so it is not in the Craft tab.",none,read
+3786669030,Zone Crafting,1148,fixed,"Its settings are on the recipe in the Craft tab, and a craft in a home zone fetches everything it needs.",ModSupport/ZoneCrafting.lua,sim
 3832084972,Digital View 2000 [Viewpoint | B42 | Beta],1124,works,"What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options), its right-click choices and its own windows work as they are.",,read
 3775876784,[B42] Real Knockouts,1112,works,Its moodles are in ZeD's moodles.,ZeD_MoodleFrameworks.lua,read
 3827396721,Silent Viewpoint Enhanced,1093,needs nothing,What it adds plays in Viewpoint's 3D view; no window of the game's is touched.,,read
-3776741805,[42.20 SP/MP] Craft Output Destination,1034,left,"Its choice of where finished items go is in the game crafting window, so it is not in the Craft tab.",none,read
+3776741805,[42.20 SP/MP] Craft Output Destination,1034,fixed,"Its Output list is on the recipe in the Craft tab, under Outputs.",ModSupport/CraftOutputDestination.lua,sim
 3825235994,Bonneville Bobber,1025,works,"Once it is inspected, the Mechanics tab shows the bike's own service diagram where ZeD has no figure of its own: its part boxes in ZeD's condition colors, its words where the box is wide enough to read them, no blinking and no tooltips. The same for any vehicle mod with its own mechanics picture.",MechModPicture.lua; MechanicsTab.lua (drawFigure),sim
 3828314527,Viewpoint - Playable 3D Chess,1012,works,What it adds is drawn in Viewpoint's 3D view; its right-click choices and its own windows work as they are.,,read
 3827871781,Project Viewpoint - Auto View,1005,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
@@ -1015,7 +1015,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3838107692,Jim's Movie Theater - Watch Real Movies,772,left,The movie poster is a picture and does not come to the card.,ItemTipRows.lua,read
 3800202984,Junk Wax: Lore-Friendly Baseball Cards,765,fixed,What a baseball card says was left out; now it is on the item card.,ItemTipRows.lua,sim
 3827190227,FrostPack: 80 Days of Winter,755,works,Its winter page is a tab on ZeD's Character window and its side button is on ZeD's belt.,ZeD_ModPages.lua; ZeD_SideButtons.lua,read
-3788782975,Location Header,745,left,"The place name at the top shows only on the game's own map, one button away.",ZeD_GameMap.lua (the Map card's button to the game's own map),read
+3788782975,Location Header,745,fixed,The place name is on the Maps heading and over the unfolded map; picking it centers the map.,ModSupport/LocationHeader.lua,sim
 3785894677,Bigger Icons,726,needs nothing,ZeD's lists have their own picture sizes.,grid and row size settings,read
 3847217178,Viewpoint Interface Classic 0.1.7.0,716,left,"The classic Viewpoint interface, a whole interface of its own: pick that one or ZeD.",none (a whole interface),read
 3749271269,Remember Last Recipe,702,needs nothing,It remembers the recipe in the game crafting window.,none,read
@@ -1093,7 +1093,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3488174689,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
 3640496116,VSGirlBodyAdultsToys,,works,"Its three bust size buttons (S, M and L) show in ZeD's character creation after the body rows, its Bust label on the first, for a woman as on the game's screen; a click or the controller's A puts on that body, as its button does. The same for any mod that adds its own buttons, lists or ticks to the game's body panel.",ZeD_MainMenuModLooks.lua; ZeD_MainMenuLooks.lua (rowsNow),sim
 3701964565,[PZCh]RealismV,,fixed,"Its moodles and its body page show; its body roll, body type list and re-roll button are on ZeD's Character page, and the character starts with the body shown.",ModSupport/RealismV.lua,sim
-3388808256,L4D2 Zombie Siege background Main Menu [16:9-Intro],,left,"Its background does not show, because ZeD's desk is the main menu. A mockup shows where it could: one more desktop on the desk's screen, beside the painting, the game's title video and the patterns (ZeDUI/mockups/v12_menu_background_on_desk.png). Nothing built yet.",none (mockup v12_menu_background_on_desk.png),read
+3388808256,L4D2 Zombie Siege background Main Menu [16:9-Intro],,fixed,"Its picture shows on the desk's monitor, in the painting's place in the Desktop window. The Intro version's opening lightning is not played.",ZeD_MainMenuDesktops.lua,sim
 2335368829,Authentic Z - Backpacks+,,works,Its bags and their belt slots work; its option to hide the backpack slots hides nothing on ZeD's belt.,Belt,read
 3268487204,Bandits,,works,Its count of bandits killed is on an Info tab with its name.,ZeD_ModPages.lua,read
 3556544454,[B42]统一中文汉化 (排序置底),,needs nothing,It is a Chinese translation; its words show in ZeD where ZeD uses the game's.,none,read

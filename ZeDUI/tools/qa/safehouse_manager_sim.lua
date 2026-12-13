@@ -5,6 +5,7 @@
 --   HIDDEN   the mod's hidden admins are not in the safehouse's list
 --   LOG      each act goes to the mod's log, once, in its words
 --   FACTION  its limit, the lock, the melee tick
+--   VIP      the owner's button, the mark, the count, the server's limit, a member's view, and Highlight
 -- The cards and the game under them are claim_cards_sim.lua's own (its text up to its first flow, less its drawing sweep).
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/safehouse_manager_sim.lua
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]safehouse_manager_sim%.lua$", "")
@@ -148,6 +149,101 @@ check("disbanding is logged", n == 1 and a.text == "Owner: Aretha disolvio facci
 SandboxVars.GeneralMod = nil
 K.bump(); settle()
 check("a server with no settings sent: as the game", K.guard("faction", "fac") == nil and K.guard("add", "safe", nil) == nil)
+
+-- VIP (the mod's own functions and its server are stood in for here: what it keeps, and what it refuses)
+do
+    while st.card do TC.back(win, st) end
+    for i = #GS, 1, -1 do GS[i] = nil end
+    local h = newSafe(10, 20, 8, 9, "Aretha")
+    h.title, h.players = "Riverside Motel", { "Aretha", "Rosa", "Kade_R", "Mags_77", "tjk" }
+    function h.getW(self) return self.w end
+    function h.getH(self) return self.h end
+    local key = h.x .. ":" .. h.y .. ":" .. h.w .. ":" .. h.h
+    local DATA, ASKED, SERVER, HL = { vips = {} }, {}, true, false
+    local oldMD = ModData
+    ModData = { get = function(k) if k == "GeneralModData" then return DATA end end }
+    GeneralMod = {
+        setVip = function(who, state)
+            ASKED[#ASKED + 1] = { who, state }
+            if not SERVER then return true end
+            DATA.vips[key] = DATA.vips[key] or {}
+            local n = 0
+            for _ in pairs(DATA.vips[key]) do n = n + 1 end
+            if state and n >= 3 then return true end
+            DATA.vips[key][who] = state or nil
+            return true
+        end,
+        Highlight = { isEnabled = function() return HL end, toggle = function() HL = not HL end },
+    }
+    SandboxVars.GeneralMod = { MaxSafehouseMembers = 9, MaxVip = 5, HighlightEnabled = true, VipLabel = "" }
+    K.bump(); settle()
+    press("srv:tk:sum:safe"); settle()
+    check("the card opens", st.card and st.card.kind == "safe", st.card and st.card.kind)
+    check("none yet: the count to the server's own limit", textDrawn("VIP 0/3"))
+    check("no button until a row opens", stopOf("tk:vip:Rosa") == nil)
+    press("tk:m:Rosa"); draw()
+    local e, own = stopOf("tk:vip:Rosa"), stopOf("tk:own:Rosa")
+    check("Make VIP left of Change owner, on its line", e and own and (e.y < own.y or e.x < own.x) and textDrawn("Make VIP"), e and e.x)
+    press("tk:vip:Rosa"); settle()
+    check("asked once, for Rosa", #ASKED == 1 and ASKED[1][1] == "Rosa" and ASKED[1][2] == true)
+    check("counted, and said", textDrawn("VIP 1/3") and ZeD.Help.last == ZeD.tr("UI_ZeD_Sfm_NowVip", "Rosa"), ZeD.Help.last)
+    check("her button turns", textDrawn("Remove VIP") and not textDrawn("Make VIP"))
+    DATA.vips[key].tjk, DATA.vips[key].Mags_77 = true, true
+    press("tk:m:Kade_R"); settle()
+    e = stopOf("tk:vip:Kade_R")
+    check("full: gray, and says why", e and e.tkWhy() == ZeD.tr("UI_ZeD_Sfm_VipFull", 3), e and e.tkWhy())
+    if ZEDQA_SVG then writeSvg(panel, "safehouse_vips") end
+    ASKED = {}
+    press("tk:vip:Kade_R")
+    check("a gray one asks nothing", #ASKED == 0)
+    press("tk:m:tjk"); settle()
+    press("tk:vip:tjk"); settle()
+    check("Remove VIP", DATA.vips[key].tjk == nil and textDrawn("VIP 2/3"))
+    SERVER = false
+    press("tk:vip:tjk"); settle()
+    for _ = 1, 12 do tick(1000) end
+    draw()
+    check("no answer from the server: said", ZeD.Help.last == ZeD.tr("UI_ZeD_Cl_NoAnswer") or textDrawn("no answer") or textDrawn(ZeD.tr("UI_ZeD_Cl_NoAnswer")), ZeD.Help.last)
+    SERVER = true
+    SandboxVars.GeneralMod.VipLabel = "  Second in command of all  "
+    K.bump(); settle()
+    check("the server's own word, 20 letters", textDrawn("Second in command of 2/3"))
+    SandboxVars.GeneralMod.VipLabel = "VIP"
+    SandboxVars.GeneralMod.MaxVip = 2
+    K.bump(); settle()
+    check("the window's limit when it is the lower", textDrawn("VIP 2/2"))
+
+    -- HIGHLIGHT
+    e = stopOf("tk:border")
+    local add = stopOf("tk:add")
+    check("Highlight at the right of Add player's line", e and add and e.y == add.y and e.x > add.x + add.w, e and (e.x .. "," .. e.y))
+    check("off: its words", e.help == ZeD.tr("UI_ZeD_Sfm_HelpHighlight"), e.help)
+    press("tk:border"); settle()
+    e = stopOf("tk:border")
+    check("a press turns it on", HL and e.help == ZeD.tr("UI_ZeD_Sfm_HelpHighlightOn"), e.help)
+    SandboxVars.GeneralMod.HighlightEnabled = false
+    K.bump(); settle()
+    check("a server without it: no button", stopOf("tk:border") == nil and stopOf("tk:add") ~= nil)
+    SandboxVars.GeneralMod.HighlightEnabled = true
+
+    -- a member, not the owner
+    h.owner = "Rosa"
+    K.bump(); settle()
+    check("a member sees the VIPs and Highlight, no buttons", stopOf("tk:vip:Kade_R") == nil and stopOf("tk:add") == nil and stopOf("tk:border") ~= nil
+        and textDrawn("VIP 2/2"))
+    SandboxVars.GeneralMod.MaxVip = 0
+    DATA.vips = {}
+    K.bump(); settle()
+    check("a server with no VIPs: nothing", not textDrawn("VIP"))
+    GeneralMod.Highlight.isEnabled = function() error("broken") end
+    local said = 0
+    local op = print
+    print = function(s) if tostring(s):find("GeneralMod", 1, true) then said = said + 1 end end
+    K.bump(); settle(); settle()
+    print = op
+    check("the mod's own error: the card stands, logged once", st.card and st.card.kind == "safe" and stopOf("tk:border") == nil and said == 1, said)
+    ModData = oldMD
+end
 
 print("safehouse_manager_sim: " .. checks .. " checks, " .. failed .. " failed")
 os.exit(failed == 0 and 0 or 1)

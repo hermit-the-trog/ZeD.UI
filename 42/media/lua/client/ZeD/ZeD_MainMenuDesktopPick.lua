@@ -66,7 +66,7 @@ end
 
 -- the help line's words for an option: "Name: note"
 local function helpOf(id)
-    return ZeD.tr("UI_ZeD_Desktop_Help", ZeD.tr(DT.nameKey(id)), ZeD.tr(DT.noteKey(id)))
+    return ZeD.tr("UI_ZeD_Desktop_Help", DT.nameText(id), DT.noteText(id))
 end
 
 --- the help line when nothing in the window set one this frame: the swatch under the pointer or the controller's
@@ -119,7 +119,7 @@ function ZeD_MMDesktopPick:drawSwatch(id, x, y, sw, sh, cellW, fh2, t, current)
     end
     -- the name, centered under the swatch, cut to its column
     local f2 = T.fontF2
-    local name = A.truncateText(ZeD.tr(DT.nameKey(id)), f2, cellW - T.px(4))
+    local name = A.truncateText(DT.nameText(id), f2, cellW - T.px(4))
     local nw = MM.textW(f2, name)
     local c = (onFocus and T.textOnFocus) or (inUse and (T.accentText or T.accent)) or T.text
     self:drawText(name, x + math.floor((sw - nw) / 2), y + sh + T.px(NAME_GAP), c.r, c.g, c.b, c.a or 1, f2)
