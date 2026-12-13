@@ -1,0 +1,175 @@
+"""One of the ten biggest collections in the game, whole, without the mods ZeD-GUI replaces (whole.py's "play" list).
+
+The game runs from a folder of its own (~/ZomboidWhole, -cachedir, -nosteam): the mods are copied there, the QA save too,
+so no save, setting or Workshop download is touched. Takes QA's game lock and gives it back.
+
+  py -3 whole_run.py <n> [--game] [--all] [--dry] [--drop id,id]
+      <n>      1 to 10 (qa/whole/whole_NN.json)
+      --game   ZeD-GUI off (the bridge's shim in its place): the collection by itself, to tell its own errors and speed
+      --all    the mods ZeD-GUI replaces on too
+      --dry    the folder made, nothing started
+      --drop   mods left out of this run
+  Report, console and pictures: ~/Zomboid/qa_whole/<NN>_<zed|game>/
+"""
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "top1000"))
+import sweep  # noqa: E402
+sweep.GAME = 23
+HOME = os.path.expanduser("~")
+Z = os.path.join(HOME, "Zomboid")
+QA = os.path.join(Z, "mods", "ZeD-UI", "ZeDUI", "tools", "qa")     # QA's scripts (the runner, the kit, v12_smoke.lua)
+STAGE = os.path.join(HOME, "ZomboidWhole")
+MARK = os.path.join(STAGE, "made_by_whole_run.txt")
+LOCK = os.path.join(Z, "Lua", "zedqa.lock")
+
+
+def long(p):
+    return "\\\\?\\" + os.path.abspath(p)
+
+
+def running():
+    return "ProjectZomboid64" in subprocess.run(["tasklist"], capture_output=True, text=True, errors="replace").stdout
+
+
+def put(p, t):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, "w", encoding="utf-8", newline="").write(t)
+
+
+def read(p):
+    return open(p, encoding="utf-8-sig", errors="replace").read()
+
+
+def folders(ids):
+    out = {}
+    for r in sweep.ROOTS:
+        for w in sorted(os.listdir(r)):
+            for m in (sweep.item_mods(w) or []):
+                if m.get("b42") and m.get("id") in ids and m["id"] not in out:
+                    out[m["id"]] = os.path.join(sweep.where(w), w, "mods", m["folder"])
+    return out
+
+
+def stage(n, ids, game):
+    if os.path.isdir(STAGE) and not os.path.isfile(MARK):
+        raise SystemExit("%s is there and this script did not make it: left alone" % STAGE)
+    put(MARK, "whole_run.py, collection %s" % n)
+    src = folders(ids)
+    lost = [i for i in ids if i not in src]
+    if lost:
+        raise SystemExit("no folder for " + ", ".join(lost))
+    mods = os.path.join(STAGE, "mods")
+    os.makedirs(mods, exist_ok=True)
+    # a folder a mod, named by its source, so the next collection only copies what is new
+    want = {}
+    for i in ids:
+        p = src[i]
+        w = os.path.basename(os.path.dirname(os.path.dirname(p)))
+        want["%s_%s" % (w, os.path.basename(p))] = p
+    for d in os.listdir(mods):
+        if d not in want:
+            shutil.rmtree(long(os.path.join(mods, d))) if os.path.isdir(os.path.join(mods, d)) else os.remove(os.path.join(mods, d))
+    for d, p in want.items():
+        to = os.path.join(mods, d)
+        if not os.path.isfile(os.path.join(STAGE, "copied", d)):
+            if os.path.isdir(to):
+                shutil.rmtree(long(to))
+        if not os.path.isdir(to):
+            shutil.copytree(long(p), long(to))
+        put(os.path.join(STAGE, "copied", d), "")
+    for f in glob.glob(os.path.join(Z, "mods", "reset-mods-*.txt")):     # (without it the game clears the list on its first start)
+        shutil.copy2(f, mods)
+    for d in ("Lua", "Saves", "qa", "Screenshots", "mod_storage", "Logs"):
+        if os.path.isdir(os.path.join(STAGE, d)):
+            shutil.rmtree(long(os.path.join(STAGE, d)))
+    if game:
+        shutil.copytree(os.path.join(Z, "mods", "ZeDQAShim"), os.path.join(mods, "ZeDQAShim"))
+    else:
+        z = os.path.join(mods, "ZeD-UI")
+        os.makedirs(os.path.join(z, "common"))
+        tar = os.path.join(STAGE, "zed.tar")
+        subprocess.run(["git", "-C", REPO, "archive", "-o", tar, "HEAD", "42"], check=True)
+        subprocess.run([os.path.join(os.environ["SystemRoot"], "System32", "tar.exe"), "-xf", tar, "-C", z], check=True)
+    save = os.path.join(STAGE, "Saves", "Sandbox", "ZeD-QA")
+    shutil.copytree(os.path.join(Z, "Saves", "Sandbox", "ZeD-QA"), save)
+    for f in ("options.ini", "version.txt"):
+        if os.path.isfile(os.path.join(Z, f)):
+            shutil.copy2(os.path.join(Z, f), STAGE)
+    os.makedirs(os.path.join(STAGE, "Lua"), exist_ok=True)
+    os.makedirs(os.path.join(STAGE, "Screenshots"), exist_ok=True)
+    if os.path.isfile(os.path.join(Z, "Lua", "ModOptions.ini")):
+        shutil.copy2(os.path.join(Z, "Lua", "ModOptions.ini"), os.path.join(STAGE, "Lua"))
+    o = os.path.join(STAGE, "options.ini")
+    put(o, re.sub(r"(?m)^vsync=[^\r\n]*", "vsync=false", read(o)))
+    lst = ids + ["ZeDQAShim" if game else "ZeD_UI"]
+    txt = "VERSION = 1,\r\n\r\nmods\r\n{\r\n" + "".join("    mod = %s,\r\n" % i for i in lst) + "}\r\n\r\nmaps\r\n{\r\n}\r\n"
+    put(os.path.join(mods, "default.txt"), txt)
+    put(os.path.join(save, "mods.txt"), txt)
+    put(os.path.join(STAGE, "latestSave.ini"), "ZeD-QA\r\nSandbox")
+    put(os.path.join(STAGE, "Lua", "zedqa.lock"), "free")
+    q = os.path.join(STAGE, "qa")
+    put(os.path.join(q, "whole_stand.lua"), read(os.path.join(HERE, "whole_stand.lua")))
+    man = "%s\\whole_stand.lua | wst | timeout=300\n" % q
+    if not game:
+        # QA's smoke of every tab, card and menu: two things of each mod, not sixteen (hundreds of mods), and more time
+        s = read(os.path.join(QA, "v12_smoke.lua")).replace("(per[id] or 0) < 16", "(per[id] or 0) < 2").replace("Q.maxMs = 840000", "Q.maxMs = 1500000")
+        head = "ZEDQA_V12 = { set = \"c%s\", mods = { %s } } " % (n, ", ".join(json.dumps(i, ensure_ascii=False) for i in ids))
+        put(os.path.join(q, "v12_smoke.lua"), head + s)
+        man = "zedqa_prelude.lua | pre | timeout=240\nrt_kit.lua | rtk | timeout=60\n" + man + "%s\\v12_smoke.lua | v12 | timeout=1600\n" % q
+    put(os.path.join(q, "whole.txt"), man)
+    # QA's runner, with the time hundreds of mods need to load
+    r = read(os.path.join(QA, "zedqa_run.ps1"))
+    for a, b in (("TotalSeconds -ge 90)", "TotalSeconds -ge 900)"), ("{ 240 } else { 120 }", "{ 240 } else { 1200 }"), ("$clicks -lt 5", "$clicks -lt 40")):
+        assert r.count(a) == 1, a
+        r = r.replace(a, b)
+    open(os.path.join(q, "zedqa_run.ps1"), "w", encoding="utf-8-sig", newline="").write(r)
+
+
+def main():
+    a = sys.argv[1:]
+    n, game = int(a[0]), "--game" in a
+    drop = set(a[a.index("--drop") + 1].split(",")) if "--drop" in a else set()
+    d = json.load(open(os.path.join(REPO, "ZeDUI", "qa", "whole", "whole_%02d.json" % n), encoding="utf-8"))
+    ids = [i for i in d["on" if "--all" in a else "play"] if i != "ZeD_UI" and i not in drop]
+    if running():
+        raise SystemExit("a game is running: not started")
+    if "--dry" not in a and os.path.isfile(LOCK) and read(LOCK).strip() != "free":
+        raise SystemExit("the lock reads busy: not started")
+    print("collection %d, %s: %d mods, %s" % (n, d["title"], len(ids), "the game's own windows" if game else "ZeD-GUI on"), flush=True)
+    if "--dry" in a:
+        return stage("%02d" % n, ids, game)
+    put(LOCK, "busy")
+    try:
+        stage("%02d" % n, ids, game)
+        print("folder ready", flush=True)
+        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, "game" if game else "zed"))
+        os.makedirs(out, exist_ok=True)
+        env = dict(os.environ, ZEDQA_NOSTEAM="1", ZEDQA_ZDIR=STAGE, ZEDQA_EXTRA_QADIR=os.path.join(STAGE, "qa"))
+        with open(os.path.join(out, "run.log"), "w", encoding="utf-8") as f:
+            subprocess.run(["pwsh", "-NoProfile", "-File", os.path.join(STAGE, "qa", "zedqa_run.ps1"), "-Manifest", os.path.join(STAGE, "qa", "whole.txt"),
+                            "-Mode", "fullscreen4k", "-Report", os.path.join(out, "report.md")], env=env, stdout=f, stderr=subprocess.STDOUT)
+        if os.path.isfile(os.path.join(STAGE, "console.txt")):
+            shutil.copy2(os.path.join(STAGE, "console.txt"), out)
+        for p in glob.glob(os.path.join(STAGE, "Screenshots", "*.png")):
+            shutil.copy2(p, out)
+        for ln in read(os.path.join(out, "run.log")).splitlines()[-14:]:
+            print(ln)
+    finally:
+        if running():
+            print("THE GAME IS STILL RUNNING: the lock stays busy")
+        else:
+            put(LOCK, "free")
+            print("lock free")
+
+
+if __name__ == "__main__":
+    main()
