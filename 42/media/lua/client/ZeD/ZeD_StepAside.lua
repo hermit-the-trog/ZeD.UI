@@ -90,6 +90,12 @@ for _, id in ipairs({
     -- (Dec 11 2026, 1.2: Project Viewpoint; its 3D view gives the mouse back over ZeD's windows. Its hill shading on
     -- the game's map is on ZeD's already, ZeD_MapLayers.lua)
     "Viewpoint",
+    -- (Dec 13 2026, 1.2: the rest of ModSupport's, so none of them can hand a screen back in a whole collection)
+    "aLootIsFirst", "AnthroTraits", "AuDmodMechanicSoundB42", "BetterVoip", "BetterWalkieTalkies",
+    "CraftOutputDestination", "GeneralMod", "ImmersiveWeighing", "ItemInspectionUI", "LastOnesStanding1993",
+    "LegendCraftEvolvedB42", "LocationHeader", "M13ReadingTweaks", "manageContainers", "NitroBooster", "OneEyedTrait",
+    "RealismV", "RememberMapSharing", "RestoreHungerMoodles", "SpiffophonicSoundB42", "Trucksmith", "twistdwimc",
+    "WithinArmsReach", "home_inventory_zone_crafting",
     -- supported outside ModSupport: the hair and beard pages (ZeD_HairBeard) and the Mods screen's folders
     "improvedhairmenubuild42", "NeatUI_Hairstyler", "SpnHairAPI", "ModFolders",
 }) do SA.SUPPORTED[id] = true end
@@ -453,16 +459,25 @@ local function checkListed(screen, mods, zedAt)
     return best, SA.CORE[screen][1]
 end
 
--- the first function of the view's own class (and up its parents) that a counted mod wrote
+-- the mod that wrote the view's own class: the first class, from the view's up, with a mod's function in it. A mod ZeD
+-- supports: nil. (Dec 13 2026, whole collections: it looked past Wounds Overhaul, which ZeD supports, up to ISUIElement,
+-- where NeatUI Framework adds helpers, and gave Character info to that.) The game's shared classes are nobody's page.
+local SHARED = { "ISUIElement", "ISPanel", "ISPanelJoypad", "ISCollapsableWindow", "ISCollapsableWindowJoypad", "ISBaseObject" }
 local function viewOwner(view, mods, zedAt)
     local mt, hops = getmetatable(view), 0
     while type(mt) == "table" and hops < 6 do
+        for _, n in ipairs(SHARED) do if rawget(_G, n) == mt then return nil end end
+        local supported = false
         for _, v in pairs(mt) do
             if type(v) == "function" then
-                local m = counts(mods, zedAt, fileOf(v))
+                local path = fileOf(v)
+                local m = counts(mods, zedAt, path)
                 if m then return m end
+                m = path and ownerOf(mods, path)
+                if m and m.id ~= ZED_ID then supported = true end
             end
         end
+        if supported then return nil end
         mt, hops = getmetatable(mt), hops + 1
     end
     return nil
