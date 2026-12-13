@@ -88,9 +88,12 @@ def stage(n, ids, game):
         put(os.path.join(STAGE, "copied", d), "")
     for f in glob.glob(os.path.join(Z, "mods", "reset-mods-*.txt")):     # (without it the game clears the list on its first start)
         shutil.copy2(f, mods)
-    for d in ("Lua", "Saves", "qa", "Screenshots", "mod_storage", "Logs"):
-        if os.path.isdir(os.path.join(STAGE, d)):
-            shutil.rmtree(long(os.path.join(STAGE, d)))
+    # everything else of the last run goes (the game closed at once on a folder that had its logs.zip and no Logs)
+    for d in os.listdir(STAGE):
+        p = os.path.join(STAGE, d)
+        if d in ("mods", "copied") or p == MARK:
+            continue
+        shutil.rmtree(long(p)) if os.path.isdir(p) else os.remove(p)
     if game:
         shutil.copytree(os.path.join(Z, "mods", "ZeDQAShim"), os.path.join(mods, "ZeDQAShim"))
     else:

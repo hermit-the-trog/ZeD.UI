@@ -8,6 +8,7 @@
 --   ICONS   Icons Inventory's welcome window waits while ZeD has the windows, shows in safe mode
 --   RINGS   Clean HotBar's wear rings only on a hand slot that shows
 --   COMMA   the equipment panels' key: ZeD's Equipment tab while docked, the mod's when popped out and in safe mode
+--   AEGIS   Aegis Admin Panel's buttons start clear of the Character window; a dragged or saved place stays
 --   HIDE    Modern Status's Hide vanilla moodles hides ZeD's too
 --   ASK     ZeD's Mods screen turns a mod off without Mod Manager's own question
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/v12_whole_sim.lua
@@ -179,6 +180,27 @@ if has("ModSupport/EquipmentPanels.lua") then
     check("COMMA no panel yet: nothing", press(51) == "")
     support("EquipmentPanels.lua", { "CleanUI" })
     check("COMMA without those mods: no handler", #Events.OnKeyPressed.fns == 0)
+end
+
+-- AEGIS ----------------------------------------------------------------------
+if has("ModSupport/AP.lua") then
+    getCore = function() return { getScreenWidth = function() return 3840 end, getScreenHeight = function() return 2160 end } end
+    local pref = {}
+    Aegis = { getPref = function(k) return pref[k] end }
+    local function dock() return { x = 1720, y = 16, setX = function(s, v) s.x = v end, setY = function(s, v) s.y = v end, getWidth = function() return 56 end } end
+    AegisHudDock = {}
+    support("AP.lua", { "AP" })
+    Events.OnTick.fire()
+    AegisHudDock.instance = dock(); Events.OnTick.fire()
+    check("AEGIS its buttons start at the right edge", AegisHudDock.instance.x == 3776 and AegisHudDock.instance.y == 972)
+    AegisHudDock.instance.x = 400; Events.OnTick.fire()
+    check("AEGIS a drag stays", AegisHudDock.instance.x == 400)
+    pref = { hudDockX = "90", hudDockY = "80" }
+    AegisHudDock.instance = dock(); AegisHudDock.instance.x = 90; Events.OnTick.fire()
+    check("AEGIS the player's saved place stays", AegisHudDock.instance.x == 90)
+    pref = {}; SAFE.windows = true
+    AegisHudDock.instance = dock(); Events.OnTick.fire()
+    check("AEGIS safe mode: the mod's place", AegisHudDock.instance.x == 1720); SAFE.windows = nil
 end
 
 -- HIDE -----------------------------------------------------------------------
