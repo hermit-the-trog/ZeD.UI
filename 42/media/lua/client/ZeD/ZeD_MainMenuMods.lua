@@ -554,7 +554,9 @@ function ZeD_MMMods:toggle(d, confirmed)
     if not turnOn and not confirmed and self.askTurnOff and self:askTurnOff(d) then return end
     if turnOn and d.modId == "ModTemplate" and not confirmed then self._templateFor = d; self:setConfirm("template"); return end
     local before = activeSet(m)
-    m:forceActivateMods(d.modInfo, turnOn)
+    -- (off: true is Mod Manager's "don't ask", whose own window would come up over this one; the note below says
+    -- what went off with it. The game takes two arguments.)
+    m:forceActivateMods(d.modInfo, turnOn, not turnOn or nil)
     -- ZeD picks off with ZeD-GUI, and back with it (picksNoteOff, picksSettle above); the player
     -- setting picks on its own row: their choice stands
     if d.modId == (ZeD.ModPicks and ZeD.ModPicks.HELPER) then

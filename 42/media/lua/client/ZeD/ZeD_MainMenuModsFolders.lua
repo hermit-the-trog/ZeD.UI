@@ -518,7 +518,7 @@ function ZeD_MMMods:folderBox(fid)
             local grade = "safe"
             if m.loadGameFolder and SF and SF.forTurnOff then pcall(function() grade = SF.forTurnOff(m, d).grade end) end
             if grade ~= "safe" then keptOn[#keptOn + 1] = tostring(d.name)
-            else m:forceActivateMods(d.modInfo, false) end
+            else m:forceActivateMods(d.modInfo, false, true) end   -- (true: Mod Manager asks nothing)
         end
     end
     -- (ZeD-GUI off in the folder took ZeD picks with it: ZeD-GUI back on, any way, brings them)
