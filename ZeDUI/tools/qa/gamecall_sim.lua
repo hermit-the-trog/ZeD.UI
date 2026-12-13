@@ -136,7 +136,13 @@ check("WIRED a save's Play", sv:find("ZeD.GameCall.call(stand, LoadGameScreen.cl
 check("WIRED New game", sv:find("ZeD.GameCall.call(ng, NewGameScreen.clickPlay)", 1, true) ~= nil)
 check("WIRED spawn Next", select(2, readFile(Z .. "ZeD_MainMenuSpawn.lua"):gsub("ZeD%.GameCall%.call%(v, ", "")) == 2)
 for f, v in pairs({ Looks = "v", Traits = "p", World = "w", Sandbox = "s" }) do
-    check("WIRED " .. f .. " Next", readFile(Z .. "ZeD_MainMenu" .. f .. ".lua"):find("ZeD.GameCall.call(" .. v .. ", " .. v .. ".onOptionMouseDown", 1, true) ~= nil)
+    local src = readFile(Z .. "ZeD_MainMenu" .. f .. ".lua")
+    local ok = src:find("ZeD.GameCall.call(" .. v .. ", " .. v .. ".onOptionMouseDown", 1, true) ~= nil
+    if f == "Looks" or f == "Traits" then   -- (punch 317: through MM.handOver, which brings the desk back when a mod refuses)
+        ok = src:find("MM.handOver(" .. v .. ", " .. v .. ".onOptionMouseDown", 1, true) ~= nil
+            and readFile(Z .. "ZeD_MainMenu.lua"):find("ZeD.GameCall.call(screen, fn, nil, { fields = fields, done", 1, true) ~= nil
+    end
+    check("WIRED " .. f .. " Next", ok)
 end
 check("WIRED a question's answer", readFile(Z .. "ZeD_Prompt.lua"):find("GC.call(target, fn, { p1, p2 }", 1, true) ~= nil)
 check("WIRED a save's mod list accept", readFile(Z .. "ZeD_MainMenuMods.lua"):find("ZeD.GameCall.call(m, m.acceptChanges", 1, true) ~= nil)

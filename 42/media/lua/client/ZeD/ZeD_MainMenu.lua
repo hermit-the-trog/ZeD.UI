@@ -2920,6 +2920,7 @@ function MM.redirect(screen, view)
     screen._zedRedirect = true
     local orig = screen.setVisible
     screen.setVisible = function(self, visible, joypadData)
+        if not visible then self._zedLeft = true end   -- (the game left this screen: MM.handOver)
         -- (MM.redirectPass: a mod's own screen may run instead, e.g. This Is Your Life's poster stories fill in
         -- the occupation and the looks themselves; ModSupport/ThisIsYourLife.lua)
         if visible and MM.root and not (MM.redirectPass and MM.redirectPass(self)) then
@@ -3000,6 +3001,21 @@ function MM.toVanilla()
     if MM.respawn then return end   -- (in game the bottom panel is the pause menu's: it stays as it is)
     local m = ms()
     if m and m.bottomPanel:isVisible() then m.bottomPanel:setVisible(false) end
+end
+
+--- A ZeD window's Next or Play: the desk steps aside and the game's own step runs, fn(screen, button with fields).
+--- A mod may refuse the step and leave the game's screen up with its reason on it (Mattnetic's One Eyed Trait, with no
+--- eye picked). That screen is ZeD's window here, so the desk comes back instead of an empty screen with no way out
+--- (Dec 12 2026). Refused = the game's screen was never told to hide.
+function MM.handOver(screen, fn, fields)
+    local view = MM.view
+    MM.toVanilla()
+    screen._zedLeft = nil
+    ZeD.GameCall.call(screen, fn, nil, { fields = fields, done = function()   -- (42.23 RC3: run by the game, ZeD_GameCall.lua)
+        if MM.respawn or MM.view ~= view or not screen._zedRedirect or screen._zedLeft then return end
+        local m = ms()
+        if m and not m.bottomPanel:isVisible() then m.bottomPanel:setVisible(true) end
+    end })
 end
 
 --- The window the current view shows.

@@ -65,6 +65,33 @@ ZeD_MainMenuTraitsBuckle = profBuckle   -- (for QA's check: the texture a profes
 local function ms() return MainScreen and MainScreen.instance end
 local function prof() local m = ms(); return m and m.charCreationProfession end
 
+-- OTHER MODS' TRAITS (ModSupport/<mod id>.lua; Dec 12 2026). A hook is a table, every function optional, p the game's
+-- occupation screen:
+--   show(p)            the window comes up
+--   frame(p)           each frame, before the lists are read
+--   cost(p, trait)     the trait's points when the mod counts others than the registered ones (signed as getCost), or nil
+--   choice(p, trait)   a choice a chosen trait needs, a row under it: { label, options = { { id, text, on, pick }, ... } }
+--   waits(p)           what Next waits for, in words, or nil
+MM.traitHooks = MM.traitHooks or {}
+function MM.addTraitHook(id, hook) MM.traitHooks[id] = hook end
+local function askHooks(name, trait)
+    local p = prof()
+    if not p then return nil end
+    for id, h in pairs(MM.traitHooks) do
+        if h[name] then
+            local ok, r = pcall(h[name], p, trait)
+            if ok then
+                if r ~= nil then return r end
+            elseif not h._said then
+                h._said = true
+                print("[ZeD] Traits: " .. tostring(id) .. ": " .. tostring(r))
+            end
+        end
+    end
+    return nil
+end
+local function costOf(tr) return askHooks("cost", tr) or tr:getCost() end
+
 local function signed(n)
     n = tonumber(n) or 0
     if n > 0 then return "+" .. n end
@@ -102,6 +129,7 @@ function ZeD_MMTraits:onShow()
     local p = prof()
     if p and p.listboxProf then self.jidx = math.max(1, p.listboxProf.selected or 1) end
     self.focusId = nil
+    askHooks("show")
 end
 
 -- ACTIONS (vanilla's own calls) ---------------------------------------------------
@@ -149,10 +177,9 @@ end
 
 function ZeD_MMTraits:next()
     local p = prof()
-    if not p or p:PointToSpend() < 0 then return end
+    if not p or p:PointToSpend() < 0 or askHooks("waits") then return end
     MM.clickSound()
-    MM.toVanilla()
-    ZeD.GameCall.call(p, p.onOptionMouseDown, nil, { fields = { internal = "NEXT" } })   -- (42.23 RC3: run by the game, ZeD_GameCall.lua)
+    MM.handOver(p, p.onOptionMouseDown, { internal = "NEXT" })
 end
 
 function ZeD_MMTraits:back()
@@ -331,6 +358,8 @@ end
 -- the cost words of a trait as its row shows them
 local function traitCost(tr, free)
     if free then return getText("IGUI_GameStats_Free") end
+    local c = askHooks("cost", tr)
+    if c then return signed(-c) end
     return tostring(tr:getRightLabel() or signed(-tr:getCost()))
 end
 
@@ -341,7 +370,7 @@ end
 function ZeD_MMTraits:cardSubject(inCard)
     local p = prof()
     local r = self._hover
-    if not (r and (r.kind == "prof" or r.kind == "trait" or r.kind == "chosen")) then
+    if not (r and (r.kind == "prof" or r.kind == "trait" or r.kind == "chosen" or r.kind == "choice")) then
         r = inCard and self._cardRow or nil
     end
     self._cardRow = r
@@ -349,7 +378,7 @@ function ZeD_MMTraits:cardSubject(inCard)
         local sel = (p ~= nil) and p.listboxProf.selected == r.index
         return { prof = r.item.item, name = r.item.text, text = r.item.tooltip, sel = sel, key = "p" .. tostring(r.index) }
     end
-    if r and (r.kind == "trait" or r.kind == "chosen") then
+    if r and (r.kind == "trait" or r.kind == "chosen" or r.kind == "choice") then
         return { trait = r.trait, text = r.text, free = r.free, from = r.from, key = "t" .. tostring(r.trait:getType()) .. tostring(r.free) }
     end
     local i = p and p.listboxProf.selected or 0
@@ -480,6 +509,7 @@ function ZeD_MMTraits:panes()
     local cols = { {}, {}, {}, {}, {}, {} }
     self._heads = { [4] = { flat = true }, [6] = { flat = true } }
     if not p then return cols end
+    askHooks("frame")
     local T = ZeD.T
     -- occupations
     for i, it in ipairs(p.listboxProf.items) do
@@ -517,7 +547,15 @@ function ZeD_MMTraits:panes()
             free[#free + 1] = row
         else
             row.fn = function() self:giveBack(i) end
-            if tr:getCost() < 0 then bad[#bad + 1] = row else good[#good + 1] = row end
+            local to = (costOf(tr) < 0) and bad or good
+            to[#to + 1] = row
+            -- (a choice the trait needs, from a mod's hook: a row of its own under it, no line between them)
+            local ch = askHooks("choice", tr)
+            if ch then
+                row.noRule = true
+                to[#to + 1] = { h = T.px(TRAIT_H), kind = "choice", trait = tr, text = row.text, choice = ch, focusable = true,
+                                act = function() self:nextChoice(ch) end }
+            end
         end
     end
     local function group(list, head)
@@ -530,6 +568,23 @@ function ZeD_MMTraits:panes()
     group(bad, ZeD.tr("UI_ZeD_Traits_HeadNegative"))
     if #cols[6] == 0 then cols[6][1] = { h = T.px(TRAIT_H), kind = "empty" } end
     return cols
+end
+
+-- a choice's buttons, side by side: their whole width
+local CHOICE_GAP = 5
+local function choiceW(ch)
+    local T = ZeD.T
+    local w = 0
+    for i, o in ipairs(ch.options) do w = w + ZeD.Molecules.buttonW(o.text) + ((i > 1) and T.px(CHOICE_GAP) or 0) end
+    return w
+end
+
+-- the controller's A on a trait's choice: the next option
+function ZeD_MMTraits:nextChoice(ch)
+    local at = 0
+    for i, o in ipairs(ch.options) do if o.on then at = i end end
+    local o = ch.options[at % #ch.options + 1]
+    if o then MM.clickSound(); o.pick() end
 end
 
 function ZeD_MMTraits:prerender()
@@ -586,6 +641,14 @@ function ZeD_MMTraits:prerender()
             end
         end
     end
+    -- a trait's choice: its buttons go under its name when the two don't fit on one line
+    local room6c = (w - pad - d2 - one) - one * 2 - T.sp.scrollbarW - T.px(8) - T.px(TRAIT_ICON) - T.px(8) - T.px(10)
+    for _, r in ipairs(cols[6]) do
+        if r.kind == "choice" and MM.textW(f2, r.choice.label) + T.px(10) + choiceW(r.choice) > room6c then
+            r.twoLine = true
+            r.h = T.px(TRAIT_H) * 2
+        end
+    end
     self:drawColumn(6, d2 + one, botY, w - pad - d2 - one, botH, cols[6], heads[6])
     -- the card last, so it shows what this frame's pointer (or controller) is on
     local inCard
@@ -615,6 +678,8 @@ function ZeD_MMTraits:getStatusLine()
     local p = prof()
     local pts = p and p:PointToSpend() or 0
     if pts < 0 then return getText("UI_charactercreation_needpoints") end
+    local waits = askHooks("waits")
+    if waits then return waits end
     return ZeD.tr(math.abs(pts) == 1 and "UI_ZeD_Traits_PointsOne" or "UI_ZeD_Traits_PointsMany", pts)
 end
 
@@ -664,6 +729,7 @@ function ZeD_MMTraits:drawColumn(c, x, y, w, h, rows, opt)
     local gp = MM.gamepad()
     local mx, my = getMouseX() - ax, getMouseY() - ay
     self:setStencilRect(x + T.px(1), vy, w - T.px(2), vh)
+    self._clipY, self._clipH = vy, vh
     local ry = vy - self.scroll[c]
     local fi = 0
     self._colFocus = self._colFocus or {}
@@ -693,7 +759,7 @@ function ZeD_MMTraits:drawColumn(c, x, y, w, h, rows, opt)
                 else
                     -- the chosen row: the accent wash; the pointer's: T.hover; the controller's: its mark
                     onFocus = MM.rowLook(self, x + T.px(1), ry, rw, rh, r.sel, hov and r.fn and true or false, isFocus)
-                    self:drawRect(x + T.px(1), ry + rh - T.px(1), rw, T.px(1), T.border.a, T.border.r, T.border.g, T.border.b)
+                    if not r.noRule then self:drawRect(x + T.px(1), ry + rh - T.px(1), rw, T.px(1), T.border.a, T.border.r, T.border.g, T.border.b) end
                     if isFocus or hov then self._hover = r end
                 end
                 self:drawRow(r, x + T.px(1), ry, rw, rh, onFocus)
@@ -751,8 +817,9 @@ function ZeD_MMTraits:drawRow(r, x, y, w, h, onFocus)
         local rx = x + w - T.px(10) - rw
         self:drawText(right, rx, midY - math.floor(h2 / 2), d.r, d.g, d.b, d.a or 1, f2)
         local dsz = T.px(7)
-        if tr:getCost() ~= 0 and not r.free then
-            ZeD.Atoms.drawStatusDot(self, rx - T.px(8) - dsz, midY - math.floor(dsz / 2), (tr:getCost() > 0) and T.positive or T.danger, dsz)
+        local pts = costOf(tr)
+        if pts ~= 0 and not r.free then
+            ZeD.Atoms.drawStatusDot(self, rx - T.px(8) - dsz, midY - math.floor(dsz / 2), (pts > 0) and T.positive or T.danger, dsz)
         end
         local nx = x + T.px(8) + isz + T.px(8)
         local room = rx - T.px(20) - dsz - nx
@@ -774,6 +841,29 @@ function ZeD_MMTraits:drawRow(r, x, y, w, h, onFocus)
                 local from = ZeD.Atoms.truncateText(ZeD.tr("UI_ZeD_Traits_FromNamed", r.from), f3, left)
                 self:drawText(from, fx, midY - math.floor(h3 / 2), d.r, d.g, d.b, d.a or 1, f3)
             end
+        end
+    elseif r.kind == "choice" then
+        -- a chosen trait's choice: its words, then its buttons at the right, the picked one in the selection's wash
+        local nx = x + T.px(8) + T.px(TRAIT_ICON) + T.px(8)
+        local line = T.px(TRAIT_H)
+        local right = x + w - T.px(10)
+        local bx = right - choiceW(r.choice)
+        local by = y + (r.twoLine and line or 0) + math.floor((line - (T.buttonH - T.px(4))) / 2)
+        local label = ZeD.Atoms.truncateText(r.choice.label, f2, (r.twoLine and right or (bx - T.px(10))) - nx)
+        self:drawText(label, nx, y + math.floor((line - h2) / 2), tc.r, tc.g, tc.b, tc.a or 1, f2)
+        for _, o in ipairs(r.choice.options) do
+            local bw, bh = ZeD.Molecules.buttonW(o.text), T.buttonH - T.px(4)
+            local id = "traits:choice:" .. o.id
+            local look = {}
+            if o.on then local ac = T.accent; look.fill = { r = ac.r, g = ac.g, b = ac.b, a = T.selectionA } end
+            if onFocus then look.text, look.border = T.textOnFocus, T.textOnFocus end
+            ZeD.Molecules.drawButton(self, bx, by, bw, bh, o.text, "default", false, look, { hover = MM.ctx.hot == id and not MM.gamepad() })
+            local top, bot = math.max(by, self._clipY), math.min(by + bh, self._clipY + self._clipH)
+            if bot > top then
+                self._hits[#self._hits + 1] = { id = id, x = self:getAbsoluteX() + bx, y = self:getAbsoluteY() + top, w = bw, h = bot - top,
+                    fn = function() MM.clickSound(); o.pick() end }
+            end
+            bx = bx + bw + T.px(CHOICE_GAP)
         end
     elseif r.kind == "empty" then
         ZeD.Molecules.drawEmptyLine(self, x + T.px(10), y + T.px(8), w - T.px(20), ZeD.tr("UI_ZeD_Traits_NoneYet"))
@@ -879,7 +969,7 @@ function ZeD_MMTraits:buildStrip(stripY, stripH, w, pts)
             { { "builds", ZeD.tr("UI_ZeD_Traits_Builds"), function() self:openBuilds() end },
               { "random", getText("UI_characreation_random"), function() self:random() end },
               { "clear", ZeD.tr("UI_ZeD_Traits_ClearTraits"), function() self:clearTraits() end },
-              { "next", getText("UI_btn_next"), function() self:next() end, "primary", pts < 0 } })
+              { "next", getText("UI_btn_next"), function() self:next() end, "primary", pts < 0 or askHooks("waits") ~= nil } })
     end
 end
 
@@ -969,9 +1059,8 @@ end
 function ZeD_MMTraits:joyA()
     if self.confirm or self:inStrip() then return ZeD_MMWindow.joyA(self) end
     local f = self:stops(self.jcol)[self.jidx]
-    if f and f.row.fn then
-        f.row.fn()   -- (the pane may shorten: prerender keeps the focus in range)
-    end
+    local act = f and (f.row.fn or f.row.act)
+    if act then act() end   -- (the pane may shorten: prerender keeps the focus in range)
 end
 
 function ZeD_MMTraits:joyB()
@@ -990,7 +1079,8 @@ function ZeD_MMTraits:getFooterPrompts()
     if not self:inStrip() then
         local f = self:stops(self.jcol)[self.jidx]
         local word = f and f.row.fn and A_WORD[self.jcol]
-        if word == "choose" then t[#t + 1] = { glyph = "A", label = ZeD.tr("UI_ZeD_Traits_PromptChoose") }
+        if f and f.row.act then t[#t + 1] = { glyph = "A", label = ZeD.tr("UI_ZeD_Options_PromptChange") }
+        elseif word == "choose" then t[#t + 1] = { glyph = "A", label = ZeD.tr("UI_ZeD_Traits_PromptChoose") }
         elseif word == "take" then t[#t + 1] = { glyph = "A", label = getText("ContextMenu_Take") }
         elseif word == "giveBack" then t[#t + 1] = { glyph = "A", label = ZeD.tr("UI_ZeD_Traits_PromptGiveBack") } end
     else
