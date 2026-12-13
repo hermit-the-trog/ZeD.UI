@@ -244,6 +244,23 @@ end
 -- ---------------------------------------------------------------------------
 -- ACTIONS — vanilla's radio action code, run on the press
 -- ---------------------------------------------------------------------------
+-- Another mod's ear on a press (1.2, Dec 12 2026): O.listen(id, fn), fn(what, chr, dev, dd) as the press goes, the set
+-- still as it was. what: "ToggleOnOff", "TogglePlayMedia", "MuteVolume", "UnMuteVolume", "mediaIn", "mediaOut",
+-- "batteryIn", "batteryOut", "phonesIn", "phonesOut". Every surface's buttons come through here.
+O.ears = O.ears or {}
+function O.listen(id, fn) O.ears[id] = fn end
+local earSaid = {}
+function O.heard(what, chr, dev)
+    for id, fn in pairs(O.ears) do
+        local ok, err = pcall(fn, what, chr, dev, dev:getDeviceData())
+        -- (said once, in the log alone: ZeD.logOnce counts toward safe mode, and this is the other mod's error)
+        if not ok and not earSaid[id] then
+            earSaid[id] = true
+            print("[ZeD] RadioOps: " .. tostring(id) .. ": " .. tostring(err))
+        end
+    end
+end
+
 -- ISRadioAction's own isValid<mode> / perform<mode> (the work its timed action
 -- does, with its sounds), run at once: a radio's buttons answer on the press.
 local function run(mode, chr, part, arg)
@@ -256,6 +273,7 @@ local function run(mode, chr, part, arg)
     if not (ok and valid) then return false end
     local f = a["perform" .. mode]
     if not f then return false end
+    O.heard(mode, chr, part)
     local done, err = pcall(f, a)
     if not done then print("[ZeD] RadioOps: " .. mode .. " failed: " .. tostring(err)); return false end
     return true
@@ -551,6 +569,7 @@ local function mediaAction(chr, part, isRemove, item)
     local param = _safe(function() return ISDeviceBatteryAction:getDeviceDataParameter(chr, part, "VehiclePart") end, nil)
     local a = ISDeviceMediaAction:new(chr, isRemove, item, param)
     if not a.deviceData then a.deviceData = part:getDeviceData() end   -- the square under the car may not answer for its radio
+    O.heard(isRemove and "mediaOut" or "mediaIn", chr, part)
     ISTimedActionQueue.add(a)
     return true
 end

@@ -789,11 +789,13 @@ end
 local function battery(chr, dev, isRemove, item)
     if not (ISDeviceBatteryAction and ISTimedActionQueue and chr and dev) then return false end
     if item then pcall(ISInventoryPaneContextMenu.transferIfNeeded, chr, item) end
+    O.heard(isRemove and "batteryOut" or "batteryIn", chr, dev)
     return queue(ISDeviceBatteryAction:new(chr, isRemove, item, param(chr, dev)), dev)
 end
 local function media(chr, dev, isRemove, item)
     if not (ISDeviceMediaAction and ISDeviceBatteryAction and ISTimedActionQueue and chr and dev) then return false end
     if item then pcall(ISInventoryPaneContextMenu.transferIfNeeded, chr, item) end
+    O.heard(isRemove and "mediaOut" or "mediaIn", chr, dev)
     return queue(ISDeviceMediaAction:new(chr, isRemove, item, param(chr, dev)), dev)
 end
 R.queueBattery, R.queueMedia = battery, media
@@ -860,7 +862,11 @@ end
 -- the headphone jack: the plug out, else the first headphones or earbuds carried in (vanilla's controller choice)
 function R.phonesKey(chr, dev, st, at)
     if not (ISRadioAction and ISTimedActionQueue) then return false end
-    if st.phones then ISTimedActionQueue.add(ISRadioAction:new("RemoveHeadphones", chr, dev)); return true end
+    if st.phones then
+        O.heard("phonesOut", chr, dev)
+        ISTimedActionQueue.add(ISRadioAction:new("RemoveHeadphones", chr, dev))
+        return true
+    end
     -- (QA B2, Nov 27 2026: only where the game takes them, a portable set that is not a TV; a pair already in comes out)
     if not TW.phonesOk(st.dd) then return false end
     local inv = chr:getInventory()
@@ -869,7 +875,11 @@ function R.phonesKey(chr, dev, st, at)
         local l = inv:FindAll(ft)
         if l and l:size() > 0 then found = l:get(0); break end
     end
-    if found then ISTimedActionQueue.add(ISRadioAction:new("AddHeadphones", chr, dev, found)); return true end
+    if found then
+        O.heard("phonesIn", chr, dev)
+        ISTimedActionQueue.add(ISRadioAction:new("AddHeadphones", chr, dev, found))
+        return true
+    end
     listMenu(chr, at, {}, "UI_ZeD_Radio_NoHeadphones", onPickNothing, nil)
     return false
 end

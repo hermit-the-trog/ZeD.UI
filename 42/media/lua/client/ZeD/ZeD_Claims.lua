@@ -64,6 +64,44 @@ local function gamePopups() return ZeD.Safe.on("windows") end
 
 function C.bump() C.seq = C.seq + 1 end
 
+-- ---------------------------------------------------------------------------
+-- OTHER MODS' RULES (1.2, Dec 12 2026). A mod that limits claims on the game's windows says so here, and the cards keep to it.
+--   C.addGuard(id, fn)  fn(act, kind, v, who): why not, in words, or nil. act: "add" (a player to v; a second answer is the
+--                       button's words), "show" (who in the Add Player list; any answer leaves the name out), "faction"
+--                       (open or make a faction), "pvp" (the faction's melee tick)
+--   C.addWatch(id, fn)  fn(act, kind, obj, value), just before the game is asked: "claim", "invite", "remove", "owner",
+--                       "create", "rename", "tag", "disband"
+-- ---------------------------------------------------------------------------
+C.guards = C.guards or {}
+C.watches = C.watches or {}
+function C.addGuard(id, fn) C.guards[id] = fn end
+function C.addWatch(id, fn) C.watches[id] = fn end
+
+-- (said once, in the log alone: ZeD.logOnce counts toward safe mode, and this is the other mod's error)
+local said = {}
+local function modFailed(id, err)
+    if said[id] then return end
+    said[id] = true
+    print("[ZeD] Claims: " .. tostring(id) .. ": " .. tostring(err))
+end
+
+function C.guard(act, kind, v, who)
+    local why, label
+    for id, fn in pairs(C.guards) do
+        local ok, w, l = pcall(fn, act, kind, v, who)
+        if not ok then modFailed(id, w)
+        else why, label = why or w or nil, label or l end
+    end
+    return why, label
+end
+
+local function tell(act, kind, obj, value)
+    for id, fn in pairs(C.watches) do
+        local ok, err = pcall(fn, act, kind, obj, value)
+        if not ok then modFailed(id, err) end
+    end
+end
+
 function C.player() return getPlayer() end
 
 function C.me()
@@ -626,6 +664,7 @@ function C.doClaim(done)
     local p = getPlayer()
     local sq = p and p:getCurrentSquare()
     if not sq then return false end
+    tell("claim", "safe")
     sendSafehouseClaim(sq, p, p:getUsername())       -- (ISWorldObjectContextMenu.onTakeSafeHouse)
     C.expect(function() return SafeHouse.hasSafehouse(getPlayer()) ~= nil end, done)
     return true
@@ -654,6 +693,7 @@ function C.invite(kind, who, v)
     local me = C.me()
     local on = v or ((kind == "safe") and C.safe or C.fac)
     if not on then return end
+    tell("invite", kind, on.obj, who)
     -- (the game's add-player windows send the one who presses as the host, staff too)
     if kind == "safe" then sendSafehouseInvite(on.obj, me, who)
     else sendFactionInvite(on.obj, me, who) end
@@ -707,6 +747,7 @@ end
 
 function C.changeOwner(kind, who, done, v)
     local on = v or ((kind == "safe") and C.safe or C.fac)
+    tell("owner", kind, on.obj, who)
     if kind == "safe" then sendSafehouseChangeOwner(on.obj, who)
     else sendFactionChangeOwner(on.obj, who) end
     C.expect(function()
@@ -722,6 +763,7 @@ function C.remove(kind, who, done, v)
         for _, m in ipairs(n.names) do if m == who then return false end end
         return true
     end
+    tell("remove", kind, on.obj, who)
     if kind == "safe" then sendSafehouseChangeMember(on.obj, who)
     else sendFactionRemoveMember(on.obj, who) end
     C.expect(function() return gone(C.latest(on, kind)) end, done)
@@ -744,12 +786,14 @@ function C.quit(h, done)
 end
 
 function C.createFaction(name, done)
+    tell("create", "fac", nil, name)
     sendFactionCreate(name, C.me())
     C.expect(function() return Faction.getPlayerFaction(getPlayer()) ~= nil end, done)
 end
 
 function C.renameFaction(name, done, v)
     local f = v or C.fac
+    tell("rename", "fac", f.obj, name)
     sendFactionChangeTitle(f.obj, name)
     C.expect(function()
         local n = C.latest(f, "fac")
@@ -763,6 +807,7 @@ end
 -- and FactionChangeTagPacket.isConsistent takes that only from the owner's connection, whatever the role.)
 function C.setTag(tag, done, v)
     local f = v or C.fac
+    tell("tag", "fac", f.obj, tag)
     local was = f.obj:getTag()
     f.obj:setTag(tag)
     sendFactionChangeTag(f.obj)
@@ -801,6 +846,7 @@ function C.factionPvp(on)
 end
 
 function C.disband(done, v)
+    tell("disband", "fac", (v or C.fac).obj)
     if v and v.other then
         sendFactionDisband(v.obj)
         C.expect(function() return not Faction.getFactions():contains(v.obj) end, done)

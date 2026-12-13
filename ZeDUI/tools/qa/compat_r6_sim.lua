@@ -207,6 +207,7 @@ local function loadModel()
     local chunk = loadstring(src:sub(a, b - 1) .. " return buildItemModel", "buildItemModel")
     return chunk and chunk() or nil
 end
+ZeD.InventoryRenderer = ZeD.InventoryRenderer or {}   -- (setRank is set as the block loads: 1.2)
 local buildModel = loadModel()
 check("the list model cut from InventoryRenderer.lua", buildModel ~= nil)
 makeSorter = function() return function(x, y) return x.id < y.id end end

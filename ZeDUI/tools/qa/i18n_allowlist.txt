@@ -210,3 +210,12 @@ ZeD_MainMenuDesktop.lua|Project Zomboid
 
 # F9 cone-nav debug overlay (debug only).
 FocusManager.lua|[F9] cone-nav debug - focus: 
+# GeneralMod.lua: Safehouse & Faction Manager's own log lines, word for word as it writes them to the server's log (never drawn)
+GeneralMod.lua| creo faccion 
+GeneralMod.lua| agrego a 
+GeneralMod.lua| cambio owner a 
+GeneralMod.lua| elimino a 
+GeneralMod.lua| cambio nombre a 
+GeneralMod.lua| cambio tag a 
+GeneralMod.lua| disolvio faccion 
+GeneralMod.lua|Owner: 

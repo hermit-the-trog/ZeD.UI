@@ -623,7 +623,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3714335263,CommonSense FIX (42.19),21056,fixed,"The engine, battery and heater lamps color by condition; this version has no gun stats of its own.",ZeD_DashExtras.lua,sim
 3414095241,More batch operation menus,21041,works,Its batch rows are on ZeD's right-click menu.,,read
 3615459796,"[42.20, SP+MP] Woody's Rain & Wet Snow Cleaning",20911,needs nothing,Game rules only.,,read
-3702832442,Safehouse & Faction Manager B42.20,20719,left,"Its rules and logs run, but its VIP list, highlight and faction block buttons sit on the game's safehouse and faction windows, which ZeD's Server tab cards stand in for.",,read
+3702832442,Safehouse & Faction Manager B42.20,20719,left,"Its limits, locks, hidden admins and logs work on ZeD's Server tab cards; its VIP list and Highlight are not on them yet.",ModSupport/GeneralMod.lua,sim
 2877535263,My So-Called Snack,20604,works,Desserts chill while their container is listed and show how far they are.,RowMarks,read
 3432399223,Butchering Animals Plus [B42.22],20557,fixed,"The butcher hook opens the window with its grease row; before, it was missing from the hook card.",ObjectCardHook,sim
 3080644670,Show Food Stats,20384,fixed,The food's figures were on the card; its Condition line now is too.,ItemTipRows.lua,sim
@@ -754,7 +754,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3844771339,Fitted Sheets - Viewpoint 3D Patch (B42),8980,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
 3745815281,[B42.21] The Best Lockpicking,8955,works,The dashboard shows the heater and locks as the mod sets them.,ZeD_Dashboard,read
 3828762413,Vehicles HD,8867,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
-3032216726,Loot Is First - Sorting [B42 Stable],8865,left,Its order of categories is not used; ZeD's lists sort their own way.,none,read
+3032216726,Loot Is First - Sorting [B42 Stable],8865,fixed,"Its order holds in ZeD's lists by Name and by Category: loose things, bags, favorites, then the belt's things.",ModSupport/aLootIsFirst.lua,sim
 3815721297,A-Life x Viewpoint Compat,8771,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
 3828488394,Viewpoint Complete Fixes,8695,works,A fix for Viewpoint's 3D view; its options (in ZeD's Options) work as they are.,,read
 3825098116,Viewpoint Eyes: HUD Interface & UI [B42],8663,left,"A whole HUD of its own (bars, held map, wheel, crafting): pick that one or ZeD.",none (a whole HUD),read
@@ -1126,7 +1126,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3846882234,Hunting,,works,Its journal button is a box on ZeD's belt.,ZeD_SideButtons.lua,read
 3820190473,Viewpoint - 3D Construction,,needs nothing,"Its walls, gates and towers are in the world, built as any other.",none,read
 3828766487,V.Real VHS,,needs nothing,Its tapes play in the world.,none,read
-3830310103,Last Ones Standing - The 1993 Survivors,,left,"Its screen for picking how the world starts does not come up, so every world begins its ordinary way; its people, windows and wheels work.",none,read
+3830310103,Last Ones Standing - The 1993 Survivors,,fixed,"Its screen for picking how the world starts comes up after the spawn town, then ZeD's windows go on; people made by hand are made on the game's own screens.",ModSupport/LastOnesStanding1993.lua,sim
 3832537462,Perfect Moovment,,needs nothing,It changes how the character moves.,none,read
 3813477039,KNOX TV,,works,Its videos start from a TV's right-click menu.,none,read
 3820523053,"Check out my big log, bitch",,needs nothing,It changes how trees fall.,none,read
@@ -1146,4 +1146,4 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3834950823,Interactions - Ammo Check,,works,Its ammo check is on the weapon wheel and in an item's menu.,none,read
 3827541519,Sd.Kfz.251 Halftracks [B42] v0.1.33,,fixed,The Sd.Kfz.251's own dashboard now shows in it; before ZeD's dash stood in its place.,ZeD_DashExtras.lua,sim
 3795623907,Am i crazy ?!,,works,Its moodle shows.,ZeD_MoodleFrameworks.lua,read
-3796779454,[B42] Spiffophonic Sound,,left,Its button sounds for the radio window are not heard on ZeD's radios.,none,read
+3796779454,[B42] Spiffophonic Sound,,fixed,"ZeD's radios and TVs make its sounds: power, play, stop, mute, discs, tapes, batteries and headphones.",ModSupport/SpiffophonicSoundB42.lua,sim

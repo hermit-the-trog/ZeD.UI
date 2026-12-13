@@ -398,7 +398,11 @@ end
 
 function X.addDrawer(items, st, t, kind, v)
     local cl = X.cl(t)
-    items[#items + 1] = { k = "btn", c = { id = "add", text = X.word(getText("IGUI_SafehouseUI_AddPlayer")), help = tr("UI_ZeD_Cl_HelpAdd"),
+    -- (why, label: another mod's limit on who can be added, and its words for the button)
+    local full, label = C.guard("add", kind, v)
+    if full and cl.drawer == kind then cl.drawer = nil end
+    items[#items + 1] = { k = "btn", c = { id = "add", text = X.word(label or getText("IGUI_SafehouseUI_AddPlayer")), help = tr("UI_ZeD_Cl_HelpAdd"),
+        disabled = full ~= nil, why = full,
         run = function()
             if cl.drawer == kind then cl.drawer = nil else cl.drawer = kind end
             t.items = nil
@@ -416,7 +420,7 @@ function X.addDrawer(items, st, t, kind, v)
     -- (staff adding to someone else's claim: not themselves, as the game's faction list leaves out the one who invites)
     if v.other then isIn[C.me()] = true end
     for _, pl in ipairs(X.players()) do
-        if not isIn[pl.user] then
+        if not isIn[pl.user] and not C.guard("show", kind, v, pl.user) then
             n = n + 1
             local user = pl.user
             local word, why
@@ -450,6 +454,11 @@ function X.invite(win, st, t, kind, user, other)
         -- (an invitation from someone who no longer manages it is a refused safehouse packet: the kick, X.stillTrue)
         if not (v and v.manage) or (other and v.kind ~= kind) then
             D.flash(t, tr("UI_ZeD_Cl_AskStale"))
+            return
+        end
+        local full = C.guard("add", kind, v)
+        if full then
+            D.flash(t, full)
             return
         end
         C.invite(kind, user, other and v or nil)
@@ -727,8 +736,9 @@ function X.itemsFaction(win, st, t, card, f)
         X.check(items, "showtag", getText("IGUI_FactionUI_ShowTag"), tr("UI_ZeD_Cl_OwnTick"), f.showTag,
             function() if C.qaHold then return end; C.showTag(not f.showTag) end, not f.manage)
         if f.tag and f.tag ~= "" then items[#items + 1] = { k = "preview", tag = f.tag, color = f.color, show = f.showTag } end
-        X.check(items, "pvp", getText("IGUI_FactionUI_FactionPvp"), getText("IGUI_FactionUI_FactionPvpTooltip"), f.pvp,
-            function() if C.qaHold then return end; C.factionPvp(not f.pvp) end)
+        local no = C.guard("pvp", "fac", f)
+        X.check(items, "pvp", getText("IGUI_FactionUI_FactionPvp"), no or getText("IGUI_FactionUI_FactionPvpTooltip"), f.pvp and not no,
+            function() if C.qaHold then return end; C.factionPvp(not f.pvp) end, nil, no)
     end
     items[#items + 1] = { k = "label", text = tr("UI_ZeD_Srv_Members"), right = tostring(#f.names) }
     X.memberRows(items, st, t, "fac", f)
@@ -997,6 +1007,11 @@ function CC.openSafe(win, st, from)
 end
 
 function CC.openFaction(win, st, from)
+    local no = C.guard("faction", "fac", C.fac)
+    if no then
+        D.flash(st_t(st), no)
+        return
+    end
     if C.fac or (C.qaHold and C.fac) then
         X.resetField(win, "facName")
         X.resetField(win, "facTag")
@@ -1110,7 +1125,7 @@ function X.factionBlock(st, t, btnItem)
         return out
     end
     out[#out + 1] = { k = "line", text = tr("UI_ZeD_Srv_NoFaction") }
-    local why = (not r.faction) and getText("IGUI_FactionUI_Disabled")
+    local why = (not r.faction) and getText("IGUI_FactionUI_Disabled") or C.guard("faction", "fac")
         or ((not C.canCreateFaction()) and getText("IGUI_FactionUI_FactionSurvivalDay", r.factionDay or 0)) or nil
     local b = btnItem("faction", getText("IGUI_FactionUI_CreateFaction"), why or tr("UI_ZeD_Srv_HelpCreateFaction"))
     b.disabled = why ~= nil

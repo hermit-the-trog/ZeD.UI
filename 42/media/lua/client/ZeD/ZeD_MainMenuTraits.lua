@@ -582,7 +582,7 @@ end
 -- the controller's A on a trait's choice: the next option
 function ZeD_MMTraits:nextChoice(ch)
     local at = 0
-    for i, o in ipairs(ch.options) do if o.on then at = i end end
+    for i, opt in ipairs(ch.options) do if opt.on then at = i end end
     local o = ch.options[at % #ch.options + 1]
     if o then MM.clickSound(); o.pick() end
 end

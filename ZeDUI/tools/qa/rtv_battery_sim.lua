@@ -31,6 +31,7 @@ ISDeviceBatteryAction = {
 }
 ISDeviceMediaAction = { new = function(_, chr, isRemove, item, param) return { deviceData = TV_DD } end }
 local R = {}
+O = { heard = function() end }   -- (a press tells the mods listening: 1.2, ZeD_RadioOps.lua)
 local fn = assert(loadstring("local R = ...\n" .. block))
 fn(R)
 local radio = { getDeviceData = function() return RADIO_DD end }

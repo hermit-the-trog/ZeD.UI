@@ -2633,6 +2633,24 @@ local function sortRec(item, col)
     return { it = item, k = k, nm = item:getName() or "" }
 end
 
+-- A mod's own order inside Sort by Name and Sort by Category (1.2, Dec 12 2026: Loot Is First): fn(item) gives a number,
+-- the low ones first whichever way the column runs, and the column sorts within. One at a time: the last set.
+local rankOf, rankId = nil, nil
+function ZeD.InventoryRenderer.setRank(id, fn) rankId, rankOf = id, fn end
+local function ranked(by) return function(a, b) if a.r ~= b.r then return a.r < b.r end return by(a, b) end end
+local function rankAll(recs)
+    for i = 1, #recs do
+        local ok, r = pcall(rankOf, recs[i].it)
+        if not ok then
+            print("[ZeD] Inventory order from " .. tostring(rankId) .. ": " .. tostring(r))
+            rankOf = nil   -- (said once; ZeD's own order from here on)
+            return false
+        end
+        recs[i].r = r or 0
+    end
+    return true
+end
+
 -- sorts list in place, in the order table.sort(list, makeSorter(col, asc)) gives
 local function sortItems(list, col, asc)
     local n = #list
@@ -2640,7 +2658,9 @@ local function sortItems(list, col, asc)
     if col ~= "name" and col ~= "cat" and col ~= "cond" then col = "wt" end   -- (makeSorter's else)
     local recs = {}
     for i = 1, n do recs[i] = sortRec(list[i], col) end
-    table.sort(recs, KEYED[col][asc and true or false])
+    local by = KEYED[col][asc and true or false]
+    if rankOf and (col == "name" or col == "cat") and rankAll(recs) then by = ranked(by) end
+    table.sort(recs, by)
     for i = 1, n do list[i] = recs[i].it end
 end
 
