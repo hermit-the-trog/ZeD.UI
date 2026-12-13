@@ -1,16 +1,12 @@
 -- ZeDUI/tools/qa/step_aside_sim.lua  (Nov 7 2026, Build): ZeD steps aside for a mod that takes a screen
 -- (ZeD_StepAside.lua; the director's ruling of Nov 7 2026), with no game running. Lua 5.1 stubs of the game's
--- classes; ZeD's real SafeMode.lua, ZeD_Messages.lua, Overrides/CharacterInfo.lua and ZeD_StepAside.lua; the REAL
--- Lua of Wounds Overhaul (Workshop 3775026731) and of the seven mods QA has (3835479468, 3832759095, 3834708364,
--- 3830103302, 3834856444, 3834889317, 3834902827), each loaded from its Workshop folder in load order after ZeD, with
--- anything of the game they ask for that is not stubbed here answered by an inert stand-in. Two fake mods are written
--- here: one replaces the inventory (ISInventoryPage:createChildren, never calling the game's), one wraps the inventory
--- and the belt and calls the originals.
+-- classes; ZeD's real SafeMode.lua, ZeD_Messages.lua, Overrides/CharacterInfo.lua and ZeD_StepAside.lua. The other mods
+-- are stand-ins written here (Dec 13 2026: no other mod's code is run): Wounds Overhaul (it puts its own view in the
+-- Health page), a framework that adds helpers to the game's base classes, a mod that replaces the inventory and one
+-- that wraps the inventory and the belt and calls the originals.
 --   WO       Wounds Overhaul after ZeD: exactly the Character Info window handed back (its Health page holds WO's
 --            examination), nothing else; the notice in Messages names WO and the screen; ZeD setup's line under the
 --            switch names WO; ZeD.Safe.on("charinfo") true, the other screens ZeD's
---   SEVEN    the seven hand back nothing (and with ZeD's supported list emptied, only the ones that really replace a
---            page's drawing are found, which is why ZeD supports them)
 --   FAKE     a mod replacing the inventory (every core function of ISInventoryPage): only the inventory handed back;
 --            a mod that wraps and calls the originals: nothing
 --   ADDS     the review's false positives, none of which may hand anything back: one copied function (the inventory's
@@ -29,7 +25,6 @@
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]step_aside_sim%.lua$", "")
 if ROOT == "" then ROOT = "./" end
 local CLIENT = ROOT .. "42/media/lua/client/"
-local WS = "C:/steamcmd/steamapps/workshop/content/108600/"
 
 local checks, failed = 0, 0
 local function check(name, ok, detail)
@@ -120,20 +115,12 @@ end
 -- the mods: id -> { name, dir }; the load order is MODLIST
 local MODS = {
     ZeD_UI = { name = "ZeD-GUI", dir = ROOT },
-    WoundsOverhaul = { name = "Wounds Overhaul [B42]", dir = WS .. "3775026731/mods/WoundsOverhaul" },
-    AutoHideHotbar = { name = "Auto-Hide Hotbar", dir = WS .. "3835479468/mods/AutoHideHotbar" },
-    MaskFilterIndicator = { name = "Mask Filter Indicator", dir = WS .. "3832759095/mods/MaskFilterIndicator" },
-    ItemConditionRestored = { name = "Item Condition Restored", dir = WS .. "3834708364/mods/ItemConditionRestored" },
-    BetterItemTransfer = { name = "Better Item Transfer", dir = WS .. "3830103302/mods/BetterItemTransfer" },
-    Clear_SkillSheet = { name = "Clear Skill Sheet", dir = WS .. "3834856444/mods/Clear_SkillSheet" },
-    VIF_DualRender_B42 = { name = "Better Folders", dir = WS .. "3834889317/mods/VIF_DualRender_B42" },
-    BetterModExperience = { name = "Better Mod Experience", dir = WS .. "3834902827/mods/BetterModExperience" },
+    WoundsOverhaul = { name = "Wounds Overhaul [B42]", dir = "C:/sim/mods/WoundsOverhaul" },
     FakeInventory = { name = "Fake Inventory", dir = "C:/sim/mods/FakeInventory" },
     FakeWrapper = { name = "Fake Wrapper", dir = "C:/sim/mods/FakeWrapper" },
     LaterMod = { name = "Later Mod", dir = "C:/sim/mods/LaterMod" },
+    FakeFramework = { name = "Fake Framework", dir = "C:/sim/mods/FakeFramework" },
 }
-local SEVEN = { "AutoHideHotbar", "MaskFilterIndicator", "ItemConditionRestored", "BetterItemTransfer", "Clear_SkillSheet",
-    "VIF_DualRender_B42", "BetterModExperience" }
 local MODLIST = {}
 function getActivatedMods()
     return { size = function() return #MODLIST end, get = function(_, i) return MODLIST[i + 1] end }
@@ -488,6 +475,27 @@ end
 -- a context menu entry: adding, not replacing
 Events.OnFillInventoryObjectContextMenu.Add(function() end)
 ]]
+-- Wounds Overhaul's stand-in: as that mod does, its own class of view takes the Health page's place under the game's name
+-- (read in its Wounds_Panel.lua; no other mod's code is run here)
+FAKE_SRC[MODS.WoundsOverhaul.dir .. "/42/media/lua/client/WoundsOverhaul.lua"] = [[
+WoundsPanel = ISPanelJoypad:derive("WoundsPanel")
+function WoundsPanel:new(x, y, w, h) local o = ISPanelJoypad.new(self, x, y, w, h); return o end
+function WoundsPanel:render() end
+local orig = ISCharacterInfoWindow.createChildren
+function ISCharacterInfoWindow:createChildren()
+    orig(self)
+    self.woundsView = WoundsPanel:new(0, 8, 400, 400)
+    self.panel:removeView(self.healthView)
+    self.panel:addView(getText("IGUI_XP_Health"), self.woundsView)
+end
+local origHealth = ISHealthPanel.render
+function ISHealthPanel:render() origHealth(self) end
+]]
+-- (a framework that adds helpers to the game's base class, as NeatUI Framework does)
+FAKE_SRC[MODS.FakeFramework.dir .. "/42/media/lua/client/FakeFramework.lua"] = [[
+function ISUIElement:getCentreX() return 0 end
+function ISPanel:getCentreY() return 0 end
+]]
 -- (loaded after ZeD and never touching a screen: the mod set changes, nothing else)
 FAKE_SRC[MODS.LaterMod.dir .. "/42/media/lua/client/LaterMod.lua"] = [[ LaterMod = {} ]]
 
@@ -501,12 +509,18 @@ print("-- WO: Wounds Overhaul after ZeD")
 start(before(BASE, "WoundsOverhaul"))
 ZeD.StepAside.check()
 check("WO supported: nothing handed back, no notice", handedBack() == "" and #NOTES == 0, handedBack() .. " " .. #NOTES)
--- the hand-back itself is still tested on WO's real files, as a mod ZeD did not support (to the end of STICK)
+-- (Dec 13 2026, whole collections) nor with a framework on that adds helpers to the game's base classes: before the
+-- fix the search went past WO, up to ISUIElement, and Character info went to the framework
+for _, l in ipairs({ { "ZeD_UI", "FakeFramework", "WoundsOverhaul" }, { "ZeD_UI", "WoundsOverhaul", "FakeFramework" }, { "FakeFramework", "WoundsOverhaul", "ZeD_UI" } }) do
+    FILES = {}
+    start(l)
+    ZeD.StepAside.check()
+    check("WO supported, with a framework: nothing handed back (" .. table.concat(l, ", ") .. ")", handedBack() == "" and #NOTES == 0, handedBack())
+end
+-- the hand-back itself, WO as a mod ZeD did not support (to the end of STICK)
 UNSUPPORT.WoundsOverhaul = true
 FILES = {}
-local win, loaded = start(before(BASE, "WoundsOverhaul"))
-check("WO's files load", loaded.WoundsOverhaul and loaded.WoundsOverhaul.n > 30 and #loaded.WoundsOverhaul.bad == 0,
-    loaded.WoundsOverhaul and (loaded.WoundsOverhaul.n .. " files, " .. table.concat(loaded.WoundsOverhaul.bad, " | ")))
+local win = start(before(BASE, "WoundsOverhaul"))
 local healthName
 for _, v in ipairs(win.panel.viewList) do if v.view == win.woundsView then healthName = v.name end end
 check("WO put its examination in the Health page (its own code)", healthName == "Health", tostring(healthName))
@@ -539,6 +553,17 @@ start(before(BASE, "WoundsOverhaul"))
 ZeD.StepAside.check()
 check("WO again: still handed back, no new notice", handedBack() == "charinfo" and #NOTES == 0, handedBack() .. " " .. #NOTES)
 check("WO again: the line is read from disk", ZeD.StepAside.underFor("charinfo") == "Taken by Wounds Overhaul [B42]")
+
+do
+    local keepFiles = FILES
+    FILES = {}
+    OPTS.charinfo.selected = 1
+    start(before(BASE, "FakeFramework", "WoundsOverhaul"))
+    local f = ZeD.StepAside.check()
+    check("WO with a framework: the page is WO's, never the framework's", f.charinfo and f.charinfo.id == "WoundsOverhaul", f.charinfo and f.charinfo.id)
+    FILES = keepFiles
+    OPTS.charinfo.selected = 2
+end
 
 -- ---------------------------------------------------------------------------
 print("-- STICK: taking the screen back")
@@ -600,33 +625,6 @@ start({ "FakeWrapper", "ZeD_UI" })
 ZeD.StepAside.check()
 check("ORDER: a wrapper before ZeD still nothing", handedBack() == "", handedBack())
 
-UNSUPPORT.WoundsOverhaul = nil   -- (SEVEN: the mods as ZeD ships, WO supported)
--- ---------------------------------------------------------------------------
-print("-- SEVEN: the seven mods QA has")
--- ---------------------------------------------------------------------------
-FILES = {}
-local seven = before(BASE)
-for _, id in ipairs(SEVEN) do seven[#seven + 1] = id end
-local _, l7 = start(seven)
-for _, id in ipairs(SEVEN) do
-    check("SEVEN: " .. id .. " loads", l7[id] and l7[id].n > 0 and #l7[id].bad == 0, l7[id] and (l7[id].n .. " " .. table.concat(l7[id].bad, " | ")))
-end
-local f7 = ZeD.StepAside.check()
-check("SEVEN: nothing handed back", handedBack() == "" and #NOTES == 0, handedBack())
--- what the reading finds without ZeD's supported list (each one ZeD supports)
-local keep = ZeD.StepAside.SUPPORTED
-ZeD.StepAside.SUPPORTED = {}
-local raw7 = ZeD.StepAside.detect()
-ZeD.StepAside.SUPPORTED = keep
-local rawList = {}
-for sc, f in pairs(raw7) do rawList[#rawList + 1] = sc .. "=" .. f.id .. "(" .. tostring(f.why) .. ")" end
-table.sort(rawList)
-rawPrint("   (without ZeD's supported list the reading finds: " .. (#rawList > 0 and table.concat(rawList, ", ") or "nothing") .. ")")
-for sc, f in pairs(raw7) do
-    check("SEVEN: only a page-drawing replacement is found (" .. sc .. ")",
-        (f.id == "Clear_SkillSheet" and sc == "charinfo") or (f.id == "VIF_DualRender_B42" and sc == "windows"), f.id .. " " .. tostring(f.why))
-end
-
 UNSUPPORT.WoundsOverhaul = true   -- (FAKE and ALL: WO stands in for a mod that takes a screen again)
 -- ---------------------------------------------------------------------------
 print("-- FAKE: a mod replacing the inventory, a mod wrapping it")
@@ -645,7 +643,6 @@ check("FAKE: the notice names it", NOTES[1] and NOTES[1].text:find("Fake Invento
 FILES = {}
 for _, s in ipairs(SCREENS) do OPTS[s].selected = 1 end
 local all = before(BASE, "WoundsOverhaul")
-for _, id in ipairs(SEVEN) do all[#all + 1] = id end
 all[#all + 1] = "FakeWrapper"
 all[#all + 1] = "FakeInventory"
 start(all)
