@@ -40,6 +40,7 @@ local FIGURE_SHARE = 0.34
 local SW, SW_GAP = 22, 6          -- a colour swatch and the gap between swatches
 local TEX_W, TINT_W = 96, 28      -- a clothing row's fabric list box and tint swatch
 local ROW_H = 32
+local PAIR_W, FACT_GAP = 280, 14  -- a list box with a button beside it, together; between a line's facts
 -- 1.2, suggestion 15: a hair or beard picture's frame, the gap between, the most in a line (odd: the one in use in
 -- the middle), the figures kept, new looks set a frame (each builds a model), frames between reads of the shared look
 local PIC_W, PIC_H, PIC_GAP, PIC_MAX = 60, 68, 6, 9
@@ -89,11 +90,26 @@ end
 
 -- Nov 15 2026, punch list 238: a clothing row's controls left to right, the ones it shows: the item,
 -- its tint (when the item takes one), its fabric type (when there is a choice)
+-- (a mod's list with a button beside it, kind "combobtn": the list, the button)
 local function clothCols(r)
+    if r.kind == "combobtn" then return { "item", "btn" } end
     local cols = { "item" }
     if r.tint and r.tint:isVisible() then cols[#cols + 1] = "tint" end
     if r.tex and r.tex:isVisible() and #(r.tex.options or {}) > 1 then cols[#cols + 1] = "tex" end
     return cols
+end
+
+-- a "facts" row (a mod's line of short facts): its cells in lines of cw, { { text, x, line }, ... } and the lines
+local function factCells(r, cw)
+    local T = ZeD.T
+    local out, x, line = {}, 0, 0
+    for _, s in ipairs(r.cells) do
+        local w = MM.textW(T.fontF3, s)
+        if x > 0 and x + w > cw then x, line = 0, line + 1 end
+        out[#out + 1] = { text = s, x = x, line = line }
+        x = x + w + T.px(FACT_GAP)
+    end
+    return out, line + 1
 end
 
 -- a swatch row's cells: its colors, and the More well after them
@@ -263,6 +279,9 @@ function ZeD_MMLooks:rowsNow()
     head(label("UI_characreation_body"))
     rows[#rows + 1] = { kind = "swatch", label = label("UI_SkinColor"), colors = v.skinColors or {}, cur = v.skinColor, key = "skin",
         pick = function(i) v.colorPickerSkin.index = i; v:onSkinColorPicked(v.skinColors[i], true) end }
+    -- (1.2: RealismV's rolled body, ModSupport/RealismV.lua)
+    local rsf = ZeD.ModSupport and ZeD.ModSupport.RealismV
+    if rsf then for _, r in ipairs(rsf.looksRows(v)) do rows[#rows + 1] = r end end
     -- another mod's rows (ZeD/ModSupport): Spongie's Character Customisation adds its own
     local spn = ZeD.ModSupport and ZeD.ModSupport.SPNCC
     if male or (spn and spn.bodyHairForAll) then rows[#rows + 1] = { kind = "tick", label = label("UI_ChestHair"), control = v.chestHairTickBox } end
@@ -271,7 +290,7 @@ function ZeD_MMLooks:rowsNow()
     head(label("UI_characreation_hair"))
     rows[#rows + 1] = { kind = "combo", label = label("UI_characreation_hairtype"), control = v.hairTypeCombo, pics = pics and "hair" or nil }
     local hc = hairColors()
-    local cur = d:getHumanVisual():getHairColor()
+    local cur = (rsf and rsf.hairColor(d:getHumanVisual())) or d:getHumanVisual():getHairColor()
     local curCol = cur and { r = cur:getRedFloat(), g = cur:getGreenFloat(), b = cur:getBlueFloat() } or nil
     -- (1.2, suggestion 15: after the game's colors a More well opens ZeD's palette; a color off the list is that well's)
     local hi = curCol and nearest(hc, curCol.r, curCol.g, curCol.b) or nil
@@ -330,6 +349,10 @@ function ZeD_MMLooks:rowHeight(r, cw)
         return math.max(T.px(ROW_H), lines * (T.px(SW) + T.px(SW_GAP)) + T.px(10))
     end
     if r.pics then return T.px(ROW_H) + picsH() end
+    if r.kind == "facts" then
+        local _, lines = factCells(r, cw)
+        return math.max(T.px(ROW_H), lines * (MM.fontH(T.fontF3) + T.px(4)) + T.px(10))
+    end
     -- (names over the controls, labelAbove: a clothing row's fabric box takes a line of its own under the item's)
     if r.kind == "cloth" and self.labelAbove then
         local tex = false
@@ -416,6 +439,35 @@ function ZeD_MMLooks:drawControl(r, cx, ry, cw, rh, rowId, clip)
                 self._hits[#self._hits + 1] = { id = self.kind .. ":" .. id, x = ax + x, y = ay + top, w = s, h = bot - top, sound = true,
                     fn = function() if c then r.pick(i); MM.clickSound() else self:openMore(r, at2) end end }
             end
+        end
+        return
+    elseif r.kind == "facts" then
+        local cells, lines = factCells(r, cw)
+        local lh = MM.fontH(T.fontF3) + T.px(4)
+        local y0 = midY - math.floor((lines * lh - T.px(4)) / 2)
+        local tc = T.text
+        for _, c in ipairs(cells) do self:drawText(c.text, cx + c.x, y0 + c.line * lh, tc.r, tc.g, tc.b, tc.a or 1, T.fontF3) end
+        return
+    elseif r.kind == "combobtn" then
+        local bh, gap = T.px(24), T.px(8)
+        local by = midY - math.floor(bh / 2)
+        local all = math.min(T.px(PAIR_W), cw)
+        local bw = math.min(ZeD.Molecules.buttonW(r.btn), all - gap - T.px(80))
+        local iw = all - gap - bw
+        local padCol = (MM.gamepad() and self:focusedRow() == r) and self:clothCol(r) or nil
+        self:drawBox(r.control, cx, by, iw, bh, rowId .. ":item", clip)
+        r._itemAt = { x = ax + cx, y = ay + by, w = iw, h = bh }
+        if padCol == "item" then
+            local o = T.px(2)
+            ZeD.Atoms.frame(self, cx - o, by - o, iw + 2 * o, bh + 2 * o, T.textHead)
+        end
+        local id = self.kind .. ":" .. rowId .. ":pair"
+        local b = { x = cx + iw + gap, y = by, w = bw, h = bh, compact = true, variant = "default",
+                    text = ZeD.Atoms.truncateText(r.btn, T.fontF3, bw - T.px(8)) }
+        MM.drawBtn(self, b, MM.ctx.hot == id and not MM.gamepad(), padCol == "btn", false)
+        local top, bot = math.max(by, clip.y), math.min(by + bh, clip.y + clip.h)
+        if bot > top then
+            self._hits[#self._hits + 1] = { id = id, x = ax + b.x, y = ay + top, w = bw, h = bot - top, fn = function() MM.clickSound(); r.press() end }
         end
         return
     elseif r.kind == "cloth" then
@@ -967,6 +1019,9 @@ function ZeD_MMLooks:activateRow(r)
         local i = self:swatchAt(r)
         if r.colors[i] then r.pick(i); MM.clickSound()
         elseif r.more and i == #r.colors + 1 then self:openMore(r, r._moreAt or anchor) end
+    elseif r.kind == "combobtn" then
+        if self:clothCol(r) == "btn" then MM.clickSound(); r.press()
+        else self:openCombo({ control = r.control }, r._itemAt or anchor) end
     elseif r.kind == "cloth" then
         local col = self:clothCol(r)
         if col == "tint" then
@@ -989,7 +1044,7 @@ function ZeD_MMLooks:nudge(r, dir)
     if r.kind == "swatch" then
         self:swatchDir(r, dir < 0 and "left" or "right")
         return true
-    elseif r.kind == "cloth" then
+    elseif r.kind == "cloth" or r.kind == "combobtn" then
         local _, i, cols = self:clothCol(r)
         local j = math.max(1, math.min(#cols, i + dir))
         if j ~= i then self._clothIdx = j; MM.hoverSound() end

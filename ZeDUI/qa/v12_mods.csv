@@ -780,7 +780,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3815225881,Viewpoint PZO Eclipse Shader Compatibility,7091,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
 3652024179,[B42.13] Immersive Solar Arrays,7086,works,A battery bank's charge shows on its row and card.,RowMarks + ItemTipRows,read
 3814742214,Camera Tweaks for Viewpoint,7061,needs nothing,Camera and body settings for the 3D view; its options work.,,read
-3803330427,Mattnetic's One Eyed Trait [B42],7059,left,"Which eye is blind cannot be chosen in character creation; with the trait taken the mod refuses Next, and ZeD has already put its desk away, so no screen is left up (read Dec 12). Mockup: v12_one_eyed.png.",ZeD_MainMenuTraits.lua,read
+3803330427,Mattnetic's One Eyed Trait [B42],7059,fixed,"Which eye is missing is picked under the chosen trait; Next waits for it, and the figure wears the eyepatch (punch 317).",ModSupport/OneEyedTrait.lua,sim
 3813008614,Viewpoint Interim HUD,6988,works,"Its small HUD of health, endurance and damage is its own.",,read
 3733659974,Days Gone Counter [B42],6911,left,The days gone by are not shown on the main menu: ZeD's desk covers them.,ZeD_MainMenu.lua,read
 3821900767,Project Viewpoint - Radial Cursor,6903,works,A pointer for the game's wheel menus in the 3D view; ZeD's wheels are the game's.,,read
@@ -1092,7 +1092,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3580165578,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
 3488174689,,0,cannot tell,"Not read: it is gone from the Workshop (removed or hidden), so its code could not be looked at.",,read
 3640496116,VSGirlBodyAdultsToys,,works,"Its three bust size buttons (S, M and L) show in ZeD's character creation after the body rows, its Bust label on the first, for a woman as on the game's screen; a click or the controller's A puts on that body, as its button does. The same for any mod that adds its own buttons, lists or ticks to the game's body panel.",ZeD_MainMenuModLooks.lua; ZeD_MainMenuLooks.lua (rowsNow),sim
-3701964565,[PZCh]RealismV,,left,"Its moodles and its body page show; its body roll, re-roll button and body type list in character creation do not, so the body is rolled at random later. The mod makes them only when the game's own creation screen is shown, and running that would redress the character and bring the game's screen up behind ZeD's.",none (not reached: its controls are made in the game's screen's setVisible),read
+3701964565,[PZCh]RealismV,,fixed,"Its moodles and its body page show; its body roll, body type list and re-roll button are on ZeD's Character page, and the character starts with the body shown.",ModSupport/RealismV.lua,sim
 3388808256,L4D2 Zombie Siege background Main Menu [16:9-Intro],,left,"Its background does not show, because ZeD's desk is the main menu. A mockup shows where it could: one more desktop on the desk's screen, beside the painting, the game's title video and the patterns (ZeDUI/mockups/v12_menu_background_on_desk.png). Nothing built yet.",none (mockup v12_menu_background_on_desk.png),read
 2335368829,Authentic Z - Backpacks+,,works,Its bags and their belt slots work; its option to hide the backpack slots hides nothing on ZeD's belt.,Belt,read
 3268487204,Bandits,,works,Its count of bandits killed is on an Info tab with its name.,ZeD_ModPages.lua,read

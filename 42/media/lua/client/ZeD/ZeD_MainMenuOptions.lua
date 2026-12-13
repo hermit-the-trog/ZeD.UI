@@ -1878,8 +1878,9 @@ function ZeD_MMOptions:drawRows(x, y, w, h, rows, page, finding)
             -- a dimmed row (waiting on another switch, or a game setting that does nothing with ZeD active) is no stop
             -- for the controller and takes no hover wash; its line underneath and the help line say why.
             -- Every dimmed row behaves the same.
-            local dimRow = off or (r.moot and true) or (self.rowDisabled and self:rowDisabled(r)) or false
-            if not (off or r.moot) then
+            -- (noStop: a row that only tells something, no stop and no wash either: a mod's line on the Character window)
+            local dimRow = off or (r.moot and true) or r.noStop or (self.rowDisabled and self:rowDisabled(r)) or false
+            if not (off or r.moot or r.noStop) then
                 self._specs[#self._specs + 1] = { id = fid, listRow = true, row = idx, col = 1, rowRef = r, ry = ry + self.scroll - vy, rh = rh,
                     fn = function() self:activateRow(r) end }
             end
