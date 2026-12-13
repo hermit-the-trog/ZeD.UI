@@ -782,7 +782,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3814742214,Camera Tweaks for Viewpoint,7061,needs nothing,Camera and body settings for the 3D view; its options work.,,read
 3803330427,Mattnetic's One Eyed Trait [B42],7059,fixed,"Which eye is missing is picked under the chosen trait; Next waits for it, and the figure wears the eyepatch (punch 317).",ModSupport/OneEyedTrait.lua,sim
 3813008614,Viewpoint Interim HUD,6988,works,"Its small HUD of health, endurance and damage is its own.",,read
-3733659974,Days Gone Counter [B42],6911,left,The days gone by are not shown on the main menu: ZeD's desk covers them.,ZeD_MainMenu.lua,read
+3733659974,Days Gone Counter [B42],6911,needs nothing,Its day count is for the game's pause menu; ZeD's pause window shows the day already.,ZeD_MainMenu.lua,read
 3821900767,Project Viewpoint - Radial Cursor,6903,works,A pointer for the game's wheel menus in the 3D view; ZeD's wheels are the game's.,,read
 3696291148,TwisTonFire - Better Pause,6762,needs nothing,What it changes on the game's Health page is for the game's own pause; ZeD has its own.,-,read
 3825990309,Companion Dogs 3D Fix [B42],6702,needs nothing,A fix for Viewpoint's 3D view; no window of the game's is touched.,,read
