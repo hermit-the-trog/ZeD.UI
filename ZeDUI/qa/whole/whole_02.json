@@ -1,0 +1,134 @@
+{
+ "id": "3778138619",
+ "title": "【猫鲨】僵毁B42.20正式版模组整合打底包",
+ "members": 84,
+ "on": [
+  "CVLS",
+  "CVI",
+  "damnlib",
+  "49powerWagon",
+  "59meteor",
+  "63Type2Van",
+  "67commando",
+  "68firebird",
+  "69camaro",
+  "69mini",
+  "70dodge",
+  "70barracuda",
+  "74amgeneralM151A2",
+  "75grandPrix",
+  "76chevyKseries",
+  "78amgeneralM35A2",
+  "80manKat1",
+  "82jeepJ10",
+  "81deloreanDMC12",
+  "83amgeneralM923",
+  "82oshkoshM911",
+  "84gageV300",
+  "84merc",
+  "86fordE150",
+  "86oshkoshP19A",
+  "87buickRegal",
+  "87chevySuburban",
+  "87fordB700",
+  "87toyotaMR2",
+  "88chevyS10",
+  "89dodgeCaravan",
+  "89fordBronco",
+  "89trooper",
+  "90bmwE30",
+  "90fordF350ambulance",
+  "90pierceArrow",
+  "91geoMetro",
+  "91range",
+  "92amgeneralM998",
+  "92fordCVPI",
+  "93chevySuburban",
+  "92nissanGTR",
+  "93fordElgin",
+  "93fordF350",
+  "93mustangSSP",
+  "93townCar",
+  "93fordTaurus",
+  "99fordCVPI",
+  "97bushmaster",
+  "KI5campers",
+  "RebalancedPropMoving",
+  "ModernFirearmsSystemDamageSandbox",
+  "42_VSGirlBodyAdultsToys",
+  "FantasyWorkshopVS42_4.0",
+  "BetterLockpickingContinued",
+  "BuildablePump",
+  "CleanHotBar",
+  "GydeTraitMags",
+  "InjuredZombiesStumble",
+  "JumboTreeIndoorFix",
+  "bdtmre",
+  "UnifiedCarryWeightFramework",
+  "1299328280/ToadTraits",
+  "NeatUI_Framework",
+  "Neat_Crafting",
+  "PropaneExchangeCabinet",
+  "ProximityInventory",
+  "P4PumpPury",
+  "TrueWeight",
+  "VanillaFoodsExpanded",
+  "VehicleRepairOverhaul",
+  "ZeroWeightKeys_B42",
+  "B42Trans_CN",
+  "CompanionDogs",
+  "CD_StartWithDog",
+  "ZeD_UI"
+ ],
+ "off": [
+  {
+   "workshop_id": "2834352171",
+   "id": null,
+   "why": "Build 41 files only"
+  },
+  {
+   "workshop_id": "2469388752",
+   "id": null,
+   "why": "Build 41 files only"
+  },
+  {
+   "workshop_id": "2489148104",
+   "id": null,
+   "why": "Build 41 files only"
+  },
+  {
+   "workshop_id": "2516123638",
+   "id": null,
+   "why": "Build 41 files only"
+  },
+  {
+   "workshop_id": "2522173579",
+   "id": null,
+   "why": "Build 41 files only"
+  },
+  {
+   "workshop_id": "2443275640",
+   "id": null,
+   "why": "Build 41 files only"
+  },
+  {
+   "workshop_id": "2441990998",
+   "id": null,
+   "why": "Build 41 files only"
+  },
+  {
+   "workshop_id": "2422681177",
+   "id": null,
+   "why": "Build 41 files only"
+  },
+  {
+   "workshop_id": "3237652872",
+   "id": null,
+   "why": "Build 41 files only"
+  }
+ ],
+ "interfaces": [
+  "CleanHotBar",
+  "Neat_Crafting"
+ ]
+}

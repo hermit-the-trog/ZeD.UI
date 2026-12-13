@@ -1,0 +1,1777 @@
+{
+ "id": "3812839109",
+ "title": "Project Viewpoint - Addons",
+ "members": 445,
+ "on": [
+  "PZVoxelStudioViewpoint",
+  "PZviewpoint3DCompass",
+  "DayZ_HUD",
+  "ZomboidSmartSuggestions",
+  "IEUI",
+  "VPCleanUI",
+  "ProjectALifeNPCs",
+  "ALifeRelations",
+  "FactionRelationsViewpointCompat",
+  "BagAndBind",
+  "ViewpointConstruction",
+  "PZHDTerrain",
+  "SnowboundWinter",
+  "ViewPointTreePack",
+  "WaterPhysicalityFlat",
+  "DGVCurtains",
+  "DGVWindows3D",
+  "Horse",
+  "HorsePatch3d",
+  "KentuckyCrows",
+  "RVViewpointPatch",
+  "SWMG",
+  "GunsOfMarz",
+  "ViewpointOfMarz",
+  "ViewpointTension",
+  "CoopSkills",
+  "ZomboidForgeRestored",
+  "ViewpointFinishers",
+  "PZ3DBloodScreen",
+  "ScreenGrime",
+  "better_reactions",
+  "WakeWorldDragBodies",
+  "PersistentRemains",
+  "SpikedBarrelTraps",
+  "ThiagoPowerAttacks",
+  "LastChanceQTE",
+  "CarBatteryChargerModel",
+  "KJTidyBase",
+  "SuporteFuzis",
+  "TerziMasasi",
+  "MoreBadgesB42",
+  "VisibleHolsterBelt",
+  "PZ_MobilityPack_B42",
+  "GSA_M2FlamethrowerNew",
+  "ClothesHD",
+  "DetailedModels",
+  "DetailedModelsTools",
+  "DetailedModelsFood",
+  "DetailedModelsMedical",
+  "DetailedModelsElectronics",
+  "DetailedModelsKitchen",
+  "DetailedModelsMelee2",
+  "DetailedModelsSmoking",
+  "Internet",
+  "GlassGreenhouse",
+  "DGVPosters",
+  "DGVFlags",
+  "ImmersiveHeldMap",
+  "InspectYourWeapon",
+  "Fletcher",
+  "AdvancedLumberjack",
+  "KentuckyHillsAndHollers",
+  "StealthSightClassic",
+  "AutoHideCarDash",
+  "VehiclesHD",
+  "fhqMotoriousZone",
+  "MZInteriors",
+  "ViewpointVehicleFixes",
+  "RaceCarCabinFix",
+  "tsarslib",
+  "RaceCarArmor",
+  "CorpseTrailer",
+  "TriumphBobberTest",
+  "RandomEvents",
+  "KentuckyBirdsCore",
+  "KentuckyVultures",
+  "GolfCart",
+  "Skylift",
+  "ScrapCopters",
+  "FTZFlying",
+  "FTZHelicopters",
+  "AviationCore",
+  "UH-1BHelicopter",
+  "HeliCrashSites",
+  "FrostCore",
+  "ChuckleberryFinnAlertSystem",
+  "errorMagnifier",
+  "ModLoadOrderSorter_b42",
+  "TombBody",
+  "DetailedModelsGloves",
+  "DetailedModelsFirearms",
+  "alicesWeaponSling",
+  "AutoMechanics",
+  "BetterSortCC",
+  "BetterWorldMap",
+  "CHStatusHUD",
+  "DetailedDescriptionsForOccupationsAndTraits",
+  "FWOFitnessWorkoutOverhaul",
+  "FH",
+  "MiniHealthPanel",
+  "MoreDamagedObjects",
+  "DG_MIVehicles",
+  "NeatUI_Framework",
+  "Project_Cook",
+  "PushVehicle",
+  "RebalancedPropMoving",
+  "RainCleansBlood",
+  "SPNCC",
+  "P4TidyUpMeister",
+  "PFHDTrueCargo",
+  "1VCESTANDARD",
+  "VanillaGearExpanded",
+  "VanillaOutfitsExpanded",
+  "VanillaVehiclesAnimated",
+  "Neat_Building",
+  "Neat_Crafting",
+  "CleanHotBar",
+  "SandboxControl",
+  "CVI",
+  "SMB_steps",
+  "PZTheMutants",
+  "StowInHands",
+  "FBLedgeTraversal",
+  "HuntingSkill",
+  "ApocalypseWorldVanillaLight",
+  "UsefulPallets",
+  "M1128Stryker",
+  "DeadEyeRDR2",
+  "MotoForge",
+  "CoXKatanaStand",
+  "TacticalUtilityPack",
+  "Maska1SchHelmet",
+  "ZeD_UI"
+ ],
+ "off": [
+  {
+   "workshop_id": "3809306528",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3816830877",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3842962628",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3818558537",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3819385365",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3812984535",
+   "id": null,
+   "why": "not downloaded"
+  },
+  {
+   "workshop_id": "3813581445",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3813032735",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3812312558",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3820190473",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3815931973",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3828905319",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3827201530",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3813172420",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3817695454",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3818853354",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3818859807",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3846255100",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3820609079",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3821308495",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3818587612",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3812559973",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3822818373",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3821747909",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3818838508",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3814074009",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3812659173",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3812723539",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3812659488",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3821174725",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3820063546",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3823907732",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3811955583",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3814742214",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21.0, versionMax 42.21.0)"
+  },
+  {
+   "workshop_id": "3816823515",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3829098876",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3812617196",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3825785966",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22.2, versionMax 42.22.2)"
+  },
+  {
+   "workshop_id": "3811472160",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3813801053",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21.0, versionMax 42.21.0)"
+  },
+  {
+   "workshop_id": "3822336435",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21.0, versionMax 42.21.0)"
+  },
+  {
+   "workshop_id": "3820965001",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3828018179",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3821185516",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3822667831",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3814208706",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3826617690",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21.0, versionMax 42.21.0)"
+  },
+  {
+   "workshop_id": "3812195130",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3812132692",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21.0, versionMax 42.21.0)"
+  },
+  {
+   "workshop_id": "3812048943",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21.0, versionMax 42.21.0)"
+  },
+  {
+   "workshop_id": "3811444257",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22.0, versionMax 42.22.0)"
+  },
+  {
+   "workshop_id": "3822607546",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3824826320",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3832084972",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22.99)"
+  },
+  {
+   "workshop_id": "3840702720",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3820322189",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3813929757",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3827994388",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3827396721",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3830113693",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3816746100",
+   "id": null,
+   "why": "not downloaded"
+  },
+  {
+   "workshop_id": "3812833283",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3815225881",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3815669816",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3821241473",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22.2, versionMax 42.22.2)"
+  },
+  {
+   "workshop_id": "3830031686",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3845835846",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22.2, versionMax 42.22.2)"
+  },
+  {
+   "workshop_id": "3815223174",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.21)"
+  },
+  {
+   "workshop_id": "3815630947",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3817555882",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3822754688",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3820772682",
+   "id": null,
+   "why": "not downloaded"
+  },
+  {
+   "workshop_id": "3825697513",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22.0, versionMax 42.22.99)"
+  },
+  {
+   "workshop_id": "3819702412",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22.0, versionMax 42.22.99)"
+  },
+  {
+   "workshop_id": "3845662747",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3824314063",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3826550325",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3823638665",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.21.0, versionMax 42.21.0)"
+  },
+  {
+   "workshop_id": "3833112553",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3828547927",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3822594517",
+   "id": null,
+   "why": "not downloaded"
+  },
+  {
+   "workshop_id": "3839873733",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3843942344",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3846314455",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3849001453",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
+  },
+  {
+   "workshop_id": "3847837124",
+   "id": null,
+   "why": "not for 42.22 (its mod.info: versionMin 42.22.2, versionMax 42.22.2)"
+  },
+  {
+   "workshop_id": "3619862853",
+   "id": "ZombieBuddy",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3812978679",
+   "id": "ViewpointExtendedSupport",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3823866661",
+   "id": "VPMetal",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815999052",
+   "id": "OldPoint",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3811256204",
+   "id": "ProjectViewpointQOL",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3812702301",
+   "id": "ViewpointAdvancedMovement",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3812612054",
+   "id": "ProjectViewpointADS",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3812864848",
+   "id": "ViewpointTrueBallistics",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3824718209",
+   "id": "EinarAnimalHitboxes",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3819623420",
+   "id": "ZDVTBCompat",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3812616893",
+   "id": "ViewpointUI",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3826349170",
+   "id": "ViewpointUIPlus",
+   "why": "needs ViewpointUI: Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3816819422",
+   "id": "ViewpointDayZInventory",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815014026",
+   "id": "ViewpointCompass",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3837589344",
+   "id": "TeamCompass",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3819018807",
+   "id": "ViewpointRightClick",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3821900767",
+   "id": "ViewpointRadialCursor",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3826157418",
+   "id": "ViewpointCleanUI",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3813008614",
+   "id": "ViewpointInterimHUD",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3832048016",
+   "id": "ViewpointCombatHUD",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3825098116",
+   "id": "DGVViewpointEyes",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3823106060",
+   "id": "TarkovHealthSystem",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3819316734",
+   "id": "DGVViewpointQoL",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815612755",
+   "id": "QuickLootPZ",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3813194971",
+   "id": "ViewpointAdvancedThrowables",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3813230118",
+   "id": "ViewpointEquipmentOverlays",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3814919342",
+   "id": "BritaArsenalB42_ADS",
+   "why": "needs BritaArsenalB42, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3813771373",
+   "id": "ViewpointWeaponHandling",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3816521966",
+   "id": "ViewpointPlacementFix",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3819166046",
+   "id": "isometricnomore",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818607519",
+   "id": "ViewpointPlacement",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818189653",
+   "id": "ViewpointVisibleLoot",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3816442251",
+   "id": "ViewpointLivingProps",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3835184588",
+   "id": "KnoxComCable",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3821610732",
+   "id": "ViewpointWorkingTVs",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3828766487",
+   "id": "VHSCinemaT2",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3835034413",
+   "id": "ProjectReflections",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3812583935",
+   "id": "PZHDWalls",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818700431",
+   "id": "ViewpointShelves3D",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3838585015",
+   "id": "PhysicalDoors",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3824199038",
+   "id": "View3dfix",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3826075054",
+   "id": "SwingSet",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3814635273",
+   "id": "RVV+Viewpoint",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3819972196",
+   "id": "WinterFX",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3816586790",
+   "id": "ImmersiveSnowViewpoint",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3830920925",
+   "id": "FarSnowGround",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3841675458",
+   "id": "DeepSnow",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3837506742",
+   "id": "ViewpointRTXNightly",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3823558761",
+   "id": "ViewpointWindSway",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3838495284",
+   "id": "WoodlandTrees",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3826458381",
+   "id": "VPSmooth3D_Trees",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3824433732",
+   "id": "ViewpointFarTreeModels",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815166404",
+   "id": "Mvdox-Grass-v1",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3824290776",
+   "id": "GrassierPixels",
+   "why": "needs GrassierGrassViewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3825978464",
+   "id": "GrassierGrassViewDistance",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3816856700",
+   "id": "PoolPit",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3829002754",
+   "id": "ViewpointDeepWater",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820523053",
+   "id": "PZTree3DViewpoint",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3814486926",
+   "id": "ViewpointFences3D",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3813723091",
+   "id": "ViewpointFences",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3825760974",
+   "id": "ViewpointRocks3D",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3828883205",
+   "id": "WallVines3D",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3823979843",
+   "id": "CeilingLights",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3814178814",
+   "id": "ViewpointTileFix",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3817294484",
+   "id": "ViewpointRoofs",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818941548",
+   "id": "ViewpointProperRoofs",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815531837",
+   "id": "ViewpointBunkerFix",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3823984682",
+   "id": "LevelFurniture",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820462383",
+   "id": "RealisticDoorImpacts",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3823978904",
+   "id": "Barricades3D",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3825682908",
+   "id": "Railings3D",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3832316945",
+   "id": "viewpointmodelselector",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3828755546",
+   "id": "ViewpointWorkstations3D",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3814560827",
+   "id": "FishingView",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3829352332",
+   "id": "PZVRRealFishing",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3825536271",
+   "id": "PZVRForaging",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3814918750",
+   "id": "ViewpointFixes",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3812510377",
+   "id": "ViewpointMouseRightClick",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3828488394",
+   "id": "ViewpointCompleteFixes",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815539888",
+   "id": "WakeWorldQuickAdds",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3813477039",
+   "id": "KNOXTV",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3836586936",
+   "id": "ViewpointTVScreens",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3816050608",
+   "id": "PolaroidCameraMP",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3814046234",
+   "id": "ViewpointFPSPlus",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3828842183",
+   "id": "ViewpointGpuMemoryFix",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820156996",
+   "id": "ViewpointFPS",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3846682183",
+   "id": "PZViewpointOptimizer",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3825053092",
+   "id": "RenderDistance",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3827117908",
+   "id": "DGVViewpointDoctor",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818039291",
+   "id": "SteelSights",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820421584",
+   "id": "ViewpointHorseSolid",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3825990309",
+   "id": "CDViewpointNameTags",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820158673",
+   "id": "DeadWorksNomadRV",
+   "why": "needs DeadWorksVehicleFramework: Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820972331",
+   "id": "XannyArmsViewpoint",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3819976507",
+   "id": "HotBrassViewpoint",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3814993552",
+   "id": "BulletImpactMarks",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3832914606",
+   "id": "ViewpointRealisticGunSmoke",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3812307739",
+   "id": "ViewpointGaelCompat",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3840500538",
+   "id": "ViewpointLaserBeam",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3837617201",
+   "id": "VLS-ISO-VP",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820279516",
+   "id": "MeleeProbe",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3812396995",
+   "id": "3812396995/ALifeThreatAlert",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820872629",
+   "id": "TripFX",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3812198995",
+   "id": "ViewpointGraves",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3812518796",
+   "id": "ViewpointPlace",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3817135911",
+   "id": "ViewpointPhysicsProps",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818585720",
+   "id": "ViewpointBinoculars",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815721297",
+   "id": "ALifeViewpointCompat",
+   "why": "needs Construction1PViewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3822854313",
+   "id": "ViewpointALife",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3825569951",
+   "id": "ALifeVoices",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3837960711",
+   "id": "PingWheel",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3811640626",
+   "id": "Viewpoint3DTracerFix",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3824460482",
+   "id": "SmartCursorViewpoint",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818432217",
+   "id": "ViewpointBodycam",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3823573829",
+   "id": "WornLens",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3814419826",
+   "id": "CameraPlus",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3827871781",
+   "id": "ViewpointAutoView",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818586767",
+   "id": "ViewpointSplit",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3821860091",
+   "id": "ViewpointEyeCulling",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3817129409",
+   "id": "ViewpointStability",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3817501459",
+   "id": "ViewpointTextureFix",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3816311689",
+   "id": "ViewpointChess",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3816311907",
+   "id": "Triage",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3832959803",
+   "id": "ViewpointNametags",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3821252123",
+   "id": "ViewpointEmissiveEyes",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3835836571",
+   "id": "VPTargetHP",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3844962331",
+   "id": "ProjectPinpoint",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3830225957",
+   "id": "DGVBetterSound",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820626317",
+   "id": "LastSix",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3816588758",
+   "id": "ViewpointDeathCam",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3821523334",
+   "id": "snipercam",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3830127514",
+   "id": "ZombReplay",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3844450966",
+   "id": "MCO_QTEOnly",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3824138281",
+   "id": "NomadBedding",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3842220650",
+   "id": "SuporteFuzisViewpoint",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3818422092",
+   "id": "KnoxMobile",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3827484088",
+   "id": "DGVGlowsticks",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815025536",
+   "id": "BallThrowVP",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3828314527",
+   "id": "DeadWorksChess",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3842296031",
+   "id": "DeltasPowerArmor",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3814994364",
+   "id": "ViewpointForaging",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3822411039",
+   "id": "ViewpointForage3D",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3824354252",
+   "id": "VVCViewpoint",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815544725",
+   "id": "ViewpointImmersiveMap",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3825959901",
+   "id": "RE7GenomeCodex",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3817699144",
+   "id": "VanillaCameraExpansion",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3834478468",
+   "id": "VCECamcorders",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3826608236",
+   "id": "ARC_CityscapeViewpointMaps",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3810179295",
+   "id": "aparosa_pz3dMinimap",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3813889000",
+   "id": "aparosa_pz3dBeams",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3816419379",
+   "id": "aparosa_vpmo_RaccoonCityB42",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818120333",
+   "id": "aparosa_vpmo_ProjectRussia",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815033432",
+   "id": "SilentViewpoint",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3813908957",
+   "id": "ViewpointTrueWeathers",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820195046",
+   "id": "coldFogshader",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818548144",
+   "id": "Redraw",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3816312077",
+   "id": "Halcyon",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3828762052",
+   "id": "WSE_PhotonViewpointFix",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3819221828",
+   "id": "MitypointViewpointShader",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818656834",
+   "id": "DeadwoodShaders",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820467974",
+   "id": "WastelandShaders",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3830356785",
+   "id": "SpaceSky",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3821721515",
+   "id": "HollowLightShaders",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820563040",
+   "id": "OzPhoton",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3842964788",
+   "id": "CoXShadersViewpoint",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3823639135",
+   "id": "ViewpointShaderPanini",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3822953581",
+   "id": "ViewpointShaderTracers",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3821712511",
+   "id": "ViewpointUplink",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3811141563",
+   "id": "ViewpointSourceMovement",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3842088739",
+   "id": "KJHairPhysics",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3811645644",
+   "id": "ProjectViewpointParkour",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3832537462",
+   "id": "PerfectMoovment",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3827791363",
+   "id": "HandsOnViewpointCamera",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3827882563",
+   "id": "CheckYourself",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3829214172",
+   "id": "CheckYourself",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3834950823",
+   "id": "InteractionsAmmoCheck",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3840622578",
+   "id": "InteractionsWalkieTalkies",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3819562668",
+   "id": "FenceHopper",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "2766645289",
+   "id": "ProjectGolf",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3834416012",
+   "id": "ProjectGolfALife",
+   "why": "needs ProjectGolf: Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3821216065",
+   "id": "KnoxRealTerrain",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3834678212",
+   "id": "ImmersiveHeadlights",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3829877829",
+   "id": "ViewpointAdvancedHeadlights",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818857682",
+   "id": "ViewpointAdvancedFlashlight",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3841305030",
+   "id": "Incandescent1993",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3822122728",
+   "id": "RNVTs",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815801816",
+   "id": "DomeLight",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815019204",
+   "id": "ProjectViewpointKI5VehiclePartsFix",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3834668005",
+   "id": "VehicleVisibilityFix",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3819801335",
+   "id": "ViewpointVehicleShellFix",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3817413313",
+   "id": "ImmersiveDriving",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3835182791",
+   "id": "ViewpointVanillaSteering",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3830477223",
+   "id": "ViewpointWindshield",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3826176290",
+   "id": "ViewpointDriveByShooting",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3834561718",
+   "id": "ViewpointPartPaint",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3836092501",
+   "id": "VehicleBasicDecalSystem",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3832452920",
+   "id": "VisibleVehicleCorpsesCore",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3844209065",
+   "id": "BanditsVehiclesExp",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3822785865",
+   "id": "NitroBooster",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3817276586",
+   "id": "ViewpointVehicleTopSpeed",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3819322670",
+   "id": "VisibleHelicopterEvent",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3818359767",
+   "id": "HeliEvent",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3827358939",
+   "id": "ViewpointExtractionSupport",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3822346365",
+   "id": "StingerHeliEventB42",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3823702935",
+   "id": "M3A1HalftrackB42",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3824835985",
+   "id": "Kubelwagen82B42",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3827541519",
+   "id": "SdKfz251B42",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3813726756",
+   "id": "TacticalStrike",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3813483790",
+   "id": "SkyhammerAirSupport",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3815739336",
+   "id": "ViewpointVehicleTuningCompat",
+   "why": "needs ViewpointUI: Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3822339643",
+   "id": "IrisEyotViewpointAllInOne",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3821934230",
+   "id": "UH1",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3819451599",
+   "id": "KafeenaGyrocopters",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3813112276",
+   "id": "BlackHawk",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3811987208",
+   "id": "Chinook",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3845581746",
+   "id": "BlizzardCycle",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3820807771",
+   "id": "AshesZone",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3844771339",
+   "id": "FittedSheetsViewpoint",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3845862269",
+   "id": "FittedBarricadesViewpoint",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3846396703",
+   "id": "ViewpointZones",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3827957976",
+   "id": "RealLimbs",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3846808958",
+   "id": "ContainerLabels3D",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3845748808",
+   "id": "CoXShaders2",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3838091936",
+   "id": "ViewDoctor",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3847503398",
+   "id": "KJEveryWall3D",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3847720099",
+   "id": "AtmosphericLight",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3847413912",
+   "id": "DrawnToTheLightViewpoint",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3847281630",
+   "id": "VPUsefulPalletsSteel",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3826743329",
+   "id": "MHXSilentHawk",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3826882498",
+   "id": "MH6LittleBird",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3847852361",
+   "id": "EFZWeaponStand",
+   "why": "needs EscapeFromZomboidFirearms, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3848823441",
+   "id": "HitDirection3D",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  },
+  {
+   "workshop_id": "3848691055",
+   "id": "VP3DBase",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3849888641",
+   "id": "KineticsParkour",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3849956710",
+   "id": "NoShenanigansAircraft",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3838190691",
+   "id": "ViewpointLineOfSight",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3848995453",
+   "id": "DenleyLogWallMVP",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3850612804",
+   "id": "DeadCountyNights",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3847217178",
+   "id": "ViewpointUI",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3849703124",
+   "id": "FuelHose3D",
+   "why": "needs Viewpoint, which is not in the collection or on this PC"
+  }
+ ],
+ "interfaces": [
+  "Neat_Building",
+  "Neat_Crafting",
+  "CleanHotBar"
+ ]
+}
