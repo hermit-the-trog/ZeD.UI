@@ -3,13 +3,15 @@
 The game runs from a folder of its own (~/ZomboidWhole, -cachedir, -nosteam): the mods are copied there, the QA save too,
 so no save, setting or Workshop download is touched. Takes QA's game lock and gives it back.
 
-  py -3 whole_run.py <n> [--game] [--all] [--dry] [--prof] [--wait] [--drop id,id]
+  py -3 whole_run.py <n> [--game] [--all] [--dry] [--prof] [--wait] [--drop id,id] [--mods id,id] [--look name]
       <n>      1 to 10 (qa/whole/whole_NN.json)
       --game   ZeD-GUI off (the bridge's shim in its place): the collection by itself, to tell its own errors and speed
       --all    the mods ZeD-GUI replaces on too
       --dry    the folder made, nothing started
       --mem N  give the game N GB (it has 3 by default): for the lists that run out
       --prof   which of ZeD-GUI's functions the frame goes to (perf_fnprof_now.lua) in place of the smoke
+      --mods   these mods in place of the collection's (n: 0)
+      --look   one check in place of the collection's scripts: <name>.lua beside this file, tag lok, ends "ZEDQA lok DONE"
       --wait   QA first: starts once the game has been off and the lock free for four minutes together
       --drop   mods left out of this run
   Report, console and pictures: ~/Zomboid/qa_whole/<NN>_<zed|game|prof>/
@@ -176,6 +178,9 @@ def main():
     drop = set(a[a.index("--drop") + 1].split(",")) if "--drop" in a else set()
     d = json.load(open(os.path.join(REPO, "ZeDUI", "qa", "whole", "whole_%02d.json" % n), encoding="utf-8"))
     ids = [i for i in d["on" if "--all" in a else "play"] if i != "ZeD_UI" and i not in drop]
+    look = a[a.index("--look") + 1] if "--look" in a else None
+    if "--mods" in a:
+        ids = a[a.index("--mods") + 1].split(",")
     quiet = 0
     while "--wait" in a and quiet < 240:
         quiet = 0 if running() or (os.path.isfile(LOCK) and read(LOCK).strip() != "free") or not screen() else quiet + 15
@@ -192,8 +197,12 @@ def main():
     put(LOCK, "busy")
     try:
         stage("%02d" % n, ids, game, prof, mem)
+        if look:
+            q = os.path.join(STAGE, "qa")
+            put(os.path.join(q, "look.lua"), read(os.path.join(HERE, look + ".lua")))
+            put(os.path.join(q, "whole.txt"), "zedqa_prelude.lua | pre | timeout=240\nrt_kit.lua | rtk | timeout=60\n%s\\look.lua | lok | timeout=300\n" % q)
         print("folder ready", flush=True)
-        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, ("game" if game else "prof" if prof else "zed") + ("_%sg" % mem if mem else "")))
+        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, (look or ("game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "")))
         os.makedirs(out, exist_ok=True)
         env = dict(os.environ, ZEDQA_NOSTEAM="1", ZEDQA_ZDIR=STAGE, ZEDQA_EXTRA_QADIR=os.path.join(STAGE, "qa"))
         with open(os.path.join(out, "run.log"), "w", encoding="utf-8") as f:
