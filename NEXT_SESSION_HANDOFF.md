@@ -4,13 +4,13 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 
 ## Where things stand
 
-- **Build 42.23 is the game's Stable since Dec 14, 06:41 PST**, with no 42.22 branch to go back to. This PC is still on
-  RC4, an older build than the released one. First job: check stable 1.1.4 on the released build (QA, on Hermit's go),
-  then the pages' 42.23 rows.
+- **Build 42.23 is the game's Stable since Dec 14, 06:41 PST**, with no 42.22 branch to go back to. This PC has
+  it too. 1.1.4's release test on it: 16 of 17, the one being the test script's by Build's reading. The stable, Loadouts
+  and Multi-Slot pages read "Build 42.23: Yes" (Hermit, Dec 14).
 - **Stable is 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320 (One Eyed Trait, Wounds Overhaul with
-  NeatUI Framework, interface mods, the Fishing tab, the tire card and mods' animals). Tested on RC4. Nothing else
-  waits on main.
+  NeatUI Framework, interface mods, the Fishing tab, the tire card and mods' animals). Punch 321 (a mod's
+  long line on the Health tab) waits on main for the next 1.1.x, not yet seen in the game.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
   `ZeDUI/workshop/changenote_1.1.3.txt`): punch 315 (new server settings kept when Choose Mods adds a mod) and the
   mod list's description matching the page.
@@ -69,7 +69,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   there). Still to do before it goes up: those runs, the slowdown with the windows open on collection 7, the 62 new
   English lines in 27 languages, Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
   new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
-- Waiting on Hermit: the 1.2 words. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
+- Waiting on Hermit: the 1.2 words; the stable title's "[42.22 & 42.23]" and the Unstable page's 42.23 row (drafts in the
+  shared notes, `pages_4223_wording_20261214.md`). (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).

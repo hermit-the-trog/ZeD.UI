@@ -21,7 +21,7 @@ NUTRITION, LIMBER UP.
   Steam after: public, the page reads Version 1.1.4, Hermit's title kept), 207 subscribers on Dec 14 after the send.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
-  `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
+  `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.23: Yes since Dec 14, 8839b77ef),
   an Add-ons row and links to the three collections. Page text sent again Dec 7 at 22:37 (Hermit): the Add-ons row has
   four linked covers on one line, Loadouts, Multi-Slot, Quick Loot and Dishes (Dishes' current cover), each made at
   152 px from its original (b422c486c); checked on Steam. The page is 7,889 bytes as sent (line ends counted once,
@@ -35,9 +35,9 @@ NUTRITION, LIMBER UP.
   says he will hide the Unstable item himself (Dec 9).
 - ZeD-GUI: Loadouts 1.0.1: item 3848812318, public, sent by Build Dec 11 at 19:54 on Hermit's own go (tag v1.0.1 on
   f2b2f1e): the red ZeD disk with a list mark as its icon (was the gray clipboard), the page with Hermit's Dec 8 reviewed
-  text, Build 42.23 RC at Yes and the More add-ons row with Casualties. Its own folder, `Zomboid/mods/ZeD-Loadouts`;
+  text, Build 42.23 at Yes (Dec 14, 27f0071) and the More add-ons row with Casualties. Its own folder, `Zomboid/mods/ZeD-Loadouts`;
   public repository https://github.com/hermit-the-trog/ZeD-Loadouts, branch master.
-- ZeD-GUI: Multi-Slot 1.0.0: item 3841153250, [BETA] dropped. Public repository
+- ZeD-GUI: Multi-Slot 1.0.0: item 3841153250, [BETA] dropped; Build 42.23 at Yes since Dec 14 (b37ef7c). Public repository
   https://github.com/hermit-the-trog/ZeD-MultiSlot, branch master, tag v1.0.0. New gallery Dec 8 about 12:10 on
   Hermit's "Yep, put them up.": seven pictures lead (01_drag.gif to 05_bag.gif, 06_full_screen.jpg, 07_setup.jpg,
   in file-name order). The old five were deleted the same day on Hermit's "Remove the old file"; 7 on the public
@@ -57,9 +57,11 @@ NUTRITION, LIMBER UP.
   and the add-on pages' More add-ons rows since Dec 10 (`img/casualties.png`).
 **Game: 42.23 is Stable since Dec 14 2026, 06:41 PST** (TIS, "Build 42.23 Released"). Players on the default branch now
 get it, and there is no 42.22 branch to go back to (TIS took the older ones down for security). The released build is
-Steam build 27379912; this PC is still on the Pre-Release, RC4 (27293603), and all of QA's 42.23 checks ran on the
-release candidates. Not yet done: a check of stable 1.1.4 on the released build. After it, the pages' "42.23 RC: Yes"
-rows, and "[42.22 & 42.23]" in the stable title, are Hermit's to change. The history before the release:
+Steam build 27379912 (game build bda9fe80f6), on this PC since Dec 14. 1.1.4's release test ran on it at 4K that morning: 16 of 17
+(below). On Hermit's go the stable, Loadouts and Multi-Slot pages now read "Build 42.23: Yes", with the 42.22 and RC
+entries gone (Dec 14, checked on Steam). Still from before: "[42.22 & 42.23]" in the stable title, which is Hermit's,
+and the Unstable page's row: it says 42.23 RC: Yes in our copy, but 1.0.24 is older than punch 308, so saves should
+not load with it on 42.23 (not tried). Drafts for both: shared notes, `pages_4223_wording_20261214.md`. The history before the release:
 Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
 tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). RC4 (07fd1381b1) reached this PC on Dec 10 at
@@ -76,7 +78,7 @@ calls already use mod_storage and nothing is refused; moving them is punch 314, 
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last code change on main:** Dec 14 2026, punch 320 (4fe7cf873). 1.2's code is
+**Last code change on main:** Dec 14 2026, punch 321 (2e7f8ea72). 1.2's code is
 on the branch `bridges-12` (worktree `Zomboid/wt/v12`, local only), not on main yet.
 
 ## Stable 1.1.4, Dec 14
@@ -96,7 +98,11 @@ this PC's subscribed copy reads 1.1.4. Unstable unchanged, hidden at 1.0.24. Bug
 
 The release test (4K, RC4): 16 of 17 scripts passed (`ZeDUI/qa/regression/2026-12-14_1.1.4_release_test_4k.md`). Build
 puts the failed one, rt_system, down to the script: it expects a control on every settings row, and the Nearby loot
-key's row has none. The test ran on RC4, not on the released 42.23.
+key's row has none. The same test on the released 42.23 (bda9fe80f6) gave the same 16 of 17, with the same script
+failing (a0e57bf88, `ZeDUI/qa/regression/2026-12-14_1.1.4_release_test_4k_released_4223.md`).
+
+Waiting on main for the next 1.1.x: punch 321 (2e7f8ea72), a mod's long line on the Health tab wraps inside the injury
+list. Built Dec 14, simulations only, not yet seen in the game.
 
 ## Stable 1.1.3, Dec 11
 
@@ -321,7 +327,7 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   Meshy's terms (read Dec 11, dated Dec 4 2026): on a paid plan the customer owns the output, private by default, with
   no credit needed (only the free plan is CC BY 4.0, credit Meshy); don't strip Meshy's AI identifiers from the files.
 - Split view (107) waits as a later add-on.
-- Stable is 1.1.4 with nothing waiting on main; Unstable stays at 1.0.24, hidden.
+- Stable is 1.1.4 with punch 321 waiting on main (above); Unstable stays at 1.0.24, hidden.
 
 Dec 8 notes, kept for the record:
 - New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the
