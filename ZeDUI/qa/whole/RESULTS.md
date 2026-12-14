@@ -24,3 +24,7 @@ the worst frame. Memory: in use, of the 3 GB the game has by default. Smoke: eve
 timers included). The game's own windows cost about 1 ms. The frame rate seems to fall further in a big collection
 because the game draws its interface 60 times a second here: at 235 frames a second one frame in four carries it, at 100
 more than half do. Not a leak, not the memory and not another mod's hook.
+
+**Dec 14, the lists made cheaper (DrawTape.lua).** What is at rest in a list is drawn once and played back: the two lists
+3.1 to 1.9 ms a drawn frame, as a grid 5.8 to 3.0 ms (4K, no other mods, look_lists.lua and look_tape.lua), the picture
+the same call for call. The rows above this line were run before it.
