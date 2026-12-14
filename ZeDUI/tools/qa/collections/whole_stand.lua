@@ -43,6 +43,8 @@ local steps = {
         say("errors while loading: " .. tostring(getLuaDebuggerErrorCount()))
         pcall(function() local p = getPlayer(); p:setGodMod(true); p:setInvisible(true); p:setGhostMode(true) end)
         getCore():setFramerate(1)
+        pcall(function() UIManager.getDebugConsole():setVisible(false) end)      -- (debug mode's console, up in some runs and not in others)
+        pcall(function() if ZeD.DebugConsole.isOpen() then ZeD.DebugConsole.close() end end)
         windows(false)
     end },
     { 8000, function() mem("windows shut"); reset() end },
