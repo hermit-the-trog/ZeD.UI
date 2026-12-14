@@ -41,6 +41,7 @@ require "ZeD/ZeD_TabPx"
 require "ZeD/ZeD_StepAside"
 require "ZeD/ZeD_CharacterWindow"
 require "ZeD/ZeD_SkillTipLines"
+require "ZeD/ZeD_HealthPartLines"
 
 ZeD = ZeD or {}
 ZeD.ModPages = ZeD.ModPages or {}
@@ -123,20 +124,24 @@ local GAME_PAGES = {
 }
 local LEFT_OUT = { BiggerCharacterAvatarMedium = true, BiggerCharacterAvatarLarge = true, BiggerCharacterAvatarExtraLarge = true,
     EURY_BETTERUI = true, ImmersiveWeighing = true, GrowStubble = true, ExactMinuteClock = true,
-    twistbetterpause = true, twistbetterpause_cleanui_compat = true }
+    twistbetterpause = true, twistbetterpause_cleanui_compat = true,
+    -- (the hair menus are on ZeD's Info tab: ZeD_HairBeard; the blood draw and the vaccine are in the part's own menu)
+    NeatUI_Hairstyler = true, improvedhairmenubuild42 = true, ZVirusVaccine42BETA = true }
 
 -- mods whose drawing on a skill's bar is only its tooltip: their lines show in ZeD's skill card (ZeD_SkillTipLines), as do
 -- those of every mod that words the tooltip (updateTooltip), so neither is a reason for a second Skills tab
 local TIP_ONLY = { EURY_DST = true }
+
+-- (the same for the lines under a body part, the list's doDrawItem: ZeD_HealthPartLines has them on ZeD's Health tab)
 
 -- the names of the mods that draw on a game page (two at most), or nil
 local function drawersOf(g, view)
     local names, seen = {}, {}
     local function look(t)
         if type(t) ~= "table" then return end
-        local bar = t == ISSkillProgressBar
+        local bar, parts = t == ISSkillProgressBar, t == ISHealthBodyPartListBox
         for _, k in ipairs(DRAWS) do
-            local m = not (bar and k == "updateTooltip") and ZeD.StepAside.ownerOfFn(rawget(t, k), MP.mods)
+            local m = not (bar and k == "updateTooltip") and not (parts and k == "doDrawItem") and ZeD.StepAside.ownerOfFn(rawget(t, k), MP.mods)
             if m and not (bar and TIP_ONLY[m.id]) and not seen[m.id] and not LEFT_OUT[m.id] and not ZeD.StepAside.SUPPORTED[m.id] then
                 seen[m.id] = true
                 if #names < 2 then names[#names + 1] = m.name end

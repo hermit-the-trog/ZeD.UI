@@ -515,16 +515,18 @@ end
 
 -- Every extra's lines for one body part, in one list (nil when there are none).
 -- A mod that errors, or answers with something odd, is skipped; the tab goes on.
+-- The same words from two of them (a support file, and ZeD_HealthPartLines that reads every mod's) show once.
 local function extraLines(playerObj, bp)
-    local out = nil
+    local out, had = nil, nil
     for _, e in ipairs(ZeD.HealthTab.extras) do
         if e.partLines then
             local ok, lines = pcall(e.partLines, playerObj, bp)
             if ok and type(lines) == "table" then
                 for _, ln in ipairs(lines) do
-                    if type(ln) == "table" and type(ln.text) == "string" and ln.text ~= "" then
-                        out = out or {}
+                    if type(ln) == "table" and type(ln.text) == "string" and ln.text ~= "" and not (had and had[ln.text]) then
+                        if not out then out, had = {}, {} end
                         out[#out + 1] = ln
+                        had[ln.text] = true
                     end
                 end
             end

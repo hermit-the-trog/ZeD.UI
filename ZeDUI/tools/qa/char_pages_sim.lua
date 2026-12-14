@@ -391,6 +391,8 @@ ISCharacterScreen.render = by("ImmersiveWeighing", "Hides the weight")
 ISClothingInsPanel.render = by("carried_mod", "Supported")
 ISSkillProgressBar.updateTooltip = by("tips", "Skill Tips")            -- (its lines are in ZeD's skill card: ZeD_SkillTipLines)
 ISSkillProgressBar.render = by("EURY_DST", "Detailed Skill Tooltips")  -- (its drawing there is only the tooltip)
+ISHealthBodyPartListBox = ISHealthBodyPartListBox or {}
+ISHealthBodyPartListBox.doDrawItem = by("bones", "Bones")              -- (its lines are on ZeD's Health tab: ZeD_HealthPartLines)
 restart()
 ok(#ORDER == before and MP.pages[0] == nil, "8: none of these gives a tab")
 ISHealthPanel.render = by("cure", "The Only Cure")
