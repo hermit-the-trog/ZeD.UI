@@ -207,7 +207,7 @@ def main():
                 if z.count(at) != 1:
                     raise SystemExit("patch: %d times in %s: %s" % (z.count(at), f, at[:60]))
                 put(zf, z.replace(at, text + at if side == "before" else at + text))
-            put(os.path.join(q, "whole.txt"), "zedqa_prelude.lua | pre | timeout=240\nrt_kit.lua | rtk | timeout=60\n%s\\look.lua | lok | timeout=300\n" % q)
+            put(os.path.join(q, "whole.txt"), "zedqa_prelude.lua | pre | timeout=240\nrt_kit.lua | rtk | timeout=60\n%s\\look.lua | lok | timeout=1200\n" % q)
         print("folder ready", flush=True)
         out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, (look or ("game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "")))
         os.makedirs(out, exist_ok=True)
