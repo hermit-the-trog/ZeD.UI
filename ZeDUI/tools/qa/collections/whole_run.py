@@ -8,6 +8,7 @@ so no save, setting or Workshop download is touched. Takes QA's game lock and gi
       --game   ZeD-GUI off (the bridge's shim in its place): the collection by itself, to tell its own errors and speed
       --all    the mods ZeD-GUI replaces on too
       --dry    the folder made, nothing started
+      --mem N  give the game N GB (it has 3 by default): for the lists that run out
       --prof   which of ZeD-GUI's functions the frame goes to (perf_fnprof_now.lua) in place of the smoke
       --wait   QA first: starts once the game has been off and the lock free for four minutes together
       --drop   mods left out of this run
@@ -63,7 +64,7 @@ def folders(ids):
     return out
 
 
-def stage(n, ids, game, prof=False):
+def stage(n, ids, game, prof=False, mem=None):
     if os.path.isdir(STAGE) and not os.path.isfile(MARK):
         raise SystemExit("%s is there and this script did not make it: left alone" % STAGE)
     put(MARK, "whole_run.py, collection %s" % n)
@@ -147,6 +148,10 @@ def stage(n, ids, game, prof=False):
     for a, b in (("TotalSeconds -ge 90)", "TotalSeconds -ge 900)"), ("{ 240 } else { 120 }", "{ 240 } else { 1200 }"), ("$clicks -lt 5", "$clicks -lt 40")):
         assert r.count(a) == 1, a
         r = r.replace(a, b)
+    if mem:                             # (what the game's own launcher takes before a "--": the memory the player gives it in Steam's launch options)
+        a = '{ "-debug -nosteam" } else'
+        assert r.count(a) == 1
+        r = r.replace(a, '{ "-Xmx%dm -- -debug -nosteam" } else' % (int(mem) * 1024))
     open(os.path.join(q, "zedqa_run.ps1"), "w", encoding="utf-8-sig", newline="").write(r)
 
 
@@ -167,6 +172,7 @@ def screen():
 def main():
     a = sys.argv[1:]
     n, game, prof = int(a[0]), "--game" in a, "--prof" in a
+    mem = a[a.index("--mem") + 1] if "--mem" in a else None
     drop = set(a[a.index("--drop") + 1].split(",")) if "--drop" in a else set()
     d = json.load(open(os.path.join(REPO, "ZeDUI", "qa", "whole", "whole_%02d.json" % n), encoding="utf-8"))
     ids = [i for i in d["on" if "--all" in a else "play"] if i != "ZeD_UI" and i not in drop]
@@ -182,12 +188,12 @@ def main():
         raise SystemExit("the lock reads busy: not started")
     print("collection %d, %s: %d mods, %s" % (n, d["title"], len(ids), "the game's own windows" if game else "ZeD-GUI on"), flush=True)
     if "--dry" in a:
-        return stage("%02d" % n, ids, game)
+        return stage("%02d" % n, ids, game, prof, mem)
     put(LOCK, "busy")
     try:
-        stage("%02d" % n, ids, game, prof)
+        stage("%02d" % n, ids, game, prof, mem)
         print("folder ready", flush=True)
-        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, "game" if game else "prof" if prof else "zed"))
+        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, ("game" if game else "prof" if prof else "zed") + ("_%sg" % mem if mem else "")))
         os.makedirs(out, exist_ok=True)
         env = dict(os.environ, ZEDQA_NOSTEAM="1", ZEDQA_ZDIR=STAGE, ZEDQA_EXTRA_QADIR=os.path.join(STAGE, "qa"))
         with open(os.path.join(out, "run.log"), "w", encoding="utf-8") as f:
@@ -199,6 +205,9 @@ def main():
             shutil.copy2(p, out)
         for ln in read(os.path.join(out, "run.log")).splitlines()[-14:]:
             print(ln)
+        con = os.path.join(STAGE, "console.txt")
+        if os.path.isfile(con) and "OutOfMemoryError" in read(con):
+            print("Error: the game ran out of memory (%s GB)" % (mem or 3))
     finally:
         for _ in range(30):             # (a game just closed takes a moment to go)
             if not running():
