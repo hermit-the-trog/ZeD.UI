@@ -38,7 +38,7 @@ ZeD.HealthTab.addExtras("GSA_M2FlamethrowerNew", { partLines = function(char, bp
     if left <= 0 then return nil end
     local n = math.max(1, math.min(3, d.GSA_M2ChemicalSeverity or 1))
     local min = math.max(1, math.ceil(left * 60))
-    return { { text = getText("IGUI_GSA_Chem_Lungs" .. n) .. " (" .. string.format("%dh %02dmin", math.floor(min / 60), min % 60) .. ")",
+    return { { text = getText("IGUI_GSA_Chem_Lungs" .. n) .. " (" .. string.format("%dh%02dmin", math.floor(min / 60), min % 60) .. ")",
         color = COLORS[n], severity = n == 3 and "danger" or "warning" } }
 end })
 
