@@ -96,7 +96,7 @@ for _, id in ipairs({
     "LegendCraftEvolvedB42", "LocationHeader", "M13ReadingTweaks", "manageContainers", "NitroBooster", "OneEyedTrait",
     "RealismV", "RememberMapSharing", "RestoreHungerMoodles", "SpiffophonicSoundB42", "Trucksmith", "twistdwimc",
     "WithinArmsReach", "home_inventory_zone_crafting",
-    "IconsInventory", "CleanHotBar", "AP",
+    "IconsInventory", "CleanHotBar", "AP", "TheShortcut",
     -- supported outside ModSupport: the hair and beard pages (ZeD_HairBeard) and the Mods screen's folders
     "improvedhairmenubuild42", "NeatUI_Hairstyler", "SpnHairAPI", "ModFolders",
 }) do SA.SUPPORTED[id] = true end

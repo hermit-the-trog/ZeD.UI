@@ -9,6 +9,7 @@
 --   RINGS   Clean HotBar's wear rings only on a hand slot that shows
 --   COMMA   the equipment panels' key: ZeD's Equipment tab while docked, the mod's when popped out and in safe mode
 --   AEGIS   Aegis Admin Panel's buttons start clear of the Character window; a dragged or saved place stays
+--   SHORT   The Shortcut's bar starts above the belt; a dragged place stays
 --   HIDE    Modern Status's Hide vanilla moodles hides ZeD's too
 --   ASK     ZeD's Mods screen turns a mod off without Mod Manager's own question
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/v12_whole_sim.lua
@@ -201,6 +202,32 @@ if has("ModSupport/AP.lua") then
     pref = {}; SAFE.windows = true
     AegisHudDock.instance = dock(); Events.OnTick.fire()
     check("AEGIS safe mode: the mod's place", AegisHudDock.instance.x == 1720); SAFE.windows = nil
+end
+
+-- SHORT ----------------------------------------------------------------------
+if has("ModSupport/TheShortcut.lua") then
+    getCore = function() return { getScreenWidth = function() return 3840 end, getScreenHeight = function() return 2160 end } end
+    local function bar(x, y)
+        return { x = x, y = y, getX = function(s) return s.x end, getY = function(s) return s.y end, setY = function(s, v) s.y = v end,
+            getWidth = function() return 312 end, getHeight = function() return 80 end, controlWidget = { n = 0, updatePosition = function(s) s.n = s.n + 1 end } }
+    end
+    support("TheShortcut.lua", { "TheShortcut" })
+    local belt, T0 = ZeD.Belt, ZeD.T
+    local hud = { _drawn = false, getIsVisible = function() return true end, getY = function() return 2040 end }
+    ZeD.Belt = { getHUD = function() return hud end }
+    ZeD.T = { px = function(n) return n end }
+    Shortcut = { panel = bar(1764, 1980) }
+    Events.OnTick.fire()
+    check("SHORT waits for the belt", Shortcut.panel.y == 1980)
+    hud._drawn = true; Events.OnTick.fire()
+    check("SHORT its bar starts above the belt", Shortcut.panel.y == 1948 and Shortcut.panel.controlWidget.n == 1)
+    Shortcut.panel.y = 500; Events.OnTick.fire()
+    check("SHORT a drag stays", Shortcut.panel.y == 500)
+    Shortcut.panel = bar(90, 1980); Events.OnTick.fire()
+    check("SHORT the player's saved place stays", Shortcut.panel.y == 1980)
+    SAFE.belt = true; Shortcut.panel = bar(1764, 1980); Events.OnTick.fire()
+    check("SHORT safe mode: the mod's place", Shortcut.panel.y == 1980); SAFE.belt = nil
+    ZeD.Belt, ZeD.T, Shortcut = belt, T0, nil
 end
 
 -- HIDE -----------------------------------------------------------------------

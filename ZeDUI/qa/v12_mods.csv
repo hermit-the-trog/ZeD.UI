@@ -101,7 +101,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 2799742455,Improvised Silencers by Maxwell218,415481,needs nothing,"It has no Build 42 files, so the game does not load it.",,read
 3470426196,KATTAJ1 Military Pack [B41/B42MP],415310,cannot tell,"Not read: SteamCMD would not download it without a Steam account, so its code was not looked at.",,read
 3635591071,Realistic Dashboard & Gauges [MP],414336,works,Its dashboard shows in place of ZeD's.,ZeD_StepAside.lua,sim
-3470659758,The Shortcut [B42],410538,works,Its shortcut buttons sit in the header of the Craft tab.,ZeD_CraftExtras,sim
+3470659758,The Shortcut [B42],410538,works,Its shortcut buttons sit in the header of the Craft tab. Its bar starts above the belt.,ZeD_CraftExtras + ModSupport/TheShortcut.lua,sim
 3629835761,"Ladders?! B42.22+ (collapsible, movable and craftable)",407338,works,Its rows show in ZeD's menus.,Overrides/ContextMenu.lua,read
 3546314080,[B42] Water Pipes,400246,works,Its menu rows and its own windows open; what it builds is in the Build tab.,Overrides/ContextMenu.lua,read
 2830570280,"You drive, I sleep",395755,works,"Its wheel slices, rows or prompts show.","Overrides/Wheels.lua, Overrides/ContextMenu.lua",read
