@@ -221,7 +221,7 @@ do
             if withSupport then ACTIVE[#ACTIVE + 1] = "CustomMapLabels" end
             ZeD = { logs = {}, logOnce = noop, Safe = { on = function() return false end }, windowsFor = function() return true end,
                     ModSupport = nil }
-            ZeD.MapsTab = { openPopout = function() R.zedPopout = R.zedPopout + 1 end }
+            ZeD.MapsTab = { isAllowed = function() return ISWorldMap.IsAllowed() == true end, openPopout = function() R.zedPopout = R.zedPopout + 1 end }
             local strip = { _hitZones = { { id = "tab:maps", x = 0, y = 0 } }, onMouseDown = noop }
             local win = { _actionTabStrip = strip, _activeTab = "maps" }
             local isOpen = false

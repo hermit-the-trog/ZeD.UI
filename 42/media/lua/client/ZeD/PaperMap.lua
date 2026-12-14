@@ -276,7 +276,7 @@ function P.revealOnWorldMap(win)
     local mp = win and win._worldMapPanel
     local p = win and win._playerObj
     if not (mp and mp._paperItem and p and P.itemOf(win)) then return false end
-    if not (ISWorldMap and ISWorldMap.IsAllowed and ISWorldMap.IsAllowed()) then return false end
+    if not ZeD.MapsTab.isAllowed() then return false end
     local api = mp.mapAPI
     local cx = (api:getMinXInSquares() + api:getMaxXInSquares()) / 2
     local cy = (api:getMinYInSquares() + api:getMaxYInSquares()) / 2
@@ -293,7 +293,7 @@ function R.button(win)
     if not item then return nil end
     local stash = item:getStashMap()
     if stash == nil or stash == "" then return nil end
-    local allowed = ISWorldMap and ISWorldMap.IsAllowed and ISWorldMap.IsAllowed()
+    local allowed = ZeD.MapsTab.isAllowed()
     return {
         id = "paperfind",
         text = ZeD.tr("UI_ZeD_Map_PaperFind"),
