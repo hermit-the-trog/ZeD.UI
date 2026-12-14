@@ -129,7 +129,9 @@ def stage(n, ids, game, prof=False):
     put(os.path.join(STAGE, "Lua", "zedqa.lock"), "free")
     q = os.path.join(STAGE, "qa")
     put(os.path.join(q, "whole_stand.lua"), read(os.path.join(HERE, "whole_stand.lua")))
-    man = "%s\\whole_stand.lua | wst | timeout=300\n" % q
+    put(os.path.join(q, "whole_cost.lua"), read(os.path.join(HERE, "whole_cost.lua")))
+    cost = "%s\\whole_cost.lua | wco | timeout=300\n" % q                                                        # (what the frame goes to outside ZeD)
+    man = "%s\\whole_stand.lua | wst | timeout=300\n" % q + cost
     if not game:
         # QA's smoke of every tab, card and menu: two things of each mod, not sixteen (hundreds of mods), and more time
         s = read(os.path.join(QA, "v12_smoke.lua")).replace("(per[id] or 0) < 16", "(per[id] or 0) < 2").replace("Q.maxMs = 840000", "Q.maxMs = 1500000")
@@ -138,7 +140,7 @@ def stage(n, ids, game, prof=False):
         man = "zedqa_prelude.lua | pre | timeout=240\nrt_kit.lua | rtk | timeout=60\n" + man + "%s\\v12_smoke.lua | v12 | timeout=1600\n" % q
         man += "zedqa_pin_windows.lua | pnw | timeout=60\nperf_fnprof_now.lua | pfn | timeout=600\n"      # (where ZeD's share of the frame goes)
     if prof:
-        man = "zedqa_prelude.lua | pre | timeout=240\nzedqa_pin_windows.lua | pnw | timeout=60\nperf_fnprof_now.lua | pfn | timeout=400\n"
+        man = "zedqa_prelude.lua | pre | timeout=240\nzedqa_pin_windows.lua | pnw | timeout=60\nperf_fnprof_now.lua | pfn | timeout=400\n" + cost
     put(os.path.join(q, "whole.txt"), man)
     # QA's runner, with the time hundreds of mods need to load
     r = read(os.path.join(QA, "zedqa_run.ps1"))
