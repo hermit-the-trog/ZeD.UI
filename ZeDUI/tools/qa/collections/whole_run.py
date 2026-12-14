@@ -3,14 +3,17 @@
 The game runs from a folder of its own (~/ZomboidWhole, -cachedir, -nosteam): the mods are copied there, the QA save too,
 so no save, setting or Workshop download is touched. Takes QA's game lock and gives it back.
 
-  py -3 whole_run.py <n> [--game] [--all] [--dry] [--drop id,id]
+  py -3 whole_run.py <n> [--game] [--all] [--dry] [--prof] [--wait] [--drop id,id]
       <n>      1 to 10 (qa/whole/whole_NN.json)
       --game   ZeD-GUI off (the bridge's shim in its place): the collection by itself, to tell its own errors and speed
       --all    the mods ZeD-GUI replaces on too
       --dry    the folder made, nothing started
+      --prof   which of ZeD-GUI's functions the frame goes to (perf_fnprof_now.lua) in place of the smoke
+      --wait   QA first: starts once the game has been off and the lock free for four minutes together
       --drop   mods left out of this run
-  Report, console and pictures: ~/Zomboid/qa_whole/<NN>_<zed|game>/
+  Report, console and pictures: ~/Zomboid/qa_whole/<NN>_<zed|game|prof>/
 """
+import ctypes
 import glob
 import json
 import os
@@ -18,6 +21,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
@@ -59,7 +63,7 @@ def folders(ids):
     return out
 
 
-def stage(n, ids, game):
+def stage(n, ids, game, prof=False):
     if os.path.isdir(STAGE) and not os.path.isfile(MARK):
         raise SystemExit("%s is there and this script did not make it: left alone" % STAGE)
     put(MARK, "whole_run.py, collection %s" % n)
@@ -102,6 +106,10 @@ def stage(n, ids, game):
         tar = os.path.join(STAGE, "zed.tar")
         subprocess.run(["git", "-C", REPO, "archive", "-o", tar, "HEAD", "42"], check=True)
         subprocess.run([os.path.join(os.environ["SystemRoot"], "System32", "tar.exe"), "-xf", tar, "-C", z], check=True)
+    # first in the list: no stop at the Lua debugger on another mod's error (only in debug mode; it held collection 1 at the menu)
+    put(os.path.join(mods, "WholeQuiet", "42", "mod.info"), "name=Whole run, quiet\r\nid=WholeQuiet\r\nversionMin=42.0\r\n")
+    put(os.path.join(mods, "WholeQuiet", "42", "media", "lua", "shared", "AAWholeQuiet.lua"), "UIManager.setShowLuaDebuggerOnError(false)\n")
+    os.makedirs(os.path.join(mods, "WholeQuiet", "common"), exist_ok=True)
     save = os.path.join(STAGE, "Saves", "Sandbox", "ZeD-QA")
     shutil.copytree(os.path.join(Z, "Saves", "Sandbox", "ZeD-QA"), save)
     for f in ("options.ini", "version.txt"):
@@ -113,7 +121,7 @@ def stage(n, ids, game):
         shutil.copy2(os.path.join(Z, "Lua", "ModOptions.ini"), os.path.join(STAGE, "Lua"))
     o = os.path.join(STAGE, "options.ini")
     put(o, re.sub(r"(?m)^vsync=[^\r\n]*", "vsync=false", read(o)))
-    lst = ids + ["ZeDQAShim" if game else "ZeD_UI"]
+    lst = ["WholeQuiet"] + ids + ["ZeDQAShim" if game else "ZeD_UI"]
     txt = "VERSION = 1,\r\n\r\nmods\r\n{\r\n" + "".join("    mod = %s,\r\n" % i for i in lst) + "}\r\n\r\nmaps\r\n{\r\n}\r\n"
     put(os.path.join(mods, "default.txt"), txt)
     put(os.path.join(save, "mods.txt"), txt)
@@ -128,6 +136,8 @@ def stage(n, ids, game):
         head = "ZEDQA_V12 = { set = \"c%s\", mods = { %s } } " % (n, ", ".join(json.dumps(i, ensure_ascii=False) for i in ids))
         put(os.path.join(q, "v12_smoke.lua"), head + s)
         man = "zedqa_prelude.lua | pre | timeout=240\nrt_kit.lua | rtk | timeout=60\n" + man + "%s\\v12_smoke.lua | v12 | timeout=1600\n" % q
+    if prof:
+        man = "zedqa_prelude.lua | pre | timeout=240\nzedqa_pin_windows.lua | pin | timeout=60\nperf_fnprof_now.lua | pfn | timeout=400\n"
     put(os.path.join(q, "whole.txt"), man)
     # QA's runner, with the time hundreds of mods need to load
     r = read(os.path.join(QA, "zedqa_run.ps1"))
@@ -137,14 +147,34 @@ def stage(n, ids, game):
     open(os.path.join(q, "zedqa_run.ps1"), "w", encoding="utf-8-sig", newline="").write(r)
 
 
+def screen():
+    """The game can't start without a screen (the TV off): GLFW finds no video mode and it closes at once, with no console."""
+    ctypes.windll.kernel32.SetThreadExecutionState(0x80000003)      # and neither the PC nor the screen sleeps while this runs
+    class Dd(ctypes.Structure):
+        _fields_ = [("cb", ctypes.c_uint32), ("n", ctypes.c_char * 32), ("s", ctypes.c_char * 128), ("f", ctypes.c_uint32),
+                    ("id", ctypes.c_char * 128), ("k", ctypes.c_char * 128)]
+    for i in range(8):
+        d = Dd()
+        d.cb = ctypes.sizeof(Dd)
+        if ctypes.windll.user32.EnumDisplayDevicesA(None, i, ctypes.byref(d), 0) and d.f & 1:
+            return True
+    return False
+
+
 def main():
     a = sys.argv[1:]
-    n, game = int(a[0]), "--game" in a
+    n, game, prof = int(a[0]), "--game" in a, "--prof" in a
     drop = set(a[a.index("--drop") + 1].split(",")) if "--drop" in a else set()
     d = json.load(open(os.path.join(REPO, "ZeDUI", "qa", "whole", "whole_%02d.json" % n), encoding="utf-8"))
     ids = [i for i in d["on" if "--all" in a else "play"] if i != "ZeD_UI" and i not in drop]
+    quiet = 0
+    while "--wait" in a and quiet < 240:
+        quiet = 0 if running() or (os.path.isfile(LOCK) and read(LOCK).strip() != "free") or not screen() else quiet + 15
+        time.sleep(15)
     if running():
         raise SystemExit("a game is running: not started")
+    if "--dry" not in a and not screen():
+        raise SystemExit("no screen (is the TV off?): not started")
     if "--dry" not in a and os.path.isfile(LOCK) and read(LOCK).strip() != "free":
         raise SystemExit("the lock reads busy: not started")
     print("collection %d, %s: %d mods, %s" % (n, d["title"], len(ids), "the game's own windows" if game else "ZeD-GUI on"), flush=True)
@@ -152,9 +182,9 @@ def main():
         return stage("%02d" % n, ids, game)
     put(LOCK, "busy")
     try:
-        stage("%02d" % n, ids, game)
+        stage("%02d" % n, ids, game, prof)
         print("folder ready", flush=True)
-        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, "game" if game else "zed"))
+        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, "game" if game else "prof" if prof else "zed"))
         os.makedirs(out, exist_ok=True)
         env = dict(os.environ, ZEDQA_NOSTEAM="1", ZEDQA_ZDIR=STAGE, ZEDQA_EXTRA_QADIR=os.path.join(STAGE, "qa"))
         with open(os.path.join(out, "run.log"), "w", encoding="utf-8") as f:
@@ -167,6 +197,10 @@ def main():
         for ln in read(os.path.join(out, "run.log")).splitlines()[-14:]:
             print(ln)
     finally:
+        for _ in range(30):             # (a game just closed takes a moment to go)
+            if not running():
+                break
+            time.sleep(2)
         if running():
             print("THE GAME IS STILL RUNNING: the lock stays busy")
         else:
