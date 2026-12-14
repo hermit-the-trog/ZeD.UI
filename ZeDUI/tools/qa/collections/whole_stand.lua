@@ -73,3 +73,14 @@ tick = function()
 end
 pcall(function() if isGamePaused() then UIManager.getSpeedControls():SetCurrentGameSpeed(1) end end)
 Events.OnRenderTick.Add(tick)
+-- every fault ZeD counts toward safe mode, once each, as a line the report keeps (a list's own errors can fill the
+-- console until the game starts a new one: the Maps tab's fault with 308 mods was lost that way)
+if ZeD and ZeD.Safe and ZeD.Safe.fault and not ZeD.Safe._qaWrapped then
+    ZeD.Safe._qaWrapped = true
+    local f0, seen, n = ZeD.Safe.fault, {}, 0
+    ZeD.Safe.fault = function(key, msg, ...)
+        local k = tostring(key) .. " | " .. tostring(msg)
+        if not seen[k] and n < 40 then seen[k] = true; n = n + 1; print("ZEDQA wst FAULT " .. k) end
+        return f0(key, msg, ...)
+    end
+end
