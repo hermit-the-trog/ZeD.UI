@@ -389,13 +389,14 @@ ISHealthPanel.dropItemsOnBodyPart = by("band", "Bandages")            -- (not dr
 ISCharacterScreen.loadTraits = by("words", "Trait words")
 ISCharacterScreen.render = by("ImmersiveWeighing", "Hides the weight")
 ISClothingInsPanel.render = by("carried_mod", "Supported")
-ISSkillProgressBar.updateTooltip = by("TooltipLib", "TooltipLib")      -- (a library nothing uses on the skills)
+ISSkillProgressBar.updateTooltip = by("tips", "Skill Tips")            -- (its lines are in ZeD's skill card: ZeD_SkillTipLines)
+ISSkillProgressBar.render = by("EURY_DST", "Detailed Skill Tooltips")  -- (its drawing there is only the tooltip)
 restart()
 ok(#ORDER == before and MP.pages[0] == nil, "8: none of these gives a tab")
 ISHealthPanel.render = by("cure", "The Only Cure")
 ISHealthPanel.createChildren = by("second", "Second")
 ISHealthPanel.prerender = by("third", "Third")
-ISSkillProgressBar.updateTooltip = by("tips", "Skill Tips")
+ISSkillProgressBar.render = by("bars", "Skill Bars")
 ok(#ORDER == before, "8: asked at the start of a game only")
 restart()
 local H = ZeD_CharacterWindow._extTabs[gid("health")]
@@ -423,12 +424,10 @@ ISHealthPanel.render, ISHealthPanel.prerender, ISHealthPanel.createChildren = ni
 restart()
 ok(H.visible(win) == false, "8: a game without the mod: no tab")
 ok(type(H.label()) == "string", "8: its label never fails")
+ISSkillProgressBar.render = nil
 ISSkillProgressBar.updateTooltip = by("TooltipLib", "TooltipLib")
 restart()
-ok(MP.page(0, gid("skills")) == nil, "8: TooltipLib with nothing for the skills: no tab")
-TooltipLib = { _providersByTarget = { skill = { {} } } }
-restart()
-ok(MP.page(0, gid("skills")) ~= nil, "8: and with a mod's lines for them: a tab")
+ok(MP.page(0, gid("skills")) == nil, "8: the tooltip's words alone: no tab")
 
 -- ---------------------------------------------------------------------------
 -- 9. the wiring

@@ -40,6 +40,7 @@ require "ZeD/Molecules"
 require "ZeD/ZeD_TabPx"
 require "ZeD/ZeD_StepAside"
 require "ZeD/ZeD_CharacterWindow"
+require "ZeD/ZeD_SkillTipLines"
 
 ZeD = ZeD or {}
 ZeD.ModPages = ZeD.ModPages or {}
@@ -120,24 +121,23 @@ local GAME_PAGES = {
     { key = "thermal", view = "clothingView", word = "IGUI_XP_ClothingIns", group = 1, iconName = "thermal-tab-white",
       classes = { "ISClothingInsPanel" } },
 }
-local LEFT_OUT = { EURY_BETTERUI = true, ImmersiveWeighing = true, GrowStubble = true, ExactMinuteClock = true,
+local LEFT_OUT = { BiggerCharacterAvatarMedium = true, BiggerCharacterAvatarLarge = true, BiggerCharacterAvatarExtraLarge = true,
+    EURY_BETTERUI = true, ImmersiveWeighing = true, GrowStubble = true, ExactMinuteClock = true,
     twistbetterpause = true, twistbetterpause_cleanui_compat = true }
 
--- TooltipLib wraps the skill bars for other mods: a page is drawn on only when one gives it lines for a skill
-local function unused(id)
-    if id ~= "TooltipLib" then return false end
-    local list = safe(function() return TooltipLib._providersByTarget.skill end)
-    return type(list) ~= "table" or #list == 0
-end
+-- mods whose drawing on a skill's bar is only its tooltip: their lines show in ZeD's skill card (ZeD_SkillTipLines), as do
+-- those of every mod that words the tooltip (updateTooltip), so neither is a reason for a second Skills tab
+local TIP_ONLY = { EURY_DST = true }
 
 -- the names of the mods that draw on a game page (two at most), or nil
 local function drawersOf(g, view)
     local names, seen = {}, {}
     local function look(t)
         if type(t) ~= "table" then return end
+        local bar = t == ISSkillProgressBar
         for _, k in ipairs(DRAWS) do
-            local m = ZeD.StepAside.ownerOfFn(rawget(t, k), MP.mods)
-            if m and not seen[m.id] and not LEFT_OUT[m.id] and not ZeD.StepAside.SUPPORTED[m.id] and not unused(m.id) then
+            local m = not (bar and k == "updateTooltip") and ZeD.StepAside.ownerOfFn(rawget(t, k), MP.mods)
+            if m and not (bar and TIP_ONLY[m.id]) and not seen[m.id] and not LEFT_OUT[m.id] and not ZeD.StepAside.SUPPORTED[m.id] then
                 seen[m.id] = true
                 if #names < 2 then names[#names + 1] = m.name end
             end
