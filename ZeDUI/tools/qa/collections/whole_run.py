@@ -200,6 +200,13 @@ def main():
         if look:
             q = os.path.join(STAGE, "qa")
             put(os.path.join(q, "look.lua"), read(os.path.join(HERE, look + ".lua")))
+            pj = os.path.join(HERE, look + ".patch.json")                   # marks put into the run's own copy of ZeD's files
+            for f, at, side, text in (json.loads(read(pj)) if os.path.isfile(pj) else []):
+                zf = os.path.join(STAGE, "mods", "ZeD-UI", "42", "media", "lua", "client", "ZeD", f)
+                z = read(zf).replace("\r\n", "\n")
+                if z.count(at) != 1:
+                    raise SystemExit("patch: %d times in %s: %s" % (z.count(at), f, at[:60]))
+                put(zf, z.replace(at, text + at if side == "before" else at + text))
             put(os.path.join(q, "whole.txt"), "zedqa_prelude.lua | pre | timeout=240\nrt_kit.lua | rtk | timeout=60\n%s\\look.lua | lok | timeout=300\n" % q)
         print("folder ready", flush=True)
         out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, (look or ("game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "")))
