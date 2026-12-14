@@ -16,7 +16,7 @@ the worst frame. Memory: in use, of the 3 GB the game has by default. Smoke: eve
 | 9 | 102 | smoke 180/0 | 126, 14 ms | 79, 21 ms | 2.4 GB | RC4 |
 | 10 | 308 | stops with 3 GB | | | | with 8 GB and without ZeD: to run |
 | 1 | 261 | to run | | | | stood at the menu in the Lua debugger twice, before the quiet switch |
-| 4 | 347 | to run | | | | seven uniforms had new mod ids: list corrected |
+| 4 | 348 | every tab, card and menu, with 8 GB | 62, 67 ms | 49, 47 ms | 3.5 GB | no faults; Safehouse & Faction Manager (GeneralMod) does not load: its versionMin reads "42.16.+", which 42.23 refuses |
 | 5 | 349 | does not start | | | | Immersive Solar Arrays (ISA) has a script this build refuses (`flags[Destroy]`): the game closes while loading, before any interface. To run without it |
 
 **What opening ZeD's windows costs.** The same in every collection: about 6 ms each time the game draws its interface,
@@ -28,3 +28,8 @@ more than half do. Not a leak, not the memory and not another mod's hook.
 **Dec 14, the lists made cheaper (DrawTape.lua).** What is at rest in a list is drawn once and played back: the two lists
 3.1 to 1.9 ms a drawn frame, as a grid 5.8 to 3.0 ms (4K, no other mods, look_lists.lua and look_tape.lua), the picture
 the same call for call. The rows above this line were run before it.
+With ZeD-GUI alone the same stand reads 249 frames a second shut and 171 open, worst 20 ms (before: 235 and 145).
+
+**Dec 14, the lists of mods.** An item that holds several mods had only one of them on. The parts that do the work or have
+windows of their own are on from here (PARTS in whole.py): most in 7 (16 more), 10 and 4 (12 or more each). Every row
+above was run without them; 1, 2, 4, 5, 7, 8 and 10 run again.
