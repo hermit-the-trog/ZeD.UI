@@ -90,14 +90,15 @@ check("KEPT nothing of before once it is let go", DT.get(sheet(), "row") == nil)
 make(); DOWN, OVER = true, false
 check("KEPT a button held elsewhere changes nothing", DT.get(sheet(), "row") ~= nil)
 DOWN, OVER = false, true
-DT.drop(); sheet()
+DT.drop()
+local sh = sheet()   -- (a sheet asked for while a part is written down ends the writing: HEAL)
 DT.start(panel, 0); part(0)
 out = {}
 panel.javaObject:DrawSomethingElse(1, 2)
 check("KEPT a call it does not know still goes through", out[1] == "DrawSomethingElse 1 2")
-check("KEPT ... and the part is not kept", DT.stop(sheet(), "row") == nil)
+check("KEPT ... and the part is not kept", DT.stop(sh, "row") == nil and sh.tapes.row == nil)
 DT.start(panel, 10); ZeD.Surface.claim(panel, 1, 12, 30, 8)
-tp = DT.stop(sheet(), "band")
+tp = DT.stop(sh, "band")
 claims = {}
 DT.play(panel, tp, 50)
 check("KEPT a claim is made again, with its part", claims[1] == "1,52,30,8" and #claims == 1, claims[1])
