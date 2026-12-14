@@ -229,6 +229,10 @@ def main():
             if not running():
                 break
             time.sleep(2)
+        if running():                   # this run's own game, stalled (out of memory): stopped by its folder, never another
+            subprocess.run(["pwsh", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='ProjectZomboid64.exe'\" | "
+                            "Where-Object { $_.CommandLine -match 'ZomboidWhole' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"])
+            time.sleep(5)
         if running():
             print("THE GAME IS STILL RUNNING: the lock stays busy")
         else:
