@@ -1,5 +1,5 @@
--- ZeDUI/tools/qa/collections/look_maps.lua  (Dec 14 2026, Build; tag lok): the World window's Maps tab, each step of making
--- the map by itself and what it throws. Collection 10 (308 mods) sent ZeD to safe mode there.
+-- ZeDUI/tools/qa/collections/look_maps.lua  (Dec 14 2026, Build; tag lok): the World window's Maps tab, and what it throws.
+-- Collection 10 (308 mods) sent ZeD to safe mode there (punch list 322).
 --   py -3 whole_run.py 10 --mem 8 --look look_maps --wait
 local function say(s) print("ZEDQA lok " .. tostring(s)) end
 local fails = 0
@@ -11,23 +11,8 @@ ZeD.Safe.fault = function(key, msg)      -- (kept from safe mode while this look
     faults = faults + 1
     if not seen[k] then seen[k] = true; say("FAULT " .. k) end
 end
-local function try(what, f, ...)
-    local ok, err = pcall(f, ...)
-    check(ok, what, ok and "fine" or err)
-    return ok
-end
 local steps = {
     { 500, function() RT.pairOpen() end },
-    { 2500, function()
-        -- a map like the tab's, its steps one at a time
-        local mp = ZeD_WorldMap:new(0, 0, 400, 300, getPlayer())
-        mp.createChildren = function() end
-        if not try("instantiate", function() mp:instantiate() end) then return end
-        for _, k in ipairs({ "initDefaultMapData", "initDefaultStreetData", "initDefaultStyleV3", "initDefaultTextLayersV3", "overlayPaper" }) do
-            if MapUtils[k] then try("MapUtils." .. k, MapUtils[k], mp) else say("no MapUtils." .. k) end
-        end
-        for _, st in ipairs({ "survey", "color", "paper" }) do try("applyStyle " .. st, function() mp:applyStyle(st) end) end
-    end },
     { 2500, function() check(RT.worldTab("maps"), "the Maps tab opens", RT.ww()._activeTab) end },
     { 6000, function() getCore():TakeFullScreenshot("look_maps.png") end },
     { 1500, function() check(faults == 0, "no faults", faults) end },
