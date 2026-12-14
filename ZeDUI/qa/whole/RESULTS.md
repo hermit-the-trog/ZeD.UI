@@ -1,0 +1,26 @@
+# The ten collections in the game, each whole (Dec 14 2026)
+
+whole_run.py: 4K, frame cap off, sound off, the QA save (so map mods load but are not part of that world), the mods
+ZeD-GUI replaces off, every other mod on. Shut and open: frames a second with ZeD's two windows shut, then open, and
+the worst frame. Memory: in use, of the 3 GB the game has by default. Smoke: every tab, card and menu.
+
+| # | Mods | Result | Shut | Open | Memory | Notes |
+|---|---|---|---|---|---|---|
+| - | 0, the game alone | runs | 293, 11 ms | 277, 13 ms | 1.6 GB | the released 42.23 |
+| - | 0, with ZeD-GUI | runs | 235, 10 ms | 145, 16 ms | 1.7 GB | the released 42.23 |
+| 2 | 72 | smoke 150/0 | 184, 14 ms | 102, 21 ms | 2.2 to 2.4 GB | RC4 |
+| 3 | 178 | smoke 260/0 | 195, 17 ms | 91, 23 ms | 2.6 GB | RC4; The Shortcut's bar was behind the belt: fixed |
+| 6 | 127 | passes | 139, 16 ms | 66, 22 ms | 2.4 to 2.8 GB | RC4; two short stalls as tabs first open, 161 and 175 ms |
+| 7 | 61 | smoke 143/0 | 102, 34 ms | 55, 33 ms | 2.3 to 2.4 GB | RC4; 101 / 97 without ZeD |
+| 8 | 129 | smoke 213/0 with 8 GB; stops with 3 GB | 26, 181 ms | 25, 63 ms | 3.3 GB | needs more than 3 GB; its own weight, ZeD's share is 0.08 GB. Without ZeD: to run |
+| 9 | 102 | smoke 180/0 | 126, 14 ms | 79, 21 ms | 2.4 GB | RC4 |
+| 10 | 308 | stops with 3 GB | | | | with 8 GB and without ZeD: to run |
+| 1 | 261 | to run | | | | stood at the menu in the Lua debugger twice, before the quiet switch |
+| 4 | 347 | to run | | | | seven uniforms had new mod ids: list corrected |
+| 5 | 349 | does not start | | | | Immersive Solar Arrays (ISA) has a script this build refuses (`flags[Destroy]`): the game closes while loading, before any interface. To run without it |
+
+**What opening ZeD's windows costs.** The same in every collection: about 6 ms each time the game draws its interface,
+5 ms of it the panels and lists (perf_fnprof_now: the two lists 4.5 ms with no other mods, 4.8 with 61, 5.0 with 129, the
+timers included). The game's own windows cost about 1 ms. The frame rate seems to fall further in a big collection
+because the game draws its interface 60 times a second here: at 235 frames a second one frame in four carries it, at 100
+more than half do. Not a leak, not the memory and not another mod's hook.
