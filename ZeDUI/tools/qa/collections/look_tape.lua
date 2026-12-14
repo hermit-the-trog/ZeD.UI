@@ -89,6 +89,10 @@ local function scene(what, f)
         go("same", false)
     end, waitN(240) }
 end
+local function flip()
+    local a = panels()
+    ZeD.InventoryRenderer.flipGridKey(a._gv.key, a._playerObj)
+end
 local steps = {
     { 500, function() RT.pairOpen() end },
     { 2500, function()
@@ -115,8 +119,21 @@ local steps = {
         for k in pairs(a._selectedItems) do a._selectedItems[k] = nil end
         a._scroll:setScrollPos(0)
     end),
-    scene("stacks open", function() getCore():TakeFullScreenshot("look_tape.png") end),
+    scene("stacks open", function() getCore():TakeFullScreenshot("look_tape.png"); flip() end),
+    scene("as a grid", function()
+        local a = panels()
+        for i = 1, math.min(#a._flatItems, 24), 3 do a._selectedItems[a._flatItems[i]] = true end
+        a._scroll:setScrollPos(0.4)
+    end),
+    scene("the grid scrolled, cells picked", function()
+        getCore():TakeFullScreenshot("look_tape_grid.png")
+        local a = panels()
+        for k in pairs(a._selectedItems) do a._selectedItems[k] = nil end
+        a._scroll:setScrollPos(0)
+    end),
     { 300, function() check(diffs == 0, "as drawn for real: again", diffs); go("time", true) end, waitN(240) },
+    { 300, function() time("grid, off"); go("time", false) end, waitN(6000) },
+    { 300, function() time("grid, on"); flip(); go("time", true) end, waitN(6000) },
     { 300, function() time("off"); go("time", false) end, waitN(8000) },
     { 300, function() time("on"); go("time", true) end, waitN(8000) },
     { 300, function() time("off again"); go("time", false) end, waitN(8000) },

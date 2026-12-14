@@ -2008,6 +2008,36 @@ local function drawShapeCell(self, GV, item, cx, cy, g)
     for k = 1, #h, 4 do self:addHitZone(item, ax + h[k], cy + h[k + 1], h[k + 2], h[k + 3]) end
 end
 
+-- ----------------------------------------------------------------------------
+-- WHAT IS AT REST IS NOT WORKED OUT AGAIN (DrawTape.lua; 1.2, Dec 14 2026)
+-- Kept out of renderItemList, which is near Kahlua's 200-local limit.
+-- ----------------------------------------------------------------------------
+local DT = ZeD.DrawTape
+
+-- a row's or a grid cell's tape: true when it was played; "rec" when it is being written down (rowKept ends it); else
+-- false, it draws for real. Never on tape: the pointer's and the pad's row, one waiting to move, all while the Filter narrows.
+local function rowTaped(self, item, si, y, selected, pointed, onFocus)
+    local s = self._tp
+    if not s or s.live or pointed or onFocus or self._fres or item == self._gpFocusedRowItem or (s.q and s.q[item] ~= nil) then return false end
+    -- (what other mods mark on the row is asked for every frame, as it was: RowMarks keeps to what is on show)
+    local marks = ZeD.RowMarks and ZeD.RowMarks.of(item, self, si and si.items) or nil
+    local tp = DT.get(s, item)
+    if tp and tp.sel == selected and tp.marks == marks then
+        DT.play(self, tp, y)
+        return true
+    end
+    -- (read from the game anew: what is kept of it would add its age to the tape's)
+    _rowKeep[item] = nil
+    if si then _rowKeep[si] = nil end
+    return DT.start(self, y) and "rec" or false
+end
+local function rowKept(self, item, si, selected)
+    local s = self._tp
+    if cookState(item) ~= nil then DT.cancel(); return end   -- (its bar moves)
+    local tp = DT.stop(s, item)
+    if tp then tp.sel, tp.marks = selected, ZeD.RowMarks and ZeD.RowMarks.of(item, self, si and si.items) or nil end
+end
+
 -- One cell: the icon, the stack's weight top right, its count bottom right, the
 -- condition strip along the bottom, a BELT n key square; hover T.hover, selected
 -- the T.selectionA wash, the controller's focus mark under the icon. Its hit zone
@@ -2018,6 +2048,7 @@ end
 -- is the one it was before.)
 local function drawGridCell(self, GV, item, cx, cy, cw, ch, geo)
     if geo then return drawShapeCell(self, GV, item, cx, cy, geo) end   -- (a shape: GridLayout version 2)
+    local plain = not cw and not ch and not GV.L   -- (ZeD's own square cell: an add-on's are drawn for real)
     local T = ZeD.T
     local cell, xOff = GV.cell, GV.xOff
     cw, ch = cw or cell, ch or cell   -- (a square cell when no span is given)
@@ -2026,6 +2057,15 @@ local function drawGridCell(self, GV, item, cx, cy, cw, ch, geo)
     if cy + ch <= GV.top or cy >= GV.h then return end
     local ax = xOff + cx
     local ac, bs = T.accent, T.borderS
+    local isSelected = GV.sel and GV.sel[item]
+    -- the pointer (its name in a hint, and the help line) / the controller
+    local over = GV.mouseIn and not cuesOn() and GV.lmx >= cx and GV.lmx < cx + cw and GV.my >= cy and GV.my < cy + ch
+                 and GV.my >= GV.top and GV.my < GV.top + GV.visH
+    -- a cell at rest plays its last draw back (DrawTape.lua)
+    local stackInfo = self._stacks and self._stacks[item]
+    local fo = gpFocusedItem(item, ZeD.playerNumOf(self))
+    local taped = plain and not (self._ccMarks and ccMarked(self, item)) and rowTaped(self, item, stackInfo, cy, isSelected, over, fo)
+    if taped == true then self:addHitZone(item, ax, cy, cw, ch); return end
     local tex = item:getTex()
     -- the fill: a soft tint of the item's main color with "Item-colored tiles" on (GridTint.lua; the director,
     -- Nov 16 2026), at the window surface's alpha so See-through holds; else the plain stripe
@@ -2038,10 +2078,6 @@ local function drawGridCell(self, GV, item, cx, cy, cw, ch, geo)
         self:drawRect(ax, cy, cw, ch, st.a, st.r, st.g, st.b)
     end
     self:drawRectBorder(ax, cy, cw, ch, bs.a or 1, bs.r, bs.g, bs.b)
-    local isSelected = GV.sel and GV.sel[item]
-    -- the pointer (its name in a hint, and the help line) / the controller
-    local over = GV.mouseIn and not cuesOn() and GV.lmx >= cx and GV.lmx < cx + cw and GV.my >= cy and GV.my < cy + ch
-                 and GV.my >= GV.top and GV.my < GV.top + GV.visH
     if isSelected then
         self:drawRect(ax, cy, cw, ch, T.selectionA, ac.r, ac.g, ac.b)
     elseif over or (self._ccMarks and ccMarked(self, item)) then
@@ -2049,13 +2085,11 @@ local function drawGridCell(self, GV, item, cx, cy, cw, ch, geo)
         local hv = T.hover
         self:drawRect(ax, cy, cw, ch, hv.a, hv.r, hv.g, hv.b)
     end
-    local fo = gpFocusedItem(item, ZeD.playerNumOf(self))
     if fo then
         ZeD.Focus.mark(self, ax, cy, cw, ch, fo)
         local si = self._stacks and self._stacks[item]
         padTip(self, item, ax, cy, cw, ch, si and si.count or 1)
     end
-    local stackInfo = self._stacks and self._stacks[item]
     local count = (stackInfo and stackInfo.count) or 1
     local isz = math.floor(cell * 32 / 52)
     -- (the icon's box on a span: the same share of the span as of a square, at most twice the square's icon; the
@@ -2115,6 +2149,7 @@ local function drawGridCell(self, GV, item, cx, cy, cw, ch, geo)
     end
     drawCellMarks(self, item, stackInfo, ax, cy, GV, cw)
     queueMark(self, item, nil, nil, 0, ax, cy, cw, ch)   -- (waiting to move: the bar along its foot)
+    if taped then rowKept(self, item, stackInfo, isSelected) end
     if over then
         local nm = shownName(item) or "?"
         if count > 1 then nm = nm .. " (" .. count .. ")" end
@@ -3060,12 +3095,6 @@ local function rowCondition(self, item, x, y, w, rowH, stackInfo)
     return true
 end
 
--- ----------------------------------------------------------------------------
--- WHAT IS AT REST IS NOT WORKED OUT AGAIN (DrawTape.lua; 1.2, Dec 14 2026)
--- Kept out of renderItemList, which is near Kahlua's 200-local limit.
--- ----------------------------------------------------------------------------
-local DT = ZeD.DrawTape
-
 -- the pad is in the other window or on one of this list's rows, or shows no marks: the heading and the band then
 -- hold nothing of the pad's
 local function padOffHeads(self)
@@ -3139,30 +3168,6 @@ local function bandTaped(self, colW, xOff)
     else
         tp.row, tp.hits, tp.strips = cc.row, cc.hits, cc.strips
     end
-end
-
--- a row's tape: true when it was played; "rec" when the row is being written down (rowKept ends it); else false, the
--- row draws for real. Never on tape: the pointer's and the pad's row, one waiting to move, all while the Filter narrows.
-local function rowTaped(self, item, si, y, selected, pointed, onFocus)
-    local s = self._tp
-    if not s or s.live or pointed or onFocus or self._fres or item == self._gpFocusedRowItem or (s.q and s.q[item] ~= nil) then return false end
-    -- (what other mods mark on the row is asked for every frame, as it was: RowMarks keeps to what is on show)
-    local marks = ZeD.RowMarks and ZeD.RowMarks.of(item, self, si and si.items) or nil
-    local tp = DT.get(s, item)
-    if tp and tp.sel == selected and tp.marks == marks then
-        DT.play(self, tp, y)
-        return true
-    end
-    -- (read from the game anew: what is kept of it would add its age to the tape's)
-    _rowKeep[item] = nil
-    if si then _rowKeep[si] = nil end
-    return DT.start(self, y) and "rec" or false
-end
-local function rowKept(self, item, si, selected)
-    local s = self._tp
-    if cookState(item) ~= nil then DT.cancel(); return end   -- (its bar moves)
-    local tp = DT.stop(s, item)
-    if tp then tp.sel, tp.marks = selected, ZeD.RowMarks and ZeD.RowMarks.of(item, self, si and si.items) or nil end
 end
 
 local function renderItemList(self)
@@ -3455,7 +3460,7 @@ local function renderItemList(self)
     self._viewToggleRects = self._gv.toggles
     self._gridHintCand = nil
     -- (the parts at rest: DrawTape.lua. Anything the rows, the heading or the band are laid out by, changed: anew)
-    self._tp = DT.sheet(self, inv, M, T, xOff, colW, h, hdrY, nameW, catX, catColW, condX, condColW, wtX, wtColW, scrollX)
+    self._tp = DT.sheet(self, inv, M, T, xOff, colW, h, hdrY, nameW, catX, catColW, condX, condColW, wtX, wtColW, scrollX, self._gv.on and true or false)
     if self._tp then self._tp.q = ZeD.InvTip and ZeD.InvTip.queueMap and ZeD.InvTip.queueMap(self) or nil end
     if hdrY > 0 then
         -- (drawn by drawColumnHeading: renderItemList keeps its locals few, see there)
