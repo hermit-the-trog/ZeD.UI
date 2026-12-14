@@ -1,22 +1,164 @@
 [
- ["InventoryRenderer.lua", "local function renderItemList(self)\n    local T  = ZeD.T\n", "after", "    if ZEDPM then ZEDPM(nil) end\n"],
- ["InventoryRenderer.lua", "    local inv = self._inventory\n    -- Hide equipped items from player's main inventory", "before", "    if ZEDPM then ZEDPM('1 layout') end\n"],
- ["InventoryRenderer.lua", "    self._flatItems      = flatItems\n    self._invRowItems", "before", "    if ZEDPM then ZEDPM('2 model') end\n"],
- ["InventoryRenderer.lua", "    local totalContentH = 0\n    if self._gv.L then", "before", "    if ZEDPM then ZEDPM('3 grid state') end\n"],
- ["InventoryRenderer.lua", "    -- Scrollbar X in panel-absolute coords\n", "before", "    if ZEDPM then ZEDPM('4 heights, worn, scroll') end\n"],
- ["InventoryRenderer.lua", "    ZeD.Surface.fill(self, xOff, hdrY, colW, colHdrH, \"surf2\")\n", "before", "    if ZEDPM then ZEDPM('5 row 1 and container buttons') end\n"],
- ["InventoryRenderer.lua", "    -- Hover highlight on hovered column header\n", "before", "    if ZEDPM then ZEDPM('6 column heads') end\n"],
- ["InventoryRenderer.lua", "    local itemRenderYMap = self._itemRenderYMap or {}\n", "before", "    if ZEDPM then ZEDPM('7 head hover') end\n"],
- ["InventoryRenderer.lua", "    local selectedItems = self._selectedItems\n\n    -- Shared row drawing", "before", "    if ZEDPM then ZEDPM('8 zones, clip') end\n"],
- ["InventoryRenderer.lua", "        -- Alternating row stripe\n", "before", "        if ZEDPM then ZEDPM('r0 between rows') end\n"],
- ["InventoryRenderer.lua", "        local focusTxt = onFocus and (T.textOnFocus or T.toneNorm) or nil\n\n        -- Stacking", "before", "        if ZEDPM then ZEDPM('r1 stripe and states') end\n"],
- ["InventoryRenderer.lua", "        -- Name (truncated to column width), with the stack's triangle / count\n", "before", "        if ZEDPM then ZEDPM('r2 read mark, icon') end\n"],
- ["InventoryRenderer.lua", "        local displayName = baseName .. suffix\n", "before", "        if ZEDPM then ZEDPM('r3 name room: tags, marks') end\n"],
- ["InventoryRenderer.lua", "        local secTextY = y + math.floor((rowH - secFH) / 2)\n\n        -- the COND cell", "before", "        if ZEDPM then ZEDPM('r4 name drawn') end\n"],
- ["InventoryRenderer.lua", "        if showCat then\n            -- (waiting to move", "before", "        if ZEDPM then ZEDPM('r5 condition') end\n"],
- ["InventoryRenderer.lua", "        -- Weight (F3, the data voice)", "before", "        if ZEDPM then ZEDPM('r6 category') end\n"],
- ["InventoryRenderer.lua", "        -- Hit zones: for stack headers, register chevron", "before", "        if ZEDPM then ZEDPM('r7 weight') end\n"],
- ["InventoryRenderer.lua", "        y      = y + rowH\n        rowIdx = rowIdx + 1\n    end\n\n    -- GRID: the cells draw", "before", "        if ZEDPM then ZEDPM('r8 zones') end\n"],
- ["InventoryRenderer.lua", "    self:clearStencilRect()\n\n    -- one list with its heading: the Filter bar", "before", "    if ZEDPM then ZEDPM('r9 after the rows') end\n"],
- ["InventoryRenderer.lua", "    ZeD.ItemRules.dragOver(self, inv)\nend\n", "before", "    if ZEDPM then ZEDPM('9 filter, scroll bar, hints') end\n"]
+ [
+  "InventoryRenderer.lua",
+  "local function renderItemList(self)\n    local T  = ZeD.T\n",
+  "after",
+  "    if ZEDPM then ZEDPM(nil) end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    local inv = self._inventory\n    -- Hide equipped items from player's main inventory",
+  "before",
+  "    if ZEDPM then ZEDPM('1 layout') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    self._flatItems      = flatItems\n    self._invRowItems",
+  "before",
+  "    if ZEDPM then ZEDPM('2 model') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    local totalContentH = 0\n    if self._gv.L then",
+  "before",
+  "    if ZEDPM then ZEDPM('3 grid state') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    -- Scrollbar X in panel-absolute coords\n",
+  "before",
+  "    if ZEDPM then ZEDPM('4 heights, worn, scroll') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    ZeD.Surface.fill(self, xOff, hdrY, colW, colHdrH, \"surf2\")\n",
+  "before",
+  "    if ZEDPM then ZEDPM('5 row 1 and container buttons') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    -- Hover highlight on hovered column header\n",
+  "before",
+  "    if ZEDPM then ZEDPM('6 column heads') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    local itemRenderYMap = self._itemRenderYMap or {}\n",
+  "before",
+  "    if ZEDPM then ZEDPM('7 head hover') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    local selectedItems = self._selectedItems\n\n    -- Shared row drawing",
+  "before",
+  "    if ZEDPM then ZEDPM('8 zones, clip') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        -- Alternating row stripe\n",
+  "before",
+  "        if ZEDPM then ZEDPM('r0 between rows') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        local focusTxt = onFocus and (T.textOnFocus or T.toneNorm) or nil\n\n        -- Stacking",
+  "before",
+  "        if ZEDPM then ZEDPM('r1 stripe and states') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        -- Name (truncated to column width), with the stack's triangle / count\n",
+  "before",
+  "        if ZEDPM then ZEDPM('r2 read mark, icon') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        local displayName = baseName .. suffix\n",
+  "before",
+  "        if ZEDPM then ZEDPM('r3 name room: tags, marks') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        local secTextY = y + math.floor((rowH - secFH) / 2)\n\n        -- the COND cell",
+  "before",
+  "        if ZEDPM then ZEDPM('r4 name drawn') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        if showCat then\n            -- (waiting to move",
+  "before",
+  "        if ZEDPM then ZEDPM('r5 condition') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        -- Weight (F3, the data voice)",
+  "before",
+  "        if ZEDPM then ZEDPM('r6 category') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        -- Hit zones: for stack headers, register chevron",
+  "before",
+  "        if ZEDPM then ZEDPM('r7 weight') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        y      = y + rowH\n        rowIdx = rowIdx + 1\n    end\n\n    -- GRID: the cells draw",
+  "before",
+  "        if ZEDPM then ZEDPM('r8 zones') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    self:clearStencilRect()\n\n    -- one list with its heading: the Filter bar",
+  "before",
+  "    if ZEDPM then ZEDPM('r9 after the rows') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    ZeD.ItemRules.dragOver(self, inv)\nend\n",
+  "before",
+  "    if ZEDPM then ZEDPM('9 filter, scroll bar, hints') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    ccLayout(self, hdrY, barH, colW)\n",
+  "before",
+  "    if ZEDPM then ZEDPM('1 columns') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    ccLayout(self, hdrY, barH, colW)\n",
+  "after",
+  "    if ZEDPM then ZEDPM('1b band layout') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    -- the container buttons' row\n",
+  "before",
+  "    if ZEDPM then ZEDPM('5a heading') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    if self._ccH > 0 then bandTaped(self, colW, xOff) end\n",
+  "after",
+  "    if ZEDPM then ZEDPM('5b band') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "        if taped == true then\n",
+  "after",
+  "            if ZEDPM then ZEDPM('r1t row played') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    scroll:draw(self)\n",
+  "before",
+  "    if ZEDPM then ZEDPM('9a filter end') end\n"
+ ],
+ [
+  "InventoryRenderer.lua",
+  "    scroll:draw(self)\n",
+  "after",
+  "    if ZEDPM then ZEDPM('9b scroll bar') end\n"
+ ]
 ]
