@@ -18,6 +18,7 @@ require "ZeD/AtomExtensions"
 require "ZeD/Molecules"
 require "ZeD/Organisms"
 require "ZeD/ZeD_Panel"
+require "ZeD/DrawTape"         -- (a row or a heading at rest plays its last draw back: 1.2, Dec 14 2026)
 require "ZeD/ReadMarks"
 require "ZeD/RowMarks"         -- (the marks other mods draw on the game's rows: 1.2, Dec 10 2026)
 require "ZeD/ItemMarks"        -- (your own mark and New: 1.2, the extras list's #4)
@@ -3059,6 +3060,111 @@ local function rowCondition(self, item, x, y, w, rowH, stackInfo)
     return true
 end
 
+-- ----------------------------------------------------------------------------
+-- WHAT IS AT REST IS NOT WORKED OUT AGAIN (DrawTape.lua; 1.2, Dec 14 2026)
+-- Kept out of renderItemList, which is near Kahlua's 200-local limit.
+-- ----------------------------------------------------------------------------
+local DT = ZeD.DrawTape
+
+-- the pad is in the other window or on one of this list's rows, or shows no marks: the heading and the band then
+-- hold nothing of the pad's
+local function padOffHeads(self)
+    if not cuesOn() then return true end
+    local F, pn = ZeD.Input and ZeD.Input.Focus, ZeD.playerNumOf(self)
+    local win = F and F.getFocusedWindow and F.getFocusedWindow(pn)
+    if win and win ~= ZeD.Atoms.windowOf(self) then return true end
+    local it = self._gpFocusedRowItem
+    return it ~= nil and gpFocusedItem(it, ZeD.playerNumOf(self)) and true or false
+end
+
+-- is the pointer between top and bottom of this list's column? (its buttons light, name themselves and help)
+local function pointerIn(self, xOff, colW, top, bottom)
+    local mx, my = self:getMouseX(), self:getMouseY()
+    return mx >= xOff and mx < xOff + colW and my >= top and my < bottom
+end
+
+-- the column's heading, from its tape where it says what it said and nothing points at it
+local function headTaped(self, xOff, colW, barH, hdrY, padX, secFH, f5FH)
+    local s, GV, ci, S = self._tp, self._gv, self._containerInfo, self._zedFilter
+    if not s or not ci or GV.L or (S and S.shown and S.open) or pointerIn(self, xOff, colW, barH, hdrY) or not padOffHeads(self) then
+        return drawColumnHeading(self, GV, xOff, colW, barH, hdrY, padX, secFH, f5FH)
+    end
+    local shown = S ~= nil and S.shown or false
+    local tp = DT.get(s, "head")
+    if tp and tp.name == ci.name and tp.short == ci.short and tp.stats == ci.stats and tp.count == ci.count and tp.tex == ci.texture
+       and tp.on == GV.on and tp.key == GV.key and tp.shown == shown then
+        DT.play(self, tp, 0)
+        for _, r in ipairs(tp.toggles) do GV.toggles[#GV.toggles + 1] = r end
+        GV.headLevel = tp.level
+        return
+    end
+    local n0 = #GV.toggles
+    DT.start(self, 0)
+    drawColumnHeading(self, GV, xOff, colW, barH, hdrY, padX, secFH, f5FH)
+    tp = DT.stop(s, "head")
+    if not tp then return end
+    tp.name, tp.short, tp.stats, tp.count, tp.tex = ci.name, ci.short, ci.stats, ci.count, ci.texture
+    tp.on, tp.key, tp.shown, tp.level, tp.toggles = GV.on, GV.key, shown, GV.headLevel, {}
+    for i = n0 + 1, #GV.toggles do tp.toggles[#tp.toggles + 1] = GV.toggles[i] end
+end
+
+-- the band under the list (the container's buttons, or a column's own Take all), the same way
+local function bandTaped(self, colW, xOff)
+    local s, GV, cc = self._tp, self._gv, self._cc
+    local h = self:getHeight()
+    local B = cc and cc.bottom
+    if not s or pointerIn(self, xOff, colW, h - self._ccH, h) or not padOffHeads(self)
+       or (not self._compactMode and (not B or B.question or B.scroll or B.pulse or cc.gated)) then
+        return ccDraw(self, colW, xOff)
+    end
+    local on = self._compactMode and ZeD.ContainerControls.headLootEnabled(self) or B
+    local tp = DT.get(s, "band")
+    if tp and tp.on == on and tp.key == GV.key then
+        DT.play(self, tp, h)
+        if self._compactMode then
+            for _, r in ipairs(tp.toggles) do GV.toggles[#GV.toggles + 1] = r end
+        else
+            cc.row, cc.hits, cc.strips = tp.row, tp.hits, tp.strips
+        end
+        return
+    end
+    local n0 = #GV.toggles
+    DT.start(self, h)
+    ccDraw(self, colW, xOff)
+    tp = DT.stop(s, "band")
+    if not tp then return end
+    tp.on, tp.key, tp.toggles = on, GV.key, {}
+    if self._compactMode then
+        for i = n0 + 1, #GV.toggles do tp.toggles[#tp.toggles + 1] = GV.toggles[i] end
+    else
+        tp.row, tp.hits, tp.strips = cc.row, cc.hits, cc.strips
+    end
+end
+
+-- a row's tape: true when it was played; "rec" when the row is being written down (rowKept ends it); else false, the
+-- row draws for real. Never on tape: the pointer's and the pad's row, one waiting to move, all while the Filter narrows.
+local function rowTaped(self, item, si, y, selected, pointed, onFocus)
+    local s = self._tp
+    if not s or s.live or pointed or onFocus or self._fres or item == self._gpFocusedRowItem or (s.q and s.q[item] ~= nil) then return false end
+    -- (what other mods mark on the row is asked for every frame, as it was: RowMarks keeps to what is on show)
+    local marks = ZeD.RowMarks and ZeD.RowMarks.of(item, self, si and si.items) or nil
+    local tp = DT.get(s, item)
+    if tp and tp.sel == selected and tp.marks == marks then
+        DT.play(self, tp, y)
+        return true
+    end
+    -- (read from the game anew: what is kept of it would add its age to the tape's)
+    _rowKeep[item] = nil
+    if si then _rowKeep[si] = nil end
+    return DT.start(self, y) and "rec" or false
+end
+local function rowKept(self, item, si, selected)
+    local s = self._tp
+    if cookState(item) ~= nil then DT.cancel(); return end   -- (its bar moves)
+    local tp = DT.stop(s, item)
+    if tp then tp.sel, tp.marks = selected, ZeD.RowMarks and ZeD.RowMarks.of(item, self, si and si.items) or nil end
+end
+
 local function renderItemList(self)
     local T  = ZeD.T
     local A  = ZeD.Atoms
@@ -3348,14 +3454,17 @@ local function renderItemList(self)
     -- --------------------------------------------------------
     self._viewToggleRects = self._gv.toggles
     self._gridHintCand = nil
+    -- (the parts at rest: DrawTape.lua. Anything the rows, the heading or the band are laid out by, changed: anew)
+    self._tp = DT.sheet(self, inv, M, T, xOff, colW, h, hdrY, nameW, catX, catColW, condX, condColW, wtX, wtColW, scrollX)
+    if self._tp then self._tp.q = ZeD.InvTip and ZeD.InvTip.queueMap and ZeD.InvTip.queueMap(self) or nil end
     if hdrY > 0 then
         -- (drawn by drawColumnHeading: renderItemList keeps its locals few, see there)
-        drawColumnHeading(self, self._gv, xOff, colW, barH, hdrY, padX, secFH, f5FH)
+        headTaped(self, xOff, colW, barH, hdrY, padX, secFH, f5FH)
         aDiv(0, hdrY - T.px(1), colW, true)
     end
 
     -- the container buttons' row
-    if self._ccH > 0 then ccDraw(self, colW, xOff) end
+    if self._ccH > 0 then bandTaped(self, colW, xOff) end
 
     -- --------------------------------------------------------
     -- COLUMN HEADER BAR (its surface claimed over the body: one layer)
@@ -3631,8 +3740,8 @@ local function renderItemList(self)
         -- this panel's seed and the live focused element of an inventory zone
         -- (gpFocusedItem). The mark says when the words switch to T.textOnFocus.
         local isSelected = selectedItems[item]
-        local onFocus = rowStates(self, item, isSelected, xOff, y, scrollX, rowH,
-            mouseInCol and my >= y and my < y + rowH and my >= contentTop and my < contentTop + visibleH and localMx < scrollX)
+        local pointed = mouseInCol and my >= y and my < y + rowH and my >= contentTop and my < contentTop + visibleH and localMx < scrollX
+        local onFocus = rowStates(self, item, isSelected, xOff, y, scrollX, rowH, pointed)
         local focusTxt = onFocus and (T.textOnFocus or T.toneNorm) or nil
 
         -- Stacking: this row's role in a stack. A stack's head shows a
@@ -3644,6 +3753,16 @@ local function renderItemList(self)
         local isStackHead = stackInfo and stackInfo.count > 1
         local isChild     = childParent ~= nil
         local childIndent = isChild and T.px(10) or 0
+
+        -- a row at rest plays its last draw back (DrawTape.lua): its words, widths and bars are not worked out again
+        local taped = rowTaped(self, item, stackInfo, y, isSelected, pointed, onFocus)
+        if taped == true then
+            if isStackHead then hZ("stack:" .. stackInfo.key, 0, y, nameX + T.px(16), rowH) end
+            hZ(item, 0, y, scrollX, rowH)
+            y      = y + rowH
+            rowIdx = rowIdx + 1
+            return
+        end
 
         -- the read mark's status (ReadMarks.lua): read items dimmed with "Dim read items", the icon faded and the name in
         -- T.textDim at full strength (it keeps 4.6 : 1 in every theme; the name faded to half was pale gray on pale gray
@@ -3785,6 +3904,7 @@ local function renderItemList(self)
             A.drawTextRight(self, weightText(item, stackInfo, T.fontF3, wtColW - padX * 2), xOff + wtX + wtColW - padX,
                 y + math.floor((rowH - statFH) / 2), T.fontF3, focusTxt or T.toneHi)
         end
+        if taped then rowKept(self, item, stackInfo, isSelected) end
 
         -- Hit zones: for stack headers, register chevron-area zone FIRST so
         -- it wins hit-testing for clicks on the arrow. Full-row item zone

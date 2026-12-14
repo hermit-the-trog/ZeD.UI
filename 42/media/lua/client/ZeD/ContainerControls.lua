@@ -1156,7 +1156,17 @@ function CT.layout(content, colW)
         return ZeD.Molecules.bandH()
     end
     if #cc.moves + #cc.objs == 0 and not cc.gated then cc.bottom = nil; return 0 end
-    cc.bottom = layRow(cc.moves, cc.objs, padX, maxX)
+    -- (laid out again when its buttons were built again, or the column or the text changed: it was every frame.
+    -- pulse: a red word button lives, its fill breathes, so the band is not put on a tape, DrawTape.lua)
+    local k = cc.laid
+    if not (k and k.moves == cc.moves and k.objs == cc.objs and k.x1 == maxX and k.t == T) then
+        k = { moves = cc.moves, objs = cc.objs, x1 = maxX, t = T, row = layRow(cc.moves, cc.objs, padX, maxX) }
+        for _, r in ipairs(k.row.rects) do
+            if not r.icon and r.spec and r.spec.danger and r.spec.enabled then k.row.pulse = true end
+        end
+        cc.laid = k
+    end
+    cc.bottom = k.row
     return ZeD.Molecules.bandH()
 end
 

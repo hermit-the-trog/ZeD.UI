@@ -154,6 +154,7 @@ end
 -- a rect in panel coordinates claimed for the panel's window: kept to the part inside the panel
 -- itself and inside the clip in force (a stencil cuts what is drawn, so it cuts the claim too)
 local function claimRect(panel, x, y, w, h)
+    if S.onClaim then S.onClaim(panel, x, y, w, h) end   -- (DrawTape.lua: a part being written down)
     local win = S.windowOf(panel)
     if not win then return end
     -- panel coordinates to window coordinates (the engine draws at the absolute place plus the scroll),

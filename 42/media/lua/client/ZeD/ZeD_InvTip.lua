@@ -263,13 +263,19 @@ local function readQueue(chr)
         end
     end
 end
---- How far item, shown in owner's list, is in its move: nil (not waiting), 0 (waiting), to 1 (all but there).
-function IT.queued(owner, item)
+--- Everything that waits to move this frame, item to how far along (IT.queued); nil when nothing does.
+function IT.queueMap(owner)
     local win = ZeD.Atoms and ZeD.Atoms.windowOf and ZeD.Atoms.windowOf(owner) or nil
     local chr = characterOf(win)
     if Q.frame ~= IT._frame or Q.chr ~= chr then readQueue(chr) end
     if not Q.any then return nil end
-    return Q.map[item]
+    return Q.map
+end
+
+--- How far item, shown in owner's list, is in its move: nil (not waiting), 0 (waiting), to 1 (all but there).
+function IT.queued(owner, item)
+    local map = IT.queueMap(owner)
+    return map and map[item]
 end
 
 if Events and Events.OnPreUIDraw and not IT._hooked then
