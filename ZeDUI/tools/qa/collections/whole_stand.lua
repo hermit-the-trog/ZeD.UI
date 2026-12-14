@@ -20,6 +20,7 @@ local function report(what)
     say(string.format("FRAMES %s: %d fps, worst %d ms, %d over 50 ms in %d s", what, math.floor(M.n * 1000 / math.max(1, M.sum)), M.worst, M.over, math.floor(M.sum / 1000)))
 end
 local function mem(what)
+    pcall(collectgarbage, "collect")      -- (what is kept, not what waits to be thrown away)
     local ok, used, free, total = pcall(collectgarbage, "count")
     say("MEMORY " .. what .. ": " .. (ok and (tostring(used) .. " used, " .. tostring(free) .. " free, " .. tostring(total) .. " total (KB)") or "not told"))
 end
