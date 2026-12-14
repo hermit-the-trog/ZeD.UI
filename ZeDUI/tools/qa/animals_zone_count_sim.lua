@@ -138,6 +138,11 @@ do
     local function art(t, b, f, k)
         return (tostring(AD.resolvePortrait({ t = t, b = b, f = f, k = k })):gsub("^media/ui/", ""):gsub("%.png$", ""))
     end
+    -- (a mod's animal: its breed's own picture, where the game has it)
+    getTexture = function(n) return n == "CDDogPaw_64" or nil end
+    local function ofMod(icon) return AD.resolvePortrait({ t = "cddogmale", b = "shepherd", getInventoryIconTextureName = function() return icon end }) end
+    check("PORTRAIT a mod's dog: its own", ofMod("CDDogPaw_64") == "CDDogPaw_64", ofMod("CDDogPaw_64"))
+    check("PORTRAIT a mod's animal with no picture: the plain one", ofMod("gone") == "media/ui/Zone_Animal_On.png" and ofMod(nil) == "media/ui/Zone_Animal_On.png", ofMod("gone"))
     for _, w in ipairs({
         { "cow", "angus", true, false, "Item_Head_CowFemale_Black" },
         { "cow", "holstein", true, false, "Item_Head_CowFemale_BlackWhite" },
