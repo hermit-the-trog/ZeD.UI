@@ -54,11 +54,11 @@ local steps = {
 local at, i, tick = getTimestampMs(), 1, nil
 tick = function()
     local s = steps[i]
-    if not s then Events.OnTick.Remove(tick); say("DONE"); return end
+    if not s then Events.OnTickEvenPaused.Remove(tick); say("DONE"); return end
     if getTimestampMs() - at < s[1] or (s[3] and not s[3]() and getTimestampMs() - at < 110000) then return end
     i = i + 1; at = getTimestampMs()
     local ok, e = pcall(s[2])
     if not ok then say("FAIL step " .. (i - 1) .. ": " .. tostring(e)) end
 end
 pcall(function() if isGamePaused() then UIManager.getSpeedControls():SetCurrentGameSpeed(1) end end)
-Events.OnTick.Add(tick)
+Events.OnTickEvenPaused.Add(tick)

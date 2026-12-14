@@ -39,9 +39,10 @@ local function tick()
     if not ok then check(false, "step " .. i, err) end
     i = i + 1
     if steps[i] then at = getTimestampMs() + steps[i][1]; return end
-    Events.OnTick.Remove(tick)
+    Events.OnTickEvenPaused.Remove(tick)
     ZeD.Safe.fault = f0
     say("VERDICT " .. (fails == 0 and "PASS" or "FAIL"))
     say("DONE")
 end
-Events.OnTick.Add(tick)
+pcall(function() if isGamePaused() then UIManager.getSpeedControls():SetCurrentGameSpeed(1) end end)
+Events.OnTickEvenPaused.Add(tick)   -- (a mod of collection 10 pauses the game: OnTick alone stood still)
