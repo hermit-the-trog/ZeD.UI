@@ -888,7 +888,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3820195046,coldFog Shaders,3434,needs nothing,A shader look for Viewpoint's 3D view; no window of the game's is touched.,,read
 3830225957,Better Sound: Voice Range & Spatial Audio for Viewpoint [B42],3416,needs nothing,Voice range and spatial sound; its settings window works.,,read
 3848995453,3D Log Wall (McCoy Estate),3415,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read
-3842576676,Advanced Lumberjack / Chainsaws / Cut Down Trees with Handsaws,3382,works,Its bonus lists are on a Skills tab with its name and its volume sliders in ZeD's Options.,ZeD_ModPages.lua; ZeD_MainMenuOptionGroups.lua,read
+3842576676,Advanced Lumberjack / Chainsaws / Cut Down Trees with Handsaws,3382,works,Its two skills' cards show what this level gives and what the next will. Its volume sliders are in ZeD's Options.,ModSupport/AdvancedLumberjack.lua; ZeD_MainMenuOptionGroups.lua,sim
 3846314455,Gunfighter 2.0: A Project Viewpoint ADS System,3378,works,What it adds plays in Viewpoint's 3D view; its options (in ZeD's Options) and its own windows work as they are.,,read
 3832098001,"(Discontinued, check MCO COMBAT OVERHAUL)",3351,needs nothing,Discontinued.,,read
 3815612755,Quick Loot PZ - PZ3D & Viewpoint,3348,works,Its quick loot window is its own.,,read
@@ -932,7 +932,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3779907776,Cats Mod [B42 Stable] SP only,2645,works,The cat's menus work; its rows are not tinted cyan.,"ContextMenu, GameMap",read
 3815539888,Quick adds - QOL for  Viewpoint,2637,cannot tell,"A server's small tweaks built on Viewpoint - Interface: its hotbar slot menu, can tooltip and base build step were not checked with ZeD.",,read
 3824314063,Wheel Drive (Viewpoint Compatible),2614,cannot tell,"The wheel, pedals and shifter work; its optional 80s dash is drawn on the game's dashboard, which ZeD replaces, and whether it or ZeD's dash shows was not established.",,read
-3843627113,GSA : M2 Flamethrower,2566,works,Its lung damage shows on a Health tab with its name.,ZeD_ModPages.lua,read
+3843627113,GSA : M2 Flamethrower,2566,works,Its lung irritation shows on the Health tab's upper torso with the time left.,ModSupport/GSA_M2FlamethrowerNew.lua,sim
 3821892101,Viewpoint Tension,2543,needs nothing,A screen effect.,,read
 3822837481,Options Search,2519,needs nothing,ZeD's Options has its own Find box.,ZeD_MainMenuOptions.lua,read
 3830920925,Far Snow Ground (Viewpoint add-on),2515,needs nothing,What it adds is drawn in Viewpoint's 3D view; no window of the game's is touched.,,read

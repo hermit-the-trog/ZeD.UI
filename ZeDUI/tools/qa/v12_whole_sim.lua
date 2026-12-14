@@ -10,6 +10,8 @@
 --   COMMA   the equipment panels' key: ZeD's Equipment tab while docked, the mod's when popped out and in safe mode
 --   AEGIS   Aegis Admin Panel's buttons start clear of the Character window; a dragged or saved place stays
 --   SHORT   The Shortcut's bar starts above the belt; a dragged place stays
+--   LUNGS   GSA : M2 Flamethrower's lung irritation is a line of the upper torso on the Health tab
+--   LUMBER  Advanced Lumberjack's bonuses, this level's and the next one's, on the skill's card
 --   HIDE    Modern Status's Hide vanilla moodles hides ZeD's too
 --   ASK     ZeD's Mods screen turns a mod off without Mod Manager's own question
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/v12_whole_sim.lua
@@ -115,8 +117,9 @@ do
     end
 end
 
-local function support(file, mods, req)
+local function support(file, mods, req, ready)      -- ready(): puts in what the file uses, after the reset
     events(); zed(); MODS = mods
+    if ready then ready() end
     require = function(n) return req and req[n] or true end
     ZeD_CharacterWindow = { opened = {}, openTab = function(pn, t, tog) local o = ZeD_CharacterWindow.opened; o[#o + 1] = t .. tostring(tog) end }
     assert(loadstring(read(Z .. "ModSupport/" .. file)))()
@@ -228,6 +231,59 @@ if has("ModSupport/TheShortcut.lua") then
     SAFE.belt = true; Shortcut.panel = bar(1764, 1980); Events.OnTick.fire()
     check("SHORT safe mode: the mod's place", Shortcut.panel.y == 1980); SAFE.belt = nil
     ZeD.Belt, ZeD.T, Shortcut = belt, T0, nil
+end
+
+-- LUNGS ----------------------------------------------------------------------
+if has("ModSupport/GSA_M2FlamethrowerNew.lua") then
+    local W0 = getText
+    getText = function(k) return k end
+    support("GSA_M2FlamethrowerNew.lua", { "GSA_M2FlamethrowerNew" }, nil, function()
+        ZeD.HealthTab = { ex = {}, addExtras = function(id, d) ZeD.HealthTab.ex[id] = d end }
+    end)
+    BodyPartType = { Torso_Upper = 6, Hand_L = 0 }
+    local now, d, god = 100, {}, false
+    local char = { isDead = function() return false end, isGodMod = function() return god end, isInvincible = function() return false end, getModData = function() return d end }
+    local function lines(t) return ZeD.HealthTab.ex.GSA_M2FlamethrowerNew.partLines(char, { getType = function() return t end }) end
+    check("LUNGS the mod did not load: nothing", lines(6) == nil)
+    GSA_M2Chemistry = { hours = function() return now end }
+    check("LUNGS well: nothing", lines(6) == nil)
+    d = { GSA_M2ChemicalCoughUntil = 102.0625, GSA_M2ChemicalSeverity = 2 }
+    local l = lines(6)
+    check("LUNGS its words and the time left", l and #l == 1 and l[1].text == "IGUI_GSA_Chem_Lungs2 (2h 04min)" and l[1].severity == "warning", l and l[1].text)
+    check("LUNGS only on the chest", lines(0) == nil)
+    d.GSA_M2ChemicalSeverity = 9; l = lines(6)
+    check("LUNGS the worst", l[1].text:find("Lungs3", 1, true) and l[1].severity == "danger" and l[1].color.g == 0.08)
+    god = true; check("LUNGS god mode: nothing, as the mod", lines(6) == nil)
+    now, god = 103, false; check("LUNGS over: nothing", lines(6) == nil)
+    GSA_M2Chemistry, BodyPartType, getText = nil, nil, W0
+end
+
+-- LUMBER ---------------------------------------------------------------------
+if has("ModSupport/AdvancedLumberjack.lua") then
+    local W0 = getText
+    getText = function(k, n)
+        if k == "IGUI_AL_BonusLevel" then return "Level " .. tostring(n) end
+        return k .. " a <LINE> b"
+    end
+    support("AdvancedLumberjack.lua", { "AdvancedLumberjack" }, nil, function()
+        ZeD.SkillsTab = { ex = {}, addExtras = function(id, d) ZeD.SkillsTab.ex[id] = d end }
+        ZeD.SkillTipLines = {}
+        local src = cut(read(Z .. "ZeD_SkillTipLines.lua"), "function L.split(message)", "-- the game's own lines for this skill")
+        assert(loadstring("local L = ...\n" .. src))(ZeD.SkillTipLines)
+    end)
+    Perks = { Lumberjack = "Lumberjack", Chainsaw = "Chainsaw" }
+    local function words(t, level)
+        local o = {}
+        for _, x in ipairs(ZeD.SkillsTab.ex.AdvancedLumberjack.cardLines({}, { getType = function() return t end }, { level = level }) or {}) do o[#o + 1] = x.text end
+        return table.concat(o, "|")
+    end
+    check("LUMBER another skill: nothing", words("Axe", 3) == "")
+    check("LUMBER this level and the next", words("Lumberjack", 3) == "Level 3|IGUI_AL_BonusLevel3 a|b|Level 4|IGUI_AL_BonusLevel4 a|b", words("Lumberjack", 3))
+    check("LUMBER none yet: the first", words("Lumberjack", 0) == "Level 1|IGUI_AL_BonusLevel1 a|b")
+    check("LUMBER all ten: the last", words("Chainsaw", 10) == "Level 10|IGUI_AL_ChainBonusLevel10 a|b")
+    ALChainsawExtensions = { chainsawLevelTextPrefix = "Other" }
+    check("LUMBER the chainsaw's words from its extension", words("Chainsaw", 10) == "Level 10|Other10 a|b")
+    ALChainsawExtensions, Perks, getText = nil, nil, W0
 end
 
 -- HIDE -----------------------------------------------------------------------
