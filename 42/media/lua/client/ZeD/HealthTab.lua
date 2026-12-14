@@ -195,11 +195,20 @@ local function condTags(panel, conds, x, y, maxW, hang)
         local col = sevColor(c.severity)
         local bw = slot + ZeD.TM:MeasureStringX(T.fontF1, ZeD.textCase(c.label))
         if bx > 0 and bx + bw > room then bx = 0; by = by + th + T.px(2) end
-        if panel then
-            if col then ZeD.Molecules.drawTag(panel, left + bx, y + by, c.label, col, opts)
-            else ZeD.Molecules.drawTag(panel, left + bx + slot, y + by, c.label, nil, opts) end
+        local rest, label = nil, c.label
+        if bw > room then      -- (a mod's long line: on as many rows as it takes, the square on the first)
+            rest = ZeD.Atoms.wrapText(ZeD.textCase(label), T.fontF1, room - slot)
+            label = rest[1] or label
         end
-        bx = bx + bw + gap
+        if panel then
+            if col then ZeD.Molecules.drawTag(panel, left + bx, y + by, label, col, opts)
+            else ZeD.Molecules.drawTag(panel, left + bx + slot, y + by, label, nil, opts) end
+        end
+        for k = 2, rest and #rest or 0 do
+            by = by + th
+            if panel then ZeD.Molecules.drawTag(panel, left + slot, y + by, rest[k], nil, opts) end
+        end
+        bx = bx + (rest and room or bw) + gap     -- (nothing beside one that took rows of its own)
     end
     if #conds == 0 then return 0 end
     return by + th
