@@ -47,7 +47,7 @@ def swap(text, pattern, new):
 
 # (the saved page already says Yes and 1.0.17 after the Dec 3 2026 send; any later version is named here)
 page = R.fill(R.read(R.ITEMS["zed"]["page"]), ZED_ID, None)
-page = swap(page, r"Build 42\.23 RC: \[b\](?:Yes|No)\[/b\]", "Build 42.23 RC: [b]Yes[/b]")
+# (Dec 14 2026: the page reads "Build 42.23: Yes", the game's Stable; the RC row and its swap are gone)
 page = swap(page, r"Version: \[b\][0-9.]+\[/b\]", "Version: [b]%s[/b]" % version)
 left = R.placeholders(page)
 if left:
