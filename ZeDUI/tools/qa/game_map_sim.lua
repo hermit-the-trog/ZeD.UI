@@ -130,7 +130,7 @@ local function fresh(active, before)
     ISWorldMapKey, WorldMapOptions = { render = ISWorldMapSymbols.prerender }, {}
     -- ZeD around the piece
     ZeD = { tr = function(k) return k end, T = { px = function(v) return v end }, Safe = { on = function() return false end },
-            windowsFor = function(pn) return pn == 0 end, MapsTab = {},
+            windowsFor = function(pn) return pn == 0 end, MapsTab = { isAllowed = function() return ISWorldMap.IsAllowed() == true end },
             Compat = { atLeast = function(_, minor) return VERSION >= minor end } }
     local win = { playerNum = 0, _activeTab = "maps" }
     ZeD.MapsTab.openPopout = function(w) OPENED = OPENED + 1; w._mapPopout = {} end
