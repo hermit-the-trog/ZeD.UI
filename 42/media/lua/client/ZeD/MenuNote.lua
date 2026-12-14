@@ -25,6 +25,7 @@ ZeD = ZeD or {}
 -- (1.1, Hermit, Dec 10 2026, choice 1: the mods 1.1 supports, newest first, then the Nearby loot key)
 -- (1.1.1, Dec 11 2026, a bug fix update: its line on top, the last one off, as the rule above; 1.1.2, Dec 11, more
 -- bug fixes: BUG FIXES is on top already, so the note stands)
-ZeD.MenuNote = { "BUG FIXES", "ARMOR", "NUTRITION", "LIMBER UP", "HIGHLIGHTS" }
+-- (1.1.4, Dec 14 2026: more bug fixes, and One Eyed Trait, the newest mod supported; HIGHLIGHTS drops off)
+ZeD.MenuNote = { "BUG FIXES", "ONE EYED", "ARMOR", "NUTRITION", "LIMBER UP" }
 
 return ZeD.MenuNote

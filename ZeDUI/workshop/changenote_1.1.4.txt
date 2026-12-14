@@ -1,0 +1,9 @@
+1.1.4: Bug fixes for character creation, interface mods, fishing, the tire card and animals.
+
+- Character creation: One Eyed Trait's eye is picked on Occupation and traits. Taking One-Eyed and pressing Next left no menu on the screen; now Next waits for the pick and says why. The same goes for any mod that refuses Next or Play: ZeD-GUI's menu stays up.
+- Character info: it stays ZeD-GUI's with Wounds Overhaul and NeatUI Framework both on.
+- Interface mods: safe mode brings back a hotbar another mod changed, and the world's right-click menu stays ZeD-GUI's when Neat Building loads first.
+- Mods screen: turning a mod off asks one question, not two, with Mod Manager on.
+- Fishing tab: Add bait no longer flips to No rod in hand while the bait goes on.
+- Tire card: the chance of damage has its own line, where it ran into the success chance.
+- Animals tab: a mod's animal, such as a dog, shows its own picture, where it showed a sheep.
