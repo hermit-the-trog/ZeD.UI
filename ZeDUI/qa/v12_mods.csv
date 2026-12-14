@@ -351,7 +351,7 @@ workshop_id,title,subscribers,verdict,what_a_player_sees,piece,sureness
 3765795716,Practice Crafting Skills,86276,works,The recipes it hides stay hidden in the Craft tab.,ZeD_CraftExtras,sim
 3460812542,Washing Menus Improved [B42],86138,works,Its washing rows are on ZeD's right-click menu.,,read
 3523472206,No more wiggly vehicle,85555,needs nothing,It steadies driving; nothing on screen.,,read
-3766508989,Aegis - Admin Panel,85097,left,"Its window and its tools work; its switch for crafting anything free does nothing in ZeD's Craft tab, because ZeD supports no cheats (crafting with no materials skips the game's costs).",none (a cheat),read
+3766508989,Aegis - Admin Panel,85097,left,"Its window and its tools work, and its two-button dock starts at the right edge below ZeD's windows until it is dragged; its switch for crafting anything free does nothing in ZeD's Craft tab, because ZeD supports no cheats (crafting with no materials skips the game's costs).",ModSupport/AP.lua; the switch: none (a cheat),sim
 3582891045,Unseasonal Weather,84717,works,The weather channel's name shows on ZeD's radios.,ZeD_RadioExtras.lua,sim
 3776949545,[SVRP] ClassicBows,83214,fixed,Bow lines are on the item card; in the game's own tooltip (Alt) they now fit the box.,ItemTipRows.lua; Overrides/Tooltip.lua,sim
 3495594275,Lantern Fix,82047,works,Its lantern rows are on ZeD's right-click menu.,,read
