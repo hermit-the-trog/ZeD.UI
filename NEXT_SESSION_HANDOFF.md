@@ -5,11 +5,13 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 ## Where things stand
 
 - **Build 42.23 is the game's Stable since Dec 14, 06:41 PST**, with no 42.22 branch to go back to. This PC is still on
-  RC4, an older build than the released one. First job: check stable 1.1.3 on the released build (QA, on Hermit's go),
+  RC4, an older build than the released one. First job: check stable 1.1.4 on the released build (QA, on Hermit's go),
   then the pages' 42.23 rows.
-- **Four fixes wait on main for the next 1.1.x** (punches 316 to 319, QA passed them Dec 14). Not sent; `42/mod.info`
-  reads 1.2, so set the number when the 1.1.x is cut.
-- **Stable is 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
+- **Stable is 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
+  `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320 (One Eyed Trait, Wounds Overhaul with
+  NeatUI Framework, interface mods, the Fishing tab, the tire card and mods' animals). Tested on RC4. Nothing else
+  waits on main.
+- **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
   `ZeDUI/workshop/changenote_1.1.3.txt`): punch 315 (new server settings kept when Choose Mods adds a mod) and the
   mod list's description matching the page.
 - **Stable 1.1.2** (Dec 11 18:21, on Hermit's "whenever the computer's available"; tag `v1.1.2` on 54be21422, note
@@ -38,10 +40,10 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **Shipped since 1.0:** 1.0.11 to 1.0.16 on Unstable, then stable 1.0.17 (Dec 3) with all of it; 1.0.18 and 1.0.19
   on Unstable (Lifestyle: Hobbies in ZeD's windows, the HUD fade, the DJ booth); 1.0.20 and 1.0.21 on both (Dec 5);
   1.0.22 on Unstable (Loot Tracker); stable 1.0.23 and Unstable 1.0.24 on Dec 7 (below); stable 1.0.23.1 on Dec 8;
-  stable 1.0.25 and 1.0.25.1 on Dec 9; stable 1.1 on Dec 10, 1.1.1, 1.1.2 and 1.1.3 on Dec 11 (above). ZeD supports This Is Your Life, KillCount,
+  stable 1.0.25 and 1.0.25.1 on Dec 9; stable 1.1 on Dec 10, 1.1.1, 1.1.2 and 1.1.3 on Dec 11, 1.1.4 on Dec 14 (above). ZeD supports This Is Your Life, KillCount,
   WorldMap Name Symbols, Roadworthy, Lifestyle: Hobbies, Loot Tracker, Atmospheric Looting, You Are Here, The Coroner:
   Autopsy, B42 Comfortable Drying Rack Handling, Limber Up, Nutrition Reborn, Armor Makes Sense, Highlight Dead
-  Animals, Highlight Interactibles and PZ Optimization. Each build is listed in STATE.md.
+  Animals, Highlight Interactibles, PZ Optimization and One Eyed Trait. Each build is listed in STATE.md.
 - **Add-ons:** ZeD-GUI: Loadouts (3848812318) is 1.0.1 since Dec 11 19:54 (the ZeD disk icon, the reviewed page), public;
   ZeD-GUI: Multi-Slot (3841153250) is still 1.0, public. ZeD-GUI:
   Quick Loot 0.2.2 (3852772195) went up Dec 7, public. ZeD-GUI: Casualties Undead (3853741437, needs Casualties
@@ -67,7 +69,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   there). Still to do before it goes up: those runs, the slowdown with the windows open on collection 7, the 62 new
   English lines in 27 languages, Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
   new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
-- Waiting on Hermit: the go for the next 1.1.x; the 1.2 words. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
+- Waiting on Hermit: the 1.2 words. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).

@@ -8,17 +8,17 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
 (through S122).
 
-**Version:** stable 1.1.3 (tag `v1.1.3` on b905ac026, Dec 11 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
+**Version:** stable 1.1.4 (tag `v1.1.4` on 4fe7cf873, Dec 14 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
 is ahead of Unstable: Unstable was not sent from 1.0.25 on, and it stays hidden. 1.0.0 was released
-Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.2` and `name=ZeD-GUI`, though fixes for a
-1.1.x are waiting on main first (below), so set the number when that is cut;
+Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.2` and `name=ZeD-GUI` on main, even
+at the v1.1.4 tag; the copy sent to Steam reads 1.1.4;
 the corkboard's heading reads the version from it. From Dec 8 the corkboard note is updated before every upload
-(Hermit; step 1 of both release lists in DEVELOPING.md). For 1.1 it reads ARMOR, NUTRITION, LIMBER UP, HIGHLIGHTS,
-NEARBY KEY (Hermit's choice 1, e42faf165).
+(Hermit; step 1 of both release lists in DEVELOPING.md). For 1.1.4 it reads BUG FIXES, ONE EYED, ARMOR,
+NUTRITION, LIMBER UP.
 **Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
 **Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 11):
-- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.1.3 (sent Dec 11 19:57; Build checked
-  it live: public, page as saved but for Version 1.1.3; Hermit's title kept; page checked again Dec 14), 209 subscribers on Dec 14.
+- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.1.4 (sent Dec 14 11:04; checked on
+  Steam after: public, the page reads Version 1.1.4, Hermit's title kept), 207 subscribers on Dec 14 after the send.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
   `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
@@ -58,7 +58,7 @@ NEARBY KEY (Hermit's choice 1, e42faf165).
 **Game: 42.23 is Stable since Dec 14 2026, 06:41 PST** (TIS, "Build 42.23 Released"). Players on the default branch now
 get it, and there is no 42.22 branch to go back to (TIS took the older ones down for security). The released build is
 Steam build 27379912; this PC is still on the Pre-Release, RC4 (27293603), and all of QA's 42.23 checks ran on the
-release candidates. Not yet done: a check of stable 1.1.3 on the released build. After it, the pages' "42.23 RC: Yes"
+release candidates. Not yet done: a check of stable 1.1.4 on the released build. After it, the pages' "42.23 RC: Yes"
 rows, and "[42.22 & 42.23]" in the stable title, are Hermit's to change. The history before the release:
 Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
@@ -76,19 +76,27 @@ calls already use mod_storage and nothing is refused; moving them is punch 314, 
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last code change on main:** Dec 13 2026, punch 319 (711610d24). 1.2's code is
+**Last code change on main:** Dec 14 2026, punch 320 (4fe7cf873). 1.2's code is
 on the branch `bridges-12` (worktree `Zomboid/wt/v12`, local only), not on main yet.
 
-## Waiting on main for the next 1.1.x
+## Stable 1.1.4, Dec 14
 
-Four punches since 1.1.3, all passed by QA by hand on Dec 14 (main 711610d24, 4K, RC4; 3a0b7b407). Not sent, no change note yet;
-the send needs Hermit's go. Every fix ships in a 1.1.x before 1.2 (Hermit, Dec 11).
+Sent by Build to the stable item only at 11:04, on Hermit's own go. Tag `v1.1.4` on 4fe7cf873 (main d32eef741); change
+note `ZeDUI/workshop/changenote_1.1.4.txt`. Checked on Steam: public, updated 11:04, the page reads Version 1.1.4, and
+this PC's subscribed copy reads 1.1.4. Unstable unchanged, hidden at 1.0.24. Bug fixes, punches 316 to 320; QA passed
+316 to 319 by hand on Dec 14 (4K, RC4; 3a0b7b407):
 - 316: Add bait keeps the Fishing tab on Ready; the tire card's damage odds take their own line (392405318).
 - 317: One Eyed Trait (Workshop 3803330427): the eye is picked on Occupation and traits, and a refused Next or Play no
   longer leaves the player with no menu, for any mod (65591051b).
 - 318: Character info stays ZeD's with Wounds Overhaul and NeatUI Framework both on (a3af95e81).
 - 319: interface mods on with ZeD: safe mode gives back a wrapped hotbar, the world menu stays ZeD's with Neat Building
   loaded first, and turning a mod off asks one question (711610d24). Not tried by hand: turning mods off by folder or by heading.
+- 320: a mod's animal, such as a dog, shows its own picture on the Animals tab, where it showed a sheep (eaaa147c9,
+  4fe7cf873). Seen in the game with Companion Dogs on.
+
+The release test (4K, RC4): 16 of 17 scripts passed (`ZeDUI/qa/regression/2026-12-14_1.1.4_release_test_4k.md`). Build
+puts the failed one, rt_system, down to the script: it expects a control on every settings row, and the Nearby loot
+key's row has none. The test ran on RC4, not on the released 42.23.
 
 ## Stable 1.1.3, Dec 11
 
@@ -143,7 +151,7 @@ player's Workshop folders again, so they can upload from it; the game reads the 
 `ZeDUI/tools/qa/zedqa_ws_hotfix_run.ps1`); not at 1280x800 [check]. `verify` reads the page right: Version
 1.0.25.1, public. Unstable was not touched.
 **Versions:** numbers and dots only (Hermit, Dec 1). The Unstable builds sent as "1.0.1 Unstable 1" to "3" are 1.0.11
-to 1.0.13; from 1.0.14 each build is sent under its own number; after 1.0.25.1 came 1.1 (Dec 10), 1.1.1, 1.1.2 and 1.1.3 (all Dec 11). The next build is 1.2. The older sections below keep
+to 1.0.13; from 1.0.14 each build is sent under its own number; after 1.0.25.1 came 1.1 (Dec 10), 1.1.1, 1.1.2 and 1.1.3 (all Dec 11) and 1.1.4 (Dec 14). The next build is 1.2. The older sections below keep
 the names those builds were sent under.
 
 ## Stable 1.0.25, Dec 9
@@ -313,7 +321,7 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   Meshy's terms (read Dec 11, dated Dec 4 2026): on a paid plan the customer owns the output, private by default, with
   no credit needed (only the free plan is CC BY 4.0, credit Meshy); don't strip Meshy's AI identifiers from the files.
 - Split view (107) waits as a later add-on.
-- Stable is 1.1.3 with four fixes waiting on main (above); Unstable stays at 1.0.24, hidden.
+- Stable is 1.1.4 with nothing waiting on main; Unstable stays at 1.0.24, hidden.
 
 Dec 8 notes, kept for the record:
 - New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the
