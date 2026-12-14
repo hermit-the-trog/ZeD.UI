@@ -108,7 +108,7 @@ def stage(n, ids, game, prof=False):
         subprocess.run([os.path.join(os.environ["SystemRoot"], "System32", "tar.exe"), "-xf", tar, "-C", z], check=True)
     # first in the list: no stop at the Lua debugger on another mod's error (only in debug mode; it held collection 1 at the menu)
     put(os.path.join(mods, "WholeQuiet", "42", "mod.info"), "name=Whole run, quiet\r\nid=WholeQuiet\r\nversionMin=42.0\r\n")
-    put(os.path.join(mods, "WholeQuiet", "42", "media", "lua", "shared", "AAWholeQuiet.lua"), "UIManager.setShowLuaDebuggerOnError(false)\n")
+    put(os.path.join(mods, "WholeQuiet", "42", "media", "lua", "shared", "AAWholeQuiet.lua"), "local function off() UIManager.setShowLuaDebuggerOnError(false) end\noff()\nEvents.OnMainMenuEnter.Add(off)\n")   # (the game turns it on after OnGameBoot)
     os.makedirs(os.path.join(mods, "WholeQuiet", "common"), exist_ok=True)
     save = os.path.join(STAGE, "Saves", "Sandbox", "ZeD-QA")
     shutil.copytree(os.path.join(Z, "Saves", "Sandbox", "ZeD-QA"), save)
@@ -136,8 +136,9 @@ def stage(n, ids, game, prof=False):
         head = "ZEDQA_V12 = { set = \"c%s\", mods = { %s } } " % (n, ", ".join(json.dumps(i, ensure_ascii=False) for i in ids))
         put(os.path.join(q, "v12_smoke.lua"), head + s)
         man = "zedqa_prelude.lua | pre | timeout=240\nrt_kit.lua | rtk | timeout=60\n" + man + "%s\\v12_smoke.lua | v12 | timeout=1600\n" % q
+        man += "zedqa_pin_windows.lua | pnw | timeout=60\nperf_fnprof_now.lua | pfn | timeout=600\n"      # (where ZeD's share of the frame goes)
     if prof:
-        man = "zedqa_prelude.lua | pre | timeout=240\nzedqa_pin_windows.lua | pin | timeout=60\nperf_fnprof_now.lua | pfn | timeout=400\n"
+        man = "zedqa_prelude.lua | pre | timeout=240\nzedqa_pin_windows.lua | pnw | timeout=60\nperf_fnprof_now.lua | pfn | timeout=400\n"
     put(os.path.join(q, "whole.txt"), man)
     # QA's runner, with the time hundreds of mods need to load
     r = read(os.path.join(QA, "zedqa_run.ps1"))
