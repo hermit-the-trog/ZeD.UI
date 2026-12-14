@@ -197,6 +197,19 @@ do
             check("unmarked: the word keeps the square's room", t.x > x0 + indent, t.x)
         end
     end
+    -- a mod's line wider than the list: on rows of its own, nothing past the edge, the square on the first
+    do
+        local W0 = ZeD.Atoms.wrapText
+        ZeD.Atoms.wrapText = function(t) return { "Strong lung", "irritation" } end
+        LOG = {}
+        local long = { { label = "Cut", severity = "warning" }, { label = "Strong lung irritation that is wider than all of this list is", severity = "warning" }, { label = "Pain", severity = "warning" } }
+        local h1 = condTags(panel, long, x0 + indent, 300, maxW, tagHang())
+        local t, sq = all("text"), all("rect")
+        check("a long one: its pieces on two rows of their own", #t == 4 and t[2].s == "Strong lung" and t[3].s == "irritation" and t[2].y > t[1].y and t[3].y > t[2].y and t[4].y > t[3].y)
+        check("a long one: both rows under the name, one square", #sq == 3 and t[2].x == x0 + indent and t[3].x == t[2].x, #sq)
+        check("a long one: measured as drawn", h1 == condTags(nil, long, 0, 0, maxW, tagHang()))
+        ZeD.Atoms.wrapText = W0
+    end
     local body = cutFn(src, "local function condTags(") or ""
     check("condTags makes no table a frame", not body:find("{", 1, true))
     check("the Health list hangs its tags", src:find("listX + tagIndent, curY + row.tagsY, listW - tagIndent, tagHang())", 1, true) ~= nil)
