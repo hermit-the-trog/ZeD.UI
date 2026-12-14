@@ -131,14 +131,10 @@
   "62daimlerFerret",
   "59meteor",
   "49powerWagon",
+  "alicesWeaponSlingRadialMenu",
   "ZeD_UI"
  ],
  "off": [
-  {
-   "workshop_id": "3809306528",
-   "id": null,
-   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
-  },
   {
    "workshop_id": "2799742455",
    "id": null,
@@ -147,6 +143,11 @@
   {
    "workshop_id": "3619862853",
    "id": "ZombieBuddy",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3809306528",
+   "id": "Viewpoint",
    "why": "Java mod (needs ZombieBuddy, installed by hand)"
   }
  ],
@@ -281,6 +282,7 @@
   "62daimlerFerret",
   "59meteor",
   "49powerWagon",
+  "alicesWeaponSlingRadialMenu",
   "ZeD_UI"
  ],
  "replaced": {

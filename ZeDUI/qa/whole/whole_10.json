@@ -11,7 +11,7 @@
   "LightSwitchBacklight",
   "MoodleFramework",
   "MedicineMoodles",
-  "UsefulBarrelsMP",
+  "UsefulBarrels",
   "ProximityInventory",
   "TombBody",
   "RealismV",
@@ -324,6 +324,19 @@
   "ZombieDismembermentB42",
   "ZombiePenetration_B4215",
   "ZombieVisibilityFix",
+  "CombatTraits",
+  "SPNCCDetails",
+  "HBAmmoCraft",
+  "HBTacReload",
+  "TakeABathAndShowerNew",
+  "alicesWeaponSlingRadialMenu",
+  "FWOBenchPressTreadmill",
+  "ihm_picker",
+  "SomewhatTraits",
+  "SomewhatTraitsSkills",
+  "TrueCigarettesLighters",
+  "vac_playing_utils",
+  "VehicleSalvageOverhaulB42",
   "ZeD_UI"
  ],
  "off": [
@@ -366,6 +379,11 @@
    "workshop_id": "3619862853",
    "id": "ZombieBuddy",
    "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3414634809",
+   "id": "SPNCCFaces",
+   "why": "says it can't be on with SPNRetexture"
   }
  ],
  "interfaces": [
@@ -389,7 +407,7 @@
   "LightSwitchBacklight",
   "MoodleFramework",
   "MedicineMoodles",
-  "UsefulBarrelsMP",
+  "UsefulBarrels",
   "ProximityInventory",
   "TombBody",
   "RealismV",
@@ -689,6 +707,19 @@
   "ZombieDismembermentB42",
   "ZombiePenetration_B4215",
   "ZombieVisibilityFix",
+  "CombatTraits",
+  "SPNCCDetails",
+  "HBAmmoCraft",
+  "HBTacReload",
+  "TakeABathAndShowerNew",
+  "alicesWeaponSlingRadialMenu",
+  "FWOBenchPressTreadmill",
+  "ihm_picker",
+  "SomewhatTraits",
+  "SomewhatTraitsSkills",
+  "TrueCigarettesLighters",
+  "vac_playing_utils",
+  "VehicleSalvageOverhaulB42",
   "ZeD_UI"
  ],
  "replaced": {

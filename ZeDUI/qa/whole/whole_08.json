@@ -135,14 +135,14 @@
   "CoXKatanaStand",
   "TacticalUtilityPack",
   "Maska1SchHelmet",
+  "FrostUI",
+  "alicesWeaponSlingRadialMenu",
+  "FWOBenchPressTreadmill",
+  "SPNCCDetails",
+  "SPNCCFaces",
   "ZeD_UI"
  ],
  "off": [
-  {
-   "workshop_id": "3809306528",
-   "id": null,
-   "why": "not for 42.22 (its mod.info: versionMin 42.22, versionMax 42.22)"
-  },
   {
    "workshop_id": "3816830877",
    "id": null,
@@ -569,6 +569,11 @@
    "why": "not for 42.22 (its mod.info: versionMin 42.22.2, versionMax 42.22.2)"
   },
   {
+   "workshop_id": "3809306528",
+   "id": "Viewpoint",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
    "workshop_id": "3619862853",
    "id": "ZombieBuddy",
    "why": "Java mod (needs ZombieBuddy, installed by hand)"
@@ -726,7 +731,7 @@
   {
    "workshop_id": "3818189653",
    "id": "ViewpointVisibleLoot",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3816442251",
@@ -761,7 +766,7 @@
   {
    "workshop_id": "3818700431",
    "id": "ViewpointShelves3D",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3838585015",
@@ -771,7 +776,7 @@
   {
    "workshop_id": "3824199038",
    "id": "View3dfix",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3826075054",
@@ -816,12 +821,12 @@
   {
    "workshop_id": "3838495284",
    "id": "WoodlandTrees",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3826458381",
    "id": "VPSmooth3D_Trees",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3824433732",
@@ -861,7 +866,7 @@
   {
    "workshop_id": "3814486926",
    "id": "ViewpointFences3D",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3813723091",
@@ -871,12 +876,12 @@
   {
    "workshop_id": "3825760974",
    "id": "ViewpointRocks3D",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3828883205",
    "id": "WallVines3D",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3823979843",
@@ -886,7 +891,7 @@
   {
    "workshop_id": "3814178814",
    "id": "ViewpointTileFix",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3817294484",
@@ -921,7 +926,7 @@
   {
    "workshop_id": "3825682908",
    "id": "Railings3D",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3832316945",
@@ -931,7 +936,7 @@
   {
    "workshop_id": "3828755546",
    "id": "ViewpointWorkstations3D",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3814560827",
@@ -1021,7 +1026,7 @@
   {
    "workshop_id": "3820421584",
    "id": "ViewpointHorseSolid",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3825990309",
@@ -1086,12 +1091,12 @@
   {
    "workshop_id": "3812198995",
    "id": "ViewpointGraves",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3812518796",
    "id": "ViewpointPlace",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3817135911",
@@ -1241,7 +1246,7 @@
   {
    "workshop_id": "3842220650",
    "id": "SuporteFuzisViewpoint",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3818422092",
@@ -1331,7 +1336,7 @@
   {
    "workshop_id": "3815033432",
    "id": "SilentViewpoint",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3813908957",
@@ -1346,7 +1351,7 @@
   {
    "workshop_id": "3818548144",
    "id": "Redraw",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3816312077",
@@ -1391,7 +1396,7 @@
   {
    "workshop_id": "3842964788",
    "id": "CoXShadersViewpoint",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3823639135",
@@ -1431,7 +1436,7 @@
   {
    "workshop_id": "3827791363",
    "id": "HandsOnViewpointCamera",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3827882563",
@@ -1656,12 +1661,12 @@
   {
    "workshop_id": "3844771339",
    "id": "FittedSheetsViewpoint",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3845862269",
    "id": "FittedBarricadesViewpoint",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3846396703",
@@ -1681,7 +1686,7 @@
   {
    "workshop_id": "3845748808",
    "id": "CoXShaders2",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3838091936",
@@ -1706,7 +1711,7 @@
   {
    "workshop_id": "3847281630",
    "id": "VPUsefulPalletsSteel",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3826743329",
@@ -1726,7 +1731,7 @@
   {
    "workshop_id": "3848823441",
    "id": "HitDirection3D",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
   },
   {
    "workshop_id": "3848691055",
@@ -1766,7 +1771,17 @@
   {
    "workshop_id": "3849703124",
    "id": "FuelHose3D",
-   "why": "needs Viewpoint, which is not in the collection or on this PC"
+   "why": "needs Viewpoint: Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3827190227",
+   "id": "FrostEvolution",
+   "why": "needs WinterFX: Java mod (needs ZombieBuddy, installed by hand)"
+  },
+  {
+   "workshop_id": "3827190227",
+   "id": "FrostWeather",
+   "why": "needs WinterFX: Java mod (needs ZombieBuddy, installed by hand)"
   }
  ],
  "interfaces": [
@@ -1904,6 +1919,11 @@
   "CoXKatanaStand",
   "TacticalUtilityPack",
   "Maska1SchHelmet",
+  "FrostUI",
+  "alicesWeaponSlingRadialMenu",
+  "FWOBenchPressTreadmill",
+  "SPNCCDetails",
+  "SPNCCFaces",
   "ZeD_UI"
  ],
  "replaced": {

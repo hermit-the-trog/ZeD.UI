@@ -55,7 +55,6 @@
   "KI5campers",
   "RebalancedPropMoving",
   "ModernFirearmsSystemDamageSandbox",
-  "42_VSGirlBodyAdultsToys",
   "FantasyWorkshopVS42_4.0",
   "BetterLockpickingContinued",
   "BuildablePump",
@@ -78,6 +77,10 @@
   "B42Trans_CN",
   "CompanionDogs",
   "CD_StartWithDog",
+  "BackpackSystemB42",
+  "BladesmithSystemB42",
+  "ModernFirearmsSystem",
+  "VehicleSalvageOverhaulB42",
   "ZeD_UI"
  ],
  "off": [
@@ -125,6 +128,11 @@
    "workshop_id": "3237652872",
    "id": null,
    "why": "Build 41 files only"
+  },
+  {
+   "workshop_id": "3640496116",
+   "id": "VariableSkinBoobBounce",
+   "why": "Java mod (needs ZombieBuddy, installed by hand)"
   }
  ],
  "interfaces": [
@@ -184,7 +192,6 @@
   "KI5campers",
   "RebalancedPropMoving",
   "ModernFirearmsSystemDamageSandbox",
-  "42_VSGirlBodyAdultsToys",
   "FantasyWorkshopVS42_4.0",
   "BetterLockpickingContinued",
   "BuildablePump",
@@ -204,6 +211,10 @@
   "B42Trans_CN",
   "CompanionDogs",
   "CD_StartWithDog",
+  "BackpackSystemB42",
+  "BladesmithSystemB42",
+  "ModernFirearmsSystem",
+  "VehicleSalvageOverhaulB42",
   "ZeD_UI"
  ],
  "replaced": {

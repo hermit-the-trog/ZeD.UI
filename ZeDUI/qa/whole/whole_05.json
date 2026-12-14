@@ -75,7 +75,7 @@
   "Ladders",
   "BB_StairsAlert",
   "InjuryIndicator",
-  "UsefulBarrelsMP",
+  "UsefulBarrels",
   "BecomeBraveB42",
   "BecomeDesensitizedB42",
   "MoodleFramework",
@@ -360,6 +360,12 @@
   "04dodgeRam",
   "70buickGS455",
   "70oldsCutlass",
+  "SpnOpenCloth",
+  "SPNCCDetails",
+  "SPNCCFaces",
+  "VehicleSalvageOverhaulB42",
+  "TikitownPower",
+  "TikitownScrapWorks",
   "ZeD_UI"
  ],
  "off": [
@@ -504,7 +510,7 @@
   "Ladders",
   "BB_StairsAlert",
   "InjuryIndicator",
-  "UsefulBarrelsMP",
+  "UsefulBarrels",
   "BecomeBraveB42",
   "BecomeDesensitizedB42",
   "MoodleFramework",
@@ -789,6 +795,12 @@
   "04dodgeRam",
   "70buickGS455",
   "70oldsCutlass",
+  "SpnOpenCloth",
+  "SPNCCDetails",
+  "SPNCCFaces",
+  "VehicleSalvageOverhaulB42",
+  "TikitownPower",
+  "TikitownScrapWorks",
   "ZeD_UI"
  ],
  "replaced": {

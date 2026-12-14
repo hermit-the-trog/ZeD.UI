@@ -37,6 +37,21 @@ REPLACED = dict(FULL, **WINDOW)
 ADDONS = {"Neat_Building_AddonXP": "Neat_Building"}
 # a shared library no player has a use for by itself
 LIBRARIES = {"NeatUI_Framework"}
+# An item can hold several mods, and the pick above takes one. These are the others a player who turns all of it on has on
+# too: the part that does the work where the pick is only its core, and each part with windows or menus of its own. Left
+# out: another version of the same mod, and a part that only changes a model or a number (Dec 14 2026).
+PARTS = {"2757712197": ["VehicleSalvageOverhaulB42"], "2812326159": ["SpnOpenCloth"], "2940354599": ["FWOBenchPressTreadmill"],
+         "3037854728": ["TikitownPower", "TikitownScrapWorks"], "3414634809": ["SPNCCDetails", "SPNCCFaces"],
+         "3427091746": ["CombatTraits"], "3498347699": ["SomewhatTraits", "SomewhatTraitsSkills"],
+         "3557515648": ["vac_playing_utils"], "3589548354": ["ihm_picker"], "3592172476": ["TakeABathAndShowerNew"],
+         "3610677934": ["HBAmmoCraft", "HBTacReload"], "3615135168": ["ResearchLabInternProfession"],
+         "3620552991": ["storylines"], "3633421539": ["ModernFirearmsSystem", "BladesmithSystemB42", "BackpackSystemB42"],
+         "3728275018": ["ZombiesHaveMoneyB42"], "3752069346": ["Sunset Lake Town B42 version (story addon)"],
+         "3775549570": ["alicesWeaponSlingRadialMenu"], "3776262249": ["PingItemsFriendsDefaultWheel"],
+         "3800233932": ["SMP_SnakeUtilsPack", "SMP_AmmoMaker", "SMP_AquaFarmResources", "SMP_AquaFarm", "SMP_LeGourmetUltimate",
+                        "SMP_ROxygenTank", "SMP_RPropaneTank", "SMP_SnakeMechanicalOverhaul", "SMP_TableSaw", "SMP_SkillsMag",
+                        "SMP_ClimbableLadders", "SMP_BatesMetalicos", "SMP_SnakeClothingMod", "SMP_LootZetaEnhancedEdition"],
+         "3814371646": ["TrueCigarettesLighters"], "3827190227": ["FrostUI", "FrostWeather", "FrostEvolution"]}
 INTERFACES = set(REPLACED) | {"ModernStatus", "ModManager"}
 
 
@@ -63,7 +78,7 @@ def without_replaced(r, by_id):
 
 
 def whole(coll, by_id):
-    off, picked = [], []
+    off, picked, parts = [], [], []
     for w in map(str, coll["members"]):
         mods = sweep.item_mods(w)
         if not mods:
@@ -74,6 +89,10 @@ def whole(coll, by_id):
             off.append({"workshop_id": w, "id": None, "why": "; ".join(sorted({x.get("why") or "no id" for x in mods}))})
         else:
             picked.append((w, m))
+            for x in mods:
+                if x.get("id") in PARTS.get(w, ()) and x.get("b42") and x["id"] != m["id"]:
+                    parts.append((w, x))
+    picked += parts      # (last: where a part and another item of the collection can't both be on, the item is)
     here = {m["id"]: (w, m) for w, m in picked}
     on, state = [], {}
 

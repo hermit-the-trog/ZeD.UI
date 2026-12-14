@@ -57,7 +57,7 @@
   "BetterBeltsB42",
   "FixedLightOnBeltAF",
   "TableSaw",
-  "UsefulBarrelsMP",
+  "UsefulBarrels",
   "LGExtendedElectricity",
   "LGExtendedPlumbing",
   "PSR",
@@ -271,6 +271,11 @@
   "04dodgeRam",
   "70buickGS455",
   "70oldsCutlass",
+  "alicesWeaponSlingRadialMenu",
+  "VehicleSalvageOverhaulB42",
+  "TikitownPower",
+  "TikitownScrapWorks",
+  "Sunset Lake Town B42 version (story addon)",
   "ZeD_UI"
  ],
  "off": [
@@ -338,7 +343,7 @@
   "BetterBeltsB42",
   "FixedLightOnBeltAF",
   "TableSaw",
-  "UsefulBarrelsMP",
+  "UsefulBarrels",
   "LGExtendedElectricity",
   "LGExtendedPlumbing",
   "PSR",
@@ -552,6 +557,11 @@
   "04dodgeRam",
   "70buickGS455",
   "70oldsCutlass",
+  "alicesWeaponSlingRadialMenu",
+  "VehicleSalvageOverhaulB42",
+  "TikitownPower",
+  "TikitownScrapWorks",
+  "Sunset Lake Town B42 version (story addon)",
   "ZeD_UI"
  ],
  "replaced": {
