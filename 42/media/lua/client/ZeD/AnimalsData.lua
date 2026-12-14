@@ -707,7 +707,11 @@ function AD.resolvePortrait(animal)
 
     -- a mod's animal (a dog, a cat): the picture its breed has for it in the inventory, as the game's animal menu shows
     local ok, own = pcall(function() return animal:getInventoryIconTextureName() end)
-    if ok and own and own ~= "" and getTexture(own) then return own end
+    if ok and own and own ~= "" then
+        if getTexture(own) then return own end
+        own = "media/textures/" .. own .. ".png"   -- (a mod's loose picture: the game finds it by its whole path only)
+        if getTexture(own) then return own end
+    end
     return PORTRAITS._default
 end
 
