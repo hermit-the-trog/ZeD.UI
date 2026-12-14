@@ -30,7 +30,7 @@ local function game(self, y, item)
     RUNS = RUNS + 1
     local bp = item.item.bodyPart
     if item.itemindex == self.selected then self:drawRect(0, y, self:getWidth(), item.height) end
-    self:drawText(BodyPartType.getDisplayName(bp:getType()), 0, y, 1, 1, 1, 1, UIFont.Small)
+    self:drawText(BodyPartType.getDisplayName(bp:getType()) .. (ISHealthPanel.cheat and "(health=100)" or ""), 0, y, 1, 1, 1, 1, UIFont.Small)
     if self.parent.actions[1] then self:drawProgressBar() end
     if bp.t.cut then self:drawText("- " .. getText("IGUI_health_Cut") .. " (" .. getText("IGUI_health_Severe") .. ")", 15, y, 0.89, 0.28, 0.28, 1) end
     if bp.t.splint then
@@ -76,6 +76,9 @@ ok(r and r[1].color.r == 0.89 and r[2].color.g == 0.89 and r[1].color.a == 1, "t
 ok(text(ask({ who = true })) == "jonjonthe class/warning", "the patient is the character; the panel knows the game's class")
 ok(#(ask({ many = true }) or {}) == 8, "at most eight")
 ok(DRAWN == 0, "nothing was drawn")
+ISHealthPanel.cheat = true
+ok(ask({ cut = true }) == nil, "debug mode: the part's name with its health after it is not a line")
+ISHealthPanel.cheat = false
 SAFE = true
 ok(ask({ splint = true }) == nil, "safe mode: none")
 SAFE = false

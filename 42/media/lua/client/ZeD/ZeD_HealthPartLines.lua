@@ -68,7 +68,8 @@ end
 -- the stand-in list: the game's class for what it knows, with a pen that writes the words down and draws nothing
 local out, partName = nil, nil
 local function write(_, text, _, _, r, g, b)
-    if type(text) ~= "string" or text == partName or text:sub(1, 5) == "     " then return end   -- (those five: the cheat's numbers)
+    -- (the part's own name, with its health after it in debug mode; a line with five spaces: the cheat's numbers)
+    if type(text) ~= "string" or (partName and text:sub(1, #partName) == partName) or text:sub(1, 5) == "     " then return end
     local s = text:gsub("^%s*%-%s+", ""):gsub("%s+$", "")
     if s == "" or gamesOwn(s) or #out >= MAX_LINES then return end
     r, g, b = tonumber(r) or 1, tonumber(g) or 1, tonumber(b) or 1
