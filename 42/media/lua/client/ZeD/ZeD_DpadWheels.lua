@@ -1255,7 +1255,7 @@ end
 -- (No mini-map in ZeD's wheels: the World window's map is the map. The Map slice keeps its place on the World
 -- wheel and opens the map at once: its inner ring held only World map and Back (KISS #36).)
 function Wd.mapOff()
-    local noMap = not (ISWorldMap and ISWorldMap.IsAllowed and ISWorldMap.IsAllowed())
+    local noMap = not ZeD.MapsTab.isAllowed()
     return noMap and tr("UI_ZeD_Wheel_NoWorldMap") or nil
 end
 

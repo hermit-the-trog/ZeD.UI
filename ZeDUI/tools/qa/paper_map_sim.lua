@@ -220,7 +220,7 @@ LOADED["ZeD/SafeMode"] = true
 
 -- ZeD's map window (MapsTab.lua's openPopout / closePopout, as far as the piece leans on them)
 local POPOUT_FAIL = false
-ZeD.MapsTab = {}
+ZeD.MapsTab = { isAllowed = function() return ISWorldMap.IsAllowed() == true end }
 function ZeD.MapsTab.openPopout(win, paperItem)
     if POPOUT_FAIL then error("no window") end
     if win._mapPopout then return end

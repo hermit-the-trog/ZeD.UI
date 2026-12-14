@@ -118,7 +118,7 @@ end
 function ISWorldMap.ShowWorldMap(playerNum, centerX, centerY, zoom)
     if ZeD.Safe.on() then return _origShow(playerNum, centerX, centerY, zoom) end   -- safe mode: vanilla's map
     if _vanillaAsked(playerNum) then return _origShow(playerNum, centerX, centerY, zoom) end
-    if not ISWorldMap.IsAllowed() then return end   -- no world map on this server / sandbox, or the Tutorial (vanilla's first check)
+    if not ZeD.MapsTab.isAllowed() then return end   -- no world map on this server / sandbox, or the Tutorial (vanilla's first check)
     if _zedOpenUnfolded(playerNum) then _centerWhenReady(playerNum, centerX, centerY, zoom); return end
     return _origShow(playerNum, centerX, centerY, zoom)
 end
@@ -183,7 +183,7 @@ if _origCheckKey then
         if ZeD.Safe.on() or not ZeD.windowsFor(0) or not _zedMapUnfolded(0) then return false end
         -- the game's own checks, the pause aside
         if not getCore():isKey(KeybindId.MAP, key) then return false end
-        if not ISWorldMap.IsAllowed() or getCore():isTutorial() then return false end
+        if not ZeD.MapsTab.isAllowed() or getCore():isTutorial() then return false end
         if MainScreen.instance and not MainScreen.instance.inGame then return false end
         local playerObj = getSpecificPlayer(0)
         return playerObj ~= nil and not playerObj:isDead()

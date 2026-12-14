@@ -114,7 +114,7 @@ ZeD_WorldWindow = {
     isOpen = function() return true end,
     open = function() end,
 }
-ZeD.MapsTab = {
+ZeD.MapsTab = { isAllowed = function() return ISWorldMap.IsAllowed() == true end,
     openPopout = function(w) w._mapPopout = {}; log("zed:unfold") end,
     closePopout = function(w) w._mapPopout = nil; w._mapPaperItem = nil; log("zed:fold") end,
 }

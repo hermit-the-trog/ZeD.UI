@@ -135,7 +135,7 @@ local function watch()
 end
 
 function G.open(win)
-    if not win or G._back or G.up() or ZeD.Safe.on() or not ISWorldMap.IsAllowed() then return end
+    if not win or G._back or G.up() or ZeD.Safe.on() or not ZeD.MapsTab.isAllowed() then return end
     local pn = win.playerNum or 0
     local pl = getSpecificPlayer(pn)
     if not pl or pl:isDead() then return end

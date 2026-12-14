@@ -75,10 +75,31 @@ end
 -- VANILLA'S MAP RULES — whether there is a map, and whether it can be read
 -- ============================================================================
 
+-- The game's two questions, asked through whatever a mod put round them. A mod's version that fails is left alone for
+-- half a minute and the game's own rule, below, stands in (punch list 322: Somewhat Traits Core's threw on every
+-- frame of the Maps tab, and ZeD stepped aside for the whole session). Each failure is an error in the log, so it is
+-- not asked again on every frame.
+local ASK_AGAIN_MS = 30000
+local _failed = {}
+local function askGame(name)
+    local f = ISWorldMap and ISWorldMap[name]
+    if not f then return false end
+    local e = _failed[name]
+    if e and e.f == f and getTimestampMs() - e.at < ASK_AGAIN_MS then return false end
+    local ok, v = pcall(f)
+    if ok then _failed[name] = nil; return true, v == true end
+    if not (e and e.f == f) then
+        print("[ZeD] Maps: a mod's ISWorldMap." .. name .. " failed, the game's own rule stands in: " .. tostring(v))
+    end
+    _failed[name] = { f = f, at = getTimestampMs() }
+    return false
+end
+
 -- The server / sandbox "Allow World Map" setting, and no map in the Tutorial
--- (ISWorldMap.IsAllowed).
+-- (ISWorldMap.IsAllowed). Every place in ZeD asks it here.
 function ZeD.MapsTab.isAllowed()
-    if ISWorldMap and ISWorldMap.IsAllowed then return ISWorldMap.IsAllowed() == true end
+    local ok, yes = askGame("IsAllowed")
+    if ok then return yes end
     if tostring(getCore():getGameMode()) == "Tutorial" then return false end
     return SandboxVars.Map ~= nil and SandboxVars.Map.AllowWorldMap == true
 end
@@ -88,9 +109,8 @@ end
 -- in a vehicle with a live battery, a torch on, or any charge left.
 function ZeD.MapsTab.tooDark(playerObj)
     if not playerObj then return false end
-    local needs
-    if ISWorldMap and ISWorldMap.NeedsLight then needs = ISWorldMap.NeedsLight()
-    else needs = SandboxVars.Map ~= nil and SandboxVars.Map.MapNeedsLight == true end
+    local ok, needs = askGame("NeedsLight")
+    if not ok then needs = SandboxVars.Map ~= nil and SandboxVars.Map.MapNeedsLight == true end
     if not needs then return false end
     if isAdmin() or getCore():getDebug() then return false end
     if not playerObj:tooDarkToRead() then return false end
