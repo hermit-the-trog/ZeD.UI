@@ -1,9 +1,14 @@
-# Next session handoff (rewritten Nov 30 2026, the day 1.0 went out; brought up to date Dec 11 2026)
+# Next session handoff (rewritten Nov 30 2026, the day 1.0 went out; brought up to date Dec 14 2026)
 
 Read this first, then STATE.md for what is true now. Earlier versions of this file are in git history.
 
 ## Where things stand
 
+- **Build 42.23 is the game's Stable since Dec 14, 06:41 PST**, with no 42.22 branch to go back to. This PC is still on
+  RC4, an older build than the released one. First job: check stable 1.1.3 on the released build (QA, on Hermit's go),
+  then the pages' 42.23 rows.
+- **Four fixes wait on main for the next 1.1.x** (punches 316 to 319, QA passed them Dec 14). Not sent; `42/mod.info`
+  reads 1.2, so set the number when the 1.1.x is cut.
 - **Stable is 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
   `ZeDUI/workshop/changenote_1.1.3.txt`): punch 315 (new server settings kept when Choose Mods adds a mod) and the
   mod list's description matching the page.
@@ -57,15 +62,17 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 ## What comes next
 
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
-  collections. The code is on `bridges-12` (worktree `Zomboid/wt/v12`); QA tests it in the game, the fixed mods first
-  (`ZeDUI/qa/v12_mods.csv` there). Still to do before it goes up: QA's pass, Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
+  collections, each whole collection on at once (Hermit, Dec 13). The code is on `bridges-12` (worktree `Zomboid/wt/v12`,
+  local only); QA tries the supports in the game and Build plays the ten biggest collections whole (`ZeDUI/qa/whole/whole.md`
+  there). Still to do before it goes up: those runs, the slowdown with the windows open on collection 7, the 62 new
+  English lines in 27 languages, Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
   new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
-- Waiting on Hermit: a yes to QA's in-game checks for 1.2 [check: QA had the game at 10:00 Dec 11]; the 1.2 words. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
+- Waiting on Hermit: the go for the next 1.1.x; the 1.2 words. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).
 - The gallery: 32 new moving pictures, one for each tab and pop-up, lead the stable page since Dec 11, ahead of the 66
-  guide pictures. The zomboid-chromatic picture is 33rd. See STATE.md.
+  guide pictures. The zomboid-chromatic picture is 33rd. Since Dec 12, 17 of the 32 are Jan Zomboid's. See STATE.md.
 - Split view (107) is out of ZeD-GUI and waits as a later add-on (Hermit, Dec 9); its switch stays off.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).

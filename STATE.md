@@ -1,7 +1,7 @@
 # ZeD-GUI: STATE
 
 One page. What is true right now. Rewritten at every closeout, never appended to. Last rewritten Nov 30 2026 and brought
-up to date Dec 10 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
+up to date Dec 14 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
 Lines marked [check] could not be confirmed from those sources.
 
 History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.txt`), `ZeDUI/PUNCH_LIST.md`,
@@ -10,14 +10,15 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 
 **Version:** stable 1.1.3 (tag `v1.1.3` on b905ac026, Dec 11 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
 is ahead of Unstable: Unstable was not sent from 1.0.25 on, and it stays hidden. 1.0.0 was released
-Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.2`, the next build, and `name=ZeD-GUI`;
+Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.2` and `name=ZeD-GUI`, though fixes for a
+1.1.x are waiting on main first (below), so set the number when that is cut;
 the corkboard's heading reads the version from it. From Dec 8 the corkboard note is updated before every upload
 (Hermit; step 1 of both release lists in DEVELOPING.md). For 1.1 it reads ARMOR, NUTRITION, LIMBER UP, HIGHLIGHTS,
 NEARBY KEY (Hermit's choice 1, e42faf165).
 **Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
 **Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 11):
 - ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.1.3 (sent Dec 11 19:57; Build checked
-  it live: public, page as saved but for Version 1.1.3; Hermit's title kept), 192 subscribers on Dec 7.
+  it live: public, page as saved but for Version 1.1.3; Hermit's title kept; page checked again Dec 14), 209 subscribers on Dec 14.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
   `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.22 and 42.23 RC: Yes),
@@ -54,7 +55,12 @@ NEARBY KEY (Hermit's choice 1, e42faf165).
   went up Dec 11 at 09:33: lost limbs on the body figure, their moodles in ZeD's column and a bandage's remaining
   time on its card. ZeD-GUI 1.2 needs it (without it, players see their Health page twice). Its cover is in the stable page's Add-ons row
   and the add-on pages' More add-ons rows since Dec 10 (`img/casualties.png`).
-**Game:** Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
+**Game: 42.23 is Stable since Dec 14 2026, 06:41 PST** (TIS, "Build 42.23 Released"). Players on the default branch now
+get it, and there is no 42.22 branch to go back to (TIS took the older ones down for security). The released build is
+Steam build 27379912; this PC is still on the Pre-Release, RC4 (27293603), and all of QA's 42.23 checks ran on the
+release candidates. Not yet done: a check of stable 1.1.3 on the released build. After it, the pages' "42.23 RC: Yes"
+rows, and "[42.22 & 42.23]" in the stable title, are Hermit's to change. The history before the release:
+Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
 tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). RC4 (07fd1381b1) reached this PC on Dec 10 at
 09:45; TIS's notes (Dec 10): a sound cut-out fix and "More updates to mod_storage". TIS's "Prepping for 42.23 Stable" (Steam news, Dec 11 12:18 PST;
@@ -70,8 +76,19 @@ calls already use mod_storage and nothing is refused; moving them is punch 314, 
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last change on main:** Dec 11 2026, the 1.1.3 send (6bfefd78d). 1.2's code is
-on the branch `bridges-12` (worktree `Zomboid/wt/v12`), not on main yet.
+**Last code change on main:** Dec 13 2026, punch 319 (711610d24). 1.2's code is
+on the branch `bridges-12` (worktree `Zomboid/wt/v12`, local only), not on main yet.
+
+## Waiting on main for the next 1.1.x
+
+Four punches since 1.1.3, all passed by QA by hand on Dec 14 (main 711610d24, 4K, RC4; 3a0b7b407). Not sent, no change note yet;
+the send needs Hermit's go. Every fix ships in a 1.1.x before 1.2 (Hermit, Dec 11).
+- 316: Add bait keeps the Fishing tab on Ready; the tire card's damage odds take their own line (392405318).
+- 317: One Eyed Trait (Workshop 3803330427): the eye is picked on Occupation and traits, and a refused Next or Play no
+  longer leaves the player with no menu, for any mod (65591051b).
+- 318: Character info stays ZeD's with Wounds Overhaul and NeatUI Framework both on (a3af95e81).
+- 319: interface mods on with ZeD: safe mode gives back a wrapped hotbar, the world menu stays ZeD's with Neat Building
+  loaded first, and turning a mod off asks one question (711610d24). Not tried by hand: turning mods off by folder or by heading.
 
 ## Stable 1.1.3, Dec 11
 
@@ -233,13 +250,21 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   collections. `mod.info` reads 1.2. The code is on `bridges-12`: instead of one fix per mod, ZeD now carries over
   what any mod adds to the game's own windows (Character window pages, the Craft and Build tabs, item tooltips,
   inventory rows, container buttons, the side panel, the map, the mini-map, the dash, radios and TVs, moodles,
-  exercises, right-click menus, the main menu). Build's list, `ZeDUI/qa/v12_mods.csv` on that branch (f5f3fd37b, Dec 11,
-  now with the top 10 collections' Java mods), has 1,148 mods: 577 work as they are, 287 need nothing, 102 fixed, 73
-  still lose something and 109 it can't tell (80 can't be downloaded, 21 are gone from the Workshop). None has been
-  seen in the game yet, so no page calls any of them compatible. The 15 additions Hermit picked and the mod support
-  add 47 English lines to `UI.json` since a77492613 (`git diff a77492613..f5f3fd37b -- 42/media/lua/shared/Translate/EN`);
-  none of the 27 other languages has them yet. QA's checks are written (26 sets of mods, `ZeDUI/tools/qa/v12_run.ps1`; Build's 33 checks,
-  `ZeDUI/qa/V12_CHECKS.md` on the branch). Hermit said yes the morning of Dec 11 and QA is running them [check].
+  exercises, right-click menus, the main menu). Build's list, `ZeDUI/qa/v12_mods.csv` on that branch (Dec 13),
+  has 1,148 mods: 582 work as they are, 288 need nothing, 134 fixed, 35 still lose something (most are whole interfaces
+  of their own: pick that one or ZeD) and 109 it can't tell. These are read from code or run in a sim, so no page calls
+  any of them compatible until QA has seen it in the game. The 15 additions Hermit picked and the mod support
+  leave 62 lines of `UI.json` in English only (Dec 14): none of the 27 other languages has them yet. QA's checks are written (26 sets of mods, `ZeDUI/tools/qa/v12_run.ps1`; Build's 33 checks,
+  `ZeDUI/qa/V12_CHECKS.md` on the branch). Hermit said yes the morning of Dec 11; how many have run is in QA's reports [check]. On Dec 14 QA is trying the five
+  newest supports in the game (`ZeDUI/qa/v12_five_to_try.md` on the branch: menu icon packs, crafting mods, the place name on Maps,
+  safehouse VIPs, a menu mod's background).
+- The goal is the whole collection on at once (Hermit, Dec 13: "when people download a collection, they generally
+  activate all of it"). The ten biggest are ready as whole mod lists, with the mods ZeD-GUI replaces turned off in each
+  (`ZeDUI/qa/whole/whole.md`, `ZeDUI/tools/qa/collections/whole_run.py`, both on the branch). One has played in the game
+  so far, number 7 (61 mods): ZeD loads, and Aegis Admin Panel's buttons were moved clear of the Character window
+  (57fe3d33f), but with ZeD's windows open it runs at 55 frames a second against 97 with ZeD off (Build, Dec 14). Build is looking
+  for the cause and has the ten queued behind QA.
+- After 1.2: an in-game maker for players' own simple mod support, mockup first (Hermit, Dec 12). Nothing is drawn.
 - One line per collection, Dec 11 (Hermit: "Count both, say which"): for each of the 25 biggest Build 42 collections, a
   line like "ZeD-GUI does the job of 3 mods in this collection and the main job of 20 more.", with both lists under it.
   `ZeDUI/qa/audits/2026-12-11_collections_lines.md` on `bridges-12` (a77492613); 11 mods fully replaced, 50 main
@@ -249,15 +274,12 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 - Translations, Dec 10: all 27 languages proofread against the English (one file each, plus `apply.py` in the shared notes,
   `translations_20261210/`), with 70 new lines each, all in on `bridges-12`. They are still machine drafts;
   `native_checks/` lists what a native speaker should look at.
-- 1.1.2 went out Dec 11 at 18:21 (see Stable 1.1.2 above). QA's reshoots on a build with it, all waiting on Hermit's
-  pick of the cast and spots: the hunting clip (Hermit: "Reshoot the hunting clip after the fix"), the trade clip (its
-  right-click menu showed the male sign: "The trading scene needs to be redone"), a fuller foraging scene (the hand
-  from the cloud, the pins, the eye), the warming-up clip and a languages clip (Japanese, Brazilian Portuguese and
-  Mexican Spanish, for "Nobody gets left out").
+- QA's reshoots listed Dec 11: the trade and foraging clips were shot again for Jan's set (below). Not confirmed as done:
+  the hunting clip, the warming-up clip and a languages clip [check].
 - Ache, Dec 11 about 4:20 PM on the stable page, after 1.1.1: hosting works now, but "as soon as I load into the server
   (right at the spawn town selection screen), the UI reverts to vanilla." QA reproduced it (required mod ZeD_UI not
-  found: the server's file named ZeD_UI under Mods with no Workshop item); Build's fix went out in 1.1.2. No reply posted;
-  any reply is Hermit's.
+  found: the server's file named ZeD_UI under Mods with no Workshop item); Build's fix went out in 1.1.2. Hermit answered
+  Ache himself in the pinned Bug reports discussion (Dec 11, 17:11).
 - Punches 309 to 312 went out in 1.1.1 (Dec 11): hosting a game works again (309, Ache's report), the Host screen says when a
   server does not have ZeD-GUI on (310), Crafting no longer drops to a crawl with a big mod list (311) and QA's notes
   from the picture shoot (312). QA passed 310 to 312 with the frame cap off
@@ -277,17 +299,21 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   Everything else can be replaced."). They are on the stable page since Dec 11, checked on the public page: 99
   pictures, the 32 first, then zomboid-chromatic, then the 66 guide pictures. The files are in `Screenshots/gallery_clicks/_upload_32`, and the
   seven they replaced are in `_live_before_32`. Zomboid-chromatic is `00_33_chromatic.png` (Hermit's
-  yes, Dec 11: the gallery only, not the description).
+  yes, Dec 11: the gallery only, not the description). On Dec 12 Build swapped 17 of the 32 for Jan Zomboid's takes
+  (Light theme, uploaded under the same names so the order held) on Hermit's yes, and checked all 17 on the public page.
+  Those files are in `_upload_jan`; Jon's takes are kept in `_upload_32` and `_jon_before_jan`.
 - The video (Dec 11): every gallery clip played on a 3D model of the main menu's desk (made with Meshy, finished in
   Blender), with its own music and computer sounds, 3:56, no words. Hermit uploaded it to YouTube himself
   (https://youtu.be/ofxAcyMItTA, "ZeD-GUI - Project Zomboid UI overhaul"); Build added it to the stable page in the
   Steam app on his yes there, the page's only video, pictures untouched; checked on the public page. The builder is in
-  `Screenshots/gallery_clicks/_video` (quotes_video.py, music.py, desk/desk_scene.py). Jan's clips (light theme,
-  accents rotating pink, purple, blue, yellow, green) and QA's reshoots go in when shot; a new cut is a new upload.
+  `Screenshots/gallery_clicks/_video` (quotes_video.py, music.py, desk/desk_scene.py). Jan's clips went in Dec 12 (3:57,
+  `zed_quotes_scored.mp4`; Jon's cut is in `v_jon_dec11`). The page's video on Dec 14 is
+  https://youtu.be/xLMxtxthLek, on Hermit's channel under the same title; the two earlier uploads (ofxAcyMItTA, and
+  Jvqu9B24X3k, which Hermit put up Dec 12) no longer open.
   Meshy's terms (read Dec 11, dated Dec 4 2026): on a paid plan the customer owns the output, private by default, with
   no credit needed (only the free plan is CC BY 4.0, credit Meshy); don't strip Meshy's AI identifiers from the files.
 - Split view (107) waits as a later add-on.
-- Stable is 1.1.3; Unstable stays at 1.0.24, hidden.
+- Stable is 1.1.3 with four fixes waiting on main (above); Unstable stays at 1.0.24, hidden.
 
 Dec 8 notes, kept for the record:
 - New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the
