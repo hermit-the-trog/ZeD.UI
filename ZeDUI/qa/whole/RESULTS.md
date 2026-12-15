@@ -52,3 +52,8 @@ the panels 3.2 (the two lists about 2.1 of it), the belt 0.7, the two windows' f
 | 5 | 355, without ISA | runs now, with 8 GB; every tab, card and menu | 82, 38 ms | 57, 27 ms | 3.9 GB | no ZeD faults; "all tiles b41" does not load (a Build 41 mod id the game refuses); Willowbrook Bastion! throws while loading (its own); a mod's tooltip line failed on a broken bat and ZeD left it out |
 | 8 | 135 | every tab, card and menu, with 8 GB | 26, 187 ms | 26, 52 ms | 3.3 GB | the same as before: the collection's own weight; opening ZeD's windows costs nothing seen |
 | 1 | 268 | runs now with 8 GB: every tab, card and menu (348 checks) | 128, 17 ms | 77, 25 ms | 3.5 GB | no ZeD faults; 88 errors while loading, all other mods' own; Banger's dashboard keeps the dashboard (ZeD steps aside) |
+| 10 | 322, the game's own windows (ZeD off, the mods it stands in for on) | | 125, 24 ms | 54, 24 ms | 3.5 GB | the 600-frame count later in the same run says 26.2 ms a frame shut and 30.5 open, against ZeD's 19.5 and 25.1: the standing count at the start swings too much to compare on its own |
+
+**The parts at rest** (look_rest, ZeD-GUI alone, 4K, both windows open on Health and Ground, Dec 14): the Health tab
+1.24 ms a frame drawn, 0.35 played back; the two title bars 0.39 and 0.19; the two help lines 0.25 and 0.15. In every
+scene (at rest, the pointer on a title bar, on the tab, the figure folded, scrolled) no frame drew anything unlike.

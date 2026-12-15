@@ -187,9 +187,12 @@ local steps = {
     end),
     scene("the figure folded", function()
         cw._healthFigureExpanded = not cw._healthFigureExpanded
+        -- (god mode heals at once: off while hurt)
+        pcall(function() p:setGodMod(false) end)
         local bd = p:getBodyDamage()
         pcall(function() bd:getBodyPart(BodyPartType.Hand_L):setScratched(true, true) end)
         pcall(function() bd:getBodyPart(BodyPartType.ForeArm_R):setCut(true) end)
+        pcall(function() bd:getBodyPart(BodyPartType.Hand_L):setBleedingTime(0) end)
     end),
     scene("hurt", function()
         getCore():TakeFullScreenshot("look_rest_hurt.png")
@@ -199,7 +202,8 @@ local steps = {
     scene("scrolled", function()
         local sc = cw._healthScroll
         if sc then sc:setScrollPos(0) end
-        pcall(function() p:getBodyDamage():RestoreToFullHealth() end)
+        say("injuries shown " .. tostring(cw._healthCache and cw._healthCache.injuredCount))
+        pcall(function() p:getBodyDamage():RestoreToFullHealth(); p:setGodMod(true) end)
     end),
     { 400, function()
         check(diffs == 0, "as drawn for real: healed again", calls .. " calls, " .. diffs .. " frames unlike, played: health "
