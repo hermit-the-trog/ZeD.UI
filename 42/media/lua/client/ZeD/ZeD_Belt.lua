@@ -38,10 +38,12 @@ require "ZeD/Atoms"
 require "ZeD/ZeD_Panel"
 require "ZeD/SafeMode"
 require "ZeD/ItemMore"
+require "ZeD/DrawTape"
 
 ZeD = ZeD or {}
 ZeD.Belt = ZeD.Belt or {}
 local B = ZeD.Belt
+local DT = ZeD.DrawTape   -- (nil in the sims that stub the drawing: the belt draws for real)
 
 -- False while ZeD_HudFade.lua has faded this player's HUD (left alone, the director, Dec 3 2026): a faded belt takes
 -- no click, hover or drop, so they reach the world. True without the module (a QA sim) or with the setting Off.
@@ -2651,6 +2653,8 @@ function ZeD_BeltHUD:_prerender()
     local padHere = self._gp ~= nil and not (jdHere and jdHere.focus ~= self)
     local gpTarget = padHere and not self._gp.inList and self:_gpBox() or nil
     self._hover = nil
+    local sheet = (not fade and not split and not dragging and not self._out and not padHere and DT)
+                  and DT.sheet(self, "belt", self._boxes, T, w, h, T.art) or nil
     -- the ammo tab first: it comes out from under the main hand
     for _, b in ipairs(self._boxes) do
         if b.kind == "ammo" then
@@ -2741,7 +2745,7 @@ function ZeD_BeltHUD:_prerender()
             end
             o.focus = gpTarget == b
             o.hover = b == over and not dragging
-            self:_drawBox(b, o)
+            self:_boxTaped(sheet, b, o)
             if b == over and not dragging then self._hover = { b = b, item = o.item } end
         end
     end
@@ -2850,6 +2854,24 @@ function ZeD_BeltHUD:_prerender()
 end
 
 function ZeD_BeltHUD:render() end
+
+-- A box at rest plays its last draw back (DrawTape.lua; 1.2, Dec 14 2026): its item, condition, count and marks are worked
+-- out again a few times a second, not every frame. Never kept: the box under the pointer or the pad, a drag's, a fading
+-- belt's, a mod's split drawing (the caller leaves sheet nil for those).
+function ZeD_BeltHUD:_boxTaped(sheet, b, o)
+    if not sheet or o.focus or o.hover or o.state ~= nil then return self:_drawBox(b, o) end
+    local tp = DT.get(sheet, b)
+    if tp and tp.item == o.item and tp.lit == o.lit and tp.label == o.label and tp.icon == o.icon and tp.meter == o.meter
+       and tp.badge == o.badge and tp.inHand == o.inHand and tp.tex == o.tex then
+        return DT.play(self, tp, 0)
+    end
+    if not DT.start(self, 0) then return self:_drawBox(b, o) end
+    self:_drawBox(b, o)
+    tp = DT.stop(sheet, b)
+    if tp then
+        tp.item, tp.lit, tp.label, tp.icon, tp.meter, tp.badge, tp.inHand, tp.tex = o.item, o.lit, o.label, o.icon, o.meter, o.badge, o.inHand, o.tex
+    end
+end
 
 -- the driver's frame (keysOnly): the speed keys where the whole belt puts them, their hover wash and hint, nothing else
 -- (time controls, the director, Nov 22 2026)
