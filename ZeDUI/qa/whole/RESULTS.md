@@ -43,3 +43,9 @@ above was run without them; 1, 2, 4, 5, 7, 8 and 10 run again.
 
 look_cards (10): four things of each of the 75 mods that add any, one at a time: 263 cards and 263 menus open, none
 from ZeD threw, the slowest menu 69 ms. The smoke's one card that did not open was timing (350 ms at 30 frames a second).
+| 7 | 78 | every tab, card and menu; all 136 in look_cards | 120, 29 ms | 75, 33 ms | 1.9 GB | 102 and 55 before the lists were cheaper; one right-click menu took 153 ms (a welding mask) |
+
+**Where the interface's time goes now** (look_chrome, ZeD-GUI alone, 4K, after the lists and the belt were made cheaper).
+The whole interface, the game's included: 1.5 ms a frame with the windows shut (the belt 0.7 of it), 5.9 ms open. Open:
+the panels 3.2 (the two lists about 2.1 of it), the belt 0.7, the two windows' frames, title bars, tops and help lines
+1.0, the tabs 0.3. With Health in place of Inventory the panels take 4.5: the Health tab alone is about 2.4.
