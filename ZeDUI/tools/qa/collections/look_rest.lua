@@ -50,12 +50,17 @@ local function drawOn(panel, f, off)
     return out
 end
 local function compare(key, panel, f, keep)
+    -- (both passes on one clock: a 250 ms read that falls due between them would make them unlike)
+    local clock = getTimestampMs
+    local t0 = clock()
+    getTimestampMs = function() return t0 end
     local saved = keep and keep()
     local a = drawOn(panel, f, true)
     if saved then saved() end
     what = key
     local b = drawOn(panel, f, false)
     what = nil
+    getTimestampMs = clock
     calls = calls + #a
     if #a ~= #b then
         diffs = diffs + 1
