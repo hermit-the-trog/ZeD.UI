@@ -33,3 +33,13 @@ With ZeD-GUI alone the same stand reads 249 frames a second shut and 171 open, w
 **Dec 14, the lists of mods.** An item that holds several mods had only one of them on. The parts that do the work or have
 windows of their own are on from here (PARTS in whole.py): most in 7 (16 more), 10 and 4 (12 or more each). Every row
 above was run without them; 1, 2, 4, 5, 7, 8 and 10 run again.
+
+**With the parts on (Dec 14).**
+
+| # | Mods | Result | Shut | Open | Memory | Notes |
+|---|---|---|---|---|---|---|
+| 10 | 322 | every tab and menu; 39 of 40 cards in the smoke, all 263 in look_cards | 51, 45 ms | 40, 51 ms | 3.7 GB | no ZeD faults, the Maps tab fine; RealismV's watch throws every second (its own, RSF_WatchHUD.lua:460) |
+| 2 | 76 | every tab, card and menu | 182, 11 ms | 122, 17 ms | 2.1 GB | 102 open before the lists were cheaper |
+
+look_cards (10): four things of each of the 75 mods that add any, one at a time: 263 cards and 263 menus open, none
+from ZeD threw, the slowest menu 69 ms. The smoke's one card that did not open was timing (350 ms at 30 frames a second).
