@@ -56,4 +56,5 @@ the panels 3.2 (the two lists about 2.1 of it), the belt 0.7, the two windows' f
 
 **The parts at rest** (look_rest, ZeD-GUI alone, 4K, both windows open on Health and Ground, Dec 14): the Health tab
 1.24 ms a frame drawn, 0.35 played back; the two title bars 0.39 and 0.19; the two help lines 0.25 and 0.15. In every
-scene (at rest, the pointer on a title bar, on the tab, the figure folded, scrolled) no frame drew anything unlike.
+scene (at rest, the pointer on a title bar, on the tab, the figure folded, hurt and bleeding with the Treat band,
+scrolled, healed again) no frame drew anything unlike.
