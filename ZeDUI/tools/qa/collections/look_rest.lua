@@ -10,11 +10,16 @@ local DT = ZeD.DrawTape
 local CWm, WWm = ZeD_CharacterWindow, ZeD_WorldWindow
 local mode, frames = nil, 0
 local calls, diffs, shown = 0, 0, 0
-local played = { health = 0, bar = 0, help = 0 }
+local played = { health = 0, bar = 0, help = 0, bar1 = 0, bar2 = 0 }
 local cost = { health = 0, bar = 0, help = 0 }
 local what = nil   -- (the part drawing now: its plays are counted)
 local play0 = DT.play
-DT.play = function(...) if what then played[what] = played[what] + 1 end; return play0(...) end
+local barOf = nil   -- (which window's bar is drawing: 1 the Character's, 2 the World's)
+DT.play = function(...)
+    if what then played[what] = played[what] + 1 end
+    if what == "bar" and barOf then played["bar" .. barOf] = played["bar" .. barOf] + 1 end
+    return play0(...)
+end
 
 local LOG, real = nil, nil
 local JO = setmetatable({}, { __index = function(_, name)
@@ -44,8 +49,10 @@ local function drawOn(panel, f, off)
     end
     return out
 end
-local function compare(key, panel, f)
+local function compare(key, panel, f, keep)
+    local saved = keep and keep()
     local a = drawOn(panel, f, true)
+    if saved then saved() end
     what = key
     local b = drawOn(panel, f, false)
     what = nil
@@ -74,12 +81,24 @@ local function wrap()
     local R = CWm._tabRenderers
     health0 = R.health
     R.health = function(panel, win, x, y, w, h)
-        if mode == "same" then return compare("health", panel, function(p) health0(p, win, x, y, w, h) end) end
+        if mode == "same" then
+            -- (what the tab carries from frame to frame, as the real pass found it: put back for the tape pass)
+            return compare("health", panel, function(p) health0(p, win, x, y, w, h) end, function()
+                local dh = win._healthDrawnH
+                return function() win._healthDrawnH = dh end
+            end)
+        end
         if mode == "time" then return timed("health", health0, panel, win, x, y, w, h) end
         return health0(panel, win, x, y, w, h)
     end
-    for _, win in ipairs(wins) do
+    for wi, win in ipairs(wins) do
         win._titleBarTaped = function(self, w, tbH)
+            barOf = wi
+            -- (the stats as they come each frame: a new table or new words make a new tape)
+            local st = self.titleStats
+            local sig = tostring(st) .. "|" .. tostring(st and #st)
+            for k = 1, (st and #st or 0) do sig = sig .. "|" .. tostring(st[k].text) .. "|" .. tostring(st[k].color) .. "|" .. tostring(st[k].alts) end
+            if self._lookSig ~= sig then self._lookSig = sig; self._lookSigN = (self._lookSigN or 0) + 1 end
             if mode == "same" then frames = frames + 0.5; return compare("bar", self, function(p) ZeD_Window._titleBarTaped(p, w, tbH) end) end
             if mode == "time" then frames = frames + 0.5; return timed("bar", ZeD_Window._titleBarTaped, self, w, tbH) end
             return ZeD_Window._titleBarTaped(self, w, tbH)
@@ -107,14 +126,26 @@ local function goTab(win, strip, tab)
     end
     return false
 end
-local function pointAt(x, y) pcall(function() Mouse.setXY(math.floor(x), math.floor(y)) end) end
-local function away() pointAt(40, 40) end
+local pointed = {}
+local function pointOn(panel, x, y)
+    panel.getMouseX = function() return x end
+    panel.getMouseY = function() return y end
+    pointed[#pointed + 1] = panel
+end
+local function away()
+    for _, q in ipairs(pointed) do q.getMouseX, q.getMouseY = nil, nil end
+    pointed = {}
+    pcall(function() Mouse.setXY(40, 40) end)
+end
 local function scene(name, f)
     return { 400, function()
         check(diffs == 0, "as drawn for real: " .. name, calls .. " calls, " .. diffs .. " frames unlike, played: health "
-            .. played.health .. ", bars " .. played.bar .. ", help lines " .. played.help)
+            .. played.health .. ", bars " .. played.bar1 .. " and " .. played.bar2 .. ", help lines " .. played.help
+            .. "; stats changed " .. tostring(wins[1] and wins[1]._lookSigN) .. " and " .. tostring(wins[2] and wins[2]._lookSigN)
+            .. ", mark " .. tostring(wins[1] and wins[1]._titleMark) .. " blink " .. tostring(wins[1] and wins[1]._titleMarkBlink))
+        for _, w in ipairs(wins) do w._lookSigN = 0 end
         calls, diffs, shown = 0, 0, 0
-        played.health, played.bar, played.help = 0, 0, 0
+        played.health, played.bar, played.help, played.bar1, played.bar2 = 0, 0, 0, 0, 0
         if f then f() end
         go("same", false)
     end, waitN(240) }
@@ -143,11 +174,12 @@ local steps = {
     scene("first frames", nil),
     scene("at rest", function()
         getCore():TakeFullScreenshot("look_rest_health.png")
-        pointAt(cw:getAbsoluteX() + cw:getWidth() / 2, cw:getAbsoluteY() + 4)
+        pointOn(cw, math.floor(cw:getWidth() / 2), 4)
     end),
     scene("the pointer on the title bar", function()
+        away()
         local c = cw._healthContentPanel
-        if c then pointAt(c:getAbsoluteX() + 80, c:getAbsoluteY() + 120) end
+        if c then pointOn(c, 80, 120) end
     end),
     scene("the pointer on the Health tab", function()
         away()
@@ -178,9 +210,10 @@ local steps = {
     { 300, function() time("off"); go("time", false) end, waitN(3000) },
     { 300, function() time("on"); go("time", true) end, waitN(3000) },
     { 300, function() time("off again"); go("time", false) end, waitN(3000) },
-    { 300, function() time("on again"); mode = nil end },
+    { 300, function() time("on again"); mode = nil end, waitN(3000) },
     { 500, function()
         DT.off, DT.play = false, play0
+        away()
         unwrap()
         say("VERDICT " .. (fails == 0 and "PASS" or "FAIL"))
     end },

@@ -2535,9 +2535,9 @@ local function restSheet(panel, win, x, y, w, h)
     if not DT or DT.off or win._healthMenuOpen or win._healthPress or win._drawerItem ~= nil then return nil end
     local mx, my = panel:getMouseX(), panel:getMouseY()
     if mx >= x and mx < x + w and my >= y and my < y + h then return nil end
+    -- (the controller's marks show: the window has its player's focus and the controller is in use)
     local Focus = ZeD.Input and ZeD.Input.Focus
-    if Focus and Focus.getFocusedWindow and Focus.getFocusedWindow(win.playerNum) == win then return nil end
-    if Focus and Focus.liveElement and Focus.liveElement(win) then return nil end
+    if Focus and Focus.liveZone and Focus.liveZone(win) then return nil end
     local scroll = win._healthScroll
     return DT.sheet(panel, "tab:health", win._healthCache, ZeD.T, win._healthFill, x, y, w, h,
         scroll and scroll.scrollPos, win._healthFigureExpanded and true or false, win._healthHoveredPart,
@@ -2573,9 +2573,18 @@ function ZeD.HealthTab.render(panel, win, x, y, w, h)
     -- still the frame's it was written down in
     local rest = restSheet(panel, win, x, y, w, h)
     local busy = rest and isExercising(win._playerObj) or false
+    -- (the window's focused stop, kept while the mouse is in use too: a new one scrolls the body to it, below)
+    local fel = nil
+    if rest then
+        local Focus = ZeD.Input and ZeD.Input.Focus
+        fel = Focus and Focus.getFocusedWindow and Focus.getFocusedWindow(win.playerNum) == win and Focus.getFocusedElement
+            and Focus.getFocusedElement(win) or nil
+    end
     if rest then
         local tb, tt = DT.get(rest, "body"), DT.get(rest, "top")
-        if tb and tt and tb.drawnH == win._healthDrawnH and tb.busy == busy then
+        -- (and the drawer's own size: while it slides open, parts of the tab follow it)
+        if tb and tt and tb.drawnH == win._healthDrawnH and tb.busy == busy and tb.pw == panel:getWidth()
+           and tb.ph == panel:getHeight() and tb.fel == fel then
             panel:setStencilRect(tb.sx, tb.sy, tb.sw, tb.sh)
             DT.play(panel, tb, 0)
             panel:clearStencilRect()
@@ -2829,6 +2838,7 @@ function ZeD.HealthTab.render(panel, win, x, y, w, h)
     local tb = rest and DT.stop(rest, "body", 3000)
     if tb then
         tb.sx, tb.sy, tb.sw, tb.sh, tb.drawnH, tb.busy = x, scrollY, contentW, scrollH, drawnH0, busy
+        tb.pw, tb.ph, tb.fel = panel:getWidth(), panel:getHeight(), fel
     end
     panel:clearStencilRect()
     if tb then DT.start(panel, 0) end

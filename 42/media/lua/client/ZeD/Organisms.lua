@@ -834,8 +834,9 @@ local function titleSheet(self, w, tbH)
     end
     local hv = self._halves
     if hv and ((hv.inv and hv.inv.hover) or (hv.drawer and hv.drawer.hover) or (hv.both and hv.both.hover)) then return nil end
+    -- (the controller's marks show: the window has its player's focus and the controller is in use)
     local Focus = ZeD.Input and ZeD.Input.Focus
-    if Focus and Focus.getFocusedWindow and Focus.getFocusedWindow(self.playerNum) == self then return nil end
+    if Focus and Focus.liveZone and Focus.liveZone(self) then return nil end
     local H, pins = hv and ZeD.Halves, 0
     if H then
         pins = (H.isPinned(self, "inv") and 1 or 0) + (H.isPinned(self, "drawer") and 2 or 0) + (H.joined(self) and 4 or 0)
