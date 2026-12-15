@@ -22,7 +22,7 @@
 --   tp = DT.get(s, id)                       the part's tape while it may be played, else nil
 --   DT.play(panel, tp, y)                    draws it with its top at y
 --   DT.start(panel, y)                       writes down what the panel draws from here on
---   tp = DT.stop(s, id)                      ... to here; keeps it (nil when it could not)
+--   tp = DT.stop(s, id, most)                ... to here; keeps it (nil when it could not; most: the calls it may hold)
 --   DT.cancel()                              ends the writing and keeps nothing
 
 require "ZeD/ZeD_Surface"
@@ -42,6 +42,7 @@ local _gen = 0        -- goes up on a key: every sheet starts over
 local _made = 0       -- (spreads the tapes' ends)
 
 local K_RECT, K_TEXT, K_TEXTZ, K_ASPECT, K_SUB, K_PLAIN = 1, 2, 3, 4, 5, 6
+local K_COLOR, K_TEX, K_UNI, K_RIGHT, K_CENTRE = 7, 8, 9, 10, 11
 
 local function keep(o)
     _n = _n + 1
@@ -77,6 +78,33 @@ end
 function REC.DrawSubTextureRGBA(_, tex, sx, sy, sw, sh, x, y, w, h, r, g, b, a)
     _real:DrawSubTextureRGBA(tex, sx, sy, sw, sh, x, y, w, h, r, g, b, a)
     keep({ k = K_SUB, t = tex, sx = sx, sy = sy, sw = sw, sh = sh, x = x, y = y - _y0, w = w, h = h, r = r, g = g, b = b, a = a })
+end
+-- (the Health tab's figure and words, Dec 14 2026: a texture at its own size, one scaled whole, words to the right or
+-- centred)
+function REC.DrawTextureColor(_, tex, x, y, r, g, b, a)
+    _real:DrawTextureColor(tex, x, y, r, g, b, a)
+    keep({ k = K_COLOR, t = tex, x = x, y = y - _y0, r = r, g = g, b = b, a = a })
+end
+-- (DrawTexture(tex, x, y, a); the four-corner form is not kept)
+function REC.DrawTexture(_, tex, x, y, a, ...)
+    if select("#", ...) > 0 then
+        _bad = true
+        return _real:DrawTexture(tex, x, y, a, ...)
+    end
+    _real:DrawTexture(tex, x, y, a)
+    keep({ k = K_TEX, t = tex, x = x, y = y - _y0, a = a })
+end
+function REC.DrawTextureScaledUniform(_, tex, x, y, sc, r, g, b, a)
+    _real:DrawTextureScaledUniform(tex, x, y, sc, r, g, b, a)
+    keep({ k = K_UNI, t = tex, x = x, y = y - _y0, w = sc, r = r, g = g, b = b, a = a })
+end
+function REC.DrawTextRight(_, font, str, x, y, r, g, b, a)
+    _real:DrawTextRight(font, str, x, y, r, g, b, a)
+    keep({ k = K_RIGHT, t = font, s = str, x = x, y = y - _y0, r = r, g = g, b = b, a = a })
+end
+function REC.DrawTextCentre(_, font, str, x, y, r, g, b, a)
+    _real:DrawTextCentre(font, str, x, y, r, g, b, a)
+    keep({ k = K_CENTRE, t = font, s = str, x = x, y = y - _y0, r = r, g = g, b = b, a = a })
 end
 -- questions a drawing part asks about its place: answered by the real one, nothing to keep
 local ASKS = { "getAbsoluteX", "getAbsoluteY", "getXScroll", "getYScroll", "getX", "getY", "getWidth", "getHeight",
@@ -122,10 +150,10 @@ function DT.start(panel, y)
     return true
 end
 
-function DT.stop(s, id)
+function DT.stop(s, id, most)
     if not _panel then return nil end
     local ops, n, claims = _ops, _n, _claims
-    local good = not _bad and n <= DT.MAX_OPS and _panel.javaObject == REC
+    local good = not _bad and n <= (most or DT.MAX_OPS) and _panel.javaObject == REC
     DT.cancel()
     if not good or s == nil or s.live then return nil end
     _made = _made + 1
@@ -156,7 +184,12 @@ function DT.play(panel, tp, y0)
         elseif k == K_TEXT then jo:DrawText(o.t, o.s, o.x, y0 + o.y, o.r, o.g, o.b, o.a)
         elseif k == K_SUB then jo:DrawSubTextureRGBA(o.t, o.sx, o.sy, o.sw, o.sh, o.x, y0 + o.y, o.w, o.h, o.r, o.g, o.b, o.a)
         elseif k == K_ASPECT then jo:DrawTextureScaledAspect(o.t, o.x, y0 + o.y, o.w, o.h, o.r, o.g, o.b, o.a)
-        else jo:DrawTextureScaled(o.t, o.x, y0 + o.y, o.w, o.h, o.a) end
+        elseif k == K_PLAIN then jo:DrawTextureScaled(o.t, o.x, y0 + o.y, o.w, o.h, o.a)
+        elseif k == K_UNI then jo:DrawTextureScaledUniform(o.t, o.x, y0 + o.y, o.w, o.r, o.g, o.b, o.a)
+        elseif k == K_COLOR then jo:DrawTextureColor(o.t, o.x, y0 + o.y, o.r, o.g, o.b, o.a)
+        elseif k == K_RIGHT then jo:DrawTextRight(o.t, o.s, o.x, y0 + o.y, o.r, o.g, o.b, o.a)
+        elseif k == K_CENTRE then jo:DrawTextCentre(o.t, o.s, o.x, y0 + o.y, o.r, o.g, o.b, o.a)
+        else jo:DrawTexture(o.t, o.x, y0 + o.y, o.a) end
     end
     local claims = tp.claims
     if claims then
@@ -185,8 +218,15 @@ function DT.sheet(owner, key, m, t, a, b, c, d, e, f, g, h, i, j, k, l, n)
         all.of[key] = s
         all.n = all.n + 1
     end
+    -- (the window's own accent and see-through: ZeD.T's colors are swapped for them while it draws, in place, so the
+    -- theme table alone does not tell; the see-through eases to solid while the window is in use, Organisms.lua)
+    local win = owner._dtWin or (ZeD.Surface.windowOf and ZeD.Surface.windowOf(owner))
+    if win then owner._dtWin = win end
+    local see, acc = nil, nil
+    if win then see, acc = win._seeA, win._accentKey end
     if s.m ~= m or s.t ~= t or s.gen ~= _gen or s.a ~= a or s.b ~= b or s.c ~= c or s.d ~= d or s.e ~= e or s.f ~= f
-       or s.g ~= g or s.h ~= h or s.i ~= i or s.j ~= j or s.k ~= k or s.l ~= l or s.n ~= n then
+       or s.g ~= g or s.h ~= h or s.i ~= i or s.j ~= j or s.k ~= k or s.l ~= l or s.n ~= n or s.see ~= see or s.acc ~= acc then
+        s.see, s.acc = see, acc
         s.m, s.t, s.gen, s.a, s.b, s.c, s.d, s.e, s.f = m, t, _gen, a, b, c, d, e, f
         s.g, s.h, s.i, s.j, s.k, s.l, s.n = g, h, i, j, k, l, n
         s.tapes = {}

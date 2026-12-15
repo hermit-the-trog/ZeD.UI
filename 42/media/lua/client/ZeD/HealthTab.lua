@@ -26,6 +26,7 @@ require "XpSystem/ISUI/ISHealthPanel"
 require "ZeD/ZeD_TabFill"
 require "ZeD/ZeD_Popups"
 require "ZeD/ZeD_Exercises"
+require "ZeD/DrawTape"
 
 ZeD = ZeD or {}
 ZeD.HealthTab = {}
@@ -2525,11 +2526,32 @@ ZeD.HealthTab._fillOpts = {}
 -- RENDERER (main entry point)
 -- ============================================================================
 
+-- The tab at rest plays its last draw back (DrawTape.lua): QA's count, Dec 14 2026, about 2.4 ms of a 4K frame went to
+-- working out a tab that came out the same as the frame before. At rest: the pointer off the tab, the controller on
+-- another window, no list open, no press waiting, no item card over it. The tape goes when what it was drawn from
+-- changes (the 250 ms read, the 500 ms fill, the scroll, a fold, the picks, the theme) and after a quarter second.
+local DT = ZeD.DrawTape   -- (nil in the sims that stub the drawing)
+local function restSheet(panel, win, x, y, w, h)
+    if not DT or DT.off or win._healthMenuOpen or win._healthPress or win._drawerItem ~= nil then return nil end
+    local mx, my = panel:getMouseX(), panel:getMouseY()
+    if mx >= x and mx < x + w and my >= y and my < y + h then return nil end
+    local Focus = ZeD.Input and ZeD.Input.Focus
+    if Focus and Focus.getFocusedWindow and Focus.getFocusedWindow(win.playerNum) == win then return nil end
+    if Focus and Focus.liveElement and Focus.liveElement(win) then return nil end
+    local scroll = win._healthScroll
+    return DT.sheet(panel, "tab:health", win._healthCache, ZeD.T, win._healthFill, x, y, w, h,
+        scroll and scroll.scrollPos, win._healthFigureExpanded and true or false, win._healthHoveredPart,
+        win._healthFooterMode, ZeD.HealthTab.selectedExercise(win), ZeD.HealthTab.getExerciseMinutes(win),
+        exerciseState(win), win._healthTreatSel)
+end
+
 function ZeD.HealthTab.render(panel, win, x, y, w, h)
     local T    = ZeD.T
     local A    = ZeD.Atoms
     local M    = ZeD.Molecules
     local pad  = M.getTabPad()
+    if DT and panel.javaObject == DT._rec then DT.cancel() end   -- (a draw that failed half way, last frame)
+    local drawnH0 = win._healthDrawnH
 
     -- (the exercise list never shuts itself when a draw comes late, as a hitch or a
     -- screenshot can make one; the window shuts it through closeMenu when the tab is
@@ -2546,6 +2568,20 @@ function ZeD.HealthTab.render(panel, win, x, y, w, h)
     if ZeD.HealthTab.footerMode(win) ~= wasMode and wasMode and win._healthMenuOpen then ZeD.HealthTab.closeMenu(win) end
     if dueMs(win, "_healthFillAt", 500, not win._healthFill) then
         win._healthFill = ZeD.HealthTab.gatherFill(win._playerObj)
+    end
+    -- at rest, last frame's draw played back: what the draw leaves on win (the zones, the scroll, the view) is
+    -- still the frame's it was written down in
+    local rest = restSheet(panel, win, x, y, w, h)
+    local busy = rest and isExercising(win._playerObj) or false
+    if rest then
+        local tb, tt = DT.get(rest, "body"), DT.get(rest, "top")
+        if tb and tt and tb.drawnH == win._healthDrawnH and tb.busy == busy then
+            panel:setStencilRect(tb.sx, tb.sy, tb.sw, tb.sh)
+            DT.play(panel, tb, 0)
+            panel:clearStencilRect()
+            DT.play(panel, tt, 0)
+            return
+        end
     end
     ZeD.TabFill.begin(win, "health")
 
@@ -2680,6 +2716,7 @@ function ZeD.HealthTab.render(panel, win, x, y, w, h)
 
     panel:setStencilRect(x, scrollY, contentW, scrollH)
     win._healthView = { x = x, y = scrollY, w = contentW, h = scrollH }   -- (what the pointer may hover)
+    if rest then DT.start(panel, 0) end
 
     local scrollOff = 0
     if needsScroll then
@@ -2789,7 +2826,12 @@ function ZeD.HealthTab.render(panel, win, x, y, w, h)
     -- what this frame drew, top to bottom (next frame's scroll range covers it)
     win._healthDrawnH = curY - (scrollY - scrollOff)
 
+    local tb = rest and DT.stop(rest, "body", 3000)
+    if tb then
+        tb.sx, tb.sy, tb.sw, tb.sh, tb.drawnH, tb.busy = x, scrollY, contentW, scrollH, drawnH0, busy
+    end
     panel:clearStencilRect()
+    if tb then DT.start(panel, 0) end
 
     -- Pinned header, drawn on top of the scroll content: the hover wash and the
     -- controller's mark on the disclosure come with the molecule
@@ -2808,6 +2850,7 @@ function ZeD.HealthTab.render(panel, win, x, y, w, h)
     win._healthBandY = bandY   -- (a right-click there is not on an injury row scrolled under the band)
     ZeD.HealthTab._renderBand(panel, win, x, bandY, w)
     ZeD.HealthTab._renderMenu(panel, win)
+    if tb then DT.stop(rest, "top", 1000) end
 end
 
 -- ============================================================================

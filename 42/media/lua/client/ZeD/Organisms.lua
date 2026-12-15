@@ -23,8 +23,10 @@ require "ZeD/AtomExtensions"
 require "ZeD/Molecules"
 require "ZeD/SafeMode"
 require "ZeD/ZeD_Surface"
+require "ZeD/DrawTape"
 
 ZeD = ZeD or {}
+local DT = ZeD.DrawTape   -- (nil in the sims that stub the drawing)
 
 
 -- ============================================================================
@@ -818,6 +820,64 @@ function ZeD_Window:_drawTitleBar(w, tbH)
     end
 end
 
+-- The title bar and the help line at rest play their last draw back (DrawTape.lua): QA's count, Dec 14 2026, about
+-- 0.3 ms of a 4K frame for the two windows' bars, worked out again each frame to the same words and stripes. At rest:
+-- the pointer off the bar, none of its boxes lit, the controller on another window, the window's own title bar (the
+-- chat's draws its roll box). The tape goes when what it was drawn from changes and after a quarter second.
+local function titleSheet(self, w, tbH)
+    if not DT or DT.off or self._drawTitleBar ~= ZeD_Window._drawTitleBar then return nil end
+    if self._closeHover or self._wboxHover or self._pinHover or self._wboxOpen then return nil end
+    local my = self:getMouseY()
+    if my >= 0 and my < tbH then
+        local mx = self:getMouseX()
+        if mx >= 0 and mx < w then return nil end
+    end
+    local hv = self._halves
+    if hv and ((hv.inv and hv.inv.hover) or (hv.drawer and hv.drawer.hover) or (hv.both and hv.both.hover)) then return nil end
+    local Focus = ZeD.Input and ZeD.Input.Focus
+    if Focus and Focus.getFocusedWindow and Focus.getFocusedWindow(self.playerNum) == self then return nil end
+    local H, pins = hv and ZeD.Halves, 0
+    if H then
+        pins = (H.isPinned(self, "inv") and 1 or 0) + (H.isPinned(self, "drawer") and 2 or 0) + (H.joined(self) and 4 or 0)
+            + (self._rolled and 8 or 0)
+    end
+    return DT.sheet(self, "title", self.title, ZeD.T, w, tbH, self._hideTitle, self._titleYields, self._titleReserve,
+        self._titleMark, self._titleMark ~= nil and ZeD_Window.pixelLit(self._titleMarkBlink) or false, self.pinned, pins,
+        self.isCollapsed, self.windowShaded, self._closeBtnRect ~= nil, self._closeOnRod)
+end
+-- the stats a title bar tape was drawn from: each one's words, color, mark and short forms, four to a stat
+local function keepStats(stats)
+    local k = { n = stats and #stats or 0 }
+    for i = 1, k.n do
+        local st, b = stats[i], (i - 1) * 4
+        k[b + 1], k[b + 2], k[b + 3], k[b + 4] = st.text, st.color, st.noMark, st.alts
+    end
+    return k
+end
+local function sameStats(k, stats)
+    local n = stats and #stats or 0
+    if not k or k.n ~= n then return false end
+    for i = 1, n do
+        local st, b = stats[i], (i - 1) * 4
+        if k[b + 1] ~= st.text or k[b + 2] ~= st.color or k[b + 3] ~= st.noMark or k[b + 4] ~= st.alts then return false end
+    end
+    return true
+end
+
+-- the title bar: from its tape at rest, else drawn (and written down when at rest)
+function ZeD_Window:_titleBarTaped(w, tbH)
+    local ts = titleSheet(self, w, tbH)
+    local tp = ts and DT.get(ts, "bar")
+    if tp and sameStats(tp.stats, self.titleStats) then
+        DT.play(self, tp, 0)
+        return
+    end
+    if ts then DT.start(self, 0) end
+    self:_drawTitleBar(w, tbH)
+    tp = ts and DT.stop(ts, "bar")
+    if tp then tp.stats = keepStats(self.titleStats) end
+end
+
 function ZeD_Window:_drawFrame()
     local T = ZeD.T
 
@@ -870,7 +930,7 @@ function ZeD_Window:_drawFrame()
     self.minimumWidth = T.minWinW
     self.minimumHeight = (self.windowShaded or self.isCollapsed) and tbH or T.minWinH
 
-    self:_drawTitleBar(w, tbH)
+    self:_titleBarTaped(w, tbH)
 
     -- Body: between the title bar and the help line, minus what bands, headers and cards drawn
     -- over it claimed last frame (ZeD.Surface), so every spot of the window carries one surface.
@@ -1166,10 +1226,23 @@ function ZeD_Window:_drawHelpLine(p, w, h, lit)
     local T = ZeD.T
     local fH = self:footerHeight()
     local grow = self.resizable and self:resizeWidgetHeight() or 0
+    local prompts = (fH > 0) and self:_footerPrompts() or nil
+    -- at rest (words or none, no prompts, no handle lit), last frame's draw played back, the grow box with it
+    local hs = (DT and not DT.off and not lit and not (prompts and #prompts > 0))
+        and DT.sheet(p, "help", text, T, w, h, fH, grow, self._bandY, self._bandH, self.footerWhenUsed) or nil
+    local tp = hs and DT.get(hs, "help")
+    if tp then DT.play(p, tp, 0); return end
+    if hs then DT.start(p, 0) end
+    self:_drawHelpStrip(p, w, h, lit, text, prompts, fH, grow)
+    if hs then DT.stop(hs, "help") end
+end
+
+-- the help line's strip, its words or prompts, and the grow box (_drawHelpLine)
+function ZeD_Window:_drawHelpStrip(p, w, h, lit, text, prompts, fH, grow)
+    local T = ZeD.T
     if fH > 0 then
         local fY = h - fH
         local fw = frameW(T)
-        local prompts = self:_footerPrompts()
         local says = (prompts and #prompts > 0) or (text and text ~= "") or lit
         -- (QA's visual noise audit 9, Nov 20 2026: a strip with nothing to say is not drawn. It keeps its room, so
         -- nothing moves under the pointer, and wears the body's surface; a help line, the controller's prompts or
