@@ -49,3 +49,4 @@ from ZeD threw, the slowest menu 69 ms. The smoke's one card that did not open w
 The whole interface, the game's included: 1.5 ms a frame with the windows shut (the belt 0.7 of it), 5.9 ms open. Open:
 the panels 3.2 (the two lists about 2.1 of it), the belt 0.7, the two windows' frames, title bars, tops and help lines
 1.0, the tabs 0.3. With Health in place of Inventory the panels take 4.5: the Health tab alone is about 2.4.
+| 5 | 355, without ISA | runs now, with 8 GB; every tab, card and menu | 82, 38 ms | 57, 27 ms | 3.9 GB | no ZeD faults; "all tiles b41" does not load (a Build 41 mod id the game refuses); Willowbrook Bastion! throws while loading (its own); a mod's tooltip line failed on a broken bat and ZeD left it out |
