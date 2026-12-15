@@ -58,3 +58,7 @@ the panels 3.2 (the two lists about 2.1 of it), the belt 0.7, the two windows' f
 1.24 ms a frame drawn, 0.35 played back; the two title bars 0.39 and 0.19; the two help lines 0.25 and 0.15. In every
 scene (at rest, the pointer on a title bar, on the tab, the figure folded, hurt and bleeding with the Treat band,
 scrolled, healed again) no frame drew anything unlike.
+
+**ZeD against the game's own windows, the same collection, 600 frames each** (Dec 14, 8 GB): collection 1, 7.4 ms a
+frame shut and 12.6 open with ZeD, 10.6 and 16.2 without; collection 8, 32.3 and 36.2 with, 45.1 and 45.2 without;
+collection 10, 19.5 and 25.1 with, 26.2 and 30.5 without.
