@@ -964,14 +964,16 @@ function ZeD.MapsTab.applyAdminView(mp)
     mp._adminViewOn = (mp._adminShowAll or mp._adminCellGrid or mp._adminTileGrid) and true or nil
 end
 
--- the menu at (absX, absY), for the ground under the map's (x, y); true if it opened
-function ZeD.MapsTab.openAdminMenu(mp, x, y, absX, absY)
+-- the menu at (absX, absY), for the ground under the map's (x, y); true if it opened. onto: the extensions opened a
+-- menu for this same click, and the admin's rows go on after theirs (Dec 17 2026: other mods' rows first)
+function ZeD.MapsTab.openAdminMenu(mp, x, y, absX, absY, onto)
     if not mp or mp._paperItem or not mp.mapAPI or not ZeD.MapsTab.isMapAdmin() then return false end
     -- (the map's own player: split view's second player gets their menu and moves themselves)
     local pn = mp.playerNum or 0
     if not getSpecificPlayer(pn) then return false end
     local api = mp.mapAPI
-    local ctx = ISContextMenu.get(pn, absX, absY)
+    local ctx = onto and getPlayerContextMenu(pn) or nil
+    if not (ctx and ctx:getIsVisible()) then ctx = ISContextMenu.get(pn, absX, absY) end
     local function flip(field)
         return function(self2)
             self2._adminTaken = true   -- (the flip is the player's own; nothing kept overwrites it)
@@ -1089,10 +1091,10 @@ end
 -- Right-click: context menu for a mark's edit / delete
 function ZeD_WorldMap:onRightMouseDown(x, y)
     local sym, api = ZeD.MapNotes.hitAt(self, x, y, ZeD.T.px(16))
-    if not sym then   -- empty ground: an admin's menu (THE ADMIN'S MENU), then the extensions' (MapsTabExt.lua)
+    if not sym then   -- empty ground: the extensions' menu (MapsTabExt.lua, other mods' rows), then an admin's (THE ADMIN'S MENU)
         local ax, ay = self:getAbsoluteX() + x, self:getAbsoluteY() + y
-        local shown = ZeD.MapsTab.openAdminMenu(self, x, y, ax, ay)
-        if Ext.groundMenu(self, self._parentWin, x, y, ax, ay) then shown = true end
+        local shown = Ext.groundMenu(self, self._parentWin, x, y, ax, ay)
+        if ZeD.MapsTab.openAdminMenu(self, x, y, ax, ay, shown) then shown = true end
         return shown
     end
     _openAnnotContextMenu(self, self:getAbsoluteX() + x, self:getAbsoluteY() + y, sym, api)
@@ -2589,8 +2591,8 @@ function ZeD.MapsTab.gpContextMenuAtCursor(win)
     if not hit then   -- empty ground: an admin's menu and the extensions', as the mouse's
         local cx, cy = mp._gpCursorX, mp._gpCursorY
         local ax, ay = mp:getAbsoluteX() + cx, mp:getAbsoluteY() + cy
-        ZeD.MapsTab.openAdminMenu(mp, cx, cy, ax, ay)
-        Ext.groundMenu(mp, win, cx, cy, ax, ay)
+        local shown = Ext.groundMenu(mp, win, cx, cy, ax, ay)
+        ZeD.MapsTab.openAdminMenu(mp, cx, cy, ax, ay, shown)
         return
     end
     _openAnnotContextMenu(mp,

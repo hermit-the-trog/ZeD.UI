@@ -80,7 +80,9 @@ local function fresh(mods, active)
     getAccessLevel = function() return "" end
     getSpecificPlayer = function() return { isDead = function() return false end } end
     getCore = function() return { getScreenWidth = function() return 1920 end, getScreenHeight = function() return 1080 end, getOptionColorblindPatterns = function() return true end } end
-    getWorld = function() return { setDrawWorld = function(_, v) WORLD = v end } end
+    getWorld = function() return { setDrawWorld = function(_, v) WORLD = v end,
+        getMetaGrid = function() return { isValidChunk = function() return true end } end } end
+    getAnimalChunk = function() return nil end
     getActivatedMods = nil
     MapUtils = { renderDarkModeOverlay = function(m) m:drawRect("dark") end, initDefaultStyleV3 = function() RESTYLED = RESTYLED + 1 end, overlayPaper = function() RESTYLED = RESTYLED + 1 end }
     ISUIElement = {}
@@ -95,9 +97,16 @@ local function fresh(mods, active)
     ISPanelJoypad = setmetatable({ prerender = function(s) if s.background then s:drawRect("background") end end, render = function() end }, ISUIElement)
     ISPanelJoypad.__index = ISPanelJoypad
     ISContextMenu = { get = function(pn, x, y)
-        MENU = { x = x, y = y, numOptions = 1, opts = {} }
-        function MENU:addOption(n) self.opts[#self.opts + 1] = n; self.numOptions = self.numOptions + 1 end
-        function MENU:getIsVisible() return true end
+        MENU = { x = x, y = y, numOptions = 1, opts = {}, options = {} }
+        function MENU:addOption(n) self.opts[#self.opts + 1] = n; self.options[#self.options + 1] = { name = n }; self.numOptions = self.numOptions + 1; return self.options[#self.options] end
+        function MENU:setOptionChecked() end
+        function MENU:getIsVisible() return self.vis ~= false end
+        function MENU:setVisible(v) self.vis = v end
+        function MENU:removeOptionByName(n)
+            for i, o in ipairs(self.options) do
+                if o.name == n then table.remove(self.options, i); table.remove(self.opts, i); self.numOptions = self.numOptions - 1; return end
+            end
+        end
         return MENU
     end }
     getPlayerContextMenu = function() return MENU end
@@ -117,7 +126,7 @@ local function fresh(mods, active)
     ZeD = ZeD or {}; if rawget(ZeD, "Compat") == nil then rawset(ZeD, "Compat", {}) end; if rawget(rawget(ZeD, "Compat"), "fileReader") == nil then rawset(rawget(ZeD, "Compat"), "fileReader", function(n) return getFileReader(n, false) end) end; if rawget(rawget(ZeD, "Compat"), "fileWriter") == nil then rawset(rawget(ZeD, "Compat"), "fileWriter", function(n, a) return getFileWriter(n, true, a and true or false) end) end   -- (punch 314: ZeD.Compat's file helpers, over the stubs)
     assert(loadfile("42/media/lua/client/ZeD/ZeD_MapLayers.lua"))()
     ZeD.MapLayers.check()
-    local api = { worldToUIX = function(_, x) return x * 2 end, getBoolean = function() return false end, centerOn = function() MOVED = MOVED + 1 end,
+    local api = { worldToUIX = function(_, x) return x * 2 end, uiToWorldX = function(_, x) return x end, uiToWorldY = function(_, x, y) return y end, getBoolean = function() return false end, centerOn = function() MOVED = MOVED + 1 end,
         getSymbolsAPIv2 = function() return { initDefaultAnnotations = function() LABELS = LABELS + 1 end } end }
     local mp = { javaObject = { w = 600, draw = function(_, what, x) DRAWN[#DRAWN + 1] = { what, x } end }, mapAPI = api,
         getX = function() return 0 end, getY = function() return 0 end, getWidth = function() return 600 end, getHeight = function() return 400 end }
@@ -178,7 +187,28 @@ ok(MENU and MENU.x == 110 and MENU.y == 70 and MENU.opts[1] == "Route here", "ME
 ADMIN = true
 ISContextMenu.get(0, 1, 1):addOption("Show cell grid")
 EXT.groundMenu(mp, win, 10, 20)
-ok(MENU.opts[1] == "Show cell grid" and MENU.opts[2] == "Route here" and #MENU.opts == 2, "MENU: joins an admin's", #MENU.opts)
+ok(MENU.opts[1] == "Show cell grid" and MENU.opts[2] == "Route here" and #MENU.opts == 2, "MENU: joins the menu of the click, the game's admin rows off again", table.concat(MENU.opts, ","))
+ISContextMenu.get(0, 1, 1)
+EXT.groundMenu(mp, win, 10, 20)
+ok(MENU.opts[1] == "Route here" and #MENU.opts == 1, "MENU: an admin with no menu yet: the mod's row alone (ZeD's admin rows follow, MapsTab)", table.concat(MENU.opts, ","))
+-- a mod that asks the marks first, as the game does (Wess Admin Tools, Dec 17 2026): its rows for an admin too
+local ASK = [==[local o = ISWorldMap.onRightMouseUp; function ISWorldMap:onRightMouseUp(x, y)
+    if self.symbolsUI and self.symbolsUI:onRightMouseUpMap(x, y) then return true end
+    o(self, x, y)
+    local c = getPlayerContextMenu(0)
+    if not (c and c:getIsVisible()) then c = ISContextMenu.get(0, x, y) end
+    c:addOption("Teleport here (mod)")
+    return true
+end]==]
+mp, win = fresh({ ROUTE, ASK })
+ISContextMenu.get(0, 1, 1):setVisible(false)
+EXT.groundMenu(mp, win, 10, 20)
+ok(table.concat(MENU.opts, ",") == "Route here,Teleport here (mod)", "MENU: an admin gets both mods' rows", table.concat(MENU.opts, ","))
+ADMIN = false
+ISContextMenu.get(0, 1, 1):setVisible(false)
+EXT.groundMenu(mp, win, 10, 20)
+ok(table.concat(MENU.opts, ",") == "Route here,Teleport here (mod)", "MENU: a player gets both mods' rows", table.concat(MENU.opts, ","))
+ADMIN = true
 mp, win = fresh({ DRAW })
 ok(EXT.groundMenu(mp, win, 10, 20) == false, "MENU: none without such a mod")
 

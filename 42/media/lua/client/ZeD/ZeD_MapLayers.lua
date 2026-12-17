@@ -67,8 +67,10 @@ local function standIn(mp, win)
         s.symbolsUI = {
             prerenderMap = noop, canWrite = noop, canErase = noop, isVisible = noop, getJoypadAButtonText = noop,
             onMouseMoveMap = noop,
-            -- (an admin has ZeD's own menu there: the game's part says it is done, and a mod's choices join it)
-            onRightMouseUpMap = function() return ZeD.MapsTab.isMapAdmin() end,
+            -- (no mark under the pointer: ZeD's map asks only on empty ground. It said "done" for an admin, so the game's
+            -- admin rows stayed off, but a mod that asks first itself (Wess Admin Tools) then added nothing: now the
+            -- game's rows go on and come off again (GAME_ROWS), and ZeD's own admin rows follow, MapsTab.lua)
+            onRightMouseUpMap = noop,
         }
         -- the last the game's prerender does, then the mods': the map itself from here on
         function s.pickMouseOverStreet(t) t.mapAPI = mp.mapAPI end
@@ -99,7 +101,20 @@ function L.run(name, mp, win, ...)
     if dark then MapUtils.renderDarkModeOverlay = noop end
     local chat = ISChat and ISChat.chat   -- (on a server the game's render brings the chat to the front)
     if chat then ISChat.chat = nil end
+    -- (a right-click: every part adds to the one menu of this click; the game's own get would empty it each time, and
+    -- the mods that open their own menu with it would drop each other's rows, and ZeD's extensions')
+    local get = nil
+    if name == "onRightMouseUp" and ISContextMenu then
+        get = ISContextMenu.get
+        local pn = s.playerNum
+        ISContextMenu.get = function(p, ...)
+            local m = (p == pn) and getPlayerContextMenu(p) or nil
+            if m and m:getIsVisible() and (m.numOptions or 1) > 1 then return m end
+            return get(p, ...)
+        end
+    end
     local ok, r = pcall(ISWorldMap[name], s, ...)
+    if get then ISContextMenu.get = get end
     if chat then ISChat.chat = chat end
     if dark then MapUtils.renderDarkModeOverlay = dark end
     ISWorldMap_instance, ISWorldMap.instance = inst, inst2
@@ -117,12 +132,35 @@ function X.drawMap(mp, win)
     if not mp.dragging then L.run("onMouseMove", mp, win, 0, 0) end
     L.run("render", mp, win)
 end
+-- the game's own rows on its map's menu for an admin (ISWorldMap:onRightMouseUp): ZeD's map has its own, so they come off
+local GAME_ROWS = { "Show Cell Grid", "Show Tile Grid", "Hide Unvisited Areas", "Isometric", "Reapply Style",
+                    "IGUI_ZombiePopulation_TeleportHere", "Virtual Animals", "Add Tracks" }
+local function gameRow(name)
+    for _, row in ipairs(GAME_ROWS) do
+        if name == (row:find("_", 1, true) and getText(row) or row) then return true end
+    end
+    return false
+end
 function X.groundMenu(mp, win, x, y)
     if not on.onRightMouseUp or not mp.mapAPI then return false end
-    if L.run("onRightMouseUp", mp, win, x, y) == true then return true end
+    local pn = win and win.playerNum or 0
+    local menu = getPlayerContextMenu(pn)
+    local before = (menu and menu:getIsVisible() and menu.options) and #menu.options or 0
+    local said = L.run("onRightMouseUp", mp, win, x, y) == true
+    menu = getPlayerContextMenu(pn)
+    if menu and menu:getIsVisible() and menu.options and ZeD.MapsTab.isMapAdmin() and menu.removeOptionByName then
+        -- (the game's rows come straight after what was on the menu: its part runs under the mods'. Only those are
+        -- taken off, one by one from there, so a mod's own row of the same words stays)
+        local o = menu.options[before + 1]
+        while o and gameRow(o.name) do
+            menu:removeOptionByName(o.name)
+            o = menu.options[before + 1]
+        end
+    end
     -- (some add to the menu and say nothing)
-    local menu = getPlayerContextMenu(win and win.playerNum or 0)
-    return menu ~= nil and menu:getIsVisible() and (menu.numOptions or 1) > 1
+    local any = menu ~= nil and menu:getIsVisible() and (menu.numOptions or 1) > 1
+    if said and not any and menu and menu:getIsVisible() then menu:setVisible(false) end   -- (only the game's rows were on it)
+    return any
 end
 
 --- Which of the map's functions are a mod's now (ZeD_GameMap.lua asks when it looks for such mods).

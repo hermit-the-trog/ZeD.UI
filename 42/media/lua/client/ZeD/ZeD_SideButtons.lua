@@ -12,9 +12,9 @@
 -- (ZeD.Belt.addBox): the mod's own picture, its name as the hint, and a press
 -- (a click, or the controller's A) presses the mod's own button.
 --
--- A button a mod puts in the column itself still shows there, as before (the
--- column stays up for it). The controller cannot reach the column, so while
--- one is in use such a button has a box too.
+-- A button a mod puts in the column itself moves to the belt too: it has a box
+-- and leaves the column (a player's ask, Dec 17 2026: Farming Zone's button
+-- stood alone at the screen's edge). Safe mode shows it in the column again.
 --
 -- What is looked for, on the first player's column, with no list of mods:
 --   a slide-out   a small hidden panel kept on the column, its mouse handler
@@ -258,7 +258,25 @@ local function state(key, pn)
     look(panel)
     local t = now[key]
     if not t then return nil end
-    if t.inColumn and not (JoypadState and JoypadState.players and JoypadState.players[1] and t.e:getIsVisible()) then return nil end
+    if t.inColumn then
+        -- (Dec 17 2026, a player's ask, Farming Zone's button alone at the screen's edge) a button the mod puts in the
+        -- column has its box on the belt with the game's own, and leaves the column: hidden here and put on the
+        -- column's list of what ZeD hid, so safe mode and the belt's switch show it again (Overrides/ScreenIcons.lua).
+        -- One the mod hides itself (the Tutorial, its own switch) has no box.
+        local b = t.e
+        if b:getIsVisible() then
+            b:setVisible(false)
+            b._zedBoxed = true
+            local list = panel._zedHiddenBtns
+            if list then
+                local has = false
+                for _, x in ipairs(list) do if x == b then has = true; break end end
+                if not has then list[#list + 1] = b end
+            end
+        elseif not b._zedBoxed then
+            return nil
+        end
+    end
     t.icon = not t.tex and (t.glyph or ICON) or nil
     return t
 end

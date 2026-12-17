@@ -42,12 +42,17 @@ local function tr(k, ...) if ZeD.tr then return ZeD.tr(k, ...) end return k end
 -- folder, Zomboid/mod_storage/<mod id>); before 42.23 the old calls. Both answer the same writer (write, close) and
 -- reader (readLine, close), as ModStorage.writer / reader and the old calls do in the 42.23 jar.
 -- ---------------------------------------------------------------------------
+-- (taken once while this file loads, when the mod's own frame is on the stack: on the Mods screen the game read the
+-- stack as its own MainScreen's and refused, Dec 17 2026; asked again later only if that first ask found none)
+local _ms = nil
 local function storage()
+    if _ms then return _ms end
     if getModStorage == nil then return nil end
     local ok, ms = pcall(getModStorage)
-    if ok and ms then return ms end
-    return nil
+    if ok and ms then _ms = ms end
+    return _ms
 end
+storage()
 --- A writer for a file of the console's folder, emptied first.
 function L.fileWriter(name)
     local ms = storage()

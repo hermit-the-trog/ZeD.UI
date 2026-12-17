@@ -198,11 +198,18 @@ F.vis, F.onMouseUp = false, E.onMouseUp
 PANEL.dogWindow = F
 start()
 list, st = boxes(hud)
-ok(#list == 1 and st[list[1]].name == "Home inventory" and st[list[1]].tex == C.image, "C: the loose button, its words and picture", #list)
-press(hud, list[1])
+local ck
+for k, t in pairs(st) do if t.e == C then ck = k end end
+ok(#list == 2 and ck and st[ck].name == "Home inventory" and st[ck].tex == C.image, "C: the loose button, its words and picture (and D's)", #list)
+ok(D.vis == false and D._zedBoxed and PANEL._zedHiddenBtns == nil, "D: the column's button left the column for its box (Dec 17)")
+PANEL._zedHiddenBtns = {}
+D.vis, D._zedBoxed = true, nil
+boxes(hud)
+ok(#PANEL._zedHiddenBtns == 1 and PANEL._zedHiddenBtns[1] == D, "D: on the list safe mode shows again")
+press(hud, ck)
 ok(PANEL.home == C, "C: pressed as the game presses it")
 C.enable = false; PANEL.home = nil
-press(hud, list[1])
+press(hud, ck)
 ok(PANEL.home == nil, "C: not while it is off")
 JoypadState.players[1] = {}
 list, st = boxes(hud)
@@ -212,7 +219,12 @@ for k, t in pairs(st) do if t.e == D then dk = k; ok(t.name == "Dogs", "D: its h
 press(hud, dk)
 ok(PANEL.dogs == D, "D: pressed")
 D.vis = false
-ok(#boxes(hud) == 1, "D: hidden by its mod: no box")
+ok(#boxes(hud) == 2, "D: hidden by ZeD, its box stays")
+local G2 = btn(modFn("Dogs", "function() end"), PANEL)
+G2.parent, G2.vis = PANEL, false
+PANEL.dogsOff = G2
+
+ok(#boxes(hud) == 2, "a column button its mod hides: no box")
 MODE = "Tutorial"
 ok(#boxes(hud) == 0, "the Tutorial: none")
 MODE = "Sandbox"
