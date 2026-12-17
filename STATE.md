@@ -61,8 +61,10 @@ Steam build 27379912 (game build bda9fe80f6), on this PC since Dec 14. 1.1.4's r
 (below). On Hermit's go the stable, Loadouts and Multi-Slot pages now read "Build 42.23: Yes", with the 42.22 and RC
 entries gone (Dec 14, checked on Steam). By Dec 17 the stable title had no build in it, and Unstable
 (1.2, Dec 17) reads "Build 42.22: Yes | Build 42.23: Yes"; the Dec 14 drafts for both (shared notes,
-`pages_4223_wording_20261214.md`) were not sent. Two leftovers [check]: no one can run 42.22 now, so Unstable's 42.22 Yes
-was not checked on 1.2; and on bridges-12 the stable page file (`description_1.0_v4.bbcode`) still has the old
+`pages_4223_wording_20261214.md`) were not sent. Unstable's "Build 42.22: Yes" came off on Hermit's
+"Take it off" (Dec 17, page text only, bridges-12 73d25a70f; checked on Steam). The Unstable item is public since 1.2 (seen
+Dec 17: Steam lists it and it shows in Workshop searches); Hermit: "Keep it public", so its page went with visibility
+Public. `send_page.py` and `send_unstable.py` still state Unlisted and would hide it. One leftover [check]: on bridges-12 the stable page file (`description_1.0_v4.bbcode`) still has the old
 "42.22 / 42.23 RC" row, which would come back if 1.2 goes to stable from that file. The history before the release:
 Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
