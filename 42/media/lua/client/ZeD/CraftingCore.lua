@@ -5634,7 +5634,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
         end
     end
     if ZeD.Stations then ZeD.Stations.addLeaveCancel(elements, win, prefix) end
-    CC.cardStopsInView(state, elements)
+    if CC.cardStopsInView then CC.cardStopsInView(state, elements) end   -- (defined below; sims load this function alone)
     return elements
 end
 
