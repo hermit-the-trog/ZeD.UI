@@ -1,0 +1,7 @@
+1.2.1: Small fixes on 1.2.
+
+- Fishing tab: one kind of bait reads 1 kind.
+- Better Context Menu Icons: the Set Unwanted hand takes the theme's ink, where it was nearly white on Light.
+- Settings, Desktop: with a menu background mod on, the Menu mod swatch's help line names the mod and fits the window.
+
+Everything in 1.2 is below in the earlier change notes: the ten biggest Build 42 collections run whole in the game, every mod on at once.

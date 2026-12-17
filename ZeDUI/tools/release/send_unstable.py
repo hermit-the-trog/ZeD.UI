@@ -29,10 +29,17 @@ page = page.replace("UNSTABLE_VERSION", version)   # (the support block's Versio
 note = R.read(os.path.join(R.WSD, note_name))
 if "ZEDGUI_LINK" in page or "UNSTABLE_VERSION" in page:
     raise SystemExit("STOP: the page still holds a placeholder")
-f = R.vdf("unstable_build", [("appid", "108600"), ("publishedfileid", R.BETA_ID),
-                             ("contentfolder", R.fwd(content)), ("previewfile", R.fwd(cover)),
-                             ("visibility", "3"), ("title", TITLE),   # 3 = Unlisted (Hermit made Unstable unlisted, Dec 4 2026; 0 would make it public again)
-                             ("description", page), ("changenote", note)])
+# --keep-page: the page as it is on Steam (Hermit edits it there himself, Dec 17 2026: "Leave it")
+keep = "--keep-page" in sys.argv[3:]
+rows = [("appid", "108600"), ("publishedfileid", R.BETA_ID),
+        ("contentfolder", R.fwd(content)), ("previewfile", R.fwd(cover)),
+        ("visibility", "0"), ("title", TITLE)]   # 0 = Public (Hermit, Dec 17 2026; Dec 4 he had made it Unlisted, 3)
+if not keep:
+    rows.append(("description", page))
+rows.append(("changenote", note))
+f = R.vdf("unstable_build", rows)
+if keep:
+    print("the page on Steam is left as it is")
 print(TITLE + ": item %s, files from %s, cover %s, page %d characters, change note %s (%d characters)"
       % (R.BETA_ID, content, os.path.basename(cover), len(page), note_name, len(note)))
 R.run_steamcmd([f], go)
