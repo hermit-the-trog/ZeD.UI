@@ -148,6 +148,17 @@ d = make(opt("Vehicle", { iconTexture = tex("media/ui/BugIcon.png") }))
 check("BUG: the bug icon row draws ZeD's bug", d.pxIcon == "bug", d.pxIcon)
 d = make(opt("Teleport", { iconTexture = tex("Item_Plumpabug_Left") }))
 check("BUG: a debug row ZeD names keeps ZeD's icon", d.pxIcon == "pin", d.pxIcon)
+-- (Dec 17 2026) the rows under the game's Debug row, and their own lists, take its bug when they found no picture
+menu.subs[12] = { getSubMenu = menu.getSubMenu, subs = menu.subs, options = { opt("Make Timer") } }
+menu.subs[11] = { getSubMenu = menu.getSubMenu, subs = menu.subs, options = {
+    opt("Researchable Recipe: Forge Crowbar"), opt("Show Recipes Used In (2)", { subOption = 12 }), opt("Teleport") } }
+d = make(opt("Debug", { iconTexture = tex("media/textures/Item_Plumpabug_Left.png"), subOption = 11 }))
+check("BUG: a row under Debug with no picture draws the bug", d.children and d.children[1].pxIcon == "bug", d.children and d.children[1].pxIcon)
+check("BUG: ... and a row in a list under that", d.children and d.children[2].children and d.children[2].children[1].pxIcon == "bug")
+check("BUG: a row under Debug ZeD names keeps ZeD's icon", d.children and d.children[3].pxIcon == "pin")
+menu.subs[13] = { getSubMenu = menu.getSubMenu, subs = menu.subs, options = { opt("Some list row") } }
+d = make(opt("Some mod menu", { subOption = 13 }))
+check("BUG: rows under any other row are left as they were", d.children and d.children[1].pxIcon ~= "bug")
 
 print("-- BED")
 instanceof = function(o, cls) return type(o) == "table" and o._iso == true and cls == "IsoObject" end
