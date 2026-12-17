@@ -43,6 +43,8 @@ d = row(tex(W .. "3830018449\\mods\\BetterContextMenuIcons\\42\\media\\ui\\Bette
 check("Better: in its own colors", d.pxIcon == nil and d.iconTintable == false and d.iconColor == nil)
 d = row(tex(W .. "3830018449\\mods\\BetterContextMenuIcons\\42\\media\\ui\\BetterContextMenuIcons\\EquipPrimary.png"))
 check("Better's white hand: in the ink", d.pxIcon == nil and d.iconTintable == true)
+d = row(tex(W .. "3830018449\\mods\\BetterContextMenuIcons\\42\\media\\ui\\BetterContextMenuIcons\\Unwanted.png"))
+check("Better's Set Unwanted hand: in the ink (it read nearly white on Light)", d.pxIcon == nil and d.iconTintable == true)
 d = row(tex(W .. "3101668503\\mods\\MutiesContextMenuIcons\\common\\media\\ui\\icons\\Insert Link.png"))
 check("Mutie's: in the ink", d.pxIcon == nil and d.iconTintable == true)
 d = row(tex(W .. "3422112160\\mods\\MutiesExpandedContextMenuIcons\\common\\media\\ui\\iconPacks\\expanded\\Wash.png"))

@@ -54,6 +54,7 @@ local FOLDERS = {
 -- Better Context Menu Icons is in color but for these, which are plain white
 local WHITE_FILES = {
     ["equipprimary.png"] = true, ["equipsecondary.png"] = true, ["equiptwohands.png"] = true, ["more.png"] = true,
+    ["unwanted.png"] = true,   -- (a white hand drawn in gray, nearly white on Light: QA, Dec 14 2026)
 }
 
 --- For a pack's picture: true, and whether it is plain white. nil for any other.

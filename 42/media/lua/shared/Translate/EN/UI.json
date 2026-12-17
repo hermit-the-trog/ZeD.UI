@@ -946,7 +946,7 @@
     "UI_ZeD_Desktop_Painting": "Painting",
     "UI_ZeD_Desktop_Painting_Note": "the game's old title painting, dimmed behind the windows.",
     "UI_ZeD_Desktop_MenuMod": "Menu mod",
-    "UI_ZeD_Desktop_MenuMod_Note": "the background from %1, dimmed behind the windows.",
+    "UI_ZeD_Desktop_MenuMod_Note": "%1",
     "UI_ZeD_Desktop_Video": "Title video",
     "UI_ZeD_Desktop_Video_Note": "Build 42's title video, playing on the monitor.",
     "UI_ZeD_Desktop_Classic": "Classic",
