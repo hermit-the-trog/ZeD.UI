@@ -208,6 +208,9 @@ local MAX_SHEETS = 12   -- (a panel's containers on show or just left; past this
 --- The tapes of one list. m, t and a .. n: what its drawing depends on (the model, the theme, the columns).
 function DT.sheet(owner, key, m, t, a, b, c, d, e, f, g, h, i, j, k, l, n)
     if DT.off or key == nil then return nil end
+    -- (someone watching this panel's own drawing, another mod or QA's release test, Dec 17 2026: a played tape would go
+    -- past their hook, so the panel draws for real while it is there)
+    if type(owner) == "table" and (rawget(owner, "drawText") ~= nil or rawget(owner, "drawTextRight") ~= nil) then return nil end
     if owner.javaObject == REC then DT.cancel() end   -- (a part that failed half way, last frame)
     local all = owner._drawTapes
     if not all then all = { n = 0, of = {} }; owner._drawTapes = all end

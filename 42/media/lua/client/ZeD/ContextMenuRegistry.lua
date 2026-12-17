@@ -722,6 +722,16 @@ local function opensBed(children)
     return false
 end
 
+-- (Dec 17 2026, QA's release test with -debug) The rows under the game's Debug row (Researchable Recipe, Show Recipes
+-- Used In and its list) come with no picture; each that found none takes the Debug row's bug, all the way down.
+local function bugDown(def)
+    if def.pxIcon ~= "bug" or not def.children then return end
+    for _, ch in ipairs(def.children) do
+        if not ch.iconTexture then ch.iconTexture, ch.pxIcon, ch.iconTintable = ZeD.PxIcon.tex("bug", 16), "bug", true end
+        bugDown(ch)
+    end
+end
+
 -- Translate a single vanilla option into an ActionDef
 local function makeActionDef(option, index, vanillaMenu, target)
     local def = {}
@@ -884,6 +894,7 @@ local function makeActionDef(option, index, vanillaMenu, target)
             end
         end
     end
+    bugDown(def)
     -- (punch 313) a bed's row: ZeD's bed in place of the cut piece of the bed's sprite
     if not keep and def.children and option.iconTexture and def.iconTexture == option.iconTexture
             and ZeD.PxIcon and ZeD.PxIcon.has("bed") and opensBed(def.children) then
@@ -946,6 +957,7 @@ function Registry.childrenOf(def, target)
             if ok and sub and sub.options and #sub.options > 0 then
                 def.children = {}
                 for j, so in ipairs(sub.options) do def.children[#def.children + 1] = makeActionDef(so, j, sub, target) end
+                bugDown(def)
             end
         end
     end

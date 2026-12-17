@@ -123,5 +123,11 @@ check("HEAL cancelled", panel.javaObject == JAVA and DT.stop(sheet(), "row") == 
 for i = 1, 40 do DT.sheet(panel, "c" .. i, M, T) end
 check("HEAL the sheets do not pile up", panel._drawTapes.n <= 12, panel._drawTapes.n)
 
+-- WATCHED (Dec 17 2026): a panel whose own drawText someone hooked (another mod, QA's release test) keeps no tapes
+panel.drawText = function() end
+check("WATCHED a hooked panel draws for real", sheet() == nil)
+panel.drawText = nil
+check("WATCHED ... and keeps tapes again once the hook is gone", sheet() ~= nil)
+
 print("drawtape_sim: " .. checks .. " checks, " .. failed .. " failed")
 if failed > 0 then os.exit(1) end
