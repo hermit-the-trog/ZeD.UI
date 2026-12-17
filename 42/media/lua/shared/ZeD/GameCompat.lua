@@ -130,6 +130,11 @@ end
 -- old file in Zomboid/Lua as theirs does, so settings carry over either way. Both answer the same writer (write,
 -- writeln, close: LuaFileWriter) and reader (readLine, close: BufferedReader). 42.22 has no getModStorage: the old
 -- calls. The storage is the calling mod's (the game reads it off the Lua stack), kept once found.
+-- (Dec 17 2026, a player's Mods screen on 42.23.0: folders would not open, close or take a mod) The game finds
+-- the calling mod by walking the Lua stack, and on the Mods screen it found the game's own MainScreen frame, not
+-- ZeD's, so getFileWriter was refused ("only for mods") and nothing was written. The storage is therefore taken
+-- once while this file loads, when ZeD's own loading frame is the one on the stack; its writer and reader never
+-- look at the stack again. Asked again later only if that first ask found none.
 local _ms = nil
 local function modStorage()
     if _ms then return _ms end
@@ -138,6 +143,7 @@ local function modStorage()
     if ok and ms then _ms = ms end
     return _ms
 end
+modStorage()
 
 --- A reader for one of ZeD's files (nil when there is none), from the mod's storage where the game has one.
 function C.fileReader(name)
