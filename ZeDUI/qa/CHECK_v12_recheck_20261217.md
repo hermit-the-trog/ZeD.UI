@@ -3,6 +3,10 @@
 Game 42.23.0 (bda9fe80f6), 4K, ZeD scale 1.75x, -nosteam, throwaway saves, sound off, FPS readout on.
 ZeD from bridges-12 at 723e42f26 (1.2 as sent to Unstable). Follows CHECK_v12_five_20261214.md.
 
+**For Build, from Hermit (Dec 17): please fix the Enable skip** (fix 2 below: Down from Zone Crafting's
+Enable goes to Craft and never reaches Output location or the two boxes under it). The two notes after it are
+yours to weigh.
+
 ## Build's three fixes (fcf3a9cae)
 
 ### 1. Zone Crafting from crates: PASS
