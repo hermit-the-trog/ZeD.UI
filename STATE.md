@@ -17,7 +17,7 @@ the corkboard's heading reads the version from it. From Dec 8 the corkboard note
 NUTRITION, LIMBER UP.
 **Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
 **Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 11):
-- ZeD-GUI - UI Overhaul (Hermit's title; the "[42.22 & 42.23]" is gone, seen Dec 17): the stable item, 3848838351, public, 1.1.4 (sent Dec 14 11:04; checked on
+- ZeD-GUI - UI Overhaul (Hermit's title; set Dec 17 by Build on his word, a9a0c00f2): the stable item, 3848838351, public, 1.1.4 (sent Dec 14 11:04; checked on
   Steam after: public, the page reads Version 1.1.4, Hermit's title kept), 207 subscribers on Dec 14 after the send.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
