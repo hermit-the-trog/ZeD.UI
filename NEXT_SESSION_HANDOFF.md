@@ -31,7 +31,7 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   Comfortable Drying Rack Handling (307), and everything from Unstable 1.0.24. QA's release test on RC3 was clear
   after one fix (3b3db5d9c). **Hotfix 1.0.25.1** followed the same night on Hermit's "Hotfix" (tag `v1.0.25.1` on
   27e322517): ZeD's Workshop window lists the player's folders again on RC3. Before 1.0.25, stable was the 1.0.23.1
-  hotfix (Dec 8). The item is public, titled "ZeD-GUI - UI Overhaul [42.22 & 42.23]" (Hermit's
+  hotfix (Dec 8). The item is public, titled "ZeD-GUI - UI Overhaul" since Dec 17 at the latest (Hermit's
   title, Dec 4). It runs on 42.22 and on the 42.23 Pre-Release. Stable updates go up with `send_stable.py`, page-only
   changes with `send_page_stable.py` (DEVELOPING.md, "The stable item").
 - **Unstable is 1.0.24** on 3824968485, "ZeD-GUI [UNSTABLE] [v1.0.24]", Unlisted since Dec 4 (Hermit). It was not
@@ -69,8 +69,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   there). Still to do before it goes up: those runs, the slowdown with the windows open on collection 7, the 62 new
   English lines in 27 languages, Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
   new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
-- Waiting on Hermit: the 1.2 words; the stable title's "[42.22 & 42.23]" and the Unstable page's 42.23 row (drafts in the
-  shared notes, `pages_4223_wording_20261214.md`). (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
+- Waiting on Hermit: the 1.2 words; whether Unstable's "Build 42.22: Yes" stays (not checked on 1.2). Before 1.2 goes
+  to stable, bridges-12's stable page file needs main's "Build 42.23: Yes" row. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).

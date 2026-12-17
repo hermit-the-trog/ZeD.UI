@@ -17,7 +17,7 @@ the corkboard's heading reads the version from it. From Dec 8 the corkboard note
 NUTRITION, LIMBER UP.
 **Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
 **Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 11):
-- ZeD-GUI - UI Overhaul [42.22 & 42.23]: the stable item, 3848838351, public, 1.1.4 (sent Dec 14 11:04; checked on
+- ZeD-GUI - UI Overhaul (Hermit's title; the "[42.22 & 42.23]" is gone, seen Dec 17): the stable item, 3848838351, public, 1.1.4 (sent Dec 14 11:04; checked on
   Steam after: public, the page reads Version 1.1.4, Hermit's title kept), 207 subscribers on Dec 14 after the send.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
@@ -59,9 +59,11 @@ NUTRITION, LIMBER UP.
 get it, and there is no 42.22 branch to go back to (TIS took the older ones down for security). The released build is
 Steam build 27379912 (game build bda9fe80f6), on this PC since Dec 14. 1.1.4's release test ran on it at 4K that morning: 16 of 17
 (below). On Hermit's go the stable, Loadouts and Multi-Slot pages now read "Build 42.23: Yes", with the 42.22 and RC
-entries gone (Dec 14, checked on Steam). Still from before: "[42.22 & 42.23]" in the stable title, which is Hermit's,
-and the Unstable page's row: it says 42.23 RC: Yes in our copy, but 1.0.24 is older than punch 308, so saves should
-not load with it on 42.23 (not tried). Drafts for both: shared notes, `pages_4223_wording_20261214.md`. The history before the release:
+entries gone (Dec 14, checked on Steam). By Dec 17 the stable title had no build in it, and Unstable
+(1.2, Dec 17) reads "Build 42.22: Yes | Build 42.23: Yes"; the Dec 14 drafts for both (shared notes,
+`pages_4223_wording_20261214.md`) were not sent. Two leftovers [check]: no one can run 42.22 now, so Unstable's 42.22 Yes
+was not checked on 1.2; and on bridges-12 the stable page file (`description_1.0_v4.bbcode`) still has the old
+"42.22 / 42.23 RC" row, which would come back if 1.2 goes to stable from that file. The history before the release:
 Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
 tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). RC4 (07fd1381b1) reached this PC on Dec 10 at
