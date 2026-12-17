@@ -12,6 +12,7 @@ so no save, setting or Workshop download is touched. Takes QA's game lock and gi
       --prof   which of ZeD-GUI's functions the frame goes to (perf_fnprof_now.lua) in place of the smoke
       --mods   these mods in place of the collection's (n: 0)
       --look   one check in place of the collection's scripts: <name>.lua beside this file, tag lok, ends "ZEDQA lok DONE"
+      --rt     QA's release test (release_test.txt) in place of the collection's scripts, on this worktree's ZeD-GUI
       --wait   QA first: starts once the game has been off and the lock free for four minutes together
       --drop   mods left out of this run
   Report, console and pictures: ~/Zomboid/qa_whole/<NN>_<zed|game|prof>/
@@ -208,8 +209,11 @@ def main():
                     raise SystemExit("patch: %d times in %s: %s" % (z.count(at), f, at[:60]))
                 put(zf, z.replace(at, text + at if side == "before" else at + text))
             put(os.path.join(q, "whole.txt"), "zedqa_prelude.lua | pre | timeout=240\nrt_kit.lua | rtk | timeout=60\n%s\\look.lua | lok | timeout=1200\n" % q)
+        if "--rt" in a:                  # (Dec 17 2026: the 1.2 line's release test, which the main checkout's game can't load)
+            man = [l for l in read(os.path.join(QA, "release_test.txt")).splitlines() if l.strip() and not l.lstrip().startswith("#")]
+            put(os.path.join(STAGE, "qa", "whole.txt"), "\n".join(man) + "\n")
         print("folder ready", flush=True)
-        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, (look or ("game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "")))
+        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, (look or ("rt" if "--rt" in a else "game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "")))
         os.makedirs(out, exist_ok=True)
         env = dict(os.environ, ZEDQA_NOSTEAM="1", ZEDQA_ZDIR=STAGE, ZEDQA_EXTRA_QADIR=os.path.join(STAGE, "qa"))
         with open(os.path.join(out, "run.log"), "w", encoding="utf-8") as f:
