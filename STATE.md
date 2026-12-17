@@ -8,7 +8,7 @@ History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.t
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
 (through S122).
 
-**Version:** stable 1.1.4 (tag `v1.1.4` on 4fe7cf873, Dec 14 2026) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
+**Version:** stable 1.1.5 (tag `v1.1.5` on e91c705e1, Dec 17 2026: the Mods screen's folders on 42.23 and the game's mod storage, punches 314 and 321 to 323; 1.1.4 went Dec 14) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
 is ahead of Unstable: Unstable was not sent from 1.0.25 on, and it stays hidden. 1.0.0 was released
 Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.2` and `name=ZeD-GUI` on main, even
 at the v1.1.4 tag; the copy sent to Steam reads 1.1.4;
