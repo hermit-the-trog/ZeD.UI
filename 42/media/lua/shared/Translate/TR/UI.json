@@ -6865,6 +6865,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Çantalardaki yem",
     "UI_ZeD_Fish_BaitCount": "%1 çeşit | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 çeşit | %2",
     "UI_ZeD_Fish_ColCount": "Adet",
     "UI_ZeD_Fish_OnHook": "İğnede",
     "UI_ZeD_Fish_Lure": "Sahte yem",

@@ -6865,6 +6865,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Carnada en tus bolsas",
     "UI_ZeD_Fish_BaitCount": "%1 tipos | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 tipo | %2",
     "UI_ZeD_Fish_ColCount": "Cant.",
     "UI_ZeD_Fish_OnHook": "En el anzuelo",
     "UI_ZeD_Fish_Lure": "Señuelo",

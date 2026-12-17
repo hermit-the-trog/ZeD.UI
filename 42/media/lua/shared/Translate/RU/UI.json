@@ -6865,6 +6865,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Наживка в сумках",
     "UI_ZeD_Fish_BaitCount": "Видов: %1 | %2",
+    "UI_ZeD_Fish_BaitCountOne": "Видов: %1 | %2",
     "UI_ZeD_Fish_ColCount": "Кол-во",
     "UI_ZeD_Fish_OnHook": "На крючке",
     "UI_ZeD_Fish_Lure": "Приманка",

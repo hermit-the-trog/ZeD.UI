@@ -6865,6 +6865,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Agn i posene dine",
     "UI_ZeD_Fish_BaitCount": "%1 slag | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 slag | %2",
     "UI_ZeD_Fish_ColCount": "Antall",
     "UI_ZeD_Fish_OnHook": "På kroken",
     "UI_ZeD_Fish_Lure": "Sluk",

@@ -6865,6 +6865,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Umpan di tas Anda",
     "UI_ZeD_Fish_BaitCount": "%1 jenis | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 jenis | %2",
     "UI_ZeD_Fish_ColCount": "Jumlah",
     "UI_ZeD_Fish_OnHook": "Di kail",
     "UI_ZeD_Fish_Lure": "Umpan buatan",

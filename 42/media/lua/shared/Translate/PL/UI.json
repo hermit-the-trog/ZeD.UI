@@ -6865,6 +6865,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Przynęta w torbach",
     "UI_ZeD_Fish_BaitCount": "Rodzaje: %1 | %2",
+    "UI_ZeD_Fish_BaitCountOne": "Rodzaje: %1 | %2",
     "UI_ZeD_Fish_ColCount": "Liczba",
     "UI_ZeD_Fish_OnHook": "Na haczyku",
     "UI_ZeD_Fish_Lure": "Błystka",

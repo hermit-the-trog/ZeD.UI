@@ -6865,6 +6865,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Köder in deinen Taschen",
     "UI_ZeD_Fish_BaitCount": "%1 Arten | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 Art | %2",
     "UI_ZeD_Fish_ColCount": "Anzahl",
     "UI_ZeD_Fish_OnHook": "Am Haken",
     "UI_ZeD_Fish_Lure": "Kunstköder",

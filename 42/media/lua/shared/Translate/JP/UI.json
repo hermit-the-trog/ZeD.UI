@@ -6865,6 +6865,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "バッグの餌",
     "UI_ZeD_Fish_BaitCount": "%1種 | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1種 | %2",
     "UI_ZeD_Fish_ColCount": "数",
     "UI_ZeD_Fish_OnHook": "針に付いている物",
     "UI_ZeD_Fish_Lure": "ルアー",

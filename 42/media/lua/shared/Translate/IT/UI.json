@@ -6865,6 +6865,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Esche nelle tue borse",
     "UI_ZeD_Fish_BaitCount": "%1 tipi | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 tipo | %2",
     "UI_ZeD_Fish_ColCount": "Quantità",
     "UI_ZeD_Fish_OnHook": "Sull'amo",
     "UI_ZeD_Fish_Lure": "Esca artificiale",
