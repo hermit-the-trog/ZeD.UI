@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "Без модів",
     "UI_ZeD_Mods_OrderOf": "%1 з %2",
     "UI_ZeD_Mods_PendingReload": "%1. Досить перезавантаження, перезапуск не потрібен.",
+    "UI_ZeD_Mods_PendingTitle": "%1. Зображення меню зміниться після перезапуску.",
     "UI_ZeD_Mods_PendingThenSteam": "%1. %2",
     "UI_ZeD_Mods_ProbCannot": "Не може працювати",
     "UI_ZeD_Mods_ProbCannotLower": "не може працювати",

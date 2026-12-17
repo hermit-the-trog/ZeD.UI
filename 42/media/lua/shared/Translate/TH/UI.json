@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "ไม่มีม็อด",
     "UI_ZeD_Mods_OrderOf": "%1 จาก %2",
     "UI_ZeD_Mods_PendingReload": "%1 โหลดใหม่ก็พอ ไม่ต้องรีสตาร์ท",
+    "UI_ZeD_Mods_PendingTitle": "%1 ภาพของเมนูจะเปลี่ยนหลังรีสตาร์ท",
     "UI_ZeD_Mods_PendingThenSteam": "%1 %2",
     "UI_ZeD_Mods_ProbCannot": "ทำงานไม่ได้",
     "UI_ZeD_Mods_ProbCannotLower": "ทำงานไม่ได้",

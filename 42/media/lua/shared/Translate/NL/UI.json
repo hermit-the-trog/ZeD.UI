@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "Geen mods",
     "UI_ZeD_Mods_OrderOf": "%1 van %2",
     "UI_ZeD_Mods_PendingReload": "%1. Een herlading volstaat, geen herstart.",
+    "UI_ZeD_Mods_PendingTitle": "%1. De afbeelding van het menu verandert na een herstart.",
     "UI_ZeD_Mods_PendingThenSteam": "%1. %2",
     "UI_ZeD_Mods_ProbCannot": "Kan niet draaien",
     "UI_ZeD_Mods_ProbCannotLower": "kan niet draaien",

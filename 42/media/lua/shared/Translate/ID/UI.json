@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "Tanpa mod",
     "UI_ZeD_Mods_OrderOf": "%1 dari %2",
     "UI_ZeD_Mods_PendingReload": "%1. Muat ulang sudah cukup, tak perlu restart.",
+    "UI_ZeD_Mods_PendingTitle": "%1. Gambar menu berubah setelah restart.",
     "UI_ZeD_Mods_PendingThenSteam": "%1. %2",
     "UI_ZeD_Mods_ProbCannot": "Tidak bisa berjalan",
     "UI_ZeD_Mods_ProbCannotLower": "tidak bisa berjalan",

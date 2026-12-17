@@ -105,6 +105,14 @@ if Manager and type(Manager.getZonePlayerIsIn) == "function" and ISWidgetHandCra
             if c and not c:isInCharacterInventory(playerObj) then away = true; break end
         end
         if not away then return nil end
+        -- (QA, Dec 14 2026: with the parts in crates the craft fetched them, then made nothing and put them back,
+        -- "expected argument of type KahluaTable, got Boolean" in ISHandcraftAction.new) the mod hands the logic on to the
+        -- game's craft start, which reads the chosen inputs; ZeD's start check makes its logic without manual select, so
+        -- there were none. The game's own craft window sets it and fills the slots (ISHandCraftPanel), and so does this.
+        pcall(function()
+            logic:setManualSelectInputs(true)
+            logic:autoPopulateInputs()
+        end)
         local list = added(playerObj, function()
             ISWidgetHandCraftControl.startHandcraft({
                 player = playerObj, logic = logic, allowBatchCraft = true, craftTimes = math.max(1, qty or 1),

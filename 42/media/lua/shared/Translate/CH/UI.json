@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "沒有模組",
     "UI_ZeD_Mods_OrderOf": "%1 / %2",
     "UI_ZeD_Mods_PendingReload": "%1。重新載入即可，無需重新啟動。",
+    "UI_ZeD_Mods_PendingTitle": "%1。選單圖片在重新啟動後才會改變。",
     "UI_ZeD_Mods_PendingThenSteam": "%1。%2",
     "UI_ZeD_Mods_ProbCannot": "無法執行",
     "UI_ZeD_Mods_ProbCannotLower": "無法執行",

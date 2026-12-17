@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "Ingen mods",
     "UI_ZeD_Mods_OrderOf": "%1 av %2",
     "UI_ZeD_Mods_PendingReload": "%1. En omlasting holder, ingen omstart.",
+    "UI_ZeD_Mods_PendingTitle": "%1. Menybildet endres etter en omstart.",
     "UI_ZeD_Mods_PendingThenSteam": "%1. %2",
     "UI_ZeD_Mods_ProbCannot": "Kan ikke kjøre",
     "UI_ZeD_Mods_ProbCannotLower": "kan ikke kjøre",

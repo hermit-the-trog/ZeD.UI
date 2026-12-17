@@ -1903,6 +1903,7 @@
     "UI_ZeD_Mods_NoMods": "No mods",
     "UI_ZeD_Mods_OrderOf": "%1 of %2",
     "UI_ZeD_Mods_PendingReload": "%1. A reload covers it, no restart.",
+    "UI_ZeD_Mods_PendingTitle": "%1. The menu's picture changes after a restart.",
     "UI_ZeD_Mods_PendingThenSteam": "%1. %2",
     "UI_ZeD_Mods_ProbCannot": "Cannot run",
     "UI_ZeD_Mods_ProbCannotLower": "cannot run",

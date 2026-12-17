@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "모드 없음",
     "UI_ZeD_Mods_OrderOf": "%1 / %2",
     "UI_ZeD_Mods_PendingReload": "%1. 다시 불러오기로 충분하며 재시작은 필요 없습니다.",
+    "UI_ZeD_Mods_PendingTitle": "%1. 메뉴 그림은 재시작한 뒤에 바뀝니다.",
     "UI_ZeD_Mods_PendingThenSteam": "%1. %2",
     "UI_ZeD_Mods_ProbCannot": "실행 불가",
     "UI_ZeD_Mods_ProbCannotLower": "실행 불가",

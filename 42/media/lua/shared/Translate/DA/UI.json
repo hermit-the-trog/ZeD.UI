@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "Ingen mods",
     "UI_ZeD_Mods_OrderOf": "%1 af %2",
     "UI_ZeD_Mods_PendingReload": "%1. En genindlæsning er nok, ingen genstart.",
+    "UI_ZeD_Mods_PendingTitle": "%1. Menuens billede skifter efter en genstart.",
     "UI_ZeD_Mods_PendingThenSteam": "%1. %2",
     "UI_ZeD_Mods_ProbCannot": "Kan ikke køre",
     "UI_ZeD_Mods_ProbCannotLower": "kan ikke køre",

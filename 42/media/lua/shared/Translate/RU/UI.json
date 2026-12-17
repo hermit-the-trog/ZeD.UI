@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "Без модов",
     "UI_ZeD_Mods_OrderOf": "%1 из %2",
     "UI_ZeD_Mods_PendingReload": "%1. Достаточно перезагрузки, перезапуск не нужен.",
+    "UI_ZeD_Mods_PendingTitle": "%1. Картинка меню сменится после перезапуска.",
     "UI_ZeD_Mods_PendingThenSteam": "%1. %2",
     "UI_ZeD_Mods_ProbCannot": "Не может работать",
     "UI_ZeD_Mods_ProbCannotLower": "не может работать",

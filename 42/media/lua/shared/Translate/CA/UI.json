@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "Cap mod",
     "UI_ZeD_Mods_OrderOf": "%1 de %2",
     "UI_ZeD_Mods_PendingReload": "%1. Una recàrrega ho cobreix, sense reiniciar.",
+    "UI_ZeD_Mods_PendingTitle": "%1. La imatge del menú canvia després de reiniciar.",
     "UI_ZeD_Mods_PendingThenSteam": "%1. %2",
     "UI_ZeD_Mods_ProbCannot": "No pot funcionar",
     "UI_ZeD_Mods_ProbCannotLower": "no pot funcionar",

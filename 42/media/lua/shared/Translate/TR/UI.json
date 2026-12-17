@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "Mod yok",
     "UI_ZeD_Mods_OrderOf": "%1 / %2",
     "UI_ZeD_Mods_PendingReload": "%1. Yeniden yükleme yeter, yeniden başlatma gerekmez.",
+    "UI_ZeD_Mods_PendingTitle": "%1. Menü resmi yeniden başlatmadan sonra değişir.",
     "UI_ZeD_Mods_PendingThenSteam": "%1. %2",
     "UI_ZeD_Mods_ProbCannot": "Çalışamaz",
     "UI_ZeD_Mods_ProbCannotLower": "çalışamaz",

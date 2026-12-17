@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "Sem mods",
     "UI_ZeD_Mods_OrderOf": "%1 de %2",
     "UI_ZeD_Mods_PendingReload": "%1. Um recarregamento resolve, sem reiniciar.",
+    "UI_ZeD_Mods_PendingTitle": "%1. A imagem do menu muda depois de reiniciar.",
     "UI_ZeD_Mods_PendingThenSteam": "%1. %2",
     "UI_ZeD_Mods_ProbCannot": "Não roda",
     "UI_ZeD_Mods_ProbCannotLower": "não roda",

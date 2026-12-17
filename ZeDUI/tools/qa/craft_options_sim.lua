@@ -211,7 +211,8 @@ CO.close(S)
 local shelf = { isInCharacterInventory = function() return false end }
 local bag = { isInCharacterInventory = function() return true end }
 local IN = { bag, bag }
-local LOGIC = { getRecipeData = function() return { getAllInputItems = function() return { size = function() return #IN end, get = function(_, i) return { getContainer = function() return IN[i + 1] end } end } end } end }
+local MANUAL = {}
+local LOGIC = { setManualSelectInputs = function(_, v) MANUAL.on = v end, autoPopulateInputs = function() MANUAL.filled = MANUAL.on end, getRecipeData = function() return { getAllInputItems = function() return { size = function() return #IN end, get = function(_, i) return { getContainer = function() return IN[i + 1] end } end } end } end }
 local win = {}
 ok(not CC.startedByMod(win, PL, LOGIC, 2, "r", "k"), "outside a zone: ZeD's own start")
 ZONE = { name = "Home" }
@@ -221,6 +222,7 @@ SET.enabled = false
 ok(not CC.startedByMod(win, PL, LOGIC, 2, "r", "k"), "switched off: ZeD's own start")
 SET.enabled = true
 ok(CC.startedByMod(win, PL, LOGIC, 2, "r", "k") and STARTED.craftTimes == 2 and STARTED.logic == LOGIC, "something on a shelf: the mod's start, with the amount")
+ok(MANUAL.on == true and MANUAL.filled == true, "the logic is in manual select with its slots filled, as the game's craft window hands it on (QA, Dec 14)")
 ok(#win.tracked == 1 and win.tracked[1].startCraft, "its last step is followed (the moves are not crafts)", #win.tracked)
 win.tracked[1].startCraft()
 ok(#win.tracked == 3 and win.tracked[2].counted and win.tracked[3].craftRecipe, "then the two crafts it makes", #win.tracked)

@@ -1889,6 +1889,7 @@
     "UI_ZeD_Mods_NoMods": "Žádné módy",
     "UI_ZeD_Mods_OrderOf": "%1 z %2",
     "UI_ZeD_Mods_PendingReload": "%1. Stačí znovu načíst, bez restartu.",
+    "UI_ZeD_Mods_PendingTitle": "%1. Obrázek nabídky se změní po restartu.",
     "UI_ZeD_Mods_PendingThenSteam": "%1. %2",
     "UI_ZeD_Mods_ProbCannot": "Nemůže běžet",
     "UI_ZeD_Mods_ProbCannotLower": "nemůže běžet",

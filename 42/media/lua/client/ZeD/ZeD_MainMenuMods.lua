@@ -407,13 +407,31 @@ function ZeD_MMMods:pending()
     return text, restart
 end
 
+-- (QA, Dec 14 2026: the L4D2 Zombie Siege background turned on or off took a restart, and the band said a reload
+-- covers it) a mod that ships the game's title painting (media/ui/Title.png) changes a picture the game loads once:
+-- a reload keeps the old one. Asked once per mod.
+local shipsTitle = {}
+local function titleMod(id)
+    if shipsTitle[id] == nil then
+        shipsTitle[id] = false
+        pcall(function()
+            local files = listFilesInModDirectory(id, "media/ui")
+            for j = 0, (files and files:size() or 0) - 1 do
+                if string.lower((string.gsub(tostring(files:get(j)), "^.*[/\\]", ""))) == "title.png" then shipsTitle[id] = true; return end
+            end
+        end)
+    end
+    return shipsTitle[id]
+end
+
 function ZeD_MMMods:pendingNow()
     local m = model()
     if not m then return nil end
-    local turnedOn, turnedOff = 0, 0
+    local turnedOn, turnedOff, title = 0, 0, false
     for _, d in pairs(m.mods or {}) do
         if d.isActive ~= d.defaultActive then
             if d.isActive then turnedOn = turnedOn + 1 else turnedOff = turnedOff + 1 end
+            if d.modId and titleMod(d.modId) then title = true end
         end
     end
     local reorder = false
@@ -443,6 +461,7 @@ function ZeD_MMMods:pendingNow()
         text = (text ~= "") and ZeD.tr("UI_ZeD_Mods_PendingThenSteam", text, says) or says
         return text, true
     end
+    if title then return ZeD.tr("UI_ZeD_Mods_PendingTitle", text), true end
     return ZeD.tr("UI_ZeD_Mods_PendingReload", text), false
 end
 
