@@ -894,7 +894,7 @@ local function makeActionDef(option, index, vanillaMenu, target)
             end
         end
     end
-    bugDown(def)
+    if bugDown then bugDown(def) end   -- (sims load makeActionDef alone)
     -- (punch 313) a bed's row: ZeD's bed in place of the cut piece of the bed's sprite
     if not keep and def.children and option.iconTexture and def.iconTexture == option.iconTexture
             and ZeD.PxIcon and ZeD.PxIcon.has("bed") and opensBed(def.children) then
@@ -957,7 +957,7 @@ function Registry.childrenOf(def, target)
             if ok and sub and sub.options and #sub.options > 0 then
                 def.children = {}
                 for j, so in ipairs(sub.options) do def.children[#def.children + 1] = makeActionDef(so, j, sub, target) end
-                bugDown(def)
+                if bugDown then bugDown(def) end   -- (sims load makeActionDef alone)
             end
         end
     end
