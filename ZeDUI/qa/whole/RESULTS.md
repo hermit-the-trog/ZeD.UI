@@ -62,3 +62,14 @@ scrolled, healed again) no frame drew anything unlike.
 **ZeD against the game's own windows, the same collection, 600 frames each** (Dec 14, 8 GB): collection 1, 7.4 ms a
 frame shut and 12.6 open with ZeD, 10.6 and 16.2 without; collection 8, 32.3 and 36.2 with, 45.1 and 45.2 without;
 collection 10, 19.5 and 25.1 with, 26.2 and 30.5 without.
+
+**The last four on the newest build (Dec 17, with the Workshop reports' fixes; 8 GB, 4K).**
+
+| # | Mods | Result | Shut | Open | Memory | Notes |
+|---|---|---|---|---|---|---|
+| 3 | 184 | every tab, card and menu (264 checks) | 208, 12 ms | 127, 20 ms | 2.4 GB | no errors while loading; 4.5 ms a frame shut, 6.8 open (600-frame count) |
+| 6 | 130 | every tab, card and menu (206 checks) | 132, 16 ms | 89, 26 ms | 2.2 GB | 4 errors while loading, all other mods' own; 7.8 and 11.0 ms |
+| 9 | 106 | every tab, card and menu (182 checks) | 83, 47 ms | 66, 38 ms | 2.1 GB | 4 errors while loading, other mods' own; 9.8 and 13.2 ms |
+| 4 | 360 | every tab, card and menu but one check: Safehouse & Faction Manager (GeneralMod) does not load, as before (its versionMin "42.16.+", which 42.23 refuses) | 68, 39 ms | 52, 43 ms | 3.7 GB | no ZeD faults; 12.6 and 18.8 ms |
+
+All ten collections have now run whole on the 1.2 line with every tab, card and menu opened.
