@@ -1,0 +1,6 @@
+1.1.5: Bug fixes for the Mods screen on 42.23, the Health tab and the Maps tab.
+
+- Mods screen: on 42.23 its folders open, close and take mods again. The game refused ZeD-GUI's save of the folders there, so nothing changed.
+- ZeD-GUI keeps its settings and lists through the game's own mod storage on 42.23, as the game asks mods to.
+- Health tab: a long line a mod adds under a hurt part wraps under the part's name, where it ran past the edge of the list.
+- Maps tab: with a mod whose own map check fails, such as Somewhat Traits Core without Somewhat Traits, the map shows. ZeD-GUI stepped aside for the rest of the session before.
