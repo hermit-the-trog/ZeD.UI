@@ -6824,6 +6824,7 @@
     "UI_ZeD_Fish_ChipKV": "%1 : %2",
     "UI_ZeD_Fish_BaitHead": "Appâts dans vos sacs",
     "UI_ZeD_Fish_BaitCount": "%1 types | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 type | %2",
     "UI_ZeD_Fish_ColCount": "Nombre",
     "UI_ZeD_Fish_OnHook": "Sur l'hameçon",
     "UI_ZeD_Fish_Lure": "Leurre",

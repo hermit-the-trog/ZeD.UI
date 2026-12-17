@@ -6824,6 +6824,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Agn i dine tasker",
     "UI_ZeD_Fish_BaitCount": "%1 slags | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 slags | %2",
     "UI_ZeD_Fish_ColCount": "Antal",
     "UI_ZeD_Fish_OnHook": "På krogen",
     "UI_ZeD_Fish_Lure": "Blink",

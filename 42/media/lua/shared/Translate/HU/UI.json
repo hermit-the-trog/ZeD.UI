@@ -6824,6 +6824,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Csali a táskáidban",
     "UI_ZeD_Fish_BaitCount": "%1 fajta | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 fajta | %2",
     "UI_ZeD_Fish_ColCount": "Darab",
     "UI_ZeD_Fish_OnHook": "A horgon",
     "UI_ZeD_Fish_Lure": "Műcsali",

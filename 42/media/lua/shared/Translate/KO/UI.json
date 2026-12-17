@@ -6824,6 +6824,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "가방 속 미끼",
     "UI_ZeD_Fish_BaitCount": "%1종 | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1종 | %2",
     "UI_ZeD_Fish_ColCount": "수량",
     "UI_ZeD_Fish_OnHook": "바늘에 달림",
     "UI_ZeD_Fish_Lure": "루어",

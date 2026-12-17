@@ -6824,6 +6824,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Návnada v taškách",
     "UI_ZeD_Fish_BaitCount": "%1 druhů | %2",
+    "UI_ZeD_Fish_BaitCountOne": "Druhů: %1 | %2",
     "UI_ZeD_Fish_ColCount": "Počet",
     "UI_ZeD_Fish_OnHook": "Na háčku",
     "UI_ZeD_Fish_Lure": "Nástraha",

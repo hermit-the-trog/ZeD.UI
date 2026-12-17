@@ -6824,6 +6824,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Syötit laukuissasi",
     "UI_ZeD_Fish_BaitCount": "%1 lajia | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 laji | %2",
     "UI_ZeD_Fish_ColCount": "Määrä",
     "UI_ZeD_Fish_OnHook": "Koukussa",
     "UI_ZeD_Fish_Lure": "Viehe",

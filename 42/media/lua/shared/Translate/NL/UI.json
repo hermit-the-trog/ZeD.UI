@@ -6824,6 +6824,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Aas in je tassen",
     "UI_ZeD_Fish_BaitCount": "%1 soorten | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 soort | %2",
     "UI_ZeD_Fish_ColCount": "Aantal",
     "UI_ZeD_Fish_OnHook": "Aan de haak",
     "UI_ZeD_Fish_Lure": "Lokker",

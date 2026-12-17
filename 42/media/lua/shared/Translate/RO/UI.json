@@ -6824,6 +6824,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "Momeală în bagaje",
     "UI_ZeD_Fish_BaitCount": "%1 feluri | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 fel | %2",
     "UI_ZeD_Fish_ColCount": "Număr",
     "UI_ZeD_Fish_OnHook": "Pe cârlig",
     "UI_ZeD_Fish_Lure": "Nălucă",

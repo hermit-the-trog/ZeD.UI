@@ -6824,6 +6824,7 @@
     "UI_ZeD_Fish_ChipKV": "%1：%2",
     "UI_ZeD_Fish_BaitHead": "背包里的鱼饵",
     "UI_ZeD_Fish_BaitCount": "%1 种 | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 种 | %2",
     "UI_ZeD_Fish_ColCount": "数量",
     "UI_ZeD_Fish_OnHook": "钩上",
     "UI_ZeD_Fish_Lure": "拟饵",

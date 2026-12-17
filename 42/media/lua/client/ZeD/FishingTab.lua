@@ -246,7 +246,7 @@ end
 local function baitSection(L, s, locked)
     local total = 0
     for _, b in ipairs(s.baits) do total = total + b.n end
-    add(L, { k = "head", text = tr("UI_ZeD_Fish_BaitHead"), right = tr("UI_ZeD_Fish_BaitCount", #s.baits, total) })
+    add(L, { k = "head", text = tr("UI_ZeD_Fish_BaitHead"), right = tr(#s.baits == 1 and "UI_ZeD_Fish_BaitCountOne" or "UI_ZeD_Fish_BaitCount", #s.baits, total) })
     local hook = s.hookRow   -- (the bait on the hook, none of its kind left in the bags: first, its count 0)
     if #s.baits == 0 and not hook then
         add(L, { k = "empty", text = tr("UI_ZeD_Fish_NoBaitBags") })

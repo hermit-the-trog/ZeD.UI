@@ -6824,6 +6824,7 @@
     "UI_ZeD_Fish_ChipKV": "%1: %2",
     "UI_ZeD_Fish_BaitHead": "เหยื่อในกระเป๋า",
     "UI_ZeD_Fish_BaitCount": "%1 ชนิด | %2",
+    "UI_ZeD_Fish_BaitCountOne": "%1 ชนิด | %2",
     "UI_ZeD_Fish_ColCount": "จำนวน",
     "UI_ZeD_Fish_OnHook": "ที่ตะขอ",
     "UI_ZeD_Fish_Lure": "เหยื่อล่อ",
