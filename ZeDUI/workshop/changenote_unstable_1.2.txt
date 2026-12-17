@@ -1,0 +1,17 @@
+1.2: Built for the biggest collections!
+
+- The ten biggest Build 42 collections were run whole in the game, every mod on at once, and what ZeD-GUI lost with them now shows. Over 1,300 mods were checked.
+- Speed: the item lists, the window frames and the Health tab cost less each frame. In the biggest collections ZeD-GUI's windows run faster than the game's own with the mods they stand in for.
+- Item cards show the lines other mods add to the game's item tooltip, and more facts of their own: a blade's sharpness, a weapon's noise reach and wear.
+- Marks other mods put on inventory rows show on ZeD-GUI's rows, such as read marks.
+- Pages and lines other mods add to the Character window show on ZeD-GUI's tabs, such as The Only Cure's on the Health tab.
+- Buttons other mods put at the side of the screen are boxes on the belt, such as Farming Zone's.
+- Marks, routes and drawings other mods put on the map show on ZeD-GUI's Maps tab, and their right-click rows too, such as Route Finder's routes and Wess Admin Tools' teleport.
+- Dash lamps follow mods that change them.
+- Character creation: hair and beard pictures, more hair colors, and other mods' own controls and choices.
+- Name a crate or a car. Mark a kind of thing as your own.
+- The Journal counts kills for each weapon. The Animals tab shows the animals nearby.
+- A generator's reach shows from its card. The faded dash comes back when the car needs a look. The map can follow you as you walk, and the action bar can fill red to green (both in ZeD setup).
+- Main menu: a menu background mod, such as L4D2 Zombie Siege background, shows its picture on the desktop.
+- Mods screen: sort by kind, newest added or last updated, and a Change notes button on a Workshop mod. Options: Find takes several words.
+- The translations were read through again, and the missing lines are in.
