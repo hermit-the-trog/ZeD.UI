@@ -86,10 +86,11 @@ ok(last() == "old writer bad/../x.txt true false", "42.23: and to the old writer
 local tries = 0
 getModStorage = function() tries = tries + 1; error("No calling mod found in stack") end
 C = loadCompat()
+ok(tries == 1, "the storage is asked for as the file loads (Dec 17: on the Mods screen the stack was read as the game's)")
 C.fileReader("old.txt")
 ok(last() == "old reader old.txt false", "no storage to be had: the old reader")
 C.fileReader("old.txt")
-ok(tries == 2, "a storage not found is asked for again")
+ok(tries == 3, "a storage not found is asked for again", tries)
 
 -- the source: no ZeD file but the listed ones calls the old functions
 local LEFT = { ["QABridge.lua"] = true, ["ZeD_ModReset.lua"] = true, ["ZeD_ConsoleLog.lua"] = true, ["GameCompat.lua"] = true,
