@@ -59,7 +59,7 @@ if not note.startswith(version + ":"):
     raise SystemExit("STOP: the change note should start with '%s:'" % version)
 f = R.vdf("stable_build", [("appid", "108600"), ("publishedfileid", ZED_ID),
                            ("contentfolder", R.fwd(content)), ("previewfile", R.fwd(cover)),
-                           ("visibility", "0"),   # no title row: Hermit sets the title on Steam (Dec 4 2026, "ZeD-GUI - UI Overhaul [42.22 & 42.23]")
+                           ("visibility", "0"),   # no title row: the title is set apart (retitle_stable.py; Dec 17 2026, "ZeD-GUI - UI Overhaul")
                            ("description", page), ("changenote", note)])
 print(TITLE + ": item %s, files from %s, cover %s, page %d characters, change note %s (%d characters)"
       % (ZED_ID, content, os.path.basename(cover), len(page), note_name, len(note)))
