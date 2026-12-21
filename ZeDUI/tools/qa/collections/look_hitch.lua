@@ -1,0 +1,380 @@
+-- ZeDUI/tools/qa/collections/look_hitch.lua  (Dec 21 2026, Build; tag lok): the hitch hunt. Hermit: steady frames
+-- over high ones, so this counts the SLOW frames (33 ms and over, 50, 100) scene by scene, and says for each what ran
+-- in it. Works with ZeD-GUI on or off (whole_run.py --game), so a collection's own hitches can be told from ZeD's.
+--   py -3 whole_run.py 0 --look look_hitch --wait          ZeD-GUI alone
+--   py -3 whole_run.py 6 --look look_hitch --wait          a collection, the game's 3 GB
+--   py -3 whole_run.py 6 --mem 8 --look look_hitch --wait  ... with 8 GB
+--   py -3 whole_run.py 6 --game --look look_hitch --wait   ... with the game's own windows
+--   py -3 whole_run.py 0 --look look_hitch --arg tabs_named    only the tabs, timed from the first open on (names the first open)
+-- Two passes over the same scenes: PLAIN (nothing timed but the frame, the truth about how many) and NAMED (ZeD's
+-- functions and every window's update / prerender / render timed: slower, but it names what a slow frame went to).
+-- A slow frame's line:
+--   HIT <scene> | <ms> | at <what was being done> +<ms since> | mem <MB in use> <change in the frame>
+--       | gaps: the frame cut at the game's events, each part 3 ms and over (">OnTick 40" = 40 ms up to the end of
+--         OnTick's handlers since the mark before)  | ev: events that fired in it  | top: (NAMED) the most costly
+-- grep "ZEDQA lok". Ends "ZEDQA lok DONE".
+local function say(s) print("ZEDQA lok " .. tostring(s)) end
+local now = getTimestampMs
+local p = getPlayer()
+local zed = ZeD_CharacterWindow ~= nil and RT ~= nil
+local SLOW = 33
+local T0 = now()                     -- T+ on a slow frame: ms since this, to find it in Java's own record (gc.log, by the clock)
+local ARG = ZEDQA_LOOK_ARG or ""     -- (whole_run.py --arg) "tabs_named": only the tabs, timed from the first open on
+
+-- ------------------------------------------------------------------ the frame
+local S, last = nil, nil                 -- the scene being counted (nil: between scenes), the last frame's end
+local L, Lt, NOTE = "start", now(), nil  -- what is being done, since when, a word from the step for its frame
+local marks, mn, ev = {}, 0, {}
+local F, named = {}, false
+local evAny, fAny = false, false
+local memLast = nil
+local function memNow()
+    local ok, used = pcall(collectgarbage, "count")
+    return (ok and type(used) == "number") and used / 1024 or nil
+end
+local function label(s) L, Lt = s, now() end
+local function top()
+    local l = {}
+    for k, v in pairs(F) do if v >= 2 then l[#l + 1] = { k, v } end end
+    table.sort(l, function(a, b) return a[2] > b[2] end)
+    local out = {}
+    for i = 1, math.min(12, #l) do out[i] = l[i][1] .. " " .. l[i][2] end
+    return table.concat(out, ", ")
+end
+local function frame()
+    local t = now()
+    local m = memNow()
+    if last and S then
+        local d = t - last
+        S.n, S.sum = S.n + 1, S.sum + d
+        local b = d > 300 and 300 or d
+        S.h[b] = (S.h[b] or 0) + 1
+        if d > S.worst then S.worst = d end
+        if m then S.memHi = math.max(S.memHi or 0, m) end
+        if m and memLast and m > memLast then S.made = S.made + (m - memLast) end     -- memory taken: what the game must clear again
+        if d >= SLOW then
+            local g, prev = {}, last
+            for i = 1, mn, 2 do
+                local gap = marks[i + 1] - prev
+                if gap >= 3 then g[#g + 1] = ">" .. marks[i] .. " " .. gap end
+                prev = marks[i + 1]
+            end
+            if t - prev >= 3 then g[#g + 1] = ">end " .. (t - prev) end
+            local e = {}
+            for k, v in pairs(ev) do e[#e + 1] = k .. " " .. v end
+            S.hits[#S.hits + 1] = { d = d, t = t, at = L .. " +" .. (last - Lt), gaps = table.concat(g, ", "), ev = table.concat(e, ", "),
+                mem = m, dm = (m and memLast) and (m - memLast) or nil, note = NOTE, top = named and top() or nil }
+        end
+    end
+    mn = 0
+    if evAny then ev, evAny = {}, false end      -- (flags: Kahlua cannot ask a table whether it is empty)
+    if fAny then F, fAny = {}, false end
+    NOTE, memLast, last = nil, m, t
+end
+local MARKS = { "OnTickEvenPaused", "OnTick", "OnPlayerUpdate", "OnPreUIDraw", "OnPostUIDraw", "OnPostRender" }
+local COUNTS = { "LoadGridsquare", "ReuseGridsquare", "OnContainerUpdate", "OnRefreshInventoryWindowContainers", "OnClothingUpdated",
+    "EveryOneMinute", "EveryTenMinutes", "EveryHours", "OnFillInventoryObjectContextMenu", "OnFillWorldObjectContextMenu",
+    "OnObjectAdded", "OnCreateUI", "OnWeatherPeriodStage", "OnPlayerMove" }
+local hooks = {}
+for _, e in ipairs(MARKS) do
+    if Events[e] then
+        local f = function() if mn < 60 then marks[mn + 1], marks[mn + 2] = e, now(); mn = mn + 2 end end
+        Events[e].Add(f); hooks[#hooks + 1] = { e, f }
+    end
+end
+for _, e in ipairs(COUNTS) do
+    if Events[e] then
+        local f = function() ev[e] = (ev[e] or 0) + 1; evAny = true end
+        Events[e].Add(f); hooks[#hooks + 1] = { e, f }
+    end
+end
+
+-- ------------------------------------------------------------------ a scene
+local PASS = "PLAIN"
+local totals = {}
+local function scene(name)
+    S = { name = name, n = 0, sum = 0, worst = 0, h = {}, hits = {}, made = 0 }
+    last = nil
+    label(name)
+end
+local function over(h, ms) local n = 0; for k, v in pairs(h) do if k >= ms then n = n + v end end return n end
+local function pct(h, n, q)
+    local want, c = math.ceil(n * q), 0
+    for ms = 0, 300 do c = c + (h[ms] or 0); if c >= want then return ms end end
+    return 300
+end
+local function sceneEnd()
+    if not S or S.n == 0 then S = nil; return end
+    local a, b, c = over(S.h, SLOW), over(S.h, 50), over(S.h, 100)
+    say(string.format("SCENE %s | %s | %d frames in %.1f s | %d fps | usual %d ms, 99 in 100 under %d ms, worst %d ms | slow: %d (33 ms+), %d (50+), %d (100+) | mem %d MB, takes %d MB a second",
+        PASS, S.name, S.n, S.sum / 1000, math.floor(S.n * 1000 / math.max(1, S.sum)), pct(S.h, S.n, 0.5), pct(S.h, S.n, 0.99), S.worst, a, b, c, math.floor(S.memHi or 0), math.floor(S.made * 1000 / math.max(1, S.sum))))
+    totals[#totals + 1] = { PASS, S.name, S.sum / 1000, a, b, c, S.worst }
+    table.sort(S.hits, function(x, y) return x.d > y.d end)
+    for i = 1, math.min(14, #S.hits) do
+        local r = S.hits[i]
+        say(string.format("HIT %s %s | %d ms | T+%d | at %s | mem %s %s | gaps: %s | ev: %s%s%s", PASS, S.name, r.d, r.t - T0, r.at, r.mem and math.floor(r.mem) or "?",
+            r.dm and ((r.dm >= 0 and "+" or "") .. math.floor(r.dm)) or "", r.gaps, r.ev, r.note and (" | note: " .. r.note) or "", r.top and (" | top: " .. r.top) or ""))
+    end
+    S = nil
+end
+
+-- ------------------------------------------------------------------ NAMED: timers on ZeD's functions and every window
+local W = { list = {} }
+local function timed(t, k, key)
+    local f = rawget(t, k)
+    local inherited = f == nil
+    if inherited then f = t[k] end
+    if type(f) ~= "function" then return end
+    local function done(t0, ...)
+        local d = now() - t0
+        if d > 0 then F[key] = (F[key] or 0) + d; fAny = true end
+        return ...
+    end
+    t[k] = function(...) return done(now(), f(...)) end
+    W.list[#W.list + 1] = { t, k, (not inherited) and f or nil }
+end
+local SKIP = { getWindow = true, isOpen = true, new = true, derive = true }
+local function wrapZeD()
+    if not ZeD then return end
+    local MODS = {
+        { "IR", ZeD.InventoryRenderer }, { "CT", ZeD.ContainerControls }, { "A", ZeD.Atoms }, { "M", ZeD.Molecules },
+        { "TP", ZeD.TabPx }, { "Focus", ZeD.Input and ZeD.Input.Focus }, { "Det", ZeD.Input and ZeD.Input.Detector },
+        { "Safe", ZeD.Safe }, { "Text", ZeD.Text }, { "Scale", ZeD.Scale }, { "Belt", ZeD.Belt }, { "Curtain", ZeD.Curtain },
+        { "Px", ZeD.Px }, { "ZeD", ZeD }, { "CW", ZeD_CharacterWindow }, { "WW", ZeD_WorldWindow }, { "Panel", ZeD_Panel }, { "Window", ZeD_Window },
+        { "TM", ZeD.TM }, { "Watch", ZeD.Watch }, { "BeltHUD", ZeD_BeltHUD }, { "Lean", ZeD.LeanDraw }, { "Surface", ZeD.Surface },
+        { "Balloon", ZeD.Balloon }, { "MapsTab", ZeD.MapsTab }, { "MapsSurvey", ZeD.MapsSurvey }, { "Stations", ZeD.Stations },
+        { "ItemCard", ZeD_ItemCard }, { "Overlay", ZeD_WindowOverlay }, { "Settings", ZeD.Settings }, { "Grid", ZeD.GridLayout },
+        { "Craft", ZeD.CraftingCore }, { "Messages", ZeD.Messages }, { "Moodles", ZeD.Moodles }, { "ActionBar", ZeD.ActionBar },
+        { "Health", ZeD.HealthTab }, { "Body", ZeD_BodyFigure }, { "BodyMod", ZeD.BodyFigure },
+        { "Exercise", ZeD.Exercise }, { "Text2", ZeD.Text2 }, { "Halves", ZeD.Halves }, { "Pins", ZeD.Pins },
+        { "Tape", ZeD.DrawTape }, { "Registry", ZeD.ContextMenu and ZeD.ContextMenu.Registry }, { "CtxList", ZeD_ContextList },
+        { "RowMarks", ZeD.RowMarks }, { "Refresh", ZeD.Refresh }, { "PxIcon", ZeD.PxIcon }, { "CraftOptions", ZeD.CraftOptions },
+        { "Skills", ZeD.SkillsTab }, { "Equip", ZeD.EquipmentTab }, { "Journal", ZeD.JournalTab }, { "Vehicle", ZeD.VehicleTab },
+        { "Fishing", ZeD.FishingTab }, { "Farming", ZeD.FarmingTab }, { "Animals", ZeD.AnimalsTab }, { "Thermal", ZeD.ThermalTab },
+        { "Build", ZeD.BuildTab }, { "Cooking", ZeD.CookingTab }, { "Nearby", ZeD.Nearby }, { "Tooltip", ZeD.TooltipLines },
+    }
+    local seen = {}
+    for _, m in ipairs(MODS) do
+        local tbl = m[2]
+        if type(tbl) == "table" and not seen[tbl] then
+            seen[tbl] = true
+            local names = {}
+            for k, v in pairs(tbl) do if type(v) == "function" and type(k) == "string" and not SKIP[k] then names[#names + 1] = k end end
+            for _, k in ipairs(names) do timed(tbl, k, m[1] .. "." .. k) end
+        end
+    end
+end
+local function nameOf(t)
+    for _, k in ipairs({ "Type", "name", "title", "_zedName" }) do
+        if type(t[k]) == "string" and t[k] ~= "" and t[k] ~= "ISUIElement" and t[k] ~= "ISPanel" then return t[k] end
+    end
+    return tostring(t.Type or "?")
+end
+local function wrapUI()
+    local l, seen = UIManager.getUI(), {}
+    for i = 0, l:size() - 1 do
+        local ok, t = pcall(function() return l:get(i):getTable() end)
+        if ok and type(t) == "table" and not seen[t] then
+            seen[t] = true
+            local nm = "ui:" .. nameOf(t)
+            for _, k in ipairs({ "update", "prerender", "render" }) do timed(t, k, nm .. "." .. k) end
+        end
+    end
+end
+local function unwrap()
+    for i = #W.list, 1, -1 do local u = W.list[i]; u[1][u[2]] = u[3] end
+    W.list = {}
+end
+
+-- ------------------------------------------------------------------ the scenes
+local steps = {}
+local function step(ms, fn) steps[#steps + 1] = { ms, fn } end
+local function windows(open)
+    if zed then
+        if open then RT.pairOpen() else RT.pairShut() end
+        return
+    end
+    for _, w in ipairs({ getPlayerInventory(0), getPlayerLoot(0) }) do
+        w:setVisible(open)
+        if open then w.isCollapsed = false; w.pin = true; w:clearMaxDrawHeight() end
+    end
+end
+local function speed(n) pcall(function() UIManager.getSpeedControls():SetCurrentGameSpeed(n) end) end
+local given = {}
+local function give(ft)
+    local it = nil
+    pcall(function() it = p:getInventory():AddItem(ft) end)
+    if it then given[#given + 1] = it end
+    return it
+end
+local function takeBack()
+    for _, it in ipairs(given) do pcall(function() local c = it:getContainer(); if c then c:Remove(it) end end) end
+    given = {}
+end
+local x0, y0 = p:getX(), p:getY()
+local function walk(dx)
+    pcall(function()
+        local sq = getCell():getGridSquare(math.floor(x0) + dx, math.floor(y0), p:getZ())
+        if sq then ISTimedActionQueue.clear(p); ISTimedActionQueue.add(ISWalkToTimedAction:new(p, sq)) end
+    end)
+end
+local THINGS = { "Base.WeldingMask", "Base.Axe", "Base.Pistol", "Base.TinnedBeans", "Base.Bag_ALICEpack", "Base.Book", "Base.RadioRed",
+    "Base.Tshirt_DefaultTEXTURE", "Base.Bandage", "Base.Hammer", "Base.BlowTorch", "Base.Screwdriver", "Base.KitchenKnife", "Base.Crowbar",
+    "Base.Plank", "Base.Shotgun", "Base.WaterBottle", "Base.Needle", "Base.Saucepan", "Base.Jacket_Padded" }
+local LOOT = { "Base.Nails", "Base.Plank", "Base.TinnedBeans", "Base.Bandage", "Base.Screwdriver", "Base.Hammer", "Base.Book", "Base.Battery",
+    "Base.Pen", "Base.Socks_Ankle", "Base.Apple", "Base.Lighter", "Base.RippedSheets", "Base.Wire", "Base.DuctTape" }
+do      -- a thing of each of up to 24 mods too
+    local per, n = {}, 0
+    pcall(function()
+        local all = getScriptManager():getAllItems()
+        for i = 0, all:size() - 1 do
+            local it, id, bad = all:get(i), nil, false
+            pcall(function() id = it:getModID() end)
+            pcall(function() bad = it:getObsolete() or it:isHidden() end)
+            if id and id ~= "pz-vanilla" and not bad and not per[id] and n < 24 then per[id] = true; n = n + 1; THINGS[#THINGS + 1] = it:getFullName() end
+        end
+    end)
+end
+
+local function tabs()
+    if not zed then return end
+    for round = 1, 2 do
+        step(200, function() scene(round == 1 and "every tab, the first time" or "every tab, again") end)
+        for _, side in ipairs({ "char", "world" }) do
+            for slot = 1, 16 do
+                step(650, function()
+                    local strip = side == "char" and RT.charStrip() or RT.worldStrip()
+                    local id = RT.tabs(strip)[slot]
+                    if not id then label(side .. " (no more tabs)"); return end
+                    label(side .. " tab " .. id)
+                    if side == "char" then RT.charTab(id) else RT.worldTab(id) end
+                end)
+            end
+        end
+        step(650, function() sceneEnd(); pcall(RT.charTab, "loot"); pcall(RT.worldTab, "loot") end)
+    end
+end
+local function countRows(m, depth)      -- a menu's rows and those of the menus inside it
+    local n = 0
+    if not m or depth > 5 then return 0 end
+    for i = 1, (m.numOptions or 1) - 1 do
+        local o = m.options[i]
+        if o then
+            n = n + 1
+            if o.subOption then n = n + countRows(m:getSubMenu(o.subOption), depth + 1) end
+        end
+    end
+    return n
+end
+local function build()
+    step(1000, function() windows(false) end)
+    step(2000, function() scene("standing, windows shut") end)
+    step(15000, function() sceneEnd(); scene("the windows open and shut, six times") end)
+    for i = 1, 6 do
+        step(100, function() label("open " .. i); windows(true) end)
+        step(700, function() label("shut " .. i); windows(false) end)
+        step(600, function() end)
+    end
+    step(100, function() sceneEnd(); windows(true) end)
+    step(1500, function() scene("standing, windows open") end)
+    step(20000, function() sceneEnd() end)
+    tabs()
+    step(800, function() scene("item cards and right-click menus") end)
+    for _, ft in ipairs(THINGS) do
+        local it
+        step(120, function() label("give " .. ft); it = give(ft) end)
+        step(250, function()
+            if not (it and zed) then return end
+            label("card " .. ft)
+            local w = RT.cw()
+            local c = w and w._mainContent
+            if not c then return end
+            RT.charTab("loot")
+            c._selectedItems = { [it] = true }
+            local t0 = now()
+            pcall(w._updateDrawer, c)
+            NOTE = "the card's build " .. (now() - t0) .. " ms"
+        end)
+        step(450, function()
+            if not it then return end
+            label("menu " .. ft)
+            local t0 = now()
+            local ok = pcall(ISInventoryPaneContextMenu.createMenu, 0, true, { it }, 400, 400)
+local dt, rows, all = now() - t0, 0, 0
+            pcall(function() local m = getPlayerContextMenu(0); rows = m.numOptions - 1; all = countRows(m, 1) end)
+            NOTE = "createMenu " .. dt .. " ms, " .. rows .. " rows, " .. all .. " with the rows inside them" .. (ok and "" or " (threw)")
+        end)
+        step(450, function()
+            label("put away " .. ft)
+            pcall(function() getPlayerContextMenu(0):hideAndChildren() end)
+            if zed then pcall(function() local w = RT.cw(); w._mainContent._selectedItems = {}; w._updateDrawer(w._mainContent) end) end
+        end)
+    end
+    step(300, function() takeBack(); sceneEnd() end)
+    step(800, function() scene("things coming and going") end)
+    step(300, function() label("40 things at once"); for i = 1, 40 do give(LOOT[(i - 1) % #LOOT + 1]) end end)
+    for i = 1, 20 do step(150, function() label("one more thing"); give(LOOT[(i * 7) % #LOOT + 1]) end) end
+    step(800, function() label("all 60 gone at once"); takeBack() end)
+    step(1500, function() sceneEnd(); scene("walking, windows open") end)
+    step(100, function() label("walking east"); walk(22) end)
+    step(14000, function() label("walking back"); walk(0) end)
+    step(14000, function() sceneEnd(); say(string.format("walked: now %.1f tiles from the start", math.abs(p:getX() - x0) + math.abs(p:getY() - y0))); windows(false) end)
+    step(1000, function() scene("walking, windows shut") end)
+    step(100, function() label("walking east"); walk(22) end)
+    step(14000, function() label("walking back"); walk(0) end)
+    step(14000, function() sceneEnd(); pcall(function() ISTimedActionQueue.clear(p) end); windows(true) end)
+    step(1500, function() scene("time fast forward, windows open"); speed(3) end)
+    step(15000, function() sceneEnd(); speed(1) end)
+end
+step(0, function()
+    local a = getActivatedMods()
+    say(string.format("T0 %d%06d", math.floor(T0 / 1000000), T0 % 1000000))
+    say("mods on: " .. a:size() .. ", ZeD-GUI " .. (zed and "on" or "off") .. ", errors while loading: " .. tostring(getLuaDebuggerErrorCount()))
+    local ok, used, free, total = pcall(collectgarbage, "count")
+    if ok then say(string.format("memory: %d MB in use, %d MB the game may take", math.floor((used or 0) / 1024), math.floor((total or 0) / 1024))) end
+    pcall(function() p:setGodMod(true); p:setInvisible(true); p:setGhostMode(true) end)
+    getCore():setFramerate(1)
+    pcall(function() UIManager.getDebugConsole():setVisible(false) end)
+    if ZeD and ZeD.DebugConsole then pcall(function() if ZeD.DebugConsole.isOpen() then ZeD.DebugConsole.close() end end) end
+    speed(1)
+end)
+if ARG == "tabs_named" then
+    step(500, function() windows(true) end)
+    step(1500, function()
+        PASS, named = "NAMED", true
+        wrapZeD(); wrapUI()
+        say("NAMED: " .. #W.list .. " timers on")
+    end)
+    step(1500, function() end)
+    tabs()
+else
+    build()
+    step(1500, function()
+        PASS, named = "NAMED", true
+        wrapZeD(); wrapUI()
+        say("NAMED: " .. #W.list .. " timers on")
+    end)
+    build()
+end
+step(500, function()
+    unwrap(); named = false
+    for _, t in ipairs(totals) do say("TOTAL " .. t[1] .. " | " .. t[2] .. " | " .. math.floor(t[3]) .. " s | " .. t[4] .. " | " .. t[5] .. " | " .. t[6] .. " | worst " .. t[7]) end
+    say("errors at the end: " .. tostring(getLuaDebuggerErrorCount()))
+end)
+
+local at, i, tick = now(), 1, nil
+tick = function()
+    frame()
+    local s = steps[i]
+    if not s then
+        Events.OnRenderTick.Remove(tick)
+        for _, h in ipairs(hooks) do pcall(function() Events[h[1]].Remove(h[2]) end) end
+        say("DONE")
+        return
+    end
+    if now() - at < s[1] then return end
+    i, at = i + 1, now()
+    local ok, e = pcall(s[2])
+    if not ok then say("ERR step " .. (i - 1) .. ": " .. tostring(e)) end
+end
+Events.OnRenderTick.Add(tick)
