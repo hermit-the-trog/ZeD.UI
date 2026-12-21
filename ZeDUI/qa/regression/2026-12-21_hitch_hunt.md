@@ -13,9 +13,9 @@ functions and every window), `whole_run.py --look look_hitch [--game] [--mem 8] 
 | | game alone | ZeD-GUI alone | collection 6, game | collection 6, ZeD-GUI 3 GB | 8 GB |
 |---|---|---|---|---|---|
 | standing, windows open | 229 fps, usual 4 ms | 148 fps, usual 5 ms | 111 fps, usual 10 ms | 77 fps, usual 14 ms | 77 fps |
-| right-click a blow torch | 13 ms | 37 ms | 599 ms (1,223 rows inside) | 1,927 ms | 1,808 ms |
-| right-click a welding mask | 12 ms | 38 ms | 562 ms | 1,846 ms | 1,714 ms |
-| right-click a kitchen knife | 38 ms (254 rows) | 101 ms | 53 ms | 140 ms | 130 ms |
+| right-click a blow torch | under 33 ms | 37 ms | 599 ms (1,223 rows inside) | 1,927 ms | 1,808 ms |
+| right-click a welding mask | under 33 ms | 38 ms | 562 ms | 1,846 ms | 1,714 ms |
+| right-click a kitchen knife | 38 ms | 101 ms (238 rows inside) | 53 ms | 140 ms | 130 ms |
 | the Maps tab, first open | | 456 to 572 ms | | 509 ms | 413 ms |
 | the Craft tab, first open | | 43 to 46 ms | | 92 ms | 92 ms |
 | the Build tab, first open | | 41 ms | | 45 ms | |
@@ -24,7 +24,7 @@ functions and every window), `whole_run.py --look look_hitch [--game] [--mem 8] 
 
 1. **Right-click menus with many rows inside (ours, the biggest).** The game measures every row of a menu again each
    time it adds one (ISContextMenu:addOption calls calcWidth, a loop over all rows). ZeD-GUI replaces
-   getTextManager() with its own (Scale.lua), so each of those measures is a Lua call: 1,200 rows are about 700,000
+   getTextManager() with its own (Scale.lua), so each of those measures is a Lua call: 1,200 rows are hundreds of thousands
    of them. NAMED: TM.MeasureStringX 1,495 ms of the 2,383 ms. Then ZeD's own list is built from every row, also the
    rows inside (Registry.buildActionsFromVanilla 165 ms, Registry.categorize 50 ms of it). The stable line has the
    same code.
