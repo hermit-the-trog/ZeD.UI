@@ -305,6 +305,51 @@ local function keptMaps()
 end
 keptMaps()
 
+-- A kept map shown again (ZeD_WorldMap:_reopen): what changed on the player's other map while it was away.
+local function reopened()
+    local admin, watched, asked = true, 0, 0
+    ZeD = { MapsTab = {}, Scale = { root = function() return 1 end }, MapsSurvey = { watch = function() watched = watched + 1 end } }
+    ZeD_WorldMap = { _zoomTo = function() end, requestStyle = function(m, st) asked = asked + 1; m.style = st; m._styleWanted = m.held and st or nil end }
+    ADMIN = function() return admin end
+    local src = read(ROOT, "MapsTab.lua")
+    run("local function savedStyle(md) return md.ZeD_MapStyle or 'survey' end\n" .. cut(src, "function ZeD_WorldMap:_reopen()", "\nend\n", "_reopen")
+        .. "function ZeD.MapsTab.isMapAdmin() return ADMIN() end\n"
+        .. cut(src, "ZeD.MapsTab._adminKeep = ", "\n-- the menu at (absX", "the admin's switches"), "a kept map shown again")
+    local md = {}
+    local who = { getModData = function() return md end, getX = function() return 1 end, getY = function() return 2 end, getPlayerNum = function() return 0 end }
+    local function map()
+        local on = { HideUnvisited = true }
+        local m = { playerObj = who, style = "survey", on = on, mapAPI = { setBoolean = function(_, k, v) on[k] = v end, centerOn = function() end } }
+        return setmetatable(m, { __index = ZeD_WorldMap })
+    end
+    local function flip(m, field)   -- (as the admin's menu does)
+        m._adminTaken = true
+        m[field] = not m[field] or nil
+        ZeD.MapsTab.applyAdminView(m)
+    end
+    local a, b = map(), map()
+    flip(a, "_adminShowAll")
+    b:_reopen()
+    check("a map shown again: the whole map, switched on on the other one", b.on.HideUnvisited == false and b._adminShowAll == true)
+    flip(b, "_adminShowAll"); flip(b, "_adminCellGrid")
+    a:_reopen()
+    check("and the other way: off again, and a grid on", a.on.HideUnvisited == true and a.on.CellGrid == true and a._adminShowAll == nil)
+    flip(a, "_adminCellGrid")
+    b:_reopen()
+    check("all off on one: off on the other, and none kept", b.on.CellGrid == false and not b._adminViewOn and ZeD.MapsTab.adminKept(b) == nil)
+    flip(a, "_adminShowAll")
+    admin = false
+    b:_reopen()
+    check("someone no longer an admin gets the plain map", b.on.HideUnvisited == true and ZeD.MapsTab.adminKept(b) == nil)
+    watched, asked = 0, 0
+    b:_reopen()
+    check("a map shown again: Survey's colors looked at before it is drawn", watched == 1 and asked == 0)
+    md.ZeD_MapStyle, b.held = "color", true
+    b:_reopen()
+    check("not while another style waits for its turn", asked == 1 and b.style == "color" and watched == 1)
+end
+reopened()
+
 -- ---------------------------------------------------------------------------
 -- MapsTab: the stash maps' bounds (c12-S4)
 -- ---------------------------------------------------------------------------
@@ -495,14 +540,15 @@ local function vehiclePart()
     local car = { getId = function() return 7 end, getPartCount = function() return #parts end,
                   getPartByIndex = function(_, i) return parts[i + 1] end,
                   getPartById = function(_, id) for _, p in ipairs(parts) do if p.id == id then return p end end end }
-    ZeD = { tr = function(k) return k end }
+    local testLang = false
+    ZeD = { tr = function(k) return k end, trTestOn = function() return testLang end }
     function getText(k) return k end
     local function load(root)
         local s = read(root, "MechanicsTab.lua")
         local mine = root == ROOT
         local cached, overall, grouped = run("local MT = {}\nlocal CAT_RANK = { tire = 1, brakes = 2, bodywork = 3, engine = 4 }\n"
             .. "local function now() return getTimestampMs() end\nlocal function partName(id) return 'n' .. id end\nlocal function round(n) return n end\n"
-            .. "local function catLabel(c) return c end\nlocal function mechLevel(c) return c.lv end\n"
+            .. "local function catLabel(c) return c .. (ZeD.trTestOn() and '~' or '') end\nlocal function mechLevel(c) return c.lv end\n"
             .. cut(s, "local function isMissing(part)", "\n-- the name the player gave the car", mine and "the parts" or nil)
             .. "\n" .. cut(s, "local COND_LEVEL = 4", "\n-- The part that has to be dealt with", mine and "the list's order" or nil)
             .. "\nreturn cachedParts, overallCond, groupedParts", "the parts in " .. root)
@@ -556,6 +602,12 @@ local function vehiclePart()
     chr.lv = 1
     compare("the sort not earned")
     chr.lv = 5
+    s.sort = "section"
+    compare("by section again")
+    testLang = true
+    compare("the test language on")
+    testLang = false
+    s.sort = "cond"
     parts[12].door = { isLocked = function() return true end, isOpen = function() return false end, isLockBroken = function() return false end }
     quarter(); compare("a door locked")
     parts[#parts] = part("Part30", "engine", 44, { install = {} })
@@ -593,7 +645,7 @@ local function trailerPart()
     local jl = { size = function() return #list end, get = function(_, i) return list[i + 1] end }
     local vid = 9
     local v = { getId = function() return vid end, getAnimals = function() return jl end }
-    AD_ = { getDisplayName = function(a) return "n" .. a.id end, getStress = function() return 0 end, getHealth = function() return 90 end,
+    AD_ = { getDisplayName = function(a) if a.bad then error("a mod's animal") end; return "n" .. a.id end, getStress = function() return 0 end, getHealth = function() return 90 end,
             getAnimalType = function(a) return a.kind end, isFemale = function() return true end, isBaby = function() return false end }
     ZeD = { T = { accent = { r = 1 }, info = { r = 2 }, text = { r = 3 }, textDim = { r = 4 } }, currentBase = "dark",
             colorBlend = function(a, b, k) return { a, b, k } end }
@@ -639,6 +691,11 @@ local function trailerPart()
     kept = s.trModels
     new(s, v, {})
     check("trailer: another character", s.trModels ~= kept)
+    local s2 = {}
+    list[1].bad = true
+    local ok = pcall(new, s2, v, chr)
+    list[1].bad = nil
+    check("trailer: one that failed to read is read again on the next frame", not ok and pcall(new, s2, v, chr) and #s2.trModels == #list)
 end
 trailerPart()
 
