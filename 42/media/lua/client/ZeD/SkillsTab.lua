@@ -1225,10 +1225,12 @@ function ZeD.SkillsTab.render(panel, win, x, y, w, h)
     local padTop = M.getTabPadTop()   -- 8px top pad below pinned header
 
     -- Throttled data refresh (every 250 ms on the clock: 15 frames at 60 FPS)
-    -- (the books' read below, on every second of these beats, waits for the next frame: win._skillsReadNow)
+    -- (the books' read below, on every second of these beats, waits for the next frame: win._skillsReadNow;
+    -- not two frames in a row, where a frame is as long as the beat)
+    win._skillsReadWas = win._skillsReadNow
     win._skillsReadNow = false
     if dueMs(win, "_skillsAt", 250, not win._skillsCache) then
-        win._skillsReadNow = true
+        win._skillsReadNow = not win._skillsReadWas
         win._skillsCache = ZeD.SkillsTab.gatherData(win._playerObj)
     end
     local data = win._skillsCache

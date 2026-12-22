@@ -378,6 +378,11 @@ if newF then
     win._containerTimer = 30
     newF(win, content)
     check("CLOCK: a read asked for does all of it at once", calls.build == 2 and calls.radios == 2 and calls.vehicles == 2)
+    -- (frames longer than the read's own wait: the radios and vehicles are not put off for good)
+    calls.build, calls.radios, calls.vehicles = 0, 0, 0
+    for _ = 1, 6 do clock.ms = clock.ms + 1500; newF(win, content) end
+    check("CLOCK: where every frame reads the list the radios and vehicles still come", calls.build == 6 and calls.radios >= 3 and calls.vehicles >= 3,
+        calls.build .. " / " .. calls.radios .. " / " .. calls.vehicles)
 end
 
 -- ---------------------------------------------------------------------------

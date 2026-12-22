@@ -605,6 +605,29 @@ do
     check("SKILLS and again at another scale", n == 3, n)
     check("SKILLS no name reads empty", env.W(nil, 2) == 0)
 
+    -- the books' read keeps off the skills' frame, and still comes where every frame reads the skills
+    local sk, books, both = 0, 0, 0
+    local renv = { getTimestampMs = clock, ZeD = {} }
+    load("refresh", src("ZeD_Refresh.lua"), renv)()
+    renv.dueMs = renv.ZeD.Refresh.due
+    renv.ZeD.SkillsTab = { gatherData = function() sk = sk + 1; return {} end, gatherTrainingData = function() books = books + 1; return {} end }
+    load("reads", "function FRAME(win)\nlocal trainingStartY, scrollY, scrollH, trainingH, training = 0, 0, 100, 50, nil\n"
+        .. between(s, "    win._skillsReadWas = ", "    local data = win._skillsCache") .. between(s, "    if trainingStartY < scrollY + scrollH and", "    local tmZones, tmActualH")
+        .. "end\n", renv)()
+    local tab = {}
+    renv.FRAME(tab); renv.FRAME(tab); NOW = NOW + 60000
+    sk, books = 0, 0
+    for _ = 1, 1200 do
+        local a, b = sk, books
+        renv.FRAME(tab)
+        if sk > a and books > b then both = both + 1 end
+        NOW = NOW + 25 / 3
+    end
+    check("SKILLS the skills and the books never in one frame", both == 0 and math.abs(sk - 40) <= 1 and math.abs(books - 20) <= 1, sk .. " / " .. books)
+    books = 0
+    for _ = 1, 20 do renv.FRAME(tab); NOW = NOW + 300 end
+    check("SKILLS frames as long as the beat: the books still come", books >= 9, books)
+
     -- the two lists of the game's scripts are read on ticks of their own after the start
     local function warmer(text, e)
         local starts, ticks = {}, {}

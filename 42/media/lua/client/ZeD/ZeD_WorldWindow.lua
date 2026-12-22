@@ -3659,9 +3659,9 @@ function ZeD_WorldWindow._refreshContainers(win, content)
             content._inventory = activeCnt.inventory
         end
 
-        -- (the radios, the vehicles and the strip's stops: the next frame's work, see _refreshSides)
-        win._sidesWait = true
-        if forced then ZeD_WorldWindow._refreshSides(win, nowMs, plSq, true) end
+        -- (the radios, the vehicles and the strip's stops: the next frame's work, see _refreshSides; with this one where
+        -- they still wait from the last, as frames longer than the read's own wait would put them off for good)
+        if forced or win._sidesWait then ZeD_WorldWindow._refreshSides(win, nowMs, plSq, forced) else win._sidesWait = true end
     end
 end
 
