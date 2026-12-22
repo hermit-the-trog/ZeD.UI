@@ -68,6 +68,14 @@ S.closed = {}
 local function tr(k, ...) return ZeD.tr(k, ...) end
 local function F(n) return ZeD.TM:getFontHeight(ZeD.T["fontF" .. n]) end
 local function Spectrum() return TAS and TAS.Spectrum end
+-- What the mod's own data throws, to console.txt once a place and nowhere else: ZeD.logOnce counts every failing frame
+-- toward safe mode, and two seconds of another mod's bad entry sent all of ZeD away (QA's hunt c49-B2, Dec 22 2026).
+local noted = {}
+local function note(place, err)
+    if noted[place] then return end
+    noted[place] = true
+    print("[ZeD] Traits As Skills " .. tostring(place) .. ": " .. tostring(err))
+end
 
 -- ---------------------------------------------------------------------------
 -- the game's traits (labels, descriptions, good or bad), read once
@@ -142,7 +150,14 @@ end
 local function readRow(p, def)
     local Sp = Spectrum()
     local r = { def = def, id = def.id, name = Sp.getDisplayName(def), cat = Sp.getCategory(def), bands = def.bands }
-    local okS, s = pcall(TAS.ClientState.get, def.id)
+    -- (the mod's ClientState.get reads player one's levels off a server, whoever asks: with a split screen each player's
+    -- own are asked of what it asks itself. QA's hunt c49-B3, Dec 22 2026)
+    local okS, s
+    if not isClient() and TASSpectrumSystem and TASSpectrumSystem.getLevelInfo then
+        okS, s = pcall(TASSpectrumSystem.getLevelInfo, p, def.id)
+    else
+        okS, s = pcall(TAS.ClientState.get, def.id)
+    end
     s = okS and s or nil
     r.kind = (def.source == "weight") and "weight" or ((def.source == "skill") and "skill" or "xp")
     r.level, r.frac, r.into, r.next = 0, 0, 0, Sp.getXpForLevel(def, 1) or 1
@@ -185,7 +200,7 @@ end
 -- 2026). The first look and each opening of the tab still read them all at once; after that a few are read a frame, the
 -- whole of them inside the next thirty, and the list drawn stays the last whole one until the new one is.
 local READ_EVERY = 30
-local function refresh(win, st, p, force)
+local function readLadders(win, st, p, force)
     pcall(TAS.ClientState.request)
     st.tick = (st.tick or 0) + 1
     local all = force or st.visitStart or st.player ~= p
@@ -222,6 +237,13 @@ local function refresh(win, st, p, force)
         md.ZeD_TASSeen = {}
         for _, r in ipairs(rows) do for _, t in ipairs(r.now) do md.ZeD_TASSeen[t] = true end end
     end
+end
+-- (a reading that throws leaves the last rows drawn, and is tried again with the next one)
+local function refresh(win, st, p, force)
+    local ok, err = pcall(readLadders, win, st, p, force)
+    if ok then return end
+    note("ladders", err)
+    st.walk, st.visitStart, st.player, st.tick = nil, false, p, 0
 end
 
 local function catKnown(c)
@@ -377,7 +399,7 @@ local function drawCredit(panel, win, st, it, y)
     end
     local bx = it.x + it.w - total
     local hv = T.hover
-    st.only = {}
+    st.only, st.onlyLive = {}, true
     local fo = focusOf(win, "tas:only")
     for i, l in ipairs(labels) do
         local on = (i == 2) == (S.only == true)
@@ -682,6 +704,16 @@ local function drawDetail(panel, win, st, x, y, w, h)
     local extId = st.hover or st.sel
     if extId and not st.byId[extId] and ZeD.TraitsTab.drawDetail(panel, win, extId, x, y, w, h, sc) then return end
     local r = st.byId[st.hover or st.sel or ""]
+    -- (the lines are kept with the row they are about: each reading of the ladders makes new rows. A row whose lines
+    -- throw, the mod's words for it being broken, is shown as no row picked)
+    local dk = st.detKept
+    if r and p and (not dk or dk.row ~= r or dk.p ~= p) then
+        local okD, its = pcall(detailItems, p, r)
+        if not okD then note("details of " .. tostring(r.id), its) end
+        dk = { row = r, p = p, items = okD and its or nil }
+        st.detKept = dk
+    end
+    if r and p and not dk.items then r = nil end
     local pad = T.px(PAD)
     local ix, iw = x + pad, w - pad * 2
     local dim, tc = T.toneLo or T.textDim, T.text
@@ -695,9 +727,6 @@ local function drawDetail(panel, win, st, x, y, w, h)
     end
     -- the content, measured first: a panel too short for it scrolls (a scrollbar, the wheel over it)
     -- instead of dropping lines
-    -- (kept with the row it is about: each reading of the ladders makes new rows)
-    local dk = st.detKept
-    if not dk or dk.row ~= r or dk.p ~= p then dk = { row = r, p = p, items = detailItems(p, r) }; st.detKept = dk end
     local items = dk.items
     local sbW = T.sp.scrollbarW
     local contentH = ladderTopH() + layoutItems(items, iw) + T.px(6)
@@ -837,6 +866,7 @@ function S.render(panel, win, x, y, w, h)
     local fe = focusedEl(win)
     if fe and fe.rowId then st.sel = fe.rowId end
     st.zones, st.hover, st.stepHover = {}, nil, nil
+    st.onlyLive = false   -- (true once the radio buttons are drawn: scrolled away they take no click, c49-B1, Dec 22 2026)
     panel:setStencilRect(x, sy, w, sh)
     for _, it in ipairs(L.items) do
         local dy = sy + it.y - off
@@ -933,7 +963,7 @@ function S.onClick(win, x, y)
         ds:handleMouseDown(y - ds.y)
         return
     end
-    for _, o in ipairs(st.only or {}) do
+    for _, o in ipairs(st.onlyLive and st.only or {}) do
         local oy = o.y
         if x >= o.x and x < o.x + o.w and y >= oy and y < oy + o.h then
             setOnly(st, o.val); pcall(function() ZeD.uiSound("UIActivateButton") end); return
