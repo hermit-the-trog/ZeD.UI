@@ -2947,10 +2947,10 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
 
         pinSet = {}
         freqCounts = {}
-        local freqSet = {}
+        local freqSet, freqList = {}, {}
         if not config.readOnly then
             for _, name in ipairs(state.pins) do pinSet[name] = true end
-            local freqList = CC.getTopFrequent(playerObj, data.flatRecipes or {}, 5, pinSet, config.countKey)
+            freqList = CC.getTopFrequent(playerObj, data.flatRecipes or {}, 5, pinSet, config.countKey)
             for _, f in ipairs(freqList) do
                 freqSet[f.name] = true
                 freqCounts[f.name] = f.count
@@ -2960,15 +2960,19 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
         sections = {}
 
         if not config.readOnly then
+            -- the first row of each name, for the pins and the most used (each looked through the whole list before)
+            local rowOf = {}
+            if #state.pins > 0 or #freqList > 0 then
+                for _, rd in ipairs(state.filteredCache or {}) do
+                    local name = rd.entry.name
+                    if rowOf[name] == nil and (pinSet[name] or freqSet[name]) then rowOf[name] = rd end
+                end
+            end
+
             -- 1. Pinned
             local pinnedItems = {}
             for _, name in ipairs(state.pins) do
-                for _, rd in ipairs(state.filteredCache or {}) do
-                    if rd.entry.name == name then
-                        pinnedItems[#pinnedItems + 1] = rd
-                        break
-                    end
-                end
+                pinnedItems[#pinnedItems + 1] = rowOf[name]
             end
             if #pinnedItems > 0 then
                 sections[#sections + 1] = {
@@ -2979,14 +2983,8 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
 
             -- 2. Frequently Used (top 5, excluding pinned)
             local freqItems = {}
-            local freqList = CC.getTopFrequent(playerObj, data.flatRecipes or {}, 5, pinSet, config.countKey)
             for _, f in ipairs(freqList) do
-                for _, rd in ipairs(state.filteredCache or {}) do
-                    if rd.entry.name == f.name then
-                        freqItems[#freqItems + 1] = rd
-                        break
-                    end
-                end
+                freqItems[#freqItems + 1] = rowOf[f.name]
             end
             if #freqItems > 0 then
                 sections[#sections + 1] = {
@@ -2997,11 +2995,12 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
         end
 
         -- All Recipes (in readOnly: everything; otherwise: exclude pinned+freq)
-        local allItems = {}
+        local allItems, na = {}, 0
         for _, rd in ipairs(state.filteredCache or {}) do
             local name = rd.entry.name
             if config.readOnly or (not pinSet[name] and not freqSet[name]) then
-                allItems[#allItems + 1] = rd
+                na = na + 1
+                allItems[na] = rd
             end
         end
         -- (QA's visual noise audit 30: Building's head read "All Recipes" over "Search structures..."; it says structures)
@@ -3108,17 +3107,50 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
     -- the same zone tables are handed back frame after frame until the list
     -- scrolls, resizes or changes (a thousand rows would otherwise allocate a
     -- thousand tables a frame). Nothing downstream edits a stamped zone.
+    -- (A frame that scrolls or changes writes them into the set before last, kept in turn: the last frame's stay as
+    -- they were for the follow of the pad's row. Every row of the list with every mod's recipes, 7,000 zones, was
+    -- made anew on each frame of a scroll, and looked at on every other: now only a row in view is. Dec 22 2026)
     local zc = state._rowZoneCache
+    local ro = config.readOnly and true or false
     local zreuse = zc and zc.sections == sections and zc.x == x and zc.y0 == curY
-        and zc.w == contentW and zc.rowH == ROW_H and zc.hdrH == catHdrH
-        and zc.ro == (config.readOnly and true or false) or false
-    local zlist = zreuse and zc.list or {}
-    local zi = 0
+        and zc.w == contentW and zc.rowH == ROW_H and zc.hdrH == catHdrH and zc.ro == ro or false
+    local zlist = zreuse and zc.list or state._rowZonesSpare or {}
+    if not zreuse then
+        local zi, zy = 0, y - scrollOff
+        local starW, starX = T.px(18), x + contentW - T.px(18)
+        local rowW = ro and contentW or (contentW - starW)
+        local function put(kind, id, zx, zw, zh)
+            zi = zi + 1
+            local z = zlist[zi]
+            if not z then z = { _scrolled = true }; zlist[zi] = z end
+            z.type, z.id, z.x, z.y, z.w, z.h = kind, id, zx, zy, zw, zh
+        end
+        for _, sec in ipairs(sections) do
+            if not sec.solo then
+                put("sectionHeader", sec.id, x, contentW, catHdrH)
+                zy = zy + catHdrH
+            end
+            if not sec.collapsed then
+                for _, rd in ipairs(sec.items) do
+                    put("recipeRow", rd.entry.name, x, rowW, ROW_H)
+                    if not ro then put("recipeStar", rd.entry.name, starX, starW, ROW_H) end
+                    zy = zy + ROW_H
+                end
+            end
+        end
+        for i = #zlist, zi + 1, -1 do zlist[i] = nil end
+        state._rowZonesSpare = zc and zc.list or {}
+        zc = { sections = sections, x = x, y0 = y - scrollOff, w = contentW, rowH = ROW_H,
+               hdrH = catHdrH, ro = ro, list = zlist, n = zi }
+        state._rowZoneCache = zc
+    end
+    -- always every zone, in view or not: the pad's cone-nav targets off-screen rows, and scroll-follow brings them
+    -- into view
+    local nz = #zones
+    for i = 1, zc.n do zones[nz + i] = zlist[i] end
 
     for _, sec in ipairs(sections) do
-        -- Section header — always stamp zone (gamepad cone-nav targets off-
-        -- screen disclosures; scroll-follow brings them into view). Draw only
-        -- when within visible rect.
+        -- Section header: drawn only when within the visible rect (its zone is stamped above)
         -- (a lone group: no head, no head zone; see the audit note where the sections are built)
         if not sec.solo then
         local hdrVisible = curY + catHdrH > visTop and curY < visBot
@@ -3133,83 +3165,50 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
             catOpts.focus = (state._gpFocusedId == (pfx .. ":section:" .. tostring(sec.id))) and NO_FOCUS_OPTS or nil
             M.drawCategoryRow(panel, x, curY, contentW, ZeD.tr(sec.label), #sec.items, not sec.collapsed, catOpts)
         end
-        zi = zi + 1
-        local hz = zlist[zi]
-        if not hz then
-            hz = {
-                type = "sectionHeader", id = sec.id,
-                x = x, y = curY, w = contentW, h = catHdrH,
-                _scrolled = true,
-            }
-            zlist[zi] = hz
-        end
-        zones[#zones + 1] = hz
         curY = curY + catHdrH
         end
 
-        -- Rows: always stamp zones for cone-nav (scrolling past the viewport
-        -- needs off-screen rows focusable so the D-pad cone has a target below
-        -- the visible area; scroll-follow then brings it into
-        -- view next frame). Draw only when within visible rect. The zone
-        -- tables come from the cache above; a frame that makes them fresh (the
-        -- list scrolled or changed) costs ~24 bytes/row × ~500 rows ≈ 12KB for
-        -- the largest typical section, well within budget.
+        -- Rows: only the ones that reach into the visible rect are looked at (their zones are stamped above)
         if not sec.collapsed then
-            for _, rd in ipairs(sec.items) do
-                rowIdx = rowIdx + 1
+            local items, base, secY = sec.items, rowIdx, curY
+            local count = #items
+            local first = math.max(1, math.floor((visTop - secY) / ROW_H) + 1)
+            local last = math.min(count, math.ceil((visBot - secY) / ROW_H))
+            for k = first, last do
+                local rd = items[k]
                 local name = rd.entry.name
-                local visible = curY + ROW_H > visTop and curY < visBot
-                if visible then
-                    local isSelected = (state.selected == name)
-                    local rowHover = mx >= x and mx < x + contentW and my >= curY and my < curY + ROW_H
+                curY, rowIdx = secY + (k - 1) * ROW_H, base + k
+                local isSelected = (state.selected == name)
+                local rowHover = mx >= x and mx < x + contentW and my >= curY and my < curY + ROW_H
 
-                    local status = "can"
-                    if rd.status == "missing" then status = "miss"
-                    elseif rd.status == "locked" then status = "unknown"
-                    elseif rd.status == "craftable" then status = "can"
-                    elseif rd.status == "station" then status = "station"
-                    elseif rd.status == "unlocked" then status = "miss" end
+                local status = "can"
+                if rd.status == "missing" then status = "miss"
+                elseif rd.status == "locked" then status = "unknown"
+                elseif rd.status == "craftable" then status = "can"
+                elseif rd.status == "station" then status = "station"
+                elseif rd.status == "unlocked" then status = "miss" end
 
-                    -- (a Build row short of skill carries that skill, in the danger color: rd.skillTag, the
-                    -- director's call 6, Nov 25 2026)
-                    rowData.tag = rd.stationTag or rd.skillTag
-                    rowData.tagDanger = (rd.stationTag == nil and rd.skillTag ~= nil) or nil
-                    rowData.name = name
-                    rowData.displayName = rd.entry.displayName
-                    rowData.iconTex = rd.entry.iconTex
-                    rowData.status = status
+                -- (a Build row short of skill carries that skill, in the danger color: rd.skillTag, the
+                -- director's call 6, Nov 25 2026)
+                rowData.tag = rd.stationTag or rd.skillTag
+                rowData.tagDanger = (rd.stationTag == nil and rd.skillTag ~= nil) or nil
+                rowData.name = name
+                rowData.displayName = rd.entry.displayName
+                rowData.iconTex = rd.entry.iconTex
+                rowData.status = status
 
-                    local isPinned = pinSet[name] or false
-                    local fc = freqCounts[name]
+                local isPinned = pinSet[name] or false
+                local fc = freqCounts[name]
 
-                    -- The row draws the controller's mark itself (under its words) when it is
-                    -- the focused one. Off-screen rows skip it (zone stamped, no draw); next
-                    -- frame's scroll-follow brings the row into view.
-                    rowOpts.focus = (focusedRow ~= nil and focusedRow == tostring(name)) or nil
+                -- The row draws the controller's mark itself (under its words) when it is
+                -- the focused one. Off-screen rows skip it (zone stamped, no draw); next
+                -- frame's scroll-follow brings the row into view.
+                rowOpts.focus = (focusedRow ~= nil and focusedRow == tostring(name)) or nil
 
-                    M.drawRecipeRow(panel, x, curY, contentW, rowData,
-                        isSelected, rowHover, isPinned, fc, rowIdx, rowOpts)
-                end
-
-                -- Click zones (readOnly: full row, no star) — stamped UNCONDITIONALLY.
-                zi = zi + 1
-                -- (the tables are kept from frame to frame; every field is set each frame all the same, so a kept
-                -- zone always says this frame's row)
-                local rz = zlist[zi]
-                if not rz then rz = { _scrolled = true }; zlist[zi] = rz end
-                rz.type, rz.id = "recipeRow", name
-                rz.x, rz.y, rz.w, rz.h = x, curY, config.readOnly and contentW or (contentW - T.px(18)), ROW_H
-                zones[#zones + 1] = rz
-                if not config.readOnly then
-                    zi = zi + 1
-                    local sz = zlist[zi]
-                    if not sz then sz = { _scrolled = true }; zlist[zi] = sz end
-                    sz.type, sz.id = "recipeStar", name
-                    sz.x, sz.y, sz.w, sz.h = x + contentW - T.px(18), curY, T.px(18), ROW_H
-                    zones[#zones + 1] = sz
-                end
-                curY = curY + ROW_H
+                M.drawRecipeRow(panel, x, curY, contentW, rowData,
+                    isSelected, rowHover, isPinned, fc, rowIdx, rowOpts)
             end
+            curY, rowIdx = secY + count * ROW_H, base + count
         end
     end
 
@@ -3218,13 +3217,6 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
     -- stay, being the way back to a full list.
     if #(state.filteredCache or {}) == 0 and (not state.allCollapsed or (sections[1] and sections[1].solo)) then
         M.drawEmptyLine(panel, x + T.px(6), curY + T.px(8), contentW - T.px(12), CC.emptyListText(state, config))
-    end
-
-    if not zreuse then
-        state._rowZoneCache = {
-            sections = sections, x = x, y0 = y - scrollOff, w = contentW, rowH = ROW_H,
-            hdrH = catHdrH, ro = config.readOnly and true or false, list = zlist,
-        }
     end
 
     panel:clearStencilRect()
