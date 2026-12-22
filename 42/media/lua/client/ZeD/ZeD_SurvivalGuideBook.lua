@@ -1336,9 +1336,12 @@ function ZeD_GuideBook:drawContentsPage(p, x, y, w, u, hover, pi)
         local pw = textW(F.sansB, r.num, 10 * cu)
         drawAt(self, F.sansB, r.num, tx + tw_ - pw, yy, 10 * cu, INK)
         local dx = tx + 24 * cu + r.blurbs[#r.blurbs].w + 4 * u
-        while dx < tx + tw_ - pw - 4 * u do
-            self:drawRect(dx, yy - 1.5 * u, math.max(1, u), math.max(1, u), 1, INK.r, INK.g, INK.b)
-            dx = dx + 4 * u
+        -- (some eight hundred dots a page, each frame: nothing worked out inside the loop. Dec 22 2026)
+        local stop, dy, dot, step = tx + tw_ - pw - 4 * u, yy - 1.5 * u, math.max(1, u), 4 * u
+        local ir, ig, ib = INK.r, INK.g, INK.b
+        while dx < stop do
+            self:drawRect(dx, dy, dot, dot, 1, ir, ig, ib)
+            dx = dx + step
         end
         local row = { x = tx, y = rowTop, w = tw_, h = r.h, page = r.page, si = r.si, onPage = pi }
         if hover and inRect(row, hover.x, hover.y) then

@@ -430,6 +430,396 @@ section("HAIR", function()
 end)
 
 -- ===========================================================================
+-- The guide's own stand-ins (guide_open_freeze_sim.lua's, with every draw written down and every measure counted)
+local PZ = "E:/Project Zomboid/steamapps/common/ProjectZomboid/media/"
+local function readJson(path, into, order)
+    local s = readFile(path); if not s then return false end
+    for line in s:gmatch("[^\n]+") do
+        local k, v = line:match('^%s*"([^"]+)"%s*:%s*"(.*)"%s*,?%s*$')
+        if k then into[k] = (v:gsub('\\"', '"'):gsub("\\n", "\n"):gsub("\\\\", "\\")); if order then order[#order + 1] = k end end
+    end
+    return true
+end
+local function guideWorld(ver, o)
+    o = o or {}
+    local W = { ops = {}, measured = 0, screen = { w = 1920, h = 1080 }, ms = 1700000000000, drawn = 0 }
+    local EN, ORDER = {}, {}
+    readJson(ROOT .. "42/media/lua/shared/Translate/EN/UI.json", EN)
+    if not readJson(PZ .. "lua/shared/Translate/EN/SurvivalGuide.json", EN, ORDER) then
+        for i, n in ipairs({ "Moving", "Food", "Looting" }) do
+            for k, v in pairs({ title = n, category_image = "x", description = string.rep("Press %1 to do the thing. ", 20) }) do
+                EN["SurvivalGuide_entry" .. i .. "_" .. k] = v; ORDER[#ORDER + 1] = "SurvivalGuide_entry" .. i .. "_" .. k
+            end
+        end
+    end
+    W.EN = EN
+    local function JL(t) return list(t) end
+    local entries = {}
+    for _, k in ipairs(ORDER) do
+        local stem = k:match("^SurvivalGuide_(.+)_title$")
+        if stem then
+            local desc = "SurvivalGuide_" .. stem .. "_description"
+            local keys = {}
+            for _ in (EN[desc] or ""):gmatch("%%%d") do keys[#keys + 1] = "Forward" end
+            local cat = EN["SurvivalGuide_" .. stem .. "_category_image"] ~= nil
+            entries[#entries + 1] = setmetatable({ getTitle = function() return k end, getSubCategory = function() return (not cat) and "sub" or nil end,
+                getDescription = function() return EN[desc] and desc or nil end, getKeys = function() return JL(keys) end, getJoypadKeys = function() return JL(keys) end,
+                getVideo = function() return "media/videos/" .. stem .. ".bk2" end, getThumbnail = function() return nil end }, { __tostring = function() return stem end })
+        end
+    end
+    local function J(name, m) return setmetatable({ __name = name }, { __index = function(_, k) local v = m[k]; if type(v) == "function" then return v end; return function() return v end end,
+        __tostring = function() return name end }) end
+    local tm = { MeasureStringX = function(_, font, s) W.measured = W.measured + 1; s = tostring(s); local w = 0; for i = 1, #s do w = w + 6 + (string.byte(s, i) % 5) end; return w end,
+                 MeasureStringY = function() return 16 end, getFontHeight = function() return 16 end, getFontFromEnum = noop }
+    W.key = 59
+    local core = J("Core", { getScreenWidth = function() return W.screen.w end, getScreenHeight = function() return W.screen.h end, getOptionFontSize = 2, getOptionShowSurvivalGuide = true,
+        getOptionDoVideoEffects = false, getGameMode = "Sandbox", getKey = function() return W.key end, getOptionControllerButtonStyleString = function() return W.style or "XBOX" end,
+        getGoodHighlitedColor = J("Color", { getR = 0, getG = 1, getB = 0 }), getBadHighlitedColor = J("Color", { getR = 1, getG = 0, getB = 0 }) })
+    local fonts = setmetatable({}, { __index = function(t, k) local v = setmetatable({}, { __tostring = function() return "UIFont." .. k end }); rawset(t, k, v); return v end })
+    local function word(v)
+        if type(v) == "number" then return string.format("%.4f", v) end
+        if type(v) == "table" and v.__name then return v.__name end
+        return tostring(v)
+    end
+    local function panelClass(ty)
+        local P = { Type = ty }; P.__index = P
+        function P:derive(n) local c = { Type = n }; setmetatable(c, self); self.__index = self; c.__index = c; return c end
+        function P:new(x, y, w, h) return setmetatable({ x = x, y = y, width = w, height = h, _vis = false }, self) end
+        function P:setVisible(v) self._vis = v end
+        function P:isReallyVisible() return self._vis == true end
+        function P:isVisible() return self._vis == true end
+        function P:getMouseX() return (W.mx or -5000) - (self.x or 0) end
+        function P:getMouseY() return (W.my or -5000) - (self.y or 0) end
+        function P:getAbsoluteX() return self.x or 0 end
+        function P:getAbsoluteY() return self.y or 0 end
+        function P:getX() return self.x or 0 end
+        function P:getY() return self.y or 0 end
+        function P:getWidth() return self.width end
+        function P:getHeight() return self.height end
+        function P:setX(v) self.x = v end
+        function P:setY(v) self.y = v end
+        function P:setWidth(v) self.width = v end
+        function P:setHeight(v) self.height = v end
+        function P:removeFromUIManager() self._vis = false end
+        setmetatable(P, { __index = function(_, k)
+            if type(k) == "string" and k:match("^%l") then
+                if k:sub(1, 4) == "draw" or k:find("tencil") then
+                    return function(_, ...)
+                        if W.quiet then W.drawn = W.drawn + 1; return end   -- (counted only: for the instructions)
+                        local a = { k }
+                        for i = 1, select("#", ...) do a[#a + 1] = word((select(i, ...))) end
+                        W.ops[#W.ops + 1] = table.concat(a, " ")
+                    end
+                end
+                return noop
+            end
+        end })
+        return P
+    end
+    local base = {
+        UIFont = fonts, getTimestampMs = function() return W.ms end, getTimestamp = function() return math.floor(W.ms / 1000) end, getCore = function() return core end, getTextManager = function() return tm end,
+        getText = function(k) return EN[k] or k end, getTextOrNull = function(k) return EN[k] end,
+        getTexture = function(p) return J("Tex:" .. tostring(p), { getWidth = 32, getHeight = 32, getWidthOrig = 32, getHeightOrig = 32, isReady = true }) end,
+        isServer = function() return false end, isClient = function() return false end, getDebug = function() return false end, isDebugEnabled = function() return false end,
+        getPlayerScreenWidth = function() return W.screen.w end, getPlayerScreenHeight = function() return W.screen.h end, getPlayerScreenLeft = function() return 0 end, getPlayerScreenTop = function() return 0 end,
+        getSpecificPlayer = noop, getPlayer = noop, Events = setmetatable({}, { __index = function(t, k) local e = { Add = noop, Remove = noop }; rawset(t, k, e); return e end }),
+        UIManager = { getMillisSinceLastRender = function() return 16 end, isShowPausedMessage = function() return true end, setShowPausedMessage = noop },
+        Keyboard = setmetatable({}, { __index = function() return 0 end }), Joypad = setmetatable({}, { __index = function() return 0 end }), JoypadState = { players = {} },
+        KeybindId = setmetatable({}, { __index = function(_, k) return k end }), isKeyDown = function() return false end, getMouseX = function() return W.mx or -5000 end, getMouseY = function() return W.my or -5000 end,
+        getSoundManager = function() return J("SoundManager", {}) end, getGameSpeed = function() return 1 end, setGameSpeed = noop,
+        Translator = { getLanguage = function() W.lang = W.lang or J("Language", { name = "EN", toString = "EN" }); return W.lang end }, getFileReader = noop, getFileWriter = noop,
+        SurvivalGuideEntry = { getAll = function() return JL(entries) end }, ZombRand = function() return 0 end, triggerEvent = noop, updateJoypadFocus = noop, print = noop,
+    }
+    for _, n in ipairs({ "ISPanelJoypad", "ISPanel", "ISUIElement", "ISButton", "ISScrollBar", "ISToolTip", "ISRichTextPanel", "ISCollapsableWindow", "ISTextEntryBox" }) do base[n] = panelClass(n) end
+    local str = {}; for k, v in pairs(string) do str[k] = v end
+    str.char = function(...) local t = { ... }; for i, c in ipairs(t) do if c > 255 then t[i] = 63 end end; return string.char(unpack(t)) end
+    base.string = str
+    if o.layer then
+        W.nodes = {}
+        local N = {}; N.__index = N
+        for k, f in pairs({ setText = "text", setX = "x", setY = "y", setScaleX = "scaleX", setScaleY = "scaleY", setVisible = "visible", setFont = "font" }) do N[k] = function(n, v) n[f] = v end end
+        function N.setColor(n, r, g, b, a) n.r, n.g, n.b, n.a = r, g, b, a end
+        base.PZAPI = { UI = { Node = function(t) t.visible = true; return setmetatable(t, N) end, Text = function(t) t.visible = true; W.nodes[#W.nodes + 1] = t; return setmetatable(t, N) end,
+            _setParentChildRelationship = noop, _applyHooks = noop, _createAtomObjs = noop, _internalInit = noop, _initElement = noop, _initResize = noop, _addChild = noop } }
+    end
+    local env = {}
+    base._G, base.require = env, noop
+    setmetatable(env, { __index = function(_, k)
+        local v = base[k]; if v ~= nil then return v end
+        if type(k) == "string" and (k:sub(1, 4) == "ZeD_" or k:sub(1, 2) == "IS") then local c = panelClass(k); rawset(env, k, c); return c end
+        return k ~= "PZAPI" and k ~= "arg" and _G[k] or nil
+    end })
+    for _, f in ipairs({ "shared/ZeD/Scale", "shared/ZeD/Tokens", "shared/ZeD/Tr", "shared/ZeD/GameCompat", "client/ZeD/ZeD_Surface", "client/ZeD/Atoms", "client/ZeD/AtomExtensions", "client/ZeD/Molecules",
+                         "client/ZeD/Balloon", "client/ZeD/RichTip", "client/ZeD/PixelFonts", "client/ZeD/ZeD_PadGlyphs", "client/ZeD/ZeD_GuideChapters", "client/ZeD/ZeD_SurvivalGuide", "client/ZeD/ZeD_SurvivalGuideBook" }) do
+        -- (the guide's files of the version; all else from the working copy)
+        load(f:find("Guide") and ver or "new", "42/media/lua/" .. f .. ".lua", env)
+    end
+    env.ZeD_Window.titleBarHeight, env.ZeD_Window.footerHeight = function() return 24 end, function() return 22 end
+    local Z = env.ZeD
+    W.logs = {}
+    Z.logOnce = function(k, e) W.logs[#W.logs + 1] = tostring(k) .. ": " .. tostring(e) end
+    Z.Text._fontsSettled = true
+    Z.Text.fallback = false
+    Z.Text.checkRoleFonts = function() return false end
+    Z.Scale._root = 1
+    Z.Scale.root = function() return Z.Scale._root end
+    Z.applyTheme("dark", "orange", "small")
+    W.Z, W.env = Z, env
+    -- (two topics' rules in numbers: the real ones ask the game for its foods and its options)
+    W.bonus = ""
+    local n = 0
+    for _, e in ipairs(entries) do
+        if n < 2 and e.getDescription() then
+            n = n + 1
+            local spoiler = n == 2
+            Z.Guide.Rules[e.getTitle()] = function()
+                local rows = {}
+                for i = 1, 12 do rows[i] = { "Thing " .. i, tostring(i * 7) .. W.bonus, "what it does when it is worn and wet" } end
+                return { title = "Numbers", cols = { "What", "How much", "Why" }, rows = rows, notes = { "A note before the table, long enough to wrap over a line.", "And one after it." }, spoiler = spoiler or nil }
+            end
+        end
+    end
+    --- one frame of a panel: what it drew
+    function W.frame(p)
+        W.ms = W.ms + 16
+        W.ops = {}
+        p:prerender()
+        p:render()
+        local s = table.concat(W.ops, "\n")
+        if W.nodes then
+            for _, n in ipairs(W.nodes) do
+                if n.visible then s = s .. "\nnode " .. table.concat({ tostring(n.font), n.text, word(n.x), word(n.y), word(n.scaleX), word(n.r), word(n.g), word(n.b), word(n.a) }, " ") end
+            end
+        end
+        return s
+    end
+    return W
+end
+local function firstDiff(a, b)
+    local la, lb = {}, {}
+    for l in (a .. "\n"):gmatch("(.-)\n") do la[#la + 1] = l end
+    for l in (b .. "\n"):gmatch("(.-)\n") do lb[#lb + 1] = l end
+    for i = 1, math.max(#la, #lb) do if la[i] ~= lb[i] then return "op " .. i .. ": " .. tostring(la[i]) .. " / old: " .. tostring(lb[i]) end end
+end
+local function instructions(W, f)
+    W.quiet = true
+    local n = 0
+    debug.sethook(function() n = n + 1 end, "", 100)
+    local ok, e = pcall(f)
+    debug.sethook()
+    W.quiet = nil
+    if not ok then error(e) end
+    return n * 100
+end
+
+section("BOOK", function()
+    local worlds = {}
+    for ver in pairs(VERSIONS) do worlds[ver] = guideWorld(ver) end
+    local N, O = worlds.new, worlds.old
+    -- the same steps in both; every spread compared
+    local function both(name, step)
+        for _, W in pairs(worlds) do step(W) end
+        if not O then return end
+        local bk, old = N.Z.GuideBook.books[0], O.Z.GuideBook.books[0]
+        check(name .. ": as many pages", #bk.pages == #old.pages, #bk.pages .. "/" .. #old.pages)
+        local bad
+        for s = 1, math.floor(#bk.pages / 2) do
+            bk.spread, old.spread = s, s
+            for _ = 1, 2 do   -- (the frame that writes the list and one that draws from it)
+                local a, b = N.frame(bk), O.frame(old)
+                if a ~= b and not bad then bad = "spread " .. s .. ": " .. firstDiff(a, b) end
+            end
+        end
+        check(name .. ": every spread draws what it drew", bad == nil, bad)
+    end
+    local function open(W) W.Z.Guide.open(0) end
+    both("small text", open)
+    local bk = N.Z.GuideBook.books[0]
+    check("nothing went wrong on the way", #N.logs == 0, N.logs[1])
+    check("a real book", #bk.pages > 20, #bk.pages)
+    -- a spread in view: no word measured, a fraction of the work
+    local function steady(W, b)
+        local most, meas = 0, 0
+        for s = 1, math.floor(#b.pages / 2) do
+            b.spread = s
+            W.frame(b)
+            local m = W.measured
+            most = math.max(most, instructions(W, function() W.frame(b) end))
+            meas = math.max(meas, W.measured - m)
+        end
+        return most, meas
+    end
+    local n1, m1 = steady(N, bk)
+    check("a page in view measures no word", m1 == 0, m1)
+    if O then
+        local n0, m0 = steady(O, O.Z.GuideBook.books[0])
+        print(string.format("   the dearest spread, a frame: %d instructions and %d measures; before %d and %d", n1, m1, n0, m0))
+        check("the dearest spread takes less than half the work", n1 * 2 < n0, n1 .. " / " .. n0)
+    end
+    -- opened again: the pages stay
+    local function reopen(W) W.Z.GuideBook.close(0); W.Z.Guide.open(0) end
+    local pages = bk.pages
+    local m = N.measured
+    local again = instructions(N, function() reopen(N) end)
+    check("opened again: the same pages, no word measured", bk.pages == pages and N.measured == m, N.measured - m)
+    if O then
+        local was = instructions(O, function() reopen(O) end)
+        print(string.format("   opened again: %d instructions, %d before", again, was))
+        check("... for a small part of the work", again * 3 < was, again .. " / " .. was)
+        both("opened again", reopen)
+    end
+    -- what lays it out again
+    local function drops(name, change)
+        local was = bk.pages
+        both(name, function(W) change(W); reopen(W) end)
+        check(name .. ": laid out again", bk.pages ~= was)
+    end
+    drops("a word of a topic changed", function(W) for k, v in pairs(W.EN) do if k:find("^SurvivalGuide_.*_description$") then W.EN[k] = v .. " More."; end end end)
+    drops("large text", function(W) W.Z.applyTheme("dark", "orange", "large") end)
+    drops("the text at 1.75", function(W) W.Z.Scale._root = 1.75; W.screen.w, W.screen.h = 3840, 2160 end)
+    drops("a key bound anew", function(W) W.key = 60; W.env.getKeyName = function(c) return "Key " .. tostring(c) end end)
+    drops("a controller", function(W) W.Z.Guide.onPad = function() return true end end)
+    drops("the controller's pictures", function(W) W.style = "PlayStation"; W.Z.Settings = W.Z.Settings or {}; W.Z.Settings.glyphKey = function() return "ps" end end)
+    drops("a rule's numbers changed", function(W)
+        W.bonus = "!"
+    end)
+    -- the spoilers shown: the page is drawn again, the bar's place given up
+    local hidden
+    for i, p in ipairs(bk.pages) do if p.rules and p.rules.spoiler then hidden = hidden or i end end
+    check("a page behind its spoiler bar", hidden ~= nil)
+    if hidden then
+        bk.spread = math.floor((hidden + 1) / 2)
+        N.frame(bk); N.frame(bk)
+        check("a spoiler's bar can be pressed on every frame", bk._spoilRects and #bk._spoilRects >= 1)
+        both("the spoilers shown", function(W)
+            local b = W.Z.GuideBook.books[0]
+            for _, p in ipairs(b.pages) do if p.rules and p.rules.spoiler then W.Z.Guide.spoil[W.Z.Guide.spoilKey(p.topic, p.ri or 1)] = true end end
+        end)
+        bk.spread = math.floor((hidden + 1) / 2)
+        N.frame(bk)
+        check("... and no bar is left", not bk._spoilRects or #bk._spoilRects == 0)
+        both("opened again they hide", reopen)
+    end
+    -- the fonts still loading: nothing kept
+    N.Z.Text._fontsSettled = false
+    bk.spread = 4
+    N.frame(bk)
+    m = N.measured
+    N.frame(bk)
+    check("while the fonts load the words are measured fresh", N.measured > m)
+    N.Z.Text._fontsSettled = true
+    -- the book through the game's text layer
+    worlds = {}
+    for ver in pairs(VERSIONS) do worlds[ver] = guideWorld(ver, { layer = true }) end
+    N, O = worlds.new, worlds.old
+    both("through the game's text layer", open)
+    check("the layer has the words", #N.nodes > 0 or not O, #N.nodes)
+end)
+
+section("WINDOW", function()
+    local worlds = {}
+    for ver in pairs(VERSIONS) do
+        local W = guideWorld(ver)
+        W.Z.Settings = W.Z.Settings or {}
+        worlds[ver] = W
+    end
+    local N, O = worlds.new, worlds.old
+    local function win(W) return W.win end
+    for _, W in pairs(worlds) do
+        W.win = W.env.ZeD_GuideWindow:new(0)
+        W.win:initialise()
+        W.win.sections, W.win.byId, W.win.flat = W.Z.Guide.readTopicList(false)
+        W.win._joyRead = false
+        W.win.sel = W.win.flat[1].id
+        W.win:setVisible(true)
+        W.frame(W.win)
+    end
+    check("nothing went wrong on the way", #N.logs == 0, N.logs[1])
+    local function rowsSay(w)
+        local s = {}
+        for _, r in ipairs(w._g.rows) do s[#s + 1] = table.concat({ r.id, r.x, r.y, r.w, r.h, tostring(r.count), tostring(r.folded), tostring(r.chapter) }, " ") end
+        return table.concat(s, "\n")
+    end
+    local function both(name, step)
+        for _, W in pairs(worlds) do step(W, W.win) end
+        if not O then return end
+        local bad
+        for _ = 1, 3 do
+            local a, b = N.frame(N.win), O.frame(O.win)
+            if a ~= b and not bad then bad = firstDiff(a, b) end
+            a, b = rowsSay(N.win), rowsSay(O.win)
+            if a ~= b and not bad then bad = "rows " .. firstDiff(a, b) end
+            if N.win.listScroll ~= O.win.listScroll or N.win.textScroll ~= O.win.textScroll then bad = bad or "a scroll" end
+        end
+        check(name .. ": draws what it drew", bad == nil, bad)
+    end
+    both("opened", noop)
+    -- each topic
+    local bad
+    if O then
+        for i, t in ipairs(N.win.flat) do
+            N.win.sel, O.win.sel = t.id, t.id
+            local a, b = N.frame(N.win), O.frame(O.win)
+            if a ~= b then bad = bad or (t.title .. ": " .. firstDiff(a, b)) end
+            a, b = N.frame(N.win), O.frame(O.win)
+            if a ~= b then bad = bad or (t.title .. " again: " .. firstDiff(a, b)) end
+        end
+        check("every topic draws what it drew, on its first frame and the next", bad == nil, bad)
+    end
+    local W, w = N, N.win
+    local items, rows
+    local function hold() W.frame(w); items, rows = w._g.items, w._g.rows end
+    hold(); W.frame(w)
+    check("a still window keeps its lines and its rows", w._g.items == items and w._g.rows == rows)
+    local function drops(name, what, step)
+        hold()
+        both(name, step)
+        W.frame(w)
+        if what == "topic" then check(name .. ": the topic is laid out again", w._g.items ~= items)
+        elseif what == "list" then check(name .. ": the list is made again", w._g.rows ~= rows and w._g.items == items)
+        else check(name .. ": both made again", w._g.rows ~= rows and w._g.items ~= items) end
+    end
+    drops("another topic", "topic", function(_, x) x.sel = x.flat[2].id end)
+    drops("a Find", "list", function(_, x) x.find = "fo" end)
+    drops("the Find cleared", "list", function(_, x) x.find = "" end)
+    drops("a section folded", "list", function(_, x) x.closed[x.sections[1].id] = true end)
+    drops("... and open again", "list", function(_, x) x.closed[x.sections[1].id] = nil end)
+    drops("large text", "both", function(V) V.Z.applyTheme("dark", "orange", "large") end)
+    drops("the light theme", "topic", function(V) V.Z.applyTheme("light", "orange", "large") end)
+    drops("a narrower screen", "topic", function(V) V.screen.w = 560 end)
+    drops("the topics read again", "both", function(V, x) x.sections, x.byId, x.flat = V.Z.Guide.readTopicList(false) end)
+    drops("the controller's pictures", "topic", function(V) V.Z.Settings.glyphKey = function() return "ps" end end)
+    -- the scroll moves the same rows
+    hold()
+    both("the list scrolled", function(_, x) x.listScroll = 60 end)
+    check("the list scrolled: the same rows moved", w._g.rows == rows and w.listScroll == 60, w.listScroll)
+    both("scrolled past the end", function(_, x) x.listScroll = 99999 end)
+    both("the topic scrolled", function(_, x) x.textScroll = 30 end)
+    check("... and its lines are kept", w._g.items == items)
+    -- a topic with a hidden table
+    local hid
+    for _, t in ipairs(w.flat) do
+        for i, tb in ipairs(N.Z.Guide.rulesList(t) or {}) do if N.Z.Guide.spoilHidden(t, i, tb) then hid = hid or t.id end end
+    end
+    check("a topic with a hidden table", hid ~= nil)
+    if hid then
+        both("a hidden table", function(_, x) x.sel = hid end)
+        drops("its numbers shown", "topic", function(V, x) V.Z.Guide.showSpoilers(x.byId[hid]) end)
+    end
+    if O then
+        local most, was = 0, 0
+        for _, t in ipairs(w.flat) do
+            w.sel, O.win.sel = t.id, t.id
+            N.frame(w); O.frame(O.win)
+            most = math.max(most, instructions(N, function() N.frame(w) end))
+            was = math.max(was, instructions(O, function() O.frame(O.win) end))
+        end
+        print(string.format("   the dearest topic, a frame: %d instructions, %d before", most, was))
+        check("the dearest topic takes less than two thirds of the work", most * 3 < was * 2, most .. " / " .. was)
+    end
+end)
+
+-- ===========================================================================
 --@@NEXT
 -- ===========================================================================
 print(string.format("speed_guide_sim: %d checks, %d failed", checks, failed))
