@@ -981,7 +981,8 @@ function ZeD_MMMods:saveOrder(ids)
     -- (m.mods is keyed by mod id: no record = not installed)
     for _, id in ipairs(ids or {}) do if m.mods[id] then out[#out + 1] = id end end
     m:correctAndSaveModOrder(out)
-    self._ordC, self._unsC = nil, nil
+    -- (the band's line with them: it says the order changed, and Undo changes comes with it)
+    self._ordC, self._unsC, self._pendC = nil, nil, nil
 end
 
 -- the band's Undo changes while changes wait: every mod back to how it loaded, the load order

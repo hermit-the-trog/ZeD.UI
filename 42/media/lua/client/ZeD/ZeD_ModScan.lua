@@ -20,7 +20,7 @@
 --     (tested on 42.21.0: renaming the file flips the winner; reordering does not).
 --   A mod replacing one of the game's own scripts is counted (overrides), not
 --   flagged: that is how mods change the game.
---   The scan is a coroutine that runs in slices, up to 6 ms of them a frame
+--   The scan is a coroutine that runs in slices, up to 3 ms of them a frame
 --   while the Mods screen's list is up, so a long mod list never stalls the
 --   menu. "Hide" is kept in Zomboid/Lua/ZeD_modconflicts_hidden.txt.
 --
