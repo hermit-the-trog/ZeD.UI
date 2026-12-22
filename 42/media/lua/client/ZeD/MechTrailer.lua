@@ -454,6 +454,7 @@ function TR.goTo(s, other)
     local MT = ZeD.MechanicsTab
     if MT.pin then MT.pin(other) end
     s.pendingId = other:getId()
+    s._followRight = nil   -- (the other page's key has the same id: it comes into view as a new stop)
     if s.win then MT.refresh(s.win) end
 end
 
@@ -628,7 +629,7 @@ local function containerRow(panel, s, sx, yy, sw, v, chr, partId, label, open, e
     local srh = srowH()
     local lw = sumLabel(panel, sx, yy, srh, label)
     local bw = rowButton(panel, s, sx + sw, yy, srh, getText("IGUI_Open"), "default", "mech:open:" .. partId,
-        function() openContainer(chr, v, part) end, open, { clip = s.bodyClip, help = ZeD.tr("UI_ZeD_Veh_HelpOpenBox") })
+        function() openContainer(chr, v, part) end, open, { clip = s.bodyClip, pane = "right", help = ZeD.tr("UI_ZeD_Veh_HelpOpenBox") })
     local r = sx + sw - bw - T.px(8)
     local wt = string.format("%.1f / %d", info.weight, math.floor(info.cap + 0.5))
     r = rText(panel, r, yy, srh, wt, T.fontF3) - T.px(6)
@@ -670,11 +671,13 @@ function TR.drawTowRow(panel, s, sx, yy, sw, v)
     local sz = T.buttonH - T.px(4)
     local bx = sx + sw - sz
     local by = yy + math.floor((srh - sz) / 2)
-    local clip = s.bodyClip
+    -- (the right pane's own rect: bodyClip is set on a trailer's page only, and with a part's card open it is the
+    -- list's, so the key on the car's page took no press. QA c13-B3, Dec 22 2026)
+    local clip = s.rightClip
     local hov = A.mouseIn(panel, bx, by, sz, sz, clip)
     M.drawIconButton(panel, bx, by, sz, nextGlyph, { hover = hov, win = s.win, id = "mech:tow",
         hint = ZeD.tr("UI_ZeD_Veh_HintGoTow"), help = ZeD.tr("UI_ZeD_Veh_HelpGoTow"), focus = H().focusFor(s, "mech:tow") })
-    H().stamp(s, "mech:tow", bx, by, sz, sz, function() TR.goTo(s, other) end, { clip = clip })
+    H().stamp(s, "mech:tow", bx, by, sz, sz, function() TR.goTo(s, other) end, { clip = clip, pane = "right" })
     local name = H().vehicleName(other)
     if label == "towing" and TR.isTrailer(other) then
         local n = #animalsOf(other)
@@ -734,7 +737,7 @@ function TR.drawSummary(panel, win, s, sx, sy, sw, v, chr, inspected)
     if lid and lid:getDoor() then
         sumLabel(panel, sx, yy, srh, ZeD.tr("IGUI_VehiclePartTrunkDoor"))
         local bw = rowButton(panel, s, sx + sw, yy, srh, open and getText("UI_Close") or getText("IGUI_Open"), open and "default" or "primary", "mech:lid",
-            function() toggleLid(chr, v) end, true, { clip = s.bodyClip, help = ZeD.tr(open and "UI_ZeD_Veh_HelpCloseLid" or "UI_ZeD_Veh_HelpOpenLid") })
+            function() toggleLid(chr, v) end, true, { clip = s.bodyClip, pane = "right", help = ZeD.tr(open and "UI_ZeD_Veh_HelpCloseLid" or "UI_ZeD_Veh_HelpOpenLid") })
         local l2 = rText(panel, sx + sw - bw - T.px(8), yy, srh, open and ZeD.tr("UI_ZeD_Veh_StOpen") or ZeD.tr("UI_ZeD_Animals_BadgeShut"), T.fontF3)
         rDot(panel, l2 - T.px(5), yy, srh, open and T.positive or T.textDim)
         yy = yy + srh
@@ -959,6 +962,7 @@ function TR.openAnimal(win, s, a)
     s.view, s.animal, s.animalId = "animal", a, animalId(a)
     s.cardScroll = 0
     s.trItems = nil
+    s.figClip = nil   -- (the page's diagram is gone: a press on the card's empty space chose the part drawn there, Dec 22 2026)
     win._mechFocusTarget = "animal"
 end
 
@@ -970,6 +974,7 @@ end
 function TR.closeAnimal(win, s)
     local id = s.animalId
     s.view, s.animal, s.animalId = "overview", nil, nil
+    s.cardScroll = 0   -- (the page's right pane scrolls by it too)
     win._mechFocusTarget = id and ("mech:an:" .. tostring(id)) or "animals"
     TR.hideAvatar(s)
 end
@@ -1154,7 +1159,7 @@ function TR.renderAnimal(panel, win, s, x, y, w, h, v, chr)
         local mh, rowRect = M.drawMoreRow(panel, x + pad, cy, cw - pad * 2, hidden, "veh:animal",
             { focus = hp.focusFor(s, "mech:more"), win = win })
         if rowRect then
-            hp.stamp(s, "mech:more", rowRect.x, rowRect.y, rowRect.w, rowRect.h, function() DS.toggle("veh:animal") end, { clip = clip })
+            hp.stamp(s, "mech:more", rowRect.x, rowRect.y, rowRect.w, rowRect.h, function() DS.toggle("veh:animal") end, { clip = clip, pane = "right" })
         end
         cy = cy + mh + T.px(6)
     end
@@ -1205,7 +1210,7 @@ function TR.renderAnimal(panel, win, s, x, y, w, h, v, chr)
         local rh = T.px(PICK_H)
         local d = T.px(DOT_SZ)
         A.drawStatusDot(panel, x + pad, cy + math.floor((rh - d) / 2), dotC, d)
-        local bw = rowButton(panel, s, x + cw - pad, cy, rh, label, "default", id, fn, open and not busy, { clip = clip, help = helpText })
+        local bw = rowButton(panel, s, x + cw - pad, cy, rh, label, "default", id, fn, open and not busy, { clip = clip, pane = "right", help = helpText })
         local tx = x + pad + d + T.px(8)
         local maxW = x + cw - pad - bw - T.px(10) - tx
         local blockH = T.fontF2H + T.px(1) + T.fontF1H
@@ -1262,15 +1267,19 @@ function TR.renderAnimal(panel, win, s, x, y, w, h, v, chr)
 
     local total = (cy + s.cardScroll) - top
     s.maxScroll = math.max(0, total - bodyH)
+    s.maxRight = s.maxScroll   -- (the pad scroll of the stops marked pane "right": MT.buildFocusables)
     if s.cardScroll > s.maxScroll then s.cardScroll = s.maxScroll end
     s.bodyRect = clip
-    hp.drawScrollbar(panel, x + w - scrollW, top, bodyH, total, s.cardScroll)
-    if gpId then
-        local z = s.byId[gpId]
-        if z and z.clip then
-            if z.y < top then s.cardScroll = math.max(0, s.cardScroll - (top - z.y))
-            elseif z.y + z.h > top + bodyH then s.cardScroll = math.min(s.maxScroll, s.cardScroll + (z.y + z.h - (top + bodyH))) end
-        end
+    -- (QA c13-B1, Dec 22 2026: called without the window, the key and the setter, it threw on every frame)
+    hp.drawScrollbar(panel, win, "mech:animal", x + w - scrollW, top, bodyH, total, s.cardScroll, function(n) s.cardScroll = n end)
+    -- the controller's stop comes into view once, as the focus lands (the part card's rule, punch list 258), so the
+    -- pad scroll can bring the figure back without this pulling the card down again
+    local z = gpId and s.byId[gpId]
+    if not (z and z.pane == "right") then s._followRight = nil
+    elseif s._followRight ~= gpId then
+        s._followRight = gpId
+        if z.y < top then s.cardScroll = math.max(0, s.cardScroll - (top - z.y))
+        elseif z.y + z.h > top + bodyH then s.cardScroll = math.min(s.maxScroll, s.cardScroll + (z.y + z.h - (top + bodyH))) end
     end
 
     -- the band: Open lid
