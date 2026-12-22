@@ -16,11 +16,8 @@ Pairing D: Fira Mono + Fira Sans Condensed (SIL OFL).
   title      — Fira Sans Cond. Regular       9px  (Code      — F5 Micro @ small)
   titleLg    — Fira Sans Cond. Regular      11px  (CodeSmall — F5 Micro @ large)
 
-Reserved slots (4 — speech, TV/radio, HOW YOU DIED, TBD):
-  rsv1       — Chicago                      20px  (Cred1)
-  rsv2       — Chicago                      24px  (Cred2)
-  rsv3       — Lekton Bold                  16px  (MainMenu1)
-  rsv4       — Lekton Bold                  20px  (MainMenu2)
+(Four reserved faces, Chicago and Lekton, were baked here until Dec 22 2026: the game loads a font only by its name in
+fonts.txt, no list named them, and each player downloaded their 2 MB.)
 
 Character set: see zed_charset.py (Basic Latin, Latin-1, Latin Extended-A, a chosen part of
 Latin Extended-B, Greek, Cyrillic, typographic punctuation, currency). Only code points the
@@ -63,11 +60,6 @@ FONT_SIZES = {
     "headLg":    17,   # F4 Heading — Fira Sans Condensed SemiBold @ large
     "title":      9,   # F5 Micro — Fira Sans Condensed Regular @ small
     "titleLg":   11,   # F5 Micro — Fira Sans Condensed Regular @ large
-    # 4 reserved (placeholders — unchanged)
-    "rsv1":      20,
-    "rsv2":      24,
-    "rsv3":      16,
-    "rsv4":      20,
 }
 
 # Font definitions: (ttf_path, face_name, bold, italic, var_axes)
@@ -77,9 +69,6 @@ _FIRA_SANS_COND  = _find_font("FiraSansCondensed-Regular.ttf")
 _FIRA_SANS_MED   = _find_font("FiraSans-Medium.ttf")
 _FIRA_MONO_BOLD  = _find_font("FiraMono-Bold.ttf")
 _FIRA_MONO_REG   = _find_font("FiraMono-Regular.ttf")
-# Reserved slots still use Chicago + Lekton until those roles are specced
-_CHIC = _find_font("ChicagoFLF.ttf")
-_LEKT = _find_font("Lekton-Bold.ttf")
 
 FONTS = {
     # F1 Chrome — Fira Mono Bold (title bars, tabs, button labels)
@@ -97,11 +86,6 @@ FONTS = {
     # F5 Micro — Fira Sans Condensed Regular (chips, badges, metadata labels)
     "title":   (_FIRA_SANS_COND, "Fira Sans Condensed", 0, 0, None),
     "titleLg": (_FIRA_SANS_COND, "Fira Sans Condensed", 0, 0, None),
-    # Reserved (unchanged)
-    "rsv1":    (_CHIC, "Chicago", 0, 0, None),
-    "rsv2":    (_CHIC, "Chicago", 0, 0, None),
-    "rsv3":    (_LEKT, "Lekton",  1, 0, None),
-    "rsv4":    (_LEKT, "Lekton",  1, 0, None),
 }
 
 # Character set: shared with the distance-field baker, see zed_charset.py (CHAR_IDS).
@@ -326,8 +310,7 @@ def main():
 
     # Fonts that render uppercase only (lowercase slots show uppercase glyphs)
     # K22 Xanthus was all-caps by design. Fira Mono has real lowercase — no override.
-    # rsv3 (Lekton) stays uppercase-only since it is still Lekton.
-    UPPERCASE_ONLY = {"rsv3"}
+    UPPERCASE_ONLY = set()
     # Extra letter-spacing in base pixels (scaled with font scale)
     # Mono tracking halved (was 1, now 0). Natural Fira Mono spacing is fine.
     # F5 Micro: small tracking at 9px for chip/badge legibility.
