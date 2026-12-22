@@ -71,7 +71,11 @@ function H.used(fn, text)
     if not H.uses then loadUses() end
     local k = useKey(fn, text)
     if k == "" then return end
-    H.uses[k] = (H.uses[k] or 0) + 1
+    -- (a use past USES changes nothing: the hint is spent. Dec 22 2026: the whole file was written again on every press
+    -- of A, every Interact and every right-click for as long as First hours was on)
+    local n = H.uses[k] or 0
+    if n >= USES then return end
+    H.uses[k] = n + 1
     saveUses()
 end
 local function spent(fn, text)
