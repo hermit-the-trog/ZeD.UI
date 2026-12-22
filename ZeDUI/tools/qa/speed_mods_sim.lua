@@ -41,7 +41,7 @@ local function idOf(i) return string.format("Mod%03d", i) end
 -- ONE WORLD: its own globals, the same mods, and the calls it takes (C)
 -- ---------------------------------------------------------------------------
 -- Mod001 is needed by Mod002 to Mod040; Mod002 by Mod041 to Mod045; Mod100 and Mod101 do not go together;
--- Mod150 needs one that is not installed; Mod160 is for another version of the game
+-- Mod150 needs one that is not installed; Mod160 is for another version of the game; Mod170 needs both rivals
 local function world(which)
     local E = setmetatable({}, { __index = _G })
     E._G = E
@@ -83,7 +83,13 @@ local function world(which)
     E.getActivatedMods = function() return jarr(W.loadedMods or {}) end
     E.getText = function(k) return k end
     E.require = noop
-    E.Events = setmetatable({}, { __index = function(t, k) local e = { Add = noop, Remove = noop }; rawset(t, k, e); return e end })
+    W.on = {}
+    E.Events = setmetatable({}, { __index = function(t, k)
+        local e = { Add = function(f) W.on[k] = W.on[k] or {}; table.insert(W.on[k], f) end, Remove = noop }
+        rawset(t, k, e)
+        return e
+    end })
+    function W.fire(k) for _, f in ipairs(W.on[k] or {}) do f() end end
     -- (the clock goes on by W.cost ms each time it is read, so a share of a frame runs out as it would)
     E.getTimestampMs = function() W.clock = W.clock + W.cost; return W.clock end
     E.getTimestamp = function() return math.floor(W.clock / 1000) end
@@ -112,7 +118,7 @@ local function world(which)
     E.ModSelector = {}
     local function modInfo(i)
         local id = idOf(i)
-        local req = (i >= 2 and i <= 40 and { "Mod001" }) or (i >= 41 and i <= 45 and { "Mod002" }) or (i == 150 and { "NotHere" }) or {}
+        local req = (i >= 2 and i <= 40 and { "Mod001" }) or (i >= 41 and i <= 45 and { "Mod002" }) or (i == 150 and { "NotHere" }) or (i == 170 and { "Mod100", "Mod101" }) or {}
         local bad = (i == 100 and { "Mod101" }) or (i == 101 and { "Mod100" }) or nil
         local dir = "D:/Media/Steam/" .. id
         return {
@@ -125,6 +131,7 @@ local function world(which)
             getVersionMin = function() return { toString = function() return "43" end } end, getVersionMax = function() return nil end,
             getWorkshopID = function() c("getWorkshopID"); return tostring(9000 + i) end,
             getVersionDir = function() return dir .. "/42" end, getCommonDir = function() return dir .. "/common" end, getDir = function() return dir end,
+            getDescription = function() c("getDescription"); return "About " .. id end, getAuthors = function() return "" end, getUrl = function() return "" end,
             getPacks = function() return jarr({}) end, getTileDefs = function() return jarr({}) end,
         }
     end
@@ -134,12 +141,17 @@ local function world(which)
     local color = { r = 1, g = 1, b = 1, a = 1 }
     local quiet = { __index = function() return noop end }
     E.ZeD = {
-        MainMenu = { U = {}, ui = {}, ctx = {}, clickSound = noop, hoverSound = noop, now = function() return W.clock end, fontH = function() return 14 end,
+        MainMenu = { U = {}, ui = { insetBox = noop, plain = function(s) return s end }, ctx = {}, paneView = noop, panePad = noop, scrollBar = noop, clickSound = noop, hoverSound = noop, now = function() return W.clock end, fontH = function() return 14 end,
                      textW = function(_, s) return #tostring(s) * 7 end, gamepad = function() return false end, rowLook = function() return false end },
         tr = function(k, ...) local p = { k } for _, v in ipairs({ ... }) do p[#p + 1] = tostring(v) end return table.concat(p, "|") end,
         textCase = function(s) return s end,
-        T = setmetatable({ px = function(v) return v end, checkboxSz = 12 }, { __index = function() return color end }),
-        Atoms = setmetatable({ truncateText = function(t) return t end, wrapText = function(t) return { t } end, drawRadio = function() return 10 end }, quiet),
+        T = setmetatable({ px = function(v) return v end, checkboxSz = 12, scale = 1, buttonH = 20, borderS = 1, sp = { scrollbarW = 8 } }, { __index = function() return color end }),
+        Font = { sdf = { head = { face = 64 } } }, Text = { draw = noop, height = function() return 20 end },
+        Atoms = setmetatable({ truncateText = function(t) return t end, wrapText = function(s, _, w)   -- (7 a letter, as textW)
+            local n, l = math.max(1, math.floor((w or 1e9) / 7)), {}
+            for i = 1, math.max(1, #s), n do l[#l + 1] = s:sub(i, i + n - 1) end
+            return l
+        end, drawRadio = function() return 10 end }, quiet),
         Molecules = setmetatable({}, quiet), Surface = setmetatable({}, quiet),
         ModOptionsOwners = {}, VanillaLua = { list = "client/isui/isinventorypane.lua", build = "42.23" },
         Compat = { fileReader = function(n) return E.getFileReader(n) end, fileWriter = function(n) return E.getFileWriter(n) end },
@@ -174,6 +186,8 @@ local function world(which)
         s.paneVerbs = function(_, _, _, y) return y end
         s.drawText, s.drawRect, s.drawCode, s.saveName = noop, noop, noop, noop
         s.getAbsoluteX, s.getAbsoluteY = function() return 0 end, function() return 0 end
+        s.setStencilRect, s.clearStencilRect = noop, noop
+        s._hits, s._specs, s.scroll, s.dscroll = {}, {}, 0, 0
         W.m, W.s = m, s
     end
     function W.zero() for k in pairs(C) do C[k] = nil end end
@@ -222,6 +236,13 @@ do
         return W.state()
     end)
     check("the model's own walk is back after", rawget(B.m, "refreshMods") == nil and B.m._zedOne == nil)
+    setupBoth()
+    same("two rivals asked for in one batch", function(W) W.s:applyOnSet({ Mod100 = true, Mod101 = true }, false); return W.state() end)
+    check("only one of them goes on", (B.m.mods.Mod100.isActive == true) ~= (B.m.mods.Mod101.isActive == true))
+    -- (the game's cascade asks between two of its walks whether the next one can go on: oneRefresh answers it)
+    setupBoth()
+    same("a mod that needs both rivals", function(W) W.s:toggle(W.m.mods.Mod170, true); return W.state() end)
+    check("the second rival stays off", B.m.mods.Mod170.isActive and B.m.mods.Mod100.isActive and not B.m.mods.Mod101.isActive)
     local ok = pcall(B.E.ZeD_MMMods.oneRefresh, B.m, function() B.m:refreshMods(); error("x") end)
     check("a fault inside: the walk is put back and the fault passed on", not ok and rawget(B.m, "refreshMods") == nil and B.m._zedOne == nil)
 end
@@ -242,6 +263,16 @@ do
             return names(r)
         end)
     end
+    -- (the order alone would be the same by the game's table.sort: it compares every pair of rows already in order)
+    B.setup(onSet(1, 60))
+    B.FILES["ZeD_modsadded.txt"] = { "Mod007=5" }
+    B.E.ZeD.ModKinds.added = nil
+    local ts, sorts = table.sort, 0
+    table.sort = function(...) sorts = sorts + 1; return ts(...) end
+    for _, mode in ipairs({ "added", "updated", "kind" }) do B.s.sort = mode; B.s:rows() end
+    table.sort = ts
+    check("no sort by the game's own, nor for the file of when each was added", sorts == 0, sorts)
+    check("(that file was written)", #B.FILES["ZeD_modsadded.txt"] == N, #B.FILES["ZeD_modsadded.txt"])
 end
 
 section("c32-S2: the rows, the counts and the problems wait for a change")
@@ -297,8 +328,91 @@ do
     end
     same("a conflict found: the Conflicts tab", function(W) return names(W.s:rows()) end)
     check("both mods are there", names(B.s:rows()) == "Mod005,Mod006", names(B.s:rows()))
-    B.E.ZeD.ModScan.hide(B.E.ZeD.ModScan.res.byMod.Mod005[1])
+    same("and it is counted", function(W) return table.concat({ W.s:counts() }, ",") end)
+    for _, W in ipairs(both) do W.E.ZeD.ModScan.hide(W.E.ZeD.ModScan.res.byMod.Mod005[1]) end
     check("hidden: gone at once", names(B.s:rows()) == "")
+    check("and from the count", select(6, B.s:counts()) == 0, select(6, B.s:counts()))
+    -- Steam's answer
+    for _, W in ipairs(both) do
+        W.s.filter, W.s.sort = "all", "updated"
+        W.s:rows(); W.s:counts()
+        local ws = W.E.ZeD.ModScan.ws
+        ws.items = { ["9123"] = { id = "9123", title = "T", state = "ok", updated = 77, size = 1, children = 0 } }
+        ws.order = { ws.items["9123"] }
+        W.clock = W.clock + 2000
+    end
+    same("Steam answers: Updated follows", function(W) return names(W.s:rows()) end)
+    check("the mod with a date is first", B.s:rows()[1].modId == "Mod123", B.s:rows()[1].modId)
+    same("and the Workshop tab's count", function(W) return table.concat({ W.s:counts() }, ",") end)
+end
+
+section("what is kept goes with what it was made of")
+do
+    B.setup(onSet(1, 60))
+    local s, m = B.s, B.m
+    -- the load order
+    local ids, place = s:onOrder()
+    check("the order: kept", s:onOrder() == ids and #ids == 60 and place.Mod060 == 60, #ids)
+    s:toggle(m.mods.Mod060, true)
+    check("a mod off: made again", #s:onOrder() == 59 and select(2, s:onOrder()).Mod060 == nil, #s:onOrder())
+    m:setModActive("Mod059", false)
+    m:refreshMods()
+    check("another part of the game turns one off: made again", #s:onOrder() == 58, #s:onOrder())
+    m:setModActive("Mod059", true)
+    m:refreshMods()
+    s:pending()
+    local was = B.E.ActiveMods.requiresResetLua
+    B.E.ActiveMods.requiresResetLua = function() return true end
+    s:toggle(m.mods.Mod060, true)
+    check("back on, nothing waiting but the order", s:pending() == "UI_ZeD_Mods_PendingReload|UI_ZeD_Mods_LoadOrderChanged", s:pending())
+    B.E.ActiveMods.requiresResetLua = was
+    s:dirty()
+    check("nothing waiting: no line, no Undo changes", s:pending() == nil and s._pendUndo == false)
+    B.E.ActiveMods.requiresResetLua = function() return true end
+    s:onOrder()
+    s:saveOrder({ "Mod060", "Mod001" })
+    check("the order saved: the new one at once", s:onOrder()[1] == "Mod060", s:onOrder()[1])
+    check("and the band says so at once, with Undo changes", s:pending() ~= nil and s._pendUndo == true)
+    B.E.ActiveMods.requiresResetLua = was
+    -- the picked mod's description
+    s:drawAbout(m.mods.Mod005, 0, 300, 0, 0, 600)
+    B.zero()
+    local said = {}
+    s.drawText = function(_, l) said[#said + 1] = tostring(l) end
+    s:drawAbout(m.mods.Mod005, 0, 300, 0, 0, 600)
+    check("the description: read once", (B.C.getDescription or 0) == 0, B.C.getDescription)
+    s:drawAbout(m.mods.Mod006, 0, 300, 0, 0, 600)
+    s.drawText = noop
+    check("another mod picked: its own", table.concat(said, "|"):find("About Mod006", 1, true) ~= nil)
+    -- "added N minutes ago" goes on by itself
+    s.sort = "added"
+    B.E.ZeD.ModKinds.addedAt = function() return 50 end
+    local n1 = s:rowNote(m.mods.Mod005)
+    B.clock = B.clock + 4000000
+    check("the note under a mod moves on with the time", n1 ~= nil and s:rowNote(m.mods.Mod005) ~= n1, n1)
+    -- the list read again (a download while the screen is up): new records in the same table
+    for _ = 1, 10 do s:warmFind() end
+    for i = 1, N do local o, r = m.sortedMods[i], {}; for k, v in pairs(o) do r[k] = v end; m.sortedMods[i] = r; m.mods[r.modId] = r end
+    m:refreshMods()
+    for _ = 1, 10 do s:warmFind() end
+    local held, stale = 0, 0
+    for r in pairs(s._hay) do held = held + 1; if m.mods[r.modId] ~= r then stale = stale + 1 end end
+    check("the list read again: Find's texts are of the records there now", held == N and stale == 0, held .. " " .. stale)
+    -- an error's jump to a mod that is not in the list yet
+    s._pendingJump = { name = "Late", file = "media/lua/client/L.lua" }
+    for _ = 1, 3 do s:resolveJump() end
+    local d = { modId = "Late", modInfo = B.infos.Mod200, name = "Late", category = "", isAvailable = true }
+    m.mods.Late = d
+    m.sortedMods[#m.sortedMods + 1] = d
+    m:refreshMods()
+    s:resolveJump()
+    check("an error's jump: found once the list has its mod", s.sel == "Late" and s._pendingJump == nil and s._fileJump == "media/lua/client/L.lua", s.sel)
+    -- the screen opened again
+    s:rows(); s:counts()
+    s._rowSpecs = { [d] = {} }
+    s:onShow()
+    check("the screen opened again: nothing is held by the records of the last visit",
+        s._hay == nil and s._rowSpecs == nil and s._noteC == nil and s._rowsC == nil and s._cnt == nil and s._probC == nil and s._descC == nil)
 end
 
 section("c32-S2: the kinds, a slice each frame")
@@ -308,8 +422,19 @@ do
     B.s.sort = "kind"
     B.cost = 1
     local frames = 0
-    repeat frames = frames + 1; B.s:rows(); B.clock = B.clock + 8 until B.s._rowsC.known or frames > 5000
+    local K = B.E.ZeD.ModKinds
+    local now1, reads, most = K.kindNow, 0, 0
+    K.kindNow = function(...) reads = reads + 1; return now1(...) end
+    repeat
+        frames, reads = frames + 1, 0
+        B.s:rows()
+        most = math.max(most, reads)
+        B.clock = B.clock + 8
+        if frames == 1 then check("(the first frame reads a share)", reads > 0 and reads < 10, reads); B.first = reads end
+    until B.s._rowsC.known or frames > 5000
+    K.kindNow = now1
     B.cost = 0
+    check("one share a frame, on the frames that put the rows in order too", most == B.first, most .. " " .. tostring(B.first))
     check("a slice every frame: the 300 kinds known in under 400 frames", frames < 400, frames)
     local r = B.s:rows()
     B.zero()
@@ -356,6 +481,28 @@ do
     for _, W in ipairs(both) do W.s:toggle(W.m.mods.Mod060, true) end
     same("a mod off: P2 again", function(W) return diffOf(W, "P2") end)
     same("and no profile is in use", function(W) return tostring(W.s:profileInUse()) end)
+    setupBoth()
+    for _, W in ipairs(both) do W.m.presets = { P1 = preset(1, 60), P4 = preset(1, 60), P2 = preset(50, 160), P3 = preset(1, 10, "Gone with a name long enough for two lines of the pane") } end
+    same("two profiles alike", function(W) return tostring(W.s:profileInUse()) end)
+    for _, W in ipairs(both) do W.s.preset = "P4" end
+    same("the one last loaded wins", function(W) return tostring(W.s:profileInUse()) end)
+    check("at once", B.s:profileInUse() == "P4", B.s:profileInUse())
+    -- the page as it is drawn: the lines in sight, their places and the length of the whole
+    local function page(W, name, scroll)
+        local s, t = W.s, {}
+        local calls = 0
+        s.psel, s.dscroll, s._hits, s._specs = name, scroll, {}, {}
+        s.drawText = function(_, l, x, y) calls = calls + 1; if y > 40 and y < 240 then t[#t + 1] = tostring(l) .. "@" .. x .. "," .. y end end
+        s:drawProfiles(0, 50, 600, 200)
+        s.drawText = noop
+        W.calls = calls
+        return s._detail.contentH .. " " .. table.concat(t, " ")
+    end
+    for _, name in ipairs({ "P2", "P3", "P1" }) do
+        for _, sc in ipairs({ 0, 300, 1100, 2400 }) do same("the pane of " .. name .. " scrolled by " .. sc, function(W) return page(W, name, sc) end) end
+    end
+    page(B, "P2", 300)
+    check("P2's pane: the lines near the view, not its 150 mods", B.calls < 60, B.calls)
 end
 
 -- ---------------------------------------------------------------------------
@@ -387,7 +534,13 @@ do
     s:toggle(B.m.mods.Mod041, true)
     draw("Mod002")
     check("a mod off: again", n == 4, n)
+    B.m:refreshMods()
+    draw("Mod002")
+    check("the list walked again by the game (another list opened): again", n == 5, n)
     SF.forTurnOff = real
+    A.s:toggle(A.m.mods.Mod041, true)
+    same("Mod002 with one of its five off", function(W) return deps(W, "Mod002") end)
+    check("four go off with it", deps(B, "Mod002"):find(":4:", 1, true) ~= nil, deps(B, "Mod002"))
 end
 
 section("whether anything changed, for the Options tab's button")
@@ -433,6 +586,12 @@ do
     B.zero()
     same("the next mod's", function(W) return list(W, "Mod002") end)
     check("the next mod picked asks for its own file only", B.C.getLoadedLua == 1, B.C.getLoadedLua)
+    local l1 = B.E.ZeD.ModFiles.files("Mod001")
+    check("a mod's list is kept", B.E.ZeD.ModFiles.files("Mod001") == l1)
+    B.fire("OnGameStart")
+    B.zero()
+    check("a game starting drops what was read", B.E.ZeD.ModFiles.files("Mod001") ~= l1 and (B.C.getLoadedLua or 0) >= #B.lua, B.C.getLoadedLua)
+    same("read again, the same files", function(W) return list(W, "Mod001") end)
     B.zero()
     for _ = 1, 50 do B.E.ZeD.ModFiles.isGameFile("media/lua/client/ISUI/New.lua") end
     check("the build is asked once", (B.C.getCore or 0) <= 1, B.C.getCore)
@@ -473,6 +632,25 @@ do
     same("a whole file", function(W) return table.concat(W.E.ZeD.ModSettings.readLines("Mod001", "media/a.txt"), "|") end)
     same("one that fails partway keeps the lines before", function(W) return table.concat(W.E.ZeD.ModSettings.readLines("Mod001", "media/b.txt"), "|") end)
     same("none", function(W) return tostring(W.E.ZeD.ModSettings.readLines("Mod001", "media/none.txt")) end)
+end
+
+section("a reset's look through a mod's code (builds before 42.23)")
+do
+    for _, W in ipairs(both) do
+        W.E.ZeD.Compat.perModStorage = function() return false end
+        W.loadedMods, W.DISK.Mod020 = {}, {}
+        for i = 1, 40 do W.DISK.Mod020["media/lua/client/R" .. i .. ".lua"] = { 'local f = "settings' .. i .. '.ini"', "x", "y" } end
+        W.FILES["settings7.ini"] = { "a=1" }
+        W.E.listFilesInZomboidLuaDirectory = function(d) return W.jarr(d == "" and { "settings7.ini", "other.ini" } or {}) end
+        W.cost = 1
+        W.frames = 0
+        repeat W.frames = W.frames + 1; W.found = W.E.ZeD.ModReset.find("Mod020") until W.found or W.frames > 500
+        W.cost = 0
+        W.E.ZeD.Compat.perModStorage = nil
+    end
+    same("what it finds", function(W) local t = {} for i, f in ipairs(W.found and W.found.files or {}) do t[i] = tostring(type(f) == "table" and (f.path or f.name or f[1]) or f) end return #t .. sorted(t) .. tostring(W.found and W.found.any) end)
+    check("the settings file it names", B.found ~= nil and B.found.any == true)
+    check("a few files a frame", B.frames > 5 and B.frames < 100, B.frames)
 end
 
 section("c33-S1, c36-S7: the file picker")
