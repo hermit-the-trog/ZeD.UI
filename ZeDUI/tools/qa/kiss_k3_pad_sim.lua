@@ -169,6 +169,7 @@ do
     local realEnter = D.enter
     D.enter = function(pn, e) entered = e end
     H.weapons = function() return { { name = "Axe", run = function() end } } end
+    H.hasWeapon = function() return true end   -- (what the wheel asks as it opens, Dec 22 2026)
     D.qaHeld[0] = 50
     D.open("left", { player = 0 })
     D.holdTick(0)
@@ -196,6 +197,7 @@ do
     check("not with the Hold setting", entered == nil)
     D.close(0)
     H.weapons = function() return {} end
+    H.hasWeapon = function() return false end
     D.qaHeld[0] = 400
     D.open("left", { player = 0 })
     D.holdTick(0)

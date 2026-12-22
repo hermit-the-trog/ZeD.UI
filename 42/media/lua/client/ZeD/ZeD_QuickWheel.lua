@@ -279,6 +279,18 @@ function Q.collect(playerObj, g)
     return kinds
 end
 
+--- Is there anything in the group for the player (the same answer as #Q.collect > 0)? It stops at the first one.
+--- list: what he carries, when the caller has read it already (Q.carried). (Dec 22 2026: opening the Character wheel
+--- sorted whole lists of food, drink and medicine out of everything carried only to ask whether they were empty)
+function Q.any(playerObj, g, list)
+    if g.off and g.off(playerObj) then return false end
+    for _, it in ipairs(list or carried(playerObj)) do
+        if g.test(it, playerObj) and (not g.usable or g.usable(playerObj, it)) then return true end
+    end
+    return false
+end
+Q.carried = carried
+
 local function centre(menu, pn)
     menu:setX(getPlayerScreenLeft(pn) + getPlayerScreenWidth(pn) / 2 - menu:getWidth() / 2)
     menu:setY(getPlayerScreenTop(pn) + getPlayerScreenHeight(pn) / 2 - menu:getHeight() / 2)

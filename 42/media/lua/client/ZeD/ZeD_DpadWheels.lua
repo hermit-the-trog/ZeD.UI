@@ -967,6 +967,14 @@ function H.quick(p, gid)
     return out
 end
 
+--- Is there anything in that list (H.quick(p, gid) not empty)? list: Q.carried, read once for several asks.
+function H.hasQuick(p, gid, list)
+    local Q = ZeD.QuickWheel
+    local g = Q and Q.group and Q.group(gid)
+    if not g then return false end
+    return Q.any(p, g, list)
+end
+
 -- the bubble's second line for a thing you carry: where it is, how fresh, how much
 function H.itemDetail(p, item, gid)
     if gid == "eat" then
@@ -986,6 +994,16 @@ function H.itemDetail(p, item, gid)
         if owner then return safe(function() return owner:getDisplayName() end) end
     end
     return nil
+end
+
+-- a weapon you carry that is not broken (H.weapons not empty)
+function H.hasWeapon(p)
+    local items = p:getInventory():getItems()
+    for i = 0, items:size() - 1 do
+        local it = items:get(i)
+        if instanceof(it, "HandWeapon") and it:getCondition() > 0 then return true end
+    end
+    return false
 end
 
 -- the weapons you carry (vanilla's D-pad Left list: the main inventory), one per kind, best condition first
@@ -1172,15 +1190,16 @@ function C.clothing(p, pn)
 end
 
 function C.use(p, pn)
-    local smoke, read = H.quick(p, "smoke"), H.quick(p, "read")
+    local all = ZeD.QuickWheel and ZeD.QuickWheel.carried and ZeD.QuickWheel.carried(p) or nil
+    local smoke, read = H.hasQuick(p, "smoke", all), H.hasQuick(p, "read", all)
     local watch, radio = ask("watch", p, pn), ask("radio", p, pn)
     local readOff = nil
-    if #read == 0 then
+    if not read then
         readOff = safe(function() return p:tooDarkToRead() end) and getText("ContextMenu_TooDark") or tr("UI_ZeD_Wheel_NothingToRead")
     end
     return {
         { name = getText("ContextMenu_Smoke"), icon = "cigarette", best = true, sub = function() return H.quick(p, "smoke") end,
-          off = (#smoke == 0) and tr("UI_ZeD_Wheel_NothingToSmoke") or nil },
+          off = (not smoke) and tr("UI_ZeD_Wheel_NothingToSmoke") or nil },
         { name = getText("ContextMenu_Read"), icon = "book", best = true, sub = function() return H.quick(p, "read") end, off = readOff },
         { name = tr("UI_ZeD_Wheel_Watch"), icon = "watch", sub = function() return ask("watch", p, pn) or {} end,
           off = not (watch and #watch > 0) and tr("UI_ZeD_Wheel_NoWatch") or nil },
@@ -1190,22 +1209,25 @@ function C.use(p, pn)
 end
 
 D.B.character = function(p, pn)
-    local weapons, eat, drink = H.weapons(p), H.quick(p, "eat"), H.quick(p, "drink")
-    local pills = H.quick(p, "pills")
+    -- (only whether there is any of each, over one read of what you carry: the rings work their lists out when they
+    -- open. Dec 22 2026)
+    local all = ZeD.QuickWheel and ZeD.QuickWheel.carried and ZeD.QuickWheel.carried(p) or nil
+    local weapons, eat, drink = H.hasWeapon(p), H.hasQuick(p, "eat", all), H.hasQuick(p, "drink", all)
+    local pills = H.hasQuick(p, "pills", all)
     local treat = ask("treatments", p, pn) or {}
     local sleep = ask("sleep", p, pn) or { off = tr("UI_ZeD_Wheel_NotNow") }
     local clothing = ask("clothing", p, pn) or {}
     local hurt = ZeD.QuickWheel and ZeD.QuickWheel.hurt and ZeD.QuickWheel.hurt(p)
     local ring = {
         { name = tr("UI_ZeD_Wheel_Tabs"), tab = "loot-tab-white", detail = tr("UI_ZeD_Wheel_CharacterWindow"), sub = C.tabs },
-        { name = tr("UI_ZeD_Wheel_Weapons"), icon = "r_weapons", best = true, sub = C.weapons, pick = C.weaponsPick, off = (#weapons == 0) and tr("UI_ZeD_Wheel_NoWeapon") or nil },
+        { name = tr("UI_ZeD_Wheel_Weapons"), icon = "r_weapons", best = true, sub = C.weapons, pick = C.weaponsPick, off = (not weapons) and tr("UI_ZeD_Wheel_NoWeapon") or nil },
         { name = getText("ContextMenu_Eat"), icon = "apple", best = true, sub = function() return H.quick(p, "eat") end,
-          off = (#eat == 0) and ((ZeD.QuickWheel.tooFull and ZeD.QuickWheel.tooFull(p)) and getText("Tooltip_CantEatMore")
+          off = (not eat) and ((ZeD.QuickWheel.tooFull and ZeD.QuickWheel.tooFull(p)) and getText("Tooltip_CantEatMore")
               or tr("UI_ZeD_Wheel_NothingToEat")) or nil },
         { name = getText("ContextMenu_Drink"), icon = "r_drink", best = true, sub = function() return H.quick(p, "drink") end,
-          off = (#drink == 0) and tr("UI_ZeD_Wheel_NothingToDrink") or nil },
+          off = (not drink) and tr("UI_ZeD_Wheel_NothingToDrink") or nil },
         { name = tr("UI_ZeD_Wheel_Medicine"), icon = "r_medkit", sub = C.medicine, pick = C.medicinePick,
-          off = (#pills == 0 and #treat == 0 and not hurt) and tr("UI_ZeD_Wheel_NothingToTreat") or nil },
+          off = (not pills and #treat == 0 and not hurt) and tr("UI_ZeD_Wheel_NothingToTreat") or nil },
         { name = getText("ContextMenu_Sleep"), icon = "r_sleep", detail = sleep.detail, off = sleep.off, run = sleep.run },
         { name = tr("UI_ZeD_Wheel_Clothing"), icon = "shirt", sub = C.clothing,
           off = (#clothing == 0) and tr("UI_ZeD_Wheel_NothingToChange") or nil },
