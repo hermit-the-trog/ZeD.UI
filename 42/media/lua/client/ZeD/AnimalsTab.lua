@@ -2291,10 +2291,9 @@ local function drawZoneStructs(panel, win, x, y, w, summary, player, clipTop, cl
 end
 
 -- butcher hooks around you (scanned every two seconds)
--- The 41 x 41 walk is spread over frames. The first scan
--- runs in one frame (there is nothing to show before it); each later one walks
--- HOOK_SCAN_ROWS rows a frame while the last list stays up, and the new list
--- replaces it when the walk is done. Each hook's distance is read once before the
+-- The 41 x 41 walk is spread over frames: HOOK_SCAN_ROWS rows a frame while
+-- the last list stays up (none on the first), and the new list replaces it when
+-- the walk is done. Each hook's distance is read once before the
 -- sort, not in every comparison.
 local HOOK_SCAN_R = 20
 local HOOK_SCAN_ROWS = 6          -- rows of the walk a frame: 41 rows in 7 frames
@@ -2332,7 +2331,9 @@ local function hooksNear(win, player)
             win._animalsHookSweep = sw
         end
         sw.tStep = now
-        if not hookSweepRows(sw, c and HOOK_SCAN_ROWS or (HOOK_SCAN_R * 2 + 1)) then return c.list end
+        -- (the first walk too: 1,681 squares and all that lies on them were one slow frame as the tab opened; the hooks
+        -- come up once it is whole, seven frames on. Dec 22 2026)
+        if not hookSweepRows(sw, HOOK_SCAN_ROWS) then return c and c.list or {} end
         list = sw.list
     end
     win._animalsHookSweep = nil
