@@ -312,7 +312,8 @@ local function parse(modId)
             rest = rest:match("{(.*)$")
             if rest then fieldsIn(rest:gsub("}%s*$", ""), cur.fields) end
         elseif cur then
-            fieldsIn(line, cur.fields)
+            -- (the braces beside the fields, Skill Recovery Journal's way: the first field was lost, the type)
+            fieldsIn((line:gsub("^%s*{", ""):gsub("}[%s,]*$", "")), cur.fields)
         end
     end
     if #list == 0 then return false end
