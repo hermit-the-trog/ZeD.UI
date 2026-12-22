@@ -1,4 +1,4 @@
-# Next session handoff (rewritten Nov 30 2026, the day 1.0 went out; brought up to date Dec 14 2026)
+# Next session handoff (rewritten Nov 30 2026, the day 1.0 went out; brought up to date Dec 22 2026)
 
 Read this first, then STATE.md for what is true now. Earlier versions of this file are in git history.
 
@@ -7,10 +7,13 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - **Build 42.23 is the game's Stable since Dec 14, 06:41 PST**, with no 42.22 branch to go back to. This PC has
   it too. 1.1.4's release test on it: 16 of 17, the one being the test script's by Build's reading. The stable, Loadouts
   and Multi-Slot pages read "Build 42.23: Yes" (Hermit, Dec 14).
-- **Stable is 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
-  `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320 (One Eyed Trait, Wounds Overhaul with
-  NeatUI Framework, interface mods, the Fishing tab, the tire card and mods' animals). Punch 321 (a mod's
-  long line on the Health tab) waits on main for the next 1.1.x, not yet seen in the game.
+- **Stable is 1.1.7 and Unstable 1.2.3** (both Dec 22 08:36, on Hermit's "publish the updates."; tags `v1.1.7` on
+  5bde798e6 and `v1.2.3-unstable` on 1e0345559 on bridges-12). Since Dec 17 the two lines go up together: bug fixes
+  as 1.1.x on stable, 1.2 on Unstable, which is public (Hermit, Dec 17). Before that: 1.1.5 and 1.2 (Dec 17), 1.2.1
+  (Dec 17), 1.1.6 and 1.2.2 (Dec 21). See STATE.md and Build's notes `ZeDUI/qa/CHECK_1_1_6_20261221.md` and
+  `CHECK_1_1_7_20261222.md`. Not yet seen in the game: the DJ pads' fix and 1.2.3's lists, tabs and belt.
+- **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
+  `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
   `ZeDUI/workshop/changenote_1.1.3.txt`): punch 315 (new server settings kept when Choose Mods adds a mod) and the
   mod list's description matching the page.
@@ -34,8 +37,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   hotfix (Dec 8). The item is public, titled "ZeD-GUI - UI Overhaul" since Dec 17 at the latest (Hermit's
   title, Dec 4). It runs on 42.22 and on the 42.23 Pre-Release. Stable updates go up with `send_stable.py`, page-only
   changes with `send_page_stable.py` (DEVELOPING.md, "The stable item").
-- **Unstable is 1.0.24** on 3824968485, "ZeD-GUI [UNSTABLE] [v1.0.24]", Unlisted since Dec 4 (Hermit). It was not
-  sent with 1.0.25 or any 1.1.x, so it is behind stable, and it stays hidden (Hermit hides it himself, Dec 9). Until then the rule was
+- **Unstable before 1.2** was 1.0.24 on 3824968485, Unlisted from Dec 4 to Dec 17 (Hermit). It was not
+  sent with 1.0.25 to 1.1.4, so it fell behind stable until 1.2 went up on Dec 17. Until Dec 9 the rule was
   that every stable build also goes to Unstable (Hermit, Dec 5).
 - **Shipped since 1.0:** 1.0.11 to 1.0.16 on Unstable, then stable 1.0.17 (Dec 3) with all of it; 1.0.18 and 1.0.19
   on Unstable (Lifestyle: Hobbies in ZeD's windows, the HUD fade, the DJ booth); 1.0.20 and 1.0.21 on both (Dec 5);
@@ -69,8 +72,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   there). Still to do before it goes up: those runs, the slowdown with the windows open on collection 7, the 62 new
   English lines in 27 languages, Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
   new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
-- Waiting on Hermit: the 1.2 words. Unstable is public (Hermit, Dec 17: "Keep it public"); `send_page.py` and
-  `send_unstable.py` still state Unlisted, so change them before the next Unstable send. Before 1.2 goes to stable, bridges-12's stable page file needs main's "Build 42.23: Yes" row. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
+- Waiting on Hermit: the 1.2 words. Unstable is public (Hermit, Dec 17: "Keep it public"); `send_unstable.py` sends it
+  Public, but `send_page.py` still sends the Unstable page as Unlisted, so change it before a page-only send. Before 1.2 goes to stable, bridges-12's stable page file needs main's "Build 42.23: Yes" row. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).

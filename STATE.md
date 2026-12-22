@@ -1,24 +1,24 @@
 # ZeD-GUI: STATE
 
 One page. What is true right now. Rewritten at every closeout, never appended to. Last rewritten Nov 30 2026 and brought
-up to date Dec 14 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
+up to date Dec 22 2026 by the docs session, from the repo (git log, tags, `42/mod.info`, the Workshop texts, the QA reports) and the project memory.
 Lines marked [check] could not be confirmed from those sources.
 
 History lives in the change notes (`ZeDUI/workshop/tester_changenote_<version>.txt`), `ZeDUI/PUNCH_LIST.md`,
 `ZeDUI/tools/qa/FEATURE_MAP.md`, the audits in `ZeDUI/qa/audits/`, `docs/handoffs/` and `docs/archive/PROJECT_STATE.md`
 (through S122).
 
-**Version:** stable 1.1.7 (tag `v1.1.7` on 5bde798e6, Dec 22 2026: Lifestyle's DJ pads record loops; 1.1.6 went Dec 21, tag `v1.1.6`) and Unstable 1.2.3 (sent Dec 22 with it from the 1.2 line, tag `v1.2.3-unstable`, public: the steady frame, the draw tapes alive again) and Unstable 1.0.24 (tag `v1.0.24`, Dec 7). Stable
-is ahead of Unstable: Unstable was not sent from 1.0.25 on, and it stays hidden. 1.0.0 was released
-Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.2` and `name=ZeD-GUI` on main, even
-at the v1.1.4 tag; the copy sent to Steam reads 1.1.4;
-the corkboard's heading reads the version from it. From Dec 8 the corkboard note is updated before every upload
-(Hermit; step 1 of both release lists in DEVELOPING.md). For 1.1.4 it reads BUG FIXES, ONE EYED, ARMOR,
-NUTRITION, LIMBER UP.
+**Version:** stable 1.1.7 (tag `v1.1.7` on 5bde798e6, Dec 22 2026) and Unstable 1.2.3 (tag `v1.2.3-unstable` on
+1e0345559, on `bridges-12`, Dec 22). Both went up at 08:36 on Hermit's "publish the updates." Since Dec 17 the two
+lines go up together: stable carries the bug fixes as 1.1.x, Unstable carries 1.2. Both items are public. 1.0.0 was
+released Nov 30 2026 (tag `v1.0.0`, 860aabec1). `42/mod.info` reads `modversion=1.2` and `name=ZeD-GUI` on main, even
+at the 1.1.x tags; the send tools stamp the version into the copy that goes to Steam, and the corkboard's heading
+reads it from there. From Dec 8 the corkboard note is updated before every upload (Hermit; step 1 of both release
+lists in DEVELOPING.md). Stable's note has BUG FIXES on top; 1.2's reads BUILT FOR THE BIGGEST MOD LISTS.
 **Hermit said on Dec 9 that he was stepping away; on Dec 10 he was back directing 1.1 and set 1.2's plan.**
 **Live on the Workshop** (checked on Steam Dec 7 2026, after the 21:31 sends; the stable item again Dec 11):
-- ZeD-GUI - UI Overhaul (Hermit's title; set Dec 17 by Build on his word, a9a0c00f2): the stable item, 3848838351, public, 1.1.4 (sent Dec 14 11:04; checked on
-  Steam after: public, the page reads Version 1.1.4, Hermit's title kept), 207 subscribers on Dec 14 after the send.
+- ZeD-GUI - UI Overhaul (Hermit's title; set Dec 17 by Build on his word, a9a0c00f2): the stable item, 3848838351, public, 1.1.7 (sent Dec 22 08:36; checked
+  on Steam after: public, the page reads Version 1.1.7), 216 subscribers on Dec 22.
   https://steamcommunity.com/sharedfiles/filedetails/?id=3848838351. README links here. Hermit retitled it on Steam on
   Dec 4 (it was ZeD-GUI [STABLE] [v1.0.17]); `send_stable.py` doesn't send a title, so his stays. Its page is
   `ZeDUI/workshop/description_1.0_v4.bbcode`, with Hermit's support block at the top (Build 42.23: Yes since Dec 14, 8839b77ef),
@@ -26,13 +26,13 @@ NUTRITION, LIMBER UP.
   four linked covers on one line, Loadouts, Multi-Slot, Quick Loot and Dishes (Dishes' current cover), each made at
   152 px from its original (b422c486c); checked on Steam. The page is 7,889 bytes as sent (line ends counted once,
   ID filled in at upload), close to the 7,940 the tools allow. Since the Dec 8 page send (below, under Next) Steam holds 7,929 bytes.
-- ZeD-GUI [UNSTABLE] [v1.0.24]: the old beta item, 3824968485 (updated Dec 7 21:32). Hermit made it Unlisted on Dec 4: it doesn't show in
-  Workshop searches, and Steam's public record no longer lists it, so check it in the signed-in Steam app. It has its own
+- ZeD-GUI [UNSTABLE] [v1.2.3]: item 3824968485, public since 1.2 went up on Dec 17 (Hermit: "Keep it public"), 1.2.3
+  since Dec 22 08:36, 469 subscribers on Dec 22. It was Unlisted from Dec 4 to Dec 17. It has its own
   animated cover with the UNSTABLE tape (`ZeDUI/workshop/thumbnail/unstable_cover.py`, bcee2bbc5) and its short page
   (`ZeDUI/workshop/unstable_1.0.bbcode`). Players can subscribe to both but turn on only one in a playthrough. Since
   Dec 5 every stable build also goes to Unstable under the same number, so Unstable is never behind stable (Hermit:
-  "I want to keep unstable either the same or ahead"). 1.0.25 broke that pattern: it went to stable only, and Hermit
-  says he will hide the Unstable item himself (Dec 9).
+  "I want to keep unstable either the same or ahead"). From 1.0.25 to Dec 17 only stable went up; since 1.2, Unstable is
+  the 1.2 line and goes up with each 1.1.x.
 - ZeD-GUI: Loadouts 1.0.1: item 3848812318, public, sent by Build Dec 11 at 19:54 on Hermit's own go (tag v1.0.1 on
   f2b2f1e): the red ZeD disk with a list mark as its icon (was the gray clipboard), the page with Hermit's Dec 8 reviewed
   text, Build 42.23 at Yes (Dec 14, 27f0071) and the More add-ons row with Casualties. Its own folder, `Zomboid/mods/ZeD-Loadouts`;
@@ -64,7 +64,8 @@ entries gone (Dec 14, checked on Steam). By Dec 17 the stable title had no build
 `pages_4223_wording_20261214.md`) were not sent. Unstable's "Build 42.22: Yes" came off on Hermit's
 "Take it off" (Dec 17, page text only, bridges-12 73d25a70f; checked on Steam). The Unstable item is public since 1.2 (seen
 Dec 17: Steam lists it and it shows in Workshop searches); Hermit: "Keep it public", so its page went with visibility
-Public. `send_page.py` and `send_unstable.py` still state Unlisted and would hide it. One leftover [check]: on bridges-12 the stable page file (`description_1.0_v4.bbcode`) still has the old
+Public. `send_unstable.py` on bridges-12 sends Public now; `send_page.py` (on main and on bridges-12) still sends
+the Unstable page as Unlisted and would hide it. One leftover [check]: on bridges-12 the stable page file (`description_1.0_v4.bbcode`) still has the old
 "42.22 / 42.23 RC" row, which would come back if 1.2 goes to stable from that file. The history before the release:
 Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
@@ -82,8 +83,36 @@ calls already use mod_storage and nothing is refused; moving them is punch 314, 
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last code change on main:** Dec 14 2026, punch 321 (2e7f8ea72). 1.2's code is
+**Last code change on main:** Dec 21 2026, Lifestyle's DJ deck (50c7753e7), in 1.1.7. 1.2's code is
 on the branch `bridges-12` (worktree `Zomboid/wt/v12`, local only), not on main yet.
+
+## Stable 1.1.5 to 1.1.7 and Unstable 1.2 to 1.2.3, Dec 17 to 22
+
+Each went up on Hermit's own go, given in Build's session. Build's notes for QA and Docs:
+`ZeDUI/qa/CHECK_1_1_6_20261221.md` and `ZeDUI/qa/CHECK_1_1_7_20261222.md`. Each release test at 4K on 42.23 gave 15 of 16
+on both lines; the one is rt_sys's Nearby loot key row, which Build puts down to the script.
+- Stable 1.1.5, Dec 17 (tag `v1.1.5` on e91c705e1; `changenote_1.1.5.txt`): the Mods screen's folders work again on
+  42.23, and ZeD-GUI keeps its settings and lists through the game's mod storage (punches 314 and 323); a mod's long
+  line on the Health tab wraps (321); the Maps tab shows with a mod whose own map check fails (322).
+- Unstable 1.2, Dec 17 at 11:55 (tag `v1.2-unstable` on 723e42f26): "Built for the biggest collections!", the ten
+  biggest Build 42 collections run whole in the game. The item has been public since this send (Hermit, Dec 17: "Keep it
+  public"); its page reads "Build 42.23: Yes" and has a row of the ten collections' tiles.
+- Unstable 1.2.1, Dec 17 (tag `v1.2.1-unstable` on 218346dbd): the Fishing tab's "1 kind", the Set Unwanted hand's
+  ink on Light, and the Menu mod swatch's help line.
+- Stable 1.1.6 and Unstable 1.2.2, Dec 21 at 20:55 (tags `v1.1.6` on 2396d06e1 and `v1.2.2-unstable` on 691802e08):
+  right-click menus with a very long list inside open in about a quarter of a second, where they took about two; the
+  Maps tab's first open takes about half as long. 1.2.2 also makes the Craft and Build lists ahead of time.
+- Stable 1.1.7 and Unstable 1.2.3, Dec 22 at 08:36 (tags `v1.1.7` on 5bde798e6 and `v1.2.3-unstable` on 1e0345559):
+  Lifestyle's DJ booth records loops again (50c7753e7). 1.2.3 also has what Build calls the steady frame: lists, tabs
+  and the belt play back their last draw while nothing in them changes. The draw tapes 1.2 was meant to have had been
+  off by mistake in 1.2.0 to 1.2.2.
+- Not yet seen in the game (Build, Dec 22): the DJ pads' fix (Lifestyle updated Dec 21, so its sims no longer load
+  the mod's files), and 1.2.3's lists, tabs and belt at rest and under the pointer.
+- Build, Dec 22: times taken with -debug are not the player's. For what players get, use
+  `whole_run.py --nodebug` on bridges-12. Without debug mode, ZeD-GUI alone runs more frames a second than the game's own
+  windows, and so it does with collection 6 (129 mods) on.
+- This PC: the 150 to 185 ms stall about every 77 s was the unused built-in network port. Hermit turned the port off on
+  Dec 22, and a 621-second watch has shown no stall since. A lone frame of 150 ms or more is now something new.
 
 ## Stable 1.1.4, Dec 14
 
@@ -331,7 +360,7 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   Meshy's terms (read Dec 11, dated Dec 4 2026): on a paid plan the customer owns the output, private by default, with
   no credit needed (only the free plan is CC BY 4.0, credit Meshy); don't strip Meshy's AI identifiers from the files.
 - Split view (107) waits as a later add-on.
-- Stable is 1.1.4 with punch 321 waiting on main (above); Unstable stays at 1.0.24, hidden.
+- Stable is 1.1.7 and Unstable 1.2.3, both public (above).
 
 Dec 8 notes, kept for the record:
 - New page text went up Dec 8 on Hermit's "Yes" (from the Workshop page review doc; his files, 7ebecbd85): the
