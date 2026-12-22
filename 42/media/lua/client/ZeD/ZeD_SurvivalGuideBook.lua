@@ -2089,12 +2089,14 @@ function ZeD_GuideBook:onKeyPress(key)
 end
 
 -- the controller: LB, RB and the D-pad's left and right turn the pages; Y the contents; Down to the strip
--- (left and right walk it, A presses, Up back to the book); B closes
+-- (left and right walk it, A presses, Up back to the book); B closes, and Start in single player
 function ZeD_GuideBook:onGainJoypadFocus(jd) self.joyfocus = jd end
 function ZeD_GuideBook:onLoseJoypadFocus(jd) self.joyfocus = nil end
 function ZeD_GuideBook:onJoypadDown(button, jd)
-    if ZeD.padStart and ZeD.padStart(button, jd, self.playerNum) then return end   -- (Start pauses: punch list 263)
-    if button == Joypad.BButton then B.close(self.playerNum)
+    -- (in single player the open book is the pause, and the game answers Start on a paused game with Play: it ran again behind
+    -- the pages, as with the speed keys above. So there Start shuts the book, which lets the game run. Dec 22 2026)
+    if isClient() and ZeD.padStart and ZeD.padStart(button, jd, self.playerNum) then return end   -- (Start pauses: punch list 263)
+    if button == Joypad.BButton or button == Joypad.Start then B.close(self.playerNum)
     elseif button == Joypad.LBumper then self:turn(-1)
     elseif button == Joypad.RBumper then self:turn(1)
     elseif button == Joypad.YButton then self:goToPage(self.contentsPage or 3)
