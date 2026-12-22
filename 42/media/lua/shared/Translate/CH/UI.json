@@ -4344,6 +4344,7 @@
     "UI_ZeD_Settings_AppliancesTip": "讓遊戲中更多家電可以使用，從濃縮咖啡機開始。開啟時，將 ZeD 從存檔中移除的風險較高：這些家電裡的東西或做出的東西可能會遺失。",
     "UI_ZeD_Settings_SmartAttach": "掛上搜刮到的工具和武器",
     "UI_ZeD_Settings_SmartAttachTip": "拿到可掛在腰帶或背上的東西會掛到空位，絕不取代已掛的東西。手上的武器壞了，會換成你身上耗損最嚴重的備用武器。需要遊戲時間。",
+    "UI_ZeD_Settings_HudSeeTip": "遊戲畫面透過手錶、腰帶、情緒圖示和 HUD 其餘部分顯示多少：100 是實心，40 透出最多。",
     "UI_ZeD_Settings_HudFade": "閒置時淡出",
     "UI_ZeD_Settings_HudFadeTip": "閒置這麼久後，手錶、腰帶、情緒圖示、按鍵提示、動作列和儀表板會淡出。情緒圖示出現或變化、右鍵選單、游標停在腰帶所在的位置，或控制器的腰帶和輪盤，都會讓它們回來；開著的物品欄會讓它們保持顯示。關：它們一直顯示。",
     "UI_ZeD_Settings_HudFade10": "10 秒",

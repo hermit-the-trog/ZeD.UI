@@ -4344,6 +4344,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Lässt mehr Geräte des Spiels funktionieren, angefangen mit der Espressomaschine. Ist es an, ist es riskanter, ZeD aus einem Spielstand zu entfernen: Was diese Geräte enthalten oder hergestellt haben, kann verloren gehen.",
     "UI_ZeD_Settings_SmartAttach": "Erbeutete Werkzeuge und Waffen anhängen",
     "UI_ZeD_Settings_SmartAttachTip": "Was du nimmst und an Gürtel oder Rücken hängen kann, kommt auf einen freien Platz, nie anstelle dessen, was dort hängt. Eine Waffe, die in deinen Händen zerbricht, wird gegen die abgenutzteste Ersatzwaffe getauscht, die du trägst. Kostet Spielzeit.",
+    "UI_ZeD_Settings_HudSeeTip": "Wie viel vom Spiel durch Uhr, Gürtel, Zustandsanzeigen und das übrige HUD scheint: 100 ist undurchsichtig, 40 zeigt am meisten.",
     "UI_ZeD_Settings_HudFade": "Ausblenden, wenn unberührt",
     "UI_ZeD_Settings_HudFadeTip": "So lange unberührt, blenden Uhr, Gürtel, Zustandsanzeigen, Hinweise, Aktionsleiste und Armaturenbrett aus. Eine Zustandsanzeige, die erscheint oder sich ändert, ein Rechtsklickmenü, der Mauszeiger in Ruhe auf dem Platz des Gürtels oder Gürtel und Räder des Controllers holen sie zurück; ein offenes Inventar hält sie sichtbar. Aus: sie bleiben.",
     "UI_ZeD_Settings_HudFade10": "10 Sekunden",

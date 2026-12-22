@@ -4344,6 +4344,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Fait fonctionner davantage d'appareils du jeu, à commencer par la machine à espresso. Activé, retirer ZeD d'une partie est plus risqué : ce que ces appareils contiennent ou ont produit peut être perdu.",
     "UI_ZeD_Settings_SmartAttach": "Accrocher les outils et armes pillés",
     "UI_ZeD_Settings_SmartAttachTip": "Ce que vous prenez et qui s'accroche à la ceinture ou au dos va sur un emplacement libre, jamais à la place de ce qui y pend. Une arme qui se brise dans vos mains est remplacée par l'arme de rechange la plus usée que vous portez. Prend du temps de jeu.",
+    "UI_ZeD_Settings_HudSeeTip": "Quelle part du jeu transparaît à travers la montre, la ceinture, les moodles et le reste du HUD : 100 est opaque, 40 montre le plus.",
     "UI_ZeD_Settings_HudFade": "Estomper sans activité",
     "UI_ZeD_Settings_HudFadeTip": "Après ce délai sans activité, la montre, la ceinture, les moodles, les astuces, la barre d'action et le tableau de bord s'estompent. Un moodle qui apparaît ou change, un menu clic droit, le pointeur posé à la place de la ceinture ou la ceinture et les roues d'une manette les font revenir ; un inventaire ouvert les garde affichés. Désactivé : ils restent.",
     "UI_ZeD_Settings_HudFade10": "10 secondes",

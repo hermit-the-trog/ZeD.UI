@@ -28,6 +28,8 @@
 --       press returns false.
 --     ACTION BAR (the real ZeD_ActionBar.lua): the bar's own alpha (_drawA) scaled, at 0 no bar and the speech kept.
 --     HINT STRIP (the real ZeD_HintStrip.lua): faded, nothing drawn and its prerender still sizes and places it.
+--   * SEE-THROUGH (punch 326): the HUD held at 100 to 40; the fade starts from there and goes to nothing in the same
+--     second; a HUD at 40 takes clicks while it is all there; every draw scaled; a missing or wrong setting is solid.
 --   * WIRED: the setting, its row, its words, the gates in the piece files not run here, and ZeD_HudFade.lua's Kahlua
 --     rules.
 --   * PROOF: with HF.alpha forced to 1 the faded checks fail, so the sim can see a change.
@@ -104,7 +106,7 @@ local OPTS   -- the combos Settings.lua's block made (id -> combo)
 local function newCombo(id)
     local c = { id = id, items = {} }
     function c:addItem(label, def) self.items[#self.items + 1] = { label = label, def = def } end
-    function c:getValue() return W.opt end
+    function c:getValue() if id == "hudSee" then return W.see end return W.opt end
     return c
 end
 
@@ -167,6 +169,7 @@ local function boot(t0, setup)
     OPTS = {}
     env.opts = { addComboBox = function(_, id, name, tip) local c = newCombo(id); c.name, c.tip = name, tip; OPTS[id] = c; return c end }
     env.liveIdx = function(o) local el = o.element; return (el and el.selected) or o:getValue() end
+    env.each = function(list, fn) for i, v in ipairs(list) do fn(i, v) end end
     local blk = settingsBlock()
     if blk then
         local f, err = loadstring(blk, "@Settings.lua(hudFade)")
@@ -1587,6 +1590,56 @@ if okHs then
 end
 
 -- ===========================================================================
+section("SEE-THROUGH")
+-- ===========================================================================
+boot(1000000); tick()
+check("SEE-THROUGH: 100 to start", HF.alpha(0) == 1 and ENV.ZeD.Settings.hudSee() == 100, HF.alpha(0))
+local reads = {}
+for i = 1, 7 do W.see = i; tick(); reads[i] = HF.alpha(0) end
+local readsRight = true
+for i, v in ipairs({ 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 }) do if not near(reads[i], v) then readsRight = false end end
+check("SEE-THROUGH: the seven steps, 100 to 40", readsRight, table.concat(reads, " "))
+check("SEE-THROUGH: at 40 the HUD takes clicks", HF.live(0) == true)
+W.see = 5; tick()
+HF.wake(0, "test"); advance(9900)
+check("SEE-THROUGH: at 60, all there at 9.9 s", near(HF.alpha(0), 0.6), HF.alpha(0))
+advance(600)
+check("SEE-THROUGH: ... halfway through the fade it is half of that, and takes clicks", near(HF.alpha(0), 0.3, 0.02) and HF.live(0) == true, HF.alpha(0))
+advance(100)
+check("SEE-THROUGH: ... past halfway it lets go, as a solid one does", HF.live(0) == false, HF.alpha(0))
+advance(400)
+check("SEE-THROUGH: ... and is gone at 11 s", HF.alpha(0) == 0, HF.alpha(0))
+local wasA = HF.alpha(0)
+HF.wake(0, "test")
+check("SEE-THROUGH: a wake does not jump", HF.alpha(0) == wasA, HF.alpha(0))
+advance(1000)
+check("SEE-THROUGH: ... and comes back to 60, no further", near(HF.alpha(0), 0.6), HF.alpha(0))
+W.opt = 1; tick(); advance(60000, 1000)
+check("SEE-THROUGH: with the fade Off it stays at 60, and takes clicks", near(HF.alpha(0), 0.6) and HF.live(0) == true, HF.alpha(0))
+OPTS.hudSee.element = { selected = 7 }; tick()
+check("SEE-THROUGH: the options screen's pick shows at once", near(HF.alpha(0), 0.4), HF.alpha(0))
+OPTS.hudSee.element = nil; W.see = 1; tick()
+check("SEE-THROUGH: back at 100 it is solid", HF.alpha(0) == 1)
+-- the draws
+boot(1000000); W.see = 5; tick()
+local realS = fakeReal()
+local elS = { javaObject = realS, playerNum = 0 }
+HF.run(elS, 0, function() drawAll(elS) end)
+local okSee, whySee = scaledRight(realS.calls, 0.6)
+check("SEE-THROUGH: at 60 every draw is at 60, words and pictures", okSee, whySee)
+check("SEE-THROUGH: ... and the element is its own again", elS.javaObject == realS and rawget(elS, "_hfOn") == nil)
+-- wrong or missing: solid
+for _, bad in ipairs({ { "missing" }, { "throws", function() error("x") end }, { "a word", function() return "x" end }, { "over", function() return 250 end } }) do
+    boot(1000000); ENV.ZeD.Settings.hudSee = bad[2]; tick()
+    check("SEE-THROUGH: a setting that is " .. bad[1] .. " reads as solid", HF.alpha(0) == 1, HF.alpha(0))
+end
+boot(1000000); ENV.ZeD.Settings.hudSee = function() return 3 end; tick()
+check("SEE-THROUGH: never under 40", near(HF.alpha(0), 0.4), HF.alpha(0))
+check("SEE-THROUGH: no errors", tickErrors() == nil, tickErrors())
+boot(1000000); W.see = 9; tick()
+check("SEE-THROUGH: a saved step that is not there reads as solid", HF.alpha(0) == 1, HF.alpha(0))
+
+-- ===========================================================================
 section("WIRED")
 -- ===========================================================================
 local OG = readFile(Z .. "ZeD_MainMenuOptionGroups.lua") or ""
@@ -1631,6 +1684,25 @@ check("WIRED: the help: no Oxford comma, no middle dot", not has(tip, ", and the
 check("WIRED: the help fits the band (about 300 characters)", #tip <= 310, #tip)
 check("WIRED: the words of the choices", has(EN, '"UI_ZeD_Settings_HudFade10": "10 seconds"') and has(EN, '"UI_ZeD_Settings_HudFade60": "1 minute"')
     and has(EN, '"UI_ZeD_Settings_HudFade": "Fade when left alone"'))
+-- See-through (punch 326)
+local cs = OPTS and OPTS.hudSee
+check("WIRED: see-through: its option, named with HUD for the game's Mods page, 100 to 40, 100 the default", cs ~= nil
+    and cs.name == "UI_ZeD_Settings_SeeThrough (UI_ZeD_Options_ZedHud)" and cs.tip == "UI_ZeD_Settings_HudSeeTip" and #cs.items == 7
+    and cs.items[1].label == "100" and cs.items[7].label == "40" and cs.items[1].def == true and not cs.items[2].def and cs.zedPlainLabel == true)
+local seeAt = string.find(OG, '{ "hudSee", "scale" }', 1, true)
+check("WIRED: see-through: a slider in the HUD group, before Fade when left alone", seeAt and rowAt and seeAt > hudAt and seeAt < rowAt)
+check("WIRED: see-through: ZeD setup's row is plain See-through with its own help", has(SETTINGS, 'hudSee = "UI_ZeD_Settings_SeeThrough",')
+    and has(SETTINGS, 'hudSee = "UI_ZeD_Settings_HudSeeTip",') and has(OG, "c.labelKey = opt.zedNameKey"))
+check("WIRED: see-through: no preset or addition names it", not string.find(addBlk, "hudSee", 1, true) and select(2, string.gsub(SETTINGS, '"hudSee"', "")) == 1)
+local langs, noTip = 0, {}
+for _, l in ipairs({ "AR", "CA", "CH", "CN", "CS", "DA", "DE", "EN", "ES", "ES_CL", "ES_MX", "FI", "FR", "HU", "ID", "IT", "JP", "KO", "NL", "NO", "PL",
+    "PT", "PTBR", "RO", "RU", "TH", "TR", "UA" }) do
+    local s = readFile(ROOT .. "42/media/lua/shared/Translate/" .. l .. "/UI.json") or ""
+    local t = string.match(s, '"UI_ZeD_Settings_HudSeeTip": "([^"]*)"') or ""
+    if string.find(t, "100", 1, true) and string.find(t, "40", 1, true) and string.find(t, "HUD", 1, true) then langs = langs + 1 else noTip[#noTip + 1] = l end
+end
+check("WIRED: see-through: its help in 28 languages, each with 100, 40 and HUD", langs == 28, table.concat(noTip, " "))
+check("WIRED: see-through: its help has a context row", has(CX, "| `UI_ZeD_Settings_HudSeeTip` | `"))
 check("WIRED: ZeD_HudFade.lua has no percent sign (Kahlua)", not has(SRC, "%"))
 check("WIRED: ... no next()", not string.find(SRC, "[^%w_]next%s*%("))
 check("WIRED: ... ASCII only", not string.find(SRC, "[\128-\255]"))

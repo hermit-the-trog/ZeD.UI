@@ -4344,6 +4344,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Får flere af spillets apparater til at virke, begyndende med espressomaskinen. Når den er slået til, er det mere risikabelt at fjerne ZeD fra et spil: ting, som disse apparater indeholder eller har lavet, kan gå tabt.",
     "UI_ZeD_Settings_SmartAttach": "Hæng fundne værktøjer og våben på",
     "UI_ZeD_Settings_SmartAttachTip": "Ting du tager, som kan hænge på bæltet eller ryggen, kommer på en tom plads, aldrig i stedet for det der hænger der. Et våben der går i stykker i dine hænder, byttes med det mest slidte reservevåben du bærer. Tager spiltid.",
+    "UI_ZeD_Settings_HudSeeTip": "Hvor meget af spillet der skinner igennem uret, bæltet, moodles og resten af HUD'en: 100 er massiv, 40 viser mest.",
     "UI_ZeD_Settings_HudFade": "Udton ved inaktivitet",
     "UI_ZeD_Settings_HudFadeTip": "Efter så lang tid uden aktivitet toner uret, bæltet, moodles, hints, handlingslinjen og instrumentbrættet ud. En moodle, der dukker op eller ændrer sig, en højreklikmenu, markøren, der hviler, hvor bæltet sidder, eller en controllers bælte og hjul henter dem tilbage; et åbent inventar holder dem fremme. Fra: de bliver.",
     "UI_ZeD_Settings_HudFade10": "10 sekunder",

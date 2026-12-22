@@ -4344,6 +4344,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Hace que funcionen más electrodomésticos del juego, empezando por la cafetera espresso. Activado, quitar ZeD de una partida es más arriesgado: lo que estos electrodomésticos contienen o han hecho puede perderse.",
     "UI_ZeD_Settings_SmartAttach": "Colgar herramientas y armas saqueadas",
     "UI_ZeD_Settings_SmartAttachTip": "Lo que tomas y se cuelga del cinturón o la espalda va a un hueco libre, nunca en lugar de lo que ya cuelga. Un arma que se rompe en tus manos se cambia por la de repuesto más gastada que llevas. Lleva tiempo de juego.",
+    "UI_ZeD_Settings_HudSeeTip": "Cuánto del juego se ve a través del reloj, el cinturón, los estados de ánimo y el resto del HUD: 100 es opaco, 40 deja ver más.",
     "UI_ZeD_Settings_HudFade": "Desvanecer sin actividad",
     "UI_ZeD_Settings_HudFadeTip": "Tras este tiempo sin actividad, el reloj, el cinturón, los estados de ánimo, las indicaciones, la barra de acción y el tablero se desvanecen. Un estado de ánimo que aparece o cambia, un menú de clic derecho, el puntero quieto donde está el cinturón o el cinturón y las ruedas del mando los traen de vuelta; un inventario abierto los mantiene. Desactivado: se quedan.",
     "UI_ZeD_Settings_HudFade10": "10 segundos",
