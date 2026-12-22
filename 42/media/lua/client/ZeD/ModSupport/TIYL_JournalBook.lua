@@ -1146,6 +1146,9 @@ function J.openBook(pn, archive)
     if not bk:isReallyVisible() or bk.archive ~= archive then
         bk:keepWords()   -- (a preserved journal opened over the living one)
         bk._base, bk._fresh, bk._data = nil, true, nil
+        -- (the figure copies what is worn when it is given its character: given again at each opening, or it keeps the
+        -- clothes of the first one. QA's hunt c48-B6, Dec 22 2026)
+        if bk.figure then bk.figure._chr = nil end
         bk.archive = archive
         bk.page, bk.scroll, bk.part, bk.focusId, bk.diaryCursor, bk._askDelete, bk._hd = 1, {}, nil, nil, nil, nil, nil
         bk.diary = J.diaryState(pn, archive, function() return bk.titleBox end, function() return bk.bodyBox end)
