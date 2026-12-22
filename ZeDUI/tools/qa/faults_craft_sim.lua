@@ -7,7 +7,8 @@
 --   COOK    the pot chosen stays chosen (c04-B2); a saved dish in the same bowl shows its own rows (c04-B1)
 --   CLOCK   the minutes left forget the last heat's (c04-B3, the clock's half)
 --   PAD     Down and Up walk every stop of the recipe card (c05-B1), and the alternatives past the fold (c05-B5)
---   NARROW  the half card: the wheel scrolls the card (c05-B3), the alternatives are drawn and chosen (c05-B4)
+--   NARROW  the half card: the wheel scrolls the card (c05-B3), the alternatives are drawn and chosen, by the mouse and
+--           the controller, and take no press meant for the band under them (c05-B4)
 --   PIN     a right-click on the band pins nothing (c05-B2)
 --   LEARN   the Journal's card is as long as it is drawn (c05-B6)
 --   SLOTS   two slots of one name
@@ -372,15 +373,18 @@ do
     end, is("another"), is("pot"))
     check("the pot chosen, then out of reach: the first one", pots(ROOT, function(W)
         pickPot(W); table.remove(W.floor.items, 2); W.wait(1200); assert(W.win._cook.baseId == nil) end) == "bucket")
-    both("a saved dish whose own kind of pot is not here: no choice, the first of the list, as before", function(r)
+    -- a saved dish takes the pot of its own kind: that is a choice too
+    local function savedPot(r, base, after)
         return pots(r, function(W)
             W.md[assert(string.match(read(r .. LUA .. "CookingTab.lua"), 'MD_KEY%s*=%s*"([^"]+)"'), "the saved dishes' key")] =
-                { { dish = "Stew", base = "Base.Can", items = { { ft = "Base.Carrot", name = "Carrot", base = "Carrot" } } } }
+                { { dish = "Stew", base = base, items = { { ft = "Base.Carrot", name = "Carrot", base = "Carrot" } } } }
             W.click("cook:dish"); W.click("cook:pop:saved:1")
             assert(#W.win._cook.plan == 1, "loaded")
-            pickUp(W); W.wait(1200)
+            after(W); W.wait(1200)
         end)
-    end, is("pot"), is("pot"))
+    end
+    both("a saved dish made in the pot, then it is picked up: still the pot", function(r) return savedPot(r, "Base.Pot", pickUp) end, is("bucket"), is("pot"))
+    both("a saved dish whose own kind of pot is not here: no choice, the first of the list, as before", function(r) return savedPot(r, "Base.Can", pickUp) end, is("pot"), is("pot"))
     both("none chosen: the first of the list, as before", function(r) return pots(r, function(W) pickUp(W); W.wait(1200) end) end, is("pot"), is("pot"))
     both("the pot chosen, nothing moved: the pot, as before", function(r) return pots(r, function(W) pickPot(W); W.wait(5000) end) end, is("pot"), is("pot"))
 
@@ -595,6 +599,26 @@ do
     check("0 to 40 rows in four heights", bad == nil, bad)
     check("the same with the window's lines asked for, for the Build tab and the Journal", bad2 == nil, bad2)
 end
+-- Up from Craft with the card just opened, a row cut by the view's foot at any height: the last stop
+local function upFromCraft(root)
+    OPTS_ON = true
+    local ok, r = pcall(function()
+        for h = 300, 324, 2 do
+            local S = tab(root, 12, 482, h)
+            S.open()
+            local P = pad(S, keyNow, 245)
+            local last = "craft:opt:zc:says"
+            P.put("craft:actBuild")
+            local got = P.press("up")
+            if got ~= last then return h .. " px: " .. got .. ", not " .. last end
+        end
+        return "last"
+    end)
+    OPTS_ON = false
+    return ok and r or "error: " .. tostring(r)
+end
+both("Up from Craft on a card just opened: its last row, whatever the foot cuts", upFromCraft,
+    function(v) return v ~= "last" and not string.find(v, "error", 1, true) end, is("last"))
 local function altWalk(root, key)
     local S = tab(root, 2, 482, 300)
     S.CC.enumerateAlts = function() return { owned = altTypes(40), other = {} } end
@@ -656,11 +680,11 @@ for _, w in ipairs({ 220, 482 }) do
     check("  ... just above it: the one there", S.CC.pickFor(S.state, "R1", 1) == cut.id, S.CC.pickFor(S.state, "R1", 1))
 end
 -- the controller on the half card: A on an ingredient deep in the card, then B
-local function padAlt(root, w)
+local function padAlt(root, w, key)
     local S = tab(root, 12, w, 300)
     S.CC.enumerateAlts = function() return { owned = altTypes(3), other = {} } end
     S.open()
-    local P = pad(S, keyNow, 5)
+    local P = pad(S, key or keyNow, 5)
     P.put("craft:slotAlt:slot11")
     P.ring[P.at].onFocus(S.win, P.ring[P.at]); P.frame(); P.frame()
     P.ring[P.at].onActivate(S.win, P.ring[P.at])
@@ -672,6 +696,7 @@ local function padAlt(root, w)
 end
 check("A on an ingredient of the half card goes to its first alternative, B back to it",
     padAlt(ROOT, 220) == "craft:altPick:Base.A1 craft:slotAlt:slot11", padAlt(ROOT, 220))
+check("  ... with the window's lines asked for", padAlt(ROOT, 220, keyWanted) == "craft:altPick:Base.A1 craft:slotAlt:slot11", padAlt(ROOT, 220, keyWanted))
 both("beside the list the focus stays on the ingredient, as before", function(r) return padAlt(r, 482) end,
     is("craft:slotAlt:slot11 craft:slotAlt:slot11"), is("craft:slotAlt:slot11 craft:slotAlt:slot11"))
 
