@@ -62,6 +62,11 @@ local glyphLabels = {"UI_ZeD_Settings_Auto", "UI_optionscreen_ControllerButtonSt
 local inputLockKeys   = {"auto", "kbm", "gamepad"}
 local inputLockLabels = {"UI_ZeD_Settings_Auto", "UI_ZeD_Settings_KeyboardMouse", "UI_ZeD_Settings_Gamepad"}
 
+-- The lists below are filled through this, not with a loop each: with -debug the game's compiler takes 200 locals for a
+-- whole file, a loop's five included even after it ends, and on Dec 22 2026 this file went over and did not load
+-- (tools/qa/debug_locals_sim.lua counts them).
+local function each(list, fn) for i, v in ipairs(list) do fn(i, v) end end
+
 local function keyToIndex(keys, key)
     for i, k in ipairs(keys) do
         if k == key then return i end
@@ -146,16 +151,16 @@ local opts = PZAPI.ModOptions:create("ZeD_UI", "ZeD-GUI")
 -- ----- BASE THEME -----
 baseTheme = opts:addComboBox("baseTheme", ZeD.tr("UI_ZeD_Settings_BaseTheme"),
     ZeD.tr("UI_ZeD_Settings_BaseThemeTip"))
-for i, label in ipairs(baseLabels) do
+each(baseLabels, function(i, label)
     baseTheme:addItem(ZeD.tr(label), baseKeys[i] == "dark")  -- default: dark
-end
+end)
 
 -- ----- ACCENT COLOR -----
 accentColor = opts:addComboBox("accentColor", ZeD.tr("UI_ZeD_Settings_AccentColor"),
     ZeD.tr("UI_ZeD_Settings_AccentColorTip"))
-for i, label in ipairs(accentLabels) do
+each(accentLabels, function(i, label)
     accentColor:addItem(ZeD.tr(label), accentKeys[i] == ZeD.DEFAULT_ACCENT)  -- default: PZ Teal
-end
+end)
 
 -- ----- TEXT SIZE -----
 textSize = opts:addComboBox("textSize", ZeD.tr("UI_ZeD_Settings_TextSize"),
@@ -166,9 +171,9 @@ do
     local okH, _, screenH = pcall(function() return ZeD.Scale.screenSize() end)
     if okH and type(screenH) == "number" and screenH < ZeD.Scale.BASE_H then defaultSizeKey = "large" end
 end
-for i, label in ipairs(sizeLabels) do
+each(sizeLabels, function(i, label)
     textSize:addItem(ZeD.tr(label), sizeKeys[i] == defaultSizeKey)  -- default: by screen height (KISS #12)
-end
+end)
 ZeD.Settings.defaultSizeKey = defaultSizeKey
 
 -- ----- STATUS COLORS -----
@@ -185,9 +190,9 @@ ZeD.Settings.statusKeys = statusKeys
 -- ----- UI SCALE -----
 local uiScale = opts:addComboBox("uiScale", ZeD.tr("UI_ZeD_Settings_UiScale"),
     ZeD.tr("UI_ZeD_Settings_UiScaleTip"))
-for i, label in ipairs(scaleLabels) do
+each(scaleLabels, function(i, label)
     uiScale:addItem((i == 1) and ZeD.tr(label) or label, i == 1)  -- default: Auto (the other steps are numbers)
-end
+end)
 --- The UI scale applied (also ZeD.Settings.applyScale). idx: the item just picked (vanilla hands the new
 --- index to onChange; the stored value is only updated at Apply). Without it, the stored value is used.
 local function applyScale(idx)
@@ -237,9 +242,9 @@ end
 local moodleLabels = {"UI_ZeD_Settings_MoodlesRight", "UI_ZeD_Settings_MoodlesLeft", "UI_ZeD_Settings_MoodlesBottom"}
 local moodlePlace = opts:addComboBox("moodlePlace", ZeD.tr("UI_ZeD_Settings_Moodles"),
     ZeD.tr("UI_ZeD_Settings_MoodlesTip"))
-for i, label in ipairs(moodleLabels) do
+each(moodleLabels, function(i, label)
     moodlePlace:addItem(ZeD.tr(label), i == 1)  -- default: right, under the watch
-end
+end)
 ZeD.Settings.moodlePlaceOption = moodlePlace
 ZeD.Settings.moodleLabels = moodleLabels
 
@@ -355,17 +360,17 @@ ZeD.Settings.actionBarOption = actionBar
 -- Default: the same as the Accent color above (the last item, so saved indices keep their meaning).
 local charAccent = opts:addComboBox("charAccent", ZeD.tr("UI_ZeD_Settings_CharAccent"),
     ZeD.tr("UI_ZeD_Settings_CharAccentTip"))
-for i, label in ipairs(accentLabels) do
+each(accentLabels, function(i, label)
     charAccent:addItem(ZeD.tr(label), false)
-end
+end)
 charAccent:addItem(ZeD.tr("UI_ZeD_Settings_SameAsAccent"), true)
 
 -- ----- WORLD WINDOW ACCENT -----
 local worldAccent = opts:addComboBox("worldAccent", ZeD.tr("UI_ZeD_Settings_WorldAccent"),
     ZeD.tr("UI_ZeD_Settings_WorldAccentTip"))
-for i, label in ipairs(accentLabels) do
+each(accentLabels, function(i, label)
     worldAccent:addItem(ZeD.tr(label), false)
-end
+end)
 worldAccent:addItem(ZeD.tr("UI_ZeD_Settings_SameAsAccent"), true)
 
 -- ----- GLYPH DISPLAY -----
@@ -374,9 +379,9 @@ worldAccent:addItem(ZeD.tr("UI_ZeD_Settings_SameAsAccent"), true)
 -- ZeD_PadGlyphs reads the picked set every draw (glyphKey, below).
 glyphDisplay = opts:addComboBox("glyphDisplay", ZeD.tr("UI_ZeD_Settings_Glyphs"),
     ZeD.tr("UI_ZeD_Settings_GlyphsTip"))
-for i, label in ipairs(glyphLabels) do
+each(glyphLabels, function(i, label)
     glyphDisplay:addItem(ZeD.tr(label), glyphKeys[i] == "auto")  -- default: auto
-end
+end)
 --- glyphKey(): the picked set's key, live while the options screen is open (ZeD_PadGlyphs reads it every draw)
 ZeD.Settings.glyphOption = glyphDisplay
 ZeD.Settings.glyphKey = function()
@@ -390,9 +395,9 @@ end
 -- the UI to one mode. Wired directly to ZeD.Input.Detector.setLockedMode.
 inputModeLock = opts:addComboBox("inputModeLock", ZeD.tr("UI_ZeD_Settings_InputLock"),
     ZeD.tr("UI_ZeD_Settings_InputLockTip"))
-for i, label in ipairs(inputLockLabels) do
+each(inputLockLabels, function(i, label)
     inputModeLock:addItem(ZeD.tr(label), inputLockKeys[i] == "auto")  -- default: auto
-end
+end)
 
 -- ----- SAFE MODE: if ZeD ever fails to open, a bad day is a setting flip
 -- rather than a hotfix -----
@@ -523,13 +528,13 @@ end
 -- which lists every option.
 local seeKeys = { 100, 90, 80, 70, 60 }
 local seeOpts = {}   -- base theme key -> its option
-for i, id in ipairs({ "seeThrough", "seeThroughLight", "seeThroughHicon" }) do   -- (in baseKeys' order)
+each({ "seeThrough", "seeThroughLight", "seeThroughHicon" }, function(i, id)   -- (in baseKeys' order)
     local o = opts:addComboBox(id, ZeD.tr("UI_ZeD_Settings_SeeThrough") .. " (" .. ZeD.tr(baseLabels[i]) .. ")",
         ZeD.tr("UI_ZeD_Settings_SeeThroughTip"))
     for _, v in ipairs(seeKeys) do o:addItem(tostring(v), v == ((i == 1) and 90 or 100)) end   -- default: 90, 100, 100
     o.zedPlainLabel = true   -- (on the Mods page the row keeps this name, theme and all)
     seeOpts[baseKeys[i]] = o
-end
+end)
 ZeD.Settings.seeThroughOptions = seeOpts
 ZeD.Settings.seeThroughOption = seeOpts.dark
 ZeD.Settings.seeThroughKeys = seeKeys
@@ -578,7 +583,7 @@ end
 local focusKeys   = { "hand", "corners", "wash", "ants" }
 local focusLabels = { "UI_ZeD_Settings_FocusHand", "UI_ZeD_Settings_FocusCorners", "UI_ZeD_Settings_FocusWash", "UI_ZeD_Settings_FocusAnts" }
 local focusStyle = opts:addComboBox("focusStyle", ZeD.tr("UI_ZeD_Settings_FocusStyle"), ZeD.tr("UI_ZeD_Settings_FocusStyleTip"))
-for i, label in ipairs(focusLabels) do focusStyle:addItem(ZeD.tr(label), i == 1) end   -- default: the hand
+each(focusLabels, function(i, label) focusStyle:addItem(ZeD.tr(label), i == 1) end)   -- default: the hand
 ZeD.Settings.focusStyleOption = focusStyle
 ZeD.Settings.focusStyleKeys   = focusKeys
 ZeD.Settings.focusStyleLabels = focusLabels
@@ -603,7 +608,7 @@ local wheelToggle = opts:addComboBox("wheelToggle", ZeD.tr("UI_ZeD_Settings_Whee
 wheelToggle:addItem(getText("UI_Off"), true)   -- default
 wheelToggle:addItem(getText("UI_On"), false)
 local wheelDeadZone = opts:addComboBox("wheelDeadZone", ZeD.tr("UI_ZeD_Settings_WheelDeadZone"), ZeD.tr("UI_ZeD_Settings_WheelDeadZoneTip"))
-for _, v in ipairs(wheelZones) do wheelDeadZone:addItem(string.format("%.2f", v), v == 0.35) end   -- default: 0.35
+each(wheelZones, function(_, v) wheelDeadZone:addItem(string.format("%.2f", v), v == 0.35) end)   -- default: 0.35
 ZeD.Settings.wheelOpenOption = wheelOpen
 ZeD.Settings.wheelCommitOption = wheelCommit
 ZeD.Settings.wheelToggleOption = wheelToggle
@@ -618,7 +623,7 @@ ZeD.Settings.wheelDeadZone = function() return wheelZones[liveIdx(wheelDeadZone)
 local hiddenKeys   = { "folded", "all", "hide" }
 local hiddenLabels = { "UI_ZeD_Settings_HiddenFolded", "UI_ZeD_Settings_HiddenAll", "UI_ZeD_Settings_HiddenHide" }
 local hiddenActions = opts:addComboBox("hiddenActions", ZeD.tr("UI_ZeD_Settings_HiddenActions"), ZeD.tr("UI_ZeD_Settings_HiddenActionsTip"))
-for i, label in ipairs(hiddenLabels) do hiddenActions:addItem(ZeD.tr(label), i == 1) end   -- default: folded
+each(hiddenLabels, function(i, label) hiddenActions:addItem(ZeD.tr(label), i == 1) end)   -- default: folded
 ZeD.Settings.hiddenActionsOption = hiddenActions
 ZeD.Settings.hiddenActionsKeys   = hiddenKeys
 --- "folded", "all" or "hide" ("folded" when the option cannot be read)
@@ -648,7 +653,7 @@ ZeD.Settings.additionsPresetOption = additionsPreset
 -- (the default) keeps it ZeD's. Not additions: the presets leave them alone. (Combos are saved by position,
 -- so these stay after every older option.)
 ZeD.Settings.screenOptions = {}
-for _, sc in ipairs({
+each({
     { "screenWindows",   "windows",   "UI_ZeD_Settings_ScreenWindows" },
     { "screenBelt",      "belt",      "UI_ZeD_Settings_ScreenBelt" },
     { "screenWatch",     "watch",     "UI_ZeD_Settings_ScreenWatch" },
@@ -660,13 +665,13 @@ for _, sc in ipairs({
     -- (the game's red error box: ZeD hides it and stands its own notice there; On brings the game's box back,
     -- ZeD_ErrorBox.lua) (Error box, the director, Nov 22 2026)
     { "screenErrorBox",  "errorbox",  "UI_ZeD_Settings_ScreenErrorBox" },
-}) do
+}, function(_, sc)
     local o = opts:addComboBox(sc[1], ZeD.tr(sc[3]), ZeD.tr(sc[3] .. "Tip"))
     o:addItem(getText("UI_Off"), true)   -- default: ZeD's
     o:addItem(getText("UI_On"), false)   -- the game's own
     ZeD.Settings.screenOptions[sc[2]] = o
     if ZeD.Safe and ZeD.Safe.setPieceOption then ZeD.Safe.setPieceOption(sc[2], o) end
-end
+end)
 
 -- ----- LITE OR FULL (beta 21, the director, Nov 18 2026) -----
 -- One switch in place of the eight Immersive-or-Simple ones (action bar, belt, devices, watch, dash, guide, mods
@@ -1462,7 +1467,7 @@ textSize.onChange    = onThemeChange
 baseTheme.onChangeApply   = onThemeApply
 accentColor.onChangeApply = onThemeApply
 textSize.onChangeApply    = onThemeApply
-for _, k in ipairs(baseKeys) do seeOpts[k].onChange, seeOpts[k].onChangeApply = onThemeChange, onThemeApply end
+each(baseKeys, function(_, k) seeOpts[k].onChange, seeOpts[k].onChangeApply = onThemeChange, onThemeApply end)
 statusColors.onChange      = onThemeChange
 statusColors.onChangeApply = onThemeApply
 
