@@ -71,6 +71,8 @@ local function write(_, text, _, _, r, g, b)
     -- (the part's own name, with its health after it in debug mode; a line with five spaces: the cheat's numbers)
     if type(text) ~= "string" or (partName and text:sub(1, #partName) == partName) or text:sub(1, 5) == "     " then return end
     local s = text:gsub("^%s*%-%s+", ""):gsub("%s+$", "")
+    -- (the game's debug lines carry the stiffness' number, so they match no word above; Dec 22 2026, c29-B6)
+    if s:sub(1, 6) == "(Debug" or (s:find("/100", 1, true) and s:find(getText("IGUI_health_DebugInvisibleStiffness"), 1, true)) then return end
     if s == "" or gamesOwn(s) or #out >= MAX_LINES then return end
     r, g, b = tonumber(r) or 1, tonumber(g) or 1, tonumber(b) or 1
     out[#out + 1] = { text = s, color = { r = r, g = g, b = b, a = 1 }, severity = severityOf(r, g) }
