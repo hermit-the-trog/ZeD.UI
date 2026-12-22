@@ -963,6 +963,7 @@ if Events then
 end
 --- a string's width in screen px, zoomed for a role font; kept, as above
 function TM:MeasureStringX(font, str)
+    if str == nil then return 0 end   -- (as the game answers; "nil" was measured, so a mod's button with no title came out wide)
     if type(str) ~= "string" then str = tostring(str) end
     -- (a font drawn at a multiple of its size for now, X.withFontScale, is measured fresh and not kept)
     if font ~= nil and font == X._mulFont then return X.roleWidth(font, str, X.zoomOf(font)) end
@@ -993,6 +994,7 @@ function TM:MeasureStringX(font, str)
 end
 --- a string's height in screen px, zoomed for a role font (not kept)
 function TM:MeasureStringY(font, str)
+    if str == nil then return 0 end
     return X.realTM():MeasureStringY(font, tostring(str)) * X.zoomOf(font)
 end
 --- a font's line height in screen px, zoomed for a role font; kept, as above
