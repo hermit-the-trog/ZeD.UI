@@ -1209,11 +1209,25 @@ local function hitAt(panels, mx, my)
     return nil
 end
 
+-- True while a window menu (the window box's list, ZeD_WindowMenu.lua) is the mouse's. It covers the screen and
+-- answers its own clicks, and MM.pointer, which looks only at places, pressed the button under the row too, Save and
+-- quit among them (QA's hunt N2, Dec 22 2026). A click closes the menu before the next update sees it, so the pointer
+-- also waits, after a menu was seen open, for one update with the button up.
+local function underMenu(ctx, down)
+    local wm = ZeD.WindowMenu and ZeD.WindowMenu.current
+    local open = (wm and wm._ctx and wm._ctx.open) and true or false
+    if not open and not ctx.underMenu then return false end
+    ctx.underMenu = (open or down) and true or nil
+    ctx.hot, ctx.press, ctx.pressMenu, ctx.dragHit, ctx.wasDown = nil, nil, nil, nil, down
+    return true
+end
+
 --- Run the pointer for one update: hover, press and release over the hit boxes of panels (top first), kept
 --- in ctx (MM.ctx on the desk; the pause window and ZeD_LeftScreen.lua's window keep their own).
 function MM.pointer(ctx, panels)
     -- (called from update(), which runs every 100 ms: a click between two updates still counts)
     local down = ZeD.MouseTick.down()
+    if underMenu(ctx, down) then return end
     if blocked() then ctx.hot = nil; ctx.press = nil; ctx.dragHit = nil; ctx.wasDown = down; return end
     local h = hitAt(panels, getMouseX(), getMouseY())
     if h and h.disabled then h = nil end
