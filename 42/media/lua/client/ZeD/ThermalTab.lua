@@ -50,6 +50,9 @@ local VIEWS = {
     { id = "wetness",   key = "UI_ZeD_Thermal_ViewWetness",    getter = "getBodyWetness",    format = "pct"  },
 }
 
+-- (the two names the game's 0..1 reading goes by, joined once: 17 parts x 7 views, twice a second)
+for _, v in ipairs(VIEWS) do v.idUI, v.getterUI = v.id .. "_ui", v.getter .. "UI" end
+
 -- Detail view: all metrics shown when hovering a body part
 -- (scale: vanilla's words for the bar's low end, middle and high end, as its
 -- clothing panel prints them; false where it has no middle word)
@@ -243,21 +246,25 @@ function ZeD.ThermalTab.gatherData(playerObj)
         local node = thermoregulator:getNodeForType(bp.type)
         if node then
             local nodeData = {}
-            -- Read all view getters (raw + UI)
-            for _, view in ipairs(VIEWS) do
-                local fn = node[view.getter]
-                local fnUI = node[view.getter .. "UI"]
-                nodeData[view.id] = fn and fn(node) or 0
-                nodeData[view.id .. "_ui"] = fnUI and fnUI(node) or 0
-            end
-            -- Also read detail-only getters (clothing wetness)
+            -- every reading the detail rows show, asked of the game once
             for _, row in ipairs(DETAIL_ROWS) do
-                if not nodeData[row.getter] then
-                    local fn = node[row.getter]
-                    local fnUI = node[row.getterUI]
-                    nodeData[row.getter] = fn and fn(node) or 0
-                    nodeData[row.getterUI] = fnUI and fnUI(node) or 0
+                local fn = node[row.getter]
+                local fnUI = node[row.getterUI]
+                nodeData[row.getter] = fn and fn(node) or 0
+                nodeData[row.getterUI] = fnUI and fnUI(node) or 0
+            end
+            -- the views show seven of the same readings under their own names: copied, not asked a second
+            -- time (QA's hunt c20-S3, Dec 22 2026: 15 of 31 calls a part were repeats)
+            for _, view in ipairs(VIEWS) do
+                local v, vUI = nodeData[view.getter], nodeData[view.getterUI]
+                if v == nil then
+                    local fn = node[view.getter]
+                    local fnUI = node[view.getterUI]
+                    v = fn and fn(node) or 0
+                    vUI = fnUI and fnUI(node) or 0
                 end
+                nodeData[view.id] = v
+                nodeData[view.idUI] = vUI
             end
             nodes[bp.name] = nodeData
         end
@@ -342,7 +349,10 @@ function ZeD.ThermalTab.render(panel, win, x, y, w, h)
     -- Measure total scrollable content: zone A body + zone B grid
     local scroll  = win._thermalScroll
     local scrollW = T.sp.scrollbarW
-    local gridContentH = ZeD.ThermalTab._measureGridContent(data, w - pad * 2, scrollW, win._thermalCelsiusNow)
+    -- (one column count for the measure and the draw, at the narrowest the body draws: measured without the scroll bar
+    -- it could be two where the draw, a bar narrower, made one, and the cells ran over the block under them. Dec 22 2026)
+    local nCols = ZeD.ThermalTab.gridCols(w - pad * 2 - scrollW, win._thermalCelsiusNow)
+    local gridContentH = ZeD.ThermalTab._measureGridContent(data, nCols)
     -- the picked region's block under the grid (measured with no panel: the code that draws it)
     local pickedH = T.px(8) + ZeD.ThermalTab._renderPicked(nil, win, data, 0, 0, w - pad * 2 - scrollW)
     local totalContentH = padTop + zoneAH + T.sp.afterLine + gridContentH + pickedH
@@ -422,7 +432,7 @@ function ZeD.ThermalTab.render(panel, win, x, y, w, h)
     -- ── Zone B: Body part grid ──
     local gridY = curY + T.sp.afterLine
     ZeD.ThermalTab._renderCardGrid(panel, win, data,
-        x + pad, gridY, contentW - pad * 2, gridContentH)
+        x + pad, gridY, contentW - pad * 2, nCols)
 
     -- The picked region's eight rows under the grid. The grid's cells and these rows are
     -- the controller's stops (ZeD_TabFill zones): the D-pad walks the cells, A picks one,
@@ -755,7 +765,7 @@ local function cellFacts(data, view, celsius)
 end
 
 ZeD.ThermalTab._headOpts = {}
-function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, rh)
+function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, nCols)
     local T    = ZeD.T
     local A    = ZeD.Atoms
     local M    = ZeD.Molecules
@@ -790,7 +800,6 @@ function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, rh)
     -- Two-column body part grid (one column where two would leave a cell no room for its part's name)
     win._thermalHoverCell = nil
     local colGap = T.sp.sm
-    local nCols = ZeD.ThermalTab.gridCols(listW, celsius)
     local colW = (nCols == 2) and math.floor((listW - colGap) / 2) or listW
     local leftY  = drawY
     local rightY = drawY
@@ -902,7 +911,7 @@ end
 -- CONTENT HEIGHT MEASUREMENT
 -- ============================================================================
 
-function ZeD.ThermalTab._measureGridContent(data, listW, scrollW, celsius)
+function ZeD.ThermalTab._measureGridContent(data, nCols)
     local T    = ZeD.T
 
     local total = 0
@@ -918,7 +927,7 @@ function ZeD.ThermalTab._measureGridContent(data, listW, scrollW, celsius)
     local lblH = ZeD.TM:getFontHeight(T.fontF2)
     local rowH = math.max(valH, lblH) + T.px(8)
     local rowGap = T.sp.xs
-    local numRows = math.ceil(#PART_ORDER / ZeD.ThermalTab.gridCols(listW, celsius))
+    local numRows = math.ceil(#PART_ORDER / nCols)
     total = total + numRows * (rowH + rowGap)
 
     return total

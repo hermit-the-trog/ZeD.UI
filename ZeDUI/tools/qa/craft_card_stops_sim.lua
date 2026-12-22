@@ -21,10 +21,10 @@ local els = {
     stop("icon", "icon", 60),
     { id = "actBuild", craftKind = "actBuild", x = 10, y = 310, w = 200, h = 24 },
 }
-CC.cardStopsInView({ selected = "r", _cardGeo = { y = 100, h = 200 } }, els)
+CC.cardStopsInView({ selected = "r", _cardGeo = { y = 100, h = 200, x = 10, w = 200 } }, els)
 ok(els[1].y == 120 and els[2].y == 280, "stops in view keep their place")
-ok(els[3].y == 299 and els[3].h == 1 and els[4].y == 299 and els[5].y == 299, "stops below the view stand at its foot, a line high")
-ok(els[6].y == 100 and els[6].h == 1, "a stop above the view stands at its top")
+ok(els[3].y == 300 and els[3].h == 1 and els[4].y > els[3].y and els[5].y > els[4].y and els[5].y < 301, "stops below the view stand just under it, in order")
+ok(els[6].y == 98 and els[6].h == 1, "a stop above the view stands just over it")
 ok(els[7].y == 310 and els[7].h == 24, "Craft in the foot is left where it is")
 ok(els[3].y < els[7].y, "the Output list is above Craft for a Down from Outputs")
 els[3].onFocus(nil, els[3])
