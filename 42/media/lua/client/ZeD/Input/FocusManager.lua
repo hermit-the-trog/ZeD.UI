@@ -500,6 +500,9 @@ function Focus.unregisterWindow(w)
     local nextW = _lastOf(pn)
     s.win  = nextW
     s.dDir = nil
+    -- (whether another window takes the pad or none does: a button held as this one shut still pressed its row when it
+    -- came up, on a window that was gone. Dec 22 2026)
+    Focus._dropPress(s)
 
     if nextW then
         print("[ZeD.Input] Focus: transfer: " .. _label(old)
@@ -508,7 +511,6 @@ function Focus.unregisterWindow(w)
         _maybeIgnoreAim(pn)
         -- BumperChord stays disabled — a ZeD window is still focused.
     else
-        Focus._dropPress(s)
         print("[ZeD.Input] Focus: release: " .. _label(old) .. " -> nil" .. _who(pn))
         _pushEngineFocus(nil, pn)
         -- No more focused windows: hand bumpers back to the zoom chord.

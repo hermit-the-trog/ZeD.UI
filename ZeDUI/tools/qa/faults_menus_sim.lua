@@ -1021,6 +1021,16 @@ do
         out.menu = table.concat(fired)
         -- the window closed under a held A
         start(); G.frame(0, w); G.F.unregisterWindow(w); out.shut = let(0); G.F.registerWindow(w)
+        -- the same with the pair's other window up, which takes the pad
+        local o = G.win("Character", { { zone = "charMainInv", focusable = true, focusedElementIdx = 1, elements = { { id = "o", x = 0, y = 0, w = 10, h = 10,
+            onActivate = function() fired[#fired + 1] = "O" end, onContextMenu = function() fired[#fired + 1] = "O" end } } } })
+        for _, k in ipairs({ { 0, "pass" }, { 2, "passX" } }) do
+            G.F.registerWindow(o)
+            start(); G.frame(k[1], w); G.F.unregisterWindow(w)
+            out.took = G.F.getFocusedWindow(0) == o
+            out[k[2]] = let(k[1])
+            G.F.registerWindow(w); G.F.unregisterWindow(o)
+        end
         start(); G.frame(0, w); G.frame(); out.after = let(0)
         return out
     end
@@ -1034,6 +1044,8 @@ do
     check("PAD: it presses nothing", h2.menu == "", h2.menu)
     check("PAD: (was) a shut window's row was pressed", h1.shut == "A", h1.shut)
     check("PAD: it is not", h2.shut == "", h2.shut)
+    check("PAD: (was) nor with the pair's other window taking the pad", h1.took and h1.pass == "A" and h1.passX == "X", h1.pass .. "," .. h1.passX)
+    check("PAD: nothing is pressed, there or in the window that took it", h2.took and h2.pass == "" and h2.passX == "", h2.pass .. "," .. h2.passX)
     check("PAD: the next press works as ever", h1.after == "A" and h2.after == "A", h2.after)
 
     -- ANOTHER PLAYER'S QUESTION: player 2 has a prompt up, player 1 presses A in their own window
