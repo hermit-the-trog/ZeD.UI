@@ -7,6 +7,9 @@
 --   py -3 whole_run.py 6 --game --look look_hitch --wait   ... with the game's own windows
 --   py -3 whole_run.py 0 --look look_hitch --arg tabs_named    only the tabs, timed from the first open on (names the first open)
 --   py -3 whole_run.py 6 --look look_hitch --arg menus         only right-click menus, twice, and what ZeD's rows cost part by part
+--   py -3 whole_run.py 6 --look look_hitch --arg steady        only standing, windows shut and open: where an ordinary frame goes
+--                                                              (HIST every frame's ms, PARTS the frame cut at the game's events,
+--                                                              UI the interface's share frame by frame, FN ZeD's functions in NAMED)
 -- Two passes over the same scenes: PLAIN (nothing timed but the frame, the truth about how many) and NAMED (ZeD's
 -- functions and every window's update / prerender / render timed: slower, but it names what a slow frame went to).
 -- A slow frame's line:
@@ -53,6 +56,19 @@ local function frame()
         if d > S.worst then S.worst = d end
         if m then S.memHi = math.max(S.memHi or 0, m) end
         if m and memLast and m > memLast then S.made = S.made + (m - memLast) end     -- memory taken: what the game must clear again
+        if ARG == "steady" then      -- every frame cut at the game's events; the interface's part (OnPreUIDraw to OnPostUIDraw) by itself
+            local prev, ui = last, 0
+            for i = 1, mn, 2 do
+                local gap = marks[i + 1] - prev
+                S.part[marks[i]] = (S.part[marks[i]] or 0) + gap
+                if marks[i] == "OnPostUIDraw" then ui = ui + gap end
+                prev = marks[i + 1]
+            end
+            S.part["end"] = (S.part["end"] or 0) + (t - prev)
+            local u = ui > 60 and 60 or ui
+            S.ui[u] = (S.ui[u] or 0) + 1
+            if named then for k, v in pairs(F) do S.fn[k] = (S.fn[k] or 0) + v end end
+        end
         if d >= SLOW then
             local g, prev = {}, last
             for i = 1, mn, 2 do
@@ -94,7 +110,7 @@ end
 local PASS = "PLAIN"
 local totals = {}
 local function scene(name)
-    S = { name = name, n = 0, sum = 0, worst = 0, h = {}, hits = {}, made = 0 }
+    S = { name = name, n = 0, sum = 0, worst = 0, h = {}, hits = {}, made = 0, part = {}, ui = {}, fn = {} }
     last = nil
     label(name)
 end
@@ -110,6 +126,26 @@ local function sceneEnd()
     say(string.format("SCENE %s | %s | %d frames in %.1f s | %d fps | usual %d ms, 99 in 100 under %d ms, worst %d ms | slow: %d (33 ms+), %d (50+), %d (100+) | mem %d MB, takes %d MB a second",
         PASS, S.name, S.n, S.sum / 1000, math.floor(S.n * 1000 / math.max(1, S.sum)), pct(S.h, S.n, 0.5), pct(S.h, S.n, 0.99), S.worst, a, b, c, math.floor(S.memHi or 0), math.floor(S.made * 1000 / math.max(1, S.sum))))
     totals[#totals + 1] = { PASS, S.name, S.sum / 1000, a, b, c, S.worst }
+    if ARG == "steady" then
+        local function hist(h, top)
+            local o = {}
+            for ms = 0, top do if h[ms] then o[#o + 1] = ms .. ":" .. h[ms] end end
+            return table.concat(o, " ")
+        end
+        say("HIST " .. PASS .. " " .. S.name .. " | ms:frames | " .. hist(S.h, 300))
+        say("UI " .. PASS .. " " .. S.name .. " | the interface's ms:frames | " .. hist(S.ui, 60))
+        local o = {}
+        for _, k in ipairs({ "OnTickEvenPaused", "OnTick", "OnPlayerUpdate", "OnPreUIDraw", "OnPostUIDraw", "OnPostRender", "end" }) do
+            if S.part[k] then o[#o + 1] = ">" .. k .. " " .. (math.floor(S.part[k] * 100 / S.n) / 100) end
+        end
+        say("PARTS " .. PASS .. " " .. S.name .. " | ms a frame up to each | " .. table.concat(o, ", "))
+        if named then
+            local l = {}
+            for k, v in pairs(S.fn) do l[#l + 1] = { k, v } end
+            table.sort(l, function(x, y) return x[2] > y[2] end)
+            for i = 1, math.min(60, #l) do say("FN " .. S.name .. " | " .. (math.floor(l[i][2] * 1000 / S.n) / 1000) .. " ms a frame | " .. l[i][1]) end
+        end
+    end
     table.sort(S.hits, function(x, y) return x.d > y.d end)
     for i = 1, math.min(14, #S.hits) do
         local r = S.hits[i]
@@ -401,6 +437,30 @@ if ARG == "menus" then
         say("NAMED: " .. #W.list .. " timers on")
     end)
     menus()
+elseif ARG == "steady" then
+    local function steady()
+        step(1000, function() windows(false) end)
+        step(2000, function() scene("standing, windows shut") end)
+        step(10000, function() sceneEnd(); windows(true) end)
+        step(2000, function() scene("standing, windows open") end)
+        step(15000, function() sceneEnd() end)
+    end
+    step(100, function()
+        local c = getCore()
+        local a, b = "?", "?"
+        pcall(function() a = tostring(c:getOptionUIRenderFPS()) end)
+        pcall(function() b = tostring(c:getOptionUIFBO()) end)
+        say("SET the interface drawn " .. a .. " times a second, off screen first: " .. b .. ", screen " .. c:getScreenWidth() .. "x" .. c:getScreenHeight())
+    end)
+    steady()
+    if zed then
+        step(1000, function()
+            PASS, named = "NAMED", true
+            wrapZeD(); wrapUI()
+            say("NAMED: " .. #W.list .. " timers on")
+        end)
+        steady()
+    end
 elseif ARG == "tabs_named" then
     step(500, function() windows(true) end)
     step(1500, function()
