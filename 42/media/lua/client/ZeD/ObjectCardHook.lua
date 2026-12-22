@@ -150,6 +150,7 @@ function def.valid(t)
     return h ~= nil and h:getSquare() ~= nil and call(h, "isExistInTheWorld") ~= false
 end
 
+def.browseLater = true   -- (OC.browseStart: one list, one walk of the squares)
 function def.nearby(player)
     local out = {}
     OC.eachSquare(player, def.leash + 1, function(sq)

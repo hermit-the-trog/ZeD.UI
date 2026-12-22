@@ -270,6 +270,7 @@ function def.valid(t)
     return plant:getIsoObject() ~= nil
 end
 
+def.browseLater = true   -- (OC.browseStart: one list, one walk of the squares)
 function def.nearby(player)
     local list = {}
     local sys = farmSys()

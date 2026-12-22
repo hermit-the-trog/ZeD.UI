@@ -122,6 +122,13 @@ end
 function OC.eachSquare(player, r, fn)
     local sq0 = player and player:getCurrentSquare()
     if not sq0 then return end
+    local later = OC._later
+    if later and not later.fn then
+        -- (a browse scan taken over several frames, OC.browseStep: noted here, walked there)
+        later.fn, later.cell, later.z = fn, getCell(), sq0:getZ()
+        later.x0, later.y0, later.side, later.i = sq0:getX() - r, sq0:getY() - r, r * 2 + 1, 0
+        return
+    end
     local cell = getCell()
     for y = sq0:getY() - r, sq0:getY() + r do
         for x = sq0:getX() - r, sq0:getX() + r do
@@ -138,6 +145,41 @@ function OC.sortTargets(list)
         return a.sq:getX() < b.sq:getX()
     end)
     return list
+end
+
+-- A kind's list of what is in reach, a few squares a frame. The card looks once a second at 169 squares and all that
+-- lies on them (225 for a hook or a hutch), over a thousand of the game's calls in one frame. A kind says its nearby
+-- can be read so with def.browseLater: it fills one list from one OC.eachSquare, does nothing to it after but
+-- OC.sortTargets and returns it. The card's first look, which it opens with, is whole. (Dec 22 2026)
+local BROWSE_MS = 1
+function OC.browseStart(def, player)
+    local job = {}
+    OC._later = job
+    local ok, list = pcall(def.nearby, player)
+    OC._later = nil
+    job.list = ok and list or nil
+    return job
+end
+
+--- One frame's share; true when job.list is whole (nil when it failed).
+function OC.browseStep(job)
+    if job.fn and job.list then
+        local side, till = job.side, getTimestampMs() + BROWSE_MS
+        local n, i = side * side, job.i
+        while i < n do
+            local sq = job.cell:getGridSquare(job.x0 + i % side, job.y0 + math.floor(i / side), job.z)
+            i = i + 1
+            if sq then
+                local ok = pcall(job.fn, sq)
+                if not ok then job.list = nil; return true end   -- (as a nearby that fails: this one only)
+                if i % 4 == 0 and getTimestampMs() >= till then break end
+            end
+        end
+        job.i = i
+        if i < n then return false end
+        OC.sortTargets(job.list)
+    end
+    return true
 end
 
 -- "2 h 20 m" / "45 m" / "0 m"
@@ -327,6 +369,7 @@ function OC.tick(e, player)
         end
         if #live == 0 then return false end
         e.list = live
+        e._browse = nil
         e.idx = math.max(1, math.min(e.idx or 1, #live))   -- (kept inside the list, so live[e.idx] is always there)
         e.t = live[e.idx]
         e.t._refreshT = OC.REFRESH
@@ -384,14 +427,27 @@ function OC.tick(e, player)
         t._refreshBad = (not ok) or nil
         if not ok then ZeD.logOnce("ObjectCards refresh " .. tostring(def.id), err) end
     end
+    local got = nil   -- (a new list for the arrows)
     local firstScan = e._browseT == nil
     e._browseT = (e._browseT or OC.BROWSE_EVERY) + sixtieths(e, "_browseAt", now) / (ZeD.Refresh and ZeD.Refresh.factor() or 1)
     if e._browseT >= OC.BROWSE_EVERY or not e.list then
         e._browseT = firstScan and browsePhase(e) or beat(e._browseT, OC.BROWSE_EVERY)
-        local ok, list = pcall(def.nearby or function() return { t } end, player)
-        e.list = ok and list or { t }
+        if e.list and def.browseLater and def.nearby then
+            if not e._browse then e._browse = OC.browseStart(def, player) end
+        else
+            local ok, list = pcall(def.nearby or function() return { t } end, player)
+            got = ok and list or { t }
+        end
+    end
+    local job = e._browse
+    if job then
+        e._browse = nil
+        if OC.browseStep(job) then got = job.list or { t } else e._browse = job end
+    end
+    if got then
+        e.list = got
         e.idx = 1
-        for i, o in ipairs(e.list) do if o.key == t.key then e.idx = i end end
+        for i, o in ipairs(got) do if o.key == t.key then e.idx = i end end
     end
     -- the kind's work is done and the card it came from waits: close, which takes the player back there (QA TG7)
     if t._returnNow and e.back then

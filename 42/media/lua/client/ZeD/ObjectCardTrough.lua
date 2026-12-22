@@ -50,6 +50,7 @@ function def.valid(t)
     return o ~= nil and o:getSquare() ~= nil and (call(o, "getObjectIndex") or 0) >= 0
 end
 
+def.browseLater = true   -- (OC.browseStart: one list, one walk of the squares)
 function def.nearby(player)
     local seen, out = {}, {}
     OC.eachSquare(player, OC.LEASH, function(sq)
