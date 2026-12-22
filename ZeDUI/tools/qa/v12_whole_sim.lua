@@ -9,7 +9,8 @@
 --   RINGS   Clean HotBar's wear rings only on a hand slot that shows
 --   COMMA   the equipment panels' key: ZeD's Equipment tab while docked, the mod's when popped out and in safe mode
 --   AEGIS   Aegis Admin Panel's buttons start clear of the Character window; a dragged or saved place stays
---   SHORT   The Shortcut's bar starts above the belt; a dragged place stays
+--   SHORT   The Shortcut's bar starts above the belt; a dragged place stays; its slots open ZeD's Craft and Build tabs
+--           on the recipe; its key waits while ZeD's Options are up
 --   LUNGS   GSA : M2 Flamethrower's lung irritation is a line of the upper torso on the Health tab
 --   LUMBER  Advanced Lumberjack's bonuses, this level's and the next one's, on the skill's card
 --   HIDE    Modern Status's Hide vanilla moodles hides ZeD's too
@@ -230,6 +231,30 @@ if has("ModSupport/TheShortcut.lua") then
     check("SHORT the player's saved place stays", Shortcut.panel.y == 1980)
     SAFE.belt = true; Shortcut.panel = bar(1764, 1980); Events.OnTick.fire()
     check("SHORT safe mode: the mod's place", Shortcut.panel.y == 1980); SAFE.belt = nil
+    -- its slots: the mod asks for a tab with no recipe, then looks for the recipe in the game's window
+    local asked, plain = {}, 0
+    local e0, r0, mm0 = ISEntityUI, require, ZeD.MainMenu
+    ISEntityUI = { OpenHandcraftWindow = function(p, o, q, s, r) asked[#asked + 1] = "craft " .. tostring(r and r.name) end,
+        OpenBuildWindow = function(p, o, q, s, r) asked[#asked + 1] = "build " .. tostring(r and r.name) end }
+    TS_MenuNavigation = { open = function(p, t, k) plain = plain + 1; return false end }
+    local seen, KB = false, nil
+    KB = { optionsVisible = function() return seen end }
+    require = function(p) if p == "TheShortcut/Shortcut_KeyBinding" then return KB end end
+    Events.OnGameStart.fire(); Events.OnGameStart.fire()
+    check("SHORT a recipe's slot: the Craft tab on it", TS_MenuNavigation.open({}, { name = "Spear" }, "craft") == true and asked[1] == "craft Spear" and plain == 0)
+    check("SHORT a building's slot: the Build tab on it", TS_MenuNavigation.open({}, { name = "Crate" }, "build") == true and asked[2] == "build Crate")
+    SAFE.all = true
+    check("SHORT safe mode: the mod's own way, once", TS_MenuNavigation.open({}, { name = "Spear" }, "craft") == false and plain == 1 and #asked == 2)
+    SAFE.all = nil
+    check("SHORT no options up: its key works", KB.optionsVisible() == false)
+    local up = false
+    ZeD.MainMenu = { pauseOpts = { isReallyVisible = function() return up end } }
+    check("SHORT ZeD's Options shut: its key works", KB.optionsVisible() == false)
+    up = true
+    check("SHORT ZeD's Options up: its key waits", KB.optionsVisible() == true)
+    up, seen = false, true
+    check("SHORT the game's own Options up: as before", KB.optionsVisible() == true)
+    ISEntityUI, require, ZeD.MainMenu, TS_MenuNavigation = e0, r0, mm0, nil
     ZeD.Belt, ZeD.T, Shortcut = belt, T0, nil
 end
 
