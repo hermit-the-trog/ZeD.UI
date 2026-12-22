@@ -2539,6 +2539,12 @@ end
 
 -- The main list's stops, once a frame after it has drawn. The focus stays on the same thing.
 function ZeD_CharacterWindow._mainInvStops(win, self, Focus, waits)
+    if win._rolled then
+        -- (rolled up the list has no stops, the curtain's onFrame: none wait, so the controller's first press after the
+        -- mouse finds no row of a hidden list. Down again, they are made anew)
+        win._invStopsStale, win._lastInvRowSnapshot = nil, nil
+        return
+    end
     if not self._inventory then
         ZeD_CharacterWindow._mainInvNone(win, self, Focus)
         win._lastInvRowSnapshot, win._invStopsStale = nil, nil
@@ -7532,7 +7538,7 @@ function ZeD_CharacterWindow.toggle(playerNum)
             if not (Focus and win._focusRing) then return end
             Focus.setRingZoneElements(win, "charMainInv", {})
             Focus.setZoneFocusable(win, "charMainInv", false)
-            win._invStopsStale, win._sideStopsStale = nil, nil   -- (rolled up, the list has no stops: none wait)
+            win._invStopsStale = nil   -- (rolled up, the list has no stops: none wait; an item card's over the tab still do)
             local el = ZeD.Curtain.padElement(win, containerStrip:getX(), containerStrip:getY())
             Focus.setRingZoneElements(win, "charContainerStrip", el and { el } or {}, 1)
             Focus.setZoneFocusable(win, "charContainerStrip", el ~= nil)
