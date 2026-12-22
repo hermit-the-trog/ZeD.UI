@@ -430,6 +430,7 @@ function ZeD_MMLoad:startRename()
     local s = self:selected()
     if not s then return end
     self._rTarget = s.key   -- (beast W51)
+    self._renameChecked = nil   -- (Dec 22 2026: an answer about a name from an earlier rename may no longer hold)
     self:setConfirm("rename")
     self.renameEntry:setText(s.saveName)
     self.renameEntry:setVisible(true)
@@ -975,10 +976,9 @@ function ZeD_MMLoad:keyOther(key)
         if key == Keyboard.KEY_RETURN then self.find:unfocus(); return true end
         return false
     end
-    if self.confirm == "delete" then
-        if key == Keyboard.KEY_RETURN then self:delete(); return true end
-        return false
-    end
+    -- (Dec 22 2026: Return said yes to "delete this save?" while the focus was on Cancel; Delete is only ever the
+    -- band's button, as in Options and Sandbox. The key is taken, so the game's own Load screen never gets it)
+    if self.confirm == "delete" then return key == Keyboard.KEY_RETURN end
     if key == Keyboard.KEY_RETURN then self:play(); return true end
     if key == Keyboard.KEY_DELETE then self:askDelete(); return true end
     if key == Keyboard.KEY_UP or key == Keyboard.KEY_DOWN then
