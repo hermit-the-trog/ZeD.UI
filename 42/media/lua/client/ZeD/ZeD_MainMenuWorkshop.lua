@@ -365,7 +365,7 @@ function ZeD_MMWorkshop:blocker()
     if BB.trim(self.titleE:getText()) == "" then return ZeD.tr("UI_ZeD_Workshop_NeedTitle") end
     if BB.trim(self.desc) == "" then return ZeD.tr("UI_ZeD_Workshop_NeedDescription") end
     local room = self:descRoom()
-    if #self.desc > room then return ZeD.tr("UI_ZeD_Workshop_DescriptionTooLong", room) end
+    if BB.bytes(self.desc) > room then return ZeD.tr("UI_ZeD_Workshop_DescriptionTooLong", room) end
     if self.contents then return tostring(self.contents) end
     return nil
 end
@@ -792,7 +792,7 @@ function ZeD_MMWorkshop:formBottom(it, ix, iw, cy)
             cy = cy + MM.fontH(f2) + T.px(2)
         end
     end
-    local n, room = #self.desc, self:descRoom()
+    local n, room = BB.bytes(self.desc), self:descRoom()
     -- the count: the words in the default dim, a square mark that is red when it is over
     local cdsz = T.px(6)
     ZeD.Atoms.drawStatusDot(self, vx, cy + T.px(2) + math.floor((MM.fontH(f3) - cdsz) / 2), (n > room) and T.danger or T.positive, cdsz)

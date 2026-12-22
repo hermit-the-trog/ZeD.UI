@@ -109,7 +109,7 @@ do
     local SRC = "[h1]Title here[/h1]\nSome [b]bold words[/b] and [i]more[/i] of a paragraph that runs on for a while.\n"
         .. "[list]\n[*]one\n[*][b]two[/b] words\n[/list]\n[hr][/hr]\n[quote]said so[/quote]\n[code]x = 1\ny[/code]\n"
         .. "[url=https://example.com]a link[/url] [img]https://example.com/a.png[/img]\n[H2]Capital[/H2]\n[b]not closed\n"
-        .. "[table][tr][th]a[/th][td]b[/td][/tr][/table]"
+        .. "[table][tr][th]a[/th][th]b[/th][/tr][tr][td]c[/td][td]d[/td][/tr][/table]"
     local bs = BB.parse(SRC)
     check("text: the description is several blocks", #bs > 4, #bs)
     if old then

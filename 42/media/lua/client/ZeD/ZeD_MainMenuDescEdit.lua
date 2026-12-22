@@ -529,7 +529,7 @@ function ZeD_MMDescEdit:buildStrip(stripY, stripH, w)
             { "confirm:yes", getText("ContextMenu_Keep"), function() self:finish(true) end, "primary" } },
             ZeD.tr("UI_ZeD_DescEdit_AskKeep"))
     else
-        local n = #self:text()
+        local n = BB.bytes(self:text())   -- (as Steam counts: Dec 22 2026)
         local limit = (MM.wsEditor and MM.wsEditor.limit) or BB.LIMIT   -- (Steam's 8,000 less what the game adds; the Workshop window's descRoom)
         local over = n > limit
         -- the count is the band's status line: a green square while it fits, red when it is over

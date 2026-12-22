@@ -146,7 +146,7 @@ local function addText(blocks, s)
         local p = trim(para)
         if p ~= "" then
             local addr, words = p:match("^%[url=([^%]]+)%](.-)%[/url%]$")
-            if addr and not words:find("[", 1, true) then blocks[#blocks + 1] = { kind = "url", text = addr .. "\n" .. words }
+            if addr and not words:find("[", 1, true) and not words:find("\n", 1, true) then blocks[#blocks + 1] = { kind = "url", text = addr .. "\n" .. words }
             else blocks[#blocks + 1] = { kind = "text", text = p } end
         end
     end
@@ -199,6 +199,12 @@ function BB.parse(s)
                 blocks[#blocks + 1] = { kind = "img", text = trim(inner) }
             else
                 blocks[#blocks + 1] = { kind = tag, text = (tag == "code") and inner or trim(inner) }
+            end
+            -- (Dec 22 2026: a block that would not write back the same, a quote's author, a table in capitals or with
+            -- no header row, stays as it was typed: a trip through the editor dropped parts of a page)
+            local raw = s:sub(a, cb)
+            if (string.lower(writeBlock(blocks[#blocks])):gsub("%s+", "")) ~= (string.lower(raw):gsub("%s+", "")) then
+                blocks[#blocks] = { kind = "text", text = raw }
             end
             pos = cb + 1
         end
@@ -445,6 +451,24 @@ function BB.gap(b)
     local T = ZeD.T
     if b.kind == "h1" or b.kind == "h2" or b.kind == "h3" then return T.px(4) end
     return T.px(10)
+end
+
+-- a text's size as Steam counts it, in UTF-8 bytes (Dec 22 2026: its 8,000 are bytes, and # in the game counts
+-- characters, so 5,000 Cyrillic letters read as fitting and the whole send was refused). The last text's is kept.
+local sizeText, sizeN = nil, 0
+function BB.bytes(s)
+    s = tostring(s or "")
+    if s == sizeText then return sizeN end
+    local n = #s
+    for run in string.gmatch(s, "[^\1-\127]+") do
+        for i = 1, #run do
+            local c = string.byte(run, i)
+            -- (a character outside the first 65,536 is two halves in the game's strings, two bytes each)
+            n = n + ((c < 2048 or (c >= 55296 and c <= 57343)) and 1 or 2)
+        end
+    end
+    sizeText, sizeN = s, n
+    return n
 end
 
 --- A count with thousands commas: 8000 as "8,000".
