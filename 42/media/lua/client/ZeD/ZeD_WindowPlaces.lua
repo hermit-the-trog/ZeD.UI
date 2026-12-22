@@ -40,10 +40,19 @@ local function clean(s) return (string.gsub(tostring(s), "[^%w_%.%-]", "")) end
 --- zedPosKey, its ZeD label, or its class (with its kind where one class makes several windows,
 --- as the pause window and the prompts); a plain ZeD window with none of those goes by its title.
 --- A window docked to another (a form card on its drawer: win.zedDocked) has none: its box places it.
+-- (split view: players 2 to 4 keep places of their own, "char.p1" for the second player's; one line for all let a
+-- player's Save position write over another's. Dec 22 2026)
+local function ofPlayer(k, win)
+    if ZeD.splitWindows ~= true then return k end
+    local pn = win.playerNum or (ZeD.playerNumOf and ZeD.playerNumOf(win))
+    if type(pn) == "number" and pn > 0 then return k .. ".p" .. math.floor(pn) end
+    return k
+end
+
 function P.keyOf(win)
     if not win or win.zedDocked then return nil end
     local pk = win.pairKey and win:pairKey() or nil
-    if pk then return pk end
+    if pk then return ofPlayer(pk, win) end
     local k = win.zedPosKey or win._zedLabel
     if not k then
         local ty = win.Type
@@ -56,7 +65,7 @@ function P.keyOf(win)
     end
     if not k then return nil end
     k = clean(k)
-    return k ~= "" and k or nil
+    return k ~= "" and ofPlayer(k, win) or nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -130,7 +139,9 @@ P.flush = write
 -- ---------------------------------------------------------------------------
 -- save and go
 -- ---------------------------------------------------------------------------
+local function pairOf(k) return (string.gsub(k, "%.p%d$", "")) end   -- (without the player: keyOf)
 local function pairClass(k)
+    k = pairOf(k)
     if k == "char" then return ZeD_CharacterWindow end
     if k == "world" then return ZeD_WorldWindow end
     return nil
@@ -217,7 +228,7 @@ local function goPair(win, k, rec, CW)
     CW.applyState(win, cs)
     win._accentKey = accent
     -- (the World window grows right: its anchor is its right edge, as the reset sets it)
-    if k == "world" then win._anchorRightEdge = win:getX() + win:getWidth() end
+    if pairOf(k) == "world" then win._anchorRightEdge = win:getX() + win:getWidth() end
     win._lastSetX = win:getX()
     if CW.syncRing then CW.syncRing(win) end
 end
