@@ -345,6 +345,7 @@ function L.pickColor(card, elem)
     cp:setY(card:getAbsoluteY() + card:titleBarHeight() + px(40))
     cp.pickedFunc = function(_t, color) elem.zedColor = { r = color.r, g = color.g, b = color.b } end
     cp:setInitialColor(ci)
+    card.picker = cp
     cp:addToUIManager()
     if cp.setAlwaysOnTop then cp:setAlwaysOnTop(true) end
 end
@@ -386,6 +387,8 @@ function L.openItemEditor(admin, item)
                     c:finish()
                 end } } }
         end,
+        -- (Dec 22 2026: closed by B or Escape with the color picker up, the picker stayed on the screen)
+        onFinish = function(c) if c.picker then c.picker:removeSelf() end end,
     })
     return card ~= nil
 end
