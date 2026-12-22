@@ -439,15 +439,34 @@ local function refreshPropane(t, player)
     t.verbs = verbs
 end
 
+local FUEL_MS, FUEL_MAX_MS = 1500, 6000
+-- A number for how many things each container in reach holds, and how many containers (one call or two each)
+local function fuelSign(player)
+    local ok, sum = pcall(function()
+        local conts = ISInventoryPaneContextMenu.getContainers(player)
+        local s = conts:size()
+        for i = 1, conts:size() do s = s + conts:get(i - 1):getItems():size() * (i + 7) end
+        return s
+    end)
+    return ok and sum or nil
+end
+
 -- Vanilla's getNearbyFuelInfo walks every item in reach (its own menu runs it once per right-click), so the card keeps
 -- the answer on t and rescans only every 1.5 s, when the player's square changes, or after a card action
--- (t._fuelAt = nil) (beast W34)
+-- (t._fuelAt = nil) (beast W34). A rescan where nothing went in or out of a container waits, 6 s at most: the walk is
+-- some fifteen calls for each thing in reach, a slow frame every 1.5 s beside full crates (Dec 22 2026)
 local function fuelInfo(t, player)
     local now = getTimestampMs()
     local sq = player:getCurrentSquare()
-    if not t._fuelInfo or not t._fuelAt or now - t._fuelAt > 1500 or t._fuelSq ~= sq then
+    if not t._fuelInfo or not t._fuelAt or now - t._fuelAt > FUEL_MS or t._fuelSq ~= sq then
+        local sign = fuelSign(player)
+        if t._fuelInfo and t._fuelAt and t._fuelSq == sq and sign and sign == t._fuelSign and t._fuelRead
+                and now - t._fuelRead < FUEL_MAX_MS then
+            t._fuelAt = now
+            return t._fuelInfo
+        end
         t._fuelInfo = ISCampingMenu.getNearbyFuelInfo(player)
-        t._fuelAt, t._fuelSq = now, sq
+        t._fuelAt, t._fuelSq, t._fuelSign, t._fuelRead = now, sq, sign, now
     end
     return t._fuelInfo
 end
