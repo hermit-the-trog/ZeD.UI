@@ -1816,9 +1816,12 @@ if Srv.adminHooked == nil then
     -- (looked up at each call, so a reload of this file takes effect; a Lua error costs one second, not the event chain)
     local function safeTick()
         local ok, err = pcall(function() ZeD.Srv.adminTick() end)
-        if not ok then
+        -- (one line a minute: a fault that stands wrote one every second, and the server's share of the log was all this.
+        -- QA's hunt c51-S1, Dec 22 2026)
+        if not ok and (not Srv.adminErrAt or getTimestamp() - Srv.adminErrAt >= 60) then
+            Srv.adminErrAt = getTimestamp()
             print("[ZeD] server: admin clock failed: " .. tostring(err))
-            ZeD.Srv.action("admin", Tk.SYS, "admin clock failed", nil, err)
+            pcall(function() ZeD.Srv.action("admin", Tk.SYS, "admin clock failed", nil, tostring(err)) end)
         end
     end
     if Events.OnTickEvenPaused then Events.OnTickEvenPaused.Add(safeTick) end

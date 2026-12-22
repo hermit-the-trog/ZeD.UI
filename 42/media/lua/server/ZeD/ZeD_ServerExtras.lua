@@ -387,7 +387,11 @@ function F.armWatch()
     -- (looked up at each call, so a reload of this file takes effect)
     Events.OnClientCommand.Add(function(module, command, player, args)
         local ok, err = pcall(function() ZeD.Srv.X.cmdWatch(module, command, player, args) end)
-        if not ok then Srv.action("admin", Tk.SYS, "vehicle command watch failed", nil, tostring(err)) end
+        -- (one line a minute: a client may send these as fast as it likes. QA's hunt c51-S1)
+        if not ok and (not Srv.exWatchErrAt or getTimestamp() - Srv.exWatchErrAt >= 60) then
+            Srv.exWatchErrAt = getTimestamp()
+            Srv.action("admin", Tk.SYS, "vehicle command watch failed", nil, tostring(err))
+        end
     end)
 end
 
