@@ -5956,6 +5956,14 @@ function ZeD_WorldWindow.toggle(playerNum)
                              or (oldSnap[newN] ~= newItems[newN])
                     end
                     if not oldSnap then dirty = true end
+                    -- (and every row when the list is a new one, not on each frame: a sort that kept both ends left
+                    -- the middle rows' stops at their old places. Dec 22 2026, c43-B6)
+                    if win._lastInvRowList ~= newItems then
+                        win._lastInvRowList = newItems
+                        for si = 2, dirty and 0 or newN - 1 do
+                            if oldSnap[si] ~= newItems[si] then dirty = true; break end
+                        end
+                    end
                     -- MC state transition forces rebuild even
                     -- when item count is unchanged. The placeholder branch
                     -- (mcActive + empty mainInv) needs to fire on MC enter
