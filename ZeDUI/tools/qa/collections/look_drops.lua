@@ -43,14 +43,17 @@ local function label(s) say("AT " .. (S and S.name or "between") .. " / " .. s) 
 local function scene(name)
     S = { name = name, n = 0, sum = 0, worst = 0, f17 = 0, f34 = 0, secs = 0, under = 0, low = 9999, list = {}, sn = 0, s0 = now() }
     last = nil
+    if ZEDQA_FW and ZEDQA_FW.uiReset then ZEDQA_FW.uiReset() end
     label("start")
 end
 local function sceneEnd()
     if not S then return end
     if S.n > 0 then
         local fps = flr(S.n * 1000 / math.max(1, S.sum) + 0.5)
-        say(string.format("SCENE %s | %d fps | lowest second %d | seconds of 90 or fewer %d of %d | slowest %d ms | frames of 17 ms and over %d, 34 and over %d | %s",
-            S.name, fps, S.low == 9999 and fps or S.low, S.under, S.secs, S.worst, S.f17, S.f34, table.concat(S.list, " ")))
+        local W = ZEDQA_FW
+        local ui = W and W.uiN and W.uiN > 0 and string.format("interface %.2f ms a redraw, %d at most", W.uiSum / W.uiN, W.uiMax) or "interface ?"
+        say(string.format("SCENE %s | %d fps | lowest second %d | seconds of 90 or fewer %d of %d | slowest %d ms | frames of 17 ms and over %d, 34 and over %d | %s | %s",
+            S.name, fps, S.low == 9999 and fps or S.low, S.under, S.secs, S.worst, S.f17, S.f34, ui, table.concat(S.list, " ")))
         totals[#totals + 1] = string.format("%s | %d fps, lowest %d, %d of %d seconds under, slowest %d ms", S.name, fps, S.low == 9999 and fps or S.low, S.under, S.secs, S.worst)
     end
     S = nil

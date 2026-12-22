@@ -89,7 +89,21 @@ for _, n in ipairs({ "OnTick", "OnPlayerUpdate", "OnTickEvenPaused", "OnPostRend
 end
 local squares, pics, uiN = 0, 0, 0
 if raw.LoadGridsquare then raw.LoadGridsquare(function() squares = squares + 1 end) end
-if raw.OnPostUIDraw then raw.OnPostUIDraw(function() uiN = uiN + 1 end) end
+-- (the interface's own draw, which the rest of the PC disturbs less than the frame: FW.uiReset() starts a count,
+-- FW.uiN redraws, FW.uiSum ms, FW.uiMax the slowest)
+local uiT = nil
+function FW.uiReset() FW.uiN, FW.uiSum, FW.uiMax = 0, 0, 0 end
+FW.uiReset()
+if raw.OnPreUIDraw then raw.OnPreUIDraw(function() uiT = now() end) end
+if raw.OnPostUIDraw then raw.OnPostUIDraw(function()
+    uiN = uiN + 1
+    if uiT then
+        local d = now() - uiT
+        uiT = nil
+        FW.uiN, FW.uiSum = FW.uiN + 1, FW.uiSum + d
+        if d > FW.uiMax then FW.uiMax = d end
+    end
+end) end
 pcall(function()        -- a picture taken from Lua
     local idx = __classmetatables[Core.class].__index
     for _, k in ipairs({ "TakeFullScreenshot", "TakeScreenshot" }) do

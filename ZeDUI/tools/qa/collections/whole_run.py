@@ -22,6 +22,8 @@ so no save, setting or Workshop download is touched. Takes QA's game lock and gi
       --perf   Windows' counters once a second beside the run (perf.csv): every program's processor time, the game's disk use
       --look   one check in place of the collection's scripts: <name>.lua beside this file, tag lok, ends "ZEDQA lok DONE"
       --rt     QA's release test (release_test.txt) in place of the collection's scripts, on this worktree's ZeD-GUI
+      --gamecam  pictures taken by the game itself, as QA's runs take them: at 4K each stops the game about 1.4 seconds. Without
+               it they are taken from outside the game (outcam.py), which goes on at its full speed meanwhile
       --high   the test game at High priority, so the PC's other work (a team's simulations) takes less from its frames
       --wait   QA first: starts once the game has been off and the lock free for four minutes together
       --drop   mods left out of this run
@@ -43,6 +45,8 @@ REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 REF = sys.argv[sys.argv.index("--ref") + 1] if "--ref" in sys.argv else "HEAD"   # which commit's mod is staged
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "top1000"))
 import sweep  # noqa: E402
+sys.path.insert(0, HERE)
+import outcam  # noqa: E402
 sweep.GAME = 23
 HOME = os.path.expanduser("~")
 Z = os.path.join(HOME, "Zomboid")
@@ -138,6 +142,11 @@ def stage(n, ids, game, prof=False, mem=None):
     wf = os.path.join(mods, "WholeQuiet", "42", "media", "lua", "shared", "AAWholeWatch.lua")
     if os.path.isfile(wf):
         os.remove(wf)
+    cf = os.path.join(mods, "WholeQuiet", "42", "media", "lua", "shared", "AAWholeCamera.lua")
+    if os.path.isfile(cf):
+        os.remove(cf)
+    if "--gamecam" not in sys.argv:     # (before the drop catcher, which counts the pictures asked for)
+        put(cf, outcam.CAMERA_LUA)
     if WATCH:                           # (first in the list, so every event handler of every mod goes through it)
         put(wf, ("ZEDQA_FW_NAMED = true\n" if WATCH == "named" else "") + read(os.path.join(HERE, "frame_watch.lua")))
     save = os.path.join(STAGE, "Saves", "Sandbox", "ZeD-QA")
@@ -297,11 +306,17 @@ def main():
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if "--high" in a:
             threading.Thread(target=high, daemon=True).start()
+        cam = None
+        if "--gamecam" not in a:
+            cam = outcam.Camera(os.path.join(STAGE, "console.txt"), os.path.join(STAGE, "Screenshots"), lambda s: print(s, flush=True))
+            cam.start()
         with open(os.path.join(out, "run.log"), "w", encoding="utf-8") as f:
             subprocess.run(["pwsh", "-NoProfile", "-File", os.path.join(STAGE, "qa", "zedqa_run.ps1"), "-Manifest", os.path.join(STAGE, "qa", "whole.txt"),
                             "-Mode", "fullscreen4k", "-Report", os.path.join(out, "report.md")], env=env, stdout=f, stderr=subprocess.STDOUT)
         if perf:
             perf.terminate()
+        if cam:
+            cam.stop()
         if os.path.isfile(os.path.join(STAGE, "console.txt")):
             shutil.copy2(os.path.join(STAGE, "console.txt"), out)
         if JFR:
