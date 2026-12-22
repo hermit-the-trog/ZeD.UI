@@ -313,7 +313,7 @@ function ZeD_MMMods:orderUndo()
     end
     self:orderChanged()
     self:orderSelectAt(s.sel or 1, false)
-    if s.sepSel and self.sepSelect then self:sepSelect(s.sepSel) end
+    if s.sepSel and self.sepSelect then self:sepSelect(s.sepSel) elseif self.sepPickShown then self:sepPickShown() end
     MM.clickSound()
     self:say(ZeD.tr("UI_ZeD_Order_SayUndone"))
 end

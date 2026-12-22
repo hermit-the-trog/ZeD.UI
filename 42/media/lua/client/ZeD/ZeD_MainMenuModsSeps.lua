@@ -659,6 +659,20 @@ function ZeD_MMMods:sepOpenClose(uid, want)
     MM.clickSound()
 end
 
+-- the picked mod sits under a collapsed separator, where no row shows it: the separator is picked instead
+-- (Dec 22 2026, c33-B5: the page opened, or a step undone)
+function ZeD_MMMods:sepPickShown()
+    if not self:sepsOn() or self.oSepSel or self.oHeldSel or (self.find:getInternalText() or "") ~= "" then return end
+    local x = self.order[self.oSel or 1]
+    local sp = x and (self.oZone[x] or 2) == 2 and self:sepGet(self.oSec[x] or 0)
+    if sp and not sp.open then self:sepSelect(sp.uid) end
+end
+local _enterOrder = ZeD_MMMods.enterOrder
+function ZeD_MMMods:enterOrder(page)
+    _enterOrder(self, page)
+    if self.page == "order" then self:sepPickShown() end
+end
+
 -- a separator and its mods up (-1) or down (1) past the next separator
 function ZeD_MMMods:sepShift(uid, delta)
     local lo = self.oLo
