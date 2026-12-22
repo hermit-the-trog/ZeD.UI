@@ -1388,6 +1388,15 @@ function ZeD.SkillsTab.render(panel, win, x, y, w, h)
         end
         win._lastPinnedSkillsFoc = _focKey
     end
+    -- (a group the controller opens or folds changes the height the scroll is a share of, and the heading just pressed
+    -- slid out of view: its row is brought in again on the next frame, which has its new place, as in the Equip tab.
+    -- Dec 22 2026)
+    if totalContentH ~= win._skillsPinH then
+        local Focus = win._skillsPinH and _focKey and ZeD.Input and ZeD.Input.Focus
+        local z = Focus and Focus.liveZone and Focus.liveZone(win)
+        if z and z.zone == "charTabContent" then win._lastPinnedSkillsFoc = nil end
+        win._skillsPinH = totalContentH
+    end
 
     panel:setStencilRect(x, scrollY, contentW, scrollH)
 
