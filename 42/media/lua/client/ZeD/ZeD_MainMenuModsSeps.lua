@@ -889,7 +889,8 @@ function ZeD_MMMods:move(delta)
     self.oSec[x] = nuid
     local off = self:sepLanded(x, nuid)
     self:orderChanged()
-    if off then self:heldSelect(x) else self:orderSelectAt(i, false) end
+    -- (by its name, not its place: a mod a save keeps on had the list laid out again, and a rule can move it. Dec 22 2026)
+    if off then self:heldSelect(x) else self:orderSelect(x, false) end
     MM.hoverSound()
 end
 
