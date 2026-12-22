@@ -1,0 +1,7 @@
+1.1.6: Right-click menus and the Maps tab open faster.
+
+- Right-click menus: a menu with a very long list inside, such as a blow torch's or a welding mask's with many mods on, opens in about a quarter of a second. It took about two seconds.
+- Right-click menus: smaller menus open faster too, with or without other mods.
+- Maps tab: the first time it opens in a session takes about half as long.
+- Fishing tab: one kind of bait reads 1 kind.
+- Right-click menus, debug mode: rows under the game's Debug row that had no picture take its bug.
