@@ -556,7 +556,7 @@ section("TAB: the Craft tab's batch of chosen ingredients, and a bench left")
 -- ---------------------------------------------------------------------------
 do
     freshZeD()
-    local COUNTS, CONTN, ROWN, rowMs = 0, 0, 0, 0
+    local COUNTS, CONTN, ROWN, rowMs, COUNTMS = 0, 0, 0, 0, 1
     local BENCH, MOST, HAVE, INREACH, seenN = nil, 20, 5, 2, nil
     ZeD.Stations = { gen = 1, validate = noop, current = function() return BENCH end, recipeStation = noop, recipeSet = function() return { R3 = true } end }
     ZeD.CraftingCore = setmetatable({
@@ -582,7 +582,7 @@ do
     local realRow = CC.refreshRow
     CC.refreshRow = function(...) ROWN = ROWN + 1; CLOCK = CLOCK + rowMs; return realRow(...) end
     CC.pickedCraftAction = function(_, _, _, _, _, used)
-        COUNTS = COUNTS + 1; CLOCK = CLOCK + 1
+        COUNTS = COUNTS + 1; CLOCK = CLOCK + COUNTMS
         used.n = (used.n or 0) + 1
         return used.n <= HAVE and {} or nil
     end
@@ -638,6 +638,15 @@ do
     COUNTS = 0
     st.picks.R3[1] = "Base.T2"; draw1()
     check("another pick: counted at once", COUNTS == 10 and row().maxBatchQty == 9, COUNTS)
+    -- a slow computer: the containers are gathered again before the count is through
+    COUNTMS, HAVE = 5, 15
+    local g = 0
+    repeat CONTN, g = CONTN + 1, g + 1; for _ = 1, 5 do draw1() end until row().maxBatchQty == 15 or g > 20
+    check("a count longer than a gathering goes on in the next one", row().maxBatchQty == 15 and g == 4, g .. " gatherings, " .. tostring(row().maxBatchQty))
+    HAVE, g = 12, 0
+    repeat CONTN, g, INREACH = CONTN + 1, g + 1, 3 - INREACH; for _ = 1, 3 do draw1() end until row().maxBatchQty == 12 or g > 20
+    check("  ... and one that a change keeps cutting short is made whole", row().maxBatchQty == 12 and g == 4, g .. " gatherings, " .. tostring(row().maxBatchQty))
+    COUNTMS = 1
     -- a bench bound and left
     st.selected = nil
     local hand = win._craftCache

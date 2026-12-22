@@ -447,11 +447,18 @@ local function gatherDetail(rd, playerObj, win)
             local reach = pickReach(state, entry, picks, rd, playerObj, win)
             chk.pickSig, chk.pickReach, chk.pickRun = sig, reach, nil
             if not (was and was.pickSig == sig) then was = nil end
-            if was and was.pickAt and was.pickReach == reach and was.bench == chk.bench and was.most == chk.most
-               and was.surface == chk.surface and t - was.pickAt < PICK_FULL_MS then
+            local same = was and was.pickReach == reach and was.bench == chk.bench and was.most == chk.most
+                and was.surface == chk.surface
+            -- (a count the last check left unfinished goes on where it was: begun again with each gathering, a big
+            -- batch on a slow computer was never counted to its end. Cut short by a change three times running, it
+            -- is made whole. Dec 22 2026)
+            local cut = was and was.pickRun and not same and (was.pickCut or 0) + 1 or 0
+            if same and was.pickAt and t - was.pickAt < PICK_FULL_MS then
                 chk.pickMost, chk.pickAt = was.pickMost, was.pickAt
-            elseif was and was.pickMost then
-                chk.pickMost, chk.pickAt, chk.pickRun = was.pickMost, nil, {}
+            elseif same and was.pickRun then
+                chk.pickMost, chk.pickAt, chk.pickRun, chk.pickCut = was.pickMost, nil, was.pickRun, was.pickCut
+            elseif was and was.pickMost and cut < 3 then
+                chk.pickMost, chk.pickAt, chk.pickRun, chk.pickCut = was.pickMost, nil, {}, cut
             else
                 chk.pickMost = CC.pickedCraftCount(playerObj, state, entry, bench, containers, chk.surface, chk.most or 1)
                 chk.pickAt = t
