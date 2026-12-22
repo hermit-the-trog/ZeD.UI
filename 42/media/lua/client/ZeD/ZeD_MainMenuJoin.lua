@@ -188,6 +188,24 @@ function ZeD_MMJoin:selectedRow(rows)
     return nil
 end
 
+--- The controller's hand goes with the picked server. (Dec 22 2026: the game sorts the public list again every 2 s as the
+--- pings come in, and the hand stayed on its place in the list: A then joined the server that had moved there.)
+function ZeD_MMJoin:keepHand(rows)
+    local n = string.match(self.focusId or "", "^row:(%d+)$")
+    n = n and tonumber(n)
+    if not n or (rows[n] and rows[n].key == self.sel) then return end
+    local y, vh = 0, self._list and self._list.h or 0
+    for i, r in ipairs(rows) do
+        local rh = ZeD.T.px(r.h)
+        if r.key == self.sel then
+            self.focusId = "row:" .. i
+            if y < self.scroll then self.scroll = y elseif y + rh > self.scroll + vh then self.scroll = y + rh - vh end
+            return
+        end
+        y = y + rh
+    end
+end
+
 -- choosing a row: vanilla's own selection (its Steam details request), the add rows open their forms; a
 -- second click on the chosen row within 450 ms connects
 function ZeD_MMJoin:pick(r)
@@ -526,11 +544,15 @@ function ZeD_MMJoin:pickSaved(kind, server, user, plain)
     self.sel = plain
     local ok, id = pcall(function() return server:getID() end)
     if not ok or id == nil then return end
+    local newest = 0
     for _, r in ipairs(self:savedRows()) do
-        if r.kind == kind and r.server and r.server:getID() == id and (kind ~= "account" or s(r.account:getUserName()) == user) then
+        local rid = r.server and r.server:getID() or 0
+        if r.kind == kind and r.server and rid == id and (kind ~= "account" or s(r.account:getUserName()) == user) then
             self.sel = r.key
             return
         end
+        -- (a server just added has no number of its own here: it is the last one made on its address)
+        if id == 0 and kind == "server" and r.kind == kind and rid > newest and "s:" .. keyOf(r.server) == plain then newest, self.sel = rid, r.key end
     end
 end
 
@@ -769,6 +791,7 @@ function ZeD_MMJoin:drawList(x, y, w, h)
         self.sel = rows[1].key
         if rows[1].server and m then pcall(function() m:onSelectInternetServer(rows[1].server) end) end
     end
+    if self.tab == "public" and MM.gamepad() then self:keepHand(rows) end
     -- the rows, scrolled as one
     local vy, vh = cy, y + h - T.px(1) - cy
     local total = 0
