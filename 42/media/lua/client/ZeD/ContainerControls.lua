@@ -1591,6 +1591,9 @@ end
 function CT.drawWornLine(content, xOff, y, w, h, top, bottom)
     local cc = content._cc
     if not (cc and cc.hits) then return end
+    -- (its last entry first: the band's list is kept for a while, DrawTape, so the line added one entry more on every
+    -- frame, and after a scroll a click where it had been opened the Equipment tab. Dec 22 2026)
+    for i = #cc.hits, 1, -1 do if cc.hits[i].key == "wornline" then table.remove(cc.hits, i) end end
     if y + h <= top or y >= bottom then return end
     local T, A = ZeD.T, ZeD.Atoms
     local label = ZeD.tr("UI_ZeD_Inv_WornLine")
@@ -1661,7 +1664,8 @@ function CT.addZones(content)
     local cc = content._cc
     if not (cc and cc.hits) then return end
     for i, h in ipairs(cc.hits) do
-        if h.vw > 0 then content:addHitZone("cc:" .. i, h.vx, h.y, h.vw, h.h) end
+        -- (the Worn and held line's is drawWornLine's own, where it is drawn this frame)
+        if h.vw > 0 and h.key ~= "wornline" then content:addHitZone("cc:" .. i, h.vx, h.y, h.vw, h.h) end
     end
     for _, a in ipairs(cc.arrows or {}) do content:addHitZone("cc:" .. a.idx, a.x, a.y, a.w, a.h) end
 end
