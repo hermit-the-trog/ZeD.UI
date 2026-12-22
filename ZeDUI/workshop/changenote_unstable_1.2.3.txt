@@ -1,0 +1,9 @@
+1.2.3: Lists, tabs and the belt draw faster.
+
+- Lists, tabs and the belt: while nothing in them changes, each plays back its last draw in place of drawing again. With both windows open the interface takes about a third less time each frame, with or without other mods.
+- Fixed: the list and window speedups of 1.2 were switched off by mistake in 1.2.0 to 1.2.2. Nothing looked wrong, the interface was only slower than it should have been.
+- Mods that put marks on item rows no longer slow the lists.
+- Item card: it no longer asks the game for tooltip rows it does not use.
+- Lifestyle: Hobbies, the DJ booth: a right click on a drum pad, or X on a controller, records a loop. It did nothing.
+
+Everything in 1.2 is below in the earlier change notes: the ten biggest Build 42 collections run whole in the game, every mod on at once.
