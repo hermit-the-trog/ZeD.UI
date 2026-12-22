@@ -195,11 +195,21 @@ function M.restyle(mp)
     mp._zedSurveyKey = base .. (cb and ":cb" or "")
 end
 
+-- Whether this world holds Knox County, the only ground the survey data is of: its towns, lakes, grid and edge are not
+-- drawn on a stand-alone map mod's world (QA's hunt c11-B3, Dec 22 2026). Asked once a map; no answer reads as yes.
+local function knox(mp)
+    if mp._zedKnox == nil then
+        local ok, map = pcall(function() return getWorld():getMap() end)
+        mp._zedKnox = not ok or map == nil or string.find(tostring(map), "Muldraugh, KY", 1, true) ~= nil
+    end
+    return mp._zedKnox
+end
+
 -- The lakes (the game tags all its water "river"): each a mask picture over the squares it covers, an engine layer
 -- just above the water's, so the labels and notes draw over it as over the rest of the map.
 function M.lakes(mp, pal)
     local data = ZeD.MapsSurveyData
-    if not (data and data.lakes) then return end
+    if not (data and data.lakes and knox(mp)) then return end
     local styleAPI = mp.mapAPI:getStyleAPI()
     local lr, lg, lb = rgb(pal.lake)
     local waterAt = styleAPI:indexOfLayer("water")
@@ -625,6 +635,7 @@ function M.drawMap(mp, win)
     local ink = { ir, ig, ib, pr, pg, pb }
     local paper = { pr, pg, pb }
     local ppsq = pxPerSquare(mp)
+    if not knox(mp) then drawScale(mp, ink, paper, ppsq); return end
     viewMoved(mp)   -- (once a frame: the marks' kept spots hold while the view is still, punch 292)
     drawZone(mp, data, pal)
     drawGrid(mp, data, ink, ppsq)
