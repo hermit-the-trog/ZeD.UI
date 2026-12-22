@@ -694,9 +694,11 @@ local function moodles(root, quiet)
     W.load(C .. "ZeD_MoodleFrameworks.lua")
     return W.Z.MoodleFrameworks.lookOn(0), h, W
 end
+if read(ROOT .. C .. "ZeD_MoodleFrameworks.lua") then   -- (1.2's file)
 both("MOODLES: Moodles in Lua's look comes on", function(root) return (moodles(root)) end)
 same("MOODLES: not when another mod quieted its handle", function(root) return moodles(root, true) == false end)
 same("MOODLES: nor when its column is off", function(root) local _, h, W = moodles(root); h.active = false; return W.Z.MoodleFrameworks.lookOn(0) == false end)
+end
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- A MOD'S KEYS ON THE SEAT PICKER (c39-B1)
@@ -720,6 +722,8 @@ local function seats(root)
     W.s = setmetatable({ vehicle = J({ getScript = J({ getPassengerCount = 2 }), getMaxPassengers = 2 }), playerNum = 0, joypadSeat = 1, close = noop }, { __index = W.env.ZeD_SeatChooser })
     return W
 end
+local HAS_SEATS = read(ROOT .. C .. "ZeD_SeatChooser.lua"):find("function S.modPress(", 1, true) ~= nil   -- (1.2's: the stable line's picker takes no mod's keys)
+if HAS_SEATS then
 both("SEATS: the mod's Y works", function(root)
     local W = seats(root)
     W.s:onJoypadDown("Y", {}); W.frame(); W.s:onJoypadDown("Y", {})
@@ -733,6 +737,7 @@ both("SEATS: a button of the mod's that fails leaves its keys", function(root)
     return W.wound == 1, W.wound
 end)
 same("SEATS: a key of the mod's works", function(root) local W = seats(root); W.s:onKeyRelease(42); return W.wound == 1 end)
+end
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- A MOD'S COLUMN BUTTON (c39-S2)
@@ -756,8 +761,10 @@ local function icons(root, beltFirst)
     for _, b in ipairs({ panel.invBtn, panel.mapBtn, mods }) do if b.vis then n = n + 1 end end
     return gone and n == 3, n
 end
+if read(ROOT .. C .. "ZeD_SideButtons.lua") then   -- (1.2's file)
 both("COLUMN: a mod's button comes back too when the belt drew first", function(root) return icons(root, true) end)
 same("COLUMN: and when the column drew first", function(root) return icons(root, false) end)
+end
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- A TRADE (c41-B1, c41-B6)

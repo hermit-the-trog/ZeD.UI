@@ -37,6 +37,7 @@ EN.UI_Cancel = "Cancel"
 local C, SH = "42/media/lua/client/ZeD/", "42/media/lua/shared/ZeD/"
 local KIT = { SH .. "Scale.lua", SH .. "Tokens.lua", SH .. "Tr.lua", SH .. "GameCompat.lua", C .. "ZeD_Refresh.lua", C .. "ZeD_Surface.lua",
               C .. "Atoms.lua", C .. "AtomExtensions.lua", C .. "Molecules.lua", C .. "SafeMode.lua", C .. "DrawTape.lua", C .. "Organisms.lua" }
+if not io.open(ROOT .. C .. "DrawTape.lua", "rb") then table.remove(KIT, #KIT - 1) end   -- (1.2's file: the stable line has no tapes)
 
 -- One game, with ZeD's files from `root` in it. W.n counts what the files ask of the game: W.n.measure (the text
 -- manager), W.n.tr (ZeD.tr), W.n.player and so on; W.drawn is what was drawn, as lines of words.
@@ -921,7 +922,7 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 -- MOODLE FRAMEWORK'S NAMES, and the small ones (c39-S6, c39-S5, c23-S2)
 -- ---------------------------------------------------------------------------------------------------------------
-do
+if io.open(ROOT .. C .. "ZeD_MoodleFrameworks.lua", "rb") then   -- (1.2's file)
     local W = world(ROOT)
     local sorts = 0
     W.base.table = setmetatable({ sort = function(...) sorts = sorts + 1; return table.sort(...) end }, { __index = table })

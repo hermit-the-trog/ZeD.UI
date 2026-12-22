@@ -44,7 +44,9 @@ local function src(name) return assert(readFile(ROOT .. DIR .. name), name) end
 local haveOld = readFile(OLDROOT .. DIR .. "ItemMeter.lua") ~= nil
 if not haveOld then print("NOTE no old tree at " .. OLDROOT .. ": the faults are not shown on the old code") end
 -- run(which, source) for the old file (when there is one and it differs) and the new one
+local ONLY12 = { ["ItemTipRows.lua"] = true, ["ItemMore.lua"] = true, ["ZeD_HealthPartLines.lua"] = true }   -- (1.2's files: the stable line has none of them)
 local function each(name, run)
+    if ONLY12[name] and not readFile(ROOT .. DIR .. name) then return end
     local new = src(name)
     local old = haveOld and readFile(OLDROOT .. DIR .. name) or nil
     if old and old ~= new then run("old", old) end
@@ -316,8 +318,10 @@ each("ItemFactsPanel.lua", function(which, s)
     local water = obj({ getCapacity = 1, getAmount = 1, isEmpty = true })
     local pot = obj({ _cls = function() return { HandWeapon = true } end, getFluidContainer = function() return water end,
         getConditionLowerChance = 10, getConditionMax = 10, getMaintenanceMod = function(_, _, chr) return chr == "p1" and 7 or 2 end })
+    if string.find(s, "UI_ZeD_Card_WearHit", 1, true) then   -- (1.2's row: the stable line's facts have no wear chance)
     fault(which, "FACTS player 2's pot wears by his own Maintenance", row(M.factsFor(pot, 1), "UI_ZeD_Card_WearHit") == "UI_ZeD_Card_OneIn:17")
     check("FACTS " .. which .. ": player 1's by his", row(M.factsFor(pot, 0), "UI_ZeD_Card_WearHit") == "UI_ZeD_Card_OneIn:12")
+    end
     table.insert(M._registry, 1, { key = "boom", factory = function() error("boom") end })
     local ok, r = pcall(M.factsFor, pot, 0)
     fault(which, "FACTS an add-on's factory that throws is passed over", ok and r ~= nil and r._key == "liquid", r)
@@ -352,8 +356,8 @@ each("ItemTipRows.lua", function(which, s)
     local ok = pcall(class.DrawText, {})
     fault(which, "TIPS ours put back by a mod still draws the game's text", ok and calls == 1, calls)
 end)
-check("TIPS a reading asked for inside a reading does nothing",
-    fn(src("ItemTipRows.lua"), "function R._read(item, player)"):find("if A then return true, nil, nil end", 1, true) ~= nil)
+if readFile(ROOT .. DIR .. "ItemTipRows.lua") then check("TIPS a reading asked for inside a reading does nothing",
+    fn(src("ItemTipRows.lua"), "function R._read(item, player)"):find("if A then return true, nil, nil end", 1, true) ~= nil) end
 
 -- ---------------------------------------------------------------------------
 -- EQUIP

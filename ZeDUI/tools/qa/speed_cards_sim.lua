@@ -85,7 +85,7 @@ end)()
 -- ---------------------------------------------------------------------------
 -- TIPS
 -- ---------------------------------------------------------------------------
-do
+if readFile(ROOT .. DIR .. "ItemTipRows.lua") then   -- (1.2's file)
     local function build(s)
         local env = { getTimestampMs = clock, ZeD = {}, instanceof = function() return false end }
         local R = { took = 0, routes = function() return true end, _rowsOf = function(rec) return { rec } end, reads = 0 }
@@ -468,6 +468,7 @@ do
     check("METER things not asked for any more are let go", I2._held() == 1, I2._held())
 
     -- the tags
+    if readFile(ROOT .. DIR .. "ItemMore.lua") then   -- (1.2's file)
     local gets = 0
     local env3 = { getTimestampMs = clock, ZeD = { T = { px = function(q) return q end, warning = "w" }, tr = function(q) return q end },
                    getText = function(q) return q end, instanceof = isClothing }
@@ -503,6 +504,7 @@ do
     end
     check("METER a new hole shows within a quarter second", worst <= 255, worst)
     check("METER the tag's words", M.rowTag(g[1]).text == "Tooltip_clothing_holes 3", M.rowTag(g[1]).text)
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -954,7 +956,8 @@ do
     renv.ZeD.HealthTab = { gatherData = read("body"), gatherFill = read("fill"), footerMode = function() end, closeMenu = function() end }
     renv.canExercise = read("ex")
     load("reads", fn(s, "local function exerciseState(win)") .. "\nfunction FRAME(win)\n"
-        .. between(s, "    win._healthReadRun = ", "    -- at rest, last frame's draw played back") .. "\n    return exerciseState(win)\nend\n", renv)()
+        .. between(s, "    win._healthReadRun = ", s:find("    -- at rest, last frame's draw played back", 1, true) and "    -- at rest, last frame's draw played back"
+            or "    ZeD.TabFill.begin(win, \"health\")") .. "\n    return exerciseState(win)\nend\n", renv)()
     local tab = { _playerObj = {} }
     renv.FRAME(tab)
     check("HEALTH the tab's first frame has all three", #at.body == 1 and #at.fill == 1 and #at.ex == 1)
