@@ -30,20 +30,32 @@ end
 local function isA(o, cls) local ok, v = pcall(instanceof, o, cls); return ok and v end
 local function clamp(v) return math.max(0, math.min(1, v or 0)) end
 
--- The answers, kept per item for KEEP_MS (the whole table starts over)
+-- The answers, kept per item for KEEP_MS, each on a clock of its own (Dec 22 2026: the whole table started over, so every
+-- row on screen was read again in one frame, four times a second; ItemMeter.lua's way, its comment says how)
 M.KEEP_MS = 250
-local _kept, _keptAt = {}, 0
+M.SWEEP_MS = 4000
+local _kept, _old, _sweptAt, _share = {}, {}, 0, 0.5
 local NONE = {}
 local function kept(item)
     local now = ZeD._nowMs or (getTimestampMs and getTimestampMs()) or 0
-    if now - _keptAt >= M.KEEP_MS or now < _keptAt then _kept, _keptAt = {}, now end
-    local r = _kept[item]
-    if r == nil then
-        local ok, v = pcall(M.read, item)
-        r = (ok and v) or NONE
-        _kept[item] = r
+    if now - _sweptAt >= M.SWEEP_MS or now < _sweptAt then _old, _kept, _sweptAt = _kept, {}, now end
+    local e = _kept[item]
+    if not e then
+        e = _old[item]
+        if e then _kept[item] = e end
     end
-    return r
+    if e and now < e.due and e.due - now <= M.KEEP_MS then return e.r end
+    local wait = M.KEEP_MS
+    if not e then
+        e = {}
+        _kept[item] = e
+        _share = _share + 0.6180339887
+        if _share >= 1 then _share = _share - 1 end
+        wait = wait * (0.2 + 0.8 * _share)
+    end
+    local ok, v = pcall(M.read, item)
+    e.r, e.due = (ok and v) or NONE, now + wait
+    return e.r
 end
 
 local _sharp, _head, _gen
