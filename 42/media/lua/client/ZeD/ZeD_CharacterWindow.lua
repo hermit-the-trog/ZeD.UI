@@ -1523,7 +1523,7 @@ local _buildInvRowFocusables
 -- (see the element callbacks below).
 --
 -- First, the pad's drag-reorder, mirroring the mouse drag-and-drop
--- completion path: mutate _containerOrder, clear the sort-by-weight flag,
+-- completion path: mutate _containerOrder, end the sort by weight or type,
 -- then rebuild the charContainerStrip stops so the moved container's
 -- y-bounds update on the next render. Matching by containerIdx keeps the
 -- focus locked on the dragged container.
@@ -1545,7 +1545,6 @@ local function _gpReorderCharContainer(win, containerIdx, dir)
     if not target then return end
     local val = table.remove(order, srcIdx)
     table.insert(order, target, val)
-    win._containerSortByWT  = false
     win._containerSortMode  = "dist"  -- forced sort mode would override the manual order
     -- Rebuild charContainerStrip focusables so the dragged container's y
     -- coord reflects its new slot. Identity-preserve by containerIdx.
@@ -6900,7 +6899,9 @@ function ZeD_CharacterWindow.toggle(playerNum)
                         local val = table.remove(order, srcOrderIdx)
                         if dstOrderIdx > srcOrderIdx then dstOrderIdx = dstOrderIdx - 1 end
                         table.insert(order, dstOrderIdx, val)
-                        win._containerSortByWT = false
+                        -- (as the pad's move: a sort by weight or type put the bag back within half a second.
+                        -- Dec 22 2026, c24-B3)
+                        win._containerSortMode = "dist"
                         ZeD.PageButtons.keepOrder("char", win, srcCI)
                     end
                 end
