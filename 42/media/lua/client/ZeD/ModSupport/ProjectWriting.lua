@@ -40,17 +40,17 @@ ZeD.ModSupport.ProjectWriting = S
 local READ_MS = 1000
 local FAILS = 3
 local fails, said = 0, false
-local kept = setmetatable({}, { __mode = "k" })   -- [map panel] = { at, item, stand }
 
--- the stand-in the mod reads its strokes for: a paper map's item, or none (the world map)
+-- The stand-in the mod reads its strokes for: a paper map's item, or none (the world map). Kept on the panel itself
+-- as { at, item, stand, list } (Dec 22 2026: a table of the panels held every map ever opened, for good).
 local function standFor(mp, player)
     local item = mp._paperItem
-    local k = kept[mp]
+    local k = mp._zedPW
     local now = getTimestampMs()
     if not k or k.item ~= item or now - k.at >= READ_MS or now < k.at then
         k = { at = now, item = item, stand = { mapObj = item, playerNum = player and player:getPlayerNum() or 0 } }
         k.list = NW_MapDoc.strokes(k.stand, player)
-        kept[mp] = k
+        mp._zedPW = k
     end
     return k
 end
