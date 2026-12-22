@@ -3605,13 +3605,21 @@ end
 --- amount box read getPossibleCraftCount with the player's own picks); the band offered the
 --- automatic count, 5, then queued 3 with no word said (QA cb sweep, Nov 25 2026, C7).
 --- nil when nothing is chosen for the recipe.
-function CC.pickedCraftCount(playerObj, state, entry, bench, containers, surface, cap)
+--- run, stop (optional): each craft counted is a crafting logic made over everything in reach, so a batch of
+--- fifty is counted a part a frame. run: a table that carries the count to the next call; stop: the
+--- getTimestampMs() to leave off at. Returns nil, true while there is more to count. (Dec 22 2026)
+function CC.pickedCraftCount(playerObj, state, entry, bench, containers, surface, cap, run, stop)
     local picks = state and state.picks and entry and state.picks[entry.name]
     if not (picks and hasAny(picks)) then return nil end
-    local used, n = {}, 0
-    for i = 1, math.max(1, cap or 1) do
+    local used, n = run and run.used or {}, run and run.n or 0
+    local most = math.max(1, cap or 1)
+    for i = n + 1, most do
         if not CC.pickedCraftAction(playerObj, state, entry, bench, containers, used, surface) then break end
         n = i
+        if run and i < most and getTimestampMs() >= stop then
+            run.used, run.n = used, n
+            return nil, true
+        end
     end
     return n
 end

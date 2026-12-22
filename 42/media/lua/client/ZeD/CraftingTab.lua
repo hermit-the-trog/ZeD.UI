@@ -363,6 +363,21 @@ local function craftSurface(playerObj, entry, bench)
     return CC.craftSurface(playerObj, entry, bench)
 end
 
+-- What the count of a batch of chosen ingredients rests on besides the picks: each slot's count as the card shows
+-- it, how many of its chosen type are in reach, how many of its chosen items. (Asked when the check is made anew.)
+local PICK_FULL_MS, PICK_FRAME_MS = 6000, 3
+local function pickReach(state, entry, picks, rd, playerObj, win)
+    local cache = win._craftTypeCache or {}
+    local parts = {}
+    for i = 1, #(entry.inputDefs or {}) do
+        local ing, ft = rd.ingredients and rd.ingredients[i], picks[i]
+        parts[#parts + 1] = tostring(ing and ing.have)
+        parts[#parts + 1] = tostring(ft and cache[ft])
+        parts[#parts + 1] = tostring(ft and CC.pickedInReach(state, playerObj, CC.itemPicksFor(state, entry.name, i)))
+    end
+    return table.concat(parts, "|")
+end
+
 local function gatherDetail(rd, playerObj, win)
     local containers = CC.gatherDetail(rd, playerObj, win, "craft")
 
@@ -375,7 +390,10 @@ local function gatherDetail(rd, playerObj, win)
     local chk = win._craftStartChk
     if not (chk and chk.name == entry.name and chk.cont == containers and chk.bench == benchKey
             and chk.status == rd.status and chk.learned == rd.learned) then
-        chk = { name = entry.name, cont = containers, bench = benchKey, status = rd.status, learned = rd.learned, ok = nil, most = 1 }
+        local was = chk and chk.name == entry.name and chk or nil
+        if was then was.was = nil end
+        chk = { name = entry.name, cont = containers, bench = benchKey, status = rd.status, learned = rd.learned, ok = nil, most = 1,
+                was = was }
         win._craftStartChk = chk
         local surface = craftSurface(playerObj, entry, bench)
         local logic = nil
@@ -409,9 +427,31 @@ local function gatherDetail(rd, playerObj, win)
         -- (the chosen items count in the key too: the director's call 1, Nov 25 2026)
         local sig = CC.pickSig(state, entry.name, #(entry.inputDefs or {}))
         if chk.pickSig ~= sig then
-            chk.pickSig = sig
-            chk.pickMost = CC.pickedCraftCount(playerObj, state, entry, bench, containers, chk.surface, chk.most or 1)
+            -- (the containers are gathered anew every 1.2 s, and the count made a crafting logic for each craft of the
+            -- batch, fifty of them in one frame. While the picks and what is in reach of them read the same, the last
+            -- check's count stands, PICK_FULL_MS at most. When something did change the last count shows for the few
+            -- frames the new one takes; a new pick is counted at once. QA's hunt c05-S3, Dec 22 2026)
+            local was, t = chk.was, getTimestampMs()
+            local reach = pickReach(state, entry, picks, rd, playerObj, win)
+            chk.pickSig, chk.pickReach, chk.pickRun = sig, reach, nil
+            if not (was and was.pickSig == sig) then was = nil end
+            if was and was.pickAt and was.pickReach == reach and was.bench == chk.bench and was.most == chk.most
+               and was.surface == chk.surface and t - was.pickAt < PICK_FULL_MS then
+                chk.pickMost, chk.pickAt = was.pickMost, was.pickAt
+            elseif was and was.pickMost then
+                chk.pickMost, chk.pickAt, chk.pickRun = was.pickMost, nil, {}
+            else
+                chk.pickMost = CC.pickedCraftCount(playerObj, state, entry, bench, containers, chk.surface, chk.most or 1)
+                chk.pickAt = t
+            end
         end
+        if chk.pickRun then
+            local t = getTimestampMs()
+            local n, more = CC.pickedCraftCount(playerObj, state, entry, bench, containers, chk.surface, chk.most or 1,
+                chk.pickRun, t + PICK_FRAME_MS)
+            if not more then chk.pickMost, chk.pickAt, chk.pickRun = n, t, nil end
+        end
+        chk.was = nil
         if chk.pickMost then most = math.min(most or 1, chk.pickMost) end
     end
     rd.canStart = chk.ok
