@@ -4113,7 +4113,18 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
                 local st = ZeD.Stations.validate(playerObj)
                 if st and st.kind == "bench" then bench = st end
             end
-            if entry.needSurface and not bench and not CC.craftSurface(playerObj, entry, bench) then
+            -- (a table in reach is looked for once a second, not every frame the line shows: 25 squares' objects.
+            -- Kept on this window's state, for this recipe. QA's hunt c05-S2, Dec 22 2026)
+            local noTable = false
+            if entry.needSurface and not bench then
+                local t = getTimestampMs()
+                if state._surfFor ~= entry or t - state._surfAt >= 1000 then
+                    state._surfFor, state._surfAt = entry, t
+                    state._surfHas = CC.craftSurface(playerObj, entry, bench) ~= nil
+                end
+                noTable = not state._surfHas
+            end
+            if noTable then
                 lineText = ZeD.tr("UI_ZeD_Craft_NeedsSurface")
                 -- (until the key is in UI.json the plain words stand in)
                 if lineText == "UI_ZeD_Craft_NeedsSurface" then lineText = "Needs a table or counter nearby." end
