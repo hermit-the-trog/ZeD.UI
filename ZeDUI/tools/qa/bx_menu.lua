@@ -202,6 +202,11 @@ end
 function K.readLines(name)
     local t = nil
     pcall(function()
+        local gf = name == "keysB42.ini" and GameFile and GameFile.KEYS_B42
+        if gf then
+            if gf:exists() then t = {}; local L = gf:lines(); for i = 0, L:size() - 1 do t[#t + 1] = L:get(i) end end
+            return
+        end
         local r = getFileReader(name, false)
         if not r then return end
         t = {}
@@ -214,7 +219,8 @@ end
 function K.writeLines(name, lines, eol)
     if not lines then return end
     pcall(function()
-        local w = getFileWriter(name, true, false)
+        local gf = name == "keysB42.ini" and GameFile and GameFile.KEYS_B42
+        local w = gf and gf:writer() or getFileWriter(name, true, false)
         for i, l in ipairs(lines) do
             w:write(l)
             if eol or i < #lines then w:write(eol or "\n") end

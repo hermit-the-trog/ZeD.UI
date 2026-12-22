@@ -23,6 +23,11 @@ end
 local function lines()
     local t = nil
     pcall(function()
+        local gf = GameFile and GameFile.KEYS_B42
+        if gf then
+            if gf:exists() then t = {}; local L = gf:lines(); for i = 0, L:size() - 1 do t[#t + 1] = L:get(i) end end
+            return
+        end
         local r = getFileReader("keysB42.ini", false)
         if not r then return end
         t = {}
