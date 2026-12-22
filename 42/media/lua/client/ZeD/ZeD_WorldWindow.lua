@@ -2954,7 +2954,10 @@ local function applyWorldState(win, ws)
     local wU = math.max(CONTAINER_STRIP_W + 200 + ACTION_TAB_STRIP_W, math.min(ws.w or 464, capU))   -- design units
     local x = T.px(xU)
     local y = T.px(yU)
-    local w = T.px(wU)
+    -- (the width in the three pieces the frame measures it by: rounded as one it came out a pixel off at some scales,
+    -- the frame took that for a resize and saved it, and the window crept a pixel on every open. Dec 22 2026, c43-B1)
+    local function px3(u) return T.px(CONTAINER_STRIP_W) + T.px(u - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W) + T.px(ACTION_TAB_STRIP_W) end
+    local w = px3(wU)
     local h = math.max(win.minimumHeight or T.px(220), math.min(T.px(ws.h or 600), screenH - T.px(20)))
     if y + h > screenT + screenH then y = math.max(screenT, screenT + screenH - h) end
     -- Where not even the smallest inventory fits beside a full card at the kept (left) edge, the saved 444-unit width
@@ -2968,7 +2971,7 @@ local function applyWorldState(win, ws)
             if type(freshU) == "number" and wU - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W > freshU then
                 preFrom, preTo = wU - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W, freshU
                 wU = CONTAINER_STRIP_W + freshU + ACTION_TAB_STRIP_W
-                w = T.px(wU)
+                w = px3(wU)
             end
         end
     end
@@ -2981,7 +2984,7 @@ local function applyWorldState(win, ws)
     if type(fitU) == "number" and wU - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W > fitU then
         win._fitFromInvW, win._fitInvW = wU - CONTAINER_STRIP_W - ACTION_TAB_STRIP_W, fitU
         wU = CONTAINER_STRIP_W + fitU + ACTION_TAB_STRIP_W
-        w = T.px(wU)
+        w = px3(wU)
     end
     -- (narrowed before the clamp above: the saved width is still the one it came from) (QA B9-2)
     if preTo then win._fitFromInvW, win._fitInvW = preFrom, preTo end
