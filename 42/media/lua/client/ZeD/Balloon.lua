@@ -222,11 +222,21 @@ local function sigOf(c)
             else p[#p + 1] = "\3" .. tostring(l) end
         end
     end
-    if c.req then p[#p + 1] = "\4" .. (c.req.sig or tostring(c.req)) end
+    if c.req then
+        p[#p + 1] = "\4" .. (c.req.sig or tostring(c.req))
+        -- (a condition's own state is in the layout too: the same words can be bad now and not bad later)
+        for _, k in ipairs(c.req.conds or {}) do p[#p + 1] = k.st and ("\4" .. tostring(k.st)) or "\4" end
+    end
     if c.pic then p[#p + 1] = "\5pic" end
     if c.pads then p[#p + 1] = "\6" .. tostring(c.pads[1]) .. "+" .. tostring(c.pads[2]) end
     -- (another player's chord pictures may be another pad's: a layout of their own)
     if c.pads and type(c.pn) == "number" and c.pn ~= 0 then p[#p + 1] = "\6p" .. tostring(c.pn) end
+    -- (and whose pictures they are, which the player can change: a layout is kept for the whole session now that a
+    -- balloon no longer throws the measures away, Dec 22 2026)
+    if c.pads then
+        local PG = ZeD.PadGlyphs
+        p[#p + 1] = "\6s" .. tostring(PG and PG.set and PG.set(c.pn))
+    end
     if c.body then p[#p + 1] = "\7" .. tostring(c.body.sig or c.body) end
     return table.concat(p)
 end
