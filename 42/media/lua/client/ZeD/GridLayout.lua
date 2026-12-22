@@ -188,7 +188,7 @@ end
 -- ---------------------------------------------------------------------------
 -- a number from the provider, whole, at least lo and at most hi (nil when it is not a number)
 -- (Dec 22 2026, c08-S1: a slip in an add-on, a billion rows, ran the loops below for ever, and pcall ends no loop)
-local ROWS_MOST, SIDE_MOST = 512, 16
+local ROWS_MOST, SIDE_MOST, COLS_MOST = 512, 16, 256
 local function whole(v, lo, hi)
     v = tonumber(v)
     if not v then return nil end
@@ -509,7 +509,7 @@ local function shape(res, ctx, M, GV, useGroups, collapsed, hh, avail)
     local L = { ctx = ctx, list = {}, stacks = {}, kind = {}, sqx = {}, sqy = {}, sqw = {}, sqh = {},
                 px = {}, py = {}, wmap = {}, hmap = {}, empties = {}, heads = {}, has = {}, geo = {} }
     L.gap = GV.gap
-    L.cols = whole(res.cols, 1) or ctx.cols
+    L.cols = whole(res.cols, 1, COLS_MOST) or ctx.cols
     L.cell = GV.cell
     -- (version 2: the provider's squares may be smaller than ZeD's own)
     local scale = tonumber(res.scale)
@@ -531,6 +531,9 @@ local function shape(res, ctx, M, GV, useGroups, collapsed, hh, avail)
     for _, it in ipairs(ctx.items) do listed[it] = true end
     -- the strips' cells and the grid's, checked
     local aside, grid, over, given, masks = {}, {}, {}, {}, {}   -- (masks: a shaped cell's mask, as its letters)
+    -- (as far down as these things could reach, one under another: past it a y is a slip and the cell takes the first
+    -- free spot. Cut to one row, everything past that row of a very full place lay in one heap)
+    local yMost = math.max(ROWS_MOST, #ctx.items * SIDE_MOST)
     for _, c in ipairs(type(res.aside) == "table" and res.aside or NO_FOLD) do
         local rep = takeCell(L, c, listed, used)
         if rep then aside[#aside + 1] = rep; L.kind[rep] = "aside" end
@@ -544,8 +547,8 @@ local function shape(res, ctx, M, GV, useGroups, collapsed, hh, avail)
             -- (version 2: a mask sets the cell's box and the squares in it)
             local mk = maskOf(c.mask)
             if mk then L.sqw[rep], L.sqh[rep], L.has[rep], masks[rep] = mk.w, mk.h, mk.has, c.mask end
-            local x, y = whole(c.x, 0), whole(c.y, 0, ROWS_MOST)
-            if x and y then given[rep] = { x = x, y = y } end
+            local x, y = whole(c.x, 0), whole(c.y, 0)
+            if x and y and y <= yMost then given[rep] = { x = x, y = y } end
         end
     end
     for _, c in ipairs(type(res.overflow) == "table" and res.overflow or NO_FOLD) do

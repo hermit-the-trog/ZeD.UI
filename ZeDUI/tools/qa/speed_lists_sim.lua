@@ -3,15 +3,20 @@
 --   STOPS    c24-S1, S2: the Character window's main list, Loot columns and item card make no controller stop while the
 --            mouse is in use; the remembered row, the ring's lit zones and, once the controller asks, every stop and the
 --            focus come out as they did when they were made on every frame. With the pad a scroll keeps the rows' stops.
+--            Rolled up, the list has none, with the mouse and at the controller's first press
 --   BEAT     a list standing still is looked over a few things a frame and never built again; a new name, condition,
---            weight, folder, a thing hidden, one swapped in the middle: found within one beat, built once
+--            weight, folder, a thing hidden, one swapped in the middle: found within one beat, built once; two lists back
+--            on the screen are both built anew within two frames; the rolled up side's count follows the Worn setting
 --   SORT     300 like-named things: comparisons in the low thousands, not 45,000; the order as before
 --   SHAPES   c08: a shaped cell's outline is made once for its shape, whatever the layouts; made anew for another
---            square, gap or line; a mask's letters read once; an add-on's huge rows, y, w or h end in a normal grid
+--            square, gap or line; a mask's letters read once; an add-on's huge rows, cols, y, w or h end in a normal
+--            grid; a very full place keeps every row past the limit where the add-on put it
 --   PICKED   c09-S3: 400 picked things gone at once all drop out, 300 a look; the one Nearby list is not searched
 --   READ     c18: two players' lists asked in turn work each row out once a second, not once a frame; a clock set back
---   STRIP    the bag strip asks what a carried thing is once, not three or four times each half second; the same bags
---   CARRIED  "New" marks: 500 things carried are read 40 a tick, the record the same and written once
+--   STRIP    the bag strip asks what a carried thing is once, not three or four times each half second; the same bags;
+--            two players with much and little on them keep one another's answers
+--   CARRIED  "New" marks: 500 things carried are read 40 a tick, the record the same and written once; switched off half
+--            way and on again they are read after all
 --   SHOWN    c03-S6: a side nobody asks about lets go of the containers that are gone
 -- With the files as they were beside these (SPEED_BASE, else ../base) STOPS and SORT run both and compare.
 -- What it can't show: how long any of it takes in the game (suite_perf.lua).
@@ -206,8 +211,15 @@ do
     S.col, S.card = things(40, "c"), { id = "carded" }
     frame()
     buttons = 0
+    -- (the rows kept through a scroll make no buttons either: the zones' tables say that nothing was built at all)
+    local before, asked, ask0 = {}, 0, card.getActionStripElements
+    for i, zz in ipairs(wn._focusRing) do before[i] = zz.elements end
+    card.getActionStripElements = function(s) asked = asked + 1; return ask0(s) end
     for i = 1, 120 do S.scroll = (i % 40) / 40; draw(wn, cn); cn._focusRefresh(cn) end
-    check("STOPS: a wheel over the list for two seconds makes no stop", buttons == 0, buttons)
+    card.getActionStripElements = ask0
+    local stood = true
+    for i, zz in ipairs(wn._focusRing) do if zz.elements ~= before[i] then stood = false end end
+    check("STOPS: a wheel over the list for two seconds makes no stop", buttons == 0 and stood and asked == 0, buttons .. "/" .. tostring(stood) .. "/" .. asked)
     check("STOPS: its zones stay lit", zone(wn, "charMainInv").focusable and zone(wn, "charItemCard").focusable)
     check("STOPS: the row the pad left is remembered", (wn._gpFocusedRowItem or {}).id == "a9", (wn._gpFocusedRowItem or {}).id)
     frame()
@@ -258,6 +270,30 @@ do
     local els = zone(wn, "charMainInv").elements
     for _ = 1, 60 do draw(wn, cn); cn._focusRefresh(cn) end
     check("STOPS: standing still the stops stand", buttons == 0 and zone(wn, "charMainInv").elements == els)
+    -- the inventory side rolled up by the mouse, an item card over the tab: the curtain's own onFrame, then the refresh
+    -- (the window's layout calls them in that order)
+    ZeD.Curtain = { padElement = function() return { id = "curtain:unroll", x = 0, y = 0, w = 1, h = 1 } end }
+    local body = cut(CWS, "        onFrame = function()\n", "\n        end,\n    })\n    -- Halves")
+    check("STOPS: the curtain's onFrame found", body ~= nil)
+    local onFrame = assert(loadstring("local win, containerStrip = ...\nreturn function()\n" .. (body or ""):gsub("^[^\n]*\n", "") .. "\nend"))(wn,
+        { getX = function() return 0 end, getY = function() return 0 end })
+    waits, S.card = true, { id = "over the tab" }
+    local function rolledFrame() onFrame(); draw(wn, cn); cn._focusRefresh(cn) end
+    draw(wn, cn); cn._focusRefresh(cn)
+    wn._rolled = true
+    for _ = 1, 3 do rolledFrame() end
+    local z = zone(wn, "charMainInv")
+    check("STOPS: rolled up with the mouse, the list has no stop and is not lit", #z.elements == 0 and not z.focusable, #z.elements)
+    wn._focusFresh(wn)
+    check("STOPS: nor at the controller's first press", #z.elements == 0 and not z.focusable, #z.elements)
+    local cz = zone(wn, "charItemCard")
+    check("STOPS: the card's stops are there at that press", cz.focusable and #cz.elements == 4 and cz.elements[1].id == "verb1", #cz.elements)
+    waits = false
+    for _ = 1, 3 do rolledFrame() end
+    check("STOPS: rolled up with the pad: none", #z.elements == 0 and not z.focusable, #z.elements)
+    wn._rolled = false
+    draw(wn, cn); cn._focusRefresh(cn)
+    check("STOPS: down again its rows have their stops on the first frame", z.focusable and #z.elements >= 9 and z.elements[5].item.id == "swapped", #z.elements)
 end
 
 -- ---------------------------------------------------------------------------
@@ -328,6 +364,8 @@ do
             { "hidden", function() mid.hid = true end, true },
             { "shown again", function() mid.hid = false end, true },
             { "a thing swapped in the middle", function() inv.t[301] = item(9000, "New", "Junk", 1, 1); inv.t[301].inv = inv end, true },
+            { "another like it", function() inv.t[302] = item(9001, "New", "Junk", 1, 1); inv.t[302].inv = inv end, true },
+            { "the two alike trade places", function() inv.t[301], inv.t[302] = inv.t[302], inv.t[301] end, true },
         }
         for _, ch in ipairs(changes) do
             m = ask()
@@ -350,6 +388,42 @@ do
             if x ~= m then others = others + 1; rows = rows and x.flatItems == m.flatItems; m = x end
         end
         check("BEAT: " .. col .. ": with an add-on's grid its layout is asked for each beat, the rows kept", others >= 3 and others <= 5 and rows, others)
+    end
+    -- two lists that come back on the screen together: one build a frame, and both new within two frames (the second
+    -- used to begin its look over the old list instead)
+    do
+        local a = box(60, function(i) return item(i, "Thing " .. i, "Junk", 1, 1) end)
+        local b = box(600, function(i) return item(i, "Thing " .. i, "Junk", 1, 1) end)
+        local pa, pb, folds, open = {}, {}, {}, {}
+        local ma, mb
+        local function both()
+            NOW = NOW + 16
+            HANDLERS.OnPreUIDraw()
+            ma, mb = itemModel(pa, a, pl, false, "name", true, folds, open), itemModel(pb, b, pl, false, "name", true, folds, open)
+        end
+        for _ = 1, 400 do both() end
+        local oa, ob = ma, mb
+        b.t[590].nm = "Changed while away"
+        NOW = NOW + 8000
+        both()
+        check("BEAT: back on the screen: one list is built on the first frame", ma ~= oa and mb == ob)
+        both()
+        check("BEAT: and the other on the next", mb ~= ob)
+    end
+    -- the rolled up side's count: three worn of forty, the Worn and held setting turned while it is rolled
+    do
+        local worn, listed = {}, false
+        local inv = box(40, function(i) return item(i, "Thing " .. i, "Junk", 1, 1) end)
+        for i = 1, 3 do worn[i] = { getItem = function() return inv.t[i] end } end
+        local me = { _class = "IsoPlayer", isEquipped = function() return false end, getInventory = function() return inv end,
+            getPrimaryHandItem = function() return nil end, getSecondaryHandItem = function() return nil end,
+            getWornItems = function() return { size = function() return #worn end, get = function(_, i) return worn[i + 1] end } end }
+        R.wornListed = function() return listed end
+        check("BEAT: the rolled up side counts what is not worn", R.liveCount(inv, me) == 37, R.liveCount(inv, me))
+        listed = true
+        NOW = NOW + 16
+        check("BEAT: and follows the Worn and held setting at once", R.liveCount(inv, me) == 40, R.liveCount(inv, me))
+        R.wornListed = function() return false end
     end
     -- the sort: 300 like things
     local like = box(300, function(i) return item(i, "Nails", "Junk", 0.1, 1, "T" .. i) end)
@@ -440,8 +514,43 @@ do
         check("SHAPES: an add-on's billion rows, y or squares are cut short", whole(1e9, 1, rows) == rows and whole(1e9, 1, side) == side and rows == 512 and side == 16)
         check("SHAPES: any true number stands", whole(37.6, 1, rows) == 37 and whole(-2, 0, rows) == 0 and whole("x", 1) == nil and whole(1e6, 1) == 1e6)
     end
-    check("SHAPES: every number a provider gives a loop has a limit", GLS:find("whole(res.rows, 1, ROWS_MOST)", 1, true) and GLS:find("whole(c.y, 0, ROWS_MOST)", 1, true)
-        and GLS:find("whole(c.w, 1, SIDE_MOST)", 1, true) and GLS:find("whole(c.h, 1, SIDE_MOST)", 1, true))
+    -- the real layout, on answers with a slip in them (a hook stops a loop that never ends)
+    ZeD.InventoryRenderer = { catKey = function() return "Junk" end }
+    ZeD.GridLayout = {}
+    local okL, errL = pcall(function() assert(loadstring(GLS))() end)
+    local shapeOf = ZeD.GridLayout._shape
+    check("SHAPES: the layout file loads", okL and type(shapeOf) == "function", errL)
+    if okL and shapeOf then
+        local function lay(n, ans)
+            local items = {}
+            for i = 1, n do items[i] = { getFullType = function() return "t" .. i end } end
+            local cells = {}
+            for i = 1, n do cells[i] = ans.cell(i); cells[i].item = items[i] end
+            debug.sethook(function() debug.sethook(); error("it never ends") end, "", 30000000)
+            local okS, L = pcall(shapeOf, { flat = true, fixed = ans.fixed, rows = ans.rows, cols = ans.cols, cells = cells },
+                { items = items, cols = 6 }, {}, { cell = 40, gap = 2 }, false, nil, 24, 250)
+            debug.sethook()
+            return okS and L or nil, items, L
+        end
+        for _, slip in ipairs({ { "rows", { rows = 1e9, fixed = true, cell = function(i) return { x = i - 1, y = 0 } end } },
+                                { "cols", { cols = 1e9, fixed = true, cell = function(i) return { x = i - 1, y = 0 } end } },
+                                { "y", { fixed = true, cell = function(i) return { x = i - 1, y = i == 2 and 1e9 or 0 } end } },
+                                { "w", { fixed = true, cell = function(i) return { x = 0, y = i, w = i == 2 and 1e9 or 1 } end } },
+                                { "h", { fixed = true, cell = function(i) return { x = i - 1, y = 0, h = i == 2 and 1e9 or 1 } end } } }) do
+            local L, items, err = lay(3, slip[2])
+            check("SHAPES: a billion " .. slip[1] .. " ends in a grid with every thing in it", L and #L.list == 3 and L.rows <= 1024, L and L.rows or err)
+            if L and slip[1] == "y" then check("SHAPES: the cell whose y slipped takes the first free square", L.sqy[items[2]] == 0 and L.sqx[items[2]] == 1, L.sqy[items[2]]) end
+        end
+        -- a very full place: 3,600 things six across are 600 rows, each where the add-on put it
+        local L, items = lay(3600, { cell = function(i) return { x = (i - 1) % 6, y = math.floor((i - 1) / 6) } end })
+        local seen, heap = {}, 0
+        for _, it in ipairs(L and items or {}) do
+            local k = L.sqy[it] * 6 + L.sqx[it]
+            if seen[k] then heap = heap + 1 end
+            seen[k] = true
+        end
+        check("SHAPES: 3,600 things six across: no two on one square", L and heap == 0 and L.rows == 600, heap)
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -585,6 +694,14 @@ do
     on[carried[40]], on[carried[80]] = true, false
     a = names(new(pl))
     check("STRIP: a bag put on, another taken off", a == "IGUI_InventoryTooltip,n40,n77,n78,n160,n240", a)
+    -- split screen: one player with 300 things, another with three
+    local few = {}
+    for i = 1, 3 do few[i] = { getCategory = function() asks = asks + 1; return "Junk" end, isItemType = function() asks = asks + 1; return false end, hasTag = function() asks = asks + 1; return false end } end
+    local two = { getInventory = function() return { getItems = function() return { size = function() return 3 end, get = function(_, i) return few[i + 1] end } end } end, isEquipped = function() return false end }
+    new(pl); new(two)
+    asks = 0
+    for _ = 1, 10 do new(pl); new(two) end
+    check("STRIP: a player with little on them does not throw out what another's things are", asks == 70, asks)
 end
 
 -- ---------------------------------------------------------------------------
@@ -632,6 +749,18 @@ do
     check("CARRIED: and with the clock set back", md[K.HAD].later == true)
     for _ = 1, 100 do NOW = NOW + 16; keys = 0; K.onTick(); if keys > 0 then break end end
     check("CARRIED: standing still nothing is read", keys == 0, keys)
+    -- switched off while the read is on its way, and on again with nothing moved since
+    local onNow = true
+    ZeD.Settings.newMarksOn = function() return onNow end
+    for i = 1, 100 do table.insert(main, i, thing("moved" .. i)) end
+    main[#main + 1] = thing("last of all")
+    for _ = 1, 300 do NOW = NOW + 16; keys = 0; K.onTick(); if keys > 0 then break end end
+    onNow = false
+    for _ = 1, 10 do NOW = NOW + 16; K.onTick() end
+    check("CARRIED: switched off half way, the read stops", md[K.HAD]["last of all"] == nil)
+    onNow = true
+    for _ = 1, 200 do NOW = NOW + 16; K.onTick() end
+    check("CARRIED: on again: read after all", md[K.HAD]["last of all"] == true)
 end
 
 print(string.format("speed_lists_sim: %d checks, %d failed", checks, failed))
