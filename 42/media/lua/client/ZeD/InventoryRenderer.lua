@@ -2495,9 +2495,10 @@ end
 -- A list's rows: its categories, the items sorted in each, and the stacks.
 -- Built only when the container changes (its item count or weight, the sort,
 -- the folds, what the player holds), at once after a container event or a
--- drop (dirtyModels), and about once a second anyway for what changes nothing
--- of those (a renamed item, a worn-down condition); each column on its own
--- beat (its phase), so open columns do not rebuild on the same frame.
+-- drop (dirtyModels). What changes nothing of those (a renamed item, a worn-down
+-- condition) is looked for every 3 s, a few things a frame (the beat, below), and
+-- only a difference builds the list again; each column on its own beat (its phase),
+-- so open columns do not rebuild on the same frame.
 -- Rebuilding and re-sorting a whole list in every open column every frame would
 -- be wasted work, so the model is kept until one of the above changes.
 -- (Kept out of renderItemList, which sits near Kahlua's 200-local limit.)
@@ -2506,7 +2507,7 @@ end
 -- (Dec 7 2026, QA's hui4: beside a full crate the timed rebuild was a 9 to 13 ms frame once a second, standing still;
 -- every 3 s now. What it catches events do not tell of: food ageing, a worn condition in a Condition sort, a name;
 -- the rows' own words and bars refresh every quarter second either way, see rowRec)
-local MODEL_REFRESH_MS = 3000   -- the time-based rebuild, ms (each column on its own phase)
+local MODEL_REFRESH_MS = 3000   -- the beat, ms (each column on its own phase)
 local MODEL_EVENT_MS   = 500    -- an event's rebuild comes at most this long after the last build (a storm of events)
 local MODEL_SIZE_MS    = 250    -- a list whose things keep changing (a stream of moves) rebuilds at most this often
 local _modelGen, _modelPhases = 0, 0
@@ -2545,6 +2546,8 @@ if Events then
     end
 end
 
+local NO_OPEN = {}   -- (no stack open: the grid's model, punch list 245)
+
 -- x mod m for m > 0 on any size of number (Kahlua's % breaks past 2^31; the clock is past it)
 local function modPos(x, m)
     return x - math.floor(x / m) * m
@@ -2559,14 +2562,20 @@ local function modelDue(now, phase)
     return due
 end
 
--- the folds that are set in a fold table, as one string ("" when none)
-local function foldKey(t)
-    if not t then return "" end
-    local s = ""
-    for k, v in pairs(t) do
-        if v then s = s .. tostring(k) .. "\n" end
+-- the folds that are set in a fold table: was (an earlier answer) handed back while they are the same ones, else a new
+-- { set, n } (Dec 22 2026: they were joined into a string, one for each fold and open stack, on every frame)
+local function foldSet(t, was)
+    local n, same = 0, was ~= nil
+    for k, v in pairs(t or NO_OPEN) do
+        if v then
+            n = n + 1
+            if same and not was.set[k] then same = false end
+        end
     end
-    return s
+    if same and n == was.n then return was end
+    local set = {}
+    for k, v in pairs(t or NO_OPEN) do if v then set[k] = true end end
+    return { set = set, n = n }
 end
 
 -- An item's facts that never change, its category key and its full type, kept between rebuilds: a full crate's
@@ -2632,9 +2641,12 @@ end
 -- DECORATE-SORT-UNDECORATE. Each item's sort keys are asked once per build
 -- (decorate), the list is sorted on those, then put back as items (undecorate).
 -- The comparators answer every pair exactly as makeSorter's do (the same keys,
--- the same tests, name the tiebreak; Sort by Name compares the lowered name),
--- so table.sort makes the same moves and ties land where they always did.
+-- the same tests, name the tiebreak; Sort by Name compares the lowered name).
 -- makeSorter asked the game for 2-4 things inside every comparison.
+-- (Dec 22 2026, the hitch hunt) The game's table.sort pivots on the first item, so a list of like things, or one in
+-- order already, compares every pair: 300 nails or planks took 45,000 comparisons a rebuild, 1,000 half a million.
+-- ZeD.ModOrder.sort merges instead (300: under 2,500) and leaves things that compare the same in the container's
+-- order, where the quicksort shuffled them.
 local function keyedNameTie(a, b) return a.nm < b.nm end
 local KEYED = {
     name = {
@@ -2655,10 +2667,12 @@ local KEYED = {
     },
 }
 
--- one item's keys for a sort column (as makeSorter reads them)
-local function sortRec(item, col)
+-- one item's keys for a sort column (as makeSorter reads them). f: the model's facts (buildItemModel), its names there
+-- already and its key kept for the beat
+local function sortRec(item, col, f)
+    local nm = f and f.nm[item] or item:getName() or ""
     if col == "name" then
-        return { it = item, lo = string.lower(item:getName() or "") }
+        return { it = item, lo = string.lower(nm) }
     end
     local k
     if col == "cat" then
@@ -2668,7 +2682,8 @@ local function sortRec(item, col)
     else
         k = item:getUnequippedWeight()
     end
-    return { it = item, k = k, nm = item:getName() or "" }
+    if f then f.k[item] = k end
+    return { it = item, k = k, nm = nm }
 end
 
 -- A mod's own order inside Sort by Name and Sort by Category (1.2, Dec 12 2026: Loot Is First): fn(item) gives a number,
@@ -2676,7 +2691,7 @@ end
 local rankOf, rankId = nil, nil
 function ZeD.InventoryRenderer.setRank(id, fn) rankId, rankOf = id, fn end
 local function ranked(by) return function(a, b) if a.r ~= b.r then return a.r < b.r end return by(a, b) end end
-local function rankAll(recs)
+local function rankAll(recs, f)
     for i = 1, #recs do
         local ok, r = pcall(rankOf, recs[i].it)
         if not ok then
@@ -2685,30 +2700,37 @@ local function rankAll(recs)
             return false
         end
         recs[i].r = r or 0
+        if f then f.r[recs[i].it] = r or 0 end
     end
     return true
 end
 
--- sorts list in place, in the order table.sort(list, makeSorter(col, asc)) gives
-local function sortItems(list, col, asc)
+-- sorts list in place, by makeSorter(col, asc)'s answers
+local function sortItems(list, col, asc, f)
     local n = #list
     if n < 2 then return end   -- (nothing to compare: table.sort asks nothing either)
     if col ~= "name" and col ~= "cat" and col ~= "cond" then col = "wt" end   -- (makeSorter's else)
     local recs = {}
-    for i = 1, n do recs[i] = sortRec(list[i], col) end
+    for i = 1, n do recs[i] = sortRec(list[i], col, f) end
     local by = KEYED[col][asc and true or false]
-    if rankOf and (col == "name" or col == "cat") and rankAll(recs) then by = ranked(by) end
-    table.sort(recs, by)
+    if rankOf and (col == "name" or col == "cat") and rankAll(recs, f) then by = ranked(by) end
+    ZeD.InventoryRenderer._sort(recs, by)
     for i = 1, n do list[i] = recs[i].it end
 end
 
-local NO_OPEN = {}   -- (no stack open: the grid's model, punch list 245)
+function ZeD.InventoryRenderer._sort(t, by)
+    local merge = ZeD.ModOrder and ZeD.ModOrder.sort or table.sort   -- (ZeD_ModOrder.lua loads after this file)
+    merge(t, by)
+end
 
 local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, collapsed, expandedStacks)
     if ZeD.ListRefresh then ZeD.ListRefresh.run(inv, playerObj) end   -- (other mods' work on its things first)
     local groups, catOrder, flatItems = {}, {}, {}
     local catOf = {}   -- item -> its category key (the rows draw it every frame)
     local items = inv and inv:getItems()
+    -- what the list is built from, thing by thing, for the beat to look for a difference in (ZeD.InventoryRenderer._beat):
+    -- it (the container's order), cat (false: not shown), nm, k (the sort's key), r (a mod's rank)
+    local facts = { n = items and items:size() or 0, it = {}, cat = {}, nm = {}, k = {}, r = {}, rank = rankOf }
     -- a mod's gate (ContainerGates.lua): only the things it lets show (a search's finds so far)
     local gate = ZeD.ContainerGates.get(inv, playerObj)
     -- what the player wears and holds, once for the list (an item held elsewhere: asked item by item)
@@ -2727,6 +2749,7 @@ local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, col
                 else isWorn = heldByPlayer(playerObj, item) end
                 if isWorn and not wornOn then shown = false end   -- (the Equipment tab shows it)
             end
+            facts.it[i + 1], facts.cat[i + 1] = item, false
             if shown and (not gate or ZeD.ContainerGates.keeps(gate, item)) then
                 -- a mod's group first (ContainerGroups.lua: a folder the player filed it in), else its category
                 local cat = ZeD.ContainerGroups.groupOf(item, inv, playerObj, isPlayerInv) or fixedCat(item)
@@ -2741,6 +2764,7 @@ local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, col
                     -- the sort reads names (ISInventoryPane.lua:2107-2127; ZeD_HerbalName.lua; QA K3, Nov 25 2026)
                     if ZeD.herbalName then pcall(ZeD.herbalName, item, playerObj) end
                 end
+                facts.cat[i + 1], facts.nm[item] = cat, item:getName() or ""
                 if not groups[cat] then
                     groups[cat] = {}
                     catOrder[#catOrder + 1] = cat
@@ -2791,8 +2815,8 @@ local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, col
         if sortCol == "wt" then
             -- (each stack's total and name asked once, not in every comparison)
             local snm = {}
-            for _, s in ipairs(ordered) do s.wt = stackWeight(s); snm[s] = s.rep:getName() or "" end
-            table.sort(ordered, function(a, b)
+            for _, s in ipairs(ordered) do s.wt = stackWeight(s); snm[s] = facts.nm[s.rep] or s.rep:getName() or "" end
+            ZeD.InventoryRenderer._sort(ordered, function(a, b)
                 if a.wt ~= b.wt then if sortAsc then return a.wt < b.wt end return a.wt > b.wt end
                 return snm[a] < snm[b]
             end)
@@ -2823,6 +2847,10 @@ local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, col
     if useGroups then
         -- (a mod's ranked groups first, ContainerGroups.lua; then the categories, either way)
         ZeD.ContainerGroups.sortKeys(catOrder, not (sortCol == "cat" and not sortAsc))
+        if ZeD.ContainerGroups.any and ZeD.ContainerGroups.any() then
+            facts.gr = {}
+            for _, cat in ipairs(catOrder) do facts.gr[cat] = ZeD.ContainerGroups.rank(cat) or false end
+        end
         -- (KISS #11) the worn and held group stands last, whichever way the rest is sorted: what is in the pockets
         -- before what is worn, as the game's list does (its sorts put equipped things last; the director, Nov 23 2026:
         -- "you want to access the things that are in your pockets before the things that you're wearing")
@@ -2834,7 +2862,7 @@ local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, col
             end
         end
         for _, cat in ipairs(catOrder) do
-            sortItems(groups[cat], sortCol, sortAsc)
+            sortItems(groups[cat], sortCol, sortAsc, facts)
             if not (collapsed and collapsed[cat]) then
                 local before, headsBefore = #flatItems, #heads
                 emitStacks(groups[cat])
@@ -2859,12 +2887,12 @@ local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, col
                 if catOf[item] ~= ZeD.InventoryRenderer.WORN_KEY then all[#all + 1] = item end   -- (KISS #11: worn ones last, below)
             end
         end
-        sortItems(all, sortCol, sortAsc)
+        sortItems(all, sortCol, sortAsc, facts)
         emitStacks(all)
         -- (KISS #11) what is worn or held ends the flat list, sorted among themselves (as the game's sorts put
         -- equipped things last: the director, Nov 23 2026)
         if #wornRows > 0 then
-            sortItems(wornRows, sortCol, sortAsc)
+            sortItems(wornRows, sortCol, sortAsc, facts)
             emitStacks(wornRows)
         end
     end
@@ -2873,9 +2901,81 @@ local function buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, col
         groups = groups, catOrder = catOrder, flatItems = flatItems, useGroups = useGroups,
         stacks = stacks, childParent = childParent, stackedGroups = stackedGroups,
         catRowCount = catRowCount, catOf = catOf, nShown = nShown,
-        heads = heads, headOf = headOf,
+        heads = heads, headOf = headOf, facts = facts,
     }
 end
+
+-- THE BEAT, A FEW THINGS A FRAME (Dec 22 2026, the hitch hunt). Every 3 s each list was built again whole, for what no
+-- event tells of: 9 to 13 ms of one frame beside a full crate, standing still. Now the beat looks: it asks each thing
+-- what the list was built from (its place, whether it shows, its category, its name, the sort's key), BEAT_N or a
+-- fortieth of the container a frame, and ages the food as the build does. true: all the same, the list stands (and what
+-- is drawn from it plays on, DrawTape.lua); false: something differs, build it; nil: more to look at next frame.
+ZeD.InventoryRenderer.BEAT_N = 24
+function ZeD.InventoryRenderer._beat(c, inv, items, playerObj, isPlayerInv, sortCol, gate)
+    local M = c.m
+    local f, b = M.facts, c.beat
+    if not items then return true end
+    if not b then
+        if ZeD.ListRefresh then ZeD.ListRefresh.run(inv, playerObj) end   -- (other mods' work on its things, as a build)
+        b = { i = 0, held = isPlayerInv and heldSet(playerObj, inv) or nil, wornOn = isPlayerInv and ZeD.InventoryRenderer.wornListed() }
+        c.beat = b
+    end
+    local n = items:size()
+    if n ~= f.n or f.rank ~= rankOf then return false end
+    local last = math.min(n, b.i + math.max(ZeD.InventoryRenderer.BEAT_N, math.ceil(n / 40)))
+    local groupOf, WK = ZeD.ContainerGroups.groupOf, ZeD.InventoryRenderer.WORN_KEY
+    for i = b.i, last - 1 do
+        local item = items:get(i)
+        if item ~= f.it[i + 1] then return false end
+        local cat = false
+        if item and not item:isHidden() then
+            local isWorn = false
+            if isPlayerInv then
+                if b.held and item:getContainer() == inv then isWorn = b.held[item] and true or false
+                else isWorn = heldByPlayer(playerObj, item) end
+            end
+            if not (isWorn and not b.wornOn) and (not gate or ZeD.ContainerGates.keeps(gate, item)) then
+                cat = groupOf(item, inv, playerObj, isPlayerInv) or fixedCat(item)
+                if isWorn then cat = WK end
+            end
+        end
+        if cat ~= f.cat[i + 1] then return false end
+        if cat then
+            if instanceof and instanceof(item, "Food") then
+                pcall(item.updateAge, item)
+                if ZeD.herbalName then pcall(ZeD.herbalName, item, playerObj) end
+            end
+            if (item:getName() or "") ~= f.nm[item] then return false end
+            local k = f.k[item]
+            if k ~= nil then
+                if sortCol == "cond" then
+                    if ZeD.ItemMeter.sortKey(item) ~= k then return false end
+                elseif sortCol ~= "cat" and item:getUnequippedWeight() ~= k then return false end
+            end
+            if f.r[item] ~= nil then
+                local ok, r = pcall(rankOf, item)
+                if not ok or (r or 0) ~= f.r[item] then return false end
+            end
+        end
+    end
+    b.i = last
+    if last < n then return nil end
+    -- a mod's groups (ContainerGroups.lua): the empty ones it lists and their ranks
+    if f.gr then
+        local listed = {}
+        for _, key in ipairs(ZeD.ContainerGroups.keys(inv, playerObj, isPlayerInv)) do
+            if not M.groups[key] then return false end
+            listed[key] = true
+        end
+        for cat, was in pairs(f.gr) do
+            if #(M.groups[cat] or NO_OPEN) == 0 and not listed[cat] then return false end
+            if (ZeD.ContainerGroups.rank(cat) or false) ~= was then return false end
+        end
+    end
+    return true
+end
+-- how many things the player wears (asked under pcall, by name: no closure a frame)
+function ZeD.InventoryRenderer._wornN(playerObj) return playerObj:getWornItems():size() end
 
 -- The list model for this column's container: the cached one while nothing
 -- it is built from has changed, a fresh one otherwise.
@@ -2888,13 +2988,12 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     local f1, fl = nil, nil
     if n > 0 then f1, fl = items:get(0), items:get(n - 1) end
     local ph, sh = nil, nil
-    local wo = false   -- (KISS #11: the Worn and held choice and how many things are worn; the list is built again when they change)
+    local wl, wn = false, 0   -- (KISS #11: the Worn and held choice and how many things are worn; the list is built again when they change)
     if isPlayerInv then
         ph, sh = playerObj:getPrimaryHandItem(), playerObj:getSecondaryHandItem()
-        local okW, wn = pcall(function() return playerObj:getWornItems():size() end)
-        wo = tostring(ZeD.InventoryRenderer.wornListed()) .. ":" .. tostring(okW and wn or 0)
+        local okW, wornN = pcall(ZeD.InventoryRenderer._wornN, playerObj)
+        wl, wn = ZeD.InventoryRenderer.wornListed(), okW and wornN or 0
     end
-    local cf, ef = foldKey(collapsed), foldKey(expandedStacks)
     -- a mod's gate: its signature changes as it lets more show (ContainerGates.lua)
     local gate = ZeD.ContainerGates.get(inv, playerObj)
     local gs = gate and (gate.sig or true) or false
@@ -2911,6 +3010,7 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     end
     local key = inv or cache   -- (no container: one shared empty model)
     local c = cache[key]
+    local cf, ef = foldSet(collapsed, c and c.cf), foldSet(expandedStacks, c and c.ef)
     -- this column's beat (MODEL_REFRESH_MS apart, each new column a little later than the last)
     if not self._modelPhase then
         _modelPhases = _modelPhases + 1
@@ -2924,10 +3024,30 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     -- first change after a quiet spell shows at once, as before; and one list rebuilds a frame, the other one frame
     -- later. What the player chose (a sort, a fold, the hands) still rebuilds at once.)
     if c and now >= c.t and c.sortCol == sortCol
-       and c.sortAsc == sortAsc and c.cf == cf and c.ef == ef and c.ph == ph and c.sh == sh and c.wo == wo
+       and c.sortAsc == sortAsc and c.cf == cf and c.ef == ef and c.ph == ph and c.sh == sh and c.wl == wl and c.wn == wn
        and c.isP == isPlayerInv and c.gs == gs and c.gg == gg and c.vl == vl then
-        local fresh = now < c.due and (c.gen == _hardGen or now - c.t < MODEL_EVENT_MS)
-        if fresh and c.n == n and c.w == w and c.f1 == f1 and c.fl == fl then return c.m end
+        local calm = c.gen == _hardGen or now - c.t < MODEL_EVENT_MS
+        local alike = c.n == n and c.w == w and c.f1 == f1 and c.fl == fl
+        local fresh = now < c.due and calm
+        -- (the beat: a few things a frame while the list stays on screen; one not drawn for a second is built anew)
+        local seen = c.seen
+        c.seen = now
+        if not fresh and calm and alike and not c.differs and seen and now >= seen and now - seen < 1000 then
+            local same = ZeD.InventoryRenderer._beat(c, inv, items, playerObj, isPlayerInv, sortCol, gate)
+            if same then
+                c.beat, c.due = nil, modelDue(now, self._modelPhase)
+                -- (an add-on's grid is asked for its layout again on each beat, GridLayout.attach: a new table, the same rows)
+                if self._zedGL and self._zedGL[inv] then
+                    local m = {}
+                    for k, v in pairs(c.m) do m[k] = v end
+                    m._fres, m._fview = nil, nil
+                    c.m = m
+                end
+            end
+            if same ~= false then return c.m end
+            c.differs = true
+        end
+        if fresh and alike then return c.m end
         if fresh and c.sizeAt and now - c.sizeAt < MODEL_SIZE_MS then return c.m end
         -- (only once the frames are counted, and one wait a frame number: a count that stops never holds a list back)
         if _frameN > 0 and _builtFrame == _frameN and c.waited ~= _frameN then c.waited = _frameN; return c.m end
@@ -2947,9 +3067,9 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
     -- (a rebuild because its things changed: the next one waits MODEL_SIZE_MS, see above)
     c.sizeAt = (c.n ~= nil and (c.n ~= n or c.w ~= w or c.f1 ~= f1 or c.fl ~= fl)) and now or nil
     c.t, c.due, c.gen = now, vl and now + 31536000000 or modelDue(now, self._modelPhase), _hardGen   -- (one list: no beat)
-    c.vl = vl
+    c.vl, c.beat, c.differs, c.seen = vl, nil, nil, now
     c.n, c.w, c.f1, c.fl, c.sortCol, c.sortAsc = n, w, f1, fl, sortCol, sortAsc
-    c.cf, c.ef, c.ph, c.sh, c.isP, c.gs, c.gg, c.wo = cf, ef, ph, sh, isPlayerInv, gs, gg, wo
+    c.cf, c.ef, c.ph, c.sh, c.isP, c.gs, c.gg, c.wl, c.wn = cf, ef, ph, sh, isPlayerInv, gs, gg, wl, wn
     c.m = buildItemModel(inv, playerObj, isPlayerInv, sortCol, sortAsc, collapsed, expandedStacks)
     return c.m
 end

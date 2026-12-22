@@ -15,7 +15,7 @@ local ACTIVE = {}
 function getActivatedMods() return { size = function() return #ACTIVE end, get = function(_, i) return ACTIVE[i + 1] end } end
 local f = assert(io.open(DIR .. "InventoryRenderer.lua", "rb")); local src = f:read("*a"):gsub("\r\n", "\n"); f:close()
 local a = assert(src:find("local function keyedNameTie", 1, true))
-local b = assert(src:find("local NO_OPEN = {}", a, true))
+local b = assert(src:find("local function buildItemModel", a, true))
 ZeD = { InventoryRenderer = {}, ItemMeter = { sortKey = function(it) return it.cond end } }
 local sortItems = assert(loadstring("local fixedCat = function(it) return it.cat end\n" .. src:sub(a, b - 1) .. "\nreturn sortItems"))()
 local function item(nm, o)
