@@ -239,7 +239,13 @@ local function treat(playerObj)
         if win and win._activeTab == "health" and win._drawerOpen then done = true
         elseif strip and strip._hitZones then
             for _, z in ipairs(strip._hitZones) do
-                if z.id == "tab:health" then strip:onMouseDown(z.x + 2, z.y + 2); done = true; break end
+                if z.id == "tab:health" then
+                    -- (inside pcall, as the D-pad wheels' H.charTab: an error here would leave this running on every tick)
+                    local ok, err = pcall(strip.onMouseDown, strip, z.x + 2, z.y + 2)
+                    if not ok then ZeD.logOnce("wheel tab", err) end
+                    done = true
+                    break
+                end
             end
         end
         if done or tries >= 30 then Events.OnTick.Remove(tick) end
