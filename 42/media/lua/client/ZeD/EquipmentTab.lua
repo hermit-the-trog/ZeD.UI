@@ -381,10 +381,13 @@ function ZeD.EquipmentTab.openWearMenu(win, key, absX, absY)
 end
 
 --- Take a worn or held thing off: a belt thing comes off the belt, the rest by the game's Unequip.
-function ZeD.EquipmentTab.takeOff(win, item)
+--- fromHand: pressed on a hand's row or box. A weapon drawn from the belt keeps its belt slot while it is held,
+--- so there it is put away (the game hangs it back on the belt), not unhooked and left in the hand. (Dec 22 2026,
+--- c06-B2)
+function ZeD.EquipmentTab.takeOff(win, item, fromHand)
     if not (win and item) then return end
     local pn = win.playerNum or 0
-    if (ZeD.Atoms.safeGet(item, "getAttachedSlot") or -1) > -1 and ZeD.Belt and ZeD.Belt.detach then
+    if not fromHand and (ZeD.Atoms.safeGet(item, "getAttachedSlot") or -1) > -1 and ZeD.Belt and ZeD.Belt.detach then
         ZeD.Belt.detach(pn, item)
     elseif ISInventoryPaneContextMenu.unequipItem then
         ISInventoryPaneContextMenu.unequipItem(item, pn)
@@ -1725,7 +1728,7 @@ function ZeD.EquipmentTab.dragRelease(win, panel)
             local w1 = win._equipClickWait
             if w1 and w1.item == zone.item and now - w1.t <= ZeD.EquipmentTab.DOUBLE_MS then
                 win._equipClickWait = nil
-                ZeD.EquipmentTab.takeOff(win, zone.item)
+                ZeD.EquipmentTab.takeOff(win, zone.item, (ZeD.EquipmentTab.handOf(zone.type)))
             else
                 win._equipClickWait = { type = zone.type, item = zone.item, t = now }
             end
