@@ -249,6 +249,8 @@ local function list(t, boxes)
         L.frame(2)
     end
     function L.click(x, y) L.down(x, y); L.up() end
+    -- the columns shown from now on, by their containers' places (a bag on the strip Ctrl-clicked: mcToggleContainer)
+    function L.show(...) content._selectedContainers = { ... }; rebuild(content); L.frame(3) end
     function L.cs(i) return content._colStates[i] end
     -- where the row of a thing is drawn; a zone of column i
     function L.row(it) for _, z in ipairs(content.zones) do if z.id == it then return z.x + 5, z.y + 5 end end end
@@ -339,6 +341,12 @@ do
         L.frame(3)
         return orders(L)
     end, "abc/cba")
+    fault("SORT: the last column closed, the one beside it keeps its own sort", function(t)
+        local L = two(t)
+        L.click(L.zone(1, "hdr:wt"))
+        L.show(1)
+        return L.order(1)
+    end, "abc", "cba")
 end
 
 -- ---------------------------------------------------------------------------
@@ -418,6 +426,66 @@ do
     end
     fault("PICKS: sent on from the last column, nothing is picked", sent(2), 2, 0)
     fault("PICKS: and from the bag", sent(1), 2, 0)
+    -- (the World window's arrow gives the column a new table and leaves the panel on the old one)
+    local function newTable(i)
+        return function(t)
+            local L, bag, main = setup(t)
+            ctrl(L, main.rows[1])
+            ctrl(L, (i == 1 and bag or main).rows[2], (i == 1 and bag or main).rows[3])
+            L.cs(i).selectedItems = {}
+            L.frame(3)
+            return L.marks(1) .. "/" .. L.marks(2) .. "/" .. L.picked()
+        end
+    end
+    fault("PICKS: the bag's sent on, the last column keeps its own", newTable(1), "0/0/2", "0/1/1")
+    fault("PICKS: the last column's sent on, nothing is picked there", newTable(2), "0/3/3", "0/0/0")
+    -- a column closed takes its own picks with it, not another's
+    local function three(t)
+        local boxes = { box("bag", { { "book", 1 }, { "cup", 1 } }), box("pouch", { { "key", 0.1 } }), box("main", { { "axe", 2 }, { "belt", 1 } }) }
+        local L = list(t, boxes)
+        ctrl(L, boxes[3].rows[1], boxes[3].rows[2])
+        L.click(L.row(boxes[1].rows[1]))
+        return L, boxes
+    end
+    fault("PICKS: the clicked column closed, the last one's two stay", function(t)
+        local L = three(t)
+        L.show(2, 3)
+        return L.marks(3) .. "/" .. L.picked()
+    end, "0/1", "2/2")
+    fault("PICKS: and when its bag is gone from the list", function(t)
+        local L, boxes = three(t)
+        L.content._containers = { { inventory = boxes[2], name = "c2" }, { inventory = boxes[3], name = "c3" } }
+        L.content._selectedContainers = { 1, 2 }
+        L.frame(3)
+        return L.marks(3) .. "/" .. L.picked()
+    end, "0/1", "2/2")
+    fault("PICKS: the last column closed, the one beside it keeps its own", function(t)
+        local L, bag, main = setup(t)
+        ctrl(L, bag.rows[2], bag.rows[3])
+        L.click(L.row(main.rows[1]))
+        L.show(1)
+        return L.marks(1) .. "/" .. L.picked()
+    end, "0/1", "2/2")
+    -- the row a Shift-click runs from: the last one clicked
+    fault("PICKS: two picked in the last column, then the first clicked alone: a Shift-click runs from it", function(t)
+        local L, _, main = setup(t)
+        ctrl(L, main.rows[1], main.rows[2])
+        L.click(L.row(main.rows[1]))
+        return L.cs(2).lastClickedItem == main.rows[1]
+    end, false, true)
+    same("PICKS: in the bag too", function(t)
+        local L, bag = setup(t)
+        ctrl(L, bag.rows[2], bag.rows[3])
+        L.click(L.row(bag.rows[2]))
+        return L.cs(1).lastClickedItem == bag.rows[2]
+    end, true)
+    same("PICKS: what the window puts on the panel is the last column's (its picks cleared for a card)", function(t)
+        local L, _, main = setup(t)
+        ctrl(L, main.rows[1], main.rows[2])
+        L.content._selectedItems, L.content._lastClickedItem = {}, nil
+        L.frame(3)
+        return L.marks(2) .. "/" .. L.picked() .. "/" .. tostring(L.cs(2).lastClickedItem)
+    end, "0/0/nil")
     -- the pad keeps one table: after a click in the bag, its row in the last column is drawn as picked there
     same("PICKS: with the pad the panel's table is the last column's", function(t)
         local L, bag, main = setup(t)

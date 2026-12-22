@@ -4461,7 +4461,7 @@ local function renderMultiColumnContent(self)
     -- Persist any mouse-handler state changes from between frames.
     -- Mouse handlers may replace self._selectedItems with a new table;
     -- save it back to the column state before we overwrite it.
-    local held, heldLast = nil, nil
+    local held = nil   -- (the column but the last whose picks the panel was left on)
     if colStates and #colStates > 0 then
         -- After the previous frame's dispatcher, self fields point to the
         -- LAST column rendered (main = rightmost). Save back to that column.
@@ -4469,29 +4469,38 @@ local function renderMultiColumnContent(self)
         -- (a click in another column leaves the panel on that column's picks: the card and the picked line read them
         -- there. They stay the panel's, and the last column keeps its own; it was handed the clicked column's, and its
         -- marks went out. The controller keeps one table, the panel's, for every column. Dec 22 2026, c09-B3)
-        if not (JoypadState and JoypadState.players and JoypadState.players[ZeD.playerNumOf(self) + 1]) then
+        local pad = JoypadState and JoypadState.players and JoypadState.players[ZeD.playerNumOf(self) + 1]
+        if not pad then
             for i = 1, #colStates - 1 do
-                if colStates[i].selectedItems == self._selectedItems then
-                    held, heldLast = self._selectedItems, self._lastClickedItem
-                    break
-                end
+                if colStates[i].selectedItems == self._selectedItems then held = colStates[i]; break end
             end
         end
         if lastCs then
+            -- (only what was put on the panel since the columns drew. Left as it was, it can be the picks of a column
+            -- since closed, or of one whose rows its arrow sent on, and the last column lost its own to them; and the
+            -- last row clicked, written to the column by a box or a second click, was undone here, so a Shift-click
+            -- after it ran from an older row. Dec 22 2026, beside c09-B3)
             if not held then
-                lastCs.selectedItems   = self._selectedItems
-                lastCs.lastClickedItem = self._lastClickedItem
+                if pad or self._selectedItems ~= self._mcSel then lastCs.selectedItems = self._selectedItems end
+                if pad or self._lastClickedItem ~= self._mcLast then lastCs.lastClickedItem = self._lastClickedItem end
             end
             -- (the sort only when the panel's own was changed since the column drew, as the pad's L3 does: a click on
-            -- the last column's heading writes the column's, and this undid it on the next frame. Dec 22 2026, c09-B1)
-            if self._mcSortCs ~= lastCs or self._sortCol ~= self._mcSortCol or self._sortAsc ~= self._mcSortAsc then
+            -- the last column's heading writes the column's, and this undid it on the next frame. A column not drawn
+            -- yet takes the panel's: the single list's sort goes with it into the columns. One that was there keeps
+            -- its own when the column beside it closes. Dec 22 2026, c09-B1)
+            if not lastCs.wasDrawn or self._sortCol ~= self._mcSortCol or self._sortAsc ~= self._mcSortAsc then
                 lastCs.sortCol = self._sortCol
                 lastCs.sortAsc = self._sortAsc
             end
         end
     end
     -- (after the save above: that belongs to the columns as the last frame drew them)
-    if syncColStates(self) then colStates, N = self._colStates, #selected end
+    if syncColStates(self) then
+        colStates, N = self._colStates, #selected
+        local there = false
+        for i = 1, #colStates do if colStates[i] == held then there = true; break end end
+        if not there then held = nil end   -- (its container is gone, and its picks with it)
+    end
 
     -- Set bar height so renderItemList shifts content down.
     -- Caller can pre-set _barH = 0 to suppress the container bar (both windows do).
@@ -4532,7 +4541,7 @@ local function renderMultiColumnContent(self)
             cs.flatItems       = self._flatItems
             cs.sortCol         = self._sortCol
             cs.sortAsc         = self._sortAsc
-            self._mcSortCs, self._mcSortCol, self._mcSortAsc = cs, cs.sortCol, cs.sortAsc   -- (c09-B1, above)
+            cs.wasDrawn, self._mcSortCol, self._mcSortAsc = true, cs.sortCol, cs.sortAsc   -- (c09-B1, above)
             cs.lastClickedItem = self._lastClickedItem
             cs.stacks          = self._stacks
             cs.childParent     = self._childParent
@@ -4543,6 +4552,7 @@ local function renderMultiColumnContent(self)
         else
             renderItemList(self)
         end
+        self._mcSel, self._mcLast = self._selectedItems, self._lastClickedItem   -- (c09-B3, above)
         -- Draw container bar AFTER columns so hit zones survive clearHitZones
         if showBar then renderContainerBar(self) end
         return
@@ -4637,7 +4647,7 @@ local function renderMultiColumnContent(self)
             cs.flatItems       = self._flatItems
             cs.sortCol         = self._sortCol
             cs.sortAsc         = self._sortAsc
-            self._mcSortCs, self._mcSortCol, self._mcSortAsc = cs, cs.sortCol, cs.sortAsc   -- (c09-B1, above)
+            cs.wasDrawn, self._mcSortCol, self._mcSortAsc = true, cs.sortCol, cs.sortAsc   -- (c09-B1, above)
             cs.lastClickedItem = self._lastClickedItem
             cs.stacks          = self._stacks
             cs.childParent     = self._childParent
@@ -4687,7 +4697,8 @@ local function renderMultiColumnContent(self)
     filterEnd(self)
     self._fres = nil
 
-    if held then self._selectedItems, self._lastClickedItem = held, heldLast end   -- (c09-B3, at the top)
+    if held then self._selectedItems, self._lastClickedItem = held.selectedItems, held.lastClickedItem end   -- (c09-B3, at the top)
+    self._mcSel, self._mcLast = self._selectedItems, self._lastClickedItem
 
     -- Reset transient fields
     self._renderXOffset     = 0
