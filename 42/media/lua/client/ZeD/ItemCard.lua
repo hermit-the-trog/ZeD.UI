@@ -1449,6 +1449,37 @@ end
 function ZeD_ItemCard:_pointer()
     if not self.item then return end
 
+    -- A press is the card's only when it began on the card with nothing over it: a window, a prompt or a menu that
+    -- stands there takes it (the engine's own picking, as the window's close box asks), and so does the list a drag
+    -- began in. Without this a click on a window over the card's Eat ate the food. (Dec 22 2026, c10-B3)
+    do
+        local win  = ZeD.Atoms.windowOf(self)
+        local held = leftDown(self, "_tapSeen")
+        local lx, ly = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()
+        local on = lx >= 0 and ly >= 0 and lx < self:getWidth() and ly < self:getHeight()
+            and not (win and win.pointerOn and not win:pointerOn())
+        if held and self._ptrDown == false then self._ptrOwn = on end
+        if not held then self._ptrDown = false elseif self._ptrDown == false then self._ptrDown = true end
+        if not on or (held and not self._ptrOwn) then
+            self._backWasDown, self._nameWasDown, self._cancelWasDown, self._headerVerbWasDown = false, false, false, false
+            self.toggleWasDown, self.verbWasDown, self._moreWasDown, self._foldWasDown = false, false, false, false
+            self._zoneDockWasDown, self._makeWasDown, self._watchWasDown, self._markWasDown = false, false, false, nil
+            self.toggleHover, self.verbHover = nil, nil
+            -- (a tap on what stood over the card is not read later as one on the card; the notes are kept and
+            -- emptied, not made anew on every frame)
+            local a, b, c = self._tapSeenA, self._tapSeenB, self._tapSeen
+            if a then a.at = nil end
+            if b then b.at = nil end
+            if c and not on then c.at = nil end
+            local sb = self._sb
+            if sb and sb.visible then
+                if sb.dragging then sb:handleMouseMove(ly - sb.y)
+                else sb.upHover, sb.downHover, sb.thumbHover = false, false, false end
+            end
+            return
+        end
+    end
+
     -- Back-bar click dispatch. _backBarRects is stamped by renderBody each
     -- frame: .back = the back key's rect (the card's X), .verbs[i] matches
     -- headerVerbs[i] (the cluster is right-aligned: the last entry, MORE,
@@ -1580,18 +1611,20 @@ function ZeD_ItemCard:_pointer()
         end
         self._moreWasDown = down and (hitMore ~= nil)
     end
+    local overFold, overDock = false, false   -- (a press armed on a heading or a dock, not anywhere on the card)
     for _, rect in ipairs(self._foldHitRects) do
         local absRectY = rect.y
         -- Only clickable if visible in viewport
         if absRectY + rect.h > bodyTop and absRectY < bodyBot then
             local inRect = mx >= rect.x and mx < rect.x + rect.w
                        and my >= absRectY and my < absRectY + rect.h
+            if inRect then overFold = true end
             if self._foldWasDown and not down and inRect then
                 self:_toggleFold(rect.key)
             end
         end
     end
-    self._foldWasDown = down
+    self._foldWasDown = down and overFold
 
     -- Zone dock click detection (clothing disclosure: the repair / remove-patch docks)
     for _, rect in ipairs(self._zoneDockRects) do
@@ -1599,12 +1632,13 @@ function ZeD_ItemCard:_pointer()
         if absRectY + rect.h > bodyTop and absRectY < bodyBot then
             local inRect = mx >= rect.x and mx < rect.x + rect.w
                        and my >= absRectY and my < absRectY + rect.h
+            if inRect then overDock = true end
             if self._zoneDockWasDown and not down and inRect then
                 self:_onZonePress(rect.zoneIdx, rect.zone, rect)
             end
         end
     end
-    self._zoneDockWasDown = down
+    self._zoneDockWasDown = down and overDock
 
     -- The recipes it makes: released on a row, that recipe in the Craft tab
     do
