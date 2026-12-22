@@ -112,6 +112,10 @@ function ZeD_MMDesktopPick:drawSwatch(id, x, y, sw, sh, cellW, fh2, t, current)
     if not DT.drawChip(self, id, x, y, sw, sh) then
         MM.drawGameArt(self, id, x, y, sw, sh, t, current ~= "video")
     end
+    -- (Dec 22 2026: a pattern or a picture clips itself to the swatch, and the game does not put the body's clip back
+    -- after a clip inside it: what came next over the swatch, its frame, was cut away while the window scrolled)
+    local bd = self._body
+    if bd then self:clearStencilRect(); self:setStencilRect(0, bd.y, bd.w, bd.h) end
     A.frame(self, x, y, sw, sh, T.borderS)
     local inUse = id == current
     if inUse then   -- the accent ring: 2 hairs, 1 hair out from the swatch's frame
