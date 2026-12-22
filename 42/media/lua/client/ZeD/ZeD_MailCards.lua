@@ -86,14 +86,13 @@ end
 function MC.openInbox(win, st) F.push(win, st, { kind = "mlinbox", from = "srv:tk:ml:inbox" }) end
 
 --- Push a new letter's card. to, subj and text fill it in (Reply gives To and Subject); without a To the card lands
---- on the To field, with one on the letter itself.
-function MC.openWrite(win, st, to, subj, text)
-    D.setField(win, "ml:to", to or "")
-    D.setField(win, "ml:subj", subj or "")
-    D.setField(win, "ml:text", text or "")
+--- on the To field, with one on the letter itself. re: the id of the letter it answers, for the words kept.
+function MC.openWrite(win, st, to, subj, text, re)
     -- (the seeds fill a box the first time it is drawn: before that there is no box to set)
     F.push(win, st, { kind = "mlwrite", from = st.card and "tk:mlwrite" or "srv:mailwrite", to = to,
-        seed = { to = to or "", subj = subj or "", text = text or "" } })
+        seed = { to = to or "", subj = subj or "", text = text or "" },
+        words = "mail:" .. tostring(re or to or ""), fields = { "ml:to", "ml:subj", "ml:text" },
+        was = { ["ml:to"] = to, ["ml:subj"] = subj, ["ml:text"] = text } })
 end
 
 --- Push one letter's card. folder: "inbox" | "outbox"; a letter opened from the Inbox counts as read.
@@ -253,7 +252,7 @@ function P.reply(win, st, m)
     local subj = m.subj or ""
     if string.sub(string.lower(subj), 1, 4) ~= "re: " then subj = "Re: " .. subj end
     if #subj > Ml.L.SUBJ_MAX then subj = string.sub(subj, 1, Ml.L.SUBJ_MAX) end
-    MC.openWrite(win, st, m.from, subj, MS.quote(m, tr("UI_ZeD_Mail_Wrote", m.from)))   -- (quoted, as the desk's Reply)
+    MC.openWrite(win, st, m.from, subj, MS.quote(m, tr("UI_ZeD_Mail_Wrote", m.from)), m.id or m.cid)   -- (quoted, as the desk's Reply)
 end
 
 -- why Send is gray, or nil
@@ -278,9 +277,7 @@ function P.send(win, st, t)
         return
     end
     D.flash(t, tr(M.state == "on" and "UI_ZeD_Mail_OnItsWay" or "UI_ZeD_Mail_QueuedGame"))
-    D.setField(win, "ml:to", "")
-    D.setField(win, "ml:subj", "")
-    D.setField(win, "ml:text", "")
+    D.wordsSent(win, st, st.card)
     TC.back(win, st)
 end
 

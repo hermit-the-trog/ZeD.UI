@@ -204,11 +204,6 @@ function X.editing(win, key)
     return D.focusOf(win, "tk:f:" .. key) ~= nil
 end
 
-function X.resetField(win, key)
-    local box = D.fieldOf(win, key)
-    if box then box._tkSeed = nil end
-end
-
 function X.problemFor(win, key)
     if not X.dirty(win, key) then return nil end
     return X.FIELDS[key].problem(X.text(win, key))
@@ -255,10 +250,10 @@ function X.field(items, st, key, seed, hint, land, sub)
             if not win then return end
             if st.card and st.card.kind == "newfac" then X.create(win, st, st_t(st), st.card) else X.pressSave(win, st) end
         end,
+        -- (Dec 22 2026: Escape on a title only leaves the box, the words staying as with B; the foot's Cancel puts them back)
         esc = function()
             local win = st.tkWin
-            if not win then return end
-            if st.card and st.card.kind == "newfac" then TC.back(win, st) else X.revert(win, st) end
+            if win and st.card and st.card.kind == "newfac" then TC.leave(win, st) end
         end,
         c = { id = "f:" .. key, land = land, help = hint, run = function(ww) D.useField(ww, key) end } }
     local line = { k = "sub", text = "" }
@@ -862,11 +857,7 @@ function X.cancelCard(win, st, t, card)
         X.closeAsk(win, st, t)
         return true
     end
-    if X.anyDirty(win, X.keysOf(card)) then
-        X.revert(win, st)
-        return true
-    end
-    return false
+    return false     -- (words not saved are kept for when this card opens again, as the back bar keeps them: D.wordsKeep)
 end
 
 function X.helpFor(t, card, base)
@@ -928,7 +919,7 @@ TC.kinds.newfac = {
         local text = X.text(win, "newFac")
         local why = (text == "") and tr("UI_ZeD_Cl_NameFirst") or X.FIELDS.newFac.problem(text)
         if why then D.disable(go, why) elseif t.busy then D.disable(go, tr("UI_ZeD_Tk_Busy")) end
-        return { status = why, main = { D.btn("cancelnew", getText("UI_Cancel"), function(ww) TC.back(ww, st) end, nil, tr("UI_ZeD_Cl_HelpRevert")), go } }
+        return { status = why, main = { D.btn("cancelnew", getText("UI_Cancel"), function(ww) TC.leave(ww, st) end, nil, tr("UI_ZeD_Tk_HelpCancelAsk")), go } }
     end,
     key = X.cardKey,
 }
@@ -1006,9 +997,10 @@ TC.kinds.ofac = {
 -- kind: "safe" or "faction"; obj: the game's SafeHouse or Faction. The Admin tab's list and the right-click View
 function CC.openOther(win, st, kind, obj, from)
     local isSafe = kind == "safe"
-    for _, k in ipairs(isSafe and { "oSafeTitle" } or { "oFacName", "oFacTag" }) do X.resetField(win, k) end
     local t = st_t(st)
-    local card = { kind = isSafe and "osafe" or "ofac", obj = obj, from = from, win = win }
+    local card = { kind = isSafe and "osafe" or "ofac", obj = obj, from = from, win = win, seeded = true,
+        words = isSafe and ("osafe:" .. tostring(Cl.houseKey(obj))) or ("ofac:" .. tostring(obj:getOwner())),
+        fields = isSafe and { "oSafeTitle" } or { "oFacName", "oFacTag" } }
     t.cl = {}
     if not C.qaHold then
         C.watchOther(isSafe and "safe" or "fac", obj)
@@ -1024,11 +1016,11 @@ function X.create(win, st, t, card)
     t.busy = true
     C.createFaction(name, function(ok)
         t.busy = nil
+        if ok then D.wordsSent(win, st, card) end
         if not ok or st.card ~= card then
             if not ok then D.flash(t, tr("UI_ZeD_Cl_NoAnswer")) end
             return
         end
-        D.setField(win, "newFac", "")
         CC.openFaction(win, st, "srv:tk:sum:fac")
         D.flash(t, tr("UI_ZeD_Cl_Created", name))
         D.focusId(win, st, "tk:add")
@@ -1041,13 +1033,19 @@ end
 function X.push(win, st, kind, from)
     local t = st_t(st)
     local card = { kind = kind, from = from, win = win }
+    if kind == "newfac" then
+        card.words, card.fields = "newfac", { "newFac" }
+    elseif kind == "safe" then
+        card.words, card.fields, card.seeded = "safe:" .. tostring(C.safe and C.safe.id), { "safeTitle" }, true
+    elseif kind == "faction" then
+        card.words, card.fields, card.seeded = "faction:" .. tostring(C.fac and C.fac.owner), { "facName", "facTag" }, true
+    end
     t.cl = {}
     D.push(win, st, card)
     return card, t
 end
 
 function CC.openSafe(win, st, from)
-    X.resetField(win, "safeTitle")
     return X.push(win, st, "safe", from or "srv:tk:sum:safe")
 end
 
@@ -1058,12 +1056,8 @@ function CC.openFaction(win, st, from)
         return
     end
     if C.fac or (C.qaHold and C.fac) then
-        X.resetField(win, "facName")
-        X.resetField(win, "facTag")
         return X.push(win, st, "faction", from or "srv:tk:sum:fac")
     end
-    D.setField(win, "newFac", "")
-    X.resetField(win, "newFac")
     return X.push(win, st, "newfac", from or "srv:faction")
 end
 
@@ -1716,8 +1710,6 @@ function CC.qaOpen(win, st, kind)
     if kind == "safe" then CC.openSafe(win, st)
     elseif kind == "faction" then CC.openFaction(win, st)
     elseif kind == "newfac" then
-        D.setField(win, "newFac", "")
-        X.resetField(win, "newFac")
         X.push(win, st, "newfac", "srv:faction")
     else CC.openWars(win, st) end
 end

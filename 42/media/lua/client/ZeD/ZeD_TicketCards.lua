@@ -102,6 +102,7 @@ D.MONTHS = MONTHS
 --   help(t, card, data), key(t, card), tick(win, st, t, card), back(win, st, t, card), gone(card),
 --   flag(panel, win, t, card, data, x, y, w, bar), padX(win, st, t, card),
 --   cancel(win, st, t, card): true when it answered B, or the frame's own answer runs,
+--   unsaved(win, card): true while it holds changes to what the server keeps: every way out asks first (TC.leave),
 --   noBack: true leaves out the back bar (a card with nowhere to go back to) }
 -- TC.items: k -> { gap: design units above it, layout(win, it, w, sh), draw(panel, win, t, it, x, dy, w, mx, my, ctx),
 --   stops(it, x0, dy, w, add) }, in a card or a tab's list alike. ctx: hits, prefix, viewY, viewH, covered.
@@ -441,12 +442,14 @@ function D.fieldText(win, key)
     -- vanilla reads its own password boxes
     local inner = D.fieldInner(box)
     if inner and inner.javaObject and inner.isMasked and inner:isMasked() then return inner:getInternalText() or "" end
-    return box and box:getText() or ""
+    if box then return box:getText() or "" end
+    return win._tkWait and win._tkWait[key] or ""     -- (kept words for a box not made yet: D.wordsBack)
 end
 
 function D.setField(win, key, text)
     local inner = D.fieldInner(D.fieldOf(win, key))
     if inner then inner:setText(text or "") end
+    if win._tkWait then win._tkWait[key] = nil end
 end
 
 function D.gate(box)
@@ -502,6 +505,11 @@ function D.makeField(win, panel, key, multi, hint, it)
         if not multi then inner.javaObject:setMaxTextLength(L.FIND_MAX) end
     end
     win._tkFields[key] = box
+    local wait = win._tkWait and win._tkWait[key]
+    if wait then
+        D.setField(win, key, wait)
+        box._tkKept = true
+    end
     return box
 end
 
@@ -570,11 +578,12 @@ function D.drawField(panel, win, t, it, x, y, w, h, viewY, viewH, covered)
     box.tkEnter, box.tkEsc = it.enter, it.esc
     local inner = D.fieldInner(box)
     local focused = inner and inner:isFocused()
-    -- it.seed: what the game holds. The words follow it unless someone has typed over them
+    -- it.seed: what the game holds. The words follow it unless someone has typed over them, now or before (_tkKept)
     if it.seed ~= nil and box._tkSeed ~= it.seed then
-        if box._tkSeed == nil or box:getText() == box._tkSeed then D.setField(win, it.key, it.seed) end
+        if not box._tkKept and (box._tkSeed == nil or box:getText() == box._tkSeed) then D.setField(win, it.key, it.seed) end
         box._tkSeed = it.seed
     end
+    box._tkKept = nil
     local f = D.focusOf(win, it.c.fullId)
     local bg = T.surf1
     panel:drawRect(x, y, w, h, bg.a or 1, bg.r, bg.g, bg.b)
@@ -874,14 +883,12 @@ function TC.frameServer(win, st)
     if TC.reportNext then
         local r = TC.reportNext
         TC.reportNext = nil
-        st.card = nil
         TC.openReport(win, st, r)
     end
     if TC.qaHold then return end
     if C.openId then
         local id = C.openId
         C.openId = nil
-        st.card = nil
         TC.openMine(win, st, id)
     end
     if D.link() == "off" and (not t.mineAt or now() - t.mineAt >= FALLBACK_MINE_MS) then
@@ -1342,6 +1349,85 @@ function TC.endList(panel, win, st, top, bottom)
 end
 
 -- ---------------------------------------------------------------------------
+-- WORDS NOT SENT YET (Dec 22 2026). Leaving a card, by any way out or because another card took its place, keeps what was
+-- typed on it, and the same card on the same thing opens with those words again; sending them clears them. In memory only,
+-- until another world loads. A card takes part with card.words, its kind and what it is on ("mine:12"), and card.fields,
+-- its boxes; card.was: what a box opened with ({ key = text }, else empty); card.seeded: its boxes open on what the game holds
+-- (their seeds).
+-- ---------------------------------------------------------------------------
+TC.unsent = TC.unsent or {}
+
+--- The words kept for card.words, or nil: { card = the card they were typed on, [field key] = text }.
+function D.wordsKept(win, words) return TC.unsent[tostring(win.playerNum or 0) .. ":" .. words] end
+
+--- Keep card's words as it goes; a box nobody changed is not kept, and opens on what holds then.
+function D.wordsKeep(win, card)
+    if not (card and card.words) then return end
+    local kept, typed = { card = card }, false
+    for _, k in ipairs(card.fields) do
+        local box = D.fieldOf(win, k)
+        local was = card.was and card.was[k] or ""
+        local text = was
+        if box then
+            text = D.fieldText(win, k)
+            if card.seeded and not box._tkKept then was = box._tkSeed or text end
+        elseif win._tkWait and win._tkWait[k] then
+            text = win._tkWait[k]
+        end
+        if text ~= was then kept[k], typed = text, true end
+    end
+    TC.unsent[tostring(win.playerNum or 0) .. ":" .. card.words] = typed and kept or nil
+end
+
+--- Fill card's boxes as it comes: with the words kept for it, else as it opens.
+function D.wordsBack(win, card)
+    if not (card and card.words) then return end
+    local kept = D.wordsKept(win, card.words)
+    for _, k in ipairs(card.fields) do
+        local box = D.fieldOf(win, k)
+        local text = kept and kept[k]
+        if box then
+            box._tkKept = text ~= nil
+            if text == nil and card.seeded then box._tkSeed = nil
+            else D.setField(win, k, text or (card.was and card.was[k]) or "") end
+        else
+            win._tkWait = win._tkWait or {}
+            win._tkWait[k] = text
+        end
+    end
+end
+
+--- The words went out: field key's, or all of them and the card is done with (nil). words: card.words as they were at the
+--- press, for a part that can shut or give way to another before the answer comes.
+function D.wordsSent(win, st, card, key, words)
+    words = words or card.words
+    if not words then return end
+    local kept = D.wordsKept(win, words)
+    local here = st.card and st.card.words == words
+    for _, k in ipairs(card.fields) do
+        if key == nil or k == key then
+            if here then D.setField(win, k, "") end
+            if kept then kept[k] = nil end
+        end
+    end
+    if key == nil then
+        TC.unsent[tostring(win.playerNum or 0) .. ":" .. words] = nil
+        if card.words == words then card.words = nil end
+    end
+end
+
+--- A part with a field that opens and shuts inside a card (a ban's reason): the same, for that part's own words.
+function D.partOpen(win, card, words, fields, was)
+    D.wordsKeep(win, card)
+    card.words, card.fields, card.was = words, fields, was
+    D.wordsBack(win, card)
+end
+function D.partShut(win, card)
+    D.wordsKeep(win, card)
+    card.words = nil
+end
+
+-- ---------------------------------------------------------------------------
 -- OPENING AND CLOSING A CARD
 -- ---------------------------------------------------------------------------
 --- Push card on top of the tab: a fresh scroll, no confirm or pop-up, and the controller lands on its landing stop.
@@ -1349,8 +1435,10 @@ end
 function D.push(win, st, card)
     local t = ts(st)
     st.tkWin = win
+    D.wordsKeep(win, st.card)
     st.card = card
-    t.items, t.itemsKey, t.confirm, t.popup, t.busy = nil, nil, nil, nil, nil
+    D.wordsBack(win, card)
+    t.items, t.itemsKey, t.confirm, t.popup, t.busy, t.leaving = nil, nil, nil, nil, nil, nil
     t.scroll:setScrollPos(0)
     t.pushedAt = now()
     D.focusNext(win, st, function(e) return e.tkLand == true end)
@@ -1373,29 +1461,28 @@ function D.landLate(win, st)
     D.focusNext(win, st, function(e) return e.tkLand == true and e.id ~= "tk:back" end)
 end
 
---- Open the Ask the admins card, empty.
+--- Open the Ask the admins card, empty or as it was left.
 function TC.openAsk(win, st)
-    local t = ts(st)
-    t.ask = { here = false }
-    D.setField(win, "ask", "")
-    D.push(win, st, { kind = "ask", from = "srv:ask" })
+    local kept = D.wordsKept(win, "ask")
+    ts(st).ask = kept and kept.card.ask or { here = false }
+    D.push(win, st, { kind = "ask", from = "srv:ask", ask = ts(st).ask, words = "ask", fields = { "ask" } })
 end
 
 -- from chat: Ask the admins with that player named and the chat around the line. The kind is a start: the player can change
 -- it. Where the server can't keep a report (no server part, a frozen table, a server part without community, S.cm) only the
 -- name goes, in the words: the game's tickets are public and hold no more
 function TC.openReport(win, st, r)
-    local t = ts(st)
-    local ask = { kind = "GRIEF", here = true }
+    local words = "report:" .. tostring(r.who)
+    local kept = D.wordsKept(win, words)
+    local ask = { kind = kept and kept.card.ask.kind or "GRIEF", here = not kept or kept.card.ask.here }
     local mode, frozen = D.link()
     if mode == "on" and not frozen and S.cm == true then
         ask.report = r
     else
         ask.seed = tr("UI_ZeD_Tk_ReportSeed", r.who)
     end
-    t.ask = ask
-    D.setField(win, "ask", ask.seed or "")
-    D.push(win, st, { kind = "ask", from = "srv:ask" })
+    ts(st).ask = ask
+    D.push(win, st, { kind = "ask", from = "srv:ask", ask = ask, words = words, fields = { "ask" }, was = { ask = ask.seed } })
 end
 
 --- Chat asks for a report: the Server tab opens, and its next frame opens the card. r: who, and the chat lines.
@@ -1406,8 +1493,8 @@ end
 
 function TC.openMine(win, st, id, game)
     local t = ts(st)
-    D.setField(win, "reply", "")
-    local card = { kind = "mine", id = id, game = game, from = t.prefix .. "t:" .. tostring(id) }
+    local card = { kind = "mine", id = id, game = game, from = t.prefix .. "t:" .. tostring(id),
+        words = (game and "minegame:" or "mine:") .. tostring(id), fields = { "reply" } }      -- (the game counts its own tickets)
     D.push(win, st, card)
     if game or TC.qaHold then return end
     C.loadOne(id, function(a) D.loadAnswer(win, st, card, a) end)
@@ -1417,9 +1504,8 @@ end
 --- Open the staff card on ticket id. game: a row of the game's own list, read without the server part.
 function TC.openStaff(win, st, id, game)
     local t = ts(st)
-    D.setField(win, "answer", "")
-    D.setField(win, "note", "")
-    local card = { kind = "staff", id = id, game = game, from = t.prefix .. "t:" .. tostring(id) }
+    local card = { kind = "staff", id = id, game = game, from = t.prefix .. "t:" .. tostring(id),
+        words = (game and "staffgame:" or "staff:") .. tostring(id), fields = { "answer", "note" } }
     D.push(win, st, card)
     if TC.qaHold then return end
     if game then
@@ -1429,13 +1515,63 @@ function TC.openStaff(win, st, id, game)
     C.openCard(id, function(a) D.loadAnswer(win, st, card, a) end)
 end
 
+-- does card hold changes the server has not been sent?
+function D.unsaved(win, card)
+    local K = TC.kinds[card.kind]
+    return K and K.unsaved and K.unsaved(win, card) or false
+end
+
+--- The player's own way out (B, the back bar, Cancel): off the card, but a card with unsaved changes asks in its foot first.
+function TC.leave(win, st)
+    local t = ts(st)
+    if not st.card or t.leaving then return end      -- (already asking: the foot has the two answers)
+    if not D.unsaved(win, st.card) then
+        TC.back(win, st)
+        return
+    end
+    local Fo = ZeD.Input and ZeD.Input.Focus
+    local el = Fo and Fo.getFocusedElement and Fo.getFocusedElement(win)
+    t.leaving = { from = el and el.id or "tk:back" }
+    D.focusId(win, st, "tk:stay")
+end
+
+function D.stay(win, st)
+    local t = ts(st)
+    if not t.leaving then return end
+    local from = t.leaving.from
+    t.leaving = nil
+    D.focusId(win, st, from)
+end
+
+-- the question, in the main menu's own words
+function D.footLeave(st)
+    return { question = tr("UI_ZeD_Server_AskLeave"), main = {
+        D.btn("stay", tr("UI_ZeD_MMWord_KeepEditing"), function(ww) D.stay(ww, st) end, nil, tr("UI_ZeD_MMHelp_KeepEditing")),
+        D.btn("drop", tr("UI_ZeD_MMWord_DiscardChanges"), function(ww) if ts(st).leaving then TC.back(ww, st) end end, "danger", tr("UI_ZeD_Adm_HelpLeaveRole")) } }
+end
+
+--- A card asked for from outside the tab is about to take the open one's place: its words are kept, and a card with unsaved
+--- changes stays open under the new one. Returns that card, for TC.over once the new one is open.
+function TC.setAside(win, st)
+    D.wordsKeep(win, st.card)
+    local card = st.card
+    while card and not D.unsaved(win, card) do card = card.parent end
+    st.card = card
+    return card
+end
+function TC.over(st, held)
+    if held and st.card and st.card ~= held then st.card.parent, st.card.from = held, "tk:back" end
+end
+
 --- Off the card on top: back to the card under it (card.parent) or the tab's list, the controller on card.from.
 function TC.back(win, st)
     local t = ts(st)
     local card = st.card
     if not card then return end
+    D.wordsKeep(win, card)
     st.card = card.parent
-    t.items, t.confirm, t.popup = nil, nil, nil
+    D.wordsBack(win, st.card)
+    t.items, t.confirm, t.popup, t.leaving = nil, nil, nil, nil
     t.itemsKey = nil
     local K = TC.kinds[card.kind]
     if K and K.back then K.back(win, st, t, card) end
@@ -1459,7 +1595,8 @@ function TC.back(win, st)
 end
 
 -- a command sent from a card: its buttons wait, the answer goes in the help line, typed words stay on a refusal
-function D.act(win, st, send, okText, after)
+-- (key: the field whose words it sends)
+function D.act(win, st, send, okText, after, key)
     local t = ts(st)
     local card = st.card
     t.busy = true
@@ -1471,6 +1608,7 @@ function D.act(win, st, send, okText, after)
             return
         end
         if okText then D.flash(t, okText) end
+        if key then D.wordsSent(win, st, card, key) end
         -- (a late answer acts on the card that sent it, never on one opened since)
         if after and st.card == card then after(a) end
     end)
@@ -1721,11 +1859,9 @@ function D.send(win, st)
             return
         end
         D.flash(t, a.fallback and tr("UI_ZeD_Tk_SentGame") or tr("UI_ZeD_Tk_Sent", a.id))
+        D.wordsSent(win, st, card)
         -- (Cancel stays live while it goes: a late answer closes this card, never one opened since)
-        if st.card == card then
-            D.setField(win, "ask", "")
-            TC.back(win, st)
-        end
+        if st.card == card then TC.back(win, st) end
     end, ask.report)
     if r ~= "sent" then
         t.busy = nil
@@ -1734,31 +1870,26 @@ function D.send(win, st)
 end
 
 function D.reply(win, st, id)
-    D.act(win, st, function(cb) C.reply(id, D.fieldText(win, "reply"), cb) end, tr("UI_ZeD_Tk_Added"), function()
-        D.setField(win, "reply", "")
-    end)
+    D.act(win, st, function(cb) C.reply(id, D.fieldText(win, "reply"), cb) end, tr("UI_ZeD_Tk_Added"), nil, "reply")
 end
 
 function D.answer(win, st, card)
     local text = D.fieldText(win, "answer")
     if card.game then
         C.gameAnswer(card.id, text)
-        D.setField(win, "answer", "")
+        D.wordsSent(win, st, card, "answer")
         D.flash(ts(st), tr("UI_ZeD_Tk_AnsweredGame"))
         D.focusId(win, st, "tk:del")
         return
     end
     local data = D.cardData(card)
     D.act(win, st, function(cb) C.answer(card.id, text, cb) end, tr("UI_ZeD_Tk_Answered", tostring(data and data.author)), function()
-        D.setField(win, "answer", "")
         D.focusNext(win, st, function(e) return e.id == "tk:reopen" or e.id == "tk:f:answer" end)
-    end)
+    end, "answer")
 end
 
 function D.addNote(win, st, id)
-    D.act(win, st, function(cb) C.addNote(id, D.fieldText(win, "note"), cb) end, tr("UI_ZeD_Tk_NoteAdded"), function()
-        D.setField(win, "note", "")
-    end)
+    D.act(win, st, function(cb) C.addNote(id, D.fieldText(win, "note"), cb) end, tr("UI_ZeD_Tk_NoteAdded"), nil, "note")
 end
 
 function D.delete(win, st, card)
@@ -1983,6 +2114,10 @@ function D.footStaff(win, st, t, card, data)
 end
 
 function D.footOf(win, st, t, card, data)
+    if t.leaving then
+        if D.unsaved(win, card) then return D.footLeave(st) end
+        t.leaving = nil      -- (saved meanwhile: nothing left to ask about)
+    end
     local K = TC.kinds[card.kind]
     if K then return K.foot and K.foot(win, st, t, card, data) or { main = {} } end
     if card.kind == "ask" then return D.footAsk(win, st, t) end
@@ -2315,6 +2450,7 @@ function D.backHelp(st, card)
     if from == "staff" then return tr("UI_ZeD_Tk_BackTicket") end
     if from == "pstats" then return tr("UI_ZeD_St_BackStats") end
     if from == "pinv" then return tr("UI_ZeD_St_BackInv") end
+    if from == "role" or from == "cmedit" then return tr("UI_ZeD_Tk_PromptBack") end      -- (kept open under this one: TC.setAside)
     if st.screen == "tickets" then return tr("UI_ZeD_Tk_BackTickets") end
     return tr("UI_ZeD_Tk_BackQueue")
 end
@@ -2588,7 +2724,7 @@ function TC.cardClick(win, st, x, y)
     end
     if inside(t.barRects and t.barRects.back, x, y) then
         sound()
-        TC.back(win, st)
+        TC.leave(win, st)
         return
     end
     for _, r in ipairs(t.footRects or {}) do
@@ -2621,13 +2757,17 @@ end
 -- B: out of the confirm, else off the card
 function D.cancel(win, st)
     local t = ts(st)
+    if t.leaving then
+        D.stay(win, st)
+        return
+    end
     local K = st.card and TC.kinds[st.card.kind]
     if K and K.cancel and K.cancel(win, st, t, st.card) then return end
     if t.confirm then
         t.confirm = nil
         D.focusId(win, st, "tk:del")
     else
-        TC.back(win, st)
+        TC.leave(win, st)
     end
 end
 
@@ -2651,7 +2791,7 @@ function D.dress(win, st, t, e, c, place)
         end
     end
     local K = st.card and TC.kinds[st.card.kind]
-    if K and K.padX then
+    if K and K.padX and not t.leaving then
         local b = K.padX(win, st, t, st.card)
         if b then
             e.promptX = b.label
@@ -2687,7 +2827,7 @@ function TC.cardStops(win, st)
     -- the back key first, said to lie above the list so Up reaches every stop on the way
     local r = t.barRects and t.barRects.back
     if r then
-        local e = D.dress(win, st, t, D.stop({ run = function(ww) TC.back(ww, st) end }, "tk:back", r.x, math.min(r.y, sy - off - r.h), r.w, r.h), nil, place)
+        local e = D.dress(win, st, t, D.stop({ run = function(ww) TC.leave(ww, st) end }, "tk:back", r.x, math.min(r.y, sy - off - r.h), r.w, r.h), nil, place)
         e.promptA = tr("UI_ZeD_Tk_PromptBack")
         out[#out + 1] = e
     end
@@ -2782,6 +2922,7 @@ end
 if not TC.hooked then
     TC.hooked = true
     if Events and Events.OnTick then Events.OnTick.Add(function() D.onTick() end) end
+    if Events and Events.OnGameStart then Events.OnGameStart.Add(function() TC.unsent = {} end) end   -- (another server's tickets)
 end
 
 return TC

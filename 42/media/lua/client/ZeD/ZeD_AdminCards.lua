@@ -801,15 +801,19 @@ function AC.frame(win, st)
     if M.openPlayerNext then           -- (chat or the main menu's player list asked for a Player card)
         local user = M.openPlayerNext
         M.openPlayerNext = nil
-        st.card, st.screen = nil, nil
+        local held = TC.setAside(win, st)
+        st.screen = nil
         AC.openPlayer(win, st, user, "adm:tk:p:" .. user)
+        TC.over(st, held)
         return
     end
     if not M.openBansNext then return end
     M.openBansNext = nil
     if not M.can("BanUnbanUser") then return end
-    st.card, st.screen = nil, nil
+    local held = TC.setAside(win, st)
+    st.screen = nil
     AC.openBans(win, st)
+    TC.over(st, held)
 end
 
 function AC.openTickets(win, st)
@@ -991,16 +995,23 @@ function P.openPart(win, st, card, part, focus)
     card.open = part
     card.warnN, card.banIp = 1, false
     card.len = M.live() and Adm.DEFAULT_LEN or "perm"       -- (timed bans are the server part's)
-    D.setField(win, "reason", "")
+    D.partOpen(win, card, part .. ":" .. tostring(card.user), { "reason" })
     D.focusId(win, st, focus)
     M.bump()
 end
 
 function P.closePart(win, st, card, focus)
     card.open, card.newRole = nil, nil
-    D.setField(win, "reason", "")
+    D.partShut(win, card)
     D.focusId(win, st, focus or "tk:back")
     M.bump()
+end
+
+-- the server took a part's reason: its words are done with, and the part shuts if it is still the one open (Cancel, or
+-- another part, can come before the answer)
+function P.partSent(win, st, card, part, words, focus)
+    D.wordsSent(win, st, card, nil, words)
+    if card.open == part then P.closePart(win, st, card, focus) end
 end
 
 function P.reasonGate(win)
@@ -1019,9 +1030,9 @@ function P.kickPart(items, win, st, card)
             { id = "kno", text = getText("UI_Cancel"), run = function(ww) P.closePart(ww, st, card, "tk:kick") end },
             F.gate({ id = "kyes", text = getText("IGUI_UserList_Kick"), danger = true, push = true, help = tr("UI_ZeD_Adm_HelpKick"),
                 run = function(ww)
-                    local reason = F.text(ww, "reason")
+                    local reason, sent = F.text(ww, "reason"), card.words
                     F.act(ww, st, function(cb) M.kick(user, reason, cb) end, tr("UI_ZeD_Adm_Kicked", user), function()
-                        P.closePart(ww, st, card, "tk:kick")
+                        P.partSent(ww, st, card, "kick", sent, "tk:kick")
                         M.loadCard(user, true)
                     end)
                 end }, nil, P.reasonGate(win)),
@@ -1078,9 +1089,9 @@ function P.banPart(items, win, st, card)
             { id = "bno", text = getText("UI_Cancel"), run = function(ww) P.closePart(ww, st, card, "tk:ban") end },
             F.gate({ id = "byes", text = getText("IGUI_UserList_Ban"), danger = true, push = true, help = tr("UI_ZeD_Adm_HelpBan"),
                 run = function(ww)
-                    local reason = F.text(ww, "reason")
+                    local reason, sent = F.text(ww, "reason"), card.words
                     F.act(ww, st, function(cb) M.ban(user, reason, card.len, card.banIp, cb) end, tr("UI_ZeD_Adm_Banned", user), function()
-                        P.closePart(ww, st, card, "tk:back")
+                        P.partSent(ww, st, card, "ban", sent, "tk:back")
                         M.loadCard(user, true)
                     end)
                 end }, nil, function()
@@ -1159,10 +1170,10 @@ function P.warnPart(items, win, st, card, row)
             { id = "wno", text = getText("UI_Cancel"), run = function(ww) P.closePart(ww, st, card, "tk:warnb") end },
             F.gate({ id = "wyes", text = tr("UI_ZeD_Adm_Add"), primary = true, push = true, help = tr("UI_ZeD_Adm_HelpWarn"),
                 run = function(ww)
-                    local reason, n = F.text(ww, "reason"), card.warnN
+                    local reason, n, sent = F.text(ww, "reason"), card.warnN, card.words
                     local done = (n == 1) and tr("UI_ZeD_Adm_WarnDone1", user) or tr("UI_ZeD_Adm_WarnDone", n, user)
                     F.act(ww, st, function(cb) M.warn(user, n, reason, cb) end, done, function()
-                        P.closePart(ww, st, card, "tk:warnb")
+                        P.partSent(ww, st, card, "warn", sent, "tk:warnb")
                     end)
                 end }, nil, P.reasonGate(win)),
         })
@@ -1426,7 +1437,7 @@ function AC.openRole(win, st, name)
     end
     D.setField(win, "rname", d.name)
     D.setField(win, "rdesc", d.desc)
-    F.push(win, st, { kind = "role", name = name, d = d, from = name and ("tk:r:" .. name) or "tk:addrole", closed = {} })
+    F.push(win, st, { kind = "role", name = name, d = d, from = name and ("tk:r:" .. name) or "tk:addrole", closed = {}, color0 = d.color })
 end
 
 function P.canEditRole(card)
@@ -1566,6 +1577,18 @@ function P.roleChanged(win, card)
     return false
 end
 
+-- leaving would lose something: a new role with anything in it, or a role this one may write, changed
+function P.roleUnsaved(win, card)
+    if not M.can("RolesWrite") then return false end
+    if card.name then
+        local r = M.role(card.name)
+        return r ~= nil and not r.readOnly and P.roleChanged(win, card)
+    end
+    if F.text(win, "rname") ~= "" or F.text(win, "rdesc") ~= "" or card.d.color ~= card.color0 then return true end
+    for _ in pairs(card.d.caps) do return true end
+    return false
+end
+
 function P.saveRole(win, st, card)
     local d = card.d
     local isNew = card.name == nil
@@ -1636,7 +1659,7 @@ TC.kinds.role = {
         end
         local changed = P.roleChanged(win, card)
         return { lead = lead, status = changed and tr("UI_ZeD_Adm_NotSaved") or nil, main = {
-            D.btn("rcancel", getText("UI_Cancel"), function(ww) TC.back(ww, st) end, nil, tr("UI_ZeD_Adm_HelpLeaveRole")),
+            D.btn("rcancel", getText("UI_Cancel"), function(ww) TC.leave(ww, st) end, nil, tr("UI_ZeD_Adm_HelpLeaveRole")),
             P.roleSaveBtn(win, st, t, card) } }
     end,
     padX = function(win, st, t, card)
@@ -1650,15 +1673,15 @@ TC.kinds.role = {
         D.focusId(win, st, "tk:rdel")
         return true
     end,
+    unsaved = P.roleUnsaved,
 }
 
 -- ---------------------------------------------------------------------------
 -- BANS
 -- ---------------------------------------------------------------------------
 function AC.openBans(win, st)
-    D.setField(win, "btarget", "")
-    D.setField(win, "breason", "")
-    F.push(win, st, { kind = "bans", from = "adm:tk:sum:bans", len = "perm" })
+    local kept = D.wordsKept(win, "bans")
+    F.push(win, st, { kind = "bans", from = "adm:tk:sum:bans", len = kept and kept.card.len or "perm", words = "bans", fields = { "btarget", "breason" } })
 end
 
 function P.banName(b) return b.user or b.sid or b.ip or "" end
@@ -1710,8 +1733,8 @@ function P.bansItems(win, st, t, card)
             local target, reason = F.text(ww, "btarget"), F.text(ww, "breason")
             local function said(a) return a.unknown and tr("UI_ZeD_Adm_BannedUnknown", target) or tr("UI_ZeD_Adm_Banned", target) end
             F.act(ww, st, function(cb) M.banTyped(target, reason, card.len, cb) end, said, function()
-                D.setField(ww, "btarget", "")
-                D.setField(ww, "breason", "")
+                D.wordsSent(ww, st, card, "btarget")
+                D.wordsSent(ww, st, card, "breason")
             end)
         end }, "BanUnbanUser", function()
             local target = F.text(win, "btarget")

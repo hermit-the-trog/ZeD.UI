@@ -398,8 +398,7 @@ function P.load(win, card)
 end
 
 function CM.openEdit(win, st)
-    D.setField(win, "cm:post", "")
-    local card = { kind = "cmedit", from = "adm:tk:sum:cmedit", pin = false, gen = 0 }
+    local card = { kind = "cmedit", from = "adm:tk:sum:cmedit", pin = false, gen = 0, words = "cmpost", fields = { "cm:post" } }
     P.load(win, card)
     F.push(win, st, card)
     M.get()
@@ -600,7 +599,7 @@ function P.newsPart(items, win, st, t, card, v)
             F.gate({ id = "cmpost", text = tr("UI_ZeD_Cm_Post"), primary = true, push = true, help = tr("UI_ZeD_Cm_HelpPost"),
                 run = function(ww)
                     F.act(ww, st, function(cb) M.post(F.text(ww, "cm:post"), card.pin, cb) end, tr("UI_ZeD_Cm_Posted"), function()
-                        D.setField(ww, "cm:post", "")
+                        D.wordsSent(ww, st, card, "cm:post")
                         card.pin = false          -- (a pin is chosen for one post: pinned posts are never pushed off)
                     end)
                 end }, nil, function()
@@ -674,6 +673,8 @@ TC.kinds.cmedit = {
         if t.confirm then return nil end
         return P.saveBtn(win, st, t, card)
     end,
+    -- (the post being written is not one of these: its words are kept, D.wordsKeep)
+    unsaved = function(win, card) return M.canRules() and not card.savedBase and P.typed(win, card) and P.dirty(win, card) end,
     cancel = function(win, st, t)
         if not t.confirm then return false end
         CM.keepPost(win, st, t)
