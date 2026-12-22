@@ -620,7 +620,8 @@ end
 function M.UsesFacts(item)
     if not item then return nil end
     if not (instanceof and instanceof(item, "DrainableComboItem")) then return nil end
-    local used = safeGet(item, "getUsedDelta")
+    -- (a drainable's getter on 42.23, as ItemMeter reads it; getUsedDelta is a garment's. Dec 22 2026, c10-B1)
+    local used = safeGet(item, "getCurrentUsesFloat") or safeGet(item, "getUsedDelta")
     if not used then return nil end
     local r = math.max(0, math.min(1, used))
     return {

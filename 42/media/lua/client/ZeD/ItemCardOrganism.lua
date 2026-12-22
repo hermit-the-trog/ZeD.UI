@@ -745,7 +745,7 @@ local function liveProbe(item, m, out)
         out[n + 5] = safeGet(item, "isFresh")
         n = n + 5
     end
-    if m.pUses then n = n + 1; out[n] = safeGet(item, "getUsedDelta") end
+    if m.pUses then n = n + 1; out[n] = safeGet(item, "getCurrentUsesFloat") or safeGet(item, "getUsedDelta") end
     if m.pFluid then
         local fc = (ZeD.ItemMeter and ZeD.ItemMeter.fluidOf(item)) or safeGet(item, "getFluidContainer")
         n = n + 1; out[n] = fc and safeGet(fc, "getAmount")
