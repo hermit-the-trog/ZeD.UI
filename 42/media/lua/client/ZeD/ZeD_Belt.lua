@@ -2688,14 +2688,14 @@ function ZeD_BeltHUD:_prerender()
             if dragging then
                 st = (self:_dropState(b, dragging) == "fit") and ((b == over) and "fitHover" or "fit") or "no"
             end
-            self:_drawButton(b, gpTarget == b, b == over and not dragging, (pick and pick.tex) or "backpack", false, st)   -- (KISS #16)
+            self:_buttonTaped(aBox >= 0.999 and sheet or nil, b, gpTarget == b, b == over and not dragging, (pick and pick.tex) or "backpack", false, st)   -- (KISS #16)
             if b == over and not dragging then self._hover = { b = b } end
         elseif b.kind == "speed" then
             -- the key of the speed in use lit (Wait's key for any speed past it) (KISS #22)
             local sp = B.speedNow()
             local lit = (sp == b.n) or (b.n == 4 and sp > 4)
             -- (a drag greys them: boxes that cannot take it. Belt row, the director, Nov 23 2026)
-            self:_drawButton(b, gpTarget == b, b == over and not dragging, B.SPEED_ICONS[b.n], lit, dragging and "no" or nil)
+            self:_buttonTaped(aBox >= 0.999 and sheet or nil, b, gpTarget == b, b == over and not dragging, B.SPEED_ICONS[b.n], lit, dragging and "no" or nil)
             if b == over and not dragging then self._hover = { b = b } end
         elseif b.kind == "notice" then
             -- (the Messages notice's place: its own element draws it there, with its hint and the pad's mark,
@@ -2879,6 +2879,19 @@ function ZeD_BeltHUD:_boxTaped(sheet, b, o)
     if tp then
         tp.item, tp.lit, tp.label, tp.icon, tp.meter, tp.badge, tp.inHand, tp.tex = o.item, o.lit, o.label, o.icon, o.meter, o.badge, o.inHand, o.tex
     end
+end
+
+-- A button at rest the same way (the bag's, the speed keys'; Dec 21 2026): its block, edge and picture. Never kept: the
+-- pointer's or the pad's, a drag's.
+function ZeD_BeltHUD:_buttonTaped(sheet, b, focus, hover, icon, lit, state)
+    if not sheet or focus or hover or state ~= nil then return self:_drawButton(b, focus, hover, icon, lit, state) end
+    lit = lit and true or false
+    local tp = DT.get(sheet, b)
+    if tp and tp.icon == icon and tp.lit == lit then return DT.play(self, tp, 0) end
+    if not DT.start(self, 0) then return self:_drawButton(b, focus, hover, icon, lit, state) end
+    self:_drawButton(b, focus, hover, icon, lit, state)
+    tp = DT.stop(sheet, b)
+    if tp then tp.icon, tp.lit = icon, lit end
 end
 
 -- the driver's frame (keysOnly): the speed keys where the whole belt puts them, their hover wash and hint, nothing else

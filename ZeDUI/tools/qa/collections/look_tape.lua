@@ -71,12 +71,17 @@ local function compare(panel, f)
     f(panel)
 end
 local wrapped = {}
-local function wrap(panel)
+-- sameOnly: a panel that is only compared (the tab strips), never timed with the lists
+local function wrap(panel, sameOnly)
     if not panel or wrapped[panel] then return end
     local f = panel._onPrerender
     wrapped[panel] = f
     panel._onPrerender = function(self)
-        if mode == "same" then frames = frames + 1; return compare(self, f) end
+        if mode == "same" then
+            if not sameOnly then frames = frames + 1 end
+            return compare(self, f)
+        end
+        if sameOnly then return f(self) end
         local t = getTimestampMs()
         f(self)
         if mode then whole = whole + getTimestampMs() - t; frames = frames + 1 end
@@ -117,6 +122,8 @@ local steps = {
         local a, b = panels()
         say("rows " .. tostring(a._flatItems and #a._flatItems) .. " " .. tostring(b._flatItems and #b._flatItems))
         wrap(a); wrap(b); go("same", false)
+        -- (Dec 21 2026: the two tab strips too, whose tabs play their own tapes, ZeD_TabPx.lua)
+        wrap(RT.cw()._tabStripPanel, true); wrap(RT.ww()._actionTabStrip, true)
     end },
     scene("at rest", function()
         local a = panels()
@@ -190,7 +197,11 @@ local steps = {
         for k in pairs(a._selectedItems) do a._selectedItems[k] = nil end
         a._scroll:setScrollPos(0)
     end),
-    { 300, function() check(diffs == 0, "as drawn for real: again", diffs .. " frames unlike, whole lists kept off by: " .. tostring(DT.wholeBad)); go("time", true) end, waitN(240) },
+    -- the tab strips: another tab lit on each window, then back
+    scene("whole: back to the list", function() say("tab Health " .. tostring(RT.charTab("health")) .. ", world Craft " .. tostring(RT.worldTab("craft"))) end),
+    scene("tabs: Health and Craft lit", function() say("tab Skills " .. tostring(RT.charTab("skills"))) end),
+    scene("tabs: Skills lit", function() say("tab Loot " .. tostring(RT.charTab("loot")) .. ", world Loot " .. tostring(RT.worldTab("loot"))) end),
+    { 300, function() check(diffs == 0, "as drawn for real: tabs: back on Loot", diffs .. " frames unlike, whole lists kept off by: " .. tostring(DT.wholeBad)); go("time", true) end, waitN(240) },
     { 300, function() time("grid, off"); go("time", false) end, waitN(6000) },
     { 300, function() time("grid, on"); flip(); go("time", true) end, waitN(6000) },
     { 300, function() time("off"); go("time", false) end, waitN(8000) },

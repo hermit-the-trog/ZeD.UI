@@ -3891,6 +3891,8 @@ local function drawTabStrip(self, win)
 
     local tabFocusOpts = { win = win, zone = "charTabBar" }
     local tabDrawOpts = {}
+    -- (the tabs at rest play their last draw back: ZeD_TabPx.lua)
+    tabDrawOpts.tapes = ZeD.TabPx and ZeD.TabPx.tapes and ZeD.TabPx.tapes(self, w, T.stripH) or nil
 
     local curY      = -scrollOff
     local lastGroup = 1

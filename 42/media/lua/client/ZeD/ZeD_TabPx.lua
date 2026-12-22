@@ -120,7 +120,10 @@ local _washBg = {}
 --- (the controller's focus goes in opts.focus instead).
 --- opts (optional): { focus = the ZeD.Focus.mark opts ({ win, zone }) when this tab
 --- has the controller's focus, help = the help line's words (pass them only while
---- the pointer is over the tab) }
+--- the pointer is over the tab), tapes = the strip's draw tapes (TP.tapes) }
+--- (Dec 21 2026, the steady frame: a tab at rest plays its last draw back, DrawTape.lua. The two strips drew their
+--- 14 tabs anew 60 times a second, a lit panel and up to six pictures each, to the same result. Never on tape: the
+--- pointer's tab and the controller's. A tab's tape is its own while it is lit or not, in its place and size.)
 -- The lit tab's panel: the accent, its bottom and right in shade, its top and left catching the light. The shown
 -- container's button draws the same one (ZeD.GridTint.stripCell), so the two strips have one selected look (the
 -- director, Nov 26 2026: "the same selection type that's on the tabs").
@@ -135,7 +138,13 @@ function TP.drawLitPanel(el, x, y, w, h, line)
     rect(el, x, y, b, h, shade(_c, bright, 1.05))                    -- and the left
 end
 
-function TP.drawTab(el, x, y, w, h, id, isActive, isWashed, line, opts)
+--- The tapes of a strip's tabs, asked for once a frame by the strip before it draws them (nil: none are kept).
+function TP.tapes(el, w, h)
+    local DT = ZeD.DrawTape
+    return DT and DT.sheet(el, "tabs", TP, ZeD.T, w, h) or nil
+end
+
+local function drawTabNow(el, x, y, w, h, id, isActive, isWashed, line, opts)
     local T = ZeD.T
     if isActive then
         TP.drawLitPanel(el, x, y, w, h, line)
@@ -163,6 +172,23 @@ function TP.drawTab(el, x, y, w, h, id, isActive, isWashed, line, opts)
         bg = mix(_washBg, s1, T.accent, 0.55)
     end
     TP.drawIcon(el, id, x + math.floor(w / 2), y + math.floor(h / 2), isActive or onWash, bg)
+end
+
+function TP.drawTab(el, x, y, w, h, id, isActive, isWashed, line, opts)
+    local s = opts and opts.tapes
+    if not s or s.live or opts.focus or opts.help or isWashed then
+        return drawTabNow(el, x, y, w, h, id, isActive, isWashed, line, opts)
+    end
+    local DT = ZeD.DrawTape
+    local lit = isActive and true or false
+    local tp = DT.get(s, id)
+    if tp and tp.lit == lit and tp.x == x and tp.w == w and tp.h == h and tp.line == line then
+        return DT.play(el, tp, y)
+    end
+    if not DT.start(el, y) then return drawTabNow(el, x, y, w, h, id, isActive, isWashed, line, opts) end
+    drawTabNow(el, x, y, w, h, id, isActive, isWashed, line, opts)
+    tp = DT.stop(s, id)
+    if tp then tp.lit, tp.x, tp.w, tp.h, tp.line = lit, x, w, h, line end
 end
 
 -- an icon's six pictures (the shadow, then the five tones), looked up once
