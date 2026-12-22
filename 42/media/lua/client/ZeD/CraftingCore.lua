@@ -5336,7 +5336,9 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
     -- frame, and there can be a thousand rows: each element (with its id
     -- string and closures) is made once and only its box is updated after.
     local fc = state._focusCache
-    if not fc or fc.prefix ~= prefix or fc.pinKey ~= pinKey or fc.made > 4000 then
+    -- (dropped when it holds twice what the list shows: a list longer than 4,000 with every mod's recipes was
+    -- made over at each step of the pad. QA's hunt c05-S1, Dec 22 2026)
+    if not fc or fc.prefix ~= prefix or fc.pinKey ~= pinKey or fc.made > math.max(4000, 2 * #zones) then
         fc = { prefix = prefix, pinKey = pinKey, rows = {}, sections = {}, made = 0 }
         state._focusCache = fc
     end
