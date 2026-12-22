@@ -105,8 +105,9 @@ end
 -- ---------------------------------------------------------------------------
 -- ACTIONS
 -- ---------------------------------------------------------------------------
-local function moveItems(p, t, items, toTrough)
-    if not luautils.walkAdj(p, t.obj:getSquare()) then return end
+-- keep: the press adds to what he is doing (the game's walkAdj empties his queue first without it)
+local function moveItems(p, t, items, toTrough, keep)
+    if not luautils.walkAdj(p, t.obj:getSquare(), keep) then return end
     local cont = t.obj:getContainer()
     if not cont then return end
     for _, it in ipairs(items) do
@@ -137,9 +138,24 @@ end
 -- One press moves one item; the All button beside it moves the kind, as the loot window's one / all. A press used to
 -- move every item of the kind, so Add with ten carrots carried put all ten in. (QA TG5; the director's call TG5,
 -- Nov 26 2026)
+-- (Pressed again before the first is in, it takes the next one of the kind and leaves the first going: each press
+-- stopped the last one's and queued the same item over, so three quick presses moved one. QA's hunt c16-B4,
+-- Dec 22 2026)
 local function moveOne(p, t, items, toTrough)
-    local it = items and items[1]
-    if it then moveItems(p, t, { it }, toTrough) end
+    local going, some = {}, false
+    local q = ISTimedActionQueue.getTimedActionQueue(p)
+    for _, a in ipairs(q and q.queue or {}) do
+        if a.Type == "ISInventoryTransferAction" then
+            if a.item then going[a.item] = true end
+            for _, e in ipairs(a.queueList or {}) do
+                for _, qi in ipairs(e.items or {}) do going[qi] = true end
+            end
+        end
+    end
+    for _, it in ipairs(items or {}) do
+        if going[it] then some = true
+        else moveItems(p, t, { it }, toTrough, some); return end
+    end
 end
 
 -- A pick row with the All button beside its own (a kind of several): the row gives up the button's room and the
