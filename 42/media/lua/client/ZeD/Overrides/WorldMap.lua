@@ -71,8 +71,11 @@ local function _zedOpenUnfolded(playerNum)
         return false
     end
     if attempt() then return true end
+    -- (one that fails is not tried again: it failed on every tick until the game closed. QA's hunt c51-B3, Dec 22 2026)
     local function tick()
-        if attempt() or tries >= 15 then Events.OnTick.Remove(tick) end
+        local ok, done = pcall(attempt)
+        if not ok then print("[ZeD] WorldMap: the map did not unfold: " .. tostring(done)) end
+        if not ok or done or tries >= 15 then Events.OnTick.Remove(tick) end
     end
     Events.OnTick.Add(tick)
     return true
@@ -89,10 +92,10 @@ local function _centerWhenReady(playerNum, centerX, centerY, zoom)
         local win = ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(playerNum)
         local mp = win and win._worldMapPanel
         if mp and mp.mapAPI then
+            Events.OnTick.Remove(tick)   -- (first: a place that is no number fails once, as in the game's own map. c51-B3)
             mp.mapAPI:centerOn(centerX, centerY)
             if zoom then mp.mapAPI:setZoom(zoom) end
             if ZeD.FlyerMap and ZeD.FlyerMap.flash then ZeD.FlyerMap.flash(centerX, centerY) end   -- (the place pulses)
-            Events.OnTick.Remove(tick)
         elseif tries > 60 then
             Events.OnTick.Remove(tick)
         end
