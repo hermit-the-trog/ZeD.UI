@@ -1,6 +1,6 @@
 """Sends only the page text of the Unstable item, Lua Console 93 or an add-on (quickloot, dishes, multislot, loadouts) with SteamCMD: no files, no cover, no title, no
 change note (Dec 8 2026: Hermit's page review; the stable page has its own send_page_stable.py). Visibility is stated
-as every vdf must (a vdf without it flips the item's visibility): Unstable stays Unlisted, Lua Console 93 Public.
+as every vdf must (a vdf without it flips the item's visibility): every item is Public, Unstable too (Hermit, Dec 17 2026).
     py send_page.py unstable 1.0.24        plan only (the version fills the Unstable page's UNSTABLE_VERSION)
     py send_page.py lc93                   plan only
     add --go to send (the game and the Steam app closed: SteamCMD signs Steam out on this PC)
@@ -26,7 +26,7 @@ if which == "unstable":
     version = args[1] if len(args) > 1 else ""
     if not re.match(r"^[0-9]+(\.[0-9]+)+$", version):
         raise SystemExit("STOP: give the Unstable version as numbers and dots, e.g. 1.0.24 (got %r)" % version)
-    item, vis = "3824968485", "3"
+    item, vis = "3824968485", "0"   # 0 = Public (Hermit, Dec 17 2026; from Dec 4 to then it was Unlisted, 3)
     page = R.fill(R.read(os.path.join(R.WSD, "unstable_1.0.bbcode")), ZED_ID, None).replace("UNSTABLE_VERSION", version)
 elif which == "lc93":
     item, vis = "3839217454", "0"

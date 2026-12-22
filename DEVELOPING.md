@@ -280,16 +280,16 @@ check Steam's public record (visibility 0 is public) before worrying.
 `py ZeDUI/tools/release/send_page.py unstable <version>` and `py ZeDUI/tools/release/send_page.py lc93`
 send only the Unstable item's or Lua Console 93's page text the same way (9bab9f5e2, Dec 8);
 `send_page.py quickloot`, `dishes`, `multislot` and `loadouts` do the same for the add-ons, reading each page
-from its own repository (ec4343476). The vdf states each item's visibility, Unlisted for Unstable and Public for
-the rest, because a vdf without it changes it. Without `--go` it only shows the plan; with `--go` the game and the Steam app must be closed.
+from its own repository (ec4343476). The vdf states each item's visibility, Public for
+all of them, because a vdf without it changes it. Without `--go` it only shows the plan; with `--go` the game and the Steam app must be closed.
 
 ### The Unstable item
 
 Builds for ZeD-GUI [UNSTABLE] (3824968485) go up with
 `ZeDUI/tools/release/send_unstable.py`. The first was 1.0.11, the build for the game's
 42.23 Pre-Release, on Nov 30 2026 (tag `v1.0.1-unstable1`, 6af28e5ea). Hermit made the
-item Unlisted on Dec 4 2026: it doesn't show in Workshop searches, and Steam's public
-record no longer lists it, so check it in the signed-in Steam app.
+item public again on Dec 17 2026. From Dec 4 to then it was
+Unlisted, out of Workshop searches and Steam's public record.
 
 A version is numbers and dots only, such as 1.0.14, never words like "1.0.1 Unstable 3"
 (Hermit, Dec 1 2026). The same number goes in `-Version`, the change note's name and
@@ -313,10 +313,9 @@ changes only titles (no files, page or cover); the stable title is Hermit's (abo
 4. `py ZeDUI/tools/release/send_unstable.py <change note file> <version>` prints the
    plan; with `--go`, and the game and Steam closed, it sends the staged files, the
    UNSTABLE animated cover, the Unstable page with its link to 1.0 filled in, the title
-   with the version, the change note and visibility 3, Unlisted, through SteamCMD. A
+   with the version, the change note and visibility 0, Public, through SteamCMD. A
    version that isn't numbers and dots stops it.
-5. Afterwards: `verify` (above), and look at the item in the signed-in Steam app, since
-   Steam's public record doesn't show an Unlisted item; move the stage out
+5. Afterwards: `verify` (above); move the stage out
    of `Zomboid/Workshop` (the game lists anything there as a mod, and QA's runner
    won't start while it is there); tag the commit `v<version>` and push the tag.
 
