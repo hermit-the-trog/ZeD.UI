@@ -577,7 +577,8 @@ local function startZoneCreate(win)
 
     -- Auto-generate zone name (find next unused number)
     local num = 1
-    while DesignationZoneAnimal.getZoneByName(ZeD.tr("UI_ZeD_Animals_ZoneAutoName", num)) do
+    -- (stops at 1000: a language file whose line has lost its number would name every zone alike and never end)
+    while num < 1000 and DesignationZoneAnimal.getZoneByName(ZeD.tr("UI_ZeD_Animals_ZoneAutoName", num)) do
         num = num + 1
     end
     zc.name = ZeD.tr("UI_ZeD_Animals_ZoneAutoName", num)
@@ -844,7 +845,7 @@ local function resetRename(win)
         while true do
             local nm = ZeD.tr("UI_ZeD_Animals_ZoneAutoName", num)
             local other = DesignationZoneAnimal.getZoneByName(nm)
-            if not other or other == zone then break end
+            if not other or other == zone or num >= 1000 then break end
             num = num + 1
         end
         win._animalsRenameEntry:setText(ZeD.tr("UI_ZeD_Animals_ZoneAutoName", num))
@@ -1416,10 +1417,41 @@ local function measureZoneCardH(summary)
     return math.max(T.px(ZCARD_MIN_H), h)
 end
 
+--- A zone's species in words ("3 cow, 2 chicken"), or nil with no animals. Kept on the summary, which the poller
+-- makes new each time it counts, so 40 cards do not ask every animal its type on every frame (QA's hunt c02-S1, Dec 22 2026).
+function AT.speciesLine(summary)
+    local animals = summary.animals or {}
+    local word = getText("IGUI_Animal_Female")   -- (a language changed under the open window)
+    local k = summary._species
+    if k and k.animals == animals and k.n == #animals and k.gen == ZeD._trGen and k.word == word then return k.line or nil end
+    local ad = AD()
+    local specCounts = {}
+    for _, animal in ipairs(animals) do
+        local atype = ad.getAnimalType(animal)
+        specCounts[atype] = (specCounts[atype] or 0) + 1
+    end
+    local specParts = {}
+    for atype, cnt in pairs(specCounts) do
+        local label = getText("IGUI_AnimalType_" .. atype) or atype
+        table.insert(specParts, ZeD.tr("UI_ZeD_Animals_CountSpecies", cnt, label))
+    end
+    local line = #specParts > 0 and table.concat(specParts, ", ") or false
+    summary._species = { animals = animals, n = #animals, gen = ZeD._trGen, word = word, line = line }
+    return line or nil
+end
+
+-- the overview's stop names ("animals:alert:12"), joined once each
+AT._stopIds = { alert = {}, near = {} }
+function AT.stopId(kind, i)
+    local ids = AT._stopIds[kind]
+    local id = ids[i]
+    if not id then id = "animals:" .. kind .. ":" .. tostring(i); ids[i] = id end
+    return id
+end
+
 local function drawZoneSummary(panel, x, y, w, summary, win)
     local T = ZeD.T
     local A = ZeD.Atoms
-    local ad = AD()
 
     -- pre-measured cardH so the wash and the mark cover the true card area
     local cardH = measureZoneCardH(summary)
@@ -1450,19 +1482,8 @@ local function drawZoneSummary(panel, x, y, w, summary, win)
     curY = curY + nameH + T.px(4)
 
     -- Species breakdown line (e.g. "3 cow, 2 chicken")
-    local animals = summary.animals or {}
-    local specCounts = {}
-    for _, animal in ipairs(animals) do
-        local atype = ad.getAnimalType(animal)
-        specCounts[atype] = (specCounts[atype] or 0) + 1
-    end
-    local specParts = {}
-    for atype, cnt in pairs(specCounts) do
-        local label = getText("IGUI_AnimalType_" .. atype) or atype
-        table.insert(specParts, ZeD.tr("UI_ZeD_Animals_CountSpecies", cnt, label))
-    end
-    if #specParts > 0 then
-        local specLine = table.concat(specParts, ", ")
+    local specLine = AT.speciesLine(summary)
+    if specLine then
         local specFont = T.fontF2
         panel:drawText(specLine, x + T.px(ZCARD_PAD), curY, inkDim.r, inkDim.g, inkDim.b, inkDim.a or 1, specFont)
         curY = curY + ZeD.TM:getFontHeight(specFont) + T.px(4)
@@ -1667,6 +1688,13 @@ local function renderRanchOverview(panel, win, x, y, w, h)
     local rows = {}
     win._animalsOvRows = rows
     local top = y - off
+    -- (a row wholly above or below the page's window is not drawn: 40 zones and their alerts were read and drawn whole
+    -- on every frame. It keeps its place in the page and its stop, and the controller's own row is always drawn.
+    -- QA's hunt c02-S1, Dec 22 2026)
+    local bot = y + h
+    local fe = liveEl(win)
+    local focusId = fe and fe.id
+    local rowH = T.px(ALERT_ROW_H)
     panel:setStencilRect(x, y, w, h)
 
     local curY = top  -- header sits flush against tab strip bottom
@@ -1686,10 +1714,14 @@ local function renderRanchOverview(panel, win, x, y, w, h)
         if ovState.alertsExpanded then
             local player = getSpecificPlayer(WPN(win))
             for i, alert in ipairs(alerts) do
-                local rh, btn = drawAlertRow(panel, x + pad, curY, w - pad * 2, alert, win, i, player)
+                local id = AT.stopId("alert", i)
+                local rh, btn = rowH, nil
+                if (curY + rowH > y and curY < bot) or id == focusId then
+                    rh, btn = drawAlertRow(panel, x + pad, curY, w - pad * 2, alert, win, i, player)
+                end
                 table.insert(win._animalsAlertZones, { x = x + pad, y = curY, w = w - pad * 2, h = rh, i = i,
-                    btn = btn, animal = alert.animal, verb = btn.verb })
-                rows["animals:alert:" .. tostring(i)] = { cy = curY - top, h = rh }
+                    btn = btn, animal = alert.animal, verb = btn and btn.verb or QK().alertVerb(alert.alertType) })
+                rows[id] = { cy = curY - top, h = rh }
                 curY = curY + rh
             end
         end
@@ -1707,9 +1739,13 @@ local function renderRanchOverview(panel, win, x, y, w, h)
             local my = panel:getMouseY()
             local inView = my >= y and my < y + h
             for i, e in ipairs(near) do
-                local rh = drawNearRow(panel, x + pad, curY, w - pad * 2, e.animal, e.petted, win, i, inView)
+                local id = AT.stopId("near", i)
+                local rh = rowH
+                if (curY + rowH > y and curY < bot) or id == focusId then
+                    rh = drawNearRow(panel, x + pad, curY, w - pad * 2, e.animal, e.petted, win, i, inView)
+                end
                 table.insert(win._animalsNearZones, { x = x + pad, y = curY, w = w - pad * 2, h = rh, i = i, animal = e.animal })
-                rows["animals:near:" .. tostring(i)] = { cy = curY - top, h = rh }
+                rows[id] = { cy = curY - top, h = rh }
                 curY = curY + rh
             end
         end
@@ -1724,8 +1760,15 @@ local function renderRanchOverview(panel, win, x, y, w, h)
     for _, zone in ipairs(zones) do
         local summary = AP().getSummaryOf(zone, WPN(win))   -- (the zone's own: two zones can share a name)
         if summary then
-            local ch = drawZoneSummary(panel, x + pad, curY, w - pad * 2, summary, win)
-            rows["animals:zonecard:" .. tostring(summary.name)] = { cy = curY - top, h = ch }
+            local id = "animals:zonecard:" .. tostring(summary.name)
+            local ch = measureZoneCardH(summary)
+            if (curY + ch > y and curY < bot) or id == focusId then
+                ch = drawZoneSummary(panel, x + pad, curY, w - pad * 2, summary, win)
+            else
+                table.insert(win._animalsZoneCardZones, { x = x + pad, y = curY, w = w - pad * 2, h = ch, zoneName = summary.name,
+                    sx = panel:getAbsoluteX() + x + pad + T.px(ZCARD_PAD), sy = panel:getAbsoluteY() + curY + T.px(ZCARD_PAD) })
+            end
+            rows[id] = { cy = curY - top, h = ch }
             curY = curY + ch
         end
     end
@@ -1842,19 +1885,8 @@ local function drawZoneInfoBand(panel, win, x, y, w, summary)
     curY = curY + nameH + T.px(4)
 
     -- Species breakdown line
-    local animals = summary.animals or {}
-    local specCounts = {}
-    for _, animal in ipairs(animals) do
-        local atype = ad.getAnimalType(animal)
-        specCounts[atype] = (specCounts[atype] or 0) + 1
-    end
-    local specParts = {}
-    for atype, cnt in pairs(specCounts) do
-        local label = getText("IGUI_AnimalType_" .. atype) or atype
-        table.insert(specParts, ZeD.tr("UI_ZeD_Animals_CountSpecies", cnt, label))
-    end
-    if #specParts > 0 then
-        local specLine = table.concat(specParts, ", ")
+    local specLine = AT.speciesLine(summary)
+    if specLine then
         local specFont = T.fontF2
         panel:drawText(specLine, x + pad, curY, T.textDim.r, T.textDim.g, T.textDim.b, T.textDim.a or 1, specFont)
         curY = curY + tm:getFontHeight(specFont) + T.px(6)
@@ -2611,11 +2643,13 @@ local function drawZoneRosterHead(panel, win, x, secY, w, hdrH, rosterCount, inC
         local hx = sortX - T.px(6) - hdrH
         local hHover = inClip and A.mouseIn(panel, hx, secY, hdrH, hdrH)
         local hOn = isOn(win, "animals:zonehelp")
-        local lead = WR.zoneNoteLead and WR.zoneNoteLead() or nil
         local hzx, hzy, hzw, hzh = M.drawIconButton(panel, hx, secY, hdrH, "help", {
             hover = hHover, win = win, focus = focusFor(win, "animals:zonehelp"),
             hint = ZeD.tr("UI_ZeD_Wheel_Help"), id = "animals:zonehelp" })
-        if (hHover or hOn) and lead and ZeD.Help and ZeD.Help.set then ZeD.Help.set(panel, lead) end
+        if (hHover or hOn) and WR.zoneNoteLead and ZeD.Help and ZeD.Help.set then
+            local lead = WR.zoneNoteLead()
+            if lead then ZeD.Help.set(panel, lead) end
+        end
         win._animalsZoneHelpZone = { x = hzx, y = hzy, w = hzw, h = hzh }
     end
 end
@@ -3408,6 +3442,37 @@ end
 -- Summary band + scrollable roster of eligible animals sorted by weight desc.
 -- ============================================================================
 
+--- The animals fit to butcher with their weight and meat, heaviest first. Kept for half a second (as the ranch's
+-- sorted rows are) and made again at once when the poller's list is another one: with 100 animals it was 300 to 400
+-- guarded calls and a sort on every frame. The page only reads it (QA's hunt c02-S2, Dec 22 2026).
+function AT.butcherList(bs, allAnimals)
+    local t = getTimestampMs and getTimestampMs() or 0
+    local k = bs._eligible
+    if k and k.src == allAnimals and k.n == #allAnimals and t >= k.t and t - k.t < SORT_CACHE_MS then return k.list end
+    -- Filter eligible + compute yields
+    local eligible = {}
+    for _, animal in ipairs(allAnimals) do
+        if isButcherEligible(animal) then
+            table.insert(eligible, {
+                animal = animal,
+                yield  = getYieldInfo(animal),
+            })
+        end
+    end
+    -- Sort by weight descending (insertion sort — Kahlua's table.sort stack-overflows on large arrays)
+    for i = 2, #eligible do
+        local current = eligible[i]
+        local j = i - 1
+        while j >= 1 and eligible[j].yield.weight < current.yield.weight do
+            eligible[j + 1] = eligible[j]
+            j = j - 1
+        end
+        eligible[j + 1] = current
+    end
+    bs._eligible = { src = allAnimals, n = #allAnimals, t = t, list = eligible }
+    return eligible
+end
+
 local function renderButcherOverview(panel, win, x, y, w, h)
     local T = ZeD.T
     local A = ZeD.Atoms
@@ -3419,18 +3484,7 @@ local function renderButcherOverview(panel, win, x, y, w, h)
     -- Ensure cache is ready
     if not ap.isReady(WPN(win)) then ap.refreshCache(WPN(win)) end
 
-    local allAnimals = ap.getAllAnimals(WPN(win))
-
-    -- Filter eligible + compute yields
-    local eligible = {}
-    for _, animal in ipairs(allAnimals) do
-        if isButcherEligible(animal) then
-            table.insert(eligible, {
-                animal = animal,
-                yield  = getYieldInfo(animal),
-            })
-        end
-    end
+    local eligible = AT.butcherList(bs, ap.getAllAnimals(WPN(win)))
 
     -- Empty state: one dim sentence, under the roster's head
     if #eligible == 0 then
@@ -3438,17 +3492,6 @@ local function renderButcherOverview(panel, win, x, y, w, h)
         local hh = M.drawCategoryRow(panel, x, y, w, ZeD.tr("UI_ZeD_Animals_Roster"), 0, false, { noArrow = true })
         M.drawEmptyLine(panel, x + pad0, y + hh + T.px(8), w - pad0 * 2, ZeD.tr("UI_ZeD_Animals_NoEligibleYet"))
         return
-    end
-
-    -- Sort by weight descending (insertion sort — Kahlua's table.sort stack-overflows on large arrays)
-    for i = 2, #eligible do
-        local current = eligible[i]
-        local j = i - 1
-        while j >= 1 and eligible[j].yield.weight < current.yield.weight do
-            eligible[j + 1] = eligible[j]
-            j = j - 1
-        end
-        eligible[j + 1] = current
     end
 
     local pad = M.getTabPad()

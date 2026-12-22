@@ -119,7 +119,8 @@ AP.refreshCache()
 check("NAME shared: the second Ranch does not blank the first", AP.getZoneSummary("Ranch").count == 7, AP.getZoneSummary("Ranch").count)
 local rows = cut(slurp("42/media/lua/client/ZeD/AnimalsTab.lua"), "    for _, zone in ipairs(zones) do\n", "    -- \226\148\128\226\148\128 TOTALS SECTION")
 local shown = {}
-local okRows, why = pcall(assert(loadstring("local zones, AP, WPN, drawZoneSummary, rows, win, panel, x, curY, w, pad, top = ...\n" .. rows)),
+local okRows, why = pcall(assert(loadstring("local zones, AP, WPN, drawZoneSummary, rows, win, panel, x, curY, w, pad, top = ...\n"
+    .. "local measureZoneCardH, y, bot, focusId = function() return 10 end, 0, 1000, nil\n" .. rows)),
     AP.getZoneList(), function() return AP end, function() return 0 end,
     function(_, _, _, _, sum) shown[#shown + 1] = sum.name .. " " .. sum.count; return 10 end, {}, {}, {}, 0, 0, 100, 4, 0)
 check("ROWS: each zone its own count", okRows and table.concat(shown, ", ") == "Ranch 7, North Pasture 7, Ranch 0",
