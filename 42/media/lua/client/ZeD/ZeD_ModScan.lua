@@ -186,7 +186,8 @@ local function scanBody(res)
             winner[rel] = id
             shown[rel] = raw:sub(at + 1)
             local dir = rel:match("^(.*)/[^/]+$")
-            if dir and not dirs[dir] then dirs[dir] = true; dirList[#dirList + 1] = dir end
+            -- (listed by its true name: on Linux and the Steam Deck "isui" is not "ISUI"; c36-B8, Dec 22 2026)
+            if dir and not dirs[dir] then dirs[dir] = true; dirList[#dirList + 1] = { shown[rel]:sub(1, #dir), dir } end
         end
         work = work + 1
         if work % 100 == 0 then coroutine.yield() end
@@ -198,8 +199,9 @@ local function scanBody(res)
     local holders = {}
     for _, id in ipairs(loaded) do
         if id ~= PICKS then
-            for _, dir in ipairs(dirList) do
-                local files = listFilesInModDirectory(id, dir)
+            for _, pair in ipairs(dirList) do
+                local dir = pair[2]
+                local files = listFilesInModDirectory(id, pair[1])
                 if files then
                     for k = 0, files:size() - 1 do
                         local f = string.lower(tostring(files:get(k)))
