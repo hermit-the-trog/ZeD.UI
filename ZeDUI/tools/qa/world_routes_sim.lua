@@ -422,6 +422,7 @@ local function resetAnimals()
         navigate = function(win, view, zn, ar) navs[#navs + 1] = { view = view, zn = zn }; local s = win._st; s.view = view; if zn then s.zoneName = zn end end,
     }
     ZeD.AnimalsAlertPoller = { summaries = {}, getZoneSummary = function(n) return ZeD.AnimalsAlertPoller.summaries[n] end,
+        getSummaryOf = function(z) for _, s in pairs(ZeD.AnimalsAlertPoller.summaries) do if s.zone == z then return s end end end,
         refreshCache = function() refreshed = refreshed + 1 end }
 end
 ZeD.ObjectCards = {}
@@ -487,9 +488,16 @@ check("ZONE ranch, no animal", st and st.submode == "ranch" and st.animalRef == 
 check("ZONE a new zone: cache read", refreshed == 1)
 check("ZONE no game window", origZone == 0)
 resetAnimals()
-ZeD.AnimalsAlertPoller.summaries.Pasture = {}
+ZeD.AnimalsAlertPoller.summaries.Pasture = { zone = zone, key = "Pasture" }
 AnimalContextMenu.onCheckZone(zone, p0)
 check("ZONE a known zone: no read", refreshed == 0)
+-- (two zones called Pasture: the second one's page has a key of its own. QA's hunt c01-B2)
+local second = { getName = function() return "Pasture" end }
+resetAnimals()
+ZeD.AnimalsAlertPoller.summaries.Pasture = { zone = zone, key = "Pasture" }
+ZeD.AnimalsAlertPoller.summaries["Pasture #2"] = { zone = second, key = "Pasture #2" }
+AnimalContextMenu.onCheckZone(second, p0)
+check("ZONE the second of two with one name: its own page", navs[1] and navs[1].zn == "Pasture #2" and refreshed == 0, navs[1] and navs[1].zn)
 resetAnimals()
 JoypadState.players[1] = {}
 AnimalContextMenu.onCheckZone(zone, p0)

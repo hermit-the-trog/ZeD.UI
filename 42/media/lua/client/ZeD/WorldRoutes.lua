@@ -430,11 +430,13 @@ function WR.zone(chr, zone)
     if not (win and AT.getState and AT.navigate) then return false end
     -- the summary is read from the poller's cache: a zone it has not seen yet (just drawn) is read in now
     local AP = ZeD.AnimalsAlertPoller
-    if AP and AP.getZoneSummary and not AP.getZoneSummary(name) and AP.refreshCache then pcall(AP.refreshCache) end
+    if AP and AP.getSummaryOf and not AP.getSummaryOf(zone, pn) and AP.refreshCache then pcall(AP.refreshCache, pn) end
+    -- (two zones can share a name: the page is opened by the zone's own key. QA's hunt c01-B2, Dec 22 2026)
+    local sum = AP and AP.getSummaryOf and AP.getSummaryOf(zone, pn)
     local state = AT.getState(win)
     state.submode = "ranch"
     state.animalRef = nil
-    AT.navigate(win, "zone", name, nil)
+    AT.navigate(win, "zone", sum and sum.key or name, nil)
     if isPad(pn) then win._animalsNavFocusTarget = "breadcrumb" end   -- as the zone card's A-press lands
     WR.padFollow(pn, worldWin)
     return true
