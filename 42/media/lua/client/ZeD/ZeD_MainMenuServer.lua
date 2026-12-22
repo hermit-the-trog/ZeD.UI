@@ -1013,10 +1013,20 @@ function ZeD_MMServer:drawFiles(name, x, y, w, src)
     local prefix = mgr:getNameInSettingsFolder(name)
     local suffixes = mgr:getSuffixes()
     local f2, c = T.fontF2, T.text
+    -- (Dec 22 2026: which of a server's files are there is asked of the disk once a second, not on every frame; a
+    -- press on the page asks again)
+    local kept, now = self._filesKept, MM.now()
+    if src and not (kept and kept.src == src and now >= kept.at and now - kept.at < 1000) then
+        kept = { src = src, at = now, there = {} }
+        self._filesKept = kept
+    end
     for i = 1, suffixes:size() do
         local suf = suffixes:get(i - 1)
         local show
-        if src then show = serverFileExists(src .. suf) else show = (suf ~= "_zombies.ini") end
+        if src then
+            show = kept.there[suf]
+            if show == nil then show = serverFileExists(src .. suf) and true or false; kept.there[suf] = show end
+        else show = (suf ~= "_zombies.ini") end
         if show then
             self:drawText(ZeD.Atoms.truncateText(prefix .. suf, f2, w), x, y, c.r, c.g, c.b, c.a or 1, f2)
             y = y + MM.fontH(f2) + T.px(4)
@@ -1177,6 +1187,7 @@ end
 
 -- THE STRIP + LEAVING ----------------------------------------------------------------------
 function ZeD_MMServer:act(what)
+    self._filesKept = nil
     local S = sss()
     if not S then return end
     local m = self:mode()
