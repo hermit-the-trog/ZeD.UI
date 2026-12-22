@@ -2001,8 +2001,9 @@ local function groupedParts(s, parts, chr)
     local worst = s.sort == "cond" and condEarned(chr)
     local c = s.partsCache
     if not (c and c.list == parts) then return groupParts(parts, worst) end
-    if not c.groups or c.groupsRev ~= c.rev or c.groupsWorst ~= worst then
-        c.groups, c.groupsRev, c.groupsWorst = groupParts(parts, worst), c.rev, worst
+    local test = (ZeD.trTestOn and ZeD.trTestOn()) == true   -- (the sections' names are words: the test language)
+    if not c.groups or c.groupsRev ~= c.rev or c.groupsWorst ~= worst or c.groupsTest ~= test then
+        c.groups, c.groupsRev, c.groupsWorst, c.groupsTest = groupParts(parts, worst), c.rev, worst, test
     end
     return c.groups
 end
