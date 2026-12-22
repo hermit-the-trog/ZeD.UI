@@ -56,6 +56,11 @@ local function inRect(r, x, y) return r and x >= r.x and x < r.x + r.w and y >= 
 local function sound(name) pcall(function() ZeD.uiSound(name or "UIActivateButton") end) end
 local function tr(k, ...) return ZeD.tr(k, ...) end
 local function btnLabel(s) return ZeD.btnCase and ZeD.btnCase(s) or s end
+-- (Dec 22 2026) The layout makes new button tables each frame, so a press, its release and the hover are matched by what
+-- the button is for: msg, the message (or an error's place, or the source) in the store, and id, which button of it.
+-- A message that arrives in between moves the cards; it never moves a press onto another card.
+local function same(a, b) return a ~= nil and b ~= nil and a.msg == b.msg and a.id == b.id end
+local COPIED_MS = 1500   -- Copy says Copied this long
 
 -- The window keeps its own controller focus (it is not under FocusManager), so its marks say
 -- what has the focus (focused) and that a controller holds it (pad).
@@ -125,6 +130,7 @@ function ZeD_MessagesWindow:close()
         if guest.focus == self then guest.focus, guest.lastfocus = nil, nil end
         guest.activeWhilePaused = nil
     end
+    self._down, self._copied = nil, nil   -- (closed with the button held: that press is over)
     self:setVisible(false)
     self:removeFromUIManager()
     -- (a guest's window leaves player one's own focus where it is)
@@ -152,6 +158,7 @@ function ZeD_MessagesWindow:rows()
     if not cur then
         for _, r in ipairs(rows) do if r.src then cur = r.src; break end end
         self.sel = cur and cur.name or nil
+        self.asking = nil   -- (Dec 22 2026: the source Delete asked about is gone; the question is not the next one's)
         if cur then MS.markRead(cur.name) end
     end
     return rows, cur
@@ -258,7 +265,13 @@ function ZeD_MessagesWindow:buildCards(g, cur, areaX, areaW)
             local bx = cx + cw - px(U.CARD_PAD)
             for bi = #cbtns, 1, -1 do
                 local b = cbtns[bi]
+                -- (a kept error by its number since the first: its place in the list slides once the oldest is dropped)
+                b.msg, b.id = b.place or it, b.act or (b.idx and ("kept" .. (it.count - #it.texts + b.idx))) or bi
                 local bw = Mo.buttonW(b.label)
+                if b.copy then bw = math.max(bw, Mo.buttonW(btnLabel(tr("UI_ZeD_Msg_Copied"))) - px(12)) end   -- (room for Copied, the longer word in some languages)
+                if self._copied and same(self._copied, b) then
+                    if getTimestampMs() < self._copied.untilMs then b.label = btnLabel(tr("UI_ZeD_Msg_Copied")) else self._copied = nil end
+                end
                 bx = bx - bw
                 b.x, b.y, b.w, b.h, b.card = bx, cy + ch - px(U.CARD_PAD) - bh, bw, bh, card
                 bx = bx - px(U.BAND_GAP)
@@ -343,10 +356,15 @@ function ZeD_MessagesWindow:layout()
 
     -- the cards; a scrollbar beside them when they overflow (the cards then wrap narrower)
     local ca = g.cardsArea
+    local was = self.cardsGrab and self._g and self._g.btns[self.cardFocus]
     local ch = self:buildCards(g, cur, ca.x, ca.w)
     if ch > ca.h then
         g.needsBar = true
         ch = self:buildCards(g, cur, ca.x, ca.w - sbW)
+    end
+    -- (Dec 22 2026: a message that comes while a controller is on a card's button leaves it on that button)
+    if was and not same(was, g.btns[self.cardFocus]) then
+        for i, b in ipairs(g.btns) do if same(was, b) then self.cardFocus = i; break end end
     end
     g.contentH = ch
     local maxS = math.max(0, ch - ca.h)
@@ -395,6 +413,8 @@ function ZeD_MessagesWindow:layout()
         rx = rx - px(U.BAND_GAP)
     end
     for _, b in ipairs(right) do g.foot[#g.foot + 1] = b end
+    -- (whose pop-ups, whose Delete: the source's; Mark all read is every source's)
+    for _, b in ipairs(g.foot) do if b.id ~= "allread" then b.msg = cur end end
 
     -- size and place: the middle of the player's screen, until it is moved (a drag, its saved place)
     if self.width ~= w then self:setWidth(w) end
@@ -527,13 +547,14 @@ function ZeD_MessagesWindow:prerender()
             -- the mod's own buttons
             for bi, b in ipairs(c.btns) do
                 local focused = joy and self:padButton() == b
-                local hov = (not joy) and self._hover and self._hover.btn == b
+                local hov = (not joy) and self._hover and same(self._hover.btn, b)
                 local o = _cardBtn
                 o.hover, o.focus, o.win = hov, focused and focusOpts(self) or nil, self
-                o.help = (b.ticket and tr("UI_ZeD_Tk_NoteOpenHelp")) or (b.bans and tr("UI_ZeD_Adm_NoteOpenHelp")) or (b.invite and tr("UI_ZeD_Cl_NoteOpenHelp")) or (b.copy and tr("UI_ZeD_Msg_HelpCopy")) or (b.openMods and tr("UI_ZeD_Msg_HelpOpenInMods")) or tr("UI_ZeD_Msg_HelpCardButton", b.label)
+                o.help = (b.ticket and tr("UI_ZeD_Tk_NoteOpenHelp")) or (b.bans and tr("UI_ZeD_Adm_NoteOpenHelp")) or (b.invite and tr("UI_ZeD_Cl_NoteOpenHelp")) or (b.copy and tr("UI_ZeD_Msg_HelpCopy")) or (b.openMods and tr("UI_ZeD_Msg_HelpOpenInMods"))
+                    or ((b.i or b.act) and tr("UI_ZeD_Msg_HelpCardButton", b.label)) or nil   -- (a mod's own only: the game's and ZeD's say nothing)
                 -- (audit 39: two cards' "Ok" and "Mark all read" all wore the accent; the band's verb keeps it, a
                 -- card's buttons are plain)
-                Mo.drawButton(self, b.x, b.y, b.w, b.h, b.label, "default", self._down == b, nil, o)
+                Mo.drawButton(self, b.x, b.y, b.w, b.h, b.label, "default", same(self._down, b), nil, o)
             end
         end
     end
@@ -559,7 +580,7 @@ function ZeD_MessagesWindow:prerender()
     local check = nil
     for fi, b in ipairs(g.foot) do
         local focused = joy and self.zone == "foot" and self.footFocus == fi
-        local hov = (not joy) and self._hover and self._hover.foot == b
+        local hov = (not joy) and self._hover and same(self._hover.foot, b)
         if b.check then
             -- "Show this mod's notes as pop-ups": the band's checkbox slot
             local c = _bandCheck
@@ -573,7 +594,7 @@ function ZeD_MessagesWindow:prerender()
             local e = _bandBtns[nb]
             if not e then e = {}; _bandBtns[nb] = e end
             e.label, e.variant, e.id, e.help = b.label, b.primary and "primary" or "default", b.id, b.help
-            e.hover, e.pressed = hov and true or false, self._down == b
+            e.hover, e.pressed = hov and true or false, same(self._down, b)
             e.focus = focused and focusOpts(self) or nil
         end
     end
@@ -633,7 +654,7 @@ function ZeD_MessagesWindow:pressCard(b)
     if b.copy then
         local text = (b.place and MS.reportPlace(self.sel, b.place)) or (b.idx and MS.reportOne(self.sel, b.idx)) or MS.report(self.sel)
         pcall(function() Clipboard.setClipboard(text) end)
-        b.label = btnLabel(tr("UI_ZeD_Msg_Copied"))
+        self._copied = { msg = b.msg, id = b.id, untilMs = getTimestampMs() + COPIED_MS }   -- (buildCards writes the word)
         return
     end
     if b.ticket then
@@ -755,7 +776,7 @@ function ZeD_MessagesWindow:onMouseDown(x, y)
     end
     local h = self:hitAt(x, y)
     if h and h.row then self:choose(h.row); self.zone = "list"; sound("UISelectListItem") end
-    if h and (h.btn or h.foot) then self._down = h.btn or h.foot end
+    self._down = h and (h.btn or h.foot) or nil
     return true
 end
 
@@ -764,8 +785,9 @@ function ZeD_MessagesWindow:onMouseUp(x, y)
     self._down = nil
     if self._sb then self._sb:handleMouseUp() end
     local h = self:hitAt(x, y)
-    if down and h and h.btn == down then self:pressCard(down) end
-    if down and h and h.foot == down then self:pressFoot(down) end
+    -- (the button as it is now, not as it was at the press: same)
+    if h and same(down, h.btn) then self:pressCard(h.btn)
+    elseif h and same(down, h.foot) then self:pressFoot(h.foot) end
     return true
 end
 
@@ -801,7 +823,10 @@ function ZeD_MessagesWindow:update()
     local jd = JoypadState and JoypadState.players and JoypadState.players[self.playerNum + 1]
     local guest = self.guestJoy
     self.joyfocus = (jd and jd.focus == self) and jd or ((guest and guest.focus == self) and guest) or (W.qaJoy and self or nil)
-    self._hover = self:hitAt(self:getMouseX(), self:getMouseY())
+    -- (let go over a window that stands above this one, the game tells this one nothing: that press is over too)
+    if self._down and isMouseButtonDown(0) then self._held = true
+    elseif self._held then self._down, self._held = nil, nil end
+    self._hover = not ZeD.Atoms.covered(self) and self:hitAt(self:getMouseX(), self:getMouseY()) or nil
 end
 
 -- ---------------------------------------------------------------------------
