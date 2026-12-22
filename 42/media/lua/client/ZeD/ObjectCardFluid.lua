@@ -448,11 +448,13 @@ function def.refresh(t, player)
             string.lower(d.fluid or ZeD.tr("UI_ZeD_Fluid_LiquidWord")))
     end
     verbs[#verbs + 1] = { id = "empty", label = txt("Fluid_Empty", "Empty"), enabled = emptyCan and not d.busy, sensible = emptyCan,
-        danger = true, confirm = emptyQ, needs = idle, help = ZeD.tr("UI_ZeD_Fluid_HelpEmpty"),
+        danger = true, confirm = emptyQ, about = { ffc, d.fluid },   -- (the question is about this container and its liquid)
+        needs = idle, help = ZeD.tr("UI_ZeD_Fluid_HelpEmpty"),
         run = function(p, tt)
             local c = tt.from
             if not c or chainBusy(tt, p) then return end   -- (asked at the Yes: the card may have queued since the question)
             local fc = c:getFluidContainer()
+            if fc ~= ffc then return end   -- (only the one the question named, whatever is on the left by now: c15-B1, Dec 22 2026)
             track(tt, p, function()
                 if c:isItem() then ISFluidContainerMenu.emptyFluidContainer(p, fc)
                 else ISWorldObjectContextMenu.onFluidEmpty(p:getPlayerNum(), fc) end

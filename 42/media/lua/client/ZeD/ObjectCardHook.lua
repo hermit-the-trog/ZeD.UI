@@ -326,7 +326,7 @@ function def.refresh(t, player)
         -- hang again costs the walk and the put (QA HK4, Nov 26 2026)
         verbs[#verbs + 1] = { id = "remove", label = txt("IGUI_ButcherHook_RemoveCorpse", "Remove Corpse"),
             enabled = not d.busy, help = ZeD.tr("UI_ZeD_Hook_HelpRemove"), danger = true,
-            confirm = ZeD.tr("UI_ZeD_Hook_QRemove", d.name),
+            confirm = ZeD.tr("UI_ZeD_Hook_QRemove", d.name), about = { d.animal },   -- (this carcass, not one hung since: Dec 22 2026)
             run = function(p, tt) removeCorpse(p, tt) end }
     else
         -- lit only while a body in reach passes the game's hook test, and it jumps to that row; with bodies but none
