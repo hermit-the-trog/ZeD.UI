@@ -46,8 +46,9 @@ function K.ownView(zk, total, order)
         { kind = "dot", label = ZeD.tr("UI_ZeD_Journal_KillVehicle"), count = zk.vehicle or 0, color = T.info },
         { kind = "dot", label = ZeD.tr("UI_ZeD_Journal_KillExplosion"), count = zk.explosion or 0, color = T.danger },
     }
+    local rest = ZeD.KillTracker.unsorted(zk, total)   -- (a kill no row took: under Other. QA's hunt c11-B6)
     for _, def in ipairs(order) do
-        local n = tonumber(weapon[def.key]) or 0
+        local n = (tonumber(weapon[def.key]) or 0) + (def.key == "Other" and rest or 0)
         local list, sum = {}, 0
         for full, c in pairs(items[def.key] or {}) do
             c = tonumber(c)

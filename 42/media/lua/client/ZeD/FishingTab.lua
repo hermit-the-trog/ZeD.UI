@@ -989,10 +989,13 @@ function FT.drawBand(panel, win, st, s, x, y, w)
     for i, r in ipairs(out.buttons) do st.band[#st.band + 1] = { x = r.x, y = r.y, w = r.w, h = r.h, b = spec.buttons[i] } end
     for i, r in ipairs(out.lead) do st.band[#st.band + 1] = { x = r.x, y = r.y, w = r.w, h = r.h, b = spec.lead[i] } end
     -- a held press on Reel in / Let out line keeps the pull going while the button stays down
-    if isMouseButtonDown and (isMouseButtonDown(0) or isMouseButtonDown(1)) then
+    -- (only a press that began on that key, FT.onClick: any held button passing over it pulled the line, the game's own
+    -- reel and let out among them. QA's hunt c07-B2, Dec 22 2026)
+    if st.mouseHold and not isMouseButtonDown(0) then st.mouseHold = nil end
+    if st.mouseHold then
         local mx, my = panel:getMouseX(), panel:getMouseY()
         for _, r in ipairs(st.band) do
-            if (r.b.id == "reel" or r.b.id == "release") and mx >= r.x and mx < r.x + r.w and my >= r.y and my < r.y + r.h then
+            if r.b.id == st.mouseHold and mx >= r.x and mx < r.x + r.w and my >= r.y and my < r.y + r.h then
                 Log.pull(r.b.id, 250)
             end
         end
@@ -1103,7 +1106,10 @@ function FT.onClick(win, x, y)
     if st.wall then return ZeD.FishingWall.onClick(win, st, x, y) end
     for _, r in ipairs(st.band or {}) do
         if x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h then
-            if not r.b.disabled then FT.press(win, r.b.id) end
+            if not r.b.disabled then
+                FT.press(win, r.b.id)
+                st.mouseHold = (r.b.id == "reel" or r.b.id == "release") and r.b.id or nil
+            end
             return true
         end
     end

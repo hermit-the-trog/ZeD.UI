@@ -143,22 +143,14 @@ local function angleToBearing(rad)
     return COMPASS[idx]
 end
 
--- Zone name (friendly) -----------------------------------------------------
-local function getZoneName(win)
+-- The zone the player stands in: its raw key (for category filtering; nil: none) and its name in words. One lookup
+-- gives both (Dec 22 2026, QA's hunt c07-S2: it was asked twice a frame, and each ask lists the zones there).
+local function getZone(win)
     local p = win._playerObj
-    if not p then return ZeD.tr("UI_ZeD_Forage_Unknown") end
-    local zoneDef = forageSystem.getDefinedZoneAt(p:getX(), p:getY())
-    if not zoneDef then return ZeD.tr("UI_ZeD_Forage_Unknown") end
+    local zoneDef = p and forageSystem.getDefinedZoneAt(p:getX(), p:getY())
+    if not zoneDef then return nil, ZeD.tr("UI_ZeD_Forage_Unknown") end
     -- the game's own name for the zone, else ZeD's English one (a zone a mod adds)
-    return getTextOrNull("IGUI_SearchMode_Zone_Names_" .. zoneDef.name) or ZONE_FRIENDLY_NAMES[zoneDef.name] or zoneDef.name
-end
-
--- Raw zone key (for category filtering) ------------------------------------
-local function getZoneKey(win)
-    local p = win._playerObj
-    if not p then return nil end
-    local zoneDef = forageSystem.getDefinedZoneAt(p:getX(), p:getY())
-    return zoneDef and zoneDef.name or nil
+    return zoneDef.name, getTextOrNull("IGUI_SearchMode_Zone_Names_" .. zoneDef.name) or ZONE_FRIENDLY_NAMES[zoneDef.name] or zoneDef.name
 end
 
 -- Season -------------------------------------------------------------------
@@ -209,6 +201,11 @@ local function getRadius(win)
     if not p then return 0 end
     local mgr = ISSearchManager.players[p]
     if not mgr then return 0 end
+    -- (the game works it out itself about ten times a second, for its own overlay, and keeps it; 0 is a manager that
+    -- has not run yet, and one a mod's own search view stands in for stops working it out. Asking again here made a
+    -- new table and read every trait and worn item, each frame)
+    local r = mgr.radius
+    if r and r > 0 and not mgr.isOverride then return r end
     return mgr:getOverlayRadius()  -- calls updateModifiers() internally
 end
 
@@ -1229,19 +1226,19 @@ function ZeD.ForagingTab.render(panel, win, x, y, w, h)
     -- Cache live data once per frame (all getters called here)
     win._frameRadius     = getRadius(win)
     win._frameNetMod     = getNetModifier(win)
-    win._frameZone       = getZoneName(win)
     win._frameSeason     = getSeason()
     win._frameWeather    = getWeather()
     win._frameCondition  = getCondition(win._frameNetMod)
     win._frameStance     = getStanceLabel(win)
-    local zoneKey        = getZoneKey(win)
-    -- The category list, trait modifiers and focus options build tables and
-    -- Java trait handles, so they are refreshed on a short timer (or at once
-    -- when the zone changes) instead of every frame.
+    -- The zone, the category list, trait modifiers and focus options build
+    -- tables and Java trait handles, so they are refreshed on a short timer
+    -- instead of every frame.
     local nowMs = getTimestampMs and getTimestampMs() or 0
-    if not win._frameCategories or zoneKey ~= win._frameCatZone
+    if not win._frameCategories or win._frameCatWho ~= win._playerObj
             or nowMs - (win._frameCatStamp or 0) > 250 then
-        win._frameCatZone      = zoneKey
+        local zoneKey, zoneName = getZone(win)
+        win._frameZone         = zoneName
+        win._frameCatWho       = win._playerObj
         win._frameCatStamp     = nowMs
         win._frameCategories   = getCategories(win, zoneKey)
         win._frameModifiers    = getModifiers(win)
@@ -1515,3 +1512,5 @@ local function installForageHook()
 end
 
 Events.OnGameStart.Add(installForageHook)
+-- (a new character's list starts empty: the one before him died with his finds still in it. QA's hunt c07-B4, Dec 22 2026)
+Events.OnCreatePlayer.Add(function(playerNum) ZeD.ForagingTab._findQueues[playerNum] = nil end)

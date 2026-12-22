@@ -195,11 +195,23 @@ function M.restyle(mp)
     mp._zedSurveyKey = base .. (cb and ":cb" or "")
 end
 
+-- Whether this world holds Knox County, the only ground the survey data is of: its towns, lakes, grid and edge are not
+-- drawn on a stand-alone map mod's world (QA's hunt c11-B3, Dec 22 2026). Asked once a map; no answer reads as yes.
+-- (The folders the ground comes from, as the game's own map asks: a server's Map=Riverside, KY names no Muldraugh, yet
+-- its lots line brings all of Knox County in.)
+local function knox(mp)
+    if mp._zedKnox == nil then
+        local ok, has = pcall(function() return getLotDirectories():contains("Muldraugh, KY") end)
+        mp._zedKnox = not ok or has ~= false
+    end
+    return mp._zedKnox
+end
+
 -- The lakes (the game tags all its water "river"): each a mask picture over the squares it covers, an engine layer
 -- just above the water's, so the labels and notes draw over it as over the rest of the map.
 function M.lakes(mp, pal)
     local data = ZeD.MapsSurveyData
-    if not (data and data.lakes) then return end
+    if not (data and data.lakes and knox(mp)) then return end
     local styleAPI = mp.mapAPI:getStyleAPI()
     local lr, lg, lb = rgb(pal.lake)
     local waterAt = styleAPI:indexOfLayer("water")
@@ -243,10 +255,16 @@ end
 if Events and Events.OnGameStart then Events.OnGameStart.Add(readLakesAhead) end
 
 --- Each frame of a Survey map (ZeD_WorldMap:render): a theme or status-colour change recolours it in place.
+-- (one that fails is tried once for each look, with a word in the log, not on every frame: QA's hunt c11-S3)
 function M.watch(mp)
     if mp.style ~= "survey" or mp._paperItem then return end
     local base, cb = M.key()
-    if mp._zedSurveyKey ~= base .. (cb and ":cb" or "") then pcall(M.restyle, mp) end
+    local key = base .. (cb and ":cb" or "")
+    if mp._zedSurveyKey == key or mp._zedSurveyTried == key then return end
+    mp._zedSurveyTried = key
+    local ok, err = pcall(M.restyle, mp)
+    if ok then mp._zedSurveyTried = nil
+    elseif ZeD.Safe and ZeD.Safe.fault then ZeD.Safe.fault("survey colors", err) end
 end
 
 -- ===========================================================================
@@ -358,9 +376,16 @@ local function spots(mp, list, name)
     if sp.list == list and sp.n == #list and sp.v == mp._zedViewN then return sp.x, sp.y end
     local api = mp.mapAPI
     local xs, ys = sp.x, sp.y
+    -- (Dec 22 2026: while the map is dragged, zoomed or following him the 342 places were 684 calls each frame. ZeD's
+    -- map is flat, seen from straight above: a square's spot is the middle's plus so many px a square, read once.)
+    local cx, cy = api:getCenterWorldX(), api:getCenterWorldY()
+    local x0, y0 = api:worldToUIX(cx, cy), api:worldToUIY(cx, cy)
+    local kx, ky = (api:worldToUIX(cx + 1000, cy) - x0) / 1000, (api:worldToUIY(cx, cy + 1000) - y0) / 1000
+    local flat = math.abs(api:worldToUIX(cx, cy + 1000) - x0) < 0.01 and math.abs(api:worldToUIY(cx + 1000, cy) - y0) < 0.01
     for i = 1, #list do
         local p = list[i]
-        xs[i], ys[i] = api:worldToUIX(p.x, p.y), api:worldToUIY(p.x, p.y)
+        if flat then xs[i], ys[i] = x0 + (p.x - cx) * kx, y0 + (p.y - cy) * ky
+        else xs[i], ys[i] = api:worldToUIX(p.x, p.y), api:worldToUIY(p.x, p.y) end
     end
     sp.list, sp.n, sp.v = list, #list, mp._zedViewN
     return xs, ys
@@ -612,6 +637,7 @@ function M.drawMap(mp, win)
     local ink = { ir, ig, ib, pr, pg, pb }
     local paper = { pr, pg, pb }
     local ppsq = pxPerSquare(mp)
+    if not knox(mp) then drawScale(mp, ink, paper, ppsq); return end
     viewMoved(mp)   -- (once a frame: the marks' kept spots hold while the view is still, punch 292)
     drawZone(mp, data, pal)
     drawGrid(mp, data, ink, ppsq)

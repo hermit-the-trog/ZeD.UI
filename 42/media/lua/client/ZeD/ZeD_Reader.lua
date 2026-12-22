@@ -1064,8 +1064,7 @@ function ZeD_Reader:drawNotePage(a)
     self:drawText(pn, px + pw - T.px(20) - tw(f3, pn), py + T.px(30), INK_DIM.r, INK_DIM.g, INK_DIM.b, 1, f3)
     local tx, tyy = mx + T.px(12), py + T.px(18)
     local tWidth = pw - (mx - px) - T.px(40) - tw(f3, pn)
-    self.nbTitle.font = ef
-    self.nbTitle:setFont(ef)
+    if self.nbTitle.font ~= ef then self.nbTitle.font = ef; self.nbTitle:setFont(ef) end
     if self.nbTitle.x ~= tx or self.nbTitle.y ~= tyy then self.nbTitle:setX(tx); self.nbTitle:setY(tyy) end
     if self.nbTitle.width ~= tWidth or self.nbTitle.height ~= fh(ef) + T.px(8) then self.nbTitle:setWidth(tWidth); self.nbTitle:setHeight(fh(ef) + T.px(8)) end
     self.nbTitle:setVisible(true)

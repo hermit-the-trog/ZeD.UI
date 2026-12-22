@@ -27,6 +27,7 @@ local clockMs = 100000
 local count = { walks = 0, shore = 0, names = 0 }
 function getTimestampMs() return clockMs end
 function isMultiplayer() return false end
+function isClient() return false end
 function isMouseButtonDown() return false end
 ItemTag = { FISHING_ROD = "FishingRod" }
 -- (the perk as the game holds it: an object whose name is translated; a German game here)

@@ -137,33 +137,54 @@ local MAP_COLOR_PENS = {
     { item = "GreenPen", need = "Tooltip_Map_NeedGreenPen" },
 }
 
--- a pen by its tag or its type, as vanilla looks for one
-local function _invHasPen(inv, item)
-    local ok, has = pcall(function()
-        return inv:containsTagRecurse(ItemTag.get(ResourceLocation.of(item)))
-    end)
-    if ok and has then return true end
-    return inv:containsTypeRecurse(item) == true
+-- a pen by its tag or its type, as vanilla looks for one (p: a row of MAP_COLOR_PENS; its tag is made once)
+local function _invHasPen(inv, p)
+    if p.tag == nil then
+        local ok, tag = pcall(function() return ItemTag.get(ResourceLocation.of(p.item)) end)
+        p.tag = ok and tag or false
+    end
+    if p.tag and inv:containsTagRecurse(p.tag) then return true end
+    return inv:containsTypeRecurse(p.item) == true
 end
 
 -- What the character can mark with: pen[i] per colour, write, erase, literate.
--- Looked up at most four times a second (the toolbar asks every frame); an
--- action passes fresh = true to look again right then.
-local _ink = { t = -1, pen = {} }
-local function _mapInk(playerObj, fresh)
+-- (the toolbar asks every frame); an action passes fresh = true to look again right then.
+-- (Dec 22 2026, QA's hunt c12-S3: the five pens and the eraser were all looked for together four times a second, up
+-- to 12 walks of every carried bag in one frame. They are looked for one at a time now, each once a second, four
+-- times a second while a mark tool is in hand; one answer is kept per player.)
+local _ink = {}
+local function _mapInk(playerObj, fresh, inHand)
     local now = getTimestampMs()
-    if not fresh and _ink.who == playerObj and now - _ink.t < (ZeD.Refresh and ZeD.Refresh.ms(250) or 250) then return _ink end
-    _ink.who, _ink.t = playerObj, now
-    local inv = playerObj and playerObj:getInventory()
-    _ink.write = false
-    for i, p in ipairs(MAP_COLOR_PENS) do
-        local has = (inv == nil) or _invHasPen(inv, p.item)
-        _ink.pen[i] = has
-        if has then _ink.write = true end
+    local c = nil
+    for i = 1, #_ink do
+        if _ink[i].who == playerObj then c = _ink[i]; break end
     end
-    _ink.erase = (inv == nil) or inv:containsTypeRecurse("Base.Eraser") or inv:containsTagRecurse(ItemTag.ERASER)
-    _ink.literate = not (playerObj and playerObj:hasTrait(CharacterTrait.ILLITERATE))
-    return _ink
+    if not c then
+        if #_ink >= 4 then table.remove(_ink, 1) end   -- (four players at most: the oldest is someone gone)
+        c = { who = playerObj, t = now, step = 0, pen = {} }
+        _ink[#_ink + 1] = c
+        fresh = true
+    end
+    if inHand ~= nil then c.inHand = inHand end
+    local n = #MAP_COLOR_PENS + 1   -- (the eraser is the last)
+    local every = c.inHand and 250 or 1000
+    if ZeD.Refresh then every = ZeD.Refresh.ms(every) end
+    local first, last = 1, n
+    if not fresh and now - c.t < every then   -- (longer ago, the tab was away: all of them)
+        if now - c.t < every / n then return c end
+        c.step = c.step % n + 1
+        first, last = c.step, c.step
+    end
+    c.t = now
+    local inv = playerObj and playerObj:getInventory()
+    for i = first, last do
+        if i < n then c.pen[i] = (inv == nil) or _invHasPen(inv, MAP_COLOR_PENS[i])
+        else c.erase = (inv == nil) or inv:containsTypeRecurse("Base.Eraser") or inv:containsTagRecurse(ItemTag.ERASER) end
+    end
+    c.write = false
+    for i = 1, n - 1 do if c.pen[i] then c.write = true end end
+    c.literate = not (playerObj and playerObj:hasTrait(CharacterTrait.ILLITERATE))
+    return c
 end
 
 -- vanilla's line over the character's head
@@ -222,7 +243,7 @@ end
 -- Every frame from the toolbar: a tool whose pen was put away is put down, as
 -- vanilla's map does when the inventory changes, and the colour follows the pens.
 local function _enforceInk(win)
-    local ink = _mapInk(win._playerObj)
+    local ink = _mapInk(win._playerObj, nil, win._mapActiveTool ~= nil)
     local tool = win._mapActiveTool
     if tool then
         local ok = _toolAllowed(tool, ink)
@@ -399,6 +420,8 @@ function ZeD_WorldMap:new(x, y, w, h, playerObj)
     o.anchorTop    = true
     o.anchorBottom = true
     o.playerObj    = playerObj
+    -- (whose menus open on it, and who Teleport here moves: QA's hunt c12-B6, Dec 22 2026)
+    o.playerNum    = playerObj and playerObj:getPlayerNum() or 0
     o.dragging     = false
     o.dragMoved    = false
     return o
@@ -482,6 +505,7 @@ local function scaleLabels(mp)
             local layer = styleAPI:getLayerByName(name)
             if layer then layer:setLineHeight(math.floor(base * root + 0.5)) end
         end
+        mp._labelRoot = root
     end)
 end
 ZeD.MapsTab.scaleLabels = scaleLabels   -- (a paper map's labels too: PaperMap.lua)
@@ -672,12 +696,22 @@ local function savedStyle(md)
     return (md.ZeD_MapPaper == true) and "paper" or "survey"
 end
 
--- A kept unfolded map shown again: as a new one opens (createChildren), on the character's saved style
--- (it may have changed on the drawer's map since) and centered on him.
+-- A kept map shown again: as a new one opens (createChildren), on the character's saved style (it may have changed on
+-- the other map since), its letters at the interface's size now, and centered on him.
 function ZeD_WorldMap:_reopen()
     local md = self.playerObj and self.playerObj:getModData() or nil
     local want = savedStyle(md)
-    if self.style ~= want then self:applyStyle(want) end
+    local root = (ZeD.Scale and ZeD.Scale.root and ZeD.Scale.root()) or 1
+    -- (an admin's switches and the theme may have changed too while it was away: it takes the switches its player left
+    -- on the last map, as a new one does, and Survey its colors now rather than a frame late. Dec 22 2026)
+    if self._adminViewOn or ZeD.MapsTab.adminKept(self) then
+        self._adminShowAll, self._adminCellGrid, self._adminTileGrid, self._adminTaken = nil, nil, nil, nil
+        ZeD.MapsTab.applyAdminView(self)
+    end
+    if self.style ~= want or (self._labelRoot and self._labelRoot ~= root) then self:requestStyle(want) end
+    if not self._styleWanted and ZeD.MapsSurvey and ZeD.MapsSurvey.watch then ZeD.MapsSurvey.watch(self) end
+    self.dragging, self.dragMoved = false, false
+    self._gpCursorX, self._gpCursorY = nil, nil
     if self.playerObj then
         self.mapAPI:centerOn(self.playerObj:getX(), self.playerObj:getY())
         self:_zoomTo(self.paper and 15.0 or 18.0)
@@ -746,6 +780,13 @@ function ZeD.MapsTab.setStyle(win, style)
     pcall(function() ZeD.uiSound("UIActivateTab") end)
 end
 
+--- The note box's words; an empty box places the default word, so the preview shows that word too (QA's hunt c12-B7).
+function ZeD.MapsTab.noteWords(win)
+    local t = win._mapTextEntry and win._mapTextEntry:getText()
+    if t and t ~= "" then return t end
+    return ZeD.tr("UI_ZeD_Map_NoteDefault")
+end
+
 -- Shared annotation placement — used by both mouse LMB and gamepad A-press.
 -- uiX / uiY are panel-local pixel coordinates inside the map panel. Returns
 -- true when an annotation was placed/edited, false when no tool was active
@@ -776,11 +817,7 @@ local function _placeAnnotationAt(mp, uiX, uiY)
     -- into vanilla's store, through vanilla's calls (MapNotes.lua)
     local done = false
     if toolId == "text" then
-        local noteText = ZeD.tr("UI_ZeD_Map_NoteDefault")
-        if win._mapTextEntry then
-            local t = win._mapTextEntry:getText()
-            if t and t ~= "" then noteText = t end
-        end
+        local noteText = ZeD.MapsTab.noteWords(win)
 
         -- Editing a note (right-click > Edit note): new words on the same
         -- note, then out of text mode.
@@ -801,7 +838,10 @@ local function _placeAnnotationAt(mp, uiX, uiY)
         done = sym ~= nil
         if sym and N.placed then N.placed(sym, mp.playerObj, api) end
     end
-    if done then mp.playerObj:playSoundLocal(toolId == "text" and "MapAddNote" or "MapAddSymbol") end
+    if done then
+        N.sync(mp)   -- (a paper map's marks go to the server: c11-B2)
+        mp.playerObj:playSoundLocal(toolId == "text" and "MapAddNote" or "MapAddSymbol")
+    end
     return true
 end
 
@@ -864,7 +904,7 @@ local function _openAnnotContextMenu(mp, absX, absY, sym, api, fromPad)
     local N = ZeD.MapNotes
     if not (sym and api and N.canModify(sym)) then return end
 
-    local ctx = ISContextMenu.get(0, absX, absY)
+    local ctx = ISContextMenu.get(mp.playerNum or 0, absX, absY)
 
     -- vanilla's tools: deleting needs an eraser; recolouring or rewording
     -- needs an eraser and a pen (and reading); greyed with the reason when not
@@ -874,6 +914,7 @@ local function _openAnnotContextMenu(mp, absX, absY, sym, api, fromPad)
     local optDel = ctx:addOption(getText("ContextMenu_Delete"), mp, function(self2)
         if not _mapInk(self2.playerObj, true).erase then _inkSay(self2.playerObj, "Tooltip_Map_CantErase"); return end
         if N.contains(api, sym) and N.remove(sym, api) then
+            N.sync(self2)
             self2.playerObj:playSoundLocal("MapRemoveMarking")
         end
     end)
@@ -885,6 +926,7 @@ local function _openAnnotContextMenu(mp, absX, absY, sym, api, fromPad)
         if not ok2 then _inkSay(self2.playerObj, why2); return end
         if N.contains(api, sym) then   -- round to the next colour there is a pen for
             N.setInk(sym, _nextInkColor(N.inkOf(sym) or 1, ink2), api)
+            N.sync(self2)
             self2.playerObj:playSoundLocal("MapAddSymbol")
         end
     end)
@@ -1074,6 +1116,8 @@ end
 -- map panning with the pointer until the next click on it.
 function ZeD_WorldMap:onMouseMoveOutside(dx, dy)
     if self.dragging and not isMouseButtonDown(0) then   -- (a release the map never heard)
+        -- (the extension that took the press hears it now: Draw On The Map went on drawing. QA's hunt c12-B5)
+        if self._parentWin then Ext.mouseUp(self, self._parentWin) end
         self.dragging = false
         self.dragMoved = false
         return true
@@ -1113,29 +1157,38 @@ function ZeD_WorldMap:onMouseWheel(del)
 end
 
 -- Get bounds of a stash map by name (cached, uses temporary UIWorldMap)
+-- (Dec 22 2026: each is found by setting that map up once, its data and its style. They were found again for every
+-- map ZeD made, all in its first frame; they are kept for the session now, one found a frame. A map mod's setup that
+-- fails gives no icon and is not asked again on every frame: QA's hunt c12-S4.)
+ZeD.MapsTab._stash = { bounds = {}, ui = nil }
 function ZeD_WorldMap:getStashMapBounds(stashName)
-    self._stashBounds = self._stashBounds or {}
-    if self._stashBounds[stashName] then
-        return self._stashBounds[stashName]
-    end
-    if not self._boundsUI then
+    local S = ZeD.MapsTab._stash
+    local f = LootMaps and LootMaps.Init and LootMaps.Init[stashName]
+    local bounds = S.bounds[stashName]
+    if bounds and bounds.from == f then return bounds end
+    if f and self._stashAsked then return nil end   -- (one a frame: the next one next frame)
+    bounds = { from = f }
+    S.bounds[stashName] = bounds
+    if not f then return bounds end
+    self._stashAsked = true
+    if not S.ui then
         local ui = {}
         ui.javaObject = UIWorldMap.new(ui)
         ui.mapAPI = ui.javaObject:getAPIv3()
-        self._boundsUI = ui
+        S.ui = ui
     end
-    local bounds = {}
-    local f = LootMaps and LootMaps.Init and LootMaps.Init[stashName]
-    if f then
-        self._boundsUI.mapAPI:clearData()
-        self._boundsUI.mapAPI:getStyleAPI():clear()
-        f(self._boundsUI)
-        bounds.x1 = self._boundsUI.mapAPI:getMinXInSquares()
-        bounds.y1 = self._boundsUI.mapAPI:getMinYInSquares()
-        bounds.x2 = self._boundsUI.mapAPI:getMaxXInSquares() + 1
-        bounds.y2 = self._boundsUI.mapAPI:getMaxYInSquares() + 1
+    local api = S.ui.mapAPI
+    api:clearData()
+    api:getStyleAPI():clear()
+    local ok, err = pcall(f, S.ui)
+    if not ok then
+        print("[ZeD] Maps: the stash map " .. tostring(stashName) .. " could not be set up: " .. tostring(err))
+        return bounds
     end
-    self._stashBounds[stashName] = bounds
+    bounds.x1 = api:getMinXInSquares()
+    bounds.y1 = api:getMinYInSquares()
+    bounds.x2 = api:getMaxXInSquares() + 1
+    bounds.y2 = api:getMaxYInSquares() + 1
     return bounds
 end
 
@@ -1151,6 +1204,7 @@ function ZeD_WorldMap:renderStashMaps()
     local iconSize = T.px(24)
     local pw, ph = self:getWidth(), self:getHeight()
 
+    self._stashAsked = nil
     for i = 1, stashNameList:size() do
         local stashName = stashNameList:get(i - 1)
         local bounds = self:getStashMapBounds(stashName)
@@ -1313,8 +1367,7 @@ function ZeD_WorldMap:renderToolCursor()
     if win._mapEdit then return end   -- (rewording a note: the next click puts the words on it)
 
     local c = ZeD.MapNotes.inksOn(self)[_inkShown(win) or 1]
-    local previewText = (win._mapTextEntry and win._mapTextEntry:getText()) or ZeD.tr("UI_ZeD_Map_NoteDefault")
-    _previewMark(self, win._mapActiveTool, mx, my, c, 0.5, previewText)
+    _previewMark(self, win._mapActiveTool, mx, my, c, 0.5, ZeD.MapsTab.noteWords(win))
 end
 
 -- Lazy-seed the gamepad cursor to panel center on first focus. Stored on the
@@ -1360,8 +1413,7 @@ function ZeD_WorldMap:renderGamepadCursor()
     -- A-press will place. Mirrors renderToolCursor's mouse-preview styling.
     if win._mapActiveTool and not win._mapEdit then
         local c = ZeD.MapNotes.inksOn(self)[_inkShown(win) or 1]
-        local previewText = (win._mapTextEntry and win._mapTextEntry:getText()) or ZeD.tr("UI_ZeD_Map_NoteDefault")
-        _previewMark(self, win._mapActiveTool, cx, cy, c, 0.5, previewText)
+        _previewMark(self, win._mapActiveTool, cx, cy, c, 0.5, ZeD.MapsTab.noteWords(win))
     end
 end
 
@@ -1948,6 +2000,10 @@ local function _mapBlocked(panel, win, x, y, w, h)
     return true
 end
 
+-- the maps kept between unfolds and between World windows: [player number] = the map (render below, closePopout)
+ZeD.MapsTab._spare = ZeD.MapsTab._spare or {}
+ZeD.MapsTab._drawerMap = ZeD.MapsTab._drawerMap or {}
+
 function ZeD.MapsTab.render(panel, win, x, y, w, h)
     local T = ZeD.T
 
@@ -2023,14 +2079,31 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
     -- Lazy-create the world map panel. A world map that failed to build is tried
     -- again a second later (the tab still showing, or its next show), not kept
     -- "unavailable" for the World window's life (QA B13, Nov 27 2026).
-    local retry = win._worldMapFailed and getTimestampMs() - (win._worldMapFailedAt or 0) >= MAP_RETRY_MS
+    -- (each failure in a row doubles the wait, up to half a minute: QA's hunt c12-S5)
+    local retry = win._worldMapFailed and getTimestampMs() - (win._worldMapFailedAt or 0) >= (win._worldMapWait or MAP_RETRY_MS)
     -- The unfolded window's world map is made once and kept (vanilla keeps its one ISWorldMap too): each
     -- map loads its own street lookup, and the engine keeps every map's symbols listening, so a fresh map
     -- per unfold cost about 3 MB that never came back (QA memory runs, Nov 29 2026). A paper map is
     -- bound to its item and is made fresh as before.
-    local spare = win._worldMapPanelSpare
-    if not win._worldMapPanel and spare and not win._mapPaperItem and Ext.isPopout(win, panel) then
-        win._worldMapPanelSpare = nil
+    -- (Dec 22 2026, QA's hunt c12-S1: the kept map went with the World window, so every other press of the Map key made
+    -- a new one. It is kept per player now, and so is the drawer's, which was new with each World window opened on this
+    -- tab. Not for another character or another world.)
+    local pn = win.playerNum or 0
+    local kept = Ext.isPopout(win, panel) and ZeD.MapsTab._spare or ZeD.MapsTab._drawerMap
+    local spare = not win._worldMapPanel and not win._mapPaperItem and kept[pn] or nil
+    if spare then
+        kept[pn] = nil
+        local was = spare._parentWin
+        if was and was ~= win and was._worldMapPanel == spare then
+            Ext.mapGone(spare, was)   -- (a World window that went without closePopout)
+            was._worldMapPanel = nil
+        end
+        if spare.playerObj ~= win._playerObj or not ZeD.MapNotes.isBound(spare) then
+            pcall(function() spare:detachFromParent() end)
+            spare = nil
+        end
+    end
+    if spare then
         local ok = pcall(function()
             spare._parentWin = win
             spare:setX(x); spare:setY(mapY); spare:setWidth(w); spare:setHeight(mapH)
@@ -2040,7 +2113,10 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
             win._worldMapPanel = spare
             Ext.mapMade(spare, win)
         end)
-        if not ok then win._worldMapPanel = nil end   -- (then a fresh one, below)
+        if not ok then   -- (then a fresh one, below; this one leaves the panel)
+            win._worldMapPanel = nil
+            pcall(function() spare:detachFromParent() end)
+        elseif not spare._isPopoutMap then kept[pn] = spare end
     end
     if not win._worldMapPanel and (win._mapPaperItem or not win._worldMapFailed or retry) then
         local ok, err = pcall(function()
@@ -2052,6 +2128,7 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
             mp:instantiate()
             panel:addChild(mp)
             win._worldMapPanel = mp
+            if not mp._isPopoutMap then ZeD.MapsTab._drawerMap[pn] = mp end   -- (the next World window's too)
             Ext.mapMade(mp, win)
         end)
         if not ok then
@@ -2059,10 +2136,11 @@ function ZeD.MapsTab.render(panel, win, x, y, w, h)
             if win._mapPaperItem and ZeD.PaperMap then ZeD.PaperMap.failed(win, err)
             else
                 if not win._worldMapFailed then print("[ZeD] map not built: " .. tostring(err)) end
+                win._worldMapWait = win._worldMapFailed and math.min(30000, (win._worldMapWait or MAP_RETRY_MS) * 2) or MAP_RETRY_MS
                 win._worldMapFailed, win._worldMapFailedAt = true, getTimestampMs()
             end
         elseif win._worldMapPanel then
-            win._worldMapFailed, win._worldMapFailedAt = false, nil
+            win._worldMapFailed, win._worldMapFailedAt, win._worldMapWait = false, nil, nil
         end
     end
 
@@ -2904,7 +2982,16 @@ end
 -- World window that Read Map opened stays (PaperMap.closed)
 function ZeD.MapsTab.closePopout(win, keepWorld)
     local pop = win and win._mapPopout
-    if not pop then return end
+    if not pop then
+        -- (the World window closing with no map unfolded: the drawer's map leaves it, kept for the next one)
+        local mp = keepWorld and win and win._worldMapPanel
+        if mp and ZeD.MapsTab._drawerMap[win.playerNum or 0] == mp then
+            pcall(function() mp:setVisible(false) end)
+            Ext.mapGone(mp, win)
+            if pcall(function() mp:detachFromParent() end) then win._worldMapPanel = nil end
+        end
+        return
+    end
     local paper = win._mapPaperItem ~= nil
     local paperItem = win._mapPaperItem
     win._mapPopout = nil
@@ -2921,7 +3008,7 @@ function ZeD.MapsTab.closePopout(win, keepWorld)
     if big then Ext.mapGone(big, win) end   -- (the extensions let go of it: a paper map is not made again)
     -- (the world map is kept for the next unfold, out of the pop-out that is going: render() above)
     if big and not paper and big._isPopoutMap and not big._paperItem then
-        if pcall(function() big:detachFromParent() end) then win._worldMapPanelSpare = big end
+        if pcall(function() big:detachFromParent() end) then ZeD.MapsTab._spare[win.playerNum or 0] = big end
     end
     if win._mapTextEntry then
         pcall(function() win._mapTextEntry:setVisible(false) end)

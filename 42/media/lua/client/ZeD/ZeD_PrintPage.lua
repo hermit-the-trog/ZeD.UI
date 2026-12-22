@@ -39,7 +39,15 @@ local GAP, FOOT = 10, 24
 local TM = getTextManager()
 
 local function fontOf(name) return (name and UIFont[name]) or UIFont.SdfOldRegular end
-local function wordW(font, w, size) return TM:MeasureStringX(font, w) * size / BASE end
+local _ww = nil   -- (while a page is set: the widths measured so far, by face and word)
+local function wordW(font, w, size)
+    if not _ww then return TM:MeasureStringX(font, w) * size / BASE end
+    local byF = _ww[font]
+    if not byF then byF = {}; _ww[font] = byF end
+    local px = byF[w]
+    if not px then px = TM:MeasureStringX(font, w); byF[w] = px end
+    return px * size / BASE
+end
 local function lineH(font, size) return TM:getFontHeight(font) * size / BASE end
 -- the plain sheet under a page ZeD sets itself, at the paper tone (Tokens.lua: no large near-white areas)
 local SHEET = ZeD.paperTone({ r = 0.86, g = 0.85, b = 0.83 })
@@ -223,10 +231,10 @@ local function wrap(text, font, size, w, indent)
     -- (a space measures next to nothing in these faces)
     local space = math.max(wordW(font, "a a", size) - wordW(font, "aa", size), size * ((font == UIFont.SdfOldBold) and 0.2 or 0.27))
     for para in (text .. "\n"):gmatch("(.-)\n") do
-        local cur, cw, first = {}, 0, true
+        local cur, ws, cw, first = {}, {}, 0, true   -- (ws: each word's width at its own size, for P.draw)
         local function flush(last)
-            if #cur > 0 then lines[#lines + 1] = { words = cur, width = cw, last = last, indent = first and indent or 0, space = space }; first = false end
-            cur, cw = {}, 0
+            if #cur > 0 then lines[#lines + 1] = { words = cur, widths = ws, width = cw, last = last, indent = first and indent or 0, space = space }; first = false end
+            cur, ws, cw = {}, {}, 0
         end
         for wd in para:gmatch("%S+") do
             local ww = wordW(font, wd, size)
@@ -234,6 +242,7 @@ local function wrap(text, font, size, w, indent)
             if #cur > 0 and cw + space + ww > lim then flush(false) end
             cw = cw + ((#cur > 0) and space or 0) + ww
             cur[#cur + 1] = wd
+            ws[#cur] = ww
         end
         flush(true)
     end
@@ -266,7 +275,8 @@ local function setStory(st, b, out)
         y = y + b * 0.5
     end
     local bf = UIFont.SdfOldRegular
-    for _, l in ipairs(wrap(cleanBody(st.body.text), bf, b, st.w, b * 1.2)) do
+    st.clean = st.clean or cleanBody(st.body.text)
+    for _, l in ipairs(wrap(st.clean, bf, b, st.w, b * 1.2)) do
         if out then out[#out + 1] = { line = l, x = st.x, y = y, size = b, font = bf, ragged = true } end
         y = y + lineH(bf, b)
     end
@@ -290,6 +300,7 @@ function P.page(m)
     for _, st in ipairs(list) do b = math.min(b, st.w / 6.5) end
     -- (down to the floor, 11.5, and the floor itself tried: National Dispatch July 6 stopped at 11.58 untried)
     local ok = false
+    _ww = {}   -- (up to 58 sizes are tried, in the frame the piece is opened: each word is measured once for all of them)
     while true do
         ok = true
         for _, st in ipairs(list) do if setStory(st, b, nil) > st.bottom - st.top then ok = false; break end end
@@ -304,6 +315,7 @@ function P.page(m)
     end
     local out = {}
     for _, st in ipairs(list) do setStory(st, b, out) end
+    _ww = nil
     c = { els = els, w = parent.width, h = parent.height, lines = out, stories = list, body = b }
     cache[m.id] = c
     return c
@@ -331,17 +343,25 @@ function P.draw(panel, pg, ox, oy, k)
             local f = fontOf(e.font)
             local z = (e.scaleY or 1) * k
             local yy = oy + e.box.y * k
-            if e.autoWidth then
-                for _, l in ipairs(wrap(e.text:gsub("\n", " "), f, (e.scaleY or 1) * BASE, e.autoWidth * (e.scaleX or 1), 0)) do
-                    panel:drawTextZoomed(table.concat(l.words, " "), ox + (e.x or 0) * k, yy, z, e.r or 0, e.g or 0, e.b or 0, e.a or 1, f)
-                    yy = yy + TM:getFontHeight(f) * z
+            -- (its lines, kept with the page: { text, how far left of its x, in page units }. Dec 22 2026, c37-S2)
+            local ls = e.zLines
+            if not ls then
+                ls = {}
+                if e.autoWidth then
+                    for _, l in ipairs(wrap(e.text:gsub("\n", " "), f, (e.scaleY or 1) * BASE, e.autoWidth * (e.scaleX or 1), 0)) do
+                        ls[#ls + 1] = { table.concat(l.words, " "), 0 }
+                    end
+                else
+                    for l in (e.text .. "\n"):gmatch("(.-)\n") do
+                        ls[#ls + 1] = { l, (e.pivotX or 0) * TM:MeasureStringX(f, l) * (e.scaleX or 1) }
+                    end
                 end
-            else
-                for l in (e.text .. "\n"):gmatch("(.-)\n") do
-                    local lx = ox + ((e.x or 0) - (e.pivotX or 0) * TM:MeasureStringX(f, l) * (e.scaleX or 1)) * k
-                    panel:drawTextZoomed(l, lx, yy, z, e.r or 0, e.g or 0, e.b or 0, e.a or 1, f)
-                    yy = yy + TM:getFontHeight(f) * z
-                end
+                e.zLines = ls
+            end
+            local lh = TM:getFontHeight(f) * z
+            for i = 1, #ls do
+                panel:drawTextZoomed(ls[i][1], ox + ((e.x or 0) - ls[i][2]) * k, yy, z, e.r or 0, e.g or 0, e.b or 0, e.a or 1, f)
+                yy = yy + lh
             end
         end
     end
@@ -352,9 +372,9 @@ function P.draw(panel, pg, ox, oy, k)
         local x = ox + (o.x + l.indent) * k
         local gap = l.space * k
         local y = oy + o.y * k
-        for _, wd in ipairs(l.words) do
+        for i, wd in ipairs(l.words) do
             panel:drawTextZoomed(wd, x, y, z, 0.08, 0.07, 0.06, 1, o.font)
-            x = x + TM:MeasureStringX(o.font, wd) * z + gap
+            x = x + l.widths[i] * k + gap   -- (measured at o.size as the line was set)
         end
     end
 end
@@ -526,9 +546,15 @@ end
 
 --- The piece's words as blocks: { kind = "head" | "kicker" | "pic" | "para" | "cont", text }; a "para" may carry
 --- its dateline.
+-- (kept per piece while its text is the same: the Journal asks on every frame, and each time was the whole text line
+-- by line and each headline against every bold line of the page. Callers only read them. QA's hunt c37-S2, Dec 22 2026)
+local wcache = {}
 function P.words(m)
     local raw = m and getTextOrNull(m.text)
     if not raw then return {} end
+    local kept = wcache[m.id or m.text]
+    if kept and kept.raw == raw and kept.pg == cache[m.id] then return kept.blocks end
+    local from = raw
     raw = raw:gsub("\\n", "\n")
     local pg = P.page(m)
     local blocks = {}
@@ -551,6 +577,7 @@ function P.words(m)
             end
         end
     end
+    wcache[m.id or m.text] = { raw = from, pg = pg, blocks = blocks }
     return blocks
 end
 

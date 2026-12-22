@@ -29,7 +29,7 @@ local function store()
 end
 local WORLD, PEN, EXT = store(), true, nil
 ZeD = { tr = function(k) return k end, T = { px = function(n) return n end },
-    MapNotes = { api = function() return WORLD end, panelAPI = function(mp) return mp.store end, canModify = function() return true end },
+    MapNotes = { api = function() return WORLD end, panelAPI = function(mp) return mp.store end, canModify = function() return true end, sync = function() end },
     MapsTab = { ink = function() return { write = PEN, erase = true } end, inkColor = function() return { r = 1, g = 0, b = 0 }, 1 end,
         putDownTool = function() end, say = function() end, addExtension = function(_, x) EXT = x end },
     MapsTabExt = { pointer = function() return 5, 5 end } }

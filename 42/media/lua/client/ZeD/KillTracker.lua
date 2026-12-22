@@ -17,7 +17,7 @@
 --   Fire kill:   OnZombieDead fires twice within 20s for same zombie: once when
 --                the burn takes its last health (the zombie is still on fire),
 --                once more when the game lays the body down
---   Vehicle kill: OnZombieDead + zombie on ground + target in vehicle
+--   Vehicle kill: OnZombieDead + the attacker at the wheel, or zombie on ground + target in vehicle
 --   Explosion:   a thrown or placed bomb hits each zombie in range with itself as
 --                the weapon and its thrower as the wielder (IsoTrap.explosion), so
 --                it arrives here like a weapon kill
@@ -237,6 +237,14 @@ function ZeD.KillTracker.data(playerObj, settle)
     return view
 end
 
+--- The kills of the total that no row holds (Dec 22 2026, QA's hunt c11-B6): a death the game counted for him that
+-- came with neither his hit nor his car. The readers show them under Other; nothing is stored. zk: data()'s rows.
+function ZeD.KillTracker.unsorted(zk, total)
+    local n = (tonumber(total) or 0) - (tonumber(zk.fire) or 0) - (tonumber(zk.vehicle) or 0) - (tonumber(zk.explosion) or 0)
+    for _, c in pairs(zk.weapon or {}) do n = n - (tonumber(c) or 0) end
+    return math.max(0, n)
+end
+
 --- At death: the fix runs on whatever the count is (the death record's reading).
 function ZeD.KillTracker.settle(playerObj)
     return ZeD.KillTracker.data(playerObj, true)
@@ -381,24 +389,31 @@ local function onZombieDead(zombie)
         end
     end
 
-    -- Check vehicle kill: zombie on ground + target is player in vehicle
-    if zombie.getActionStateName and zombie:getActionStateName() == "onground" then
-        local target = zombie:getTarget()
-        if target and instanceof(target, "IsoGameCharacter") then
-            local vehicle = target:getVehicle()
-            local driver = vehicle and vehicle:getDriver()
-            if driver and isLocalPlayer(driver) then
-                -- onHitByVehicleApplyDamage has counted it: one pending; a burning
-                -- zombie on the ground that dies here with no attacker died of the burn,
-                -- which the game does not count
-                local kd = getKillData(driver, fireMaybe and 0 or 1)   -- (split view: the local player at the wheel)
-                kd.vehicle = kd.vehicle + 1
-                -- kept only for a death that may be a burn's first, for the
-                -- fire rollback above; same reason as the weapon kill
-                if fireMaybe then carLog[key] = { ts = t, epoch = fixEpoch, who = driver } end
-                return
-            end
-        end
+    -- Check vehicle kill: the game names the player at the wheel as the attacker (one
+    -- killed outright by the impact is still walking when it dies: onHitByVehicle sets
+    -- the driver, adds the kill and calls Kill in the same call; QA's hunt c11-B6),
+    -- or zombie on ground + target is player in vehicle
+    local function wheelOf(chr)
+        local vehicle = chr and instanceof(chr, "IsoGameCharacter") and chr:getVehicle()
+        local driver = vehicle and vehicle:getDriver()
+        return driver and isLocalPlayer(driver) and driver or nil
+    end
+    local killer = zombie.getAttackedBy and zombie:getAttackedBy()
+    local driver = killer and wheelOf(killer)
+    if driver ~= killer then driver = nil end   -- (a passenger's blow is not the car's)
+    if not driver and zombie.getActionStateName and zombie:getActionStateName() == "onground" then
+        driver = wheelOf(zombie:getTarget())
+    end
+    if driver then
+        -- onHitByVehicleApplyDamage has counted it: one pending; a burning
+        -- zombie on the ground that dies here with no attacker died of the burn,
+        -- which the game does not count
+        local kd = getKillData(driver, fireMaybe and 0 or 1)   -- (split view: the local player at the wheel)
+        kd.vehicle = kd.vehicle + 1
+        -- kept only for a death that may be a burn's first, for the
+        -- fire rollback above; same reason as the weapon kill
+        if fireMaybe then carLog[key] = { ts = t, epoch = fixEpoch, who = driver } end
+        return
     end
 
     -- Not ours: nothing to tally, but the table is made (and an old one's fix retried)
