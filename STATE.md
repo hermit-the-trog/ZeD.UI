@@ -64,9 +64,8 @@ entries gone (Dec 14, checked on Steam). By Dec 17 the stable title had no build
 `pages_4223_wording_20261214.md`) were not sent. Unstable's "Build 42.22: Yes" came off on Hermit's
 "Take it off" (Dec 17, page text only, bridges-12 73d25a70f; checked on Steam). The Unstable item is public since 1.2 (seen
 Dec 17: Steam lists it and it shows in Workshop searches); Hermit: "Keep it public", so its page went with visibility
-Public. `send_unstable.py` on bridges-12 sends Public now; `send_page.py` (on main and on bridges-12) still sends
-the Unstable page as Unlisted and would hide it. One leftover [check]: on bridges-12 the stable page file (`description_1.0_v4.bbcode`) still has the old
-"42.22 / 42.23 RC" row, which would come back if 1.2 goes to stable from that file. The history before the release:
+Public. Since Dec 22 every send tool sends it as Public, and main and bridges-12 hold the same saved copy of both pages,
+taken from Steam's live text, with "Build 42.23: Yes" (5b52ccc68 on main, d3d2db0bc on bridges-12). The history before the release:
 Build 42.22.2 (3d39148846) and the 42.23 Pre-Release. Steam moved the Pre-Release to 42.23 RC3 on Dec 9
 at 18:24; RC3 broke the main menu and every save load with ZeD on until punch 308, and 1.0.25 was tested on RC3 (QA
 tested on RC2 from Dec 4, 5cc3304f4, and checked 42.22.2 on Dec 3). RC4 (07fd1381b1) reached this PC on Dec 10 at
@@ -83,8 +82,25 @@ calls already use mod_storage and nothing is refused; moving them is punch 314, 
   Casualties Undead's add-on, Casualties Undead and Dishes) and Tested with ZeD-GUI (3850914061, 820 mods that load with no errors in the Nov 28
   top-1,000 sweep). Their lists are in `ZeDUI/workshop/collection/` (untracked) and their covers in
   `ZeDUI/workshop/thumbnail/collections/`.
-**Last code change on main:** Dec 21 2026, Lifestyle's DJ deck (50c7753e7), in 1.1.7. 1.2's code is
-on the branch `bridges-12` (worktree `Zomboid/wt/v12`, local only), not on main yet.
+**Last code change on main:** Dec 22 2026 at 11:10, punches 325 and 328 (5a313d984), not sent yet. 1.2's code is
+on the branch `bridges-12` (worktree `Zomboid/wt/v12`, local only), not on main yet; it has the same changes (820771a3a).
+
+## Waiting for the next send, Dec 22
+
+Built after the 08:36 sends, on main for the next 1.1.x and on bridges-12 for the next 1.2.x. The simulations pass. Of
+these, only 327 has been seen in the game so far.
+- 324: the gray strip between the Character and World windows is gone (Hermit, Dec 22).
+- 325: see-through works in Light and High Contrast too (Hermit, Dec 22). Each theme keeps its own pick, and these two
+  start solid.
+- 327: seven faults QA made happen in the game: a trailer animal's card, Create in the animal zone question, a notebook
+  losing what was typed (two ways), a card's question left behind by its item, and the mouse in the Messages window and
+  the Survival Guide's window. QA saw all seven work in the game on the 1.2 line (3c46d7c45).
+- 328: typed words are kept, or asked about before they are dropped, on the Server and Admin tabs, the main menu's
+  screens, the quick note, the log box and This Is Your Life's diary. The mouse works on the Sharing and Edit item cards.
+- 326 is open: see-through for the HUD (Hermit, Dec 22). Pictures first, then he picks.
+- QA's bug hunt of Dec 22 read the whole mod and the release tools: 555 findings stand after a second look, with a
+  Fix first list for the next 1.1.x. The worst can freeze the game: another mod fails, its question is answered, and it
+  fails again. Start at `ZeDUI/qa/CHECK_bughunt_20261222.md`; the exact fixes are in `ZeDUI/qa/bughunt_20261222/`.
 
 ## Stable 1.1.5 to 1.1.7 and Unstable 1.2 to 1.2.3, Dec 17 to 22
 
@@ -133,9 +149,6 @@ The release test (4K, RC4): 16 of 17 scripts passed (`ZeDUI/qa/regression/2026-1
 puts the failed one, rt_system, down to the script: it expects a control on every settings row, and the Nearby loot
 key's row has none. The same test on the released 42.23 (bda9fe80f6) gave the same 16 of 17, with the same script
 failing (a0e57bf88, `ZeDUI/qa/regression/2026-12-14_1.1.4_release_test_4k_released_4223.md`).
-
-Waiting on main for the next 1.1.x: punch 321 (2e7f8ea72), a mod's long line on the Health tab wraps inside the injury
-list. Built Dec 14, simulations only, not yet seen in the game.
 
 ## Stable 1.1.3, Dec 11
 
@@ -293,6 +306,9 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 
 ## Next
 
+- A new Workshop cover, in work with Hermit since Dec 22: "Double Window", a 1980s gum wrapper opened flat, with the two
+  windows switching tabs. It is to replace the moving cover and the gallery's cover. Drafts and the drawing script are in
+  the shared notes, `twin_cover/`. Nothing is on Steam, and the Unstable version is not drawn yet.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections. `mod.info` reads 1.2. The code is on `bridges-12`: instead of one fix per mod, ZeD now carries over
   what any mod adds to the game's own windows (Character window pages, the Craft and Build tabs, item tooltips,

@@ -12,6 +12,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   as 1.1.x on stable, 1.2 on Unstable, which is public (Hermit, Dec 17). Before that: 1.1.5 and 1.2 (Dec 17), 1.2.1
   (Dec 17), 1.1.6 and 1.2.2 (Dec 21). See STATE.md and Build's notes `ZeDUI/qa/CHECK_1_1_6_20261221.md` and
   `CHECK_1_1_7_20261222.md`. Not yet seen in the game: the DJ pads' fix and 1.2.3's lists, tabs and belt.
+- **Built since those sends, not sent yet** (Dec 22, on main and on bridges-12): punches 324, 325, 327 and 328. QA saw
+  327's seven fixes work in the game; the others have only run in simulations. See STATE.md, "Waiting for the next send".
 - **Stable 1.1.4** (Dec 14 11:04, on Hermit's own go; tag `v1.1.4` on 4fe7cf873, note
   `ZeDUI/workshop/changenote_1.1.4.txt`): bug fixes only, punches 316 to 320.
 - **Stable 1.1.3** (Dec 11 19:57, on Hermit's own go; tag `v1.1.3` on b905ac026, note
@@ -69,11 +71,15 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections, each whole collection on at once (Hermit, Dec 13). The code is on `bridges-12` (worktree `Zomboid/wt/v12`,
   local only); QA tries the supports in the game and Build plays the ten biggest collections whole (`ZeDUI/qa/whole/whole.md`
-  there). Still to do before it goes up: those runs, the slowdown with the windows open on collection 7, the 62 new
-  English lines in 27 languages, Hermit's pick of the words (`v12_words_draft_20261210.md`), the add-on guide's
-  new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which 1.2 needs, went up Dec 11.
-- Waiting on Hermit: the 1.2 words. Unstable is public (Hermit, Dec 17: "Keep it public"); `send_unstable.py` sends it
-  Public, but `send_page.py` still sends the Unstable page as Unlisted, so change it before a page-only send. Before 1.2 goes to stable, bridges-12's stable page file needs main's "Build 42.23: Yes" row. (The joke lines in the Chinese About page stay as they are: Hermit, Dec 11.)
+  there). It has been on Unstable since Dec 17. Before it goes to stable: QA's "Before 1.2 goes stable" list in
+  `ZeDUI/qa/CHECK_bughunt_20261222.md`, the 62 new English lines in 27 languages, room on the stable page for its row of
+  collections, and the add-on guide's new section (`addon_guide_audit_20261210.md`, B4). Casualties Undead 0.4.0, which
+  1.2 needs, went up Dec 11.
+- QA's bug hunt of Dec 22 is Build's list for the next 1.1.x: `ZeDUI/qa/CHECK_bughunt_20261222.md`, "Fix first".
+- Waiting on Hermit: the see-through HUD (punch 326, pictures first) and the new Workshop cover, "Double Window"
+  (shared notes, `twin_cover/`; nothing on Steam). The joke lines in the Chinese About page stay as they are (Hermit,
+  Dec 11).
+- Unstable is public (Hermit, Dec 17: "Keep it public"). Every send tool sends it as Public since Dec 22 (5b52ccc68).
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
   pictures, three gallery book pages, and Loadouts' and Multi-Slot's 42.23 RC rows at Yes (passed on RC4).
@@ -82,8 +88,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - Split view (107) is out of ZeD-GUI and waits as a later add-on (Hermit, Dec 9); its switch stays off.
 - Testers report in the pinned "QA, Tester, and Bug reports" thread on the Unstable item, not as contributors
   (https://steamcommunity.com/workshop/filedetails/discussion/3824968485/574930338697167281/).
-- The next build is 1.2. Uploads go only on Hermit's own go, after QA's one final test on the frozen code (no
-  fix-retest loops).
+- The next builds are a 1.1.x for stable and a 1.2.x for Unstable, sent together. Uploads go only on Hermit's own go,
+  after QA's one final test on the frozen code (no fix-retest loops).
 - When Hermit edits a page on Steam, copy his text into the page file (stable: `description_1.0_v4.bbcode`) so
   `release_1_0.py verify` keeps matching. The stable page is close to the 7,940-byte limit the tools allow.
 - Waiting on The Indie Stone: Hermit posted the 42.23 question (`ZeDUI/workshop/tis_question_42_23_saves.txt`) on the
