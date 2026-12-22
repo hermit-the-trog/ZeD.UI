@@ -27,6 +27,20 @@ $pokes = @(
     @{ n = "the network devices listed (Get-PnpDevice)";           f = { Get-PnpDevice -Class Net -ErrorAction SilentlyContinue | Out-Null } },
     @{ n = "nothing (a wait of the same length)";                  f = { Start-Sleep -Milliseconds 300 } }
 )
+if ($Set -eq "one") {
+    # the live adapter's statistics every 20 s: a slow answer (about half a second) marks Windows bringing its part up
+    $n = @(Get-NetAdapter | Where-Object Status -eq "Up" | Select-Object -First 1 | ForEach-Object { $_.Name })[0]
+    Start-Sleep -Seconds 30
+    for ($r = 1; $r -le 28; $r++) {
+        $a = Now
+        try { Get-NetAdapterStatistics -Name $n -ErrorAction Stop | Out-Null } catch { Say ("ERR " + $_.Exception.Message) }
+        $b = Now
+        Say ("POKE {0} {1} | statistics of {2}, asking {3}" -f $a, $b, $n, $r)
+        Start-Sleep -Seconds 20
+    }
+    Say "DONE"
+    exit 0
+}
 if ($Set -eq "adapters") {
     $pokes = @()
     foreach ($n in @(Get-NetAdapter | Sort-Object Name | ForEach-Object { $_.Name })) {
