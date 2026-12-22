@@ -208,6 +208,19 @@ do
     -- (a body that throws: the palette and the stores are given back all the same)
     W.Z.Balloon.inLight(function() W.Z.TM:MeasureStringX(W.Z.T.fontF2, "x"); error("a mod's body") end)
     check("BALLOON: after a body that throws too", W.Z.Text._measureCache.T == W.Z.T and W.Z.T.surf2 ~= W.Z.Balloon.LIGHT.surf2)
+    -- (the layouts live as long as the measures now, so what a layout holds has to be in its key)
+    local Bn, set = W.Z.Balloon, "xbox"
+    W.Z.PadGlyphs = { set = function() return set end, k = function() return 1 end, draw = function() return 10 end,
+        width = function(roles, k, s) return s == "ps" and 40 or 20 end }
+    local chord = { kind = "rich", title = "Reload", pads = { "LB", "A" } }
+    check("BALLOON: a chord in the pad's own pictures", Bn.layout(chord).padSet == "xbox" and Bn.layout(chord) == Bn.layout(chord))
+    set = "ps"
+    check("BALLOON: another choice of pictures shows at once", Bn.layout(chord).padSet == "ps", Bn.layout(chord).padSet)
+    set = nil
+    check("BALLOON: and none, the pad's words", Bn.layout(chord).padSet == nil, Bn.layout(chord).padSet)
+    local function reason(st) return { kind = "rich", title = "Saw", req = { rows = {}, conds = { { t = "Needs a saw", st = st } }, sig = "Needs a saw" } } end
+    check("BALLOON: the same reason, bad and then not", Bn.layout(reason("bad")).conds[1].st == "bad" and Bn.layout(reason(nil)).conds[1].st == nil
+        and Bn.layout(reason("bad")).conds[1].st == "bad")
     if OLD then
         local V = balloonWorld(OLD)
         V.draw(tip); V.draw(tip); V.draw(tip)
@@ -300,6 +313,14 @@ do
     for _ = 1, 5 do W.Z.Watch.beltWatch(W.players[0]) end
     check("WATCH: its kind is asked at most once", W.types <= 1, W.types)
     check("WATCH: and is right", a == W.item and pl == "digital_black", pl)
+    local item2 = { is = { AlarmClockClothing = true } }
+    function item2:getFullType() W.types = W.types + 1; return "Base.WristWatch_Right_DigitalRed" end
+    function item2:isDigital() return true end
+    W.players[1] = J({ getWornItems = function() return JL({ J({ getItem = item2, getLocation = "base:rightwrist" }) }) end, getPlayerNum = 1 })
+    W.types = 0
+    for _ = 1, 5 do W.Z.Watch.beltWatch(W.players[0]); W.Z.Watch.beltWatch(W.players[1]) end
+    check("WATCH: a second player's is asked once too, and does not put the first's out", W.types <= 1, W.types)
+    check("WATCH: each its own", select(2, W.Z.Watch.beltWatch(W.players[0])) == "digital_black" and select(2, W.Z.Watch.beltWatch(W.players[1])) == "timez_red")
     W.Z.Watch.register { plate = "digital_gold", items = { "Base.WristWatch_Left_DigitalBlack" } }
     check("WATCH: an add-on's own registration counts at once", select(2, W.Z.Watch.beltWatch(W.players[0])) == "digital_gold")
 end
@@ -436,13 +457,38 @@ do
         if V then V.lay(); pcall(s[2], V); if s[1] == "scrolled past the end" then V.lay() end; check("MESSAGES: " .. s[1] .. ", as before", same(new, V.lay())) end
     end
 
+    -- (the cards got shorter under a scroll at the end: they stand where a layout made anew puts them, on the first frame
+    -- and on the kept ones after it)
+    local N = msgWorld(ROOT)
+    N.lay(); N.win.scroll = 99999; N.lay()
+    local items = N.M.sources["Farming Mod"].items
+    while #items > 12 do table.remove(items) end
+    local cut, kept = N.lay(), nil
+    check("MESSAGES: fewer notes under a scroll at the end, laid out at once", N.built > 0)
+    kept = N.lay()
+    check("MESSAGES: and kept", N.built == 0, N.built)
+    N.win._keep = nil
+    local anew = N.lay()
+    check("MESSAGES: the cards in their places on the first frame", same(cut, anew))
+    check("MESSAGES: and on the next", same(kept, anew))
+    -- (Copied on a card's button ends by the clock, its card there or not)
+    N.win.sel = "Farming Mod"; N.lay()
+    pcall(N.win.pressCard, N.win, { copy = true, msg = items[1], id = 1 })
+    check("MESSAGES: Copied is up", N.win._copied ~= nil)
+    N.win.sel = "Other Mod"
+    N.frame(60000); N.lay(); N.lay(); N.lay()
+    check("MESSAGES: with its card gone the layout is kept again after it", N.win._copied == nil and N.built == 0, N.built)
+
     -- the unread count, with a hundred notes over the head
     local U = msgWorld(ROOT)
     U.M.sources["Over your head"] = { name = "Over your head", kind = "halo", items = {} }
-    for i = 1, 100 do U.M.sources["Over your head"].items[i] = { text = "+1", read = true } end
+    local walked = 0
+    local kept1 = { __index = function(_, k) if k == "read" then walked = walked + 1; return true end end }
+    for i = 1, 100 do U.M.sources["Over your head"].items[i] = setmetatable({ text = "+1" }, kept1) end
     U.M.sources["Bad Mod"] = { name = "Bad Mod", kind = "err", items = { { text = "oops", count = 3, texts = {} }, { text = "again", count = 2, texts = {}, read = true } } }
     local n, err = U.M.unread()
     check("UNREAD: the notes and the error, the notes over the head never", n == 27 and err == true, tostring(n) .. " " .. tostring(err))
+    check("UNREAD: and those are not gone through", walked == 0, walked)
     -- the notice: one walk gives what its four gave
     local E = U.Z.ErrorBox
     E._note = U.env.ISPanel:new(0, 0, 1, 1)
@@ -899,6 +945,18 @@ do
     check("MOODLES: one gone", list() == "Bald,Cold,Tired,Wet", list())
     store.Wet = nil; moodle("Angry")
     check("MOODLES: one gone and one come", list() == "Angry,Bald,Cold,Tired", list())
+
+    -- (a split screen: each player's own store)
+    local one = store
+    store = {}
+    W.base.MF.MoodlesStorage[1] = store
+    for _, n in ipairs({ "Zen", "Bold" }) do moodle(n) end
+    local function list1() local o = {}; F.list(nil, 1, 32, o); local t = {}; for i, e in ipairs(o) do t[i] = e.name end; return table.concat(t, ",") end
+    check("MOODLES: a second player's own", list1() == "Bold,Zen" and list() == "Angry,Bald,Cold,Tired", list1())
+    sorts = 0
+    for _ = 1, 5 do list(); list1() end
+    check("MOODLES: two players do not put each other's out", sorts == 0, sorts)
+    store = one
 
     local X = world(ROOT, { C .. "ZeD_Panel.lua" })
     local function handlers() return #(X.handlers.OnTickEvenPaused or {}), #(X.handlers.OnTick or {}) end
