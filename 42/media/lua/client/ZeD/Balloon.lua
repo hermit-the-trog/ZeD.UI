@@ -86,13 +86,26 @@ local function lightOf(c)
     for k, v in pairs(LIGHT) do if src[k] == c then return v end end
     return c
 end
+-- The kept text measures and font zooms (Scale.lua) start over when ZeD.T is another table. The palette's faces and
+-- sizes are the live theme's own, so the stores are told it is the same table while it stands in. (Dec 22 2026: one
+-- balloon of several lines on the screen threw away every kept measure, wrap and shortened name of the whole
+-- interface twice a frame, so with a window open each of its words was measured by the game again on every frame.)
+local function sameMeasures(from, to)
+    local X = ZeD.Text
+    local MC, Z = X and X._measureCache, X and X._zoom
+    if MC and MC.T == from then MC.T = to end
+    if Z and Z.T == from then Z.T = to end
+end
+B.sameMeasures = sameMeasures   -- (for anything else that stands a table with the same faces and sizes in for ZeD.T)
 -- run fn with the palette in place of ZeD.T (nested calls keep the outer swap)
 local function inLight(fn, ...)
     if _live ~= nil then return fn(...) end
     _live = ZeD.T
+    sameMeasures(_live, LT)
     ZeD.T = LT
     local ok, a, b, c, d = pcall(fn, ...)
     ZeD.T = _live
+    sameMeasures(LT, _live)
     _live = nil
     if not ok then print("[ZeD] Balloon: " .. tostring(a)); return nil end
     return a, b, c, d
