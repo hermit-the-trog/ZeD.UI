@@ -162,7 +162,7 @@ check("REACH: once per id", #ZeD_WorldWindow.floorFills == 1)
 -- ---------------------------------------------------------------------------
 realPrint("-- HEATER")
 local DB = readFile(Z .. "ZeD_Dashboard.lua") or ""
-local hsrc = "local D = ...\n" .. (cut(DB, "D.heaterHooks = D.heaterHooks or {}", "\n    end\nend\n") or "")
+local hsrc = "local D = ...\n" .. (cut(DB, "local function _safe(", " end\n") or "") .. (cut(DB, "D.heaterHooks = D.heaterHooks or {}", "\n    end\nend\n") or "")
 local hf = loadstring(hsrc, "heater")
 check("HEATER: the hook found", hf ~= nil)
 local D = {}
@@ -182,6 +182,7 @@ local running, batt = true, 0.5
 local heaterMd = { active = false, temperature = 0 }
 local V = { getPartById = function() return { getModData = function() return heaterMd end } end,
     playSound = function(_, s) snd[#snd + 1] = s end, isEngineRunning = function() return running end,
+    isKeysInIgnition = function() return true end,   -- (turning it on asks for the engine or the key: c27-B3)
     getBatteryCharge = function() return batt end,
     getEmitter = function() return { playSound = function(_, s) snd[#snd + 1] = s; return 7 end,
         stopSound = function(_, h) snd[#snd + 1] = "stop" .. h end } end }
