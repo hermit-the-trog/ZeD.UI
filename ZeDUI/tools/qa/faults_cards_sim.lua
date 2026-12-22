@@ -264,6 +264,16 @@ each("ItemCard.lua", function(which, s)
     r = rows(obj({ getFluidContainer = obj({ getAmount = 1, getCapacity = 2, getProperties = obj({ getHungerChange = f15, getUnhappyChange = 20 }) }), getHungerChange = -0.5 }))
     fault(which, "PREVIEW a drink: its own hunger once, its unhappiness by name",
         r["fr:Tooltip_food_Hunger"] == "-15" and r["fr:Tooltip_food_Unhappiness"] == "+20", r.Boredom)
+    kind = "Drainable"
+    local tenth = 0.10000000149011612   -- (a tenth, as the game's float comes over)
+    local function uses(left, delta, most)
+        local rr = rows(obj({ getCurrentUsesFloat = left, getUseDelta = delta, getMaxUses = most }))
+        return rr.Uses
+    end
+    fault(which, "PREVIEW a full one of ten uses reads 10/10", uses(1, tenth, 10) == "10/10", uses(1, tenth, 10))
+    check("PREVIEW " .. which .. ": a use of a quarter, three left", uses(0.75, 0.25, 4) == "3/4", uses(0.75, 0.25, 4))
+    check("PREVIEW " .. which .. ": a use of 0.15 holds six, as the game counts", uses(0.90000003576278687, 0.15000000596046448, 6) == "6/6",
+        uses(0.90000003576278687, 0.15000000596046448, 6))
 end)
 do  -- every word of the preview is one the game or ZeD has
     local s = src("ItemCard.lua")

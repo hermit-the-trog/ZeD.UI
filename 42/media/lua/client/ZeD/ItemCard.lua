@@ -293,7 +293,9 @@ local function formatLiterature(item)
 end
 local function formatDrainable(item)
     local s={}; local u=safeGet(item,"getCurrentUsesFloat"); local d=safeGet(item,"getUseDelta")
-    if u and d and d>0 then table.insert(s,{label="Uses",value=math.floor(u/d).."/"..math.floor(1/d)}) end; return s
+    -- (a use of 0.1 comes over as 0.10000000149, and a full one read 9/9: what is left rounded, the most it holds as the
+    -- game counts it. Dec 22 2026, c10-B5)
+    if u and d and d>0 then table.insert(s,{label="Uses",value=math.floor(u/d+0.5).."/"..(safeGet(item,"getMaxUses") or math.floor(1/d+0.001))}) end; return s
 end
 local function formatKey(item)
     local s={}; local k=safeGet(item,"getKeyId"); if k and k>=0 then table.insert(s,{label="Key ID",value=k}) end; return s
