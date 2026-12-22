@@ -93,12 +93,13 @@ these, only 327 has been seen in the game so far.
 - 325: see-through works in Light and High Contrast too (Hermit, Dec 22). Each theme keeps its own pick, and these two
   start solid. Its first version kept the settings file from loading when the game runs with -debug; fixed the same
   day (164c28c05).
+- 326: see-through for the HUD (Hermit, Dec 22: "Those opacities look great."): a slider in ZeD setup's HUD group, 100 to
+  40, for everything the fade covers. 100 is as before and the default (abc7b82e0).
 - 327: seven faults QA made happen in the game: a trailer animal's card, Create in the animal zone question, a notebook
   losing what was typed (two ways), a card's question left behind by its item, and the mouse in the Messages window and
   the Survival Guide's window. QA saw all seven work in the game on the 1.2 line (3c46d7c45).
 - 328: typed words are kept, or asked about before they are dropped, on the Server and Admin tabs, the main menu's
   screens, the quick note, the log box and This Is Your Life's diary. The mouse works on the Sharing and Edit item cards.
-- 326 is open: see-through for the HUD (Hermit, Dec 22). Pictures first, then he picks.
 - QA's bug hunt of Dec 22 read the whole mod and the release tools: 555 findings stand after a second look, with a
   Fix first list for the next 1.1.x. The worst can freeze the game: another mod fails, its question is answered, and it
   fails again. Start at `ZeDUI/qa/CHECK_bughunt_20261222.md`; the exact fixes are in `ZeDUI/qa/bughunt_20261222/`.
@@ -307,9 +308,10 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 
 ## Next
 
-- A new Workshop cover, in work with Hermit since Dec 22: "Double Window", a 1980s gum wrapper opened flat, with the two
-  windows switching tabs. It is to replace the moving cover and the gallery's cover. Drafts and the drawing script are in
-  the shared notes, `twin_cover/`. Nothing is on Steam, and the Unstable version is not drawn yet.
+- The new Workshop cover, "Double Window": a 1980s gum wrapper opened flat, with the two windows switching tabs (Hermit,
+  Dec 22: "This is great. Save this"). It is in `ZeDUI/workshop/thumbnail/double_window/`: the loop, its stills and the
+  script that draws them. It is to replace the moving cover and the gallery's cover. Nothing is on Steam yet. In work: an
+  alternate with the windows in the Light theme with green accents. The Unstable version is not drawn yet.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections. `mod.info` reads 1.2. The code is on `bridges-12`: instead of one fix per mod, ZeD now carries over
   what any mod adds to the game's own windows (Character window pages, the Craft and Build tabs, item tooltips,
