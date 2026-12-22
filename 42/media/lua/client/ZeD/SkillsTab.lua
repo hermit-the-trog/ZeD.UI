@@ -519,7 +519,8 @@ if Events and Events.OnGameStart and Events.OnTick then
         ticks = ticks + 1
         if ticks < 3 then return end
         Events.OnTick.Remove(warm)
-        pcall(buildTMCatalog)
+        -- (one that failed half way is not kept: the tab builds it again and says why, as before)
+        if not pcall(buildTMCatalog) then _tmCatalog = nil end
     end
     Events.OnGameStart.Add(function() ticks = 0; if not _tmCatalog then Events.OnTick.Add(warm) end end)
 end

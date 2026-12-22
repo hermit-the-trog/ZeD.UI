@@ -221,6 +221,16 @@ do
     W.inReach("a", 0)
     check("WORLD reach: a clock set back asks again", builds == 6, builds)
     check("WORLD reach: no window, no container", W.inReach("a", 3) == false and W.inReach(nil, 0) == false)
+    -- a container changed (OnContainerUpdate): asked again at once, not a quarter second later
+    local changedFns = {}
+    env.Events = { OnContainerUpdate = { Add = function(f) changedFns[#changedFns + 1] = f end } }
+    load("changed", fn(s, "if Events.OnContainerUpdate then"), env)()
+    list = { { inventory = "a" } }
+    for _, f in ipairs(changedFns) do f() end
+    check("WORLD reach: a container changed: asked at once", #changedFns == 1 and W.inReach("a", 0) == true)
+    builds = 0
+    W.inReach("a", 0)
+    check("WORLD reach: and kept again", builds == 0, builds)
 
     -- the main list's place
     local genv = { ZeD_WorldWindow = {}, ZeD = { InventoryRenderer = { filterGen = function(c) return c.fg end } } }
@@ -405,6 +415,13 @@ do
     end
     check("METER then a few rows a frame, never all of them", peak <= 12, peak)
     check("METER about as many reads in all (four a second a row)", total >= 80 * 7 and total <= 80 * 9.5, total)
+    -- a hitch longer than a quarter second makes every row due in one frame: they part again after it
+    NOW = NOW + 300
+    check("METER the frame after a hitch reads every row", frame() == 80)
+    for _ = 1, 120 do NOW = NOW + 25 / 3; frame() end
+    peak = 0
+    for _ = 1, 240 do NOW = NOW + 25 / 3; peak = math.max(peak, frame()) end
+    check("METER a second later a few rows a frame again", peak <= 12, peak)
     -- a change is never later than a quarter second, whichever row
     local worst = 0
     for i = 1, 80 do
@@ -468,6 +485,15 @@ do
         peak = math.max(peak, gets)
     end
     check("METER the tags too: a few rows a frame", peak <= 12 and peak > 0, peak)
+    NOW = NOW + 300
+    peak = 0
+    for f = 1, 360 do
+        gets = 0
+        for _, x in ipairs(g) do M.holes(x) end
+        if f > 120 then peak = math.max(peak, gets) end
+        NOW = NOW + 25 / 3
+    end
+    check("METER and they part again after a hitch", peak <= 12 and peak > 0, peak)
     worst = 0
     for i = 1, 80 do
         g[i].h = 3
@@ -644,6 +670,11 @@ do
     check("SKILLS nothing read before the game starts", #left == 0)
     start(); for i = 1, 10 do t = i; tick() end
     check("SKILLS the book catalog on the third tick, then no tick work", builtAt == 3 and #left == 0, builtAt)
+    local e = {}
+    e.buildTMCatalog = function() e._tmCatalog = {}; error("a bad item script") end
+    start, tick, left = warmer(between(s, WARM, "\n-- a skill id from the skill-book"), e)
+    start(); for _ = 1, 5 do tick() end
+    check("SKILLS a catalog that failed half way is not kept", rawget(e, "_tmCatalog") == nil and #left == 0)
     local always, at = true, nil
     start, tick, left = warmer(between(src("ZeD_HiddenFacts.lua"), WARM, "\n-- \"Find <magazine>\""),
         { F = { always = function() return always end, recipeIndex = function() at = at or t end } })
