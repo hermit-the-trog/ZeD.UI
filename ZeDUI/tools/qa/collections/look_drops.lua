@@ -6,7 +6,7 @@
 -- the readout). Works with ZeD-GUI on or off (--game). Capped at the player's own 120 a second unless told "free".
 --   py -3 whole_run.py 0 --look look_drops --watch --nodebug               all the scenes, the causes named by the catcher
 --   py -3 whole_run.py 0 --look look_drops --watch --nodebug --game        the same with the game's own windows
---   py -3 whole_run.py 0 --look look_drops --watch --nodebug --arg town    one part: town, piles, crowd, map, time, pics, still
+--   py -3 whole_run.py 0 --look look_drops --watch --nodebug --arg town    one part: town, piles, hover, crowd, map, time, pics, still
 --   ... --arg town,free                                                    with no cap on the frames
 -- For each scene a line:
 --   SCENE <name> | <fps> | lowest second | seconds of 90 frames or fewer | the slowest frame | frames of 17 and 34 ms and over |
@@ -23,6 +23,21 @@ local function want(n) return ARG:find(",all,", 1, true) ~= nil or ARG:find("," 
 
 -- ------------------------------------------------------------------ the frame, the second, the scene
 local S, last, glide = nil, nil, nil
+-- a pointer of the script's own (the real one is Hermit's): what the windows read as the pointer, at a place on the screen
+local point, sweep, realX, realY, realOver = nil, nil, getMouseX, getMouseY, ISUIElement.isMouseOver
+local function pointer(x, y)
+    sweep = nil
+    if not x then
+        if point then getMouseX, getMouseY, ISUIElement.isMouseOver = realX, realY, realOver; point = nil end
+        return
+    end
+    if not point then
+        getMouseX = function() return point[1] end
+        getMouseY = function() return point[2] end
+        ISUIElement.isMouseOver = function(self) return self.javaObject ~= nil and self:isPointOver(point[1], point[2]) == true end
+    end
+    point = { flr(x), flr(y) }
+end
 local totals = {}
 local function label(s) say("AT " .. (S and S.name or "between") .. " / " .. s) end
 local function scene(name)
@@ -48,6 +63,11 @@ local function frame()
         if v > 0.2 then v = 0.2 end
         local x, y = p:getX() + glide[1] * v, p:getY() + glide[2] * v
         pcall(function() p:setX(x); p:setY(y); p:setZ(0); p:setLastX(x); p:setLastY(y); p:setLastZ(0) end)
+    end
+    if sweep and point then         -- the pointer drawn from one height to another and back
+        local f = ((t - sweep.t0) % sweep.ms) / sweep.ms
+        f = f < 0.5 and f * 2 or 2 - f * 2
+        point[2] = flr(sweep.y0 + (sweep.y1 - sweep.y0) * f)
     end
     if last and S then
         local d = t - last
@@ -237,6 +257,25 @@ if want("piles") then
     step(500, function() sceneEnd(); put(HOME[1], HOME[2]); clear() end)
     step(1500, function() windows(false) end)
 end
+if want("hover") then
+    -- what a player does most with a window open: the pointer resting on a thing (its card or hint comes up) and drawn down the list
+    local big
+    step(1000, function() windows(true) end)
+    step(1000, function() big = crate(HOME[1] + 1, HOME[2], 120); pick(big) end)
+    step(2500, function()
+        local c = list()
+        scene("the pointer resting on a thing in a list of 120")
+        if c then pointer(c:getAbsoluteX() + c:getWidth() * 0.4, c:getAbsoluteY() + c:getHeight() * 0.5) end
+    end)
+    step(6000, function()
+        sceneEnd()
+        scene("the pointer drawn down and up that list")
+        local c = list()
+        if c and point then sweep = { t0 = now(), ms = 6000, y0 = c:getAbsoluteY() + c:getHeight() * 0.2, y1 = c:getAbsoluteY() + c:getHeight() * 0.9 } end
+    end)
+    step(12000, function() sceneEnd(); pointer(nil); clear() end)
+    step(1500, function() windows(false) end)
+end
 if want("crowd") then
     step(500, function() local n = zombies(100, 9); say("zombies put round the character: " .. n) end)
     step(4000, function() scene("100 zombies round the character, windows shut") end)
@@ -280,7 +319,7 @@ if want("town") then
     step(6000, function() end)
 end
 step(500, function()
-    clear(); speed(1); glide = nil
+    clear(); speed(1); glide = nil; pointer(nil)
     for _, t in ipairs(totals) do say("TOTAL " .. t) end
     say("errors at the end: " .. tostring(getLuaDebuggerErrorCount and getLuaDebuggerErrorCount() or "?"))
 end)

@@ -4344,7 +4344,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Fa funcionar més electrodomèstics del joc, començant per la cafetera exprés. Activat, treure ZeD d'una partida és més arriscat: el que aquests electrodomèstics contenen o han fet es pot perdre.",
     "UI_ZeD_Settings_SmartAttach": "Penjar eines i armes saquejades",
     "UI_ZeD_Settings_SmartAttachTip": "El que agafes i es penja del cinturó o l'esquena va a un lloc buit, mai en lloc del que ja hi penja. Una arma que es trenca a les teves mans es canvia per la de recanvi més gastada que portes. Costa temps de joc.",
-    "UI_ZeD_Settings_HudSeeTip": "Quant del joc es veu a través del rellotge, el cinturó, els estats d'ànim i la resta del HUD: 100 és sòlid, 40 en mostra més.",
+    "UI_ZeD_Settings_HudSeeTip": "Quant del joc es veu a través del rellotge, el cinturó, els moodles i la resta del HUD: 100 és sòlid, 40 en mostra més.",
     "UI_ZeD_Settings_HudFade": "Esvair-se en repòs",
     "UI_ZeD_Settings_HudFadeTip": "Després d'aquest temps sense tocar res, el rellotge, el cinturó, els estats d'ànim, les indicacions, la barra d'accions i el tauler s'esvaeixen. Un estat d'ànim que apareix o canvia, un menú de clic dret, el punter aturat on hi ha el cinturó o el cinturó i les rodes d'un controlador els tornen a mostrar; un inventari obert els manté visibles. Apagat: es queden.",
     "UI_ZeD_Settings_HudFade10": "10 segons",

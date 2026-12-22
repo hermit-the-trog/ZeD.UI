@@ -4344,7 +4344,7 @@
     "UI_ZeD_Settings_AppliancesTip": "A játék több háztartási gépét működővé teszi, az eszpresszógéppel kezdve. Bekapcsolva kockázatosabb eltávolítani a ZeD-t egy mentésből: ami ezekben a gépekben van, vagy amit készítettek, elveszhet.",
     "UI_ZeD_Settings_SmartAttach": "Felvett szerszám és fegyver felakasztása",
     "UI_ZeD_Settings_SmartAttachTip": "Amit felveszel és övre vagy hátra akasztható, üres helyre kerül, sosem az ott lógó helyett. A kezedben eltörő fegyvert a nálad lévő legkopottabb tartalékra cseréli. Játékidőbe telik.",
-    "UI_ZeD_Settings_HudSeeTip": "Mennyi látszik a játékból az órán, az övön, az állapotikonokon és a HUD többi részén át: 100 tömör, 40 mutatja a legtöbbet.",
+    "UI_ZeD_Settings_HudSeeTip": "Mennyi látszik a játékból az órán, az övön, a moodle-okon és a HUD többi részén át: 100 tömör, 40 mutatja a legtöbbet.",
     "UI_ZeD_Settings_HudFade": "Halványítás tétlenségkor",
     "UI_ZeD_Settings_HudFadeTip": "Ha ennyi ideig nem nyúlsz hozzájuk, az óra, az öv, az állapotikonok, a tippek, a műveletsáv és a műszerfal elhalványul. Egy állapotikon megjelenése vagy változása, egy jobb kattintásos menü, az öv helyén megpihenő mutató vagy a kontroller öve és körmenüi visszahozzák őket; a nyitott felszerelés láthatóan tartja őket. Ki: maradnak.",
     "UI_ZeD_Settings_HudFade10": "10 másodperc",
