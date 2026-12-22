@@ -7,7 +7,8 @@
 --   SORT     c09-B1: a click on the last column's sort heading holds; so does the pad's L3 on it, the single list's sort
 --            carried into the columns, and a click on another column's
 --   PICKS    c09-B3, B4: a click in one column leaves the last column's picks; the card reads the clicked row; the
---            picked line counts a closed stack's every thing in either column, and a pad's row; the pad keeps its one table
+--            picked line counts a closed stack's every thing in either column, and a pad's row; the pad keeps its one table;
+--            rows sent on by the arrow between columns are picked no more
 --   BARS     c24-B1, B2: a scroll bar let go outside the list lets go; each column's thumb drags its own list
 --   STRIP    c24-B3: a bag dragged on a strip sorted by weight or type stays where it was put
 --   YKEY     c24-B5: a prompt a player's own layout puts on Y runs; the game's inventory and loot do not
@@ -405,6 +406,18 @@ do
         JoypadState.players[1] = nil
         return n
     end, 1, 6)
+    -- the arrow between the columns sends the picked rows: their picks go with them, from either column
+    local function sent(i)
+        return function(t)
+            local L, bag, main = setup(t)
+            ctrl(L, (i == 1 and bag or main).rows[1], (i == 1 and bag or main).rows[2])
+            L.content:addHitZone("xfer:" .. (3 - i), W / 2 - 5, 100, 10, 10)
+            L.click(W / 2, 105)
+            return L.picked()
+        end
+    end
+    fault("PICKS: sent on from the last column, nothing is picked", sent(2), 2, 0)
+    fault("PICKS: and from the bag", sent(1), 2, 0)
     -- the pad keeps one table: after a click in the bag, its row in the last column is drawn as picked there
     same("PICKS: with the pad the panel's table is the last column's", function(t)
         local L, bag, main = setup(t)

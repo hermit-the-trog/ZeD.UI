@@ -7653,8 +7653,12 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 end
                 if #items > 0 then
                     handleDrop(self, items, srcCs.inventory)
+                    local was = srcCs.selectedItems
                     srcCs.selectedItems = {}
                     srcCs.lastClickedItem = nil
+                    -- (the panel's own is one of the columns': left on the old table, the next frame gave the sent
+                    -- rows' picks to the last column. Dec 22 2026, beside c09-B3)
+                    if self._selectedItems == was then self._selectedItems, self._lastClickedItem = srcCs.selectedItems, nil end
                 end
             end
             return true
