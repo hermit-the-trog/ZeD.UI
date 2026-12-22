@@ -668,7 +668,29 @@ end
 -- ---------------------------------------------------------------------------
 -- The source
 -- ---------------------------------------------------------------------------
-local kept = {}          -- per player: { item, rows, at, due }
+-- per player: the last KEEP readings, newest first, each { item, rows, at, due }. (Dec 22 2026, QA's hunt c10-S1: it was
+-- one a player, and two open cards on two things threw each other's reading out: a hidden tooltip on every model.)
+local kept = {}
+local KEEP = 3
+
+-- The kept reading of one thing, or nil.
+local function keptFor(list, item)
+    for i = 1, #list do
+        if list[i].item == item then return list[i] end
+    end
+    return nil
+end
+
+-- A new reading goes in front, in place of the thing's old one; the oldest leaves.
+local function keep(list, c)
+    local n = #list
+    local at = n < KEEP and n + 1 or KEEP
+    for i = 1, n do
+        if list[i].item == c.item then at = i; break end
+    end
+    for i = at, 2, -1 do list[i] = list[i - 1] end
+    list[1] = c
+end
 local fails, failsAll = {}, 0
 
 local function menuOpen()
@@ -703,8 +725,9 @@ local function readRows(item, player)
     if failsAll >= TRIES_ALL or not R.routes(item) then return nil end
     local pn = player and player:getPlayerNum() or 0
     local now = getTimestampMs()
-    local c = kept[pn]
-    if not (c and c.item == item) then c = nil end
+    local list = kept[pn]
+    if not list then list = {}; kept[pn] = list end
+    local c = keptFor(list, item)
     -- (the tooltip draws nothing behind a right-click menu: what it said before stands)
     if not (c and now >= c.at and now < c.due) and not menuOpen() then
         local ft = item:getFullType()
@@ -718,7 +741,7 @@ local function readRows(item, player)
         end
         c = { item = item, at = now, rows = rec and R._rowsOf(rec) or {},
               due = now + math.max(BEAT_MS, math.min(BEAT_MAX, took * BEAT_MUL)) }
-        kept[pn] = c
+        keep(list, c)
         R._reads = (R._reads or 0) + 1   -- (QA)
         R._took = took
     end
