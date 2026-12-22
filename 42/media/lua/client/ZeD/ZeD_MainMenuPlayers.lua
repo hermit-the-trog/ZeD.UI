@@ -528,7 +528,14 @@ MM.pages.invite = {
         if g and g.isCoopHost then
             local allowed = e and g.invited and g.invited[safe(function() return e.friend:getSteamID() end, "")]
             btns[#btns + 1] = { id = "allow", text = getText(allowed and "UI_InviteFriends_ButtonDeny" or "UI_InviteFriends_ButtonAllow"), disabled = e == nil,
-                fn = function() if e then MM.clickSound(); pcall(g.toggleAllowDeny, g, e.index) end end, help = tr("UI_ZeD_MMHelp_InviteAllow") }
+                fn = function()
+                    if not e then return end
+                    MM.clickSound()
+                    pcall(g.toggleAllowDeny, g, e.index)
+                    -- (Dec 22 2026: written at once. Find fills the list again through the game's fillList, which
+                    -- ends in reading the file back, so an Allow or a Deny not written yet was undone by one letter)
+                    if g.saveInvitedFile then pcall(g.saveInvitedFile, g) end
+                end, help = tr("UI_ZeD_MMHelp_InviteAllow") }
         end
         btns[#btns + 1] = { id = "invite", text = getText("UI_InviteFriends_ButtonInvite"), variant = "primary", disabled = e == nil,
             fn = function()
