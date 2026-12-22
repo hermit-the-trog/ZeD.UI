@@ -707,6 +707,26 @@ function ZeD.Atoms.drawDisabledStipple(panel, x, y, w, h, color)
     local a = color.a or 1
     -- one stipple dot = 1 design px (u); the loops step in dots
     local u = T.px(1)
+    -- (Dec 22 2026: a rect a dot was 242 calls into the game for one cell of the right-click strip, and more on a
+    -- wheel. A dotted row is a row of dash_h.png, u px on and u px off, drawn u px tall: 22 calls, the same pixels.)
+    if u >= 1 and u <= 32 and u == floor(u) and w <= 1024 and x == floor(x) and y == floor(y) then
+        local jo = ZeD.Atoms.lineJo(panel)
+        local tex = jo and ZeD.Atoms.lineTex("dash_h")
+        if tex then
+            local r, g, b = color.r, color.g, color.b
+            local odd = false
+            for dy = 0, h - u, u do
+                local sx = odd and u or 0
+                odd = not odd
+                local n = floor((w - u - sx) / (2 * u))   -- (dots after the row's first)
+                if n >= 0 then
+                    local rw = n * 2 * u + u
+                    jo:DrawSubTextureRGBA(tex, 0, u - 1, rw, 1, x + sx, y + dy, rw, u, r, g, b, a)
+                end
+            end
+            return
+        end
+    end
     for dy = 0, h - u, u do
         local startX = (math.floor(dy / u) % 2) * u   -- odd rows shift right one pixel → diagonal
         for dx = startX, w - u, u * 2 do
