@@ -2066,39 +2066,57 @@ function CC.enumerateAlts(playerObj, containers, inputDef)
     -- Collect all matching items across containers, grouped by fullType
     local byType = {}
     local typeOrder = {}
-    for ci = 0, containers:size() - 1 do
-        local inv = containers:get(ci)
-        local ok, items = pcall(function() return inv:getItems() end)
-        if ok and items then
-            for j = 0, items:size() - 1 do
-                local item = items:get(j)
-                if item then
-                    local ok2, ft = pcall(function() return item:getFullType() end)
-                    if ok2 and ft and validTypes[ft] then
-                        if not byType[ft] then
-                            byType[ft] = {
-                                fullType = ft,
-                                displayName = item:getDisplayName() or ft,
-                                iconTex = item:getTexture(),
-                                have = 0,
-                                need = inputDef.amount or 1,  -- (the slot's own amount: beast W24)
-                                items = {},   -- each item of the type in reach, to choose by item (call 1)
-                            }
-                            typeOrder[#typeOrder + 1] = ft
-                        end
-                        byType[ft].have = byType[ft].have + 1
-                        local list = byType[ft].items
-                        list[#list + 1] = item
-                    end
+    -- (one guarded walk a container, as CC.buildTypeCache: a guard and a new function an item before. Dec 22 2026)
+    local at, items, size = 0, nil, 0
+    local function walk()
+        while at < size do
+            local item = items:get(at)
+            at = at + 1
+            local ft = item and item:getFullType()
+            if ft and validTypes[ft] then
+                local t = byType[ft]
+                if not t then
+                    t = {
+                        fullType = ft,
+                        displayName = item:getDisplayName() or ft,
+                        iconTex = item:getTexture(),
+                        have = 0,
+                        need = inputDef.amount or 1,  -- (the slot's own amount: beast W24)
+                        items = {},   -- each item of the type in reach, to choose by item (call 1)
+                    }
+                    byType[ft] = t
+                    typeOrder[#typeOrder + 1] = ft
                 end
+                t.have = t.have + 1
+                t.items[t.have] = item
             end
+        end
+    end
+    local function open(ci)
+        items = containers:get(ci):getItems()
+        size = items and items:size() or 0
+    end
+    for ci = 0, containers:size() - 1 do
+        at, items, size = 0, nil, 0
+        pcall(open, ci)
+        while at < size do
+            local was = at
+            pcall(walk)
+            if at == was then at = at + 1 end
         end
     end
 
     -- Also include items you DON'T have (from validTypes keys)
     -- so the full alt list is visible (owned-only toggle hides these)
+    -- (a type's name and picture are asked of the game once: a tag's slot takes a hundred types and more)
+    local known = CC._altTypes or {}
+    CC._altTypes = known
     for ft, _ in pairs(validTypes) do
-        if not byType[ft] then
+        local k = known[ft]
+        if not byType[ft] and k then
+            byType[ft] = { fullType = ft, displayName = k.name, iconTex = k.tex, have = 0, need = inputDef.amount or 1 }
+            typeOrder[#typeOrder + 1] = ft
+        elseif not byType[ft] then
             -- Try to get display name from script. ScriptItem exposes getIcon()
             -- (returns icon path string), NOT getIconTexture() — the latter
             -- only exists on CraftRecipe/RecipeItemTable objects. Build the
@@ -2116,6 +2134,7 @@ function CC.enumerateAlts(playerObj, containers, inputDef)
                     end
                 end
             end)
+            known[ft] = { name = name, tex = tex }
             byType[ft] = {
                 fullType = ft,
                 displayName = name,
@@ -3919,6 +3938,9 @@ function CC.renderAltList(panel, x, y, w, h, state)
 
     local curY = y - scrollOff
     local rowIdx = 0
+    -- (only a row that reaches into the view is drawn: a tag's slot lists a hundred types and more, and each was
+    -- measured and drawn under the clip on every frame. Dec 22 2026)
+    local top, bottom = y - ROW_H, y + h
 
     local catHdrH = T.sp.catHdrH
 
@@ -3935,13 +3957,17 @@ function CC.renderAltList(panel, x, y, w, h, state)
         for _, alt in ipairs(owned) do
             rowIdx = rowIdx + 1
             -- the chosen mark and the controller's mark first, under the row's words
-            if state._pickOn then CC.stampAltPick(panel, state, alt, x, curY, contentW, ROW_H, y, h) end
-            M.drawAltRow(panel, x, curY, contentW, alt, true, rowIdx)
+            if curY > top and curY < bottom then
+                if state._pickOn then CC.stampAltPick(panel, state, alt, x, curY, contentW, ROW_H, y, h) end
+                M.drawAltRow(panel, x, curY, contentW, alt, true, rowIdx)
+            end
             curY = curY + ROW_H
             -- the chosen type's items (call 1)
             if pickedType and alt.fullType == pickedType and alt.items then
                 for n, it in ipairs(alt.items) do
-                    CC.drawAltItemRow(panel, state, it, n, x, curY, contentW, ROW_H, y, h)
+                    if curY > top and curY < bottom then
+                        CC.drawAltItemRow(panel, state, it, n, x, curY, contentW, ROW_H, y, h)
+                    end
                     curY = curY + ROW_H
                 end
             end
@@ -3955,7 +3981,7 @@ function CC.renderAltList(panel, x, y, w, h, state)
 
         for _, alt in ipairs(other) do
             rowIdx = rowIdx + 1
-            M.drawAltRow(panel, x, curY, contentW, alt, false, rowIdx)
+            if curY > top and curY < bottom then M.drawAltRow(panel, x, curY, contentW, alt, false, rowIdx) end
             curY = curY + ROW_H
         end
     end
