@@ -4251,6 +4251,7 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
     local cg = state._cardGeo or {}
     state._cardGeo = cg
     cg.y, cg.h, cg.total = y, availH, totalH - actionH
+    cg.x, cg.w, cg.off = x, contentW, scrollOff   -- (off: the scroll the card's zones were stamped at)
 
     local curY = y - scrollOff
 
@@ -5820,23 +5821,35 @@ end
 
 -- The card's stops scrolled out of its view (QA, Dec 14 2026: Down from Outputs went to Craft, never the Output list
 -- under it, then climbed back up the card). The controller moves by where stops are on the screen, and a stop below
--- the card's view lay past the Craft button in the foot. Each one out of view now stands at the view's edge, a line
--- high, in the card's order, so the next one down (or up) is the first taken; landing on it scrolls it into view
--- from its real place (CC.cardFollow), and the stops are built again where they now are.
+-- the card's view lay past the Craft button in the foot. Each one out of view, or cut by its edge, now stands just
+-- outside that edge, a line high, in the card's order and one under the other, so the next one down (or up) is the
+-- first taken; landing on it scrolls it into view from its real place (CC.cardFollow), and the stops are built again
+-- where they now are. (Dec 22 2026: they all stood on one line at their own widths, so the pick went by column and
+-- skipped rows, and a row the edge cut reached under Craft and was taken first from there.)
 local CARD_STOPS = { cardSection = true, slotAlt = true, modBtn = true, stUse = true, icon = true, modOpt = true, modOptHead = true }
 function CC.cardStopsInView(state, elements)
     local cg = state and state.selected and state._cardGeo
     if not (cg and cg.y and cg.h and cg.h > 0) then return end
     local top, bottom = cg.y, cg.y + cg.h
+    local above, below = {}, {}
     for _, e in ipairs(elements) do
-        if CARD_STOPS[e.craftKind] and type(e.y) == "number" and (e.y + (e.h or 0) <= top or e.y >= bottom) then
+        if CARD_STOPS[e.craftKind] and type(e.y) == "number" and (e.y < top or e.y + (e.h or 0) > bottom) then
+            local list = (e.y < top) and above or below
+            list[#list + 1] = e
+        end
+    end
+    -- one column inside a 2 px line: the gap alone decides
+    local function stand(list, y0)
+        for i, e in ipairs(list) do
             local real = { x = e.x, y = e.y, w = e.w, h = e.h }
             local onFocus = e.onFocus
             if onFocus then e.onFocus = function(w, _) return onFocus(w, real) end end
-            e.y = (real.y >= bottom) and (bottom - 1) or top
-            e.h = 1
+            e.x, e.w = cg.x or e.x, cg.w or e.w
+            e.y, e.h = y0 + (i - 1) / #list, 1
         end
     end
+    stand(above, top - 2)
+    stand(below, bottom)
 end
 
 --- The pad's B on the Craft tab while a card is open (C13): leaves the alternatives, else shuts

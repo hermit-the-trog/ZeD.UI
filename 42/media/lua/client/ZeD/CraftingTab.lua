@@ -800,6 +800,10 @@ function ZeD.CraftingTab.focusKey(win)
     -- the chosen type's item rows come and go in the alternatives list: call 1)
     k = k .. ":" .. tostring(state._progOn) .. ":" .. tostring(state._altItemN or 0)
     if ZeD.CraftOptions then k = k .. ":" .. ZeD.CraftOptions.key(state) end   -- (a mod's choices at the card's foot)
+    -- (the card's scroll and height as its last draw stamped the zones. The scroll itself changes a frame before the
+    -- zones do: stops made then stood at their old places, and Down went from the first of them to Craft. Dec 22 2026)
+    local cg = state._cardGeo
+    if cg then k = k .. ":" .. tostring(cg.off) .. ":" .. tostring(cg.total) end
     if view and view.focusKey then k = k .. ":" .. tostring(view.focusKey(win, state, st)) end
     return k
 end
