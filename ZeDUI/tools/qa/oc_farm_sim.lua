@@ -287,7 +287,7 @@ if gardenLabel then
     check("FA11 Rosemary and Roses differ", gardenLabel("Rosemary") ~= gardenLabel("Roses"))
     check("FA11 a short name keeps three letters (Carrots: Car)", gardenLabel("Carrots") == "Car", gardenLabel("Carrots"))
 end
-check("FA11 the cells draw the unique label", farmSrc:find("label = gardenLabel(plant.typeOfSeed)", 1, true) ~= nil)
+check("FA11 the cells draw the unique label", farmSrc:find("label = gardenLabel(plant.typeOfSeed, lang)", 1, true) ~= nil)
 
 -- FA11: MoreAt and ListAnd in every language
 local langs = { "AR", "CA", "CH", "CN", "CS", "DA", "DE", "EN", "ES", "ES_CL", "ES_MX", "FI", "FR", "HU", "ID", "IT", "JP",
