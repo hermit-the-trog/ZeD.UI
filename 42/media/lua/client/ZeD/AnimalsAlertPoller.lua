@@ -7,6 +7,11 @@
 --
 -- Never poll during render. Render reads from CACHE only.
 -- Force-refresh via refreshCache() on tab open.
+--
+-- The minute's count is a job in small steps (one zone, one animal), about a millisecond a tick, and the new
+-- lists take the old ones' place all at once when it is whole: 100 animals are 2,500 to 3,000 guarded calls, and
+-- a game minute is two and a half seconds, so in one go it was a slow frame that often, with the tab closed too.
+-- refreshCache() runs the same steps to the end (Dec 22 2026).
 -- ============================================================================
 
 require "ZeD/AnimalsData"
@@ -51,23 +56,41 @@ end
 -- connects them to (getAnimalsConnected), getDZone() as the fallback
 -- ============================================================================
 
-local function discoverPlayerAnimals(player)
-    local animals = {}
-    local zoneMap = {}   -- zone ref → list of animals
-    local zoneList = {}  -- ordered zone refs
+-- (zones that touch or overlap are one to the game: its window shows the same animals for each, so each lists them)
+local function put(job, zone, obj)
+    local list, had = job.zoneMap[zone], job.inZone[zone]
+    if not list then
+        list, had = {}, {}
+        job.zoneMap[zone], job.inZone[zone] = list, had
+        table.insert(job.zoneList, zone)
+    end
+    if obj and not had[obj] then
+        had[obj] = true
+        job.placed[obj] = true
+        table.insert(list, obj)
+        -- (connected to the zone but past the scan's reach: the totals count it too, as the zone row does)
+        if not job.seen[obj] then job.seen[obj] = true; table.insert(job.animals, obj) end
+    end
+end
+
+-- The start of a count: the cell's animals in reach and the game's zones, both copied out of the game's lists in
+-- one go (a list of the game's cannot be walked over several frames)
+local function discoverStart(player)
+    -- seen, placed: [animal] = true: in the list (no animal counts twice); given a zone. inZone: [zone] = { [animal] = true }
+    -- live: [zone] = true for every zone the game still lists (nil: no list to check against) (QA B7-5)
+    local job = { animals = {}, zoneMap = {}, zoneList = {}, seen = {}, placed = {}, inZone = {}, live = nil, zones = {} }
 
     local cell = getCell()
-    if not cell then return animals, zoneMap, zoneList end
+    if not cell then return job end
 
     -- The cell's own list of animals, not a walk over squares: the 151 x 151 walk took 25 to 30 ms on every
     -- in-game minute, animals or none, and was every slow frame at 4K.
     -- The same reach as that walk: the player's floor, within SCAN_RADIUS squares.
     local sq = player:getCurrentSquare()
-    if not sq then return animals, zoneMap, zoneList end
+    if not sq then return job end
 
     local SCAN_RADIUS = 75  -- covers most ranch setups
     local cx, cy, cz = sq:getX(), sq:getY(), sq:getZ()
-    local seen, placed = {}, {}   -- [animal] = true: in the list (no animal counts twice); given a zone
     local ok, list = pcall(cell.getAnimals, cell)
     -- (the list is a LinkedList, slow by index: walked once with its iterator)
     local it = ok and list and list:iterator()
@@ -75,137 +98,103 @@ local function discoverPlayerAnimals(player)
         local obj = it:next()
         if obj and math.floor(obj:getZ()) == cz and math.abs(obj:getX() - cx) <= SCAN_RADIUS
                 and math.abs(obj:getY() - cy) <= SCAN_RADIUS and not AD.isWild(obj) then
-            table.insert(animals, obj)
-            seen[obj] = true
+            table.insert(job.animals, obj)
+            job.seen[obj] = true
         end
     end
 
-    -- (zones that touch or overlap are one to the game: its window shows the same animals for each, so each lists them)
-    local inZone = {}   -- [zone] = { [animal] = true }
-    local function put(zone, obj)
-        if not zoneMap[zone] then
-            zoneMap[zone], inZone[zone] = {}, {}
-            table.insert(zoneList, zone)
-        end
-        if obj and not inZone[zone][obj] then
-            inZone[zone][obj] = true
-            placed[obj] = true
-            table.insert(zoneMap[zone], obj)
-            -- (connected to the zone but past the scan's reach: the totals count it too, as the zone row does)
-            if not seen[obj] then seen[obj] = true; table.insert(animals, obj) end
-        end
-    end
-
-    -- Every streamed zone, empty ones too, with the animals the game counts in it: the game's own zone window
-    -- counts zone:getAnimalsConnected(). An animal's getDZone() can stay empty long after it is placed (a
-    -- spawned hen still had none 200 ticks on), so it is only the fallback below.
     local allZonesJava = DesignationZoneAnimal and DesignationZoneAnimal.getAllZones and DesignationZoneAnimal.getAllZones()
-    local live = nil   -- [zone] = true for every zone the game still lists (nil: no list to check against) (QA B7-5)
     if allZonesJava then
-        live = {}
+        job.live = {}
         for i = 0, allZonesJava:size() - 1 do
             local zone = allZonesJava:get(i)
-            if zone then live[zone] = true end
-            if zone and zone.isStillStreamed and zone:isStillStreamed() then
-                put(zone, nil)
-                local okC, conn = false, nil
-                if zone.getAnimalsConnected then okC, conn = pcall(zone.getAnimalsConnected, zone) end
-                if okC and conn then
-                    for j = 0, conn:size() - 1 do
-                        local obj = conn:get(j)
-                        if obj then put(zone, obj) end
-                    end
-                end
-            end
+            if zone then job.live[zone] = true; job.zones[#job.zones + 1] = zone end
         end
     end
+    return job
+end
 
-    -- the fallback: an animal in reach that no zone listed, by its own zone
-    for _, obj in ipairs(animals) do
-        if not placed[obj] then
-            local zone = obj.getDZone and obj:getDZone()
-            -- (a removed zone can still be an animal's own until its next zone check: only a listed zone counts) (QA B7-5)
-            if zone and (live == nil or live[zone]) then put(zone, obj) end
+-- Every streamed zone, empty ones too, with the animals the game counts in it: the game's own zone window
+-- counts zone:getAnimalsConnected(). An animal's getDZone() can stay empty long after it is placed (a
+-- spawned hen still had none 200 ticks on), so it is only the fallback below.
+local function discoverZone(job, zone)
+    if not (zone.isStillStreamed and zone:isStillStreamed()) then return end
+    put(job, zone, nil)
+    local okC, conn = false, nil
+    if zone.getAnimalsConnected then okC, conn = pcall(zone.getAnimalsConnected, zone) end
+    if okC and conn then
+        for j = 0, conn:size() - 1 do
+            local obj = conn:get(j)
+            if obj then put(job, zone, obj) end
         end
     end
+end
 
-    -- the last fallback: an animal no zone listed and with no zone of its own yet (a hen just placed in a pen)
-    -- goes to the streamed zone whose bounds hold its square, so the zone row counts what the totals count
-    for _, obj in ipairs(animals) do
-        if not placed[obj] then
-            local ax, ay, az = math.floor(obj:getX()), math.floor(obj:getY()), math.floor(obj:getZ())
-            for _, zone in ipairs(zoneList) do
-                local okB, zx, zy, zw, zh, zz = pcall(function()
-                    return zone:getX(), zone:getY(), zone:getW(), zone:getH(), zone:getZ()
-                end)
-                if okB and zx and zw and zh and (zz == nil or zz == az)
-                        and ax >= zx and ax < zx + zw and ay >= zy and ay < zy + zh then
-                    put(zone, obj)
-                    break
-                end
-            end
+-- the fallback: an animal in reach that no zone listed, by its own zone
+local function discoverOwn(job, obj)
+    if job.placed[obj] then return end
+    local zone = obj.getDZone and obj:getDZone()
+    -- (a removed zone can still be an animal's own until its next zone check: only a listed zone counts) (QA B7-5)
+    if zone and (job.live == nil or job.live[zone]) then put(job, zone, obj) end
+end
+
+local function zoneBox(zone)
+    return zone:getX(), zone:getY(), zone:getW(), zone:getH(), zone:getZ()
+end
+
+-- the last fallback: an animal no zone listed and with no zone of its own yet (a hen just placed in a pen)
+-- goes to the streamed zone whose bounds hold its square, so the zone row counts what the totals count
+local function discoverBox(job, obj)
+    if job.placed[obj] then return end
+    local ax, ay, az = math.floor(obj:getX()), math.floor(obj:getY()), math.floor(obj:getZ())
+    for _, zone in ipairs(job.zoneList) do
+        local okB, zx, zy, zw, zh, zz = pcall(zoneBox, zone)
+        if okB and zx and zw and zh and (zz == nil or zz == az)
+                and ax >= zx and ax < zx + zw and ay >= zy and ay < zy + zh then
+            put(job, zone, obj)
+            break
         end
     end
-
-    return animals, zoneMap, zoneList
 end
 
 -- ============================================================================
 -- ALERT COMPUTATION
 -- ============================================================================
 
-local function computeAlerts(animals)
-    local alerts = {}
+-- One animal's alerts, each in its severity's list: the page shows danger first, then warn, then info, and within
+-- one the animals' own order. (Three lists, not table.sort: with only three keys its quicksort is at its slowest on
+-- a hundred equal alerts, and it shuffled them, so rows could change places from one minute to the next.)
+local function addAlert(by, animal, alertType, severity)
+    local l = by[severity]
+    l[#l + 1] = { animal = animal, alertType = alertType, severity = severity }
+end
 
-    for _, animal in ipairs(animals) do
-        -- The milk and wool alerts use the game's own menu tests (AD.hasMilk, AD.hasWool): an animal that
-        -- can be milked or sheared in principle but has nothing to give is no alert. All milkable and the
-        -- roster tags ask the same two functions, so the counts agree.
-        local urgent = AD.isUdderUrgent(animal) and AD.hasMilk(animal)
-        if urgent then
-            table.insert(alerts, { animal = animal, alertType = "udder_urgent", severity = "danger" })
-        end
-
-        -- Ready to milk (non-urgent)
-        if AD.hasMilk(animal) and not urgent then
-            table.insert(alerts, { animal = animal, alertType = "ready_milk", severity = "info" })
-        end
-
-        -- Ready to shear
-        if AD.hasWool(animal) then
-            table.insert(alerts, { animal = animal, alertType = "ready_shear", severity = "info" })
-        end
-
-        -- Thirsty (> 80)
-        if AD.getThirst(animal) > 80 then
-            table.insert(alerts, { animal = animal, alertType = "thirsty", severity = "warn" })
-        end
-
-        -- Hungry (> 80)
-        if AD.getHunger(animal) > 80 then
-            table.insert(alerts, { animal = animal, alertType = "hungry", severity = "warn" })
-        end
-
-        -- Stressed (>= 80)
-        if AD.getStress(animal) >= 80 then
-            table.insert(alerts, { animal = animal, alertType = "stressed", severity = "warn" })
-        end
-
-        -- Lost mother (orphan)
-        if AD.needsMother(animal) then
-            table.insert(alerts, { animal = animal, alertType = "lost_mother", severity = "danger" })
-        end
+local function addAlerts(by, animal)
+    -- The milk and wool alerts use the game's own menu tests (AD.hasMilk, AD.hasWool): an animal that
+    -- can be milked or sheared in principle but has nothing to give is no alert. All milkable and the
+    -- roster tags ask the same two functions, so the counts agree.
+    if AD.hasMilk(animal) then
+        if AD.isUdderUrgent(animal) then addAlert(by, animal, "udder_urgent", "danger")
+        else addAlert(by, animal, "ready_milk", "info") end   -- Ready to milk (non-urgent)
     end
+    -- Ready to shear
+    if AD.hasWool(animal) then addAlert(by, animal, "ready_shear", "info") end
+    -- Thirsty (> 80)
+    if AD.getThirst(animal) > 80 then addAlert(by, animal, "thirsty", "warn") end
+    -- Hungry (> 80)
+    if AD.getHunger(animal) > 80 then addAlert(by, animal, "hungry", "warn") end
+    -- Stressed (>= 80)
+    if AD.getStress(animal) >= 80 then addAlert(by, animal, "stressed", "warn") end
+    -- Lost mother (orphan)
+    if AD.needsMother(animal) then addAlert(by, animal, "lost_mother", "danger") end
+end
 
-    -- Sort: danger first, then warn, then info
-    local SEV_ORDER = { danger = 1, warn = 2, info = 3 }
-    table.sort(alerts, function(a, b)
-        local sa = SEV_ORDER[a.severity] or 9
-        local sb = SEV_ORDER[b.severity] or 9
-        return sa < sb
-    end)
-
-    return alerts
+local function alertsOf(by)
+    local out = {}
+    for _, sev in ipairs({ "danger", "warn", "info" }) do
+        for _, a in ipairs(by[sev]) do out[#out + 1] = a end
+    end
+    return out
 end
 
 -- ============================================================================
@@ -289,70 +278,147 @@ end
 -- TOTALS COMPUTATION
 -- ============================================================================
 
-local function computeTotals(animals)
-    local totals = {
-        totalAnimals  = #animals,
+local function newTotals()
+    return {
+        totalAnimals  = 0,
         speciesCounts = {},  -- type → count
         milkPerDay    = 0,   -- rough estimate
         eggsPerDay    = 0,   -- rough estimate
     }
+end
 
-    for _, animal in ipairs(animals) do
-        local atype = AD.getAnimalType(animal)
-        totals.speciesCounts[atype] = (totals.speciesCounts[atype] or 0) + 1
+local function addTotals(totals, animal)
+    totals.totalAnimals = totals.totalAnimals + 1
+    local atype = AD.getAnimalType(animal)
+    totals.speciesCounts[atype] = (totals.speciesCounts[atype] or 0) + 1
 
-        -- Eggs estimate
-        local eggs = AD.getEggsPerDay(animal)
-        if eggs > 0 then
-            totals.eggsPerDay = totals.eggsPerDay + eggs
-        end
-
-        -- Milk rough estimate: maxMilk is roughly the daily capacity
-        local maxMilk = AD.getMaxMilk(animal)
-        if maxMilk > 0 and AD.isFemale(animal) and not AD.isBaby(animal) then
-            totals.milkPerDay = totals.milkPerDay + maxMilk
-        end
+    -- Eggs estimate
+    local eggs = AD.getEggsPerDay(animal)
+    if eggs > 0 then
+        totals.eggsPerDay = totals.eggsPerDay + eggs
     end
 
-    return totals
+    -- Milk rough estimate: maxMilk is roughly the daily capacity
+    local maxMilk = AD.getMaxMilk(animal)
+    if maxMilk > 0 and AD.isFemale(animal) and not AD.isBaby(animal) then
+        totals.milkPerDay = totals.milkPerDay + maxMilk
+    end
 end
 
 -- ============================================================================
--- REFRESH — synchronous full cache rebuild
+-- REFRESH — the whole cache rebuilt, in one go (refreshCache) or a little a tick (the minute's)
 -- ============================================================================
 
---- Rebuild the whole cache now. The minute hook calls it; the tab calls it on open so the first frame has data.
--- pn: whose (nil: the first player's).
-function AP.refreshCache(pn)
-    local player = getSpecificPlayer(pn or 0)
-    if not player then return end
-    local CACHE = cacheOf(pn)
+-- Zone summaries: by name (stable across cache refreshes), and by the zone itself for the overview's rows. The
+-- game names every ranch on the map "Ranch": a name two zones share is the first one's, as the zone page finds it.
+local function summaryStep(job, zone)
+    local list = job.zoneMap[zone] or {}
+    local summary = computeZoneSummary(zone, list)
+    local key = summary.name or "?"
+    job.summaryOf[zone] = summary
+    if not job.zoneSummaries[key] then job.zoneSummaries[key] = summary end
+    for _, a in ipairs(list) do
+        -- (in several zones: its own, else the first)
+        if not job.zoneOf[a] or (a.getDZone and a:getDZone() == zone) then job.zoneOf[a] = key end
+    end
+end
 
-    local animals, zoneMap, zoneList = discoverPlayerAnimals(player)
+local function countStep(job, animal)
+    addAlerts(job.by, animal)
+    addTotals(job.totals, animal)
+end
 
-    CACHE.allAnimals = animals
-    CACHE.zoneList   = zoneList
-    CACHE.alerts     = computeAlerts(animals)
-    CACHE.totals     = computeTotals(animals)
+-- the steps in order, and the list each goes through (a list may still grow while the ones before it run)
+local STAGES = {
+    { list = "zones",    run = discoverZone },
+    { list = "animals",  run = discoverOwn },
+    { list = "animals",  run = discoverBox },
+    { list = "animals",  run = countStep },
+    { list = "zoneList", run = summaryStep },
+}
 
-    -- Zone summaries: by name (stable across cache refreshes), and by the zone itself for the overview's rows. The
-    -- game names every ranch on the map "Ranch": a name two zones share is the first one's, as the zone page finds it.
-    CACHE.zoneSummaries = {}
-    CACHE.summaryOf = {}
-    CACHE.zoneOf = {}
-    for _, zone in ipairs(zoneList) do
-        local summary = computeZoneSummary(zone, zoneMap[zone] or {})
-        local key = summary.name or "?"
-        CACHE.summaryOf[zone] = summary
-        if not CACHE.zoneSummaries[key] then CACHE.zoneSummaries[key] = summary end
-        for _, a in ipairs(zoneMap[zone] or {}) do
-            -- (in several zones: its own, else the first)
-            if not CACHE.zoneOf[a] or (a.getDZone and a:getDZone() == zone) then CACHE.zoneOf[a] = key end
+local function newJob(pn, player)
+    local job = discoverStart(player)
+    job.pn, job.stage, job.i = pn, 1, 0
+    job.by, job.totals = { danger = {}, warn = {}, info = {} }, newTotals()
+    job.zoneSummaries, job.summaryOf, job.zoneOf = {}, {}, {}
+    return job
+end
+
+-- Runs the count until it is whole (true) or the clock passes `till` (nil: to the end)
+local function runJob(job, till)
+    while true do
+        local st = STAGES[job.stage]
+        if not st then return true end
+        local list = job[st.list]
+        if job.i >= #list then
+            job.stage, job.i = job.stage + 1, 0
+        else
+            job.i = job.i + 1
+            st.run(job, list[job.i])
+            if till and getTimestampMs() >= till then return false end
         end
     end
+end
 
+-- The count is whole: its lists take the old ones' place together
+local function finishJob(job)
+    local CACHE = cacheOf(job.pn)
+    CACHE.allAnimals = job.animals
+    CACHE.zoneList   = job.zoneList
+    CACHE.alerts     = alertsOf(job.by)
+    CACHE.totals     = job.totals
+    CACHE.zoneSummaries = job.zoneSummaries
+    CACHE.summaryOf = job.summaryOf
+    CACHE.zoneOf = job.zoneOf
     CACHE.lastTick = getTimestampMs() or 0
     CACHE.ready    = true
+end
+
+local JOB_MS = 1           -- how long the minute's count may take of one tick
+local _jobs, _jobN = {}, 0  -- [pn] = the count under way or waiting for its turn (true: asked, not begun)
+
+local function dropJob(pn)
+    if _jobs[pn] then _jobs[pn] = nil; _jobN = _jobN - 1 end
+end
+
+--- Rebuild the whole cache now. The tab calls it on its first frame and after a zone is made, named or removed.
+-- pn: whose (nil: the first player's). A count under way for that player is dropped: this one is newer.
+function AP.refreshCache(pn)
+    pn = pn or 0
+    local player = getSpecificPlayer(pn)
+    if not player then return end
+    dropJob(pn)
+    local job = newJob(pn, player)
+    runJob(job, nil)
+    finishJob(job)
+end
+
+-- One tick's share of one player's count; true when it is over
+local function tickJob(pn, job)
+    local player = getSpecificPlayer(pn)
+    if not player then return true end
+    if job == true then
+        _jobs[pn] = newJob(pn, player)   -- (its own tick: the cell's list is walked whole)
+        return false
+    end
+    if not runJob(job, getTimestampMs() + JOB_MS) then return false end
+    finishJob(job)
+    return true
+end
+
+local function onTick()
+    if _jobN == 0 then return end
+    for pn = 0, 3 do
+        local job = _jobs[pn]
+        if job then
+            local ok, over = pcall(tickJob, pn, job)
+            -- (one that failed is dropped too: the old lists stay, and the next minute counts again)
+            if over or not ok then dropJob(pn) end
+            if not ok and ZeD.logOnce then ZeD.logOnce("AnimalsAlertPoller", over) end
+            return
+        end
+    end
 end
 
 -- ============================================================================
@@ -393,12 +459,17 @@ end
 -- EVENT HOOK — EveryOneMinute
 -- ============================================================================
 
+-- (a count still under way goes on: at fast forward the minutes come faster than a big herd is counted)
+local function askJob(pn)
+    if not _jobs[pn] then _jobs[pn] = true; _jobN = _jobN + 1 end
+end
+
 local function onEveryOneMinute()
-    AP.refreshCache()
+    if getSpecificPlayer(0) then askJob(0) end
     -- (split view: players 2-4 whose tab has asked; a player who left takes their cache with them)
     for pn = 1, 3 do
         if CACHES[pn] then
-            if getSpecificPlayer(pn) then AP.refreshCache(pn) else CACHES[pn] = nil end
+            if getSpecificPlayer(pn) then askJob(pn) else CACHES[pn] = nil; dropJob(pn) end
         end
     end
 end
@@ -412,6 +483,7 @@ local registered = false
 function AP.start()
     if registered then return end
     Events.EveryOneMinute.Add(onEveryOneMinute)
+    Events.OnTick.Add(onTick)
     registered = true
     -- Initial populate
     AP.refreshCache()
@@ -420,6 +492,8 @@ end
 function AP.stop()
     if not registered then return end
     Events.EveryOneMinute.Remove(onEveryOneMinute)
+    Events.OnTick.Remove(onTick)
+    for pn = 0, 3 do dropJob(pn) end
     registered = false
 end
 
