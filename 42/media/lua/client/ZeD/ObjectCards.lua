@@ -868,14 +868,15 @@ function UI.cookRows(card, x, y, w, container, on)
                     if hot then
                         tag, mode = ZeD.tr("IGUI_invpanel_Burning"), "dng"
                         p = math.max(0, math.min(1, (ct - toCook) / math.max(1, toBurn - toCook)))
-                        left = CC and CC.minutesLeft(it, ct, toBurn, hot) or nil
                     else
                         tag, mode = ZeD.tr("Tooltip_food_Cooked"), "pos"
                     end
+                    -- (asked off the heat too: the clock then forgets the last heat's rate. Dec 22 2026)
+                    left = CC and CC.minutesLeft(it, ct, toBurn, hot) or nil
                 else
                     p = toCook > 0 and math.max(0, math.min(1, ct / toCook)) or 0
                     tag, mode = hot and ZeD.tr("IGUI_invpanel_Cooking") or ZeD.tr("UI_ZeD_ObjCard_TagRaw"), hot and "acc" or "dim"
-                    left = (hot and CC) and CC.minutesLeft(it, ct, toCook, hot) or nil
+                    left = CC and CC.minutesLeft(it, ct, toCook, hot) or nil
                 end
             end
             local isz = T.px(16)

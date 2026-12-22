@@ -4275,7 +4275,6 @@ function ZeD_WorldWindow.toggle(playerNum)
     -- Maps tab state
     win._mapDragging        = false
     win._worldMapPanel      = nil
-    win._worldMapPanelSpare = nil   -- (the unfolded map kept between unfolds: MapsTab.lua)
     win._worldMapFailed     = false
     win._mapActiveTool      = nil
     win._mapActiveColor     = nil   -- (none chosen: the game's order picks, the pen before the pencil; c12-B3)
@@ -5768,8 +5767,8 @@ function ZeD_WorldWindow.toggle(playerNum)
                         .. ":" .. tostring(stk.catDropdownOpen) .. ":" .. tostring(stk.catDropdownScroll or 0)
                         -- (the band's stops are last and never move, so the card's and the
                         -- alternatives' scroll and the band's pop-up lists key the rebuild too)
-                        .. ":" .. tostring(stk.cardScroll and stk.cardScroll.scrollPos or 0)
-                        .. ":" .. tostring(stk.altScroll and stk.altScroll.scrollPos or 0)
+                        .. ":" .. tostring(stk._cardGeo and stk._cardGeo.off) .. ":" .. tostring(stk._cardGeo and stk._cardGeo.total)
+                        .. ":" .. tostring(stk._altGeo and stk._altGeo.off)
                         .. ":" .. tostring(stk.sortMenuOpen) .. ":" .. tostring(stk.showMenuOpen)
                         -- (the band's shape, - n + or the one amount box, and the recipe it was drawn
                         -- for, both stamped by the draw that made the zones. Keyed on state.selected
@@ -6710,6 +6709,14 @@ function ZeD_WorldWindow.toggle(playerNum)
     end
 
     content.onMouseUpOutside = function(self, x, y)
+        -- (a bar let go past the list's edge: it stayed held, and the list followed the pointer with no button down.
+        -- Dec 22 2026, c24-B1)
+        if self._activeScroll then
+            self._activeScroll:handleMouseUp()
+            self._activeScroll = nil
+        end
+        self._scroll:handleMouseUp()
+
         if self._box then
             local last, bCol = ZeD.BoxSelect.finish(self)
             if last then
@@ -6760,7 +6767,9 @@ function ZeD_WorldWindow.toggle(playerNum)
         if self._box then ZeD.BoxSelect.move(self, self:getMouseX(), self:getMouseY()); return true end
         ISPanel.onMouseMove(self, dx, dy)
         local T = ZeD.T
-        self._scroll:handleMouseMove(self:getMouseY() - self._scroll.y)   -- (on the bar's own y, as its press is)
+        -- (on the bar's own y, as its press is; the bar that was pressed, not the last column's. Dec 22 2026, c24-B2)
+        local sb = self._activeScroll or self._scroll
+        sb:handleMouseMove(self:getMouseY() - sb.y)
 
         -- Column divider drag
         if self._colDrag then

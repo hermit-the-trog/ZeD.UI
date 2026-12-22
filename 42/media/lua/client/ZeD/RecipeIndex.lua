@@ -123,7 +123,7 @@ local _memo = {}
 local function memoFor(player)
     local m = _memo[player]
     local t = now()
-    if m and t < m.at then return m end
+    if m and t < m.at and m.at - t <= GEN_MS then return m end
     local g = RI.gen(player)
     if not m or m.gen ~= g then
         m = { gen = g, vis = {}, known = {} }
@@ -309,7 +309,7 @@ function RI.reset() RI._byPerk, RI._byAuto, RI._count = nil, nil, nil; RI._recs 
 local function ensure()
     if not RI._byPerk then RI.build(); return end
     local t = now()
-    if t >= RI._checkAt then
+    if t >= RI._checkAt or RI._checkAt - t > CHECK_MS then
         RI._checkAt = t + CHECK_MS
         if countNow() ~= RI._count then RI._recs = {}; RI.forget(); RI.build() end
     end

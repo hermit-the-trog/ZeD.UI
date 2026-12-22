@@ -7314,8 +7314,8 @@ function ZeD_CharacterWindow.toggle(playerNum)
                     scrollKey = tostring(sp) .. ":" .. tostring(lg and lg.y or 0) .. ":" .. tostring(lg and lg.h or 0)
                         .. ":" .. tostring(stk.catDropdownOpen) .. ":" .. tostring(stk.catDropdownScroll or 0)
                         -- (the band's stops are last and fixed: the card's scroll and its lists key it)
-                        .. ":" .. tostring(stk.cardScroll and stk.cardScroll.scrollPos or 0)
-                        .. ":" .. tostring(stk.altScroll and stk.altScroll.scrollPos or 0)
+                        .. ":" .. tostring(stk._cardGeo and stk._cardGeo.off) .. ":" .. tostring(stk._cardGeo and stk._cardGeo.total)
+                        .. ":" .. tostring(stk._altGeo and stk._altGeo.off)
                         .. ":" .. tostring(stk.sortMenuOpen) .. ":" .. tostring(stk.showMenuOpen)
                     if not dirty and snap and snap.scrollKey ~= scrollKey then dirty = true end
                 end
