@@ -593,7 +593,7 @@ function M.savePlaces()
     if not w then return end
     pcall(function()
         for name, src in pairs(M.sources) do
-            local it = src.kind == "err" and src.items[1]
+            local it = M.errItem(src)
             for _, p in ipairs(it and it.placeOrder or {}) do
                 w:write("place\t" .. clean(name) .. "\t" .. clean(p.file) .. "\t" .. tostring(p.line or "") .. "\t" .. clean(p.fn) .. "\t" .. tostring(p.count) .. "\t" .. clean(p.msg) .. "\n")
             end
@@ -624,11 +624,19 @@ local function filePlace(item, name, s)
     placesDirty = true
 end
 
+-- A source's error card: found by its mark, not its place. A note or an answered question of the same mod stands above it,
+-- or was there before it (QA's hunt c36-B2, Dec 22 2026: the newest item was taken for the card; its count is nil there,
+-- and the reader threw on every frame until safe mode).
+local function errItem(src)
+    for _, it in ipairs(src and src.items or {}) do if it.k == "err" then return it end end
+    return nil
+end
+M.errItem = errItem
+
 local function fileError(s)
     -- (up to the closing "))": a mod name may hold a bracket of its own, "Ladders!? (v0.0.13)")
     local name = s:match("%(%(MOD:(.-%)*)%)%)") or ZeD.tr("UI_ZeD_Msg_TheGame")
-    local src = M.sources[name]
-    local item = src and src.kind == "err" and src.items[1]
+    local item = errItem(M.sources[name])
     if not item then
         item = M.add(name, "err", { k = "err", count = 0, firsts = {}, texts = {} })
         toast("crit", ZeD.tr("UI_ZeD_Msg_ToastError"), name, "")
@@ -671,13 +679,17 @@ function M.readErrors()
         -- error's exception; only what follows an exception belongs to it (appending the separator
         -- to the error before it gave that older error's copy the next one's head).
         if string.find(s, "Exception", 1, true) then
-            fileError(pending and (pending .. "\n" .. s) or s)
+            -- (`pending` is let go before the filing: if that ever throws, the next read does not start with the same text,
+            -- QA's hunt c36-B2)
+            local p = pending
             pending = nil
+            fileError(p and (p .. "\n" .. s) or s)
         elseif string.find(s, "^%s*%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-%-") then
             -- (QA EB 12g, Nov 22 2026: a repeat of the same error came in with no exception entry of its own and
             -- was lost here when the next separator replaced it; a head still waiting is an error of its own)
-            if pending then fileError(pending) end
+            local p = pending
             pending = s
+            if p then fileError(p) end
         elseif pending then
             pending = pending .. "\n" .. s
         elseif lastErr and #lastErr.texts > 0 then
@@ -688,8 +700,9 @@ function M.readErrors()
     -- (QA EB 12g) one error's entries are all written before the frame reads them, so a head with no exception
     -- after it at the end of a read is a whole error (a repeat the game logged without its exception entry)
     if pending then
-        fileError(pending)
+        local p = pending
         pending = nil
+        fileError(p)
     end
 end
 
@@ -781,17 +794,15 @@ end
 
 -- the bug report text for an error source: the header, then its kept errors in full
 function M.report(name)
-    local s = M.sources[name]
-    local it = s and s.items[1]
-    if not it or it.k ~= "err" then return "" end
+    local it = errItem(M.sources[name])
+    if not it then return "" end
     return M.scrub(M.reportHeader() .. "\n" .. sourceBlock(name, it))
 end
 
 -- one kept error of a source (i: its place in the kept list), with the header
 function M.reportOne(name, i)
-    local s = M.sources[name]
-    local it = s and s.items[1]
-    local t = it and it.k == "err" and it.texts[i]
+    local it = errItem(M.sources[name])
+    local t = it and it.texts[i]
     if not t then return "" end
     return M.scrub(M.reportHeader() .. "\n" .. name .. ": " .. tostring((it.whens and it.whens[i]) or "") .. "\n" .. t .. "\n")
 end
@@ -821,12 +832,12 @@ end
 function M.reportAll()
     local names = {}
     for name, s in pairs(M.sources) do
-        if s.kind == "err" and s.items[1] and s.items[1].k == "err" then names[#names + 1] = name end
+        if errItem(s) then names[#names + 1] = name end
     end
     table.sort(names)
     local parts, n = { M.reportHeader() }, 0
     for _, name in ipairs(names) do
-        local it = M.sources[name].items[1]
+        local it = errItem(M.sources[name])
         n = n + it.count
         parts[#parts + 1] = sourceBlock(name, it)
     end

@@ -541,7 +541,8 @@ function ZeD_MessagesWindow:prerender()
             local dc = (s.kind == "err" and (ZeD.ErrorColors and ZeD.ErrorColors.of(s.name) or T.danger)) or (unread > 0 and ac) or nil
             if dc then A.drawStatusDot(self, r.x + px(U.PAD), dy, dc, dsz)
             else A.drawStatusHollow(self, r.x + px(U.PAD), dy, td, dsz) end
-            local cnt = tostring(s.kind == "err" and (s.items[1] and s.items[1].count or 0) or #s.items)
+            local ei = s.kind == "err" and MS.errItem(s)   -- (a note may stand above the errors' card: QA's hunt c36-B2)
+            local cnt = tostring(ei and ei.count or #s.items)
             local cw = tw(T.fontF1, cnt)
             local col = onFocus and T.textOnFocus or tc
             local cc = onFocus and T.textOnFocus or td
@@ -1114,7 +1115,9 @@ function W.openGuest(joypadData, name)
     MS.toasts = {}
     win.guestJoy = joypadData
     -- the pad starts on the note's first choice when there is one
+    -- (laid out first: the buttons come from the layout, which else runs on the first draw. QA's hunt c36-B7, Dec 22 2026)
     win.zone, win.cardsGrab = "list", nil
+    pcall(win.layout, win)
     if #win:cardButtons() > 0 then win.zone, win.cardFocus, win.cardsGrab = "cards", 1, true end
     joypadData.focus = win
     joypadData.activeWhilePaused = true
