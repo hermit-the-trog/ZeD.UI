@@ -47,6 +47,7 @@ local function between(src, a0, b0)
     local a = assert(src:find(a0, 1, true), a0)
     return src:sub(a, assert(src:find(b0, a, true), b0) - 1)
 end
+local FOCUS, MENU = srcOf("new", "Input/FocusManager.lua"), srcOf("new", "ZeD_MainMenu.lua")
 
 -- ---------------------------------------------------------------------------
 -- ONE WORLD: its own globals, the mods asked for, one Mods screen
@@ -178,13 +179,8 @@ local function world(which, mods, running)
         now = function() return W.clock end, fontH = function() return 14 end, textW = function(_, s) return #tostring(s) * 7 end, bandH = function() return 40 end,
         gamepad = function() return W.pad == true end, rowLook = function() return false end, wheel = noop, _modsWheelBase = false,
         openPopup = function(id, items, anchor) W.popups[#W.popups + 1] = { id = id, items = items, anchor = anchor } end,
-        paneView = function(key, vy, vh, off, h, set) return h > vh and { key = key, off = off, max = h - vh, set = set } or nil end,
     }, quiet)
     MM.ui = setmetatable({ plain = function(s) return s end, placeOnTube = function() return 1000, 700 end }, quiet)
-    MM.panePad = function(win, i0, v, rect, pred)   -- (the menu's own, in short)
-        if not v then return end
-        for i = i0, #win._specs do if not pred or pred(win._specs[i]) then win._specs[i].scrollView = v end end
-    end
     E.ZeD = {
         MainMenu = MM,
         tr = function(k, ...) local p = { k } for _, v in ipairs({ ... }) do p[#p + 1] = tostring(v) end return table.concat(p, "|") end,
@@ -207,6 +203,10 @@ local function world(which, mods, running)
     E.ZeD_MMOptions = { nudge = function() W.nudged = (W.nudged or 0) + 1; return true end }
     local function run(src, name) local f = assert(loadstring(src, "@" .. which .. ":" .. name)); setfenv(f, E); f() end
     W.runSrc = run
+    -- (a pane's scroll by controller: the menu's own lines and the focus code's, the same for both)
+    E.ZeD.Input = { Focus = {} }
+    run("local Focus = ZeD.Input.Focus\n" .. between(FOCUS, "function Focus.scrollView(", "-- a stop's scrollView, read"), "FocusManager.lua")
+    run("local MM = ZeD.MainMenu\n" .. between(MENU, "function MM.paneView(", "-- ---------------------------------------------------------------------------\n-- CONTROLS ON THE LIBRARY"), "ZeD_MainMenu.lua")
     run(msrc, "ModSelectorModel.lua")
     -- (the Options window's palette: its own lines)
     local opts = srcOf(which, "ZeD_MainMenuOptions.lua")
@@ -464,20 +464,26 @@ end
 
 section("c33-B3: a mod moved under an off separator in a save's list")
 do
-    local function moveUnder(kind, grade, down) return function(W)
+    local function moveUnder(kind, grade, down, rule) return function(W)
         W.E.ZeD.ModSafety.forTurnOff = function() return { grade = grade } end
         orderPage(W, kind, ON4)
         local uid = sepOver(W, "D", "Maps")
         W.s:sepGet(uid).on = false
         W.said = {}
         local id = down and "C" or "A"
+        if rule then W.E.ZeD.ModOrder.addRule(W.s.oLo, id, "after", rule) end
         if down then W.s:orderSelect(id); W.s:move(1) else W.s:sepMoveModTo(id, uid) end
         W.frame()
+        if rule then return tostring(W.s.oHeldSel or W.s.order[W.s.oSel]) .. " of " .. table.concat(W.s.order, ",") end
         return tostring(W.m.mods[id].isActive) .. " " .. tostring(W.s.oHeldSel) .. " " .. tostring(W.said[#W.said])
     end end
     local OFF, KEPT = " UI_ZeD_Seps_SayLandedOff|", "UI_ZeD_Folders_SayKeptOn|"
     both("a save that keeps it on", ABCD, ON4, moveUnder("save", "careful"), is("true A" .. OFF .. "A|Maps"), is("true nil UI_ZeD_Seps_SayMovedUnder|A|Maps " .. KEPT .. "A"))
     both("one step down, the same", ABCD, ON4, moveUnder("save", "careful", true), is("true C" .. OFF .. "C|Maps"), is("true nil " .. KEPT .. "C"))
+    -- (a rule puts it further down as the list is laid out again: it stays the picked one)
+    local kept = moveUnder("save", "careful", true, "D")
+    local function r() end
+    check("a step down, a rule moving it on: the same mod is picked", (function() local ok, v = pcall(kept, world("new", ABCD, ON4)); r = v; return ok and v:sub(1, 5) == "C of " end)(), r)
     same("a save that lets it go off", ABCD, ON4, moveUnder("save", "safe"), "false A" .. OFF .. "A|Maps")
     same("the player's own list", ABCD, ON4, moveUnder(nil, "careful"), "false A" .. OFF .. "A|Maps")
 end
@@ -653,6 +659,10 @@ do
     both("More Traits' way", {}, {}, sandbox(two),
         is("MT.Bandage integer, min = 1, max = 999, default = 4 ; MT.On boolean, default = true, page = moretraits, translation = mt_on  [MoreTraits, translation = MT_Band]"),
         is("MT.Bandage integer 4 1-999; MT.On boolean true [MoreTraits]"))
+    -- (Skill Recovery Journal's way, and some thirty mods': the braces beside the fields)
+    both("fields right behind the brace", {}, {}, sandbox({ "option SR.Percent", "{type = integer, min = 1, max = 100, default = 100, page = SR, translation = SR_P,}",
+            "option SR.On", "{ type = boolean,", "  default = true,", "  page = SR }" }),
+        is("SR.Percent  ; SR.On  true [SR }]"), is("SR.Percent integer 100 1-100; SR.On boolean true [SR]"))
     both("a whole option on one line", {}, {}, sandbox({ "option H.Box { type = boolean, default = true, page = H, translation = H_Box, }" }), is("H.Box   []"), is("H.Box boolean true [H]"))
     same("one field a line, a quoted value with commas", {}, {}, sandbox({ "option A.Tiles", "{", " type = string,", " default = \"a_1,b_2,c_3\",", " page = P,", "}" }), "A.Tiles string a_1,b_2,c_3 [P]")
     same("a note's own words are no fields", {}, {}, sandbox({ "option A.N", "{", " type = integer,", " default = 5,", "/* levels: 0 = never, default = 9, page = X */", "}" }), "A.N integer 5 []")
@@ -680,6 +690,37 @@ do
     end end
     both("a folder of 40 mods, by controller", many, {}, pane(40), is("stuck 0 false"), is("scrolls 60 false"))
     same("one that fits", many, {}, pane(2), "stuck 0 false")
+    -- (the label swatches are kept from frame to frame: a long pane's scroll stayed on them, and Down from one did
+    -- nothing in the next pane that fits)
+    local function longThenShort(W, draw, off)
+        local function views()
+            W.s._specs = {}
+            draw(W)
+            local n, stuck = 0, 0
+            for _, b in ipairs(W.s._specs) do
+                if b.scrollView then n = n + 1; if W.E.ZeD.Input.Focus.padScroll(b.scrollView, "down") then stuck = stuck + 1 end end
+            end
+            W.s[off] = 0
+            return n > 0 and (stuck > 0 and "scrolls" or "at its end") or "free"
+        end
+        local a = views()
+        W.short()
+        return a .. ", " .. views()
+    end
+    local function folders(W)
+        W.open()
+        local F = W.E.ZeD.ModFolders
+        F.create("Long"); F.create("Short")
+        local fid = {}
+        for _, f in ipairs(F.folders()) do fid[f.name] = f.id end
+        local ids = {}
+        for i = 1, 40 do ids[i] = string.format("M%02d", i) end
+        F.assign(ids, fid.Long)
+        W.s.fsel = fid.Long
+        W.short = function() W.s.fsel = fid.Short end
+        return longThenShort(W, function() W.s:drawFolderDetail(500, 50, 400, 500) end, "dscroll")
+    end
+    both("a folder that fits after a long one, by controller", many, {}, folders, is("free, free"), is("scrolls, free"))
 
     both("X on the file picker", ABX, { "A", "B", "X" }, function(W)
         orderPage(W)
