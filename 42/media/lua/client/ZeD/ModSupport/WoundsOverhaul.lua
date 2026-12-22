@@ -120,15 +120,20 @@ end
 -- ---------------------------------------------------------------------------
 -- THE STAND-IN for the mod's body view, one per local player. It carries only what
 -- the view's examination methods read (the player, the findings, no limbs to draw);
--- the methods are the mod's, through the metatable. A refresh that fails once is
--- not tried again (each failure would be one more stack trace in console.txt).
+-- the methods are the mod's, through the metatable. A refresh that fails is not
+-- tried again for five seconds (each failure is one more stack trace in console.txt);
+-- a press on Examine always tries. (Dec 22 2026, QA's hunt c49-B4: one failure ended
+-- Examine for the session while the parts stayed held back.)
 -- ---------------------------------------------------------------------------
 local stands = {}
-local broken = false
+local RETRY_MS = 5000
+local brokenUntil = 0
 
 local function model(playerObj, now)
     local V = viewClass()
-    if broken or not (V and playerObj) then return nil end
+    if not (V and playerObj) then return nil end
+    local t = getTimestampMs and getTimestampMs() or 0
+    if not now and t < brokenUntil then return nil end
     local okN, num = pcall(function() return playerObj:getPlayerNum() end)
     if not okN or type(num) ~= "number" then return nil end
     local st = stands[num]
@@ -136,12 +141,11 @@ local function model(playerObj, now)
         st = { view = setmetatable({ player = playerObj, woundInfo = {}, bps = {} }, { __index = V }), at = nil }
         stands[num] = st
     end
-    local t = getTimestampMs and getTimestampMs() or 0
     if now or not st.at or t - st.at >= REFRESH_MS or t < st.at then
         st.at = t
         local ok, err = pcall(V.refresh, st.view)
         if not ok then
-            broken = true
+            brokenUntil = t + RETRY_MS
             if ZeD.logOnce then ZeD.logOnce("woundsov refresh", tostring(err)) end
             return nil
         end
