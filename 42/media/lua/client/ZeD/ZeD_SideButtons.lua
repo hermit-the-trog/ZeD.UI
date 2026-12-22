@@ -267,12 +267,13 @@ local function state(key, pn)
         if b:getIsVisible() then
             b:setVisible(false)
             b._zedBoxed = true
+            -- (made here when the belt draws before a new column's first frame: ScreenIcons then adds to it. QA's hunt
+            -- c39-S2, Dec 22 2026)
             local list = panel._zedHiddenBtns
-            if list then
-                local has = false
-                for _, x in ipairs(list) do if x == b then has = true; break end end
-                if not has then list[#list + 1] = b end
-            end
+            if not list then list = {}; panel._zedHiddenBtns = list end
+            local has = false
+            for _, x in ipairs(list) do if x == b then has = true; break end end
+            if not has then list[#list + 1] = b end
         elseif not b._zedBoxed then
             return nil
         end
