@@ -95,11 +95,18 @@ function MC.openWrite(win, st, to, subj, text, re)
         was = { ["ml:to"] = to, ["ml:subj"] = subj, ["ml:text"] = text } })
 end
 
+-- the stop of a letter's row in the Inbox or the Outbox: a row goes by its place in the list (it went by the letter's
+-- number, so Back left a controller on another row or on none: QA's hunt c30-B3, Dec 22 2026). nil: not in the list now
+function P.rowOf(b, folder, m)
+    for i, x in ipairs(b and MS.load(b)[folder] or {}) do if x == m then return "tk:ml:" .. folder .. ":" .. tostring(i) end end
+    return nil
+end
+
 --- Push one letter's card. folder: "inbox" | "outbox"; a letter opened from the Inbox counts as read.
 function MC.openLetter(win, st, folder, m)
     local b = M.box()
     if b and folder == "inbox" then MS.markRead(b, m) end
-    F.push(win, st, { kind = "mlread", folder = folder, m = m, from = "tk:ml:" .. folder .. ":" .. tostring(m.id or m.cid) })
+    F.push(win, st, { kind = "mlread", folder = folder, m = m, from = P.rowOf(b, folder, m) or ("tk:ml:" .. folder .. ":1") })
 end
 
 -- ---------------------------------------------------------------------------
@@ -158,9 +165,12 @@ TC.kinds.mlread = {
         B.fact(items, tr("UI_ZeD_Mail_Date"), D.realDate(m.t) or "")
         if (m.day or 0) > 0 then B.fact(items, tr("UI_ZeD_Mail_Day"), D.day(m.day)) end
         if card.folder == "outbox" then B.sub(items, tr("UI_ZeD_Mail_WaitingHere")) end
-        B.msg(items, P.who(m), m.text or "", "plain")
+        -- (a letter of one's own has no From: its block was headed "nil". QA's hunt c30-B1, Dec 22 2026)
+        B.msg(items, (card.folder == "outbox") and (M.user() or "") or P.who(m), m.text or "", "plain")
         return items
     end,
+    -- (a letter that came while this one was read moved its row down)
+    back = function(win, st, t, card) card.from = P.rowOf(M.box(), card.folder, card.m) or card.from end,
     foot = function(win, st, t, card, m)
         if t.confirm == "report" then
             return { question = tr("UI_ZeD_Mail_AskReport"), main = {
@@ -214,6 +224,8 @@ function P.reportWhy(m, t)
     if m.returned or (m.from or "") == "" then return tr("UI_ZeD_Mail_NoReply") end
     if not (S2 and S2.available() and not S2.frozen and S2.cm == true) then return tr("UI_ZeD_Mail_NoReport") end
     if t and t.busy then return tr("UI_ZeD_Tk_Busy") end
+    -- (reported already: each press more filed another ticket. QA's hunt c30-B4, Dec 22 2026)
+    if m.reported then return tr("UI_ZeD_Mail_Reported", m.reported) end
     return nil
 end
 
@@ -239,7 +251,7 @@ function P.report(win, st, t, m)
     local r = C.ask("GRIEF", false, tr("UI_ZeD_Mail_ReportText", m.from, P.subj(m)), function(a)
         t.busy = nil
         if a.ok == false then D.flash(t, C.errText(a.err, a.left)); return end
-        m.reported = true
+        m.reported = a.id or ""
         D.flash(t, tr("UI_ZeD_Mail_Reported", a.id or ""))
     end, P.reportOf(m))
     if r ~= "sent" then
