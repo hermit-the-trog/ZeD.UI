@@ -461,7 +461,8 @@ end
 -- (every frame, paused or not, Dec 22 2026: a paused game has no OnTick, so a player who had clicked just before pausing
 -- stayed on "kbm" for the whole pause, and the pad's A, X, Y and bumpers did nothing in ZeD's windows. It fires before
 -- the drawn frames FocusManager works a paused pad on.)
-;(Events.OnTickEvenPaused or Events.OnTick).Add(onTick)
+local _tickEv = Events.OnTickEvenPaused or Events.OnTick
+_tickEv.Add(onTick)
 Events.OnKeyPressed.Add(onKeyPressed)
 Events.OnMouseDown.Add(onMouseDown)
 Events.OnRenderTick.Add(pollMouseButtons)
