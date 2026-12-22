@@ -3064,13 +3064,29 @@ function MM.wheel(del)
     return _wheel(del)
 end
 
+-- The list read again with the player's changes still counted as changes (Dec 22 2026, c32-B4): reloadMods makes
+-- each record anew from the list as it stands, so a mod turned off a moment ago counted as off from the start,
+-- a new star was lost, and Back left without its question.
+function MM.modsReread(m)
+    local keep = {}
+    for id, d in pairs(m.mods or {}) do keep[id] = { d.defaultActive, d.defaultFav, m.favs[id] } end
+    ZeD_MMMods.oneRefresh(m, function()
+        m:reloadMods()
+        for id, k in pairs(keep) do
+            local d = m.mods[id]
+            if d then d.defaultActive, d.defaultFav, m.favs[id] = k[1], k[2], k[3] end
+        end
+    end, true)   -- (one walk over the mods, at the end)
+    if MM.root and MM.root.modsWin then MM.root.modsWin:dirty() end
+end
+
 -- a mod installed or updated while the list is up (a Workshop download): vanilla reloads
 -- its list only when its own screen shows, so the monitor's does it
 if Events and Events.OnModsModified then
     Events.OnModsModified.Add(function()
         if MM.view == "mods" and MM.root and MM.root:isVisible() then
             local inst = ModSelector and ModSelector.instance
-            if inst then inst.model:reloadMods() end
+            if inst then MM.modsReread(inst.model) end
         end
     end)
 end
