@@ -320,6 +320,10 @@ local function show(i)
     giveKeysThePad()
 end
 
+local function holdOpen(w)
+    if w and w.isReallyVisible and w:isReallyVisible() then w._outSince = getTimestampMs() + 500 end
+end
+
 function TU.draw(layer)
     if not R.on then return end
     local st = TU.STEPS[R.i]
@@ -334,9 +338,9 @@ function TU.draw(layer)
     end
     -- (QA's bug hunt 2, Nov 20 2026: an unpinned window rolls up about 2 s after the pointer leaves it, mid-step. While a
     -- step shows a window, its roll-up waits, as openTab makes it wait: win._outSince.)
-    for _, w in ipairs({ charWin(R.pn), worldWin(R.pn) }) do
-        if w and w.isReallyVisible and w:isReallyVisible() then w._outSince = getTimestampMs() + 500 end
-    end
+    -- (Dec 22 2026: one by one: with the Character window closed, a list of the two stopped at its place)
+    holdOpen(charWin(R.pn))
+    holdOpen(worldWin(R.pn))
     local a = R.anchor
     a.x, a.y, a.w, a.h, a.below, a.noFlip = r.x, r.y, r.w, r.h, nil, nil
     local x, y, w, h = ZeD.Balloon.draw(layer, R.content, a, st.pref, { key = "tutorial:" .. R.i, prio = 3, noClaim = true, owner = layer })
