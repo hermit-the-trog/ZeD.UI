@@ -749,7 +749,7 @@ section("WINDOW", function()
             if a ~= b and not bad then bad = firstDiff(a, b) end
             a, b = rowsSay(N.win), rowsSay(O.win)
             if a ~= b and not bad then bad = "rows " .. firstDiff(a, b) end
-            if N.win.listScroll ~= O.win.listScroll or N.win.textScroll ~= O.win.textScroll then bad = bad or "a scroll" end
+            if N.win.listScroll ~= O.win.listScroll or N.win.scroll ~= O.win.scroll then bad = bad or "a scroll" end
         end
         check(name .. ": draws what it drew", bad == nil, bad)
     end
@@ -788,14 +788,27 @@ section("WINDOW", function()
     drops("the light theme", "topic", function(V) V.Z.applyTheme("light", "orange", "large") end)
     drops("a narrower screen", "topic", function(V) V.screen.w = 560 end)
     drops("the topics read again", "both", function(V, x) x.sections, x.byId, x.flat = V.Z.Guide.readTopicList(false) end)
+    drops("a controller picked up", "both", function(V) V.env.JoypadState.players[1] = {} end)
     drops("the controller's pictures", "topic", function(V) V.Z.Settings.glyphKey = function() return "ps" end end)
+    drops("the controller put down", "both", function(V) V.env.JoypadState.players[1] = nil end)
     -- the scroll moves the same rows
     hold()
     both("the list scrolled", function(_, x) x.listScroll = 60 end)
     check("the list scrolled: the same rows moved", w._g.rows == rows and w.listScroll == 60, w.listScroll)
     both("scrolled past the end", function(_, x) x.listScroll = 99999 end)
-    both("the topic scrolled", function(_, x) x.textScroll = 30 end)
-    check("... and its lines are kept", w._g.items == items)
+    local long
+    for _, t in ipairs(w.flat) do
+        w.sel = t.id
+        N.frame(w)
+        if (w._maxS or 0) > 30 then long = long or t.id end
+    end
+    check("a topic longer than its place", long ~= nil)
+    both("the long topic", function(_, x) x.sel = long end)
+    hold()
+    local offY = w._g.textOffY
+    both("the topic scrolled", function(_, x) x.scroll = 30 end)
+    check("... it moved and its lines are kept", w._g.items == items and w.scroll == 30 and w._g.textOffY == offY - 30, w.scroll)
+    both("the topic scrolled past its end", function(_, x) x.scroll = 99999 end)
     -- a topic with a hidden table
     local hid
     for _, t in ipairs(w.flat) do
@@ -912,6 +925,25 @@ section("STAFF", function()
         for _ = 1, ms / 100 do W.now = W.now + 100; W.ZeD.AdminUsers._U.watch() end
         return W.C.by.getUsers or 0
     end
+    -- the Admin tab's own list, by the same pace
+    local function tabReads(ms)
+        N.C.reset()
+        for _ = 1, ms / 100 do N.now = N.now + 100; N.ZeD.Admin.watch() end
+        return N.C.by.getUsers or 0
+    end
+    check("the Admin tab just opened reads a long list each second", tabReads(4900) == 5, N.C.by.getUsers)
+    tabReads(3000)
+    check("... then each three", tabReads(9000) == 3, N.C.by.getUsers)
+    N.env.SendCommandToServer, N.env.banUnbanUserAction = noop, noop
+    for act, f in pairs({ ban = function(A) A.ban("UserA", "x", "perm") end, unban = function(A) A.unban({ user = "UserA" }) end }) do
+        tabReads(9000)
+        f(N.ZeD.Admin)
+        N.ZeD.Admin.watch()
+        check("after a " .. act .. " it is each second again", tabReads(4000) >= 3, N.C.by.getUsers)
+    end
+    tabReads(9000)
+    N.now = N.now + 5000
+    check("the tab opened again: each second", tabReads(4900) == 5, N.C.by.getUsers)
     N.ZeD.Admin.watch = noop
     U.readAt = nil
     check("a long list just opened is read each second", reads(N, 4900) == 5, N.C.by.getUsers)
@@ -957,6 +989,30 @@ section("STAFF", function()
     N.zones[4] = zone("Dock", 400)
     Z.stale()
     check("dropped (an add, a remove, the Add button): read at once", Z.titleTaken("nonpvp", "Dock"))
+    -- the card's own moments: its tick, the Add button's press, a remove
+    local D, F, asked, shut = N.ZeD.TicketCards._D, N.ZeD.AdminCards._F, nil, 0
+    D.btn = function(id, _, run) return { id = id, run = run } end
+    D.flash = function(_, s) asked = s end
+    F.text = function(_, id) return id == "zname" and "Quay" or "Owner1" end
+    N.env.NonPvpZone.addNonPvpZone = function(t) shut = shut + 1; N.zones[#N.zones + 1] = zone(t, 600) end
+    local card = { readAt = N.now - 500 }
+    N.now = N.now + 1000
+    Z.zones()
+    N.zones[5] = zone("Pier", 500)
+    N.now = N.now + 500
+    N.ZeD.TicketCards.kinds.zones.tick({}, {}, {}, card)
+    check("the card's tick reads the lists as they are", card.sig and card.sig:find("Pier", 1, true) ~= nil, card.sig)
+    card.add, card.area = "nonpvp", { x1 = 900, y1 = 900, x2 = 920, y2 = 920 }
+    local add = N.ZeD.AdminZones._P.addBtn({}, {}, {}, card)
+    N.zones[6] = zone("Quay", 600)
+    add.run({})
+    check("a name taken since the last read stops the press", shut == 0 and asked == "IGUI_PvpZone_ZoneAlreadyExistTitle", asked)
+    N.zones[6] = nil
+    add.run({})
+    check("a free one goes in and is in the list at once", shut == 1 and Z.titleTaken("nonpvp", "Quay"), shut)
+    local t = { confirm = { title = "Quay" } }
+    N.ZeD.TicketCards.kinds.zones.foot({}, {}, t, card).main[2].run({})
+    check("one removed is out of it at once", not Z.titleTaken("nonpvp", "Quay"))
     Z.qaZones = {}
     check("QA's own zones still win", not Z.titleTaken("nonpvp", "Dock"))
     Z.qaZones = nil
