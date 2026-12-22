@@ -6,12 +6,12 @@
 -- The stand-ins are the other sims' own, read from those files up to a line each part names, so they never drift.
 --   BOX      one sender can't push the others' letters out of a full mailbox (c51-B1)
 --   RING     a busy account's newest log line is not the next one overwritten (c51-B2); a tow of car 0 is logged (c51-B4)
---   KEYS     a speed key stops at the studio and at the open book (c39-B2)
+--   KEYS     a speed key stops at the studio and at the open book, and a controller's Start shuts the book (c39-B2)
 --   ZONES    a safe zone's size as the game's own window has it (c22-B3)
 --   PLANT    the farming cheat's own lines are not a mod's (c23-B3)
---   JOIN     a join screen that can't draw leaves the plain question (c25-B3); the appeal is one line (c25-B6)
---   HAIR     "Done" only after a change (c28-B3)
---   MAIL     an Outbox letter's header, Back's row, Report once (c30-B1, c30-B3, c30-B4)
+--   JOIN     a join screen that can't draw or can't be built leaves the plain question (c25-B3); the appeal is one line (c25-B6)
+--   HAIR     "Done" only after a change, Stop while the hat comes off (c28-B3)
+--   MAIL     an Outbox letter's header, Back's row and the row after a letter that went, Report once (c30-B1, c30-B3, c30-B4)
 --   STORE    a lost list of mailboxes writes over no letters (c30-S7)
 --   FIND     Find looks at the words that are read (c40-B2)
 --   TICKETS  a game call that throws lets the next one go (c41-B4); a player called ALL or MORE (c41-B5)
@@ -313,6 +313,36 @@ part("KEYS", function(root)
     gW.client = false
     tapKey(bk, KEYS.ESC, game)
     out.bookShut = not B.isOpen(0) and gW.speed == 1
+    -- a controller's Start: ZeD.padStart as it is, over the game's own onPauseButtonPressed (JoyPadSetup.lua: single player with
+    -- the game paused is Play; anything else opens the pause menu)
+    local Joypad = { AButton = 0, BButton = 1, XButton = 2, YButton = 3, LBumper = 4, RBumper = 5, Back = 6, Start = 7 }
+    G.env.Joypad = Joypad
+    G.env.JoypadState = { players = {} }
+    G.env.updateJoypadFocus = noop
+    local menus = 0
+    local controller = { onPauseButtonPressed = function() if not gW.client and gW.speed == 0 then gW.speed = 1 else menus = menus + 1 end end }
+    local env2 = { ZeD = G.Z, Joypad = Joypad, JoypadState = G.env.JoypadState, type = type }
+    setfenv(assert(loadstring(between(assert(readFile(root .. CLIENT .. "ZeD_Panel.lua")), "function ZeD.padStart(", "\nfunction ZeD_Panel:onJoypadDown"))), env2)()
+    local was = { focus = "the window before" }
+    local jd = { controller = controller, focus = was.focus }
+    G.env.JoypadState.players[1] = jd
+    bk = B.open(0)
+    local took = jd.focus == bk and gW.speed == 0
+    bk:onJoypadDown(Joypad.Start, jd)
+    out.padBehind = took and gW.speed > 0 and B.isOpen(0)
+    out.padStart = gW.speed == 1 and not B.isOpen(0) and jd.focus == was.focus and menus == 0
+    if B.isOpen(0) then B.close(0) end
+    bk = B.open(0)
+    bk:onJoypadDown(Joypad.RBumper, jd)
+    out.padTurn = B.isOpen(0) and gW.speed == 0
+    bk:onJoypadDown(Joypad.BButton, jd)
+    out.padB = not B.isOpen(0) and gW.speed == 1
+    gW.client = true
+    bk = B.open(0)
+    bk:onJoypadDown(Joypad.Start, jd)
+    out.padServer = menus == 1 and B.isOpen(0)
+    B.close(0)
+    gW.client = false
     return out
 end, function(new, old)
     local words = { PAUSE = "the pause key", X0 = "normal speed", X1 = "fast forward", X2 = "faster", X3 = "fastest", STEP = "a step" }
@@ -326,6 +356,11 @@ end, function(new, old)
     same("Escape is still the book's", new, old, "bookEsc", true)
     same("... and closes it, the game running", new, old, "bookShut", true)
     same("on a server the book keeps no speed key", new, old, "bookServer", true)
+    fault("Start on a controller runs the game behind the open book", new, old, "padBehind", true, false)
+    check("... it shuts the book, the game running and the controller back where it was", new.padStart == true)
+    same("the bumpers still turn a page", new, old, "padTurn", true)
+    same("B still shuts it", new, old, "padB", true)
+    same("on a server Start still opens the pause menu", new, old, "padServer", true)
 end)
 
 -- ===========================================================================
@@ -429,6 +464,23 @@ do
     OUT.inUI = modals[1] ~= nil and modals[1].inUI and modals[1].yesno == true
     joinFrame(w0)
     OUT.once = #modals <= 1
+    -- the window can't be built at all: the clock's own way in (ZeD_Community.lua)
+    CM.safeAsk = nil
+    while #modals > 0 do table.remove(modals) end
+    local winNew = ZeD_JoinWindow.new
+    ZeD_JoinWindow.new = function() error("a mod patched the window") end
+    M.askAt = 1
+    for _ = 1, 3 do for _, fn in ipairs(EVENTS.OnTick.list) do fn() end end
+    OUT.built = CM.joinWin ~= nil
+    OUT.builtAsked = #modals
+    OUT.builtBox = modals[1] ~= nil and modals[1].inUI and modals[1].yesno == true
+    ZeD_JoinWindow.new = winNew
+    CM.safeAsk = nil
+    while #modals > 0 do table.remove(modals) end
+    M.askAt = 1
+    for _ = 1, 3 do for _, fn in ipairs(EVENTS.OnTick.list) do fn() end end
+    OUT.builtFine = CM.joinWin ~= nil and #modals == 0
+    if CM.joinWin then CM.joinWin:finish() end
 
     -- the appeal
     M.setView(Q.view({ appeal = "Write to us\n1.2.3.4:16261|words of another's\nend" }))
@@ -448,6 +500,10 @@ end, function(new, old)
     fault("the question after a join screen that could not draw", new, old, "asked", 0, 1)
     check("... is the game's own yes and no box", new.inUI == true)
     check("... asked once", new.once == true)
+    same("a join screen that could not be built is not up", new, old, "built", false)
+    fault("... the question after it", new, old, "builtAsked", 0, 1)
+    check("... is the game's own box too", new.builtBox == true)
+    same("one that can be is, with no box", new, old, "builtFine", true)
     fault("an appeal with a line break in it, its lines in the file", new, old, "lines", 3, 1)
     fault("... under another server's address", new, old, "other", "words of another's", "nil")
     check("... its own words on one line", new.own == "Write to us 1.2.3.4:16261|words of another's end", new.own)
@@ -527,6 +583,25 @@ part("HAIR", function(root)
     W, st = start(true)
     W.go("hair", "ISCutHair"); W.HB.stop(W.win); W.frame()
     out.serverStop = st.busy == nil and st.done == nil
+    -- stopped while the hat comes off: the cut never got to the queue
+    W, st = start()
+    W.go("hair", nil); W.HB.stop(W.win); W.frame(); W.frame()
+    out.hatStop = st.busy ~= nil
+    -- not stopped: the wait for the hat is as it was
+    W, st = start()
+    W.go("hair", nil); W.frame(1000)
+    out.hatWait = st.busy ~= nil
+    W.running = "ISCutHair"; W.frame(); W.hair = "Bob"; W.running = nil; W.frame()
+    out.hatDone = tostring(st.done)
+    -- an option from a hair mod that changes the look at once, with nothing in the queue
+    W, st = start()
+    W.HB.setPart(W.win, "hair")
+    local modRow
+    for _, r in ipairs(st.rows) do if r.ok and not r.instant then modRow = modRow or r end end
+    modRow.run = function() W.hair = "Bob" end
+    assert(W.HB.run(W.win, modRow.key), "not run")
+    W.frame(); W.frame(3100)
+    out.atOnce = tostring(st.done)
     return out
 end, function(new, old)
     fault("a cut stopped at once says Done", new, old, "hairStop", true, false)
@@ -544,6 +619,11 @@ end, function(new, old)
     fault("on a server, a cut that was knocked off", new, old, "serverHit", true, false)
     same("... and the button is free again", new, old, "serverIdle", true)
     check("on a server Stop frees it at once, with no Done", new.serverStop == true)
+    fault("Stop while the hat comes off leaves the button busy", new, old, "hatStop", true, false)
+    same("the cut is still waited for while the hat comes off", new, old, "hatWait", true)
+    check("... and says Done after it", new.hatDone == word, new.hatDone)
+    check("a mod's option that changes the look at once says Done", new.atOnce == word, new.atOnce)
+    if old then check("... as it did", old.atOnce == word, old.atOnce) end
 end)
 
 -- ===========================================================================
@@ -597,6 +677,31 @@ do
     -- deleting the one on screen
     press("tk:ml:inbox:2"); press("tk:mldel"); press("tk:mlyes")
     OUT.deleted = #MS.load(b).inbox == 3 and st.card.kind == "mlinbox"
+    -- where the controller goes after a letter that is not in the list any more
+    local function backAfter(id, gone)
+        press(id)
+        local card = st.card
+        gone(card.m)
+        return back()
+    end
+    local function drop(folder) return function(m) MS.remove(b, folder, m) end end
+    local function sent(m) MS.sent(b, m.cid) end
+    OUT.goneOut = backAfter("tk:ml:outbox:2", sent)          -- (it went while it was read)
+    OUT.goneOutAll = backAfter("tk:ml:outbox:1", sent)
+    local kept = {}
+    for i, m in ipairs(MS.load(b).inbox) do kept[i] = m end
+    OUT.goneMid = backAfter("tk:ml:inbox:2", drop("inbox"))
+    OUT.goneLast = backAfter("tk:ml:inbox:2", drop("inbox"))
+    OUT.goneAll = backAfter("tk:ml:inbox:1", drop("inbox"))
+    -- the last row the card lists, pushed past it by a new letter
+    for i = 1, 50 do MS.receive(b, { id = 100 + i, from = "Row " .. i, to = "Aretha", subj = "s", text = "x", t = 1793900001 }) end
+    MS.save(b)
+    OUT.pushed = backAfter("tk:ml:inbox:50", function() MS.receive(b, { id = 200, from = "New", to = "Aretha", subj = "s", text = "x", t = 1793900002 }); MS.save(b) end)
+    local inbox = MS.load(b).inbox
+    while #inbox > 0 do table.remove(inbox) end
+    for i, m in ipairs(kept) do inbox[i] = m end
+    MS.save(b)
+    draw()
 
     -- Report, twice
     local function report()
@@ -636,6 +741,12 @@ end, function(new, old)
     check("... it has the player's own name", new.myHead == true)
     same("... and its words", new, old, "words", true)
     same("Delete still deletes the one on screen and goes back", new, old, "deleted", true)
+    check("Back after a waiting letter went: the last one left", new.goneOut == "tk:ml:outbox:1", new.goneOut)
+    check("... none left: Write a letter", new.goneOutAll == "tk:mlwrite", new.goneOutAll)
+    check("Back after a delete: the row now in its place", new.goneMid == "tk:ml:inbox:2", new.goneMid)
+    check("... the last row's: the row before it", new.goneLast == "tk:ml:inbox:1", new.goneLast)
+    check("... the only one's: Write a letter", new.goneAll == "tk:mlwrite", new.goneAll)
+    check("Back from the last row listed, pushed past it by a new letter: the last row", new.pushed == "tk:ml:inbox:50", new.pushed)
     same("Report is there", new, old, "reportOn", true)
     same("... and files a ticket", new, old, "filed", true)
     fault("Report still live on a letter reported before", new, old, "again", true, false)
