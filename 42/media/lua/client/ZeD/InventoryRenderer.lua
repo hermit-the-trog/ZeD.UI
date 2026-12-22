@@ -1344,7 +1344,8 @@ local function gpFocusedItem(item, pn)
     local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
     local focWin = Focus and Focus.getFocusedWindow and Focus.getFocusedWindow(pn) or nil
     local zone   = (focWin and Focus.liveZone) and Focus.liveZone(focWin) or nil
-    local zname  = zone and zone.zone or ""
+    if zone == nil then return false end   -- (asked for every cell of a grid)
+    local zname  = zone.zone or ""
     local isInvZone = zname == "charMainInv" or zname == "worldMainInv"
                    or (zname:match("^worldMC%d+$") ~= nil) or (zname:match("^charMC%d+$") ~= nil)
     if not isInvZone then return false end
@@ -2023,30 +2024,90 @@ end
 -- ----------------------------------------------------------------------------
 local DT = ZeD.DrawTape
 
--- a row's or a grid cell's tape: true when it was played; "rec" when it is being written down (rowKept ends it); else
--- false, it draws for real. Never on tape: the pointer's and the pad's row, one waiting to move, all while the Filter narrows.
-local function rowTaped(self, item, si, y, selected, pointed, onFocus)
+-- A THING'S ROW OR CELL ON A TAPE OF ITS OWN (Dec 22 2026, the steady frame: DrawTape.lua's rows). What
+-- drawItemRow or drawGridCell draws for one thing: its wash, its words, pictures and bars, and an open stack's header
+-- with the first row under it (not the stripe behind it, which goes by the row's place). It stands wherever the thing
+-- now is, and it outlives the list being built anew, so a thing taken out of a list moves the others up without one
+-- of them being worked out again.
+--   U.taped   plays it, or starts writing it down (U.kept ends that)
+--   U.begin   a list's redraw begins; U.turn: may this row, its time up, be drawn anew in it? A few in each redraw
+--             (U.budget), on from where the last one stopped: all of them within about a third of a second, never all at
+--             once. The picked ones never wait: what a click or a menu did to them shows at once.
+--   U.run     plays a whole list (listTaped, below): the row the pointer or the controller is on and the one that is
+--             moving are drawn for real in their places
+-- (in one table: this file is near the 200 locals a file may have)
+local U = {}
+ZeD.InventoryRenderer._units = U
+function U.budget(n) return math.max(2, math.ceil((n or 0) / 24)) end
+function U.begin(self, s, n)
+    self._rowLeft = U.budget(n)
+    if not s then return end
+    if s.turn == s.turnWas then s.turn = 0 end   -- (none was left past the last one: from the top again)
+    s.turnWas = s.turn
+end
+function U.turn(self, s)
+    if self._rowLeft <= 0 or self._rowI <= s.turn then return false end
+    self._rowLeft, s.turn = self._rowLeft - 1, self._rowI
+    return true
+end
+
+-- live: the pointer or the controller is on it (it draws for real, nothing is kept of that). vis: which of its rows are
+-- in view. Returns true and its tape when it was played; "rec" and its tape when what is drawn next is written down;
+-- false: it draws for real. Never on tape: the one moving now, all while the Filter narrows.
+function U.taped(self, item, si, hs, x, y, sel, live, vis)
     local s = self._tp
-    if not s or s.live or pointed or onFocus or self._fres or item == self._gpFocusedRowItem or (s.q and s.q[item] ~= nil) then return false end
+    if not s or live or self._fres then return false end
+    local d = s.q and s.q[item]
+    if d ~= nil and d > 0 then return false end
+    local wait = d ~= nil
     -- (what other mods mark on the row is asked for every frame, as it was: RowMarks keeps to what is on show)
     local marks = ZeD.RowMarks and ZeD.RowMarks.of(item, self, si and si.items) or nil
-    local tp = DT.get(s, item)
-    -- (not while the whole list is written down, listTaped: a row's tape played into the list's would add its age to
-    -- the list's, and a row's words could stand twice as long. The list is written down from rows drawn anew.)
-    if tp and not self._wlOn and tp.sel == selected and tp.marks == marks then
-        DT.play(self, tp, y)
-        return true
+    -- (the rows a pointed-at Same type button would move read as pointed at)
+    local cc = self._ccMarks ~= nil and ccMarked(self, item)
+    local fade = sel and self._drag ~= nil and self._drag:isActive() or false
+    local cat = self._catOf and self._catOf[item]
+    local key, n = si and si.key, si and si.count
+    local open = key ~= nil and self._expandedStacks and self._expandedStacks[key] and true or false
+    local child = self._childParent ~= nil and self._childParent[item] ~= nil
+    local hk, hn = hs and hs.key, hs and hs.count
+    local tp = DT.row(s, item)
+    if tp and not tp.bad and tp.sel == sel and tp.wait == wait and tp.marks == marks and tp.vis == vis
+       and tp.cc == cc and tp.fade == fade and tp.cat == cat and tp.key == key and tp.count == n and tp.open == open
+       and tp.child == child and tp.hk == hk and tp.hn == hn
+       and ((s.now < tp.till and tp.at >= s.due) or not (sel or U.turn(self, s))) then
+        DT.play(self, tp, y, nil, nil, x)
+        return true, tp
     end
     -- (read from the game anew: what is kept of it would add its age to the tape's)
     _rowKeep[item] = nil
     if si then _rowKeep[si] = nil end
-    return DT.start(self, y) and "rec" or false
+    if hs then _rowKeep[hs], _rowKeep[hs.rep] = nil, nil end
+    tp = DT.rowStart(self, s, item, y, x)
+    if not tp then return false end
+    tp.sel, tp.wait, tp.marks, tp.vis, tp.cc, tp.fade = sel, wait, marks, vis, cc, fade
+    tp.cat, tp.key, tp.count, tp.open, tp.child, tp.hk, tp.hn = cat, key, n, open, child, hk, hn
+    return "rec", tp
 end
-local function rowKept(self, item, si, selected)
-    local s = self._tp
-    if cookState(item) ~= nil then DT.cancel(); self._wlMoves = true; return end   -- (its bar moves: the whole list's tape is not kept either)
-    local tp = DT.stop(s, item)
-    if tp then tp.sel, tp.marks = selected, ZeD.RowMarks and ZeD.RowMarks.of(item, self, si and si.items) or nil end
+-- ... to here. (What changes by itself is looked at again sooner: food on the heat, what is worn or in the hands.)
+function U.kept(self, item, tp)
+    return DT.rowStop(self._tp, tp.cat == ZeD.InventoryRenderer.WORN_KEY or cookState(item) ~= nil)
+end
+
+-- a row or a cell in the whole list being written down (op: its place there, DT.hole; at: that place's number): what
+-- U.run has to know of it. x1, x2, y2: where the pointer is on it
+function U.note(self, op, at, item, tp, x1, x2, y2)
+    op.at, op.item, op.t, op.x1, op.x2, op.y2 = at, item, tp, x1, x2, y2
+    local us = self._wlUnits
+    us[#us + 1] = op
+end
+-- a heading among the rows (a category's, the Worn and held line): while the pointer is on it the list is not played
+-- as a whole, and one written down with it lit is not kept
+function U.head(self, y, h, hover)
+    if not self._wlOn then return end
+    local H = self._wlHeads
+    H[#H + 1] = y
+    H[#H + 1] = y + h
+    if hover then self._wlLost = true end
 end
 
 -- One cell: the icon, the stack's weight top right, its count bottom right, the
@@ -2072,11 +2133,25 @@ local function drawGridCell(self, GV, item, cx, cy, cw, ch, geo)
     -- the pointer (its name in a hint, and the help line) / the controller
     local over = GV.mouseIn and not cuesOn() and GV.lmx >= cx and GV.lmx < cx + cw and GV.my >= cy and GV.my < cy + ch
                  and GV.my >= GV.top and GV.my < GV.top + GV.visH
-    -- a cell at rest plays its last draw back (DrawTape.lua)
+    -- a cell at rest plays its last draw back (U.taped, DrawTape.lua)
+    -- (o: its place in the whole list that is being played, U.run)
     local stackInfo = self._stacks and self._stacks[item]
     local fo = gpFocusedItem(item, ZeD.playerNumOf(self))
-    local taped = plain and not (self._ccMarks and ccMarked(self, item)) and rowTaped(self, item, stackInfo, cy, isSelected, over, fo)
-    if taped == true then self:addHitZone(item, ax, cy, cw, ch); return end
+    local o, op, at = GV.unit, nil, nil
+    if not o then
+        self._rowN = (self._rowN or 0) + 1   -- (how many are in view: U.begin)
+        self._rowI = self._rowN
+        if self._wlOn then op, at = DT.hole(self, cy, ax) end
+    end
+    local live = over or fo or false
+    local taped, tp = false, nil
+    if plain then taped, tp = U.taped(self, item, stackInfo, nil, ax, cy, isSelected, live, 1) end
+    if taped == true then
+        if o then o.t = tp; return end
+        if op then DT.filled(self); U.note(self, op, at, item, tp, ax, ax + cw, cy + ch) end
+        self:addHitZone(item, ax, cy, cw, ch)
+        return
+    end
     local tex = item:getTex()
     -- the fill: a soft tint of the item's main color with "Item-colored tiles" on (GridTint.lua; the director,
     -- Nov 16 2026), at the window surface's alpha so See-through holds; else the plain stripe
@@ -2160,7 +2235,13 @@ local function drawGridCell(self, GV, item, cx, cy, cw, ch, geo)
     end
     drawCellMarks(self, item, stackInfo, ax, cy, GV, cw)
     queueMark(self, item, nil, nil, 0, ax, cy, cw, ch)   -- (waiting to move: the bar along its foot)
-    if taped then rowKept(self, item, stackInfo, isSelected) end
+    if taped then tp = U.kept(self, item, tp) else tp = nil end
+    if o then
+        if not live then o.t = tp end
+    elseif op then
+        DT.filled(self)
+        U.note(self, op, at, item, tp, ax, ax + cw, cy + ch)
+    end
     if over then
         local nm = shownName(item) or "?"
         if count > 1 then nm = nm .. " (" .. count .. ")" end
@@ -2182,7 +2263,7 @@ local function drawGridCell(self, GV, item, cx, cy, cw, ch, geo)
             filterDim(self, ax, cy, cw, ch)
         end
     end
-    self:addHitZone(item, ax, cy, cw, ch)
+    if not o then self:addHitZone(item, ax, cy, cw, ch) end
 end
 
 -- A list of items as cells from y; returns the y after them
@@ -2378,6 +2459,7 @@ local function drawCatRow(self, x, y, w, h, cat, n, isClosed, hover, inset)
     o.hover, o.h, o.inset = hover, h, inset
     o.focus = gpFocusedCat(cat, self._inventory, ZeD.playerNumOf(self))   -- (punch list 256: the pad's stop)
     if o.focus then o.hover = false end
+    U.head(self, y, h, hover)
     ZeD.Molecules.drawCategoryRow(self, x, y, w, ZeD.InventoryRenderer.catLabel(cat), n, not isClosed, o)
     -- (while the Filter narrows, a category with nothing matching dims with its rows)
     local fr = self._fres
@@ -2491,7 +2573,7 @@ ZeD.InventoryRenderer.COND_NAME_U = 140
 -- A grid cell names its item in a hint, a readable row or cell shows its read
 -- card: the library's hover boxes, asked of the window's overlay (which keeps
 -- the one pause and points them at the cell, over everything)
-local function drawGridHint(self, GV, xOff, colW, contentTop)
+local function drawGridHint(self)
     local hc = self._gridHintCand
     if not hc then return end
     -- (the game's tooltip is up for it: it names the item, so no second box; punch list 146)
@@ -2918,7 +3000,8 @@ end
 -- THE BEAT, A FEW THINGS A FRAME (Dec 22 2026, the hitch hunt). Every 3 s each list was built again whole, for what no
 -- event tells of: 9 to 13 ms of one frame beside a full crate, standing still. Now the beat looks: it asks each thing
 -- what the list was built from (its place, whether it shows, its category, its name, the sort's key), BEAT_N or a
--- fortieth of the container a frame, and ages the food as the build does. true: all the same, the list stands (and what
+-- fortieth of the container a frame (up to four frames' worth when the list rested since: DT.still), and ages the food
+-- as the build does. true: all the same, the list stands (and what
 -- is drawn from it plays on, DrawTape.lua); false: something differs, build it; nil: more to look at next frame.
 ZeD.InventoryRenderer.BEAT_N = 24
 function ZeD.InventoryRenderer._beat(c, inv, items, playerObj, isPlayerInv, sortCol, gate)
@@ -2932,7 +3015,10 @@ function ZeD.InventoryRenderer._beat(c, inv, items, playerObj, isPlayerInv, sort
     end
     local n = items:size()
     if n ~= f.n or f.rank ~= rankOf then return false end
-    local last = math.min(n, b.i + math.max(ZeD.InventoryRenderer.BEAT_N, math.ceil(n / 40)))
+    local now = getTimestampMs()
+    local k = b.at and math.max(1, math.min(4, math.floor((now - b.at) / 16))) or 1
+    b.at = now
+    local last = math.min(n, b.i + k * math.max(ZeD.InventoryRenderer.BEAT_N, math.ceil(n / 40)))
     local groupOf, WK = ZeD.ContainerGroups.groupOf, ZeD.InventoryRenderer.WORN_KEY
     for i = b.i, last - 1 do
         local item = items:get(i)
@@ -3273,27 +3359,22 @@ local function headTaped(self, xOff, colW, barH, hdrY, padX, secFH, f5FH)
     for i = n0 + 1, #GV.toggles do tp.toggles[#tp.toggles + 1] = GV.toggles[i] end
 end
 
--- THE WHOLE LIST AT REST (DrawTape.lua's whole list; the steady frame, Dec 21 2026). A list nothing is happening to
--- plays back everything it drew, from its heading down to its scroll bar: its columns, stripes, click zones and
--- scroll bar are not worked out again. What comes before in renderItemList still runs every frame (the layout, the
--- model's own check of its container, the queue), so a thing added, taken, worn or held, a fold, a sort, a size,
--- the theme or a key starts over at once, exactly as the rows' own tapes do. Never: the pointer on the panel, a
--- mouse button down anywhere (and the tape made before the press goes: what the click changed is drawn anew), the
--- controller on this window, something waiting to move, the Filter open, a column being dragged, side by side
--- columns (their click zones are cleared for all of them each frame), an add-on's grid, a row whose cooking bar
--- moves. Another mod's marks on the rows (RowMarks.lua) are asked for when the list draws, a third of a second
--- apart at most, and a mark that changed starts the list over. What the played frames leave as the drawn one did: the
--- click zones (not cleared), the rows' places, the view buttons' and the band's rects (handed back below).
+-- THE WHOLE LIST AT REST (DrawTape.lua's whole list; the steady frame, Dec 21 and 22 2026). A list plays back
+-- everything it drew, from its heading down to its scroll bar: its columns, stripes, click zones and scroll bar are
+-- not worked out again. What comes before in renderItemList still runs every frame (the layout, the model's own check
+-- of its container), so a thing added, taken, worn or held, a fold, a sort, a size, the theme or a key starts over at
+-- once. Its rows are no part of it: it holds a place for each, and the row's own tape (U.taped) stands there. U.run
+-- plays it all, and draws for real, in their places: the row the pointer or the controller is on, the one that is
+-- moving now, one that was picked or let go or began to wait, and of those whose time is up a few in each redraw.
+-- Never: the pointer on another part of the list (the heading, the band, the column heads, a category's heading, the
+-- scroll bar: they light, name themselves and help), a mouse button down on the interface (and the tape made before
+-- the press goes: what the click changed is drawn anew), the controller on another part of it, the Filter open, a
+-- column being dragged, side by side columns (their click zones are cleared for all of them each frame), an add-on's
+-- grid. What the played frames leave as the drawn one did: the click zones (not cleared), the rows' places, the view
+-- buttons' and the band's rects (handed back below).
 local WHOLE = "whole list"
-local function padOffList(self)
-    if not cuesOn() then return true end
-    local F = ZeD.Input and ZeD.Input.Focus
-    local win = F and F.getFocusedWindow and F.getFocusedWindow(ZeD.playerNumOf(self))
-    return win ~= nil and win ~= ZeD.Atoms.windowOf(self)
-end
 -- what the whole list's drawing depends on that the sheet does not watch: the heading's words (headTaped's own
 -- list), the view, the band, the scroll bar's place, how many rows are picked, the row the controller was on last
-local function rmGen() return ZeD.RowMarks and ZeD.RowMarks.gen or 0 end
 local _noneSel = {}
 local function selCount(self)
     local n = 0
@@ -3304,53 +3385,113 @@ local function listSame(self, tp, scroll)
     local ci, S, GV, cc = self._containerInfo, self._zedFilter, self._gv, self._cc
     if tp.sp ~= scroll.scrollPos or tp.vis ~= scroll.visible or tp.on ~= GV.on or tp.key ~= GV.key
        or tp.shown ~= (S ~= nil and S.shown or false) or tp.band ~= (cc and cc.bottom or nil) or tp.sel ~= selCount(self)
-       or tp.foc ~= self._gpFocusedRowItem      -- (foc: a new row to bring into view)
-       or tp.rm ~= rmGen() then return false end   -- (rm: another mod's mark on a row changed, RowMarks.lua)
+       or tp.foc ~= self._gpFocusedRowItem then return false end      -- (foc: a new row to bring into view)
     if not ci then return tp.name == nil end
     return tp.name == ci.name and tp.short == ci.short and tp.stats == ci.stats and tp.count == ci.count and tp.tex == ci.texture
 end
--- true: the list was played back and renderItemList is done. Else it draws, written down when it is at rest
--- (listKept ends that).
-local function listTaped(self, scroll)
-    self._wlOn, self._wlMoves = false, false
+-- is the pointer on a part of the list that shows it? (every part but the rows and the cells)
+function U.onParts(self, scroll, heads)
+    local mx, my = self:getMouseX(), self:getMouseY()
+    if mx < 0 or my < 0 or mx >= self:getWidth() or my >= self:getHeight() then return false end
+    if my < scroll.y or my >= scroll.y + scroll.height or mx >= scroll.x then return true end
+    if heads then
+        for i = 1, #heads, 2 do if my >= heads[i] and my < heads[i + 1] then return true end end
+    end
+    return false
+end
+-- plays a whole list (tp: what listKept kept), its live rows drawn for real where they stand. Also from the panel
+-- at rest (DT.still), with nothing of renderItemList run before it.
+function U.run(self, tp)
+    if self.isCollapsed then return end
+    local s, us, scroll, GV = tp.s, tp.units, self._scroll, tp.gv
+    local IT, R = ZeD.InvTip, ZeD.RowMarks
+    s.now = DT.now()
+    s.q = IT and IT.queueMap and IT.queueMap(self) or nil
+    local now, q, sel = s.now, s.q, self._selectedItems or _noneSel
+    if R and not R.on() then R = nil end
+    local mx, my = self:getMouseX(), self:getMouseY()
+    local inRows = mx >= tp.xOff and mx < scroll.x and my >= scroll.y and my < scroll.y + scroll.height and not ZeD.Atoms.covered(self)
+    local pad = self._gpFocusedRowItem
+    if pad ~= nil and not cuesOn() then pad = nil end
+    U.begin(self, s, #us)
+    self._gridHintCand = nil
+    local due, from = s.due, 1
+    for i = 1, #us do
+        local o = us[i]
+        local item, t = o.item, o.t
+        local d = q and q[item]
+        if t == nil or t.bad or (inRows and my >= o.y and my < o.y2 and mx >= o.x1 and mx < o.x2) or item == pad
+           or t.sel ~= sel[item] or t.wait ~= (d ~= nil) or (d ~= nil and d > 0)
+           or ((now >= t.till or t.at < due) and (t.sel or (i > s.turn and self._rowLeft > 0)))
+           or (R and R.of(item, self, self._stacks and self._stacks[item] and self._stacks[item].items) ~= t.marks) then
+            if o.at > from then DT.play(self, tp, 0, from, o.at - 1) end
+            from = o.at + 1
+            self._rowI = i
+            if tp.on then
+                GV.mouseIn, GV.lmx, GV.my, GV.sel, GV.unit = inRows, mx - GV.xOff, my, sel, o
+                drawGridCell(self, GV, item, o.x - GV.xOff, o.y)
+                GV.unit = nil
+            else
+                tp.row(o, mx, my, inRows)
+            end
+        end
+    end
+    if from <= tp.n then DT.play(self, tp, 0, from, tp.n) end
+    drawGridHint(self)
+end
+-- true: the list was played back. Else it draws, written down when it may be played (listKept ends that).
+function U.whole(self, scroll)
+    self._wlOn, self._wlLost = false, false
     local s, S, cc = self._tp, self._zedFilter, self._cc
-    if not s or s.live or DT.wholeOff or s.q ~= nil or self._compactMode or self._skipClearHitZones or self._fres
+    if not s or s.live or DT.wholeOff or self._compactMode or self._skipClearHitZones or self._fres
        or self._colDrag or self._ccMarks or self._gv.L or (S and S.open) then return false end
-    if isMouseButtonDown(0) or isMouseButtonDown(1) or isMouseButtonDown(2) then
+    if DT.pressed() then
         s.tapes[WHOLE] = nil
         return false
     end
-    local mx, my = self:getMouseX(), self:getMouseY()
-    if mx >= 0 and my >= 0 and mx < self:getWidth() and my < self:getHeight() then return false end
-    if not padOffList(self) then return false end
+    local tp = DT.get(s, WHOLE)
+    if U.onParts(self, scroll, tp and tp.heads) or not padOffHeads(self) then return false end
     -- (the band's own rule, bandTaped: a question, a scrolling or a pulsing button in it is drawn anew each frame)
     local B = cc and cc.bottom
     if self._ccH > 0 and (not B or B.question or B.scroll or B.pulse or cc.gated) then return false end
-    local tp = DT.get(s, WHOLE)
     if tp and listSame(self, tp, scroll) then
-        DT.play(self, tp, 0)
         -- what the drawing leaves for the clicks and the controller: the view buttons' rects (a new table a frame),
         -- the band's
         self._gv = tp.gv
         self._viewToggleRects = tp.gv.toggles
-        if cc then cc.row, cc.hits, cc.strips = tp.row, tp.hits, tp.strips end
+        if cc then cc.row, cc.hits, cc.strips = tp.row1, tp.hits, tp.strips end
+        self._rowN = #tp.units
+        DT.list(self, tp)
         return true
     end
+    s.tapes[WHOLE] = nil
+    if s.wlRest and s.now < s.wlRest and s.wlRest - s.now < 1000 then return false end   -- (it could not be kept just now)
     self._wlOn = DT.wholeStart(self)
+    if self._wlOn then self._wlUnits, self._wlHeads = {}, {} end
     return false
 end
-local function listKept(self, scroll)
+-- true: renderItemList is done
+local function listTaped(self, scroll)
+    if U.whole(self, scroll) then return true end
+    U.begin(self, self._tp, self._rowN)
+    self._rowN = 0
+    return false
+end
+-- row: draws one row of the list again where it stands (renderItemList's own row drawing, on its layout)
+local function listKept(self, scroll, xOff, row)
     if not self._wlOn then return end
     self._wlOn = false
-    if self._wlMoves then DT.wholeCancel(); return end
-    local tp = DT.wholeStop(self._tp, WHOLE)
-    if not tp then return end
+    local s, tp = self._tp, nil
+    if self._wlLost then DT.wholeCancel() else tp = DT.wholeStop(s, WHOLE) end
+    if not tp then s.wlRest = s.now + 300; return end
     local ci, S, GV, cc = self._containerInfo, self._zedFilter, self._gv, self._cc
+    tp.s, tp.units, tp.heads, tp.xOff, tp.row, tp.run = s, self._wlUnits, self._wlHeads, xOff, row, U.run
     tp.sp, tp.vis, tp.gv, tp.on, tp.key = scroll.scrollPos, scroll.visible, GV, GV.on, GV.key
     tp.shown, tp.band, tp.sel = S ~= nil and S.shown or false, cc and cc.bottom or nil, selCount(self)
-    tp.foc, tp.rm = self._gpFocusedRowItem, rmGen()
+    tp.foc = self._gpFocusedRowItem
+    tp.name, tp.short, tp.stats, tp.count, tp.tex = nil, nil, nil, nil, nil
     if ci then tp.name, tp.short, tp.stats, tp.count, tp.tex = ci.name, ci.short, ci.stats, ci.count, ci.texture end
-    if cc then tp.row, tp.hits, tp.strips = cc.row, cc.hits, cc.strips end
+    if cc then tp.row1, tp.hits, tp.strips = cc.row, cc.hits, cc.strips end
 end
 
 -- the band under the list (the container's buttons, or a column's own Take all), the same way
@@ -3884,21 +4025,13 @@ local function renderItemList(self)
 
     local selectedItems = self._selectedItems
 
-    -- Shared row drawing function
-    local function drawItemRow(item)
-        -- (Nov 15 2026, punch list 245) an open stack's header, drawn just above its first item's row: the stack
-        -- itself (its icon, name and count, its total weight), no item's row. A press anywhere on it shuts the
-        -- stack (as a category row folds), the right button gives the whole stack's menu. Its place is stamped
-        -- under "stackhead:<key>" for the pad's stop and the scroll's follow.
-        local hs = self._headOf and self._headOf[item]
-        if hs then
-            local hk = "stackhead:" .. hs.key
-            itemRenderYMap[hk] = y
-            if y + rowH > contentTop and y < h then
-                if rowIdx % 2 == 1 then dR(0, y, scrollX, rowH, st.a, st.r, st.g, st.b) end
-                local hfo = gpFocusedHead(hs.key, self._inventory, ZeD.playerNumOf(self))
-                if not hfo and not cuesOn() and mouseInCol and my >= y and my < y + rowH and my >= contentTop
-                   and my < contentTop + visibleH and localMx < scrollX then
+    -- (Nov 15 2026, punch list 245) an open stack's header, drawn just above its first item's row: the stack
+    -- itself (its icon, name and count, its total weight), no item's row. A press anywhere on it shuts the
+    -- stack (as a category row folds), the right button gives the whole stack's menu. Its place is stamped
+    -- under "stackhead:<key>" for the pad's stop and the scroll's follow.
+    -- hfo: the controller's mark on it; pointed: the pointer is on it
+    local function drawHeadRow(hs, hfo, pointed)
+                if not hfo and pointed and not cuesOn() then
                     local hv = T.hover
                     dR(0, y, scrollX, rowH, hv.a, hv.r, hv.g, hv.b)
                     if ZeD.InvTip then   -- (the loot card names the stack as its row does: "Rag x3")
@@ -3933,37 +4066,15 @@ local function renderItemList(self)
                     A.drawTextRight(self, weightText(hs.rep, hs, T.fontF3, wtColW - padX * 2), xOff + wtX + wtColW - padX,
                         y + math.floor((rowH - statFH) / 2), T.fontF3, htc or T.toneHi)
                 end
-                hZ("stack:" .. hs.key, 0, y, scrollX, rowH)
-            end
-            y      = y + rowH
-            rowIdx = rowIdx + 1
-        end
+    end
 
-        -- Stamp the row's render Y into the panel-level map for scroll-follow
-        -- (read next frame). Stamp BEFORE the visibility cull so items that
-        -- just scrolled off-screen still have a valid entry for the follow
-        -- algorithm. Cannot stamp on Java item objects directly (Kahlua
-        -- throws "attempted index of non-table").
-        itemRenderYMap[item] = y
-
-        if y + rowH <= contentTop or y >= h then
-            y      = y + rowH
-            rowIdx = rowIdx + 1
-            return
-        end
-
-        -- Alternating row stripe
-        if rowIdx % 2 == 1 then
-            dR(0, y, scrollX, rowH, st.a, st.r, st.g, st.b)
-        end
-
+    -- a thing's own row, for real (drawItemRow, below, says where, and whether the pointer is on it)
+    local function drawRowBody(item, stackInfo, isSelected, pointed)
         -- The row's states, under its words: selected (the T.selectionA wash),
         -- else the pointer's hover (and rows a pointed-at Same type button would
         -- move), then the controller's focus mark on the one row that is both
         -- this panel's seed and the live focused element of an inventory zone
         -- (gpFocusedItem). The mark says when the words switch to T.textOnFocus.
-        local isSelected = selectedItems[item]
-        local pointed = mouseInCol and my >= y and my < y + rowH and my >= contentTop and my < contentTop + visibleH and localMx < scrollX
         local onFocus = rowStates(self, item, isSelected, xOff, y, scrollX, rowH, pointed)
         local focusTxt = onFocus and (T.textOnFocus or T.toneNorm) or nil
 
@@ -3971,21 +4082,10 @@ local function renderItemList(self)
         -- triangle and its count; an open stack's rows (every item, the first
         -- too: punch list 245) are drawn indented under its header; a single
         -- item draws as a plain row.
-        local stackInfo   = self._stacks and self._stacks[item]
         local childParent = self._childParent and self._childParent[item]
         local isStackHead = stackInfo and stackInfo.count > 1
         local isChild     = childParent ~= nil
         local childIndent = isChild and T.px(10) or 0
-
-        -- a row at rest plays its last draw back (DrawTape.lua): its words, widths and bars are not worked out again
-        local taped = rowTaped(self, item, stackInfo, y, isSelected, pointed, onFocus)
-        if taped == true then
-            if isStackHead then hZ("stack:" .. stackInfo.key, 0, y, nameX + T.px(16), rowH) end
-            hZ(item, 0, y, scrollX, rowH)
-            y      = y + rowH
-            rowIdx = rowIdx + 1
-            return
-        end
 
         -- the read mark's status (ReadMarks.lua): read items dimmed with "Dim read items", the icon faded and the name in
         -- T.textDim at full strength (it keeps 4.6 : 1 in every theme; the name faded to half was pale gray on pale gray
@@ -4127,25 +4227,78 @@ local function renderItemList(self)
             A.drawTextRight(self, weightText(item, stackInfo, T.fontF3, wtColW - padX * 2), xOff + wtX + wtColW - padX,
                 y + math.floor((rowH - statFH) / 2), T.fontF3, focusTxt or T.toneHi)
         end
-        if taped then rowKept(self, item, stackInfo, isSelected) end
-
-        -- Hit zones: for stack headers, register chevron-area zone FIRST so
-        -- it wins hit-testing for clicks on the arrow. Full-row item zone
-        -- registers second for the rest of the row.
-        if isStackHead then
-            hZ("stack:" .. stackInfo.key, 0, y, nameX + T.px(16), rowH)
-        end
-        hZ(item, 0, y, scrollX, rowH)
-        -- the Filter: the matched letters underlined, or the row dimmed (it keeps its zone above)
+        -- the Filter: the matched letters underlined, or the row dimmed (it keeps its zone, drawItemRow)
         if self._fres then
             filterRowMarks(self, self._fres, item, xOff + nameX + childIndent + chevW, textY, displayName, xOff, y, scrollX, rowH, onFocus)
         end
         -- a readable row shows its read card after the pause (the library's detail card, its balloon
         -- above the row's icon and name)
-        if rs and mouseInCol and my >= y and my < y + rowH and my >= contentTop and my < contentTop + visibleH and localMx < scrollX then
+        if rs and pointed then
             self._gridHintCand = { key = item, text = baseName, read = rs, x = xOff, y = y, w = math.min(scrollX, nameX + T.px(60)), h = rowH }
         end
+    end
 
+    -- A thing's row, with its open stack's header above it, at y; y and the stripes' count go on under it. At rest it
+    -- plays its last draw back (U.taped, DrawTape.lua): its words, widths and bars are not worked out again.
+    -- o: its place in the whole list that is being played (U.run), which wants this one drawn there (its stripe, its
+    -- click zones and the count are the list's).
+    local function drawItemRow(item, o)
+        local hs = self._headOf and self._headOf[item]
+        local y0 = y
+        local y1 = hs and y + rowH or y
+        -- Stamp the row's render Y into the panel-level map for scroll-follow
+        -- (read next frame). Stamp BEFORE the visibility cull so items that
+        -- just scrolled off-screen still have a valid entry for the follow
+        -- algorithm. Cannot stamp on Java item objects directly (Kahlua
+        -- throws "attempted index of non-table").
+        if hs then itemRenderYMap["stackhead:" .. hs.key] = y end
+        itemRenderYMap[item] = y1
+        local headOn, rowOn = hs ~= nil and y + rowH > contentTop and y < h, y1 + rowH > contentTop and y1 < h
+        if not headOn and not rowOn then
+            y      = y1 + rowH
+            rowIdx = rowIdx + (hs and 2 or 1)
+            return
+        end
+        if not o then
+            self._rowN = (self._rowN or 0) + 1   -- (how many are in view: U.begin)
+            self._rowI = self._rowN
+            -- Alternating row stripe (by the row's place, so it is no part of what is kept of the row)
+            if headOn and rowIdx % 2 == 1 then dR(0, y, scrollX, rowH, st.a, st.r, st.g, st.b) end
+            if rowOn and (rowIdx + (hs and 1 or 0)) % 2 == 1 then dR(0, y1, scrollX, rowH, st.a, st.r, st.g, st.b) end
+        end
+        local isSelected = selectedItems[item]
+        local stackInfo  = self._stacks and self._stacks[item]
+        local inRows  = mouseInCol and my >= contentTop and my < contentTop + visibleH and localMx < scrollX
+        local pointed = inRows and rowOn and my >= y1 and my < y1 + rowH
+        local onHead  = inRows and headOn and my >= y and my < y + rowH
+        local hfo     = headOn and gpFocusedHead(hs.key, self._inventory, ZeD.playerNumOf(self)) or false
+        local live    = pointed or onHead or hfo ~= false
+                        or (item == self._gpFocusedRowItem and gpFocusedItem(item, ZeD.playerNumOf(self)) ~= false)
+        local op, at = nil, nil
+        if self._wlOn and not o then op, at = DT.hole(self, y0, 0) end
+        local taped, tp = U.taped(self, item, stackInfo, hs, 0, y0, isSelected, live, (headOn and 2 or 0) + (rowOn and 1 or 0))
+        if taped ~= true and headOn then drawHeadRow(hs, hfo, onHead) end
+        if hs then y, rowIdx = y1, rowIdx + 1 end
+        if taped ~= true then
+            if rowOn then drawRowBody(item, stackInfo, isSelected, pointed) end
+            if taped then tp = U.kept(self, item, tp) else tp = nil end
+        end
+        if o then
+            if not live then o.t = tp end
+        else
+            if op then
+                DT.filled(self)
+                U.note(self, op, at, item, tp, xOff, xOff + scrollX, y1 + rowH)
+            end
+            -- Hit zones: for stack headers, register chevron-area zone FIRST so
+            -- it wins hit-testing for clicks on the arrow. Full-row item zone
+            -- registers second for the rest of the row.
+            if headOn then hZ("stack:" .. hs.key, 0, y0, scrollX, rowH) end
+            if rowOn then
+                if stackInfo and stackInfo.count > 1 then hZ("stack:" .. stackInfo.key, 0, y, nameX + T.px(16), rowH) end
+                hZ(item, 0, y, scrollX, rowH)
+            end
+        end
         y      = y + rowH
         rowIdx = rowIdx + 1
     end
@@ -4210,6 +4363,7 @@ local function renderItemList(self)
     end
     -- (KISS #11) the Worn and held line, under the last row
     if self._wornLine then
+        U.head(self, y, rowH, mouseInCol and my >= y and my < y + rowH)
         ZeD.ContainerControls.drawWornLine(self, xOff, y, scrollX, rowH, contentTop, contentTop + visibleH)
     end
 
@@ -4240,11 +4394,17 @@ local function renderItemList(self)
     if self._ccH > 0 then ccHint(self) end
 
     -- a grid cell (its item's name) or the view button names itself
-    drawGridHint(self, self._gv, xOff, colW, contentTop)
+    drawGridHint(self)
     -- (Nov 15 2026, add-on hooks: a drag over this list that an add-on's rule refuses says why on the help line,
     -- ItemRules.lua; nothing without a rule)
     ZeD.ItemRules.dragOver(self, inv)
-    listKept(self, scroll)
+    if self._wlOn then
+        listKept(self, scroll, xOff, function(o, mx1, my1, in1)
+            y, mx, my, localMx, mouseInCol = o.y, mx1, my1, mx1 - xOff, in1
+            selectedItems = self._selectedItems
+            drawItemRow(o.item, o)
+        end)
+    end
 end
 
 -- ============================================================================
@@ -4705,6 +4865,52 @@ local function renderMultiColumnContent(self)
     self._renderW           = nil
     self._compactMode       = false
     self._skipClearHitZones = false
+end
+
+-- ============================================================================
+-- A WINDOW'S LIST SIDE AT REST (Dec 22 2026, the steady frame: DrawTape.lua's DT.still)
+-- draw(self) draws all the side shows for real: the title's pins and load, the heading, the list or the columns, the
+-- buttons, the controller's stops. While nothing of it changes it is played back, the list as one call through U.run,
+-- which still draws the row under the pointer and the one that is moving for real. Told of here, so it shows at once:
+-- another container, a thing more or less, its weight, the scroll, what is picked, what is worn or held (hardGen), another
+-- mod's marks (RowMarks). The rest (a pin's number, a button's words) shows within a quarter of a second, as it did.
+-- ============================================================================
+-- does the pointer show on the side in a way only a real draw gives? Not on the rows of a list that is kept whole
+function U.over(self)
+    local mx, my = self:getMouseX(), self:getMouseY()
+    if mx < 0 or my < 0 or mx >= self:getWidth() or my >= self:getHeight() then return false end
+    local tp = self._tp and self._tp.tapes[WHOLE]
+    return tp == nil or tp.run == nil or U.onParts(self, self._scroll, tp.heads)
+end
+local function sizeOf(inv)
+    if not inv then return 0, 0 end
+    return inv:getItems():size(), inv:getCapacityWeight()
+end
+function ZeD.InventoryRenderer.rested(self, win, draw)
+    if not (DT and DT.still) then return draw(self) end
+    local mc = win._mcSelected
+    local n = mc and #mc or 0
+    local cols = n > 0 and n + (win._mainVisible and 1 or 0) or 0
+    local what, size, weight, pos, sel, over = nil, 0, 0, 0, 0, nil
+    if cols >= 2 then
+        -- (side by side: the panel is asked whether the pointer is on it. The numbers of all of them in one)
+        for i, cs in ipairs(self._colStates or _noneSel) do
+            local a, b = sizeOf(cs.inventory)
+            size, weight = size * 7 + a, weight * 7 + b
+            pos = pos * 7 + (cs.scroll and cs.scroll.scrollPos or 0)
+            for _ in pairs(cs.selectedItems or _noneSel) do sel = sel + i end
+        end
+        what = self._colStates
+    else
+        local list = win._containers
+        local c = list and list[(n > 0 and not win._mainVisible) and mc[1] or win._viewedContainer or win._activeContainer]
+        local inv = c and c.inventory
+        size, weight = sizeOf(inv)
+        what = c and c.isNearby and inv._view and inv._view.l or inv   -- (the one list: its things are read anew into another table)
+        pos, sel, over = self._scroll.scrollPos, selCount(self), U.over(self)
+    end
+    if DT.padIn(win) then over = true end
+    DT.still(self, "list", draw, nil, over, what or 0, size, weight, pos, sel, cols, _hardGen, ZeD.RowMarks and ZeD.RowMarks.gen or 0)
 end
 
 -- ============================================================================

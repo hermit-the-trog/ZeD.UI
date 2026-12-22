@@ -7143,9 +7143,15 @@ function ZeD_CharacterWindow.toggle(playerNum)
             end
         end
 
+        -- (this side shows its load itself: titleLoadFallback, in the window's prerender, asks for each redraw)
+        win._invDrew = true
+        -- all it shows: drawn for real, or its last drawing again (InventoryRenderer's rested)
+        r.rested(self, win, self._listNow)
+    end
+    content._stillW = 2   -- (a heavy one: DrawTape.lua's DT.LOOKS)
+    content._listNow = function(self)
         -- Title bar stats: the pins, then weight / max. Health is the status pixel before the name
         -- (composeCharHealth, the window's own prerender).
-        local inv = self._inventory
         -- (the character's own load over their own max, never the viewed bag's weight)
         local weight = self._playerObj:getInventory():getCapacityWeight()
         local maxWt = self._playerObj:getMaxWeight()
@@ -7161,7 +7167,6 @@ function ZeD_CharacterWindow.toggle(playerNum)
         -- (QA's visual noise audit 1, Nov 20 2026: the load showed in the title bar and again in the heading of
         -- the list under it. The title keeps it only while the inventory's own heading is not on screen: a bag
         -- viewed alone, columns without the inventory, or the tab drawer over the whole window, titleLoadFallback)
-        win._invDrew = true
         local mcSel = win._mcSelected or {}
         local mainShown
         if #mcSel > 0 then mainShown = win._mainVisible and true or false

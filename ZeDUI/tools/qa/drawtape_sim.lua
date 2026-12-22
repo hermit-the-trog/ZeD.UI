@@ -3,6 +3,9 @@
 --           calls, moved with its row
 --   KEPT    not past its life, not after a key, a held button, another model, theme or column, not with a call it
 --           does not know; what a surface claims is claimed again
+--   ROWS    a list's rows (Dec 22 2026): kept through another model, another height and another heading, played where
+--           they now are, a cell moved along too; thrown away by a key, a theme, a width; one the same as last time is
+--           left alone twice as long; the oldest forgotten; a list not shown any more lets its rows go
 --   HEAL    a part that failed half way leaves the panel its own Java object
 -- What it can't show: the lists themselves; that is collections/look_tape.lua, in the game, call for call.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/drawtape_sim.lua
@@ -229,6 +232,90 @@ do
     sheet()
     check("WHOLE ... with a row open inside it too", panel.javaObject == JAVA)
     check("WHOLE no claim hook left behind", ZeD.Surface.onClaim == nil)
+end
+
+-- ROWS
+do
+    local P = { javaObject = JAVA, isMouseOver = function() return false end }
+    local function sh(m, c, d, t, w) return DT.sheet(P, "rows", m or 1, t or T, 0, w or 300, c or 200, d or 30) end
+    local word = "Axe"
+    local function row(x, y) P.javaObject:DrawText("F2", word, x + 5, y + 4, .5, .6, .7, 1); P.javaObject:DrawTextureScaledColor(nil, x, y, 9, 20, .1, .2, .3, .4) end
+    local function rec(s1, id, x, y, soon)
+        local tp = DT.rowStart(P, s1, id, y, x)
+        row(x, y)
+        return DT.rowStop(s1, soon), tp
+    end
+    DOWN = false
+    NOW = NOW + 10000
+    local s1 = sh()
+    local tp, tp0 = rec(s1, "a", 0, 50)
+    check("ROWS kept", tp ~= nil and tp == tp0 and DT.row(s1, "a") == tp and tp.n == 2)
+    check("ROWS the panel has its own Java object again", P.javaObject == JAVA)
+    local life = tp.till - NOW
+    check("ROWS a first life", life >= DT.LIFE_MS and life < DT.LIFE_MS + DT.SPREAD_MS, life)
+    check("ROWS played where it now is", drawn(DT.play, P, tp, 90, nil, nil, 40) == drawn(row, 40, 90))
+    check("ROWS kept through another model", DT.row(sh(2), "a") == tp and s1.due == NOW)
+    check("ROWS ... its time up with it", tp.at < s1.due or tp.at == NOW)
+    check("ROWS ... another height, another heading", DT.row(sh(2, 300, 60), "a") == tp)
+    NOW = NOW + 400
+    rec(sh(2, 300, 60), "a", 0, 70)
+    check("ROWS the same as last time: left alone twice as long", tp.till - NOW >= DT.LIFE_MS * 2, tp.till - NOW)
+    rec(sh(2, 300, 60), "a", 0, 70, true)
+    check("ROWS ... not one that may change any moment", tp.till - NOW < DT.LIFE_MS * 2, tp.till - NOW)
+    word = "Axe (Broken)"
+    rec(sh(2, 300, 60), "a", 0, 70)
+    check("ROWS another word: a first life again", tp.till - NOW < DT.LIFE_MS * 2, tp.till - NOW)
+    check("ROWS ... and it plays", drawn(DT.play, P, tp, 70) == drawn(row, 0, 70))
+    DT.drop()
+    check("ROWS a key throws them away", DT.row(sh(2, 300, 60), "a") == nil)
+    rec(sh(2, 300, 60), "a", 0, 70)
+    check("ROWS another width too", DT.row(sh(2, 300, 60, nil, 310), "a") == nil)
+    rec(sh(2, 300, 60), "a", 0, 70)
+    check("ROWS another theme too", DT.row(sh(2, 300, 60, {}), "a") == nil)
+    -- a call no tape knows: bad, and good again once it is written down whole
+    s1 = sh()
+    tp = DT.rowStart(P, s1, "b", 10, 0)
+    P.javaObject:DrawSomethingElse(1)
+    check("ROWS a call it does not know: not kept", DT.rowStop(s1) == nil and tp.bad == true)
+    check("ROWS ... kept the next time", rec(s1, "b", 0, 10) == tp and tp.bad == nil)
+    DT.rowStart(P, s1, "b", 10, 0)
+    row(0, 10)
+    s1 = sh()
+    check("ROWS left open: the next sheet ends it, its tape not played", P.javaObject == JAVA and DT.row(s1, "b").bad == true)
+    -- more rows than are kept: the ones shown stay
+    for i = 1, DT.ROWS_MAX + 20 do rec(s1, i, 0, 10) end
+    check("ROWS past the most: the last ones and the ones before them are there", DT.row(s1, DT.ROWS_MAX + 5) ~= nil and DT.row(s1, 100) ~= nil)
+    for i = 1, DT.ROWS_MAX + 20 do rec(s1, 1000 + i, 0, 10) end
+    check("ROWS ... the oldest are forgotten", DT.row(s1, 3) == nil and s1.rowsN <= DT.ROWS_MAX, s1.rowsN)
+    -- a list not shown for a while lets its rows go as another one comes
+    NOW = NOW + DT.ROWS_REST_MS + 1
+    DT.sheet(P, "another", 1, T)
+    check("ROWS a list no longer shown lets them go", s1.rowsN == 0 and next(s1.rows) == nil)
+    -- a row in a whole list: its place, not its calls
+    s1 = sh()
+    rec(s1, "c", 0, 40)
+    local want = drawn(function() P.javaObject:DrawText("F4", "Crate", 1, 2, 1, 1, 1, 1); row(0, 40); P.javaObject:DrawText("F4", "End", 1, 90, 1, 1, 1, 1) end)
+    DT.wholeStart(P)
+    P.javaObject:DrawText("F4", "Crate", 1, 2, 1, 1, 1, 1)
+    local op, at = DT.hole(P, 40)
+    op.t = DT.row(s1, "c")
+    DT.play(P, op.t, 40)
+    DT.filled(P)
+    P.javaObject:DrawText("F4", "End", 1, 90, 1, 1, 1, 1)
+    local wp = DT.wholeStop(s1, "whole")
+    check("ROWS a place in a whole list", wp ~= nil and wp.n == 3 and at == 2, wp and wp.n)
+    check("ROWS ... it plays there", drawn(DT.play, P, wp, 0) == want)
+    word = "Axe, mended"
+    rec(s1, "c", 0, 40)
+    want = drawn(function() P.javaObject:DrawText("F4", "Crate", 1, 2, 1, 1, 1, 1); row(0, 40); P.javaObject:DrawText("F4", "End", 1, 90, 1, 1, 1, 1) end)
+    check("ROWS ... as it now is", drawn(DT.play, P, wp, 0) == want)
+    check("ROWS ... a part of it", drawn(DT.play, P, wp, 0, 3, 3) == drawn(function() P.javaObject:DrawText("F4", "End", 1, 90, 1, 1, 1, 1) end))
+    DT.wholeStart(P)
+    DT.hole(P, 10)
+    check("ROWS a list that failed inside a row: put right", P.javaObject == JAVA)
+    sh()
+    P.javaObject:DrawText("F4", "x", 1, 1, 1, 1, 1, 1)
+    check("ROWS ... no writing goes on", DT.wholeStop(s1, "whole 2") == nil and P.javaObject == JAVA)
 end
 
 print("drawtape_sim: " .. checks .. " checks, " .. failed .. " failed")

@@ -5579,6 +5579,14 @@ function ZeD_WorldWindow.toggle(playerNum)
             exitWorldMC(win, self)
             if _syncWorldRingZones then _syncWorldRingZones(win, self) end
         end
+        -- (the one list: its things read again when a place in reach gained or lost one; NearbyLoot.lua)
+        local cn = win._containers[win._viewedContainer or win._activeContainer]
+        if cn and cn.isNearby and #(win._mcSelected or {}) == 0 then ZeD.NearbyLoot.tick(win) end
+        -- all it shows: drawn for real, or its last drawing again (InventoryRenderer's rested)
+        r.rested(self, win, self._listNow)
+    end
+    content._stillW = 2   -- (a heavy one: DrawTape.lua's DT.LOOKS)
+    content._listNow = function(self)
         local colsBefore = self._colStates
 
         local mcSel = win._mcSelected or {}
@@ -5661,7 +5669,6 @@ function ZeD_WorldWindow.toggle(playerNum)
             self._ccEntry = cnt
             -- (the one list: its rows' From words and its moves read the stand-in from here; NearbyLoot.lua)
             self._nearby = cnt and cnt.isNearby and cnt.inventory or nil
-            if self._nearby then ZeD.NearbyLoot.tick(win) end
             self._hdrYOffset = ZeD.T.stripH   -- (row 1, read fresh: punch list 178)
             r.renderItemList(self)
         end
