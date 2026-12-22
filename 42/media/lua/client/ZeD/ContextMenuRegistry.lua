@@ -1189,10 +1189,11 @@ end
 -- Checked most specific first.
 -- ============================================================================
 
+local function getField(obj, method) return obj[method] end   -- (one function for every lookup below, Dec 22 2026: a heading's scan makes hundreds)
 local function safeCall(obj, method, ...)
     -- (the lookup itself inside pcall: a Java object the game doesn't expose to Lua, such as a java.lang.Class,
     -- throws on obj[method] before any pcall around the call could catch it. A player's report, Dec 5 2026)
-    local okF, fn = pcall(function() return obj[method] end)
+    local okF, fn = pcall(getField, obj, method)
     if not okF or not fn then return nil end
     local ok, result = pcall(fn, obj, ...)
     if ok then return result end

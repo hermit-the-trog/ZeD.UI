@@ -166,8 +166,12 @@ function ZeD_ContextList:open()
     self:_noteShown()
     -- (the director, Dec 1 2026: some menus showed a blank heading row: a target with no name to give gets no heading)
     local headOn = not self.noHead
+    self._headName, self._headTex = nil, nil
     if headOn and not self.headText then
-        local ok, name = pcall(function() return (ZeD.ContextMenu.Registry.getTargetDisplay(self._ctx.target, self._ctx.actions)) end)
+        -- (kept for prerender, Dec 22 2026: on a world menu the name is found by a scan of every object near the
+        -- target, too much to do again on every frame the list is up)
+        local ok, name, tex = pcall(ZeD.ContextMenu.Registry.getTargetDisplay, self._ctx.target, self._ctx.actions)
+        self._headName, self._headTex = ok and name or nil, ok and tex or nil
         name = ok and name and tostring(name):gsub("^%s+", ""):gsub("%s+$", "") or ""
         if name == "" then headOn = false end
     end
@@ -337,6 +341,11 @@ function ZeD_ContextList:refreshTree(tree, target)
     local R = ZeD.ContextMenu.Registry
     local old, lit = self._levels, self._hlDef
     self._ctx.actions, self._ctx.target = tree, target
+    if not self.noHead and not self.headText then
+        -- (the heading is worked out again only here and in :open, where its target and actions are set)
+        local ok, name, tex = pcall(R.getTargetDisplay, target, tree)
+        self._headName, self._headTex = ok and name or nil, ok and tex or nil
+    end
     self._relightDef = nil
     local levels, items, parentRow = {}, tree, nil
     for li, lv in ipairs(old) do
@@ -411,7 +420,7 @@ function ZeD_ContextList:prerender()
         local cy = y + padY
         -- the top level names what it acts on (the strip's target card, as a heading)
         if lv.head then
-            local name, tex = ZeD.ContextMenu.Registry.getTargetDisplay(self._ctx.target, self._ctx.actions)
+            local name, tex = self._headName, self._headTex
             -- a menu of its own may name itself (the mark strip's "Crowbar in lists", its icon)
             if self.headText then name, tex = self.headText, nil end
             local d = T.text   -- (the heading in the rows' own text color, every theme: the director, Nov 22 2026, "match the rows")
