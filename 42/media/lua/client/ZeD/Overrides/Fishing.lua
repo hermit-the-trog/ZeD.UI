@@ -65,19 +65,32 @@ local LINE_HOT = { r = 1.0, g = 0.541, b = 0.431 }
 local NEEDLE = { r = 0.91, g = 0.251, b = 0.173 }
 
 -- a 1-plate-pixel line (Bresenham) as k x k squares
+-- (Dec 22 2026: the squares of one row, or of one column in a steep line, are one rectangle. The same pixels; the line
+-- to the water was a few hundred squares on every frame while the meter is up.)
 local function pxLine(self, ox, oy, k, x0, y0, x1, y1, c)
     x0, y0, x1, y1 = math.floor(x0 + 0.5), math.floor(y0 + 0.5), math.floor(x1 + 0.5), math.floor(y1 + 0.5)
     local dx, sx = math.abs(x1 - x0), x0 < x1 and 1 or -1
     local dy, sy = -math.abs(y1 - y0), y0 < y1 and 1 or -1
     local e = dx + dy
+    local flat = dx >= -dy
+    local ax, ay = x0, y0   -- (where this run began)
     for _ = 1, 2000 do
-        self:drawRect(ox + x0 * k, oy + y0 * k, k, k, 1, c.r, c.g, c.b)
-        if x0 == x1 and y0 == y1 then break end
-        local e2 = 2 * e
-        if e2 >= dy then e = e + dy; x0 = x0 + sx end
-        if e2 <= dx then e = e + dx; y0 = y0 + sy end
+        local px, py = x0, y0
+        local done = x0 == x1 and y0 == y1
+        if not done then
+            local e2 = 2 * e
+            if e2 >= dy then e = e + dy; x0 = x0 + sx end
+            if e2 <= dx then e = e + dx; y0 = y0 + sy end
+        end
+        if done or (flat and y0 ~= ay) or (not flat and x0 ~= ax) then
+            local lx, ly = math.min(ax, px), math.min(ay, py)
+            self:drawRect(ox + lx * k, oy + ly * k, (math.abs(px - ax) + 1) * k, (math.abs(py - ay) + 1) * k, 1, c.r, c.g, c.b)
+            ax, ay = x0, y0
+        end
+        if done then break end
     end
 end
+F._pxLine = pxLine   -- (for the sim)
 
 -- the rod at (ox, oy), k screen pixels a plate pixel, for vanilla's tension t
 function F.draw(self, ox, oy, k, t)
