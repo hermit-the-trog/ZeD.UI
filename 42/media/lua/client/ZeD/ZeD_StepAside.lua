@@ -184,13 +184,24 @@ local function fileOf(fn)
     return safe(getFilenameOfClosure, fn)
 end
 
+-- (Dec 22 2026: the list is read once and handed to everyone who asks, with each file's answer on it, until a game starts
+-- or the main menu comes back. Every ask without a list read all the mods again, four calls into the game a mod: one
+-- right-click with 300 mods on was over a thousand)
+local shared = nil
+local function sharedMods()
+    if shared then return shared end
+    local list = readMods()
+    if #list > 0 then shared = list end   -- (an empty list is no answer yet: the next ask reads again)
+    return list
+end
+
 --- Whose function this is, for the bridges that carry what other mods hang on the game's windows (ZeD_GameMap.lua,
 --- ZeD_SideButtons.lua, ZeD_MenuItems.lua, ZeD_ModPages.lua): { id, name } of the mod whose file it was written in; nil for the
 --- game's own, ZeD's, or one that cannot be told. mods: SA.mods()'s list (each file's answer is kept on it).
 function SA.ownerOfFn(fn, mods)
     local path = fileOf(fn)
     if not path then return nil end
-    mods = mods or (readMods())
+    mods = mods or sharedMods()
     local known = mods.files
     if not known then known = {}; mods.files = known end
     local m = known[path]
@@ -202,7 +213,7 @@ function SA.ownerOfFn(fn, mods)
     return m or nil
 end
 --- The mods that are on ({ id, name, dir, ... }), for SA.ownerOfFn
-function SA.mods() return (readMods()) end
+function SA.mods() return sharedMods() end
 
 -- ---------------------------------------------------------------------------
 -- reading a mod's file: does the new function call the one it replaced?
@@ -646,9 +657,9 @@ local function guardDash()
     for method, weight in pairs({ prerender = 1, render = 1, setVehicle = 3 }) do
         local was = c[method]
         if type(was) == "function" then
-            c[method] = function(self, a)
-                if not (rec and rec.set.dashboard) then return was(self, a) end
-                local ok, r = pcall(was, self, a)
+            c[method] = function(self, ...)   -- (whatever a caller gives goes through)
+                if not (rec and rec.set.dashboard) then return was(self, ...) end
+                local ok, r = pcall(was, self, ...)
                 if ok then return r end
                 dashFailed(weight, r)
             end
@@ -718,11 +729,11 @@ local function tick()
     if rec and hasAny(rec.set) and noteTakenBack() then save() end
 end
 if Events then
-    if Events.OnGameStart then Events.OnGameStart.Add(function() wait = 300 end) end
+    if Events.OnGameStart then Events.OnGameStart.Add(function() wait = 300; shared = nil end) end
     if Events.OnTickEvenPaused then Events.OnTickEvenPaused.Add(tick)
     elseif Events.OnTick then Events.OnTick.Add(tick) end
     -- (the main menu: ZeD setup's lines read the record as it is on disk)
-    if Events.OnMainMenuEnter then Events.OnMainMenuEnter.Add(function() load() end) end
+    if Events.OnMainMenuEnter then Events.OnMainMenuEnter.Add(function() shared = nil; load() end) end
 end
 
 return SA
