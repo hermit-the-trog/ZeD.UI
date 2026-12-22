@@ -747,6 +747,7 @@ do
                     if script[si].pn == 0 then W.state() end
                     si = si + 1
                 end
+                fireE("OnTickEvenPaused")   -- (the game's order: every frame, ahead of OnTick; the detector runs on it)
                 fireE("OnTick")
                 fireE("OnRenderTick")
                 W.mouse = false
