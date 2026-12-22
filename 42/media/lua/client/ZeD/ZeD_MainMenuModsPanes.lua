@@ -669,7 +669,7 @@ end
 
 function ZeD_MMMods:leavePicks()
     self.page = "list"
-    self.pickFor, self.pickFiles, self.pickDraft = nil, nil, nil
+    self.pickFor, self.pickFiles, self.pickDraft, self._pickDiff = nil, nil, nil, nil
     self.scroll = 0
     self.focusId = nil
     MM.clickSound()
@@ -819,6 +819,16 @@ function ZeD_MMMods:setPick(path, id)
 end
 
 -- the chosen file: both copies, the choice, the differing lines
+-- (Dec 22 2026, c33-S1: which lines differ was worked out again every frame, over both copies whole. Kept while
+-- both copies' lines are the same tables, ZeD_ModPicks keeps them, and the boxes hold as many lines)
+local function pickDiff(self, la, lb)
+    local c = self._pickDiff
+    if not (c and c.la == la and c.lb == lb) then
+        c = { la = la, lb = lb, n = P.diffCount(la, lb) }
+        self._pickDiff = c
+    end
+    return c
+end
 function ZeD_MMMods:drawPickCompare(x, y, w, h)
     local T = ZeD.T
     local e = self.pickFor
@@ -833,7 +843,8 @@ function ZeD_MMMods:drawPickCompare(x, y, w, h)
     local la, dim = T.accent, T.textDim
     local cy = y + pad
     local la1, lb1 = P.lines(e.loser, path), P.lines(e.winner, path)
-    local nDiff = P.diffCount(la1, lb1)
+    local pd = pickDiff(self, la1, lb1)
+    local nDiff = pd.n
     local file = path:match("([^/]+)$") or path
     self:drawText(file, ix, cy, la.r, la.g, la.b, la.a or 1, f1)
     local dtext = ZeD.tr(nDiff == 1 and "UI_ZeD_Mods_PickDiffOne" or "UI_ZeD_Mods_PickDiffMany", nDiff)
@@ -878,7 +889,9 @@ function ZeD_MMMods:drawPickCompare(x, y, w, h)
     local codeH = math.max(T.px(80), y + h - pad - noteH - T.px(8) - cy)
     -- as many lines as the boxes hold (their title row aside)
     local fit = math.floor((codeH - MM.fontH(T.fontF1) - T.px(14)) / (MM.fontH(T.fontF3) + T.px(2))) - 1
-    local ea, eb = P.excerpt(la1, lb1, math.max(CODE_LINES, fit))
+    local most = math.max(CODE_LINES, fit)
+    if pd.most ~= most then pd.most = most; pd.ea, pd.eb = P.excerpt(la1, lb1, most) end
+    local ea, eb = pd.ea, pd.eb
     self:drawCode(ix, cy, cw, codeH, MS.modName(e.loser), ea)
     self:drawCode(ix + cw + T.px(8), cy, cw, codeH, MS.modName(e.winner), eb)
     cy = cy + codeH + T.px(8)

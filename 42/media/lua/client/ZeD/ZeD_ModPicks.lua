@@ -81,17 +81,20 @@ end
 local function save()
     local w = safe(function() return ZeD.Compat.fileWriter(FILE) end)
     if not w then return end
-    w:write("ZeD-UI file picks (the Mods screen): pick=<path>|<mod id>; held=<path> (a copy the helper keeps); off=<path>|<mod id> (switched off)\n")
+    -- (under pcall: a write that fails must still shut the file, and not stop the screen's frame; c36-S7)
+    local put = {}
+    put[1] = "ZeD-UI file picks (the Mods screen): pick=<path>|<mod id>; held=<path> (a copy the helper keeps); off=<path>|<mod id> (switched off)\n"
     local paths = {}
     for p in pairs(held) do paths[#paths + 1] = p end
     table.sort(paths)
     for _, p in ipairs(paths) do
         -- (a pick and a switch-off on one path are both kept: one line each, so the next load has both)
-        if picks[p] then w:write("pick=" .. p .. "|" .. picks[p] .. "\n") end
-        if offs[p] then w:write("off=" .. p .. "|" .. offs[p] .. "\n") end
-        if not (picks[p] or offs[p]) then w:write("held=" .. p .. "\n") end
+        if picks[p] then put[#put + 1] = "pick=" .. p .. "|" .. picks[p] .. "\n" end
+        if offs[p] then put[#put + 1] = "off=" .. p .. "|" .. offs[p] .. "\n" end
+        if not (picks[p] or offs[p]) then put[#put + 1] = "held=" .. p .. "\n" end
     end
-    w:close()
+    pcall(function() for _, l in ipairs(put) do w:write(l) end end)
+    pcall(function() w:close() end)
 end
 
 function P.picks() if not picks then load() end; return picks end
