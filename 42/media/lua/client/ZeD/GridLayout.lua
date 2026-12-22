@@ -1152,11 +1152,12 @@ function GL.draw(panel, GV, y0, scrollX, hh)
         -- the pad's place mode on this column: its ghost and its reason
         local S = _pad[ZeD.playerNumOf(panel)]
         if S and S.cnt == panel and S.L.ctx.inv == L.ctx.inv then
-            -- (the layout is made anew as the model rebuilds, about once a second: place mode follows the new one,
-            -- so its drop and canPlace get the add-on's current ctx)
+            -- (the layout is made anew as the model rebuilds, on a change and on its slow beat: place mode follows the
+            -- new one, so its drop and canPlace get the add-on's current ctx. Asked again each time: a thing that
+            -- landed on the ghost's square left it green, and letting go dropped there. Dec 22 2026, c08-B4)
             if S.L ~= L then
                 S.L = L
-                if S.geo and S.geo.cell ~= L.cell then padAsk(S) end   -- (the squares changed size: the ghost anew)
+                padAsk(S)
             end
             drawGhost(panel, GV, L, y0 + L.gridTop, S.x, S.y, S.w, S.h, S.ok, S.geo)
             -- (where this layout's grid starts on screen this frame, for GL.followPad's scroll on the next one)
