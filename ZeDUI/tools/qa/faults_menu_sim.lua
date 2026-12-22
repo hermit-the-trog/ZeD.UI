@@ -157,8 +157,8 @@ do
             cut(root, "ZeD_MainMenu.lua", "function MM.pointer("))
         local ctx = {}
         local panel = { isVisible = function() return true end, _hits = { { id = "quit", x = 0, y = 0, w = 100, h = 100, fn = function() st.fired = st.fired + 1 end } } }
-        local function step(down) st.down = down; env.MM.pointer(ctx, { panel }) end
-        return st, wm, step
+        local function step(down) now = now + 100; st.down = down; env.MM.pointer(ctx, { panel }) end
+        return st, wm, step, env, panel
     end
     both("N2 a click on a row of the window menu presses nothing under it", function(root)
         local st, wm, step = pause(root)
@@ -178,6 +178,31 @@ do
         wm._ctx.open = true; step(false); step(true); wm._ctx.open = false; step(false); step(false)
         step(true); step(false)
         return st.fired == 1, st.fired
+    end)
+    -- (the real MouseTick: the last click in play is still kept when the pause page's pointer first asks)
+    both("N2 the last click in play presses nothing on the page that opens under the mouse", function(root)
+        local st, _, _, env, panel = pause(root)
+        local d, sample = false, nil
+        local tick = { getTimestampMs = getTimestampMs, isMouseButtonDown = function(b) return b == 0 and d end, getMouseX = env.getMouseX, getMouseY = env.getMouseY,
+            Events = { OnPreUIDraw = { Add = function(f) sample = f end } } }
+        whole(tick, root, "ZeD_MouseTick.lua")
+        env.ZeD.MouseTick = tick.ZeD.MouseTick
+        local ctx = {}
+        local function update() now = now + 100; sample(); env.MM.pointer(ctx, { panel }) end
+        update(); update()                                        -- (a first pause, and back to the game)
+        d = true; now = now + 20; sample(); d = false; now = now + 20; sample()   -- (a click in play)
+        now = now + 60000
+        update(); update(); update()
+        local ghost = st.fired
+        d = true; now = now + 20; sample(); d = false; update(); update()
+        return ghost == 0 and st.fired == 1, ghost .. " " .. st.fired
+    end)
+    both("N2 a quick click on the menu's ZeD setup presses nothing in the Options it opens", function(root)
+        local st, _, _, env, panel = pause(root)
+        local options = {}   -- (Options has a pointer of its own, which never saw the menu)
+        st.down = true; env.MM.pointer(options, { panel }); now = now + 100
+        st.down = false; env.MM.pointer(options, { panel }); now = now + 100
+        return st.fired == 0, st.fired
     end)
     same("N2 with no menu, a click presses the button once", function(root)
         local st, _, step = pause(root)
@@ -304,7 +329,7 @@ do
         local field = function(t) return { getText = function() return t end, getInternalText = function() return t end } end
         local w = setmetatable({ fName = field("n"), fAddr = field("10.0.0.1"), fPort = field("16261"), fSrvPwd = field(""), fUser = field("sam"), fPwd = field(""),
             serverProblems = function() return {} end, accountProblems = function() return {} end, closeForm = function(self) self.form = nil end, scroll = 0 }, { __index = env.ZeD_MMJoin })
-        return w, { s1, s2, a1, a2 }, asked
+        return w, { s1, s2, a1, a2 }, asked, env, m, srv
     end
     both("c31-B7 the second server on an address stays picked after Save", function(root)
         local w, o = join(root)
@@ -316,6 +341,34 @@ do
         w.form = { server = o[2], account = o[4], remember = true }; w:saveAccountForm()
         return w.sel == "a:10.0.0.1:16261#2:sam", w.sel
     end)
+    both("c31-B7 a server just added on an address already there is the one picked", function(root)
+        local w, _, _, env, m, srv = join(root)
+        local at = m.accountList.items
+        env.Server = { new = function() return srv(0) end }
+        -- (the game's list is built again from its database, where the new one has a number: 3)
+        env.addServerToAccountList = function() at[#at + 1] = { item = { type = "server", server = srv(3) } } end
+        w.form = {}; w:saveServerForm()
+        return w.sel == "s:10.0.0.1:16261#3", w.sel
+    end)
+    -- the public list sorted again by itself (c31-B1) with the controller on a row
+    local function hand(root, focus, sel, order)
+        local f = cut(root, F, "function ZeD_MMJoin:keepHand(")
+        if f == "" then return nil end
+        local env = { ZeD_MMJoin = {}, ZeD = { T = T } }
+        run(env, F, f)
+        local rows = {}
+        for k in order:gmatch("%a") do rows[#rows + 1] = { key = k, h = 10 } end
+        local w = { focusId = focus, sel = sel, scroll = 0, _list = { h = 20 } }
+        env.ZeD_MMJoin.keepHand(w, rows)
+        return w.focusId, w.scroll
+    end
+    both("c31-B1 the controller stays on the picked server as the list sorts again", function(root)
+        local f, y = hand(root, "row:1", "a", "bcda")
+        return f == "row:4" and y == 20 and read(root, F):find("then self:keepHand(rows) end", 1, true) ~= nil, tostring(f) .. " " .. tostring(y)
+    end)
+    check("c31-B1 and off the rows it is left alone", hand(ROOT, "sort:ping", "a", "ba") == "sort:ping")
+    check("c31-B1 and with the row where it was", select(2, hand(ROOT, "row:2", "b", "abcd")) == 0 and hand(ROOT, "row:2", "b", "abcd") == "row:2")
+    check("c31-B1 and with nothing picked in the list", hand(ROOT, "row:2", "z", "ab") == "row:2")
     same("c31-B7 the first keeps the plain key", function(root)
         local w, o = join(root)
         w.form = { server = o[1] }; w:saveServerForm()
@@ -435,6 +488,17 @@ do
         return table.concat(did, " ")
     end
     both("c35-B1 on a server with no screen before, the game's Back leaves it", function(root) return back(root, true, nil) == "game BACK", back(root, true, nil) end)
+    -- Spawn's twin: left for New game once, then a server with several regions
+    local function spawnBack(root, client, prev)
+        local did, v = {}, { previousScreen = prev }
+        local env = { ZeD_MMSpawn = {}, vanilla = function() return v end, isClient = function() return client end, MapSpawnSelect = { clickBack = function() did[#did + 1] = "game BACK" end },
+            MM = { clickSound = nop, toVanilla = nop, showView = function(n) did[#did + 1] = "zed " .. n end } }
+        run(env, "spawn", cut(root, "ZeD_MainMenuSpawn.lua", "function ZeD_MMSpawn:back("))
+        env.ZeD_MMSpawn.back({ syncToVanilla = nop })
+        return table.concat(did, " ")
+    end
+    both("c35-B1 Spawn's Back too", function(root) return spawnBack(root, true, nil) == "game BACK", spawnBack(root, true, nil) end)
+    same("c35-B1 Spawn off a server, New game", function(root) return spawnBack(root, false, nil) == "zed newgame" and spawnBack(root, false, "NewGameScreen") == "game BACK" end)
     same("c35-B1 with a screen before it, that one", function(root) return back(root, true, {}) == "game BACK" end)
     same("c35-B1 off a server, New game", function(root) return back(root, false, nil) == "zed newgame" end)
 
@@ -628,6 +692,16 @@ do
         N.io = { reader = D.reader, writer = D.writer, there = function(n) return D.files[n] ~= nil end }
         return N, D
     end
+    -- (GameCompat's own answer, over a mod storage with the game's exists; with none, as 42.22, it cannot say)
+    local function there(root, storage)
+        local env = { require = nop, getModStorage = storage and function() return storage end or nil }
+        whole(env, root, "42/media/lua/shared/ZeD/GameCompat.lua")
+        return env.ZeD.Compat.fileThere
+    end
+    check("c27-B4 a file that is there is told from one that is not", (function()
+        local f = there(ROOT, { exists = function(_, n) return n == "a.txt" end })
+        return f("a.txt") == true and f("b.txt") == false and there(ROOT)("a.txt") == nil
+    end)())
     both("c27-B4 a note list held by another program is not written over", function(root)
         local N, D = notes(root)
         N.create("one", "a"); N.create("two", "b"); N.reset()
@@ -751,13 +825,13 @@ end
 -- c33-B4, c33-B6, c33-B7: ZeD setup's rows
 -- ---------------------------------------------------------------------------
 do
-    local function setup(root, lite, on, after)
+    local function setup(root, lite, on, after, more)
         local function combo(id, sel) return { type = "combobox", id = id, name = id, selected = sel, values = {}, element = {}, getValue = function(o) return o.selected end } end
         local sw, dep, look = combo("sw", on and 2 or 1), combo("dep", 1), combo("baseTheme", 1)
         local owners = { ZeD_UI = { data = { look }, dict = { baseTheme = look } }, Addon = { data = { sw, dep }, dict = { sw = sw, dep = dep } } }
         local env = { require = nop, print = nop, getTextOrNull = nop, getFileReader = nop, PZAPI = { ModOptions = { getOptions = function(_, o) return owners[o] end } },
             ZeD = { tr = tr, btnCase = function(s) return s end, Settings = { lite = function() return lite end }, QuickChords = { CHORDS = { "LB+A" } }, Options = { rev = 1, logOnce = nop, groups = {
-                { owner = "Addon", title = "Add-on", after = after, rows = { { "sw", "onoff" }, { "dep", "onoff", showIf = "sw", nameKey = "DepName" } } } } } } }
+                { owner = "Addon", title = "Add-on", after = after, rows = { { "sw", "onoff" }, { "dep", "onoff", showIf = "sw", nameKey = "DepName" }, more } } } } } }
         whole(env, root, "ZeD_MainMenuOptionGroups.lua")
         local mods = {}
         for _, o in ipairs({ look, sw, dep }) do mods[#mods + 1] = { kind = "combo", control = o.element, label = o.name } end
@@ -769,6 +843,9 @@ do
     both("c33-B4 a row its switch hides is still marked as ZeD setup's", function(root)
         local has, mods = setup(root, false, false)
         return has.dep == nil and has.sw ~= nil and mods[3].zedOwn == true and mods[3].labelKey == "DepName"
+    end)
+    same("c33-B4 an option named twice shows by the one that is not hidden", function(root)
+        return setup(root, false, false, nil, { "dep", "onoff" }).dep ~= nil and setup(root, false, true, nil, { "dep", "onoff" }).dep ~= nil
     end)
     same("c33-B4 with the switch on it shows", function(root)
         local has, mods = setup(root, false, true)
