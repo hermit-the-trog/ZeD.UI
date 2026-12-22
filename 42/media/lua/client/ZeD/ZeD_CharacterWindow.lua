@@ -6272,9 +6272,10 @@ function ZeD_CharacterWindow.toggle(playerNum)
                 -- inside the scroll view only
                 local rc = win._equipRowClip
                 local inView = not (rc and rc.y0) or (y >= rc.y0 and y < rc.y1)
-                -- List mode: column divider drag start (the list's own: its dividers keep their zones while the doll shows)
+                -- List mode: column divider drag start (only while the list shows, its group headings with it: its
+                -- dividers keep their zones under the doll, the folded list and a Find with no match)
                 if inView and not win._equipSelected and win._equipDivZones
-                   and not win._equipDollShown and win._equipListExpanded ~= false then
+                   and win._equipGroupZones and win._equipGroupZones[1] then
                     for _, dz in ipairs(win._equipDivZones) do
                         if x >= dz.x and x < dz.x + dz.w and y >= dz.y and y < dz.y + dz.h then
                             local cw = win._equipColWidths

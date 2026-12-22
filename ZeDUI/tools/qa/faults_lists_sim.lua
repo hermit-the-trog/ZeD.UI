@@ -665,7 +665,10 @@ do
         if not o.noClip then win._equipRowClip = { y0 = 30, y1 = 200 } end
         -- one of each part at y: under the heading (5) or in the view (100)
         local y = o.y
-        if o.part == "div" then win._equipDivZones = { { col = "slot", x = 100, y = y, w = 6, h = 20 } }
+        if o.part == "div" then
+            win._equipDivZones = { { col = "slot", x = 100, y = y, w = 6, h = 20 } }
+            -- (EquipmentTab.render: the list's headings, none while the doll or an empty Find result shows)
+            win._equipGroupZones = (o.doll or o.none) and {} or { { id = "h", x = 0, y = 160, w = 200, h = 20 } }
         elseif o.part == "group" then win._equipGroupZones = { { id = "g", x = 0, y = y, w = 200, h = 20 } }
         elseif o.part == "belt" then win._equipBeltZones = { { i = 1, action = "attach", x = 0, y = y, w = 200, h = 20, item = {}, btn = { x = 90, y = y, w = 40, h = 20 } } }
         elseif o.part == "slot" then win._equipSlotZones = { { type = "hat", item = {}, x = 0, y = y, w = 200, h = 20 } }
@@ -692,6 +695,7 @@ do
     same("EQUIP: in the view the row's menu", function(t) return tab(t, { part = "slot", y = 100, right = true }) end, "menu")
     same("EQUIP: and the belt's", function(t) return tab(t, { part = "belt", y = 100, right = true }) end, "belt menu")
     fault("EQUIP: with the doll shown the list's old dividers take no press", function(t) return tab(t, { part = "div", y = 100, doll = true }) end, "div", "nothing")
+    fault("EQUIP: nor while the Find text matches nothing", function(t) return tab(t, { part = "div", y = 100, none = true }) end, "div", "nothing")
 end
 
 -- ---------------------------------------------------------------------------
