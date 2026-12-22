@@ -78,7 +78,7 @@ end
 local function discoverStart(player)
     -- seen, placed: [animal] = true: in the list (no animal counts twice); given a zone. inZone: [zone] = { [animal] = true }
     -- live: [zone] = true for every zone the game still lists (nil: no list to check against) (QA B7-5)
-    local job = { animals = {}, zoneMap = {}, zoneList = {}, seen = {}, placed = {}, inZone = {}, live = nil, zones = {} }
+    local job = { animals = {}, zoneMap = {}, zoneList = {}, seen = {}, placed = {}, inZone = {}, live = nil, zones = {}, firstOf = {} }
 
     local cell = getCell()
     if not cell then return job end
@@ -108,7 +108,11 @@ local function discoverStart(player)
         job.live = {}
         for i = 0, allZonesJava:size() - 1 do
             local zone = allZonesJava:get(i)
-            if zone then job.live[zone] = true; job.zones[#job.zones + 1] = zone end
+            if zone then
+                job.live[zone] = true; job.zones[#job.zones + 1] = zone
+                local okN, name = pcall(function() return zone:getName() end)
+                if okN and name and not job.firstOf[name] then job.firstOf[name] = zone end   -- (summaryStep's keys)
+            end
         end
     end
     return job
@@ -329,14 +333,16 @@ end
 -- ============================================================================
 
 -- Zone summaries: by name (stable across cache refreshes), and by the zone itself for the overview's rows. The
--- game names every ranch on the map "Ranch": a name two zones share is the first one's, and the next one's key is its
--- name and its number (summary.key, never shown), so its row opens its own page. (QA's hunt c01-B2, Dec 22 2026)
+-- game names every ranch on the map "Ranch": a name two zones share is the first one's in the game's own list (near or
+-- not, so walking off changes no key), and the next one's key is its name and its number (summary.key, never shown),
+-- so its row opens its own page. (QA's hunt c01-B2, Dec 22 2026)
 local function summaryStep(job, zone)
     local list = job.zoneMap[zone] or {}
     local summary = computeZoneSummary(zone, list)
     local key = summary.name or "?"
     job.summaryOf[zone] = summary
-    if job.zoneSummaries[key] then
+    local first = job.firstOf[key]
+    if job.zoneSummaries[key] or (first and first ~= zone) then
         local ok, id = pcall(function() return zone:getId() end)
         key = key .. " #" .. tostring(ok and id or "")
         while job.zoneSummaries[key] do key = key .. "+" end
