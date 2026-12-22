@@ -493,9 +493,11 @@ local function addonRows(a, mods)
     for _, e in ipairs(a.rows) do
         local id = e[1]
         local opt = zo.dict and zo.dict[id]
-        if e.showIf and liveOf(zo, e.showIf) ~= 2 then
-            -- (showIf: hidden while that switch of the add-on's is off; the page rebuilds when it flips, G.stateKey)
-        elseif not opt then
+        -- (showIf: hidden while that switch of the add-on's is off; the page rebuilds when it flips, G.stateKey. Its Mods
+        -- page row is marked all the same: unmarked, it stood on a page of its own there until the switch had been on
+        -- once. Dec 22 2026)
+        local shown = not (e.showIf and liveOf(zo, e.showIf) ~= 2)
+        if not opt then
             AO.logOnce("option:" .. a.owner .. ":" .. id, a.owner .. " has no option " .. id .. ": its row on ZeD setup is skipped")
         elseif opt.element and not seen[id] then
             -- (no element yet: vanilla has not built the Mods page; ZeD's own rows wait the same way)
@@ -509,15 +511,17 @@ local function addonRows(a, mods)
                     r.zedTip = (not e.tipKey) and tipText(opt.tooltip) or nil
                     r.zedOwn = true      -- (Find shows it on ZeD setup, not twice: G.findRows)
                     r.zedOwner = a.owner -- (whose options its needs = name: ZeD_MainMenuOptions' needsOff)
-                    local c = copyRow(r, nil)
-                    -- Reset to defaults: only a combo's item can be put back (ZeD_MMOptions:zedDefaults)
-                    if opt.type == "combobox" then
-                        local MO = ZeD.ModOptionsOwners
-                        c.zedDefault = e.default or (MO and MO.default and MO.default(a.owner, id)) or nil
-                        styleRow(c, e)
+                    if shown then
+                        local c = copyRow(r, nil)
+                        -- Reset to defaults: only a combo's item can be put back (ZeD_MMOptions:zedDefaults)
+                        if opt.type == "combobox" then
+                            local MO = ZeD.ModOptionsOwners
+                            c.zedDefault = e.default or (MO and MO.default and MO.default(a.owner, id)) or nil
+                            styleRow(c, e)
+                        end
+                        c.zedBack = nil   -- (screens a mod can take are ZeD's own; an add-on row names none)
+                        list[#list + 1] = c
                     end
-                    c.zedBack = nil   -- (screens a mod can take are ZeD's own; an add-on row names none)
-                    list[#list + 1] = c
                     seen[id] = true
                 end
             end
@@ -619,12 +623,13 @@ local function buildSetup(realMods, byName)
             local d = e.merge and G.MERGED[e.merge]
             for _, id in ipairs((d and d.ids) or {}) do hide(id) end
         end
+        if #addons > 0 then emitAddons(grp[1]) end   -- (an add-on's group placed after this one stays: Dec 22 2026)
       else
         if grp[1] == "UI_ZeD_Options_ZedTrouble" and #addons > 0 then emitAddons(nil); defaultDone = true end
         local list = {}
         if grp.chords then
             -- the quick action chords: a row each (ZeD_MainMenuOptions draws a "chord" row)
-            for _, c in ipairs(ZeD.QuickChords and ZeD.QuickChords.CHORDS or {}) do list[#list + 1] = { kind = "chord", chord = c, label = "" } end
+            for _, c in ipairs(ZeD.QuickChords and ZeD.QuickChords.CHORDS or {}) do list[#list + 1] = { kind = "chord", chord = c, label = "", zedOwn = true } end   -- (zedOwn: Find has them, Dec 22 2026)
         end
         for _, e in ipairs(G.groupRows(grp)) do
             -- (an add-on's row of another owner, ZeD.Options.addRows: its row built from its own options)
