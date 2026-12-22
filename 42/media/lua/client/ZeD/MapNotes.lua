@@ -226,19 +226,23 @@ function M.unlighten()
 end
 
 -- map mp's marks: a list of { s = symbol, r, g, b, k = its ink } (r, g, b: the color k was found for)
+-- (a map that was off the screen lists them again: the engine hands a removed mark's object on to another mark, and
+-- one mark lit twice would keep the light ink for good)
+local AWAY_MS = 250
 local function marksOf(mp, api)
     local n = api:getSymbolCount()
+    local t = getTimestampMs()
     local c = mp._zedMarks
-    if c and c.api == api and c.n == n and c.listN == M._listN then
+    if c and c.api == api and c.n == n and c.listN == M._listN and t - c.t < AWAY_MS then
         local all = c.all
         local at = c.at
         for _ = 1, math.min(CHECK_N, n) do
             at = at % n + 1
             if api:getSymbolByIndex(at - 1) ~= all[at] then c = nil; break end
         end
-        if c then c.at = at; return c.marks end
+        if c then c.at, c.t = at, t; return c.marks end
     end
-    c = { api = api, n = n, listN = M._listN, all = {}, marks = {}, at = 0 }
+    c = { api = api, n = n, listN = M._listN, t = t, all = {}, marks = {}, at = 0 }
     for i = 1, n do
         local s = api:getSymbolByIndex(i - 1)
         c.all[i] = s
