@@ -376,9 +376,12 @@ function OC.tick(e, player)
     end
     local now = getTimestampMs()
     t._refreshT = (t._refreshT or OC.REFRESH) + sixtieths(t, "_refreshAt", now) / (ZeD.Refresh and ZeD.Refresh.factor() or 1)
-    if t._refreshT >= OC.REFRESH or not t.d then
+    -- (a refresh that failed before it had any data waits for its next beat, not the next frame: a card whose object
+    -- cannot be read was read again on every frame, QA's hunt c16-S4, Dec 22 2026)
+    if t._refreshT >= OC.REFRESH or (not t.d and not t._refreshBad) then
         t._refreshT = beat(t._refreshT, OC.REFRESH)
         local ok, err = pcall(def.refresh, t, player)
+        t._refreshBad = (not ok) or nil
         if not ok then ZeD.logOnce("ObjectCards refresh " .. tostring(def.id), err) end
     end
     local firstScan = e._browseT == nil
@@ -1629,8 +1632,10 @@ function ZeD_ObjectCard:prerender()
     if self._wantGrab and t.verbs then
         -- the controller lands where the kind asks, else on the primary verb,
         -- else on the first live one
-        local pick = def.openFocus and def.openFocus(t) or nil
-        self._pendingFocus = pick or self._mainFid or "oc:back"
+        -- (a kind's own pick that fails is no pick: the draw goes on. QA's hunt c16-S2, Dec 22 2026)
+        local okF, pick = true, nil
+        if def.openFocus then okF, pick = pcall(def.openFocus, t) end
+        self._pendingFocus = okF and pick or self._mainFid or "oc:back"
         self._wantGrab = nil
     end
 
@@ -1708,7 +1713,11 @@ function ZeD_ObjectCard:prerender()
         bodyH = 0
     end
     bodyH = bodyH or 0
-    if CW then bodyH = bodyH + CW.draw(self, pad, viewY + T.px(8) - off + bodyH, bw - pad * 2, T, UI) end
+    -- (guarded as the body is: an error here left the card's clip set, over all that draws after it. c16-S2)
+    if CW then
+        local okW, hW = pcall(CW.draw, self, pad, viewY + T.px(8) - off + bodyH, bw - pad * 2, T, UI)
+        if okW then bodyH = bodyH + (hW or 0) else ZeD.logOnce("ObjectCards CardWindows", hW) end
+    end
     self._bodyH = bodyH + T.px(18)
     self:clearStencilRect()
     if needs then scroll:draw(self) end
@@ -1856,13 +1865,24 @@ function ZeD_ObjectCard:_pointer()
             end
         end
     end
-    if self._wasDown and not down and self._pressFid then
-        local z = inside and self:zoneAt(mx, my)
-        -- (the card's own: what it queues holds the leash, OC.ownRun)
-        if z and z.fid == self._pressFid and z.run then OC.ownRun(self.entry, self:player(), z.run, self, self:player()) end
-        self._pressFid = nil
-    end
+    local pressed = self._wasDown and not down and self._pressFid or nil
+    -- (the press is over before its button runs: a button that failed was pressed again on every frame after, with an
+    -- error in the log each time. QA's hunt c15-S1, Dec 22 2026)
+    if not down then self._pressFid = nil end
     self._wasDown = down
+    if pressed then
+        local z = inside and self:zoneAt(mx, my)
+        if z and z.fid == pressed then self:runZone(z) end
+    end
+end
+
+-- A zone's button, by the mouse or the controller (the card's own: what it queues holds the leash, OC.ownRun).
+-- One that fails says so in the log once and leaves the card working.
+function ZeD_ObjectCard:runZone(z)
+    if not z.run then return end
+    local p = self:player()
+    local ok, err = pcall(OC.ownRun, self.entry, p, z.run, self, p)
+    if not ok then ZeD.logOnce("ObjectCards button " .. tostring(z.fid), err) end
 end
 
 -- Consume clicks so they never reach the tab or the world underneath.
@@ -1968,7 +1988,7 @@ function ZeD_ObjectCard:buildFocusables(win)
                 x = z.x, y = z.body and (z.y + off) or z.y, w = z.w, h = z.h, id = z.fid, zone = z,
                 isPrimary = z.primary,   -- (where a move into the card lands)
                 onFocus = function(w, el) end,
-                onActivate = function(w, el) if zz.run then OC.ownRun(card.entry, card:player(), zz.run, card, card:player()) end end,
+                onActivate = function(w, el) card:runZone(zz) end,
                 onCancel = function(w, el)
                     -- (QA MD4, Nov 26 2026) a kind's own B first (the medic card shuts the game's treatment menu
                     -- it put up, and the card stays): def.onCancel(t, card) true spends the B
