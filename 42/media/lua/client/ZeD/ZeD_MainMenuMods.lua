@@ -2827,6 +2827,7 @@ end
 -- CONTROLLER + KEYS ---------------------------------------------------------------
 
 function ZeD_MMMods:joyDir(dir)
+    if self._palette then ZeD_MMOptions.paletteDir(self, dir); return end   -- (c33-B2, Dec 22 2026)
     -- (a profile question keeps the focus in the band too: up or down onto a profile row would pick it) (QA B6-3)
     -- (MM31, MO40, Nov 27 2026: Homepage's and the order page's questions too)
     if FIELD_MODES[self.confirm] or self.confirm == "delete" or self.confirm == "update" or self.confirm == "preplace"
@@ -2882,6 +2883,7 @@ function ZeD_MMMods:joyDir(dir)
 end
 
 function ZeD_MMMods:joyA()
+    if self._palette then ZeD_MMOptions.joyA(self); return end   -- (the swatch under the cursor, c33-B2)
     if (self.page == "order" or self.page == "maps") and self:orderJoyA() then return end   -- (ZeD_MainMenuModsOrder)
     ZeD_MMWindow.joyA(self)
 end
@@ -2895,19 +2897,20 @@ function ZeD_MMMods:joyB()
     else self:back() end
 end
 function ZeD_MMMods:joyX()
-    if self.confirm then return end
+    if self.confirm or self._palette then return end
     if self.page == "profiles" then self:openMore() return end
     if self.page ~= "list" then if not self.pick then self:move(1) end return end
     self:toggleFav(self:selected())
 end
 function ZeD_MMMods:joyY()
-    if self.confirm then return end
+    if self.confirm or self._palette then return end
     if self.page == "profiles" then self:setConfirm("save") return end
     if self.page ~= "list" then if not self.pick then self:move(-1) end return end
     self:enterProfiles()
 end
 -- LB / RB walk the filter tabs
 function ZeD_MMMods:joyBumper(dir)
+    if self._palette then return end
     if (self.page == "order" or self.page == "maps") and not self.confirm then self:orderPage(dir); return end
     if self.page ~= "list" or self.confirm then return end
     local order = self._tabOrder or { "all", "enabled", "favs", "maps", "problems", "conflicts" }
@@ -2923,7 +2926,7 @@ end
 function ZeD_MMMods:getFooterPrompts()
     if not MM.gamepad() then return nil end
     local sel, back = ZeD.tr("UI_ZeD_MainMenu_PromptSelect"), ZeD.btnCase(getText("UI_btn_back"))
-    if self.confirm then return { { glyph = "A", label = sel }, { glyph = "B", label = getText("UI_Cancel") } } end
+    if self.confirm or self._palette then return { { glyph = "A", label = sel }, { glyph = "B", label = getText("UI_Cancel") } } end
     local f = self.focusId or ""
     if self.page == "profiles" then
         if f:sub(1, 5) == "prow:" then

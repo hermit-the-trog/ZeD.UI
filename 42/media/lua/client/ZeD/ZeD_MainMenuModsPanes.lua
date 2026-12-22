@@ -150,13 +150,10 @@ end
 -- ----------------------------------------------------------------------------
 -- OPTIONS
 -- ----------------------------------------------------------------------------
--- borrowed from the Options window: its drop lists and its left / right nudge
+-- borrowed from the Options window: its drop lists, its left / right nudge, and its palette's opening
+-- (with the controller's cursor on the color in use, Dec 22 2026, c33-B2: a pad could open it and not pick)
 ZeD_MMMods.openCombo = ZeD_MMOptions.openCombo
-
-function ZeD_MMMods:openPalette(r, anchor)
-    self._palette = { row = r, anchor = anchor }
-    MM.clickSound()
-end
+ZeD_MMMods.openPalette = ZeD_MMOptions.openPalette
 
 -- vanilla's 84-colour palette (ISColorPicker: three base-6 digits per colour), as the Options window's
 local PALETTE = { 555, 303, 304, 403, 503, 314, 315, 505, 414, 523, 524, 525, 535, 545,
@@ -204,6 +201,8 @@ function ZeD_MMMods:drawPalette()
         self:drawRect(cx + T.px(1), cy + T.px(1), cell - 2 * T.px(1), cell - 2 * T.px(1), 1, col.r, col.g, col.b)
         local isCur = math.abs((cur.r or -1) - col.r) < 0.02 and math.abs((cur.g or -1) - col.g) < 0.02 and math.abs((cur.b or -1) - col.b) < 0.02
         if isCur or MM.ctx.hot == "mods:pal:" .. i then ZeD.Atoms.frame(self, cx, cy, cell, cell, T.text) end
+        -- (the controller's cursor, as in the Options window)
+        if MM.gamepad() and i == (p.at or 1) then ZeD.Atoms.frame(self, cx, cy, cell, cell, T.textHead, 1, T.px(2)) end
         self._hits[#self._hits + 1] = { id = "mods:pal:" .. i, x = ax + cx, y = ay + cy, w = cell, h = cell, fn = function() self:pickColor(col) end }
     end
     self._paletteRect = { x = ax + px, y = ay + py, w = pw, h = ph }
