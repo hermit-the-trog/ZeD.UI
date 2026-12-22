@@ -298,7 +298,7 @@ function ZeD_MMMods:drawOptionsTab(d, ix, iw, cy, vy, vh)
     if d.modId == "ZeD_UI" then
         cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_OptZeDOwn"), ix, iw, cy, T.accent)
         -- (MM3, Nov 27 2026: off while changes wait, as every other mod's)
-        return self:paneVerbs({ { "opt:open", ZeD.tr("UI_ZeD_Mods_VerbOpenOptions"), function() self:openInOptions() end, "default", self:changed() or self:reordered() } }, ix, cy, iw, vy, vh, 790) + T.px(8)
+        return self:paneVerbs({ { "opt:open", ZeD.tr("UI_ZeD_Mods_VerbOpenOptions"), function() self:openInOptions() end, "default", self:unsaved() } }, ix, cy, iw, vy, vh, 790) + T.px(8)
     end
     if not (d.isActive and MS.isLoaded(d.modId)) then
         local key = d.isActive and "UI_ZeD_Mods_OptAfterReload" or "UI_ZeD_Mods_OptTurnOn"
@@ -348,7 +348,7 @@ function ZeD_MMMods:drawOptionsTab(d, ix, iw, cy, vy, vh)
     local plan = RS.plan(d.modId)
     local verbs = {
         { "opt:reset", ZeD.tr("UI_ZeD_Mods_VerbResetSettings"), function() self:askReset(d) end, "default", not (plan and plan.any) },
-        { "opt:open", ZeD.tr("UI_ZeD_Mods_VerbOpenOptions"), function() self:openInOptions() end, "default", self:changed() or self:reordered() },
+        { "opt:open", ZeD.tr("UI_ZeD_Mods_VerbOpenOptions"), function() self:openInOptions() end, "default", self:unsaved() },
     }
     return self:paneVerbs(verbs, ix, cy, iw, vy, vh, 990) + T.px(8)
 end

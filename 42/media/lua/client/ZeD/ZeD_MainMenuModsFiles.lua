@@ -177,6 +177,9 @@ function ZeD_MMMods:resolveJump()
     local m = model()
     if not (j and m) then return end
     j.tries = (j.tries or 0) + 1
+    -- (looked for again only when the list was read again, not in 1,500 names every frame; Dec 22 2026)
+    if m.incompatibles ~= nil and j.inc == m.incompatibles and j.tries <= 300 then return end
+    j.inc = m.incompatibles
     for id, d in pairs(m.mods or {}) do
         if tostring(d.name) == j.name or tostring(id) == j.name then
             self._pendingJump = nil

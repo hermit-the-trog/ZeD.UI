@@ -274,6 +274,7 @@ ZeD.ModSafety, ZeD.ModReset = { reset = noop }, nil
 ZeD_MMOptions = {}
 ZeD_MMMods = {}
 ZeD.ModScan = nil
+load("ZeD_ModOrder.lua")   -- (the scan sorts by its merge sort, Dec 22 2026)
 load("ZeD_ModScan.lua")
 local MS = ZeD.ModScan
 load("ZeD_ModReset.lua")

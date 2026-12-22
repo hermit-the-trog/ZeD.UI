@@ -223,6 +223,31 @@ function ZeD_MMMods:kindsOn()
     return self:sortMode() == "kind" and self.filter ~= "ws" and not (self.foldersOn and self:foldersOn())
 end
 
+-- a record's search text: its name, id and Workshop number, lower case
+local function hayOf(d)
+    local wid = ""
+    pcall(function() wid = tostring(d.modInfo:getWorkshopID() or "") end)
+    return string.lower(tostring(d.name) .. " " .. tostring(d.modId) .. " " .. wid)
+end
+--- The search texts made a few each frame while the list is up, so Find's first letter does not make all
+--- 1,500 of them in one frame (Dec 22 2026).
+local HAY_A_FRAME = 40
+function ZeD_MMMods:warmFind()
+    local m = model()
+    local src = m and m.sortedMods
+    if not src then return end
+    if not self._hay or self._haySrc ~= src then self._hay, self._haySrc, self._hayI = {}, src, nil end
+    if self._hayFirst ~= src[1] then self._hayFirst, self._hayI = src[1], nil end
+    local i = self._hayI or 1
+    if i > #src then return end
+    local last = math.min(#src, i + HAY_A_FRAME - 1)
+    for k = i, last do
+        local d = src[k]
+        if not self._hay[d] then self._hay[d] = hayOf(d) end
+    end
+    self._hayI = last + 1
+end
+
 function ZeD_MMMods:rows()
     local m = model()
     if not m then return {} end
@@ -249,7 +274,7 @@ function ZeD_MMMods:rows()
     local out, idx = {}, {}
     -- each record's search text is made once and kept with the record
     local hay = self._hay
-    if not hay or self._haySrc ~= src or (c and c.n ~= #(src or {})) then hay = {}; self._hay, self._haySrc = hay, src end
+    if not hay or self._haySrc ~= src or (c and c.n ~= #(src or {})) then hay = {}; self._hay, self._haySrc, self._hayI = hay, src, nil end
     for _, d in ipairs(m.sortedMods or {}) do
         local keep = true
         if self.filter == "enabled" and not d.isActive then keep = false end
@@ -262,12 +287,7 @@ function ZeD_MMMods:rows()
         if self.filter == "conflicts" and MS.count(d.modId) == 0 then keep = false end
         if keep and q ~= "" then
             local h = hay[d]
-            if not h then
-                local wid = ""
-                pcall(function() wid = tostring(d.modInfo:getWorkshopID() or "") end)
-                h = string.lower(tostring(d.name) .. " " .. tostring(d.modId) .. " " .. wid)
-                hay[d] = h
-            end
+            if not h then h = hayOf(d); hay[d] = h end
             keep = h:find(q, 1, true) ~= nil
         end
         if keep then out[#out + 1] = d end
@@ -357,7 +377,7 @@ end
 --- Drop the caches; call it after anything on the screen changes a mod, a favourite or the order.
 --- (What is kept by the game's walk stays: a note in the band alone worked the whole list out again.)
 function ZeD_MMMods:dirty()
-    self._diffs, self._pendC, self._inUseC, self._ordC, self._offC = nil, nil, nil, nil, nil
+    self._diffs, self._pendC, self._inUseC, self._ordC, self._offC, self._unsC = nil, nil, nil, nil, nil, nil
     local m = model()
     if m and m.incompatibles ~= nil then return end
     self._cnt, self._rowsC, self._probC, self._mapC = nil, nil, nil, nil
@@ -931,6 +951,16 @@ function ZeD_MMMods:reordered()
     return r
 end
 
+--- A mod or the load order changed, for a button asked every frame: kept until a change.
+function ZeD_MMMods:unsaved()
+    local m = model()
+    local c = self._unsC
+    if c and keptFor(c, m, 0) then return c.v end
+    local v = self:changed() or self:reordered()
+    self._unsC = made({ v = v }, m)
+    return v
+end
+
 --- Every load order the screen writes goes through here. Vanilla's
 --- correctAndSaveModOrder reads each id's record (self.mods[id].modInfo), and the list can still
 --- name a mod that is no longer installed: that id has no record, so the call threw (Undo changes
@@ -942,7 +972,7 @@ function ZeD_MMMods:saveOrder(ids)
     -- (m.mods is keyed by mod id: no record = not installed)
     for _, id in ipairs(ids or {}) do if m.mods[id] then out[#out + 1] = id end end
     m:correctAndSaveModOrder(out)
-    self._ordC = nil
+    self._ordC, self._unsC = nil, nil
 end
 
 -- the band's Undo changes while changes wait: every mod back to how it loaded, the load order
@@ -1462,7 +1492,7 @@ end
 
 function ZeD_MMMods:prerender()
     local T = ZeD.T
-    if self.page == "list" then MS.step(); MS.wsPoll(true) end
+    if self.page == "list" then MS.step(); MS.wsPoll(true); self:warmFind() end
     if self._pendingJump and self.resolveJump then self:resolveJump() end
     self:paletteWatch()
     self._specs, self._hits = {}, {}
