@@ -587,7 +587,14 @@ function ZeD_MMJoin:prerender()
     if m and m.created then pcall(function() m:updateListSort() end) end
     self.title = ZeD.tr((self.page == "server") and (self.form and self.form.server and "UI_ZeD_Join_TitleEditServer" or "UI_ZeD_Join_TitleAddServer")
         or ((self.page == "account") and (self.form and self.form.account and "UI_ZeD_Join_TitleEditAccount" or "UI_ZeD_Join_TitleAddAccount") or "UI_ZeD_Join_Title"))
-    local nSaved = m and #getServerList() or 0
+    -- (QA's hunt c31-S1, Dec 22 2026: getServerList reads the game's database and makes every server, account and
+    -- account picture anew on each call, and was asked twice a frame. The game's own list, filled from it at each
+    -- refreshList, holds one "server" row for each: those are counted.)
+    local nSaved = 0
+    for _, it in ipairs(m and m.accountList and m.accountList.items or {}) do
+        if it.item and it.item.type == "server" then nSaved = nSaved + 1 end
+    end
+    self._nSaved = nSaved
     self.titleStats = { { text = ZeD.tr(nSaved == 1 and "UI_ZeD_Join_SavedOne" or "UI_ZeD_Join_SavedMany", nSaved), noMark = true } }
     ZeD_Window.prerender(self)
     local tb = T.titleBarH
@@ -615,8 +622,7 @@ end
 
 -- the footer line when nothing is under the pointer: how many servers are saved
 function ZeD_MMJoin:getStatusLine()
-    local m = mp()
-    local n = m and #getServerList() or 0
+    local n = self._nSaved or 0   -- (counted in prerender: c31-S1)
     return ZeD.tr(n == 1 and "UI_ZeD_Join_SavedOne" or "UI_ZeD_Join_SavedMany", n)
 end
 
@@ -897,10 +903,19 @@ function ZeD_MMJoin:drawDetails(x, y, w, h)
     local z = 20 * (T.scale or 1) / (hf.face or 64)
     local bigH = math.floor(ZeD.Text.height(hf, z))
     local tc = T.textHead
+    -- (QA's hunt c31-S2, Dec 22 2026: the name's cut and the lines under the facts are kept while the server's words,
+    -- the width and the measures (ZeD.Text.wordsEpoch: theme, scale, language) stay the same)
+    local ep = ZeD.Text.wordsEpoch and ZeD.Text.wordsEpoch() or nil
     local name = s(sv:getName())
-    if ZeD.Text.width(hf, name, z) > iw then
-        while #name > 1 and ZeD.Text.width(hf, name .. "...", z) > iw do name = name:sub(1, #name - 1) end
-        name = name .. "..."
+    local nk = self._nameKept
+    if ep and nk and nk.full == name and nk.w == iw and nk.z == z and nk.ep == ep then name = nk.cut
+    else
+        local full = name
+        if ZeD.Text.width(hf, name, z) > iw then
+            while #name > 1 and ZeD.Text.width(hf, name .. "...", z) > iw do name = name:sub(1, #name - 1) end
+            name = name .. "..."
+        end
+        self._nameKept = { full = full, w = iw, z = z, ep = ep, cut = name }
     end
     ZeD.Text.draw(self, hf, name, ix, cy, z, tc.r, tc.g, tc.b, tc.a or 1, "l")
     cy = cy + bigH + T.px(8)
@@ -929,18 +944,23 @@ function ZeD_MMJoin:drawDetails(x, y, w, h)
     end
     cy = cy + T.px(8)
     -- the description and the mods (plain), as far as the box allows
-    local lines = {}
-    local desc = s(sv:getDescription()):gsub("<LINE>", "\n"):gsub("<BR>", "\n")
-    for para in (desc .. "\n"):gmatch("([^\n]*)\n") do
-        local p = UI.plain(para)
-        if p ~= "" then for _, l in ipairs(ZeD.Atoms.wrapText(p, f2, iw)) do lines[#lines + 1] = { l, f2, T.text } end end
-    end
-    local mods = s(sv:getMods())
-    if mods ~= "" then
-        lines[#lines + 1] = { "", f2, T.text }
-        lines[#lines + 1] = { ZeD.textCase(ZeD.trBare("UI_servers_mods")), f1, T.accent }
-        local list = mods:gsub(";", ","):gsub(",%s*", ", ")
-        for _, l in ipairs(ZeD.Atoms.wrapText(list, f3, iw)) do lines[#lines + 1] = { l, f3, T.textDim } end
+    local descRaw, mods = s(sv:getDescription()), s(sv:getMods())
+    local lk = self._linesKept
+    local lines = ep and lk and lk.desc == descRaw and lk.mods == mods and lk.w == iw and lk.ep == ep and lk.T == T and lk.lines or nil
+    if not lines then
+        lines = {}
+        local desc = descRaw:gsub("<LINE>", "\n"):gsub("<BR>", "\n")
+        for para in (desc .. "\n"):gmatch("([^\n]*)\n") do
+            local p = UI.plain(para)
+            if p ~= "" then for _, l in ipairs(ZeD.Atoms.wrapText(p, f2, iw)) do lines[#lines + 1] = { l, f2, T.text } end end
+        end
+        if mods ~= "" then
+            lines[#lines + 1] = { "", f2, T.text }
+            lines[#lines + 1] = { ZeD.textCase(ZeD.trBare("UI_servers_mods")), f1, T.accent }
+            local list = mods:gsub(";", ","):gsub(",%s*", ", ")
+            for _, l in ipairs(ZeD.Atoms.wrapText(list, f3, iw)) do lines[#lines + 1] = { l, f3, T.textDim } end
+        end
+        self._linesKept = { desc = descRaw, mods = mods, w = iw, ep = ep, T = T, lines = lines }
     end
     for _, l in ipairs(lines) do
         local lh = MM.fontH(l[2]) + T.px(3)
