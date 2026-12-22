@@ -941,7 +941,8 @@ function ZeD_ItemCard:_onZonePress(zoneIdx, zone, rect)
         local needle = inv:getFirstTagRecurse(ItemTag.SEWING_NEEDLE)
                     or inv:getItemFromType("Needle", true, true)
         if needle then
-            ISTimedActionQueue.add(ISRemovePatch:new(player, item, part, needle))
+            -- (the game's own, which brings the needle and the garment out of bags first; Dec 22 2026, c10-B9)
+            ISInventoryPaneContextMenu.removePatch(player, item, part, needle)
         end
     end
 end
@@ -2306,7 +2307,8 @@ function ZeD.ItemDetail.dispatchZoneAction(player, item, part, action)
         local needle = inv:getFirstTagRecurse(ItemTag.SEWING_NEEDLE)
                     or inv:getItemFromType("Needle", true, true)
         if needle then
-            ISTimedActionQueue.add(ISRemovePatch:new(player, item, part, needle))
+            -- (the game's own, which brings the needle and the garment out of bags first; Dec 22 2026, c10-B9)
+            ISInventoryPaneContextMenu.removePatch(player, item, part, needle)
         end
     end
 end
