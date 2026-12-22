@@ -197,14 +197,14 @@ local function hookRadial()
     -- the engine drew the wheel and never called these; ZeD's does
     function R:prerender()
         if not self._zed then return end
-        local ok, err = pcall(W.draw, self)
+        -- (the pointed slice on every drawn frame, Dec 22 2026: the engine calls update some ten times a second, and the
+        -- lit cell and its words stepped behind the pointer)
+        local ok, err = pcall(W.update, self)
+        if ok then ok, err = pcall(W.draw, self) end
         if not ok then ZeD.logOnce("Wheel: draw failed", err) end
     end
     function R:render() end
-    function R:update()
-        if not self._zed then return end
-        W.update(self)
-    end
+    function R:update() end
 end
 
 -- ---------------------------------------------------------------------------
