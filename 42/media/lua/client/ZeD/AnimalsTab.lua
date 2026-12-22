@@ -151,25 +151,24 @@ local BROW_PAD         = 6       -- row padding
 
 -- Approximate meat yield factors by species (fraction of body weight)
 -- These are estimates for planning — not exact game mechanics.
+-- (keyed by the game's own animal types, AnimalDefinitions.animals. QA's hunt c02-B2, Dec 22 2026)
 local YIELD_FACTORS = {
     cow     = { meat = 0.45, products = { "Leather", "Bone" } },
     bull    = { meat = 0.45, products = { "Leather", "Bone" } },
-    pig     = { meat = 0.50, products = { "Bone", "Fat" } },
     sow     = { meat = 0.50, products = { "Bone", "Fat" } },
     boar    = { meat = 0.50, products = { "Bone", "Fat" } },
-    sheep   = { meat = 0.40, products = { "Bone" } },
     ewe     = { meat = 0.40, products = { "Bone" } },
     ram     = { meat = 0.40, products = { "Bone" } },
-    chicken = { meat = 0.55, products = { "Feathers" } },
     hen     = { meat = 0.55, products = { "Feathers" } },
-    rooster = { meat = 0.55, products = { "Feathers" } },
-    turkey  = { meat = 0.50, products = { "Feathers", "Bone" } },
+    cockerel = { meat = 0.55, products = { "Feathers" } },
+    gobblers = { meat = 0.50, products = { "Feathers", "Bone" } },
     turkeyhen = { meat = 0.50, products = { "Feathers", "Bone" } },
-    rabbit  = { meat = 0.50, products = { "Bone" } },
-    deer    = { meat = 0.42, products = { "Leather", "Bone" } },
-    stag    = { meat = 0.42, products = { "Leather", "Bone" } },
+    rabdoe  = { meat = 0.50, products = { "Bone" } },
+    rabbuck = { meat = 0.50, products = { "Bone" } },
+    buck    = { meat = 0.42, products = { "Leather", "Bone" } },
     doe     = { meat = 0.42, products = { "Leather", "Bone" } },
-    raccoon = { meat = 0.35, products = { "Bone" } },
+    raccoonsow  = { meat = 0.35, products = { "Bone" } },
+    raccoonboar = { meat = 0.35, products = { "Bone" } },
 }
 local DEFAULT_YIELD = { meat = 0.40, products = { "Bone" } }
 -- the product ids above -> text keys (translated where drawn)
@@ -191,7 +190,7 @@ local function getState(win)
         win._animalsState = {
             submode   = "ranch",    -- "ranch" | "butcher"
             view      = "overview", -- "overview" | "zone" | "animal"
-            zoneName  = nil,        -- selected zone NAME (stable ID, survives cache refresh)
+            zoneName  = nil,        -- selected zone's key (AlertPoller summary.key: its name; survives cache refresh)
             animalRef = nil,        -- selected animal (view="animal")
             prevView  = nil,        -- for back-button navigation
         }
@@ -199,20 +198,48 @@ local function getState(win)
     return win._animalsState
 end
 
---- Look up a fresh zone Java object by name from DesignationZoneAnimal.
+--- Look up a fresh zone Java object by its key from DesignationZoneAnimal.
 -- Returns the zone object or nil. Always returns a current proxy, not a stale one.
-local function getZoneByName(name)
+-- (the zone the page's own summary is of, still in the game's list; by name only where the poller has none. Two zones
+-- can share a name, and Rename and Remove acted on the first. QA's hunt c01-B2, Dec 22 2026)
+local function getZoneByName(name, pn)
     if not name then return nil end
+    local ap = ZeD.AnimalsAlertPoller
+    local sum = ap and ap.getZoneSummary and ap.getZoneSummary(name, pn)
+    local own = sum and sum.zone
     local allZones = DesignationZoneAnimal.getAllZones()
     if not allZones then return nil end
     for i = 0, allZones:size() - 1 do
         local z = allZones:get(i)
         if z and z.isStillStreamed and z:isStillStreamed() then
-            local ok, zname = pcall(z.getName, z)
-            if ok and zname == name then return z end
+            if own then
+                if z == own then return z end
+            else
+                local ok, zname = pcall(z.getName, z)
+                if ok and zname == name then return z end
+            end
         end
     end
     return nil
+end
+
+--- The name to show for a zone's key.
+function AT.zoneTitle(key, pn)
+    local ap = ZeD.AnimalsAlertPoller
+    local sum = key and ap and ap.getZoneSummary and ap.getZoneSummary(key, pn)
+    return sum and sum.name or key
+end
+
+-- The page a zone's name opens: its own, else that of a loaded zone of that name. (Check zone hands over the plain
+-- name; with two called Ranch and the first not loaded, no page has it and the tab opened empty. After c01-B2, Dec 22 2026)
+function AT._pageKey(key, pn)
+    local ap = ZeD.AnimalsAlertPoller
+    if not (ap and ap.getZoneSummary and ap.getZoneList and ap.getSummaryOf) or ap.getZoneSummary(key, pn) then return key end
+    for _, z in ipairs(ap.getZoneList(pn) or {}) do
+        local s = ap.getSummaryOf(z, pn)
+        if s and s.name == key and s.key then return s.key end
+    end
+    return key
 end
 
 -- Turns the zone page's ground highlight off. Runs only while the page has it lit (win._animalsZoneLit is set by
@@ -255,8 +282,28 @@ function AT._overZeD(pn)
     return false
 end
 
+-- True while the pointer is on any other window that can be dragged: the chat, Messages, a pop-out, one of the game's
+-- own. Only what has a title bar or moves with the mouse counts, so nothing see-through laid over the world keeps a
+-- corner from being drawn. Asked once a press. (QA's hunt N10, Dec 22 2026)
+local function overAnyWindow()
+    local mx, my = getMouseX(), getMouseY()
+    local uis = UIManager.getUI()
+    for i = 0, uis:size() - 1 do
+        local ui = uis:get(i)
+        local e = ui:getTable()
+        if type(e) == "table" and (e.titleBarHeight or e.moveWithMouse or e.pointerOn)
+                and ui:isVisible() and ui:isPointOver(mx, my) then return true end
+    end
+    return false
+end
+function AT._overWindow()
+    local ok, r = pcall(overAnyWindow)
+    return ok and r == true
+end
+
 local function navigate(win, view, zoneName, animalRef)
     local state = getState(win)
+    if view == "zone" and zoneName ~= nil then zoneName = AT._pageKey(zoneName, WPN(win)) end
     -- the view or the zone changes: a rename or remove question for the old page ends; leaving the zone page for
     -- anything but one of its animals turns its ground highlight off (beast W29, W30)
     if view ~= state.view or (zoneName ~= nil and zoneName ~= state.zoneName) then
@@ -283,7 +330,7 @@ local function navigateBack(win)
         state.view = "overview"
         state.animalRef = nil
     elseif state.view == "animal" then
-        state.view = "zone"
+        state.view = state.zoneName and "zone" or "overview"   -- (an animal of no zone has no zone page: c02-B6)
         state.animalRef = nil
     elseif state.view == "zone" then
         state.view = "overview"
@@ -298,12 +345,8 @@ local function navigateBack(win)
         end
         win._animalsZoneLit = nil   -- (so the highlight cache is not taken for lit) (beast W29)
     end
-    -- Cancel any active rename
-    win._animalsRenaming = false
-    win._animalsRemoveConfirm = false
-    if win._animalsRenameEntry then
-        win._animalsRenameEntry:setVisible(false)
-    end
+    -- Cancel any active rename (the box lets the keyboard go: hidden, it still took every key. c02-B8)
+    AT._endZoneEdit(win)
 end
 
 local function switchSubmode(win, submode)
@@ -577,7 +620,8 @@ local function startZoneCreate(win)
 
     -- Auto-generate zone name (find next unused number)
     local num = 1
-    while DesignationZoneAnimal.getZoneByName(ZeD.tr("UI_ZeD_Animals_ZoneAutoName", num)) do
+    -- (stops at 1000: a language file whose line has lost its number would name every zone alike and never end)
+    while num < 1000 and DesignationZoneAnimal.getZoneByName(ZeD.tr("UI_ZeD_Animals_ZoneAutoName", num)) do
         num = num + 1
     end
     zc.name = ZeD.tr("UI_ZeD_Animals_ZoneAutoName", num)
@@ -749,7 +793,7 @@ end
 
 local function renameZone(win)
     local state = getState(win)
-    local zone = getZoneByName(state.zoneName)
+    local zone = getZoneByName(state.zoneName, WPN(win))
     if not zone then return end   -- (a zone already removed: no Save and Cancel band without a name box) (QA B7-5)
 
     -- Set rename mode — the band shows Save / Cancel / Reset, the info band the text entry
@@ -779,15 +823,17 @@ end
 
 local function commitRename(win)
     local state = getState(win)
-    local zone = getZoneByName(state.zoneName)
+    local zone = getZoneByName(state.zoneName, WPN(win))
     local entry = win._animalsRenameEntry
     if zone and entry then
         local newName = entry:getText()
         if newName then newName = string.match(newName, "^%s*(.-)%s*$") end  -- trim
         -- a name another zone already holds is refused (the tab keys zones by name); the box stays open (beast W32)
-        local other = newName and #newName > 0 and DesignationZoneAnimal.getZoneByName(newName)
+        -- (its own name unchanged is no taken one, though another zone has it too: the box just shuts. c01-B2)
+        local same = newName == zone:getName()
+        local other = not same and newName and #newName > 0 and DesignationZoneAnimal.getZoneByName(newName)
         if other and other ~= zone then return end
-        if newName and #newName > 0 then
+        if newName and #newName > 0 and not same then
             zone:setName(newName)
             state.zoneName = newName  -- update stored name to match
             AP().refreshCache(WPN(win))
@@ -802,7 +848,10 @@ end
 
 local function cancelRename(win)
     local entry = win._animalsRenameEntry
-    if entry then entry:setVisible(false) end
+    if entry then
+        entry:setVisible(false)
+        entry:unfocus()   -- (QA's hunt c02-B8, Dec 22 2026: with the pad, the hidden box kept the keyboard)
+    end
     win._animalsRenaming = false
 end
 
@@ -814,7 +863,7 @@ end
 
 local function confirmRemoveZone(win)
     local state = getState(win)
-    local zone = getZoneByName(state.zoneName)
+    local zone = getZoneByName(state.zoneName, WPN(win))
     if not zone then   -- (the zone is already gone: drop the question and step back) (QA B7-5)
         win._animalsRemoveConfirm = false
         navigateBack(win)
@@ -837,14 +886,14 @@ end
 -- Rename's Reset: the box gets the zone's first name back (the game's "Zone <n>" by its place in the list)
 local function resetRename(win)
     local state = getState(win)
-    local zone = getZoneByName(state.zoneName)
+    local zone = getZoneByName(state.zoneName, WPN(win))
     if zone and win._animalsRenameEntry then
         -- the first free "Zone <n>", as startZoneCreate finds it; this zone's own name counts as free (beast W32)
         local num = 1
         while true do
             local nm = ZeD.tr("UI_ZeD_Animals_ZoneAutoName", num)
             local other = DesignationZoneAnimal.getZoneByName(nm)
-            if not other or other == zone then break end
+            if not other or other == zone or num >= 1000 then break end
             num = num + 1
         end
         win._animalsRenameEntry:setText(ZeD.tr("UI_ZeD_Animals_ZoneAutoName", num))
@@ -889,20 +938,23 @@ local function updateZoneCreateMouse(win)
     if not player then return end
     local cell = getCell()
     if not cell then return end
-    local mouseDown = isMouseButtonDown(0)
+    -- (the mouse is the first player's: another player draws with the pad, and his corner is not the first player's press.
+    -- As the game's own zone screen has it. QA's hunt c02-B5, Dec 22 2026)
+    local pn = WPN(win)
+    local mouseDown = pn == 0 and isMouseButtonDown(0)
 
     -- Helper: get grid square at current mouse position
     local function pickSquare()
         local mx, my = getMouseX(), getMouseY()
-        local wx = screenToIsoX(0, mx, my, zc.z)
-        local wy = screenToIsoY(0, mx, my, zc.z)
+        local wx = screenToIsoX(pn, mx, my, zc.z)
+        local wy = screenToIsoY(pn, mx, my, zc.z)
         return cell:getGridSquare(wx, wy, zc.z)
     end
 
     if zc.phase == "idle" then
         -- Start drag on mouse down
         -- (a press that lands on a ZeD window, such as its title bar, is not a corner) (beast W28)
-        if mouseDown and not zc.wasDown and not AT._overZeD(WPN(win)) then
+        if mouseDown and not zc.wasDown and not AT._overZeD(pn) and not AT._overWindow() then
             local sq = pickSquare()
             if sq then
                 zc.startX = sq:getX()
@@ -947,14 +999,14 @@ local function updateZoneCreateMouse(win)
         local r, g, b, a = 0.2, 0.4, 0.9, 0.35
         local w, h, wOk, hOk = getZoneDimensions(zc)
         if not wOk or not hOk then r, g, b = 1, 0, 0 end
-        addAreaHighlightForPlayer(0, sx, sy, ex + 1, ey + 1, zc.z, r, g, b, a)
+        addAreaHighlightForPlayer(pn, sx, sy, ex + 1, ey + 1, zc.z, r, g, b, a)
     end
 
     -- Gamepad cursor: a 1×1 tile highlight during the idle phase so the user
     -- can see where the first corner will drop. Skipped in drawing/confirm
     -- phases since the main rect highlight subsumes it.
     if zc.phase == "idle" and zc.cursorX and zc.cursorY then
-        addAreaHighlightForPlayer(0,
+        addAreaHighlightForPlayer(pn,
             zc.cursorX, zc.cursorY,
             zc.cursorX + 1, zc.cursorY + 1,
             zc.z, 0.9, 0.9, 0.2, 0.5)
@@ -1169,7 +1221,7 @@ local function drawBackBar(panel, win, x, y, w)
     if hover then
         if state.view == "zone" then help(panel, "UI_ZeD_Animals_HelpBackOverview")
         elseif state.submode == "butcher" then help(panel, "UI_ZeD_Animals_HelpBackButcher")
-        else help(panel, "UI_ZeD_Animals_HelpBackZone", state.zoneName or "") end
+        else help(panel, "UI_ZeD_Animals_HelpBackZone", AT.zoneTitle(state.zoneName, WPN(win)) or "") end
     end
     M.drawBackButton(panel, bx, by, sz, { hover = hover, win = win, focus = focusFor(win, "animals:back:" .. tostring(state.view)) })
 
@@ -1375,7 +1427,7 @@ function AT.openNear(win, animal)
     if not (win and animal and AT.showAnimal) then return end
     AT.showAnimal(win, animal)
     win._zedAnimalReach = nil
-    if AD().getZoneName(animal) == nil then
+    if AD().getZoneName(animal, WPN(win)) == nil then
         win._zedAnimalReach = { animal = animal, chr = getSpecificPlayer(WPN(win)), reach = NEAR_REACH }
     end
 end
@@ -1416,10 +1468,41 @@ local function measureZoneCardH(summary)
     return math.max(T.px(ZCARD_MIN_H), h)
 end
 
+--- A zone's species in words ("3 cow, 2 chicken"), or nil with no animals. Kept on the summary, which the poller
+-- makes new each time it counts, so 40 cards do not ask every animal its type on every frame (QA's hunt c02-S1, Dec 22 2026).
+function AT.speciesLine(summary)
+    local animals = summary.animals or {}
+    local word = getText("IGUI_Animal_Female")   -- (a language changed under the open window)
+    local k = summary._species
+    if k and k.animals == animals and k.n == #animals and k.gen == ZeD._trGen and k.word == word then return k.line or nil end
+    local ad = AD()
+    local specCounts = {}
+    for _, animal in ipairs(animals) do
+        local atype = ad.getAnimalType(animal)
+        specCounts[atype] = (specCounts[atype] or 0) + 1
+    end
+    local specParts = {}
+    for atype, cnt in pairs(specCounts) do
+        local label = getText("IGUI_AnimalType_" .. atype) or atype
+        table.insert(specParts, ZeD.tr("UI_ZeD_Animals_CountSpecies", cnt, label))
+    end
+    local line = #specParts > 0 and table.concat(specParts, ", ") or false
+    summary._species = { animals = animals, n = #animals, gen = ZeD._trGen, word = word, line = line }
+    return line or nil
+end
+
+-- the overview's stop names ("animals:alert:12"), joined once each
+AT._stopIds = { alert = {}, near = {} }
+function AT.stopId(kind, i)
+    local ids = AT._stopIds[kind]
+    local id = ids[i]
+    if not id then id = "animals:" .. kind .. ":" .. tostring(i); ids[i] = id end
+    return id
+end
+
 local function drawZoneSummary(panel, x, y, w, summary, win)
     local T = ZeD.T
     local A = ZeD.Atoms
-    local ad = AD()
 
     -- pre-measured cardH so the wash and the mark cover the true card area
     local cardH = measureZoneCardH(summary)
@@ -1431,7 +1514,7 @@ local function drawZoneSummary(panel, x, y, w, summary, win)
         panel:drawRect(x, y, w, cardH, hv.a, hv.r, hv.g, hv.b)
         help(panel, "UI_ZeD_Animals_HelpZoneCard")
     end
-    local onFocus = markId(panel, win, "animals:zonecard:" .. tostring(summary.name), x, y, w, cardH)
+    local onFocus = markId(panel, win, "animals:zonecard:" .. tostring(summary.key), x, y, w, cardH)
     local ink = onFocus and T.textOnFocus or T.text
     local inkDim = onFocus and T.textOnFocus or T.textDim
 
@@ -1450,19 +1533,8 @@ local function drawZoneSummary(panel, x, y, w, summary, win)
     curY = curY + nameH + T.px(4)
 
     -- Species breakdown line (e.g. "3 cow, 2 chicken")
-    local animals = summary.animals or {}
-    local specCounts = {}
-    for _, animal in ipairs(animals) do
-        local atype = ad.getAnimalType(animal)
-        specCounts[atype] = (specCounts[atype] or 0) + 1
-    end
-    local specParts = {}
-    for atype, cnt in pairs(specCounts) do
-        local label = getText("IGUI_AnimalType_" .. atype) or atype
-        table.insert(specParts, ZeD.tr("UI_ZeD_Animals_CountSpecies", cnt, label))
-    end
-    if #specParts > 0 then
-        local specLine = table.concat(specParts, ", ")
+    local specLine = AT.speciesLine(summary)
+    if specLine then
         local specFont = T.fontF2
         panel:drawText(specLine, x + T.px(ZCARD_PAD), curY, inkDim.r, inkDim.g, inkDim.b, inkDim.a or 1, specFont)
         curY = curY + ZeD.TM:getFontHeight(specFont) + T.px(4)
@@ -1520,7 +1592,7 @@ local function drawZoneSummary(panel, x, y, w, summary, win)
     if not win._animalsZoneCardZones then win._animalsZoneCardZones = {} end
     -- (sx, sy: the card's top left on the screen, where the controller's zone menu opens; punch list 253)
     table.insert(win._animalsZoneCardZones, {
-        x = x, y = y, w = w, h = cardH, zoneName = summary.name,
+        x = x, y = y, w = w, h = cardH, zoneName = summary.key,
         sx = panel:getAbsoluteX() + x + T.px(ZCARD_PAD), sy = panel:getAbsoluteY() + y + T.px(ZCARD_PAD)
     })
 
@@ -1667,6 +1739,13 @@ local function renderRanchOverview(panel, win, x, y, w, h)
     local rows = {}
     win._animalsOvRows = rows
     local top = y - off
+    -- (a row wholly above or below the page's window is not drawn: 40 zones and their alerts were read and drawn whole
+    -- on every frame. It keeps its place in the page and its stop, and the controller's own row is always drawn.
+    -- QA's hunt c02-S1, Dec 22 2026)
+    local bot = y + h
+    local fe = liveEl(win)
+    local focusId = fe and fe.id
+    local rowH = T.px(ALERT_ROW_H)
     panel:setStencilRect(x, y, w, h)
 
     local curY = top  -- header sits flush against tab strip bottom
@@ -1686,10 +1765,14 @@ local function renderRanchOverview(panel, win, x, y, w, h)
         if ovState.alertsExpanded then
             local player = getSpecificPlayer(WPN(win))
             for i, alert in ipairs(alerts) do
-                local rh, btn = drawAlertRow(panel, x + pad, curY, w - pad * 2, alert, win, i, player)
+                local id = AT.stopId("alert", i)
+                local rh, btn = rowH, nil
+                if (curY + rowH > y and curY < bot) or id == focusId then
+                    rh, btn = drawAlertRow(panel, x + pad, curY, w - pad * 2, alert, win, i, player)
+                end
                 table.insert(win._animalsAlertZones, { x = x + pad, y = curY, w = w - pad * 2, h = rh, i = i,
-                    btn = btn, animal = alert.animal, verb = btn.verb })
-                rows["animals:alert:" .. tostring(i)] = { cy = curY - top, h = rh }
+                    btn = btn, animal = alert.animal, verb = btn and btn.verb or QK().alertVerb(alert.alertType) })
+                rows[id] = { cy = curY - top, h = rh }
                 curY = curY + rh
             end
         end
@@ -1707,9 +1790,13 @@ local function renderRanchOverview(panel, win, x, y, w, h)
             local my = panel:getMouseY()
             local inView = my >= y and my < y + h
             for i, e in ipairs(near) do
-                local rh = drawNearRow(panel, x + pad, curY, w - pad * 2, e.animal, e.petted, win, i, inView)
+                local id = AT.stopId("near", i)
+                local rh = rowH
+                if (curY + rowH > y and curY < bot) or id == focusId then
+                    rh = drawNearRow(panel, x + pad, curY, w - pad * 2, e.animal, e.petted, win, i, inView)
+                end
                 table.insert(win._animalsNearZones, { x = x + pad, y = curY, w = w - pad * 2, h = rh, i = i, animal = e.animal })
-                rows["animals:near:" .. tostring(i)] = { cy = curY - top, h = rh }
+                rows[id] = { cy = curY - top, h = rh }
                 curY = curY + rh
             end
         end
@@ -1724,8 +1811,15 @@ local function renderRanchOverview(panel, win, x, y, w, h)
     for _, zone in ipairs(zones) do
         local summary = AP().getSummaryOf(zone, WPN(win))   -- (the zone's own: two zones can share a name)
         if summary then
-            local ch = drawZoneSummary(panel, x + pad, curY, w - pad * 2, summary, win)
-            rows["animals:zonecard:" .. tostring(summary.name)] = { cy = curY - top, h = ch }
+            local id = "animals:zonecard:" .. tostring(summary.key)
+            local ch = measureZoneCardH(summary)
+            if (curY + ch > y and curY < bot) or id == focusId then
+                ch = drawZoneSummary(panel, x + pad, curY, w - pad * 2, summary, win)
+            else
+                table.insert(win._animalsZoneCardZones, { x = x + pad, y = curY, w = w - pad * 2, h = ch, zoneName = summary.key,
+                    sx = panel:getAbsoluteX() + x + pad + T.px(ZCARD_PAD), sy = panel:getAbsoluteY() + curY + T.px(ZCARD_PAD) })
+            end
+            rows[id] = { cy = curY - top, h = ch }
             curY = curY + ch
         end
     end
@@ -1842,19 +1936,8 @@ local function drawZoneInfoBand(panel, win, x, y, w, summary)
     curY = curY + nameH + T.px(4)
 
     -- Species breakdown line
-    local animals = summary.animals or {}
-    local specCounts = {}
-    for _, animal in ipairs(animals) do
-        local atype = ad.getAnimalType(animal)
-        specCounts[atype] = (specCounts[atype] or 0) + 1
-    end
-    local specParts = {}
-    for atype, cnt in pairs(specCounts) do
-        local label = getText("IGUI_AnimalType_" .. atype) or atype
-        table.insert(specParts, ZeD.tr("UI_ZeD_Animals_CountSpecies", cnt, label))
-    end
-    if #specParts > 0 then
-        local specLine = table.concat(specParts, ", ")
+    local specLine = AT.speciesLine(summary)
+    if specLine then
         local specFont = T.fontF2
         panel:drawText(specLine, x + pad, curY, T.textDim.r, T.textDim.g, T.textDim.b, T.textDim.a or 1, specFont)
         curY = curY + tm:getFontHeight(specFont) + T.px(6)
@@ -2259,10 +2342,9 @@ local function drawZoneStructs(panel, win, x, y, w, summary, player, clipTop, cl
 end
 
 -- butcher hooks around you (scanned every two seconds)
--- The 41 x 41 walk is spread over frames. The first scan
--- runs in one frame (there is nothing to show before it); each later one walks
--- HOOK_SCAN_ROWS rows a frame while the last list stays up, and the new list
--- replaces it when the walk is done. Each hook's distance is read once before the
+-- The 41 x 41 walk is spread over frames: HOOK_SCAN_ROWS rows a frame while
+-- the last list stays up (none on the first), and the new list replaces it when
+-- the walk is done. Each hook's distance is read once before the
 -- sort, not in every comparison.
 local HOOK_SCAN_R = 20
 local HOOK_SCAN_ROWS = 6          -- rows of the walk a frame: 41 rows in 7 frames
@@ -2300,7 +2382,9 @@ local function hooksNear(win, player)
             win._animalsHookSweep = sw
         end
         sw.tStep = now
-        if not hookSweepRows(sw, c and HOOK_SCAN_ROWS or (HOOK_SCAN_R * 2 + 1)) then return c.list end
+        -- (the first walk too: 1,681 squares and all that lies on them were one slow frame as the tab opened; the hooks
+        -- come up once it is whole, seven frames on. Dec 22 2026)
+        if not hookSweepRows(sw, HOOK_SCAN_ROWS) then return c and c.list or {} end
         list = sw.list
     end
     win._animalsHookSweep = nil
@@ -2545,19 +2629,19 @@ local function highlightZone(win, player, zoneName)
         if zoneLit(player, h.id) then return end
         -- turned off: light it again, the zone checked as the lookup would
         local z = h.zone
-        if z:isStillStreamed() and z:getName() == zoneName then
+        if z:isStillStreamed() and z:getName() == h.called then
             lightZone(player, h.id)
             return
         end
     end
-    local zoneObj = getZoneByName(zoneName)
+    local zoneObj = getZoneByName(zoneName, WPN(win))
     if not zoneObj then
         win._animalsZoneLit = nil
         return
     end
     local id = zoneObj:getId()
     if not (same and h.id == id and zoneLit(player, id)) then lightZone(player, id) end
-    win._animalsZoneLit = { player = player, name = zoneName, zone = zoneObj, id = id, t = now }
+    win._animalsZoneLit = { player = player, name = zoneName, called = zoneObj:getName(), zone = zoneObj, id = id, t = now }
     AT._litWins = AT._litWins or {}
     AT._litWins[win] = true   -- (the tick watcher turns it off when the tab or window goes) (beast W29)
 end
@@ -2611,11 +2695,13 @@ local function drawZoneRosterHead(panel, win, x, secY, w, hdrH, rosterCount, inC
         local hx = sortX - T.px(6) - hdrH
         local hHover = inClip and A.mouseIn(panel, hx, secY, hdrH, hdrH)
         local hOn = isOn(win, "animals:zonehelp")
-        local lead = WR.zoneNoteLead and WR.zoneNoteLead() or nil
         local hzx, hzy, hzw, hzh = M.drawIconButton(panel, hx, secY, hdrH, "help", {
             hover = hHover, win = win, focus = focusFor(win, "animals:zonehelp"),
             hint = ZeD.tr("UI_ZeD_Wheel_Help"), id = "animals:zonehelp" })
-        if (hHover or hOn) and lead and ZeD.Help and ZeD.Help.set then ZeD.Help.set(panel, lead) end
+        if (hHover or hOn) and WR.zoneNoteLead and ZeD.Help and ZeD.Help.set then
+            local lead = WR.zoneNoteLead()
+            if lead then ZeD.Help.set(panel, lead) end
+        end
         win._animalsZoneHelpZone = { x = hzx, y = hzy, w = hzw, h = hzh }
     end
 end
@@ -2962,8 +3048,11 @@ local function drawVitalsSection(panel, x, y, w, animal, player)
         local sources = sc.list
         if #sources > 0 then
             local srcFont = T.fontF5
-            local srcText = "\226\134\146 " .. table.concat(sources, ", ")
-            panel:drawText(srcText, x + T.px(4), curY,
+            -- (the arrow is drawn: the game's Lua takes a character written as its bytes for three others. c02-B3)
+            local srcText = table.concat(sources, ", ")
+            local tri = T.px(5)
+            A.drawTriangleRight(panel, x + T.px(4), curY + math.floor((tm:getFontHeight(srcFont) - tri) / 2), tri, T.textDim)
+            panel:drawText(srcText, x + T.px(4) + tri + T.px(4), curY,
                 T.textDim.r, T.textDim.g, T.textDim.b, T.textDim.a or 1, srcFont)
             curY = curY + tm:getFontHeight(srcFont) + T.px(2)
         end
@@ -2994,7 +3083,8 @@ local function drawProductionSection(panel, x, y, w, animal, player)
     local eggsPerDay = ad.getEggsPerDay(animal)
     local isLayingNow = ad.isLaying(animal)
 
-    if maxMilk <= 0 and maxWool <= 0 and eggsPerDay <= 0 and not isLayingNow then
+    -- (laying alone has no row of its own: the Laying tag stands on the eggs' row. c02-B4)
+    if maxMilk <= 0 and maxWool <= 0 and eggsPerDay <= 0 then
         return 0  -- no production data — skip section entirely
     end
 
@@ -3062,6 +3152,11 @@ local function drawBreedingSection(panel, x, y, w, animal, player)
     if not ad.canSee(player, "pregnancy_yn") then return 0 end
     if ad.isBaby(animal) then return 0 end  -- babies don't breed
 
+    -- (nothing to say at this level: no head standing alone. QA's hunt c02-B4, Dec 22 2026)
+    local isPregnant = ad.isPregnant(animal)
+    if not (isPregnant or (ad.canSee(player, "mating_calendar") and ad.haveMatingSeason(animal))
+            or ad.canSee(player, "acceptance_num") or ad.needsMother(animal)) then return 0 end
+
     local curY = y
     local hasContent = false
 
@@ -3069,7 +3164,6 @@ local function drawBreedingSection(panel, x, y, w, animal, player)
     curY = curY + detailHead(panel, x, curY, w, ZeD.tr("UI_ZeD_Animals_HdrBreeding")) + T.px(2)
 
     -- Pregnancy
-    local isPregnant = ad.isPregnant(animal)
     if isPregnant then
         local pregText = getText("IGUI_Animal_Pregnant")
         if ad.canSee(player, "pregnancy_bar") then
@@ -3408,6 +3502,37 @@ end
 -- Summary band + scrollable roster of eligible animals sorted by weight desc.
 -- ============================================================================
 
+--- The animals fit to butcher with their weight and meat, heaviest first. Kept for half a second (as the ranch's
+-- sorted rows are) and made again at once when the poller's list is another one: with 100 animals it was 300 to 400
+-- guarded calls and a sort on every frame. The page only reads it (QA's hunt c02-S2, Dec 22 2026).
+function AT.butcherList(bs, allAnimals)
+    local t = getTimestampMs and getTimestampMs() or 0
+    local k = bs._eligible
+    if k and k.src == allAnimals and k.n == #allAnimals and t >= k.t and t - k.t < SORT_CACHE_MS then return k.list end
+    -- Filter eligible + compute yields
+    local eligible = {}
+    for _, animal in ipairs(allAnimals) do
+        if isButcherEligible(animal) then
+            table.insert(eligible, {
+                animal = animal,
+                yield  = getYieldInfo(animal),
+            })
+        end
+    end
+    -- Sort by weight descending (insertion sort — Kahlua's table.sort stack-overflows on large arrays)
+    for i = 2, #eligible do
+        local current = eligible[i]
+        local j = i - 1
+        while j >= 1 and eligible[j].yield.weight < current.yield.weight do
+            eligible[j + 1] = eligible[j]
+            j = j - 1
+        end
+        eligible[j + 1] = current
+    end
+    bs._eligible = { src = allAnimals, n = #allAnimals, t = t, list = eligible }
+    return eligible
+end
+
 local function renderButcherOverview(panel, win, x, y, w, h)
     local T = ZeD.T
     local A = ZeD.Atoms
@@ -3419,18 +3544,7 @@ local function renderButcherOverview(panel, win, x, y, w, h)
     -- Ensure cache is ready
     if not ap.isReady(WPN(win)) then ap.refreshCache(WPN(win)) end
 
-    local allAnimals = ap.getAllAnimals(WPN(win))
-
-    -- Filter eligible + compute yields
-    local eligible = {}
-    for _, animal in ipairs(allAnimals) do
-        if isButcherEligible(animal) then
-            table.insert(eligible, {
-                animal = animal,
-                yield  = getYieldInfo(animal),
-            })
-        end
-    end
+    local eligible = AT.butcherList(bs, ap.getAllAnimals(WPN(win)))
 
     -- Empty state: one dim sentence, under the roster's head
     if #eligible == 0 then
@@ -3438,17 +3552,6 @@ local function renderButcherOverview(panel, win, x, y, w, h)
         local hh = M.drawCategoryRow(panel, x, y, w, ZeD.tr("UI_ZeD_Animals_Roster"), 0, false, { noArrow = true })
         M.drawEmptyLine(panel, x + pad0, y + hh + T.px(8), w - pad0 * 2, ZeD.tr("UI_ZeD_Animals_NoEligibleYet"))
         return
-    end
-
-    -- Sort by weight descending (insertion sort — Kahlua's table.sort stack-overflows on large arrays)
-    for i = 2, #eligible do
-        local current = eligible[i]
-        local j = i - 1
-        while j >= 1 and eligible[j].yield.weight < current.yield.weight do
-            eligible[j + 1] = eligible[j]
-            j = j - 1
-        end
-        eligible[j + 1] = current
     end
 
     local pad = M.getTabPad()
@@ -3628,7 +3731,7 @@ local function drawZoneBand(panel, win, x, y, w, state)
                             why = why, variant = variant, focus = focusFor(win, bulkId(id)) }
     end
 
-    if Q.run then
+    if Q.run and (Q.run.player == nil or Q.run.player == player) then   -- (split screen: his own run. c01-B4)
         status = Q.runStatus()
         add(buttons, "stop", ZeD.tr("UI_ZeD_Animals_Stop"), ZeD.tr("UI_ZeD_Animals_HelpStopRun"), false)
     elseif #selected > 0 then
@@ -3656,7 +3759,10 @@ local function drawZoneBand(panel, win, x, y, w, state)
         end
         local last = Q.last
         local now = getTimestampMs and getTimestampMs() or 0
-        if last and last.why and now - (last.t or 0) < LAST_RUN_MS then status = last.why end
+        -- (split screen: how his own run went, not the other player's. c01-B4)
+        if last and last.why and (last.player == nil or last.player == player) and now - (last.t or 0) < LAST_RUN_MS then
+            status = last.why
+        end
     end
 
     local H, out = M.drawBand(panel, x, y, w, {
@@ -3847,6 +3953,8 @@ function AT.zoneAct(win, id, pad, from)
     elseif id == "save" or id == "cancel" then
         if not win._animalsRenaming then return false end
         if id == "save" then commitRename(win) else cancelRename(win) end
+        -- (refused, another zone has the name: the box stays open and the focus on Save, as with the mouse. c02-B7)
+        if id == "save" and win._animalsRenaming then return true end
         land = zoneReturn(win, zoneStop("rename"))
     elseif id == "remove" then
         if win._animalsRenaming then cancelRename(win) end
@@ -3925,7 +4033,7 @@ function AT.zoneMenu(win, zoneName, sx, sy, pad, from)
         { name = ZeD.tr("UI_ZeD_Animals_BtnRemoveZone"), onFire = act("remove") },
     }
     local m = ZeD_ContextList:new(WPN(win), "cursor", sx or getMouseX(), sy or getMouseY(), nil, rows, nil)
-    m.headText = zoneName
+    m.headText = AT.zoneTitle(zoneName, WPN(win))
     m:initialise()
     m:open()
     return true
@@ -4434,7 +4542,7 @@ function AT.showAnimal(win, animal)
     local state = getState(win)
     state.submode = "ranch"
     -- (the zone the rows count it in, getDZone as the fallback: AnimalsData.getZoneName)
-    local zn = AD().getZoneName(animal)
+    local zn = AD().getZoneName(animal, WPN(win))
     -- this writes the view itself, so navigate cannot see a zone page being left: a lit old zone goes dark here,
     -- unless the animal is in that same zone (QA B6-12)
     if state.view == "zone" and zn ~= state.zoneName then AT._unlightZone(win) end

@@ -26,6 +26,8 @@
 --                                def.status; a question still takes the band first. A kind with its own band
 --                                has no verbs: they would sit in the same band (the trade card's are none).
 --   def.pxIcon(t) (optional)  -> a ZeD pixel icon id for the header, when def.icon has no picture
+--   def.keepShown (optional)  -> true: a target the card has shown is kept while the arrows step to another
+--                                (its table holds an action under way)
 --   def.vehicleOk (optional)  -> true: the card stays open in a vehicle (a medical check in
 --                                the same car, a trade)
 --   def.onKey(t, key, card) (optional) -> true when the card takes the key
@@ -122,6 +124,13 @@ end
 function OC.eachSquare(player, r, fn)
     local sq0 = player and player:getCurrentSquare()
     if not sq0 then return end
+    local later = OC._later
+    if later and not later.fn then
+        -- (a browse scan taken over several frames, OC.browseStep: noted here, walked there)
+        later.fn, later.cell, later.z = fn, getCell(), sq0:getZ()
+        later.x0, later.y0, later.side, later.i = sq0:getX() - r, sq0:getY() - r, r * 2 + 1, 0
+        return
+    end
     local cell = getCell()
     for y = sq0:getY() - r, sq0:getY() + r do
         for x = sq0:getX() - r, sq0:getX() + r do
@@ -138,6 +147,41 @@ function OC.sortTargets(list)
         return a.sq:getX() < b.sq:getX()
     end)
     return list
+end
+
+-- A kind's list of what is in reach, a few squares a frame. The card looks once a second at 169 squares and all that
+-- lies on them (225 for a hook or a hutch), over a thousand of the game's calls in one frame. A kind says its nearby
+-- can be read so with def.browseLater: it fills one list from one OC.eachSquare, does nothing to it after but
+-- OC.sortTargets and returns it. The card's first look, which it opens with, is whole. (Dec 22 2026)
+local BROWSE_MS = 1
+function OC.browseStart(def, player)
+    local job = {}
+    OC._later = job
+    local ok, list = pcall(def.nearby, player)
+    OC._later = nil
+    job.list = ok and list or nil
+    return job
+end
+
+--- One frame's share; true when job.list is whole (nil when it failed).
+function OC.browseStep(job)
+    if job.fn and job.list then
+        local side, till = job.side, getTimestampMs() + BROWSE_MS
+        local n, i = side * side, job.i
+        while i < n do
+            local sq = job.cell:getGridSquare(job.x0 + i % side, job.y0 + math.floor(i / side), job.z)
+            i = i + 1
+            if sq then
+                local ok = pcall(job.fn, sq)
+                if not ok then job.list = nil; return true end   -- (as a nearby that fails: this one only)
+                if i % 4 == 0 and getTimestampMs() >= till then break end
+            end
+        end
+        job.i = i
+        if i < n then return false end
+        OC.sortTargets(job.list)
+    end
+    return true
 end
 
 -- "2 h 20 m" / "45 m" / "0 m"
@@ -327,6 +371,7 @@ function OC.tick(e, player)
         end
         if #live == 0 then return false end
         e.list = live
+        e._browse = nil
         e.idx = math.max(1, math.min(e.idx or 1, #live))   -- (kept inside the list, so live[e.idx] is always there)
         e.t = live[e.idx]
         e.t._refreshT = OC.REFRESH
@@ -376,19 +421,48 @@ function OC.tick(e, player)
     end
     local now = getTimestampMs()
     t._refreshT = (t._refreshT or OC.REFRESH) + sixtieths(t, "_refreshAt", now) / (ZeD.Refresh and ZeD.Refresh.factor() or 1)
-    if t._refreshT >= OC.REFRESH or not t.d then
+    -- (a refresh that failed before it had any data waits for its next beat, not the next frame: a card whose object
+    -- cannot be read was read again on every frame, QA's hunt c16-S4, Dec 22 2026)
+    if t._refreshT >= OC.REFRESH or (not t.d and not t._refreshBad) then
         t._refreshT = beat(t._refreshT, OC.REFRESH)
         local ok, err = pcall(def.refresh, t, player)
+        t._refreshBad = (not ok) or nil
         if not ok then ZeD.logOnce("ObjectCards refresh " .. tostring(def.id), err) end
     end
+    local got = nil   -- (a new list for the arrows)
     local firstScan = e._browseT == nil
     e._browseT = (e._browseT or OC.BROWSE_EVERY) + sixtieths(e, "_browseAt", now) / (ZeD.Refresh and ZeD.Refresh.factor() or 1)
     if e._browseT >= OC.BROWSE_EVERY or not e.list then
         e._browseT = firstScan and browsePhase(e) or beat(e._browseT, OC.BROWSE_EVERY)
-        local ok, list = pcall(def.nearby or function() return { t } end, player)
-        e.list = ok and list or { t }
+        if e.list and def.browseLater and def.nearby then
+            if not e._browse then e._browse = OC.browseStart(def, player) end
+        else
+            local ok, list = pcall(def.nearby or function() return { t } end, player)
+            got = ok and list or { t }
+        end
+    end
+    local job = e._browse
+    if job then
+        e._browse = nil
+        if OC.browseStep(job) then got = job.list or { t } else e._browse = job end
+    end
+    if got then
+        e.list = got
         e.idx = 1
-        for i, o in ipairs(e.list) do if o.key == t.key then e.idx = i end end
+        -- (the look makes a new table for each object: of a kind whose table holds an action under way, def.keepShown,
+        -- the ones the card has shown stay, so the arrows there and back find the pour still running. QA's hunt
+        -- c15-B3, Dec 22 2026)
+        local seen = nil
+        if def.keepShown then
+            seen = e._seen or {}
+            e._seen = seen
+            seen[t.key] = t
+        end
+        for i, o in ipairs(got) do
+            local kept = seen and seen[o.key]
+            if kept and kept ~= o and kept.obj == o.obj then got[i] = kept end
+            if o.key == t.key then e.idx = i end
+        end
     end
     -- the kind's work is done and the card it came from waits: close, which takes the player back there (QA TG7)
     if t._returnNow and e.back then
@@ -402,6 +476,7 @@ end
 -- Step to the previous / next object of the same kind in reach.
 function OC.browse(e, dir)
     if not (e.list and #e.list > 1) then return end
+    if e._seen then e._seen[e.t.key] = e.t end   -- (def.keepShown: stepped off before the next look)
     local n = #e.list
     -- (Kahlua's % keeps the sign of a negative number: add the count first)
     local i = ((e.idx or 1) - 1 + dir + n) % n + 1
@@ -420,6 +495,46 @@ OC.ui = OC.ui or {}
 local UI = OC.ui
 
 local function col(c) return c.r, c.g, c.b end
+
+-- ---------------------------------------------------------------------------
+-- A picture of plain rects that holds still (a tiled wall, a floor, a wall's specks), worked out once and kept as the
+-- list of its rects: hundreds of random numbers and clips a frame are left out, and the same rects go to the screen.
+-- OC.keptArt gives the list for `paint` with these numbers (its art pixels depend on nothing else), OC.drawArt draws
+-- it at an art origin and zoom. `keep` is the caller's own table: the last few sizes, one after the other (a card with
+-- and without its scroll bar, two players' cards). (QA's hunt c14-S3, Dec 22 2026)
+-- ---------------------------------------------------------------------------
+local ART_KEPT = 8
+local REC = {}   -- (stands in for the card while a picture is worked out)
+function REC:drawRect(x, y, w, h, a, r, g, b)
+    local l = self.list
+    local n = #l
+    l[n + 1], l[n + 2], l[n + 3], l[n + 4], l[n + 5], l[n + 6], l[n + 7], l[n + 8] = x, y, w, h, a, r, g, b
+end
+local REC_CV = { el = REC, ox = 0, oy = 0, k = 1 }   -- (P.canvas's shape, at one screen pixel an art pixel)
+
+function OC.keptArt(keep, paint, a, b, c, d, e, f, g)
+    for i = 1, #keep do
+        local m = keep[i]
+        if m.paint == paint and m.a == a and m.b == b and m.c == c and m.d == d and m.e == e and m.f == f and m.g == g then
+            return m.list
+        end
+    end
+    local list = {}
+    REC.list = list
+    paint(REC_CV, a, b, c, d, e, f, g)
+    REC.list = nil
+    local at = keep.at or 1
+    keep[at] = { paint = paint, a = a, b = b, c = c, d = d, e = e, f = f, g = g, list = list }
+    keep.at = at >= ART_KEPT and 1 or at + 1
+    return list
+end
+
+function OC.drawArt(el, list, ox, oy, k)
+    for i = 1, #list, 8 do
+        el:drawRect(ox + list[i] * k, oy + list[i + 1] * k, list[i + 2] * k, list[i + 3] * k,
+            list[i + 4], list[i + 5], list[i + 6], list[i + 7])
+    end
+end
 
 -- ---------------------------------------------------------------------------
 -- Surfaces. A strip drawn over the card's body (a section head, the band) must
@@ -508,8 +623,11 @@ function UI.section(card, x, y, w, label, right)
     local T, tm = ZeD.T, ZeD.TM
     local inset = T.px(8)
     local count = nil
-    local n = right and tonumber(right)
-    if n then count = math.floor(n) end
+    -- (a count is digits alone: the game reads "Conan" as not-a-number and any word ending in "inf" as endless, so an
+    -- item's name was drawn as a count in brackets. QA's hunt c16-B5, Dec 22 2026)
+    local n = right
+    if type(right) == "string" then n = string.match(right, "^%d+$") and tonumber(right) end
+    if type(n) == "number" then count = math.floor(n) end
     local h = M.drawSectionHeader(card, x + inset, y, w - inset, label, count, false, false, nil, true, inset, nil, true)
     if right and right ~= "" and not count then
         local f1 = T.fontF1
@@ -1629,8 +1747,10 @@ function ZeD_ObjectCard:prerender()
     if self._wantGrab and t.verbs then
         -- the controller lands where the kind asks, else on the primary verb,
         -- else on the first live one
-        local pick = def.openFocus and def.openFocus(t) or nil
-        self._pendingFocus = pick or self._mainFid or "oc:back"
+        -- (a kind's own pick that fails is no pick: the draw goes on. QA's hunt c16-S2, Dec 22 2026)
+        local okF, pick = true, nil
+        if def.openFocus then okF, pick = pcall(def.openFocus, t) end
+        self._pendingFocus = okF and pick or self._mainFid or "oc:back"
         self._wantGrab = nil
     end
 
@@ -1708,7 +1828,11 @@ function ZeD_ObjectCard:prerender()
         bodyH = 0
     end
     bodyH = bodyH or 0
-    if CW then bodyH = bodyH + CW.draw(self, pad, viewY + T.px(8) - off + bodyH, bw - pad * 2, T, UI) end
+    -- (guarded as the body is: an error here left the card's clip set, over all that draws after it. c16-S2)
+    if CW then
+        local okW, hW = pcall(CW.draw, self, pad, viewY + T.px(8) - off + bodyH, bw - pad * 2, T, UI)
+        if okW then bodyH = bodyH + (hW or 0) else ZeD.logOnce("ObjectCards CardWindows", hW) end
+    end
     self._bodyH = bodyH + T.px(18)
     self:clearStencilRect()
     if needs then scroll:draw(self) end
@@ -1822,7 +1946,12 @@ function ZeD_ObjectCard:update()
 end
 
 function ZeD_ObjectCard:_pointer()
-    local down = isMouseButtonDown(0)
+    -- (a tap shorter than one drawn frame still counts, as on the item card: performance mode draws only 20 or 30 times
+    -- a second. QA's hunt c16-B3, Dec 22 2026)
+    local held = isMouseButtonDown(0)
+    local D = ZeD.Input and ZeD.Input.Detector
+    local down = held
+    if D and D.leftDown then down = D.leftDown(self, "_tapSeen") end
     if not (self.entry and self:getIsVisible()) then
         self._wasDown, self._pressFid, self._sbDrag = down, nil, false
         return
@@ -1830,8 +1959,18 @@ function ZeD_ObjectCard:_pointer()
     local mx = getMouseX() - self:getAbsoluteX()
     local my = getMouseY() - self:getAbsoluteY()
     local inside = mx >= 0 and my >= 0 and mx < self:getWidth() and my < self:getHeight()
-    if down and not self._wasDown and inside then
-        if self.scroll.visible and mx >= self.scroll.x then
+    -- (a menu, a prompt or another window over the card has the pointer: its click is not the card's too. QA's hunt
+    -- c16-B1, Dec 22 2026)
+    local was = self._covered   -- (something lay over the card at the last look)
+    self._covered = nil
+    if inside then
+        local win = worldWin(self.playerNum)
+        if win and not win:pointerOn() then inside = false; self._covered = true end
+    end
+    -- (a tap already over when it is seen was the menu's, if one lay here till now: the menu went with it)
+    if down and not self._wasDown and inside and (held or not was) then
+        -- (on the bar as drawn: its strip reaches past the header's and the foot's last button. c16-B2, Dec 22 2026)
+        if self.scroll:hitY(mx, my) then
             self.scroll:handleMouseDown(my - self.scroll.y)
             self._sbDrag = true
         else
@@ -1856,13 +1995,24 @@ function ZeD_ObjectCard:_pointer()
             end
         end
     end
-    if self._wasDown and not down and self._pressFid then
-        local z = inside and self:zoneAt(mx, my)
-        -- (the card's own: what it queues holds the leash, OC.ownRun)
-        if z and z.fid == self._pressFid and z.run then OC.ownRun(self.entry, self:player(), z.run, self, self:player()) end
-        self._pressFid = nil
-    end
+    local pressed = self._wasDown and not down and self._pressFid or nil
+    -- (the press is over before its button runs: a button that failed was pressed again on every frame after, with an
+    -- error in the log each time. QA's hunt c15-S1, Dec 22 2026)
+    if not down then self._pressFid = nil end
     self._wasDown = down
+    if pressed then
+        local z = inside and self:zoneAt(mx, my)
+        if z and z.fid == pressed then self:runZone(z) end
+    end
+end
+
+-- A zone's button, by the mouse or the controller (the card's own: what it queues holds the leash, OC.ownRun).
+-- One that fails says so in the log once and leaves the card working.
+function ZeD_ObjectCard:runZone(z)
+    if not z.run then return end
+    local p = self:player()
+    local ok, err = pcall(OC.ownRun, self.entry, p, z.run, self, p)
+    if not ok then ZeD.logOnce("ObjectCards button " .. tostring(z.fid), err) end
 end
 
 -- Consume clicks so they never reach the tab or the world underneath.
@@ -1881,7 +2031,9 @@ end
 function ZeD_ObjectCard:pointerOver()
     if not (self.entry and self:getIsVisible()) then return false end
     local mx, my = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()
-    return mx >= 0 and my >= 0 and mx < self:getWidth() and my < self:getHeight()
+    if not (mx >= 0 and my >= 0 and mx < self:getWidth() and my < self:getHeight()) then return false end
+    local win = worldWin(self.playerNum)
+    return not win or win:pointerOn()   -- (under another window or a menu: not on the card. c16-B1)
 end
 
 -- Keys for the open card: the World window passes key presses here while a
@@ -1968,7 +2120,7 @@ function ZeD_ObjectCard:buildFocusables(win)
                 x = z.x, y = z.body and (z.y + off) or z.y, w = z.w, h = z.h, id = z.fid, zone = z,
                 isPrimary = z.primary,   -- (where a move into the card lands)
                 onFocus = function(w, el) end,
-                onActivate = function(w, el) if zz.run then OC.ownRun(card.entry, card:player(), zz.run, card, card:player()) end end,
+                onActivate = function(w, el) card:runZone(zz) end,
                 onCancel = function(w, el)
                     -- (QA MD4, Nov 26 2026) a kind's own B first (the medic card shuts the game's treatment menu
                     -- it put up, and the card stays): def.onCancel(t, card) true spends the B

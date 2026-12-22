@@ -94,6 +94,8 @@ function ST.classify(obj, general)
         return "oven"
     end
     if not ComponentType then return nil end
+    -- (a wall, a floor, a tree: no part of it to ask three times for. One question for most of what a scan meets. Dec 22 2026)
+    if obj.hasComponents and not call(obj, "hasComponents") then return nil end
     local bench = call(obj, "getComponent", ComponentType.CraftBench)
     if bench then return "bench", bench end
     local dry = call(obj, "getComponent", ComponentType.DryingCraftLogic)
@@ -198,44 +200,51 @@ end
 -- SCAN — every station whose nearest square is within reach on the player's
 -- floor. Multi-tile stations resolve to their master object and appear once.
 -- ----------------------------------------------------------------------------
-function ST.scan(player)
-    local out = {}
-    if not player then return out end
+-- In columns of squares, so ST.nearby can take a scan over several frames: scanStart, scanColumn until it says true,
+-- scanEnd for the list. ST.scan is all of it at once.
+local function scanStart(player)
     local sq0 = player:getCurrentSquare()
-    if not sq0 then return out end
+    if not sq0 then return nil end
     local px, py, pz = sq0:getX(), sq0:getY(), sq0:getZ()
-    local cell = getCell()
     local R = ST.REACH
-    local byObj = {}
-    for x = px - R, px + R do
-        for y = py - R, py + R do
-            local sq = cell:getGridSquare(x, y, pz)
-            if sq then
-                local objs = sq:getObjects()
-                for i = 0, objs:size() - 1 do
-                    local o = objs:get(i)
-                    local m = call(o, "getMasterObject") or o
-                    local e = byObj[m]
-                    if e == nil then
-                        local kind, comp = ST.classify(m)
-                        if kind and isEntityKind(kind) and ISEntityUI and ISEntityUI.CanOpenWindowFor then
-                            local ok, can = pcall(ISEntityUI.CanOpenWindowFor, player, m)
-                            if not (ok and can) then kind = nil end
-                        end
-                        if kind then
-                            local msq = call(m, "getSquare") or sq
-                            e = { obj = m, kind = kind, comp = comp, key = keyFor(msq, kind, m), squares = {} }
-                        else
-                            e = false
-                        end
-                        byObj[m] = e
+    return { player = player, sq = sq0, cell = getCell(), z = pz, x = px - R, x1 = px + R, y0 = py - R, y1 = py + R, byObj = {} }
+end
+
+local function scanColumn(job)
+    local player, byObj, x = job.player, job.byObj, job.x
+    for y = job.y0, job.y1 do
+        local sq = job.cell:getGridSquare(x, y, job.z)
+        if sq then
+            local objs = sq:getObjects()
+            for i = 0, objs:size() - 1 do
+                local o = objs:get(i)
+                local m = call(o, "getMasterObject") or o
+                local e = byObj[m]
+                if e == nil then
+                    local kind, comp = ST.classify(m)
+                    if kind and isEntityKind(kind) and ISEntityUI and ISEntityUI.CanOpenWindowFor then
+                        local ok, can = pcall(ISEntityUI.CanOpenWindowFor, player, m)
+                        if not (ok and can) then kind = nil end
                     end
-                    if e then e.squares[#e.squares + 1] = { x, y } end
+                    if kind then
+                        local msq = call(m, "getSquare") or sq
+                        e = { obj = m, kind = kind, comp = comp, key = keyFor(msq, kind, m), squares = {} }
+                    else
+                        e = false
+                    end
+                    byObj[m] = e
                 end
+                if e then e.squares[#e.squares + 1] = { x, y } end
             end
         end
     end
-    for _, e in pairs(byObj) do
+    job.x = x + 1
+    return job.x > job.x1
+end
+
+local function scanEnd(job)
+    local out, player = {}, job.player
+    for _, e in pairs(job.byObj) do
         if e then
             e.dist = partDist(player, e)
             if e.dist <= ST.reachFor(e.kind) + 0.5 then
@@ -253,23 +262,50 @@ function ST.scan(player)
     return out
 end
 
+function ST.scan(player)
+    local job = player and scanStart(player)
+    if not job then return {} end
+    while not scanColumn(job) do end
+    return scanEnd(job)
+end
+
 -- Throttled scan, cached per player: about once a second, and at once when the
 -- player stands on another square. Lazily built fields (icon, recipe set) carry over to the fresh
 -- entries for stations that are still there.
+-- A scan that follows another goes a few columns a frame, about a millisecond, with the last list shown until it is
+-- whole (81 squares and all that lies on them were a slow frame each second, and more often while walking; Dec 22
+-- 2026). The first one, a forced one and one asked again after a while (the window was shut) are whole at once.
+local STEP_MS, ASK_GAP_MS = 1, 250
 function ST.nearby(player, force)
     if not player then return {} end
     local pn = player:getPlayerNum()
     local c = _scan[pn]
     local now = getTimestampMs()
     local sq = player:getCurrentSquare()
+    local list = nil
+    local often = c ~= nil and c.asked ~= nil and now >= c.asked and now - c.asked < ASK_GAP_MS
+    if c then c.asked = now end
     if c and not force then
         local age = now - c.at
         -- (a new square rescans, but no sooner than SCAN_GAP_MS after the last: a sprint crosses 3-7 a second)
-        if age < ST.SCAN_MS and (c.sq == sq or age < ST.SCAN_GAP_MS) then
+        if not c.job and age < ST.SCAN_MS and (c.sq == sq or age < ST.SCAN_GAP_MS) then
             return c.list
         end
+        if sq and often and c.player == player then
+            -- (asked many times a frame, by each recipe row: one share a frame)
+            local tick = ZeD._nowMs
+            if tick and c.tick == tick then return c.list end
+            c.tick = tick
+            local job = c.job or scanStart(player)
+            c.job = nil
+            job.at = job.at or now
+            local whole = false
+            repeat whole = scanColumn(job) until whole or getTimestampMs() - now >= STEP_MS
+            if not whole then c.job = job; return c.list end
+            list, now, sq = scanEnd(job), job.at, job.sq
+        end
     end
-    local list = ST.scan(player)
+    list = list or ST.scan(player)
     if c then
         local old = {}
         for _, e in ipairs(c.list) do old[e.key] = e end
@@ -278,7 +314,7 @@ function ST.nearby(player, force)
             if o then e.recipeSet = o.recipeSet; e.icon = o.icon end
         end
     end
-    _scan[pn] = { at = now, sq = sq, list = list }
+    _scan[pn] = { at = now, sq = sq, list = list, player = player, asked = getTimestampMs(), tick = ZeD._nowMs }
     return list
 end
 
@@ -841,7 +877,8 @@ function ST.dropdownWheel(state, del)
     return true
 end
 
---- The open dropdown's rows as controller elements; B closes the list.
+--- The open dropdown's rows as controller elements; B closes the list. Up on the first shown and Down on the last
+--- scroll it a row, the wheel's way (a tenth row could not be reached with the pad. QA's hunt c20-B2, Dec 22 2026)
 function ST.dropdownFocusables(state, player, prefix)
     local out = {}
     for _, L in ipairs(state._stLayout or {}) do
@@ -856,6 +893,13 @@ function ST.dropdownFocusables(state, player, prefix)
                     state.stDropdownScroll = 0
                 end,
                 promptB = getText("UI_Close"),
+                onDpadDir = function(w, el, dir)
+                    local d = (dir == "down" and el == out[#out]) and 1 or ((dir == "up" and el == out[1]) and -1 or 0)
+                    local s = (state.stDropdownScroll or 0) + d
+                    if d == 0 or s < 0 or s > ST.dropdownMaxScroll(state._stRows or {}) then return false end
+                    state.stDropdownScroll = s
+                    return true
+                end,
             }
         end
     end
@@ -933,6 +977,13 @@ function ST.viewHeaderClick(state, player, x, y)
         end
     end
     return false
+end
+
+--- Whether a press at y is in the view's scrolled part: a row scrolled out under the band keeps its zone, and a press
+--- on the band took or added what was under it. (QA's hunt c19-B1, Dec 22 2026)
+function ST.inView(state, y)
+    local vy = state._viewY
+    return vy == nil or (y >= vy and y < vy + state._viewH)
 end
 
 --- The select as a gamepad element (views add it first).

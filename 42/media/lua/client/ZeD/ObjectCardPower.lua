@@ -557,6 +557,8 @@ function def.valid(t)
     return t.obj ~= nil and t.obj:getSquare() ~= nil and t.obj:getObjectIndex() ~= -1
 end
 
+def.browseLater = true   -- (OC.browseStart: one list, one walk of the squares)
+def.keepShown = true     -- (its table holds the pour under way: t.queued)
 function def.nearby(player)
     local list = {}
     OC.eachSquare(player, OC.LEASH, function(sq)

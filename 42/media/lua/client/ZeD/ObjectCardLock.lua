@@ -177,7 +177,10 @@ function def.refresh(t, player)
     if t.d and t.d.codeLocked and not d.codeLocked then
         t.flash = { text = ZeD.tr("UI_ZeD_Lock_FlashOff"), untilMs = now() + FLASH_MS }
         t.wrong, t.setting = nil, false
-        if c and ZeD_WorldWindow and ZeD_WorldWindow.selectContainer then ZeD_WorldWindow.selectContainer(c, 120) end
+        -- (in his own window: split screen's second player opened it in the first's. QA's hunt c15-B2, Dec 22 2026)
+        if c and ZeD_WorldWindow and ZeD_WorldWindow.selectContainer then
+            ZeD_WorldWindow.selectContainer(c, 120, player:getPlayerNum())
+        end
     end
     -- just locked: the wheels start again from 0 0 0 for the next opening (vanilla's do)
     if d.codeLocked and t.d and not t.d.codeLocked then t.digits, t.cursor = { 0, 0, 0 }, 1 end

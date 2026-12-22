@@ -1,7 +1,7 @@
 -- ZeDUI/tools/qa/animals_zone_count_sim.lua  (Nov 12 2026, Build, Q3): a hen just placed in a pen counts in that
 -- pen's zone row, as Totals counts her. The game leaves a new animal's getDZone() empty for a while and a zone's
 -- getAnimalsConnected() can miss her too; the poller then puts her in the streamed zone whose bounds hold her square.
--- Cuts the REAL discoverPlayerAnimals from AnimalsAlertPoller.lua and runs it on stubs.
+-- Cuts the REAL counting steps from AnimalsAlertPoller.lua (discoverStart to refreshCache) and runs them on stubs.
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]animals_zone_count_sim%.lua$", "")
 local checks, failed = 0, 0
 local function check(name, ok, detail)
@@ -27,9 +27,25 @@ local function jlist(t)
 end
 
 local src = slurp("42/media/lua/client/ZeD/AnimalsAlertPoller.lua")
-local discover = assert(loadstring("local AD = ...\n" ..
-    cut(src, "local function discoverPlayerAnimals(player)", "-- ============================================================================\n-- ALERT COMPUTATION") ..
-    "\nreturn discoverPlayerAnimals"))({ isWild = function() return false end })
+getTimestampMs = function() return 1 end
+local PL
+getSpecificPlayer = function() return PL end
+local AP = assert(loadstring("local AD, AP = ...\nlocal CACHE_ = {}\nlocal function cacheOf() return CACHE_ end\n"
+    .. "local function addAlerts() end\nlocal function alertsOf() return {} end\n"
+    .. "local function newTotals() return { totalAnimals = 0 } end\n"
+    .. "local function addTotals(t) t.totalAnimals = t.totalAnimals + 1 end\n"
+    .. "local function computeZoneSummary(z, l) return { zone = z, name = z.getName and z:getName(), count = #l, animals = l } end\n"
+    .. cut(src, "local function put(job, zone, obj)", "-- ============================================================================\n-- ALERT COMPUTATION")
+    .. cut(src, "local function summaryStep(job, zone)", "-- ============================================================================\n-- EVENT HOOK")
+    .. "\nreturn AP"))({ isWild = function() return false end }, {})
+-- the animals in reach, each zone's animals and the zones, as one refresh finds them
+local function discover(p)
+    PL = p
+    AP.refreshCache()
+    local map = {}
+    for _, z in ipairs(AP.getZoneList()) do map[z] = AP.getSummaryOf(z).animals end
+    return AP.getAllAnimals(), map, AP.getZoneList()
+end
 
 local function animal(x, y, z, dz)
     return { getX = function() return x end, getY = function() return y end, getZ = function() return z or 0 end,
@@ -108,18 +124,13 @@ check("TOUCHING zones: the totals count it once", #animals == 7, #animals)
 
 -- The whole refresh: two zones of one name (the game calls every ranch on its map "Ranch")
 for _, z in ipairs(ZONES) do z.getName = function() return z.name end end
-getSpecificPlayer = function() return player end
-getTimestampMs = function() return 1 end
-local AP = assert(loadstring("local AP, discoverPlayerAnimals = ...\nlocal CACHE_ = {}\nlocal function cacheOf() return CACHE_ end\n"
-    .. "local function computeAlerts() return {} end\nlocal function computeTotals(l) return { totalAnimals = #l } end\n"
-    .. "local function computeZoneSummary(z, l) return { zone = z, name = z:getName(), count = #l, animals = l } end\n"
-    .. cut(src, "function AP.refreshCache(pn)", "-- ============================================================================\n-- EVENT HOOK")
-    .. "\nreturn AP"))({}, discover)
+PL = player
 AP.refreshCache()
 check("NAME shared: the second Ranch does not blank the first", AP.getZoneSummary("Ranch").count == 7, AP.getZoneSummary("Ranch").count)
 local rows = cut(slurp("42/media/lua/client/ZeD/AnimalsTab.lua"), "    for _, zone in ipairs(zones) do\n", "    -- \226\148\128\226\148\128 TOTALS SECTION")
 local shown = {}
-local okRows, why = pcall(assert(loadstring("local zones, AP, WPN, drawZoneSummary, rows, win, panel, x, curY, w, pad, top = ...\n" .. rows)),
+local okRows, why = pcall(assert(loadstring("local zones, AP, WPN, drawZoneSummary, rows, win, panel, x, curY, w, pad, top = ...\n"
+    .. "local measureZoneCardH, y, bot, focusId = function() return 10 end, 0, 1000, nil\n" .. rows)),
     AP.getZoneList(), function() return AP end, function() return 0 end,
     function(_, _, _, _, sum) shown[#shown + 1] = sum.name .. " " .. sum.count; return 10 end, {}, {}, {}, 0, 0, 100, 4, 0)
 check("ROWS: each zone its own count", okRows and table.concat(shown, ", ") == "Ranch 7, North Pasture 7, Ranch 0",

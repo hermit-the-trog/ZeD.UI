@@ -134,6 +134,7 @@ function def.valid(t)
     return t.obj ~= nil and t.obj:getObjectIndex() ~= -1
 end
 
+def.browseLater = true   -- (OC.browseStart: one list, one walk of the squares)
 function def.nearby(player)
     local list = {}
     local sys = campfireSystem()
@@ -220,7 +221,9 @@ keptTinder = function(item)
     local sk = call(item, "getSkillTrained")
     if sk ~= nil and tostring(sk) ~= "" then return true end
     if call(item, "getDisplayCategory") == "SkillBook" then return true end
-    local rec = call(item, "getTeachedRecipes")
+    -- (42.23's name: the old one, getTeachedRecipes, is gone from the game, so a recipe clipping burnt with All fuel.
+    -- QA's hunt N1, Dec 22 2026)
+    local rec = call(item, "getLearnedRecipes")
     if rec ~= nil and call(rec, "isEmpty") == false then return true end
     return false
 end
@@ -438,15 +441,44 @@ local function refreshPropane(t, player)
     t.verbs = verbs
 end
 
+local FUEL_MS, FUEL_MAX_MS = 1500, 6000
+-- A number for how many things each container in reach holds, which one came in last and how many containers (a few
+-- calls each). The last one's id: a thing swapped for another keeps the count, and what comes in goes to the end.
+local function fuelSign(player)
+    local ok, sum = pcall(function()
+        local conts = ISInventoryPaneContextMenu.getContainers(player)
+        local s = conts:size()
+        for i = 1, conts:size() do
+            local items = conts:get(i - 1):getItems()
+            local n = items:size()
+            s = s + n * (i + 7)
+            if n > 0 then s = s + items:get(n - 1):getID() end
+        end
+        return s
+    end)
+    return ok and sum or nil
+end
+
 -- Vanilla's getNearbyFuelInfo walks every item in reach (its own menu runs it once per right-click), so the card keeps
 -- the answer on t and rescans only every 1.5 s, when the player's square changes, or after a card action
--- (t._fuelAt = nil) (beast W34)
-local function fuelInfo(t, player)
+-- (t._fuelAt = nil) (beast W34). A rescan where nothing went in or out of a container waits, 6 s at most: the walk is
+-- some fifteen calls for each thing in reach, a slow frame every 1.5 s beside full crates (Dec 22 2026)
+-- fuel: what is in the fire now. When it has gone up, something in reach was put on, maybe one use of a thing that
+-- stays (charcoal), with every count as it was: the next rescan is a whole one.
+local function fuelInfo(t, player, fuel)
+    if fuel and t._fuelWas and fuel > t._fuelWas then t._fuelRead = nil end
+    t._fuelWas = fuel
     local now = getTimestampMs()
     local sq = player:getCurrentSquare()
-    if not t._fuelInfo or not t._fuelAt or now - t._fuelAt > 1500 or t._fuelSq ~= sq then
+    if not t._fuelInfo or not t._fuelAt or now - t._fuelAt > FUEL_MS or t._fuelSq ~= sq then
+        local sign = fuelSign(player)
+        if t._fuelInfo and t._fuelAt and t._fuelSq == sq and sign and sign == t._fuelSign and t._fuelRead
+                and now - t._fuelRead < FUEL_MAX_MS then
+            t._fuelAt = now
+            return t._fuelInfo
+        end
         t._fuelInfo = ISCampingMenu.getNearbyFuelInfo(player)
-        t._fuelAt, t._fuelSq = now, sq
+        t._fuelAt, t._fuelSq, t._fuelSign, t._fuelRead = now, sq, sign, now
     end
     return t._fuelInfo
 end
@@ -488,7 +520,7 @@ function def.refresh(t, player)
     d.name =(io and call(io, "getTileName")) or (t.kind == "campfire" and ZeD.tr("IGUI_Campfire_Campfire") or ZeD.tr("UI_ZeD_Fire_Fire"))
     d.tex = spriteIcon(io)
     d.container = io and call(io, "getContainer")
-    local info = fuelInfo(t, player)
+    local info = fuelInfo(t, player, d.fuel)
     d.fuelRows = fuelRows(info, d.fuel, d.max, player)
     d.lightRows = (not d.lit) and lightRows(info, d.fuel > 0, player) or {}
     t.d = d

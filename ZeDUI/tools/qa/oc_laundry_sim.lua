@@ -119,6 +119,7 @@ function OC.register(def) OC.kinds[def.id] = def end
 function OC.keyOf(sq, p) return p .. ":" .. sq:getX() .. "," .. sq:getY() end
 function OC.sortTargets(l) return l end
 OC.eachSquare, OC.faceZone, OC.spriteIcon = noop, noop, noop
+OC.keptArt, OC.drawArt = noop, noop   -- (the room's kept picture: speed_animals_sim and gc_qa_cleanup_sim)
 
 local CONTROLS = { { id = "power", x = 0, y = 0, w = 10, h = 10 }, { id = "door", x = 20, y = 0, w = 10, h = 10 } }
 ZeD.Plate = { draw = noop, hoverKey = noop, markKey = noop, centre = function() return 0 end,

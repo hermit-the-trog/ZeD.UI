@@ -206,7 +206,7 @@ ok(#LOGS == 3 and MADE == 1, "ERROR left out from then on", #LOGS)
 
 -- the card itself asks (ObjectCards.lua)
 local oc = read(Z .. "ObjectCards.lua")
-ok(oc:find("CW.frame(self, def, t, player)", 1, true) and oc:find("CW.draw(self, pad,", 1, true)
+ok(oc:find("CW.frame(self, def, t, player)", 1, true) and oc:find("pcall(CW.draw, self, pad,", 1, true)
     and oc:find("old ~= entry then CW.close(self) end", 1, true), "the card runs it, draws it and closes it")
 
 -- STOVE

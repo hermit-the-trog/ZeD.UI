@@ -150,6 +150,8 @@ function def.valid(t)
     return h ~= nil and h:getSquare() ~= nil and call(h, "isExistInTheWorld") ~= false
 end
 
+def.browseLater = true   -- (OC.browseStart: one list, one walk of the squares)
+def.keepShown = true     -- (its table holds the bridge the action under way reports to: t.bridge)
 function def.nearby(player)
     local out = {}
     OC.eachSquare(player, def.leash + 1, function(sq)
@@ -393,8 +395,9 @@ local function placeAvatar(card, t, x, y, w, h)
             local md = a:getModData()
             local adef = AnimalAvatarDefinition and AnimalAvatarDefinition[md["AnimalType"]]
             if adef then
+                local p = nil
                 local ok, made = pcall(function()
-                    local p = ISCharacterScreenAvatar:new(x, y, w, h)
+                    p = ISCharacterScreenAvatar:new(x, y, w, h)
                     card:addChild(p)
                     a:setHook(t.obj)
                     p:setZoom(adef.butcherHookZoom)
@@ -412,7 +415,11 @@ local function placeAvatar(card, t, x, y, w, h)
                     return p
                 end)
                 if ok then card._hookAvatar, av = made, made
-                else print("[ZeD] ObjectCardHook: carcass figure failed: " .. tostring(made)) end
+                else
+                    -- (a half-made one is taken off the card again: QA's hunt c15-S5, Dec 22 2026)
+                    if p then pcall(function() p:setVisible(false); card:removeChild(p) end) end
+                    print("[ZeD] ObjectCardHook: carcass figure failed: " .. tostring(made))
+                end
             end
         end
     end
