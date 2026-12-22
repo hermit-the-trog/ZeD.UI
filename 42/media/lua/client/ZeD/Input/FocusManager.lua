@@ -1901,6 +1901,10 @@ function Focus._lootAllWrap(w, locator, fromFlat, toFlat)
     local fz = ring[fl.zoneIdx]
     local fe = fz and fz.elements and fz.elements[fl.elementIdx]
     if not fe or fe.isViewToggle or not fe.item or Focus._BAND_ZONES[fz.zone] then return nil end
+    -- (a list's own row: the lowest worn slot of the Equip tab and Craft's "this very item" rows carry an item too, and
+    -- Down past them jumped to Transfer all in the list beside them. Dec 22 2026)
+    local zn = tostring(fz.zone)
+    if not (zn:find("MainInv$") or zn:find("MC%d+$")) then return nil end
     -- a row of a Loot column (fe.colIdx): its own column's Take all, matched by the toggle's key
     local key
     local cnt = w._mainContent
