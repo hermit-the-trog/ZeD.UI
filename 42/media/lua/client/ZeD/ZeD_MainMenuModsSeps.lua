@@ -736,16 +736,19 @@ function ZeD_MMMods:sepTurn(ids, on, together)
     local cannot, keptOn = {}, {}
     local SF = ZeD.ModSafety
     if on then self:sepTurnOnBatch(ids, together, cannot) end
-    for _, id in ipairs(ids) do
-        local d = m.mods[id]
-        if d then
-            if not on and d.isActive then
-                -- a save's own list: a mod its world may hold stays on (its own row asks first)
-                local grade = "safe"
-                if m.loadGameFolder and SF and SF.forTurnOff then pcall(function() grade = SF.forTurnOff(m, d).grade end) end
-                if grade ~= "safe" then keptOn[#keptOn + 1] = tostring(d.name) else m:forceActivateMods(d.modInfo, false, true) end
+    -- (Dec 22 2026: one walk over the mods for the whole separator, not one for each mod that goes off)
+    if not on then
+        ZeD_MMMods.oneRefresh(m, function()
+            for _, id in ipairs(ids) do
+                local d = m.mods[id]
+                if d and d.isActive then
+                    -- a save's own list: a mod its world may hold stays on (its own row asks first)
+                    local grade = "safe"
+                    if m.loadGameFolder and SF and SF.forTurnOff then pcall(function() grade = SF.forTurnOff(m, d).grade end) end
+                    if grade ~= "safe" then keptOn[#keptOn + 1] = tostring(d.name) else m:forceActivateMods(d.modInfo, false, true) end
+                end
             end
-        end
+        end, true)
     end
     -- (ZeD picks needs ZeD-GUI: if ZeD-GUI went off under the separator, picks went with it;
     -- picksNoteOff remembers that, so ZeD-GUI back on, any way, brings picks back)

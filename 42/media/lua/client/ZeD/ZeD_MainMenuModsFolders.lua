@@ -557,15 +557,20 @@ function ZeD_MMMods:folderBox(fid)
         local _, off = self:modsOnBatch(ids)
         for _, n in ipairs(off) do cannot[#cannot + 1] = n end
     end
-    for _, d in ipairs(ds) do
-        inFolder[d.modId] = true
-        if not turnOn and d.isActive then
-            -- a save's own list: a mod its world may hold stays on (its own row asks first)
-            local grade = "safe"
-            if m.loadGameFolder and SF and SF.forTurnOff then pcall(function() grade = SF.forTurnOff(m, d).grade end) end
-            if grade ~= "safe" then keptOn[#keptOn + 1] = tostring(d.name)
-            else m:forceActivateMods(d.modInfo, false, true) end   -- (true: Mod Manager asks nothing)
-        end
+    for _, d in ipairs(ds) do inFolder[d.modId] = true end
+    -- (Dec 22 2026: one walk over the mods for the whole folder, not one for each mod that goes off)
+    if not turnOn then
+        ZeD_MMMods.oneRefresh(m, function()
+            for _, d in ipairs(ds) do
+                if d.isActive then
+                    -- a save's own list: a mod its world may hold stays on (its own row asks first)
+                    local grade = "safe"
+                    if m.loadGameFolder and SF and SF.forTurnOff then pcall(function() grade = SF.forTurnOff(m, d).grade end) end
+                    if grade ~= "safe" then keptOn[#keptOn + 1] = tostring(d.name)
+                    else m:forceActivateMods(d.modInfo, false, true) end   -- (true: Mod Manager asks nothing)
+                end
+            end
+        end, true)
     end
     -- (ZeD-GUI off in the folder took ZeD picks with it: ZeD-GUI back on, any way, brings them)
     if not turnOn and self.picksNoteOff then self:picksNoteOff(before) end

@@ -528,6 +528,46 @@ function ZeD_MMMods:problemNow(d)
     return nil
 end
 
+-- ONE WALK FOR A WHOLE BATCH (c32-S1, Dec 22 2026) ------------------------------------------------
+-- The game's forceActivateMods ends every call of its own cascade with refreshMods: every installed
+-- mod asked anew and vanilla's hidden list filled again. A folder of 40 mods turned off was 40 and
+-- more of those in one frame, 1,500 mods each. While fn runs the model only notes that one is due;
+-- it is made once after. The one answer the cascade reads in between, whether a mod conflicts with
+-- one that is on, is worked out again each time from the lists the last walk left (off = true: only
+-- turning off, which reads none).
+function ZeD_MMMods.oneRefresh(m, fn, off)
+    if m._zedOne then return fn() end   -- (already inside one)
+    local class = ModSelector and ModSelector.Model
+    local was = m.refreshMods
+    local own = not (class and class.refreshMods == was)
+    local due, pairsOf = false, nil
+    m._zedOne = true
+    m.refreshMods = function()
+        due = true
+        if off then return end
+        if not pairsOf then
+            pairsOf = {}
+            for id, with in pairs(m.incompatibles or {}) do
+                local d, t = m.mods[id], nil
+                for other in pairs(with) do
+                    if m.mods[other] then t = t or {}; t[#t + 1] = m.mods[other] end
+                end
+                if d and t then pairsOf[#pairsOf + 1] = { d, t } end
+            end
+        end
+        for _, e in ipairs(pairsOf) do
+            local clash = false
+            for _, o in ipairs(e[2]) do if o.isActive then clash = true; break end end
+            e[1].isIncompatible = clash
+        end
+    end
+    local ok, err = pcall(fn)
+    m.refreshMods = own and was or nil
+    m._zedOne = nil
+    if due then m:refreshMods() end
+    if not ok then error(err, 0) end
+end
+
 -- MODS ON AND OFF AS ONE BATCH ------------------------------------------------
 -- Every path that sets several mods goes through here. Set one at a time, the first of two
 -- mods that declare each other incompatible went on and the game then refused the second,
@@ -619,17 +659,19 @@ function ZeD_MMMods:modsOnBatch(ids, opts)
             end
         end
     end
-    for _, d in ipairs(go) do m:setModActive(d.modId, true); d.isActive = true end
-    for _, d in ipairs(go) do
-        for _, r in ipairs(jlist(d.modInfo:getRequire())) do
-            local rd = m.mods[r]
-            if rd and not rd.isActive then m:forceActivateMods(rd.modInfo, true) end
+    ZeD_MMMods.oneRefresh(m, function()
+        for _, d in ipairs(go) do m:setModActive(d.modId, true); d.isActive = true end
+        for _, d in ipairs(go) do
+            for _, r in ipairs(jlist(d.modInfo:getRequire())) do
+                local rd = m.mods[r]
+                if rd and not rd.isActive then m:forceActivateMods(rd.modInfo, true) end
+            end
         end
-    end
-    if #go > 0 then m:refreshMods() end
-    -- (applyOnSet always ends here, after its mods went off, so this sees the whole set change. A
-    -- set the player kept, put back exactly, stands: picks back only on a batch of new choices)
-    picksSettle(self, m, not opts.exact)
+        if #go > 0 then m:refreshMods() end
+        -- (applyOnSet always ends here, after its mods went off, so this sees the whole set change. A
+        -- set the player kept, put back exactly, stands: picks back only on a batch of new choices)
+        picksSettle(self, m, not opts.exact)
+    end)
     return go, cannot
 end
 
@@ -673,16 +715,19 @@ function ZeD_MMMods:toggle(d, confirmed)
     local before = activeSet(m)
     -- (off: true is Mod Manager's "don't ask", whose own window would come up over this one; the note below says
     -- what went off with it. The game takes two arguments.)
-    m:forceActivateMods(d.modInfo, turnOn, not turnOn or nil)
-    -- ZeD picks off with ZeD-GUI, and back with it (picksNoteOff, picksSettle above); the player
-    -- setting picks on its own row: their choice stands
-    if d.modId == (ZeD.ModPicks and ZeD.ModPicks.HELPER) then
-        self._picksOffWith = nil
-    else
-        if not turnOn then self:picksNoteOff(before) end
-        -- (a mod turned on may have brought ZeD-GUI back as its requirement: picks come too)
-        picksSettle(self, m, true)
-    end
+    -- (one walk over the mods for the click, whatever came along: oneRefresh)
+    ZeD_MMMods.oneRefresh(m, function()
+        m:forceActivateMods(d.modInfo, turnOn, not turnOn or nil)
+        -- ZeD picks off with ZeD-GUI, and back with it (picksNoteOff, picksSettle above); the player
+        -- setting picks on its own row: their choice stands
+        if d.modId == (ZeD.ModPicks and ZeD.ModPicks.HELPER) then
+            self._picksOffWith = nil
+        else
+            if not turnOn then self:picksNoteOff(before) end
+            -- (a mod turned on may have brought ZeD-GUI back as its requirement: picks come too)
+            picksSettle(self, m, true)
+        end
+    end)
     -- (the list's pins and rules lay the order out again: ZeD_MainMenuModsOrder)
     if turnOn and self.relayoutList then self:relayoutList() end
     self:dirty()
