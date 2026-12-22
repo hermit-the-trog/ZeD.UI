@@ -37,7 +37,9 @@ local function srcOf(which, name)
     end
     return kept[k]
 end
-local HAVE_OLD = gitOld(DIR .. "ZeD_ModOrder.lua") ~= nil
+-- (the stable line has no Sort and no page finder yet: the parts on them are for 1.2, and its old files are not this commit's)
+local TWELVE = readAll(ROOT .. DIR .. "ZeD_ModKinds.lua") ~= nil
+local HAVE_OLD = TWELVE and gitOld(DIR .. "ZeD_ModOrder.lua") ~= nil
 if not HAVE_OLD then print("faults_mods_sim: the files of " .. OLD .. " are not in this copy of the repo: only the new ones run") end
 local msrc, osrc = readAll(GAME .. "/ModSelectorModel.lua"), readAll(GAME .. "/ModLoadOrderPanel.lua")
 if not (msrc and osrc) then print("faults_mods_sim: the game's ModSelector files are not in " .. GAME); os.exit(1) end
@@ -215,7 +217,7 @@ local function world(which, mods, running)
     for _, f in ipairs({ "ZeD_ModOrder.lua", "ZeD_ModFolders.lua", "ZeD_ModKinds.lua", "ZeD_ModScan.lua", "ZeD_ModPicks.lua", "ZeD_ModSettings.lua",
                          "ZeD_ModSafety.lua", "ZeD_ModReset.lua", "ZeD_ModFiles.lua", "ZeD_MainMenuMods.lua", "ZeD_MainMenuModsOrder.lua",
                          "ZeD_MainMenuModsFolders.lua", "ZeD_MainMenuModsSeps.lua", "ZeD_MainMenuModsPanes.lua", "ZeD_MainMenuModsFiles.lua" }) do
-        run(srcOf(which, f), f)
+        if TWELVE or readAll(ROOT .. DIR .. f) then run(srcOf(which, f), f) end
     end
     -- the game's list, and the screen over it
     local m = E.ModSelector.Model:new({ updateView = noop })
@@ -332,7 +334,7 @@ do
 end
 
 section("c32-B3: a right-click with Sort by kind")
-do
+if TWELVE then
     local KINDS = { A = "map", B = "map", C = "vehicle", D = "vehicle", E = "vehicle" }
     local mods = { A = {}, B = {}, C = {}, D = {}, E = {} }
     local function at(y, sort) return function(W)
@@ -624,7 +626,7 @@ do
 end
 
 section("c36-B6: a mod that draws on every list of the game is no reason for a second Health tab")
-do
+if TWELVE then
     local function drawers(own) return function(W)
         local E = W.E
         local function class(up) local t = {}; if up then up.__index = up; setmetatable(t, up) end return t end

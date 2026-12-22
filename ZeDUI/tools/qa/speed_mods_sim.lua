@@ -29,7 +29,9 @@ local function gitOld(rel)
     return s ~= "" and s or nil
 end
 local function srcOf(which, name) return which == "old" and gitOld(DIR .. name) or readAll(ROOT .. DIR .. name) end
-local HAVE_OLD = gitOld(DIR .. "ZeD_ModKinds.lua") ~= nil
+-- (the stable line has no Sort yet: the parts on it are for 1.2, and its old files are not this commit's)
+local TWELVE = readAll(ROOT .. DIR .. "ZeD_ModKinds.lua") ~= nil
+local HAVE_OLD = TWELVE and gitOld(DIR .. "ZeD_ModKinds.lua") ~= nil
 if not HAVE_OLD then print("speed_mods_sim: the files of " .. OLD .. " are not in this copy of the repo: only the new ones run") end
 local vsrc = readAll(VANILLA)
 if not vsrc then print("speed_mods_sim: the game's ModSelectorModel.lua is not at " .. VANILLA); os.exit(1) end
@@ -162,7 +164,10 @@ local function world(which)
     run(vsrc, "ModSelectorModel.lua")
     for _, f in ipairs({ "ZeD_ModOrder.lua", "ZeD_ModFolders.lua", "ZeD_ModKinds.lua", "ZeD_ModScan.lua", "ZeD_ModPicks.lua", "ZeD_ModSettings.lua",
                          "ZeD_ModSafety.lua", "ZeD_ModReset.lua", "ZeD_ModFiles.lua", "ZeD_MainMenuMods.lua", "ZeD_MainMenuModsPanes.lua",
-                         "ZeD_MainMenuModsFiles.lua" }) do run(srcOf(which, f), f) end
+                         "ZeD_MainMenuModsFiles.lua" }) do
+        local src = srcOf(which, f)
+        if src or TWELVE then run(src, f) end
+    end
     -- the game's list, and the screen over it
     function W.setup(onIds)
         W.active = newActive(onIds)
@@ -249,7 +254,7 @@ end
 
 -- ---------------------------------------------------------------------------
 section("c32-B2: the sorts")
-do
+if TWELVE then
     setupBoth()
     for _, W in ipairs(both) do
         W.FILES["ZeD_modsadded.txt"] = {}
@@ -342,7 +347,7 @@ do
         W.clock = W.clock + 2000
     end
     same("Steam answers: Updated follows", function(W) return names(W.s:rows()) end)
-    check("the mod with a date is first", B.s:rows()[1].modId == "Mod123", B.s:rows()[1].modId)
+    if TWELVE then check("the mod with a date is first", B.s:rows()[1].modId == "Mod123", B.s:rows()[1].modId) end
     same("and the Workshop tab's count", function(W) return table.concat({ W.s:counts() }, ",") end)
 end
 
@@ -385,11 +390,13 @@ do
     s.drawText = noop
     check("another mod picked: its own", table.concat(said, "|"):find("About Mod006", 1, true) ~= nil)
     -- "added N minutes ago" goes on by itself
-    s.sort = "added"
-    B.E.ZeD.ModKinds.addedAt = function() return 50 end
-    local n1 = s:rowNote(m.mods.Mod005)
-    B.clock = B.clock + 4000000
-    check("the note under a mod moves on with the time", n1 ~= nil and s:rowNote(m.mods.Mod005) ~= n1, n1)
+    if TWELVE then
+        s.sort = "added"
+        B.E.ZeD.ModKinds.addedAt = function() return 50 end
+        local n1 = s:rowNote(m.mods.Mod005)
+        B.clock = B.clock + 4000000
+        check("the note under a mod moves on with the time", n1 ~= nil and s:rowNote(m.mods.Mod005) ~= n1, n1)
+    end
     -- the list read again (a download while the screen is up): new records in the same table
     for _ = 1, 10 do s:warmFind() end
     for i = 1, N do local o, r = m.sortedMods[i], {}; for k, v in pairs(o) do r[k] = v end; m.sortedMods[i] = r; m.mods[r.modId] = r end
@@ -416,7 +423,7 @@ do
 end
 
 section("c32-S2: the kinds, a slice each frame")
-do
+if TWELVE then
     B.setup(onSet(1, 60))
     B.E.ZeD.ModKinds.forget()
     B.s.sort = "kind"
