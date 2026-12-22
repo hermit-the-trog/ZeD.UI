@@ -138,7 +138,7 @@ do
     }
     local function act(Type, o) o = o or {}; o.Type = Type; o.perform = function(self) self.done = true end; ISTimedActionQueue.add(o); return o end
     -- the game's walks (luautils.lua, ISBuildIsoEntity.lua): the one to a wall or stairs clears the queue unless told to keep it
-    local WALKED
+    local WALKED, NOWAY
     luautils = {
         stringEnds = function(s, e) return string.sub(s, -#e) == e end,
         walkAdjWall = function(_, sq, north, keep)
@@ -151,6 +151,7 @@ do
         end,
         walkAdjSquares = function(_, sqs, _, keep)
             if not keep then ISTimedActionQueue.clear() end
+            if NOWAY then return false end
             WALKED = "squares " .. table.concat(sqs, "+"); act("ISPathFindAction"); return true
         end,
     }
@@ -190,7 +191,7 @@ do
                   getCurrentSquare = noop }
     local function start(root, name, o)
         o = o or {}
-        NAME, DRAG, q.queue, WALKED = name, nil, {}, nil
+        NAME, DRAG, q.queue, WALKED, NOWAY = name, nil, {}, nil, o.noway
         ITEMS = { item("plank"), item("nail"), item("nail"), item("saw") }
         KEEP = { ITEMS[4] }
         ISBuildMenu.cheat = o.cheat or false
@@ -212,6 +213,7 @@ do
         local c = assert(DRAG, "no cursor")
         c.isWallLike, c.north = o.wall or false, o.north or false
         for _ = 1, o.busy or 0 do act("ISReadABook") end
+        if o.theirs then act("ISBuildAction") end
         if o.earlier then CC.countOnDone(act("ISBuildAction"), chr, "Thing", "k") end
         c:tryBuild(10, 20, 0)
         local s = { moves = 0 }
@@ -244,6 +246,11 @@ do
     both("a cross while something else runs: that goes on, as before", function(r) return start(r, "Cross", { busy = 1 })[1] end, is("ISReadABook"), is("ISReadABook"))
     local s = start(ROOT, "Cross", { earlier = true })
     check("an earlier build still queued is counted once", s.counted == 2, s.counted)
+    -- a build of the game's own, or another mod's, still queued: not this one
+    local other = function(r) local s = start(r, "Cross", { theirs = true, busy = 1, noway = true }); return s.counted .. " " .. s.back end
+    both("no way to the cross, another build queued: nothing counted, all put back", other, is("0 4"), is("0 4"))
+    s = start(ROOT, "Cross", { theirs = true })
+    check("another build queued and the cross placed: one counted", s.counted == 1 and s.back == 1, s.counted .. " " .. s.back)
     s = start(ROOT, "WoodWall", { wall = true, cheat = true, busy = 1 })
     check("with the game's build cheat nothing is cleared, as in the game", s[1] == "ISReadABook" and s.last == "ISBuildAction", s.text)
 end

@@ -617,13 +617,15 @@ function ZeD.BuildingTab.startBuild(win, state)
                 end
             end)
             local q = ISTimedActionQueue.getTimedActionQueue(playerObj)
+            local old = {}
+            if q and q.queue then for i = 1, #q.queue do old[q.queue[i]] = true end end
             ISBuildIsoEntity.tryBuild(self, bx, by, bz)
             local built = false
             local after = q and q.queue
             if after then
-                -- (the whole queue: the walk may have cleared what was there. One already counted is an earlier build)
+                -- (the whole queue: the walk may have cleared what was there. One that was there is another build's)
                 for i = 1, #after do
-                    if after[i].Type == "ISBuildAction" and not after[i]._zedCounts then
+                    if after[i].Type == "ISBuildAction" and not old[after[i]] then
                         built = true
                         CC.countOnDone(after[i], playerObj, recipeName, "ZeD_BuildCounts")
                     end
