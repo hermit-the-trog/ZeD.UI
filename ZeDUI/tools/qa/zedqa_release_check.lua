@@ -9,7 +9,7 @@
 --   4. the controller: focus on the test item's row, A opens its card on the primary action, B goes back to the row
 --   5. the watch reads the time: a worn watch shows (on the belt or in the corner) and its face reads the game's hour
 --      and minute
--- Nov 12 2026 (test cleanup): a real right-click the helper did not make reads "not run: 3 ..." (and "NOT RUN" on
+-- Nov 12 2026 (test cleanup): a real right-click the helper did not make reads "SKIP 3 ..." (and "NOT RUN" on
 -- the RESULT line), never FAIL and never PASS; the script also prints which ZeD copy is loaded, leaves the windows
 -- open when it found them open, and puts the layout back. By hand in the release check, not here (amendment 6): one
 -- real-mouse roll and pin of each window half.
@@ -21,8 +21,8 @@ local pn = p and p:getPlayerNum() or 0
 local CW, WW = ZeD_CharacterWindow, ZeD_WorldWindow
 local Focus = ZeD and ZeD.Input and ZeD.Input.Focus
 local Det = ZeD and ZeD.Input and ZeD.Input.Detector
-if not (p and CW and WW and Focus) then say("ERR ZeD's windows are not loaded"); say("DONE"); return end
-local fails, passes = 0, 0
+if not (p and CW and WW and Focus) then error("zedqa_release_check: ZeD's windows are not loaded") end   -- (the bridge says so at once; a DONE printed while the chunk loads is not counted)
+local fails, passes, errs = 0, 0, 0
 local results = {}
 local function check(ok, what) if ok then passes = passes + 1; say("PASS " .. what) else fails = fails + 1; say("FAIL " .. what) end; results[#results + 1] = (ok and "PASS " or "FAIL ") .. what; return ok end
 local function shot(n) pcall(function() getCore():TakeFullScreenshot("zqa_rel_" .. n .. ".png") end) end
@@ -205,7 +205,7 @@ local function waitClick()
     clickWait = nil
     -- (Nov 12 2026, rule 6: a helper that did not click is a step that did not run, not a fault of the mod and not a pass)
     if answered then check(true, "3: the helper made the real right-click")
-    else notRun[#notRun + 1] = "3 the real right-click"; say("not run: 3 the real right-click (the real-mouse helper did not answer in 15 s; start it with release_check.ps1)") end
+    else notRun[#notRun + 1] = "3 the real right-click"; say("SKIP 3 the real right-click (the real-mouse helper did not answer in 15 s; start it with release_check.ps1)") end
 end
 step(5, waitClick)
 step(20, function()
@@ -252,6 +252,9 @@ step(10, function()
     local nr = (#notRun > 0) and ("; NOT RUN: " .. table.concat(notRun, ", ")) or ""
     if fails == 0 then say("RESULT PASS: all " .. passes .. " checks" .. nr) else say("RESULT FAIL: " .. fails .. " of " .. (passes + fails) .. " checks" .. nr) end
     for _, r in ipairs(results) do if r:sub(1, 4) == "FAIL" then say("  " .. r) end end
+    -- (Dec 22 2026, the bug hunt p2-B7: the runner fails a script on these words alone; "RESULT FAIL" was a WARN, and
+    -- a step that threw was no fail at all)
+    if fails + errs > 0 then say("VERDICT FAIL " .. (fails + errs)) else say("VERDICT PASS " .. passes) end
     say("DONE")
 end)
 
@@ -264,7 +267,7 @@ local function tick()
     wait = nil
     qi = qi + 1
     local ok, err = pcall(s.fn)
-    if not ok then say("ERR step " .. (qi - 1) .. ": " .. tostring(err)) end
+    if not ok then errs = errs + 1; say("ERR step " .. (qi - 1) .. ": " .. tostring(err)) end
 end
 Events.OnTick.Add(tick)
 say("start")

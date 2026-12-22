@@ -27,14 +27,10 @@
 -- Style, the World window on Loot, the character out, the key taken back and the car and trailer removed
 -- (ZEDQA_CAR_AWAY).
 
-if not RT then
-    print("ZEDQA rt_veh ERR the kit (rt_kit.lua) did not run first")
-    print("ZEDQA rt_veh VERDICT FAIL 1")
-    print("ZEDQA rt_veh DONE")
-    return
-end
+if not RT then error("rt_vehicles.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 
 local Q = RT.make("rt_veh")
+Q.maySkip = {}   -- (it may leave out nothing: every part has run in every saved run, the police car's radio in 158 of 158)
 local S = {}
 local H = {}
 S.p, S.pn = RT.p, RT.pn
@@ -47,6 +43,16 @@ S.MT = ZeD.MechanicsTab
 
 -- ===================================================================== helpers
 function H.inCar() return S.v ~= nil and S.p:getVehicle() == S.v end
+-- (Dec 22 2026, the bug hunt p5-S5: once something put him out of the seat, every later check was left out without a
+-- word.) In the car, or one FAIL that says which part he was out for; a car that never came has its own FAIL.
+function H.needCar(what)
+    if H.inCar() then return true end
+    if S.seated and not S.carLost then
+        S.carLost = true
+        Q.check(false, "the character is still in the car (the dash, seats and siren checks from here on need him there)", "out at: " .. what)
+    end
+    return false
+end
 function H.dash() local d = nil; pcall(function() d = S.D.getInstance(S.pn) end); return d end
 function H.st() local d = H.dash(); return d and d._st end
 function H.vis(o)
@@ -74,13 +80,14 @@ function H.ids(list)
     for _, h in ipairs(list or {}) do out[#out + 1] = tostring(h.id) end
     return table.concat(out, " ")
 end
--- the dash's ignition, clicked (its hit), else fired as the click would (said so)
+-- the dash's ignition, clicked (its hit). (Dec 22 2026, p5-B5: with no hit it was fired as the click would, a note said so
+-- and "a click on the ignition" passed. No hit is a FAIL now; it is still fired, so the parts below run)
 function H.ignition()
     local d = H.dash()
     if not d then return false end
     local h = H.hitOf(d._hit, { "ignition" })
     if h then return H.pressHit(d, h, 0.5, false) end
-    Q.say("NOTE the dash has no ignition hit this frame (" .. H.ids(d._hit) .. "): fired as its click does")
+    if not S.noIgn then S.noIgn = true; Q.check(false, "dash: it has its ignition switch to click", "its hits: " .. H.ids(d._hit)) end
     pcall(function() d:_fire("ignition", false) end)
     return true
 end
@@ -168,12 +175,12 @@ Q.step(2, function()
     end, function(why) S.failWhy = why or "no ready car" end, 6000)
 end)
 Q.waitFor(5, 3600, function() return S.ready or S.failWhy ~= nil end, function(ok)
-    Q.check(S.v ~= nil and H.inCar(), "a police car spawned beside the character, the character in the driver's seat", tostring(S.failWhy))
+    S.seated = Q.check(S.v ~= nil and H.inCar(), "a police car spawned beside the character, the character in the driver's seat", tostring(S.failWhy))
 end)
 
 -- ===================================================================== the dash
 Q.waitFor(10, 300, function() return not H.inCar() or (H.vis(H.dash()) and H.st() ~= nil) end, function(ok)
-    if not H.inCar() then return end
+    if not H.needCar("the dash") then return end
     local d = H.dash()
     Q.check(H.vis(d) and d.vehicle == S.v, "dash: ZeD's dash shows in the car")
     -- (Nov 18 2026, QA, the ledger: the game's own dash stays out of sight while ZeD's shows)
@@ -189,7 +196,7 @@ Q.waitFor(10, 300, function() return not H.inCar() or (H.vis(H.dash()) and H.st(
 end)
 Q.step(5, function() if H.inCar() then H.ignition() end end)
 Q.waitFor(5, 300, function() local s = H.st(); return not H.inCar() or (s and s.keysIn) end, function(ok)
-    if not H.inCar() then return end
+    if not H.needCar("the key") then return end
     local s = H.st() or {}
     Q.check(s.keysIn == true, "dash: a click on the ignition puts the key in")
     Q.check(s.check == true and s.genLamp == true and s.engLamp == true and s.oilLamp == true,
@@ -210,12 +217,12 @@ Q.waitFor(5, 2400, function()
     end
     return false
 end, function(ok)
-    if not H.inCar() then return end
+    if not H.needCar("the start") then return end
     Q.check(ok and H.st() and H.st().running, "dash: a second click on the ignition starts the engine (the game's start)", S.tries .. " retries")
 end)
 Q.waitMs(2500)
 Q.step(1, function()
-    if not H.inCar() then return end
+    if not H.needCar("the needles") then return end
     local s = H.st() or {}
     Q.check(s.running == true and (s.rpm or 0) > 0, "dash: running: the rev needle is up", string.format("rpm %.0f", s.rpm or 0))
     Q.check((s.fuel or 0) > 0.5, "dash: the fuel needle reads the full tank", string.format("fuel %.2f", s.fuel or 0))
@@ -226,7 +233,7 @@ end)
 -- ===================================================================== the headlights
 -- (Nov 18 2026, QA, the ledger: the dash's headlight switch, its own hit, through the game's onToggleHeadlights)
 Q.step(5, function()
-    if not H.inCar() then return end
+    if not H.needCar("the headlights") then return end
     S.lightsWas = H.headlights()
     local d = H.dash()
     local h = d and H.hitOf(d._hit, { "lights" })
@@ -234,20 +241,20 @@ Q.step(5, function()
     H.pressHit(d, h, 0.5, false)
 end)
 Q.waitFor(5, 300, function() return S.noLights or not H.inCar() or H.headlights() ~= S.lightsWas end, function(ok)
-    if S.noLights or not H.inCar() then return end
+    if S.noLights or not H.needCar("the headlights") then return end
     Q.check(ok, "dash: a click on the headlight switch flips the headlights", tostring(S.lightsWas) .. " -> " .. tostring(H.headlights()))
     local d = H.dash()
     local h = d and H.hitOf(d._hit, { "lights" })
     if h then H.pressHit(d, h, 0.5, false) end
 end)
 Q.waitFor(5, 300, function() return S.noLights or not H.inCar() or H.headlights() == S.lightsWas end, function(ok)
-    if S.noLights or not H.inCar() then return end
+    if S.noLights or not H.needCar("the headlights") then return end
     Q.check(ok, "dash: a second click puts the headlights back", tostring(H.headlights()))
 end)
 
 -- ===================================================================== the radio
 Q.step(5, function()
-    if not H.inCar() then return end
+    if not H.needCar("the radio") then return end
     S.radioPart = H.radioPart()
     if not S.radioPart then Q.skip("the car radio", "this police car has no radio fitted"); return end
     local r = H.radioRead() or {}
@@ -313,7 +320,7 @@ end)
 -- by the pop-out declining (S.Seats.popToggle answering false, put back after). Then the pop-out in Lite. The run's
 -- own Style put back after.)
 Q.step(5, function()
-    if not H.inCar() then return end
+    if not H.needCar("the seats") then return end
     Q.check(ISVehicleMenu._zedSeats ~= nil, "seats: ZeD's hook is on the seat key")
     if S.Seats.popToggle and not S.popWas then
         S.popWas = S.Seats.popToggle
@@ -321,11 +328,11 @@ Q.step(5, function()
     end
 end)
 Q.step(5, function()
-    if not H.inCar() then return end
+    if not H.needCar("the seat key") then return end
     pcall(ISVehicleMenu.onShowSeatUI, S.p, S.v)
 end)
 Q.waitFor(5, 300, function() local w = H.seatWin(); return not H.inCar() or (w ~= nil and w._seats ~= nil) end, function(ok)
-    if not H.inCar() then return end
+    if not H.needCar("the seat chooser") then return end
     local w = H.seatWin()
     Q.check(ok and w ~= nil and w == H.chooser(), "seats: a car the cabin cannot lay out gets ZeD's seat chooser", tostring(w and w.Type))
     local n = 0
@@ -338,17 +345,17 @@ Q.waitFor(5, 300, function() local w = H.seatWin(); return not H.inCar() or (w ~
     if w then pcall(function() w:close() end) end
 end)
 Q.step(10, function()
-    if not H.inCar() then return end
+    if not H.needCar("the seat chooser closing") then return end
     Q.check(H.seatWin() == nil, "seats: it closes")
     if S.popWas then S.Seats.popToggle = S.popWas; S.popWas = nil end
     H.setStyle(2)
 end)
 Q.step(5, function()
-    if not H.inCar() then return end
+    if not H.needCar("the seat key") then return end
     pcall(ISVehicleMenu.onShowSeatUI, S.p, S.v)
 end)
 Q.waitFor(5, 300, function() return not H.inCar() or H.vis(H.popout()) or H.vis(H.chooser()) end, function(ok)
-    if not H.inCar() then return end
+    if not H.needCar("the seat pop-out") then return end
     Q.check(ok and H.vis(H.popout()) and not H.vis(H.chooser()), "seats: in Lite the seat key opens the cabin pop-out",
         "pop-out " .. tostring(H.vis(H.popout())) .. ", chooser " .. tostring(H.vis(H.chooser())))
     RT.bounds(Q, "the seat pop-out")
@@ -356,14 +363,14 @@ Q.waitFor(5, 300, function() return not H.inCar() or H.vis(H.popout()) or H.vis(
     pcall(function() local w = H.chooser(); if H.vis(w) then w:close() end end)
 end)
 Q.step(10, function()
-    if not H.inCar() then return end
+    if not H.needCar("the seat pop-out closing") then return end
     Q.check(not H.vis(H.popout()), "seats: the cabin pop-out closes")
     H.putStyle()
 end)
 
 -- ===================================================================== the siren
 Q.step(5, function()
-    if not H.inCar() then return end
+    if not H.needCar("the siren") then return end
     local hasBar = false
     pcall(function() hasBar = S.v:hasLightbar() end)
     Q.check(hasBar, "siren: the police car has a lightbar")
@@ -410,12 +417,12 @@ end)
 
 -- ===================================================================== the Vehicle tab
 Q.step(10, function()
-    if not H.inCar() then return end
+    if not H.needCar("the engine off") then return end
     local s = H.st()
     if s and s.running then H.ignition() end   -- (running: the ignition shuts it off)
 end)
 Q.waitFor(5, 600, function() local s = H.st(); return not H.inCar() or (s and not s.running) end, function(ok)
-    if not H.inCar() then return end
+    if not H.needCar("the engine off") then return end
     Q.check(ok, "dash: a click on the ignition shuts the engine off")
     pcall(function() S.v:setKeysInIgnition(false) end)
 end)

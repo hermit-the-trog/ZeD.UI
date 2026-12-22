@@ -39,13 +39,10 @@
 -- Every surface is measured with RT.bounds. Put back: the hands, the sets taken away, the map's style and marks, the
 -- time of day, the grid, the character's place, both windows on Loot and open or shut as found; RT.takeBack takes
 -- what was given.
-if not RT then
-    print("ZEDQA rt_media FAIL the kit (rt_kit.lua) is not loaded")
-    print("ZEDQA rt_media VERDICT FAIL 1")
-    print("ZEDQA rt_media DONE")
-    return
-end
+if not RT then error("rt_media.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 local Q = RT.make("rt_media")
+-- the checks this script may leave out, each with its reason in the game's setup; any other skip is a FAIL (rt_kit.lua)
+Q.maySkip = { "the guide book", "F1 opens the guide", "book: spoilers", "Hair and beard: the part switch", "Hair and beard: Cut" }
 Q.maxMs = 780000                     -- (the runner gives this script 900 s: the put-back runs before that)
 local p, pn = RT.p, RT.pn
 local R, RTab, O, TW = ZeD.Rtv, ZeD.RadioTab, ZeD.RadioOps, ZeD.TwoWay
@@ -222,12 +219,12 @@ function H.portable(m)
             Q.check(ok, m.name .. ": the pop-out button pops its face out")
             RT.bounds(Q, m.name .. "'s face popped out")
             S.popEsc = H.escape()
-            if not S.popEsc then pcall(ZeD.TwoWayFull.close, pn) end
         end)
         Q.step(5, function()
             if S.popSkip1 then return end
-            Q.check(ZeD.TwoWayFull.showing(pn) == nil and not H.pauseMenuUp(), m.name .. ": Escape puts the popped face away",
-                S.popEsc and "Escape" or "ZeD's key handler is not in place: closed by its own close")
+            Q.check(S.popEsc and ZeD.TwoWayFull.showing(pn) == nil and not H.pauseMenuUp(), m.name .. ": Escape puts the popped face away",
+                S.popEsc and "Escape" or "ZeD's key handler is not in place")
+            if ZeD.TwoWayFull.showing(pn) ~= nil then pcall(ZeD.TwoWayFull.close, pn) end   -- (so the steps below still run)
             if H.pauseMenuUp() then pcall(ToggleEscapeMenu, Keyboard.KEY_ESCAPE) end
         end)
         Q.step(3, function()
@@ -257,6 +254,9 @@ function H.portable(m)
     end
     Q.step(3, function() H.hold(nil) end)
 end
+-- (Dec 22 2026, the bug hunt p4-B4: with ZeD's hook on the Escape key gone the faces were shut by their own close and the
+-- guide's Escape was a skip, so the script passed with Escape dead in the game)
+Q.step(1, function() Q.check(_G._zedPromptKeys and ToggleEscapeMenu ~= nil, "ZeD's Escape handler is in place (its hook on the game's own)") end)
 for _, m in ipairs(SETS) do H.portable(m) end
 
 -- ===================================================================== 2. a TV on the grid, in the World window
@@ -448,13 +448,15 @@ Q.step(10, function()
 end)
 Q.waitFor(3, 120, function() return not S.tv or not S.fpOk or ZeD.TwoWayFull.showingObj(pn, S.tv) end, function(ok)
     if not S.tv then return end
-    if not Q.check(S.fpOk and ok, "the TV: a click on it in the world pops its face out", S.fpOk and "" or "ZeD's hook is not on the game's click handler") then return end
+    -- (no real pointer is used: the hook is on the game's click handler, and what the hook calls is called with the TV)
+    if not Q.check(S.fpOk and ok, "the TV: what a click on it in the world calls (FacePop.worldClick, hooked on the game's click handler) pops its face out",
+        S.fpOk and "" or "ZeD's hook is not on the game's click handler") then return end
     RT.bounds(Q, "the TV's face popped out")
     pcall(ZeD.FacePop.worldClick, S.tv)
 end)
 Q.step(5, function()
     if not S.tv then return end
-    if S.fpOk then Q.check(not ZeD.TwoWayFull.showingObj(pn, S.tv), "the TV: a second click on it puts its face away") end
+    if S.fpOk then Q.check(not ZeD.TwoWayFull.showingObj(pn, S.tv), "the TV: the same call again puts its face away") end
     pcall(ZeD.TwoWayFull.close, pn)
     H.removeTv()
     H.gridBack()
@@ -653,30 +655,28 @@ Q.step(5, function()
     Q.check(v ~= nil and math.abs(v.x - S.pan0.x) > 0.5, "pan: the pad's cursor at the map's edge pans it (gpMoveCursor)",
         string.format("%.1f to %.1f", S.pan0.x, v and v.x or -1))
     local m = H.mp()
-    S.drag = { x = math.floor(m:getWidth() / 2), y = math.floor(m:getHeight() / 2), ax = m:getAbsoluteX(), ay = m:getAbsoluteY() }
-    pcall(function() Mouse.setXY(S.drag.ax + S.drag.x, S.drag.ay + S.drag.y) end)
+    S.drag = { x = math.floor(m:getWidth() / 2), y = math.floor(m:getHeight() / 2) }
 end)
+-- (Dec 22 2026: a script cannot move the pointer, so this check was left out of every one of 151 saved runs. The map reads
+-- the pointer through its own getMouseX and getMouseY; those two answer the drag's place for these few calls, mz_tab's way)
 Q.step(3, function()
     if S.zSkip then return end
-    local d = S.drag
-    if getMouseX() ~= d.ax + d.x or getMouseY() ~= d.ay + d.y then
-        d.skip = true
-        Q.skip("pan: a drag pans the map", "the pointer could not be moved on this run")
-        return
-    end
-    local m = H.mp()
-    d.v0 = H.mapView()
-    m:onMouseDown(d.x, d.y)
-    d.dx = ZeD.T.px(120)
-    pcall(function() Mouse.setXY(d.ax + d.x + d.dx, d.ay + d.y) end)
-end)
-Q.step(3, function()
-    if S.zSkip or S.drag.skip then return end
     local m, d = H.mp(), S.drag
-    m:onMouseMove(d.dx, 0)
-    m:onMouseUp(d.x + d.dx, d.y)
+    d.v0 = H.mapView()
+    d.dx = ZeD.T.px(120)
+    local gx, gy = rawget(m, "getMouseX"), rawget(m, "getMouseY")
+    local px = d.x
+    m.getMouseX, m.getMouseY = function() return px end, function() return d.y end
+    local ok, err = pcall(function()
+        m:onMouseDown(d.x, d.y)
+        px = d.x + d.dx
+        m:onMouseMove(d.dx, 0)
+        m:onMouseUp(px, d.y)
+    end)
+    m.getMouseX, m.getMouseY = gx, gy
     local v = H.mapView()
-    Q.check(v ~= nil and math.abs(v.x - d.v0.x) > 0.5, "pan: a drag pans the map", string.format("%.1f to %.1f", d.v0.x, v and v.x or -1))
+    Q.check(ok and v ~= nil and v.x < d.v0.x - 0.5, "pan: a drag pans the map, its middle moving against the pointer",
+        string.format("%.1f to %.1f", d.v0.x, v and v.x or -1) .. (ok and "" or (", " .. tostring(err))))
 end)
 Q.step(3, function()
     pcall(function() Mouse.setXY(20, 20) end)
@@ -1117,10 +1117,16 @@ function H.lightZone()
 end
 Q.step(5, function()
     local o = ZeD.Settings and ZeD.Settings.mapLightOption
-    S.lm = { skip = S.svSkip or not (o and ZeD.Settings.mapLight and MT.toggleLight) or ZeD.currentBase ~= "dark" }
+    S.lm = { skip = S.svSkip or not (o and ZeD.Settings.mapLight and MT.toggleLight) }
     if S.lm.skip then
-        Q.skip("Light map switch on the Maps tab", S.svSkip and "no Survey map" or ("theme " .. tostring(ZeD.currentBase) .. ", toggleLight " .. tostring(MT.toggleLight ~= nil)))
+        Q.check(false, "Light map switch on the Maps tab: the Survey map is up and the switch is loaded", "Survey " .. tostring(not S.svSkip) .. ", toggleLight " .. tostring(MT.toggleLight ~= nil))
         return
+    end
+    -- (Dec 22 2026: the switch shows under Dark only and the runs are Light, so it was left out of every one of 128 saved
+    -- runs. The theme is Dark for these steps, the run's own put back after)
+    if ZeD.currentBase ~= "dark" then
+        S.lm.look = { ZeD.currentBase, ZeD.currentAccent, ZeD.currentSize }
+        ZeD.applyTheme("dark", ZeD.currentAccent, ZeD.currentSize)
     end
     S.lm.was = o:getValue()
     o:setValue(1)
@@ -1146,8 +1152,15 @@ Q.step(30, function()
     Q.check(not ZeD.Settings.mapLight() and SV.key() == "dark", "Light map switch: a second click turns it off and Survey reads the Dark palette",
         "mapLight " .. tostring(ZeD.Settings.mapLight()) .. ", key " .. tostring(SV.key()))
 end)
+function H.putLight()
+    local lm = S.lm
+    if not lm then return end
+    S.lm = { skip = true }
+    if lm.was then pcall(function() ZeD.Settings.mapLightOption:setValue(lm.was) end) end
+    if lm.look then pcall(ZeD.applyTheme, lm.look[1], lm.look[2], lm.look[3]) end
+end
 Q.step(5, function()
-    if S.lm and S.lm.was then pcall(function() ZeD.Settings.mapLightOption:setValue(S.lm.was) end) end
+    H.putLight()
     H.putSurvey()
 end)
 
@@ -1159,15 +1172,21 @@ function H.zone(id)
     for _, z in ipairs((w and w._jrZones) or {}) do if z.id == id then return z end end
     return nil
 end
--- a button or row pressed through the tab's own click handler; a zone outside the page's view (a short drawer, the
--- page scrolled) is pressed through its zone and said so
+-- a button or row pressed through the tab's own click handler. (Dec 22 2026, the bug hunt p4-B3: one the handler did not
+-- find was pressed through its zone, so "the button is live" passed with the click handler broken.) One that may lie
+-- outside the page's view (a short drawer) is brought into it a few frames before, by the page's own scroll: H.show
 function H.press(id)
     local z = H.zone(id)
-    if not (z and z.fn) then return false end
-    if J.onClick(H.CW(), z.x + 2, z.y + 2) == true then return true end
-    Q.say("(" .. id .. " sat outside the page's view: pressed through its zone)")
-    z.fn()
-    return true
+    return z ~= nil and z.fn ~= nil and J.onClick(H.CW(), z.x + 2, z.y + 2) == true
+end
+function H.show(id)
+    local w, z = H.CW(), H.zone(id)
+    local s = w and w._jr
+    local c = s and s.clip
+    if not (z and c and s.total and s.total > c.h) then return end
+    if z.y >= c.y and z.y + z.h <= c.y + c.h then return end
+    local room = s.total - c.h
+    s.scroll:setScrollPos(math.max(0, math.min(1, s.scroll.scrollPos + (z.y + z.h / 2 - (c.y + c.h / 2)) / room)))
 end
 function H.hasLine(item, line, page)
     local t = nil
@@ -1200,8 +1219,9 @@ end, function(ok)
     RT.bounds(Q, "the Journal's Papers page")
     -- (Nov 18 2026, QA, the ledger: a click on the row opens the flyer on the page; Back returns to the list. Its Open
     -- full is the print page, not tested here: the director ruled it is not ZeD's.)
-    S.paperPressed = H.press("paper:ustoreitmuldraugh")
+    H.show("paper:ustoreitmuldraugh")
 end)
+Q.step(3, function() S.paperPressed = H.press("paper:ustoreitmuldraugh") end)
 Q.step(5, function()
     local w = H.CW()
     local s = w and w._jr
@@ -1222,11 +1242,12 @@ Q.waitFor(5, 200, function()
     return false
 end, function(ok)
     Q.check(ok, "Notebooks lists the notebook carried, with its row")
-    if S.book then H.press("book:" .. S.book:getID()) end
+    if S.book then H.show("book:" .. S.book:getID()) end
 end)
+Q.step(3, function() S.bookPressed = S.book ~= nil and H.press("book:" .. S.book:getID()) end)
 Q.step(5, function()
     local w = H.CW()
-    Q.check(S.book ~= nil and w._jr and w._jr.nbId == S.book:getID(), "a click on the notebook's row picks it")
+    Q.check(S.bookPressed and w._jr and w._jr.nbId == S.book:getID(), "a click on the notebook's row picks it", S.bookPressed and "" or "the page did not take the click")
     RT.bounds(Q, "the Journal's Notebooks page")
 end)
 Q.waitFor(2, 900, function() return not p:tooDarkToRead() end, function(ok)
@@ -1234,16 +1255,16 @@ Q.waitFor(2, 900, function() return not p:tooDarkToRead() end, function(ok)
     H.clearQueue()
     local w = H.CW()
     if w._jrNote then w._jrNote:setText(NOTE) end
-    Q.check(H.press("write"), "the quick note's Write button is live")
+    H.show("write")
 end)
+Q.step(3, function() Q.check(H.press("write"), "the quick note's Write button is live") end)
 Q.waitFor(10, 1200, function() return S.book ~= nil and H.hasLine(S.book, NOTE, 1) end, function(ok)
     Q.check(ok, "the line written from the quick note is kept on the notebook's page (ZeD_WriteNoteAction)")
 end)
 
 -- ===================================================================== 5. the reader on the notebook
-Q.step(10, function()
-    Q.check(H.press("full"), "the notebook's Open full button is live")
-end)
+Q.step(10, function() H.show("full") end)
+Q.step(3, function() Q.check(H.press("full"), "the notebook's Open full button is live") end)
 Q.waitFor(5, 400, function()
     local r = ZeD.Reader.get(pn)
     return r ~= nil and r:isReallyVisible() and r.mode == "notebook"
@@ -1320,15 +1341,12 @@ end, function(ok)
     for _, z in ipairs(w._journalPickZones) do if z.k == "news" then S.tagZ = z end end
     S.tagZ = S.tagZ or w._journalPickZones[1]
     S.tagK = S.tagZ.k
-    if not ZeD.JournalTab.onBodyClick(w, S.tagZ.x + 2, S.tagZ.y + 2) then
-        Q.say("(the tag pick sat outside the log's view: ticked through togglePick)")
-        ZeD.JournalTab.togglePick(w, S.tagK)
-    end
+    S.tagHit = ZeD.JournalTab.onBodyClick(w, S.tagZ.x + 2, S.tagZ.y + 2) == true
 end)
 Q.step(5, function()
     if S.logSkip then return end
     local w = H.CW()
-    Q.check(ZeD.JournalTab.isPicked(w, S.tagK), "a click on a tag pick ticks it (" .. tostring(S.tagK) .. ")")
+    Q.check(S.tagHit and ZeD.JournalTab.isPicked(w, S.tagK), "a click on a tag pick ticks it (" .. tostring(S.tagK) .. ")", S.tagHit and "" or "the log did not take the click")
     w._journalInput:setText(LOG)
     local btn = w._journalSaveBtn
     if Q.check(btn ~= nil and btn.onclick ~= nil, "the Journal page has its Save") then btn.onclick(btn.target, btn) end
@@ -1414,7 +1432,7 @@ function H.putGuide()
     pcall(function() local w = ZeD.Guide.get(pn); if w and w:isReallyVisible() then w:close() end end)
     pcall(function() if H.bookOpen() then ZeD.GuideBook.close(pn) end end)
     if H.pauseMenuUp() and ToggleEscapeMenu then pcall(ToggleEscapeMenu, Keyboard.KEY_ESCAPE) end
-    pcall(function() ZeD.Settings.lookStyleOption:setValue(S.g.style or 1) end)
+    pcall(function() if S.devWas ~= nil then ZeD.Settings.lookStyleOption:setValue(S.devWas) end end)
     if ZeD.GuideBubble then ZeD.GuideBubble.st = S.g.bubble end
     pcall(function()
         local core = getCore()
@@ -1425,7 +1443,8 @@ end
 Q.step(10, function()
     local core = getCore()
     S.g = { startup = core:getOptionShowSurvivalGuide(), bubble = ZeD.GuideBubble and ZeD.GuideBubble.st }
-    pcall(function() S.g.style = ZeD.Settings.lookStyleOption:getValue() end)
+    -- (Dec 22 2026, p4-S4: Style as the run found it is kept once, by whichever section sets it first)
+    pcall(function() if S.devWas == nil then S.devWas = ZeD.Settings.lookStyleOption:getValue() end end)
     S.gBack = true
     if ZeD.GuideBubble then ZeD.GuideBubble.st = nil end
     pcall(function() ZeD.Settings.lookStyleOption:setValue(1) end)
@@ -1529,7 +1548,7 @@ Q.step(5, function()
 end)
 Q.step(3, function()
     if S.bookSkip then return end
-    if not H.escape() then S.escSkip = true; Q.skip("Escape closes the guide", "ZeD's key handler is not in place") end
+    if not H.escape() then S.escSkip = true; Q.check(false, "Escape closes the guide", "ZeD's key handler is not in place") end
 end)
 Q.step(5, function()
     if S.bookSkip then return end
@@ -1742,6 +1761,7 @@ Q.step(5, function()
     pcall(function() ZeD.TwoWayFull.close(pn) end)
     pcall(H.putGuide)
     pcall(H.putLog)
+    pcall(H.putLight)
     pcall(H.putSurvey)
     pcall(function() local w = H.WW(); if w and w._mapPopout then MT.closePopout(w, true) end end)
     pcall(H.putView)

@@ -22,13 +22,9 @@
 --      they exist; A goes on, B stops.
 -- What it puts back: the tour stopped; the Character and World windows open or shut as found; Balloon.draw and the
 -- watch step as they were; the file's first line as found (zedqa_run.ps1 also puts the file back byte for byte).
-if not RT then
-    print("ZEDQA rt_tour FAIL the kit (rt_kit.lua) is not loaded")
-    print("ZEDQA rt_tour VERDICT FAIL 1")
-    print("ZEDQA rt_tour DONE")
-    return
-end
+if not RT then error("rt_tour.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 local Q = RT.make("rt_tour")
+Q.maySkip = {}   -- (nothing: rt_kit.lua)
 Q.maxMs = 300000
 local TU = ZeD and ZeD.Tutorial
 local S = { pn = RT.pn }
@@ -93,6 +89,35 @@ function H.onScreen(r)
 end
 function H.rs(r) if not r then return "none" end; return string.format("%d,%d %dx%d", math.floor(r.x), math.floor(r.y), math.floor(r.w), math.floor(r.h)) end
 function H.stop() if TU and TU.running() then pcall(TU.finish) end end
+-- The pointer stood in at a place for some frames. (Dec 22 2026, the bug hunt p5-S4: a script cannot move the real one,
+-- Mouse.setXY does nothing in a run; the windows' roll-up reads getMouseX and getMouseY)
+function H.ptrAt(x, y)
+    if not S.ptr then S.ptr = { getMouseX, getMouseY } end
+    getMouseX = function() return x end
+    getMouseY = function() return y end
+end
+function H.ptrBack()
+    if S.ptr then getMouseX, getMouseY = S.ptr[1], S.ptr[2] end
+    S.ptr = nil
+end
+-- the two windows' pins, each half's own (the list and the tabs), kept and put back
+function H.pins()
+    local out = {}
+    for k, w in pairs({ char = RT.cw(), world = RT.ww() }) do
+        local h = w._halves
+        if h and h.inv and h.drawer then out[k] = { inv = h.inv.pinned == true, drawer = h.drawer.pinned == true } end
+    end
+    return out
+end
+function H.pinsBack(was)
+    for k, w in pairs({ char = RT.cw(), world = RT.ww() }) do
+        local p = was[k]
+        if p and w._halves and ZeD.Halves then
+            pcall(ZeD.Halves.setPin, w, "inv", p.inv)
+            pcall(ZeD.Halves.setPin, w, "drawer", p.drawer)
+        end
+    end
+end
 -- the keys panel's own mouse handler, pressed and let go on one of its two keys
 function H.press(id)
     local R = H.R()
@@ -323,7 +348,7 @@ end)
 Q.step(4, function()
     S.ww = {}
     local it = RT.give("Base.WristWatch_Left_DigitalBlack")
-    if not it then Q.skip("worn watch: the watch step", "no watch could be given"); return end
+    if not Q.check(it ~= nil, "worn watch: a watch to wear could be given") then return end
     local loc = it:getBodyLocation()
     pcall(function() S.ww.prev = RT.p:getWornItem(loc) end)
     if pcall(function() RT.p:setWornItem(loc, it) end) then S.ww.given, S.ww.loc = it, loc end
@@ -369,13 +394,13 @@ end)
 -- (Nov 20 2026, QA: the bug hunt's find. The walk above presses Next at once, so it never waited long enough.)
 Q.step(10, function()
     local md = RT.p:getModData()
-    S.pinWas = md.ZeD_WinPinned
+    S.pinWas, S.pinsWas = md.ZeD_WinPinned, H.pins()
     md.ZeD_WinPinned = { char = false, world = false }
-    for _, w in ipairs({ RT.cw(), RT.ww() }) do
-        if w and w.setPinned then pcall(function() w:setPinned(false) end) end
+    for _, w in pairs({ char = RT.cw(), world = RT.ww() }) do
+        if w.setPinned then pcall(function() w:setPinned(false) end) end
     end
     -- (the pointer far from both windows: the screen's lower right)
-    pcall(function() Mouse.setXY(getCore():getScreenWidth() - 40, getCore():getScreenHeight() - 160) end)
+    H.ptrAt(getCore():getScreenWidth() - 40, getCore():getScreenHeight() - 160)
     H.writeWord("1")
     TU.start(S.pn, "mouse")
 end)
@@ -384,24 +409,33 @@ Q.step(10, function() if TU.running() and TU.step() < 3 then H.press("next") end
 Q.step(10, function()
     S.holdStep = TU.step()
     S.holdKey = TU.STEPS[S.holdStep] and TU.STEPS[S.holdStep].key
-    pcall(function() Mouse.setXY(getCore():getScreenWidth() - 40, getCore():getScreenHeight() - 160) end)
+    local cw = RT.cw()
+    local mx, my = getMouseX(), getMouseY()
+    S.holdAway = cw ~= nil and (mx < cw:getAbsoluteX() or mx > cw:getAbsoluteX() + cw:getWidth() or my < cw:getAbsoluteY() or my > cw:getAbsoluteY() + cw:getHeight())
+    local hv = cw and cw._halves
+    S.holdPinned = cw ~= nil and (cw.pinned == true or (hv ~= nil and ((hv.inv and hv.inv.pinned) or (hv.drawer and hv.drawer.pinned)) and true or false))
 end)
 Q.waitMs(4500)
 Q.step(2, function()
     local cw = RT.cw()
     local shaded = cw ~= nil and cw.windowShaded == true
     local h = cw and cw:getHeight() or 0
+    local hv = cw and cw._halves
+    local rolled = hv ~= nil and ((hv.inv and hv.inv.rolled) or (hv.drawer and hv.drawer.rolled)) and true or false
+    Q.check(S.holdAway and not S.holdPinned, "window held: the pointer was off the Character window, and the window unpinned", "off it " .. tostring(S.holdAway) .. ", pinned " .. tostring(S.holdPinned))
     Q.check(S.holdKey == "Char" and TU.running() and TU.step() == S.holdStep, "window held: the tour is still on the Character window step after 4.5 s",
         tostring(S.holdKey) .. ", step " .. tostring(TU.step()))
-    Q.check(cw ~= nil and H.vis(cw) and not shaded and h > 120, "window held: an unpinned Character window stays open while its step shows (the pointer away 4.5 s)",
-        "shaded " .. tostring(shaded) .. ", height " .. tostring(h))
+    Q.check(cw ~= nil and H.vis(cw) and not shaded and not rolled and h > 120, "window held: an unpinned Character window stays open while its step shows (the pointer away 4.5 s)",
+        "shaded " .. tostring(shaded) .. ", a half rolled " .. tostring(rolled) .. ", height " .. tostring(h))
     H.stop()
-    local md = RT.p:getModData()
-    md.ZeD_WinPinned = S.pinWas
-    local pc, pw = S.pinWas and S.pinWas.char == true, S.pinWas and S.pinWas.world == true
-    pcall(function() local w = RT.cw(); if w and w.setPinned then w:setPinned(pc) end; if w and w.windowShaded then w:setWindowShaded(false) end end)
-    pcall(function() local w = RT.ww(); if w and w.setPinned then w:setPinned(pw) end; if w and w.windowShaded then w:setWindowShaded(false) end end)
-    pcall(function() Mouse.setXY(20, 20) end)
+    -- (Dec 22 2026: put back half by half: the tabs' half starts pinned and the list's does not, and one word for both
+    -- unpinned the tabs of the scripts after this one)
+    RT.p:getModData().ZeD_WinPinned = S.pinWas
+    H.pinsBack(S.pinsWas or {})
+    for _, w in pairs({ char = RT.cw(), world = RT.ww() }) do
+        if w.windowShaded then pcall(function() w:setWindowShaded(false) end) end
+    end
+    H.ptrBack()
 end)
 
 -- 4. a step with nothing on screen is passed over
@@ -434,10 +468,17 @@ end)
 Q.step(2, function()
     H.writeWord("pad")
     Q.check(TU.wanted() == "pad", "controller: \"pad\" in the file asks for the controller's tour", tostring(TU.wanted()))
-    TU.start(S.pn, "pad")
-    local jd = JoypadState and JoypadState.players and JoypadState.players[S.pn + 1]
-    if jd then Q.check(jd.focus == H.R().keys, "controller: the keys take the controller")
-    else Q.skip("controller: the keys take the controller", "no controller on this machine") end
+    -- (Dec 22 2026, p5-B4: with no controller on this PC the hand-over was left out of every run. A stand-in for the
+    -- game's record of player one's controller, for the length of the start: the tour hands it its keys as a real one)
+    local P = JoypadState and JoypadState.players
+    if not Q.check(P ~= nil, "controller: the game keeps its players' controllers (JoypadState.players)") then return end
+    local had = P[S.pn + 1]
+    local jd = had or { player = S.pn }
+    P[S.pn + 1] = jd
+    local ok, err = pcall(TU.start, S.pn, "pad")
+    P[S.pn + 1] = had
+    Q.check(ok and jd.focus ~= nil and jd.focus == H.R().keys and jd.activeWhilePaused == true, "controller: the keys take the controller, and keep it while the game is paused",
+        ok and ("focus is the keys " .. tostring(jd.focus == H.R().keys) .. ", while paused " .. tostring(jd.activeWhilePaused)) or tostring(err))
 end)
 Q.step(6, function()
     local R = H.R()
@@ -467,6 +508,7 @@ end)
 -- put back
 Q.mark()
 Q.step(2, function()
+    H.ptrBack()
     H.stop()
     if S.watchWas then TU.STEPS[2].target = S.watchWas; S.watchWas = nil end
     H.watchStop()

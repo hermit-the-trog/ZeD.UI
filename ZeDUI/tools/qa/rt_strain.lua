@@ -44,7 +44,11 @@
 -- sandbox's Muscle Strain Factor at 0), and no Lua error in the run.
 -- Puts back: each part's stiffness, endurance, fatigue and pain exactly as found, god mode, the Health and Thermal
 -- figures' folds, the Equip tab's picked slot, the window pair open or shut, and its tab. Nothing is given; the character stays well.
+if not RT then error("rt_strain.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 local Q = RT.make("rt_strain")
+-- the checks this script may leave out, each with its reason in the game's setup; any other skip is a FAIL (rt_kit.lua)
+Q.maySkip = { "the game's arm strain", "minor Thermal figure", "minor Equipment's defense figure", "heavy Thermal figure", "heavy Equipment's defense figure" }
+if not (isDebugEnabled and isDebugEnabled()) then Q.maySkip[#Q.maySkip + 1] = "the fight row's Lua error count" end   -- (the game counts them in -debug only)
 Q.maxMs = 600000                     -- (the runner gives this script 900 s: the put-back runs before that)
 local S = { p = RT.p, pn = RT.pn, back = {}, base = {} }
 local Z = ZeD
@@ -294,7 +298,8 @@ Q.step(10, function()
     local ms = S.medSlice()
     S.base.medOff = ms and ms.off or nil
     S.base.chord = S.chordAct()
-    Q.say("this build " .. (S.strainBuild() and "has the strain tint (HealthTab.figureColor, T.strainMinor)" or "has no strain tint (the old expectations)"))
+    -- (Dec 22 2026, p5-B7: a build that had lost its strain tint was held to the look from before it, and passed)
+    Q.check(S.strainBuild(), "this build has the strain tint (HealthTab's figureColor, strainColor, summaryLines and healthColor, the two tokens)")
     Q.say("before: Medicine " .. (S.base.medOff and ("off (" .. tostring(S.base.medOff) .. ")") or (#S.base.med .. " rows"))
         .. "; RB+A " .. tostring(S.base.chord))
     RT.pairShut()
@@ -505,7 +510,7 @@ function S.otherReady(which)
 end
 function S.checkOther(lab, which, ok)
     local what = lab .. " " .. S.OTHER[which] .. " figure: the strained arms keep this tab's own colors, no strain tint (Health only)"
-    if not S.strainBuild() then Q.skip(what, "this build has no strain tint (HealthTab.figureColor, T.strainMinor)"); return end
+    if not S.strainBuild() then Q.check(false, what, "no strain tint in this build (HealthTab.figureColor, T.strainMinor)"); return end
     if not Q.check(S.otherOpen == true, lab .. " " .. S.OTHER[which] .. ": the tab opens on the Character window") then return end
     if #(S.clean or {}) == 0 then Q.skip(what, "a wound shows on every strained arm (its colour wins there)"); return end
     local miss = S.figMisses(which)
@@ -781,14 +786,15 @@ Q.step(10, function()
     local w = RT.cw()
     if S.pairWas and S.tabWas then Q.check(w ~= nil and w._activeTab == S.tabWas, "put back: the Character window's tab", tostring(w and w._activeTab)) end
     local hurt = {}
-    pcall(function()
+    local okHurt, errHurt = pcall(function()
         local parts = S.p:getBodyDamage():getBodyParts()
         for i = 0, parts:size() - 1 do
             local bp = parts:get(i)
             if bp:HasInjury() and not (S.base.conds and S.base.conds[S.typeOf(bp)]) then hurt[#hurt + 1] = S.typeOf(bp) end
         end
     end)
-    Q.check(#hurt == 0, "put back: the character is as well as found (no new wound)", table.concat(hurt, ", "))
+    -- (Dec 22 2026, the bug hunt p5-B7: a read that threw left the list empty and passed)
+    Q.check(okHurt and #hurt == 0, "put back: the character is as well as found (no new wound)", okHurt and table.concat(hurt, ", ") or tostring(errHurt))
     local e1 = S.errN()
     if S.err0 and e1 then
         Q.check(e1 == S.err0, "the fight row ran with no Lua error", (e1 - S.err0) .. " new")

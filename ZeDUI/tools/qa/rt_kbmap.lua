@@ -21,13 +21,10 @@
 -- line for line and each line given to the game as MainOptions.loadKeys gives it, so alternates and modifiers come
 -- back too); the window closed; the window pair open or shut as found. The run wrapper kbmap_run.ps1 also copies
 -- keysB42.ini before the run and puts it back byte for byte after (the director's real key file).
-if not RT then
-    print("ZEDQA rt_kbmap FAIL the kit (rt_kit.lua) is not loaded")
-    print("ZEDQA rt_kbmap VERDICT FAIL 1")
-    print("ZEDQA rt_kbmap DONE")
-    return
-end
+if not RT then error("rt_kbmap.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 local Q = RT.make("rt_kbmap")
+-- the check this script may leave out (a game folder with no key file yet); any other skip is a FAIL (rt_kit.lua)
+Q.maySkip = { "put back: keysB42.ini line for line as found" }
 Q.maxMs = 600000
 local S = { pn = RT.pn }
 local H = {}
@@ -63,6 +60,11 @@ end
 function H.readLines()
     local t = nil
     pcall(function()
+        local gf = GameFile and GameFile.KEYS_B42
+        if gf then
+            if gf:exists() then t = {}; local L = gf:lines(); for i = 0, L:size() - 1 do t[#t + 1] = L:get(i) end end
+            return
+        end
         local r = getFileReader(FILE, false)
         if not r then return end
         t = {}
@@ -75,7 +77,7 @@ end
 function H.writeLines(lines)
     if not lines then return false end
     return pcall(function()
-        local w = getFileWriter(FILE, true, false)
+        local w = (GameFile and GameFile.KEYS_B42) and GameFile.KEYS_B42:writer() or getFileWriter(FILE, true, false)
         for _, l in ipairs(lines) do w:write(l .. "\r\n") end
         w:close()
     end) and true or false
@@ -269,6 +271,10 @@ Q.step(5, function()
     RT.pairOpen()
     Q.check(KM ~= nil and KM.open ~= nil and KM.read ~= nil and KM.setKey ~= nil and KM.resetAll ~= nil,
         "Keyboard map: ZeD.KeyboardMap is loaded (open, read, setKey, resetAll)")
+    -- (Dec 22 2026, the bug hunt p5-B1: on 42.23 a mod's getFileWriter writes into ZeD's own mod_storage, and these checks
+    -- read that copy back and passed while the player's keys were lost at the next start; H.readLines now reads the
+    -- game's own file, and this says which one a run looked at)
+    Q.say("the key file read here: " .. ((GameFile and GameFile.KEYS_B42) and "the game's own (GameFile.KEYS_B42)" or "by getFileReader (a game before GameFile)"))
     Q.say("as found: " .. tostring(S.name) .. " on " .. tostring(S.orig[S.name]) .. ", keysB42.ini " ..
         (S.file0 and (#S.file0 .. " lines") or "missing"))
 end)
@@ -363,6 +369,8 @@ Q.step(5, function()
     local got, ver = H.optionsRead(now, S.name)
     Q.check(got == S.new and ver >= 2, "Keyboard map: the game's Options reading of keysB42.ini finds the new key",
         "version " .. tostring(ver) .. ", " .. tostring(got))
+    local okL, errL = pcall(MainOptions.loadKeys)
+    Q.check(okL and getCore():getKey(S.name) == S.new, "Keyboard map: the game reads the new key back from its own file", okL and tostring(getCore():getKey(S.name)) or tostring(errL))
     H.recClear()
 end)
 Q.step(5, function()
@@ -541,14 +549,18 @@ Q.step(5, function()
     local sure = ZeD.tr("UI_ZeD_KMap_ResetSure")
     Q.check(b ~= nil and b.text == sure and b.variant == "danger", "Keyboard map: the Reset button reads Press again to reset",
         b and (tostring(b.text) .. " / " .. tostring(b.variant)) or "not drawn")
-    H.clickReset()   -- (at once: a double click)
+    pcall(KM.open, S.pn)   -- (the map opened anew: the question is off again, for the double click next)
 end)
 -- (Nov 20 2026, the bug hunt's P1: a second press at once, a double click, must not wipe the keys; the second press
--- counts from 300 ms after the first)
+-- counts from 300 ms after the first. Dec 22 2026, p5-S3: both presses in one step, so a slow frame cannot part them)
 Q.step(5, function()
     if not S.win then return end
-    Q.check(H.key(S.name) == S.new, "Keyboard map: a second Reset press at once (a double click) changes nothing",
-        tostring(S.name) .. " on " .. tostring(H.key(S.name)) .. ", was " .. tostring(S.new))
+    local off = S.win._resetAt == nil
+    local c1 = H.clickReset()
+    local asked = S.win._resetAt ~= nil
+    local c2 = H.clickReset()
+    Q.check(off and c1 and c2 and asked and H.key(S.name) == S.new, "Keyboard map: a second Reset press at once (a double click) changes nothing",
+        "asked " .. tostring(asked) .. ", " .. tostring(S.name) .. " on " .. tostring(H.key(S.name)) .. ", was " .. tostring(S.new))
 end)
 Q.waitMs(500)
 Q.step(2, function() if S.win and H.key(S.name) == S.new then H.clickReset() end end)

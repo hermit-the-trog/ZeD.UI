@@ -31,13 +31,10 @@
 -- What it puts back: every ZeD option's stored value as found (Style among them, Full or Lite as it was), and
 -- ModOptions.ini line for line (Apply writes it); the windows open or shut as found; the pencil it gave is taken
 -- back; the pause menu shut as found. Apply also rewrites the game's options.ini with the values it already had.
-if not RT then
-    print("ZEDQA rt_lite FAIL the kit (rt_kit.lua) is not loaded")
-    print("ZEDQA rt_lite VERDICT FAIL 1")
-    print("ZEDQA rt_lite DONE")
-    return
-end
+if not RT then error("rt_lite.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 local Q = RT.make("rt_lite")
+-- the check this script may leave out (a short heading drops its keys, by design); any other skip is a FAIL (rt_kit.lua)
+Q.maySkip = { "Full windows: List or Grid is the square picture key again" }
 Q.maxMs = 1500000                    -- (the runner gives this script 1800 s: the put-back runs before that)
 local S = { pn = RT.pn, p = RT.p }
 local H = {}
@@ -100,7 +97,9 @@ function H.setupRow(w, id)
     for _, r in ipairs(rows) do if r.control == el then return r end end
     return nil
 end
--- the row stepped to item want as the pad's Left and Right step it (ZeD_MMOptions:nudge); else as a click sets it
+-- the row stepped to item want as the pad's Left and Right step it (ZeD_MMOptions:nudge). True when the steps got it
+-- there. (Dec 22 2026, the bug hunt p5-B5: a step that moved nothing was made up for by setting the row, so a dead pad
+-- step passed)
 function H.stepTo(w, r, want)
     local c = r and r.control
     if not c then return false end
@@ -109,10 +108,6 @@ function H.stepTo(w, r, want)
         if cur == want then return true end
         pcall(function() w:nudge(r, (want > cur) and 1 or -1) end)
         if c.selected == cur then break end
-    end
-    if c.selected ~= want then
-        c.selected = want
-        if c.onChange then pcall(c.onChange, c.target, c) end
     end
     return c.selected == want
 end
@@ -350,7 +345,10 @@ function H.pickStyle(want, label, onRows)
         w.scroll = 0
         local r = H.setupRow(w, "lookStyle")
         Q.check(r ~= nil, "Style " .. label .. ": ZeD setup has the Style row")
-        if r then H.stepTo(w, r, want) end
+        if r and not Q.check(H.stepTo(w, r, want), "Style " .. label .. ": the D-pad's Left and Right step the Style row to it", "at " .. tostring(r.control and r.control.selected) .. ", want " .. want) then
+            local c = r.control   -- (set as a click sets it, so the parts below still run)
+            if c then c.selected = want; if c.onChange then pcall(c.onChange, c.target, c) end end
+        end
         pcall(function() w:apply(false) end)
     end)
     Q.step(10, function()
@@ -361,7 +359,7 @@ function H.pickStyle(want, label, onRows)
         local rows = {}
         pcall(function() rows = w:zedSetupRows() end)
         onRows(w, rows)
-        RT.bounds(Q, "ZeD setup in " .. label)
+        RT.bounds(Q, "ZeD setup in " .. label, w)
         pcall(function() w:back() end)
         if w.confirm == "back" then pcall(function() w:discard() end) end
     end)
@@ -470,7 +468,22 @@ Q.step(3, function()
     Q.check(H.same(br, bg, bb, dr, dg, db), "Lite buttons: the bad color is the game's getBadHighlitedColor", H.rgb(br, bg, bb) .. " / " .. H.rgb(dr, dg, db))
     S.good = { gr, gg, gb }
     H.recStart()
+    -- (Dec 22 2026, the bug hunt p5-B7: since the simple watch (Nov 22) nothing on screen here is a primary button, and the
+    -- check below was left out of every run. One is drawn for it, on the watch, by the one function that draws them all)
+    local inst = ZeD.Watch and ZeD.Watch.getInstance and ZeD.Watch.getInstance() or nil
+    if inst and type(inst.render) == "function" then
+        local base = inst.render
+        S.probe = { inst = inst, raw = rawget(inst, "render") }
+        inst.render = function(self)
+            base(self)
+            M.drawButton(self, 0, 0, ZeD.T.px(60), ZeD.T.px(20), "OK", "primary", false)
+        end
+    end
 end)
+function H.probeStop()
+    if S.probe then S.probe.inst.render = S.probe.raw end
+    S.probe = nil
+end
 
 -- (Nov 19 2026, QA: the plain watch draws its face and alarm line only for a worn watch; the QA character wears none,
 -- so a digital one is put on for sections 4 and 4b, and taken off after with whatever it replaced put back)
@@ -489,6 +502,7 @@ end)
 -- ===================================================================== 4. the watch (and the buttons it draws)
 Q.step(30, function()
     H.recStop()
+    H.probeStop()
     local W = ZeD.Watch
     Q.check(W.lite() == true and W.beltMode() == false, "Lite watch: off the belt, in the corner (W.beltMode() false)",
         "lite " .. tostring(W.lite()) .. ", belt " .. tostring(W.beltMode()))
@@ -502,8 +516,8 @@ Q.step(30, function()
             table.concat(ids, " "))
     end
     if inst and inst:isVisible() and inst:getWidth() > 0 then RT.bounds(Q, "Lite: the watch in its corner") end
-    -- a button really drawn in Lite: the watch's speed row, the speed in use primary, filled with the good color
-    -- under a line two hairlines thick of the same color
+    -- a primary button drawn in Lite (H.probeStop's): filled with the good color under a line two hairlines thick of the
+    -- same color
     local hit, seen = nil, 0
     for _, r in ipairs(S.rec or {}) do
         seen = seen + 1
@@ -513,16 +527,13 @@ Q.step(30, function()
             end
         end
     end
-    if S.server then
-        Q.skip("Lite buttons: a primary button is drawn filled with the good color under a two-hairline line", "no speed row on a server")
-    elseif not hit and H.simpleWatch() then
-        -- (Simple watch, Nov 22 2026: the watch's speed keys are the belt's, not Lite buttons; the keys checked instead)
-        Q.skip("Lite buttons: a primary button is drawn filled with the good color under a two-hairline line",
-            "the speed keys are the belt row's (its _drawButton); " .. seen .. " buttons drawn, none primary and good")
+    if H.simpleWatch() and not S.server then
+        -- (Simple watch, Nov 22 2026: the speed keys are the belt row's)
         Q.check((S.keyN or 0) > 0 and S.keyN % 5 == 0 and S.keyLit * 5 == S.keyN,
             "Lite belt: the five speed keys are drawn at the belt row's end, the one in use lit",
             tostring(S.keyN) .. " keys drawn, " .. tostring(S.keyLit) .. " lit")
-    else
+    end
+    do
         local lc = hit and hit.lineRGB
         Q.check(hit ~= nil and hit.lines == 2 and hit.doubles == 0 and lc ~= nil and H.same(lc[1], lc[2], lc[3], S.good[1], S.good[2], S.good[3]),
             "Lite buttons: a primary button is drawn filled with the good color under a two-hairline line",
@@ -568,8 +579,22 @@ function H.watchTextStart(inst)
         S.wtxt[tostring(s)] = { r, g, b }
         return S.wDrawWas(self, s, x, y, r, g, b, a, f)
     end
+    -- (Dec 22 2026: the big time is drawn by ZeD.Text.draw, ZeD's own large letters, not by drawText, and its color was
+    -- left out of every saved run; watched the same way)
+    local X = ZeD.Text
+    if X and X.draw then
+        S.wXWas = X.draw
+        X.draw = function(panel, font, s, x, y, zoom, r, g, b, ...)
+            if panel == inst then S.wtxt[tostring(s)] = { r, g, b } end
+            return S.wXWas(panel, font, s, x, y, zoom, r, g, b, ...)
+        end
+    end
 end
-function H.watchTextStop() if S.wInst and S.wDrawWas then S.wInst.drawText = S.wDrawWas end; S.wInst, S.wDrawWas = nil, nil end
+function H.watchTextStop()
+    if S.wInst and S.wDrawWas then S.wInst.drawText = S.wDrawWas end
+    if S.wXWas then ZeD.Text.draw = S.wXWas end
+    S.wInst, S.wDrawWas, S.wXWas = nil, nil, nil
+end
 function H.timeColor()
     -- (the Simple watch, Nov 22 2026: the big time carries its seconds, 9:41:00)
     for s, c in pairs(S.wtxt or {}) do if s:match("^%d+:%d%d$") or s:match("^%d+:%d%d:%d%d$") then return c, s end end
@@ -590,10 +615,8 @@ Q.step(10, function()
     S.wH0 = inst:getHeight()
     local c, s = H.timeColor()
     local A = ZeD.T.accent
-    if c then
-        Q.check(math.abs(c[1] - A.r) < 0.01 and math.abs(c[2] - A.g) < 0.01 and math.abs(c[3] - A.b) < 0.01,
-            "Lite watch: the big time is in the accent color", string.format("%.2f %.2f %.2f, accent %.2f %.2f %.2f", c[1], c[2], c[3], A.r, A.g, A.b))
-    else Q.skip("Lite watch: the big time is in the accent color", "the big time is not drawn through drawText (another drawing path)") end
+    Q.check(c ~= nil and math.abs(c[1] - A.r) < 0.01 and math.abs(c[2] - A.g) < 0.01 and math.abs(c[3] - A.b) < 0.01, "Lite watch: the big time is in the accent color",
+        c and string.format("%s: %.2f %.2f %.2f, accent %.2f %.2f %.2f", s, c[1], c[2], c[3], A.r, A.g, A.b) or "no time drawn by drawText or ZeD.Text.draw")
     Q.check(H.watchClick(inst, "fold"), "Lite watch fold: the face has its fold hit and a click lands on it")
 end)
 Q.step(10, function()
@@ -676,7 +699,7 @@ Q.step(30, function()
     if lvl >= 3 then
         Q.check(ft == nil, "Lite windows: a short heading drops its Filter key (by design: the name first)", (ft and "still drawn" or "none") .. lvlW)
     elseif not ft then
-        Q.skip("Lite windows: Filter is drawn as its word", "this list has no Filter key" .. lvlW)
+        Q.check(false, "Lite windows: Filter is drawn as its word", "this list has no Filter key" .. lvlW)
     elseif lvl == 0 then
         Q.check(ft.w == M.buttonW(fw), "Lite windows: Filter is drawn as its word", tostring(ft.w) .. " wide, the word's button " .. tostring(M.buttonW(fw)) .. lvlW)
     else
@@ -797,6 +820,8 @@ end)
 Q.mark()
 Q.step(10, function()
     H.recStop()
+    H.probeStop()
+    H.watchTextStop()
     if H.menuUp() and not S.mu then H.toggleMenu() end
     local zo = H.opts()
     for id, v in pairs(S.opt0 or {}) do

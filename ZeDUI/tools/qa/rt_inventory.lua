@@ -24,7 +24,14 @@
 -- H.loadOpt() reads its ZeDLoadouts.loadoutsOption / restockOption where it is loaded, else ZeD.Settings' from
 -- before the split. With neither, ZeD alone after the split, the restock pin is a SKIP.)
 
+if not RT then error("rt_inventory.lua: the kit (rt_kit.lua) is not loaded") end   -- (the bridge says so at once; a DONE printed here is not counted)
 local Q = RT.make("rt_inv")
+-- the checks this script may leave out, each with its reason in the game's setup; any other skip is a FAIL (rt_kit.lua).
+-- Sort by: a narrow list drops those columns by design. restock: the add-on's, and it needs room to carry the thing.
+Q.maySkip = { "Sort by cond", "Sort by cat", "restock:" }
+if getCore():getScreenHeight() < 1000 then   -- (a small screen: no room under the crate's rows, no Weight column)
+    for _, s in ipairs({ "box select", "double-click on empty space", "Column resize" }) do Q.maySkip[#Q.maySkip + 1] = s end
+end
 local S = { p = RT.p, pn = RT.pn, crateGiven = {}, scroll = {}, grid = {}, dead = false }
 local H = {}
 -- the table that holds the Loadouts and Restock switches: the add-on's ZeDLoadouts (since the split), else ZeD.Settings
@@ -43,6 +50,21 @@ local function waitFor(n, max, cond, fn)
 end
 
 -- ===================================================================== small helpers
+-- (Dec 22 2026, the bug hunt p4-B8) how many things the rows a list shows stand for (a shut stack's row is all of its
+-- things), and how many of a container's own things are ones ok(it) says yes to: the filter's count against both
+function H.thingsShown(c)
+    local n = 0
+    for _, it in ipairs(c._flatItems or {}) do
+        local s = c._stacks and c._stacks[it]
+        n = n + ((s and s.items) and #s.items or 1)
+    end
+    return n
+end
+function H.thingsIn(inv, ok)
+    local n = 0
+    for _, it in ipairs(H.list(inv)) do if ok(it) then n = n + 1 end end
+    return n
+end
 function H.cc() local w = RT.cw(); return w and w._mainContent end
 function H.wc() local w = RT.ww(); return w and w._mainContent end
 function H.list(inv)
@@ -576,9 +598,12 @@ step(6, function()
         if want ~= got then wrong[#wrong + 1] = tostring(it:getName()) end
     end
     -- (the director's loot KISS call 7, Nov 24 2026: the Filter hides the rows that do not match, it no longer dims them)
-    Q.check(fr ~= nil and hit > 0 and miss == 0 and #wrong == 0 and (fr.total or 0) > (fr.matched or 0),
+    local shown = H.thingsShown(wc)
+    local held = H.thingsIn(S.crate, function(it) return string.find(string.lower(it:getName() or ""), S.query, 1, true) ~= nil end)
+    Q.check(fr ~= nil and hit > 0 and miss == 0 and #wrong == 0 and (fr.total or 0) > (fr.matched or 0) and shown == held and fr.matched == held,
         "the filter \"" .. S.query .. "\" shows the rows whose name holds it and hides the rest",
         hit .. " shown, " .. miss .. " shown that do not match; " .. tostring(fr and fr.matched) .. " of " .. tostring(fr and fr.total) .. " match"
+        .. "; the rows stand for " .. shown .. " things, the crate holds " .. held
         .. ((#wrong > 0) and ("; wrong: " .. table.concat(wrong, ", ")) or ""))
     RT.bounds(Q, "the filter bar open")
 end)
@@ -617,9 +642,11 @@ step(6, function()
         if want then hit = hit + 1 else miss = miss + 1 end
         if want ~= got then wrong[#wrong + 1] = tostring(it:getName()) end
     end
-    Q.check(S.F.cats[S.chip] == true and fr ~= nil and hit > 0 and miss == 0 and #wrong == 0,
+    local shown, held = H.thingsShown(wc), H.thingsIn(S.crate, function(it) return H.catOf(wc, it) == S.chip end)
+    Q.check(S.F.cats[S.chip] == true and fr ~= nil and hit > 0 and miss == 0 and #wrong == 0 and shown == held and fr.matched == held,
         "the chip " .. S.chip .. " shows that category's rows and hides the rest",
         hit .. " shown, " .. miss .. " shown of another category; " .. tostring(fr and fr.matched) .. " of " .. tostring(fr and fr.total) .. " match"
+        .. "; the rows stand for " .. shown .. " things, the crate holds " .. held
         .. ((#wrong > 0) and ("; wrong: " .. table.concat(wrong, ", ")) or ""))
     local st = S.p:getModData().ZeD_Filters
     Q.check(st ~= nil and S.crateKey ~= nil and st[S.crateKey] == ZeD.InvFilter.encode(S.F),
@@ -1247,6 +1274,8 @@ waitFor(10, 1800, H.queueEmpty, function()
     if byHand > 0 then Q.say(byHand .. " of the test's things put in the crate by hand for To floor") end
 end)
 step(4, function()
+    S.floorKg = 0
+    pcall(function() S.floorKg = S.p:getCurrentSquare():getTotalWeightOfItemsOnFloor() end)
     local ok, why = H.ccPress(H.wc(), "floor")
     Q.check(ok, "the crate's To floor button presses", why)
 end)
@@ -1266,8 +1295,17 @@ waitFor(10, 900, H.queueEmpty, function()
             if fw + w > 50 then noRoom = noRoom + 1 else left = left + 1 end
         end
     end
-    Q.check(left == 0 and (onFloor > 0 or noRoom > 0), "To floor puts every thing in the crate on the floor (all the floor has room for)",
-        onFloor .. " of " .. #S.crateGiven .. " on the floor, " .. noRoom .. " with no room (the floor holds "
+    -- (Dec 22 2026, the bug hunt p4-B8: something has to land there, unless the lightest of the things had no room on the
+    -- floor before the press)
+    local light = nil
+    for _, it in ipairs(S.crateGiven) do
+        local w = nil
+        pcall(function() w = it:getUnequippedWeight() end)
+        if w and (light == nil or w < light) then light = w end
+    end
+    local wasFull = (S.floorKg or 0) + (light or 0) > 50
+    Q.check(left == 0 and (onFloor > 0 or (wasFull and noRoom > 0)), "To floor puts every thing in the crate on the floor (all the floor has room for)",
+        onFloor .. " of " .. #S.crateGiven .. " on the floor, " .. noRoom .. " with no room (the floor held " .. string.format("%.1f", S.floorKg or 0) .. ", now "
         .. string.format("%.1f", fw) .. " of 50 kg), " .. H.size(S.crate) .. " left in the crate")
 end)
 
@@ -1500,17 +1538,33 @@ step(4, function()
 end)
 -- 8g. the Identity tab: the license card in each forced form (IdentityTab's QA hooks qaStyle, qaLayout) draws that
 -- form, on screen; the photo pressed swaps bust and full body, the wheel zooms the full body
+-- (Dec 22 2026, the bug hunt p4-B8: the form was read back from the very switches this sets. Each form places the photo
+-- itself, so the photo's place is measured too: inside the drawer, and not the same in the two forms)
+S.lic = {}
+function H.licPhoto(key, words)
+    local w = RT.cw()
+    local z, p = w and w._identityPhotoZone, w and w._drawerPanel
+    local s = z and { x = math.floor(z.x), y = math.floor(z.y), w = math.floor(z.w), h = math.floor(z.h) } or nil
+    S.lic[key] = s
+    Q.check(s ~= nil and p ~= nil and s.w > 0 and s.h > 0 and s.x >= 0 and s.x + s.w <= p:getWidth() + 1, "License card, " .. words .. ": its photo lies inside the drawer",
+        s and (s.x .. ", " .. s.y .. ", " .. s.w .. " x " .. s.h .. " in " .. tostring(p and math.floor(p:getWidth()))) or "no photo")
+end
 step(2, function()
     S.idOk = RT.charTab("identity")
     ZeD.IdentityTab.qaStyle, ZeD.IdentityTab.qaLayout = "simple", "tall"
 end)
 waitFor(4, 120, function() local w = RT.cw(); return w ~= nil and w._activeTab == "identity" and w._idSimple == true and w._idTall == true end, function(ok)
     Q.check(ok, "License card: forced Simple and narrow, it draws Simple and narrow", "simple " .. tostring(RT.cw()._idSimple) .. ", tall " .. tostring(RT.cw()._idTall))
+    H.licPhoto("a", "Simple and narrow")
     RT.bounds(Q, "the license card, Simple and narrow")
     ZeD.IdentityTab.qaStyle, ZeD.IdentityTab.qaLayout = "immersive", "wide"
 end)
 waitFor(2, 120, function() local w = RT.cw(); return w ~= nil and w._idSimple == false and w._idTall == false end, function(ok)
     Q.check(ok, "License card: forced Immersive and wide, it draws Immersive and wide", "simple " .. tostring(RT.cw()._idSimple) .. ", tall " .. tostring(RT.cw()._idTall))
+    H.licPhoto("b", "Immersive and wide")
+    local a, b = S.lic.a, S.lic.b
+    Q.check(a ~= nil and b ~= nil and (a.x ~= b.x or a.w ~= b.w or a.h ~= b.h), "License card: the two forms place the photo each in its own way",
+        a and b and (a.x .. ", " .. a.w .. " x " .. a.h .. " against " .. b.x .. ", " .. b.w .. " x " .. b.h) or "a photo is missing")
     RT.bounds(Q, "the license card, Immersive and wide")
     ZeD.IdentityTab.qaStyle, ZeD.IdentityTab.qaLayout = nil, nil
 end)
@@ -1932,6 +1986,7 @@ function H.ledgerBack()
         if S.skGrid ~= nil then w._skillsGridExpanded = S.skGrid end
     end)
     if S.eqView == "doll" then pcall(ZeD.EquipDoll.setView, "doll") end
+    pcall(function() if S.eqExp ~= nil then RT.cw()._equipListExpanded = S.eqExp end end)
     for _, it in ipairs(S.cook or {}) do H.removeItem(it) end
     if S.rod then H.removeItem(S.rod) end
     if S.colBag then H.removeItem(S.colBag) end
