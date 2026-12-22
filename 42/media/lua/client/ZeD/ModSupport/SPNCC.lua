@@ -263,7 +263,13 @@ local function save(win, st)
     else
         sendClientCommand(player, "SPNCC", "SetCustomisation", { data = data })
     end
-    st.face, st.savedKey, st.previewKey = nil, nil, nil
+    if isClient() then
+        -- (the server's answer comes a moment later: the character's data still holds the old look, and read again now it
+        -- came back as the picks and the next Save undid this one. QA's hunt c48-B3, Dec 22 2026)
+        st.savedKey, st.previewKey = picksKey(st), nil
+    else
+        st.face, st.savedKey, st.previewKey = nil, nil, nil
+    end
     if S.first then S.first = false; unpause() end
     pcall(function() ZeD.uiSound("UIActivateButton") end)
 end
@@ -324,8 +330,10 @@ local function makeModel(win, st, isPreview)
             return true
         end
         m.onMouseUpOutside = function(self) self._down = false; return true end
-        m.onMouseMove = function(self) st.hover = self._tile; return true end
-        m.onMouseMoveOutside = function(self) if st.hover == self._tile then st.hover = nil end end
+        -- (by the figure the pointer is on: its tile is a new table every frame, so the tile it left never matched and the
+        -- big figure stayed on it. QA's hunt c48-B5, Dec 22 2026)
+        m.onMouseMove = function(self) st.hover, st.hoverOn = self._tile, self; return true end
+        m.onMouseMoveOutside = function(self) if st.hoverOn == self then st.hover, st.hoverOn = nil, nil end end
     else
         local origMove = m.onMouseMove
         m.onMouseMove = function(self, dx, dy) st.hover = nil; return origMove(self, dx, dy) end
@@ -474,6 +482,7 @@ function S.onWindowFrame(win, drawerW)
     end
     for i = used + 1, #st.pool do
         st.pool[i]._tile = nil
+        if st.hoverOn == st.pool[i] then st.hover, st.hoverOn = nil, nil end   -- (scrolled away from under the pointer)
         setShown(st.pool[i], false)
     end
 end
@@ -1051,6 +1060,12 @@ function S.render(panel, win, x, y, w, h)
     if st.shaving and st.data[({ beard = "stubbleBeard", head = "stubbleHead", body = "bodyHair" })[st.shaving]] ~= true then
         st.shaving = nil
     end
+    -- (a shave called off never clears the mod's flag: it is over too once nothing waits in the character's queue, which
+    -- the press itself filled. QA's hunt c48-B4, Dec 22 2026)
+    if st.shaving then
+        local q = ISTimedActionQueue.getTimedActionQueue(win._playerObj)
+        if q and #q.queue == 0 then st.shaving = nil end
+    end
     st.view = { x = x, y = sy, w = w, h = sh }   -- (what the pointer may hover)
     panel:setStencilRect(x, sy, w, sh)
     for _, it in ipairs(L.items) do
@@ -1248,14 +1263,16 @@ end
 
 -- the mod's window at game start (and its "Change" button on the game's info screen,
 -- which ZeD replaces): ZeD's tab instead, paused as the mod pauses, Save only when the
--- mod hides Cancel. Safe mode keeps the mod's own window.
+-- mod hides Cancel. Safe mode, the Windows screen given back to the game and a split-screen player with none of
+-- ZeD's windows keep the mod's own window: ZeD's could not open and nothing did (QA's hunt c48-B2, Dec 22 2026).
 local function hookOpen()
     local FS = Shared()
     if not FS or FS._zedHooked or not FS.OpenCharacterCustomisationWindow then return end
     local orig = FS.OpenCharacterCustomisationWindow
     FS._zedHooked = true
     FS.OpenCharacterCustomisationWindow = function(player, hideCancelButton)
-        if (ZeD.Safe and ZeD.Safe.on and ZeD.Safe.on()) or not player or not player:getModData().SPNCharCustom then
+        if not player or (ZeD.Safe and ZeD.Safe.on and ZeD.Safe.on("windows")) or not ZeD.windowsFor(player:getPlayerNum())
+            or not player:getModData().SPNCharCustom then
             return orig(player, hideCancelButton)
         end
         S.first = hideCancelButton and true or false
