@@ -88,6 +88,7 @@ local f, err = loadfile(ZDIR .. "ZeD_ModKinds.lua")
 if not f then print("mods_sort_sim: " .. tostring(err)); os.exit(1) end
 f()
 local K = ZeD.ModKinds
+assert(loadfile(ZDIR .. "ZeD_ModOrder.lua"))()   -- (its merge sort, Dec 22 2026)
 
 -- ---------------------------------------------------------------------------
 -- KIND

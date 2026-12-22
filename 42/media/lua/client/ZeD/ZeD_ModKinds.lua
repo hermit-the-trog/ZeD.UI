@@ -169,7 +169,7 @@ function K.noteAdded(list)
     if changed and ZeD.ModFolders then
         local out = {}
         for id, s in pairs(K.added) do out[#out + 1] = id .. "=" .. tostring(math.floor(s)) end
-        table.sort(out)
+        ZeD.ModOrder.sort(out)
         ZeD.ModFolders.writeLines(out, ADDED_FILE)
     end
 end
@@ -184,20 +184,17 @@ function K.addedAt(id) return (K.added and K.added[id]) or 0 end
 --- (A to Z). updatedOf(d) gives Steam's date (0 when not from the Workshop or not known yet).
 function K.sort(rows, mode, updatedOf)
     if mode ~= "kind" and mode ~= "added" and mode ~= "updated" then return rows end
+    -- (Dec 22 2026, c32-B2: by the merge sort of ZeD_ModOrder, which keeps equal rows in their order. The game's
+    -- table.sort is slowest on rows nearly in order, and these are in order whenever the list is built again)
     local key = {}
-    for i, d in ipairs(rows) do
+    for _, d in ipairs(rows) do
         local k
         if mode == "kind" then k = RANK[K.kinds[d.modId] or "other"] or #K.ORDER
         elseif mode == "added" then k = -K.addedAt(d.modId)
         else k = -(updatedOf(d) or 0) end
-        key[d] = { k, i }
+        key[d] = k
     end
-    table.sort(rows, function(a, b)
-        local ka, kb = key[a], key[b]
-        if ka[1] ~= kb[1] then return ka[1] < kb[1] end
-        return ka[2] < kb[2]
-    end)
-    return rows
+    return ZeD.ModOrder.sort(rows, function(a, b) return key[a] < key[b] end)
 end
 
 return K
