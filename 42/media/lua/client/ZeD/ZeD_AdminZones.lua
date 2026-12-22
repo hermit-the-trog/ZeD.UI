@@ -58,8 +58,14 @@ local CAP_PVP, CAP_SAFE = "CanSetupNonPVPZone", "CanSetupSafehouses"
 -- ---------------------------------------------------------------------------
 -- THE MODEL: the game's lists
 -- ---------------------------------------------------------------------------
+-- (kept READ_MS: while a zone was being added each frame read every zone and safehouse two or three times over. The card's
+-- tick, an add, a remove and the Add button drop them. QA's hunt c22-S3, Dec 22 2026)
+function Z.stale() Z._zones, Z._safes = nil, nil end
+
 function Z.zones()
     if Z.qaZones then return Z.qaZones end
+    local now = getTimestampMs()
+    if Z._zones and now >= Z._zonesAt and now - Z._zonesAt < READ_MS then return Z._zones end
     local out = {}
     pcall(function()
         local list = NonPvpZone.getAllZones()
@@ -68,11 +74,14 @@ function Z.zones()
             out[#out + 1] = { title = z:getTitle(), x = z:getX(), y = z:getY(), x2 = z:getX2(), y2 = z:getY2(), size = z:getSize() }
         end
     end)
+    Z._zones, Z._zonesAt = out, now
     return out
 end
 
 function Z.safes()
     if Z.qaSafes then return Z.qaSafes end
+    local now = getTimestampMs()
+    if Z._safes and now >= Z._safesAt and now - Z._safesAt < READ_MS then return Z._safes end
     local out = {}
     pcall(function()
         local list = SafeHouse.getSafehouseList()
@@ -81,6 +90,7 @@ function Z.safes()
             out[#out + 1] = { title = h:getTitle(), owner = h:getOwner(), x = h:getX(), y = h:getY(), w = h:getW(), h = h:getH() }
         end
     end)
+    Z._safes, Z._safesAt = out, now
     return out
 end
 
@@ -340,6 +350,7 @@ end
 
 function P.addBtn(win, st, t, card)
     local b = D.btn("zadd", words(getText("IGUI_PvpZone_AddZone")), function(ww)
+        Z.stale()   -- (the press checks the lists as they are now)
         local why = P.addWhy(ww, card)
         if why then
             D.flash(t, why)
@@ -354,6 +365,7 @@ function P.addBtn(win, st, t, card)
             local owner = F.text(ww, "zowner")
             ok, err = pcall(function() sendSafezoneClaim(owner, n.x1, n.y1, n.w, n.h, title) end)
         end
+        Z.stale()
         if not ok then
             ZeD.logOnce("zones: add", err)
             return
@@ -374,6 +386,7 @@ TC.kinds.zones = {
         Z.seenAt = getTimestampMs()
         if not card.readAt or Z.seenAt - card.readAt >= READ_MS then
             card.readAt = Z.seenAt
+            Z.stale()
             local s = Z.sig()
             if s ~= card.sig then
                 card.sig = s
@@ -411,6 +424,7 @@ TC.kinds.zones = {
                     t.confirm = nil
                     local ok, err = pcall(function() NonPvpZone.removeNonPvpZone(c.title) end)
                     if not ok then ZeD.logOnce("zones: remove", err) end
+                    Z.stale()
                     card.sel = nil
                     D.flash(t, tr("UI_ZeD_Adm_ZoneRemoved", c.title))
                     Z.bump()
