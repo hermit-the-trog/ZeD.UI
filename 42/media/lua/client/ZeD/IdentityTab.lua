@@ -269,7 +269,10 @@ end
 
 local function getBodyHairName(char)
     local idx = char:getHumanVisual():getBodyHairIndex()
-    if not idx or idx <= 0 then return getText("IGUI_None") end
+    -- (the game's index is -1 for none and 0 for the one body hair it has, the Chest hair box of the character's
+    -- making: 0 read as None. Higher ones are a mod's. Dec 22 2026, c08-B2)
+    if not idx or idx < 0 then return getText("IGUI_None") end
+    if idx == 0 then return getText("UI_Yes") end
     if idx == 1 then return ZeD.tr("UI_ZeD_Identity_BodyHairLight") end
     if idx == 2 then return ZeD.tr("UI_ZeD_Identity_BodyHairNormal") end
     if idx == 3 then return ZeD.tr("UI_ZeD_Identity_BodyHairHeavy") end
