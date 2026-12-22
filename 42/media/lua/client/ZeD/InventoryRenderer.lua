@@ -2022,7 +2022,9 @@ local function rowTaped(self, item, si, y, selected, pointed, onFocus)
     -- (what other mods mark on the row is asked for every frame, as it was: RowMarks keeps to what is on show)
     local marks = ZeD.RowMarks and ZeD.RowMarks.of(item, self, si and si.items) or nil
     local tp = DT.get(s, item)
-    if tp and tp.sel == selected and tp.marks == marks then
+    -- (not while the whole list is written down, listTaped: a row's tape played into the list's would add its age to
+    -- the list's, and a row's words could stand twice as long. The list is written down from rows drawn anew.)
+    if tp and not self._wlOn and tp.sel == selected and tp.marks == marks then
         DT.play(self, tp, y)
         return true
     end
