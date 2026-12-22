@@ -36,7 +36,7 @@ for i, k in ipairs(K.ORDER) do RANK[k] = i end
 K.MODES = { "name", "kind", "added", "updated" }
 
 local ADDED_FILE = "ZeD_modsadded.txt"
-local SLICE_MS = 4
+local SLICE_MS = 2   -- (a slice every frame until all are known; it was 4 ms, twice a second: Dec 22 2026)
 local NAME_WORDS = { framework = true, frameworks = true, library = true, libraries = true, lib = true, api = true, utils = true }
 
 K.kinds = K.kinds or {}     -- modId -> kind

@@ -124,7 +124,9 @@ function ZeD_MMMods:kindView()
     local K = ZeD.ModKinds
     local rows = self:rows()
     local c = self._kView
-    if c and c.rows == rows and c.scale == T.scale and c.kgen == K.gen then return c end
+    -- (rows is a new list whenever a kind changed its order; while kinds are still being read it stands for a
+    -- moment, and so do its headings: grouped by the kinds read since, the rows would fall apart, c32-S2)
+    if c and c.rows == rows and c.scale == T.scale then return c end
     local rh, hh = T.px(ROW_H), T.px(HEAD_H)
     local n = {}
     for _, d in ipairs(rows) do local k = K.kindOf(d.modId) or "other"; n[k] = (n[k] or 0) + 1 end
@@ -141,7 +143,7 @@ function ZeD_MMMods:kindView()
         at[me.sid] = #ents
         y = y + rh
     end
-    c = { rows = rows, scale = T.scale, kgen = K.gen, ents = ents, at = at, total = y }
+    c = { rows = rows, scale = T.scale, ents = ents, at = at, total = y }
     self._kView = c
     return c
 end
