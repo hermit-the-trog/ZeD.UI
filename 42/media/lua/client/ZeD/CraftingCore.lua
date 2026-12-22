@@ -4761,6 +4761,10 @@ function CC.render(panel, win, x, y, w, h, state, config, data)
     -- 2026, the half card's pictures).
     local stacked = (splitFrac > 0) and w < T.px(CC.PANE_W_SPLIT) * 2
     if stacked then listW, cardW = 0, w end
+    -- (choosing an alternative there: the list takes the card's place, its strip's Back returns to the card. With no
+    -- width it was never drawn, so nothing could be chosen. Dec 22 2026)
+    if stacked and state.altSlotName then listW, cardW = w, 0 end
+    state._stacked = stacked   -- (CC.onMouseWheel: which pane the wheel is over)
 
     -- Left pane: recipe list or alt list
     if listW > 0 then
@@ -5257,9 +5261,11 @@ function CC.onMouseWheel(state, del, x, y, panelX, panelW)
     end
 
     -- Determine which scroll area the mouse is over
-    -- Left half = recipe/alt list, right half = card
+    -- Left half = recipe/alt list, right half = card; the half card's stacked view is all the one or the other
     local midX = panelX + T.px(CC.PANE_W_SPLIT)
-    if state.splitFrac > 0 and x >= midX then
+    local overCard = x >= midX
+    if state._stacked then overCard = not state.altSlotName end
+    if state.splitFrac > 0 and overCard then
         state.cardScroll:handleMouseWheel(del)
     elseif state.altSlotName then
         state.altScroll:handleMouseWheel(del)
