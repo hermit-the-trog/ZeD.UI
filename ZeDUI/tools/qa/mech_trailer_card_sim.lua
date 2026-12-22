@@ -7,16 +7,19 @@
 --   WHEEL   the wheel stops at both ends
 --   BAND    Open lid at the foot, only with the lid shut; a press queues the walk and the door
 --   PAD     a feed row under the fold comes into view once; the pad scroll brings the figure back and it stays
+--   PAD HEAD  with no stop in its body, the header's stops read the card to its end and back, and only then let go
 --   BACK    back on the page the right pane is at its top
 --   TOW     the Towing row's key answers after a part's card was open on the trailer's page
 --   TOW PAD the key pressed with the pad: the other page's own Towing row comes into view under the focus
 --   BLANK   a press on the card's empty space chooses no part of the page's diagram drawn there before
--- Then the two files as they were (git show BASE), where the CARD, BAR, BAND, PAD, TOW and BLANK checks must fail.
+-- Then the two files as they were (git show BASE), where the CARD, BAR, BAND, PAD, TOW and BLANK checks must fail; and
+-- MechanicsTab.lua before the header's stops read the card (git show BASE2), where PAD HEAD must fail and the rest pass.
 -- What it can't show: the real drawing, the 3D figure, the pad's dispatch.
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/mech_trailer_card_sim.lua
 
 local ROOT = string.gsub(arg and arg[0] or "", "ZeDUI[/\\]tools[/\\]qa[/\\]mech_trailer_card_sim%.lua$", "")
 local BASE = "1e0345559"   -- before the fix
+local BASE2 = "206681f57"  -- before PAD HEAD
 local Z = "42/media/lua/client/ZeD/"
 local out = print
 local checks, failed = 0, 0
@@ -33,8 +36,8 @@ local function readFile(p)
     local s = f:read("*a"); f:close()
     return s
 end
-local function gitShow(p)
-    local pipe = io.popen('git -C "' .. (ROOT ~= "" and ROOT or ".") .. '" show ' .. BASE .. ":" .. p .. " 2>NUL")
+local function gitShow(p, rev)
+    local pipe = io.popen('git -C "' .. (ROOT ~= "" and ROOT or ".") .. '" show ' .. (rev or BASE) .. ":" .. p .. " 2>NUL")
     local s = pipe and pipe:read("*a") or ""
     if pipe then pipe:close() end
     return s
@@ -134,7 +137,7 @@ local function load(srcMT, srcTR)
         },
     }
     assert(loadstring(readFile(Z .. "Molecules.lua"), "@Molecules.lua"))()
-    assert(loadstring(readFile("42/media/lua/client/ZeD/Input/FocusManager.lua"):gsub("\r\n", "\n"):match("(\nfunction Focus%.scrollView.-\nend\n)")
+    assert(loadstring(readFile("42/media/lua/client/ZeD/Input/FocusManager.lua"):gsub("\r\n", "\n"):match("(\nfunction Focus%.scrollView.-\nfunction Focus%.padScroll.-\nend\n)")
         :gsub("^", "local Focus = ZeD.Input.Focus\n", 1), "@FocusManager.lua"))()
     assert(loadstring(srcTR, "@MechTrailer.lua"))()
     assert(loadstring(srcMT, "@MechanicsTab.lua"))()
@@ -220,7 +223,7 @@ local function world(o)
     local cow = { name = "Bess", getAnimalID = function() return 7 end, isDead = function() return o.dead == true end,
                   getAnimalTrailerSize = function() return 100 end,
                   getStats = function() return { get = function(_, k) return k == "stress" and 0 or (o.need or 0.6) end } end,
-                  canBePicked = function() return false end, getEatTypePossibleFromHand = function() return jlist({ "feed" }) end }
+                  canBePicked = function() return o.light == true end, getEatTypePossibleFromHand = function() return jlist({ "feed" }) end }
     W.lid = { open = o.lidOpen == true }
     function W.lid:isOpen() return self.open end
     function W.lid:isLocked() return false end
@@ -351,6 +354,65 @@ local function run(srcMT, srcTR)
         return still and inView and view.span == s.maxScroll and s.cardScroll == 0, "followed to " .. at .. ", then " .. s.cardScroll
     end)
 
+    -- a light animal that wants nothing, the lid open: Remove, Grab and Info in the header and no stop under them
+    -- (FocusManager.lua's own rule, padScroll, with the stop the move would land on: none, or the band's)
+    local function press(win, id, dir, landId)
+        local el, land
+        for _, e in ipairs(MT.buildFocusables(win)) do
+            if e.id == id then el = e elseif e.id == landId then land = e end
+        end
+        local function view(e) local v = e and e.scrollView; if type(v) == "function" then v = v(win, e) end; return v end
+        if not el then error("no stop " .. id) end
+        local kept = view(el) ~= nil and ZeD.Input.Focus.padScroll(view(el), dir, view(land), land and { y = land.y, h = land.h }) or false
+        assert(draw())
+        return kept, el
+    end
+    local function readsAll(s, win, id, landId)
+        local n = 0
+        while press(win, id, "down", landId) and n < 200 do n = n + 1 end
+        local low = s.cardScroll
+        local up = 0
+        while press(win, id, "up") and up < 200 do up = up + 1 end
+        return n > 0 and low == s.maxScroll and low > 0 and up > 0 and s.cardScroll == 0, n .. " down to " .. low .. " of " .. tostring(s.maxScroll) .. ", " .. up .. " up to " .. s.cardScroll
+    end
+    try("PAD HEAD", function()
+        local s, win = start({ lidOpen = true, need = 0, light = true }, 120)
+        W.gp = "mech:av:remove"; draw()
+        for _, z in ipairs(s.zones) do if z.pane == "right" then return false, "a stop in the body: " .. z.id end end
+        local a, why1 = readsAll(s, win, "mech:av:remove")
+        if not a then return false, why1 end
+        local b, why2 = readsAll(s, win, "mech:back")
+        local _, el = press(win, "mech:back", "up")
+        -- as tall as the card: nothing to read, the press goes on; made short again under the same stops, it reads
+        local keep = H
+        local els = MT.buildFocusables(win)
+        H = 2000; draw()
+        local tall = els[1].scrollView() == nil and not press(win, "mech:back", "down")
+        H = keep; draw()
+        return a and b and el.scrollFixed == true and tall and els[1].scrollView() ~= nil, why1 .. "; " .. why2 .. "; tall " .. tostring(tall)
+    end)
+    -- "Show all" with the lid shut: the greyed verbs in the header, Open lid in the band; the card is read before the band
+    try("PAD HEAD band", function()
+        local s, win = start({ need = 0, light = true }, 160)
+        local split = ZeD.Disclose.split
+        ZeD.Disclose.split = function(l) return split(l, "all") end
+        W.gp = "mech:back"; draw()
+        if not s.byId["mech:openlid"] then return false, "no Open lid" end
+        local a, d = readsAll(s, win, "mech:back", "mech:openlid")
+        local foot
+        for _, e in ipairs(MT.buildFocusables(win)) do if e.id == "mech:openlid" then foot = e end end
+        ZeD.Disclose.split = split
+        return a and foot.scrollView == nil, d
+    end)
+    try("ROWS with stops in the body the header reads nothing", function()
+        local s, win = start({ lidOpen = true, waters = 4, feeds = 6 }, 300)
+        draw()
+        for _, e in ipairs(MT.buildFocusables(win)) do
+            if (e.scrollView ~= nil) ~= (s.byId[e.id].pane == "right") then return false, e.id end
+        end
+        return s.maxScroll > 0
+    end)
+
     try("BACK", function()
         local s, win = start({ lidOpen = true, waters = 4, feeds = 6 }, 300)
         draw()
@@ -425,10 +487,12 @@ local function run(srcMT, srcTR)
 end
 
 -- ---------------------------------------------------------------------------
-local FAULT = { "CARD lid shut", "CARD lid open", "CARD dead", "CARD short", "CARD tall", "BAR", "BAR none when it all fits", "BAND", "PAD", "BACK", "TOW", "TOW PAD", "BLANK" }
+local FAULT = { "CARD lid shut", "CARD lid open", "CARD dead", "CARD short", "CARD tall", "BAR", "BAR none when it all fits", "BAND", "PAD", "PAD HEAD", "PAD HEAD band", "BACK", "TOW", "TOW PAD", "BLANK" }
 local r, why = run(readFile(Z .. "MechanicsTab.lua"), readFile(Z .. "MechTrailer.lua"))
 for _, n in ipairs(FAULT) do check(n, r[n], why[n]) end
 check("WHEEL", r.WHEEL, why.WHEEL)
+local ROWS = "ROWS with stops in the body the header reads nothing"
+check(ROWS, r[ROWS], why[ROWS])
 
 local oldMT, oldTR = gitShow(Z .. "MechanicsTab.lua"), gitShow(Z .. "MechTrailer.lua")
 if oldMT ~= "" and oldTR ~= "" then
@@ -444,6 +508,15 @@ if oldMT ~= "" and oldTR ~= "" then
     end
 else
     out("(no git: the old files' checks skipped)")
+end
+local midMT = gitShow(Z .. "MechanicsTab.lua", BASE2)
+if midMT ~= "" then
+    local rm, wm = run(midMT, readFile(Z .. "MechTrailer.lua"))
+    for _, n in ipairs(FAULT) do
+        local new = n == "PAD HEAD" or n == "PAD HEAD band"
+        check(n .. (new and " fails" or " passes") .. " before the header's stops read the card", (rm[n] == true) ~= new, wm[n])
+        if new then out("before, " .. n .. ": " .. tostring(wm[n])) end
+    end
 end
 
 out("mech_trailer_card_sim: " .. checks .. " checks, " .. failed .. " failed")

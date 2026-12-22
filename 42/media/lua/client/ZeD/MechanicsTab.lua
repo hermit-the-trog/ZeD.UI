@@ -3027,6 +3027,12 @@ function MT.buildFocusables(win)
     if not s then return {} end
     local chr = win._playerObj or getSpecificPlayer(win.playerNum or 0)
     local els = {}
+    -- (Dec 22 2026: a trailer animal's card with no stop in its body, the lid open and nothing to give it: its header's
+    -- stops read the body, or the lines under the window's foot never came into view)
+    local headReads = s.view == "animal"
+    if headReads then
+        for _, z in ipairs(s.zones) do if z.pane == "right" then headReads = false; break end end
+    end
     for _, z in ipairs(s.zones) do
         local zz = z
         -- with the Sort list open the pad walks its choices and its box only
@@ -3078,6 +3084,16 @@ function MT.buildFocusables(win)
                 el.scrollView = Fo and Fo.scrollView and Fo.scrollView("mech:right", c.y, c.h, s.cardScroll or 0, s.maxRight,
                     function(n) s.cardScroll = n end) or nil
                 el.scrollFixed = (zz.pane ~= "right") or nil   -- (a verb in the band stays where it is)
+            elseif headReads and not zz.footer then
+                -- (a function: read at the press. The header's stops are the same at any height, so they are not
+                -- made again when the window's size or the card's length changes)
+                el.scrollFixed = true
+                el.scrollView = function()
+                    local Fo = ZeD.Input and ZeD.Input.Focus
+                    local c = s.bodyRect
+                    return c and Fo and Fo.scrollView and Fo.scrollView("mech:right", c.y, c.h, s.cardScroll or 0, s.maxRight,
+                        function(n) s.cardScroll = n end) or nil
+                end
             end
             els[#els + 1] = el
         end

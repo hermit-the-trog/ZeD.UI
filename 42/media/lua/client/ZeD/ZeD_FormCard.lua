@@ -36,6 +36,7 @@ require "ZeD/Organisms"
 ZeD = ZeD or {}
 ZeD.FormCard = ZeD.FormCard or {}
 local FC = ZeD.FormCard
+FC.up = FC.up or {}   -- the cards on the screen (Escape finds them: FC.takeEscape)
 
 -- sizes in design units (px() scales them); MAX_H is the tallest a card on its own gets, as a share of the screen
 local U = { W = 360, PAD = 12, ROW_GAP = 6, HEAD_ICON = 32, IND = 18, FIELD_H = 26, MAX_H = 0.75 }
@@ -46,6 +47,10 @@ local function tw(f, s) return ZeD.TM:MeasureStringX(f, s) end
 local function inRect(r, x, y) return r and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h end
 local function sound(n) pcall(function() ZeD.uiSound(n or "UIActivateButton") end) end
 local function stoppable(r) return (r.k == "radio" or r.k == "check" or r.k == "field" or r.k == "swatch") and not r.disabled end
+-- (Dec 22 2026) The spec makes its rows and its band again each frame, so a press and its release, and the controller's
+-- stop, are matched by what they are for: a row by its kind and id, a button by its id. The table kept at the press was
+-- never the one under the release, and no click did anything.
+local function same(a, b) return a ~= nil and b ~= nil and (a == b or (a.id ~= nil and a.id == b.id and a.k == b.k)) end
 
 ZeD_FormCard = ZeD_Window:derive("ZeD_FormCard")
 
@@ -185,8 +190,16 @@ function ZeD_FormCard:focused()
     if not self.joyfocus then return nil end
     local s = self:stops()
     if #s == 0 then return nil end
-    self._focus = math.max(1, math.min(self._focus or 1, #s))
-    return s[self._focus]
+    local n = math.max(1, math.min(self._focus or 1, #s))
+    -- (Dec 22 2026: a player who comes or goes moves the stops; the focus stays on the one it was on)
+    local was = self._onN == self._focus and self._onStop or nil
+    if was and not (same(was.row, s[n].row) or same(was.btn, s[n].btn)) then
+        for i, st in ipairs(s) do if same(was.row, st.row) or same(was.btn, st.btn) then n = i; break end end
+    end
+    local moved = was ~= nil and n ~= self._focus
+    self._focus, self._onN, self._onStop = n, n, s[n]
+    if moved then self:showFocus() end
+    return s[n]
 end
 
 -- ---------------------------------------------------------------------------
@@ -370,6 +383,8 @@ end
 function ZeD_FormCard:finish()
     if self._done then return end
     self._done = true
+    self._down = nil
+    FC.up[self] = nil
     for _, e in pairs(self._fields) do
         if e and e.javaObject and e:isFocused() then e:unfocus() end
     end
@@ -415,8 +430,9 @@ function ZeD_FormCard:onMouseUp(x, y)
     local d = self._down
     self._down = nil
     local h = self:hitAt(x, y)
-    if d and h and ((d.row and d.row == h.row) or (d.btn and d.btn == h.btn)) then
-        if h.row then self:pressRow(h.row) else self:pressButton(h.btn) end
+    -- (the row or button as it is now, not as it was at the press: same)
+    if d and h then
+        if same(d.row, h.row) then self:pressRow(h.row) elseif same(d.btn, h.btn) then self:pressButton(h.btn) end
     end
     return true
 end
@@ -448,6 +464,9 @@ function ZeD_FormCard:update()
     if self._done then return end
     -- (a docked card is checked here too: a hidden drawer draws none of its children, so prerender would never see it go)
     if self.spec.dock and not self.spec.dock() then self:finish(); return end
+    -- (let go over a window that stands above this one, the game tells this one nothing: that press is over too)
+    if self._down and isMouseButtonDown(0) then self._held = true
+    elseif self._held then self._down, self._held = nil, nil end
     local jf = nil
     local jd = JoypadState and JoypadState.players and JoypadState.players[self.playerNum + 1]
     if jd and jd.focus == self then jf = jd end
@@ -518,6 +537,7 @@ function FC.open(spec)
         card:setAlwaysOnTop(true)
     end
     card:layout()
+    if not card._done then FC.up[card] = true end
     local jd = JoypadState and JoypadState.players and JoypadState.players[card.playerNum + 1]
     if jd then
         card.prevFocus = jd.focus
@@ -525,5 +545,17 @@ function FC.open(spec)
     end
     return card
 end
+
+-- Escape (the prompts' key hook asks first): an open card is cancelled, as B and the close box do, and the game's pause
+-- menu stays shut. (Dec 22 2026: only the survey's card had this; over the others the pause menu came up.)
+-- (split view: Escape is the keyboard's, so only the first player's card takes it)
+function FC.takeEscape()
+    for card in pairs(FC.up) do
+        if not card._done and card.playerNum == 0 and card:isReallyVisible() then card:cancel(); return true end
+    end
+    return false
+end
+ZeD.EscapeTakers = ZeD.EscapeTakers or {}
+ZeD.EscapeTakers.formCard = FC.takeEscape
 
 return FC
