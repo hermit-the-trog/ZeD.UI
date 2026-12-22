@@ -26,7 +26,7 @@ local function section(s) print("-- " .. s) end
 local function noop() end
 local function jlist(t) return { size = function() return #t end, get = function(_, i) return t[i + 1] end } end
 
-local realOpen, realLoadstring, realTostring = io.open, loadstring, tostring
+local realOpen, realLoadstring, realTostring, realPrint = io.open, loadstring, tostring, print
 local function slurp(path)
     local f = realOpen(path, "rb")
     if not f then return nil end
@@ -79,8 +79,10 @@ local function with(name, extra, root, out, old)
 end
 
 -- both copies' answers (OUT) must agree
-local function both(title, run)
+local function both(title, run, file)
     section(title)
+    -- (file: support that only one of the two lines has)
+    if file and not slurp(HERE .. "42/media/lua/client/ZeD/ModSupport/" .. file) then realPrint("(left out, no " .. file .. " here)"); return end
     local new = {}
     run(HERE, new, false)
     if OLD then
@@ -92,6 +94,8 @@ local function both(title, run)
     end
 end
 local function sim(title, name, extra)
+    -- (support that only one of the two lines has: its sim is not here either)
+    if not slurp(HERE .. "ZeDUI/tools/qa/" .. name .. ".lua") then realPrint("(left out, no " .. name .. " here: " .. title .. ")"); return end
     both(title, function(root, out, old) with(name, extra, root, out, old) end)
 end
 
@@ -770,7 +774,7 @@ both("Minimal Hotbar's options", function(root, out, old)
     opts.hoverPad = 3
     out.wide = run(200)
     if not old then check("hotbar: a wider reach is taken up", out.over == "1.00" and out.away == "0.00" and out.wide == "1.00", out.away .. " " .. out.wide) end
-end)
+end, "MinimalHotbar.lua")
 
 both("Drop n' Loot's buttons", function(root, out, old)
     local env = world(root)
@@ -850,7 +854,7 @@ both("TV and Radio ReInvented's sets", function(root, out, old)
     local n = made
     out.again = pic({}, a).of == a
     if not old then check("tv: a set shown long ago is let go, not kept for the session", made == n + 1, made - n) end
-end)
+end, "TVRadio_ReInvented.lua")
 
 both("Traits As Skills' tab", function(root, out, old)
     local env = world(root)
