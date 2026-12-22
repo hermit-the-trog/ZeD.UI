@@ -88,7 +88,11 @@ if ISWorldMap and not ISWorldMap._zedLootStub then
 end
 
 -- One of ISWorldMap's methods on ZeD's map with the pass flag up: only the mod's part runs.
+-- (Dec 22 2026: three errors and the mod's part is left alone for the game, as the other map extensions do: a mod that
+-- throws did so on every frame the map was up)
+local FAILS = 3
 function S.through(mp, method, ...)
+    if (S._fails or 0) >= FAILS then return nil end
     local fn = ISWorldMap and ISWorldMap[method]
     if not fn then return nil end
     if mp.playerNum == nil then
@@ -99,6 +103,7 @@ function S.through(mp, method, ...)
     local ok, r = pcall(fn, mp, ...)
     rawset(mp, PASS, nil)
     if ok then return r end
+    S._fails = (S._fails or 0) + 1
     if not S._errOnce then
         S._errOnce = true
         print("[ZeD] Loot Tracker on ZeD's map failed: " .. tostring(r))
