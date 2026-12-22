@@ -243,10 +243,16 @@ end
 if Events and Events.OnGameStart then Events.OnGameStart.Add(readLakesAhead) end
 
 --- Each frame of a Survey map (ZeD_WorldMap:render): a theme or status-colour change recolours it in place.
+-- (one that fails is tried once for each look, with a word in the log, not on every frame: QA's hunt c11-S3)
 function M.watch(mp)
     if mp.style ~= "survey" or mp._paperItem then return end
     local base, cb = M.key()
-    if mp._zedSurveyKey ~= base .. (cb and ":cb" or "") then pcall(M.restyle, mp) end
+    local key = base .. (cb and ":cb" or "")
+    if mp._zedSurveyKey == key or mp._zedSurveyTried == key then return end
+    mp._zedSurveyTried = key
+    local ok, err = pcall(M.restyle, mp)
+    if ok then mp._zedSurveyTried = nil
+    elseif ZeD.Safe and ZeD.Safe.fault then ZeD.Safe.fault("survey colors", err) end
 end
 
 -- ===========================================================================
@@ -358,9 +364,16 @@ local function spots(mp, list, name)
     if sp.list == list and sp.n == #list and sp.v == mp._zedViewN then return sp.x, sp.y end
     local api = mp.mapAPI
     local xs, ys = sp.x, sp.y
+    -- (Dec 22 2026: while the map is dragged, zoomed or following him the 342 places were 684 calls each frame. ZeD's
+    -- map is flat, seen from straight above: a square's spot is the middle's plus so many px a square, read once.)
+    local cx, cy = api:getCenterWorldX(), api:getCenterWorldY()
+    local x0, y0 = api:worldToUIX(cx, cy), api:worldToUIY(cx, cy)
+    local kx, ky = (api:worldToUIX(cx + 1000, cy) - x0) / 1000, (api:worldToUIY(cx, cy + 1000) - y0) / 1000
+    local flat = math.abs(api:worldToUIX(cx, cy + 1000) - x0) < 0.01 and math.abs(api:worldToUIY(cx + 1000, cy) - y0) < 0.01
     for i = 1, #list do
         local p = list[i]
-        xs[i], ys[i] = api:worldToUIX(p.x, p.y), api:worldToUIY(p.x, p.y)
+        if flat then xs[i], ys[i] = x0 + (p.x - cx) * kx, y0 + (p.y - cy) * ky
+        else xs[i], ys[i] = api:worldToUIX(p.x, p.y), api:worldToUIY(p.x, p.y) end
     end
     sp.list, sp.n, sp.v = list, #list, mp._zedViewN
     return xs, ys
