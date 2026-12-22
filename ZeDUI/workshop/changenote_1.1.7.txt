@@ -1,0 +1,3 @@
+1.1.7: Lifestyle's DJ booth records loops.
+
+- Lifestyle: Hobbies, the DJ booth: a right click on a drum pad, or X on a controller, records a loop. It did nothing.
