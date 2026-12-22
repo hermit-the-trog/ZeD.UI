@@ -1033,6 +1033,23 @@ function B.keysClearOfDash(boxes, sy, dashTop, gap)
     return sy
 end
 
+-- the same box across frames (the layout rebuilds the box tables every frame)
+local function sameBox(a, b)
+    return a ~= nil and b ~= nil and a.kind == b.kind and a.i == b.i and a.which == b.which and a.id == b.id
+end
+
+-- The controller's place is a box's number, and a new layout can put a box in before it or take one away (the ammo tab
+-- when a gun is drawn, the notice, chat): it goes on with the box it was on; with that box gone, it stays inside the row
+-- and off the ammo tab, which takes no press (QA's hunt c22-B1, Dec 22 2026: A then put the off hand's item away).
+function ZeD_BeltHUD:_padFollow(was)
+    local g, boxes = self._gp, self._boxes
+    for i, b in ipairs(boxes) do
+        if sameBox(was, b) and was.n == b.n then g.idx = i; return end
+    end
+    g.idx = math.max(1, math.min(g.idx, #boxes))
+    if boxes[g.idx] and boxes[g.idx].kind == "ammo" then g.idx = g.idx - 1 end
+end
+
 -- The layout, kept while nothing it is built from changes (a draw-cost saving): the token table
 -- (theme, accent, text size, UI scale and art zoom all make a new one), the character, the slots and their kinds,
 -- the worn watch and its plate and wrist; the slots' materials are looked up again every second. Only
@@ -1069,7 +1086,9 @@ function ZeD_BeltHUD:_layoutCached(slots)
     end
     if dirty then
         self._tailChat, self._tailPvp, self._tailNotice = chat, pvp, notice
+        local was = self._gp and self._boxes and self._boxes[self._gp.idx]
         local w, h = self:_layout(slots, wItem, wPlate, wWrist, ammo, two)
+        if was then self:_padFollow(was) end
         local types = {}
         for i = 1, n do
             local s = slots[i]
@@ -1495,11 +1514,6 @@ function ZeD_BeltHUD:_layout(slots, wItem, wPlate, wWrist, ammo, two)
     local chh = (kind and B.CLOSURE_H[kind]) or BUCKLE_H
     self._closure = { kind = kind, x = cx, y = self._buckle.y + math.floor((buckH - chh * ck) / 2), k = ck, h = chh }
     return x, h
-end
-
--- the same box across frames (the layout rebuilds the box tables every frame)
-local function sameBox(a, b)
-    return a ~= nil and b ~= nil and a.kind == b.kind and a.i == b.i and a.which == b.which and a.id == b.id
 end
 
 function ZeD_BeltHUD:boxAt(x, y)
@@ -3446,7 +3460,7 @@ function ZeD_BeltHUD:onJoypadDown(button, joypadData)
     if button == Joypad.AButton then
         if b.kind == "slot" then
             B.activate(self.playerNum, b.i)
-        else
+        elseif b.kind == "hand" then
             local item = b.which == "p" and p:getPrimaryHandItem() or p:getSecondaryHandItem()
             if item then ISInventoryPaneContextMenu.unequipItem(item, self.playerNum) end
         end
@@ -3455,7 +3469,7 @@ function ZeD_BeltHUD:onJoypadDown(button, joypadData)
         local ctx
         if b.kind == "slot" then
             ctx = B.slotMenu(self.playerNum, b.i, ax, ay)
-        else
+        elseif b.kind == "hand" then
             local item = b.which == "p" and p:getPrimaryHandItem() or p:getSecondaryHandItem()
             if item then ctx = ISInventoryPaneContextMenu.createMenu(self.playerNum, true, { item }, ax, ay) end
         end
