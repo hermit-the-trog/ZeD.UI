@@ -167,6 +167,22 @@ def stage(n, ids, game, prof=False, mem=None):
     for a, b in (("TotalSeconds -ge 90)", "TotalSeconds -ge 900)"), ("{ 240 } else { 120 }", "{ 240 } else { 1200 }"), ("$clicks -lt 5", "$clicks -lt 40")):
         assert r.count(a) == 1, a
         r = r.replace(a, b)
+    # (Dec 22 2026, Hermit: "is that syncing to the UI or to the game?" QA's readout counts OnPostUIDraw, and the game
+    # draws the interface at its own rate, uiRenderFPS, 60 here, so it said 60 while the game ran at 120 or 200. Here
+    # it counts OnRenderTick, once for every frame of the game; the interface's own rate stands at the end)
+    m = re.search(r"(?m)^\$FpsPrefix = '.*'\r?$", r)
+    assert m, "FpsPrefix"
+    f = m.group(0)
+    for x, y in (("Events.OnPostUIDraw.Add(function() local F = ZEDQA_FPS; if not F or F.off then return end; local now",
+                  "Events.OnRenderTick.Add(function() local F = ZEDQA_FPS; if not F or F.off then return end; local now"),
+                 ("F.n = 0; F.worst = 0; F.t0 = now end; local eng = 0; pcall(function() eng = math.floor(getAverageFPS() + 0.5) end); ",
+                  "F.n = 0; F.worst = 0; F.ui = math.floor((F.un or 0) * 1000 / span + 0.5); F.un = 0; F.t0 = now end end); "
+                  "Events.OnPostUIDraw.Add(function() local F = ZEDQA_FPS; if not F or F.off then return end; F.un = (F.un or 0) + 1; "),
+                 ('local s = "FPS "', 'local s = "Game FPS "'),
+                 ('" ms  avg " .. tostring(eng)', '" ms  UI " .. tostring(F.ui or 0)')):
+        assert f.count(x) == 1, x
+        f = f.replace(x, y)
+    r = r.replace(m.group(0), f)
     jvm = ["-Xmx%dm" % (int(mem) * 1024)] if mem else []     # (what the game's own launcher takes before a "--": the memory the player gives it in Steam's launch options)
     if GCLOG:                           # Java's own record of every stop it makes to clear memory, written beside the game and moved to the run's folder
         jvm.append("-Xlog:gc*,safepoint:file=%s:time,uptime,tags" % GCFILE)
