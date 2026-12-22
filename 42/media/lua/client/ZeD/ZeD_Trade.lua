@@ -73,6 +73,8 @@ function TR.canOpen(player)
     if ZeD.Safe and ZeD.Safe.on("windows") then return false end
     local OC = ZeD.ObjectCards
     if not (OC and OC.kinds and OC.kinds.trade and ZeD_WorldWindow and ZeD_WorldWindow.openObjectCard) then return false end
+    -- (a split view's player whose windows are the game's has no ZeD window to hold the card. Dec 22 2026)
+    if ZeD.windowsFor and not ZeD.windowsFor(idx(player)) then return false end
     local win = ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(idx(player))   -- (their own window: split view, QA's hunt c41-B6)
     if win and win._playerObj and win._playerObj ~= player then return false end
     return true
