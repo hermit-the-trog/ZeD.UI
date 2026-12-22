@@ -51,12 +51,26 @@ local function isGrid(inv, playerObj)
 end
 
 -- one list's picks into the set: sel the picked rows, stacks row -> its stack, open stack key -> true
-local function addList(set, n, sel, stacks, open, inv, playerObj)
+-- cols: the shown columns, asked for a row that is none of this list's (the controller writes a column's row into the
+-- panel's own picks, and a closed stack there counted as one thing: Dec 22 2026, c09-B4)
+local function addList(set, n, sel, stacks, open, inv, playerObj, cols)
     local grid = nil
     for it in pairs(sel) do
         local stk = stacks and stacks[it]
         local rows = nil
-        if stk and stk.count and stk.count > 1 and stk.items then
+        if stk == nil and cols then
+            for i = 1, #cols do
+                local cs = cols[i]
+                local s2 = cs.stacks and cs.stacks[it]
+                if s2 then
+                    if s2.count and s2.count > 1 and s2.items
+                        and (not (cs.expandedStacks and cs.expandedStacks[s2.key]) or isGrid(cs.inventory, playerObj)) then
+                        rows = s2.items
+                    end
+                    break
+                end
+            end
+        elseif stk and stk.count and stk.count > 1 and stk.items then
             if grid == nil then grid = isGrid(inv, playerObj) end
             if grid or not (open and open[stk.key]) then rows = stk.items end
         end
@@ -74,22 +88,22 @@ end
 --- Every picked thing of an inventory side, as a set (thing -> true), and how many.
 --- holder: the list panel (its own picked table, stacks and open stacks); cols: the
 --- column states shown, or nil for the one list. A table two places share counts once
---- (in columns the panel's own table is the last column's).
+--- (in columns the panel's own table is one column's: the last one's, or after a click the clicked one's; so the
+--- columns go first, each with its own stacks. Dec 22 2026, c09-B4).
 function P.gather(holder, cols, playerObj)
     local set, n, seen = {}, 0, {}
     local own = holder._selectedItems
-    if own then
-        seen[own] = true
-        n = addList(set, n, own, holder._stacks, holder._expandedStacks, holder._inventory, playerObj)
-    end
     if cols then
         for _, cs in ipairs(cols) do
             local sel = cs.selectedItems
             if sel and not seen[sel] then
                 seen[sel] = true
-                n = addList(set, n, sel, cs.stacks, cs.expandedStacks, cs.inventory, playerObj)
+                n = addList(set, n, sel, cs.stacks, cs.expandedStacks, cs.inventory, playerObj, cols)
             end
         end
+    end
+    if own and not seen[own] then
+        n = addList(set, n, own, holder._stacks, holder._expandedStacks, holder._inventory, playerObj, cols)
     end
     return set, n
 end
