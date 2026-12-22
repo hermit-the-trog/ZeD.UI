@@ -3023,6 +3023,8 @@ function ZeD_WorldWindow._explore(container, playerObj)
         ItemPicker.fillContainer(container, playerObj)
     end
     container:setExplored(true)
+    -- (and the game's music hears of it, as from the page: the page finds it searched and says nothing then)
+    if playerObj:isLocalPlayer() then playerObj:triggerMusicIntensityEvent("SearchNewContainer") end
 end
 
 -- (Each call empties the shared Floor and fills it again, reads the nine squares and fills what is not searched yet:

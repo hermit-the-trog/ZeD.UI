@@ -661,7 +661,7 @@ each("ZeD_WorldWindow.lua", function(which, s)
     check("WORLD " .. which .. ": and at 1.0", a == b and a == 412, a .. " -> " .. b)
 
     -- what is in reach: a body, a car's trunk, a cupboard, a bag on the ground
-    local filled = {}
+    local filled, music = {}, 0
     local client = false
     local function box(name, items)
         local c = { name = name, ex = false, items = items or {} }
@@ -676,7 +676,7 @@ each("ZeD_WorldWindow.lua", function(which, s)
         return c
     end
     local function world(seated)
-        filled = {}
+        filled, music = {}, 0
         local corpse, trunk, cupboard, bagIn, done = box("inventorymale"), box("TruckBed"), box("counter"), box("Bag"), box("fridge")
         done.ex = true
         local bag = { getCategory = function() return "Container" end, getInventory = function() return bagIn end, getName = function() return "Bag" end, getTex = noop }
@@ -696,7 +696,9 @@ each("ZeD_WorldWindow.lua", function(which, s)
             or "local function buildWorldContainers(playerObj)"
         load("scan", between(s, from, "-- ============================================================================\n-- CONTAINER STRIP") .. "\nSCAN = buildWorldContainers\n", env)()
         local p = { getPlayerNum = function() return 0 end, getX = function() return 5.5 end, getY = function() return 5.5 end, getZ = function() return 0 end,
-            getCurrentSquare = function() return here end, getVehicle = function() return seated and car or nil end, getInventory = noop }
+            getCurrentSquare = function() return here end, getVehicle = function() return seated and car or nil end, getInventory = noop,
+            isLocalPlayer = function() return true end,
+            triggerMusicIntensityEvent = function(_, e) if e == "SearchNewContainer" then music = music + 1 end end }
         local n = #env.SCAN(p)
         local first = table.concat(filled, ",")
         env.SCAN(p)
@@ -706,6 +708,7 @@ each("ZeD_WorldWindow.lua", function(which, s)
     fault(which, "WORLD a body and a trunk in reach are filled, as the furniture", got == "inventorymale,counter,TruckBed", got)
     check("WORLD " .. which .. ": each once, and what was searched stays", once and not got:find("fridge") and got:find("counter") ~= nil, got)
     check("WORLD " .. which .. ": the list is as before", n == 6, n)
+    fault(which, "WORLD the game's music hears of each one searched, once", music == 3, music)
     n, got = world(true)
     fault(which, "WORLD seated, the car's own boxes too", n == 1 and got == "TruckBed", got)
     client = true
