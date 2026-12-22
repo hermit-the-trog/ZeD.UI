@@ -393,7 +393,12 @@ function S.place(eng, pn, again)
     local ex, ew = eng:getX(), eng:getWidth()
     local st = stOf(pn)
     if st.placed ~= eng then st.chosenW = ew end
-    local cx0, cx1 = charSpan(pn, eng:getY(), eng:getHeight())
+    -- (its rows too, where one player's part is over another's: the mod's height is for the whole screen, so a window
+    -- taller than the part starts at the part's top. Dec 22 2026)
+    local sy, sh, eh = getPlayerScreenTop(pn), getPlayerScreenHeight(pn), eng:getHeight()
+    local function inRows(y) return math.floor(clamp(y, sy + MARGIN, math.max(sy + MARGIN, sy + sh - eh - MARGIN))) end
+    if eng:getY() < sy or eng:getY() + eh > sy + sh then eng:setY(inRows(eng:getY())) end
+    local cx0, cx1 = charSpan(pn, eng:getY(), eh)
     local overlaps = (ex < ax + aw and ex + ew > ax) or (cx0 ~= nil and ex < cx1 and ex + ew > cx0)
     -- (the player's own part of a split screen: the mod and this both placed the window against the whole one, and it
     -- ran onto the other player's part. QA's hunt c47-B6, Dec 22 2026)
@@ -405,10 +410,7 @@ function S.place(eng, pn, again)
         local x, width = freeSide(ax - sx, aw, sw, minW, math.max(st.chosenW or ew, minW), off(tx0), off(tx1), off(cx0), off(cx1))
         eng:setWidth(math.floor(width))   -- (width first: setX keeps a top-level panel on screen against its width)
         eng:setX(math.floor(sx + x))
-        if again then
-            local sy, sh = getPlayerScreenTop(pn), getPlayerScreenHeight(pn)
-            eng:setY(math.floor(clamp(ay, sy + MARGIN, sy + sh - eng:getHeight() - MARGIN)))
-        end
+        if again then eng:setY(inRows(ay)) end
     end
     st.placed = eng
     st.placedX, st.placedY, st.placedW = eng:getX(), eng:getY(), eng:getWidth()
