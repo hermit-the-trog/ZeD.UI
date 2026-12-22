@@ -332,7 +332,7 @@ local function _state(vehicle, chr, keep)
     st.hotwired = _get(vehicle, "isHotwired", false)
     st.speed    = math.abs(_get(vehicle, "getCurrentSpeedKmHour", 0))
     st.rpmRaw   = st.running and _get(vehicle, "getEngineSpeed", 0) or 0
-    st.gear     = _safe(function() return tostring(vehicle:getTransmissionNumberLetter()) end, "D")
+    st.gear     = _get(vehicle, "getTransmissionNumberLetter", "D")
     if keep then
         local now = getTimestampMs()
         local sl = keep._slow
@@ -946,6 +946,18 @@ function ZeD_Dashboard:_control(id, x, y, w, h, st, enabled)
     end
 end
 
+-- What A, X and B do on a control, one function each for every control of every frame: the element says which
+-- control it is (el.ctl) and whether X does anything on it (el.sec). (Dec 22 2026: three functions and a joined id
+-- were made for each of a dozen controls on every frame of a drive.)
+local function _elActivate(win, el) win:_fire(el.ctl, false) end
+local function _elContext(win, el) if el.sec then win:_fire(el.ctl, true) end end
+local function _elCancel(win) win:_release(); win:_unregister() end
+local _dashIds = {}
+local function _dashId(id)
+    local s = _dashIds[id]
+    if not s then s = "dash:" .. id; _dashIds[id] = s end
+    return s
+end
 -- the control's focus element for the pad (hr: its rect in panel pixels); the plate and the simple strip both
 -- come here, so A, X and B do the same on either
 function ZeD_Dashboard:_element(id, hr, st)
@@ -954,13 +966,11 @@ function ZeD_Dashboard:_element(id, hr, st)
     if id == "ignition" and (not st.keysIn or st.started) then secondary = nil end
     if id == "odoButton" and not st.odoTrip then secondary = nil end     -- (zeroing waits for the trip to show)
     local el = {
-        x = hr.x, y = hr.y, w = hr.w, h = hr.h, id = "dash:" .. id,
+        x = hr.x, y = hr.y, w = hr.w, h = hr.h, id = _dashId(id), ctl = id, sec = secondary,
         promptA = self._pad and ZeD.tr(_promptKey(id, st)) or nil,
         promptX = (self._pad and secondary) and ZeD.tr(secondary) or nil,
         promptB = self._pad and ZeD.tr("UI_ZeD_Dash_PromptDrive") or nil,
-        onActivate = function(win, el) win:_fire(id, false) end,
-        onContextMenu = function(win, el) if secondary then win:_fire(id, true) end end,
-        onCancel = function(win, el) win:_release(); win:_unregister() end,
+        onActivate = _elActivate, onContextMenu = _elContext, onCancel = _elCancel,
     }
     self._elements[#self._elements + 1] = el
     if id == "vol" then self:_volKnob(el, st) end
@@ -2338,7 +2348,8 @@ function ZeD_Dashboard:prerender()
     local now = getTimestampMs()
     local dt = self._lastMs and math.max(0, math.min(250, now - self._lastMs)) or 0
     self._lastMs = now
-    self._driver = _safe(function() return vehicle:isDriver(chr) end, false)
+    local okDr, isDr = pcall(vehicle.isDriver, vehicle, chr)
+    self._driver = okDr and isDr or false
     if self._odoCar and not self._driver then self:_odoLeave() end    -- (moved out of the driver's seat)
     -- (no dash for a passenger, as in the game: one that missed the seat change goes now; KISS #56)
     if not self._driver then self:setVisible(false); self:_release(); self:_unregister(); return end
@@ -2362,8 +2373,7 @@ function ZeD_Dashboard:prerender()
     self._xs =(#D._extras > 0) and D.extrasNow(chr, vehicle, self._driver) or nil   -- (other mods' readouts, D.addExtra)
     self:_trip(vehicle, st, dt)
     self._st = st
-    local scriptName = _safe(function() return tostring(vehicle:getScriptName() or "") end, "")
-    self._scriptLow = scriptName:lower()
+    local scriptName = tostring(_get(vehicle, "getScriptName", ""))
     -- the design and the badge lines, worked out again only for another car or language (working them
     -- out every frame showed in the draw cost)
     local bk = self._badgeKey
@@ -2377,6 +2387,7 @@ function ZeD_Dashboard:prerender()
         des, designId, ownFamily = bk.des, bk.id, bk.own
     else
         des, designId, ownFamily = _designFor(scriptName)
+        self._scriptLow = scriptName:lower()
         self._cabin, self._texNames = _cabinOf(vehicle, des, designId)
         -- every state picture of the design asked for now, as the dash first shows the car: the game loads a picture
         -- in the background the first time it is asked for, and one first wanted mid-drive was missing for a frame
