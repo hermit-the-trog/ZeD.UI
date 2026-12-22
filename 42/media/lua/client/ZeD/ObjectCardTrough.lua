@@ -196,33 +196,34 @@ function def.refresh(t, player)
     d.linked = linked and linked:size() or 0
 
     -- feed you carry that the trough takes
-    local feed = {}
-    if cont then
-        local all = player:getInventory():getAllEvalRecurse(function(it)
-            if it:isEquipped() then return false end
-            local ok, v = pcall(function() return o:isItemAllowedInContainer(cont, it) end)
-            return ok and v == true
+    -- and the water you carry that can pour into it: both found in one walk of the bags, with no new function for each
+    -- thing in them (it was two walks and one each, four times a second; QA's hunt c16-S5, Dec 22 2026)
+    local feed, pour = {}, {}
+    local wantPour = fc ~= nil and not d.hasFood
+    if cont or wantPour then
+        player:getInventory():getAllEvalRecurse(function(it)
+            if cont and not it:isEquipped() then
+                local ok, v = pcall(o.isItemAllowedInContainer, o, cont, it)
+                if ok and v == true then feed[#feed + 1] = it end
+            end
+            if wantPour then
+                local ifc = it:getFluidContainer()
+                if ifc and not ifc:isEmpty() then
+                    local ok, v = pcall(FluidContainer.CanTransfer, ifc, fc)
+                    if ok and v == true then pour[#pour + 1] = it end
+                end
+            end
+            return false   -- (the two lists above are the answer)
         end)
-        for i = 0, all:size() - 1 do feed[#feed + 1] = all:get(i) end
     end
     d.feedRows = group(feed)
     for _, g in ipairs(d.feedRows) do g.where = OC.whereOf(g.item, player) end
 
-    -- water you carry that can pour into it
     d.pourRows = {}
-    if fc and not d.hasFood then
-        local all = player:getInventory():getAllEvalRecurse(function(it)
-            local ifc = it:getFluidContainer()
-            if not (ifc and not ifc:isEmpty()) then return false end
-            local ok, v = pcall(FluidContainer.CanTransfer, ifc, fc)
-            return ok and v == true
-        end)
-        for i = 0, all:size() - 1 do
-            local it = all:get(i)
-            local ifc = it:getFluidContainer()
-            d.pourRows[#d.pourRows + 1] = { item = it, fc = ifc, tex = call(it, "getTex"), name = it:getDisplayName(),
-                where = OC.whereOf(it, player) .. " " .. DOT .. " " .. L(ifc:getAmount()) }
-        end
+    for _, it in ipairs(pour) do
+        local ifc = it:getFluidContainer()
+        d.pourRows[#d.pourRows + 1] = { item = it, fc = ifc, tex = call(it, "getTex"), name = it:getDisplayName(),
+            where = OC.whereOf(it, player) .. " " .. DOT .. " " .. L(ifc:getAmount()) }
     end
     t.d = d
 
