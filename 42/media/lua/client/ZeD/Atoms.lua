@@ -1662,11 +1662,12 @@ function ZeD.Atoms.newHintLayer(win, field)
     -- the drawer was shut)
     layer.onRightMouseDown = function() return false end
     layer.onRightMouseUp = function() return false end
+    -- (the names joined once, Dec 22 2026: this draws on every frame of every window)
+    local kf, sf, wf, hf, cf = field .. "Key", field .. "Since", field .. "Warm", field .. "Hush", field .. "C"
     layer.render = function(self)
         ZeD.Atoms.drawPendingHover(self, win, true)
         local c = win[field]
         win[field] = nil
-        local kf, sf, wf, hf = field .. "Key", field .. "Since", field .. "Warm", field .. "Hush"
         local Bn = ZeD.Balloon
         -- (hushHint: the control was clicked; its hint stays away until the pointer leaves it)
         if win[hf] and not (c and c.key == win[hf]) then win[hf] = nil end
@@ -1687,8 +1688,8 @@ function ZeD.Atoms.newHintLayer(win, field)
         a.x, a.y = win:getAbsoluteX() + (c.x or 0), win:getAbsoluteY() + (c.y or 0)
         a.w, a.h, a.below, a.noFlip = c.w or 1, c.h or 1, nil, nil
         local side = (c.side == "l") and "left" or ((c.side == "r") and "right" or (c.side or "above"))
-        local cc = win[field .. "C"]
-        if not cc or cc.title ~= c.text then cc = { kind = "plain", title = c.text }; win[field .. "C"] = cc end
+        local cc = win[cf]
+        if not cc or cc.title ~= c.text then cc = { kind = "plain", title = c.text }; win[cf] = cc end
         Bn.draw(self, cc, a, side, { key = c.key, since = win[sf], owner = self })
     end
     return layer
