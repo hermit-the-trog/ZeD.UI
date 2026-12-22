@@ -300,7 +300,7 @@ do
     for i = 1, 200 do ok = ok and a[i] == i end
     check("WORLD two hundred crates of one name stay nearest first", ok)
     local k = n()
-    check("WORLD and take under 2,000 compares", k < 2000, k)
+    check("WORLD and take under 2,000 compares", k > 0 and k < 2000, k)   -- (0: the game's own sort did it)
 end
 
 -- ---------------------------------------------------------------------------
@@ -365,7 +365,7 @@ do
     N.refresh(w)
     local srcs = w._zedNearby._srcs
     local k = cmp()
-    check("NEARBY 200 places take under 2,000 compares", k < 2000, k)
+    check("NEARBY 200 places take under 2,000 compares", k > 0 and k < 2000, k)
     check("NEARBY the Floor first", srcs[1] == w._containers[201].inventory and #srcs == 201)
     if No then
         No.refresh(w)
@@ -542,6 +542,9 @@ do
         check("CARD the same verbs either way (" .. it.cat .. ")", withCat == keys(venv.VERBS(it)))
         if oenv then check("CARD the same verbs as before (" .. it.cat .. ")", withCat == keys(oenv.VERBS(it))) end
     end
+
+    check("CARD the card hands its model's kind on", s:find("careVerbs(self, item, model.cat)", 1, true) ~= nil
+        and s:find("maintVerbs, hiddenVerbs, model.cat)", 1, true) ~= nil)
 
     -- what the item makes
     local asked, gen, known = 0, "1:0:false", false
