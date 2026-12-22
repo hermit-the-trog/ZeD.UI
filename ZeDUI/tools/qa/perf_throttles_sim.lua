@@ -532,20 +532,22 @@ do
     end
     local items = {
         [1] = { getDisplayName = function() return "Carpentry Vol. 2: Advanced Joinery" end, getNumberOfPages = function() return 220 end,
-                getAlreadyReadPages = function() return 48 end },
+                getAlreadyReadPages = function() return 48 end, getFullType = function() return "Base.BookCarpentry2" end },
         [2] = { getDisplayName = function() return "Water Bottle" end, getFluidContainer = function()
                     return { getAmount = function() return 0.2 end, getCapacity = function() return 1 end } end },
         [3] = { getDisplayName = function() return "Flashlight" end, getCurrentUsesFloat = function() return 0.62 end },
         [4] = { getDisplayName = function() return "Axe" end, getCondition = function() return 2 end, getConditionMax = function() return 10 end },
         [5] = { getDisplayName = function() return "Broken jug" end, getFluidContainer = function() return nil end },   -- throws: no pin
         [6] = { getDisplayName = function() return "Read book" end, getNumberOfPages = function() return 10 end,
-                getAlreadyReadPages = function() return 10 end },
+                getAlreadyReadPages = function() return 10 end, getFullType = function() return "Base.ReadBook" end },
         [7] = { getDisplayName = function() return "Spent" end, getCondition = function() return 0 end, getConditionMax = function() return 10 end },
     }
     local pins = { { k = "skill", id = "Carpentry" }, { k = "skill", id = "Cooking" }, { k = "book", id = 1 }, { k = "fluid", id = 2 },
                    { k = "uses", id = 3 }, { k = "cond", id = 4 }, { k = "fluid", id = 5 }, { k = "book", id = 6 },
                    { k = "cond", id = 7 }, { k = "cond", id = 99 }, { k = "other", id = 3 } }
+    -- (a book's pages are the character's own count since c37-B4, Dec 22 2026: here the same as the copies')
     local p = { getPlayerNum = function() return 0 end, getModData = function() return { ZeD_Pins = pins } end,
+                getAlreadyReadPages = function(_, ft) return ft == "Base.BookCarpentry2" and 48 or 10 end,
                 getInventory = function() return { getItemWithIDRecursiv = function(_, id) return items[id] end,
                                                     getFirstTypeRecurse = function() return nil end } end }
     local function statsWith(src, name)

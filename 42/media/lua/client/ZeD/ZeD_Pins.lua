@@ -212,10 +212,15 @@ local function pinForm(mode, pd, key, a1, a2, n)
 end
 
 -- an item pin's numbers: key, a1, a2, color (key nil: a kind with none); run guarded, as an item may lack a part
-local function itemLine(k, it, T)
+local function itemLine(k, it, T, p)
     local key, a1, a2, color
     if k == "book" then
-        local n, r = it:getNumberOfPages() or 0, it:getAlreadyReadPages() or 0
+        -- (what this character has read of it, as the lists and the card ask, not this copy's own count: a second
+        -- copy of a book read to the end showed 0; Dec 22 2026, c37-B4)
+        local RM = ZeD.ReadMarks
+        local n, r = it:getNumberOfPages() or 0, nil
+        if p then r = RM and RM.pagesRead and RM.pagesRead(p, it) or p:getAlreadyReadPages(it:getFullType()) end
+        r = r or it:getAlreadyReadPages() or 0
         key, a1, a2 = "UI_ZeD_Pin_Of", r, n
         color = (n > 0 and r >= n) and T.positive or T.accent
     elseif k == "fluid" then
@@ -270,7 +275,7 @@ function P.stats(p)
             local it = itemOf(p, e.id, e)
             if it then
                 full = it:getDisplayName()
-                local ok, k1, b1, b2, c1 = pcall(itemLine, e.k, it, T)
+                local ok, k1, b1, b2, c1 = pcall(itemLine, e.k, it, T, p)
                 if ok and k1 then mode, key, a1, a2, color = "item", k1, b1, b2, c1 end
             end
         end
