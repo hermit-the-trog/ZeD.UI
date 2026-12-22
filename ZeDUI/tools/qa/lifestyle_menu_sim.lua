@@ -59,6 +59,9 @@ getTexture = function(p) return { path = p } end
 Texture = { getSharedTexture = function(p) return { path = p } end }
 local RAND = 0
 ZombRand = function(n) RAND = RAND + 1; return RAND % n end
+-- (each look at the clock is a second later: a song that ended is followed by the next at the very next tick)
+local CLOCK = 0
+getTimestampMs = function() CLOCK = CLOCK + 1000; return CLOCK end
 LSUtil = nil
 Keyboard = { KEY_RETURN = 28, KEY_ESCAPE = 1 }
 
