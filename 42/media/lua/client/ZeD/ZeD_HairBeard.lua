@@ -784,6 +784,11 @@ function HB.run(win, key)
     local p = win._playerObj
     local r = findRow(st, key or st.sel)
     if not (p and r) or r.out or not r.ok or st.busy then return false end
+    -- (was: the look before it, so the end can tell a cut from one that was stopped. Read before the run: an option a hair mod
+    -- put in the menu may change the look at once)
+    local hv = p:getHumanVisual()
+    local was
+    if r.part == "beard" then was = hv:getBeardModel() elseif r.part == "hair" then was = hv:getHairModel() end
     local ok, err = pcall(r.run, p)
     if not ok then ZeD.logOnce("hairbeard run", err); return false end
     if r.instant then
@@ -794,10 +799,6 @@ function HB.run(win, key)
         pcall(function() ZeD.uiSound("UIActivateButton") end)
         return true
     end
-    -- (was: the look before it, so the end can tell a cut from one that was stopped)
-    local hv = p:getHumanVisual()
-    local was
-    if r.part == "beard" then was = hv:getBeardModel() elseif r.part == "hair" then was = hv:getHairModel() end
     st.busy = { verb = r.verb, part = r.part, t0 = getTimestampMs(), label = r.label, was = was, wear = r.mk and r.mk.wear }
     st.done, st.sel = nil, nil
     pcall(function() ZeD.uiSound("UIActivateButton") end)
@@ -826,8 +827,8 @@ local function watchBusy(win, st, p)
     if not b then return end
     if queueHas(p) then b.seen = true; return end
     -- the hat's unequip runs first: wait up to a few seconds for the cut to be queued (make-up's action is one
-    -- tick long and comes first: a moment is enough)
-    if not b.seen and getTimestampMs() - b.t0 < ((b.part == "makeup") and 400 or 3000) then return end
+    -- tick long and comes first: a moment is enough). Stop while the hat comes off empties the queue: no cut is coming
+    if not b.seen and not b.stopped and getTimestampMs() - b.t0 < ((b.part == "makeup") and 400 or 3000) then return end
     local hv = p:getHumanVisual()
     local did = didIt(b, p, hv)
     -- (on a server the new look arrives a moment after the action ends)
