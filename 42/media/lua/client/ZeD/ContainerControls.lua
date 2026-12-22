@@ -682,7 +682,12 @@ local function addProviderSpecs(list, side, content, inv, other)
     for _, p in ipairs(CT.providers) do
         local ok, got = pcall(p.fn, side, content, inv, other)
         if ok and type(got) == "table" then
-            for _, spec in ipairs(got) do list[#list + 1] = spec end
+            for i, spec in ipairs(got) do
+                -- (a mod's button that names no id of its own gets one, Dec 22 2026: a button without one read as focused
+                -- while nothing was, and its press could not be told from another's)
+                if spec.id == nil then spec.id = tostring(p.id) .. ":" .. i end
+                list[#list + 1] = spec
+            end
         elseif not ok then
             print("[ZeD] ContainerControls: provider " .. tostring(p.id) .. " failed: " .. tostring(got))
         end
@@ -1231,7 +1236,7 @@ local function drawStrip(content, strip, name, top, h, xOff)
         local enabled = (s == nil) or s.enabled
         local danger = r.danger or (s and s.danger)
         local x, y = shift + r.tx, by
-        local focused = (fkey == r.key)
+        local focused = fkey ~= nil and fkey == r.key
         local vx0, vx1 = math.max(x, clipL), math.min(x + r.w, clipR)
         local hover = vx1 > vx0 and content:isMouseOver() and A.mouseIn(content, vx0, y, vx1 - vx0, bh)
         if vx1 > vx0 then
