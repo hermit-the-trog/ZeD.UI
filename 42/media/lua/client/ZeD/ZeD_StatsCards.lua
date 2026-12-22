@@ -304,6 +304,7 @@ function Y.closePart(win, st, card, focus)
     card.open, card.pick, card.which = nil, nil, nil
     card.page, card.find = 1, ""
     D.setField(win, "spfind", "")
+    D.partShut(win, card)
     local t = TC.qaState(st)
     t.confirm = nil
     D.focusId(win, st, focus or "tk:back")
@@ -313,6 +314,7 @@ end
 -- part: "name" (which: Display, Forename, Surname), "weight", "prof", "role", "trait", "xp", "warn", "log"
 function Y.openPart(win, st, card, part, which, focus)
     local v = card.view or {}
+    D.partShut(win, card)
     card.open, card.which, card.pick = part, which, nil
     card.page, card.find, card.warnN = 1, "", 1
     D.setField(win, "spfind", "")
@@ -327,10 +329,8 @@ function Y.openPart(win, st, card, part, which, focus)
         D.setField(win, "sweight", card.seed)
     elseif part == "xp" then
         D.setField(win, "sxp", "1")
-    elseif part == "warn" then
-        D.setField(win, "sreason", "")
-    elseif part == "log" then
-        D.setField(win, "slog", "")
+    elseif part == "warn" or part == "log" then
+        D.partOpen(win, card, "s" .. part .. ":" .. tostring(card.user), { (part == "warn") and "sreason" or "slog" })
     end
     TC.qaState(st).confirm = nil
     D.focusId(win, st, focus)
@@ -811,7 +811,10 @@ function Y.press(win, st, card)
         D.flash(t, P.why)
         return
     end
-    if Y.run(win, st, card, nil, P.run, P.done) then Y.closePart(win, st, card, P.back) end
+    if Y.run(win, st, card, nil, P.run, P.done) then
+        D.wordsSent(win, st, card)
+        Y.closePart(win, st, card, P.back)
+    end
 end
 
 function Y.footFor(win, st, t, card, v)

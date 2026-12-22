@@ -434,7 +434,7 @@ function P.banBtn(st, card, kind, gate)
     local a = P.ASK[kind]
     return F.gate({ id = "ua:" .. kind, text = words(getText(a.btn)), danger = true, help = tr(a.help),
         run = function(ww)
-            D.setField(ww, "ureason", "")
+            D.partOpen(ww, card, kind .. ":" .. tostring(card.user), { "ureason" })
             card.open, card.len = kind, "perm"
             U.bump()
             D.focusId(ww, st, "tk:f:ureason")
@@ -443,7 +443,7 @@ end
 
 function P.closeBan(win, st, card)
     local kind = card.open
-    D.setField(win, "ureason", "")
+    D.partShut(win, card)
     card.open = nil
     U.bump()
     D.focusId(win, st, "tk:ua:" .. tostring(kind))
@@ -480,10 +480,11 @@ function P.banPart(items, win, st, card, r)
                         D.flash(TC.qaState(st), why)
                         return
                     end
-                    local reason = F.text(ww, "ureason")
+                    local reason, sent = F.text(ww, "ureason"), card.words
                     local now = U.row(card.user)
                     F.act(ww, st, function(cb) U.ban(kind, now, reason, card.len, cb) end, tr("UI_ZeD_Adm_Banned", card.user), function()
-                        P.closeBan(ww, st, card)
+                        D.wordsSent(ww, st, card, nil, sent)
+                        if card.open == kind then P.closeBan(ww, st, card) end     -- (Cancel can come before the answer)
                         U.readAt = nil
                     end)
                 end }, nil, function() return P.banWhy(win, card, kind) end),

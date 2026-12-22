@@ -312,7 +312,8 @@ local function openWaiting(win, st)
     local n = A.next
     if not n then return end
     A.next = nil
-    st.card, st.screen = nil, nil
+    local held = ZeD.TicketCards.setAside(win, st)
+    st.screen = nil
     local ok, err = pcall(function()
         if n.kind == "osafe" or n.kind == "ofac" then
             ZeD.ClaimCards.openOther(win, st, (n.kind == "osafe") and "safe" or "faction", n.obj, "adm:tk:sum:tickets")
@@ -322,6 +323,7 @@ local function openWaiting(win, st)
             ZeD.StatsCards.openInv(win, st, n.user, n.oid, "adm:tk:p:" .. tostring(n.user))
         end
     end)
+    ZeD.TicketCards.over(st, held)
     if not ok then ZeD.logOnce("admin tab: open " .. tostring(n.kind), err) end
 end
 

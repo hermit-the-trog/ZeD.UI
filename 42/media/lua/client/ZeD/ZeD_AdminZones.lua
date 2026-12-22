@@ -140,8 +140,6 @@ end
 -- which: "zones" (the Zone editor row), "nonpvp" or "safe" (start on adding one)
 function AZ.open(win, st, which)
     local card = { kind = "zones", from = "adm:b:more:zones", open = nil }
-    D.setField(win, "zname", "")
-    D.setField(win, "zowner", "")
     F.push(win, st, card)
     Z.card, Z.cardWin, Z.cardSt = card, win, st
     if which == "nonpvp" or which == "safe" then P.startAdd(win, st, card, which) end
@@ -150,18 +148,27 @@ end
 function P.coords(x1, y1, x2, y2) return tr("UI_ZeD_Adm_ZoneCorners", x1, y1, x2, y2) end
 
 function P.startAdd(win, st, card, kind)
-    card.add, card.area = kind, nil
+    local kept = D.wordsKept(win, "zone:" .. kind)
+    -- (a card another took the place of never came by keepArea: its own area then)
+    card.add, card.area = kind, kept and (kept.area or (kept.card.add == kind and kept.card.area)) or nil
     local n = (kind == "nonpvp") and (#Z.zones() + 1) or (#Z.safes() + 1)
     -- (the field may not be made yet: the seed fills it the first time it draws, as the role card's description does)
     card.nameSeed = tr((kind == "nonpvp") and "UI_ZeD_Adm_ZoneDefault" or "UI_ZeD_Adm_SafeDefault", n)
-    D.setField(win, "zname", card.nameSeed)
-    D.setField(win, "zowner", "")
+    D.partOpen(win, card, "zone:" .. kind, { "zname", "zowner" }, { zname = card.nameSeed })
     Z.bump()
     D.focusId(win, st, "tk:f:zname")
 end
 
+-- the area goes with the words kept for a zone not added yet
+function P.keepArea(win, card)
+    local kept = card.add and D.wordsKept(win, "zone:" .. card.add)
+    if kept then kept.area = card.area end
+end
+
 function P.stopAdd(win, st, card)
     local kind = card.add
+    D.partShut(win, card)
+    P.keepArea(win, card)
     card.add, card.area = nil, nil
     if Z.pick and Z.pick.card == card then Z.pick = nil end
     Z.bump()
@@ -352,6 +359,7 @@ function P.addBtn(win, st, t, card)
             return
         end
         D.flash(t, tr("UI_ZeD_Adm_ZoneAdded", title))
+        D.wordsSent(ww, st, card)
         P.stopAdd(ww, st, card)
     end, "primary", tr("UI_ZeD_Adm_HelpZoneAdd"))
     local why = P.addWhy(win, card)
@@ -435,6 +443,7 @@ TC.kinds.zones = {
         return false
     end,
     back = function(win, st, t, card)
+        P.keepArea(win, card)
         if Z.pick and Z.pick.card == card then Z.pick = nil end
         if Z.card == card then Z.card = nil end
         -- (the game's window takes its highlight off as it closes)
