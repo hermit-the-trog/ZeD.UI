@@ -226,10 +226,11 @@ end
 function MT.closeHoodLook(chr, vehicle, part)
     if not (chr and vehicle and part) then return false end
     local vid = vehicle:getId()
-    if not INSP[vid] then return false end
+    local e = INSP[vid]
+    -- (split screen: another player's look is his to end, so this one's E is the game's. QA's hunt c13-B2, Dec 22 2026)
+    if not e or (e.chr ~= nil and e.chr ~= chr) then return false end
     local ok, open = pcall(function() return part:getDoor() ~= nil and part:getDoor():isOpen() end)
     if not (ok and open) then return false end
-    local e = INSP[vid]
     e.hood = e.hood or part   -- (the hood he stands at is the one to shut, whoever opened it)
     endInspection(vid, chr, false)
     return true
