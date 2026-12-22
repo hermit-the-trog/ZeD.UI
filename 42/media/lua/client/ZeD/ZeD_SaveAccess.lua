@@ -306,6 +306,13 @@ function SA.delete(key, done)
         if done then done(okDirect) end
         return
     end
+    -- (Dec 22 2026: a read asked for already runs before the delete and puts the game's list back on its first row,
+    -- and the game deletes the row its list is on: the delete waits for that read)
+    if pending then
+        SA._once = SA._once or {}
+        SA._once[#SA._once + 1] = function() SA.delete(key, done) end
+        return
+    end
     local ls = loadScreen()
     if not (ls and selectRow(ls, key)) then
         if done then done(false) end
