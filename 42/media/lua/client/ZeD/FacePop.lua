@@ -380,6 +380,16 @@ local function machineOn(sq)
     end
     return nil
 end
+-- the prompt on the button Interact is bound to, or nil (the bindings editor can move it off A)
+local function interactPrompt(bp)
+    local b = CharacterJoypadButtonBinding.Interact:getJoypadButton()
+    if b == JoypadButton.X then return bp.xPrompt end
+    if b == JoypadButton.Y then return bp.yPrompt end
+    if b == JoypadButton.B then return bp.bPrompt end
+    if b == JoypadButton.LeftBump then return bp.lbPrompt end
+    if b == JoypadButton.RightBump then return bp.rbPrompt end
+    return bp.aPrompt
+end
 function FP.padPrompt(bp, dir)
     if bp.aPrompt ~= nil then return end
     local p = getSpecificPlayer(bp.player)
@@ -391,6 +401,7 @@ function FP.padPrompt(bp, dir)
     local key = dir or "here"
     local none, t = kept[key], now()
     if none and none.sq == sq1 and t < none.till and t >= none.till - NONE_MS then return end
+    if interactPrompt(bp) ~= nil then return end   -- (the game's own Turn on, on another button: QA's hunt c07-B5)
     if not FP.on() or p:getVehicle() then return end
     local sq2 = dir and sq1:getAdjacentSquare(dir)
     local o = sq2 and (sq2 == sq1 or not sq1:isSomethingTo(sq2)) and machineOn(sq2) or machineOn(sq1)
@@ -405,7 +416,7 @@ function FP.padPrompt(bp, dir)
         local ok, n = pcall(ISWorldObjectContextMenu.getMoveableDisplayName, o)
         label = (ok and n and n ~= "") and n or ZeD.tr("UI_ZeD_Prompt_Use")
     end
-    bp:setAPrompt(label, ISButtonPrompt.zedFacePop, o)
+    bp:setButtonBindingPrompt(CharacterJoypadButtonBinding.Interact, label, ISButtonPrompt.zedFacePop, o)
 end
 
 -- the hooks, once each (_zed flags: a Lua reload never wraps a wrapper); the world click handler lives in the game's

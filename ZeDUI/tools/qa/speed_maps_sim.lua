@@ -919,6 +919,8 @@ local function promptPart()
     local on, showing, at, inCar = true, nil, sqs.a, false
     ZeD = { tr = function(k) return k end }
     ISButtonPrompt = { zedFacePop = "press" }
+    JoypadButton = { A = "A", B = "B", X = "X", Y = "Y", LeftBump = "LB", RightBump = "RB" }
+    CharacterJoypadButtonBinding = { Interact = { getJoypadButton = function() return JoypadButton.A end } }
     ISWorldObjectContextMenu = { getMoveableDisplayName = function(o) return o.name end }
     local p = { getVehicle = function() return inCar or nil end, getCurrentSquare = function() return at end }
     function getSpecificPlayer() return p end
@@ -934,6 +936,7 @@ local function promptPart()
     local function ask(fn, bp, dir, busy)
         bp.player, bp.aPrompt = 0, busy
         bp.setAPrompt = function(s, w, f, o) s.aPrompt = w; s.got = tostring(w) .. tostring(f) .. o.name end
+        bp.setButtonBindingPrompt = function(s, _, ...) s:setAPrompt(...) end   -- (Interact on A, the game's default)
         bp.got = nil
         fn(bp, dir)
         return bp.got
