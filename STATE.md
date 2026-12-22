@@ -323,9 +323,10 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   `double_window_light_animated.gif` in `ZeDUI/workshop/thumbnail/double_window/`, with its stills and the script that draws
   it (324c1629c). The dark one beside it is the first version. It is to replace "the animated poster and cover" (Hermit).
   Nothing is on Steam yet, and each change there needs his own go. The Unstable version is the same cover with UNSTABLE
-  where the slogan is (Hermit: "Instead of double your pleasure, it just says unstable."). It is drawn and waits for his
-  word (`double_window_light_unstable_2.gif` in the sessions' shared notes folder, `twin_cover`). He turned down a draft
-  with caution tape along the foot: "I see it everywhere. It's an AI trait." The Unstable cover on Steam now has that tape.
+  where the slogan is, in white on a red strip from crease to crease (Hermit: "Make the background of the unstable strip
+  red. Make the unstable text white."). It is drawn and waits for his word (`double_window_light_unstable_3.gif` in the
+  sessions' shared notes folder, `twin_cover`; the `.py` beside it draws all three covers). He turned down a draft with
+  caution tape along the foot: "I see it everywhere. It's an AI trait." The Unstable cover on Steam now has that tape.
 - Where the 1993 cover still is, for the day of the swap: the send tools name it, so the next send would bring it back
   (`release_1_0.py` lines 55 and 56 for stable, `send_unstable.py` line 26, on main, `punch-nov30` and `bridges-12`; the
   new files are on main only). The picture on the game's Mods screen is its still, `42/poster.png`; that one changes only
