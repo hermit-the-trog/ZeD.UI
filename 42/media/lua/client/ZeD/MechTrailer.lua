@@ -204,8 +204,7 @@ function TR.prepare(s, v, chr)
     local k = s.trKept
     if k and k.vid == v:getId() and k.chr == chr and t - k.t < MODELS_MS and k.accent == T.accent and k.text == T.text
         and k.base == ZeD.currentBase and k.parts == (s.partsCache and s.partsCache.models) and sameAnimals(s.trModels, v) then return end
-    s.trKept = { vid = v:getId(), chr = chr, t = t, accent = T.accent, text = T.text, base = ZeD.currentBase,
-                 parts = s.partsCache and s.partsCache.models }   -- (the parts' list is dropped after every action: new, so are these)
+    s.trKept = nil   -- (set at the end: an animal that fails to read is read again on the next frame)
     s.trBoxes = {}
     local pal = palette(T)
     local ms, colors, groups, byType = {}, {}, {}, {}
@@ -222,6 +221,8 @@ function TR.prepare(s, v, chr)
         g.size = g.size + m.size
     end
     s.trModels, s.trColors, s.trGroups = ms, colors, groups
+    s.trKept = { vid = v:getId(), chr = chr, t = t, accent = T.accent, text = T.text, base = ZeD.currentBase,
+                 parts = s.partsCache and s.partsCache.models }   -- (the parts' list is dropped after every action: new, so are these)
 end
 
 -- Portrait for an animal, or for a carcass from what it was (its mod data)
