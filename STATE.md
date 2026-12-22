@@ -91,7 +91,8 @@ Built after the 08:36 sends, on main for the next 1.1.x and on bridges-12 for th
 these, only 327 has been seen in the game so far.
 - 324: the gray strip between the Character and World windows is gone (Hermit, Dec 22).
 - 325: see-through works in Light and High Contrast too (Hermit, Dec 22). Each theme keeps its own pick, and these two
-  start solid.
+  start solid. Its first version kept the settings file from loading when the game runs with -debug; fixed the same
+  day (164c28c05).
 - 327: seven faults QA made happen in the game: a trailer animal's card, Create in the animal zone question, a notebook
   losing what was typed (two ways), a card's question left behind by its item, and the mouse in the Messages window and
   the Survival Guide's window. QA saw all seven work in the game on the 1.2 line (3c46d7c45).
