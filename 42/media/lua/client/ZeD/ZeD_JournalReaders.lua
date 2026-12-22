@@ -755,6 +755,25 @@ function J.pageBarW(lessW, lineW, moreW, padX, gap)
     return (lessW + padX * 2) + gap + lineW + gap + (moreW + padX * 2)
 end
 
+-- (Dec 22 2026: the note cleared whole once its line was written, and what was typed meanwhile went with it)
+-- cur without the words sent, at its start or its end; as it is when they were changed since
+local function lessSent(cur, sent)
+    local n, m = #cur, #sent
+    if cur:sub(1, m) == sent then return (cur:sub(m + 1):gsub("^%s+", "")) end
+    if n > m and cur:sub(n - m + 1) == sent then return (cur:sub(1, n - m):gsub("%s+$", "")) end
+    return cur
+end
+--- Box e's words written down: they leave it, and what was typed meanwhile stays.
+function J.takeSent(e, sent)
+    if not e then return end
+    local cur = e:getText() or ""
+    local left = lessSent(cur, sent)
+    if left ~= cur then e:setText(left) end
+    -- (the pad's keyboard open on the box: its Cancel does not bring the written words back)
+    local k = ZeD.Keyboard and ZeD.Keyboard.instance
+    if k and k.textEntryBox and k.textEntryBox == e._entry and k._orig then k._orig = lessSent(k._orig, sent) end
+end
+
 function J.writeNote(win)
     local s = st(win)
     local p = win._playerObj
@@ -765,7 +784,8 @@ function J.writeNote(win)
     -- (QA B2, Nov 27 2026: Enter now writes too, and it is not greyed as Write is while the line
     -- goes down: one write at a time)
     if s.pending and ISTimedActionQueue.hasAction(s.pending) then return end
-    local text = (e:getText() or ""):gsub("\n", " "):gsub("^%s+", ""):gsub("%s+$", "")
+    local sent = e:getText() or ""
+    local text = sent:gsub("\n", " "):gsub("^%s+", ""):gsub("%s+$", "")
     if text == "" then e:focus(); return end
     local why = N.why(p, b)
     if why then s.msg = why; return end
@@ -774,8 +794,8 @@ function J.writeNote(win)
     s.msg = nil
     sound("UIActivateButton")
     s.pending, s.pendingQ = N.write(p, b, page, text, function()
-        if win._jrNote then win._jrNote:clear() end
         s.pending = nil
+        J.takeSent(e, sent)
     end)
 end
 
@@ -1162,13 +1182,15 @@ end
 
 --- Save with a notebook picked: the character writes the words there, then the log keeps them
 --- with the tags (the notebook's page gets the words only). Returns true when it took the save
---- (written, writing, or why not shown); the box and the ticks clear once it is written.
+--- (written, writing, or why not shown); the words and their ticks leave the box once they are
+--- written (Dec 22 2026: what was typed or ticked meanwhile, for the next entry, stays).
 function J.saveLog(win, text, tags)
     local s = st(win)
     if J.logBusy(win) then return true end   -- (QA J20: one write at a time; the press is ignored)
     local b = logBook(win)
     if not b then return false end
     local p = win._playerObj
+    local sent = text
     text = text:gsub("\n", " "):gsub("^%s+", ""):gsub("%s+$", "")
     local why = N.why(p, b)
     if why then s.logMsg = why; return true end
@@ -1178,8 +1200,10 @@ function J.saveLog(win, text, tags)
     local name = b:getName()
     s.logPending, s.logQueued = N.write(p, b, page, text, function(pg)
         J.addLogEntry(win, text, { name = name, page = pg }, tags)
-        if win._journalInput then win._journalInput:clear() end
-        if ZeD.JournalTab and ZeD.JournalTab.clearPicks then ZeD.JournalTab.clearPicks(win) end
+        J.takeSent(win._journalInput, sent)
+        if win._journalPicks then
+            for _, k in ipairs(tags or {}) do win._journalPicks[k] = nil end
+        end
     end)
     return true
 end
