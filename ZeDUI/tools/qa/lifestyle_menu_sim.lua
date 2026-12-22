@@ -59,6 +59,9 @@ getTexture = function(p) return { path = p } end
 Texture = { getSharedTexture = function(p) return { path = p } end }
 local RAND = 0
 ZombRand = function(n) RAND = RAND + 1; return RAND % n end
+-- (each look at the clock is a second later: a song that ended is followed by the next at the very next tick)
+local CLOCK = 0
+getTimestampMs = function() CLOCK = CLOCK + 1000; return CLOCK end
 LSUtil = nil
 Keyboard = { KEY_RETURN = 28, KEY_ESCAPE = 1 }
 
@@ -170,24 +173,27 @@ LM = ZeD.ModSupport.LifestyleMenu
 last.open()
 check("the icon opens the folder", MM.view == "lifestyle")
 
--- the player
+-- the player (its pictures go by the clock, the mod's 32 updates of 100 ms, whatever the frames: QA's hunt c46-B1)
+local running, now = getTimestampMs, 1000000
+getTimestampMs = function() return now end
 LM.start("music")
 check("start: the highlight sound", SND.ui[#SND.ui] == "UIHighlightMainMenuItem")
 check("start: the menu's music to nothing", SND.vol == 0)
 check("start: Music's loop", SND.playing == "GuitarAcoustic06MyOldKentuckyHomeLOOP")
 check("start: a Music picture", LM.P and LM.P.tex.path:find("^media/ui/screenshots/music%d+%.png$") ~= nil, LM.P and LM.P.tex.path)
 local first = LM.P.tex.path
-for _ = 1, 31 do LM.tick() end
+for _ = 1, 300 do now = now + 10; LM.tick() end
 check("tick: the same picture before the delay", LM.P.tex.path == first)
-LM.tick()
+for _ = 1, 21 do now = now + 10; LM.tick() end
 check("tick: a new picture after the mod's delay", LM.P.tex.path ~= first, LM.P.tex.path)
 local seen, rep = {}, false
 for _ = 1, 40 do
-    for _ = 1, 32 do LM.tick() end
+    for _ = 1, 32 do now = now + 100; LM.tick() end
     local d = LM.P.digits
     if d[1] == d[2] or d[2] == d[3] or d[1] == d[3] then rep = true end
 end
 check("tick: never one of the last three", not rep)
+getTimestampMs = running
 LM.stop()
 check("stop: the song stopped", SND.stopped[#SND.stopped] == "GuitarAcoustic06MyOldKentuckyHomeLOOP")
 check("stop: the volume back", SND.vol == 0.8, SND.vol)

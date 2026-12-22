@@ -29,6 +29,15 @@ ZeD = ZeD or {}
 ZeD.TraitsTab = ZeD.TraitsTab or { sources = {} }
 local TT = ZeD.TraitsTab
 
+-- A source's error, to console.txt once a place and nowhere else: ZeD.logOnce counts every failing frame toward safe
+-- mode, and another mod's bad row would send all of ZeD away in two seconds (QA's hunt c49-B2, Dec 22 2026).
+local noted = {}
+local function note(place, err)
+    if noted[place] then return end
+    noted[place] = true
+    print("[ZeD] " .. place .. ": " .. tostring(err))
+end
+
 --- Add (or replace) a source; the order of adding is the order on the tab.
 function TT.addSource(id, def)
     def.id = id
@@ -67,7 +76,7 @@ function TT.layout(win, L, x, y, w, q, only)
     for _, s in ipairs(TT.sources) do
         local ok, ny = pcall(s.layout, win, L, x, y, w, q, only, true)
         if ok and type(ny) == "number" then y = ny
-        elseif not ok and ZeD.logOnce then ZeD.logOnce("traits tab layout " .. tostring(s.id), ny) end
+        elseif not ok then note("traits tab layout " .. tostring(s.id), ny) end
     end
     return y
 end
@@ -76,7 +85,7 @@ end
 function TT.drawItem(panel, win, it, dy, mx, my, sel)
     local ok, hid = pcall(it.src.drawItem, panel, win, it, dy, mx, my, sel)
     if not ok then
-        if ZeD.logOnce then ZeD.logOnce("traits tab draw " .. tostring(it.src.id), hid) end
+        note("traits tab draw " .. tostring(it.src.id), hid)
         return nil
     end
     return hid
@@ -87,7 +96,7 @@ function TT.drawDetail(panel, win, id, x, y, w, h, sc)
     local s = TT.ownerOf(id)
     if not s then return false end
     local ok, err = pcall(s.drawDetail, panel, win, id, x, y, w, h, sc)
-    if not ok and ZeD.logOnce then ZeD.logOnce("traits tab detail " .. tostring(s.id), err) end
+    if not ok then note("traits tab detail " .. tostring(s.id), err) end
     return true
 end
 

@@ -312,8 +312,25 @@ end
 -- ---------------------------------------------------------------------------
 -- LIFE
 -- ---------------------------------------------------------------------------
+-- What a page reads, kept half a second as the health figure's is (Dec 22 2026: each page asked the mod for all of it on
+-- every frame, the milestones counted again with it). make(a, b) reads it; of and n are what else it depends on (the
+-- diary's entries and their number). Turning the page, opening the book and every diary action drop it all.
+local KEEP_MS = 500
+function ZeD_TIYLBook:keep(id, player, make, a, b, of, n)
+    local all = self._data
+    if not all then all = {}; self._data = all end
+    local k, now = all[id], getTimestampMs()
+    if k and k.player == player and k.archive == self.archive and k.of == of and k.n == n and now >= k.at and now - k.at < KEEP_MS then
+        return k.v
+    end
+    local v = make(a, b)
+    if not k then k = {}; all[id] = k end
+    k.v, k.player, k.archive, k.of, k.n, k.at = v, player, self.archive, of, n, now
+    return v
+end
+
 function ZeD_TIYLBook:drawLife(player)
-    local L = J.lifeOf(player, self.archive)
+    local L = self:keep("life", player, J.lifeOf, player, self.archive)
     self:heading(L.name, LEFT_X, PAGE_W)
     local traitsY
     if L.final then
@@ -392,7 +409,7 @@ function ZeD_TIYLBook:drawCards(id, cards, ax, empty)
 end
 
 function ZeD_TIYLBook:drawMilestones(player)
-    local M = J.milestonesOf(player, self.archive)
+    local M = self:keep("milestones", player, J.milestonesOf, player, self.archive)
     if self.archive then
         self:heading(getText("UI_TIYL_Journal_MilestonesEarned"), LEFT_X, PAGE_W)
         self:heading(getText("UI_TIYL_Journal_CareerMilestones"), RIGHT_X, PAGE_W)
@@ -490,7 +507,7 @@ local function figure()
 end
 
 function ZeD_TIYLBook:drawEvents(player)
-    local ev = J.healthEventsOf(player, self.archive)
+    local ev = self:keep("events", player, J.healthEventsOf, player, self.archive)
     self:heading(getText("UI_TIYL_Health_EventsHeading"), RIGHT_X, PAGE_W)
     local F1 = ZeD.T.fontF1
     local area = { x = RIGHT_X + 8, y = TOP_Y + 62, w = PAGE_W - 16, h = BOOK.b - 70 - (TOP_Y + 62) }
@@ -561,11 +578,11 @@ function ZeD_TIYLBook:drawHealth(player)
     local lw = self:au(PAGE_W - 48)
     self:text(getText("UI_TIYL_Health_HowYouFeel"), self:ax(LEFT_X + 24), self:ay(ly), T.fontF4, INK)
     ly = ly + 26
-    for _, l in ipairs(feelingLines(player)) do self:text(self:fit(l, HW(), lw), self:ax(LEFT_X + 24), self:ay(ly), HW(), LABEL); ly = ly + 24 end
+    for _, l in ipairs(self:keep("feeling", player, feelingLines, player)) do self:text(self:fit(l, HW(), lw), self:ax(LEFT_X + 24), self:ay(ly), HW(), LABEL); ly = ly + 24 end
     ly = ly + 14
     self:text(getText("UI_TIYL_Health_VisibleInjuries"), self:ax(LEFT_X + 24), self:ay(ly), T.fontF4, INK)
     ly = ly + 26
-    local inj = injuryLines(player)
+    local inj = self:keep("injuries", player, injuryLines, player)
     if #inj == 0 then self:text(self:fit(getText("UI_TIYL_Health_NothingWrong"), HW(), lw), self:ax(LEFT_X + 24), self:ay(ly), HW(), DIM) end
     for i, l in ipairs(inj) do
         if ly > BOOK.b - 60 then
@@ -599,7 +616,7 @@ function ZeD_TIYLBook:drawDiary(player)
     self:heading(getText("UI_TIYL_Journal_DiaryEntries"), LEFT_X, PAGE_W)
     self:heading(getText(self.archive and "UI_TIYL_Journal_PreservedEntry" or "UI_TIYL_Journal_PersonalEntry"), RIGHT_X, PAGE_W)
     local all = self:entries(player)
-    local rows = J.diaryOf(all)
+    local rows = self:keep("diary", player, J.diaryOf, all, nil, all, #all)
     self._diaryRows = rows
     -- (the open entry's place in the mod's list; none while a new entry is being written)
     local cur = nil
@@ -737,6 +754,7 @@ end
 
 -- the diary's actions, all the mod's own methods (TIYL_Journal.lua J.diaryState)
 function ZeD_TIYLBook:diaryDo(what, arg)
+    self._data = nil    -- (what it does shows at once)
     local st = self.diary
     local player = getSpecificPlayer(self.playerNum)
     if what == "select" then
@@ -967,6 +985,7 @@ function ZeD_TIYLBook:setPage(i)
     if i < 1 then i = #PAGES elseif i > #PAGES then i = 1 end
     if i == self.page then return end
     self.page = i
+    self._data = nil
     self._askDelete = nil
     self.focusId = nil
     sound("UISelectListItem")
@@ -1084,7 +1103,20 @@ function ZeD_TIYLBook:onMouseWheel(del)
     return true
 end
 
-function ZeD_TIYLBook:isKeyConsumed(key) return key == Keyboard.KEY_ESCAPE end
+-- a key that sets the game's speed (SpeedControlsHandler, single player only): the open book is the pause, so these stop here
+-- (QA's hunt c39-B2, Dec 22 2026; as the guide's book)
+local SPEED_KEYS = { "PAUSE", "NORMAL_SPEED", "FAST_FORWARD_X1", "FAST_FORWARD_X2", "FAST_FORWARD_X3" }
+local function speedKey(key)
+    if isClient() then return false end
+    local core = getCore()
+    for _, id in ipairs(SPEED_KEYS) do if core:isKey(KeybindId[id], key) then return true end end
+    return core:isKey("Step Forward", key)
+end
+function ZeD_TIYLBook:isKeyConsumed(key)
+    if key == Keyboard.KEY_ESCAPE then return true end
+    local ok, speed = pcall(speedKey, key)
+    return ok and speed == true
+end
 function ZeD_TIYLBook:onKeyPress(key)
     if self:typing() then return end
     if key == Keyboard.KEY_ESCAPE then J.closeBook(self.playerNum); GameKeyboard.eatKeyPress(key)
@@ -1093,12 +1125,13 @@ function ZeD_TIYLBook:onKeyPress(key)
     elseif key == Keyboard.KEY_HOME then self:setPage(1) end
 end
 
--- the controller (the guide's book's map): LB / RB the tabs, D-pad the stops, A presses, Y Life, B closes
+-- the controller (the guide's book's map): LB / RB the tabs, D-pad the stops, A presses, Y Life, B closes, and Start in
+-- single player (the open book is the pause: the game answered Start with Play, and ran again behind the pages. Dec 22 2026)
 function ZeD_TIYLBook:onGainJoypadFocus(jd) self.joyfocus = jd end
 function ZeD_TIYLBook:onLoseJoypadFocus(jd) self.joyfocus = nil end
 function ZeD_TIYLBook:onJoypadDown(button, jd)
-    if ZeD.padStart and ZeD.padStart(button, jd, self.playerNum) then return end
-    if button == Joypad.BButton then
+    if isClient() and ZeD.padStart and ZeD.padStart(button, jd, self.playerNum) then return end
+    if button == Joypad.BButton or button == Joypad.Start then
         if self._askDelete then self._askDelete = nil; sound() else J.closeBook(self.playerNum) end
     elseif button == Joypad.LBumper then self:setPage(self.page - 1)
     elseif button == Joypad.RBumper then self:setPage(self.page + 1)
@@ -1126,7 +1159,10 @@ function J.openBook(pn, archive)
     end
     if not bk:isReallyVisible() or bk.archive ~= archive then
         bk:keepWords()   -- (a preserved journal opened over the living one)
-        bk._base, bk._fresh = nil, true
+        bk._base, bk._fresh, bk._data = nil, true, nil
+        -- (the figure copies what is worn when it is given its character: given again at each opening, or it keeps the
+        -- clothes of the first one. QA's hunt c48-B6, Dec 22 2026)
+        if bk.figure then bk.figure._chr = nil end
         bk.archive = archive
         bk.page, bk.scroll, bk.part, bk.focusId, bk.diaryCursor, bk._askDelete, bk._hd = 1, {}, nil, nil, nil, nil, nil
         bk.diary = J.diaryState(pn, archive, function() return bk.titleBox end, function() return bk.bodyBox end)

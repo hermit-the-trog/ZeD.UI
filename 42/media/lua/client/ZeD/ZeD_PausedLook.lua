@@ -51,6 +51,13 @@ end
 local function charWin(pn) return ZeD_CharacterWindow and ZeD_CharacterWindow.getWindow and ZeD_CharacterWindow.getWindow(pn or 0) end
 local function worldWin(pn) return ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(pn or 0) end
 
+-- SPN's Character Customisation asks for a look when a save from before it is first played, paused, on its Appearance tab
+-- (ModSupport/SPNCC.lua): that tab answers then, or its Save could not be pressed (QA's hunt c48-B1, Dec 22 2026)
+local function firstLook(w)
+    local sp = ZeD.ModSupport and ZeD.ModSupport.SPNCC
+    return sp ~= nil and sp.first == true and w._activeTab == "appearance" and (w.playerNum or 0) == (sp.firstPn or 0)
+end
+
 -- the controls the controller may still use while paused: both windows' tab strips and bags, and
 -- the pins in their title bars (WindowHalves: chrome, as the mouse's click on them)
 local FREE_ZONES = { charTabBar = true, charContainerStrip = true, worldTabBar = true, worldContainerStrip = true,
@@ -64,6 +71,7 @@ function PL.blocks(w, el)
     local Focus = ZeD.Input and ZeD.Input.Focus
     local fz = Focus and Focus.liveZone and Focus.liveZone(w)
     if fz and FREE_ZONES[fz.zone] then return false end
+    if el and el.spn and firstLook(w) then return false end
     return true
 end
 
@@ -287,6 +295,7 @@ function PL.frameFor(s)
     if want then x, y, w, h = s.rect(win) end
     local px, pw, lx, lw = nil, nil, nil, nil
     if x then px, pw, lx, lw = PL.split(win, x, w) end
+    if px and firstLook(win) then px = nil end   -- (no glass over that tab; the item list keeps its veil)
     local g = PL.place(win, s.key, false, px, y, pw, h)
     local v = PL.place(win, s.key .. "List", true, lx, y, lw, h)
     if v then v.note = g == nil end   -- (the list's line only while no page glass says why)

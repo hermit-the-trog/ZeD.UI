@@ -939,18 +939,18 @@ env.player.pri = item({ name = "Axe", class = "HandWeapon", cond = 2, condMax = 
 env.mouseX, env.mouseY = hud._x + hud._w / 2, hud._y + hud._h / 2
 msbRun(120)
 for _, c in ipairs({ { 1, 0.95 }, { 2, 0.9 }, { 4, 0.8 }, { 10, 0.5 } }) do
-    msbOpts.AnimationSpeed = c[1]
+    msbOpts.AnimationSpeed = c[1]; env.clock = env.clock + 1000
     env.mouseX, env.mouseY = hud._x + hud._w / 2, hud._y + hud._h / 2
     msbRun(120)
     env.mouseX, env.mouseY = -500, -500
     msbRun(1)
     check("MSB Animation Speed item " .. c[1] .. ": one frame of fading leaves " .. c[2], math.abs(msbAlpha("slot") - c[2]) < 0.001, msbAlpha("slot"))
 end
-msbOpts.AnimationSpeed = 2
+msbOpts.AnimationSpeed = 2; env.clock = env.clock + 1000
 env.mouseX, env.mouseY = hud._x + hud._w / 2, hud._y + hud._h / 2
 msbRun(120)
 check("MSB speed as a string ('2.5x') reads the number", (function() msbOpts.AnimationSpeed = "2.5x"; return MS.speed() end)() == 2.5)
-msbOpts.AnimationSpeed = 2
+msbOpts.AnimationSpeed = 2; env.clock = env.clock + 1000
 env.player.sec = item({ name = "Pot", condMax = 10, cond = 9, fluidRatio = 0.3 })
 msbRun(120)
 env.player.sec = nil
@@ -958,11 +958,11 @@ env.mouseX, env.mouseY = -500, -500
 msbRun(1)
 check("MSB an emptied hand's own fade runs at 0.15 of the gap (1.0x), the slots' at 0.1", math.abs(MS.state[0].off - 0.85) < 0.001 and math.abs(MS.state[0].fade - 0.9) < 0.001, MS.state[0].off)
 -- Enable Mod off: nothing is faded, the element is never swapped
-msbOpts.EnableMinimalSidebar = false
+msbOpts.EnableMinimalSidebar = false; env.clock = env.clock + 1000
 msbRun(5)
 check("MSB Enable Mod off: every part as it is", msbAlpha("slot") == 1 and msbAlpha("_drawStrap") == 1 and msbAlpha("hand", "s") == 1)
 check("MSB Enable Mod off: the real element throughout", hud.javaObject == real0)
-msbOpts.EnableMinimalSidebar = true
+msbOpts.EnableMinimalSidebar = true; env.clock = env.clock + 1000
 msbRun(120)
 check("MSB Enable Mod on again: it fades", msbAlpha("slot") == 0)
 -- no options table at all (the mod's options not made yet): the mod's defaults, on at 1.0x
@@ -1033,7 +1033,7 @@ do
     check("MSB2 80 units above (outside): faded again", frames(function() return fadeNow() < 0.02 end, 90) ~= nil)
     -- Animation Speed, frames from the pointer leaving to the fade passing a half (QA: 0.5x counted 1, 5.0x counted 1)
     for _, c in ipairs({ { 1, 12, 16 }, { 10, 1, 2 } }) do
-        msbOpts.AnimationSpeed = c[1]
+        msbOpts.AnimationSpeed = c[1]; env.clock = env.clock + 1000
         point(hud._w / 2, hud._h / 2)
         local up = frames(function() return fadeNow() > 0.98 end, 120)
         check("MSB2 speed item " .. c[1] .. ": shown again (" .. tostring(up) .. " frames)", up ~= nil)
@@ -1041,7 +1041,7 @@ do
         local n = frames(function() return fadeNow() < 0.5 end, 60)
         check("MSB2 speed item " .. c[1] .. ": half faded after " .. tostring(n) .. " frames (" .. c[2] .. " to " .. c[3] .. ")", n ~= nil and n >= c[2] and n <= c[3])
     end
-    msbOpts.AnimationSpeed = 2
+    msbOpts.AnimationSpeed = 2; env.clock = env.clock + 1000
     -- the script lets go: the belt reads the cursor again
     hud.getMouseX, hud.getMouseY = nil, nil
     env.mouseX, env.mouseY = hud._x + hud._w / 2, hud._y + hud._h / 2

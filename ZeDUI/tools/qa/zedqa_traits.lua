@@ -97,7 +97,7 @@ step(30, function()
     shot("details")
     -- hover the third step of the first row in view
     local z = zoneRow(st().sel)
-    local stp = z and z.item.steps and z.item.steps[3]
+    local stp = z and S.stepAt(z.item, 3)
     if stp then pointAt(stp.x + 2, stp.y + 3) end
 end)
 step(30, function()

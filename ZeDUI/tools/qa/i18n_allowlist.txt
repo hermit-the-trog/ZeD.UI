@@ -53,6 +53,7 @@ ItemCard.lua|Ammo type
 ItemCard.lua|Hunger
 ItemCard.lua|Thirst
 ItemCard.lua|Boredom
+ItemCard.lua|Unhappiness
 ItemCard.lua|Alcohol
 ItemCard.lua|Poison
 ItemCard.lua|Temp

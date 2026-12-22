@@ -183,8 +183,22 @@ end
 
 function PL.cur(s) return s.pl[s.idx] end
 
---- The songs list in the middle for the edit as it stands.
-function PL.left(s) return PL.songs(s.style, PL.cur(s).songs, s.find) end
+-- (the edit's songs changed: the kept list below is worked out again)
+local function moved(s) s.rev = (s.rev or 0) + 1 end
+
+--- The songs list in the middle for the edit as it stands. The window asks on every frame, and a style has hundreds
+--- of songs to match and sort (Dec 22 2026): the answer is kept on the edit until the style, the playlist, its songs or
+--- the Find words change. Callers only read it.
+function PL.left(s)
+    local songs, k = PL.cur(s).songs, s.kept
+    if not k then k = {}; s.kept = k end
+    if not k.list or k.style ~= s.style or k.songs ~= songs or k.n ~= #songs or k.rev ~= s.rev or k.find ~= s.find
+        or k.tm ~= GlobalMusic then
+        k.list = PL.songs(s.style, songs, s.find)
+        k.style, k.songs, k.n, k.rev, k.find, k.tm = s.style, songs, #songs, s.rev, s.find, GlobalMusic
+    end
+    return k.list
+end
 
 function PL.setStyle(s, k)
     if k == "tm" and not PL.hasTM() then return false end
@@ -199,6 +213,7 @@ function PL.add(s, song)
     local list = PL.cur(s).songs
     for _, v in ipairs(list) do if v == song then return false end end
     list[#list + 1] = song
+    moved(s)
     if s.songSel == song then s.songSel = nil end
     return true
 end
@@ -208,6 +223,7 @@ function PL.remove(s, song)
     for i, v in ipairs(list) do
         if v == song then
             table.remove(list, i)
+            moved(s)
             if s.plSel == song then s.plSel = nil end
             return true
         end
