@@ -207,7 +207,7 @@ SA.picPath = picPath
 local missingAt = {} -- key -> when its file was last looked for and not there
 
 local function nowMs()
-    local ok, t = pcall(function() return getTimestampMs() end)
+    local ok, t = pcall(getTimestampMs)   -- (no function made for it: a list row with no picture asks on every frame)
     return ok and t or nil
 end
 
@@ -227,9 +227,15 @@ function SA.picturesStale()
     missingAt = {}
 end
 
+-- (Dec 22 2026) each picture read again decodes its file on the spot, and a list opened after a save wants all its rows
+-- read again at once: a list's row (light) waits its turn, one every 30 ms, with the picture it had until then.
+local reloadedAt = nil
 function SA.ownPicture(key, light)
     local t = pics[key]
     if t and picStale[key] then
+        local at = nowMs()
+        if light and at and reloadedAt and at >= reloadedAt and at - reloadedAt < 30 then return t end
+        reloadedAt = at
         picStale[key] = nil
         local p = picPath(key)
         local ok = pcall(function() Texture.reload(p) end)

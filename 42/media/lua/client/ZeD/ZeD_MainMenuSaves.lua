@@ -475,7 +475,7 @@ function ZeD_MMLoad:chooseMods()
     -- (Dec 9 2026, 42.23 RC3, QA: the save's list is read with getSaveInfo, refused under ZeD's code: the game's own
     -- Choose mods on its Load screen's panel runs it, on this save's row, with the pad's focus handed through)
     if ZeD.GameCall.needed() and ZeD.SaveAccess.chooseMods then
-        s.mapsAvailable = nil
+        s.mapsAvailable, s._mods = nil, nil
         return ZeD.SaveAccess.chooseMods(s.key, jd)
     end
     ModSelector.instance:setExistingSavefile(s.key)
@@ -483,7 +483,7 @@ function ZeD_MMLoad:chooseMods()
     ModSelector.instance:reloadMods()
     ModSelector.showNagPanel()
     ModSelector.instance.returnToUI = LoadGameScreen.instance
-    s.mapsAvailable = nil
+    s.mapsAvailable, s._mods = nil, nil
 end
 
 function ZeD_MMLoad:openFolder()
@@ -783,6 +783,29 @@ function ZeD_MMLoad:clickSave(s)
     self.focusId = "save:" .. s.key
 end
 
+-- a save's mods: the names of those the game can load, those it cannot find, and the names in one line. Kept on the
+-- save's row (QA's hunt c34-S4, Dec 22 2026: a save with 300 mods asked the game four things about each on every
+-- frame): each opening of Load game, each read of the list and Choose mods start over.
+function ZeD_MMLoad:saveMods(s)
+    local k = s._mods
+    if k and k.from == s.activeMods then return k.names, k.missing, k.text end
+    local names, missing = {}, {}
+    pcall(function()
+        local list = s.activeMods and s.activeMods:getMods()
+        if list then
+            for i = 0, list:size() - 1 do
+                local id = list:get(i)
+                local mi = getModInfoByID(id)
+                if mi and mi:isAvailable() then names[#names + 1] = mi:getName()
+                else missing[#missing + 1] = mi and mi:getName() or id end
+            end
+        end
+    end)
+    k = { from = s.activeMods, names = names, missing = missing, text = table.concat(names, ", ") }
+    s._mods = k
+    return k.names, k.missing, k.text
+end
+
 function ZeD_MMLoad:drawPreview(x, y, w, h)
     local T = ZeD.T
     local bs = T.borderS
@@ -852,19 +875,8 @@ function ZeD_MMLoad:drawPreview(x, y, w, h)
     kv(ZeD.textCase(ZeD.trBare("UI_servers_Map")), MM.mapText(s.mapName))
     kv(ZeD.tr("UI_ZeD_Saves_KvPlayed"), s.played)
     -- mods: names, and any the game cannot find
-    local names, missing = {}, {}
-    local okM = pcall(function()
-        local list = s.activeMods and s.activeMods:getMods()
-        if list then
-            for i = 0, list:size() - 1 do
-                local id = list:get(i)
-                local mi = getModInfoByID(id)
-                if mi and mi:isAvailable() then names[#names + 1] = mi:getName()
-                else missing[#missing + 1] = mi and mi:getName() or id end
-            end
-        end
-    end)
-    local modsText = (#names > 0) and table.concat(names, ", ") or ((#missing > 0) and ZeD.tr("UI_ZeD_Saves_ModsMissing", #missing) or ZeD.tr("IGUI_None"))
+    local names, missing, namesText = self:saveMods(s)
+    local modsText = (#names > 0) and namesText or ((#missing > 0) and ZeD.tr("UI_ZeD_Saves_ModsMissing", #missing) or ZeD.tr("IGUI_None"))
     kv(ZeD.textCase(ZeD.trBare("UI_LoadGameScreen_Mods")), modsText)
     kv(ZeD.textCase(ZeD.trBare("UI_servers_version")), tostring(s.info.worldVersion or "?"))   -- (LJ16, Nov 27 2026: the game's key, as Join's)
     -- PLAYING AS: a list box when the save has more than one character to play
