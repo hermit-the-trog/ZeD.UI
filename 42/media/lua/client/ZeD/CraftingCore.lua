@@ -5211,7 +5211,12 @@ end
 
 --- True when the right-click pinned or unpinned a recipe row.
 function CC.onRightClick(state, config, win, x, y)
+    -- (an open list has nothing to pin, nor does a row scrolled out of the list's view, as in CC.onClick: a
+    -- right-click on the Sort box pinned the recipe hidden under it. Dec 22 2026)
+    if anyOpen(state) or state._optOpen then return false end
     local zones = state.zones or {}
+    local lg = state._listGeo
+    if lg and (y < lg.viewY or y >= lg.viewY + lg.viewH) then return false end
 
     for _, zone in ipairs(zones) do
         if zone.type == "recipeRow" then
