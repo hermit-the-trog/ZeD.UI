@@ -100,7 +100,14 @@ function M.bind(mp)
     if not item then return false end
     mp.mapAPI:setMapItem(item)
     mp._zedNotesBound = true
+    mp._zedItem = item
     return true
+end
+
+-- Whether a map kept from before (MapsTab.lua) still draws this world's store (the item is new with each world).
+function M.isBound(mp)
+    local item = mp and mp._zedItem
+    return item ~= nil and MapItem ~= nil and MapItem.getSingleton() == item
 end
 
 -- the map's own symbols API (hit tests need its layout), made on first need
@@ -173,10 +180,13 @@ function M.findByText(text)
     return nil
 end
 
--- the ink (M.INKS index) closest to a mark's colour
+-- the ink (M.INKS index) closest to a mark's colour, and that color
 function M.inkOf(sym)
     if not sym then return nil end
     local r, g, b = sym:getRed(), sym:getGreen(), sym:getBlue()
+    return M.inkNear(r, g, b), r, g, b
+end
+function M.inkNear(r, g, b)
     local best, bestD = nil, 0.01
     for i, k in ipairs(M.INKS) do
         local d = (k.r - r) * (k.r - r) + (k.g - g) * (k.g - g) + (k.b - b) * (k.b - b)
@@ -197,7 +207,13 @@ end
 -- MapsTab.render) and their own colors back as soon as the map's Lua draws (M.unlighten, ZeD_WorldMap:render),
 -- or at the end of the frame's drawing when the map did not draw (an item card over the tab hides it): the color is
 -- the mark's own, and one left on would be saved.
+-- (Dec 22 2026, QA's hunt c11-S2: it asked the game a dozen things about every mark on every frame, and two about
+-- each of the map's own labels; a sketch of the drawing mod's is thousands of marks. Which symbols are marks is kept
+-- per map while their count holds, 24 of them asked again each frame in turn, and the ink while a mark's color holds.
+-- The color itself is still read each time: what is put back is what was there, never an old answer.)
 local lit, own, nLit = {}, {}, 0
+local CHECK_N = 24
+M._listN = 0   -- (counts up as a mark is added or removed here: a symbol gone and one come leave the count as it was)
 
 function M.unlighten()
     local n = nLit
@@ -205,8 +221,31 @@ function M.unlighten()
     for i = 1, n do
         local s, k = lit[i], own[i]
         lit[i] = nil
-        s:setRGBA(k.r, k.g, k.b, s:getAlpha())
+        s:setRGBA(k.r, k.g, k.b, k.a)
     end
+end
+
+-- map mp's marks: a list of { s = symbol, r, g, b, k = its ink } (r, g, b: the color k was found for)
+local function marksOf(mp, api)
+    local n = api:getSymbolCount()
+    local c = mp._zedMarks
+    if c and c.api == api and c.n == n and c.listN == M._listN then
+        local all = c.all
+        local at = c.at
+        for _ = 1, math.min(CHECK_N, n) do
+            at = at % n + 1
+            if api:getSymbolByIndex(at - 1) ~= all[at] then c = nil; break end
+        end
+        if c then c.at = at; return c.marks end
+    end
+    c = { api = api, n = n, listN = M._listN, all = {}, marks = {}, at = 0 }
+    for i = 1, n do
+        local s = api:getSymbolByIndex(i - 1)
+        c.all[i] = s
+        if M.isMark(s) then c.marks[#c.marks + 1] = { s = s } end
+    end
+    mp._zedMarks = c
+    return c.marks
 end
 
 function M.lighten(mp)
@@ -215,15 +254,22 @@ function M.lighten(mp)
     if inks == M.INKS then return end
     local api = M.panelAPI(mp)
     if not api then return end
-    for i = 0, api:getSymbolCount() - 1 do
-        local s = api:getSymbolByIndex(i)
-        local k = M.isMark(s) and M.inkOf(s)
+    local marks = marksOf(mp, api)
+    for i = 1, #marks do
+        local m = marks[i]
+        local s = m.s
+        local r, g, b = s:getRed(), s:getGreen(), s:getBlue()
+        if m.r ~= r or m.g ~= g or m.b ~= b then
+            m.r, m.g, m.b, m.k = r, g, b, M.inkNear(r, g, b)
+        end
+        local k = m.k and inks[m.k]
         if k then
             nLit = nLit + 1
-            local o = own[nLit] or {}
-            lit[nLit], own[nLit] = s, o
-            o.r, o.g, o.b = s:getRed(), s:getGreen(), s:getBlue()
-            s:setRGBA(inks[k].r, inks[k].g, inks[k].b, s:getAlpha())
+            local o = own[nLit]
+            if not o then o = {}; own[nLit] = o end
+            lit[nLit] = s
+            o.r, o.g, o.b, o.a = r, g, b, s:getAlpha()
+            s:setRGBA(k.r, k.g, k.b, o.a)
         end
     end
 end
@@ -273,6 +319,7 @@ function M.addSymbol(symbolId, wx, wy, inkIdx, api)
     local k = _ink(inkIdx)
     local sym = api:addTexture(symbolId, wx, wy)
     if not sym then return nil end
+    M._listN = M._listN + 1
     sym:setRGBA(k.r, k.g, k.b, 1.0)
     sym:setAnchor(0.5, 0.5)
     sym:setScale(_scale())
@@ -289,6 +336,7 @@ function M.addNote(text, wx, wy, inkIdx, api)
     local k = _ink(inkIdx)
     local sym = api:addTranslatedText(text, api:getDefaultTextLayerID(), wx, wy)
     if not sym then return nil end
+    M._listN = M._listN + 1
     sym:setRGBA(k.r, k.g, k.b, 1.0)
     sym:setAnchor(0.5, 0.5)
     sym:setScale(_scale())
@@ -328,6 +376,7 @@ function M.remove(sym, api)
         if api:getSymbolByIndex(i) == sym then idx = i; break end
     end
     if idx == nil then return false end
+    M._listN = M._listN + 1
     if sym:isText() then
         return pcall(function() api:removeSymbolByIndex(idx) end) == true
     end
