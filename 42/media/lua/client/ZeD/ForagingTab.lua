@@ -1512,3 +1512,5 @@ local function installForageHook()
 end
 
 Events.OnGameStart.Add(installForageHook)
+-- (a new character's list starts empty: the one before him died with his finds still in it. QA's hunt c07-B4, Dec 22 2026)
+Events.OnCreatePlayer.Add(function(playerNum) ZeD.ForagingTab._findQueues[playerNum] = nil end)
