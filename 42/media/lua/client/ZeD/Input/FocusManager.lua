@@ -1280,6 +1280,19 @@ end
 -- Writes back to both w._focusIdx (zone) and the destination zone's
 -- focusedElementIdx (intra-zone position). Fires onFocus on landing element.
 -- If we crossed a zone boundary, also fires window's onFocusZoneChanged hook.
+-- (Focus._entryIdx: where a move to flat position toIdx really lands, the zone's entry stop when it comes in from
+-- another zone, so the dry run and the way back name the stop that has the focus. Dec 22 2026. On Focus, not a file
+-- local: this file is large.)
+function Focus._entryIdx(w, locator, fromIdx, toIdx)
+    local fl, tl = fromIdx and locator[fromIdx], locator[toIdx]
+    local tz = tl and w._focusRing[tl.zoneIdx]
+    local en = tz and tz.entryElementIdx
+    if not en or not tz.elements[en] or (fl and fl.zoneIdx == tl.zoneIdx) then return toIdx end
+    for fi = 1, #locator do
+        if locator[fi].zoneIdx == tl.zoneIdx and locator[fi].elementIdx == en then return fi end
+    end
+    return toIdx
+end
 local function _applyFlatLanding(w, locator, oldFlatIdx, newFlatIdx)
     local newLoc = locator[newFlatIdx]
     if not newLoc then return end
@@ -1297,7 +1310,7 @@ local function _applyFlatLanding(w, locator, oldFlatIdx, newFlatIdx)
     w._focusIdx               = newZoneIdx
     w._focusPendingEntry      = nil   -- the player put focus somewhere: no entry seed after this
 
-    local newEl = newZone.elements[newLoc.elementIdx]
+    local newEl = newZone.elements[newZone.focusedElementIdx]   -- (the entry stop's, when the zone named one)
     if newEl then   -- (every landing, a handler or not: the landing note, punch list 228k)
         _fireCb("element.onFocus", newEl.onFocus, w, newEl)
     end
@@ -2078,6 +2091,8 @@ local function _handleSpatialNav(w, dir)
             local z = w._focusRing[loc.zoneIdx]
             local e = z and z.elements and z.elements[loc.elementIdx]
             if z and e and z.zone == last.fromZone and e.id == last.fromId then
+                i = Focus._entryIdx(w, locator, fromIdx, i)
+                e = z.elements[locator[i].elementIdx]
                 if _preview then
                     _preview.zone, _preview.id, _preview.pass = z.zone, e.id, "back"
                     _preview.el = e
@@ -2415,6 +2430,7 @@ local function _handleSpatialNav(w, dir)
         local wrap = Focus._bandWrap(w, locator, logFromIdx, newFlatIdx, dir)
         if wrap then newFlatIdx, pass = wrap, "wrap" end
     end
+    newFlatIdx = Focus._entryIdx(w, locator, logFromIdx, newFlatIdx)
     if _preview then
         local z = w._focusRing[locator[newFlatIdx].zoneIdx]
         local e = z and z.elements and z.elements[locator[newFlatIdx].elementIdx]
