@@ -50,6 +50,9 @@ local VIEWS = {
     { id = "wetness",   key = "UI_ZeD_Thermal_ViewWetness",    getter = "getBodyWetness",    format = "pct"  },
 }
 
+-- (the two names the game's 0..1 reading goes by, joined once: 17 parts x 7 views, twice a second)
+for _, v in ipairs(VIEWS) do v.idUI, v.getterUI = v.id .. "_ui", v.getter .. "UI" end
+
 -- Detail view: all metrics shown when hovering a body part
 -- (scale: vanilla's words for the bar's low end, middle and high end, as its
 -- clothing panel prints them; false where it has no middle word)
@@ -243,21 +246,25 @@ function ZeD.ThermalTab.gatherData(playerObj)
         local node = thermoregulator:getNodeForType(bp.type)
         if node then
             local nodeData = {}
-            -- Read all view getters (raw + UI)
-            for _, view in ipairs(VIEWS) do
-                local fn = node[view.getter]
-                local fnUI = node[view.getter .. "UI"]
-                nodeData[view.id] = fn and fn(node) or 0
-                nodeData[view.id .. "_ui"] = fnUI and fnUI(node) or 0
-            end
-            -- Also read detail-only getters (clothing wetness)
+            -- every reading the detail rows show, asked of the game once
             for _, row in ipairs(DETAIL_ROWS) do
-                if not nodeData[row.getter] then
-                    local fn = node[row.getter]
-                    local fnUI = node[row.getterUI]
-                    nodeData[row.getter] = fn and fn(node) or 0
-                    nodeData[row.getterUI] = fnUI and fnUI(node) or 0
+                local fn = node[row.getter]
+                local fnUI = node[row.getterUI]
+                nodeData[row.getter] = fn and fn(node) or 0
+                nodeData[row.getterUI] = fnUI and fnUI(node) or 0
+            end
+            -- the views show seven of the same readings under their own names: copied, not asked a second
+            -- time (QA's hunt c20-S3, Dec 22 2026: 15 of 31 calls a part were repeats)
+            for _, view in ipairs(VIEWS) do
+                local v, vUI = nodeData[view.getter], nodeData[view.getterUI]
+                if v == nil then
+                    local fn = node[view.getter]
+                    local fnUI = node[view.getterUI]
+                    v = fn and fn(node) or 0
+                    vUI = fnUI and fnUI(node) or 0
                 end
+                nodeData[view.id] = v
+                nodeData[view.idUI] = vUI
             end
             nodes[bp.name] = nodeData
         end
