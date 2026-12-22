@@ -1103,7 +1103,20 @@ function ZeD_TIYLBook:onMouseWheel(del)
     return true
 end
 
-function ZeD_TIYLBook:isKeyConsumed(key) return key == Keyboard.KEY_ESCAPE end
+-- a key that sets the game's speed (SpeedControlsHandler, single player only): the open book is the pause, so these stop here
+-- (QA's hunt c39-B2, Dec 22 2026; as the guide's book)
+local SPEED_KEYS = { "PAUSE", "NORMAL_SPEED", "FAST_FORWARD_X1", "FAST_FORWARD_X2", "FAST_FORWARD_X3" }
+local function speedKey(key)
+    if isClient() then return false end
+    local core = getCore()
+    for _, id in ipairs(SPEED_KEYS) do if core:isKey(KeybindId[id], key) then return true end end
+    return core:isKey("Step Forward", key)
+end
+function ZeD_TIYLBook:isKeyConsumed(key)
+    if key == Keyboard.KEY_ESCAPE then return true end
+    local ok, speed = pcall(speedKey, key)
+    return ok and speed == true
+end
 function ZeD_TIYLBook:onKeyPress(key)
     if self:typing() then return end
     if key == Keyboard.KEY_ESCAPE then J.closeBook(self.playerNum); GameKeyboard.eatKeyPress(key)
@@ -1112,12 +1125,13 @@ function ZeD_TIYLBook:onKeyPress(key)
     elseif key == Keyboard.KEY_HOME then self:setPage(1) end
 end
 
--- the controller (the guide's book's map): LB / RB the tabs, D-pad the stops, A presses, Y Life, B closes
+-- the controller (the guide's book's map): LB / RB the tabs, D-pad the stops, A presses, Y Life, B closes, and Start in
+-- single player (the open book is the pause: the game answered Start with Play, and ran again behind the pages. Dec 22 2026)
 function ZeD_TIYLBook:onGainJoypadFocus(jd) self.joyfocus = jd end
 function ZeD_TIYLBook:onLoseJoypadFocus(jd) self.joyfocus = nil end
 function ZeD_TIYLBook:onJoypadDown(button, jd)
-    if ZeD.padStart and ZeD.padStart(button, jd, self.playerNum) then return end
-    if button == Joypad.BButton then
+    if isClient() and ZeD.padStart and ZeD.padStart(button, jd, self.playerNum) then return end
+    if button == Joypad.BButton or button == Joypad.Start then
         if self._askDelete then self._askDelete = nil; sound() else J.closeBook(self.playerNum) end
     elseif button == Joypad.LBumper then self:setPage(self.page - 1)
     elseif button == Joypad.RBumper then self:setPage(self.page + 1)

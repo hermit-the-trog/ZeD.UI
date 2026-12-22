@@ -87,9 +87,12 @@ function Z.inLight(fn, ...)
     if not L or L == ZeD.T then return fn(...) end
     local prev = ZeD.T
     _outer = prev
+    local sm = ZeD.Balloon and ZeD.Balloon.sameMeasures
+    if sm then sm(prev, L) end   -- (same faces and sizes: the kept measures stay)
     ZeD.T = L
     local ok, err = pcall(fn, ...)
     _outer = nil
+    if sm and (ZeD._sharedT == nil or ZeD._sharedT == prev) then sm(L, prev) end
     putBack(prev)
     if not ok then error(err) end
 end
