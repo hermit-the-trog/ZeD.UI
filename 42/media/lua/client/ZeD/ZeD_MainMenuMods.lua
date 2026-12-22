@@ -1373,6 +1373,8 @@ end
 function ZeD_MMMods:pastePreset(replace)
     local m = model()
     local txt = replace and self._pasteText or self.field:getText()
+    -- (Dec 22 2026, c32-B7: the game's own share text ends in a line break, which was kept as a mod with no name)
+    txt = txt and (txt:gsub("%s+$", ""))
     if not (m and txt and txt ~= "") then return end
     local sep = txt:find(":", 1, true)
     local pname = sep and txt:sub(1, sep - 1) or ""
