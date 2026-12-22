@@ -210,8 +210,9 @@ end
 -- own field: it holds on a client only when it was set with the sync flag, as the game's
 -- Favorite menu does (item:setFavorite(true, true)); nothing here can read what was never sent.
 -- ---------------------------------------------------------------------------
+local function _getID(item) return item:getID() end
 local function idOf(item)
-    local ok, id = pcall(function() return item:getID() end)
+    local ok, id = pcall(_getID, item)
     if ok and id ~= nil then return "id" .. tostring(id) end
     return nil
 end
@@ -239,12 +240,15 @@ function TR.heldIds(player)
 end
 
 --- Is this item worn or held by the player? Vanilla's two calls first, then the ids and the worn flag.
+-- (no functions made for the asking: the list below asks for every item of the main inventory)
+local function _equipped(player, item) return player:isEquipped(item) or player:isEquippedClothing(item) end
+local function _isWorn(item) return item:isWorn() end
 function TR.isHeld(player, item, ids)
-    local ok, yes = pcall(function() return player:isEquipped(item) or player:isEquippedClothing(item) end)
+    local ok, yes = pcall(_equipped, player, item)
     if ok and yes then return true end
     local k = idOf(item)
     if k and (ids or TR.heldIds(player))[k] then return true end
-    local okW, worn = pcall(function() return item:isWorn() end)
+    local okW, worn = pcall(_isWorn, item)
     if okW and worn == true then return true end
     return false
 end
@@ -381,8 +385,56 @@ local function addToGroup(self, tables, item, isEquipped, isInHotbar)
     g.items[#g.items + 1] = item
 end
 
+-- Whether the main inventory is as the last rebuild saw it: as many items with the same one last (a new one lands at
+-- the end), the same things worn, in the hands and on the hotbar, the same offer and language. `k` holds what was seen.
+-- What none of these show (an item made a favorite, a food's name as it goes stale) waits for REGROUP_MS.
+local REGROUP_MS = 1000
+local function _seen(self, k)
+    local player = self.player
+    local same = true
+    local items = player:getInventory():getItems()
+    local n = items:size()
+    local last = n > 0 and items:get(n - 1) or nil
+    local a, b = player:getPrimaryHandItem(), player:getSecondaryHandItem()
+    if k.n ~= n or k.last ~= last or k.a ~= a or k.b ~= b or k.gen ~= ZeD._trGen then same = false end
+    k.n, k.last, k.a, k.b, k.gen = n, last, a, b, ZeD._trGen
+    local worn = player:getWornItems()
+    local wn = worn:size()
+    if k.wn ~= wn then same = false; k.wn = wn end
+    for i = 1, wn do
+        local it = worn:get(i - 1):getItem()
+        if k[i] ~= it then same = false; k[i] = it end
+    end
+    local your = self.your
+    local yk = k.your
+    if #yk ~= #your then same = false end
+    for i = 1, math.max(#yk, #your) do if yk[i] ~= your[i] then same = false; yk[i] = your[i] end end
+    local hot = 0
+    local hotbar = getPlayerHotbar and getPlayerHotbar(player:getIndex())
+    if hotbar and hotbar.attachedItems then
+        for i, it in pairs(hotbar.attachedItems) do
+            hot = hot + 1
+            if k.hot[i] ~= it then same = false; k.hot[i] = it end
+        end
+    end
+    if k.hotN ~= hot then same = false; k.hotN = hot end
+    return same
+end
+--- The card's own look, four times a second: the groups are made again when something changed, or after REGROUP_MS
+--- (QA's hunt c41-S1, Dec 22 2026: the whole main inventory was gone through at every look, ten questions an item).
+function Session:regroup()
+    local k = self._seenKey
+    if not k then k = { your = {}, hot = {} }; self._seenKey = k end
+    local ok, same = pcall(_seen, self, k)
+    local now = getTimestampMs()
+    local at = self._groupsAt
+    if ok and same and self.groups and at and now >= at and now - at < (ZeD.Refresh and ZeD.Refresh.ms(REGROUP_MS) or REGROUP_MS) then return end
+    self:rebuild()
+end
+
 --- Rebuild the groups of your main inventory that can go on the offer.
 function Session:rebuild()
+    self._groupsAt = getTimestampMs()
     local player = self.player
     local isEquipped, isInHotbar = {}, {}
     isEquipped.ids = TR.heldIds(player)   -- (the worn and held items by id, for TR.isHeld)
