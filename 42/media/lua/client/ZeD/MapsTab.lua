@@ -1111,6 +1111,8 @@ end
 -- map panning with the pointer until the next click on it.
 function ZeD_WorldMap:onMouseMoveOutside(dx, dy)
     if self.dragging and not isMouseButtonDown(0) then   -- (a release the map never heard)
+        -- (the extension that took the press hears it now: Draw On The Map went on drawing. QA's hunt c12-B5)
+        if self._parentWin then Ext.mouseUp(self, self._parentWin) end
         self.dragging = false
         self.dragMoved = false
         return true

@@ -863,7 +863,16 @@ function E.mouseMove(mp, win)
         return true
     end
     local d = mp._extCapture
-    if d then call(d, "mouseMove", mp, win, mp:getMouseX(), mp:getMouseY()); return true end
+    if d then
+        -- (let go over another window, which took the release: the hold ends here. QA's hunt c12-B5, Dec 22 2026)
+        if not isMouseButtonDown(0) then
+            E.mouseUp(mp, win)
+            mp.dragging, mp.dragMoved = false, false
+            return true
+        end
+        call(d, "mouseMove", mp, win, mp:getMouseX(), mp:getMouseY())
+        return true
+    end
     return false
 end
 
