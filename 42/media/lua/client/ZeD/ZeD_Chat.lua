@@ -641,11 +641,14 @@ function ZeD_ChatWindow:_idle()
     local last = math.max(self._usedAt or 0, C.lastLineAt or 0)
     return now - last > IDLE_MS
 end
--- dimmed: the surfaces at DIM_A while idle (at once, no fade: ZeD has no animation), else as any window;
--- only where See-through works (Dark): Light and High Contrast always draw the window solid (the director, Nov 12 2026)
+-- dimmed: the surfaces at DIM_A while idle (at once, no fade: ZeD has no animation), else as any window; in Dark, and
+-- in Light and High Contrast once that theme's See-through is under 100 (T: the table this window draws in, Dec 22 2026)
+local function dims(T)
+    return (T.baseKey or ZeD.currentBase) == "dark" or (T.surfaceAlpha or 1) < 1
+end
 function ZeD_ChatWindow:_surfaceAlpha(T)
     if self._ghost then return GHOST_A end   -- (pinned, the pointer off it: in every theme)
-    if self._dim and ZeD.seeThroughWorks() then return DIM_A end
+    if self._dim and dims(T) then return DIM_A end
     return ZeD_Window._surfaceAlpha(self, T)
 end
 
@@ -848,7 +851,7 @@ function ZeD_ChatWindow:prerender()
     if not T then return end
     if not C.active() then self:close(true); return end   -- (the server gone: the pin kept)
     self.title = tr("UI_ZeD_Chat_Title")
-    self._dim = ZeD.seeThroughWorks() and self:_idle()   -- (the words' wash too: solid themes never dim)
+    self._dim = dims(T) and self:_idle()   -- (the words' wash too: a solid Light or High Contrast never dims)
     self._ghost = self:_ghostNow()
     if self._ghost then self._dim = false end   -- (ghosted: no wash, the words stay whole)
     ZeD_Window.prerender(self)

@@ -176,7 +176,7 @@ EDITS = [
     # the button-label exception for ZeD's own name has nothing to do here
     ("shared/ZeD/Tokens.lua", ' ZED = "ZeD",', ""),
     # ZeD setup's see-through default (90%), which ZeD-GUI's setup hands the palette as it loads
-    ("shared/ZeD/Tokens.lua", 'ZeD.currentSize   = "small"\n', 'ZeD.currentSize   = "small"\nZeD.surfaceAlpha = 0.9\n'),
+    ("shared/ZeD/Tokens.lua", 'ZeD.surfacePicks or { light = 1, hicon = 1 }', 'ZeD.surfacePicks or { dark = 0.9, light = 1, hicon = 1 }'),
     # the role fonts: the shim picks the game's face for each role, so it is told which role it is picking for
     ("shared/ZeD/Tokens.lua", 'T["fontF" .. i] = ZeD.Text.roleFallbackFont(rolePx[i])',
      'T["fontF" .. i] = ZeD.Text.roleFallbackFont(rolePx[i], i)'),

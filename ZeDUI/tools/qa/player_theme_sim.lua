@@ -6,8 +6,8 @@
 --   SHARED   ZeD.Tfor(0) and Tfor(nil) are ZeD.T itself; so is a player's table outside split view, and with no
 --            choice of their own or the first player's own choice
 --   OWN      split view, player 2 on Light / Red: their own table, the same px closure and fonts, another accent,
---            solid surfaces in Light while the first player keeps See-through in Dark (and the other way round:
---            the first player on Light does not turn a Dark player solid); the status set is their own too
+--            solid surfaces in Light (its own See-through, 100) while the first player keeps Dark's (and the other
+--            way round), and Light's own pick once it has one; the status set is their own too
 --   CACHE    asked twice, the same table; a new choice or applyTheme builds it again from the new shared table
 --   ADOPT    an adopted element's prerender, children and render all see the player's table, ZeD.T is the shared
 --            table after; a first player's element is left untouched; adopting twice adds no layer; a wrapper put
@@ -121,7 +121,7 @@ end
 -- ---------------------------------------------------------------------------
 section("SHARED: the first player, split view off, a player who follows")
 -- ---------------------------------------------------------------------------
-ZeD.surfaceAlpha = 0.8
+ZeD.surfacePicks.dark = 0.8
 ZeD.splitWindows = false
 ZeD.applyTheme("dark", "teal", "small")
 local S = ZeD.T
@@ -151,13 +151,21 @@ check("the same fonts and sizes", P.fontF1 == ZeD.T.fontF1 and P.fontF5 == ZeD.T
     and P.scale == ZeD.T.scale and P.sp == ZeD.T.sp)
 check("its keys", P.baseKey == "light" and P.accentKey == "red" and P.statusKey == "standard")
 check("another accent", not same(P.accent, ZeD.T.accent) and same(P.accent, ZeD.AccentColors.red.light.accent))
-check("Light draws solid: surf1.a == 1", P.surf1.a == 1 and P.base.a == 1 and P.surfaceAlpha == 1, P.surf1.a)
+check("Light starts solid: surf1.a == 1", P.surf1.a == 1 and P.base.a == 1 and P.surfaceAlpha == 1, P.surf1.a)
 check("the first player on Dark keeps See-through", ZeD.T.surf1.a == 0.8 and ZeD.surfaceAlpha == 0.8, ZeD.T.surf1.a)
 check("the readable colors are solved for Light", P.textOnFocus ~= nil and not same(P.text, ZeD.T.text))
 -- (QA's visual audit B8, Nov 20 2026: Light no longer tints the column title's icon black; every theme draws it white)
 check("iconTone for Light", P.iconTone.r == 1 and ZeD.T.iconTone.r == 1)
 check("asked again: the same table", ZeD.Tfor(1) == P)
 check("the shared table's colors are its own", same(ZeD.T.accent, ZeD.AccentColors.teal.dark.accent))
+-- (each base theme keeps its own See-through, Dec 22 2026)
+ZeD.surfacePicks.light = 0.7
+ZeD.applyTheme(nil, nil, nil)
+check("a See-through picked for Light: player 2 at 0.7, the first player still 0.8 in Dark",
+    ZeD.Tfor(1).surf1.a == 0.7 and ZeD.Tfor(1).surfaceAlpha == 0.7 and ZeD.T.surf1.a == 0.8 and ZeD.surfaceAlpha == 0.8, ZeD.Tfor(1).surf1.a)
+ZeD.surfacePicks.light = 1
+ZeD.applyTheme(nil, nil, nil)
+P = ZeD.Tfor(1)
 TH.set(1, nil, nil, "cb")
 local Pcb = ZeD.Tfor(1)
 check("a new choice builds a new table", Pcb ~= P)
@@ -174,7 +182,7 @@ TH.set(2, "dark", "teal")
 check("player 3 on Dark keeps See-through 0.8 while the first player is on Light",
     ZeD.Tfor(2).surf1.a == 0.8, ZeD.Tfor(2).surf1.a)
 ZeD.applyTheme("dark", nil, nil)
-check("back on Dark the first player's pick comes back", ZeD.T.surf1.a == 0.8)
+check("back on Dark the first player has Dark's pick", ZeD.T.surf1.a == 0.8)
 check("player 3 now matches the first player: the shared table", ZeD.Tfor(2) == ZeD.T)
 
 -- ---------------------------------------------------------------------------

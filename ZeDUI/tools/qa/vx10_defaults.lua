@@ -511,13 +511,14 @@ function H.checkRows()
                 n = n + 1
                 names[nm] = true
                 local was = S.pre and S.pre[nm]
-                if r.zedDefault == nil then noDef[#noDef + 1] = nm end
+                local def = r.zedDefault or (c.zedDefaultNow and c.zedDefaultNow())   -- (See-through: a default per theme)
+                if def == nil then noDef[#noDef + 1] = nm end
                 if r.zedNoReset then
                     alone[#alone + 1] = nm .. "=" .. tostring(c.selected) .. " (before the press " .. tostring(was) .. ")"
                     if nm ~= "lookStyle" then notStyle[#notStyle + 1] = nm
                     elseif c.selected == was then styleAlone = true end
-                elseif r.zedDefault ~= nil and not c.disabled and c.selected ~= r.zedDefault then
-                    off[#off + 1] = nm .. "=" .. tostring(c.selected) .. " (default " .. tostring(r.zedDefault) .. ")"
+                elseif def ~= nil and not c.disabled and c.selected ~= def then
+                    off[#off + 1] = nm .. "=" .. tostring(c.selected) .. " (default " .. tostring(def) .. ")"
                 end
             else
                 addon = addon + 1
@@ -581,7 +582,7 @@ end
 function H.putLook()
     local L = S.look0
     if not L then return end
-    ZeD.surfaceAlpha, ZeD._seePick, ZeD._seeForced = L.a, L.pick, L.forced
+    for _, b in ipairs({ "dark", "light", "hicon" }) do ZeD.surfacePicks[b] = L.picks[b] end   -- (each theme's own See-through)
     ZeD.currentStatus = L.status
     pcall(function() if ZeD_Window and ZeD_Window.clearPaletteCache then ZeD_Window.clearPaletteCache() end end)
     pcall(ZeD.applyTheme, L.base, L.accent, L.size)
@@ -613,7 +614,7 @@ Q.step(5, function()
     S.ch0, S.chState = H.readLines("ZeD_chords.txt")
     S.sa0, S.saState = H.readLines("ZeD_step_aside.txt")   -- (StepAside's record: see the head)
     for _, o in ipairs(H.combos()) do S.opt0[tostring(o.id)] = o.selected; S.nOpt = S.nOpt + 1 end
-    S.look0 = { a = ZeD.surfaceAlpha, pick = ZeD._seePick, forced = ZeD._seeForced, status = ZeD.currentStatus,
+    S.look0 = { a = ZeD.surfaceAlpha, picks = H.copy(ZeD.surfacePicks), status = ZeD.currentStatus,
                 base = ZeD.currentBase, accent = ZeD.currentAccent, size = ZeD.currentSize }
     if Sc then S.root0, S.user0 = Sc.root(), Sc.userScale end
     S.pendC0, S.pendW0 = ZeD._pendingCharAccent, ZeD._pendingWorldAccent

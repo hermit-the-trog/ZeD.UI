@@ -98,7 +98,8 @@ https://claude.ai/artifact/CUT7j5FYBYxyNu3pfAEJRt). Audits with file:line for ev
 - **Controller highlight** (`focusStyle`): Pointing hand (default) | Corner marks | One wash | Marching ants. The player
   chooses it on the ZeD setup page (with a live sample row beside the choice, `ZeD.Focus.drawSample`), in the window
   box's menu (after See-through) and on the Select ZeD wheel.
-- **See-through** (`seeThrough`): slider 100 to 60 in steps of 10, default 90. **Solid while in use** (`solidInUse`):
+- **See-through** (`seeThrough`): slider 100 to 60 in steps of 10, default 90; each base theme keeps its own pick, Light
+  and High contrast starting at 100 (`seeThroughLight`, `seeThroughHicon`; Dec 22 2026). **Solid while in use** (`solidInUse`):
   checkbox, default off. Both also in the window box's See-through submenu (under Text size).
 - Saved with the other ZeD settings; translated labels in UI.json.
 
@@ -245,7 +246,7 @@ Fewer things on screen: an action shows only when it can be done.
 
 ## 10. See-through
 
-- One value for every window surface: the setting replaces the base themes' surface alpha (0.92 / 0.97 / 0.95) in
+- One value for every window surface, the pick of the base theme in use (`ZeD.surfacePicks`): the setting replaces the base themes' surface alpha (0.92 / 0.97 / 0.95) in
   `ZeD.applyTheme` before `deriveReadable` (which already re-solves text colours against the world), and in
   `Organisms.lua windowAccentPalette` (clear its cache on change).
 - **No stacking:** a band, header or card drawn over the window body must not add opacity; at 60% the window must not

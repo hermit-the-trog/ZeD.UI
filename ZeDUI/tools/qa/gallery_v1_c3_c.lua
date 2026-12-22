@@ -154,7 +154,7 @@ Q.step(10, function()
     local W, St = K.was, K.St
     if getGameSpeed() <= 0 then setGameSpeed(1) end
     W.base, W.accent, W.size = ZeD.currentBase, ZeD.currentAccent, ZeD.currentSize
-    W.see = St.seeThroughIndex and St.seeThroughIndex() or nil
+    W.see = St.seeThroughIndex and St.seeThroughIndex("dark") or nil   -- (Dark's own: each theme keeps its pick)
     W.solid = St.solidInUse and St.solidInUse() or false
     W.focus = St.focusStyle and St.focusStyle() or "hand"
     W.home = { x = K.p:getX(), y = K.p:getY(), z = K.p:getZ() }
@@ -228,7 +228,7 @@ end)
 Q.step(2, function()
     if K.solidBy == "the controller's focus" then pcall(function() K.F.releaseFocus() end); K.D.setLockedMode("kbm") end
     K.St.setSolidInUse(K.was.solid)
-    K.St.setSeeThrough(K.was.see or 2)
+    K.St.setSeeThrough(K.was.see or 2, "dark")
     C3.park()
 end)
 
@@ -289,7 +289,7 @@ Q.step(10, function()
     pcall(function() St.setSolidInUse(W.solid) end)
     pcall(function() St.setFocusStyle(W.focus) end)
     pcall(function() ZeD.applyTheme(W.base, W.accent, W.size); if St.syncToModOptions then St.syncToModOptions() end end)
-    pcall(function() if W.see then St.setSeeThrough(W.see) end end)
+    pcall(function() if W.see then St.setSeeThrough(W.see, "dark") end end)
     pcall(function() if St.save then St.save() end end)
     pcall(function() K.F.releaseFocus() end)
     K.tall(false)

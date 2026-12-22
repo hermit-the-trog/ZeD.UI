@@ -991,7 +991,7 @@ function O:keyOther(key)
     return false
 end
 function O:close()
-    if self.confirm == "monitor" then return base.close(self) end   -- (QA OP44, Nov 27 2026: Back answers it No first)
+    if self.confirm then return base.close(self) end   -- (QA OP44, Nov 27 2026: the question first)
     if self.sub then self:closeSub(); MM.clickSound(); return end
     return base.close(self)
 end

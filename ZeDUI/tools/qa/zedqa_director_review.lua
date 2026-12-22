@@ -221,8 +221,8 @@ S.step(2, function()
     -- use" on, so the window the pointer was not over drew see-through (the World window in loot_full and
     -- health_full). See-through 100 for the review; the director's value is put back at the end of the last pass.
     if Opt.setSeeThrough and Opt.seeThroughIndex then
-        if DRV_SEE_WAS == nil then DRV_SEE_WAS = Opt.seeThroughIndex() end
-        pcall(function() Opt.setSeeThrough(1) end)
+        if DRV_SEE_WAS == nil then DRV_SEE_WAS = Opt.seeThroughIndex("dark") end
+        pcall(function() Opt.setSeeThrough(1, "dark") end)
         say("see-through " .. tostring(Opt.seeThrough and Opt.seeThrough()) .. " (was option " .. tostring(DRV_SEE_WAS) .. ")")
     end
     say(string.format("mode %s | theme %s %s | scale option %s (was %s) -> %s | screen %dx%d", MODE, tostring(ZeD.currentBase),
@@ -596,7 +596,7 @@ S.step(10, function()
         say("UI scale option back: " .. tostring(Opt.uiScaleOption:getValue()))
     end
     if MODE == "full" and DRV_SEE_WAS and Opt.setSeeThrough then
-        pcall(function() Opt.setSeeThrough(DRV_SEE_WAS) end)
+        pcall(function() Opt.setSeeThrough(DRV_SEE_WAS, "dark") end)
         say("see-through back: " .. tostring(Opt.seeThrough and Opt.seeThrough()))
         DRV_SEE_WAS = nil
     end

@@ -343,7 +343,7 @@ function B.snapshot()
     local W = B.was
     local St = ZeD.Settings
     W.base, W.accent, W.size = ZeD.currentBase, ZeD.currentAccent, ZeD.currentSize
-    W.see = St.seeThroughIndex and St.seeThroughIndex() or nil
+    W.see = St.seeThroughIndex and St.seeThroughIndex("dark") or nil   -- (Dark's own: each theme keeps its pick)
     W.solid = St.solidInUse and St.solidInUse() or false
     W.focus = St.focusStyle and St.focusStyle() or "hand"
     W.speed = getGameSpeed()
@@ -376,7 +376,7 @@ function B.finish()
         ZeD.applyTheme(W.base, W.accent, W.size)
         if St.syncToModOptions then St.syncToModOptions() end
     end)
-    try("see-through", function() if W.see then St.setSeeThrough(W.see) end end)
+    try("see-through", function() if W.see then St.setSeeThrough(W.see, "dark") end end)
     try("options file", function() if St.save then St.save() end end)
     try("tabs", function() B.charTab("loot"); B.worldTab("loot") end)
     try("heights", function() B.untall(); B.openPair() end)
@@ -544,7 +544,7 @@ S.step(2, function()
         D.setLockedMode("kbm")
     end
     ZeD.Settings.setSolidInUse(B.was.solid)
-    ZeD.Settings.setSeeThrough(B.was.see or 2)
+    ZeD.Settings.setSeeThrough(B.was.see or 2, "dark")
     B.park()
 end)
 S.waitMs(500)

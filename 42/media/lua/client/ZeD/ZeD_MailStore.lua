@@ -7,6 +7,8 @@
 --
 -- Files under Zomboid/Lua, the way ZeD keeps its own:
 --   ZeD_mail_boxes.txt   the mailboxes: a header, then "n|last dial-in|server key|username|server's name" a line
+--   ZeD_mail_draft.txt   the desk's letter not in an Outbox yet: a header, then "d|mailbox|to|subject|words". It names its
+--                        mailbox (MS.keyOf), and only that mailbox opens with it
 --   ZeD_mail_<n>.txt     one mailbox: a header, then a record a line, its fields split by "|":
 --                          i|id|from|to|t|day|read|subject|words     a letter in the Inbox (id: the server's; 0 for
 --                                                                    returned mail)
@@ -376,9 +378,45 @@ function MS.remove(b, folder, m)
     return false
 end
 
+-- ---------------------------------------------------------------------------
+-- THE LETTER BEING WRITTEN (Dec 22 2026): one at a time, as the desk's window writes one, in a file of its own, so
+-- keeping it never writes a whole mailbox again.
+-- ---------------------------------------------------------------------------
+MS.DRAFT = "ZeD_mail_draft.txt"
+
+--- The draft { key, to, subj, text }, or nil: read once, then kept.
+function MS.draft()
+    if MS._draft == nil then
+        MS._draft = false
+        local lines = readLines(MS.DRAFT) or {}
+        local f = split(lines[2] or "")
+        if f[1] == "d" and #f >= 5 then
+            MS._draft = { key = MS.unesc(f[2]), to = MS.unesc(f[3]), subj = MS.unesc(f[4]), text = MS.unesc(f[5]) }
+        end
+    end
+    return MS._draft or nil
+end
+
+--- Keep the letter being written under its mailbox's id; the same words again write nothing.
+function MS.saveDraft(key, to, subj, text)
+    local d = MS.draft()
+    if d and d.key == key and d.to == to and d.subj == subj and d.text == text then return true end
+    local ok = writeLines(MS.DRAFT, { MS.HEADER, table.concat({ "d", MS.esc(key), MS.esc(to), MS.esc(subj), MS.esc(text) }, "|") })
+    if ok then MS._draft = { key = key, to = to, subj = subj, text = text } end   -- (a write that failed is tried again)
+    return ok
+end
+
+--- The letter went to the Outbox or was thrown away.
+function MS.clearDraft()
+    if not MS.draft() then return end
+    MS._draft = false
+    writeLines(MS.DRAFT, { MS.HEADER })
+end
+
 --- Forget the mailbox list read so far: the next MS.boxes reads the index again (the sims start over).
 function MS.reset()
     MS._boxes = nil
+    MS._draft = nil
 end
 
 return MS

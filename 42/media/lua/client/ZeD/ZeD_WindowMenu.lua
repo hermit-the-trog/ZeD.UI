@@ -253,17 +253,11 @@ function WM.build(win)
     items[#items + 1] = size
 
     if S.seeThroughKeys then
-        -- Dark only: in Light and High Contrast the windows are solid whatever it says, so the row is
-        -- dimmed there and says why (ZeD.seeThroughWorks)
-        local see = { name = tr("UI_ZeD_Settings_SeeThrough"), category = "look", children = {},
-                      disabled = function() return ZeD.seeThroughWorks ~= nil and not ZeD.seeThroughWorks((keys())) end,
-                      state = function()
-                          if ZeD.seeThroughWorks and not ZeD.seeThroughWorks((keys())) then return tr("UI_ZeD_Settings_SeeThroughDarkOnly") end
-                          return ""
-                      end }
+        -- (each base theme keeps its own pick: the row reads and sets the one of the window's player, Dec 22 2026)
+        local see = { name = tr("UI_ZeD_Settings_SeeThrough"), category = "look", children = {} }
         for i, v in ipairs(S.seeThroughKeys) do
-            see.children[#see.children + 1] = leaf(tr("UI_ZeD_Settings_SeeThroughPct", v), function() S.setSeeThrough(i) end,
-                function() return S.seeThroughIndex() == i end)
+            see.children[#see.children + 1] = leaf(tr("UI_ZeD_Settings_SeeThroughPct", v), function() S.setSeeThrough(i, (keys())) end,
+                function() return S.seeThroughIndex((keys())) == i end)
         end
         -- (QA's visual noise audit, ZeD setup: a window in use is always solid now, so "Solid while in use" is no choice)
         items[#items + 1] = see

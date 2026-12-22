@@ -111,8 +111,12 @@ end
 
 function ZeD_MMJoin:onShow()
     local m = mp()
-    self.page = "list"
-    self.form = nil
+    -- (Dec 22 2026: a form with something typed in it is still there on return; Mods or Options picked from the menu
+    -- bar threw it away)
+    if not self:formTyped() then
+        self.page = "list"
+        self.form = nil
+    end
     self.confirm = false
     self.scroll = 0
     self.focusId = nil
@@ -199,7 +203,7 @@ end
 -- ACTIONS ----------------------------------------------------------------------------
 function ZeD_MMJoin:back()
     MM.clickSound()
-    if self.page ~= "list" then self:closeForm(); return end
+    if self.page ~= "list" then self:keepForm(); self:closeForm(); return end
     if getSteamModeActive() then pcall(steamReleaseInternetServersRequest) end
     MM.showView("main")
     MainScreen.resetLuaIfNeeded()
@@ -399,6 +403,34 @@ function ZeD_MMJoin:setConfirm(mode)
 end
 
 -- FORMS ------------------------------------------------------------------------------
+-- (Dec 22 2026) Has the open form anything its server or account does not have already? (read through
+-- getInternalText: a masked field's getText is its stars)
+function ZeD_MMJoin:formTyped()
+    local f = self.form
+    if not f or self.page == "list" then return false end
+    local function tx(e) return e:getInternalText() or "" end
+    if self.page == "server" then
+        local sv = f.server
+        return tx(self.fName) ~= (sv and s(sv:getName()) or "") or tx(self.fAddr) ~= (sv and s(sv:getIp()) or "")
+            or tx(self.fPort) ~= (sv and s(sv:getPort()) or "16261") or tx(self.fSrvPwd) ~= (sv and s(sv:getServerPassword()) or "")
+    end
+    return tx(self.fUser) ~= (f.account and s(f.account:getUserName()) or "") or tx(self.fPwd) ~= ""
+        or f.remember ~= f.remember0 or f.relay ~= f.relay0
+end
+
+-- Cancel, Escape, B and the close box on a new server or a new account: its words wait for the next time that form
+-- opens (never its password). An edit is dropped: the saved one is what stands.
+function ZeD_MMJoin:keepForm()
+    local f = self.form
+    if not f or f.account or (self.page == "server" and f.server) then return end
+    local typed = self:formTyped()
+    if self.page == "server" then
+        self._keptServer = typed and { name = self.fName:getInternalText(), addr = self.fAddr:getInternalText(), port = self.fPort:getInternalText() } or nil
+    else
+        self._keptAccount = typed and { on = keyOf(f.server), user = self.fUser:getInternalText(), remember = f.remember, relay = f.relay } or nil
+    end
+end
+
 function ZeD_MMJoin:openServerForm(server)
     MM.clickSound()
     self.page = "server"
@@ -407,6 +439,8 @@ function ZeD_MMJoin:openServerForm(server)
     self.fAddr:setText(server and s(server:getIp()) or "")
     self.fPort:setText(server and s(server:getPort()) or "16261")
     self.fSrvPwd:setText(server and s(server:getServerPassword()) or "")
+    local k = not server and self._keptServer
+    if k then self.fName:setText(k.name); self.fAddr:setText(k.addr); self.fPort:setText(k.port) end   -- (keepForm)
     -- (LJ35, Nov 27 2026: streamer mode masks the address and the port, as vanilla's ISMPEditServer; the list's tick
     -- is read too, as it shows the same option)
     local mpui = mp()
@@ -424,7 +458,11 @@ function ZeD_MMJoin:openAccountForm(server, account, connectAfter)
     self.form = { server = server, account = account, connectAfter = connectAfter,
                   remember = (account == nil) or account:isSavePwd(),
                   relay = account ~= nil and getSteamModeActive() and account:getUseSteamRelay() or false }
-    self.fUser:setText(account and s(account:getUserName()) or "")
+    local f, k = self.form, not account and self._keptAccount
+    f.remember0, f.relay0 = f.remember, f.relay   -- (the ticks as it opened: formTyped)
+    if not (k and k.on == keyOf(server)) then k = nil end
+    if k then f.remember, f.relay = k.remember, k.relay end   -- (keepForm)
+    self.fUser:setText(account and s(account:getUserName()) or (k and k.user) or "")
     self.fUser:setMaxTextLength(getMaxUsernameLength())
     self.fPwd:setText("")
     self.fUser:focus()
@@ -438,12 +476,16 @@ function ZeD_MMJoin:closeForm()
         if e:isFocused() then e:unfocus() end
         e:setVisible(false)
     end
+    self.fSrvPwd:setText("")   -- (Dec 22 2026: a typed password goes with its form)
+    self.fPwd:setText("")
 end
 
 -- what keeps a field from saving, in vanilla's terms
 function ZeD_MMJoin:serverProblems()
     local p = {}
-    local name, addr, port = self.fName:getText() or "", self.fAddr:getText() or "", self.fPort:getText() or ""
+    -- (Dec 22 2026: the address and the port through getInternalText: with streamer mode on their getText is stars, so
+    -- the port was never a number and Save stayed gray)
+    local name, addr, port = self.fName:getText() or "", self.fAddr:getInternalText() or "", self.fPort:getInternalText() or ""
     if name:len() < 1 then p.name = ZeD.tr("UI_ZeD_Join_ErrNoName") elseif detectBadWords(name) then p.name = ZeD.tr("UI_ZeD_Join_ErrBadName") end
     if addr:len() < 7 then p.addr = ZeD.tr("UI_ZeD_Join_ErrShortAddress") elseif detectBadWords(addr) then p.addr = ZeD.tr("UI_ZeD_Join_ErrBadAddress") end
     if port:len() < 1 then p.port = ZeD.tr("UI_ZeD_Join_ErrNoPort") elseif not tonumber(port) then p.port = ZeD.tr("UI_ZeD_Join_ErrPortNumber") end
@@ -475,8 +517,8 @@ function ZeD_MMJoin:saveServerForm()
     local m = mp()
     if any(self:serverProblems()) or not m then return end
     local sv = self.form.server
-    local name, addr = (self.fName:getText() or ""):trim(), (self.fAddr:getText() or ""):trim()
-    local port = tonumber((self.fPort:getText() or ""):trim()) or 16261   -- (LJ43, Nov 27 2026: the form's own default, not 16262)
+    local name, addr = (self.fName:getText() or ""):trim(), (self.fAddr:getInternalText() or ""):trim()
+    local port = tonumber((self.fPort:getInternalText() or ""):trim()) or 16261   -- (LJ43, Nov 27 2026: the form's own default, not 16262)
     local pwd = (self.fSrvPwd:getInternalText() or ""):trim()
     if sv then
         sv:setName(name); sv:setIp(addr); sv:setPort(port); sv:setServerPassword(pwd)
@@ -485,6 +527,7 @@ function ZeD_MMJoin:saveServerForm()
         sv = Server.new()
         sv:setName(name); sv:setIp(addr); sv:setPort(port); sv:setServerPassword(pwd)
         addServerToAccountList(sv)
+        self._keptServer = nil
     end
     m:refreshList()
     MM.clickSound()
@@ -511,6 +554,7 @@ function ZeD_MMJoin:saveAccountForm()
         acc:setLastLogonNow()
         if not f.connectAfter then updateAccountToAccountList(acc) end
     else
+        self._keptAccount = nil
         acc = Account.new()
         acc:setUserName(user)
         acc:encryptPwd(pwd)

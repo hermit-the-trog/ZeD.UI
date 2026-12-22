@@ -179,7 +179,7 @@ for _, theme in ipairs({ "dark", "light", "hicon" }) do
     local worst = { text = 99, positiveText = 99, dangerText = 99, textSec = 99 }
     for _, ak in ipairs({ "red", "orange", "yellow", "green", "blue", "teal", "purple", "pink", "mono" }) do
         if ZeD.AccentColors[ak] then
-            ZeD.surfaceAlpha = nil
+            ZeD.surfacePicks = { light = 1, hicon = 1 }
             ZeD.applyTheme(theme, ak, "small")
             local T = ZeD.T
             local world = (theme ~= "light") and 1 or 0

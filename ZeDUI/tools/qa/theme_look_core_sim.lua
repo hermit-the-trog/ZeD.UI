@@ -1,16 +1,12 @@
 -- ZeDUI/tools/qa/theme_look_core_sim.lua  (Nov 12 2026, Build; punch list 175f and the D6 ruling, the shared look core)
 -- With no game running, the real Tokens.lua and Settings.lua run on Lua 5.1 against a stub of the game's ModOptions (the
 -- stubs follow default_accent_sim.lua), and the changed pieces of the other files are cut out and run on stubs. It checks:
---   SOLID     (175f(5), the director: "Solid in Light and HC") Light and High Contrast always draw the window bodies
---             solid, whatever See-through says: ZeD.applyTheme sets every surface to alpha 1 there, and ZeD.surfaceAlpha
---             (which the windows' own accent palettes read) reads 1; Dark keeps the pick, and the pick comes back when
---             the theme goes back to Dark, through applyTheme alone (the wheel, the window menu) and through ZeD setup;
---             the chat window's idle dim happens in Dark only
---   HELP      the See-through help line says it works in Dark only, in all 28 languages, with a context row and a
---             machine-draft note; the short "Dark theme only" line is there too
---   OFF       outside Dark the Select wheel's See-through and its choices are off and say why, the window menu's
---             See-through row is disabled with the same words, and ZeD setup's See-through and Solid while in use rows
---             dim (the controller passes over them) with the help line saying why
+--   SOLID     (175f(5), then punch 325, Dec 22 2026: "Add the ability to change the opacity on light and high contrast")
+--             each base theme draws at its own See-through pick, ZeD.surfacePicks: Light and High Contrast start solid
+--             (every surface at alpha 1, and ZeD.surfaceAlpha, which the windows' own accent palettes read, 1); Dark
+--             with no pick draws at the theme's own alpha (the rows, the menu and the wheel: see_through_themes_sim)
+--   HELP      the See-through help line no longer says it works in Dark only, in any of the 28 languages; the short
+--             "Dark theme only" line is gone, with its context row
 --   DISABLED  (175f(2b)) a grayed label (the default ink at T.disabledAlpha) stands at least 3 : 1 off surfaces 1 to 3
 --             in every theme (Light was 2.4 : 1) and 4.5 : 1 in High Contrast (was 3.7 : 1); Dark keeps 0.42
 --   SECTION   (D6) drawSectionHeader is the small fold-open mono line: no surface 2 band, F1 whatever font the caller
@@ -122,183 +118,49 @@ local function allAlpha(a)
 end
 
 -- ---------------------------------------------------------------------------
-section("SOLID: Light and High Contrast draw the bodies solid; Dark keeps See-through")
+section("SOLID: each base theme at its own See-through; Light and High Contrast start solid")
 -- ---------------------------------------------------------------------------
-check("ZeD.seeThroughWorks: Dark yes, Light and High contrast no", ZeD.seeThroughWorks ~= nil
-    and ZeD.seeThroughWorks("dark") == true and ZeD.seeThroughWorks("light") == false and ZeD.seeThroughWorks("hicon") == false)
 do
-    ZeD.surfaceAlpha = 0.7
+    ZeD.surfacePicks = { light = 1, hicon = 1 }
     ZeD.applyTheme("light", "teal", "small")
-    check("Light at See-through 70: every surface alpha 1", allAlpha(1), alphas())
-    check("Light: ZeD.surfaceAlpha (the windows' own palettes read it) is 1", ZeD.surfaceAlpha == 1, ZeD.surfaceAlpha)
+    check("Light with no pick: solid, not the theme's own 0.97", allAlpha(1) and ZeD.surfaceAlpha == 1, alphas())
     ZeD.applyTheme("hicon", nil, nil)
-    check("High contrast at See-through 70: every surface alpha 1", allAlpha(1), alphas())
+    check("High contrast with no pick: solid", allAlpha(1) and ZeD.surfaceAlpha == 1, alphas())
     ZeD.applyTheme("dark", nil, nil)
-    check("back to Dark through applyTheme alone (the wheel, the window menu): the pick of 70 comes back",
-        allAlpha(0.7) and ZeD.surfaceAlpha == 0.7, alphas() .. " / " .. tostring(ZeD.surfaceAlpha))
-    ZeD.applyTheme("dark", nil, nil)
-    check("Dark applied twice keeps 70", allAlpha(0.7), alphas())
-    -- no pick at all (before ZeD setup is read): Light's own 0.97 is not solid either
-    ZeD.surfaceAlpha = nil
-    ZeD._seeForced = nil
-    ZeD.applyTheme("light", nil, nil)
-    check("Light with no See-through pick: solid, not the theme's own 0.97", allAlpha(1), alphas())
-    ZeD.applyTheme("dark", nil, nil)
-    check("then Dark with no pick: the theme's own alpha (0.92)", allAlpha(0.92), alphas())
-end
-do
-    -- through ZeD setup (Settings.lua applyFromOptions, from the combos' onChange)
-    local S = ZeD.Settings
-    local base, see = opts.dict.baseTheme, opts.dict.seeThrough
-    check("ZeD setup has the base theme and See-through combos", base ~= nil and see ~= nil)
-    if base and see then
-        see:setValue(5)                -- 60
-        base:setValue(2)               -- Light
-        base.onChange(base, 2)
-        check("ZeD setup, Light at 60: solid", ZeD.currentBase == "light" and allAlpha(1), ZeD.currentBase .. " " .. alphas())
-        base:setValue(3)
-        base.onChange(base, 3)
-        check("ZeD setup, High contrast at 60: solid", ZeD.currentBase == "hicon" and allAlpha(1), ZeD.currentBase .. " " .. alphas())
-        base:setValue(1)
-        base.onChange(base, 1)
-        check("ZeD setup, Dark at 60: see-through 0.6", ZeD.currentBase == "dark" and allAlpha(0.6), ZeD.currentBase .. " " .. alphas())
-        see:setValue(3)
-        see.onChange(see, 3)           -- 80, in Dark
-        check("ZeD setup, Dark, a new pick of 80 takes", allAlpha(0.8), alphas())
-        base.onChange(base, 2)
-        base:setValue(2)
-        check("then Light: solid", allAlpha(1), alphas())
-        ZeD.applyTheme("dark", nil, nil)
-        check("then Dark from the wheel: 80 again", allAlpha(0.8), alphas())
-        base:setValue(1)
-        see:setValue(2)
-        S = nil
+    check("Dark with no pick: the theme's own alpha (0.92)", allAlpha(0.92), alphas())
+    ZeD.surfacePicks = { dark = 0.7, light = 0.8, hicon = 0.6 }
+    for _, b in ipairs({ "light", "dark", "hicon", "dark", "light" }) do
+        ZeD.applyTheme(b, nil, nil)
+        local a = ZeD.surfacePicks[b]
+        check(b .. " draws at its own pick through applyTheme alone", allAlpha(a) and ZeD.surfaceAlpha == a, alphas() .. " / " .. tostring(ZeD.surfaceAlpha))
     end
-end
-do
-    -- the chat window's idle dim: only where See-through works (Dark); Light and High Contrast stay solid
-    local ch = readFile(CDIR .. "ZeD_Chat.lua") or ""
-    local sa = cutFn(ch, "function ZeD_ChatWindow:_surfaceAlpha(T)")
-    local res = {}
-    if sa then
-        local env = setmetatable({ ZeD = ZeD, ZeD_ChatWindow = {}, ZeD_Window = { _surfaceAlpha = function() return 1 end } },
-            { __index = _G })
-        local f = loadstring("local DIM_A = 0.35\n" .. sa)
-        if f then
-            setfenv(f, env)
-            local ok = pcall(f)
-            local W = env.ZeD_ChatWindow
-            if ok and W._surfaceAlpha then
-                local idle = { _dim = true }
-                for _, b in ipairs({ "dark", "light", "hicon" }) do
-                    ZeD.currentBase = b
-                    res[b] = W._surfaceAlpha(idle, ZeD.T)
-                end
-                ZeD.currentBase = "dark"
-            end
-        end
-    end
-    check("Chat: idle dims to 0.35 in Dark, stays solid in Light and High contrast",
-        res.dark == 0.35 and res.light == 1 and res.hicon == 1,
-        tostring(res.dark) .. " " .. tostring(res.light) .. " " .. tostring(res.hicon))
-    local pre = cutFn(ch, "function ZeD_ChatWindow:prerender()") or ""
-    check("Chat: the idle flag (and the words' wash) is set only where See-through works",
-        pre:find("self._dim = ZeD.seeThroughWorks() and self:_idle()", 1, true) ~= nil)
+    ZeD.surfacePicks = { dark = 0.9, light = 1, hicon = 1 }
+    ZeD.applyTheme("dark", nil, nil)
 end
 
 -- ---------------------------------------------------------------------------
-section("HELP: the help line says Dark only, in every language")
+section("HELP: the help line no longer says Dark only, in any language")
 -- ---------------------------------------------------------------------------
 local LANGS = { "AR", "CA", "CH", "CN", "CS", "DA", "DE", "EN", "ES", "ES_CL", "ES_MX", "FI", "FR", "HU", "ID", "IT", "JP",
                 "KO", "NL", "NO", "PL", "PT", "PTBR", "RO", "RU", "TH", "TR", "UA" }
 do
-    local OLD_EN = "How much of the game shows through ZeD's windows: 100 is solid, 60 shows the most. Words, lines and controls stay solid."
     local miss = ""
     for _, L in ipairs(LANGS) do
         local t = readFile(ROOT .. "42/media/lua/shared/Translate/" .. L .. "/UI.json") or ""
         local tip = t:match('"UI_ZeD_Settings_SeeThroughTip": "([^"]*)"')
         local dark = t:match('"UI_ZeD_Settings_Dark": "([^"]*)"')
-        local only = t:match('"UI_ZeD_Settings_SeeThroughDarkOnly": "([^"]*)"')
-        -- the tip names the Dark theme by the language's own theme name (the new last sentence)
-        if not (tip and dark and tip:find(dark, 1, true)) then miss = miss .. L .. ":tip " end
-        if not (only and only ~= "") then miss = miss .. L .. ":darkOnly " end
-        if L ~= "EN" then
-            local n = readFile(ROOT .. "ZeDUI/i18n/mt_notes/" .. L .. ".txt") or ""
-            if not n:find("UI_ZeD_Settings_SeeThroughDarkOnly", 1, true) then miss = miss .. L .. ":note " end
-        end
+        -- the sentence that went named the Dark theme; what is left still tells 100 from 60
+        if not (tip and dark and not tip:find(dark, 1, true) and tip:find("100", 1, true) and tip:find("60", 1, true)) then miss = miss .. L .. ":tip " end
+        if t:find("UI_ZeD_Settings_SeeThroughDarkOnly", 1, true) then miss = miss .. L .. ":darkOnly " end
     end
-    check("the tip names Dark, the short line is there, a machine-draft note, in all 28 languages", miss == "", miss)
+    check("the tip names no theme and the short line is gone, in all 28 languages", miss == "", miss)
     local en = readFile(ROOT .. "42/media/lua/shared/Translate/EN/UI.json") or ""
     local tip = en:match('"UI_ZeD_Settings_SeeThroughTip": "([^"]*)"') or ""
-    check("EN: the tip keeps its first sentences and adds Dark only", tip:sub(1, #OLD_EN) == OLD_EN and #tip > #OLD_EN
-        and tip:find("Dark theme only", 1, true) ~= nil, tip)
+    check("EN: the tip's first sentences as they were", tip ==
+        "How much of the game shows through ZeD's windows: 100 is solid, 60 shows the most. Words, lines and controls stay solid.", tip)
     local ctx = readFile(ROOT .. "ZeDUI/i18n/UI_ZeD.context.md") or ""
-    check("context rows for the tip and the short line", ctx:find("| `UI_ZeD_Settings_SeeThroughDarkOnly` |", 1, true) ~= nil
-        and ctx:find("Works in the Dark theme only", 1, true) ~= nil)
-end
-
--- ---------------------------------------------------------------------------
-section("OFF: the wheel, the window menu and ZeD setup show See-through off outside Dark")
--- ---------------------------------------------------------------------------
-do
-    local src = readFile(CDIR .. "ZeD_DpadWheels.lua") or ""
-    local offFn = cutFn(src, "function Z.seeThroughOff(pn)")
-    local wheelFn = cutFn(src, "function Z.seeThroughWheel(p, pn)")
-    check("the wheel has Z.seeThroughOff", offFn ~= nil)
-    if offFn and wheelFn then
-        local chunk, err = loadstring("local Z = {}\nlocal SEE_ICON = 'seethrough'\nlocal function tr(k, ...) return k end\n"
-            .. "local function inUse(on) return on and 'in use' or nil end\n"
-            .. "local function keysOf(pn) return ZeD.currentBase end\n" .. offFn .. wheelFn .. "\nreturn Z", "=ZeD_DpadWheels.lua (cut)")
-        check("the wheel's pieces load", chunk ~= nil, err)
-        if chunk then
-            local Z = chunk()
-            local S = ZeD.Settings
-            local saved = { S.seeThroughIndex, S.solidInUse }
-            S.seeThroughIndex = function() return 2 end
-            S.solidInUse = function() return false end
-            ZeD.applyTheme("light", nil, nil)
-            local out = Z.seeThroughWheel()
-            local allOff = #out > 0
-            for _, e in ipairs(out) do if e.off ~= "UI_ZeD_Settings_SeeThroughDarkOnly" then allOff = false end end
-            check("Light: every See-through choice on the wheel is off, saying Dark theme only", allOff and Z.seeThroughOff() ~= nil, #out)
-            ZeD.applyTheme("dark", nil, nil)
-            out = Z.seeThroughWheel()
-            local noneOff = #out > 0
-            for _, e in ipairs(out) do if e.off then noneOff = false end end
-            check("Dark: no See-through choice is off", noneOff and Z.seeThroughOff() == nil)
-            S.seeThroughIndex, S.solidInUse = saved[1], saved[2]
-        end
-    end
-    check("the wheel's top See-through entry is off outside Dark", src:find("sub = Z.seeThroughWheel,\n          off = Z.seeThroughOff(pn) }", 1, true) ~= nil)
-
-    local wm = readFile(CDIR .. "ZeD_WindowMenu.lua") or ""
-    local a = wm:find('local see = { name = tr("UI_ZeD_Settings_SeeThrough")', 1, true)
-    local blk = a and wm:sub(a, a + 600) or ""
-    check("the window menu's See-through row: disabled outside Dark, with the Dark-only words",
-        blk:find("disabled = function() return ZeD.seeThroughWorks ~= nil and not ZeD.seeThroughWorks((keys())) end", 1, true) ~= nil
-        and blk:find("UI_ZeD_Settings_SeeThroughDarkOnly", 1, true) ~= nil)
-
-    local mo = readFile(CDIR .. "ZeD_MainMenuOptions.lua") or ""
-    local s0 = mo:find("local SEE_ROWS = ", 1, true)
-    local nf = cutFn(mo, "local function needsOff(r)")
-    check("ZeD setup has the See-through rows' dim rule", s0 ~= nil and nf ~= nil)
-    if s0 and nf then
-        local e0 = mo:find("local function needsOff(r)", s0, true)
-        local chunk, err = loadstring(mo:sub(s0, e0 - 1) .. nf .. "\nreturn needsOff", "=ZeD_MainMenuOptions.lua (cut)")
-        check("ZeD setup's pieces load", chunk ~= nil, err)
-        if chunk then
-            local needsOff = chunk()
-            local seeRow, solidRow, other = { labelKey = "UI_ZeD_Settings_SeeThrough" }, { labelKey = "UI_ZeD_Settings_SolidInUse" },
-                { labelKey = "UI_ZeD_Settings_TextSize" }
-            ZeD.applyTheme("light", nil, nil)
-            check("Light: ZeD setup dims See-through and Solid while in use, not Text size",
-                needsOff(seeRow) == true and needsOff(solidRow) == true and not needsOff(other))
-            ZeD.applyTheme("dark", nil, nil)
-            check("Dark: neither row is dimmed", not needsOff(seeRow) and not needsOff(solidRow))
-        end
-    end
-    check("ZeD setup's help line on a dimmed See-through row is the tip (it says Dark only)",
-        mo:find('if seeOff(r) then return UI.plain(ZeD.tr("UI_ZeD_Settings_SeeThroughTip")) end', 1, true) ~= nil)
+    check("the translators' notes: the tip's row, no row for the short line", ctx:find("| `UI_ZeD_Settings_SeeThroughTip` |", 1, true) ~= nil
+        and ctx:find("SeeThroughDarkOnly", 1, true) == nil and ctx:find("Works in the Dark theme only", 1, true) == nil)
 end
 
 -- ---------------------------------------------------------------------------

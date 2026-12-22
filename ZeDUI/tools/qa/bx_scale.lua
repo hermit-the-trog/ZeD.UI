@@ -360,7 +360,7 @@ function H.expect()
     e.status = St.statusKeys[H.val("statusColors") or 1]
     local sv = St.scaleKeys[H.val("uiScale") or 1]
     e.user = (type(sv) == "number") and sv or nil
-    e.see = (St.seeThroughKeys[H.val("seeThrough") or 2] or 90) / 100
+    e.see = (St.seeThroughKeys[H.val(St.seeThroughOptions[e.base].id)] or 0) / 100   -- (each theme's own pick)
     e.lite = H.val("lookStyle") == 2
     return e
 end
@@ -370,9 +370,8 @@ function H.lookTheme(label)
         label .. ": the theme, accent, text size and status set in use are the ones picked",
         tostring(ZeD.currentBase) .. " " .. tostring(ZeD.currentAccent) .. " " .. tostring(ZeD.currentSize) .. " " .. tostring(ZeD.currentStatus)
         .. " / picked " .. tostring(e.base) .. " " .. tostring(e.accent) .. " " .. tostring(e.size) .. " " .. tostring(e.status))
-    local wantA = ZeD.seeThroughWorks(e.base) and e.see or 1
-    Q.check(H.near(ZeD.surfaceAlpha, wantA), label .. ": See-through is the picked step in Dark, solid in Light and High contrast",
-        "alpha " .. tostring(ZeD.surfaceAlpha) .. ", wanted " .. tostring(wantA) .. " (" .. tostring(e.base) .. ")")
+    Q.check(H.near(ZeD.surfaceAlpha, e.see), label .. ": See-through is the step picked for the theme in use",
+        "alpha " .. tostring(ZeD.surfaceAlpha) .. ", wanted " .. tostring(e.see) .. " (" .. tostring(e.base) .. ")")
     Q.check(ZeD.Settings.lite() == e.lite, label .. ": Style reads as picked", "lite " .. tostring(ZeD.Settings.lite()))
 end
 function H.lookScale(label)
@@ -619,7 +618,7 @@ Q.step(3, function()
         if o.type == "combobox" and o.id then S.opt0[o.id] = o.selected; n = n + 1 end
     end
     S.nOpt = n
-    for _, id in ipairs({ "uiScale", "textSize", "baseTheme", "accentColor", "statusColors", "seeThrough", "lookStyle", "charAccent", "worldAccent" }) do
+    for _, id in ipairs({ "uiScale", "textSize", "baseTheme", "accentColor", "statusColors", "seeThrough", "seeThroughLight", "seeThroughHicon", "lookStyle", "charAccent", "worldAccent" }) do
         if S.opt0[id] == nil then Q.check(false, "ZeD's option " .. id .. " is there"); S.dead = true end
     end
     S.ini0 = H.readIni()
@@ -709,12 +708,13 @@ end
 for _, i in ipairs({ 2, 1 }) do
     H.cycle("Status colors " .. tostring(ZeD.Settings.statusKeys[i]), function() H.set("statusColors", i) end)
 end
--- ===================================================================== 6. see-through, every step (Dark), then in Light
+-- ===================================================================== 6. see-through, every step (Dark), then Light's own
 for _, i in ipairs({ 5, 1, 3, 4, 2 }) do
     H.cycle("See-through " .. tostring(ZeD.Settings.seeThroughKeys[i]), function() H.set("seeThrough", i) end)
 end
-H.cycle("See-through 60 in Light", function() H.set("baseTheme", 2); H.set("seeThrough", 5) end)
-H.cycle("Dark again, See-through 60 kept", function() H.set("baseTheme", 1) end)
+H.cycle("See-through 60 for Dark, picked in Light", function() H.set("baseTheme", 2); H.set("seeThrough", 5) end)
+H.cycle("See-through 60 in Light", function() H.set("seeThroughLight", 5) end)
+H.cycle("Dark again, See-through 60 kept", function() H.set("baseTheme", 1); H.set("seeThroughLight", 1) end)
 -- ===================================================================== 7. Style
 H.cycle("Style Lite", function() H.set("lookStyle", 2, true) end)
 H.cycle("Style Full", function() H.set("lookStyle", 1, true) end)

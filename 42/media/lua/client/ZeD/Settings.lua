@@ -514,15 +514,32 @@ local function liveIdx(opt)
 end
 -- See-through: one alpha for every window surface, 100 to 60 in steps of 10 (the items are
 -- numbers: ModOptions runs every label through getText, which chokes on a percent sign).
--- Applied with the theme (applyFromOptions, below). Dark only: Light and High Contrast draw
--- solid whatever it says (ZeD.seeThroughWorks), and its help line says so.
+-- Applied with the theme (applyFromOptions, below).
+-- One option per base theme (the director, Dec 22 2026: "Add the ability to change the opacity on light and high
+-- contrast"): each theme keeps its own pick. Dark's is the option as it always was, 90 to start; Light's and High
+-- Contrast's start at 100, solid, so nobody's windows change until they pick. Every See-through row (ZeD setup, a
+-- window's menu, the Select wheel) works the one of the theme in use, so on ZeD setup the three are one row
+-- (ZeD_MainMenuOptionGroups' G.MERGED.seeThrough). Each option's name says its theme, for the game's own Mods page,
+-- which lists every option.
 local seeKeys = { 100, 90, 80, 70, 60 }
-local seeThrough = opts:addComboBox("seeThrough", ZeD.tr("UI_ZeD_Settings_SeeThrough"), ZeD.tr("UI_ZeD_Settings_SeeThroughTip"))
-for _, v in ipairs(seeKeys) do seeThrough:addItem(tostring(v), v == 90) end   -- default: 90
-ZeD.Settings.seeThroughOption = seeThrough
+local seeOpts = {}   -- base theme key -> its option
+for i, id in ipairs({ "seeThrough", "seeThroughLight", "seeThroughHicon" }) do   -- (in baseKeys' order)
+    local o = opts:addComboBox(id, ZeD.tr("UI_ZeD_Settings_SeeThrough") .. " (" .. ZeD.tr(baseLabels[i]) .. ")",
+        ZeD.tr("UI_ZeD_Settings_SeeThroughTip"))
+    for _, v in ipairs(seeKeys) do o:addItem(tostring(v), v == ((i == 1) and 90 or 100)) end   -- default: 90, 100, 100
+    o.zedPlainLabel = true   -- (on the Mods page the row keeps this name, theme and all)
+    seeOpts[baseKeys[i]] = o
+end
+ZeD.Settings.seeThroughOptions = seeOpts
+ZeD.Settings.seeThroughOption = seeOpts.dark
 ZeD.Settings.seeThroughKeys = seeKeys
-ZeD.Settings.seeThroughIndex = function() return liveIdx(seeThrough) or 2 end
-ZeD.Settings.seeThrough = function() return seeKeys[liveIdx(seeThrough) or 2] or 90 end
+-- base: a base theme's key, that theme's pick (default: the theme in use, the first player's)
+ZeD.Settings.seeThroughIndex = function(base)
+    local o = seeOpts[base or ZeD.currentBase] or seeOpts.dark
+    local i = liveIdx(o)
+    return (seeKeys[i or 0] and i) or ((o == seeOpts.dark) and 2 or 1)
+end
+ZeD.Settings.seeThrough = function(base) return seeKeys[ZeD.Settings.seeThroughIndex(base)] end
 -- Solid while in use: a window goes solid while the pointer is over it or the controller is in
 -- it (ZeD_Window reads this every frame). Off for a new player.
 local solidInUse = opts:addComboBox("solidInUse", ZeD.tr("UI_ZeD_Settings_SolidInUse"), ZeD.tr("UI_ZeD_Settings_SolidInUseTip"))
@@ -996,6 +1013,7 @@ do
         glyphDisplay = "UI_ZeD_Settings_Glyphs", inputModeLock = "UI_ZeD_Settings_InputLock",
         safeMode = "UI_ZeD_Settings_SafeMode", testLanguage = "UI_ZeD_Settings_TestLanguage",
         putBack = "UI_ZeD_Settings_PutBack", seeThrough = "UI_ZeD_Settings_SeeThrough",
+        seeThroughLight = "UI_ZeD_Settings_SeeThrough", seeThroughHicon = "UI_ZeD_Settings_SeeThrough",   -- (Dec 22 2026)
         solidInUse = "UI_ZeD_Settings_SolidInUse", healthBlink = "UI_ZeD_Settings_HealthBlink", gridTint = "UI_ZeD_Settings_GridTint", focusStyle = "UI_ZeD_Settings_FocusStyle",
         hiddenActions = "UI_ZeD_Settings_HiddenActions",
         messagesCatch = "UI_ZeD_Settings_MsgCatch", messagesToast = "UI_ZeD_Settings_MsgToast", haloBubble = "UI_ZeD_Settings_HaloBubble", hintStrip = "UI_ZeD_Settings_HintStrip",
@@ -1412,14 +1430,15 @@ local function applyFromOptions(changed, sel)
     local accent = (accentIdx and accentKeys[accentIdx]) or ZeD.DEFAULT_ACCENT
     local size   = sizeKeys[sizeIdx or 1]     or "small"
 
-    -- the see-through value goes in with the theme: applyTheme sets the surfaces' alpha from it,
+    -- the see-through values go in with the theme: applyTheme sets the surfaces' alpha from its theme's pick,
     -- before the text colours are solved against them (the windows' own palettes follow)
-    local seeIdx = (changed == seeThrough and tonumber(sel)) or (changed and pickedIdx(seeThrough)) or seeThrough:getValue()
-    local see = (seeKeys[seeIdx or 2] or 90) / 100
-    if see ~= ZeD.surfaceAlpha and ZeD_Window and ZeD_Window.clearPaletteCache then ZeD_Window.clearPaletteCache() end
-    -- (the player's own pick: applyTheme keeps it aside and draws solid outside Dark, ZeD.seeThroughWorks)
-    ZeD._seeForced = nil
-    ZeD.surfaceAlpha = see
+    for i, k in ipairs(baseKeys) do
+        local o = seeOpts[k]
+        local si = (changed == o and tonumber(sel)) or (changed and pickedIdx(o)) or o:getValue()
+        local see = (seeKeys[si or 0] or ((i == 1) and 90 or 100)) / 100   -- (a value that names no step: the default)
+        if see ~= ZeD.surfacePicks[k] and ZeD_Window and ZeD_Window.clearPaletteCache then ZeD_Window.clearPaletteCache() end
+        ZeD.surfacePicks[k] = see
+    end
     -- the status colors too: the windows' own palettes solve their status text shades from them
     local stIdx = (changed == statusColors and tonumber(sel)) or (changed and pickedIdx(statusColors)) or statusColors:getValue()
     local status = statusKeys[stIdx or 1] or "standard"
@@ -1443,17 +1462,18 @@ textSize.onChange    = onThemeChange
 baseTheme.onChangeApply   = onThemeApply
 accentColor.onChangeApply = onThemeApply
 textSize.onChangeApply    = onThemeApply
-seeThrough.onChange       = onThemeChange
-seeThrough.onChangeApply  = onThemeApply
+for _, k in ipairs(baseKeys) do seeOpts[k].onChange, seeOpts[k].onChangeApply = onThemeChange, onThemeApply end
 statusColors.onChange      = onThemeChange
 statusColors.onChangeApply = onThemeApply
 
 --- The window box's menu and the Select wheel set these as ZeD setup does, and save at once
---- (no Apply there): see-through re-applies the theme with the new alpha
-function ZeD.Settings.setSeeThrough(i)
+--- (no Apply there): see-through re-applies the theme with the new alpha. base: the base theme whose pick it is
+--- (default: the one in use; the menu and the wheel pass their player's own)
+function ZeD.Settings.setSeeThrough(i, base)
     i = tonumber(i)
     if not (i and seeKeys[i]) then return end
-    seeThrough:setValue(i)
+    local o = seeOpts[base or ZeD.currentBase] or seeOpts.dark
+    o:setValue(i)
     applyFromOptions()
     saveModOptions()
 end

@@ -59,15 +59,16 @@ local _outer = nil   -- the table in use before the swap, while a page draws in 
 local _light = nil   -- { S = the shared table it was built from, L = the Light table }
 
 --- ZeD's Light colors on the shared table's sizes: built once per shared table (a new theme or text size makes a new
---- shared table, and so a new Light one). The shared table itself when the player is on Light.
+--- shared table, and so a new Light one). The shared table itself when the player is on Light with solid windows. Always
+--- solid: See-through is for the game behind a window, and here the mod's art is behind (Dec 22 2026).
 function Z.lightT()
     local S = ZeD._sharedT or ZeD.T
     if not S or not ZeD.buildColors then return nil end
-    if S.baseKey == "light" then return S end
+    if S.baseKey == "light" and (S.surfaceAlpha or 1) >= 1 then return S end
     if _light and _light.S == S then return _light.L end
     local L = {}
     for k, v in pairs(S) do L[k] = v end
-    ZeD.buildColors(L, "light", S.accentKey, S.statusKey, nil)
+    ZeD.buildColors(L, "light", S.accentKey, S.statusKey, 1)
     _light = { S = S, L = L }
     return L
 end

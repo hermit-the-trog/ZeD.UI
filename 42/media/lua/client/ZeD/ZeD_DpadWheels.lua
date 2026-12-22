@@ -681,22 +681,17 @@ function Z.actionBarWheel()
         function(i) if i == 2 and ZeD.Settings.liteAdditions then ZeD.Settings.liteAdditions() end end)
 end
 
--- see-through: 100% to 60%, then solid while in use (ZeD.Settings saves the pick and re-applies
--- the theme, as the window box's menu does). Dark only: in Light and High Contrast the windows are
--- solid whatever it says, so its choices are off there and say why (ZeD.seeThroughWorks).
+-- see-through: 100% to 60% (ZeD.Settings saves the pick and re-applies the theme, as the window box's menu
+-- does). Each base theme keeps its own pick: the wheel reads and sets the one of the theme its player
+-- draws in (pn: the pad's player, PlayerTheme.lua) (Dec 22 2026).
 local SEE_ICON, FOCUS_ICON = "seethrough", "focus"
--- (pn: the pad's player; their own base theme decides, PlayerTheme.lua)
-function Z.seeThroughOff(pn)
-    if ZeD.seeThroughWorks and not ZeD.seeThroughWorks((keysOf(pn))) then return tr("UI_ZeD_Settings_SeeThroughDarkOnly") end
-    return nil
-end
 function Z.seeThroughWheel(p, pn)
     local S, out = ZeD.Settings, {}
-    local cur = S.seeThroughIndex and S.seeThroughIndex()
-    local off = Z.seeThroughOff(pn)
+    local base = keysOf(pn)
+    local cur = S.seeThroughIndex and S.seeThroughIndex(base)
     for i, v in ipairs(S.seeThroughKeys or {}) do
         out[#out + 1] = { name = tr("UI_ZeD_Settings_SeeThroughPct", v), icon = SEE_ICON, detail = inUse(cur == i),
-            run = function() S.setSeeThrough(i) end, off = off }
+            run = function() S.setSeeThrough(i, base) end }
     end
     -- (a window in use is always solid now: no "Solid while in use" choice; visual noise audit, ZeD setup)
     return out
@@ -771,8 +766,7 @@ D.B.zed = function(p, pn)
           detail = at(S.accentKeys, S.accentLabels, curAccent), sub = Z.accentWheel },
         { name = tr("UI_ZeD_Settings_TextSize"), icon = "textsize", detail = at(S.sizeKeys, S.sizeLabels, ZeD.currentSize), sub = Z.sizeWheel },
         { name = tr("UI_ZeD_Settings_SeeThrough"), icon = SEE_ICON,
-          detail = tr("UI_ZeD_Settings_SeeThroughPct", S.seeThrough and S.seeThrough() or 90), sub = Z.seeThroughWheel,
-          off = Z.seeThroughOff(pn) },
+          detail = tr("UI_ZeD_Settings_SeeThroughPct", S.seeThrough and S.seeThrough(curBase) or 90), sub = Z.seeThroughWheel },
         { name = tr("UI_ZeD_Settings_FocusStyle"), icon = FOCUS_ICON,
           detail = current(S.focusStyleOption, S.focusStyleLabels or {}), sub = Z.focusWheel },
         { name = tr("UI_ZeD_Settings_UiScale"), icon = "scale", sub = Z.scaleWheel },

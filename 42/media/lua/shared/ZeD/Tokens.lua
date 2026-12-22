@@ -960,11 +960,10 @@ ZeD.currentBase   = "dark"
 ZeD.currentAccent = ZeD.DEFAULT_ACCENT
 ZeD.currentSize   = "small"
 
--- See-through (ZeD setup) works in the Dark theme only: Light and High Contrast always draw the window bodies
--- solid (the director, Nov 12 2026). baseKey: a base theme's key (default: the one in use).
-function ZeD.seeThroughWorks(baseKey)
-    return (baseKey or ZeD.currentBase) == "dark"
-end
+-- See-through (ZeD setup): each base theme's own pick, 0.6 to 1 (the director, Dec 22 2026: "Add the ability to change
+-- the opacity on light and high contrast"; it lifts his Nov 12 2026 ruling, Dark only). Light and High Contrast start
+-- solid; Dark with no pick yet draws at the theme's own alpha. Settings.lua fills it from the saved options.
+ZeD.surfacePicks = ZeD.surfacePicks or { light = 1, hicon = 1 }
 
 -- ---------------------------------------------------------------------------
 -- BUILD COLORS
@@ -972,8 +971,8 @@ end
 -- applyTheme runs it for the shared table (the first player's, and everyone's outside split view); ZeD.Tfor runs it
 -- over a copy of that table for a split view player with a theme of their own, so the sizes and the px closure stay
 -- the shared ones and only the colors differ (the director, Nov 13 2026: one text size for the whole screen).
--- seePick: the See-through pick (0.6 to 1, or nil for the theme's own alpha); it takes in Dark only, Light and High
--- Contrast draw solid (ZeD.seeThroughWorks), so one player's Light never turns another player's Dark solid.
+-- seePick: this base theme's See-through pick (ZeD.surfacePicks: 0.6 to 1, or nil for the theme's own alpha), so one
+-- player's Light never changes another player's Dark.
 -- ---------------------------------------------------------------------------
 function ZeD.buildColors(P, baseKey, accentKey, statusKey, seePick)
     local T = P
@@ -1008,10 +1007,7 @@ function ZeD.buildColors(P, baseKey, accentKey, statusKey, seePick)
     -- dark, 0.97 light, 0.95 high contrast) here, before the accent tint (which keeps alpha)
     -- and before deriveReadable, which solves the text colours against these surfaces as
     -- translucent over the world. New tables: BaseThemes stays as written.
-    -- Light and High Contrast always draw the bodies solid (the director, punch list 175f(5)): See-through works in
-    -- Dark only (applyTheme keeps the pick aside for the shared table, ZeD._seePick).
     local sa = seePick
-    if not ZeD.seeThroughWorks(baseKey) then sa = 1 end
     if type(sa) == "number" then
         if sa < 0.6 then sa = 0.6 elseif sa > 1 then sa = 1 end
         T.base  = ZeD.colorAlpha(T.base, sa)
@@ -1168,25 +1164,13 @@ function ZeD.applyTheme(baseKey, accentKey, sizeKey)
     if ZeD.currentSize == "medium" or not ZeD.TextSizes[ZeD.currentSize] then ZeD.currentSize = "small" end
     local size   = ZeD.TextSizes[ZeD.currentSize]
 
-    -- See-through (ZeD setup, a window's window box): the player's pick is ZeD.surfaceAlpha, set by Settings.lua.
-    -- Light and High Contrast draw solid (the director, punch list 175f(5)); while forced the pick is kept aside
-    -- (ZeD._seePick) and comes back with Dark, so the readers of ZeD.surfaceAlpha see the solid value too.
-    -- ZeD.surfacePick keeps the pick itself for the split view players' own tables (ZeD.Tfor): a player on Dark keeps
-    -- See-through while the first player is on Light.
-    local sa = ZeD.surfaceAlpha
-    if ZeD._seeForced and sa == 1 then sa = ZeD._seePick end
-    ZeD.surfacePick = sa
-    if ZeD.seeThroughWorks(ZeD.currentBase) then
-        ZeD._seeForced = nil
-        ZeD.surfaceAlpha = sa
-    else
-        ZeD._seePick, ZeD._seeForced = sa, true
-        ZeD.surfaceAlpha = 1
-    end
+    -- See-through: ZeD.surfaceAlpha is the pick of the theme in use, the first player's (read it; to change it, write
+    -- ZeD.surfacePicks). A split view player on another base theme takes that theme's own pick (ZeD.Tfor).
+    ZeD.surfaceAlpha = ZeD.surfacePicks[ZeD.currentBase]
 
     -- Build the active palette: the colors first, then the sizes
     local T = {}
-    ZeD.buildColors(T, ZeD.currentBase, ZeD.currentAccent, ZeD.currentStatus, sa)
+    ZeD.buildColors(T, ZeD.currentBase, ZeD.currentAccent, ZeD.currentStatus, ZeD.surfaceAlpha)
 
     -- The five role fonts live on the distance-field slots (ZeD.Font.sdf). The preset
     -- keeps its px per role; the root scale multiplies at draw time (Overrides/TextScale.lua routes
@@ -1397,7 +1381,7 @@ function ZeD.Tfor(pn)
         -- ones; buildColors writes new color tables over the copy and never touches the shared ones)
         P = {}
         for k, v in pairs(S) do P[k] = v end
-        ZeD.buildColors(P, b, a, st, ZeD.surfacePick)
+        ZeD.buildColors(P, b, a, st, ZeD.surfacePicks[b])
     end
     ZeD._playerT[pn] = { gen = gen, c = c, T = P }
     return P
