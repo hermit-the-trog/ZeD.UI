@@ -393,6 +393,19 @@ function L.fitNote(o, x, y, w, h, args)
     local T = ZeD.T
     local font = T and T.fontF5
     if not (o and font and type(args) == "table") then return end
+    -- With a large font the mod sizes its own note (LSUIScale): it zooms the letters and grows the note around them, and
+    -- ZeD's type, zoomed a second time, could not be read. The note is left to it then, only started under the watch once
+    -- it has its size (QA's hunt c46-B2, Dec 22 2026).
+    local U = LSUIScale
+    if U and U.active and U.active() then
+        local init = o.initialise
+        o.initialise = function(s, ...)
+            init(s, ...)
+            local under = watchBottomOver(s:getX(), s:getWidth())
+            if under and s:getY() < under then s:setY(under) end
+        end
+        return
+    end
     local tm = getTextManager()
     local nw, nh, addW, textH = L.noteSize(font, args[2], w, h, o.tileTex,
         function(f, s) return tm:MeasureStringX(f, s) end, function(f, s) return tm:MeasureStringY(f, s) end)
