@@ -9,8 +9,7 @@
 --             here."); the headings, the columns and the help line all read the list's own count (shownCount)
 --   CATEGORY  a row's category words run on into an empty Cond cell (no bar, no read mark): rowCondition says when
 --             it drew; a row with a bar keeps the cell; the card's Kind word is run in card_model_sim
---   GAP       the Character and World windows side by side: the crack between them is drawn in the frame's color,
---             by the left one, where they overlap; apart, not overlapping, or one hidden, nothing is drawn
+--   GAP       the Character and World windows side by side: nothing is drawn between them (punch 324)
 --   VERSION   the version line at the lower right ("42.22.2 ... pzBullet") is the game's own watermark
 --             (ISVersionWaterMark): no ZeD file draws, moves or hides it, so it is left as the game has it
 -- Run from the repo root:  lua51 ZeDUI/tools/qa/fix_windows_inventory_sim.lua
@@ -207,54 +206,12 @@ do
 end
 
 -- ---------------------------------------------------------------------------
-section("GAP (the crack between the two windows side by side)")
+section("GAP (nothing is drawn between the two windows side by side)")
 do
+    -- (Hermit, Dec 22 2026, punch 324: the gray strip that joined them is gone; the game shows between them)
     local OR = readFile(CL .. "Organisms.lua")
-    local a = OR:find("local PAIR_GAP = ", 1, true)
-    local piece = a and cutFn(OR:sub(a), "local PAIR_GAP = ")
-    check("GAP: drawPairGap cut out of Organisms.lua", piece ~= nil)
-    local drawPairGap = assert(loadstring((piece or "") .. "\nreturn drawPairGap", "=drawPairGap"))()
-    local function win(key, x, y, w, h)
-        local o = { key = key, x = x, y = y, w = w, h = h, vis = true }
-        function o:pairKey() return self.key end
-        function o:getX() return self.x end
-        function o:getY() return self.y end
-        function o:getWidth() return self.w end
-        function o:shownHeight() return self.h end
-        function o:isVisible() return self.vis end
-        return o
-    end
-    local CWw, WWw = win("char", 331, 0, 304, 420), win("world", 645, 0, 304, 420)
-    ZeD_CharacterWindow = { getWindow = function() return CWw end }
-    ZeD_WorldWindow = { getWindow = function() return WWw end }
-    local RECTS = {}
-    local P = { drawRect = function(_, x, y, w, h, a2, r) RECTS[#RECTS + 1] = { x = x, y = y, w = w, h = h, r = r } end }
-    local function run(w)
-        RECTS = {}
-        if drawPairGap then drawPairGap(w, P, w:getWidth(), w:shownHeight()) end
-        return RECTS
-    end
-    local r = run(CWw)
-    check("GAP: the spread's 10 px crack is drawn by the left window, its full height",
-        #r == 1 and r[1].x == 304 and r[1].w == 10 and r[1].y == 0 and r[1].h == 420 and r[1].r == ZeD.T.borderS.r, #r)
-    check("GAP: the right window draws nothing there", #run(WWw) == 0)
-    WWw.y, WWw.h = 100, 500
-    r = run(CWw)
-    check("GAP: only where the two overlap top to bottom", #r == 1 and r[1].y == 100 and r[1].h == 320, r[1] and (r[1].y .. "+" .. r[1].h))
-    WWw.y, WWw.h = 0, 420
-    WWw.x = 700
-    check("GAP: two windows apart (45 px) are not a spread: nothing drawn", #run(CWw) == 0)
-    WWw.x, WWw.y = 645, 430
-    check("GAP: one under the other: nothing drawn", #run(CWw) == 0)
-    WWw.y, WWw.vis = 0, false
-    check("GAP: the other window shut: nothing drawn", #run(CWw) == 0)
-    WWw.vis = true
-    -- the World window on the left: it draws the crack
-    WWw.x, CWw.x = 20, 334
-    r = run(WWw)
-    check("GAP: the windows swapped: the World window, on the left, draws it", #r == 1 and r[1].x == 304 and r[1].w == 10, #r)
-    WWw.x, CWw.x = 645, 331
-    check("GAP: the frame draw calls it", OR:find("    drawFrameRect(p, w, h, lit)\n    drawPairGap(win, p, w, h)", 1, true) ~= nil)
+    check("GAP: no strip between the windows", not OR:find("PairGap", 1, true) and not OR:find("PAIR_GAP", 1, true))
+    check("GAP: the window's own frame is still drawn", OR:find("    drawFrameRect(p, w, h, lit)\n    local F = ZeD.Focus", 1, true) ~= nil)
 end
 
 -- ---------------------------------------------------------------------------

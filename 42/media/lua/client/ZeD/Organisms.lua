@@ -1338,30 +1338,6 @@ local function drawFrameRect(p, w, h, lit)
     p:drawRect(w - t, t, t, h - 2 * t, c.a or 1, c.r, c.g, c.b)
 end
 
--- The Character and World windows side by side (the reset's page spread leaves a few px between them): the strip
--- between them is drawn as one piece of their frames, so what the game draws behind the windows (a trunk's prompt
--- at the middle of the screen) does not show through a crack between two pages. The left window draws it, from its
--- right edge to the other's left, where the two overlap top to bottom; anywhere else the game's drawing stays seen.
--- PAIR_GAP: the widest strip that is a spread's crack, not two windows apart (design units).
-local PAIR_GAP = 16
-local function drawPairGap(win, p, w, h)
-    local k = win:pairKey()
-    if not k then return end
-    local CWm, WWm = ZeD_CharacterWindow, ZeD_WorldWindow
-    local other
-    -- (the other half of this window's own player's pair)
-    if k == "char" then other = WWm and WWm.getWindow and WWm.getWindow(win.playerNum) else other = CWm and CWm.getWindow and CWm.getWindow(win.playerNum) end
-    if not (other and other:isVisible()) then return end
-    local gap = other:getX() - (win:getX() + w)
-    if gap <= 0 or gap > ZeD.T.px(PAIR_GAP) then return end
-    local y0 = win:getY()
-    local top = math.max(y0, other:getY())
-    local bot = math.min(y0 + h, other:getY() + other:shownHeight())
-    if bot <= top then return end
-    local bs = ZeD.T.borderS
-    p:drawRect(w, top - y0, gap, bot - top, bs.a or 1, bs.r, bs.g, bs.b)
-end
-
 -- The overlay's draw (ZeD_WindowOverlay:render), after every other child of the window: the
 -- help line, a resize handle, the frame, then the controller's focus mark from ZeD.Focus
 -- (which may reach past the window's edge: nothing here clips it)
@@ -1412,7 +1388,6 @@ function ZeD_Window._drawTop(win)
         if lit then drawHandle(win, p, w, h, lit) end
     end
     drawFrameRect(p, w, h, lit)
-    drawPairGap(win, p, w, h)
     local F = ZeD.Focus
     if F and F.drawOverlay then
         local ok, err = pcall(F.drawOverlay, p, win)
