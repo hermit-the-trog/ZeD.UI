@@ -405,7 +405,14 @@ function ZeD_ContextMenu:prerender()
     local M = ZeD.Molecules
 
     -- Refresh visible items in case child lists changed (unusual but possible)
-    self._ctx.items = self:_currentItems()
+    -- (inside a submenu that is a new list of every cell; while the same rows are open and their count is the same the
+    -- list on hand is kept. Dec 22 2026: a recipe submenu holds 1,000)
+    local node = self._ctx.actions
+    for _, p in ipairs(self._ctx.path) do node = node[p].children end
+    if #self._ctx.path == 0 or self._itemsOf ~= node or self._itemsN ~= #node or self._itemsCur ~= self._ctx.items then
+        self._ctx.items = self:_currentItems()
+        self._itemsOf, self._itemsN, self._itemsCur = node, #node, self._ctx.items
+    end
 
     -- Clear + rebuild hit zones from scratch this frame (ZeD convention)
     self:clearHitZones()
