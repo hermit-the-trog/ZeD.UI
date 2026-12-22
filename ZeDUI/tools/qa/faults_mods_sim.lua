@@ -421,7 +421,7 @@ do
     local WHITE = { r = 1, g = 1, b = 1 }   -- (555: the first swatch)
     local function pick(how) return function(W)
         W.open()
-        W.pad = how == "pad"
+        W.pad = how ~= "mouse" and how ~= "out"
         local r = { kind = "color", control = { backgroundColor = WHITE } }
         local spec = { id = "mopt:1", x = 100, y = 100, w = 40, h = 20, optEntry = { r = r }, fn = function() W.s:openPalette(r, { x = 100, y = 100, w = 40, h = 20 }) end }
         W.s.drawDetail = function(self) self._specs[#self._specs + 1] = spec end
@@ -434,6 +434,23 @@ do
             W.s:joyDir("down"); W.frame()
             W.s:joyX()
             W.s:joyA(); W.frame()
+        elseif how == "every" then
+            -- (every swatch: the color under the cursor is the one A takes)
+            local off = {}
+            for i = 1, 84 do
+                W.s:openPalette(r, { x = 100, y = 100, w = 40, h = 20 })
+                W.s._palette.at = i
+                local under = {}
+                local rect = W.s.drawRect
+                W.s.drawRect = function(self, x, y, w, h, a, cr, cg, cb) under[#under + 1] = { cr, cg, cb } end
+                W.s:drawPalette()
+                W.s.drawRect = rect
+                local u = under[#under - 84 + i]
+                W.s:joyA()
+                local c = r.control.backgroundColor
+                if not (u[1] == c.r and u[2] == c.g and u[3] == c.b) then off[#off + 1] = i end
+            end
+            return #off .. " differ, the first at " .. tostring(off[1])
         elseif how == "out" then
             W.mx, W.my, W.down[0] = 900, 600, true; W.frame()
             W.down[0] = nil; W.frame()
@@ -444,6 +461,8 @@ do
     -- (right and down of the first swatch: the 16th, 300)
     both("right, down, A", ABX, {}, pick("pad"), is("1.0 1.0 1.0 true 1"), is("0.6 0.0 0.0 false 0"))
     same("the mouse on the same swatch", ABX, {}, pick("mouse"), "0.6 0.0 0.0 false 0")
+    local got = pick("every")(world("new", ABX, {}))
+    check("A takes the color under the cursor, on all 84", got == "0 differ, the first at nil", got)
     same("a press outside shuts it", ABX, {}, pick("out"), "1.0 1.0 1.0 false 0")
     both("the cursor is drawn", ABX, {}, function(W)
         W.open()

@@ -155,13 +155,15 @@ end
 ZeD_MMMods.openCombo = ZeD_MMOptions.openCombo
 ZeD_MMMods.openPalette = ZeD_MMOptions.openPalette
 
--- vanilla's 84-colour palette (ISColorPicker: three base-6 digits per colour), as the Options window's
+-- vanilla's 84-colour palette (ISColorPicker: three base-6 digits per colour), as the Options window's: the same
+-- codes in the same order, for that window's code picks by its own list (Dec 22 2026: the last two lines were
+-- others, and A took a color that was not the one under the cursor)
 local PALETTE = { 555, 303, 304, 403, 503, 314, 315, 505, 414, 523, 524, 525, 535, 545,
                   444, 300, 400, 310, 500, 311, 501, 510, 422, 521, 433, 532, 533, 544,
                   333, 420, 330, 430, 431, 530, 341, 442, 443, 543, 451, 550, 553, 554,
                   222, 20, 121, 30, 132, 230, 141, 142, 50, 52, 243, 250, 343, 353,
-                  111, 21, 22, 32, 33, 34, 43, 44, 143, 144, 154, 155, 254, 255,
-                  0, 12, 13, 112, 23, 24, 102, 123, 124, 125, 134, 135, 234, 245 }
+                  111, 33, 35, 134, 43, 233, 44, 144, 145, 53, 55, 154, 254, 455,
+                  0, 2, 3, 4, 5, 103, 113, 125, 224, 225, 325, 235, 345, 445 }
 local function paletteColor(code)
     local r, g, b = math.floor(code / 100), math.floor(code / 10) % 10, code % 10
     return { r = r / 5, g = g / 5, b = b / 5 }
