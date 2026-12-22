@@ -439,6 +439,18 @@ function Focus.isRegistered(w)
     return w ~= nil and _indexOf(w) ~= nil
 end
 
+--- The A, X and bumper presses under way go without firing: their window let go of the pad, or something else holds it.
+--- One still down fired later, on a window that no longer had the pad (a row's card opened on a window the right
+--- stick's aim had rolled up) or on whatever was focused once a menu closed. (Dec 22 2026; on Focus, not a file local:
+--- this file is large)
+function Focus._dropPress(s)
+    if s.aWin then s.aWin._gpPaint = nil end
+    s.aHeld, s.aUsed, s.aWin = false, false, nil
+    s.xHeld, s.xUsed, s.xWin, s.xEl = false, false, nil, nil
+    if s.xDrag then s.xDrag = nil; if ZeD.GridLayout then ZeD.GridLayout.padCancel(s.pn) end end
+    s.bHeld, s.bLast, s.bCancel = nil, 0, false
+end
+
 --- Add w to the windows the pad can reach (once; a second call does nothing).
 function Focus.registerWindow(w)
     if not w then return end
@@ -477,6 +489,7 @@ function Focus.unregisterWindow(w)
         if (pn ~= 0 and p == nil) or (p ~= nil and p:isDead()) then
             s.win = nil
             s.dDir = nil
+            Focus._dropPress(s)
             _setBumperChordEnabled(true, pn)
             print("[ZeD.Input] Focus: release: " .. _label(old) .. " -> nil" .. _who(pn))
             triggerEvent("ZeD_FocusChanged", nil, old, pn)
@@ -495,6 +508,7 @@ function Focus.unregisterWindow(w)
         _maybeIgnoreAim(pn)
         -- BumperChord stays disabled — a ZeD window is still focused.
     else
+        Focus._dropPress(s)
         print("[ZeD.Input] Focus: release: " .. _label(old) .. " -> nil" .. _who(pn))
         _pushEngineFocus(nil, pn)
         -- No more focused windows: hand bumpers back to the zoom chord.
@@ -630,6 +644,7 @@ function Focus.releaseFocus(pn)
     local old = s.win
     s.win  = nil
     s.dDir = nil
+    Focus._dropPress(s)
 
     -- (Nov 14 2026, punch list 228b: the engine's focus clears only when it is not on something else that holds the
     -- pad, a prompt, the keyboard, the oven's pop-out: clearing it left them up with no pad)
@@ -3025,6 +3040,7 @@ local function _holdTicks(s, jid, pn)
     if Focus.held(pn) or (not s.win and Focus.gameCursor(pn)) then
         s.yHeld, s.yUsed = false, false
         s.prevY = _btnDown("Y", jid, s)
+        Focus._dropPress(s)
         return
     end
     if not s.win then
