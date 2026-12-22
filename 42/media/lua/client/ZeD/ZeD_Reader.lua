@@ -39,6 +39,7 @@ ZeD.Reader = ZeD.Reader or {}
 local R = ZeD.Reader
 local P = ZeD.Print
 R.windows = R.windows or {}
+R.beside = R.beside or {}   -- (each player's second window: a paper opened over a notebook being written in)
 
 -- design units (1 px at 1080p; T.px scales them)
 local U = { W = 1180, H = 980, PAD = 10, SIDE = 270, GAP = 8, EDGE = 8, HEAD_H = 20,
@@ -692,13 +693,16 @@ local function keepAbove(self)
     local uis = UIManager.getUI()
     local n = uis:size()
     local mine, low = nil, nil
+    local over = {}
+    local bw = R.beside[self.playerNum]
+    local bj = bw and bw:getIsVisible() and bw.javaObject or nil   -- (a paper over the notebook stays over it)
     for i = 0, n - 1 do
         local ui = uis:get(i)
         if ui == me then mine = i
-        elseif mine and (ui == cj or ui == wj) then low = i; break end
+        elseif mine and (ui == cj or ui == wj) then low = i; break
+        elseif mine and bj and ui == bj then over[#over + 1] = ui end
     end
     if not (mine and low) then return end
-    local over = {}
     for i = low + 1, n - 1 do
         local ui = uis:get(i)
         if ui ~= cj and ui ~= wj and ui ~= me then over[#over + 1] = ui end
@@ -722,8 +726,11 @@ function ZeD_Reader:update()
         self.wscroll = math.max(0, (self._storyY[self._jump] or 0) - ZeD.T.px(10))
         self._jump = nil
     end
-    -- the character gone (dead, another player taking over): the reader closes
-    if self.character:isDead() then self:close() end
+    -- the character gone (dead, another player taking over): the reader closes (a notebook keeps its last words)
+    if self.character:isDead() then
+        if self.mode == "notebook" then self:savePages() end
+        self:close()
+    end
     -- (the write action gone some other way: the page closes with it)
     if self.mode == "notebook" and self.action and not ISTimedActionQueue.hasAction(self.action) then self:destroy() end
 end
@@ -803,7 +810,10 @@ function ZeD_Reader:onJoypadDirRight() if self.mode == "notebook" then return se
 -- vanilla's ISUIWriteJournal: Erase clears the page (asked in the strip), the
 -- padlock locks the notebook to you at once, Done saves every page and the
 -- name, Back leaves it as it was; someone else's locked notebook, or a Read
--- note without a pencil, opens to read only.
+-- note without a pencil, opens to read only. (Dec 22 2026: two things keep what
+-- was typed where vanilla's window drops it. Lock saves the pages it locks, and
+-- writing cut short, by a step, the dark or a death, saves them too. Only Back,
+-- Escape and the close box, vanilla's Cancel, leave them out.)
 -- (MARGIN: the red line about a seventh of the page in, as on the real sheet)
 local NB = { LINES = 15, LETTERS = 80, RAIL = 230, PAGE_W = 760, HOLE = 14, MARGIN = 104 }
 -- (the rules and the margin are printed on the paper: they dim with it, so they stay a step off it)
@@ -822,7 +832,8 @@ function ZeD_Reader:setNotebook(item, action, editable)
     self.nPages = item:getPageToWrite()
     self.pages = {}
     local cp = item:getCustomPages()
-    for i = 0, cp:size() - 1 do self.pages[i + 1] = item:seePage(i + 1) or "" end
+    -- (by the page's number, not the count of them: a page written past a skipped one was not read back)
+    for i = 1, math.max(self.nPages, cp:size()) do self.pages[i] = item:seePage(i) end
     if self.otherLock then self.nPages = cp:size() end
     self.nPages = math.max(1, self.nPages)
     self.pageIx = 1
@@ -836,14 +847,20 @@ function ZeD_Reader:isLockedByMe()
     return self.item and self.item:getLockedBy() ~= nil and not self.otherLock
 end
 
--- the page in the box into the notebook's pages (kept until Done)
+-- the page in the box into the notebook's pages (kept until Done). Only a page the player changed: the box cuts a
+-- text longer than its limit (a mod's own journal), and a look at that page must not write the cut one back.
 function ZeD_Reader:keepPage()
     if self.mode ~= "notebook" or not self._loaded then return end
-    self.pages[self.pageIx] = self.nbEntry:getText()
+    local text = self.nbEntry:getText()
+    if text == self._boxText then return end
+    self._boxText = text
+    self.pages[self.pageIx] = text
 end
 
 function ZeD_Reader:loadPage()
+    pcall(function() self.nbEntry.javaObject:setMaxTextLength(NB.LINES * NB.LETTERS) end)   -- (before the text: cut now, not later)
     self.nbEntry:setText(self.pages[self.pageIx] or "")
+    self._boxText = self.nbEntry:getText()
     pcall(function() self.nbEntry.javaObject:setCursorLine(0) end)
     self._loaded = true
 end
@@ -865,12 +882,35 @@ function ZeD_Reader:goPage(j)
     sound("UISelectListItem")
 end
 
--- vanilla's LOCKBOOK / UNLOCKBOOK: applied to the notebook at once
+-- what was typed, onto the notebook: every page and the name (vanilla's OK, ISInventoryPaneContextMenu.
+-- onWriteSomethingClick). A page skipped on the rail is written blank: the item is saved as its pages in a row,
+-- with no numbers. True when anything was new.
+function ZeD_Reader:savePages()
+    if self.readOnly then return false end
+    self:keepPage()
+    local item, new, last = self.item, false, 0
+    for i = 1, self.nPages do if self.pages[i] ~= nil then last = i end end
+    for i = 1, last do
+        local text = self.pages[i] or ""
+        if item:seePage(i) ~= text then item:addPage(i, text); new = true end
+    end
+    local name = self.nbTitle:getText()
+    if name and name ~= "" and name ~= item:getName() then
+        item:setName(name)
+        item:setCustomName(true)
+        new = true
+    end
+    return new
+end
+
+-- vanilla's LOCKBOOK / UNLOCKBOOK: applied to the notebook at once, and the pages with the lock (Dec 22 2026: the
+-- text was in the box only, so Lock and then Back left a locked, empty notebook)
 function ZeD_Reader:toggleLock()
     if self.readOnly then return end
     if self:isLockedByMe() then
         self.item:setLockedBy(nil)
     else
+        self:savePages()
         self.item:setLockedBy(self.character:getUsername())
         if self.item:hasTag(ItemTag.LOCK_ON_WRITE) then self.item:setLockedBy(tostring(ZombRand(1000000))) end
     end
@@ -880,23 +920,16 @@ end
 function ZeD_Reader:erasePage()
     self.pages[self.pageIx] = ""
     self.nbEntry:setText("")
+    self._boxText = ""
     self.confirm = nil
     sound("UIActivateButton")
 end
 
--- vanilla's OK (ISInventoryPaneContextMenu.onWriteSomethingClick): every page and the name
+-- vanilla's OK: saved, locked by you or not
 function ZeD_Reader:done()
-    if not self.readOnly and not self:isLockedByMe() then
-        self:keepPage()
+    if not self.readOnly then
+        self:savePages()
         if self.item:hasTag(ItemTag.LOCK_ON_WRITE) then self.item:setLockedBy(tostring(ZombRand(1000000))) end
-        for i = 1, self.nPages do
-            if self.pages[i] ~= nil then self.item:addPage(i, self.pages[i]) end
-        end
-        local name = self.nbTitle:getText()
-        if name and name ~= "" and name ~= self.item:getName() then
-            self.item:setName(name)
-            self.item:setCustomName(true)
-        end
     end
     sound("UIActivateButton")
     self:endWriting()
@@ -914,7 +947,12 @@ end
 -- the action's own end (stop / perform) closes its window: vanilla's modal:destroy()
 function ZeD_Reader:destroy()
     self.nbEntry:setVisible(false); self.nbTitle:setVisible(false)
-    if self.mode == "notebook" then self.mode = "print" end
+    if self.mode == "notebook" then
+        -- (still writing, so nobody chose Done or Back: a step, the dark or a hit ended it. What was typed stays; the
+        -- action's stop sent the item to the server before this, so it is sent again)
+        if self:savePages() then pcall(syncItemFields, self.character, self.item) end
+        self.mode = "print"
+    end
     if self:getIsVisible() then self:close() end
 end
 
@@ -1090,7 +1128,7 @@ function ZeD_Reader:drawNoteStrip(st)
         hit(self, "confirm:yes", vr.x, vr.y, vr.w, vr.h, function() self:erasePage() end)
         return
     end
-    local canDone = not self.readOnly and not self:isLockedByMe()
+    local canDone = not self.readOnly   -- (locked by you too, as vanilla's OK)
     local spec = _noButtons
     if canDone then
         _doneBtn.label, _doneBtn.help = getText("UI_mods_Done"), ZeD.tr("UI_ZeD_Reader_HelpDone")
@@ -1126,14 +1164,27 @@ end
 -- ---------------------------------------------------------------------------
 -- ENTRY
 -- ---------------------------------------------------------------------------
-local function window(playerObj)
+local function window(playerObj, set)
     local pn = playerObj:getPlayerNum()
-    local win = R.windows[pn]
+    set = set or R.windows
+    local win = set[pn]
     if not win or win.character ~= playerObj then
         win = ZeD_Reader:new(playerObj)
         win:initialise()
         win:instantiate()
-        R.windows[pn] = win
+        set[pn] = win
+    end
+    return win
+end
+
+-- the window for a paper or a label: the reader itself, or a second one over it while a notebook is being written in
+-- (Dec 22 2026: the paper took the notebook's window, and what was typed went with it). Closing the paper, Escape
+-- first of all, comes back to the notebook. A second one still open takes the next paper.
+local function paperWindow(playerObj)
+    local win = window(playerObj)
+    local two = R.beside[win.playerNum]
+    if win.mode == "notebook" or (two and two.character == playerObj and two:getIsVisible()) then
+        return window(playerObj, R.beside)
     end
     return win
 end
@@ -1155,7 +1206,7 @@ end
 --- item carries no print media
 function R.openPrint(playerObj, item)
     if not (playerObj and P.media(item)) then return false end
-    local win = window(playerObj)
+    local win = paperWindow(playerObj)
     win:setPrint(item)
     show(win)
     return true
@@ -1218,12 +1269,11 @@ function R.labelWords(text, item)
     return blocks
 end
 
---- the label in the reader (the game's Read label). False when there is nothing to show, or while a notebook is
---- open for writing: the caller then opens the game's own window.
+--- the label in the reader (the game's Read label). False when there is nothing to show: the caller then opens
+--- the game's own window.
 function R.openLabel(playerObj, text)
     if not playerObj or text == nil or text == "" then return false end
-    local win = window(playerObj)
-    if win.mode == "notebook" and win:getIsVisible() then return false end   -- (writing in a notebook: the game's)
+    local win = paperWindow(playerObj)
     win:setLabel(text, R.labelItem(playerObj, text))
     show(win)
     return true
@@ -1232,7 +1282,7 @@ end
 --- open a piece by its id (the flyer map's pins)
 function R.openPrintId(playerObj, id)
     if not (playerObj and id) then return false end
-    local win = window(playerObj)
+    local win = paperWindow(playerObj)
     win:setPrintMedia(P.ofId(id))
     show(win)
     return true
@@ -1245,6 +1295,8 @@ end
 function R.openNotebook(playerObj, item, action, editable)
     if not (playerObj and item and item.getPageToWrite) then return nil end
     local win = window(playerObj)
+    -- (one still open: its action dropped out of the queue and this one began before update saw it. It keeps its text)
+    if win.mode == "notebook" and win:getIsVisible() then win:destroy() end
     if win:getIsVisible() then win:removeFromUIManager() end
     win:setNotebook(item, action, editable)
     win:setVisible(true)
