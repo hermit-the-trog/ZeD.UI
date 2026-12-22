@@ -338,6 +338,7 @@ ZeD.Text = {
     width = function(face, s, z) return #tostring(s) * 32 * z end,
     height = function(face, z) return 64 * z end,
     fitEntry = function() end, entryFont = function() return "Small" end,
+    measureEpoch = function() return 1 end, wordsEpoch = function() return 1 end,   -- (as shared/ZeD/Scale.lua)
 }
 ZeD.btnCase = function(s) return s end
 

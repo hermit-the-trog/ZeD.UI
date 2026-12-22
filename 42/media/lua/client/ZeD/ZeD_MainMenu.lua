@@ -928,6 +928,18 @@ function MM.pauseMods()
     return t
 end
 
+-- (QA's hunt c30-S1, Dec 22 2026: the page draws every frame, and each asked the game four things about every mod.
+-- The list is kept on the window while the page shows, and read again when the number of mods or of mods with errors
+-- changes; build drops it on any other page, so each opening reads it afresh.)
+function MM.pauseModsKept(win)
+    local n, bad = MM.modCount(), 0
+    if PauseBuggedModList then for _ in pairs(PauseBuggedModList) do bad = bad + 1 end end
+    if not win._modItems or win._modItemsN ~= n or win._modItemsBad ~= bad then
+        win._modItems, win._modItemsN, win._modItemsBad = MM.pauseMods(), n, bad
+    end
+    return win._modItems
+end
+
 function MM.version()
     if not MM._version then
         local ok, v = pcall(function() return getCore():getVersion() end)
@@ -1193,11 +1205,31 @@ local function hitAt(panels, mx, my)
     return nil
 end
 
+-- True while a window menu (the window box's list, ZeD_WindowMenu.lua) is the mouse's. It covers the screen and
+-- answers its own clicks, and MM.pointer, which looks only at places, pressed the button under the row too, Save and
+-- quit among them (QA's hunt N2, Dec 22 2026). A click closes the menu before the next update sees it, so the pointer
+-- also waits, after a menu was seen open, for one update with the button up.
+local function underMenu(ctx, down)
+    local wm = ZeD.WindowMenu and ZeD.WindowMenu.current
+    local open = (wm and wm._ctx and wm._ctx.open) and true or false
+    if not open and not ctx.underMenu then return false end
+    ctx.underMenu = (open or down) and true or nil
+    ctx.hot, ctx.press, ctx.pressMenu, ctx.dragHit, ctx.wasDown = nil, nil, nil, nil, down
+    return true
+end
+
 --- Run the pointer for one update: hover, press and release over the hit boxes of panels (top first), kept
 --- in ctx (MM.ctx on the desk; the pause window and ZeD_LeftScreen.lua's window keep their own).
 function MM.pointer(ctx, panels)
     -- (called from update(), which runs every 100 ms: a click between two updates still counts)
     local down = ZeD.MouseTick.down()
+    -- (Dec 22 2026: nobody asks for the button in play, so the last click there still counted as down on this pointer's
+    -- first update, and the pause page pressed whatever lay under the mouse as it opened; Options likewise, from the
+    -- window menu's "ZeD setup...". A pointer that has not run for a second takes no press on its first update.)
+    local t = now()
+    if t - (ctx.ranAt or 0) > 1000 then ctx.press, ctx.pressMenu, ctx.dragHit, ctx.wasDown = nil, nil, nil, true end
+    ctx.ranAt = t
+    if underMenu(ctx, down) then return end
     if blocked() then ctx.hot = nil; ctx.press = nil; ctx.dragHit = nil; ctx.wasDown = down; return end
     local h = hitAt(panels, getMouseX(), getMouseY())
     if h and h.disabled then h = nil end
@@ -2373,6 +2405,7 @@ function ZeD_MMWindow:build()
         y = y + T.px(HEAD_H) + pad
         self._mods = nil
         local pg = MM.pageOf(self)
+        if self.page ~= "mods" then self._modItems = nil end
         if pg then
             -- a page of its own (ZeD_MainMenuPlayers.lua: Players, Invite): its rows are specs like the buttons
             self._head.label = pg.label(self)
@@ -2381,7 +2414,7 @@ function ZeD_MMWindow:build()
             -- the game's mods, each with vanilla's word on it (ISPauseModListUI's checks)
             self._head.label = getText("UI_NewGame_Mods")
             local rh = T.px(MOD_ROW_H)
-            local items = MM.pauseMods()
+            local items = MM.pauseModsKept(self)
             local room = math.floor((getCore():getScreenHeight() * 0.8 - y - T.px(120)) / rh)
             local shown = math.max(1, math.min(#items, room))
             self._mods = { y = y, rh = rh, items = items, shown = shown }
@@ -2831,12 +2864,14 @@ function ZeD_MMWindow:close()
 end
 
 function ZeD_MMWindow:update()
+    -- (QA's hunt c30-S3, Dec 22 2026: until the first pause the game keeps this window's hidden screen in its list and
+    -- updates it all through play. Its own isVisible is still true then, so the screen is asked too.)
+    if self.kind == "pause" and self.isReallyVisible and not self:isReallyVisible() then return end
     -- the frame's own boxes (the close box, the window box) wait while a menu is open over them; a theme,
     -- accent or text size that changes during the frame's update is saved with the mod's options
-    local before = tostring(ZeD.currentBase) .. tostring(ZeD.currentAccent) .. tostring(ZeD.currentSize)
+    local base, accent, size = ZeD.currentBase, ZeD.currentAccent, ZeD.currentSize
     if not (self.kind ~= "pause" and MM.ctx.open) and not blocked() then ZeD_Window.update(self) end
-    local after = tostring(ZeD.currentBase) .. tostring(ZeD.currentAccent) .. tostring(ZeD.currentSize)
-    if before ~= after and PZAPI and PZAPI.ModOptions then pcall(PZAPI.ModOptions.save, PZAPI.ModOptions) end
+    if (base ~= ZeD.currentBase or accent ~= ZeD.currentAccent or size ~= ZeD.currentSize) and PZAPI and PZAPI.ModOptions then pcall(PZAPI.ModOptions.save, PZAPI.ModOptions) end
     if self.kind == "pause" then MM.pointer(self.ctx, { self }) end
 end
 

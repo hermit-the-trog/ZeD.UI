@@ -191,8 +191,12 @@ function ZeD_MMWorkshop:item() return self.items[self.sel] end
 -- (SteamWorkshopItem.getSubmitDescription: a blank line, "Workshop ID: <id>", a "Mod ID:"
 -- line per mod, a "Map Folder:" line per map), and Steam refuses the whole update past 8,000
 -- (7,976 of ours + 58 of its went over, and Steam answered 8, an invalid field).
+-- Kept from one look at the folder to the next (Dec 22 2026: the game wrote the whole description again on every
+-- frame to have its length counted); dropped by whatever changes the item: a pick, an edit, Save, its new id.
 function ZeD_MMWorkshop:descRoom()
     local it = self:item()
+    local kept = self._roomKept
+    if kept and it and kept.it == it then return kept.room end
     local extra = 0
     if it then
         local okS, sub = pcall(function() return it:getSubmitDescription() end)
@@ -203,6 +207,7 @@ function ZeD_MMWorkshop:descRoom()
             local okI, id = pcall(function() return it:getID() end)
             if not (okI and id) then extra = extra + 6 end         -- (a new item: "null" now, ten digits once Steam gives it an id)
         end
+        self._roomKept = { it = it, room = BB.LIMIT - extra }
     end
     return BB.LIMIT - extra
 end
@@ -233,13 +238,18 @@ function ZeD_MMWorkshop:checkPreview(it)
     self._pvTex = nil
     local path = it and tostring(it:getPreviewImage() or "") or ""
     if path == "" then return end
+    -- (each folder has its own tries: the count was the window's, and a folder looked at for four minutes with no
+    -- picture used them up for every other one. A folder come back to goes on from its own count, never from 0: the
+    -- game remembers the spellings below it as not there. Dec 22 2026)
+    local tries = self._pvTries
+    if not tries then tries = {}; self._pvTries = tries end
     local tex = getTexture(path)
     if not tex and self._pvAlias and self._pvFor == path then tex = getTexture(self._pvAlias) end   -- (the spelling that found it)
-    if not tex and (self._pvN or 0) < PV_TRIES then
-        self._pvN = (self._pvN or 0) + 1
+    if not tex and (tries[path] or 0) < PV_TRIES then
+        tries[path] = (tries[path] or 0) + 1
         local dir, file = path:match("^(.*[/\\])([^/\\]*)$")
         if dir then
-            local alias = dir .. string.rep(".\\", self._pvN) .. file
+            local alias = dir .. string.rep(".\\", tries[path]) .. file
             tex = getTexture(alias)
             if tex then self._pvAlias, self._pvFor = alias, path end
         end
@@ -255,6 +265,7 @@ function ZeD_MMWorkshop:checkContents()
     local it = self:item()
     self:checkPreview(it)
     self.contents = nil
+    self._roomKept = nil
     local t0 = MM.now()
     self._checkAt = t0
     if not it then return end
@@ -284,6 +295,7 @@ end
 function ZeD_MMWorkshop:apply()
     local it = self:item()
     if not it then return end
+    self._roomKept = nil
     it:setTitle(self.titleE:getText())
     it:setChangeNote(self.noteE:getText())
     it:setVisibilityInteger(self.vis)
@@ -353,7 +365,7 @@ function ZeD_MMWorkshop:blocker()
     if BB.trim(self.titleE:getText()) == "" then return ZeD.tr("UI_ZeD_Workshop_NeedTitle") end
     if BB.trim(self.desc) == "" then return ZeD.tr("UI_ZeD_Workshop_NeedDescription") end
     local room = self:descRoom()
-    if #self.desc > room then return ZeD.tr("UI_ZeD_Workshop_DescriptionTooLong", room) end
+    if BB.bytes(self.desc) > room then return ZeD.tr("UI_ZeD_Workshop_DescriptionTooLong", room) end
     if self.contents then return tostring(self.contents) end
     return nil
 end
@@ -437,6 +449,7 @@ function ZeD_MMWorkshop:onCreated(itemID, legal)
     local it = self:item()
     if not (self.busy and it) then return end
     it:setID(tostring(itemID))
+    self._roomKept = nil
     pcall(function() it:writeWorkshopTxt() end)
     self.legal = legal
     self:send()
@@ -478,6 +491,7 @@ end
 -- the description editor hands its text back here
 function ZeD_MMWorkshop:setDescription(text)
     self.desc = text
+    self._roomKept = nil
     local it = self:item()
     if it then it:setDescription(text); self.unsaved[it:getFolderName()] = true end
 end
@@ -715,8 +729,13 @@ function ZeD_MMWorkshop:formTop(it, ix, iw, cy)
     -- the tags: each on or off, checkboxes
     label(self, ZeD.textCase(ZeD.trBare("UI_WorkshopSubmit_ItemTags")), ix, cy, bh)
     bx = vx
-    local tags = {}
-    pcall(function() tags = jlist(SteamWorkshopItem.getAllowedTags()) end)
+    -- (the game's own list, the same all session: read once, Dec 22 2026)
+    local tags = self._allTags
+    if not tags then
+        tags = {}
+        pcall(function() tags = jlist(SteamWorkshopItem.getAllowedTags()) end)
+        if #tags > 0 then self._allTags = tags end
+    end
     local row = 310
     for i, t in ipairs(tags) do
         local name = tostring(t)
@@ -773,7 +792,7 @@ function ZeD_MMWorkshop:formBottom(it, ix, iw, cy)
             cy = cy + MM.fontH(f2) + T.px(2)
         end
     end
-    local n, room = #self.desc, self:descRoom()
+    local n, room = BB.bytes(self.desc), self:descRoom()
     -- the count: the words in the default dim, a square mark that is red when it is over
     local cdsz = T.px(6)
     ZeD.Atoms.drawStatusDot(self, vx, cy + T.px(2) + math.floor((MM.fontH(f3) - cdsz) / 2), (n > room) and T.danger or T.positive, cdsz)

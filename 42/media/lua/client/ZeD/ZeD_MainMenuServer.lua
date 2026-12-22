@@ -221,13 +221,19 @@ local function openPoints(panel)
     pg.settings = panel.settings
     pg.region = it.item
     pg.profListBox:clear()
-    local okL, r = false, "loadSpawnPointsFile is not available to mods"   -- (known refused on 42.23: not tried)
-    if not ZeD.Compat.refuses("loadSpawnPointsFile") then okL, r = pcall(function() return pg.settings:loadSpawnPointsFile(pg.region.file) end) end
+    -- (Dec 22 2026: 42.23 lets a mod read this file, so it is always tried; the page opened empty for a region that
+    -- had points, and a file that cannot be read either way is never opened as an empty one, to be saved over)
+    local okL, r = pcall(function() return pg.settings:loadSpawnPointsFile(pg.region.file) end)
+    if not okL then ZeD.Compat.noteRefused("loadSpawnPointsFile", r) end
+    local okF = false
     local t = okL and r or nil
     if not okL and ZeD.Compat and ZeD.Compat.isRefused(tostring(r)) then
         -- (42.23 refuses this read to mods: the game's own page fills its list from the file, as it does when
         -- it shows; the table is read back off its rows, then the rows go for ZeD's own, in label order)
-        pcall(function() pg:fillProfessionList() end)
+        -- (the game's page adds each with a lookup by name, which throws: ZeD's own add stands in for this call)
+        pg.addProfessionToList = function(self2, id, pts) addProf(self2, id, pts, false) end
+        okF = pcall(function() pg:fillProfessionList() end)
+        pg.addProfessionToList = nil
         t = {}
         for _, row in ipairs(pg.profListBox.items or {}) do
             local d = row.item
@@ -235,6 +241,7 @@ local function openPoints(panel)
         end
         pg.profListBox:clear()
     end
+    if not okL and not okF then return end
     local ids = {}
     for id, _ in pairs(t or {}) do ids[#ids + 1] = id end
     table.sort(ids, function(a, b) return profLabel(a) < profLabel(b) end)
@@ -665,6 +672,12 @@ function ZeD_MMServer:prerender()
     end
 end
 
+-- what Find searches here (ZeD_MMSandbox:findHits): every setting's name as shown, its name in the file and its tooltip
+local function findPage(p) return not p.head end
+local function findRow(r) return r.kind ~= "header" and r.kind ~= "custom" end
+local function findTip(r) return ZeD_MMSandbox.rawTip(r.control) end
+local function findWords(r) return s(r.label) .. " " .. s(r.name) .. " " .. plainTip(r.control and r.control.tooltip) end
+
 -- EDIT: pages, then the page's rows or its special panel
 function ZeD_MMServer:drawEdit(pad, bodyY, w, bodyH)
     local T = ZeD.T
@@ -675,22 +688,7 @@ function ZeD_MMServer:drawEdit(pad, bodyY, w, bodyH)
     local pw = T.px(PAGES_W)
     local rows
     if q ~= "" then
-        rows = {}
-        for _, p in ipairs(pages) do
-            if not p.head then
-                local hits = {}
-                for _, r in ipairs(self:rowsFor(p)) do
-                    if r.kind ~= "header" and r.kind ~= "custom" then
-                        local hay = string.lower(s(r.label) .. " " .. s(r.name) .. " " .. plainTip(r.control and r.control.tooltip))
-                        if hay:find(q, 1, true) then hits[#hits + 1] = r end
-                    end
-                end
-                if #hits > 0 then
-                    rows[#rows + 1] = { kind = "header", text = p.title }
-                    for _, r in ipairs(hits) do rows[#rows + 1] = r end
-                end
-            end
-        end
+        rows = self:findHits(pages, q, findPage, findRow, findTip, findWords)   -- (kept: ZeD_MainMenuSandbox.lua, c35-S4)
     else
         rows = self:rowsFor(page)
     end
@@ -1006,10 +1004,20 @@ function ZeD_MMServer:drawFiles(name, x, y, w, src)
     local prefix = mgr:getNameInSettingsFolder(name)
     local suffixes = mgr:getSuffixes()
     local f2, c = T.fontF2, T.text
+    -- (Dec 22 2026: which of a server's files are there is asked of the disk once a second, not on every frame; a
+    -- press on the page asks again)
+    local kept, now = self._filesKept, MM.now()
+    if src and not (kept and kept.src == src and now >= kept.at and now - kept.at < 1000) then
+        kept = { src = src, at = now, there = {} }
+        self._filesKept = kept
+    end
     for i = 1, suffixes:size() do
         local suf = suffixes:get(i - 1)
         local show
-        if src then show = serverFileExists(src .. suf) else show = (suf ~= "_zombies.ini") end
+        if src then
+            show = kept.there[suf]
+            if show == nil then show = serverFileExists(src .. suf) and true or false; kept.there[suf] = show end
+        else show = (suf ~= "_zombies.ini") end
         if show then
             self:drawText(ZeD.Atoms.truncateText(prefix .. suf, f2, w), x, y, c.r, c.g, c.b, c.a or 1, f2)
             y = y + MM.fontH(f2) + T.px(4)
@@ -1170,6 +1178,7 @@ end
 
 -- THE STRIP + LEAVING ----------------------------------------------------------------------
 function ZeD_MMServer:act(what)
+    self._filesKept = nil
     local S = sss()
     if not S then return end
     local m = self:mode()

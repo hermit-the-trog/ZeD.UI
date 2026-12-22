@@ -136,7 +136,7 @@ local function drawObituary(p, x, y, w, r)
 end
 
 --- The report's height at width w, kept until the width, the scale, the text size, the language or the report
---- changes (laying it out walks every sentence and row: once, not every frame).
+--- changes. Only this height is kept, for the scroll: the draw lays the report out again each frame it shows.
 local _meas = { key = nil, h = 0 }
 function IM.reportHeight(w, r)
     local T = ZeD.T

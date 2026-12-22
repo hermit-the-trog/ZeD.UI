@@ -311,7 +311,9 @@ function ZeD_MMSpawn:back()
     local v = vanilla()
     -- (after a death: the respawn screen's own clickBack, back to the death screen; Overrides/Respawn.lua)
     if v and MM.respawn then v:clickBack(); return end
-    if not v or not v.previousScreen then MM.showView("newgame"); return end
+    -- (on a server the game's own Back leaves it, whatever came before: New Game came up with the player still connected
+    -- when Spawn had been left for New Game earlier. Dec 22 2026, as Traits)
+    if not v or (not v.previousScreen and not isClient()) then MM.showView("newgame"); return end
     self:syncToVanilla()
     MM.toVanilla()
     MapSpawnSelect.clickBack(v)

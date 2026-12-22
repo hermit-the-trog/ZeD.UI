@@ -455,7 +455,7 @@ if G.groupRows then
     check("OPTIONS: an add-on's showIf switch is tracked too", G.stateKey() ~= k1)
 end
 check("OPTIONS: an add-on group's row with showIf is left out while off",
-    has(MG_SRC, "if e.showIf and liveOf(zo, e.showIf) ~= 2 then"))
+    has(MG_SRC, "local shown = not (e.showIf and liveOf(zo, e.showIf) ~= 2)") and has(MG_SRC, "if shown then"))
 check("OPTIONS: Loadouts' rows are no longer ZeD's own", not has(MG_SRC, '{ "loadouts", "onoff" }') and not has(MG_SRC, '"restock", "radio"'))
 
 -- Settings.lua's additions with joins (the hidden_facts_sim harness, small)

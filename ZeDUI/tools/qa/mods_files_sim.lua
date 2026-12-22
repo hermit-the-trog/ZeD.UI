@@ -99,7 +99,7 @@ end
 function getLoadedLuaCount() return #loaded end
 function getLoadedLua(i) return loaded[i + 1] end
 
-GAMEVER = "42.22.2 abcdef"
+GAMEVER = "42.23.0 abcdef"
 function getCore() return { getVersion = function() return GAMEVER end } end
 function getTimestampMs() return 1000 end
 function getMyDocumentFolder() return "C:/Users/Sam/Zomboid" end
@@ -165,10 +165,10 @@ check("a path the game has too is a game file", F.isGameFile("media/lua/client/I
 check("case does not matter", F.isGameFile("MEDIA/LUA/CLIENT/isui/isinventorypane.lua"))
 check("the mod's own path is not", not F.isGameFile("media/lua/client/BWOIntro.lua"))
 check("the shipped list was made from this build", F.sameBuild())
-GAMEVER = "42.23.0 xyz"
+GAMEVER = "42.24.0 xyz"
 check("another build: a new file in a game sub-folder counts as the game's", F.isGameFile("media/lua/client/ISUI/BWOChatWindow.lua"))
 check("another build: a file at a side's top level does not", not F.isGameFile("media/lua/client/BWOIntro.lua"))
-GAMEVER = "42.22.2 abcdef"
+GAMEVER = "42.23.0 abcdef"
 
 -- ---------------------------------------------------------------------------
 -- 3. reading the files: sizes, first lines, used by

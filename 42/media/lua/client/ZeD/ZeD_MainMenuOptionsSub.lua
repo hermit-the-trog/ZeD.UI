@@ -75,14 +75,21 @@ local function findType(el, ty, depth)
 end
 
 -- the bindings editor (its tab holds the test panel and the preset list)
+-- (kept with the game's Options screen it was found on: QA's hunt c34-S5, Dec 22 2026, the button map searched every
+-- tab's controls for it twice a frame; the game makes it once with that screen)
+local padEd = nil
 function MM.padEditor()
     local o = mo()
-    local list = o and o.tabs and o.tabs.viewList or {}
-    for _, v in ipairs(list) do
-        local e = findType(v.view, "ISControllerBindingsEditorPanel", 0)
-        if e then return e, e.gameOptionControllerTab, e.gameOptionControllerTab and e.gameOptionControllerTab.controllerTestPanel end
+    local e = padEd and o and padEd.o == o and padEd.tabs == o.tabs and padEd.e or nil
+    if not e then
+        padEd = nil
+        for _, v in ipairs(o and o.tabs and o.tabs.viewList or {}) do
+            e = findType(v.view, "ISControllerBindingsEditorPanel", 0)
+            if e then padEd = { o = o, tabs = o.tabs, e = e }; break end
+        end
     end
-    return nil
+    if not e then return nil end
+    return e, e.gameOptionControllerTab, e.gameOptionControllerTab and e.gameOptionControllerTab.controllerTestPanel
 end
 
 -- the pad's parts as ZeD's button pictures (ZeD_PadGlyphs roles), by vanilla's element names
@@ -143,7 +150,9 @@ function MM.padBound(el)
 end
 
 -- adds or takes off one action on an element, then vanilla's editor's own hand-off
+-- (MM._padRev: the bindings are not as they were, so the button map measures its labels again)
 function MM.padToggle(el, b, two)
+    MM._padRev = (MM._padRev or 0) + 1
     if two then
         if b:getBinding() == el.key then b:removeBinding(el.key) else b:setBinding(el.key) end
     else
@@ -180,6 +189,7 @@ function O:openSub(name)
     self._palette = nil
     self._mainScroll, self._mainFocus = self.scroll, self.focusId
     self.sub = name
+    self._padKept, self._sndKept = nil, nil   -- (each opening reads the bindings and the sounds afresh)
     self.scroll = 0
     self.focusId = nil
     self.sndCat = self.sndCat or 1
@@ -199,6 +209,7 @@ function O:closeSub()
     end
     MM.ctx.open = nil
     self.sub = nil
+    self._padKept, self._sndKept = nil, nil
     self.scroll = self._mainScroll or 0
     self.focusId = self._mainFocus
     self._subList, self._catsBox = nil, nil
@@ -571,15 +582,24 @@ local function partHelp(part, set, gp)
     return help .. " " .. edit
 end
 
---- The figure in the box (x, y, w, h): the pad at the largest whole multiple that leaves the labels their room
---- (ZeD_PadFigure.layout), the leaders, the labels; a stop for the controller and a click on each label.
---- self._padFig keeps what was drawn (the sims and QA read it).
-function O:drawPadFigure(x, y, w, h)
+-- The pad's elements, their labels measured and the layout they take, kept for this window (c34-S5, Dec 22 2026: three
+-- lists from Java, every binding's name and up to three wraps of every label, on each frame). Made again when a binding
+-- is edited here (MM._padRev), the pictures' set, the box, the arm held on the D-pad or the measures change
+-- (ZeD.Text.wordsEpoch: theme, scale, text size, language), and at least once a second for a binding changed elsewhere.
+local PAD_KEEP_MS = 1000
+local function padLabels(self, w, h, set)
     local T = ZeD.T
-    local set = ZeD.PadGlyphs.set() or "xbox"
-    local els = MM.padElements()
-    local br = byRole(els)
+    local ep = ZeD.Text and ZeD.Text.wordsEpoch and ZeD.Text.wordsEpoch() or nil
+    local rev, now = MM._padRev or 0, MM.now()
+    local k = self._padKept
+    local good = ep ~= nil and k and k.ep == ep and k.T == T and k.set == set and k.w == w and k.h == h and k.rev == rev
+        and now >= k.at and now - k.at < PAD_KEEP_MS
+    local els = good and k.els or MM.padElements()
     local st = MM.padState(els, MM.padLive())
+    local arm = nil
+    for _, a in ipairs(ARMS) do if st.b[a] then arm = a end end
+    if good and k.arm == arm then return els, st, k.labs, k.L end
+    local br = byRole(els)
     local A = PF.anchors(set)
     local labs, L
     -- every action on its label; a side column too tall for the box (Large text on the Deck, a long language)
@@ -590,6 +610,17 @@ function O:drawPadFigure(x, y, w, h)
         L = PF.layout(w, h, labs, set, T.px)
         if not L.over then break end
     end
+    self._padKept = { ep = ep, T = T, set = set, w = w, h = h, rev = rev, at = good and k.at or now, arm = arm, els = els, labs = labs, L = L }
+    return els, st, labs, L
+end
+
+--- The figure in the box (x, y, w, h): the pad at the largest whole multiple that leaves the labels their room
+--- (ZeD_PadFigure.layout), the leaders, the labels; a stop for the controller and a click on each label.
+--- self._padFig keeps what was drawn (the sims and QA read it).
+function O:drawPadFigure(x, y, w, h)
+    local T = ZeD.T
+    local set = ZeD.PadGlyphs.set() or "xbox"
+    local _, st, labs, L = padLabels(self, w, h, set)
     local gp = MM.gamepad()
     local hot = (not gp) and self:pctx().hot or nil
     local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
@@ -779,6 +810,19 @@ function MM.soundsIn(cat)
     return out
 end
 
+-- the categories, and a category's sounds, kept while the page is open (QA's hunt c34-S6, Dec 22 2026: both were read from
+-- the game on every frame; the game reads its sounds once, and only the volumes, asked live below, change)
+local function sndKept(self)
+    if not self._sndKept then self._sndKept = { cats = MM.soundCategories(), sounds = {} } end
+    return self._sndKept
+end
+local function sndRows(self, cat)
+    if not cat then return {} end
+    local k = sndKept(self)
+    if not k.sounds[cat] then k.sounds[cat] = MM.soundsIn(cat) end
+    return k.sounds[cat]
+end
+
 -- a volume as vanilla's control holds it: 0 to 2, steps of 0.05
 local function snap(v) return math.max(0, math.min(2, math.floor(v * 20 + 0.5) / 20)) end
 function O:setSoundVolume(r, v)
@@ -806,7 +850,7 @@ function O:drawSoundsPage(x, y, w, h)
     local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
     local gp = MM.gamepad()
     local f2 = T.fontF2
-    local cats = MM.soundCategories()
+    local cats = sndKept(self).cats
     if self.sndCat > #cats then self.sndCat = 1 end
     -- the volumes are kept as they change (at most once a second): a game left with Escape keeps them too
     if self._sndChanged and MM.now() - (self._sndSavedAt or 0) > 1000 then
@@ -832,7 +876,7 @@ function O:drawSoundsPage(x, y, w, h)
     -- the sounds of the chosen one
     local lx, lw = x + cw + T.px(12), w - cw - T.px(12)
     UI.insetBox(self, lx, y, lw, h)
-    local rows = MM.soundsIn(cats[self.sndCat] and cats[self.sndCat].id)
+    local rows = sndRows(self, cats[self.sndCat] and cats[self.sndCat].id)
     local vy, vh = y + T.px(1), h - T.px(2)
     local rh = T.px(SND_ROW_H)
     local total = #rows * rh
@@ -943,7 +987,7 @@ function O:joyX() if not self.sub then return base.joyX(self) end end
 function O:joyBumper(dir)
     if not self.sub then return base.joyBumper(self, dir) end
     if self.sub == "sounds" then
-        local n = #MM.soundCategories()
+        local n = #sndKept(self).cats
         if n == 0 then return end
         local i = self.sndCat + dir
         if i < 1 then i = n elseif i > n then i = 1 end

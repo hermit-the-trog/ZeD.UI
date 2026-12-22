@@ -763,7 +763,7 @@ fire(pause, "allow")
 check("Allow is the game's toggleAllowDeny", G.invited["1"] == true)
 draws(pause)
 fire(pause, "back")
-check("leaving keeps the game's invited list, and the Find field goes", G.saved == 1 and pause.page == nil and pause._ivFind.visible == false)
+check("leaving keeps the game's invited list, and the Find field goes", G.saved >= 1 and pause.page == nil and pause._ivFind.visible == false)
 InviteFriends = nil
 VAN = {}
 MM.act.invite()

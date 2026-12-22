@@ -114,13 +114,14 @@ function ZeD_MMWsItems:onShow()
 end
 
 --- The mods vanilla's list holds: { key, id, title, size (MB), state; while downloading frac, done, of (MB) }.
-function MM.wsItemRows(scr)
+--- from, to: only those rows ask Steam's details for their title, size and state (the rows in view; the rest hold key and id).
+function MM.wsItemRows(scr, from, to)
     local rows = {}
     local lb = scr and scr.listbox
     for i, it in ipairs(lb and lb.items or {}) do
         local d = it.item or {}
         local r = { key = "ws:" .. s(d.id or i), id = s(d.id or it.text) }
-        if d.details then
+        if d.details and (not from or (i >= from and i <= to)) then
             pcall(function()
                 r.title = d.details:getTitle()
                 r.size = math.floor(d.details:getFileSize() / 1024 / 1024 * 10 + 0.5) / 10
@@ -170,9 +171,12 @@ function ZeD_MMWsItems:prerender()
     self._specs, self._hits = {}, {}
     local scr = wsScreen()
     local w, h = UI.placeOnTube(self)
-    local rows = MM.wsItemRows(scr)
+    -- (QA's hunt c31-S3, Dec 22 2026: a server can ask for some hundreds of items, and every one was read in full twice
+    -- a frame. They are counted here once, and only the rows in view are read, below.)
+    local nRows = #(scr and scr.listbox and scr.listbox.items or {})
+    self._rowCount = nRows
     self.title = ZeD.textCase(getText("UI_ServerWorkshopItemScreen_Title"))
-    self.titleStats = { { text = ZeD.tr(#rows == 1 and "UI_ZeD_WsItems_CountOne" or "UI_ZeD_WsItems_CountMany", #rows), noMark = true } }
+    self.titleStats = { { text = ZeD.tr(nRows == 1 and "UI_ZeD_WsItems_CountOne" or "UI_ZeD_WsItems_CountMany", nRows), noMark = true } }
     ZeD_Window.prerender(self)
     local tb = T.titleBarH
     local pad = T.px(U.STACK_PAD)
@@ -201,11 +205,12 @@ function ZeD_MMWsItems:prerender()
     UI.insetBox(self, lx, ly, lw, lh)
     local vy, vh = ly + T.px(1), lh - T.px(2)
     local rh = T.px(ROW_H)
-    local total = #rows * rh
+    local total = nRows * rh
     local sbW = T.sp.scrollbarW
     local over = total > vh
     local rw = lw - T.px(2) - (over and sbW or 0)
     self.scroll = math.max(0, math.min(self.scroll, math.max(0, total - vh)))
+    local rows = MM.wsItemRows(scr, math.floor(self.scroll / rh) + 1, math.floor((self.scroll + vh) / rh) + 1)
     self._list = { x = lx, y = vy, w = lw, h = vh }
     local gp = MM.gamepad()
     self:setStencilRect(lx + T.px(1), vy, lw - T.px(2), vh)
@@ -274,7 +279,7 @@ function ZeD_MMWsItems:render()
 end
 
 function ZeD_MMWsItems:getStatusLine()
-    local n = #MM.wsItemRows(wsScreen())
+    local n = self._rowCount or 0   -- (counted in prerender: c31-S3)
     return ZeD.tr(n == 1 and "UI_ZeD_WsItems_CountOne" or "UI_ZeD_WsItems_CountMany", n)
 end
 

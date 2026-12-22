@@ -146,7 +146,7 @@ local function addText(blocks, s)
         local p = trim(para)
         if p ~= "" then
             local addr, words = p:match("^%[url=([^%]]+)%](.-)%[/url%]$")
-            if addr and not words:find("[", 1, true) then blocks[#blocks + 1] = { kind = "url", text = addr .. "\n" .. words }
+            if addr and not words:find("[", 1, true) and not words:find("\n", 1, true) then blocks[#blocks + 1] = { kind = "url", text = addr .. "\n" .. words }
             else blocks[#blocks + 1] = { kind = "text", text = p } end
         end
     end
@@ -157,6 +157,7 @@ function BB.parse(s)
     s = tostring(s or ""):gsub("\r\n", "\n")
     local blocks = {}
     local pos = 1
+    local low = string.lower(s)   -- (once, not again for every block: QA's hunt c42-S3, Dec 22 2026)
     while pos <= #s do
         -- the next block-level opening tag
         local a, b, tag = nil, nil, nil
@@ -171,7 +172,7 @@ function BB.parse(s)
         if not a then addText(blocks, s:sub(pos)); break end
         addText(blocks, s:sub(pos, a - 1))
         local close = "[/" .. tag .. "]"
-        local ca, cb = string.find(string.lower(s), close, b + 1, true)
+        local ca, cb = string.find(low, close, b + 1, true)
         if tag == "hr" then
             blocks[#blocks + 1] = { kind = "divider", text = "" }
             pos = (ca and ca == b + 1) and (cb + 1) or (b + 1)
@@ -198,6 +199,12 @@ function BB.parse(s)
                 blocks[#blocks + 1] = { kind = "img", text = trim(inner) }
             else
                 blocks[#blocks + 1] = { kind = tag, text = (tag == "code") and inner or trim(inner) }
+            end
+            -- (Dec 22 2026: a block that would not write back the same, a quote's author, a table in capitals or with
+            -- no header row, stays as it was typed: a trip through the editor dropped parts of a page)
+            local raw = s:sub(a, cb)
+            if (string.lower(writeBlock(blocks[#blocks])):gsub("%s+", "")) ~= (string.lower(raw):gsub("%s+", "")) then
+                blocks[#blocks] = { kind = "text", text = raw }
             end
             pos = cb + 1
         end
@@ -241,6 +248,34 @@ local function runs(text)
     return out
 end
 
+-- a text's runs and its words' widths, kept (QA's hunt c30-S4 and c42-S3, Dec 22 2026: the description editor drew a
+-- page's blocks from scratch several times a frame, a table and a measure for every word). The widths hold for one
+-- font while the measures do (ZeD.Text.measureEpoch: theme, scale, text size, language). Two halves of 4000 words, the
+-- older dropped when the newer is full: a whole description (Steam takes 8000 characters) fits in one. The limit
+-- counts words, not texts: each key typed in a long paragraph is a new text with a table for every word of it, and
+-- 500 of those would hold hundreds of thousands of tables.
+local RUNS_MAX = 4000
+local RK = { cur = {}, old = {}, n = 0, made = 0 }
+BB._runsKept = RK   -- (QA: speed_menu_sim.lua reads the count)
+local function runsOf(text, font)
+    local ep = ZeD.Text and ZeD.Text.measureEpoch and ZeD.Text.measureEpoch() or nil
+    local key = tostring(text or "")
+    local e = RK.cur[key]
+    if not e then
+        e = RK.old[key]
+        if not e then e = { rs = runs(key) }; RK.made = RK.made + 1 end
+        if RK.n >= RUNS_MAX then RK.old, RK.cur, RK.n = RK.cur, {}, 0 end
+        RK.cur[key] = e
+        RK.n = RK.n + #e.rs + 1
+    end
+    if ep == nil or e.ep ~= ep or e.font ~= font then
+        local tm = ZeD.TM
+        for _, r in ipairs(e.rs) do r.ww = tm:MeasureStringX(font, r.w) + (r.b and 1 or 0) end
+        e.ep, e.font = ep, font
+    end
+    return e.rs
+end
+
 -- inline text, wrapped to w; draws when p is given; returns the height
 function BB.rich(p, text, x, y, w, font, color)
     local T = ZeD.T
@@ -248,9 +283,9 @@ function BB.rich(p, text, x, y, w, font, color)
     local lh = tm:getFontHeight(font) + T.px(3)
     local spW = tm:MeasureStringX(font, "a a") - tm:MeasureStringX(font, "aa")   -- (a lone space measures 0)
     local cx, cy = x, y
-    local rs = runs(text)
+    local rs = runsOf(text, font)
     for i, r in ipairs(rs) do
-        local ww = tm:MeasureStringX(font, r.w) + (r.b and 1 or 0)
+        local ww = r.ww
         if cx > x and cx + ww > x + w then cx = x; cy = cy + lh end
         if p then
             local c = color
@@ -268,8 +303,27 @@ function BB.rich(p, text, x, y, w, font, color)
     return (cy - y) + lh
 end
 
+local drawBlockNow
 --- One block as Steam shows it; draws when p is given; returns its height.
+--- (The height alone is kept on the block, for each width asked, until its words, its kind or the measures change:
+--- c30-S4, c42-S3. The canvas and the preview ask at two widths.)
 function BB.drawBlock(p, b, x, y, w)
+    if p then return drawBlockNow(p, b, x, y, w) end
+    local ep = ZeD.Text and ZeD.Text.measureEpoch and ZeD.Text.measureEpoch() or nil
+    if ep == nil then return drawBlockNow(nil, b, x, y, w) end
+    local k = b._hKept
+    if not (k and k.text == b.text and k.kind == b.kind and k.ep == ep and k.n < 8) then
+        k = { text = b.text, kind = b.kind, ep = ep, n = 0, at = {} }
+        b._hKept = k
+    end
+    local h = k.at[w]
+    if h == nil then
+        h = drawBlockNow(nil, b, x, y, w)
+        k.at[w], k.n = h, k.n + 1
+    end
+    return h
+end
+drawBlockNow = function(p, b, x, y, w)
     local T = ZeD.T
     local tm = ZeD.TM
     local f2, f3, f1 = T.fontF2, T.fontF3, T.fontF1
@@ -397,6 +451,24 @@ function BB.gap(b)
     local T = ZeD.T
     if b.kind == "h1" or b.kind == "h2" or b.kind == "h3" then return T.px(4) end
     return T.px(10)
+end
+
+-- a text's size as Steam counts it, in UTF-8 bytes (Dec 22 2026: its 8,000 are bytes, and # in the game counts
+-- characters, so 5,000 Cyrillic letters read as fitting and the whole send was refused). The last text's is kept.
+local sizeText, sizeN = nil, 0
+function BB.bytes(s)
+    s = tostring(s or "")
+    if s == sizeText then return sizeN end
+    local n = #s
+    for run in string.gmatch(s, "[^\1-\127]+") do
+        for i = 1, #run do
+            local c = string.byte(run, i)
+            -- (a character outside the first 65,536 is two halves in the game's strings, two bytes each)
+            n = n + ((c < 2048 or (c >= 55296 and c <= 57343)) and 1 or 2)
+        end
+    end
+    sizeText, sizeN = s, n
+    return n
 end
 
 --- A count with thousands commas: 8000 as "8,000".

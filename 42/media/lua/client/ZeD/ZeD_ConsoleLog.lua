@@ -112,7 +112,9 @@ function L.stamp() return dateText("yyyy-MM-dd_HHmmss") or "export" end
 function L.startsError(s)
     if s:find("^ERROR") or s:find("^SEVERE") or s:find("^%s*STACK TRACE") or s:find("^DEBUG%-MODE STACK TRACE") then return true end
     if s:find("console[\"%]]*:%d+:") then return true end
-    if s:find("Exception") and not s:find("^LOG") then return true end
+    -- (Dec 22 2026: a class name, "java.lang.RuntimeException", or the game's words round one: a mod's print that only
+    -- says the word was an error row beside its print row)
+    if not s:find("^LOG") and (s:find("%.[%w_%$]*Exception") or s:find("Exception thrown") or s:find("Exception:")) then return true end
     if s:find("^%s*Lua%(") or s:find("^%s*se%.krka") or s:find("^%s*java%.") then return true end
     return false
 end
@@ -506,6 +508,8 @@ end
 function L.addError(text, source, t)
     local msg, first = L.messageOf(text)
     local mod, file, line = L.placeOf(text, msg)
+    -- (Dec 22 2026: a scratchpad run that failed names no frame, and read as the game's own error)
+    if source == "run" and file == "" then mod, file = CONSOLE, "console" end
     local place = (file ~= nil and file ~= "" and line ~= nil) and (tostring(file) .. ":" .. tostring(line)) or nil
     local noMsg = msg == "" and place ~= nil
     if msg == "" and not noMsg then msg = first or "" end

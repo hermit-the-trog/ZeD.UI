@@ -77,28 +77,40 @@ end
 
 -- (QA's bug hunt KM-3, Nov 20 2026: a binding saved with Shift, Ctrl or Alt held keeps it, and the map showed only the
 -- key. The file's own line says which; the key box reads "Shift+H" and so on.)
+-- (Dec 22 2026: 42.23 gives a mod its own copy of any file it opens by name, which the game never reads, so a key set
+-- here was gone after a restart. The game's own file is reached through its GameFile; 42.22 has none, and there the
+-- name is enough.)
+local function gameKeys() return (GameFile and GameFile.KEYS_B42) or nil end
+local function readLines()
+    local lines = {}
+    local gf = gameKeys()
+    if gf then
+        pcall(function() local L = gf:lines(); for i = 0, L:size() - 1 do lines[#lines + 1] = L:get(i) end end)
+        return (#lines > 0) and lines or nil
+    end
+    local ok, r = pcall(function() return ZeD.Compat.fileReader(KM.FILE) end)
+    if not (ok and r) then return nil end
+    pcall(function()
+        local l = r:readLine()
+        while l do lines[#lines + 1] = l; l = r:readLine() end
+    end)
+    pcall(function() r:close() end)
+    return (#lines > 0) and lines or nil
+end
 local _modsAt, _mods = -1, {}
 local function modsOf(name)
     local now = getTimestampMs()
     if now - _modsAt > 1000 then
         _modsAt, _mods = now, {}
-        local ok, r = pcall(function() return ZeD.Compat.fileReader(KM.FILE) end)
-        if ok and r then
-            pcall(function()
-                local l = r:readLine()
-                while l do
-                    local n, rest = l:match("^([^=]+)=(.*)$")
-                    if n then
-                        local p = ""
-                        if rest:find("ctrl:true", 1, true) then p = p .. "Ctrl+" end
-                        if rest:find("shift:true", 1, true) then p = p .. "Shift+" end
-                        if rest:find("alt:true", 1, true) then p = p .. "Alt+" end
-                        if p ~= "" then _mods[n] = p end
-                    end
-                    l = r:readLine()
-                end
-            end)
-            pcall(function() r:close() end)
+        for _, l in ipairs(readLines() or {}) do
+            local n, rest = l:match("^([^=]+)=(.*)$")
+            if n then
+                local p = ""
+                if rest:find("ctrl:true", 1, true) then p = p .. "Ctrl+" end
+                if rest:find("shift:true", 1, true) then p = p .. "Shift+" end
+                if rest:find("alt:true", 1, true) then p = p .. "Alt+" end
+                if p ~= "" then _mods[n] = p end
+            end
         end
     end
     return _mods[name] or ""
@@ -174,19 +186,9 @@ end
 -- ---------------------------------------------------------------------------
 -- SAVING: keysB42.ini as the game's Options writes it, and the game told at once
 -- ---------------------------------------------------------------------------
-local function readLines()
-    local ok, r = pcall(function() return ZeD.Compat.fileReader(KM.FILE) end)
-    if not (ok and r) then return nil end
-    local lines = {}
-    pcall(function()
-        local l = r:readLine()
-        while l do lines[#lines + 1] = l; l = r:readLine() end
-    end)
-    pcall(function() r:close() end)
-    return (#lines > 0) and lines or nil
-end
 local function writeLines(lines)
-    local ok, w = pcall(function() return ZeD.Compat.fileWriter(KM.FILE) end)
+    local gf = gameKeys()
+    local ok, w = pcall(function() if gf then return gf:writer() end return ZeD.Compat.fileWriter(KM.FILE) end)
     if not (ok and w) then return false end
     local wrote = pcall(function() for _, l in ipairs(lines) do w:write(l .. "\r\n") end end)
     pcall(function() w:close() end)

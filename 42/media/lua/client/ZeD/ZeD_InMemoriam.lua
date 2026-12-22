@@ -227,7 +227,9 @@ end
 function IM.list()
     if _list then return _list end
     _list = {}
-    local lines = readLines(IM.FILE) or {}
+    local lines = readLines(IM.FILE)
+    IM._blank = lines == nil   -- (nothing read: IM.add looks once more before it writes)
+    lines = lines or {}
     for i, l in ipairs(lines) do
         -- (the header line is skipped; a line that does not read is dropped)
         if not (i == 1 and string.sub(l, 1, 15) == "ZeD In Memoriam") then
@@ -254,7 +256,10 @@ end
 --- Keeps a report: first in the list, the oldest past IM.MAX dropped. True when the file was written.
 function IM.add(r)
     if type(r) ~= "table" or not r.id then return false end
+    -- (Dec 22 2026: a file held by another program for a moment read as none, and the next death wrote over it)
+    if IM._blank then _list = nil end
     local list = IM.list()
+    IM._blank = nil
     for i = #list, 1, -1 do if list[i].id == r.id then table.remove(list, i) end end
     table.insert(list, 1, r)
     while #list > IM.MAX do table.remove(list) end
