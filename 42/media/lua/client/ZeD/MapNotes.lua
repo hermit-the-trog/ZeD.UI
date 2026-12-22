@@ -413,6 +413,14 @@ function M.setText(sym, text, api)
     return true
 end
 
+--- A paper map's marks sent to the server (QA's hunt c11-B2, Dec 22 2026: they stayed in this client's copy of the
+--- item, and the server's next word on it wiped them). The game's own tools do it after each change
+--- (ISWorldMapSymbols: mapUI.mapObj:syncItemFields); alone in the world it does nothing. The world map's marks: nothing.
+function M.sync(mp)
+    local it = mp and mp._paperItem
+    if it then pcall(function() it:syncItemFields() end) end
+end
+
 -- ============================================================================
 -- MIGRATION -- the old modData marks into the store, once per character
 -- ============================================================================

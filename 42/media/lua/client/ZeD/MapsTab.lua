@@ -833,7 +833,10 @@ local function _placeAnnotationAt(mp, uiX, uiY)
         done = sym ~= nil
         if sym and N.placed then N.placed(sym, mp.playerObj, api) end
     end
-    if done then mp.playerObj:playSoundLocal(toolId == "text" and "MapAddNote" or "MapAddSymbol") end
+    if done then
+        N.sync(mp)   -- (a paper map's marks go to the server: c11-B2)
+        mp.playerObj:playSoundLocal(toolId == "text" and "MapAddNote" or "MapAddSymbol")
+    end
     return true
 end
 
@@ -906,6 +909,7 @@ local function _openAnnotContextMenu(mp, absX, absY, sym, api, fromPad)
     local optDel = ctx:addOption(getText("ContextMenu_Delete"), mp, function(self2)
         if not _mapInk(self2.playerObj, true).erase then _inkSay(self2.playerObj, "Tooltip_Map_CantErase"); return end
         if N.contains(api, sym) and N.remove(sym, api) then
+            N.sync(self2)
             self2.playerObj:playSoundLocal("MapRemoveMarking")
         end
     end)
@@ -917,6 +921,7 @@ local function _openAnnotContextMenu(mp, absX, absY, sym, api, fromPad)
         if not ok2 then _inkSay(self2.playerObj, why2); return end
         if N.contains(api, sym) then   -- round to the next colour there is a pen for
             N.setInk(sym, _nextInkColor(N.inkOf(sym) or 1, ink2), api)
+            N.sync(self2)
             self2.playerObj:playSoundLocal("MapAddSymbol")
         end
     end)
