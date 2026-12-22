@@ -96,6 +96,9 @@ end
 
 -- the last line goes last in the file, and an empty one takes the server off the list
 function M.keep(appeal)
+    -- (one line, whatever the server sent: a line break in it wrote lines of its own into the file, under other servers'
+    -- addresses. QA's hunt c25-B6, Dec 22 2026)
+    appeal = Cm.line(appeal, Cm.L.APPEAL_MAX) or ""
     local key = M.serverKey()
     if not key or M.keptNow == (appeal or "") then return end
     M.keptNow = appeal or ""
@@ -214,7 +217,12 @@ local function tick()
     if M.askAt and not M.qaHold and M.joinScreen and getPlayer() then
         M.askAt = nil
         local ok, err = pcall(M.joinScreen)
-        if not ok then ZeD.logOnce("community: the join screen", err) end
+        if not ok then
+            ZeD.logOnce("community: the join screen", err)
+            -- (asked once: without this the player was never asked, and the server went on refusing. Dec 22 2026)
+            local okP, errP = pcall(M.joinPlain)
+            if not okP then ZeD.logOnce("community: the plain question", errP) end
+        end
     end
 end
 

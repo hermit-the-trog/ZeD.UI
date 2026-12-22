@@ -125,6 +125,7 @@ require = function() return nil end
 ISPanelJoypad = { derive = function(_, name) local c = { Type = name }; c.__index = c; return c end }
 isDebugEnabled = function() return false end
 getCore = function() return { getOptionDoVideoEffects = function() return false end } end
+isClient = function() return false end   -- (single player: the book asks before it answers Start)
 getTexture = function() return nil end
 Texture = { getSharedTexture = function(path) return { path = path } end }
 getWorld = function() return { getWorld = function() return "Sim Save" end } end
@@ -132,7 +133,7 @@ getSpecificPlayer = function()
     return { getDescriptor = function() return { getForename = function() return "Kate" end, getSurname = function() return "Bowman" end } end }
 end
 Keyboard = { KEY_ESCAPE = 1, KEY_LEFT = 203, KEY_RIGHT = 205, KEY_PRIOR = 201, KEY_NEXT = 209, KEY_HOME = 199 }
-Joypad = { AButton = 0, BButton = 1, XButton = 2, YButton = 3, LBumper = 4, RBumper = 5 }
+Joypad = { AButton = 0, BButton = 1, XButton = 2, YButton = 3, LBumper = 4, RBumper = 5, Start = 7 }
 
 local function readJson(path, into, order)
     local f = io.open(path, "r")

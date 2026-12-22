@@ -189,10 +189,23 @@ local function dropOldest(md)
     return true
 end
 
--- put a letter in a box, making room first: the box's own oldest past INBOX_MAX, then the oldest anywhere past CHARS_MAX
+-- put a letter in a box, making room first: past INBOX_MAX one of the box's own, then the oldest anywhere past CHARS_MAX
 local function deliver(md, k, m)
     local b = boxOf(md, k, true)
-    while b.n >= ML.INBOX_MAX do dropAt(md, k, b, 1); b = boxOf(md, k, true) end
+    -- (a full box: the oldest letter of whoever has the most waiting goes. The box's oldest went, so one player could push
+    -- every other sender's letters out of a box whose owner was away: QA's hunt c51-B1, Dec 22 2026)
+    while b.n >= ML.INBOX_MAX do
+        local count, most = {}, nil
+        for i = 1, b.n do
+            local f = low(b[i].from)
+            count[f] = (count[f] or 0) + 1
+            if not most or count[f] > count[most] then most = f end
+        end
+        local at = 1
+        for i = 1, b.n do if low(b[i].from) == most then at = i; break end end
+        dropAt(md, k, b, at)
+        b = boxOf(md, k, true)
+    end
     while md.chars + sizeOf(m) > ML.CHARS_MAX do
         if not dropOldest(md) then break end
     end

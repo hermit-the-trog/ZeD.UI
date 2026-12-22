@@ -112,6 +112,7 @@ local function pump()
     if not ok then
         busy = nil
         ZeD.logOnce("tickets: game call", err)
+        return pump()   -- (the calls behind it waited for one that never came: QA's hunt c41-B4, Dec 22 2026)
     end
 end
 

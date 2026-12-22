@@ -3765,7 +3765,7 @@ function C.hbZone(key)
     for _, z in ipairs((st and st.zones) or {}) do if z.item and z.item.kind == "row" and z.item.row and z.item.row.key == key then return z end end
     return nil
 end
-function C.hbRefresh() local st = C.hb(); if st then st.tick = 999 end end
+function C.hbRefresh() local st = C.hb(); if st then st.readAt = nil end end
 function C.i21()
     local T = { L = "I21 Hair and beard" }
     H.step(2, function()

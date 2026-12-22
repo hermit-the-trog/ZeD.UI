@@ -38,9 +38,12 @@ local Adm = ZeD.Adm
 local K = ZeD.Tickets
 local AL = Adm.L
 
-local WATCH_IDLE_MS = 1500            -- read nowhere: with no frame of the tab M.watch is not called, so nothing is asked
+local WATCH_IDLE_MS = 1500            -- no frame of the tab for this long: the next one opens it anew (M.watch)
 local USERS_EVERY_MS = 5000           -- the game's user list and the server's players are asked this often
 local READ_EVERY_MS = 1000            -- getUsers has no event: it is read this often while the tab shows
+-- (every account that ever joined is on it: a longer list than this is read this often, but each second for a while
+-- after the tab opens or something is done to a player from here. Dec 22 2026)
+local MANY, READ_MANY_MS, QUICK_MS = 300, 3000, 5000
 local LISTS_EVERY_MS = 10000          -- bans and repeats
 local ROLE_WAIT_MS = 10000            -- a new role waits this long to appear
 
@@ -64,6 +67,11 @@ local function safe(fn, d) local ok, v = pcall(fn); if ok and v ~= nil then retu
 local function tr(k, ...) return ZeD.tr(k, ...) end
 --- Mark the model changed: M.seq bumps and the cards read it again.
 function M.bump() M.seq = M.seq + 1 end
+-- something was done to a player from here: the list shows it as soon as the game's does
+local function acted()
+    M.quickTill = now() + QUICK_MS
+    M.bump()
+end
 
 --- This client's username ("" before there is a player).
 function M.me()
@@ -211,10 +219,17 @@ local function steamName(r)
     return (name ~= "[unknown]") and name or nil
 end
 
+-- a long list by its lowered name, made once a row (each comparison lowered both), in the merge sort: table.sort goes
+-- quadratic on a list already in order, and the game's come nearly so (Dec 22 2026)
+local function longSort(t, lt)
+    local sort = ZeD.ModOrder and ZeD.ModOrder.sort or table.sort
+    sort(t, lt)
+end
 local function sortRows(out)
-    table.sort(out, function(a, b)
+    for _, r in ipairs(out) do r.low = string.lower(r.user) end
+    longSort(out, function(a, b)
         if a.on ~= b.on then return a.on end
-        return string.lower(a.user) < string.lower(b.user)
+        return a.low < b.low
     end)
 end
 
@@ -299,7 +314,7 @@ function M.findRows(find, onlineOnly)
     for _, r in ipairs(M.rows) do
         local keep = not onlineOnly or r.on
         if keep and q ~= "" then
-            keep = string.find(string.lower(r.user), q, 1, true) ~= nil
+            keep = string.find(r.low or string.lower(r.user), q, 1, true) ~= nil
                 or (r.role ~= nil and string.find(string.lower(r.role), q, 1, true) ~= nil)
                 or (r.steam ~= nil and string.find(string.lower(r.steam), q, 1, true) ~= nil)
         end
@@ -342,10 +357,11 @@ local function askLists()
 end
 
 --- Called each frame the tab or one of its cards shows: the game and the server are asked again when their time is up (users, roles
---- and players every 5 s; bans and repeats every 10 s) and the rows are read again every second.
+--- and players every 5 s; bans and repeats every 10 s) and the rows are read again every second (a long list: MANY).
 function M.watch()
     if M.qaHold then return end
     local t = now()
+    if not M.seenAt or t - M.seenAt > WATCH_IDLE_MS then M.quickTill = t + QUICK_MS end
     M.seenAt = t
     if not M.askAt or t - M.askAt >= USERS_EVERY_MS then
         M.askAt = t
@@ -355,7 +371,8 @@ function M.watch()
         M.listsAt = t
         askLists()
     end
-    if not M.readAt or t - M.readAt >= READ_EVERY_MS then
+    local every = (#M.rows > MANY and t >= (M.quickTill or 0)) and READ_MANY_MS or READ_EVERY_MS
+    if not M.readAt or t - M.readAt >= every then
         M.readAt = t
         M.refreshRows()
     end
@@ -372,7 +389,7 @@ local function act(cmd, args, game, cb)
                 if not ok then ZeD.logOnce("admin: game call " .. cmd, err) end
             end
             if cb then cb(a) end
-            M.bump()
+            acted()
         end)
         return
     end
@@ -381,7 +398,7 @@ local function act(cmd, args, game, cb)
         if not ok then ZeD.logOnce("admin: game call " .. cmd, err) end
     end
     if cb then cb({ ok = true, fallback = true }) end
-    M.bump()
+    acted()
 end
 
 local Q = Adm.quoted
@@ -465,7 +482,7 @@ end
 local function banAsk(args, cb)
     K.requestOn(Adm.MOD, "a_ban", args, function(a)
         if cb then cb(a) end
-        M.bump()
+        acted()
     end)
 end
 
@@ -492,7 +509,7 @@ function M.ban(user, reason, len, banIp, cb)
     if noTimed(len, cb) then return end
     gameBanUser(user, reason, banIp)
     if cb then cb({ ok = true, fallback = true }) end
-    M.bump()
+    acted()
 end
 
 --- Typed on the Bans card: a username, a Steam ID or an IP. A name the game's list holds stays a name.
@@ -507,7 +524,7 @@ function M.banTyped(target, reason, len, cb)
     elseif kind == "sid" then banUnbanUserAction("BanSteamID", target, reason)
     else gameBanUser(target, reason, false) end
     if cb then cb({ ok = true, fallback = true }) end
-    M.bump()
+    acted()
 end
 
 --- row: from M.banRows. Each is lifted as what it is: a row the game holds on an IP by its IP, and never by the look of a name.
@@ -517,7 +534,7 @@ function M.unban(row, cb)
         local args = (row.id and { id = row.id }) or (onIp and { ip = row.ip }) or (row.user and { user = row.user }) or (row.sid and { sid = row.sid }) or { ip = row.ip }
         K.requestOn(Adm.MOD, "a_unban", args, function(a)
             if cb then cb(a) end
-            M.bump()
+            acted()
         end)
         return
     end
@@ -526,7 +543,7 @@ function M.unban(row, cb)
     elseif row.sid then banUnbanUserAction("UnBanSteamID", row.sid, "")
     else banUnbanUserAction("UnBanIPOnly", row.ip, "") end
     if cb then cb({ ok = true, fallback = true }) end
-    M.bump()
+    acted()
 end
 
 --- Add the game's own ban to ZeD's timed ban id, for a client that did not leave; it lifts with the timed ban.
@@ -631,7 +648,8 @@ function M.items()
             end
         end
     end)
-    table.sort(out, function(a, b) return string.lower(a.name) < string.lower(b.name) end)
+    for _, it in ipairs(out) do it.low = string.lower(it.name) end
+    longSort(out, function(a, b) return a.low < b.low end)
     M.itemList = out
     return out
 end
@@ -643,8 +661,9 @@ function M.findItems(find)
     if q == "" then return all end
     local out = {}
     for _, it in ipairs(all) do
-        if string.find(string.lower(it.name), q, 1, true) or string.find(string.lower(it.full), q, 1, true)
-            or (it.cat and string.find(string.lower(it.cat), q, 1, true)) then
+        -- (lowered once an item, not some thousands at every letter)
+        if not it.lowFull then it.low, it.lowFull, it.lowCat = string.lower(it.name), string.lower(it.full), it.cat and string.lower(it.cat) or false end
+        if string.find(it.low, q, 1, true) or string.find(it.lowFull, q, 1, true) or (it.lowCat and string.find(it.lowCat, q, 1, true)) then
             out[#out + 1] = it
         end
     end

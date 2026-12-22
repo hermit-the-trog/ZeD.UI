@@ -81,11 +81,12 @@ TC.items.aslide = {
         it.dn.w, it.dn.h = M2.buttonW("-"), T.buttonH - px(4)
         it.up.w, it.up.h = it.dn.w, it.dn.h
         -- (set here, not in draw: a stop under the fold is never drawn, and the controller can still press it)
-        it.dn.run = function()
+        -- (made once a row: they read it as it is when pressed)
+        it.dn.run = it.dn.run or function()
             it.set(P.snap(it, it.get() - P.stepOf(it)))
             P.bump()
         end
-        it.up.run = function()
+        it.up.run = it.up.run or function()
             it.set(P.snap(it, it.get() + P.stepOf(it)))
             P.bump()
         end

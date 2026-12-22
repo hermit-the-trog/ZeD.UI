@@ -168,6 +168,11 @@ KINDS.plant = {
         if ISFarmingMenu and ISFarmingMenu.cheat then
             own[getText("Farming_Current_growing_phase")] = true
             own[getText("Farming_Next_growing_phase")] = true
+            -- (the rest of the game's cheat lines: they were listed under the mod's name. QA's hunt c23-B3, Dec 22 2026)
+            own[getText("Farming_Fertilized")] = true
+            own[getText("Farming_Health")] = true
+            own["hoursElapsed"] = true
+            own[getText("Farming_Tooltip_PestInfo")] = true
         elseif chr and chr.getPerkLevel and chr:getPerkLevel(Perks.Farming) >= 6 then
             own[getText("Farming_Next_growing_phase")] = true
         end

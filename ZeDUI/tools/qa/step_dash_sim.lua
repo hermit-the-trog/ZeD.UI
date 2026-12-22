@@ -49,7 +49,7 @@ ISVehicleDashboard.__index = ISVehicleDashboard
 function ISVehicleDashboard:createChildren() end
 function ISVehicleDashboard:setVehicle(v) self.vehicle = v end
 function ISVehicleDashboard:prerender() self.drawn = "game" end
-function ISVehicleDashboard:render() end
+function ISVehicleDashboard:render(...) self.given = select("#", ...) end
 ]]
 local WRAPS = [[
 local was, wasSet = ISVehicleDashboard.prerender, ISVehicleDashboard.setVehicle
@@ -148,6 +148,12 @@ local function run(src)
                 and aside() == "dashboard" and #NOTES == 0, first .. ", " .. notes .. " notes, then " .. aside()
         end)
     end
+    try("args", function()   -- (whatever a caller gives goes through the catch around the mod's dash)
+        fresh({ "ZeD_UI", "RealisticDash" }, src)
+        local d = dash()
+        d:render(1, nil, 3)
+        return aside() == "dashboard" and d.given == 3, d.given
+    end)
     try("idle", function()   -- (its file never ran)
         local was = MODS.RealisticDash
         MODS.RealisticDash = ""
@@ -194,7 +200,7 @@ local function run(src)
     return res, why
 end
 
-local ALL = { "none", "RealisticDash", "RetroDashboard", "RetroDashboardDigital", "idle", "takeback", "two", "gone", "fails", "failsSet" }
+local ALL = { "none", "RealisticDash", "RetroDashboard", "RetroDashboardDigital", "args", "idle", "takeback", "two", "gone", "fails", "failsSet" }
 local src = readFile(ROOT .. SAP)
 check("ZeD_StepAside.lua is read", src ~= nil)
 local res, why = run(src or "")

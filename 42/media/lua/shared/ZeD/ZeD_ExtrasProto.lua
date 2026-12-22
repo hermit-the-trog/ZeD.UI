@@ -105,10 +105,12 @@ function Ex.clean(raw)
     return d
 end
 
+local SHAPE = Ex.defaults()   -- (Ex.same's field names: read only, and only there)
+
 --- do two sets of clean settings hold the same values, field by field? Both must have every group (pass them through
 --- clean first)
 function Ex.same(a, b)
-    for group, fields in pairs(Ex.defaults()) do
+    for group, fields in pairs(SHAPE) do
         for k in pairs(fields) do
             if a[group][k] ~= b[group][k] then return false end
         end
