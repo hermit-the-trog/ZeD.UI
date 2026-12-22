@@ -13,6 +13,9 @@ so no save, setting or Workshop download is touched. Takes QA's game lock and gi
       --mods   these mods in place of the collection's (n: 0)
       --arg    a word handed to the look script (ZEDQA_LOOK_ARG)
       --gclog  Java's own record of its memory clearing and every stop it makes (gc.log in the run's folder)
+      --nodebug  the game started without -debug, as players run it (the test bridge's copy in the run's folder told to arm
+               anyway). In debug mode the game's Lua keeps a record of every local variable for its debugger, and all
+               Lua runs slower for it: times taken with -debug are not the player's.
       --jfr    Java's flight recorder on: what each thread ran and waited on (run.jfr; read with the game's own jre64/bin/jfr.exe)
       --perf   Windows' counters once a second beside the run (perf.csv): every program's processor time, the game's disk use
       --look   one check in place of the collection's scripts: <name>.lua beside this file, tag lok, ends "ZEDQA lok DONE"
@@ -77,6 +80,7 @@ PERF = [r"\Process(*)\% Processor Time", r"\Process(ProjectZomboid64)\IO Write B
         r"\Process(ProjectZomboid64)\Page Faults/sec", r"\Processor Information(*)\% DPC Time", r"\Processor Information(*)\% Interrupt Time",
         r"\PhysicalDisk(_Total)\Disk Write Bytes/sec", r"\PhysicalDisk(_Total)\Disk Read Bytes/sec", r"\Memory\Pages/sec"]
 JFR, JFRFILE = False, "zedqa.jfr"
+NODEBUG = False
 
 
 def stage(n, ids, game, prof=False, mem=None):
@@ -168,10 +172,15 @@ def stage(n, ids, game, prof=False, mem=None):
         jvm.append("-Xlog:gc*,safepoint:file=%s:time,uptime,tags" % GCFILE)
     if JFR:                             # Java's flight recorder: what each of the game's threads ran, and what it waited on and how long
         jvm.append("-XX:StartFlightRecording=filename=%s,settings=profile,dumponexit=true" % JFRFILE)
-    if jvm:
+    if jvm or NODEBUG:
         a = '{ "-debug -nosteam" } else'
         assert r.count(a) == 1
-        r = r.replace(a, '{ "%s -- -debug -nosteam" } else' % " ".join(jvm))
+        r = r.replace(a, '{ "%s%s" } else' % (" ".join(jvm) + " -- " if jvm else "", "-nosteam" if NODEBUG else "-debug -nosteam"))
+    if NODEBUG:                          # the bridge arms only with -debug: this run's own copy arms without
+        b = os.path.join(mods, "ZeDQAShim", "42", "media", "lua", "client", "ZeDQAShim", "QABridge.lua") if game else os.path.join(mods, "ZeD-UI", "42", "media", "lua", "client", "ZeD", "QABridge.lua")
+        t = read(b)
+        assert "isDebugEnabled and isDebugEnabled()" in t
+        open(b, "w", encoding="utf-8", newline="").write(t.replace("isDebugEnabled and isDebugEnabled()", "true"))
     open(os.path.join(q, "zedqa_run.ps1"), "w", encoding="utf-8-sig", newline="").write(r)
 
 
@@ -193,8 +202,8 @@ def main():
     a = sys.argv[1:]
     n, game, prof = int(a[0]), "--game" in a, "--prof" in a
     mem = a[a.index("--mem") + 1] if "--mem" in a else None
-    global GCLOG, JFR
-    GCLOG, JFR = "--gclog" in a, "--jfr" in a
+    global GCLOG, JFR, NODEBUG
+    GCLOG, JFR, NODEBUG = "--gclog" in a, "--jfr" in a, "--nodebug" in a
     drop = set(a[a.index("--drop") + 1].split(",")) if "--drop" in a else set()
     d = json.load(open(os.path.join(REPO, "ZeDUI", "qa", "whole", "whole_%02d.json" % n), encoding="utf-8"))
     ids = [i for i in d["on" if "--all" in a else "play"] if i != "ZeD_UI" and i not in drop]
@@ -234,7 +243,7 @@ def main():
             man = [l for l in read(os.path.join(QA, "release_test.txt")).splitlines() if l.strip() and not l.lstrip().startswith("#")]
             put(os.path.join(STAGE, "qa", "whole.txt"), "\n".join(man) + "\n")
         print("folder ready", flush=True)
-        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, ((look + ("_game" if game else "") + ("_" + a[a.index("--arg") + 1] if "--arg" in a else "")) if look else ("rt" if "--rt" in a else "game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "") + ("_" + REF.replace("/", "-") if REF != "HEAD" else "")))
+        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, ((look + ("_game" if game else "") + ("_" + a[a.index("--arg") + 1] if "--arg" in a else "")) if look else ("rt" if "--rt" in a else "game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "") + ("_nodebug" if NODEBUG else "") + ("_" + REF.replace("/", "-") if REF != "HEAD" else "")))
         os.makedirs(out, exist_ok=True)
         env = dict(os.environ, ZEDQA_NOSTEAM="1", ZEDQA_ZDIR=STAGE, ZEDQA_EXTRA_QADIR=os.path.join(STAGE, "qa"))
         perf = None

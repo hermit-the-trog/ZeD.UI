@@ -8,6 +8,8 @@
 --   py -3 whole_run.py 0 --look look_hitch --arg tabs_named    only the tabs, timed from the first open on (names the first open)
 --   py -3 whole_run.py 6 --look look_hitch --arg menus         only right-click menus, twice, and what ZeD's rows cost part by part
 --   py -3 whole_run.py 6 --look look_hitch --arg steady        only standing, windows shut and open: where an ordinary frame goes
+--   py -3 whole_run.py 0 --look look_hitch --arg open60 --jfr  a minute with the windows open under Java's flight recorder
+--                                                              (jfr_ui.py <run folder>: what the interface's draw goes to in Java)
 --                                                              (HIST every frame's ms, PARTS the frame cut at the game's events,
 --                                                              UI the interface's share frame by frame, FN ZeD's functions in NAMED)
 -- Two passes over the same scenes: PLAIN (nothing timed but the frame, the truth about how many) and NAMED (ZeD's
@@ -111,6 +113,7 @@ local PASS = "PLAIN"
 local totals = {}
 local function scene(name)
     S = { name = name, n = 0, sum = 0, worst = 0, h = {}, hits = {}, made = 0, part = {}, ui = {}, fn = {} }
+    CN = {}
     last = nil
     label(name)
 end
@@ -143,7 +146,18 @@ local function sceneEnd()
             local l = {}
             for k, v in pairs(S.fn) do l[#l + 1] = { k, v } end
             table.sort(l, function(x, y) return x[2] > y[2] end)
-            for i = 1, math.min(60, #l) do say("FN " .. S.name .. " | " .. (math.floor(l[i][2] * 1000 / S.n) / 1000) .. " ms a frame | " .. l[i][1]) end
+            -- a draw: a frame in which the interface took 2 ms or more (the game draws it 60 times a second, not every frame)
+            local draws = 0
+            for ms, c in pairs(S.ui) do if ms >= 2 then draws = draws + c end end
+            draws = math.max(1, draws)
+            say("DRAWS " .. S.name .. " | " .. draws .. " of " .. S.n .. " frames drew the interface")
+            for i = 1, math.min(60, #l) do
+                say("FN " .. S.name .. " | " .. (math.floor(l[i][2] * 1000 / draws) / 1000) .. " ms a draw | " .. (math.floor((CN[l[i][1]] or 0) * 10 / draws) / 10) .. " calls a draw | " .. l[i][1])
+            end
+            local c = {}
+            for k, v in pairs(CN) do c[#c + 1] = { k, v } end
+            table.sort(c, function(x, y) return x[2] > y[2] end)
+            for i = 1, math.min(50, #c) do say("CALLS " .. S.name .. " | " .. (math.floor(c[i][2] * 10 / draws) / 10) .. " a draw | " .. c[i][1]) end
         end
     end
     table.sort(S.hits, function(x, y) return x.d > y.d end)
@@ -157,6 +171,7 @@ end
 
 -- ------------------------------------------------------------------ NAMED: timers on ZeD's functions and every window
 local W = { list = {} }
+local CN = {}        -- (steady) how many times each timed function ran in the scene
 local function timed(t, k, key)
     local f = rawget(t, k)
     local inherited = f == nil
@@ -167,7 +182,7 @@ local function timed(t, k, key)
         if d > 0 then F[key] = (F[key] or 0) + d; fAny = true end
         return ...
     end
-    t[k] = function(...) return done(now(), f(...)) end
+    t[k] = function(...) CN[key] = (CN[key] or 0) + 1; return done(now(), f(...)) end
     W.list[#W.list + 1] = { t, k, (not inherited) and f or nil }
 end
 local SKIP = { getWindow = true, isOpen = true, new = true, derive = true }
@@ -461,6 +476,15 @@ elseif ARG == "steady" then
         end)
         steady()
     end
+elseif ARG == "open60" then      -- (for whole_run.py --jfr: a minute of ordinary frames with the windows open, nothing timed)
+    step(1000, function() windows(true) end)
+    local w0
+    step(3000, function() scene("standing, windows open"); w0 = now() end)
+    step(60000, function()
+        sceneEnd()
+        local w1 = now()     -- the scene by the clock, for jfr_ui.py (in two parts: a big number can print with an exponent)
+        say(string.format("WINDOW %d%06d %d%06d", math.floor(w0 / 1000000), w0 % 1000000, math.floor(w1 / 1000000), w1 % 1000000))
+    end)
 elseif ARG == "tabs_named" then
     step(500, function() windows(true) end)
     step(1500, function()
