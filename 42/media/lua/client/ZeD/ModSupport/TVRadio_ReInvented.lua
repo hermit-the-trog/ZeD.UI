@@ -29,7 +29,9 @@ if not modOn() then return end
 
 require "ZeD/ZeD_RadioExtras"
 
-local stands = setmetatable({}, { __mode = "k" })   -- [device data] = the mod's TV module, as a stand-in
+-- [device data] = the mod's TV module, as a stand-in for that set. Past eight sets the list starts over: it would keep
+-- every set shown for the session (the game's Lua has no weak tables), and no more than a few draw at one time.
+local stands, standsN = {}, 0
 local noSignal = nil
 
 local function picture(dev, dd)
@@ -39,7 +41,8 @@ local function picture(dev, dd)
     local s = stands[dd]
     if not s then
         s = setmetatable({ device = dev, deviceData = dd }, { __index = C })
-        stands[dd] = s
+        if standsN >= 8 then stands, standsN = {}, 0 end
+        stands[dd], standsN = s, standsN + 1
     end
     s:chooseVideo()
     local v = s.video

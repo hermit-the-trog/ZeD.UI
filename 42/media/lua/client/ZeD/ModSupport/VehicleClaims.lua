@@ -37,7 +37,7 @@ ZeD.ModSupport.VehicleClaims = S
 local READ_MS = 1000
 local FAILS = 3
 local fails, said = 0, false
-local readAt = setmetatable({}, { __mode = "k" })   -- [the game's dash] = when last asked
+local readAt = {}   -- [the game's dash] = when last asked (one dash a player)
 
 local function modDash()
     local VC = VehicleClaims
