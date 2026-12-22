@@ -38,6 +38,7 @@ if not V then
     }
     ISContextMenu._zedVanilla = V
 end
+if V.calcWidth == nil then V.calcWidth = ISContextMenu.calcWidth end
 
 -- Is the user actively driving with a gamepad RIGHT NOW?
 --
@@ -390,6 +391,64 @@ function ZeD.ContextMenu.refreshInPlace(context, held)
     context:setX(-100000)
     context:setY(-100000)
     return true
+end
+
+-- ---------------------------------------------------------------------------
+-- A MENU'S WIDTH WHILE IT FILLS (the hitch hunt, Dec 21 2026). The game works a menu's width out again after every
+-- row it adds, and measures all the rows each time (addOption, addOptionOnTop, insertOptionAfter: calcWidth): the
+-- 1,200 recipe rows many mods give a blow torch are hundreds of thousands of measures, 0.6 s in the game alone and
+-- 1.7 s through ZeD's text manager (Scale.lua). Here a row is measured once: the menu keeps its widest row so far,
+-- a call measures only the rows added at the end since, and the game's own calcWidth (a mod's, if one changed it)
+-- then runs on a view of the menu that holds that one row, so the width is the one it gives for the whole menu.
+-- Anything but rows added at the end (a row put on top or in the middle, one taken out, another font, another
+-- options table, the kept measures starting over) measures every row again, as the game does. Its own prerender
+-- works the width out afresh each frame it shows, so a row renamed after it was added costs nothing there.
+-- ---------------------------------------------------------------------------
+local function widestView(menu, c)
+    local view = c.view
+    if not view then
+        view = setmetatable({ options = {} }, { __index = menu })
+        c.view = view
+    end
+    view.options[1] = c.widest
+    return view
+end
+if V.calcWidth then
+    function ISContextMenu:calcWidth()
+        local T = ZeD.Text
+        local epoch = T and T.measureEpoch and T.measureEpoch()
+        local opts, font = self.options, self.font
+        if ZeD.Safe.on() or epoch == nil or type(opts) ~= "table" then return V.calcWidth(self) end
+        local c = self._zedCW
+        if not c then
+            c = {}
+            self._zedCW = c
+        end
+        local from, max, widest = 1, -1, nil
+        -- (the first and last rows as they were, by name too: the game hands a row taken out by name back to the
+        -- next one added, so the same row table can come back at the end under another name)
+        if c.epoch == epoch and c.font == font and c.opts == opts and (c.n or 0) > 0 then
+            local a, z = opts[1], opts[c.n]
+            if a == c.first and z == c.last and a.name == c.firstName and z.name == c.lastName then
+                from, max, widest = c.n + 1, c.max, c.widest
+            end
+        end
+        local tm, i = getTextManager(), from
+        while true do
+            local k = opts[i]
+            if k == nil then break end
+            local w = tm:MeasureStringX(font, k.name)
+            if w > max then max, widest = w, k end
+            i = i + 1
+        end
+        local n = i - 1
+        c.epoch, c.font, c.opts, c.n, c.max, c.widest, c.first, c.last = epoch, font, opts, n, max, widest, opts[1], opts[n]
+        c.firstName, c.lastName = n > 0 and opts[1].name or nil, n > 0 and opts[n].name or nil
+        local ok, w = pcall(V.calcWidth, widestView(self, c))
+        if ok and type(w) == "number" then return w end
+        self._zedCW = nil
+        return V.calcWidth(self)
+    end
 end
 
 -- ---------------------------------------------------------------------------
