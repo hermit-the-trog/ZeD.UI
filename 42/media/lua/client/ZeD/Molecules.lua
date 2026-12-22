@@ -1299,7 +1299,7 @@ ZeD.Molecules.ScrollbarState = ZeD_ScrollbarState
 -- THE BAR FOR A LIST THAT KEEPS ITS OWN SCROLL IN PX (every bar in the mod is this bar). Called while
 -- the list draws, each frame: the list says where the bar is and how to scroll, and the bar reads the mouse itself, so
 -- a surface needs no click code for it: an arrow steps a row and repeats while held, the track pages, the thumb drags.
--- panel: draws it; win: the ZeD window (its pointer test: no window above holds the pointer; nil skips the test);
+-- panel: draws it; win: the ZeD window (its pointer test: no window above holds the pointer; nil: the window panel is in);
 -- key: this bar, one per list; x, y, w, h: the bar in the panel; scroll, total: px; set(v): takes a new scroll.
 -- opts: step (the list's row height), view (the view's height when the bar is taller than it). The main menu's lists
 -- use MM.scrollBar, the same bar through the menu's own hit boxes.
@@ -1331,7 +1331,13 @@ function ZeD.Molecules.scrollBar(panel, win, key, x, y, w, h, scroll, total, set
     local down = isMouseButtonDown(0)
     local mx, my = panel:getMouseX(), panel:getMouseY()
     local inside = mx >= x and mx < x + w and my >= y and my < y + h
-    if inside and win and win.pointerOn and not win:pointerOn() then inside = false end
+    if inside then
+        -- (with no window passed, the one the bar is drawn in: a press on a window over the map's side list or the
+        -- console's lists paged the covered list. Dec 22 2026)
+        local over = win or panel
+        while not win and type(over) == "table" and not over.pointerOn do over = over.parent end
+        if type(over) == "table" and over.pointerOn and not over:pointerOn() then inside = false end
+    end
     if sb._held then
         if down then
             sb:handleMouseMove(my - y)
