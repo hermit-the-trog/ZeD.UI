@@ -335,7 +335,14 @@ end
 local LAYOUT_MS = 250
 function ZeD_MessagesWindow:keepLayout()
     local L, g = self._keep, self._g
-    if not L or not g or self._copied ~= nil then return false end
+    -- ("Copied" is on a card's button for a moment: laid out each frame till then, and once more to take it off. Its
+    -- card may be gone by then, another source picked, so the time is what ends it)
+    local cp = self._copied
+    if cp then
+        if getTimestampMs() >= cp.untilMs then self._copied = nil end
+        return false
+    end
+    if not L or not g then return false end
     -- (T: a new table for a theme, accent, contrast, text size or scale; fs: the game's font size option. The fields
     -- rather than ZeD.Text.wordsEpoch, which two players with their own themes would move in turn)
     local X, st = ZeD.Text, ZeD._trState
@@ -412,7 +419,14 @@ function ZeD_MessagesWindow:layout()
     end
     g.contentH = ch
     local maxS = math.max(0, ch - ca.h)
-    if self.scroll > maxS then self.scroll = maxS end
+    -- (scrolled past the end, or the cards got shorter: they come down with the scroll, since this layout is kept and
+    -- the next frame does not place them again. Dec 22 2026)
+    local past = self.scroll - maxS
+    if past > 0 then
+        self.scroll = maxS
+        for _, c in ipairs(g.cards) do c.y = c.y + past end
+        for _, b in ipairs(g.btns) do b.y = b.y + past end
+    end
     self._maxS = maxS
     local sb = self._sb
     if not sb then
