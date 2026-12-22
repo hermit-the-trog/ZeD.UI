@@ -60,8 +60,8 @@ local Z = ZeD.TIYL
 local MM = ZeD.MainMenu
 Z.modOn = modOn
 
---- The mod is on and its flow is loaded.
-function Z.ready() return modOn() and TIYL ~= nil and TIYL.Flow ~= nil and TIYL.Origins ~= nil and TIYL.REGION_NAME ~= nil end
+--- The mod's flow is loaded. (It is on: this file ends above when it is not.)
+function Z.ready() return TIYL ~= nil and TIYL.Flow ~= nil and TIYL.Origins ~= nil and TIYL.REGION_NAME ~= nil end
 local ready = Z.ready
 
 local function vanilla() return MapSpawnSelect and MapSpawnSelect.instance end
