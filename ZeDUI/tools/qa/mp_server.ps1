@@ -22,6 +22,7 @@ param([switch]$Start, [switch]$Stop, [switch]$Status, [switch]$NoServerPart, [st
     # same folders in Zomboid\mods for the join
     [string[]]$Extra = @())   # (-Mods ZeDQAShim: the game's own windows, for the benchmark's comparison; -Mods "ZeD_UI;ZeDQAShim": ZeD plus the shim's ZeDQA.role, for mp_tickets.lua)
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "zedqa_lib.ps1")
 $GameDir  = "E:\Project Zomboid\steamapps\common\ProjectZomboid"
 $Cache    = "$($env:USERPROFILE)\Zomboid\zedqa_mp"
 $ModSrc   = "$($env:USERPROFILE)\Zomboid\mods\ZeD-UI"
@@ -31,13 +32,7 @@ $PidFile  = Join-Path $Cache "server.pid"
 $OutLog   = Join-Path $Cache "server-stdout.txt"
 $Name     = "zedqa"
 
-function Get-ServerProc {
-    if (-not (Test-Path $PidFile)) { return $null }
-    $id = [int](Get-Content $PidFile -Raw).Trim()
-    $p = Get-Process -Id $id -ErrorAction SilentlyContinue
-    if ($p -and $p.ProcessName -match '^java') { return $p }
-    return $null
-}
+function Get-ServerProc { Get-Owned $PidFile "java*" }   # (Dec 22 2026: the number, the name and the start; the number alone may be another Java program's by now)
 
 if ($Status) { $p = Get-ServerProc; if ($p) { "running, PID $($p.Id)" } else { "not running" }; exit 0 }
 
@@ -46,7 +41,7 @@ if ($Stop) {
     if (-not $p) { "not running"; exit 0 }
     # (a QA world: no clean save needed)
     Stop-Process -Id $p.Id -Force
-    Remove-Item $PidFile -Force
+    Remove-Owned $PidFile
     "stopped PID $($p.Id)"
     exit 0
 }
@@ -120,13 +115,13 @@ if ($NoServerPart) {
     "no server part, the Lua checksum off"
 }
 "mods: $modList"
-$args = @("--enable-native-access=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED", "-XX:+UseZGC",
+$srvArgs = @("--enable-native-access=ALL-UNNAMED", "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED", "-XX:+UseZGC",
     "-XX:-CreateCoredumpOnCrash", "-XX:-OmitStackTraceInFastThrow", "-Xmx3072m",
     "-Djava.library.path=./natives/;./natives/win64/;./", "-cp", "./;projectzomboid.jar", "zombie.network.GameServer",
     "-nosteam", "-cachedir=$Cache", "-servername", $Name, "-adminusername", $Name, "-adminpassword", $pw)
-$p = Start-Process -FilePath (Join-Path $GameDir "jre64\bin\java.exe") -ArgumentList $args -WorkingDirectory $GameDir `
+$p = Start-Process -FilePath (Join-Path $GameDir "jre64\bin\java.exe") -ArgumentList $srvArgs -WorkingDirectory $GameDir `
     -RedirectStandardOutput $OutLog -RedirectStandardError (Join-Path $Cache "server-stderr.txt") -WindowStyle Hidden -PassThru
-Set-Content -Path $PidFile -Value $p.Id
+Save-Owned $PidFile $p
 "started the server, PID $($p.Id); waiting for it to be ready"
 for ($i = 0; $i -lt 180; $i++) {
     Start-Sleep -Seconds 2

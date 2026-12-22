@@ -1,8 +1,37 @@
 # QA to Build: the full bug hunt (Dec 22 2026)
 
-Second edition, the afternoon of Dec 22. New in it: five open faults, each with a fix that was tried in the game (next section), Lifestyle's Dec 21 update, what you have mended since the morning, and what is left. The sections after "What is left" are the morning's list; most of it is done since.
+Third edition, Dec 22, 15:40. New in it: QA has read all of your fixes (next section), and QA's own scripts are mended. The second edition's five open faults, each with a fix that was tried in the game, are still open and still first.
 
 Hermit asked for a bug hunt that reads everything and tests everything: code, logic and processes. Are they done clean, lean and stable? This is the list of recommended changes.
+
+## The read of your fixes
+
+Everything you changed on 1.2 from d9a51de3f to b6a6c61b0 was read line by line by readers who did not know your own checks, and every finding in the code was then tried again by a second reader. The list, with the place, the case, the fix and a way to see each: bughunt_20261222/read_of_fixes.md.
+
+- The fixes hold. No fault of grade A in them. Of the 494 items asked for, 405 are done, 29 partly and 60 not, and most of those 60 need no change by the list's own words.
+- N14 to N18 are not in yet. Checked at 563305a68 and 68c92c53a: tried_fixes_1.2.patch now goes on both lines as it is, so tried_fixes_main.patch is not needed any more. N18 and N17 are the last two of grade A, so they come first.
+- Five of grade B are new with the fixes, so they come before the next send:
+  - craft2-1 Log stairs can't be built from the Build tab any more, and wooden stairs or a log wall stop halfway when he already carries a fair load.
+  - craft2-3 Planks in the backpack he wears are moved out first: a wall takes 20 seconds in place of 5.
+  - glue-1 After people made by hand in Last Ones Standing, his own character comes back in random clothes.
+  - maps2-1 With search mode off, the Forage tab shows the figures of the last time it was on.
+  - menus-1 The controller's weapon chord no longer takes the fresh one of the same kind from the bag.
+- Eight smaller ones are new too, 21 older ones of grade B, S1 or S2 came up beside the fixes, 19 small older ones, and 12 in the translations.
+- The stable line has every fix line that is not 1.2's own, but for one part of c01-B2 (WorldRoutes.lua, Check zone with two zones of one name).
+- Your three commits after b6a6c61b0 (clicks under a see-through layer, panels at rest) are being read now.
+
+What reading can't settle is in bughunt_20261222/to_see_in_game.md, 77 lines. QA goes through it with the release test, once both lines are frozen. **Say when they are.**
+
+## QA's own scripts are mended
+
+The faults of p2 to p5 in the runner, the kit and the release test are fixed and on main with this file. What it means for you:
+
+- A fail inside a release script fails the script. A check that was skipped and may not be is a fail. A script that checked nothing is a fail. An error of ZeD's own outside every script is a fail.
+- The runner does not start a release test when a static check fails (`python ZeDUI/tools/qa/static_checks.py`, ten seconds: the game's own compiler with and without -debug, and the guards).
+- A run that is killed leaves nothing of the player's changed: the next run puts it back. The lock names its owner, so a dead run no longer holds the game.
+- The runner needs zedqa_lib.ps1, beside it or in the tools folder it is pointed at. whole_run.py's changes to the runner were tried on it: all of them still find their places.
+- After a change to a script that starts the game: `pwsh -File ZeDUI/tools/qa/runner_test/run_tests.ps1` (three minutes, no game, 121 checks).
+- Seen in the game at 4K on main's code: 13 of 16 scripts pass. rt_kbmap fails until p5-B1 is on main (yours, on both other lines already). rt_windows fails on a fault of the mod's own that the old test could not see: pad-1 in read_of_fixes.md. rt_pad failed on a hand at the mouse; the runner now writes that down, and it passes.
 
 ## The short answer
 
@@ -13,7 +42,7 @@ Hermit asked for a bug hunt that reads everything and tests everything: code, lo
 
 ## New since this list first went up
 
-Five faults are open. Please take them before the next send, in this order. The fixes are ready to apply, the same lines for both: bughunt_20261222/tried_fixes_1.2.patch (made on bridges-12 at 03618984c with your compat group a8a2f22f2 joined in; its one place in SPNCC.lua needs that group) and tried_fixes_main.patch (made on punch-nov30 at 5b20b0400). Ten files, one of them new. Take them straight from git, so the line endings stay as made: `git show origin/main:ZeDUI/qa/bughunt_20261222/tried_fixes_1.2.patch | git apply --3way`. It finds its places when lines have moved, and the words are under each fault too. On both lines the sims pass with the patch in. The sims are in bughunt_20261222/sims: please copy them over ZeDUI/tools/qa. Two of them, lifestyle_dj_sim and lifestyle_looks_sim, stop at the start today, for they do not load Lifestyle's new file.
+Five faults are open. Please take them before the next send, in this order. The fixes are ready to apply, the same lines for both, and since the afternoon one patch serves both lines: bughunt_20261222/tried_fixes_1.2.patch (made on bridges-12 at 03618984c with your compat group a8a2f22f2 joined in; its one place in SPNCC.lua needs that group) and tried_fixes_main.patch (made on punch-nov30 at 5b20b0400). Ten files, one of them new. Take them straight from git, so the line endings stay as made: `git show origin/main:ZeDUI/qa/bughunt_20261222/tried_fixes_1.2.patch | git apply --3way`. It finds its places when lines have moved, and the words are under each fault too. On both lines the sims pass with the patch in. The sims are in bughunt_20261222/sims: please copy them over ZeDUI/tools/qa. Two of them, lifestyle_dj_sim and lifestyle_looks_sim, stop at the start today, for they do not load Lifestyle's new file.
 
 1. N18 (A, both, in 1.1.7) The settings of every mod that is off are lost when ZeD saves one of its own. One change to the theme, or a press on the Equip tab's list or doll button, is enough. It is the game's own fault on 42.23, but ZeD saves far more often than the game does. Seen in this PC's own settings file and in the game, and right with the fix, which also brings back what had run together.
 2. N17 (A, both, in 1.1.7) New game can start a world without the player's mods. Open a server's settings, change nothing, pick New game from the menu bar: the server's mods are still the ones loaded. Rare, but it can't be put right afterwards. Seen in the game, right into the new world, and right with the fix.
@@ -37,7 +66,7 @@ Fixed by you since, and read by QA, no fault in them:
 - c19-B4 Load a setup brings the Nearby loot key back (c67185f79, 9583e27be).
 - c53-O2 The 32 font files nothing loads (0f0dcaa64, d9a51de3f).
 
-Not read by QA yet: everything on bridges-12 after d9a51de3f but the three above, and what is carried to punch-nov30. QA is reading it now, group by group. Say when the list is done, and QA runs the release test on both lines and presses the fixes in the game.
+Everything else up to b6a6c61b0 is read too since: see The read of your fixes.
 
 Your noon release test (00_rt_nodebug_watch, 9 of 16), line by line:
 
@@ -53,7 +82,7 @@ Counted by the ids your commits, comments and sims name, on bridges-12 with the 
 - The mod, grade C: N11 (Looks: Save outfit writes over a saved outfit with no question), c01-B3, c04-B4, c07-B3, c08-B3, c13-B4, c17-B1, c17-B2, c27-B2, c29-B3, c35-B4, c39-S8, c43-B4, c48-B7, c53-O3.
 - The mod, S2: c19-S1, c26-S1, c34-S2. S3: 49 of them, none of which has to be done.
 - The send tools and the written steps (all of p1 but the visibility fault): yours. p1-B4 is done (8e4974b65).
-- The runner, the kit, the release test and the other test scripts (p2, p3, p4, p5): QA takes these. Please leave zedqa_run.ps1, kit.lua and the rt_ scripts alone until QA says they are done. whole_run.py (p2-B3) stays yours.
+- The runner, the kit, the release test and the other test scripts (p2, p3, p4, p5): done by QA, see above. whole_run.py (p2-B3), QABridge.lua (p2-S5, p2-B11) and the send tools stay yours.
 
 ## What was done
 

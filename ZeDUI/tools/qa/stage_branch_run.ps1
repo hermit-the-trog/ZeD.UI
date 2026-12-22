@@ -9,6 +9,7 @@
 #   pwsh -File stage_branch_run.ps1 -ZedDir "$env:USERPROFILE\Zomboid\mods\ZeD-UI\.claude\worktrees\dishwasher-faces" `
 #        -ExtraMod "$env:USERPROFILE\Zomboid\Dishes" -ExtraId Dishes -Manifest <manifest.txt> -Report dishes_faces_4k
 # Pass -Mode windowed -Width 1280 -Height 800 for a Deck-sized window (default: fullscreen4k).
+# Ends with the runner's exit code: 0 every script passed, 1 not, 2 (or 3) not started.
 param(
     [Parameter(Mandatory)] [string]$ZedDir,       # the worktree (holds 42\ and mod.info under it)
     [string]$ExtraMod = "",                       # another mod's folder (holds 42\), optional
@@ -23,18 +24,23 @@ param(
 $Qa = $PSScriptRoot
 $Root = "$($env:USERPROFILE)\Zomboid\mods\ZeD-UI"
 $Z = "$($env:USERPROFILE)\Zomboid"
-$Lock = "$Z\Lua\zedqa.lock"
+$LuaDir = "$Z\Lua"; $LockFile = "$LuaDir\zedqa.lock"
+. "$Qa\zedqa_lib.ps1"
+$Mark = "$Stg\made_by_stage_branch_run.txt"
 
-if (Get-Process ProjectZomboid64 -ErrorAction SilentlyContinue) { "a game is running: not started"; exit 1 }
-if ((Test-Path $Lock) -and ((Get-Content $Lock -Raw).Trim() -ne "free")) { "the lock reads busy: not started"; exit 1 }
-if (-not (Test-Path "$ZedDir\42\mod.info")) { "no 42\mod.info in $ZedDir"; exit 1 }
-if ($ExtraMod -and -not (Test-Path "$ExtraMod\42\mod.info")) { "no 42\mod.info in $ExtraMod"; exit 1 }
-Set-Content $Lock "busy" -NoNewline
+if (Test-GameRunning) { "a game is running: not started"; exit 2 }
+if (-not (Test-Path "$ZedDir\42\mod.info")) { "no 42\mod.info in $ZedDir"; exit 2 }
+if ($ExtraMod -and -not (Test-Path "$ExtraMod\42\mod.info")) { "no 42\mod.info in $ExtraMod"; exit 2 }
+if ((Test-Path $Stg) -and (Split-Path $Stg -Leaf) -ne "ZomboidBranch" -and -not (Test-Path $Mark)) { "$Stg is there and this script did not make it: not started (the folder is emptied for each run)"; exit 2 }
+$held = Enter-Lock "stage_branch_run.ps1"
+if ($held) { "$LockFile says $held`: not started"; exit 2 }
 
+$code = 1
 try {
     # a fresh game folder each run
     if (Test-Path $Stg) { Remove-Item $Stg -Recurse -Force }
     foreach ($d in "mods\ZeD-UI", "Lua", "Saves\Sandbox", "Screenshots") { New-Item -ItemType Directory -Force "$Stg\$d" | Out-Null }
+    Set-Content $Mark "a test game folder: stage_branch_run.ps1 empties it for each run"
     # the branch's ZeD (42\ and an empty common\, as the Workshop layout has it), with the QA bridge from main
     Copy-Item "$ZedDir\42" "$Stg\mods\ZeD-UI\42" -Recurse
     New-Item -ItemType Directory -Force "$Stg\mods\ZeD-UI\common" | Out-Null
@@ -67,9 +73,11 @@ try {
     $runArgs = @{ Manifest = $Manifest; Mode = $Mode; Report = $Report }
     if ($Width -gt 0) { $runArgs.Width = $Width; $runArgs.Height = $Height }
     & "$Qa\zedqa_run.ps1" @runArgs
+    $code = $LASTEXITCODE
 } finally {
     Remove-Item Env:\ZEDQA_ZDIR -ErrorAction SilentlyContinue
     Remove-Item Env:\ZEDQA_EXTRA_QADIR -ErrorAction SilentlyContinue
-    Set-Content $Lock "free" -NoNewline
-    "screenshots: $Stg\Screenshots | console: $Stg\console.txt | lock: free"
+    Exit-Lock "stage_branch_run.ps1"
+    "screenshots: $Stg\Screenshots | console: $Stg\console.txt"
 }
+exit $code

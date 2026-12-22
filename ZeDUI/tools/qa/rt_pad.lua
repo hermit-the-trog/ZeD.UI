@@ -1408,18 +1408,30 @@ end
 Q.step(10, function()
     S.mug = RT.give("Base.Mugl")
     if not S.mug then return end
-    S.mouseWas = { getMouseX(), getMouseY() }
+    -- (the spot: a free square beside the character with nothing between. The game takes the real pointer's when no real
+    -- pad is there, and a script cannot move that one: with a hand on the mouse the mug went across the yard, Dec 22 2026.
+    -- So while the cursor is up the pointer is this square's middle, and the square asked about is this one)
+    local cur = S.p:getCurrentSquare()
+    for _, d in ipairs({ IsoDirections.E, IsoDirections.S, IsoDirections.W, IsoDirections.N }) do
+        local sq = cur and cur:getAdjacentSquare(d)
+        if sq and sq:isFree(false) and not cur:isBlockedTo(sq) and not cur:isWallTo(sq) then S.placeSq = sq; break end
+    end
+    if not Q.check(S.placeSq ~= nil, "place: a free square beside the character") then return end
     S.back.place = true
-    local x, y, z = S.p:getX(), S.p:getY(), S.p:getZ()
-    pcall(function() Mouse.setXY(math.floor(isoToScreenX(S.pn, x + 1.5, y + 0.5, z)), math.floor(isoToScreenY(S.pn, x + 1.5, y + 0.5, z))) end)
+    local sx, sy, sz = S.placeSq:getX() + 0.5, S.placeSq:getY() + 0.5, S.placeSq:getZ()
+    S.placePtr = { getMouseX, getMouseY }
+    getMouseX = function() return isoToScreenX(S.pn, sx, sy, sz) end
+    getMouseY = function() return isoToScreenY(S.pn, sx, sy, sz) end
     S.cursor = ISPlace3DItemCursor:new(S.p, { S.mug })
+    S.cursor.isValid = function(self) return ISPlace3DItemCursor.isValid(self, S.placeSq) end
     getCell():setDrag(S.cursor, S.pn)
     Q.check(ISPlace3DItemCursor._zedPadA == true, "place: ZeD's A on the Place Item cursor is on")
 end)
 Q.waitFor(2, 180, function() return S.cursor ~= nil and S.cursor.canBeBuild == true end, function(ok)
     if not S.cursor then return end
     if not ok then
-        Q.skip("place: A places the item", "the cursor found no free spot under the pointer next to the character")
+        Q.check(false, "place: A places the item", "the cursor calls the free square beside the character no spot")
+        S.putPlace()
         return
     end
     S.cursor:onJoypadPressButton(0, S.jd, Joypad.AButton)
@@ -1428,12 +1440,16 @@ Q.waitFor(2, 180, function() return S.cursor ~= nil and S.cursor.canBeBuild == t
 end)
 Q.waitFor(2, 1200, function() return not S.placing or (S.mug and S.mug:getWorldItem() ~= nil) end, function(ok)
     if not S.placing then return end
-    Q.check(ok and S.mug:getWorldItem() ~= nil, "place: the item is placed in the world")
+    local wi = S.mug:getWorldItem()
+    local at = wi and wi:getSquare()
+    Q.check(ok and at ~= nil and at == S.placeSq, "place: the item is placed in the world",
+        at and (at:getX() .. "," .. at:getY() .. ", want " .. S.placeSq:getX() .. "," .. S.placeSq:getY()) or "nowhere")
     S.putPlace()
 end)
 function S.putPlace()
     if not S.back.place then return end
     S.back.place = nil
+    if S.placePtr then getMouseX, getMouseY = S.placePtr[1], S.placePtr[2]; S.placePtr = nil end
     pcall(function() if getCell():getDrag(S.pn) then getCell():setDrag(nil, S.pn) end end)
     pcall(function()
         local wi = S.mug and S.mug:getWorldItem()
@@ -1444,7 +1460,6 @@ function S.putPlace()
             pcall(function() wi:removeFromWorld() end)
         end
     end)
-    pcall(function() Mouse.setXY(S.mouseWas[1], S.mouseWas[2]) end)
 end
 
 -- ===================================================================== the Controller map draws the pad

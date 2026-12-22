@@ -120,64 +120,6 @@ $ShotDir     = Join-Path $ZomboidDir "Screenshots"
 $LatestSave  = Join-Path $ZomboidDir "latestSave.ini"
 $OptionsIni  = Join-Path $ZomboidDir "options.ini"
 $ModOptions  = Join-Path $LuaDir "ModOptions.ini"
-# (Nov 30 2026, QA: on 42.23 a mod's getFileReader / getFileWriter go to Zomboid/mod_storage/<mod id>/ first, reads
-# falling back to Zomboid/Lua. The bridge's autoload flag and every ZeD file a run writes land there: a stale "0" there
-# hides the runner's "1" in Zomboid/Lua, and the put-backs in Zomboid/Lua never reach what a run wrote there. So the
-# bridge's own files there are cleared before each launch, and the folder is kept and put back byte for byte.)
-# (Dec 4 2026, QA: the same for ZeDQAShim's bridge, the ZeD-off runs: its own mod_storage\zedqashim held a stale
-# autoload "0" from Dec 1, so a game-alone run on 42.23 sat at the main menu until the watchdog closed it.)
-$ModStores   = @((Join-Path $ZomboidDir "mod_storage\zed_ui"), (Join-Path $ZomboidDir "mod_storage\zedqashim"))
-$script:ModStoreWas = $null
-function Clear-ModStoreFlags {
-    foreach ($ms in $ModStores) {
-        foreach ($n in @("zedqa.autoload", "zedqa.go", "zedqa.counter", "zedqa.lua", "zedqa.lock")) {
-            $q = Join-Path $ms $n
-            if (Test-Path -LiteralPath $q) { Remove-Item -LiteralPath $q -Force }
-        }
-    }
-}
-function Save-ModStore {
-    $script:ModStoreWas = @{}
-    foreach ($ms in $ModStores) {
-        $was = @{}
-        if (Test-Path -LiteralPath $ms) { Get-ChildItem -LiteralPath $ms -File | ForEach-Object { $was[$_.Name] = [IO.File]::ReadAllBytes($_.FullName) } }
-        $script:ModStoreWas[$ms] = $was
-    }
-}
-function Restore-ModStore {
-    if ($null -eq $script:ModStoreWas) { return }
-    foreach ($ms in $ModStores) {
-        $was = $script:ModStoreWas[$ms]
-        if ($null -eq $was -or -not (Test-Path -LiteralPath $ms)) { continue }
-        $gone = 0; $back = 0
-        Get-ChildItem -LiteralPath $ms -File | ForEach-Object {
-            if (-not $was.ContainsKey($_.Name)) { Remove-Item -LiteralPath $_.FullName -Force; $gone++ }
-        }
-        foreach ($k in $was.Keys) {
-            $q = Join-Path $ms $k
-            # (Dec 4 2026: an assignment keeps an empty file's bytes an empty array; the $( ) form gave $null for one,
-            # so every empty file was written again each run, the same nothing, and counted as restored)
-            $now = $null
-            if (Test-Path -LiteralPath $q) { $now = [IO.File]::ReadAllBytes($q) }
-            $same = ($null -ne $now) -and ($now.Length -eq $was[$k].Length) -and ([Convert]::ToBase64String($now) -eq [Convert]::ToBase64String($was[$k]))
-            if (-not $same) { [IO.File]::WriteAllBytes($q, $was[$k]); $back++ }
-        }
-        if ($gone -or $back) { Add-Note "mod_storage\$(Split-Path $ms -Leaf) put back as found ($gone written by the run removed, $back restored)" }
-    }
-}
-# (Dec 4 2026, QA: a ModOptions.ini in mod_storage\zed_ui is never ZeD's (ZeD only reads the game's file in Zomboid/Lua);
-# it is a copy QA's own put-backs left, and on 42.23 it shadows the game's file for every read from ZeD's code: ZeD's
-# settings load and QA's checks alike. rt_system's "a changed setting is written to ModOptions.ini" read one on Dec 4
-# and failed. So one found before a run is moved aside into Zomboid/zed_backups, before the folder is kept as found.)
-function Move-StaleModOptions {
-    $q = Join-Path $ZomboidDir "mod_storage\zed_ui\ModOptions.ini"
-    if (-not (Test-Path -LiteralPath $q)) { return }
-    $dir = Join-Path $ZomboidDir "zed_backups"
-    New-Item -ItemType Directory -Force $dir | Out-Null
-    $to = Join-Path $dir ("mod_storage_zed_ui_ModOptions_" + (Get-Item -LiteralPath $q).LastWriteTime.ToString("yyyyMMdd_HHmmss") + ".ini")
-    Move-Item -LiteralPath $q -Destination $to -Force
-    Add-Note "a stale ModOptions.ini copy in mod_storage\zed_ui (QA's; it shadows the game's file on 42.23) moved aside to zed_backups\$(Split-Path $to -Leaf)"
-}
 $ResetPrefix = 'pcall(function() if ZeD_Window and ZeD_Window.resetLayout then ZeD_Window.resetLayout(); print("[ZeD.QA] windows reset (R)") end end); '
 # (Dec 4 2026, the director: "have the FPS counter and performance counter ... displayed on the screen while you're
 # running tests from now on") A QA-only readout in the bottom right corner, right-aligned just above the game's own debug lines (version, coordinates and resolution, God Mode; their stack is about 5.4 small-font lines tall (Small is 17 px at 1280x800, the stack's top 92 px up; 154 px at 4K), so the readout's height comes from the small font: the director, Dec 4: "live above that") on every test run: the game's frames in the last
@@ -228,7 +170,6 @@ $NeverSource = 'getCore\(\)\s*:\s*quit|quitToDesktop|createWorld\s*\(|workshopSu
 
 $PausedAbort = "the game is paused (OnTick never ran)"   # the prelude's "ERR OnTick never ran"
 
-$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $EntryStart = '^(\[[^\]]*\]\s*)?(LOG|WARN|ERROR|DEBUG|INFO|TRACE|FATAL)\s*:'
 
 # run state (script scope)
@@ -237,109 +178,14 @@ $script:ConsoleSeen = 0                                      # chars of the stri
 $script:RunNotes    = New-Object System.Collections.Generic.List[string]
 $script:GoNumbers   = New-Object System.Collections.Generic.List[long]
 $script:Launched    = $false
+$script:Hands       = [System.Collections.Generic.List[string]]::new()   # (the scripts a hand on the mouse or the keyboard was in)
 
 # ============================================================================
-# Small helpers
+# Small helpers (the lock, what is kept on disk, the console of this start: zedqa_lib.ps1, shared with the other scripts)
 # ============================================================================
-function Write-Text([string]$Path, [string]$Text) {
-    # (a report is pushed to the public repo: the user folder goes out as %USERPROFILE%, in either slash form)
-    if ($Path -like "*.md" -and $env:USERPROFILE) {
-        $home1 = $env:USERPROFILE; $home2 = $home1.Replace("\", "/")
-        $Text = [regex]::Replace($Text, [regex]::Escape($home1), "%USERPROFILE%", "IgnoreCase")
-        $Text = [regex]::Replace($Text, [regex]::Escape($home2), "%USERPROFILE%", "IgnoreCase")
-        $Text = [regex]::Replace($Text, "C--Users-" + [regex]::Escape((Split-Path $home1 -Leaf)), "C--Users-you", "IgnoreCase")
-    }
-    [System.IO.File]::WriteAllText($Path, $Text, $Utf8NoBom)
-}
-
-function Read-Text([string]$Path) {
-    try { return [string](Get-Content -LiteralPath $Path -Raw -ErrorAction Stop) } catch { return $null }
-}
-
-function Add-Note([string]$Text) {
-    $script:RunNotes.Add($Text)
-    Write-Host "  $Text"
-}
-
-# tasklist, as the lock rule says; Get-Process as a second opinion
-function Test-GameRunning {
-    $out = ""
-    try { $out = (& tasklist.exe /FI "IMAGENAME eq ProjectZomboid64.exe" /NH 2>$null) -join "`n" } catch { }
-    if ($out -match 'ProjectZomboid64\.exe') { return $true }
-    return [bool](Get-Process -Name ProjectZomboid64 -ErrorAction SilentlyContinue)
-}
-
-# the cheap check inside the wait loops
-function Test-GameAlive { return [bool](Get-Process -Name ProjectZomboid64 -ErrorAction SilentlyContinue) }
-
-# (Dec 22 2026, QA's bug hunt p2-B7: a killed run left the lock busy for good, and two runs could take it at once.) This
-# runner writes who it is: "busy pid=<id> start=<ticks> zedqa_run.ps1". A lock whose process is gone, or whose number now
-# belongs to another program, reads as free. A plain "busy" (a session or another script holds the game) stays busy.
-function Test-LockText([string]$Text) {
-    $s = $Text.Trim().ToLowerInvariant()
-    $m = [regex]::Match($s, '^busy pid=(\d+) start=(\d+)')
-    if ($m.Success) {
-        $p = Get-Process -Id ([int]$m.Groups[1].Value) -ErrorAction SilentlyContinue
-        $at = ""
-        if ($p) { try { $at = "$($p.StartTime.Ticks)" } catch { $at = $m.Groups[2].Value } }   # (one that can't be asked: taken as the owner)
-        if ($at -ne $m.Groups[2].Value) { return "free" }
-    }
-    return $s
-}
-function Get-LockState {
-    $t = Read-Text $LockFile
-    if ($null -eq $t) { return "" }
-    return (Test-LockText $t)
-}
-# Read and written while the file is held for writing, so only one run gets it. "" when it is this run's, else what stands in it.
-function Enter-Lock {
-    if (-not (Test-Path -LiteralPath $LuaDir)) { New-Item -ItemType Directory -Force $LuaDir | Out-Null }
-    try { $fs = [IO.File]::Open($LockFile, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::Read) }
-    catch { return "busy (another run is taking it)" }
-    try {
-        $buf = New-Object byte[] ([int]$fs.Length)
-        [void]$fs.Read($buf, 0, $buf.Length)
-        $s = Test-LockText ([Text.Encoding]::UTF8.GetString($buf))
-        if ($s -match '^busy') { return $s }
-        $b = $Utf8NoBom.GetBytes("busy pid=$PID start=$((Get-Process -Id $PID).StartTime.Ticks) zedqa_run.ps1")
-        $fs.SetLength(0); $fs.Position = 0; $fs.Write($b, 0, $b.Length)
-        return ""
-    }
-    finally { $fs.Dispose() }
-}
-function Exit-Lock {
-    $t = Read-Text $LockFile
-    if ($null -ne $t -and $t -match "^busy pid=$PID ") { Set-Lock "free" }
-    else { Write-Warning "$LockFile is no longer this run's (it reads '$t'): left as it is" }
-}
-
-# ---- what a run changes, kept on disk (Dec 22 2026, QA's bug hunt p2-B8: the originals were in this script's memory
-# only, so a killed run left them changed and the next one took the changed ones for the director's)
-function Get-KeepPath([string]$Path) { return (Join-Path $LuaDir ("zedqa_keep_" + (Split-Path $Path -Leaf))) }
-function Save-Kept([string]$Path) {
-    $k = Get-KeepPath $Path
-    if ((Test-Path -LiteralPath $k) -or (Test-Path -LiteralPath "$k.none")) { return }   # (still there from an earlier run: that is the original)
-    if (Test-Path -LiteralPath $Path) { [IO.File]::WriteAllBytes($k, [IO.File]::ReadAllBytes($Path)) } else { [IO.File]::WriteAllText("$k.none", "") }
-}
-function Restore-Kept([string]$Path, [string]$When = "the run had changed it") {
-    $k = Get-KeepPath $Path; $name = Split-Path $Path -Leaf
-    if (Test-Path -LiteralPath $k) {
-        $was = [IO.File]::ReadAllBytes($k); $now = $null
-        if (Test-Path -LiteralPath $Path) { $now = [IO.File]::ReadAllBytes($Path) }
-        $same = ($null -ne $now) -and ($now.Length -eq $was.Length) -and ([Convert]::ToBase64String($now) -eq [Convert]::ToBase64String($was))
-        if (-not $same) { [IO.File]::WriteAllBytes($Path, $was); Add-Note "$name put back byte for byte ($When)" }
-        Remove-Item -LiteralPath $k -Force
-    }
-    elseif (Test-Path -LiteralPath "$k.none") {
-        if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force; Add-Note "$name removed (there was none before the run)" }
-        Remove-Item -LiteralPath "$k.none" -Force
-    }
-}
-# one put-back that fails must not take the others with it
-function Invoke-PutBack([string]$What, [scriptblock]$Do) {
-    try { & $Do } catch { Add-Note "NOT put back: $What ($($_.Exception.Message))" }
-}
-
+$lib = Join-Path $PSScriptRoot "zedqa_lib.ps1"   # (beside this file; a patched copy elsewhere, whole_run.py's say, takes the tools folder's)
+if (-not (Test-Path -LiteralPath $lib)) { $lib = Join-Path $QaDir "zedqa_lib.ps1" }
+. $lib
 # ZeD's settings to their defaults for the run; the director's own file is kept to put back
 $script:ModOptionsSaved = $null
 function Reset-ZeDSettings([string]$RunMode, [string]$Keep) {
@@ -461,10 +307,6 @@ function Set-Quiet {
     Set-Content -LiteralPath $VolWasFile -Value $was
     [IO.File]::WriteAllText($OptionsIni, (Set-VolumeLines $t $zero))
     Add-Note "sound: off for the run (every volume 0; was $($was -join ' '))"
-}
-
-function Set-Lock([string]$State) {
-    try { Write-Text $LockFile $State } catch { Write-Warning "could not write $LockFile ($State): $($_.Exception.Message)" }
 }
 
 # ============================================================================
@@ -689,10 +531,27 @@ public static class ZedQaRunnerInput {
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [StructLayout(LayoutKind.Sequential)] public struct LASTINPUT { public uint cbSize; public uint dwTime; }
+  [DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref LASTINPUT p);
+  public static uint IdleMs() { LASTINPUT l = new LASTINPUT(); l.cbSize = 8; GetLastInputInfo(ref l); return unchecked((uint)Environment.TickCount - l.dwTime); }
 }
 "@
     }
     [void][ZedQaRunnerInput]::SetProcessDPIAware()
+}
+
+# (Dec 22 2026, QA) A hand on the mouse or the keyboard while the game has the front: when, or nothing. The game takes it
+# as play: in the shakedown of Dec 22 a placed mug went where the real pointer was and a key made the character climb a
+# wall, and the script's FAIL looked like the mod's. The runner itself touches the mouse only for "click to start".
+function Get-HandTime {
+    try {
+        Initialize-Input
+        $idle = [ZedQaRunnerInput]::IdleMs()
+        $fg = [uint32]0
+        [void][ZedQaRunnerInput]::GetWindowThreadProcessId([ZedQaRunnerInput]::GetForegroundWindow(), [ref]$fg)
+        if (@(Get-Process -Name ProjectZomboid64 -ErrorAction SilentlyContinue | Where-Object { [uint32]$_.Id -eq $fg }).Count -eq 0) { return $null }
+        return (Get-Date).AddMilliseconds(-[double]$idle)
+    } catch { return $null }
 }
 
 # The "click to start" click: the game's window to the front (pzfront.ps1),
@@ -744,11 +603,7 @@ function Start-Game4K {
     Add-Note "pzrestorewin.ps1 (before a fullscreen run): $($out -replace '\s*\r?\n\s*', ' / ')"
     Write-Text $AutoFile $(if ($Mp) { "0" } else { "1" })
     $script:Launched = $true
-    # the last session's console.txt also says "game loading took": only the new
-    # one counts (different from the old text, or written since the launch)
-    $old = Read-Text $ConsoleFile
-    $oldText = $(if ($old) { $old -replace "`0", "" } else { "" })
-    $launchAt = (Get-Date).AddSeconds(-2)
+    $mark = Get-ConsoleMark $ConsoleFile   # (the last session's console.txt also says "game loading took": only this start's counts)
     # (Nov 6 2026: ZEDQA_NOSTEAM: with the Steam account subscribed to ZeD itself, Steam's copy shadows the dev mod, which alone has the bridge)
 $gameArgs = $(if ($Mp -or $env:ZEDQA_NOSTEAM) { "-debug -nosteam" } else { "-debug" })
 if ($env:ZEDQA_ZDIR) { $gameArgs += " -cachedir=$env:ZEDQA_ZDIR" }
@@ -759,12 +614,7 @@ if ($env:ZEDQA_ZDIR) { $gameArgs += " -cachedir=$env:ZEDQA_ZDIR" }
     for ($i = 0; $i -lt 300; $i++) {   # (up to 10 minutes: a long mod list loads slowly)
         Start-Sleep -Seconds 2
         if (-not (Test-GameAlive)) { throw "the game closed (or never started) while loading" }
-        $c = Read-Text $ConsoleFile
-        if (-not $c) { continue }
-        $t = $c -replace "`0", ""
-        $fresh = ($oldText.Length -eq 0) -or ($t.Length -lt $oldText.Length) -or (-not $t.StartsWith($oldText, [StringComparison]::Ordinal))
-        if (-not $fresh) { try { $fresh = (Get-Item -LiteralPath $ConsoleFile -ErrorAction Stop).LastWriteTime -ge $launchAt } catch { } }
-        if ($fresh -and $t -match $(if ($Mp) { '\[ZeD\.QA\] bridge armed \(main menu' } else { 'game loading took' })) { $loaded = $true; break }   # (-Mp: no save loads before the join)
+        if ((Read-FreshConsole $mark) -match $(if ($Mp) { '\[ZeD\.QA\] bridge armed \(main menu' } else { 'game loading took' })) { $loaded = $true; break }   # (-Mp: no save loads before the join)
     }
     if (-not $loaded) { throw "the game never reached 'game loading took' (10 minutes)" }
     Start-Sleep -Seconds 4
@@ -1021,8 +871,11 @@ function Invoke-QaScript($Item, $Res) {
     $deadline = $t0.AddSeconds($Item.Timeout)
     $scan = $from; $responded = $false; $ran = $false; $rebumped = $false; $waitNoted = $false
     $done = $false; $failNow = $false; $menu = $false; $gone = $false; $timedOut = $false
+    $handN = 0; $handAt = $t0
     while ($true) {
         Start-Sleep -Milliseconds 1000
+        $hand = Get-HandTime
+        if ($hand -and $hand -gt $handAt.AddMilliseconds(200)) { $handN++; $handAt = $hand }
         $len = Update-Log
         if ($len -gt $scan) {
             foreach ($line in ((Get-LogText $scan $len) -split "`n")) {
@@ -1077,6 +930,10 @@ function Invoke-QaScript($Item, $Res) {
     $noChecks = (($Item.Tag -cmatch '^rt_' -or ($Manifest -match 'release_test' -and $Item.Tag -notin @('pre', 'rtk'))) -and $v.Checks -eq 0 -and $v.Done)
     if ($noChecks) { $Res.Notes.Add("checks nothing: no PASS or FAIL line (the release test needs real checks)") }
     if ($v.Skips -gt 0) { $Res.Notes.Add("$($v.Skips) check(s) skipped"); $Res.Skips = $v.Skips }
+    if ($handN -gt 0) {
+        $Res.Notes.Add("a hand was on the mouse or the keyboard in $handN second(s) of it, the last at $($handAt.ToString('HH:mm:ss')): the game took that as play")
+        $script:Hands.Add("$($Item.Tag) ($handN s, last $($handAt.ToString('HH:mm:ss')))")
+    }
     if ($v.Runs -gt 1) { $Res.Notes.Add("the script ran twice (re-bump)") }
     foreach ($lt in $v.Late.Keys) { $Res.Notes.Add("late output from $lt ($($v.Late[$lt]) line(s), not counted)") }
     if (-not $v.Done -and -not $timedOut) { $Res.Notes.Add("no DONE") }
@@ -1332,19 +1189,6 @@ $lock = Get-LockState
 if ($lock -match '^busy') { Write-Output "zedqa_run: not starting: $LockFile says busy (another session holds the game)"; exit 2 }
 if (Test-GameRunning) { Write-Output "zedqa_run: not starting: ProjectZomboid64.exe is running"; exit 2 }
 if (-not (Test-Path -LiteralPath $GameExe)) { Write-Output "zedqa_run: not starting: $GameExe not found"; exit 2 }
-Restore-Kept $LatestSave "a run before this one was cut short"
-$ls = Read-Text $LatestSave
-$lsLines = @(([string]$ls) -split "\r?\n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-if ($ShotSave) {
-    if (-not ($ShotSave -match '^ZeD-Shots-[A-Za-z]+$') -or -not (Test-Path -LiteralPath (Join-Path $ZomboidDir "Saves\Sandbox\$ShotSave"))) { Write-Output "zedqa_run: not starting: no shot save Saves/Sandbox/$ShotSave"; exit 2 }
-    Save-Kept $LatestSave
-    [IO.File]::WriteAllText($LatestSave, "$ShotSave`r`nSandbox`r`n")
-    $ls = "ZeD-QA`r`nSandbox"; $lsLines = @("ZeD-QA", "Sandbox")
-}
-if (-not $Mp -and ($lsLines.Count -lt 1 -or $lsLines[0] -ne "ZeD-QA" -or ($lsLines.Count -ge 2 -and $lsLines[1] -ne "Sandbox"))) {
-    Write-Output "zedqa_run: not starting: $LatestSave does not point at Saves/Sandbox/ZeD-QA (it reads '$($lsLines -join ' / ')'); the autoload would continue another save"
-    exit 2
-}
 
 $started = Get-Date
 # the report's name carries the window size when it is not the 1080p window (windowed1280x800)
@@ -1372,20 +1216,29 @@ foreach ($it in $items) {
     })
 }
 
-$held = Enter-Lock
-if ($held) { if ($ShotSave) { Restore-Kept $LatestSave }; Write-Output "zedqa_run: not starting: $LockFile says $held"; exit 2 }
+$held = Enter-Lock "zedqa_run.ps1"
+if ($held) { Write-Output "zedqa_run: not starting: $LockFile says $held"; exit 2 }
+function Stop-Early([string]$Why) { Exit-Lock "zedqa_run.ps1"; Write-Output "zedqa_run: not starting: $Why"; exit 2 }
+if (Test-LockMine "zedqa_run.ps1") { Restore-Left }   # (what a killed run left changed, this script's or another's; not what the script that calls this one has just prepared)
+# the save to continue: the test save, or -ShotSave's; the one the player would continue comes back after the run
+if (-not $Mp) {
+    $save = $(if ($ShotSave) { $ShotSave } else { "ZeD-QA" })
+    if (($ShotSave -and $ShotSave -notmatch '^ZeD-Shots-[A-Za-z]+$') -or -not (Test-Path -LiteralPath (Join-Path $ZomboidDir "Saves\Sandbox\$save"))) { Stop-Early "no save Saves/Sandbox/$save" }
+    Save-Kept $LatestSave
+    [IO.File]::WriteAllText($LatestSave, "$save`r`nSandbox`r`n")
+}
 Write-Host "zedqa_run: $($items.Count) scripts, $Mode; report $Report"
 try {
-    Clear-ModStoreFlags; Move-StaleModOptions; Save-ModStore
+    Save-ModStore
     # (Nov 19 2026, QA: the keyboard map checks change the director's key file, Zomboid/Lua/keysB42.ini. Every run
     # keeps its bytes and writes them back at the end, so line endings and all come back exact. ZEDQA_KEEPKEYS=1 skips
     # that, for kbmap_run.ps1's restart pair, which carries one key across two launches and restores it itself.)
     $script:KeysIni = Join-Path $LuaDir "keysB42.ini"
-    if (-not $env:ZEDQA_KEEPKEYS) { Restore-Kept $script:KeysIni "a run before this one was cut short"; Save-Kept $script:KeysIni }
+    if (-not $env:ZEDQA_KEEPKEYS) { Save-Kept $script:KeysIni }
     # (the same for the tour's word, Zomboid/Lua/ZeD_tutorial.txt: rt_tour starts and stops the tour, and Stop writes
     # "0"; the file comes back as it was, or goes again when there was none)
     $script:TutFile = Join-Path $LuaDir "ZeD_tutorial.txt"
-    Restore-Kept $script:TutFile "a run before this one was cut short"; Save-Kept $script:TutFile
+    Save-Kept $script:TutFile
     Reset-ZeDSettings $Mode $KeepIni
     Set-FontSize
     Set-Quiet
@@ -1439,11 +1292,11 @@ finally {
             Invoke-PutBack "the volumes" { Restore-Quiet }
             Invoke-PutBack "ModOptions.ini" { Restore-ZeDSettings $KeepIni }
             if (-not (Test-GameRunning)) {
-                Invoke-PutBack "mod_storage" { Restore-ModStore }
+                Restore-ModStore
                 if (-not $env:ZEDQA_KEEPKEYS -and $script:KeysIni) { Invoke-PutBack "keysB42.ini" { Restore-Kept $script:KeysIni } }
                 if ($script:TutFile) { Invoke-PutBack "ZeD_tutorial.txt" { Restore-Kept $script:TutFile } }
             }
-            else { Add-Note "the game is still running: the key file and the tour's word come back at the start of the next run (Lua/zedqa_keep_*)" }
+            else { Add-Note "the game is still running: the key file, the tour's word and mod_storage come back at the start of the next run (Lua/zedqa_keep_*)" }
         }
         else {
             Add-Note "-KeepOpen: options.ini still has the run's fontSize=$PinFontSize and its volumes at 0 (Lua/zedqa_fontsize_was.txt and zedqa_volumes_was.txt hold the director's; the next run puts them back)"
@@ -1451,6 +1304,7 @@ finally {
         }
         $info.Finished = Get-Date
         Add-OutsideRow $results
+        if ($script:Hands.Count) { Add-Note "a hand was on the mouse or the keyboard, with the game in front, during: $($script:Hands -join ', '); a FAIL in one of these may be that hand's" }
         if ($IsRelease -and $script:Launched) {
             # (p5-B2: the ledger's gate proves that a row's words stand in a check; this says how many of those checks ran)
             $said = [IO.Path]::GetTempFileName()
@@ -1465,8 +1319,8 @@ finally {
     }
     catch { Write-Warning "zedqa_run: the end of the run failed: $($_.Exception.Message)" }
     finally {
-        if ($ShotSave) { Invoke-PutBack "latestSave.ini" { Restore-Kept $LatestSave } }
-        Exit-Lock
+        if (-not $Mp) { Invoke-PutBack "latestSave.ini" { Restore-Kept $LatestSave } }
+        Exit-Lock "zedqa_run.ps1"
     }
 }
 

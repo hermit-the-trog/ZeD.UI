@@ -395,6 +395,14 @@ function RT.padWalk(Q, w, zone, opts)
             if nNever > 0 then bad[#bad + 1] = nNever .. " never landed on: " .. table.concat(never, ", ") end
             if order then bad[#bad + 1] = "out of turn: " .. order end
             if #st.over[dir] > 0 then bad[#bad + 1] = "passed over: " .. table.concat(st.over[dir], "; ") end
+            if #bad > 0 then   -- (the way it went, each stop with its place at the start)
+                local way, cut = {}, #zone + 2
+                for i, kk in ipairs(st.seq[dir]) do
+                    local s = st.by[kk]
+                    way[i] = kk:sub(cut) .. (s and ("@" .. tostring(math.floor(s.y))) or "")
+                end
+                bad[#bad + 1] = "the way: " .. table.concat(way, " > ")
+            end
             Q.check(#bad == 0, lb .. ": D-pad " .. dir .. (opts.loose and (" passes over no stop of " .. zone) or (" lands on every stop of " .. zone .. " in turn")),
                 #got .. " of " .. (hi - lo + 1) .. " stops in " .. (#st.seq[dir] - 1) .. " moves, ended: " .. tostring(st.ends[dir])
                 .. ((#bad > 0) and ("; " .. table.concat(bad, "; ")) or ""))
