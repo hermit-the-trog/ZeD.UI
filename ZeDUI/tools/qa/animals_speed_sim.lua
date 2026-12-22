@@ -148,6 +148,7 @@ AT = {}   -- (highlightZone registers the window on AnimalsTab: AT._litWins, bea
 -- the new code, cut from the file
 local NEW = assert(loadstring(constLine("SORT_CACHE_MS") .. constLine("HOOK_SCAN_R") .. constLine("HOOK_SCAN_ROWS")
     .. constLine("HOOK_SWEEP_STALE_MS")
+    .. "local function WPN() return 0 end\n"
     .. cut("local function getZoneByName(") .. cut("local function animalRowModel(") .. cut("local function drawAnimalRow(")
     .. cut("local function zoneLit(") .. cut("local function lightZone(") .. cut("local function highlightZone(")
     .. cut("local function hookSweepRows(") .. cut("local function hooksNear(")

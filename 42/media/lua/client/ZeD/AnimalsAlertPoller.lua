@@ -138,7 +138,6 @@ end
 local function discoverZone(job, zone)
     if not (zone.isStillStreamed and zone:isStillStreamed()) then return end
     put(job, zone, nil)
-    if zone.getHutchsConnected then pcall(discoverHutches, job, zone) end
     local okC, conn = false, nil
     if zone.getAnimalsConnected then okC, conn = pcall(zone.getAnimalsConnected, zone) end
     if okC and conn then
@@ -147,6 +146,7 @@ local function discoverZone(job, zone)
             if obj then put(job, zone, obj) end
         end
     end
+    if zone.getHutchsConnected then pcall(discoverHutches, job, zone) end
 end
 
 -- the fallback: an animal in reach that no zone listed, by its own zone
@@ -329,13 +329,20 @@ end
 -- ============================================================================
 
 -- Zone summaries: by name (stable across cache refreshes), and by the zone itself for the overview's rows. The
--- game names every ranch on the map "Ranch": a name two zones share is the first one's, as the zone page finds it.
+-- game names every ranch on the map "Ranch": a name two zones share is the first one's, and the next one's key is its
+-- name and its number (summary.key, never shown), so its row opens its own page. (QA's hunt c01-B2, Dec 22 2026)
 local function summaryStep(job, zone)
     local list = job.zoneMap[zone] or {}
     local summary = computeZoneSummary(zone, list)
     local key = summary.name or "?"
     job.summaryOf[zone] = summary
-    if not job.zoneSummaries[key] then job.zoneSummaries[key] = summary end
+    if job.zoneSummaries[key] then
+        local ok, id = pcall(function() return zone:getId() end)
+        key = key .. " #" .. tostring(ok and id or "")
+        while job.zoneSummaries[key] do key = key .. "+" end
+    end
+    summary.key = key
+    job.zoneSummaries[key] = summary
     for _, a in ipairs(list) do
         -- (in several zones: its own, else the first)
         if not job.zoneOf[a] or (a.getDZone and a:getDZone() == zone) then job.zoneOf[a] = key end
@@ -459,7 +466,7 @@ function AP.getTotals(pn)       return cacheOf(pn).totals end
 function AP.getAllAnimals(pn)    return cacheOf(pn).allAnimals end
 function AP.isReady(pn)         return cacheOf(pn).ready end
 
---- Get zone summary by name (stable key).
+--- Get zone summary by its key: the zone's name, or summary.key where two zones share one.
 function AP.getZoneSummary(zoneName, pn)
     return cacheOf(pn).zoneSummaries[zoneName]
 end
@@ -470,7 +477,7 @@ function AP.getSummaryOf(zone, pn)
     return c.summaryOf and c.summaryOf[zone] or nil
 end
 
---- The name of the zone the last refresh put this animal in (the zone rows' own count), or nil.
+--- The key (getZoneSummary's) of the zone the last refresh put this animal in (the zone rows' own count), or nil.
 function AP.getZoneNameOf(animal, pn)
     local c = cacheOf(pn)
     return c.zoneOf and c.zoneOf[animal] or nil

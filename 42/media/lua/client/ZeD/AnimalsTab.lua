@@ -191,7 +191,7 @@ local function getState(win)
         win._animalsState = {
             submode   = "ranch",    -- "ranch" | "butcher"
             view      = "overview", -- "overview" | "zone" | "animal"
-            zoneName  = nil,        -- selected zone NAME (stable ID, survives cache refresh)
+            zoneName  = nil,        -- selected zone's key (AlertPoller summary.key: its name; survives cache refresh)
             animalRef = nil,        -- selected animal (view="animal")
             prevView  = nil,        -- for back-button navigation
         }
@@ -199,20 +199,36 @@ local function getState(win)
     return win._animalsState
 end
 
---- Look up a fresh zone Java object by name from DesignationZoneAnimal.
+--- Look up a fresh zone Java object by its key from DesignationZoneAnimal.
 -- Returns the zone object or nil. Always returns a current proxy, not a stale one.
-local function getZoneByName(name)
+-- (the zone the page's own summary is of, still in the game's list; by name only where the poller has none. Two zones
+-- can share a name, and Rename and Remove acted on the first. QA's hunt c01-B2, Dec 22 2026)
+local function getZoneByName(name, pn)
     if not name then return nil end
+    local ap = ZeD.AnimalsAlertPoller
+    local sum = ap and ap.getZoneSummary and ap.getZoneSummary(name, pn)
+    local own = sum and sum.zone
     local allZones = DesignationZoneAnimal.getAllZones()
     if not allZones then return nil end
     for i = 0, allZones:size() - 1 do
         local z = allZones:get(i)
         if z and z.isStillStreamed and z:isStillStreamed() then
-            local ok, zname = pcall(z.getName, z)
-            if ok and zname == name then return z end
+            if own then
+                if z == own then return z end
+            else
+                local ok, zname = pcall(z.getName, z)
+                if ok and zname == name then return z end
+            end
         end
     end
     return nil
+end
+
+--- The name to show for a zone's key.
+function AT.zoneTitle(key, pn)
+    local ap = ZeD.AnimalsAlertPoller
+    local sum = key and ap and ap.getZoneSummary and ap.getZoneSummary(key, pn)
+    return sum and sum.name or key
 end
 
 -- Turns the zone page's ground highlight off. Runs only while the page has it lit (win._animalsZoneLit is set by
@@ -750,7 +766,7 @@ end
 
 local function renameZone(win)
     local state = getState(win)
-    local zone = getZoneByName(state.zoneName)
+    local zone = getZoneByName(state.zoneName, WPN(win))
     if not zone then return end   -- (a zone already removed: no Save and Cancel band without a name box) (QA B7-5)
 
     -- Set rename mode — the band shows Save / Cancel / Reset, the info band the text entry
@@ -780,15 +796,17 @@ end
 
 local function commitRename(win)
     local state = getState(win)
-    local zone = getZoneByName(state.zoneName)
+    local zone = getZoneByName(state.zoneName, WPN(win))
     local entry = win._animalsRenameEntry
     if zone and entry then
         local newName = entry:getText()
         if newName then newName = string.match(newName, "^%s*(.-)%s*$") end  -- trim
         -- a name another zone already holds is refused (the tab keys zones by name); the box stays open (beast W32)
-        local other = newName and #newName > 0 and DesignationZoneAnimal.getZoneByName(newName)
+        -- (its own name unchanged is no taken one, though another zone has it too: the box just shuts. c01-B2)
+        local same = newName == zone:getName()
+        local other = not same and newName and #newName > 0 and DesignationZoneAnimal.getZoneByName(newName)
         if other and other ~= zone then return end
-        if newName and #newName > 0 then
+        if newName and #newName > 0 and not same then
             zone:setName(newName)
             state.zoneName = newName  -- update stored name to match
             AP().refreshCache(WPN(win))
@@ -815,7 +833,7 @@ end
 
 local function confirmRemoveZone(win)
     local state = getState(win)
-    local zone = getZoneByName(state.zoneName)
+    local zone = getZoneByName(state.zoneName, WPN(win))
     if not zone then   -- (the zone is already gone: drop the question and step back) (QA B7-5)
         win._animalsRemoveConfirm = false
         navigateBack(win)
@@ -838,7 +856,7 @@ end
 -- Rename's Reset: the box gets the zone's first name back (the game's "Zone <n>" by its place in the list)
 local function resetRename(win)
     local state = getState(win)
-    local zone = getZoneByName(state.zoneName)
+    local zone = getZoneByName(state.zoneName, WPN(win))
     if zone and win._animalsRenameEntry then
         -- the first free "Zone <n>", as startZoneCreate finds it; this zone's own name counts as free (beast W32)
         local num = 1
@@ -1170,7 +1188,7 @@ local function drawBackBar(panel, win, x, y, w)
     if hover then
         if state.view == "zone" then help(panel, "UI_ZeD_Animals_HelpBackOverview")
         elseif state.submode == "butcher" then help(panel, "UI_ZeD_Animals_HelpBackButcher")
-        else help(panel, "UI_ZeD_Animals_HelpBackZone", state.zoneName or "") end
+        else help(panel, "UI_ZeD_Animals_HelpBackZone", AT.zoneTitle(state.zoneName, WPN(win)) or "") end
     end
     M.drawBackButton(panel, bx, by, sz, { hover = hover, win = win, focus = focusFor(win, "animals:back:" .. tostring(state.view)) })
 
@@ -1376,7 +1394,7 @@ function AT.openNear(win, animal)
     if not (win and animal and AT.showAnimal) then return end
     AT.showAnimal(win, animal)
     win._zedAnimalReach = nil
-    if AD().getZoneName(animal) == nil then
+    if AD().getZoneName(animal, WPN(win)) == nil then
         win._zedAnimalReach = { animal = animal, chr = getSpecificPlayer(WPN(win)), reach = NEAR_REACH }
     end
 end
@@ -1463,7 +1481,7 @@ local function drawZoneSummary(panel, x, y, w, summary, win)
         panel:drawRect(x, y, w, cardH, hv.a, hv.r, hv.g, hv.b)
         help(panel, "UI_ZeD_Animals_HelpZoneCard")
     end
-    local onFocus = markId(panel, win, "animals:zonecard:" .. tostring(summary.name), x, y, w, cardH)
+    local onFocus = markId(panel, win, "animals:zonecard:" .. tostring(summary.key), x, y, w, cardH)
     local ink = onFocus and T.textOnFocus or T.text
     local inkDim = onFocus and T.textOnFocus or T.textDim
 
@@ -1541,7 +1559,7 @@ local function drawZoneSummary(panel, x, y, w, summary, win)
     if not win._animalsZoneCardZones then win._animalsZoneCardZones = {} end
     -- (sx, sy: the card's top left on the screen, where the controller's zone menu opens; punch list 253)
     table.insert(win._animalsZoneCardZones, {
-        x = x, y = y, w = w, h = cardH, zoneName = summary.name,
+        x = x, y = y, w = w, h = cardH, zoneName = summary.key,
         sx = panel:getAbsoluteX() + x + T.px(ZCARD_PAD), sy = panel:getAbsoluteY() + y + T.px(ZCARD_PAD)
     })
 
@@ -1760,12 +1778,12 @@ local function renderRanchOverview(panel, win, x, y, w, h)
     for _, zone in ipairs(zones) do
         local summary = AP().getSummaryOf(zone, WPN(win))   -- (the zone's own: two zones can share a name)
         if summary then
-            local id = "animals:zonecard:" .. tostring(summary.name)
+            local id = "animals:zonecard:" .. tostring(summary.key)
             local ch = measureZoneCardH(summary)
             if (curY + ch > y and curY < bot) or id == focusId then
                 ch = drawZoneSummary(panel, x + pad, curY, w - pad * 2, summary, win)
             else
-                table.insert(win._animalsZoneCardZones, { x = x + pad, y = curY, w = w - pad * 2, h = ch, zoneName = summary.name,
+                table.insert(win._animalsZoneCardZones, { x = x + pad, y = curY, w = w - pad * 2, h = ch, zoneName = summary.key,
                     sx = panel:getAbsoluteX() + x + pad + T.px(ZCARD_PAD), sy = panel:getAbsoluteY() + curY + T.px(ZCARD_PAD) })
             end
             rows[id] = { cy = curY - top, h = ch }
@@ -2578,19 +2596,19 @@ local function highlightZone(win, player, zoneName)
         if zoneLit(player, h.id) then return end
         -- turned off: light it again, the zone checked as the lookup would
         local z = h.zone
-        if z:isStillStreamed() and z:getName() == zoneName then
+        if z:isStillStreamed() and z:getName() == h.called then
             lightZone(player, h.id)
             return
         end
     end
-    local zoneObj = getZoneByName(zoneName)
+    local zoneObj = getZoneByName(zoneName, WPN(win))
     if not zoneObj then
         win._animalsZoneLit = nil
         return
     end
     local id = zoneObj:getId()
     if not (same and h.id == id and zoneLit(player, id)) then lightZone(player, id) end
-    win._animalsZoneLit = { player = player, name = zoneName, zone = zoneObj, id = id, t = now }
+    win._animalsZoneLit = { player = player, name = zoneName, called = zoneObj:getName(), zone = zoneObj, id = id, t = now }
     AT._litWins = AT._litWins or {}
     AT._litWins[win] = true   -- (the tick watcher turns it off when the tab or window goes) (beast W29)
 end
@@ -3969,7 +3987,7 @@ function AT.zoneMenu(win, zoneName, sx, sy, pad, from)
         { name = ZeD.tr("UI_ZeD_Animals_BtnRemoveZone"), onFire = act("remove") },
     }
     local m = ZeD_ContextList:new(WPN(win), "cursor", sx or getMouseX(), sy or getMouseY(), nil, rows, nil)
-    m.headText = zoneName
+    m.headText = AT.zoneTitle(zoneName, WPN(win))
     m:initialise()
     m:open()
     return true
@@ -4478,7 +4496,7 @@ function AT.showAnimal(win, animal)
     local state = getState(win)
     state.submode = "ranch"
     -- (the zone the rows count it in, getDZone as the fallback: AnimalsData.getZoneName)
-    local zn = AD().getZoneName(animal)
+    local zn = AD().getZoneName(animal, WPN(win))
     -- this writes the view itself, so navigate cannot see a zone page being left: a lit old zone goes dark here,
     -- unless the animal is in that same zone (QA B6-12)
     if state.view == "zone" and zn ~= state.zoneName then AT._unlightZone(win) end

@@ -246,7 +246,7 @@ do
     AT.stopId = load("local AT = {}\n" .. cut(src, "AT._stopIds = {", "local function drawZoneSummary") .. "\nreturn AT.stopId")
     local function overview(off, focus)
         local drawn, zones = { alert = {}, near = {}, zone = {} }, {}
-        for i = 1, 40 do zones[i] = { name = "Z" .. i, animals = {} } end
+        for i = 1, 40 do zones[i] = { name = "Z" .. i, key = "Z" .. i, animals = {} } end
         local alerts, near = {}, {}
         for i = 1, 60 do alerts[i] = { animal = i, alertType = "hungry" } end
         for i = 1, 12 do near[i] = { animal = i } end
