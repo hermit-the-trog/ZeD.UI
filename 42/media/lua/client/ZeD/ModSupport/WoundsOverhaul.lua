@@ -149,6 +149,7 @@ local function model(playerObj, now)
             if ZeD.logOnce then ZeD.logOnce("woundsov refresh", tostring(err)) end
             return nil
         end
+        brokenUntil = 0   -- (a press that looked and found: the tab need not wait out the five seconds)
     end
     return st.view
 end
