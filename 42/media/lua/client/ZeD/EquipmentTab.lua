@@ -1469,6 +1469,7 @@ local function _drawBeltRows(panel, win, slots, x, y, w, zones)
       zones[#zones + 1] = { x = x, y = y, w = w, h = rowH, i = s.i, item = s.item, action = action,
                             btn = { x = bx, y = by, w = bw, h = bh }, fid = fid }
       win._equipSlotYMap[fid] = y
+      win._equipSlotHMap[fid] = rowH
       y = y + rowH
     end
     return y
@@ -2019,24 +2020,30 @@ function ZeD.EquipmentTab.render(panel, win, x, y, w, h)
     -- stamped absolute Y from _equipSlotYMap (populated inside the slot loop
     -- below). One-frame lag is imperceptible; matches InventoryRenderer's
     -- pattern. Disclosure is in the pinned header (always visible), so skip.
-    if needsScroll
-       and win._gpFocusedEquipSlot
-       and win._gpFocusedEquipSlot ~= "__disclosure" then
+    -- Once for each move of the focus, as Health and Skills do: the wheel and the scrollbar then go past the
+    -- focused row without being pulled back to it. (Dec 22 2026, c06-B3)
+    local foc = win._gpFocusedEquipSlot
+    if foc == nil or foc == "__disclosure" then
+        win._lastPinnedEquipFoc = nil
+    elseif needsScroll and foc ~= win._lastPinnedEquipFoc then
         local yMap = win._equipSlotYMap
-        local focAbsY = yMap and yMap[win._gpFocusedEquipSlot]
+        local focAbsY = yMap and yMap[foc]
         if focAbsY then
+            win._lastPinnedEquipFoc = foc
+            local focH   = win._equipSlotHMap and win._equipSlotHMap[foc] or T.rowH   -- (belt rows and doll boxes are higher)
             local span   = math.max(1, totalH - scrollH)
             local oldOff = math.floor(scroll.scrollPos * span)
             local logicalY = focAbsY - scrollY + oldOff
             if logicalY < oldOff then
                 scroll:setScrollPos(logicalY / span)
-            elseif logicalY + T.rowH > oldOff + scrollH then
-                scroll:setScrollPos((logicalY + T.rowH - scrollH) / span)
+            elseif logicalY + focH > oldOff + scrollH then
+                scroll:setScrollPos((logicalY + focH - scrollH) / span)
             end
         end
     end
     -- Fresh map for this frame's stamps (cleared each frame so stale rows don't linger)
     win._equipSlotYMap = {}
+    win._equipSlotHMap = win._equipSlotHMap or {}   -- (only the stops higher than a row; read beside a fresh y)
 
     local scrollOff = 0
     if needsScroll then
