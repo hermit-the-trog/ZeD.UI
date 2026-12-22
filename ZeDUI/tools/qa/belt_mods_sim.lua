@@ -1286,9 +1286,16 @@ do
     local onHim = { [pack] = true, [satchel] = true }
     local main = { name = "MainInv" }
     local carried = { pack, satchel, spare }
-    function p:getInventory() return { getItems = function() return list(carried) end, name = "MainInv", main = main } end
+    local mainInv = { getItems = function() return list(carried) end, name = "MainInv", main = main }
+    function p:getInventory() return mainInv end
+    for _, b in ipairs(carried) do b.getContainer = function() return mainInv end end
     function p:isEquipped(it) return onHim[it] == true end
-    local mainInv = p:getInventory()
+    -- (the game's worn list and hands are what isEquipped answers from: the backpack worn, the satchel in his hand)
+    function p:getWornItems()
+        return list(onHim[pack] and { { getItem = function() return pack end } } or {})
+    end
+    function p:getPrimaryHandItem() return onHim[satchel] and satchel or nil end
+    function p:getSecondaryHandItem() return nil end
 
     local made = nil
     ISContextMenu = { get = function(pn, x, y)
