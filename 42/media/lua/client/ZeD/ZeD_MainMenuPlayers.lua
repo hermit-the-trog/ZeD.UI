@@ -247,7 +247,8 @@ function PL.drawRow(win, b, hot, focus)
     local tc, dc = rowLook(win, b, st.sel == e.user, hot, focus)
     local f2, f3 = T.fontF2, T.fontF3
     local x = b.x + px(6)
-    if PL.steamShown() then x = x + drawAvatar(win, e.avatar, x, b.y + px(2), b.h - px(4)) end
+    local steam = PL.steamShown()   -- (once a row)
+    if steam then x = x + drawAvatar(win, e.avatar, x, b.y + px(2), b.h - px(4)) end
     local ping = e.ping and getText("UI_Ping", tostring(e.ping)) or ""
     local pw = textW(f3, ping)
     local right = b.x + b.w - px(6)
@@ -257,7 +258,7 @@ function PL.drawRow(win, b, hot, focus)
     local nw = math.min(textW(f2, name), room)
     win:drawText(ZeD.Atoms.truncateText(name, f2, room), x, b.y + math.floor((b.h - fontH(f2)) / 2), tc.r, tc.g, tc.b, tc.a or 1, f2)
     -- the Steam name, as the game shows it beside the name (only where it shows them)
-    if e.steamName and PL.steamShown() and room - nw > px(60) then
+    if e.steamName and steam and room - nw > px(60) then
         local s = getText("UI_Scoreboard_SteamName", tostring(e.steamName))
         win:drawText(ZeD.Atoms.truncateText(s, f3, room - nw - px(12)), x + nw + px(12), b.y + math.floor((b.h - fontH(f3)) / 2), dc.r, dc.g, dc.b, dc.a or 1, f3)
     end
