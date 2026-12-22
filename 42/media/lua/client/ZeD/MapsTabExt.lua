@@ -788,9 +788,11 @@ end
 -- ---------------------------------------------------------------------------
 
 -- A click in the tab (tab coordinates). True when an extension's control took it.
+-- (A side list row scrolled out of sight keeps its zone, for the controller; it takes no click outside the list's own
+-- rect, where it lay over the band and the toolbar: QA's hunt c12-B1, Dec 22 2026.)
 function E.onClick(win, x, y)
     for _, z in ipairs(win._mapExtZones or {}) do
-        if inRect(z, x, y) then
+        if inRect(z, x, y) and not (z.row and win._mapSideZone and not inRect(win._mapSideZone, x, y)) then
             if z.slider then
                 setSlider(z, x)
                 win._mapExtDrag = z
