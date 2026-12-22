@@ -102,6 +102,7 @@ end)
 local FNS = { "update", "prerender", "render", "onMouseDown", "onMouseUp", "onMouseUpOutside", "onMouseDownOutside", "onRightMouseDown",
     "onRightMouseUp", "onMouseMove", "onMouseMoveOutside", "onMouseWheel" }
 local seen, elN = {}, 0
+local ORIG = {}             -- each timed function's own (below)
 local function done(key, t, ...)
     t = now() - t
     if t > 0 then add(key, t) end
@@ -129,7 +130,9 @@ local function wrapEl(el, path, depth)
             local f = el[k]
             if type(f) == "function" then
                 local key = path .. "." .. k
-                el[k] = function(...) return done(key, now(), f(...)) end
+                local w = function(...) return done(key, now(), f(...)) end
+                ORIG[w] = f
+                el[k] = w
             end
         end
     end
@@ -158,6 +161,19 @@ local function lookUI(t)
     local d = now() - t0
     if d > 0 then add("(the watch looking for windows)", d) end
 end
+
+-- ZeD asks whose file a window's function was written in, to carry what other mods hang on the game's windows: a timed one
+-- is still its own mod's, not this watch's (the first watched release test had the game's own pages as five more tabs)
+local function ownFiles()
+    local SA = ZeD and ZeD.StepAside
+    if not (SA and SA.ownerOfFn) or SA._fwOwn then return end
+    local own = SA.ownerOfFn
+    SA._fwOwn = true
+    SA.ownerOfFn = function(fn, mods) return own(ORIG[fn] or fn, mods) end
+end
+if raw.OnGameBoot then raw.OnGameBoot(ownFiles) end
+if raw.OnMainMenuEnter then raw.OnMainMenuEnter(ownFiles) end
+if raw.OnCreatePlayer then raw.OnCreatePlayer(ownFiles) end
 
 -- ------------------------------------------------------------------ (named) ZeD's own functions
 local function named()

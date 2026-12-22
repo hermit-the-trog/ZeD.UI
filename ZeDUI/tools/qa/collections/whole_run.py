@@ -22,6 +22,7 @@ so no save, setting or Workshop download is touched. Takes QA's game lock and gi
       --perf   Windows' counters once a second beside the run (perf.csv): every program's processor time, the game's disk use
       --look   one check in place of the collection's scripts: <name>.lua beside this file, tag lok, ends "ZEDQA lok DONE"
       --rt     QA's release test (release_test.txt) in place of the collection's scripts, on this worktree's ZeD-GUI
+      --high   the test game at High priority, so the PC's other work (a team's simulations) takes less from its frames
       --wait   QA first: starts once the game has been off and the lock free for four minutes together
       --drop   mods left out of this run
   Report, console and pictures: ~/Zomboid/qa_whole/<NN>_<zed|game|prof>/
@@ -33,6 +34,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import sys
 import time
 
@@ -222,6 +224,18 @@ def screen():
     return False
 
 
+def high():
+    """--high: the test game's own process at High priority, found by its folder, never another game."""
+    for _ in range(40):
+        time.sleep(5)
+        r = subprocess.run(["pwsh", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='ProjectZomboid64.exe'\" | "
+                            "Where-Object { $_.CommandLine -match 'ZomboidWhole' } | ForEach-Object { (Get-Process -Id $_.ProcessId).PriorityClass = 'High'; $_.ProcessId }"],
+                           capture_output=True, text=True, errors="replace").stdout.strip()
+        if r:
+            print("the game (process %s) runs at High priority" % r, flush=True)
+            return
+
+
 def main():
     a = sys.argv[1:]
     n, game, prof = int(a[0]), "--game" in a, "--prof" in a
@@ -281,6 +295,8 @@ def main():
                 os.remove(os.path.join(out, "perf.csv"))
             perf = subprocess.Popen(["typeperf", "-cf", cf, "-si", "1", "-f", "CSV", "-o", os.path.join(out, "perf.csv"), "-y"],
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if "--high" in a:
+            threading.Thread(target=high, daemon=True).start()
         with open(os.path.join(out, "run.log"), "w", encoding="utf-8") as f:
             subprocess.run(["pwsh", "-NoProfile", "-File", os.path.join(STAGE, "qa", "zedqa_run.ps1"), "-Manifest", os.path.join(STAGE, "qa", "whole.txt"),
                             "-Mode", "fullscreen4k", "-Report", os.path.join(out, "report.md")], env=env, stdout=f, stderr=subprocess.STDOUT)

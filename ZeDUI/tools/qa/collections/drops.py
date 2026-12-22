@@ -43,8 +43,9 @@ print("seconds of 90 frames or fewer: %d (%d with a picture taken, %d without)" 
 print("single frames of 34 ms and over: %d (%d with a picture)" % (len([x for x in longs if x[1] > start + 3000]), len([x for x in longs if x[1] > start + 3000 and "picture" in x[2]])))
 
 
-def tag(x):
-    return x["at"].split(" ")[0]
+def tag(x):       # (look_drops.lua says its scene: "lok AT <scene> / <step>")
+    m = re.match(r"(\w+) AT ([^/]+?)(?: /| \+)", x["at"])
+    return m.group(1) + ": " + m.group(2) if m else x["at"].split(" ")[0]
 
 
 print("\nwithout a picture, by script:")
