@@ -114,6 +114,18 @@ Network and internet, Advanced network settings, "Ethernet", Disable: not "Ether
 cable into it, or stop Windows turning it off to save power (Device Manager, the adapter, Power Management). Then
 `whole_run.py 0 --game --look look_beat --perf` once more: no stall of 100 ms or over is the pass.
 
+**Ended, Dec 22.** Hermit turned the port off in Windows ("Ethernet", Realtek PCIe 2.5GbE: Disabled; "Ethernet 2"
+up). The same watch as item 4 again (`look_beat.lua --arg poke`, `beat_poke.ps1 -Set one`, the game's own windows,
+621 s, 28 askings 20 s apart):
+
+| | port asleep (Dec 21) | port off (Dec 22) |
+|---|---|---|
+| stops of 60 ms and over | 13 (145 to 182 ms) | 0 |
+| askings that took about 490 ms | every fourth | none (29 to 52 ms each) |
+
+Runs: ~/Zomboid/qa_whole/00_look_beat_game_poke (port off) and 00_look_beat_game_poke_portasleep (before). A lone
+frame of 150 ms or over on this PC is no longer expected: one seen from here on is something new.
+
 Also seen, with no stall from it: a Bluetooth keyboard dropping off (Windows' notice at 18:10:36 in the last watch).
 
 Tools: `look_beat.lua` (stands still and writes each frame of 60 ms and over), `beat_poke.ps1` (askings at set
