@@ -1035,6 +1035,7 @@ end
 --- The folder's pane in the detail area (drawDetail hands over here while a folder row is picked).
 function ZeD_MMMods:drawFolderDetail(x, vy, w, vh)
     local T = ZeD.T
+    local padI0 = #self._specs + 1   -- (Dec 22 2026, c32-B5: the pane's own stops start here, MM.panePad)
     local pad = T.px(DETAIL_PAD)
     local ix, iw = x + pad, w - pad * 2
     local c = self:folderDetailModel(iw)
@@ -1111,6 +1112,9 @@ function ZeD_MMMods:drawFolderDetail(x, vy, w, vh)
     local contentH = cy + self.dscroll - vy + pad
     D.contentH = contentH
     self.dscroll = math.max(0, math.min(self.dscroll, math.max(0, contentH - vh)))
+    -- (a controller scrolls a long folder's pane, as a mod's)
+    MM.panePad(self, padI0, MM.paneView("mods:detail", vy, vh, self.dscroll, contentH, function(n) self.dscroll = n end),
+        D, function(s) return s.paneStop or s.clipTop ~= nil end)
 end
 
 function ZeD_MMMods:folderDropMissing(id)
