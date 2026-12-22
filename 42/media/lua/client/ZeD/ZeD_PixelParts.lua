@@ -723,6 +723,7 @@ function P.fit(str, font, scale, w)
 end
 
 local CHROME = { "#15171b", "#24272d", "#3a3e46", "#5a5f69", "#848a94", "#b3b9c2", "#dde2e8", "#ffffff" }
+-- (by the face's own rows, whatever the scale: a run's row is the letter's. QA's hunt c37-B6)
 local CHROME_ROWS = { [5] = { 8, 7, 6, 6, 5 }, [7] = { 8, 8, 7, 6, 6, 5, 4 } }
 
 -- A text in the pixel faces kept as its rects, to cut the drawing cost: the badges, legends and readouts are
@@ -793,7 +794,7 @@ local function textRects(str, font, scale, style, c, shadow, mul)
             end
             if shadow then addPass(1, 1, P.color(shadow)) end
             if style == "chrome" then
-                addPass(0, 0, nil, CHROME_ROWS[P.fontHeight(font) * scale] or CHROME_ROWS[5])
+                addPass(0, 0, nil, CHROME_ROWS[P.fontHeight(font)] or CHROME_ROWS[5])
             else
                 addPass(0, 0, c)
             end
@@ -862,7 +863,7 @@ function P.text(cv, str, x, y, c, font, scale, align, style, shadow, mul)
     end
     if shadow then pass(1, 1, P.color(shadow)) end
     if style == "chrome" then
-        pass(0, 0, nil, CHROME_ROWS[P.fontHeight(font) * scale] or CHROME_ROWS[5])
+        pass(0, 0, nil, CHROME_ROWS[P.fontHeight(font)] or CHROME_ROWS[5])
     else
         pass(0, 0, c)
     end
