@@ -4461,13 +4461,27 @@ local function renderMultiColumnContent(self)
     -- Persist any mouse-handler state changes from between frames.
     -- Mouse handlers may replace self._selectedItems with a new table;
     -- save it back to the column state before we overwrite it.
+    local held, heldLast = nil, nil
     if colStates and #colStates > 0 then
         -- After the previous frame's dispatcher, self fields point to the
         -- LAST column rendered (main = rightmost). Save back to that column.
         local lastCs = colStates[#colStates]
+        -- (a click in another column leaves the panel on that column's picks: the card and the picked line read them
+        -- there. They stay the panel's, and the last column keeps its own; it was handed the clicked column's, and its
+        -- marks went out. The controller keeps one table, the panel's, for every column. Dec 22 2026, c09-B3)
+        if not (JoypadState and JoypadState.players and JoypadState.players[ZeD.playerNumOf(self) + 1]) then
+            for i = 1, #colStates - 1 do
+                if colStates[i].selectedItems == self._selectedItems then
+                    held, heldLast = self._selectedItems, self._lastClickedItem
+                    break
+                end
+            end
+        end
         if lastCs then
-            lastCs.selectedItems   = self._selectedItems
-            lastCs.lastClickedItem = self._lastClickedItem
+            if not held then
+                lastCs.selectedItems   = self._selectedItems
+                lastCs.lastClickedItem = self._lastClickedItem
+            end
             -- (the sort only when the panel's own was changed since the column drew, as the pad's L3 does: a click on
             -- the last column's heading writes the column's, and this undid it on the next frame. Dec 22 2026, c09-B1)
             if self._mcSortCs ~= lastCs or self._sortCol ~= self._mcSortCol or self._sortAsc ~= self._mcSortAsc then
@@ -4672,6 +4686,8 @@ local function renderMultiColumnContent(self)
     -- the Filter bar over every column and the transfer strips between them
     filterEnd(self)
     self._fres = nil
+
+    if held then self._selectedItems, self._lastClickedItem = held, heldLast end   -- (c09-B3, at the top)
 
     -- Reset transient fields
     self._renderXOffset     = 0
