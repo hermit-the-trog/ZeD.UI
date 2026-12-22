@@ -195,6 +195,19 @@ function F.recipeIndex()
     F._recipeIdx = idx
     return idx
 end
+-- With Always the index is built on the second tick of a game, behind the game's own first frames: it reads every item
+-- script and every craft recipe, and the first card of a recipe not known waited for it. Turned on later, the first
+-- card still builds it. (Dec 22 2026, the hunt for long frames)
+if Events and Events.OnGameStart and Events.OnTick then
+    local ticks = 0
+    local function warm()
+        ticks = ticks + 1
+        if ticks < 2 then return end
+        Events.OnTick.Remove(warm)
+        if F.always() then pcall(F.recipeIndex) end
+    end
+    Events.OnGameStart.Add(function() ticks = 0; if not F._recipeIdx then Events.OnTick.Add(warm) end end)
+end
 -- "Find <magazine>" for a recipe a magazine teaches, with Always; nil otherwise (the card keeps its own words)
 function F.recipeSourceText(recipeName)
     if not F.always() or not recipeName then return nil end
