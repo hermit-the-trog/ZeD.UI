@@ -151,25 +151,24 @@ local BROW_PAD         = 6       -- row padding
 
 -- Approximate meat yield factors by species (fraction of body weight)
 -- These are estimates for planning — not exact game mechanics.
+-- (keyed by the game's own animal types, AnimalDefinitions.animals. QA's hunt c02-B2, Dec 22 2026)
 local YIELD_FACTORS = {
     cow     = { meat = 0.45, products = { "Leather", "Bone" } },
     bull    = { meat = 0.45, products = { "Leather", "Bone" } },
-    pig     = { meat = 0.50, products = { "Bone", "Fat" } },
     sow     = { meat = 0.50, products = { "Bone", "Fat" } },
     boar    = { meat = 0.50, products = { "Bone", "Fat" } },
-    sheep   = { meat = 0.40, products = { "Bone" } },
     ewe     = { meat = 0.40, products = { "Bone" } },
     ram     = { meat = 0.40, products = { "Bone" } },
-    chicken = { meat = 0.55, products = { "Feathers" } },
     hen     = { meat = 0.55, products = { "Feathers" } },
-    rooster = { meat = 0.55, products = { "Feathers" } },
-    turkey  = { meat = 0.50, products = { "Feathers", "Bone" } },
+    cockerel = { meat = 0.55, products = { "Feathers" } },
+    gobblers = { meat = 0.50, products = { "Feathers", "Bone" } },
     turkeyhen = { meat = 0.50, products = { "Feathers", "Bone" } },
-    rabbit  = { meat = 0.50, products = { "Bone" } },
-    deer    = { meat = 0.42, products = { "Leather", "Bone" } },
-    stag    = { meat = 0.42, products = { "Leather", "Bone" } },
+    rabdoe  = { meat = 0.50, products = { "Bone" } },
+    rabbuck = { meat = 0.50, products = { "Bone" } },
+    buck    = { meat = 0.42, products = { "Leather", "Bone" } },
     doe     = { meat = 0.42, products = { "Leather", "Bone" } },
-    raccoon = { meat = 0.35, products = { "Bone" } },
+    raccoonsow  = { meat = 0.35, products = { "Bone" } },
+    raccoonboar = { meat = 0.35, products = { "Bone" } },
 }
 local DEFAULT_YIELD = { meat = 0.40, products = { "Bone" } }
 -- the product ids above -> text keys (translated where drawn)
@@ -271,6 +270,25 @@ function AT._overZeD(pn)
     return false
 end
 
+-- True while the pointer is on any other window that can be dragged: the chat, Messages, a pop-out, one of the game's
+-- own. Only what has a title bar or moves with the mouse counts, so nothing see-through laid over the world keeps a
+-- corner from being drawn. Asked once a press. (QA's hunt N10, Dec 22 2026)
+local function overAnyWindow()
+    local mx, my = getMouseX(), getMouseY()
+    local uis = UIManager.getUI()
+    for i = 0, uis:size() - 1 do
+        local ui = uis:get(i)
+        local e = ui:getTable()
+        if type(e) == "table" and (e.titleBarHeight or e.moveWithMouse or e.pointerOn)
+                and ui:isVisible() and ui:isPointOver(mx, my) then return true end
+    end
+    return false
+end
+function AT._overWindow()
+    local ok, r = pcall(overAnyWindow)
+    return ok and r == true
+end
+
 local function navigate(win, view, zoneName, animalRef)
     local state = getState(win)
     -- the view or the zone changes: a rename or remove question for the old page ends; leaving the zone page for
@@ -299,7 +317,7 @@ local function navigateBack(win)
         state.view = "overview"
         state.animalRef = nil
     elseif state.view == "animal" then
-        state.view = "zone"
+        state.view = state.zoneName and "zone" or "overview"   -- (an animal of no zone has no zone page: c02-B6)
         state.animalRef = nil
     elseif state.view == "zone" then
         state.view = "overview"
@@ -314,12 +332,8 @@ local function navigateBack(win)
         end
         win._animalsZoneLit = nil   -- (so the highlight cache is not taken for lit) (beast W29)
     end
-    -- Cancel any active rename
-    win._animalsRenaming = false
-    win._animalsRemoveConfirm = false
-    if win._animalsRenameEntry then
-        win._animalsRenameEntry:setVisible(false)
-    end
+    -- Cancel any active rename (the box lets the keyboard go: hidden, it still took every key. c02-B8)
+    AT._endZoneEdit(win)
 end
 
 local function switchSubmode(win, submode)
@@ -821,7 +835,10 @@ end
 
 local function cancelRename(win)
     local entry = win._animalsRenameEntry
-    if entry then entry:setVisible(false) end
+    if entry then
+        entry:setVisible(false)
+        entry:unfocus()   -- (QA's hunt c02-B8, Dec 22 2026: with the pad, the hidden box kept the keyboard)
+    end
     win._animalsRenaming = false
 end
 
@@ -908,20 +925,23 @@ local function updateZoneCreateMouse(win)
     if not player then return end
     local cell = getCell()
     if not cell then return end
-    local mouseDown = isMouseButtonDown(0)
+    -- (the mouse is the first player's: another player draws with the pad, and his corner is not the first player's press.
+    -- As the game's own zone screen has it. QA's hunt c02-B5, Dec 22 2026)
+    local pn = WPN(win)
+    local mouseDown = pn == 0 and isMouseButtonDown(0)
 
     -- Helper: get grid square at current mouse position
     local function pickSquare()
         local mx, my = getMouseX(), getMouseY()
-        local wx = screenToIsoX(0, mx, my, zc.z)
-        local wy = screenToIsoY(0, mx, my, zc.z)
+        local wx = screenToIsoX(pn, mx, my, zc.z)
+        local wy = screenToIsoY(pn, mx, my, zc.z)
         return cell:getGridSquare(wx, wy, zc.z)
     end
 
     if zc.phase == "idle" then
         -- Start drag on mouse down
         -- (a press that lands on a ZeD window, such as its title bar, is not a corner) (beast W28)
-        if mouseDown and not zc.wasDown and not AT._overZeD(WPN(win)) then
+        if mouseDown and not zc.wasDown and not AT._overZeD(pn) and not AT._overWindow() then
             local sq = pickSquare()
             if sq then
                 zc.startX = sq:getX()
@@ -966,14 +986,14 @@ local function updateZoneCreateMouse(win)
         local r, g, b, a = 0.2, 0.4, 0.9, 0.35
         local w, h, wOk, hOk = getZoneDimensions(zc)
         if not wOk or not hOk then r, g, b = 1, 0, 0 end
-        addAreaHighlightForPlayer(0, sx, sy, ex + 1, ey + 1, zc.z, r, g, b, a)
+        addAreaHighlightForPlayer(pn, sx, sy, ex + 1, ey + 1, zc.z, r, g, b, a)
     end
 
     -- Gamepad cursor: a 1×1 tile highlight during the idle phase so the user
     -- can see where the first corner will drop. Skipped in drawing/confirm
     -- phases since the main rect highlight subsumes it.
     if zc.phase == "idle" and zc.cursorX and zc.cursorY then
-        addAreaHighlightForPlayer(0,
+        addAreaHighlightForPlayer(pn,
             zc.cursorX, zc.cursorY,
             zc.cursorX + 1, zc.cursorY + 1,
             zc.z, 0.9, 0.9, 0.2, 0.5)
@@ -3015,8 +3035,11 @@ local function drawVitalsSection(panel, x, y, w, animal, player)
         local sources = sc.list
         if #sources > 0 then
             local srcFont = T.fontF5
-            local srcText = "\226\134\146 " .. table.concat(sources, ", ")
-            panel:drawText(srcText, x + T.px(4), curY,
+            -- (the arrow is drawn: the game's Lua takes a character written as its bytes for three others. c02-B3)
+            local srcText = table.concat(sources, ", ")
+            local tri = T.px(5)
+            A.drawTriangleRight(panel, x + T.px(4), curY + math.floor((tm:getFontHeight(srcFont) - tri) / 2), tri, T.textDim)
+            panel:drawText(srcText, x + T.px(4) + tri + T.px(4), curY,
                 T.textDim.r, T.textDim.g, T.textDim.b, T.textDim.a or 1, srcFont)
             curY = curY + tm:getFontHeight(srcFont) + T.px(2)
         end
@@ -3047,7 +3070,8 @@ local function drawProductionSection(panel, x, y, w, animal, player)
     local eggsPerDay = ad.getEggsPerDay(animal)
     local isLayingNow = ad.isLaying(animal)
 
-    if maxMilk <= 0 and maxWool <= 0 and eggsPerDay <= 0 and not isLayingNow then
+    -- (laying alone has no row of its own: the Laying tag stands on the eggs' row. c02-B4)
+    if maxMilk <= 0 and maxWool <= 0 and eggsPerDay <= 0 then
         return 0  -- no production data — skip section entirely
     end
 
@@ -3115,6 +3139,11 @@ local function drawBreedingSection(panel, x, y, w, animal, player)
     if not ad.canSee(player, "pregnancy_yn") then return 0 end
     if ad.isBaby(animal) then return 0 end  -- babies don't breed
 
+    -- (nothing to say at this level: no head standing alone. QA's hunt c02-B4, Dec 22 2026)
+    local isPregnant = ad.isPregnant(animal)
+    if not (isPregnant or (ad.canSee(player, "mating_calendar") and ad.haveMatingSeason(animal))
+            or ad.canSee(player, "acceptance_num") or ad.needsMother(animal)) then return 0 end
+
     local curY = y
     local hasContent = false
 
@@ -3122,7 +3151,6 @@ local function drawBreedingSection(panel, x, y, w, animal, player)
     curY = curY + detailHead(panel, x, curY, w, ZeD.tr("UI_ZeD_Animals_HdrBreeding")) + T.px(2)
 
     -- Pregnancy
-    local isPregnant = ad.isPregnant(animal)
     if isPregnant then
         local pregText = getText("IGUI_Animal_Pregnant")
         if ad.canSee(player, "pregnancy_bar") then
@@ -3690,7 +3718,7 @@ local function drawZoneBand(panel, win, x, y, w, state)
                             why = why, variant = variant, focus = focusFor(win, bulkId(id)) }
     end
 
-    if Q.run then
+    if Q.run and (Q.run.player == nil or Q.run.player == player) then   -- (split screen: his own run. c01-B4)
         status = Q.runStatus()
         add(buttons, "stop", ZeD.tr("UI_ZeD_Animals_Stop"), ZeD.tr("UI_ZeD_Animals_HelpStopRun"), false)
     elseif #selected > 0 then
@@ -3909,6 +3937,8 @@ function AT.zoneAct(win, id, pad, from)
     elseif id == "save" or id == "cancel" then
         if not win._animalsRenaming then return false end
         if id == "save" then commitRename(win) else cancelRename(win) end
+        -- (refused, another zone has the name: the box stays open and the focus on Save, as with the mouse. c02-B7)
+        if id == "save" and win._animalsRenaming then return true end
         land = zoneReturn(win, zoneStop("rename"))
     elseif id == "remove" then
         if win._animalsRenaming then cancelRename(win) end

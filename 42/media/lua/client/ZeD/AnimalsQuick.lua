@@ -900,7 +900,11 @@ function AQ.start(player, verb, animals, food)
     -- (a run under way gives way to the new press: stopped where it stands, the game's queue
     -- cleared and its animal let go, or the new act would queue behind a milking that empties
     -- the whole queue when it ends)
-    if AQ.run then halt(AQ.run, "replaced") end
+    if AQ.run then
+        -- (split screen: another player's run is not this one's to stop. QA's hunt c01-B4, Dec 22 2026)
+        if AQ.run.player ~= player then return false, nil end
+        halt(AQ.run, "replaced")
+    end
     r.list = list
     AQ.run = r
     AQ.last = nil
