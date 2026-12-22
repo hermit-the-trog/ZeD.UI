@@ -831,7 +831,7 @@ function ZeD_MMMods:heldTurnOn(id)
 end
 
 -- a mod that landed under a separator: a collapsed one opens; under one that is off it
--- turns off. True when it turned off.
+-- turns off. True when it turned off; false and the band's words when a save keeps it on.
 function ZeD_MMMods:sepLanded(id, uid)
     if uid == 0 then return false end
     local sp = self:sepGet(uid)
@@ -839,7 +839,14 @@ function ZeD_MMMods:sepLanded(id, uid)
     sp.open = true
     if sp.on then return false end
     self:orderChanged()
-    self:sepTurn({ id }, false)
+    local _, _, _, after = self:sepTurn({ id }, false)
+    if after[id] then
+        -- (Dec 22 2026, c33-B3: a save's list keeps a mod its world may hold on: it was said to be off, and its
+        -- pane was a dimmed row's)
+        local kept = ZeD.tr("UI_ZeD_Folders_SayKeptOn", O.nameOf(model(), self._infoAll, id))
+        self:say(kept)
+        return false, kept
+    end
     self:say(ZeD.tr("UI_ZeD_Seps_SayLandedOff", O.nameOf(model(), self._infoAll, id), sp.name))
     return true
 end
@@ -916,13 +923,16 @@ function ZeD_MMMods:sepMoveModTo(id, uid)
     for k = math.min(i, j), math.max(i, j) do passed[self.order[k]] = true end
     passed[id] = nil
     self:orderDropBroken(id, passed)
-    local off = self:sepLanded(id, uid)
+    local off, kept = self:sepLanded(id, uid)
     self:orderChanged()
     if off then self:heldSelect(id) else self:orderSelect(id, false) end
     local sp = (uid ~= 0) and self:sepGet(uid) or nil
     local name = O.nameOf(model(), self._infoAll, id)
     if not off then
-        if sp then self:say(ZeD.tr("UI_ZeD_Seps_SayMovedUnder", name, sp.name)) else self:say(ZeD.tr("UI_ZeD_Seps_SayMovedTop", name)) end
+        if sp then
+            local text = ZeD.tr("UI_ZeD_Seps_SayMovedUnder", name, sp.name)
+            self:say(kept and (text .. " " .. kept) or text)
+        else self:say(ZeD.tr("UI_ZeD_Seps_SayMovedTop", name)) end
     end
     MM.clickSound()
 end
