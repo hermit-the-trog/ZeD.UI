@@ -69,6 +69,7 @@ CT.DIV_PAD = 5     -- each side of the divider before the container's own button
 CT.REFRESH_MS = 3000   -- ms: the safety beat for rebuilding the button set when nothing it watches moved
 CT.EVENT_MS   = 250    -- ms: a container event rebuilds it at most this often (a transfer fires many)
 CT.SIZE_MS    = 250    -- ms: while counts keep changing (a batch moving), the row is rebuilt at most this often
+CT.AWAY_MS    = 500    -- ms: a list not drawn for this long was off the screen (kindsAsk)
 -- (These were 15 frames, a rebuild 4 times a second at 60 Hz and 10 at 144, whether
 -- or not anything changed: a 300-item crate cost thousands of game calls each time.
 -- Now the row is rebuilt when its signature changes (containers, counts, gates,
@@ -779,7 +780,6 @@ CT._liteTrim = liteTrim   -- (the test sim's way in)
 -- the whole thing out when pressed (sameTypeItems, nearbyPlan): the job finds the same things those do.
 -- ----------------------------------------------------------------------------
 local KIND_NEW_MS, KIND_MS = 3, 1
-local AWAY_MS = 500   -- a list not drawn for this long was off the screen
 
 -- asks for the job; returns what the last one found: { inv, other, same, sameOn, near, nearOn }
 -- near: the containers in reach, or nil for no such button; keep(item): the thing may go with Same type
@@ -1259,7 +1259,7 @@ local function refresh(content)
     local now = getTimestampMs()
     -- (this runs on every frame the list is up; a gap is the list gone and come back: kindsAsk. A job left half done
     -- asks for the row anew; without one the row stands as long as it would have)
-    if now - (cc.seenAt or now) > AWAY_MS then
+    if now - (cc.seenAt or now) > CT.AWAY_MS then
         cc.away = true
         if cc.kindJob then cc.frame = -1000 end
     end
