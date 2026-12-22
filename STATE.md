@@ -103,6 +103,9 @@ these, only 327 has been seen in the game so far.
 - QA's bug hunt of Dec 22 read the whole mod and the release tools: 555 findings stand after a second look, with a
   Fix first list for the next 1.1.x. The worst can freeze the game: another mod fails, its question is answered, and it
   fails again. Start at `ZeDUI/qa/CHECK_bughunt_20261222.md`; the exact fixes are in `ZeDUI/qa/bughunt_20261222/`.
+  Build is fixing the list in the worktrees `Zomboid/wt/fx/*`, not merged yet. Two fixes are on both lines already: Load
+  a setup brings the Nearby loot key back (c67185f79), and 32 font files that nothing loads are gone, 2 MB less for each
+  player to download (0f0dcaa64).
 
 ## Stable 1.1.5 to 1.1.7 and Unstable 1.2 to 1.2.3, Dec 17 to 22
 
@@ -310,8 +313,9 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 
 - The new Workshop cover, "Double Window": a 1980s gum wrapper opened flat, with the two windows switching tabs (Hermit,
   Dec 22: "This is great. Save this"). It is in `ZeDUI/workshop/thumbnail/double_window/`: the loop, its stills and the
-  script that draws them. It is to replace the moving cover and the gallery's cover. Nothing is on Steam yet. In work: an
-  alternate with the windows in the Light theme with green accents. The Unstable version is not drawn yet.
+  script that draws them. It is to replace the moving cover and the gallery's cover. Nothing is on Steam yet. An alternate
+  with the windows in the Light theme with green accents is drawn and waits for Hermit's word (`double_window_light_1` in
+  the sessions' shared notes folder, `twin_cover`). The Unstable version is not drawn yet.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections. `mod.info` reads 1.2. The code is on `bridges-12`: instead of one fix per mod, ZeD now carries over
   what any mod adds to the game's own windows (Character window pages, the Craft and Build tabs, item tooltips,

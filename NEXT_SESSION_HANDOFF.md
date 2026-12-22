@@ -77,8 +77,8 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
   1.2 needs, went up Dec 11.
 - QA's bug hunt of Dec 22 is Build's list for the next 1.1.x: `ZeDUI/qa/CHECK_bughunt_20261222.md`, "Fix first".
 - The new Workshop cover, "Double Window", is saved in `ZeDUI/workshop/thumbnail/double_window/` (Hermit, Dec 22). An
-  alternate with Light theme windows and the Unstable version are still to come, and nothing goes to Steam without his
-  own go. The joke lines in the Chinese About page stay as they are (Hermit, Dec 11).
+  alternate with Light theme windows is drawn and waits for his word. The Unstable version is still to come, and nothing
+  goes to Steam without his own go. The joke lines in the Chinese About page stay as they are (Hermit, Dec 11).
 - Unstable is public (Hermit, Dec 17: "Keep it public"). Every send tool sends it as Public since Dec 22 (5b52ccc68).
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving
