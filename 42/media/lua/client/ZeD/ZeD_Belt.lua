@@ -2866,8 +2866,12 @@ function ZeD_BeltHUD:render() end
 -- A box at rest plays its last draw back (DrawTape.lua; 1.2, Dec 14 2026): its item, condition, count and marks are worked
 -- out again a few times a second, not every frame. Never kept: the box under the pointer or the pad, a drag's, a fading
 -- belt's, a mod's split drawing (the caller leaves sheet nil for those).
+-- (a box's or a button's draw that someone has put their own function over, a mod's or a test's that counts what
+-- is drawn, is called on every frame as before: nothing of it goes on tape. QA's release test counts the speed keys
+-- this way, rt_lite.lua, Dec 22 2026)
+B._box0, B._button0 = ZeD_BeltHUD._drawBox, ZeD_BeltHUD._drawButton
 function ZeD_BeltHUD:_boxTaped(sheet, b, o)
-    if not sheet or o.focus or o.hover or o.state ~= nil then return self:_drawBox(b, o) end
+    if not sheet or o.focus or o.hover or o.state ~= nil or self._drawBox ~= B._box0 then return self:_drawBox(b, o) end
     local tp = DT.get(sheet, b)
     if tp and tp.item == o.item and tp.lit == o.lit and tp.label == o.label and tp.icon == o.icon and tp.meter == o.meter
        and tp.badge == o.badge and tp.inHand == o.inHand and tp.tex == o.tex then
@@ -2884,7 +2888,9 @@ end
 -- A button at rest the same way (the bag's, the speed keys'; Dec 21 2026): its block, edge and picture. Never kept: the
 -- pointer's or the pad's, a drag's.
 function ZeD_BeltHUD:_buttonTaped(sheet, b, focus, hover, icon, lit, state)
-    if not sheet or focus or hover or state ~= nil then return self:_drawButton(b, focus, hover, icon, lit, state) end
+    if not sheet or focus or hover or state ~= nil or self._drawButton ~= B._button0 then
+        return self:_drawButton(b, focus, hover, icon, lit, state)
+    end
     lit = lit and true or false
     local tp = DT.get(sheet, b)
     if tp and tp.icon == icon and tp.lit == lit then return DT.play(self, tp, 0) end

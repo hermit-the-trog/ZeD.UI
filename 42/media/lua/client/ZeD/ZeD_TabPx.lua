@@ -176,7 +176,9 @@ end
 
 function TP.drawTab(el, x, y, w, h, id, isActive, isWashed, line, opts)
     local s = opts and opts.tapes
-    if not s or s.live or opts.focus or opts.help or isWashed then
+    -- (never while someone has put their own function over the icon's or the panel's draw: it is called every frame)
+    if not s or s.live or opts.focus or opts.help or isWashed
+       or TP.drawIcon ~= TP._icon0 or TP.drawLitPanel ~= TP._panel0 then
         return drawTabNow(el, x, y, w, h, id, isActive, isWashed, line, opts)
     end
     local DT = ZeD.DrawTape
@@ -277,5 +279,7 @@ function TP.drawIcon(el, id, cx, cy, isActive, bg)
     end
     return true
 end
+
+TP._icon0, TP._panel0 = TP.drawIcon, TP.drawLitPanel
 
 return TP
