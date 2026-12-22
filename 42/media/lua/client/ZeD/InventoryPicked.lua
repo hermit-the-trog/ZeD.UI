@@ -98,19 +98,22 @@ end
 --- shown list is asked). A lone clicked pick stays: its card may be open on it (a thing taken from the World window
 --- keeps its card), and the window closes the card of a thing that is gone; it is handed back so the line leaves it out.
 function P.prune(holder, cols)
-    local lists, tables, seen, shown = {}, {}, {}, {}
+    local lists, sets, tables, seen, shown = {}, {}, {}, {}, {}
+    local NL = ZeD.NearbyLoot
     local known = true
     local function add(inv, sel)
-        if inv then
+        if inv and not shown[inv] then   -- (once: in columns the panel's own list is the last column's as well)
             shown[inv] = true
             local items = inv.getItems and inv:getItems()
-            if items and items.contains then lists[#lists + 1] = items else known = false end
+            -- (the one Nearby list answers from a set: asking it costs nothing, NearbyLoot.lua)
+            local into = (NL and NL.isProxy and NL.isProxy(inv)) and sets or lists
+            if items and items.contains then into[#into + 1] = items else known = false end
         end
         if sel and not seen[sel] then seen[sel] = true; tables[#tables + 1] = sel end
     end
     add(holder._inventory, holder._selectedItems)
     for _, cs in ipairs(cols or {}) do add(cs.inventory, cs.selectedItems) end
-    if not known or #lists == 0 then return nil end   -- (a list that can't be read: nothing is known to be gone)
+    if not known or #lists + #sets == 0 then return nil end   -- (a list that can't be read: nothing is known to be gone)
     local gone, was, asked = {}, 0, 0
     for _, sel in ipairs(tables) do
         for it in pairs(sel) do
@@ -118,9 +121,15 @@ function P.prune(holder, cols)
             -- (its own container first; searching a list is slow, so a big pick of things that don't name theirs waits)
             local at = it.getContainer and it:getContainer()
             local here = at ~= nil and shown[at] == true
-            if not here then
+            for i = 1, here and 0 or #sets do
+                if sets[i]:contains(it) then here = true; break end
+            end
+            -- (Dec 22 2026, c09-S3: past ASK_MAX a pick is left for a later look. It used to end the look, before
+            -- anything was dropped, so 300 picked things gone at once stayed counted and weighed until a click)
+            if not here and asked + #lists > ASK_MAX then
+                here = true
+            elseif not here then
                 asked = asked + #lists
-                if asked > ASK_MAX then return nil end
                 for i = 1, #lists do
                     if lists[i]:contains(it) then here = true; break end
                 end
