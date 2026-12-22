@@ -2067,7 +2067,20 @@ function ZeD_GuideBook:onMouseWheel(del)
     return true
 end
 
-function ZeD_GuideBook:isKeyConsumed(key) return key == Keyboard.KEY_ESCAPE end
+-- a key that sets the game's speed (SpeedControlsHandler, single player only): the open book is the pause, so these stop
+-- here. The game ran again behind the pages (QA's hunt c39-B2, Dec 22 2026). Every other key goes on, the guide's own too
+local SPEED_KEYS = { "PAUSE", "NORMAL_SPEED", "FAST_FORWARD_X1", "FAST_FORWARD_X2", "FAST_FORWARD_X3" }
+local function speedKey(key)
+    if isClient() then return false end
+    local core = getCore()
+    for _, id in ipairs(SPEED_KEYS) do if core:isKey(KeybindId[id], key) then return true end end
+    return core:isKey("Step Forward", key)
+end
+function ZeD_GuideBook:isKeyConsumed(key)
+    if key == Keyboard.KEY_ESCAPE then return true end
+    local ok, speed = pcall(speedKey, key)
+    return ok and speed == true
+end
 function ZeD_GuideBook:onKeyPress(key)
     if key == Keyboard.KEY_ESCAPE then B.close(self.playerNum); GameKeyboard.eatKeyPress(key)
     elseif key == Keyboard.KEY_LEFT or key == Keyboard.KEY_PRIOR then self:turn(-1)

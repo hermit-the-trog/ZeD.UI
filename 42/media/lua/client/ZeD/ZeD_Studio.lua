@@ -418,7 +418,9 @@ function ZeD_StudioRoom:photo()
     self.shoot = 1
 end
 
-function ZeD_StudioRoom:isKeyConsumed(key) return key == Keyboard.KEY_ESCAPE end
+-- (every key stops here: a speed key's or the pause key's let-go went on to the game, which ran again behind the paper with
+-- the player unable to see it. QA's hunt c39-B2, Dec 22 2026)
+function ZeD_StudioRoom:isKeyConsumed(key) return true end
 function ZeD_StudioRoom:onKeyPress(key)
     if key == Keyboard.KEY_ESCAPE then ST.close(); pcall(GameKeyboard.eatKeyPress, key) end
 end
