@@ -1327,7 +1327,7 @@ local function drawCredit(panel, win, hs, it, y)
     end
     local bx = it.x + it.w - total
     local hv = T.hover
-    hs.only = {}
+    hs.only, hs.onlyLive = {}, true
     local fo = focusOf(win, "etw:only")
     for i, l in ipairs(labels) do
         local on = (i == 2) == (S.only == true)
@@ -1418,6 +1418,7 @@ function S.render(panel, win, x, y, w, h)
     local fe = focusedEl(win)
     if fe and fe.rowId then hs.sel = fe.rowId end
     hs.zones, hs.hover = {}, nil
+    hs.onlyLive = false   -- (true once the radio buttons are drawn: scrolled away they take no click, as in traitsAsSkills.lua, Dec 22 2026)
     panel:setStencilRect(x, sy, w, sh)
     for _, it in ipairs(L.items) do
         local dy = sy + it.y - off
@@ -1480,7 +1481,8 @@ function S.onClick(win, x, y)
         ds:handleMouseDown(y - ds.y)
         return
     end
-    for _, o in ipairs(hs.only or {}) do
+    -- (nor does the part of them that is under the header)
+    for _, o in ipairs(hs.onlyLive and y >= (hs.sy or 0) and hs.only or {}) do
         if x >= o.x and x < o.x + o.w and y >= o.y and y < o.y + o.h then
             setOnly(hs, o.val); pcall(function() ZeD.uiSound("UIActivateButton") end); return
         end

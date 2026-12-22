@@ -963,7 +963,8 @@ function S.onClick(win, x, y)
         ds:handleMouseDown(y - ds.y)
         return
     end
-    for _, o in ipairs(st.onlyLive and st.only or {}) do
+    -- (nor does the part of them that is under the header)
+    for _, o in ipairs(st.onlyLive and y >= (st.sy or 0) and st.only or {}) do
         local oy = o.y
         if x >= o.x and x < o.x + o.w and y >= oy and y < oy + o.h then
             setOnly(st, o.val); pcall(function() ZeD.uiSound("UIActivateButton") end); return
