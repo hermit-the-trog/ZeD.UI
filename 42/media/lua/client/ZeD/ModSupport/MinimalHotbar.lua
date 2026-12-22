@@ -45,11 +45,11 @@ end
 
 local state = {}   -- by player: a (0..1), left (when the pointer left)
 
-local function near(hud, a)
+local function near(hud, a, reach)
     if hud._gp or (hud._out and hud._out.active) then return true end
     local ctx = getPlayerContextMenu and getPlayerContextMenu(hud.playerNum or 0)
     if ctx and ctx.isAnyVisible and ctx:isAnyVisible() and a > 0.5 then return true end
-    local m = ZeD.T.px(REACH[value("hoverPad", 2)] or 60)
+    local m = ZeD.T.px(reach)
     local mx, my = hud:getMouseX(), hud:getMouseY()
     return mx > -m and my > -m and mx < hud:getWidth() + m and my < hud:getHeight() + m
 end
@@ -60,7 +60,8 @@ local function options(now)
     if not opt or now < readAt or now - readAt > 500 then
         readAt = now
         opt = { on = value("enabled", true) ~= false, out = RATES[value("fadeSpeed", 3)] or 0.09,
-                back = RATES[value("showSpeed", 3)] or 0.35, wait = WAITS[value("fadeDelay", 1)] or 0 }
+                back = RATES[value("showSpeed", 3)] or 0.35, wait = WAITS[value("fadeDelay", 1)] or 0,
+                reach = REACH[value("hoverPad", 2)] or 60 }
     end
     return opt
 end
@@ -72,7 +73,7 @@ local function frame(hud)
     local now = getTimestampMs()
     local o = options(now)
     local goal = 0
-    if not o.on or near(hud, st.a) then
+    if not o.on or near(hud, st.a, o.reach) then
         goal, st.left = 1, nil
     else
         if not st.left or now < st.left then st.left = now end
