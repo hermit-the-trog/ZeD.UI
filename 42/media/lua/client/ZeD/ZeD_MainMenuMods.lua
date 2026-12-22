@@ -232,18 +232,25 @@ end
 --- The search texts made a few each frame while the list is up, so Find's first letter does not make all
 --- 1,500 of them in one frame (Dec 22 2026).
 local HAY_A_FRAME = 40
+-- the texts of the records as they are now: the list read again (a download) fills the same table with new
+-- records, and the old ones' texts go with them
+function ZeD_MMMods:hayFor(src)
+    if not self._hay or self._haySrc ~= src or self._hayFirst ~= src[1] then
+        self._hay, self._haySrc, self._hayFirst, self._hayI = {}, src, src[1], nil
+    end
+    return self._hay
+end
 function ZeD_MMMods:warmFind()
     local m = model()
     local src = m and m.sortedMods
     if not src then return end
-    if not self._hay or self._haySrc ~= src then self._hay, self._haySrc, self._hayI = {}, src, nil end
-    if self._hayFirst ~= src[1] then self._hayFirst, self._hayI = src[1], nil end
+    local hay = self:hayFor(src)
     local i = self._hayI or 1
     if i > #src then return end
     local last = math.min(#src, i + HAY_A_FRAME - 1)
     for k = i, last do
         local d = src[k]
-        if not self._hay[d] then self._hay[d] = hayOf(d) end
+        if not hay[d] then hay[d] = hayOf(d) end
     end
     self._hayI = last + 1
 end
@@ -260,6 +267,7 @@ function ZeD_MMMods:rows()
     local c = self._rowsC
     local inc = m.incompatibles
     local confs = self.filter == "conflicts" and MS.counts() or nil   -- (a new table when a conflict is found, hidden or settled)
+    local read = false   -- (this frame's share of the kinds is read)
     if c and c.src == src and c.n == #(src or {}) and c.q == q and c.filter == self.filter and c.hide == self.hideInc
         and c.inc == inc and (inc ~= nil or MM.now() - c.at < ROWS_MS) and c.confs == confs
         and c.sort == sort and (sort ~= "updated" or c.ws == MS.ws.items) then
@@ -267,14 +275,13 @@ function ZeD_MMMods:rows()
         -- (kinds are read a little each frame; the rows are put in order again when all are known, and now and
         -- then on the way there)
         if not c.known then
-            c.known = K.classify(c.out, m)
+            c.known, read = K.classify(c.out, m), true
             if not c.known and MM.now() - c.at < KINDS_MS then return c.out end
         end
     end
     local out, idx = {}, {}
     -- each record's search text is made once and kept with the record
-    local hay = self._hay
-    if not hay or self._haySrc ~= src or (c and c.n ~= #(src or {})) then hay = {}; self._hay, self._haySrc, self._hayI = hay, src, nil end
+    local hay = self:hayFor(src or {})
     for _, d in ipairs(m.sortedMods or {}) do
         local keep = true
         if self.filter == "enabled" and not d.isActive then keep = false end
@@ -295,7 +302,8 @@ function ZeD_MMMods:rows()
     -- the sort (A to Z as the records come); kinds are read a few ms a frame until all are known
     local known = true
     if sort ~= "name" then
-        if sort == "kind" then known = K.classify(out, m) end
+        -- (read already above: the same mods, so a second share in the frame that also puts them in order is not taken)
+        if sort == "kind" then if read then known = c.known else known = K.classify(out, m) end end
         K.sort(out, sort, updatedOf)
     end
     for i, d in ipairs(out) do idx[d.modId] = i end
