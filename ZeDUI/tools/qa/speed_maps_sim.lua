@@ -139,6 +139,22 @@ local function notesPart()
     end)
     for _ = 1, math.ceil(#n.syms / 24) + 1 do n.frame() end
     both("one removed and one added in the same frame, within a turn of the check")
+    -- (while the map was away: a mark is gone and another come, and the gone one's object stands for a third mark)
+    for _ = 1, 30 do NOW = NOW + 8; n.frame() end
+    both("the map shown for a while")
+    each(function(w)
+        local i = 320
+        local gone = table.remove(w.syms, i)
+        local k = w.M.INKS[3]
+        w.syms[#w.syms + 1] = sym(k.r, k.g, k.b, true, 1)
+        local x = w.syms[i + 5]   -- (the engine's wrappers: two objects, one mark under them)
+        gone.getRed = function() calls = calls + 1; return x.r end
+        gone.getGreen = function() calls = calls + 1; return x.g end
+        gone.getBlue = function() calls = calls + 1; return x.b end
+        gone.setRGBA = function(_, r, g, b, a) calls = calls + 1; x.r, x.g, x.b, x.a = r, g, b, a end
+    end)
+    NOW = NOW + 1000
+    both("the map shown again, one mark gone and another come")
     local item = {}
     MapItem = { getSingleton = function() return item end }
     check("a kept map of this world is used", n.M.isBound({ _zedItem = item }) == true)

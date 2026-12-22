@@ -15,6 +15,7 @@ local function check(name, ok)
 end
 
 ISMap = { SCALE = 0.666 }
+function getTimestampMs() return 100000 end   -- (the game's clock: frames of one map in view)
 local postDraw
 Events = { OnPostUIDraw = { Add = function(f) postDraw = f end } }
 dofile(Z .. "MapNotes.lua")
