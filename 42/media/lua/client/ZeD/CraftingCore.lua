@@ -2295,7 +2295,7 @@ function CC.refilter(data, state, config, win)
 end
 
 function CC.enterAltMode(state, slotName, slotIdx, playerObj, containers, inputDef)
-    if state.altSlotName == slotName then
+    if state.altSlotName == slotName and state.altSlotIdx == slotIdx then   -- (two slots can share a name)
         -- Same slot clicked again — exit alt mode
         CC.exitAltMode(state)
         return
