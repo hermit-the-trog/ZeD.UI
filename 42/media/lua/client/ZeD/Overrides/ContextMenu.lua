@@ -530,6 +530,13 @@ local function tidySubs(menu, depth)
     end
 end
 
+-- True when ZeD's menu could not be made for this right-click: the game's menu shows in its place, its submenus with it
+-- (they were kept off the screen, so a row that opens one left no menu at all. Dec 22 2026)
+local function rootFailed(m)
+    while type(m.parent) == "table" and m.parent.options do m = m.parent end
+    return m._zedFailed
+end
+
 function ISContextMenu:prerender()
     if ZeD.Safe.on() then return origPrerender(self) end
     -- Submenu instances — these are the child ISContextMenu objects vanilla
@@ -537,6 +544,7 @@ function ISContextMenu:prerender()
     -- submenus entirely in the ZeD organism (via the path/drillInto state),
     -- so vanilla submenus are pure noise here. Keep them offscreen.
     if self.parent and type(self.parent) == "table" and self.parent.options then
+        if rootFailed(self) then return origPrerender(self) end
         if tidyInside() then tidied(origPrerender, self) end
         self:setX(-100000)
         self:setY(-100000)
@@ -662,6 +670,7 @@ function ISContextMenu:render()
         return   -- handled by ZeD organism
     end
     if self.parent and type(self.parent) == "table" and self.parent.options then
+        if rootFailed(self) then return origRender(self) end
         return   -- submenu — ZeD organism drives submenus internally
     end
     return origRender(self)
