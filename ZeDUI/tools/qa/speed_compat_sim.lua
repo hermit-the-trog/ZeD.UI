@@ -266,25 +266,27 @@ sim("Mask Filter Indicator's box", "belt_mods_sim", [[
     frame()
     local M = ZeD.ModSupport.MaskFilterIndicator
     local asks = 0
-    local function who(delta)
+    local function who(delta, pn)
         local g = item({ name = "GasMask", display = "Gas Mask", maskCfg = { isTank = false }, fitted = true, delta = delta })
         return setmetatable({}, { __index = function(_, k)
             asks = asks + 1
             env.player.worn = { g }
+            if k == "getPlayerNum" then return function() return pn end end
             return env.player[k]
         end })
     end
     env.clock = env.clock + 5000
-    local a, b = who(0.64), who(0.2)
-    local sa, sb = M.state(a), M.state(b)
-    OUT.read = tostring(sa ~= nil) .. tostring(sb ~= nil)
-    CHK("mask: a mask was read for each", sa ~= nil and sb ~= nil)
+    -- (the box is the first player's alone, as the mod's strip: QA's hunt c47-B1)
+    local a, b = who(0.64, 0), who(0.2, 1)
+    local sa, sb = M.state(a, 0), M.state(b, 1)
+    OUT.read = tostring(sa ~= nil)
+    CHK("mask: a mask was read for the first player alone", sa ~= nil and sb == nil)
     local n = asks
-    for _ = 1, 50 do M.state(a); M.state(b) end
+    for _ = 1, 50 do M.state(a, 0); M.state(b, 1) end
     CHK("mask: two belts ask for nothing more", n > 0 and asks == n, asks - n)
-    CHK("mask: each player has their own", M.state(a) == sa and M.state(b) == sb and sa ~= sb)
+    CHK("mask: the first player keeps theirs", M.state(a, 0) == sa)
     env.clock = env.clock + 1000
-    M.state(a)
+    M.state(a, 0)
     CHK("mask: read again in its time", asks > n, asks)
 ]])
 
@@ -861,6 +863,7 @@ both("Traits As Skills' tab", function(root, out, old)
     env.getText = function(k) return k end
     env.getTextOrNull = function() return nil end
     env.getModInfoByID = function() return nil end
+    env.isClient = function() return false end
     env.Events = setmetatable({}, { __index = function() return { Add = noop, Remove = noop } end })
     env.CharacterTraitDefinition = { getCharacterTraitDefinition = function(t)
         return { getLabel = function() return t.id end, getDescription = function() return "d" end, getCost = function() return t.bad and -1 or 1 end } end }

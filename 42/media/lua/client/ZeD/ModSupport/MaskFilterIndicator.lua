@@ -154,9 +154,10 @@ local function read(p)
 end
 S.read = read
 
--- B.addBox's state: the table above, or nil (no box)
-function S.state(p)
-    if not p then return nil end
+-- B.addBox's state: the table above, or nil (no box). The first player's only, as the mod's strip: its menu acts on the
+-- first player whoever's mask was pressed (QA's hunt c47-B1, Dec 22 2026: the second's box took off the first's mask).
+function S.state(p, playerNum)
+    if not p or (playerNum or p:getPlayerNum() or 0) ~= 0 then return nil end
     local now = getTimestampMs and getTimestampMs() or 0
     local k = cache[p]
     if not k then
