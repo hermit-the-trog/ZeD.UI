@@ -131,6 +131,7 @@ function ZeD_MMMods:createChildren()
 end
 
 function ZeD_MMMods:onShow()
+    self._order0 = nil   -- (openedOrder: read again on the first frame, when the caller has set the list)
     self.page = "list"
     self.confirm = false
     self.field:setVisible(false)
@@ -158,6 +159,11 @@ function ZeD_MMMods:onShow()
     self._accepting, self._leaveGo, self._leaveAfter = nil, nil, nil   -- (DK19, MM2: askLeave)
     self._picksOffWith = nil   -- (toggle: the mod that took ZeD picks off on this visit)
     self._optSeen, self._optKept, self._palette = {}, {}, nil
+    -- (the list's records are new each time: what was kept by record goes with the old ones, c32-S6)
+    self:dirty()
+    self._cnt, self._rowsC, self._probC, self._mapC, self._descC = nil, nil, nil, nil, nil
+    self._hay, self._rowSpecs, self._rowSpecsFor, self._noteC = nil, nil, nil, nil
+    self:forgetPresets()
     local wrote = 0
     pcall(function() wrote = ZeD.ModPicks.sync(jlist(getActivatedMods())) end)
     self._picksRefreshed = keepPicks or wrote > 0
@@ -175,21 +181,60 @@ end
 
 --- The mods the list shows: vanilla's sorted records, through the tab and Find (plain text).
 --- Kept while the tab, Find and the records stay the same (a list of 1300+ mods filtered every
---- frame cost the screen its frame rate), and for a moment at most.
+--- frame cost the screen its frame rate).
+-- (Dec 22 2026, c32-S2: it was built again twice a second though nothing had changed, and the rows with their
+-- folders, the tabs' counts, every profile and the map check with it, in one frame. The game's walk over the
+-- mods (refreshMods) makes a new table of conflicts each time it runs, and it runs after every change of what is
+-- on, a favorite or the list read again: that table is the sign that something changed. ROWS_MS is for a list
+-- that has not been walked yet)
 local ROWS_MS = 500
+-- a record's search text: its name, id and Workshop number, lower case
+local function hayOf(d)
+    local wid = ""
+    pcall(function() wid = tostring(d.modInfo:getWorkshopID() or "") end)
+    return string.lower(tostring(d.name) .. " " .. tostring(d.modId) .. " " .. wid)
+end
+--- The search texts made a few each frame while the list is up, so Find's first letter does not make all
+--- 1,500 of them in one frame (Dec 22 2026).
+local HAY_A_FRAME = 40
+-- the texts of the records as they are now: the list read again (a download) fills the same table with new
+-- records, and the old ones' texts go with them
+function ZeD_MMMods:hayFor(src)
+    if not self._hay or self._haySrc ~= src or self._hayFirst ~= src[1] then
+        self._hay, self._haySrc, self._hayFirst, self._hayI = {}, src, src[1], nil
+    end
+    return self._hay
+end
+function ZeD_MMMods:warmFind()
+    local m = model()
+    local src = m and m.sortedMods
+    if not src then return end
+    local hay = self:hayFor(src)
+    local i = self._hayI or 1
+    if i > #src then return end
+    local last = math.min(#src, i + HAY_A_FRAME - 1)
+    for k = i, last do
+        local d = src[k]
+        if not hay[d] then hay[d] = hayOf(d) end
+    end
+    self._hayI = last + 1
+end
+
 function ZeD_MMMods:rows()
     local m = model()
     if not m then return {} end
     local q = string.lower(tostring(self.find:getInternalText() or ""))
     local src = m.sortedMods
     local c = self._rowsC
-    if c and c.src == src and c.n == #(src or {}) and c.q == q and c.filter == self.filter and c.hide == self.hideInc and MM.now() - c.at < ROWS_MS then
+    local inc = m.incompatibles
+    local confs = self.filter == "conflicts" and MS.counts() or nil   -- (a new table when a conflict is found, hidden or settled)
+    if c and c.src == src and c.n == #(src or {}) and c.q == q and c.filter == self.filter and c.hide == self.hideInc
+        and c.inc == inc and (inc ~= nil or MM.now() - c.at < ROWS_MS) and c.confs == confs then
         return c.out
     end
     local out, idx = {}, {}
     -- each record's search text is made once and kept with the record
-    local hay = self._hay
-    if not hay or self._haySrc ~= src or (c and c.n ~= #(src or {})) then hay = {}; self._hay, self._haySrc = hay, src end
+    local hay = self:hayFor(src or {})
     for _, d in ipairs(m.sortedMods or {}) do
         local keep = true
         if self.filter == "enabled" and not d.isActive then keep = false end
@@ -202,17 +247,13 @@ function ZeD_MMMods:rows()
         if self.filter == "conflicts" and MS.count(d.modId) == 0 then keep = false end
         if keep and q ~= "" then
             local h = hay[d]
-            if not h then
-                local wid = ""
-                pcall(function() wid = tostring(d.modInfo:getWorkshopID() or "") end)
-                h = string.lower(tostring(d.name) .. " " .. tostring(d.modId) .. " " .. wid)
-                hay[d] = h
-            end
+            if not h then h = hayOf(d); hay[d] = h end
             keep = h:find(q, 1, true) ~= nil
         end
         if keep then out[#out + 1] = d; idx[d.modId] = #out end
     end
-    self._rowsC = { src = src, n = #(src or {}), q = q, filter = self.filter, hide = self.hideInc, out = out, idx = idx, at = MM.now() }
+    self._rowsC = { src = src, n = #(src or {}), q = q, filter = self.filter, hide = self.hideInc, out = out, idx = idx, at = MM.now(),
+                    inc = inc, confs = confs }
     return out
 end
 
@@ -220,15 +261,45 @@ end
 -- (the rows, each mod's problem, the band's pending line and the map check too)
 local CACHE_MS = 150
 -- the counts and the profile comparisons walk every installed mod (1,500 is a real library):
--- kept a second, and a change on the screen drops them at once
+-- kept until the game's walk over the mods has run again (keptFor), and a change on the screen drops them at once
+-- (SLOW_MS: a list not walked yet, and what waits for a reload)
 local SLOW_MS = 1000
---- Drop every cache; call it after anything on the screen changes a mod, a favourite or the order.
-function ZeD_MMMods:dirty() self._cnt, self._diffs, self._rowsC, self._probC, self._pendC, self._mapC = nil, nil, nil, nil, nil, nil end
+-- c was made of the model's list as it stands (rows, above, says how that is told)
+local function keptFor(c, m, ms)
+    local inc = m and m.incompatibles
+    if inc == nil then return c.inc == nil and MM.now() - c.at < ms end
+    return c.inc == inc and c.mods == #(m.sortedMods or {})
+end
+-- a new answer for the model's list as it stands
+local function made(c, m)
+    c.at, c.inc, c.mods = MM.now(), m and m.incompatibles, m and #(m.sortedMods or {}) or 0
+    return c
+end
+--- Drop the caches; call it after anything on the screen changes a mod, a favourite or the order.
+--- (What is kept by the game's walk stays: a note in the band alone worked the whole list out again.)
+function ZeD_MMMods:dirty()
+    self._diffs, self._pendC, self._inUseC, self._ordC, self._offC, self._unsC = nil, nil, nil, nil, nil, nil
+    local m = model()
+    if m and m.incompatibles ~= nil then return end
+    self._cnt, self._rowsC, self._probC, self._mapC = nil, nil, nil, nil
+end
+
+--- The ids of the mods on, in load order, and each one's place (read only: kept until a change).
+function ZeD_MMMods:onOrder()
+    local m = model()
+    local c = self._ordC
+    if c and keptFor(c, m, 0) then return c.ids, c.place end
+    local ids, place = jlist(m:getActiveMods():getMods()), {}
+    for i, id in ipairs(ids) do place[id] = i end
+    self._ordC = made({ ids = ids, place = place }, m)
+    return ids, place
+end
 
 function ZeD_MMMods:counts()
     local c = self._cnt
-    if c and MM.now() - c.at < SLOW_MS then return c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8] end
     local m = model()
+    local mc, wo = MS.counts(), MS.ws.order
+    if c and keptFor(c, m, SLOW_MS) and c.mc == mc and c.wo == wo then return c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8] end
     local all, on, favs, maps, probs, confs, inc = 0, 0, 0, 0, 0, 0, 0
     for _, d in ipairs(m and m.sortedMods or {}) do
         all = all + 1
@@ -242,7 +313,7 @@ function ZeD_MMMods:counts()
         if MS.count(d.modId) > 0 then confs = confs + 1 end
     end
     local ws = #MS.ws.order
-    self._cnt = { all, on, favs, maps, probs, confs, ws, inc, at = MM.now() }
+    self._cnt = made({ all, on, favs, maps, probs, confs, ws, inc, mc = mc, wo = wo }, m)
     return all, on, favs, maps, probs, confs, ws, inc
 end
 
@@ -320,6 +391,7 @@ function ZeD_MMMods:pendingNow()
     end
     local reorder = false
     pcall(function() reorder = ActiveMods.requiresResetLua(m:getActiveMods()) end)
+    self._pendUndo = turnedOn + turnedOff > 0 or reorder   -- (the band's Undo changes: asked with the line, not every frame)
     local updated = MS.updatedLoaded()
     if turnedOn == 0 and turnedOff == 0 and not reorder and #updated == 0 then
         -- files switched on or off on the Files tab (ZeD_MainMenuModsFiles)
@@ -360,7 +432,8 @@ local PROB_MS = 1000
 function ZeD_MMMods:problem(d)
     if not d then return nil end
     local c = self._probC
-    if not c or MM.now() - c.at > PROB_MS then c = { at = MM.now(), v = {} }; self._probC = c end
+    local m = model()
+    if not c or not keptFor(c, m, PROB_MS) then c = made({ v = {} }, m); self._probC = c end
     local v = c.v[d]
     if v == nil then
         v = self:problemNow(d) or false
@@ -373,8 +446,14 @@ end
 -- the conflicts (the batch below weighs those itself)
 function ZeD_MMMods:problemRun(d)
     local m = model()
-    local ok, self_ = pcall(function() return d.modInfo:isAvailableSelf() end)
-    if ok and self_ == false then
+    -- (asked once per record: the game's version and the mod's do not change while the list is up)
+    local runs = d.zedRuns
+    if runs == nil then
+        local ok, self_ = pcall(function() return d.modInfo:isAvailableSelf() end)
+        runs = not (ok and self_ == false)
+        d.zedRuns = runs
+    end
+    if not runs then
         local vmin, vmax = "", ""
         pcall(function() local v = d.modInfo:getVersionMin(); if v then vmin = v:toString() end end)
         pcall(function() local v = d.modInfo:getVersionMax(); if v then vmax = v:toString() end end)
@@ -409,6 +488,46 @@ function ZeD_MMMods:problemNow(d)
         return ZeD.tr("UI_ZeD_Mods_ProbConflicts", table.concat(by, ", "))
     end
     return nil
+end
+
+-- ONE WALK FOR A WHOLE BATCH (c32-S1, Dec 22 2026) ------------------------------------------------
+-- The game's forceActivateMods ends every call of its own cascade with refreshMods: every installed
+-- mod asked anew and vanilla's hidden list filled again. A folder of 40 mods turned off was 40 and
+-- more of those in one frame, 1,500 mods each. While fn runs the model only notes that one is due;
+-- it is made once after. The one answer the cascade reads in between, whether a mod conflicts with
+-- one that is on, is worked out again each time from the lists the last walk left (off = true: only
+-- turning off, which reads none).
+function ZeD_MMMods.oneRefresh(m, fn, off)
+    if m._zedOne then return fn() end   -- (already inside one)
+    local class = ModSelector and ModSelector.Model
+    local was = m.refreshMods
+    local own = not (class and class.refreshMods == was)
+    local due, pairsOf = false, nil
+    m._zedOne = true
+    m.refreshMods = function()
+        due = true
+        if off then return end
+        if not pairsOf then
+            pairsOf = {}
+            for id, with in pairs(m.incompatibles or {}) do
+                local d, t = m.mods[id], nil
+                for other in pairs(with) do
+                    if m.mods[other] then t = t or {}; t[#t + 1] = m.mods[other] end
+                end
+                if d and t then pairsOf[#pairsOf + 1] = { d, t } end
+            end
+        end
+        for _, e in ipairs(pairsOf) do
+            local clash = false
+            for _, o in ipairs(e[2]) do if o.isActive then clash = true; break end end
+            e[1].isIncompatible = clash
+        end
+    end
+    local ok, err = pcall(fn)
+    m.refreshMods = own and was or nil
+    m._zedOne = nil
+    if due then m:refreshMods() end
+    if not ok then error(err, 0) end
 end
 
 -- MODS ON AND OFF AS ONE BATCH ------------------------------------------------
@@ -502,17 +621,19 @@ function ZeD_MMMods:modsOnBatch(ids, opts)
             end
         end
     end
-    for _, d in ipairs(go) do m:setModActive(d.modId, true); d.isActive = true end
-    for _, d in ipairs(go) do
-        for _, r in ipairs(jlist(d.modInfo:getRequire())) do
-            local rd = m.mods[r]
-            if rd and not rd.isActive then m:forceActivateMods(rd.modInfo, true) end
+    ZeD_MMMods.oneRefresh(m, function()
+        for _, d in ipairs(go) do m:setModActive(d.modId, true); d.isActive = true end
+        for _, d in ipairs(go) do
+            for _, r in ipairs(jlist(d.modInfo:getRequire())) do
+                local rd = m.mods[r]
+                if rd and not rd.isActive then m:forceActivateMods(rd.modInfo, true) end
+            end
         end
-    end
-    if #go > 0 then m:refreshMods() end
-    -- (applyOnSet always ends here, after its mods went off, so this sees the whole set change. A
-    -- set the player kept, put back exactly, stands: picks back only on a batch of new choices)
-    picksSettle(self, m, not opts.exact)
+        if #go > 0 then m:refreshMods() end
+        -- (applyOnSet always ends here, after its mods went off, so this sees the whole set change. A
+        -- set the player kept, put back exactly, stands: picks back only on a batch of new choices)
+        picksSettle(self, m, not opts.exact)
+    end)
     return go, cannot
 end
 
@@ -556,16 +677,19 @@ function ZeD_MMMods:toggle(d, confirmed)
     local before = activeSet(m)
     -- (off: true is Mod Manager's "don't ask", whose own window would come up over this one; the note below says
     -- what went off with it. The game takes two arguments.)
-    m:forceActivateMods(d.modInfo, turnOn, not turnOn or nil)
-    -- ZeD picks off with ZeD-GUI, and back with it (picksNoteOff, picksSettle above); the player
-    -- setting picks on its own row: their choice stands
-    if d.modId == (ZeD.ModPicks and ZeD.ModPicks.HELPER) then
-        self._picksOffWith = nil
-    else
-        if not turnOn then self:picksNoteOff(before) end
-        -- (a mod turned on may have brought ZeD-GUI back as its requirement: picks come too)
-        picksSettle(self, m, true)
-    end
+    -- (one walk over the mods for the click, whatever came along: oneRefresh)
+    ZeD_MMMods.oneRefresh(m, function()
+        m:forceActivateMods(d.modInfo, turnOn, not turnOn or nil)
+        -- ZeD picks off with ZeD-GUI, and back with it (picksNoteOff, picksSettle above); the player
+        -- setting picks on its own row: their choice stands
+        if d.modId == (ZeD.ModPicks and ZeD.ModPicks.HELPER) then
+            self._picksOffWith = nil
+        else
+            if not turnOn then self:picksNoteOff(before) end
+            -- (a mod turned on may have brought ZeD-GUI back as its requirement: picks come too)
+            picksSettle(self, m, true)
+        end
+    end)
     -- (the list's pins and rules lay the order out again: ZeD_MainMenuModsOrder)
     if turnOn and self.relayoutList then self:relayoutList() end
     self:dirty()
@@ -675,11 +799,15 @@ end
 
 -- the load order the screen opened with: the running order of the mods on again, then any other
 -- mod on (Undo changes and Discard changes both write it)
+-- (Dec 22 2026, c32-B1: a save's, a new game's or a server's list goes back to the order it opened with; the
+-- running order is the main menu's, and Discard wrote that into the save. The player's own list keeps the
+-- running order: one moved, left and opened again still goes back to it)
 function ZeD_MMMods:openedOrder()
     local m = model()
     local order, seen = {}, {}
     if not m then return order end
-    for _, id in ipairs(jlist(getActivatedMods())) do
+    local other = m.loadGameFolder or m.isNewGame or m.isServerSettingsMods
+    for _, id in ipairs((other and self._order0) or jlist(getActivatedMods())) do
         if m.mods[id] and m.mods[id].isActive then order[#order + 1] = id; seen[id] = true end
     end
     for _, id in ipairs(jlist(m:getActiveMods():getMods())) do if not seen[id] then order[#order + 1] = id end end
@@ -709,6 +837,16 @@ function ZeD_MMMods:reordered()
     return r
 end
 
+--- A mod or the load order changed, for a button asked every frame: kept until a change.
+function ZeD_MMMods:unsaved()
+    local m = model()
+    local c = self._unsC
+    if c and keptFor(c, m, 0) then return c.v end
+    local v = self:changed() or self:reordered()
+    self._unsC = made({ v = v }, m)
+    return v
+end
+
 --- Every load order the screen writes goes through here. Vanilla's
 --- correctAndSaveModOrder reads each id's record (self.mods[id].modInfo), and the list can still
 --- name a mod that is no longer installed: that id has no record, so the call threw (Undo changes
@@ -720,6 +858,8 @@ function ZeD_MMMods:saveOrder(ids)
     -- (m.mods is keyed by mod id: no record = not installed)
     for _, id in ipairs(ids or {}) do if m.mods[id] then out[#out + 1] = id end end
     m:correctAndSaveModOrder(out)
+    -- (the band's line with them: it says the order changed, and Undo changes comes with it)
+    self._ordC, self._unsC, self._pendC = nil, nil, nil
 end
 
 -- the band's Undo changes while changes wait: every mod back to how it loaded, the load order
@@ -792,18 +932,52 @@ local function extrasSave() O.save() end
 
 -- the mod IDs of a vanilla preset: vanilla's file loader keys them "id" (value the id), its
 -- save keys them by id (value the Workshop number)
-local function presetIds(p)
-    local ids, set = {}, {}
+local function presetId(k, v)
+    -- (MM57, Nov 27 2026: the first run between backslashes, as vanilla's split; "\ModId" gave nil)
+    return (type(v) == "string" and v ~= "" and not v:match("^%d+$")) and v or tostring(k):match("[^\\]+")
+end
+-- (kept per preset, Dec 22 2026: a changed preset is a new table. Read only: the lists are handed out again)
+local presetKept = {}
+local function presetSet(p)
+    local c = p and presetKept[p]
+    if c then return c end
+    c = { ids = {}, set = {}, sorted = false }
     for k, v in pairs(p or {}) do
-        -- (MM57, Nov 27 2026: the first run between backslashes, as vanilla's split; "\ModId" gave nil)
-        local id = (type(v) == "string" and v ~= "" and not v:match("^%d+$")) and v or tostring(k):match("[^\\]+")
-        if id and not set[id] then set[id] = true; ids[#ids + 1] = id end
+        local id = presetId(k, v)
+        if id and not c.set[id] then c.set[id] = true; c.ids[#c.ids + 1] = id end
     end
-    O.sort(ids)   -- (not table.sort: 1,500 ids in order overflow the game's quicksort, ZeD_ModOrder)
-    return ids, set
+    if p then presetKept[p] = c end
+    return c
+end
+local function presetIds(p)
+    local c = presetSet(p)
+    -- (not table.sort: 1,500 ids in order overflow the game's quicksort, ZeD_ModOrder)
+    if not c.sorted then O.sort(c.ids); c.sorted = true end
+    return c.ids, c.set
+end
+-- the preset's mods are exactly the ones on (on of them), all here and able to run: stops at the first that is not
+local function presetHolds(m, p, on)
+    local n, seen = 0, {}
+    for k, v in pairs(p or {}) do
+        local id = presetId(k, v)
+        if id and not seen[id] then
+            local d = m.mods[id]
+            if not (d and d.isAvailable and d.isActive) then return false end
+            seen[id] = true
+            n = n + 1
+        end
+    end
+    return n == on
 end
 
-local function byName(a, b) return string.lower(tostring(a.name)) < string.lower(tostring(b.name)) end
+-- a list of records A to Z, each name made lower case once
+local function byName(list)
+    local low = {}
+    for _, d in ipairs(list) do low[d] = string.lower(tostring(d.name)) end
+    return O.sort(list, function(a, b) return low[a] < low[b] end)
+end
+
+function ZeD_MMMods:forgetPresets() presetKept = {} end
 
 function ZeD_MMMods:presetNames()
     local m = model()
@@ -824,14 +998,14 @@ end
 function ZeD_MMMods:profileDiff(p)
     local key = p.name or false          -- false: the "No mods" row
     local cache = self._diffs
-    if not cache or MM.now() - cache.at > SLOW_MS then cache = { at = MM.now() }; self._diffs = cache end
-    if cache[key] then return cache[key] end
     local m = model()
+    if not cache or not keptFor(cache, m, SLOW_MS) then cache = made({ v = {} }, m); self._diffs = cache end
+    if cache.v[key] then return cache.v[key] end
     local r = { on = {}, off = {}, missing = {}, cannot = {}, count = 0 }
-    cache[key] = r
+    cache.v[key] = r
     if not m then return r end
     local ids, want = {}, {}
-    if p.name then ids, want = presetIds(m.presets[p.name]) end
+    if p.name then local s = presetSet(m.presets[p.name]); ids, want = s.ids, s.set end
     r.count = #ids
     for _, id in ipairs(ids) do
         local d = m.mods[id]
@@ -840,21 +1014,43 @@ function ZeD_MMMods:profileDiff(p)
         elseif not d.isActive then r.on[#r.on + 1] = d end
     end
     for id, d in pairs(m.mods or {}) do if d.isActive and not want[id] then r.off[#r.off + 1] = d end end
-    O.sort(r.on, byName); O.sort(r.off, byName); O.sort(r.cannot, byName)
+    O.sort(r.missing)   -- (the others are put in order for the profile whose names are listed: diffLists)
     -- noChange: loading turns nothing on or off; inUse: exactly the mods on now, all of them here
     r.noChange = (#r.on == 0 and #r.off == 0)
     r.inUse = p.name ~= nil and r.noChange and #r.missing == 0 and #r.cannot == 0
     return r
 end
 
--- the profile whose mods are the ones on now (nil: none)
-function ZeD_MMMods:profileInUse()
-    -- two profiles can hold the same mods: the one last loaded or saved wins
-    if self.preset and model() and model().presets[self.preset] and self:profileDiff({ name = self.preset }).inUse then return self.preset end
-    for _, p in ipairs(self:profiles()) do
-        if p.name and self:profileDiff(p).inUse then return p.name end
+-- a profile's lists of mods in order of name, for the pane that lists them
+local function diffLists(r)
+    if not r.byName then
+        r.byName = true
+        byName(r.on); byName(r.off); byName(r.cannot)
     end
-    return nil
+    return r
+end
+
+-- the profile whose mods are the ones on now (nil: none)
+-- (asked every frame for the title: kept until a change, and told without comparing every profile whole, which
+-- was every preset's ids and three sorts by name for each of them in one frame, Dec 22 2026)
+function ZeD_MMMods:profileInUse()
+    local m = model()
+    local c = self._inUseC
+    if c and c.preset == self.preset and keptFor(c, m, SLOW_MS) then return c.v end
+    local v = nil
+    if m then
+        local on = 0
+        for _, d in pairs(m.mods or {}) do if d.isActive then on = on + 1 end end
+        -- two profiles can hold the same mods: the one last loaded or saved wins
+        if self.preset and m.presets[self.preset] and presetHolds(m, m.presets[self.preset], on) then v = self.preset
+        else
+            for _, name in ipairs(self:presetNames()) do
+                if presetHolds(m, m.presets[name], on) then v = name; break end
+            end
+        end
+    end
+    self._inUseC = made({ v = v, preset = self.preset }, m)
+    return v
 end
 
 -- every mod off (the "No mods" profile)
@@ -1049,6 +1245,8 @@ end
 function ZeD_MMMods:pastePreset(replace)
     local m = model()
     local txt = replace and self._pasteText or self.field:getText()
+    -- (Dec 22 2026, c32-B7: the game's own share text ends in a line break, which was kept as a mod with no name)
+    txt = txt and (txt:gsub("%s+$", ""))
     if not (m and txt and txt ~= "") then return end
     local sep = txt:find(":", 1, true)
     local pname = sep and txt:sub(1, sep - 1) or ""
@@ -1182,8 +1380,9 @@ end
 -- LAYOUT + DRAWING ---------------------------------------------------------------
 
 function ZeD_MMMods:prerender()
+    if not self._order0 and model() then self._order0 = jlist(model():getActiveMods():getMods()) end
     local T = ZeD.T
-    if self.page == "list" then MS.step(); MS.wsPoll(true) end
+    if self.page == "list" then MS.step(); MS.wsPoll(true); self:warmFind() end
     if self._pendingJump and self.resolveJump then self:resolveJump() end
     self:paletteWatch()
     self._specs, self._hits = {}, {}
@@ -1332,8 +1531,8 @@ function ZeD_MMMods:buildStrip(stripY, stripH, w)
         self:orderStrip(stripY, w, row)
     else
         local mc = self._mapC
-        if not mc or MM.now() - mc.at > SLOW_MS then
-            mc = { v = false, at = MM.now() }
+        if not mc or not keptFor(mc, m, SLOW_MS) then
+            mc = made({ v = false }, m)
             pcall(function() mc.v = m and m:checkMapConflicts() or false end)
             self._mapC = mc
         end
@@ -1356,7 +1555,7 @@ function ZeD_MMMods:buildStrip(stripY, stripH, w)
         local pend, restart = nil, false
         if not (m and (m.isServerSettingsMods or m.isNewGame or m.loadGameFolder)) then pend, restart = self:pending() end
         if pend then
-            if self:changed() or self:reordered() then rights[#rights + 1] = { "revert", ZeD.tr("UI_ZeD_MMWord_UndoChanges"), function() self:revert() end } end
+            if self._pendUndo then rights[#rights + 1] = { "revert", ZeD.tr("UI_ZeD_MMWord_UndoChanges"), function() self:revert() end } end
             rights[#rights + 1] = { "accept", ZeD.tr("UI_ZeD_Mods_BtnReload"), function() self:accept() end, "primary" }
             if restart then rights[#rights + 1] = { "restart", ZeD.tr("UI_ZeD_Mods_BtnQuitRestart"), function() MM.act.askQuit() end } end
         else
@@ -2027,8 +2226,8 @@ function ZeD_MMMods:drawAbout(d, ix, iw, cy, vy, vh, prob, wid)
     end
     if wid and wid ~= "" then kv(ZeD.textCase(ZeD.tr("WorkshopID")), tostring(wid)) end
     if d.isActive then
-        local order = jlist(m:getActiveMods():getMods())
-        for i, id in ipairs(order) do if id == d.modId then kv(ZeD.tr("UI_ZeD_Mods_KvLoadOrder"), ZeD.tr("UI_ZeD_Mods_OrderOf", i, #order)) end end
+        local order, place = self:onOrder()
+        if place[d.modId] then kv(ZeD.tr("UI_ZeD_Mods_KvLoadOrder"), ZeD.tr("UI_ZeD_Mods_OrderOf", place[d.modId], #order)) end
     end
     kv(ZeD.tr("UI_ZeD_Mods_KvType"), (d.category and d.category ~= "") and (getTextOrNull(d.category) or d.category) or nil)
     kv(ZeD.tr("UI_ZeD_Mods_KvReplaces"), MS.overrideText(d.modId))
@@ -2071,8 +2270,14 @@ function ZeD_MMMods:drawAbout(d, ix, iw, cy, vy, vh, prob, wid)
     table.sort(inc)
     idList(ZeD.tr("UI_ZeD_Mods_ListCannotWith"), inc, false)
     -- the description
-    local desc = ""
-    pcall(function() desc = MM.ui.plain(info:getDescription() or "") end)
+    -- (made plain once per mod picked, not every frame)
+    local dc = self._descC
+    if not (dc and dc.d == d) then
+        dc = { d = d, text = "" }
+        pcall(function() dc.text = MM.ui.plain(info:getDescription() or "") end)
+        self._descC = dc
+    end
+    local desc = dc.text
     if desc ~= "" then
         cy = cy + T.px(8)
         local c = T.text
@@ -2132,8 +2337,7 @@ function ZeD_MMMods:drawConflicts(d, ix, iw, cy, vy, vh)
     if not loaded then return self:paneText(ZeD.tr("UI_ZeD_Mods_ConflictsLater"), ix, cy, iw, f2, dim) + T.px(4) end
     if not MS.res.done then return self:paneText(ZeD.tr("UI_ZeD_Mods_ConflictsChecking"), ix, cy, iw, f2, dim) + T.px(4) end
     if #list == 0 then cy = self:paneText(ZeD.tr("UI_ZeD_Mods_ConflictsNone"), ix, cy, iw, f2, dim) end
-    local order = {}
-    for i, id in ipairs(jlist(m:getActiveMods():getMods())) do order[id] = i end
+    local _, order = self:onOrder()
     local dsz = T.px(7)
     local tx, tw = ix + dsz + T.px(7), iw - dsz - T.px(7)
     for i, e in ipairs(list) do
@@ -2324,7 +2528,7 @@ function ZeD_MMMods:drawProfiles(x, y, w, h)
     local ix, iw = px0 + pad, pw0 - pad * 2
     self:setStencilRect(px0 + T.px(1), y + T.px(1), pw0 - T.px(2), h - T.px(2))
     local cy = y + pad - self.dscroll
-    local diff = self:profileDiff(selP)
+    local diff = diffLists(self:profileDiff(selP))
     local hf = ZeD.Font.sdf.head
     local z = 20 * (T.scale or 1) / (hf.face or 64)
     local tc = T.textHead
@@ -2350,9 +2554,21 @@ function ZeD_MMMods:drawProfiles(x, y, w, h)
     end
     cy = cy + T.px(10)
     local dsz = T.px(7)
+    -- (Dec 22 2026, c32-S4: a profile that turns 300 mods on wrapped and drew 300 names a frame; a line out of
+    -- sight only takes its room, kept per text while the pane's width and words are the same)
+    local dn = self._dotN
+    if not (dn and dn.diff == diff and dn.iw == iw and dn.f2 == f2 and dn.scale == T.scale) then
+        dn = { diff = diff, iw = iw, f2 = f2, scale = T.scale, n = {}, m = {} }
+        self._dotN = dn
+    end
+    local dotH = MM.fontH(f2) + T.px(3)
     local function dotLine(text, color, indent)
         local first = true
         local tx0 = ix + T.px(16) + (indent or 0)
+        local t = indent and dn.m or dn.n
+        local many = t[text]
+        if not many then many = #ZeD.Atoms.wrapText(text, f2, ix + iw - tx0); t[text] = many end
+        if cy >= y + h or cy + many * dotH <= y then cy = cy + many * dotH; return end
         for _, l in ipairs(ZeD.Atoms.wrapText(text, f2, ix + iw - tx0)) do
             if first and color then ZeD.Atoms.drawStatusDot(self, ix + T.px(2), cy + math.floor((MM.fontH(f2) - dsz) / 2), color, dsz) end
             self:drawText(l, tx0, cy, c.r, c.g, c.b, c.a or 1, f2)
@@ -2470,6 +2686,7 @@ end
 -- CONTROLLER + KEYS ---------------------------------------------------------------
 
 function ZeD_MMMods:joyDir(dir)
+    if self._palette then ZeD_MMOptions.paletteDir(self, dir); return end   -- (c33-B2, Dec 22 2026)
     -- (a profile question keeps the focus in the band too: up or down onto a profile row would pick it) (QA B6-3)
     -- (MM31, MO40, Nov 27 2026: Homepage's and the order page's questions too)
     if FIELD_MODES[self.confirm] or self.confirm == "delete" or self.confirm == "update" or self.confirm == "preplace"
@@ -2525,6 +2742,7 @@ function ZeD_MMMods:joyDir(dir)
 end
 
 function ZeD_MMMods:joyA()
+    if self._palette then ZeD_MMOptions.joyA(self); return end   -- (the swatch under the cursor, c33-B2)
     if (self.page == "order" or self.page == "maps") and self:orderJoyA() then return end   -- (ZeD_MainMenuModsOrder)
     ZeD_MMWindow.joyA(self)
 end
@@ -2538,19 +2756,23 @@ function ZeD_MMMods:joyB()
     else self:back() end
 end
 function ZeD_MMMods:joyX()
-    if self.confirm then return end
+    if self.confirm or self._palette then return end
     if self.page == "profiles" then self:openMore() return end
-    if self.page ~= "list" then if not self.pick then self:move(1) end return end
+    -- (the file picker, page "picks", has nothing to move: c32-B6, Dec 22 2026)
+    if self.page == "order" or self.page == "maps" then if not self.pick then self:move(1) end return end
+    if self.page ~= "list" then return end
     self:toggleFav(self:selected())
 end
 function ZeD_MMMods:joyY()
-    if self.confirm then return end
+    if self.confirm or self._palette then return end
     if self.page == "profiles" then self:setConfirm("save") return end
-    if self.page ~= "list" then if not self.pick then self:move(-1) end return end
+    if self.page == "order" or self.page == "maps" then if not self.pick then self:move(-1) end return end
+    if self.page ~= "list" then return end
     self:enterProfiles()
 end
 -- LB / RB walk the filter tabs
 function ZeD_MMMods:joyBumper(dir)
+    if self._palette then return end
     if (self.page == "order" or self.page == "maps") and not self.confirm then self:orderPage(dir); return end
     if self.page ~= "list" or self.confirm then return end
     local order = self._tabOrder or { "all", "enabled", "favs", "maps", "problems", "conflicts" }
@@ -2566,7 +2788,7 @@ end
 function ZeD_MMMods:getFooterPrompts()
     if not MM.gamepad() then return nil end
     local sel, back = ZeD.tr("UI_ZeD_MainMenu_PromptSelect"), ZeD.btnCase(getText("UI_btn_back"))
-    if self.confirm then return { { glyph = "A", label = sel }, { glyph = "B", label = getText("UI_Cancel") } } end
+    if self.confirm or self._palette then return { { glyph = "A", label = sel }, { glyph = "B", label = getText("UI_Cancel") } } end
     local f = self.focusId or ""
     if self.page == "profiles" then
         if f:sub(1, 5) == "prow:" then
@@ -2707,13 +2929,29 @@ function MM.wheel(del)
     return _wheel(del)
 end
 
+-- The list read again with the player's changes still counted as changes (Dec 22 2026, c32-B4): reloadMods makes
+-- each record anew from the list as it stands, so a mod turned off a moment ago counted as off from the start,
+-- a new star was lost, and Back left without its question.
+function MM.modsReread(m)
+    local keep = {}
+    for id, d in pairs(m.mods or {}) do keep[id] = { d.defaultActive, d.defaultFav, m.favs[id] } end
+    ZeD_MMMods.oneRefresh(m, function()
+        m:reloadMods()
+        for id, k in pairs(keep) do
+            local d = m.mods[id]
+            if d then d.defaultActive, d.defaultFav, m.favs[id] = k[1], k[2], k[3] end
+        end
+    end, true)   -- (one walk over the mods, at the end)
+    if MM.root and MM.root.modsWin then MM.root.modsWin:dirty() end
+end
+
 -- a mod installed or updated while the list is up (a Workshop download): vanilla reloads
 -- its list only when its own screen shows, so the monitor's does it
 if Events and Events.OnModsModified then
     Events.OnModsModified.Add(function()
         if MM.view == "mods" and MM.root and MM.root:isVisible() then
             local inst = ModSelector and ModSelector.instance
-            if inst then inst.model:reloadMods() end
+            if inst then MM.modsReread(inst.model) end
         end
     end)
 end

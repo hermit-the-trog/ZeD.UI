@@ -229,11 +229,15 @@ local function readLines(modId, path)
     local r = safe(function() return getModFileReader(modId, path, false) end)
     if not r then return nil end
     local t = {}
-    local l = safe(function() return r:readLine() end)
-    while l do
-        t[#t + 1] = l
-        l = safe(function() return r:readLine() end)
-    end
+    -- (one pcall for the file, not a closure and a pcall for each line: files of thousands of lines, Dec 22 2026.
+    -- A read that fails partway still gives the lines before it)
+    pcall(function()
+        local l = r:readLine()
+        while l do
+            t[#t + 1] = l
+            l = r:readLine()
+        end
+    end)
     pcall(function() r:close() end)
     return t
 end
@@ -272,18 +276,44 @@ end
 
 local function unq(v) return (tostring(v or ""):gsub("^%s+", ""):gsub("%s+$", ""):gsub('^"(.*)"$', "%1")) end
 
+-- the fields written on one line of an option, as the game reads them: split at the commas (Dec 22 2026, c37-B2: only
+-- the first was read, and the rest of the line taken for its value). A quoted value keeps its commas.
+local COMMA = string.char(1)
+local function fieldsIn(text, f)
+    local quoted = text:find('"', 1, true) ~= nil
+    if quoted then text = text:gsub('"[^"]*"', function(q) return (q:gsub(",", COMMA)) end) end
+    for piece in text:gmatch("[^,]+") do
+        local k, v = piece:match("^%s*([%w_]+)%s*=%s*(.-)%s*$")
+        if k then f[k] = unq(quoted and (v:gsub(COMMA, ",")) or v) end
+    end
+end
+
 local function parse(modId)
     local lines = readLines(modId, "media/sandbox-options.txt")
     if not lines then return false end
     local list, cur = {}, nil
+    local inNote = false   -- (inside /* ... */: a note's own commas and equals signs are no fields)
     for _, line in ipairs(lines) do
-        local name = line:match("^%s*option%s+([%w_%.%-]+)")
+        if inNote then
+            local e = line:find("*/", 1, true)
+            line = e and line:sub(e + 2) or ""
+            inNote = e == nil
+        end
+        if line:find("/*", 1, true) then
+            line = line:gsub("/%*.-%*/", " ")
+            local s = line:find("/*", 1, true)
+            if s then line = line:sub(1, s - 1); inNote = true end
+        end
+        local name, rest = line:match("^%s*option%s+([%w_%.%-]+)(.*)$")
         if name then
             cur = { name = name, fields = {} }
             list[#list + 1] = cur
+            -- (a whole option on one line: what is between its braces)
+            rest = rest:match("{(.*)$")
+            if rest then fieldsIn(rest:gsub("}%s*$", ""), cur.fields) end
         elseif cur then
-            local k, v = line:match("^%s*([%w_]+)%s*=%s*(.-)%s*,?%s*$")
-            if k then cur.fields[k] = unq(v) end
+            -- (the braces beside the fields, Skill Recovery Journal's way: the first field was lost, the type)
+            fieldsIn((line:gsub("^%s*{", ""):gsub("}[%s,]*$", "")), cur.fields)
         end
     end
     if #list == 0 then return false end

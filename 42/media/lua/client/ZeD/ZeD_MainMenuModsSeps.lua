@@ -659,6 +659,20 @@ function ZeD_MMMods:sepOpenClose(uid, want)
     MM.clickSound()
 end
 
+-- the picked mod sits under a collapsed separator, where no row shows it: the separator is picked instead
+-- (Dec 22 2026, c33-B5: the page opened, or a step undone)
+function ZeD_MMMods:sepPickShown()
+    if not self:sepsOn() or self.oSepSel or self.oHeldSel or (self.find:getInternalText() or "") ~= "" then return end
+    local x = self.order[self.oSel or 1]
+    local sp = x and (self.oZone[x] or 2) == 2 and self:sepGet(self.oSec[x] or 0)
+    if sp and not sp.open then self:sepSelect(sp.uid) end
+end
+local _enterOrder = ZeD_MMMods.enterOrder
+function ZeD_MMMods:enterOrder(page)
+    _enterOrder(self, page)
+    if self.page == "order" then self:sepPickShown() end
+end
+
 -- a separator and its mods up (-1) or down (1) past the next separator
 function ZeD_MMMods:sepShift(uid, delta)
     local lo = self.oLo
@@ -736,16 +750,19 @@ function ZeD_MMMods:sepTurn(ids, on, together)
     local cannot, keptOn = {}, {}
     local SF = ZeD.ModSafety
     if on then self:sepTurnOnBatch(ids, together, cannot) end
-    for _, id in ipairs(ids) do
-        local d = m.mods[id]
-        if d then
-            if not on and d.isActive then
-                -- a save's own list: a mod its world may hold stays on (its own row asks first)
-                local grade = "safe"
-                if m.loadGameFolder and SF and SF.forTurnOff then pcall(function() grade = SF.forTurnOff(m, d).grade end) end
-                if grade ~= "safe" then keptOn[#keptOn + 1] = tostring(d.name) else m:forceActivateMods(d.modInfo, false, true) end
+    -- (Dec 22 2026: one walk over the mods for the whole separator, not one for each mod that goes off)
+    if not on then
+        ZeD_MMMods.oneRefresh(m, function()
+            for _, id in ipairs(ids) do
+                local d = m.mods[id]
+                if d and d.isActive then
+                    -- a save's own list: a mod its world may hold stays on (its own row asks first)
+                    local grade = "safe"
+                    if m.loadGameFolder and SF and SF.forTurnOff then pcall(function() grade = SF.forTurnOff(m, d).grade end) end
+                    if grade ~= "safe" then keptOn[#keptOn + 1] = tostring(d.name) else m:forceActivateMods(d.modInfo, false, true) end
+                end
             end
-        end
+        end, true)
     end
     -- (ZeD picks needs ZeD-GUI: if ZeD-GUI went off under the separator, picks went with it;
     -- picksNoteOff remembers that, so ZeD-GUI back on, any way, brings picks back)
@@ -828,7 +845,7 @@ function ZeD_MMMods:heldTurnOn(id)
 end
 
 -- a mod that landed under a separator: a collapsed one opens; under one that is off it
--- turns off. True when it turned off.
+-- turns off. True when it turned off; false and the band's words when a save keeps it on.
 function ZeD_MMMods:sepLanded(id, uid)
     if uid == 0 then return false end
     local sp = self:sepGet(uid)
@@ -836,7 +853,14 @@ function ZeD_MMMods:sepLanded(id, uid)
     sp.open = true
     if sp.on then return false end
     self:orderChanged()
-    self:sepTurn({ id }, false)
+    local _, _, _, after = self:sepTurn({ id }, false)
+    if after[id] then
+        -- (Dec 22 2026, c33-B3: a save's list keeps a mod its world may hold on: it was said to be off, and its
+        -- pane was a dimmed row's)
+        local kept = ZeD.tr("UI_ZeD_Folders_SayKeptOn", O.nameOf(model(), self._infoAll, id))
+        self:say(kept)
+        return false, kept
+    end
     self:say(ZeD.tr("UI_ZeD_Seps_SayLandedOff", O.nameOf(model(), self._infoAll, id), sp.name))
     return true
 end
@@ -865,7 +889,8 @@ function ZeD_MMMods:move(delta)
     self.oSec[x] = nuid
     local off = self:sepLanded(x, nuid)
     self:orderChanged()
-    if off then self:heldSelect(x) else self:orderSelectAt(i, false) end
+    -- (by its name, not its place: a mod a save keeps on had the list laid out again, and a rule can move it. Dec 22 2026)
+    if off then self:heldSelect(x) else self:orderSelect(x, false) end
     MM.hoverSound()
 end
 
@@ -913,13 +938,16 @@ function ZeD_MMMods:sepMoveModTo(id, uid)
     for k = math.min(i, j), math.max(i, j) do passed[self.order[k]] = true end
     passed[id] = nil
     self:orderDropBroken(id, passed)
-    local off = self:sepLanded(id, uid)
+    local off, kept = self:sepLanded(id, uid)
     self:orderChanged()
     if off then self:heldSelect(id) else self:orderSelect(id, false) end
     local sp = (uid ~= 0) and self:sepGet(uid) or nil
     local name = O.nameOf(model(), self._infoAll, id)
     if not off then
-        if sp then self:say(ZeD.tr("UI_ZeD_Seps_SayMovedUnder", name, sp.name)) else self:say(ZeD.tr("UI_ZeD_Seps_SayMovedTop", name)) end
+        if sp then
+            local text = ZeD.tr("UI_ZeD_Seps_SayMovedUnder", name, sp.name)
+            self:say(kept and (text .. " " .. kept) or text)
+        else self:say(ZeD.tr("UI_ZeD_Seps_SayMovedTop", name)) end
     end
     MM.clickSound()
 end

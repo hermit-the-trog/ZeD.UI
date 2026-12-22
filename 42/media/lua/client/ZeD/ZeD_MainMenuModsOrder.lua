@@ -313,7 +313,7 @@ function ZeD_MMMods:orderUndo()
     end
     self:orderChanged()
     self:orderSelectAt(s.sel or 1, false)
-    if s.sepSel and self.sepSelect then self:sepSelect(s.sepSel) end
+    if s.sepSel and self.sepSelect then self:sepSelect(s.sepSel) elseif self.sepPickShown then self:sepPickShown() end
     MM.clickSound()
     self:say(ZeD.tr("UI_ZeD_Order_SayUndone"))
 end
@@ -1411,6 +1411,8 @@ function ZeD_MMMods:rightClick(mx, my)
     local e = self:orderDropAt(my)
     if not e then return false end
     self.oSel = e.i
+    -- (Dec 22 2026, c33-B1: a separator or a dimmed row picked before let go, or its menu opened on this mod)
+    self.oSepSel, self.oHeldSel = nil, nil
     self.focusId = e.sid
     self:orderMenu({ x = mx, y = my, w = 1, h = 1 })
     return true
