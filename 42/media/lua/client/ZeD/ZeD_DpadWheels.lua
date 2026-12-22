@@ -1018,7 +1018,8 @@ function H.weapons(p)
             local k = kinds[ft]
             if not k then k = { item = it, n = 0 }; kinds[ft] = k; order[#order + 1] = k end
             k.n = k.n + 1
-            if p:isEquipped(it) or it:getCondition() > k.item:getCondition() then k.item = it end
+            -- (the one in hand stands for its kind wherever it is in the bag: a better one after it took its place)
+            if p:isEquipped(it) or (not p:isEquipped(k.item) and it:getCondition() > k.item:getCondition()) then k.item = it end
         end
     end
     -- best condition first (its share of the most it can have), as the comment above and both specs
@@ -1366,7 +1367,8 @@ local EMOTE_GROUPS = {
 -- a server-only slice: off in single player, else the helper's run / reason
 local function serverSlice(name, icon, h)
     local e = { name = name, icon = icon, detail = h and h.detail, run = h and h.run }
-    if not isClient() then e.off = tr("UI_ZeD_Wheel_ServerOnly")
+    -- (h.here: a slice that works with no server too, the split screen's PvP switch, H.safety)
+    if not isClient() and not (h and h.here and h.run) then e.off = tr("UI_ZeD_Wheel_ServerOnly")
     elseif not e.run then e.off = (h and h.off) or tr("UI_ZeD_Wheel_NotNow") end
     return e
 end
@@ -1982,7 +1984,7 @@ function H.safety(p, pn)
         if not safe(function() return Player.canToggleSafety() end) then return { off = tr("UI_ZeD_Wheel_NoSafetyHere") } end
         if not isClient() then
             local pvp = safe(function() return IsoPlayer.getCoopPVP() end)
-            return { detail = getText(pvp and "UI_Off" or "UI_On"), run = function() Player.toggleSafety() end }
+            return { detail = getText(pvp and "UI_Off" or "UI_On"), run = function() Player.toggleSafety() end, here = true }
         end
         local s = p:getSafety()
         local allowed = safe(function() return s:isToggleAllowed() end)
