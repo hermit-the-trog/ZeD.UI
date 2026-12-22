@@ -8,6 +8,10 @@
 --   py -3 whole_run.py 0 --look look_hitch --arg tabs_named    only the tabs, timed from the first open on (names the first open)
 --   py -3 whole_run.py 6 --look look_hitch --arg menus         only right-click menus, twice, and what ZeD's rows cost part by part
 --   py -3 whole_run.py 6 --look look_hitch --arg steady        only standing, windows shut and open: where an ordinary frame goes
+--   py -3 whole_run.py 0 --look look_hitch --arg tapes         standing, windows shut and open: how often each part's draw tape
+--                                                              plays and how often the part is drawn for real (TAPE lines)
+--   py -3 whole_run.py 0 --look look_hitch --arg bench --nodebug   what one drawing call costs from Lua, each way of making
+--                                                              it (BENCH lines, in a panel's own drawing, nothing shown)
 --   py -3 whole_run.py 0 --look look_hitch --arg open60 --jfr  a minute with the windows open under Java's flight recorder
 --                                                              (jfr_ui.py <run folder>: what the interface's draw goes to in Java)
 --                                                              (HIST every frame's ms, PARTS the frame cut at the game's events,
@@ -111,6 +115,7 @@ end
 -- ------------------------------------------------------------------ a scene
 local PASS = "PLAIN"
 local totals = {}
+local CN = {}        -- (steady, NAMED) how many times each timed function ran in the scene
 local function scene(name)
     S = { name = name, n = 0, sum = 0, worst = 0, h = {}, hits = {}, made = 0, part = {}, ui = {}, fn = {} }
     CN = {}
@@ -171,7 +176,6 @@ end
 
 -- ------------------------------------------------------------------ NAMED: timers on ZeD's functions and every window
 local W = { list = {} }
-local CN = {}        -- (steady) how many times each timed function ran in the scene
 local function timed(t, k, key)
     local f = rawget(t, k)
     local inherited = f == nil
@@ -476,6 +480,165 @@ elseif ARG == "steady" then
         end)
         steady()
     end
+elseif ARG == "tapes" then       -- which parts play their tape (DrawTape.lua) and which are drawn for real, a second
+    local DT = ZeD and ZeD.DrawTape
+    local C, sheet0, get0, play0, stop0 = {}, nil, nil, nil, nil
+    local function bump(k, n) C[k] = (C[k] or 0) + (n or 1) end
+    local function on()
+        C = {}
+        sheet0, get0, play0, stop0 = DT.sheet, DT.get, DT.play, DT.stop
+        DT.sheet = function(owner, key, ...)
+            local kk = type(key) == "string" and key or "list"
+            local all = owner._drawTapes
+            local was = all and all.of[key] and all.of[key].tapes
+            local s = sheet0(owner, key, ...)
+            if s == nil then bump("sheet " .. kk .. ": none")
+            elseif s.live then bump("sheet " .. kk .. ": live")
+            elseif was ~= nil and s.tapes ~= was then bump("sheet " .. kk .. ": started over")
+            else bump("sheet " .. kk .. ": kept") end
+            if s then s._lokK = kk end
+            return s
+        end
+        DT.get = function(s, id)
+            local tp = get0(s, id)
+            bump("part " .. tostring(s and s._lokK) .. "/" .. (type(id) == "string" and id or "row") .. (tp and ": played" or ": drawn"))
+            return tp
+        end
+        DT.play = function(panel, tp, y) bump("calls played", tp.n); return play0(panel, tp, y) end
+        DT.stop = function(s, id, most)
+            local tp = stop0(s, id, most)
+            bump("part " .. tostring(s and s._lokK) .. "/" .. (type(id) == "string" and id or "row") .. (tp and ": kept" or ": not kept"))
+            if tp then bump("calls written down", tp.n) end
+            return tp
+        end
+    end
+    local function off(name, secs)
+        DT.sheet, DT.get, DT.play, DT.stop = sheet0, get0, play0, stop0
+        local l = {}
+        for k, v in pairs(C) do l[#l + 1] = k end
+        table.sort(l)
+        for _, k in ipairs(l) do say("TAPE " .. name .. " | " .. (math.floor(C[k] * 10 / secs) / 10) .. " a second | " .. k) end
+    end
+    if DT then
+        step(1000, function() windows(false) end)
+        step(2000, function() on() end)
+        step(8000, function() off("windows shut", 8); windows(true) end)
+        step(2000, function()
+            -- what keeps a part off its tape: the controller in use, the pointer on the part, the belt put away
+            local o = {}
+            local function add(k, f) local ok, v = pcall(f); o[#o + 1] = k .. " " .. tostring(ok and v or "?") end
+            add("mode", function() return ZeD.Input.Detector.getMode(0) end)
+            add("pad focus", function() local j = JoypadState.players[1]; return j and j.focus and (j.focus.Type or j.focus.title or "set") or "none" end)
+            add("cw live zone", function() return ZeD.Input.Focus.liveZone(RT.cw()) end)
+            add("ww live zone", function() return ZeD.Input.Focus.liveZone(RT.ww()) end)
+            add("belt _gp", function() return ZeD.Belt.getHUD(0)._gp ~= nil end)
+            add("belt _out", function() return ZeD.Belt.getHUD(0)._out end)
+            add("belt _alphaOn", function() return ZeD.Belt.getHUD(0)._alphaOn end)
+            add("belt own drawText", function() return rawget(ZeD.Belt.getHUD(0), "drawText") ~= nil end)
+            add("cw own drawText", function() return rawget(RT.cw(), "drawText") ~= nil end)
+            add("pointer", function() return getMouseX() .. "," .. getMouseY() end)
+            add("cw at", function() local w = RT.cw(); return w:getX() .. "," .. w:getY() .. " " .. w:getWidth() .. "x" .. w:getHeight() end)
+            add("ww at", function() local w = RT.ww(); return w:getX() .. "," .. w:getY() .. " " .. w:getWidth() .. "x" .. w:getHeight() end)
+            add("belt at", function() local w = ZeD.Belt.getHUD(0); return w:getX() .. "," .. w:getY() .. " " .. w:getWidth() .. "x" .. w:getHeight() end)
+            add("tapes off", function() return DT.off end)
+            say("TAPE state | " .. table.concat(o, " | "))
+            on()
+        end)
+        step(10000, function() off("windows open", 10) end)
+    end
+elseif ARG == "bench" then       -- one drawing call from Lua, each way of making it: 20,000 a frame, inside a panel's own drawing
+    local DT = ZeD and ZeD.DrawTape
+    local N, ROUNDS = 20000, 3
+    local panel, f0, jobs, at, res = nil, nil, {}, 0, {}
+    local function job(name, fn) jobs[#jobs + 1] = { name, fn } end
+    local font = UIFont.Small
+    job("the loop alone, a table read each turn", function(jo)
+        local t = {}
+        for i = 1, 64 do t[i] = { k = 1 } end
+        local x = 0
+        for i = 1, N do local o = t[i % 64 + 1]; x = x + o.k end
+    end)
+    job("a rect, the numbers in locals (the least it can cost)", function(jo)
+        local x, y, w, h, r, g, b, a = 0, 0, 1, 1, 1, 1, 1, 0
+        for i = 1, N do jo:DrawTextureScaledColor(nil, x, y, w, h, r, g, b, a) end
+    end)
+    job("a rect through the panel's own drawRect", function(jo)
+        local x, y, w, h, r, g, b, a = 0, 0, 1, 1, 1, 1, 1, 0
+        for i = 1, N do panel:drawRect(x, y, w, h, a, r, g, b) end
+    end)
+    job("a rect off a tape as it is kept now (DrawTape.play)", function(jo)
+        local ops = {}
+        for i = 1, 64 do ops[i] = { k = 1, x = 0, y = 0, w = 1, h = 1, r = 1, g = 1, b = 1, a = 0 } end
+        local tp = { ops = ops, n = 64 }
+        for i = 1, math.floor(N / 64) do DT.play(panel, tp, 0) end
+    end)
+    job("a rect kept as a function of its own", function(jo)
+        local ops = {}
+        for i = 1, 64 do
+            local x, y, w, h, r, g, b, a = 0, 0, 1, 1, 1, 1, 1, 0
+            ops[i] = function(j, y0) j:DrawTextureScaledColor(nil, x, y0 + y, w, h, r, g, b, a) end
+        end
+        for i = 1, math.floor(N / 64) do for k = 1, 64 do ops[k](jo, 0) end end
+    end)
+    job("a rect kept as a list, unpacked", function(jo)
+        local ops = {}
+        for i = 1, 64 do ops[i] = { 0, 0, 1, 1, 1, 1, 1, 0 } end
+        local f = jo.DrawTextureScaledColor
+        for i = 1, math.floor(N / 64) do for k = 1, 64 do f(jo, nil, unpack(ops[k])) end end
+    end)
+    job("words, the numbers in locals", function(jo)
+        local x, y, r, g, b, a = 0, 0, 1, 1, 1, 0
+        for i = 1, N do jo:DrawText(font, "Claw Hammer", x, y, r, g, b, a) end
+    end)
+    job("words off a tape as it is kept now", function(jo)
+        local ops = {}
+        for i = 1, 64 do ops[i] = { k = 2, t = font, s = "Claw Hammer", x = 0, y = 0, r = 1, g = 1, b = 1, a = 0 } end
+        local tp = { ops = ops, n = 64 }
+        for i = 1, math.floor(N / 64) do DT.play(panel, tp, 0) end
+    end)
+    job("a picture, the numbers in locals", function(jo)
+        local tex = getTexture("media/ui/ZeD/icons/px/bug_16.png") or getTexture("media/textures/Item_Hammer.png")
+        local x, y, w, h, r, g, b, a = 0, 0, 16, 16, 1, 1, 1, 0
+        for i = 1, N do jo:DrawTextureScaledAspect(tex, x, y, w, h, r, g, b, a) end
+    end)
+    job("a Lua function call that does nothing", function(jo)
+        local function f(a1, a2, a3, a4, a5, a6, a7, a8, a9) return a1 end
+        for i = 1, N do f(jo, 0, 0, 1, 1, 1, 1, 1, 0) end
+    end)
+    job("nine reads of a table's named fields", function(jo)
+        local o = { x = 0, y = 0, w = 1, h = 1, r = 1, g = 1, b = 1, a = 0, t = false }
+        local s = 0
+        for i = 1, N do s = s + o.x + o.y + o.w + o.h + o.r + o.g + o.b + o.a; local t = o.t end
+    end)
+    job("nine reads of a table's numbered fields", function(jo)
+        local o = { 0, 0, 1, 1, 1, 1, 1, 0, false }
+        local s = 0
+        for i = 1, N do s = s + o[1] + o[2] + o[3] + o[4] + o[5] + o[6] + o[7] + o[8]; local t = o[9] end
+    end)
+    step(1000, function() windows(true) end)
+    step(3000, function()
+        panel = RT.cw()._contentPanel
+        f0 = panel._onPrerender
+        at = 0
+        panel._onPrerender = function(self)
+            f0(self)
+            at = at + 1
+            local j = jobs[(at - 1) % #jobs + 1]
+            if at > #jobs * ROUNDS then return end
+            local jo = self.javaObject
+            local t0 = now()
+            local ok, e = pcall(j[2], jo)
+            local d = now() - t0
+            if not ok then say("BENCH failed | " .. j[1] .. " | " .. tostring(e)) end
+            res[j[1]] = math.min(res[j[1]] or 9999, d)
+        end
+    end)
+    step(4000, function()
+        panel._onPrerender = f0
+        for _, j in ipairs(jobs) do
+            say(string.format("BENCH %s | %d ms for %d, %d ns each", j[1], res[j[1]] or -1, N, math.floor((res[j[1]] or 0) * 1000000 / N)))
+        end
+    end)
 elseif ARG == "open60" then      -- (for whole_run.py --jfr: a minute of ordinary frames with the windows open, nothing timed)
     step(1000, function() windows(true) end)
     local w0

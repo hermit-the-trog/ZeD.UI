@@ -24,6 +24,16 @@
 --   DT.start(panel, y)                       writes down what the panel draws from here on
 --   tp = DT.stop(s, id, most)                ... to here; keeps it (nil when it could not; most: the calls it may hold)
 --   DT.cancel()                              ends the writing and keeps nothing
+--
+-- A WHOLE LIST AT REST (the steady frame, Dec 21 2026). With every row on its tape a list still worked out its columns,
+-- its heading row, its stripes, its click zones and its scroll bar on each of the 60 redraws a second, to the same
+-- result: about half of what a list cost. So a list nothing is happening to (InventoryRenderer's listTaped says when)
+-- writes down everything it draws from its layout on, the rows' own tapes with it, its clips and its surfaces'
+-- claims in their order, and the frames after play that back in one go. It is one more tape on the list's sheet, so
+-- it goes with the others (another model, layout, theme, a key, a quarter second).
+--   DT.wholeStart(panel)                     writes down all the panel draws from here on (parts' tapes play into it)
+--   tp = DT.wholeStop(s, id, most)           ... to here; keeps it. Its calls are played with DT.play(panel, tp, 0)
+--   DT.wholeCancel()                         ends that writing and keeps nothing
 
 require "ZeD/ZeD_Surface"
 
@@ -43,6 +53,7 @@ local _made = 0       -- (spreads the tapes' ends)
 
 local K_RECT, K_TEXT, K_TEXTZ, K_ASPECT, K_SUB, K_PLAIN = 1, 2, 3, 4, 5, 6
 local K_COLOR, K_TEX, K_UNI, K_RIGHT, K_CENTRE = 7, 8, 9, 10, 11
+local K_CLIP, K_UNCLIP, K_CLAIM = 12, 13, 14      -- (a whole list's tape only: its clips and its surfaces' claims)
 
 local function keep(o)
     _n = _n + 1
@@ -121,8 +132,91 @@ setmetatable(REC, { __index = function(_, name)
 end })
 DT._rec = REC
 
--- a surface's claim made while a part is written down (ZeD_Surface.lua): the claim has to be made again each frame
+-- ----------------------------------------------------------------------------
+-- The whole list's stand-in: the same calls, kept where they were drawn (no part's top to count from), and the
+-- clips. A part being written down inside it draws through it (REC's real one is then this), a part's tape played
+-- inside it plays into it.
+-- ----------------------------------------------------------------------------
+local _wp, _wreal, _wops, _wn, _wbad = nil, nil, nil, 0, nil
+local function wkeep(o)
+    _wn = _wn + 1
+    _wops[_wn] = o
+end
+local OUT = {}
+function OUT.DrawTextureScaledColor(_, tex, x, y, w, h, r, g, b, a)
+    _wreal:DrawTextureScaledColor(tex, x, y, w, h, r, g, b, a)
+    wkeep({ k = K_RECT, t = tex, x = x, y = y, w = w, h = h, r = r, g = g, b = b, a = a })
+end
+function OUT.DrawText(_, font, str, x, y, p, q, r, s, t)
+    if t == nil then
+        _wreal:DrawText(font, str, x, y, p, q, r, s)
+        wkeep({ k = K_TEXT, t = font, s = str, x = x, y = y, r = p, g = q, b = r, a = s })
+    else
+        _wreal:DrawText(font, str, x, y, p, q, r, s, t)
+        wkeep({ k = K_TEXTZ, t = font, s = str, x = x, y = y, z = p, r = q, g = r, b = s, a = t })
+    end
+end
+function OUT.DrawTextureScaledAspect(_, tex, x, y, w, h, r, g, b, a)
+    _wreal:DrawTextureScaledAspect(tex, x, y, w, h, r, g, b, a)
+    wkeep({ k = K_ASPECT, t = tex, x = x, y = y, w = w, h = h, r = r, g = g, b = b, a = a })
+end
+function OUT.DrawTextureScaled(_, tex, x, y, w, h, a)
+    _wreal:DrawTextureScaled(tex, x, y, w, h, a)
+    wkeep({ k = K_PLAIN, t = tex, x = x, y = y, w = w, h = h, a = a })
+end
+function OUT.DrawSubTextureRGBA(_, tex, sx, sy, sw, sh, x, y, w, h, r, g, b, a)
+    _wreal:DrawSubTextureRGBA(tex, sx, sy, sw, sh, x, y, w, h, r, g, b, a)
+    wkeep({ k = K_SUB, t = tex, sx = sx, sy = sy, sw = sw, sh = sh, x = x, y = y, w = w, h = h, r = r, g = g, b = b, a = a })
+end
+function OUT.DrawTextureColor(_, tex, x, y, r, g, b, a)
+    _wreal:DrawTextureColor(tex, x, y, r, g, b, a)
+    wkeep({ k = K_COLOR, t = tex, x = x, y = y, r = r, g = g, b = b, a = a })
+end
+function OUT.DrawTexture(_, tex, x, y, a, ...)
+    if select("#", ...) > 0 then
+        _wbad = "DrawTexture, four corners"
+        return _wreal:DrawTexture(tex, x, y, a, ...)
+    end
+    _wreal:DrawTexture(tex, x, y, a)
+    wkeep({ k = K_TEX, t = tex, x = x, y = y, a = a })
+end
+function OUT.DrawTextureScaledUniform(_, tex, x, y, sc, r, g, b, a)
+    _wreal:DrawTextureScaledUniform(tex, x, y, sc, r, g, b, a)
+    wkeep({ k = K_UNI, t = tex, x = x, y = y, w = sc, r = r, g = g, b = b, a = a })
+end
+function OUT.DrawTextRight(_, font, str, x, y, r, g, b, a)
+    _wreal:DrawTextRight(font, str, x, y, r, g, b, a)
+    wkeep({ k = K_RIGHT, t = font, s = str, x = x, y = y, r = r, g = g, b = b, a = a })
+end
+function OUT.DrawTextCentre(_, font, str, x, y, r, g, b, a)
+    _wreal:DrawTextCentre(font, str, x, y, r, g, b, a)
+    wkeep({ k = K_CENTRE, t = font, s = str, x = x, y = y, r = r, g = g, b = b, a = a })
+end
+-- (the clips: played back through the panel's own setStencilRect and clearStencilRect, which the surfaces watch)
+function OUT.setStencilRect(_, x, y, w, h)
+    wkeep({ k = K_CLIP, x = x, y = y, w = w, h = h })
+    return _wreal:setStencilRect(x, y, w, h)
+end
+function OUT.clearStencilRect(_)
+    wkeep({ k = K_UNCLIP })
+    return _wreal:clearStencilRect()
+end
+for _, name in ipairs(ASKS) do
+    OUT[name] = function() return _wreal[name](_wreal) end
+end
+-- anything else: done, and the list is not kept (the name is kept for QA's count)
+setmetatable(OUT, { __index = function(_, name)
+    return function(_, ...)
+        _wbad = name
+        return _wreal[name](_wreal, ...)
+    end
+end })
+DT._out = OUT
+
+-- a surface's claim made while a part is written down (ZeD_Surface.lua): the claim has to be made again each frame.
+-- A whole list keeps it among its calls, in its place: the clip in force cuts a claim as it cuts what is drawn.
 local function onClaim(panel, x, y, w, h)
+    if panel == _wp then wkeep({ k = K_CLAIM, x = x, y = y, w = w, h = h }) end
     if panel ~= _panel then return end
     _claims = _claims or {}
     _claims[#_claims + 1] = { x = x, y = y - _y0, w = w, h = h }
@@ -136,7 +230,7 @@ function DT.cancel()
     if not _panel then return end
     if _panel.javaObject == REC then _panel.javaObject = _real end
     _panel, _real, _ops, _claims = nil, nil, nil, nil
-    ZeD.Surface.onClaim = nil
+    ZeD.Surface.onClaim = _wp and onClaim or nil
 end
 
 function DT.start(panel, y)
@@ -172,6 +266,43 @@ function DT.get(s, id)
     return tp
 end
 
+--- Ends a whole list's writing and keeps nothing (also: a list that failed half way left it open).
+function DT.wholeCancel()
+    if not _wp then return end
+    if _panel == _wp then DT.cancel() end                       -- (a part of it was being written down too)
+    if _wp.javaObject == OUT then _wp.javaObject = _wreal end
+    _wp, _wreal, _wops = nil, nil, nil
+    ZeD.Surface.onClaim = _panel and onClaim or nil
+end
+
+function DT.wholeStart(panel)
+    if _wp then DT.wholeCancel() end
+    if _panel then DT.cancel() end
+    local jo = panel.javaObject
+    if jo == nil or jo == REC or jo == OUT then return false end
+    _wp, _wreal = panel, jo
+    _wops, _wn, _wbad = {}, 0, nil
+    panel.javaObject = OUT
+    ZeD.Surface.onClaim = onClaim
+    return true
+end
+
+DT.WHOLE_MAX = 4000   -- (the most calls a whole list's tape may hold)
+function DT.wholeStop(s, id, most)
+    if not _wp then return nil end
+    local ops, n, bad = _wops, _wn, _wbad
+    local good = bad == nil and n <= (most or DT.WHOLE_MAX) and _wp.javaObject == OUT and _panel ~= _wp
+    DT.wholeCancel()
+    DT.wholeBad = bad or DT.wholeBad      -- (what kept a list off its tape last, for QA's count)
+    if not good or s == nil or s.live then return nil end
+    _made = _made + 1
+    local life = DT.LIFE_MS + (_made * 37) % DT.SPREAD_MS
+    if ZeD.Refresh and ZeD.Refresh.ms then life = ZeD.Refresh.ms(life) end
+    local tp = { ops = ops, n = n, till = s.now + life }
+    s.tapes[id] = tp
+    return tp
+end
+
 function DT.play(panel, tp, y0)
     local jo = panel.javaObject
     if jo == nil or panel.isCollapsed then return end
@@ -189,6 +320,9 @@ function DT.play(panel, tp, y0)
         elseif k == K_COLOR then jo:DrawTextureColor(o.t, o.x, y0 + o.y, o.r, o.g, o.b, o.a)
         elseif k == K_RIGHT then jo:DrawTextRight(o.t, o.s, o.x, y0 + o.y, o.r, o.g, o.b, o.a)
         elseif k == K_CENTRE then jo:DrawTextCentre(o.t, o.s, o.x, y0 + o.y, o.r, o.g, o.b, o.a)
+        elseif k == K_CLIP then panel:setStencilRect(o.x, y0 + o.y, o.w, o.h)
+        elseif k == K_UNCLIP then panel:clearStencilRect()
+        elseif k == K_CLAIM then ZeD.Surface.claim(panel, o.x, y0 + o.y, o.w, o.h)
         else jo:DrawTexture(o.t, o.x, y0 + o.y, o.a) end
     end
     local claims = tp.claims
@@ -205,13 +339,25 @@ end
 -- ----------------------------------------------------------------------------
 local MAX_SHEETS = 12   -- (a panel's containers on show or just left; past this it starts over)
 
+-- someone's own drawText or drawTextRight on this panel (not its class's)
+local function watched(owner)
+    if type(owner) ~= "table" then return false end
+    local c = getmetatable(owner)
+    if type(c) ~= "table" then return owner.drawText ~= nil or owner.drawTextRight ~= nil end
+    return owner.drawText ~= c.drawText or owner.drawTextRight ~= c.drawTextRight
+end
+
 --- The tapes of one list. m, t and a .. n: what its drawing depends on (the model, the theme, the columns).
 function DT.sheet(owner, key, m, t, a, b, c, d, e, f, g, h, i, j, k, l, n)
     if DT.off or key == nil then return nil end
     -- (someone watching this panel's own drawing, another mod or QA's release test, Dec 17 2026: a played tape would go
     -- past their hook, so the panel draws for real while it is there)
-    if type(owner) == "table" and (rawget(owner, "drawText") ~= nil or rawget(owner, "drawTextRight") ~= nil) then return nil end
+    -- (Dec 21 2026: "its own" is "not its class's". The game's rawget goes on to a table's class when the table has no
+    -- such field, so asking rawget for a hook answered with the class's drawText on every panel, and no tape had
+    -- played in the game since Dec 17.)
+    if watched(owner) then return nil end
     if owner.javaObject == REC then DT.cancel() end   -- (a part that failed half way, last frame)
+    if owner.javaObject == OUT then DT.wholeCancel() end   -- (a whole list that did)
     local all = owner._drawTapes
     if not all then all = { n = 0, of = {} }; owner._drawTapes = all end
     local s = all.of[key]

@@ -300,6 +300,19 @@ function Registry.exactCategories()
     return exact
 end
 
+-- The English group words in small letters, made once (the hitch hunt, Dec 21 2026: a name not seen before lowered
+-- each of them again, some 150 new strings a name, 1,200 names in a big collection's blow torch menu). Made anew when
+-- the list is another or has another length (a mod may add its own words).
+local _kwLow, _kwOf, _kwN = nil, nil, 0
+local function keywordsLow()
+    local kw = Registry.CATEGORY_KEYWORDS
+    if _kwLow and _kwOf == kw and _kwN == #kw then return _kwLow end
+    local l = {}
+    for i = 1, #kw do l[i] = { string.lower(kw[i][1]), kw[i][2] } end
+    _kwLow, _kwOf, _kwN = l, kw, #kw
+    return l
+end
+
 -- The group an option's name sorts under: a whole known label first, then the
 -- player's language's group words, then the English keywords; ACTION when
 -- nothing matches.
@@ -313,13 +326,17 @@ function Registry.categorize(optionName)
     if whole then return nameKept("cat", optionName, whole) end
     -- the player's language first, then the English words
     if not _localizedCategories then buildLocalizedCategories() end
-    for _, pair in ipairs(_localizedCategories) do
+    local lc = _localizedCategories
+    for i = 1, #lc do
+        local pair = lc[i]
         if string.find(lower, pair[1], 1, true) then
             return nameKept("cat", optionName, pair[2])
         end
     end
-    for _, pair in ipairs(Registry.CATEGORY_KEYWORDS) do
-        if string.find(lower, string.lower(pair[1]), 1, true) then
+    local kw = keywordsLow()
+    for i = 1, #kw do
+        local pair = kw[i]
+        if string.find(lower, pair[1], 1, true) then
             return nameKept("cat", optionName, pair[2])
         end
     end
@@ -387,7 +404,19 @@ local function patternForPlaceholderText(text)
     if #fixed < 3 and not (#fixed >= 2 and hasWideChar(fixed)) then return nil end
     local p = text:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
     for i = 1, #SENTINELS do p = p:gsub(SENTINELS[i], ".-") end
-    return "^" .. p .. "$"
+    -- the longest piece between the placeholders, as written: a label without it cannot match, and looking for it
+    -- as plain text is far cheaper than trying the pattern (resolveIconForName; the hitch hunt, Dec 21 2026)
+    local lit, piece = "", ""
+    for i = 1, #text + 1 do
+        local c = i <= #text and text:sub(i, i) or SENTINELS[1]
+        if c == SENTINELS[1] or c == SENTINELS[2] or c == SENTINELS[3] or c == SENTINELS[4] then
+            if #piece > #lit then lit = piece end
+            piece = ""
+        else
+            piece = piece .. c
+        end
+    end
+    return "^" .. p .. "$", lit
 end
 
 -- English names whose keys are put in the cache before everything else, so they keep
@@ -413,8 +442,8 @@ local function buildTranslatedCache()
         local text, hasPlaceholder = translateKey(key)
         if not text then return end
         if hasPlaceholder then
-            local pat = patternForPlaceholderText(text)
-            if pat then _patternList[#_patternList + 1] = { pat, cp } end
+            local pat, lit = patternForPlaceholderText(text)
+            if pat then _patternList[#_patternList + 1] = { pat, cp, lit } end
         else
             put(text, cp)
         end
@@ -514,8 +543,14 @@ local function resolveIconForName(optionName)
     if kept == false and not Registry.DEBUG_LOG_UNKNOWN_ICONS then return nil end
 
     -- Labels with a changing part ("Empty %1" in the player's language).
-    for _, entry in ipairs(_patternList) do
-        if string.find(optionName, entry[1]) then return getIconTexture(nameKept("icon", optionName, entry[2])) end
+    -- (its longest fixed piece first, as plain text: only a label that holds it is tried against the pattern)
+    local pl = _patternList
+    for i = 1, #pl do
+        local entry = pl[i]
+        local lit = entry[3]
+        if (lit == nil or lit == "" or string.find(optionName, lit, 1, true)) and string.find(optionName, entry[1]) then
+            return getIconTexture(nameKept("icon", optionName, entry[2]))
+        end
     end
 
     -- First-word fallback for labels with a changing tail: "Read Doctor

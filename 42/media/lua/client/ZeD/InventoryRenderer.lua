@@ -2033,7 +2033,7 @@ local function rowTaped(self, item, si, y, selected, pointed, onFocus)
 end
 local function rowKept(self, item, si, selected)
     local s = self._tp
-    if cookState(item) ~= nil then DT.cancel(); return end   -- (its bar moves)
+    if cookState(item) ~= nil then DT.cancel(); self._wlMoves = true; return end   -- (its bar moves: the whole list's tape is not kept either)
     local tp = DT.stop(s, item)
     if tp then tp.sel, tp.marks = selected, ZeD.RowMarks and ZeD.RowMarks.of(item, self, si and si.items) or nil end
 end
@@ -3137,6 +3137,83 @@ local function headTaped(self, xOff, colW, barH, hdrY, padX, secFH, f5FH)
     for i = n0 + 1, #GV.toggles do tp.toggles[#tp.toggles + 1] = GV.toggles[i] end
 end
 
+-- THE WHOLE LIST AT REST (DrawTape.lua's whole list; the steady frame, Dec 21 2026). A list nothing is happening to
+-- plays back everything it drew, from its heading down to its scroll bar: its columns, stripes, click zones and
+-- scroll bar are not worked out again. What comes before in renderItemList still runs every frame (the layout, the
+-- model's own check of its container, the queue), so a thing added, taken, worn or held, a fold, a sort, a size,
+-- the theme or a key starts over at once, exactly as the rows' own tapes do. Never: the pointer on the panel, a
+-- mouse button down anywhere (and the tape made before the press goes: what the click changed is drawn anew), the
+-- controller on this window, something waiting to move, the Filter open, a column being dragged, side by side
+-- columns (their click zones are cleared for all of them each frame), an add-on's grid, another mod's row marks
+-- (asked for every frame), a row whose cooking bar moves. What the played frames leave as the drawn one did: the
+-- click zones (not cleared), the rows' places, the view buttons' and the band's rects (handed back below).
+local WHOLE = "whole list"
+local function padOffList(self)
+    if not cuesOn() then return true end
+    local F = ZeD.Input and ZeD.Input.Focus
+    local win = F and F.getFocusedWindow and F.getFocusedWindow(ZeD.playerNumOf(self))
+    return win ~= nil and win ~= ZeD.Atoms.windowOf(self)
+end
+-- what the whole list's drawing depends on that the sheet does not watch: the heading's words (headTaped's own
+-- list), the view, the band, the scroll bar's place, how many rows are picked, the row the controller was on last
+local _noneSel = {}
+local function selCount(self)
+    local n = 0
+    for _ in pairs(self._selectedItems or _noneSel) do n = n + 1 end
+    return n
+end
+local function listSame(self, tp, scroll)
+    local ci, S, GV, cc = self._containerInfo, self._zedFilter, self._gv, self._cc
+    if tp.sp ~= scroll.scrollPos or tp.vis ~= scroll.visible or tp.on ~= GV.on or tp.key ~= GV.key
+       or tp.shown ~= (S ~= nil and S.shown or false) or tp.band ~= (cc and cc.bottom or nil) or tp.sel ~= selCount(self)
+       or tp.foc ~= self._gpFocusedRowItem then return false end   -- (foc: a new row to bring into view)
+    if not ci then return tp.name == nil end
+    return tp.name == ci.name and tp.short == ci.short and tp.stats == ci.stats and tp.count == ci.count and tp.tex == ci.texture
+end
+-- true: the list was played back and renderItemList is done. Else it draws, written down when it is at rest
+-- (listKept ends that).
+local function listTaped(self, scroll)
+    self._wlOn, self._wlMoves = false, false
+    local s, S, cc = self._tp, self._zedFilter, self._cc
+    if not s or s.live or DT.wholeOff or s.q ~= nil or self._compactMode or self._skipClearHitZones or self._fres
+       or self._colDrag or self._ccMarks or self._gv.L or (S and S.open) or (ZeD.RowMarks and ZeD.RowMarks.on()) then return false end
+    if isMouseButtonDown(0) or isMouseButtonDown(1) or isMouseButtonDown(2) then
+        s.tapes[WHOLE] = nil
+        return false
+    end
+    local mx, my = self:getMouseX(), self:getMouseY()
+    if mx >= 0 and my >= 0 and mx < self:getWidth() and my < self:getHeight() then return false end
+    if not padOffList(self) then return false end
+    -- (the band's own rule, bandTaped: a question, a scrolling or a pulsing button in it is drawn anew each frame)
+    local B = cc and cc.bottom
+    if self._ccH > 0 and (not B or B.question or B.scroll or B.pulse or cc.gated) then return false end
+    local tp = DT.get(s, WHOLE)
+    if tp and listSame(self, tp, scroll) then
+        DT.play(self, tp, 0)
+        -- what the drawing leaves for the clicks and the controller: the view buttons' rects (a new table a frame),
+        -- the band's
+        self._gv = tp.gv
+        self._viewToggleRects = tp.gv.toggles
+        if cc then cc.row, cc.hits, cc.strips = tp.row, tp.hits, tp.strips end
+        return true
+    end
+    self._wlOn = DT.wholeStart(self)
+    return false
+end
+local function listKept(self, scroll)
+    if not self._wlOn then return end
+    self._wlOn = false
+    if self._wlMoves then DT.wholeCancel(); return end
+    local tp = DT.wholeStop(self._tp, WHOLE)
+    if not tp then return end
+    local ci, S, GV, cc = self._containerInfo, self._zedFilter, self._gv, self._cc
+    tp.sp, tp.vis, tp.gv, tp.on, tp.key = scroll.scrollPos, scroll.visible, GV, GV.on, GV.key
+    tp.shown, tp.band, tp.sel = S ~= nil and S.shown or false, cc and cc.bottom or nil, selCount(self)
+    tp.foc = self._gpFocusedRowItem
+    if ci then tp.name, tp.short, tp.stats, tp.count, tp.tex = ci.name, ci.short, ci.stats, ci.count, ci.texture end
+    if cc then tp.row, tp.hits, tp.strips = cc.row, cc.hits, cc.strips end
+end
+
 -- the band under the list (the container's buttons, or a column's own Take all), the same way
 local function bandTaped(self, colW, xOff)
     local s, GV, cc = self._tp, self._gv, self._cc
@@ -3462,6 +3539,8 @@ local function renderItemList(self)
     -- (the parts at rest: DrawTape.lua. Anything the rows, the heading or the band are laid out by, changed: anew)
     self._tp = DT.sheet(self, inv, M, T, xOff, colW, h, hdrY, nameW, catX, catColW, condX, condColW, wtX, wtColW, scrollX, self._gv.on and true or false)
     if self._tp then self._tp.q = ZeD.InvTip and ZeD.InvTip.queueMap and ZeD.InvTip.queueMap(self) or nil end
+    -- (the whole list at rest: played back, and done. listTaped, above)
+    if listTaped(self, scroll) then return end
     if hdrY > 0 then
         -- (drawn by drawColumnHeading: renderItemList keeps its locals few, see there)
         headTaped(self, xOff, colW, barH, hdrY, padX, secFH, f5FH)
@@ -4026,6 +4105,7 @@ local function renderItemList(self)
     -- (Nov 15 2026, add-on hooks: a drag over this list that an add-on's rule refuses says why on the help line,
     -- ItemRules.lua; nothing without a rule)
     ZeD.ItemRules.dragOver(self, inv)
+    listKept(self, scroll)
 end
 
 -- ============================================================================
