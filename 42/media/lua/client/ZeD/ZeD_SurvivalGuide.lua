@@ -871,7 +871,14 @@ end
 -- ---------------------------------------------------------------------------
 local function matches(t, q)
     if q == "" then return true end
-    if not t.lowText then t.lowTitle, t.lowText = string.lower(t.title), string.lower(t.text) end   -- (once a topic)
+    if not t.lowText then   -- (once a topic)
+        -- the words a reader sees: the game's tags and the pictures' marks out, a key's mark down to its name (Find "line"
+        -- gave every topic with a <LINE> in it: QA's hunt c40-B2, Dec 22 2026)
+        local text = t.text:gsub("<[^>]*>", " "):gsub(MARK .. "([^" .. MARK .. "]*)" .. MARK, function(m)
+            return m:sub(1, 4) == "key:" and m:sub(5) or " "
+        end)
+        t.lowTitle, t.lowText = string.lower(t.title), string.lower(text)
+    end
     return t.lowTitle:find(q, 1, true) ~= nil or t.lowText:find(q, 1, true) ~= nil
 end
 
