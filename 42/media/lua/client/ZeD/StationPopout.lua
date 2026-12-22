@@ -112,8 +112,10 @@ function ZeD_StationPopout:prerender()
         bodyH = self._bodyH or (des and des.h * k + T.px(160)) or T.px(300)
     end
     -- (never past the screen: 15 things in an oven put the title bar above its top. What does not fit scrolls, by the
-    -- bar or the wheel. QA's hunt c19-B3, Dec 22 2026)
-    bodyH = math.min(bodyH, getCore():getScreenHeight() - tbH - self:footerHeight() - T.px(16))
+    -- bar, the wheel or the D-pad. QA's hunt c19-B3, Dec 22 2026)
+    local most = getCore():getScreenHeight() - tbH - self:footerHeight() - T.px(16)
+    local fits = bodyH <= most
+    if not fits then bodyH = most end
     local sc = self.state.scroll
     if sc.dragging or sc.upPressed or sc.downPressed then
         if isMouseButtonDown(0) then sc:handleMouseMove(self:getMouseY() - sc.y) else sc:handleMouseUp() end
@@ -132,7 +134,7 @@ function ZeD_StationPopout:prerender()
     -- a draw that fails logs once and closes the window, instead of failing every frame
     local ok, total = pcall(SA.render, self, { _playerObj = p }, margin, tbH, w - 2 * margin, bodyH, self.state, cur,
         { noHeader = true, k = k, fid = self:focusId(), markOpts = self._markOpts,
-          grabId = self:knobGrabbed() and self:focusId() or nil })
+          grabId = self:knobGrabbed() and self:focusId() or nil, fits = fits })
     if not ok then ZeD.logOnce("station pop-out", total); self:close(); return end
     -- the view returns the height its content needs; the next frame sizes the window to it
     if total and total ~= self._bodyH then self._bodyH = total end
@@ -242,7 +244,12 @@ function ZeD_StationPopout:moveDir(dir)
             if t and (bt == nil or t < bt or (t == bt and cost < bc)) then best, bt, bc = i, t, cost end
         end
     end
-    if best then self.fi = best; self._grab = false; pcall(function() ZeD.uiSound("UISelectListItem") end) end
+    if best then self.fi = best; self._grab = false; pcall(function() ZeD.uiSound("UISelectListItem") end); return end
+    -- (no control that way: the list of what is inside scrolls, or the pad could not see its end. c19-B3)
+    local sc = self.state.scroll
+    if sc.visible and (dir == "up" or dir == "down") then
+        sc:setScrollPos(sc.scrollPos + (dir == "down" and 2 or -2) * sc:lineStep())
+    end
 end
 
 -- the focused control (a zone), or nil
@@ -300,6 +307,8 @@ function SP.open(player, st)
         SP.windows[pn] = win
     end
     win.st, win.fi, win._bodyH, win._grab = st, 1, nil, false
+    win.state._followId = nil
+    win.state.scroll:setScrollPos(0)
     SA.popped[pn] = st
     if not win:isReallyVisible() then
         win:setVisible(true)

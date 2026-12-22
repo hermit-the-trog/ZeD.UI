@@ -1158,7 +1158,8 @@ local POP_ICON = "pop_out"   -- a ZeD pixel icon
 
 --- The view's frame: the header, the plate (or the plain card), its line and what is inside, as one scroll;
 --- returns the body's height (nothing while the station is popped out). opts: the pop-out window's draw
---- { noHeader = true, k = whole zoom, fid = focused id, grabId = the knob grabbed }; nil in the tab.
+--- { noHeader = true, k = whole zoom, fid = focused id, grabId = the knob grabbed, fits = the window can be as tall
+--- as what is in it }; nil in the tab.
 function SA.render(panel, win, x, y, w, h, state, st, opts)
     local T  = ZeD.T
     local A  = ZeD.Atoms
@@ -1223,7 +1224,8 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
     local totalH = T.px(8) + topH + secH + math.max(1, #rows) * rowH + T.px(10)
     local viewY, viewH = y + headH, h - headH
     local scroll = state.scroll
-    local needsScroll = totalH > viewH
+    -- (its own window has the new height the next frame: a bar for the one between would flash)
+    local needsScroll = totalH > viewH and not (opts and opts.fits)
     scroll.visible = needsScroll
     local cw = needsScroll and (w - T.sp.scrollbarW) or w
     local off = 0
@@ -1384,7 +1386,8 @@ end
 --- The wheel: an open list scrolls, a knob under the pointer turns, else the body scrolls.
 function SA.onMouseWheel(win, state, st, del, x, y)
     if state.stDropdownOpen then return ST.dropdownWheel(state, del) end
-    for _, z in ipairs(state.zones or {}) do
+    -- (a knob scrolled out under the band is not turned, as onClick has it. c19-B1, Dec 22 2026)
+    for _, z in ipairs(ST.inView(state, y) and state.zones or {}) do
         if z.type == "plate" and z.kind == "turn" and hit(z, x, y) then
             act(win._playerObj, st, z, del > 0 and -1 or 1)   -- wheel up turns up
             return true
