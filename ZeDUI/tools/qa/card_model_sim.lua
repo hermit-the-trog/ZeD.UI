@@ -874,6 +874,9 @@ local function foldAt(e, scroll)
     local c = e.card
     c._contentH, c._headH, c._verbStripResvH = 2000, 100, 26   -- as renderBody stamped them: 774 in view
     c._scrollPixels = scroll
+    -- (the old card had no state for this fold, so its first press did nothing and two left it shut: c10-B4, Dec 22
+    -- 2026. It starts open here on both, so the two presses put it back)
+    if c._foldStates.facts_defense == nil then c._foldStates.facts_defense = true end
     local ok, err = pcall(c._toggleFold, c, "facts_defense")
     check(e.label .. ": the fold toggles", ok, err)
     pcall(c._toggleFold, c, "facts_defense")

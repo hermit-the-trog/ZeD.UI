@@ -1255,6 +1255,7 @@ function ZeD_ItemCard:_loadFoldStates()
         clothing_zones_uniform = foldDefault("clothing_zones_uniform", false),
         food_nutrition     = foldDefault("food_nutrition",   true),
         food_ingredients   = foldDefault("food_ingredients", false),
+        facts_defense      = foldDefault("facts_defense",    true),   -- (missing here: the first click did nothing; c10-B4)
     }
 end
 
