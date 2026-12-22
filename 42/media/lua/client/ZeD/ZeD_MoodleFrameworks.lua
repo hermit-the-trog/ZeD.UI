@@ -153,13 +153,14 @@ end
 F.lookFails = 0
 
 -- the mod's handle while it would draw the moodles: started, shown, its render its own (another mod, Plain Moodles
--- Redone, quiets it by putting an empty render on the handle)
+-- Redone, quiets it by putting an empty render on the handle). (Compared with the class's: the game's rawget goes on to
+-- the class, so it answered for every handle and the look never came on. QA's hunt c37-B1, Dec 22 2026)
 local function handle()
     local h = ISMoodlesInLuaHandle
     if type(h) ~= "table" or type(ISMoodlesInLua) ~= "table" then return nil end
     if type(h.getBorderTexturePath) ~= "function" or type(h.getIconTexturePath) ~= "function"
         or type(h.getTexture) ~= "function" then return nil end
-    if h.active ~= true or rawget(h, "render") ~= nil or not h:isVisible() then return nil end
+    if h.active ~= true or h.render ~= ISMoodlesInLua.render or not h:isVisible() then return nil end
     return h
 end
 
