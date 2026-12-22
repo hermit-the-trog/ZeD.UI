@@ -185,6 +185,13 @@ end
 function ZeD_MMTraits:back()
     local p = prof()
     MM.clickSound()
+    -- (Dec 22 2026: joining a server with one spawn region lands here with no screen before it, and New Game came up
+    -- with the player still connected; the game's own Back leaves the server)
+    if p and not MM.respawn and not p.previousScreen and isClient() then
+        MM.toVanilla()
+        p:onOptionMouseDown({ internal = "BACK" }, 0, 0)
+        return
+    end
     -- (after a death, Overrides/Respawn.lua: the game's respawn screens go back to the spawn
     -- choice or the death screen themselves, with no previousScreen)
     if not p or (not p.previousScreen and not MM.respawn) then MM.showView("newgame"); return end
