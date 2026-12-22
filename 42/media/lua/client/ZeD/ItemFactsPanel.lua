@@ -659,7 +659,10 @@ function M.factsFor(item, playerNum)
     if not item then return nil end
     local panel = nil
     for _, entry in ipairs(M._registry) do
-        panel = entry.factory(item, playerNum)
+        -- (guarded: an add-on's factory that throws took the card down on every frame; Dec 22 2026, c10-B7)
+        local ok, p = pcall(entry.factory, item, playerNum)
+        if not ok and ZeD.logOnce then ZeD.logOnce("item facts " .. tostring(entry.key), p) end
+        panel = ok and p or nil
         if panel then
             panel._key = entry.key
             break
