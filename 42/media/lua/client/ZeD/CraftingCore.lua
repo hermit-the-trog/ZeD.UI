@@ -462,19 +462,30 @@ end
 function CC.buildTypeCache(containers)
     local cache = {}
     if not containers then return cache end
-    for ci = 0, containers:size() - 1 do
-        local inv = containers:get(ci)
-        local ok, items = pcall(function() return inv:getItems() end)
-        if ok and items then
-            for j = 0, items:size() - 1 do
-                local item = items:get(j)
-                if item then
-                    local ok2, ft = pcall(function() return item:getFullType() end)
-                    if ok2 and ft then
-                        cache[ft] = (cache[ft] or 0) + 1
-                    end
-                end
+    -- (one guarded walk a container, not a guard and a new function an item: this runs with every scan of the
+    -- list, and a loot room holds thousands. An item that fails is passed over, as before. Dec 22 2026)
+    local at, items, n = 0, nil, 0
+    local function walk()
+        while at < n do
+            local item = items:get(at)
+            at = at + 1
+            if item then
+                local ft = item:getFullType()
+                if ft then cache[ft] = (cache[ft] or 0) + 1 end
             end
+        end
+    end
+    local function open(ci)
+        items = containers:get(ci):getItems()
+        n = items and items:size() or 0
+    end
+    for ci = 0, containers:size() - 1 do
+        at, items, n = 0, nil, 0
+        pcall(open, ci)
+        while at < n do
+            local was = at
+            pcall(walk)
+            if at == was then at = at + 1 end
         end
     end
     return cache
@@ -599,20 +610,10 @@ function CC.backgroundIngredientScan(data, win, prefix)
     local recipes = data.recipes
     if not recipes or #recipes == 0 then return end
 
-    -- Build/reuse containers (shared with gatherDetail)
-    local contKey = "_" .. prefix .. "Containers"
-    local containers = win[contKey]
-    if not containers then
-        containers = CC.countContainers(win._playerObj, prefix)  -- (the floor and nearby containers too, as vanilla: beast W25)
-        win[contKey] = containers
-    end
-
-    -- Build/reuse type cache (rebuilt when containers refresh)
-    local cacheKey = "_" .. prefix .. "TypeCache"
-    if not win[cacheKey] then
-        win[cacheKey] = CC.buildTypeCache(containers)
-    end
-    local typeCache = win[cacheKey]
+    -- The containers and their count by type are read when a row asks for them: once the game has answered every
+    -- row, none does, and the Build tab counted every item in reach again after each scan for nothing. (Dec 22 2026)
+    local contKey, cacheKey = "_" .. prefix .. "Containers", "_" .. prefix .. "TypeCache"
+    local containers, typeCache = win[contKey], win[cacheKey]
 
     -- Round-robin cursor stored on win
     local cursorKey = "_" .. prefix .. "ScanCursor"
@@ -622,7 +623,15 @@ function CC.backgroundIngredientScan(data, win, prefix)
     local checked = 0
     while checked < BG_BATCH_SIZE and checked < #recipes do
         local rd = recipes[cursor]
-        if rd and rd.status ~= "locked" and not rd.fromLogic then
+        if rd and rd.status ~= "locked" and rd.status ~= "station" and not rd.fromLogic then
+            if not typeCache then
+                if not containers then
+                    containers = CC.countContainers(win._playerObj, prefix)  -- (the floor and nearby containers too, as vanilla: beast W25)
+                    win[contKey] = containers
+                end
+                typeCache = CC.buildTypeCache(containers)
+                win[cacheKey] = typeCache
+            end
             rd.status = CC.quickCraftCheck(rd, containers, typeCache)
         end
         cursor = cursor + 1
