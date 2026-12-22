@@ -13,6 +13,8 @@ so no save, setting or Workshop download is touched. Takes QA's game lock and gi
       --mods   these mods in place of the collection's (n: 0)
       --arg    a word handed to the look script (ZEDQA_LOOK_ARG)
       --gclog  Java's own record of its memory clearing and every stop it makes (gc.log in the run's folder)
+      --jfr    Java's flight recorder on: what each thread ran and waited on (run.jfr; read with the game's own jre64/bin/jfr.exe)
+      --perf   Windows' counters once a second beside the run (perf.csv): every program's processor time, the game's disk use
       --look   one check in place of the collection's scripts: <name>.lua beside this file, tag lok, ends "ZEDQA lok DONE"
       --rt     QA's release test (release_test.txt) in place of the collection's scripts, on this worktree's ZeD-GUI
       --wait   QA first: starts once the game has been off and the lock free for four minutes together
@@ -70,6 +72,10 @@ def folders(ids):
 
 
 GCLOG, GCFILE = False, "zedqa_gc.log"
+PERF = [r"\Process(*)\% Processor Time", r"\Process(ProjectZomboid64)\IO Write Bytes/sec", r"\Process(ProjectZomboid64)\IO Read Bytes/sec",
+        r"\Process(ProjectZomboid64)\Page Faults/sec", r"\Processor Information(*)\% DPC Time", r"\Processor Information(*)\% Interrupt Time",
+        r"\PhysicalDisk(_Total)\Disk Write Bytes/sec", r"\PhysicalDisk(_Total)\Disk Read Bytes/sec", r"\Memory\Pages/sec"]
+JFR, JFRFILE = False, "zedqa.jfr"
 
 
 def stage(n, ids, game, prof=False, mem=None):
@@ -159,6 +165,8 @@ def stage(n, ids, game, prof=False, mem=None):
     jvm = ["-Xmx%dm" % (int(mem) * 1024)] if mem else []     # (what the game's own launcher takes before a "--": the memory the player gives it in Steam's launch options)
     if GCLOG:                           # Java's own record of every stop it makes to clear memory, written beside the game and moved to the run's folder
         jvm.append("-Xlog:gc*,safepoint:file=%s:time,uptime,tags" % GCFILE)
+    if JFR:                             # Java's flight recorder: what each of the game's threads ran, and what it waited on and how long
+        jvm.append("-XX:StartFlightRecording=filename=%s,settings=profile,dumponexit=true" % JFRFILE)
     if jvm:
         a = '{ "-debug -nosteam" } else'
         assert r.count(a) == 1
@@ -184,8 +192,8 @@ def main():
     a = sys.argv[1:]
     n, game, prof = int(a[0]), "--game" in a, "--prof" in a
     mem = a[a.index("--mem") + 1] if "--mem" in a else None
-    global GCLOG
-    GCLOG = "--gclog" in a
+    global GCLOG, JFR
+    GCLOG, JFR = "--gclog" in a, "--jfr" in a
     drop = set(a[a.index("--drop") + 1].split(",")) if "--drop" in a else set()
     d = json.load(open(os.path.join(REPO, "ZeDUI", "qa", "whole", "whole_%02d.json" % n), encoding="utf-8"))
     ids = [i for i in d["on" if "--all" in a else "play"] if i != "ZeD_UI" and i not in drop]
@@ -228,11 +236,26 @@ def main():
         out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, ((look + ("_game" if game else "") + ("_" + a[a.index("--arg") + 1] if "--arg" in a else "")) if look else ("rt" if "--rt" in a else "game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "")))
         os.makedirs(out, exist_ok=True)
         env = dict(os.environ, ZEDQA_NOSTEAM="1", ZEDQA_ZDIR=STAGE, ZEDQA_EXTRA_QADIR=os.path.join(STAGE, "qa"))
+        perf = None
+        if "--perf" in a:               # Windows' own counters, once a second, beside the run (perf.csv): every program's processor time,
+            cf = os.path.join(out, "perf_counters.txt")     # the game's reads and writes, the drivers' time
+            put(cf, "\r\n".join(PERF) + "\r\n")
+            if os.path.isfile(os.path.join(out, "perf.csv")):
+                os.remove(os.path.join(out, "perf.csv"))
+            perf = subprocess.Popen(["typeperf", "-cf", cf, "-si", "1", "-f", "CSV", "-o", os.path.join(out, "perf.csv"), "-y"],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         with open(os.path.join(out, "run.log"), "w", encoding="utf-8") as f:
             subprocess.run(["pwsh", "-NoProfile", "-File", os.path.join(STAGE, "qa", "zedqa_run.ps1"), "-Manifest", os.path.join(STAGE, "qa", "whole.txt"),
                             "-Mode", "fullscreen4k", "-Report", os.path.join(out, "report.md")], env=env, stdout=f, stderr=subprocess.STDOUT)
+        if perf:
+            perf.terminate()
         if os.path.isfile(os.path.join(STAGE, "console.txt")):
             shutil.copy2(os.path.join(STAGE, "console.txt"), out)
+        if JFR:
+            gdir = re.search(r'(?m)^\$GameDir\s*=\s*"([^"]+)"', read(os.path.join(QA, "zedqa_run.ps1")))
+            g = os.path.join(gdir.group(1), JFRFILE) if gdir else None
+            if g and os.path.isfile(g):
+                shutil.move(g, os.path.join(out, "run.jfr"))
         if GCLOG:
             gdir = re.search(r'(?m)^\$GameDir\s*=\s*"([^"]+)"', read(os.path.join(QA, "zedqa_run.ps1")))
             g = os.path.join(gdir.group(1), GCFILE) if gdir else None

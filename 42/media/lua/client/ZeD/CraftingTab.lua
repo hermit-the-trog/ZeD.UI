@@ -302,6 +302,23 @@ function ZeD.CraftingTab.gatherData(playerObj, win)
     return data
 end
 
+-- The first list made ahead (CC.rowsAhead: the hitch hunt, Dec 21 2026) for a World window whose Craft tab has not
+-- opened yet, a tick's worth; true when there is nothing to do. The hand's list only: at a bench the tab makes that
+-- bench's own, and a window that opened at one is left alone.
+if CC.aheadAdd then
+    CC.aheadAdd(function(playerObj, win)
+        if not win or win._craftCache or win._craftAheadOff then return true end
+        local ah = win._craftRowAhead
+        if ah and ah.i > #ah.source then return true end      -- (made, and waiting for the tab)
+        buildCatalog()
+        if not _flatRecipes or boundBench(playerObj) then
+            win._craftAheadOff = true
+            return true
+        end
+        return CC.rowsAhead(win, "craft", _flatRecipes, craftRow, playerObj, nil, nil)
+    end)
+end
+
 -- ============================================================================
 -- DETAIL GATHERING — container scan + batch qty via HandcraftLogic
 -- ============================================================================

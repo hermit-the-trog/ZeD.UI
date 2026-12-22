@@ -10,7 +10,7 @@ return function(ROOT, CC, openings)
     local src = (f:read("*a"):gsub("\r\n", "\n"))
     f:close()
     local parts = { "local CC = ...\n" }
-    for _, pat in ipairs({ "\nlocal _phaseN = [^\n]*", "\nlocal LOGIC_EVERY_MS = [^\n]*", "\nlocal LOGIC_FULL_MS *= [^\n]*", "\nlocal LOGIC_FRAME_MS *= [^\n]*", "\nlocal LOGIC_SHOW_MS *= [^\n]*", "\nlocal LOGIC_STALE_MS *= [^\n]*", "\nlocal LOGIC_GAP_MAX *= [^\n]*", "\nlocal ROWS_FRAME_MS *= [^\n]*", "\nlocal ROWS_STALE_MS *= [^\n]*", "\nlocal BG_BATCH_SIZE = [^\n]*",
+    for _, pat in ipairs({ "\nlocal _phaseN = [^\n]*", "\nlocal LOGIC_EVERY_MS = [^\n]*", "\nlocal LOGIC_FULL_MS *= [^\n]*", "\nlocal LOGIC_FRAME_MS *= [^\n]*", "\nlocal LOGIC_SHOW_MS *= [^\n]*", "\nlocal LOGIC_STALE_MS *= [^\n]*", "\nlocal LOGIC_GAP_MAX *= [^\n]*", "\nlocal ROWS_FRAME_MS *= [^\n]*", "\nlocal ROWS_STALE_MS *= [^\n]*", "\nlocal BG_BATCH_SIZE = [^\n]*", "\nlocal AHEAD_MS = [^\n]*", "\nlocal AHEAD_WAIT_MS = [^\n]*", "\nlocal aheadFns, aheadAt = [^\n]*",
                            "\nlocal STATUS_RANK = [^\n]*" }) do
         local line = src:match(pat)
         if line then parts[#parts + 1] = line .. "\n" end

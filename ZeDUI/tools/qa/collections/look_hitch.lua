@@ -6,6 +6,7 @@
 --   py -3 whole_run.py 6 --mem 8 --look look_hitch --wait  ... with 8 GB
 --   py -3 whole_run.py 6 --game --look look_hitch --wait   ... with the game's own windows
 --   py -3 whole_run.py 0 --look look_hitch --arg tabs_named    only the tabs, timed from the first open on (names the first open)
+--   py -3 whole_run.py 6 --look look_hitch --arg menus         only right-click menus, twice, and what ZeD's rows cost part by part
 -- Two passes over the same scenes: PLAIN (nothing timed but the frame, the truth about how many) and NAMED (ZeD's
 -- functions and every window's update / prerender / render timed: slower, but it names what a slow frame went to).
 -- A slow frame's line:
@@ -150,7 +151,7 @@ local function wrapZeD()
         { "Tape", ZeD.DrawTape }, { "Registry", ZeD.ContextMenu and ZeD.ContextMenu.Registry }, { "CtxList", ZeD_ContextList },
         { "RowMarks", ZeD.RowMarks }, { "Refresh", ZeD.Refresh }, { "PxIcon", ZeD.PxIcon }, { "CraftOptions", ZeD.CraftOptions },
         { "Skills", ZeD.SkillsTab }, { "Equip", ZeD.EquipmentTab }, { "Journal", ZeD.JournalTab }, { "Vehicle", ZeD.VehicleTab },
-        { "Fishing", ZeD.FishingTab }, { "Farming", ZeD.FarmingTab }, { "Animals", ZeD.AnimalsTab }, { "Thermal", ZeD.ThermalTab },
+        { "RichTip", ZeD.RichTip }, { "Fishing", ZeD.FishingTab }, { "Farming", ZeD.FarmingTab }, { "Animals", ZeD.AnimalsTab }, { "Thermal", ZeD.ThermalTab },
         { "Build", ZeD.BuildTab }, { "Cooking", ZeD.CookingTab }, { "Nearby", ZeD.Nearby }, { "Tooltip", ZeD.TooltipLines },
     }
     local seen = {}
@@ -266,6 +267,36 @@ local function countRows(m, depth)      -- a menu's rows and those of the menus 
     end
     return n
 end
+-- (--arg menus) what ZeD's own rows cost for a menu, part by part: each asked of every row, the rows inside too
+local function parts(menu, ft)
+    local R = ZeD.ContextMenu and ZeD.ContextMenu.Registry
+    if not R then return end
+    local all = {}
+    local function walk(m, depth)
+        if not m or depth > 5 then return end
+        for i = 1, (m.numOptions or 1) - 1 do
+            local o = m.options[i]
+            if o then
+                all[#all + 1] = o
+                if o.subOption then walk(m:getSubMenu(o.subOption), depth + 1) end
+            end
+        end
+    end
+    walk(menu, 1)
+    local function time(fn) local t0 = now(); for _, o in ipairs(all) do fn(o) end return now() - t0 end
+    local tips = 0
+    for _, o in ipairs(all) do if o.toolTip and o.toolTip.description then tips = tips + 1 end end
+    local cat = time(function(o) R.categorize(o.name) end)
+    local icon = time(function(o) R.resolveIconForName(o.name) end)
+    local rich = time(function(o) if o.toolTip and o.toolTip.description and ZeD.RichTip then ZeD.RichTip.parse(o.toolTip.description, o.name) end end)
+    local t0 = now()
+    local tree = R.buildActionsFromVanilla(menu.options, menu._zedTarget, menu)
+    local whole = now() - t0
+    t0 = now()
+    R.applyPins(tree, menu._zedTarget, menu.player)
+    say(string.format("PARTS %s | %d rows, %d with a tip | groups %d ms, icons %d ms, tips read %d ms | the whole build %d ms, pins %d ms",
+        ft, #all, tips, cat, icon, rich, whole, now() - t0))
+end
 local function build()
     step(1000, function() windows(false) end)
     step(2000, function() scene("standing, windows shut") end)
@@ -300,7 +331,7 @@ local function build()
             label("menu " .. ft)
             local t0 = now()
             local ok = pcall(ISInventoryPaneContextMenu.createMenu, 0, true, { it }, 400, 400)
-local dt, rows, all = now() - t0, 0, 0
+            local dt, rows, all = now() - t0, 0, 0
             pcall(function() local m = getPlayerContextMenu(0); rows = m.numOptions - 1; all = countRows(m, 1) end)
             NOTE = "createMenu " .. dt .. " ms, " .. rows .. " rows, " .. all .. " with the rows inside them" .. (ok and "" or " (threw)")
         end)
@@ -338,7 +369,39 @@ step(0, function()
     if ZeD and ZeD.DebugConsole then pcall(function() if ZeD.DebugConsole.isOpen() then ZeD.DebugConsole.close() end end) end
     speed(1)
 end)
-if ARG == "tabs_named" then
+if ARG == "menus" then
+    THINGS = { "Base.WeldingMask", "Base.BlowTorch", "Base.KitchenKnife", "Base.Hammer", "Base.Screwdriver", "Base.Axe" }
+    local function menus()
+        step(800, function() windows(true) end)
+        step(800, function() scene("right-click menus") end)
+        for round = 1, 2 do
+            for _, ft in ipairs(THINGS) do
+                local it
+                step(120, function() label("give " .. ft); it = give(ft) end)
+                step(450, function()
+                    if not it then return end
+                    label("menu " .. ft)
+                    local t0 = now()
+                    local ok = pcall(ISInventoryPaneContextMenu.createMenu, 0, true, { it }, 400, 400)
+                    local dt, rows, all = now() - t0, 0, 0
+                    pcall(function() local m = getPlayerContextMenu(0); rows = m.numOptions - 1; all = countRows(m, 1) end)
+                    NOTE = "createMenu " .. dt .. " ms, " .. rows .. " rows, " .. all .. " with the rows inside them" .. (ok and "" or " (threw)")
+                    say("MENU " .. PASS .. " " .. ft .. " | " .. NOTE)
+                    if round == 2 and PASS == "PLAIN" and zed then pcall(parts, getPlayerContextMenu(0), ft) end
+                end)
+                step(600, function() label("put away " .. ft); pcall(function() getPlayerContextMenu(0):hideAndChildren() end) end)
+            end
+        end
+        step(300, function() takeBack(); sceneEnd() end)
+    end
+    menus()
+    step(1000, function()
+        PASS, named = "NAMED", true
+        wrapZeD(); wrapUI()
+        say("NAMED: " .. #W.list .. " timers on")
+    end)
+    menus()
+elseif ARG == "tabs_named" then
     step(500, function() windows(true) end)
     step(1500, function()
         PASS, named = "NAMED", true

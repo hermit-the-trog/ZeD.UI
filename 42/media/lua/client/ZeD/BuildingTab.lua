@@ -23,10 +23,13 @@ local _categories     = nil
 local _recipeByName   = nil
 local _catalogBuilt   = false
 
-local function buildBuildCatalog(playerObj)
-    if _catalogBuilt then return end
-    _catalogBuilt = true  -- set FIRST to prevent re-entry on slow frames
+-- The catalog is made in three parts, so it can also be made ahead a little at a time (buildCatalogAhead, the hitch
+-- hunt, Dec 21 2026: made whole on the Build tab's first opening it was most of a 41 ms frame): catalogBegin asks the
+-- game for its build recipes (nil, and an empty catalog, when it will not say), catalogStep writes their entries,
+-- catalogEnd sorts them into the catalog.
+local _pending = nil   -- a catalog begun ahead: { elements, i, last, byTag, flat, byName }
 
+local function catalogBegin(playerObj)
     -- BuildLogic requires a player object
     local ok, logic = pcall(function()
         return BuildLogic.new(playerObj, nil, nil)
@@ -50,11 +53,14 @@ local function buildBuildCatalog(playerObj)
         return
     end
 
-    local byTag = {}
-    local flat = {}
-    local byName = {}
+    return { elements = allElements, i = 0, last = allElements:size() - 1, byTag = {}, flat = {}, byName = {} }
+end
 
-    for i = 0, allElements:size() - 1 do
+-- The entries from where the last call stopped, until the clock reads `stop` (nil: all of them); true when all are in.
+local function catalogStep(pd, stop)
+    local allElements, byTag, flat, byName = pd.elements, pd.byTag, pd.flat, pd.byName
+    local i = pd.i
+    while i <= pd.last do
         local okEl, _ = pcall(function()
             local element = allElements:get(i)
             local recipe = element
@@ -173,7 +179,15 @@ local function buildBuildCatalog(playerObj)
             byName[entry.name] = entry
         end)
         -- If pcall failed, skip silently
+        i = i + 1
+        if stop and getTimestampMs() >= stop then break end
     end
+    pd.i = i
+    return i > pd.last
+end
+
+local function catalogEnd(pd)
+    local byTag, flat, byName = pd.byTag, pd.flat, pd.byName
 
     -- Sort groups
     _catalog = {}
@@ -201,6 +215,31 @@ local function buildBuildCatalog(playerObj)
     table.sort(flat, function(a, b) return a.displayName < b.displayName end)
     _flatRecipes = flat
     _recipeByName = byName
+end
+
+local function buildBuildCatalog(playerObj)
+    if _catalogBuilt then return end
+    _catalogBuilt = true  -- set FIRST to prevent re-entry on slow frames
+    local pd = _pending or catalogBegin(playerObj)   -- (one begun ahead is finished here)
+    _pending = nil
+    if not pd then return end
+    catalogStep(pd, nil)
+    catalogEnd(pd)
+end
+
+-- The catalog made ahead: CATALOG_AHEAD_MS of a tick's work a call; true once it is made.
+local CATALOG_AHEAD_MS = 2
+local function buildCatalogAhead(playerObj)
+    if _catalogBuilt then return true end
+    if not _pending then
+        _pending = catalogBegin(playerObj)
+        if not _pending then _catalogBuilt = true; return true end
+    end
+    if not catalogStep(_pending, getTimestampMs() + CATALOG_AHEAD_MS) then return false end
+    local pd = _pending
+    _pending, _catalogBuilt = nil, true
+    catalogEnd(pd)
+    return true
 end
 
 -- ============================================================================
@@ -280,6 +319,14 @@ function ZeD.BuildingTab.gatherData(playerObj, win)
     data.categories, data.flatRecipes = _categories, _flatRecipes
     win._buildCache = data
     return data
+end
+
+-- The catalog made ahead (the hitch hunt, Dec 21 2026), a tick's worth; true once it is made. (The rows are not: 189
+-- of them take 2 ms.)
+if CC.aheadAdd then
+    CC.aheadAdd(function(playerObj)
+        return buildCatalogAhead(playerObj)
+    end)
 end
 
 -- ============================================================================

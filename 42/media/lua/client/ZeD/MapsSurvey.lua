@@ -222,6 +222,26 @@ function M.lakes(mp, pal)
     end
 end
 
+-- The lakes' pictures, read ahead (the hitch hunt, Dec 21 2026): reading all 59 on the Maps tab's first draw stopped
+-- the game for 0.2 s. Three each tick from the game's start, so the map finds them read.
+local function readLakesAhead()
+    local data = ZeD.MapsSurveyData
+    local list = data and data.lakes
+    if not (list and #list > 0 and Events and Events.OnTick) then return end
+    local i = 1
+    local step
+    step = function()
+        local stop = math.min(#list, i + 2)
+        while i <= stop do
+            pcall(getTexture, list[i].tex)
+            i = i + 1
+        end
+        if i > #list then Events.OnTick.Remove(step) end
+    end
+    Events.OnTick.Add(step)
+end
+if Events and Events.OnGameStart then Events.OnGameStart.Add(readLakesAhead) end
+
 --- Each frame of a Survey map (ZeD_WorldMap:render): a theme or status-colour change recolours it in place.
 function M.watch(mp)
     if mp.style ~= "survey" or mp._paperItem then return end

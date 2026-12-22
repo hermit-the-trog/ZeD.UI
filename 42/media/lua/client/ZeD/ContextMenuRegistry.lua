@@ -170,6 +170,20 @@ end
 
 local _localizedCategories = nil   -- { {lowercase word, category}, ... } in the player's language
 
+-- WHAT A ROW'S NAME ALONE DECIDES (its group, its icon, its id), kept by name (the hitch hunt, Dec 21 2026): a menu
+-- with 1,200 recipe rows inside asked each of these 1,200 times, each a walk through the group words, the label
+-- patterns and four gsubs (50 ms for the groups alone). Forgotten with the translations (resetTranslatedCaches),
+-- and whole past NAMES_MAX names.
+local NAMES_MAX = 4000
+local _byName = { n = 0, cat = {}, icon = {}, id = {} }
+local function namesForget() _byName.n, _byName.cat, _byName.icon, _byName.id = 0, {}, {}, {} end
+local function nameKept(kind, name, v)
+    if _byName.n >= NAMES_MAX then namesForget() end
+    _byName[kind][name] = v
+    _byName.n = _byName.n + 1
+    return v
+end
+
 local function firstWordOf(s)
     local sp = s:find(" ", 1, true)
     if sp then return s:sub(1, sp - 1) end
@@ -290,22 +304,25 @@ end
 -- nothing matches.
 function Registry.categorize(optionName)
     if not optionName or optionName == "" then return "ACTION" end
+    local kept = _byName.cat[optionName]
+    if kept then return kept end
     local lower = string.lower(optionName)
     -- a label that is exactly a known option keeps that option's group
     local whole = Registry.exactCategories()[lower]
-    if whole then return whole end
+    if whole then return nameKept("cat", optionName, whole) end
     -- the player's language first, then the English words
     if not _localizedCategories then buildLocalizedCategories() end
     for _, pair in ipairs(_localizedCategories) do
         if string.find(lower, pair[1], 1, true) then
-            return pair[2]
+            return nameKept("cat", optionName, pair[2])
         end
     end
     for _, pair in ipairs(Registry.CATEGORY_KEYWORDS) do
         if string.find(lower, string.lower(pair[1]), 1, true) then
-            return pair[2]
+            return nameKept("cat", optionName, pair[2])
         end
     end
+    nameKept("cat", optionName, "ACTION")
     if Registry.DEBUG_LOG_UNKNOWN_CATEGORIES and not Registry._loggedUnknowns[optionName] then
         Registry._loggedUnknowns[optionName] = true
         print("[ZeD.ContextMenu] uncategorized option name: '" .. optionName .. "' -> ACTION")
@@ -490,9 +507,14 @@ local function resolveIconForName(optionName)
     local cp = _translatedNameCache[optionName]
     if cp then return getIconTexture(cp) end
 
+    -- (a name seen before: the icon its patterns or first word gave, false for none)
+    local kept = _byName.icon[optionName]
+    if kept then return getIconTexture(kept) end
+    if kept == false and not Registry.DEBUG_LOG_UNKNOWN_ICONS then return nil end
+
     -- Labels with a changing part ("Empty %1" in the player's language).
     for _, entry in ipairs(_patternList) do
-        if string.find(optionName, entry[1]) then return getIconTexture(entry[2]) end
+        if string.find(optionName, entry[1]) then return getIconTexture(nameKept("icon", optionName, entry[2])) end
     end
 
     -- First-word fallback for labels with a changing tail: "Read Doctor
@@ -501,8 +523,9 @@ local function resolveIconForName(optionName)
     local fw = _firstWord(optionName)
     if fw and fw ~= optionName then
         cp = _firstWordCache and _firstWordCache[fw]
-        if cp then return getIconTexture(cp) end
+        if cp then return getIconTexture(nameKept("icon", optionName, cp)) end
     end
+    if kept == nil and type(optionName) == "string" then nameKept("icon", optionName, false) end
 
     if Registry.DEBUG_LOG_UNKNOWN_ICONS and not Registry._loggedUnknownIcons[optionName] then
         Registry._loggedUnknownIcons[optionName] = true
@@ -525,6 +548,7 @@ function Registry.resetTranslatedCaches()
     _patternList = nil
     _localizedCategories = nil
     Registry._exactCategories = nil
+    namesForget()
 end
 
 -- For checking another language in the game console: how much of the map the
@@ -637,7 +661,11 @@ end
 -- A stable id from the option name; a name with nothing usable in it falls
 -- back to opt_<index>.
 local function idFromName(name, index)
-    local base = (name or "opt"):lower():gsub("[^%w]+", "_"):gsub("_+", "_"):gsub("^_", ""):gsub("_$", "")
+    local base = name and _byName.id[name]
+    if not base then
+        base = (name or "opt"):lower():gsub("[^%w]+", "_"):gsub("_+", "_"):gsub("^_", ""):gsub("_$", "")
+        if name and type(name) == "string" then nameKept("id", name, base) end
+    end
     if base == "" then base = "opt_" .. tostring(index) end
     return base
 end

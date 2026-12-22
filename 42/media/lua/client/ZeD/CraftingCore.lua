@@ -910,11 +910,21 @@ function CC.rowsRun(win, prefix, every, prev, source, row, playerObj, a, b)
     if p and (p.data ~= prev or p.source ~= source or p.playerObj ~= playerObj or t - p.seen > ROWS_STALE_MS) then p = nil end
     win[key] = nil
     if not p then
-        if not CC.due(win, "_" .. prefix .. "RowsAt", every, not prev) then return prev end
-        local data = prev or { recipes = {} }
-        local pool, gen = CC.rowsBegin(win, prefix)
-        p = { data = data, source = source, playerObj = playerObj, out = data.recipes, i = 1, n = 0, changed = prev == nil,
-              pool = pool, gen = gen, prevGen = prev and prev.gen or nil, levels = {} }
+        -- (the first list, started ahead: CC.rowsAhead, below. What is left of it is finished here; the rows are
+        -- gathered again a refresh after it was started, at once when that is past, for anything learned since)
+        local ak = "_" .. prefix .. "RowAhead"
+        local ah = win[ak]
+        win[ak] = nil
+        if ah and not prev and ah.source == source and ah.playerObj == playerObj and ah.a == a and ah.b == b then
+            p = ah
+            win["_" .. prefix .. "RowsAt"] = math.max(t, ah.at + every)
+        else
+            if not CC.due(win, "_" .. prefix .. "RowsAt", every, not prev) then return prev end
+            local data = prev or { recipes = {} }
+            local pool, gen = CC.rowsBegin(win, prefix)
+            p = { data = data, source = source, playerObj = playerObj, out = data.recipes, i = 1, n = 0, changed = prev == nil,
+                  pool = pool, gen = gen, prevGen = prev and prev.gen or nil, levels = {} }
+        end
     end
     local data, out, i, n = p.data, p.out, p.i, p.n
     local last, stop = #source, t + ROWS_FRAME_MS
@@ -945,6 +955,75 @@ function CC.rowsRun(win, prefix, every, prev, source, row, playerObj, a, b)
     CC.rowsEnd(data, n, p.changed)
     data.gen = p.gen
     return data
+end
+
+-- THE FIRST LIST, MADE AHEAD (the hitch hunt, Dec 21 2026). A tab's first list is made whole in the frame the tab
+-- first opens in a window: 45 ms with the game's own recipes, 90 with a big collection's. CC.rowsAhead makes it for
+-- a window whose tab has not opened yet, AHEAD_MS of a tick at a time (true once every row is written); CC.rowsRun
+-- takes it up when the tab first asks, finishes what is left of it, and gathers the rows again at once (in its usual
+-- slices) when the list is older than a refresh. A list made for another source, character or bench than the tab
+-- then asks for is dropped there, and the tab makes its own as before.
+local AHEAD_MS = 2
+function CC.rowsAhead(win, prefix, source, row, playerObj, a, b)
+    local key = "_" .. prefix .. "RowAhead"
+    local p = win[key]
+    if p and (p.source ~= source or p.playerObj ~= playerObj or p.a ~= a or p.b ~= b) then p = nil end
+    if not p then
+        local pool, gen = CC.rowsBegin(win, prefix)
+        local data = { recipes = {} }
+        p = { data = data, source = source, playerObj = playerObj, out = data.recipes, i = 1, n = 0, changed = true,
+              pool = pool, gen = gen, prevGen = nil, levels = {}, a = a, b = b, at = getTimestampMs() }
+        win[key] = p
+    end
+    local i, n, out, last = p.i, p.n, p.out, #source
+    if i > last then return true end
+    local stop = getTimestampMs() + AHEAD_MS
+    while i <= last do
+        local rd = row(p, source[i], playerObj, a, b)
+        i = i + 1
+        if rd then
+            n = n + 1
+            out[n] = rd
+        end
+        if i % 8 == 0 and getTimestampMs() >= stop then break end
+    end
+    p.i, p.n = i, n
+    return i > last
+end
+
+-- What is made ahead: fn(playerObj, win) does a tick's worth and answers true when it has nothing to do (win: the
+-- first player's World window, nil while it is shut). Asked every tick from AHEAD_WAIT_MS after the game starts, in
+-- the order added, as far as the first with work to do; one that throws is not asked again (its tab makes its
+-- list when it opens, as before). Not in safe mode.
+local AHEAD_WAIT_MS = 3000
+local aheadFns, aheadAt = {}, nil
+function CC.aheadAdd(fn)
+    aheadFns[#aheadFns + 1] = fn
+end
+local function aheadTick()
+    if getTimestampMs() < aheadAt then return end
+    local playerObj = getSpecificPlayer(0)
+    if not playerObj or (ZeD.Safe and ZeD.Safe.on()) then return end
+    local W = ZeD_WorldWindow
+    local win = W and W.getWindow and W.getWindow(0) or nil
+    local i = 1
+    while aheadFns[i] do
+        local ok, done = pcall(aheadFns[i], playerObj, win)
+        if not ok then
+            table.remove(aheadFns, i)
+        elseif not done then
+            return
+        else
+            i = i + 1
+        end
+    end
+end
+if Events and Events.OnGameStart and Events.OnTick then
+    Events.OnGameStart.Add(function()
+        if aheadAt then return end
+        aheadAt = getTimestampMs() + AHEAD_WAIT_MS
+        Events.OnTick.Add(aheadTick)
+    end)
 end
 
 -- ============================================================================
