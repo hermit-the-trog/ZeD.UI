@@ -553,6 +553,9 @@ function C.send(text)
         if text:sub(1, 1) == "/" then
             -- any other command goes to the server as typed (the game's /help, an admin's commands)
             pcall(SendCommandToServer, text)
+            -- (the Enter that sent it is kept from the game here too, as below: QA's hunt c25-B5)
+            pcall(doKeyPress, false)
+            C._keysBackIn = 20
             return true
         end
         stream = tabOf(C.tab).stream
@@ -742,10 +745,7 @@ function ZeD_ChatWindow:pinRect()
     r.x, r.y, r.w, r.h = box.x - ZeD.T.sp.sm - box.w, box.y, box.w, box.h
     return r
 end
-function ZeD_ChatWindow:_watchBoxes()
-    ZeD_Window._watchBoxes(self)
-    if self._pinHover then self._updHelp = tr(self.pinned and "UI_ZeD_Chat_HelpUnpin" or "UI_ZeD_Chat_HelpPin") end
-end
+-- (the pin's own words in the help line: _watchBoxes, below)
 function ZeD_ChatWindow:onPinChange() C.savePlace(self) end
 
 -- ---------------------------------------------------------------------------
@@ -1133,9 +1133,13 @@ function ZeD_ChatWindow:_watchBoxes()
     if self._ghost then
         self._boxPrevDown = isMouseButtonDown(0)
         self._closeWasDown, self._wboxWasDown, self._closeHover, self._wboxHover = false, false, false, false
+        self._pinHover, self._pinWasDown = false, false
         return
     end
-    return ZeD_Window._watchBoxes(self)
+    ZeD_Window._watchBoxes(self)
+    -- (the pin says what it does here: a pinned chat stays open, it does not roll up. This was a function of its own
+    -- that this one replaced as the file loaded: QA's hunt c25-B2, Dec 22 2026)
+    if self._pinHover then self._updHelp = tr(self.pinned and "UI_ZeD_Chat_HelpUnpin" or "UI_ZeD_Chat_HelpPin") end
 end
 
 -- keepPin: closed by the game, not the player (the server gone, safe mode): the pin is kept so a pinned window
@@ -1321,8 +1325,18 @@ function ZeD_ChatWindow:onJoypadDown(button, jd)
     if button == Joypad.AButton and self.zone == "input" then
         self:prefill()
         if OnScreenKeyboard and OnScreenKeyboard.Show then
-            local ok = pcall(OnScreenKeyboard.Show, self.playerNum, self.input, jd)
-            if not ok then self.input:focus() end
+            local ok, osk = pcall(OnScreenKeyboard.Show, self.playerNum, self.input, jd)
+            if not ok then self.input:focus()
+            elseif osk and osk.textEntryBox == self.input then
+                -- the keyboard's Enter key or RT sends what was typed, as the game's keyboard does (it queues a Return;
+                -- ZeD's only puts itself away). B is Back: it keeps the words in the line. QA's hunt c25-B1, Dec 22 2026
+                local win, pad = self, jd or self.joyfocus
+                osk.onAccept = function()
+                    local okB, back = pcall(function() return JoypadButton.B:isDown(pad.id) end)
+                    if okB and back == true then return end
+                    if (win.input:getText() or ""):gsub("%s", "") ~= "" then win:submit() end
+                end
+            end
         else
             self.input:focus()
         end
