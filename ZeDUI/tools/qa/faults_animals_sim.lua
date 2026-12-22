@@ -265,7 +265,7 @@ local function tab(old, AD, more)
     for k, v in pairs(more or {}) do ZeD[k] = v end
     chunk(src("AnimalsTab.lua", old) .. "\nZeD._t = { mouse = updateZoneCreateMouse, back = navigateBack, cancel = cancelRename,"
         .. " commit = commitRename, factors = YIELD_FACTORS, breeding = drawBreedingSection, production = drawProductionSection,"
-        .. " vitals = drawVitalsSection }", "AnimalsTab.lua")
+        .. " vitals = drawVitalsSection, band = drawZoneBand }", "AnimalsTab.lua")
     return ZeD.AnimalsTab, ZeD._t
 end
 local function box(text)
@@ -285,6 +285,25 @@ local function zonePage(old, z, name)
     st.view, st.zoneName = "zone", keyOf(AP, ZONES[z])
     return AT, L, win, st
 end
+-- (Check zone, WorldRoutes.lua, hands navigate the plain name)
+same("NAMES a plain name opens the loaded Ranch, the first one out of reach", function(old)
+    ranches()
+    ZONES[1].streamed = false
+    local AP = poller(old); AP.refreshCache()
+    local AT = tab(old, {}, { AnimalsAlertPoller = AP })
+    local win = { playerNum = 0 }
+    AT.navigate(win, "zone", "Ranch", nil)
+    local s = AP.getZoneSummary(AT.getState(win).zoneName)
+    return s ~= nil and s.zone == ZONES[2], AT.getState(win).zoneName
+end)
+same("NAMES a name no zone has opens a page of that name", function(old)
+    ranches()
+    local AP = poller(old); AP.refreshCache()
+    local AT = tab(old, {}, { AnimalsAlertPoller = AP })
+    local win = { playerNum = 0 }
+    AT.navigate(win, "zone", "Pasture", nil)
+    return AT.getState(win).zoneName == "Pasture"
+end)
 fault("NAMES Rename on the second Ranch names the second", function(old)
     local _, L, win = zonePage(old, 2, "Goats")
     L.commit(win)
@@ -441,6 +460,25 @@ same("SPLIT his own second press takes the first one's place", function(old)
     return AQ.start(P0, "milk", { beast() }) == true and AQ.run ~= first and #HALTS == 1
 end)
 
+-- the band of one player's zone page, a moment after the first player's run ended
+local function runWords(old, pn)
+    zed()
+    local AQ = { run = { player = P0, verb = "milk", done = 3, list = { 1, 2, 3 } } }
+    chunk("local AQ, onTick, now = ...\n" .. cut(src("AnimalsQuick.lua", old), "local function finish(") .. "\nreturn finish", "finish",
+        AQ, noop, function() return NOW + 5000 end)("Milked 3 of 3", "done")
+    AQ.prune, AQ.newSelection, AQ.countWhere = function() return {} end, function() return { set = {} } end, function() return 0 end
+    ranches()
+    local AP = poller(old); AP.refreshCache(0); AP.refreshCache(1)
+    local _, L = tab(old, {}, { AnimalsAlertPoller = AP, AnimalsQuick = AQ, Disclose = { split = function(v) return v, {} end } })
+    local words
+    ZeD.Molecules.buttonW = function() return 60 end
+    ZeD.Molecules.drawBand = function(_, _, _, _, o) words = o.status and o.status.text or "none"; return 20, { lead = {}, buttons = {} } end
+    L.band({}, { playerNum = pn }, 0, 0, 600, { view = "zone", zoneName = "Barn" })
+    return words
+end
+same("SPLIT the first player's band says how his run went", function(old) local w = runWords(old, 0); return w == "Milked 3 of 3", w end)
+fault("SPLIT the second player's band does not", function(old) local w = runWords(old, 1); return w == "none", w end)
+
 -- ---------------------------------------------------------------------------
 -- CARD: the object card's own file
 -- ---------------------------------------------------------------------------
@@ -577,27 +615,36 @@ same("FIRE a plain sheet of paper is not", function(old) return not kept(old, th
 -- ---------------------------------------------------------------------------
 -- ROWS: the trough, the lock, the placement card
 -- ---------------------------------------------------------------------------
-local function trough(old, presses)
+-- presses: the kinds pressed, in order; put: the first carrot is in the trough already, the rows a moment old
+local function trough(old, presses, put)
     zed()
     QUEUE.queue = {}
     -- (the game's: without the third argument the queue is emptied first)
     luautils = { walkAdj = function(_, _, keep) if not keep then ISTimedActionQueue.clear() end; return true end }
-    ISInventoryTransferAction = { new = function(_, _, it) return { Type = "ISInventoryTransferAction", item = it, queueList = { { items = { it } } } } end }
+    ISInventoryTransferAction = { new = function(_, _, it, from, to)
+        return { Type = "ISInventoryTransferAction", item = it, srcContainer = from, destContainer = to, queueList = { { items = { it } } } }
+    end }
     local s = src("ObjectCardTrough.lua", old)
-    local one = chunk(cut(s, "local function moveItems(") .. cut(s, "local function moveOne(") .. "\nreturn moveOne", "trough")
-    local carrots = {}
-    for i = 1, 5 do carrots[i] = { getContainer = function() return {} end } end
-    local p = { getInventory = function() return {} end }
-    local t = { obj = { getSquare = noop, getContainer = function() return {} end } }
-    for _ = 1, presses do one(p, t, carrots, true) end
+    local one = chunk((s:find("local function underway(", 1, true) and cut(s, "local function underway(") or "")
+        .. cut(s, "local function moveItems(") .. cut(s, "local function moveOne(", "\n\n") .. "\nreturn moveOne", "trough")
+    local bag, cont = {}, {}
+    local kinds = { carrot = {}, cabbage = {} }
+    for _, items in pairs(kinds) do for i = 1, 5 do items[i] = { getContainer = function(it) return it.at end, at = bag } end end
+    if put then kinds.carrot[1].at = cont end
+    local p = { getInventory = function() return bag end }
+    local t = { obj = { getSquare = noop, getContainer = function() return cont end } }
+    for _, k in ipairs(presses) do one(p, t, kinds[k], true) end
     local seen, n = {}, 0
-    for _, a in ipairs(QUEUE.queue) do if not seen[a.item] then seen[a.item] = true; n = n + 1 end end
+    for _, a in ipairs(QUEUE.queue) do if a.srcContainer ~= a.destContainer and not seen[a.item] then seen[a.item] = true; n = n + 1 end end
     return n, #QUEUE.queue
 end
-fault("ROWS three quick presses on Add put in three", function(old) local n, q = trough(old, 3); return n == 3 and q == 3, n end)
-same("ROWS one press puts in one", function(old) return (trough(old, 1)) == 1 end)
+local function times(n) local t = {}; for i = 1, n do t[i] = "carrot" end; return t end
+fault("ROWS three quick presses on Add put in three", function(old) local n, q = trough(old, times(3)); return n == 3 and q == 3, n end)
+fault("ROWS Add on one kind, then on another, puts in both", function(old) local n = trough(old, { "carrot", "cabbage" }); return n == 2, n end)
+fault("ROWS a press before the rows know the first is in takes the next", function(old) local n = trough(old, times(1), true); return n == 1, n end)
+same("ROWS one press puts in one", function(old) return (trough(old, times(1))) == 1 end)
 do
-    local n, q = trough(false, 9)
+    local n, q = trough(false, times(9))
     check("ROWS more presses than carrots queue each once", n == 5 and q == 5, n .. "/" .. q)
 end
 
@@ -651,6 +698,20 @@ for _, v in ipairs({ { "StationGeneral.lua", "SG" }, { "StationMachine.lua", "SM
     check("STATION " .. v[2] .. " its draw keeps the list's place", src(v[1]):find("state._viewY, state._viewH = ", 1, true) ~= nil)
 end
 
+-- the wheel over a knob, scrolled up under the band or in sight
+local function wheeled(old, y)
+    local ST = stations(old)
+    local did
+    local fn = cut(src("StationAppliance.lua", old), "function SA.onMouseWheel(")
+    local SA = chunk("local ST, act = ...\nlocal SA = {}\nlocal function hit(z, x, y) return x >= z.x and x < z.x + z.w and y >= z.y and y < z.y + z.h end\n"
+        .. fn .. "\nreturn SA", "wheel", ST, function(_, _, z) did = z.fid end)
+    SA.onMouseWheel({ _playerObj = P0 }, { _viewY = 65, _viewH = 300, zones = { { type = "plate", kind = "turn", fid = "under", x = 200, y = 40, w = 50, h = 20 },
+        { type = "plate", kind = "turn", fid = "seen", x = 200, y = 100, w = 50, h = 20 } } }, {}, 1, 210, y)
+    return did
+end
+fault("STATION the wheel on the band turns no knob under it", function(old) local d = wheeled(old, 50); return d == nil, d end)
+same("STATION the wheel on a knob in sight turns it", function(old) return wheeled(old, 110) == "seen" end)
+
 -- the pad in a list of the hand, a head and n stations: Down over and over
 local function padDown(old, n)
     local ST = stations(old)
@@ -676,8 +737,11 @@ fault("STATION the pad reaches the ninth station", function(old) return (padDown
 same("STATION the pad walks a short list", function(old) local r, st = padDown(old, 3); return r and st.stDropdownScroll == 0 end)
 
 -- the oven's own window on a 1080 screen, with so many things in it
+local BARS   -- the frames that drew a bar
 local function popout(old, items)
     local ST = stations(old)
+    BARS = 0
+    ZeD.SpatialNav = { cost = noop }   -- (nothing lies that way)
     ZeD_Window = class()
     function ZeD_Window.new(self, x, y, w, h) return setmetatable({ x = x, y = y, width = w, height = h }, self) end
     ZeD_Window.prerender, ZeD_Window.render, ZeD_Window.update, ZeD_Window.createChildren = noop, noop, noop, noop
@@ -693,16 +757,18 @@ local function popout(old, items)
     ZeD_Window.closeRect, ZeD_Window.setWantKeyEvents = noop, noop
     getCore = function() return { getScreenWidth = function() return 1920 end, getScreenHeight = function() return 1080 end } end
     ZeD.StationAppliance = { popped = {}, plateFor = function() return { w = 400, h = 300 } end, act = noop,
-        render = function(_, _, _, y, _, h, state)
+        render = function(_, _, _, y, _, h, state, _, opts)
             local total = 350 + 30 * items
             state._viewY, state._viewH = y, h
-            state.scroll.visible = total > h
+            state.scroll.visible = total > h and not opts.fits
+            BARS = BARS + (state.scroll.visible and 1 or 0)
             state.scroll.x, state.scroll.y, state.scroll.width, state.scroll.height = 400, y, 12, h
             return total
         end }
     ZeD_ScrollbarState = { new = function()
         local s = scrollBar(0, 0, 0, 0)
         function s:handleMouseWheel(d) self.scrollPos = self.scrollPos + d * 0.05 end
+        function s:lineStep() return 0.05 end
         return s
     end }
     local cur = { obj = {}, kind = "oven", name = "Oven" }
@@ -722,6 +788,19 @@ fault("STATION the oven's own window stays on the screen with 25 things in it", 
     w:onMouseDown(405, 500)
     return w.state.scroll.pressed == 1, "the bar takes no press"
 end)
+fault("STATION the D-pad gets to the end of that list", function(old)
+    local w = popout(old, 25)
+    w.state.zones = { { type = "plate", fid = "knob", x = 50, y = 40, w = 20, h = 20 } }
+    w:moveDir("down")
+    return w.state.scroll.scrollPos > 0, w.state.scroll.scrollPos
+end)
+do
+    popout(false, 8)
+    check("STATION no bar for a frame while the window grows", BARS == 0, BARS)
+    popout(false, 25)
+    check("STATION past the screen the bar is there", BARS > 0, BARS)
+    check("STATION the view asks whether its window fits", src("StationAppliance.lua"):find("totalH > viewH and not (opts and opts.fits)", 1, true) ~= nil)
+end
 same("STATION with three it is as tall as they need", function(old) local w = popout(old, 3); return w.height == 440 + 42 and w.y == 299, w.height end)
 
 -- a mod's own open function
