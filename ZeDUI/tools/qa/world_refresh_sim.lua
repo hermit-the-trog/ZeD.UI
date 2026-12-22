@@ -378,6 +378,17 @@ if newF then
     win._containerTimer = 30
     newF(win, content)
     check("CLOCK: a read asked for does all of it at once", calls.build == 2 and calls.radios == 2 and calls.vehicles == 2)
+    -- (the frame after a read is a long one as often as not: the second between two vehicle reads is counted from the
+    -- list's read, so a shorter frame next time never leaves them to the read after)
+    math.randomseed(5)
+    local at, gap = clock.ms, 0
+    for _ = 1, 9000 do
+        local b, v = calls.build, calls.vehicles
+        newF(win, content)
+        if calls.vehicles > v then gap = math.max(gap, clock.ms - at); at = clock.ms end
+        clock.ms = clock.ms + ((calls.build > b) and 8 + math.random(0, 8) or 8 + math.random(0, 1))
+    end
+    check("CLOCK: the vehicles a second apart whatever the frames", gap <= 1050, gap)
     -- (frames longer than the read's own wait: the radios and vehicles are not put off for good)
     calls.build, calls.radios, calls.vehicles = 0, 0, 0
     for _ = 1, 6 do clock.ms = clock.ms + 1500; newF(win, content) end

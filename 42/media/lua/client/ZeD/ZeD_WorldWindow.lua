@@ -3549,7 +3549,9 @@ function ZeD_WorldWindow._refreshContainers(win, content)
     end
     if not due then
         win._containerTimer = 1
-        if win._sidesWait then ZeD_WorldWindow._refreshSides(win, nowMs, plSq, false) end
+        -- (by the list read's clock, not this frame's: a frame shorter than the last one's wait would miss the second by a
+        -- millisecond and leave the vehicles to the read after)
+        if win._sidesWait then ZeD_WorldWindow._refreshSides(win, win._containerAtMs or nowMs, plSq, false) end
     else
         win._containerTimer = 0
         win._containerAtMs, win._containerDueMs = nowMs, nowMs + (ZeD.Refresh and ZeD.Refresh.ms(WREF.ms) or WREF.ms)
@@ -4098,7 +4100,8 @@ end
 --- pn: whose window (nil: the first player's).
 --- (Dec 22 2026, QA's hunt c43-S2: a drag held over a rolled window does ask on every frame, through dragNoRoom, and
 --- each ask empties and refills the Floor and reads the nine squares. The answer stands REACH_MS while the player is
---- on the same square and in the same seat, half as long as the strip's own list; a step asks again at once.)
+--- on the same square and in the same seat, half as long as the strip's own list; a step asks again at once, and so does
+--- a container that changed: OnContainerUpdate, at the file's foot.)
 ZeD_WorldWindow.REACH_MS = 250
 function ZeD_WorldWindow.inReach(inv, pn)
     local win = _worldWins[pn or 0]
@@ -7516,9 +7519,9 @@ Events.OnPlayerDeath.Add(_refitWorlds)
 end
 
 -- A container changed (an item moved, a container opened or emptied): the container list reads afresh on the next
--- frame the strip draws, WREF.soonMs after its last read at the soonest
+-- frame the strip draws, WREF.soonMs after its last read at the soonest; what is in reach is asked again too (inReach)
 if Events.OnContainerUpdate then
-    Events.OnContainerUpdate.Add(function() for _, w in pairs(_worldWins) do w._containersDirty = true end end)
+    Events.OnContainerUpdate.Add(function() for _, w in pairs(_worldWins) do w._containersDirty = true; w._reachInv = nil end end)
 end
 
 -- ----------------------------------------------------------------------------
