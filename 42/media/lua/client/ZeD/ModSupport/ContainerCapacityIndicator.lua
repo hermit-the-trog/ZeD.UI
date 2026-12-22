@@ -63,6 +63,10 @@ local AMBER_FROM = 0.75
 -- bar width, band name, the time it was drawn. Records are reused, so no
 -- garbage per frame.
 S.last = {}
+-- (Dec 22 2026: containers come and go all day, and a weak table does nothing here: past this many records the
+-- list starts over, emptied in place, so it never holds a day's worth of containers)
+local KEEP_MAX = 256
+local lastN = 0
 
 -- The mod's number for one container (its getCapacityRatio): nil when the
 -- container has no capacity, else used weight over effective capacity, 0..1.
@@ -101,7 +105,15 @@ function S.decorate(panel, entry, x, y, w, h, win)
     -- the library's bar: a fixed colour (the band's), not its own graduated one
     A.drawFillBar(panel, x + inset, by, barW, ratio, false, color, barH, ZeD.tr("Tooltip_container_Capacity"))   -- ("Capacity 80%")
     local rec = S.last[inv]
-    if not rec then rec = {}; S.last[inv] = rec end
+    if not rec then
+        lastN = lastN + 1
+        if lastN > KEEP_MAX then
+            for k in pairs(S.last) do S.last[k] = nil end
+            lastN = 1
+        end
+        rec = {}
+        S.last[inv] = rec
+    end
     rec.ratio, rec.barW, rec.band, rec.at = ratio, barW, band, getTimestampMs()
 end
 
