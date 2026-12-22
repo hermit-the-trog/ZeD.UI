@@ -129,6 +129,9 @@ local function load(src)
     getPlayerMechanicsUI = function() return ui end
     ZeD = {
         getFixes = function(item) return FixingManager.getFixes(item) end,   -- (Atoms.lua's guard)
+        -- (Atoms.lua: every repair counts as listed; a mod hiding one is fix_listed_sim.lua's)
+        fixListed = function() return true end,
+        anyFixListed = function(item, list) return list ~= nil and list:size() > 0 end,
         tr = function(k, ...) return WORDS[k] or k end,
         trBare = function(k) return WORDS[k] or k end,
         textCase = function(s) return s end,

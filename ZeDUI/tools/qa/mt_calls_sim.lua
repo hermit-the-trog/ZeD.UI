@@ -113,6 +113,9 @@ local function load(src)
     getPlayerMechanicsUI = function() return ui end
     ZeD = {
         getFixes = function(item) return FixingManager.getFixes(item) end,   -- (Atoms.lua's guard)
+        -- (Atoms.lua: every repair counts as listed; a mod hiding one is fix_listed_sim.lua's)
+        fixListed = function() return true end,
+        anyFixListed = function(item, list) return list ~= nil and list:size() > 0 end,
         tr = function(k, ...)
             local t, args = WORDS[k] or k, { ... }
             return (string.gsub(t, "%%(%d)", function(n) local v = args[tonumber(n)]; return v ~= nil and tostring(v) or ("%" .. n) end))

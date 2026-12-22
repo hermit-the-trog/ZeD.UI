@@ -270,7 +270,9 @@ local src = readFile(ROOT .. MTP)
 check("MechanicsTab.lua is read", src ~= nil)
 local res, why = run(src or "")
 check("the tab loads on the stubs", res.load, why.load)
-for _, b in ipairs({ "plain", "broken", "mouse", "pad", "armor", "close" }) do check(b .. " (the tab now)", res[b] == true, why[b]) end
+-- (a mod's whole-car rows and the armor over a part are 1.2's: the stable line's tab has neither)
+local NOW = src and src:find("function MT.heldBy(", 1, true) and { "plain", "broken", "mouse", "pad", "armor", "close" } or { "plain", "broken", "close" }
+for _, b in ipairs(NOW) do check(b .. " (the tab now)", res[b] == true, why[b]) end
 
 local old = gitShow(MTP)
 if old ~= "" then
