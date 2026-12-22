@@ -383,7 +383,8 @@ end, function(new, old)
 end)
 
 -- ===========================================================================
-part("PLANT", function(root)
+local partPlant = readFile(ROOT .. CLIENT .. "ZeD_CardWindows.lua") and part or function() end   -- (1.2's file: the stable line has none)
+partPlant("PLANT", function(root)
     local s = assert(readFile(ROOT .. "ZeDUI/tools/qa/card_windows_sim.lua"))
     local head, n = s:sub(1, assert(s:find("\n-- NONE\n", 1, true))):gsub('\nlocal Z = "', function() return '\nlocal Z = SIM_ROOT .. "' end, 1)
     assert(n == 1)

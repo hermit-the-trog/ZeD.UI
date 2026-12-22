@@ -573,7 +573,7 @@ local function drawSection(target, win, s, x, cy, w, ox, oy, focId, ask)
 end
 
 -- The scrollbar at the list's right edge (the track's outer edge is the list's): ZeD's bar. The side list can draw in
--- the map's pop-out, so the bar goes by the pointer's place alone (no window passed). Its zone only keeps a press on
+-- the map's pop-out, so no window is passed: the bar finds the one it is drawn in. Its zone only keeps a press on
 -- the bar from reaching the map under it.
 local function drawSideScroll(target, win, sx, y, sw, h, contentH, maxOff, ox, oy)
     ZeD.Molecules.scrollBar(target, nil, "map:side", sx, y, sw, h, win._mapSideScroll or 0, contentH, function(v) win._mapSideScroll = v end)

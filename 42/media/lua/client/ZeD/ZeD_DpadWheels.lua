@@ -1006,7 +1006,7 @@ end
 function H.itemDetail(p, item, gid)
     if gid == "eat" then
         if safe(function() return item:isRotten() end) then return getText("Tooltip_food_Rotten") end
-        if safe(function() return item:isFresh() end) then return getText("Tooltip_food_Fresh") end
+        if safe(function() return item:isFresh() and item:getOffAge() < 1e6 end) then return getText("Tooltip_food_Fresh") end   -- (not on what never goes off; c30-B2)
         if safe(function() return item:getOffAge() and item:getOffAge() < 1e6 end) then return getText("Tooltip_food_Stale") end
         return nil
     elseif gid == "drink" then

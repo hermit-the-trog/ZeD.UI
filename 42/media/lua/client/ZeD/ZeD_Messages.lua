@@ -103,10 +103,10 @@ end
 -- who opened it: the mod folder on the call stack
 -- ---------------------------------------------------------------------------
 local function norm(p) return ("/" .. tostring(p or "")):gsub("\\", "/"):lower() end
+-- (the last "/mods/" of the path: with the game itself in a folder of that name the first one gave every mod the same
+-- folder. QA's hunt c52-B2, Dec 22 2026)
 local function rootOf(path)
-    local p = norm(path)
-    local a, b = p:find("/mods/[^/]+/")
-    return a and p:sub(1, b) or nil
+    return norm(path):match("^(.*/mods/[^/]+/)")
 end
 local roots, zedRoot = nil, nil
 local function readRoots()
@@ -137,9 +137,9 @@ function M.caller()
         local cf = getCoroutineCallframeStack(co, i)
         local f = cf and safe(getFilenameOfCallframe, cf)
         local root = f and rootOf(f)
-        if root and root ~= zedRoot then
-            return roots[root] or (root:match("/mods/([^/]+)/$") or root)
-        end
+        -- (a folder called mods inside a mod: the ones before it in the path)
+        while root and not roots[root] do root = (root:match("^(.*/)mods/[^/]+/$") or ""):match("^(.*/mods/[^/]+/)") end
+        if root and root ~= zedRoot then return roots[root] end
     end
     return nil
 end

@@ -392,6 +392,10 @@ function WM.showHud()
             if layer._note then layer._note:setVisible(true) end
         end
     end
+    local D = ZeD.Dashboard
+    if D and D.show then
+        for pn = 0, 3 do local p = getSpecificPlayer(pn); if p and p:getVehicle() then pcall(D.show, p) end end
+    end
 end
 
 -- wrap the game's show/hide once; it runs the game's own code first

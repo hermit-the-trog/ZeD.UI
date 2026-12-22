@@ -120,7 +120,7 @@ step(5, function()
     A, B, C = bags[1] and bags[1].inv, bags[2] and bags[2].inv, bags[3] and bags[3].inv
     say("bags on the floor " .. #bags .. ", A holds " .. tostring(A and A:getItems():size()))
     local w = ww()
-    if w then w._containerTimer = 30 end
+    if w then w._containerTimer = 30; w._stripDecorated = w._stripDecorated or {} end
 end)
 step(60, function()
     -- (the strip's list refreshes every 30 frames)

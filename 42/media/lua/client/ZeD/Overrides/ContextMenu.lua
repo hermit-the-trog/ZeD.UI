@@ -244,6 +244,10 @@ function ISWorldObjectContextMenu.createMenu(player, worldobjects, x, y, test)
     -- window's container, as the item menu's do below: Manage Containers' Configure container. Dec 12 2026)
     local W = ZeD_WorldWindow
     local lootOld = _isGamepadActive(player) and W and W.syncLootPage and W.syncLootPage(player) or nil
+    -- (a trade waiting behind a shut World window holds the game's menu: its card comes back first, also where a mod's
+    -- wrapper has ours under its own. QA's hunt c50-B5, Dec 22 2026)
+    local TR = ZeD.Trade
+    if TR and TR.bringBack and not test and type(player) == "number" then TR.bringBack(getSpecificPlayer(player)) end
     local menu = origWorldCreateMenu(player, worldobjects, x, y, test)
     if lootOld and not lootOld.open then W.restoreLootPage(player, lootOld) end
     if menu and not test and _dragCancelEats(player, menu) then return menu end
