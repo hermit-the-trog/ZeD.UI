@@ -615,10 +615,26 @@ function D.addHeaterHook(id, fn)
     end
     D.heaterHooks[#D.heaterHooks + 1] = { id = id, fn = fn }
 end
+-- The game's rule for turning the heater on, from its window's own function, so a mod's rule counts too (Autotsar
+-- Trailers: a trailer home's motor): updateButtons, on a stand-in, says whether the Turn on button is live.
+local function heaterAllowed(v, character)
+    if _safe(function() return v:isEngineRunning() or v:isKeysInIgnition() end, false) then return true end
+    if not (ISVehicleACUI and ISVehicleACUI.updateButtons) then return false end
+    local on = false
+    local none = function() end
+    local ok = { setEnable = function(_, e) on = e end, setTooltip = none, setTitle = none }
+    pcall(ISVehicleACUI.updateButtons, { vehicle = v, character = character, heater = v:getPartById("Heater"), ok = ok })
+    return on == true
+end
 local function _sendHeater(chr, v, on, temp)
     local heater = v:getPartById("Heater"); if not heater then return end
     local md = heater:getModData()
     local wasOn, oldTemp = md.active == true, tonumber(md.temperature) or 0
+    -- (every way to turn it on asks the same: the plate's buttons as the heater key. QA's hunt c27-B3, Dec 22 2026)
+    if on and not wasOn and not heaterAllowed(v, chr) then
+        if HaloTextHelper and HaloTextHelper.addBadText then pcall(HaloTextHelper.addBadText, chr, getText("UI_Vehicle_HeaterNeedKey")) end
+        return
+    end
     temp = math.max(-25, math.min(25, temp or oldTemp))
     sendClientCommand(chr, "vehicle", "toggleHeater", { on = on, temp = temp })
     for _, h in ipairs(D.heaterHooks) do
@@ -678,8 +694,15 @@ ACT.heat   = function(chr, v, st) if st.heaterOn and not st.ac then _sendHeater(
 ACT.off    = function(chr, v, st) _sendHeater(chr, v, false, st.heaterTemp) end
 ACT.def    = function(chr, v, st) _sendHeater(chr, v, true, 25) end
 ACT.ac     = function(chr, v, st) if st.ac then _sendHeater(chr, v, false, st.heaterTemp) else _sendHeater(chr, v, true, -math.max(8, math.abs(st.heaterTemp))) end end
-ACT.tempup = function(chr, v, st) _sendHeater(chr, v, st.heaterOn, st.heaterTemp + 8) end
-ACT.tempdn = function(chr, v, st) _sendHeater(chr, v, st.heaterOn, st.heaterTemp - 8) end
+-- (a step never leaves it on at 0, where the game neither heats nor cools: it goes on to the other side. QA's hunt
+-- c27-B1, Dec 22 2026)
+local function _tempStep(st, d)
+    local t = st.heaterTemp + d
+    if t == 0 and st.heaterOn then t = t + d end
+    return t
+end
+ACT.tempup = function(chr, v, st) _sendHeater(chr, v, st.heaterOn, _tempStep(st, 8)) end
+ACT.tempdn = function(chr, v, st) _sendHeater(chr, v, st.heaterOn, _tempStep(st, -8)) end
 ACT.temp   = function(chr, v, st, secondary) if secondary then ACT.tempdn(chr, v, st) else ACT.tempup(chr, v, st) end end
 local FAN_MAG = { 8, 17, 25 }
 local function _fanTemp(st, f) return ((st.heaterTemp or 0) < 0 and -1 or 1) * FAN_MAG[f] end
@@ -2748,17 +2771,6 @@ function D.canHeater(character)
     if inst.playerNum ~= character:getPlayerNum() then return false end
     return _safe(function() return vehicle:getPartById("Heater") ~= nil end, false)
 end
--- The game's rule for turning the heater on, from its window's own function, so a mod's rule counts too (Autotsar
--- Trailers: a trailer home's motor): updateButtons, on a stand-in, says whether the Turn on button is live.
-local function heaterAllowed(v, character)
-    if _safe(function() return v:isEngineRunning() or v:isKeysInIgnition() end, false) then return true end
-    if not (ISVehicleACUI and ISVehicleACUI.updateButtons) then return false end
-    local on = false
-    local none = function() end
-    local ok = { setEnable = function(_, e) on = e end, setTooltip = none, setTitle = none }
-    pcall(ISVehicleACUI.updateButtons, { vehicle = v, character = character, heater = v:getPartById("Heater"), ok = ok })
-    return on == true
-end
 function D.heater(character)
     if not D.canHeater(character) then return false end
     local inst = D._instances[character:getPlayerNum()] or D._instance
@@ -2767,10 +2779,9 @@ function D.heater(character)
     local st = _state(v, character)
     if st.heaterOn then
         _sendHeater(character, v, false, st.heaterTemp)
-    elseif heaterAllowed(v, character) then
-        _sendHeater(character, v, true, st.heaterTemp)
-    elseif HaloTextHelper and HaloTextHelper.addBadText then
-        pcall(HaloTextHelper.addBadText, character, getText("UI_Vehicle_HeaterNeedKey"))
+    else
+        -- (never set in this car: 0, which neither heats nor cools, so it starts at the plate's own first heat. c27-B1)
+        _sendHeater(character, v, true, (st.heaterTemp ~= 0) and st.heaterTemp or 8)
     end
     inst._climateUntil = getTimestampMs() + CLIMATE_MS
     local pn = character:getPlayerNum()
