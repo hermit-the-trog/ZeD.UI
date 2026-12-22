@@ -5092,6 +5092,10 @@ function CC.onClick(state, config, win, x, y, playerObj)
         -- (the same for the card's rows scrolled under the band or the header)
         local cg = CARD_ROWS[zt] and state._cardGeo
         if cg and (y < cg.y or y >= cg.y + cg.h) then hidden = true end
+        -- (and for the alternatives: on the half card they lie over Craft, and a press on it chose the row the band
+        -- hides. Dec 22 2026)
+        local ag = (zt == "altPick" or zt == "altItem") and state._altGeo
+        if ag and (y < ag.y or y >= ag.y + ag.h) then hidden = true end
         if not hidden and x >= zone.x and x < zone.x + zone.w and y >= zone.y and y < zone.y + zone.h then
 
             if zone.type == "detailIcon" then
@@ -5826,6 +5830,23 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 if KB and KB.edit then KB.edit(state._searchField, pn) end
             end,
         })
+    end
+    -- the half card: the alternatives take the card's place and give it back, and the stop pressed goes with it. The
+    -- focus goes to the first alternative and then back to its ingredient, not to the stop that has its number now,
+    -- which could be Craft. (Dec 22 2026)
+    if state._stacked or state._padAltIdx then
+        local inAlts, first, slot = false, nil, nil
+        for i, e in ipairs(elements) do
+            local k = e.craftKind
+            if k == "altBack" then inAlts, first = true, first or i
+            elseif k == "altPick" and not (first and elements[first].craftKind == k) then first = i
+            elseif k == "slotAlt" and e.slotIdx == state._padAltIdx then slot = i end
+        end
+        if inAlts and state._stacked and state.altSlotIdx and state._padAltIdx ~= state.altSlotIdx then
+            state._padAltIdx, elements._focusIdx = state.altSlotIdx, first
+        elseif not inAlts and state._padAltIdx then
+            state._padAltIdx, elements._focusIdx = nil, slot
+        end
     end
     -- a list or a select has just shut: the controller comes back to the box that opened it
     if state._gpReturnTo then

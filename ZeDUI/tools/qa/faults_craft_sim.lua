@@ -507,12 +507,14 @@ local function pad(S, windowKey, bandX)
         local key = tostring(st.scroll.scrollPos) .. ":" .. windowKey(S)
         local o, n = P.ring, #els
         if key ~= P.key or #o ~= n or o[1].id ~= els[1].id or o[n].y ~= els[n].y then
-            P.ring, P.key, P.at = els, key, nil
-            for i, e in ipairs(els) do if e.id == P.id then P.at = i end end
+            local at = P.at or 1
+            P.ring, P.key, P.at = els, key, els._focusIdx
+            for i, e in ipairs(els) do if not P.at and e.id == P.id then P.at = i end end
+            if P.id then P.at = P.at or math.min(at, n); P.id = els[P.at].id end   -- (the focused stop gone: the one with its number)
         end
         S.frame()
     end
-    function P.put(id) P.id, P.at = id, nil; for i, e in ipairs(P.ring) do if e.id == id then P.at = i end end end
+    function P.put(id) P.id, P.at = id, nil; for i, e in ipairs(P.ring) do if not P.at and e.id == id then P.at = i end end end
     function P.press(dir)
         local from = P.at and P.ring[P.at] or error("nothing has the focus: " .. tostring(P.id), 0)
         local l = {}
@@ -627,6 +629,43 @@ both("an alternative pressed for on the half card, chosen, and Back", function(r
     S.click(S.zone("altStrip_back"))
     return tostring(picked) .. (S.zone("slotAlt", "slot1") and S.zone("cardBack") and ", back on the card" or ", lost")
 end, is("not drawn"), is("Base.A2, back on the card"))
+-- the row the list's foot cuts reaches under the band: a press there is the band's (Craft, the amount)
+for _, w in ipairs({ 220, 482 }) do
+    local S = tab(ROOT, 2, w, 300)
+    S.CC.enumerateAlts = function() return { owned = altTypes(40), other = {} } end
+    S.open()
+    S.click(S.zone("slotAlt", "slot1"))
+    local g, cut = S.state._altGeo, nil
+    for off = 0, 23 do
+        S.state.altScroll.scrollPos = (off + 0.5) / (g.total - g.h); S.frame()
+        for _, z in ipairs(S.state.zones) do if z.type == "altPick" and z.y + z.h > g.y + g.h + 8 then cut = z end end
+        if cut then break end
+    end
+    assert(cut, "a row cut by the foot")
+    S.CC.onClick(S.state, S.config, S.win, 20, g.y + g.h + 6, PLAYER)
+    check("a press under the alternatives, " .. w .. " px: no hidden one is chosen", S.CC.pickFor(S.state, "R1", 1) == nil, S.CC.pickFor(S.state, "R1", 1))
+    S.CC.onClick(S.state, S.config, S.win, 20, g.y + g.h - 2, PLAYER)
+    check("  ... just above it: the one there", S.CC.pickFor(S.state, "R1", 1) == cut.id, S.CC.pickFor(S.state, "R1", 1))
+end
+-- the controller on the half card: A on an ingredient deep in the card, then B
+local function padAlt(root, w)
+    local S = tab(root, 12, w, 300)
+    S.CC.enumerateAlts = function() return { owned = altTypes(3), other = {} } end
+    S.open()
+    local P = pad(S, keyNow, 5)
+    P.put("craft:slotAlt:slot11")
+    P.ring[P.at].onFocus(S.win, P.ring[P.at]); P.frame(); P.frame()
+    P.ring[P.at].onActivate(S.win, P.ring[P.at])
+    for _ = 1, 3 do P.frame() end
+    local a = tostring(P.id)
+    S.CC.padBack(S.state)
+    for _ = 1, 3 do P.frame() end
+    return a .. " " .. tostring(P.id)
+end
+check("A on an ingredient of the half card goes to its first alternative, B back to it",
+    padAlt(ROOT, 220) == "craft:altPick:Base.A1 craft:slotAlt:slot11", padAlt(ROOT, 220))
+both("beside the list the focus stays on the ingredient, as before", function(r) return padAlt(r, 482) end,
+    is("craft:slotAlt:slot11 craft:slotAlt:slot11"), is("craft:slotAlt:slot11 craft:slotAlt:slot11"))
 
 -- ---------------------------------------------------------------------------
 section("PIN: a right-click on the band")
