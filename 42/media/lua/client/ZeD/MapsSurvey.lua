@@ -197,10 +197,12 @@ end
 
 -- Whether this world holds Knox County, the only ground the survey data is of: its towns, lakes, grid and edge are not
 -- drawn on a stand-alone map mod's world (QA's hunt c11-B3, Dec 22 2026). Asked once a map; no answer reads as yes.
+-- (The folders the ground comes from, as the game's own map asks: a server's Map=Riverside, KY names no Muldraugh, yet
+-- its lots line brings all of Knox County in.)
 local function knox(mp)
     if mp._zedKnox == nil then
-        local ok, map = pcall(function() return getWorld():getMap() end)
-        mp._zedKnox = not ok or map == nil or string.find(tostring(map), "Muldraugh, KY", 1, true) ~= nil
+        local ok, has = pcall(function() return getLotDirectories():contains("Muldraugh, KY") end)
+        mp._zedKnox = not ok or has ~= false
     end
     return mp._zedKnox
 end
