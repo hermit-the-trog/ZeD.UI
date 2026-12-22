@@ -1331,10 +1331,16 @@ function ZeD_ChatWindow:onJoypadDown(button, jd)
                 -- the keyboard's Enter key or RT sends what was typed, as the game's keyboard does (it queues a Return;
                 -- ZeD's only puts itself away). B is Back: it keeps the words in the line. QA's hunt c25-B1, Dec 22 2026
                 local win, pad = self, jd or self.joyfocus
-                osk.onAccept = function()
+                local function sendIt()
                     local okB, back = pcall(function() return JoypadButton.B:isDown(pad.id) end)
                     if okB and back == true then return end
                     if (win.input:getText() or ""):gsub("%s", "") ~= "" then win:submit() end
+                end
+                osk.onAccept = sendIt
+                -- (its Back key, pressed with A or the pointer, is Back as well, with no B down to tell it by. Dec 22 2026)
+                osk.pressKey = function(kb, k)
+                    if k and (k.id == "back" or k.id == "cancel") and kb.onAccept == sendIt then kb.onAccept = nil end
+                    return ZeD_Keyboard.pressKey(kb, k)
                 end
             end
         else
