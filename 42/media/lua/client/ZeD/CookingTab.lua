@@ -369,6 +369,21 @@ local function scan(s, chr, force, stop)
     table.sort(dishes, function(a, b) return (C.dishes[a].label or a) < (C.dishes[b].label or b) end)
     s.bases, s.dishList = bases, dishes
     s.ingCache = nil
+    -- (the base the player chose keeps its place by the item: a pot picked up sorts first, and the number alone then
+    -- named another pot, which Make cooked in. Gone from reach: the first one again. Dec 22 2026)
+    local l = s.dish and bases[s.dish]
+    if l and s.baseItem then
+        local at = nil
+        for i, o in ipairs(l) do if o.item == s.baseItem then at = i; break end end
+        s.baseIdx = at or 1
+        if not at then s.baseItem = nil end
+    end
+end
+-- The base chosen now is the one s.baseIdx names: its item is kept (scan finds it again).
+local function keepBase(s)
+    local l = s.dish and s.bases and s.bases[s.dish]
+    local o = l and l[s.baseIdx]
+    s.baseItem = o and o.item or nil
 end
 
 local function curBase(s)
@@ -1045,6 +1060,7 @@ local function loadSaved(s, chr, d)
     for i, o in ipairs((s.bases and s.bases[d.dish]) or {}) do
         if o.item:getFullType() == d.base and o.ok then s.baseIdx = i; break end
     end
+    keepBase(s)
     for i, e in ipairs(d.items) do s.plan[i] = { ft = e.ft, spice = e.spice, name = e.name, base = e.base } end
     s.qty, s.dishScroll = 1, 0
 end
@@ -1561,13 +1577,13 @@ local function renderPopup(panel, s, chr)
         stamp(s, "cook:pop:" .. id, z.x, z.y, z.w, z.h, function()
             if z.disabled then return end
             if which == "sort" then s.sort = id; s.listScroll = 0
-            elseif which == "base" then s.baseIdx = tonumber(string.sub(id, 6)) or 1; s.ingCache = nil
+            elseif which == "base" then s.baseIdx = tonumber(string.sub(id, 6)) or 1; s.ingCache = nil; keepBase(s)
             elseif string.sub(id, 1, 6) == "saved:" then
                 local d = savedList(chr)[tonumber(string.sub(id, 7)) or 0]
                 if d then loadSaved(s, chr, d) end
             else
                 local key = string.sub(id, 6)
-                if key ~= s.dish then s.dish, s.baseIdx, s.plan, s.qty, s.ingCache = key, 1, {}, 1, nil end
+                if key ~= s.dish then s.dish, s.baseIdx, s.plan, s.qty, s.ingCache, s.baseItem = key, 1, {}, 1, nil, nil end
             end
             s.popup = nil
 
@@ -1618,7 +1634,7 @@ function CK.render(panel, win, x, y, w, h)
     -- the dish: kept while a base for it is in reach, else the first one something in reach goes into
     -- (the one that put the tab up), else the first there is
     if not (s.dish and s.bases and s.bases[s.dish]) then
-        s.dish, s.baseIdx, s.plan, s.qty = CK.firstDish(s, chr), 1, {}, 1
+        s.dish, s.baseIdx, s.plan, s.qty, s.baseItem = CK.firstDish(s, chr), 1, {}, 1, nil
     end
     local CC = ZeD.CraftingCore
     local headH = renderHeader(panel, s, x, y, w, chr)
