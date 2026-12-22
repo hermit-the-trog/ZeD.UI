@@ -140,8 +140,13 @@ local function drawersOf(g, view)
     local function look(t)
         if type(t) ~= "table" then return end
         local bar, parts = t == ISSkillProgressBar, t == ISHealthBodyPartListBox
+        -- (Dec 22 2026, c36-B6: the game's rawget goes on to the class's parent when t has no k of its own, so a
+        -- mod that draws on every list of the game was said to draw on this page: only what is t's own counts)
+        local up = getmetatable(t)
         for _, k in ipairs(DRAWS) do
-            local m = not (bar and k == "updateTooltip") and not (parts and k == "doDrawItem") and ZeD.StepAside.ownerOfFn(rawget(t, k), MP.mods)
+            local fn = rawget(t, k)
+            if up and fn == up[k] then fn = nil end
+            local m = not (bar and k == "updateTooltip") and not (parts and k == "doDrawItem") and ZeD.StepAside.ownerOfFn(fn, MP.mods)
             if m and not (bar and TIP_ONLY[m.id]) and not seen[m.id] and not LEFT_OUT[m.id] and not ZeD.StepAside.SUPPORTED[m.id] then
                 seen[m.id] = true
                 if #names < 2 then names[#names + 1] = m.name end
