@@ -119,13 +119,19 @@ local function carryCache(p)
 end
 function L._resetCarry() _carry = {} end
 
+-- the bait rows and the bag rod come due together: one walk of the bags answers both (Dec 22 2026)
+local function carriedFor(c, p, t, fresh)
+    if fresh or not c.all or t - c.allAt > 20 or t < c.allAt then c.all, c.allAt = carried(p), t end
+    return c.all
+end
+
 --- A rod in p's bags that is not broken (for Equip rod), or nil. fresh: walk the bags now, not the half-second copy.
 function L.rodInBags(p, fresh)
     local c = carryCache(p)
     local t = nowMs()
     if not fresh and c.rodAt and t - c.rodAt < L.CARRY_MS then return c.rod end
     local rod = nil
-    for _, it in ipairs(carried(p)) do
+    for _, it in ipairs(carriedFor(c, p, t, fresh)) do
         if L.isRod(it) and not safe(function() return it:isBroken() end, false) then rod = it; break end
     end
     c.rod, c.rodAt = rod, t
@@ -141,7 +147,7 @@ function L.baits(p, fresh)
     local t = nowMs()
     if not fresh and c.baitsAt and t - c.baitsAt < L.CARRY_MS then return c.baits end
     local rows, byType = {}, {}
-    for _, it in ipairs(carried(p)) do
+    for _, it in ipairs(carriedFor(c, p, t, fresh)) do
         local ft = it:getFullType()
         if Fishing.IsLure(ft) and not (instanceof(it, "Food") and it:isCooked()) then
             local r = byType[ft]
