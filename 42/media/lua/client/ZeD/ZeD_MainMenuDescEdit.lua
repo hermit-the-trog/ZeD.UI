@@ -184,7 +184,22 @@ function ZeD_MMDescEdit:wrapAtCursor(open, close)
     MM.clickSound()
 end
 
-function ZeD_MMDescEdit:text() return BB.write(self.blocks) end
+-- the whole description in Steam's codes; the band counts it on every frame, so it is written again only when a block
+-- came, went, moved or changed (QA's hunt c30-S4, Dec 22 2026): the blocks are compared with those it was written from
+function ZeD_MMDescEdit:text()
+    local k, bs = self._textKept, self.blocks
+    if k and k.n == #bs then
+        local same = true
+        for i, b in ipairs(bs) do
+            if k.kinds[i] ~= b.kind or k.texts[i] ~= b.text then same = false; break end
+        end
+        if same then return k.s end
+    end
+    k = { n = #bs, kinds = {}, texts = {}, s = BB.write(bs) }
+    for i, b in ipairs(bs) do k.kinds[i], k.texts[i] = b.kind, b.text end
+    self._textKept = k
+    return k.s
+end
 
 function ZeD_MMDescEdit:finish(keep)
     MM.clickSound()
@@ -329,8 +344,15 @@ end
 function ZeD_MMDescEdit:bodyH(b, i, w)
     local T = ZeD.T
     if i == self.sel then
-        local n = 0
-        for _, l in ipairs(BB.lines(b.text)) do n = n + math.max(1, #ZeD.Atoms.wrapText(l, self.edit.font and T.fontF2 or T.fontF2, w - T.px(12))) end
+        -- (asked twice a frame; the count of lines stays while the words, the width and the measures do)
+        local ep = ZeD.Text and ZeD.Text.measureEpoch and ZeD.Text.measureEpoch() or nil
+        local k = self._selLines
+        local n = k and ep and k.text == b.text and k.w == w and k.ep == ep and k.n or nil
+        if not n then
+            n = 0
+            for _, l in ipairs(BB.lines(b.text)) do n = n + math.max(1, #ZeD.Atoms.wrapText(l, T.fontF2, w - T.px(12))) end
+            self._selLines = { text = b.text, w = w, ep = ep, n = n }
+        end
         local lh = MM.fontH(T.fontF2) + T.px(2)
         return math.max(2, n + 1) * lh + T.px(8)
     end
@@ -479,7 +501,9 @@ function ZeD_MMDescEdit:drawPreview(x, y, w, h)
         end
     else
         local f3, c = T.fontF3, T.text
-        for _, l in ipairs(BB.lines(self:text())) do
+        local text = self:text()
+        if not self._codeLines or self._codeLines.text ~= text then self._codeLines = { text = text, lines = BB.lines(text) } end
+        for _, l in ipairs(self._codeLines.lines) do
             for _, wl in ipairs((l == "") and { "" } or ZeD.Atoms.wrapText(l, f3, w - pad * 2)) do
                 if cy + MM.fontH(f3) > py and cy < py + ph then self:drawText(wl, x + pad, cy, c.r, c.g, c.b, c.a or 1, f3) end
                 cy = cy + MM.fontH(f3) + T.px(2)
