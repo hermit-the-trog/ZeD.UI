@@ -317,6 +317,9 @@ function D.gather(p, pn, bands)
                 table.insert(out.small[sid].items, item)
             else
                 local id = bands and LOC_TO_BIG[ls] or LOC_FOLD[ls]
+                -- (a place no slot lists, a mod's own: in Torso, unless it is one of the game's hidden pieces, a
+                -- bandage or a wound; Dec 22 2026, c06-B1)
+                if not id and not call(item, "isHidden") then id = "torso" end
                 if id then table.insert(out.slots[id].items, item) end
             end
         end
@@ -766,6 +769,7 @@ function D.draw(panel, win, x, y, w, viewH, mx, my)
             slotBox(empties, bx, by, b, b).type = key
         end
         win._equipSlotYMap[key] = by
+        if win._equipSlotHMap then win._equipSlotHMap[key] = b end
     end
 
     -- the bands: the small slots, each group under its name
@@ -828,6 +832,7 @@ function D.draw(panel, win, x, y, w, viewH, mx, my)
         local fd = win._findDollRes
         if fd and not fd.hit[key] then ZeD.TabFind.dim(panel, bx, by, b, b + win._findDollLabelH) end
         win._equipSlotYMap[key] = by
+        if win._equipSlotHMap then win._equipSlotHMap[key] = b end
         -- the hands' boxes take a weapon's drop (takeDrop: "main" / "off", the director's call 9)
         if key == "doll:main" or key == "doll:off" then slotBox(rects, bx, by, b, b).id = key:sub(6) end
         if item then
@@ -853,6 +858,7 @@ function D.draw(panel, win, x, y, w, viewH, mx, my)
             beltZones[#beltZones + 1] = { x = bx, y = by, w = b, h = b, i = beltSlot.i, item = nil, action = "attach",
                                           btn = { x = bx, y = by, w = b, h = b }, fid = fid }
             win._equipSlotYMap[fid] = by
+            if win._equipSlotHMap then win._equipSlotHMap[fid] = b end
             if over or foc then
                 hint = { key = fid, text = ZeD.tr("UI_ZeD_Doll_EmptyHint", (ZeD.Belt and ZeD.Belt.slotName(beltSlot.slot)) or label),
                          x = bx, y = by, w = b, now = not over }

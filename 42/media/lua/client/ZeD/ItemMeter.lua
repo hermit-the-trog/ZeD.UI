@@ -70,19 +70,42 @@ end
 --- A stack's one bar (punch list 162, the director, Nov 11 2026): the lowest of its items of the head's kind, so a
 --- stack of full and empty bottles never reads fuller than its emptiest. items: the stack's items (nil or one: the head's)
 -- (A row's or a cell's bar is asked every frame: about 7 game calls and pcalls an item, every item of a stack.
--- The answer is kept per head and its stack's list, the whole table starting over every KEEP_MS, so a worn
--- condition or a drained lighter shows at most a quarter second late. QA's speed audit, Nov 20 2026.)
+-- The answer is kept per head and its stack's list for KEEP_MS, so a worn condition or a drained lighter shows at most
+-- a quarter second late. QA's speed audit, Nov 20 2026.)
+-- (Dec 22 2026: each answer on a clock of its own. The whole table started over every KEEP_MS, so every row and box on
+-- screen, and every bottle of their stacks, was read again in one frame, four times a second. Past the first few
+-- (TOGETHER) read in one frame, an answer's turn is cut short by a share that differs from thing to thing, never made
+-- longer, so they part. At every read, not only a thing's first: one frame longer than KEEP_MS makes them all due at
+-- once, and they stayed together from then on. What is not asked for any more goes with the older of two tables, a
+-- table every SWEEP_MS: Kahlua keeps no weak keys.)
 IM.KEEP_MS = 250
-local _kept, _keptAt = {}, 0
+IM.SWEEP_MS = 4000
+IM.TOGETHER = 4
+local _kept, _old, _sweptAt, _share = {}, {}, 0, 0
+local _readAt, _reads = 0, 0   -- (this frame's clock and how many it has read)
 function IM.ofStack(head, items)
     local clock = getTimestampMs
     if not (head and clock) then return IM.ofStackNow(head, items) end
     local now = ZeD._nowMs or clock()
-    if now - _keptAt >= (ZeD.Refresh and ZeD.Refresh.ms(IM.KEEP_MS) or IM.KEEP_MS) or now < _keptAt then _kept, _keptAt = {}, now end
+    local period = ZeD.Refresh and ZeD.Refresh.ms(IM.KEEP_MS) or IM.KEEP_MS
+    if now - _sweptAt >= IM.SWEEP_MS or now < _sweptAt then _old, _kept, _sweptAt = _kept, {}, now end
     local r = _kept[head]
-    if r and r.items == items then return r.k, r.f end
+    if not r then
+        r = _old[head]
+        if r then _kept[head] = r end
+    end
+    if r and r.items == items and now < r.due and r.due - now <= period then return r.k, r.f end
     local k, f = IM.ofStackNow(head, items)
-    _kept[head] = { items = items, k = k, f = f }
+    if not r then r = {}; _kept[head] = r end
+    if now ~= _readAt then _readAt, _reads = now, 0 end
+    _reads = _reads + 1
+    local wait = period
+    if _reads > IM.TOGETHER then
+        _share = _share + 0.6180339887
+        if _share >= 1 then _share = _share - 1 end
+        wait = period * (0.2 + 0.8 * _share)
+    end
+    r.items, r.k, r.f, r.due = items, k, f, now + wait
     return k, f
 end
 function IM.ofStackNow(head, items)

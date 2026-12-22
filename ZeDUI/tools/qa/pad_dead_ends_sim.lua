@@ -181,7 +181,7 @@ do
         ww:find("markOffscreen(elements, c._rowView)", 1, true) ~= nil and ww:find("markOffscreen(elements, cs.rowView)", 1, true) ~= nil)
     check("the renderer keeps the rows' view", ir:find("self._rowView = rv", 1, true) ~= nil and ir:find("cs.rowView.top, cs.rowView.bottom", 1, true) ~= nil)
     check("both windows rebuild the rows when the view changes", count(cw, "snap%.vb ==") == 1 and count(ww, "snap%.vb ==") == 1
-        and count(cw, "_rowView and self%._rowView%.bottom") == 1 and count(ww, "_rowView and self%._rowView%.bottom") == 1)
+        and count(cw, "_rowView and self%._rowView%.bottom") == 1 and count(ww, "_rowView and c%._rowView%.bottom") == 1)   -- (World's: _rowGeoChanged)
     local sync = cc:match("\nfunction CT%.syncFocus%(.-\nend\n") or ""
     check("the container buttons' zone is a ribbon", sync:find("zone.walkLR = true", 1, true) ~= nil)
 end

@@ -1595,7 +1595,7 @@ local function exerciseState(win)
     local p = win and win._playerObj
     if not p then return nil end
     local st = win._healthEx
-    if dueMs(win, "_healthExAt", 250, st == nil) then
+    if not (win._healthReadNow and st) and dueMs(win, "_healthExAt", 250, st == nil) then   -- (one read a frame: render)
         st = { blockKey = exerciseBlockKey(p), canEx = canExercise(p), avail = {} }
         for _, id in ipairs(EXERCISES) do st.avail[id] = isExerciseAvailable(p, id) end
         win._healthEx = st
@@ -2160,16 +2160,16 @@ function ZeD.HealthTab._renderBand(panel, win, x, y, w)
     local boxX = x + edge
     -- the widest label only changes with the language, the scale and the fonts: measured once per those (beast W18)
     -- (and with how many exercises there are: other mods' join the list at game start, Dec 10 2026, 1.1)
-    local natKey = table.concat({ tostring(T.scale), TM:getFontHeight(T.fontF1), #EXERCISES,
-        ZeD.tr("UI_ZeD_Health_ExercisePick", ZeD.HealthTab.exerciseLabel(EXERCISES[1])) }, "|")
-    local nat = win._healthNat
-    if not nat or win._healthNatKey ~= natKey then
+    -- (the parts compared one by one, not joined on every frame: c08-S3, Dec 22 2026)
+    local natF1, natPick = TM:getFontHeight(T.fontF1), ZeD.tr("UI_ZeD_Health_ExercisePick", ZeD.HealthTab.exerciseLabel(EXERCISES[1]))
+    local nat, nk = win._healthNat, win._healthNatKey
+    if not nat or not nk or nk.scale ~= T.scale or nk.f1 ~= natF1 or nk.n ~= #EXERCISES or nk.pick ~= natPick then
         nat = 0
         for _, id in ipairs(EXERCISES) do
             local nw = M.popupMenuW(ZeD.tr("UI_ZeD_Health_ExercisePick", ZeD.HealthTab.exerciseLabel(id)))
             if nw > nat then nat = nw end
         end
-        win._healthNat, win._healthNatKey = nat, natKey
+        win._healthNat, win._healthNatKey = nat, { scale = T.scale, f1 = natF1, n = #EXERCISES, pick = natPick }
     end
     local f1 = T.fontF1
     local timeLbl = getText("IGUI_FitnessTime")
@@ -2317,16 +2317,18 @@ function ZeD.HealthTab._renderExerciseInfo(panel, win, rx, ry, rw)
     -- the wrapped lines only change with the exercise, the width, the fonts or the warnings:
     -- measured once, not every frame
     local TM = ZeD.TM
-    local sig = table.concat({ info.id, tostring(w), tostring(T.scale), TM:getFontHeight(T.fontF1),
-                               TM:getFontHeight(T.fontF2), info.name, tostring(info.desc), #info.stiff,
-                               table.concat(info.warn, "|") }, "|")
+    -- (the info is one table until its 250 ms state or the pick changes, so while it is the same one and the width and
+    -- the fonts hold, the key is not joined again: c08-S3, Dec 22 2026)
     local cached = win._healthInfoLay
     local lay
-    if cached and cached.sig == sig then
+    local f1H, f2H = TM:getFontHeight(T.fontF1), TM:getFontHeight(T.fontF2)
+    if cached and cached.info == info and cached.w == w and cached.scale == T.scale and cached.f1H == f1H and cached.f2H == f2H then
         lay = cached.lay
     else
-        lay = layoutExerciseInfo(info, w)
-        win._healthInfoLay = { sig = sig, lay = lay }
+        local sig = table.concat({ info.id, tostring(w), tostring(T.scale), f1H, f2H, info.name, tostring(info.desc),
+                                   #info.stiff, table.concat(info.warn, "|") }, "|")
+        lay = (cached and cached.sig == sig) and cached.lay or layoutExerciseInfo(info, w)
+        win._healthInfoLay = { sig = sig, lay = lay, info = info, w = w, scale = T.scale, f1H = f1H, f2H = f2H }
     end
     drawExerciseInfo(panel, rx, y, w, lay, info)
     win._healthInfoShown = info.id   -- which exercise the block described this frame (QA reads it)
@@ -2354,9 +2356,16 @@ function ZeD.HealthTab._measureExerciseInfo(win, w, data)
     if not playerObj or not FitnessExercises or not FitnessExercises.exercisesType then return 0 end
     local wrapW = math.max(T.px(60), ZeD.Molecules.layoutZoneA(0, 0, w - T.sp.scrollbarW).rightW)
     -- (the key reads the 250 ms exercise state, not a live search each frame) (beast W18)
+    -- (and while that state is the same table, the width and the fonts hold, neither does the key: c08-S3)
     local exSt = exerciseState(win)
-    local sig = { wrapW, tostring(T.scale), TM:getFontHeight(T.fontF1), TM:getFontHeight(T.fontF2),
-                  exSt and exSt.blockKey or "-" }
+    local f1H, f2H = TM:getFontHeight(T.fontF1), TM:getFontHeight(T.fontF2)
+    local kept = win._healthInfoCache
+    if kept and exSt and kept.st == exSt and kept.w == wrapW and kept.scale == T.scale and kept.f1H == f1H and kept.f2H == f2H then
+        win._healthInfoW, win._healthInfoH = wrapW, kept.h
+        return T.px(1) + T.sp.afterGroove + kept.h
+    end
+    local sig = { wrapW, tostring(T.scale), f1H, f2H,
+                  exSt and exSt.blockKey or "-", tostring(ZeD._trGen) }   -- (the language: its words wrap otherwise)
     for _, exeId in ipairs(EXERCISES) do
         sig[#sig + 1] = (exSt and exSt.avail[exeId]) and "1" or "0"
     end
@@ -2372,6 +2381,7 @@ function ZeD.HealthTab._measureExerciseInfo(win, w, data)
         cache = { key = key, h = maxH }
         win._healthInfoCache = cache
     end
+    cache.st, cache.w, cache.scale, cache.f1H, cache.f2H = exSt, wrapW, T.scale, f1H, f2H
     win._healthInfoW = wrapW
     win._healthInfoH = cache.h
     return T.px(1) + T.sp.afterGroove + cache.h
@@ -2558,16 +2568,23 @@ function ZeD.HealthTab.render(panel, win, x, y, w, h)
     -- left, the drawer folds or an item card opens over it)
 
     -- Throttled data refresh (every 250 ms on the clock: 15 frames at 60 FPS)
+    -- (one read a frame: the body's, the fill's and the exercises' beats start together when the tab is opened again,
+    -- so all three fell in one frame, four times a second; the later ones go on the frames after. Not where
+    -- frames are so long that each has a read: _healthReadRun counts those, and from three on none waits. Dec 22 2026)
+    win._healthReadRun = win._healthReadNow and (win._healthReadRun or 0) + 1 or 0
+    win._healthReadNow = false
     if dueMs(win, "_healthAt", 250, not win._healthCache) then
         win._healthCache = ZeD.HealthTab.gatherData(win._playerObj)
+        win._healthReadNow = (win._healthReadRun or 0) < 3
     end
     local data = win._healthCache
     -- the footer band: the treatment's while a part can be treated, else the exercise's; an open list of the other
     -- kind is shut when it changes (the last wound healed, or a new one) (the director, Nov 23 2026)
     local wasMode = win._healthFooterMode
     if ZeD.HealthTab.footerMode(win) ~= wasMode and wasMode and win._healthMenuOpen then ZeD.HealthTab.closeMenu(win) end
-    if dueMs(win, "_healthFillAt", 500, not win._healthFill) then
+    if not (win._healthReadNow and win._healthFill) and dueMs(win, "_healthFillAt", 500, not win._healthFill) then
         win._healthFill = ZeD.HealthTab.gatherFill(win._playerObj)
+        win._healthReadNow = win._healthReadRun < 3
     end
     -- at rest, last frame's draw played back: what the draw leaves on win (the zones, the scroll, the view) is
     -- still the frame's it was written down in

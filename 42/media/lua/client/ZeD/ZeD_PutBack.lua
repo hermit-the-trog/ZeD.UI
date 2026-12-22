@@ -16,8 +16,8 @@
 -- replaced (an opened can, an empty bottle) goes back in its place. Your
 -- hands go back as they were, when the run changed them. Everything goes by
 -- the game's own move and equip actions, so it takes the same game time as by
--- hand, and the game's own checks decide (out of reach, no room: it stays on
--- you).
+-- hand, and the game's own checks decide (no room: it stays on you). A place
+-- you have walked away from is out of reach: it stays on you too (PB.inReach).
 -- Not after an interruption: a run whose queue is cleared (stop, cancel, a
 -- zombie) is forgotten. Where the game puts things back itself (crafting and
 -- a few context menu actions since Build 42.8: their moves back are queued
@@ -75,7 +75,12 @@ function PB.noted(action)
     -- is queued in the same tick as the action; what it brings in is remembered so it is not taken for the
     -- action's new thing either (QA lv_move 15) (L1-3)
     if action._zedApart then
-        if action.Type == "ISInventoryTransferAction" and action.item then PB.incoming[action.item] = true end
+        -- (only what is on its way into the main inventory: a thing put in a crate never arrives there, so its entry
+        -- stayed for the session. Dec 22 2026, QA's hunt c38-S1)
+        local who = action.character
+        if action.Type == "ISInventoryTransferAction" and action.item and who and action.destContainer == who:getInventory() then
+            PB.incoming[action.item] = true
+        end
         return
     end
     local chr = action.character
@@ -94,6 +99,10 @@ function PB.noted(action)
         local arrived = {}
         for item in pairs(PB.incoming) do if run.before[item] then arrived[#arrived + 1] = item end end
         for _, item in ipairs(arrived) do PB.incoming[item] = nil end
+        -- (a carried move is read for CARRY_MS only: the older ones go here too. Dec 22 2026, QA's hunt c38-S2)
+        local old = {}
+        for item, c in pairs(PB.carried) do if run.ms - c.ms > PB.CARRY_MS then old[#old + 1] = item end end
+        for _, item in ipairs(old) do PB.carried[item] = nil end
     end
     local t = action.Type
     local main = chr:getInventory()
@@ -155,7 +164,11 @@ local function finish(run)
     -- one thing used up and something new in its place (an opened can, an empty bottle): that goes back there
     if #gone == 1 then
         local fresh = {}
-        for item in pairs(now) do if not run.before[item] and not run.moved[item] and not PB.incoming[item] then fresh[#fresh + 1] = item end end
+        -- (nor a thing he grabbed just before, by the game's own Grab, that arrived meanwhile: PB.carried holds the
+        -- moves of the run before this one. Dec 22 2026, c38-B4)
+        for item in pairs(now) do
+            if not run.before[item] and not run.moved[item] and not PB.incoming[item] and not PB.carried[item] then fresh[#fresh + 1] = item end
+        end
         if #fresh >= 1 and #fresh <= 2 then for _, item in ipairs(fresh) do backs[#backs + 1] = { item, gone[1].src } end end
     end
     -- An action whose thing stays out while it is used after the action ends: the game's Read Map ends with the
@@ -172,6 +185,24 @@ local function finish(run)
     PB.queueBacks(run, backs)
 end
 
+-- Is this container still where his arms are? The game's own move does not ask in single player, so a map read out of
+-- a crate went back into it from across the street. A bag on him and the floor under him always are; a vehicle is asked
+-- from its middle, so it has a longer arm; a place that can't be told is left to the game. (Dec 22 2026, c38-B3)
+PB.REACH, PB.REACH_CAR = 4, 7
+function PB.inReach(chr, src)
+    if not src or src:getType() == "floor" then return true end
+    local ok, r = pcall(function()
+        if src:isInCharacterInventory(chr) then return true end
+        local sq = src:getSquare()
+        if not sq then return true end
+        local top = src:getOutermostContainer() or src
+        local far = top:getVehiclePart() and PB.REACH_CAR or PB.REACH
+        return math.abs(sq:getZ() - chr:getZ()) < 1
+            and math.abs(sq:getX() + 0.5 - chr:getX()) <= far and math.abs(sq:getY() + 0.5 - chr:getY()) <= far
+    end)
+    return not ok or r
+end
+
 -- the moves back and the hands as they were, by the game's own actions
 function PB.queueBacks(run, backs)
     local chr = run.chr
@@ -181,9 +212,11 @@ function PB.queueBacks(run, backs)
         local held = { chr:getPrimaryHandItem(), chr:getSecondaryHandItem() }
         for _, b in ipairs(backs) do
             local item, src = b[1], b[2]
-            -- (a tool the run put in a hand comes out of the hand first)
-            if item == held[1] or item == held[2] then ISTimedActionQueue.add(ISUnequipAction:new(chr, item, 50)) end
-            ISTimedActionQueue.add(ISInventoryTransferAction:new(chr, item, main, src))
+            if PB.inReach(chr, src) then
+                -- (a tool the run put in a hand comes out of the hand first)
+                if item == held[1] or item == held[2] then ISTimedActionQueue.add(ISUnequipAction:new(chr, item, 50)) end
+                ISTimedActionQueue.add(ISInventoryTransferAction:new(chr, item, main, src))
+            end
         end
         -- the hands as they were, when the run changed them and the things are still on you
         if run.equips then

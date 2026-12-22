@@ -478,7 +478,7 @@ do
                     return { getAmount = function() return 0.6 end, getCapacity = function() return 1.0 end } end },
     }
     local PINS = {}
-    local PP = { getModData = function() return { ZeD_Pins = PINS } end,
+    local PP = { getPlayerNum = function() return 0 end, getModData = function() return { ZeD_Pins = PINS } end,
                  getInventory = function() return { getItemWithIDRecursiv = function(_, id) return ITEMS[id] end,
                                                      getFirstTypeRecurse = function() return nil end } end }
     ZeD.SkillsTab = { getPinData = function() return { name = "Carpentry", level = 5, xpInLevel = 120, xpForLevel = 300 } end }

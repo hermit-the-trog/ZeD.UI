@@ -468,7 +468,10 @@ FP.factsFor(apple, 0)
 check("BEAT another after it", R._reads == 2, R._reads)
 FP.factsFor(thing("Plum"), 0)
 check("BEAT another item at once", R._reads == 3, R._reads)
+FP.factsFor(apple, 0)
+check("BEAT two open cards: the first one's reading still stands", R._reads == 3, R._reads)
 after(function(self) NOW = NOW + 20; self:drawText("Slow", 5, 100, 1, 1, 1, 1) end)
+NOW = NOW + 1000   -- (the apple's own reading is kept beside the plum's since Dec 22 2026: past its second)
 FP.factsFor(apple, 0)
 R._reads = 0
 for _ = 1, 30 do FP.factsFor(apple, 0); NOW = NOW + 100 end

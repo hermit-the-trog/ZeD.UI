@@ -36,7 +36,7 @@ function N.on()
     if S and S.lite and S.lite() then return false end
     local o = S and S.nearbyLootOption
     if not o then return false end
-    local ok, v = pcall(function() return o:getValue() end)
+    local ok, v = pcall(o.getValue, o)   -- (no closure: asked several times a frame, c14-S5, Dec 22 2026)
     return ok and v == 2
 end
 
@@ -133,7 +133,10 @@ local function ordered(win)
             ents[#ents + 1] = { e = e, d = d, i = #ents }
         end
     end
-    table.sort(ents, byDistance)
+    -- (the merge sort: the containers come nearly in order, and the game's quicksort, which pivots on the first, takes
+    -- such a list item by item, 200 places about 20,000 compares in one frame, once a second. Dec 22 2026)
+    local sort = ZeD.ModOrder and ZeD.ModOrder.sort or table.sort
+    sort(ents, byDistance)
     return ents
 end
 
@@ -189,8 +192,7 @@ end
 local function sizeSum(p)
     local sum = 0
     for _, inv in ipairs(p._srcs) do
-        local ok, n = pcall(function() return inv:getItems():size() end)
-        sum = sum + (ok and n or 0)
+        sum = sum + inv:getItems():size()   -- (as N.refresh reads it: no pcall, no closure per place per frame, c14-S5)
     end
     return sum
 end
@@ -239,22 +241,38 @@ function N.texture() return nil end
 --- The round box's rings in a cell (x, y, w, h) of a panel, in color c: a dot in two rings, the "all around you"
 --- the director saw in the mockup. Square dots one screen pixel per scale step (the tabs' own pixel, ZeD.TabPx.k),
 --- so the rings are as crisp as the pixel pictures beside them at any scale.
+-- where a ring pair's dots sit from the middle, kept per size (s) and dot (k): 244 sines and cosines a frame while the
+-- strip draws (c14-S2, Dec 22 2026). A few sizes a session, one a text size.
+local _rings = {}
+local function ringDots(s, k)
+    local byK = _rings[s]
+    if not byK then byK = {}; _rings[s] = byK end
+    local d = byK[k]
+    if d then return d end
+    d = {}
+    for i = 1, 2 do
+        local r = (i == 1) and s / 2 or s / 3.4
+        -- (a circle of square dots, close enough to touch: the game draws no circle of its own)
+        local steps = math.max(12, math.ceil(2 * math.pi * r / k))
+        for j = 0, steps - 1 do
+            local ang = j / steps * math.pi * 2
+            d[#d + 1] = math.cos(ang) * r
+            d[#d + 1] = math.sin(ang) * r
+        end
+    end
+    byK[k] = d
+    return d
+end
 function N.drawRings(panel, x, y, w, h, c)
     local T = ZeD.T
     local k = (ZeD.TabPx and ZeD.TabPx.k and ZeD.TabPx.k()) or 1
     local s = math.min(w, h) - T.px(12)
     if s < 8 * k then s = math.min(w, h) - 2 * k end
     local cx, cy = x + math.floor(w / 2), y + math.floor(h / 2)
-    local function ring(r)
-        -- (a circle of square dots, close enough to touch: the game draws no circle of its own)
-        local steps = math.max(12, math.ceil(2 * math.pi * r / k))
-        for i = 0, steps - 1 do
-            local ang = i / steps * math.pi * 2
-            panel:drawRect(math.floor(cx + math.cos(ang) * r - k / 2), math.floor(cy + math.sin(ang) * r - k / 2), k, k, 1, c.r, c.g, c.b)
-        end
+    local dots = ringDots(s, k)
+    for i = 1, #dots, 2 do
+        panel:drawRect(math.floor(cx + dots[i] - k / 2), math.floor(cy + dots[i + 1] - k / 2), k, k, 1, c.r, c.g, c.b)
     end
-    ring(s / 2)
-    ring(s / 3.4)
     local d = math.max(2 * k, math.floor(s / 7))
     panel:drawRect(cx - math.floor(d / 2), cy - math.floor(d / 2), d, d, 1, c.r, c.g, c.b)
 end

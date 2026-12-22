@@ -43,13 +43,21 @@ end
 
 -- The widest of the short zone words (Left, Right, Upper, Lower) in the player's
 -- language, so the name column of a zone row fits them.
+-- (Dec 22 2026, QA's hunt c10-S2: every zone row asks; kept per font while the words and the measures hold)
+local _sideW = { ep = nil, w = {} }
 function ZeD.ItemCard.sideW(font)
     local tm = ZeD.TM
-    local w = 0
+    local X = ZeD.Text
+    local ep = X and X.wordsEpoch and X.wordsEpoch() or nil
+    if ep == nil or _sideW.ep ~= ep then _sideW.ep, _sideW.w = ep, {} end
+    local w = _sideW.w[font]
+    if w then return w end
+    w = 0
     for _, k in ipairs({ "UI_ZeD_Card_ZoneLeft", "UI_ZeD_Card_ZoneRight", "UI_ZeD_Card_ZoneUpper", "UI_ZeD_Card_ZoneLower" }) do
         local m = tm:MeasureStringX(font, ZeD.tr(k))
         if m > w then w = m end
     end
+    _sideW.w[font] = w
     return w
 end
 
@@ -550,9 +558,10 @@ end
 -- Returns array of {label, glyph?, key?}. `key` is the dispatch tag the
 -- click router uses.
 -- ---------------------------------------------------------------------------
-local function maintenanceVerbsForItem(item)
+-- cat: the item's kind when the caller has it (the card's model holds it; c10-S2, Dec 22 2026), else read here.
+local function maintenanceVerbsForItem(item, cat)
     if not item then return {} end
-    local cat = categoryOf(item)
+    cat = cat or categoryOf(item)
     -- (Every verb here does what it says. WASH washes, shown when the
     -- garment is dirty or bloody; SHARPEN sharpens, shown on a blade that
     -- isn't sharp. There is no CLEAN or COOK, as vanilla has no such
@@ -736,7 +745,7 @@ local function liveProbe(item, m, out)
         out[n + 5] = safeGet(item, "isFresh")
         n = n + 5
     end
-    if m.pUses then n = n + 1; out[n] = safeGet(item, "getUsedDelta") end
+    if m.pUses then n = n + 1; out[n] = safeGet(item, "getCurrentUsesFloat") or safeGet(item, "getUsedDelta") end
     if m.pFluid then
         local fc = (ZeD.ItemMeter and ZeD.ItemMeter.fluidOf(item)) or safeGet(item, "getFluidContainer")
         n = n + 1; out[n] = fc and safeGet(fc, "getAmount")
@@ -1345,8 +1354,9 @@ end
 -- shown = in the band (in Show all, the ones it can't do yet greyed, each with
 -- its NEEDS line), hidden = behind the folded row. One that makes no sense now
 -- (Repair on a garment with no holes) is gone.
-local function careVerbs(card, item)
-    local list = maintenanceVerbsForItem(item)
+-- cat: the item's kind, from the card's model.
+local function careVerbs(card, item, cat)
+    local list = maintenanceVerbsForItem(item, cat)
     if #list == 0 or not ZeD.Disclose then return list, {} end
     for _, v in ipairs(list) do
         local a = card.verbAbility and card:verbAbility(v.key) or nil
@@ -1381,7 +1391,7 @@ end
 -- its greyed verbs and their NEEDS lines while open (the library's
 -- drawMoreRow). Stamps the row's and the verbs' absolute rects for the clicks
 -- and the controller. Returns the height used.
-local function drawCareNeeds(card, x, y, w, shown, hidden)
+local function drawCareNeeds(card, x, y, w, shown, hidden, cat)
     local M, T, DS = ZeD.Molecules, ZeD.T, ZeD.Disclose
     card._moreRowRect, card._moreVerbRects, card._moreVerbs = nil, nil, nil
     if not DS then return 0 end
@@ -1393,7 +1403,7 @@ local function drawCareNeeds(card, x, y, w, shown, hidden)
     end
     if #hidden == 0 then return h end
     if h > 0 then h = h + T.px(4) end
-    local key = "itemcard:" .. tostring(categoryOf(card.item))
+    local key = "itemcard:" .. tostring(cat or categoryOf(card.item))
     card._moreKey = key
     for _, v in ipairs(hidden) do
         v.focus = card.focusFor and card:focusFor("more_" .. tostring(v.key)) or nil
@@ -1429,9 +1439,19 @@ local function drawMakes(card, item, x, y, w, compact, viewTop, viewBot)
     local c = card._makesCache
     local t = getTimestampMs and getTimestampMs() or 0
     if not c or c.ft ~= ft or t >= c.at then
-        local ok, rows, more = pcall(RI.forCard, p, si, MAKES_MAX)
-        c = { ft = ft, at = t + (ZeD.Refresh and ZeD.Refresh.ms(MAKES_MS) or MAKES_MS), rows = ok and rows or {}, more = ok and more or 0 }
-        card._makesCache = c
+        local at = t + (ZeD.Refresh and ZeD.Refresh.ms(MAKES_MS) or MAKES_MS)
+        -- (Dec 22 2026: a plank or nails go into hundreds of recipes, and the whole list was walked, asked for and
+        -- sorted once a second in one frame. What it says hangs on what the character knows, RI.gen, and on the
+        -- game's recipes, RI._recs: the beat asks only that, and the list is worked out when one of them changed.)
+        local gen = RI.gen and RI.gen(p) or nil
+        if c and gen and c.ft == ft and c.gen == gen and c.p == p and c.recs == RI._recs then
+            c.at = at
+        else
+            local ok, rows, more = pcall(RI.forCard, p, si, MAKES_MAX)
+            c = { ft = ft, at = at, rows = ok and rows or {}, more = ok and more or 0,
+                  gen = ok and gen or nil, p = p, recs = RI._recs }
+            card._makesCache = c
+        end
     end
     if #c.rows == 0 then return 0 end
     local M, T = ZeD.Molecules, ZeD.T
@@ -1617,7 +1637,7 @@ function ZeD_ItemCard:renderBody(ctx)
     -- The care verbs the character can do (or, in Show all, every sensible one)
     -- sit in the band at the foot (the library's band, M.bandH() tall); none
     -- left, no band. The rest wait behind the folded row after the body.
-    local maintVerbs, hiddenVerbs = careVerbs(self, item)
+    local maintVerbs, hiddenVerbs = careVerbs(self, item, model.cat)
     local verbStripResvH = (#maintVerbs > 0) and M.bandH() or 0
     self._verbStripResvH = verbStripResvH
     local sbW = (self._sb and self._sb.visible) and self._sb.width or 0
@@ -1654,7 +1674,7 @@ function ZeD_ItemCard:renderBody(ctx)
         contentH = (contentH or 0) + drawMakes(self, item, bodyX, bodyY - scrollOff + (contentH or 0), innerW, compact,
             self._headH, self._headH + bodyH)
         -- what the character can't do yet: NEEDS lines / the folded row, after the content
-        contentH = (contentH or 0) + drawCareNeeds(self, bodyX, bodyY - scrollOff + (contentH or 0), innerW, maintVerbs, hiddenVerbs)
+        contentH = (contentH or 0) + drawCareNeeds(self, bodyX, bodyY - scrollOff + (contentH or 0), innerW, maintVerbs, hiddenVerbs, model.cat)
         self._contentH = (contentH or 0) + bodyPad * 2
         self:clearStencilRect()
     else
