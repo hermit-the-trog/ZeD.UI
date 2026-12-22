@@ -367,7 +367,7 @@ end
 -- the files: each of those windows places itself through placeSelf, and sets no place of its own beside it
 local SELF_FILES = {
     { "ZeD_SurvivalGuide.lua", "function ZeD_GuideWindow:layout()" },
-    { "ZeD_MessagesWindow.lua", "function ZeD_MessagesWindow:layout()" },
+    { "ZeD_MessagesWindow.lua", "function ZeD_MessagesWindow:placeOnScreen()" },   -- (layout's own step, kept layout or new: Dec 22 2026)
     { "ZeD_SeatChooser.lua", "function ZeD_SeatChooser:layout()" },
     { "ZeD_CommunityCards.lua", "function ZeD_JoinWindow:place()" },
 }
