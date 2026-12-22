@@ -804,6 +804,7 @@ function ZeD.CraftingTab.focusKey(win)
     -- zones do: stops made then stood at their old places, and Down went from the first of them to Craft. Dec 22 2026)
     local cg = state._cardGeo
     if cg then k = k .. ":" .. tostring(cg.off) .. ":" .. tostring(cg.total) end
+    if state.altSlotName and state._altGeo then k = k .. ":" .. tostring(state._altGeo.off) end   -- (the alternatives' too)
     if view and view.focusKey then k = k .. ":" .. tostring(view.focusKey(win, state, st)) end
     return k
 end

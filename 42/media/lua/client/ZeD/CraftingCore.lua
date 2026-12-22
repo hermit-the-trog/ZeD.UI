@@ -3938,6 +3938,10 @@ function CC.renderAltList(panel, x, y, w, h, state)
     if needsScroll then
         scrollOff = math.floor(scroll.scrollPos * math.max(0, totalH - h))
     end
+    -- (where this draw stamped the rows: CC.altFollow scrolls by it, and the window makes the stops again on it)
+    local ag = state._altGeo or {}
+    state._altGeo = ag
+    ag.y, ag.h, ag.total, ag.off = y, h, totalH, scrollOff
 
     local curY = y - scrollOff
     local rowIdx = 0
@@ -4562,6 +4566,24 @@ function CC.cardFollow(state, el)
     elseif el.y + el.h > g.y + g.h then off = old + (el.y + el.h - g.y - g.h) end
     off = math.max(0, math.min(span, off))
     if off ~= old then sc:setScrollPos((off + 0.5) / span) end
+end
+
+--- Scrolls the alternatives list so that a controller stop on it and the row past it are in view: only a row in view
+--- has a stop, so without the next one Down left the list at its foot. (Dec 22 2026)
+function CC.altFollow(state, el)
+    local g, sc = state._altGeo, state.altScroll
+    if not (g and sc and el and el.y) or g.total <= g.h then return end
+    -- (its place in the last draw, which g.off belongs to; the stop itself may be a frame older)
+    local ey, eh = el.y, el.h
+    for _, z in ipairs(state.zones or {}) do
+        if z.type == el.craftKind and z.id == el.altId then ey = z.y; break end
+    end
+    local span = g.total - g.h
+    local off = g.off
+    if ey - eh < g.y then off = off - (g.y - (ey - eh))
+    elseif ey + eh * 2 > g.y + g.h then off = off + (ey + eh * 2 - g.y - g.h) end
+    off = math.max(0, math.min(span, off))
+    if off ~= math.floor(sc.scrollPos * span) then sc:setScrollPos((off + 0.5) / span) end
 end
 
 -- The craft card's progress band (the director's call 2, Nov 25 2026): while a craft ZeD queued for
@@ -5651,8 +5673,8 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 x = z.x, y = z.y, w = z.w, h = z.h,
                 id = prefix .. ":altPick:" .. tostring(z.id),
                 craftKind = "altPick",
-                fullType = z.id,
-                onFocus = function(w, el) end,
+                fullType = z.id, altId = z.id,
+                onFocus = function(w, el) CC.altFollow(state, el) end,
                 onActivate = function(w, el)
                     CC.togglePick(state, state.selected, state.altSlotIdx, el.fullType)
                 end,
@@ -5663,8 +5685,8 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
                 x = z.x, y = z.y, w = z.w, h = z.h,
                 id = prefix .. ":altItem:" .. tostring(z.id),
                 craftKind = "altItem",
-                item = z.item,
-                onFocus = function(w, el) end,
+                item = z.item, altId = z.id,
+                onFocus = function(w, el) CC.altFollow(state, el) end,
                 onActivate = function(w, el)
                     CC.toggleItemPick(state, state.selected, state.altSlotIdx, el.item)
                 end,
