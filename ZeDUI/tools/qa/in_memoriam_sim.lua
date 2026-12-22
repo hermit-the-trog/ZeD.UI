@@ -96,6 +96,9 @@ function getGameTime()
 end
 local MAP = "Muldraugh, KY"
 function getWorld() return { getMap = function() return MAP end } end
+-- (the folders the ground comes from: a server's Map=Riverside, KY brings all of Knox County in with them)
+LOTS = nil
+function getLotDirectories() return { contains = function(_, d) return string.find(LOTS or MAP, d, 1, true) ~= nil end } end
 local SERVER = false
 function isServer() return SERVER end
 Perks = { None = "None", Passiv = "Passiv", Combat = "Combat", Crafting = "Crafting" }
@@ -208,11 +211,27 @@ do
     MAP = "Some Mod Map"
     local r2 = IM.build(character(JON))
     check("another map: no town", r2.town == nil and r2.x == 10760)
-    MAP = "Muldraugh, KY"
+    MAP, LOTS = "Riverside, KY", "Riverside, KY;Muldraugh, KY"
+    check("a server that names another town's map, on the game's own ground: the town", IM.build(character(JON)).town == "MapLabel_Muldraugh")
+    MAP, LOTS = "Muldraugh, KY", nil
     local far = {}
     for k, v in pairs(JON) do far[k] = v end
     far.x, far.y = 5000, 14000
     check("far from every town: no town", IM.build(character(far)).town == nil)
+end
+
+do
+    -- (kills the game counted and no row took go under Other, as in the Journal: 412 less the 397 of the rows)
+    ZeD.KillTracker.unsorted = function(zk, total)
+        local n = total - zk.fire - zk.vehicle - zk.explosion
+        for _, c in pairs(zk.weapon) do n = n - c end
+        return n
+    end
+    KILLS.data.weapon.Firearm = 49
+    local r3, sum, other = IM.build(character(JON)), 0, nil
+    for _, k in ipairs(r3.kinds) do sum = sum + k.n; if k.k == "Other" then other = k.n end end
+    check("kills by kind add up to the total, the rest under Other", sum == 412 and other == 15, tostring(sum) .. " " .. tostring(other))
+    KILLS.data.weapon.Firearm, ZeD.KillTracker.unsorted = 64, nil
 end
 
 do

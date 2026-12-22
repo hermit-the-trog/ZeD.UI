@@ -101,6 +101,7 @@ local function clock() return NOW end
 do
     local det = fn(readFile(ROOT .. DIR .. "Input/InputModeDetector.lua"), "function Detector.leftDown(owner, key)")
     local strip = fn(readFile(ROOT .. DIR .. "Molecules.lua"), "function ZeD.Molecules.updateActionStrip(")
+    local onIt = fn(readFile(ROOT .. DIR .. "Organisms.lua"), "function ZeD_Window:pointerOn()")   -- (the window's own answer)
     each("ItemCard.lua", function(which, s)
         local W = { x = 0, y = 0, down = false, over = false, glass = false }
         -- (over: something stands over the window there; glass: a see-through layer over the whole screen)
@@ -115,7 +116,11 @@ do
         end
         local frameEl, menuEl, aside = el(0, 0, 200, 400, true), el(0, 0, 300, 420, true), el(600, 0, 50, 50, true)
         local glassEl = el(0, 0, 1920, 1080, false)
-        local win = { javaObject = frameEl, pointerOn = function() return not (W.over or W.glass) end }
+        local win = { javaObject = frameEl, x = 0, y = 0, width = 200, height = 400,
+                      isMouseOver = function() return not (W.over or W.glass) and W.x < 200 and W.y < 400 end }
+        env.ZeD_Window = {}
+        load("onIt", onIt, env)()
+        win.pointerOn = env.ZeD_Window.pointerOn
         env.UIManager = { getUI = function()
             local l = { frameEl, aside }
             if W.over then l[#l + 1] = menuEl end
@@ -168,6 +173,20 @@ do
             click(c[2], c[3])
             fault(which, "PTR and not through a window under that layer, on " .. c[1], took() == "")
             W.glass = false
+        end
+        -- the window itself (its close box, window box, pins and edges ask it): through a see-through layer yes, off it,
+        -- under a menu or with a parent of its own no
+        if which == "new" then
+            W.x, W.y = 100, 200
+            W.glass = true
+            check("PTR the window answers through a see-through layer", win:pointerOn() == true)
+            W.x = 250
+            check("PTR but not where the window is not", win:pointerOn() == false)
+            W.x, W.over = 100, true
+            check("PTR and not under a menu under that layer", win:pointerOn() == false)
+            W.over, win.parent = false, {}
+            check("PTR a window inside another keeps the engine's answer", win:pointerOn() == false)
+            W.glass, win.parent = false, nil
         end
         -- More opens a menu under the pointer; the second click is the menu's, which shuts on it
         click(130, 10); W.over = true; frame(3); press(); frame(3); W.down = false; frame(1); W.over = false; frame(3)
@@ -461,6 +480,35 @@ each("EquipmentTab.lua", function(which, s)
     scroll:setScrollPos(0); frame(); tall = 1000
     frame(); frame(); at = frame()
     fault(which, "EQUIP under the pointer the view stays when a group opens", at == 0, at)
+end)
+-- SkillsTab: a training group the controller opens keeps its heading in view too
+each("SkillsTab.lua", function(which, s)
+    if which == "old" then return end
+    local body = "return function(win, scroll, needsScroll, totalContentH, scrollH, scrollY, focusedTrainingId, lastTrainingZones)\n"
+        .. "local focusedSkillName, focusedStopId, lastSkillRowZones, lastStops, lastStopN = nil, nil, {}, {}, 0\n"
+        .. between(s, "    local _focKey = focusedSkillName", "    panel:setStencilRect(x, scrollY, contentW, scrollH)") .. "\nend"
+    local pad = true
+    local env = { ZeD = { Input = { Focus = { liveZone = function() return pad and { zone = "charTabContent" } or nil end } } } }
+    local follow = load("skillsFollow", body, env)()
+    local scroll = { scrollPos = 0 }
+    function scroll:setScrollPos(p) self.scrollPos = math.max(0, math.min(1, p)) end
+    local win, tall, foc, zones = {}, 800, nil, {}
+    local function frame()
+        follow(win, scroll, true, tall, 200, 0, foc, zones)
+        local off = math.floor(scroll.scrollPos * (tall - 200) + 0.0001)
+        for i = 1, 40 do zones[i] = { id = "g" .. i, y = (i - 1) * 20 - off, h = 20 } end
+        return off
+    end
+    frame()
+    scroll:setScrollPos(1); frame(); foc = "g16"; frame(); frame()
+    tall = 960
+    frame(); frame()
+    local at = frame()
+    check("SKILLS the group the controller opens stays in view", at <= 300 and at + 200 >= 320, at)
+    pad = false
+    scroll:setScrollPos(0); frame(); tall = 1000
+    frame(); frame(); at = frame()
+    check("SKILLS under the pointer the view stays when a group opens", at == 0, at)
 end)
 each("EquipDoll.lua", function(which, s)
     local env = { require = noop, ZeD = {} }

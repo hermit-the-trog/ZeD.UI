@@ -403,9 +403,9 @@ end
 local function readPlace(p, r)
     r.x = try(function() return math.floor(p:getX()) end)
     r.y = try(function() return math.floor(p:getY()) end)
-    -- (the town labels are the game's own map's: on another map, coordinates only)
-    local map = try(function() return getWorld():getMap() end)
-    if map and string.find(tostring(map), "Muldraugh, KY", 1, true) then r.town = IM.townAt(r.x, r.y) end
+    -- (the town labels are the game's own map's: on another map, coordinates only. The folders the ground comes from, as
+    -- the Survey map asks: a server's Map=Riverside, KY names no Muldraugh, yet all of Knox County is there. Dec 22 2026)
+    if try(function() return getLotDirectories():contains("Muldraugh, KY") end) then r.town = IM.townAt(r.x, r.y) end
 end
 
 -- zombies killed in all and by kind (KillTracker: the Journal's and the death screen's count)
@@ -417,9 +417,11 @@ local function readKills(p, r)
     local zk = try(function() return KT.data(p) end)
     if not zk then return end
     local kinds = {}
+    -- (a kill the game counted and no row took is under Other, as in the Journal, so the rows add up. Dec 22 2026)
+    local rest = KT.unsorted and try(function() return KT.unsorted(zk, r.kills) end) or 0
     for _, d in ipairs(IM.KINDS) do
         local n = (zk.weapon and zk.weapon[d.k]) or zk[d.k]
-        n = tonumber(n) or 0
+        n = (tonumber(n) or 0) + (d.k == "Other" and rest or 0)
         if n > 0 then kinds[#kinds + 1] = { k = d.k, n = n } end
     end
     table.sort(kinds, function(a, b) return a.n > b.n end)

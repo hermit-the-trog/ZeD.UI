@@ -1843,7 +1843,32 @@ end
 -- ---------------------------------------------------------------------------
 -- No window above this one holds the pointer: the engine's own picking, as for a click.
 -- (The main menu's windows answer for themselves: the desk's glass lies over them, ZeD_MMWindow)
-function ZeD_Window:pointerOn() return self:isMouseOver() end
+-- That picking says no under anything that stands there, a see-through layer over the whole screen too: the first tour's,
+-- whose steps ask for clicks on these windows, or a mod's overlay. The engine hands a click on past those, so they are
+-- passed over here: the close box, the window box, the pins, the edges and the cards were dead under one. (Dec 22 2026,
+-- c10-B3 and what its second reader found)
+function ZeD_Window:pointerOn()
+    if self:isMouseOver() then return true end
+    local mx, my = getMouseX(), getMouseY()
+    local x, y = self.x, self.y
+    if self.parent or not (x and mx >= x and my >= y and mx < x + self.width and my < y + self.height) then return false end
+    local me, ui = self.javaObject, UIManager.getUI()
+    for i = ui:size() - 1, 0, -1 do   -- (the last is drawn on top)
+        local el = ui:get(i)
+        if el == me then return true end
+        if el:isVisible() then
+            local ex, ey = mx - el:getX(), my - el:getY()
+            local h, most = el:getHeight(), el:getMaxDrawHeight()   -- (-1: drawn whole)
+            if most >= 0 and most < h then h = most end
+            -- (one with parts of its own may take the click with them: it counts as standing there)
+            if ex >= 0 and ey >= 0 and ex < el:getWidth() and ey < h
+                and not (el.isConsumeMouseEvents and not el:isConsumeMouseEvents() and el:getControls():size() == 0) then
+                return false
+            end
+        end
+    end
+    return false
+end
 
 -- The close box and the window box. These controls poll the raw mouse, so each one has to
 -- tell a press that began on it from a button that was already down when the pointer
