@@ -39,6 +39,20 @@ end
 function MU.spotName(d) return getText("MakeUpType_" .. tostring(d and d.name)) end
 function MU.catName(cat) return getText("MakeUpCategory_" .. tostring(cat)) end
 
+-- what an item's type alone decides here: the kind of make-up it is (the script's word, false for none) and whether it is
+-- a bag; asked once a type (Dec 22 2026: this walk runs at every read of the Identity tab's hair section)
+local _kinds = {}
+local function kindOf(it)
+    local ft = it:getFullType()
+    local k = _kinds[ft]
+    if not k then
+        local t = it.getMakeUpType and it:getMakeUpType()
+        k = { mk = t and t ~= "" and t or false, bag = instanceof(it, "InventoryContainer") and true or false }
+        _kinds[ft] = k
+    end
+    return k
+end
+
 -- the make-up items carried, bags included (one walk): { [makeUpType] = the first item of that kind }
 local function walk(inv, visit, depth)
     local items = inv and inv:getItems()
@@ -46,17 +60,17 @@ local function walk(inv, visit, depth)
     for i = 0, items:size() - 1 do
         local it = items:get(i)
         if it then
-            visit(it)
-            if depth < 3 and instanceof(it, "InventoryContainer") then walk(it:getInventory(), visit, depth + 1) end
+            local k = kindOf(it)
+            if k.mk then visit(it, k.mk) end
+            if depth < 3 and k.bag then walk(it:getInventory(), visit, depth + 1) end
         end
     end
 end
 function MU.carried(p)
     local by, n = {}, 0
     if not p then return by, n end
-    walk(p:getInventory(), function(it)
-        local t = it.getMakeUpType and it:getMakeUpType()
-        if t and t ~= "" and not by[t] and (not it.getCurrentUses or (it:getCurrentUses() or 1) > 0) then by[t] = it; n = n + 1 end
+    walk(p:getInventory(), function(it, t)
+        if not by[t] and (not it.getCurrentUses or (it:getCurrentUses() or 1) > 0) then by[t] = it; n = n + 1 end
     end, 0)
     return by, n
 end

@@ -865,44 +865,98 @@ function ZeD_GuideWindow:step(d)
 end
 
 -- ---------------------------------------------------------------------------
--- LAYOUT (every frame from the live tokens; local px)
+-- LAYOUT (every frame from the live tokens; local px). The list's rows and the topic's lines are kept while what they
+-- were made from holds: they were made again on every frame, the whole topic wrapped and the list walked up to four times
+-- (QA's hunt c40-S1, Dec 22 2026)
 -- ---------------------------------------------------------------------------
 local function matches(t, q)
     if q == "" then return true end
-    return string.lower(t.title):find(q, 1, true) ~= nil or string.lower(t.text):find(q, 1, true) ~= nil
+    if not t.lowText then   -- (once a topic)
+        -- the words a reader sees: the game's tags and the pictures' marks out, a key's mark down to its name (Find "line"
+        -- gave every topic with a <LINE> in it: QA's hunt c40-B2, Dec 22 2026)
+        local text = t.text:gsub("<[^>]*>", " "):gsub(MARK .. "([^" .. MARK .. "]*)" .. MARK, function(m)
+            return m:sub(1, 4) == "key:" and m:sub(5) or " "
+        end)
+        t.lowTitle, t.lowText = string.lower(t.title), string.lower(text)
+    end
+    return t.lowTitle:find(q, 1, true) ~= nil or t.lowText:find(q, 1, true) ~= nil
 end
 
-function ZeD_GuideWindow:buildList(g)
+--- The list's rows for the topics read, the Find text, the folded sections and the row heights, kept: { rows, h }. off is
+--- a row's place from the list's top; placeRows gives its x, y and w.
+function ZeD_GuideWindow:listRows()
     local T = ZeD.T
-    local px = T.px
     local q = string.lower(self.find or "")
-    local y = g.list.y - self.listScroll
-    local rowH = T.rowH
-    local catH = px(24)
-    g.rows = {}
-    for _, s in ipairs(self.sections or {}) do
+    local rowH, catH = T.rowH, T.px(24)
+    local secs = self.sections or {}
+    local c = self._rowsC
+    if c and c.secs == self.sections and c.q == q and c.rowH == rowH and c.catH == catH then
+        local same = true
+        for i, s in ipairs(secs) do if c.closed[i] ~= (self.closed[s.id] or false) then same = false; break end end
+        if same then return c end
+    end
+    c = { secs = self.sections, q = q, rowH = rowH, catH = catH, closed = {}, rows = {} }
+    self._rowsC = c
+    local rows, y = c.rows, 0
+    for i, s in ipairs(secs) do
+        c.closed[i] = self.closed[s.id] or false
         local shown = {}
         for _, t in ipairs(s.topics) do if matches(t, q) then shown[#shown + 1] = t end end
         -- (QA's visual noise audit, Words, Nov 20 2026: a Find put every hit under its own section head with "(1)";
         -- the hits are one flat list now, each with its section as a dim word at the right)
         if q ~= "" then
             for _, t in ipairs(shown) do
-                g.rows[#g.rows + 1] = { x = 0, y = y, w = g.list.w, h = rowH, topic = t, id = t.id, chapter = s.title }
+                rows[#rows + 1] = { off = y, h = rowH, topic = t, id = t.id, chapter = s.title }
                 y = y + rowH
             end
         elseif #shown > 0 or q == "" then
             local folded = self.closed[s.id]
-            g.rows[#g.rows + 1] = { x = 0, y = y, w = g.list.w, h = catH, section = s, count = #shown, folded = folded, id = "s:" .. s.id }
+            rows[#rows + 1] = { off = y, h = catH, section = s, count = #shown, folded = folded, id = "s:" .. s.id }
             y = y + catH
             if not folded then
                 for _, t in ipairs(shown) do
-                    g.rows[#g.rows + 1] = { x = 0, y = y, w = g.list.w, h = rowH, topic = t, id = t.id }
+                    rows[#rows + 1] = { off = y, h = rowH, topic = t, id = t.id }
                     y = y + rowH
                 end
             end
         end
     end
-    return y + self.listScroll - g.list.y
+    c.h = y
+    return c
+end
+
+-- the rows where the scroll and the list's width put them now (moved only when either changed)
+function ZeD_GuideWindow:placeRows(g, c)
+    local top, w = g.list.y - self.listScroll, g.list.w
+    if c.top ~= top or c.w ~= w then
+        c.top, c.w = top, w
+        for _, r in ipairs(c.rows) do r.x, r.y, r.w = 0, top + r.off, w end
+    end
+    g.rows = c.rows
+end
+
+--- The chosen topic's lines, kept (buildTopic): for the topic as read (every open reads it again, with the keys as set
+--- now), its place and width, the words' epoch (the theme, the text and interface sizes, the language), the device, the
+--- button pictures' set, its rules and the spoilers shown.
+function ZeD_GuideWindow:topicLines(g, cx, cw)
+    local t = self.byId and self.byId[self.sel]
+    local X, G = ZeD.Text, ZeD.PadGlyphs
+    local ep = X and X.wordsEpoch and X.wordsEpoch() or nil   -- (nil while the fonts load: nothing is kept)
+    local set, pad = G and G.set() or false, W.onPad(self.playerNum)
+    local rules, shown = W.rulesList(t), 0
+    for _ in pairs(W.spoil) do shown = shown + 1 end
+    local c = self._topicC
+    if not (c and ep and c.t == t and c.cx == cx and c.cw == cw and c.ep == ep and c.set == set and c.pad == pad
+            and c.rules == rules and c.spoil == W.spoil and c.shown == shown) then
+        self:buildTopic(g, cx, cw)
+        local at = 1
+        for i, x in ipairs(self.flat or {}) do if t and x.id == t.id then at = i end end
+        c = { t = t, cx = cx, cw = cw, ep = ep, set = set, pad = pad, rules = rules, spoil = W.spoil, shown = shown,
+              items = g.items, h = g.topicH, at = at }
+        self._topicC = c
+    end
+    g.topic, g.items, g.topicH, g.topicAt = c.t, c.items, c.h, c.at
+    return c.h
 end
 
 -- the chosen topic laid out at width cw: the clip, the paragraphs, the rules
@@ -1097,14 +1151,13 @@ function ZeD_GuideWindow:layout()
     local h = bandY + bandH + self:footerHeight()
 
     -- the list, with a bar when it overflows (the rows then narrow)
-    local lh = self:buildList(g)
+    local rowsC = self:listRows()
+    local lh = rowsC.h
     g.listNeedsBar = lh > g.list.h
-    if g.listNeedsBar then
-        g.list.w = listW - sbW
-        lh = self:buildList(g)
-    end
+    if g.listNeedsBar then g.list.w = listW - sbW end
     local maxL = math.max(0, lh - g.list.h)
-    if self.listScroll > maxL then self.listScroll = maxL; self:buildList(g) end
+    if self.listScroll > maxL then self.listScroll = maxL end
+    self:placeRows(g, rowsC)
     -- keep the chosen row in view after a jump (F1 on a topic, Previous, Next, the pad)
     if self._jumpList then
         self._jumpList = false
@@ -1112,7 +1165,7 @@ function ZeD_GuideWindow:layout()
             if r.id == (self.listFocus or self.sel) then
                 if r.y < g.list.y then self.listScroll = math.max(0, self.listScroll - (g.list.y - r.y))
                 elseif r.y + r.h > g.list.y + g.list.h then self.listScroll = math.min(maxL, self.listScroll + (r.y + r.h - g.list.y - g.list.h)) end
-                self:buildList(g)
+                self:placeRows(g, rowsC)
                 break
             end
         end
@@ -1123,7 +1176,7 @@ function ZeD_GuideWindow:layout()
     -- the topic, with a bar when it overflows
     local pad = px(U.PAD) * 2
     local cw = math.min(g.measure, g.text.w - pad * 2 - sbW)
-    local th = self:buildTopic(g, g.text.x + pad, cw)
+    local th = self:topicLines(g, g.text.x + pad, cw)
     g.textNeedsBar = th + pad > g.text.h
     -- (room for the bar is kept either way, so the lines do not rewrap when it comes and goes)
     local maxS = math.max(0, th + pad * 2 - g.text.h)
@@ -1297,9 +1350,7 @@ function ZeD_GuideWindow:prerender()
         local sx = hx + tw(T.fontF4, t.title) + px(10)
         local sec = ZeD.upper and ZeD.upper(t.section.title) or t.section.title
         self:drawText(sec, sx, hd.y + math.floor((hd.h - fh(T.fontF1)) / 2), td.r, td.g, td.b, td.a or 1, T.fontF1)
-        local at = 1
-        for i, x in ipairs(self.flat) do if x.id == t.id then at = i end end
-        local where = tr("UI_ZeD_Guide_NofM", at, #self.flat)
+        local where = tr("UI_ZeD_Guide_NofM", g.topicAt, #self.flat)
         self:drawText(where, hd.x + hd.w - px(U.PAD) * 2 - tw(T.fontF1, where), hd.y + math.floor((hd.h - fh(T.fontF1)) / 2), td.r, td.g, td.b, td.a or 1, T.fontF1)
         A.drawDividerH(self, hd.x, hd.y + hd.h - T.hair, hd.w, false)
     end

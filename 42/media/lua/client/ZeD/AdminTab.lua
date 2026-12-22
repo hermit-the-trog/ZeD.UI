@@ -48,6 +48,7 @@ ZeD.AdminTab = A
 
 local TAB_ID = "admin"
 local PAD, ROW_GAP, BTN_GAP, SEC_GAP = 10, 4, 6, 8   -- design units
+local TAIL_MS = 1000                                 -- the safehouses, factions and tools are read this often
 
 local function tr(k, ...) return ZeD.tr(k, ...) end
 local function safe(fn, d) local ok, v = pcall(fn); if ok and v ~= nil then return v end; return d end
@@ -138,15 +139,35 @@ local function B(id, text, help, disabled, danger)
     return { id = id, text = (S and S.btnWords) and S.btnWords(text) or text, help = help, disabled = disabled, danger = danger }
 end
 
-local function build(p, st, win)
+-- the claims' lists a role may see: the list and how many, or nil and -1 without the capability
+local function claimsOf(p, capName, get)
+    if not cap(p, capName) then return nil, -1 end
+    local list = safe(get, nil)
+    return list, list and safe(function() return list:size() end, 0) or 0
+end
+local function safehouses() return SafeHouse.getSafehouseList() end
+local function factions() return Faction.getFactions() end
+
+-- The rows under the Users row. Kept (Dec 22 2026: every safehouse and faction was asked its title and owner, and every
+-- tool its capability, on every frame. QA's hunt c01-S1) while the counts, the picks and the admin model hold; read
+-- again each second for a claim renamed or given away, and for a role changed
+local function tail(p, st)
+    local houses, nh = claimsOf(p, "CanSetupSafehouses", safehouses)
+    local facs, nf = claimsOf(p, "FactionCheat", factions)
+    local M = ZeD.Admin
+    local X = ZeD.Text
+    local ep = X and X.wordsEpoch and X.wordsEpoch() or false
+    local now = getTimestampMs()
+    local c = st.tail
+    if c and c.p == p and c.nh == nh and c.nf == nf and c.house == st.house and c.faction == st.faction and c.seq == M.seq and c.caps == M.qaCaps
+            and c.ep == ep and now >= c.at and now - c.at < TAIL_MS then
+        return c.items
+    end
     local L = {}
-    ZeD.AdminCards.homeItems(L, win, st, p)
-    -- USERS: accounts, passwords and the whitelist (ZeD_AdminUsers.lua)
-    ZeD.AdminUsers.homeRow(L, st, win)
+    st.tail = { items = L, p = p, nh = nh, nf = nf, house = st.house, faction = st.faction, seq = M.seq, caps = M.qaCaps, ep = ep, at = now }
     -- SAFEHOUSES: every one. The Server tab's cards hold only your own
-    if cap(p, "CanSetupSafehouses") then
-        local list = safe(function() return SafeHouse.getSafehouseList() end, nil)
-        local n = list and safe(function() return list:size() end, 0) or 0
+    if nh >= 0 then
+        local list, n = houses, nh
         head(L, getText("IGUI_AdminPanel_SeeSafehouses"), n)
         if n == 0 then line(L, tr("UI_ZeD_Adm_NoSafehouses")) end
         for i = 0, n - 1 do
@@ -160,9 +181,8 @@ local function build(p, st, win)
         end
     end
     -- FACTIONS: every one, the same
-    if cap(p, "FactionCheat") then
-        local list = safe(function() return Faction.getFactions() end, nil)
-        local n = list and safe(function() return list:size() end, 0) or 0
+    if nf >= 0 then
+        local list, n = facs, nf
         head(L, getText("IGUI_AdminPanel_SeeFaction"), n)
         if n == 0 then line(L, tr("UI_ZeD_Adm_NoFactions")) end
         for i = 0, n - 1 do
@@ -174,7 +194,6 @@ local function build(p, st, win)
         end
     end
     -- MORE TOOLS: the game's own windows
-    local M = ZeD.Admin
     local more = {}
     for _, m in ipairs(MORE) do
         local ok = M.can(m.cap) or (m.capAlt ~= nil and M.can(m.capAlt))
@@ -182,6 +201,15 @@ local function build(p, st, win)
     end
     add(L, { k = "head", text = tr("UI_ZeD_Adm_MoreTools"), right = tr("UI_ZeD_Adm_MoreLine") })
     btns(L, more)
+    return L
+end
+
+local function build(p, st, win)
+    local L = {}
+    ZeD.AdminCards.homeItems(L, win, st, p)
+    -- USERS: accounts, passwords and the whitelist (ZeD_AdminUsers.lua)
+    ZeD.AdminUsers.homeRow(L, st, win)
+    for _, it in ipairs(tail(p, st)) do L[#L + 1] = it end
     return L
 end
 

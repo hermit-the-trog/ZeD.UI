@@ -619,7 +619,8 @@ function P.ticketSummary()
     local none = counts and counts[Tk.NONE]
     if none and none > 0 then parts[#parts + 1] = tr("UI_ZeD_Adm_SumNone", none) end
     if #parts > 0 then return table.concat(parts, ", ") end
-    if TC.openCount() > 0 then return tr("UI_ZeD_Adm_SumOpen", TC.openCount()) end
+    local open = TC.openCount()
+    if open > 0 then return tr("UI_ZeD_Adm_SumOpen", open) end
     return tr("UI_ZeD_Tk_NothingOpen")
 end
 

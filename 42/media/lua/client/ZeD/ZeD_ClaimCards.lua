@@ -1079,8 +1079,9 @@ end
 function CC.notes(L, win, st)
     local t = st_t(st)
     local cl = X.cl(t)
-    if cl.noteKey ~= X.tabKey() or not cl.notes then
-        cl.noteKey = X.tabKey()
+    local key = X.tabKey()
+    if cl.noteKey ~= key or not cl.notes then
+        cl.noteKey = key
         cl.notes = {}
         for i, inv in ipairs(C.invites) do cl.notes[i] = X.noteItem(st, t, inv, i) end
         t.listGen = t.listGen + 1
@@ -1164,8 +1165,9 @@ end
 function CC.blocks(L, win, st, btnItem)
     local t = st_t(st)
     local cl = X.cl(t)
-    if cl.blockKey ~= X.tabKey() or not cl.block then
-        cl.blockKey = X.tabKey()
+    local key = X.tabKey()
+    if cl.blockKey ~= key or not cl.block then
+        cl.blockKey = key
         cl.block = {}
         for _, fn in ipairs({ X.factionBlock, X.safeBlock, X.warBlock }) do
             for _, it in ipairs(fn(st, t, btnItem)) do cl.block[#cl.block + 1] = it end

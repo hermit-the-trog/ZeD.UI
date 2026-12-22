@@ -814,8 +814,13 @@ function P.classes()
         self:place()
         self.title = F.serverName()
         ZeD_Window.prerender(self)
-        -- (a card that cannot draw must never stand between a player and the game)
-        if not ZeD.Safe.guard(self, self._body, "join screen") then self:finish() end
+        -- (a card that cannot draw must never stand between a player and the game. The question still stands, so the
+        -- game's own box asks it, as safe mode's leave does: QA's hunt c25-B3, Dec 22 2026)
+        if not ZeD.Safe.guard(self, self._body, "join screen") then
+            self:finish()
+            local ok, err = pcall(P.safeAsk)
+            if not ok then ZeD.logOnce("community: the plain question", err) end
+        end
     end
 
     function ZeD_JoinWindow:update()
@@ -1063,6 +1068,11 @@ function P.safeAsk()
     CM.safeAsk = modal
     local jd = JoypadState and JoypadState.players and JoypadState.players[1]
     if jd then setJoypadFocus(0, modal) end
+end
+
+-- the join screen could not be built (ZeD_Community.lua's clock): the question still stands, so the game's own box asks it
+function M.joinPlain()
+    if not CM.joinWin then P.safeAsk() end
 end
 
 function M.joinScreen()

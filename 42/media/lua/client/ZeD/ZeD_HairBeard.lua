@@ -51,7 +51,8 @@ local HB = ZeD.HairBeard
 -- lines' label column
 local GH_H, CUR_H, HEAD_W, HEAD_H, CUR_K = 15, 28, 68, 76, 56
 local THUMB, THUMB_PAD = 42, 6     -- a row's figure frame and its inset (the row is as tall as both)
-local REFRESH_FRAMES = 30          -- frames between reads of the game's menus (the rows rebuilt)
+local READ_MS = 500                -- ms between reads of the tools, the make-up and the game's menus (performance mode
+                                   -- stretches it). It was every 30 frames, so ten times a second at 300 (Dec 22 2026)
 
 local function tr(k, ...) return ZeD.tr(k, ...) end
 local function F(n) return ZeD.TM:getFontHeight(ZeD.T["fontF" .. n]) end
@@ -87,21 +88,31 @@ end
 -- ---------------------------------------------------------------------------
 -- the tools (the game's predicates, ISCharacterScreen.lua)
 -- ---------------------------------------------------------------------------
-local function isRazor(it) return not it:isBroken() and (it:hasTag(ItemTag.RAZOR) or it:getType() == "Razor") end
-local function isScissors(it) return not it:isBroken() and (it:hasTag(ItemTag.SCISSORS) or it:getType() == "Scissors") end
-local function isGel(it) return it:getType() == "Hairgel" end
-local function isSpray(it) return it:getType() == "Hairspray2" end
-local function isHairdo(it) return it:hasTag(ItemTag.DO_HAIRDO) or isGel(it) or isSpray(it) end
+-- What an item's type alone decides of them (its tags and its type name are the script's), and whether it is a bag: asked
+-- once a type. Every thing carried was asked eleven questions at each read, and all but a few answer no to all
+-- (Dec 22 2026). Only "broken" is the item's own, asked where a type passes.
+local _kinds = {}
+local function kindOf(it)
+    local ft = it:getFullType()
+    local k = _kinds[ft]
+    if not k then
+        local ty = it:getType()
+        k = { razor = it:hasTag(ItemTag.RAZOR) or ty == "Razor", scissors = it:hasTag(ItemTag.SCISSORS) or ty == "Scissors",
+              gel = ty == "Hairgel", spray = ty == "Hairspray2", bag = instanceof(it, "InventoryContainer") and true or false }
+        k.hairdo = it:hasTag(ItemTag.DO_HAIRDO) or k.gel or k.spray
+        k.any = k.razor or k.scissors or k.gel or k.spray or k.hairdo
+        _kinds[ft] = k
+    end
+    return k
+end
 
 -- The first of each tool the character carries, bags included. One walk in Lua over the
--- inventory, each item tested for all five: the container's own items first, then each
+-- inventory, each item asked for all five: the container's own items first, then each
 -- bag's (the order the game's getFirstEvalRecurse uses). Why not getFirstEvalRecurse:
 -- handing these tests to it means Java calls back into Lua for every item, and that
 -- made Kahlua itself throw "Cannot assign field callFrame because a is null" at
 -- ReturnValues.put with nine popular mods on together (each half alone did not); the walk
 -- makes no such call back, and goes over the inventory once instead of five times.
-local TOOL_TESTS = { { "razor", isRazor }, { "scissors", isScissors }, { "gel", isGel },
-                     { "spray", isSpray }, { "hairdo", isHairdo } }
 -- Every item in a container and its bags, in the game's search order, handed to visit(item);
 -- visit returns true to stop. Returns true when stopped. (Lua only: nothing is handed to Java.)
 local function walkItems(inv, visit, depth)
@@ -121,17 +132,35 @@ local function walkItems(inv, visit, depth)
     end
     return false
 end
-local function tools(p)
-    local out, left = {}, #TOOL_TESTS
-    local function walk(inv)
-        walkItems(inv, function(it)
-            for _, t in ipairs(TOOL_TESTS) do
-                if out[t[1]] == nil and t[2](it) then out[t[1]] = it; left = left - 1 end
+local function toolWalk(inv, out, depth)
+    if not inv or depth > 6 then return false end
+    local items = inv:getItems()
+    local bags = nil
+    for i = 0, items:size() - 1 do
+        local it = items:get(i)
+        if it then
+            local k = kindOf(it)
+            if k.any then
+                if (k.razor and not out.razor or k.scissors and not out.scissors) and not it:isBroken() then
+                    if k.razor and not out.razor then out.razor = it end
+                    if k.scissors and not out.scissors then out.scissors = it end
+                end
+                if k.gel and not out.gel then out.gel = it end
+                if k.spray and not out.spray then out.spray = it end
+                if k.hairdo and not out.hairdo then out.hairdo = it end
+                if out.razor and out.scissors and out.gel and out.spray and out.hairdo then return true end
             end
-            return left == 0
-        end)
+            if k.bag then bags = bags or {}; bags[#bags + 1] = it end
+        end
     end
-    local ok, err = pcall(walk, p:getInventory())
+    for _, bag in ipairs(bags or {}) do
+        if toolWalk(bag:getInventory(), out, depth + 1) then return true end
+    end
+    return false
+end
+local function tools(p)
+    local out = {}
+    local ok, err = pcall(toolWalk, p:getInventory(), out, 0)
     if not ok and not HB._toolsWarned then
         HB._toolsWarned = true
         print("[ZeD] Hair and beard: reading the tools failed: " .. tostring(err))
@@ -318,11 +347,39 @@ local function invStandIn(p)
         if not list then list = {}; walkItems(real, function(it) list[#list + 1] = it; return false end) end
         return list
     end
+    -- (each test's answer is kept for the read: the menu asks the same few tests once per style, and the things carried
+    -- do not change under it. Every style over every thing was the frame that hitched: tab speed, Dec 10 2026)
+    local found = {}
+    local function first(test)
+        local v = found[test]
+        if v == nil then
+            v = false
+            for _, it in ipairs(all()) do if test(it) then v = it; break end end
+            found[test] = v
+        end
+        return v
+    end
     local inv = {
-        containsEvalRecurse = function(_, test) for _, it in ipairs(all()) do if test(it) then return true end end return false end,
-        getFirstEvalRecurse = function(_, test) for _, it in ipairs(all()) do if test(it) then return it end end return nil end,
-        containsEval = function(_, test) for _, it in ipairs(all()) do if test(it) then return true end end return false end,
-        getFirstEval = function(_, test) for _, it in ipairs(all()) do if test(it) then return it end end return nil end,
+        containsEvalRecurse = function(_, test) return first(test) ~= false end,
+        getFirstEvalRecurse = function(_, test) return first(test) or nil end,
+        containsEval = function(_, test) return first(test) ~= false end,
+        getFirstEval = function(_, test) return first(test) or nil end,
+        -- (Dec 22 2026: the two the hair menu asks for an ordinary cut and for a buffont. They went to the real inventory
+        -- once a style, and the scissors one called back into Lua for each item: what this stand-in is here to avoid)
+        containsTagEvalRecurse = function(_, tag, test)
+            for _, it in ipairs(all()) do
+                if it:hasTag(tag) and (test == nil or test(it)) then return true end
+            end
+            return false
+        end,
+        containsTypeRecurse = function(_, t)
+            if type(t) ~= "string" or t:find("/", 1, true) then return real:containsTypeRecurse(t) end
+            local full = t:find(".", 1, true) ~= nil
+            for _, it in ipairs(all()) do
+                if (full and it:getFullType() or it:getType()) == t then return true end
+            end
+            return false
+        end,
     }
     return setmetatable(inv, { __index = forwarder(real) })
 end
@@ -565,7 +622,10 @@ local function outRows(p, part, rows)
                 list[#list + 1] = hs
             end
         end
-        table.sort(list, function(a, b) return hairWord(a:getName()) < hairWord(b:getName()) end)
+        -- (each style's word is looked up once, not at every comparison)
+        local word = {}
+        for _, hs in ipairs(list) do word[hs] = hairWord(hs:getName()) end
+        table.sort(list, function(a, b) return word[a] < word[b] end)
         for _, hs in ipairs(list) do
             local n, lv = hs:getName(), hs:getLevel()
             local short = lv > curLevel or curLevel == 0
@@ -606,16 +666,55 @@ local function state(win)
     return st
 end
 
+-- What the game's hair and beard menus go by, in one string: while it holds, a read of them would give the same rows
+-- (who, the sex, the hair and beard now, which tools are carried, the words). nil with a hair mod on (its own rules).
+local function readKey(st, p)
+    local ep = ZeD.Text.wordsEpoch()
+    if not ep or HB.spongieOn() or HB.picturesMod() then return nil end
+    local hv, tl = p:getHumanVisual(), st.tools
+    return tostring(ep) .. "|" .. tostring(st.female) .. "|" .. tostring(hv:getHairModel()) .. "|" .. (st.female and "" or tostring(hv:getBeardModel()))
+        .. "|" .. tostring(p:getVisual():getNonAttachedHair()) .. "|" .. tostring(tl.razor ~= nil) .. tostring(tl.scissors ~= nil)
+        .. tostring(tl.gel ~= nil) .. tostring(tl.spray ~= nil) .. tostring(tl.hairdo ~= nil)
+end
+
+-- Reading the menus is the section's one heavy frame (every style sorted and looked up), so a read whose answer cannot
+-- have changed keeps the last one's rows; every fourth is made all the same. (tab speed, Dec 10 2026)
+-- (Dec 22 2026: not while both menus are the game's own functions: all they go by is in readKey, so the fourth read
+-- was the same heavy frame every two seconds for the same rows. Behind another mod's menu it stays.)
+local READ_KEEP = 3
+local GAME_HAIR, GAME_BEARD = ISCharacterScreen and ISCharacterScreen.hairMenu, ISCharacterScreen and ISCharacterScreen.beardMenu
+local _own = {}   -- a menu function -> true: the game's own (asked once a function)
+local function ownMenus()
+    local C, SA = ISCharacterScreen, ZeD.StepAside
+    if not (C and SA and SA.ownerOfFn and GAME_HAIR and GAME_BEARD) then return false end
+    if C.hairMenu ~= GAME_HAIR or C.beardMenu ~= GAME_BEARD then return false end
+    for _, fn in ipairs({ GAME_HAIR, GAME_BEARD }) do
+        if _own[fn] == nil then _own[fn] = SA.ownerOfFn(fn) == nil end   -- (a mod that loads before ZeD has its own here)
+        if not _own[fn] then return false end
+    end
+    return true
+end
 local function refresh(win, st, p, force)
+    local now = getTimestampMs()
     st.tick = (st.tick or 0) + 1
-    if not force and st.tick < REFRESH_FRAMES and st.player == p then return end
-    st.tick = 0
+    if not force and st.player == p and st.readAt and now >= st.readAt and now - st.readAt < (ZeD.Refresh and ZeD.Refresh.ms(READ_MS) or READ_MS) then return end
+    st.tick, st.readAt = 0, now   -- (tick 0: the frame of a read, for placeFigures)
+    local samePlayer = st.player == p
     st.player = p
     st.female = p:isFemale()
     st.tools = tools(p)
-    local hr, hp = buildRows(win, p, "hair")
-    local br, bp = {}, {}
-    if not st.female then br, bp = buildRows(win, p, "beard") end
+    local rk = readKey(st, p)
+    local kept = (not force and samePlayer and rk ~= nil and rk == st.readKey and ((st.readKept or 0) < READ_KEEP or ownMenus())) and st.byPart or nil
+    local hr, hp, br, bp
+    if kept then
+        st.readKept = (st.readKept or 0) + 1
+        hr, hp, br, bp = kept.hair.rows, kept.hair.pics, kept.beard.rows, kept.beard.pics
+    else
+        st.readKept, st.readKey = 0, rk
+        hr, hp = buildRows(win, p, "hair")
+        br, bp = {}, {}
+        if not st.female then br, bp = buildRows(win, p, "beard") end
+    end
     local mr = {}
     local okM, rowsM = pcall(ZeD.MakeUp.rows, p, st.mkPrefer)
     if okM then mr = rowsM else ZeD.logOnce("makeup rows", rowsM) end
@@ -624,8 +723,9 @@ local function refresh(win, st, p, force)
     st.counts = { hair = #hr, beard = #br, makeup = #mr }
     st.byPart = { hair = { rows = hr, pics = hp }, beard = { rows = br, pics = bp }, makeup = { rows = mr, pics = {} } }
     local cur = st.byPart[st.part]
+    local sameRows = kept ~= nil and st.rows == cur.rows and st.part ~= "makeup" and st.outPart == st.part
     st.rows, st.pics = cur.rows, cur.pics
-    st.out = outRows(p, st.part, st.rows)
+    if not sameRows then st.out, st.outPart = outRows(p, st.part, st.rows), st.part end
     -- a picked row that is gone (the hair changed) is let go
     if st.sel then
         local keep = false
@@ -649,7 +749,7 @@ function HB.setPart(win, part)
     st.part, st.sel = part, nil
     if st.byPart then
         st.rows, st.pics = st.byPart[part].rows, st.byPart[part].pics
-        if st.player then st.out = outRows(st.player, part, st.rows) end
+        if st.player then st.out, st.outPart = outRows(st.player, part, st.rows), part end
     end
 end
 
@@ -658,7 +758,7 @@ end
 function HB.showMakeUp(win, item)
     local st = state(win)
     st.mkPrefer = item
-    st.tick = REFRESH_FRAMES   -- (the rows again now, with that item first)
+    st.readAt = nil   -- (the rows again now, with that item first)
     st.hasMakeUp = true
     st.part, st.sel, st.done = "makeup", nil, nil
     st.wantScroll = true
@@ -684,6 +784,11 @@ function HB.run(win, key)
     local p = win._playerObj
     local r = findRow(st, key or st.sel)
     if not (p and r) or r.out or not r.ok or st.busy then return false end
+    -- (was: the look before it, so the end can tell a cut from one that was stopped. Read before the run: an option a hair mod
+    -- put in the menu may change the look at once)
+    local hv = p:getHumanVisual()
+    local was
+    if r.part == "beard" then was = hv:getBeardModel() elseif r.part == "hair" then was = hv:getHairModel() end
     local ok, err = pcall(r.run, p)
     if not ok then ZeD.logOnce("hairbeard run", err); return false end
     if r.instant then
@@ -694,7 +799,7 @@ function HB.run(win, key)
         pcall(function() ZeD.uiSound("UIActivateButton") end)
         return true
     end
-    st.busy = { verb = r.verb, part = r.part, t0 = getTimestampMs(), label = r.label }
+    st.busy = { verb = r.verb, part = r.part, t0 = getTimestampMs(), label = r.label, was = was, wear = r.mk and r.mk.wear }
     st.done, st.sel = nil, nil
     pcall(function() ZeD.uiSound("UIActivateButton") end)
     return true
@@ -702,7 +807,19 @@ end
 
 function HB.stop(win)
     local p = win._playerObj
+    local b = win._hb and win._hb.busy
+    if b then b.stopped = true end
     if p then pcall(ISTimedActionQueue.clear, p) end
+end
+
+-- did what b queued really happen: the hair or beard is another one, the make-up is worn
+local function didIt(b, p, hv)
+    if b.part == "makeup" then
+        for _, w in ipairs(ZeD.MakeUp.worn(p)) do if w.item:getFullType() == b.wear then return true end end
+        return false
+    end
+    if b.part == "beard" then return hv:getBeardModel() ~= b.was end
+    return hv:getHairModel() ~= b.was
 end
 
 local function watchBusy(win, st, p)
@@ -710,11 +827,20 @@ local function watchBusy(win, st, p)
     if not b then return end
     if queueHas(p) then b.seen = true; return end
     -- the hat's unequip runs first: wait up to a few seconds for the cut to be queued (make-up's action is one
-    -- tick long and comes first: a moment is enough)
-    if not b.seen and getTimestampMs() - b.t0 < ((b.part == "makeup") and 400 or 3000) then return end
-    st.busy = nil
+    -- tick long and comes first: a moment is enough). Stop while the hat comes off empties the queue: no cut is coming
+    if not b.seen and not b.stopped and getTimestampMs() - b.t0 < ((b.part == "makeup") and 400 or 3000) then return end
     local hv = p:getHumanVisual()
-    if b.part == "makeup" then
+    local did = didIt(b, p, hv)
+    -- (on a server the new look arrives a moment after the action ends)
+    if not did and not b.stopped and isClient() then
+        b.endAt = b.endAt or getTimestampMs()
+        if getTimestampMs() - b.endAt < 2000 then return end
+    end
+    st.busy = nil
+    -- (stopped, or knocked off by a move or a hit: nothing changed, so nothing is said to be done. QA's hunt c28-B3, Dec 22 2026)
+    if not did then
+        st.done = nil
+    elseif b.part == "makeup" then
         st.done = tr("UI_ZeD_Hair_DoneMakeUp", b.label or "")
     elseif b.part == "beard" then
         local bs = getBeardStylesInstance():FindStyle(hv:getBeardModel())
@@ -749,7 +875,9 @@ local AV_DIR_BEARD = IsoDirections.S           -- beard: face on, so long hair d
 -- offset scaled so the figure stays where the whole frame would draw it: the cut is the camera's.
 local AV_CAM, AV_S = 25, math.sqrt(2048)
 local AV_MIN_H = 6                             -- a sliver shorter than this shows no figure
-local AV_MAX, AV_DRESS_PER_FRAME = 40, 6       -- pool cap; new looks set per frame (each builds a model)
+-- pool cap; new looks set per frame, and new figures made per frame (each builds a model: six at once was the frame that
+-- hitched as the section opened, so the figures come two a frame, Dec 22 2026)
+local AV_MAX, AV_DRESS_PER_FRAME, AV_MAKE_PER_FRAME = 40, 2, 2
 
 local AV = { frame = 0, states = {} }          -- the UI frame count; every window state with figures
 HB.AV = AV
@@ -768,7 +896,7 @@ local function coversHead(loc)
         or s:find("helmet", 1, true) ~= nil
 end
 
--- the look every figure shares (refreshed with the rows): a change re-dresses them all
+-- the look every figure shares (read with the rows): a change re-dresses them all
 local function baseKeyOf(p)
     local hv = p:getHumanVisual()
     local parts = { tostring(p:isFemale()), tostring(hv:getSkinTextureIndex()), tostring(hv:getSkinTexture()),
@@ -784,7 +912,9 @@ end
 local function avState(st)
     local av = st.av
     if not av then
-        av = { pool = {}, want = 0, drawFrame = -10, veils = {} }
+        -- (st.desc: the window's one stand-in. The game keeps every stand-in survivor made until the world is left, and
+        -- each showing of the section made another)
+        av = { pool = {}, want = 0, drawFrame = -10, veils = {}, desc = st.desc }
         st.av = av
     end
     return av
@@ -889,8 +1019,9 @@ local function preUI()
         if not av or av.drawFrame < AV.frame - 1 then
             release(win, st)
         else
-            local grew = false
-            while #av.pool < math.min(av.want, AV_MAX) do
+            local grew, made = false, 0
+            while #av.pool < math.min(av.want, AV_MAX) and made < AV_MAKE_PER_FRAME do
+                made = made + 1
                 local m = makeModel()
                 win:addChild(m)
                 av.pool[#av.pool + 1] = m
@@ -931,6 +1062,11 @@ local function fitFigure(m, w, ox, oy)
     m._cut = ct + cb
 end
 
+-- the figure's pieces, for the Character view's hair and beard pictures (ZeD_MainMenuLooks.lua): a SurvivorDesc
+-- answers getHumanVisual, getWornItems and isFemale as the player does
+HB.AVM = { make = makeModel, fit = fitFigure, sync = syncDesc, shown = setShown, baseKey = baseKeyOf,
+           dirHair = AV_DIR, dirBeard = AV_DIR_BEARD, minH = AV_MIN_H }
+
 -- the stand-in wearing a make-up row's change for one figure (mk = { wear = fullType } or { off = fullType }); returns
 -- how to put it back (the model copies the stand-in when it is set, so the change lasts only for that figure)
 function HB.dressMakeUp(desc, mk)
@@ -965,9 +1101,10 @@ local function placeFigures(panel, win, st, wants)
     av.drawFrame = AV.frame
     av.veils = {}
     if not p then return end
-    -- (with the rows: refresh() has just run when its tick is 0)
+    -- (with the rows: refresh() has just read when its tick is 0)
     if not st.baseKey or st.tick == 0 then st.baseKey = baseKeyOf(p) end
     syncDesc(av, p, st.baseKey)
+    st.desc = av.desc
     local ox, oy = panel:getX(), panel:getY()
     for _, m in ipairs(av.pool) do m._use = nil end
     -- a figure already wearing a wanted look keeps it
@@ -1184,7 +1321,7 @@ local function moreGroups(st, hidden)
 end
 
 --- Lays the section out for a width w: returns { items, h }, its pieces in content coordinates.
---- Also where the rows are read again (every REFRESH_FRAMES frames) and a running cut is watched.
+--- Also where the rows are read again (every READ_MS) and a running cut is watched.
 function HB.layout(win, w)
     local T = ZeD.T
     local st = state(win)
@@ -1193,6 +1330,14 @@ function HB.layout(win, w)
     if not p then return L end
     refresh(win, st, p)
     watchBusy(win, st, p)
+    -- (the last layout while what it was made from holds: the rows, the part, the fold, the width, the words and the
+    -- theme. It was made again every frame, a table a row and the buttons' words measured: tab speed, Dec 10 2026)
+    local ep, set = ZeD.Text.wordsEpoch(), DS.setting()
+    local o = st.L
+    if ep and o and o.k_ep == ep and o.k_T == T and o.k_w == w and o.k_rows == st.rows and o.k_out == st.out and o.k_part == st.part
+        and o.k_set == set and o.k_open == DS.isOpen(moreKey(st)) and o.k_female == st.female and o.k_pics == st.pics then
+        return o
+    end
     local pad = T.sp.sm
     local cw = w - pad * 2
     local x, y = pad, T.px(12)
@@ -1294,6 +1439,8 @@ function HB.layout(win, w)
         y = y + nh
     end
     L.h = y + T.sp.sm
+    L.k_ep, L.k_T, L.k_w, L.k_rows, L.k_out, L.k_part = ep, T, w, st.rows, st.out, st.part
+    L.k_set, L.k_open, L.k_female, L.k_pics = set, DS.isOpen(moreKey(st)), st.female, st.pics
     st.L = L
     return L
 end
@@ -1606,10 +1753,14 @@ function HB.draw(panel, win, L, x, top, w, viewY, viewH)
         local ix = it.x + x
         local vis = y + (it.h or T.px(30)) >= viewY and y <= viewY + viewH
         local item = it
-        if ix ~= it.x then
-            item = {}
-            for k, v in pairs(it) do item[k] = v end
-            item.x = ix
+        if vis and ix ~= it.x then
+            item = it.at   -- (the piece moved to this x: kept on it, the layout being kept too)
+            if not item or item.x ~= ix then
+                item = {}
+                for k, v in pairs(it) do item[k] = v end
+                item.x, item.at = ix, nil
+                it.at = item
+            end
         end
         local k = it.kind
         -- Cut's laid-out rect, in view or not (the controller's stop is this rect: HB.focusables)

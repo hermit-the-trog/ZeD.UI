@@ -1203,7 +1203,9 @@ function D.popupModes(t, key)
         out[#out + 1] = { id = Tk.NONE, label = tr(KIND_WORD.NONE) }
     elseif key == "who" then
         out[1] = { id = "ALL", label = tr("UI_ZeD_Tk_AnyPlayer") }
-        for _, a in ipairs(t.authors or {}) do out[#out + 1] = { id = a, label = a } end
+        -- (a name goes with a mark before it: a player called ALL or MORE was taken for the list's own rows. QA's hunt
+        -- c41-B5, Dec 22 2026)
+        for _, a in ipairs(t.authors or {}) do out[#out + 1] = { id = "u:" .. a, label = a } end
     else
         out[1] = { id = "ALL", label = tr("UI_ZeD_Tk_Anyones") }
         out[2] = { id = "ME", label = tr("UI_ZeD_Tk_TakenMe") }
@@ -1216,7 +1218,7 @@ function D.popupActive(t, key)
     if t.popup and t.popup.active ~= nil then return t.popup.active end
     local q = t.q
     if key == "kind" then return q.kind or "ALL" end
-    if key == "who" then return q.who or "ALL" end
+    if key == "who" then return q.who and ("u:" .. q.who) or "ALL" end
     return q.mine or "ALL"
 end
 
@@ -1250,7 +1252,7 @@ function D.popupPick(st, t, id)
         pop.pick(id)
         return
     end
-    if id == "ALL" then id = nil end
+    if id == "ALL" then id = nil elseif key == "who" then id = string.sub(id, 3) end
     D.setQ(t, key, id)
 end
 

@@ -392,11 +392,15 @@ local function inReach(o, v)
     return dx * dx + dy * dy <= L.TOW_REACH * L.TOW_REACH
 end
 
+-- a car's number as a client may name it. The game counts them from 0 (Tk.whole starts at 1, so a tow of car 0 was never
+-- written: QA's hunt c51-B4, Dec 22 2026)
+local function vehNum(n) return n == 0 or Tk.whole(n) end
+
 function Lo.onCommand(module, command, player, args)
     if module ~= "vehicle" or command ~= "attachTrailer" then return end
     if type(args) ~= "table" or not player then return end
     -- (a client's numbers: anything but a whole one would match no overload of getVehicleById)
-    if not (Tk.whole(args.vehicleA) and Tk.whole(args.vehicleB)) then return end
+    if not (vehNum(args.vehicleA) and vehNum(args.vehicleB)) then return end
     local a, b = getVehicleById(args.vehicleA), getVehicleById(args.vehicleB)
     if not (a and b and inReach(player, a) and inReach(player, b)) then return end
     -- (a claim is taking this tow straight off, and writes its own refusal: one tow, one line)

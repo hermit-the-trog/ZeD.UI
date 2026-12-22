@@ -20,7 +20,8 @@
 --
 -- Before touching the layout: B.paginate lays the whole book out once per reading (the pages, the contents, the
 -- ads' deal) and drawing only reads it, so turning the pages never reshuffles; a new scale, text size or device
--- lays it out again (ZeD_GuideBook:layout).
+-- lays it out again (ZeD_GuideBook:layout). A later open whose words are the same keeps the pages (sameReading), and a
+-- page drawn once is kept as the list of what it drew (THE PAGE AS DRAWN).
 -- ============================================================================
 
 require "ZeD/Tr"
@@ -116,7 +117,26 @@ local function inRect(r, x, y) return r and x >= r.x and x < r.x + r.w and y >= 
 -- TYPE: measure and draw a face at a size in screen px
 -- ---------------------------------------------------------------------------
 local function zoom(f, px) return px / f.size end
-local function textW(f, s, px) return realTM():MeasureStringX(f.font, s) * zoom(f, px) end
+-- (Dec 22 2026: each word's width at the face's own size is kept until the measures start over: laying the book out asked
+-- the game for every word of it, and a page of rules for every cell on every frame. QA's hunt c40-S2)
+local _wide, _wideEp, _wideN = {}, nil, 0
+local WIDE_MAX = 20000
+local function faceW(f, s)
+    local X = ZeD.Text
+    local ep = X and X.measureEpoch and X.measureEpoch() or nil
+    if ep == nil or type(s) ~= "string" then return realTM():MeasureStringX(f.font, s) end   -- (the fonts still loading)
+    if _wideEp ~= ep or _wideN > WIDE_MAX then _wide, _wideEp, _wideN = {}, ep, 0 end
+    local by = _wide[f.slot]
+    if not by then by = {}; _wide[f.slot] = by end
+    local w = by[s]
+    if not w then
+        w = realTM():MeasureStringX(f.font, s)
+        by[s] = w
+        _wideN = _wideN + 1
+    end
+    return w
+end
+local function textW(f, s, px) return faceW(f, s) * zoom(f, px) end
 -- (these faces measure a space as next to nothing: take it from "a a" less "aa", at least a quarter em)
 local _spaces = {}
 local function spaceW(f, px)
@@ -128,7 +148,7 @@ end
 -- faces come out soft with a dark halo. The game's own text atoms (PZAPI's UI.Text, AtomUIText) draw through that
 -- shader, so the book's words are a pool of them, laid over the pages each frame at screen positions, one for each
 -- run of words; the panel draws everything else.
-local LAYER = { root = nil, pool = {}, n = 0, panel = nil }
+local LAYER = { root = nil, pool = {}, n = 0, panel = nil, ax = 0, ay = 0 }
 local function layerReady()
     if LAYER.root then return true end
     if not (PZAPI and PZAPI.UI and PZAPI.UI.Node and PZAPI.UI.Text) then return false end
@@ -150,6 +170,7 @@ end
 function B.layerBegin(panel)
     LAYER.n = 0
     LAYER.panel = layerReady() and panel or nil
+    if LAYER.panel then LAYER.ax, LAYER.ay = panel:getAbsoluteX(), panel:getAbsoluteY() end   -- (once a frame, not once a text)
     if LAYER.panel and LAYER.root and not LAYER.root.visible then LAYER.root:setVisible(true) end
 end
 local function layerText(font, s, ax, ay, z, c, a)
@@ -183,16 +204,23 @@ function B.layerToTop() if LAYER.root and LAYER.root.javaObj then pcall(function
 
 -- text with its baseline at y: through the text layer while it serves this panel, else drawTextZoomed
 local function drawAt(panel, f, s, x, baseY, px, c, a)
+    if panel._ops then panel._ops[#panel._ops + 1] = { "t", f, s, x, baseY, px, c, a }; return end   -- (THE PAGE AS DRAWN)
     local z = zoom(f, px)
     local y = baseY - f.base * z
     if LAYER.panel == panel then
-        layerText(f.font, s, panel:getAbsoluteX() + x, panel:getAbsoluteY() + y, z, c, a or 1)
+        layerText(f.font, s, LAYER.ax + x, LAYER.ay + y, z, c, a or 1)
     else
         panel:drawTextZoomed(s, x, y, z, c.r, c.g, c.b, a or 1, f.font)
     end
 end
 local function drawCentre(panel, f, s, cx, baseY, px, c)
     drawAt(panel, f, s, cx - textW(f, s, px) / 2, baseY, px, c)
+end
+
+-- one of the game's small pictures, a key cap or a button in the line
+local function drawInline(panel, o, x, y, s)
+    if panel._ops then panel._ops[#panel._ops + 1] = { "i", o, x, y, s }; return end
+    ZeD.Guide.inlineDraw(panel, o, x, y, s, INK, BOOK_PAL)
 end
 
 -- words (and the game's small pictures) into lines; widthFor(n) the width of the n-th line from `start`.
@@ -251,7 +279,7 @@ local function drawLine(panel, f, px, l, x, baseY, c)
         if it.tex then
             flush()
             local s = px * 1.05
-            ZeD.Guide.inlineDraw(panel, it.tex, xx, baseY - s * 0.82, s, INK, BOOK_PAL)
+            drawInline(panel, it.tex, xx, baseY - s * 0.82, s)
         else
             if run then run = run .. it.word else run, runX = it.word, xx end
         end
@@ -616,6 +644,7 @@ function B.paginate(bk, u)
         -- leads the topic; on a keyboard it follows the text and keeps the text's last two lines with it, so the box
         -- never stands alone at the top of the next page
         local ways = ZeD.Guide.twoWays and ZeD.Guide.twoWays(t)
+        t.ways = ways or false   -- (for sameReading)
         local rowH = px(U.TEXT) * 1.45
         local wl, need = {}, 0
         if ways then
@@ -825,14 +854,55 @@ function ZeD_GuideBook:new(pn)
     return o
 end
 
+-- two answers made of tables, words and numbers, the same all through (a kept object, a picture, is the same one)
+local function same(a, b)
+    if a == b then return true end
+    if type(a) ~= "table" or type(b) ~= "table" then return false end
+    for k, v in pairs(a) do if not same(v, b[k]) then return false end end
+    for k in pairs(b) do if a[k] == nil then return false end end
+    return true
+end
+-- the topics read now say what the ones laid out say: the words, the clips, the keys and the rules' tables
+local function sameReading(was, secs)
+    local G = ZeD.Guide
+    if #was.sections ~= #secs then return false end
+    for i, s in ipairs(secs) do
+        local o = was.sections[i]
+        if o.id ~= s.id or o.title ~= s.title or o.blurbKey ~= s.blurbKey or #o.topics ~= #s.topics then return false end
+        for j, t in ipairs(s.topics) do
+            local q = o.topics[j]
+            if q.id ~= t.id or q.titleKey ~= t.titleKey or q.title ~= t.title or q.text ~= t.text or q.video ~= t.video then return false end
+            if not same(q.ways or false, G.twoWays and G.twoWays(t) or false) then return false end
+            if not same(was.rules[q.id], G.rulesList(t)) then return false end
+        end
+    end
+    return true
+end
+
 function ZeD_GuideBook:readTopics(u)
-    local joy = ZeD.Guide.onPad(self.playerNum)
+    local G, X, P = ZeD.Guide, ZeD.Text, ZeD.PadGlyphs
+    local joy = G.onPad(self.playerNum)
     self._joyRead = joy
-    self.sections, self.byId, self.flat = ZeD.Guide.readTopicList(joy)
+    local secs, byId, flat = G.readTopicList(joy)
     self._u = u
     -- (the ads' seed: this character in this save, read again each time since a split-screen seat can change hands)
     self._adSeed = B.adSeed(self.playerNum)
+    -- (Dec 22 2026: an open that reads the same words, keys and rules at the same size keeps the pages laid out before.
+    -- Every F1 wrapped the whole book again, some hundred and fifty topics, in the one frame it opened)
+    local ep, set = X and X.wordsEpoch and X.wordsEpoch() or nil, P and P.set and P.set() or false
+    local was = self._laid
+    if ep and was and was.ep == ep and was.u == u and was.m == TM_ and was.joy == joy and was.set == set and was.seed == self._adSeed
+            and was.pages == self.pages and sameReading(was, secs) then
+        return
+    end
+    self._laid = nil
+    self.sections, self.byId, self.flat = secs, byId, flat
     B.paginate(self, u)
+    if ep then
+        local rules = {}
+        for _, t in ipairs(flat) do rules[t.id] = G.rulesList(t) end
+        self._laid = { ep = ep, u = u, m = TM_, joy = joy, set = set, seed = self._adSeed, sections = secs, rules = rules, pages = self.pages }
+    end
     -- (in -debug, the ads' count for this layout when it changes: whether 66 ads cover the book)
     local ok, dbg = pcall(isDebugEnabled)
     if ok and dbg then
@@ -920,6 +990,61 @@ local function folio(panel, pg, x, y, w, u, num, left)
     end
 end
 
+-- a topic's clip in its frame: the video's picture of this moment, or its still
+function ZeD_GuideBook:drawClip(topic, x, y, w, h)
+    local c = self:clipTex(topic)
+    self:drawRect(x, y, w, h, 1, INK.r, INK.g, INK.b)
+    if c and c.video then
+        pcall(function() c.video:RenderFrame() end)
+        self:drawTextureScaled(c.video, x, y, w, h, 1, 0.96, 0.93, 0.84)
+    elseif c and c.still then
+        self:drawTextureScaledAspect(c.still, x, y, w, h, 1, 0.96, 0.93, 0.84)
+    end
+end
+
+-- THE PAGE AS DRAWN. A flow page, a rules page and the introduction measured, wrapped and joined their words on every
+-- frame to the same result (QA's hunt c40-S2, Dec 22 2026). The first draw of one goes to a recorder in the book's place:
+-- it answers as the book does and writes down each rectangle, text and picture; every frame draws from that list. A clip
+-- is written down as itself, so its video plays on. Kept on the page (a new layout makes new pages) for its place and
+-- size, the words' epoch, the buttons' set and whether its spoiler hides.
+local Rec = {}
+function Rec.drawRect(o, x, y, w, h, a, r, g, b) o._ops[#o._ops + 1] = { "r", x, y, w, h, a, r, g, b } end
+function Rec.drawRectBorder(o, x, y, w, h, a, r, g, b) o._ops[#o._ops + 1] = { "b", x, y, w, h, a, r, g, b } end
+function Rec.drawTextureScaled(o, tex, x, y, w, h, a, r, g, b) o._ops[#o._ops + 1] = { "x", tex, x, y, w, h, a, r, g, b } end
+function Rec.drawTextureScaledAspect(o, tex, x, y, w, h, a, r, g, b) o._ops[#o._ops + 1] = { "xa", tex, x, y, w, h, a, r, g, b } end
+function Rec.drawClip(o, topic, x, y, w, h) o._ops[#o._ops + 1] = { "c", topic, x, y, w, h } end
+
+function ZeD_GuideBook:drawKept(p, draw, x, y, w, u)
+    local X, G = ZeD.Text, ZeD.PadGlyphs
+    local ep = X and X.wordsEpoch and X.wordsEpoch() or nil
+    if not ep then draw(self, p, x, y, w, u); return end   -- (the fonts still loading: nothing is kept)
+    local set = G and G.set and G.set() or false
+    local hid = p.rules and ZeD.Guide.spoilHidden(p.topic, p.ri or 1, p.rules) and true or false
+    local k = p._drawn
+    if not (k and k.x == x and k.y == y and k.w == w and k.u == u and k.m == TM_ and k.ep == ep and k.set == set and k.hid == hid) then
+        local rec = { _ops = {}, _spoilRects = {} }
+        for name, fn in pairs(Rec) do rec[name] = fn end
+        setmetatable(rec, { __index = self })
+        draw(rec, p, x, y, w, u)
+        k = { x = x, y = y, w = w, u = u, m = TM_, ep = ep, set = set, hid = hid, ops = rec._ops, spoil = rec._spoilRects }
+        p._drawn = k
+    end
+    for _, o in ipairs(k.ops) do
+        local kind = o[1]
+        if kind == "t" then drawAt(self, o[2], o[3], o[4], o[5], o[6], o[7], o[8])
+        elseif kind == "r" then self:drawRect(o[2], o[3], o[4], o[5], o[6], o[7], o[8], o[9])
+        elseif kind == "b" then self:drawRectBorder(o[2], o[3], o[4], o[5], o[6], o[7], o[8], o[9])
+        elseif kind == "i" then drawInline(self, o[2], o[3], o[4], o[5])
+        elseif kind == "x" then self:drawTextureScaled(o[2], o[3], o[4], o[5], o[6], o[7], o[8], o[9], o[10])
+        elseif kind == "xa" then self:drawTextureScaledAspect(o[2], o[3], o[4], o[5], o[6], o[7], o[8], o[9], o[10])
+        else self:drawClip(o[2], o[3], o[4], o[5], o[6]) end
+    end
+    for _, r in ipairs(k.spoil) do
+        self._spoilRects = self._spoilRects or {}
+        self._spoilRects[#self._spoilRects + 1] = r
+    end
+end
+
 function ZeD_GuideBook:drawFlowPage(p, x, y, w, u)
     local m = U.M * u
     local tx, tw_ = x + m, w - m * 2
@@ -933,17 +1058,8 @@ function ZeD_GuideBook:drawFlowPage(p, x, y, w, u)
         elseif k == "label" then
             drawAt(self, F.sansB, it.text, tx, y + it.y, it.px, INK)
         elseif k == "clip" then
-            local c = self:clipTex(it.topic)
-            local cy = y + it.y
             local cw_ = it.w or tw_
-            local cx_ = tx + math.floor((tw_ - cw_) / 2)
-            self:drawRect(cx_, cy, cw_, it.h, 1, INK.r, INK.g, INK.b)
-            if c and c.video then
-                pcall(function() c.video:RenderFrame() end)
-                self:drawTextureScaled(c.video, cx_, cy, cw_, it.h, 1, 0.96, 0.93, 0.84)
-            elseif c and c.still then
-                self:drawTextureScaledAspect(c.still, cx_, cy, cw_, it.h, 1, 0.96, 0.93, 0.84)
-            end
+            self:drawClip(it.topic, tx + math.floor((tw_ - cw_) / 2), y + it.y, cw_, it.h)
         elseif k == "waysHead" then
             -- (three columns: what, mouse and keyboard, controller; a rule under the heads)
             local c2, c3 = tx + math.floor(tw_ / 3), tx + math.floor(tw_ * 2 / 3)
@@ -975,7 +1091,7 @@ function ZeD_GuideBook:drawFlowPage(p, x, y, w, u)
                 local lim = xx + math.floor(tw_ / 3)
                 for _, o in ipairs(list) do
                     local ow = ZeD.Guide.inlineW(o, s)
-                    if xx + ow <= lim then ZeD.Guide.inlineDraw(self, o, xx, y + it.y - s * 0.82, s, INK, BOOK_PAL) end
+                    if xx + ow <= lim then drawInline(self, o, xx, y + it.y - s * 0.82, s) end
                     xx = xx + ow + 4 * u
                 end
             end
@@ -1220,9 +1336,12 @@ function ZeD_GuideBook:drawContentsPage(p, x, y, w, u, hover, pi)
         local pw = textW(F.sansB, r.num, 10 * cu)
         drawAt(self, F.sansB, r.num, tx + tw_ - pw, yy, 10 * cu, INK)
         local dx = tx + 24 * cu + r.blurbs[#r.blurbs].w + 4 * u
-        while dx < tx + tw_ - pw - 4 * u do
-            self:drawRect(dx, yy - 1.5 * u, math.max(1, u), math.max(1, u), 1, INK.r, INK.g, INK.b)
-            dx = dx + 4 * u
+        -- (some eight hundred dots a page, each frame: nothing worked out inside the loop. Dec 22 2026)
+        local stop, dy, dot, step = tx + tw_ - pw - 4 * u, yy - 1.5 * u, math.max(1, u), 4 * u
+        local ir, ig, ib = INK.r, INK.g, INK.b
+        while dx < stop do
+            self:drawRect(dx, dy, dot, dot, 1, ir, ig, ib)
+            dx = dx + step
         end
         local row = { x = tx, y = rowTop, w = tw_, h = r.h, page = r.page, si = r.si, onPage = pi }
         if hover and inRect(row, hover.x, hover.y) then
@@ -1751,7 +1870,7 @@ function ZeD_GuideBook:drawAdPage(x, y, w, u)
     end
 end
 
-function ZeD_GuideBook:drawIntroPage(x, y, w, u)
+function ZeD_GuideBook:drawIntroPage(_, x, y, w, u)
     local m = U.M * u
     local tx, tw_ = x + m, w - m * 2
     local yy = y + U.MT * u + 30 * u
@@ -1792,9 +1911,9 @@ function ZeD_GuideBook:drawPage(i, x, y, w, u, hover)
     if p.kind == "title" then self:drawTitlePage(x, y, w, u); return end
     if p.kind == "copyright" then self:drawCopyrightPage(x, y, w, u); return end
     if p.kind == "contents" then self:drawContentsPage(p, x, y, w, u, hover, i)
-    elseif p.kind == "intro" then self:drawIntroPage(x, y, w, u)
-    elseif p.kind == "flow" then self:drawFlowPage(p, x, y, w, u)
-    elseif p.kind == "rules" then self:drawRulesPage(p, x, y, w, u)
+    elseif p.kind == "intro" then self:drawKept(p, self.drawIntroPage, x, y, w, u)
+    elseif p.kind == "flow" then self:drawKept(p, self.drawFlowPage, x, y, w, u)
+    elseif p.kind == "rules" then self:drawKept(p, self.drawRulesPage, x, y, w, u)
     elseif p.kind == "ad" then self:drawFullAd(p, x, y, w, u)
     else return end
     folio(self, p, x, y, w, u, printed(i), i % 2 == 1)
@@ -1948,7 +2067,20 @@ function ZeD_GuideBook:onMouseWheel(del)
     return true
 end
 
-function ZeD_GuideBook:isKeyConsumed(key) return key == Keyboard.KEY_ESCAPE end
+-- a key that sets the game's speed (SpeedControlsHandler, single player only): the open book is the pause, so these stop
+-- here. The game ran again behind the pages (QA's hunt c39-B2, Dec 22 2026). Every other key goes on, the guide's own too
+local SPEED_KEYS = { "PAUSE", "NORMAL_SPEED", "FAST_FORWARD_X1", "FAST_FORWARD_X2", "FAST_FORWARD_X3" }
+local function speedKey(key)
+    if isClient() then return false end
+    local core = getCore()
+    for _, id in ipairs(SPEED_KEYS) do if core:isKey(KeybindId[id], key) then return true end end
+    return core:isKey("Step Forward", key)
+end
+function ZeD_GuideBook:isKeyConsumed(key)
+    if key == Keyboard.KEY_ESCAPE then return true end
+    local ok, speed = pcall(speedKey, key)
+    return ok and speed == true
+end
 function ZeD_GuideBook:onKeyPress(key)
     if key == Keyboard.KEY_ESCAPE then B.close(self.playerNum); GameKeyboard.eatKeyPress(key)
     elseif key == Keyboard.KEY_LEFT or key == Keyboard.KEY_PRIOR then self:turn(-1)
@@ -1957,12 +2089,14 @@ function ZeD_GuideBook:onKeyPress(key)
 end
 
 -- the controller: LB, RB and the D-pad's left and right turn the pages; Y the contents; Down to the strip
--- (left and right walk it, A presses, Up back to the book); B closes
+-- (left and right walk it, A presses, Up back to the book); B closes, and Start in single player
 function ZeD_GuideBook:onGainJoypadFocus(jd) self.joyfocus = jd end
 function ZeD_GuideBook:onLoseJoypadFocus(jd) self.joyfocus = nil end
 function ZeD_GuideBook:onJoypadDown(button, jd)
-    if ZeD.padStart and ZeD.padStart(button, jd, self.playerNum) then return end   -- (Start pauses: punch list 263)
-    if button == Joypad.BButton then B.close(self.playerNum)
+    -- (in single player the open book is the pause, and the game answers Start on a paused game with Play: it ran again behind
+    -- the pages, as with the speed keys above. So there Start shuts the book, which lets the game run. Dec 22 2026)
+    if isClient() and ZeD.padStart and ZeD.padStart(button, jd, self.playerNum) then return end   -- (Start pauses: punch list 263)
+    if button == Joypad.BButton or button == Joypad.Start then B.close(self.playerNum)
     elseif button == Joypad.LBumper then self:turn(-1)
     elseif button == Joypad.RBumper then self:turn(1)
     elseif button == Joypad.YButton then self:goToPage(self.contentsPage or 3)

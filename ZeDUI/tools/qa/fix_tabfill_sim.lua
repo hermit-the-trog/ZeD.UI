@@ -466,6 +466,7 @@ local HZ = setmetatable({
     T = ZeD.T, TM = ZeD.TM, tr = ZeD.tr, Atoms = ZeD.Atoms, Disclose = DS, Help = ZeD.Help,
     Molecules = { measureMoreRow = function() return 20 end, buttonW = function() return 40 end },
     MakeUp = { rows = function() return {} end },
+    Refresh = { ms = function(b) return b end },
     Settings = { hiddenActions = function() return "folded" end },
 }, { __index = function() return auto() end })
 local henv = setmetatable({ ZeD = HZ, getText = getText, tostring = tostring, getTimestampMs = getTimestampMs,
@@ -487,6 +488,7 @@ if okB and HB and HB.layout then
         local win = { _playerObj = PL }
         local st = HB.state(win)
         st.tick, st.player, st.female, st.part = 0, PL, false, "hair"
+        st.readAt = getTimestampMs()   -- (the rows were read just now: Dec 22 2026, the reads go by the clock)
         st.rows = {}
         for i = 1, 24 do
             st.rows[i] = { key = "h:cut:Style" .. i, part = "hair", style = "Style" .. i, label = "Cut hair: Style " .. i,

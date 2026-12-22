@@ -193,8 +193,10 @@ function MS.box(serverKey, user, serverName)
         used[oldest.n] = nil
         writeLines(MS.fileOf(oldest.n), {})
     end
+    -- (a file with letters in it is never taken: the list can be lost or cut short while the letters are still there, and
+    -- number 1 was then written over. QA's hunt c30-S7, Dec 22 2026)
     local n = 1
-    while used[n] do n = n + 1 end
+    while used[n] or #(readLines(MS.fileOf(n)) or {}) > 1 do n = n + 1 end
     b = { n = n, t = 0, key = key, user = tostring(user), server = (serverName and serverName ~= "") and serverName or tostring(serverKey) }
     b.data = { inbox = {}, outbox = {}, sent = {}, got = {} }
     list[#list + 1] = b

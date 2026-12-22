@@ -36,11 +36,11 @@ O.defaults = O.defaults or {}  -- optionsId -> { optionId -> value }
 -- The game's Java side can throw; pcall turns a crash into a nil we can test.
 local function safe(fn, ...) local ok, r = pcall(fn, ...); if ok then return r end return nil end
 local function norm(p) return ("/" .. tostring(p or "")):gsub("\\", "/"):lower() end
--- the mod folder a file path sits in, "/mods/<folder>/", lower case with forward slashes; nil outside one
+-- the mod folder a file path (norm's) sits in, "/mods/<folder>/"; nil outside one. The last "/mods/" of the path: with
+-- the game itself in a folder of that name, the first one gave every mod the same folder and all options one owner (QA's
+-- hunt c52-B2, Dec 22 2026)
 local function rootOf(path)
-    local p = norm(path)
-    local a, b = p:find("/mods/[^/]+/")
-    return a and p:sub(1, b) or nil
+    return path:match("^(.*/mods/[^/]+/)")
 end
 
 -- the mod folders of the mods that are on: "/mods/<folder>/" -> mod id
@@ -54,11 +54,22 @@ local function readRoots()
         if mi then
             for _, get in ipairs({ "getDir", "getVersionDir", "getCommonDir" }) do
                 local dir = safe(function() return mi[get](mi) end)
-                local root = dir and rootOf(tostring(dir) .. "/")
+                local root = dir and rootOf(norm(tostring(dir) .. "/"))
                 if root then roots[root] = tostring(id) end
             end
         end
     end
+end
+
+-- the mod that is on whose folder holds a file, or nil: the last "/mods/" first, then the ones before it (a mod can have a
+-- folder called mods of its own inside)
+local function modOf(path)
+    local root = rootOf(norm(path))
+    while root do
+        if roots[root] then return roots[root] end
+        root = rootOf(root:match("^(.*/)mods/[^/]+/$") or "")
+    end
+    return nil
 end
 
 local SELF = "modoptionsowners"   -- this file's own name: its frames are skipped on the walk up the stack
@@ -74,8 +85,8 @@ function O.caller()
         local cf = getCoroutineCallframeStack(co, i)
         local f = cf and safe(getFilenameOfCallframe, cf)
         if f and not tostring(f):lower():find(SELF, 1, true) then
-            local root = rootOf(f)
-            if root then return roots[root] end
+            local mod = modOf(f)
+            if mod then return mod end
         end
     end
     return nil
@@ -144,8 +155,10 @@ local function watchModOptions(mo)
 end
 
 -- watch PZAPI for ModOptions: already there, it is watched now; otherwise the moment vanilla sets it. A PZAPI with a
--- metatable of its own is left alone
+-- metatable of its own is left alone. Not on a server: the game makes no PZAPI there, and a mod's "if PZAPI then" was
+-- answered by this one, empty (QA's hunt c52-B3, Dec 22 2026)
 pcall(function()
+    if isServer and isServer() then return end
     PZAPI = PZAPI or {}
     if rawget(PZAPI, "ModOptions") then watchModOptions(PZAPI.ModOptions); return end
     if getmetatable(PZAPI) then return end
