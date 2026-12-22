@@ -820,6 +820,234 @@ section("WINDOW", function()
 end)
 
 -- ===========================================================================
+section("STAFF", function()
+    -- a stand-in for all a file only names as it loads: any field is another, any call gives another
+    local function loose()
+        local t = {}
+        return setmetatable(t, { __index = function(_, k) local v = loose(); rawset(t, k, v); return v end, __call = function() return loose() end })
+    end
+    local CLIENTS = { "Admin", "AdminUsers", "AdminZones" }
+    local function world(ver)
+        local C = counter()
+        local W = { now = 5000000, users = {}, zones = {}, houses = {}, facs = {}, caps = {}, items = {}, C = C }
+        local role = { getName = function() return "admin" end, getPosition = function() return 3 end,
+                       hasCapability = function(_, c) C.hit("cap"); return W.caps[c] ~= false end, hasAdminTool = function() return true end }
+        W.p = { getRole = function() return role end, getPlayerNum = function() return 0 end, getUsername = function() return "Me" end, checkZonesInterception = function() return false end,
+                getX = function() return 5 end, getY = function() return 5 end, isSeeNonPvpZone = function() return false end }
+        local ZeD = { T = setmetatable({ px = function(n) return n end, buttonH = 20, sp = { scrollbarW = 12 } }, { __index = function(_, k) return k end }),
+                      tr = function(k, ...) C.hit("tr"); local a = { k }; for i = 1, select("#", ...) do a[#a + 1] = tostring((select(i, ...))) end return table.concat(a, ":") end,
+                      logOnce = function(k, e) error(k .. ": " .. tostring(e)) end, uiSound = noop, Text = { wordsEpoch = function() return W.ep or 1 end },
+                      TM = { getFontHeight = function() return 14 end, MeasureStringX = function(_, _, s) return #s * 6 end } }
+        W.ZeD = ZeD
+        local env = newEnv({ ZeD = ZeD, getTimestampMs = function() return W.now end, getTimestamp = function() return math.floor(W.now / 1000) end, isClient = function() return true end, isServer = function() return false end,
+            getPlayer = function() return W.p end, getText = function(k) return k end, getTextOrNull = function(k) return k end, Capability = setmetatable({}, { __index = function(_, k) return k end }),
+            getSteamModeActive = function() return false end, requestUsers = noop, requestRoles = noop, getBannedIPs = noop, getRoles = function() return list({}) end, isMouseButtonDown = function() return false end,
+            getUsers = function() C.hit("getUsers"); return list(W.users) end, getAllItems = function() C.hit("getAllItems"); return list(W.items) end,
+            NonPvpZone = { getAllZones = function() C.hit("zones"); return list(W.zones) end, addNonPvpZone = noop, removeNonPvpZone = function(t) for i, z in ipairs(W.zones) do if z:getTitle() == t then table.remove(W.zones, i); return end end end },
+            SafeHouse = { getSafehouseList = function() C.hit("houses"); return list(W.houses) end }, Faction = { getFactions = function() return list(W.facs) end },
+            getPlayerFromUsername = function() return W.p end, addAreaHighlight = noop, Events = loose(), triggerEvent = noop })
+        W.env = env
+        load(ver, SHARED .. "ZeD_TicketProto.lua", env)
+        load(ver, SHARED .. "ZeD_AdminProto.lua", env)
+        load("new", CLIENT .. "ZeD_ModOrder.lua", env)
+        ZeD.ServerPart, ZeD.ServerLink, ZeD.Tickets = loose(), loose(), loose()
+        ZeD.TicketCards = { _D = loose(), _B = loose(), kinds = {}, items = {}, bind = noop, queueWatch = noop, padWords = noop, beginList = noop, endList = noop, tabLabel = function(s) return s end, itemStops = noop }
+        ZeD.TicketCards._D.footLine = function() return 0, nil end
+        ZeD.AdminCards = { _F = loose(), homeItems = function(L) L[#L + 1] = { k = "line", text = "home" } end, frame = noop, homeHelp = noop, drawYou = noop }
+        ZeD.AdminTools, ZeD.ClaimCards, ZeD.StatsCards = loose(), loose(), loose()
+        ZeD.MapsTab = { addExtension = noop }
+        ZeD.StepAside = { ownerOfFn = noop }
+        ZeD.Molecules = { buttonW = function(s) C.hit("buttonW"); return #s * 6 + 20 end, getTabHeaderH = function() return 30 end, drawTabHeader = noop, drawSectionHeader = noop, drawEmptyLine = noop, drawButton = noop }
+        ZeD.Atoms = { drawTextRight = noop }
+        env.ZeD_WorldWindow = { addTab = noop }
+        env.ZeD_ScrollbarState = { new = function() return { scrollPos = 0, setBarSize = noop, setScrollPos = noop, draw = noop, width = 12 } end }
+        load(ver, CLIENT .. "ZeD_Admin.lua", env)
+        ZeD.Admin.live = function() return false end
+        load(ver, CLIENT .. "ZeD_AdminUsers.lua", env)
+        load(ver, CLIENT .. "ZeD_AdminZones.lua", env)
+        ZeD.AdminUsers.homeRow = function(L) L[#L + 1] = { k = "line", text = "users" } end
+        load(ver, CLIENT .. "AdminTab.lua", env)
+        return W
+    end
+    local worlds = {}
+    for ver in pairs(VERSIONS) do worlds[ver] = world(ver) end
+    local N, O = worlds.new, worlds.old
+    local function each(f) for _, W in pairs(worlds) do f(W) end end
+
+    -- THE USERS LIST
+    local seed = 7
+    local function rnd(n) seed = (seed * 1103 + 12345) % 65536; return seed % n end
+    local function user(name, on, o)
+        o = o or {}
+        local C = o.C
+        local function g(v) return function() C.hit("user"); if o.throws and v == o.throws then error("no such field") end return v end end
+        return { getUsername = g(name), isOnline = g(on), getRole = g(o.role and { getName = function() return o.role end, getPosition = function() return 2 end } or nil), getLastConnection = g(o.last), getWarningPoints = g(o.warn),
+            getSuspicionPoints = g(1), getKicks = g(2), getSteamid = g("765"), getIpBanned = g(o.ip), getSteamIdBanned = g(nil), isInWhitelist = g(true), getAuthTypeName = g("pw"), getPing = g(o.ping), isConnectedDirectly = g(o.throws or false) }
+    end
+    local plain = {}
+    for i = 1, 400 do plain[i] = { "User" .. string.char(65 + rnd(26)) .. (i * 7919 % 1000) .. "x" .. i, rnd(5) == 0, { role = (i % 3 > 0) and "player" or nil, last = (i % 2 == 0) and "Dec 1" or nil, warn = (i % 4 == 0) and 3 or nil, ping = i, ip = (i % 9 == 0) and "1.2.3.4" or nil, throws = (i == 50) and "boom" or nil } } end
+    each(function(W) for i, u in ipairs(plain) do local o = {}; for k, v in pairs(u[3]) do o[k] = v end; o.C = W.C; W.users[i] = user(u[1], u[2], o) end end)
+    local FIELDS = { "user", "on", "role", "pos", "last", "warn", "susp", "kicks", "sid", "ipBan", "sidBan", "white", "auth", "ping", "direct" }
+    local function rowsSay(rows, fields)
+        local out = {}
+        for _, r in ipairs(rows) do local a = {}; for i, f in ipairs(fields) do a[i] = tostring(r[f]) end; out[#out + 1] = table.concat(a, ",") end
+        return table.concat(out, "\n")
+    end
+    each(function(W) W.ZeD.AdminUsers._U.read(); W.ZeD.Admin.refreshRows() end)
+    local U = N.ZeD.AdminUsers._U
+    check("every account is read, the one that throws too", #U.rows == 400, #U.rows)
+    if O then
+        check("the accounts, their fields and their order as before", rowsSay(U.rows, FIELDS) == rowsSay(O.ZeD.AdminUsers._U.rows, FIELDS), firstDiff(rowsSay(U.rows, FIELDS), rowsSay(O.ZeD.AdminUsers._U.rows, FIELDS)))
+        local f2 = { "user", "on", "role", "warn", "kicks", "ipBan" }
+        check("the Players rows as before", #N.ZeD.Admin.rows == 400 and rowsSay(N.ZeD.Admin.rows, f2) == rowsSay(O.ZeD.Admin.rows, f2))
+        for _, q in ipairs({ "", "usera", "PLAYER", "1.2.3", "zzz" }) do
+            check("a Find for '" .. q .. "' as before", rowsSay(U.find(q), FIELDS) == rowsSay(O.ZeD.AdminUsers._U.find(q), FIELDS) and rowsSay(N.ZeD.Admin.findRows(q), f2) == rowsSay(O.ZeD.Admin.findRows(q), f2))
+        end
+        local function cost(W) W.quiet = nil; return instructions(W, function() W.ZeD.AdminUsers._U.read() end) end
+        print(string.format("   400 accounts read: %d instructions, %d before", cost(N), cost(O)))
+    end
+    -- how often
+    local function reads(W, ms)
+        W.C.reset()
+        for _ = 1, ms / 100 do W.now = W.now + 100; W.ZeD.AdminUsers._U.watch() end
+        return W.C.by.getUsers or 0
+    end
+    N.ZeD.Admin.watch = noop
+    U.readAt = nil
+    check("a long list just opened is read each second", reads(N, 4900) == 5, N.C.by.getUsers)
+    reads(N, 3000)
+    check("... then each three", reads(N, 9000) == 3, N.C.by.getUsers)
+    U.readAt = nil
+    N.now = N.now + 100
+    U.watch()
+    check("after an act it is each second again", reads(N, 4000) == 4, N.C.by.getUsers)
+    for i = #N.users, 21, -1 do N.users[i] = nil end
+    reads(N, 9000)
+    check("a short list each second always", reads(N, 9000) == 9, N.C.by.getUsers)
+
+    -- THE ITEMS A STAFF MEMBER MAY SPAWN
+    each(function(W)
+        for i = 1, 600 do
+            local name = "Thing " .. (i * 7919 % 601)
+            W.items[i] = { getObsolete = function() return i % 50 == 0 end, isHidden = function() return i % 77 == 0 end, getDisplayName = function() return name end, getFullName = function() return "Base.T" .. i end,
+                getDisplayCategory = function() return (i % 3 > 0) and ("Cat" .. i % 3) or nil end }
+        end
+    end)
+    if O then
+        for _, q in ipairs({ "", "thing 5", "BASE.T44", "cat2", "nothing" }) do
+            local a, b = rowsSay(N.ZeD.Admin.findItems(q), { "name", "full", "cat" }), rowsSay(O.ZeD.Admin.findItems(q), { "name", "full", "cat" })
+            check("items found for '" .. q .. "' as before", a == b, a ~= b and firstDiff(a, b) or nil)
+        end
+    end
+
+    -- THE ZONES CARD
+    local Z = N.ZeD.AdminZones._Z
+    local function zone(t, x) return { getTitle = function() return t end, getX = function() return x end, getY = function() return x end, getX2 = function() return x + 9 end, getY2 = function() return x + 9 end, getSize = function() return 40 end } end
+    local function house(t, o, x) return { getTitle = function() N.C.hit("title"); return t end, getOwner = function() return o end, getX = function() return x end, getY = function() return x end, getW = function() return 10 end, getH = function() return 10 end } end
+    N.zones = { zone("Market", 100), zone("Church", 200) }
+    for i = 1, 30 do N.houses[i] = house("House " .. i, "Owner" .. i, i * 50) end
+    N.C.reset()
+    for _ = 1, 60 do Z.titleTaken("safe", "x"); Z.overlapsSafe({ x1 = 1, y1 = 1, x2 = 2, y2 = 2 }); Z.zones(); N.now = N.now + 8 end
+    check("sixty frames of adding a zone read the two lists once", N.C.by.zones == 1 and N.C.by.houses == 1, tostring(N.C.by.zones) .. "/" .. tostring(N.C.by.houses))
+    check("the answers hold", Z.titleTaken("safe", "House 3") and not Z.titleTaken("safe", "House 99") and Z.titleTaken("nonpvp", "Church") and Z.overlapsSafe({ x1 = 55, y1 = 55, x2 = 56, y2 = 56 }) and not Z.overlapsSafe({ x1 = 1, y1 = 1, x2 = 9, y2 = 9 }))
+    N.zones[3] = zone("Mall", 300)
+    check("a zone another staff member adds is not seen for the moment", not Z.titleTaken("nonpvp", "Mall"))
+    N.now = N.now + 1000
+    check("... and is within the second", Z.titleTaken("nonpvp", "Mall"))
+    N.zones[4] = zone("Dock", 400)
+    Z.stale()
+    check("dropped (an add, a remove, the Add button): read at once", Z.titleTaken("nonpvp", "Dock"))
+    Z.qaZones = {}
+    check("QA's own zones still win", not Z.titleTaken("nonpvp", "Dock"))
+    Z.qaZones = nil
+
+    -- THE ADMIN TAB
+    each(function(W)
+        W.users = {}
+        W.houses, W.facs = {}, {}
+        for i = 1, 5 do W.houses[i] = { getTitle = function() W.C.hit("title"); return W.renamed or (i % 2 == 0 and "House " .. i or "") end, getOwner = function() return "Owner" .. i end } end
+        for i = 1, 3 do W.facs[i] = { getName = function() W.C.hit("title"); return "Faction " .. i end, getOwner = function() return "Head" .. i end } end
+        W.win = { _playerObj = W.p, playerNum = 0 }
+        W.panel = setmetatable({}, { __index = function(_, k) if k:find("^get") then return function() return 0 end end return noop end })
+        W.ZeD.Admin.watch = noop
+    end)
+    local function say(W)
+        W.ZeD.AdminTab.render(W.panel, W.win, 0, 0, 300, 2000)
+        local out = {}
+        for _, it in ipairs(W.win._adminTab.items) do
+            out[#out + 1] = table.concat({ it.k, tostring(it.text), tostring(it.count), tostring(it.sub), tostring(it.on), tostring(it.right), tostring(it.y), tostring(it.h) }, "|")
+            for _, b in ipairs(it.list or {}) do out[#out + 1] = "  " .. table.concat({ b.id, b.text, tostring(b.help), tostring(b.disabled), tostring(b.dx), tostring(b.dy) }, "|") end
+        end
+        return table.concat(out, "\n")
+    end
+    local function both(name, rebuilt, step)
+        each(function(W) W.now = W.now + 8 end)
+        local t0 = N.win._adminTab and N.win._adminTab.tail
+        N.C.reset()
+        each(step)
+        local a = say(N)
+        if O then local b = say(O); check(name .. ": the rows as before", a == b, a ~= b and firstDiff(a, b) or nil) end
+        local again = N.win._adminTab.tail ~= t0
+        check(name .. (rebuilt and ": read again" or ": kept"), again == rebuilt)
+        check(name .. ": the tab's own rows are there", #a > 200)
+    end
+    both("the Admin tab", true, noop)
+    both("the next frame", false, noop)
+    check("... no title asked", not N.C.by.title, N.C.by.title)
+    both("a safehouse picked", true, function(W) local st = W.win._adminTab; st.house = W.houses[2] end)
+    both("a faction picked", true, function(W) local st = W.win._adminTab; st.faction = W.facs[1] end)
+    both("a safehouse gone", true, function(W) table.remove(W.houses, 1) end)
+    both("a faction gone", true, function(W) table.remove(W.facs, 3) end)
+    both("the admin model changed", true, function(W) W.ZeD.Admin.bump() end)
+    both("the role may not see safehouses now", true, function(W) W.caps.CanSetupSafehouses = false end)
+    both("... nor factions", true, function(W) W.caps.FactionCheat = false end)
+    both("both again", true, function(W) W.caps = {} end)
+    both("other words", true, function(W) W.ep = 9 end)
+    each(function(W) W.renamed = "New name"; W.now = W.now + 1000 end)
+    both("a safehouse renamed shows within the second", true, noop)
+    check("... with its name", N.win._adminTab.tail.items[2].text == "New name", N.win._adminTab.tail.items[2].text)
+
+    -- THE EXTRAS: the same answers
+    local envs = {}
+    for ver in pairs(VERSIONS) do
+        local env = newEnv({ ZeD = {}, Events = loose() })
+        load(ver, SHARED .. "ZeD_TicketProto.lua", env)
+        load(ver, SHARED .. "ZeD_ExtrasProto.lua", env)
+        envs[ver] = env.ZeD
+    end
+    local Ex; for _, v in pairs(envs.new) do if type(v) == "table" and v.defaults then Ex = v end end
+    local bad
+    for g, fields in pairs(Ex.defaults()) do
+        for k, v in pairs(fields) do
+            local a, b = Ex.defaults(), Ex.defaults()
+            if not Ex.same(a, b) then bad = "same" end
+            if type(v) == "boolean" then b[g][k] = not v else b[g][k] = v + 1 end
+            if Ex.same(a, b) then bad = g .. "." .. k end
+        end
+    end
+    check("two sets of extras differ by any one field", bad == nil, bad)
+
+    -- THE SERVER'S TWO FAILURE LINES, one a minute
+    for _, f in ipairs({ { "ZeD_ServerAdmin.lua", "OnTickEvenPaused", "adminTick" }, { "ZeD_ServerExtras.lua", "OnClientCommand", "cmdWatch" } }) do
+        local src = readFile(ROOT .. SERVER .. f[1]):gsub("\r\n", "\n")
+        local at = src:find((f[1]:find("Admin")) and "if Srv.adminHooked == nil then" or "function F.armWatch()", 1, true)
+        local cut = src:sub(at, (src:find("\nend\n", at, true)) + 4)
+        local now, lines, tick = 1000, 0, nil
+        local Srv = { action = function(_, _, _, _, e) lines = lines + 1; if type(e) ~= "string" then error("not words") end end }
+        Srv.adminTick = function() error("standing fault") end
+        Srv.X = { cmdWatch = Srv.adminTick }
+        local ev = setmetatable({}, { __index = function(_, k) return { Add = function(fn) if k == f[2] then tick = fn end end } end })
+        local env = newEnv({ Srv = Srv, ZeD = { Srv = Srv }, F = {}, Tk = { SYS = "sys" }, Events = ev, print = noop, getTimestamp = function() return now end })
+        local fn = assert(loadstring(cut)); setfenv(fn, env); fn()
+        if env.F.armWatch then env.F.armWatch() end
+        for _ = 1, 59 do tick(); now = now + 1 end
+        check(f[1] .. ": the first failure writes a line, the rest of the minute none", lines == 1, lines)
+        for _ = 1, 121 do tick(); now = now + 1 end
+        check(f[1] .. ": then one a minute", lines == 3 or lines == 4, lines)
+    end
+end)
+
+-- ===========================================================================
 --@@NEXT
 -- ===========================================================================
 print(string.format("speed_guide_sim: %d checks, %d failed", checks, failed))
