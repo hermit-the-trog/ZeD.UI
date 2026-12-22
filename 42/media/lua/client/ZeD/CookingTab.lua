@@ -471,7 +471,8 @@ local function ingredients(s, chr)
     if not b then return {} end
     local hasIng = planN(s) > 0 or isDish(b)
     local c = s.ingCache
-    if c and c.item == b.item and c.at == s.scanAt and c.hasIng == hasIng then return c.list end
+    -- (the recipe too: a saved dish made in the same bowl got the last dish's rows. Dec 22 2026)
+    if c and c.item == b.item and c.recipe == b.recipe and c.at == s.scanAt and c.hasIng == hasIng then return c.list end
     local r = b.recipe
     local lvl = chr:getPerkLevel(Perks.Cooking)
     local cands, have = {}, {}
@@ -563,7 +564,7 @@ local function ingredients(s, chr)
     for _, g in ipairs(groups) do
         g.id = (byFt[g.ft] == g) and ("cook:ing:" .. g.ft) or ("cook:ing:" .. g.key)
     end
-    s.ingCache = { item = b.item, at = s.scanAt, hasIng = hasIng, list = groups, byKey = byKey, byFt = byFt }
+    s.ingCache = { item = b.item, recipe = b.recipe, at = s.scanAt, hasIng = hasIng, list = groups, byKey = byKey, byFt = byFt }
     return groups
 end
 

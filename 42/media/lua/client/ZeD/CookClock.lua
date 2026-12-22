@@ -84,6 +84,7 @@ function CC.sample(item, ct, hot)
     if not hot or dt < 0 or ct < lastS.ct or dt > CC.STALE then
         e.ring = { { t = now, ct = ct } }
         e.skip, e.last, e.rate, e.agree = true, nil, nil, 0
+        e.shown = nil   -- (nor the minutes last shown: they were that heat's. Dec 22 2026)
         return nil
     end
     if dt >= CC.SPAN then
