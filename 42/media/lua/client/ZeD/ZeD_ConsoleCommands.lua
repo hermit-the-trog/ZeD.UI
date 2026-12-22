@@ -346,6 +346,13 @@ end
 function CC.send(text)
     text = tostring(text or "")
     if (string.gsub(text, "%s", "")) == "" then return false end
+    -- (Dec 22 2026: the server drops the first character whatever it is, so "kick bob" was looked up as "ick bob" while
+    -- the page said Sent: a command gets its slash, and a line that starts with none is not sent)
+    text = string.gsub(text, "^%s+", "")
+    if string.sub(text, 1, 1) ~= "/" then
+        if not CC.find(text) then return false end
+        text = "/" .. text
+    end
     if CC.qaSend then return CC.qaSend(text) end
     local c = CC.find(text)
     if c and c.chat and ZeD.Chat and ZeD.Chat.send then
