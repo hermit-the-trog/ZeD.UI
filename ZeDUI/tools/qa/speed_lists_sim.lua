@@ -707,7 +707,9 @@ end
 -- ---------------------------------------------------------------------------
 section("CARRIED")
 -- ---------------------------------------------------------------------------
-do
+local hasMarks = io.open(ROOT .. CL .. "ItemMarks.lua", "rb")   -- (1.2's: the stable line has no marks)
+if hasMarks then
+    hasMarks:close()
     ZeD.ItemCard = { addMark = function() end, addGen = function() end }
     ZeD.ItemMarks = nil
     getNumActivePlayers = function() return 1 end
