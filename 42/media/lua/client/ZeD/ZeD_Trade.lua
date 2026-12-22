@@ -73,7 +73,7 @@ function TR.canOpen(player)
     if ZeD.Safe and ZeD.Safe.on("windows") then return false end
     local OC = ZeD.ObjectCards
     if not (OC and OC.kinds and OC.kinds.trade and ZeD_WorldWindow and ZeD_WorldWindow.openObjectCard) then return false end
-    local win = ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow()
+    local win = ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(idx(player))   -- (their own window: split view, QA's hunt c41-B6)
     if win and win._playerObj and win._playerObj ~= player then return false end
     return true
 end
@@ -135,9 +135,9 @@ function Session:finish()
         ISTradingUI.windows[self.index + 1] = nil
     end
     if TR.sessions[self.index + 1] == self then TR.sessions[self.index + 1] = nil end
-    local card = ZeD_WorldWindow and ZeD_WorldWindow.getObjectCard and ZeD_WorldWindow.getObjectCard()
+    local card = ZeD_WorldWindow and ZeD_WorldWindow.getObjectCard and ZeD_WorldWindow.getObjectCard(self.index)
     local e = card and card.entry
-    if e and e.t and e.t.s == self and ZeD_WorldWindow.closeObjectCard then ZeD_WorldWindow.closeObjectCard() end
+    if e and e.t and e.t.s == self and ZeD_WorldWindow.closeObjectCard then ZeD_WorldWindow.closeObjectCard(self.index) end
 end
 
 -- the trade can no longer go on (they closed, refused or left): the stand-in goes, so the game's
@@ -165,7 +165,8 @@ end
 function Session:cancel()
     if not self.open then return end
     self:finish()
-    tradingUISendUpdateState(self.player, self.other, TradingState.WindowWasClosed)
+    -- (guarded: this side is over whatever the word to the other player does, their player gone or this one dead)
+    pcall(tradingUISendUpdateState, self.player, self.other, TradingState.WindowWasClosed)
 end
 
 -- ---------------------------------------------------------------------------
@@ -470,14 +471,16 @@ end
 function Session:update()
     if not self.open then return end
     local player = self.player
-    if player:isDead() then return end
+    -- (dead: over, as Cancel. The World window closed with them, and the stand-in left up held the next character's menus
+    -- and transfers for good. QA's hunt c41-B1, Dec 22 2026)
+    if player:isDead() then self:cancel(); return end
     -- ZeD stepped aside (safe mode, the World window given back, or the window now another player's):
     -- the trade ends as Cancel does, so the game's guards never hold a player with no card to answer them
     if not TR.canOpen(player) then self:cancel(); return end
     -- they closed, refused or left: the game's guards let go at once (the card keeps their words and
     -- Close); once the card is gone too, the trade is over
     if self.released then
-        local c = ZeD_WorldWindow and ZeD_WorldWindow.getObjectCard and ZeD_WorldWindow.getObjectCard()
+        local c = ZeD_WorldWindow and ZeD_WorldWindow.getObjectCard and ZeD_WorldWindow.getObjectCard(self.index)
         local ce = c and c.entry
         if not (ce and ce.t and ce.t.s == self) then self:cancel() end
         return
@@ -512,7 +515,7 @@ end
 --- opens a shut World window for it (an event from the other player); false waits for the window.
 function Session:reshow(open)
     if not (self.open and ZeD_WorldWindow) then return end
-    local win = ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow()
+    local win = ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(self.index)
     if not win and not open then return end
     -- (split screen: never on another player's World window)
     if win and win._playerObj and win._playerObj ~= self.player then return end
