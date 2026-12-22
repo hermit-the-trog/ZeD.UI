@@ -35,7 +35,10 @@ local function cut(src, from)
     return string.sub(src, a, b)
 end
 local function jlist(t)
-    return { size = function() return #t end, get = function(_, i) return t[i + 1] end }
+    return { size = function() return #t end, iterator = function()
+        local k = 0
+        return { hasNext = function() return k < #t end, next = function() k = k + 1; return t[k] end }
+    end }
 end
 
 -- ---------------------------------------------------------------------------

@@ -214,6 +214,19 @@ function AD.getZoneName(animal)
     return (ok and val) or nil
 end
 
+-- How far a (squared) when it is alive, on the floor pz, within r2 and in player pn's sight; nil when not
+local function seenD2(a, px, py, pz, r2, pn)
+    if a:getHealth() <= 0 or math.floor(a:getZ()) ~= pz then return nil end
+    local dx, dy = a:getX() - px, a:getY() - py
+    local d = dx * dx + dy * dy
+    if d > r2 then return nil end
+    local sq = a:getCurrentSquare()
+    if not (sq and sq:isCouldSee(pn)) then return nil end
+    return d
+end
+
+local function nearer(p, q) return p.d2 < q.d2 end
+
 --- Every animal within reach tiles on the character's floor that he can see (in his line of sight), penned or
 -- not, nearest first: { { animal, d2 } }. From the cell's own list of animals, so no squares are walked.
 -- (1.2 extras item 11: what Nearby Animals shows; the Animals tab reads it once a second)
@@ -225,20 +238,15 @@ function AD.nearby(player, reach)
     local px, py, pz = player:getX(), player:getY(), math.floor(player:getZ())
     local pn = player:getPlayerNum()
     local r2 = reach * reach
-    for i = 0, list:size() - 1 do
-        local a = list:get(i)
-        local ok, d2 = pcall(function()
-            if a:getHealth() <= 0 or math.floor(a:getZ()) ~= pz then return nil end
-            local dx, dy = a:getX() - px, a:getY() - py
-            local d = dx * dx + dy * dy
-            if d > r2 then return nil end
-            local sq = a:getCurrentSquare()
-            if not (sq and sq:isCouldSee(pn)) then return nil end
-            return d
-        end)
+    -- (the cell's list is a LinkedList: get(i) walks from its start each time, so 200 animals were 20,000 steps. Walked
+    -- once with its iterator, and with one function for all in place of a new one for each. Dec 22 2026)
+    local it = list:iterator()
+    while it and it:hasNext() do
+        local a = it:next()
+        local ok, d2 = pcall(seenD2, a, px, py, pz, r2, pn)
         if ok and d2 then out[#out + 1] = { animal = a, d2 = d2 } end
     end
-    table.sort(out, function(p, q) return p.d2 < q.d2 end)
+    table.sort(out, nearer)
     return out
 end
 
