@@ -417,7 +417,10 @@ end
 local function _radioName(e)
     local n = e and e.deviceData and _safeGet(e.deviceData, "getDeviceName", "") or ""
     if type(n) ~= "string" or n == "" then return getText("IGUI_ItemType_Radio") end
-    return n:match("^[^%.]+%.(.+)$") or n
+    -- (only a bare full type, "Base.RadioRed", is cut, and that never holds a space: "Premium Tech. Walkie Talkie" and the
+    -- army's "US ARMY COMM. Ham Radio" are names. QA's hunt c18-B2, Dec 22 2026)
+    if not n:find(" ", 1, true) then return n:match("^[^%.]+%.(.+)$") or n end
+    return n
 end
 
 -- a name's words (split on single spaces, no pattern)

@@ -71,7 +71,8 @@ local function cut(from)
 end
 local hold = cut("function W.noticeHold(")
 local pre = cut("function ZeD_MessagesToasts:prerender()")
-check("NOTICE pieces found", hold ~= nil and pre ~= nil)
+local tl = cut("local function toastLines(")   -- (the lines kept on each toast, Dec 22 2026)
+check("NOTICE pieces found", hold ~= nil and pre ~= nil and tl ~= nil)
 check("NOTICE the hold has its cap", src:find("W.NOTICE_HOLD_MS = ", 1, true) ~= nil)
 
 local W = {}
@@ -97,7 +98,7 @@ function el:setWidth(v) self.width = v end
 function el:setHeight(v) self.height = v end
 local ZeD_MessagesToasts = el
 local chunk = "local W, MS, noticeK, ZeD_MessagesToasts = ...\n" .. hold
-    .. "\n" .. pre .. "\nreturn ZeD_MessagesToasts.prerender"
+    .. "\n" .. (tl or "") .. "\n" .. pre .. "\nreturn ZeD_MessagesToasts.prerender"
 W.NOTICE_HOLD_MS = 400
 local prerender = assert(loadstring(chunk))(W, MS, noticeK, el)
 local function frame() el._list_prev = el._list; prerender(el); return el._list and #el._list or 0 end

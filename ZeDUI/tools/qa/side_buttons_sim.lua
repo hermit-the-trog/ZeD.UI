@@ -201,7 +201,8 @@ list, st = boxes(hud)
 local ck
 for k, t in pairs(st) do if t.e == C then ck = k end end
 ok(#list == 2 and ck and st[ck].name == "Home inventory" and st[ck].tex == C.image, "C: the loose button, its words and picture (and D's)", #list)
-ok(D.vis == false and D._zedBoxed and PANEL._zedHiddenBtns == nil, "D: the column's button left the column for its box (Dec 17)")
+-- (before the column's own first frame too: the list is made here then, QA's hunt c39-S2, Dec 22 2026)
+ok(D.vis == false and D._zedBoxed and PANEL._zedHiddenBtns and PANEL._zedHiddenBtns[1] == D, "D: the column's button left the column for its box (Dec 17)")
 PANEL._zedHiddenBtns = {}
 D.vis, D._zedBoxed = true, nil
 boxes(hud)

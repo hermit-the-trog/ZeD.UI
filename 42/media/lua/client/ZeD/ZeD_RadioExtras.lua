@@ -49,7 +49,9 @@ end
 local GAMES = { "IGUI_RadioChannel", "IGUI_RadioFrequency", "IGUI_RadioFreqRange", "IGUI_RadioTwoway", "IGUI_RadioStrength" }
 local function tidy(s) return (tostring(s or ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")) end
 
-local kept = setmetatable({}, { __mode = "k" })   -- [device data] = { at, ch, name, lines }
+-- [device data] = { at, ch, name, lines }. (The game's Lua has no weak tables: one small entry stays for each set looked
+-- at in a session, and only with such a mod on.)
+local kept = {}
 
 -- the mods' lines for this set, or nil: { name = the channel's, lines = { words, ... } }
 local function read(dev, dd, player)

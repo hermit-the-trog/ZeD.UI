@@ -81,7 +81,24 @@ C.TABS = TABS
 local function tabOf(id) for _, t in ipairs(TABS) do if t.id == id then return t end end; return TABS[1] end
 
 -- the tabs this player has: Faction and Safehouse while in one, Admin for an admin
+-- (asked for the window, with no player given: kept for a second, and dropped when the game says a faction, a
+-- safehouse or the roles changed. The first two walk the server's lists, and a pinned chat draws all session.
+-- Dec 22 2026. The callers only read it.)
+local TABS_MS = 1000
+local tabsKept = { list = nil, p = nil, at = 0 }
+local function dropTabs() tabsKept.list = nil end
+if Events then
+    if Events.SyncFaction then Events.SyncFaction.Add(dropTabs) end
+    if Events.OnSafehousesChanged then Events.OnSafehousesChanged.Add(dropTabs) end
+    if Events.OnRolesReceived then Events.OnRolesReceived.Add(dropTabs) end
+end
 function C.tabsShown(p)
+    if p == nil then
+        local me, now, k = getPlayer(), getTimestampMs(), tabsKept
+        if k.list and k.p == me and now >= k.at and now - k.at < TABS_MS then return k.list end
+        k.list, k.p, k.at = nil, me, now
+        if me ~= nil then k.list = C.tabsShown(me); return k.list end
+    end
     p = p or getPlayer()
     local out = {}
     for _, t in ipairs(TABS) do
@@ -536,6 +553,9 @@ function C.send(text)
         if text:sub(1, 1) == "/" then
             -- any other command goes to the server as typed (the game's /help, an admin's commands)
             pcall(SendCommandToServer, text)
+            -- (the Enter that sent it is kept from the game here too, as below: QA's hunt c25-B5)
+            pcall(doKeyPress, false)
+            C._keysBackIn = 20
             return true
         end
         stream = tabOf(C.tab).stream
@@ -725,10 +745,7 @@ function ZeD_ChatWindow:pinRect()
     r.x, r.y, r.w, r.h = box.x - ZeD.T.sp.sm - box.w, box.y, box.w, box.h
     return r
 end
-function ZeD_ChatWindow:_watchBoxes()
-    ZeD_Window._watchBoxes(self)
-    if self._pinHover then self._updHelp = tr(self.pinned and "UI_ZeD_Chat_HelpUnpin" or "UI_ZeD_Chat_HelpPin") end
-end
+-- (the pin's own words in the help line: _watchBoxes, below)
 function ZeD_ChatWindow:onPinChange() C.savePlace(self) end
 
 -- ---------------------------------------------------------------------------
@@ -805,8 +822,12 @@ end
 -- the lines of the open tab, wrapped to the width (built again when the lines, the tab or the width change)
 function ZeD_ChatWindow:_wrapped(w)
     local T = ZeD.T
-    local key = tostring(#C.lines) .. ":" .. tostring(C.lines[#C.lines]) .. ":" .. C.tab .. ":" .. w .. ":" .. tostring(T) .. ":" .. tostring(self.picked) .. ":" .. C.muteSeq
-    if self._wrapKey == key and self._wrap then return self._wrap end
+    -- (field by field: joined into one string it was seven pieces on every frame. Dec 22 2026)
+    local n = #C.lines
+    local k = self._wrapKey
+    if k and self._wrap and k.n == n and k.last == C.lines[n] and k.tab == C.tab and k.w == w and k.T == T
+       and k.picked == self.picked and k.mute == C.muteSeq then return self._wrap end
+    k = { n = n, last = C.lines[n], tab = C.tab, w = w, T = T, picked = self.picked, mute = C.muteSeq }
     local tab = tabOf(C.tab)
     local out = {}
     local f = T.fontF2
@@ -843,9 +864,9 @@ function ZeD_ChatWindow:_wrapped(w)
     if self.picked and not found then
         self.picked, self._acts = nil, nil
         if self.zone == "acts" then self.zone = "lines" end
-        key = key .. ":gone"
+        -- (the key holds the line that was picked, so the next frame wraps once more without it)
     end
-    self._wrap, self._wrapKey = out, key
+    self._wrap, self._wrapKey = out, k
     return out
 end
 
@@ -866,6 +887,11 @@ function ZeD_ChatWindow:prerender()
     if not ok then ZeD.logOnce("chat window", err) end
 end
 
+local function setRect(o, k, x, y, w, h)
+    local r = o[k]
+    if not r then r = {}; o[k] = r end
+    r.x, r.y, r.w, r.h = x, y, w, h
+end
 -- the tabs, the lines, the line to type in
 function ZeD_ChatWindow:_drawBody()
     local T = ZeD.T
@@ -884,11 +910,14 @@ function ZeD_ChatWindow:_drawBody()
     local cues = Fo and Fo.cuesVisible and Fo.cuesVisible()
     -- the tabs
     local tx, ty = pad, top + px(U.GAP)
-    self._tabHits = {}
+    local hits = self._tabHits   -- (the click areas are filled in place, no new ones each frame. Dec 22 2026)
+    if not hits then hits = {}; self._tabHits = hits end
+    for i = #hits, #tabs + 1, -1 do hits[i] = nil end
     -- (the narrower window, Nov 23 2026: when every tab a player has does not fit the row at the tabs' own padding, the
     -- padding gives way, down to 3 units, so an admin's five tabs in a long language still fit)
     local f2 = T.fontF2
-    local words, textW = {}, 0
+    local words, textW = self._tabWords or {}, 0
+    self._tabWords = words
     for i, t in ipairs(tabs) do
         words[i] = ZeD.Atoms.textCase(tr(t.key))
         textW = textW + ZeD.TM:MeasureStringX(f2, words[i])
@@ -909,7 +938,9 @@ function ZeD_ChatWindow:_drawBody()
             local fy = ty + math.floor((T.tabH - ZeD.TM:getFontHeight(f2)) / 2)
             C.inkText(self, label, tx + padX, fy, (C.tab == t.id) and T.textHead or T.text, f2)
         end
-        self._tabHits[#self._tabHits + 1] = { x = tx, y = ty, w = tw, h = T.tabH, id = t.id }
+        local r = hits[i]
+        if not r then r = {}; hits[i] = r end
+        r.x, r.y, r.w, r.h, r.id = tx, ty, tw, T.tabH, t.id
         tx = tx + tw + px(2)
     end
     -- the window box (its menu: Name color, Theme, Accent...) has the controller: Up from the tabs
@@ -955,11 +986,11 @@ function ZeD_ChatWindow:_drawBody()
         local stw, sth = ZeD.TM:MeasureStringX(f3, sl), ZeD.TM:getFontHeight(f3)
         C.inkText(self, sl, sx + math.floor((sw - stw) / 2), iy + math.floor((ih - sth) / 2), T.text, f3)
     end
-    self._sendRect = { x = sx, y = iy, w = sw, h = ih }
-    self._inputRect = { x = pad, y = iy, w = iw, h = ih }
+    setRect(self, "_sendRect", sx, iy, sw, ih)
+    setRect(self, "_inputRect", pad, iy, iw, ih)
     -- the lines, newest at the bottom, between the tabs and the line to type in
     local ly0, ly1 = ty + T.tabH + px(U.GAP), iy - px(U.GAP)
-    self._linesRect = { x = pad, y = ly0, w = w - 2 * pad, h = ly1 - ly0 }
+    setRect(self, "_linesRect", pad, ly0, w - 2 * pad, ly1 - ly0)
     self:_drawLines(pad, ly0, w - 2 * pad, ly1 - ly0)
     if self._dim then
         -- (the words dim with the window: a wash of the base over the body)
@@ -1102,9 +1133,13 @@ function ZeD_ChatWindow:_watchBoxes()
     if self._ghost then
         self._boxPrevDown = isMouseButtonDown(0)
         self._closeWasDown, self._wboxWasDown, self._closeHover, self._wboxHover = false, false, false, false
+        self._pinHover, self._pinWasDown = false, false
         return
     end
-    return ZeD_Window._watchBoxes(self)
+    ZeD_Window._watchBoxes(self)
+    -- (the pin says what it does here: a pinned chat stays open, it does not roll up. This was a function of its own
+    -- that this one replaced as the file loaded: QA's hunt c25-B2, Dec 22 2026)
+    if self._pinHover then self._updHelp = tr(self.pinned and "UI_ZeD_Chat_HelpUnpin" or "UI_ZeD_Chat_HelpPin") end
 end
 
 -- keepPin: closed by the game, not the player (the server gone, safe mode): the pin is kept so a pinned window
@@ -1290,8 +1325,24 @@ function ZeD_ChatWindow:onJoypadDown(button, jd)
     if button == Joypad.AButton and self.zone == "input" then
         self:prefill()
         if OnScreenKeyboard and OnScreenKeyboard.Show then
-            local ok = pcall(OnScreenKeyboard.Show, self.playerNum, self.input, jd)
-            if not ok then self.input:focus() end
+            local ok, osk = pcall(OnScreenKeyboard.Show, self.playerNum, self.input, jd)
+            if not ok then self.input:focus()
+            elseif osk and osk.textEntryBox == self.input then
+                -- the keyboard's Enter key or RT sends what was typed, as the game's keyboard does (it queues a Return;
+                -- ZeD's only puts itself away). B is Back: it keeps the words in the line. QA's hunt c25-B1, Dec 22 2026
+                local win, pad = self, jd or self.joyfocus
+                local function sendIt()
+                    local okB, back = pcall(function() return JoypadButton.B:isDown(pad.id) end)
+                    if okB and back == true then return end
+                    if (win.input:getText() or ""):gsub("%s", "") ~= "" then win:submit() end
+                end
+                osk.onAccept = sendIt
+                -- (its Back key, pressed with A or the pointer, is Back as well, with no B down to tell it by. Dec 22 2026)
+                osk.pressKey = function(kb, k)
+                    if k and (k.id == "back" or k.id == "cancel") and kb.onAccept == sendIt then kb.onAccept = nil end
+                    return ZeD_Keyboard.pressKey(kb, k)
+                end
+            end
         else
             self.input:focus()
         end

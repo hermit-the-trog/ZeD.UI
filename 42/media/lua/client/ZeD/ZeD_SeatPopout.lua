@@ -207,7 +207,9 @@ function ZeD_SeatPopout:readSeats()
     local missing = false
     for _, st in ipairs(self._seats or {}) do if st.oz == nil then missing = true end end
     if not missing then return end
-    local s = wholeCarScript(self.vehicle)
+    -- (looked up once a car: the seats are read on every frame. QA's hunt c39-S5, Dec 22 2026)
+    if self._wholeFor ~= self.vehicle then self._wholeFor, self._whole = self.vehicle, wholeCarScript(self.vehicle) or false end
+    local s = self._whole or nil
     -- (what was tried, for the fallback line: the whole car's script name, or none found)
     self._filledFrom = s and tostring(s.getFullName and s:getFullName() or s) or "none found"
     if not s then return end

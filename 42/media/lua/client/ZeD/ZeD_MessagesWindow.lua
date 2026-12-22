@@ -327,7 +327,58 @@ function ZeD_MessagesWindow:buildCards(g, cur, areaX, areaW)
     return cy + self.scroll - g.body.y
 end
 
+-- THE LAYOUT IS KEPT while nothing it is built from changes (Dec 22 2026: every card, line and button of the picked
+-- source was made again on every draw, twice when they overflow; "Over your head" holds a hundred notes). What it is
+-- built from: the store (MS.seq moves on every add, read mark, count and answer), the picked source, Delete's
+-- question, the tokens and the text's measures; a press on a card drops it (pressCard writes on the message itself),
+-- and so does LAYOUT_MS, for what another mod's note changes on its own. A scroll only moves what is there.
+local LAYOUT_MS = 250
+function ZeD_MessagesWindow:keepLayout()
+    local L, g = self._keep, self._g
+    -- ("Copied" is on a card's button for a moment: laid out each frame till then, and once more to take it off. Its
+    -- card may be gone by then, another source picked, so the time is what ends it)
+    local cp = self._copied
+    if cp then
+        if getTimestampMs() >= cp.untilMs then self._copied = nil end
+        return false
+    end
+    if not L or not g then return false end
+    -- (T: a new table for a theme, accent, contrast, text size or scale; fs: the game's font size option. The fields
+    -- rather than ZeD.Text.wordsEpoch, which two players with their own themes would move in turn)
+    local X, st = ZeD.Text, ZeD._trState
+    if L.seq ~= MS.seq or L.sources ~= MS.sources or L.sel ~= self.sel or L.asking ~= self.asking or L.T ~= ZeD.T
+       or L.gen ~= ZeD._trGen or L.test ~= (st and st.on or false) or L.root ~= (ZeD.Scale and ZeD.Scale._root)
+       or not (X and X._fontsSettled) or L.fb ~= X.fallback or L.fs ~= (X._measureCache and X._measureCache.fsNow) then return false end
+    local items = self._cur and self._cur.items
+    if L.n ~= (items and #items or 0) or L.top ~= (items and items[1]) then return false end
+    local now = getTimestampMs()
+    if now < L.at or now - L.at >= (ZeD.Refresh and ZeD.Refresh.ms(LAYOUT_MS) or LAYOUT_MS) then return false end
+    local maxS = self._maxS or 0
+    if self.scroll > maxS then self.scroll = maxS end
+    local dy = L.scroll - self.scroll
+    if dy ~= 0 then
+        L.scroll = self.scroll
+        for _, c in ipairs(g.cards) do c.y = c.y + dy end
+        for _, b in ipairs(g.btns) do b.y = b.y + dy end
+    end
+    local sb = self._sb
+    if sb and not sb.dragging then sb.scrollPos = maxS > 0 and math.min(1, self.scroll / maxS) or 0 end
+    self:placeOnScreen()
+    return true
+end
+
+-- size and place: the middle of the player's screen, until it is moved (a drag, its saved place)
+function ZeD_MessagesWindow:placeOnScreen()
+    local w, h = self._layW, self._layH
+    if self.width ~= w then self:setWidth(w) end
+    if self.height ~= h then self:setHeight(h) end
+    local pn = self.playerNum
+    local sl, st, sw, sh = getPlayerScreenLeft(pn), getPlayerScreenTop(pn), getPlayerScreenWidth(pn), getPlayerScreenHeight(pn)
+    self:placeSelf(sl + math.floor((sw - w) / 2), st + math.floor((sh - h) / 2), sl, st, sw, sh)
+end
+
 function ZeD_MessagesWindow:layout()
+    if self:keepLayout() then return end
     local T = ZeD.T
     local Mo = ZeD.Molecules
     local px = T.px
@@ -368,7 +419,14 @@ function ZeD_MessagesWindow:layout()
     end
     g.contentH = ch
     local maxS = math.max(0, ch - ca.h)
-    if self.scroll > maxS then self.scroll = maxS end
+    -- (scrolled past the end, or the cards got shorter: they come down with the scroll, since this layout is kept and
+    -- the next frame does not place them again. Dec 22 2026)
+    local past = self.scroll - maxS
+    if past > 0 then
+        self.scroll = maxS
+        for _, c in ipairs(g.cards) do c.y = c.y + past end
+        for _, b in ipairs(g.btns) do b.y = b.y + past end
+    end
     self._maxS = maxS
     local sb = self._sb
     if not sb then
@@ -416,13 +474,18 @@ function ZeD_MessagesWindow:layout()
     -- (whose pop-ups, whose Delete: the source's; Mark all read is every source's)
     for _, b in ipairs(g.foot) do if b.id ~= "allread" then b.msg = cur end end
 
-    -- size and place: the middle of the player's screen, until it is moved (a drag, its saved place)
-    if self.width ~= w then self:setWidth(w) end
-    if self.height ~= h then self:setHeight(h) end
-    local pn = self.playerNum
-    local sl, st, sw, sh = getPlayerScreenLeft(pn), getPlayerScreenTop(pn), getPlayerScreenWidth(pn), getPlayerScreenHeight(pn)
-    self:placeSelf(sl + math.floor((sw - w) / 2), st + math.floor((sh - h) / 2), sl, st, sw, sh)
+    self._layW, self._layH = w, h
+    self:placeOnScreen()
     self._g = g
+    local X, st = ZeD.Text, ZeD._trState
+    if not (X and X._fontsSettled) then self._keep = nil; return end   -- (the fonts still load: the measures move)
+    local L = self._keep or {}
+    self._keep = L
+    L.seq, L.sources, L.sel, L.asking, L.T, L.gen, L.scroll = MS.seq, MS.sources, self.sel, self.asking, T, ZeD._trGen, self.scroll
+    L.test, L.root, L.fb = st and st.on or false, ZeD.Scale and ZeD.Scale._root, X.fallback
+    L.fs = X._measureCache and X._measureCache.fsNow
+    L.n, L.top = cur and #cur.items or 0, cur and cur.items[1]
+    L.at = getTimestampMs()
 end
 
 -- ---------------------------------------------------------------------------
@@ -478,7 +541,8 @@ function ZeD_MessagesWindow:prerender()
             local dc = (s.kind == "err" and (ZeD.ErrorColors and ZeD.ErrorColors.of(s.name) or T.danger)) or (unread > 0 and ac) or nil
             if dc then A.drawStatusDot(self, r.x + px(U.PAD), dy, dc, dsz)
             else A.drawStatusHollow(self, r.x + px(U.PAD), dy, td, dsz) end
-            local cnt = tostring(s.kind == "err" and (s.items[1] and s.items[1].count or 0) or #s.items)
+            local ei = s.kind == "err" and MS.errItem(s)   -- (a note may stand above the errors' card: QA's hunt c36-B2)
+            local cnt = tostring(ei and ei.count or #s.items)
             local cw = tw(T.fontF1, cnt)
             local col = onFocus and T.textOnFocus or tc
             local cc = onFocus and T.textOnFocus or td
@@ -643,6 +707,7 @@ end
 
 function ZeD_MessagesWindow:pressCard(b)
     if not b then return end
+    self._keep = nil   -- (what it writes on the message shows on the next draw: keepLayout)
     sound("UIActivateButton")
     if b.openMods then
         -- (the pause window opens on its Mods page, saying where the Mods screen will open: it takes the screen)
@@ -1050,7 +1115,9 @@ function W.openGuest(joypadData, name)
     MS.toasts = {}
     win.guestJoy = joypadData
     -- the pad starts on the note's first choice when there is one
+    -- (laid out first: the buttons come from the layout, which else runs on the first draw. QA's hunt c36-B7, Dec 22 2026)
     win.zone, win.cardsGrab = "list", nil
+    pcall(win.layout, win)
     if #win:cardButtons() > 0 then win.zone, win.cardFocus, win.cardsGrab = "cards", 1, true end
     joypadData.focus = win
     joypadData.activeWhilePaused = true
@@ -1197,7 +1264,9 @@ end
 
 -- this element's player's toasts (a notice for no one in particular goes to player one; a player who is not
 -- playing any more hands theirs to player one too)
+local NO_TOASTS = {}   -- (handed out while there is nothing to show; no caller writes to the answer)
 function W.toastsFor(pn, all)
+    if #all == 0 then return NO_TOASTS end
     local out = {}
     for _, t in ipairs(all) do
         local to = t.pn or 0
@@ -1220,6 +1289,28 @@ function W.noticeHold(el, tail, now)
     return now - el._noticeSince < W.NOTICE_HOLD_MS
 end
 
+-- A balloon's lines, kept on its toast (Dec 22 2026: they were cleaned, wrapped and measured again on every frame it
+-- stayed up, some thirty measures each). Worked out again when what it says changes (an error's count goes up in
+-- place) or the balloons' face does. In units, so ZeD's scale and theme are not in it; not kept while the fonts load
+-- or while the game's own fonts stand in, whose sizes the game's options move.
+local function toastLines(Bb, t)
+    local bare = t.bare or (t.source ~= nil and t.source == t.head) or false
+    local X = ZeD.Text
+    local F = X and X._fontsSettled and not X.fallback and ZeD.Font and ZeD.Font.sdf and ZeD.Font.sdf.body or nil
+    local n = t._nl
+    if n and F ~= nil and n.F == F and n.gen == ZeD._trGen and n.head == t.head and n.text == t.text and n.source == t.source
+       and n.long == t.long and n.bare == bare then
+        return n.lines, n.tw
+    end
+    -- (a bare notice, the survival guide's bubble: its head is its name already, so the text stands alone; so does
+    -- any balloon whose head is where it is from, ZeD.Messages.notice's and the admin notes (QA, Dec 2 2026: Roadworthy's
+    -- tip read "Roadworthy", then "Roadworthy | You're in neutral..."))
+    local body = bare and tostring(t.text or "") or (tostring(t.source or "") .. ((t.text and t.text ~= "") and (" | " .. t.text) or ""))
+    local lines, tw0 = Bb.noticeLines(t.head, body, t.long)
+    t._nl = { F = F, gen = ZeD._trGen, head = t.head, text = t.text, source = t.source, long = t.long, bare = bare, lines = lines, tw = tw0 }
+    return lines, tw0
+end
+
 function ZeD_MessagesToasts:prerender()
     local T = ZeD.T
     local pn = self.playerNum or 0
@@ -1227,7 +1318,8 @@ function ZeD_MessagesToasts:prerender()
     local Bb = ZeD.Bubbles
     if not T or not Bb or #list == 0 or not getPlayer() then
         if self.width > 1 then self:setWidth(1); self:setHeight(1) end
-        self._boxes, self._list = {}, {}
+        -- (four of these stand on the screen all the time, nearly always empty: nothing is made for them. Dec 22 2026)
+        if #self._boxes > 0 or #self._list > 0 then self._boxes, self._list = {}, {} end
         self._noticeShown, self._noticeSince = nil, nil
         return
     end
@@ -1243,12 +1335,7 @@ function ZeD_MessagesToasts:prerender()
     -- each toast's balloon: its head, then where it is from and what it says (the list's own order, oldest first)
     local items = {}
     for i, t in ipairs(list) do
-        -- (a bare notice, the survival guide's bubble: its head is its name already, so the text stands alone; so does
-        -- any balloon whose head is where it is from, ZeD.Messages.notice's and the admin notes (QA, Dec 2 2026: Roadworthy's
-        -- tip read "Roadworthy", then "Roadworthy | You're in neutral..."))
-        local bare = t.bare or (t.source ~= nil and t.source == t.head)
-        local body = bare and tostring(t.text or "") or (tostring(t.source or "") .. ((t.text and t.text ~= "") and (" | " .. t.text) or ""))
-        local lines, tw0 = Bb.noticeLines(t.head, body, t.long)
+        local lines, tw0 = toastLines(Bb, t)
         items[i] = { lines = lines, tw = tw0, dot = (t.kind == "crit" and T.danger) or (t.kind == "info" and (T.info or T.accent)) or (T.warning or T.accent), source = t.source, toast = t }
     end
     local sl = getPlayerScreenLeft(pn)

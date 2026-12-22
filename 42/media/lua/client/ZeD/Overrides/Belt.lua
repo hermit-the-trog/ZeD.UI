@@ -108,6 +108,34 @@ local function columnForeignVisible(panel)
     return false
 end
 
+-- WHAT THE GAME DRAWS FROM THE COLUMN BESIDE ITS BUTTONS (QA's hunt c50-B2, Dec 22 2026): the first player's Place Item
+-- cursor writes its keys ("Rotate", "Surface") through it, and the Display FPS key's figures are its text. A hidden
+-- element draws nothing, so with the column put away a small element of ZeD's own, under the rest of the interface,
+-- draws the two in the places the game gives them, while the column is away.
+local words = nil
+local function drawWords(self)
+    local pd = getPlayerData and getPlayerData(0)
+    local eq = pd and pd.equipped
+    if not (eq and eq._zedColHidden) or eq:getIsVisible() then return end
+    local cell = getCell()
+    local cursor = cell and cell:getDrag(0)
+    if cursor and cursor.isPlace3DCursor and cursor.drawPrompt then cursor:drawPrompt(0, self) end
+    if ISFPS and ISFPS.start and ISEquippedItem.renderFPS then ISEquippedItem.renderFPS(self) end
+    if ISEquippedItem.text then
+        self:drawText(ISEquippedItem.text, eq:getX() + eq:getRight(), eq:getY(), 1, 1, 1, 1, UIFont.Medium)
+    end
+end
+local function columnWords()
+    if words then return end
+    local el = ISUIElement:new(0, 0, 1, 1)
+    el:initialise()
+    el.render = drawWords
+    el:addToUIManager()
+    pcall(function() el.javaObject:setConsumeMouseEvents(false) end)   -- (it takes no press)
+    pcall(function() el:backMost() end)
+    words = el
+end
+
 -- Single player without -debug: the column goes once nothing but ZeD's
 -- replaced parts are left on it. Anything else showing keeps it up.
 local function columnPrerender(self)
@@ -123,6 +151,7 @@ local function columnPrerender(self)
     if self:getIsVisible() then
         self:setVisible(false)
         self._zedColHidden = true
+        if ISUIElement then columnWords() end
     end
 end
 

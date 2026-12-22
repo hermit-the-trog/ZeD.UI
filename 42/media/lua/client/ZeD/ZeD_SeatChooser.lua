@@ -638,10 +638,10 @@ end
 -- window, the number past the last seat and the controller's Y get in or out by the trunk): its function runs on a
 -- stand-in of that window, whose seats and closing are this picker's. True when it took the press.
 local STRIKES = 3
-local owned, strikes = {}, 0
+local owned, strikes = {}, {}   -- strikes[name]: each of the window's functions its own (QA's hunt c39-B1, Dec 22 2026)
 local function isMods(name)
     local fn = ISVehicleSeatUI and ISVehicleSeatUI[name]
-    if not fn or strikes >= STRIKES then return false end
+    if not fn or (strikes[name] or 0) >= STRIKES then return false end
     local o = owned[name]
     if not o or o.fn ~= fn then
         local SA = ZeD.StepAside
@@ -659,15 +659,18 @@ function S.modPress(self, name, arg)
         st.exitSeat = function(_, seat) self:exitSeat(seat) end
         st.close = function() self:close() end
         st.closeSelf = st.close
+        -- (what the game's window has of its own for a press, no buttons here: the game's press looked in a list that
+        -- was not there and threw before the mod's part ran. c39-B1)
+        st.joypadButtonsY, st.joypadButtons, st.joypadIndexY, st.joypadIndex = {}, {}, 1, 1
         self._gameWin = st
     end
     st.vehicle, st.character, st.playerNum = self.vehicle, self.character, self.playerNum
     st.joypadSeat, st.joyfocus = self.joypadSeat, self.joyfocus
     local ok, err = pcall(ISVehicleSeatUI[name], st, arg)
     if not ok then
-        strikes = strikes + 1
+        strikes[name] = (strikes[name] or 0) + 1
         -- (printed: another mod's error does not count toward ZeD's safe mode)
-        if strikes == 1 then print("[ZeD] SeatChooser " .. name .. ": " .. tostring(err)) end
+        if strikes[name] == 1 then print("[ZeD] SeatChooser " .. name .. ": " .. tostring(err)) end
     end
     return ok
 end

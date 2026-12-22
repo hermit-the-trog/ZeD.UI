@@ -192,8 +192,9 @@ local function _tick()
         end
     end
 end
-Events.OnTick.Add(_tick)
-if Events.OnTickEvenPaused then Events.OnTickEvenPaused.Add(_tick) end
+-- (one of the two: the engine sends OnTickEvenPaused at the top of every update, paused or not, and OnTick as well while
+-- the game runs, so with both it ran twice. QA's hunt c39-S6, Dec 22 2026)
+if Events.OnTickEvenPaused then Events.OnTickEvenPaused.Add(_tick) else Events.OnTick.Add(_tick) end
 -- With more than one player the game puts its speed controls back under the clock every frame (UIManager: Y from the
 -- clock, bottom of the screen in split-screen), after the tick and before the drawing, so parking them in the strip's
 -- own prerender came a frame too late and they still drew at player 1's corner (QA, Nov 13 2026). OnPreUIDraw is the

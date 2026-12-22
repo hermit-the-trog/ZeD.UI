@@ -272,7 +272,7 @@ function ZeD_CarRadio:prerender()
         self._plain = true
         local ok, err = pcall(self.prerenderPlain, self, part, st)
         R.endFrame()
-        if not ok then print("[ZeD] CarRadio: the plain card failed: " .. tostring(err)) end
+        if not ok then ZeD.logOnce("car radio plain", err) end   -- (once, not a line a frame: QA's hunt c23-S2)
         return
     end
     self._plain = false
@@ -296,7 +296,7 @@ function ZeD_CarRadio:prerender()
         if focused and c.knob and self._grab then
             PL.grabCue(cv, c, ac, PRESS_SHADE)   -- (punch list 228k: grabbed by the controller's A)
         elseif focused then
-            if c.knob then PL.cue(cv, c, ac, 0.55) else PL.markKey(self, c, 0, 0, s, OWN_FOCUS) end
+            if c.knob then PL.cue(cv, c, ac, 0.55) else PL.markKey(self, c, 0, lid, s, OWN_FOCUS) end   -- (the plate's top is under the close box: QA's hunt c23-B1)
         elseif hovered then
             if c.knob then PL.cue(cv, c, ac, 0.30) else PL.hoverKey(cv, c) end
         end

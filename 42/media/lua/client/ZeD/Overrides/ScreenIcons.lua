@@ -32,7 +32,9 @@ local HIDE = { "invBtn", "healthBtn", "craftingBtn", "buildBtn", "movableBtn", "
 
 local function hideButtons(panel)
     local hidden = {}
-    local shown = {}   -- the ones vanilla had showing, for safe mode to show again
+    -- the ones vanilla had showing, for safe mode to show again (a mod's button the belt took first is in it already:
+    -- ZeD_SideButtons.lua)
+    local shown = panel._zedHiddenBtns or {}
     for _, key in ipairs(HIDE) do
         local b = panel[key]
         if b and b.setVisible then

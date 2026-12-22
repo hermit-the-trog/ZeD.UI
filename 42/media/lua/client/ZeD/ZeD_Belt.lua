@@ -1033,6 +1033,23 @@ function B.keysClearOfDash(boxes, sy, dashTop, gap)
     return sy
 end
 
+-- the same box across frames (the layout rebuilds the box tables every frame)
+local function sameBox(a, b)
+    return a ~= nil and b ~= nil and a.kind == b.kind and a.i == b.i and a.which == b.which and a.id == b.id
+end
+
+-- The controller's place is a box's number, and a new layout can put a box in before it or take one away (the ammo tab
+-- when a gun is drawn, the notice, chat): it goes on with the box it was on; with that box gone, it stays inside the row
+-- and off the ammo tab, which takes no press (QA's hunt c22-B1, Dec 22 2026: A then put the off hand's item away).
+function ZeD_BeltHUD:_padFollow(was)
+    local g, boxes = self._gp, self._boxes
+    for i, b in ipairs(boxes) do
+        if sameBox(was, b) and was.n == b.n then g.idx = i; return end
+    end
+    g.idx = math.max(1, math.min(g.idx, #boxes))
+    if boxes[g.idx] and boxes[g.idx].kind == "ammo" then g.idx = g.idx - 1 end
+end
+
 -- The layout, kept while nothing it is built from changes (a draw-cost saving): the token table
 -- (theme, accent, text size, UI scale and art zoom all make a new one), the character, the slots and their kinds,
 -- the worn watch and its plate and wrist; the slots' materials are looked up again every second. Only
@@ -1069,7 +1086,9 @@ function ZeD_BeltHUD:_layoutCached(slots)
     end
     if dirty then
         self._tailChat, self._tailPvp, self._tailNotice = chat, pvp, notice
+        local was = self._gp and self._boxes and self._boxes[self._gp.idx]
         local w, h = self:_layout(slots, wItem, wPlate, wWrist, ammo, two)
+        if was then self:_padFollow(was) end
         local types = {}
         for i = 1, n do
             local s = slots[i]
@@ -1250,16 +1269,53 @@ function B.bagList(p)
     end
     return list
 end
+-- (Dec 22 2026: every item of the main inventory was asked its kind twice a second, for the button's icon alone.)
+local function bagEntry(it)
+    return { name = it:getName(), tex = it:getTex(), inv = it:getInventory(), id = it:getID(), ftype = it:getFullType() }
+end
+-- the bag rec names among what he wears and holds (the game's isEquipped is exactly those), as the list would find it:
+-- by its id, else the one of the same kind. Returns the entry or nil, and whether the whole list is needed: the game's
+-- worn list can't be read, or two of that kind are on him (the first in his inventory counts, and only the list knows)
+local function bagWorn(p, rec)
+    local inv, worn = p:getInventory(), call(p, "getWornItems")
+    if not worn then return nil, true end
+    local n = worn:size()
+    local byType = nil
+    for i = -1, n - 1 do
+        local it
+        if i == -1 then it = p:getPrimaryHandItem() else it = worn:get(i):getItem() end
+        for k = 1, (i == -1) and 2 or 1 do
+            if k == 2 then
+                local pri = it
+                it = p:getSecondaryHandItem()
+                if it == pri then it = nil end
+            end
+            if it and call(it, "getCategory") == "Container" and call(it, "getInventory") and call(it, "getContainer") == inv then
+                if it:getID() == rec.id then return bagEntry(it), false end
+                if it ~= byType and it:getFullType() == rec.type then
+                    if byType then return nil, true end
+                    byType = it
+                end
+            end
+        end
+    end
+    return byType and bagEntry(byType) or nil, false
+end
 -- the picked entry (the Pocket when none is picked or the bag is not on him), looked up twice a second
 function B.bagChosen(p, pn)
     if not p then return nil end
     local c = B._bagCache[pn or 0]
     local now = getTimestampMs and getTimestampMs() or 0
     if c and c.p == p and now - c.at < (ZeD.Refresh and ZeD.Refresh.ms(500) or 500) then return c.e end
-    local list = B.bagList(p)
     local rec = p:getModData()[B.BAG_KEY]
-    local e = list[1]
-    if type(rec) == "table" and rec.id then
+    local e, whole = nil, false
+    if type(rec) == "table" and rec.id then e, whole = bagWorn(p, rec) end
+    if not e and not whole then
+        e = { name = getText("IGUI_InventoryTooltip"), tex = getTexture("media/ui/Container_Pocket.png"), inv = p:getInventory() }
+    end
+    if whole then
+        local list = B.bagList(p)
+        e = list[1]
         -- the same bag by its id; else one of the same kind (the same backpack swapped for another)
         local byType = nil
         for i = 2, #list do
@@ -1460,11 +1516,6 @@ function ZeD_BeltHUD:_layout(slots, wItem, wPlate, wWrist, ammo, two)
     return x, h
 end
 
--- the same box across frames (the layout rebuilds the box tables every frame)
-local function sameBox(a, b)
-    return a ~= nil and b ~= nil and a.kind == b.kind and a.i == b.i and a.which == b.which and a.id == b.id
-end
-
 function ZeD_BeltHUD:boxAt(x, y)
     for _, b in ipairs(self._boxes) do
         if x >= b.x and x < b.x + b.w and y >= b.y and y < b.y + b.h then
@@ -1477,12 +1528,21 @@ function ZeD_BeltHUD:boxAt(x, y)
     return nil
 end
 
--- The dragged items (a ZeD inventory drag sets ISMouseDrag.dragging)
+-- The dragged items (a ZeD inventory drag sets ISMouseDrag.dragging). The list is kept for one drag, made again every
+-- DRAG_MS (Dec 22 2026: it was made on every frame of a drag, every stack opened up)
+local DRAG_MS = 250
 local function draggedItems()
     local d = ISMouseDrag and ISMouseDrag.dragging
-    if not d then return nil end
+    if not d then B._drag = nil; return nil end
+    local now = getTimestampMs and getTimestampMs() or 0
+    local c = B._drag
+    if c and c.d == d and c.n == #d and now >= c.at and now - c.at < DRAG_MS then return c.items end
     local ok, items = pcall(ISInventoryPane.getActualItems, d)
-    if ok and items and #items > 0 then return items end
+    if ok and items and #items > 0 then
+        B._drag = { d = d, n = #d, at = now, items = items }
+        return items
+    end
+    B._drag = nil
     return nil
 end
 
@@ -1513,8 +1573,39 @@ function B.bagTakes(pn, items)
 end
 
 -- What a box would do with the current drag: "fit" / "no" / nil
+-- (while the belt draws one drag, a hand's and a slot's answer is kept DRAG_MS, and what every slot asks of an item, a
+-- belt attachment and not broken, is asked once a second for all of them: Dec 22 2026, a drag of fifty things that
+-- fit nowhere asked the game about each one for every slot and both hands, on every frame. A drop asks everything
+-- anew, B.takeDrop.)
 function ZeD_BeltHUD:_dropState(b, items)
     if not items then return nil end
+    local dc = B._drag
+    if dc and dc.items == items and (b.kind == "hand" or b.kind == "slot") then
+        local now = getTimestampMs and getTimestampMs() or 0
+        local cur = b.s and b.s.item
+        local key = b.kind == "hand" and "hand" or b.i
+        local m = self._dropKept
+        if not m or m.d ~= dc.d or m.n ~= #items then m = { d = dc.d, n = #items }; self._dropKept = m end
+        local c = m[key]
+        if c and c.cur == cur and now >= c.at and now - c.at < DRAG_MS then return c.st, c.it end
+        if not c then c = {}; m[key] = c end
+        local list = items
+        if b.kind == "slot" then
+            if not (m.att and now >= m.attAt and now - m.attAt < 1000) then
+                m.att, m.attAt = {}, now
+                for _, it in ipairs(items) do
+                    if call(it, "getAttachmentType") and not call(it, "isBroken") then m.att[#m.att + 1] = it end
+                end
+            end
+            list = m.att
+        end
+        c.at, c.cur = now, cur
+        c.st, c.it = self:_dropAsk(b, list)
+        return c.st, c.it
+    end
+    return self:_dropAsk(b, items)
+end
+function ZeD_BeltHUD:_dropAsk(b, items)
     if b.kind == "bag" then
         -- (asked again at most every 250 ms for one drag: a long drag list costs a rule check an item)
         local now = getTimestampMs and getTimestampMs() or 0
@@ -2201,16 +2292,30 @@ end
 
 -- the PvP marker's words while the server's safety system is on ("PvP on", "PvP off 7"; nil otherwise), with "|z"
 -- for the non-PvP zone outline: the layout's key (a change lays the belt out again)
+-- (asked four times a second: the server's setting, the player's safety and the zone he stands in were eight guarded
+-- questions on every frame of a server game. QA's hunt c22-S2, Dec 22 2026)
+B.PVP_MS = 250
 function B.pvpWords(p)
     if not (p and isClient() and ZeD.ServerTab and ZeD.ServerTab.pvpState) then return nil end
+    local pn = p:getPlayerNum()
+    B._pvpC = B._pvpC or {}
+    local c = B._pvpC[pn]
+    local now = getTimestampMs and getTimestampMs() or 0
+    local ts = ZeD._trState and ZeD._trState.on
+    if c and c.p == p and c.gen == ZeD._trGen and c.ts == ts and now >= c.at and now - c.at < (ZeD.Refresh and ZeD.Refresh.ms(B.PVP_MS) or B.PVP_MS) then return c.w end
+    if not c then c = {}; B._pvpC[pn] = c end
     local pv = ZeD.ServerTab.pvpState(p)
     -- (kept per player: split view's two belts each show their own player's state)
     B._pvpOf = B._pvpOf or {}
-    B._pvpOf[p:getPlayerNum()] = pv
-    if not pv then return nil end
-    local t = ZeD.tr(pv.on and "UI_ZeD_Srv_PvPOn" or "UI_ZeD_Srv_PvPOff")
-    if pv.left > 0 then t = t .. " " .. tostring(pv.left) end
-    return t .. (pv.zone and "|z" or "")
+    B._pvpOf[pn] = pv
+    local t = nil
+    if pv then
+        t = ZeD.tr(pv.on and "UI_ZeD_Srv_PvPOn" or "UI_ZeD_Srv_PvPOff")
+        if pv.left > 0 then t = t .. " " .. tostring(pv.left) end
+        t = t .. (pv.zone and "|z" or "")
+    end
+    c.p, c.gen, c.ts, c.at, c.w = p, ZeD._trGen, ts, now, t
+    return t
 end
 
 -- THE MESSAGES NOTICE ON THE ROW (Belt row, the director, Nov 23 2026: "Belt, space, time, space, messages, chat"; and,
@@ -2367,19 +2472,26 @@ end
 -- What the Messages note's count says (KISS #42): "ours" a new error from ZeD itself, "note" a new note (no error of
 -- ours), "others" only other mods' or the game's new errors; nil nothing new. An error's source is the mod its stack
 -- names (ZeD_Messages fileError), ZeD's by its mod name.
+-- (ZeD's own name in the game's mod list, asked once: the error notice asks this of every source on every frame,
+-- and the name does not change while the game runs. Dec 22 2026)
+local _zedModName = nil
 function B.isZeDSource(name)
     name = tostring(name or "")
     if name:sub(1, 7) == "ZeD-GUI" then return true end
-    local ok, mine = pcall(function() local mi = getModInfoByID("ZeD_UI"); return mi and mi:getName() end)
-    return ok and mine ~= nil and name == tostring(mine)
+    if _zedModName == nil then
+        local ok, mine = pcall(function() local mi = getModInfoByID("ZeD_UI"); return mi and mi:getName() end)
+        if ok and mine ~= nil then _zedModName = tostring(mine) end
+    end
+    return _zedModName ~= nil and name == _zedModName
 end
 function B.lampTone()
     local M = ZeD.Messages
     local ours, note, others = false, false, false
     for name, s in pairs(M and M.sources or {}) do
-        for _, it in ipairs(s.items or {}) do
+        -- (the notes over his head are kept already read: M.unread. Dec 22 2026)
+        for _, it in ipairs(s.kind ~= "halo" and s.items or {}) do
             if not it.read then
-                if s.kind ~= "err" then note = true
+                if s.kind ~= "err" and it.k ~= "err" then note = true
                 elseif B.isZeDSource(name) then ours = true
                 else others = true end
             end
@@ -2714,7 +2826,9 @@ function ZeD_BeltHUD:_prerender()
             if gpTarget == b then ZeD.Focus.mark(self, b.x, b.y, b.w, b.h, self._mkOpts) end
             if b == over and not dragging then self._hover = { b = b } end
         elseif b.kind == "hand" then
-            local item = b.which == "p" and pri or (not two and sec or nil)
+            -- (each hand its own: "p and pri or sec" drew the off hand's item in an empty main hand's box too. Dec 22 2026)
+            local item
+            if b.which == "p" then item = pri elseif not two then item = sec end
             o.item = item
             o.label = B.handName(b.which)
             -- an empty hand shows which hand it is, a right or a left hand (punch list 155, the director: "a left hand
@@ -3046,6 +3160,14 @@ function ZeD_BeltHUD:_finishOut(x, y)
     return true
 end
 
+-- What the hand of a hand box holds, nil when it is empty (Dec 22 2026: "p and main or off" read an empty main hand as
+-- the off hand, so a press on the empty box put the flashlight away)
+local function handItem(p, b)
+    if not p then return nil end
+    if b.which == "p" then return p:getPrimaryHandItem() end
+    return p:getSecondaryHandItem()
+end
+
 function ZeD_BeltHUD:onMouseUp(x, y)
     if not self._drawn or not hudLive(self.playerNum) then
         -- (a belt that is not showing drops any drag it was holding, so it cannot stay armed) (beast W40); faded
@@ -3072,7 +3194,7 @@ function ZeD_BeltHUD:onMouseUp(x, y)
     elseif b.kind == "hand" then
         -- a click on a hand puts its item away, as the pad's A does (QA K2-2)
         local pl = getSpecificPlayer(self.playerNum)
-        local item = pl and (b.which == "p" and pl:getPrimaryHandItem() or pl:getSecondaryHandItem())
+        local item = handItem(pl, b)
         if item then
             pcall(function() ZeD.uiSound("UIActivateButton") end)
             ISInventoryPaneContextMenu.unequipItem(item, self.playerNum)
@@ -3099,7 +3221,7 @@ function ZeD_BeltHUD:onRightMouseUp(x, y)
     if b.kind == "slot" then
         B.rightMenu(self.playerNum, b.i)
     else
-        local item = b.which == "p" and p:getPrimaryHandItem() or p:getSecondaryHandItem()
+        local item = handItem(p, b)
         if item then ISInventoryPaneContextMenu.createMenu(self.playerNum, true, { item }, getMouseX(), getMouseY()) end
     end
     return true
@@ -3137,7 +3259,7 @@ function B.takeDrop(playerNum, items, content, srcInv)
         return true
     end
     if not b or b.kind == "notice" or b.kind == "speed" or b.kind == "watch" or b.kind == "ammo" or b.kind == "chat" or b.kind == "pvp" or b.kind == "extra" then return true end   -- over the strap, the watch, the ammo box, a key: no drop to the floor either
-    local st, it = hud:_dropState(b, items)
+    local st, it = hud:_dropAsk(b, items)   -- (the drop itself: asked anew, never the drawing's kept answer)
     if st ~= "fit" then return true end
     if b.kind == "hand" then
         local two = call(it, "isTwoHandWeapon") == true or call(it, "isRequiresEquippedBothHands") == true
@@ -3348,8 +3470,8 @@ function ZeD_BeltHUD:onJoypadDown(button, joypadData)
     if button == Joypad.AButton then
         if b.kind == "slot" then
             B.activate(self.playerNum, b.i)
-        else
-            local item = b.which == "p" and p:getPrimaryHandItem() or p:getSecondaryHandItem()
+        elseif b.kind == "hand" then
+            local item = handItem(p, b)
             if item then ISInventoryPaneContextMenu.unequipItem(item, self.playerNum) end
         end
     elseif button == Joypad.XButton then
@@ -3357,8 +3479,8 @@ function ZeD_BeltHUD:onJoypadDown(button, joypadData)
         local ctx
         if b.kind == "slot" then
             ctx = B.slotMenu(self.playerNum, b.i, ax, ay)
-        else
-            local item = b.which == "p" and p:getPrimaryHandItem() or p:getSecondaryHandItem()
+        elseif b.kind == "hand" then
+            local item = handItem(p, b)
             if item then ctx = ISInventoryPaneContextMenu.createMenu(self.playerNum, true, { item }, ax, ay) end
         end
         if ctx then

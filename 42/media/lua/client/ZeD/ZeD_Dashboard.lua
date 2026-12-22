@@ -332,7 +332,7 @@ local function _state(vehicle, chr, keep)
     st.hotwired = _get(vehicle, "isHotwired", false)
     st.speed    = math.abs(_get(vehicle, "getCurrentSpeedKmHour", 0))
     st.rpmRaw   = st.running and _get(vehicle, "getEngineSpeed", 0) or 0
-    st.gear     = _safe(function() return tostring(vehicle:getTransmissionNumberLetter()) end, "D")
+    st.gear     = _get(vehicle, "getTransmissionNumberLetter", "D")
     if keep then
         local now = getTimestampMs()
         local sl = keep._slow
@@ -615,10 +615,26 @@ function D.addHeaterHook(id, fn)
     end
     D.heaterHooks[#D.heaterHooks + 1] = { id = id, fn = fn }
 end
+-- The game's rule for turning the heater on, from its window's own function, so a mod's rule counts too (Autotsar
+-- Trailers: a trailer home's motor): updateButtons, on a stand-in, says whether the Turn on button is live.
+local function heaterAllowed(v, character)
+    if _safe(function() return v:isEngineRunning() or v:isKeysInIgnition() end, false) then return true end
+    if not (ISVehicleACUI and ISVehicleACUI.updateButtons) then return false end
+    local on = false
+    local none = function() end
+    local ok = { setEnable = function(_, e) on = e end, setTooltip = none, setTitle = none }
+    pcall(ISVehicleACUI.updateButtons, { vehicle = v, character = character, heater = v:getPartById("Heater"), ok = ok })
+    return on == true
+end
 local function _sendHeater(chr, v, on, temp)
     local heater = v:getPartById("Heater"); if not heater then return end
     local md = heater:getModData()
     local wasOn, oldTemp = md.active == true, tonumber(md.temperature) or 0
+    -- (every way to turn it on asks the same: the plate's buttons as the heater key. QA's hunt c27-B3, Dec 22 2026)
+    if on and not wasOn and not heaterAllowed(v, chr) then
+        if HaloTextHelper and HaloTextHelper.addBadText then pcall(HaloTextHelper.addBadText, chr, getText("UI_Vehicle_HeaterNeedKey")) end
+        return
+    end
     temp = math.max(-25, math.min(25, temp or oldTemp))
     sendClientCommand(chr, "vehicle", "toggleHeater", { on = on, temp = temp })
     for _, h in ipairs(D.heaterHooks) do
@@ -678,8 +694,15 @@ ACT.heat   = function(chr, v, st) if st.heaterOn and not st.ac then _sendHeater(
 ACT.off    = function(chr, v, st) _sendHeater(chr, v, false, st.heaterTemp) end
 ACT.def    = function(chr, v, st) _sendHeater(chr, v, true, 25) end
 ACT.ac     = function(chr, v, st) if st.ac then _sendHeater(chr, v, false, st.heaterTemp) else _sendHeater(chr, v, true, -math.max(8, math.abs(st.heaterTemp))) end end
-ACT.tempup = function(chr, v, st) _sendHeater(chr, v, st.heaterOn, st.heaterTemp + 8) end
-ACT.tempdn = function(chr, v, st) _sendHeater(chr, v, st.heaterOn, st.heaterTemp - 8) end
+-- (a step never leaves it on at 0, where the game neither heats nor cools: it goes on to the other side. QA's hunt
+-- c27-B1, Dec 22 2026)
+local function _tempStep(st, d)
+    local t = st.heaterTemp + d
+    if t == 0 and st.heaterOn then t = t + d end
+    return t
+end
+ACT.tempup = function(chr, v, st) _sendHeater(chr, v, st.heaterOn, _tempStep(st, 8)) end
+ACT.tempdn = function(chr, v, st) _sendHeater(chr, v, st.heaterOn, _tempStep(st, -8)) end
 ACT.temp   = function(chr, v, st, secondary) if secondary then ACT.tempdn(chr, v, st) else ACT.tempup(chr, v, st) end end
 local FAN_MAG = { 8, 17, 25 }
 local function _fanTemp(st, f) return ((st.heaterTemp or 0) < 0 and -1 or 1) * FAN_MAG[f] end
@@ -946,6 +969,18 @@ function ZeD_Dashboard:_control(id, x, y, w, h, st, enabled)
     end
 end
 
+-- What A, X and B do on a control, one function each for every control of every frame: the element says which
+-- control it is (el.ctl) and whether X does anything on it (el.sec). (Dec 22 2026: three functions and a joined id
+-- were made for each of a dozen controls on every frame of a drive.)
+local function _elActivate(win, el) win:_fire(el.ctl, false) end
+local function _elContext(win, el) if el.sec then win:_fire(el.ctl, true) end end
+local function _elCancel(win) win:_release(); win:_unregister() end
+local _dashIds = {}
+local function _dashId(id)
+    local s = _dashIds[id]
+    if not s then s = "dash:" .. id; _dashIds[id] = s end
+    return s
+end
 -- the control's focus element for the pad (hr: its rect in panel pixels); the plate and the simple strip both
 -- come here, so A, X and B do the same on either
 function ZeD_Dashboard:_element(id, hr, st)
@@ -954,13 +989,11 @@ function ZeD_Dashboard:_element(id, hr, st)
     if id == "ignition" and (not st.keysIn or st.started) then secondary = nil end
     if id == "odoButton" and not st.odoTrip then secondary = nil end     -- (zeroing waits for the trip to show)
     local el = {
-        x = hr.x, y = hr.y, w = hr.w, h = hr.h, id = "dash:" .. id,
+        x = hr.x, y = hr.y, w = hr.w, h = hr.h, id = _dashId(id), ctl = id, sec = secondary,
         promptA = self._pad and ZeD.tr(_promptKey(id, st)) or nil,
         promptX = (self._pad and secondary) and ZeD.tr(secondary) or nil,
         promptB = self._pad and ZeD.tr("UI_ZeD_Dash_PromptDrive") or nil,
-        onActivate = function(win, el) win:_fire(id, false) end,
-        onContextMenu = function(win, el) if secondary then win:_fire(id, true) end end,
-        onCancel = function(win, el) win:_release(); win:_unregister() end,
+        onActivate = _elActivate, onContextMenu = _elContext, onCancel = _elCancel,
     }
     self._elements[#self._elements + 1] = el
     if id == "vol" then self:_volKnob(el, st) end
@@ -2338,7 +2371,8 @@ function ZeD_Dashboard:prerender()
     local now = getTimestampMs()
     local dt = self._lastMs and math.max(0, math.min(250, now - self._lastMs)) or 0
     self._lastMs = now
-    self._driver = _safe(function() return vehicle:isDriver(chr) end, false)
+    local okDr, isDr = pcall(vehicle.isDriver, vehicle, chr)
+    self._driver = okDr and isDr or false
     if self._odoCar and not self._driver then self:_odoLeave() end    -- (moved out of the driver's seat)
     -- (no dash for a passenger, as in the game: one that missed the seat change goes now; KISS #56)
     if not self._driver then self:setVisible(false); self:_release(); self:_unregister(); return end
@@ -2362,8 +2396,7 @@ function ZeD_Dashboard:prerender()
     self._xs =(#D._extras > 0) and D.extrasNow(chr, vehicle, self._driver) or nil   -- (other mods' readouts, D.addExtra)
     self:_trip(vehicle, st, dt)
     self._st = st
-    local scriptName = _safe(function() return tostring(vehicle:getScriptName() or "") end, "")
-    self._scriptLow = scriptName:lower()
+    local scriptName = tostring(_get(vehicle, "getScriptName", ""))
     -- the design and the badge lines, worked out again only for another car or language (working them
     -- out every frame showed in the draw cost)
     local bk = self._badgeKey
@@ -2377,6 +2410,7 @@ function ZeD_Dashboard:prerender()
         des, designId, ownFamily = bk.des, bk.id, bk.own
     else
         des, designId, ownFamily = _designFor(scriptName)
+        self._scriptLow = scriptName:lower()
         self._cabin, self._texNames = _cabinOf(vehicle, des, designId)
         -- every state picture of the design asked for now, as the dash first shows the car: the game loads a picture
         -- in the background the first time it is asked for, and one first wanted mid-drive was missing for a frame
@@ -2737,17 +2771,6 @@ function D.canHeater(character)
     if inst.playerNum ~= character:getPlayerNum() then return false end
     return _safe(function() return vehicle:getPartById("Heater") ~= nil end, false)
 end
--- The game's rule for turning the heater on, from its window's own function, so a mod's rule counts too (Autotsar
--- Trailers: a trailer home's motor): updateButtons, on a stand-in, says whether the Turn on button is live.
-local function heaterAllowed(v, character)
-    if _safe(function() return v:isEngineRunning() or v:isKeysInIgnition() end, false) then return true end
-    if not (ISVehicleACUI and ISVehicleACUI.updateButtons) then return false end
-    local on = false
-    local none = function() end
-    local ok = { setEnable = function(_, e) on = e end, setTooltip = none, setTitle = none }
-    pcall(ISVehicleACUI.updateButtons, { vehicle = v, character = character, heater = v:getPartById("Heater"), ok = ok })
-    return on == true
-end
 function D.heater(character)
     if not D.canHeater(character) then return false end
     local inst = D._instances[character:getPlayerNum()] or D._instance
@@ -2756,10 +2779,9 @@ function D.heater(character)
     local st = _state(v, character)
     if st.heaterOn then
         _sendHeater(character, v, false, st.heaterTemp)
-    elseif heaterAllowed(v, character) then
-        _sendHeater(character, v, true, st.heaterTemp)
-    elseif HaloTextHelper and HaloTextHelper.addBadText then
-        pcall(HaloTextHelper.addBadText, character, getText("UI_Vehicle_HeaterNeedKey"))
+    else
+        -- (never set in this car: 0, which neither heats nor cools, so it starts at the plate's own first heat. c27-B1)
+        _sendHeater(character, v, true, (st.heaterTemp ~= 0) and st.heaterTemp or 8)
     end
     inst._climateUntil = getTimestampMs() + CLIMATE_MS
     local pn = character:getPlayerNum()

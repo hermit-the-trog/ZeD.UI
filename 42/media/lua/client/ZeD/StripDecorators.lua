@@ -25,8 +25,9 @@
 -- id replaces the first. A button scrolled out of the strip is clipped by the
 -- strip, so a decorator may be called for one that is not in view.
 --
--- QA: every decorator that ran without error is stamped on the window,
--- win._stripDecorated[ItemContainer][id] = true.
+-- QA: while a check has set win._stripDecorated = {}, every decorator that ran without error is
+-- stamped there, win._stripDecorated[ItemContainer][id] = true. Nothing is stamped in a player's game:
+-- the table held on to every container the strip had ever shown (Dec 22 2026).
 -- ============================================================================
 
 ZeD = ZeD or {}
@@ -56,12 +57,13 @@ function X.run(panel, win, side, entry, x, y, w, h)
         local ok, err = pcall(d.fn, panel, entry, x, y, w, h, win)
         if ok then
             if inv then
-                -- the stamp QA reads (Java objects work as table keys)
+                -- the stamp QA reads, only where a check has made the table (Java objects work as table keys)
                 local st = win._stripDecorated
-                if not st then st = {}; win._stripDecorated = st end
-                local per = st[inv]
-                if not per then per = {}; st[inv] = per end
-                per[d.id] = true
+                if st then
+                    local per = st[inv]
+                    if not per then per = {}; st[inv] = per end
+                    per[d.id] = true
+                end
             end
         elseif X.errors[d.id] == nil then
             X.errors[d.id] = tostring(err)    -- kept once, never printed per frame

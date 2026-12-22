@@ -88,15 +88,25 @@ local function entryOf(el, size)
 end
 
 -- ZeD's extras source: the framework's lit moodles for this player, by name as the framework stacks them
-local names = {}
+local named = {}   -- [player] = { store = the store the names are of, n, known = which they are, 1.. = the names in order }
 local function byName(a, b) return tostring(a) < tostring(b) end
 function F.list(player, playerNum, size, out)
     local store = type(MF) == "table" and type(MF.MoodlesStorage) == "table" and MF.MoodlesStorage[playerNum or 0] or nil
     if type(store) ~= "table" then return end
-    local n = 0
-    for name in pairs(store) do n = n + 1; names[n] = name end
-    for i = #names, n + 1, -1 do names[i] = nil end
-    table.sort(names, byName)
+    -- (the names are put in order again only when one came or went: read ten times a second, Dec 22 2026. One list a
+    -- player: a split screen's players each have a store of their own)
+    local names = named[playerNum or 0]
+    if not names then names = { known = {}, n = 0 }; named[playerNum or 0] = names end
+    local n, same = 0, names.store == store
+    for name in pairs(store) do n = n + 1; if not names.known[name] then same = false end end
+    if not same or names.n ~= n then
+        names = { store = store, known = {}, n = 0 }
+        named[playerNum or 0] = names
+        n = 0
+        for name in pairs(store) do n = n + 1; names[n] = name; names.known[name] = true end
+        table.sort(names, byName)
+        names.n = n
+    end
     for i = 1, n do
         local el = store[names[i]]
         if type(el) == "table" and (F.failed[el] or 0) < FAILS then
@@ -143,13 +153,14 @@ end
 F.lookFails = 0
 
 -- the mod's handle while it would draw the moodles: started, shown, its render its own (another mod, Plain Moodles
--- Redone, quiets it by putting an empty render on the handle)
+-- Redone, quiets it by putting an empty render on the handle). (Compared with the class's: the game's rawget goes on to
+-- the class, so it answered for every handle and the look never came on. QA's hunt c37-B1, Dec 22 2026)
 local function handle()
     local h = ISMoodlesInLuaHandle
     if type(h) ~= "table" or type(ISMoodlesInLua) ~= "table" then return nil end
     if type(h.getBorderTexturePath) ~= "function" or type(h.getIconTexturePath) ~= "function"
         or type(h.getTexture) ~= "function" then return nil end
-    if h.active ~= true or rawget(h, "render") ~= nil or not h:isVisible() then return nil end
+    if h.active ~= true or h.render ~= ISMoodlesInLua.render or not h:isVisible() then return nil end
     return h
 end
 

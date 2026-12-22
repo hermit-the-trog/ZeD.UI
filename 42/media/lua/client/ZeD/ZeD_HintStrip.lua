@@ -71,7 +71,11 @@ function H.used(fn, text)
     if not H.uses then loadUses() end
     local k = useKey(fn, text)
     if k == "" then return end
-    H.uses[k] = (H.uses[k] or 0) + 1
+    -- (a use past USES changes nothing: the hint is spent. Dec 22 2026: the whole file was written again on every press
+    -- of A, every Interact and every right-click for as long as First hours was on)
+    local n = H.uses[k] or 0
+    if n >= USES then return end
+    H.uses[k] = n + 1
     saveUses()
 end
 local function spent(fn, text)
@@ -385,7 +389,12 @@ local function hookPrompt()
     H._hookedPrompt = true
     local _pre = P.prerender
     P.prerender = function(self, ...)
-        if self.player ~= nil and H.replacing(self.player) then return end
+        if self.player ~= nil and H.replacing(self.player) then
+            -- (a window of the game's that puts its own prompts in the corners, its radio window handed back to it, keeps
+            -- them: the strip shows nothing while a window has the pad. QA's hunt c29-B2, Dec 22 2026)
+            local f = getFocusForPlayer(self.player)
+            if not (f and f.overrideBPrompt and f.isValidPrompt) then return end
+        end
         return _pre(self, ...)
     end
     -- (a press of A, X, Y or B in the world: that hint's use; the game's own handler runs as before)
