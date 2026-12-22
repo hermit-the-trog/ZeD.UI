@@ -46,6 +46,7 @@ require "ZeD/ZeD_PixelParts"
 require "ZeD/ZeD_Plate"
 require "ZeD/PhysPx"
 require "ZeD/CookClock"
+require "ZeD/ZeD_Refresh"
 
 ZeD = ZeD or {}
 ZeD.StationAppliance = ZeD.StationAppliance or {}
@@ -230,6 +231,7 @@ end
 
 -- on / off: vanilla's command, carrying the heat and the timer (time left while it runs, as vanilla's knob reads it)
 function SA.toggle(player, st, timerSec)
+    st._rows = nil
     local obj = st.obj
     local c = call(obj, "getContainer")
     if not (c and call(c, "isPowered")) then return end
@@ -373,6 +375,7 @@ end
 
 -- one press on a plate's control (A, a click)
 function SA.press(player, st, pid, id, dir)
+    st._rows = nil
     local r = read(st)
     if not r.powered then return end
     local p = padOf(st)
@@ -391,6 +394,7 @@ end
 
 -- a knob turned a stop (the wheel, the D-pad, a click on one half)
 function SA.turn(player, st, pid, id, dir)
+    st._rows = nil
     if not read(st).powered then return end
     touch(padOf(st), nil)
     if id == "heat" or id == "power" then SA.stepHeat(st, dir) elseif id == "timer" then SA.stepTimer(st, dir) end
@@ -508,6 +512,26 @@ local function contents(st)
         end
     end
     return out
+end
+
+-- The rows above, read four times a second and not on every frame (up to a dozen guarded calls for each food in it).
+-- At once when the game minute turns (ZeD.CookClock takes its samples through them, and at fast forward a minute is
+-- shorter than that), when it goes on or off or loses its power, when a thing goes in or out, and after a press on the
+-- plate (st._rows = nil). r: this frame's read(st). (QA's hunt c19-S2, Dec 22 2026)
+local ROWS_MS = 250
+local function keptContents(st, r)
+    local c = call(st.obj, "getContainer")
+    local items = c and call(c, "getItems")
+    local n = items and items:size() or -1
+    local gt = getGameTime()
+    local minute = gt and call(gt, "getMinutes") or 0
+    local k = st._rows
+    local stale = not (k and k.obj == st.obj and k.n == n and k.minute == minute and k.active == r.active and k.powered == r.powered)
+    if ZeD.Refresh.due(st, "_rowsAt", ROWS_MS, stale) then
+        k = { obj = st.obj, n = n, minute = minute, active = r.active, powered = r.powered, list = contents(st) }
+        st._rows = k
+    end
+    return k.list
 end
 
 -- ----------------------------------------------------------------------------
@@ -1167,12 +1191,12 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
         ST.drawDropdownFor(panel, state, player, fid, "craft")
         return
     end
-    local rows = contents(st)
+    local r = read(st)
+    local rows = keptContents(st, r)
     local des, pid = SA.plateFor(st)
     local Sc = ZeD.Scale
     -- Simple (ZeD setup's Devices row): the plain card in place of the plate, the same controls and zones
     local simple = devicesSimple()
-    local r = read(st)
     local pad = padOf(st)
     local px_ = nil       -- the plain card's reading (Simple)
     local cardW, cardH = 0, 0

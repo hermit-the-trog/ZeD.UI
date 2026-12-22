@@ -21,6 +21,7 @@
 -- ============================================================================
 
 require "ZeD/Stations"
+require "ZeD/ZeD_Refresh"
 
 ZeD = ZeD or {}
 ZeD.StationMachine = ZeD.StationMachine or {}
@@ -33,7 +34,7 @@ local CELL_H  = 38    -- slot height; it and the three below are design px
 local GAP     = 4
 local PAD     = 10
 local ROW_H   = 24
-local REFRESH = 20    -- frames between machine data refreshes
+local REFRESH_MS = 330 -- ms between machine data refreshes
 
 -- ----------------------------------------------------------------------------
 -- DATA
@@ -217,18 +218,17 @@ local function gather(st, player)
     return d
 end
 
--- The snapshot, gathered again every REFRESH frames; dirty() makes the next
--- frame gather again, so an action shows at once.
+-- The snapshot, gathered again every REFRESH_MS on the shared clock (as StationGeneral's; QA's hunt c19-S3, Dec 22
+-- 2026); dirty() makes the next frame gather again, so an action shows at once.
 local function data(st, player)
-    st._mdT = (st._mdT or REFRESH) + 1
-    if st._mdT >= REFRESH or not st._md then
-        st._mdT = 0
+    if ZeD.Refresh.due(st, "_mdAt", REFRESH_MS, st._mdDirty or not st._md) then
+        st._mdDirty = nil
         st._md = gather(st, player)
     end
     return st._md
 end
 
-local function dirty(st) st._mdT = REFRESH end
+local function dirty(st) st._mdDirty = true end
 
 -- ----------------------------------------------------------------------------
 -- ACTIONS (all walk to the rack first, as vanilla does)
