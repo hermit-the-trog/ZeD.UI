@@ -162,6 +162,38 @@ function E.arrivals()
     return n
 end
 
+-- One walk of what Messages holds for all the notice and the marker ask each frame (Dec 22 2026: they walked it four
+-- times, with two new tables): the arrivals as above, how many are unread, and each error source's own count, in a
+-- table of two that take turns so the last frame's can be compared with.
+local _tl = { n = 0, un = 0, ours = 0, others = 0, by = {}, spare = {} }
+local function tally()
+    local M, B = ZeD.Messages, ZeD.Belt
+    local by = _tl.spare
+    for k in pairs(by) do by[k] = nil end
+    _tl.spare, _tl.by = _tl.by, by
+    local n, un, ours, others = 0, 0, 0, 0
+    for name, s in pairs(M and M.sources or {}) do
+        if s.kind ~= "halo" then
+            local err, c = s.kind == "err", 0
+            local items = s.items
+            for i = 1, items and #items or 0 do
+                local it = items[i]
+                if not it.read then un = un + 1 end
+                if err then c = c + (it.count or 0) end
+            end
+            if err then
+                by[name] = c
+                n = n + c
+                local mine
+                if B and B.isZeDSource then mine = B.isZeDSource(name) else mine = tostring(name):sub(1, 7) == "ZeD-GUI" end
+                if mine then ours = ours + c else others = others + c end
+            end
+        end
+    end
+    _tl.n, _tl.un, _tl.ours, _tl.others = n + un, un, ours, others
+    return _tl
+end
+
 --- Keep the notice up for ms more (the tour's Guide step points at it).
 function E.showFor(ms)
     local now = getTimestampMs and getTimestampMs() or 0
@@ -169,18 +201,18 @@ function E.showFor(ms)
 end
 
 --- Read once a frame: true while the notice shows. A rise in E.arrivals() starts the few seconds; anything unread,
---- a balloon of Messages on the screen or the pad on it keep it up.
-function E.wanted(now)
+--- a balloon of Messages on the screen or the pad on it keep it up. (tl: this frame's tally, E.frame's)
+function E.wanted(now, tl)
     if not (getPlayer and getPlayer()) then return false end
     if ZeD.Safe and ZeD.Safe.on and ZeD.Safe.on() then return false end
     local M = ZeD.Messages
     if not M then return false end
-    local a = E.arrivals()
+    local a = tl and tl.n or E.arrivals()
     if a > (E._seen or 0) then E._until = math.max(E._until or 0, now + E.SHOW_MS) end
     E._seen = a   -- (a fall, a line read or deleted, starts nothing)
     if E.padOn() then return true end
     if (E._until or 0) > now then return true end
-    local un = M.unread and M.unread() or 0
+    local un = tl and tl.un or M.unread and M.unread() or 0
     if un > 0 then return true end
     return #(M.toasts or {}) > 0
 end
@@ -408,20 +440,21 @@ local function markAdvance(k, dt, now)
     end
 end
 
---- Once a frame: reads the new error entries and moves the marker. Returns its state (E._mk).
-function E.markStep(now)
+--- Once a frame: reads the new error entries and moves the marker. Returns its state (E._mk). (tl: this frame's tally)
+function E.markStep(now, tl)
     local k = E._mk
-    local ours, others = E.errorTotals()
+    local ours, others
+    if tl then ours, others = tl.ours, tl.others else ours, others = E.errorTotals() end
     -- (the first look, and a fall when a line is deleted, start nothing)
     local dOurs = math.max(0, ours - (E._mkOurs or ours))
     local dOthers = math.max(0, others - (E._mkOthers or others))
     E._mkOurs, E._mkOthers = ours, others
     -- (punch list 274) which sources the new ones came from: each moves to the front of the stack
-    local by = E.errorsBySource()
-    local fresh = {}
+    local by = tl and tl.by or E.errorsBySource()
+    local fresh = nil
     if E._mkBy then
         for name, n in pairs(by) do
-            if n > (E._mkBy[name] or 0) then fresh[#fresh + 1] = name end
+            if n > (E._mkBy[name] or 0) then fresh = fresh or {}; fresh[#fresh + 1] = name end
         end
     end
     E._mkBy = by
@@ -439,7 +472,7 @@ function E.markStep(now)
         if dOurs > 0 then k.kind = "ours" elseif not k.kind then k.kind = "others" end
         -- (punch list 274) the stack: these sources to the front, the oldest dropped past STRIPS_MAX
         k.src = k.src or {}
-        for _, name in ipairs(fresh) do
+        for _, name in ipairs(fresh or {}) do
             for i = #k.src, 1, -1 do if k.src[i] == name then table.remove(k.src, i) end end
             table.insert(k.src, 1, name)
         end
@@ -536,8 +569,9 @@ function E.frame()
     local el = E._note
     if not (el and ZeD.T) then return end
     local now = getTimestampMs and getTimestampMs() or 0
-    local k = E.markStep(now)
-    local want = E.wanted(now)
+    local tl = tally()
+    local k = E.markStep(now, tl)
+    local want = E.wanted(now, tl)
     -- the notice's place: on player one's belt row (shown all the time the belt draws), or the corner
     local nx, ny, ns, onRow = E.rect()
     if onRow then want = true end
