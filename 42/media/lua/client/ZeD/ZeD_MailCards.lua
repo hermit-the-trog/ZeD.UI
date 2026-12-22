@@ -97,9 +97,21 @@ end
 
 -- the stop of a letter's row in the Inbox or the Outbox: a row goes by its place in the list (it went by the letter's
 -- number, so Back left a controller on another row or on none: QA's hunt c30-B3, Dec 22 2026). nil: not in the list now
+function P.shown(b, folder)
+    local n = b and #MS.load(b)[folder] or 0
+    return (folder == "inbox") and math.min(n, SHOW_MAX) or n
+end
 function P.rowOf(b, folder, m)
-    for i, x in ipairs(b and MS.load(b)[folder] or {}) do if x == m then return "tk:ml:" .. folder .. ":" .. tostring(i) end end
+    for i = 1, P.shown(b, folder) do if MS.load(b)[folder][i] == m then return "tk:ml:" .. folder .. ":" .. tostring(i) end end
     return nil
+end
+-- the letter is not in the list any more (deleted, sent, or pushed past the ones shown): the row at its old place, else the
+-- last one, else Write a letter
+function P.rowNear(b, folder, from)
+    local n = P.shown(b, folder)
+    if n == 0 then return "tk:mlwrite" end
+    local i = tonumber(string.match(from or "", "(%d+)$") or 1)
+    return "tk:ml:" .. folder .. ":" .. tostring(math.min(i, n))
 end
 
 --- Push one letter's card. folder: "inbox" | "outbox"; a letter opened from the Inbox counts as read.
@@ -170,7 +182,10 @@ TC.kinds.mlread = {
         return items
     end,
     -- (a letter that came while this one was read moved its row down)
-    back = function(win, st, t, card) card.from = P.rowOf(M.box(), card.folder, card.m) or card.from end,
+    back = function(win, st, t, card)
+        local b = M.box()
+        card.from = P.rowOf(b, card.folder, card.m) or P.rowNear(b, card.folder, card.from)
+    end,
     foot = function(win, st, t, card, m)
         if t.confirm == "report" then
             return { question = tr("UI_ZeD_Mail_AskReport"), main = {
