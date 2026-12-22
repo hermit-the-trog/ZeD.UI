@@ -344,6 +344,19 @@ do
     s.state.search = "nail"
     CC.filterAndSort(s.data, s.state, s.config, s.win)
     check("another word: searched", reads > 300, reads)
+    local function has(name)
+        for _, rd in ipairs((CC.filterAndSort(s.data, s.state, s.config, s.win))) do if rd.entry.name == name then return true end end
+        return false
+    end
+    local e = s.data.flatRecipes[5]
+    s.state.search = "quilting"
+    local before = has(e.name)
+    e.category = "Quilting"
+    local byCat = has(e.name)
+    e.category = "Survival"
+    local gone = has(e.name)
+    e.displayName = "Quilting frame"
+    check("a recipe's category or name changed under a standing search: searched again", not before and byCat and not gone and has(e.name))
 end
 do
     freshZeD(); dofile(ROOT .. LUA .. "CraftingCore.lua")
@@ -439,9 +452,13 @@ do
     NEW.countContainers = function() gathered = gathered + 1; return w end
     for _ = 1, 10 do NEW.backgroundIngredientScan({ recipes = recipes }, win, "build") end
     check("every row answered by the game: nothing in reach is counted", TYPEASKS == 0 and gathered == 0, TYPEASKS)
+    NEW.buildTypeCache(w)
+    local once = TYPEASKS
+    TYPEASKS = 0
     recipes[7].fromLogic, recipes[7].status = nil, "missing"
+    recipes[8].fromLogic, recipes[8].status = nil, "missing"
     for _ = 1, 10 do NEW.backgroundIngredientScan({ recipes = recipes }, win, "build") end
-    check("  ... one that is not: counted, once", TYPEASKS > 0 and gathered == 1 and win._buildTypeCache ~= nil, gathered)
+    check("  ... two that are not: counted, once", once > 0 and TYPEASKS == once and gathered == 1 and win._buildTypeCache ~= nil, TYPEASKS .. " / " .. once)
     NEW.countContainers = real
 end
 
@@ -777,6 +794,7 @@ do
         o.getFoodType = function(s) return s.kind or "Vegetables" end
         o.isNoRecipes = noop
         o.haveExtraItems = function(s) return s.extra ~= nil end
+        o.getExtraItems = function(s) return s.extra and list(s.extra) or nil end
         o.getFluidContainer = function(s) return s.fluid and { isEmpty = function() return s.fluid == 0 end } or nil end
         c.items[#c.items + 1] = o
         return o
@@ -806,7 +824,9 @@ do
             end
             for i = 0, conts:size() - 1 do
                 for _, x in ipairs(conts:get(i).items) do
-                    if takes[x._ft] and (not x.spice or r:isResultItem(it)) then o[#o + 1] = x end
+                    -- (a dish that holds all it can takes seasoning only: EvolvedRecipe.checkItemCanBeUse)
+                    local room = x.spice or not it.extra or #it.extra < r.getMaxItems()
+                    if takes[x._ft] and room and (not x.spice or r:isResultItem(it)) then o[#o + 1] = x end
                 end
             end
             return list(o)
@@ -871,7 +891,11 @@ do
             for _ = 1, math.random(0, 4) do
                 put(c, ({ "Base.Pot", "Base.Pan", "Base.Cup" })[math.random(1, full and 3 or 2)], { fluid = ({ 0, 3, 9 })[math.random(1, 3)] })
             end
-            if math.random() < 0.3 then put(c, "Base.PotStew", { extra = {}, fluid = 9 }) end
+            for _ = 1, 2 do
+                if math.random() < 0.25 then
+                    put(c, "Base.PotStew", { extra = math.random() < 0.5 and { "a" } or { "a", "b", "c", "d" }, fluid = 9 })
+                end
+            end
         end
     end
     -- the same answers as before: the tab, the bases, the opening dish, the rows
@@ -937,6 +961,15 @@ do
     put(ME, "Base.Leek", { food = true })
     CLOCK = CLOCK + 1100; vis(CK, win); CLOCK = CLOCK + 16
     check("a pot with water beside ten empty ones: asked for itself", vis(CK, win) == true)
+    WORLD[2].items, ME.items = {}, {}
+    put(ME, "Base.PotStew", { extra = { "a", "b", "c", "d" }, fluid = 9 })
+    put(ME, "Base.Carrot", { food = true })
+    local one = { _playerObj = CHR }
+    check("a stew that holds all it can: nothing goes in", vis(CK, one) == false)
+    put(ME, "Base.PotStew", { extra = { "a" }, fluid = 9 })
+    one = { _playerObj = CHR }
+    check("  ... one with room beside it: asked for itself", vis(CK, one) == true)
+    for _ = 1, 30 do put(WORLD[2], "Base.Pan", { fluid = 0 }) end
 
     -- slices: every look and question costs time
     for _ = 1, 3000 do put(WORLD[2], "Base.Nails") end
@@ -959,6 +992,22 @@ do
     end
     check("3,000 items and 40 dishes: no frame over about 3 ms of it", worst <= 3.3 and frames > 10, string.format("%.2f ms at most, %d frames", worst, frames))
     check("  ... and each look whole", s.bases ~= before and s.reachN == #WORLD[2].items + #ME.items, s.reachN)
+    -- (the tab open and drawn before the strip asks: its draw takes the look up itself. The opening is not timed: it
+    -- asks every dish for the one to open on)
+    ZeD = NZ
+    local okR, errR = pcall(CK.render, PANEL, win, 0, 0, 480, 400)
+    worst, frames, before = 0, 0, s.bases
+    for _ = 1, 300 do
+        CLOCK = CLOCK + 16
+        NZ._nowMs, ZeD = CLOCK, NZ
+        local c = CLOCK
+        if okR then okR, errR = pcall(CK.render, PANEL, win, 0, 0, 480, 400) end
+        vis(CK, win)
+        worst = math.max(worst, CLOCK - c)
+        if CLOCK - c > 0.5 then frames = frames + 1 end
+    end
+    check("  ... nor with the tab open", okR and worst <= 5.3 and frames > 10 and s.bases ~= before,
+        tostring(errR) .. string.format(" %.2f ms at most, %d frames", worst, frames))
     -- something moved in the middle of a look: the dish being planned is not lost
     ASKMS = 0
     for i = #WORLD[2].items, 1, -1 do if WORLD[2].items[i]._ft == "Base.Pan" then table.remove(WORLD[2].items, i) end end
@@ -985,6 +1034,23 @@ do
         if not s.bases.Stirfry then lost = true end
     end
     check("a pan moved while the look runs: its dish never leaves the lists", moved > 5 and not lost, moved)
+    -- ... and one put, half way, from what is still to look through into what was looked through: not missed
+    s.dish = nil
+    local tot, looks, short, last = #ME.items + #WORLD[2].items, 0, nil, s.bases
+    for _ = 1, 900 do
+        CLOCK = CLOCK + 16; NZ._nowMs = CLOCK
+        vis(CK, win)
+        if s.scanRun and s.scanRun ~= lastRun and not s.scanRun.again then
+            local x = table.remove(WORLD[2].items)
+            ME.items[#ME.items + 1] = x; x._cont = ME
+        end
+        lastRun = s.scanRun
+        if s.bases ~= last then
+            looks, last = looks + 1, s.bases
+            if s.reachN ~= tot then short = s.reachN end
+        end
+    end
+    check("a thing moved while the look runs: every look counts it", looks > 5 and not short, tostring(short) .. " of " .. tot .. ", " .. looks .. " looks")
     -- after a Make (scanAt -1): whole and at once
     ME.items = {}
     s.scanAt, s.visAt = -1, nil
