@@ -119,3 +119,97 @@ Also seen, with no stall from it: a Bluetooth keyboard dropping off (Windows' no
 Tools: `look_beat.lua` (stands still and writes each frame of 60 ms and over), `beat_poke.ps1` (askings at set
 moments: -Set ways, adapters or one), `wmi_starts.ps1`, `dev_watch.ps1`, `hitch_beat.py <run folder>` (the stalls beside
 all of them), `whole_run.py --jfr --perf`.
+
+## The steady frame (Hermit: "find more optimizations"), Dec 21 to 22
+
+An ordinary frame, standing still, nothing happening: what the interface costs on each of its 60 draws a second.
+bridges-12 ef5b8e8ba to cf0dc51c0. 4K, the ZeD-QA save, -nosteam, 42.23.
+
+**Debug mode made every earlier time too high.** QA's runner starts the game with -debug, and so did every run in
+this note above. In debug mode the game keeps a record of each Lua call's locals, which slows all Lua, ZeD's most of
+all (the game's own windows are Lua too, but do less of it a frame). `whole_run.py --nodebug` runs the game as
+players do. Without it ZeD-GUI alone already ran more frames a second than the game's own interface (273 against 200
+with the windows shut, 222 against 205 with both open). Times taken with -debug are good for before and after, not
+for what a player gets.
+
+**A mistake of Dec 17 had switched every draw tape off in the game.** `DT.sheet` kept no tapes for a panel "someone
+watches", tested as `rawget(owner, "drawText") ~= nil`. The game's `rawget` is not Lua's: when the table has no such
+key it goes on to the table's metatable, and every panel's class is its metatable, so the test was true for every
+panel (`KahluaTableImpl.rawget`, read from 42.23's bytecode; `docs/reference/kahlua2-internals.md` section 7). The sims
+run plain Lua and saw nothing. So 1.2.0 to 1.2.2 on Unstable drew every list row, title bar, help line, belt box and
+the Health tab anew 60 times a second. Fixed (`watched()` compares the panel's function with its class's);
+drawtape_sim.lua now swaps `rawget` for the game's. The same cause in two more places (70b792de3): the item card
+asked the game's tooltip for rows about once a second with no mod on (`ItemTipRows.renderWrapped`), and Lifestyle's
+DJ pads (`LifestyleHobbies_DJ.lua`, also on the stable line, 50c7753e7). The stable line has no draw tapes.
+
+**What was built.**
+
+- A whole list at rest plays back in one go (`DT.wholeStart`, `wholeStop`; `InventoryRenderer` `listTaped`,
+  `listKept`): its columns, heading, stripes, rows, click zones, clips and surface claims, written down once and
+  played for a quarter second. Never while a button is held, the pointer is in the list, the controller is on it,
+  the Filter is open, a row cooks or moves, or the band asks a question. A list is written down from rows drawn anew
+  (7805b62e7).
+- Other mods' row marks no longer switch that off: `RowMarks.gen` counts up only when a mark changes (112d6817b).
+- A belt part a fade mod has faded right out is not drawn; the others keep their tapes at full strength.
+- The 14 tabs of the two strips and the belt's bag button and speed keys keep tapes of their own (d5bd0663e).
+- A window's close box, window box and pins are not watched while the pointer is off its title bar (11a14807f).
+- A belt box, a belt button or a tab icon whose draw someone has put a function of their own over stays off tape and
+  is called on every frame as before (cf0dc51c0; `B._box0`, `B._button0`, `TP._icon0`, `TP._panel0`). look_hitch's
+  NAMED timers are such functions and tell the two files so (`ownDraws`).
+- `ContextMenuRegistry`: group words lowered once, a pattern tried only when the name holds its longest plain piece.
+  Without debug mode this makes no difference a run can show (createMenu 4 to 16 ms before and after), so it is not
+  carried to the stable line.
+
+**Measured** (`look_hitch.lua --arg steady --nodebug`, PLAIN pass, 15 s with both windows open; a draw's ms is the
+mean of the frames that held one). Frames a second move a few in a hundred between two runs of the same code; the
+draw's ms is the steadier number.
+
+| | windows shut | windows open | an interface draw, windows open | worst frame |
+|---|---|---|---|---|
+| the game's own windows, alone | 200 fps | 205 fps | about 3.0 ms | |
+| ZeD-GUI alone, 1.2.2 as sent (tapes off) | 273 fps | 222 fps | 4.1 ms | 13 ms |
+| ZeD-GUI alone, ef5b8e8ba | 279 fps | 246 fps | 3.0 ms | 12 ms |
+| ZeD-GUI alone, 11a14807f | 286 fps | 268 fps | 2.8 ms | 11 ms |
+| the game's own windows, collection 6 (130 mods) | 140 fps | 134 fps | about 3.3 ms | 25 ms |
+| ZeD-GUI, collection 6, 1.2.2 as sent | 170 fps | 128 fps | 4.75 ms | 18 ms |
+| ZeD-GUI, collection 6, ef5b8e8ba | 182 fps | 153 fps | 3.75 ms | 14 ms |
+| ZeD-GUI, collection 6, 112d6817b | 184 fps | 157 fps | 3.0 ms | 15 ms |
+| ZeD-GUI, collection 6, 11a14807f | 181 fps | 157 fps | 2.9 ms | 17 ms |
+
+No frame of 33 ms or over in any of these. Folders in ~/Zomboid/qa_whole: 00_ and 06_look_hitch_steady_nodebug
+(11a14807f), with `_before` (1.2.2), `_mid` (ef5b8e8ba) and 06's `_mid2` (112d6817b).
+
+**Where a draw goes** (Java's recorder without debug, `jfr_ui.py`): 85% in the Lua interpreter (table reads 26%, its
+loop 21%, closing upvalues 10%), 12% in the Java calls that draw. Each panel's own share at 112d6817b, ZeD alone
+(`look_hitch.lua --arg panels`): all 17 panels 2.54 ms a draw; the Character window's list side 0.58, the belt 0.50,
+the World window's list side 0.29, the two tab strips 0.18 and 0.16, the windows' frames 0.13 and 0.12.
+
+**Checks.**
+
+- `look_tape.lua --nodebug` at 7805b62e7: every scene drawn for real and from tape, call for call, with click
+  zones, toggles, the band, row places and claims: 0 frames unlike in all 17 scenes (lists, grids, scrolled, picked,
+  stacks open, whole lists with the pointer parked, another tab lit on each window and back). Both lists with 47
+  rows: 3.2 ms a drawn frame with tapes off, 1.8 with the rows' tapes alone, 1.3 with whole lists.
+- The same with a row-marking mod on (`--mods SkillRecoveryJournal`, 112d6817b): 0 frames unlike, whole lists
+  played in every scene.
+- `look_belt.lua --nodebug`: 0 frames unlike; the belt 0.70 ms a frame with tapes off, 0.46 to 0.48 on.
+- `look_rest.lua --nodebug`: 0 frames unlike; the Health tab 0.75 to 0.22 ms, title bars 0.23 to 0.13, help lines
+  0.15 to 0.10.
+- `look_hitch.lua --arg tapes --nodebug`, collection 6: a whole list played 113 of 120 times a second, title bars
+  and help lines the same.
+- `look_hitch.lua --arg tapes --nodebug`, ZeD alone, cf0dc51c0: each tab played 57 of 60 times a second, the belt's
+  boxes and buttons 728 plays a second.
+- All sims at 11a14807f: 390, the same 4 not clean as before (lifestyle_dj, lifestyle_looks, summercar_contract,
+  woundsov: those mods' files). The three guards pass. After it the belt's and the tabs' sims were run again.
+- The release test on this line (`whole_run.py 0 --rt`, 4K): 15 of 16 at cf0dc51c0. The one failure is the known
+  script row (rt_sys, "ZeD setup ... wrong: nearbyLootKey"), as on 1.2.2. At 11a14807f it was 14 of 16: rt_lite
+  counts the belt's speed keys through its own `_drawButton` and found "8 keys drawn, 2 lit" with the keys on tape;
+  cf0dc51c0's rule is the fix (165 drawn, 33 lit).
+
+**Not built.** A moodle notice's thought bubble costs about 0.5 ms a draw for the four seconds it stands (off for a
+new player). The Messages note in the corner 0.07 to 0.12 ms. A surface claim played from a whole list's tape is
+worked out again each time (about 0.1 ms a draw). What a list still works out before its tape plays (columns, model,
+heights): about 0.27 ms for both. A tape for the whole belt would save under 0.4 ms and has many moving parts.
+
+Tools: `whole_run.py --nodebug` and `--ref <commit>`; `look_hitch.lua --arg steady | tapes | panels | bench | menus`;
+`look_tape.lua`, `look_belt.lua`, `look_rest.lua` (real draw against taped draw); `jfr_ui.py`.

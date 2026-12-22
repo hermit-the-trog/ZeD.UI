@@ -177,6 +177,14 @@ end
 
 -- ------------------------------------------------------------------ NAMED: timers on ZeD's functions and every window
 local W = { list = {} }
+-- (Dec 22 2026: a belt box, button or tab icon with someone's own function over its draw stays off tape, ZeD_Belt.lua
+-- and ZeD_TabPx.lua. The timers are such functions: the two files are told here that these are the draws themselves,
+-- so NAMED times what PLAIN ran.)
+local function ownDraws()
+    local B, TP = ZeD and ZeD.Belt, ZeD and ZeD.TabPx
+    if B and ZeD_BeltHUD then B._box0, B._button0 = ZeD_BeltHUD._drawBox, ZeD_BeltHUD._drawButton end
+    if TP then TP._icon0, TP._panel0 = TP.drawIcon, TP.drawLitPanel end
+end
 local function timed(t, k, key)
     local f = rawget(t, k)
     local inherited = f == nil
@@ -220,6 +228,7 @@ local function wrapZeD()
             for _, k in ipairs(names) do timed(tbl, k, m[1] .. "." .. k) end
         end
     end
+    ownDraws()
 end
 local function nameOf(t)
     for _, k in ipairs({ "Type", "name", "title", "_zedName" }) do
@@ -241,6 +250,7 @@ end
 local function unwrap()
     for i = #W.list, 1, -1 do local u = W.list[i]; u[1][u[2]] = u[3] end
     W.list = {}
+    ownDraws()
 end
 
 -- ------------------------------------------------------------------ the scenes
