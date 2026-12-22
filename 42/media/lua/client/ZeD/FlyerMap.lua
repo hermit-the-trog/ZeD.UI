@@ -57,11 +57,15 @@ local function placeRects(defs)
             local locs = d["location" .. j]
             if not locs then break end
             for k, r in ipairs(locs) do
-                out[#out + 1] = r.x1
-                out[#out + 1] = r.x2 + 1
-                out[#out + 1] = r.y1
-                out[#out + 1] = r.y2 + 1
-                out[#out + 1] = key(id, j, k)
+                -- (a mod's row without all four numbers is passed over: it stopped the check for good, c07-S3)
+                if type(r) == "table" and type(r.x1) == "number" and type(r.x2) == "number"
+                    and type(r.y1) == "number" and type(r.y2) == "number" then
+                    out[#out + 1] = r.x1
+                    out[#out + 1] = r.x2 + 1
+                    out[#out + 1] = r.y1
+                    out[#out + 1] = r.y2 + 1
+                    out[#out + 1] = key(id, j, k)
+                end
             end
         end
     end

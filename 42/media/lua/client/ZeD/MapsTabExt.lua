@@ -79,11 +79,13 @@ end
 
 -- A paper map's window (PaperMap.lua) is showing: a, b are the call's first two
 -- arguments (the window, or the map and the window).
+-- (two plain tests: it is asked before every hook of every extension on every frame, and a table was made each time)
+local function paperOne(o)
+    return type(o) == "table" and (o._paperItem ~= nil or (o._mapPaperItem ~= nil and o._mapPopout ~= nil))
+end
 function E.onPaper(a, b)
-    for _, o in ipairs({ a, b }) do
-        if type(o) == "table" and (o._paperItem ~= nil or (o._mapPaperItem ~= nil and o._mapPopout ~= nil)) then return true end
-    end
-    return false
+    if a == nil then return false end   -- (as the list it was: nothing after a missing first one)
+    return paperOne(a) or paperOne(b)
 end
 
 local function call(d, name, ...)
