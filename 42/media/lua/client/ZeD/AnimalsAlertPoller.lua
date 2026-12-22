@@ -378,6 +378,8 @@ end
 local JOB_MS = 1           -- how long the minute's count may take of one tick
 local _jobs, _jobN = {}, 0  -- [pn] = the count under way or waiting for its turn (true: asked, not begun)
 
+local _turn = 0             -- the first player looked at: the one after him whose count ended last
+
 local function dropJob(pn)
     if _jobs[pn] then _jobs[pn] = nil; _jobN = _jobN - 1 end
 end
@@ -409,12 +411,18 @@ end
 
 local function onTick()
     if _jobN == 0 then return end
-    for pn = 0, 3 do
+    -- (in turn: at fast forward the first player's next minute comes before the second's count has begun)
+    for k = 0, 3 do
+        local pn = _turn + k
+        if pn > 3 then pn = pn - 4 end
         local job = _jobs[pn]
         if job then
             local ok, over = pcall(tickJob, pn, job)
             -- (one that failed is dropped too: the old lists stay, and the next minute counts again)
-            if over or not ok then dropJob(pn) end
+            if over or not ok then
+                dropJob(pn)
+                _turn = pn < 3 and pn + 1 or 0
+            end
             if not ok and ZeD.logOnce then ZeD.logOnce("AnimalsAlertPoller", over) end
             return
         end

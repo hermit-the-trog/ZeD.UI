@@ -174,6 +174,8 @@ do
     AQ.selectionVerbs(p0, fewer)
     check("VERBS one animal swapped for another: asked again", CALLS.wool > before)
     v0 = AQ.selectionVerbs(p0, herd)
+    check("VERBS another character with the same number: asked again", AQ.selectionVerbs(player(0, { shears = true }), herd)[1].ok == true)
+    v0 = AQ.selectionVerbs(p0, herd)
     p0.shears = true
     AQ.forgetChecks()
     check("VERBS after an act (forgetChecks): asked again", AQ.selectionVerbs(p0, herd)[1].ok == true)
@@ -231,6 +233,10 @@ do
     for _ = 1, 50 do NOW = NOW + 8; AT.butcherList(bs, all) end
     check("BUTCHER 50 frames weigh them once", asks.elig == e0 and AT.butcherList(bs, all) == list)
     check("BUTCHER the poller's new list: at once", AT.butcherList(bs, { all[1] }) ~= list and asks.elig == e0 + 1)
+    list = AT.butcherList(bs, all)
+    local other = {}
+    for i = 1, 40 do other[i] = { ok = true, w = i, i = i } end
+    check("BUTCHER a new list as long as the old one: at once", #AT.butcherList(bs, other) == 40)
     list = AT.butcherList(bs, all)
     NOW = NOW + 501
     check("BUTCHER half a second on: weighed again", AT.butcherList(bs, all) ~= list)
@@ -415,6 +421,13 @@ do
     local a1 = AP.getAlerts(1)
     for _ = 1, 60 do TICKS[1]() end
     check("COUNT each player's own", AP.getAlerts(1) ~= a1 and picture(AP, 1) == picture(AP, 0))
+    a1 = AP.getAlerts(1)
+    STEP = 0.02
+    n = 0
+    while AP.getAlerts(1) == a1 and n < 400 do n = n + 1; MINUTE[1](); TICKS[1]() end
+    STEP = 0
+    check("COUNT minutes that come every tick leave the second player his turn", AP.getAlerts(1) ~= a1, n)
+    for _ = 1, 60 do TICKS[1]() end
     MINUTE[1]()
     HERE[1] = nil
     for _ = 1, 60 do TICKS[1]() end
@@ -470,6 +483,11 @@ do
     getMouseX = function() return 5 end
     card:_pointer()
     check("BUTTON let go off the card: nothing runs", ran == 2)
+    getMouseX = function() return 500 end
+    DOWN = true; card:_pointer()
+    getMouseX = function() return 5 end
+    DOWN = false; card:_pointer()
+    check("BUTTON pressed off the card and let go on it: nothing runs", ran == 2, ran)
     check("BUTTON the controller's A takes the same road", OCSRC:find("onActivate = function(w, el) card:runZone(zz) end", 1, true) ~= nil)
     check("CARD what stands under the body and the kind's own focus are guarded", OCSRC:find("pcall(CW.draw, self", 1, true) ~= nil
         and OCSRC:find("pcall(def.openFocus, t)", 1, true) ~= nil)
@@ -497,7 +515,11 @@ do
         d.refresh = d.refresh or function(t) t.d = {} end
         d.nearby = function(p)
             local out = {}
-            OC.eachSquare(p, OC.LEASH, function(sq) if sq.n == 1 then out[#out + 1] = { sq = sq, key = sq.getX() .. "," .. sq.getY() } end end)
+            -- (each stands two squares up from where it was found, as the main tile of a big thing does: the sort matters)
+            OC.eachSquare(p, OC.LEASH, function(sq) if sq.n == 1 then
+                local main = SQ[sq.getX() .. "," .. (sq.getY() - (sq.getX() % 3))]
+                out[#out + 1] = { sq = main, key = sq.getX() .. "," .. sq.getY() }
+            end end)
             return OC.sortTargets(out)
         end
         return d
@@ -706,14 +728,16 @@ do
     newZeD()
     -- the fuel in reach
     local src, walks = read(Z .. "ObjectCardFire.lua"), 0
-    local bags = { { 1, 2, 3 }, { 4 } }
+    local ids = 0
+    local function thing() ids = ids + 1; local id = ids * 7919; return { getID = function() return id end } end
+    local bags = { { thing(), thing(), thing() }, { thing() } }
     ISInventoryPaneContextMenu = { getContainers = function()
         local t = {}
         for i, b in ipairs(bags) do t[i] = { getItems = function() return L(b) end } end
         return L(t)
     end }
     ISCampingMenu = { getNearbyFuelInfo = function() walks = walks + 1; return { walks } end }
-    local info = load(cut(src, "local FUEL_MS, FUEL_MAX_MS", "-- Vanilla's getNearbyFuelInfo walks") .. fn(src, "local function fuelInfo(t, player)") .. "\nreturn fuelInfo")
+    local info = load(cut(src, "local FUEL_MS, FUEL_MAX_MS", "-- Vanilla's getNearbyFuelInfo walks") .. fn(src, "local function fuelInfo(t, player, fuel)") .. "\nreturn fuelInfo")
     local sq = {}
     local p, t = { getCurrentSquare = function() return sq end }, {}
     local i1 = info(t, p)
@@ -721,16 +745,25 @@ do
     check("FUEL five seconds of the same crates: one walk", walks == 1 and info(t, p) == i1, walks)
     NOW = NOW + 3000; info(t, p)
     check("FUEL after six at most: walked again", walks == 2)
-    bags[2][2] = 5
+    bags[2][2] = thing()
     NOW = NOW + 1501; info(t, p)
     check("FUEL a thing in: at the old beat", walks == 3)
-    table.remove(bags[1]); bags[2][3] = 6
+    bags[2][3] = table.remove(bags[1])
     NOW = NOW + 1501; info(t, p)
     check("FUEL a thing from one crate to another: at the old beat", walks == 4)
     sq = {}; info(t, p)
     check("FUEL another square: at once", walks == 5)
     t._fuelAt = nil; info(t, p)
     check("FUEL after a press on the card: at once", walks == 6)
+    table.remove(bags[2], 1); bags[2][3] = thing()
+    NOW = NOW + 1501; info(t, p)
+    check("FUEL one thing swapped for another in the same crate: at the old beat", walks == 7, walks)
+    info(t, p, 100); NOW = NOW + 1501; info(t, p, 95)
+    check("FUEL the fire burns down: not walked again", walks == 7, walks)
+    info(t, p, 140); NOW = NOW + 1501; info(t, p, 139)
+    check("FUEL the fire was fed (one use of a thing that stays): at the old beat", walks == 8, walks)
+    NOW = NOW + 1501; info(t, p, 138)
+    check("FUEL and once", walks == 8, walks)
 
     -- the recipe preview's own item
     src = read(Z .. "ObjectCardPreview.lua")
@@ -899,7 +932,9 @@ do
     NOW = NOW + 9000; ZeD._nowMs = NOW
     at = "96,97"
     grid = 0
+    STEP = 0.3
     l = ST.nearby(p)
+    STEP = 0
     check("SCAN asked again after a while (the window was shut): whole, no old list", grid == 81 and say(l) == say(ST.scan(p)))
     if OLD then
         local mine = say(ST.scan(p))
