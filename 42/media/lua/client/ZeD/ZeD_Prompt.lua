@@ -696,6 +696,9 @@ function ZeD_Prompt:padPrompts()
     local ok = ZeD.btnCase(ZeD.upper(ZeD.tr("UI_Ok")))
     local press, cancel = ZeD.tr("UI_ZeD_Prompt_Press"), ZeD.tr("UI_Cancel")
     local move, moveStep = padNote(ZeD.tr("UI_ZeD_Prompt_DPadMove")), padNote(ZeD.tr("UI_ZeD_Prompt_DPadMoveStep"))
+    -- (words too tall for the screen scroll: layout)
+    local scrolls = self._maxScroll and self._maxScroll > 0 and padNote(ZeD.tr("UI_ZeD_Prompt_DPadScroll")) or nil
+    if K == "note" and scrolls then return { scrolls, { glyph = "A", label = ok }, { glyph = "B", label = ok } } end
     if K == "note" then return { { glyph = "A", label = ok }, { glyph = "B", label = ok } } end
     if K == "rich" then
         local list = {}
@@ -715,6 +718,7 @@ function ZeD_Prompt:padPrompts()
     end
     if K == "alarm" then return { moveStep, { glyph = "A", label = press }, { glyph = "B", label = ZeD.tr("UI_ZeD_Close") } } end
     if K == "timer" then return { moveStep, { glyph = "A", label = press }, { glyph = "B", label = cancel } } end
+    if scrolls then return { scrolls, move, { glyph = "A", label = press }, { glyph = "B", label = noWord } } end
     return { move, { glyph = "A", label = press }, { glyph = "B", label = noWord } }
 end
 
