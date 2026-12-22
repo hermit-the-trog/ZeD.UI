@@ -342,23 +342,36 @@ function AQ.feedChoices(player, animals)
     return out, nil, #hungry
 end
 
--- AQ.feedChoices kept for AQ.CHECK_MS (the band asks every frame): { t, player, animals, choices, why, n }
-local _feedKept = nil
+-- AQ.feedChoices kept for AQ.CHECK_MS (the band asks every frame), one per player number, so two players with a
+-- selection each do not throw the other's out: { t, player, animals, choices, why, n }
+local _feedKept = {}
+-- AQ.selectionVerbs kept the same way: { t, player, animals, verbs }
+local _verbsKept = {}
+
+local function pnOf(player) return ocall(player, "getPlayerNum") or 0 end
+
+-- True while a kept answer (above) still stands: the same player and the same animals, asked less than half a second ago
+local function keptStands(k, player, animals, t)
+    if not (k and k.player == player and t - k.t < AQ.CHECK_MS and #k.animals == #animals) then return false end
+    for i, a in ipairs(animals) do
+        if k.animals[i] ~= a then return false end
+    end
+    return true
+end
+
+local function copyOf(animals)
+    local copy = {}
+    for i, a in ipairs(animals) do copy[i] = a end
+    return copy
+end
 
 --- AQ.feedChoices, the answer kept for half a second for the same animals.
 function AQ.checkFeed(player, animals)
-    local k, t = _feedKept, now()
-    if k and k.player == player and t - k.t < AQ.CHECK_MS and #k.animals == #animals then
-        local same = true
-        for i, a in ipairs(animals) do
-            if k.animals[i] ~= a then same = false; break end
-        end
-        if same then return k.choices, k.why, k.n end
-    end
+    local pn, t = pnOf(player), now()
+    local k = _feedKept[pn]
+    if keptStands(k, player, animals, t) then return k.choices, k.why, k.n end
     local choices, why, n = AQ.feedChoices(player, animals)
-    local copy = {}
-    for i, a in ipairs(animals) do copy[i] = a end
-    _feedKept = { t = t, player = player, animals = copy, choices = choices, why = why, n = n }
+    _feedKept[pn] = { t = t, player = player, animals = copyOf(animals), choices = choices, why = why, n = n }
     return choices, why, n
 end
 
@@ -411,12 +424,17 @@ end
 -- The checks kept for AQ.CHECK_MS: a page of alerts asks every frame, and each check
 -- looks through the inventory. [verb][animal] = { t, ok, why }
 local _checks = {}
+local _checksAt = 0        -- (ms the table was last started over)
+local CHECKS_KEEP_MS = 5000
 
 --- AQ.can, the answer kept for half a second (the tool itself is looked up again on the press).
 function AQ.check(verb, player, animal)
+    local t = now()
+    -- (each key is an animal, a whole character of the game's: started over every few seconds, so one that left or
+    -- died is let go; an answer only lives half a second anyway. QA's hunt c01-S3, Dec 22 2026)
+    if t - _checksAt > CHECKS_KEEP_MS or t < _checksAt then _checks, _checksAt = {}, t end
     local byVerb = _checks[verb]
     if not byVerb then byVerb = {}; _checks[verb] = byVerb end
-    local t = now()
     local c = byVerb[animal]
     if c and c.player == player and t - c.t < AQ.CHECK_MS then return c.ok, c.why end
     local ok, why = AQ.can(verb, player, animal)
@@ -427,7 +445,8 @@ end
 --- Forget the kept checks (after an act: the bucket filled, the shears moved hands).
 function AQ.forgetChecks()
     _checks = {}
-    _feedKept = nil
+    _feedKept = {}
+    _verbsKept = {}
 end
 
 -- ============================================================================
@@ -579,23 +598,50 @@ end
 -- Each { id, n = how many selected animals it applies to, ok, why }. A verb that applies
 -- to none is left out; one whose tool is missing comes back with ok false and the reason.
 -- Feed applies to the hungry ones and is greyed when nothing carried is food for any of them.
+-- (the band asks every frame: the answer is kept with checkFeed's, half a second for the same animals, where 100
+-- cows were 300 to 400 guarded calls a frame. The band only reads it. QA's hunt c01-S2, Dec 22 2026)
+local SEL_VERBS = { { id = "shear", has = AQ.hasWool }, { id = "milk", has = AQ.hasMilk } }
+
+-- What decides the tool for this animal: the shears are the same for all, a bucket goes by the breed's milk
+local function toolKey(verb, animal)
+    if verb ~= "milk" then return verb end
+    local d = ocall(animal, "getData")
+    local breed = d and ocall(d, "getBreed")
+    return (breed and ocall(breed, "getMilkType")) or "?"
+end
+
 function AQ.selectionVerbs(player, selected)
+    local pn, t = pnOf(player), now()
+    local k = _verbsKept[pn]
+    if keptStands(k, player, selected, t) then return k.verbs end
     local out = {}
     local foods, fwhy, fn = AQ.checkFeed(player, selected)
     if fn > 0 then out[#out + 1] = { id = "feed", n = fn, ok = #foods > 0, why = (#foods == 0) and fwhy or nil } end
-    for _, v in ipairs({ { id = "shear", has = AQ.hasWool }, { id = "milk", has = AQ.hasMilk } }) do
+    for _, v in ipairs(SEL_VERBS) do
         local n, ok, why = 0, false, nil
+        local missing = {}   -- [toolKey] = true: no tool for that one, so the next animal of its kind is not asked
         for _, a in ipairs(selected) do
             if v.has(a) then
                 n = n + 1
                 if not ok then
-                    local o, w = AQ.check(v.id, player, a)
-                    if o then ok, why = true, nil elseif why == nil then why = w end
+                    local key = toolKey(v.id, a)
+                    if not missing[key] then
+                        local o, w = AQ.can(v.id, player, a)
+                        if o then ok, why = true, nil
+                        else
+                            if why == nil then why = w end
+                            -- (an animal with no square says nothing about the tool)
+                            if ocall(a, "getSquare") then missing[key] = true end
+                        end
+                    end
                 end
             end
         end
         if n > 0 then out[#out + 1] = { id = v.id, n = n, ok = ok, why = (not ok) and why or nil } end
     end
+    -- (as old as the food in it, so nothing here is ever older than half a second)
+    local f = _feedKept[pn]
+    _verbsKept[pn] = { t = f and f.t or t, player = player, animals = copyOf(selected), verbs = out }
     return out
 end
 
