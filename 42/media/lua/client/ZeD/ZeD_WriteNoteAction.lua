@@ -157,7 +157,8 @@ function ZeD_WriteNoteAction:perform()
     ISBaseTimedAction.perform(self)
 end
 
-function ZeD_WriteNoteAction:complete() return true end   -- (perform writes the page and syncs it: nothing left here)
+-- (No complete(): with one, a client hands the action to the server, which does not know it and turns it down, so the
+-- book opened and shut with nothing written. perform writes the page and syncs it. QA's hunt c44-B6, Dec 22 2026)
 
 function ZeD_WriteNoteAction:getDuration()
     -- a few seconds a line: longer for more letters (about 3 s for 40 letters at normal speed)
