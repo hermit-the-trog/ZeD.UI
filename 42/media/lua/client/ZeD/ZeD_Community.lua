@@ -217,7 +217,12 @@ local function tick()
     if M.askAt and not M.qaHold and M.joinScreen and getPlayer() then
         M.askAt = nil
         local ok, err = pcall(M.joinScreen)
-        if not ok then ZeD.logOnce("community: the join screen", err) end
+        if not ok then
+            ZeD.logOnce("community: the join screen", err)
+            -- (asked once: without this the player was never asked, and the server went on refusing. Dec 22 2026)
+            local okP, errP = pcall(M.joinPlain)
+            if not okP then ZeD.logOnce("community: the plain question", errP) end
+        end
     end
 end
 

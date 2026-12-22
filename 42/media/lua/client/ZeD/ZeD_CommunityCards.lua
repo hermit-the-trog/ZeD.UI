@@ -1070,6 +1070,11 @@ function P.safeAsk()
     if jd then setJoypadFocus(0, modal) end
 end
 
+-- the join screen could not be built (ZeD_Community.lua's clock): the question still stands, so the game's own box asks it
+function M.joinPlain()
+    if not CM.joinWin then P.safeAsk() end
+end
+
 function M.joinScreen()
     if CM.joinWin or not M.view or A2.leave then return end
     if ZeD.Safe and ZeD.Safe.on("community") then return P.safeAsk() end
