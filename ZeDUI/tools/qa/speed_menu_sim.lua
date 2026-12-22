@@ -621,8 +621,13 @@ end
 do
     local subs = 0
     local F = "ZeD_MainMenuWorkshop.lua"
-    local pics = {}
-    local env = { ZeD_MMWorkshop = {}, BB = { LIMIT = 8000 }, getTexture = function(p) return pics[p] end }
+    -- (the game remembers a name that was not there: the same name is never found later)
+    local pics, missed = {}, {}
+    local env = { ZeD_MMWorkshop = {}, BB = { LIMIT = 8000 }, getTexture = function(p)
+        if missed[p] then return nil end
+        if not pics[p] then missed[p] = true end
+        return pics[p]
+    end }
     run(env, "descRoom", lineOf(ROOT, F, "local PV_TRIES"), cut(ROOT, F, "function ZeD_MMWorkshop:descRoom("),
         cut(ROOT, F, "function ZeD_MMWorkshop:checkPreview("), cut(ROOT, F, "function ZeD_MMWorkshop:setDescription("))
     local function item(desc, id)
@@ -650,10 +655,21 @@ do
     local function pic(path) return { getPreviewImage = function() return path end } end
     local none, other = pic("C:/w/none/preview.png"), pic("C:/w/other/preview.png")
     for _ = 1, 130 do w:checkPreview(none) end
-    check("workshop: a folder with no picture stops asking under new names", w._pvN == 120 and w._pvTex == nil)
+    local function names(dir)
+        local n = 0
+        for k in pairs(missed) do if k:find(dir, 1, true) then n = n + 1 end end
+        return n
+    end
+    check("workshop: a folder with no picture stops asking under new names", names("/none/") == 121 and w._pvTex == nil, names("/none/"))
     pics["C:/w/other/.\\preview.png"] = "tex"
     w:checkPreview(other); check("workshop: another folder has its own tries", w._pvTex == "tex")
-    w:checkPreview(other); check("workshop: and keeps the name that found it", w._pvTex == "tex" and w._pvN == 1, w._pvN)
+    w:checkPreview(other); check("workshop: and keeps the name that found it", w._pvTex == "tex" and names("/other/") == 1, names("/other/"))
+    -- two folders with no picture, looked at in turn; then the first is given one, under any name not asked before
+    local p1, p2 = pic("C:/w/p1/preview.png"), pic("C:/w/p2/preview.png")
+    for _ = 1, 5 do w:checkPreview(p1) end
+    w:checkPreview(p2)
+    for i = 1, 40 do pics["C:/w/p1/" .. string.rep(".\\", i) .. "preview.png"] = "late" end
+    w:checkPreview(p1); check("workshop: a picture added to a folder come back to is found at once", w._pvTex == "late")
     w:checkPreview(nil); check("workshop: no item", w._pvTex == nil)
 end
 do

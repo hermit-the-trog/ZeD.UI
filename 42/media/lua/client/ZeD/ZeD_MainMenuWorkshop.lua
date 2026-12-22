@@ -237,17 +237,19 @@ local PV_TRIES = 120
 function ZeD_MMWorkshop:checkPreview(it)
     self._pvTex = nil
     local path = it and tostring(it:getPreviewImage() or "") or ""
-    -- (each folder has its own tries: the count was the window's, and a folder looked at for four minutes with no
-    -- picture used them up for every other one, Dec 22 2026)
-    if self._pvCounted ~= path then self._pvCounted, self._pvN = path, 0 end
     if path == "" then return end
+    -- (each folder has its own tries: the count was the window's, and a folder looked at for four minutes with no
+    -- picture used them up for every other one. A folder come back to goes on from its own count, never from 0: the
+    -- game remembers the spellings below it as not there. Dec 22 2026)
+    local tries = self._pvTries
+    if not tries then tries = {}; self._pvTries = tries end
     local tex = getTexture(path)
     if not tex and self._pvAlias and self._pvFor == path then tex = getTexture(self._pvAlias) end   -- (the spelling that found it)
-    if not tex and (self._pvN or 0) < PV_TRIES then
-        self._pvN = (self._pvN or 0) + 1
+    if not tex and (tries[path] or 0) < PV_TRIES then
+        tries[path] = (tries[path] or 0) + 1
         local dir, file = path:match("^(.*[/\\])([^/\\]*)$")
         if dir then
-            local alias = dir .. string.rep(".\\", self._pvN) .. file
+            local alias = dir .. string.rep(".\\", tries[path]) .. file
             tex = getTexture(alias)
             if tex then self._pvAlias, self._pvFor = alias, path end
         end
