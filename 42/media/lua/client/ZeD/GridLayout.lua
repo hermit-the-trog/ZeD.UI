@@ -186,12 +186,15 @@ end
 -- ---------------------------------------------------------------------------
 -- MAKING A LAYOUT (only when the cache below says so)
 -- ---------------------------------------------------------------------------
--- a number from the provider, whole, at least lo (nil when it is not a number)
-local function whole(v, lo)
+-- a number from the provider, whole, at least lo and at most hi (nil when it is not a number)
+-- (Dec 22 2026, c08-S1: a slip in an add-on, a billion rows, ran the loops below for ever, and pcall ends no loop)
+local ROWS_MOST, SIDE_MOST = 512, 16
+local function whole(v, lo, hi)
     v = tonumber(v)
     if not v then return nil end
     v = math.floor(v)
     if lo and v < lo then v = lo end
+    if hi and v > hi then v = hi end
     return v
 end
 
@@ -356,6 +359,39 @@ function GL.geom(has, w, h, cell, gap, t)
     return g
 end
 
+-- THE SHAPES KEPT (Dec 22 2026, QA's hunt c08-S2). A layout is made again on every rebuild and beat of its list, and
+-- each bag with a hundred shaped things worked out a hundred outlines each time. One outline (GL.geom) and one read
+-- mask serve every cell of that shape: nothing writes to either once made. By the square's px (two columns can have
+-- two), then by the mask's letters or the block's size; dropped when the gap or the line's width changes (ZeD's scale).
+local GEO_MOST = 512
+local _geos = { gap = nil, t = nil, n = 0, of = {} }
+local function geomOf(mask, has, w, h, cell, gap, t)
+    local K = _geos
+    if K.gap ~= gap or K.t ~= t or K.n >= GEO_MOST then K.gap, K.t, K.n, K.of = gap, t, 0, {} end
+    local of = K.of[cell]
+    if not of then of = {}; K.of[cell] = of end
+    local key = has and mask or w * 1024 + h
+    local g = of[key]
+    if not g then
+        g = GL.geom(has or fullMask(w, h), w, h, cell, gap, t)
+        of[key] = g
+        K.n = K.n + 1
+    end
+    return g
+end
+local _masks, _masksN = {}, 0
+local function maskOf(s)
+    if type(s) ~= "string" then return nil end
+    local m = _masks[s]
+    if m == nil then
+        local w, h, has = GL.parseMask(s)
+        m = w and { w = w, h = h, has = has } or false
+        if _masksN >= GEO_MOST then _masks, _masksN = {}, 0 end
+        _masks[s], _masksN = m, _masksN + 1
+    end
+    return m
+end
+
 -- may a mask (has, or every square when nil) of w x h sit with its top left on x, y of occ (cols across)
 local function fits(occ, cols, x, y, w, h, has)
     if x < 0 or x + w > cols then return false end
@@ -483,12 +519,12 @@ local function shape(res, ctx, M, GV, useGroups, collapsed, hh, avail)
     -- the picture in a shape's first square: ZeD's own picture size, less where the square is small
     L.isz = math.min(math.floor(GV.cell * 32 / 52), math.floor(L.cell * 0.8))
     L.flat = (res.flat == true) or not useGroups
-    L.fixedRows = whole(res.rows, 1)
+    L.fixedRows = whole(res.rows, 1, ROWS_MOST)
     L.headLine = res.headLine ~= nil and tostring(res.headLine) or nil
     local listed, used = {}, {}
     for _, it in ipairs(ctx.items) do listed[it] = true end
     -- the strips' cells and the grid's, checked
-    local aside, grid, over, given = {}, {}, {}, {}
+    local aside, grid, over, given, masks = {}, {}, {}, {}, {}   -- (masks: a shaped cell's mask, as its letters)
     for _, c in ipairs(type(res.aside) == "table" and res.aside or NO_FOLD) do
         local rep = takeCell(L, c, listed, used)
         if rep then aside[#aside + 1] = rep; L.kind[rep] = "aside" end
@@ -498,11 +534,11 @@ local function shape(res, ctx, M, GV, useGroups, collapsed, hh, avail)
         if rep then
             grid[#grid + 1] = rep
             L.kind[rep] = "grid"
-            L.sqw[rep], L.sqh[rep] = whole(c.w, 1) or 1, whole(c.h, 1) or 1
+            L.sqw[rep], L.sqh[rep] = whole(c.w, 1, SIDE_MOST) or 1, whole(c.h, 1, SIDE_MOST) or 1
             -- (version 2: a mask sets the cell's box and the squares in it)
-            local mw, mh, has = GL.parseMask(c.mask)
-            if mw then L.sqw[rep], L.sqh[rep], L.has[rep] = mw, mh, has end
-            local x, y = whole(c.x, 0), whole(c.y, 0)
+            local mk = maskOf(c.mask)
+            if mk then L.sqw[rep], L.sqh[rep], L.has[rep], masks[rep] = mk.w, mk.h, mk.has, c.mask end
+            local x, y = whole(c.x, 0), whole(c.y, 0, ROWS_MOST)
             if x and y then given[rep] = { x = x, y = y } end
         end
     end
@@ -576,19 +612,10 @@ local function shape(res, ctx, M, GV, useGroups, collapsed, hh, avail)
     L.totalH = off
     -- (version 2: each shaped cell's drawing, worked out once here; the strips' cells are one square each)
     local t = (ZeD.T and ZeD.T.px) and math.max(1, ZeD.T.px(1)) or 1
-    local one = nil
     for _, rep in ipairs(L.list) do
         local has = (L.kind[rep] == "grid") and L.has[rep] or nil
         if has or L.shapes then
-            local w, h = L.sqw[rep], L.sqh[rep]
-            if has then
-                L.geo[rep] = GL.geom(has, w, h, L.cell, L.gap, t)
-            elseif w == 1 and h == 1 then
-                one = one or GL.geom(fullMask(1, 1), 1, 1, L.cell, L.gap, t)
-                L.geo[rep] = one
-            else
-                L.geo[rep] = GL.geom(fullMask(w, h), w, h, L.cell, L.gap, t)
-            end
+            L.geo[rep] = geomOf(masks[rep], has, L.sqw[rep], L.sqh[rep], L.cell, L.gap, t)   -- (kept between layouts)
         end
     end
     return L
