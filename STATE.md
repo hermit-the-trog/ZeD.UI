@@ -103,9 +103,14 @@ these, only 327 has been seen in the game so far.
 - QA's bug hunt of Dec 22 read the whole mod and the release tools: 555 findings stand after a second look, with a
   Fix first list for the next 1.1.x. The worst can freeze the game: another mod fails, its question is answered, and it
   fails again. Start at `ZeDUI/qa/CHECK_bughunt_20261222.md`; the exact fixes are in `ZeDUI/qa/bughunt_20261222/`.
-  Build is fixing the list in the worktrees `Zomboid/wt/fx/*`, not merged yet. Two fixes are on both lines already: Load
-  a setup brings the Nearby loot key back (c67185f79), and 32 font files that nothing loads are gone, 2 MB less for each
-  player to download (0f0dcaa64).
+  Build's fixes for it are on both lines since Dec 22 at 13:59 (`bridges-12`, and `punch-nov30` for the next 1.1.x), each
+  group checked by a second reader. They mend faults and speed up the drawing. Also, 32 font files that nothing loads are
+  gone, 2 MB less for each player to download (0f0dcaa64). QA reads them group by group, then runs the release test on both
+  lines and tries the fixes in the game. What is left, mostly small, is in QA's file under "What is left".
+- Five faults are still open (QA's second edition, 91482f135), all to go in before the next send. Each has a fix that worked
+  in the game: `tried_fixes_main.patch` and `tried_fixes_1.2.patch` in `ZeDUI/qa/bughunt_20261222/`. The worst is N18: the
+  settings of every mod that is off are lost when ZeD saves one of its own. N17: New game can start without the player's
+  mods. N14 to N16 are in the main menu, the server settings and the tab strip. All but N14 are in 1.1.7.
 
 ## Stable 1.1.5 to 1.1.7 and Unstable 1.2 to 1.2.3, Dec 17 to 22
 
@@ -312,10 +317,18 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
 ## Next
 
 - The new Workshop cover, "Double Window": a 1980s gum wrapper opened flat, with the two windows switching tabs (Hermit,
-  Dec 22: "This is great. Save this"). It is in `ZeDUI/workshop/thumbnail/double_window/`: the loop, its stills and the
-  script that draws them. It is to replace the moving cover and the gallery's cover. Nothing is on Steam yet. An alternate
-  with the windows in the Light theme with green accents is drawn and waits for Hermit's word (`double_window_light_1` in
-  the sessions' shared notes folder, `twin_cover`). The Unstable version is not drawn yet.
+  Dec 22). The one to use has light windows with green accents (Hermit: "I like the light version better."):
+  `double_window_light_animated.gif` in `ZeDUI/workshop/thumbnail/double_window/`, with its stills and the script that draws
+  it (324c1629c). The dark one beside it is the first version. It is to replace "the animated poster and cover" (Hermit).
+  Nothing is on Steam yet, and each change there needs his own go. An Unstable version, the same cover with the caution tape
+  along its foot, is drawn and waits for his word (`double_window_light_unstable_1.gif` in the sessions' shared notes
+  folder, `twin_cover`).
+- Where the 1993 cover still is, for the day of the swap: the send tools name it, so the next send would bring it back
+  (`release_1_0.py` lines 55 and 56 for stable, `send_unstable.py` line 26, on main, `punch-nov30` and `bridges-12`; the
+  new files are on main only). The picture on the game's Mods screen is its still, `42/poster.png`; that one changes only
+  with a build ([check] with Hermit that "poster" means it). The still beside the item's files is
+  `ZeDUI/tools/release/preview.png`. The Dishes page shows a small copy, `img/zedgui.gif`. To change a cover alone, don't
+  use `set_preview_gif.ps1`: it picks Unstable and the old picture by itself and does not say the item is Public.
 - 1.2, "ZeD-GUI 1.2: Built for the biggest collections!" (Hermit, Dec 10): support every mod in the top Build 42
   collections. `mod.info` reads 1.2. The code is on `bridges-12`: instead of one fix per mod, ZeD now carries over
   what any mod adds to the game's own windows (Character window pages, the Craft and Build tabs, item tooltips,
