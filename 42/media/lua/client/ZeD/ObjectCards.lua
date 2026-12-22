@@ -425,6 +425,46 @@ local UI = OC.ui
 local function col(c) return c.r, c.g, c.b end
 
 -- ---------------------------------------------------------------------------
+-- A picture of plain rects that holds still (a tiled wall, a floor, a wall's specks), worked out once and kept as the
+-- list of its rects: hundreds of random numbers and clips a frame are left out, and the same rects go to the screen.
+-- OC.keptArt gives the list for `paint` with these numbers (its art pixels depend on nothing else), OC.drawArt draws
+-- it at an art origin and zoom. `keep` is the caller's own table: the last few sizes, one after the other (a card with
+-- and without its scroll bar, two players' cards). (QA's hunt c14-S3, Dec 22 2026)
+-- ---------------------------------------------------------------------------
+local ART_KEPT = 8
+local REC = {}   -- (stands in for the card while a picture is worked out)
+function REC:drawRect(x, y, w, h, a, r, g, b)
+    local l = self.list
+    local n = #l
+    l[n + 1], l[n + 2], l[n + 3], l[n + 4], l[n + 5], l[n + 6], l[n + 7], l[n + 8] = x, y, w, h, a, r, g, b
+end
+local REC_CV = { el = REC, ox = 0, oy = 0, k = 1 }   -- (P.canvas's shape, at one screen pixel an art pixel)
+
+function OC.keptArt(keep, paint, a, b, c, d, e, f, g)
+    for i = 1, #keep do
+        local m = keep[i]
+        if m.paint == paint and m.a == a and m.b == b and m.c == c and m.d == d and m.e == e and m.f == f and m.g == g then
+            return m.list
+        end
+    end
+    local list = {}
+    REC.list = list
+    paint(REC_CV, a, b, c, d, e, f, g)
+    REC.list = nil
+    local at = keep.at or 1
+    keep[at] = { paint = paint, a = a, b = b, c = c, d = d, e = e, f = f, g = g, list = list }
+    keep.at = at >= ART_KEPT and 1 or at + 1
+    return list
+end
+
+function OC.drawArt(el, list, ox, oy, k)
+    for i = 1, #list, 8 do
+        el:drawRect(ox + list[i] * k, oy + list[i + 1] * k, list[i + 2] * k, list[i + 3] * k,
+            list[i + 4], list[i + 5], list[i + 6], list[i + 7])
+    end
+end
+
+-- ---------------------------------------------------------------------------
 -- Surfaces. A strip drawn over the card's body (a section head, the band) must
 -- not add its opacity to the body's (see-through): the body is drawn as its rect
 -- minus last frame's strips, the way the window draws its own. The card keeps

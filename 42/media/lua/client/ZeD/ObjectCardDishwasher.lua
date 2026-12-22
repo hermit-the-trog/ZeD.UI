@@ -340,9 +340,9 @@ local function cabUnit(cv, ux, uw, H, C, knobAt, r)
 end
 -- one side: the countertop edge over cabinets about 100 art px each, from art x0 for aw; inward = the side the
 -- machine is on (1 = right), so the knobs sit by the machine
-local function cabSide(cv, x0, aw, H, C, inward, seed)
+local function cabSide(cv, x0, aw, H, inward, seed)
     if aw <= 0 then return end
-    local r = rng(seed)
+    local C, r = CAB.oak, rng(seed)
     local n = math.max(1, math.floor(aw / 100 + 0.5))
     local ux = x0
     for i = 1, n do
@@ -381,25 +381,29 @@ local function tileClip(cv, x, y, w, h, hex, x0, x1, H)
     local c, d = math.max(y, 0), math.min(y + h, H)
     if b > a and d > c then P.rect(cv, a, c, b - a, d - c, P.color(hex)) end   -- (hex: a colour table)
 end
--- one side of tiled wall from art x0 for aw; edge = the art x the columns start from (the face's edge)
+-- one side of tiled wall from art x0 for aw; edge = the art x the columns start from (the face's edge). A tile sits
+-- inside its grout: glaze, light top and left, shaded bottom and right, a speck or two. Drawn as lines the whole wall
+-- long, not tile by tile (five rects each): the glaze, every light line, every shaded one over them, the grout over
+-- both, then the specks, which gives the same pixels (QA's hunt c14-S3, Dec 22 2026)
 local function tileSide(cv, x0, aw, H, edge, seed)
     if aw <= 0 then return end
     local TILE = tileColors()
     local x1, s, r = x0 + aw, TILE.size, rng(seed)
-    tileClip(cv, x0, 0, aw, H, TILE.grout, x0, x1, H)
+    tileClip(cv, x0, 0, aw, H, TILE.face, x0, x1, H)
     local c0 = math.floor((x0 - edge) / s) - 1
     local c1 = math.floor((x1 - edge) / s) + 1
     local rows = math.floor(H / s) + 2
+    local function lines(off, color)
+        for row = 0, rows do tileClip(cv, x0, H - (row + 1) * s + off, aw, 1, color, x0, x1, H) end
+        for col = c0, c1 do tileClip(cv, edge + col * s + off, 0, 1, H, color, x0, x1, H) end
+    end
+    lines(1, TILE.hi)
+    lines(s - 1, TILE.lo)
+    lines(0, TILE.grout)
     for row = 0, rows do
         local ty = H - (row + 1) * s
         for col = c0, c1 do
             local tx = edge + col * s
-            -- the tile inside its grout: glaze, light top and left, shaded bottom and right, a speck or two
-            tileClip(cv, tx + 1, ty + 1, s - 1, s - 1, TILE.face, x0, x1, H)
-            tileClip(cv, tx + 1, ty + 1, s - 1, 1, TILE.hi, x0, x1, H)
-            tileClip(cv, tx + 1, ty + 1, 1, s - 1, TILE.hi, x0, x1, H)
-            tileClip(cv, tx + 1, ty + s - 1, s - 1, 1, TILE.lo, x0, x1, H)
-            tileClip(cv, tx + s - 1, ty + 1, 1, s - 1, TILE.lo, x0, x1, H)
             for _ = 1, r(3) do tileClip(cv, tx + 3 + r(s - 6), ty + 3 + r(s - 6), 1, 1, TILE.speck, x0, x1, H) end
         end
     end
@@ -411,15 +415,15 @@ local function tileSliver(card, sx, sw, y, k, H)
 end
 --- The industrial machine's wall, the card's width across and behind the face (it shows round the machine's edges
 --- and between its legs), as drawCabinets.
+local KEPT = {}   -- (OC.keptArt: the wall and the cabinets, worked out once for each size)
 local function tileWall(card, x, y, w, px0, des, k)
     local H = des.h
-    local cv = P.canvas(card, px0, y, k)
     local lg = px0 - x
     local la = math.floor(lg / k)
     local rx = px0 + des.w * k
     local rg = x + w - rx
     local ra = math.floor(rg / k)
-    tileSide(cv, -la, la + des.w + ra, H, 0, 7)
+    OC.drawArt(card, OC.keptArt(KEPT, tileSide, -la, la + des.w + ra, H, 0, 7), px0, y, k)
     tileSliver(card, x, lg - la * k, y, k, H)
     tileSliver(card, rx + ra * k, rg - ra * k, y, k, H)
 end
@@ -430,15 +434,14 @@ local function drawCabinets(card, x, y, w, px0, des, k, faceId)
     if P.baseId(faceId) == "dw_industrial" then return tileWall(card, x, y, w, px0, des, k) end
     local C = CAB.oak
     local H = des.h
-    local cv = P.canvas(card, px0, y, k)
     local lg = px0 - x
     local la = math.floor(lg / k)
-    cabSide(cv, -la, la, H, C, 1, 7)
+    OC.drawArt(card, OC.keptArt(KEPT, cabSide, -la, la, H, 1, 7), px0, y, k)
     cabSliver(card, x, lg - la * k, y, k, H, C)
     local rx = px0 + des.w * k
     local rg = x + w - rx
     local ra = math.floor(rg / k)
-    cabSide(cv, des.w, ra, H, C, -1, 13)
+    OC.drawArt(card, OC.keptArt(KEPT, cabSide, des.w, ra, H, -1, 13), px0, y, k)
     cabSliver(card, rx + ra * k, rg - ra * k, y, k, H, C)
 end
 

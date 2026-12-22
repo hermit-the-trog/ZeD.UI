@@ -107,6 +107,14 @@ ZeD.PhysPx = { plates = { washer = plate(233, 214), washer_n = plate(130, 190), 
                           dryer_n = plate(130, 190), washer_dryer = plate(233, 250), washer_dryer_n = plate(130, 190) },
                narrow = { washer = "washer_n", dryer = "dryer_n", washer_dryer = "washer_dryer_n" } }
 ZeD.ObjectCards = { ui = {}, call = noop, register = noop, spriteIcon = noop, faceZone = noop }
+do  -- (the room is drawn from a kept list of its rects: the real OC.keptArt and OC.drawArt, Dec 22 2026)
+    local f = assert(io.open(CLIENT .. "ObjectCards.lua", "rb"))
+    local s = f:read("*a"):gsub("\r\n", "\n")
+    f:close()
+    local a = assert(s:find("local ART_KEPT = ", 1, true))
+    local b = assert(s:find("\n-- ------", a, true))
+    assert(loadstring("local OC = ...\n" .. s:sub(a, b)))(ZeD.ObjectCards)
+end
 ZeD.Plate = { centre = function(aw, w, k) return math.floor((aw - w * k) / 2) end }
 ZeD.ObjectCardPlain = { on = function() return false end }
 -- (the card defines its door's walk-then-open action at load, as ObjectCards.lua does: QA LA4, Nov 26 2026)
