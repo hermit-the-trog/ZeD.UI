@@ -170,13 +170,17 @@ if ISBaseIcon and ISBaseIcon.addWorldMarker and ISBaseIcon.setWorldMarkerPositio
     -- Three of the game's finds place their pointer with their own setWorldMarkerPosition, which the wrap above never
     -- reaches: items lying found on the ground (ISWorldItemIcon, the most common), stashes (ISStashIcon) and animal
     -- tracks (ISWorldItemIconTrack). Each one's own placement is wrapped the same way.)
+    -- (Dec 22 2026, QA's hunt c50-B1: the originals are kept in a table of ZeD's. rawget goes on to the class a table
+    -- comes from, so asking a class for its kept original gave the base's, and the find's own place was lost.)
     local SUBS = { "ISWorldItemIcon", "ISStashIcon", "ISWorldItemIconTrack" }
+    ISBaseIcon._zedSubSetPos = ISBaseIcon._zedSubSetPos or {}
+    local kept = ISBaseIcon._zedSubSetPos
     for _, name in ipairs(SUBS) do
         local cls = _G[name]
         local own = cls and rawget(cls, "setWorldMarkerPosition")
         if own then
-            cls._zedOrigSetWorldMarkerPosition = rawget(cls, "_zedOrigSetWorldMarkerPosition") or own
-            local orig = cls._zedOrigSetWorldMarkerPosition
+            kept[name] = kept[name] or own
+            local orig = kept[name]
             cls.setWorldMarkerPosition = function(self)
                 orig(self)
                 dress(self)
