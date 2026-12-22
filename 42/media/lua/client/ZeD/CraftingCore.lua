@@ -4167,7 +4167,9 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
     local showLearnSection = config.readOnly and (not rd.learned or rd.hasSkill == false)
     local learnH = 0
     if showLearnSection then
-        learnH = ROW_H + #(rd.skills or {}) * ROW_H + T.px(8)
+        -- (what the draw below takes: the head, a row a skill, the magazine's row. That row was not counted, and the
+        -- last row of a long card could not be scrolled to. Dec 22 2026)
+        learnH = T.px(20) + #(rd.skills or {}) * ROW_H + (entry.needLearn and ROW_H or 0) + T.px(4)
     end
     -- Hand mode, station recipe: "Needs a Primitive Kiln" box with a USE button
     local stNeed = (not config.readOnly) and rd.stationNeed or nil
