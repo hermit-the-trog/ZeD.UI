@@ -33,13 +33,15 @@
 --   def.onCancel(t, card) (optional) -> true when the kind spent the pad's B itself (a menu it
 --                                put up shuts first); false lets the card's own B run
 -- Verbs: { id, label, enabled, primary, danger, run(player, t, card), jump = fid,
---          confirm = "question", help, sensible, needs, hint, needsLine }.
+--          confirm = "question", about = { thing, more }, help, sensible, needs, hint, needsLine }.
 -- The verbs are push buttons in the band at the foot (the kind's state line at
 -- their left), the primary one rightmost, a danger one leftmost; what a greyed
 -- or hidden one needs reads under the name (Hermit, Nov 26 2026).
 -- A verb with jump moves the view (and the controller focus) to a list in the
 -- body; one with confirm asks in the band at the foot first (danger when it
--- cannot be undone). The card stays open within OC.LEASH tiles of the object.
+-- cannot be undone). Its Yes acts only while the card would still ask that very thing: the same words, or, for a
+-- question whose words move with a level, the same about (askStands). The card stays open within OC.LEASH tiles of
+-- the object.
 -- Hidden actions (ZeD.Disclose): an action the character cannot do yet is not
 -- drawn as a button; sensible = false drops one that makes no sense now, needs
 -- says in plain words what it wants ("a lighter or matches in your bags") and
@@ -1040,6 +1042,27 @@ function ZeD_ObjectCard:close()
     if ZeD_WorldWindow and ZeD_WorldWindow.closeObjectCard then ZeD_WorldWindow.closeObjectCard(self.playerNum) end
 end
 
+-- True while the question cf, asked on t, still names what the card's verb would act on now. The verb is found again
+-- by its id in the refreshed list: gone, or with nothing to ask, the question is void; else its about must hold the
+-- same things (the words then follow the level they name), and with no about its words must be the same.
+-- (QA's bug hunt, c15-B1, Dec 22 2026: with "Empty the Water Bottle?" up, a click on the gas can's From put the can
+-- on the left, and Yes emptied the can. The key is the card's, one for every pair of containers. Bound to the thing
+-- rather than holding the mouse to the two buttons, as the thing also changes with no press here: dropped, emptied,
+-- filled with something else, another carcass on the hook.)
+local function askStands(cf, t)
+    for _, v in ipairs(t.verbs or {}) do
+        if v.id == cf.id then
+            if not v.confirm then return false end
+            local a, b = cf.about, v.about
+            if not a then return v.confirm == cf.text end
+            if not b or a[1] ~= b[1] or a[2] ~= b[2] then return false end
+            cf.text = v.confirm
+            return true
+        end
+    end
+    return false
+end
+
 -- Run a verb: confirm first, or jump to a list, or act.
 function ZeD_ObjectCard:press(v)
     if not v or v.enabled == false then return end
@@ -1050,7 +1073,7 @@ function ZeD_ObjectCard:press(v)
         -- (QA FA4, Nov 26 2026: a farm card that stepped to the next plot kept the question up, and Yes dug up the
         -- neighbour. The question remembers the object it asked about and is good for that one only.)
         self._confirm = { text = v.confirm, yes = v.label, run = v.run, danger = v.danger and true or false, help = v.help,
-            key = e.t and e.t.key }
+            id = v.id, about = v.about, key = e.t and e.t.key }
         -- (Nov 16 2026) a question opens on Cancel (digging up a crop, taking a grill apart, emptying), so a second A cannot act
         self._pendingFocus = "oc:confirm:no"
         return
@@ -1585,6 +1608,9 @@ function ZeD_ObjectCard:prerender()
     if self._confirm and self._confirm.key ~= (t and t.key) then
         self._confirm = nil
         self._pendingFocus = "oc:back"
+    elseif self._confirm and not askStands(self._confirm, t) then   -- (the same card, another thing: c15-B1)
+        self._confirm = nil
+        self._pendingFocus = "oc:back"
     end
 
     self:drawBackground(w, h)
@@ -1736,6 +1762,8 @@ function ZeD_ObjectCard:prerender()
                     local vok, v = pcall(def.valid, tNow)
                     same = vok and v and true or false
                 end
+                -- (c15-B1, Dec 22 2026: the card read again first, as its verbs can be a refresh old)
+                if p and same then same = pcall(e.def.refresh, tNow, p) and askStands(cf, tNow) end
                 if p and cf.run and same then
                     local ok2, err = pcall(cf.run, p, e.t, self)
                     if not ok2 then print("[ZeD] ObjectCards: confirm failed: " .. tostring(err)) end

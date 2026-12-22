@@ -241,6 +241,7 @@ function def.refresh(t, player)
     if d.hasWater then
         local q = ZeD.tr("UI_ZeD_Trough_QEmpty", L(d.water), string.lower(d.fluidName or ZeD.tr("UI_ZeD_Trough_WaterWord")))
         verbs[#verbs + 1] = { id = "empty", label = txt("Fluid_Empty", "Empty"), danger = true, confirm = q,
+            about = { d.fluidName or "water" },   -- (the level moves while it asks: rain, a drinking animal; Dec 22 2026)
             help = ZeD.tr("UI_ZeD_Trough_HelpEmpty"),
             enabled = fc ~= nil and call(fc, "canPlayerEmpty") ~= false,
             run = function(p, tt) ISWorldObjectContextMenu.onFluidEmpty(p:getPlayerNum(), tt.obj:getFluidContainer()) end }
