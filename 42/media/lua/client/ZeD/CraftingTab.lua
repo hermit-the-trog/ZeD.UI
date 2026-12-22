@@ -285,8 +285,19 @@ function ZeD.CraftingTab.gatherData(playerObj, win)
 
     local bench = boundBench(playerObj)
     local srcKey = bench and bench.key or "hand"
+    -- (The hand's list is put aside while a bench's is up, with its rows, and comes back as it stood: it is every
+    -- recipe there is, and leaving a bench or an appliance made it all in one frame, 45 ms and up. Its rows are
+    -- gathered again at once, a slice a frame, as every refresh is. Dec 22 2026)
     if win._craftCacheKey ~= srcKey then
-        win._craftCache = nil
+        if win._craftCacheKey then
+            if win._craftCacheKey == "hand" then
+                win._craftHand = { cache = win._craftCache, pool = win._craftRowPool }
+            end
+            local back = srcKey == "hand" and win._craftHand or nil
+            win._craftCache = back and back.cache or nil
+            win._craftRowPool = back and back.pool or nil
+            win._craftRowsAt = nil
+        end
         win._craftCacheKey = srcKey
     end
 
@@ -662,7 +673,7 @@ local function syncStation(win, state)
         CC.closeCraft(state)
     end
     if state.scroll then state.scroll:setScrollPos(0) end
-    win._craftCache = nil   -- (the rows are gathered again at once)
+    win._craftRowsAt = nil   -- (the rows are gathered again at once; another bench's list: gatherData)
 end
 
 -- The view that replaces the recipe list for a machine or an appliance.

@@ -314,6 +314,7 @@ local FRAMES, EARLY = 0, nil
 local function runRows(kind, steps, slow)
     local win = { _playerObj = player }
     local refPrev, sel = nil, nil
+    local refHand, turned = nil, false   -- (the hand's rows as they were when a bench was bound)
     local mismatch, selMismatch, modeMismatch = nil, nil, nil
     local reused, refreshes = 0, 0
     local gather = (kind == "craft") and ZeD.CraftingTab.gatherData or ZeD.BuildingTab.gatherData
@@ -327,6 +328,7 @@ local function runRows(kind, steps, slow)
                 getTimestampMs = function() return CLOCK end
                 d = once(p, w)
                 FRAMES = FRAMES + 1
+                if turned then turned, was = false, namesOf(d.recipes) end   -- (the hand's own list, back from a bench)
                 if w[pass] and namesOf(d.recipes) ~= was then EARLY = EARLY or "shown half made" end
                 CLOCK = CLOCK + 16
             until not w[pass]
@@ -335,14 +337,21 @@ local function runRows(kind, steps, slow)
     end
     for step = 1, steps do
         randomize(kind)
+        local swap = nil
         if kind == "craft" and math.random() < 0.08 then
+            swap = (WORLD.bench == nil) and "to bench" or "to hand"
             local nb = (WORLD.bench == nil) and BENCH or nil
             WORLD.bench = nb
-            refPrev = nil   -- (the old tab dropped its cache on a new source too: nothing carried)
+            -- (a bench's list starts afresh, nothing carried; the hand's is put aside meanwhile and carries on from
+            -- where it stood: leaving a bench made every row in one frame. Dec 22 2026)
+            if nb then refHand, refPrev = refPrev, nil else refPrev = refHand end
+            turned = true
         end
         if math.random() < 0.05 then   -- a craft, a search, a station change: the cache dropped (both)
             if kind == "craft" then win._craftCache = nil else win._buildCache = nil end
-            refPrev = nil
+            -- (dropped as the bench is bound or left: it is the list of before the swap that goes)
+            if swap == "to bench" then refHand = nil end
+            if swap ~= "to hand" then refPrev = nil end
         end
         CLOCK = CLOCK + 1001
         local cache0 = (kind == "craft") and win._craftCache or win._buildCache
