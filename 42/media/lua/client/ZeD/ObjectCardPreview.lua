@@ -155,6 +155,8 @@ local function buildData(d, t, player)
     d.skill = (#sk > 0) and table.concat(sk, ", ") or nil
 end
 
+local MADE_MS = 5000   -- how long the item made to read its facts is kept
+
 -- A CRAFT RECIPE: the item you would get, and what changes from the one of yours it upgrades
 local function craftData(d, t, player)
     local e = t.entry
@@ -232,11 +234,6 @@ local function craftData(d, t, player)
         end
     end
     d.others = math.max(0, #types - 1)
-    local item = nil
-    if types[1] and instanceItem then
-        local okI, it = pcall(instanceItem, types[1])
-        if okI then item = it end
-    end
     -- the facts as the item card lists them, plus the condition it is made with (a bar on the card, a
     -- number here: the thing to compare when the question is what lasts)
     local function factsOf(it)
@@ -247,9 +244,26 @@ local function craftData(d, t, player)
         end
         return f, b, c
     end
-    if item and ZeD.itemFacts then d.facts, d.bars, d.cat = factsOf(item) end
-    d.tex = (item and (call(item, "getTex") or call(item, "getTexture"))) or e.iconTex
-    d.weight = item and call(item, "getActualWeight") or nil
+    -- (the item is made once and kept for a few seconds, not made and thrown away with every refresh, four times a
+    -- second; another output makes another at once. Its facts are only read. QA's hunt c16-S3, Dec 22 2026)
+    local now = getTimestampMs()
+    local m = t._made
+    if not (m and m.ft == types[1] and now >= m.at and now - m.at < MADE_MS) then
+        m = { ft = types[1], at = now }
+        if types[1] and instanceItem then
+            local okI, it = pcall(instanceItem, types[1])
+            if okI then m.item = it end
+        end
+        local it = m.item
+        if it and ZeD.itemFacts then m.facts, m.bars, m.cat = factsOf(it) end
+        m.tex = it and (call(it, "getTex") or call(it, "getTexture")) or nil
+        m.weight = it and call(it, "getActualWeight") or nil
+        t._made = m
+    end
+    local item = m.item
+    d.facts, d.bars, d.cat = m.facts, m.bars, m.cat
+    d.tex = m.tex or e.iconTex
+    d.weight = m.weight
     -- the item of yours the recipe would change: an input the recipe uses up (not a tool it keeps, so a
     -- hammer never stands in for the bat) of the output's kind, that you carry
     if item and mappedBase then
