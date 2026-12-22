@@ -564,26 +564,45 @@ end
 -- journal's main cost. The memory is dropped when the font or text scale
 -- changes, and when it has grown past a few thousand entries (window resizes
 -- leave old widths behind).
-local _wrapFontKey = nil
-local _wrapByWidth = {}
-local _wrapCount = 0
-local function wrappedLines(entry, font, width)
-    local fk = tostring(font) .. "|" .. tostring(ZeD.T.scale)
-    if fk ~= _wrapFontKey or _wrapCount > 4000 then
-        _wrapFontKey, _wrapByWidth, _wrapCount = fk, {}, 0
+local _wrap = { byWidth = {}, n = 0 }   -- (font, scale: what the lines were made for)
+local function wrapHit(entry, font, width)
+    local c, scale = _wrap, ZeD.T.scale
+    if c.font ~= font or c.scale ~= scale or c.n > 4000 then
+        c.font, c.scale, c.byWidth, c.n = font, scale, {}, 0
     end
-    local byEntry = _wrapByWidth[width]
+    local byEntry = c.byWidth[width]
+    local hit = byEntry and byEntry[entry]
+    return hit and hit.text == entry.text and hit.lines or nil
+end
+local function wrappedLines(entry, font, width)
+    local lines = wrapHit(entry, font, width)
+    if lines then return lines end
+    local c = _wrap
+    local byEntry = c.byWidth[width]
     if not byEntry then
         byEntry = {}
-        _wrapByWidth[width] = byEntry
+        c.byWidth[width] = byEntry
     end
-    local text = entry.text
-    local hit = byEntry[entry]
-    if hit and hit.text == text then return hit.lines end
-    local lines = wrapText(text, font, width)
-    byEntry[entry] = { text = text, lines = lines }
-    _wrapCount = _wrapCount + 1
+    lines = wrapText(entry.text, font, width)
+    byEntry[entry] = { text = entry.text, lines = lines }
+    c.n = c.n + 1
     return lines
+end
+
+-- How many lines an entry takes: from its wrapped lines, made now while getTimestampMs is before `till`; past that a
+-- close guess from its length. (Dec 22 2026: a long log wrapped every entry, word by word, in the frame the Journal
+-- opened. It takes WRAP_MS of a frame now, and the entries near the view are always wrapped for real.)
+local WRAP_MS = 3
+local function lineCount(entry, font, width, till)
+    local lines = wrapHit(entry, font, width)
+    if not lines and getTimestampMs() < till then lines = wrappedLines(entry, font, width) end
+    if lines then return #lines end
+    local text = entry.text
+    if type(text) ~= "string" then return 1 end
+    local perLine = math.max(1, math.floor(width * 11 / math.max(1, ZeD.TM:MeasureStringX(font, "they said n"))))
+    local n = 0
+    for par in string.gmatch(text, "[^\n]+") do n = n + math.max(1, math.ceil(#par / perLine)) end
+    return math.max(1, n)
 end
 
 --- An entry's height down to its divider, as the log lays it out: the head row, the gap, each of its
@@ -630,114 +649,140 @@ local _jFlatRecipes     = nil   -- ordered flat list
 local _jCategories      = nil   -- category bar entries
 local _jRecipeByName    = nil   -- name → entry lookup
 
-local function buildJournalRecipeCatalog(playerObj)
-    if _jRecipeCatalog then return end
+-- (Dec 22 2026, the hunt for frame falls: the catalog was made whole in the frame the Recipes page first opened, every
+-- craft and build recipe with its inputs, outputs and skills. It is made in slices now: a little on each frame the
+-- Journal is up on another page, and faster while the Recipes page itself waits for it.)
+local _jCatalogPass = nil   -- the catalog being made: { byCat, flat, byName, craft, build, i, stage, .. }
 
+-- process one recipe into the catalog
+local function addJRecipe(pd, recipe, source)
     local CC = ZeD.CraftingCore
-    local byCat = {}
-    local flat = {}
-    local byName = {}
-
-    -- Helper: process one recipe into the catalog
-    local function addRecipe(recipe, source)
-        local skillName = nil
-        local requiredLevel = 0
-        if recipe:getRequiredSkillCount() > 0 then
-            local ok, rs = pcall(function() return recipe:getRequiredSkill(0) end)
-            if ok and rs then
-                skillName = tostring(rs:getPerk():getName())
-                requiredLevel = rs:getLevel()
-            end
-        end
-
-        local category = CC.resolveCategory(recipe, skillName)
-        local catKey = string.lower(category)
-        if not byCat[catKey] then
-            byCat[catKey] = { label = category, recipes = {} }
-        end
-
-        local inputDefs  = CC.prebakeInputs(recipe)
-        local outputDefs = CC.prebakeOutputs(recipe)
-        local skillDefs  = CC.prebakeSkills(recipe)
-
-        local needLearn = false
-        pcall(function() if recipe:needToBeLearn() then needLearn = true end end)
-
-        local iconTex = nil
-        pcall(function() iconTex = recipe:getIconTexture() end)
-
-        -- the recipe's Tooltip: a translation key, read as the Crafting tab and the game's info box read it
-        local description = nil
-        if recipe.getTooltip then
-            pcall(function()
-                local k = recipe:getTooltip()
-                if k and k ~= "" then
-                    local d = getText(k)
-                    if d and d ~= "" and d ~= k then description = tostring(d):gsub("<br>", " ") end
-                end
-            end)
-        end
-
-        local name = recipe:getName()
-        if byName[name] then return end  -- dedup (recipe in both craft+build)
-
-        local entry = {
-            recipe        = recipe,
-            displayName   = recipe:getTranslationName() or name,
-            name          = name,
-            category      = category,
-            requiredLevel = requiredLevel,
-            skillName     = skillName,
-            inputDefs     = inputDefs,
-            outputDefs    = outputDefs,
-            skillDefs     = skillDefs,
-            needLearn     = needLearn,
-            iconTex       = iconTex,
-            description   = description,
-            source        = source,  -- "craft" or "build"
-        }
-
-        local list = byCat[catKey].recipes
-        list[#list + 1] = entry
-        flat[#flat + 1] = entry
-        byName[name] = entry
-    end
-
-    -- 1. Craft recipes
-    local allCraft = ScriptManager.instance:getAllCraftRecipes()
-    if allCraft then
-        for i = 0, allCraft:size() - 1 do
-            pcall(function() addRecipe(allCraft:get(i), "craft") end)
+    local byCat, flat, byName = pd.byCat, pd.flat, pd.byName
+    local skillName = nil
+    local requiredLevel = 0
+    if recipe:getRequiredSkillCount() > 0 then
+        local ok, rs = pcall(function() return recipe:getRequiredSkill(0) end)
+        if ok and rs then
+            skillName = tostring(rs:getPerk():getName())
+            requiredLevel = rs:getLevel()
         end
     end
 
-    -- 2. Build recipes (needs player for BuildLogic)
-    if playerObj then
+    local category = CC.resolveCategory(recipe, skillName)
+    local catKey = string.lower(category)
+    if not byCat[catKey] then
+        byCat[catKey] = { label = category, recipes = {} }
+    end
+    local name = recipe:getName()
+    if byName[name] then return end  -- dedup (recipe in both craft+build)
+
+    local inputDefs  = CC.prebakeInputs(recipe)
+    local outputDefs = CC.prebakeOutputs(recipe)
+    local skillDefs  = CC.prebakeSkills(recipe)
+
+    local needLearn = false
+    pcall(function() if recipe:needToBeLearn() then needLearn = true end end)
+
+    local iconTex = nil
+    pcall(function() iconTex = recipe:getIconTexture() end)
+
+    -- the recipe's Tooltip: a translation key, read as the Crafting tab and the game's info box read it
+    local description = nil
+    if recipe.getTooltip then
         pcall(function()
-            local logic = BuildLogic.new(playerObj, nil, nil)
-            local allBuild = logic:getAllBuildableRecipes()
-            if allBuild then
-                for i = 0, allBuild:size() - 1 do
-                    pcall(function() addRecipe(allBuild:get(i), "build") end)
-                end
+            local k = recipe:getTooltip()
+            if k and k ~= "" then
+                local d = getText(k)
+                if d and d ~= "" and d ~= k then description = tostring(d):gsub("<br>", " ") end
             end
         end)
     end
 
-    -- Sort groups
-    _jRecipeCatalog = {}
-    for _, group in pairs(byCat) do
-        table.sort(group.recipes, function(a, b)
-            if a.requiredLevel ~= b.requiredLevel then return a.requiredLevel < b.requiredLevel end
-            return a.displayName < b.displayName
-        end)
-        _jRecipeCatalog[#_jRecipeCatalog + 1] = group
-    end
-    table.sort(_jRecipeCatalog, function(a, b) return a.label < b.label end)
+    local entry = {
+        recipe        = recipe,
+        displayName   = recipe:getTranslationName() or name,
+        name          = name,
+        category      = category,
+        requiredLevel = requiredLevel,
+        skillName     = skillName,
+        inputDefs     = inputDefs,
+        outputDefs    = outputDefs,
+        skillDefs     = skillDefs,
+        needLearn     = needLearn,
+        iconTex       = iconTex,
+        description   = description,
+        source        = source,  -- "craft" or "build"
+    }
 
+    local list = byCat[catKey].recipes
+    list[#list + 1] = entry
+    flat[#flat + 1] = entry
+    byName[name] = entry
+end
+
+local function byLevel(a, b)
+    if a.requiredLevel ~= b.requiredLevel then return a.requiredLevel < b.requiredLevel end
+    return a.displayName < b.displayName
+end
+
+-- One step of a merge sort of the flat list by name (two runs merged); true when it is whole.
+local function sortStep(pd)
+    local s = pd.sort
+    if not s then s = { src = pd.flat, dst = {}, w = 1, i = 1 }; pd.sort = s end
+    local src, dst, w, i, n = s.src, s.dst, s.w, s.i, #pd.flat
+    if w >= n then return true end
+    local a, b, aEnd, bEnd = i, i + w, math.min(i + w - 1, n), math.min(i + 2 * w - 1, n)
+    for k = i, bEnd do
+        if a <= aEnd and (b > bEnd or not (src[b].displayName < src[a].displayName)) then
+            dst[k] = src[a]; a = a + 1
+        else
+            dst[k] = src[b]; b = b + 1
+        end
+    end
+    s.i = bEnd + 1
+    if s.i > n then s.src, s.dst, s.w, s.i = dst, src, w * 2, 1 end
+    return s.w >= n
+end
+
+-- The catalog made on, until `stop` (getTimestampMs; nil: to its end). True once it stands.
+local function buildJournalRecipeCatalog(playerObj, stop)
+    if _jRecipeCatalog then return true end
+    local pd = _jCatalogPass
+    if not pd then
+        pd = { byCat = {}, flat = {}, byName = {}, stage = 1, i = 0, list = ScriptManager.instance:getAllCraftRecipes() }
+        _jCatalogPass = pd
+    end
+    while true do
+        if pd.stage <= 2 then
+            -- 1. Craft recipes, then 2. Build recipes
+            local list = pd.list
+            if list and pd.i < list:size() then
+                pcall(function() addJRecipe(pd, list:get(pd.i), pd.stage == 1 and "craft" or "build") end)
+                pd.i = pd.i + 1
+            else
+                pd.list, pd.i, pd.stage = nil, 0, pd.stage + 1
+                if pd.stage == 2 and playerObj then   -- (needs player for BuildLogic)
+                    pcall(function() pd.list = BuildLogic.new(playerObj, nil, nil):getAllBuildableRecipes() end)
+                elseif pd.stage == 3 then
+                    pd.groups = {}
+                    for _, group in pairs(pd.byCat) do pd.groups[#pd.groups + 1] = group end
+                end
+            end
+        elseif pd.stage == 3 then
+            -- 3. each group sorted
+            pd.i = pd.i + 1
+            local g = pd.groups[pd.i]
+            if g then table.sort(g.recipes, byLevel) else pd.stage = 4 end
+        elseif sortStep(pd) then
+            break
+        end
+        if stop and getTimestampMs() >= stop then return false end
+    end
+
+    table.sort(pd.groups, function(a, b) return a.label < b.label end)
     -- Build category list
-    _jCategories = { { id = "all", label = "All", full = "All", count = #flat } }
-    for _, group in ipairs(_jRecipeCatalog) do
+    _jCategories = { { id = "all", label = "All", full = "All", count = #pd.flat } }
+    for _, group in ipairs(pd.groups) do
         _jCategories[#_jCategories + 1] = {
             id    = string.lower(group.label),
             label = group.label,
@@ -745,10 +790,14 @@ local function buildJournalRecipeCatalog(playerObj)
             count = #group.recipes,
         }
     end
-
-    table.sort(flat, function(a, b) return a.displayName < b.displayName end)
-    _jFlatRecipes = flat
-    _jRecipeByName = byName
+    _jFlatRecipes = pd.sort and pd.sort.src or pd.flat
+    _jRecipeByName = pd.byName
+    _jRecipeCatalog = pd.groups
+    _jCatalogPass = nil
+    return true
+end
+ZeD.JournalTab._recipeCatalog = function(playerObj, stop)   -- (the sims: speed_maps_sim.lua)
+    return buildJournalRecipeCatalog(playerObj, stop), _jFlatRecipes, _jCategories, _jRecipeByName
 end
 
 -- ============================================================================
@@ -824,96 +873,66 @@ end
 -- DATA GATHERING — Recipes
 -- ============================================================================
 
---- Gather recipe data in CraftingCore format (for CC.render).
--- Returns { recipes = [...], categories = [...], flatRecipes = [...] }
-function ZeD.JournalTab.gatherRecipeData(playerObj, win)
-    buildJournalRecipeCatalog(playerObj)
-    if not _jFlatRecipes then
-        return { recipes = {}, categories = _jCategories or {}, flatRecipes = {} }
+-- One recipe's row (CC.rowsRun, as the Craft tab's): its skill and learned checks; nil for one the game would not list
+-- for the character (RecipeIndex.visible). Known recipes show as craftable-style, unknown as locked.
+local function jRecipeRow(p, entry, playerObj)
+    local CC, RI = ZeD.CraftingCore, ZeD.RecipeIndex
+    if RI and not RI.visible(playerObj, entry.recipe, entry.source) then return nil end
+    -- Skill check
+    local hasSkill = true
+    local playerLevel = 0
+    if entry.skillName then
+        playerLevel = CC.perkLevelOf(p.levels, playerObj, entry.skillName)
+        hasSkill = playerLevel >= entry.requiredLevel
+        -- (the game's rule for every required skill, not the first only: a recipe whose second skill is short
+        -- is locked; playerLevel stays the first skill's, for the row)
+        if entry.recipe then
+            local okS, has = pcall(entry.recipe.characterHasRequiredSkills, entry.recipe, playerObj)
+            if okS then hasSkill = has and true or false end
+        end
     end
+    -- Learned check
+    local learned = true
+    if entry.needLearn then
+        local okK, known = pcall(playerObj.isRecipeKnown, playerObj, entry.recipe, true)   -- (really known: QA B11-2)
+        learned = (okK and known) and true or false
+    end
+    return CC.refreshRow(p.pool, entry, p.gen, p.prevGen, (learned and hasSkill) and "unlocked" or "locked",
+        hasSkill, learned, playerLevel)
+end
 
+local JROWS_MS = 1000    -- the rows' refresh, as Craft's and Build's
+local JPAGE_MS = 5       -- a frame's worth of the first list while the page waits for it
+local JAHEAD_MS = 2      -- the same from another page of the Journal
+
+-- The first list made ahead, a frame's worth (stop: getTimestampMs): the catalog, then this window's rows. True when
+-- both stand.
+local function recipesAhead(playerObj, win, stop)
+    if win._jrecipeData then return true end
+    if not buildJournalRecipeCatalog(playerObj, stop) then return false end
     local CC = ZeD.CraftingCore
+    repeat
+        if CC.rowsAhead(win, "jrecipe", _jFlatRecipes, jRecipeRow, playerObj, nil, nil) then return true end
+    until getTimestampMs() >= stop
+    return false
+end
 
-    -- Throttled: every 500 ms, at once when the cache was dropped
-    if not CC.due(win, "_jrecipeAt", 500, not win._jrecipeCache) then
-        return win._jrecipeCache
+local _noRecipes, _noCategories = {}, { { id = "all", label = "All", full = "All", count = 0 } }
+
+--- Gather recipe data in CraftingCore format (for CC.render).
+-- Returns { recipes = [...], categories = [...], flatRecipes = [...] }; while the first list is still being made, what
+-- there is of it (it is in the alphabet's order, so the rows in view come first).
+function ZeD.JournalTab.gatherRecipeData(playerObj, win)
+    local CC = ZeD.CraftingCore
+    local data = win._jrecipeData
+    if not data and not recipesAhead(playerObj, win, getTimestampMs() + JPAGE_MS) then
+        local ah = win._jrecipeRowAhead
+        data = ah and ah.data or { recipes = _noRecipes }
+    else
+        data = CC.rowsRun(win, "jrecipe", JROWS_MS, data, _jFlatRecipes, jRecipeRow, playerObj)
+        win._jrecipeData = data
     end
-
-    -- Reuse the existing recipe array — mutate in place instead of making
-    -- hundreds of new tables every refresh
-    local recipes = win._jrecipeRecipes
-    if not recipes then
-        recipes = {}
-        win._jrecipeRecipes = recipes
-    end
-
-    local idx = 0
-    -- only the recipes the game would list for the character (RecipeIndex.visible)
-    local RI = ZeD.RecipeIndex
-    for _, entry in ipairs(_jFlatRecipes) do
-      if not RI or RI.visible(playerObj, entry.recipe, entry.source) then
-        idx = idx + 1
-
-        -- Skill check
-        local hasSkill = true
-        local playerLevel = 0
-        if entry.skillName then
-            local perkType = CC.getPerkType(entry.skillName)
-            if perkType and perkType ~= Perks.None then
-                playerLevel = playerObj:getPerkLevel(perkType)
-            end
-            hasSkill = playerLevel >= entry.requiredLevel
-            -- (the game's rule for every required skill, not the first only: a recipe whose second skill is short
-            -- is locked; playerLevel stays the first skill's, for the row)
-            if entry.recipe then
-                local okS, has = pcall(entry.recipe.characterHasRequiredSkills, entry.recipe, playerObj)
-                if okS then hasSkill = has and true or false end
-            end
-        end
-
-        -- Learned check
-        local learned = true
-        if entry.needLearn then
-            learned = false
-            pcall(function() if playerObj:isRecipeKnown(entry.recipe, true) then learned = true end end)   -- (really known: QA B11-2)
-        end
-
-        -- Status: known recipes show as craftable-style, unknown as locked
-        local status
-        if not learned then
-            status = "locked"
-        elseif not hasSkill then
-            status = "locked"
-        else
-            status = "unlocked"
-        end
-
-        local rd = recipes[idx]
-        if not rd then
-            rd = {}
-            recipes[idx] = rd
-        end
-        rd.entry       = entry
-        rd.status      = status
-        rd.hasSkill    = hasSkill
-        rd.learned     = learned
-        rd.playerLevel = playerLevel
-        rd.ingredients  = rd.ingredients  -- preserve from detail gather
-        rd.missingCount = rd.missingCount or 0
-        rd.skills       = rd.skills       -- preserve from detail gather
-      end
-    end
-    -- Trim excess (if catalog shrank — unlikely but safe)
-    for i = idx + 1, #recipes do recipes[i] = nil end
-
-    local data = win._jrecipeCache
-    if not data then
-        data = {}
-        win._jrecipeCache = data
-    end
-    data.recipes = recipes
-    data.categories = _jCategories
-    data.flatRecipes = _jFlatRecipes
+    data.categories, data.flatRecipes = _jCategories or _noCategories, _jFlatRecipes or _noRecipes
     return data
 end
 
@@ -931,6 +950,7 @@ function ZeD.JournalTab._measureJournalContent(data, contentW, collapsedMap, gro
 
     groups = groups or groupEntriesByMonth(data.journalEntries)
     local totalH = 0
+    local till = getTimestampMs() + WRAP_MS
 
     if #groups == 0 then
         totalH = totalH + secH + T.sp.sm
@@ -941,8 +961,7 @@ function ZeD.JournalTab._measureJournalContent(data, contentW, collapsedMap, gro
                 for _, wrapped in ipairs(group.entries) do
                     local entry = wrapped.entry
                     totalH = totalH + entryHeadH() + T.sp.rowGap
-                    local lines = wrappedLines(entry, T.fontF2, contentW)
-                    totalH = totalH + #lines * (bodyH + T.px(2))
+                    totalH = totalH + lineCount(entry, T.fontF2, contentW, till) * (bodyH + T.px(2))
                     totalH = totalH + T.sp.xs + T.px(1) + T.sp.afterGroove
                 end
             end
@@ -1260,7 +1279,7 @@ local function renderJournal(panel, win, x, y, w, h)
     -- an entry's tags are drawn, and are stops, only near the view: the band the controller's
     -- stops come from (inPadReach); a long log's far entries cost no tag work each frame
     local reach = _reachProbe
-    reach.h = headH
+    local underH = T.px(1) + T.sp.afterGroove   -- (an entry's divider and the space after it)
 
     if #groups == 0 then
         curY = curY + M.drawEmptyLine(panel, x, curY, drawW, ZeD.tr("UI_ZeD_Journal_NoEntries"))
@@ -1281,7 +1300,15 @@ local function renderJournal(panel, win, x, y, w, h)
             if not collapsed then
                 local entryIdx = 0
                 for _, wrapped in ipairs(group.entries) do
-                    local entry = wrapped.entry
+                  local entry = wrapped.entry
+                  -- (an entry out of the pad's reach, a view's height past the view, is only stepped over: it was
+                  -- drawn in full each frame under the clip, a dozen calls into the game an entry. QA's hunt c11-S1)
+                  reach.y = curY
+                  reach.h = ZeD.JournalTab.entryH(headH, T.sp.rowGap, lineCount(entry, T.fontF2, drawW, 0), bodyH, T.px(2), T.sp.xs)
+                  if not ZeD.JournalTab.inPadReach(win, reach) then
+                    entryIdx = entryIdx + 1
+                    curY = curY + reach.h + underH
+                  else
                     local lines = wrappedLines(entry, T.fontF2, drawW)
                     -- Alternating entry stripe, the entry's whole height (QA J8, Nov 27 2026: it covered
                     -- the date and one line, so a long striped entry read as two)
@@ -1323,7 +1350,7 @@ local function renderJournal(panel, win, x, y, w, h)
                     -- its tags between the date and the delete cross (the date ends short of them)
                     local delX = x + drawW - delSz
                     local tagX = nil
-                    reach.y = curY
+                    reach.h = headH
                     if ZeD.JournalTab.inPadReach(win, reach) then
                         tagX = drawEntryTags(panel, win, wrapped, delX - T.px(8), curY, headH, drawW - delSz - T.px(8),
                             y, y + h, tagZones, testOn)
@@ -1354,7 +1381,8 @@ local function renderJournal(panel, win, x, y, w, h)
                     curY = curY + T.sp.xs
 
                     A.drawDividerH(panel, x, curY, drawW)
-                    curY = curY + T.px(1) + T.sp.afterGroove
+                    curY = curY + underH
+                  end
                 end
             end
         end
@@ -1621,22 +1649,19 @@ local function renderRecipes(panel, win, x, y, w, h)
 
     -- Gather combined craft+build data in CC format
     local data = ZeD.JournalTab.gatherRecipeData(win._playerObj, win)
+    -- (the list filtered again when its recipes changed: the first rows, the whole list, one learned since)
+    local listId = data.listId or (#data.recipes > 0 and "part") or "none"
+    if win._jrecipeListId ~= listId then win._jrecipeListId = listId; state.filterDirty = true end
 
     -- Throttled background scan — Journal is read-only, no need for per-frame updates.
     -- Scan once on open, then every 5 s.
-    if CC.due(win, "_jrecipeScanAt", 5000) then
+    if data.listId and CC.due(win, "_jrecipeScanAt", 5000) then
         CC.backgroundIngredientScan(data, win, "jrecipe")
     end
 
     -- Gather detail for selected recipe
-    if state.selected then
-        for _, rd in ipairs(data.recipes) do
-            if rd.entry.name == state.selected then
-                _gatherJRecipeDetail(rd, win._playerObj, win)
-                break
-            end
-        end
-    end
+    local selRd = state.selected and data.byName and data.byName[state.selected]
+    if selRd then _gatherJRecipeDetail(selRd, win._playerObj, win) end
 
     -- Delegate to CraftingCore (readOnly config suppresses action strip, pins, stars)
     CC.render(panel, win, x, y, w, h, state, _jrecipeConfig, data)
@@ -2168,6 +2193,11 @@ function ZeD.JournalTab.render(panel, win, x, y, w, h)
 
     -- Route to the open page (1 Journal, 2 Notebooks, 3 Papers, 4 Recipes, 5 on an add-on's)
     local activeIdx = win._journalSubTab
+    -- (the Recipes page's list made ready a little at a time while another page is up)
+    if activeIdx ~= 4 and not win._jrecipeReady and win._playerObj then
+        local ok, done = pcall(recipesAhead, win._playerObj, win, getTimestampMs() + JAHEAD_MS)
+        win._jrecipeReady = not ok or done
+    end
     if activeIdx == 1 then
         renderJournal(panel, win, x, contentY, w, contentH)
     elseif activeIdx == 2 then

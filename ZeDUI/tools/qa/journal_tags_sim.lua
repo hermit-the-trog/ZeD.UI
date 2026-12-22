@@ -59,6 +59,7 @@ ZeD.tr = function(k, ...)
 end
 ZeD.trTestOn = function() return false end
 function getText(k) return ZeD.tr(k) end
+function getTimestampMs() return 100000 end   -- (the log's wrapping looks at the clock: Dec 22 2026)
 
 -- ---------------------------------------------------------------------------
 -- THE LOOK: tokens, a TextManager, a panel that writes down its draws
