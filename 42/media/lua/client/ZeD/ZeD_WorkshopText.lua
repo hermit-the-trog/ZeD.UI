@@ -244,9 +244,11 @@ end
 
 -- a text's runs and its words' widths, kept (QA's hunt c30-S4 and c42-S3, Dec 22 2026: the description editor drew a
 -- page's blocks from scratch several times a frame, a table and a measure for every word). The widths hold for one
--- font while the measures do (ZeD.Text.measureEpoch: theme, scale, text size, language); two halves of 500 texts, the
--- older dropped when the newer is full, so typing leaves nothing behind.
-local RUNS_MAX = 500
+-- font while the measures do (ZeD.Text.measureEpoch: theme, scale, text size, language). Two halves of 4000 words, the
+-- older dropped when the newer is full: a whole description (Steam takes 8000 characters) fits in one. The limit
+-- counts words, not texts: each key typed in a long paragraph is a new text with a table for every word of it, and
+-- 500 of those would hold hundreds of thousands of tables.
+local RUNS_MAX = 4000
 local RK = { cur = {}, old = {}, n = 0, made = 0 }
 BB._runsKept = RK   -- (QA: speed_menu_sim.lua reads the count)
 local function runsOf(text, font)
@@ -258,7 +260,7 @@ local function runsOf(text, font)
         if not e then e = { rs = runs(key) }; RK.made = RK.made + 1 end
         if RK.n >= RUNS_MAX then RK.old, RK.cur, RK.n = RK.cur, {}, 0 end
         RK.cur[key] = e
-        RK.n = RK.n + 1
+        RK.n = RK.n + #e.rs + 1
     end
     if ep == nil or e.ep ~= ep or e.font ~= font then
         local tm = ZeD.TM

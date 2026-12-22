@@ -148,11 +148,28 @@ do
     EP = nil; all(); n.measures = 0; all()
     check("text: nothing is kept while the fonts load", n.measures > 0)
     EP = 1; wide(0)
-    for i = 1, 1700 do BB.rich(nil, "word " .. i, 0, 0, 200, "F2", {}) end
-    local held = 0
-    for _ in pairs(BB._runsKept.cur) do held = held + 1 end
-    for _ in pairs(BB._runsKept.old) do held = held + 1 end
-    check("text: typing leaves no more than two halves behind", held <= 1000, held)
+    local function held()
+        local texts, words = 0, 0
+        for _, half in ipairs({ BB._runsKept.cur, BB._runsKept.old }) do
+            for _, e in pairs(half) do texts, words = texts + 1, words + #e.rs end
+        end
+        return texts, words
+    end
+    for i = 1, 9000 do BB.rich(nil, "word " .. i, 0, 0, 200, "F2", {}) end
+    local texts = held()
+    check("text: typing short lines leaves no more than two halves behind", texts <= 4000, texts)
+    -- a long paragraph typed a letter at a time: every key is a new text of 1000 words
+    local long = string.rep("word ", 1000)
+    for i = 1, 60 do BB.rich(nil, long .. string.rep("x", i), 0, 0, 200, "F2", {}) end
+    local _, words = held()
+    check("text: typing in a long paragraph keeps a few of its versions, not every one", words <= 10100, words)
+    -- a description as long as Steam takes, in many blocks: none of it is measured again on the next frame
+    local many = {}
+    for i = 1, 160 do many[i] = "line " .. i .. string.rep(" five", 9) end
+    for _ = 1, 2 do for _, t in ipairs(many) do BB.rich(nil, t, 0, 0, 200, "F2", {}) end end
+    local madeBefore = BB._runsKept.made
+    for _ = 1, 3 do for _, t in ipairs(many) do BB.rich(nil, t, 0, 0, 200, "F2", {}) end end
+    check("text: a whole long description stays kept", BB._runsKept.made == madeBefore, BB._runsKept.made - madeBefore)
 end
 
 -- the editor's own text
