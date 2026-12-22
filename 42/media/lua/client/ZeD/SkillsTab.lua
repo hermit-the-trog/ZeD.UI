@@ -134,7 +134,7 @@ end
 -- A skill's name width in the row font, kept per scale (a row gives its bar's room to it)
 local _skNameW, _skNameSig = {}, nil
 local function skillNameW(name, font)
-    local sig = tostring(ZeD.T.scale)
+    local sig = ZeD.T.scale   -- (the number itself: a row asks two or three times a frame, c19-S4)
     if _skNameSig ~= sig then _skNameW = {}; _skNameSig = sig end
     local byF = _skNameW[font]
     if not byF then byF = {}; _skNameW[font] = byF end
@@ -508,6 +508,20 @@ local function buildTMCatalog()
     table.sort(list, function(a, b) return a.label < b.label end)
     _tmCatalog = list
     return _tmCatalog
+end
+
+-- The catalog reads every item script there is (thousands with mods): built on the third tick of a game, behind the
+-- game's own first frames, not on the frame the Skills tab first opens. After OnGameStart, so what mods change there
+-- is in it. (Dec 22 2026, the hunt for long frames)
+if Events and Events.OnGameStart and Events.OnTick then
+    local ticks = 0
+    local function warm()
+        ticks = ticks + 1
+        if ticks < 3 then return end
+        Events.OnTick.Remove(warm)
+        pcall(buildTMCatalog)
+    end
+    Events.OnGameStart.Add(function() ticks = 0; if not _tmCatalog then Events.OnTick.Add(warm) end end)
 end
 
 -- a skill id from the skill-book catalog ("Cooking") as the game names it in the
@@ -1211,7 +1225,10 @@ function ZeD.SkillsTab.render(panel, win, x, y, w, h)
     local padTop = M.getTabPadTop()   -- 8px top pad below pinned header
 
     -- Throttled data refresh (every 250 ms on the clock: 15 frames at 60 FPS)
+    -- (the books' read below, on every second of these beats, waits for the next frame: win._skillsReadNow)
+    win._skillsReadNow = false
     if dueMs(win, "_skillsAt", 250, not win._skillsCache) then
+        win._skillsReadNow = true
         win._skillsCache = ZeD.SkillsTab.gatherData(win._playerObj)
     end
     local data = win._skillsCache
@@ -1590,8 +1607,10 @@ function ZeD.SkillsTab.render(panel, win, x, y, w, h)
         TF.drawEmpty(panel, win, "skills", x, trainingStartY, contentW, focusOf(win, "skills:findclear"))
     else
     -- (the training refresh: due, and the section shows in the scroll view)
+    -- (Dec 22 2026: never on the frame that read the skills: the walk of the bags and of every skill book, and the
+    -- forty perks, take a frame each)
     if trainingStartY < scrollY + scrollH and trainingStartY + trainingH > scrollY
-       and dueMs(win, "_trainingAt", 500) then
+       and not win._skillsReadNow and dueMs(win, "_trainingAt", 500) then
         win._trainingCache = ZeD.SkillsTab.gatherTrainingData(win._playerObj)
         training = win._trainingCache
     end
