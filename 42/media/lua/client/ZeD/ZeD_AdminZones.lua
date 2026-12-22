@@ -234,7 +234,10 @@ function P.addWhy(win, card)
     if Z.titleTaken(kind, title) then return getText("IGUI_PvpZone_ZoneAlreadyExistTitle") end
     local n = Z.norm(card.area)
     if not n then return tr("UI_ZeD_Adm_ZoneNoArea") end
-    if n.size <= 1 then return tr("UI_ZeD_Adm_ZoneTooSmall") end
+    -- (the game's two windows measure differently: a safe zone's is corner to corner, ISAddSafeZoneUI. QA's hunt c22-B3)
+    local size = n.size
+    if kind == "safe" then size = (n.x2 - n.x1) * (n.y2 - n.y1) end
+    if size <= 1 then return tr("UI_ZeD_Adm_ZoneTooSmall") end
     if kind == "nonpvp" then
         if Z.overlapsPvp(n) then return getText("IGUI_PvpZone_ZoneInterception") end
     else
