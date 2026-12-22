@@ -543,14 +543,20 @@ end
 L._catchInfo = catchInfo
 
 --- The server's word that the bait is off the hook (the game's own "fishing", "consumeLure"): the catch just landed
---- used it, so this trip counts it.
+--- used it, so this trip counts it. (One landing a player, by player number: with one for all of them, a landing or
+--- a cast in split screen dropped the bait another player's was still waiting to hear of.)
+local pend = {}
 function L.serverWord(module, command, args)
-    local pb = L._pendBait
-    if not pb or module ~= "fishing" or command ~= "consumeLure" then return end
-    if not args or args.playerOnlineId ~= pb.p:getOnlineID() then return end
-    L._pendBait = nil
-    local tr = L.tripTouch(L.data(pb.p), L.clock().wa)
-    tr.baits[pb.bait] = (tr.baits[pb.bait] or 0) + 1
+    if module ~= "fishing" or command ~= "consumeLure" or not args then return end
+    for pn = 0, 3 do
+        local pb = pend[pn]
+        if pb and pb.p:getOnlineID() == args.playerOnlineId then
+            pend[pn] = nil
+            local tr = L.tripTouch(L.data(pb.p), L.clock().wa)
+            tr.baits[pb.bait] = (tr.baits[pb.bait] or 0) + 1
+            return
+        end
+    end
 end
 
 --- Wraps the game's landing and casting states (once; a reload keeps the first wrap).
@@ -571,15 +577,15 @@ function L.install()
             -- (the game's start uses the bait up or not: gone from the hook now means this catch took it)
             info.used = info.bait ~= nil and rod ~= nil and rod:getModData().fishing_Lure == nil
             -- (on a server the server says so a moment later: L.serverWord. QA's hunt c07-B1, Dec 22 2026)
-            L._pendBait = isClient() and not info.used and info.bait ~= nil and { p = p, bait = info.bait } or nil
+            pend[p:getPlayerNum()] = isClient() and not info.used and info.bait ~= nil and { p = p, bait = info.bait } or nil
             local ok2, err = pcall(L.record, p, info)
             if not ok2 and ZeD.logOnce then ZeD.logOnce("fishing log", err) end
         end
     end
     C.start = function(self)
-        L._pendBait = nil
-        castOrig(self)
         local p = self.manager and self.manager.player
+        if p then pend[p:getPlayerNum()] = nil end
+        castOrig(self)
         if not p then return end
         pcall(function()
             local tk = L.tackle(self.manager.fishingRod and self.manager.fishingRod.rodItem)
