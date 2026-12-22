@@ -39,7 +39,7 @@ local function noop() end
 local function both(name, fn, faulty, good)
     if BASE then
         local ok, r = pcall(fn, BASE)
-        check(name .. ": the old file", ok and faulty(r), r)
+        check(name .. ": the old file", ok and faulty(r), r);
     end
     local ok, r = pcall(fn, ROOT)
     check(name, ok and good(r), r)
@@ -521,7 +521,8 @@ local function pad(S, windowKey, bandX)
         for i, e in ipairs(P.ring) do if i ~= P.at then l[#l + 1] = e end end
         local e = ZeD.SpatialNav.pick(from, l, dir)
         if e then
-            P.put(e.id)
+            P.id = e.id
+            for i, x in ipairs(P.ring) do if x == e then P.at = i end end
             if e.onFocus then e.onFocus(S.win, e) end
         end
         for _ = 1, 4 do P.frame() end
@@ -720,6 +721,27 @@ local function twice(root, second)
     return tostring(S.state.altSlotName) .. " " .. tostring(S.state.altSlotIdx)
 end
 both("the second pressed while the first is open: its own alternatives", function(r) return twice(r, 2) end, is("nil nil"), is("slot1 2"))
+-- the controller: each of the two its own stop, one mark, and Down goes past both
+local function twins(root)
+    local S = tab(root, 12, 482, 300)
+    S.rd.ingredients[8].name, S.rd.ingredients[9].name = "slot7", "slot7"
+    S.open()
+    local P = pad(S, keyNow, 245)
+    local lit = 0
+    ZeD.Focus.mark = function() lit = lit + 1; return true end
+    ZeD.Input = { Focus = { liveZone = function() return { zone = "worldTabContent" } end, liveElement = function() return { id = P.id } end } }
+    P.put("craft:slotAlt:slot6"); P.ring[P.at].onFocus(S.win, P.ring[P.at])
+    for _ = 1, 4 do P.frame() end
+    local o = {}
+    for i = 1, 4 do
+        P.press("down"); lit = 0; P.frame()
+        o[i] = tostring(P.ring[P.at].slotIdx) .. "x" .. lit
+    end
+    ZeD.Focus.mark = function() return true end
+    ZeD.Input = nil
+    return table.concat(o, " ")
+end
+both("the controller walks both and marks one", twins, function(r) return r ~= "7x1 8x1 9x1 10x1" end, is("7x1 8x1 9x1 10x1"))
 both("the same one pressed again: shut, as before", function(r) return twice(r, 1) end, is("nil nil"), is("nil nil"))
 
 -- ---------------------------------------------------------------------------

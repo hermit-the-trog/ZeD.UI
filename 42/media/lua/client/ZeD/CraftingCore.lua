@@ -4472,8 +4472,14 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
             }
             local isSlotSelected = (state.altSlotName == ing.name and state.altSlotIdx == idx)
             local slotHover = mx >= x and mx < x + contentW and my >= curY and my < curY + ROW_H
+            -- (one named as another above it has a stop of its own: with one id for both, both had the mark and Down
+            -- could turn back at the second. Dec 22 2026)
+            local sid = tostring(ing.name)
+            if (ing.altCount or 0) > 0 then
+                for j = 1, idx - 1 do if rd.ingredients[j].name == ing.name then sid = sid .. "#" .. idx; break end end
+            end
             -- the controller's mark on a slot that opens its alternatives, under the row's words
-            if (ing.altCount or 0) > 0 and state._gpFocusedId == (pfx .. ":slotAlt:" .. tostring(ing.name)) then
+            if (ing.altCount or 0) > 0 and state._gpFocusedId == (pfx .. ":slotAlt:" .. sid) then
                 ZeD.Focus.mark(panel, x, curY, contentW, ROW_H)
             end
 
@@ -4482,7 +4488,7 @@ function CC.renderCraftCard(panel, x, y, w, h, state, config, rd, playerObj)
             -- Click zone for slots with alts
             if (ing.altCount or 0) > 0 then
                 zones[#zones + 1] = {
-                    type = "slotAlt", id = ing.name, idx = idx,
+                    type = "slotAlt", id = ing.name, sid = sid, idx = idx,
                     x = x, y = curY, w = contentW, h = ROW_H,
                     _scrolled = true,
                     inputDef = ing,
@@ -5657,7 +5663,7 @@ function CC.buildFocusables(win, state, prefix, pinKey, startAction)
             -- lives at win._<prefix>Containers, set up by CC.gatherDetail.
             elements[#elements + 1] = {
                 x = z.x, y = z.y, w = z.w, h = z.h,
-                id = prefix .. ":slotAlt:" .. tostring(z.id),
+                id = prefix .. ":slotAlt:" .. tostring(z.sid or z.id),
                 craftKind = "slotAlt",
                 slotName = z.id,
                 slotIdx = z.idx,
