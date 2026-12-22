@@ -700,7 +700,14 @@ function ZeD_WorldMap:_reopen()
     local md = self.playerObj and self.playerObj:getModData() or nil
     local want = savedStyle(md)
     local root = (ZeD.Scale and ZeD.Scale.root and ZeD.Scale.root()) or 1
+    -- (an admin's switches and the theme may have changed too while it was away: it takes the switches its player left
+    -- on the last map, as a new one does, and Survey its colors now rather than a frame late. Dec 22 2026)
+    if self._adminViewOn or ZeD.MapsTab.adminKept(self) then
+        self._adminShowAll, self._adminCellGrid, self._adminTileGrid, self._adminTaken = nil, nil, nil, nil
+        ZeD.MapsTab.applyAdminView(self)
+    end
     if self.style ~= want or (self._labelRoot and self._labelRoot ~= root) then self:requestStyle(want) end
+    if not self._styleWanted and ZeD.MapsSurvey and ZeD.MapsSurvey.watch then ZeD.MapsSurvey.watch(self) end
     self.dragging, self.dragMoved = false, false
     self._gpCursorX, self._gpCursorY = nil, nil
     if self.playerObj then
