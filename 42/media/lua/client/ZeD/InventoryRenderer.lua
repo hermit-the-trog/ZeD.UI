@@ -3032,7 +3032,9 @@ local function itemModel(self, inv, playerObj, isPlayerInv, sortCol, sortAsc, co
         -- (the beat: a few things a frame while the list stays on screen; one not drawn for a second is built anew)
         local seen = c.seen
         c.seen = now
-        if not fresh and calm and alike and not c.differs and seen and now >= seen and now - seen < 1000 then
+        if not fresh and not (seen and now >= seen and now - seen < 1000) then
+            c.differs = true   -- (kept on c: its turn to build may come a frame later, and the beat would then read on over the old list)
+        elseif not fresh and calm and alike and not c.differs then
             local same = ZeD.InventoryRenderer._beat(c, inv, items, playerObj, isPlayerInv, sortCol, gate)
             if same then
                 c.beat, c.due = nil, modelDue(now, self._modelPhase)
@@ -3088,8 +3090,8 @@ end
 --- How many things the list of inv would show, worked out on its own (no list needed): the number a rolled-up
 --- inventory tab gives, which must match the heading when it rolls down. Same filter as buildItemModel: not hidden,
 --- not worn or held (the player's own main inventory only), and what a mod's gate keeps. The list stops drawing
---- while its side is rolled, so shownCount's model would be stale there; this counts itself
---- at once when the item count, worn count, hands or the gate change (QA B10-5), else every 3 s, as a list looks its
+--- while its side is rolled, so shownCount's model would be stale there; this counts itself at once when the item
+--- count, worn count, hands, the gate or the Worn and held setting change (QA B10-5), else every 3 s, as a list looks its
 --- things over (it was four times a second, everything carried in one frame: Dec 22 2026).
 function ZeD.InventoryRenderer.liveCount(inv, playerObj)
     local items = inv and inv:getItems()
@@ -3106,10 +3108,11 @@ function ZeD.InventoryRenderer.liveCount(inv, playerObj)
         wornN = okW and wn or 0
         ph, sh = playerObj:getPrimaryHandItem(), playerObj:getSecondaryHandItem()
     end
-    local sig = gate and gate.sig or nil
+    local sig, wl = gate and gate.sig or nil, isP and R.wornListed()
     local now = getTimestampMs()
     local c = cache[inv]
-    if c and c.size == size and c.wornN == wornN and c.ph == ph and c.sh == sh and c.sig == sig and now >= c.t and now - c.t < 3000 then
+    if c and c.size == size and c.wornN == wornN and c.ph == ph and c.sh == sh and c.sig == sig and c.wl == wl
+       and now >= c.t and now - c.t < 3000 then
         return c.n
     end
     local held = isP and heldSet(playerObj, inv) or nil
@@ -3117,7 +3120,7 @@ function ZeD.InventoryRenderer.liveCount(inv, playerObj)
     for i = 0, size - 1 do
         local item = items:get(i)
         local shown = item and not item:isHidden()
-        if shown and isP and not ZeD.InventoryRenderer.wornListed() then   -- (KISS #11: listed, the worn count too)
+        if shown and isP and not wl then   -- (KISS #11: listed, the worn count too)
             if held and item:getContainer() == inv then shown = not held[item]
             else shown = not heldByPlayer(playerObj, item) end
         end
@@ -3130,7 +3133,7 @@ function ZeD.InventoryRenderer.liveCount(inv, playerObj)
         cache[inv] = c
         R._liveCacheN = R._liveCacheN + 1
     end
-    c.size, c.wornN, c.ph, c.sh, c.sig, c.t, c.n = size, wornN, ph, sh, sig, now, n
+    c.size, c.wornN, c.ph, c.sh, c.sig, c.wl, c.t, c.n = size, wornN, ph, sh, sig, wl, now, n
     return n
 end
 
