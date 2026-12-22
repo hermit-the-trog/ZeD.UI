@@ -383,7 +383,8 @@ end)
 -- ---------------------------------------------------------------------------
 -- c11-B6: the kill rows
 -- ---------------------------------------------------------------------------
-both("the kill rows", function(root)
+local bothFold = read(ROOT, "KillFold.lua") and both or function() end   -- (1.2's file: the stable line has no such fold)
+bothFold("the kill rows", function(root)
     Events = events()
     WeaponCategory = { AXE = "AXE" }
     ZeD = { tr = function(k) return k end, T = {} }

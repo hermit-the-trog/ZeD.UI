@@ -445,6 +445,7 @@ end
 -- the Craft tab's own parts: CraftingCore.lua, CraftingTab.lua's key and the controller's pick (SpatialNav.lua)
 -- ---------------------------------------------------------------------------
 local OPTS_ON = false
+local HAS_OPTS = io.open(ROOT .. LUA .. "ZeD_CraftOptions.lua", "rb") ~= nil   -- (1.2's file: the stable line's card has no such choices)
 -- a mod's choices at the card's foot, laid out as ZeD_CraftOptions.lua lays Zone Crafting's: a heading, a tick box, a
 -- list whose box is at the right, two tick boxes: id, type, x, w, h, y
 local OPTS = { { "zc", "modOptHead", 0, 228, 20, 6 }, { "zc:enable", "modOpt", 24, 198, 24, 26 }, { "zc:output", "modOpt", 110, 112, 20, 53 },
@@ -454,10 +455,12 @@ local function loadCC(root)
     load(root, "Input/SpatialNav.lua")
     load(root, "CraftingCore.lua")
     ZeD.Stations = setmetatable({ gen = 1 }, { __index = function() return noop end })
-    load(root, "ZeD_CraftOptions.lua")
-    ZeD.CraftOptions.height = function() return OPTS_ON and 124 or 0 end
-    ZeD.CraftOptions.draw = function(_, x, y, _, st)
-        for _, o in ipairs(OPTS) do st.zones[#st.zones + 1] = { type = o[2], id = o[1], row = { id = o[1] }, x = x + o[3], y = y + o[6], w = o[4], h = o[5], _scrolled = true } end
+    if HAS_OPTS then
+        load(root, "ZeD_CraftOptions.lua")
+        ZeD.CraftOptions.height = function() return OPTS_ON and 124 or 0 end
+        ZeD.CraftOptions.draw = function(_, x, y, _, st)
+            for _, o in ipairs(OPTS) do st.zones[#st.zones + 1] = { type = o[2], id = o[1], row = { id = o[1] }, x = x + o[3], y = y + o[6], w = o[4], h = o[5], _scrolled = true } end
+        end
     end
     ISTimedActionQueue = { getTimedActionQueue = function() return { queue = {}, indexOf = function() return -1 end } end }
     ISEntityUI = { FindCraftSurface = noop }
@@ -572,7 +575,7 @@ local function walk(root, n, h, key)
         for i = 1, n do want[#want + 1] = "craft:slotAlt:slot" .. i end
         want[#want + 1] = "craft:card:out"
         for _, z in ipairs(P.ring) do if z.craftKind == "modOpt" or z.craftKind == "modOptHead" then want[#want + 1] = z.id end end
-        assert(#want == n + 8, "stops: " .. #want)
+        assert(#want == n + (HAS_OPTS and 8 or 3), "stops: " .. #want)
         want[#want + 1] = "craft:actBuild"
         return along(P, want)
     end)
@@ -607,7 +610,7 @@ local function upFromCraft(root)
             local S = tab(root, 12, 482, h)
             S.open()
             local P = pad(S, keyNow, 245)
-            local last = "craft:opt:zc:says"
+            local last = HAS_OPTS and "craft:opt:zc:says" or "craft:card:out"
             P.put("craft:actBuild")
             local got = P.press("up")
             if got ~= last then return h .. " px: " .. got .. ", not " .. last end

@@ -565,7 +565,8 @@ local function vehiclePart()
         local cached, overall, grouped = run("local MT = {}\nlocal CAT_RANK = { tire = 1, brakes = 2, bodywork = 3, engine = 4 }\n"
             .. "local function now() return getTimestampMs() end\nlocal function partName(id) return 'n' .. id end\nlocal function round(n) return n end\n"
             .. "local function catLabel(c) return c .. (ZeD.trTestOn() and '~' or '') end\nlocal function mechLevel(c) return c.lv end\n"
-            .. cut(s, "local function isMissing(part)", "\n-- the name the player gave the car", mine and "the parts" or nil)
+            .. cut(s, "local function isMissing(part)", string.find(s, "\n-- the name the player gave the car", 1, true) and "\n-- the name the player gave the car"
+                or "\nlocal function vehicleName(", mine and "the parts" or nil):gsub("\nlocal function vehicleName%($", "")   -- (the stable line has no names for cars)
             .. "\n" .. cut(s, "local COND_LEVEL = 4", "\n-- The part that has to be dealt with", mine and "the list's order" or nil)
             .. "\nreturn cachedParts, overallCond, groupedParts", "the parts in " .. root)
         return { cached = cached, overall = overall, grouped = grouped }
