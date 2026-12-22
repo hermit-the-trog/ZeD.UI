@@ -230,8 +230,9 @@ local function slotsOn()
     for i = 1, #slots do
         local s = slots[i]
         if not s.lost then
-            s.orig = s.idx[s.name]
-            if s.orig == s.fn then s.lost = true else s.idx[s.name] = s.fn end
+            -- (tested before it is kept: ours noted as its own original called itself without end; c10-B6)
+            local cur = s.idx[s.name]
+            if cur == s.fn then s.lost = true else s.orig = cur; s.idx[s.name] = s.fn end
         end
     end
 end
@@ -365,6 +366,8 @@ end
 
 --- Runs the item's tooltip once, unseen; returns ok, what was recorded (A above, or nil), the error.
 function R._read(item, player)
+    -- (asked again from inside a reading, by a mod whose tooltip asks for a card's facts: nothing to add; c10-B6)
+    if A then return true, nil, nil end
     if probe == nil then
         local ok, p = pcall(makeProbe, item)
         probe = ok and p or false
