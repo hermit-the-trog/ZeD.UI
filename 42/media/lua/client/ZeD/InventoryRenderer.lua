@@ -628,20 +628,29 @@ function ZeD.InventoryRenderer.onViewZone(zid, content)
         return
     end
     if view == "flip" then ZeD.InventoryRenderer.flipGridKey(key, content and content._playerObj) end
-    if view == "lootall" then ZeD.InventoryRenderer.lootAllOf(content, key) end   -- (KISS #18; key: its column's)
+    if view == "lootall" then   -- (KISS #18; key and container: its column's)
+        local _, cs = nil, nil
+        if content and content.getMouseX then _, cs = ZeD.InventoryRenderer.getColumnAtX(content, content:getMouseX()) end
+        ZeD.InventoryRenderer.lootAllOf(content, key, cs and cs.inventory)
+    end
 end
 
 -- The heading's Loot all (the World window's list): everything wanted in the container on show comes over, as the
 -- band's Loot all does. (KISS #18)
 -- key: the heading's container key (its toggle's); in a Loot view of several columns the column with that key is
 -- the one taken from, not the list the panel was last bound to. (Header order, the director, Nov 22 2026)
-function ZeD.InventoryRenderer.lootAllOf(content, key)
+-- inv: the container of the column pressed. Two crates stacked on one square, or two bodies on one, share a key, and
+-- the right one's Take all emptied the left one; it counts only while it is one of the columns. (Dec 22 2026, c09-B2)
+function ZeD.InventoryRenderer.lootAllOf(content, key, inv)
     local po = content and content._playerObj
     local src = content and content._inventory
     local cols = content and content._colStates
-    if key and cols and #cols > 1 then
+    if (inv or key) and cols and #cols > 1 then
         src = nil
         for _, cs in ipairs(cols) do
+            if inv and cs.inventory == inv then src = inv; break end
+        end
+        for _, cs in ipairs((not src and key) and cols or {}) do
             if cs.inventory and containerKey(cs.inventory, po) == key then src = cs.inventory; break end
         end
     end
@@ -1271,7 +1280,7 @@ function ZeD.InventoryRenderer.toggleElements(rects)
             local el = {
                 x = r.x, y = r.y, w = r.w, h = r.h,
                 id = "view:" .. r.view .. ":" .. tostring(r.key),
-                isViewToggle = true, view = r.view, key = r.key,
+                isViewToggle = true, view = r.view, key = r.key, inv = r.inv,
                 onFocus = function(w, el) end,
                 onActivate = function(w, el) ZeD.InventoryRenderer.flipGridKey(el.key, w and w._playerObj) end,
             }
@@ -1289,7 +1298,7 @@ function ZeD.InventoryRenderer.toggleElements(rects)
                 el.promptA = ZeD.ContainerControls.lootAllLabel()
                 el.onActivate = function(w, e)
                     local cnt = w and w._mainContent
-                    if cnt then ZeD.InventoryRenderer.lootAllOf(cnt, e.key) end   -- (its own column's: Header order, Nov 22 2026)
+                    if cnt then ZeD.InventoryRenderer.lootAllOf(cnt, e.key, e.inv) end   -- (its own column's: Header order, Nov 22 2026)
                 end
             end
             els[#els + 1] = el
@@ -2325,7 +2334,8 @@ function ZeD.InventoryRenderer.drawColumnFoot(self, GV, xOff, colW)
     o.disabled = not CTL.headLootEnabled(self)
     o.focus, o.hint, o.id, o.help = gpFocusedToggle(id, ZeD.playerNumOf(self)), word, id, word
     M.drawButton(self, tx, ty, lw, bw, word, "default", false, nil, o)
-    GV.toggles[#GV.toggles + 1] = { x = tx, y = ty, w = lw, h = bw, view = "lootall", key = GV.key, id = id }
+    GV.toggles[#GV.toggles + 1] = { x = tx, y = ty, w = lw, h = bw, view = "lootall", key = GV.key, id = id,
+        inv = self._inventory }   -- (inv: this column's container, for lootAllOf)
 end
 
 -- (Name first, QA's Lite finding, Nov 22 2026; the director's rule "name always wins") How far a heading's buttons give
