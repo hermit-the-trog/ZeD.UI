@@ -545,7 +545,7 @@ do
     local pins = { { k = "skill", id = "Carpentry" }, { k = "skill", id = "Cooking" }, { k = "book", id = 1 }, { k = "fluid", id = 2 },
                    { k = "uses", id = 3 }, { k = "cond", id = 4 }, { k = "fluid", id = 5 }, { k = "book", id = 6 },
                    { k = "cond", id = 7 }, { k = "cond", id = 99 }, { k = "other", id = 3 } }
-    local p = { getModData = function() return { ZeD_Pins = pins } end,
+    local p = { getPlayerNum = function() return 0 end, getModData = function() return { ZeD_Pins = pins } end,
                 getInventory = function() return { getItemWithIDRecursiv = function(_, id) return items[id] end,
                                                     getFirstTypeRecurse = function() return nil end } end }
     local function statsWith(src, name)

@@ -150,7 +150,8 @@ function P.toggle(p, k, id, name)
         if it then pcall(function() ft = it:getFullType() end) end
     end
     -- (a pin made again starts from fresh words)
-    entryCache[k .. tostring(id)] = nil
+    local pk = p:getPlayerNum()
+    entryCache[k .. tostring(id) .. (pk > 0 and (":" .. pk) or "")] = nil
     -- (an item pin made now is by id only, never moved to another item of its kind after a load) (QA B6-10)
     L[#L + 1] = { k = k, id = id, name = (k ~= "skill") and name or nil, ft = ft, byId = (k ~= "skill") or nil,
         perk = perk }
@@ -247,6 +248,8 @@ function P.stats(p)
     if entryGen ~= ZeD._trGen or entryTest ~= trOn then
         entryCache, entryGen, entryTest = {}, ZeD._trGen, trOn
     end
+    local pk = p and p:getPlayerNum() or 0
+    pk = pk > 0 and (":" .. pk) or ""
     for _, e in ipairs(list(p)) do
         -- the pin's words with its name, then with the name cut shorter (alts): the title bar fits the whole row
         -- in the longest forms it can, and drops a pin rather than show numbers with no word to them
@@ -276,7 +279,7 @@ function P.stats(p)
             -- frame and the numbers change a few times a minute. Module-local, keyed by kind and id, never saved.
             local v1, v2, v3 = a1, a2, nil
             if mode == "level" then v1, v2, v3 = pd.level, pd.xpInLevel, pd.xpForLevel end
-            local ck = e.k .. tostring(e.id)
+            local ck = e.k .. tostring(e.id) .. pk   -- (the player too: two of them can pin the same skill, c37-S1)
             local c = entryCache[ck]
             if c and c.mode == mode and c.full == full and c.key == key and c.v1 == v1 and c.v2 == v2
                 and c.v3 == v3 and c.color == color then
