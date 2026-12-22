@@ -718,8 +718,9 @@ do
     check("EDGE (columns): a press under a column's scrollbar is not the scrollbar's",
         pressChar(mp, 190, 300, mwin, 420, 14) == false and pressWorld(mp, 190, 300, mwin) == false and csb.scrollPos == 0.5, csb.scrollPos)
     check("EDGE: both windows hand the scrollbar a move on its own y, as they hand it a press",
-        CWS:find("self._scroll:handleMouseMove(my - self._scroll.y)", 1, true) ~= nil
-        and WWS:find("self._scroll:handleMouseMove(self:getMouseY() - self._scroll.y)", 1, true) ~= nil)
+        CWS:find("sb:handleMouseMove(my - sb.y)", 1, true) ~= nil   -- (the pressed column's bar: c24-B2)
+        and (WWS:find("self._scroll:handleMouseMove(self:getMouseY() - self._scroll.y)", 1, true) ~= nil
+            or WWS:find("sb:handleMouseMove(self:getMouseY() - sb.y)", 1, true) ~= nil))
 end
 
 section("WIRED")
