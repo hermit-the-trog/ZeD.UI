@@ -2899,13 +2899,16 @@ end
 function ZeD_MMMods:joyX()
     if self.confirm or self._palette then return end
     if self.page == "profiles" then self:openMore() return end
-    if self.page ~= "list" then if not self.pick then self:move(1) end return end
+    -- (the file picker, page "picks", has nothing to move: c32-B6, Dec 22 2026)
+    if self.page == "order" or self.page == "maps" then if not self.pick then self:move(1) end return end
+    if self.page ~= "list" then return end
     self:toggleFav(self:selected())
 end
 function ZeD_MMMods:joyY()
     if self.confirm or self._palette then return end
     if self.page == "profiles" then self:setConfirm("save") return end
-    if self.page ~= "list" then if not self.pick then self:move(-1) end return end
+    if self.page == "order" or self.page == "maps" then if not self.pick then self:move(-1) end return end
+    if self.page ~= "list" then return end
     self:enterProfiles()
 end
 -- LB / RB walk the filter tabs
