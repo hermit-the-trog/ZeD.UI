@@ -54,7 +54,24 @@ local function hookNew(cls, name, build, onlyKept)
     hooked[#hooked + 1] = cls
     -- another mod may set cls.new after this (Neat Rocco's UI does, from its options): rewrap
     -- then wraps that one, so ZeD's prompt and Messages still come first
-    cls._zedSetOrig = function(f) orig = f; cls._zedOrigNew = f end
+    -- (a mod that wraps the usual way holds ZeD's function, so calling its wrapper comes back here: each time round
+    -- the one below answers, the game's own last. Without it the two called each other without end, and a question
+    -- asked in safe mode froze the game: Hardship: Bonds. _zedOrigNew stays the game's own. Dec 22 2026)
+    local under, depth = { orig }, 0
+    cls._zedSetOrig = function(f)
+        for i = #under, 1, -1 do
+            if under[i] == f then for k = #under, i + 1, -1 do under[k] = nil end; return end
+        end
+        under[#under + 1] = f
+    end
+    local function callUnder(self, ...)
+        local f = under[math.max(1, #under - depth)]
+        depth = depth + 1
+        local ok, o = pcall(f, self, ...)
+        depth = depth - 1
+        if not ok then error(o, 0) end
+        return o
+    end
     cls._zedPromptNew = function(self, ...)
         if self == cls and ready() then
             local src = nil
@@ -62,12 +79,12 @@ local function hookNew(cls, name, build, onlyKept)
                 local okS, s = pcall(ZeD.Messages.caller)
                 if okS then src = s end
             end
-            if onlyKept and not (src and onlyKept(src, ...)) then return orig(self, ...) end
+            if onlyKept and not (src and onlyKept(src, ...)) then return callUnder(self, ...) end
             local ok, o = pcall(build, ...)
             if ok and o then o._zedSource = src; return o end
             if not ok then print("[ZeD] Prompts: " .. name .. " kept vanilla's: " .. tostring(o)) end
         end
-        return orig(self, ...)
+        return callUnder(self, ...)
     end
     cls.new = cls._zedPromptNew
 end
@@ -164,7 +181,12 @@ local function onKey(key)
     local dragUp = cell ~= nil and cell:getDrag(0) ~= nil
     -- other ZeD surfaces that Escape puts away first (the seat chooser, the siren controller)
     if not pauseUp and not dragUp and isEscape(key) and ZeD.EscapeTakers then
-        for _, take in pairs(ZeD.EscapeTakers) do if take() then return end end
+        -- (one that fails is passed over, Dec 22 2026: an error in it kept Escape from the pause menu)
+        for _, take in pairs(ZeD.EscapeTakers) do
+            local ok, took = pcall(take)
+            if ok and took then return end
+            if not ok then ZeD.logOnce("Escape taker", took) end
+        end
     end
     if previousToggle then return previousToggle(key) end
 end

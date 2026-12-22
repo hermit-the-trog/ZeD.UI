@@ -264,7 +264,7 @@ local function switchMode(newMode)
 end
 
 -- ---------------------------------------------------------------------------
--- TICK POLL — called every tick by Events.OnTick
+-- TICK POLL — called every frame by Events.OnTickEvenPaused, a paused game's too
 -- Evaluates detection probes and requests a mode switch. The manual lock
 -- short-circuits auto-detection but still consumes edge flags so they don't
 -- leak into auto mode when the lock is released later.
@@ -458,7 +458,11 @@ if LuaEventManager and LuaEventManager.AddEvent then
     LuaEventManager.AddEvent("ZeD_InputModeChanged")
 end
 
-Events.OnTick.Add(onTick)
+-- (every frame, paused or not, Dec 22 2026: a paused game has no OnTick, so a player who had clicked just before pausing
+-- stayed on "kbm" for the whole pause, and the pad's A, X, Y and bumpers did nothing in ZeD's windows. It fires before
+-- the drawn frames FocusManager works a paused pad on.)
+local _tickEv = Events.OnTickEvenPaused or Events.OnTick
+_tickEv.Add(onTick)
 Events.OnKeyPressed.Add(onKeyPressed)
 Events.OnMouseDown.Add(onMouseDown)
 Events.OnRenderTick.Add(pollMouseButtons)

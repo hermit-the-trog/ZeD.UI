@@ -77,6 +77,8 @@ function ZeD_WindowMenu:open()
         pcall(function() if setJoypadFocus then setJoypadFocus(self.player, self) end end)
     end
     self:setWantKeyEvents(true)
+    -- (split view: in its own player's theme, as the list's own open does. Dec 22 2026)
+    if ZeD.Theme and ZeD.Theme.adopt then ZeD.Theme.adopt(self) end
     self:addToUIManager()
     -- a menu is above every window, the always-on-top ones too (the Lua console, the chat): one that was not drew beneath them
     pcall(function() self:setAlwaysOnTop(true) end)

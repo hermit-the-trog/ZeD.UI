@@ -955,6 +955,8 @@ function ZeD_TextEntry:prerender()
     if self._entry then
         self._entry:setWidth(self.width)
         self._entry:setHeight(self.height)
+        -- (the theme's own outline: the box is made once with its window and kept the theme it was made in. Dec 22 2026)
+        ZeD.colorSync(self._entry.borderColor, ZeD.T.borderS)
         -- a box with an onSubmit: the new line Enter put in is the submit (the line itself dropped)
         if self.onSubmit then
             local text = self._entry:getText() or ""
@@ -1288,8 +1290,10 @@ function ZeD_ScrollbarState:handleMouseMove(localY)
     end
 end
 
+-- (three rows a notch, as the px lists do. A fixed 5% was 19 rows on a 395-row list with 15 in view, so four rows a
+-- notch were never shown, and 2 px on a list that only just runs over. Dec 22 2026)
 function ZeD_ScrollbarState:handleMouseWheel(del)
-    self:setScrollPos(self.scrollPos + del * 0.05)
+    self:setScrollPos(self.scrollPos + del * 3 * self:lineStep())
 end
 
 ZeD.Molecules.ScrollbarState = ZeD_ScrollbarState
@@ -1297,7 +1301,7 @@ ZeD.Molecules.ScrollbarState = ZeD_ScrollbarState
 -- THE BAR FOR A LIST THAT KEEPS ITS OWN SCROLL IN PX (every bar in the mod is this bar). Called while
 -- the list draws, each frame: the list says where the bar is and how to scroll, and the bar reads the mouse itself, so
 -- a surface needs no click code for it: an arrow steps a row and repeats while held, the track pages, the thumb drags.
--- panel: draws it; win: the ZeD window (its pointer test: no window above holds the pointer; nil skips the test);
+-- panel: draws it; win: the ZeD window (its pointer test: no window above holds the pointer; nil: the window panel is in);
 -- key: this bar, one per list; x, y, w, h: the bar in the panel; scroll, total: px; set(v): takes a new scroll.
 -- opts: step (the list's row height), view (the view's height when the bar is taller than it). The main menu's lists
 -- use MM.scrollBar, the same bar through the menu's own hit boxes.
@@ -1329,11 +1333,20 @@ function ZeD.Molecules.scrollBar(panel, win, key, x, y, w, h, scroll, total, set
     local down = isMouseButtonDown(0)
     local mx, my = panel:getMouseX(), panel:getMouseY()
     local inside = mx >= x and mx < x + w and my >= y and my < y + h
-    if inside and win and win.pointerOn and not win:pointerOn() then inside = false end
+    if inside then
+        -- (with no window passed, the one the bar is drawn in: a press on a window over the map's side list or the
+        -- console's lists paged the covered list. Dec 22 2026)
+        local over = win or panel
+        while not win and type(over) == "table" and not over.pointerOn do over = over.parent end
+        if type(over) == "table" and over.pointerOn and not over:pointerOn() then inside = false end
+    end
     if sb._held then
         if down then
             sb:handleMouseMove(my - y)
-            if (sb.upPressed or sb.downPressed) and now - sb._heldAt > BAR_REPEAT_MS then
+            -- (a row every 40 ms, not every frame, Dec 22 2026: each row passed builds a new row of the list, and at
+            -- 120 frames a second a held arrow built 120 of them a second and ran off faster than anyone reads)
+            if (sb.upPressed or sb.downPressed) and now - sb._heldAt > BAR_REPEAT_MS and now - (sb._repAt or 0) >= 40 then
+                sb._repAt = now
                 sb:setScrollPos(sb.scrollPos + (sb.upPressed and -sb:lineStep() or sb:lineStep()))
             end
         else
@@ -1729,7 +1742,8 @@ function ZeD_Dropdown:onMouseDown(x, y)
         local rowH = ZeD.T.rowH
         local visIdx = math.floor((y - listY) / rowH) + 1
         local idx = visIdx + self.scrollOffset
-        if idx >= 1 and idx <= #self.options then
+        -- (visIdx 1 and up: a press on the box itself only shuts the list; scrolled, it picked a choice above the view)
+        if visIdx >= 1 and idx <= #self.options then
             self.selectedId = self.options[idx].id
             if self.onChange then self.onChange(self, self.selectedId) end
         end
@@ -1763,7 +1777,7 @@ function ZeD_Dropdown:onMouseMove(dx, dy)
         local rowH = ZeD.T.rowH
         local visIdx = math.floor((my - listY) / rowH) + 1
         self.hoveredIndex = visIdx + self.scrollOffset
-        if self.hoveredIndex < 1 or self.hoveredIndex > #self.options then
+        if visIdx < 1 or self.hoveredIndex > #self.options then
             self.hoveredIndex = -1
         end
     end
@@ -2863,7 +2877,9 @@ function ZeD.Molecules.drawCardStatRow(panel, x, y, w, label, value, valueClass,
         lc.r, lc.g, lc.b, lc.a or 1, lblFont)
 
     local lblWMeasured = ZeD.TM:MeasureStringX(lblFont, lblText)
-    local lblColW = fixedLabelW or lblWMeasured
+    -- (a label wider than the fixed column takes its own width, or the value is drawn over its end: Ukrainian's Fuel on
+    -- a narrow vehicle card. Dec 22 2026)
+    local lblColW = math.max(fixedLabelW or 0, lblWMeasured)
 
     -- Value column starts after the label column + 6px gap
     local valX     = x + lblColW + T.px(6)
@@ -4077,14 +4093,17 @@ end
 -- external margin (gaps are produced by the ink strip background showing
 -- through 1px between cells).
 -- ---------------------------------------------------------------------------
+-- the strip's own ink and paper, and the dots over a cell that is off (made once, Dec 22 2026: every cell made its
+-- own on every frame; nothing drawn from them writes to them)
+local CTX_INK, CTX_PAPER = { r = 0.08, g = 0.08, b = 0.08, a = 1 }, { r = 0.95, g = 0.95, b = 0.95, a = 1 }
+local CTX_DOTS_ON, CTX_DOTS = { r = 0.95, g = 0.95, b = 0.95, a = 0.7 }, { r = 0.08, g = 0.08, b = 0.08, a = 0.55 }
 function ZeD.Molecules.drawContextCell(panel, x, y, def, flags, T)
     local ctx = T.ctx
     local A = ZeD.Atoms
     -- The context menu uses a LOCKED System 7 paper/ink palette (matching
     -- drawContextBalloon) so cells stand out identically on every theme.
     -- Active cell still uses the theme accent so selection feedback adapts.
-    local ink    = { r = 0.08, g = 0.08, b = 0.08, a = 1 }
-    local paper  = { r = 0.95, g = 0.95, b = 0.95, a = 1 }
+    local ink, paper = CTX_INK, CTX_PAPER
     local accent = T.accent
     local accentBright = T.accentBright or T.accent
 
@@ -4159,11 +4178,7 @@ function ZeD.Molecules.drawContextCell(panel, x, y, def, flags, T)
 
     -- Disabled stipple overlay (drawn OVER the icon so stipple is visible)
     if flags.isDisabled then
-        local stipAlpha = flags.isActive and 0.7 or 0.55
-        local stipColor = flags.isActive
-            and {r = paper.r, g = paper.g, b = paper.b, a = stipAlpha}
-            or  {r = ink.r,   g = ink.g,   b = ink.b,   a = stipAlpha}
-        A.drawDisabledStipple(panel, x, y, ctx.cellW, ctx.cellH, stipColor)
+        A.drawDisabledStipple(panel, x, y, ctx.cellW, ctx.cellH, flags.isActive and CTX_DOTS_ON or CTX_DOTS)
     end
 
     -- Submenu indicator (3×3 corner triangle bottom-right)
@@ -4194,7 +4209,7 @@ function ZeD.Molecules.drawContextStrip(panel, x, y, state, T)
     local A = ZeD.Atoms
     -- The strip housing uses LOCKED ink so the 1px gridlines between
     -- paper-white cells read dark-on-white on every theme.
-    local ink    = { r = 0.08, g = 0.08, b = 0.08, a = 1 }
+    local ink = CTX_INK
 
     local items = state.items
     local N = #items

@@ -226,9 +226,20 @@ local function _dragCancelEats(player, menu)
     return true
 end
 
-local origWorldCreateMenu = V.worldCreateMenu
+-- (the ones under ZeD's, the first at the bottom: a mod that wraps the usual way holds ZeD's function, so its wrapper
+-- comes back here, and each time round the one below answers. Without it the two called each other until the game's
+-- stack ran out, and no right-click opened a menu: Neat Building, ZeD and SaucedCarts. Dec 22 2026)
+local worldUnder, worldDepth = { V.worldCreateMenu }, 0
+local function origWorldCreateMenu(player, worldobjects, x, y, test)
+    local f = worldUnder[math.max(1, #worldUnder - worldDepth)]
+    worldDepth = worldDepth + 1
+    local ok, menu = pcall(f, player, worldobjects, x, y, test)
+    worldDepth = worldDepth - 1
+    if not ok then error(menu, 0) end
+    return menu
+end
 function ISWorldObjectContextMenu.createMenu(player, worldobjects, x, y, test)
-    if ZeD.Safe.on() then return origWorldCreateMenu(player, worldobjects, x, y, test) end
+    if worldDepth > 0 or ZeD.Safe.on() then return origWorldCreateMenu(player, worldobjects, x, y, test) end
     -- (on a controller the game's world rows that read its hidden loot page's pick, backpackChoice, follow the World
     -- window's container, as the item menu's do below: Manage Containers' Configure container. Dec 12 2026)
     local W = ZeD_WorldWindow
@@ -274,7 +285,11 @@ if neatOld and neatOld ~= zedWorldCreateMenu then
     local function backOnTop()
         local W = ISWorldObjectContextMenu
         if W.createMenu == zedWorldCreateMenu or W._NB_old_createMenu ~= neatOld then return end
-        origWorldCreateMenu = W.createMenu
+        local f = W.createMenu
+        for i = #worldUnder, 1, -1 do
+            if worldUnder[i] == f then for k = #worldUnder, i + 1, -1 do worldUnder[k] = nil end; f = nil; break end
+        end
+        if f then worldUnder[#worldUnder + 1] = f end
         W.createMenu = zedWorldCreateMenu
     end
     Events.OnGameStart.Add(backOnTop)
@@ -515,6 +530,13 @@ local function tidySubs(menu, depth)
     end
 end
 
+-- True when ZeD's menu could not be made for this right-click: the game's menu shows in its place, its submenus with it
+-- (they were kept off the screen, so a row that opens one left no menu at all. Dec 22 2026)
+local function rootFailed(m)
+    while type(m.parent) == "table" and m.parent.options do m = m.parent end
+    return m._zedFailed
+end
+
 function ISContextMenu:prerender()
     if ZeD.Safe.on() then return origPrerender(self) end
     -- Submenu instances — these are the child ISContextMenu objects vanilla
@@ -522,6 +544,7 @@ function ISContextMenu:prerender()
     -- submenus entirely in the ZeD organism (via the path/drillInto state),
     -- so vanilla submenus are pure noise here. Keep them offscreen.
     if self.parent and type(self.parent) == "table" and self.parent.options then
+        if rootFailed(self) then return origPrerender(self) end
         if tidyInside() then tidied(origPrerender, self) end
         self:setX(-100000)
         self:setY(-100000)
@@ -647,6 +670,7 @@ function ISContextMenu:render()
         return   -- handled by ZeD organism
     end
     if self.parent and type(self.parent) == "table" and self.parent.options then
+        if rootFailed(self) then return origRender(self) end
         return   -- submenu — ZeD organism drives submenus internally
     end
     return origRender(self)

@@ -349,6 +349,9 @@ end
 
 --- The tapes of one list. m, t and a .. n: what its drawing depends on (the model, the theme, the columns).
 function DT.sheet(owner, key, m, t, a, b, c, d, e, f, g, h, i, j, k, l, n)
+    -- (a panel left on a stand-in is put back first, whatever comes next: Dec 22 2026)
+    if owner.javaObject == REC then DT.cancel() end   -- (a part that failed half way, last frame)
+    if owner.javaObject == OUT then DT.wholeCancel() end   -- (a whole list that did)
     if DT.off or key == nil then return nil end
     -- (someone watching this panel's own drawing, another mod or QA's release test, Dec 17 2026: a played tape would go
     -- past their hook, so the panel draws for real while it is there)
@@ -356,8 +359,6 @@ function DT.sheet(owner, key, m, t, a, b, c, d, e, f, g, h, i, j, k, l, n)
     -- such field, so asking rawget for a hook answered with the class's drawText on every panel, and no tape had
     -- played in the game since Dec 17.)
     if watched(owner) then return nil end
-    if owner.javaObject == REC then DT.cancel() end   -- (a part that failed half way, last frame)
-    if owner.javaObject == OUT then DT.wholeCancel() end   -- (a whole list that did)
     local all = owner._drawTapes
     if not all then all = { n = 0, of = {} }; owner._drawTapes = all end
     local s = all.of[key]

@@ -69,6 +69,7 @@ CT.DIV_PAD = 5     -- each side of the divider before the container's own button
 CT.REFRESH_MS = 3000   -- ms: the safety beat for rebuilding the button set when nothing it watches moved
 CT.EVENT_MS   = 250    -- ms: a container event rebuilds it at most this often (a transfer fires many)
 CT.SIZE_MS    = 250    -- ms: while counts keep changing (a batch moving), the row is rebuilt at most this often
+CT.AWAY_MS    = 500    -- ms: a list not drawn for this long was off the screen (kindsAsk)
 -- (These were 15 frames, a rebuild 4 times a second at 60 Hz and 10 at 144, whether
 -- or not anything changed: a 300-item crate cost thousands of game calls each time.
 -- Now the row is rebuilt when its signature changes (containers, counts, gates,
@@ -181,6 +182,23 @@ local function sentence(s)
     return s:sub(1, 1):upper() .. s:sub(2):lower()
 end
 
+-- the other full types a kind of garment counts as (its script's own list, the same for every one of the kind), or
+-- false: asked once a kind, not once a thing (Dec 22 2026)
+local _extraOf = {}
+local function extraTypes(item, t)
+    local ex = _extraOf[t]
+    if ex == nil then
+        ex = false
+        local extra = item:getClothingItemExtra()
+        if extra ~= nil and extra:size() > 0 then
+            ex = {}
+            for j = 0, extra:size() - 1 do ex[j + 1] = moduleDotType(item:getModule(), extra:get(j)) end
+        end
+        _extraOf[t] = ex
+    end
+    return ex
+end
+
 -- vanilla's getItemsTable: full type (and a garment's extra variants) -> its items
 local function itemsTable(container)
     local result = {}
@@ -191,12 +209,11 @@ local function itemsTable(container)
         local t = item:getFullType()
         result[t] = result[t] or {}
         table.insert(result[t], item)
-        local extra = item:getClothingItemExtra()
-        if extra ~= nil then
-            for j = 0, extra:size() - 1 do
-                t = moduleDotType(item:getModule(), extra:get(j))
-                result[t] = result[t] or {}
-                table.insert(result[t], item)
+        local extra = extraTypes(item, t)
+        if extra then
+            for _, x in ipairs(extra) do
+                result[x] = result[x] or {}
+                table.insert(result[x], item)
             end
         end
     end
@@ -298,8 +315,9 @@ end
 
 -- Transfer all: ISInventoryPane:transferAll's rule (nothing worn, held,
 -- favourite, on the hotbar, or your key ring; furniture that cannot lie on
--- the floor stays when the target is the floor)
-local function transferAllItems(playerObj, src, dest)
+-- the floor stays when the target is the floor). firstOnly: the first such thing is enough (is there any?)
+local function isKeyRing(item) return item:isItemType(ItemType.KEY_RING) or item:hasTag(ItemTag.KEY_RING) end
+local function transferAllItems(playerObj, src, dest, firstOnly)
     local items = {}
     if not (src and dest) or src == dest then return items end
     local hotBar = getPlayerHotbar(playerObj:getPlayerNum())
@@ -308,17 +326,18 @@ local function transferAllItems(playerObj, src, dest)
     local it = src:getItems()
     for i = 0, it:size() - 1 do
         local item = it:get(i)
-        local keyRing = false
-        if mainInv then
-            local ok, kr = pcall(function() return item:isItemType(ItemType.KEY_RING) or item:hasTag(ItemTag.KEY_RING) end)
-            keyRing = ok and kr or false
+        local ok = not item:isEquipped() and not item:isFavorite() and not (hotBar and hotBar:isInHotbar(item))
+        if ok and mainInv then
+            local okK, kr = pcall(isKeyRing, item)
+            if okK and kr then ok = false end
         end
-        local ok = not item:isEquipped() and not keyRing and not item:isFavorite()
-            and not (hotBar and hotBar:isInHotbar(item))
         if ok and toFloor and instanceof(item, "Moveable") and item:getSpriteGrid() == nil and not item:CanBeDroppedOnFloor() then
             ok = false
         end
-        if ok then items[#items + 1] = item end
+        if ok then
+            items[#items + 1] = item
+            if firstOnly then return items end
+        end
     end
     return items
 end
@@ -682,7 +701,12 @@ local function addProviderSpecs(list, side, content, inv, other)
     for _, p in ipairs(CT.providers) do
         local ok, got = pcall(p.fn, side, content, inv, other)
         if ok and type(got) == "table" then
-            for _, spec in ipairs(got) do list[#list + 1] = spec end
+            for i, spec in ipairs(got) do
+                -- (a mod's button that names no id of its own gets one, Dec 22 2026: a button without one read as focused
+                -- while nothing was, and its press could not be told from another's)
+                if spec.id == nil then spec.id = tostring(p.id) .. ":" .. i end
+                list[#list + 1] = spec
+            end
         elseif not ok then
             print("[ZeD] ContainerControls: provider " .. tostring(p.id) .. " failed: " .. tostring(got))
         end
@@ -745,6 +769,213 @@ local function liteTrim(moves)
 end
 CT._liteTrim = liteTrim   -- (the test sim's way in)
 
+-- ----------------------------------------------------------------------------
+-- WHAT HAS ITS KIND ACROSS, A SLICE A FRAME (Dec 22 2026)
+-- Same type and Same type nearby are lit when something here has its kind in the other container, or in one in reach,
+-- and the band washes those rows. Working that out reads every thing here and in every container around, and it was
+-- done whole on each build of the row, all in one frame: 6 to 13 ms (QA), up to four times a second while things
+-- move. It is a job now (cc.kindJob) that CT.layout works a slice of on each frame. A pair of containers just come on
+-- show gets KIND_NEW_MS at once, so all but big ones are lit on their first frame as before; after that KIND_MS a
+-- frame. Until a job is done the buttons and marks stay as the last one left them. The buttons themselves still work
+-- the whole thing out when pressed (sameTypeItems, nearbyPlan): the job finds the same things those do.
+-- ----------------------------------------------------------------------------
+local KIND_NEW_MS, KIND_MS = 3, 1
+
+-- asks for the job; returns what the last one found: { inv, other, same, sameOn, near, nearOn }
+-- near: the containers in reach, or nil for no such button; keep(item): the thing may go with Same type
+local _noKinds = {}
+local function kindsAsk(content, inv, other, near, keep)
+    local cc = content._cc
+    if not cc then return _noKinds end
+    local at = {}
+    if inv and other and other ~= inv then at[1] = { inv = other, same = true } end
+    for _, c in ipairs(near or {}) do if inv and c ~= inv then at[#at + 1] = { inv = c } end end
+    local job = { inv = inv, other = other, at = at, keep = keep, phase = 1, i = 0, pool = {}, ti = 0,
+        same = {}, sameOn = false, near = {} }
+    local on, got = cc.kindJob, cc.kindGot
+    -- (the list was away, its window shut or its columns up: a job half done then read things as they were, so it goes,
+    -- and this is a pair just come on show, whichever it is. Dec 22 2026)
+    local back = cc.away
+    cc.away = nil
+    if on and not back and on.inv == inv and on.other == other then
+        cc.kindNext = job   -- (the one under way ends first: started over on every thing that lands, it would never)
+    else
+        cc.kindJob, cc.kindNext = job, nil
+        job.ms = (got and not back and got.inv == inv and got.other == other) and KIND_MS or KIND_NEW_MS
+    end
+    if not got then return _noKinds end
+    if back or got.inv ~= inv or got.other ~= other then got.same, got.near = nil, nil end   -- (another pair: no row of this one)
+    return got
+end
+
+-- works at job j for ms; true when it is done
+local function kindsWork(j, playerObj, ms)
+    local t0, left = getTimestampMs(), 16
+    local items, n   -- (the container being read: asked again each slice, it may have changed)
+    if #j.at == 0 then return true end
+    while true do
+        left = left - 1
+        if left <= 0 then
+            left = 16
+            local d = getTimestampMs() - t0
+            if d >= ms or d < 0 then return false end
+        end
+        local ph = j.phase
+        if ph == 1 then
+            -- the things here, by kind
+            if not items then items = j.inv:getItems(); n = items and items:size() or 0 end
+            if j.i < n then
+                local item = items:get(j.i)
+                j.i = j.i + 1
+                local t = item:getFullType()
+                local pool = j.pool
+                local l = pool[t]
+                if not l then l = {}; pool[t] = l end
+                l[#l + 1] = item
+                local ex = extraTypes(item, t)
+                if ex then
+                    for _, x in ipairs(ex) do
+                        local lx = pool[x]
+                        if not lx then lx = {}; pool[x] = lx end
+                        lx[#lx + 1] = item
+                    end
+                end
+            else
+                j.phase = 5
+            end
+        elseif ph == 2 then
+            -- the kinds of the container across: each kind's things here, once
+            local at = j.at[j.ti]
+            if not items then items = at.inv:getItems(); n = items and items:size() or 0 end
+            if j.i < n then
+                local item = items:get(j.i)
+                j.i = j.i + 1
+                local t = item:getFullType()
+                if not j.seen[t] then
+                    j.seen[t] = true
+                    if j.pool[t] then j.lists[#j.lists + 1] = j.pool[t] end
+                    local ex = extraTypes(item, t)
+                    if ex then
+                        for _, x in ipairs(ex) do
+                            -- (its own mark: another thing whose own kind is x still brings its own extra kinds)
+                            if not j.seenX[x] then
+                                j.seenX[x] = true
+                                if j.pool[x] then j.lists[#j.lists + 1] = j.pool[x] end
+                            end
+                        end
+                    end
+                end
+            else
+                j.phase, j.li, j.k, j.list, j.total, j.low = 3, 1, 1, {}, 0, nil
+            end
+        elseif ph == 3 then
+            -- of those, the ones that may go
+            local at, l = j.at[j.ti], j.lists[j.li]
+            if l then
+                local item = l[j.k]
+                if not item then
+                    j.li, j.k = j.li + 1, 1
+                else
+                    j.k = j.k + 1
+                    if at.same then
+                        if not j.same[item] and j.keep(item) then j.same[item] = true; j.sameOn = true end
+                    elseif not j.near[item] and not item:isFavorite() and not item:isEquipped() then
+                        local w = item:getUnequippedWeight()
+                        j.near[item] = true
+                        j.list[#j.list + 1] = item
+                        j.total = j.total + w
+                        if not j.low or w < j.low then j.low = w end
+                    end
+                end
+            elseif at.same or #j.list == 0 or isFloor(at.inv) or at.inv:hasRoomFor(playerObj, j.total) then
+                j.phase = 5   -- (room for all of them together is room for each in turn)
+            elseif not at.inv:hasRoomFor(playerObj, j.low) then
+                -- (a full one: the lightest does not fit, so none does. The game's sort below reads every thing several
+                -- times in one go, no slice of it, and is left for a container that takes some of them. Dec 22 2026)
+                for _, item in ipairs(j.list) do j.near[item] = nil end
+                j.phase = 5
+            else
+                sortForTransfer(j.list)
+                j.phase, j.k, j.total = 4, 1, 0
+            end
+        elseif ph == 4 then
+            -- not room for all: in the game's order, those that fit (nearbyPlan's rule)
+            local item = j.list[j.k]
+            if item then
+                j.k = j.k + 1
+                local w = item:getUnequippedWeight()
+                if j.at[j.ti].inv:hasRoomFor(playerObj, j.total + w) then j.total = j.total + w
+                else j.near[item] = nil end   -- (another container may take it)
+            else
+                j.phase = 5
+            end
+        else
+            -- the next container
+            j.ti = j.ti + 1
+            if not j.at[j.ti] then return true end
+            j.phase, j.i, j.seen, j.seenX, j.lists = 2, 0, {}, {}, {}
+            items = nil
+        end
+    end
+end
+
+-- one frame of the job; what it found goes onto the row's two buttons when it is done
+local function kindsStep(content, cc)
+    local j = cc.kindJob
+    local ok, done = pcall(kindsWork, j, content._playerObj, j.ms or KIND_MS)
+    if not ok then
+        ZeD.logOnce("ContainerControls kinds", done)
+        cc.kindJob, cc.kindNext = nil, nil
+        return
+    end
+    if not done then j.ms = KIND_MS; return end
+    cc.kindJob, cc.kindNext = cc.kindNext, nil
+    local got = cc.kindGot
+    if not got then got = {}; cc.kindGot = got end
+    got.inv, got.other, got.same, got.sameOn, got.near, got.nearOn = j.inv, j.other, j.same, j.sameOn, j.near, hasAny(j.near)
+    local moves, changed = cc.moves or {}, false
+    for _, m in ipairs(moves) do
+        local on
+        if m.id == "same" then on, m.marks = got.sameOn, got.same
+        elseif m.id == "near" then on, m.marks = got.nearOn, got.near end
+        if on ~= nil then
+            on = on and not cc.refused
+            if m.enabled ~= on then m.enabled = on; changed = true end
+        end
+    end
+    -- (a button lit or greyed: a new row, so it is laid out and drawn again, CT.layout and DrawTape.lua)
+    if changed then
+        local again = {}
+        for i, m in ipairs(moves) do again[i] = m end
+        cc.moves = again
+    end
+end
+
+-- A row built again that says what it said keeps its buttons (the new ones' actions and marks go onto them), so the
+-- list's kept drawing is not thrown away and made anew every 3 s for nothing (Dec 22 2026). A button that is the very
+-- table it was before (a mod's own, written over in place) cannot be compared: that row is taken as new.
+local function sameSpecs(a, b)
+    if #a ~= #b then return false end
+    for i = 1, #b do
+        local o, s = a[i], b[i]
+        if o == s then return false end
+        for k, v in pairs(s) do
+            if k ~= "marks" then
+                if type(v) == "function" then if type(o[k]) ~= "function" then return false end
+                elseif o[k] ~= v then return false end
+            end
+        end
+        for k in pairs(o) do if k ~= "marks" and s[k] == nil then return false end end
+    end
+    return true
+end
+local function takeSpecs(a, b)
+    for i = 1, #b do
+        a[i].marks = nil
+        for k, v in pairs(b[i]) do a[i][k] = v end
+    end
+end
+
 local function buildChar(content)
     local playerObj = content._playerObj
     local inv = content._inventory
@@ -767,7 +998,7 @@ local function buildChar(content)
             end }
     else
         local xdest = transferDest(content)
-        local xfer = transferAllItems(playerObj, inv, xdest)
+        local xfer = transferAllItems(playerObj, inv, xdest, true)
         moves[#moves + 1] = { id = "xfer", label = sentence(getText("IGUI_invpage_Transfer_all")), enabled = xdest ~= nil and #xfer > 0,
             -- (no icon: Transfer all is a word button, a wrong guess dropped loose things on the floor; KISS #7)
             hint = sentence(getText("IGUI_invpage_Transfer_all")),
@@ -778,16 +1009,15 @@ local function buildChar(content)
             end }
     end
     local keep = function(item) return not item:isFavorite() and not item:isEquipped() end
-    local same, sameSet = sameTypeItems(inv, dest, keep)
-    moves[#moves + 1] = { id = "same", label = ZeD.tr("UI_ZeD_Controls_SameType"), enabled = #same > 0, marks = sameSet,
+    local kinds = kindsAsk(content, inv, dest, nearbyContainers(ZeD.playerNumOf(content)), keep)
+    moves[#moves + 1] = { id = "same", label = ZeD.tr("UI_ZeD_Controls_SameType"), enabled = kinds.sameOn or false, marks = kinds.same,
         icon = "same_type", hint = ZeD.tr("UI_ZeD_Controls_HintPutInKinds"),
         mark = "red",   -- (Put in: the menu's red; the World window's Same type takes, blue. Icon color, Nov 22 2026)
         run = function(ct)
             local d = otherInventory(ct)
             CT.moveItems(playerObj, (sameTypeItems(ct._inventory, d, keep)), d)
         end }
-    local _, nearSet = nearbyPlan(playerObj, inv, nearbyContainers(ZeD.playerNumOf(content)))
-    moves[#moves + 1] = { id = "near", label = ZeD.tr("UI_ZeD_Controls_SameTypeNearby"), enabled = hasAny(nearSet), marks = nearSet,
+    moves[#moves + 1] = { id = "near", label = ZeD.tr("UI_ZeD_Controls_SameTypeNearby"), enabled = kinds.nearOn or false, marks = kinds.near,
         icon = "same_nearby", hint = ZeD.tr("UI_ZeD_Controls_HintNearby"),
         run = function(ct)
             for _, step in ipairs((nearbyPlan(playerObj, ct._inventory, nearbyContainers(ZeD.playerNumOf(ct))))) do
@@ -883,7 +1113,7 @@ local function buildWorld(content)
         local marked = markedOf(content)
         local cc = content._cc
         local any = not inv:isEmptyOrUnwanted(playerObj)
-        if cc then cc.lootEnabled = any end
+        if cc then cc.lootEnabled, cc.kindJob, cc.kindNext = any, nil, nil end
         if marked then
             return { { id = "take", label = ZeD.tr("UI_ZeD_Controls_TakeMarked"), enabled = true, marks = markedSet(marked),
                 icon = "tray_in", hint = ZeD.tr("UI_ZeD_Controls_HintTakeMarked", #marked),
@@ -898,6 +1128,7 @@ local function buildWorld(content)
             run = function(ct) CT.lootAll(playerObj, ct._inventory, otherInventory(ct)) end } }, {}
     end
     local onFloor = isFloor(inv)
+    local any = not inv:isEmptyOrUnwanted(playerObj)   -- (once a build: it asks every thing until one is wanted)
     local moves = {}
     local marked = markedOf(content)
     if marked then
@@ -916,16 +1147,16 @@ local function buildWorld(content)
         -- (Transfer in the footer, the director, Nov 22 2026: "Transfer buttons, always in the footer. Selection
         -- buttons, always in the header." Take all is back in the band, first, after the same day's "Number 1" had
         -- moved it to the heading)
-        moves[#moves + 1] = { id = "take", label = CT.lootAllLabel(), enabled = not inv:isEmptyOrUnwanted(playerObj),
+        moves[#moves + 1] = { id = "take", label = CT.lootAllLabel(), enabled = any,
             -- (no icon: Loot all is a word button; KISS #7)
             hint = CT.lootAllLabel(),
             run = function(ct) CT.lootAll(playerObj, ct._inventory, otherInventory(ct)) end }   -- (KISS #18: one place)
     end
     local cc = content._cc
-    if cc then cc.lootEnabled = not inv:isEmptyOrUnwanted(playerObj) end
+    if cc then cc.lootEnabled = any end
     local keep = function(item) return not item:isFavorite() and not item:isUnwanted(playerObj) end
-    local same, sameSet = sameTypeItems(inv, dest, keep)
-    moves[#moves + 1] = { id = "same", label = ZeD.tr("UI_ZeD_Controls_SameType"), enabled = #same > 0, marks = sameSet,
+    local kinds = kindsAsk(content, inv, dest, nil, keep)
+    moves[#moves + 1] = { id = "same", label = ZeD.tr("UI_ZeD_Controls_SameType"), enabled = kinds.sameOn or false, marks = kinds.same,
         icon = "same_type", hint = ZeD.tr("UI_ZeD_Controls_HintTakeKinds"),
         run = function(ct)
             local src, d = ct._inventory, otherInventory(ct)
@@ -1010,7 +1241,8 @@ local function applyGates(content, inv, other, moves, objs)
             end
         end
     end
-    if other and not isFloor(other) and G.refuses(other, po) then
+    content._cc.refused = other ~= nil and not isFloor(other) and G.refuses(other, po) or false
+    if content._cc.refused then
         for _, m in ipairs(moves) do m.enabled = false end
     end
     return moves, objs
@@ -1025,6 +1257,13 @@ end
 local function refresh(content)
     local cc = content._cc
     local now = getTimestampMs()
+    -- (this runs on every frame the list is up; a gap is the list gone and come back: kindsAsk. A job left half done
+    -- asks for the row anew; without one the row stands as long as it would have)
+    if now - (cc.seenAt or now) > CT.AWAY_MS then
+        cc.away = true
+        if cc.kindJob then cc.frame = -1000 end
+    end
+    cc.seenAt = now
     local other = otherInventory(content)
     -- (the containers and their sizes compared as they are: a signature string
     -- built every frame cost two Java toString calls)
@@ -1039,7 +1278,10 @@ local function refresh(content)
     -- (a container event anywhere: the lists' model number moved; rebuilt soon, not every frame of a transfer)
     local gen = (R and R.hardGen) and R.hardGen() or 0
     local age = now - cc.frame   -- (cc.frame: the clock at the last build; -1000 asks for one now)
-    if same and cc.moves and age < (ZeD.Refresh and ZeD.Refresh.ms(CT.REFRESH_MS) or CT.REFRESH_MS) and (cc.sigGen == gen or age < CT.EVENT_MS) then return end
+    if same and cc.moves and age < (ZeD.Refresh and ZeD.Refresh.ms(CT.REFRESH_MS) or CT.REFRESH_MS) and (cc.sigGen == gen or age < CT.EVENT_MS) then
+        cc.away = nil
+        return
+    end
     -- only a count moved (the same containers, gates and marks): the first change rebuilds at once, and while a batch
     -- keeps landing items the row waits SIZE_MS after a build a count brought (the lists' MODEL_SIZE_MS rule). Each
     -- finished move rebuilt it, about every 50 ms, 7 to 13 ms each (QA's hui7, Dec 7 2026).
@@ -1144,7 +1386,14 @@ function CT.layout(content, colW)
     content._ccMarks = nil
     local cc = state(content)
     if not cc then return 0 end
+    local m0, o0 = cc.moves, cc.objs
     refresh(content)
+    if m0 and o0 and cc.moves ~= m0 and sameSpecs(m0, cc.moves) and sameSpecs(o0, cc.objs) then
+        takeSpecs(m0, cc.moves)
+        takeSpecs(o0, cc.objs)
+        cc.moves, cc.objs = m0, o0
+    end
+    if cc.kindJob then kindsStep(content, cc) end
     cc.sx = cc.sx or {}
     cc.hits, cc.arrows, cc.hintCand, cc.strips = {}, {}, nil, {}
     local T = ZeD.T
@@ -1231,7 +1480,7 @@ local function drawStrip(content, strip, name, top, h, xOff)
         local enabled = (s == nil) or s.enabled
         local danger = r.danger or (s and s.danger)
         local x, y = shift + r.tx, by
-        local focused = (fkey == r.key)
+        local focused = fkey ~= nil and fkey == r.key
         local vx0, vx1 = math.max(x, clipL), math.min(x + r.w, clipR)
         local hover = vx1 > vx0 and content:isMouseOver() and A.mouseIn(content, vx0, y, vx1 - vx0, bh)
         if vx1 > vx0 then
@@ -1342,6 +1591,9 @@ end
 function CT.drawWornLine(content, xOff, y, w, h, top, bottom)
     local cc = content._cc
     if not (cc and cc.hits) then return end
+    -- (its last entry first: the band's list is kept for a while, DrawTape, so the line added one entry more on every
+    -- frame, and after a scroll a click where it had been opened the Equipment tab. Dec 22 2026)
+    for i = #cc.hits, 1, -1 do if cc.hits[i].key == "wornline" then table.remove(cc.hits, i) end end
     if y + h <= top or y >= bottom then return end
     local T, A = ZeD.T, ZeD.Atoms
     local label = ZeD.tr("UI_ZeD_Inv_WornLine")
@@ -1412,7 +1664,8 @@ function CT.addZones(content)
     local cc = content._cc
     if not (cc and cc.hits) then return end
     for i, h in ipairs(cc.hits) do
-        if h.vw > 0 then content:addHitZone("cc:" .. i, h.vx, h.y, h.vw, h.h) end
+        -- (the Worn and held line's is drawWornLine's own, where it is drawn this frame)
+        if h.vw > 0 and h.key ~= "wornline" then content:addHitZone("cc:" .. i, h.vx, h.y, h.vw, h.h) end
     end
     for _, a in ipairs(cc.arrows or {}) do content:addHitZone("cc:" .. a.idx, a.x, a.y, a.w, a.h) end
 end
@@ -1490,6 +1743,7 @@ end
 -- arrow and the ribbon follows; the footer's prompt names an icon.
 -- Called by the window after the list renders.
 -- ----------------------------------------------------------------------------
+local NO_HITS = {}
 --- Rebuilds the row's ring zone from this frame's hits when they moved.
 function CT.syncFocus(win, content)
     local F = ZeD.Input and ZeD.Input.Focus
@@ -1506,13 +1760,25 @@ function CT.syncFocus(win, content)
     -- row beside or under it comes between two of them
     zone.walkLR = true
     local cc = content._cc
-    local hits = (cc and cc.bottom and cc.hits) or {}
-    local parts = {}
-    for _, h in ipairs(hits) do parts[#parts + 1] = h.key .. "@" .. h.x .. "," .. h.y .. "," .. h.w end
-    local sig = table.concat(parts, ";")
+    local hits = (cc and cc.bottom and cc.hits) or NO_HITS
     if cc then
-        if cc.focusSig == sig then return end
-        cc.focusSig = sig
+        -- (the buttons and where they stand, against the last ones the zone was made from: field by field, Dec 22 2026,
+        -- in place of a line of text put together from all of them on every frame)
+        local was, n = cc.focusWas, #hits
+        local same = was ~= nil and was.n == n
+        if same then
+            for i = 1, n do
+                local h, o = hits[i], (i - 1) * 4
+                if was[o + 1] ~= h.key or was[o + 2] ~= h.x or was[o + 3] ~= h.y or was[o + 4] ~= h.w then same = false; break end
+            end
+        end
+        if same then return end
+        if not was then was = {}; cc.focusWas = was end
+        was.n = n
+        for i = 1, n do
+            local h, o = hits[i], (i - 1) * 4
+            was[o + 1], was[o + 2], was[o + 3], was[o + 4] = h.key, h.x, h.y, h.w
+        end
     elseif #zone.elements == 0 then
         return
     end

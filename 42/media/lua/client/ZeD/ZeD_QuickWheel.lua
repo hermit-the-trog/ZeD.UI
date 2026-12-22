@@ -239,7 +239,13 @@ local function treat(playerObj)
         if win and win._activeTab == "health" and win._drawerOpen then done = true
         elseif strip and strip._hitZones then
             for _, z in ipairs(strip._hitZones) do
-                if z.id == "tab:health" then strip:onMouseDown(z.x + 2, z.y + 2); done = true; break end
+                if z.id == "tab:health" then
+                    -- (inside pcall, as the D-pad wheels' H.charTab: an error here would leave this running on every tick)
+                    local ok, err = pcall(strip.onMouseDown, strip, z.x + 2, z.y + 2)
+                    if not ok then ZeD.logOnce("wheel tab", err) end
+                    done = true
+                    break
+                end
             end
         end
         if done or tries >= 30 then Events.OnTick.Remove(tick) end
@@ -278,6 +284,18 @@ function Q.collect(playerObj, g)
     if g.order then table.sort(kinds, g.order) end
     return kinds
 end
+
+--- Is there anything in the group for the player (the same answer as #Q.collect > 0)? It stops at the first one.
+--- list: what he carries, when the caller has read it already (Q.carried). (Dec 22 2026: opening the Character wheel
+--- sorted whole lists of food, drink and medicine out of everything carried only to ask whether they were empty)
+function Q.any(playerObj, g, list)
+    if g.off and g.off(playerObj) then return false end
+    for _, it in ipairs(list or carried(playerObj)) do
+        if g.test(it, playerObj) and (not g.usable or g.usable(playerObj, it)) then return true end
+    end
+    return false
+end
+Q.carried = carried
 
 local function centre(menu, pn)
     menu:setX(getPlayerScreenLeft(pn) + getPlayerScreenWidth(pn) / 2 - menu:getWidth() / 2)
