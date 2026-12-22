@@ -650,18 +650,24 @@ local function workOutAbility(card, key)
 end
 
 --- The care verb's ability now ({ canDo, sensible, needs, hint, label }), kept a second.
+--- (Dec 22 2026: each verb on a second of its own. They shared one, so the bag walks, the water's 25 squares and the
+--- whetstone's recipe check all fell on the same frame, once a second. Verbs worked out together come due a quarter
+--- of the period apart, sooner and never later, so from then on each has a frame to itself.)
 function ZeD_ItemCard:verbAbility(key)
     local now = getTimestampMs()
+    local period = ZeD.Refresh and ZeD.Refresh.ms(ABILITY_MS) or ABILITY_MS
     local c = self._abil
-    if not c or c.item ~= self.item or now - (c.t or 0) > (ZeD.Refresh and ZeD.Refresh.ms(ABILITY_MS) or ABILITY_MS) then
-        c = { item = self.item, t = now }
+    if not c or c.item ~= self.item then
+        c = { item = self.item, a = {}, due = {}, last = 0, n = 0 }
         self._abil = c
     end
-    local a = c[key]
-    if a == nil then
+    local a, due = c.a[key], c.due[key]
+    if a == nil or now > due or due - now > period then
+        c.n = (now - c.last < 50 and now >= c.last) and math.min(3, c.n + 1) or 0
+        c.last = now
         local ok, r = pcall(workOutAbility, self, key)
         a = ok and r or { canDo = true, sensible = true }
-        c[key] = a
+        c.a[key], c.due[key] = a, now + period * (1 - c.n / 4)
     end
     return a
 end
