@@ -205,6 +205,9 @@ do
             SW, SH = 3840, 2160; ZeD.T = makeT(sc)
             local ch = openChar()
             for i = 1, 3 do frameChar(ch, (i == 1) and drag or nil) end
+            C.save(ch)
+            ch = openChar()   -- (once first: a width past this screen's fit opens at the fit, and stays there)
+            for _ = 1, 3 do frameChar(ch) end
             local w0, r0 = ch.w, ch.x + ch.w
             for _ = 1, 20 do
                 C.save(ch)
