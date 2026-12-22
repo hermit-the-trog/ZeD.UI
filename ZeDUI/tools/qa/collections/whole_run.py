@@ -25,7 +25,7 @@ so no save, setting or Workshop download is touched. Takes QA's game lock and gi
       --gamecam  pictures taken by the game itself, as QA's runs take them: at 4K each stops the game about 1.4 seconds. Without
                it they are taken from outside the game (outcam.py), which goes on at its full speed meanwhile
       --high   the test game at High priority, so the PC's other work (a team's simulations) takes less from its frames
-      --wait   QA first: starts once the game has been off and the lock free for four minutes together
+      --wait   QA first: starts once the game has been off and the lock free for four minutes together ("--wait 60": one minute)
       --drop   mods left out of this run
   Report, console and pictures: ~/Zomboid/qa_whole/<NN>_<zed|game|prof>/
 """
@@ -260,8 +260,10 @@ def main():
     look = a[a.index("--look") + 1] if "--look" in a else None
     if "--mods" in a:
         ids = a[a.index("--mods") + 1].split(",")
-    quiet = 0
-    while "--wait" in a and quiet < 240:
+    quiet, enough = 0, 240
+    if "--wait" in a and a[a.index("--wait") + 1:][:1] and a[a.index("--wait") + 1].isdigit():
+        enough = int(a[a.index("--wait") + 1])
+    while "--wait" in a and quiet < enough:
         quiet = 0 if running() or (os.path.isfile(LOCK) and read(LOCK).strip() != "free") or not screen() else quiet + 15
         time.sleep(15)
     if running():
