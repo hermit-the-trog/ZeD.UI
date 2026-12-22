@@ -171,7 +171,7 @@ G.ZED_GROUPS = {
     -- to the Maps tab's own switch; Solid while in use is the rule now, the low-health pixel holds solid red and the
     -- item-colored tiles follow Style, so their three rows went; Status colors stays until the bars and checks read
     -- the game's own Accessibility colors, since it is the only way to the color-blind set. G.SETUP_HIDDEN below.)
-    { "UI_ZeD_Options_ZedLook", { { "lookStyle", "radio" }, { "perfMode", "radio" }, { "baseTheme", "radio" }, { "accentColor", "swatch" }, { "statusColors", "radio" }, { "textSize", "radio" }, { "seeThrough", "scale" }, { "uiScale", "scale", short = { "UI_ZeD_Settings_Auto" } } } },
+    { "UI_ZeD_Options_ZedLook", { { "lookStyle", "radio" }, { "perfMode", "radio" }, { "baseTheme", "radio" }, { "accentColor", "swatch" }, { "statusColors", "radio" }, { "textSize", "radio" }, { "seeThrough", "scale", merge = "seeThrough" }, { "uiScale", "scale", short = { "UI_ZeD_Settings_Auto" } } } },
     -- (One row per family, each offering ZeD's full vision or a plainer one, with one phrase for
     -- the two forms: Immersive or simple, for the rows drawn as the thing itself or as a plain
     -- card, the Identity card (once in Look) among them. The Action bar (in HUD) and the Mods
@@ -234,7 +234,12 @@ G.SETUP_HIDDEN = { "mapLight", "solidInUse", "healthBlink", "gridTint", "invento
 --   items  { the choice's words (a translation key), { [option id] = the item it sets } }
 --   read   the choice the options' live picks make (v: option id -> item)
 --   ticks  instead of items: a row of check boxes, { option id, its words }; ticked = item 2
+--   byBase instead of items: one option per base theme, { [base theme key] = option id }; the row works the one of the
+--          theme in use (a theme picked and not applied yet counts), with that option's own items
 G.MERGED = {
+    -- (See-through: each theme keeps its own pick; the director, Dec 22 2026)
+    seeThrough = { name = "UI_ZeD_Settings_SeeThrough", tip = "UI_ZeD_Settings_SeeThroughTip", ids = { "seeThrough", "seeThroughLight", "seeThroughHicon" },
+        byBase = { dark = "seeThrough", light = "seeThroughLight", hicon = "seeThroughHicon" } },
     readMarks = { name = "UI_ZeD_Settings_ReadMarks", tip = "UI_ZeD_Options_ReadTrioTip", ids = { "readMarks", "readNext", "dimRead" },
         items = { { "UI_Off", { readMarks = 1, readNext = 1, dimRead = 1 } },
                   { "UI_ZeD_Options_ReadMarksOnly", { readMarks = 2, readNext = 2, dimRead = 1 } },
@@ -333,6 +338,32 @@ local function mergedControl(key, d, zo)
             return false
         end
         c.zedResetDefault = function() for _, t in ipairs(d.ticks) do setLiveOf(zo, t[1], def) end end
+        return c
+    end
+    if d.byBase then
+        local function idNow() return d.byBase[ZeD.currentBase] or d.byBase.dark end
+        local function defOf(id) local o = zo and zo.dict and zo.dict[id]; return o and o.zedDefault end
+        local first = zo and zo.dict and zo.dict[d.ids[1]]
+        for i, t in ipairs((first and first.values) or {}) do c.options[i] = t end
+        c.getOptionText = function(_, i) return c.options[tonumber(i) or 0] or "" end
+        -- (the changed dot and Defaults look at every theme's pick, not only the one on show)
+        c.zedSig = function()
+            local t = {}
+            for i, id in ipairs(d.ids) do t[i] = tostring(liveOf(zo, id)) end
+            return table.concat(t, ",")
+        end
+        c.zedDefaultNow = function() return defOf(idNow()) end
+        c.zedOffDefault = function()
+            for _, id in ipairs(d.ids) do if defOf(id) and liveOf(zo, id) ~= defOf(id) then return true end end
+            return false
+        end
+        c.zedResetDefault = function() for _, id in ipairs(d.ids) do if defOf(id) then setLiveOf(zo, id, defOf(id)) end end end
+        setmetatable(c, {
+            __index = function(_, k) if k == "selected" then return liveOf(zo, idNow()) end return nil end,
+            __newindex = function(t, k, i)
+                if k ~= "selected" then rawset(t, k, i); return end
+                if c.options[tonumber(i) or 0] then setLiveOf(zo, idNow(), i) end
+            end })
         return c
     end
     for i, it in ipairs(d.items) do c.options[i] = it[1] end
@@ -513,7 +544,8 @@ local function buildSetup(realMods, byName)
                 -- (a key option's element is the game's key entry, whose button is the row's control: Nearby loot key, 1.1)
                 if r.control == opt.element or (opt.type == "keybind" and type(opt.element) == "table" and opt.element.btn == r.control) then
                     -- the name is drawn through ZeD.tr each frame (ZeD_MainMenuOptions), so the test language reaches it
-                    r.labelKey = opt.zedNameKey
+                    -- (See-through's three keep their made names, which say the theme; their one row takes its own below)
+                    r.labelKey = (not opt.zedPlainLabel) and opt.zedNameKey or nil
                     -- its help: vanilla's options screen never gives a mod's drop-down the option's
                     -- tooltip, so the band would read nothing; the key is beside the name's (UI_ZeD_Settings_<x>Tip)
                     -- (or the one Settings.lua names: the list columns share List columns' help)
@@ -626,6 +658,8 @@ local function buildSetup(realMods, byName)
                         c.zedIds = {}
                         for i, t in ipairs(d.ticks) do c.zedIds[i] = t[1] end
                         c.zedBacks = d.ticks   -- (a screen a mod took: its name under the row, ZeD_StepAside.lua)
+                    elseif d.byBase then
+                        c.zedDefault = nil   -- (a default per theme: the control's zedDefaultNow and zedResetDefault)
                     else
                         -- Defaults: the choice the options' own starting items make
                         local v = {}

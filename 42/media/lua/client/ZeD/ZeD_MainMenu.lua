@@ -2297,7 +2297,7 @@ function ZeD_MMWindow:_surfaceAlpha(T)
     local desk = self.parent
     if not (desk and desk.glass and desk.glass:isVisible()) then return ZeD_Window._surfaceAlpha(self, T) end
     local base = (T.surf1 and T.surf1.a) or 1
-    if base >= 0.999 then return nil end   -- (Light and High contrast are solid already)
+    if base >= 0.999 then return nil end   -- (solid already)
     return 1
 end
 
@@ -2945,10 +2945,14 @@ end
 --- True when the active window holds the move back to ask first (go runs once its leave answer is picked).
 function MM.leaveGuard(go, view)
     if MM._leaveOk then return false end
+    -- (Dec 22 2026: the game is joining a server, a Steam invite taken: its window comes up over any question)
+    if view == "connect" then return false end
     local w = MM.activeWindow()
     if not (w and w.askLeave) then return false end
     local ok, asked = pcall(w.askLeave, w, go, view)
-    return ok and asked == true
+    if not (ok and asked == true) then return false end
+    MM.deskAt, MM.deskBack = nil, nil   -- (asked from an icon or the bar: the controller comes to the question)
+    return true
 end
 
 --- A window's leave answer (Discard, Save, Keep): the move it held back goes on, past every window's question

@@ -257,7 +257,8 @@ end
 function H.putLook()
     pcall(function() if S.root0 and Sc and math.abs(Sc.root() - S.root0) > 0.001 then St.applyScale(St.uiScaleOption:getValue()) end end)
     if S.look0 then
-        ZeD.surfaceAlpha, ZeD._seePick, ZeD._seeForced = S.look0.a, S.look0.pick, S.look0.forced
+        for _, b in ipairs({ "dark", "light", "hicon" }) do ZeD.surfacePicks[b] = S.look0.picks[b] end   -- (each theme's own See-through)
+        ZeD.surfaceAlpha = S.look0.a
         ZeD.currentStatus = S.look0.status
     end
     pcall(function() if ZeD_Window and ZeD_Window.clearPaletteCache then ZeD_Window.clearPaletteCache() end end)
@@ -573,7 +574,7 @@ Q.step(5, function()
         S.wsW0 = ws and ws.world and ws.world.accentKey
     end)
     S.pendC0, S.pendW0 = ZeD._pendingCharAccent, ZeD._pendingWorldAccent
-    S.look0 = { a = ZeD.surfaceAlpha, pick = ZeD._seePick, forced = ZeD._seeForced, status = ZeD.currentStatus }
+    S.look0 = { a = ZeD.surfaceAlpha, picks = H.copy(ZeD.surfacePicks), status = ZeD.currentStatus }
     S.base0, S.accent0, S.size0 = ZeD.currentBase, ZeD.currentAccent, ZeD.currentSize
     S.root0 = Sc and Sc.root()
     S.safe0 = Sf.on() and true or false

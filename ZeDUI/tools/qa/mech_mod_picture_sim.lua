@@ -121,7 +121,7 @@ do
                 local T = {}
                 local cur = ZeD
                 ZeD = Tok
-                Tok.buildColors(T, base, ac, st)
+                Tok.buildColors(T, base, ac, st, Tok.surfacePicks[base])
                 ZeD = cur
                 T.px, T.fontF3 = function(v) return v end, "F3"
                 ZeD.T = T

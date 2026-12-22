@@ -175,7 +175,7 @@ check("LJ33: the band names the kept row", JN:find("local sv = self._cRow and se
 -- LJ43: the port's problems as before, and 16261 as the fallback
 fn(JN, "ZeD_MMJoin", "serverProblems")
 detectBadWords = function() return false end
-local function entryOf(t) return { getText = function() return t end } end
+local function entryOf(t) return { getText = function() return t end, getInternalText = function() return t end } end
 local function portProblem(p)
     local wf = setmetatable({ fName = entryOf("n"), fAddr = entryOf("1.2.3.4"), fPort = entryOf(p) }, { __index = ZeD_MMJoin })
     return wf:serverProblems().port

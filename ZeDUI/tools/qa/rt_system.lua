@@ -247,7 +247,7 @@ end
 -- the look as the script found it: the see-through pick, the status set, the theme
 function H.putLook()
     if not S.look0 then return end
-    ZeD.surfaceAlpha, ZeD._seePick, ZeD._seeForced = S.look0.a, S.look0.pick, S.look0.forced
+    for _, b in ipairs({ "dark", "light", "hicon" }) do ZeD.surfacePicks[b] = S.look0.picks[b] end   -- (each theme's own See-through)
     ZeD.currentStatus = S.look0.status
     pcall(function() if ZeD_Window and ZeD_Window.clearPaletteCache then ZeD_Window.clearPaletteCache() end end)
     pcall(ZeD.applyTheme, S.base0, S.accent0, S.size0)
@@ -337,7 +337,7 @@ Q.step(5, function()
         S.wsW0 = ws and ws.world and ws.world.accentKey
     end)
     S.pendC0, S.pendW0 = ZeD._pendingCharAccent, ZeD._pendingWorldAccent
-    S.look0 = { a = ZeD.surfaceAlpha, pick = ZeD._seePick, forced = ZeD._seeForced, status = ZeD.currentStatus }
+    S.look0 = { a = ZeD.surfaceAlpha, picks = H.copy(ZeD.surfacePicks), status = ZeD.currentStatus }
     S.base0, S.accent0, S.size0 = ZeD.currentBase, ZeD.currentAccent, ZeD.currentSize
     S.root0 = Sc and Sc.root()
     Q.check(St ~= nil and Sf ~= nil and MM ~= nil and Sc ~= nil, "ZeD's settings, safe mode, main menu and scale modules are loaded")
@@ -822,11 +822,12 @@ Q.step(3, function()
     -- its zedDefault for the help's "Default: Full" and carries zedNoReset, so it is not held to its default here)
     for _, r in ipairs(w:zedSetupRows() or {}) do
         local c = r.control
-        if r.zedDefault and c and not c.disabled and not r.zedNoReset then
+        local def = r.zedDefault or (c and c.zedDefaultNow and c.zedDefaultNow())   -- (See-through: a default per theme)
+        if def and c and not c.disabled and not r.zedNoReset then
             n = n + 1
-            if c.selected ~= r.zedDefault then bad[#bad + 1] = tostring(r.labelKey or r.label) .. "=" .. tostring(c.selected) end
+            if c.selected ~= def then bad[#bad + 1] = tostring(r.labelKey or r.label) .. "=" .. tostring(c.selected) end
         end
-        if r.kind == "combo" and c and r.zedDefault == nil then
+        if r.kind == "combo" and c and def == nil then
             local merged = nil
             pcall(function() if type(c) == "table" then merged = rawget(c, "zedMerged") end end)
             local id = own[c] or (merged and ("merged:" .. tostring(merged))) or nil
@@ -986,8 +987,8 @@ for i, b in ipairs((St and St.baseKeys) or {}) do
         local set = ZeD.AccentColors[ZeD.currentAccent]
         Q.check(T ~= nil and set ~= nil and H.same(T.accent, set[tone].accent), "theme " .. b .. ": the accent is its " .. tone .. " variant",
             H.hexOf(T and T.accent) .. ", want " .. H.hexOf(set and set[tone].accent))
-        local wantA = (b == "dark") and (St.seeThrough() / 100) or 1
-        Q.check(math.abs((ZeD.surfaceAlpha or -1) - wantA) < 0.001, "theme " .. b .. ": See-through " .. ((b == "dark") and "is the player's pick" or "is forced solid"),
+        local wantA = St.seeThrough(b) / 100
+        Q.check(math.abs((ZeD.surfaceAlpha or -1) - wantA) < 0.001, "theme " .. b .. ": See-through is this theme's own pick",
             "surfaceAlpha " .. tostring(ZeD.surfaceAlpha) .. ", want " .. tostring(wantA))
         RT.bounds(Q, "theme " .. b)
     end)
@@ -1119,13 +1120,14 @@ Q.step(4, function()
 end)
 
 -- ===================================================================== 4c. the look switches
--- See-through 60 (the window box's pick; it works in Dark only, so the base theme option is Dark meanwhile): the
+-- See-through 60 (the window box's pick, for the theme in use; Dark is applied meanwhile): the
 -- windows with their bands draw a second and a half with no fault for safe mode's watchdog and no Lua error (no way to
 -- read back the alpha a window drew)
 Q.step(5, function()
     S.seeIdx0 = H.val("seeThrough")
     S.baseOpt0 = H.val("baseTheme")
     pcall(function() if S.baseOpt0 ~= 1 then H.opt("baseTheme"):setValue(1) end end)
+    pcall(St.applyThemeNow)
     S.picked = H.menuPick(H.stub(), "UI_ZeD_Settings_SeeThrough", 5)
     RT.pairOpen()
     pcall(RT.charTab, "equip")
@@ -1149,7 +1151,7 @@ Q.step(1, function()
     pcall(RT.charTab, "loot")
     pcall(RT.worldTab, "loot")
     pcall(function() H.opt("baseTheme"):setValue(S.baseOpt0) end)
-    pcall(St.setSeeThrough, S.seeIdx0)
+    pcall(St.setSeeThrough, S.seeIdx0, "dark")
     Q.check(H.val("seeThrough") == S.seeIdx0 and ZeD.currentBase == S.base0, "See-through and the theme put back", tostring(H.val("seeThrough")) .. ", " .. tostring(ZeD.currentBase))
 end)
 -- (Nov 20 2026, Cuts C, the visual noise audit's ZeD setup table: Solid while in use is the rule now, the low-health

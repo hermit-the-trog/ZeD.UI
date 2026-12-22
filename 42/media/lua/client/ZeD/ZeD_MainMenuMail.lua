@@ -11,6 +11,8 @@
 -- new one being written (To, Subject, the letter). The band: New letter, Reply, Delete, and the last dial-in; while
 -- writing, Cancel and Put in Outbox. Delete asks first and lands on Cancel; Cancel on a letter with words asks too.
 -- Nobody has dialed in yet: the window says how mail comes.
+-- A letter half written is kept with its mailbox (MS.saveDraft) and is there when Mail opens again, a game or a quit
+-- later (Dec 22 2026).
 --
 -- Reply quotes the letter with "> " at the start of each line, as mail of the time did.
 -- ============================================================================
@@ -32,6 +34,7 @@ local Ml = ZeD.Ml
 local LIST_SHARE = 0.4
 local ROW_H, DROP_H, FIELD_H, LABEL_W = 40, 26, 26, 72
 local MONTHS = MM.MONTHS
+local DRAFT_MS = 1500                -- a letter being written is kept at most this often
 
 local function tr(k, ...) return ZeD.tr(k, ...) end
 local FOLDERS = { "inbox", "outbox", "sent" }
@@ -138,7 +141,7 @@ end
 function ZeD_MMMail:onShow()
     self.confirm = false
     self.note = nil
-    if not self.compose then self:showFields(false) end
+    if not self.compose then self:showFields(false); self:openDraft() end
     local list = self:letters()
     local keep = false
     for _, m in ipairs(list) do if m == self.sel then keep = true end end
@@ -195,6 +198,42 @@ function ZeD_MMMail:startCompose(to, subj, text)
     MM.clickSound()
 end
 
+-- has the letter being written changed from what it opened with (empty, or the reply's quote)
+function ZeD_MMMail:composeChanged()
+    local to, subj, text = self:composeWords()
+    local c = self.compose or {}
+    return to ~= (c.to or "") or subj ~= (c.subj or "") or text ~= (c.text or "")
+end
+
+-- (Dec 22 2026) The letter being written to its draft, under the mailbox it would go from; nothing written, no draft.
+function ZeD_MMMail:keepDraft()
+    local b = self.compose and self:box()
+    if not b then return end
+    if self:composeChanged() then MS.saveDraft(b.key, self:composeWords()) else MS.clearDraft() end
+end
+
+-- a draft from before a game or a quit: its own mailbox, on the letter as it was (one whose mailbox is gone stays shut)
+function ZeD_MMMail:openDraft()
+    local d = MS.draft()
+    if not (d and MS.find(d.key)) then return end
+    self.boxKey = d.key
+    self.compose = { to = "", subj = "", text = "" }   -- (Cancel asks about all of it)
+    self.toEntry:setText(d.to)
+    self.subjEntry:setText(d.subj)
+    self.textEntry:setText(d.text)
+    self:showFields(true)
+end
+
+function ZeD_MMMail:update()
+    ZeD_MMWindow.update(self)
+    if not self.compose or not self:isVisible() then return end
+    local t = MM.now()
+    if not self._draftAt or t - self._draftAt >= DRAFT_MS then
+        self._draftAt = t
+        self:keepDraft()
+    end
+end
+
 function ZeD_MMMail:reply()
     local m = self.sel
     if not (m and self.folder == "inbox" and not m.returned and m.from ~= "") then return end
@@ -224,7 +263,7 @@ function ZeD_MMMail:putWhy()
 end
 
 function ZeD_MMMail:put()
-    if self:putWhy() then return end
+    if not self.compose or self:putWhy() then return end   -- (a second press in the same frame puts no second copy)
     local b = self:box()
     local to, subj, text = self:composeWords()
     local m, err = MS.queue(b, to, subj, text)
@@ -238,6 +277,7 @@ function ZeD_MMMail:put()
         return
     end
     self.compose = nil
+    MS.clearDraft()
     self:showFields(false)
     self.folder, self.sel, self.lscroll = "outbox", m, 0
     self.note = tr("UI_ZeD_Mail_Queued", b.server)
@@ -246,11 +286,9 @@ function ZeD_MMMail:put()
 end
 
 function ZeD_MMMail:cancelCompose(force)
-    local to, subj, text = self:composeWords()
-    local c = self.compose or {}
-    local changed = to ~= (c.to or "") or subj ~= (c.subj or "") or text ~= (c.text or "")
-    if changed and not force then self:setConfirm("discard"); return end
+    if self:composeChanged() and not force then self:setConfirm("discard"); return end
     self.compose = nil
+    MS.clearDraft()
     self:showFields(false)
     self:setConfirm(false)
     self.focusId = "new"
@@ -590,6 +628,16 @@ MM._mailWheelBase = _wheel
 function MM.wheel(del)
     if MM.view == "mail" and MM.root and MM.root.mailWin then return MM.root.mailWin:wheel(del) end
     return _wheel(del)
+end
+
+-- Whatever keeps the notepad's words (leaving it, a game starting, the quit question) keeps the letter too; the base
+-- once, as MM.wheel's.
+local _flush = MM._mailFlushBase or MM.flushNotepad
+MM._mailFlushBase = _flush
+function MM.flushNotepad()
+    local w = MM.root and MM.root.mailWin
+    if w and w.compose then pcall(w.keepDraft, w) end
+    if _flush then return _flush() end
 end
 
 MM.addView("mail", "mailWin", function() return ZeD_MMMail:new() end)

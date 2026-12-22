@@ -37,7 +37,7 @@ The Mac OS vocabulary ZeD-UI is built on.
 | **Band** | The strip at the foot of a card or tab with its answers: status or question on the left, push buttons on the right, the main one last (`M.drawBand`). Verbs live under the item's name; answers live in the band. |
 | **Question band** | The band asking before something that can't be undone: "<Verb> the <thing>? <What is lost>.", Cancel and the verb (danger) (`M.drawQuestionBand`). |
 | **Hidden actions** | Verbs whose tools or ingredients are missing fold into one hint row ("With scissors you could cut your hair."). Setting: Folded (default), Show all, Hide. (`ZeD.Disclose`, `M.drawMoreRow`.) |
-| **See-through** | One alpha for every window surface, 100 to 60 (default 90), with Solid while in use as an option. Fills go through `ZeD.Surface.fill` so layers never stack. |
+| **See-through** | One alpha for every window surface, 100 to 60; each base theme keeps its own pick (Dark starts at 90, Light and High contrast at 100, solid; Dec 22 2026). A window in use is always solid. Fills go through `ZeD.Surface.fill` so layers never stack. |
 | **Controller highlight** | How the controller's focused element is marked: Pointing hand (default), Corner marks, One wash, Marching ants (`ZeD.Focus.mark`; GAMEPAD_SPEC focus rule 4). |
 | **Status bar** | The chunky System 7 strip (About This Macintosh's memory bar): a 1u frame, a solid well, a flat fill, no gloss (`A.drawFillBar`, `drawSegBar{framed}`). Belt slots and the ammo pouch use it too. |
 | **WindowShade** | Double-click the title bar to collapse the window to just the title bar (like rolling up a window shade). Double-click again to expand. |

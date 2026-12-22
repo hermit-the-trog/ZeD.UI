@@ -3,7 +3,7 @@
 -- drawn on, composited as the game draws it (text alpha over the surface, the surface over a mid-gray world where
 -- it is see-through). Prints one line per pair under its floor and a summary.
 -- Run (LuaJIT or Lua 5.1, from the repo root):
---   lua ZeDUI/tools/qa/contrast_audit.lua
+--   lua ZeDUI/tools/qa/contrast_audit.lua [100 to 60: every theme at that See-through]
 -- Floors: body and secondary text 4.5 : 1, dim and grayed text 3.0 : 1, an accent used as words 3.0 : 1 (large or
 -- bold), words on an accent or status fill 4.5 : 1.
 UIFont = setmetatable({}, { __index = function(_, k) return k end })
@@ -39,18 +39,19 @@ local TEXTS = {
 local bad, n = {}, 0
 local function note(key, line) if not bad[key] then bad[key] = line end end
 
+-- (Dec 22 2026: every theme has See-through. Each is read at the step it starts on, or all at the one given)
+local step = tonumber(arg and arg[1])
 for _, b in ipairs(bases) do
     for _, a in ipairs(accents) do
         for _, s in ipairs(statuses) do
             local T = {}
-            local ok, err = pcall(ZeD.buildColors, T, b, a, s)
+            local ok, err = pcall(ZeD.buildColors, T, b, a, s, step and step / 100 or ZeD.surfacePicks[b])
             if not ok then print("ERR buildColors " .. b .. " " .. a .. " " .. s .. ": " .. tostring(err)); break end
             for _, sn in ipairs(SURFS) do
                 local surf = T[sn]
                 if surf then
                     for _, w in ipairs(WORLDS) do
-                        -- (Light and High contrast draw solid: applyTheme forces it; only Dark is see-through)
-                        local bg = over(surf, w, (b == "dark") and (surf.a or 1) or 1)
+                        local bg = over(surf, w, surf.a or 1)
                         for _, tx in ipairs(TEXTS) do
                             local c = T[tx[1]]
                             if type(c) == "table" and c.r then
@@ -117,7 +118,7 @@ for _, b in ipairs(bases) do
     for _, a in ipairs(accents) do
         for _, s in ipairs(statuses) do
             local T = {}
-            if pcall(ZeD.buildColors, T, b, a, s) then
+            if pcall(ZeD.buildColors, T, b, a, s, ZeD.surfacePicks[b]) then
                 local fills = { { "game", EC.GAME }, { "danger", T.danger }, { "textDim", T.textDim }, { "accent", T.accent } }
                 for i, c in ipairs(EC.PALETTE) do fills[#fills + 1] = { "mod" .. i, c } end
                 for _, f in ipairs(fills) do

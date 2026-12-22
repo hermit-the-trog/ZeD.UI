@@ -134,6 +134,7 @@ do
         local function tryWith(err)
             MS.queue = function() return nil, err end
             mw.note = nil
+            mw.compose = mw.compose or {}   -- (Put in Outbox works only on a letter being written)
             mw:put()
             return mw.note
         end

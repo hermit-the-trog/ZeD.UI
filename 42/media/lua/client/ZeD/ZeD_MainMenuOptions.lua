@@ -376,7 +376,8 @@ end
 -- a short signature of a row's value (the "changed" dot compares these)
 local function sig(r)
     local c = r.control
-    if r.kind == "combo" then return tostring(c.selected)
+    if c and c.zedSig then return c.zedSig()   -- (a row over one option per base theme: every pick, ZeD_MainMenuOptionGroups)
+    elseif r.kind == "combo" then return tostring(c.selected)
     elseif r.kind == "tick" then
         local t = {}
         for i = 1, #(c.options or {}) do t[#t + 1] = c.selected[i] and "1" or "0" end
@@ -400,14 +401,7 @@ end
 -- a ZeD setup row that works only while another of ZeD's switches is on (ZeD_MainMenuOptionGroups'
 -- needs: a row that works only with another switch on): true while that switch's live pick, Apply or not, is Off. Such a row
 -- dims, takes no click or press, and the controller passes over it; its pick is kept for when the switch comes on.
--- See-through and Solid while in use work in the Dark theme only (ZeD.seeThroughWorks: Light and High Contrast draw
--- the windows solid): outside Dark their rows dim the same way, and the help line is See-through's, which says so.
-local SEE_ROWS = { UI_ZeD_Settings_SeeThrough = true, UI_ZeD_Settings_SolidInUse = true }
-local function seeOff(r)
-    return r.labelKey ~= nil and SEE_ROWS[r.labelKey] == true and ZeD.seeThroughWorks ~= nil and not ZeD.seeThroughWorks()
-end
 local function needsOff(r)
-    if seeOff(r) then return true end
     local id = r.zedNeeds or r.zedNeedsNot   -- (needsNot: the same row, dim while that switch is On)
     if not id then return false end
     -- (Nov 15 2026, add-on hooks: an add-on's row, ZeD.Options.addGroup, names a switch among its own options)
@@ -454,7 +448,6 @@ local function help(r)
     -- the groups' marks (ZeD_MainMenuOptionGroups): why it does nothing, where it works, where it lives
     -- (r.moot, r.only[2] and r.why are translation keys or plain words: G.text turns them into the player's language)
     if r.moot then return ZeD.tr("UI_ZeD_Options_MootHelp", MM.optionGroups.text(r.moot)) end
-    if seeOff(r) then return UI.plain(ZeD.tr("UI_ZeD_Settings_SeeThroughTip")) end
     if needsOff(r) then return ZeD.tr(r.zedNeedsWhy) end
     -- vanilla's tooltips often end without a full stop: add one before ZeD's words
     local function join(a, b)
@@ -720,8 +713,12 @@ end
 -- how many settings changed since the window opened (ZeD setup's copies not counted twice)
 function ZeD_MMOptions:changedCount()
     local n, seen = 0, {}
-    for _, p in ipairs(self:pages()) do
-        if not p.setup then
+    -- (Dec 22 2026: with another mod's settings in the list each mod has its own page and ZeD's options are on ZeD
+    -- setup only, so its rows count then. They counted 0, and Back dropped a change there without asking)
+    local pages, split = self:pages(), false
+    for _, p in ipairs(pages) do if p.sub then split = true; break end end
+    for _, p in ipairs(pages) do
+        if split or not p.setup then
             for _, r in ipairs(self:rowsFor(p)) do
                 local k = rowKey(r)
                 if k and not seen[k] and self:isChanged(r) then seen[k] = true; n = n + 1 end
@@ -788,6 +785,10 @@ end
 function ZeD_MMOptions:finish()
     -- (punch list 261: "Keep these display settings?" is never left unanswered: leaving answers No, the old ones back)
     if self.confirm == "monitor" then self:answerMonitor(false) end
+    -- (Dec 22 2026: a move askLeave held back goes on from here, unless Apply is about to reload the game's Lua,
+    -- which comes back to the main window by itself)
+    local go = self._leaveGo
+    if go and mo() and mo().resetLua then go = nil end
     self.firstRun = nil
     if self.find:isFocused() then self.find:unfocus() end
     self:setConfirm(false)   -- (every answer through setConfirm: _backFocus never left stale)
@@ -795,7 +796,9 @@ function ZeD_MMOptions:finish()
     JoypadState.controllerTest = nil
     -- (QA OP24, Nov 27 2026: the chords' hold ends; Apply wrote them, Discard put them back)
     if ZeD.QuickChords and ZeD.QuickChords.release then ZeD.QuickChords.release() end
-    if self.inGame then MM.pauseView = "pause" else MM.showView("main") end
+    if self.inGame then MM.pauseView = "pause"
+    elseif go then MM.leaveRun(go)
+    else MM.showView("main") end
 end
 
 -- vanilla's BACK: no changes -> reload the keys file and leave
@@ -861,7 +864,9 @@ function ZeD_MMOptions:apply(closeAfter)
     local o = mo()
     if not o then return end
     MM.clickSound()
+    local go = self._leaveGo
     self:setConfirm(false)
+    if closeAfter then self._leaveGo = go end   -- (Back's question answered Apply: finish goes on with the move)
     self._closeAfter = closeAfter
     -- (QA OP24, Nov 27 2026: Apply writes ZeD_chords.txt; until now the chord picks waited)
     if ZeD.QuickChords and ZeD.QuickChords.commit then ZeD.QuickChords.commit() end
@@ -884,11 +889,15 @@ function ZeD_MMOptions:answerMonitor(keep)
 end
 function ZeD_MMOptions:askRestart(closeAfter)
     self._closeAfter = closeAfter
+    local go = self._leaveGo   -- (the move askLeave held back waits for this answer too)
     self:setConfirm("restart")
+    self._leaveGo = go
 end
 function ZeD_MMOptions:answerRestart()
     local o = mo()
+    local go = self._leaveGo
     self:setConfirm(false)
+    self._leaveGo = go
     if o then o:onRestartRequiredClick({ internal = "OK" }, self._closeAfter) end
 end
 
@@ -1028,6 +1037,7 @@ local SAFE_ANSWER = { back = "confirm:apply", discard = "confirm:no", monitor = 
 local function optionsWin(self) return self.kind == "options" or self.kind == "options_ig" end
 function ZeD_MMOptions:setConfirm(mode)
     if self.confirm == mode then return end
+    self._leaveGo = nil   -- (a move held back by askLeave goes with its question)
     -- (B on a question goes back to the stop it was asked from)
     if mode and not self.confirm then self._backFocus = self.focusId end
     self.confirm = mode
@@ -1039,6 +1049,22 @@ function ZeD_MMOptions:setConfirm(mode)
     if mode ~= "key" then self:stopCapture() end
     self.focusId = mode and (SAFE_ANSWER[mode] or "confirm:yes") or self._backFocus
     if not mode then self._backFocus = nil end
+end
+
+-- (Dec 22 2026) Left any way but Back (the menu bar, an icon, the power button, Continue) with changes not applied:
+-- Back's question first (MM.leaveGuard); Discard changes or Apply goes on with the move (finish). "Keep these screen
+-- settings?" is answered No, as Back answers it. The windows built on this one have questions of their own.
+function ZeD_MMOptions:askLeave(go, view)
+    if not optionsWin(self) then return false end
+    if self.confirm == "monitor" then self:answerMonitor(false); return true end
+    if self.confirm == "text" then self:commitText() end   -- (a value typed in the band is a change too)
+    if self.confirm == "key" then self:setConfirm(false) end   -- (no key is waited for over the next window)
+    if not self:anyChanged() then return false end
+    if self:changedCount() == 0 then self:discardStay(); return false end   -- (OP46, as Back)
+    self:setConfirm("back")
+    self._leaveGo = go
+    MM.deskAt, MM.deskBack = nil, nil   -- (asked from an icon: the controller comes to the question)
+    return true
 end
 
 -- ============================================================================
@@ -1758,8 +1784,9 @@ end
 -- the help band's "Default: X" for a row (ZeD's own options and the chords), and the column it takes at the right
 local function defaultText(r)
     local chordDefault = r.kind == "chord" and ZeD.QuickChords.defaultName(r.chord) or nil
-    if (r.zedDefault and r.control) or chordDefault then
-        return ZeD.tr("UI_ZeD_Options_DefaultIs", chordDefault or comboText(r.control, r.zedDefault))
+    local def = r.zedDefault or (r.control and r.control.zedDefaultNow and r.control.zedDefaultNow())   -- (the theme in use's)
+    if (def and r.control) or chordDefault then
+        return ZeD.tr("UI_ZeD_Options_DefaultIs", chordDefault or comboText(r.control, def))
     end
     return nil
 end
@@ -2259,7 +2286,7 @@ function ZeD_MMOptions:zedOffDefault()
     for _, r in ipairs(self:zedSetupRows()) do
         if r.zedDefault and not r.zedNoReset and r.control and r.control.selected ~= r.zedDefault then return true end   -- (Style is left out)
         if r.kind == "chord" and not ZeD.QuickChords.isDefault(r.chord) then return true end
-        if r.control and r.control.zedOffDefault and r.control.zedOffDefault() then return true end   -- (the screens' check boxes)
+        if r.control and r.control.zedOffDefault and r.control.zedOffDefault() then return true end   -- (the screens' check boxes, See-through)
     end
     for _, o in ipairs(self:zedHiddenOpts()) do if hiddenOff(o) then return true end end
     return false
@@ -2271,7 +2298,7 @@ function ZeD_MMOptions:zedDefaults()
     for _, r in ipairs(self:zedSetupRows()) do
         local c = r.control
         if r.zedDefault and not r.zedNoReset and c and not c.disabled and c.selected ~= r.zedDefault then setCombo(c, r.zedDefault) end   -- (Style is left out: Lite stays Lite)
-        if c and c.zedResetDefault then c.zedResetDefault() end   -- (the screens' check boxes: every one ZeD's)
+        if c and c.zedResetDefault then c.zedResetDefault() end   -- (the screens' check boxes: every one ZeD's; See-through: every theme's)
         if r.kind == "chord" then ZeD.QuickChords.reset(r.chord) end   -- (OP24, Nov 27 2026: like the rows, it waits for Apply)
     end
     for _, o in ipairs(self:zedHiddenOpts()) do
@@ -2578,7 +2605,11 @@ function ZeD_MMOptions:keyOther(key)
     return false
 end
 
-function ZeD_MMOptions:close() self:back() end
+-- (Dec 22 2026: the close box under a question closes the question, as Escape and B do)
+function ZeD_MMOptions:close()
+    if self.confirm and self.confirm ~= "monitor" then MM.clickSound(); self:setConfirm(false); return end
+    self:back()
+end
 
 --- The mouse wheel: over the page list it scrolls the pages, over the rows the rows; true when it scrolled.
 function ZeD_MMOptions:wheel(del)
@@ -2613,6 +2644,10 @@ function MM.openOptions()
         MM.pauseView = "options"
         MM.pauseOpts:onShow()
     else
+        -- (Dec 22 2026: Options picked again while it is up with changes waiting: they stay, as the Mods screen's do. It
+        -- read the game's values afresh and the changes were gone)
+        local up = MM.view == "options" and MM.root and MM.root.optsWin
+        if up and MM.isUp(m) and up:anyChanged() then return end
         MM.showView("options")
     end
 end

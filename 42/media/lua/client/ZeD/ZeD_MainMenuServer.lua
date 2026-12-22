@@ -199,6 +199,17 @@ local function addProf(pg, id, points, select)
     end
 end
 
+-- (Dec 22 2026) the spawn points on the page as one string: openPoints keeps how the file had them (pg._zedWas), so
+-- leaving can tell whether any were added or removed
+local function pointsMark(pg)
+    local t = {}
+    for _, it in ipairs(pg.profListBox.items or {}) do
+        t[#t + 1] = s(it.item.professionType)
+        for _, p in ipairs(it.item.points or {}) do t[#t + 1] = s(p.posX) .. "," .. s(p.posY) .. "," .. s(p.posZ) end
+    end
+    return table.concat(t, ";")
+end
+
 -- vanilla's SpawnRegionsPanel:onButtonEditRegion + Page7:aboutToShow, with the lookup
 -- above (the region file's occupations in label order)
 local function openPoints(panel)
@@ -228,6 +239,7 @@ local function openPoints(panel)
     for id, _ in pairs(t or {}) do ids[#ids + 1] = id end
     table.sort(ids, function(a, b) return profLabel(a) < profLabel(b) end)
     for _, id in ipairs(ids) do addProf(pg, id, t[id], false) end
+    pg._zedWas = pointsMark(pg)
     pg.profListBox.selected = 1
     pg:fillPointList()
     pg:fillProfessionCombo()
@@ -475,6 +487,12 @@ function ZeD_MMServer:refreshDiff(force)
 end
 function ZeD_MMServer:isChanged(r) return r.name ~= nil and self.diff[s(r.category) .. ":" .. r.name] == true end
 function ZeD_MMServer:anyChanged() return self.nDiff > 0 or self.dirty end
+--- (Dec 22 2026) True when a region's spawn points are not as its file has them, while they are up.
+function ZeD_MMServer:pointsChanged()
+    local S = sss()
+    local pg = S and S.pageSpawnPoints
+    return (self:mode() == "points" and pg ~= nil and pg._zedWas ~= nil and pg._zedWas ~= pointsMark(pg)) and true or false
+end
 
 -- a group box's rows while its "defaults" tick is on (vanilla covers them)
 function ZeD_MMServer:rowDisabled(r)
@@ -837,6 +855,7 @@ function ZeD_MMServer:drawCustom(panel, x, y, w, h)
         local b = panel.button
         if b and type(b.onclick) == "function" then
             self:button("modsChoose", getText("UI_NewGame_ChooseMods"), ix, cy, function()
+                self._choosing = true   -- (held while it runs too: askLeave lets this one go to Mods)
                 self._choosing = byGame(panel, b.onclick) end, false, 600, 1)
         else
             note(ZeD.tr("UI_ZeD_Server_ModsNote"))
@@ -1210,19 +1229,58 @@ function ZeD_MMServer:act(what)
             pe:onButtonCancel()
         end
     elseif m == "points" then
-        if what == "back" then S.pageSpawnPoints:onButtonCancel() elseif not self:pointsProblem() then byGame(S.pageSpawnPoints, S.pageSpawnPoints.onButtonAccept) end
+        if what == "back" then
+            if self:pointsChanged() and self.confirm ~= "discard" then self:setConfirm("discard"); return end   -- (Dec 22 2026)
+            self:setConfirm(false)
+            S.pageSpawnPoints:onButtonCancel()
+        elseif not self:pointsProblem() then byGame(S.pageSpawnPoints, S.pageSpawnPoints.onButtonAccept) end
     end
     holdJoypad()
 end
 
-function ZeD_MMServer:back() self:act("back") end
+-- (Dec 22 2026: the close box under the question is Keep editing, as Escape and B are; it was Discard changes)
+function ZeD_MMServer:back()
+    if self.confirm then self:setConfirm(false); return end
+    self:act("back")
+end
 function ZeD_MMServer:next() end
+
+-- (Dec 22 2026) Left any way but Back (the menu bar, an icon, the power button, Continue) with the settings or a
+-- region's spawn points changed: Back's question first (MM.leaveGuard). The Mods page's own Choose mods is a step of
+-- the same edit and goes through.
+function ZeD_MMServer:askLeave(go, view)
+    local m = self:mode()
+    if (m ~= "edit" and m ~= "points") or m ~= self._mode then return false end
+    if self._choosing and view == "mods" then return false end
+    self:commitCell()
+    self:refreshDiff(true)
+    if not (self:anyChanged() or self:pointsChanged()) then return false end
+    self:setConfirm("discard")
+    self._leaveGo = go
+    MM.deskAt, MM.deskBack = nil, nil   -- (asked from an icon: the controller comes to the question)
+    return true
+end
+
+--- The question's Discard changes: Cancel's way out of the page (from the spawn points out of the edit page too when
+--- a move was held back), then that move. Where Cancel makes the game reload its Lua (the server's mods were loaded
+--- for the edit) the reload is the way out, and the move is not made over it.
+function ZeD_MMServer:discardLeave()
+    local go, S = self._leaveGo, sss()
+    local reload = false
+    if go then
+        pcall(function() reload = ActiveMods.requiresResetLua(ActiveMods.getById("default")) end)
+        if S and self:mode() == "points" then S.pageSpawnPoints:onButtonCancel() end
+    end
+    self:act("back")
+    if go and not reload then MM.leaveRun(go) end
+end
 
 -- The answer the controller lands on when a question opens: a question that
 -- can lose or write work lands on the answer that stays; Discard, Save, Delete need a deliberate move.
 local SAFE_ANSWER = { discard = "confirm:no" }
 function ZeD_MMServer:setConfirm(mode)
     if self.confirm == mode then return end
+    self._leaveGo = nil   -- (a move held back by askLeave goes with its question)
     -- (B on a question goes back to the stop it was asked from)
     if mode and not self.confirm then self._backFocus = self.focusId end
     self:commitCell()
@@ -1244,7 +1302,7 @@ function ZeD_MMServer:buildStrip(stripY, stripH, w)
         ask = ZeD.tr("UI_ZeD_Server_AskLeave")
         lefts = {}
         rights = { { "confirm:no", ZeD.tr("UI_ZeD_MMWord_KeepEditing"), function() self:setConfirm(false) end, "default", false, ZeD.tr("UI_ZeD_MMHelp_KeepEditing") },
-                   { "confirm:yes", ZeD.tr("UI_ZeD_MMWord_DiscardChanges"), function() self:act("back") end, "danger", false, ZeD.tr("UI_ZeD_MMHelp_DiscardChanges") } }
+                   { "confirm:yes", ZeD.tr("UI_ZeD_MMWord_DiscardChanges"), function() self:discardLeave() end, "danger", false, ZeD.tr("UI_ZeD_MMHelp_DiscardChanges") } }
     elseif m == "list" then
         local none = not (S and S.pageStart.listbox.items[S.pageStart.listbox.selected])
         rights = {

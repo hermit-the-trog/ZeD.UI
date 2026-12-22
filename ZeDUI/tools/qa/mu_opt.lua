@@ -374,10 +374,9 @@ function K.isStop(w, r)
     for _, s in ipairs((w and w._specs) or {}) do if s.listRow and s.rowRef == r then return true end end
     return false
 end
--- a row the window dims (no hit boxes): See-through and Solid while in use outside Dark, a row waiting on a switch
+-- a row the window dims (no hit boxes): a row waiting on a switch
 function K.dimmed(r)
     if r.moot then return true end
-    if (r.labelKey == "UI_ZeD_Settings_SeeThrough" or r.labelKey == "UI_ZeD_Settings_SolidInUse") and ZeD.seeThroughWorks and not ZeD.seeThroughWorks() then return true end
     return (r.zedNeeds or r.zedNeedsNot) and true or false
 end
 -- a stage's function that runs only while Options is up: fn(w, met)
@@ -666,7 +665,7 @@ function X.sMoot(w)
 end
 X.SETUP_SPEC = {
     { "lookStyle", "radio", 2, 1 }, { "baseTheme", "radio", 3, "dark" }, { "accentColor", "swatch", "accents", "accent" },
-    { "statusColors", "radio", 2, 1 }, { "textSize", "radio", 2, "size" }, { "seeThrough", "scale", 5, "see" },
+    { "statusColors", "radio", 2, 1 }, { "textSize", "radio", 2, "size" }, { "seeThrough", "scale", 5, "see" },   -- (see: the theme in use's)
     { "uiScale", "scale", "scales", 1 }, { "additionsPreset", "radio", 4, 1 }, { "ammoBox", "onoff", 2, 1 },
     { "readMarks", "radio", 3, 1 }, { "dashLamps", "onoff", 2, 1 }, { "moodleNotices", "onoff", 2, 1 },
     { "messages", "radio", 3, 1 }, { "haloBubble", "onoff", 2, 1 }, { "hintStrip", "radio", 3, 1 },
@@ -683,7 +682,7 @@ function X.specDefault(d)
     if d == "dark" then return K.idx(St.baseKeys, "dark") end
     if d == "accent" then return K.idx(St.accentKeys, ZeD.DEFAULT_ACCENT) end
     if d == "size" then return K.idx(St.sizeKeys, St.defaultSizeKey) end
-    if d == "see" then return K.idx(St.seeThroughKeys, 90) end
+    if d == "see" then return K.idx(St.seeThroughKeys, (ZeD.currentBase == "dark") and 90 or 100) end
     return d
 end
 function X.sSetup(w)
@@ -705,7 +704,8 @@ function X.sSetup(w)
             local cn = #((c and c.options) or {})
             if cn ~= n then bad[#bad + 1] = id .. " " .. cn .. " items (want " .. n .. ")" end
             local def = X.specDefault(e[4])
-            if def ~= nil and r.zedDefault ~= def then bad[#bad + 1] = id .. " default " .. tostring(r.zedDefault) .. " (want " .. tostring(def) .. ")" end
+            local rd = r.zedDefault or (c and c.zedDefaultNow and c.zedDefaultNow())
+            if def ~= nil and rd ~= def then bad[#bad + 1] = id .. " default " .. tostring(rd) .. " (want " .. tostring(def) .. ")" end
         end
     end
     check(#bad == 0, "OP11: every ZeD setup row has the map's control, item count and default (" .. #X.SETUP_SPEC .. " rows)", K.short(bad))
@@ -1145,32 +1145,30 @@ function X.seeAndFocus()
         local see, th = K.zrow(w, "seeThrough"), K.zrow(w, "baseTheme")
         if not (see and th) then keep.noSee = true; check(false, "OP15: ZeD setup has See-through and Theme"); return end
         keep.th0 = th.control.selected
-        keep.wasDark = (ZeD.currentBase == "dark")
-        keep.seeStop0 = K.isStop(w, see)
-        if keep.wasDark then
-            local a0 = ZeD.surfaceAlpha
-            local s0 = see.control.selected
+        -- (Dec 22 2026: each theme keeps its own pick, and the row works the one of the theme in use)
+        keep.seeStop0, keep.seePick0 = K.isStop(w, see), see.control.selected
+        keep.seeStep = function()
+            local a0, s0 = ZeD.surfaceAlpha, see.control.selected
             local dir = (s0 >= #(see.control.options or {})) and -1 or 1
             w:nudge(see, dir)
-            keep.seeMoved = (ZeD.surfaceAlpha ~= a0) and (tostring(a0) .. " to " .. tostring(ZeD.surfaceAlpha)) or nil
+            local moved = (ZeD.surfaceAlpha ~= a0) and (tostring(a0) .. " to " .. tostring(ZeD.surfaceAlpha)) or nil
             w:nudge(see, -dir)
-            K.pick(th, K.idx(St.baseKeys, "light"))
-        else
-            K.pick(th, K.idx(St.baseKeys, "dark"))
+            return moved
         end
+        keep.seeMoved = keep.seeStep()
+        K.pick(th, K.idx(St.baseKeys, (ZeD.currentBase == "dark") and "light" or "dark"))
     end))
     after(500, O(function(w)
         if keep.noSee then return end
         local see = K.zrow(w, "seeThrough")
-        local stop = K.isStop(w, see)
-        if keep.wasDark then
-            check(keep.seeStop0 and not stop, "OP15: See-through is a stop in Dark and dims (no stop) in Light", "Dark " .. tostring(keep.seeStop0) .. ", Light " .. tostring(stop))
-            check(keep.seeMoved ~= nil, "OP15: in Dark a See-through step changes the windows at once", tostring(keep.seeMoved))
-        else
-            check(not keep.seeStop0 and stop, "OP15: See-through dims outside Dark and is a stop in Dark", tostring(ZeD.currentBase) .. " " .. tostring(keep.seeStop0) .. ", Dark " .. tostring(stop))
-        end
-        note("OP15: the dimmed row's help line is See-through's own tip (drawn, not read here)")
+        local base = ZeD.currentBase
+        check(keep.seeStop0 and K.isStop(w, see), "OP15: See-through is a stop in both themes tried", tostring(base) .. " " .. tostring(K.isStop(w, see)))
+        check(see.control.selected == K.live(St.seeThroughOptions[base].id), "OP15: the row shows the pick of the theme in use",
+            tostring(base) .. " " .. tostring(see.control.selected))
+        local moved = keep.seeStep()
+        check(keep.seeMoved ~= nil and moved ~= nil, "OP15: a See-through step changes the windows at once in both", tostring(keep.seeMoved) .. ", " .. tostring(base) .. " " .. tostring(moved))
         K.pick(K.zrow(w, "baseTheme"), keep.th0)
+        check(see.control.selected == keep.seePick0, "OP15: back on the first theme its own pick is there", tostring(see.control.selected) .. " / " .. tostring(keep.seePick0))
     end))
     -- OP25
     after(400, O(function(w)
@@ -1408,7 +1406,8 @@ function X.defaults()
         local bad = {}
         for _, r in ipairs(K.rowsOf(w, "zed")) do
             local c = r.control
-            if r.zedDefault and not r.zedNoReset and c and not c.disabled and c.selected ~= r.zedDefault then bad[#bad + 1] = K.rname(r) .. " " .. tostring(c.selected) end
+            local def = r.zedDefault or (c and c.zedDefaultNow and c.zedDefaultNow())
+            if def and not r.zedNoReset and c and not c.disabled and c.selected ~= def then bad[#bad + 1] = K.rname(r) .. " " .. tostring(c.selected) end
         end
         for _, o in ipairs(w:zedHiddenOpts()) do
             local el = o.element

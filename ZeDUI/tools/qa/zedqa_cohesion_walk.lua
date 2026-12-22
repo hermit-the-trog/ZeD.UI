@@ -428,7 +428,7 @@ function B.snapshot()
     local W = B.was
     local St = ZeD.Settings
     W.base, W.accent, W.size = ZeD.currentBase, ZeD.currentAccent, ZeD.currentSize
-    W.see = St.seeThroughIndex and St.seeThroughIndex() or nil
+    W.see = St.seeThroughIndex and St.seeThroughIndex("dark") or nil   -- (Dark's own: each theme keeps its pick)
     W.solid = St.solidInUse and St.solidInUse() or false
     W.focus = St.focusStyle and St.focusStyle() or "hand"
     W.hidden = St.hiddenActionsOption and St.hiddenActionsOption:getValue() or nil
@@ -554,7 +554,7 @@ function B.finish()
         ZeD.applyTheme(W.base, W.accent, W.size)
         if St.syncToModOptions then St.syncToModOptions() end
     end)
-    try("see-through", function() if W.see then St.setSeeThrough(W.see) end end)
+    try("see-through", function() if W.see then St.setSeeThrough(W.see, "dark") end end)
     try("hidden actions", function()
         if St.hiddenActionsOption and W.hidden then St.hiddenActionsOption:setValue(W.hidden) end
     end)
@@ -716,7 +716,7 @@ function B.buildSeeThrough()
     end)
     S.step(2, function()
         ZeD.Settings.setSolidInUse(B.was.solid)
-        ZeD.Settings.setSeeThrough(B.was.see or 2)
+        ZeD.Settings.setSeeThrough(B.was.see or 2, "dark")
         B.park()
         B.spotBack()
     end)

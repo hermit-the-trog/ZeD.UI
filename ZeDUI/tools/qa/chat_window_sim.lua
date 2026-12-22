@@ -92,8 +92,6 @@ ZeD.T = {
 }
 ZeD.TM = { MeasureStringX = function(_, f, s) return #tostring(s) * 7 end, getFontHeight = function() return 14 end }
 ZeD.tr = function(k, ...) return k end
-local SEE = true
-ZeD.seeThroughWorks = function() return SEE end
 ZeD.logOnce = function(k, e) print("LOG " .. tostring(k) .. " " .. tostring(e)) end
 ZeD.uiSound = function() end
 ZeD.Atoms = {
@@ -405,11 +403,13 @@ w._ghost = false
 check("GHOST: the pointer on: full (the palette's own)", w:_surfaceAlpha(T) == nil)
 w.pinned = false
 w._dim = true
-SEE = true
-check("GHOST: unpinned: the idle dim, 0.35 in Dark", w:_surfaceAlpha(T) == 0.35)
-SEE = false
-check("GHOST: unpinned: Light stays solid", w:_surfaceAlpha(T) == nil)
-SEE = true
+T.baseKey, T.surfaceAlpha = "dark", 1
+check("GHOST: unpinned: the idle dim, 0.35 in Dark, whatever the See-through", w:_surfaceAlpha(T) == 0.35)
+T.baseKey = "light"
+check("GHOST: unpinned: a solid Light stays solid", w:_surfaceAlpha(T) == nil)
+T.surfaceAlpha = 0.8
+check("GHOST: unpinned: Light at See-through 80 dims while idle too", w:_surfaceAlpha(T) == 0.35)
+T.baseKey, T.surfaceAlpha = "dark", nil
 w._dim = false
 w.mouseOver = false
 check("GHOST: unpinned never ghosts", w:_ghostNow() == false)
