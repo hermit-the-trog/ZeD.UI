@@ -484,11 +484,17 @@ local function placeGrid(L, reps, given, fixedRows)
 end
 
 -- the cells in reading order (row by row, then left to right): the pad's list and shift-click ranges follow it
+-- (Dec 22 2026: by the merge sort: an add-on hands its cells over in this order as a rule, and the game's table.sort
+-- is at its worst on a list in order: 300 cells, 45,000 comparisons on every layout)
 local function byPlace(L)
     return function(a, b)
         if L.sqy[a] ~= L.sqy[b] then return L.sqy[a] < L.sqy[b] end
         return L.sqx[a] < L.sqx[b]
     end
+end
+local function sortCells(t, by)
+    local merge = ZeD.ModOrder and ZeD.ModOrder.sort or table.sort   -- (ZeD_ModOrder.lua loads after this file)
+    merge(t, by)
 end
 
 -- the height of a grid of rows squares, as InventoryRenderer's gridH (nothing for none)
@@ -567,7 +573,7 @@ local function shape(res, ctx, M, GV, useGroups, collapsed, hh, avail)
         local rows, occ = placeGrid(L, grid, given, L.fixedRows)
         L.gridTop, L.rows = off, rows
         placeSquares(L, grid, off, false)
-        table.sort(grid, byPlace(L))
+        sortCells(grid, byPlace(L))
         for _, rep in ipairs(grid) do L.list[#L.list + 1] = rep end
         if res.fixed == true then
             -- (the empty squares, as numbers y * cols + x: drawn as faint slots)
@@ -597,7 +603,7 @@ local function shape(res, ctx, M, GV, useGroups, collapsed, hh, avail)
             if not closed then
                 local rows = placeGrid(L, byCat[cat], nil, nil)
                 placeSquares(L, byCat[cat], off, false)
-                table.sort(byCat[cat], byPlace(L))
+                sortCells(byCat[cat], byPlace(L))
                 for _, rep in ipairs(byCat[cat]) do L.list[#L.list + 1] = rep end
                 off = off + rowsH(L, rows)
             end
