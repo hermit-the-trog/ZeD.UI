@@ -74,7 +74,10 @@ end
 
 -- A station whose script names a window its mod wrote (3D Gun Racks' slots, a beehive's frames and queen): what it
 -- does is in that window, so it opens as the mod has it.
+-- (or names the function that opens it, which the game asks for first: QA's hunt c50-B7, Dec 22 2026)
 local function modsOwnWindow(entity)
+    local f = ISEntityUI.GetCustomOpenWindowFunc and ISEntityUI.GetCustomOpenWindowFunc(entity)
+    if f and f ~= ISEntityUI.OpenWindow then return true end
     if not ISEntityUI.GetWindowClass then return false end
     local w = ISEntityUI.GetWindowClass(entity)
     return w ~= nil and w ~= ISEntityWindow and w ~= ISEntityTabWindow and w ~= ISBaseEntityWindow

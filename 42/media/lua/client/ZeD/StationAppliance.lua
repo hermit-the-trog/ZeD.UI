@@ -1177,6 +1177,7 @@ function SA.render(panel, win, x, y, w, h, state, st, opts)
     local mw = st.kind == "micro"
 
     local headH = (opts and opts.noHeader) and 0 or ST.renderViewHeader(panel, win, x, y, w, state, st)
+    state._viewY, state._viewH = y + headH, h - headH   -- (ST.inView)
     -- in its own window: the tab says so and offers it back
     if not opts and SA.isPopped(player, st) then
         local line = ZeD.tr("UI_ZeD_Appliance_PoppedOut")
@@ -1364,6 +1365,7 @@ SA.act = act
 function SA.onClick(win, state, st, x, y)
     local player = win._playerObj
     if ST.viewHeaderClick(state, player, x, y) then return true end
+    if not ST.inView(state, y) then return true end   -- (a control scrolled out of sight takes no press)
     for _, z in ipairs(state.zones or {}) do
         if (z.type == "popout" or z.type == "popin") and hit(z, x, y) then act(player, st, z); return true end
         if z.type == "plate" and hit(z, x, y) then

@@ -236,6 +236,7 @@ function SG.render(panel, win, x, y, w, h, state, st)
     local totalH = pad * 2 + #list * rowH
 
     local viewY, viewH = y + headH, h - headH
+    state._viewY, state._viewH = viewY, viewH   -- (ST.inView)
     local scroll = state.scroll
     local needsScroll = totalH > viewH
     scroll.visible = needsScroll
@@ -357,6 +358,7 @@ SG.activate = activate
 function SG.onClick(win, state, st, x, y)
     local player = win._playerObj
     if ST.viewHeaderClick(state, player, x, y) then return true end
+    if not ST.inView(state, y) then return true end   -- (a row scrolled out of sight takes no press)
     for _, z in ipairs(state.zones or {}) do
         if z.type ~= "stationDropdown" and hit(z, x, y) then
             activate(player, st, z)

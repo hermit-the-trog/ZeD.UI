@@ -877,7 +877,8 @@ function ST.dropdownWheel(state, del)
     return true
 end
 
---- The open dropdown's rows as controller elements; B closes the list.
+--- The open dropdown's rows as controller elements; B closes the list. Up on the first shown and Down on the last
+--- scroll it a row, the wheel's way (a tenth row could not be reached with the pad. QA's hunt c20-B2, Dec 22 2026)
 function ST.dropdownFocusables(state, player, prefix)
     local out = {}
     for _, L in ipairs(state._stLayout or {}) do
@@ -892,6 +893,13 @@ function ST.dropdownFocusables(state, player, prefix)
                     state.stDropdownScroll = 0
                 end,
                 promptB = getText("UI_Close"),
+                onDpadDir = function(w, el, dir)
+                    local d = (dir == "down" and el == out[#out]) and 1 or ((dir == "up" and el == out[1]) and -1 or 0)
+                    local s = (state.stDropdownScroll or 0) + d
+                    if d == 0 or s < 0 or s > ST.dropdownMaxScroll(state._stRows or {}) then return false end
+                    state.stDropdownScroll = s
+                    return true
+                end,
             }
         end
     end
@@ -969,6 +977,13 @@ function ST.viewHeaderClick(state, player, x, y)
         end
     end
     return false
+end
+
+--- Whether a press at y is in the view's scrolled part: a row scrolled out under the band keeps its zone, and a press
+--- on the band took or added what was under it. (QA's hunt c19-B1, Dec 22 2026)
+function ST.inView(state, y)
+    local vy = state._viewY
+    return vy == nil or (y >= vy and y < vy + state._viewH)
 end
 
 --- The select as a gamepad element (views add it first).
