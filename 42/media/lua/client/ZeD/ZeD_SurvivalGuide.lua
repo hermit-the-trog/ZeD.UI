@@ -1254,7 +1254,7 @@ function ZeD_GuideWindow:prerender()
     for _, r in ipairs(g.rows) do
         if r.y + r.h >= g.list.y and r.y <= g.list.y + g.list.h then
             local focus = joy and self.zone == "list" and self.listFocus == r.id
-            local hover = (not joy) and self._hover and self._hover.row == r
+            local hover = (not joy) and self._hover and self._hover.row and self._hover.row.id == r.id
             if r.section then
                 local o = _catOpts
                 o.hover, o.h, o.inset = hover, r.h, px(U.PAD)
@@ -1370,9 +1370,9 @@ function ZeD_GuideWindow:prerender()
             local sbar = it.spoilBar
             if sbar then
                 local s3 = T.surf3
-                local hot = self._hover and self._hover.spoil == sbar
-                local fill = hot and (T.hover or s3) or s3
-                self:drawRect(sbar.x, sbar.y + oy, sbar.w, sbar.h, fill.a or 1, fill.r, fill.g, fill.b)
+                local hot = (not joy) and self._hover and self._hover.spoil and self._hover.spoil.ti == sbar.ti
+                self:drawRect(sbar.x, sbar.y + oy, sbar.w, sbar.h, s3.a or 1, s3.r, s3.g, s3.b)
+                if hot then self:drawRect(sbar.x, sbar.y + oy, sbar.w, sbar.h, hv.a or 1, hv.r, hv.g, hv.b) end   -- (a wash, over the fill)
                 A.frame(self, sbar.x, sbar.y + oy, sbar.w, sbar.h, T.borderS)
                 local f2 = T.fontF2
                 self:drawText(sbar.text, sbar.x + math.floor((sbar.w - tw(f2, sbar.text)) / 2), sbar.y + oy + math.floor((sbar.h - fh(f2)) / 2), th.r, th.g, th.b, th.a or 1, f2)
@@ -1412,15 +1412,15 @@ function ZeD_GuideWindow:prerender()
     local cf = g.foot[1]
     check.label, check.id, check.help = cf.label, cf.id, tr("UI_ZeD_Guide_HelpStartup")
     check.on = getCore():getOptionShowSurvivalGuide() and true or false
-    check.hover = (not joy) and self._hover and self._hover.foot == cf or false
+    check.hover = (not joy) and self._hover and self._hover.foot and self._hover.foot.id == cf.id or false
     check.focus = (joy and self.zone == "foot" and self.footFocus == 1) and focusOpts(self) or nil
     for i = 1, 2 do
         local b = g.foot[i + 1]
         local e = _bandBtns[i]
         e.label, e.variant, e.id = b.label, b.primary and "primary" or "default", b.id
         e.help = tr(b.id == "prev" and "UI_ZeD_Guide_HelpPrev" or "UI_ZeD_Guide_HelpNext")
-        e.hover = (not joy) and self._hover and self._hover.foot == b or false
-        e.pressed = self._down == b
+        e.hover = (not joy) and self._hover and self._hover.foot and self._hover.foot.id == b.id or false
+        e.pressed = self._down == b.id
         e.focus = (joy and self.zone == "foot" and self.footFocus == i + 1) and focusOpts(self) or nil
     end
     _bandSpec.win, _bandSpec.check = self, check
@@ -1441,6 +1441,7 @@ function ZeD_GuideWindow:render() ZeD_Window.render(self) end
 -- OPEN AND CLOSE (the game pauses while the guide is open, as the game's guide does)
 -- ---------------------------------------------------------------------------
 function ZeD_GuideWindow:close()
+    self._down = nil
     self:setVisible(false)
     self:removeFromUIManager()
     if self._findField and self._findField.input then pcall(function() self._findField.input:unfocus() end) end
@@ -1487,8 +1488,10 @@ function ZeD_GuideWindow:hitAt(x, y)
         for _, r in ipairs(g.rows) do if inRect(r, x, y) then return { row = r } end end
         return { list = true }
     end
-    for _, sb in ipairs(g.spoilBars or {}) do if inRect(sb, x, y) then return { spoil = sb.bar } end end
-    if inRect(g.text, x, y) then return { text = true } end
+    if inRect(g.text, x, y) then   -- (a bar scrolled under the topic's head is out of reach there)
+        for _, sb in ipairs(g.spoilBars or {}) do if inRect(sb, x, y) then return { spoil = sb.bar } end end
+        return { text = true }
+    end
     return nil
 end
 
@@ -1511,7 +1514,9 @@ function ZeD_GuideWindow:onMouseDown(x, y)
     end
     local h = self:hitAt(x, y)
     if h and h.row then self.zone = "list"; self:pressRow(h.row) end
-    if h and h.foot then self._down = h.foot end
+    -- (Dec 22 2026) the button's id, not its table: the layout makes new tables each frame, so the table kept at the
+    -- press was never the one under the release, and no click on the band did anything (the hover's tests too)
+    self._down = h and h.foot and h.foot.id or nil
     if h and h.spoil then
         W.spoil[W.spoilKey(self.byId and self.byId[self.sel], h.spoil.ti)] = true
         sound("UIActivateButton")
@@ -1525,7 +1530,7 @@ function ZeD_GuideWindow:onMouseUp(x, y)
     if self._listSb then self._listSb:handleMouseUp() end
     if self._textSb then self._textSb:handleMouseUp() end
     local h = self:hitAt(x, y)
-    if down and h and h.foot == down then self:pressFoot(down) end
+    if down and h and h.foot and h.foot.id == down then self:pressFoot(h.foot) end
     return true
 end
 
@@ -1568,7 +1573,10 @@ function ZeD_GuideWindow:update()
     end
     local jd = JoypadState and JoypadState.players and JoypadState.players[self.playerNum + 1]
     self.joyfocus = (jd and jd.focus == self) and jd or (W.qaJoy and self or nil)
-    self._hover = self:hitAt(self:getMouseX(), self:getMouseY())
+    -- (let go over a window that stands above this one, the game tells this one nothing: that press is over too)
+    if self._down and isMouseButtonDown(0) then self._held = true
+    elseif self._held then self._down, self._held = nil, nil end
+    self._hover = not ZeD.Atoms.covered(self) and self:hitAt(self:getMouseX(), self:getMouseY()) or nil
 end
 
 -- ---------------------------------------------------------------------------
