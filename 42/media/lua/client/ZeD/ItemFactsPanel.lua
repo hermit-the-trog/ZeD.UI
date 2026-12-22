@@ -287,7 +287,7 @@ function M.NutritionFacts(item, playerNum)
         }
         if safeGet(item, "isRotten") then
             rows[#rows + 1] = {label = getText("Tooltip_food_Fresh"), value = getText("Tooltip_food_Rotten"), valueClass = "bad"}
-        elseif safeGet(item, "isFresh") then
+        elseif safeGet(item, "isFresh") and (safeGet(item, "getOffAge") or 0) < 1000000000 then   -- (not on what never goes off; c30-B2)
             rows[#rows + 1] = {label = getText("Tooltip_food_Fresh"), value = getText("Tooltip_food_Fresh"), valueClass = "good"}
         elseif (safeGet(item, "getOffAge") or 0) > 0 and (safeGet(item, "getOffAgeMax") or 0) < 1000000000 then
             -- neither fresh nor rotten: stale, as the loot card says (QA B10-3)
