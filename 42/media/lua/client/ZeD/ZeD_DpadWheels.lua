@@ -40,7 +40,7 @@ local D = ZeD.DpadWheels
 local W = ZeD.Wheel
 local G = ZeD.WheelGesture
 
-local MAX_INNER = 11                      -- an inner wheel's items (Back is the 12th; there is no paging)
+local MAX_INNER = 11                      -- an inner wheel's items (Back is the 12th; with more, the last is More: fitRing)
 D.MAX_INNER = MAX_INNER                   -- (an add-on's inner ring keeps to it too: addSlice below)
 
 -- ============================================================================
