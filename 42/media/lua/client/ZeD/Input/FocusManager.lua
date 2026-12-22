@@ -585,7 +585,11 @@ function Focus.held(pn)
     -- window and left the dialog up with nothing on it)
     local P = JoypadState and JoypadState.players
     if P then
-        for i = 1, 4 do
+        -- (that player's pad only, when one is named: player 2 answering a question kept player 1's A, X, Y and
+        -- bumpers from working in their own windows. Dec 22 2026)
+        local from, to = 1, 4
+        if type(pn) == "number" then from, to = pn + 1, pn + 1 end
+        for i = from, to do
             local f = P[i] and P[i].focus
             if f and f.Type == "ZeD_Prompt" then
                 local ok, vis = pcall(function() return f:isReallyVisible() end)
