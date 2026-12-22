@@ -53,6 +53,7 @@ R.BACKUP = "ZeD_reset"
 local B41_FILE = "mods_options.ini"
 local OPTIONS_FILE = "ModOptions.ini"
 local LINES_PER_FRAME = 4000
+local STEP_MS = 3   -- (and no more than this long: 4,000 lines looked over five ways each took several frames' time, Dec 22 2026)
 
 -- what getFileWriter will write (LuaManager.ALLOWED_FILE_EXTENSIONS, 42.21)
 local EXT = { ini = true, cfg = true, txt = true, json = true, log = true }
@@ -335,12 +336,13 @@ function R.find(modId)
         jobs[modId] = j
     end
     if j.res then return j.res end
-    local budget = LINES_PER_FRAME
+    local budget, t0 = LINES_PER_FRAME, getTimestampMs()
     while j.i <= #j.src and budget > 0 do
         local lines = S.readLines(modId, j.src[j.i]) or {}
         for _, l in ipairs(lines) do R.scanLine(j, l) end
         budget = budget - math.max(1, #lines)
         j.i = j.i + 1
+        if getTimestampMs() - t0 >= STEP_MS then break end
     end
     if j.i > #j.src then j.res = resolve(j) end
     return j.res

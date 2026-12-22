@@ -130,6 +130,15 @@ local function index(M)
     M.nextId = n
 end
 
+-- (Dec 22 2026: every folder opened or shut reads the file again, and each of 1,500 mods' ids was put together from
+-- its hex codes letter by letter each time: a coded name already read is kept as read)
+local readV2 = {}
+local function decodeV2Kept(v)
+    local s = readV2[v]
+    if s == nil then s = F.decodeV2(v); readV2[v] = s end
+    return s
+end
+
 -- lines (strings, as getFileReader's readLine gives them) to a model
 function F.parse(lines)
     local M = { lines = {}, version = 1, bad = 0, exists = lines ~= nil }
@@ -138,7 +147,7 @@ function F.parse(lines)
         local v = l:match("^version=(%d+)$")
         if v then M.version = tonumber(v) or 1; break end
     end
-    local decode = M.version >= 2 and F.decodeV2 or F.decodeV1
+    local decode = M.version >= 2 and decodeV2Kept or F.decodeV1
     local seenVersion = false
     for _, l in ipairs(lines) do
         local e = { raw = l, k = "other" }
