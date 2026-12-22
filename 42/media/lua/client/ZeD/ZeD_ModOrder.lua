@@ -394,8 +394,10 @@ end
 -- AUTO: vanilla's ModLoadOrderPanel:autoSort (by mod id, each mod's load-after and needs
 -- pulled in before it, its load-before after it), on the page's info; the ids it cannot
 -- place (not installed) stay at the end in their order
+-- (Dec 22 2026, c36-B3: as 42.23 does it: a mod goes in front of the first placed mod it must load before,
+-- it went to the end; one that names itself is passed over)
 -- ----------------------------------------------------------------------------
-local function indexOf(t, v) for i, x in ipairs(t) do if x == v then return i end end; return #t end
+local function indexOf(t, v) for i, x in ipairs(t) do if x == v then return i end end; return -1 end
 
 function O.ruleOrder(I, ids)
     local base = {}
@@ -405,17 +407,22 @@ function O.ruleOrder(I, ids)
     for _, id in ipairs(base) do
         local e = I[id]
         local temp = {}
-        for _, a in ipairs(e.after) do if not added[a] then temp[#temp + 1] = a; added[a] = true end end
-        for _, r in ipairs(e.req) do if not added[r] then temp[#temp + 1] = r; added[r] = true end end
+        for _, a in ipairs(e.after) do if not added[a] and a ~= id then temp[#temp + 1] = a; added[a] = true end end
+        for _, r in ipairs(e.req) do if not added[r] and r ~= id then temp[#temp + 1] = r; added[r] = true end end
         temp[#temp + 1] = id
         local mIndex = #temp
-        for _, b in ipairs(e.before) do if not added[b] then temp[#temp + 1] = b; added[b] = true end end
+        for _, b in ipairs(e.before) do if not added[b] and b ~= id then temp[#temp + 1] = b; added[b] = true end end
         if added[id] then
             local index = indexOf(auto, id)
             for j = mIndex + 1, #temp do table.insert(auto, index + 1, temp[j]) end
             for j = 1, mIndex - 1 do table.insert(auto, index, temp[j]) end
         else
-            for j = 1, #temp do auto[#auto + 1] = temp[j] end
+            local index = #auto + 1
+            for _, b in ipairs(e.before) do
+                local at = indexOf(auto, b)
+                if at ~= -1 and at < index then index = at end
+            end
+            for j = 1, #temp do table.insert(auto, index + j - 1, temp[j]) end
             added[id] = true
         end
     end

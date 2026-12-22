@@ -95,7 +95,22 @@ function SF.assess(id)
 end
 
 -- the mods that turn off with it (they need it), as vanilla's cascade would
+-- (Dec 22 2026, c36-S1: from the model's own list of who needs a mod, m.requirements, which the game makes on
+-- every change in the order of m.mods. Asking every mod that is on what it needs was 300 and more Java calls
+-- for each mod found, every frame the About tab was up)
 local function dependents(m, id, seen, out)
+    local r0 = m.requirements and m.requirements[id]
+    if r0 and r0.neededFor then
+        for oid in pairs(r0.neededFor) do
+            local r = m.mods[oid]
+            if r and r.isActive and not seen[oid] then
+                seen[oid] = true
+                out[#out + 1] = r
+                dependents(m, oid, seen, out)
+            end
+        end
+        return out
+    end
     for oid, r in pairs(m.mods or {}) do
         if r.isActive and not seen[oid] then
             local req = safe(function() return r.modInfo:getRequire() end)

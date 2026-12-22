@@ -262,6 +262,10 @@ do
     check("FOLDERS folderBox found", a and b)
     if a and b then
         ZeD_MMMods = {}
+        -- (Dec 22 2026: the box runs its mods through the Mods screen's oneRefresh, the game's walk once a batch)
+        local msrc = readSrc("ZeD_MainMenuMods.lua")
+        local oa = msrc:find("function ZeD_MMMods.oneRefresh(m, fn, off)", 1, true)
+        assert(loadstring(msrc:sub(oa, msrc:find("\nend\n", oa, true) + 4)))()
         local m = { mods = {}, sortedMods = {} }
         for _, id in ipairs({ "BoxA", "BoxB", "Else" }) do
             local d = { modId = id, name = id, isActive = false, modInfo = id }

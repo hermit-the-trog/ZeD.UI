@@ -166,9 +166,11 @@ check("case does not matter", F.isGameFile("MEDIA/LUA/CLIENT/isui/isinventorypan
 check("the mod's own path is not", not F.isGameFile("media/lua/client/BWOIntro.lua"))
 check("the shipped list was made from this build", F.sameBuild())
 GAMEVER = "42.24.0 xyz"
+F.forget()   -- (the build is asked once per visit of the Mods screen, Dec 22 2026)
 check("another build: a new file in a game sub-folder counts as the game's", F.isGameFile("media/lua/client/ISUI/BWOChatWindow.lua"))
 check("another build: a file at a side's top level does not", not F.isGameFile("media/lua/client/BWOIntro.lua"))
 GAMEVER = "42.23.0 abcdef"
+F.forget()   -- (the build is asked once per visit of the Mods screen, Dec 22 2026)
 
 -- ---------------------------------------------------------------------------
 -- 3. reading the files: sizes, first lines, used by

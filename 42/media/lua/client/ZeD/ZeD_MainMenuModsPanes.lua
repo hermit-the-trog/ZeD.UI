@@ -150,21 +150,20 @@ end
 -- ----------------------------------------------------------------------------
 -- OPTIONS
 -- ----------------------------------------------------------------------------
--- borrowed from the Options window: its drop lists and its left / right nudge
+-- borrowed from the Options window: its drop lists, its left / right nudge, and its palette's opening
+-- (with the controller's cursor on the color in use, Dec 22 2026, c33-B2: a pad could open it and not pick)
 ZeD_MMMods.openCombo = ZeD_MMOptions.openCombo
+ZeD_MMMods.openPalette = ZeD_MMOptions.openPalette
 
-function ZeD_MMMods:openPalette(r, anchor)
-    self._palette = { row = r, anchor = anchor }
-    MM.clickSound()
-end
-
--- vanilla's 84-colour palette (ISColorPicker: three base-6 digits per colour), as the Options window's
+-- vanilla's 84-colour palette (ISColorPicker: three base-6 digits per colour), as the Options window's: the same
+-- codes in the same order, for that window's code picks by its own list (Dec 22 2026: the last two lines were
+-- others, and A took a color that was not the one under the cursor)
 local PALETTE = { 555, 303, 304, 403, 503, 314, 315, 505, 414, 523, 524, 525, 535, 545,
                   444, 300, 400, 310, 500, 311, 501, 510, 422, 521, 433, 532, 533, 544,
                   333, 420, 330, 430, 431, 530, 341, 442, 443, 543, 451, 550, 553, 554,
                   222, 20, 121, 30, 132, 230, 141, 142, 50, 52, 243, 250, 343, 353,
-                  111, 21, 22, 32, 33, 34, 43, 44, 143, 144, 154, 155, 254, 255,
-                  0, 12, 13, 112, 23, 24, 102, 123, 124, 125, 134, 135, 234, 245 }
+                  111, 33, 35, 134, 43, 233, 44, 144, 145, 53, 55, 154, 254, 455,
+                  0, 2, 3, 4, 5, 103, 113, 125, 224, 225, 325, 235, 345, 445 }
 local function paletteColor(code)
     local r, g, b = math.floor(code / 100), math.floor(code / 10) % 10, code % 10
     return { r = r / 5, g = g / 5, b = b / 5 }
@@ -204,6 +203,8 @@ function ZeD_MMMods:drawPalette()
         self:drawRect(cx + T.px(1), cy + T.px(1), cell - 2 * T.px(1), cell - 2 * T.px(1), 1, col.r, col.g, col.b)
         local isCur = math.abs((cur.r or -1) - col.r) < 0.02 and math.abs((cur.g or -1) - col.g) < 0.02 and math.abs((cur.b or -1) - col.b) < 0.02
         if isCur or MM.ctx.hot == "mods:pal:" .. i then ZeD.Atoms.frame(self, cx, cy, cell, cell, T.text) end
+        -- (the controller's cursor, as in the Options window)
+        if MM.gamepad() and i == (p.at or 1) then ZeD.Atoms.frame(self, cx, cy, cell, cell, T.textHead, 1, T.px(2)) end
         self._hits[#self._hits + 1] = { id = "mods:pal:" .. i, x = ax + cx, y = ay + cy, w = cell, h = cell, fn = function() self:pickColor(col) end }
     end
     self._paletteRect = { x = ax + px, y = ay + py, w = pw, h = ph }
@@ -298,7 +299,7 @@ function ZeD_MMMods:drawOptionsTab(d, ix, iw, cy, vy, vh)
     if d.modId == "ZeD_UI" then
         cy = self:paneNote(ZeD.tr("UI_ZeD_Mods_OptZeDOwn"), ix, iw, cy, T.accent)
         -- (MM3, Nov 27 2026: off while changes wait, as every other mod's)
-        return self:paneVerbs({ { "opt:open", ZeD.tr("UI_ZeD_Mods_VerbOpenOptions"), function() self:openInOptions() end, "default", self:changed() or self:reordered() } }, ix, cy, iw, vy, vh, 790) + T.px(8)
+        return self:paneVerbs({ { "opt:open", ZeD.tr("UI_ZeD_Mods_VerbOpenOptions"), function() self:openInOptions() end, "default", self:unsaved() } }, ix, cy, iw, vy, vh, 790) + T.px(8)
     end
     if not (d.isActive and MS.isLoaded(d.modId)) then
         local key = d.isActive and "UI_ZeD_Mods_OptAfterReload" or "UI_ZeD_Mods_OptTurnOn"
@@ -348,7 +349,7 @@ function ZeD_MMMods:drawOptionsTab(d, ix, iw, cy, vy, vh)
     local plan = RS.plan(d.modId)
     local verbs = {
         { "opt:reset", ZeD.tr("UI_ZeD_Mods_VerbResetSettings"), function() self:askReset(d) end, "default", not (plan and plan.any) },
-        { "opt:open", ZeD.tr("UI_ZeD_Mods_VerbOpenOptions"), function() self:openInOptions() end, "default", self:changed() or self:reordered() },
+        { "opt:open", ZeD.tr("UI_ZeD_Mods_VerbOpenOptions"), function() self:openInOptions() end, "default", self:unsaved() },
     }
     return self:paneVerbs(verbs, ix, cy, iw, vy, vh, 990) + T.px(8)
 end
@@ -645,6 +646,16 @@ function ZeD_MMMods:undoPicks(e)
     local draft = {}
     P.commit(thingsOf(e), draft)
     self:afterPicks()
+    -- (Dec 22 2026, c36-B4: 42.23 lets no mod write the helper's copies, so the undone picks' copies would still
+    -- run after the reload: ZeD picks goes off, and load order does rule again. Not in a server's list: the helper
+    -- is never in it. The band says a mod turned off)
+    local m = model()
+    local h = m and not m.isServerSettingsMods and m.mods[P.HELPER]
+    if h and h.isActive and not P.canWrite() and P.holdsAny() then
+        self._picksOffWith = nil
+        m:forceActivateMods(h.modInfo, false, true)
+        self:dirty()
+    end
     MM.clickSound()
     self:say(ZeD.tr("UI_ZeD_Mods_SayPicksUndone"))
 end
@@ -669,7 +680,7 @@ end
 
 function ZeD_MMMods:leavePicks()
     self.page = "list"
-    self.pickFor, self.pickFiles, self.pickDraft = nil, nil, nil
+    self.pickFor, self.pickFiles, self.pickDraft, self._pickDiff = nil, nil, nil, nil
     self.scroll = 0
     self.focusId = nil
     MM.clickSound()
@@ -818,6 +829,17 @@ function ZeD_MMMods:setPick(path, id)
     MM.clickSound()
 end
 
+-- (Dec 22 2026, c33-S1: which lines differ was worked out again every frame, over both copies whole. Kept while
+-- both copies' lines are the same tables, ZeD_ModPicks keeps them, and the boxes hold as many lines)
+local function pickDiff(self, la, lb)
+    local c = self._pickDiff
+    if not (c and c.la == la and c.lb == lb) then
+        c = { la = la, lb = lb, n = P.diffCount(la, lb) }
+        self._pickDiff = c
+    end
+    return c
+end
+
 -- the chosen file: both copies, the choice, the differing lines
 function ZeD_MMMods:drawPickCompare(x, y, w, h)
     local T = ZeD.T
@@ -833,7 +855,8 @@ function ZeD_MMMods:drawPickCompare(x, y, w, h)
     local la, dim = T.accent, T.textDim
     local cy = y + pad
     local la1, lb1 = P.lines(e.loser, path), P.lines(e.winner, path)
-    local nDiff = P.diffCount(la1, lb1)
+    local pd = pickDiff(self, la1, lb1)
+    local nDiff = pd.n
     local file = path:match("([^/]+)$") or path
     self:drawText(file, ix, cy, la.r, la.g, la.b, la.a or 1, f1)
     local dtext = ZeD.tr(nDiff == 1 and "UI_ZeD_Mods_PickDiffOne" or "UI_ZeD_Mods_PickDiffMany", nDiff)
@@ -878,7 +901,9 @@ function ZeD_MMMods:drawPickCompare(x, y, w, h)
     local codeH = math.max(T.px(80), y + h - pad - noteH - T.px(8) - cy)
     -- as many lines as the boxes hold (their title row aside)
     local fit = math.floor((codeH - MM.fontH(T.fontF1) - T.px(14)) / (MM.fontH(T.fontF3) + T.px(2))) - 1
-    local ea, eb = P.excerpt(la1, lb1, math.max(CODE_LINES, fit))
+    local most = math.max(CODE_LINES, fit)
+    if pd.most ~= most then pd.most = most; pd.ea, pd.eb = P.excerpt(la1, lb1, most) end
+    local ea, eb = pd.ea, pd.eb
     self:drawCode(ix, cy, cw, codeH, MS.modName(e.loser), ea)
     self:drawCode(ix + cw + T.px(8), cy, cw, codeH, MS.modName(e.winner), eb)
     cy = cy + codeH + T.px(8)
@@ -966,7 +991,14 @@ function ZeD_MMMods:drawTurnOff(d, ix, iw, cy, vy, vh)
     cy = cy + T.px(5)
     local save = self:saveName()
     cy = self:paneText(save and ZeD.tr("UI_ZeD_Mods_OffForSave", save) or ZeD.tr("UI_ZeD_Mods_OffForMain"), ix, cy, iw, f3, dim) + T.px(4)
-    local a = SF.forTurnOff(m, d)
+    -- (kept while the mod, the scan and the list stay the same: the game makes a new table of conflicts on every
+    -- change of what is on; Dec 22 2026, c33-S2)
+    local c = self._offC
+    if not (c and c.id == d.modId and c.done == MS.res.done and c.inc ~= nil and c.inc == m.incompatibles) then
+        c = { id = d.modId, done = MS.res.done, inc = m.incompatibles, a = SF.forTurnOff(m, d) }
+        self._offC = c
+    end
+    local a = c.a
     local dsz = T.px(9)
     ZeD.Atoms.drawStatusDot(self, ix, cy + math.floor((MM.fontH(f2) - dsz) / 2), gradeColor(a.grade), dsz)
     cy = self:paneText(SF.headline(a.grade), ix + dsz + T.px(7), cy, iw - dsz - T.px(7), f2, T.textHead) + T.px(3)

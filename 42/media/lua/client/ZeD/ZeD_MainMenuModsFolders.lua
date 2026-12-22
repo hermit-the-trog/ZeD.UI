@@ -124,7 +124,9 @@ function ZeD_MMMods:kindView()
     local K = ZeD.ModKinds
     local rows = self:rows()
     local c = self._kView
-    if c and c.rows == rows and c.scale == T.scale and c.kgen == K.gen then return c end
+    -- (rows is a new list whenever a kind changed its order; while kinds are still being read it stands for a
+    -- moment, and so do its headings: grouped by the kinds read since, the rows would fall apart, c32-S2)
+    if c and c.rows == rows and c.scale == T.scale then return c end
     local rh, hh = T.px(ROW_H), T.px(HEAD_H)
     local n = {}
     for _, d in ipairs(rows) do local k = K.kindOf(d.modId) or "other"; n[k] = (n[k] or 0) + 1 end
@@ -141,7 +143,7 @@ function ZeD_MMMods:kindView()
         at[me.sid] = #ents
         y = y + rh
     end
-    c = { rows = rows, scale = T.scale, kgen = K.gen, ents = ents, at = at, total = y }
+    c = { rows = rows, scale = T.scale, ents = ents, at = at, total = y }
     self._kView = c
     return c
 end
@@ -321,6 +323,9 @@ function ZeD_MMMods:labelSwatches(ix, cy, cur, pick, row, vy, vh, idp, modal)
                 h.x, h.y, h.w, h.h = ax + rx, ay + ry, rs, rs
                 self._hits[#self._hits + 1] = h
                 sp.x, sp.y, sp.w, sp.h, sp.row, sp.clipTop, sp.clipBot = rx, ry, rs, rs, row, vy, vy + vh
+                -- (Dec 22 2026: MM.panePad gives a pane's scroll and takes none back: a long pane's, left on a kept
+                -- swatch, held Down there in the next pane that fits)
+                sp.scrollView = nil
                 self._specs[#self._specs + 1] = sp
             end
         end
@@ -557,15 +562,20 @@ function ZeD_MMMods:folderBox(fid)
         local _, off = self:modsOnBatch(ids)
         for _, n in ipairs(off) do cannot[#cannot + 1] = n end
     end
-    for _, d in ipairs(ds) do
-        inFolder[d.modId] = true
-        if not turnOn and d.isActive then
-            -- a save's own list: a mod its world may hold stays on (its own row asks first)
-            local grade = "safe"
-            if m.loadGameFolder and SF and SF.forTurnOff then pcall(function() grade = SF.forTurnOff(m, d).grade end) end
-            if grade ~= "safe" then keptOn[#keptOn + 1] = tostring(d.name)
-            else m:forceActivateMods(d.modInfo, false, true) end   -- (true: Mod Manager asks nothing)
-        end
+    for _, d in ipairs(ds) do inFolder[d.modId] = true end
+    -- (Dec 22 2026: one walk over the mods for the whole folder, not one for each mod that goes off)
+    if not turnOn then
+        ZeD_MMMods.oneRefresh(m, function()
+            for _, d in ipairs(ds) do
+                if d.isActive then
+                    -- a save's own list: a mod its world may hold stays on (its own row asks first)
+                    local grade = "safe"
+                    if m.loadGameFolder and SF and SF.forTurnOff then pcall(function() grade = SF.forTurnOff(m, d).grade end) end
+                    if grade ~= "safe" then keptOn[#keptOn + 1] = tostring(d.name)
+                    else m:forceActivateMods(d.modInfo, false, true) end   -- (true: Mod Manager asks nothing)
+                end
+            end
+        end, true)
     end
     -- (ZeD-GUI off in the folder took ZeD picks with it: ZeD-GUI back on, any way, brings them)
     if not turnOn and self.picksNoteOff then self:picksNoteOff(before) end
@@ -1028,6 +1038,7 @@ end
 --- The folder's pane in the detail area (drawDetail hands over here while a folder row is picked).
 function ZeD_MMMods:drawFolderDetail(x, vy, w, vh)
     local T = ZeD.T
+    local padI0 = #self._specs + 1   -- (Dec 22 2026, c32-B5: the pane's own stops start here, MM.panePad)
     local pad = T.px(DETAIL_PAD)
     local ix, iw = x + pad, w - pad * 2
     local c = self:folderDetailModel(iw)
@@ -1104,6 +1115,9 @@ function ZeD_MMMods:drawFolderDetail(x, vy, w, vh)
     local contentH = cy + self.dscroll - vy + pad
     D.contentH = contentH
     self.dscroll = math.max(0, math.min(self.dscroll, math.max(0, contentH - vh)))
+    -- (a controller scrolls a long folder's pane, as a mod's)
+    MM.panePad(self, padI0, MM.paneView("mods:detail", vy, vh, self.dscroll, contentH, function(n) self.dscroll = n end),
+        D, function(s) return s.paneStop or s.clipTop ~= nil end)
 end
 
 function ZeD_MMMods:folderDropMissing(id)
@@ -1164,11 +1178,14 @@ function ZeD_MMMods:rightClick(mx, my)
     if not (L and lx >= L.x and lx <= L.x + L.w and ly >= L.y and ly <= L.y + L.h) then return false end
     local yy = ly - L.y + self.scroll
     local anchor = { x = mx, y = my, w = 1, h = 1 }
-    if self:foldersOn() then
+    -- (Dec 22 2026, c32-B3: Sort by kind draws headings over the plain list too; the rows taken by their
+    -- height alone gave the mod one or two rows down)
+    if self:foldersOn() or (self.kindsOn and self:kindsOn()) then
         local v = self:folderView()
         local k = firstFrom(v.ents, yy)
         local e = v.ents[k]
         if not (e and yy >= e.y and yy < e.y + e.h) then return false end
+        if e.k == "kind" then return false end   -- (a heading has no menu)
         self.focusId = e.sid
         if e.k == "folder" then
             self.fsel, self.sel, self.msel = e.fkey, nil, nil

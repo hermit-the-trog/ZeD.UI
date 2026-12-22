@@ -88,6 +88,7 @@ local f, err = loadfile(ZDIR .. "ZeD_ModKinds.lua")
 if not f then print("mods_sort_sim: " .. tostring(err)); os.exit(1) end
 f()
 local K = ZeD.ModKinds
+assert(loadfile(ZDIR .. "ZeD_ModOrder.lua"))()   -- (its merge sort, Dec 22 2026)
 
 -- ---------------------------------------------------------------------------
 -- KIND
@@ -190,7 +191,7 @@ local parts = { "local MM, MS, K = ...\n", "local function model() return MM._mo
 local pieces = {
     { src, "local SORT_KEYS", true }, { src, "local ROWS_MS", true }, { src, "function ZeD_MMMods:sortMode(" },
     { src, "function ZeD_MMMods:nextSort(" }, { src, "local function updatedOf(" }, { src, "function ZeD_MMMods:kindsOn(" },
-    { src, "function ZeD_MMMods:rows(" }, { src, "function ZeD_MMMods:rowNote(" }, { src, "function ZeD_MMMods:sortButton(" },
+    { src, "function ZeD_MMMods:hayFor(" }, { src, "function ZeD_MMMods:rows(" }, { src, "function ZeD_MMMods:rowNote(" }, { src, "function ZeD_MMMods:sortButton(" },
     { fsrc, "local ROW_H, HEAD_H", true }, { fsrc, "function ZeD_MMMods:kindView(" },
 }
 local okCut = true
@@ -233,6 +234,12 @@ if okCut and ZeD_MMMods.rows then
     check("SCREEN: a heading is 30 high, a mod 42, the total their sum", v.ents[1].h == 30 and v.ents[2].h == 42 and v.total == 8 * 30 + #recs * 42, v.total)
     check("SCREEN: the mods' rows are found by their stop", v.at["mrow:Town"] and v.ents[v.at["mrow:Town"]].d.modId == "Town" and v.ents[2].flat == true)
     check("SCREEN: no second line by kind", w:rowNote(NEW1) == nil)
+    -- (Dec 22 2026: the headings are made once for each list of rows)
+    check("SCREEN: the same rows, the same headings", w:kindView() == v)
+    w.filter = "maps"
+    local onlyMaps = w:kindView()
+    check("SCREEN: other rows, their own headings", onlyMaps ~= v and #onlyMaps.ents < #v.ents, #onlyMaps.ents)
+    w.filter = "all"
     w.filter = "ws"
     check("SCREEN: no kind headings on the Workshop tab", w:kindsOn() == false)
     w.filter = "all"
