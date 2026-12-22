@@ -1014,7 +1014,7 @@ function X.joinOpen()
         local f = keep.frames - (keep.gf0 or keep.frames)
         if keep.gsl == nil then skip("LJ45: getServerList per frame (perf)", "getServerList could not be stood in for")
         else
-            check(f > 0 and keep.gsl > 0, "LJ45: getServerList runs while Join is up (perf)", keep.gsl .. " calls in " .. f .. " frames, " .. K.per(keep.gsl, f) .. " a frame")
+            check(f > 0 and keep.gsl == 0, "LJ45: getServerList does not run while Join is up (perf)", keep.gsl .. " calls in " .. f .. " frames, " .. K.per(keep.gsl, f) .. " a frame")
             if f > 0 and keep.gsl >= f * 2 then note("LJ45: getServerList runs about " .. K.per(keep.gsl, f) .. " times a frame (the title and the status line); vanilla reads it on a refresh only (MPUI:869)") end
         end
         K.try("LJ36: the Public tab", function() w:setTab("public") end)

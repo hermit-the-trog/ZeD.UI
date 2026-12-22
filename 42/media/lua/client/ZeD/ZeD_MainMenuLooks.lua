@@ -654,11 +654,12 @@ function ZeD_MMLooks:buildStrip(stripY, stripH, w)
             { "confirm:yes", getText("UI_btn_delete"), function() self:deleteOutfit() end, "danger" } },
             ZeD.tr("UI_ZeD_Looks_AskDeleteOutfit", tostring(v and v.savedBuilds.options[v.savedBuilds.selected] or "")))
     else
+        local pb = looks() and looks().playButton   -- (Play says what the game's own button says: a mod may have a step before it)
         UI.stripSpecs(self, stripY, w, row,
             { { "back", getText("UI_btn_back"), function() self:back() end } },
             { { "outfits", ZeD.tr("UI_ZeD_Looks_Outfits"), function() self:openOutfits() end },
               { "random", getText("UI_characreation_random"), function() self:random() end },
-              { "play", getText("UI_btn_play"), function() self:play() end, "primary" } })
+              { "play", pb and pb.title or getText("UI_btn_play"), function() self:play() end, "primary" } })
     end
 end
 

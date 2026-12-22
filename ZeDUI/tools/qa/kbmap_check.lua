@@ -22,6 +22,11 @@ end
 local function readAll(file)
     local t = nil
     pcall(function()
+        local gf = file == "keysB42.ini" and GameFile and GameFile.KEYS_B42
+        if gf then
+            if gf:exists() then t = {}; local L = gf:lines(); for i = 0, L:size() - 1 do t[#t + 1] = L:get(i) end end
+            return
+        end
         local r = getFileReader(file, false)
         if not r then return end
         t = {}

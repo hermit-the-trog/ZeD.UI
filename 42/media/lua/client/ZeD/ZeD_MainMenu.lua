@@ -1293,7 +1293,10 @@ function MM.scrollBar(p, key, x, y, w, h, scroll, total, set, opts)
                 sb:handleMouseDown(ly)
             else
                 sb:handleMouseMove(ly)
-                if (sb.upPressed or sb.downPressed) and getTimestampMs() - sb._heldAt > BAR_REPEAT_MS then
+                -- a row every 40 ms, as the game's own lists keep it, not one a frame (Dec 22 2026, QA's hunt c14-S1)
+                local now = getTimestampMs()
+                if (sb.upPressed or sb.downPressed) and now - sb._heldAt > BAR_REPEAT_MS and now - (sb._repAt or 0) >= 40 then
+                    sb._repAt = now
                     sb:setScrollPos(sb.scrollPos + (sb.upPressed and -sb:lineStep() or sb:lineStep()))
                 end
             end
@@ -1347,9 +1350,11 @@ local function _drawReadStop(win, b, hot, focus)
 end
 
 --- After a pane is drawn: the specs win added from index i0 on that are its controls (pred(spec), nil: every one)
---- take the view v; with none, a read stop over the pane (rect { x, y, w, h }) is added. Nothing when v is nil.
+--- take the view v; with none, a read stop over the pane (rect { x, y, w, h }) is added. With v nil (the pane fits)
+--- the controls let go of a view they still hold: a control kept from frame to frame kept the last long pane's, and
+--- Down on it did nothing in a pane that fits (QA's hunt, Dec 22 2026).
 function MM.panePad(win, i0, v, rect, pred, id)
-    if not (v and win and win._specs) then return end
+    if not (win and win._specs) then return end
     local n = 0
     for i = i0 or 1, #win._specs do
         local s = win._specs[i]
@@ -1358,7 +1363,7 @@ function MM.panePad(win, i0, v, rect, pred, id)
             n = n + 1
         end
     end
-    if n == 0 and rect then
+    if v and n == 0 and rect then
         win._specs[#win._specs + 1] = { id = id or ((v.key or "pane") .. ":read"), x = rect.x, y = rect.y, w = rect.w, h = rect.h,
                                         scrollView = v, readStop = true, draw = _drawReadStop }
     end

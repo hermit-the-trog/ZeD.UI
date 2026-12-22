@@ -322,6 +322,15 @@ if (-not $DryRun) {
             [Text.UTF8Encoding]::new($false))
     }
 
+    # (Dec 22 2026, c53-O1: Homepage opens the page of the item the folder is for; stable went up with Unstable's)
+    $pageId = if ($ItemName -eq 'ZeD-GUI') { '3848838351' } else { '3824968485' }
+    foreach ($m in $modInfos) {
+        $p = Join-Path $Stage $m
+        $t = [IO.File]::ReadAllText($p)
+        $t = [regex]::Replace($t, '(?m)^url=.*?(\r?)$', { param($mm) "url=https://steamcommunity.com/sharedfiles/filedetails/?id=$pageId" + $mm.Groups[1].Value })
+        [IO.File]::WriteAllText($p, $t, [Text.UTF8Encoding]::new($false))
+    }
+
     if ($Version) {
         foreach ($m in $modInfos) {
             $p = Join-Path $Stage $m

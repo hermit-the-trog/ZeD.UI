@@ -63,6 +63,11 @@ end
 function H.readLines()
     local t = nil
     pcall(function()
+        local gf = GameFile and GameFile.KEYS_B42
+        if gf then
+            if gf:exists() then t = {}; local L = gf:lines(); for i = 0, L:size() - 1 do t[#t + 1] = L:get(i) end end
+            return
+        end
         local r = getFileReader(FILE, false)
         if not r then return end
         t = {}
@@ -75,7 +80,7 @@ end
 function H.writeLines(lines)
     if not lines then return false end
     return pcall(function()
-        local w = getFileWriter(FILE, true, false)
+        local w = (GameFile and GameFile.KEYS_B42) and GameFile.KEYS_B42:writer() or getFileWriter(FILE, true, false)
         for _, l in ipairs(lines) do w:write(l .. "\r\n") end
         w:close()
     end) and true or false
@@ -363,6 +368,8 @@ Q.step(5, function()
     local got, ver = H.optionsRead(now, S.name)
     Q.check(got == S.new and ver >= 2, "Keyboard map: the game's Options reading of keysB42.ini finds the new key",
         "version " .. tostring(ver) .. ", " .. tostring(got))
+    pcall(MainOptions.loadKeys)
+    Q.check(getCore():getKey(S.name) == S.new, "Keyboard map: the game reads the new key back from its own file")
     H.recClear()
 end)
 Q.step(5, function()
