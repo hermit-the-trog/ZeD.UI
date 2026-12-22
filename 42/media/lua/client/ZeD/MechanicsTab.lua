@@ -216,7 +216,8 @@ function MT.endLooks(chr)
     for _, vid in ipairs(ids) do
         local e = INSP[vid]
         local v = e and e.vehicle
-        if v then endInspection(vid, chr, carGone(v)) end
+        -- (split screen: another player's look goes on. QA's hunt c13-B2, Dec 22 2026)
+        if v and (e.chr == nil or e.chr == chr) then endInspection(vid, chr, carGone(v)) end
     end
 end
 
@@ -318,10 +319,13 @@ function MT.refresh(win)
     local curId = cur and cur.id
     s.vehicles = MT.buildVehicles(chr)
     -- inspections end past six tiles or when the vehicle is gone
+    -- (this window's player's own; another's is watched from where he stands, MT.reachCheck: QA's hunt c13-B2)
     for vid, e in pairs(INSP) do
-        local v = e.vehicle
-        local alive = v and not carGone(v)   -- (QA B7-6)
-        if not alive or distTo(chr, v) > KEEP_TILES then endInspection(vid, chr, not alive) end
+        if e.chr == nil or e.chr == chr then
+            local v = e.vehicle
+            local alive = v and not carGone(v)   -- (QA B7-6)
+            if not alive or distTo(chr, v) > KEEP_TILES then endInspection(vid, chr, not alive) end
+        end
     end
     for vid, v in pairs(PIN) do
         if carGone(v) or distTo(chr, v) > KEEP_TILES then PIN[vid] = nil end   -- (QA B7-6)
@@ -3212,16 +3216,16 @@ function MT.openFromAction(chr, vehicle, usedHood)
     if not (ZeD_WorldWindow and ZeD_WorldWindow.open and ZeD_WorldWindow.getWindow) then return false end
     local pn = chr:getPlayerNum()
     local vid = vehicle:getId()
-    local prev = INSP[vid]
-    -- (chr: whose look it is, so the reach check can end it with no window drawn: M7)
-    INSP[vid] = { vehicle = vehicle, hood = usedHood or (prev and prev.hood), chr = chr }
-    setMechOpen(vehicle, true, chr)
     if not ZeD_WorldWindow.isOpen(pn) then
         local ok = pcall(ZeD_WorldWindow.open, pn)
         if not ok then return false end
     end
     local win = ZeD_WorldWindow.getWindow(pn)
-    if not win then return false end
+    if not win then return false end   -- (the game's own window opens: no look of ZeD's is left behind, c13-B2)
+    local prev = INSP[vid]
+    -- (chr: whose look it is, so the reach check can end it with no window drawn: M7)
+    INSP[vid] = { vehicle = vehicle, hood = usedHood or (prev and prev.hood), chr = chr }
+    setMechOpen(vehicle, true, chr)
     local s = st(win)
     s.pendingId = vid
     MT.refresh(win)
