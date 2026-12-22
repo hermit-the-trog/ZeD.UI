@@ -140,6 +140,7 @@ function ZeD_MMMods:createChildren()
 end
 
 function ZeD_MMMods:onShow()
+    self._order0 = nil   -- (openedOrder: read again on the first frame, when the caller has set the list)
     self.page = "list"
     self.confirm = false
     self.field:setVisible(false)
@@ -926,11 +927,15 @@ end
 
 -- the load order the screen opened with: the running order of the mods on again, then any other
 -- mod on (Undo changes and Discard changes both write it)
+-- (Dec 22 2026, c32-B1: a save's, a new game's or a server's list goes back to the order it opened with; the
+-- running order is the main menu's, and Discard wrote that into the save. The player's own list keeps the
+-- running order: one moved, left and opened again still goes back to it)
 function ZeD_MMMods:openedOrder()
     local m = model()
     local order, seen = {}, {}
     if not m then return order end
-    for _, id in ipairs(jlist(getActivatedMods())) do
+    local other = m.loadGameFolder or m.isNewGame or m.isServerSettingsMods
+    for _, id in ipairs((other and self._order0) or jlist(getActivatedMods())) do
         if m.mods[id] and m.mods[id].isActive then order[#order + 1] = id; seen[id] = true end
     end
     for _, id in ipairs(jlist(m:getActiveMods():getMods())) do if not seen[id] then order[#order + 1] = id end end
@@ -1501,6 +1506,7 @@ end
 -- LAYOUT + DRAWING ---------------------------------------------------------------
 
 function ZeD_MMMods:prerender()
+    if not self._order0 and model() then self._order0 = jlist(model():getActiveMods():getMods()) end
     local T = ZeD.T
     if self.page == "list" then MS.step(); MS.wsPoll(true); self:warmFind() end
     if self._pendingJump and self.resolveJump then self:resolveJump() end
