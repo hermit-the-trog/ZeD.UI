@@ -317,6 +317,9 @@ function D.gather(p, pn, bands)
                 table.insert(out.small[sid].items, item)
             else
                 local id = bands and LOC_TO_BIG[ls] or LOC_FOLD[ls]
+                -- (a place no slot lists, a mod's own: in Torso, unless it is one of the game's hidden pieces, a
+                -- bandage or a wound; Dec 22 2026, c06-B1)
+                if not id and not call(item, "isHidden") then id = "torso" end
                 if id then table.insert(out.slots[id].items, item) end
             end
         end

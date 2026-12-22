@@ -795,6 +795,7 @@ function ZeD.EquipmentTab.gatherData(playerObj)
     -- first item a slot takes is its outermost layer (a jacket over a sweater shows the jacket), as
     -- the doll (EquipDoll.gather) leads with it.
     local wornItems = character:getWornItems()
+    local others = nil
     if wornItems then
         for i = wornItems:size(), 1, -1 do
             local wornItem = wornItems:get(i - 1)
@@ -833,6 +834,16 @@ function ZeD.EquipmentTab.gatherData(playerObj)
                                 attach = getAttachCount(item), prot = getProtection(item),
                             }
                         end
+                    elseif not safeGet(item, "isHidden") then
+                        -- A place no slot lists (a mod's own, or the game's unused Legs5): a row of its own at the
+                        -- foot of the torso, so nothing worn is missing from the tab. The game's hidden pieces
+                        -- (bandages, wounds, make-up) stay out. (Dec 22 2026, c06-B1)
+                        others = others or {}
+                        others[#others + 1] = {
+                            type = "OTH#" .. (#others + 1), layerOf = "OTH", key = "UI_ZeD_Doll_Torso",
+                            item = item, cond = condRatio(item), tex = getItemTexture(item),
+                            attach = getAttachCount(item), prot = getProtection(item),
+                        }
                     end
                 end
             end
@@ -875,6 +886,11 @@ function ZeD.EquipmentTab.gatherData(playerObj)
                 s.layers = nil
             end
             g.slots = rows
+        end
+    end
+    if others then
+        for _, g in ipairs(groups) do
+            if g.id == "torso" then for _, o in ipairs(others) do g.slots[#g.slots + 1] = o end end
         end
     end
 
