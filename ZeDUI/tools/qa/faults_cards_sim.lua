@@ -100,12 +100,26 @@ do
     local det = fn(readFile(ROOT .. DIR .. "Input/InputModeDetector.lua"), "function Detector.leftDown(owner, key)")
     local strip = fn(readFile(ROOT .. DIR .. "Molecules.lua"), "function ZeD.Molecules.updateActionStrip(")
     each("ItemCard.lua", function(which, s)
-        local W = { x = 0, y = 0, down = false, over = false }   -- over: something stands over the window there
+        local W = { x = 0, y = 0, down = false, over = false, glass = false }
+        -- (over: something stands over the window there; glass: a see-through layer over the whole screen)
         local done = {}
         local function did(n) done[#done + 1] = n end
         local env = { _leftPressN = 0, getMouseX = function() return W.x end, getMouseY = function() return W.y end,
                       isMouseButtonDown = function() return W.down end, getTimestampMs = clock, Detector = {}, ZeD_ItemCard = {} }
-        local win = { pointerOn = function() return not W.over end }
+        -- the screen's elements as the engine lists them, the last on top; isMouseOver says no under any of them
+        local function el(x, y, w, h, takes, parts)
+            return obj({ isVisible = true, getX = x, getY = y, getWidth = w, getHeight = h, getMaxDrawHeight = -1,
+                         isConsumeMouseEvents = takes, getControls = function() return arr(parts or {}) end })
+        end
+        local frameEl, menuEl, aside = el(0, 0, 200, 400, true), el(0, 0, 300, 420, true), el(600, 0, 50, 50, true)
+        local glassEl = el(0, 0, 1920, 1080, false)
+        local win = { javaObject = frameEl, pointerOn = function() return not (W.over or W.glass) end }
+        env.UIManager = { getUI = function()
+            local l = { frameEl, aside }
+            if W.over then l[#l + 1] = menuEl end
+            if W.glass then l[#l + 1] = glassEl end
+            return arr(l)
+        end }
         env.ZeD = { Input = { Detector = env.Detector }, Atoms = { windowOf = function() return win end }, Molecules = {},
                     ActionStrip = { TOGGLE_DEFS = { { key = "fav" } }, getState = function() return false end,
                                     setState = function() did("mark") end }, ItemCard = {} }
@@ -144,6 +158,14 @@ do
             -- a drag begun off the card, let go over it
             W.x, W.y = 400, 300; frame(2); press(); frame(3); W.x, W.y = c[2], c[3]; frame(3); W.down = false; frame(2)
             fault(which, "PTR a drag let go over " .. c[1] .. " presses nothing", took() == "")
+            -- under the first tour's layer, which lets every click through
+            W.glass = true
+            click(c[2], c[3])
+            check("PTR " .. which .. ": a click through a see-through layer on " .. c[1], took() == c[4])
+            W.over = true
+            click(c[2], c[3])
+            fault(which, "PTR and not through a window under that layer, on " .. c[1], took() == "")
+            W.glass = false
         end
         -- More opens a menu under the pointer; the second click is the menu's, which shuts on it
         click(130, 10); W.over = true; frame(3); press(); frame(3); W.down = false; frame(1); W.over = false; frame(3)

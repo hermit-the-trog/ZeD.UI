@@ -1481,6 +1481,30 @@ local function leftDown(owner, key)
     return isMouseButtonDown(0)
 end
 
+-- Does the pointer reach this window? pointerOn says no under anything that stands there, a see-through layer over the
+-- whole screen too (the first tour's, whose steps ask for a click on this card; a mod's overlay), and the card was dead
+-- under it. The engine hands a click on past those, so they are passed over here. (Dec 22 2026, c10-B3)
+local function pointerReaches(win)
+    if not (win and win.pointerOn) or win:pointerOn() then return true end
+    local me, ui = win.javaObject, UIManager.getUI()
+    local mx, my = getMouseX(), getMouseY()
+    for i = ui:size() - 1, 0, -1 do   -- (the last is drawn on top)
+        local el = ui:get(i)
+        if el == me then return true end
+        if el:isVisible() then
+            local x, y = mx - el:getX(), my - el:getY()
+            local h, most = el:getHeight(), el:getMaxDrawHeight()   -- (-1: drawn whole)
+            if most >= 0 and most < h then h = most end
+            -- (one with parts of its own may take the click with them: it counts as standing there)
+            if x >= 0 and y >= 0 and x < el:getWidth() and y < h
+                and not (el.isConsumeMouseEvents and not el:isConsumeMouseEvents() and el:getControls():size() == 0) then
+                return false
+            end
+        end
+    end
+    return false
+end
+
 function ZeD_ItemCard:_pointer()
     if not self.item then return end
 
@@ -1492,7 +1516,7 @@ function ZeD_ItemCard:_pointer()
         local held = leftDown(self, "_tapSeen")
         local lx, ly = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()
         local on = lx >= 0 and ly >= 0 and lx < self:getWidth() and ly < self:getHeight()
-            and not (win and win.pointerOn and not win:pointerOn())
+            and pointerReaches(win)
         if held and self._ptrDown == false then self._ptrOwn = on end
         if not held then self._ptrDown = false elseif self._ptrDown == false then self._ptrDown = true end
         if not on or (held and not self._ptrOwn) then
