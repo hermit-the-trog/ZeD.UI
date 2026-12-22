@@ -277,6 +277,27 @@ do
     for _, d in ipairs(DRAWN) do if string.sub(d, 1, 4) == "row " then drawn = drawn + 1 end end
     check("only the rows in view are drawn", drawn >= 12 and drawn <= 14, drawn)
 end
+-- (the Journal's list: read only, its rows written over in place twice a second (JournalTab.gatherRecipeData), so a
+-- recipe learned moves every one after it along while nothing filters the list again)
+do
+    local bad = nil
+    for _, CC in ipairs({ NEW, OLD }) do
+        local s = side(CC, 300)
+        s.config = { prefix = "jrecipe", readOnly = true }
+        s.win._jrecipeAt = CLOCK + 500
+        s.state._focusWin = s.win
+        frame(s); frame(s)
+        for i = 40, 299 do s.data.recipes[i].entry = s.data.recipes[i + 1].entry end
+        s.win._jrecipeAt = CLOCK + 1000
+        frame(s)
+        local rowsZ = {}
+        for _, z in ipairs(s.state.zones) do if z.type == "recipeRow" then rowsZ[#rowsZ + 1] = z.id end end
+        for i, rd in ipairs(s.state.filteredCache) do
+            if rowsZ[i] ~= rd.entry.name and not bad then bad = (CC == NEW and "new" or "old") .. ", row " .. i .. ": " .. tostring(rowsZ[i]) .. " for " .. rd.entry.name end
+        end
+    end
+    check("the Journal's rows changed in place: each row's click zone is its own recipe's", bad == nil, bad)
+end
 
 -- ---------------------------------------------------------------------------
 section("FILTER: the search, the names, the favorites")

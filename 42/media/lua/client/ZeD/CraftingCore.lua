@@ -3129,9 +3129,12 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
     -- (A frame that scrolls or changes writes them into the set before last, kept in turn: the last frame's stay as
     -- they were for the follow of the pad's row. Every row of the list with every mod's recipes, 7,000 zones, was
     -- made anew on each frame of a scroll, and looked at on every other: now only a row in view is. Dec 22 2026)
+    -- (at: the Journal writes its rows over in place twice a second, _jrecipeAt, so a recipe learned moves every
+    -- one after it along with no new list: its zones are written again then, or a click opened the row's old recipe)
     local zc = state._rowZoneCache
     local ro = config.readOnly and true or false
-    local zreuse = zc and zc.sections == sections and zc.x == x and zc.y0 == curY
+    local at = ro and state._focusWin and state._focusWin._jrecipeAt or nil
+    local zreuse = zc and zc.sections == sections and zc.x == x and zc.y0 == curY and zc.at == at
         and zc.w == contentW and zc.rowH == ROW_H and zc.hdrH == catHdrH and zc.ro == ro or false
     local zlist = zreuse and zc.list or state._rowZonesSpare or {}
     if not zreuse then
@@ -3160,7 +3163,7 @@ function CC.renderRecipeList(panel, x, y, w, h, state, config, data, playerObj)
         for i = #zlist, zi + 1, -1 do zlist[i] = nil end
         state._rowZonesSpare = zc and zc.list or {}
         zc = { sections = sections, x = x, y0 = y - scrollOff, w = contentW, rowH = ROW_H,
-               hdrH = catHdrH, ro = ro, list = zlist, n = zi }
+               hdrH = catHdrH, ro = ro, at = at, list = zlist, n = zi }
         state._rowZoneCache = zc
     end
     -- always every zone, in view or not: the pad's cone-nav targets off-screen rows, and scroll-follow brings them
