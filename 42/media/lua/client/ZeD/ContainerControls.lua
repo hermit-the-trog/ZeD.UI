@@ -779,6 +779,7 @@ CT._liteTrim = liteTrim   -- (the test sim's way in)
 -- the whole thing out when pressed (sameTypeItems, nearbyPlan): the job finds the same things those do.
 -- ----------------------------------------------------------------------------
 local KIND_NEW_MS, KIND_MS = 3, 1
+local AWAY_MS = 500   -- a list not drawn for this long was off the screen
 
 -- asks for the job; returns what the last one found: { inv, other, same, sameOn, near, nearOn }
 -- near: the containers in reach, or nil for no such button; keep(item): the thing may go with Same type
@@ -792,14 +793,18 @@ local function kindsAsk(content, inv, other, near, keep)
     local job = { inv = inv, other = other, at = at, keep = keep, phase = 1, i = 0, pool = {}, ti = 0,
         same = {}, sameOn = false, near = {} }
     local on, got = cc.kindJob, cc.kindGot
-    if on and on.inv == inv and on.other == other then
+    -- (the list was away, its window shut or its columns up: a job half done then read things as they were, so it goes,
+    -- and this is a pair just come on show, whichever it is. Dec 22 2026)
+    local back = cc.away
+    cc.away = nil
+    if on and not back and on.inv == inv and on.other == other then
         cc.kindNext = job   -- (the one under way ends first: started over on every thing that lands, it would never)
     else
         cc.kindJob, cc.kindNext = job, nil
-        job.ms = (got and got.inv == inv and got.other == other) and KIND_MS or KIND_NEW_MS
+        job.ms = (got and not back and got.inv == inv and got.other == other) and KIND_MS or KIND_NEW_MS
     end
     if not got then return _noKinds end
-    if got.inv ~= inv or got.other ~= other then got.same, got.near = nil, nil end   -- (another pair: no row of this one)
+    if back or got.inv ~= inv or got.other ~= other then got.same, got.near = nil, nil end   -- (another pair: no row of this one)
     return got
 end
 
@@ -861,7 +866,7 @@ local function kindsWork(j, playerObj, ms)
                     end
                 end
             else
-                j.phase, j.li, j.k, j.list, j.total = 3, 1, 1, {}, 0
+                j.phase, j.li, j.k, j.list, j.total, j.low = 3, 1, 1, {}, 0, nil
             end
         elseif ph == 3 then
             -- of those, the ones that may go
@@ -875,13 +880,20 @@ local function kindsWork(j, playerObj, ms)
                     if at.same then
                         if not j.same[item] and j.keep(item) then j.same[item] = true; j.sameOn = true end
                     elseif not j.near[item] and not item:isFavorite() and not item:isEquipped() then
+                        local w = item:getUnequippedWeight()
                         j.near[item] = true
                         j.list[#j.list + 1] = item
-                        j.total = j.total + item:getUnequippedWeight()
+                        j.total = j.total + w
+                        if not j.low or w < j.low then j.low = w end
                     end
                 end
             elseif at.same or #j.list == 0 or isFloor(at.inv) or at.inv:hasRoomFor(playerObj, j.total) then
                 j.phase = 5   -- (room for all of them together is room for each in turn)
+            elseif not at.inv:hasRoomFor(playerObj, j.low) then
+                -- (a full one: the lightest does not fit, so none does. The game's sort below reads every thing several
+                -- times in one go, no slice of it, and is left for a container that takes some of them. Dec 22 2026)
+                for _, item in ipairs(j.list) do j.near[item] = nil end
+                j.phase = 5
             else
                 sortForTransfer(j.list)
                 j.phase, j.k, j.total = 4, 1, 0
@@ -1245,6 +1257,13 @@ end
 local function refresh(content)
     local cc = content._cc
     local now = getTimestampMs()
+    -- (this runs on every frame the list is up; a gap is the list gone and come back: kindsAsk. A job left half done
+    -- asks for the row anew; without one the row stands as long as it would have)
+    if now - (cc.seenAt or now) > AWAY_MS then
+        cc.away = true
+        if cc.kindJob then cc.frame = -1000 end
+    end
+    cc.seenAt = now
     local other = otherInventory(content)
     -- (the containers and their sizes compared as they are: a signature string
     -- built every frame cost two Java toString calls)
@@ -1259,7 +1278,10 @@ local function refresh(content)
     -- (a container event anywhere: the lists' model number moved; rebuilt soon, not every frame of a transfer)
     local gen = (R and R.hardGen) and R.hardGen() or 0
     local age = now - cc.frame   -- (cc.frame: the clock at the last build; -1000 asks for one now)
-    if same and cc.moves and age < (ZeD.Refresh and ZeD.Refresh.ms(CT.REFRESH_MS) or CT.REFRESH_MS) and (cc.sigGen == gen or age < CT.EVENT_MS) then return end
+    if same and cc.moves and age < (ZeD.Refresh and ZeD.Refresh.ms(CT.REFRESH_MS) or CT.REFRESH_MS) and (cc.sigGen == gen or age < CT.EVENT_MS) then
+        cc.away = nil
+        return
+    end
     -- only a count moved (the same containers, gates and marks): the first change rebuilds at once, and while a batch
     -- keeps landing items the row waits SIZE_MS after a build a count brought (the lists' MODEL_SIZE_MS rule). Each
     -- finished move rebuilt it, about every 50 ms, 7 to 13 ms each (QA's hui7, Dec 7 2026).

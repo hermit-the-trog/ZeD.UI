@@ -173,7 +173,12 @@ do
     step("as it opens")
     step("the long submenu open", function(m) m._levels[1].sel = 2; m:_openSub(1, false) end)
     check("LIST: the rows past the screen are not asked if they are off", N.asks.off < 80 and O.asks.off > 1200, N.asks.off .. "/" .. O.asks.off)
-    step("the keys on a row past the screen", function(m) m._nav = "key"; m._levels[2].sel = 900 end)
+    local past = 900   -- (a row of its own, not the line between two groups)
+    while not a._levels[2].rows[past].def do past = past + 1 end
+    step("the keys on a row past the screen", function(m) m._nav = "key"; m._levels[2].sel = past end)
+    local litOne = false
+    for _, o in ipairs(N.ops) do if o[1] == "lit" and o[3] == a._levels[2].rows[past].def.name then litOne = true end end
+    check("LIST: that row still lights the game's outline", litOne)
     step("the pad on it", function(m) m._nav = "pad" end)
     step("the pointer on a row", function(m) m._nav = "mouse"; m._levels[2].sel = 3; MX, MY = m._levels[2].x + 20, 70 end)
     -- a rebuilt menu, another target: the heading follows
@@ -266,10 +271,10 @@ do
     kids[3] = { name = "c" }
     m:frame()
     check("STRIP: a row more: a new list", #m._ctx.items == 4)
-    m._ctx.actions[1].children = { { name = "q" } }
+    m._ctx.actions[1].children = { { name = "q" }, { name = "r" }, { name = "s" } }   -- (as many as the one open now)
     m._ctx.path = { 1 }
     m:frame()
-    check("STRIP: another submenu: its own rows", #m._ctx.items == 2 and m._ctx.items[2].name == "q")
+    check("STRIP: another submenu: its own rows", #m._ctx.items == 4 and m._ctx.items[2].name == "q")
     m._ctx.path = {}
     m:frame()
     check("STRIP: back at the top: the menu's own list", m._ctx.items == m._ctx.actions)
@@ -487,7 +492,9 @@ local function ccEnv(src)
     e.ItemType, e.ItemTag = {}, {}
     e.isClient = function() return false end
     e.isGamePaused = function() return false end
+    e.sorts = 0
     e.ISInventoryPane = { sortItemsByTypeAndWeight = function(_, items)
+        e.sorts = e.sorts + 1
         table.sort(items, function(a, b)
             if a.w ~= b.w then return a.w < b.w end
             if a.t ~= b.t then return a.t < b.t end
@@ -610,6 +617,29 @@ do
     frames(N, 200); frames(O, 5)
     compare("the crate emptied")
     check("FOOT: a button that went grey is a new row", N.char._cc.bottom ~= bt)
+    -- containers with no room for anything: the game's sort, which no slice can cut, is not asked
+    set(box(200, 50), box(50, 0), { box(80, 0), box(80, 0.1), box(80, 0.2) })
+    N.sorts, O.sorts = 0, 0
+    frames(N, 5); frames(O, 5)
+    compare("full containers near")
+    check("FOOT: full containers: no order worked out", N.sorts == 0 and O.sorts > 0, N.sorts .. "/" .. O.sorts)
+    -- the list goes off the screen with its job half done, and comes back to things that changed: the old job does not
+    -- end on what it read then
+    local sack = box(400, 50)
+    set(sack, box(600, 60), { box(300, 900), box(300, 900) })
+    TICK = 1
+    frames(N, 6)
+    local half = N.char._cc.kindJob
+    check("FOOT: (a job half done)", half ~= nil and half.i > 0)
+    for i = #sack.things, 1, -1 do if i % 2 == 0 then sack.things[i] = thing("Base.T0", 1); ids = ids + 1; sack.things[i].id = ids end end
+    NOW = NOW + 900   -- (as many things as before, no event: nothing but the gap tells)
+    frames(N, 2)
+    check("FOOT: back on the screen: the job starts over", N.char._cc.kindJob ~= half and N.char._cc.kindNext == nil)
+    check("FOOT: back on the screen: no mark from before", specOf(N.char, "same").marks == nil and specOf(N.char, "near").marks == nil)
+    for _ = 1, 3000 do frames(N, 1); if not N.char._cc.kindJob and not N.world._cc.kindJob then break end end
+    TICK = 0
+    frames(O, 5)
+    compare("a list that was away")
     -- things keep landing: the job is not started over for ever
     set(box(400, 50), box(600, 60), { box(300, 900), box(300, 900) })
     frames(N, 1)
@@ -656,6 +686,20 @@ do
     check("FOOT: a mod's button with no id has one", N.world._cc.objs[1] and N.world._cc.objs[1].id == "mod:1")
     N.world._cc.frame = -1000; frames(N, 3)
     check("FOOT: it says the same: the same row", N.world._cc.bottom == bt2)
+    -- (the row that stays runs what its maker made last, on what is there now)
+    local ran, made2, held2 = nil, 0, nil
+    N.ZeD.ContainerControls.addProvider("mod", function(side)
+        if side ~= "world" then return end
+        made2 = made2 + 1
+        local mine, got2 = made2, {}
+        held2 = got2
+        return { { label = label, enabled = true, run = function() ran = mine end, marks = got2 } }
+    end)
+    N.world._cc.frame = -1000; frames(N, 3)
+    N.world._cc.objs[1].run()
+    check("FOOT: the same row runs its newest press", ran == made2 and made2 >= 1, tostring(ran) .. "/" .. made2)
+    check("FOOT: the same row marks its newest things", held2 ~= nil and N.world._cc.objs[1].marks == held2)
+    check("FOOT: and it is the same row still", N.world._cc.bottom == bt2)
     label = "Stop"
     N.world._cc.frame = -1000; frames(N, 3)
     check("FOOT: it says something else: a new row", N.world._cc.bottom ~= bt2 and N.world._cc.objs[1].label == "Stop")
