@@ -4782,7 +4782,7 @@ end
 -- to `ISButtonPrompt.cmdShowInventory` — and fires it, showing the vanilla
 -- inventory panel.
 --
--- We override `onYPress` to a no-op. Overriding `cmdShowInventory` alone
+-- We override `onYPress` to a no-op for those two prompts (Inventory, Loot). Overriding `cmdShowInventory` alone
 -- wouldn't work because setYPrompt captures the old function reference.
 -- Replacing `onYPress` itself is method-lookup through the class metatable,
 -- so the override applies instantly.
@@ -4801,6 +4801,12 @@ if ISButtonPrompt then
     ISButtonPrompt.onYPress = function(self)
         -- (and for split-screen's other players, whose pads FocusManager does not read: the game's inventory, ZeD.windowsFor)
     if _vanillaOnYPress and (ZeD.Safe.on("windows") or not ZeD.windowsFor(self.player)) then return _vanillaOnYPress(self) end
+        -- (any other prompt on Y runs: a player's own layout can put Interact or Climb through there, and it did
+        -- nothing. Dec 22 2026, c24-B5)
+        local f = self.yFunc
+        if _vanillaOnYPress and f and f ~= ISButtonPrompt.cmdShowInventory and f ~= ISButtonPrompt.cmdShowLoot then
+            return _vanillaOnYPress(self)
+        end
     end
 end
 
