@@ -218,6 +218,13 @@ both("Traits As Skills' tab: the mod's bad data, the radio buttons, each player'
     GONE("ladders: scrolled away they take no click", S.only == false and st.scroll.scrollPos > 0)
     GONE("ladders: the row under the pointer does", under ~= nil and st.sel == under, tostring(st.sel) .. " " .. tostring(under))
     S.only = false
+    st.scroll.scrollPos = (15 + 0.5) / maxOff
+    frame()
+    S.onClick(win, ox, st.sy - 3)
+    GONE("ladders: half under the header, that half takes no click", st.off == 15 and S.only == false, st.off)
+    S.onClick(win, ox, st.sy + 3)
+    CHK("ladders: and the half that shows does", S.only == true)
+    S.only = false
     st.scroll.scrollPos = 0
     frame()
     local stops = 0
@@ -251,6 +258,69 @@ both("Traits As Skills' tab: the mod's bad data, the radio buttons, each player'
     CHK("other mods' rows: a good one is laid out and drawn", y == 17 and hid == "g" and hid2 == nil)
     GONE("other mods' rows: a bad one counts nothing toward safe mode", faults == 0, faults)
     if not old then CHK("other mods' rows: said once a place", #said == 3, #said) end
+end)
+
+-- ---------------------------------------------------------------------------
+both("Evolving Traits World's own tab: the same radio buttons (c49-B1's twin)", function(root, old)
+    local CHK, GONE = tellers(old)
+    local env = world(root)
+    local COLOR = { r = 0.5, g = 0.5, b = 0.5, a = 1 }
+    local soft = { __index = function() return noop end }
+    env.require = noop                                      -- (the mod's own files are not there: the rows are given below)
+    env.getActivatedMods = function() return jlist({ "EvolvingTraitsWorld" }) end
+    env.getText = function(k) return k end
+    env.getTextOrNull = function() return nil end
+    env.getModInfoByID = function() return nil end
+    env.getTimestampMs = function() return 5000 end
+    env.Events = setmetatable({}, { __index = function() return { Add = noop, Remove = noop } end })
+    env.ZeD_ScrollbarState = { new = function() return { scrollPos = 0, width = 12, setScrollPos = function(s, v) s.scrollPos = v end, setBarSize = noop, draw = noop } end }
+    env.ZeD = {
+        T = setmetatable({ px = function(n) return n end, sp = setmetatable({ scrollbarW = 16, afterGroove = 4, rowGap = 2 }, { __index = function() return 4 end }),
+            fontF1 = 1, fontF2 = 2, fontF3 = 3, fontF4 = 4, fontF5 = 5, fillBarH = 10, inputH = 22, selectionA = 0.3 }, { __index = function() return COLOR end }),
+        TM = { getFontHeight = function() return 14 end, MeasureStringX = function(_, _, s) return #tostring(s) * 6 end },
+        tr = function(k) return k end, textCase = function(s) return s end, uiSound = noop,
+        Atoms = setmetatable({ wrapText = function(s) return { tostring(s) } end, truncateText = function(s) return s end, radioSize = function() return 12 end,
+            fillBarMinW = function() return 10 end, mouseIn = function() return false end }, soft),
+        Molecules = setmetatable({ getTabHeaderH = function() return 30 end }, soft),
+        Focus = setmetatable({ mark = function() return false end }, soft),
+        Help = { set = noop },
+    }
+    env.ZeD_CharacterWindow = setmetatable({}, soft)
+    env.dofile(MS .. "TraitsTab.lua")
+    env.dofile(MS .. "EvolvingTraitsWorld.lua")
+    local S = env.ZeD.ModSupport.EvolvingTraitsWorld
+    local panel = setmetatable({ getMouseX = function() return -1 end, getMouseY = function() return -1 end, getWidth = function() return 600 end, getHeight = function() return 500 end }, soft)
+    local win = { _playerObj = {}, playerNum = 0 }
+    local function frame() S.render(panel, win, 0, 0, 600, 500) end
+    frame()
+    local rows, byId = {}, {}
+    for i = 1, 30 do
+        local r = { id = "etw:" .. i, name = "Row " .. i, cat = "vitals", kind = "chance", note = "1 in 9", now = {}, all = {}, marks = {}, value = 0, fill = 0, desc = "" }
+        rows[i] = r; byId[r.id] = r
+    end
+    win._etw.rows, win._etw.byId, win._etw.broken = rows, byId, false   -- (read at 5000 ms: not read again while the clock stands)
+    frame()
+    local hs = win._etwHost
+    local ox, oy = hs.only[2].x + 3, hs.only[2].y + 3
+    S.onClick(win, ox, oy)
+    CHK("world: With a trait is pressed where it shows", S.only == true)
+    S.onClick(win, hs.only[1].x + 3, oy)
+    CHK("world: and All again", S.only == false)
+    frame()
+    local maxOff = hs.L.h - (500 - 30 - 218)
+    hs.scroll.scrollPos = (85 + 0.5) / maxOff
+    frame()
+    local under
+    for _, z in ipairs(hs.zones) do if z.item.row and ox >= z.x and ox < z.x + z.w and oy >= z.y and oy < z.y + z.h then under = z.item.row.id end end
+    S.onClick(win, ox, oy)
+    GONE("world: scrolled away they take no click", hs.off == 85 and S.only == false and hs.scroll.scrollPos > 0, hs.off)
+    GONE("world: the row under the pointer does", under ~= nil and hs.sel == under, tostring(hs.sel) .. " " .. tostring(under))
+    S.only = false
+    hs.scroll.scrollPos = 0
+    frame()
+    local stops = 0
+    for _, e in ipairs(S.buildFocusables(win)) do if e.id == "etw:only" then stops = stops + 1 end end
+    CHK("world: the controller still has its stop", stops == 1)
 end)
 
 -- ---------------------------------------------------------------------------
@@ -397,6 +467,21 @@ sim("Summer Car's engine window in split screen (c47-B6)", "summercar_sim", [[
     split(960, 960)
     ms(300)
     GONE("engine: in the other part, not left of it", eng().x >= 960 and eng().x + eng().w <= 1920, eng().x .. " " .. eng().w)
+    -- four players on 4K: the first's part is the rows 0 to 1080, the World window 500 down in it; the mod's window is 785 tall
+    setup({ sw = 3840, sh = 2160, wx = 20, ww = 560, dw = 140, before = function() P.win.y = 500 end })
+    split(0, 1920)
+    getPlayerScreenHeight = function() return 1080 end
+    ms(300)
+    GONE("engine: four players, in the first one's rows", eng().y == 1080 - 785 - 10, eng().y)
+    CHK("engine: and beside their World window", eng().x == 590, eng().x)
+    -- on 1080 a quarter is lower than the window: it starts at the part's top, where its title bar can be reached
+    setup({ sw = 1920, sh = 1080, wx = 20, ww = 420, dw = 140, before = function() P.win.y = 60 end })
+    split(0, 960)
+    getPlayerScreenHeight = function() return 540 end
+    ms(300)
+    P.win.w = 480
+    ms(600)
+    CHK("engine: taller than the part, its top stays in it", eng().y >= 0 and eng().y < 540, eng().y)
     setup({ sw = 1920, sh = 1080, wx = 498, ww = 924 })
     ms(300)
     CHK("engine: one player, the place it had", eng().x == 1432 and eng().w == 478, eng().x .. " " .. eng().w)
@@ -642,8 +727,13 @@ sim("Wounds Overhaul: one failed look (c49-B4)", "b8r3_sim", [[
     CHK("wounds: the menu is the mod's own line meanwhile", menu() == nil)
     fails = false
     GONE("wounds: a press on Examine looks for itself", EXTRA.examine(player, part) == true and exams == 1, exams)
+    GONE("wounds: and the menu has Examine again at once", menu() == "UI_ZeD_Health_Examine")
+    fails = true
     now = now + 5000
-    GONE("wounds: and the menu has Examine again", menu() == "UI_ZeD_Health_Examine")
+    EXTRA.holds(player, part)
+    fails = false
+    now = now + 5000
+    GONE("wounds: with no press, after five seconds", menu() == "UI_ZeD_Health_Examine")
 ]])
 
 print("faults_compat_sim: " .. checks .. " checks, " .. failed .. " failed")
