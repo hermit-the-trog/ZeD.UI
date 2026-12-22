@@ -412,6 +412,7 @@ function ZeD_ContextList:prerender()
     local nav = self._nav
     local balloon = nil
     local topLi = self:_levelAt(mx, my)   -- the one level the pointer is on
+    local below = self.height or getCore():getScreenHeight()   -- (the list covers the screen: a row from here down is not seen)
     for li, lv in ipairs(self._levels) do
         local x, y, w, h = lv.x, lv.y, lv.w, lv.h
         lv.inkRow = nil
@@ -451,6 +452,11 @@ function ZeD_ContextList:prerender()
                 self:drawText(A.truncateText(A.textCase(tostring(r.def.name or "")), f1, w - padX * 2), x + padX,
                     cy + math.floor((rowH - (T.fontF1H or tm:getFontHeight(f1))) / 2), d.r, d.g, d.b, d.a or 1, f1)
                 self:addHitZone("row:" .. li .. ":" .. ri, x, cy, w, rowH)
+                cy = cy + rowH
+            elseif cy >= below and lv.sel ~= ri and not (self._levels[li + 1] and self._levels[li + 1].parentRow == ri) then
+                -- (a level taller than the screen, a recipe book's "Use in crafting" with 1,000 rows: the rows past the
+                -- screen's edge are placed, never drawn. Dec 22 2026)
+                r.y = cy - y
                 cy = cy + rowH
             else
                 local def = r.def

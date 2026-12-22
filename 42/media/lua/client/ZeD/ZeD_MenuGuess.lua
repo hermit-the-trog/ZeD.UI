@@ -127,14 +127,16 @@ end
 -- The top-level index of the first row test(def) accepts: the top rows first, then the rows one submenu down (the
 -- guess lands on their parent). Greyed and danger rows never count.
 local function find(tree, target, test)
+    -- (the test first, Dec 22 2026: it is a few text compares and lets one row in hundreds through; landable asks each
+    -- row against every danger word, and a mod collection's crafting submenu holds 1,000 rows)
     for i, def in ipairs(tree) do
-        if landable(def, target) and test(def) then return i end
+        if test(def) and landable(def, target) then return i end
     end
     for i, def in ipairs(tree) do
         local kids = kidsOf(def)
         if kids and not greyed(def, target) and not G.isDanger(def) then
             for _, k in ipairs(kids) do
-                if not kidsOf(k) and landable(k, target) and test(k) then return i end
+                if not kidsOf(k) and test(k) and landable(k, target) then return i end
             end
         end
     end
