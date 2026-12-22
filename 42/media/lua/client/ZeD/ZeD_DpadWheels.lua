@@ -899,7 +899,13 @@ function H.charTab(p, pn, id)
         if win and win._activeTab == id and win._drawerOpen ~= false then done = true
         elseif strip and strip._hitZones then
             for _, z in ipairs(strip._hitZones) do
-                if z.id == "tab:" .. id then strip:onMouseDown(z.x + 2, z.y + 2); done = true; break end
+                if z.id == "tab:" .. id then
+                    -- (inside pcall, Dec 22 2026: an error here would leave this running on every tick)
+                    local ok, err = pcall(strip.onMouseDown, strip, z.x + 2, z.y + 2)
+                    if not ok then ZeD.logOnce("wheel tab", err) end
+                    done = true
+                    break
+                end
             end
         end
         if done or tries >= 30 then
