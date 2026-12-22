@@ -221,7 +221,9 @@ keptTinder = function(item)
     local sk = call(item, "getSkillTrained")
     if sk ~= nil and tostring(sk) ~= "" then return true end
     if call(item, "getDisplayCategory") == "SkillBook" then return true end
-    local rec = call(item, "getTeachedRecipes")
+    -- (42.23's name: the old one, getTeachedRecipes, is gone from the game, so a recipe clipping burnt with All fuel.
+    -- QA's hunt N1, Dec 22 2026)
+    local rec = call(item, "getLearnedRecipes")
     if rec ~= nil and call(rec, "isEmpty") == false then return true end
     return false
 end

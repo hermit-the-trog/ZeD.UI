@@ -52,7 +52,7 @@ local function item(f)
     it.IsMap = function() return f.map == true end
     it.getSkillTrained = function() return f.skill end
     it.getDisplayCategory = function() return f.skill and "SkillBook" or (f.lit and "Literature" or "Item") end
-    it.getTeachedRecipes = function() return f.recipes and jlist({ "Make Stew" }) or nil end
+    it.getLearnedRecipes = function() return f.recipes and jlist({ "Make Stew" }) or nil end
     it.IsLiterature = function() return f.lit == true end
     it.hasTag = function(_, tag) return f.tag ~= nil and tag == f.tag end
     it.getCurrentUsesFloat = function() return f.uses or 0 end
