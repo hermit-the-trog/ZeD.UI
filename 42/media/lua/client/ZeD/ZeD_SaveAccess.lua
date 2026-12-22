@@ -313,6 +313,12 @@ function SA.delete(key, done)
         SA._once[#SA._once + 1] = function() SA.delete(key, done) end
         return
     end
+    -- (and a delete still on its way leaves the list on its first row too: the next one waits for it)
+    if SA._deleting then
+        SA._deletes = SA._deletes or {}
+        SA._deletes[#SA._deletes + 1] = function() SA.delete(key, done) end
+        return
+    end
     local ls = loadScreen()
     if not (ls and selectRow(ls, key)) then
         if done then done(false) end
@@ -322,14 +328,23 @@ function SA.delete(key, done)
     -- so what was showing is put back (ZeD's main menu stays the one in front)
     local m = MainScreen.instance
     local was = { ls = ls:isVisible(), solo = m.soloScreen and m.soloScreen:isVisible() }
-    ZeD.GameCall.call(ls, LoadGameScreen.onDeleteModalClick, nil, { fields = { internal = "YES" }, done = function()
+    SA._deleting = true
+    local asked = ZeD.GameCall.call(ls, LoadGameScreen.onDeleteModalClick, nil, { fields = { internal = "YES" }, done = function()
+        SA._deleting = nil
         pcall(function()
             ls:setVisible(was.ls)
             if m.soloScreen then m.soloScreen:setVisible(was.solo) end
         end)
         stale = true
         if done then done(true) end
+        local q = SA._deletes or {}
+        SA._deletes = nil
+        for _, fn in ipairs(q) do fn() end
     end })
+    if not asked and SA._deleting then   -- (never asked: nothing will come back to say so)
+        SA._deleting = nil
+        if done then done(false) end
+    end
 end
 
 --- Renames the save; done(ok) runs after.
@@ -383,6 +398,11 @@ end
 function SA.chooseMods(key, joypad)
     local ls = loadScreen()
     local cp = ls and ls.configPanel
+    if pending and cp then   -- (as a delete: the read puts the list on its first row)
+        SA._once = SA._once or {}
+        SA._once[#SA._once + 1] = function() SA.chooseMods(key, joypad) end
+        return true
+    end
     if not (cp and cp.onChooseMods and selectRow(ls, key)) then return false end
     local keepJoy = ls.joyfocus
     ls.joyfocus = joypad
@@ -392,6 +412,11 @@ end
 function SA.showFolder(key)
     local okDirect, _, refused = direct("showFolderInDesktop", function() showFolderInDesktop(getAbsoluteSaveFolderName(key)) end)
     if okDirect or not refused then return end
+    if pending then
+        SA._once = SA._once or {}
+        SA._once[#SA._once + 1] = function() SA.showFolder(key) end
+        return
+    end
     local ls = loadScreen()
     if not (ls and selectRow(ls, key)) then return end
     ZeD.GameCall.call(ls.configPanel, ls.configPanel.onBrowseFiles)
