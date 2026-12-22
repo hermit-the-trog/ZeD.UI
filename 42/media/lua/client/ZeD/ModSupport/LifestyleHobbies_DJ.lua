@@ -733,8 +733,12 @@ local function wrap()
             showMods(self, true)
             DJ.onTop(self, false)
             -- (safe mode turned on with the booth up: the mod's deck at its own size, its pictures laid out on it)
-            if self._zedInit and (self.width ~= 860 or self.height ~= DJ.DECK_H) then
-                self:setWidth(860); self:setHeight(DJ.DECK_H)
+            -- (with a large font the mod has made it larger, lsS times: at 860 its Close lay outside the panel and took no
+            -- click. QA's hunt c46-B3, Dec 22 2026)
+            local k = self.lsS or 1
+            local mw, mh = math.floor(860 * k + 0.5), math.floor(DJ.DECK_H * k + 0.5)
+            if self._zedInit and (self.width ~= mw or self.height ~= mh) then
+                self:setWidth(mw); self:setHeight(mh)
             end
         end
     end

@@ -1029,6 +1029,24 @@ local function wantEscape(ui)
     pcall(function() ui:setWantKeyEvents(true) end)
 end
 
+-- The mod's functions the two windows' drawing calls on every frame. One renamed in an update of the mod would have
+-- thrown on every frame with no way back (Dec 22 2026): a missing one is found when the window is made, and the mod's
+-- own window shows instead.
+X.NEEDS = { "getHoverZone", "getZoneLabel", "getObservationAge", "getZoneHint", "isPull", "hasFoundBite", "getZoneIds",
+    "setScroll", "getScrollThumb", "canConcludeCause", "isRangeTooWide", "posToBarX", "drawLivorPatch", "drawZones",
+    "drawPress", "getZoneScreen", "thickLineScreen", "fillCircleScreen", "drawArc", "drawThermometer", "getMarkerIds",
+    "refreshTools", "updatePress", "updateDrag", "updateScrollDrag", "updateConcludeButton" }
+
+--- Throws the first of the names in list that ui has no function for, or the first table missing.
+function C.need(ui, list, tables)
+    for _, n in ipairs(list) do
+        if type(ui[n]) ~= "function" then error("the mod has no " .. n .. " now", 0) end
+    end
+    for n, t in pairs(tables) do
+        if type(t) ~= "table" then error("the mod has no " .. n .. " now", 0) end
+    end
+end
+
 function X.wrap()
     local U = TCA_ExamUI
     if not U or U._zedCoroner then return end
@@ -1046,7 +1064,10 @@ function X.wrap()
         local r = o.initialise(self, ...)
         self._zed = C.inZeD()
         if self._zed then
-            local ok, err = pcall(X.layout, self)
+            local ok, err = pcall(function()
+                C.need(self, X.NEEDS, { ["TCA.Exam"] = TCA and TCA.Exam or false, ["TCA.Wounds"] = TCA and TCA.Wounds or false })
+                X.layout(self)
+            end)
             if not ok then self._zed = false; print("[ZeD] The Coroner: the examination's layout failed: " .. tostring(err)) end
         end
         return r
@@ -1728,6 +1749,12 @@ function Y.mouseUp(ui, x, y)
     return true
 end
 
+-- (as X.NEEDS; the pad's own are not in it, they are asked for with a pad only)
+Y.NEEDS = { "getProgress", "getAccuracy", "getTremorLabel", "getTremorAmplitude", "isBladeIncision", "isOscillating",
+    "countAttachesLeft", "getMissingToolText", "getHoverOrgan", "getOrganTooltipLines", "isToolShown", "getTitleText",
+    "getReportLines", "drawBody", "getInstructionText", "drawLayers", "drawIncisions", "drawOpening", "drawRibs",
+    "drawPlastron", "drawOrgans", "isMouseInside", "drawTool", "updateStage" }
+
 function Y.wrap()
     local U = TCA_AutopsyUI
     if not U or U._zedCoroner then return end
@@ -1744,7 +1771,10 @@ function Y.wrap()
         local r = o.initialise(self, ...)
         self._zed = C.inZeD()
         if self._zed then
-            local ok, err = pcall(Y.layout, self)
+            local ok, err = pcall(function()
+                C.need(self, Y.NEEDS, { ["TCA.Autopsy"] = TCA and TCA.Autopsy or false, ["TCA.Organs"] = TCA and TCA.Organs or false })
+                Y.layout(self)
+            end)
             if not ok then self._zed = false; print("[ZeD] The Coroner: the autopsy's layout failed: " .. tostring(err)) end
         end
         return r
@@ -1981,11 +2011,23 @@ local function drawWords(card, x, y, w, text, status)
     return n * lh + px(2)
 end
 
+-- What the section shows, kept on the card half a second and dropped with its item (Dec 22 2026: every open card, of
+-- any item, asked the mod for its lines and whether it is a corpse on each frame)
+K.READ_MS = 500
+local function read(card, item)
+    local now, k = nowMs(), card._zedTcaRead
+    if k and k.item == item and now >= k.at and now - k.at < K.READ_MS then return k end
+    if not k then k = {}; card._zedTcaRead = k end
+    k.item, k.at = item, now
+    k.lines, k.corpse = K.lines(card, item), K.isCorpse(item)
+    return k
+end
+
 --- The section: the heading, the mod's lines, the corpse. Returns its height (0: not for this item).
 function K.draw(card, item, x, y, w, compact)
     if not C.inZeD() then hideModel(card) return 0 end
-    local lines = K.lines(card, item)
-    local corpse = K.isCorpse(item)
+    local k = read(card, item)
+    local lines, corpse = k.lines, k.corpse
     if not corpse then hideModel(card) end
     if not lines and not corpse then return 0 end
     local M, T, A = ZeD.Molecules, ZeD.T, ZeD.Atoms

@@ -84,6 +84,7 @@ function S.pane(playerObj)
     if not p or p.inventory ~= inv then
         p = { player = pn, inventory = inv }
         S.panes[pn] = p
+        S.names = {}    -- (another character: another set of folders)
     end
     return p
 end
@@ -141,12 +142,20 @@ function G.group(item, inv, playerObj, isPlayerInv)
     return PREFIX .. tostring(S.pane(playerObj).player) .. ":" .. id
 end
 
+-- (the list asks for every heading on every frame, and each answer took the mod's own search for the character: the
+-- names are kept, false for none, until a folder changes: Dec 22 2026)
 function G.label(key)
+    if S.namesGen ~= S.gen or not S.names then S.names, S.namesGen = {}, S.gen end
+    local n = S.names[key]
+    if n ~= nil then return n or nil end
     local pn, id = splitKey(key)
     if not pn then return nil end
     local st = stateOfNum(pn)
-    local f = st and st.folders[id]
-    return f and f.name or nil
+    if not st then return nil end   -- (no state yet: asked again)
+    local f = st.folders[id]
+    n = f and f.name or nil
+    S.names[key] = n or false
+    return n
 end
 
 function G.rank(key)

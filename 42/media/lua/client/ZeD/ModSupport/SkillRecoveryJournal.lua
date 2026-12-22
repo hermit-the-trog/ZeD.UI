@@ -82,17 +82,30 @@ local function round(n) return math.floor((n or 0) + 0.5) end
 -- THE MOD'S NUMBERS (its SRJ_getProgressAmounts, step for step), kept half a
 -- second per skill: the tab asks every frame
 -- ---------------------------------------------------------------------------
-local _cache, _cacheWho = {}, nil
+-- (Dec 22 2026: what is kept below is kept for each character, not for the last one asked about: with two players'
+-- Skills tabs open each ask threw the other's answers away and every number was read again on every frame)
+local KEEP_CHARS = 8            -- (four players at most; a new life brings a new character, the list then starts over)
+local _of, _ofN = {}, 0
+local function keptOf(char)
+    local k = _of[char]
+    if not k then
+        _ofN = _ofN + 1
+        if _ofN > KEEP_CHARS then _of, _ofN = {}, 1 end
+        k = { amounts = {}, shown = { t = -1 }, tr = { t = -1 }, total = { t = -1 } }
+        _of[char] = k
+    end
+    return k
+end
 
 --- The mod's four sums for one skill, or nil for a skill it does not record:
 --- { totalXP, startingLevel, settledXP, deductedXP, greenXP, deficitXP }.
 function S.amounts(char, perk)
     local M = SRJ()
     if not (M and char and perk) then return nil end
-    if _cacheWho ~= char then _cache, _cacheWho = {}, char end
+    local cache = keptOf(char).amounts
     local id = perk:getId()
     local now = getTimestampMs()
-    local c = _cache[id]
+    local c = cache[id]
     if c and now - c.t < 500 then return c.a end
     local a = nil
     local ok = pcall(function()
@@ -115,7 +128,8 @@ function S.amounts(char, perk)
               deductedXP = deductedXP, greenXP = greenXP, deficitXP = remaining - greenXP }
     end)
     if not ok then a = nil end
-    _cache[id] = { t = now, a = a }
+    if not c then c = {}; cache[id] = c end
+    c.t, c.a = now, a
     return a
 end
 
@@ -146,12 +160,13 @@ end
 -- several times a frame (its height, the key's, the row, a row's card), and each ask walks every bag
 -- the character carries when there is no journal. A press asks S.journal itself, so it never acts on
 -- a journal just dropped.
-local _shown = { t = -1 }
+local _nobody = { t = -1 }
 local function journalShown(char)
     local now = getTimestampMs()
-    if _shown.who == char and now >= _shown.t and now - _shown.t < 250 then return _shown.j end
-    _shown.who, _shown.t, _shown.j = char, now, S.journal(char)
-    return _shown.j
+    local k = char and keptOf(char).shown or _nobody
+    if k.read and now >= k.t and now - k.t < 250 then return k.j end
+    k.read, k.t, k.j = true, now, S.journal(char)
+    return k.j
 end
 S.journalShown = journalShown
 
@@ -195,12 +210,12 @@ function S.transcribeWhy(char, item)
 end
 
 -- the answer for the journal row, kept half a second (the tab asks every frame)
-local _tr = { t = -1 }
 local function transcribeState(char, j)
     local now = getTimestampMs()
-    if _tr.who == char and _tr.item == j.item and now - _tr.t < 500 then return _tr end
+    local _tr = keptOf(char).tr
+    if _tr.item == j.item and now - _tr.t < 500 then return _tr end
     local ok, why, tool = pcall(S.transcribeWhy, char, j.item)
-    _tr.who, _tr.item, _tr.t = char, j.item, now
+    _tr.item, _tr.t = j.item, now
     _tr.why, _tr.tool = ok and why or nil, ok and tool or nil
     _tr.ok = ok
     return _tr
@@ -222,10 +237,10 @@ function S.transcribe(char, j)
 end
 
 -- XP not yet written, all recorded skills together (what the red parts add up to)
-local _total = { t = -1 }
 local function notWrittenTotal(char)
     local now = getTimestampMs()
-    if _total.who == char and now - _total.t < 500 then return _total.n end
+    local _total = keptOf(char).total
+    if _total.n and now - _total.t < 500 then return _total.n end
     local n = 0
     for i = 0, PerkFactory.PerkList:size() - 1 do
         local perk = PerkFactory.PerkList:get(i)
@@ -234,7 +249,7 @@ local function notWrittenTotal(char)
             if a then n = n + a.deficitXP end
         end
     end
-    _total.who, _total.t, _total.n = char, now, n
+    _total.t, _total.n = now, n
     return n
 end
 

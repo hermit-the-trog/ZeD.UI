@@ -113,8 +113,10 @@ end
 -- ----------------------------------------------------------------------------
 -- What the box shows: read at most every READ_MS (the spares scan every container in reach)
 -- ----------------------------------------------------------------------------
-local cache = { at = nil, p = nil, st = nil }
-S.cache = cache
+-- (Dec 22 2026: one answer for each player: with one for all, two belts on the screen each threw the other's away, and
+-- the spares' scan ran twice a frame)
+local KEEP_PLAYERS = 8      -- (four at most; a new life brings a new character, the list then starts over)
+local cache, cacheN = {}, 0
 
 local function read(p)
     local M = mfi()
@@ -152,15 +154,23 @@ local function read(p)
 end
 S.read = read
 
--- B.addBox's state: the table above, or nil (no box)
-function S.state(p)
-    if not p then return nil end
+-- B.addBox's state: the table above, or nil (no box). The first player's only, as the mod's strip: its menu acts on the
+-- first player whoever's mask was pressed (QA's hunt c47-B1, Dec 22 2026: the second's box took off the first's mask).
+function S.state(p, playerNum)
+    if not p or (playerNum or p:getPlayerNum() or 0) ~= 0 then return nil end
     local now = getTimestampMs and getTimestampMs() or 0
-    if cache.at == nil or cache.p ~= p or now - cache.at >= READ_MS or now < cache.at then
-        local ok, st = pcall(read, p)
-        cache.at, cache.p, cache.st = now, p, ok and st or nil
+    local k = cache[p]
+    if not k then
+        cacheN = cacheN + 1
+        if cacheN > KEEP_PLAYERS then cache, cacheN = {}, 1 end
+        k = {}
+        cache[p] = k
     end
-    return cache.st
+    if k.at == nil or now - k.at >= READ_MS or now < k.at then
+        local ok, st = pcall(read, p)
+        k.at, k.st = now, ok and st or nil
+    end
+    return k.st
 end
 
 -- the words: the mask's name, what is left ("64% left", or the game's "No Filter" / "No Tank"), the spares
@@ -192,7 +202,7 @@ function S.menu(playerNum, st, x, y, pad)
         ctx._zedAnchorMode = "cursor"
         ctx._zedAnchorX, ctx._zedAnchorY = x, y
     end
-    cache.at = nil   -- (what it does shows at once)
+    for _, k in pairs(cache) do k.at = nil end   -- (what it does shows at once)
     return ctx
 end
 

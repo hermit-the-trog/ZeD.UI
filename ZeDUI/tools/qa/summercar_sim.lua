@@ -295,6 +295,9 @@ local function setup(opts)
     getText = function(k) return WORDS[k] or k end
     getTextOrNull = function(k) return WORDS[k] end
     getCore = function() return { getScreenWidth = function() return P.sw end, getScreenHeight = function() return P.sh end } end
+    -- (the game's, for one player: the whole screen)
+    getPlayerScreenLeft, getPlayerScreenTop = function() return 0 end, function() return 0 end
+    getPlayerScreenWidth, getPlayerScreenHeight = function() return P.sw end, function() return P.sh end
     getMouseX = function() return P.mouseX end
     getMouseY = function() return P.mouseY end
     getPlayer = function() return nil end

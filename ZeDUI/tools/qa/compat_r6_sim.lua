@@ -42,6 +42,10 @@ getText = function(k, a, b)
     return s
 end
 getTextOrNull = function(k) return TEXT[k] end
+-- (each look at the clock is a second later: the kept tags are asked for again on every call here; that they are kept
+-- is speed_compat_sim's)
+local CLOCK = 0
+getTimestampMs = function() CLOCK = CLOCK + 1000; return CLOCK end
 Events = setmetatable({}, { __index = function(t, k)
     local e = { fns = {} }
     e.Add = function(fn) e.fns[#e.fns + 1] = fn end

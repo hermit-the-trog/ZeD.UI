@@ -87,7 +87,8 @@ end
 
 -- The items the mod would move: everything in src whose category dest also holds,
 -- except favourites and anything worn or held (the mod's own rule). A Lua array.
-function S.plan(playerObj, src, dest)
+-- (first: only the first one found, for the button's gray, which asks on every rebuild of the row: Dec 22 2026)
+function S.plan(playerObj, src, dest, first)
     local out = {}
     if not (playerObj and src and dest) or src == dest then return out end
     -- the categories dest holds, as a set (a table used as keys, so "is it in?" is one lookup)
@@ -103,6 +104,7 @@ function S.plan(playerObj, src, dest)
         local c = categoryOf(item)
         if c ~= nil and cats[c] and not item:isFavorite() and not playerObj:isEquipped(item) then
             out[#out + 1] = item
+            if first then return out end
         end
     end
     return out
@@ -151,7 +153,7 @@ local function makeSpec(content, id, labelKey, tipKey, inv, other, lootBox)
         help = getText(tipKey),           -- the mod's own tooltip, shown in the window's footer on hover
         -- live only with something to move (the mod's button is always live; this one
         -- greys out when its move would find nothing, like ZeD's own Same type)
-        enabled = other ~= nil and #S.plan(playerObj, inv, other) > 0,
+        enabled = other ~= nil and #S.plan(playerObj, inv, other, true) > 0,
         run = function(ct)
             -- the row was built for this container; if the window moved on, wait for the next rebuild
             if ct._inventory ~= inv then return end

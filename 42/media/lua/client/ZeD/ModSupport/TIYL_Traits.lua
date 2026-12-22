@@ -91,6 +91,8 @@ function ZeD_TIYLTraits:onShow()
     self.scrolls = {}
     self.field:setVisible(false)
     self:readTraits()
+    self._rows = nil
+    self.names = buildNames()
 end
 
 -- the traits the form lists (the mod's populate: every trait with a cost, good cheapest first, bad dearest first)
@@ -158,6 +160,7 @@ function ZeD_TIYLTraits:loadBuild(name)
     if not known then print("[ZeD] This Is Your Life: that assessment's job is not in the game: " .. tostring(job)); return end
     MM.clickSound()
     local names = buildNames()
+    self.names = names
     local idx = 0
     for i, n in ipairs(names) do if n == name then idx = i end end
     -- (the game's loadBuild reads a combo box's options and selection: a stand-in with the names)
@@ -169,7 +172,8 @@ end
 
 function ZeD_TIYLTraits:openBuilds()
     local items = {}
-    for _, n in ipairs(buildNames()) do
+    self.names = buildNames()
+    for _, n in ipairs(self.names) do
         local text = n
         if n == self.build then text = text .. "  " .. MARK end
         items[#items + 1] = { text = text, fn = function() self:loadBuild(n) end }
@@ -219,6 +223,7 @@ function ZeD_TIYLTraits:saveBuild(replace)
     end
     filed[name] = line
     BCRC.writeSaveFile(filed)
+    self.names = buildNames()
     self.build = name
     self._replace = nil
     self:setConfirm(false)
@@ -230,6 +235,7 @@ function ZeD_TIYLTraits:removeBuild()
         local filed = BCRC.readSaveFile()
         filed[self.build] = nil
         BCRC.writeSaveFile(filed)
+        self.names = buildNames()
         self.build = nil
     end
     self:setConfirm(false)
@@ -293,13 +299,23 @@ function ZeD_TIYLTraits:prerender()
     Z.inPlayer(self.drawBand, self, p)
 end
 
--- the four lists
-function ZeD_TIYLTraits:drawBoxes(a, p)
-    local T = ZeD.T
-    local f2, f3 = T.fontF2, T.fontF3
-    local twoLine = MM.fontH(f2) + MM.fontH(f3) + T.px(12)
+-- The rows of the two lists and of the traits taken. Every trait is held against every one taken for its note (the
+-- game's isMutuallyExclusive), about a thousand calls into the game, so they are kept while nothing they are made of
+-- moves (Dec 22 2026): the traits taken, the job, the two lists and the rows' heights (the text's size).
+function ZeD_TIYLTraits:rowsNow(p, twoLine, one)
+    local taken = p.listboxTraitSelected.items
+    local k = self._rows
+    if k and k.p == p and k.job == p.profession and k.good == self.good and k.bad == self.bad
+        and k.twoLine == twoLine and k.one == one and #k.taken == #taken then
+        local same = true
+        for i = 1, #taken do if k.taken[i] ~= taken[i].item then same = false; break end end
+        if same then return k end
+    end
+    k = { p = p, job = p.profession, twoLine = twoLine, one = one, taken = {}, rows = {}, chosen = {} }
+    for i = 1, #taken do k.taken[i] = taken[i].item end
     for _, side in ipairs({ "good", "bad" }) do
         local rows = {}
+        k[side], k.rows[side] = self[side], rows
         for _, t in ipairs(self[side] or {}) do
             local at = takenAt(p, t)
             local why = (not at) and whyNot(p, t) or nil
@@ -309,24 +325,36 @@ function ZeD_TIYLTraits:drawBoxes(a, p)
             rows[#rows + 1] = { h = twoLine, trait = t, sel = at ~= nil, off = why ~= nil, note = UI.plain(note),
                 help = UI.plain(t:getDescription()), fn = function() self:toggle(t) end }
         end
-        local r = onArt(a, BOX[side])
-        self:drawList(side, r.x, r.y, r.w, r.h, rows, ZeD_TIYLTraits.drawTraitRow)
     end
     -- the traits taken (the job's own marked as the mod marks them; a click gives one back)
     local chosen = {}
     for _, e in ipairs(p.listboxTraitSelected.items) do chosen[#chosen + 1] = e.item end
     table.sort(chosen, function(x, y) if x:getCost() == y:getCost() then return x:getLabel() < y:getLabel() end; return x:getCost() < y:getCost() end)
-    local rows = {}
-    local one = MM.fontH(f2) + T.px(8)
+    local rows = k.chosen
     for _, t in ipairs(chosen) do
         rows[#rows + 1] = { h = one, trait = t, compact = true, help = UI.plain(t:getDescription()),
             fn = (not t:isFree()) and function() self:toggle(t) end or nil }
     end
     if #rows == 0 then rows[1] = { h = one, empty = getText("UI_TIYL_Trait_NoneSelected") } end
-    local r = onArt(a, BOX.chosen)
-    self:drawList("chosen", r.x, r.y, r.w, r.h, rows, ZeD_TIYLTraits.drawTraitRow)
+    self._rows = k
+    return k
+end
+
+-- the four lists
+function ZeD_TIYLTraits:drawBoxes(a, p)
+    local T = ZeD.T
+    local f2, f3 = T.fontF2, T.fontF3
+    local twoLine = MM.fontH(f2) + MM.fontH(f3) + T.px(12)
+    local one = MM.fontH(f2) + T.px(8)
+    local k = self:rowsNow(p, twoLine, one)
+    local r = onArt(a, BOX.good)
+    self:drawList("good", r.x, r.y, r.w, r.h, k.rows.good, ZeD_TIYLTraits.drawTraitRow)
+    r = onArt(a, BOX.bad)
+    self:drawList("bad", r.x, r.y, r.w, r.h, k.rows.bad, ZeD_TIYLTraits.drawTraitRow)
+    r = onArt(a, BOX.chosen)
+    self:drawList("chosen", r.x, r.y, r.w, r.h, k.chosen, ZeD_TIYLTraits.drawTraitRow)
     -- the major skills (the game's starting skills: a level bar and the XP boost)
-    rows = {}
+    local rows = {}
     for _, it in ipairs(p.listboxXpBoost.items) do
         rows[#rows + 1] = { h = one, skill = it.text, perk = it.item.perk, level = it.item.level, stop = true }
     end
@@ -435,9 +463,11 @@ function ZeD_TIYLTraits:drawBand(p)
     else
         local filed = getText("UI_TIYL_Trait_FiledAssessments")
         if self.build then filed = self.build end
+        -- (the names are read from the disk when the form opens and when they change, not on every frame: Dec 22 2026)
+        if not self.names then self.names = buildNames() end
         self:drawFoot({
             Z.btn("back", getText("UI_TIYL_Trait_BackToJobs"), function() self:back() end),
-            Z.btn("builds", filed, function() self:openBuilds() end, nil, #buildNames() == 0),
+            Z.btn("builds", filed, function() self:openBuilds() end, nil, #self.names == 0),
             Z.btn("file", getText("UI_TIYL_Common_File"), function() self:askName() end),
             Z.btn("remove", getText("UI_TIYL_Common_Remove"), function() self:setConfirm("delete") end, nil, self.build == nil),
             Z.btn("clear", getText("UI_TIYL_Trait_ClearForm"), function() self:clear() end),

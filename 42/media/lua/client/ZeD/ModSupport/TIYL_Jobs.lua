@@ -55,14 +55,7 @@ for _, id in ipairs(JOB_IDS) do KNOWN[id] = true end
 
 -- the game's occupation screen (its list of jobs is the one the mod reads)
 local function prof() return Z.prof() end
-local function findJob(id)
-    local p = prof()
-    if not (p and p.listboxProf) then return nil end
-    for _, e in ipairs(p.listboxProf.items) do
-        if e.item:getType():getName() == id then return e.item end
-    end
-    return nil
-end
+
 local function signed(n) n = tonumber(n) or 0; if n > 0 then return "+" .. n end; return tostring(n) end
 
 -- a Java list's names, read with fn
@@ -147,17 +140,39 @@ function ZeD_TIYLJobs:onShow()
     self:readExtra()
 end
 
--- the jobs the paper does not print (another mod's), by name (refreshProfessionPages)
+-- the jobs the paper does not print (another mod's), by name (refreshProfessionPages), and every job by its id
 function ZeD_TIYLJobs:readExtra()
-    local out = {}
+    local out, byId = {}, {}
     local p = prof()
-    if p and p.listboxProf then
-        for _, e in ipairs(p.listboxProf.items) do
-            if not KNOWN[e.item:getType():getName()] then out[#out + 1] = e.item end
+    local items = p and p.listboxProf and p.listboxProf.items or nil
+    if items then
+        for _, e in ipairs(items) do
+            local id = e.item:getType():getName()
+            if byId[id] == nil then byId[id] = e.item end
+            if not KNOWN[id] then out[#out + 1] = e.item end
         end
     end
+    self._jobs, self._jobsOf, self._jobsN, self._cells = byId, items, items and #items or 0, nil
     table.sort(out, function(a, b) return string.lower(Z.jobName(a)) < string.lower(Z.jobName(b)) end)
     self.extra = out
+end
+
+-- A cell of the paper: its job (nil: the game has none by that id), its press and its help. The page asks for all 25 on
+-- every frame (Dec 22 2026: each walked the game's whole list of jobs), so the list is read once, and again only when
+-- it is another list or has another number of jobs; a cell is made again when its job is another one.
+function ZeD_TIYLJobs:cellOf(i, id)
+    local p = prof()
+    local items = p and p.listboxProf and p.listboxProf.items or nil
+    if not self._jobs or self._jobsOf ~= items or self._jobsN ~= (items and #items or 0) then self:readExtra() end
+    local cells = self._cells
+    if not cells then cells = {}; self._cells = cells end
+    local c, def = cells[i], self._jobs[id]
+    if not c or c.def ~= def then
+        c = { def = def, fn = def and function() self:open(def, i) end or nil,
+              opts = { row = 10, col = i, help = def and Z.jobName(def) or nil } }
+        cells[i] = c
+    end
+    return c
 end
 
 -- the paper's place and size (the mod's artLayout, ZeD's foot for its footer)
@@ -256,9 +271,8 @@ function ZeD_TIYLJobs:render()
     else
         for i, id in ipairs(JOB_IDS) do
             local r = onArt(a, JOB_RECTS[id])
-            local def = findJob(id)
-            self:artStop("cell:" .. i, r.x, r.y, r.w, r.h, def and function() self:open(def, i) end or nil,
-                { row = 10, col = i, help = def and Z.jobName(def) or nil })
+            local c = self:cellOf(i, id)
+            self:artStop("cell:" .. i, r.x, r.y, r.w, r.h, c.fn, c.opts)
         end
         if #(self.extra or {}) > 0 then
             local r = onArt(a, MORE_RECT)

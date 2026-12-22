@@ -159,8 +159,8 @@ end
 local X = {}
 
 -- The row's tag (beside the boost tag): the rate in the mod's color, the book's multiplier after it.
-function X.tag(char, perk, skill)
-    if not (char and perk) or not S.enabled() then return nil end
+local function tagNow(char, perk, skill)
+    if not S.enabled() then return nil end
     local g = S.gain(char, perk)
     local b = S.book(char, perk)
     if g < 1 and b <= 0 and not (skill and skill.boost and skill.boost > 0) then return nil end
@@ -171,6 +171,30 @@ function X.tag(char, perk, skill)
         text = ZeD.tr("UI_ZeD_CSS_Tag", S.num(g, 2))
     end
     return { text = text, color = S.color(g) }
+end
+
+-- The Skills tab asks for every row on every frame, and a tag takes several guarded calls into the game (Dec 22
+-- 2026): one answer per character and skill is kept for half a second, dropped at once when the skill's boost moves.
+local TAG_MS = 500
+local KEEP_CHARS = 8            -- (four players at most; a new life brings a new character, the list then starts over)
+local kept, keptN = {}, 0
+function X.tag(char, perk, skill)
+    if not (char and perk) then return nil end
+    local mine = kept[char]
+    if not mine then
+        keptN = keptN + 1
+        if keptN > KEEP_CHARS then kept, keptN = {}, 1 end
+        mine = {}
+        kept[char] = mine
+    end
+    local k, now, boost = mine[perk], getTimestampMs(), skill and skill.boost or false
+    if not k then k = {}; mine[perk] = k end
+    if not k.at or k.boost ~= boost or now < k.at or now - k.at >= TAG_MS then
+        k.at, k.boost = now, boost
+        k.tag = nil             -- (an error below leaves no old tag behind)
+        k.tag = tagNow(char, perk, skill)
+    end
+    return k.tag
 end
 
 -- The row's card: the rate in the mod's words, the book in the game's, the XP of the level.

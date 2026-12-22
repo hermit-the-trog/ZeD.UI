@@ -127,16 +127,26 @@ local function pointerNear(hud)
     return mx > -m and my > -m and mx < hud:getWidth() + m and my < hud:getHeight() + m
 end
 
+-- the mod's two options as the belts use them, read half a second apart (each read is three guarded calls: Dec 22 2026)
+local OPT_MS = 500
+local optAt, optOn, optSpeed = nil, true, 1
+local function readOpts()
+    local now = getTimestampMs()
+    if optAt and now >= optAt and now - optAt < OPT_MS then return end
+    optAt, optOn, optSpeed = now, S.enabled(), S.speed()
+end
+
 -- once a frame, as the mod's prerender steps its column
 function S.frame(hud)
     local pn = hud.playerNum or 0
     local st = stateFor(pn)
-    if not S.enabled() then
+    readOpts()
+    if not optOn then
         st.fade, st.main, st.off, st.on = 1, 1, 1, false
         return
     end
     st.on = true
-    local k = S.speed()
+    local k = optSpeed
     local rate, hand = FADE_RATE * k, HAND_RATE * k
     st.fade = lerp(st.fade, (pointerNear(hud) or busy(hud, st)) and 1 or 0, rate)
     local p = hud:player()

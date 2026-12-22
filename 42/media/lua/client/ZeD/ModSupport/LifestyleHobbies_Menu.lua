@@ -70,7 +70,9 @@ LM.PIECES = {
              "Piano06Waltz", "Piano07PineAppleRag" },
     art = { "World5", "World6", "World11", "World12", "World13", "World15", "World17" },
 }
-LM.DELAY = 30            -- the mod's delayTotal: a new picture after this many frames past it
+-- A new picture after this long. The mod counts past its delayTotal, 30, in MainScreen:update, which the game runs every
+-- 100 ms: 32 of those. (QA's hunt c46-B1, Dec 22 2026: counted in drawn frames here, it was six times too fast at 60 a second.)
+LM.EVERY_MS = 3200
 local function theme(k)
     for _, t in ipairs(LM.THEMES) do if t.k == k then return t end end
     return nil
@@ -78,11 +80,6 @@ end
 LM.theme = theme
 
 -- the mod's random numbers where it has them (LSUtil.rdm_inst), the game's otherwise
-local function rnd0(n)      -- 0..n
-    local R = LSUtil and LSUtil.rdm_inst
-    if R then return R:random(0, n) end
-    return ZombRand(n + 1)
-end
 local function rnd1(n)      -- 1..n
     local R = LSUtil and LSUtil.rdm_inst
     if R then return R:random(n) end
@@ -100,19 +97,25 @@ end
 --- The mod's picture number n of a theme.
 function LM.tex(k, n) return getTexture("media/ui/screenshots/" .. k .. tostring(n) .. ".png") end
 
--- the next picture, none of the last three (the mod's checkForRepeats, getNewDigitPos and getNewDigitTable)
-local function nextDigit(limit, last)
-    local digit = rnd0(limit)
-    local rep = false
-    for n = 1, #last do if last[n] == digit then rep = true; break end end
-    if rep then
-        for n = 0, limit do
-            local free = true
-            for j = 1, #last do if last[j] == n then free = false end end
-            if free then digit = n; break end
+-- The next picture's number. A picture stays in memory once shown, about 1 MB each, and Lua cannot let it go (Dec 22
+-- 2026): each theme's order is drawn once a session, cut to 24 as the mod cuts its own (MAX_PHOTOS), and gone round.
+LM.MAX_PHOTOS = 24
+local orders, orderAt = {}, {}
+local function nextPicture(th)
+    local o = orders[th.k]
+    if not o then
+        local all = {}
+        for n = 0, th.photos do all[#all + 1] = n end    -- (the files start at 0)
+        o = {}
+        for i = 1, math.min(LM.MAX_PHOTOS, #all) do
+            local j = i - 1 + rnd1(#all - i + 1)
+            all[i], all[j] = all[j], all[i]
+            o[i] = all[i]
         end
+        orders[th.k], orderAt[th.k] = o, 0
     end
-    return digit
+    orderAt[th.k] = orderAt[th.k] % #o + 1
+    return o[orderAt[th.k]]
 end
 
 -- ---------------------------------------------------------------------------
@@ -126,12 +129,13 @@ function LM.start(k)
     local sm = getSoundManager()
     sm:playUISound("UIHighlightMainMenuItem")
     local vol = sm:getMusicVolume()
-    local n = rnd0(th.photos)
+    local n = nextPicture(th)
     local sound = th.loop or LM.piece(LM._lastPiece, k)
     sm:setMusicVolume(0)
     sm:playMusic(sound)
     LM._lastPiece = (not th.loop) and sound or LM._lastPiece
-    LM.P = { k = k, sound = sound, vol = vol, digits = { 0, 0, n }, pos = 1, delay = 0, n = n, tex = LM.tex(k, n) }
+    LM.P = { k = k, sound = sound, vol = vol, digits = { 0, 0, n }, pos = 1, n = n, tex = LM.tex(k, n),
+        nextAt = getTimestampMs() + LM.EVERY_MS }
 end
 
 --- Stop it and give the menu's music its volume back (the mod's disableImgMenu).
@@ -155,28 +159,37 @@ function LM.stop()
     sm:setMusicVolume(P.vol)
 end
 
+-- a picture read from the disk in the background: whole yet?
+local function ready(t)
+    local ok, r = pcall(function() return t:isReady() end)
+    return not ok or r ~= false
+end
+
 --- Each frame it plays: the next picture after the delay; Home and Art go on to another piece when one ends.
 function LM.tick()
     local P = LM.P
     if not P then return end
     local th = theme(P.k)
-    if P.delay > LM.DELAY then
-        P.delay = 0
-        local d = nextDigit(th.photos, P.digits)
+    local now = getTimestampMs()
+    -- (the last picture stays until the next one is loaded, as in the mod, or the well blinks)
+    if P.want and ready(P.want) then P.tex, P.want = P.want, nil end
+    if now >= P.nextAt then
+        P.nextAt = now + LM.EVERY_MS
+        local d = nextPicture(th)
         P.pos = P.pos + 1
         if P.pos > 3 then P.pos = 1 end
         P.digits[P.pos] = d
-        P.n, P.tex = d, LM.tex(P.k, d)
-    else
-        P.delay = P.delay + 1
+        P.n, P.want = d, LM.tex(P.k, d)
     end
-    if not th.loop then
+    -- (a song that cannot play, the game's music at nothing, is tried once a second, not on every frame)
+    if not th.loop and (now >= (P.songAt or 0) or now < (P.songNow or 0)) then
         local sm = getSoundManager()
         if not sm:isPlayingMusic() or P.sound ~= sm:getCurrentMusicName() then
             if sm:isPlayingMusic() then sm:stopMusic(sm:getCurrentMusicName()) end
             P.sound = LM.piece(P.sound, P.k)
             LM._lastPiece = P.sound
             sm:playMusic(P.sound)
+            P.songNow, P.songAt = now, now + 1000
         end
     end
 end
