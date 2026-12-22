@@ -726,17 +726,21 @@ confirmZoneCreate = function(win)
     endX = endX + 1
     endY = endY + 1
 
-    local zone = DesignationZoneAnimal.new(zc.name, startX, startY, zc.z, endX, endY, true)
-    zone:createSurroundingFence()
+    -- The drawing ends before the zone is made: a step below that failed left the question up, the world menu off and
+    -- one more zone for each press (QA c02-B1, Dec 22 2026)
+    local name, z = zc.name, zc.z
+    cancelZoneCreate(win)
+
+    local zone = DesignationZoneAnimal.new(name, startX, startY, z, endX, endY, true)
+    -- (42.22 fences a new zone; 42.23 has no such call and its own window makes none)
+    if zone.createSurroundingFence then zone:createSurroundingFence() end
 
     -- Flag for hotsave (matches vanilla)
-    local sq = getSquare(startX, startY, zc.z)
+    local sq = getSquare(startX, startY, z)
     if sq then sq:flagForHotSave() end
 
     -- Refresh alert poller to pick up the new zone
     AP().refreshCache(WPN(win))
-
-    cancelZoneCreate(win)
 end
 
 -- ============================================================================
