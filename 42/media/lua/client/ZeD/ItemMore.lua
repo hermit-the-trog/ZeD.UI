@@ -34,7 +34,9 @@ local function clamp(v) return math.max(0, math.min(1, v or 0)) end
 -- row on screen was read again in one frame, four times a second; ItemMeter.lua's way, its comment says how)
 M.KEEP_MS = 250
 M.SWEEP_MS = 4000
+M.TOGETHER = 4
 local _kept, _old, _sweptAt, _share = {}, {}, 0, 0.5
+local _readAt, _reads = 0, 0
 local NONE = {}
 local function kept(item)
     local now = ZeD._nowMs or (getTimestampMs and getTimestampMs()) or 0
@@ -45,10 +47,11 @@ local function kept(item)
         if e then _kept[item] = e end
     end
     if e and now < e.due and e.due - now <= M.KEEP_MS then return e.r end
+    if not e then e = {}; _kept[item] = e end
+    if now ~= _readAt then _readAt, _reads = now, 0 end
+    _reads = _reads + 1
     local wait = M.KEEP_MS
-    if not e then
-        e = {}
-        _kept[item] = e
+    if _reads > M.TOGETHER then
         _share = _share + 0.6180339887
         if _share >= 1 then _share = _share - 1 end
         wait = wait * (0.2 + 0.8 * _share)

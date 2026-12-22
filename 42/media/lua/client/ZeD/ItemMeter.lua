@@ -73,12 +73,16 @@ end
 -- The answer is kept per head and its stack's list for KEEP_MS, so a worn condition or a drained lighter shows at most
 -- a quarter second late. QA's speed audit, Nov 20 2026.)
 -- (Dec 22 2026: each answer on a clock of its own. The whole table started over every KEEP_MS, so every row and box on
--- screen, and every bottle of their stacks, was read again in one frame, four times a second. A new answer's first
--- turn is cut short by a share that differs from thing to thing, never made longer, so the reads stay apart. What is
--- not asked for any more goes with the older of two tables, a table every SWEEP_MS: Kahlua keeps no weak keys.)
+-- screen, and every bottle of their stacks, was read again in one frame, four times a second. Past the first few
+-- (TOGETHER) read in one frame, an answer's turn is cut short by a share that differs from thing to thing, never made
+-- longer, so they part. At every read, not only a thing's first: one frame longer than KEEP_MS makes them all due at
+-- once, and they stayed together from then on. What is not asked for any more goes with the older of two tables, a
+-- table every SWEEP_MS: Kahlua keeps no weak keys.)
 IM.KEEP_MS = 250
 IM.SWEEP_MS = 4000
+IM.TOGETHER = 4
 local _kept, _old, _sweptAt, _share = {}, {}, 0, 0
+local _readAt, _reads = 0, 0   -- (this frame's clock and how many it has read)
 function IM.ofStack(head, items)
     local clock = getTimestampMs
     if not (head and clock) then return IM.ofStackNow(head, items) end
@@ -92,10 +96,11 @@ function IM.ofStack(head, items)
     end
     if r and r.items == items and now < r.due and r.due - now <= period then return r.k, r.f end
     local k, f = IM.ofStackNow(head, items)
+    if not r then r = {}; _kept[head] = r end
+    if now ~= _readAt then _readAt, _reads = now, 0 end
+    _reads = _reads + 1
     local wait = period
-    if not r then
-        r = {}
-        _kept[head] = r
+    if _reads > IM.TOGETHER then
         _share = _share + 0.6180339887
         if _share >= 1 then _share = _share - 1 end
         wait = period * (0.2 + 0.8 * _share)
