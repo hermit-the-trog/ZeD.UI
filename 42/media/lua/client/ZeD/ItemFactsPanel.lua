@@ -490,7 +490,7 @@ end
 -- capacity; "Empty" or "Unknown" (the game's words) where so. The water card's rules (ObjectCardFluid.lua,
 -- ZeD.Fluid). First in the list, so a saucepan of water shows its water, then its combat facts below.
 -- ---------------------------------------------------------------------------
-function M.LiquidFacts(item)
+function M.LiquidFacts(item, playerNum)
     if not item then return nil end
     local fc = ZeD.ItemMeter and ZeD.ItemMeter.fluidOf(item) or safeGet(item, "getFluidContainer")
     if not fc then return nil end
@@ -532,7 +532,7 @@ function M.LiquidFacts(item)
     if tainted then g2.rows[#g2.rows + 1] = { label = word("Tooltip_tainted", "Tainted"), value = "", valueClass = "bad" } end
     panel.groups[#panel.groups + 1] = g2
     -- (a pot or a bottle swung is a weapon too: its combat facts follow)
-    local combat = M.CombatFacts and M.CombatFacts(item)
+    local combat = M.CombatFacts and M.CombatFacts(item, playerNum)   -- (its wear rows are this player's; c10-B8)
     if combat then for _, g in ipairs(combat.groups or {}) do panel.groups[#panel.groups + 1] = g end end
     return panel
 end
