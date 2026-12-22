@@ -310,7 +310,8 @@ function ZeD_MMMods:rowNote(d)
     local sort = self:sortMode()
     if sort ~= "added" and sort ~= "updated" then return nil end
     local c = self._noteC
-    if not (c and c.sort == sort and c.ws == MS.ws.items) then c = { sort = sort, ws = MS.ws.items, v = {} }; self._noteC = c end
+    -- (and made anew each 10 s: "3 minutes ago" moves on though Steam's answer stays the same table)
+    if not (c and c.sort == sort and c.ws == MS.ws.items and MM.now() - c.at < 10000) then c = { sort = sort, ws = MS.ws.items, at = MM.now(), v = {} }; self._noteC = c end
     local v = c.v[d]
     if v == nil then
         v = false
