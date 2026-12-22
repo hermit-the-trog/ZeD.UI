@@ -70,7 +70,9 @@ LM.PIECES = {
              "Piano06Waltz", "Piano07PineAppleRag" },
     art = { "World5", "World6", "World11", "World12", "World13", "World15", "World17" },
 }
-LM.DELAY = 30            -- the mod's delayTotal: a new picture after this many frames past it
+-- A new picture after this long. The mod counts past its delayTotal, 30, in MainScreen:update, which the game runs every
+-- 100 ms: 32 of those. (QA's hunt c46-B1, Dec 22 2026: counted in drawn frames here, it was six times too fast at 60 a second.)
+LM.EVERY_MS = 3200
 local function theme(k)
     for _, t in ipairs(LM.THEMES) do if t.k == k then return t end end
     return nil
@@ -132,7 +134,8 @@ function LM.start(k)
     sm:setMusicVolume(0)
     sm:playMusic(sound)
     LM._lastPiece = (not th.loop) and sound or LM._lastPiece
-    LM.P = { k = k, sound = sound, vol = vol, digits = { 0, 0, n }, pos = 1, delay = 0, n = n, tex = LM.tex(k, n) }
+    LM.P = { k = k, sound = sound, vol = vol, digits = { 0, 0, n }, pos = 1, n = n, tex = LM.tex(k, n),
+        nextAt = getTimestampMs() + LM.EVERY_MS }
 end
 
 --- Stop it and give the menu's music its volume back (the mod's disableImgMenu).
@@ -156,23 +159,29 @@ function LM.stop()
     sm:setMusicVolume(P.vol)
 end
 
+-- a picture read from the disk in the background: whole yet?
+local function ready(t)
+    local ok, r = pcall(function() return t:isReady() end)
+    return not ok or r ~= false
+end
+
 --- Each frame it plays: the next picture after the delay; Home and Art go on to another piece when one ends.
 function LM.tick()
     local P = LM.P
     if not P then return end
     local th = theme(P.k)
-    if P.delay > LM.DELAY then
-        P.delay = 0
+    local now = getTimestampMs()
+    -- (the last picture stays until the next one is loaded, as in the mod, or the well blinks)
+    if P.want and ready(P.want) then P.tex, P.want = P.want, nil end
+    if now >= P.nextAt then
+        P.nextAt = now + LM.EVERY_MS
         local d = nextPicture(th)
         P.pos = P.pos + 1
         if P.pos > 3 then P.pos = 1 end
         P.digits[P.pos] = d
-        P.n, P.tex = d, LM.tex(P.k, d)
-    else
-        P.delay = P.delay + 1
+        P.n, P.want = d, LM.tex(P.k, d)
     end
     -- (a song that cannot play, the game's music at nothing, is tried once a second, not on every frame)
-    local now = getTimestampMs()
     if not th.loop and (now >= (P.songAt or 0) or now < (P.songNow or 0)) then
         local sm = getSoundManager()
         if not sm:isPlayingMusic() or P.sound ~= sm:getCurrentMusicName() then
