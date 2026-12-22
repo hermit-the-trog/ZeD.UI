@@ -8,8 +8,8 @@
 --            player's own list, a bag in it, another character's container, the loot side. The same categories, rows,
 --            stacks, folds and order, ties included, and the same number of comparisons (table.sort makes the same
 --            moves), with nothing asked of a thing inside a comparison.
---   REBUILD  itemModel: kept between frames; about once a second, each column on its own beat (three columns opened
---            together never rebuild on the same frame); at once when the count, weight, sort, folds or hands change;
+--   REBUILD  itemModel: kept between frames, and through a minute standing still (Dec 22 2026: every 3 s each column
+--            looks its things over, a few a frame, speed_lists_sim.lua; it built the list again); at once when the count, weight, sort, folds or hands change;
 --            within 500 ms of the game's OnContainerUpdate or a drop (a storm of events: about twice a second); a
 --            player's clothes rebuild, a zombie's do not; the clock set back rebuilds once. The clock is past 2^31.
 -- It prints the numbers (comparisons and asks, old -> new), FAIL lines and a last line
@@ -524,10 +524,12 @@ end)())
 -- ---------------------------------------------------------------------------
 PROVIDER = false
 local colA, colB, colC = {}, {}, {}
+local LASTM = {}
 local function draw(col, inv, sortCol, asc, folds)
-    local before = GETS
     local m = itemModel(col, inv, player, inv == main, sortCol or "name", asc ~= false, folds or {}, {})
-    return m, GETS > before + 0   -- (a build asks the items; a kept model asks nothing of them)
+    local built = LASTM[col] ~= m   -- (a build makes a new model; the beat asks the items and keeps it)
+    LASTM[col] = m
+    return m, built
 end
 NOW = 1762500000000
 local m1, b1 = draw(colA, main)
@@ -535,21 +537,23 @@ local m2, b2 = draw(colA, main)
 check("first draw builds", b1)
 check("the next frame keeps it", not b2 and m1 == m2)
 -- a whole minute of 60 fps with three columns opened together: rebuilds per column, rebuilds together
-local nA, nB, nC, together = 0, 0, 0, 0
+local nA, nB, nC, asksMost, asksAll = 0, 0, 0, 0, 0
 draw(colB, bag); draw(colC, held)
 for frame = 1, 3600 do
     NOW = NOW + 16.6667
+    local g0 = GETS
     local _, ra = draw(colA, main)
     local _, rb = draw(colB, bag)
     local _, rc = draw(colC, held)
     if ra then nA = nA + 1 end
     if rb then nB = nB + 1 end
     if rc then nC = nC + 1 end
-    if (ra and rb) or (ra and rc) or (rb and rc) then together = together + 1 end
+    asksMost, asksAll = math.max(asksMost, GETS - g0), asksAll + GETS - g0
 end
-check("about every 3 s (a minute: 19-21 builds a column; QA's hui4, Dec 7 2026: once a second was a heavy frame a second)", nA >= 19 and nA <= 21 and nB >= 19 and nB <= 21 and nC >= 19 and nC <= 21, nA .. "/" .. nB .. "/" .. nC)
-check("the columns never rebuild on the same frame", together == 0, together)
-local timing = string.format("  a minute at 60 fps, three columns: %d / %d / %d builds (every 30 frames on Nov 7: 120 each, all on the same frames; 60 each to Dec 7)", nA, nB, nC)
+check("a minute standing still: no column is built again (the hitch hunt, Dec 22 2026)", nA + nB + nC == 0, nA .. "/" .. nB .. "/" .. nC)
+check("every thing is looked over on the beat all the same", asksAll > 19 * 900, asksAll)
+check("and never more than a slice a frame", asksMost <= 24 * 8, asksMost)
+local timing = string.format("  a minute at 60 fps, three columns: %d / %d / %d builds (20 each to Dec 22), %d asks at most in a frame", nA, nB, nC, asksMost)
 -- a change of what it is built from: at once
 local sz = #main.things
 main.things[#main.things + 1] = mkItem(5000, main)

@@ -175,7 +175,14 @@ function G.seen(panel, inv, playerObj)
     local sh = G._shown
     if sh and panel and inv then
         local t = sh[panel._ccSide or ""]
-        if t then t[inv] = G.frame end
+        if t then
+            -- (Dec 22 2026, c03-S6: a container new to this side: the ones gone are let go. Only shownList forgot them,
+            -- and nothing asks it for the player's own side)
+            if t[inv] == nil then
+                for k, f in pairs(t) do if G.frame - f > 2 then t[k] = nil end end
+            end
+            t[inv] = G.frame
+        end
     end
     local list = G.chosen
     if #list == 0 or not (panel and inv) then return end

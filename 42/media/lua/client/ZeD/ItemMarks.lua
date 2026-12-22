@@ -135,30 +135,50 @@ end
 -- ----------------------------------------------------------------------------
 -- New: what the character has carried
 -- ----------------------------------------------------------------------------
-local function addAll(had, box, depth)
-    local items = call(box, "getItems")
-    local n = items and items:size() or 0
-    local added = false
-    for i = 0, n - 1 do
-        local it = items:get(i)
-        local k = K.key(it)
-        if k and not had[k] then had[k] = true; added = true end
-        if depth < 2 and instanceof(it, "InventoryContainer") then
-            if addAll(had, call(it, "getInventory"), depth + 1) then added = true end
+-- (Dec 22 2026, the hitch hunt: the whole of it was read in one tick, bags in it and bags in those, half a dozen
+-- guarded calls a thing: with 500 things carried, 3,000 calls, each second while things were moved. Now K.SLICE things
+-- a tick; what was new goes in at the end, together, so the marks change once.)
+K.SLICE = 40
+local function reading(p) return { p = p, boxes = { call(p, "getInventory") }, depth = { 0 }, b = 1, i = 0, new = {} } end
+-- reads on; true when all of it was read
+local function readOn(r, had)
+    local left = K.SLICE
+    while r.b <= #r.boxes do
+        local items = call(r.boxes[r.b], "getItems")
+        local n = items and items:size() or 0
+        while r.i < n do
+            if left <= 0 then return false end
+            left = left - 1
+            local it = items:get(r.i)
+            r.i = r.i + 1
+            local k = K.key(it)
+            if k and not (had and had[k]) then r.new[k] = true end
+            if r.depth[r.b] < 2 and instanceof(it, "InventoryContainer") then
+                local box = call(it, "getInventory")
+                if box then
+                    local at = #r.boxes + 1
+                    r.boxes[at] = box
+                    r.depth[at] = r.depth[r.b] + 1
+                end
+            end
         end
+        r.b, r.i = r.b + 1, 0
     end
-    return added
+    return true
 end
 
---- Puts every kind the character carries now in their record; true when one was new
-function K.record(p)
-    local had = list(p, K.HAD, true)
-    if not had then return false end
-    local added = addAll(had, call(p, "getInventory"), 0)
-    if added then K.rev = K.rev + 1; send(p) end
-    return added
+--- Puts every kind the character carries now in their record, a part each call; true when it is done
+function K.record(r)
+    if not readOn(r, list(r.p, K.HAD)) then return false end
+    local had = list(r.p, K.HAD, true)
+    if not had then return true end
+    local added = false
+    for k in pairs(r.new) do had[k] = true; added = true end
+    if added then K.rev = K.rev + 1; send(r.p) end
+    return true
 end
 
+local reads = {}   -- (the readings on their way, one a character)
 local dirty, nextAt = true, 0
 function K.onContainerUpdate() if K.newOn() then dirty = true end end
 -- what a character carries, read cheaply: the count of things on them and their weight. A pickup through the game's
@@ -172,7 +192,14 @@ local function signature(p)
     return tostring(items and items:size() or 0) .. ":" .. tostring(call(inv, "getCapacityWeight") or 0)
 end
 function K.onTick()
+    if #reads > 0 then
+        if not K.newOn() then reads, sig = {}, {}; return end   -- (switched off half way: read again once it is on)
+        local ok, done = pcall(K.record, reads[1])
+        if done or not ok then table.remove(reads, 1) end
+        return
+    end
     local now = getTimestampMs()
+    if now + 60000 < nextAt then nextAt = now end   -- (the clock set back)
     if now < nextAt then return end
     if not dirty then
         if not K.newOn() then return end
@@ -189,8 +216,9 @@ function K.onTick()
     if not K.newOn() then return end
     for pn = 0, math.max(0, (getNumActivePlayers and getNumActivePlayers() or 1) - 1) do
         local p = getSpecificPlayer(pn)
-        if p and not call(p, "isDead") then pcall(K.record, p) end
+        if p and not call(p, "isDead") then reads[#reads + 1] = reading(p) end
     end
+    if #reads > 0 then return K.onTick() end   -- (the first part now)
 end
 --- The setting switched on: read the inventories now
 function K.wake() dirty, nextAt = true, 0 end

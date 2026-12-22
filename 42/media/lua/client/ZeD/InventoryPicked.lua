@@ -51,12 +51,26 @@ local function isGrid(inv, playerObj)
 end
 
 -- one list's picks into the set: sel the picked rows, stacks row -> its stack, open stack key -> true
-local function addList(set, n, sel, stacks, open, inv, playerObj)
+-- cols: the shown columns, asked for a row that is none of this list's (the controller writes a column's row into the
+-- panel's own picks, and a closed stack there counted as one thing: Dec 22 2026, c09-B4)
+local function addList(set, n, sel, stacks, open, inv, playerObj, cols)
     local grid = nil
     for it in pairs(sel) do
         local stk = stacks and stacks[it]
         local rows = nil
-        if stk and stk.count and stk.count > 1 and stk.items then
+        if stk == nil and cols then
+            for i = 1, #cols do
+                local cs = cols[i]
+                local s2 = cs.stacks and cs.stacks[it]
+                if s2 then
+                    if s2.count and s2.count > 1 and s2.items
+                        and (not (cs.expandedStacks and cs.expandedStacks[s2.key]) or isGrid(cs.inventory, playerObj)) then
+                        rows = s2.items
+                    end
+                    break
+                end
+            end
+        elseif stk and stk.count and stk.count > 1 and stk.items then
             if grid == nil then grid = isGrid(inv, playerObj) end
             if grid or not (open and open[stk.key]) then rows = stk.items end
         end
@@ -74,22 +88,22 @@ end
 --- Every picked thing of an inventory side, as a set (thing -> true), and how many.
 --- holder: the list panel (its own picked table, stacks and open stacks); cols: the
 --- column states shown, or nil for the one list. A table two places share counts once
---- (in columns the panel's own table is the last column's).
+--- (in columns the panel's own table is one column's: the last one's, or after a click the clicked one's; so the
+--- columns go first, each with its own stacks. Dec 22 2026, c09-B4).
 function P.gather(holder, cols, playerObj)
     local set, n, seen = {}, 0, {}
     local own = holder._selectedItems
-    if own then
-        seen[own] = true
-        n = addList(set, n, own, holder._stacks, holder._expandedStacks, holder._inventory, playerObj)
-    end
     if cols then
         for _, cs in ipairs(cols) do
             local sel = cs.selectedItems
             if sel and not seen[sel] then
                 seen[sel] = true
-                n = addList(set, n, sel, cs.stacks, cs.expandedStacks, cs.inventory, playerObj)
+                n = addList(set, n, sel, cs.stacks, cs.expandedStacks, cs.inventory, playerObj, cols)
             end
         end
+    end
+    if own and not seen[own] then
+        n = addList(set, n, own, holder._stacks, holder._expandedStacks, holder._inventory, playerObj, cols)
     end
     return set, n
 end
@@ -98,19 +112,22 @@ end
 --- shown list is asked). A lone clicked pick stays: its card may be open on it (a thing taken from the World window
 --- keeps its card), and the window closes the card of a thing that is gone; it is handed back so the line leaves it out.
 function P.prune(holder, cols)
-    local lists, tables, seen, shown = {}, {}, {}, {}
+    local lists, sets, tables, seen, shown = {}, {}, {}, {}, {}
+    local NL = ZeD.NearbyLoot
     local known = true
     local function add(inv, sel)
-        if inv then
+        if inv and not shown[inv] then   -- (once: in columns the panel's own list is the last column's as well)
             shown[inv] = true
             local items = inv.getItems and inv:getItems()
-            if items and items.contains then lists[#lists + 1] = items else known = false end
+            -- (the one Nearby list answers from a set: asking it costs nothing, NearbyLoot.lua)
+            local into = (NL and NL.isProxy and NL.isProxy(inv)) and sets or lists
+            if items and items.contains then into[#into + 1] = items else known = false end
         end
         if sel and not seen[sel] then seen[sel] = true; tables[#tables + 1] = sel end
     end
     add(holder._inventory, holder._selectedItems)
     for _, cs in ipairs(cols or {}) do add(cs.inventory, cs.selectedItems) end
-    if not known or #lists == 0 then return nil end   -- (a list that can't be read: nothing is known to be gone)
+    if not known or #lists + #sets == 0 then return nil end   -- (a list that can't be read: nothing is known to be gone)
     local gone, was, asked = {}, 0, 0
     for _, sel in ipairs(tables) do
         for it in pairs(sel) do
@@ -118,9 +135,15 @@ function P.prune(holder, cols)
             -- (its own container first; searching a list is slow, so a big pick of things that don't name theirs waits)
             local at = it.getContainer and it:getContainer()
             local here = at ~= nil and shown[at] == true
-            if not here then
+            for i = 1, here and 0 or #sets do
+                if sets[i]:contains(it) then here = true; break end
+            end
+            -- (Dec 22 2026, c09-S3: past ASK_MAX a pick is left for a later look. It used to end the look, before
+            -- anything was dropped, so 300 picked things gone at once stayed counted and weighed until a click)
+            if not here and asked + #lists > ASK_MAX then
+                here = true
+            elseif not here then
                 asked = asked + #lists
-                if asked > ASK_MAX then return nil end
                 for i = 1, #lists do
                     if lists[i]:contains(it) then here = true; break end
                 end
