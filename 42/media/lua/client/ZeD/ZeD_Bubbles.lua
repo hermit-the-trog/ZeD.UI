@@ -560,13 +560,12 @@ end
 -- Same with pause.") The game's speed as a note that stays while it lasts: the speed buttons' own drawing, two bars
 -- paused, one arrow a step past normal (two, three). Nearest the head, under the other notes. 0 = paused.
 local function speedNow()
-    local paused = false
-    pcall(function() paused = isGamePaused() end)
-    if paused then return 0 end
-    local s = 1
-    pcall(function() s = getGameSpeed() end)
-    if s == 0 then return 0 end
-    return s
+    -- (the game's own functions straight into pcall: asked on every frame, so nothing is made. Dec 22 2026)
+    local ok, v = pcall(isGamePaused)
+    if ok and v then return 0 end
+    ok, v = pcall(getGameSpeed)
+    if ok then return v end
+    return 1
 end
 B.SPEED_ARROW_W, B.SPEED_GAP = 4, 1
 -- the drawing's width in units for speed s

@@ -2367,17 +2367,24 @@ end
 -- What the Messages note's count says (KISS #42): "ours" a new error from ZeD itself, "note" a new note (no error of
 -- ours), "others" only other mods' or the game's new errors; nil nothing new. An error's source is the mod its stack
 -- names (ZeD_Messages fileError), ZeD's by its mod name.
+-- (ZeD's own name in the game's mod list, asked once: the error notice asks this of every source on every frame,
+-- and the name does not change while the game runs. Dec 22 2026)
+local _zedModName = nil
 function B.isZeDSource(name)
     name = tostring(name or "")
     if name:sub(1, 7) == "ZeD-GUI" then return true end
-    local ok, mine = pcall(function() local mi = getModInfoByID("ZeD_UI"); return mi and mi:getName() end)
-    return ok and mine ~= nil and name == tostring(mine)
+    if _zedModName == nil then
+        local ok, mine = pcall(function() local mi = getModInfoByID("ZeD_UI"); return mi and mi:getName() end)
+        if ok and mine ~= nil then _zedModName = tostring(mine) end
+    end
+    return _zedModName ~= nil and name == _zedModName
 end
 function B.lampTone()
     local M = ZeD.Messages
     local ours, note, others = false, false, false
     for name, s in pairs(M and M.sources or {}) do
-        for _, it in ipairs(s.items or {}) do
+        -- (the notes over his head are kept already read: M.unread. Dec 22 2026)
+        for _, it in ipairs(s.kind ~= "halo" and s.items or {}) do
             if not it.read then
                 if s.kind ~= "err" then note = true
                 elseif B.isZeDSource(name) then ours = true

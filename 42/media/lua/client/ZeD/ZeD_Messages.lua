@@ -206,8 +206,12 @@ end
 function M.unread()
     local n, err = 0, false
     for _, s in pairs(M.sources) do
-        for _, it in ipairs(s.items) do
-            if not it.read then n = n + 1; if s.kind == "err" then err = true end end
+        -- (the notes over your head are kept already read, a hundred of them: never walked here. The notice asks this
+        -- several times a frame. Dec 22 2026)
+        if s.kind ~= "halo" then
+            for _, it in ipairs(s.items) do
+                if not it.read then n = n + 1; if s.kind == "err" then err = true end end
+            end
         end
     end
     return n, err
