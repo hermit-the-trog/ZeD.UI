@@ -164,7 +164,11 @@ local function finish(run)
     -- one thing used up and something new in its place (an opened can, an empty bottle): that goes back there
     if #gone == 1 then
         local fresh = {}
-        for item in pairs(now) do if not run.before[item] and not run.moved[item] and not PB.incoming[item] then fresh[#fresh + 1] = item end end
+        -- (nor a thing he grabbed just before, by the game's own Grab, that arrived meanwhile: PB.carried holds the
+        -- moves of the run before this one. Dec 22 2026, c38-B4)
+        for item in pairs(now) do
+            if not run.before[item] and not run.moved[item] and not PB.incoming[item] and not PB.carried[item] then fresh[#fresh + 1] = item end
+        end
         if #fresh >= 1 and #fresh <= 2 then for _, item in ipairs(fresh) do backs[#backs + 1] = { item, gone[1].src } end end
     end
     -- An action whose thing stays out while it is used after the action ends: the game's Read Map ends with the
