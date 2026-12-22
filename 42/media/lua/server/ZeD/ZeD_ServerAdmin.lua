@@ -164,7 +164,14 @@ local function ringSlot(log, who, kind)
     end
     if kind == "container" and (told >= AL.LOG_TOLD_MAX or mine >= AL.LOG_ACTOR_MAX) then return oldestTold end
     if mine >= AL.LOG_ACTOR_MAX then return oldest or oldestKill end
-    log.at = (log.at >= AL.LOG_MAX) and 1 or (log.at + 1)
+    -- (a line younger than half the ring is stepped over: an account at its share writes in its own oldest place, which can
+    -- be the very next one here, and its newest line went at once while its old ones stayed. w is a line's place in this
+    -- ring's order; s counts the other rings' lines too. QA's hunt c51-B2, Dec 22 2026)
+    for _ = 1, AL.LOG_MAX do
+        log.at = (log.at >= AL.LOG_MAX) and 1 or (log.at + 1)
+        local l = log[log.at]
+        if not (l and l.w) or (log.w or 0) - l.w >= AL.LOG_MAX / 2 then break end
+    end
     log.n = math.min(log.n + 1, AL.LOG_MAX)
     return log.at
 end
@@ -176,8 +183,8 @@ function Srv.actionStore(kind, who, what, target, detail, x, y, z, ex)
     local log = md.log
     local slot = ringSlot(log, who, kind)
     if not slot then return end
-    log.s = (log.s or 0) + 1
-    local row = { s = log.s, t = getTimestamp(), day = today(), kind = kind, who = who, what = what, target = target, text = detail, x = x, y = y, z = z }
+    log.s, log.w = (log.s or 0) + 1, (log.w or 0) + 1
+    local row = { s = log.s, w = log.w, t = getTimestamp(), day = today(), kind = kind, who = who, what = what, target = target, text = detail, x = x, y = y, z = z }
     if ex then row.car, row.part, row.locked, row.via = ex.car, ex.part, ex.locked, ex.via end
     log[slot] = row
 end
