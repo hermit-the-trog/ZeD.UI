@@ -1490,6 +1490,7 @@ end
 -- arrow and the ribbon follows; the footer's prompt names an icon.
 -- Called by the window after the list renders.
 -- ----------------------------------------------------------------------------
+local NO_HITS = {}
 --- Rebuilds the row's ring zone from this frame's hits when they moved.
 function CT.syncFocus(win, content)
     local F = ZeD.Input and ZeD.Input.Focus
@@ -1506,13 +1507,25 @@ function CT.syncFocus(win, content)
     -- row beside or under it comes between two of them
     zone.walkLR = true
     local cc = content._cc
-    local hits = (cc and cc.bottom and cc.hits) or {}
-    local parts = {}
-    for _, h in ipairs(hits) do parts[#parts + 1] = h.key .. "@" .. h.x .. "," .. h.y .. "," .. h.w end
-    local sig = table.concat(parts, ";")
+    local hits = (cc and cc.bottom and cc.hits) or NO_HITS
     if cc then
-        if cc.focusSig == sig then return end
-        cc.focusSig = sig
+        -- (the buttons and where they stand, against the last ones the zone was made from: field by field, Dec 22 2026,
+        -- in place of a line of text put together from all of them on every frame)
+        local was, n = cc.focusWas, #hits
+        local same = was ~= nil and was.n == n
+        if same then
+            for i = 1, n do
+                local h, o = hits[i], (i - 1) * 4
+                if was[o + 1] ~= h.key or was[o + 2] ~= h.x or was[o + 3] ~= h.y or was[o + 4] ~= h.w then same = false; break end
+            end
+        end
+        if same then return end
+        if not was then was = {}; cc.focusWas = was end
+        was.n = n
+        for i = 1, n do
+            local h, o = hits[i], (i - 1) * 4
+            was[o + 1], was[o + 2], was[o + 3], was[o + 4] = h.key, h.x, h.y, h.w
+        end
     elseif #zone.elements == 0 then
         return
     end
