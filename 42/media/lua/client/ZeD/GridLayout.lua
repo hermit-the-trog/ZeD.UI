@@ -830,14 +830,20 @@ end
 -- A mouse drag over this column's single grid (y0: where the layout starts): the ghost, the reason on the help line,
 -- and the over-state stamped for the drop. Nothing when no drag is on or the pointer is elsewhere.
 local function mouseOver(panel, GV, L, y0)
-    if not GV.mouseIn then return end
+    if not GV.mouseIn then
+        -- (the pointer left this grid's column: a release now is ZeD's usual drop. Without this one within FRESH_MS
+        -- was still a drop on the grid, so a quick flick to the next list moved nothing. The container, not the
+        -- panel: the column the pointer went to draws on the same panel and stamps its own. Dec 22 2026, c08-B1)
+        if O.panel == panel and O.inv == L.ctx.inv then O.at = 0 end
+        return
+    end
     local content, drag = GL.mouseDrag(ZeD.playerNumOf(panel))
     if not content then return end
     local step = L.cell + L.gap
     local gy = y0 + L.gridTop
     local lx, ly = GV.lmx - GV.padX, GV.my - gy - L.gap
     if lx < 0 or lx >= L.cols * step or ly < 0 or GV.my < GV.top then
-        if O.panel == panel and O.L == L then O.at = 0 end   -- (off the grid: a release here is ZeD's usual drop)
+        if O.panel == panel and O.inv == L.ctx.inv then O.at = 0 end   -- (off the grid: a release here is ZeD's usual drop)
         return
     end
     local items = carriedOf(content, drag)
