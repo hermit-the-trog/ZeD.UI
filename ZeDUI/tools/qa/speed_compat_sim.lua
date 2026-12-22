@@ -668,6 +668,61 @@ sim("Minimal Sidebar's options", "belt_mods_sim", [[
     CHK("sidebar: switched off, it stops within half a second", MS.state[0].on == false)
 ]])
 
+sim("Lifestyle's ambitions, counted", "lifestyle_ambitions_sim", [[
+    local sorts, sort = 0, table.sort
+    table.sort = function(...) sorts = sorts + 1; return sort(...) end
+    local a, n = A.counts(P)
+    table.sort = sort
+    local act, prog = 0, 0
+    for _, v in ipairs(A.sorted(P)) do
+        if v.isActive then act = act + 1; if not v.completed then prog = prog + 1 end end
+    end
+    OUT.counts = a .. "/" .. n
+    CHK("ambitions: the counts are the list's own", a == act and n == prog, OUT.counts)
+    CHK("ambitions: counting sorts nothing", sorts == 0, sorts)
+]])
+
+sim("This Is Your Life's lists and their help", "tiyl_screens_sim", [[
+    local mods, active = 0, getActivatedMods
+    getActivatedMods = function() mods = mods + 1; return active() end
+    for _ = 1, 50 do Z.ready() end
+    CHK("tiyl: ready walks no list of mods", mods == 0, mods)
+    getActivatedMods = active
+    local s = setmetatable({ kind = "page", _specs = {}, _hits = {} }, { __index = ZeD_TIYLScreen })
+    s._specs = { { id = "a:1", help = "one" }, { id = "a:11", help = "eleven" }, { id = 7, help = "seven" }, { id = "b", fn = noop } }
+    local ctx = MM.ctx
+    MM.ctx = {}
+    local function at(hot) MM.ctx.hot = hot; return tostring(s:hoverHelp()) end
+    OUT.help = table.concat({ at("page:a:1"), at("page:a:11"), at("page:7"), at("page:b"), at("page:zz"), at("pagesa:1"), at("other:a:1"), at("page"), at(nil) }, ",")
+    CHK("tiyl: the help is the pointed thing's", OUT.help == "one,eleven,seven,nil,nil,nil,nil,nil,nil", OUT.help)
+    -- (the same rows, kept by the page, drawn in another place, another list and on another page)
+    local gp, look, bar, mx, my = MM.gamepad, MM.rowLook, MM.scrollBar, getMouseX, getMouseY
+    MM.gamepad, MM.rowLook, MM.scrollBar = function() return false end, noop, noop
+    getMouseX, getMouseY = function() return -9 end, function() return -9 end
+    s.scrolls, s._boxes = {}, {}
+    s.getAbsoluteX, s.getAbsoluteY = function() return 0 end, function() return 0 end
+    s.setStencilRect, s.clearStencilRect = noop, noop
+    local r1, r2 = { h = 20, fn = noop }, { h = 20, fn = noop }
+    local function names(key, rows)
+        s._specs, s._hits = {}, {}
+        s:drawList(key, 0, 0, 200, 100, rows, noop)
+        local o = {}
+        for i, h in ipairs(s._hits) do o[i] = s._specs[i].id .. "=" .. h.id end
+        return table.concat(o, ",")
+    end
+    OUT.rows = names("a", { r1, r2 })
+    CHK("tiyl: rows are named by list and place", OUT.rows == "a:1=page:a:1,a:2=page:a:2", OUT.rows)
+    OUT.moved = names("a", { r2, r1 })
+    CHK("tiyl: a kept row that moved has its new place's name", OUT.moved == OUT.rows, OUT.moved)
+    OUT.list = names("b", { r2, r1 })
+    CHK("tiyl: and another list's", OUT.list == "b:1=page:b:1,b:2=page:b:2", OUT.list)
+    s.kind = "other"
+    OUT.page = names("b", { r2, r1 })
+    CHK("tiyl: and another page's", OUT.page == "b:1=other:b:1,b:2=other:b:2", OUT.page)
+    MM.gamepad, MM.rowLook, MM.scrollBar, getMouseX, getMouseY = gp, look, bar, mx, my
+    MM.ctx = ctx
+]])
+
 sim("The Lifestyle folder's song that cannot play", "lifestyle_menu_sim", [[
     LM.stop()
     local now = 5000
