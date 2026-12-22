@@ -318,7 +318,12 @@ local function refresh(win, p)
     s.v = ok and v or nil
     s.armor = B.armor(p)
     s.busy = B.busy(p)
+    -- the open fold's rows, made here once with the reading: every frame draws the same list (Dec 22 2026)
+    local okR, rows = pcall(B.rows, s.v, s.armor, s.busy)
+    if not okR and ZeD.logOnce then ZeD.logOnce("ams burden rows", rows) end
+    s.rows = okR and rows or nil
 end
+local NO_ROWS = {}
 
 -- the mod's own calls behind its buttons (ArmorMakesSense_BurdenPanel: onTakeOffClick, onWearClick)
 function B.takeOff(win)
@@ -476,7 +481,7 @@ function B.draw(panel, win, x, y, w, view)
     local pn = pnum(win)
     zone(win, { id = "fold", x = x, y = y, w = w, h = hh, fn = function() B.openFor[pn] = not (B.openFor[pn] == true) end })
     local h = hh
-    if isOpen then h = h + drawRows(panel, win, x, y + hh, w, view, B.rows(s.v, s.armor, s.busy)) end
+    if isOpen then h = h + drawRows(panel, win, x, y + hh, w, view, s.rows or NO_ROWS) end
     for _, z in ipairs(s.zones) do
         z.view = view
         if ZeD.EquipmentTab.followY then ZeD.EquipmentTab.followY(win, "ams:" .. z.id, z.y) end   -- (the pad's scroll-follow)
@@ -493,7 +498,7 @@ function B.h(win, w)
     local s = st(win)
     local isOpen = open(win)
     if s.h and s.hw == w and s.hOpen == isOpen then return s.h end
-    local n = isOpen and #B.rows(s.v, s.armor, s.busy) or 0
+    local n = isOpen and #(s.rows or NO_ROWS) or 0
     return headH() + n * (ZeD.T.rowH or ZeD.T.px(20))
 end
 
