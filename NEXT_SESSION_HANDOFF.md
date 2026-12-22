@@ -78,9 +78,9 @@ Read this first, then STATE.md for what is true now. Earlier versions of this fi
 - QA's bug hunt of Dec 22 (`ZeDUI/qa/CHECK_bughunt_20261222.md`): Build's fixes are on both lines. Five faults, N14 to
   N18, are open with tried fixes ready, and they go in before the next send. Then QA's release test on both lines.
 - The new Workshop cover, "Double Window", is in `ZeDUI/workshop/thumbnail/double_window/`: use the light one (Hermit, Dec
-  22: "I like the light version better."). An Unstable version is drawn and waits for his word, and nothing goes to Steam
-  without his own go. STATE.md lists what must change with it, so the old cover does not come back. The joke lines in
-  the Chinese About page stay as they are (Hermit, Dec 11).
+  22: "I like the light version better."). The Unstable version says UNSTABLE where the slogan is, with no caution tape.
+  It is drawn and waits for his word, and nothing goes to Steam without his own go. STATE.md lists what must change with
+  it, so the old cover does not come back. The joke lines in the Chinese About page stay as they are (Hermit, Dec 11).
 - Unstable is public (Hermit, Dec 17: "Keep it public"). Every send tool sends it as Public since Dec 22 (5b52ccc68).
 - Workshop page fixes (Dec 10) are live and checked: four page texts, both collections (Supported Mods 52 items,
   add-ons 7), the three first posts and the reply to Ache; then the stable page's five moving

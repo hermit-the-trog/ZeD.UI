@@ -103,10 +103,11 @@ these, only 327 has been seen in the game so far.
 - QA's bug hunt of Dec 22 read the whole mod and the release tools: 555 findings stand after a second look, with a
   Fix first list for the next 1.1.x. The worst can freeze the game: another mod fails, its question is answered, and it
   fails again. Start at `ZeDUI/qa/CHECK_bughunt_20261222.md`; the exact fixes are in `ZeDUI/qa/bughunt_20261222/`.
-  Build's fixes for it are on both lines since Dec 22 at 13:59 (`bridges-12`, and `punch-nov30` for the next 1.1.x), each
-  group checked by a second reader. They mend faults and speed up the drawing. Also, 32 font files that nothing loads are
-  gone, 2 MB less for each player to download (0f0dcaa64). QA reads them group by group, then runs the release test on both
-  lines and tries the fixes in the game. What is left, mostly small, is in QA's file under "What is left".
+  Build's fixes for it are on both lines since Dec 22 (`bridges-12`, and `punch-nov30` for the next 1.1.x): the main
+  groups at 13:59, each checked by a second reader, and three small ones at 14:18 (24087f424, 68c92c53a). They mend
+  faults and speed up the drawing. Also, 32 font files that nothing loads are gone, 2 MB less for each player to
+  download (0f0dcaa64). QA reads them group by group, then runs the release test on both lines and tries the fixes in
+  the game. What is left, mostly small, is in QA's file under "What is left".
 - Five faults are still open (QA's second edition, 91482f135), all to go in before the next send. Each has a fix that worked
   in the game: `tried_fixes_main.patch` and `tried_fixes_1.2.patch` in `ZeDUI/qa/bughunt_20261222/`. The worst is N18: the
   settings of every mod that is off are lost when ZeD saves one of its own. N17: New game can start without the player's
@@ -136,7 +137,8 @@ on both lines; the one is rt_sys's Nearby loot key row, which Build puts down to
   the mod's files), and 1.2.3's lists, tabs and belt at rest and under the pointer.
 - Build, Dec 22: times taken with -debug are not the player's. For what players get, use
   `whole_run.py --nodebug` on bridges-12. Without debug mode, ZeD-GUI alone runs more frames a second than the game's own
-  windows, and so it does with collection 6 (129 mods) on.
+  windows, and so it does with collection 6 (129 mods) on. The script takes its pictures from outside the game since
+  4aa6d4f56, because the game's own picture at 4K stops the game for about 1.4 seconds.
 - This PC: the 150 to 185 ms stall about every 77 s was the unused built-in network port. Hermit turned the port off on
   Dec 22, and a 621-second watch has shown no stall since. A lone frame of 150 ms or more is now something new.
 
@@ -320,9 +322,10 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   Dec 22). The one to use has light windows with green accents (Hermit: "I like the light version better."):
   `double_window_light_animated.gif` in `ZeDUI/workshop/thumbnail/double_window/`, with its stills and the script that draws
   it (324c1629c). The dark one beside it is the first version. It is to replace "the animated poster and cover" (Hermit).
-  Nothing is on Steam yet, and each change there needs his own go. An Unstable version, the same cover with the caution tape
-  along its foot, is drawn and waits for his word (`double_window_light_unstable_1.gif` in the sessions' shared notes
-  folder, `twin_cover`).
+  Nothing is on Steam yet, and each change there needs his own go. The Unstable version is the same cover with UNSTABLE
+  where the slogan is (Hermit: "Instead of double your pleasure, it just says unstable."). It is drawn and waits for his
+  word (`double_window_light_unstable_2.gif` in the sessions' shared notes folder, `twin_cover`). He turned down a draft
+  with caution tape along the foot: "I see it everywhere. It's an AI trait." The Unstable cover on Steam now has that tape.
 - Where the 1993 cover still is, for the day of the swap: the send tools name it, so the next send would bring it back
   (`release_1_0.py` lines 55 and 56 for stable, `send_unstable.py` line 26, on main, `punch-nov30` and `bridges-12`; the
   new files are on main only). The picture on the game's Mods screen is its still, `42/poster.png`; that one changes only
@@ -337,10 +340,11 @@ test found two faults from 298 (6d89a8cf3), both fixed and rechecked at 4K and 1
   has 1,148 mods: 582 work as they are, 288 need nothing, 134 fixed, 35 still lose something (most are whole interfaces
   of their own: pick that one or ZeD) and 109 it can't tell. These are read from code or run in a sim, so no page calls
   any of them compatible until QA has seen it in the game. The 15 additions Hermit picked and the mod support
-  leave 62 lines of `UI.json` in English only (Dec 14): none of the 27 other languages has them yet. QA's checks are written (26 sets of mods, `ZeDUI/tools/qa/v12_run.ps1`; Build's 33 checks,
-  `ZeDUI/qa/V12_CHECKS.md` on the branch). Hermit said yes the morning of Dec 11; how many have run is in QA's reports [check]. On Dec 14 QA is trying the five
-  newest supports in the game (`ZeDUI/qa/v12_five_to_try.md` on the branch: menu icon packs, crafting mods, the place name on Maps,
-  safehouse VIPs, a menu mod's background).
+  added 62 lines to `UI.json`; all 27 other languages have them since Dec 22 (09ad8aea8). QA's checks are written (26
+  sets of mods, `ZeDUI/tools/qa/v12_run.ps1`; Build's 33 checks, `ZeDUI/qa/V12_CHECKS.md` on the branch). Hermit said
+  yes the morning of Dec 11; how many have run is in QA's reports [check]. On Dec 14 QA is trying the five newest
+  supports in the game (`ZeDUI/qa/v12_five_to_try.md` on the branch: menu icon packs, crafting mods, the place name on
+  Maps, safehouse VIPs, a menu mod's background).
 - The goal is the whole collection on at once (Hermit, Dec 13: "when people download a collection, they generally
   activate all of it"). The ten biggest are ready as whole mod lists, with the mods ZeD-GUI replaces turned off in each
   (`ZeDUI/qa/whole/whole.md`, `ZeDUI/tools/qa/collections/whole_run.py`, both on the branch). One has played in the game
