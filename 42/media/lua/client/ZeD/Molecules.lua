@@ -4080,14 +4080,17 @@ end
 -- external margin (gaps are produced by the ink strip background showing
 -- through 1px between cells).
 -- ---------------------------------------------------------------------------
+-- the strip's own ink and paper, and the dots over a cell that is off (made once, Dec 22 2026: every cell made its
+-- own on every frame; nothing drawn from them writes to them)
+local CTX_INK, CTX_PAPER = { r = 0.08, g = 0.08, b = 0.08, a = 1 }, { r = 0.95, g = 0.95, b = 0.95, a = 1 }
+local CTX_DOTS_ON, CTX_DOTS = { r = 0.95, g = 0.95, b = 0.95, a = 0.7 }, { r = 0.08, g = 0.08, b = 0.08, a = 0.55 }
 function ZeD.Molecules.drawContextCell(panel, x, y, def, flags, T)
     local ctx = T.ctx
     local A = ZeD.Atoms
     -- The context menu uses a LOCKED System 7 paper/ink palette (matching
     -- drawContextBalloon) so cells stand out identically on every theme.
     -- Active cell still uses the theme accent so selection feedback adapts.
-    local ink    = { r = 0.08, g = 0.08, b = 0.08, a = 1 }
-    local paper  = { r = 0.95, g = 0.95, b = 0.95, a = 1 }
+    local ink, paper = CTX_INK, CTX_PAPER
     local accent = T.accent
     local accentBright = T.accentBright or T.accent
 
@@ -4162,11 +4165,7 @@ function ZeD.Molecules.drawContextCell(panel, x, y, def, flags, T)
 
     -- Disabled stipple overlay (drawn OVER the icon so stipple is visible)
     if flags.isDisabled then
-        local stipAlpha = flags.isActive and 0.7 or 0.55
-        local stipColor = flags.isActive
-            and {r = paper.r, g = paper.g, b = paper.b, a = stipAlpha}
-            or  {r = ink.r,   g = ink.g,   b = ink.b,   a = stipAlpha}
-        A.drawDisabledStipple(panel, x, y, ctx.cellW, ctx.cellH, stipColor)
+        A.drawDisabledStipple(panel, x, y, ctx.cellW, ctx.cellH, flags.isActive and CTX_DOTS_ON or CTX_DOTS)
     end
 
     -- Submenu indicator (3×3 corner triangle bottom-right)
@@ -4197,7 +4196,7 @@ function ZeD.Molecules.drawContextStrip(panel, x, y, state, T)
     local A = ZeD.Atoms
     -- The strip housing uses LOCKED ink so the 1px gridlines between
     -- paper-white cells read dark-on-white on every theme.
-    local ink    = { r = 0.08, g = 0.08, b = 0.08, a = 1 }
+    local ink = CTX_INK
 
     local items = state.items
     local N = #items
