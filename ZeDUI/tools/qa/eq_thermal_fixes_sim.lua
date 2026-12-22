@@ -139,8 +139,8 @@ if csrc then
         check("COLS: the 220 card, Large text: one", ZeD.ThermalTab.gridCols(300) == 1)
     end
 end
-check("COLS: the draw uses it", has(TT, "local nCols = ZeD.ThermalTab.gridCols(listW, celsius)"))
-check("COLS: the measure uses it", has(TT, "math.ceil(#PART_ORDER / ZeD.ThermalTab.gridCols(listW, celsius))"))
+check("COLS: the draw uses it", has(TT, "contentW - pad * 2, nCols)"))
+check("COLS: the measure uses it", has(TT, "_measureGridContent(data, nCols)") and has(TT, "math.ceil(#PART_ORDER / nCols)"))
 check("COLS: one column stacks every cell", has(TT, "if nCols == 1 then leftY = cy + rowH + rowGap"))
 
 print("-- HOVER")

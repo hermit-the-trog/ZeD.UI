@@ -349,7 +349,10 @@ function ZeD.ThermalTab.render(panel, win, x, y, w, h)
     -- Measure total scrollable content: zone A body + zone B grid
     local scroll  = win._thermalScroll
     local scrollW = T.sp.scrollbarW
-    local gridContentH = ZeD.ThermalTab._measureGridContent(data, w - pad * 2, scrollW, win._thermalCelsiusNow)
+    -- (one column count for the measure and the draw, at the narrowest the body draws: measured without the scroll bar
+    -- it could be two where the draw, a bar narrower, made one, and the cells ran over the block under them. Dec 22 2026)
+    local nCols = ZeD.ThermalTab.gridCols(w - pad * 2 - scrollW, win._thermalCelsiusNow)
+    local gridContentH = ZeD.ThermalTab._measureGridContent(data, nCols)
     -- the picked region's block under the grid (measured with no panel: the code that draws it)
     local pickedH = T.px(8) + ZeD.ThermalTab._renderPicked(nil, win, data, 0, 0, w - pad * 2 - scrollW)
     local totalContentH = padTop + zoneAH + T.sp.afterLine + gridContentH + pickedH
@@ -429,7 +432,7 @@ function ZeD.ThermalTab.render(panel, win, x, y, w, h)
     -- ── Zone B: Body part grid ──
     local gridY = curY + T.sp.afterLine
     ZeD.ThermalTab._renderCardGrid(panel, win, data,
-        x + pad, gridY, contentW - pad * 2, gridContentH)
+        x + pad, gridY, contentW - pad * 2, nCols)
 
     -- The picked region's eight rows under the grid. The grid's cells and these rows are
     -- the controller's stops (ZeD_TabFill zones): the D-pad walks the cells, A picks one,
@@ -762,7 +765,7 @@ local function cellFacts(data, view, celsius)
 end
 
 ZeD.ThermalTab._headOpts = {}
-function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, rh)
+function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, nCols)
     local T    = ZeD.T
     local A    = ZeD.Atoms
     local M    = ZeD.Molecules
@@ -797,7 +800,6 @@ function ZeD.ThermalTab._renderCardGrid(panel, win, data, rx, ry, rw, rh)
     -- Two-column body part grid (one column where two would leave a cell no room for its part's name)
     win._thermalHoverCell = nil
     local colGap = T.sp.sm
-    local nCols = ZeD.ThermalTab.gridCols(listW, celsius)
     local colW = (nCols == 2) and math.floor((listW - colGap) / 2) or listW
     local leftY  = drawY
     local rightY = drawY
@@ -909,7 +911,7 @@ end
 -- CONTENT HEIGHT MEASUREMENT
 -- ============================================================================
 
-function ZeD.ThermalTab._measureGridContent(data, listW, scrollW, celsius)
+function ZeD.ThermalTab._measureGridContent(data, nCols)
     local T    = ZeD.T
 
     local total = 0
@@ -925,7 +927,7 @@ function ZeD.ThermalTab._measureGridContent(data, listW, scrollW, celsius)
     local lblH = ZeD.TM:getFontHeight(T.fontF2)
     local rowH = math.max(valH, lblH) + T.px(8)
     local rowGap = T.sp.xs
-    local numRows = math.ceil(#PART_ORDER / ZeD.ThermalTab.gridCols(listW, celsius))
+    local numRows = math.ceil(#PART_ORDER / nCols)
     total = total + numRows * (rowH + rowGap)
 
     return total
