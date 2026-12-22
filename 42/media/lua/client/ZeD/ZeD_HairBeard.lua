@@ -794,7 +794,11 @@ function HB.run(win, key)
         pcall(function() ZeD.uiSound("UIActivateButton") end)
         return true
     end
-    st.busy = { verb = r.verb, part = r.part, t0 = getTimestampMs(), label = r.label }
+    -- (was: the look before it, so the end can tell a cut from one that was stopped)
+    local hv = p:getHumanVisual()
+    local was
+    if r.part == "beard" then was = hv:getBeardModel() elseif r.part == "hair" then was = hv:getHairModel() end
+    st.busy = { verb = r.verb, part = r.part, t0 = getTimestampMs(), label = r.label, was = was, wear = r.mk and r.mk.wear }
     st.done, st.sel = nil, nil
     pcall(function() ZeD.uiSound("UIActivateButton") end)
     return true
@@ -802,7 +806,19 @@ end
 
 function HB.stop(win)
     local p = win._playerObj
+    local b = win._hb and win._hb.busy
+    if b then b.stopped = true end
     if p then pcall(ISTimedActionQueue.clear, p) end
+end
+
+-- did what b queued really happen: the hair or beard is another one, the make-up is worn
+local function didIt(b, p, hv)
+    if b.part == "makeup" then
+        for _, w in ipairs(ZeD.MakeUp.worn(p)) do if w.item:getFullType() == b.wear then return true end end
+        return false
+    end
+    if b.part == "beard" then return hv:getBeardModel() ~= b.was end
+    return hv:getHairModel() ~= b.was
 end
 
 local function watchBusy(win, st, p)
@@ -812,9 +828,18 @@ local function watchBusy(win, st, p)
     -- the hat's unequip runs first: wait up to a few seconds for the cut to be queued (make-up's action is one
     -- tick long and comes first: a moment is enough)
     if not b.seen and getTimestampMs() - b.t0 < ((b.part == "makeup") and 400 or 3000) then return end
-    st.busy = nil
     local hv = p:getHumanVisual()
-    if b.part == "makeup" then
+    local did = didIt(b, p, hv)
+    -- (on a server the new look arrives a moment after the action ends)
+    if not did and not b.stopped and isClient() then
+        b.endAt = b.endAt or getTimestampMs()
+        if getTimestampMs() - b.endAt < 2000 then return end
+    end
+    st.busy = nil
+    -- (stopped, or knocked off by a move or a hit: nothing changed, so nothing is said to be done. QA's hunt c28-B3, Dec 22 2026)
+    if not did then
+        st.done = nil
+    elseif b.part == "makeup" then
         st.done = tr("UI_ZeD_Hair_DoneMakeUp", b.label or "")
     elseif b.part == "beard" then
         local bs = getBeardStylesInstance():FindStyle(hv:getBeardModel())
