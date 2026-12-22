@@ -201,9 +201,14 @@ end
 -- each frame before the UI draws: the glass on while paused, off while the game plays, on each window
 local SLOTS = { { key = "_glass", kids = "_kids", get = charWin, rect = function(w) return PL.rect(w) end },
                 { key = "_wglass", kids = "_wkids", get = worldWin, rect = function(w) return PL.worldRect(w) end } }
--- (split view: the second player's pair gets its own glass; read only while split view is on)
-local SLOTS2 = { { key = "_glassP2", kids = "_kidsP2", get = function() return charWin(1) end, rect = function(w) return PL.rect(w) end },
-                 { key = "_wglassP2", kids = "_wkidsP2", get = function() return worldWin(1) end, rect = function(w) return PL.worldRect(w) end } }
+-- (split view: the other players' pairs get their own glass, up to three more players; read only while split view is on.
+-- QA's hunt c37-B5, Dec 22 2026: the third and fourth had none)
+local SLOTS2 = {}
+for n = 1, 3 do
+    local p = "P" .. (n + 1)
+    SLOTS2[#SLOTS2 + 1] = { key = "_glass" .. p, kids = "_kids" .. p, get = function() return charWin(n) end, rect = function(w) return PL.rect(w) end }
+    SLOTS2[#SLOTS2 + 1] = { key = "_wglass" .. p, kids = "_wkids" .. p, get = function() return worldWin(n) end, rect = function(w) return PL.worldRect(w) end }
+end
 function PL.frame()
     for _, s in ipairs(SLOTS) do PL.frameFor(s) end
     if ZeD.splitWindows == true then for _, s in ipairs(SLOTS2) do PL.frameFor(s) end end
