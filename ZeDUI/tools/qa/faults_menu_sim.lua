@@ -559,9 +559,9 @@ do
         -- (the game: an inner clip leaves its rectangle behind when it is cleared)
         local F = "ZeD_MainMenuDesktopPick.lua"
         local clip, at = "body", nil
-        local env = { ZeD_MMDesktopPick = {}, NAME_GAP = 2, DT = { drawChip = function() clip = "swatch"; return true end, nameText = tostring },
+        local env = { ZeD_MMDesktopPick = {}, NAME_GAP = 2, DT = { drawChip = function() clip = "swatch"; return true end, nameText = tostring, nameKey = tostring },
             MM = { gamepad = function() return false end, ctx = {}, textW = function() return 5 end },
-            ZeD = { T = T, Atoms = { frame = function() at = at or clip end, truncateText = function(t) return t end } } }
+            ZeD = { T = T, tr = tostring, Atoms = { frame = function() at = at or clip end, truncateText = function(t) return t end } } }
         run(env, F, cut(root, F, "function ZeD_MMDesktopPick:drawSwatch("))
         env.ZeD_MMDesktopPick.drawSwatch({ kind = "desk", pickFn = nop, _hits = {}, _specs = {}, getAbsoluteX = function() return 0 end, getAbsoluteY = function() return 0 end, _body = { x = 0, y = 20, w = 300, h = 200 }, drawText = nop, drawRect = nop,
             clearStencilRect = function() clip = "none" end, setStencilRect = function(_, x, y, w, h) clip = (y == 20 and w == 300 and h == 200) and "body" or "other" end },
