@@ -600,7 +600,28 @@ function ZeD.BuildingTab.startBuild(win, state)
         -- the crate when the build ended. The craft window's rule, as CC.moveCraftInputs does for crafts: the
         -- recipe's inputs not on the player are moved into the inventory before the walk, so the build has them;
         -- the kept ones (tools) go back after it, and every moved one goes back when the walk fails (no build).
+        -- (Dec 22 2026) The game's walk to a wall or to stairs clears the player's queue first (walkAdjWall, walkAdj):
+        -- it threw away the moves queued just before it, so the build ran without its materials. The game queues
+        -- nothing before that walk. Here the queue is cleared before the moves and the walk keeps them.
+        local function isStairs(self)
+            local ok, v = pcall(function() return luautils.stringEnds(self.objectInfo:getScript():getName(), "Stairs") end)
+            return ok and v or false
+        end
+        buildEntity.walkTo = function(self, wx, wy, wz)
+            local stairs = isStairs(self)
+            if not stairs and not self.isWallLike then return ISBuildIsoEntity.walkTo(self, wx, wy, wz) end
+            local sq = getCell():getGridSquare(wx, wy, wz)
+            if not stairs then return luautils.walkAdjWall(playerObj, sq, self.north, true) end
+            -- (the foot of the stairs, not their top, and none of the tiles they will stand on)
+            local taken = self:getOccupiedTiles(sq)
+            if self.north then sq = getCell():getGridSquare(wx + 2, wy, wz)
+            else sq = getCell():getGridSquare(wx, wy + 2, wz) end
+            return luautils.walkAdj(playerObj, sq, true, taken)
+        end
         buildEntity.tryBuild = function(self, bx, by, bz)
+            if (self.isWallLike or isStairs(self)) and not (ISBuildMenu and ISBuildMenu.cheat) then
+                ISTimedActionQueue.clear(playerObj)
+            end
             local keep, all = {}, {}
             pcall(function()
                 local lg = self.buildPanelLogic
@@ -621,13 +642,13 @@ function ZeD.BuildingTab.startBuild(win, state)
                 end
             end)
             local q = ISTimedActionQueue.getTimedActionQueue(playerObj)
-            local before = (q and q.queue) and #q.queue or 0
             ISBuildIsoEntity.tryBuild(self, bx, by, bz)
             local built = false
             local after = q and q.queue
             if after then
-                for i = math.max(1, before), #after do
-                    if after[i] and after[i].Type == "ISBuildAction" then
+                -- (the whole queue: the walk may have cleared what was there. One already counted is an earlier build)
+                for i = 1, #after do
+                    if after[i].Type == "ISBuildAction" and not after[i]._zedCounts then
                         built = true
                         CC.countOnDone(after[i], playerObj, recipeName, "ZeD_BuildCounts")
                     end
