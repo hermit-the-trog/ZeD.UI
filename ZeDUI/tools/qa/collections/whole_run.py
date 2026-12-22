@@ -17,6 +17,8 @@ so no save, setting or Workshop download is touched. Takes QA's game lock and gi
                anyway). In debug mode the game's Lua keeps a record of every local variable for its debugger, and all
                Lua runs slower for it: times taken with -debug are not the player's.
       --jfr    Java's flight recorder on: what each thread ran and waited on (run.jfr; read with the game's own jre64/bin/jfr.exe)
+      --watch  the drop catcher beside whatever runs (frame_watch.lua): every second with 90 frames or fewer and every
+               frame of 34 ms and over, with what ran in it; read with drops.py. "--watch named": ZeD's functions too
       --perf   Windows' counters once a second beside the run (perf.csv): every program's processor time, the game's disk use
       --look   one check in place of the collection's scripts: <name>.lua beside this file, tag lok, ends "ZEDQA lok DONE"
       --rt     QA's release test (release_test.txt) in place of the collection's scripts, on this worktree's ZeD-GUI
@@ -81,6 +83,7 @@ PERF = [r"\Process(*)\% Processor Time", r"\Process(ProjectZomboid64)\IO Write B
         r"\PhysicalDisk(_Total)\Disk Write Bytes/sec", r"\PhysicalDisk(_Total)\Disk Read Bytes/sec", r"\Memory\Pages/sec"]
 JFR, JFRFILE = False, "zedqa.jfr"
 NODEBUG = False
+WATCH = None
 
 
 def stage(n, ids, game, prof=False, mem=None):
@@ -130,6 +133,11 @@ def stage(n, ids, game, prof=False, mem=None):
     put(os.path.join(mods, "WholeQuiet", "42", "mod.info"), "name=Whole run, quiet\r\nid=WholeQuiet\r\nversionMin=42.0\r\n")
     put(os.path.join(mods, "WholeQuiet", "42", "media", "lua", "shared", "AAWholeQuiet.lua"), "local function off() UIManager.setShowLuaDebuggerOnError(false) end\noff()\nEvents.OnMainMenuEnter.Add(off)\n")   # (the game turns it on after OnGameBoot)
     os.makedirs(os.path.join(mods, "WholeQuiet", "common"), exist_ok=True)
+    wf = os.path.join(mods, "WholeQuiet", "42", "media", "lua", "shared", "AAWholeWatch.lua")
+    if os.path.isfile(wf):
+        os.remove(wf)
+    if WATCH:                           # (first in the list, so every event handler of every mod goes through it)
+        put(wf, ("ZEDQA_FW_NAMED = true\n" if WATCH == "named" else "") + read(os.path.join(HERE, "frame_watch.lua")))
     save = os.path.join(STAGE, "Saves", "Sandbox", "ZeD-QA")
     shutil.copytree(os.path.join(Z, "Saves", "Sandbox", "ZeD-QA"), save)
     for f in ("options.ini", "version.txt"):
@@ -218,7 +226,10 @@ def main():
     a = sys.argv[1:]
     n, game, prof = int(a[0]), "--game" in a, "--prof" in a
     mem = a[a.index("--mem") + 1] if "--mem" in a else None
-    global GCLOG, JFR, NODEBUG
+    global GCLOG, JFR, NODEBUG, WATCH
+    if "--watch" in a:
+        i = a.index("--watch") + 1
+        WATCH = "named" if i < len(a) and a[i] == "named" else "on"
     GCLOG, JFR, NODEBUG = "--gclog" in a, "--jfr" in a, "--nodebug" in a
     drop = set(a[a.index("--drop") + 1].split(",")) if "--drop" in a else set()
     d = json.load(open(os.path.join(REPO, "ZeDUI", "qa", "whole", "whole_%02d.json" % n), encoding="utf-8"))
@@ -259,7 +270,7 @@ def main():
             man = [l for l in read(os.path.join(QA, "release_test.txt")).splitlines() if l.strip() and not l.lstrip().startswith("#")]
             put(os.path.join(STAGE, "qa", "whole.txt"), "\n".join(man) + "\n")
         print("folder ready", flush=True)
-        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, ((look + ("_game" if game else "") + ("_" + a[a.index("--arg") + 1] if "--arg" in a else "")) if look else ("rt" if "--rt" in a else "game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "") + ("_nodebug" if NODEBUG else "") + ("_" + REF.replace("/", "-") if REF != "HEAD" else "")))
+        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, ((look + ("_game" if game else "") + ("_" + a[a.index("--arg") + 1] if "--arg" in a else "")) if look else ("rt" if "--rt" in a else "game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "") + ("_nodebug" if NODEBUG else "") + ({"on": "_watch", "named": "_watchnamed"}.get(WATCH, "")) + ("_" + REF.replace("/", "-") if REF != "HEAD" else "")))
         os.makedirs(out, exist_ok=True)
         env = dict(os.environ, ZEDQA_NOSTEAM="1", ZEDQA_ZDIR=STAGE, ZEDQA_EXTRA_QADIR=os.path.join(STAGE, "qa"))
         perf = None
