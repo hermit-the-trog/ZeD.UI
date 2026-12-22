@@ -49,7 +49,8 @@ local MS = ZeD.ModScan
 local VANILLA = "pz-vanilla"
 local PICKS = "ZeD_Picks"         -- ZeD's helper mod for file picks (ZeD_ModPicks)
 local HIDE_FILE = "ZeD_modconflicts_hidden.txt"
-local SLICE = 60                  -- folder listings per slice (the scan yields between slices)
+local SLICE = 8                   -- folder listings per slice (the scan yields between slices; 60 of them, each a
+                                  -- look at the disk, overran MS.step's share of a frame: Dec 22 2026)
 local WS_POLL_MS, WS_POLL_OPEN_MS = 30000, 10000
 
 -- the script kinds that are read, with the word the screen uses for each
@@ -157,13 +158,14 @@ end
 local function scanBody(res)
     local loaded = jlist(getActivatedMods())
     local roots, isLoaded = {}, {}
-    for _, id in ipairs(loaded) do
+    for k, id in ipairs(loaded) do
         isLoaded[id] = true
         local m = getModInfoByID(id)
         if m then
             roots[norm(m:getVersionDir())] = id
             roots[norm(m:getCommonDir())] = id
         end
+        if k % 50 == 0 then coroutine.yield() end
     end
     -- 1. the Lua files: which mod's copy loaded, by relative path
     local winner, shown, dirs, dirList = {}, {}, {}, {}
@@ -187,7 +189,7 @@ local function scanBody(res)
             if dir and not dirs[dir] then dirs[dir] = true; dirList[#dirList + 1] = dir end
         end
         work = work + 1
-        if work % 400 == 0 then coroutine.yield() end
+        if work % 100 == 0 then coroutine.yield() end
     end
     -- every loaded mod's copy of those folders: a .lua there that another mod's copy beat.
     -- ZeD picks (ZeD_ModPicks) is not a side: a file it holds is still the two mods'
@@ -216,17 +218,18 @@ local function scanBody(res)
             end
         end
     end
+    -- (only the paths two mods or more hold are put in order: all the loaded files' paths, thousands, were
+    -- sorted in one frame for the few that matter, Dec 22 2026)
     local rels = {}
-    for rel in pairs(holders) do rels[#rels + 1] = rel end
-    table.sort(rels)
+    for rel, h in pairs(holders) do if #h >= 2 then rels[#rels + 1] = rel end end
+    coroutine.yield()
+    ZeD.ModOrder.sort(rels)
     for _, rel in ipairs(rels) do
         local h = holders[rel]
-        if #h >= 2 then
-            local w = winner[rel]
-            if w == PICKS then w = h[#h] end
-            for _, id in ipairs(h) do
-                if id ~= w then addConflict(res, "file", id, w, shown[rel] or rel) end
-            end
+        local w = winner[rel]
+        if w == PICKS then w = h[#h] end
+        for _, id in ipairs(h) do
+            if id ~= w then addConflict(res, "file", id, w, shown[rel] or rel) end
         end
     end
     -- copies that are the same, word for word, are no conflict (a grey note)
@@ -238,7 +241,7 @@ local function scanBody(res)
                 for _, path in ipairs(e.things) do
                     if ZeD.ModPicks and ZeD.ModPicks.same(e.loser, e.winner, path) then e.same = e.same + 1 end
                     work = work + 1
-                    if work % 8 == 0 then coroutine.yield() end
+                    coroutine.yield()   -- (after each: two whole files read)
                 end
                 e.sameAll = e.same == #e.things
             end
@@ -302,7 +305,7 @@ function MS.start()
 end
 
 -- how much of a frame one MS.step call may take
-local STEP_MS = 6
+local STEP_MS = 3   -- (6 ms was most of a 120 fps frame, every frame of the scan)
 local errLogged = false
 --- Run slices of the scan for up to STEP_MS; the Mods screen calls this every
 --- frame its list page is up. The first call starts the scan itself.
@@ -392,14 +395,19 @@ function MS.wsText(state)
     return k and ZeD.tr(k) or nil
 end
 
-local function onDetails(target, status, info)
-    local ws = MS.ws
-    if not ws then return end   -- (a reply that outlived a Lua reload: nothing here to fill)
-    ws.pending = false
-    if tostring(status) ~= "Completed" or not info then return end
-    local items, order = {}, {}
-    for i = 0, info:size() - 1 do
-        local d = info:get(i)
+-- STEAM'S ANSWER, READ A LITTLE EACH FRAME (Dec 22 2026): every subscribed item, eight questions each and
+-- then a sort, came in one frame each ten seconds the screen was up: 1,500 items is 12,000 calls. The items the
+-- screen shows stay until the whole answer is read, and stay the same tables when Steam says nothing new.
+local answer = nil   -- { info, i (the next), n, items, order, same (nothing new so far) }
+local ANSWER_MS = 2
+local function readAnswer()
+    local a, ws = answer, MS.ws
+    if not a then return end
+    local info, items, order = a.info, a.items, a.order
+    local t0 = nowMs()
+    while a.i < a.n do
+        local d = info:get(a.i)
+        a.i = a.i + 1
         local id = tostring(d:getIDString())
         local it = { id = id, title = tostring(d:getTitle() or id), state = MS.wsState(d:getState()),
                      updated = tonumber(tostring(d:getTimeUpdated())) or 0, size = tonumber(tostring(d:getFileSize())) or 0,
@@ -410,9 +418,31 @@ local function onDetails(target, status, info)
         elseif it.state == "ok" and (f.state ~= "ok" or it.updated > f.updated) then ws.updatedNow[id] = true end
         items[id] = it
         order[#order + 1] = it
+        local old = ws.items[id]
+        if not (old and old.title == it.title and old.state == it.state and old.updated == it.updated
+                and old.size == it.size and old.children == it.children) then a.same = false end
+        if a.i < a.n and nowMs() - t0 >= ANSWER_MS then return end
     end
-    table.sort(order, function(a, b) return string.lower(a.title) < string.lower(b.title) end)
+    answer = nil
+    ws.pending = false
+    if a.same and #ws.order == #order then return end
+    local low = {}
+    for _, it in ipairs(order) do low[it] = string.lower(it.title) end
+    ZeD.ModOrder.sort(order, function(x, y) return low[x] < low[y] end)
     ws.items, ws.order = items, order
+end
+
+-- (an answer that cannot be read is let go: asked again at the next poll)
+local function stepAnswer()
+    if answer and not pcall(readAnswer) then answer = nil; if MS.ws then MS.ws.pending = false end end
+end
+
+local function onDetails(target, status, info)
+    local ws = MS.ws
+    if not ws then return end   -- (a reply that outlived a Lua reload: nothing here to fill)
+    if tostring(status) ~= "Completed" or not info then ws.pending = false; return end
+    answer = { info = info, i = 0, n = info:size(), items = {}, order = {}, same = true }
+    stepAnswer()   -- (a short answer is whole at once; MS.wsPoll reads the rest)
 end
 
 --- Ask Steam for every subscribed item's state: at most every 10 s with `open`
@@ -421,6 +451,7 @@ end
 function MS.wsPoll(open)
     local ws = MS.ws
     if ws.fake then return end
+    stepAnswer()
     local t = nowMs()
     -- a question still out: Steam gets 20 s to answer before it is asked again
     if ws.pending and t - ws.at < 20000 then return end
@@ -451,13 +482,24 @@ function MS.wsFor(modInfo)
 end
 
 --- The loaded mods whose Workshop item updated while the game ran.
+local loadedWids = nil   -- { id, its item's number (false: none) } of each loaded mod, asked once (fixed until the next reload)
 function MS.updatedLoaded()
     local out = {}
-    for _, id in ipairs(jlist(getActivatedMods())) do
-        local m = getModInfoByID(id)
-        local wid = nil
-        pcall(function() wid = m and m:getWorkshopID() end)
-        if wid and MS.ws.updatedNow[tostring(wid)] then out[#out + 1] = id end
+    -- (nothing updated, as nearly always: no mod is asked. The band asks once a second)
+    local any = false
+    for _ in pairs(MS.ws.updatedNow) do any = true; break end
+    if not any then return out end
+    if not loadedWids then
+        loadedWids = {}
+        for _, id in ipairs(jlist(getActivatedMods())) do
+            local m = getModInfoByID(id)
+            local wid = nil
+            pcall(function() wid = m and m:getWorkshopID() end)
+            loadedWids[#loadedWids + 1] = { id, wid and tostring(wid) or false }
+        end
+    end
+    for _, e in ipairs(loadedWids) do
+        if e[2] and MS.ws.updatedNow[e[2]] then out[#out + 1] = e[1] end
     end
     return out
 end
