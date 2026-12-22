@@ -1935,6 +1935,12 @@ function ZeD_ObjectCard:_pointer()
     local mx = getMouseX() - self:getAbsoluteX()
     local my = getMouseY() - self:getAbsoluteY()
     local inside = mx >= 0 and my >= 0 and mx < self:getWidth() and my < self:getHeight()
+    -- (a menu, a prompt or another window over the card has the pointer: its click is not the card's too. QA's hunt
+    -- c16-B1, Dec 22 2026)
+    if inside then
+        local win = worldWin(self.playerNum)
+        if win and not win:pointerOn() then inside = false end
+    end
     if down and not self._wasDown and inside then
         if self.scroll.visible and mx >= self.scroll.x then
             self.scroll:handleMouseDown(my - self.scroll.y)
@@ -1997,7 +2003,9 @@ end
 function ZeD_ObjectCard:pointerOver()
     if not (self.entry and self:getIsVisible()) then return false end
     local mx, my = getMouseX() - self:getAbsoluteX(), getMouseY() - self:getAbsoluteY()
-    return mx >= 0 and my >= 0 and mx < self:getWidth() and my < self:getHeight()
+    if not (mx >= 0 and my >= 0 and mx < self:getWidth() and my < self:getHeight()) then return false end
+    local win = worldWin(self.playerNum)
+    return not win or win:pointerOn()   -- (under another window or a menu: not on the card. c16-B1)
 end
 
 -- Keys for the open card: the World window passes key presses here while a

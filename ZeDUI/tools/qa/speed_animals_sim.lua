@@ -461,7 +461,7 @@ do
     local OC = { ownRun = function(e, p, f, a, b) return f(a, b) end }
     local Card = {}
     Card.__index = Card
-    load("local OC, ZeD_ObjectCard = ...\n" .. fn(OCSRC, "function ZeD_ObjectCard:_pointer()") .. fn(OCSRC, "function ZeD_ObjectCard:runZone(z)"), OC, Card)
+    load("local OC, ZeD_ObjectCard = ...\nlocal function worldWin() return nil end\n" .. fn(OCSRC, "function ZeD_ObjectCard:_pointer()") .. fn(OCSRC, "function ZeD_ObjectCard:runZone(z)"), OC, Card)
     local zone = { fid = "go", run = function() ran = ran + 1; error("broken") end }
     local card = setmetatable({ entry = {}, scroll = {}, _zones = { zone }, getIsVisible = function() return true end,
         getAbsoluteX = function() return 0 end, getAbsoluteY = function() return 0 end, getWidth = function() return 100 end,
