@@ -4303,6 +4303,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Laat meer apparaten uit het spel werken, te beginnen met het espressoapparaat. Staat het aan, dan is ZeD uit een opslag halen riskanter: wat deze apparaten bevatten of gemaakt hebben, kan verloren gaan.",
     "UI_ZeD_Settings_SmartAttach": "Geplunderd gereedschap en wapens ophangen",
     "UI_ZeD_Settings_SmartAttachTip": "Wat je pakt en aan riem of rug kan hangen, gaat op een lege plek, nooit in plaats van wat er al hangt. Een wapen dat in je handen breekt, wordt vervangen door het meest versleten reservewapen dat je bij je hebt. Kost speltijd.",
+    "UI_ZeD_Settings_HudSeeTip": "Hoeveel van het spel door het horloge, de riem, de moodles en de rest van de HUD heen te zien is: 100 is dicht, 40 toont het meest.",
     "UI_ZeD_Settings_HudFade": "Vervagen als je niets doet",
     "UI_ZeD_Settings_HudFadeTip": "Zo lang niets gedaan, vervagen het horloge, de riem, de moodles, de tips, de actiebalk en het dashboard. Een moodle die verschijnt of verandert, een rechtsklikmenu, de muisaanwijzer die stilstaat waar de riem zit, of de riem en wielen van een controller brengen ze terug; een open inventaris houdt ze zichtbaar. Uit: ze blijven.",
     "UI_ZeD_Settings_HudFade10": "10 seconden",

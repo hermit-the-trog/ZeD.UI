@@ -4303,6 +4303,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Sprawia, że działa więcej urządzeń z gry, zaczynając od ekspresu do kawy. Gdy jest włączone, usunięcie ZeD z zapisu jest bardziej ryzykowne: to, co te urządzenia zawierają lub zrobiły, może przepaść.",
     "UI_ZeD_Settings_SmartAttach": "Zawieszaj zdobyte narzędzia i broń",
     "UI_ZeD_Settings_SmartAttachTip": "To, co bierzesz, a da się zawiesić na pasie lub plecach, trafia na wolne miejsce, nigdy zamiast tego, co tam wisi. Broń, która pęknie ci w rękach, zostaje zamieniona na najbardziej zużytą zapasową, jaką nosisz. Zajmuje czas gry.",
+    "UI_ZeD_Settings_HudSeeTip": "Ile gry prześwituje przez zegarek, pasek, moodle i resztę HUD-u: 100 to pełne krycie, 40 pokazuje najwięcej.",
     "UI_ZeD_Settings_HudFade": "Zanikanie w bezczynności",
     "UI_ZeD_Settings_HudFadeTip": "Po takim czasie bez ruchu zegarek, pasek, moodle, podpowiedzi, pasek akcji i deska rozdzielcza znikają. Nowy lub zmieniony moodle, menu prawego przycisku, kursor zatrzymany w miejscu paska albo pasek i koła kontrolera przywracają je; otwarty ekwipunek je utrzymuje. Wyłączony: zostają.",
     "UI_ZeD_Settings_HudFade10": "10 sekund",

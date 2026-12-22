@@ -15,6 +15,11 @@
 -- speed controls, the odometer and the moodle notices keep running at alpha 0.
 -- The alpha is a pure function of the clock, so it is the same whatever the
 -- frame rate, and every reader in a frame agrees.
+--
+-- See-through (punch 326, Hermit, Dec 22 2026: "adding opacity to the HUD
+-- elements, toolbar, Moodles, all of that stuff"): the same path holds every
+-- piece at the strength ZeD setup's HUD group sets, 100 to 40. The fade starts
+-- from there. A see-through HUD still takes clicks: only the fade lets go.
 -- ============================================================================
 
 require "ZeD/ZeD_MouseTick"
@@ -110,6 +115,22 @@ local function curDelay()
     return d
 end
 
+-- See-through for the HUD: how strong a piece that is all there is drawn, 0.4 to 1; 1 when the setting is missing or
+-- reads wrong. Read once a frame, as the delay is.
+local function readCap()
+    local S = ZeD.Settings
+    if type(S) ~= "table" or type(S.hudSee) ~= "function" then return 1 end
+    local ok, v = pcall(S.hudSee)
+    if not ok or type(v) ~= "number" or v >= 100 then return 1 end
+    if v < 40 then v = 40 end
+    return v / 100
+end
+local function curCap()
+    local c = HF._cap
+    if c == nil then return readCap() end
+    return c
+end
+
 -- A wake: once it has begun to fade, the fade in starts from the alpha there is now, so a wake mid-fade never jumps.
 -- A fade in already under way goes on as it is (a hold wakes every frame: starting it again each frame would add up
 -- the rounding).
@@ -135,17 +156,18 @@ function HF.wake(pn, why)
     wakeSt(stOf(pn, now), now, curDelay(), why)
 end
 
---- Player pn's HUD alpha now, 0 to 1; always 1 while the setting is Off.
+--- Player pn's HUD alpha now, 0 to 1: the fade's (1 while it is Off) times See-through's.
 function HF.alpha(pn)
-    local d = curDelay()
-    if d <= 0 then return 1 end
+    local d, c = curDelay(), curCap()
+    if d <= 0 then return c end
     local now = clock()
-    return alphaAt(stOf(pnOf(pn), now), now, d)
+    return alphaAt(stOf(pnOf(pn), now), now, d) * c
 end
 
 --- True while player pn's HUD takes clicks and hovers: Off, or at least half shown. Both ways: fading out it lets go
 --- at half, and a wake from faded takes clicks only once it is back up to half (half a second), so a click meant for
 --- the world never lands on a piece that is still all but invisible. (The rest where the belt sits does not ask this.)
+--- See-through does not count: a HUD the player set to 40 takes clicks as a solid one does.
 function HF.live(pn)
     local d = curDelay()
     if d <= 0 then return true end
@@ -473,6 +495,7 @@ function HF.tick()
     -- alpha and the time left stay as they were. (Only the falling side: a wake while paused still fades in.)
     local prev = HF._lastTick
     HF._lastTick = now
+    HF._cap = readCap()
     if prev ~= nil and now > prev and paused() then
         local dt = now - prev
         for pn = 0, 3 do
@@ -760,7 +783,7 @@ end
 
 --- A new game: every player starts shown, the pointer forgotten, and the wraps made.
 function HF.reset()
-    HF._st, HF._ptr, HF._rAt, HF._lastTick, HF._delay = {}, { armed = false }, nil, nil, nil
+    HF._st, HF._ptr, HF._rAt, HF._lastTick, HF._delay, HF._cap = {}, { armed = false }, nil, nil, nil, nil
     HF.wrapAll()
 end
 

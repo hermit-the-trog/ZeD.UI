@@ -343,8 +343,12 @@ INI = { "combobox|ZeD_UI|seeThrough|4" }
 launch()
 local w = openOptions()
 local sr = seeRows(w)
-check("SETUP: one See-through row, a slider of five, under its plain name", #sr == 1 and sr[1].zedStyle == "scale" and #sr[1].control.options == 5
+-- (two rows by that name since punch 326: the windows', in Look, then the HUD's own, in HUD)
+check("SETUP: one See-through row for the windows, a slider of five, under its plain name", #sr == 2 and sr[1].zedStyle == "scale" and #sr[1].control.options == 5
     and sr[1].labelKey == "UI_ZeD_Settings_SeeThrough" and sr[1].control:getOptionText(1) == "100", #sr)
+check("SETUP: and the HUD's, a slider of seven, under the same plain name, with its own help", #sr == 2 and sr[2].zedStyle == "scale"
+    and #sr[2].control.options == 7 and sr[2].labelKey == "UI_ZeD_Settings_SeeThrough" and sr[2].control:getOptionText(7) == "40"
+    and sr[2].zedTipKey == "UI_ZeD_Settings_HudSeeTip" and sr[2].zedDefault == 1 and sr[2].control.selected == 1)
 local see, th = sr[1], rowById(w, "baseTheme")
 check("SETUP: Dark's 70 shows", see.control.selected == 4, see.control.selected)
 pick(th, 2)
@@ -413,7 +417,7 @@ for _, r in ipairs(modRows) do
         check("MODS: " .. r.label .. " keeps the name that says its theme", r.labelKey == nil, r.labelKey)
     end
 end
-check("MODS: a row each, named by theme", #names == 3 and names[1] == "UI_ZeD_Settings_SeeThrough (UI_ZeD_Settings_Dark)"
+check("MODS: a row each, named by theme, then the HUD's", #names == 4 and names[4] == "UI_ZeD_Settings_SeeThrough (UI_ZeD_Options_ZedHud)" and names[1] == "UI_ZeD_Settings_SeeThrough (UI_ZeD_Settings_Dark)"
     and names[2] == "UI_ZeD_Settings_SeeThrough (UI_ZeD_Settings_Light)" and names[3] == "UI_ZeD_Settings_SeeThrough (UI_ZeD_Settings_HighContrast)", table.concat(names, ", "))
 
 -- ---------------------------------------------------------------------------

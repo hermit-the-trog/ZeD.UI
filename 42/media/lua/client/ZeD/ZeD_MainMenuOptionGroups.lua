@@ -149,7 +149,7 @@ G.SETUP_GAME = {}
 -- for on or off.
 --   "radio"  radio buttons in a row, the pick filled (two or three choices)
 --   "swatch" the nine accents as colour wells; the window accents add "Same as Accent"
---   "scale"  a stepped slider: Auto at the left, then the fixed sizes (See-through: 100 to 60)
+--   "scale"  a stepped slider: Auto at the left, then the fixed sizes (See-through: 100 to 60, the HUD's to 40)
 --   "onoff"  a checkbox (item 1 Off, item 2 On)
 --   nil      the pop-up menu (a long list of names)
 -- A control too wide for the space (a long translation, the test language) is drawn as the drop-down.
@@ -202,6 +202,8 @@ G.ZED_GROUPS = {
     -- (Lite's clock is always in the corner: the Watch row shows in Full only. Fade when left alone, after it, shows in
     -- Lite too: the director, Dec 3 2026, "for everyone"; a row too wide for its place falls back to a drop-down)
     { "UI_ZeD_Options_ZedHud", { { "moodlePlace", "radio", short = { "UI_ZeD_Options_MoodlesRight", "UI_ZeD_Options_MoodlesLeft", "UI_ZeD_Options_MoodlesBottom" } }, { "watchPlace", "radio", fullOnly = true },
+        -- (the HUD's own See-through, punch 326, Hermit, Dec 22 2026: the windows' is the slider in Look)
+        { "hudSee", "scale" },
         { "hudFade", "radio" } } },
     -- (the button pictures: Auto, which follows the game's own controller button style, or Letters; how the wheels are
     -- worked, one pop-up for open, commit and toggle mode; then the Run button that also crouches, Input/RunSneak.lua)
@@ -544,7 +546,8 @@ local function buildSetup(realMods, byName)
                 -- (a key option's element is the game's key entry, whose button is the row's control: Nearby loot key, 1.1)
                 if r.control == opt.element or (opt.type == "keybind" and type(opt.element) == "table" and opt.element.btn == r.control) then
                     -- the name is drawn through ZeD.tr each frame (ZeD_MainMenuOptions), so the test language reaches it
-                    -- (See-through's three keep their made names, which say the theme; their one row takes its own below)
+                    -- (See-through's four keep their made names, which say the theme or HUD, on the Mods page; the row
+                    -- of the windows' three takes its own below, and the HUD's copy here is plain See-through)
                     r.labelKey = (not opt.zedPlainLabel) and opt.zedNameKey or nil
                     -- its help: vanilla's options screen never gives a mod's drop-down the option's
                     -- tooltip, so the band would read nothing; the key is beside the name's (UI_ZeD_Settings_<x>Tip)
@@ -552,6 +555,7 @@ local function buildSetup(realMods, byName)
                     r.zedTipKey = opt.zedTipKey or (opt.zedNameKey and (opt.zedNameKey .. "Tip"))
                     r.zedOwn = true   -- (one of ZeD's own options: Find shows it on ZeD setup, G.findRows)
                     local c = copyRow(r, nil)
+                    c.labelKey = opt.zedNameKey
                     c.zedDefault = opt.zedDefault   -- (Settings.lua: the item it starts on)
                     -- (the director, Nov 21 2026: Defaults keeps Style as it is, so a Lite player stays in Lite; the
                     -- help still says "Default: Full")

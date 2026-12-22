@@ -4303,6 +4303,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Saa useamman pelin kodinkoneen toimimaan, alkaen espressokeittimestä. Kun tämä on päällä, ZeD:n poistaminen tallennuksesta on riskialttiimpaa: näiden laitteiden sisältämät tai tekemät asiat voivat kadota.",
     "UI_ZeD_Settings_SmartAttach": "Kiinnitä ryöstetyt työkalut ja aseet",
     "UI_ZeD_Settings_SmartAttachTip": "Otetut tavarat, jotka voi ripustaa vyölle tai selkään, menevät vapaaseen paikkaan, ei koskaan siellä jo roikkuvan tilalle. Käsissäsi hajoava ase vaihdetaan kuluneimpaan mukanasi olevaan varalla olevaan. Vie peliaikaa.",
+    "UI_ZeD_Settings_HudSeeTip": "Kuinka paljon peliä näkyy kellon, vyön, moodlejen ja muun HUDin läpi: 100 on umpinainen, 40 näyttää eniten.",
     "UI_ZeD_Settings_HudFade": "Häivytä, kun ei käytetä",
     "UI_ZeD_Settings_HudFadeTip": "Kun niihin ei kosketa näin pitkään, kello, vyö, moodlet, vihjeet, toimintopalkki ja kojelauta häipyvät. Moodlen ilmestyminen tai muuttuminen, oikean painikkeen valikko, osoittimen pysähtyminen vyön kohdalle tai ohjaimen vyö ja pyörät tuovat ne takaisin; avoin tavaraluettelo pitää ne näkyvissä. Pois: ne pysyvät.",
     "UI_ZeD_Settings_HudFade10": "10 sekuntia",

@@ -4303,6 +4303,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Faz funcionar mais eletrodomésticos do jogo, a começar pela máquina de café expresso. Ligado, tirar o ZeD de um jogo guardado é mais arriscado: o que estes eletrodomésticos contêm ou fizeram pode perder-se.",
     "UI_ZeD_Settings_SmartAttach": "Pendurar ferramentas e armas saqueadas",
     "UI_ZeD_Settings_SmartAttachTip": "O que apanhas e se pendura no cinto ou nas costas vai para um espaço livre, nunca no lugar do que lá está. Uma arma que se parte nas tuas mãos é trocada pela de reserva mais gasta que levas. Leva tempo de jogo.",
+    "UI_ZeD_Settings_HudSeeTip": "Quanto do jogo aparece através do relógio, do cinto, dos moodles e do resto do HUD: 100 é sólido, 40 mostra mais.",
     "UI_ZeD_Settings_HudFade": "Esbater quando inativo",
     "UI_ZeD_Settings_HudFadeTip": "Após este tempo sem uso, o relógio, o cinto, os moodles, as dicas, a barra de ação e o tablier esbatem-se. Um moodle a aparecer ou a mudar, um menu de clique direito, o ponteiro parado onde fica o cinto ou o cinto e as rodas de um comando trazem-nos de volta; um inventário aberto mantém-nos visíveis. Desligado: ficam.",
     "UI_ZeD_Settings_HudFade10": "10 segundos",

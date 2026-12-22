@@ -965,6 +965,19 @@ ZeD.Settings.hudFadeSeconds = function()
     if i == 1 then return 0 elseif i == 3 then return 30 elseif i == 4 then return 60 end
     return 10
 end
+-- See-through for the HUD (punch 326, Hermit, Dec 22 2026: "adding opacity to the HUD elements, toolbar, Moodles, all
+-- of that stuff"): everything that fades is drawn this strong, 100 to 40 in steps of 10, one pick for every theme;
+-- ZeD_HudFade.lua reads it once a frame, as it does the wait. The windows' See-through is a pick of its own. Not an
+-- addition: the presets and Lite leave it, 100 for everyone. Saved by position: never reorder the items. (The items
+-- are numbers, as the windows' are; the name says HUD for the game's own Mods page, and ZeD setup's row, in the HUD
+-- group, is plain See-through.)
+ZeD.Settings.hudSeeKeys = { 100, 90, 80, 70, 60, 50, 40 }
+ZeD.Settings.hudSeeOption = opts:addComboBox("hudSee",
+    ZeD.tr("UI_ZeD_Settings_SeeThrough") .. " (" .. ZeD.tr("UI_ZeD_Options_ZedHud") .. ")", ZeD.tr("UI_ZeD_Settings_HudSeeTip"))
+each(ZeD.Settings.hudSeeKeys, function(i, v) ZeD.Settings.hudSeeOption:addItem(tostring(v), i == 1) end)   -- default: 100
+ZeD.Settings.hudSeeOption.zedPlainLabel = true
+--- How strong the HUD is drawn: 100 is solid, down to 40.
+ZeD.Settings.hudSee = function() return ZeD.Settings.hudSeeKeys[liveIdx(ZeD.Settings.hudSeeOption) or 1] or 100 end
 
 -- ----- THE LIST'S COLUMNS (punch 298, the director, Dec 6 2026) -----
 -- "Pick the column choices. That way, someone could show condition ... instead of category, or if they don't wanna
@@ -1041,6 +1054,7 @@ do
         appliances = "UI_ZeD_Settings_Appliances",
         smartAttach = "UI_ZeD_Settings_SmartAttach",   -- (smart attach, the director, Nov 24 2026)
         hudFade = "UI_ZeD_Settings_HudFade",   -- (the HUD fades when left alone, the director, Dec 3 2026)
+        hudSee = "UI_ZeD_Settings_SeeThrough",   -- (the HUD see-through, punch 326)
         -- (QA B10-1) Style and Map had no entry, so they had no default: Defaults skipped them and the help
         -- band showed no "Default:" for them
         lookStyle = "UI_ZeD_Settings_LookStyle", mapLight = "UI_ZeD_Settings_MapLight",
@@ -1051,6 +1065,7 @@ do
     local tipKeys = {
         listColCat = "UI_ZeD_Settings_ListColsTip", listColCond = "UI_ZeD_Settings_ListColsTip",
         listColWt = "UI_ZeD_Settings_ListColsTip",
+        hudSee = "UI_ZeD_Settings_HudSeeTip",   -- (named as the windows' See-through is, its help its own)
     }
     for id, key in pairs(nameKeys) do
         local o = opts.dict and opts.dict[id]

@@ -4303,6 +4303,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Fa funzionare altri elettrodomestici del gioco, a cominciare dalla macchina per espresso. Se attivo, togliere ZeD da un salvataggio è più rischioso: ciò che questi elettrodomestici contengono o hanno prodotto può andare perso.",
     "UI_ZeD_Settings_SmartAttach": "Appendi attrezzi e armi saccheggiati",
     "UI_ZeD_Settings_SmartAttachTip": "Ciò che prendi e si appende alla cintura o alla schiena va in uno spazio libero, mai al posto di ciò che è già appeso. Un'arma che si rompe nelle tue mani viene sostituita con la riserva più consumata che porti. Richiede tempo di gioco.",
+    "UI_ZeD_Settings_HudSeeTip": "Quanto del gioco si vede attraverso l'orologio, la cintura, i moodle e il resto dell'HUD: 100 è solido, 40 mostra di più.",
     "UI_ZeD_Settings_HudFade": "Sfuma se inattivo",
     "UI_ZeD_Settings_HudFadeTip": "Dopo questo tempo senza input, l'orologio, la cintura, i moodle, i suggerimenti, la barra azioni e il cruscotto sfumano. Un moodle che compare o cambia, un menu del clic destro, il puntatore fermo dove sta la cintura o la cintura e le ruote del controller li fanno tornare; un inventario aperto li tiene visibili. Disattiva: restano.",
     "UI_ZeD_Settings_HudFade10": "10 secondi",

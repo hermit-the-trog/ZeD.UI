@@ -4303,6 +4303,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Face să funcționeze mai multe electrocasnice din joc, începând cu espressorul. Pornit, scoaterea ZeD dintr-o salvare e mai riscantă: ce conțin sau au făcut aceste aparate se poate pierde.",
     "UI_ZeD_Settings_SmartAttach": "Agață uneltele și armele prădate",
     "UI_ZeD_Settings_SmartAttachTip": "Ce iei și se poate agăța la centură sau pe spate merge într-un loc liber, niciodată în locul a ce atârnă acolo. O armă care se rupe în mâinile tale e înlocuită cu cea de rezervă cea mai uzată pe care o porți. Ia timp de joc.",
+    "UI_ZeD_Settings_HudSeeTip": "Cât din joc se vede prin ceas, centură, moodle-uri și restul HUD-ului: 100 e opac, 40 arată cel mai mult.",
     "UI_ZeD_Settings_HudFade": "Estompare la inactivitate",
     "UI_ZeD_Settings_HudFadeTip": "Lăsate în pace atât timp, ceasul, centura, moodle-urile, indiciile, bara de acțiune și bordul se estompează. Un moodle care apare sau se schimbă, un meniu de clic dreapta, cursorul oprit unde stă centura sau centura și roțile controlerului le aduc înapoi; un inventar deschis le ține vizibile. Oprit: rămân.",
     "UI_ZeD_Settings_HudFade10": "10 secunde",

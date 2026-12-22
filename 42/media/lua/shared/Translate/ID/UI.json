@@ -4303,6 +4303,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Membuat lebih banyak peralatan di game berfungsi, dimulai dari mesin espreso. Bila hidup, mengeluarkan ZeD dari simpanan lebih berisiko: barang yang disimpan atau dibuat peralatan ini bisa hilang.",
     "UI_ZeD_Settings_SmartAttach": "Pasang alat dan senjata jarahan",
     "UI_ZeD_Settings_SmartAttachTip": "Barang yang kamu ambil dan bisa digantung di sabuk atau punggung masuk ke slot kosong, tidak pernah menggantikan yang sudah tergantung. Senjata yang rusak di tanganmu ditukar dengan cadangan paling usang yang kamu bawa. Butuh waktu permainan.",
+    "UI_ZeD_Settings_HudSeeTip": "Seberapa banyak game terlihat menembus jam tangan, sabuk, moodle, dan bagian HUD lainnya: 100 solid, 40 paling tembus.",
     "UI_ZeD_Settings_HudFade": "Pudar saat didiamkan",
     "UI_ZeD_Settings_HudFadeTip": "Bila didiamkan selama ini, jam tangan, sabuk, moodle, petunjuk, bilah aksi, dan dasbor memudar. Moodle yang muncul atau berubah, menu klik kanan, penunjuk yang diam di tempat sabuk, atau sabuk dan roda kontroler memunculkannya lagi; inventaris yang terbuka membuatnya tetap tampil. Mati: semuanya tetap tampil.",
     "UI_ZeD_Settings_HudFade10": "10 detik",

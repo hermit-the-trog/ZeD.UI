@@ -4303,6 +4303,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Zprovozní další spotřebiče ve hře, počínaje kávovarem na espresso. Když je zapnuto, odebrání ZeD z uložené hry je riskantnější: věci, které tyto spotřebiče obsahují nebo vyrobily, se mohou ztratit.",
     "UI_ZeD_Settings_SmartAttach": "Připnout nalezené nástroje a zbraně",
     "UI_ZeD_Settings_SmartAttachTip": "Co vezmete a dá se pověsit na opasek nebo záda, jde na volné místo, nikdy místo toho, co tam visí. Zbraň, která se vám v rukou rozbije, se vymění za nejopotřebenější náhradní, kterou nesete. Stojí to herní čas.",
+    "UI_ZeD_Settings_HudSeeTip": "Kolik hry prosvítá hodinkami, páskem, moodly a zbytkem HUD: 100 je plné, 40 ukáže nejvíc.",
     "UI_ZeD_Settings_HudFade": "Mizení při nečinnosti",
     "UI_ZeD_Settings_HudFadeTip": "Po takové době nečinnosti zmizí hodinky, pásek, moodly, nápovědy, akční lišta a palubní deska. Nový nebo změněný moodle, nabídka pravého tlačítka, kurzor v klidu na místě pásku nebo pásek a kola ovladače je vrátí; otevřený inventář je drží. Vypnuto: zůstanou.",
     "UI_ZeD_Settings_HudFade10": "10 sekund",

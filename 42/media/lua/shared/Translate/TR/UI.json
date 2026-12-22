@@ -4303,6 +4303,7 @@
     "UI_ZeD_Settings_AppliancesTip": "Oyundaki daha fazla cihazı çalışır hale getirir, espresso makinesinden başlayarak. Açıkken ZeD'yi bir kayıttan çıkarmak daha risklidir: bu cihazların içindekiler veya yaptıkları kaybolabilir.",
     "UI_ZeD_Settings_SmartAttach": "Yağmalanan alet ve silahları tak",
     "UI_ZeD_Settings_SmartAttachTip": "Aldığın ve kemere ya da sırta asılabilen şeyler boş bir yere gider, orada asılı olanın yerine asla. Elinde kırılan silah, taşıdığın en yıpranmış yedekle değiştirilir. Oyun zamanı alır.",
+    "UI_ZeD_Settings_HudSeeTip": "Oyunun saat, kemer, moodle'lar ve HUD'un geri kalanından ne kadarının göründüğü: 100 opak, 40 en saydam.",
     "UI_ZeD_Settings_HudFade": "Boştayken soluklaşma",
     "UI_ZeD_Settings_HudFadeTip": "Bu kadar süre boşta kalınca saat, kemer, moodle'lar, ipuçları, eylem çubuğu ve gösterge solarak kaybolur. Bir moodle'ın gelmesi ya da değişmesi, bir sağ tık menüsü, imlecin kemerin yerinde durması ya da kontrolcünün kemeri ve çarkları onları geri getirir; açık bir envanter onları açık tutar. Kapalı: kalırlar.",
     "UI_ZeD_Settings_HudFade10": "10 saniye",

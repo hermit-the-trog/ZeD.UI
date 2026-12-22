@@ -1274,12 +1274,9 @@ local function scaleText(v)
     return s .. "x"
 end
 
--- the see-through row (its steps are percentages, not sizes)
+-- the see-through rows, the windows' and the HUD's (their steps are percentages, not sizes; an item is its number)
 local function isSeeRow(r) return r.labelKey == "UI_ZeD_Settings_SeeThrough" end
-local function seeText(i)
-    local keys = ZeD.Settings and ZeD.Settings.seeThroughKeys
-    return ZeD.tr("UI_ZeD_Settings_SeeThroughPct", keys and keys[i] or 90)
-end
+local function seeText(r, i) return ZeD.tr("UI_ZeD_Settings_SeeThroughPct", comboText(r.control, i)) end
 
 -- what the stepped slider says beside it: what Auto picks on this screen, or the size a capped step draws at; nil
 -- for any other pick
@@ -1310,7 +1307,7 @@ end
 
 -- a choice's words on a ZeD control: the short ones where G.ZED_GROUPS gives them, else the item's
 local function itemText(r, i)
-    if isSeeRow(r) then return seeText(i) end
+    if isSeeRow(r) then return seeText(r, i) end
     local k = r.zedShort and r.zedShort[i]
     if k then return ZeD.tr(k) end
     return comboText(r.control, i)
