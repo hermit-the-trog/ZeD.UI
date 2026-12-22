@@ -248,6 +248,19 @@ local _rdKey = setmetatable({}, { __mode = "k" })
 local _th = {}
 local function _clock24() return getCore():getOptionClock24Hour() end
 local function _celsius() return getCore():getOptionTemperatureDisplayCelsius() end
+-- obj:fname() for pcall without a new closure: pcall(_invoke, obj, "isAlarmSet")
+local function _invoke(obj, fname) return obj[fname](obj) end
+local function _callOr(obj, fname, default)
+    local ok, v = pcall(_invoke, obj, fname)
+    if ok then return v end
+    return default
+end
+W._callOr = _callOr
+
+-- An alarm's time as the faces write it. The game's Set Alarm takes minutes, and the watch rings by them (QA's hunt
+-- c42-B3, Dec 22 2026: every face said 6:00 for 6:30).
+local function _almText(item, alarmHour) return string.format("%d:%02d", alarmHour, _callOr(item, "getMinute", 0) or 0) end
+
 local function _reading(rd, player, item, speed, setOpen, armed, alarmHour)
     local gt = getGameTime()
     local hour, min = gt:getHour(), gt:getMinutes()
@@ -259,12 +272,13 @@ local function _reading(rd, player, item, speed, setOpen, armed, alarmHour)
     local key = _rdKey[rd]
     if not key then key = {}; _rdKey[rd] = key end
     setOpen = setOpen and true or false
+    local alarmMin = armed and (_callOr(item, "getMinute", 0) or 0) or 0
     if key[1] == secN and key[2] == setOpen and key[3] == armed and key[4] == alarmHour and key[5] == speed
-       and key[6] == ZeD._trGen and key[7] == player and key[8] == gday and key[9] == fmt24 then
+       and key[6] == ZeD._trGen and key[7] == player and key[8] == gday and key[9] == fmt24 and key[10] == alarmMin then
         return rd
     end
     key[1], key[2], key[3], key[4], key[5], key[6], key[7], key[8] = secN, setOpen, armed, alarmHour, speed, ZeD._trGen, player, gday
-    key[9] = fmt24
+    key[9], key[10] = fmt24, alarmMin
     for k in pairs(rd) do rd[k] = nil end
     local day = gday + 1
     rd.dateWin = tostring(day)                         -- the date window is its own wheel: it stays while setting
@@ -303,7 +317,7 @@ local function _reading(rd, player, item, speed, setOpen, armed, alarmHour)
     if speed == 0 then rd.pause = _lcd("UI_ZeD_Watch_Pause") else rd.speed = speed end
     if armed then
         rd.alm = _lcd("UI_ZeD_Watch_Alm")
-        rd.almTime = string.format("%d:00", alarmHour)
+        rd.almTime = _almText(item, alarmHour)
     end
     return rd
 end
@@ -311,15 +325,6 @@ end
 -- ---------------------------------------------------------------------------
 -- Finding the worn watch
 -- ---------------------------------------------------------------------------
--- obj:fname() for pcall without a new closure: pcall(_invoke, obj, "isAlarmSet")
-local function _invoke(obj, fname) return obj[fname](obj) end
-local function _callOr(obj, fname, default)
-    local ok, v = pcall(_invoke, obj, fname)
-    if ok then return v end
-    return default
-end
-W._callOr = _callOr
-
 local function _wornScan(player)
     local worn = _callOr(player, "getWornItems", nil)
     if not worn then return nil end
@@ -444,6 +449,14 @@ local function _actStart() local sp = _speed(); if sp == 0 then _setSpeed(W._las
 local SPEED_TOP = 4
 local function _actSpeed() local sp = _speed(); if sp == 0 then return end; local n = sp + 1; if n > SPEED_TOP then n = 1 end; W._lastRun = n; _setSpeed(n) end
 
+-- Every change to an alarm is sent to the server, as the game's own alarm box does (nothing in single player): the
+-- server's copy is the one that rings, wakes the dead and is saved (QA's hunt c42-B1, Dec 22 2026: only the item card's
+-- keys sent it, never the worn watch's).
+local function _alarmSync(item) pcall(_invoke, item, "syncAlarmClock") end
+local function _alarmToggle(item)
+    pcall(function() item:setAlarmSet(not item:isAlarmSet()) end)
+    _alarmSync(item)
+end
 -- the alarm hour one step on (+1) or back (-1); between 23 and 0 sits OFF
 local function _alarmStep(item, dir)
     local armed = _safe(function() return item:isAlarmSet() end, false)
@@ -451,11 +464,13 @@ local function _alarmStep(item, dir)
     if not armed then
         h = (dir > 0) and 0 or 23
         pcall(function() item:setHour(h); item:setMinute(0); item:setAlarmSet(true) end)
+        _alarmSync(item)
         return
     end
     h = h + dir
-    if h > 23 or h < 0 then pcall(function() item:setAlarmSet(false) end); return end
-    pcall(function() item:setHour(h); item:setMinute(0) end)
+    if h > 23 or h < 0 then pcall(function() item:setAlarmSet(false) end)
+    else pcall(function() item:setHour(h); item:setMinute(0) end) end
+    _alarmSync(item)
 end
 W._alarmStep = _alarmStep
 
@@ -710,16 +725,16 @@ function ZeD_Watch:_plain(player, item, speed, armed, alarmHour)
             else pw.tw, pw.tw8 = tm:MeasureStringX(T.fontF5, tb), tm:MeasureStringX(T.fontF5, t8) end
         end
         if fresh or pw.pm ~= rd.pm or pw.day ~= rd.day or pw.mon ~= rd.mon or pw.date ~= rd.date or pw.temp ~= rd.temp
-           or pw.unit ~= rd.tempUnit or pw.armed ~= armed or pw.hour ~= alarmHour then
+           or pw.unit ~= rd.tempUnit or pw.armed ~= armed or pw.hour ~= alarmHour or pw.almT ~= rd.almTime then
             pw.pm, pw.day, pw.mon, pw.date, pw.temp = rd.pm, rd.day, rd.mon, rd.date, rd.temp
-            pw.unit, pw.armed, pw.hour = rd.tempUnit, armed, alarmHour
+            pw.unit, pw.armed, pw.hour, pw.almT = rd.tempUnit, armed, alarmHour, rd.almTime
             pw.tail = rd.pm and (" " .. ZeD.tr("UI_ZeD_WatchPlain_PM")) or ""
             pw.tailW = (pw.tail ~= "") and tm:MeasureStringX(f1, pw.tail) or 0
             pw.ds = (rd.day or "") .. " " .. (rd.mon and (rd.mon .. " ") or "") .. (rd.date or "")
             pw.dayW = tm:MeasureStringX(f2, pw.ds)
             pw.ts = rd.temp and (tostring(rd.temp) .. (rd.tempUnit or "")) or nil
             pw.tempW = pw.ts and tm:MeasureStringX(f2, pw.ts) or 0
-            pw.al = armed and ZeD.tr("UI_ZeD_WatchPlain_AlarmAt", rd.almTime or string.format("%d:00", alarmHour)) or ZeD.tr("UI_ZeD_WatchPlain_AlarmOff")
+            pw.al = armed and ZeD.tr("UI_ZeD_WatchPlain_AlarmAt", rd.almTime or _almText(item, alarmHour)) or ZeD.tr("UI_ZeD_WatchPlain_AlarmOff")
             pw.alW = tm:MeasureStringX(f2, pw.al)
         end
         pw.ep, pw.T, pw.gen = ep, T, ZeD._trGen
@@ -774,7 +789,7 @@ function ZeD_Watch:_plain(player, item, speed, armed, alarmHour)
     local y = pad
     local alarmHit, faceHit = nil, nil   -- (the face's fold area and the alarm line's, when drawn)
     if self._setOpen then
-        local s = armed and ZeD.tr("UI_ZeD_WatchPlain_AlarmAt", string.format("%d:00", alarmHour)) or ZeD.tr("UI_ZeD_WatchPlain_AlarmOff")
+        local s = armed and ZeD.tr("UI_ZeD_WatchPlain_AlarmAt", _almText(item, alarmHour)) or ZeD.tr("UI_ZeD_WatchPlain_AlarmOff")
         if hf and z then ZeD.Text.draw(self, hf, s, pad, y, z * 0.7, tc.r, tc.g, tc.b, tc.a or 1, "l")
         else self:drawText(s, pad, y, tc.r, tc.g, tc.b, tc.a or 1, T.fontF5) end
         y = y + bigH + gap
@@ -965,10 +980,10 @@ function ZeD_Watch:_act(id)
         if W.hasLight(self._def) then self._litUntil = getTimestampMs() + W.LIGHT_MS end   -- a watch without one: nothing
         return
     end
-    if id == "alarmtoggle" then pcall(function() item:setAlarmSet(not item:isAlarmSet()) end); return end   -- (the Simple watch's set mode)
+    if id == "alarmtoggle" then _alarmToggle(item); return end   -- (the Simple watch's set mode)
     if id == "alarm" then
         if self._setOpen then self._setOpen = false; return end
-        pcall(function() item:setAlarmSet(not item:isAlarmSet()) end); return
+        _alarmToggle(item); return
     end
     if id == "set" or id == "crown" then self._setOpen = not self._setOpen; return end
     if id == "setup" then _alarmStep(item, 1); return end
@@ -986,16 +1001,13 @@ end
 -- share a state. A change to the alarm is sent to the server (syncAlarmClock), as the game's own alarm box does.
 -- The keys are the card's press spots (card._watchRects, screen rects: ItemCard's pointer and the controller's stops).
 -- ---------------------------------------------------------------------------
-local CARD_SYNC = { alarm = true, alarmtoggle = true, setup = true, setdn = true }
-
 --- A press on a key of the card's watch (pad: from the controller).
 function W.cardPress(card, id)
     local pr = card and card._watchCard
     if not (pr and pr._item and id) then return end
     pcall(function() ZeD.uiSound("UIActivateButton") end)
     local ok, err = pcall(ZeD_Watch._act, pr, id)
-    if not ok then ZeD.logOnce("watch card " .. tostring(id), err); return end
-    if CARD_SYNC[id] then pcall(function() pr._item:syncAlarmClock() end) end
+    if not ok then ZeD.logOnce("watch card " .. tostring(id), err) end
 end
 
 --- Draw the watch's face on its item card at (x, y), w wide (the card's body: viewTop..viewBot, card-local, is
