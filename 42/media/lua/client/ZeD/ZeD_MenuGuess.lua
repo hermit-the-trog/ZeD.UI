@@ -91,10 +91,12 @@ end
 G.nameIs = nameIs
 
 -- Rows that drop, destroy or throw away: never guessed, never remembered
+-- (not ContextMenu_Remove_GroundItem, "Remove %1": the game shows no such row, and its first word marked every other
+-- "Remove ..." row, a flashlight's Remove Battery too, so that pick was never remembered. Dec 22 2026)
 G.DANGER = { "ContextMenu_Drop", "ContextMenu_DropNamedItem", "ContextMenu_Drop_Corpse", "ContextMenu_Destroy",
     "ContextMenu_DestroyFloor", "ContextMenu_DestroyForFuel", "ContextMenu_Disassemble", "ContextMenu_Dismantle",
     "ContextMenu_Delete", "ContextMenu_Delete_OneItem", "ContextMenu_Delete_Selection", "ContextMenu_Discard_Bait",
-    "ContextMenu_Empty", "ContextMenu_Pour_on_Ground", "ContextMenu_RemoveAllPatches", "ContextMenu_Remove_GroundItem",
+    "ContextMenu_Empty", "ContextMenu_Pour_on_Ground", "ContextMenu_RemoveAllPatches",
     "ContextMenu_Smash_window", "ContextMenu_Vehicle_Smashwindow", "ContextMenu_ThrowCorpseOverFence",
     "ContextMenu_ThrowCorpseThroughWindow" }
 function G.isDanger(def) return def ~= nil and nameIs(def.name, G.DANGER) end
