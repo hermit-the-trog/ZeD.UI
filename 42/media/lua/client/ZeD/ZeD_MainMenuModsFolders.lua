@@ -323,6 +323,9 @@ function ZeD_MMMods:labelSwatches(ix, cy, cur, pick, row, vy, vh, idp, modal)
                 h.x, h.y, h.w, h.h = ax + rx, ay + ry, rs, rs
                 self._hits[#self._hits + 1] = h
                 sp.x, sp.y, sp.w, sp.h, sp.row, sp.clipTop, sp.clipBot = rx, ry, rs, rs, row, vy, vy + vh
+                -- (Dec 22 2026: MM.panePad gives a pane's scroll and takes none back: a long pane's, left on a kept
+                -- swatch, held Down there in the next pane that fits)
+                sp.scrollView = nil
                 self._specs[#self._specs + 1] = sp
             end
         end
