@@ -275,10 +275,13 @@ function D.pathOf(st, i, e)
     for k = 2, #st.path do
         local lv = st.path[k]
         local id = lv.key or lv.at
-        if lv.fill or id == nil then return nil end
-        parts[#parts + 1] = tostring(id)
+        if not lv.more then   -- (the More wheel holds the rest of the level above: no step of its own)
+            if lv.fill or id == nil then return nil end
+            parts[#parts + 1] = tostring(id)
+        end
     end
-    parts[#parts + 1] = tostring((e and e.key) or i)
+    if e and e.more then return nil end
+    parts[#parts + 1] = tostring((e and (e.key or e.at)) or i)
     return table.concat(parts, ":")
 end
 
@@ -357,12 +360,36 @@ local function addEntry(menu, pn, e, st, n)
     end
 end
 
+-- An inner wheel's entries as the ring takes them (Dec 22 2026: the Tabs ring dropped every tab past the eleventh
+-- without a word, and mods' tabs push ZeD's own Radio and Cooking there): past MAX_INNER the ones that can do nothing
+-- now are left out first, then the last slice is More, with the rest on a wheel of its own. e.at: its place in the
+-- whole list, which a quick action chord's path names (D.pathOf).
+local function fitRing(entries)
+    if #entries <= MAX_INNER then return entries end
+    local live = {}
+    for i, e in ipairs(entries) do
+        if not e.more then
+            e.at = e.at or i
+            if not e.off then live[#live + 1] = e end
+        end
+    end
+    if #live == 0 then live = entries end
+    if #live <= MAX_INNER then return live end
+    local out, rest = {}, {}
+    for i, e in ipairs(live) do
+        if i < MAX_INNER then out[i] = e else rest[#rest + 1] = e end
+    end
+    out[MAX_INNER] = { name = getText("ContextMenu_More"), icon = "view_list", more = true, sub = function() return rest end }
+    return out
+end
+
 -- a level of ZeD's own entries (with Back last when it is an inner wheel)
 local function showLevel(pn, st)
     local lv = st.path[#st.path]
     local menu = st.menu
     menu:clear()
     local n = 0
+    if #st.path > 1 and lv.entries then lv.entries = fitRing(lv.entries) end
     for _, e in ipairs(lv.entries or {}) do
         n = n + 1
         if #st.path > 1 and n > MAX_INNER then break end
@@ -426,8 +453,8 @@ function D.enter(pn, e)
     -- (where it sits in the level above, for a quick action chord assigned from the wheel: ZeD_QuickChords)
     local above = st.path[#st.path]
     local at = nil
-    for i, x in ipairs(above and above.entries or {}) do if x == e then at = i; break end end
-    local lv = { title = e.crumb or e.name, fill = e.fill, at = at, key = e.key }
+    for i, x in ipairs(above and above.entries or {}) do if x == e then at = e.at or i; break end end
+    local lv = { title = e.crumb or e.name, fill = e.fill, at = at, key = e.key, more = e.more }
     if e.sub then
         local entries = safe(e.sub, p, pn) or {}
         lv.entries = entries
