@@ -624,6 +624,36 @@ local function drawSideAsk(target, win, x, fy, w, footH, ask, lines, ox, oy, foc
     table.insert(win._mapExtZones, 1, nz)
 end
 
+-- The controller's mark on a row out of sight: the list scrolls it in, on a change of the mark only, so the wheel is
+-- not fought (QA's hunt c12-B2, Dec 22 2026). The rows are measured (r._h).
+local function followFocus(win, secs, focId, listH)
+    if focId == win._mapSideFocAt then return end
+    win._mapSideFocAt = focId
+    if type(focId) ~= "string" or string.sub(focId, 1, 9) ~= "map:side:" then return end
+    local headH, top = ZeD.T.px(SECTION_H), 0
+    for _, s in ipairs(secs) do
+        local first = true
+        top = top + headH
+        if s.rows and #s.rows > 0 then
+            for _, r in ipairs(s.rows) do
+                if focId == "map:side:" .. tostring(s.key) .. ":" .. tostring(r.key) then
+                    local sc = win._mapSideScroll or 0
+                    -- (a section's first row brings its heading with it)
+                    local from = first and top - headH or top
+                    if from < sc then sc = from
+                    elseif top + r._h > sc + listH then sc = top + r._h - listH end
+                    win._mapSideScroll = sc
+                    return
+                end
+                first = false
+                top = top + r._h
+            end
+        else
+            top = top + (s._emptyH or 0)
+        end
+    end
+end
+
 -- Draws the side list on `target` at (x, y, w, h); (ox, oy) turn target
 -- coordinates into the tab's (clicks are tested in the tab's coordinates).
 -- overMap: a panel over the map (the drawer), which carries its own surface;
@@ -646,6 +676,7 @@ function E.drawSide(target, win, x, y, w, h, ox, oy, focId, overMap)
         contentH = measureSide(secs, w, sbW)
     end
     local maxOff = math.max(0, contentH - listH)
+    followFocus(win, secs, focId, listH)
     win._mapSideScroll = math.max(0, math.min(win._mapSideScroll or 0, maxOff))
     local cy = y - win._mapSideScroll
     target:setStencilRect(x, y, w, listH)
