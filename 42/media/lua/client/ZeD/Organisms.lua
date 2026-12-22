@@ -1881,10 +1881,16 @@ function ZeD_Window:pointerOn() return self:isMouseOver() end
 -- so a window never closes and a menu never opens in the middle of a draw.
 function ZeD_Window:_watchBoxes()
     local down = isMouseButtonDown(0)
-    local fresh = down and not self._boxPrevDown
-    self._boxPrevDown = down
     local mx = getMouseX() - self:getAbsoluteX()
     local my = getMouseY() - self:getAbsoluteY()
+    -- (Dec 21 2026, the steady frame: every box here is in the title bar. With no button held and the pointer off
+    -- the bar, one pass puts every hover and waiting press out; after it there is nothing to watch until the pointer
+    -- comes back or a button goes down. It ran whole about three times a drawn frame for each window.)
+    local idle = not down and (my < 0 or my > self:titleBarHeight() or mx < 0 or mx > self:getWidth())
+    if idle and self._boxIdle then return end
+    self._boxIdle = idle
+    local fresh = down and not self._boxPrevDown
+    self._boxPrevDown = down
 
     -- Close box hit-testing (absolute coords, same pattern as grow box)
     if self._closeBtnRect and not self._closeOnRod then
