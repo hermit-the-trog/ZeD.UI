@@ -2491,7 +2491,7 @@ function B.lampTone()
         -- (the notes over his head are kept already read: M.unread. Dec 22 2026)
         for _, it in ipairs(s.kind ~= "halo" and s.items or {}) do
             if not it.read then
-                if s.kind ~= "err" then note = true
+                if s.kind ~= "err" and it.k ~= "err" then note = true
                 elseif B.isZeDSource(name) then ours = true
                 else others = true end
             end

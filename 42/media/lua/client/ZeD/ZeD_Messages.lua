@@ -210,7 +210,7 @@ function M.unread()
         -- several times a frame. Dec 22 2026)
         if s.kind ~= "halo" then
             for _, it in ipairs(s.items) do
-                if not it.read then n = n + 1; if s.kind == "err" then err = true end end
+                if not it.read then n = n + 1; if s.kind == "err" or it.k == "err" then err = true end end
             end
         end
     end

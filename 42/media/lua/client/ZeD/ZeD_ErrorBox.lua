@@ -158,7 +158,7 @@ function E.arrivals()
         if s.kind ~= "halo" then
             for _, it in ipairs(s.items or {}) do
                 if not it.read then n = n + 1 end
-                if s.kind == "err" then n = n + (it.count or 0) end
+                n = n + (it.count or 0)   -- (only an error's card has a count, whatever its source began as: a mod's note came first. Dec 22 2026)
             end
         end
     end
@@ -177,14 +177,14 @@ local function tally()
     local n, un, ours, others = 0, 0, 0, 0
     for name, s in pairs(M and M.sources or {}) do
         if s.kind ~= "halo" then
-            local err, c = s.kind == "err", 0
+            local c = 0
             local items = s.items
             for i = 1, items and #items or 0 do
                 local it = items[i]
                 if not it.read then un = un + 1 end
-                if err then c = c + (it.count or 0) end
+                c = c + (it.count or 0)
             end
-            if err then
+            if c > 0 then
                 by[name] = c
                 n = n + c
                 local mine
@@ -376,7 +376,7 @@ function E.errorTotals()
     local B = ZeD.Belt
     local ours, others = 0, 0
     for name, s in pairs(M and M.sources or {}) do
-        if s.kind == "err" then
+        if s.kind ~= "halo" then
             -- (the same test as the badge's red: ZeD's own mod name)
             local mine
             if B and B.isZeDSource then mine = B.isZeDSource(name) else mine = tostring(name):sub(1, 7) == "ZeD-GUI" end
@@ -393,10 +393,10 @@ function E.errorsBySource()
     local M = ZeD.Messages
     local out = {}
     for name, s in pairs(M and M.sources or {}) do
-        if s.kind == "err" then
+        if s.kind ~= "halo" then
             local n = 0
             for _, it in ipairs(s.items or {}) do n = n + (it.count or 0) end
-            out[name] = n
+            if n > 0 then out[name] = n end
         end
     end
     return out
