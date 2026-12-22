@@ -173,8 +173,9 @@ local _localizedCategories = nil   -- { {lowercase word, category}, ... } in the
 -- WHAT A ROW'S NAME ALONE DECIDES (its group, its icon, its id), kept by name (the hitch hunt, Dec 21 2026): a menu
 -- with 1,200 recipe rows inside asked each of these 1,200 times, each a walk through the group words, the label
 -- patterns and four gsubs (50 ms for the groups alone). Forgotten with the translations (resetTranslatedCaches),
--- and whole past NAMES_MAX names.
-local NAMES_MAX = 4000
+-- and whole past NAMES_MAX things kept (three to a name: a big collection's blow torch alone brings 1,231 names, and
+-- 4,000 held less than two such menus, so the next one found them forgotten).
+local NAMES_MAX = 36000
 local _byName = { n = 0, cat = {}, icon = {}, id = {} }
 local function namesForget() _byName.n, _byName.cat, _byName.icon, _byName.id = 0, {}, {}, {} end
 local function nameKept(kind, name, v)

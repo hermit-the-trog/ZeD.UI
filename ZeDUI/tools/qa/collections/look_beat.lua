@@ -5,6 +5,10 @@
 -- that keeps time through the pause follows the clock, not the game's world.
 --   py -3 whole_run.py 0 --game --look look_beat --jfr --perf --gclog --wait
 --   py -3 hitch_beat.py <the run's folder>
+-- What the first watch found (Dec 21 2026, 2026-12-21_hitch_hunt.md): the stop is one hand-over of a finished picture
+-- to the screen (glfwSwapBuffers) that takes 170 ms, in the second Windows' "System" process is busy and its network
+-- adapter provider (NetAdapterCim) starts for the Delivery Optimization service. --arg poke: one part of 620 s, with
+-- beat_poke.ps1 asking Windows about the network adapters at set moments, to see which asking brings the stop.
 -- A stop's line:  BEAT <part> | <ms> | T+<ms since T0> | gaps (as look_hitch.lua)
 -- grep "ZEDQA lok". Ends "ZEDQA lok DONE".
 local function say(s) print("ZEDQA lok " .. tostring(s)) end
@@ -63,9 +67,14 @@ local function run(name, ms, before)
     step(1500, function() if before then before() end; part, last, frames = name, nil, 0; say("PART " .. name .. " starts T+" .. (now() - T0)) end)
     step(ms, function() say("PART " .. name .. " ends T+" .. (now() - T0) .. ", " .. frames .. " frames"); part = nil end)
 end
-run("running", 185000)
-run("paused", 170000, function() speed(0) end)
-run("running again", 100000, function() speed(1) end)
+if ZEDQA_LOOK_ARG == "poke" then
+    -- one long part, for beat_poke.ps1 to ask Windows about the network adapters at set moments beside it
+    run("running", 620000)
+else
+    run("running", 185000)
+    run("paused", 170000, function() speed(0) end)
+    run("running again", 100000, function() speed(1) end)
+end
 step(500, function() say("stops of " .. LONG .. " ms and over: " .. n) end)
 
 local at, i, tick = now(), 1, nil
