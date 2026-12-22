@@ -542,6 +542,17 @@ local function catchInfo(mgr)
 end
 L._catchInfo = catchInfo
 
+--- The server's word that the bait is off the hook (the game's own "fishing", "consumeLure"): the catch just landed
+--- used it, so this trip counts it.
+function L.serverWord(module, command, args)
+    local pb = L._pendBait
+    if not pb or module ~= "fishing" or command ~= "consumeLure" then return end
+    if not args or args.playerOnlineId ~= pb.p:getOnlineID() then return end
+    L._pendBait = nil
+    local tr = L.tripTouch(L.data(pb.p), L.clock().wa)
+    tr.baits[pb.bait] = (tr.baits[pb.bait] or 0) + 1
+end
+
 --- Wraps the game's landing and casting states (once; a reload keeps the first wrap).
 function L.install()
     local S = Fishing and Fishing.States
@@ -559,11 +570,14 @@ function L.install()
         if ok and p and info then
             -- (the game's start uses the bait up or not: gone from the hook now means this catch took it)
             info.used = info.bait ~= nil and rod ~= nil and rod:getModData().fishing_Lure == nil
+            -- (on a server the server says so a moment later: L.serverWord. QA's hunt c07-B1, Dec 22 2026)
+            L._pendBait = isClient() and not info.used and info.bait ~= nil and { p = p, bait = info.bait } or nil
             local ok2, err = pcall(L.record, p, info)
             if not ok2 and ZeD.logOnce then ZeD.logOnce("fishing log", err) end
         end
     end
     C.start = function(self)
+        L._pendBait = nil
         castOrig(self)
         local p = self.manager and self.manager.player
         if not p then return end
@@ -599,6 +613,9 @@ end
 
 if Events and Events.OnGameStart then
     Events.OnGameStart.Add(function() L.install() end)
+end
+if Events and Events.OnServerCommand then
+    Events.OnServerCommand.Add(function(m, c, a) L.serverWord(m, c, a) end)
 end
 
 return L
