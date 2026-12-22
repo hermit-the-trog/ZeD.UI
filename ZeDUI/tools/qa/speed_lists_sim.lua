@@ -10,6 +10,8 @@
 --            square, gap or line; a mask's letters read once; an add-on's huge rows, y, w or h end in a normal grid
 --   PICKED   c09-S3: 400 picked things gone at once all drop out, 300 a look; the one Nearby list is not searched
 --   READ     c18: two players' lists asked in turn work each row out once a second, not once a frame; a clock set back
+--   STRIP    the bag strip asks what a carried thing is once, not three or four times each half second; the same bags
+--   CARRIED  "New" marks: 500 things carried are read 40 a tick, the record the same and written once
 --   SHOWN    c03-S6: a side nobody asks about lets go of the containers that are gone
 -- With the files as they were beside these (SPEED_BASE, else ../base) STOPS and SORT run both and compare.
 -- What it can't show: how long any of it takes in the game (suite_perf.lua).
@@ -545,6 +547,91 @@ do
         check("SHOWN: what is on show still says so", G.shownNow(a, "char") and G.shownNow(last, "char") and G.shownNow(a, "world"))
         check("SHOWN: and the world's list is right", #G.shownList("world") == 1)
     end
+end
+
+-- ---------------------------------------------------------------------------
+section("STRIP")
+-- ---------------------------------------------------------------------------
+do
+    ItemType, ItemTag = { KEY_RING = "kr" }, { KEY_RING = "krt" }
+    getTexture = function(p) return p end
+    ZeD.PageButtons = { dress = function(_, _, l) return l end }
+    ZeD.ExtraContainers = { merge = function(_, _, l) return l end }
+    local asks = 0
+    local carried, on = {}, {}
+    for i = 1, 300 do
+        local cat = i % 40 == 0 and "Container" or "Junk"
+        carried[i] = { getCategory = function() asks = asks + 1; return cat end, isItemType = function() asks = asks + 1; return i == 77 end,
+            hasTag = function() asks = asks + 1; return i == 78 end, getInventory = function() return "inv" .. i end, getName = function() return "n" .. i end, getTex = function() return i end }
+        on[carried[i]] = i % 80 == 0
+    end
+    local L = { size = function() return #carried end, get = function(_, i) return carried[i + 1] end }
+    local pl = { getInventory = function() return { getItems = function() return L end } end, isEquipped = function(_, it) asks = asks + 1; return on[it] end }
+    local function build(src, name)
+        local code = cut(src, "function ZeD_CharacterWindow._stripKind(", "local function buildContainers(playerObj)") or ""
+        code = "local ZeD_CharacterWindow = {}\n" .. code .. (fn(src, "local function buildContainers(playerObj)") or "") .. "return buildContainers"
+        local f, err = loadstring(code)
+        check("STRIP: " .. name .. " compiles", f ~= nil, err)
+        return f and f()
+    end
+    local function names(l) local t = {}; for i, c in ipairs(l) do t[i] = c.name end; return table.concat(t, ",") end
+    local new, old = build(CWS, "today's list"), OLD_CW and build(OLD_CW, "the list as it was")
+    local a = names(new(pl))
+    check("STRIP: the inventory, the two key rings and the worn bags", a == "IGUI_InventoryTooltip,n77,n78,n80,n160,n240", a)
+    if old then check("STRIP: the same as before", names(old(pl)) == a) end
+    asks = 0
+    new(pl)
+    check("STRIP: after the first, only the bags are asked whether they are worn", asks == 7, asks)
+    on[carried[40]], on[carried[80]] = true, false
+    a = names(new(pl))
+    check("STRIP: a bag put on, another taken off", a == "IGUI_InventoryTooltip,n40,n77,n78,n160,n240", a)
+end
+
+-- ---------------------------------------------------------------------------
+section("CARRIED")
+-- ---------------------------------------------------------------------------
+do
+    ZeD.ItemCard = { addMark = function() end, addGen = function() end }
+    ZeD.ItemMarks = nil
+    getNumActivePlayers = function() return 1 end
+    local me
+    getSpecificPlayer = function() return me end
+    ZeD.Settings = { newMarksOn = function() return true end }
+    local K = assert(loadfile(ROOT .. CL .. "ItemMarks.lua"))()
+    local keys = 0
+    local function thing(ft, box)
+        return { _class = box and "InventoryContainer" or "Item", getFullType = function() keys = keys + 1; return ft end, getInventory = box and function() return box end or nil }
+    end
+    local function box(t) return { getItems = function() return { size = function() return #t end, get = function(_, i) return t[i + 1] end } end, getCapacityWeight = function() return #t end } end
+    local deep, inner, main = {}, {}, {}
+    for i = 1, 60 do deep[i] = thing("deep" .. i) end
+    for i = 1, 140 do inner[i] = thing("inner" .. i) end
+    inner[141] = thing("bag2", box(deep))
+    for i = 1, 299 do main[i] = thing("main" .. i) end
+    main[300] = thing("bag1", box(inner))
+    local md, sent = {}, 0
+    me = { getModData = function() return md end, transmitModData = function() sent = sent + 1 end, isDead = function() return false end, getInventory = function() return box(main) end }
+    local most, ticks = 0, 0
+    K.wake()
+    repeat
+        NOW = NOW + 16
+        keys = 0
+        K.onTick()
+        most, ticks = math.max(most, keys), ticks + 1
+    until md[K.HAD] or ticks > 100
+    local n = 0
+    for _ in pairs(md[K.HAD] or {}) do n = n + 1 end
+    check("CARRIED: 501 things, bags in bags: 40 a tick at most", most == 40 and ticks >= 12 and ticks <= 14, most .. "/" .. ticks)
+    check("CARRIED: every kind is in the record, written once", n == 501 and sent == 1, n .. "/" .. sent)
+    main[#main + 1] = thing("late")
+    for _ = 1, 200 do NOW = NOW + 16; K.onTick() end
+    check("CARRIED: a thing picked up after is in within a few seconds", md[K.HAD].late == true and sent == 2, sent)
+    NOW = NOW - 86400000
+    main[#main + 1] = thing("later")
+    for _ = 1, 200 do NOW = NOW + 16; K.onTick() end
+    check("CARRIED: and with the clock set back", md[K.HAD].later == true)
+    for _ = 1, 100 do NOW = NOW + 16; keys = 0; K.onTick(); if keys > 0 then break end end
+    check("CARRIED: standing still nothing is read", keys == 0, keys)
 end
 
 print(string.format("speed_lists_sim: %d checks, %d failed", checks, failed))

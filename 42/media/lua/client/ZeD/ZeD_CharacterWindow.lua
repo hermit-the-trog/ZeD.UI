@@ -4203,6 +4203,22 @@ function ZeD_CharacterWindow.addStripDecorator(id, fn)
     ZeD.StripDecorators.add("char", id, fn)
 end
 
+-- What a carried thing is to the strip: "ring" (a key ring), "bag" (a container: listed while worn or held) or false.
+-- It never changes, so it is asked once a thing (Dec 22 2026: twice a second everything carried was asked three or
+-- four times over, a thousand and more calls in one frame with 300 things). Started over when it has grown past them.
+function ZeD_CharacterWindow._stripKind(item, n)
+    local K = ZeD_CharacterWindow._stripKinds
+    if not K or K.n > 2 * n + 256 then K = { n = 0, of = {} }; ZeD_CharacterWindow._stripKinds = K end
+    local k = K.of[item]
+    if k == nil then
+        k = (item:isItemType(ItemType.KEY_RING) or item:hasTag(ItemTag.KEY_RING)) and "ring"
+            or item:getCategory() == "Container" and "bag" or false
+        K.of[item] = k
+        K.n = K.n + 1
+    end
+    return k
+end
+
 local function buildContainers(playerObj)
     local containers = {}
     local mainInv = playerObj:getInventory()
@@ -4213,11 +4229,11 @@ local function buildContainers(playerObj)
         isMain = true,
     }
     local items = mainInv:getItems()
-    for i = 0, items:size() - 1 do
+    local n = items:size()
+    for i = 0, n - 1 do
         local item = items:get(i)
-        if (item:getCategory() == "Container" and playerObj:isEquipped(item))
-           or item:isItemType(ItemType.KEY_RING)
-           or item:hasTag(ItemTag.KEY_RING) then
+        local kind = ZeD_CharacterWindow._stripKind(item, n)
+        if kind == "ring" or (kind and playerObj:isEquipped(item)) then
             containers[#containers + 1] = {
                 inventory = item:getInventory(),
                 name = item:getName(),
