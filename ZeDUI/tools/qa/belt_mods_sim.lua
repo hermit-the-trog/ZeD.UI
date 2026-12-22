@@ -840,6 +840,12 @@ local function msbAlpha(what, which)
     end
     return nil
 end
+-- (Dec 21 2026, the steady frame: a part faded right out is not drawn at all, where it was worked out every frame
+-- to draw nothing. Gone: not drawn this frame, or drawn at nothing.)
+local function msbGone(what, which)
+    local a = msbAlpha(what, which)
+    return a == nil or a <= 0.002
+end
 local function msbRun(n) for _ = 1, n do msbSeen = {}; frame() end end
 local function msbStage()
     boot(NEW, { "MinimalSidebar" })
@@ -865,10 +871,10 @@ env.mouseX, env.mouseY = -500, -500
 msbRun(1)
 check("MSB the first frame starts shown and begins to fade (1.0x: a tenth of the gap)", math.abs(msbAlpha("slot") - 0.9) < 0.001, msbAlpha("slot"))
 msbRun(120)
-check("MSB far pointer: the slots fade out", msbAlpha("slot") == 0, msbAlpha("slot"))
-check("MSB the strap and the buckle fade with them", msbAlpha("_drawStrap") == 0 and msbAlpha("_drawBuckle") == 0)
+check("MSB far pointer: the slots fade out", msbGone("slot"), msbAlpha("slot"))
+check("MSB the strap and the buckle fade with them", msbGone("_drawStrap") and msbGone("_drawBuckle"))
 check("MSB the hand that holds something stays", msbAlpha("hand", "p") == 1, msbAlpha("hand", "p"))
-check("MSB the empty hand fades", msbAlpha("hand", "s") == 0, msbAlpha("hand", "s"))
+check("MSB the empty hand fades", msbGone("hand", "s"), msbAlpha("hand", "s"))
 check("MSB the bag button stays", msbAlpha("_drawButton") == 1, msbAlpha("_drawButton"))
 check("MSB the belt's element is the real one after the drawing", hud.javaObject == real0)
 -- a faded part draws nothing through the stand-in; a half-faded one draws at half
@@ -897,7 +903,7 @@ msbRun(120)
 check("MSB pointer inside the margin (30 of 50): still shown", msbAlpha("slot") == 1, msbAlpha("slot"))
 env.mouseX = hud._x + hud._w + 80
 msbRun(120)
-check("MSB pointer past the margin: faded", msbAlpha("slot") == 0, msbAlpha("slot"))
+check("MSB pointer past the margin: faded", msbGone("slot"), msbAlpha("slot"))
 env.mouseX, env.mouseY = hud._x + hud._w / 2, hud._y - 30
 msbRun(120)
 check("MSB 30 above the belt: shown", msbAlpha("slot") == 1)
@@ -908,7 +914,7 @@ msbRun(120)
 check("MSB the controller on the belt keeps it shown", msbAlpha("slot") == 1, msbAlpha("slot"))
 hud._gp = nil
 msbRun(120)
-check("MSB the controller off: it fades again", msbAlpha("slot") == 0)
+check("MSB the controller off: it fades again", msbGone("slot"))
 env.mouseDown = true   -- (the button is held during the drag)
 hud._out = { active = true }
 msbRun(120)
@@ -918,7 +924,7 @@ env.mouseDown = false
 msbRun(120)
 env.ctx.visible = true
 msbRun(30)
-check("MSB a menu open while it is hidden does not show it", msbAlpha("slot") == 0)
+check("MSB a menu open while it is hidden does not show it", msbGone("slot"))
 env.mouseX, env.mouseY = hud._x + hud._w / 2, hud._y + hud._h / 2
 msbRun(120)
 env.mouseX, env.mouseY = -500, -500
@@ -926,14 +932,14 @@ msbRun(30)
 check("MSB a menu open while it shows keeps it", msbAlpha("slot") == 1)
 env.ctx.visible = false
 msbRun(120)
-check("MSB the menu shut: it fades", msbAlpha("slot") == 0)
+check("MSB the menu shut: it fades", msbGone("slot"))
 -- the hand: a hand that is filled comes back by itself, an emptied one fades
 env.player.sec = item({ name = "Pot", condMax = 10, cond = 9, fluidRatio = 0.3 })
 msbRun(120)
 check("MSB a hand that now holds something comes back with the pointer far", msbAlpha("hand", "s") == 1, msbAlpha("hand", "s"))
 env.player.pri, env.player.sec = nil, nil
 msbRun(120)
-check("MSB both hands emptied: both fade", msbAlpha("hand", "p") == 0 and msbAlpha("hand", "s") == 0)
+check("MSB both hands emptied: both fade", msbGone("hand", "p") and msbGone("hand", "s"))
 env.player.pri = item({ name = "Axe", class = "HandWeapon", cond = 2, condMax = 10 })
 -- Animation Speed: the combo's index into 0.5x..5x; the hand fades at 0.15 times it
 env.mouseX, env.mouseY = hud._x + hud._w / 2, hud._y + hud._h / 2
@@ -964,7 +970,7 @@ check("MSB Enable Mod off: every part as it is", msbAlpha("slot") == 1 and msbAl
 check("MSB Enable Mod off: the real element throughout", hud.javaObject == real0)
 msbOpts.EnableMinimalSidebar = true
 msbRun(120)
-check("MSB Enable Mod on again: it fades", msbAlpha("slot") == 0)
+check("MSB Enable Mod on again: it fades", msbGone("slot"))
 -- no options table at all (the mod's options not made yet): the mod's defaults, on at 1.0x
 PZAPI = nil
 check("MSB no options: on, 1.0x", MS.enabled() == true and MS.speed() == 1)

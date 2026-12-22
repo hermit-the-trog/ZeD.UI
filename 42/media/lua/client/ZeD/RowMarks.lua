@@ -81,6 +81,7 @@ function R.on()
         seen.readDetails = isMods(details)
         seen.readIcons = icon ~= nil and isMods(icon)
         cache, older, queue = {}, {}, {}
+        R.gen = (R.gen or 0) + 1
     end
     return seen.readRows or seen.readDetails or seen.readIcons
 end
@@ -332,6 +333,18 @@ local function marksOf(o, item)
     return { tex = tex, word = word, color = color, cat = o.cat }
 end
 
+-- the same marks, read again?
+local function sameColor(a, b)
+    if a == nil or b == nil then return a == b end
+    return a.r == b.r and a.g == b.g and a.b == b.b
+end
+local function sameMarks(a, b)
+    if a == nil or b == nil then return a == b end
+    return a.word == b.word and a.cat == b.cat and a.tex[1] == b.tex[1] and a.tex[2] == b.tex[2] and sameColor(a.color, b.color)
+end
+R._sameMarks = sameMarks   -- (the sim's)
+R.gen = R.gen or 0         -- counts up when a row's marks change
+
 -- ---------------------------------------------------------------------------
 -- One reading
 -- ---------------------------------------------------------------------------
@@ -392,7 +405,12 @@ local function readRows(batch)
             p:drawItemIcon(e.item, 0, HDR + (i - 1) * ROW + 4, 1, 32, 32)
         end
     end
-    for i, e in ipairs(batch) do e.marks = marksOf(out[i], e.item) end
+    -- (Dec 21 2026: marks read the same keep their table, so the row's draw tape stands, DrawTape.lua; a row whose
+    -- marks changed counts R.gen up, and a whole list at rest starts over, InventoryRenderer's listSame)
+    for i, e in ipairs(batch) do
+        local m = marksOf(out[i], e.item)
+        if not sameMarks(e.marks, m) then e.marks = m; R.gen = R.gen + 1 end
+    end
 end
 
 local errors = 0
@@ -405,6 +423,7 @@ function R._read(batch)
         errors = errors + 1
         pane = nil   -- (a mod may have left its own drawing function on it)
         for _, e in ipairs(batch) do e.marks = nil end
+        R.gen = R.gen + 1
         if ZeD.logOnce then ZeD.logOnce("RowMarks: a mod's inventory row marks failed", err) end
         if errors >= ERRORS then R._dead = true; cache, older, queue = {}, {}, {} end
     end

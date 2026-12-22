@@ -3144,8 +3144,9 @@ end
 -- the theme or a key starts over at once, exactly as the rows' own tapes do. Never: the pointer on the panel, a
 -- mouse button down anywhere (and the tape made before the press goes: what the click changed is drawn anew), the
 -- controller on this window, something waiting to move, the Filter open, a column being dragged, side by side
--- columns (their click zones are cleared for all of them each frame), an add-on's grid, another mod's row marks
--- (asked for every frame), a row whose cooking bar moves. What the played frames leave as the drawn one did: the
+-- columns (their click zones are cleared for all of them each frame), an add-on's grid, a row whose cooking bar
+-- moves. Another mod's marks on the rows (RowMarks.lua) are asked for when the list draws, a third of a second
+-- apart at most, and a mark that changed starts the list over. What the played frames leave as the drawn one did: the
 -- click zones (not cleared), the rows' places, the view buttons' and the band's rects (handed back below).
 local WHOLE = "whole list"
 local function padOffList(self)
@@ -3156,6 +3157,7 @@ local function padOffList(self)
 end
 -- what the whole list's drawing depends on that the sheet does not watch: the heading's words (headTaped's own
 -- list), the view, the band, the scroll bar's place, how many rows are picked, the row the controller was on last
+local function rmGen() return ZeD.RowMarks and ZeD.RowMarks.gen or 0 end
 local _noneSel = {}
 local function selCount(self)
     local n = 0
@@ -3166,7 +3168,8 @@ local function listSame(self, tp, scroll)
     local ci, S, GV, cc = self._containerInfo, self._zedFilter, self._gv, self._cc
     if tp.sp ~= scroll.scrollPos or tp.vis ~= scroll.visible or tp.on ~= GV.on or tp.key ~= GV.key
        or tp.shown ~= (S ~= nil and S.shown or false) or tp.band ~= (cc and cc.bottom or nil) or tp.sel ~= selCount(self)
-       or tp.foc ~= self._gpFocusedRowItem then return false end   -- (foc: a new row to bring into view)
+       or tp.foc ~= self._gpFocusedRowItem      -- (foc: a new row to bring into view)
+       or tp.rm ~= rmGen() then return false end   -- (rm: another mod's mark on a row changed, RowMarks.lua)
     if not ci then return tp.name == nil end
     return tp.name == ci.name and tp.short == ci.short and tp.stats == ci.stats and tp.count == ci.count and tp.tex == ci.texture
 end
@@ -3176,7 +3179,7 @@ local function listTaped(self, scroll)
     self._wlOn, self._wlMoves = false, false
     local s, S, cc = self._tp, self._zedFilter, self._cc
     if not s or s.live or DT.wholeOff or s.q ~= nil or self._compactMode or self._skipClearHitZones or self._fres
-       or self._colDrag or self._ccMarks or self._gv.L or (S and S.open) or (ZeD.RowMarks and ZeD.RowMarks.on()) then return false end
+       or self._colDrag or self._ccMarks or self._gv.L or (S and S.open) then return false end
     if isMouseButtonDown(0) or isMouseButtonDown(1) or isMouseButtonDown(2) then
         s.tapes[WHOLE] = nil
         return false
@@ -3209,7 +3212,7 @@ local function listKept(self, scroll)
     local ci, S, GV, cc = self._containerInfo, self._zedFilter, self._gv, self._cc
     tp.sp, tp.vis, tp.gv, tp.on, tp.key = scroll.scrollPos, scroll.visible, GV, GV.on, GV.key
     tp.shown, tp.band, tp.sel = S ~= nil and S.shown or false, cc and cc.bottom or nil, selCount(self)
-    tp.foc = self._gpFocusedRowItem
+    tp.foc, tp.rm = self._gpFocusedRowItem, rmGen()
     if ci then tp.name, tp.short, tp.stats, tp.count, tp.tex = ci.name, ci.short, ci.stats, ci.count, ci.texture end
     if cc then tp.row, tp.hits, tp.strips = cc.row, cc.hits, cc.strips end
 end

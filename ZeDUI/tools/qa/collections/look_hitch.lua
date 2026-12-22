@@ -5,6 +5,7 @@
 --   py -3 whole_run.py 6 --look look_hitch --wait          a collection, the game's 3 GB
 --   py -3 whole_run.py 6 --mem 8 --look look_hitch --wait  ... with 8 GB
 --   py -3 whole_run.py 6 --game --look look_hitch --wait   ... with the game's own windows
+--   py -3 whole_run.py 0 --look look_hitch --arg panels --nodebug   each panel's own drawing, ms a draw
 --   py -3 whole_run.py 0 --look look_hitch --arg tabs_named    only the tabs, timed from the first open on (names the first open)
 --   py -3 whole_run.py 6 --look look_hitch --arg menus         only right-click menus, twice, and what ZeD's rows cost part by part
 --   py -3 whole_run.py 6 --look look_hitch --arg steady        only standing, windows shut and open: where an ordinary frame goes
@@ -546,6 +547,70 @@ elseif ARG == "tapes" then       -- which parts play their tape (DrawTape.lua) a
         end)
         step(10000, function() off("windows open", 10) end)
     end
+elseif ARG == "panels" then      -- each panel of the two windows and the belt: its own drawing's ms a draw (not its children's)
+    local W, draws = {}, 0
+    local function nameOf(el, parent, depth)
+        if parent then
+            for k, v in pairs(parent) do
+                if v == el and type(k) == "string" and k ~= "parent" and k ~= "_zedOwner" then return k end
+            end
+        end
+        return tostring(el.Type or "?")
+    end
+    local function wrapEl(el, path, depth, counts)
+        if type(el) ~= "table" or W[el] or depth > 6 then return end
+        local rec = { path = path, pre = 0, ren = 0, n = 0 }
+        W[el] = rec
+        local pre, ren = el.prerender, el.render
+        -- (its own, when it is other than its class's: put back as it was)
+        local cls = getmetatable(el)
+        local ownPre = (type(cls) == "table" and pre ~= cls.prerender) and pre or nil
+        local ownRen = (type(cls) == "table" and ren ~= cls.render) and ren or nil
+        rec.unwrap = function() el.prerender, el.render = ownPre, ownRen end
+        if pre then
+            el.prerender = function(self, ...)
+                local t = now()
+                if counts then draws = draws + 1 end
+                rec.n = rec.n + 1
+                local a = pre(self, ...)
+                rec.pre = rec.pre + now() - t
+                return a
+            end
+        end
+        if ren then
+            el.render = function(self, ...)
+                local t = now()
+                local a = ren(self, ...)
+                rec.ren = rec.ren + now() - t
+                return a
+            end
+        end
+        local kids = el.children
+        if type(kids) == "table" then
+            for _, c in pairs(kids) do wrapEl(c, path .. "/" .. nameOf(c, el), depth + 1, false) end
+        end
+    end
+    step(1000, function() windows(true) end)
+    step(3000, function()
+        wrapEl(RT.cw(), "char", 0, true)
+        wrapEl(RT.ww(), "world", 0, false)
+        wrapEl(ZeD.Belt.getHUD(0), "belt", 0, false)
+    end)
+    step(12000, function()
+        local l, sum = {}, 0
+        for el, r in pairs(W) do
+            r.unwrap()
+            if r.n > 0 then l[#l + 1] = r; sum = sum + r.pre + r.ren end
+        end
+        table.sort(l, function(x, y) return (x.pre + x.ren) > (y.pre + y.ren) end)
+        local d = math.max(1, draws)
+        say("PANEL draws " .. draws .. " | all of them " .. string.format("%.3f", sum / d) .. " ms a draw | " .. #l .. " panels")
+        for i = 1, math.min(40, #l) do
+            local r = l[i]
+            say("PANEL " .. string.format("%.3f", (r.pre + r.ren) / d) .. " ms a draw | before its children " .. string.format("%.3f", r.pre / d)
+                .. ", after " .. string.format("%.3f", r.ren / d) .. " | " .. string.format("%.1f", r.n / d) .. " a draw | " .. r.path)
+        end
+    end)
 elseif ARG == "bench" then       -- one drawing call from Lua, each way of making it: 20,000 a frame, inside a panel's own drawing
     local DT = ZeD and ZeD.DrawTape
     local N, ROUNDS = 20000, 3

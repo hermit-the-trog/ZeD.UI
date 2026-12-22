@@ -194,7 +194,8 @@ for _ in src:gmatch("drawCellMarks%(self, item, stackInfo, ax") do cells = cells
 check("NONE both kinds of grid cell draw them", cells == 2, cells)
 
 -- PICTURE
-start(after(function(self, it, y) if it.name == "Book" then self:drawTexture("unread", 12, y + 18, 1, 1, 1, 1) end end))
+local PIC = "unread"
+start(after(function(self, it, y) if it.name == "Book" then self:drawTexture(PIC, 12, y + 18, 1, 1, 1, 1) end end))
 check("PICTURE a mod's function is seen", R.on() == true)
 check("PICTURE not read yet: nil", R.of(book, ONE) == nil and R.of(apple, ONE) == nil)
 frame()
@@ -202,6 +203,30 @@ local m = R.of(book, ONE)
 check("PICTURE the marked row has it", m and m.tex[1] == "unread" and #m.tex == 1 and m.word == nil)
 check("PICTURE the other row has none", R.of(apple, ONE) == nil)
 check("PICTURE both in one reading", R._reads == 1, R._reads)
+-- (Dec 21 2026: marks read again the same keep their table and R.gen stands, so the row's draw tape and a whole list
+-- at rest stand; a mark that changed counts R.gen up)
+do
+    local g0, r0 = R.gen, R._reads
+    NOW = NOW + 1500
+    R.of(book, ONE); R.of(apple, ONE)
+    frame()
+    check("SAME read again", R._reads == r0 + 1, R._reads)
+    check("SAME the same marks keep their table", R.of(book, ONE) == m)
+    check("SAME ... and nothing counts up", R.gen == g0, R.gen - g0)
+    check("SAME two marks alike", R._sameMarks({ tex = { "a" }, word = "x", color = { r = 1, g = 0, b = 0 } }, { tex = { "a" }, word = "x", color = { r = 1, g = 0, b = 0 } }))
+    check("SAME ... not with another picture, word, color or category",
+        not R._sameMarks({ tex = { "a" } }, { tex = { "b" } }) and not R._sameMarks({ tex = {}, word = "x" }, { tex = {}, word = "y" })
+        and not R._sameMarks({ tex = {}, color = { r = 1, g = 0, b = 0 } }, { tex = {}, color = { r = 0, g = 0, b = 1 } })
+        and not R._sameMarks({ tex = {}, cat = "A" }, { tex = {}, cat = "B" }) and not R._sameMarks(nil, { tex = {} }) and R._sameMarks(nil, nil))
+    -- the mod draws another picture: the next reading has new marks
+    local g1 = R.gen
+    PIC = "read"
+    NOW = NOW + 1500
+    R.of(book, ONE); R.of(apple, ONE)
+    frame()
+    local m2 = R.of(book, ONE)
+    check("SAME a mark that changed: a new table, and it counts up", m2 ~= m and m2 and m2.tex[1] == "read" and R.gen == g1 + 1, R.gen - g1)
+end
 start(after(function(self, it, y) if it.name == "Book" then self:drawTexture("watched", 12, y - 3, 1, 1, 1, 1) end end))
 R.of(apple, ONE)
 R.of(book, ONE)

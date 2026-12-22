@@ -2635,9 +2635,14 @@ function ZeD_BeltHUD:_prerender()
 
     local fade = self._alphaOn and not split     -- (a mod's split holds the drawing: no fade this frame)
     if self._strap or self._buckle then drawPart(self, split, true) end
-    if fade and (self._strap or self._buckle) then B.fadeTo(self, B.alphaFor(self, "strap")) end
-    if self._strap then self:_drawStrap() end      -- (the Simple belt has neither)
-    if self._buckle then self:_drawBuckle() end
+    -- (Dec 21 2026, the steady frame: a part a mod has faded right out is not drawn at all. With Minimal Hotbar on the
+    -- slots and the strap are away most of the time, and each was still worked out every frame, to draw nothing)
+    local aStrap = (fade and (self._strap or self._buckle)) and B.alphaFor(self, "strap") or 1
+    if fade and (self._strap or self._buckle) then B.fadeTo(self, aStrap) end
+    if aStrap > 0.002 then
+        if self._strap then self:_drawStrap() end      -- (the Simple belt has neither)
+        if self._buckle then self:_drawBuckle() end
+    end
     if fade then B.fadeTo(self, nil) end
     drawPart(self, split, false)
 
@@ -2653,7 +2658,8 @@ function ZeD_BeltHUD:_prerender()
     local padHere = self._gp ~= nil and not (jdHere and jdHere.focus ~= self)
     local gpTarget = padHere and not self._gp.inList and self:_gpBox() or nil
     self._hover = nil
-    local sheet = (not fade and not split and not dragging and not self._out and not padHere and DT)
+    -- (a mod that fades the belt, B.addAlpha: a box it leaves at full strength keeps its tape; aBox below)
+    local sheet = (not split and not dragging and not self._out and not padHere and DT)
                   and DT.sheet(self, "belt", self._boxes, T, w, h, T.art) or nil
     -- the ammo tab first: it comes out from under the main hand
     for _, b in ipairs(self._boxes) do
@@ -2669,7 +2675,8 @@ function ZeD_BeltHUD:_prerender()
 
     for _, b in ipairs(self._boxes) do
         if split then drawPart(self, split, b.kind == "slot") end
-        if fade then B.fadeTo(self, B.alphaFor(self, b.kind, b)) end
+        local aBox = fade and B.alphaFor(self, b.kind, b) or 1
+        if fade then B.fadeTo(self, aBox) end
         local o = {}
         if b.kind == "bag" then
             -- (the picked bag's icon, the Pocket's by default: Belt row, the director, Nov 22 2026)
@@ -2745,7 +2752,8 @@ function ZeD_BeltHUD:_prerender()
             end
             o.focus = gpTarget == b
             o.hover = b == over and not dragging
-            self:_boxTaped(sheet, b, o)
+            -- (faded right out: nothing to draw; fading: drawn for real through the fade; else its tape)
+            if aBox > 0.002 then self:_boxTaped(aBox >= 0.999 and sheet or nil, b, o) end
             if b == over and not dragging then self._hover = { b = b, item = o.item } end
         end
     end
