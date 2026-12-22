@@ -4468,8 +4468,12 @@ local function renderMultiColumnContent(self)
         if lastCs then
             lastCs.selectedItems   = self._selectedItems
             lastCs.lastClickedItem = self._lastClickedItem
-            lastCs.sortCol         = self._sortCol
-            lastCs.sortAsc         = self._sortAsc
+            -- (the sort only when the panel's own was changed since the column drew, as the pad's L3 does: a click on
+            -- the last column's heading writes the column's, and this undid it on the next frame. Dec 22 2026, c09-B1)
+            if self._mcSortCs ~= lastCs or self._sortCol ~= self._mcSortCol or self._sortAsc ~= self._mcSortAsc then
+                lastCs.sortCol = self._sortCol
+                lastCs.sortAsc = self._sortAsc
+            end
         end
     end
     -- (after the save above: that belongs to the columns as the last frame drew them)
@@ -4514,6 +4518,7 @@ local function renderMultiColumnContent(self)
             cs.flatItems       = self._flatItems
             cs.sortCol         = self._sortCol
             cs.sortAsc         = self._sortAsc
+            self._mcSortCs, self._mcSortCol, self._mcSortAsc = cs, cs.sortCol, cs.sortAsc   -- (c09-B1, above)
             cs.lastClickedItem = self._lastClickedItem
             cs.stacks          = self._stacks
             cs.childParent     = self._childParent
@@ -4618,6 +4623,7 @@ local function renderMultiColumnContent(self)
             cs.flatItems       = self._flatItems
             cs.sortCol         = self._sortCol
             cs.sortAsc         = self._sortAsc
+            self._mcSortCs, self._mcSortCol, self._mcSortAsc = cs, cs.sortCol, cs.sortAsc   -- (c09-B1, above)
             cs.lastClickedItem = self._lastClickedItem
             cs.stacks          = self._stacks
             cs.childParent     = self._childParent
