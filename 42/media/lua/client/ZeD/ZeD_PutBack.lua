@@ -75,7 +75,12 @@ function PB.noted(action)
     -- is queued in the same tick as the action; what it brings in is remembered so it is not taken for the
     -- action's new thing either (QA lv_move 15) (L1-3)
     if action._zedApart then
-        if action.Type == "ISInventoryTransferAction" and action.item then PB.incoming[action.item] = true end
+        -- (only what is on its way into the main inventory: a thing put in a crate never arrives there, so its entry
+        -- stayed for the session. Dec 22 2026, QA's hunt c38-S1)
+        local who = action.character
+        if action.Type == "ISInventoryTransferAction" and action.item and who and action.destContainer == who:getInventory() then
+            PB.incoming[action.item] = true
+        end
         return
     end
     local chr = action.character
@@ -94,6 +99,10 @@ function PB.noted(action)
         local arrived = {}
         for item in pairs(PB.incoming) do if run.before[item] then arrived[#arrived + 1] = item end end
         for _, item in ipairs(arrived) do PB.incoming[item] = nil end
+        -- (a carried move is read for CARRY_MS only: the older ones go here too. Dec 22 2026, QA's hunt c38-S2)
+        local old = {}
+        for item, c in pairs(PB.carried) do if run.ms - c.ms > PB.CARRY_MS then old[#old + 1] = item end end
+        for _, item in ipairs(old) do PB.carried[item] = nil end
     end
     local t = action.Type
     local main = chr:getInventory()
