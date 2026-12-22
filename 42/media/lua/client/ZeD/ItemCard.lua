@@ -226,10 +226,12 @@ local function formatFirearm(item)
 end
 local function formatFood(item)
     local T=ZeD.T; local s={}
+    -- (0.5 added before each floor: the game hands -0.15 over as -0.15000000596, which showed as -16. Dec 22 2026, c10-B5)
     -- Player-affecting stats only — nutrition (calories/carbs/proteins/fat) is the nutrition label's job
-    local h=safeGet(item,"getHungerChange"); if h and h~=0 then local v=math.floor(h*100); table.insert(s,{label="Hunger",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
-    local t=safeGet(item,"getThirstChange"); if t and t~=0 then local v=math.floor(t*100); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
-    local b=safeGet(item,"getUnhappyChange") or safeGet(item,"getBoredomChange"); if b and b~=0 then local v=math.floor(b); table.insert(s,{label="Boredom",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+    local h=safeGet(item,"getHungerChange"); if h and h~=0 then local v=math.floor(h*100+0.5); table.insert(s,{label="Hunger",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+    local t=safeGet(item,"getThirstChange"); if t and t~=0 then local v=math.floor(t*100+0.5); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+    local u=safeGet(item,"getUnhappyChange"); if u and u~=0 then local v=math.floor(u+0.5); table.insert(s,{label="Unhappiness",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+    local b=safeGet(item,"getBoredomChange"); if b and b~=0 then local v=math.floor(b+0.5); table.insert(s,{label="Boredom",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
     local alc=safeGet(item,"getAlcoholPower"); if alc and alc>0 then table.insert(s,{label="Alcohol",value=string.format("%.1f",alc),color=T.warning}) end
     -- (no Poison row: the game's food tooltip never shows poison power; QA K3, Nov 25 2026)
     local heat=safeGet(item,"getHeat")
@@ -259,9 +261,9 @@ local function formatFluid(item)
     if amt and cap and cap>0 then local str=cap<1 and string.format("%.0f / %.0f mL",amt*1000,cap*1000) or string.format("%.1f / %.1f L",amt,cap); table.insert(s,{label="Amount",value=str}) end
     local props=safeGet(fc,"getProperties")
     if props then
-        local fH=safeGet(props,"getHungerChange"); if fH and fH~=0 then local v=math.floor(fH*100); table.insert(s,{label="Hunger",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
-        local fT=safeGet(props,"getThirstChange"); if fT and fT~=0 then local v=math.floor(fT*100); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
-        local fU=safeGet(props,"getUnhappyChange"); if fU and fU~=0 then local v=math.floor(fU); table.insert(s,{label="Boredom",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+        local fH=safeGet(props,"getHungerChange"); if fH and fH~=0 then local v=math.floor(fH*100+0.5); table.insert(s,{label="Hunger",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+        local fT=safeGet(props,"getThirstChange"); if fT and fT~=0 then local v=math.floor(fT*100+0.5); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
+        local fU=safeGet(props,"getUnhappyChange"); if fU and fU~=0 then local v=math.floor(fU+0.5); table.insert(s,{label="Unhappiness",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end
         local fA=safeGet(props,"getAlcohol"); if fA and fA>0 then table.insert(s,{label="Alcohol",value=string.format("%.2f",fA),color=T.warning}) end
         local fC=safeGet(props,"getCalories"); if fC and fC>0 then table.insert(s,{label="Calories",value=string.format("%.0f",fC)}) end
         local fP=safeGet(props,"getProteins"); if fP and fP>0 then table.insert(s,{label="Proteins",value=string.format("%.1f",fP)}) end
@@ -270,10 +272,10 @@ local function formatFluid(item)
     end
     local hu=safeGet(item,"getHungerChange")
     if hu and hu~=0 then local has=false; for _,x in ipairs(s) do if x.label=="Hunger" then has=true break end end
-        if not has then local v=math.floor(hu*100); table.insert(s,{label="Hunger",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end end
+        if not has then local v=math.floor(hu*100+0.5); table.insert(s,{label="Hunger",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end end
     local th=safeGet(item,"getThirstChange")
     if th and th~=0 then local has=false; for _,x in ipairs(s) do if x.label=="Thirst" then has=true break end end
-        if not has then local v=math.floor(th*100); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end end
+        if not has then local v=math.floor(th*100+0.5); table.insert(s,{label="Thirst",value=string.format("%+d",v),color=v<0 and T.positive or T.warning}) end end
     if safeGet(fc,"isTainted") then table.insert(s,{label="Quality",value="Tainted",color=T.danger}) end
     local tk=safeGet(fc,"isTaintedStatusKnown"); if tk==false then table.insert(s,{label="Quality",value="Unknown"}) end
     return s
@@ -322,7 +324,35 @@ local function getBarsForItem(item)
 end
 -- the facts, bars and kind of an item another surface shows without holding it (the recipe
 -- preview: the item you would craft, and the one of yours it upgrades)
-ZeD.itemFacts = function(item) return getStatsForItem(item), getBarsForItem(item), getItemCategory(item) end
+-- (Dec 22 2026, c10-B5: the rows above are written in English and went to the screen so in every language. Each word
+-- that the game or ZeD already has is said in the player's: labels by FACT_LABELS, plain words by FACT_VALUES. A word
+-- with no entry stays as written.)
+ZeD.ItemCard.FACT_LABELS = {
+    Damage = "Tooltip_weapon_Damage", Speed = "IGUI_BulletTracerEffect_Speed", Range = "Tooltip_weapon_Range",
+    Crit = "UI_ZeD_Card_CritPct", Ammo = "Tooltip_weapon_Ammo", Status = "UI_ZeD_Adm_Status",
+    Hunger = "Tooltip_food_Hunger", Thirst = "Tooltip_food_Thirst", Boredom = "Tooltip_food_Boredom",
+    Unhappiness = "Tooltip_food_Unhappiness", Alcohol = "Fluid_Prop_Alcohol", Temp = "IGUI_Temperature",
+    Note = "UI_ZeD_Map_NoteDefault", ["Bite def."] = "Tooltip_BiteDefense", Scratch = "Tooltip_ScratchDefense",
+    ["Move pen."] = "Tooltip_CombatSpeedModifier", Fabric = "UI_ZeD_Card_Fabric", Wetness = "Tooltip_Wetness",
+    Amount = "Fluid_Amount", Calories = "Fluid_Prop_Calories", Proteins = "Fluid_Prop_Proteins",
+    Carbs = "Fluid_Prop_Carbohydrates", Fat = "Tooltip_food_Fat", Quality = "Attributes_Type_Quality",
+    Capacity = "Tooltip_container_Capacity", Skill = "IGUI_Skill", Level = "UI_ZeD_Card_Level",
+    Pages = "UI_ZeD_Loot_Pages", Brightness = "UI_characreation_colorpicker_brightness",
+}
+ZeD.ItemCard.FACT_VALUES = {
+    Fast = "Sandbox_AnimalSpeed_option3", Normal = "IGUI_ItemType_Normal", Slow = "Sandbox_AnimalSpeed_option5",
+    Hot = "IGUI_Temp_Hot", Cold = "IGUI_Temp_Cold", ["Better hot"] = "Tooltip_food_BetterHot",
+    Cooked = "Tooltip_food_Cooked", Tainted = "Tooltip_tainted", Unknown = "Fluid_Unknown", On = "UI_On", Off = "UI_Off",
+}
+ZeD.itemFacts = function(item)
+    local facts = getStatsForItem(item)
+    local L, V = ZeD.ItemCard.FACT_LABELS, ZeD.ItemCard.FACT_VALUES
+    for _, f in ipairs(facts) do
+        if L[f.label] then f.label = ZeD.tr(L[f.label]) end
+        if V[f.value] then f.value = ZeD.tr(V[f.value]) end
+    end
+    return facts, getBarsForItem(item), getItemCategory(item)
+end
 
 local function getNutritionForItem(item, playerNum)
     if not instanceof(item, "Food") then return {} end
