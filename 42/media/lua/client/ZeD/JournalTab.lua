@@ -838,6 +838,14 @@ function ZeD.JournalTab.gatherData(playerObj, win)
     -- KillTracker adds them, for the Identity tab and the death record too.
     local totalKills = ZeD.KillTracker.total(playerObj)
 
+    -- (a kill the game counted and no row took is under Other, so the rows add up: QA's hunt c11-B6)
+    local rest = zk and ZeD.KillTracker.unsorted(zk, totalKills) or 0
+    if rest > 0 then
+        for i, def in ipairs(WEAPON_CAT_ORDER) do
+            if def.key == "Other" then weaponCats[i].count = weaponCats[i].count + rest end
+        end
+    end
+
     local journalEntries = {}
     if md and md.ZeD_Journal and md.ZeD_Journal.entries then
         journalEntries = md.ZeD_Journal.entries
