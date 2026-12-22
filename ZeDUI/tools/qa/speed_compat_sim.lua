@@ -38,6 +38,7 @@ end
 -- A set of globals of its own, its file calls looking under root: the sims' own globals stay out of each other's way.
 local function world(root)
     local env = setmetatable({}, { __index = _G })
+    for k, v in pairs(_G) do env[k] = v end     -- (note_diary_words_sim gives its _G another metatable)
     env._G = env
     local function at(p)
         if p:find("^42/") or p:find("^ZeDUI/") then return root .. p end
@@ -152,6 +153,7 @@ sim("Better Folders' headings", "compat_r6_sim", [[
     VIFState.mutate(nil, function() folders.zz = { id = "zz", name = "New" } end)
     OUT.made = G.label("vif:0:zz")
     CHK("folders: a folder just made has its name", OUT.made == "New", OUT.made)
+    G.label("vif:0:f1")
     INV = {}
     folders = { f1 = { id = "f1", name = "Other life" } }
     BF.pane(pl)
@@ -172,6 +174,10 @@ sim("Armor Makes Sense's rows", "ams_burden_sim", [[
     local n = made
     for _ = 1, 20 do sec().draw(PANEL, WIN, 0, 100, 400, VIEW) end
     CHK("armor: twenty draws make the rows no more", n >= 1 and made == n, made .. " / " .. n)
+    B.rows = function() error("not as expected") end
+    WIN._amsBurden.force = true
+    local ok, h = pcall(frame)
+    CHK("armor: rows that cannot be made leave the fold's head and nothing thrown", ok and h ~= nil and h > 0, h)
 ]])
 
 sim("Lifestyle's playlist window", "lifestyle_playlist_sim", [[
@@ -192,6 +198,13 @@ sim("Lifestyle's playlist window", "lifestyle_playlist_sim", [[
     s.find = ""
     s.idx = 2; OUT.other = words()
     CHK("playlist: another playlist", OUT.other ~= OUT.find)
+    PL.add(s, "Disco_A"); s.idx = 1
+    OUT.same1 = words(); s.idx = 2; OUT.same2 = words()
+    CHK("playlist: another playlist with as many songs", OUT.same1 ~= OUT.same2)
+    PL.clear(s); OUT.clear = words()
+    CHK("playlist: Clear puts them all back", OUT.clear ~= OUT.same2)
+    s.idx = 1; words(); PL.reset(s); OUT.reset = words()
+    CHK("playlist: Reset, the same number of songs", OUT.reset ~= OUT.same1 and OUT.reset == OUT.first, OUT.reset)
     PL.setStyle(s, "Metal"); OUT.style = words()
     CHK("playlist: another style", OUT.style ~= OUT.other)
     s.style = "tm"; OUT.tm0 = words()
@@ -232,6 +245,19 @@ sim("Skill Recovery Journal's numbers", "srj_transcribe_sim", [[
     now = now + 250
     S.journalShown(a)
     CHK("journal: looked for again after a quarter second", walks == 3, walks)
+    -- (the tab's head: what is not written, and whether the key may be pressed)
+    local sums, whys, why = 0, 0, S.transcribeWhy
+    PerkFactory.PerkList = { size = function() sums = sums + 1; return 0 end }
+    S.transcribeWhy = function(...) whys = whys + 1; return why(...) end
+    local wa, wb = fresh(), fresh()
+    drawHeadFor(X, wa, a); drawHeadFor(X, wb, b)
+    local s0, w0 = sums, whys
+    for _ = 1, 50 do drawHeadFor(X, wa, a); drawHeadFor(X, wb, b) end
+    CHK("journal: two players' heads count nothing again", s0 == 2 and sums == 2 and w0 == 2 and whys == 2, sums .. " " .. whys)
+    now = now + 500
+    drawHeadFor(X, wa, a)
+    CHK("journal: counted again after half a second", sums == 3 and whys == 3, sums .. " " .. whys)
+    S.transcribeWhy = why
     S.journal = orig
 ]])
 
@@ -291,12 +317,229 @@ sim("The Coroner's windows", "coroner_sim", [[
     err = select(2, pcall(need, ui, { "a" }, { ["TCA.Exam"] = false }))
     CHK("coroner: a missing table is named", tostring(err):find("TCA.Exam", 1, true) ~= nil, err)
     CHK("coroner: all there, nothing thrown", (pcall(need, ui, { "a" }, { T = {} })))
+    -- (the two windows themselves: a method gone from the mod's class, and one of its tables)
+    local function windows() return newExam()._zed, newAutopsy()._zed end
+    local e1, a1 = windows()
+    CHK("coroner: both windows are ZeD's with all of it there", e1 == true and a1 == true)
+    local arc, tool, organs = TCA_ExamUI.drawArc, TCA_AutopsyUI.drawTool, TCA.Organs
+    TCA_ExamUI.drawArc, TCA_AutopsyUI.drawTool = nil, nil
+    local e2, a2 = windows()
+    CHK("coroner: a method gone, the mod's own windows", e2 == false and a2 == false)
+    TCA_ExamUI.drawArc, TCA_AutopsyUI.drawTool = arc, tool
+    TCA.Organs = nil
+    local e3, a3 = windows()
+    CHK("coroner: a table gone, the window that needs it is the mod's own", e3 == true and a3 == false)
+    TCA.Organs = organs
+]])
+
+sim("The Coroner's lines on item cards", "coroner_sim", [[
+    local asks, orig = 0, TCA.ItemTooltip.getItemLines
+    TCA.ItemTooltip.getItemLines = function(...) asks = asks + 1; return orig(...) end
+    local function words(it)
+        rows = {}
+        local h = draw(card, it, 10, 60, 300, false)
+        local o = { h }
+        for i = 2, #rows do o[#o + 1] = rows[i][1] .. "=" .. rows[i][2] end
+        return table.concat(o, ",")
+    end
+    now = now + 5000
+    local one = { lines = { { text = "Age: old", color = TEXT } } }
+    local two = { lines = { { text = "Age: new", color = TEXT }, { text = "Weight: 2", color = TEXT } } }
+    OUT.one = words(one)
+    for _ = 1, 100 do words(one) end
+    CHK("card: a hundred frames ask the mod once", asks == 1, asks)
+    OUT.two = words(two)
+    CHK("card: another item's lines at once", OUT.two ~= OUT.one and asks == 2, OUT.two)
+    OUT.none = words({})
+    CHK("card: an item the mod has nothing for shows nothing at once", OUT.none == "0", OUT.none)
+    words(one)
+    one.lines = two.lines
+    now = now + 500
+    OUT.later = words(one)
+    CHK("card: a change shows within half a second", OUT.later == OUT.two, OUT.later)
+    now = now - 100000
+    local n = asks
+    words(one)
+    CHK("card: a clock set back is no reason to keep it", asks == n + 1)
 ]])
 
 sim("SPN's Character Customisation's Looks rows", "spncc_fold_sim", [[
     local rows = { "kept" }
     local ok = pcall(S.looksRows, {}, rows, noop)
-    CHK("a panel that is not as expected: no rows and no throw", ok and rows[1] == "kept" and #rows == 1)
+    CHK("looks: no panel of the mod's, no rows and no throw", ok and rows[1] == "kept" and #rows == 1)
+    -- (a panel an update of the mod changed: two rows are made, then the face list has no getSelectedOption)
+    SandboxVars.SPNCharCustom.MuscleVisuals, SandboxVars.SPNCharCustom.BodyHairGrowthEnabled = 3, 3
+    local btn = { isSelected = function() return true end, setSelected = noop }
+    local v = { characterCustomisationPanel = { muscleButton = btn, hairButton = btn, faceMenu = { options = dict("Face", 3) }, bodyDetailMenu = { options = {}, selectedOptions = {} } } }
+    local ok2 = pcall(S.looksRows, v, rows, noop)
+    CHK("looks: a panel that is not as expected, its rows left out and no throw", ok2 and rows[1] == "kept" and #rows == 1, tostring(ok2) .. " " .. #rows)
+    v.characterCustomisationPanel.faceMenu.getSelectedOption = function(m) return m.options.Face2 end
+    rows = {}
+    local ok3 = pcall(S.looksRows, v, rows, noop)
+    OUT.looks = #rows
+    CHK("looks: as expected, its rows are there", ok3 and #rows == 3, #rows)
+]])
+
+sim("SPN's Character Customisation's tab", "spncc_fold_sim", [[
+    local now, step = 1000, 8
+    getTimestampMs = function() return now end
+    debugOn = false
+    local D = MODS["CharacterCustomisation/SPNCC_Data"]
+    local lists, faces, dets = 0, D.GetFacesForCharacter, D.GetBodyDetailsForCharacter
+    D.GetFacesForCharacter = function(...) lists = lists + 1; return faces(...) end
+    D.GetBodyDetailsForCharacter = function(...) lists = lists + 1; return dets(...) end
+    faceDict, detDict = dict("Face", 3), dict("Det", 4)
+    detDict.Det1.bodylocation, detDict.Det2.bodylocation = "Same", "Same"
+    faceDict.Face3.locked = true
+    SPNCC = { ItemTag = { AppearanceChanger = "changer", AppearanceUnlocker = "unlocker" } }
+    ItemTag.RAZOR = "razor"
+    SandboxVars.SPNCharCustom.AllowCustomisationChange = 4
+    local walks, most, carried, female, skin = 0, 0, {}, false, 1
+    local w = newWin()
+    local p = w._playerObj
+    p.getInventory = function() return { containsEvalRecurse = function(_, fn)
+        walks = walks + 1
+        for tag in pairs(carried) do
+            if fn({ hasTag = function(_, t) return t == tag end, isBroken = function() return false end }) then return true end
+        end
+        return false
+    end } end
+    p.isFemale = function() return female end
+    p.getHumanVisual = function() return { getSkinTextureIndex = function() return skin end } end
+    local st
+    local function frames(n)
+        for _ = 1, n do
+            now = now + step
+            local before = walks
+            st = draw(w)
+            most = math.max(most, walks - before)
+        end
+        return st
+    end
+    local function names(list) local o = {}; for i, v in ipairs(list) do o[i] = v.name end; return table.concat(o, ",") end
+    frames(1)
+    OUT.faces, OUT.dets, OUT.can = names(st.faces), names(st.dets), tostring(st.canFace)
+    CHK("spncc: opening reads all at once", lists == 2 and walks == 3, lists .. " " .. walks)
+    most = 0
+    frames(90)
+    CHK("spncc: the lists are not made again while nothing moves", lists == 2, lists)
+    CHK("spncc: the walks of what is carried fall on frames of their own", most == 1 and walks == 12, most .. " " .. walks)
+    carried.unlocker = true
+    frames(61)
+    OUT.unlocked = names(st.faces)
+    CHK("spncc: an unlocker picked up shows the locked ones", OUT.unlocked ~= OUT.faces and lists == 4, OUT.unlocked)
+    carried.changer = true
+    frames(61)
+    OUT.changer = tostring(st.canFace) .. tostring(st.canDet)
+    CHK("spncc: an appearance changer lets the picks open", OUT.changer == "truetrue", OUT.changer)
+    carried.razor = true
+    frames(31)
+    CHK("spncc: a razor is seen", st.razor == true)
+    faceDict = dict("Other", 2)
+    skin = 2
+    frames(31)
+    OUT.skin = names(st.faces)
+    CHK("spncc: another skin makes the lists again", OUT.skin == "Other01,Other02", OUT.skin)
+    faceDict = dict("Third", 2)
+    female = true
+    frames(31)
+    OUT.sex = names(st.faces)
+    CHK("spncc: the other sex makes them again", OUT.sex == "Third01,Third02", OUT.sex)
+    faceDict = dict("Pack", 1)
+    now = now + 2000
+    frames(1)
+    -- (no answer to hold against the older copy's: it could take thirty frames more)
+    CHK("spncc: the tab opened again reads all at once", names(st.faces) == "Pack01", names(st.faces))
+    -- the picks' words: each change is a change to save, and back again is none
+    S.closed.det, S.view = false, "grid"
+    local function press(id) frames(1); local _, at = stops(w); at[id].onActivate(w, at[id]); frames(1); return S.scrollKey(w) end
+    local function saves() local _, at = stops(w); return tostring(at["spn:cancel"] ~= nil) end
+    frames(1)
+    local k0 = saves()
+    press("spn:det:Det01"); local k1 = saves()
+    local worn1 = st.det.Det01 and not st.det.Det02
+    press("spn:det:Det02"); local k2 = saves()
+    CHK("spncc: a pick on the same place takes the other's", worn1 and st.det.Det02 == true and st.det.Det01 == nil)
+    press("spn:det:Det02"); local k3 = saves()
+    OUT.picks = k0 .. k1 .. k2 .. k3
+    CHK("spncc: Cancel comes with a pick and goes with it", OUT.picks == "falsetruetruefalse", OUT.picks)
+]])
+
+sim("This Is Your Life's journal", "note_diary_words_sim", [[
+    local clock = 900000
+    getTimestampMs = function() return clock end
+    b = fresh(3)
+    b:prerender()
+    local asks, names = {}, { "lifeOf", "milestonesOf", "healthEventsOf", "diaryOf" }
+    local origs = {}
+    for _, k in ipairs(names) do
+        asks[k], origs[k] = 0, J[k]
+        J[k] = function(...) asks[k] = asks[k] + 1; return origs[k](...) end
+    end
+    for i, k in ipairs(names) do
+        b:setPage(i)
+        for _ = 1, 100 do b:prerender() end
+        CHK("journal page " .. i .. ": a hundred frames read it once", asks[k] == 1, asks[k])
+        clock = clock + 500
+        b:prerender()
+        CHK("journal page " .. i .. ": read again after half a second", asks[k] == 2, asks[k])
+    end
+    local function titles() local o = {}; for i, r in ipairs(b._diaryRows) do o[i] = r.title .. "#" .. r.index end; return table.concat(o, ",") end
+    OUT.rows = titles()
+    -- (the clock stands still from here: only what is done can drop the page)
+    row(b, 1)
+    b.titleBox:setText("Mine")
+    button(b, "save")
+    OUT.saved = titles()
+    CHK("journal: a title saved shows at once", OUT.saved:find("Mine#3", 1, true) == 1, OUT.saved)
+    list()[2].title = "Behind its back"
+    b:setPage(1); b:prerender(); b:setPage(4); b:prerender()
+    OUT.turned = titles()
+    CHK("journal: a page turned to is read anew", OUT.turned:find("Behind its back", 1, true) ~= nil, OUT.turned)
+    table.insert(list(), { id = "e9", number = 9, date = "July 9, 1993", time = "09:00", location = "x", text = "Nine" })
+    b:prerender()
+    OUT.more = titles()
+    CHK("journal: one entry more shows at once", OUT.more ~= OUT.turned, OUT.more)
+    J.closeBook(0)
+    list()[1].title = "While shut"
+    b = open()
+    OUT.reopened = titles()
+    CHK("journal: the book opened again reads anew", OUT.reopened:find("While shut", 1, true) ~= nil, OUT.reopened)
+    J.closeBook(0)
+    b = J.openBook(0, { name = "Bob", entries = { { id = "a1", number = 1, date = "May 1, 1993", time = "09:00", location = "x", text = "old" } } })
+    b.page = 4
+    b:prerender()
+    OUT.archive = titles()
+    CHK("journal: a preserved one shows its own entries", OUT.archive ~= OUT.reopened and #b._diaryRows == 1, OUT.archive)
+    J.closeBook(0)
+    for _, k in ipairs(names) do J[k] = origs[k] end
+]])
+
+sim("This Is Your Life's saved builds", "tiyl_screens_sim", [[
+    local disk, reads = { Alpha = "chef;", Beta = "nurse;" }, 0
+    BCRC = { readSaveFile = function() reads = reads + 1; local o = {}; for k, v in pairs(disk) do o[k] = v end; return o end,
+        writeSaveFile = function(t) disk = t end }
+    luautils = luautils or { split = function(s) return { (s:match("^[^;]*")) } end }
+    local p = MainScreen.instance.charCreationProfession
+    p.PointToSpend = p.PointToSpend or function() return 0 end
+    p.listboxTraitSelected = { items = {} }
+    p.profession = { getType = function() return { getName = function() return "chef" end } end, getLabel = function() return "Chef" end }
+    local TF = ZeD_TIYLTraits:new()
+    local shut
+    Z.btn = function(id, _, _, _, off) if id == "builds" then shut = off end return {} end
+    TF.drawFoot = noop or function() end
+    TF.setConfirm = function() end
+    local function band() TF:drawBand(p); return tostring(shut) end
+    OUT.some = band()
+    for _ = 1, 100 do band() end
+    CHK("builds: a hundred frames read the disk once at most", reads <= 1, reads)
+    TF.build = "Alpha"; TF:removeBuild(); TF.build = "Beta"; TF:removeBuild()
+    OUT.none = band()
+    CHK("builds: the last one removed, the button is gray at once", OUT.some == "false" and OUT.none == "true", OUT.none)
+    TF._replace = "Gamma"
+    TF:saveBuild(true)
+    OUT.saved = band()
+    CHK("builds: one saved, the button works at once", OUT.saved == "false" and disk.Gamma ~= nil, OUT.saved)
 ]])
 
 sim("This Is Your Life's trait form", "tiyl_screens_sim", [[
@@ -354,6 +597,14 @@ sim("This Is Your Life's trait form", "tiyl_screens_sim", [[
     table.remove(p.listboxTraitSelected.items, 1)
     OUT.back = words()
     CHK("traits: one given back", OUT.back ~= OUT.swapped)
+    p.listboxTraitSelected.items[#p.listboxTraitSelected.items] = nil
+    OUT.last = words()
+    CHK("traits: the last one given back", OUT.last ~= OUT.back)
+    local h, fontH = got.good[1].h, MM.fontH
+    MM.fontH = function() return 24 end
+    OUT.large = words()
+    CHK("traits: larger text, taller rows at once", got.good[1].h > h and got.chosen[1].h > 0, got.good[1].h)
+    MM.fontH = fontH
     p.profession = {}
     local was = got.good
     draw()
@@ -373,6 +624,7 @@ sim("This Is Your Life's newspaper", "tiyl_screens_sim", [[
     local J = ZeD_TIYLJobs:new()
     J:readExtra()
     OUT.extra = #J.extra
+    CHK("jobs: the page keeps its cells", J.cellOf ~= nil)
     if J.cellOf then
         local opened
         J.open = function(_, def) opened = def end
@@ -387,6 +639,8 @@ sim("This Is Your Life's newspaper", "tiyl_screens_sim", [[
         CHK("jobs: one more job in the game's list is seen", J:cellOf(1, "burglar").def == ITEMS[6].item)
         p.listboxProf = { items = { { item = job("chef") } } }
         CHK("jobs: another list is read again", J:cellOf(4, "chef").def == p.listboxProf.items[1].item)
+        p.listboxProf = { items = { { item = job("chef") } } }
+        CHK("jobs: another list with as many jobs too", J:cellOf(4, "chef").def == p.listboxProf.items[1].item)
     end
     -- the help under the pointer
     local W2 = setmetatable({ kind = "tiylx", _specs = { { id = "cell:1", help = "one" }, { id = "good:2", help = "two" }, { id = 3, help = "three" } } },
@@ -413,6 +667,82 @@ sim("Minimal Sidebar's options", "belt_mods_sim", [[
     OUT.off = MS.state[0].on
     CHK("sidebar: switched off, it stops within half a second", MS.state[0].on == false)
 ]])
+
+sim("The Lifestyle folder's song that cannot play", "lifestyle_menu_sim", [[
+    LM.stop()
+    local now = 5000
+    getTimestampMs = function() return now end
+    local tries, orig = 0, SM.playMusic
+    SM.playMusic = function(_, n) tries = tries + 1 end      -- (the game's music at nothing: nothing plays)
+    SND.playing = nil
+    LM.start("home")
+    local first = tries
+    for _ = 1, 60 do LM.tick(); now = now + 8 end
+    CHK("the folder: a silent song is tried once a second", tries == first + 1, tries - first)
+    now = now + 1000
+    LM.tick()
+    CHK("the folder: and again a second later", tries == first + 2, tries - first)
+    SM.playMusic = orig
+    LM.stop()
+]])
+
+-- ---------------------------------------------------------------------------
+both("Minimal Hotbar's options", function(root, out, old)
+    local env = world(root)
+    local spec
+    env.require = noop
+    env.getActivatedMods = function() return jlist({ "MinimalHotbar" }) end
+    local now, asks = 1000, 0
+    env.getTimestampMs = function() return now end
+    env.getPlayerContextMenu = function() return nil end
+    local opts = { enabled = true, fadeSpeed = 5, showSpeed = 5, fadeDelay = 1, hoverPad = 1 }
+    env.PZAPI = { ModOptions = { getOptions = function() asks = asks + 1; return { getOption = function(_, k) return { getValue = function() return opts[k] end } end } end } }
+    env.ZeD = { T = { px = function(n) return n end }, Belt = { addAlpha = function(_, s) spec = s end } }
+    local okL, err = pcall(env.dofile, MS .. "MinimalHotbar.lua")
+    check("hotbar" .. (old and " (the older copy)" or "") .. ": loads", spec ~= nil, err)
+    if not spec then return end
+    local mx = 0
+    local hud = { playerNum = 0, getMouseX = function() return mx end, getMouseY = function() return 5 end, getWidth = function() return 100 end, getHeight = function() return 20 end }
+    local function run(n) for _ = 1, n do now = now + 8; spec.frame(hud) end; return string.format("%.2f", spec.alpha(hud, "slot")) end
+    out.over = run(60)
+    mx = -80                    -- (past the smallest reach, inside the third)
+    out.away = run(200)
+    local n = asks
+    run(50)
+    if not old then check("hotbar: fifty frames read the options at most once", asks - n <= 5, asks - n) end
+    opts.hoverPad = 3
+    out.wide = run(200)
+    if not old then check("hotbar: a wider reach is taken up", out.over == "1.00" and out.away == "0.00" and out.wide == "1.00", out.away .. " " .. out.wide) end
+end)
+
+both("Drop n' Loot's buttons", function(root, out, old)
+    local env = world(root)
+    local provider
+    env.require = noop
+    env.getActivatedMods = function() return jlist({ "KADropnLoot" }) end
+    env.getText = function(k) return k end
+    env.EDNL_moveItemsByCategories = noop
+    env.ZeD = { ContainerControls = { addProvider = function(_, fn) provider = fn end }, tr = function(k) return k end }
+    env.dofile(MS .. "KADropnLoot.lua")
+    local S = env.ZeD.ModSupport.KADropnLoot
+    local asks = 0
+    local function thing(cat, fav, worn) return { cat = cat, worn = worn, isFavorite = function() return fav == true end, getCategory = function() return "Item" end,
+        getDisplayCategory = function() asks = asks + 1; return cat end } end
+    local function box(...) local t = { ... }; return { getItems = function() return jlist(t) end, getType = function() return "crate" end } end
+    local p = { isEquipped = function(_, i) return i.worn == true end, getPlayerNum = function() return 0 end }
+    local src = box(thing("Food", true), thing("Tool", false, true), thing("Food"), thing("Tool"), thing("Junk"), thing("Food"))
+    local function gray(a, b) local r = provider("char", { _playerObj = p }, a, b); return tostring(r and r[1] and r[1].enabled) end
+    asks = 0
+    out.some = gray(src, box(thing("Food"), thing("Tool")))
+    if not old then check("drop n' loot: it stops at the first thing it could move", out.some == "true" and asks == 5, asks) end
+    out.none = gray(src, box(thing("Weapon")))
+    out.kept = gray(box(thing("Food", true), thing("Tool", false, true)), box(thing("Food"), thing("Tool")))
+    out.all = #S.plan(p, src, box(thing("Food"), thing("Tool")))
+    if not old then
+        check("drop n' loot: gray with nothing of a kind, or only what is worn or a favorite", out.none == "false" and out.kept == "false", out.none .. out.kept)
+        check("drop n' loot: a press still moves them all", out.all == 3, out.all)
+    end
+end)
 
 -- ---------------------------------------------------------------------------
 both("Container Capacity Indicator's records", function(root, out, old)
@@ -443,7 +773,7 @@ both("Container Capacity Indicator's records", function(root, out, old)
     end
 end)
 
-both("TV and Radio ReInvented's sets", function(root, out)
+both("TV and Radio ReInvented's sets", function(root, out, old)
     local env = world(root)
     local pic
     local made = 0
@@ -460,7 +790,9 @@ both("TV and Radio ReInvented's sets", function(root, out)
     for _ = 1, 50 do pic({}, a); pic({}, b) end
     check("tv: two sets on the screen each keep their clip", made == 2, made)
     for _ = 1, 100 do pic({}, set()) end
+    local n = made
     out.again = pic({}, a).of == a
+    if not old then check("tv: a set shown long ago is let go, not kept for the session", made == n + 1, made - n) end
 end)
 
 both("Traits As Skills' tab", function(root, out, old)
@@ -556,6 +888,15 @@ both("Traits As Skills' tab", function(root, out, old)
     if not old then check("ladders: With a trait at once", #st.shown.by.other == 1, #(st.shown.by.other or {})) end
     S.only = false
     out.all = frame()
+    if not old then check("ladders: and All again", out.all ~= out.only and #st.shown.by.other == 30, #(st.shown.by.other or {})) end
+    -- another tab and back: all of them read at once
+    if not old then
+        win._activeTab = "skills"
+        S.onWindowFrame(win, 600)
+        local r = reads
+        frame()
+        check("ladders: the tab opened again reads all at once", reads - r == 30, reads - r)
+    end
     -- the details of the picked row, and the step under the pointer
     local row
     for _, z in ipairs(st.zones) do if z.item.kind == "row" then row = z; break end end
@@ -567,6 +908,12 @@ both("Traits As Skills' tab", function(root, out, old)
         local d = st.detKept
         frame()
         check("ladders: the details are kept with their row", d ~= nil and (st.detKept == d or st.detKept.row ~= d.row))
+        local sel = st.sel
+        for id in pairs(st.byId) do if id ~= sel then st.sel = id; break end end
+        frame()
+        check("ladders: another row's details at once", st.detKept.row == st.byId[st.sel] and st.sel ~= sel)
+        st.sel = sel
+        frame()
         for _, z in ipairs(st.zones) do if z.item.kind == "row" then row = z; break end end
         local it = row.item
         check("ladders: no table a step on the row, each step's place on asking", it.steps == nil and S.stepAt(it, 3).x == it.sx + 2 * (it.sw + it.sg))
