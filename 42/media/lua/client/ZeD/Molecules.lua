@@ -1333,7 +1333,10 @@ function ZeD.Molecules.scrollBar(panel, win, key, x, y, w, h, scroll, total, set
     if sb._held then
         if down then
             sb:handleMouseMove(my - y)
-            if (sb.upPressed or sb.downPressed) and now - sb._heldAt > BAR_REPEAT_MS then
+            -- (a row every 40 ms, not every frame, Dec 22 2026: each row passed builds a new row of the list, and at
+            -- 120 frames a second a held arrow built 120 of them a second and ran off faster than anyone reads)
+            if (sb.upPressed or sb.downPressed) and now - sb._heldAt > BAR_REPEAT_MS and now - (sb._repAt or 0) >= 40 then
+                sb._repAt = now
                 sb:setScrollPos(sb.scrollPos + (sb.upPressed and -sb:lineStep() or sb:lineStep()))
             end
         else
