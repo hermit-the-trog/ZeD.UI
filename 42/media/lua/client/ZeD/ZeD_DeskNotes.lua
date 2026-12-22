@@ -48,6 +48,7 @@ N.STICKY_MAX = 600      -- characters on the sticky note
 N.io = N.io or {
     reader = function(name) return ZeD.Compat.fileReader(name) end,
     writer = function(name) return ZeD.Compat.fileWriter(name) end,
+    there = function(name) return ZeD.Compat.fileThere(name) end,
 }
 
 N.seq = N.seq or 0      -- bumps on every change (the desktop and the notepad re-read)
@@ -83,6 +84,13 @@ local function readLines(name, maxChars, maxLines)
         return nil
     end
     return out
+end
+
+-- a file that is there and did not read (another program held it): not an empty desk (Dec 22 2026: it was taken for
+-- one, and the next note made wrote the list without the others). It is read again a second later.
+local function unread(name)
+    local ok, r = pcall(function() return N.io.there ~= nil and N.io.there(name) end)
+    return ok and r == true
 end
 
 local function writeText(name, text)
@@ -142,8 +150,12 @@ end
 -- the notes, oldest id first: { id, name, t (seconds, when last saved) }. Read once; every change writes it again
 function N.list()
     if N._list then return N._list end
+    if N._unread and N._unread == now() then return {} end
     local list = {}
-    local lines = readLines(N.INDEX_FILE, nil, N.MAX * 4 + 1) or {}
+    local lines = readLines(N.INDEX_FILE, nil, N.MAX * 4 + 1)
+    N._unread = (not lines and unread(N.INDEX_FILE)) and now() or nil
+    if N._unread then return {} end
+    lines = lines or {}
     local seen = {}
     for i = 2, #lines do                 -- (line 1 is the header)
         local id, t, name = string.match(lines[i], "^(%d+)|(%d*)|(.*)$")
@@ -196,6 +208,8 @@ end
 function N.freshName(word)
     word = N.cleanName(word or "Untitled")
     if word == "" then word = "Untitled" end
+    -- (Dec 22 2026: the number fits within NAME_MAX, or the next start cut it off and two notes had one name)
+    if #word > N.NAME_MAX - 3 then word = string.gsub(string.sub(word, 1, N.NAME_MAX - 3), "%s+$", "") end
     local i = 1
     while N.taken(word .. " " .. tostring(i)) do i = i + 1 end
     return word .. " " .. tostring(i)
@@ -212,6 +226,7 @@ end
 -- a new, empty note; nil and "full" when the desktop holds MAX
 function N.create(name, text)
     if N.full() then return nil, "full" end
+    if N._unread then return nil, "write" end
     name = N.cleanName(name)
     if name == "" or N.taken(name) then name = N.freshName(name ~= "" and name or nil) end
     local n = { id = freeId(), name = name, t = now() }
@@ -312,8 +327,12 @@ end
 --- The notes on the desk, bottom of the pile first: { id, fx, fy } each.
 function N.pasties()
     if N._pasties then return N._pasties end
-    N._pasties, N._pastieText = {}, {}
+    if N._pastiesUnread and N._pastiesUnread == now() then return {} end
+    N._pastieText = {}
     local lines = readLines(N.PASTIES_FILE, 64 * (N.PASTIES_MAX + 1), N.PASTIES_MAX + 1)
+    N._pastiesUnread = (not lines and unread(N.PASTIES_FILE)) and now() or nil
+    if N._pastiesUnread then return {} end
+    N._pasties = {}
     if lines then
         local seen = {}
         for _, l in ipairs(lines) do
@@ -354,7 +373,7 @@ function N.pastiesFull() return #N.pasties() >= N.PASTIES_MAX end
 --- A new, empty note at (fx, fy). Returns its id, or nil when the desk is full.
 function N.newPastie(fx, fy)
     local list = N.pasties()
-    if #list >= N.PASTIES_MAX then return nil end
+    if #list >= N.PASTIES_MAX or N._pastiesUnread then return nil end
     local used = {}
     for _, p in ipairs(list) do used[p.id] = true end
     local id = 1
@@ -464,6 +483,7 @@ end
 -- forget what was read (the sims start over; a reload reads the files again)
 function N.reset()
     N._list, N._sticky, N._draft, N._pasties, N._pastieText = nil, nil, nil, nil, nil
+    N._unread, N._pastiesUnread = nil, nil
 end
 
 return N
