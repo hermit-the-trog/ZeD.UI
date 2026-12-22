@@ -644,6 +644,16 @@ function ZeD_MMMods:undoPicks(e)
     local draft = {}
     P.commit(thingsOf(e), draft)
     self:afterPicks()
+    -- (Dec 22 2026, c36-B4: 42.23 lets no mod write the helper's copies, so the undone picks' copies would still
+    -- run after the reload: ZeD picks goes off, and load order does rule again. Not in a server's list: the helper
+    -- is never in it. The band says a mod turned off)
+    local m = model()
+    local h = m and not m.isServerSettingsMods and m.mods[P.HELPER]
+    if h and h.isActive and not P.canWrite() and P.holdsAny() then
+        self._picksOffWith = nil
+        m:forceActivateMods(h.modInfo, false, true)
+        self:dirty()
+    end
     MM.clickSound()
     self:say(ZeD.tr("UI_ZeD_Mods_SayPicksUndone"))
 end
