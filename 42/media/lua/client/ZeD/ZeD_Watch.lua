@@ -104,6 +104,7 @@ function W.register(def)
         print("[ZeD] Watch.register: a watch needs at least a plate id"); return
     end
     for _, ft in ipairs(def.items or {}) do W.watches[ft] = def end
+    if W._defForget then W._defForget() end
 end
 
 -- ZeD-UI's own watches: vanilla's eight and the steel Timez this mod adds
@@ -119,16 +120,26 @@ W.register { plate = "timez_camper",  items = both("ClassicMilitary") }
 W.register { plate = "expensive",     items = both("Expensive") }
 
 -- the registration for a worn item (an unknown one borrows a CaZio)
+-- (the last watch's own is kept: the watch and the belt ask three times a frame, and an item's type never changes.
+-- An add-on registering a watch starts it over. QA's hunt c42-S2, Dec 22 2026)
 local _fallbackDefs = {}
+local _dfItem, _dfDef = nil, nil
+local function _fullType(item) return tostring(item:getFullType()) end
+local function _digital(item) return item:isDigital() end
 local function _defFor(item)
-    local ft = _safe(function() return tostring(item:getFullType()) end, "")
-    local def = W.watches[ft]
-    if def then return def end
-    local which = _safe(function() return item:isDigital() end, true) and "digital" or "analog"
-    local fb = _fallbackDefs[which]
-    if not fb then fb = { plate = W.fallback[which] }; _fallbackDefs[which] = fb end
-    return fb
+    if item ~= nil and item == _dfItem and _dfDef then return _dfDef end
+    local okT, ft = pcall(_fullType, item)
+    local def = okT and W.watches[ft] or nil
+    if not def then
+        local okD, dig = pcall(_digital, item)
+        local which = (not okD or dig) and "digital" or "analog"
+        def = _fallbackDefs[which]
+        if not def then def = { plate = W.fallback[which] }; _fallbackDefs[which] = def end
+    end
+    _dfItem, _dfDef = item, def
+    return def
 end
+W._defForget = function() _dfItem, _dfDef = nil, nil end
 
 -- a registration's plate data and its picture lookup (made once per registration)
 local function _plateOf(def)
@@ -446,7 +457,7 @@ local _mini = {}
 function W.miniState(player, item)
     local gt = getGameTime()
     _mini.hour, _mini.minute = gt:getHour(), gt:getMinutes()
-    local ok24, v24 = pcall(function() return getCore():getOptionClock24Hour() end)
+    local ok24, v24 = pcall(_clock24)
     _mini.fmt24 = not (ok24 and v24 == false)
     _mini.speed = _speed()
     _mini.armed = _callOr(item, "isAlarmSet", false) and true or false
@@ -639,7 +650,7 @@ function ZeD_Watch:_plain(player, item, speed, armed, alarmHour)
     local w = px(PLAIN_W)
     local pad, gap, bh = px(PLAIN_PAD), px(PLAIN_GAP), T.buttonH
     local rd = self._st.display
-    local btns = {}
+    local btns = nil   -- (the set mode's buttons: none on the plain face)
     local h
     local topH = nil
     local hits = self._hit
@@ -662,46 +673,68 @@ function ZeD_Watch:_plain(player, item, speed, armed, alarmHour)
     local faceTop = not self._setOpen
     -- as wide as the set mode's buttons' words need (each its text and a margin), never narrower than the design
     -- width (the buttons share the width equally, so each must hold the widest word)
-    local widest = 0
-    for _, bt in ipairs(btns) do widest = math.max(widest, ZeD.Molecules.buttonW(bt.text)) end
-    local need = 2 * pad + (#btns - 1) * gap + #btns * widest
-    if need > w then w = need end
+    if btns then
+        local widest = 0
+        for _, bt in ipairs(btns) do widest = math.max(widest, ZeD.Molecules.buttonW(bt.text)) end
+        local need = 2 * pad + (#btns - 1) * gap + #btns * widest
+        if need > w then w = need end
+    end
     -- (Simple watch, the director, Nov 22 2026: "make the seconds the same text size as the hours and minutes." The
     -- time is one string, 12:34:56, in the big type. Its width is taken with every digit an 8 too, so the face does
     -- not grow and shrink as the seconds tick.)
-    local tBig = (rd.time or ""):gsub("^%s+", "")
-    if rd.sec then tBig = tBig .. ":" .. rd.sec end
-    local function bigW(s) return (hf and z) and ZeD.Text.width(hf, s, z) or tm:MeasureStringX(T.fontF5, s) end
-    -- the top block's width: the time, its PM, a gap, the wider of the two right-hand lines
+    -- THE FACE'S WORDS AND THEIR WIDTHS, KEPT (QA's hunt c42-S1, Dec 22 2026: joined and measured again on every frame
+    -- for a clock that changes once a second). pw.t, pw.tw, pw.tw8: the time (with its seconds) and its two widths, new
+    -- with the time. The rest: the time alone and its PM (tt), the PM (tail, tailW), the day line (ds, dayW), the
+    -- temperature (ts, tempW) and the alarm (al, alW), new when one of them, the language, the tokens or the measures
+    -- change. While measures are not kept (the fonts still loading) nothing is.
+    local pw = self._pw
+    if not pw then pw = {}; self._pw = pw end
+    local ep = ZeD.Text and ZeD.Text.wordsEpoch and ZeD.Text.wordsEpoch() or nil
+    local fresh = ep == nil or pw.ep ~= ep or pw.T ~= T or pw.gen ~= ZeD._trGen
     if faceTop then
-        local tw0 = math.max(bigW(tBig), bigW((tBig:gsub("%d", "8"))))
-        local tail0 = rd.pm and (" " .. ZeD.tr("UI_ZeD_WatchPlain_PM")) or ""
-        local tailW = (tail0 ~= "") and (px(3) + tm:MeasureStringX(f1, tail0)) or 0
-        local dayW = tm:MeasureStringX(f2, (rd.day or "") .. " " .. (rd.mon and (rd.mon .. " ") or "") .. (rd.date or ""))
-        local tempW = rd.temp and tm:MeasureStringX(f2, tostring(rd.temp) .. (rd.tempUnit or "")) or 0
+        if fresh or pw.time ~= rd.time or pw.sec ~= rd.sec then
+            pw.time, pw.sec = rd.time, rd.sec
+            pw.bare = (rd.time or ""):gsub("^%s+", "")
+            local tb = pw.bare
+            if rd.sec then tb = tb .. ":" .. rd.sec end
+            local t8 = tb:gsub("%d", "8")
+            pw.t = tb
+            if hf and z then pw.tw, pw.tw8 = ZeD.Text.width(hf, tb, z), ZeD.Text.width(hf, t8, z)
+            else pw.tw, pw.tw8 = tm:MeasureStringX(T.fontF5, tb), tm:MeasureStringX(T.fontF5, t8) end
+        end
+        if fresh or pw.pm ~= rd.pm or pw.day ~= rd.day or pw.mon ~= rd.mon or pw.date ~= rd.date or pw.temp ~= rd.temp
+           or pw.unit ~= rd.tempUnit or pw.armed ~= armed or pw.hour ~= alarmHour then
+            pw.pm, pw.day, pw.mon, pw.date, pw.temp = rd.pm, rd.day, rd.mon, rd.date, rd.temp
+            pw.unit, pw.armed, pw.hour = rd.tempUnit, armed, alarmHour
+            pw.tail = rd.pm and (" " .. ZeD.tr("UI_ZeD_WatchPlain_PM")) or ""
+            pw.tailW = (pw.tail ~= "") and tm:MeasureStringX(f1, pw.tail) or 0
+            pw.ds = (rd.day or "") .. " " .. (rd.mon and (rd.mon .. " ") or "") .. (rd.date or "")
+            pw.dayW = tm:MeasureStringX(f2, pw.ds)
+            pw.ts = rd.temp and (tostring(rd.temp) .. (rd.tempUnit or "")) or nil
+            pw.tempW = pw.ts and tm:MeasureStringX(f2, pw.ts) or 0
+            pw.al = armed and ZeD.tr("UI_ZeD_WatchPlain_AlarmAt", rd.almTime or string.format("%d:00", alarmHour)) or ZeD.tr("UI_ZeD_WatchPlain_AlarmOff")
+            pw.alW = tm:MeasureStringX(f2, pw.al)
+        end
+        pw.ep, pw.T, pw.gen = ep, T, ZeD._trGen
+        -- the top block's width: the time, its PM, a gap, the wider of the two right-hand lines
+        local tw0 = math.max(pw.tw, pw.tw8)
+        local tailW = (pw.tail ~= "") and (px(3) + pw.tailW) or 0
         -- (the alarm shares the temperature's line)
-        local al0 = armed and ZeD.tr("UI_ZeD_WatchPlain_AlarmAt", rd.almTime or (tostring(alarmHour) .. ":00")) or ZeD.tr("UI_ZeD_WatchPlain_AlarmOff")
-        tempW = tempW + ((tempW > 0) and px(10) or 0) + tm:MeasureStringX(f2, al0) + (armed and px(10) or 0)
-        local needTop = 2 * pad + tw0 + tailW + px(12) + math.max(dayW, tempW)
+        local tempW = pw.tempW + ((pw.tempW > 0) and px(10) or 0) + pw.alW + (armed and px(10) or 0)
+        local needTop = 2 * pad + tw0 + tailW + px(12) + math.max(pw.dayW, tempW)
         if needTop > w then w = needTop end
     end
-    -- the panel is the face. Placed before anything draws (a draw lands where the panel is at that moment)
-    local function place(fw, fh)
-        self:_layout(fw, fh, 1)
-        if self._belt then self:_placePopped(fw, fh) end
-        self._s = 1
-    end
+    -- (the panel is the face, placed before anything draws: a draw lands where the panel is at that moment)
     -- folded (a click on the face): one thin line, the time, the date and the temperature; a click unfolds it
     if self._plainThin and not self._setOpen then
-        local tt = (rd.time or ""):gsub("^%s+", "") .. (rd.pm and (" " .. ZeD.tr("UI_ZeD_WatchPlain_PM")) or "")
-        local dd = (rd.day or "") .. " " .. (rd.mon and (rd.mon .. " ") or "") .. (rd.date or "")
-        local te = rd.temp and (tostring(rd.temp) .. (rd.tempUnit or "")) or nil
+        local tt, dd, te = pw.bare .. pw.tail, pw.ds, pw.ts
         local sep = px(10)
-        local tw1, dw1 = tm:MeasureStringX(f2, tt), tm:MeasureStringX(f2, dd)
-        local ew1 = te and tm:MeasureStringX(f2, te) or 0
+        local tw1, dw1, ew1 = tm:MeasureStringX(f2, tt), pw.dayW, pw.tempW
         local sw = 2 * px(6) + tw1 + sep + dw1 + (te and (sep + ew1) or 0)
         local sh = px(4) + fh2 + px(4)
-        place(sw, sh)
+        self:_layout(sw, sh, 1)
+        if self._belt then self:_placePopped(sw, sh) end
+        self._s = 1
         ZeD.Surface.fill(self, 0, 0, sw, sh, "surf2")
         local bb = T.borderS
         self:drawRectBorder(0, 0, sw, sh, bb.a or 1, bb.r, bb.g, bb.b)
@@ -711,7 +744,10 @@ function ZeD_Watch:_plain(player, item, speed, armed, alarmHour)
         self:drawText(tt, x1, px(4), ac1.r, ac1.g, ac1.b, ac1.a or 1, f2)
         self:drawText(dd, x1 + tw1 + sep, px(4), c1.r, c1.g, c1.b, c1.a or 1, f2)
         if te then self:drawText(te, sw - px(6) - ew1, px(4), c1.r, c1.g, c1.b, c1.a or 1, f2) end
-        hits[#hits + 1] = { id = "fold", x = 0, y = 0, w = sw, h = sh }
+        local fh = pw.fold
+        if not fh then fh = { id = "fold" }; pw.fold = fh end
+        fh.x, fh.y, fh.w, fh.h = 0, 0, sw, sh
+        hits[#hits + 1] = fh
         return
     end
     -- set mode: the help line wraps to the box (the normal face, not the mono one)
@@ -720,7 +756,9 @@ function ZeD_Watch:_plain(player, item, speed, armed, alarmHour)
         helpLines = ZeD.Atoms.wrapText(ZeD.tr("UI_ZeD_WatchPlain_SetHelp"), f2, w - 2 * pad)
         h = pad + bigH + gap + #helpLines * fh2 + gap + bh + pad
     end
-    place(w, h)
+    self:_layout(w, h, 1)
+    if self._belt then self:_placePopped(w, h) end
+    self._s = 1
     -- the face
     ZeD.Surface.fill(self, 0, 0, w, h, "surf2")
     local b = T.borderS
@@ -741,10 +779,9 @@ function ZeD_Watch:_plain(player, item, speed, armed, alarmHour)
     else
         local ty = y + math.floor(((topH or bigH) - bigH) / 2)   -- (the time centred in the top block)
         local ac = T.accent   -- (the time in the accent color, the director, Nov 19 2026)
-        if hf and z then ZeD.Text.draw(self, hf, tBig, pad, ty, z, ac.r, ac.g, ac.b, ac.a or 1, "l")
-        else self:drawText(tBig, pad, ty, ac.r, ac.g, ac.b, ac.a or 1, T.fontF5) end
-        local tw = bigW(tBig)
-        local tail = rd.pm and (" " .. ZeD.tr("UI_ZeD_WatchPlain_PM")) or ""
+        if hf and z then ZeD.Text.draw(self, hf, pw.t, pad, ty, z, ac.r, ac.g, ac.b, ac.a or 1, "l")
+        else self:drawText(pw.t, pad, ty, ac.r, ac.g, ac.b, ac.a or 1, T.fontF5) end
+        local tw, tail = pw.tw, pw.tail
         -- (the director, Nov 19 2026, on beta 21's report: "Seconds is below baseline". The small PM stood on the foot
         -- of the time's line box, which sits under its baseline by the bigger face's descent. Both faces are ZeD's
         -- atlas (baseline 60 of a 77 px line, Scale.lua ZED_BASE), so the small line goes down by that share of the
@@ -753,36 +790,36 @@ function ZeD_Watch:_plain(player, item, speed, armed, alarmHour)
         -- the right-hand column, right-aligned: the weekday and date, then the temperature under it
         local th = topH or bigH
         local cy = y + math.floor((th - (2 * fh2 + gap)) / 2)
-        local ds = (rd.day or "") .. " " .. (rd.mon and (rd.mon .. " ") or "") .. (rd.date or "")
-        self:drawText(ds, w - pad - tm:MeasureStringX(f2, ds), cy, tc.r, tc.g, tc.b, tc.a or 1, f2)
-        local tempW1 = 0
-        if rd.temp then
-            local ts = tostring(rd.temp) .. (rd.tempUnit or "")
-            tempW1 = tm:MeasureStringX(f2, ts)
-            self:drawText(ts, w - pad - tempW1, cy + fh2 + gap, tc.r, tc.g, tc.b, tc.a or 1, f2)
+        self:drawText(pw.ds, w - pad - pw.dayW, cy, tc.r, tc.g, tc.b, tc.a or 1, f2)
+        local tempW1 = pw.tempW
+        if pw.ts then
+            self:drawText(pw.ts, w - pad - tempW1, cy + fh2 + gap, tc.r, tc.g, tc.b, tc.a or 1, f2)
         end
         y = y + th + gap
         -- the alarm left of the temperature (a status dot when it is set); on a server the line "Server time"
-        local al = armed and ZeD.tr("UI_ZeD_WatchPlain_AlarmAt", rd.almTime or string.format("%d:00", alarmHour)) or ZeD.tr("UI_ZeD_WatchPlain_AlarmOff")
-        local aw = tm:MeasureStringX(f2, al)
+        local al, aw = pw.al, pw.alW
         local ax = w - pad - tempW1 - ((tempW1 > 0) and px(10) or 0) - aw
         local ay = cy + fh2 + gap
         if _serverTime() then
             self:drawText(ZeD.tr("UI_ZeD_WatchPlain_ServerTime"), pad, y, td.r, td.g, td.b, td.a or 1, f2)
         end
         self:drawText(al, ax, ay, td.r, td.g, td.b, td.a or 1, f2)
-        alarmHit = { id = "alarmline", x = ax - px(14), y = ay - px(2), w = aw + px(14), h = fh2 + px(4) }
-        faceHit = { id = "fold", x = 0, y = 0, w = w, h = pad + (topH or bigH) }
+        alarmHit, faceHit = pw.alarmHit, pw.fold
+        if not alarmHit then alarmHit = { id = "alarmline" }; pw.alarmHit = alarmHit end
+        if not faceHit then faceHit = { id = "fold" }; pw.fold = faceHit end
+        alarmHit.x, alarmHit.y, alarmHit.w, alarmHit.h = ax - px(14), ay - px(2), aw + px(14), fh2 + px(4)
+        faceHit.x, faceHit.y, faceHit.w, faceHit.h = 0, 0, w, pad + (topH or bigH)
         if armed then
             local dsz = px(6)
             ZeD.Atoms.drawStatusDot(self, ax - dsz - px(4), ay + math.floor((fh2 - dsz) / 2), T.accent, dsz)
         end
     end
     -- the set mode's buttons, evenly across the face; their ids are the watch's own
-    local n = #btns
+    local n = btns and #btns or 0
     local bw = (n > 0) and math.floor((w - 2 * pad - (n - 1) * gap) / n) or 0
     local mx, my = self:getMouseX(), self:getMouseY()
-    for i, bt in ipairs(btns) do
+    for i = 1, n do
+        local bt = btns[i]
         local bx = pad + (i - 1) * (bw + gap)
         local hov = mx >= bx and mx < bx + bw and my >= y and my < y + bh
         ZeD.Molecules.drawButton(self, bx, y, bw, bh, bt.text, bt.on and "primary" or "default", hov and isMouseButtonDown(0))
