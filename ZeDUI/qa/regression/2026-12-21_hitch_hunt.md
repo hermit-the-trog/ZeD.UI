@@ -59,6 +59,10 @@ PLAIN pass. Before folders: ~/Zomboid/qa_whole/06_look_hitch_before, 00_look_hit
 | slow frames in the whole run, collection 6 (33 ms+, 50+, 100+) | 31, 17, 11 | 25, 12, 4 | |
 | slow frames in the whole run, alone | 14, 8, 4 | 8, 4, 1 | |
 
+The stable line's own code in the game (`whole_run.py 6 --look look_hitch --arg menus --ref punch-nov30`, f4c7177b3,
+folder 06_look_hitch_menus_punch-nov30): the welding mask 244 ms the first time and 159 after, the blow torch 130 to
+170 ms, createMenu 58 to 72 ms, the list's build 38 ms. The same as the 1.2 line.
+
 What each fix is:
 
 - **Menus.** `Overrides/ContextMenu.lua` measures a menu's row once while the menu fills and hands the game's own

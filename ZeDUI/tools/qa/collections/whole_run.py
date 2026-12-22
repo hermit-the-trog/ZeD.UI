@@ -33,6 +33,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+REF = sys.argv[sys.argv.index("--ref") + 1] if "--ref" in sys.argv else "HEAD"   # which commit's mod is staged
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "top1000"))
 import sweep  # noqa: E402
 sweep.GAME = 23
@@ -119,7 +120,7 @@ def stage(n, ids, game, prof=False, mem=None):
         z = os.path.join(mods, "ZeD-UI")
         os.makedirs(os.path.join(z, "common"))
         tar = os.path.join(STAGE, "zed.tar")
-        subprocess.run(["git", "-C", REPO, "archive", "-o", tar, "HEAD", "42"], check=True)
+        subprocess.run(["git", "-C", REPO, "archive", "-o", tar, REF, "42"], check=True)   # (--ref: another branch's mod, the stable line's say)
         subprocess.run([os.path.join(os.environ["SystemRoot"], "System32", "tar.exe"), "-xf", tar, "-C", z], check=True)
     # first in the list: no stop at the Lua debugger on another mod's error (only in debug mode; it held collection 1 at the menu)
     put(os.path.join(mods, "WholeQuiet", "42", "mod.info"), "name=Whole run, quiet\r\nid=WholeQuiet\r\nversionMin=42.0\r\n")
@@ -233,7 +234,7 @@ def main():
             man = [l for l in read(os.path.join(QA, "release_test.txt")).splitlines() if l.strip() and not l.lstrip().startswith("#")]
             put(os.path.join(STAGE, "qa", "whole.txt"), "\n".join(man) + "\n")
         print("folder ready", flush=True)
-        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, ((look + ("_game" if game else "") + ("_" + a[a.index("--arg") + 1] if "--arg" in a else "")) if look else ("rt" if "--rt" in a else "game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "")))
+        out = os.path.join(Z, "qa_whole", "%02d_%s" % (n, ((look + ("_game" if game else "") + ("_" + a[a.index("--arg") + 1] if "--arg" in a else "")) if look else ("rt" if "--rt" in a else "game" if game else "prof" if prof else "zed")) + ("_%sg" % mem if mem else "") + ("_" + REF.replace("/", "-") if REF != "HEAD" else "")))
         os.makedirs(out, exist_ok=True)
         env = dict(os.environ, ZEDQA_NOSTEAM="1", ZEDQA_ZDIR=STAGE, ZEDQA_EXTRA_QADIR=os.path.join(STAGE, "qa"))
         perf = None
