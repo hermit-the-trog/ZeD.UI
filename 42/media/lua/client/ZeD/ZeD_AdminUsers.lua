@@ -38,6 +38,9 @@ local F = AC._F
 
 local PAGE = 25                  -- accounts on one page
 local READ_MS = 1000             -- getUsers has no event of its own: read this often while a card shows
+-- (the list is every account that ever joined: a long one is read less often, but not for a while after a card opens or
+-- something is done to an account. QA's hunt c22-S5, Dec 22 2026)
+local MANY, MANY_MS, QUICK_MS = 300, 3000, 5000
 local NAME_MAX = 64
 
 local U = {}                     -- the model (a table: Kahlua counts every local in the chunk)
@@ -67,6 +70,20 @@ function U.readOne(u)
         direct = safe(function() return u:isConnectedDirectly() end, false) == true }
 end
 
+-- the same row in one go: a closure and a pcall for each field of each account were the read's cost. An account one of
+-- these throws for is read field by field, as before
+function U.readPlain(u)
+    local role, ping = u:getRole(), u:getPing()
+    local pos, warn, susp, kicks = role and role:getPosition(), u:getWarningPoints(), u:getSuspicionPoints(), u:getKicks()
+    local ipBan, sidBan = u:getIpBanned(), u:getSteamIdBanned()
+    if ipBan == nil then ipBan = "" end
+    if sidBan == nil then sidBan = "" end
+    return { user = u:getUsername(), on = u:isOnline() == true, role = role and role:getName() or nil, pos = pos or 0,
+        last = u:getLastConnection(), warn = warn or 0, susp = susp or 0, kicks = kicks or 0, sid = u:getSteamid(), ipBan = ipBan,
+        sidBan = sidBan, white = u:isInWhitelist() == true, auth = u:getAuthTypeName(), ping = ping and tonumber(ping) or nil,
+        direct = u:isConnectedDirectly() == true }
+end
+
 function U.read()
     if U.qaHold then return end
     if U.qaRows then
@@ -81,13 +98,21 @@ function U.read()
     pcall(function()
         local list = getUsers()
         for i = 0, list:size() - 1 do
-            local ok, r = pcall(U.readOne, list:get(i))
-            if ok and r and r.user then out[#out + 1] = r end
+            local u = list:get(i)
+            local ok, r = pcall(U.readPlain, u)
+            if not ok then ok, r = pcall(U.readOne, u) end
+            if ok and r and r.user then
+                r.low = string.lower(r.user)
+                out[#out + 1] = r
+            end
         end
     end)
-    table.sort(out, function(a, b)
+    -- (the merge sort: the server sends the accounts in an order of its own, and table.sort goes quadratic on one that is
+    -- in order already)
+    local sort = ZeD.ModOrder and ZeD.ModOrder.sort or table.sort
+    sort(out, function(a, b)
         if a.on ~= b.on then return a.on end
-        return string.lower(a.user) < string.lower(b.user)
+        return a.low < b.low
     end)
     local sig = {}
     for i, r in ipairs(out) do
@@ -110,7 +135,9 @@ function U.watch()
         U.bump()
     end
     local t = getTimestampMs()
-    if not U.readAt or t - U.readAt >= READ_MS then
+    if not U.readAt then U.quickTill = t + QUICK_MS end
+    local every = (#U.rows > MANY and t >= (U.quickTill or 0)) and MANY_MS or READ_MS
+    if not U.readAt or t - U.readAt >= every then
         U.readAt = t
         U.read()
     end
@@ -130,7 +157,7 @@ function U.find(find, onlineOnly)
         local keep = not onlineOnly or r.on
         -- (the game's own filter reads the name and the banned Steam ID and IP too)
         if keep and q ~= "" then
-            keep = string.find(string.lower(r.user), q, 1, true) ~= nil
+            keep = string.find(r.low or string.lower(r.user), q, 1, true) ~= nil
                 or (r.role ~= nil and string.find(string.lower(r.role), q, 1, true) ~= nil)
                 or (r.sidBan ~= nil and r.sidBan ~= "" and string.find(string.lower(r.sidBan), q, 1, true) ~= nil)
                 or (r.ipBan ~= nil and r.ipBan ~= "" and string.find(string.lower(r.ipBan), q, 1, true) ~= nil)

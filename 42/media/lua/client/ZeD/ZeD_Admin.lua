@@ -41,6 +41,7 @@ local AL = Adm.L
 local WATCH_IDLE_MS = 1500            -- read nowhere: with no frame of the tab M.watch is not called, so nothing is asked
 local USERS_EVERY_MS = 5000           -- the game's user list and the server's players are asked this often
 local READ_EVERY_MS = 1000            -- getUsers has no event: it is read this often while the tab shows
+local MANY, READ_MANY_MS = 300, 3000  -- (every account that ever joined is on it: a longer list than this, this often. Dec 22 2026)
 local LISTS_EVERY_MS = 10000          -- bans and repeats
 local ROLE_WAIT_MS = 10000            -- a new role waits this long to appear
 
@@ -211,10 +212,17 @@ local function steamName(r)
     return (name ~= "[unknown]") and name or nil
 end
 
+-- a long list by its lowered name, made once a row (each comparison lowered both), in the merge sort: table.sort goes
+-- quadratic on a list already in order, and the game's come nearly so (Dec 22 2026)
+local function longSort(t, lt)
+    local sort = ZeD.ModOrder and ZeD.ModOrder.sort or table.sort
+    sort(t, lt)
+end
 local function sortRows(out)
-    table.sort(out, function(a, b)
+    for _, r in ipairs(out) do r.low = string.lower(r.user) end
+    longSort(out, function(a, b)
         if a.on ~= b.on then return a.on end
-        return string.lower(a.user) < string.lower(b.user)
+        return a.low < b.low
     end)
 end
 
@@ -299,7 +307,7 @@ function M.findRows(find, onlineOnly)
     for _, r in ipairs(M.rows) do
         local keep = not onlineOnly or r.on
         if keep and q ~= "" then
-            keep = string.find(string.lower(r.user), q, 1, true) ~= nil
+            keep = string.find(r.low or string.lower(r.user), q, 1, true) ~= nil
                 or (r.role ~= nil and string.find(string.lower(r.role), q, 1, true) ~= nil)
                 or (r.steam ~= nil and string.find(string.lower(r.steam), q, 1, true) ~= nil)
         end
@@ -355,7 +363,7 @@ function M.watch()
         M.listsAt = t
         askLists()
     end
-    if not M.readAt or t - M.readAt >= READ_EVERY_MS then
+    if not M.readAt or t - M.readAt >= ((#M.rows > MANY) and READ_MANY_MS or READ_EVERY_MS) then
         M.readAt = t
         M.refreshRows()
     end
@@ -631,7 +639,8 @@ function M.items()
             end
         end
     end)
-    table.sort(out, function(a, b) return string.lower(a.name) < string.lower(b.name) end)
+    for _, it in ipairs(out) do it.low = string.lower(it.name) end
+    longSort(out, function(a, b) return a.low < b.low end)
     M.itemList = out
     return out
 end
@@ -643,8 +652,9 @@ function M.findItems(find)
     if q == "" then return all end
     local out = {}
     for _, it in ipairs(all) do
-        if string.find(string.lower(it.name), q, 1, true) or string.find(string.lower(it.full), q, 1, true)
-            or (it.cat and string.find(string.lower(it.cat), q, 1, true)) then
+        -- (lowered once an item, not some thousands at every letter)
+        if not it.lowFull then it.low, it.lowFull, it.lowCat = string.lower(it.name), string.lower(it.full), it.cat and string.lower(it.cat) or false end
+        if string.find(it.low, q, 1, true) or string.find(it.lowFull, q, 1, true) or (it.lowCat and string.find(it.lowCat, q, 1, true)) then
             out[#out + 1] = it
         end
     end
