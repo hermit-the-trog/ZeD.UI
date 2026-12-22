@@ -105,19 +105,40 @@ end
 -- ---------------------------------------------------------------------------
 -- ACTIONS
 -- ---------------------------------------------------------------------------
--- keep: the press adds to what he is doing (the game's walkAdj empties his queue first without it)
-local function moveItems(p, t, items, toTrough, keep)
-    if not luautils.walkAdj(p, t.obj:getSquare(), keep) then return end
+-- Items on their way in his queue, and whether any of them goes to or from this trough. (QA's hunt c16-B4, Dec 22 2026)
+local function underway(p, cont)
+    local going, here = {}, false
+    local q = ISTimedActionQueue.getTimedActionQueue(p)
+    for _, a in ipairs(q and q.queue or {}) do
+        if a.Type == "ISInventoryTransferAction" then
+            if a.srcContainer == cont or a.destContainer == cont then here = true end
+            if a.item then going[a.item] = true end
+            for _, e in ipairs(a.queueList or {}) do
+                for _, qi in ipairs(e.items or {}) do going[qi] = true end
+            end
+        end
+    end
+    return going, here
+end
+
+-- Moves the items, or the first `most` of them. A press while others are on their way to or from the trough adds to
+-- them (the game's walkAdj empties his queue first without its third argument), and what is on its way, or already on
+-- the other side while the rows are a moment old, is passed over.
+local function moveItems(p, t, items, toTrough, most)
     local cont = t.obj:getContainer()
     if not cont then return end
-    for _, it in ipairs(items) do
+    local going, here = underway(p, cont)
+    local list = {}
+    for _, it in ipairs(items or {}) do
         local src = it:getContainer()
-        if src then
-            if toTrough then
-                ISTimedActionQueue.add(ISInventoryTransferAction:new(p, it, src, cont))
-            else
-                ISTimedActionQueue.add(ISInventoryTransferAction:new(p, it, cont, p:getInventory()))
-            end
+        if src and not going[it] and (src == cont) ~= toTrough and #list < (most or #items) then list[#list + 1] = it end
+    end
+    if #list == 0 or not luautils.walkAdj(p, t.obj:getSquare(), here) then return end
+    for _, it in ipairs(list) do
+        if toTrough then
+            ISTimedActionQueue.add(ISInventoryTransferAction:new(p, it, it:getContainer(), cont))
+        else
+            ISTimedActionQueue.add(ISInventoryTransferAction:new(p, it, cont, p:getInventory()))
         end
     end
 end
@@ -138,25 +159,9 @@ end
 -- One press moves one item; the All button beside it moves the kind, as the loot window's one / all. A press used to
 -- move every item of the kind, so Add with ten carrots carried put all ten in. (QA TG5; the director's call TG5,
 -- Nov 26 2026)
--- (Pressed again before the first is in, it takes the next one of the kind and leaves the first going: each press
--- stopped the last one's and queued the same item over, so three quick presses moved one. QA's hunt c16-B4,
--- Dec 22 2026)
-local function moveOne(p, t, items, toTrough)
-    local going, some = {}, false
-    local q = ISTimedActionQueue.getTimedActionQueue(p)
-    for _, a in ipairs(q and q.queue or {}) do
-        if a.Type == "ISInventoryTransferAction" then
-            if a.item then going[a.item] = true end
-            for _, e in ipairs(a.queueList or {}) do
-                for _, qi in ipairs(e.items or {}) do going[qi] = true end
-            end
-        end
-    end
-    for _, it in ipairs(items or {}) do
-        if going[it] then some = true
-        else moveItems(p, t, { it }, toTrough, some); return end
-    end
-end
+-- (Pressed again before the first is in, it takes the next one and leaves the first going: each press stopped the
+-- last one's and queued the same item over, so three quick presses moved one. QA's hunt c16-B4, Dec 22 2026)
+local function moveOne(p, t, items, toTrough) moveItems(p, t, items, toTrough, 1) end
 
 -- A pick row with the All button beside its own (a kind of several): the row gives up the button's room and the
 -- All button sits in it, its own zone, so the mouse and the pad reach both. Returns the row's height.
