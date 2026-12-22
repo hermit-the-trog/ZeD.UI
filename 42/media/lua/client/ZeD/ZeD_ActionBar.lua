@@ -284,6 +284,9 @@ end
 
 -- the key of an action type's label (built once per type, not every frame)
 AB._actKeys = AB._actKeys or {}
+-- and what a mod's own action is called, worked out once per type: { mt = its class, key = a game action's label key,
+-- text = the automatic label } (Dec 22 2026: some twenty string calls ran on every frame of such an action)
+AB._auto = AB._auto or {}
 function AB.label(action)
     if not action then return ZeD.tr("UI_ZeD_ActionBar_Working") end
     local t = action.Type
@@ -308,21 +311,25 @@ function AB.label(action)
     end
     -- (Roadworthy, Dec 2 2026: its "take diesel" is the game's take-fuel action under its own name, and read WORKING)
     -- a mod's action made from one of the game's takes that action's words: the class it was derived from, up the chain
-    local cls = getmetatable(action)
-    for _ = 1, 4 do
-        cls = cls and getmetatable(cls)
-        local pt = type(cls) == "table" and rawget(cls, "Type") or nil
-        if not pt or pt == "ISBaseTimedAction" then break end
-        if AB.LABELS[pt] then
-            local key = AB._actKeys[pt]
-            if not key then key = "UI_ZeD_Act_" .. tostring(pt); AB._actKeys[pt] = key end
-            return ZeD.tr(key)
+    local mt = getmetatable(action)
+    local c = t ~= nil and AB._auto[t] or nil
+    if not c or c.mt ~= mt then
+        c = { mt = mt }
+        local cls = mt
+        for _ = 1, 4 do
+            cls = cls and getmetatable(cls)
+            local pt = type(cls) == "table" and rawget(cls, "Type") or nil
+            if not pt or pt == "ISBaseTimedAction" then break end
+            if AB.LABELS[pt] then c.key = "UI_ZeD_Act_" .. tostring(pt); break end
         end
+        -- a mod's action: the automatic English label by design; only the bare "no verb" fallback is a translated word
+        if not c.key then
+            local auto = AB.autoLabel(t)
+            if auto == "WORKING" then c.key = "UI_ZeD_ActionBar_Working" else c.text = auto end
+        end
+        if t ~= nil then AB._auto[t] = c end
     end
-    -- a mod's action: the automatic English label by design; only the bare "no verb" fallback is a translated word
-    local auto = AB.autoLabel(t)
-    if auto == "WORKING" then return ZeD.tr("UI_ZeD_ActionBar_Working") end
-    return auto
+    return c.key and ZeD.tr(c.key) or c.text
 end
 
 -- the item: what the action works with, in the 3 x 5 face's letters
