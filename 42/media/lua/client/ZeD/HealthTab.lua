@@ -2365,7 +2365,7 @@ function ZeD.HealthTab._measureExerciseInfo(win, w, data)
         return T.px(1) + T.sp.afterGroove + kept.h
     end
     local sig = { wrapW, tostring(T.scale), f1H, f2H,
-                  exSt and exSt.blockKey or "-" }
+                  exSt and exSt.blockKey or "-", tostring(ZeD._trGen) }   -- (the language: its words wrap otherwise)
     for _, exeId in ipairs(EXERCISES) do
         sig[#sig + 1] = (exSt and exSt.avail[exeId]) and "1" or "0"
     end

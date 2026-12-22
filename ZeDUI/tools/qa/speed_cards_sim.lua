@@ -754,6 +754,9 @@ do
     check("IDENTITY the widest label once", new.n == n1 and n1 > n0)
     new.setScale(1)
     check("IDENTITY and again at another scale", new.env.NEED() < a)
+    local short = new.env.NEED()
+    new.lang = " in a far longer language still"; new.env.ZeD._trGen = 7
+    check("IDENTITY and in another language", new.env.NEED() > short)
     if old then old.setScale(1); old.lang = new.lang; check("IDENTITY the label's width as before", new.env.NEED() == old.env.NEED()) end
 end
 
@@ -936,6 +939,11 @@ do
     new.newState("y")
     new.H._measureExerciseInfo(wn, w)
     check("HEALTH a new reading is compared again", joins > 0, joins)
+    local lays = new.lays
+    new.newState("y"); new.H._measureExerciseInfo(wn, w)
+    check("HEALTH the same words are not laid out again", new.lays == lays, new.lays - lays)
+    new.env.ZeD._trGen = 2; new.newState("y"); new.H._measureExerciseInfo(wn, w)
+    check("HEALTH another language is", new.lays > lays, new.lays - lays)
 
     -- the tab's three reads: one a frame, each still on its own beat, on the real clock (ZeD_Refresh.lua)
     local at, frame = { body = {}, fill = {}, ex = {} }, 0

@@ -977,10 +977,10 @@ local function labelNeed()
     local T = ZeD.T
     local test = (ZeD.trTestOn and ZeD.trTestOn()) and true or false
     local s = _lblSig   -- (the parts compared one by one: asked every frame, c08-S4)
-    if _lblNeed and s.scale == T.scale and s.f1 == T.fontF1 and s.test == test then return _lblNeed end
+    if _lblNeed and s.scale == T.scale and s.f1 == T.fontF1 and s.test == test and s.gen == ZeD._trGen then return _lblNeed end
     local m = 0
     for i = 1, #TALL_LABELS do m = math.max(m, ZeD.TM:MeasureStringX(T.fontF1, tallLabel(i))) end
-    _lblNeed, s.scale, s.f1, s.test = m, T.scale, T.fontF1, test
+    _lblNeed, s.scale, s.f1, s.test, s.gen = m, T.scale, T.fontF1, test, ZeD._trGen
     return m
 end
 
