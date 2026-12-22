@@ -3616,14 +3616,14 @@ function ZeD_WorldWindow._refreshContainers(win, content)
     end
 end
 
-local function drawWorldContainerStrip(self, win, content)
+local function drawWorldContainerStrip(self, win, content, fresh)   -- (fresh: the caller did both reads already)
     local T  = ZeD.T
     local A  = ZeD.Atoms
     local w  = T.px(CONTAINER_STRIP_W)
     local h  = self:getHeight()
 
     self:clearHitZones()
-    _holdWorldView(win)
+    if not fresh then _holdWorldView(win) end
 
     -- The controller's focus on the strip: the button the ring focuses in this
     -- zone, only while this window has the focus and the controller is in use
@@ -3644,7 +3644,7 @@ local function drawWorldContainerStrip(self, win, content)
     win._stripFocusT = stripFocus
     local selA = T.selectionA or 0.30
 
-    ZeD_WorldWindow._refreshContainers(win, content)
+    if not fresh then ZeD_WorldWindow._refreshContainers(win, content) end
 
     local containers = win._containers
     local mx, my = self:getMouseX(), self:getMouseY()
@@ -4508,8 +4508,16 @@ function ZeD_WorldWindow.toggle(playerNum)
     win:addChild(containerStrip)
     win._containerStrip = containerStrip
 
+    -- (the containers in reach read by the clock as before; at rest the strip's last draw is played back, for real when they
+    -- were read, another is shown or the pointer is on it: DrawTape.lua's DT.still)
+    containerStrip._drawNow = function(self) drawWorldContainerStrip(self, win, content, true) end
     containerStrip._onPrerender = function(self)
-        drawWorldContainerStrip(self, win, content)
+        local DT = ZeD.DrawTape
+        if not (DT and DT.still) then return drawWorldContainerStrip(self, win, content) end
+        _holdWorldView(win)
+        ZeD_WorldWindow._refreshContainers(win, content)
+        DT.still(self, "strip", self._drawNow, nil, nil, true, win._containers, win._activeContainer, win._viewedContainer,
+            win._mainVisible, win._activeTab, win._invDrawerOpen, #(win._mcSelected or {}))
     end
 
     containerStrip.onMouseDown = function(self, x, y)
@@ -5324,8 +5332,11 @@ function ZeD_WorldWindow.toggle(playerNum)
     win._tabHintLayer:setHeight(win:getHeight())
     win:addChild(win._tabHintLayer)
 
+    actionTabStrip._drawNow = function(self) drawWorldTabStrip(self, win) end
     actionTabStrip._onPrerender = function(self)
-        drawWorldTabStrip(self, win)
+        local DT = ZeD.DrawTape
+        if not (DT and DT.still) then return drawWorldTabStrip(self, win) end
+        DT.still(self, "tabs", self._drawNow, nil, nil, true, win._activeTab, win._drawerMode, win._drawerOpen, win._drawerItem, win._actionTabScrollOffset)
     end
 
     actionTabStrip.onMouseDown = function(self, x, y)

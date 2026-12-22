@@ -4358,7 +4358,35 @@ local function sortContainerOrder(containers, order, sortMode)
     end
 end
 
-local function drawContainerStrip(self, win, content)
+-- The bags read again when it is time to: asked by the strip on every frame it draws. (Dec 22 2026: a function of its own,
+-- so the strip can play its last draw back and still read them, DT.still)
+function ZeD_CharacterWindow._refreshBags(win, content)
+    -- Periodic container refresh. The active, viewed and multi-column bags follow their bag, not their place in the
+    -- list. Every 500 ms by the clock (a frame count of 30 would run it 2.4 times as often at
+    -- 144 Hz as at 60 fps). win._containerTimer is the signal: 30 set by others refreshes on
+    -- the next frame, 0 marks the frame the list was rebuilt (the sort below reads it).
+    local nowMs = getTimestampMs()
+    if (win._containerTimer or 0) < 30 and nowMs < (win._containerDueMs or 0) then
+        win._containerTimer = 1
+    else
+        win._containerTimer = 0
+        win._containerDueMs = nowMs + (ZeD.Refresh and ZeD.Refresh.ms(500) or 500)   -- (performance mode stretches it, punch 292)
+        remapCharContainers(win, content, win._containers, buildContainers(win._playerObj))
+        -- (a bag the belt's bag button asked for before the list had it: QA belt row run, Nov 22 2026)
+        if win._bagAlonePending then ZeD_CharacterWindow._applyBagPending(win, content) end
+
+        -- Refresh equipped radios + clamp browse index.
+        win._radios = ZeD.RadioTab.buildEquippedRadios(win._playerObj)
+        if #win._radios == 0 then
+            win._radioIdx = 1
+        elseif win._radioIdx > #win._radios then
+            win._radioIdx = #win._radios
+        end
+    end
+end
+
+-- fresh: the caller read the bags already (ZeD_CharacterWindow._refreshBags)
+local function drawContainerStrip(self, win, content, fresh)
     local T  = ZeD.T
     local A  = ZeD.Atoms
     local w  = T.px(CONTAINER_STRIP_W)
@@ -4384,28 +4412,7 @@ local function drawContainerStrip(self, win, content)
     local stripFocus = { win = win, zone = "charContainerStrip" }
     local selA = T.selectionA or 0.30
 
-    -- Periodic container refresh. The active, viewed and multi-column bags follow their bag, not their place in the
-    -- list. Every 500 ms by the clock (a frame count of 30 would run it 2.4 times as often at
-    -- 144 Hz as at 60 fps). win._containerTimer is the signal: 30 set by others refreshes on
-    -- the next frame, 0 marks the frame the list was rebuilt (the sort below reads it).
-    local nowMs = getTimestampMs()
-    if (win._containerTimer or 0) < 30 and nowMs < (win._containerDueMs or 0) then
-        win._containerTimer = 1
-    else
-        win._containerTimer = 0
-        win._containerDueMs = nowMs + (ZeD.Refresh and ZeD.Refresh.ms(500) or 500)   -- (performance mode stretches it, punch 292)
-        remapCharContainers(win, content, win._containers, buildContainers(win._playerObj))
-        -- (a bag the belt's bag button asked for before the list had it: QA belt row run, Nov 22 2026)
-        if win._bagAlonePending then ZeD_CharacterWindow._applyBagPending(win, content) end
-
-        -- Refresh equipped radios + clamp browse index.
-        win._radios = ZeD.RadioTab.buildEquippedRadios(win._playerObj)
-        if #win._radios == 0 then
-            win._radioIdx = 1
-        elseif win._radioIdx > #win._radios then
-            win._radioIdx = #win._radios
-        end
-    end
+    if not fresh then ZeD_CharacterWindow._refreshBags(win, content) end
 
     -- Build display order
     local containers = win._containers
@@ -5272,7 +5279,13 @@ function ZeD_CharacterWindow.toggle(playerNum)
     -- Exposed for FocusManager._collectFlat's panel-offset translation.
     win._tabStripPanel = strip
 
-    strip._onPrerender = function(self) drawTabStrip(self, win) end
+    -- (at rest its last draw played back: DrawTape.lua's DT.still)
+    strip._drawNow = function(self) drawTabStrip(self, win) end
+    strip._onPrerender = function(self)
+        local DT = ZeD.DrawTape
+        if not (DT and DT.still) then return drawTabStrip(self, win) end
+        DT.still(self, "tabs", self._drawNow, nil, nil, true, win._activeTab, win._drawerMode, win._drawerOpen, win._drawerItem, win._tabScrollOffset)
+    end
 
     strip.onMouseDown = function(self, x, y)
         local zone = self:hitZoneAt(x, y)
@@ -6790,7 +6803,16 @@ function ZeD_CharacterWindow.toggle(playerNum)
     win._stripBtnMidpoints = {}
 
     win._containerStrip = containerStrip
-    containerStrip._onPrerender = function(self) drawContainerStrip(self, win, content) end
+    -- (the bags read by the clock as before; at rest the strip's last draw is played back, for real when they were read,
+    -- another is shown or the pointer is on it: DT.still)
+    containerStrip._drawNow = function(self) drawContainerStrip(self, win, content, true) end
+    containerStrip._onPrerender = function(self)
+        local DT = ZeD.DrawTape
+        if not (DT and DT.still) then return drawContainerStrip(self, win, content) end
+        ZeD_CharacterWindow._refreshBags(win, content)
+        DT.still(self, "strip", self._drawNow, nil, nil, not win._stripDrag, win._containers, win._activeContainer, win._viewedContainer,
+            win._mainVisible, win._activeTab, win._invDrawerOpen, #(win._mcSelected or {}))
+    end
 
     containerStrip.onMouseDown = function(self, x, y)
         local zone = self:hitZoneAt(x, y)

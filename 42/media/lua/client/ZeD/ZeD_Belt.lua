@@ -2728,11 +2728,33 @@ function ZeD_BeltHUD:_prerender()
     if self:getWidth() ~= w then self:setWidth(w) end
     if self:getHeight() ~= h then self:setHeight(h) end
     self._keysDrawn = true
-    if keysOnly then self:_drawKeysOnly(); return end
+    if keysOnly then
+        if DT and DT.still then DT.still(self, "keys", B._drawKeys, nil, nil, self._drawButton == B._button0, B.speedNow(), self._boxes)
+        else self:_drawKeysOnly() end
+        return
+    end
     self._drawn = true
     -- (B.addAlpha: a mod that fades the HUD; its steps for this frame)
     if #B._alphas > 0 then B.alphaFrame(self) else self._alphaOn = false end
+    -- At rest its last draw is played back (DrawTape.lua's DT.still; Dec 22 2026: 180 calls of a frame, the largest part
+    -- of the HUD's cost with nothing happening). Always for real: under the pointer, on the pad, a press or a drag, a mod's
+    -- split or fade, a box someone draws themselves. A change in the hands, the speed, the rounds or the boxes shows at once.
+    self._drawW, self._drawH = w, h
+    if DT and DT.still then
+        local rest = #B._splits == 0 and not self._alphaOn and not self._out and not self._press and self._gp == nil
+            and draggedItems() == nil and self._drawBox == B._box0 and self._drawButton == B._button0
+        local am = rest and self:_ammoState(p) or nil
+        DT.still(self, "belt", B._drawAll, nil, nil, rest, p:getPrimaryHandItem(), p:getSecondaryHandItem(), B.speedNow(), self._boxes,
+            am and am.n or nil, am and am.jammed or nil)
+    else
+        self:_drawFrame()
+    end
+end
 
+-- everything the belt draws, once _prerender has put it in its place (self._drawW, self._drawH: its size)
+function ZeD_BeltHUD:_drawFrame()
+    local T, p = ZeD.T, self:player()
+    local w, h = self._drawW, self._drawH
     -- (B.addSplit: a mod's drawing for the slots only. The rest is drawn on the real element at home: drawPart)
     local split = nil
     if #B._splits > 0 then
@@ -2976,6 +2998,10 @@ function ZeD_BeltHUD:_prerender()
 end
 
 function ZeD_BeltHUD:render() end
+
+-- (what DT.still draws for real: one function each, the same every frame; looked up here so a later override counts)
+B._drawAll = function(hud) hud:_drawFrame() end
+B._drawKeys = function(hud) hud:_drawKeysOnly() end
 
 -- A box at rest plays its last draw back (DrawTape.lua; 1.2, Dec 14 2026): its item, condition, count and marks are worked
 -- out again a few times a second, not every frame. Never kept: the box under the pointer or the pad, a drag's, a fading

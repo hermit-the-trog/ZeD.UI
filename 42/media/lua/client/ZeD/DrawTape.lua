@@ -34,6 +34,21 @@
 --   DT.wholeStart(panel)                     writes down all the panel draws from here on (parts' tapes play into it)
 --   tp = DT.wholeStop(s, id, most)           ... to here; keeps it. Its calls are played with DT.play(panel, tp, 0)
 --   DT.wholeCancel()                         ends that writing and keeps nothing
+--
+-- A PANEL AT REST (the steady frame, Dec 22 2026). QA's and Build's counts of a redraw: nearly all of it is Lua working
+-- out what it worked out a sixtieth of a second ago, for the belt, the tab strips, the bags' strip, the frames, the
+-- lists. DT.still draws any of them for real, writes the calls down and compares them, one by one, with its last real
+-- draw. The same twice: it is at rest, and its calls are played for a while (60 ms, then 120, then 200) before it is
+-- drawn for real and compared again. One that changes by itself (a bar, an easing) never says the same twice and is
+-- drawn for real, as before. It draws for real at once while a mouse button is down on the interface, a key or a
+-- controller's button was just pressed, the pointer is over it, the controller's mark is in its window (the mark, its
+-- balloon and its help words are asked for anew in every redraw), or its size, its theme or its see-through changed.
+--   DT.still(panel, id, draw, most, over, a .. h)   draw(panel), or its last calls again. most: the longest it is
+--                                            played for, in ms (nil: 200). over: is the pointer, or the controller's
+--                                            mark, on it (nil: the panel is asked; false: it shows nothing of either).
+--                                            a .. h: what else it shows that must be seen at once (any of them another
+--                                            value than last time: for real); a false: for real now
+-- What a draw leaves behind (click zones, places, widths) stays as its last real draw left it.
 
 require "ZeD/ZeD_Surface"
 
@@ -54,6 +69,7 @@ local _made = 0       -- (spreads the tapes' ends)
 local K_RECT, K_TEXT, K_TEXTZ, K_ASPECT, K_SUB, K_PLAIN = 1, 2, 3, 4, 5, 6
 local K_COLOR, K_TEX, K_UNI, K_RIGHT, K_CENTRE = 7, 8, 9, 10, 11
 local K_CLIP, K_UNCLIP, K_CLAIM = 12, 13, 14      -- (a whole list's tape only: its clips and its surfaces' claims)
+local K_CLAIMED = 15                              -- (a panel at rest: a claim as it came out, in its window's own coordinates)
 
 local function keep(o)
     _n = _n + 1
@@ -75,7 +91,7 @@ function REC.DrawText(_, font, str, x, y, p, q, r, s, t)
         keep({ k = K_TEXT, t = font, s = str, x = x, y = y - _y0, r = p, g = q, b = r, a = s })
     else
         _real:DrawText(font, str, x, y, p, q, r, s, t)
-        keep({ k = K_TEXTZ, t = font, s = str, x = x, y = y - _y0, z = p, r = q, g = r, b = s, a = t })
+        keep({ k = K_TEXTZ, t = font, s = str, x = x, y = y - _y0, w = p, r = q, g = r, b = s, a = t })
     end
 end
 function REC.DrawTextureScaledAspect(_, tex, x, y, w, h, r, g, b, a)
@@ -153,7 +169,7 @@ function OUT.DrawText(_, font, str, x, y, p, q, r, s, t)
         wkeep({ k = K_TEXT, t = font, s = str, x = x, y = y, r = p, g = q, b = r, a = s })
     else
         _wreal:DrawText(font, str, x, y, p, q, r, s, t)
-        wkeep({ k = K_TEXTZ, t = font, s = str, x = x, y = y, z = p, r = q, g = r, b = s, a = t })
+        wkeep({ k = K_TEXTZ, t = font, s = str, x = x, y = y, w = p, r = q, g = r, b = s, a = t })
     end
 end
 function OUT.DrawTextureScaledAspect(_, tex, x, y, w, h, r, g, b, a)
@@ -213,8 +229,108 @@ setmetatable(OUT, { __index = function(_, name)
 end })
 DT._out = OUT
 
+-- ----------------------------------------------------------------------------
+-- A panel at rest: its stand-in. Each call goes on to the real one and is compared with the same call of the panel's
+-- last real draw, in place: the list of calls is written once and only what differs is written again.
+-- ----------------------------------------------------------------------------
+DT.STILL_MAX = 700                                -- (the most calls a panel at rest may make)
+local _sp, _sreal, _sops, _sn = nil, nil, nil, 0  -- the panel being compared, its own Java object, its calls, how many so far
+local _sdiff, _sbad, _sclaims = false, nil, false
+local function note(k, t, s, x, y, w, h, r, g, b, a, sx, sy, sw, sh)
+    local n = _sn + 1
+    _sn = n
+    local o = _sops[n]
+    if o == nil then
+        _sdiff = true
+        if n > DT.STILL_MAX then _sbad = "too many calls"; return end
+        _sops[n] = { k = k, t = t, s = s, x = x, y = y, w = w, h = h, r = r, g = g, b = b, a = a, sx = sx, sy = sy, sw = sw, sh = sh }
+        return
+    end
+    if o.k == k and o.x == x and o.y == y and o.w == w and o.h == h and o.t == t and o.s == s
+       and o.r == r and o.g == g and o.b == b and o.a == a
+       and (sx == nil or (o.sx == sx and o.sy == sy and o.sw == sw and o.sh == sh)) then return end
+    _sdiff = true
+    o.k, o.t, o.s, o.x, o.y, o.w, o.h = k, t, s, x, y, w, h
+    o.r, o.g, o.b, o.a, o.sx, o.sy, o.sw, o.sh = r, g, b, a, sx, sy, sw, sh
+end
+local STILL = {}
+function STILL.DrawTextureScaledColor(_, tex, x, y, w, h, r, g, b, a)
+    _sreal:DrawTextureScaledColor(tex, x, y, w, h, r, g, b, a)
+    note(K_RECT, tex, nil, x, y, w, h, r, g, b, a)
+end
+function STILL.DrawText(_, font, str, x, y, p, q, r, s, t)
+    if t == nil then
+        _sreal:DrawText(font, str, x, y, p, q, r, s)
+        note(K_TEXT, font, str, x, y, nil, nil, p, q, r, s)
+    else
+        _sreal:DrawText(font, str, x, y, p, q, r, s, t)
+        note(K_TEXTZ, font, str, x, y, p, nil, q, r, s, t)
+    end
+end
+function STILL.DrawTextureScaledAspect(_, tex, x, y, w, h, r, g, b, a)
+    _sreal:DrawTextureScaledAspect(tex, x, y, w, h, r, g, b, a)
+    note(K_ASPECT, tex, nil, x, y, w, h, r, g, b, a)
+end
+function STILL.DrawTextureScaled(_, tex, x, y, w, h, a)
+    _sreal:DrawTextureScaled(tex, x, y, w, h, a)
+    note(K_PLAIN, tex, nil, x, y, w, h, nil, nil, nil, a)
+end
+function STILL.DrawSubTextureRGBA(_, tex, sx, sy, sw, sh, x, y, w, h, r, g, b, a)
+    _sreal:DrawSubTextureRGBA(tex, sx, sy, sw, sh, x, y, w, h, r, g, b, a)
+    note(K_SUB, tex, nil, x, y, w, h, r, g, b, a, sx, sy, sw, sh)
+end
+function STILL.DrawTextureColor(_, tex, x, y, r, g, b, a)
+    _sreal:DrawTextureColor(tex, x, y, r, g, b, a)
+    note(K_COLOR, tex, nil, x, y, nil, nil, r, g, b, a)
+end
+function STILL.DrawTexture(_, tex, x, y, a, ...)
+    if select("#", ...) > 0 then
+        _sbad = "DrawTexture, four corners"
+        return _sreal:DrawTexture(tex, x, y, a, ...)
+    end
+    _sreal:DrawTexture(tex, x, y, a)
+    note(K_TEX, tex, nil, x, y, nil, nil, nil, nil, nil, a)
+end
+function STILL.DrawTextureScaledUniform(_, tex, x, y, sc, r, g, b, a)
+    _sreal:DrawTextureScaledUniform(tex, x, y, sc, r, g, b, a)
+    note(K_UNI, tex, nil, x, y, sc, nil, r, g, b, a)
+end
+function STILL.DrawTextRight(_, font, str, x, y, r, g, b, a)
+    _sreal:DrawTextRight(font, str, x, y, r, g, b, a)
+    note(K_RIGHT, font, str, x, y, nil, nil, r, g, b, a)
+end
+function STILL.DrawTextCentre(_, font, str, x, y, r, g, b, a)
+    _sreal:DrawTextCentre(font, str, x, y, r, g, b, a)
+    note(K_CENTRE, font, str, x, y, nil, nil, r, g, b, a)
+end
+function STILL.setStencilRect(_, x, y, w, h)
+    note(K_CLIP, nil, nil, x, y, w, h)
+    return _sreal:setStencilRect(x, y, w, h)
+end
+function STILL.clearStencilRect(_)
+    note(K_UNCLIP)
+    return _sreal:clearStencilRect()
+end
+for _, name in ipairs(ASKS) do
+    STILL[name] = function(_, ...) return _sreal[name](_sreal, ...) end
+end
+-- (what a panel sets about itself while it draws, its place and size: done, and no part of what it shows)
+for _, name in ipairs({ "setX", "setY", "setWidth", "setHeight", "setVisible" }) do
+    STILL[name] = function(_, ...) return _sreal[name](_sreal, ...) end
+end
+setmetatable(STILL, { __index = function(_, name)
+    return function(_, ...)
+        _sbad = name
+        return _sreal[name](_sreal, ...)
+    end
+end })
+DT._still = STILL
+
 -- a surface's claim made while a part is written down (ZeD_Surface.lua): the claim has to be made again each frame.
 -- A whole list keeps it among its calls, in its place: the clip in force cuts a claim as it cuts what is drawn.
+local function onClaimed(panel, x0, y0, x1, y1)
+    if panel == _sp then _sclaims = true; note(K_CLAIMED, nil, nil, x0, y0, x1, y1) end
+end
 local function onClaim(panel, x, y, w, h)
     if panel == _wp then wkeep({ k = K_CLAIM, x = x, y = y, w = w, h = h }) end
     if panel ~= _panel then return end
@@ -225,12 +341,17 @@ end
 -- ----------------------------------------------------------------------------
 -- Writing down and playing back
 -- ----------------------------------------------------------------------------
+-- (a surface's claims are listened to while anything is being written down)
+local function hearClaims()
+    ZeD.Surface.onClaim = (_panel or _wp) and onClaim or nil
+    ZeD.Surface.onClaimed = _sp and onClaimed or nil
+end
 --- Ends the writing and keeps nothing (also: a part that failed half way left it open).
 function DT.cancel()
     if not _panel then return end
     if _panel.javaObject == REC then _panel.javaObject = _real end
     _panel, _real, _ops, _claims = nil, nil, nil, nil
-    ZeD.Surface.onClaim = _wp and onClaim or nil
+    hearClaims()
 end
 
 function DT.start(panel, y)
@@ -272,7 +393,7 @@ function DT.wholeCancel()
     if _panel == _wp then DT.cancel() end                       -- (a part of it was being written down too)
     if _wp.javaObject == OUT then _wp.javaObject = _wreal end
     _wp, _wreal, _wops = nil, nil, nil
-    ZeD.Surface.onClaim = _panel and onClaim or nil
+    hearClaims()
 end
 
 function DT.wholeStart(panel)
@@ -311,7 +432,7 @@ function DT.play(panel, tp, y0)
         local o = ops[i]
         local k = o.k
         if k == K_RECT then jo:DrawTextureScaledColor(o.t, o.x, y0 + o.y, o.w, o.h, o.r, o.g, o.b, o.a)
-        elseif k == K_TEXTZ then jo:DrawText(o.t, o.s, o.x, y0 + o.y, o.z, o.r, o.g, o.b, o.a)
+        elseif k == K_TEXTZ then jo:DrawText(o.t, o.s, o.x, y0 + o.y, o.w, o.r, o.g, o.b, o.a)
         elseif k == K_TEXT then jo:DrawText(o.t, o.s, o.x, y0 + o.y, o.r, o.g, o.b, o.a)
         elseif k == K_SUB then jo:DrawSubTextureRGBA(o.t, o.sx, o.sy, o.sw, o.sh, o.x, y0 + o.y, o.w, o.h, o.r, o.g, o.b, o.a)
         elseif k == K_ASPECT then jo:DrawTextureScaledAspect(o.t, o.x, y0 + o.y, o.w, o.h, o.r, o.g, o.b, o.a)
@@ -322,6 +443,7 @@ function DT.play(panel, tp, y0)
         elseif k == K_CENTRE then jo:DrawTextCentre(o.t, o.s, o.x, y0 + o.y, o.r, o.g, o.b, o.a)
         elseif k == K_CLIP then panel:setStencilRect(o.x, y0 + o.y, o.w, o.h)
         elseif k == K_UNCLIP then panel:clearStencilRect()
+        elseif k == K_CLAIMED then ZeD.Surface.claimAt(panel._dtWin, o.x, o.y, o.w, o.h)
         elseif k == K_CLAIM then ZeD.Surface.claim(panel, o.x, y0 + o.y, o.w, o.h)
         else jo:DrawTexture(o.t, o.x, y0 + o.y, o.a) end
     end
@@ -397,9 +519,169 @@ end
 
 --- Every tape starts over (a key, or a change its maker knows of).
 function DT.drop() _gen = _gen + 1 end
+
+-- ----------------------------------------------------------------------------
+-- A panel at rest
+-- ----------------------------------------------------------------------------
+DT.STEPS    = { 60, 120, 200 }   -- how long a panel that did not change is played before it is looked at again, in ms
+DT.AFTER_MS = 150                -- after a press everything is drawn for real this long: what it set off shows at once
+DT.LOOKS    = 3                  -- the real draws of panels at rest in one redraw; the next ones wait their turn ...
+DT.LATE_MS  = 80                 -- ... this long at most
+DT.stillOff = false              -- (QA's switch)
+
+local _up, _now, _busy, _looks = false, 0, true, 0     -- (this redraw: under way, its clock, a press, the real draws so far)
+local _busyTill = 0
+local _padWin = nil                                    -- (the window that shows the controller's mark: its panels are asked for it each redraw)
+local _world = { false, false }                        -- (the left and the right button, pressed on the world and not on the interface)
+
+--- Draws every panel for real for a while: something was pressed, or a caller knows of a change.
+function DT.wake(ms)
+    local t = getTimestampMs() + (ms or DT.AFTER_MS)
+    if t > _busyTill or _busyTill - t > 60000 then _busyTill = t end
+end
+
+-- once a redraw, before anything draws: is something being pressed?
+local function stillFrame()
+    _up, _looks = true, 0
+    _now = getTimestampMs()
+    if _busyTill - _now > 60000 then _busyTill = 0 end   -- (the clock went back)
+    local l, r = isMouseButtonDown(0), isMouseButtonDown(1)
+    if not l then _world[1] = false end
+    if not r then _world[2] = false end
+    local press = (l and not _world[1]) or (r and not _world[2]) or isMouseButtonDown(2)
+    local I = ZeD.Input
+    local Fo = I and I.Focus
+    local pw = Fo and Fo.getFocusedWindow and Fo.getFocusedWindow(0) or nil
+    if pw and not press then
+        -- (the controller, while a window of ZeD's holds it: a button, a stick or a trigger; InputModeDetector.lua)
+        local D = I.Detector
+        local at = D and D.padMs
+        if at and _now >= at and _now - at < 60 then press = true end
+    end
+    -- (the mark goes to another window, comes, or goes as the mouse is used: all for real at once)
+    if pw and Fo.cuesVisible and not Fo.cuesVisible(0) then pw = nil end
+    if pw ~= _padWin then _padWin = pw; press = true end
+    if press then DT.wake() end
+    _busy = _now < _busyTill or (getNumActivePlayers ~= nil and getNumActivePlayers() > 1)   -- (split view: each redraw for real, as before)
+end
+
+-- the panel left on its stand-in by a draw that failed: its own Java object back, nothing kept
+local function stillDrop()
+    if not _sp then return end
+    if _panel == _sp then DT.cancel() end
+    if _wp == _sp then DT.wholeCancel() end
+    if _sp.javaObject == STILL then _sp.javaObject = _sreal end
+    _sp, _sreal, _sops = nil, nil, nil
+    hearClaims()
+end
+
+function DT.still(panel, id, draw, most, over, a, b, c, d, e, f, g, h2)
+    if _sp then
+        if _sp ~= panel then return draw(panel) end   -- (another panel's draw is under way: this one is no part of it)
+        stillDrop()
+    end
+    local all = panel._stills
+    if not all then all = {}; panel._stills = all end
+    local r = all[id]
+    if not r then
+        _made = _made + 1
+        r = { ops = {}, n = 0, till = 0, rest = 0, step = 0, miss = 0, seen = 0, made = (_made * 13) % 40 }
+        all[id] = r
+    end
+    local win = panel._dtWin or (ZeD.Surface.windowOf and ZeD.Surface.windowOf(panel))
+    if over == nil then over = (_padWin ~= nil and win == _padWin) or panel:isMouseOver() end
+    if not _up or _busy or over or a == false or DT.off or DT.stillOff or panel.isCollapsed or watched(panel) then
+        r.till, r.rest, r.step, r.miss = 0, 0, 0, 0
+        return draw(panel)
+    end
+    local see, acc = nil, nil
+    if win then panel._dtWin = win; see, acc = win._seeA, win._accentKey end
+    local T, w, h, now = ZeD.T, panel:getWidth(), panel:getHeight(), _now
+    -- (its place in its window, when it claims a surface there: the claim is made again where it was)
+    local px, py = 0, 0
+    if r.placed and win and panel ~= win then
+        px, py = panel:getX(), panel:getY()
+        local up = panel.parent
+        if up and up ~= win then px, py = px + up:getX(), py + up:getY() end
+    end
+    if r.t == T and r.w == w and r.h == h and r.see == see and r.acc == acc and r.gen == _gen and r.x == px and r.y == py
+       and r.a == a and r.b == b and r.c == c and r.d == d and r.e == e and r.f == f and r.g == g and r.h2 == h2
+       and now >= r.seen and now - r.seen < 300 then
+        r.seen = now
+        if now < r.till or (r.till > 0 and _looks >= DT.LOOKS and now < r.till + DT.LATE_MS) then
+            return DT.play(panel, r, 0)
+        end
+    else
+        r.t, r.w, r.h, r.see, r.acc, r.gen, r.x, r.y, r.seen = T, w, h, see, acc, _gen, px, py, now
+        r.a, r.b, r.c, r.d, r.e, r.f, r.g, r.h2 = a, b, c, d, e, f, g, h2
+        r.till, r.rest, r.step, r.miss = 0, 0, 0, 0
+    end
+    local jo = panel.javaObject
+    if now < r.rest or jo == nil or jo == REC or jo == OUT then return draw(panel) end
+    -- for real, each call compared with the last real draw's
+    _looks = _looks + 1
+    _sp, _sreal, _sops, _sn, _sdiff, _sbad, _sclaims = panel, jo, r.ops, 0, false, nil, false
+    panel.javaObject = STILL
+    hearClaims()
+    draw(panel)
+    local same = not _sdiff and _sbad == nil and _sn == r.n and _sp == panel and panel.javaObject == STILL
+    r.n = _sn
+    local bad = _sbad
+    if _sclaims and not r.placed then r.placed, same = true, false end   -- (its place was not looked at yet)
+    stillDrop()
+    if same then
+        local step = r.step + 1
+        if step > #DT.STEPS then step = #DT.STEPS end
+        r.step, r.miss = step, 0
+        local ms = DT.STEPS[step]
+        if most and ms > most then ms = most end
+        r.till = now + ms + r.made
+    elseif bad then
+        DT.stillBad = bad            -- (what keeps a panel from being kept, for QA's count)
+        r.n, r.till, r.step = 0, 0, 0
+        r.rest = now + 2000
+    else
+        -- (it changed: looked at once more in the next redraw; one that goes on changing is let be for a while)
+        r.till, r.step = 0, 0
+        r.miss = r.miss + 1
+        if r.miss > 1 then r.rest = now + math.min(r.miss - 1, 4) * 60 end
+    end
+end
+
+-- the keys that only move the character change no panel: walking, running, aiming and hitting leave every tape alone
+local MOVES = { "Forward", "Backward", "Left", "Right", "Run", "Sprint", "Crouch", "Aim", "Melee", "Attack/Click", "Brake" }
+local function movesOnly(key)
+    if type(key) ~= "number" then return false end
+    if key >= 10000 then return true end              -- (a mouse button pressed on the world: the game tells of it as a key)
+    local C = getCore and getCore()
+    if not C or not C.isKey then return false end
+    for i = 1, #MOVES do
+        local ok, is = pcall(C.isKey, C, MOVES[i], key)
+        if ok and is then return true end
+    end
+    return false
+end
+function DT.onKey(key)
+    if movesOnly(key) then return end
+    DT.drop()
+    DT.wake()
+end
+
 if Events and Events.OnKeyPressed and not DT._hooked then
     DT._hooked = true
-    Events.OnKeyPressed.Add(function() ZeD.DrawTape.drop() end)
+    -- (each looks its function up when it is called, so a reloaded file's is the one in use)
+    DT._fns = {}
+    Events.OnKeyPressed.Add(function(key) ZeD.DrawTape.onKey(key) end)
+    if Events.OnKeyStartPressed then Events.OnKeyStartPressed.Add(function(key) ZeD.DrawTape.onKey(key) end) end
+    -- (the game tells of these two only when no part of the interface took the press)
+    if Events.OnMouseDown then Events.OnMouseDown.Add(function() ZeD.DrawTape._fns.world(1) end) end
+    if Events.OnRightMouseDown then Events.OnRightMouseDown.Add(function() ZeD.DrawTape._fns.world(2) end) end
+    if Events.OnPreUIDraw then Events.OnPreUIDraw.Add(function() ZeD.DrawTape._fns.frame() end) end
+    if Events.OnPostUIDraw then Events.OnPostUIDraw.Add(function() ZeD.DrawTape._fns.done() end) end
 end
+DT._fns = DT._fns or {}
+DT._fns.world = function(b) _world[b] = true end
+DT._fns.frame = stillFrame
+DT._fns.done = function() _up = false; stillDrop() end
 
 return DT

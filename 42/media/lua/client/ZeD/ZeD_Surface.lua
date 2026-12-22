@@ -131,6 +131,15 @@ end
 function S.beginFrame(win)
     local cur = win._srfCur or { n = 0 }
     local prev = win._srfPrev or { n = 0 }
+    -- (the same claims as the frame before, as nearly always: the body keeps its pieces, drawBody. Dec 22 2026)
+    local n = cur.n
+    local same = n == prev.n
+    if same then
+        for i = 1, n * 4 do
+            if cur[i] ~= prev[i] then same = false; break end
+        end
+    end
+    if not same then win._srfGen = (win._srfGen or 0) + 1 end
     prev.n = 0
     win._srfPrev, win._srfCur = cur, prev
 end
@@ -180,8 +189,13 @@ local function claimRect(panel, x, y, w, h)
         if px1 > c.x1 - wx then px1 = c.x1 - wx end
         if py1 > c.y1 - wy then py1 = c.y1 - wy end
     end
-    claim(win, math.floor(px0 + 0.5), math.floor(py0 + 0.5), math.floor(px1 + 0.5), math.floor(py1 + 0.5))
+    px0, py0, px1, py1 = math.floor(px0 + 0.5), math.floor(py0 + 0.5), math.floor(px1 + 0.5), math.floor(py1 + 0.5)
+    if S.onClaimed then S.onClaimed(panel, px0, py0, px1, py1) end   -- (DrawTape.lua: a panel at rest makes it again as it came out)
+    claim(win, px0, py0, px1, py1)
 end
+
+--- a claim made again as it came out last time, in the window's own coordinates (DrawTape.lua, a panel at rest)
+function S.claimAt(win, x0, y0, x1, y1) claim(win, x0, y0, x1, y1) end
 
 --- draw ZeD.T[tokenName] (default "surf2") over (x, y, w, h) and claim it for the panel's window (see the header)
 function S.fill(panel, x, y, w, h, tokenName)
@@ -212,6 +226,15 @@ function S.drawBody(win, x, y, w, h, tokenName)
         win:drawRect(x, y, w, h, a, r, g, b)
         return
     end
+    -- the pieces of last time, while the claims and the body's own rect are the same (Dec 22 2026: cutting them out anew
+    -- on every redraw was most of what a window's frame cost)
+    local kept, gen = win._srfBody, win._srfGen or 0
+    if kept and kept.gen == gen and kept.x == x and kept.y == y and kept.w == w and kept.h == h then
+        for i = 1, kept.n * 4, 4 do win:drawRect(kept[i], kept[i + 1], kept[i + 2], kept[i + 3], a, r, g, b) end
+        return
+    end
+    if not kept then kept = {}; win._srfBody = kept end
+    kept.gen, kept.x, kept.y, kept.w, kept.h, kept.n = gen, x, y, w, h, 0
     local src, dst = bufA, bufB
     src[1], src[2], src[3], src[4] = x, y, x + w, y + h
     local n = 1
@@ -243,8 +266,11 @@ function S.drawBody(win, x, y, w, h, tokenName)
     for i = 0, n - 1 do
         local ib = i * 4
         local x0, y0 = src[ib + 1], src[ib + 2]
-        win:drawRect(x0, y0, src[ib + 3] - x0, src[ib + 4] - y0, a, r, g, b)
+        local pw, ph = src[ib + 3] - x0, src[ib + 4] - y0
+        kept[ib + 1], kept[ib + 2], kept[ib + 3], kept[ib + 4] = x0, y0, pw, ph
+        win:drawRect(x0, y0, pw, ph, a, r, g, b)
     end
+    kept.n = n
 end
 
 -- ----------------------------------------------------------------------------

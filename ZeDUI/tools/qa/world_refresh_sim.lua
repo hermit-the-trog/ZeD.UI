@@ -399,7 +399,9 @@ end
 -- ---------------------------------------------------------------------------
 section("CHAR: the Character window's container timer")
 -- ---------------------------------------------------------------------------
-local NEW_C = CW and cutTo(CW, "    local nowMs = getTimestampMs()\n    if (win._containerTimer or 0) < 30", "\n    -- Build display order")
+-- (Dec 22 2026: a function of its own too, ZeD_CharacterWindow._refreshBags, so the strip can play its last draw back)
+local NEW_C = CW and cutTo(CW, "    local nowMs = getTimestampMs()\n    if (win._containerTimer or 0) < 30", "\nend\n\n-- fresh: the caller read the bags already")
+NEW_C = NEW_C and (NEW_C .. "\n")
 check("CHAR: today's block found", NEW_C ~= nil)
 local cTail = NEW_C and cutTo(NEW_C, "        remapCharContainers(", "\n    end\n") or ""
 local OLD_C

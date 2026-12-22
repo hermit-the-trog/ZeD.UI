@@ -217,6 +217,7 @@ local function anyGamepadActive()
     for i = 0, n - 1 do
         if isControllerConnected(i) and not othersPad(i) then
             if stickActive(i) or triggerActive(i) or gamepadButtonActive(i) then
+                Detector.padMs = getTimestampMs()   -- (when a controller was last touched: DrawTape.lua's panels at rest)
                 return true
             end
         end
@@ -276,6 +277,7 @@ local function onTick()
         if _mode ~= _lockedMode then
             switchMode(_lockedMode)
         end
+        if _lockedMode == Detector.MODE_GAMEPAD then anyGamepadActive() end   -- (it notes when the controller was touched)
         _mouseClickedThisTick = false
         _keyPressedThisTick   = false
         return

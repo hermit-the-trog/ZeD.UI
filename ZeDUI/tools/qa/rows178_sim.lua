@@ -264,7 +264,7 @@ local function stubsFor(tabsName)
         remapCharContainers = noop, buildContainers = function() return {} end,
         buildWorldContainers = function() return {} end, sortContainerOrder = noop, sortWorldContainerOrder = noop,
         _holdWorldView = noop, getMcCapacity = function() return 3 end,
-        ZeD_CharacterWindow = { tabLabel = function(t) return t.id end },
+        ZeD_CharacterWindow = { tabLabel = function(t) return t.id end, _refreshBags = noop },   -- (the bags' read, its own function too)
         ZeD_WorldWindow = { tabLabel = function(t) return t.id end, _refreshContainers = noop },   -- (the list's read, a function of its own since Dec 22 2026: nothing is due here)
     }
     e[tabsName] = TABS

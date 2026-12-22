@@ -1031,6 +1031,14 @@ local function _promptsFor(el, win)
     return out
 end
 
+-- True while this window has the controller and it is in use.
+function ZeD_Window:_padInside()
+    local I = ZeD.Input
+    local Focus, Det = I and I.Focus, I and I.Detector
+    if not (Det and Det.getMode and Det.getMode(self.playerNum) == "gamepad") then return false end
+    return Focus ~= nil and Focus.getFocusedWindow ~= nil and Focus.getFocusedWindow(self.playerNum) == self
+end
+
 -- The prompts the help line shows, or nil for the help words: a window outside FocusManager
 -- (the main menu's) hands its own in (getFooterPrompts: the list, or nil in mouse mode);
 -- otherwise the focused element's, in gamepad mode, while this window has the controller.
@@ -1039,10 +1047,8 @@ function ZeD_Window:_footerPrompts()
         local own = self:getFooterPrompts()
         if own then return own end
     end
-    local I = ZeD.Input
-    local Focus, Det = I and I.Focus, I and I.Detector
-    if not (Det and Det.getMode and Det.getMode(self.playerNum) == "gamepad") then return nil end
-    if not (Focus and Focus.getFocusedWindow and Focus.getFocusedWindow(self.playerNum) == self) then return nil end
+    if not self:_padInside() then return nil end
+    local Focus = ZeD.Input.Focus
     -- (Nov 15 2026, add-on hooks: while X holds a thing in place mode, GridLayout.lua, the line reads its own buttons:
     -- D-pad Move, A Turn, X Place (let go), B Cancel)
     local placing = ZeD.GridLayout and ZeD.GridLayout.padPrompts(self.playerNum)
@@ -1227,6 +1233,15 @@ function ZeD_Window:_drawHelpLine(p, w, h, lit)
     local T = ZeD.T
     local fH = self:footerHeight()
     local grow = self.resizable and self:resizeWidgetHeight() or 0
+    -- with the controller in this window: the prompts, their words and their widths, as the last draw had them while the
+    -- pad rests (DrawTape.lua's DT.still, for real at every press; Dec 22 2026: 0.6 to 0.75 ms of every redraw)
+    if fH > 0 and not lit and not self.getFooterPrompts and DT and DT.still and self:_padInside() then
+        local Fo = ZeD.Input.Focus
+        local el = Fo.getFocusedElement and Fo.getFocusedElement(self)
+        self._hlText = text
+        DT.still(p, "prompts", ZeD_Window._drawPadLine, nil, false, true, text or "", el and (el.id or el) or "", fH, grow, self._bandY, self._bandH, self.footerWhenUsed)
+        return
+    end
     local prompts = (fH > 0) and self:_footerPrompts() or nil
     -- at rest (words or none, no prompts, no handle lit), last frame's draw played back, the grow box with it
     local hs = (DT and not DT.off and not lit and not (prompts and #prompts > 0))
@@ -1236,6 +1251,13 @@ function ZeD_Window:_drawHelpLine(p, w, h, lit)
     if hs then DT.start(p, 0) end
     self:_drawHelpStrip(p, w, h, lit, text, prompts, fH, grow)
     if hs then DT.stop(hs, "help") end
+end
+
+-- the help line while the controller is in the window, drawn for real (_drawHelpLine's DT.still; p: the overlay)
+function ZeD_Window._drawPadLine(p)
+    local win = p.win
+    win:_drawHelpStrip(p, win:getWidth(), win:shownHeight(), nil, win._hlText, win:_footerPrompts(), win:footerHeight(),
+        win.resizable and win:resizeWidgetHeight() or 0)
 end
 
 -- the help line's strip, its words or prompts, and the grow box (_drawHelpLine)
