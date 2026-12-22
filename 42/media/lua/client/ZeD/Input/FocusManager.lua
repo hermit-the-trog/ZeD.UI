@@ -3373,7 +3373,9 @@ Focus.tick = _onTick
 if Events.OnRenderTick then
     Events.OnRenderTick.Add(function()
         local ok, sp = pcall(getGameSpeed)
-        if ok and sp == 0 then _onTick() end
+        -- (and the focus asked for a tick later, Dec 22 2026: a window shut while paused left the pad on it until the
+        -- game ran again)
+        if ok and sp == 0 then _onTick(); _focusSoonTick() end
     end)
 end
 if Events.OnRenderTick then Events.OnRenderTick.Add(_watchCueMouse) end
