@@ -163,6 +163,7 @@ local function buildCatalog()
     -- Sort flat list alphabetically
     table.sort(flat, function(a, b) return a.displayName < b.displayName end)
     _flatRecipes = flat
+    if CC.textsAdd then CC.textsAdd(flat, true) end   -- (what the search and the pins read, made ahead)
     _recipeByName = byName
 end
 

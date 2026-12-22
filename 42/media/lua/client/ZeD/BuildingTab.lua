@@ -214,6 +214,7 @@ local function catalogEnd(pd)
     -- Sort flat list alphabetically
     table.sort(flat, function(a, b) return a.displayName < b.displayName end)
     _flatRecipes = flat
+    if CC.textsAdd then CC.textsAdd(flat) end   -- (what the search reads, made ahead)
     _recipeByName = byName
 end
 

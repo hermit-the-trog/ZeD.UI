@@ -1026,6 +1026,8 @@ local function aheadTick()
             i = i + 1
         end
     end
+    -- (the lists are made: what their entries keep. One that throws is not asked again, as above)
+    if CC.textsTick and not pcall(CC.textsTick) then CC.textsTick = nil end
 end
 if Events and Events.OnGameStart and Events.OnTick then
     Events.OnGameStart.Add(function()
@@ -1144,6 +1146,14 @@ function CC.setGameFavourite(win, recipeName, pinKey, on)
     end)
 end
 
+--- The game's string for the entry's recipe, asked once per recipe and kept on the catalog entry (false: none).
+function CC.favKeyOf(entry)
+    local ok, key = false, nil
+    if BaseCraftingLogic then ok, key = pcall(BaseCraftingLogic.getFavouriteModDataString, entry.name) end
+    entry._favKey = ok and key or false
+    return entry._favKey
+end
+
 --- Adds to the pins every recipe of flatRecipes the game holds as a favourite (its flag true).
 --- They are not written to ZeD's own pin list until a pin changes; unpinning one clears the game's
 --- flag too. Returns true when a pin was added.
@@ -1176,12 +1186,7 @@ function CC.mergeGameFavourites(win, pinKey, stateKey, flatRecipes)
     end
     for _, entry in ipairs(flatRecipes) do
         local key = entry._favKey
-        if key == nil then
-            -- (the game's string, asked once per recipe and kept on the catalog entry)
-            key = false
-            pcall(function() key = BaseCraftingLogic.getFavouriteModDataString(entry.name) or false end)
-            entry._favKey = key
-        end
+        if key == nil then key = CC.favKeyOf(entry) end
         if key and md[key] == true and not have[entry.name] then
             pins[#pins + 1] = entry.name
             have[entry.name] = true
@@ -1616,20 +1621,53 @@ end
 
 -- Every item name an ingredient slot takes, lowercased and joined (built on first search, then kept on the
 -- slot): validTypes holds each full type the slot accepts, where inp.name is only the first one. (QA K1-10)
+-- (Each type's name is asked of the game once: a tag's hundred types sit in dozens of slots, and the first letter
+-- typed asked for all of them, slot by slot, in one frame. Dec 22 2026)
+local _typeLow = {}   -- full type -> its name lowercased, false for none
+local function scriptName(sm, ft)
+    local sc = sm:FindItem(ft)
+    return sc and sc:getDisplayName() or nil
+end
 function CC.inputSearchText(inp)
     if inp._allNames then return inp._allNames end
-    local parts = {}
+    local parts, n = {}, 0
     local sm = getScriptManager and getScriptManager()
     for ft, _ in pairs(inp.validTypes or {}) do
-        local nm = nil
-        pcall(function()
-            local sc = sm and sm:FindItem(ft)
-            if sc then nm = sc:getDisplayName() end
-        end)
-        if nm then parts[#parts + 1] = string.lower(tostring(nm)) end
+        local low = _typeLow[ft]
+        if low == nil then
+            local ok, nm = false, nil
+            if sm then ok, nm = pcall(scriptName, sm, ft) end
+            low = ok and nm and string.lower(tostring(nm)) or false
+            _typeLow[ft] = low
+        end
+        if low then n = n + 1; parts[n] = low end
     end
     inp._allNames = table.concat(parts, "|")
     return inp._allNames
+end
+
+-- What a catalog's entries are asked for once and keep, made ahead by the ahead tick when the lists have nothing
+-- left to make: the words the search reads (inputSearchText) and, for a tab whose pins are the game's favorites
+-- (favs), the game's key of each recipe (mergeGameFavourites). Both were made for the whole catalog in the frame
+-- that first wanted them: the first letter typed, the Craft tab's first opening. (Dec 22 2026)
+local _texts = {}
+function CC.textsAdd(source, favs)
+    if source then _texts[#_texts + 1] = { source = source, favs = favs, i = 1 } end
+end
+function CC.textsTick()
+    local p = _texts[1]
+    if not p then return end
+    local stop = getTimestampMs() + AHEAD_MS
+    local i, last = p.i, #p.source
+    while i <= last do
+        local entry = p.source[i]
+        i = i + 1
+        for _, inp in ipairs(entry.inputDefs or {}) do CC.inputSearchText(inp) end
+        if p.favs and entry._favKey == nil then CC.favKeyOf(entry) end
+        if getTimestampMs() >= stop then break end
+    end
+    p.i = i
+    if i > last then table.remove(_texts, 1) end
 end
 
 function CC.filterAndSort(data, state, config, win)
@@ -1642,40 +1680,49 @@ function CC.filterAndSort(data, state, config, win)
     local pinSet = {}
     for _, name in ipairs(pins) do pinSet[name] = true end
 
-    local filtered = {}
+    local filtered, nf = {}, 0   -- (counted here: # looks its way to the end of a list each time, thousands of rows)
     local catCounts = { all = 0 }
     local searching = #searchText > 0
     local searchLower = searching and string.lower(searchText) or ""
 
+    -- Whether the search finds the entry: its name, its category, what goes in, what comes out
+    local function found(entry)
+        if string.find(string.lower(entry.displayName), searchLower, 1, true) then return true end
+        if string.find(entry._catLow, searchLower, 1, true) then return true end
+        for _, inp in ipairs(entry.inputDefs) do
+            if string.find(string.lower(inp.name), searchLower, 1, true)
+                or string.find(CC.inputSearchText(inp), searchLower, 1, true) then -- every type the slot takes (QA K1-10)
+                return true
+            end
+        end
+        for _, out in ipairs(entry.outputDefs) do
+            if string.find(string.lower(out.name), searchLower, 1, true) then return true end
+        end
+        return false
+    end
+    local show = CC.showMode(state, config)
+
     for _, rd in ipairs(recipes) do
         local entry = rd.entry
+        -- (the category lowercased, kept on the entry)
+        if entry._catOf ~= entry.category then
+            entry._catOf, entry._catLow = entry.category, string.lower(entry.category)
+            entry._findQ = nil
+        end
 
-        -- Search filter (name, category, ingredient names)
+        -- Search filter (name, category, ingredient names). The entry keeps the last answer: the list is filtered
+        -- again with every row whose status changes while a search stands, and an entry without "na" has no "nai"
         local searchOut = false
         if searching then
-            local nameMatch = string.find(string.lower(entry.displayName), searchLower, 1, true)
-            local catMatch = string.find(string.lower(entry.category), searchLower, 1, true)
-            local ingMatch = false
-            if not nameMatch and not catMatch then
-                for _, inp in ipairs(entry.inputDefs) do
-                    if string.find(string.lower(inp.name), searchLower, 1, true)
-                        or string.find(CC.inputSearchText(inp), searchLower, 1, true) then -- every type the slot takes (QA K1-10)
-                        ingMatch = true
-                        break
-                    end
+            local q = entry._findQ
+            if q ~= searchLower or entry._findOf ~= entry.displayName then
+                if not (q and entry._findHit == false and entry._findOf == entry.displayName
+                        and string.find(searchLower, q, 1, true)) then
+                    entry._findHit = found(entry)
                 end
-                if not ingMatch then
-                    for _, out in ipairs(entry.outputDefs) do
-                        if string.find(string.lower(out.name), searchLower, 1, true) then
-                            ingMatch = true
-                            break
-                        end
-                    end
-                end
+                entry._findQ, entry._findOf = searchLower, entry.displayName
             end
-            if not nameMatch and not catMatch and not ingMatch then
-                searchOut = true
-            end
+            searchOut = not entry._findHit
         end
 
         -- Filter: SHOW. Ready = only what can be made right now (vanilla's all-green
@@ -1684,7 +1731,6 @@ function CC.filterAndSort(data, state, config, win)
         -- Show holds back: the card is the list's picked row (a craft that uses the
         -- last ingredients, or a recipe opened from an item's card, stays listed)
         local modeOut = false
-        local show = CC.showMode(state, config)
         if not searchOut and not searching and show ~= "all" and entry.name ~= state.selected
             and not pinSet[entry.name] then -- a pinned recipe stays listed under any Show (QA K2-3)
             if entry.needLearn and not rd.learned then modeOut = true
@@ -1695,20 +1741,21 @@ function CC.filterAndSort(data, state, config, win)
         -- Tally category counts (mode+search only, ignoring category selection)
         if not searchOut and not modeOut then
             catCounts.all = catCounts.all + 1
-            local catId = string.lower(entry.category)
+            local catId = entry._catLow
             catCounts[catId] = (catCounts[catId] or 0) + 1
         end
 
         -- Category filter
         local catOut = false
         if category ~= "all" then
-            if string.lower(entry.category) ~= category then
+            if entry._catLow ~= category then
                 catOut = true
             end
         end
 
         if not searchOut and not modeOut and not catOut then
-            filtered[#filtered + 1] = rd
+            nf = nf + 1
+            filtered[nf] = rd
         end
     end
 
@@ -1723,6 +1770,8 @@ function CC.filterAndSort(data, state, config, win)
         playerObj = getSpecificPlayer((win and win.playerNum) or 0)
     end
     local countKey = config and config.countKey or "ZeD_CraftCount"
+    local counts = nil   -- (the player's craft counts, asked for once a sort: CC.getCraftCount's table)
+    if sortMode == "freq" and playerObj then counts = playerObj:getModData()[countKey] end
 
     for _, rd in ipairs(filtered) do
         local pin = pinSet[rd.entry.name] and 0 or 1
@@ -1745,8 +1794,7 @@ function CC.filterAndSort(data, state, config, win)
 
         elseif sortMode == "freq" then
             -- Most-crafted first (higher count = lower key = sorts first)
-            local count = 0
-            if playerObj then count = CC.getCraftCount(playerObj, rd.entry.name, countKey) end
+            local count = counts and counts[rd.entry.name] or 0
             sk = pin * 10000 + (9999 - math.min(9999, count))
 
         elseif extra and extra.fails < 3 then
@@ -1769,7 +1817,7 @@ function CC.filterAndSort(data, state, config, win)
     -- Order: by _sortKey, then by name, rows with the same key and name kept in list order (the
     -- order the old insertion sort gave). Kahlua-safe: no recursion, no table.sort (the game's is a
     -- recursive quicksort, quadratic on a list already in name order). (beast W27)
-    local n = #filtered
+    local n = nf
     local inNameOrder = true
     for i = 2, n do
         if filtered[i].entry.displayName < filtered[i - 1].entry.displayName then inNameOrder = false; break end
@@ -1778,22 +1826,24 @@ function CC.filterAndSort(data, state, config, win)
         -- The list comes in name order: one pass drops each row in its key's bucket (each bucket
         -- stays in name order), then the buckets join in ascending key order. The few distinct
         -- keys are put in order with the merge sort below.
-        local buckets, keys = {}, {}
+        local buckets, sizes, keys = {}, {}, {}
         for i = 1, n do
             local rd = filtered[i]
-            local b = buckets[rd._sortKey]
+            local k = rd._sortKey
+            local b, bn = buckets[k], sizes[k] or 0
             if not b then
                 b = {}
-                buckets[rd._sortKey] = b
-                keys[#keys + 1] = rd._sortKey
+                buckets[k] = b
+                keys[#keys + 1] = k
             end
-            b[#b + 1] = rd
+            bn = bn + 1
+            b[bn], sizes[k] = rd, bn
         end
         CC.stableSort(keys, function(a, b) return a < b end)
-        local out = {}
+        local out, no = {}, 0
         for ki = 1, #keys do
             local b = buckets[keys[ki]]
-            for i = 1, #b do out[#out + 1] = b[i] end
+            for i = 1, sizes[keys[ki]] do no = no + 1; out[no] = b[i] end
         end
         filtered = out
     else
