@@ -252,9 +252,13 @@ end
 -- what the stop under the pointer does (its help), for the help line
 function ZeD_TIYLScreen:hoverHelp()
     local hot = MM.ctx.hot
-    if not hot then return nil end
+    if type(hot) ~= "string" then return nil end
+    -- (the page's name cut off the pointed thing's once, not put before every stop's: Dec 22 2026)
+    local n = #self.kind
+    if hot:sub(1, n) ~= self.kind or hot:sub(n + 1, n + 1) ~= ":" then return nil end
+    local id = hot:sub(n + 2)
     for _, s in ipairs(self._specs) do
-        if s.help and (self.kind .. ":" .. tostring(s.id)) == hot then return s.help end
+        if s.help and (s.id == id or (type(s.id) ~= "string" and tostring(s.id) == id)) then return s.help end
     end
     return nil
 end
@@ -316,7 +320,13 @@ function ZeD_TIYLScreen:drawList(key, x, y, w, h, rows, drawRow)
     self:setStencilRect(x + T.px(1), vy, w - T.px(2), vh)
     local ry = vy - sc
     for i, r in ipairs(rows) do
-        local id = key .. ":" .. i
+        -- (a row a page keeps from one frame to the next keeps its two names with it)
+        if r._key ~= key or r._i ~= i or r._kind ~= self.kind then
+            r._key, r._i, r._kind = key, i, self.kind
+            r._id = key .. ":" .. i
+            r._hit = self.kind .. ":" .. r._id
+        end
+        local id = r._id
         if r.fn or r.stop then
             -- (ry: the row's place in the whole list, for the controller's scroll to follow it)
             self._specs[#self._specs + 1] = { id = id, x = x + T.px(1), y = ry, w = rw, h = r.h, fn = r.fn, help = r.help,
@@ -330,7 +340,7 @@ function ZeD_TIYLScreen:drawList(key, x, y, w, h, rows, drawRow)
             drawRow(self, r, x + T.px(1), ry, rw, r.h, onFocus)
             if r.fn then
                 local cy = math.max(ry, vy)
-                self._hits[#self._hits + 1] = { id = self.kind .. ":" .. id, x = ax + x, y = ay + cy, w = rw, h = math.min(ry + r.h, vy + vh) - cy, fn = r.fn }
+                self._hits[#self._hits + 1] = { id = r._hit, x = ax + x, y = ay + cy, w = rw, h = math.min(ry + r.h, vy + vh) - cy, fn = r.fn }
             end
         end
         ry = ry + r.h
