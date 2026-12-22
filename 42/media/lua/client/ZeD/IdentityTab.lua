@@ -272,7 +272,8 @@ local function getBodyHairName(char)
     -- (the game's index is -1 for none and 0 for the one body hair it has, the Chest hair box of the character's
     -- making: 0 read as None. Higher ones are a mod's. Dec 22 2026, c08-B2)
     if not idx or idx < 0 then return getText("IGUI_None") end
-    if idx == 0 then return getText("UI_Yes") end
+    -- (a man's box ticked and the character then made a woman keeps the 0, and the game draws none on her)
+    if idx == 0 then return getText(char:isFemale() and "IGUI_None" or "UI_Yes") end
     if idx == 1 then return ZeD.tr("UI_ZeD_Identity_BodyHairLight") end
     if idx == 2 then return ZeD.tr("UI_ZeD_Identity_BodyHairNormal") end
     if idx == 3 then return ZeD.tr("UI_ZeD_Identity_BodyHairHeavy") end

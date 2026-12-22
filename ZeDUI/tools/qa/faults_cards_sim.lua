@@ -478,10 +478,13 @@ end)
 each("IdentityTab.lua", function(which, s)
     local env = { getText = function(k) return k end, ZeD = { tr = function(k) return k end } }
     load("hair", fn(s, "local function getBodyHairName(char)") .. "\nHAIR = getBodyHairName\n", env)()
-    local function hair(i) return env.HAIR({ getHumanVisual = function() return { getBodyHairIndex = function() return i end } end }) end
+    local function hair(i, woman)
+        return env.HAIR({ isFemale = function() return woman == true end, getHumanVisual = function() return { getBodyHairIndex = function() return i end } end })
+    end
     fault(which, "IDENTITY chest hair reads Yes", hair(0) == "UI_Yes", hair(0))
     check("IDENTITY " .. which .. ": none reads None", hair(-1) == "IGUI_None")
     check("IDENTITY " .. which .. ": a mod's heavier one", hair(3) == "UI_ZeD_Identity_BodyHairHeavy")
+    check("IDENTITY " .. which .. ": a woman whose maker had the man's box ticked reads None", hair(0, true) == "IGUI_None")
 end)
 each("ZeD_HealthPartLines.lua", function(which, s)
     local env = { L = {}, getText = function(k) return k == "IGUI_health_DebugInvisibleStiffness" and "(Debug - NO EFFECT!)" or k end }
