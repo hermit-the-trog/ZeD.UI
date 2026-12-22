@@ -685,6 +685,7 @@ function W:_padKeys()
     local inp = self.pad
     if not inp or self.mode ~= "pad" then return end
     local text = self:padText()
+    if text == "" then self._snipName = nil end   -- (an emptied box starts a new script)
     local prev, pc = self._padPrev, self._padCur
     if prev and pc and text ~= prev and #text == #prev + 1 and inp:isFocused()
         and not (self._kbOpen and self._kbEntry == inp)
@@ -811,10 +812,19 @@ end
 function W:padHistory(d)
     S.load()
     local list = S.history
+    -- (Dec 22 2026: a snippet clicked over a script being typed: Down brings the script back while the box still
+    -- holds the snippet as it came)
+    local typed = self.phi == nil and self._snipText ~= nil and self:padText() == self._snipText and not blank(self.pdraft)
+    if typed and d > 0 then
+        self._snipText, self._snipName = nil, nil
+        self:_padSet(self.pdraft)
+        return true
+    end
     if #list == 0 then return false end
     if self.phi == nil then
         if d > 0 then return false end
-        self.pdraft = self:padText()
+        if not typed then self.pdraft = self:padText() end
+        self._snipText, self._snipName = nil, nil
         self.phi = #list
     else
         self.phi = self.phi + d
@@ -844,6 +854,7 @@ function W:runPad()
     S.run(text)
     self:_padSet("", 0)
     self.phi, self.pdraft = nil, ""
+    self._snipText, self._snipName = nil, nil
     self.scroll, self.pick = 0, nil
     if typing then self.pad:focus() end
 end
@@ -876,6 +887,7 @@ end
 
 --- A snippet or a run into the box (the run marked as the one shown, so Up and Down go on from it).
 function W:loadCode(code, phi)
+    self._snipText, self._snipName = nil, nil   -- (the snippet the box came from: useSide)
     self:_padSet(code)
     self.phi = phi
     self._status = nil
@@ -892,7 +904,9 @@ function W:startNaming(kind, i)
         name = s.name
     else
         if blank(self:padText()) then return end
+        -- (the snippet the box came from keeps its name, so a change to it saves over it; a new script gets a free one)
         name = S.nameFrom(self:padText())
+        if name ~= self._snipName then name = S.freeName(name, self:padText()) end
     end
     sound("UIActivateButton")
     self.naming = { kind = kind, i = i }
@@ -911,13 +925,16 @@ function W:nameDone(ok)
     if ok and blank(name) then return end
     if ok then
         if n.kind == "rename" then
+            local was = S.snippets[n.i] and S.snippets[n.i].name
             local done, wrote = S.rename(n.i, name)
             if not done then return end
+            if was == self._snipName then self._snipName = S.snippets[n.i].name end
             self._status = wrote and { text = tr("UI_ZeD_Console_Renamed", S.snippets[n.i].name), color = T.positive }
                 or { text = tr("UI_ZeD_Console_ExportFailed", S.SNIP_FILE), color = T.danger }
         else
             local i, wrote = S.saveSnippet(name, self:padText())
             if not i then return end
+            self._snipName = S.snippets[i].name
             self._status = wrote and { text = tr("UI_ZeD_Console_Saved", S.snippets[i].name), color = T.positive }
                 or { text = tr("UI_ZeD_Console_ExportFailed", S.SNIP_FILE), color = T.danger }
         end
@@ -1561,7 +1578,13 @@ function W:useSide(it)
         if self.sFold[it.g] then self.sFold[it.g] = nil else self.sFold[it.g] = true end
     elseif it.t == "snip" then
         local s = S.snippets[it.i]
-        if s then self:loadCode(s.code, nil) end
+        if s then
+            -- (Dec 22 2026: what was being typed was thrown away; it waits for Down now, as over a kept run)
+            local was = self:padText()
+            if self.phi == nil and was ~= self._snipText then self.pdraft = was end
+            self:loadCode(s.code, nil)
+            self._snipText, self._snipName = self:padText(), s.name
+        end
     elseif it.t == "hist" then
         local c = S.history[it.i]
         if c then self.pdraft = self.phi == nil and self:padText() or self.pdraft; self:loadCode(c, it.i) end

@@ -238,6 +238,20 @@ function S.saveSnippet(name, code)
     return i, S.writeSnippets()
 end
 
+--- A name to offer for code: name itself while no other script has it, else "name 2", "name 3" and on, within NAME_MAX.
+--- (Dec 22 2026: two scripts with the same first line got the same name offered, and the second replaced the first.)
+function S.freeName(name, code)
+    code = trimRight(code)
+    local t, n = name, 1
+    while true do
+        local i = S.find(t)
+        if not i or S.snippets[i].code == code then return t end
+        n = n + 1
+        local tail = " " .. tostring(n)
+        t = trimRight(name:sub(1, S.NAME_MAX - #tail)) .. tail
+    end
+end
+
 --- A snippet renamed (a name another one has is refused). Returns true and whether the file was written.
 function S.rename(i, name)
     local s = S.snippets[i]
@@ -286,7 +300,8 @@ function S.run(code)
     local ok, err = pcall(fn)
     print = real
     if not ok then
-        L.addError(tostring(err or "?"), "run")
+        -- (the game puts the Java class behind an error's own words)
+        L.addError((string.gsub(tostring(err or "?"), "%s+java%.lang%.RuntimeException%s*$", "")), "run")
         return "failed"
     end
     return "ran"
