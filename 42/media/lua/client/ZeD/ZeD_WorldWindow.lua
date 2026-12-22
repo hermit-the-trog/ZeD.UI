@@ -4276,7 +4276,7 @@ function ZeD_WorldWindow.toggle(playerNum)
     win._worldMapPanelSpare = nil   -- (the unfolded map kept between unfolds: MapsTab.lua)
     win._worldMapFailed     = false
     win._mapActiveTool      = nil
-    win._mapActiveColor     = 1
+    win._mapActiveColor     = nil   -- (none chosen: the game's order picks, the pen before the pencil; c12-B3)
     win._mapToolsExpanded   = false
     win._mapToolZones       = {}
     win._mapColorZones      = {}
