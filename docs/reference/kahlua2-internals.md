@@ -219,3 +219,28 @@ The compiler runs at Lua `dofile()`/`loadstring()` time. PZ pre-compiles some co
 ### Loading Lua Files in PZ
 
 PZ's loading pipeline: `LuaManager.LoadDir()` → walks directory → `LuaManager.RunLua()` → reads file → Kahlua2 compiler → `LuaClosure` → `KahluaThread.pcall()`. The load order is deterministic within directories but mods can specify dependencies via `mod.info`.
+
+## 7. Two things this build does that Lua 5.1 does not (read from the 42.23 class files, Dec 21 2026)
+
+### `rawget` goes on to the table's class
+
+`KahluaTableImpl.rawget(key)`: when the table itself has no such key and it has a metatable, it answers with `metatable.rawget(key)`, and so on up. Every game class is its instances' metatable (`ISBaseObject:derive` and `:new` both `setmetatable(o, self)`), so:
+
+- `rawget(panel, "drawText")` is never nil on a panel: it answers with `ISUIElement.drawText` (or whatever class in the chain has it).
+- `rawget(SomeClass, "method")` answers with a parent class's method when the class has none of its own.
+
+So `rawget` cannot say "this table has a field of its own". Ask instead whether the value is other than its class's:
+
+```lua
+local cls = getmetatable(t)
+local own = t[k]
+if own ~= nil and type(cls) == "table" and own == cls[k] then own = nil end
+```
+
+Sims run on plain Lua 5.1, where `rawget` stops at the table, so a sim cannot see this unless it swaps `rawget` for one that goes on (drawtape_sim.lua does, under WATCHED). What it cost: a guard written with `rawget` on Dec 17 kept every draw tape from playing in the game for four days, and the item card's "could a mod add a line" check said yes for every item.
+
+Saving a raw value and putting it back (`was = rawget(o, k); o[k] = hook; ...; o[k] = was`) still works: it leaves the class's own function on the instance in place of nothing, which calls the same code.
+
+### Debug mode slows all Lua
+
+With `-debug` each Lua call keeps a record of its local variables for the debugger (`LuaCallFrame.localVarToStackMap`, `Coroutine.setLocalVarToStack`): Java's recorder showed about a quarter of the interface's draw in it, and half the memory taken as boxed integers. QA's runner starts the game with `-debug`, so times taken there are higher than a player's, and Lua-heavy code (ZeD's draw) is inflated more than the game's own Java. For a time a player would see, run `collections/whole_run.py ... --nodebug`.

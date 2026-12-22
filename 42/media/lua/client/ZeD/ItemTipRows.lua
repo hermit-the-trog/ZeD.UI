@@ -96,8 +96,14 @@ local function renderWrapped()
         seen.on = not isGames(base) or (set ~= nil and not isGames(set))
     end
     if seen.on then return true end
+    -- (Dec 21 2026: "on the tooltip's class" is "other than what its parent class has". The game's rawget goes on to a
+    -- table's class, so it answered with ISUIElement's drawRect and this said yes for every item with no mod on: the
+    -- card read the game's tooltip about once a second for nothing.)
+    local base = getmetatable(ISToolTipInv)
     for i = 1, #CLASS_KEYS do
-        if rawget(ISToolTipInv, CLASS_KEYS[i]) ~= nil then return true end
+        local k = CLASS_KEYS[i]
+        local v = rawget(ISToolTipInv, k)
+        if v ~= nil and (type(base) ~= "table" or v ~= base[k]) then return true end
     end
     return false
 end

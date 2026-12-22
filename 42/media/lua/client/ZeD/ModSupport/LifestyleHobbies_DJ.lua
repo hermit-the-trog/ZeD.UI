@@ -244,10 +244,14 @@ function DJ.act(deck, id, record)
     if record then
         if not isDrum(id) then return false end
         -- (the mod's right click on a drum pad runs its recorder on that pad: a pad still sounding stops a
-        -- recording instead of starting one. The pad's own handler is the mod's, set on the pad itself: rawget,
-        -- since an ISImage inherits the game's empty onRightMouseUp)
+        -- recording instead of starting one. The pad's own handler is the mod's, set on the pad itself: one other
+        -- than its class's, since an ISImage inherits the game's empty onRightMouseUp, and the game's rawget
+        -- answers with the class's too, Dec 21 2026)
         local el = DJ.target(deck, id)
-        local fn = (el and rawget(el, "onRightMouseUp")) or deck.onMouseUpRecorder
+        local cls = el and getmetatable(el)
+        local own = el and el.onRightMouseUp or nil
+        if own ~= nil and type(cls) == "table" and own == cls.onRightMouseUp then own = nil end
+        local fn = own or deck.onMouseUpRecorder
         if not (el and fn) then return false end
         fn(el, 0, 0)
         return true
