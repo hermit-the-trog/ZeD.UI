@@ -1229,7 +1229,12 @@ function S.openTab(playerNum)
         if win and win._activeTab == TAB_ID and win._drawerOpen ~= false then done = true
         elseif strip and strip._hitZones then
             for _, z in ipairs(strip._hitZones) do
-                if z.id == "tab:" .. TAB_ID then strip:onMouseDown(z.x + 2, z.y + 2); done = true; break end
+                if z.id == "tab:" .. TAB_ID then
+                    -- (one press, whatever comes of it: a throw here would leave this tick on for the session)
+                    pcall(strip.onMouseDown, strip, z.x + 2, z.y + 2)
+                    done = true
+                    break
+                end
             end
         end
         if done or tries >= 60 then
