@@ -420,6 +420,8 @@ function ZeD_WorldMap:new(x, y, w, h, playerObj)
     o.anchorTop    = true
     o.anchorBottom = true
     o.playerObj    = playerObj
+    -- (whose menus open on it, and who Teleport here moves: QA's hunt c12-B6, Dec 22 2026)
+    o.playerNum    = playerObj and playerObj:getPlayerNum() or 0
     o.dragging     = false
     o.dragMoved    = false
     return o
@@ -899,7 +901,7 @@ local function _openAnnotContextMenu(mp, absX, absY, sym, api, fromPad)
     local N = ZeD.MapNotes
     if not (sym and api and N.canModify(sym)) then return end
 
-    local ctx = ISContextMenu.get(0, absX, absY)
+    local ctx = ISContextMenu.get(mp.playerNum or 0, absX, absY)
 
     -- vanilla's tools: deleting needs an eraser; recolouring or rewording
     -- needs an eraser and a pen (and reading); greyed with the reason when not
