@@ -295,6 +295,19 @@ step(30, function()
     check(S.bench ~= nil, "an empty invention workbench by the character (the mod's " .. BENCH .. ")", "its names " .. props)
     if not S.bench then S.ok = false; return end
     say("the character's Inventing level " .. tostring(WB and WB.skillLevel(p) or "?") .. "; the mod's moods " .. tostring(p:getModData().LSMoodles ~= nil))
+    -- the mod's own rests (Eureka, Gloomy, a mental block) shut Research and Production. Another script's leftover
+    -- (lifestyle_side.lua turns every mood on) is put away for this one, and back at the end. (Dec 22 2026)
+    local md = p:getModData()
+    S.moods0, S.cool = {}, md.LSCooldowns
+    for _, n in ipairs({ "Eureka", "Gloomy" }) do
+        local m = md.LSMoodles and md.LSMoodles[n]
+        if m then
+            S.moods0[n] = { m.Value, m.Level }
+            if (tonumber(m.Level) or 0) > 0 then say("NOTE the character's " .. n .. " was on (level " .. tostring(m.Level) .. "): off for this run") end
+            m.Value, m.Level = 0, 0
+        end
+    end
+    if S.cool then S.block0 = S.cool.mentalBlock; S.cool.mentalBlock = S.block0 and 0 or nil end
     openMenu()
 end)
 step(1, waitFor(menuUp, 3000, "menu1"))
@@ -904,6 +917,8 @@ step(10, function()
     clearQueue()
     pcall(function() p:setSneaking(false) end)
     if p then pcall(function() invData().lsWkID = S.wk0 end) end
+    for n, v in pairs(S.moods0 or {}) do pcall(function() local m = p:getModData().LSMoodles[n]; m.Value, m.Level = v[1], v[2] end) end
+    if S.cool then S.cool.mentalBlock = S.block0 end
     unplace(S.bench)
     if pauseUp() then escape() end
     if not S.err0 then return end

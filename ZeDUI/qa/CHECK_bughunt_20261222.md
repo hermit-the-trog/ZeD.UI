@@ -1,13 +1,59 @@
 # QA to Build: the full bug hunt (Dec 22 2026)
 
+Second edition, the afternoon of Dec 22. New in it: five open faults, each with a fix that was tried in the game (next section), Lifestyle's Dec 21 update, what you have mended since the morning, and what is left. The sections after "What is left" are the morning's list; most of it is done since.
+
 Hermit asked for a bug hunt that reads everything and tests everything: code, logic and processes. Are they done clean, lean and stable? This is the list of recommended changes.
 
 ## The short answer
 
-- Stable: mostly. The release test passes except for one check that is the test's own fault. The hunt found 20 faults of the top grade in the mod. Seven faults are already fixed on both lines today (punch 327), and QA saw all seven work in the game on the 1.2 line (3c46d7c45). The rest are under Fix first, worst first. The top one can freeze the game.
+- Stable: mostly. The release test passes except for one check that is the test's own fault. The hunt found 20 faults of the top grade in the mod, and two more since this list first went up (N17 and N18). Seven faults are already fixed on both lines today (punch 327), and QA saw all seven work in the game on the 1.2 line (3c46d7c45). The rest are under Fix first, worst first. The top one can freeze the game. Since then your fix groups (13:15 to 13:49, with the compat group still to come in) name every fault of the two top grades in the mod on 1.2. QA has not read those commits yet.
 - Clean: the code is, on the whole. Both lines compile, and no stray global or doubled event hook was found by script. The faults cluster in a few habits, listed under Patterns. Fixing the habit is cheaper than fixing each case.
 - Lean: not yet. The biggest cost is one habit: screens that rebuild everything they show on every drawn frame.
 - Processes: this is the weakest part. The tests can pass while a feature is missing or a click does nothing, and the send tools can put the wrong build or an old page on a live item.
+
+## New since this list first went up
+
+Five faults are open. Please take them before the next send, in this order. The fixes are ready to apply, the same lines for both: bughunt_20261222/tried_fixes_1.2.patch (made on bridges-12 at 03618984c with your compat group a8a2f22f2 joined in; its one place in SPNCC.lua needs that group) and tried_fixes_main.patch (made on punch-nov30 at 5b20b0400). Ten files, one of them new. Take them straight from git, so the line endings stay as made: `git show origin/main:ZeDUI/qa/bughunt_20261222/tried_fixes_1.2.patch | git apply --3way`. It finds its places when lines have moved, and the words are under each fault too. On both lines the sims pass with the patch in. The sims are in bughunt_20261222/sims: please copy them over ZeDUI/tools/qa. Two of them, lifestyle_dj_sim and lifestyle_looks_sim, stop at the start today, for they do not load Lifestyle's new file.
+
+1. N18 (A, both, in 1.1.7) The settings of every mod that is off are lost when ZeD saves one of its own. One change to the theme, or a press on the Equip tab's list or doll button, is enough. It is the game's own fault on 42.23, but ZeD saves far more often than the game does. Seen in this PC's own settings file and in the game, and right with the fix, which also brings back what had run together.
+2. N17 (A, both, in 1.1.7) New game can start a world without the player's mods. Open a server's settings, change nothing, pick New game from the menu bar: the server's mods are still the ones loaded. Rare, but it can't be put right afterwards. Seen in the game, right into the new world, and right with the fix.
+3. N15 (B, both, in 1.1.7) A tab scrolled out of the strip's sight can't be opened by its key, by the wheel or by a button. Seen in the game, and right with the fix. It is also why Skills and Radio failed in your noon release test.
+4. N16 (B, both, in 1.1.7) New server settings are lost, and every mod goes off at the main menu, when ZeD is not among the mods picked for the server. A new server starts with none picked. Seen in the game, and right with the fix.
+5. N14 (C, both, came in with punch 328, so in no release yet) After Apply answers a held move at the main menu, the next Back in Options makes that move again (Mods opens, or Quit asks). Seen in the game, and right with the fix.
+
+Three more are in 1.1.7 and already mended by you in the compat group. QA read those three commits, and they are right:
+
+- LS1 (your c46-B2, 64f3919b0) With Lifestyle's Dec 21 update the mod's own notes come up in giant letters no one can read. It meets players whose text is 26 px or larger and who leave "Keep other mods' notes in Messages" off, as it is for a new player.
+- LS8 (c46-B1, 6a996b0ec) The Lifestyle folder at the main menu flickers: four pictures a second at 120 frames, and nothing at all in a third of the frames. More than three flashes a second is over the usual limit for people sensitive to it. Your 3.2 seconds is the truer count: the mod's menu counts ten a second.
+- LS2 (c46-B3, e9387be90) Safe mode, or ZeD's windows turned off, while the DJ booth is up leaves the mod's deck too small, and its Close button can't be pressed.
+
+With QA's own form of six of these (N14, N15, N16, LS1, LS2, LS8) laid over 1.2 at d9a51de3f the full release test passed 17 of 18 at 4K, and the one line that failed is nearbyLootKey.
+
+The N ones are at the end of fixes_and_new.md, the LS ones in lifestyle.md.
+
+Fixed by you since, and read by QA, no fault in them:
+
+- N3, N4, N5 and N7 (punch 328). QA read every line of punches 325 to 328, to d9a51de3f, and pressed through the main menu's part in the game: Join keeps what was typed and forgets the password, streamer mode, Host, and the question on leaving the server settings (19 checks, all pass). ZeD_FormCard's mouse was not pressed in the game.
+- c19-B4 Load a setup brings the Nearby loot key back (c67185f79, 9583e27be).
+- c53-O2 The 32 font files nothing loads (0f0dcaa64, d9a51de3f).
+
+Not read by QA yet: everything on bridges-12 after d9a51de3f but the three above, and what is carried to punch-nov30. QA is reading it now, group by group. Say when the list is done, and QA runs the release test on both lines and presses the fixes in the game.
+
+Your noon release test (00_rt_nodebug_watch, 9 of 16), line by line:
+
+- Skills and Radio: N15. The frame catcher gave the Character window four extra pages; e0d1be875 stopped that.
+- Water, wash, kiln and rack look like the place the save stands in, not the mod. nearbyLootKey is the test's own (p3-B1).
+- The two fade lines in rt_hud (gone 14.1 s after the close, and a mood going away): not a fault. Without -debug the game does not turn God Mode on (setCheat asks the player's role first), so that character has moods of its own, Heavy load among them, and a mood that changes brings the HUD back, as it should. With God Mode off and no other mood moving both steps pass in the game: gone 10,972 ms after the close, and Thirst going away wakes nothing. For a run without -debug, empty the bags and set the stats before those two steps.
+
+## What is left
+
+Counted by the ids your commits, comments and sims name, on bridges-12 with the compat group in (491 commits since the morning's 1e0345559). An id nobody names may still be done.
+
+- The mod, top two grades: only the five above. p6-B2 is for 1.1.x alone and is on punch-nov30 now.
+- The mod, grade C: N11 (Looks: Save outfit writes over a saved outfit with no question), c01-B3, c04-B4, c07-B3, c08-B3, c13-B4, c17-B1, c17-B2, c27-B2, c29-B3, c35-B4, c39-S8, c43-B4, c48-B7, c53-O3.
+- The mod, S2: c19-S1, c26-S1, c34-S2. S3: 49 of them, none of which has to be done.
+- The send tools and the written steps (all of p1 but the visibility fault): yours. p1-B4 is done (8e4974b65).
+- The runner, the kit, the release test and the other test scripts (p2, p3, p4, p5): QA takes these. Please leave zedqa_run.ps1, kit.lua and the rt_ scripts alone until QA says they are done. whole_run.py (p2-B3) stays yours.
 
 ## What was done
 
@@ -18,18 +64,20 @@ Hermit asked for a bug hunt that reads everything and tests everything: code, lo
 - The worst ones were shown in the game (42.23.0, 4K).
 - Four full release tests on 1.2.3 today (normal text and Large text in a 1280x800 window; High contrast with Large, and Light with Lite, at 4K), and one more at 4K on 3c46d7c45 with punch 327 in it. Every script passed each time but rt_system, whose one fail is always the nearbyLootKey check (p3-B1); in Lite it names nearbyLoot too. No error from ZeD in any log.
 - The last run had the frame cap off, checked inside the game at the start and the end: 72,244 frames in the whole test, average 7.3 ms, half under 5 ms, 95 of 100 under 17 ms, 99 of 100 under 23 ms. 16 frames took 100 ms or more, the longest 753 ms; which step made them was not logged, and the test opens every window and takes pictures. Debug was on, which overstates ZeD's cost. (Asking for no cap in options.ini does not stick; switch it off from Lua.)
-- The sims: all 390 on 1.2.3 and 310 on 1.1.7 were run. The ones that failed in the first pass did so because that copy had no docs or git history; the 1.2 ones, run again on 3c46d7c45 from a full copy, pass (1.1.7's were not run again). Three have nothing to run against here (luaconsole93 is not built, Summer Car and Wounds Overhaul are not on disk). Two are left: lifestyle_dj_sim and lifestyle_looks_sim stop because Lifestyle itself was updated on Dec 21. Its windows now scale themselves through a new file, ISUI/LSUIScale.lua, which the sims do not load. Whether ZeD's DJ deck and Looks support still fit that version is being checked next; until then take it as open.
+- The sims: all 390 on 1.2.3 and 310 on 1.1.7 were run. The ones that failed in the first pass did so because that copy had no docs or git history; the 1.2 ones, run again on 3c46d7c45 from a full copy, pass (1.1.7's were not run again). Three have nothing to run against here (luaconsole93 is not built, Summer Car and Wounds Overhaul are not on disk). Two stopped because Lifestyle itself was updated on Dec 21: its windows now scale themselves through a new file, ISUI/LSUIScale.lua, which the sims did not load. Corrected copies are in bughunt_20261222/sims. lifestyle_looks_sim passes; lifestyle_dj_sim kept two fails, and they were a real fault (LS2, mended since).
+- The afternoon's runs: the release test once more at 4K with the cap off, on d9a51de3f with six of the new fixes laid over it: 17 of 18 scripts pass, rt_system has 194 pass and 1 fail (nearbyLootKey), and no error from ZeD. Its frame times are not worth comparing: other sessions had the processor at 35 to 87 percent when it was looked at just after the run (42,904 frames, average 13.0 ms, against 7.3 ms earlier today). A fair comparison on a quiet PC is still owed.
+- The main menu's side of punch 328, the tab keys, Lifestyle's folder and all eight of Lifestyle's pages were pressed through by script, and each new fix was run without it and with it. The scripts are in ZeDUI/tools/qa (ig_328, ig_tabkey, mu_328, mu_optback, mu_newserver, mu_newserver2, mu_srvleave, mu_srvleave2, mu_lsfolder, and the corrected lifestyle_ ones).
 
 Grades. A: loses something, takes the interface down, or acts on the wrong thing. B: a feature is broken or wrong. C: small. S1: a frame cost a player can feel. S2 and S3: smaller costs.
 The mod's count, before the third pass: 17 A, 68 B, 157 C, 9 S1, 95 S2, 130 S3.
-The word in brackets after an id is the line it is on: both, 1.1 or 1.2. Where, why and the exact fix for every id are in the folder bughunt_20261222 (fixes_and_new, mod_bugs_serious, mod_speed, mod_bugs_small, processes, lean, extras). Line numbers are 1.2.3's.
+The word in brackets after an id is the line it is on: both, 1.1 or 1.2. Where, why and the exact fix for every id are in the folder bughunt_20261222 (fixes_and_new, mod_bugs_serious, mod_speed, mod_bugs_small, processes, lean, extras, and lifestyle for LS1 to LS11). Line numbers are 1.2.3's.
 
 ## Done today, and seen working in the game (3c46d7c45)
 
 - c13-B1 the trailer's animal card, c02-B1 Create zone (one zone, the question closes, right-click comes back), c38-B1 Lock then Done, c38-B2 a paper opened over a notebook, c15-B1 the fluid card's question, c40-X1 the Messages buttons (four pressed, four answered), c40-B1 the guide's Next.
 - QA also read the fixes beside the third pass's warnings. None of the traps it found is in them.
 - p1-B1, the visibility fault in the send tools (5b52ccc68).
-- Taken by Build, being fixed now (punch 328): N3, N4, N5 and N7. Lot c28 calls ZeD_FormCard's mouse fine; that is wrong, N4 is right.
+- N3, N4, N5 and N7 (punch 328), later the same day. Lot c28 calls ZeD_FormCard's mouse fine; that is wrong, N4 is right.
 
 ## Fix first, in the next 1.1.x (and on 1.2)
 
@@ -47,14 +95,14 @@ Read more than once, not shown in the game:
 7. c34-S1 Load game: Delete, then Return, deletes the save though the mark is on Cancel. ZeD_MainMenuSaves.lua:966-969. In Memoriam has the same lines and needs the same fix.
 8. c32-B1 Discard changes on a save's or a server's mod list writes the main menu's order over it. ZeD_MainMenuMods.lua:795-819.
 9. c35-B2 Edit spawn points opens empty on 42.23 though the file has points. Save stays gray, but a player who fills the page in again as it asks writes over the points that were there.
-10. N3 Server settings: leaving by the menu bar, a desktop icon, Continue or Quit drops every unsaved edit with no question. (In your punch 328.) The Options screen does the same (N5).
+10. N3 Server settings: leaving by the menu bar, a desktop icon, Continue or Quit dropped every unsaved edit with no question, and so did the Options screen (N5). Both fixed today in punch 328.
 11. c34-B1 Discard does not put back a mod's key, and the next Apply saves it.
 12. c09-B2 Take all under one column can empty another when two containers share a key (stacked crates, two bodies on a square).
 13. c42-B2 A Workshop description loses words by going through the editor (quote authors, tables in capitals, stray text in tables).
 14. c51-B1 On a server one player can push every waiting letter out of an offline player's mailbox. c11-B2: marks on a paper map never reach the server. c34-B2: Find on the Invite page undoes an Allow or Deny.
 15. c49-B2 Another mod's fault can still take all of ZeD down. Nothing on this PC sets it off today; it needs a mod update or a third mod. See Patterns, 3.
 
-Not of the top grade, but small to fix and worth taking along: c44-B6 (on any server a quick note is never written; delete ZeD_WriteNoteAction.lua:160), c35-B1 (Back on Traits leaves the player connected to the server), N4 (the mouse does nothing on the Sharing card and the Edit item card; in your punch 328).
+Not of the top grade, but small to fix and worth taking along: c44-B6 (on any server a quick note is never written; delete ZeD_WriteNoteAction.lua:160), c35-B1 (Back on Traits leaves the player connected to the server), N4 (the mouse did nothing on the Sharing card and the Edit item card; fixed today in punch 328).
 
 And for 1.1.x alone, already fixed on 1.2:
 
@@ -68,6 +116,8 @@ Before 1.2 goes stable: c05-B1 (the Enable skip: two causes, both need fixing), 
 
 ## Speed: do these first
 
+A drawn frame here is one drawing of the interface. The game draws the interface at its own rate (uiRenderFPS, 60 on this PC), not once for every frame of the game, so at 120 frames a second these costs land on about every other frame. They show as uneven frames more than as a lower average.
+
 - c04-S1 (both) The list menu works out its heading again every frame, with a 25-square scan
 - c24-S1 (both) The list's controller stops are rebuilt for the whole container on every scrolled frame, for mouse players too
 - c31-S1 (both) Join reads the saved servers from the game's database twice every frame
@@ -78,24 +128,26 @@ Before 1.2 goes stable: c05-B1 (the Enable skip: two causes, both need fixing), 
 - c36-S1 (both) The turn-off grade walks every active mod on every draw [the same as c33-S2]
 - p6-S1 (1.1) Craft and Build tabs on stable: one slow frame a second with a big recipe list, and a hitch on first open
 
-Timed today: c04-S1, the right-click menu's heading, is worked out again on every drawn frame. Beside 100 things on the floor that is 8.2 ms a frame, half of a 60 a second frame; on plain ground 0.55 ms. (Debug was on, which overstates it.) Work it out once in open() and again in refreshTree. The case with a big mod collection is c32-S1, c33-S2 and c36-S1: the turn-off check walks every active mod each frame.
+Timed today: c04-S1, the right-click menu's heading, is worked out again on every drawn frame. Beside 100 things on the floor that is 8.2 ms each time the interface is drawn, and on plain ground 0.55 ms. (Debug was on, which overstates it.) Work it out once in open() and again in refreshTree. The case with a big mod collection is c32-S1, c33-S2 and c36-S1: the turn-off check walks every active mod each frame.
 
 c31-S1 is worse than the reader said: `#getServerList()` runs twice a frame on the Join screen, and each call builds a picture for every played account. By the code that is about 30 MB of video memory a second while the screen is up. Not measured.
 
 ## Patterns: fix the habit
 
 1. Rebuilt every frame. Most of the S1 and S2 entries are a page that makes its rows, words or measures again on every drawn frame. One shared helper (keep the result until its key changes: scroll, width, data stamp, text size) used in the list below would take most of them away.
-2. A press kept as a table. A window that rebuilds its rects each frame must compare ids. Messages and the Simple guide are fixed; ZeD_FormCard is the one left (N4).
+2. A press kept as a table. A window that rebuilds its rects each frame must compare ids. Messages and the Simple guide are fixed, and ZeD_FormCard since (N4).
 3. ZeD.logOnce counts as a fault every time it is called, not once. A fault that repeats for two seconds, 15 times or more with no gap over a quarter second, takes ZeD down for the session. So another mod's bad data in anything drawn every frame can do it; a fault once a second cannot. Add a quiet twin (print once, no fault) and use it wherever the fault is another mod's. The full list of places is in extras.md.
 4. Reading the mouse raw. Anything that polls the button needs one shared "is anything over me" test: the cards (c16-B1, c10-B3), the pause window (N2), rolled-up halves, six scroll bars and drawing an animal zone (all in fixes_and_new.md).
 5. `rawget` on a game class. On 42.23 it falls through to the class, so "has this mod drawn on it" answers yes or no wrongly. Three uses are wrong today: c36-B6, c37-B1 and Overrides/ForagePins.lua:178. All 84 are sorted in extras.md.
 6. The file helpers. On 42.23 mod files go to the mod storage folder. Anything meant for the game's own file must use the game's file object (c29-B1). The other half: 16 game calls are skipped by version number as refused, and the installed 42.23 refuses none of them (c34-S2); that is what empties the spawn page in c35-B2.
 7. Stand-ins that have what the game no longer has. The fire card's sim passed on a method 42.23 dropped (N1). A sim's stand-in items should be checked against the game's own method list.
-8. The 200 local limit. Settings.lua's main chunk is one short of failing under -debug; FocusManager's _handleSpatialNav has 8 left, WorldWindow's drawWorldContainerStrip 13 and InventoryRenderer's main chunk 19 on 1.2. KCheck cannot see the debug limit; the one-line fix is under c19 in extras.md.
+8. The 200 local limit. Settings.lua's main chunk went over it the same day (dfa525fd5): with -debug the game skipped the file, so ZeD had no settings in every test run. Fixed in 164c28c05 and f0abaab77, with a check that counts them (debug_locals_sim.lua). It passes on both lines, on 1.1.7 (198) and on 1.2.3 (199), so no player had it. FocusManager's _handleSpatialNav has 8 left, WorldWindow's drawWorldContainerStrip 13 and InventoryRenderer's main chunk 19 on 1.2. KCheck cannot see the debug limit; the one-line fix is under c19 in extras.md.
 
 ## Release tools and tests
 
 Already done today: the visibility fault (p1-B1), in 5b52ccc68. Thank you.
+
+The frame readout in QA's pictures and reports now counts the game's own frames (your find): zedqa_run.ps1 on main has it, and whole_run.py works with it as it stands. Your own patch of that line in stage() can go whenever you like: a line already changed is left as it is. The Mac runner has it too.
 
 In this order:
 
@@ -124,7 +176,9 @@ In this order:
 - No server, no second client, no split screen in the game, no language but English, no long session, and no save or settings carried from 1.1.7 to 1.2.
 - Most of the QA scripts (picture and probe scripts) and the art generators were not read.
 - c12: a click on the drawer's own map may never reach the buttons drawn over it. It needs one real mouse click: open Maps in the drawer, open the key panel, press one of its buttons.
-- The Lifestyle DJ pads at a booth and a big collection's right-click menus were not run today.
+- A big collection's right-click menus were not run today.
+- Lifestyle's ball at the main menu was not picked up and thrown with the mouse; the folder's button throws it, and that is right.
+- The same kind of loss as N17 or N18 in other mods' own files was not looked for.
 - Unsure, and left so:
 - c01-B5 (both) Multiplayer: a run judges "left undone" from the client's copy the moment the action ends (not checked)
 - c19-B2 (both) Stop on a general station still goes the way that was found not to work on machines
@@ -135,7 +189,7 @@ In this order:
 - c47-B4 (1.2) RealismV: the wrap of the mod's rollAndApply drops its arguments and its return value
 - c53-O4 (both) versionMin says 42.17.0
 
-## The third pass's new faults
+## The third pass's new faults, and N14 to N18
 
 - N1 (A, both) The fire card no longer protects recipe clippings and recipe magazines: All fuel burns clippings, and Light goes to them as if they were plain paper
 - N2 (A, both) A click in the pause window's own menu also presses the pause button under it, Save and quit included
@@ -150,6 +204,25 @@ In this order:
 - N11 (C, both) Looks: Save outfit writes over a saved outfit with no question, and offers the loaded outfit's own name
 - N12 (C, both) Console scratchpad: clicking a snippet throws away the script being typed
 - N13 (C, both) Sandbox: Save as preset writes over a preset of the same name with no question
+- N14 (C, both) Options: a move answered with Apply is made again by the next visit's Back [new with punch 328]
+- N15 (B, both) A tab scrolled out of the strip's sight can't be opened by its key, by the wheel or by a button
+- N16 (B, both) New server settings are lost, and every mod goes off, when ZeD is not among the mods picked for the server
+- N17 (A, both) New game can start a world without the player's mods
+- N18 (A, both) The settings of every mod that is off are lost when ZeD saves one of its own
+
+## Lifestyle's Dec 21 update
+
+- LS1 (B) [mended since, 64f3919b0] Lifestyle's top-right notes come up in giant, cut-off letters at game font size 26 px and up
+- LS2 (C) [mended since, e9387be90] Turning on Safe mode, or handing ZeD's windows back, while the DJ booth is up leaves the mod's deck too small for its controls at larger text
+- LS3 (B) The new S3 robot is listed as livestock in ZeD's Animals tab, with raw text for its species
+- LS4 (B) The trailer card offers the S3 robot for loading, and the button does nothing
+- LS5 (C) The new robot management window fills a 4K screen with ZeD at the default font size
+- LS6 (C) Lifestyle's own windows scale differently with ZeD than without it
+- LS7 (C) Two new robot actions read only WORKING on ZeD's action bar
+- LS8 (B, both, also with the old Lifestyle) [mended since, 6a996b0ec] The Lifestyle folder at the main menu flickers: four pictures a second, most of them shown before they have loaded
+- LS9 (C) The DJ check stops because it never loads LSUIScale, and one of its checks expects the old fixed deck size
+- LS10 (S2) lifestyle_looks_sim.lua stops before its checks with the new Lifestyle
+- LS11 (S2) lifestyle_sim.lua tests the note against stand-ins, so it passes while the real note is broken
 
 ## Every other serious bug in the mod (B)
 

@@ -170,8 +170,8 @@ function Move-StaleModOptions {
 }
 $ResetPrefix = 'pcall(function() if ZeD_Window and ZeD_Window.resetLayout then ZeD_Window.resetLayout(); print("[ZeD.QA] windows reset (R)") end end); '
 # (Dec 4 2026, the director: "have the FPS counter and performance counter ... displayed on the screen while you're
-# running tests from now on") A QA-only readout in the bottom right corner, right-aligned just above the game's own debug lines (version, coordinates and resolution, God Mode; their stack is about 5.4 small-font lines tall (Small is 17 px at 1280x800, the stack's top 92 px up; 154 px at 4K), so the readout's height comes from the small font: the director, Dec 4: "live above that") on every test run: frames in the last
-# second, the average frame time, the slowest frame of that second and the game's own average (getAverageFPS). The
+# running tests from now on") A QA-only readout in the bottom right corner, right-aligned just above the game's own debug lines (version, coordinates and resolution, God Mode; their stack is about 5.4 small-font lines tall (Small is 17 px at 1280x800, the stack's top 92 px up; 154 px at 4K), so the readout's height comes from the small font: the director, Dec 4: "live above that") on every test run: the game's frames in the last
+# second, the average frame time, the slowest frame of that second and how often the interface was drawn (UI). The
 # game's own FPS graph can't be turned on from a script (its key never reaches Java), so this draws its own line in an
 # OnPostUIDraw handler, added once a game session (global ZEDQA_FPS), never a UI element (nothing on the UI list, no
 # clicks taken). ZeD's error-box clip must stay the frame's last OnPostUIDraw (ZeD_ErrorBox.lua), so lastInLine() runs
@@ -179,6 +179,18 @@ $ResetPrefix = 'pcall(function() if ZeD_Window and ZeD_Window.resetLayout then Z
 # it too (the director, Dec 4 2026: "I do not care if those show up in the gallery ... it would look like we're not
 # trying to hide anything"). ZEDQA_NOFPS=1 turns it off for one run, only when the director asks.
 $FpsPrefix = 'pcall(function() if ZEDQA_FPS then return end; local t = getTimestampMs(); ZEDQA_FPS = { n = 0, t0 = t, last = t, worst = 0, fps = 0, ms = 0, slow = 0 }; Events.OnPostUIDraw.Add(function() local F = ZEDQA_FPS; if not F or F.off then return end; local now = getTimestampMs(); local d = now - F.last; F.last = now; F.n = F.n + 1; if d > F.worst then F.worst = d end; local span = now - F.t0; if span >= 1000 then F.fps = math.floor(F.n * 1000 / span + 0.5); F.ms = math.floor(span * 10 / F.n + 0.5) / 10; F.slow = F.worst; F.n = 0; F.worst = 0; F.t0 = now end; local eng = 0; pcall(function() eng = math.floor(getAverageFPS() + 0.5) end); local s = "FPS " .. tostring(F.fps) .. "  " .. tostring(F.ms) .. " ms  slowest " .. tostring(F.slow) .. " ms  avg " .. tostring(eng); local tm = getTextManager(); local f = UIFont.Small; local c = getCore(); local fh = tm:getFontHeight(f); if not F.told then F.told = true; print("[ZeD.QA] FPS readout: font heights Small " .. tostring(fh) .. ", Medium " .. tostring(tm:getFontHeight(UIFont.Medium)) .. ", Code " .. tostring(tm:getFontHeight(UIFont.Code)) .. "; screen " .. tostring(c:getScreenWidth()) .. "x" .. tostring(c:getScreenHeight())) end; local x = c:getScreenWidth() - tm:MeasureStringX(f, s) - 8; local y = c:getScreenHeight() - math.floor(fh * 5.4) - fh - 4; tm:DrawString(f, x + 2, y + 2, s, 0, 0, 0, 0.9); tm:DrawString(f, x, y, s, 0.9, 0.9, 0.85, 1) end); if ZeD and ZeD.ErrorBox and ZeD.ErrorBox.lastInLine then ZeD.ErrorBox.lastInLine() end; print("[ZeD.QA] FPS readout on") end); '
+# (Dec 22 2026, Hermit asked what it counts; Build found it) Frames are counted on OnRenderTick, once for every frame of the
+# game. Before today they were counted on OnPostUIDraw, which runs only when the interface is drawn (uiRenderFPS, 60 here), so
+# FPS, ms and slowest in pictures and reports before Dec 22 are the interface's redraws, never above 60. The change is made
+# here, after the line, because collections/whole_run.py rewrites the line above in its own copy and stops when it is not
+# there; a line already changed stays as it is. Once whole_run.py no longer does that, put the two together.
+$FpsFix = @(
+    @('Events.OnPostUIDraw.Add(function() local F = ZEDQA_FPS; if not F or F.off then return end; local now', 'Events.OnRenderTick.Add(function() local F = ZEDQA_FPS; if not F or F.off then return end; local now'),
+    @('F.n = 0; F.worst = 0; F.t0 = now end; local eng = 0; pcall(function() eng = math.floor(getAverageFPS() + 0.5) end); ', 'F.n = 0; F.worst = 0; F.ui = math.floor((F.un or 0) * 1000 / span + 0.5); F.un = 0; F.t0 = now end end); Events.OnPostUIDraw.Add(function() local F = ZEDQA_FPS; if not F or F.off then return end; F.un = (F.un or 0) + 1; '),
+    @('local s = "FPS "', 'local s = "Game FPS "'),
+    @('" ms  avg " .. tostring(eng)', '" ms  UI " .. tostring(F.ui or 0)')
+)
+foreach ($x in $FpsFix) { $FpsPrefix = $FpsPrefix.Replace($x[0], $x[1]) }
 $FpsOn = -not $env:ZEDQA_NOFPS
 $VersionTxt  = Join-Path $ZomboidDir "version.txt"
 $QaDir       = "$($env:USERPROFILE)\Zomboid\mods\ZeD-UI\ZeDUI\tools\qa"

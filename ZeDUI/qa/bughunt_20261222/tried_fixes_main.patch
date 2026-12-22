@@ -1,0 +1,334 @@
+diff --git a/42/media/lua/client/ZeD/ModSupport/SPNCC.lua b/42/media/lua/client/ZeD/ModSupport/SPNCC.lua
+index 78b8578254a84b87a2b3b41a75f5b93021e5312f..55422f8d578603ea8d177264750114cba5c37864 100644
+--- a/42/media/lua/client/ZeD/ModSupport/SPNCC.lua
++++ b/42/media/lua/client/ZeD/ModSupport/SPNCC.lua
+@@ -1200,8 +1200,10 @@ function S.openTab(playerNum)
+             for _, z in ipairs(strip._hitZones) do
+                 if z.id == "tab:" .. TAB_ID then strip:onMouseDown(z.x + 2, z.y + 2); done = true; break end
+             end
++            if not done then win._tabWant = TAB_ID end   -- (out of the strip's sight: it scrolls there on its next draw)
+         end
+         if done or tries >= 60 then
++            if win then win._tabWant = nil end
+             Events.OnPreUIDraw.Remove(tick)
+             local F = ZeD.Input and ZeD.Input.Focus
+             if win and F and F.claimFocus and JoypadState.players[playerNum + 1] then pcall(F.claimFocus, win) end
+diff --git a/42/media/lua/client/ZeD/Overrides/CharacterInfo.lua b/42/media/lua/client/ZeD/Overrides/CharacterInfo.lua
+index 733f3b7c5abddd3904f999daa070f55fcca05b12..5a1a9565b4c0800bc01f118e911cbc86e8e414b8 100644
+--- a/42/media/lua/client/ZeD/Overrides/CharacterInfo.lua
++++ b/42/media/lua/client/ZeD/Overrides/CharacterInfo.lua
+@@ -99,7 +99,7 @@ function ZeD_CharacterWindow.openTab(playerNum, tabId, toggle)
+         local strip = win._tabStripPanel
+         for _, z in ipairs(strip and strip._hitZones or {}) do
+             if z.id == "tab:" .. tabId then
+-                pending = false
++                pending, win._tabWant = false, nil
+                 strip:onMouseDown(z.x + 2, z.y + 2)
+                 return true
+             end
+@@ -110,10 +110,11 @@ function ZeD_CharacterWindow.openTab(playerNum, tabId, toggle)
+         -- (the drawn frames, not the game's ticks: a paused game has no ticks, and the window opens while
+         -- paused now)
+         local ev = Events.OnRenderTick or Events.OnTick
++        win._tabWant = tabId   -- (out of the strip's sight: it scrolls there on its next draw)
+         local tries = 0
+         local function tick()
+             tries = tries + 1
+-            if attempt() or tries >= 20 then ev.Remove(tick) end
++            if attempt() or tries >= 20 then win._tabWant = nil; ev.Remove(tick) end
+         end
+         ev.Add(tick)
+     end
+diff --git a/42/media/lua/client/ZeD/Settings.lua b/42/media/lua/client/ZeD/Settings.lua
+index c1ce08445aa3bb2f6af9996bcc078df770be099c..8b706d632aeec55d6a60b6f497a6ef10dd36a7d8 100644
+--- a/42/media/lua/client/ZeD/Settings.lua
++++ b/42/media/lua/client/ZeD/Settings.lua
+@@ -17,6 +17,7 @@
+ require "PZAPI/ModOptions"
+ require "ZeD/Tokens"
+ require "ZeD/Tr"
++require "ZeD/ZeD_OptionLines"   -- (first: this file reads ModOptions.ini below, and that one mends it)
+ 
+ ZeD = ZeD or {}
+ 
+diff --git a/42/media/lua/client/ZeD/ZeD_CharacterWindow.lua b/42/media/lua/client/ZeD/ZeD_CharacterWindow.lua
+index 8ddfb5a6d7f0cb5a612aecea3b436e9b8ab0677e..33421364e6e16900eebc6b208ac8ef03d139c9db 100644
+--- a/42/media/lua/client/ZeD/ZeD_CharacterWindow.lua
++++ b/42/media/lua/client/ZeD/ZeD_CharacterWindow.lua
+@@ -3950,9 +3950,10 @@ local TAB_ARROW_ROW_H = 16  -- height of the bottom [^ v] scroll row
+ -- (At 1280x720, UI scale 2.0 and Large text the strip scrolls; without this a controller
+ -- moving down past Identity focused Journal, Skills and Radio out of sight.)
+ local function tabStripFollow(win, viewH, scrollOff, maxScroll, focusedId)
+-    local tgt = focusedId or win._activeTab
++    -- (_tabWant: a tab a key, a wheel or a button asked for while it was scrolled out of the strip, where it has no spot to press)
++    local tgt = win._tabWant or focusedId or win._activeTab
+     local isPad = focusedId ~= nil
+-    if tgt == win._tabFollowId and isPad == win._tabFollowPad then return scrollOff end
++    if not win._tabWant and tgt == win._tabFollowId and isPad == win._tabFollowPad then return scrollOff end
+     win._tabFollowId, win._tabFollowPad = tgt, isPad
+     local T = ZeD.T
+     local y, lastGroup, btn = 0, 1, T.stripH
+diff --git a/42/media/lua/client/ZeD/ZeD_DpadWheels.lua b/42/media/lua/client/ZeD/ZeD_DpadWheels.lua
+index 4258ff3478acb6336ea00be98893e9d3d8a2e3e4..f3d1f65a9cfb71a717744247df8f5e219559e5ca 100644
+--- a/42/media/lua/client/ZeD/ZeD_DpadWheels.lua
++++ b/42/media/lua/client/ZeD/ZeD_DpadWheels.lua
+@@ -823,8 +823,10 @@ function H.charTab(p, pn, id)
+             for _, z in ipairs(strip._hitZones) do
+                 if z.id == "tab:" .. id then strip:onMouseDown(z.x + 2, z.y + 2); done = true; break end
+             end
++            if not done then win._tabWant = id end   -- (out of the strip's sight: it scrolls there on its next draw)
+         end
+         if done or tries >= 30 then
++            if win then win._tabWant = nil end
+             Events.OnTick.Remove(tick)
+             local F = ZeD.Input and ZeD.Input.Focus
+             if win and F and F.claimFocus and JoypadState.players[pn + 1] then pcall(F.claimFocus, win) end
+diff --git a/42/media/lua/client/ZeD/ZeD_MainMenu.lua b/42/media/lua/client/ZeD/ZeD_MainMenu.lua
+index 413b4b722d24a1b8b30fce5257ee52bca3ba3428..d225dd3af1d9aebb4449da9c6372474b71e9e52f 100644
+--- a/42/media/lua/client/ZeD/ZeD_MainMenu.lua
++++ b/42/media/lua/client/ZeD/ZeD_MainMenu.lua
+@@ -1026,7 +1026,20 @@ MM.act = {
+         local m = ms()
+         if not m or m.delay > 0 then return end
+         clickSound()
+-        pcall(function() ActiveMods.getById("currentGame"):copyFrom(ActiveMods.getById("default")) end)
++        local other = false
++        pcall(function()
++            local cur = ActiveMods.getById("currentGame")
++            cur:copyFrom(ActiveMods.getById("default"))
++            other = ActiveMods.requiresResetLua(cur)
++        end)
++        -- (QA, Dec 22 2026: Server settings left by the menu bar or an icon, with nothing changed, keeps the server's
++        -- mods loaded. The game starts a new world with whatever is loaded and only writes the player's list into the
++        -- save, so that world began without the player's mods.) The game's own reload for a new game's mods: it comes
++        -- back to this window.
++        if other then
++            if not MM.leaveGuard(MM.act.newGame, "newgame") then getCore():DelayResetLua("currentGame", "NewGameMods") end
++            return
++        end
+         MM.showView("newgame")
+     end,
+     load      = function()
+diff --git a/42/media/lua/client/ZeD/ZeD_MainMenuOptions.lua b/42/media/lua/client/ZeD/ZeD_MainMenuOptions.lua
+index f640aea6f76100e7c757b5738aafe0b87feafade..eb7e2acfa69cabf83b114b94f793652aaf0fd4c4 100644
+--- a/42/media/lua/client/ZeD/ZeD_MainMenuOptions.lua
++++ b/42/media/lua/client/ZeD/ZeD_MainMenuOptions.lua
+@@ -802,6 +802,7 @@ function ZeD_MMOptions:finish()
+     -- which comes back to the main window by itself)
+     local go = self._leaveGo
+     if go and mo() and mo().resetLua then go = nil end
++    self._leaveGo = nil   -- (used up: setConfirm below does nothing when Apply has shut the question already)
+     self.firstRun = nil
+     if self.find:isFocused() then self.find:unfocus() end
+     self:setConfirm(false)   -- (every answer through setConfirm: _backFocus never left stale)
+diff --git a/42/media/lua/client/ZeD/ZeD_MainMenuServer.lua b/42/media/lua/client/ZeD/ZeD_MainMenuServer.lua
+index 6965deeb0e686f3c89b2b7905fdb7128aff72c17..a147cf8d63892cfc6f5110c1001acbddaea2062f 100644
+--- a/42/media/lua/client/ZeD/ZeD_MainMenuServer.lua
++++ b/42/media/lua/client/ZeD/ZeD_MainMenuServer.lua
+@@ -82,12 +82,29 @@ local function onlyZeDDiffers(ids)
+     for i = 1, #a do if a[i] ~= b[i] then return false end end
+     return true
+ end
++-- PICKED: the mods picked for new settings and, in its other list, the settings' name, kept through that reload
++-- (one of the game's own lists, ActiveMods.getById makes it; it outlives the reload and is never written to disk).
++local PICKED = "ZeD_newServer"
+ local function modsNext(cw)
+     local ids = {}
+     for _, it in ipairs(cw.listbox.items) do ids[#ids + 1] = it.item.modID end
+-    if not onlyZeDDiffers(ids) then byGame(cw, cw.onButtonNext); return end
+     local orig = ActiveMods.requiresResetLua
+     local keep = function() return false end
++    if not onlyZeDDiffers(ids) then
++        local name, mgr = cw.settings:getName(), getServerSettingsManager()
++        if not mgr:isValidNewName(name) then byGame(cw, cw.onButtonNext); return end   -- saved: the game reopens it
++        -- (QA, Dec 22 2026: new settings with ZeD not among the mods picked, or with none picked. The reload put ZeD
++        -- away as well, so the game's own empty list came up and the new settings were gone.) ZeD stays on through
++        -- the reload; the server's own list of mods stays as picked.
++        local am = ActiveMods.getById(PICKED)
++        am:clear()
++        for _, id in ipairs(ids) do am:getMods():add(id) end
++        am:getMapOrder():add(name)
++        keep = function(list)
++            if not list:isModActive(ZED_ID) then list:setModActive(ZED_ID, true) end
++            return orig(list)
++        end
++    end
+     ActiveMods.requiresResetLua = keep
+     local ran = byGame(cw, cw.onButtonNext, function() if ActiveMods.requiresResetLua == keep then ActiveMods.requiresResetLua = orig end end)
+     if not ran then ActiveMods.requiresResetLua = orig end
+@@ -109,11 +126,12 @@ local function newAfterReload(reason)
+     if S.pageEdit:getIsVisible() then return false end
+     local mgr = getServerSettingsManager and getServerSettingsManager()
+     if not (mgr and mgr:isValidNewName(name)) then return false end   -- saved: the game reopened it
+-    local am = ActiveMods.getById("serversettings")
+-    local list = am and am:getMods()
++    local am = ActiveMods.getById(PICKED)
++    local list, whose = am:getMods(), am:getMapOrder()
++    if whose:size() ~= 1 or whose:get(0) ~= name then return false end
+     local mods = {}
+-    for i = 0, (list and list:size() or 0) - 1 do mods[#mods + 1] = list:get(i) end
+-    if #mods == 0 then return false end
++    for i = 0, list:size() - 1 do mods[#mods + 1] = list:get(i) end
++    am:clear()
+     if S.pageStart then S.pageStart:setVisible(false) end
+     S.pageNew:aboutToShow()
+     S.pageNew.entry:setText(name)
+diff --git a/42/media/lua/client/ZeD/ZeD_OptionLines.lua b/42/media/lua/client/ZeD/ZeD_OptionLines.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..7c0a39b079e0e2bdc9053eccadb6f28b1690fde4
+--- /dev/null
++++ b/42/media/lua/client/ZeD/ZeD_OptionLines.lua
+@@ -0,0 +1,114 @@
++-- ZeD-UI/42/media/lua/client/ZeD/ZeD_OptionLines.lua
++-- ============================================================================
++-- MODOPTIONS.INI KEEPS THE SETTINGS OF MODS THAT ARE OFF.
++--
++-- The game keeps every mod's settings in one file, Zomboid/Lua/ModOptions.ini,
++-- a line for each. A mod that is off now has lines too, and the game puts them
++-- back as it saves. On 42.23 it puts them back without a line break, so they
++-- run together into one line, and the next time that mod is on its settings are
++-- gone. The game saves when Options is applied; ZeD saves at every change to a
++-- setting of its own, so ZeD makes it happen far more often (QA, Dec 22 2026:
++-- found in the file on this PC).
++--
++-- Two small things:
++--   as this file loads   a file where they already ran together is taken apart,
++--                        so settings lost this way come back (Settings.lua asks
++--                        for this file first: it reads the same file, and so
++--                        does the game, later)
++--   as the game saves    each of those lines gets its line break first
++-- A game that writes the line breaks itself is left as it is: no line gets two.
++-- ============================================================================
++
++require "PZAPI/ModOptions"
++
++local MO = PZAPI and PZAPI.ModOptions
++if not (MO and MO.save) or MO._zedLines then return end
++MO._zedLines = true
++
++-- ---- save: a line break for each line of a mod that is off -----------------
++local save = MO.save
++function MO.save(self, ...)
++    local t = {}
++    for _, line in ipairs(MO.OtherOptions or {}) do
++        line = tostring(line):gsub("[\r\n]+$", "")
++        if line ~= "" then t[#t + 1] = line .. "\r\n" end
++    end
++    MO.OtherOptions = t
++    return save(self, ...)
++end
++
++-- ---- lines that ran together, taken apart ----------------------------------
++-- a line is <kind>|<mod>|<setting>|<value>; the kinds the game writes:
++local KINDS = { "textentry|", "tickbox|", "slider|", "multipletickbox|", "combobox|", "colorpicker|", "keybind|" }
++
++-- the first kind at or after i: where it starts and where it ends (multipletickbox starts before the tickbox in it)
++local function nextKind(line, i)
++    local a, b
++    for _, k in ipairs(KINDS) do
++        local x, y = line:find(k, i, true)
++        if x and (not a or x < a) then a, b = x, y end
++    end
++    return a, b
++end
++
++-- the <kind>|<mod>|<setting>| a line starts with, or nil
++local function keyOf(line)
++    local at = 0
++    for _ = 1, 3 do
++        at = line:find("|", at + 1, true)
++        if not at then return nil end
++    end
++    return line:sub(1, at)
++end
++
++-- a line's settings, one each, or nil when it is one setting (or not a setting's line)
++local function apart(line)
++    local out = {}
++    local a, b = nextKind(line, 1)
++    if a ~= 1 then return nil end
++    while a do
++        local a2, b2 = nextKind(line, b + 1)
++        local one = line:sub(a, (a2 or #line + 1) - 1)
++        if not keyOf(one) then return nil end      -- (a kind's word inside a typed text: left alone)
++        out[#out + 1] = one
++        a, b = a2, b2
++    end
++    return #out > 1 and out or nil
++end
++
++-- the lines the file should have: the same ones, with those that ran together taken apart. A setting that has a line
++-- of its own keeps that one. nil when nothing had run together. (The second answer: how many settings were taken apart.)
++local function mended(lines)
++    local out, own, n = {}, {}, 0
++    for _, line in ipairs(lines) do
++        local pieces = apart(line)
++        if pieces then n = n + #pieces
++        else local k = keyOf(line); if k then own[k] = true end end
++    end
++    if n == 0 then return nil end
++    for _, line in ipairs(lines) do
++        local pieces = apart(line)
++        if not pieces then out[#out + 1] = line end
++        for _, one in ipairs(pieces or {}) do
++            local k = keyOf(one)
++            if not own[k] then own[k] = true; out[#out + 1] = one end
++        end
++    end
++    return out, n
++end
++
++-- (GameFile came with 42.23: an older game has nothing to mend it with)
++local ok, err = pcall(function()
++    local f = GameFile and GameFile.MOD_OPTIONS
++    if not f then return end
++    local list, lines = f:lines(), {}
++    for i = 0, list:size() - 1 do lines[#lines + 1] = list:get(i) end
++    local new, n = mended(lines)
++    if not new then return end
++    local text = table.concat(new, "\r\n") .. "\r\n"
++    local w = f:writer()
++    w:write(text)
++    w:close()
++    print("[ZeD] ModOptions.ini: " .. n .. " settings that had run together are on lines of their own again")
++end)
++if not ok then print("[ZeD] ModOptions.ini lines: " .. tostring(err)) end
+diff --git a/42/media/lua/client/ZeD/ZeD_WorldWindow.lua b/42/media/lua/client/ZeD/ZeD_WorldWindow.lua
+index 7ad312d980616c11916db1fdaf6b17ecbf8b21a1..e4c9595f78599c3fea9d9449d53403548b9b410c 100644
+--- a/42/media/lua/client/ZeD/ZeD_WorldWindow.lua
++++ b/42/media/lua/client/ZeD/ZeD_WorldWindow.lua
+@@ -2125,9 +2125,10 @@ end
+ -- (Without it, at 1280x720, UI scale 2.0 and Large text, a controller moving
+ -- down past Maps focuses Forage, Animals, Radio and Vehicle out of sight.)
+ local function worldTabStripFollow(win, viewH, scrollOff, maxScroll, focusedId)
+-    local tgt = focusedId or win._activeTab
++    -- (_tabWant: a tab a key, a wheel or a button asked for while it was scrolled out of the strip, where it has no spot to press)
++    local tgt = win._tabWant or focusedId or win._activeTab
+     local isPad = focusedId ~= nil
+-    if tgt == win._tabFollowId and isPad == win._tabFollowPad then return scrollOff end
++    if not win._tabWant and tgt == win._tabFollowId and isPad == win._tabFollowPad then return scrollOff end
+     win._tabFollowId, win._tabFollowPad = tgt, isPad
+     local T = ZeD.T
+     local y, lastGroup, btn = 0, 1, T.stripH
+@@ -7335,7 +7336,7 @@ function ZeD_WorldWindow.openTab(playerNum, tabId, toggle)
+         if strip and strip._hitZones then
+             for _, z in ipairs(strip._hitZones) do
+                 if z.id == "tab:" .. tabId then
+-                    wantClick = false
++                    wantClick, win._tabWant = false, nil
+                     strip:onMouseDown(z.x + 2, z.y + 2)
+                     return true
+                 end
+@@ -7344,10 +7345,11 @@ function ZeD_WorldWindow.openTab(playerNum, tabId, toggle)
+         return false
+     end
+     if not attempt() then
++        win._tabWant = tabId   -- (out of the strip's sight: it scrolls there on its next draw)
+         local tries = 0
+         local function tick()
+             tries = tries + 1
+-            if attempt() or tries >= 20 then Events.OnTick.Remove(tick) end
++            if attempt() or tries >= 20 then win._tabWant = nil; Events.OnTick.Remove(tick) end
+         end
+         Events.OnTick.Add(tick)
+     end

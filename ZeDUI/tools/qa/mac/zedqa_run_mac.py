@@ -28,7 +28,11 @@ def fps_prefix():
     m = re.search(r"^\$FpsPrefix = '(.*)'\s*$", src, re.M)
     if not m:
         sys.exit("no $FpsPrefix in zedqa_run.ps1")
-    return m.group(1).replace("''", "'")
+    s = m.group(1).replace("''", "'")
+    # (Dec 22 2026: the runner counts the game's own frames; its $FpsFix pairs change the line after it)
+    for old, new in re.findall(r"^    @\('(.*?)', '(.*?)'\),?\s*$", src, re.M):
+        s = s.replace(old, new)
+    return s
 
 
 def note(s):
