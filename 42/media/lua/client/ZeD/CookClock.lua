@@ -82,7 +82,9 @@ function CC.sample(item, ct, hot)
     -- off the heat, a clock run back (a load), cooking time gone down or a long gap: start the samples here,
     -- forget the rate (the heat it comes back to may not be the one it left: a range turned up, a fire dying)
     if not hot or dt < 0 or ct < lastS.ct or dt > CC.STALE then
-        e.ring = { { t = now, ct = ct } }
+        -- (the one sample is used again: a food off the heat is asked on each frame its card draws. Dec 22 2026)
+        for i = #ring, 2, -1 do ring[i] = nil end
+        ring[1].t, ring[1].ct = now, ct
         e.skip, e.last, e.rate, e.agree = true, nil, nil, 0
         e.shown = nil   -- (nor the minutes last shown: they were that heat's. Dec 22 2026)
         return nil
