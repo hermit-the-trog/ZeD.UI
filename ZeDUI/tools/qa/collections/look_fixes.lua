@@ -136,7 +136,7 @@ st(900, function()
     local def = AnimalDefinitions.getDef("cow")
     X.cow = addAnimal(getCell(), x + 1, y + 1, 0, "cow", def:getBreeds():get(0)); X.cow:addToWorld()
 end)
-st(1500, function() X.tr:addAnimalInTrailer(X.cow); p:setX(X.tr:getX() + 2.5); p:setY(X.tr:getY() + 0.5); p:setLx(p:getX()); p:setLy(p:getY()) end)
+st(1500, function() X.tr:addAnimalInTrailer(X.cow); p:setX(X.tr:getX() + 2.5); p:setY(X.tr:getY() + 0.5) end)
 st(1500, function() MT.openFromAction(p, X.tr) end)
 st(2500, function()
     X.s = RT.ww()._mech
@@ -155,11 +155,13 @@ st(900, function()
     check(errs() == e0, "no errors on the way", errs() - e0)
     say("VERDICT " .. (fails == 0 and "PASS" or "FAIL"))
 end)
-local at, i, tick = getTimestampMs(), 1, nil
+local at, i, seen, tick = getTimestampMs(), 1, 0, nil    -- (seen: frames drawn since the last step; a 4K picture stops the game for longer than a step waits)
 tick = function()
     local s = steps[i]
     if not s then Events.OnTickEvenPaused.Remove(tick); cardEnd(); say("DONE"); return end
-    if getTimestampMs() - at < s[1] then return end
+    seen = seen + 1
+    if getTimestampMs() - at < s[1] or seen < math.min(40, s[1] / 10) then return end
+    seen = 0
     i = i + 1; at = getTimestampMs()
     local ok, e = pcall(s[2])
     if not ok then fails = fails + 1; say("FAIL step " .. (i - 1) .. ": " .. tostring(e)) end
