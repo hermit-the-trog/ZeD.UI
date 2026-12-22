@@ -202,11 +202,12 @@ function AD.isWild(animal)
 end
 
 --- The animal's zone name: the zone the poller counted it in (the game's getAnimalsConnected, as the zone rows
--- count), else its own getDZone(), which can stay empty for a while after the animal is placed.
-function AD.getZoneName(animal)
+-- count), else its own getDZone(), which can stay empty for a while after the animal is placed. pn: whose count (nil:
+-- the first player's).
+function AD.getZoneName(animal, pn)
     if not animal then return nil end
     local AP = ZeD.AnimalsAlertPoller
-    local kept = AP and AP.getZoneNameOf and AP.getZoneNameOf(animal)
+    local kept = AP and AP.getZoneNameOf and AP.getZoneNameOf(animal, pn)
     if kept then return kept end
     local zone = animal.getDZone and animal:getDZone()
     if not zone then return nil end
@@ -470,7 +471,8 @@ function AD.needsMother(animal)
     if not mother then return true end
     if mother.isExistInTheWorld then
         local ok2, exists = pcall(mother.isExistInTheWorld, mother)
-        if ok2 and not exists then return true end
+        -- (in a hutch she is out of the world, not lost: her chicks go in with her. QA's hunt c01-B1, Dec 22 2026)
+        if ok2 and not exists and not AD.isInHutch(mother) then return true end
     end
     return false
 end

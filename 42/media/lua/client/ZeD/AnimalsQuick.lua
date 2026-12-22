@@ -176,7 +176,9 @@ end
 
 -- True when an animal at this hunger (0-100) is hungry enough for the game's menu: its world
 -- menu's AQ.FEED_AT, or any hunger at all for one held in the hands (the inventory menu)
+-- (a bird in a hutch is out of the world too, but nobody holds her: no hand reaches in. QA's hunt c01-B1, Dec 22 2026)
 local function feedGate(animal, hunger)
+    if ocall(animal, "getHutch") then return false end
     if ocall(animal, "isExistInTheWorld") == false and not ocall(animal, "getVehicle") then return hunger > 0 end
     return hunger >= AQ.FEED_AT
 end
@@ -406,6 +408,7 @@ end
 --- Feed one animal the named food: it must be hungry enough for the game's menu, and the player must
 -- carry an item of that food it takes.
 function AQ.canFeed(player, animal, food)
+    if ocall(animal, "getHutch") then return false, ZeD.tr("UI_ZeD_Animals_OutOfReach") end   -- (shut in: c01-B1)
     if not AQ.wantsFood(animal) then return false, ZeD.tr("UI_ZeD_Animals_NotHungry") end
     local item = food and AQ.findFood(player, animal, food)
     if not item then return false, ZeD.tr("UI_ZeD_Animals_NeedFood") end
@@ -558,7 +561,8 @@ function AQ.clear(sel)
     sel.set = {}
 end
 
-local PICK = { hungry = AQ.isHungry, milkable = AQ.hasMilk }
+-- (All hungry is for Feed, and a bird in a hutch cannot be fed by hand: c01-B1)
+local PICK = { hungry = function(a) return not ocall(a, "getHutch") and AQ.isHungry(a) end, milkable = AQ.hasMilk }
 
 --- Replace the selection with the animals of the list that are "hungry" or "milkable".
 -- Returns how many it picked.

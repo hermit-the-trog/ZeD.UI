@@ -114,12 +114,31 @@ local function discoverStart(player)
     return job
 end
 
+-- A bird inside a hutch is out of the world, so neither the cell's list nor the zone's has it, and the coop read 0 all
+-- night. The game's zone window adds what is inside; the perches and the nest boxes are asked by number, as the hutch
+-- card does (a bird sitting on her eggs is in the box and on no perch). (QA's hunt c01-B1, Dec 22 2026)
+local function discoverHutches(job, zone)
+    local list = zone:getHutchsConnected()
+    for j = 0, list:size() - 1 do
+        local h = list:get(j)
+        for i = 0, h:getMaxAnimals() - 1 do
+            local a = h:getAnimal(i)
+            if a and not a:isDead() then put(job, zone, a) end   -- (a dead one lies there until it is taken out)
+        end
+        for i = 0, h:getMaxNestBox() do
+            local a = h:getAnimalInNestBox(i)
+            if a and not a:isDead() then put(job, zone, a) end
+        end
+    end
+end
+
 -- Every streamed zone, empty ones too, with the animals the game counts in it: the game's own zone window
 -- counts zone:getAnimalsConnected(). An animal's getDZone() can stay empty long after it is placed (a
 -- spawned hen still had none 200 ticks on), so it is only the fallback below.
 local function discoverZone(job, zone)
     if not (zone.isStillStreamed and zone:isStillStreamed()) then return end
     put(job, zone, nil)
+    if zone.getHutchsConnected then pcall(discoverHutches, job, zone) end
     local okC, conn = false, nil
     if zone.getAnimalsConnected then okC, conn = pcall(zone.getAnimalsConnected, zone) end
     if okC and conn then
