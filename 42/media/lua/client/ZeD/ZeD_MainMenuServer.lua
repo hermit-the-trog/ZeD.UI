@@ -672,6 +672,12 @@ function ZeD_MMServer:prerender()
     end
 end
 
+-- what Find searches here (ZeD_MMSandbox:findHits): every setting's name as shown, its name in the file and its tooltip
+local function findPage(p) return not p.head end
+local function findRow(r) return r.kind ~= "header" and r.kind ~= "custom" end
+local function findTip(r) return ZeD_MMSandbox.rawTip(r.control) end
+local function findWords(r) return s(r.label) .. " " .. s(r.name) .. " " .. plainTip(r.control and r.control.tooltip) end
+
 -- EDIT: pages, then the page's rows or its special panel
 function ZeD_MMServer:drawEdit(pad, bodyY, w, bodyH)
     local T = ZeD.T
@@ -682,22 +688,7 @@ function ZeD_MMServer:drawEdit(pad, bodyY, w, bodyH)
     local pw = T.px(PAGES_W)
     local rows
     if q ~= "" then
-        rows = {}
-        for _, p in ipairs(pages) do
-            if not p.head then
-                local hits = {}
-                for _, r in ipairs(self:rowsFor(p)) do
-                    if r.kind ~= "header" and r.kind ~= "custom" then
-                        local hay = string.lower(s(r.label) .. " " .. s(r.name) .. " " .. plainTip(r.control and r.control.tooltip))
-                        if hay:find(q, 1, true) then hits[#hits + 1] = r end
-                    end
-                end
-                if #hits > 0 then
-                    rows[#rows + 1] = { kind = "header", text = p.title }
-                    for _, r in ipairs(hits) do rows[#rows + 1] = r end
-                end
-            end
-        end
+        rows = self:findHits(pages, q, findPage, findRow, findTip, findWords)   -- (kept: ZeD_MainMenuSandbox.lua, c35-S4)
     else
         rows = self:rowsFor(page)
     end

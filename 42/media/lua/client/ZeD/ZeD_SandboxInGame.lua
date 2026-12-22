@@ -230,10 +230,15 @@ function ZeD_MMSandboxIG:rowValue(r)
     if r.kind == "tick" then return c.selected[1] == true and "true" or "false" end
     local text = tostring(c:getText() or "")
     if r.setting.type == "string" or r.setting.type == "text" then return text end
-    self.scratch = self.scratch or ZeD.Compat.newSandboxOptions()   -- (42.23: the game makes it, ZeD.Compat)
+    -- (42.23: the game makes it, ZeD.Compat; false once it could not, so it is not tried again for every number: c38-S5)
+    if self.scratch == nil then self.scratch = ZeD.Compat.newSandboxOptions() or false end
+    -- (Dec 22 2026: the check for changes reads every row twice a second, and each number went through the game's
+    -- parser; the same words make the same value, so the answer is kept on the row until they change)
+    if r._valText == text and r._valFor == self.scratch then return r._valOut end
     local o = self.scratch and self.scratch:getOptionByName(r.name)
     local out = text
     if o and o:isValidString(text) then pcall(function() o:parse(text); out = o:getValueAsString() end) end
+    r._valText, r._valFor, r._valOut = text, self.scratch, out
     return out
 end
 
@@ -445,6 +450,11 @@ end
 
 function ZeD_MMSandboxIG:historyRows()
     local h = history()
+    -- (Dec 22 2026: the page draws every frame and up to 60 applies were made into rows each time; kept until another
+    -- apply is noted, the language changes or the window opens again)
+    local ep = ZeD.Text and ZeD.Text.wordsEpoch and ZeD.Text.wordsEpoch() or nil
+    local kept = self._histKept
+    if ep and kept and kept.h == h and kept.n == #h and kept.last == h[#h] and kept.ep == ep and kept.server == self.server then return kept.rows end
     local out = {}
     for i = #h, 1, -1 do
         local e = h[i]
@@ -462,6 +472,7 @@ function ZeD_MMSandboxIG:historyRows()
         end
     end
     if #out == 0 then out[1] = { kind = "note", text = ZeD.tr(self.server and "UI_ZeD_Sbx_HistServer" or "UI_ZeD_Sbx_HistNone") } end
+    self._histKept = { h = h, n = #h, last = h[#h], ep = ep, server = self.server, rows = out }
     return out
 end
 
@@ -477,6 +488,7 @@ function ZeD_MMSandboxIG:onShow()
     self.pageIdx = 1
     self._note = nil
     self._helpRow = nil
+    self._histKept = nil
     self:load()
     self:refreshDiff(true)
 end
@@ -563,6 +575,12 @@ end
 
 -- DRAWING ----------------------------------------------------------------------------
 
+-- what Find searches here (ZeD_MMSandbox:findHits): every setting of the game's pages, by its label, name and tooltip
+local function findPage(p) return not p.virtual end
+local function findRow(r) return r.name ~= nil end
+local function findTip(r) return r.setting.tooltip end
+local function findWords(r) return tostring(r.label) .. " " .. tostring(r.name) .. " " .. tipText(r.setting.tooltip) end
+
 function ZeD_MMSandboxIG:prerender()
     local T = ZeD.T
     self:refreshDiff(false)
@@ -585,22 +603,7 @@ function ZeD_MMSandboxIG:prerender()
     local pw = T.px(PAGES_W)
     local rows
     if q ~= "" then
-        rows = {}
-        for _, p in ipairs(pages) do
-            if not p.virtual then
-                local hits = {}
-                for _, r in ipairs(self:rowsFor(p)) do
-                    if r.name then
-                        local hay = string.lower(tostring(r.label) .. " " .. tostring(r.name) .. " " .. tipText(r.setting.tooltip))
-                        if hay:find(q, 1, true) then hits[#hits + 1] = r end
-                    end
-                end
-                if #hits > 0 then
-                    rows[#rows + 1] = { kind = "header", text = p.title }
-                    for _, r in ipairs(hits) do rows[#rows + 1] = r end
-                end
-            end
-        end
+        rows = self:findHits(pages, q, findPage, findRow, findTip, findWords)   -- (kept: ZeD_MainMenuSandbox.lua, c38-S3)
     else
         rows = self:rowsFor(page)
     end
