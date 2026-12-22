@@ -3158,6 +3158,14 @@ function ZeD_BeltHUD:_finishOut(x, y)
     return true
 end
 
+-- What the hand of a hand box holds, nil when it is empty (Dec 22 2026: "p and main or off" read an empty main hand as
+-- the off hand, so a press on the empty box put the flashlight away)
+local function handItem(p, b)
+    if not p then return nil end
+    if b.which == "p" then return p:getPrimaryHandItem() end
+    return p:getSecondaryHandItem()
+end
+
 function ZeD_BeltHUD:onMouseUp(x, y)
     if not self._drawn or not hudLive(self.playerNum) then
         -- (a belt that is not showing drops any drag it was holding, so it cannot stay armed) (beast W40); faded
@@ -3184,7 +3192,7 @@ function ZeD_BeltHUD:onMouseUp(x, y)
     elseif b.kind == "hand" then
         -- a click on a hand puts its item away, as the pad's A does (QA K2-2)
         local pl = getSpecificPlayer(self.playerNum)
-        local item = pl and (b.which == "p" and pl:getPrimaryHandItem() or pl:getSecondaryHandItem())
+        local item = handItem(pl, b)
         if item then
             pcall(function() ZeD.uiSound("UIActivateButton") end)
             ISInventoryPaneContextMenu.unequipItem(item, self.playerNum)
@@ -3211,7 +3219,7 @@ function ZeD_BeltHUD:onRightMouseUp(x, y)
     if b.kind == "slot" then
         B.rightMenu(self.playerNum, b.i)
     else
-        local item = b.which == "p" and p:getPrimaryHandItem() or p:getSecondaryHandItem()
+        local item = handItem(p, b)
         if item then ISInventoryPaneContextMenu.createMenu(self.playerNum, true, { item }, getMouseX(), getMouseY()) end
     end
     return true
@@ -3461,7 +3469,7 @@ function ZeD_BeltHUD:onJoypadDown(button, joypadData)
         if b.kind == "slot" then
             B.activate(self.playerNum, b.i)
         elseif b.kind == "hand" then
-            local item = b.which == "p" and p:getPrimaryHandItem() or p:getSecondaryHandItem()
+            local item = handItem(p, b)
             if item then ISInventoryPaneContextMenu.unequipItem(item, self.playerNum) end
         end
     elseif button == Joypad.XButton then
@@ -3470,7 +3478,7 @@ function ZeD_BeltHUD:onJoypadDown(button, joypadData)
         if b.kind == "slot" then
             ctx = B.slotMenu(self.playerNum, b.i, ax, ay)
         elseif b.kind == "hand" then
-            local item = b.which == "p" and p:getPrimaryHandItem() or p:getSecondaryHandItem()
+            local item = handItem(p, b)
             if item then ctx = ISInventoryPaneContextMenu.createMenu(self.playerNum, true, { item }, ax, ay) end
         end
         if ctx then
